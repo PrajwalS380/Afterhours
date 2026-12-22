@@ -12,3 +12,4 @@ Each story is a full file in [core/](core/) (same template as the Drift stories:
 | [UX-006](core/UX-006-haptics.md) | Haptics | P2 | 2 | ✅ |
 | [UX-007](core/UX-007-localization-ready-ui.md) | Localization-ready UI | P0 | 2 | ✅ |
 | [UX-008](core/UX-008-low-data-mode.md) | Low-data mode | P2 | 4 | ⬜ |
+| [UX-009](core/UX-009-show-dont-tell.md) | Show, don't tell | P0 | 2 | 🟡 |

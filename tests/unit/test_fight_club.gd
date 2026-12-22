@@ -268,3 +268,12 @@ func test_city_fight_night_books_the_server_and_opens_it_online() -> void:
 	assert_eq(opened, [true, false], "practice stays offline")
 	SceneScript.online_next = false
 	p.free()
+
+
+## D-1581: the gym's kit stands clear of the cage, the sparring spots and the way to the stairs.
+func test_the_gym_kit_leaves_the_fighters_room() -> void:
+	for bag: Vector3 in FightClubVenue.BAGS:
+		assert_true(not FightClubVenue.in_cage(bag) and not FightClubVenue.in_warmup(bag), "a bag hangs outside both rings")
+		for i in 8:
+			assert_true(bag.distance_to(FightClubVenue.spar_spot(i)) > 1.5, "sparring spot %d is free" % i)
+		assert_true(absf(bag.x) < FightClubVenue.ROOM_X and absf(bag.x) - 0.2 - FightClubVenue.C.WARMUP_HALF.x > 1.2, "you can walk past the bag")

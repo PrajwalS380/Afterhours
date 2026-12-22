@@ -29,8 +29,12 @@ void fragment() {
 	vec2 p = roof ? world_pos.xz : (n.x > 0.5 ? world_pos.zy : world_pos.xy);
 	float far_blend = clamp(length(fwidth(p)) * 12.0, 0.0, 1.0);
 	// Ribs: a smooth wave across, flattened far away.
-	float wave = sin(p.x / rib * 6.2831853);
-	float rib_shade = mix(0.82 + 0.18 * wave, 0.9, far_blend);
+	// D-1566: pressed steel is folded, not wavy: flat outer face, sloping web, flat inner face, sloping web.
+	float u = fract(p.x / rib);
+	float wave = smoothstep(0.0, 0.16, u) - smoothstep(0.5, 0.66, u);       // 1 = outer face, 0 = inner face
+	float web = step(u, 0.16) - step(0.5, u) * step(u, 0.66);               // which way the sloping web faces
+	float corner = smoothstep(0.03, 0.0, abs(u - 0.66)) + smoothstep(0.03, 0.0, abs(u - 0.0));   // dirt in the inner folds
+	float rib_shade = mix((0.74 + 0.26 * wave) * (1.0 - 0.35 * corner), 0.88, far_blend);
 	// Each 6 m panel along the run is "another container": its own paint shade.
 	vec2 cell = floor(vec2(p.x / 6.1, world_pos.y / box_height));
 	float h = hash(cell);
@@ -48,11 +52,11 @@ void fragment() {
 	float wet = clamp(0.55 + 0.45 * smoothstep(0.5, 0.85, texture(grain_noise, vec2(p.x * 0.5, p.y * 0.03)).r), 0.0, 1.0);
 	albedo *= mix(1.0, 0.72, wet);
 	ALBEDO = albedo;
-	METALLIC = mix(0.55, 0.15, r);
+	METALLIC = mix(0.12, 0.04, r);     // D-1566: paint over steel, not bare metal (it came out near black at night)
 	ROUGHNESS = mix(mix(0.55, 0.9, r), 0.3, wet * (1.0 - r));
 	// Ribs bend the light (cheap normal tilt along the run; none on the roof and far away).
 	if (!roof) {
-		float slope = cos(p.x / rib * 6.2831853) * 0.35 * (1.0 - far_blend);
+		float slope = -web * 0.75 * (1.0 - far_blend);
 		vec3 along = n.x > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 		vec3 wn = normalize(world_normal + along * slope);
 		NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);

@@ -51,10 +51,14 @@ var caption := ""
 var _ui: CanvasLayer
 var _call: Control
 var _call_bg: ColorRect
+var _caller: CallerRing
 var _slider: HSlider
 var _caption_label: Label
 var _skip: Button
 var _title: Control
+var _title_col: VBoxContainer
+var _royal: RoyalBackdrop
+var _theme: AudioStreamPlayer
 var _cam: Camera3D
 var _flash: DirectionalLight3D
 var _blocks: Array[ShaderMaterial] = []
@@ -161,6 +165,7 @@ func goto(b: Beat) -> void:
 		Beat.TITLE:
 			_say("")
 			_place_title_camera()
+			_show_royal()
 			if touch:
 				touch.visible = false
 				touch.enabled = false
@@ -203,7 +208,8 @@ func _tick_call(delta: float) -> void:
 		Haptics.buzz(500 if loud else 350, 0.8 if loud else 0.5)
 	# The screen pulses with the ring; with Haptics off this is the visual stand-in for the vibration (AC10).
 	var pulse := (sin(beat_t * TAU / RING_EVERY_S) * 0.5 + 0.5) * (0.22 if loud else 0.1)
-	_call_bg.color = Color(0.03, 0.04, 0.07).lerp(Color("3dd6ff"), pulse)
+	(_call_bg.material as ShaderMaterial).set_shader_parameter("pulse", pulse * 4.0)
+	_caller.beat = fmod(beat_t, RING_EVERY_S) / RING_EVERY_S
 
 
 func answer() -> void:
@@ -435,31 +441,66 @@ func _build_ui() -> void:
 	_call = Control.new()
 	_call.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui.add_child(_call)
-	_call_bg = ColorRect.new()
+	_call_bg = ColorRect.new()                     # D-1556: the wet window over the city, lit by each ring
 	_call_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_call_bg.color = Color(0.03, 0.04, 0.07)
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://game/art/shaders/wet_window.gdshader")
+	_call_bg.material = glass
+	_call_bg.resized.connect(func() -> void: glass.set_shader_parameter("aspect", _call_bg.size.x / maxf(_call_bg.size.y, 1.0)))
 	_call.add_child(_call_bg)
+	_caller = CallerRing.new()
+	_caller.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_call.add_child(_caller)
 	var col := VBoxContainer.new()
 	col.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	col.custom_minimum_size = Vector2(560, 0)
-	col.position = Vector2(-280, -220)
-	col.add_theme_constant_override("separation", 18)
+	col.position = Vector2(-280, -28)
+	col.add_theme_constant_override("separation", 8)
 	_call.add_child(col)
-	col.add_child(UiKit.label("Unknown number — Kalapur", 34, UiKit.TEXT))
-	col.add_child(UiKit.label("Incoming call…", 22, UiKit.MUTED))
-	col.add_child(UiKit.label("Swipe to answer  →", 22, UiKit.OK))
+	for l: Array in [["Unknown number — Kalapur", 38, UiKit.TEXT], ["Incoming call…", 21, Color(0.86, 0.88, 0.95, 0.75)]]:
+		var tl := UiKit.label(l[0], l[1], l[2])
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(tl)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 26)
+	col.add_child(gap)
 	_slider = HSlider.new()
-	_slider.custom_minimum_size = Vector2(560, 90)
+	_slider.custom_minimum_size = Vector2(560, 88)
 	_slider.max_value = 100.0
+	var pill := StyleBoxFlat.new()
+	pill.bg_color = Color(1, 1, 1, 0.10)
+	pill.border_color = Color(1, 1, 1, 0.16)
+	pill.set_border_width_all(1)
+	pill.set_corner_radius_all(44)
+	pill.content_margin_top = 44
+	pill.content_margin_bottom = 44
+	_slider.add_theme_stylebox_override("slider", pill)
+	for st: String in ["grabber_area", "grabber_area_highlight"]:
+		_slider.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	var knob := CallerRing.knob()
+	for ic: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		_slider.add_theme_icon_override(ic, knob)
 	_slider.value_changed.connect(func(v: float) -> void:
 		if v >= 90.0:
 			answer())
 	_slider.drag_ended.connect(func(_changed: bool) -> void:
 		if beat == Beat.CALL:
 			_slider.value = 0.0)
+	var hint := UiKit.label("Swipe to answer  →", 22, Color(0.92, 1.0, 0.94, 0.85))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slider.add_child(hint)
 	col.add_child(_slider)
-	var dec := UiKit.button("Decline", 22, decline)
-	dec.custom_minimum_size = Vector2(0, 72)
+	var dec := UiKit.button("Decline", 20, decline)
+	var red := StyleBoxFlat.new()
+	red.bg_color = Color(0.72, 0.1, 0.12, 0.9)
+	red.set_corner_radius_all(32)
+	for st: String in ["normal", "hover", "pressed"]:
+		dec.add_theme_stylebox_override(st, red)
+	dec.custom_minimum_size = Vector2(200, 64)
+	dec.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(dec)
 	_caption_label = UiKit.label("", 26, UiKit.TEXT)
 	_caption_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -476,21 +517,67 @@ func _build_ui() -> void:
 	_title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_title)
-	var tcol := VBoxContainer.new()
-	tcol.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	tcol.custom_minimum_size = Vector2(760, 0)
-	tcol.position = Vector2(-380, -120)
-	tcol.add_theme_constant_override("separation", 20)
+	var tcol := VBoxContainer.new()                            # D-1556: the crest and name on the left, the hero on the right
+	tcol.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	tcol.offset_left = 64
+	tcol.grow_vertical = Control.GROW_DIRECTION_BOTH
+	tcol.add_theme_constant_override("separation", 22)
 	_title.add_child(tcol)
-	var name_label := UiKit.label("AFTERHOURS", 72, UiKit.NEON)
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tcol.add_child(name_label)
-	var line := UiKit.label("The city only lives at night. Tonight, it's looking for you.", 24, UiKit.TEXT)
+	_title_col = tcol
+	var mark := RoyalWordmark.new()
+	mark.letter_h = 78.0
+	mark.crest = true
+	tcol.add_child(mark)
+	var line := UiKit.label("The city only lives at night. Tonight, it's looking for you.", 23, Color("fbeccb"))
+	line.autowrap_mode = TextServer.AUTOWRAP_OFF
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.add_theme_color_override("font_outline_color", Color(0.08, 0.02, 0.04, 0.8))
+	line.add_theme_constant_override("outline_size", 6)
 	tcol.add_child(line)
 	var enter := UiKit.button("ENTER THE NIGHT", 30, enter_night)
-	enter.custom_minimum_size = Vector2(0, 88)                 # ≥ 56 dp, one thumb (DR-003 AC6)
+	RoyalUi.dress_gold(enter, 32)
+	enter.custom_minimum_size = Vector2(440, 92)               # ≥ 56 dp, one thumb (DR-003 AC6)
+	enter.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tcol.add_child(enter)
+
+
+## D-1556: the title opens on the Royal Terrace; the street scene behind it stops drawing.
+func _show_royal() -> void:
+	if _royal:
+		return
+	_royal = RoyalBackdrop.new()
+	_royal.entry = true
+	_title.add_child(_royal)
+	_title.move_child(_royal, 0)
+	var shade := TextureRect.new()                             # a soft dark side for the letters
+	var g := Gradient.new()
+	g.set_color(0, Color(0.05, 0.01, 0.05, 0.72))
+	g.set_color(1, Color(0.05, 0.01, 0.05, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_to = Vector2(0.62, 0.0)
+	shade.texture = gt
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.add_child(shade)
+	_title.move_child(shade, 1)
+	get_viewport().disable_3d = true
+	_rain.stop()
+	_theme = AudioStreamPlayer.new()
+	_theme.stream = preload("res://game/audio/royal_theme.ogg")
+	_theme.volume_db = -4.0
+	add_child(_theme)
+	_theme.play()
+	if not reduced:
+		for i in _title_col.get_child_count():                 # the name comes in as the camera settles; the button is live at once
+			var c := _title_col.get_child(i) as Control
+			c.modulate.a = 0.0
+			create_tween().tween_property(c, "modulate:a", 1.0, 0.9).set_delay(1.4 + i * 0.55)
+
+
+func _exit_tree() -> void:
+	if _royal:
+		get_viewport().disable_3d = false
 
 
 func _mat(c: Color, glow := 0.0) -> StandardMaterial3D:
@@ -528,6 +615,10 @@ func _build_world() -> void:
 	var prof: Dictionary = Graphics.profile()
 	var we := WorldEnvironment.new()
 	_env = NightKit.environment("heavy rain", prof)
+	# A readable night on a phone (D-1369), a step under the match maps (Greybox.NIGHT_AMBIENT) so the blackout
+	# beat still has somewhere darker to go when the city's lights die.
+	_env.ambient_light_energy = Greybox.NIGHT_AMBIENT * 0.8
+	_env.tonemap_exposure = 1.55
 	we.environment = _env
 	add_child(we)
 	_flash = DirectionalLight3D.new()                       # lightning
@@ -560,7 +651,7 @@ func _build_world() -> void:
 func _build_room() -> void:
 	var wall := NightKit.plaster(Color(0.33, 0.50, 0.49), ROOM_Y)
 	var ceiling := NightKit.plaster(Color(0.78, 0.77, 0.72), ROOM_Y, 0.15)
-	var floor_m := NightKit.concrete(Color(0.32, 0.12, 0.09))          # red-oxide floor
+	var floor_m := NightKit.polished_floor(Color(0.22, 0.095, 0.07))    # red-oxide floor (D-1370)
 	_box(Vector3(0, ROOM_Y - 0.1, 0), Vector3(4.4, 0.2, 4.4), floor_m)
 	_box(Vector3(0, ROOM_Y + 3.1, 0), Vector3(4.4, 0.2, 4.4), ceiling)
 	_box(Vector3(-2.1, ROOM_Y + 1.5, 0), Vector3(0.2, 3.0, 4.4), wall)
@@ -574,14 +665,8 @@ func _build_room() -> void:
 	var pane := QuadMesh.new()
 	pane.size = Vector2(1.56, 1.3)
 	NightKit.mesh(self, pane, _glass, Vector3(0, ROOM_Y + 1.55, -2.04))
-	var frame := NightKit.paint(Color("5a3c24"), 0.7)
-	_box(Vector3(-0.78, ROOM_Y + 1.55, -2.0), Vector3(0.06, 1.3, 0.08), frame, false)
-	_box(Vector3(0.78, ROOM_Y + 1.55, -2.0), Vector3(0.06, 1.3, 0.08), frame, false)
-	_box(Vector3(0, ROOM_Y + 1.55, -2.0), Vector3(0.04, 1.3, 0.06), frame, false)
-	_box(Vector3(0, ROOM_Y + 0.92, -2.0), Vector3(1.6, 0.06, 0.12), frame, false)
-	var iron := NightKit.paint(Color("23272b"), 0.5, 0.7)
-	for i in 5:                                                                  # window grill outside the glass
-		_box(Vector3(-0.6 + i * 0.3, ROOM_Y + 1.55, -2.22), Vector3(0.02, 1.3, 0.02), iron, false)
+	# D-1370: the same room as the hideout (it is the player's), so the same window: frame, mullion, sill, grille.
+	_kit("intro_window", Vector3(0, ROOM_Y + 1.55, -2.0), 0.0, func(k: PartKit) -> void: HideoutRoom.window_frame(k, Vector2(1.6, 1.3)))
 	_frame_label = Label3D.new()                                                 # the scratched number (AC8)
 	_frame_label.text = str(info.window)
 	_frame_label.font_size = 48
@@ -590,21 +675,20 @@ func _build_room() -> void:
 	_frame_label.position = Vector3(-0.5, ROOM_Y + 0.955, -1.93)
 	_frame_label.rotation.x = -PI / 2.0 + 0.25
 	add_child(_frame_label)
-	_box(Vector3(0.45, ROOM_Y + 1.0, -1.95), Vector3(0.07, 0.12, 0.07), NightKit.paint(Color("c4c8cc"), 0.18, 1.0), false)   # steel tumbler
+	_kit("intro_tumbler", Vector3(0.45, ROOM_Y + 0.9, -1.93), 0.0, steel_tumbler)
 	_box(Vector3(-1.45, ROOM_Y + 1.5, 2.1), Vector3(1.3, 3.0, 0.2), wall)       # door wall, left
 	_box(Vector3(1.45, ROOM_Y + 1.5, 2.1), Vector3(1.3, 3.0, 0.2), wall)        # right
 	_box(Vector3(0, ROOM_Y + 2.6, 2.1), Vector3(1.6, 0.8, 0.2), wall)
-	# Furniture: a charpai (rope cot), a steel almirah, a bucket.
-	var wood := NightKit.paint(Color("4a3020"), 0.8)
-	_box(Vector3(-1.35, ROOM_Y + 0.4, 0.3), Vector3(0.9, 0.08, 1.9), wood, false)
-	_box(Vector3(-1.35, ROOM_Y + 0.47, 0.3), Vector3(0.8, 0.06, 1.8), NightKit.paint(Color("6e5b45"), 0.95), false)
-	for c in [Vector2(-1.75, -0.6), Vector2(-0.95, -0.6), Vector2(-1.75, 1.2), Vector2(-0.95, 1.2)]:
-		_box(Vector3(c.x, ROOM_Y + 0.2, c.y), Vector3(0.07, 0.4, 0.07), wood, false)
-	_box(Vector3(1.6, ROOM_Y + 0.9, 1.3), Vector3(0.8, 1.8, 0.5), NightKit.paint(Color("6f767c"), 0.35, 0.85), false)
-	_box(Vector3(1.4, ROOM_Y + 0.17, -1.5), Vector3(0.32, 0.34, 0.32), NightKit.paint(Color("2f5f8c"), 0.4), false)
+	# Furniture (D-1370): the hideout's cot, almirah, chappals and clothes peg, and a bucket with a mug.
+	_kit("intro_cot", Vector3(-1.5, ROOM_Y, 0.3), 0.0, HideoutRoom.cot)
+	_kit("intro_almirah", Vector3(1.72, ROOM_Y, 1.3), PI, HideoutRoom.almirah)
+	_kit("intro_bucket", Vector3(1.4, ROOM_Y, -1.5), 0.4, bucket)
+	_kit("intro_chappals", Vector3(0.45, ROOM_Y, 1.55), 2.6, HideoutRoom.chappals)
+	_kit("intro_clothes", Vector3(-2.0, ROOM_Y, 1.55), 0.0, HideoutRoom.clothes_hook)
 	# A tube light on the back wall that flickers, and a slow ceiling fan.
 	_tube_mat = NightKit.glow_mat(Color("e8f4ff"), 4.0)
-	_box(Vector3(0, ROOM_Y + 2.55, 1.96), Vector3(1.2, 0.04, 0.04), _tube_mat, false)
+	_kit("intro_tube", Vector3(0, ROOM_Y + 3.0, 2.0), PI, HideoutRoom.tube_batten)
+	_box(Vector3(0, ROOM_Y + 2.795, 1.925), Vector3(1.12, 0.026, 0.026), _tube_mat, false)
 	_tube = OmniLight3D.new()
 	_tube.position = Vector3(0, ROOM_Y + 2.45, 1.7)
 	_tube.light_color = Color("e8f4ff")
@@ -612,19 +696,114 @@ func _build_room() -> void:
 	_tube.shadow_enabled = bool(Graphics.profile().get("shadows", false))
 	add_child(_tube)
 	_fan = Node3D.new()
-	_fan.position = Vector3(0, ROOM_Y + 2.85, 0)
+	_fan.position = Vector3(0, ROOM_Y + 2.65, 0)
 	add_child(_fan)
-	var fan_m := NightKit.paint(Color("3a3a36"), 0.5, 0.4)
-	for k in 3:
-		var blade := NightKit.mesh(_fan, BoxMesh.new(), fan_m, Vector3.ZERO, Vector3(0, k * TAU / 3.0, 0))
-		(blade.mesh as BoxMesh).size = Vector3(0.12, 0.015, 1.3)
-		blade.position = Basis(Vector3.UP, k * TAU / 3.0) * Vector3(0, 0, 0.65)
+	var fk := PartKit.new()
+	if not PartKit.cached("intro_fan"):
+		HideoutRoom.ceiling_fan(fk)
+	fk.commit(_fan, "Look", 30.0, "intro_fan")
+	_kit("intro_fan_rod", Vector3(0, ROOM_Y + 3.0, 0), 0.0, HideoutRoom.fan_rod)
 	for i in 6:                                                                  # wet footprints (idle help)
 		var z := -0.2 + i * 1.0 if i < 3 else 4.0 + (i - 3) * 4.0
 		var y := ROOM_Y + 0.02 if i < 3 else ROOM_Y + (z - 2.5) / 8.0 * (ROOF_Y - ROOM_Y) + 0.05
 		var fp := _box(Vector3(0.15 if i % 2 else -0.15, y, z), Vector3(0.12, 0.01, 0.26), NightKit.glow_mat(Color("3dd6ff"), 2.0), false)
 		fp.visible = false
 		_footprints.append(fp)
+
+
+## A PartKit look at `at`, turned `yaw` about Y, built once per key (D-1370).
+func _kit(key: String, at: Vector3, yaw: float, build: Callable, far := 30.0) -> void:
+	var n := Node3D.new()
+	n.name = key.to_pascal_case()
+	n.position = at
+	n.rotation.y = yaw
+	add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Look", far, key)
+
+
+## The wires strung across the street (D-1469), in world space: three runs from the building to poles down the
+## road, each a loose bundle of three to five cables (power, cable TV, phone) that sag by different amounts, with
+## a spare coil hanging off one, a junction box on another, and tie wraps where the bundle is bound.
+static func street_cables(k: PartKit, room_y: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2207
+	for w in 3:
+		var a := Vector3(-14.0 + w * 9.0, room_y - 1.0 + w * 0.6, -2.4)
+		var b := Vector3(-10.0 + w * 11.0, 11.0 + w, -31.0)
+		var side := (b - a).cross(Vector3.UP).normalized()
+		var n := 3 + w
+		for c in n:
+			var off := side * (c - n * 0.5) * 0.04 + Vector3(0, rng.randf_range(-0.03, 0.03), 0)
+			var sag := 2.2 + rng.randf_range(-0.15, 0.35)
+			var path := PackedVector3Array()
+			for i in 25:
+				var t := i / 24.0
+				path.append(a.lerp(b, t) + off * (0.4 + sin(t * PI) * 1.6) - Vector3(0, sin(t * PI) * sag, 0))
+			var r := 0.011 if c == 0 else rng.randf_range(0.005, 0.008)
+			k.tube("rubber", Color(0.04, 0.04, 0.045) if c % 3 != 2 else Color(0.09, 0.09, 0.1), path, r, 5, false)
+		for t: float in [0.2, 0.5, 0.8]:                                  # tie wraps round the bundle
+			var p := a.lerp(b, t) - Vector3(0, sin(t * PI) * 2.25, 0)
+			k.torus("rubber", Color(0.06, 0.06, 0.06), p, (b - a).normalized(), 0.045, 0.006, 8)
+		if w == 1:                                                         # a spare coil hanging off the bundle
+			var p := a.lerp(b, 0.62) - Vector3(0, sin(0.62 * PI) * 2.25 + 0.35, 0)
+			for j in 3:
+				k.torus("rubber", Color(0.05, 0.05, 0.05), p + Vector3(0, j * 0.02, 0), side, 0.28 + j * 0.02, 0.007, 14)
+			k.cyl("rubber", Color(0.05, 0.05, 0.05), p + Vector3(0, 0.3, 0), p + Vector3(0, 0.38, 0), 0.007, -1.0, 4)
+		if w == 2:                                                         # a junction box on the bundle
+			var p := a.lerp(b, 0.3) - Vector3(0, sin(0.3 * PI) * 2.25 + 0.05, 0)
+			k.box("polymer", Color(0.42, 0.42, 0.4), p, Vector3(0.16, 0.22, 0.09), Basis(Vector3.UP, atan2(side.x, side.z)))
+
+
+## The board a neon sign's tubes are fixed to (D-1469; origin at the letters' middle, +z out): a black-painted
+## aluminium sheet with a folded edge, held 0.15 m off the wall on four steel stand-offs, the transformer box under
+## one end with its cable into the wall, and the tube clips as small studs along the board.
+static func neon_board(k: PartKit, w: float, h: float) -> void:
+	var black := Color(0.04, 0.04, 0.045)
+	k.box("paint", black, Vector3(0, 0, -0.06), Vector3(w, h, 0.02))
+	for s: float in [-1.0, 1.0]:
+		k.box("paint", black, Vector3(0, s * h * 0.5, -0.04), Vector3(w, 0.02, 0.06))
+		k.box("paint", black, Vector3(s * w * 0.5, 0, -0.04), Vector3(0.02, h, 0.06))
+		for sy: float in [-1.0, 1.0]:
+			k.cyl("metal", Color(0.4, 0.4, 0.4), Vector3(s * (w * 0.5 - 0.3), sy * (h * 0.5 - 0.2), -0.07),
+				Vector3(s * (w * 0.5 - 0.3), sy * (h * 0.5 - 0.2), -0.22), 0.025, -1.0, 6)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 24
+	for i in 28:
+		k.box("polymer", Color(0.6, 0.6, 0.58), Vector3(rng.randf_range(-w * 0.45, w * 0.45), rng.randf_range(-h * 0.35, h * 0.35), -0.045),
+			Vector3(0.03, 0.03, 0.03))
+	var tx := Vector3(w * 0.5 - 0.5, -h * 0.5 - 0.25, -0.12)
+	k.box("paint", Color(0.3, 0.3, 0.3), tx, Vector3(0.4, 0.22, 0.16))
+	k.cyl("rubber", black, tx + Vector3(0.0, 0.11, 0.0), Vector3(tx.x, -h * 0.5 + 0.05, -0.12), 0.012, -1.0, 5)
+	k.tube("rubber", black, PackedVector3Array([tx + Vector3(0.2, 0, 0), tx + Vector3(0.35, -0.1, 0), tx + Vector3(0.4, -0.15, -0.1)]), 0.012, 5, false)
+
+
+## A steel tumbler on the sill (origin under it): rolled rim, a bead near the foot, brushed steel.
+static func steel_tumbler(k: PartKit) -> void:
+	k.lathe("cast", Color(0.62, 0.63, 0.64), Vector3.ZERO, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0),
+		Vector2(0.026, 0.0), Vector2(0.028, 0.006), Vector2(0.027, 0.012), Vector2(0.034, 0.11), Vector2(0.036, 0.114),
+		Vector2(0.033, 0.112), Vector2(0.026, 0.008), Vector2(0.0, 0.008)]), 20)
+
+
+## A plastic bucket with a steel handle and a mug hooked on the rim (origin under the bucket).
+static func bucket(k: PartKit) -> void:
+	var blue := Color(0.1, 0.25, 0.45)
+	k.lathe("polymer", blue, Vector3.ZERO, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.01), Vector2(0.115, 0.0),
+		Vector2(0.125, 0.01), Vector2(0.16, 0.3), Vector2(0.172, 0.305), Vector2(0.17, 0.318), Vector2(0.155, 0.31),
+		Vector2(0.118, 0.025), Vector2(0.0, 0.03)]), 24)
+	k.torus("polymer", blue.darkened(0.15), Vector3(0, 0.25, 0), Vector3.UP, 0.153, 0.004, 24, 4)   # moulded ring
+	var h := PackedVector3Array()
+	for i in 13:
+		var a := PI * i / 12.0
+		h.append(Vector3(cos(a) * 0.168, 0.29 + sin(a) * 0.13, 0.0))
+	k.tube("metal", Color(0.55, 0.55, 0.55), h, 0.003, 5, false)
+	var m := Vector3(0.0, 0.2, 0.17)   # the mug hanging on the rim
+	k.lathe("polymer", Color(0.75, 0.2, 0.15), m, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.045, 0.0),
+		Vector2(0.05, 0.1), Vector2(0.046, 0.1), Vector2(0.041, 0.006), Vector2(0.0, 0.006)]), 16)
+	k.tube("polymer", Color(0.75, 0.2, 0.15), PackedVector3Array([m + Vector3(0, 0.09, -0.04), m + Vector3(0, 0.13, -0.06),
+		m + Vector3(0, 0.12, -0.02)]), 0.009, 6, false)
 
 
 ## The rest of the chawl: the floors below, the stairs up and the roof with its parapet.
@@ -636,10 +815,15 @@ func _build_house() -> void:
 	_box(Vector3(0, (ROOF_Y - 0.2) / 2.0, 16.1), Vector3(12.0, ROOF_Y - 0.2, 10.2), outside, false)
 	_box(Vector3(-4.1, ROOM_Y + 1.8, 4.3), Vector3(3.8, 4.0, 13.2), outside, false)
 	_box(Vector3(4.1, ROOM_Y + 1.8, 4.3), Vector3(3.8, 4.0, 13.2), outside, false)
-	var ramp := _box(Vector3(0, (ROOM_Y + ROOF_Y) / 2.0 - 0.1, 6.5), Vector3(1.6, 0.2, 9.0), concrete)
-	ramp.rotation.x = -atan2(ROOF_Y - ROOM_Y, 8.0)
+	var ramp := _box(Vector3(0, (ROOM_Y + ROOF_Y) / 2.0 - 0.1, 6.5), Vector3(1.6, 0.2, 9.0), concrete, true, false)
+	ramp.rotation.x = -atan2(ROOF_Y - ROOM_Y, 8.0)   # walked on as a ramp, drawn as real steps (D-1396)
+	_kit("intro_stair", Vector3.ZERO, 0.0, stair_details, 40.0)
 	_box(Vector3(-1.0, ROOF_Y - 1.0, 6.5), Vector3(0.2, 8.0, 9.0), stair_wall)
 	_box(Vector3(1.0, ROOF_Y - 1.0, 6.5), Vector3(0.2, 8.0, 9.0), stair_wall)
+	# D-1534: the stair head on the roof is a little room: a cast slab over its walls, a drip edge proud of them, and
+	# a lintel over the doorway out to the roof (the two walls stood open to the sky, pale fins in the title shot).
+	_box(Vector3(0, ROOF_Y + 3.08, 6.5), Vector3(2.5, 0.16, 9.3), concrete, false)
+	_box(Vector3(0, ROOF_Y + 2.55, 10.92), Vector3(2.2, 0.9, 0.16), stair_wall, false)
 	var roof := NightKit.wet_road(0.42)                                           # the roof is soaked too
 	roof.set_shader_parameter("base_color", Color(0.09, 0.09, 0.095))
 	_roof = roof
@@ -648,12 +832,101 @@ func _build_house() -> void:
 	_box(Vector3(-6.1, ROOF_Y + 0.55, 16.0), Vector3(0.2, 1.1, 10.0), concrete)
 	_box(Vector3(6.1, ROOF_Y + 0.55, 16.0), Vector3(0.2, 1.1, 10.0), concrete)
 	_box(Vector3(0, ROOF_Y + 1.5, 21.3), Vector3(12.0, 3.0, 0.2), null, true, false)
-	var tank := CylinderMesh.new()                                               # black water tanks on the roof
-	tank.top_radius = 0.7
-	tank.bottom_radius = 0.75
-	tank.height = 1.3
-	NightKit.mesh(self, tank, NightKit.paint(Color("141516"), 0.35), Vector3(-4.2, ROOF_Y + 0.65, 13.0))
-	NightKit.mesh(self, tank, NightKit.paint(Color("141516"), 0.35), Vector3(-4.2, ROOF_Y + 0.65, 14.8))
+	_kit("intro_roof", Vector3.ZERO, 0.0, roof_details, 60.0)                  # coping, drains, stains (D-1396)
+	for z in [13.0, 14.8]:                                                       # moulded water tanks on the roof
+		_kit("intro_roof_tank", Vector3(-4.2, ROOF_Y, z), 0.3 * z, func(k: PartKit) -> void: FixtureParts.build(k, "roof_tank"), 60.0)
+
+
+const STAIR_Z0 := 2.47                    ## where the flight to the roof starts (foot of the ramp)
+const STAIR_RUN := 8.06
+const STAIR_N := 22
+
+
+## The flight up to the roof, drawn over the walking ramp (D-1396): cast concrete steps with chipped nosings worn pale
+## in the middle, a skirting of grime along both walls, a steel pipe handrail on wall brackets and a bare bulb on its
+## batten at the top landing.
+static func stair_details(k: PartKit) -> void:
+	var rise := (ROOF_Y - ROOM_Y) / STAIR_N
+	var tread := STAIR_RUN / STAIR_N
+	var conc := Color(0.15, 0.146, 0.14)
+	for i in STAIR_N:
+		var z0 := STAIR_Z0 + i * tread
+		var top := ROOM_Y + (i + 1) * rise
+		var c := conc.darkened(0.06 * float(i % 3))
+		k.box("paint_matte", c, Vector3(0, top - (rise + 0.3) / 2.0, z0 + tread / 2.0), Vector3(1.8, rise + 0.3, tread))
+		k.box("paint_matte", c.lightened(0.08), Vector3(0, top + 0.003, z0 + 0.06), Vector3(0.7, 0.006, 0.12))     # worn path
+		k.box("paint_matte", c.darkened(0.25), Vector3(0, top - 0.012, z0 - 0.004), Vector3(1.8, 0.022, 0.012))    # nosing edge
+		if i % 5 == 2:   # a chip out of the nosing
+			k.box("paint_matte", c.darkened(0.45), Vector3(0.35 - 0.3 * float(i % 2), top - 0.03, z0 + 0.002),
+				Vector3(0.09, 0.05, 0.012))
+		for sx in [-1.0, 1.0]:   # grime along the walls
+			k.box("paint_matte", Color(0.12, 0.11, 0.1), Vector3(sx * 0.895, top + 0.03, z0 + tread / 2.0), Vector3(0.006, 0.06, tread))
+	# The landing at the head of the flight, out to the roof slab.
+	k.box("paint_matte", conc, Vector3(0, ROOF_Y - 0.2, (STAIR_Z0 + STAIR_RUN + 11.05) / 2.0), Vector3(1.8, 0.4, 11.05 - STAIR_Z0 - STAIR_RUN))
+	# Handrail on the left wall: steel pipe, painted, on brackets every ~2 m, bent level at both ends.
+	var rail := Color(0.32, 0.36, 0.3)
+	var h := 0.88
+	var path := PackedVector3Array([Vector3(-0.78, ROOM_Y + h, STAIR_Z0 - 0.3), Vector3(-0.78, ROOM_Y + h, STAIR_Z0),
+		Vector3(-0.78, ROOF_Y + h, STAIR_Z0 + STAIR_RUN), Vector3(-0.78, ROOF_Y + h, STAIR_Z0 + STAIR_RUN + 0.3)])
+	k.tube("paint", rail, path, 0.022, 10, true)
+	for j in 5:
+		var t := (j + 0.5) / 5.0
+		var p := Vector3(-0.78, ROOM_Y + h + t * (ROOF_Y - ROOM_Y), STAIR_Z0 + t * STAIR_RUN)
+		k.cyl("paint", rail.darkened(0.2), p + Vector3(0, -0.05, 0), Vector3(-0.9, p.y - 0.05, p.z), 0.008, -1.0, 6)
+		k.cyl("paint", rail.darkened(0.2), Vector3(-0.895, p.y - 0.05, p.z), Vector3(-0.9, p.y - 0.05, p.z), 0.035, -1.0, 10)
+		k.box("paint", rail.darkened(0.2), p + Vector3(0, -0.035, 0), Vector3(0.05, 0.02, 0.05))
+	# Bare bulb on a batten over the top landing.
+	var top_z := STAIR_Z0 + STAIR_RUN - 0.4
+	k.box("paint_matte", Color(0.5, 0.47, 0.4), Vector3(0.88, ROOF_Y + 2.1, top_z), Vector3(0.04, 0.1, 0.22))
+	k.cyl("plastic_gloss", Color(0.85, 0.82, 0.75), Vector3(0.86, ROOF_Y + 2.1, top_z), Vector3(0.7, ROOF_Y + 2.1, top_z), 0.025, -1.0, 10)
+	k.lathe("glass", Color(1.0, 0.85, 0.55), Vector3(0.68, ROOF_Y + 2.1, top_z), Vector3.UP, PackedVector2Array([Vector2(0.0, -0.1),
+		Vector2(0.03, -0.09), Vector2(0.032, -0.06), Vector2(0.015, -0.03), Vector2(0.014, 0.0)]), 12)
+	# The electric line to it, clipped up the wall.
+	k.tube("plastic_gloss", Color(0.85, 0.85, 0.82), PackedVector3Array([Vector3(0.895, ROOF_Y + 2.1, top_z - 0.11),
+		Vector3(0.895, ROOF_Y + 2.1, top_z - 1.5), Vector3(0.895, ROOF_Y + 2.6, top_z - 1.7)]), 0.006, 5, false)
+
+
+## The roof: a cast coping along the parapets (with a drip under its lip), soot streaks run down from it, drain
+## spouts through the far parapet with their stains, a TV dish and a coil of hose by the tanks (D-1396).
+static func roof_details(k: PartKit) -> void:
+	var cope := Color(0.36, 0.35, 0.33)
+	var walls := [[Vector3(0, ROOF_Y + 1.1, 21.1), Vector3(12.4, 0.07, 0.34)],
+		[Vector3(-6.1, ROOF_Y + 1.1, 16.0), Vector3(0.34, 0.07, 10.0)], [Vector3(6.1, ROOF_Y + 1.1, 16.0), Vector3(0.34, 0.07, 10.0)]]
+	for w in walls:
+		k.box("paint_matte", cope, w[0] + Vector3(0, 0.035, 0), w[1])
+		var sz: Vector3 = w[1]
+		k.box("paint_matte", cope.darkened(0.35), w[0] + Vector3(0, -0.006, 0), Vector3(sz.x - 0.02, 0.012, sz.z - 0.02))   # drip shadow
+	# Streaks of soot down the inside faces under the coping, and a damp band along the foot.
+	for i in 14:
+		var x := -5.6 + i * 0.83 + 0.2 * sin(i * 2.3)
+		var l := 0.3 + 0.25 * absf(sin(i * 1.7))
+		k.box("paint_matte", Color(0.1, 0.1, 0.1), Vector3(x, ROOF_Y + 1.1 - l / 2.0, 20.997), Vector3(0.05 + 0.03 * (i % 2), l, 0.004))
+	for sx in [-1.0, 1.0]:
+		for i in 9:
+			var z := 11.6 + i * 1.08 + 0.15 * sin(i * 1.3 + sx)
+			var l := 0.25 + 0.3 * absf(sin(i * 2.1 + sx))
+			k.box("paint_matte", Color(0.1, 0.1, 0.1), Vector3(sx * 5.997, ROOF_Y + 1.1 - l / 2.0, z), Vector3(0.004, l, 0.06))
+		k.box("paint_matte", Color(0.08, 0.085, 0.08), Vector3(sx * 5.995, ROOF_Y + 0.08, 16.0), Vector3(0.006, 0.16, 10.0))
+	k.box("paint_matte", Color(0.08, 0.085, 0.08), Vector3(0, ROOF_Y + 0.08, 20.995), Vector3(11.8, 0.16, 0.006))
+	# Drain spouts through the far parapet: a dark slot inside, a PVC pipe stub outside with a green-black stain below.
+	for x in [-3.5, 3.5]:
+		k.box("paint_matte", Color(0.03, 0.03, 0.03), Vector3(x, ROOF_Y + 0.07, 20.995), Vector3(0.22, 0.12, 0.01))
+		k.cyl("plastic_gloss", Color(0.5, 0.5, 0.48), Vector3(x, ROOF_Y + 0.07, 21.2), Vector3(x, ROOF_Y + 0.04, 21.5), 0.05, -1.0, 10)
+		k.box("paint_matte", Color(0.08, 0.1, 0.08), Vector3(x, ROOF_Y - 0.9, 21.203), Vector3(0.2, 1.8, 0.004))
+	# A TV dish on a bracket on the right parapet, its cable down to the stair head.
+	var d := Vector3(5.8, ROOF_Y + 1.55, 13.0)
+	k.box("metal", Color(0.6, 0.6, 0.58), Vector3(5.96, ROOF_Y + 0.9, 13.0), Vector3(0.03, 0.5, 0.06))
+	k.cyl("paint", Color(0.7, 0.7, 0.68), Vector3(5.96, ROOF_Y + 1.1, 13.0), d, 0.02, -1.0, 8)
+	k.lathe("paint", Color(0.82, 0.82, 0.8), d, Vector3(-0.6, 0.35, 0.3).normalized(), PackedVector2Array([Vector2(0.0, 0.0),
+		Vector2(0.15, 0.015), Vector2(0.28, 0.06), Vector2(0.3, 0.075)]), 20)
+	var lnb := d + Vector3(-0.6, 0.35, 0.3).normalized() * 0.4
+	k.cyl("paint", Color(0.7, 0.7, 0.68), d + Vector3(-0.6, 0.35, 0.3).normalized() * 0.05 + Vector3(0, -0.25, 0), lnb, 0.008, -1.0, 6)
+	k.cyl("polymer", Color(0.15, 0.15, 0.15), lnb, lnb + Vector3(0.06, -0.03, -0.03), 0.025, -1.0, 8)
+	k.tube("polymer", Color(0.06, 0.06, 0.06), PackedVector3Array([d, Vector3(5.98, ROOF_Y + 1.1, 12.6),
+		Vector3(5.98, ROOF_Y + 0.05, 12.0), Vector3(1.2, ROOF_Y + 0.02, 11.4)]), 0.004, 4, false)
+	# A coil of green garden hose by the tanks.
+	for r in [0.26, 0.23, 0.2]:
+		k.torus("polymer", Color(0.12, 0.3, 0.14), Vector3(-2.9, ROOF_Y + 0.02 + (0.26 - r) * 0.2, 15.9), Vector3.UP, r, 0.016, 18, 6)
 
 
 ## The street: wet road with puddles, pavement, sodium lamps, sagging cables.
@@ -674,20 +947,8 @@ func _build_street() -> void:
 		var lamp := NightKit.street_lamp(self, Vector3(x, 0.16, -26.6), NightKit.SODIUM, 7.0, 1.0, 0.7)
 		lamp["block"] = _nearest_block(x)
 		_lamps.append(lamp)
-	var cable := NightKit.paint(Color("0c0c0d"), 0.6)
-	for w in 3:                                                                  # cables that sag across the street
-		var a := Vector3(-14.0 + w * 9.0, ROOM_Y - 1.0 + w * 0.6, -2.4)
-		var b := Vector3(-10.0 + w * 11.0, 11.0 + w, -31.0)
-		var segs := 10
-		for k in segs:
-			var t0 := float(k) / segs
-			var t1 := float(k + 1) / segs
-			var p0 := a.lerp(b, t0) - Vector3(0, sin(t0 * PI) * 2.2, 0)
-			var p1 := a.lerp(b, t1) - Vector3(0, sin(t1 * PI) * 2.2, 0)
-			var seg := BoxMesh.new()
-			seg.size = Vector3(0.025, 0.025, p0.distance_to(p1))
-			var mi := NightKit.mesh(self, seg, cable, (p0 + p1) / 2.0)
-			mi.look_at_from_position(mi.position, p1, Vector3.UP)
+	# Cables that sag across the street (D-1469): round wires in loose bundles, one mesh for all of them.
+	_kit("intro_street_cables", Vector3.ZERO, 0.0, func(k: PartKit) -> void: street_cables(k, ROOM_Y), 90.0)
 
 
 static func _nearest_block(x: float) -> int:
@@ -699,12 +960,8 @@ func _build_city() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = IntroSeed.seed_number(seed_hex)
 	var tones := [Color(0.40, 0.18, 0.12), Color(0.46, 0.42, 0.36), Color(0.30, 0.33, 0.35), Color(0.52, 0.40, 0.28)]
-	var tank := CylinderMesh.new()
-	tank.top_radius = 0.8
-	tank.bottom_radius = 0.85
-	tank.height = 1.4
-	var tank_m := NightKit.paint(Color("141516"), 0.35)
 	var galleries: Array[Transform3D] = []
+	var roofs: Array = []
 	for i in IntroSeed.BLOCKS:
 		var m := NightKit.brick(tones[rng.randi() % tones.size()], rng.randf_range(0.3, 0.5))
 		m.set_shader_parameter("lit_color", Color("ffb35c").lerp(Color("cfe6ff"), rng.randf() * 0.5))
@@ -714,7 +971,7 @@ func _build_city() -> void:
 		var z := rng.randf_range(-45.0, -36.0)
 		m.set_shader_parameter("top", h - 1.0)
 		_box(Vector3(x, h / 2.0, z), Vector3(9.0, h, 8.0), m, false)
-		NightKit.mesh(self, tank, tank_m, Vector3(x + rng.randf_range(-2.5, 2.5), h + 0.7, z + 1.0))
+		roofs.append([x, h, z, rng.randf_range(-2.5, 2.5), rng.randi()])
 		_box(Vector3(x - 2.0, h + 1.3, z - 1.5), Vector3(3.0, 2.6, 3.0), m, false)     # stair room on the roof
 		for f in range(1, int(h / 3.0)):                                                # chawl galleries, floor by floor
 			galleries.append(Transform3D(Basis(), Vector3(x, f * 3.0 - 0.1, z + 4.45)))
@@ -725,16 +982,23 @@ func _build_city() -> void:
 			_neon.font_size = 96
 			_neon.pixel_size = 0.02
 			_neon.shaded = false
-			_neon.modulate = Color(4.0, 0.9, 2.0)
+			_neon.modulate = Color(2.6, 0.45, 1.25)   # hot pink, not blown out to white
 			_neon.outline_size = 0
 			_neon.position = Vector3(x, 6.0, z + 4.05)
 			add_child(_neon)
+			# The tubes are bent onto a black board held off the wall on brackets, with its transformer (D-1469).
+			var font: Font = _neon.font if _neon.font else ThemeDB.fallback_font
+			var tw := font.get_string_size(_neon.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _neon.font_size).x * _neon.pixel_size
+			var th := float(_neon.font_size) * _neon.pixel_size * 0.75
+			_kit("intro_neon_board", _neon.position, 0.0, func(k: PartKit) -> void: neon_board(k, tw + 0.6, th + 0.4), 90.0)
 			_neon_light = OmniLight3D.new()
 			_neon_light.light_color = Color(1.0, 0.3, 0.6)
 			_neon_light.light_energy = 1.5
 			_neon_light.omni_range = 10.0
 			_neon_light.position = _neon.position + Vector3(0, 0, 1.2)
 			add_child(_neon_light)
+	# D-1372: roof clutter and gallery railings, one cached mesh for this player's seeded skyline.
+	_kit("intro_city_" + seed_hex, Vector3.ZERO, 0.0, func(k: PartKit) -> void: city_dressing(k, roofs, galleries), 400.0)
 	var slab := BoxMesh.new()                                    # one draw call for every gallery slab and railing
 	slab.size = Vector3(9.2, 0.18, 0.9)
 	var mm := MultiMesh.new()
@@ -763,32 +1027,76 @@ func _build_city() -> void:
 	add_child(board)
 
 
+## D-1372: the skyline's roofs and galleries. Each roof ([x, height, z, tank offset, seed]; the block is 9 x 8 m) gets
+## a parapet with a coping, a ribbed black plastic water tank on a steel stand, and by its seed a dish antenna or a
+## clothes line with washing. Each gallery slab gets an iron railing (top and mid rails, bars every 0.46 m).
+static func city_dressing(k: PartKit, roofs: Array, galleries: Array) -> void:
+	var parapet := Color(0.3, 0.29, 0.27)
+	var tank := Color(0.03, 0.03, 0.035)
+	var steel := Color(0.12, 0.12, 0.12)
+	for r: Array in roofs:
+		var c := Vector3(r[0], r[1], r[2])
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(r[4])
+		for side: Vector4 in [Vector4(0, 4.0, 9.0, 0.2), Vector4(0, -4.0, 9.0, 0.2), Vector4(4.5, 0, 0.2, 8.0), Vector4(-4.5, 0, 0.2, 8.0)]:
+			var at := c + Vector3(side.x - signf(side.x) * 0.1, 0.45, side.y - signf(side.y) * 0.1)
+			k.box("paint_matte", parapet, at, Vector3(side.z, 0.9, side.w))
+			k.box("paint_matte", parapet.lightened(0.15), at + Vector3(0, 0.47, 0), Vector3(side.z + 0.06, 0.05, side.w + 0.06))
+		var t := c + Vector3(float(r[3]), 0.0, 1.0)
+		for sx: float in [-0.55, 0.55]:   # the stand
+			for sz: float in [-0.55, 0.55]:
+				k.box("metal_dark", steel, t + Vector3(sx, 0.3, sz), Vector3(0.06, 0.6, 0.06))
+		k.box("metal_dark", steel, t + Vector3(0, 0.62, 0), Vector3(1.3, 0.05, 1.3))
+		k.lathe("polymer", tank, t + Vector3(0, 0.65, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.72, 0.0),
+			Vector2(0.76, 0.1), Vector2(0.74, 0.3), Vector2(0.78, 0.36), Vector2(0.74, 0.42), Vector2(0.75, 0.68),
+			Vector2(0.79, 0.74), Vector2(0.75, 0.8), Vector2(0.75, 1.05), Vector2(0.79, 1.11), Vector2(0.74, 1.17),
+			Vector2(0.66, 1.3), Vector2(0.32, 1.38), Vector2(0.3, 1.44), Vector2(0.0, 1.45)]), 18)
+		k.tube("polymer", Color(0.35, 0.35, 0.33), PackedVector3Array([t + Vector3(0.7, 0.75, 0), t + Vector3(0.9, 0.7, 0),
+			t + Vector3(0.9, 0.0, 0)]), 0.025, 6, false)   # the outlet pipe down to the roof
+		if rng.randf() < 0.5:   # a dish antenna on the parapet
+			var d := c + Vector3(rng.randf_range(-3.5, 3.5), 0.95, 3.85)
+			k.cyl("metal_dark", steel, d, d + Vector3(0, 0.5, 0), 0.025, -1.0, 6)
+			k.blob("paint", Color(0.75, 0.75, 0.72), d + Vector3(0, 0.75, 0.05), Vector3(0.32, 0.32, 0.05),
+				Basis(Vector3.RIGHT, -0.5), 0.8, 12, 4)
+		else:   # a clothes line across the roof with washing
+			var a := c + Vector3(-3.6, 0.0, -2.8)
+			var b := c + Vector3(1.2, 0.0, -2.8)
+			for p: Vector3 in [a, b]:
+				k.cyl("metal_dark", steel, p, p + Vector3(0, 1.8, 0), 0.025, -1.0, 6)
+			k.cyl("rubber", Color(0.2, 0.2, 0.2), a + Vector3(0, 1.75, 0), b + Vector3(0, 1.75, 0), 0.006, -1.0, 4, false)
+			for j in 6:
+				var cloth := Color.from_hsv(rng.randf(), rng.randf_range(0.3, 0.7), rng.randf_range(0.35, 0.7))
+				var w := rng.randf_range(0.35, 0.8)
+				k.box("cloth", cloth, a.lerp(b, (j + 0.5) / 6.0) + Vector3(0, 1.75 - 0.35, 0), Vector3(w, 0.7, 0.02))
+	for g: Transform3D in galleries:
+		var e := g.origin + Vector3(0, 0.09, 0.42)
+		k.box("metal_dark", steel, e + Vector3(0, 0.95, 0), Vector3(9.2, 0.05, 0.05))
+		k.box("metal_dark", steel, e + Vector3(0, 0.5, 0), Vector3(9.2, 0.03, 0.03))
+		for j in 21:
+			k.box("metal_dark", steel, e + Vector3(-4.6 + j * 0.46, 0.475, 0), Vector3(0.025, 0.95, 0.025))
+
+
+## The dial's ironwork over the lit face (D-1447): a 3 m tower dial stopped at 3:17 (ClockDial).
+static func clock_face(k: PartKit) -> void:
+	ClockDial.build(k, 3.0 + 17.0 / 60.0, 17.0)
+
+
 ## The clock tower, the one thing that stays lit. Its hands are stuck at 3:17.
 func _build_tower() -> void:
 	var stone := NightKit.brick(Color(0.55, 0.47, 0.36), 0.0, false)
 	stone.set_shader_parameter("brick_size", Vector2(0.6, 0.3))
 	_box(Vector3(TOWER_TOP.x, 20.0, TOWER_TOP.z), Vector3(7.0, 40.0, 7.0), stone, false)
 	_box(Vector3(TOWER_TOP.x, 46.0, TOWER_TOP.z), Vector3(7.6, 0.6, 7.6), stone, false)
-	var spire := CylinderMesh.new()
-	spire.top_radius = 0.0
-	spire.bottom_radius = 4.0
-	spire.height = 9.0
-	spire.radial_segments = 4
-	NightKit.mesh(self, spire, NightKit.paint(Color("2b2622"), 0.6, 0.2), Vector3(TOWER_TOP.x, 50.8, TOWER_TOP.z), Vector3(0, PI / 4.0, 0))
+	_kit("intro_tower", Vector3(TOWER_TOP.x, 0, TOWER_TOP.z), 0.0, tower_details, 400.0)   # D-1371
 	var face := CylinderMesh.new()
 	face.top_radius = 3.0
 	face.bottom_radius = 3.0
 	face.height = 0.3
 	face.radial_segments = 40
 	NightKit.mesh(self, face, NightKit.glow_mat(Color("fff1c8"), 1.1), TOWER_TOP + Vector3(0, 0, 3.4), Vector3(PI / 2.0, 0, 0))
-	var dark := NightKit.paint(Color("15130f"), 0.5)
-	var front := TOWER_TOP + Vector3(0, 0, 3.6)
-	for h in 12:                                                                 # hour marks
-		var mark := NightKit.mesh(self, BoxMesh.new(), dark, front, Vector3(0, 0, -h * TAU / 12.0))
-		(mark.mesh as BoxMesh).size = Vector3(0.12, 0.5, 0.05)
-		mark.position = front + Basis(Vector3.BACK, -h * TAU / 12.0) * Vector3(0, 2.6, 0)
-	_hand(front, -(3.0 + 17.0 / 60.0) * TAU / 12.0, 1.7, 0.42, dark)           # hour hand at 3:17
-	_hand(front + Vector3(0, 0, 0.03), -17.0 * TAU / 60.0, 2.5, 0.28, dark)    # minute hand
+	var front := TOWER_TOP + Vector3(0, 0, 3.55)
+	# D-1447: an iron tower dial: bezel, chapter rings, minute ticks, Roman numerals and spade hands at 3:17.
+	_kit("intro_clock", front, 0.0, clock_face, 400.0)
 	_tower_light = OmniLight3D.new()
 	_tower_light.light_color = Color("fff1c8")
 	_tower_light.light_energy = 2.0
@@ -800,14 +1108,60 @@ func _build_tower() -> void:
 	add_child(h2)
 
 
-func _hand(at: Vector3, angle: float, length: float, width: float, m: Material) -> void:
-	var pivot := Node3D.new()
-	pivot.position = at
-	pivot.rotation.z = angle
-	add_child(pivot)
-	var b := BoxMesh.new()
-	b.size = Vector3(width, length, 0.04)
-	NightKit.mesh(pivot, b, m, Vector3(0, length / 2.0, 0))
+## D-1371: what makes the shaft a city clock tower (origin at its foot, shaft 7 m square to 40 m, clock face on
+## +z at 42 m): corner buttresses, string courses at each stage, pairs of pointed lancet windows on every face, a
+## stone ring round the clock, a balustraded gallery at 46 m, an eight-sided open belfry, an eight-sided spire with
+## a pinnacle at each corner and an iron finial. Buff sandstone, darker in the recesses.
+static func tower_details(k: PartKit) -> void:
+	var sand := Color(0.5, 0.42, 0.31)
+	var light := Color(0.58, 0.5, 0.38)
+	var recess := Color(0.04, 0.035, 0.03)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box("paint_matte", sand, Vector3(sx * 3.45, 20.0, sz * 3.45), Vector3(0.9, 40.0, 0.9))
+			k.box("paint_matte", light, Vector3(sx * 3.45, 40.4, sz * 3.45), Vector3(1.1, 0.8, 1.1))
+	k.box("paint_matte", sand.darkened(0.1), Vector3(0, 0.6, 0), Vector3(8.4, 1.2, 8.4))   # plinth
+	for y: float in [8.0, 16.0, 24.0, 32.0]:
+		k.box("paint_matte", light, Vector3(0, y, 0), Vector3(7.5, 0.35, 7.5))
+	for f in 4:   # each face: lancet windows at three stages, and the clock's stone ring on the front
+		k.push(Transform3D(Basis(Vector3.UP, f * PI * 0.5), Vector3.ZERO))
+		for y: float in [10.5, 18.5, 26.5]:
+			for x: float in [-1.0, 1.0]:
+				var c := Vector3(x, y, 3.52)
+				k.box("paint_matte", recess, c, Vector3(0.75, 3.0, 0.04))
+				k.push(Transform3D(Basis(Vector3.BACK, PI * 0.25), c + Vector3(0, 1.5, 0)))
+				k.box("paint_matte", recess, Vector3.ZERO, Vector3(0.53, 0.53, 0.04))
+				k.pop()
+				k.box("paint_matte", light, c + Vector3(0, -1.6, 0.06), Vector3(1.0, 0.18, 0.18))   # sill
+				for sx: float in [-1.0, 1.0]:
+					k.box("paint_matte", light, c + Vector3(sx * 0.45, 0, 0.05), Vector3(0.14, 3.0, 0.12))
+		if f != 0:
+			k.cyl("paint_matte", recess, Vector3(0, 42.0, 3.5), Vector3(0, 42.0, 3.56), 2.9, -1.0, 32)   # blind dials
+		k.torus("paint_matte", light, Vector3(0, 42.0, 3.62), Vector3(0, 0, 1), 3.15, 0.22, 40, 6)
+		k.box("paint_matte", light, Vector3(0, 45.4, 3.6), Vector3(7.0, 0.4, 0.3))   # a hood over the dial
+		k.pop()
+	# the gallery: posts and a rail round the 7.6 m ledge
+	for f in 4:
+		k.push(Transform3D(Basis(Vector3.UP, f * PI * 0.5), Vector3.ZERO))
+		for i in 15:
+			k.box("paint_matte", light, Vector3(-3.5 + i * 0.5, 46.75, 3.65), Vector3(0.12, 0.9, 0.12))
+		k.box("paint_matte", light, Vector3(0, 47.25, 3.65), Vector3(7.5, 0.14, 0.22))
+		k.pop()
+	# the belfry: eight piers round an open lantern, a cornice, the spire with corner pinnacles, the finial
+	for i in 8:
+		var a := i * TAU / 8.0 + TAU / 16.0
+		k.box("paint_matte", sand, Vector3(cos(a) * 2.4, 48.3, sin(a) * 2.4), Vector3(0.55, 3.4, 0.55))
+	k.cyl("paint_matte", recess, Vector3(0, 46.6, 0), Vector3(0, 50.0, 0), 2.1, -1.0, 8)
+	k.cyl("paint_matte", light, Vector3(0, 50.0, 0), Vector3(0, 50.5, 0), 2.85, 2.85, 8)
+	k.cyl("paint_matte", sand.darkened(0.15), Vector3(0, 50.5, 0), Vector3(0, 60.0, 0), 2.6, 0.05, 8)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var c := Vector3(sx * 3.45, 46.3, sz * 3.45)
+			k.box("paint_matte", light, c + Vector3(0, 0.6, 0), Vector3(0.7, 1.2, 0.7))
+			k.cyl("paint_matte", sand.darkened(0.15), c + Vector3(0, 1.2, 0), c + Vector3(0, 4.0, 0), 0.38, 0.02, 8)
+	k.cyl("metal_dark", Color(0.12, 0.12, 0.12), Vector3(0, 59.8, 0), Vector3(0, 62.0, 0), 0.06, -1.0, 6)
+	k.blob("metal_dark", Color(0.12, 0.12, 0.12), Vector3(0, 61.0, 0), Vector3(0.22, 0.22, 0.22), Basis.IDENTITY, 1.0, 8, 6)
+
 
 
 ## The black SUV that stops below the window, headlights cutting through the rain.
@@ -815,35 +1169,16 @@ func _build_suv() -> void:
 	_suv = Node3D.new()
 	_suv.position = Vector3(3, 0, -30)
 	add_child(_suv)
-	var body_paint: Color = info.suv
-	var paint := NightKit.paint(body_paint, 0.22, 0.55)
-	paint.clearcoat_enabled = true
-	paint.clearcoat = 1.0
-	paint.clearcoat_roughness = 0.08
-	var body := BoxMesh.new()
-	body.size = Vector3(1.95, 0.85, 4.7)
-	NightKit.mesh(_suv, body, paint, Vector3(0, 0.85, 0))
-	var cabin := BoxMesh.new()
-	cabin.size = Vector3(1.8, 0.7, 2.9)
-	NightKit.mesh(_suv, cabin, paint, Vector3(0, 1.62, 0.25))
-	var tint := NightKit.paint(Color("05070a"), 0.04, 0.2)
-	var glass := BoxMesh.new()
-	glass.size = Vector3(1.82, 0.5, 2.6)
-	NightKit.mesh(_suv, glass, tint, Vector3(0, 1.66, 0.25))
-	var wheel := CylinderMesh.new()
-	wheel.top_radius = 0.38
-	wheel.bottom_radius = 0.38
-	wheel.height = 0.28
-	var rubber := NightKit.paint(Color("0b0b0b"), 0.85)
-	for c in [Vector2(-0.95, -1.5), Vector2(0.95, -1.5), Vector2(-0.95, 1.5), Vector2(0.95, 1.5)]:
-		NightKit.mesh(_suv, wheel, rubber, Vector3(c.x, 0.38, c.y), Vector3(0, 0, PI / 2.0))
-	var head := NightKit.glow_mat(Color("f4f8ff"), 8.0)
-	var tail := NightKit.glow_mat(Color("ff1a14"), 4.0)
-	var lamp := BoxMesh.new()
-	lamp.size = Vector3(0.36, 0.12, 0.06)
-	for side in [-0.7, 0.7]:
-		NightKit.mesh(_suv, lamp, head, Vector3(side, 0.95, 2.36))
-		NightKit.mesh(_suv, lamp, tail, Vector3(side, 0.95, -2.36))
+	# D-1369: the Garuda SUV, built part by part like the drivable cars, in this player's seeded colour, lamps lit.
+	# Its own head-lamp spots stay off: the intro's one animated beam below does the lighting.
+	var d := (load("res://game/data/vehicles/garuda.tres") as VehicleData).duplicate() as VehicleData
+	d.paint = info.suv
+	var look := VehicleLook.build(d)
+	look.rotation.y = PI   # the car models face -z; this one drives towards +z
+	_suv.add_child(look)
+	look.set_engine(true)
+	for beam_light in look._beams:
+		beam_light.visible = false
 	_suv_light = SpotLight3D.new()
 	_suv_light.position = Vector3(0, 0.95, 2.4)
 	_suv_light.light_energy = 6.0

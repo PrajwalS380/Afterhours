@@ -2,6 +2,10 @@
 
 Product owner: Prajwal (works from an Android phone via Claude Code; no PC assumed).
 
+**The game's new name is KAALVANSH** (D-1560, Confirmed by the owner 2026-12-22). The app and code still say AFTERHOURS:
+the owner wants realism in the entire game finished first (docs/plans/realism-detail-pass.md, Round 3), then the rename
+everywhere. Don't start new things under the old name.
+
 ## Before doing anything
 1. Read `docs/decisions.md`. Only items marked **Confirmed** are fixed. Never present a recommendation or assumption as confirmed.
 2. Never silently make an important product or technical decision. Propose it, add it to `docs/decisions.md` as **Open** or **Recommended**, and ask.

@@ -7,6 +7,21 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("healthcheck", rpcHealthcheck);
   initializer.registerRpc("dev_game_server", rpcDevGameServer);
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
+  initializer.registerRpc("mm_regions", rpcMmRegions);
+  initializer.registerRpc("outfit_slots_get", rpcOutfitSlotsGet);   // AVA-008 (D-1181)
+  initializer.registerRpc("outfit_slot_save", rpcOutfitSlotSave);
+  initializer.registerRpc("purchases_list", rpcPurchasesList);   // ECO-011 (D-1183)
+  initializer.registerRpc("crew_progress_get", rpcCrewProgressGet);   // CRW-004 (D-1184)
+  initializer.registerRpc("coin_packs_get", rpcCoinPacksGet);   // ECO-003 (D-1186): off until coin_packs is set
+  initializer.registerRpc("coin_pack_verify", rpcCoinPackVerify);
+  // ECO-004 refunds (Google RTDN). Nakama finds the function name by reading InitModule's top-level
+  // statements and try blocks only (an if-block hides it and start-up fails), so this sits in a try.
+  // Only the unit-test fakes, which lack the method, throw a TypeError here; anything else re-throws.
+  try {
+    initializer.registerPurchaseNotificationGoogle(billingOnGoogleNotice);
+  } catch (e) {
+    if (!(e instanceof TypeError)) { throw e; }
+  }
   initializer.registerRpc("server_drain", rpcServerDrain);   // OPS-007 AC3: deploys wait for matches to end
   initializer.registerRpc("team_chat_check", rpcTeamChatCheck);   // PHN-003: the game server checks free team chat
   initializer.registerRpc("team_chat_report", rpcTeamChatReport);   // PHN-003: a player reports their duo partner in a match
@@ -43,6 +58,35 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("unmute_player", rpcUnmutePlayer);
   initializer.registerRpc("list_mutes", rpcListMutes);
   initializer.registerRpc("report_player", rpcReportPlayer);
+  // Verify to use Dates (SAF-008, D-1197): src/verify.ts. Off until AH_VERIFY_MANUAL / AH_VERIFY_PROVIDER are set.
+  initializer.registerRpc("verify_status", rpcVerifyStatus);
+  initializer.registerRpc("verify_start", rpcVerifyStart);
+  initializer.registerRpc("verify_submit", rpcVerifySubmit);
+  initializer.registerRpc("verify_withdraw", rpcVerifyWithdraw);
+  initializer.registerRpc("verify_review_list", rpcVerifyReviewList);
+  initializer.registerRpc("verify_review_decide", rpcVerifyReviewDecide);
+  initializer.registerRpc("verify_provider_result", rpcVerifyProviderResult);
+  // Photo reveal storage (TRU-007, D-1198): src/photos.ts. Off until AH_PHOTOS=on.
+  initializer.registerRpc("photo_status", rpcPhotoStatus);
+  initializer.registerRpc("photo_upload", rpcPhotoUpload);
+  initializer.registerRpc("photo_delete", rpcPhotoDelete);
+  initializer.registerRpc("photo_view", rpcPhotoView);
+  initializer.registerRpc("photo_review_list", rpcPhotoReviewList);
+  initializer.registerRpc("photo_review_decide", rpcPhotoReviewDecide);
+  // Voice for calls (PHN-004, D-1199): src/voice.ts. Off until AH_VOICE=on. The audio is relayed by a "voice" match.
+  initializer.registerRpc("voice_current", rpcVoiceCurrent);
+  initializer.registerRpc("voice_join", rpcVoiceJoin);
+  initializer.registerRpc("voice_join_date", rpcVoiceJoinDate);
+  // Inside a try, not an if: Nakama reads InitModule's top-level statements and try blocks to find the
+  // handler names (an if-block hides them and start-up fails). Unit-test fakes without registerMatch throw a TypeError.
+  try {
+    initializer.registerMatch("voice", {
+      matchInit: voiceMatchInit, matchJoinAttempt: voiceMatchJoinAttempt, matchJoin: voiceMatchJoin, matchLeave: voiceMatchLeave,
+      matchLoop: voiceMatchLoop, matchTerminate: voiceMatchTerminate, matchSignal: voiceMatchSignal,
+    });
+  } catch (e) {
+    if (!(e instanceof TypeError)) { throw e; }
+  }
   // ---- AGENT B BLOCK (begin): social RPCs and hooks (server/src/social/). Agent B owns the lines between
   // these markers. Nakama finds functions only when they are registered directly inside InitModule —
   // never from a helper function — so every registration must be written here.
@@ -862,6 +906,8 @@ interface GameServer {
   _v?: string;     // storage version when read (not stored): lets find_match write only if unchanged   // seats handed out by find_match for the current token (T-38)
   cert?: string;   // the server's DTLS certificate (public); phones accept only this one (T-32)
   room?: boolean;  // a private room's match (MM-007): only the room's players, no MMR
+  region?: string; // MM-006: where this game server runs (heartbeat, default "in-west")
+  weather?: string; // SYS-C4 (D-1188): the weather this match starts with ("" = the default)
   ranked?: boolean; // a ranked queue match (MM-011): no bots, rank points, stricter leaver cool-down
   bots?: boolean;  // room matches: false = no bot teams (a lone player still gets a partner bot)
   handed?: number[];   // hub (HUB-003): when hub_find handed out seats (they count as taken for a short while)
@@ -906,6 +952,7 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
   if (typeof hb.id !== "string" || !/^[a-z0-9-]{1,40}$/.test(hb.id)) {
     throw Error("Bad server id.");
   }
+  verifySweep(nk);   // SAF-008: waiting selfies never outlive 24 hours
   const now = Date.now();
   for (let attempt = 0; attempt < 5; attempt++) {
     const found = nk.storageRead([{ collection: SERVERS, key: hb.id, userId: SYSTEM_USER }]);
@@ -913,18 +960,20 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     const s: GameServer = {
       id: hb.id, host: String(hb.host || ""), port: Math.floor(Number(hb.port)) || 7777, state: String(hb.state || "idle"),
       players: Math.max(0, Math.floor(Number(hb.players)) || 0), lastSeen: now, cert: validCert(hb.cert),
+      region: /^[a-z0-9-]{1,24}$/.test(String(hb.region || "")) ? String(hb.region) : undefined,
     };
     // A fresh process (state idle, 0 players) forgets any old assignment.
     if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
       s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected; s.reserved = prev.reserved;
       s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby; s.room = prev.room; s.ranked = prev.ranked; s.bots = prev.bots; s.handed = prev.handed;
-      s.mmrSum = prev.mmrSum; s.mmrCount = prev.mmrCount;
+      s.mmrSum = prev.mmrSum; s.mmrCount = prev.mmrCount; s.weather = prev.weather;
     }
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
-        case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true,
+        case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true, weather: s.weather || "",
         bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START),
-        team_chat: (socConfig(nk).values || {}).team_chat === true } : {});   // PHN-003: free team chat, off by default
+        team_chat: (socConfig(nk).values || {}).team_chat === true,   // PHN-003: free team chat, off by default
+        squad_voice: (socConfig(nk).values || {}).squad_voice === true } : {});   // FUT-009: squad voice, off by default
     }
   }
   throw Error("Busy, check in again.");

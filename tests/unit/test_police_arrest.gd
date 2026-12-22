@@ -160,6 +160,10 @@ func test_violations_and_the_badge() -> void:
 	assert_eq(r.violations, [], "shooting an armed, free suspect is allowed")
 	s.set_surrender(true)
 	s.take_hit(5.0, "torso", cop)
+	assert_eq(r.violations, [], "a shot already on its way as the hands go up is not a violation (D-1545)")
+	for i in 18:
+		r.tick(1.0 / 30.0)
+	s.take_hit(5.0, "torso", cop)
 	assert_eq(r.violations.size(), 1)
 	assert_eq(r.violations[0].kind, "surrendered")
 	s.stun(3.0, cop)
@@ -167,6 +171,8 @@ func test_violations_and_the_badge() -> void:
 	s.stun_left = 0.0
 	s.set_surrender(true)
 	s.cuff(cop)
+	for i in 18:
+		r.tick(1.0 / 30.0)
 	s.take_hit(5.0, "torso", cop)
 	assert_eq(r.violations[2].kind, "cuffed")
 	assert_eq(taken, [cop], "three violations: the badge is taken")

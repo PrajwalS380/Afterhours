@@ -39,6 +39,7 @@ Block, mute, report (from profile, chat, call, Afterparty, in-match), Do Not Dis
 - Selfie checks: store the result (pass/fail, age estimate band), not the raw selfie, beyond what the provider needs.
 - Precise location never collected; region only.
 - Retention (D-109, D-138): chats kept while the connection exists and at most 180 days; read notifications 30 days; reports and evidence kept 180 days after the account is deleted (longer only if the law requires); account deletion removes personal data except what the law requires.
+- Phone permissions (D-1208, D-1209): **notifications** are asked for only when a date check-in is set; the **camera** only when the player switches on Avatar video in a call. Camera pictures never leave the on-phone plugin (only head-turn numbers do) and nothing is stored. Play's Data safety form: camera used on the device only, not collected or shared.
 - Privacy policy, terms, community guidelines written before closed beta.
 
 ## India-specific (verify with counsel)

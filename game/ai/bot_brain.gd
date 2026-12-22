@@ -581,18 +581,39 @@ func _unblock(cmd: InputCommand) -> void:
 		_blocked_ticks = 0
 
 
+## Most navigation polygons one search may visit. Godot's default (4096) cut long routes short once the shop-house
+## rows made the Harbour's mesh bigger (D-1280); a search over the whole map stays well under a millisecond.
+const PATH_MAX_POLYGONS := 16384
+static var _query: NavigationPathQueryParameters3D
+static var _result: NavigationPathQueryResult3D
+
+
+## A path across the navigation map from `from` to `to`, corners included; it starts and ends on the mesh at the
+## places nearest to them.
+static func find_path(nav: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
+	if _query == null:
+		_query = NavigationPathQueryParameters3D.new()
+		_query.path_search_max_polygons = PATH_MAX_POLYGONS
+		_result = NavigationPathQueryResult3D.new()
+	_query.map = nav
+	_query.start_position = from
+	_query.target_position = to
+	NavigationServer3D.query_path(_query, _result)
+	return _result.path
+
+
 ## Follows the navigation mesh towards `goal`; returns the next corner to walk to.
 func _next_path_point(goal: Vector3) -> Vector3:
 	_path_timer -= 1.0 / 30.0
 	var nav := body.get_world_3d().navigation_map
 	if NavigationServer3D.map_get_iteration_id(nav) < 2:
 		return goal   # navigation not ready yet: walk straight
-	if _path_goal.distance_to(goal) > 3.0 or _path_timer <= 0.0 or _path.is_empty():
+	if (_path_goal.distance_to(goal) > 3.0 or _path_timer <= (1.7 if _path.is_empty() else 0.0)) and _my_turn_to_search():
 		_path_goal = goal
 		_path_timer = 2.0
-		var from := NavigationServer3D.map_get_closest_point(nav, body.global_position)
-		var to := NavigationServer3D.map_get_closest_point(nav, goal)
-		_path = NavigationServer3D.map_get_path(nav, from, to, true) if from.distance_to(to) > 0.5 else PackedVector3Array()
+		_path = find_path(nav, body.global_position, goal)
+		if _path.size() > 1 and _path[0].distance_to(_path[-1]) <= 0.5:
+			_path = PackedVector3Array()
 		_path_index = 1
 	while _path_index < _path.size():
 		var corner := _path[_path_index]
@@ -604,6 +625,27 @@ func _next_path_point(goal: Vector3) -> Vector3:
 			return corner
 		_path_index += 1
 	return goal
+
+
+## One search a tick for all bots together (D-1574). A search takes 1–3 ms on the Harbour, so a few on the same tick
+## were a hitch; the others keep walking their old path and search a tick or two later.
+## Nobody waits longer than SEARCH_WAIT ticks: bots that join a match last (a rival crew) also run last each tick, and
+## without that they never got a turn.
+const SEARCH_WAIT := 4
+static var _searched_tick := -1
+static var longest_wait := 0        ## for tests and the sims
+var _waited := 0
+
+
+func _my_turn_to_search() -> bool:
+	var tick := Engine.get_physics_frames()
+	if tick == _searched_tick and _waited < SEARCH_WAIT:
+		_waited += 1
+		longest_wait = maxi(longest_wait, _waited)
+		return false
+	_waited = 0
+	_searched_tick = tick
+	return true
 
 
 func _clear_to(p: Vector3) -> bool:

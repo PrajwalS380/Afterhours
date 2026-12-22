@@ -7,7 +7,8 @@ var _timer := 0.0
 
 
 func _ready() -> void:
-	position = Vector2(210, 44)
+	# D-1332: centred under the compass strip (its marks end near y 58), clear of MENU / SET and the minimap.
+	position = Vector2(0, 66)
 	add_theme_font_size_override("font_size", 17)
 	add_theme_color_override("font_color", Color("7dff9a"))
 	add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -17,6 +18,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	visible = bool(Settings.get_value("graphics", "show_performance"))
+	position.x = (get_viewport_rect().size.x - size.x) * 0.5
 	_timer -= delta
 	if not visible or _timer > 0.0:
 		return

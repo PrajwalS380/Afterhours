@@ -194,8 +194,13 @@ func report(target: String, category: String, note := "", match_id := "") -> Dic
 # ---------------------------------------------------------------- dates (Agent B's B-14)
 
 ## `at` = when, in ms since 1970 (0 = now); up to 7 days ahead.
-func date_invite(to: String, spot: String, at := 0) -> Dictionary:
-	return await _rpc("date_invite", {"to": to, "spot": spot, "at": at} if at > 0 else {"to": to, "spot": spot})
+func date_invite(to: String, spot: String, at := 0, theme := "") -> Dictionary:
+	var body := {"to": to, "spot": spot}
+	if at > 0:
+		body["at"] = at
+	if theme != "":
+		body["theme"] = theme   # ECO-008: the server keeps it only if I own it (B-43)
+	return await _rpc("date_invite", body)
 
 
 func date_respond(invite_id: String, accept: bool) -> Dictionary:
@@ -415,6 +420,74 @@ func crew_upgrade_buy(world_id: String, upgrade: String) -> Dictionary:
 ## now, next: {id, at}}. All times are the server's (ms).
 func night_state(world_id: String) -> Dictionary:
 	return await _rpc("night_state", {"world_id": world_id})
+
+
+## SYS-C4: the weather in a region now: {type, effects, slot, changes_at, next_type}.
+func weather_now(world_id: String, region: String) -> Dictionary:
+	return await _rpc("weather_now", {"world_id": world_id, "region": region})
+
+
+## HUB-005 / PHN-009 (B-37): push notifications. push_get → {enabled, phones, available}.
+func push_get() -> Dictionary:
+	return await _rpc("push_get", {})
+
+
+func push_settings(enabled: bool) -> Dictionary:
+	return await _rpc("push_settings", {"enabled": enabled})
+
+
+func push_register(token: String) -> Dictionary:
+	return await _rpc("push_register", {"token": token, "platform": "android"})
+
+
+func push_unregister(token: String) -> Dictionary:
+	return await _rpc("push_unregister", {"token": token})
+
+
+## AVA-008 (D-1181): saved outfits {slots: {combat, date, crew}} ("" = empty); a slot holds a whole look's code.
+func outfit_slots_get() -> Dictionary:
+	return await _rpc("outfit_slots_get", {})
+
+
+func outfit_slot_save(slot: String, code: String) -> Dictionary:
+	return await _rpc("outfit_slot_save", {"slot": slot, "code": code})
+
+
+## ECO-011: your purchases, newest first: {purchases: [{at, kind, item_id, item, coins, refunded, amount?, currency?}], cursor}.
+func purchases_list(cursor: String = "") -> Dictionary:
+	return await _rpc("purchases_list", {"cursor": cursor})
+
+
+## CRW-004: your crew's XP, level, this week's crew challenges and banners won ({crew_id: ""} when not in a crew).
+func crew_progress_get() -> Dictionary:
+	return await _rpc("crew_progress_get", {})
+
+
+## ECO-003 (D-1186): the coin packs on sale ({enabled: false} while buying coins is switched off).
+func coin_packs_get() -> Dictionary:
+	return await _rpc("coin_packs_get", {})
+
+
+## ECO-003: the server checks a Google Play receipt and adds the pack's coins once.
+func coin_pack_verify(receipt: String, price_micros: int, currency: String) -> Dictionary:
+	return await _rpc("coin_pack_verify", {"receipt": receipt, "price_micros": price_micros, "currency": currency})
+
+
+## SYS-C1: the Drift's current step (one read is enough to jump to it after a reconnect): {status, step, step_id,
+## kind, started_at, step_at, next_at, collapsed, phase, server_time}.
+func drift_state(world_id: String) -> Dictionary:
+	return await _rpc("drift_state", {"world_id": world_id})
+
+
+## SYS-C1 AC4: the Drift for someone who missed it: {status, steps: [{id, kind, district, at}], collapsed, i_was_there,
+## where, arrival_scene}.
+func drift_recap(world_id: String) -> Dictionary:
+	return await _rpc("drift_recap", {"world_id": world_id})
+
+
+## SYS-C4: kind "short" (next 2 in-game hours) or "long" (next 2 nights): {kind, accuracy, slots: [...]}.
+func weather_forecast(world_id: String, region: String, kind := "short") -> Dictionary:
+	return await _rpc("weather_forecast", {"world_id": world_id, "region": region, "kind": kind})
 
 
 ## Tonight's facts for the 8 PM radio: {night, prime, narrator, weather, my_heat, bounties_open, bounty_on_you,
@@ -1133,6 +1206,94 @@ func mod_trust_flags() -> Dictionary:
 
 func mod_trust_flag_clear(giver: String, receiver: String) -> Dictionary:
 	return await _rpc("mod_trust_flag_clear", {"giver": giver, "receiver": receiver})
+
+
+# ---------------------------------------------------------------- Verify to use Dates (SAF-008, D-1197; Lead, server/src/verify.ts)
+
+func verify_status() -> Dictionary:
+	return await _rpc("verify_status")
+
+
+func verify_start() -> Dictionary:
+	return await _rpc("verify_start")
+
+
+func verify_submit(image_b64: String) -> Dictionary:
+	return await _rpc("verify_submit", {"image": image_b64})
+
+
+func verify_withdraw() -> Dictionary:
+	return await _rpc("verify_withdraw")
+
+
+func verify_review_list() -> Dictionary:
+	return await _rpc("verify_review_list")
+
+
+# Voice calls (PHN-004, D-1199): Agent B's ringing (B-34, calls.ts) + the Lead's audio relay (voice.ts)
+
+const CALL_RELAY := "relay:adpcm-12k"   ## what we send as the "offer"/"answer": the audio goes through the server
+
+func call_start(to: String) -> Dictionary:
+	return await _rpc("call_start", {"to": to, "offer": CALL_RELAY})
+
+
+func call_answer(call_id: String) -> Dictionary:
+	return await _rpc("call_answer", {"call_id": call_id, "answer": CALL_RELAY})
+
+
+func call_decline(call_id: String) -> Dictionary:
+	return await _rpc("call_decline", {"call_id": call_id})
+
+
+func call_get(call_id: String) -> Dictionary:
+	return await _rpc("call_get", {"call_id": call_id})
+
+
+func call_hangup(call_id: String) -> Dictionary:
+	return await _rpc("call_hangup", {"call_id": call_id})
+
+
+func voice_current() -> Dictionary:
+	return await _rpc("voice_current")
+
+
+func voice_join(call_id: String) -> Dictionary:
+	return await _rpc("voice_join", {"call_id": call_id})
+
+
+func voice_join_date(date_id: String) -> Dictionary:
+	return await _rpc("voice_join_date", {"date_id": date_id})
+
+
+# Photo reveal storage (TRU-007, D-1198; Lead, server/src/photos.ts)
+
+func photo_status() -> Dictionary:
+	return await _rpc("photo_status")
+
+
+func photo_upload(image_b64: String) -> Dictionary:
+	return await _rpc("photo_upload", {"image": image_b64})
+
+
+func photo_delete() -> Dictionary:
+	return await _rpc("photo_delete")
+
+
+func photo_view(user_id: String) -> Dictionary:
+	return await _rpc("photo_view", {"user_id": user_id})
+
+
+func photo_review_list() -> Dictionary:
+	return await _rpc("photo_review_list")
+
+
+func photo_review_decide(user_id: String, approve: bool, reason := "") -> Dictionary:
+	return await _rpc("photo_review_decide", {"user_id": user_id, "approve": approve, "reason": reason})
+
+
+func verify_review_decide(user_id: String, passed: bool, reason := "") -> Dictionary:
+	return await _rpc("verify_review_decide", {"user_id": user_id, "pass": passed, "reason": reason})
 
 
 ## ACC-008: where I'm signed in, and ending every session.

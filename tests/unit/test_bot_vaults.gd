@@ -64,3 +64,25 @@ func test_brain_holds_interact_at_the_terminal() -> void:
 	assert_true(cmd.is_held(InputCommand.Flag.INTERACT), "holds Interact once there")
 	assert_eq(cmd.move, Vector2.ZERO, "and stands still")
 	m.free()
+
+
+func test_bot_carrying_clues_waits_by_an_exit_not_a_vault() -> void:
+	# L-247: evidence is only safe once out, so a carrier with no exit usable yet waits near the one that opens
+	# soonest (or runs from a power cut) instead of joining a vault raid.
+	var m := _match()
+	var a: PlayerBody = m.bodies[2]
+	var v: Dictionary = m.map.vaults[0]
+	a.global_position = v.front + Vector3(0, 0, -5)
+	m.rules.time = 120.0
+	a.carried_clues.append({"id": "c1", "kind": "phone", "from_team": -1})
+	var o := m.bot_objective(a)
+	assert_false(o.has("vault") or o.get("hold", false), "no vault raid with clues on")
+	var near_exit := false
+	for e in m.rules.extraction_status():
+		if (o.pos as Vector3).distance_to(e.pos) <= LastCallMatch.CARRIER_WAIT_M + 0.1:
+			near_exit = true
+	var is_sector_centre := false
+	for id in HarbourMap.RISK:
+		is_sector_centre = is_sector_centre or (o.pos as Vector3).is_equal_approx(HarbourMap.sector_center(id))
+	assert_true(near_exit or is_sector_centre, "waits by an exit (or escapes a power cut): %s" % o.pos)
+	m.free()

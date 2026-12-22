@@ -44,3 +44,6 @@ Streaming (SYS-W3).
 
 ## Status
 🟡 Partly built — Built: tiered fade distances and batching on map pieces (#14). Missing: auto-generated LODs, occluders and per-tier draw-call budgets for real meshes; streaming is SYS-W3.
+
+## Gap plan (2026-12-11, D-1173)
+**Realism.** AC4: split the Harbour into cells that load and unload around the player (SYS-W3) before maps get bigger. Whole list: `docs/plans/2026-12-gap-plan.md`.

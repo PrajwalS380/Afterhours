@@ -27,6 +27,8 @@ class _Capture extends Logger:
 
 	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
 			_editor_notify: bool, error_type: int, script_backtraces: Array[ScriptBacktrace]) -> void:
+		if not is_instance_valid(owner):   # the game is closing and the reporter has gone (D-1596)
+			return
 		var frames := []
 		for bt in script_backtraces:
 			for i in bt.get_frame_count():
@@ -44,6 +46,13 @@ func _ready() -> void:
 	_logger = _Capture.new()
 	_logger.owner = self
 	OS.add_logger(_logger)
+
+
+## Stop listening before we are freed: the engine can still log while it shuts down.
+func _exit_tree() -> void:
+	if _logger != null:
+		OS.remove_logger(_logger)
+		_logger = null
 
 
 ## https://<key>@<host>/<project> → envelope endpoint + key. Invalid/empty → reporting off.

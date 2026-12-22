@@ -181,3 +181,20 @@ func test_fictional_gear_and_no_movement_code() -> void:
 	var src := FileAccess.get_file_as_string("res://game/tutorial/lane_garage.gd")
 	assert_false(src.contains("velocity"), "the tutorial adds no movement code (AC1, T-19)")
 	assert_false(src.contains("move_and_slide"))
+
+
+## D-1575: the traffic is real cars, and what fills the lane and garage stays against the walls.
+func test_the_set_is_furnished_and_the_middle_is_clear() -> void:
+	var sc: Node3D = load("res://game/tutorial/lane_garage.tscn").instantiate()
+	add_child(sc)
+	await get_tree().process_frame
+	for car: Node3D in sc._cars:
+		assert_true(car.get_node_or_null("CarLook") != null, "a real car on the road")
+	var boxes := 0
+	for b in sc.find_children("garage_*_box", "StaticBody3D", true, false) + sc.find_children("bicycle_box", "StaticBody3D", true, false):
+		boxes += 1
+		var p: Vector3 = b.global_position
+		assert_true(absf(p.x) > (2.5 if p.z > -40.0 else 5.4) or p.z < -75.0, "%s stands against a wall (%s)" % [b.name, p])
+		assert_true(p.distance_to(sc.STASH) > 1.8 and p.distance_to(sc.EXIT) > 1.8, "%s leaves the stash and the way out clear" % b.name)
+	assert_eq(boxes, 8)   # D-1595: and the tool chest, the compressor and a tyre stack
+	sc.free()

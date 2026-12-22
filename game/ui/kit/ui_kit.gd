@@ -21,9 +21,13 @@ const ROW_H := 64.0
 static func page(title_text: String) -> Dictionary:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
+	var bg := ColorRect.new()   # under the backdrop, in case a screen hides it
 	bg.color = BG
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var city := PageBackdrop.new()   # D-1318: a night city instead of flat black, dimmed under the text
+	city.dim = 0.5
+	bg.add_child(city)
 	root.add_child(bg)
 	var outer := MarginContainer.new()
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -39,7 +43,14 @@ static func page(title_text: String) -> Dictionary:
 	var back := button("‹ Back", 22)
 	back.custom_minimum_size = Vector2(150, 60)
 	bar.add_child(back)
+	var accent := ColorRect.new()   # D-1318: a neon tick before the title
+	accent.color = NEON
+	accent.custom_minimum_size = Vector2(4, 34)
+	accent.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_child(accent)
 	var title := label(title_text, 32, TEXT)
+	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	title.add_theme_constant_override("outline_size", 4)
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF   # one line; wrapping inside a row squeezes it to letters
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -103,6 +114,39 @@ static func button(text: String, size := 22, on_press := Callable()) -> Button:
 	if on_press.is_valid():
 		b.pressed.connect(on_press)
 	return b
+
+
+## D-1318: the one main action on a screen (PLAY, Continue): filled neon, white text, a soft glow under it.
+static func primary_button(text: String, size := 26, on_press := Callable()) -> Button:
+	var b := button(text, size, on_press)
+	b.custom_minimum_size = Vector2(0, 72)
+	for st: String in ["normal", "hover", "pressed", "focus"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = NEON.lightened(0.1) if st == "hover" else (NEON.darkened(0.2) if st == "pressed" else NEON)
+		box.set_corner_radius_all(4)
+		box.shadow_color = Color(NEON, 0.35)
+		box.shadow_size = 10
+		box.content_margin_left = 24
+		box.content_margin_right = 24
+		if st == "focus":
+			box.draw_center = false
+			box.border_color = Color.WHITE
+			box.set_border_width_all(2)
+		b.add_theme_stylebox_override(st, box)
+	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c, Color.WHITE)
+	return b
+
+
+## Big title text with a soft neon glow round the letters (logos, match results).
+static func glow_label(text: String, size := 72, glow := NEON) -> Label:
+	var l := label(text, size, Color.WHITE)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.add_theme_color_override("font_shadow_color", Color(glow, 0.55))
+	l.add_theme_constant_override("shadow_outline_size", maxi(6, size / 6))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 0)
+	return l
 
 
 ## A name you can tap (opens a player card): looks like text, acts like a button.

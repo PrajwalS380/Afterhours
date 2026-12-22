@@ -44,3 +44,6 @@ Hideout as lobby (DR-010).
 
 ## Status
 🟡 Partly built — Built: night rooftop lobby with my avatar, PLAY + mode, People/Look/Profile/Alerts, Store and Party buttons (#53, #74, #77). Missing: party members' avatars on the rooftop and the phone entry (PHN-001).
+
+## Gap plan (2026-12-11, D-1173)
+**Phone check.** AC2: the new Device check screen measures lobby load time on the owner's own Android phone and gives a report to paste back. Whole list: `docs/plans/2026-12-gap-plan.md`.

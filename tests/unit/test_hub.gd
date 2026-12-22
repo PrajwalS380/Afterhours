@@ -188,3 +188,36 @@ func test_scene_emotes_lines_and_hiding() -> void:
 	assert_true(bool(Settings.get_value("social", "hub_hidden")), "remembered")
 	s.set_hidden(false)
 	s.free()
+
+
+func test_sitting_and_sleeping_last_until_the_person_walks_off() -> void:
+	var h := _hub()
+	var a := _join(h, 1, "A")
+	h.on_event(1, {"type": "hub_emote", "emote": "sleep"})
+	for i in 300:
+		h.step(1.0 / 30.0)
+	assert_eq(HubProtocol.EMOTES[a.emote], "sleep", "still asleep after 10 s")
+	a.pos += Vector3(0.5, 0, 0)
+	h.step(1.0 / 30.0)
+	h.step(1.0 / 30.0)
+	assert_eq(a.emote, 0, "up and walking")
+	h.free()
+
+
+## D-1578: trees and lanterns stand clear of the lane, and no two stalls side by side sell the same.
+func test_the_market_is_varied_and_the_lane_is_clear() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	HubDistrict.build(root)
+	var trees: MultiMeshInstance3D = root.get_node("Trees")
+	assert_eq(trees.multimesh.instance_count, 8)
+	assert_true(root.get_node_or_null("Lanterns") != null, "lanterns over the lane")
+	for p in HubDistrict.tree_spots():
+		assert_true(absf(p.x) > HubDistrict.HALF.x, "the tree stands off the lane")
+		for id in HubDistrict.OPEN:
+			var at := Vector2(float(HubDistrict.OPEN[id][0]) * HubDistrict.STALL_X, HubDistrict.slot_z(int(HubDistrict.OPEN[id][1])))
+			assert_true(at.distance_to(Vector2(p.x, p.z)) > 2.0, "the %s cart can be reached" % id)
+	for i in HubDistrict.STALLS - 1:
+		for off in [0, 3]:
+			assert_true(HubDistrict.LINE_UP[(i * 5 + off) % 7] != HubDistrict.LINE_UP[((i + 1) * 5 + off) % 7], "neighbours differ")
+	root.free()

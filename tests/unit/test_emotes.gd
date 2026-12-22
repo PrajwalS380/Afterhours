@@ -3,13 +3,15 @@ extends "res://tests/test_case.gd"
 
 
 func test_the_six_emotes_and_rules() -> void:
-	assert_eq(Emotes.ALL, ["wave", "toast", "high_five", "laugh", "salute", "sit"])
-	assert_eq(Emotes.solo(), ["wave", "laugh", "salute", "sit"], "paired ones need the other person (Afterparty)")
+	assert_eq(Emotes.ALL, ["wave", "toast", "high_five", "laugh", "salute", "sit", "sleep"])
+	assert_eq(Emotes.solo(), ["wave", "laugh", "salute", "sit", "sleep"], "paired ones need the other person (Afterparty)")
 	assert_true(Emotes.allowed("laugh", false))
 	assert_false(Emotes.allowed("laugh", true), "no laughing at a downed player")
 	assert_true(Emotes.allowed("salute", true), "a salute is respectful")
 	assert_false(Emotes.allowed("dab", false), "unknown")
 	for e in Emotes.ALL:
+		if e in ["sit", "sleep"]:
+			continue                        # whole movements: test_body_moves.gd
 		assert_false(Emotes.pose(e, 0.5).is_empty(), e + " moves something")
 
 

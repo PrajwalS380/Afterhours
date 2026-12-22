@@ -101,6 +101,422 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-92 | Owning a property, part 3: raids and attacks | DR-070 | **done** (branch `lead/dr-070-business-raids`, stacked on `lead/dr-070-business-play`): `server/src/world/business_raid.ts` (`business_raid_call`, `business_raids`, `business_raid_report` servers only, `business_repair`); `RaidMatch`, `raid_scene.gd` + `raid.tscn`; Business page raid/attack buttons, repairs, raid history, practice raids; bot sim `tests/integration/raid_sim.tscn` (in CI); tests `test_raid.gd`, `server/test/world_business_raid.test.js`. Next: host raid fights on the game server (a raid mode on `server_match.gd`) and report them. |
 | L-93 | The shared safehouse, part 1: the server side | DR-076 | **done** (branch `lead/dr-076-safehouse`, stacked on `lead/dr-070-business-raids`): `server/src/world/safehouse.ts` (`safehouse_spots/get/pick/fortify/leads/raid_call`, servers-only `safehouse_sighting` and `safehouse_raid_report`), `SocialApi` safehouse calls; test `server/test/world_safehouse.test.js`. Next: part 2, the safehouse scenes (loft, boat, basement) and the raid with two defenders; part 3, duo missions (getaway, last stand). |
 | L-94 | The shared safehouse, part 2: the place and its raid | DR-076 | **done** (branch `lead/dr-076-safehouse-play`, stacked on `lead/dr-076-safehouse`): safehouse kinds in `BusinessVenue`, `RaidMatch` safehouse rules (2 vs 3, trap, escaped), `SafehouseScreen` (phone row "Safehouse"); test `test_safehouse.gd`; `raid_sim.tscn -- --business loft`. Next: part 3, duo missions (getaway run, back-to-back last stand) and sightings reported from matches. |
+| L-96 | Realism assets reach the phone | LC-002, GFX-006 | **done** (branch `realism/phone-assets`, D-1135): CI caches and fetches the Poly Haven assets (`polyhaven_fetch.py --build`), import size limits (1024 px materials, 512 px props), no displacement maps or HDRIs in the build, servers exclude `game/art/third_party/`. Found while picking up Agent A's "next: realism" (Round C1): before this the APK had none of the Docks dressing. |
+| L-97 | Harbour realism beside the Docks: Containers yard and Fish Market | LC-002 | **done** (branch `realism/lc-002-harbour-sectors`, stacked on `realism/phone-assets`, D-1136): `game/world/harbour_dressing.gd`, screenshot spots `--scene harbour`. Next: the other six sectors. |
+| L-98 | Harbour realism, north and west: Warehouses, Apartments, Metro | LC-002 | **done** (branch `realism/lc-002-harbour-north`, stacked on `realism/lc-002-harbour-sectors`, D-1137). Next: Market Square, Nightclub, Rooftops. |
+| L-99 | Harbour realism, centre and east: Market Square, Nightclub, Rooftops | LC-002 | **done** (branch `realism/lc-002-harbour-centre`, stacked on `realism/lc-002-harbour-north`, D-1138). All nine sectors dressed. Left for LC-002: a check on a real mid-range phone (owner). |
+| L-100 | The realistic phone look | PHN-001 (AC3) | **done** (branch `realism/phn-001-phone-look`, stacked on `realism/lc-002-harbour-centre`, D-1139): `game/ui/phone/phone_kit.gd` (handset frame, status bar, wallpaper and glare shaders, `AppIcon` with pictograms) used by `PhoneShell` and the hideout phone; test in `test_phone_shell.gd`. |
+| L-101 | The date spots at the realism bar | DATE-006 (AC3) | **done** (branch `realism/date-006-spots`, stacked on `realism/phn-001-phone-look`, D-1140): `DateSpots._photo` / `_prop`, five more CC0 textures in the manifest. Left: AC4 on a real phone (owner). |
+| L-118 | Evidence app on the phone | PHN-001 AC1 | **done** (branch `realism/phn-001-evidence-app`, stacked on `realism/date-006-spots`): `PhoneShell` evidence app + `case_play_requested`; boot `_play_case`; grid 7 columns; `test_phone_shell.gd` +1 test. D-1156. (IDs D-1141–D-1155 and L-102–L-117 are used on the Lead's avatar/realism branches.) |
+| L-119 | Real lamps in the Harbour sectors; keep one realism pass | LC-002 | **done** (branch `realism/lc-002-sector-lamps`, stacked on `realism/phn-001-evidence-app`): `game/world/sector_lamps.gd`, hooked after `HarbourDressing.dress`; `tests/unit/test_sector_lamps.gd`. Suite 836 passed; draw-call check passed. D-1157. Lead's duplicate `realism/lc-002-yard-market` is superseded (do not merge; owner can delete it on GitHub). |
+| L-121 | World streaming: props in 100 m cells around the camera | SYS-W3 / GFX-005 AC4 | **done** (branch `core/sys-w3-streaming`, stacked on `realism/lc-002-sector-lamps`): `game/world/streaming/cell_grid.gd`, `cell_loader.gd`, hooked in `HarbourMap._stream_props()`; stand-ins `game/world/cells/harbour/` from `tests/tools/bake_impostors.tscn`; CI step `streaming_check.tscn`; `tests/unit/test_world_streaming.gd`. D-1159. |
+| L-122 | Vehicles part 1: drive model, seats, five fictional models, Training Range lot | SYS-W12 (FUT-005) | **done** (branch `core/sys-w12-vehicles`, stacked on `core/sys-w3-streaming`): `game/actors/vehicles/` (`vehicle.gd`, `vehicle_look.gd`, `vehicle_data.gd`), `game/data/vehicles/*.tres`, seats in `PlayerBody` (`InputCommand.Action.VEHICLE`), driving camera, DRIVE / GET OUT on Interact; `tests/unit/test_vehicles.gd`. D-1160. Next: online vehicles (AC1), passengers shooting, HUD editor layout (AC3). |
+| L-123 | Vehicles online: parked in the Harbour, in snapshots, driver prediction + replay | SYS-W12 AC1/AC2 | **done** (branch `core/sys-w12-online`, stacked on `core/sys-w12-vehicles`): `HarbourMap.VEHICLE_SPOTS`, vehicle part of the snapshot (`NetProtocol._put_vehicles`), `ClientMatch._sync_my_seat` / `_update_vehicles`, `PlayerBody.net_seat`; CI `tools/ci/net_drive_smoke.sh`. D-1161. |
+| L-124 | Shooting from vehicles; driving touch buttons | SYS-W12 AC3 | **done** (branch `core/sys-w12-passengers`, stacked on `core/sys-w12-online`): `Vehicle.can_shoot_from`, collision to the window line, passengers through `_weapon_tick` in `_vehicle_tick`, `LocalInput._vehicle_buttons`; server `--drive-test` for `net_drive_smoke.sh`; 4 new tests in `test_vehicles.gd`. D-1162. Next: bots and vehicles, vehicle damage from bullets, the 6-vehicle frame check on a phone (AC4). |
+| L-125 | Bullets damage vehicles; engine smoke and wrecks | SYS-W12 | **done** (branch `core/sys-w12-damage`, stacked on `core/sys-w12-passengers`): `PlayerBody.resolve_bullet` → `Vehicle.take_bullet`, `VehicleLook._show_damage`; test in `test_vehicles.gd`. D-1163. |
+| L-126 | Ambient crowd in the Night Market hub | SYS-W11 | **done** (branch `core/sys-w11-crowd`, stacked on `core/sys-w12-damage`): `game/world/life/crowd.gd`, `HubDistrict.add_crowd`, hub draw-call check includes it; `tests/unit/test_crowd.gd`. D-1164. Next: traffic beyond the arches, the local train (server-owned). |
+| L-127 | Street and ambient traffic beyond the hub's north arch | SYS-W11 | **done** (branch `core/sys-w11-traffic`, stacked on `core/sys-w11-crowd`): `game/world/life/traffic.gd`, `HubDistrict.add_street`, `Vehicle.ambient`; draw-call check steps traffic; `tests/unit/test_traffic.gd`. D-1165. Next: the local train (server-owned). |
+| L-128 | Local train on a shared timetable above the hub's north street | SYS-W11 | **done** (branch `core/sys-w11-train`, stacked on `core/sys-w11-traffic`): `game/world/life/train.gd`, `HubDistrict.add_train`; draw-call check and hub render show it mid-pass; `tests/unit/test_train.gd`. D-1166. Next: boarding and stations once the free-roam city exists (server-owned). |
+| L-129 | Weather on the phone: server weather drives the look, weather line on the clock card | SYS-C4 | **done** part 1 (branch `core/sys-c4-weather`, stacked on `core/sys-w11-train`): `Weather.LOOKS`, `Weather.apply_shared/blend_at/look_of/show_look` (snow, sand, fog tint), `SocialApi.weather_now/weather_forecast`, `NightClockWidget` weather line; `screenshot.tscn --weather snow`; `tests/unit/test_weather_engine.gd`. D-1167. Next: match servers apply the effects (grip, bot sight), forecast screen. |
+| L-130 | Weather in matches: grip and bot sight from the server's effects table | SYS-C4 AC2 | **done** part 2 (branch `core/sys-c4-match-weather`, stacked on `core/sys-c4-weather`): `game/world/weather_rules.gd`, `Vehicle.road_grip`, `ServerMatch.weather` (allocator `weather` / `--weather`), join message `weather`, bots' sight; client skips reconcile while a get-in press is unanswered; `tests/unit/test_weather_rules.gd`. D-1168. Next: the allocator sends the region's weather (needs a World per match), forecast screen. |
+| L-131 | The phone's Weather app: the 2-night forecast hour by hour | SYS-C4 flow 2 | **done** (branch `core/sys-c4-forecast`, stacked on `core/sys-c4-match-weather`): `game/ui/phone/weather_app.gd` (WeatherApp, drawn pictograms), PhoneShell `weather` app, PhoneKit `cloud` glyph; `tests/unit/test_weather_app.gd`. D-1169. |
+| L-132 | Boats part 1: dinghy and speedboat at the Docks pier, water drive model, online | SYS-D3 AC1/AC2/AC4 | **done** (branch `core/sys-d3-boats`, stacked on `core/sys-c4-forecast`): `game/world/water/waves.gd`, `Vehicle._boat_step/_boat_exits/forced_exit`, `game/actors/vehicles/boat_look.gd`, `game/data/vehicles/{doonga,bijli}.tres`, `HarbourMap` moorings + water bounds + `shore_point`; server `--drive-boat`, CI step; `tests/unit/test_boats.gd`. D-1170. Next: swimming (a sunk boat's people at the surface), canal boat with Port Verona. |
+| L-133 | Swimming: float at the surface, ladders out, over a boat's side | SYS-D3 | **done** (branch `core/sys-d3-swimming`, stacked on `core/sys-d3-boats`): `PlayerBody._swim_tick/in_water`, `Waves.areas`, `StandInHuman.Pose.SWIM`, boat exits into the water, `HarbourMap._water_ladders` + quay face under water; tests in `tests/unit/test_boats.gd`. D-1171. |
+| L-134 | The Drift on screen: current step after reconnect, haze/dust/shake, Drift memory replay | SYS-C1 | **done** (branch `core/sys-c1-drift-client`, stacked on `core/sys-d3-swimming`): `game/world/drift/drift_look.gd` (DriftLook), `game/scenes/drift/drift_memory.tscn`, phone app "Drift", `CameraRig.shake`, `PhaseLook.set_drift`, `SocialApi.drift_state/drift_recap`; D-1172 |
+| L-135 | Plan for every open gap; Gap plan section in each open story | all open stories | **done** (branch `core/gaps-plan`): `docs/plans/2026-12-gap-plan.md`, B-40–B-44 for Agent B; D-1173 |
+| L-136 | Device check screen: lobby load and frame rate on a real phone | HUB-001, GFX-003, DATE-006 | **done** (branch `core/gap-device-check`, stacked on `core/gaps-plan`): `game/scenes/device_check/`, Settings button; D-1174 |
+| L-137 | Date check-in: "Check on me", "Are you okay?" card, offline help | DATE-012 | **done** (branch `core/gap-date-check-in`, stacked on `core/gap-device-check`): `game/social/check_in.gd`, `game/ui/social/check_in_panel.gd`, autoload `CheckInWatch`; D-1175 |
+| L-138 | Regions and ping: measure, show, pick the closest region with a server | MM-001, MM-006 | **done** (branch `core/gap-ping-regions`, stacked on `core/gap-date-check-in`): `mm_regions`, `mmFormByRegion`, `game/net/region_ping.gd`, heartbeat `GAME_REGION`; D-1176 |
+| L-139 | Dev and prod apart: prod build channel, URL lock, separate deploy workflow and secrets | OPS-015 | **done** (branch `core/gap-env-split`, stacked on `core/gap-ping-regions`): `write_build_info.sh … prod`, `BackendService.may_point_at`, `.github/workflows/deploy-prod.yml`; D-1177 |
+| L-140 | Signed release AAB workflow, off until the key exists | OPS-003 | **done** (branch `core/gap-release-signing`, stacked on `core/gap-env-split`): preset "Android Release", `.github/workflows/release.yml`, `tools/ci/verify_release.sh`, `docs/ops/release-signing.md`; D-1178. Gradle export not yet run (no key) |
+| L-141 | Google sign-in app side, hidden until client ID + plugin | ACC-002 | **done** (branch `core/gap-google-sign-in`, stacked on `core/gap-release-signing`): `game/net/google_sign_in.gd`, `BackendService.sign_in_google`, buttons in IntroScreen and AccountScreen; D-1179. **Next:** the `AfterhoursGoogleSignIn` Android plugin |
+| L-142 | Push notifications app side, hidden until plugin + server support | HUB-005, PHN-009 | **done** (branch `core/gap-push-client`, stacked on `core/gap-google-sign-in`): `game/net/push_client.gd`, `SocialApi.push_*`, switch in ProfileScreen; D-1180. **Next:** the `AfterhoursPush` Android plugin |
+| L-143 | Saved outfits: 3 free slots, one-tap wear, on the account | AVA-008 | **done** (branch `core/gap-outfit-slots`, stacked on `core/gap-push-client`): `server/src/outfits.ts`, AvatarCreator "Saved outfits"; D-1181. B-40 now only adds them to the data export |
+| L-144 | The Drift's sound: rumble, slow siren, rubble | SYS-C1 | **done** (branch `core/gap-drift-sound`, stacked on `core/gap-outfit-slots`): `SoundBank.drift_sounds`, `DriftLook.sound_levels`; D-1182 |
+| L-145 | Purchase history: Account → Your purchases, refunds marked, in the data export | ECO-011 | **done** (branch `core/gap-purchase-history`, stacked on `core/gap-drift-sound`): `purchases_list` (server/src/purchases.ts), `AccountScreen.purchase_text`; D-1183 |
+| L-146 | Crew XP, crew level and weekly crew challenges | CRW-004 | **done** (branch `core/gap-crew-xp`, stacked on `core/gap-purchase-history`): `crew_progress_get` (server/src/crew_progress.ts), crew LEVEL tab; D-1184 |
+| L-147 | Train stations: Sodium Bay, board while the doors are open, the ride scene | SYS-W11 | **done** (branch `core/gap-train-stations`, stacked on `core/gap-crew-xp`): `Train.stopping`, `HubDistrict._station`, `TrainRide`; D-1185 |
+| L-148 | Buying coins with Google Play and refunds, switched off | ECO-003, ECO-004, ECO-009 | **done** (branch `core/gap-coin-billing`, stacked on `core/gap-train-stations`): `server/src/billing.ts`, `PlayBilling`, Store → Get coins; plugin `AfterhoursBilling` still to build; D-1186 |
+| L-149 | Date-spot themes: lanterns, marigold and diyas, neon rain | ECO-008 | **done (app side)** (branch `core/gap-date-themes`, stacked on `core/gap-coin-billing`): `DateThemes`, theme picker on the player card, theme in the date; store items are B-43; D-1187 |
+| L-150 | Each World's weather in its matches | SYS-C4 | **done** (branch `core/gap-match-weather`, stacked on `core/gap-date-themes`): `mmMatchWeather`, heartbeat `weather`, find_match `world_id`; D-1188 |
+| L-151 | The phone's name in one place, ready for the owner's choice | PHN-010 | **done** (branch `core/gap-phone-name`, stacked on `core/gap-match-weather`): `PhoneKit.app_name()`; D-1189 (D-18 still Open) |
+| L-152 | Realism pass on the date spots and the phone | DATE-006, DATE-002, PHN-001 | **done** (branches `core/gap-phone-glare` then `core/gap-date-realism`, stacked on `core/gap-phone-name`): moon, stars and moon path at the bonfire; market bulbs, kettle and steam; Ferris cabin on an arm beside the wheel; phone wallpaper and glass; D-1190; `tests/unit/test_date_realism.gd`. |
+| L-153 | People: a shaped body instead of capsules | SYS-W15, AVA-004 | **done** (branch `core/gap-people`, stacked on `core/gap-date-realism`): `game/art/characters/body_loft.gd`, StandInHuman uses it; hero renders `tests/tools/people_render.tscn`; D-1191; `tests/unit/test_body_loft.gd`. Next: skin material, hair cards, fabric detail. |
+| L-154 | People: skin and cloth materials per tier | SYS-W15, AVA-004, AVA-011 | **done** (branch `core/gap-people-skin`, stacked on `core/gap-people`): PEOPLE shader in `stand_in_human.gd`, Low keeps a plain material; D-1192; tests in `tests/unit/test_body_loft.gd`. Next: hair cards. |
+| L-155 | People: hair as cards, 11 styles | SYS-W15, AVA-005 | **done** (branch `core/gap-hair-cards`, stacked on `core/gap-people-skin`): `game/art/characters/hair_cards.gd`, 5 new styles in `AvatarRecipe.HAIR_STYLES`; D-1193; `tests/unit/test_hair_cards.gd`. Next: clothes as layers (AVA-007), owner review of renders (AC1). |
+| L-156 | Clothes with a real cut: jacket, tee, hoodie, kurta; shoe soles | AVA-007, SYS-W15 | **done** (branch `core/gap-clothes`, stacked on `core/gap-hair-cards`): `BodyLoft.CUTS`, `AvatarRecipe.cut` (`-kN`), Top style row, store previews; D-1194; `tests/unit/test_clothes.gd`. |
+| L-157 | Faces at full strength: review and fixes | AVA-012 | **done** (branch `core/gap-faces`, stacked on `core/gap-clothes`): nose and ears on every head, fuller neck, darker hair strands; D-1195; test in `tests/unit/test_faces.gd`. |
+| L-158 | Harbour: tanks, AC units, hoardings, wires; sector review | LC-002, SYS-W4 | **done** (branch `core/gap-harbour-review`, stacked on `core/gap-faces`): `game/world/harbour_detail.gd`; D-1196; `tests/unit/test_harbour_detail.gd`. Waiting on the owner: a denser layout (changes cover). |
+| L-159 | Verify to use Dates: gate, manual review, provider slot | SAF-008, PRO-004 | **done** (branch `core/gap-dating-gate`, stacked on `core/gap-harbour-review`): `server/src/verify.ts` (7 RPCs, `server/test/verify.test.js`), `game/ui/social/verify_screen.gd`, Discovery "Verify to use Dates" button, moderator "Selfies" tab; D-1197. Off until the owner says yes. |
+| L-160 | Photo reveal: storage, moderation, viewer with screenshot block | TRU-007 | **done** (branch `core/gap-photo-reveal`, stacked on `core/gap-dating-gate`): `server/src/photos.ts` (6 RPCs, `server/test/photos.test.js`), `my_photo_screen.gd`, `photo_viewer.gd`, `secure_screen.gd` (FLAG_SECURE through Godot's Android bridge, checked; not yet tried on a phone), moderator "Photos" tab; D-1198. Off until the owner says yes. |
+| L-161 | Voice calls: server audio relay, codec, call screen, ring watcher | PHN-004 | **done** (branch `core/gap-voice`, stacked on `core/gap-photo-reveal`): `server/src/voice.ts` (+ `server/test/voice.test.js`), `game/audio/voice_codec.gd`, `voice_call.gd`, `game/net/nakama_socket.gd`, `game/ui/social/call_screen.gd`, `game/autoload/call_watch.gd`, microphone permission; also passes the D-1197/D-1198/D-1199 switches through `infra/`. D-1199. Off until the owner says yes; not yet tried on real phones. |
+| L-162 | Voice on dates | DATE-002, DATE-006 | **done** (branch `core/gap-date-voice`, stacked on `core/gap-voice`): `voice_join_date` in `server/src/voice.ts`, "Voice: on/off" in every date spot (`rooftop_date.gd`); D-1199. Off until `AH_VOICE=on`. |
+| L-163 | Wardrobe slots: shoes, headwear, eyewear, accessories | AVA-007 | **done** (branch `core/gap-wardrobe-slots`, stacked on `core/gap-date-voice`): `AvatarRecipe` slots + v2 code, `BodyLoft` shoe styles, `StandInHuman` headwear/eyewear/accessories (parts can now be turned), creator rows, wardrobe row in `people_render`; `tests/unit/test_wardrobe_slots.gd`; D-1200. |
+| L-164 | Membership evaluation | ECO-010 | **done** (branch `core/gap-membership-eval`, stacked on `core/gap-wardrobe-slots`): `docs/plans/membership-evaluation.md`; D-1201. Owner decides at G4. |
+| L-165 | Avatar video calls | PHN-005 | **done** (branch `core/gap-avatar-video`, stacked on `core/gap-membership-eval`): face messages in `server/src/voice.ts` (+1 test), `game/audio/face_frame.gd`, `face_source.gd`, `game/ui/social/avatar_call_view.gd`, call screen "Avatar video", face shape "talk"; `tests/unit/test_avatar_video.gd`; D-1202, B-51. Left: the on-phone tracker plugin (owner OK + Android build). |
+| L-166 | Squad voice in matches | FUT-009 | **done** (branch `core/gap-squad-voice`, stacked on `core/gap-avatar-video`): `ServerMatch.relay_voice`/`voice_allowed`, `NetProtocol.VOICE`, `game/audio/squad_voice.gd`, LAST CALL mic button and speaking list, three settings, heartbeat switch `squad_voice`; `tests/unit/test_squad_voice.gd`; D-1203, B-52. Then the same button in Jobs, Heist and Siege (`SquadVoice.attach`, branch `core/gap-squad-voice-modes`). Left: a try on phones. |
+| L-167 | LAST TRAIN vs bots | FUT-006 | **done** (branch `core/gap-last-train`, stacked on `core/gap-squad-voice-modes`): `game/modes/last_train/` (config, `TrainLine` timetable, `LastTrainRules`, `LastTrainMap`, `LastTrainMatch` with bot routes, `LastTrainScene`), Play-menu entry, `tests/unit/test_last_train.gd`. Next: online version on the game server. |
+| L-168 | TERRITORY ZERO vs bots | FUT-007 | **done** (branch `core/gap-territory-zero`, stacked on `core/gap-last-train`): `game/modes/territory/` (config, `TerritoryRules`, `TerritoryMap` Pier Zero, `TerritoryMatch` with bot point split, `TerritoryScene`), Play-menu entry, `tests/unit/test_territory.gd`. Next: online + private rooms. |
+| L-169 | TERRITORY ZERO online + private rooms | FUT-007 | **done** (branch `core/gap-territory-online`, stacked on `core/gap-territory-zero`): `ServerMatch` mode `territory` (`territory_seats`, state event, bot hand-over, signed report), `TerritoryClientMatch`, scene online path, room mode in `server/src/rooms.ts` + room screen, `tools/ci/territory_net_smoke.sh` in CI. Waits on B-53. |
+| L-170 | LAST TRAIN online + private rooms | FUT-006 | **done** (branch `core/gap-train-online`, stacked on `core/gap-territory-online`): `ServerMatch` mode `last_train` (`train_seats`, state event, bot hand-over, signed report), `LastTrainClientMatch` (shared clock), scene online path, room mode `last_train`, `tools/ci/last_train_net_smoke.sh` in CI; respawn jumps count as placements on the phone. Waits on B-54. |
+| L-171 | AfterhoursPhone plugin: check-in reminders | DATE-012 | **done** (branch `core/gap-phone-plugin`, stacked on `core/gap-doc-fixes`): Java plugin (`tools/android/plugins/afterhours_phone`), `tools/android/build_plugin.sh` (javac → AAR), export hook `addons/afterhours_phone` (gradle builds only), release workflow step, `PhoneReminders` wrapper used by `CheckIn`, permission hint in the Check-on-me panel. First check on a real phone comes with the first release build. |
+| L-172 | Avatar video head tracking | PHN-005 | **done** (branch `core/gap-face-tracker`, stacked on `core/gap-phone-plugin`): `AfterhoursFace` in the AfterhoursPhone plugin (Camera2 + `android.media.FaceDetector`, numbers only), `FaceSource.begin()` asks for the camera only when Avatar video is switched on, voice mouth + head turn merged, build script fails on any compile error. First check on a real phone comes with the first release build. |
+| L-173 | Realism detail pass: PartKit + Tez 160 | SYS-W12, GFX-007 | **done** (branch `core/realism-bike`, stacked on `core/gap-face-tracker`): `game/art/part_kit.gd`, `game/art/shaders/part_finish.gdshader`, `BikeLook` (every part of the bike), `tests/tools/vehicle_render.tscn`, `tests/unit/test_bike_look.gd`. Next in `docs/plans/realism-detail-pass.md`: guns. |
+| L-174 | Realism detail pass: guns in hand | SYS-W12, GFX-007, CBT-008 | **done** (branch `core/realism-guns`, stacked on `core/realism-bike`): `game/art/weapons/gun_look.gd` (six guns, holds, attachment models), `StandInHuman` gun mount + two-hand reach + side-on stance, `PlayerBody` passes the weapon id and attachments, `tests/unit/test_gun_look.gd`, `vehicle_render.tscn --guns 1 [--atts …] / --armed <id>`. Next: cars. |
+| L-175 | First-person gun and hands (view model) | SYS-W12, CBT-003 | **done** (branch `core/realism-guns`): `game/camera/view_model.gd`, `game/camera/view_hands.gd`, `CameraRig` hook, Kestrel peep/post sights + folding rear, see-through scopes, `tests/unit/test_view_model.gd`, `screenshot.tscn --view fpp --scenario shoot --attach …`. |
+| L-176 | Cars and auto part by part | SYS-W12 | **done** (branch `core/realism-cars`): `game/actors/vehicles/car_look.gd`, `game/actors/vehicles/auto_look.gd`, `VehicleLook.build()` picks the look, `VehicleLook.prewarm()` from traffic start, `tests/unit/test_car_look.gd`, `vehicle_render.tscn --vehicle <id> --shots car34,car_rear34,car_front,car_rear,car_side,car_wheel,car_inside`. |
+| L-177 | Boats part by part; parts-kit face winding fix | SYS-D3 | **done** (branch `core/realism-boats`): `game/actors/vehicles/boat_look.gd` (hull bands, cockpit, consoles, dinghy inside, outboard with tilt/steer and spinning prop), `PartKit.fan()` winding, `tests/unit/test_boat_look.gd`, `vehicle_render.tscn --vehicle bijli --shots boat34,boat_rear34,boat_side,boat_motor,boat_top`. |
+| L-178 | Ground loot part by part | CBT-014, LC-004 | **done** (branch `core/realism-loot`): `game/art/loot_look.gd`, `LootItem` uses it (no spin/bob, no model on a server), `tests/unit/test_loot_look.gd`, `vehicle_render.tscn -- --loot 1`. Playtest check: is loot easy enough to spot at night (D-1215 fallback). |
+| L-179 | Worn vest and helmet | CBT-014, AVA-007 | **done** (branch `core/realism-gear`): `game/art/characters/gear_look.gd`, `StandInHuman.set_gear()`, `PlayerBody` hook, `NetProtocol.body_bytes` packs levels, `tests/unit/test_gear_look.gd`, `vehicle_render.tscn -- --armed kestrel_ar --gear 2,3`. |
+| L-180 | Part-built street props | SYS-W12, GFX-007 | **done** (branch `core/realism-props`): `game/art/props/street_props.gd`, hooked into `DocksDressing._model` and placed by `HarbourDressing`, `tests/unit/test_street_props.gd`, `vehicle_render.tscn -- --props 1`. |
+| L-181 | Building parts: windows, doors, shutters, stairs, pipes | SYS-W12, GFX-007 | **done** (branch `core/realism-buildings`): `game/art/props/building_parts.gd`, `HarbourMap.openings`/`ramps`, `tests/unit/test_building_parts.gd`, `vehicle_render.tscn -- --parts 1`. |
+| L-182 | Room parts: fans, tube lights, switchboards, shelves, calendars, clocks | SYS-W12, GFX-007 | **done** (branch `core/realism-rooms`): `game/art/props/room_parts.gd`, placed by `BuildingParts.add`, `tests/unit/test_building_parts.gd`, `vehicle_render.tscn -- --parts 1` (room shots). |
+| L-183 | Street surface: kerbs, markings, manholes, drain grates | SYS-W12, GFX-007 | **done** (branch `core/realism-street`): `game/art/props/street_surface.gd`, called from `HarbourMap.build`, `tests/unit/test_street_surface.gd`, `sector_renders.tscn -- --only street`. |
+| L-184 | Litter and wall wear | SYS-W12, GFX-007 | **done** (branch `core/realism-wear`): `StreetSurface._litter`, `game/art/props/wall_wear.gd`, `BuildingParts.Batch.tri`, tests in `test_street_surface.gd` / `test_building_parts.gd`. |
+| L-185 | Turning fans, flickering tubes | SYS-W12, GFX-007 | **done** (branch `core/realism-motion`): `part_finish.gdshader` `spin`, `game/art/shaders/tube_lamp.gdshader`, `RoomParts.fan_material`, test in `test_building_parts.gd`. |
+| L-186 | Shoes part by part | AVA-007, GFX-007 | **done** (branch `core/realism-shoes`): `game/art/characters/shoe_look.gd`, `StandInHuman._mount_shoes`, `tests/unit/test_shoe_look.gd`, `people_render.tscn` shots `shoes`, `shoes_side`. |
+| L-187 | Clothes part by part; body winding fix | AVA-007, GFX-007 | **done** (branch `core/realism-clothes`): `game/art/characters/clothes_look.gd`, `StandInHuman._mount_clothes`, `BodyLoft._tri` / per-loft winding, `tests/unit/test_clothes_look.gd`. |
+| L-188 | Fingers, palm-in hands, sleeve cuffs | AVA-007, GFX-007 | **done** (branch `core/realism-hands`): `BodyLoft.fingers`, `thumb`, `arm` (cuff "trim" rings), `tests/unit/test_clothes_look.gd`, `people_render.tscn` shot `hands`. |
+| L-189 | Jaw and chin, standing collars, sloped body normals | AVA-007, AVA-012, GFX-007 | **done** (branch `core/realism-face`): `BodyLoft.jaw`, `stand_collar`, normal tilt in `BodyLoft.add`, `tests/unit/test_clothes_look.gd`. |
+| L-190 | The face part by part | AVA-012, GFX-007 | **done** (branch `core/realism-face2`): `BodyLoft.head`, `nose`, `HEAD_SIDES`; `StandInFace` eyes, pupils, lids, nostrils, lips; `StandInHuman.face_material`; `people_render.tscn` shot `face`. |
+| L-191 | Round shoulders, long hair's fall | AVA-005, GFX-007 | **done** (branch `core/realism-shoulders`): `BodyLoft.arm` shoulder dome, `StandInHuman._add_hair` "long". |
+| L-192 | Cross-body sling | AVA-007, GFX-007 | **done** (branch `core/realism-sling`): `ClothesLook.sling`, `StandInHuman._add_sling`, `tests/unit/test_clothes_look.gd`. |
+| L-193 | Soft rain streaks | GFX-002, GFX-007 | **done** (branch `core/realism-rain`): `game/art/shaders/rain_streak.gdshader`, `Weather._ready`, `tests/unit/test_weather_engine.gd`. |
+| L-194 | Rain splashes on the road | GFX-002, GFX-007 | **done** (branch `core/realism-splashes`): `game/art/shaders/wet_road.gdshader` `splashes()`. |
+| L-195 | Windows on blank walls | GFX-002, GFX-007 | **done** (branch `core/realism-windows`): `game/art/shaders/window_pane.gdshader`, `BuildingParts._win_blind`, `HarbourMap.blinds`. |
+| L-196 | Market stalls part by part | GFX-002, GFX-007 | **done** (branch `core/realism-stalls`): `game/art/props/market_parts.gd`, `HarbourMap.stalls`, `GreyboxBatch.INVISIBLE`. |
+| L-197 | Loaded pallets for the loose prop boxes | GFX-002, GFX-007 | **done** (branch `core/realism-cargo`): `game/art/props/cargo_parts.gd`, `HarbourMap.models`. |
+| L-198 | Parked cars built from the drivable cars | GFX-002, GFX-007 | **done** (branch `core/realism-parked-cars`): `game/art/props/parked_cars.gd`, `HarbourMap._car`. |
+| L-199 | Fish counters part by part | GFX-002, GFX-007 | **done** (branch `core/realism-fish-counters`): `MarketParts._fish_counter`. |
+| L-200 | No rain under roofs, dry floors indoors | GFX-002 | **done** (branch `core/realism-rain-cover`): `game/fx/rain_cover.gd`, `game/art/shaders/rain_cover.gdshaderinc`. |
+| L-201 | Metro train part by part | GFX-002, GFX-007 | **done** (branch `core/realism-metro-train`): `game/art/props/metro_train.gd`. |
+| L-202 | Metro station void and platform | GFX-002, LC-001 | **done** (branch `core/realism-metro-station`): `HarbourMap._void_north`, `MetroTrain._platform_edge`. |
+| L-203 | Extraction trawler part by part | GFX-002, GFX-007 | **done** (branch `core/realism-trawler`): `game/art/props/trawler.gd`. |
+| L-204 | Container frames and doors | GFX-002, GFX-007 | **done** (branch `core/realism-containers`): `CargoParts.container_frame`. |
+| L-205 | Gantry crane part by part | GFX-002, GFX-007 | **done** (branch `core/realism-crane`): `game/art/props/gantry_crane.gd`. |
+| L-206 | Payphones and vaults part by part | GFX-002, LC-005, LC-009 | **done** (branch `core/realism-heist-objects`): `game/art/props/heist_parts.gd`. |
+| L-207 | Fountain, bar counter and metro kiosks part by part | GFX-002, LC-001 | **done** (branch `core/realism-fixtures`): `game/art/props/fixture_parts.gd`. |
+| L-208 | Sector lamp posts part by part | GFX-002 | **done** (branch `core/realism-lamp-posts`): `FixtureParts._lamp_post`. |
+| L-209 | Sea wall and pier railings part by part | GFX-002, LC-001 | **done** (branch `core/realism-quay`): `FixtureParts._quay`, `_pier_rail`. |
+| L-210 | Boundary wall part by part | GFX-002 | **done** (branch `core/realism-perimeter`): `FixtureParts._perimeter`. |
+| L-211 | Faces with bone structure, shaped ears, hair-card glare fix | AVA-012, SYS-W15 | **done** (branch `core/realism-face-relief`): `StandInFace.relief`, `StandInFace.ear`. |
+| L-212 | Shoulders slope into the neck; long hair without the white sheet | SYS-W15, AVA-005 | **done** (branch `core/realism-upper-body`). |
+| L-213 | Beards, stubble and moustaches as shells on the face | AVA-005 | **done** (branch `core/realism-beards`): `StandInFace.beard`. |
+| L-214 | Relaxed hands: curled fingers, joints, nails | SYS-W15 | **done** (branch `core/realism-fingers`): `BodyLoft.fingers`, `nails`. |
+| L-215 | AC units and window grilles on facades | GFX-002 | **done** (branch `core/realism-window-extras`): `FixtureParts._win_ac`, `_win_grille`. |
+| L-216 | Drips off the roofs in the rain | GFX-002 | **done** (branch `core/realism-roof-drips`): `game/fx/roof_drips.gd`, `roof_drip.gdshader`. |
+| L-217 | Skin detail: pores, tone, sheen | SYS-W15 | **done** (branch `core/realism-skin`): PEOPLE shader. |
+| L-218 | The training range part by part | SYS-W15 | **done** (branch `core/realism-training-range`): `training_range.gd`. |
+| L-219 | Shop signs: backlit name boards over the shutters | SYS-W15 | **done** (branch `core/realism-shop-signs`): `FixtureParts._shop_sign`. |
+| L-220 | Wires and stall cloth sway in the wind | GFX-002 | **done** (branch `core/realism-sway`): `wire_sway.gdshader`, `part_finish` sway. |
+| L-221 | Eyes part by part: ball, iris, lids, lashes, brow hairs | SYS-W15 | **done** (branch `core/realism-eyes`): `StandInFace`. |
+| L-222 | The nose part by part: bridge, tip, wings, nostrils; head 64 sides | SYS-W15 | **done** (branch `core/realism-nose`): `StandInFace.nose_mesh`. |
+| L-223 | Hair on the scalp: real hairline, thickness per style, strands | SYS-W15 | **done** (branch `core/realism-hair`): `HairCards.scalp`, PEOPLE shader. |
+| L-224 | Box grilles with plants or washing over upstairs blind windows | SYS-W15 | **done** (branch `core/realism-box-grilles`): `FixtureParts._win_box`. |
+| L-225 | Weathered walls: repeat broken, damp, streaks, patches, cracks | GFX-002 | **done** (branch `core/realism-wall-weathering`): `kalapur_surface.gdshader`. |
+| L-226 | Idle life: breathing, weight shifts, uneven arms, own timing | SYS-W15 | **done** (branch `core/realism-idle-life`): `StandInHuman._idle_life`. |
+| L-227 | Feet roll heel to toe on ankle bones; shoes ride the ankle | SYS-W15 | **done** (branch `core/realism-feet`): `StandInHuman._feet`, `foot_pitch`. |
+| L-228 | Rooms behind the blind windows' glass (interior mapping), old wavy dusty glass | SYS-W15 | **done** (branch `core/realism-window-rooms`): `window_pane.gdshader`. |
+| L-229 | Cloth creases at knees, elbows, lap, hem and waist (D-1266) | SYS-W15 | **done** (branch `core/realism-cloth-creases`): `BodyLoft.crease`, PEOPLE shader `crease()`. |
+| L-230 | Walk and run cycle: knee timing, pelvic dip, steady head, a real run (D-1267) | SYS-W15 | **done** (branch `core/realism-walk-cycle`): `StandInHuman.knee_bend`. |
+| L-231 | Range mannequins, trestle tables, steel ramp, slab roof, marker posts (D-1268) | SP-002 | **done** (branch `core/realism-range-fittings`): `RangeDummy`, `RangeFittings`. |
+| L-232 | Spent cases (brass, shotgun hulls) and a shaped muzzle flash (D-1269) | CBT-017 | **done** (branch `core/realism-cases-flash`): `ShotFx.eject`, `muzzle_flash.gdshader`. |
+| L-233 | Impacts by surface: sparks off metal only, coloured dust, chips and splinters, out of the surface (D-1270) | CBT-017 | **done** (branch `core/realism-impacts`): `ShotFx.surface_of`, shapes carry `mat`. |
+| L-234 | Night sky: lit cloud deck, rain shafts, darker over the sea, no banding (D-1271) | GFX-002 | **done** (branch `core/realism-sky`): `night_sky.gdshader`, `Greybox.sea_dir`. |
+| L-235 | Rooftop hoardings: lamp-lit printed face, braced truss, flood lamps, walkway (D-1272) | SYS-W4 | **done** (branch `core/realism-hoardings`): `HarbourDetail._hoarding`, `_lit_face`. |
+| L-236 | Roof water tanks and window AC units as part models, instanced (D-1273) | SYS-W4 | **done** (branch `core/realism-roof-tanks`): `FixtureParts._water_tank`, `HarbourDetail.add` via `BuildingParts.Batch`. |
+| L-237 | Beach bonfire part by part: stones, ash, glowing char, split-log teepee, shader flames and smoke, driftwood seats (D-1274) | DATE-006 | **done** (branch `core/realism-bonfire`): `CampfireParts`, `campfire_flame/ember/smoke.gdshader`, `DateSpots._bonfire`. |
+| L-238 | Night-market date stalls from the part-built market stall models, instanced (D-1275) | DATE-006 | **done** (branch `core/realism-date-market`): `DateSpots._market` via `BuildingParts.Batch`. |
+| L-239 | Ferris wheel part by part: laced lit wheel, lattice towers, fifteen level-hanging gondolas (D-1276) | DATE-006 | **done** (branch `core/realism-ferris-wheel`): `FerrisParts`, `WheelRide.gondolas`, `DateSpots._ferris`; `tests/unit/test_ferris_wheel.gd`. |
+| L-240 | Google sign-in plugin and gradle dev APK (D-1277) | ACC-002 | **done** (branch `core/google-signin-plugin`): `AfterhoursGoogleSignIn.java`, manifest entry, `export_plugin.gd` dependencies, `build_plugin.sh` compile libs, CI gradle steps, `verify_apk.sh` plugin check, `GoogleSignIn.error_text`. |
+| L-241 | Firebase key and Google client IDs from GitHub to the server (D-1278) | ACC-002, push | **done** (branch `core/server-fcm-google-keys`): `infra/setup.sh` 4b, `remote.sh setup` stdin, `deploy-dev.yml`, compose and `start.sh` runtime variables, CI setup check, `docs/ops/push.md`. |
+| L-242 | Heist sim seed 11 is not the same on every machine: it wiped at 91 s in one CI run (2026-12-12, run 48990770526) but succeeds locally and on re-run; 1 failure in the last 40 runs. Find what depends on machine speed (bots, physics, shots in flight) and make it deterministic. | DR-016 | **watching** — 2026-12-12: the CI log shows it was the Job sim (seed 11 stalled in the vault, drill at 38.9 s instead of 33.4 s). Fixed one thing that depended on machine speed: a dropped item's 4 s "dropper can't take it back" wait used the wall clock; it now counts physics ticks. Seed 11 replays the same under full CPU load on one core; reopen if it fails again. |
+| L-243 | Police net smoke (`tools/ci/police_net_smoke.sh`) flaked once in CI (2026-12-12, run 48994368149): phone Bravo got 108 snapshots and 39 corrections while Alpha got 1632. Find why one client starves on a busy runner. | DR-058 | **watching** — 2026-12-12: Bravo still got every reliable event (205) but few unreliable snapshots, which fits ENet throttling a peer after a round-trip spike and recovering slowly. D-1281 makes it recover at once. Not reproduced locally (8 busy CPU loops, old and new code); reopen if it fails again. |
+| L-244 | Push notifications plugin `AfterhoursPush` (Firebase Cloud Messaging), CI writes Firebase values from the secret, APK check includes it. | D-1279 | **done** |
+| L-245 | Harbour shop-house rows along the roads (D-1196 → D-1280): open and shuttered shops, closed upper floors, alleys; bots search bigger paths; sims, bot run, map check, draw calls re-checked. | D-1280 | **done** |
+| L-246 | Parked motorbikes along the shop rows (D-1282). | D-1282 | **done** |
+| L-247 | Case Files CI check is fragile: bots only secure clues when a carrier happens to extract late in the match, so seed 11 secured 0 before the shop rows and both seeds secured 0 in one run with the rows (2026-12-12, run 50466487521) but 1 and 2 after the bikes. Make bot carriers head for extraction once they hold clues, then the check can stand on its own. | SYS-M7 | **done** — D-1284: carriers wait by the soonest exit; six seeds now secure 2–3 clues each. |
+| L-248 | Guns: bevelled, worn edges on every block (D-1283). | D-1283 | **done** |
+| L-249 | Open shops stocked with racks and a counter (D-1285); online drive test leaves the seat-change snap out over half a second. | D-1285 | **done** |
+| L-250 | Paved pavements and covered drains along every road (D-1286). | D-1286 | **done** |
+| L-251 | Guns: ejection-port insides and grip finger swells (D-1287). | D-1287 | **done** |
+| L-252 | People: shoulder line, neck and hips (D-1288). | D-1288 | **done** |
+| L-253 | Faces: right eyebrow lit pale grey (wrong winding) fixed (D-1289). | D-1289 | **done** |
+| L-254 | Footsteps: four takes per surface, steel rings, wet streets splash (D-1290). | D-1290 | **done** |
+| L-255 | Car park: bays, oil stains, lane arrows and a P sign (D-1291). | D-1291 | **done** |
+| L-256 | Market: festoon bulbs and bunting over the square (D-1292). | D-1292 | **done** |
+| L-257 | Gunshots: three takes near and far, with echoes, built off the main thread (D-1293). | D-1293 | **done** |
+| L-258 | Cars: rear plate visible on the boot lid; rear screen band and heater lines (D-1294). | D-1294 | **done** |
+| L-259 | Cars: dials, warning lamps, radio knobs, gear lever and handbrake (D-1295). | D-1295 | **done** |
+| L-260 | Cars: headlamp reflectors and high beams, recessed grille, fog bezels, bonnet shut lines (D-1296). | D-1296 | **done** |
+| L-261 | People: ear rim at the back, notch to the front, lobe/tragus/antitragus; ear close-up render (D-1297). | D-1297 | **done** |
+| L-262 | Auto: visor, badge, panel trim, both mirrors, rolled curtains, dash, fare meter, pull-start, grab rail, mud flaps (D-1298). | D-1298 | **done** |
+| L-263 | Fish Market: hanging tube-light battens over each counter (D-1299). | D-1299 | **done** |
+| L-264 | People: thighs blend into the hips; crotch tucked under (D-1300). | D-1300 | **done** |
+| L-265 | People: fuller ball of the thumb (D-1301). | D-1301 | **done** |
+| L-266 | First person: flat fill light so gloves/sleeves read dark (D-1302). | D-1302 | **done** |
+| L-267 | Market Square: eight handcarts in an inner ring, with collision (D-1304). | D-1304 | **done** |
+| L-268 | People: rounded toes on shoes and soles (D-1305). | D-1305 | **done** |
+| L-269 | People: headband follows the skull instead of a floating ring (D-1306). | D-1306 | **done** |
+| L-270 | People: teeth and tongue show when the mouth opens (D-1307). | D-1307 | **done** |
+| L-271 | Cars: front-door handle fix, rub strip, repeaters, fuel flap lid, wipers parked on the glass (D-1308). | D-1308 | **done** |
+| L-272 | Guns: stun gun rebuilt part by part, pistol levers and bore, gun render tool (D-1309). | D-1309 | **done** |
+| L-273 | People: cheek weld when aiming — gun raised to the cheek, neck leans in, head tilts to the stock (D-1310). | D-1310 | **done** |
+| L-274 | Map: upstairs windows on the outer ends of shop-house rows (D-1311). | D-1311 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-276 | HUD: drawn pictogram icons on touch buttons (D-1313). | D-1313 | **done** |
+| L-277 | HUD: weapon slot tiles with gun silhouettes, centred health bar, armour icons (D-1314). | D-1314 | **done** |
+| L-278 | HUD: kill feed rows with gun silhouettes, knock and bleed-out marks (D-1315). | D-1315 | **done** |
+| L-279 | HUD: compass strip with heading and partner/ping marks (D-1316). | D-1316 | **done** |
+| L-280 | HUD: spread crosshair, red edge glow at low health (D-1317). | D-1317 | **done** |
+| L-281 | Menus: app theme, night-city page backdrop, welcome logo screen (D-1318); loading screen (D-1319). `tests/tools/scene_render.tscn` renders any screen. | D-1318 | **done** |
+| L-282 | Results: placement, headline, stat tiles, standings strips (D-1320). | D-1320 | **done** |
+| L-283 | Mode select: two-column tiles with colour stripe and ONLINE/OFFLINE tag (D-1321). | D-1321 | **done** |
+| L-284 | Bag: backpack list with icons, equipped guns and armour panel (D-1322). | D-1322 | **done** |
+| L-285 | HUD: knock / elimination banner with a running count (D-1323). | D-1323 | **done** |
+| L-286 | Minimap: painted street picture, 240 m view around you, edge-pinned exits (D-1324). | D-1324 | **done** |
+| L-287 | Touch: faint resting joystick hint (D-1325). | D-1325 | **done** |
+| L-288 | HUD: speed dial, seat and vehicle damage while in a vehicle (D-1326). | D-1326 | **done** |
+| L-289 | HUD: cash pill in the health row (D-1327). | D-1327 | **done** |
+| L-290 | HUD: downed tint, bleed-out and revive bars (D-1328). | D-1328 | **done** |
+| L-291 | HUD: teammate health rows under the minimap; pinned exits stack (D-1329). | D-1329 | **done** |
+| L-292 | Throw preview: dashed arc ribbon and effect-radius ring (D-1330). | D-1330 | **done** |
+| L-293 | MENU shows a Leave? card before quitting a match (D-1331). | D-1331 | **done** |
+| L-294 | Range readouts off the compass; plates and boards instead of floating text; near-only loot names (D-1332). | D-1332 | **done** |
+| L-295 | Sling strap matte webbing with a faint team-colour lift (D-1333). | D-1333 | **done** |
+| L-296 | YardSurface: joints, patches, oil, tracks and weeds inside the sectors (D-1334). | D-1334 | **done** |
+| L-297 | Windscreen frit, window surrounds, wider A pillars on the cars (D-1335). | D-1335 | **done** |
+| L-298 | Slimmer pistol grips on the Vesper 9 and Volt T2 (D-1336). | D-1336 | **done** |
+| L-299 | Hub festoon bulbs 6 cm, glow 2 (D-1337). | D-1337 | **done** |
+| L-300 | Hub plaza in granite setts with a kerb ring (D-1338). | D-1338 | **done** |
+| L-301 | Hub arch neon letters sized to the board (D-1339). | D-1339 | **done** |
+| L-302 | Rooftop date park bench built part by part (D-1340). | D-1340 | **done** |
+| L-303 | Rooftop AC units, potted plants and softer bulbs (D-1341). | D-1341 | **done** |
+| L-304 | Rooftop water tank and stand built part by part (D-1342). | D-1342 | **done** |
+| L-305 | Level-1 helmet gets a hard hat's peak and ridges (D-1343). | D-1343 | **done** |
+| L-306 | Whole-body forward lean when running (D-1344). | D-1344 | **done** |
+| L-307 | Home room cot built part by part (D-1345). | D-1345 | **done** |
+| L-308 | Home screen shows players only the ping; dev lines with Show performance (D-1346). | D-1346 | **done** |
+| L-309 | Home room almirah built part by part (D-1347). | D-1347 | **done** |
+| L-310 | Home room table and tin trunk rebuilt with PartKit (D-1348). | D-1348 | **done** |
+| L-311 | Home room door and wall calendar rebuilt with PartKit (D-1349). | D-1349 | **done** |
+| L-312 | Home room fan, tube light, wall clock, table lamp and tiffin rebuilt with PartKit (D-1350). | D-1350 | **done** |
+| L-313 | Home room window, fan downrod, clothes and chappals rebuilt with PartKit (D-1351). | D-1351 | **done** |
+| L-314 | Lane outside the room: chai stall, drains, cables, reused city props and a closing building (D-1352). | D-1352 | **done** |
+| L-315 | Auto-rickshaw: cowl cheek panels, tucked tub nose, detailed split-rim wheels (D-1353). | D-1353 | **done** |
+| L-316 | Auto-rickshaw spare wheel: tread, flange, nuts, wing nut, bracket (D-1354). | D-1354 | **done** |
+| L-317 | Brightness slider in Graphics settings, scaling every scene's exposure (D-1355). | D-1355 | **done** |
+| L-318 | Tutorial docks: match-level night ambient and exposure so people read (D-1356). | D-1356 | **done** |
+| L-319 | Home room window view: windows, lit rooms, sills and roof tanks on the buildings across (D-1357). | D-1357 | **done** |
+| L-320 | Training range: three LED flood masts with spotlights along the firing lane (D-1358). | D-1358 | **done** |
+| L-321 | Night ambient floor 2.8 → 3.6 in all realistic match maps, one shared constant (D-1359). | D-1359 | **done** |
+| L-322 | Night Market hub: ambient 2.8, exposure 1.5 so people read (D-1360). | D-1360 | **done** |
+| L-323 | Lane garage tutorial: raise the night light to the shared match level so the first scene is readable on a phone (D-1361). | D-1361 | **done** |
+| L-324 | Hair from behind: hanging cards clear of the fall, matched shade, back-of-head render shots (D-1362). | D-1362 | **done** |
+| L-325 | Scalp hair strand sheen; Graphics brightness hook no longer errors when a scene is freed straight away (D-1363). | D-1363 | **done** |
+| L-326 | Brick-wall windows: grille, curtain and room light in the shader (D-1364). | D-1364 | **done** |
+| L-327 | Plaster shader: storey seepage bands, paint-matched under-coat (no red specks) (D-1365). | D-1365 | **done** |
+| L-328 | Lane garage: covered thela (cover box unchanged) and street dog models (D-1366). | D-1366 | **done** |
+| L-329 | Lane garage: ribbed rolling shutter with bottom bar, padlock and guide channels (D-1367). | D-1367 | **done** |
+| L-330 | Lane garage: parked sedan on the cover box, modelled oil drums and workbench (D-1368). | D-1368 | **done** |
+| L-331 | Intro: Garuda SUV (new part-built car), readable night, plaster peel as flakes (D-1369). | D-1369 | **done** |
+| L-332 | Intro room: hideout parts, bucket and tumbler; polished red-oxide floor without dark stains (D-1370). | D-1370 | **done** |
+| L-333 | Intro clock tower: buttresses, lancets, dial ring, gallery, belfry, spire and pinnacles (D-1371). | D-1371 | **done** |
+| L-334 | Intro skyline: parapets, tanks on stands, dishes, washing lines, gallery railings (D-1372). | D-1372 | **done** |
+| L-335 | Armour: linear coyote/green/black, off-white hard hat, loot matches; vest backs detailed (D-1373). | D-1373 | **done** |
+| L-336 | FPP gloves: tan finger reinforcements and tips, knuckle guard, velcro wrist straps (D-1374). | D-1374 | **done** |
+| L-337 | Model the heist's safe, desk, locker, cameras and getaway car (D-1375). | D-1375 | **done** |
+| L-338 | Model the Fort's gates, sandbags, tent, searchlights, torches, columns and fountain (D-1376). | D-1376 | **done** |
+| L-339 | Detail LAST TRAIN's wheels, bogies, poles, handle loops, fans, roof vents and strongbox (D-1377). | D-1377 | **done** |
+| L-340 | Detail the train ride's poles, fans, benches, window bars and rails (D-1378). | D-1378 | **done** |
+| L-341 | Model the prison cells and the escape vehicles; hidden boxes keep their hit material (D-1379). | D-1379 | **done** |
+| L-342 | Model the business counter, the garage's car, bench, tyres and drums, and the courier's bikes (D-1380). | D-1380 | **done** |
+| L-343 | Model the café and tea stall: kitchen line, urns, tables, chairs, pastry case, menu board (D-1381). | D-1381 | **done** |
+| L-344 | Model the shop's rails, dress forms and cutting table and the warehouse racking and pallet truck (D-1382). | D-1382 | **done** |
+| L-345 | Model the workshop's press, lathe, saw and drill; benches use the modelled workbench (D-1383). | D-1383 | **done** |
+| L-346 | Model the safehouse racks, cots and vault door and every fortify upgrade (D-1384). | D-1384 | **done** |
+| L-347 | Model the beach date's coconut palms (D-1385). | D-1385 | **done** |
+| L-348 | Dress the night-market shop houses and model the chai cart and bench (D-1386). | D-1386 | **done** |
+| L-349 | Model the ferris cabin's interior (D-1387). | D-1387 | **done** |
+| L-350 | Model the hub district's fountain, gateways, benches, stalls and shop fronts (D-1388). | D-1388 | **done** |
+| L-351 | Turn the hub's open stalls into modelled food carts (D-1389). | D-1389 | **done** |
+| L-352 | Dress the hub street's shop fronts and remove the platform wall that hid the street (D-1390). | D-1390 | **done** |
+| L-353 | Model the hub viaduct's piers, wire masts and platform posts (D-1391). | D-1391 | **done** |
+| L-354 | Replace the station's block stair with a steel stair and foot-over-bridge (D-1392). | D-1392 | **done** |
+| L-355 | Model the prison's mess, workshop and library furniture (D-1393). | D-1393 | **done** |
+| L-356 | Model the prison yard's fence, gate, booth, kit and watchtower (D-1394). | D-1394 | **done** |
+| L-357 | Model the Fort's kangura merlons, plinth, string course and spouts (D-1395). | D-1395 | **done** |
+| L-358 | Intro chawl stair steps, handrail, roof coping, drains, dish and real water tanks (D-1396). | D-1396 | **done** |
+| L-359 | Tutorial lane chawl-back wall: windows, grilles, ACs, pipes, door, meter board, tube batten, sagging cables (D-1397). | D-1397 | **done** |
+| L-360 | Docks tutorial: DockParts containers, pallets, bollards, jetty, crane, trawler boat (D-1398). | D-1398 | **done** |
+| L-361 | Docks tutorial godown wall, yard walls with razor wire, open Container 3-17 (D-1399). | D-1399 | **done** |
+| L-362 | Docks tutorial: Fort clock tower from the intro tower, sheet-steel back gate (D-1400). | D-1400 | **done** |
+| L-363 | Fight club basement: cage, warm-up ring, crates, ice boxes, bench, cart, columns, pipes, tray, lamps (D-1401). | D-1401 | **done** |
+| L-364 | Pier Zero: DockParts containers, pallets, bollards, crane legs (D-1402). | D-1402 | **done** |
+| L-365 | Detail the Glass Towers bank interior: floor, wall lining, ceiling, counters, pillars, deposit boxes, cash cart, front and vault doors (D-1403). | D-1403 | **done** |
+| L-366 | Detail the Glass Towers alley and street: dumpsters, cargo, boat on keel blocks, parked cars (D-1404). | D-1404 | **done** |
+| L-367 | Detail the prison library, infirmary, laundry and solitary (D-1405). | D-1405 | **done** |
+| L-368 | Detail the prison storm drain (D-1406). | D-1406 | **done** |
+| L-369 | Detail the prison perimeter wall and drain outflow (D-1407). | D-1407 | **done** |
+| L-370 | Detail the fair below the Ferris wheel: stalls and carousel (D-1408). | D-1408 | **done** |
+| L-371 | Detail the Fort courtyard's tumbled walls and rubble heaps (D-1409). | D-1409 | **done** |
+| L-372 | Detail the Fort tower-top railings and bell (D-1410). | D-1410 | **done** |
+| L-373 | Detail business stock (courier, warehouse, workshop, stash) and the street van and hand cart (D-1411). | D-1411 | **done** |
+| L-374 | Detail the heist vault door, staff doors and sealed shutters (D-1412). | D-1412 | **done** |
+| L-375 | Detail the train ride's overhead-wire masts and station platforms (D-1413). | D-1413 | **done** |
+| L-376 | Detail LAST TRAIN's sleepers and overhead-line masts (D-1414). | D-1414 | **done** |
+| L-377 | Detail the business street fronts: shutters, customer door, shop window frame (D-1415). | D-1415 | **done** |
+| L-378 | Detail Pier Zero's spawn canopies, barrier walls, jersey barriers, dry dock walls and pump hut (D-1416). | D-1416 | **done** |
+| L-379 | Detail Pier Zero's crane shed roof, crane girders, cold racks and gutting table (D-1417). | D-1417 | **done** |
+| L-380 | Dress the Glass Towers warehouses' street faces (D-1418). | D-1418 | **done** |
+| L-381 | Detail the fight club's stair to the market (D-1419). | D-1419 | **done** |
+| L-382 | Dress the Fort ramps: flags, grip ribs, kerb, coursed side wall, piers, iron rail (D-1420). | D-1420 | **done** |
+| L-383 | Dress the fight club walls (blockwork, dado, damp, conduits) and add slab beams (D-1421). | D-1421 | **done** |
+| L-384 | Prison corridor: steel door frames, enamel signs, hung pipes, dado line and skirting (D-1422). | D-1422 | **done** |
+| L-385 | Brick bulkheads at the drain ends, a grille at the river end, a cast floor grate (D-1423). | D-1423 | **done** |
+| L-386 | Hatch, infirmary door and window bars: detailed looks that leave with their bodies when opened (D-1424). | D-1424 | **done** |
+| L-387 | Business fittings: car ramp, splashback, awning, shop mirror, cold-room door (D-1425). | D-1425 | **done** |
+| L-388 | Bike top boxes, safety mats, city map, houseboat rails, mooring posts and hull band (D-1426). | D-1426 | **done** |
+| L-389 | Training range: painted lane line, hazard edge, clearance chevron plate instead of neon (D-1427, D-1428). | D-1428 | **done** |
+| L-390 | Police van: Dabba van scaled to the box, fictional livery, roof bars, push bar, rear step (D-1429). | D-1429 | **done** |
+| L-391 | Bot practice: container frames, quay-wall blocks, precast perimeter bays (D-1430). | D-1430 | **done** |
+| L-392 | Heist doorways: pressed-steel frames in one MultiMesh (D-1431). | D-1431 | **done** |
+| L-393 | Heist lot wall drawn as precast bays (D-1432). | D-1432 | **done** |
+| L-394 | Fort tower flights: dressed stone steps over the slabs (D-1433). | D-1433 | **done** |
+| L-395 | Pier Zero edges: stacked containers with frames instead of painted walls (D-1434). | D-1434 | **done** |
+| L-396 | Pier Zero cold store: insulated panel walls and lintels (D-1435). | D-1435 | **done** |
+| L-397 | Glass Towers: precast boundary bays, roof-line service tower, painted landing box (D-1436). | D-1436 | **done** |
+| L-398 | Glass Towers: concrete boat apron with winch and chain (D-1437). | D-1437 | **done** |
+| L-399 | Prison yard: cast gully grate (D-1438). | D-1438 | **done** |
+| L-400 | People: arms reshaped to real girths with biceps and forearm belly (D-1439). | D-1439 | **done** |
+| L-401 | Faces: matte skin shading, fuller lips, nasolabial folds (D-1440). | D-1440 | **done** |
+| L-402 | Fish Market hall roof: steel deck, I-beams, cable trays and light battens underneath; ribbed sheets, gutters, roof lights and vents on top (D-1441). | D-1441 | **done** |
+| L-403 | Breaker and Longshot stocks: real stock shape, pads, spacers, cheek riser posts, stippling, sling studs (D-1442). | D-1442 | **done** |
+| L-404 | LAST RUN courier van as an armoured cash van on the Dabba van (D-1443). | D-1443 | **done** |
+| L-405 | Ladders as fixed steel wall ladders: stringers, round rungs, brackets, goosenecks, bolts and welds (D-1444). | D-1444 | **done** |
+| L-406 | LAST RUN cache as a steel job-site box with a hasp, padlock and handles (D-1445). | D-1445 | **done** |
+| L-407 | Crime scene: casings, dusted panel, doorbell camera, phone and glove, evidence tents, barricade posts (D-1446). | D-1446 | **done** |
+| L-408 | Intro clock dial: bezel, chapter rings, minute ticks, Roman numerals, spade hands (D-1447). | D-1447 | **done** |
+| L-409 | Business name board, brass portholes, exit sign and tripwire warning plate (D-1448). | D-1448 | **done** |
+| L-410 | Shared tower clock dial on the Fort; ambulance light bar, band and Star of Life (D-1449). | D-1449 | **done** |
+| L-411 | Prison infirmary cabinet and door: green first-aid signs instead of red crosses (D-1450). | D-1450 | **done** |
+| L-412 | Tutorial garage: ribbed stash panel on its last screw, chained tube fitting (D-1451). | D-1451 | **done** |
+| L-413 | Hideout phone body and the charger cable over the bed edge (D-1452). | D-1452 | **done** |
+| L-414 | Crew HQ: planning table, evidence board, lockers, workbench, trophy shelf, roller shutter and lights modelled (D-1453). | D-1453 | **done** |
+| L-415 | Train ride grab handles: clamp, stitched strap, buckle, ring and grip, one draw call each (D-1454). | D-1454 | **done** |
+| L-416 | Docks dawn clock: shared iron tower dial at 3:17 (D-1455). | D-1455 | **done** |
+| L-417 | Enter the Night rooms part by part, and the mirror character faces the camera (D-1456). | D-1456 | **done** |
+| L-418 | Classic lobby rooftop: tank, coping, AC unit, dish, clothesline, hut door (D-1457). | D-1457 | **done** |
+| L-419 | Docks: bay up to the sea wall, quay face, wall-pack housings (D-1458). | D-1458 | **done** |
+| L-420 | Training range: steel sign boards sized to their text, enamel distance plates (D-1459). | D-1459 | **done** |
+| L-421 | Online smokes: ENet peer timeout 15–40 s so map-build freezes don't drop phones (D-1460). | D-1460 | **done** |
+| L-422 | Characters: head 3.5 cm lower so necks read a real length (D-1461). | D-1461 | **done** |
+| L-423 | Heist vault: shelves of gold bars and cash bricks instead of glowing slabs (D-1462). | D-1462 | **done** |
+| L-424 | Prison yard: floodlight fittings on galvanised poles (D-1463). | D-1463 | **done** |
+| L-425 | Characters: the sling bag is a soft padded pouch with a flap, zip and tabs (D-1464). | D-1464 | **done** |
+| L-426 | Characters: shoes satin with a faint grain instead of patent gloss (D-1465). | D-1465 | **done** |
+| L-427 | Denim topstitching, pocket mouths, copper rivets and belt loops on trousers (D-1466). | D-1466 | **done** |
+| L-428 | Night market date: chai tin sign board, tube-light battens, lit far shutter, floating window slab removed (D-1467). | D-1467 | **done** |
+| L-429 | Business ceiling lights: enamel pendants and tube battens, one mesh, no shadow (D-1468). | D-1468 | **done** |
+| L-430 | Intro street: bundled sagging cables as one mesh, neon sign board and colour (D-1469). | D-1469 | **done** |
+| L-431 | Fort: first-aid lightbox on the field tent, crate red cross replaced, breach rubble and gate splinters (D-1470). | D-1470 | **done** |
+| L-432 | First-person sleeves (round, folds, hem, seam) and the Kestrel's moulded stock (D-1471). | D-1471 | **done** |
+| L-433 | Training range tables: weathered matte plywood, ply edges, screws, oil rings, mat lips (D-1472). | D-1472 | **done** |
+| L-434 | Clothing details no longer render paler than the cloth (sRGB to linear), ochre denim thread (D-1473). | D-1473 | **done** |
+| L-435 | Lobby rooftop washing: T-shirt, towel and pyjamas on the line (D-1474). | D-1474 | **done** |
+| L-436 | Harbour sector ground waste by sector, merged into the yard meshes (D-1475). | D-1475 | **done** |
+| L-437 | Harbour pallet stacks built from real-sized pallets (D-1476). | D-1476 | **done** |
+| L-438 | Far-window cards so distant buildings keep their windows (D-1477). | D-1477 | **done** |
+| L-439 | Nightclub frontage: neon name sign, entrance canopy, outline tubes (D-1478). | D-1478 | **done** |
+| L-440 | Vault hood with LED strips and wash light, terminal light pipes, lit booth headers (D-1479). | D-1479 | **done** |
+| L-441 | Helipad on the Rooftops tower in place of the glowing square (D-1480). | D-1480 | **done** |
+| L-442 | Metro station entrance canopy and name box; sector_glow materials switched off by power cuts (D-1481). | D-1481 | **done** |
+| L-443 | Market stall bulb spotlights; crate-slat litter fixed (D-1482). | D-1482 | **done** |
+| L-444 | Beanie and cap rebuilt as head-following shells (D-1483). | D-1483 | **done** |
+| L-445 | Fresnel glass shader for PartKit glass (D-1484). | D-1484 | **done** |
+| L-446 | Concrete puddles and the lobby's city night sky (D-1485). | D-1485 | **done** |
+| L-447 | Strap colour from the look outside matches; team colour kept in matches (D-1486). | D-1486 | **done** |
+| L-448 | Backlit station name box with line badge; framed, hung platform boards (D-1487). | D-1487 | **done** |
+| L-449 | Outdoor plaster: rain streaks under ledges and a street soot band (D-1488). | D-1488 | **done** |
+| L-450 | Corrugated gable roofs, gutters, downpipes and roof ventilators on the warehouses (D-1489). | D-1489 | **done** |
+| L-451 | Rippled harbour water with Fresnel sky glow and lamp glints (D-1490). | D-1490 | **done** |
+| L-452 | Wet tile floor, drain channels and gullies in the fish hall (D-1491). | D-1491 | **done** |
+| L-453 | Puddles reflect the sky glow and lit windows; no bright rim (D-1492). | D-1492 | **done** |
+| L-454 | Wet roads and yards mirror distant lit windows (D-1493). | D-1493 | **done** |
+| L-455 | Fuller, closer fingers with round tips and a free-standing thumb (D-1494). | D-1494 | **done** |
+| L-456 | Headband sits on the forehead above the brows (D-1495). | D-1495 | **done** |
+| L-457 | Nose and ears shade as matte skin without white rims (D-1496). | D-1496 | **done** |
+| L-458 | Closed mouth shows lit lips, no black lower lip or glint (D-1497). | D-1497 | **done** |
+| L-459 | Nose blends into the face: no rectangle, no hard line under it (D-1498). | D-1498 | **done** |
+| L-460 | Sling strap arcs over the shoulder, no tent or kinks (D-1499). | D-1499 | **done** |
+| L-461 | Cap peak stitching as thread dashes, underside not black (D-1500). | D-1500 | **done** |
+| L-462 | Face parts lit from the front: lids, brows; brows of single hairs (D-1501). | D-1501 | **done** |
+| L-463 | Headband clear of the hair; nose edge shades like the head (D-1502). | D-1502 | **done** |
+| L-464 | Hub fountain water, water bell and basin lamps (D-1503). | D-1503 | **done** |
+| L-465 | Shop signs clear of first-floor AC units (D-1504). | D-1504 | **done** |
+| L-466 | Auto hood band straight, not wavy (D-1505). | D-1505 | **done** |
+| L-467 | Rifle ammo can with worn bevels, gasket and stencil lettering (D-1506). | D-1506 | **done** |
+| L-468 | Sea wall bollards and yellow edge line (D-1507). | D-1507 | **done** |
+| L-469 | Footways round Harbour buildings within the draw-call budget (D-1508). | D-1508 | **done** |
+| L-470 | No floating repair patches on the wet road (D-1509). | D-1509 | **done** |
+| L-471 | Rounded FPP glove palms with heel pads, back-of-hand pad and segmented knuckle guards (D-1510). | D-1510 | **done** |
+| L-472 | Street wires along each side of the road with occasional crossings, near-black silhouettes (D-1511). | D-1511 | **done** |
+| L-473 | Additive light pools under the fish hall battens so the floor reads as lit (D-1512). | D-1512 | **done** |
+| L-474 | Loot vest panel and flaps cut to shape with binding tape and webbing (D-1513). | D-1513 | **done** |
+| L-475 | Worn vest plate bags softened with binding outlines; flatter shoulder straps (D-1514). | D-1514 | **done** |
+| L-476 | Car A pillars narrow toward the cowl instead of fanning into a wedge (D-1515). | D-1515 | **done** |
+| L-477 | Harbour water: distance-averaged sky reflection, softer orange glow (D-1516). | D-1516 | **done** |
+| L-478 | Docks yard: container bay grid, walkway and truck lane paint (D-1517). | D-1517 | **done** |
+| L-479 | Metro concourse: ceiling LED panels and floor light pools that go dark in its power cut (D-1518). | D-1518 | **done** |
+| L-480 | Trouser back: yoke, rise seam, pointed topstitched pockets; seat blended into the thighs (D-1519). | D-1519 | **done** |
+| L-481 | Widen the nose and make the nostrils ovals (D-1520). | D-1520 | **done** |
+| L-482 | Hide the flat lid on top of each sleeve (D-1521). | D-1521 | **done** |
+| L-483 | Give the lips real height and fullness (D-1522). | D-1522 | **done** |
+| L-484 | Give the Saranga a quarter glass in its C pillar (D-1523). | D-1523 | **done** |
+| L-485 | Give car tyres a road tread (D-1524). | D-1524 | **done** |
+| L-486 | Shape the motorbike crankcase (D-1525). | D-1525 | **done** |
+| L-487 | Warm light pools on the Night Market floor (D-1526). | D-1526 | **done** |
+| L-488 | Satin brass for every cartridge case (D-1527). | D-1527 | **done** |
+| L-489 | Deepen the hips so the thigh tops stop showing (D-1528). | D-1528 | **done** |
+| L-490 | Round the soles and sew the trainer uppers (D-1529). | D-1529 | **done** |
+| L-491 | Raise the knuckles on the back of the hand (D-1530). | D-1530 | **done** |
+| L-492 | Give the thumb a joint and a pad (D-1531). | D-1531 | **done** |
+| L-493 | Mosaic tile floor in the hideout room (D-1533). | D-1533 | **done** |
+| L-494 | Roof the intro stair head (D-1534). | D-1534 | **done** |
+| L-495 | Slope the shoulders and round the sleeve cap; lower the vest straps to match (D-1535). | D-1535 | **done** |
+| L-496 | Fix the hair cards' winding so they light from outside; fuller long hair with an under-layer (D-1536). | D-1536 | **done** |
+| L-497 | Own-view layer only on the followed body (fixes other players hidden in FPP); TPP fill light on the player (D-1537). | D-1537 | **done** |
+| L-498 | Denser, softer terrazzo chips on the mosaic floors (D-1538). | D-1538 | **done** |
+| L-499 | A real check on the cot blanket, with a fold edge (D-1539). | D-1539 | **done** |
+| L-500 | A whole curved extended magazine as the ground pickup (D-1540). | D-1540 | **done** |
+| L-501 | Rebuild the knocked-down pose: kneeling, leaning on one hand (D-1541). | D-1541 | **done** |
+| L-502 | Rose-mauve lips relative to the skin (D-1542). | D-1542 | **done** |
+| L-503 | Headband's upper half clear of the hair (D-1543). | D-1543 | **done** |
+| L-504 | Close the dinghy's clinker laps (D-1544). | D-1544 | **done** |
+| L-505 | 0.5 s grace before a hit on a surrendered or cuffed suspect counts as a violation (D-1545). | D-1545 | **done** |
+| L-506 | Tail lamps in red, amber and white sections (D-1546). | D-1546 | **done** |
+| L-507 | Van rear window opened up; hatch and boot shut lines on the surface (D-1547). | D-1547 | **done** |
+| L-508 | Rubber seal under every rear glass; van screen edge cleaned (D-1548). | D-1548 | **done** |
+| L-509 | Headlamps set into nose and wing; bumper heights corrected (D-1549). | D-1549 | **done** |
+| L-510 | Car underside at the right height, with running gear (D-1550). | D-1550 | **done** |
+| L-511 | Road, yards and dark clothes readable at night; real asphalt; steel-grey puddles (D-1551). | D-1551 | **done** |
+| L-512 | Night sea in slate; limewashed hall ceilings (D-1552). | D-1552 | **done** |
+| L-513 | Smooth sign lettering; no AC units over shop boards (D-1553). | D-1553 | **done** |
+| L-514 | Rooms and curtains behind shop-street windows; paan stains replaced by moss (D-1554). | D-1554 | **done** |
+| L-515 | Online Last Run test no longer decided by far-off patrols; rare streaming-check texture error noted (D-1555). | D-1555 | **done** (texture error open) |
+| L-516 | Royal entry: terrace, heroes, wordmark, theme, icons, first-call screen (D-1556, D-1557). | D-1556 | **done** |
+| L-517 | Human movement round: turns, starts and stops, crouch, sit, lie down, get up, on the realistic body (D-1558). | D-1558 | **in progress** (turning, 8-way legs, leaning done: D-1559; realistic bodies in matches: D-1561; sit, sleep, prone, jump: D-1562) |
+| L-518 | Every place to the royal entry's level, one at a time (D-1558). | D-1558 | after L-517 |
+| L-519 | Rename the game to KAALVANSH everywhere: name checks, logo, app name, texts, store text, docs (D-1560). | D-1560 | after L-518 |
+| L-520 | Replace the remaining Poly Haven surfaces and props with our own, place by place, never looking worse than what they replace (D-1565). | D-1565 | with L-518 |
+| L-521 | Measure 24-player LAST CALL (server tick, phone speed), then decide on bigger matches and map. | D-1569 | planned |
+| L-522 | Best-moment replay after a match, ready to share. | D-1571 | **in progress** (plays in bot matches; online and sharing left) |
+| L-523 | Results screen shows one unfinished thread. | D-1569 | done (D-1602) |
+| L-524 | One new thing in the city every week. | D-1569 | planned |
+| L-525 | App open to match in under 60 s; first fight within 90 s. | D-1569 | planned |
+| L-526 | After each match: what you did better than last time. | D-1569 | done (D-1598) |
+| L-527 | Optional "enough for tonight" reminder. | D-1569 | planned |
+| L-528 | Show, don't tell: every screen understood by looking (UX-009, docs/plans/show-dont-tell.md). | D-1613 | in progress |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

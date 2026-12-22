@@ -9,6 +9,10 @@ extends RefCounted
 
 const CMDS := 1
 const SNAP := 2
+## FUT-009 squad voice (D-1203): phone → server [VOICE] + one VoiceCodec packet; server → teammate
+## [VOICE, speaker seat] + the same packet. The server never decodes or keeps it.
+const VOICE := 3
+const VOICE_MAX := 400
 
 ## Weapon ids by index (snapshots send a byte, not a string).
 const WEAPONS := ["vesper9", "mamba", "kestrel_ar", "longshot", "breaker", "volt_t2"]
@@ -45,6 +49,28 @@ static func decode_commands(data: PackedByteArray) -> Array[InputCommand]:
 	return out
 
 
+# ---------------------------------------------------------------- squad voice (FUT-009)
+
+static func encode_voice(packet: PackedByteArray) -> PackedByteArray:
+	var b := PackedByteArray([VOICE])
+	b.append_array(packet)
+	return b
+
+
+## Server side: the same packet with the speaker's seat in front, for their teammates.
+static func voice_from(seat: int, data: PackedByteArray) -> PackedByteArray:
+	var b := PackedByteArray([VOICE, seat & 0xff])
+	b.append_array(data.slice(1))
+	return b
+
+
+## Phone side: {seat, packet} or {} for anything else.
+static func decode_voice(data: PackedByteArray) -> Dictionary:
+	if data.size() < 3 or data[0] != VOICE or data.size() > VOICE_MAX + 2:
+		return {}
+	return {"seat": int(data[1]), "packet": data.slice(2)}
+
+
 # ---------------------------------------------------------------- snapshots
 
 ## bodies: every PlayerBody by seat. me: the receiving player's seat (-1 = spectator).
@@ -68,22 +94,28 @@ static func body_bytes(bodies: Array) -> Array:
 		if p.is_sprinting: flags |= 16
 		if p.extracted: flags |= 32
 		var held := restraint_bits(p)
+		var busy := busy_byte(p)
+		if busy != 0: held |= 16
 		if held != 0: flags |= 128
 		b.put_u8(flags)
 		var w := p.current_weapon()
-		b.put_u8(WEAPONS.find(w.data.id) if w else 255)
+		# held weapon in the low 4 bits (15 = none), worn vest and helmet levels (0–3) in the top 4 (D-1216)
+		var wi := WEAPONS.find(w.data.id) if w else 15
+		b.put_u8((wi if wi >= 0 else 15) | (mini(p.inventory.vest_level, 3) << 4) | (mini(p.inventory.helmet_level, 3) << 6))
 		if held != 0:   # DR-058: hands up / stunned / cuffed, and who leads a cuffed person
 			b.put_u8(held)
 			b.put_u8(bodies.find(p.escort) if p.cuffed and p.escort in bodies else 255)
 			if held & 8:   # DR-019: a fighter's hand-to-hand state (pose and breath) for everyone's screen
 				b.put_u8(melee_byte(p.melee))
 				b.put_u8(clampi(roundi(p.melee.stamina), 0, 255))
+			if busy != 0:   # reloading, healing or reviving, for everyone's screen (D-1611)
+				b.put_u8(busy)
 		out.append(b.data_array)
 	return out
 
 
 static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: Array, rules: LastCallRules,
-		relevant := PackedByteArray(), pre: Array = []) -> PackedByteArray:
+		relevant := PackedByteArray(), pre: Array = [], vehicles: Array = []) -> PackedByteArray:
 	var b := StreamPeerBuffer.new()
 	b.put_u8(SNAP)
 	b.put_u32(tick)
@@ -135,7 +167,50 @@ static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: 
 		b.put_float(s.pos.z)
 		b.put_u8(maxi(ZONES.find(str(s.zone)), 0) | (16 if s.killed else 0))
 		b.put_u8(clampi(roundi(float(s.damage)), 0, 255))
+	_put_vehicles(b, vehicles, bodies)
 	return b.data_array
+
+
+## Vehicles (SYS-W12 part 2): the full drive state (the driver's phone rewinds to it) and who sits where.
+## Only sent when the map has vehicles; older snapshots simply end before this part.
+static func _put_vehicles(b: StreamPeerBuffer, vehicles: Array, bodies: Array) -> void:
+	if vehicles.is_empty():
+		return
+	b.put_u8(vehicles.size())
+	for v: Vehicle in vehicles:
+		var st := v.get_state()
+		var pos: Vector3 = st[0]
+		b.put_float(pos.x)
+		b.put_float(pos.y)
+		b.put_float(pos.z)
+		b.put_float(st[1])
+		b.put_float(st[2])
+		b.put_float(st[3])
+		b.put_float(st[4])
+		b.put_float(st[5])
+		b.put_u16(clampi(ceili(float(st[6])), 0, 65535))
+		b.put_u8(1 if v.lost else 0)
+		b.put_u8(v.occupants.size())
+		for o in v.occupants:
+			var i := bodies.find(o) if o != null else -1
+			b.put_u8(i if i >= 0 else 255)
+
+
+static func _get_vehicles(b: StreamPeerBuffer) -> Array:
+	var out := []
+	if b.get_position() >= b.get_size():
+		return out
+	var n := b.get_u8()
+	for i in n:
+		var pos := Vector3(b.get_float(), b.get_float(), b.get_float())
+		var st := [pos, b.get_float(), b.get_float(), b.get_float(), b.get_float(), b.get_float(), float(b.get_u16())]
+		var lost := b.get_u8() == 1
+		var seats := []
+		for k in b.get_u8():
+			var who := b.get_u8()
+			seats.append(-1 if who == 255 else who)
+		out.append({"state": st, "lost": lost, "seats": seats})
+	return out
 
 
 static func _put_self(b: StreamPeerBuffer, p: PlayerBody, rules: LastCallRules) -> void:
@@ -189,13 +264,14 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		if shown[i] == 0:   # out of this phone's interest this tick: same keys, marked hidden
 			snap.bodies.append({"hidden": true, "pos": Vector3.ZERO, "yaw": 0.0, "pitch": 0.0, "life": 0, "crouch": false,
 				"stance": PlayerBody.Stance.STAND, "ads": false, "sprint": false, "extracted": false, "weapon": "",
-				"surrendered": false, "stunned": false, "cuffed": false, "escort": -1, "melee": -1, "stamina": 0})
+				"surrendered": false, "stunned": false, "cuffed": false, "escort": -1, "melee": -1, "stamina": 0, "vest": 0, "helmet": 0})
 			continue
 		var pos := Vector3(b.get_float(), b.get_float(), b.get_float())
 		var yaw := b.get_u16() / 65535.0 * TAU
 		var pitch := b.get_16() / 32767.0 * 1.5
 		var flags := b.get_u8()
-		var weapon := b.get_u8()
+		var held_byte := b.get_u8()
+		var weapon := held_byte & 15
 		var held := 0
 		var escort := 255
 		if flags & 128:
@@ -206,12 +282,13 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		if held & 8:
 			melee = b.get_u8()
 			stamina = b.get_u8()
+		var busy := b.get_u8() if held & 16 else 0
 		snap.bodies.append({"pos": pos, "yaw": yaw, "pitch": pitch, "life": flags & 3, "crouch": flags & 4 != 0,
 			"stance": PlayerBody.Stance.PRONE if flags & 64 else (PlayerBody.Stance.CROUCH if flags & 4 else PlayerBody.Stance.STAND),
 			"ads": flags & 8 != 0, "sprint": flags & 16 != 0, "extracted": flags & 32 != 0,
 			"weapon": WEAPONS[weapon] if weapon < WEAPONS.size() else "",
 			"surrendered": held & 1 != 0, "stunned": held & 2 != 0, "cuffed": held & 4 != 0, "escort": escort if escort < n else -1,
-			"melee": melee, "stamina": stamina})
+			"melee": melee, "stamina": stamina, "busy": busy, "vest": (held_byte >> 4) & 3, "helmet": held_byte >> 6})
 	var me := b.get_u8()
 	snap["me"] = -1 if me == 255 else me
 	if me != 255:
@@ -268,6 +345,7 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		var dmg := b.get_u8()
 		snap.shots.append({"seat": seat, "pos": pos, "zone": ZONES[zk & 15] if (zk & 15) < ZONES.size() else "",
 			"killed": zk & 16 != 0, "damage": dmg})
+	snap["vehicles"] = _get_vehicles(b)
 	return snap
 
 
@@ -332,6 +410,47 @@ static func apply_melee(p: PlayerBody, sb: Dictionary, own := false) -> void:
 
 ## Puts the server's restraint state on a body (a puppet, or my own predicted one). A stun only needs to show, so a
 ## short stun is kept alive by each snapshot until the server says it is over.
+## What someone's hands are busy with (D-1611), one byte: which (reload, a med, reviving, climbing, throwing) × 31 + how far through it.
+const BUSY := ["reload", "bandage", "medkit", "adrenaline", "revive", "climb", "ladder", "throw"]
+const BUSY_STEPS := 31
+
+
+static func busy_byte(p: PlayerBody) -> int:
+	if p.vitals.life != Vitals.Life.ALIVE:
+		return 0
+	var w := p.current_weapon()
+	var climb := p.climb_kind()
+	if climb != "":
+		return 1 + BUSY.find(climb) * BUSY_STEPS
+	if p.throw_left > 0.0:
+		return 1 + BUSY.find("throw") * BUSY_STEPS + clampi(int(p.throw_progress() * BUSY_STEPS), 0, BUSY_STEPS - 1)
+	if p.reviving != null:
+		return 1 + BUSY.find("revive") * BUSY_STEPS
+	if p.using_med != "":
+		return 1 + BUSY.find(p.using_med) * BUSY_STEPS + clampi(int(p.med_progress() * BUSY_STEPS), 0, BUSY_STEPS - 1)
+	if w and w.is_reloading():
+		return 1 + clampi(int((1.0 - w.reload_left / maxf(w.data.reload_time, 0.01)) * BUSY_STEPS), 0, BUSY_STEPS - 1)
+	return 0
+
+
+## Onto another player's body here: looks only (`own` = your own body, whose reload and med are already known).
+static func apply_busy(p: PlayerBody, sb: Dictionary, own := false) -> void:
+	var v := int(sb.get("busy", 0)) - 1
+	@warning_ignore("integer_division")
+	var what: String = BUSY[v / BUSY_STEPS] if v >= 0 and v / BUSY_STEPS < BUSY.size() else ""
+	var left := 1.0 - (v % BUSY_STEPS + 0.5) / BUSY_STEPS if v >= 0 else 0.0
+	p.tending = what == "revive"
+	if own:
+		return
+	p.climb_seen = what if what in ["climb", "ladder"] else ""
+	p.throw_left = left * PlayerBody.THROW_S if what == "throw" else 0.0
+	p.using_med = what if what in MEDS else ""
+	p.use_left = left * float(ItemTable.MEDS[what].time) if what in MEDS else 0.0
+	var w := p.current_weapon()
+	if w:
+		w.reload_left = left * w.data.reload_time if what == "reload" else 0.0
+
+
 static func apply_restraint(p: PlayerBody, sb: Dictionary, bodies: Array) -> void:
 	p.surrendered = sb.get("surrendered", false) == true
 	if sb.get("stunned", false) == true:

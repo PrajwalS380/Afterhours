@@ -32,8 +32,16 @@ func is_configured() -> bool:
 	return not base_url.is_empty()
 
 
-## Points the app at a different backend (tests, CI, future build flavors).
+## OPS-015 AC2: a production build only ever talks to the production server it was built with.
+static func may_point_at(environment: String, built_url: String, new_url: String) -> bool:
+	return environment != "prod" or new_url.trim_suffix("/") == built_url.trim_suffix("/")
+
+
+## Points the app at a different backend (tests, CI, dev builds). Refused in production builds (OPS-015).
 func configure(new_base_url: String, new_server_key: String = BackendConfig.SERVER_KEY) -> void:
+	if not may_point_at(BackendConfig.ENVIRONMENT, BackendConfig.BASE_URL, new_base_url):
+		push_warning("Production builds always use the production server.")
+		return
 	base_url = new_base_url.trim_suffix("/")
 	server_key = new_server_key
 	session_token = ""
@@ -61,6 +69,26 @@ func sign_in_dev() -> bool:
 		_set_status(Status.FAILED, "Signed in, but the health check failed.")
 		return false
 	_set_status(Status.CONNECTED, "Signed in · server module %s" % health.get("module", "?"))
+	_start_presence()
+	call_rpc_ex("session_seen", {"install_id": get_install_id(), "label": device_label()})   # ACC-008 session list
+	return true
+
+
+## ACC-002 (D-1179): signs in with a Google ID token (from GoogleSignIn). Same checks as the device sign-in.
+func sign_in_google(id_token: String) -> bool:
+	if not is_configured():
+		_set_status(Status.NOT_CONFIGURED, "Dev server not set up yet (OPS-006).")
+		return false
+	_set_status(Status.CONNECTING, "Signing in with Google…")
+	var auth := "Basic " + Marshalls.utf8_to_base64(server_key + ":")
+	var res := await _request(HTTPClient.METHOD_POST, "/v2/account/authenticate/google?create=true",
+		auth, JSON.stringify({"token": id_token}))
+	if res.code != 200 or typeof(res.json) != TYPE_DICTIONARY or not res.json.has("token"):
+		_set_status(Status.FAILED, "Google sign-in failed (%s)." % _describe(res))
+		return false
+	session_token = res.json["token"]
+	user_id = _user_id_from_token(session_token)
+	_set_status(Status.CONNECTED, "Signed in with Google")
 	_start_presence()
 	call_rpc_ex("session_seen", {"install_id": get_install_id(), "label": device_label()})   # ACC-008 session list
 	return true

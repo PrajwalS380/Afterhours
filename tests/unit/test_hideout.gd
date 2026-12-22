@@ -7,6 +7,7 @@ const TEST_PATH := "user://test_hideout_settings.cfg"
 func _lobby(classic := false) -> Control:
 	Settings.load_from_disk(TEST_PATH)
 	Settings.set_value("accessibility", "classic_menu", classic)
+	load("res://game/scenes/boot/boot.gd").in_room = not classic   # D-1556: the room is one tap from the royal lobby
 	var lobby: Control = load("res://game/scenes/boot/boot.tscn").instantiate()
 	add_child(lobby)
 	await get_tree().process_frame
@@ -14,6 +15,7 @@ func _lobby(classic := false) -> Control:
 
 
 func _done(lobby: Control = null) -> void:
+	load("res://game/scenes/boot/boot.gd").in_room = false
 	if lobby:
 		lobby.free()
 	Settings.load_from_disk()
@@ -22,7 +24,7 @@ func _done(lobby: Control = null) -> void:
 
 func test_every_object_opens_its_screen_in_one_tap() -> void:
 	var lobby := await _lobby()
-	assert_true(lobby.hideout != null, "the hideout is the default menu")
+	assert_true(lobby.hideout != null, "My room is the hideout")
 	assert_false(lobby._play_box.visible, "no flat buttons over the room (AC2)")
 	HideoutLife.set_life("police")
 	for id in ["phone", "wardrobe", "window", "stash", "calendar", "door"]:
@@ -157,3 +159,66 @@ func test_offline_partner_bot_is_meera() -> void:
 		"offline, the partner you met on the first night")
 	assert_true(m.bodies[2].display_name.ends_with("(bot)"), "other bots keep their names")
 	m.free()
+
+
+## D-1604: everyone here faces you (people face −Z, the camera stands on the +Z side), and the three are three people.
+func test_people_face_the_camera() -> void:
+	var r := HideoutRoom.new()
+	add_child(r)
+	var looks := {}
+	for p: Node3D in [r.person] + r._givers:
+		var eye: Vector3 = r._home_eye.origin if p == r.person else r._lane_eye.origin
+		var to_eye := eye - p.global_position
+		to_eye.y = 0.0
+		assert_true((-p.global_transform.basis.z).dot(to_eye.normalized()) > 0.8, "%s looks at you" % p.name)
+	for p in r._givers:
+		looks["%s %s %s" % [p.body, p.top_cut, p.skin]] = true
+	assert_eq(looks.size(), 3, "three different people")
+	r.queue_free()
+
+
+## UX-009: the lane explains itself. Tap a person, one word, GO; nothing to read before that.
+func test_lane_has_no_paragraphs() -> void:
+	Settings.load_from_disk(TEST_PATH)
+	var r := HideoutRoom.new()
+	r.size = Vector2(1280, 720)
+	add_child(r)
+	r.show_lane()
+	var words := 0
+	for l: Control in r._lane_ui.find_children("*", "", true, false):
+		if (l is Label or l is Button) and l.is_visible_in_tree():
+			words += str(l.text).split(" ", false).size()
+	assert_eq(words, 0, "no text at all before you tap someone")
+	var got := [""]
+	r.life_picked.connect(func(id: String) -> void: got[0] = id)
+	for id: String in HideoutLife.ORDER:
+		(r._lane_ui.find_child("Life_" + id, true, false) as Button).pressed.emit()
+		assert_eq(r.focus, id)
+		assert_eq(r._word.text.split(" ", false).size(), 1, "one word: %s" % r._word.text)
+		assert_eq(got[0], "", "looking is not choosing")
+		assert_true(r._givers[HideoutLife.ORDER.find(id)].emote != "", "they greet you")
+		(r._lane_ui.find_child("Back", true, false) as Button).pressed.emit()
+		assert_eq(r.focus, "", "back to all three")
+		assert_true(r.in_lane)
+	r.look_at_giver("reporter")
+	r._go.pressed.emit()
+	assert_eq(got[0], "reporter")
+	r.free()
+	_done()
+
+
+func test_room_icons_and_words_for_whoever_wants_them() -> void:
+	Settings.load_from_disk(TEST_PATH)
+	for room: RoomView in [HideoutRoom.new(), CrewHQ.new()]:
+		for id: String in room.object_names():
+			assert_true(HudIcons.has(room.object_icons().get(id, "")), "%s has a picture" % id)
+			assert_true(str(room.object_names()[id]).split(" ", false).size() <= 2, "%s: two words at most" % id)
+		room.free()
+	var quiet := TapBadge.make("door", "Go out")
+	assert_false(quiet.show_word)
+	quiet.free()
+	Settings.set_value("accessibility", "words_under_icons", true)
+	var worded := TapBadge.make("door", "Go out")
+	assert_true(worded.show_word)
+	worded.free()
+	_done()

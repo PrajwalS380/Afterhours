@@ -308,20 +308,16 @@ func _spread(b: PlayerBody) -> Vector3:
 ## The props the rules talk about, built from the layout (the phone's mirror builds the same ones).
 static func make_props(parent: Node3D, bld: HeistBuilding, lay: HeistLayout) -> Dictionary:
 	var out := {}
-	var gold := NightKit.glow_mat(HeistConfig.LOOT_GLOW, 1.6)
-	var steel := NightKit.paint(Color("3a3f45"), 0.35, 0.8)
 	# The safe: a steel cabinet with glowing loot shelves.
 	var safe := Node3D.new()
 	safe.name = "Safe"
 	parent.add_child(safe)
 	safe.position = bld.safe_pos()
-	var body_mesh := BoxMesh.new()
-	body_mesh.size = Vector3(2.4, 2.0, 0.9)
-	NightKit.mesh(safe, body_mesh, steel, Vector3(0, 1.0, -0.6))
-	var shelf := BoxMesh.new()
-	shelf.size = Vector3(2.0, 0.12, 0.5)
-	for y in [0.6, 1.2]:
-		NightKit.mesh(safe, shelf, gold, Vector3(0, y, -0.2))
+	_look(safe, "heist_safe", HeistModeParts.vault_safe)   # D-1375
+	var loot := Node3D.new()      # D-1462: shelves of gold bars and cash bricks, not two glowing slabs
+	loot.name = "Loot"
+	safe.add_child(loot)
+	_look(loot, "heist_vault_loot", func(k: PartKit) -> void: HeistModeParts.vault_loot(k, HeistConfig.LOOT_GLOW))
 	out["safe"] = safe
 	for id in ["staff", "vault"]:
 		var r := lay.keycard_staff if id == "staff" else lay.keycard_vault
@@ -331,30 +327,25 @@ static func make_props(parent: Node3D, bld: HeistBuilding, lay: HeistLayout) -> 
 		card.name = "Keycard" + id.capitalize()
 		parent.add_child(card)
 		card.position = bld.room_center(r) + Vector3(2.0, 0, 2.0)
-		var desk := BoxMesh.new()
-		desk.size = Vector3(1.4, 0.9, 0.7)
-		NightKit.mesh(card, desk, NightKit.paint(Color("5b4a3a"), 0.6), Vector3(0, 0.45, 0))
+		_look(card, "heist_desk", HeistModeParts.office_desk)
 		var cm := BoxMesh.new()
 		cm.size = Vector3(0.09, 0.01, 0.055)
-		NightKit.mesh(card, cm, NightKit.glow_mat(Color("6fd3ff") if id == "staff" else Color("ffcf4a"), 2.0), Vector3(0, 0.91, 0))
+		var card_mi := NightKit.mesh(card, cm, NightKit.glow_mat(Color("6fd3ff") if id == "staff" else Color("ffcf4a"), 2.0), Vector3(-0.3, 0.91, 0.15))
+		card_mi.name = "Card"
 		out["keycard_" + id] = card
 	if lay.disguise >= 0:
 		var locker := Node3D.new()
 		locker.name = "Locker"
 		parent.add_child(locker)
 		locker.position = bld.locker_pos()
-		var lm := BoxMesh.new()
-		lm.size = Vector3(0.9, 2.0, 0.6)
-		NightKit.mesh(locker, lm, NightKit.paint(Color("51606b"), 0.4, 0.6), Vector3(0, 1.0, 0))
+		_look(locker, "heist_locker", HeistModeParts.staff_locker)
 		out["locker"] = locker
 	for c in lay.cameras.size():
 		var cam := Node3D.new()
 		cam.name = "Camera%d" % c
 		parent.add_child(cam)
 		cam.position = bld.room_center(lay.cameras[c].room) + Vector3(0, HeistBuilding.WALL_H - 0.4, 0)
-		var cb := BoxMesh.new()
-		cb.size = Vector3(0.25, 0.2, 0.45)
-		NightKit.mesh(cam, cb, NightKit.paint(Color("dcdcdc"), 0.5), Vector3.ZERO)
+		_look(cam, "heist_cctv", HeistModeParts.cctv)
 		var led := SphereMesh.new()
 		led.radius = 0.04
 		led.height = 0.08
@@ -366,26 +357,32 @@ static func make_props(parent: Node3D, bld: HeistBuilding, lay: HeistLayout) -> 
 	car.name = "GetawayCar"
 	parent.add_child(car)
 	car.position = bld.getaway_pos() + Vector3(0, 0, 3.0)
-	var hull := BoxMesh.new()
-	hull.size = Vector3(1.9, 0.8, 4.6)
-	NightKit.mesh(car, hull, NightKit.paint(Color("1d2228"), 0.25, 0.6), Vector3(0, 0.6, 0))
-	var cabin := BoxMesh.new()
-	cabin.size = Vector3(1.7, 0.6, 2.4)
-	NightKit.mesh(car, cabin, NightKit.paint(Color("0c0f12"), 0.1, 0.2), Vector3(0, 1.3, -0.2))
-	var lamp := BoxMesh.new()
-	lamp.size = Vector3(0.35, 0.12, 0.05)
-	for x in [-0.65, 0.65]:
-		NightKit.mesh(car, lamp, NightKit.glow_mat(Color("fff2d0"), 3.0), Vector3(x, 0.75, 2.31))
-		NightKit.mesh(car, lamp, NightKit.glow_mat(Color("ff2020"), 2.0), Vector3(x, 0.75, -2.31))
+	# D-1375: the real Saranga in a dark paint, engine running, lamps lit (its own spot lights off).
+	var d := (load("res://game/data/vehicles/saranga.tres") as VehicleData).duplicate() as VehicleData
+	d.paint = Color("1d2228")
+	var look := VehicleLook.build(d)
+	look.rotation.y = PI   # the car models face -z; this one's nose is +z
+	car.add_child(look)
+	look.set_engine(true)
+	for b in look._beams:
+		b.visible = false
 	out["car"] = car
 	return out
+
+
+## A cached PartKit look under `n` (D-1375).
+static func _look(n: Node3D, key: String, build: Callable) -> void:
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Look", 60.0, key)
 
 
 ## Taken keycards vanish from their desks; a camera's red light is on while it is watching.
 static func show_props(found: Dictionary, keys: Dictionary, lit: Array) -> void:
 	for id in ["staff", "vault"]:
 		if found.has("keycard_" + id) and keys.get(id, false):
-			(found["keycard_" + id] as Node3D).get_child(1).visible = false
+			(found["keycard_" + id] as Node3D).get_node("Card").visible = false
 	for c in lit.size():
 		if found.has("cam_%d" % c):
 			(found["cam_%d" % c] as Node3D).get_node("Led").visible = lit[c] == true

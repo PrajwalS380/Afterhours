@@ -708,5 +708,96 @@ Finish the core stories that are only partly built, server side. Start each bran
 3. Then review the Lead's DR-065/DR-066 versions (see the note above) before any new Stage C/D work.
 Stage C/D server work (SYS-C*, SYS-D*, DR-026+) is paused until the core list is done; the Lead will say when.
 
+## Round G — the gap plan (2026-12-11, D-1173)
+The owner asked for every open gap to be planned and built (`docs/plans/2026-12-gap-plan.md`). Server parts for you:
+
+## B-40 · Outfit loadouts in the data export (AVA-008)
+The Lead built the slots (`server/src/outfits.ts`, D-1181: `outfit_slots_get`, `outfit_slot_save`, stored in your
+`social` collection under key `outfits`). Please only add `outfits` to the data export (ACC-010, `export.ts`).
+
+## B-41 · Purchase history (ECO-011)
+**Changed by the Lead (D-1183):** `purchases_list` is built (Lead-owned `server/src/purchases.ts`, uses your ledger),
+and the app already adds the list to "Download my data". Left for you: add the same list to `account_export`
+(ACC-010) on the server, so a copy made outside the app has it too. When you write a coin-pack ledger row (ECO-003),
+put `amount` (paise) and `currency` in its metadata; the list reads them.
+
+## B-42 · Crew XP, levels and weekly challenges (CRW-004)
+**Done by the Lead (D-1184), nothing left for you:** `crew_progress_get` in Lead-owned `server/src/crew_progress.ts`
+reads your crews and match history. If you later add crew banners to the crew view or the data export, the won
+banners are in storage `crew_progress/<system>/<crewId>.unlocked`.
+
+## B-43 · Date-spot themes and couple outfits (ECO-008)
+**App side done by the Lead (D-1187).** Left for you: (1) store items of a new cosmetic type `date_theme`:
+`theme_lanterns` "Paper lanterns", `theme_marigold` "Marigold and diyas", `theme_neon_rain` "Neon rain" (add the type
+to COIN_TYPES; prices are placeholders until G4); (2) `date_invite` accepts `theme` and keeps it only if the inviter
+owns that item (otherwise drop it silently); return `theme` with the date (`dates_list` / date view) so both people
+see it; (3) couple outfits as ordinary outfit items sold in matching pairs (each person buys and keeps their own;
+never notify the other person to buy). Every spot works without any of this.
+
+## B-44 · Each World's weather in matches (SYS-C4)
+**Done by the Lead (D-1188), nothing left for you:** the matchmaker (Lead-owned `server/src/matchmaking.ts`) reads
+the World's coast weather with your `weatherAt`/`weatherSlot` and the heartbeat reply carries it to the game server.
+
+## B-45 · Block spending while coins are owed after a refund (ECO-004 AC3)
+The Lead's billing code (D-1186, `server/src/billing.ts`) keeps coins owed after a Google refund in
+`social/<user>/coin_debt {owed}`. In `store_buy` (and any other coin spending), refuse while `owed > 0` with
+"Coins are owed from a refunded purchase. They come off your next coins." and let free coins (daily, matches)
+pay the debt first. Add `coin_debt` to `account_export`.
+
+## B-46 · Check the top's cut against what the player owns (AVA-007 AC3)
+The look code now carries the top's cut as `-kN` (D-1194; `BodyLoft.CUTS` = jacket 0, tee 1, hoodie 2, kurta 3;
+left out when 0). The four starter outfits give all four cuts for free today, so nothing is blocked yet. When a
+cut is sold (a store outfit whose id contains `tee`, `hoodie` or `kurta` maps to that cut, `StorePreview.cut_for`),
+make the recipe save in `server/src/social/appearance.ts` fall back to `-k0` for a cut the player doesn't own,
+like other unowned items.
+
+## B-47 · Hook the selfie check into Dating, account deletion and notices (SAF-008, D-1197)
+The Lead built `server/src/verify.ts` (switched off). Passing writes `social/verification.selfie = true` with
+`method` and `band`, which your gates already read. Three small things in `server/src/social/`:
+1. `discovery.ts`: change "Open to dating needs selfie verification, which is coming soon." to
+   "Open to dating needs a selfie check first." (the app now shows a "Verify to use Dates" button under it).
+2. `socDeleteSocialData`: also call `verifyForget(nk, userId)` so a deleted account's waiting selfie and
+   verify state go at once (they are swept within 24 hours anyway).
+3. A notice to the player when a moderator decides (`verify_decide` is in the audit log; a hook or a call
+   from `rpcVerifyReviewDecide` — ask the Lead to add the call if you'd rather not read the audit).
+
+## B-48 · Delete reveal photos with the account (TRU-007 AC4, D-1198)
+The Lead built `server/src/photos.ts` (switched off). In `socDeleteSocialData`, also call `photosForget(nk, userId)`
+so a deleted account's photos go at once. Nothing else is needed: `photo_view` already checks your
+`socRevealLevel` on every view, so lowering the level or blocking hides the photo straight away.
+
+## B-49 · Relay calls don't need STUN (PHN-004, D-1199)
+The Lead's `server/src/voice.ts` carries call audio through the server, and the app sends the fixed offer and answer
+`relay:adpcm-12k`. In `server/src/social/calls.ts`: when the offer is exactly that, return `ice_servers: []` from
+`call_start` (the phones never contact a STUN server, so nobody outside learns their address), and update the header
+comment (the audio is relayed by `voice.ts`, not phone to phone). Everything else stays as it is.
+
+## B-50 · Accept "v2" look codes and check owned slot items (AVA-007 AC3, D-1200)
+Looks that use the new wardrobe slots are saved as a compact code `v2-` + 13 base-36 characters (skin, hair style,
+hair colour, facial hair, top, bottom, build, mask, cut, headwear, eyewear, shoes, accessory). It already passes the
+profile's `^[a-z0-9_-]{0,32}$` check. When `appearance.ts` reads a look code (B-46), read v2 codes too, and when a
+slot item is sold later, fall back to index 0 for an item the player doesn't own, like the cut in B-46.
+
+## B-51 · Allow the "avatar_call" count event (PHN-005 telemetry, D-1202)
+The call screen sends `LiveOps.track("avatar_call", {"seconds": n})` when an avatar video part of a call ends
+(counts only: no user ids or faces in the props). Add `avatar_call: { seconds: [0, 7200] }` to the allowed events in
+`server/src/social/liveops.ts`; until then the server drops it, which is harmless.
+
+## B-52 · Mark voice in in-match reports (FUT-009 AC4, D-1203)
+A game server's `team_chat_report` payload can now carry `voice: true` when the reported partner spoke to the
+reporter by squad voice that match (no audio is recorded or sent). Keep it on the stored report and show
+"spoke by voice" in the moderator view, so moderators know the report may be about voice.
+
+### B-53 — Accept TERRITORY ZERO results (FUT-007, D-1206)
+Mode `territory` comes from private rooms only for now. In `server/src/social/recent.ts`, add `"territory"` to `ROSTER_MODES`.
+The game server's report has `players` with `team` (no placements) and an extra `territory` block
+(`{winner_team, score: [a, b], captures: [a, b], seconds}`). Treat it like a job: no MMR; room XP as D-1068 (half, capped);
+recently played works as for other modes. Test: one `match_result` with mode `territory` gives room XP and changes no MMR.
+
+### B-54 — Accept LAST TRAIN results (FUT-006, D-1207)
+Like B-53, for mode `last_train` (private rooms only for now): add it to `ROSTER_MODES`. The report has `players` with `team`
+and a `last_train` block (`{winner_team, reason, falls, seconds}`). No MMR; room XP as D-1068. Test: a `last_train`
+`match_result` gives room XP and changes no MMR.
+
 ---
 *More tasks will be added here by the Lead.*

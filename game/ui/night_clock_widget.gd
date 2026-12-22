@@ -19,6 +19,9 @@ var fake_ms := -1
 var _line: Label
 var _next: Label
 var _mult: Label
+var _wx: Label
+## SYS-C4: the weather region this card shows (the city is on the coast).
+var region := "coast"
 var _bell: AudioStreamPlayer
 var _poll_left := 0.0
 var _busy := false
@@ -50,6 +53,9 @@ func _ready() -> void:
 	_mult = _label(16, UiKit.WARN)
 	_mult.name = "Multipliers"
 	col.add_child(_mult)
+	_wx = _label(16, UiKit.TEXT.darkened(0.15))
+	_wx.name = "Weather"
+	col.add_child(_wx)
 	_bell = AudioStreamPlayer.new()
 	_bell.stream = SoundBank.clock_bell
 	_bell.volume_db = -8.0
@@ -113,6 +119,12 @@ func refresh() -> void:
 		if first:
 			first_sync.emit()
 		_show()
+	if api.has_method("weather_now"):
+		var w: Dictionary = await api.weather_now(world_id, region)
+		if is_instance_valid(self) and w.get("ok", false) and w.get("data") is Dictionary:
+			Weather.apply_shared(w.data)
+			_shown_second = -1
+			_show()
 
 
 func _process(delta: float) -> void:
@@ -138,6 +150,34 @@ func _show() -> void:
 	# The multipliers belong to the phase the server last confirmed; while a new one is being fetched, hide them.
 	_mult.text = NightClock.multipliers_text(ph) if ph is Dictionary and str(ph.get("id", "")) == clock.phase_id else ""
 	_mult.visible = not minimised() and _mult.text != ""
+	_wx.text = weather_text(Weather.shared, clock, _now_ms())
+	_wx.visible = not minimised() and _wx.text != ""
+
+
+## "Heavy rain · Fog from 11:00 PM" (the change shown only when the weather is going to change).
+static func weather_text(d: Dictionary, c: NightClock, local_ms: int) -> String:
+	if d.is_empty() or weather_name(str(d.get("type", ""))) == "":
+		return ""
+	var b := Weather.blend_at(c.server_now(local_ms), d)
+	var now := weather_name(b.to)
+	var nxt := str(d.get("next_type", ""))
+	if b.to == nxt or weather_name(nxt) == "" or nxt == str(d.type):
+		return now
+	var at := NightClock.city_text(c.city_minutes_at(float(d.changes_at)))
+	return UiKit.t("%s · %s from %s") % [now, weather_name(nxt), at]
+
+
+static func weather_name(id: String) -> String:
+	match id:   # literal calls so the names reach the translation files (UX-007)
+		"clear": return UiKit.t("Clear")
+		"rain": return UiKit.t("Rain")
+		"heavy_rain": return UiKit.t("Heavy rain")
+		"fog": return UiKit.t("Fog")
+		"wind": return UiKit.t("Strong wind")
+		"snow": return UiKit.t("Snow")
+		"whiteout": return UiKit.t("Whiteout")
+		"sandstorm": return UiKit.t("Sandstorm")
+	return ""
 
 
 func _label(size: int, color: Color) -> Label:

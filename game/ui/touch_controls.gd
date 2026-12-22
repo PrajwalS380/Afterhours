@@ -16,6 +16,11 @@ signal button_pressed(id: String)
 
 const JOYSTICK_ZONE := 0.42          ## left part of the screen that starts the joystick
 const JOYSTICK_RADIUS := 0.11        ## × screen height
+
+
+## D-1325: where the faint resting joystick sits (the stick still starts wherever the thumb lands on the left).
+static func joystick_rest(screen: Vector2) -> Vector2:
+	return Vector2(screen.x * 0.14, screen.y * 0.72)
 const SPRINT_LOCK_PULL := 1.35       ## pull past this × radius, mostly forward, to lock sprint
 const BUTTON_RADIUS := 0.075         ## × screen height
 
@@ -52,6 +57,9 @@ var opacity := {}             ## button id → 0.15..1 (CBT-010); missing = 1
 var edit_mode := false        ## layout editor open: draw every button, contextual ones dimmed
 var highlight := ""           ## layout editor: the selected button gets a coloured ring
 var enabled := true           ## false while a menu/panel is open
+## D-1331: MENU first asks "Leave?" (one stray tap used to end the match). Scenes with their own flow turn it off.
+var confirm_menu := true
+var leave_confirm: Control
 var hidden_buttons := {"interact": true, "bandage": true, "medkit": true, "adrenaline": true, "frag": true, "smoke": true, "flash": true, "ping": true, "chat": true, "bag": true}   ## contextual buttons only appear when usable
 var move := Vector2.ZERO      ## x right, y forward, length ≤ 1
 var sprint_locked := false
@@ -128,7 +136,10 @@ func _on_touch(finger: int, pos: Vector2, pressed: bool) -> void:
 			if button == "view":
 				view_pressed.emit()
 			elif button == "menu":
-				menu_pressed.emit()
+				if confirm_menu:
+					open_leave_confirm()
+				else:
+					menu_pressed.emit()
 		elif pos.x < _screen().x * JOYSTICK_ZONE and _joy_finger == -1:
 			_joy_finger = finger
 			_joy_origin = pos
@@ -240,14 +251,83 @@ func _draw() -> void:
 		if edit_mode and id == highlight:
 			draw_arc(centre, r + 4.0, 0, TAU, 48, Color(1.0, 0.24, 0.5, 0.95), 4.0)
 		var lines: PackedStringArray = str(layout[id][2]).split("\n")
+		# D-1313: a pictogram while the button does its usual job, with its name small underneath (and a med
+		# count after it); a button relabelled for something else (HANDBRAKE, PICK UP, a fight move) shows the words.
+		var usual := str(DEFAULT_LAYOUT[id][2]).split("\n")[0] if DEFAULT_LAYOUT.has(id) else ""
+		if HudIcons.has(id) and lines[0] == usual:
+			HudIcons.draw(self, id, centre + Vector2(0, -r * 0.13), r * 0.4, Color(1, 1, 1, 0.92 * a), maxf(1.5, r * 0.075))
+			var cs := maxi(8, int(r * 0.21))
+			draw_string(font, centre + Vector2(-r, r * 0.6), " ".join(lines), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, cs,
+				Color(1, 1, 1, 0.72 * a))
+			continue
 		var size := int(r * (0.42 if lines.size() == 1 else 0.3))
 		var top := -0.5 * (lines.size() - 1) * size * 1.1
 		for i in lines.size():
 			draw_string(font, centre + Vector2(-r, top + i * size * 1.1 + size * 0.35), lines[i],
 				HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, size, Color(1, 1, 1, 0.85 * a))
+	if _joy_finger == -1 and enabled:   # D-1325: a faint resting stick shows where the thumb goes
+		var rest := joystick_rest(_screen())
+		var rr := _screen().y * JOYSTICK_RADIUS
+		draw_circle(rest, rr, Color(0, 0, 0, 0.12))
+		draw_arc(rest, rr, 0, TAU, 48, Color(1, 1, 1, 0.16), 1.5, true)
+		draw_circle(rest, rr * 0.4, Color(1, 1, 1, 0.12))
+		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:   # four little direction marks
+			var tip := rest + d * rr * 0.82
+			var sd := Vector2(-d.y, d.x)
+			draw_colored_polygon(PackedVector2Array([tip, tip - d * rr * 0.1 + sd * rr * 0.07, tip - d * rr * 0.1 - sd * rr * 0.07]),
+				Color(1, 1, 1, 0.22))
 	if _joy_finger != -1:
 		var radius := _screen().y * JOYSTICK_RADIUS
 		draw_circle(_joy_origin, radius, Color(1, 1, 1, 0.10))
 		draw_arc(_joy_origin, radius, 0, TAU, 48, Color(1, 1, 1, 0.4), 2.0)
 		var knob := _joy_origin + Vector2(move.x, -move.y) * radius
 		draw_circle(knob, radius * 0.4, Color(1.0, 0.24, 0.5, 0.75) if sprint_locked else Color(1, 1, 1, 0.5))
+
+
+## D-1331: the "Leave?" card over the match. Stay closes it; Leave sends `menu_pressed` as the button used to.
+## The controls ignore touches while it is open.
+func open_leave_confirm() -> void:
+	if leave_confirm and is_instance_valid(leave_confirm):
+		return
+	var was := enabled
+	enabled = false
+	release_all()
+	var root := Control.new()
+	root.name = "LeaveConfirm"
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(root)
+	leave_confirm = root
+	var dim := ColorRect.new()
+	dim.color = Color(0.01, 0.012, 0.02, 0.6)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+	var card := UiKit.card()
+	card.custom_minimum_size = Vector2(520, 0)
+	center.add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	card.add_child(col)
+	col.add_child(UiKit.label("Leave?", 30, Color.WHITE))
+	col.add_child(UiKit.label("You'll go back to the menu.", 19, UiKit.MUTED))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	col.add_child(row)
+	var close := func() -> void:
+		root.queue_free()
+		leave_confirm = null
+		enabled = was
+	var stay := UiKit.button("Stay", 22, close)
+	stay.name = "Stay"
+	stay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(stay)
+	var leave := UiKit.primary_button("Leave", 22, func() -> void:
+		close.call()
+		menu_pressed.emit())
+	leave.name = "Leave"
+	leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	leave.custom_minimum_size = Vector2(0, 64)
+	row.add_child(leave)

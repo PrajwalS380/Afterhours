@@ -34,6 +34,11 @@ def wanted(s):
     return re.search(r"[A-Za-z]{2}", s) is not None and "%" not in s
 
 
+def capitalize(s):
+    """What Godot's String.capitalize() shows for a plain word or snake_case name."""
+    return " ".join(w[:1].upper() + w[1:] for w in s.replace("_", " ").split())
+
+
 def collect():
     found, formatted = {}, {}
     for d, _, files in os.walk(SRC):
@@ -45,6 +50,14 @@ def collect():
             for n, line in enumerate(open(path, encoding="utf-8"), 1):
                 if line.lstrip().startswith("#"):
                     continue
+                # The Look screen's rows: titles and choices are passed as plain strings and lists (D-1580).
+                if f == "avatar_creator.gd" and re.match(r"\s*_row\(", line):
+                    for s in re.findall(STR, line.split("#")[0]):
+                        if s[:1].isupper():
+                            found.setdefault(s, []).append("%s:%d" % (rel, n))
+                if f == "avatar_recipe.gd" and re.match(r"const (HAIR_STYLES|FACIAL|BUILDS|MASKS)\b", line):
+                    for s in re.findall(STR, line):
+                        found.setdefault(capitalize(s), []).append("%s:%d" % (rel, n))
                 for p in PATTERNS:
                     for m in p.finditer(line):
                         s = m.group(1)

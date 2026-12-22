@@ -28,6 +28,7 @@ var _mute_button: Button
 var _report_button: Button
 var _report_row: HBoxContainer         ## D-111: the report reasons, shown instead of the chat row
 var chat_reported := false             ## I reported my partner this match (once per match)
+var squad_voice: SquadVoice            ## FUT-009: in-match voice with my partner (when the server has it switched on)
 const REPORT_REASONS := [["harassment", "Harassment"], ["sexual_content", "Sexual messages"], ["hate", "Hate"],
 	["scam", "Scam or money"], ["underage", "May be under 18"], ["other", "Something else"]]
 var _waiting: Label
@@ -170,6 +171,8 @@ func _on_online_joined(waiting_layer: CanvasLayer) -> void:
 	add_child(controller)
 	client.input_source = controller.build_command
 	_build_ui()
+	if client.squad_voice:
+		start_squad_voice()
 	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
 	SceneFx.install(self, rig, player, bodies)
 
@@ -243,6 +246,7 @@ func _build_ui() -> void:
 	minimap = Minimap.new()
 	minimap.rules = rules
 	minimap.player = player
+	minimap.map = map   # D-1324: the picture of the streets
 	minimap.partner = partner
 	minimap.position = Vector2(20, 112)
 	_layer.add_child(minimap)
@@ -252,8 +256,10 @@ func _build_ui() -> void:
 	_clue_label = _top_label(0.22, 20)
 	_clue_label.add_theme_color_override("font_color", Color("fff1c9"))
 	for b in bodies:
-		b.downed.connect(func(by: Node) -> void: hud.feed("%s ▸ %s  (knocked)" % [_name(by), _name(b)]))
-		b.died.connect(func(by: Node) -> void: hud.feed("%s ▸ %s" % [_name(by) if by else "Bleed-out", _name(b)]))
+		b.downed.connect(func(by: Node) -> void: hud.kill(by, _name(by), _name(b), true))
+		b.died.connect(func(by: Node) -> void: hud.kill(by, _name(by) if by else "Bleed-out", _name(b), false))
+	_start_rivals()
+	_start_moments()
 
 
 func _top_label(y: float, font_size: int) -> Label:
@@ -319,6 +325,11 @@ func _process(delta: float) -> void:
 		(pg.node as Node).queue_free()
 	_pings = _pings.filter(func(p: Dictionary) -> bool: return p.until > now)
 	minimap.pings = _pings
+	var marks: Array = _pings.map(func(p: Dictionary) -> Array: return [p.pos, Color(1, 0.78, 0.35)])
+	if partner and is_instance_valid(partner):
+		marks.append([partner.global_position, Color("3de0ff")])
+	hud.compass_marks = marks   # D-1316
+	hud.team = [partner] if partner and is_instance_valid(partner) else []   # D-1329
 
 
 func _spectating_text() -> String:
@@ -371,6 +382,20 @@ func _on_match_ended(results: Dictionary) -> void:
 	_layer.add_child(_results)
 	if mode == "case_file":
 		_save_case_clues(results)
+	if rivals:
+		results["rival_line"] = rivals.result_line(_rival_lost, _rivals_settled)
+	for row: Dictionary in results.get("teams", []):   # L-526: this match against your last one
+		for m: Dictionary in row.members:
+			if m.name == "You":
+				var record := OwnRecord.open(own_record_path)
+				var kind := OwnRecord.kind_of(mode, online)
+				_results.against_yourself = record.add(kind, m)
+				var cases := [] if mode == "case_file" else CaseFileStore.new().entries()   # its own screen says so already
+				results["open_thread"] = OpenThread.pick(cases, rivals, _rivals_settled + [_rival_lost], record.kinds[kind])
+	if moment:
+		moment.close()
+		_results.show_moment = moment.has_clip()
+		_results.moment_requested.connect(_watch_moment)
 	_results.show_results(results, "You")
 	if online:
 		_show_match_progress()
@@ -409,6 +434,55 @@ func _save_case_clues(results: Dictionary) -> void:
 	store.add_secured(str(case_file.case_id), mine)
 	if BackendService.status == BackendService.Status.CONNECTED:
 		store.sync(str(case_file.case_id), SocialApi.new())
+
+
+var moment: BestMoment = null         ## L-522: only in matches against bots on this phone
+
+
+func _start_moments() -> void:
+	if online:
+		return
+	moment = BestMoment.new()
+	add_child(moment)
+	moment.watch(player, bodies)
+	moment.finished.connect(func() -> void: _layer.visible = true)
+
+
+func _watch_moment() -> void:
+	_layer.visible = false
+	moment.play()
+
+
+var rivals: Rivals = null            ## D-1570: only in matches against bots on this phone
+var own_record_path := OwnRecord.PATH
+var _rival_lost := ""
+var _rivals_settled: Array = []
+
+
+## Bots who beat you are remembered; tonight's rival is announced as the match starts.
+func _start_rivals() -> void:
+	if online or DisplayServer.get_name() == "headless" and rivals == null:
+		return
+	if rivals == null:
+		rivals = Rivals.open()
+	rivals.start_match()
+	var here := rivals.in_match(bodies.map(func(b: PlayerBody) -> String: return b.display_name))
+	if here != "":
+		hud.feed(rivals.briefing(here))
+		hud.toast(rivals.briefing(here), 5.0)
+	player.died.connect(func(by: Node) -> void:
+		var recap := DeathRecap.of(player, by)
+		var place: String = HarbourMap.SECTOR_NAMES.get(HarbourMap.sector_at(player.global_position), "")
+		if rivals.lost_to(str(recap.killer), place, str(recap.weapon)):
+			_rival_lost = Rivals.bot_name(str(recap.killer)))
+	for b in bodies:
+		if b == player:
+			continue
+		b.died.connect(func(by: Node) -> void:
+			var from: Variant = b.last_hit.get("from")   # finished by you, or bled out after you knocked them down
+			if (by == player or (by == null and is_instance_valid(from) and from == player)) and rivals.beat(b.display_name):
+				_rivals_settled.append(Rivals.bot_name(b.display_name))
+				hud.toast(UiKit.t("Score settled with %s.") % Rivals.bot_name(b.display_name), 4.0))
 
 
 var _progress_before := {}
@@ -570,7 +644,7 @@ func _build_chat_row() -> void:
 		_mute_button.pressed.connect(func() -> void: await toggle_partner_mute())
 		_chat_row.add_child(_mute_button)
 		_update_mute_button()
-	if online and client and client.team_chat:   # D-111: free chat comes with a report button
+	if online and client and (client.team_chat or client.squad_voice):   # D-111 / FUT-009 AC4: chat or voice → a report button
 		_report_button = Button.new()
 		_report_button.name = "ReportChat"
 		_report_button.custom_minimum_size = Vector2(170, 64)
@@ -636,6 +710,12 @@ func send_chat_report(category: String) -> void:
 	_report_row.visible = false
 	NetService.send_event_to_server({"type": "report_chat", "category": category})
 	_update_mute_button()
+
+
+## FUT-009: squad voice — the mic button (hold to talk, or open mic in Settings) and who is speaking.
+func start_squad_voice(test_mode := false) -> void:
+	if squad_voice == null:
+		squad_voice = SquadVoice.attach(self, _layer, client, func() -> Array: return bodies, test_mode)
 
 
 func _partner_name() -> String:

@@ -45,3 +45,6 @@ Legal advice itself.
 
 ## Status
 🟡 Partly built — Built: grievance tracking (#97). Missing: appointing the officer and confirming timelines (owner/legal).
+
+## Gap plan (2026-12-11, D-1173)
+**Owner.** A template page for the officer's name and contact is added; recommended timelines from the IT Rules (acknowledge in 24 h, resolve in 15 days, 72 h for intimate-image takedowns). A lawyer confirms before launch. Whole list: `docs/plans/2026-12-gap-plan.md`.

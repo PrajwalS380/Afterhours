@@ -10,9 +10,11 @@ extends Node3D
 const C := preload("res://game/modes/prison/prison_config.gd")
 const E := preload("res://game/modes/prison/escape_config.gd")
 const SOLITARY := Vector3(0, 0.05, -11.0)
+var _shelf_n := 0
 
 var palette: Greybox
 var _batch: GreyboxBatch
+const INSIDE_FAR := 27.0                  ## the block is 24 m x 16 m: about its corner-to-corner view
 var _tubes: Array[OmniLight3D] = []
 var _tower_lamp: SpotLight3D
 var weather: Weather
@@ -23,6 +25,7 @@ var infirmary_door: StaticBody3D
 var window_bars: StaticBody3D
 var breach_body: StaticBody3D            ## the west yard fence section a breach tears out
 var breach_mesh: MeshInstance3D
+var breach_look: Node3D                  ## the barbed wire over the breach section (D-1394)
 var truck: Node3D                        ## the laundry truck by the gate (outside)
 var ambulance: Node3D
 var _lights_all: Array[Light3D] = []     ## everything a blackout turns off
@@ -45,6 +48,9 @@ func build(lights := true) -> void:
 		_tunnel()
 		_infirmary()
 		_laundry()
+	else:
+		_grounds()
+	_yard_kit()
 	_roof_hatch()
 	_batch.finish()
 	if escape:
@@ -99,6 +105,7 @@ func _wall_x(z: float, x0: float, x1: float, gaps: Array) -> void:
 			_wall(Vector3((x + g[0]) * 0.5, C.CEIL * 0.5, z), Vector3(g[0] - x, C.CEIL, 0.3))
 			_paint(Vector3((x + g[0]) * 0.5, 0.6, z), Vector3(g[0] - x, 1.2, 0.34))
 		_wall(Vector3((g[0] + g[1]) * 0.5, C.CEIL - 0.4, z), Vector3(g[1] - g[0], 0.8, 0.3))   # the lintel
+		_frame(Vector3((g[0] + g[1]) * 0.5, 0, z), 0.0, g[1] - g[0])
 		x = g[1]
 	if x1 > x:
 		_wall(Vector3((x + x1) * 0.5, C.CEIL * 0.5, z), Vector3(x1 - x, C.CEIL, 0.3))
@@ -112,15 +119,25 @@ func _wall_z(x: float, z0: float, z1: float, gaps: Array) -> void:
 			_wall(Vector3(x, C.CEIL * 0.5, (z + g[0]) * 0.5), Vector3(0.3, C.CEIL, g[0] - z))
 			_paint(Vector3(x, 0.6, (z + g[0]) * 0.5), Vector3(0.34, 1.2, g[0] - z))
 		_wall(Vector3(x, C.CEIL - 0.4, (g[0] + g[1]) * 0.5), Vector3(0.3, 0.8, g[1] - g[0]))
+		_frame(Vector3(x, 0, (g[0] + g[1]) * 0.5), PI * 0.5, g[1] - g[0])
 		z = g[1]
 	if z1 > z:
 		_wall(Vector3(x, C.CEIL * 0.5, (z + z1) * 0.5), Vector3(0.3, C.CEIL, z1 - z))
 		_paint(Vector3(x, 0.6, (z + z1) * 0.5), Vector3(0.34, 1.2, z1 - z))
 
 
-## Institutional green to shoulder height (a skin over the concrete, not solid).
+## Institutional green to shoulder height (a skin over the concrete, not solid), with a dark line along its top
+## and a scuffed dark skirting (D-1422).
 func _paint(pos: Vector3, size: Vector3) -> void:
 	_batch.box("paint", pos, size, "prison_paint", Vector3.ZERO, false)
+	var thin := Vector3(size.x + 0.02 if size.x > 0.4 else 0.36, 0.04, size.z + 0.02 if size.z > 0.4 else 0.36)
+	_batch.box("paint", Vector3(pos.x, 1.2, pos.z), thin, "iron", Vector3.ZERO, false)
+	_batch.box("paint", Vector3(pos.x, 0.06, pos.z), Vector3(thin.x, 0.12, thin.z), "iron", Vector3.ZERO, false)
+
+
+## A steel frame in a door gap (D-1422), its opening `w` wide; `yaw` 0 for a wall along x.
+func _frame(at: Vector3, yaw: float, w: float) -> void:
+	_look("prison_frame_%d" % roundi(w * 100.0), at, yaw, func(k: PartKit) -> void: PrisonParts.door_frame(k, w, C.CEIL - 0.8, 0.3))
 
 
 func _shell() -> void:
@@ -146,10 +163,11 @@ func _shell() -> void:
 	# A painted line down the corridor (walk on the right) and a sign over each door.
 	_batch.box("paint", Vector3(0, 0.003, 0), Vector3(0.08, 0.006, z1 - z0), "rope", Vector3.ZERO, false)
 	for p in [Vector3(-1.5, 2.55, -3.4), Vector3(-1.5, 2.55, 3.4), Vector3(1.5, 2.55, -3.4), Vector3(1.5, 2.55, 3.4)]:
-		_batch.box("signs", p + Vector3(signf(p.x) * -0.18, 0, 0), Vector3(0.04, 0.3, 1.2), "plaster", Vector3.ZERO, false)
-	# Pipes and cable trays along the ceiling.
+		_look("prison_sign", p + Vector3(signf(p.x) * -0.15, 0.32, 0), -signf(p.x) * PI * 0.5, func(k: PartKit) -> void: PrisonParts.door_sign(k, 1.1))
+	# Pipes along the ceiling on drop-rod hangers (D-1422).
 	for x in [-0.9, 0.9]:
-		_batch.box("pipes", Vector3(x, C.CEIL - 0.2, 0), Vector3(0.12, 0.12, z1 - z0), "iron", Vector3.ZERO, false)
+		_look("prison_pipe", Vector3(x, C.CEIL, z0), -PI * 0.5, func(k: PartKit) -> void:
+			FightParts.pipe_run(k, z1 - z0, 0.06, 0.2, Color(0.14, 0.15, 0.14)))
 
 
 func _cells() -> void:
@@ -159,54 +177,58 @@ func _cells() -> void:
 		if i > 0:
 			_wall(Vector3(x0, C.CEIL * 0.5, C.BLOCK_Z0 + C.CELL_D * 0.5), Vector3(0.2, C.CEIL, C.CELL_D))
 		var mid := x0 + C.CELL_W * 0.5
-		# Bars across the front, the door standing open in the day (0.9 m gap at the corridor end of each cell).
+		# Bars across the front (they collide), the open door, a bunk, a toilet-sink and a shelf: drawn by
+		# PrisonParts.cell (D-1379); the boxes stay for collision only.
 		var bar_x := x0 + 0.12
 		while bar_x < x0 + C.CELL_W - 1.0:
-			_batch.box("bars", Vector3(bar_x, C.CEIL * 0.5, z_front), Vector3(0.05, C.CEIL, 0.05), "iron")
+			_batch.box("bars", Vector3(bar_x, C.CEIL * 0.5, z_front), Vector3(0.05, C.CEIL, 0.05), GreyboxBatch.HIDDEN + "iron")
 			bar_x += 0.16
-		_batch.box("bars", Vector3(mid, 2.25, z_front), Vector3(C.CELL_W, 0.08, 0.08), "iron", Vector3.ZERO, false)
-		# The open door: a barred frame swung out into the corridor.
-		var hinge := Vector3(x0 + C.CELL_W - 0.1, 0, z_front)
-		var swing := Vector3(-0.34, 0, 0.94)
-		for k in 6:
-			_batch.box("bars", hinge + swing * (0.08 + k * 0.16) + Vector3(0, 1.1, 0), Vector3(0.04, 2.2, 0.04), "iron", Vector3.ZERO, false)
-		for y in [0.1, 1.1, 2.18]:
-			_batch.box("bars", hinge + swing * 0.45 + Vector3(0, y, 0), Vector3(0.9, 0.05, 0.05), "iron", Vector3(0, -70, 0), false)
-		# A steel bunk with a thin mattress, a steel sink-toilet unit, a shelf.
-		_batch.box("cell_props", Vector3(mid, 0.45, C.BLOCK_Z0 + 0.55), Vector3(C.CELL_W - 0.35, 0.08, 0.8), "iron")
-		_batch.box("cell_props", Vector3(mid, 0.53, C.BLOCK_Z0 + 0.55), Vector3(C.CELL_W - 0.45, 0.08, 0.72), "plaster", Vector3.ZERO, false)
-		_batch.box("cell_props", Vector3(x0 + 0.35, 0.4, z_front - 0.7), Vector3(0.45, 0.8, 0.45), "iron")
-		_batch.box("cell_props", Vector3(mid, 1.6, C.BLOCK_Z0 + 0.12), Vector3(0.8, 0.04, 0.22), "iron", Vector3.ZERO, false)
+		_batch.box("cell_props", Vector3(mid, 0.45, C.BLOCK_Z0 + 0.55), Vector3(C.CELL_W - 0.35, 0.08, 0.8), GreyboxBatch.HIDDEN + "iron")
+		_batch.box("cell_props", Vector3(x0 + 0.35, 0.4, z_front - 0.7), Vector3(0.45, 0.8, 0.45), GreyboxBatch.HIDDEN + "iron")
+		var look := Node3D.new()
+		look.name = "Cell%d" % i
+		look.position = Vector3(x0, 0, C.BLOCK_Z0)
+		add_child(look)
+		var k := PartKit.new()
+		if not PartKit.cached("prison_cell"):
+			PrisonParts.cell(k, C.CELL_W, C.CELL_D, C.CEIL)
+		k.commit(look, "Look", INSIDE_FAR, "prison_cell")
 
 
 func _mess() -> void:
-	# The serving counter along the back wall with the hatch to the kitchen, and the long steel tables.
-	_batch.box("mess", Vector3(6.5, 0.5, -7.0), Vector3(7.0, 1.0, 0.7), "iron")
-	_batch.box("mess", Vector3(6.5, 1.02, -7.0), Vector3(7.0, 0.04, 0.8), "plaster", Vector3.ZERO, false)
-	_batch.box("mess", Vector3(6.5, 1.9, -7.95), Vector3(3.0, 1.0, 0.06), "iron", Vector3.ZERO, false)   # the hatch shutter
+	# The serving counter along the back wall with the hatch to the kitchen, and the long steel tables. Drawn part by
+	# part (PrisonParts.serving_counter / mess_table, D-1393); the boxes stay for collision only.
+	_batch.box("mess", Vector3(6.5, 0.5, -7.0), Vector3(7.0, 1.0, 0.7), GreyboxBatch.HIDDEN + "iron")
+	_look("prison_counter", Vector3(6.5, 0, -7.0), 0.0, PrisonParts.serving_counter)
+	var n := 0
 	for z in [-4.2, -1.6]:
 		for x in [4.0, 9.0]:
-			_batch.box("mess", Vector3(x, 0.75, z), Vector3(3.2, 0.06, 0.9), "iron")
-			_batch.box("mess", Vector3(x, 0.38, z), Vector3(0.2, 0.75, 0.6), "iron")
+			_batch.box("mess", Vector3(x, 0.75, z), Vector3(3.2, 0.06, 0.9), GreyboxBatch.HIDDEN + "iron")
+			_batch.box("mess", Vector3(x, 0.38, z), Vector3(0.2, 0.75, 0.6), GreyboxBatch.HIDDEN + "iron")
 			for s in [-1, 1]:   # benches bolted to the table
-				_batch.box("mess", Vector3(x, 0.45, z + s * 0.75), Vector3(3.0, 0.05, 0.3), "iron")
-	for i in 6:   # trays stacked on the counter
-		_batch.box("mess_props", Vector3(3.6 + i * 0.08, 1.06 + i * 0.02, -7.0), Vector3(0.45, 0.02, 0.35), "plaster", Vector3.ZERO, false)
+				_batch.box("mess", Vector3(x, 0.45, z + s * 0.75), Vector3(3.0, 0.05, 0.3), GreyboxBatch.HIDDEN + "iron")
+			var left := n % 3 == 0
+			_look("prison_mess_table_" + ("b" if left else "a"), Vector3(x, 0, z), PI if n % 2 else 0.0,
+				func(k: PartKit) -> void: PrisonParts.mess_table(k, left))
+			n += 1
 
 
 func _workshop() -> void:
+	# Benches, the press, parts crates and the foreman's desk part by part (D-1393); the boxes collide, unseen.
 	for x in [-9.5, -6.0]:
 		for z in [3.0, 6.0]:
-			_batch.box("workshop", Vector3(x, 0.9, z), Vector3(2.6, 0.08, 1.0), "timber")
+			_batch.box("workshop", Vector3(x, 0.9, z), Vector3(2.6, 0.08, 1.0), GreyboxBatch.HIDDEN + "timber")
 			for sx in [-1, 1]:
-				_batch.box("workshop", Vector3(x + sx * 1.15, 0.45, z), Vector3(0.08, 0.9, 0.9), "iron")
-			_batch.box("workshop_props", Vector3(x - 0.6, 0.98, z - 0.1), Vector3(0.3, 0.08, 0.2), "container_green", Vector3.ZERO, false)
-			_batch.box("workshop_props", Vector3(x + 0.5, 0.99, z + 0.15), Vector3(0.4, 0.1, 0.28), "iron", Vector3(0, 12, 0), false)
-	# The press, parts crates and the foreman's desk by the door.
-	_batch.box("workshop", Vector3(-8.0, 0.9, 7.4), Vector3(1.0, 1.8, 0.9), "container_blue")
+				_batch.box("workshop", Vector3(x + sx * 1.15, 0.45, z), Vector3(0.08, 0.9, 0.9), GreyboxBatch.HIDDEN + "iron")
+			_look("prison_workbench", Vector3(x, 0, z), PI * 0.5, LaneGarage.workbench)
+	_batch.box("workshop", Vector3(-8.0, 0.9, 7.4), Vector3(1.0, 1.8, 0.9), GreyboxBatch.HIDDEN + "container_blue")
+	_look("biz_machine_press", Vector3(-8.0, 0, 7.4), PI, func(k: PartKit) -> void: BusinessParts.machine(k, "press"))
 	for i in 4:
-		_batch.box("workshop", Vector3(-11.4, 0.2 + (i % 2) * 0.4, 1.0 + (i / 2) * 0.7), Vector3(0.8, 0.38, 0.6), "crate")
-	_batch.box("workshop", Vector3(-3.0, 0.4, 7.2), Vector3(1.4, 0.8, 0.7), "timber")
+		var c := Vector3(-11.4, 0.2 + (i % 2) * 0.4, 1.0 + (i / 2) * 0.7)
+		_batch.box("workshop", c, Vector3(0.8, 0.38, 0.6), GreyboxBatch.HIDDEN + "crate")
+		_look("prison_crate", c - Vector3(0, 0.19, 0), 0.0 if i % 3 else PI, func(k: PartKit) -> void: PrisonParts.crate(k, Vector3(0.8, 0.38, 0.6)))
+	_batch.box("workshop", Vector3(-3.0, 0.4, 7.2), Vector3(1.4, 0.8, 0.7), GreyboxBatch.HIDDEN + "timber")
+	_look("prison_desk", Vector3(-3.0, 0, 7.2), PI, func(k: PartKit) -> void: PrisonParts.desk(k, 1.4, 0.7))
 
 
 func _library() -> void:
@@ -214,27 +236,65 @@ func _library() -> void:
 		_shelf(Vector3(11.55, 0, z), 90.0)
 	for x in [3.5, 8.5]:
 		_shelf(Vector3(x, 0, 7.6), 0.0)
-	_batch.box("library", Vector3(6.0, 0.75, 5.2), Vector3(2.0, 0.06, 0.9), "timber")
-	_batch.box("library", Vector3(6.0, 0.37, 5.2), Vector3(1.8, 0.74, 0.1), "timber")
-	_batch.box("library_props", Vector3(5.6, 0.8, 5.1), Vector3(0.3, 0.04, 0.22), "plaster", Vector3(0, -8, 0), false)   # an open book
-	_batch.box("library_props", Vector3(6.6, 0.8, 5.3), Vector3(0.2, 0.08, 0.28), "container_red", Vector3(0, 20, 0), false)
+	_batch.box("library", Vector3(6.0, 0.75, 5.2), Vector3(2.0, 0.06, 0.9), GreyboxBatch.HIDDEN + "timber")
+	_batch.box("library", Vector3(6.0, 0.37, 5.2), Vector3(1.8, 0.74, 0.1), GreyboxBatch.HIDDEN + "timber")
+	_look("prison_library_desk", Vector3(6.0, 0, 5.2), 0.0, func(k: PartKit) -> void: PrisonParts.desk(k, 2.0, 0.9, true))   # D-1393
+
+
+## The fence top along a run (D-1394): `at` the run's start, `yaw` turns local +x along it (outside +z).
+func _fence_top(at: Vector3, yaw: float, l: float, h: float) -> Node3D:
+	var node := Node3D.new()
+	node.name = "FenceTop"
+	node.position = at
+	node.rotation.y = yaw
+	add_child(node)
+	var k := PartKit.new()
+	PrisonParts.fence_top(k, h, l)
+	k.commit(node, "Look", 60.0)
+	return node
+
+
+## One PartKit mesh drawn at every transform (one draw call), no shadows (D-1394).
+func _instances(node_name: String, xfs: Array, build: Callable) -> void:
+	var k := PartKit.new(false)
+	build.call(k)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = k.mesh()
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+
+
+## A cached PartKit look at `at` turned `yaw` (D-1393).
+func _look(key: String, at: Vector3, yaw: float, build: Callable, far := 40.0) -> void:
+	var node := Node3D.new()
+	node.name = key.to_pascal_case()
+	node.position = at
+	node.rotation.y = yaw
+	add_child(node)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	# D-1590: what stands inside the block is never drawn from the far end of the yard, where its walls hide it.
+	k.commit(node, "Look", minf(far, INSIDE_FAR) if at.z < C.BLOCK_Z1 and at.z > C.BLOCK_Z0 else far, key)
 
 
 func _shelf(p: Vector3, yaw: float) -> void:
+	# The case's back and ends stay as invisible collision; the bookcase is drawn part by part (D-1405).
 	var r := Vector3(0, yaw, 0)
 	var along := Vector3(1, 0, 0).rotated(Vector3.UP, deg_to_rad(yaw))
 	var out := Vector3(0, 0, -1).rotated(Vector3.UP, deg_to_rad(yaw))   # towards the room
-	_batch.box("library", p + Vector3(0, 1.0, 0) - out * 0.14, Vector3(1.6, 2.0, 0.06), "timber", r)   # the back
+	_batch.box("library", p + Vector3(0, 1.0, 0) - out * 0.14, Vector3(1.6, 2.0, 0.06), GreyboxBatch.HIDDEN + "timber", r)   # the back
 	for sx in [-1, 1]:
-		_batch.box("library", p + Vector3(0, 1.0, 0) + along * sx * 0.78, Vector3(0.05, 2.0, 0.34), "timber", r)
-	for k in 5:
-		_batch.box("library", p + Vector3(0, 0.05 + k * 0.48, 0), Vector3(1.56, 0.04, 0.32), "timber", r, false)
-	for k in 4:   # rows of book spines, a little uneven, in three colours
-		for j in 6:
-			var mat: String = ["container_red", "container_blue", "container_green", "crate"][(k * 3 + j) % 4]
-			var h := 0.3 + 0.06 * float((k + j * 7) % 3)
-			_batch.box("books", p + Vector3(0, 0.08 + k * 0.48 + h * 0.5, 0) + along * (-0.62 + j * 0.25) + out * 0.02,
-				Vector3(0.2, h, 0.24), mat, r, false)
+		_batch.box("library", p + Vector3(0, 1.0, 0) + along * sx * 0.78, Vector3(0.05, 2.0, 0.34), GreyboxBatch.HIDDEN + "timber", r)
+	_shelf_n += 1
+	_look("prison_bookcase_%d" % (_shelf_n % 3), p, deg_to_rad(yaw) + PI, func(k: PartKit) -> void: PrisonParts.bookcase(k, _shelf_n % 3))
 
 
 func _yard() -> void:
@@ -250,43 +310,99 @@ func _yard() -> void:
 	breach_body = _solid(Vector3(-hx, high * 0.5, (E.BREACH_Z.x + E.BREACH_Z.y) * 0.5), Vector3(0.1, high, E.BREACH_Z.y - E.BREACH_Z.x))
 	_solid(Vector3(-hx, high * 0.5, (E.BREACH_Z.y + z1) * 0.5), Vector3(0.1, high, z1 - E.BREACH_Z.y))
 	_solid(Vector3(0, high * 0.5, z1), Vector3(hx * 2, high, 0.1))
+	# Posts, barbed arms, razor-wire coil, the gate, the booth, the kit and the watchtower part by part (PrisonParts,
+	# D-1394); the boxes stay for collision only.
+	var posts := []
 	var z := z0 + 0.5
 	while z <= z1:
 		for sx in [-1, 1]:
-			_batch.box("fence", Vector3(sx * hx, high * 0.5, z), Vector3(0.1, high, 0.1), "iron")
+			_batch.box("fence", Vector3(sx * hx, high * 0.5, z), Vector3(0.1, high, 0.1), GreyboxBatch.HIDDEN + "iron")
+			posts.append(Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3(sx * hx, 0, z)))
 		z += 3.0
 	var x := -hx
 	while x <= hx:
-		_batch.box("fence", Vector3(x, high * 0.5, z1), Vector3(0.1, high, 0.1), "iron")
+		_batch.box("fence", Vector3(x, high * 0.5, z1), Vector3(0.1, high, 0.1), GreyboxBatch.HIDDEN + "iron")
+		posts.append(Transform3D(Basis(), Vector3(x, 0, z1)))
 		x += 3.0
-	for sx in [-1, 1]:   # the top rail with the wire coil (outward lean)
-		_batch.box("fence", Vector3(sx * hx, high + 0.1, (z0 + z1) * 0.5), Vector3(0.08, 0.08, z1 - z0), "iron", Vector3.ZERO, false)
-	_batch.box("fence", Vector3(0, high + 0.1, z1), Vector3(hx * 2, 0.08, 0.08), "iron", Vector3.ZERO, false)
+	_instances("FencePosts", posts, func(k: PartKit) -> void: PrisonParts.fence_post(k, high))
+	_fence_top(Vector3(hx, 0, z1), PI * 0.5, z1 - z0, high)
+	_fence_top(Vector3(-hx, 0, z0), -PI * 0.5, E.BREACH_Z.x - z0, high)
+	breach_look = _fence_top(Vector3(-hx, 0, E.BREACH_Z.x), -PI * 0.5, E.BREACH_Z.y - E.BREACH_Z.x, high)
+	_fence_top(Vector3(-hx, 0, E.BREACH_Z.y), -PI * 0.5, z1 - E.BREACH_Z.y, high)
+	_fence_top(Vector3(-hx, 0, z1), 0.0, hx * 2.0, high)
 	# The gate: a heavy frame in the fence by the guard booth.
-	_batch.box("gate", Vector3(7.4, 2.4, z1), Vector3(0.25, 4.8, 0.25), "iron")
-	_batch.box("gate", Vector3(10.6, 2.4, z1), Vector3(0.25, 4.8, 0.25), "iron")
-	_batch.box("gate", Vector3(9.0, 4.7, z1), Vector3(3.4, 0.25, 0.25), "iron", Vector3.ZERO, false)
-	_batch.box("gate", Vector3(9.0, 1.2, z1 + 0.05), Vector3(3.0, 0.08, 0.08), "iron", Vector3.ZERO, false)
-	_batch.box("gate", Vector3(11.0, 1.25, 23.8), Vector3(1.6, 2.5, 2.2), "station")       # the booth
-	_batch.box("gate", Vector3(10.17, 1.6, 23.8), Vector3(0.05, 0.9, 1.4), "iron", Vector3.ZERO, false)   # its window frame
+	_batch.box("gate", Vector3(7.4, 2.4, z1), Vector3(0.25, 4.8, 0.25), GreyboxBatch.HIDDEN + "iron")
+	_batch.box("gate", Vector3(10.6, 2.4, z1), Vector3(0.25, 4.8, 0.25), GreyboxBatch.HIDDEN + "iron")
+	_look("prison_yard_gate", Vector3(9.0, 0, z1), 0.0, func(k: PartKit) -> void: PrisonParts.yard_gate(k, 3.2, 4.8))
+	_batch.box("gate", Vector3(11.0, 1.25, 23.8), Vector3(1.6, 2.5, 2.2), GreyboxBatch.HIDDEN + "station")       # the booth
+	_look("prison_booth", Vector3(11.0, 0, 23.8), 0.0, PrisonParts.guard_booth)
 	# The ring painted on the tarmac (16 dashes), pull-up bars, a hoop on a pole, and the watchtower.
 	for k in 16:
 		var a := k * TAU / 16.0
 		_batch.box("yard_paint", C.STATIONS.yard + Vector3(sin(a), 0.004, cos(a)) * C.YARD_RING_R, Vector3(0.9, 0.008, 0.1),
 			"plaster", Vector3(0, rad_to_deg(a), 0), false)
 	for px in [-9.0, -7.4]:
-		_batch.box("yard_kit", Vector3(px, 1.15, 12.0), Vector3(0.08, 2.3, 0.08), "iron")
-	_batch.box("yard_kit", Vector3(-8.2, 2.25, 12.0), Vector3(1.6, 0.05, 0.05), "iron", Vector3.ZERO, false)
-	_batch.box("yard_kit", Vector3(8.0, 1.6, 12.0), Vector3(0.14, 3.2, 0.14), "iron")
-	_batch.box("yard_kit", Vector3(8.0, 3.2, 12.35), Vector3(1.2, 0.8, 0.05), "plaster", Vector3.ZERO, false)
+		_batch.box("yard_kit", Vector3(px, 1.15, 12.0), Vector3(0.08, 2.3, 0.08), GreyboxBatch.HIDDEN + "iron")
+	_look("prison_pullups", Vector3(-8.2, 0, 12.0), 0.0, func(k: PartKit) -> void: PrisonParts.pullup_bars(k, 1.6))
+	_batch.box("yard_kit", Vector3(8.0, 1.6, 12.0), Vector3(0.14, 3.2, 0.14), GreyboxBatch.HIDDEN + "iron")
+	_look("prison_hoop", Vector3(8.0, 0, 12.0), 0.0, PrisonParts.hoop)
 	for p in [Vector3(-12.0, 0, 25.0)]:
 		for sx in [-1, 1]:
 			for sz in [-1, 1]:
-				_batch.box("tower", p + Vector3(sx * 0.9, 2.5, sz * 0.9), Vector3(0.15, 5.0, 0.15), "iron")
-		_batch.box("tower", p + Vector3(0, 5.1, 0), Vector3(2.4, 0.2, 2.4), "station")
-		_batch.box("tower", p + Vector3(0, 6.4, 0), Vector3(2.6, 0.15, 2.6), "iron", Vector3.ZERO, false)
+				_batch.box("tower", p + Vector3(sx * 0.9, 2.5, sz * 0.9), Vector3(0.15, 5.0, 0.15), GreyboxBatch.HIDDEN + "iron")
+		_batch.box("tower", p + Vector3(0, 5.1, 0), Vector3(2.4, 0.2, 2.4), GreyboxBatch.HIDDEN + "station")
+		_look("prison_tower", p, 0.0, PrisonParts.watchtower)
 	# The wall of the block seen from the yard is the front wall; a drain and puddle by the door.
-	_batch.box("ground", Vector3(0, 0.005, 9.0), Vector3(0.5, 0.01, 0.5), "iron", Vector3.ZERO, false)
+	_look("prison_gully", Vector3(0, 0.012, 9.0), 0.0, func(k: PartKit) -> void:   # a cast gully grate (D-1438)
+		k.push(Transform3D(Basis.from_scale(Vector3(0.5 / 0.9, 1.0, 0.5 / 0.6)), Vector3.ZERO))
+		PrisonParts.surface_grate(k)
+		k.pop())
+
+
+## Around the yard (D-1582, looks only): two more floors of cells over the block, the high wall with its walkway lamps, the
+## strip of tarmac in between and another wing beyond. Breakouts have their own streets there instead (_outside).
+const WALL_X := 19.0
+const WALL_Z := 33.0
+const WALL_TOP := 7.5
+
+
+func _grounds() -> void:
+	for side in [-1.0, 1.0]:
+		_batch.box("ground", Vector3(side * 16.25, -0.5, 12.0), Vector3(7.5, 1, 42.0), "floor", Vector3.ZERO, false)
+	_batch.box("ground", Vector3(0, -0.5, 29.5), Vector3(25.0, 1, 7.0), "floor", Vector3.ZERO, false)
+	_look("prison_high_wall_x", Vector3(0, 0, WALL_Z), PI, func(k: PartKit) -> void: PrisonParts.perimeter_wall(k, WALL_X * 2.0, WALL_TOP), 90.0)
+	for side in [-1.0, 1.0]:
+		_look("prison_high_wall_z", Vector3(side * WALL_X, 0, WALL_Z - 21.0), -side * PI * 0.5, func(k: PartKit) -> void:
+			PrisonParts.perimeter_wall(k, 42.0, WALL_TOP), 90.0)
+	var base := C.CEIL + 0.5
+	_batch.box("upper", Vector3(0, base + 3.2, 0), Vector3(C.BLOCK_X * 2.0 + 0.6, 6.4, 16.6), "wall", Vector3.ZERO, false)
+	_batch.box("upper", Vector3(0, base + 6.55, 0), Vector3(C.BLOCK_X * 2.0 + 1.2, 0.3, 17.2), "station", Vector3.ZERO, false)
+	_batch.box("upper", Vector3(0, base + 3.2, 8.4), Vector3(C.BLOCK_X * 2.0 + 0.7, 0.22, 0.2), "station", Vector3.ZERO, false)
+	_batch.box("far_wing", Vector3(0, 7.5, 52.0), Vector3(52.0, 15.0, 14.0), "wall", Vector3.ZERO, false)
+	var lit := []
+	var dark := []
+	for row in 2:
+		for i in 10:
+			(lit if (i * 7 + row * 3) % 5 < 2 else dark).append(Transform3D(Basis(), Vector3(-10.8 + i * 2.4, base + 1.7 + row * 3.2, 8.32)))
+	for row in 2:                       # the far wing's top floors look over the wall
+		for i in 18:
+			(lit if (i * 5 + row * 2) % 7 < 2 else dark).append(Transform3D(Basis(Vector3.UP, PI), Vector3(-23.8 + i * 2.8, 9.6 + row * 3.2, 44.98)))
+	_instances("CellWindowsLit", lit, func(k: PartKit) -> void: PrisonParts.cell_window(k, true))
+	_instances("CellWindowsDark", dark, func(k: PartKit) -> void: PrisonParts.cell_window(k, false))
+
+
+## The yard's iron and benches (D-1582), along the fences, clear of the fighting circle and the gate.
+const YARD_KIT := {"bench_a": Vector3(-11.1, 0, 15.6), "bench_b": Vector3(-11.1, 0, 18.6), "weights": Vector3(-9.6, 0, 22.0), "table": Vector3(9.6, 0, 18.0)}
+
+
+func _yard_kit() -> void:
+	for id in ["bench_a", "bench_b"]:
+		_batch.box("yard_kit", YARD_KIT[id] + Vector3(0, 0.23, 0), Vector3(0.4, 0.46, 2.2), GreyboxBatch.HIDDEN + "wall")
+		_look("prison_yard_bench", YARD_KIT[id], PI * 0.5, PrisonParts.yard_bench)
+	_batch.box("yard_kit", YARD_KIT.weights + Vector3(0, 0.55, 0), Vector3(1.9, 1.1, 1.5), GreyboxBatch.HIDDEN + "iron")
+	_look("prison_weights", YARD_KIT.weights, 0.0, PrisonParts.weight_bench)
+	_batch.box("yard_kit", YARD_KIT.table + Vector3(0, 0.38, 0), Vector3(1.7, 0.76, 1.7), GreyboxBatch.HIDDEN + "wall")
+	_look("prison_carrom", YARD_KIT.table, 0.3, PrisonParts.carrom_table)
 
 
 func _solitary() -> void:
@@ -296,7 +412,21 @@ func _solitary() -> void:
 	for s in [-1, 1]:
 		_batch.box("solitary", c + Vector3(s * 1.4, 1.3, 0), Vector3(0.2, 2.8, 3.0), "wall")
 		_batch.box("solitary", c + Vector3(0, 1.3, s * 1.4), Vector3(3.0, 2.8, 0.2), "wall")
-	_batch.box("solitary", c + Vector3(0, 0.35, -1.0), Vector3(1.9, 0.1, 0.7), "iron")
+	_batch.box("solitary", c + Vector3(0, 0.35, -1.0), Vector3(1.9, 0.1, 0.7), GreyboxBatch.HIDDEN + "iron")
+	_look("prison_solitary", c, 0.0, PrisonParts.solitary)   # D-1405
+
+
+## A look riding on a removable body (D-1424): turned so its x runs along the wall's z, at `offset` (world axes).
+func _body_look(body: StaticBody3D, key: String, offset: Vector3, build: Callable) -> void:
+	var n := Node3D.new()
+	n.name = "Look"
+	n.position = offset
+	n.rotation.y = PI * 0.5 if key != "prison_roof_hatch" else 0.0
+	body.add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Mesh", 40.0, key)
 
 
 func _solid(pos: Vector3, size: Vector3, node_name := "Fence") -> StaticBody3D:
@@ -356,14 +486,17 @@ func _fence_mesh() -> void:
 
 
 func _lighting() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("070a10")
+	# D-1582: the night's cloud sky over the yard (it was one flat blue colour) and more fill light.
+	var env := NightKit.environment("steady rain", Graphics.profile()) if palette.realistic else Environment.new()
+	if not palette.realistic:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color("070a10")
+	env.fog_sky_affect = 0.2
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("3c4650")
-	env.ambient_light_energy = 0.6
+	env.ambient_light_energy = 1.5
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.15
+	env.tonemap_exposure = 1.35
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
 	env.glow_bloom = 0.06
@@ -400,10 +533,11 @@ func _lighting() -> void:
 		tube.size = Vector3(1.2, 0.05, 0.1)
 		NightKit.mesh(self, tube, NightKit.glow_mat(Color("eef6ff"), 3.0), p + Vector3(0, C.CEIL - 0.08, 0))
 	# Floodlights on the yard: hard white cones through the rain.
+	var poles := PartKit.new()        # D-1463: each fitting on a galvanised pole by the fence
 	for p in [Vector3(-C.YARD_X + 0.3, 6.0, 10.0), Vector3(C.YARD_X - 0.3, 6.0, 10.0), Vector3(C.YARD_X - 0.3, 6.0, 22.0)]:
 		var s := SpotLight3D.new()
 		s.light_color = Color("f2f6ff")
-		s.light_energy = 5.0
+		s.light_energy = 10.0
 		s.spot_range = 22.0
 		s.spot_angle = 45.0
 		s.shadow_enabled = true
@@ -411,9 +545,21 @@ func _lighting() -> void:
 		add_child(s)
 		_lights_all.append(s)
 		s.look_at(C.STATIONS.yard + Vector3(-p.x * 0.2, 0, 0))
-		var head := BoxMesh.new()
-		head.size = Vector3(0.5, 0.3, 0.3)
-		NightKit.mesh(self, head, NightKit.glow_mat(Color("ffffff"), 4.0), p)
+		var lamp := Node3D.new()      # D-1463: the fitting itself, turned with its beam
+		lamp.name = "Floodlight"
+		lamp.transform = s.transform
+		add_child(lamp)
+		var fk := PartKit.new()
+		if not PartKit.cached("prison_floodlight"):
+			PrisonParts.floodlight(fk)
+		fk.commit(lamp, "Look", 60.0, "prison_floodlight")
+		var foot: Vector3 = lamp.transform * Vector3(0, 0, 0.31)
+		poles.cyl("metal", Color(0.55, 0.57, 0.57), Vector3(foot.x, 0, foot.z), foot + Vector3(0, 0.25, 0), 0.07, 0.055, 12)
+		poles.lathe("polymer", Color(0.1, 0.1, 0.1), foot + Vector3(0, 0.25, 0), Vector3.UP, PackedVector2Array([Vector2(0.06, 0.0),
+			Vector2(0.06, 0.02), Vector2(0.0, 0.04)]), 12)
+		poles.box("metal", Color(0.5, 0.52, 0.52), Vector3(foot.x, 0.01, foot.z), Vector3(0.3, 0.02, 0.3))
+		poles.box("metal", Color(0.45, 0.47, 0.47), foot + Vector3(0, -0.1, 0), Vector3(0.16, 0.3, 0.16))
+	poles.commit(self, "FloodPoles", 80.0)
 	# The watchtower's searchlight sweeps the yard.
 	_tower_lamp = SpotLight3D.new()
 	_tower_lamp.light_color = Color("fff4dc")
@@ -446,12 +592,16 @@ func _outside() -> void:
 	_batch.box("street", Vector3(0, -0.5, 30.25), Vector3(25.0, 1, 7.5), "road")
 	_batch.box("street", Vector3(0, -0.5, -11.25), Vector3(25.0, 1, 5.5), "floor")
 	# The outer wall of the compound beyond the street (keeps the night city at a distance).
-	for p in [[Vector3(-22.25, 2.0, 10.0), Vector3(0.5, 4.0, 48.0)], [Vector3(22.25, 2.0, 10.0), Vector3(0.5, 4.0, 48.0)],
-			[Vector3(0, 2.0, 34.25), Vector3(45.0, 4.0, 0.5)], [Vector3(0, 2.0, -14.25), Vector3(45.0, 4.0, 0.5)]]:
-		_batch.box("street", p[0], p[1], "tower")
-	# The river outflow where the drain comes out, and street lamps posts.
-	_batch.box("street", Vector3(0, 0.02, 31.8), Vector3(2.0, 0.04, 1.4), "water", Vector3.ZERO, false)
-	_batch.box("street", Vector3(0, 0.6, 32.6), Vector3(2.4, 1.2, 0.3), "wall")
+	# Drawn as the perimeter wall over invisible blocks (D-1407): [centre, size, yaw of the inner face].
+	for p in [[Vector3(-22.25, 2.0, 10.0), Vector3(0.5, 4.0, 48.0), PI * 0.5], [Vector3(22.25, 2.0, 10.0), Vector3(0.5, 4.0, 48.0), -PI * 0.5],
+			[Vector3(0, 2.0, 34.25), Vector3(45.0, 4.0, 0.5), PI], [Vector3(0, 2.0, -14.25), Vector3(45.0, 4.0, 0.5), 0.0]]:
+		_batch.box("street", p[0], p[1], GreyboxBatch.HIDDEN + "tower")
+		var size: Vector3 = p[1]
+		var l := maxf(size.x, size.z)
+		_look("prison_perimeter_%d" % int(l), Vector3(p[0].x, 0, p[0].z), p[2], func(k: PartKit) -> void: PrisonParts.perimeter_wall(k, l, 4.0), 90.0)
+	# The river outflow where the drain comes out.
+	_batch.box("street", Vector3(0, 0.6, 32.6), Vector3(2.4, 1.2, 0.3), GreyboxBatch.HIDDEN + "wall")
+	_look("prison_outflow", Vector3(0, 0, 32.6), PI, PrisonParts.outflow)
 
 
 ## The old storm drain: a low concrete pipe under the block and the yard, out to the river (crouch to get through).
@@ -462,18 +612,17 @@ func _tunnel() -> void:
 	var z1 := 32.0
 	var mid := (z0 + z1) * 0.5
 	var w := 2.6
-	_batch.box("tunnel", Vector3(0, y - 0.5, mid), Vector3(w + 0.4, 1.0, z1 - z0), "wall")
-	_batch.box("tunnel", Vector3(0, y + 2.35, mid), Vector3(w + 0.4, 0.3, z1 - z0), "wall")
+	# The shell stays as collision; the brickwork, walkways, water and pipes are drawn by PrisonParts.drain (D-1406).
+	_batch.box("tunnel", Vector3(0, y - 0.5, mid), Vector3(w + 0.4, 1.0, z1 - z0), GreyboxBatch.HIDDEN + "wall")
+	_batch.box("tunnel", Vector3(0, y + 2.35, mid), Vector3(w + 0.4, 0.3, z1 - z0), GreyboxBatch.HIDDEN + "wall")
 	for sx in [-1, 1]:
-		_batch.box("tunnel", Vector3(sx * (w * 0.5 + 0.1), y + 1.1, mid), Vector3(0.2, 2.2, z1 - z0), "wall")
-		_batch.box("tunnel_pipe", Vector3(sx * (w * 0.5 - 0.12), y + 1.85, mid), Vector3(0.14, 0.14, z1 - z0), "iron", Vector3.ZERO, false)
-	_batch.box("tunnel", Vector3(0, y + 1.1, z0 - 0.1), Vector3(w, 2.2, 0.2), "wall")
-	_batch.box("tunnel", Vector3(0, y + 1.1, z1 + 0.1), Vector3(w, 2.2, 0.2), "wall")
-	_batch.box("tunnel", Vector3(0, y + 0.01, mid), Vector3(0.8, 0.02, z1 - z0), "water", Vector3.ZERO, false)
-	for z in range(int(z0) + 3, int(z1), 6):   # brick ribs every few metres
-		_batch.box("tunnel_rib", Vector3(0, y + 2.15, z), Vector3(w, 0.12, 0.25), "plaster", Vector3.ZERO, false)
-	_batch.box("props", Vector3(0, 0.012, -6.6), Vector3(0.9, 0.02, 0.6), "iron", Vector3.ZERO, false)   # the grate above
-	_batch.box("tunnel", Vector3(0, y + 1.1, -6.6), Vector3(0.7, 2.2, 0.1), "iron", Vector3.ZERO, false)  # the rungs down
+		_batch.box("tunnel", Vector3(sx * (w * 0.5 + 0.1), y + 1.1, mid), Vector3(0.2, 2.2, z1 - z0), GreyboxBatch.HIDDEN + "wall")
+	_batch.box("tunnel", Vector3(0, y + 1.1, z0 - 0.1), Vector3(w, 2.2, 0.2), GreyboxBatch.HIDDEN + "wall")
+	_batch.box("tunnel", Vector3(0, y + 1.1, z1 + 0.1), Vector3(w, 2.2, 0.2), GreyboxBatch.HIDDEN + "wall")
+	_look("prison_drain_end_a", Vector3(0, y, z0), 0.0, func(k: PartKit) -> void: PrisonParts.drain_end(k, w, false))   # D-1423
+	_look("prison_drain_end_b", Vector3(0, y, z1), PI, func(k: PartKit) -> void: PrisonParts.drain_end(k, w, true))
+	_look("prison_drain", Vector3(0, y, z0), 0.0, func(k: PartKit) -> void: PrisonParts.drain(k, w, z1 - z0))
+	_look("prison_grate", Vector3(0, 0.012, -6.6), 0.0, PrisonParts.surface_grate)   # the grate above (D-1423)
 
 
 ## Caged work lamps down the drain, dim and yellow; the far end glows with street light.
@@ -511,25 +660,27 @@ func _infirmary() -> void:
 	_wall(Vector3(x1, 0.5, 5.6), Vector3(0.3, 1.0, 1.2))
 	_wall(Vector3(x1, 2.75, 5.6), Vector3(0.3, 1.3, 1.2))
 	window_bars = _solid(Vector3(x1, 1.55, 5.6), Vector3(0.3, 1.1, 1.2), "WindowBars")
-	for k in 6:
-		_batch.box("bars_window", Vector3(x1 - 0.05, 1.55, 5.1 + k * 0.2), Vector3(0.04, 1.1, 0.04), "iron", Vector3.ZERO, false)
+	# D-1424: the looks ride on their bodies, so they go when the part is opened.
+	_body_look(window_bars, "prison_window_bars", Vector3(-0.05, 0, 0), func(k: PartKit) -> void: PrisonParts.window_bars(k, 1.2, 1.1, 6))
 	infirmary_door = _solid(Vector3(C.BLOCK_X, 1.3, 5.4), Vector3(0.2, 2.6, 1.6), "InfirmaryDoor")
-	_batch.box("infirmary_door", Vector3(C.BLOCK_X, 1.3, 5.4), Vector3(0.12, 2.6, 1.55), "iron", Vector3.ZERO, false)
-	for z in [4.0, 7.0]:   # beds
-		_batch.box("infirmary", Vector3(14.0, 0.45, z), Vector3(1.9, 0.08, 0.85), "iron")
-		_batch.box("infirmary", Vector3(14.0, 0.53, z), Vector3(1.8, 0.08, 0.8), "plaster", Vector3.ZERO, false)
-	_batch.box("infirmary", Vector3(15.5, 0.9, 3.4), Vector3(0.6, 1.8, 0.5), "plaster")   # the cabinet
+	_body_look(infirmary_door, "prison_infirmary_door", Vector3.ZERO, func(k: PartKit) -> void: PrisonParts.steel_door(k, 1.55, 2.6))
+	for z in [4.0, 7.0]:   # beds, drawn part by part over their collision (D-1405)
+		_batch.box("infirmary", Vector3(14.0, 0.45, z), Vector3(1.9, 0.08, 0.85), GreyboxBatch.HIDDEN + "iron")
+		_look("prison_bed", Vector3(14.0, 0, z), 0.0 if z < 5.0 else PI, PrisonParts.hospital_bed)
+	_batch.box("infirmary", Vector3(15.5, 0.9, 3.4), Vector3(0.6, 1.8, 0.5), GreyboxBatch.HIDDEN + "plaster")   # the cabinet
+	_look("prison_med_cabinet", Vector3(15.5, 0, 3.4), 0.0, PrisonParts.med_cabinet)
 
 
 func _laundry() -> void:
 	for z in [-1.0, -2.4]:
-		_batch.box("laundry", Vector3(11.0, 0.5, z), Vector3(0.9, 1.0, 1.2), "container_blue")
-		_batch.box("laundry", Vector3(11.0, 1.02, z), Vector3(0.85, 0.08, 1.15), "plaster", Vector3.ZERO, false)   # sheets
+		_batch.box("laundry", Vector3(11.0, 0.5, z), Vector3(0.9, 1.0, 1.2), GreyboxBatch.HIDDEN + "container_blue")
+		var n := 0 if z > -2.0 else 1
+		_look("prison_washer_%d" % n, Vector3(11.0, 0, z), -PI * 0.5, func(k: PartKit) -> void: PrisonParts.washer(k, n))   # D-1405
 
 
 func _roof_hatch() -> void:
 	hatch = _solid(Vector3(-11.35, C.CEIL + 0.25, 7.1), Vector3(1.0, 0.5, 1.0), "Hatch")
-	_batch.box("hatch", Vector3(-11.35, C.CEIL - 0.02, 7.1), Vector3(0.98, 0.04, 0.98), "iron", Vector3.ZERO, false)
+	_body_look(hatch, "prison_roof_hatch", Vector3(0, -0.27, 0), func(k: PartKit) -> void: PrisonParts.roof_hatch(k, 0.98))
 	var l := Ladder.new()
 	l.height = C.CEIL + 0.5
 	l.position = Vector3(-11.85, 0, 7.1)
@@ -551,22 +702,21 @@ func _vehicle(node_name: String, at: Vector3, body_c: Color, stripe_c: Color) ->
 	add_child(v)
 	if DisplayServer.get_name() == "headless":
 		return v
-	var box := BoxMesh.new()
-	box.size = Vector3(4.6, 2.2, 2.1)
-	NightKit.mesh(v, box, NightKit.paint(body_c, 0.1, 0.5), Vector3(0, 1.4, 0))
-	var cab := BoxMesh.new()
-	cab.size = Vector3(1.4, 1.5, 2.0)
-	NightKit.mesh(v, cab, NightKit.paint(body_c.darkened(0.1), 0.2, 0.4), Vector3(-2.9, 1.05, 0))
-	var stripe := BoxMesh.new()
-	stripe.size = Vector3(4.62, 0.25, 2.12)
-	NightKit.mesh(v, stripe, NightKit.paint(stripe_c, 0.1, 0.5), Vector3(0, 1.3, 0))
-	for x in [-2.6, 1.4]:
-		for z in [-1.0, 1.0]:
-			var w := CylinderMesh.new()
-			w.top_radius = 0.42
-			w.bottom_radius = 0.42
-			w.height = 0.3
-			NightKit.mesh(v, w, NightKit.paint(Color("141414"), 0.0, 0.9), Vector3(x, 0.42, z), Vector3(PI * 0.5, 0, 0))
+	# D-1379: the real Dabba van (nose toward −x, as the old box's cab was), engine idling, its lamps lit.
+	var d := (load("res://game/data/vehicles/dabba.tres") as VehicleData).duplicate() as VehicleData
+	d.paint = body_c
+	var look := VehicleLook.build(d)
+	look.rotation.y = PI / 2
+	v.add_child(look)
+	look.set_engine(true)
+	for b in look._beams:
+		b.visible = false
+	if node_name == "Ambulance":   # light bar, side band, Star of Life (D-1449)
+		var k := PartKit.new()
+		var key := "amb_livery_" + stripe_c.to_html()
+		if not PartKit.cached(key):
+			PrisonParts.ambulance_livery(k, stripe_c)
+		k.commit(v, "Livery", 80.0, key)
 	return v
 
 
@@ -578,6 +728,8 @@ func open_part(id: String) -> void:
 		body.get_parent().remove_child(body)
 	if id == "breach" and breach_mesh:
 		breach_mesh.visible = false
+	if id == "breach" and breach_look:
+		breach_look.visible = false
 
 
 ## Blackout (DR-063): every light in the prison goes out; the night is lit only by the city's glow.

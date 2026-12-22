@@ -83,6 +83,9 @@ var weapons: Array[WeaponState] = []
 var current_slot := 0
 var ads_amount := 0.0                ## 0 = hip, 1 = fully aiming down sights
 var is_ads := false
+var climb_seen := ""                 ## another player's: "climb", "ladder" or "" (from snapshots, looks only, D-1612)
+var throw_left := 0.0                ## s of the throwing arm's movement left (looks only)
+var tending := false                 ## the server says this body is reviving someone (looks only, D-1611)
 var reviving: PlayerBody = null      ## teammate this body is reviving right now (for HUD)
 ## Spawn protection (DR-021/DR-052 AC4/AC5, D-1105): seconds left in which hits do nothing. Set and counted down by
 ## the mode's rules (the authority); 0 everywhere else.
@@ -109,6 +112,7 @@ const ESCORT_GAP := 1.8              ## m: a cuffed suspect walks after the offi
 const MAX_CLUES := 5
 var _step_distance := 0.0
 var _prev_buttons := 0
+var _prev_buttons_before := 0
 var _tick := 0
 var _revive_frame := -10             ## physics frame when a teammate last worked on reviving us
 var _hitboxes: Array[Hitbox] = []
@@ -117,6 +121,7 @@ var _hitboxes: Array[Hitbox] = []
 @onready var _visual: Node3D = $Visual
 var _squash: Node3D                  ## the capsule look (squashed for crouch/downed); far-away stand-in
 var human: StandInHuman              ## animated stand-in person (not on servers / headless runs)
+var _own_view := false                ## the camera follows this body (set_own_view)
 var avatar_code := ""                ## AvatarRecipe code (AVA-010); "" = default look
 var shows_face := false              ## AVA-013: false = others see my chosen mask (strangers, Reveal Level 0)
 
@@ -163,6 +168,7 @@ func _setup_visuals() -> void:
 	for part in _visual.get_children():
 		if part != _squash and part is MeshInstance3D:
 			part.reparent(_squash, false)
+	set_own_view(_own_view)
 	if DisplayServer.get_name() == "headless":
 		return
 	_build_human()
@@ -174,11 +180,32 @@ func set_avatar(code: String, face := false) -> void:
 	shows_face = face
 	if human == null:
 		return   # servers / headless: no visuals
-	var accent := human.accent
 	human.queue_free()
 	human = null
 	_build_human()
-	human.set_accent(accent)
+	if _team_accent.a > 0.0:   # a team colour outlives the new look; otherwise the look's own strap (D-1486)
+		human.set_accent(_team_accent)
+
+
+## D-1537: only the body the camera follows goes on its own render layer (hidden from the first-person camera, and
+## the only one the camera's fill light reaches). Every body used to go there, so in first person other players up
+## close were hidden too.
+func set_own_view(on: bool) -> void:
+	_own_view = on
+	if human:
+		human.set_layers(_view_layers())
+	if _squash:
+		for part in _squash.get_children():
+			if part is MeshInstance3D:
+				(part as MeshInstance3D).layers = _view_layers()
+
+
+func is_own_view() -> bool:
+	return _own_view
+
+
+func _view_layers() -> int:
+	return 1 << (OWN_BODY_RENDER_LAYER - 1) if _own_view else 1
 
 
 func _build_human() -> void:
@@ -196,7 +223,7 @@ func _build_human() -> void:
 		else:
 			r.apply_masked(human)     # AVA-013: in a match everyone else is a stranger (D-1025)
 	_visual.add_child(human)
-	human.set_layers(1 << (OWN_BODY_RENDER_LAYER - 1))
+	human.set_layers(_view_layers())
 	human.set_far_range(HUMAN_RANGE)
 	for part in _squash.get_children():
 		(part as MeshInstance3D).visibility_range_begin = HUMAN_RANGE
@@ -207,16 +234,57 @@ func _process(_delta: float) -> void:
 	if human == null or not visible:
 		return
 	human.emote = emote
-	human.pose = StandInHuman.Pose.SIT if seated else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
+	if puppet:
+		swimming = in_water()                 # others drawn from snapshots: the pose follows where they are
+	_sit_in_vehicle()
+	human.pose = StandInHuman.Pose.SWIM if swimming else StandInHuman.Pose.SIT if seated or vehicle else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
 		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
 		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
-	human.armed = current_weapon() != null and using_med == ""
+	human.armed = current_weapon() != null and using_med == "" and not helping() and climb_kind() == "" and (vehicle == null or _leaning_out())   # riding, the gun is slung (D-1606)
+	if current_weapon() and current_weapon().data and human.gun_id != current_weapon().data.id:
+		human.gun_id = current_weapon().data.id
+	if current_weapon() and human.gun_attachments != current_weapon().attachments:
+		human.set_gun_attachments(current_weapon().attachments)
+	var gun := current_weapon()
+	human.reload_u = clampf(1.0 - gun.reload_left / maxf(gun.data.reload_time, 0.01), 0.01, 0.99) if gun and gun.data and gun.is_reloading() else 0.0
+	human.care = using_med
+	human.care_u = med_progress()
+	human.tending = helping()
+	_climb_look()
+	human.throw_u = throw_progress()
+	human.set_gear(inventory.vest_level, inventory.helmet_level)
 	human.restraint = "cuffed" if cuffed else ("stunned" if stun_left > 0.0 else ("hands_up" if surrendered else ""))
 	human.aim_pitch = -0.7 if is_sprinting else pitch   # sprinting: gun held low
 	human.fight = melee_pose() if _fists() else ""
 	human.sprinting = is_sprinting
 	var cam := get_viewport().get_camera_3d()
 	human.animate = cam != null and cam.global_position.distance_to(global_position) < HUMAN_RANGE + 5.0
+
+
+## D-1606: people are seen in cars too (cars drove about empty), seated in the vehicle as it leans and bounces, holding
+## the wheel or the bars. Looks only: hitboxes and the seat's position don't change.
+func _sit_in_vehicle() -> void:
+	if vehicle == null or vehicle.look == null or not is_instance_valid(vehicle):
+		if not human.seating.is_empty():
+			VehicleLook.unseat(human)
+		return
+	vehicle.look.seat_person(human, vehicle_seat, vehicle)
+	if _leaning_out():
+		human.global_basis = Basis(Vector3.UP, rotation.y)
+
+
+## Just in front of the eyes of the seated body, wherever the vehicle leans or bounces (the first-person camera, D-1606);
+## Vector3.INF when not seated or turned to shoot (then the usual eye point, which shots are measured from, is right).
+func seated_eye() -> Vector3:
+	if human == null or human.seating.is_empty() or vehicle == null or _leaning_out():
+		return Vector3.INF
+	var tilt := Basis(Vector3.RIGHT, float(human.seating.recline))
+	return human.global_transform * ((human.seating.hips as Vector3) + tilt * Vector3(0, 0.62, 0) + Vector3(0, 0.13, -0.15))
+
+
+## Turned in the seat to shoot out of the window.
+func _leaning_out() -> bool:
+	return vehicle != null and absf(angle_difference(rotation.y, vehicle.global_rotation.y)) > 0.35
 
 
 # ---------------------------------------------------------------- the per-tick rule
@@ -226,6 +294,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		return
 	blind_left = maxf(blind_left - dt, 0.0)
 	var pressed := cmd.buttons & ~_prev_buttons   # buttons that went down this tick
+	_prev_buttons_before = _prev_buttons
 	_prev_buttons = cmd.buttons
 	_tick = cmd.tick
 	interact_held = cmd.is_held(InputCommand.Flag.INTERACT)
@@ -238,6 +307,12 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		set_surrender(not surrendered)
 
 	pitch = clampf(cmd.pitch, -Tuning.MAX_PITCH, Tuning.MAX_PITCH)
+	# In a vehicle (SYS-W12): the driver's command drives it; everyone stays in their seat until they get out.
+	if vehicle:
+		_vehicle_tick(cmd, dt, downed_now)
+		return
+	if cmd.action == InputCommand.Action.VEHICLE and not downed_now and not surrendered and _try_enter_vehicle():
+		return
 	# Sitting: the body stays put facing the way the seat faces (you can still look around); moving stands up.
 	if seated:
 		if cmd.move.length() > 0.3 or (pressed & InputCommand.Flag.JUMP) != 0 or downed_now:
@@ -246,6 +321,11 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 			velocity = Vector3.ZERO
 			return
 	rotation.y = cmd.yaw
+	if not replaying:                           # looks only: the arm coming over (D-1612), on the thrower's own phone at once
+		throw_left = maxf(0.0, throw_left - dt)
+		var thrown: String = THROW_FOR_ACTION.get(cmd.action, "")
+		if thrown != "" and is_alive() and not surrendered and using_med == "" and climb_kind() == "" and inventory.throwable_count(thrown) > 0:
+			throw_left = THROW_S
 	if cmd.action == InputCommand.Action.SIT and not downed_now and _try_sit():
 		return
 
@@ -258,6 +338,13 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	# On a ladder: climb, step off at the top or let go; no shooting or other moves until off it.
 	if is_climbing():
 		_ladder_tick(cmd, pressed, dt, downed_now)
+		sync_hitboxes()
+		return
+
+	# In deep water: swim at the surface (SYS-D3). No weapons; out by a ladder or into a boat.
+	swimming = in_water()
+	if swimming:
+		_swim_tick(cmd, dt, downed_now)
 		sync_hitboxes()
 		return
 
@@ -638,8 +725,12 @@ func set_net_state(net_stance: int, life: int, now_extracted: bool, apply_stance
 		_set_stance_forced(net_stance as Stance)
 
 
+var _team_accent := Color(0, 0, 0, 0)   ## the team colour once set (the strap carries it through a change of look)
+
+
 ## Team colour on the visor so friends and enemies are easy to tell apart.
 func set_visor_color(c: Color) -> void:
+	_team_accent = c
 	var visor := get_node_or_null("Visual/Squash/Visor") as MeshInstance3D
 	if visor == null:
 		return
@@ -655,6 +746,8 @@ func set_visor_color(c: Color) -> void:
 
 ## Puts the body back in play with full health (practice modes, tests).
 func respawn(at: Vector3) -> void:
+	if vehicle:
+		leave_vehicle(true)
 	_ladder = []
 	seated = false
 	vitals.reset()
@@ -681,6 +774,8 @@ func respawn(at: Vector3) -> void:
 
 
 func _die(by: Node) -> void:
+	if vehicle:
+		leave_vehicle(true)
 	_ladder = []
 	seated = false
 	vitals.life = Vitals.Life.DEAD
@@ -771,9 +866,8 @@ func _weapon_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 	var exclude: Array[RID] = [get_rid()]
 	for hb in _hitboxes:
 		exclude.append(hb.get_rid())
-	var moving := horizontal_speed() > 0.5
 	for i in shots:
-		var spread := lerpf(w.data.hip_spread_deg + (w.data.move_spread_deg if moving else 0.0), w.data.ads_spread_deg, ads_amount) * stance_spread()
+		var spread := current_spread_deg()
 		var seed := ShotResolver.shot_seed(shooter_id, _tick, w.shots_fired)
 		var aim := ShotResolver.spread_direction(aim_direction(), spread, seed)
 		for pellet in w.data.pellets:   # shotguns fire several pellets per shot
@@ -826,6 +920,9 @@ func resolve_bullet(result: Dictionary, data: WeaponData, flight_s := 0.0) -> vo
 			if target and target.has_method("take_hit"):
 				result["killed"] = target.take_hit(dmg, hb.zone, self, data.display_name) if target is PlayerBody \
 					else target.take_hit(dmg, hb.zone, self)
+	elif result.hit and result.collider is Vehicle and authority and data.stun_s <= 0.0:
+		# SYS-W12 part 4: bullets on the painted body wear the vehicle down (a wreck won't drive); no player damage.
+		(result.collider as Vehicle).take_bullet(DamageRules.damage_for(data, "torso", result.distance, 0, 0))
 	shot_fired.emit(result)
 
 
@@ -907,6 +1004,63 @@ func _item_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 	_auto_pickup(pressed)
 
 
+const THROW_S := 0.55
+
+
+## 0 = not throwing; else how far through (0 … 1).
+func throw_progress() -> float:
+	return clampf(1.0 - throw_left / THROW_S, 0.01, 1.0) if throw_left > 0.0 and is_alive() else 0.0
+
+
+## What this body is climbing right now: "climb" (over something), "ladder" or "".
+func climb_kind() -> String:
+	return "climb" if is_mantling() else "ladder" if is_climbing() else climb_seen
+
+
+## Tells the body's looks where the edge or the ladder is (once, when the climb starts).
+func _climb_look() -> void:
+	var kind := climb_kind()
+	if kind == human.climb.get("kind", ""):
+		return
+	human.climb = {}
+	if kind == "ladder":
+		var d := _ladder
+		if d.is_empty():                       # someone else's: the ladder they are against
+			var best := 1.0
+			for n in get_tree().get_nodes_in_group(Ladder.GROUP):
+				var l := (n as Ladder).data()
+				var off := Vector2(global_position.x - l[0].x, global_position.z - l[0].z).length()
+				if off < best and global_position.y < l[1].y + 0.5 and global_position.y > l[0].y - 0.5:
+					best = off
+					d = l
+		if not d.is_empty():
+			human.climb = {"kind": kind, "base": d[0], "top": d[1], "out": d[2]}
+	elif kind == "climb":
+		var edge := Vector3.INF
+		if is_mantling() and _mantle_path.size() >= 3:
+			var along := _mantle_path[2] - _mantle_path[1]
+			along.y = 0.0
+			edge = _mantle_path[2] - along.normalized() * (0.2 if _mantle_path.size() == 4 else Tuning.RADIUS + 0.15)
+			edge.y = _mantle_path[1].y - 0.08
+		elif is_inside_tree():
+			var fwd := -global_basis.z
+			edge = ClimbPose.find_edge(get_world_3d().direct_space_state, global_position, Vector3(fwd.x, 0, fwd.z).normalized(),
+				1 << (WORLD_LAYER - 1), [get_rid()])
+		if edge != Vector3.INF:
+			human.climb = {"kind": kind, "edge": edge}
+
+
+func helping() -> bool:
+	return reviving != null or tending
+
+
+## How far through using a med (0 … 1; 0 = not using one).
+func med_progress() -> float:
+	if using_med == "":
+		return 0.0
+	return clampf(1.0 - use_left / maxf(float(ItemTable.MEDS[using_med].time), 0.01), 0.01, 0.99)
+
+
 func _finish_med(kind: String) -> void:
 	if not inventory.consume_med(kind):
 		return
@@ -952,7 +1106,9 @@ func drop_item(item_id: String) -> int:
 		return n
 	var l := LootItem.spawn(get_parent(), item_id, hit.position, n)
 	l.no_pickup_by = self
-	l.no_pickup_until_ms = Time.get_ticks_msec() + DROP_NO_PICKUP_MS
+	# Counted in physics ticks, not the wall clock: the same on every machine and in sims that run faster than
+	# real time (L-242).
+	l.no_pickup_until_tick = Engine.get_physics_frames() + int(ceil(DROP_NO_PICKUP_MS / 1000.0 * Engine.physics_ticks_per_second))
 	return n
 
 
@@ -1045,6 +1201,8 @@ func _auto_pickup(pressed: int) -> void:
 
 ## Eye height above the feet for the current state (cameras ease towards it).
 func eye_height() -> float:
+	if vehicle:
+		return VEHICLE_EYE
 	if vitals.life == Vitals.Life.DOWNED:
 		return Tuning.DOWNED_EYE
 	match stance:
@@ -1091,6 +1249,181 @@ func _try_stand() -> void:
 
 func is_sliding() -> bool:
 	return _slide_left > 0.0
+
+
+# ---------------------------------------------------------------- vehicles (SYS-W12)
+
+const VEHICLE_EYE := 1.2                ## m above the feet, seated in a vehicle
+var vehicle: Vehicle                    ## the vehicle I'm in (null = on foot)
+var vehicle_seat := -1                  ## 0 = driving
+var _foot_layers := Vector2i.ZERO       ## collision layer and mask to restore when I get out
+
+
+## The nearest vehicle with a free seat whose door I can reach (null = none).
+func vehicle_in_reach() -> Vehicle:
+	if not is_inside_tree() or vehicle or vitals.life != Vitals.Life.ALIVE:
+		return null
+	var best: Vehicle = null
+	var best_d := INF
+	for n in get_tree().get_nodes_in_group(Vehicle.GROUP):
+		var v := n as Vehicle
+		if v.free_seat() < 0 or not v.in_reach(global_position):
+			continue
+		var d := v.global_position.distance_squared_to(global_position)
+		if d < best_d:
+			best = v
+			best_d = d
+	return best
+
+
+func _try_enter_vehicle() -> bool:
+	var v := vehicle_in_reach()
+	if v == null:
+		return false
+	enter_vehicle(v, v.free_seat())
+	return true
+
+
+## Into `seat` of `v` (0 = the driver's seat). Weapons are lowered; nothing collides with me while inside.
+func enter_vehicle(v: Vehicle, seat: int) -> void:
+	if v.occupants[seat] != null:
+		return
+	_set_stance_forced(Stance.STAND)
+	_slide_left = 0.0
+	_ladder = []
+	seated = false
+	is_sprinting = false
+	is_ads = false
+	reviving = null
+	vehicle = v
+	vehicle_seat = seat
+	v.occupants[seat] = self
+	_foot_layers = Vector2i(collision_layer, collision_mask)
+	collision_layer = 0
+	collision_mask = 0
+	var t := v.seat_transform(seat)
+	global_position = t.origin
+	rotation.y = v.global_rotation.y
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+
+
+# ---------------------------------------------------------------- swimming (SYS-D3, D-1171)
+
+const SWIM_FEET := 1.35                 ## m below the surface: the head stays above the water
+const SWIM_SPEED := 1.3                 ## m/s (sprint: SWIM_SPRINT)
+const SWIM_SPRINT := 1.9
+const SWIM_ACCEL := 3.0
+var swimming := false                   ## worked out from where the body is each tick (the same on every machine)
+
+
+## Deep water here (the map's water areas, deeper than chest height)? Nobody drowns.
+func in_water(p := global_position) -> bool:
+	return vehicle == null and p.y < Waves.SEA_Y - 0.9 and Waves.is_water(p.x, p.z)
+
+
+## A tick in the water: float up to the surface, swim slowly (a bit faster with sprint), always standing (treading
+## water); no shooting, items or stances. A downed swimmer still floats (their bleed-out timer runs as on land).
+func _swim_tick(cmd: InputCommand, dt: float, downed_now: bool) -> void:
+	if downed_now and authority:
+		var being_revived := Engine.get_physics_frames() - _revive_frame <= 1
+		if vitals.tick(dt, being_revived) == Vitals.Life.DEAD:
+			_die(null)
+			return
+	if stance != Stance.STAND:
+		_set_stance_forced(Stance.STAND)
+	_slide_left = 0.0
+	seated = false
+	is_ads = false
+	ads_amount = 0.0
+	reviving = null
+	rotation.y = cmd.yaw
+	var wish := Vector3(cmd.move.x, 0.0, -cmd.move.y)
+	if wish.length_squared() > 1.0:
+		wish = wish.normalized()
+	wish = Basis(Vector3.UP, cmd.yaw) * wish
+	is_sprinting = not downed_now and cmd.is_held(InputCommand.Flag.SPRINT) and cmd.move.y >= Tuning.SPRINT_MIN_FORWARD
+	var speed := SWIM_SPRINT if is_sprinting else SWIM_SPEED
+	if downed_now:
+		speed *= 0.4
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(wish * speed, SWIM_ACCEL * dt)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+	velocity.y = clampf((Waves.SEA_Y - SWIM_FEET - global_position.y) * 3.0, -4.0, 2.0)
+	if not downed_now and cmd.move.y > 0.5 and _try_ladder():
+		return
+	move_and_slide()
+	_keep_personal_space()
+
+
+## Out of the vehicle by the nearest free door (`forced`: water, death, a respawn — out wherever possible).
+func leave_vehicle(forced := false) -> bool:
+	if vehicle == null:
+		return false
+	var v := vehicle
+	var spot := Vector3.INF
+	for p: Vector3 in v.exit_points(vehicle_seat):
+		if _space_free(p):
+			spot = p
+			break
+	if spot == Vector3.INF:
+		if not forced:
+			return false                   # boxed in: stay inside
+		spot = v.forced_exit(vehicle_seat)
+	v.occupants[vehicle_seat] = null
+	vehicle = null
+	vehicle_seat = -1
+	collision_layer = _foot_layers.x
+	collision_mask = _foot_layers.y
+	global_position = spot
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	return true
+
+
+## True when a standing body fits at `feet` (no walls, no other people).
+func _space_free(feet: Vector3) -> bool:
+	if not is_inside_tree():
+		return true
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.7
+	q.shape = cap
+	q.transform = Transform3D(Basis.IDENTITY, feet + Vector3(0, 0.95, 0))
+	q.collision_mask = 1 | (1 << (PLAYER_LAYER - 1))
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Online, for people drawn from snapshots (puppets): just who sits where, no physics changes (SYS-W12 part 2).
+func net_seat(v: Vehicle, seat: int) -> void:
+	if vehicle == v and vehicle_seat == seat:
+		return
+	if vehicle and vehicle_seat >= 0 and vehicle.occupants[vehicle_seat] == self:
+		vehicle.occupants[vehicle_seat] = null
+	vehicle = v
+	vehicle_seat = seat
+	if v:
+		v.occupants[seat] = self
+	# Inside, nothing bumps into me (the driver's phone moves the vehicle ahead of my drawn position).
+	collision_layer = 0 if v else (1 << (PLAYER_LAYER - 1) if vitals.life != Vitals.Life.DEAD else 0)
+
+
+func _vehicle_tick(cmd: InputCommand, dt: float, downed_now: bool) -> void:
+	if (cmd.action == InputCommand.Action.VEHICLE or downed_now) and leave_vehicle(downed_now):
+		return
+	if vehicle_seat == 0:
+		vehicle.drive(cmd, dt)
+	global_position = vehicle.seat_transform(vehicle_seat).origin
+	velocity = Vector3.ZERO
+	# Passengers can shoot within their arc (SYS-W12 part 3): they turn to aim; out of the arc, weapon down.
+	var weapon := current_weapon()
+	var can_aim := weapon != null and not downed_now and not surrendered and vehicle.can_shoot_from(vehicle_seat, cmd.yaw)
+	rotation.y = cmd.yaw if can_aim else vehicle.global_rotation.y
+	is_ads = can_aim and cmd.is_held(InputCommand.Flag.ADS) and not weapon.is_reloading()
+	sync_hitboxes()
+	if can_aim and not replaying:
+		_weapon_tick(cmd, cmd.buttons & ~_prev_buttons_before, dt)
 
 
 const SEAT_GROUP := "seat"
@@ -1229,6 +1562,15 @@ func _start_slide() -> void:
 	_slide_left = Tuning.SLIDE_TIME
 	_slide_dir = Vector3(velocity.x, 0.0, velocity.z).normalized()
 	is_sprinting = false
+
+
+## The random cone a shot leaves in right now, in degrees: hip or aimed, moving, stance (the crosshair shows it).
+func current_spread_deg() -> float:
+	var w := current_weapon()
+	if w == null:
+		return 0.0
+	var moving := horizontal_speed() > 0.5
+	return lerpf(w.data.hip_spread_deg + (w.data.move_spread_deg if moving else 0.0), w.data.ads_spread_deg, ads_amount) * stance_spread()
 
 
 ## Bullet spread multiplier for the current stance (prone and crouched aim is steadier).

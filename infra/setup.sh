@@ -9,6 +9,8 @@
 #   DUCKDNS_TOKEN   DuckDNS token; if empty, the DuckDNS updater is not installed (optional)
 #   AH_USER         user that owns the stack and runs deploys (default: ubuntu)
 #   AH_DIR          install folder (default: /opt/afterhours)
+#   AH_FCM_PROJECT, AH_FCM_SERVICE_ACCOUNT   Firebase push key (optional; one-line JSON), D-1278
+#   GOOGLE_CLIENT_IDS                        Google sign-in client IDs, comma-separated (optional), D-1278
 #
 # Secrets (database password, Nakama keys, game-server token, console login) are generated HERE,
 # on the server, the first time. They never leave the server and are never printed.
@@ -109,6 +111,41 @@ else
 fi
 chown "$AH_USER:$AH_USER" "$ENV_FILE"
 chmod 600 "$ENV_FILE"
+
+# ---------------------------------------------------------------- 4b. keys the owner keeps in GitHub (D-1278)
+# The Firebase push key (docs/ops/push.md) and the Google sign-in client IDs (docs/ops/google-signin.md) come from
+# the deploy workflow, through stdin like the DuckDNS token. GitHub is where the owner keeps them, so a new value
+# replaces the old one; an empty value leaves the .env as it is. Values are never printed.
+env_put() {   # KEY VALUE → KEY='VALUE' in .env (single quotes: docker compose reads the value literally)
+  local k="$1" v="$2" tmp
+  tmp=$(mktemp "$AH_DIR/.env.XXXXXX")
+  grep -v "^$k=" "$ENV_FILE" > "$tmp" || true
+  printf "%s='%s'\n" "$k" "$v" >> "$tmp"
+  chmod 600 "$tmp"
+  chown "$AH_USER:$AH_USER" "$tmp"
+  mv "$tmp" "$ENV_FILE"
+}
+AH_FCM_PROJECT="${AH_FCM_PROJECT:-}"
+AH_FCM_SERVICE_ACCOUNT="${AH_FCM_SERVICE_ACCOUNT:-}"
+GOOGLE_CLIENT_IDS="${GOOGLE_CLIENT_IDS:-}"
+if [[ -n "$AH_FCM_PROJECT" || -n "$AH_FCM_SERVICE_ACCOUNT" ]]; then
+  [[ "$AH_FCM_PROJECT" =~ ^[a-z0-9-]{4,40}$ ]] || { echo "AH_FCM_PROJECT is missing or not a Firebase project ID." >&2; exit 1; }
+  case "$AH_FCM_SERVICE_ACCOUNT" in
+    \{*private_key*\}) ;;
+    *) echo "AH_FCM_SERVICE_ACCOUNT is missing or is not a service-account key (.json)." >&2; exit 1 ;;
+  esac
+  [[ "$AH_FCM_SERVICE_ACCOUNT" != *"'"* && "$AH_FCM_SERVICE_ACCOUNT" != *$'\n'* ]] || {
+    echo "AH_FCM_SERVICE_ACCOUNT must be one line without single quotes." >&2; exit 1; }
+  env_put AH_FCM_PROJECT "$AH_FCM_PROJECT"
+  env_put AH_FCM_SERVICE_ACCOUNT "$AH_FCM_SERVICE_ACCOUNT"
+  log "Firebase push key saved (project $AH_FCM_PROJECT)."
+fi
+if [[ -n "$GOOGLE_CLIENT_IDS" ]]; then
+  [[ "$GOOGLE_CLIENT_IDS" =~ ^[A-Za-z0-9._-]+(,[A-Za-z0-9._-]+)*$ ]] || { echo "GOOGLE_CLIENT_IDS is not a list of client IDs." >&2; exit 1; }
+  env_put GOOGLE_CLIENT_IDS "$GOOGLE_CLIENT_IDS"
+  env_put AH_ALLOW_GOOGLE_AUTH "true"
+  log "Google sign-in switched on with the owner's client ID(s)."
+fi
 
 # ---------------------------------------------------------------- 5. DuckDNS (D-24)
 # Keeps <name>.duckdns.org pointing at this server's public IP, even if Oracle changes the IP.

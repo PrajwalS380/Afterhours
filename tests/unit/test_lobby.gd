@@ -50,7 +50,7 @@ func test_backdrop_shows_my_look() -> void:
 	var code := AvatarRecipe.presets()[4].to_code()
 	lobby.backdrop.show_avatar(code)
 	await get_tree().process_frame
-	assert_eq(lobby.backdrop.person.skin, AvatarRecipe.SKIN[AvatarRecipe.presets()[4].skin])
+	assert_eq(lobby.backdrop.person.skin, AvatarRecipe.presets()[4].skin)   # the hero wears my skin tone (D-1556)
 	_done(lobby)
 
 
@@ -77,8 +77,8 @@ func test_party_members_stand_beside_me() -> void:
 	assert_eq(party.shown[0].username, "nova")
 	var tag := party.find_child("Tag", true, false) as Label3D
 	assert_true(tag.text.contains("nova") and tag.text.contains("✓"), "name and ready tick")
-	var nova := party.get_node("Member0").get_child(0) as StandInHuman
-	assert_eq(nova.skin, AvatarRecipe.SKIN[AvatarRecipe.presets()[2].skin], "their own look")
+	var nova := party.get_node("Member0").get_child(0) as HeroFigure
+	assert_eq(nova.skin, AvatarRecipe.presets()[2].skin, "their own look")
 	fake.party = null
 	await lobby.refresh_party()
 	assert_eq(party.shown.size(), 0, "leaving the party clears them")

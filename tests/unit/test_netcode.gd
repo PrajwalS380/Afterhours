@@ -56,6 +56,9 @@ func test_snapshot_round_trip() -> void:
 	assert_true(snap.bodies[1].crouch)
 	assert_eq(snap.bodies[2].life, Vitals.Life.DOWNED)
 	assert_eq(snap.bodies[0].weapon, "kestrel_ar")
+	assert_eq(snap.bodies[0].vest, 2, "everyone sees the vest you wear (D-1216)")
+	assert_eq(snap.bodies[0].helmet, 3, "and your helmet")
+	assert_eq(snap.bodies[1].vest, 0)
 	assert_eq(snap.self.cash, 4200)
 	assert_eq(snap.self.vest, 2)
 	assert_eq(snap.self.helmet, 3)
@@ -164,3 +167,36 @@ func test_player_names_are_cleaned() -> void:
 	assert_eq(NetService.clean_name(""), "Player")
 	assert_eq(NetService.clean_name(null), "Player")
 	assert_eq(NetService.clean_name("😀😀"), "Player")
+
+
+func test_everyone_sees_reloads_first_aid_and_reviving() -> void:      # D-1611
+	var a := PlayerScene.instantiate() as PlayerBody
+	var b := PlayerScene.instantiate() as PlayerBody
+	add_child(a)
+	add_child(b)
+	a.give_weapon(load(NetProtocol.WEAPON_PATHS["kestrel_ar"]))
+	b.give_weapon(load(NetProtocol.WEAPON_PATHS["kestrel_ar"]))
+	var idle := NetProtocol.encode_snapshot(1, 1, [a], 0, [], null).size()
+	var w := a.current_weapon()
+	w.reload_left = w.data.reload_time * 0.4
+	var data := NetProtocol.encode_snapshot(1, 1, [a], 0, [], null)
+	assert_eq(data.size(), idle + 3, "three bytes, only while busy")
+	NetProtocol.apply_busy(b, NetProtocol.decode_snapshot(data).bodies[0])
+	assert_near(b.current_weapon().reload_left, w.reload_left, w.data.reload_time * 0.03, "the reload is as far along")
+	w.reload_left = 0.0
+	for med: String in NetProtocol.MEDS:
+		a.using_med = med
+		a.use_left = float(ItemTable.MEDS[med].time) * 0.7
+		NetProtocol.apply_busy(b, NetProtocol.decode_snapshot(NetProtocol.encode_snapshot(1, 1, [a], 0, [], null)).bodies[0])
+		assert_eq(b.using_med, med)
+		assert_near(b.med_progress(), 0.3, 0.03, med)
+		assert_false(b.current_weapon().is_reloading())
+	a.using_med = ""
+	a.reviving = b
+	NetProtocol.apply_busy(b, NetProtocol.decode_snapshot(NetProtocol.encode_snapshot(1, 1, [a], 0, [], null)).bodies[0])
+	assert_true(b.helping() and b.using_med == "", "kneeling over a teammate")
+	a.reviving = null
+	NetProtocol.apply_busy(b, NetProtocol.decode_snapshot(NetProtocol.encode_snapshot(1, 1, [a], 0, [], null)).bodies[0])
+	assert_false(b.helping(), "and up again")
+	a.queue_free()
+	b.queue_free()

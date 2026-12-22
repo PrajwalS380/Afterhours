@@ -44,3 +44,6 @@ Device farm automation.
 
 ## Status
 🟡 Partly built — Built: performance overlay (#14) and sim timing in CI. Missing: checks on real mid-range phones (D-20).
+
+## Gap plan (2026-12-11, D-1173)
+**Phone check.** The Device check screen measures frame rate (average and 1% low) on the owner's phone against the budgets. Whole list: `docs/plans/2026-12-gap-plan.md`.

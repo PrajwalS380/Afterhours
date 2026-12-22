@@ -20,8 +20,14 @@ var split_chunks := ["ground"]
 ## GFX-005 AC2: big solid boxes (walls, floors, containers) also become occluders, so the phone skips drawing what
 ## they hide. One occluder mesh per drawn piece. Windows and doors stay open because walls are built from pieces.
 var occluders := true
+var footprints: Array = []        ## {chunk, rect: Rect2 (x, z)} of every solid box, so later builders can keep clear (D-1280)
 const OCCLUDER_MIN := Vector2(3.0, 2.0)          ## largest and second-largest side, in metres
-const SEE_THROUGH := ["glass", "water", "awning", "rail"]
+const SEE_THROUGH := ["glass", "water", "awning", "rail", INVISIBLE]
+## Collision only: nothing drawn (a detailed model stands in its place, e.g. market stalls, D-1233).
+const INVISIBLE := "invisible"
+## "hidden:<material>": collides and sounds like <material> when shot, but is not drawn (a modelled look stands in
+## its place, D-1379).
+const HIDDEN := "hidden:"
 var _occ := {}                    ## draw chunk → [PackedVector3Array, PackedInt32Array]
 
 
@@ -38,22 +44,30 @@ func box(chunk: String, pos: Vector3, size: Vector3, material: String, rot_deg :
 	var draw_chunk := chunk
 	if cell_size > 0.0 and (not no_fade_chunks.has(chunk) or split_chunks.has(chunk)):
 		draw_chunk = "%s@%d,%d" % [chunk, floori(pos.x / cell_size), floori(pos.z / cell_size)]
-	if not _chunks.has(draw_chunk):
-		_chunks[draw_chunk] = {}
-	var tools: Dictionary = _chunks[draw_chunk]
-	if not tools.has(material):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		tools[material] = st
-	(tools[material] as SurfaceTool).append_from(mesh, 0, xform)
+	var hit_mat := material
+	if material.begins_with(HIDDEN):
+		hit_mat = material.substr(HIDDEN.length())
+		material = INVISIBLE
+	if material != INVISIBLE:
+		if not _chunks.has(draw_chunk):
+			_chunks[draw_chunk] = {}
+		var tools: Dictionary = _chunks[draw_chunk]
+		if not tools.has(material):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			tools[material] = st
+		(tools[material] as SurfaceTool).append_from(mesh, 0, xform)
 	if solid and occluders and occludes(material, size):
 		_add_occluder(draw_chunk, xform, size)
 	if solid:
+		var ab := xform * AABB(-size * 0.5, size)
+		footprints.append({"chunk": chunk, "rect": Rect2(ab.position.x, ab.position.z, ab.size.x, ab.size.z), "top": ab.end.y})
 		var cs := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
 		shape.size = size
 		cs.shape = shape
 		cs.transform = xform
+		cs.set_meta("mat", hit_mat)   # what a bullet strikes here (dust, chips or sparks, D-1270)
 		_body(chunk).add_child(cs)
 
 

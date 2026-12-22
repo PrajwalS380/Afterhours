@@ -531,6 +531,7 @@ func _rebuild_person() -> void:
 	_person = StandInHuman.new()
 	record.apply_to(_person)
 	_person.position = at + Vector3(-0.7, 0, 0)
+	_person.rotation.y = PI                       # facing the mirror (the camera), not the tiles
 	_person.scale = Vector3.ONE * record.height_scale()
 	add_child(_person)
 
@@ -823,6 +824,20 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, m: Material) -> MeshInsta
 	return NightKit.mesh(parent, b, m, pos)
 
 
+## A PartKit look under `parent` (D-1456), built once per key and shared.
+func _part(parent: Node3D, key: String, at: Vector3, build: Callable, yaw := 0.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = key.to_pascal_case()
+	n.position = at
+	n.rotation.y = yaw
+	parent.add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Look", 30.0, key)
+	return n
+
+
 func _build_world() -> void:
 	var we := WorldEnvironment.new()
 	_env = NightKit.environment("steady rain", Graphics.profile())
@@ -862,12 +877,13 @@ func _build_door(at: Vector3) -> void:
 	_door.position = Vector3(0.48, 0, -0.05)
 	room.add_child(_door)
 	_box(_door, Vector3(-0.48, 1.15, 0), Vector3(0.95, 2.3, 0.06), steel)
-	_box(_door, Vector3(-0.85, 1.1, 0.05), Vector3(0.05, 0.25, 0.04), NightKit.paint(Color("8a8f94"), 0.3, 1.0))
+	_part(_door, "onb_roof_door", Vector3.ZERO, OnboardingParts.roof_door)
+	_part(room, "onb_door_frame", Vector3.ZERO, OnboardingParts.door_frame)
 	_peephole = _box(_door, Vector3(-0.48, 1.62, 0.04), Vector3(0.22, 0.05, 0.02), NightKit.glow_mat(Color(1.0, 0.7, 0.4), 3.0))
 	_peephole.visible = false
 	# A caged bulkhead lamp over the door: the only light on the roof.
 	var lamp_at := Vector3(0, 2.62, 0.16)
-	_box(room, lamp_at, Vector3(0.28, 0.14, 0.12), NightKit.glow_mat(NightKit.SODIUM, 5.0))
+	_part(room, "onb_bulkhead", lamp_at, func(k: PartKit) -> void: OnboardingParts.bulkhead(k, NightKit.SODIUM))
 	var bulk := OmniLight3D.new()
 	bulk.position = lamp_at + Vector3(0, -0.1, 0.3)
 	bulk.light_color = NightKit.SODIUM
@@ -886,23 +902,17 @@ func _build_table(at: Vector3) -> void:
 	var room := Node3D.new()
 	room.position = at
 	add_child(room)
-	_box(room, Vector3(0, -0.1, 0), Vector3(5, 0.2, 5), NightKit.concrete(Color(0.3, 0.13, 0.1)))
+	var oxide := NightKit.concrete(Color(0.3, 0.13, 0.1))
+	oxide.set_shader_parameter("polished", true)   # D-1533: a red-oxide room floor (as pavement, dark puddles on red read as blood)
+	_box(room, Vector3(0, -0.1, 0), Vector3(5, 0.2, 5), oxide)
 	var wall := NightKit.plaster(Color(0.28, 0.3, 0.33), 0.0, 0.4)
 	_box(room, Vector3(0, 1.5, -2.0), Vector3(5, 3, 0.2), wall)
 	_box(room, Vector3(-2.4, 1.5, 0), Vector3(0.2, 3, 5), wall)
-	var wood := NightKit.paint(Color("3a2618"), 0.55)
-	_box(room, Vector3(0, 0.76, -0.3), Vector3(1.6, 0.06, 0.9), wood)
-	for c in [Vector2(-0.72, -0.7), Vector2(0.72, -0.7), Vector2(-0.72, 0.1), Vector2(0.72, 0.1)]:
-		_box(room, Vector3(c.x, 0.38, c.y), Vector3(0.06, 0.76, 0.06), wood)
-	var paper := NightKit.paint(Color("e9e2d0"), 0.9)
-	for i in 3:
-		var p := _box(room, Vector3(-0.45 + i * 0.42, 0.795, -0.25 + (i % 2) * 0.06), Vector3(0.3, 0.01, 0.4), paper)
-		p.rotation.y = (i - 1) * 0.12
-	var pen := CylinderMesh.new()
-	pen.top_radius = 0.006
-	pen.bottom_radius = 0.006
-	pen.height = 0.14
-	NightKit.mesh(room, pen, NightKit.paint(Color("111111"), 0.3, 0.6), Vector3(0.55, 0.8, 0.0), Vector3(PI / 2.0, 0.4, 0))
+	_part(room, "onb_table", Vector3(0, 0, -0.3), OnboardingParts.table)
+	for i in 3:          # three folded papers, a pen
+		_part(room, "onb_paper_%d" % i, Vector3(-0.45 + i * 0.42, 0.79, -0.25 + (i % 2) * 0.06),
+			func(k: PartKit) -> void: OnboardingParts.paper(k, i), (i - 1) * 0.12)
+	_part(room, "onb_pen", Vector3(0.55, 0.79, 0.0), OnboardingParts.pen, 0.4)
 	var lamp := SpotLight3D.new()
 	lamp.position = Vector3(-0.5, 1.6, -0.4)
 	lamp.rotation_degrees = Vector3(-80, 0, 0)
@@ -912,11 +922,8 @@ func _build_table(at: Vector3) -> void:
 	lamp.spot_angle = 40.0
 	lamp.shadow_enabled = true
 	room.add_child(lamp)
-	var shade := CylinderMesh.new()
-	shade.top_radius = 0.06
-	shade.bottom_radius = 0.16
-	shade.height = 0.16
-	NightKit.mesh(room, shade, NightKit.paint(Color("1e3b2c"), 0.4, 0.3), Vector3(-0.5, 1.65, -0.4))
+	_part(room, "onb_table_lamp", Vector3(-0.5, 1.62, -0.4),
+		func(k: PartKit) -> void: OnboardingParts.hanging_lamp(k, Color(1.0, 0.78, 0.5), 3.0 - 1.62))
 	var bulb := NightKit.halo(Color(1.0, 0.78, 0.5), 0.35, 0.5)
 	bulb.position = Vector3(-0.5, 1.58, -0.4)
 	room.add_child(bulb)
@@ -928,10 +935,14 @@ func _build_mirror(at: Vector3) -> void:
 	room.position = at
 	add_child(room)
 	var tiles := NightKit.plaster(Color(0.62, 0.68, 0.66), 0.0, 0.25)
-	_box(room, Vector3(0, -0.1, 0), Vector3(4, 0.2, 5), NightKit.concrete(Color(0.36, 0.36, 0.38)))
+	var mosaic := NightKit.concrete(Color(0.36, 0.36, 0.38))
+	mosaic.set_shader_parameter("mosaic", true)   # D-1533: mosaic tiles indoors, no rain puddles
+	mosaic.set_shader_parameter("slab", 0.45)
+	_box(room, Vector3(0, -0.1, 0), Vector3(4, 0.2, 5), mosaic)
 	_box(room, Vector3(0, 1.5, -1.2), Vector3(4, 3, 0.2), tiles)
 	_box(room, Vector3(-1.9, 1.5, 0.5), Vector3(0.2, 3, 4), tiles)
 	_box(room, Vector3(1.9, 1.5, 0.5), Vector3(0.2, 3, 4), tiles)
+	_part(room, "onb_bathroom", Vector3(0, 0, -1.1), func(k: PartKit) -> void: OnboardingParts.bathroom_wall(k, Color(0.62, 0.68, 0.66)))
 	_key = OmniLight3D.new()
 	_key.position = Vector3(-1.4, 2.0, 1.2)
 	_key.omni_range = 5.0
@@ -957,6 +968,7 @@ func _build_wall(at: Vector3) -> void:
 	var road := NightKit.wet_road(0.42)
 	_box(room, Vector3(0, -0.1, 3), Vector3(14, 0.2, 10), road)
 	_box(room, Vector3(0, 2.5, -0.15), Vector3(12, 5, 0.3), NightKit.brick(Color(0.45, 0.22, 0.15), 0.0, false))
+	_part(room, "onb_lane_wall", Vector3.ZERO, OnboardingParts.lane_wall)
 	var lamp := NightKit.street_lamp(room, Vector3(-4.2, 0, 1.6), NightKit.SODIUM, 4.6, -1.0, 0.6)
 	var wash := OmniLight3D.new()                        # the lamp's light across the wall
 	wash.position = Vector3(-1.5, 3.6, 1.6)
@@ -979,7 +991,9 @@ func _build_jacket(at: Vector3) -> void:
 	var room := Node3D.new()
 	room.position = at
 	add_child(room)
-	_box(room, Vector3(0, -0.1, 0), Vector3(5, 0.2, 5), NightKit.concrete(Color(0.3, 0.13, 0.1)))
+	var oxide := NightKit.concrete(Color(0.3, 0.13, 0.1))
+	oxide.set_shader_parameter("polished", true)   # D-1533: a red-oxide room floor (as pavement, dark puddles on red read as blood)
+	_box(room, Vector3(0, -0.1, 0), Vector3(5, 0.2, 5), oxide)
 	var wall := NightKit.plaster(Color(0.33, 0.5, 0.49), 0.0, 0.4)
 	_box(room, Vector3(-1.15, 1.5, -0.6), Vector3(2.5, 3, 0.2), wall)
 	_box(room, Vector3(1.9, 1.5, -0.6), Vector3(1.4, 3, 0.2), wall)
@@ -991,16 +1005,13 @@ func _build_jacket(at: Vector3) -> void:
 	_lane_door.position = Vector3(1.2, 0, -0.55)
 	room.add_child(_lane_door)
 	_box(_lane_door, Vector3(-0.5, 1.1, 0), Vector3(1.0, 2.2, 0.05), NightKit.paint(Color("4a3020"), 0.7))
-	_box(room, Vector3(-1.2, 1.75, -0.47), Vector3(0.04, 0.04, 0.1), NightKit.paint(Color("8a8f94"), 0.3, 1.0))
+	_part(_lane_door, "onb_lane_door", Vector3.ZERO, OnboardingParts.lane_door)
+	_part(room, "onb_lane_frame", Vector3(0.65, 0, -0.5), OnboardingParts.lane_frame)
+	_part(room, "onb_coat_hook", Vector3(-1.2, 1.75, -0.5), OnboardingParts.coat_hook)
 	_jacket = Node3D.new()
 	_jacket.position = Vector3(-1.2, 1.3, -0.4)
 	room.add_child(_jacket)
-	var cloth := NightKit.paint(Color("3b3f2e"), 0.85)                       # an olive field jacket on the hook
-	_box(_jacket, Vector3(0, -0.05, 0), Vector3(0.48, 0.7, 0.1), cloth)
-	_box(_jacket, Vector3(-0.27, -0.12, 0.01), Vector3(0.11, 0.6, 0.09), cloth)
-	_box(_jacket, Vector3(0.27, -0.12, 0.01), Vector3(0.11, 0.6, 0.09), cloth)
-	_box(_jacket, Vector3(0, 0.33, 0.02), Vector3(0.32, 0.1, 0.11), NightKit.paint(Color("2d3023"), 0.9))
-	_box(_jacket, Vector3(0, -0.05, 0.055), Vector3(0.015, 0.66, 0.01), NightKit.paint(Color("9a9a90"), 0.35, 0.9))
+	_part(_jacket, "onb_jacket", Vector3.ZERO, OnboardingParts.jacket)   # an olive field jacket on the hook
 	_lane_light = OmniLight3D.new()
 	_lane_light.position = Vector3(0.6, 1.8, -2.4)
 	_lane_light.light_color = NightKit.SODIUM

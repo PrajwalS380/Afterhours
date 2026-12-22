@@ -334,3 +334,14 @@ func test_walking_out_offers_the_memory_book_moment() -> void:
 	assert_eq(MemoryMoments.all().size(), 1)
 	assert_eq(MemoryMoments.all()[0].title, "Out of Kalapur Central")
 	Settings.set_value("memory", "moments", old if old is Array else [])
+
+
+## D-1582: the yard's benches and weights leave the stations, the fighting circle and the block's door free.
+func test_the_yard_kit_blocks_nothing() -> void:
+	for id in PrisonVenue.YARD_KIT:
+		var at: Vector3 = PrisonVenue.YARD_KIT[id]
+		assert_true(PrisonVenue.in_yard(at), "%s stands in the yard" % id)
+		for st in PrisonVenue.C.STATIONS:
+			var room: float = PrisonVenue.C.YARD_RING_R if st == "yard" else PrisonVenue.C.STATION_R
+			assert_true(at.distance_to(PrisonVenue.C.STATIONS[st]) > room + 1.2, "%s leaves %s free" % [id, st])
+		assert_true(at.distance_to(Vector3(0, 0, PrisonVenue.C.BLOCK_Z1)) > 4.0, "the door is free")

@@ -44,3 +44,6 @@ Social suggestions (MM-008).
 
 ## Status
 🟡 Partly built — Built: `formDuos()` pairs solos by MMR band widening with wait, never pairing blocked players; pairs seated together (#59, #73). Missing: level band, ping/region, language and discovery-mode preferences.
+
+## Gap plan (2026-12-11, D-1173)
+**Build now.** Ping per region is measured by the phone and sent with the queue ticket; the matchmaker prefers players on the same region. With one region today nothing changes until Stage 4, but it's ready. Whole list: `docs/plans/2026-12-gap-plan.md`.

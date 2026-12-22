@@ -56,14 +56,19 @@ func test_layers_and_far_range_apply_to_every_part() -> void:
 	var h := _make()
 	h.set_layers(2)
 	h.set_far_range(40.0)
-	var meshes := h.find_children("*", "MeshInstance3D", true, false)
-	assert_eq(meshes.size(), 2, "one skinned body + the face (AVA-012)")
+	var meshes := h.find_children("*", "MeshInstance3D", true, false).filter(func(n: Node) -> bool:
+		return not h.held_gun().is_ancestor_of(n))
+	assert_eq(meshes.size(), 3, "one skinned body + the face (AVA-012) + hair cards (SYS-W15, short hair)")
+	for g in h.held_gun().find_children("*", "MeshInstance3D", true, false):
+		assert_eq((g as VisualInstance3D).layers, 2, "the held gun follows the layers too (no floating gun in first person)")
 	var m := h._mesh
 	assert_eq(m.layers, 2)
 	assert_near(m.visibility_range_end, 40.0, 0.001)
 	assert_eq(m.mesh.get_surface_count(), 2, "2 draw calls: body + strap")
 	assert_eq(h._face.layers, 2)
 	assert_near(h._face.visibility_range_end, StandInHuman.FACE_RANGE_M, 0.001, "face hidden sooner")
+	assert_eq(h._hair.layers, 2, "hair cards follow the layers (hidden from your own first-person camera)")
+	assert_near(h._hair.visibility_range_end, HairCards.NEAR_M, 0.001, "hair cards hidden sooner")
 	h.free()
 
 

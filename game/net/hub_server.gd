@@ -23,6 +23,8 @@ const SEND_EVERY := 3                    ## physics ticks between snapshots (30 
 const MAX_SPEED := 6.2 * 1.25            ## a sprint, with room for jitter
 const SLACK_M := 0.75
 const EMOTE_S := 3.0
+const HELD := ["sit", "sleep"]                 ## these last until the person walks off (L-517)
+const HELD_S := 3600.0
 const LINE_S := 4.5
 const EVENT_BURST := 4                   ## per EVENT_WINDOW_MS
 const EVENT_WINDOW_MS := 4000
@@ -206,7 +208,8 @@ func on_event(peer: int, ev: Dictionary) -> void:
 			var e := HubProtocol.EMOTES.find(str(ev.get("emote", "")))
 			if e > 0:
 				p.emote = e
-				p.emote_left = EMOTE_S
+				p.emote_left = HELD_S if HubProtocol.EMOTES[e] in HELD else EMOTE_S
+				p.emote_at = p.pos
 		"hub_say":
 			var line := int(ev.get("line", 0))
 			if line > 0 and line < HubProtocol.LINES.size():
@@ -261,6 +264,8 @@ func step(dt: float) -> void:
 	for p in people.values():
 		if p.emote_left > 0.0:
 			p.emote_left -= dt
+			if HubProtocol.EMOTES[p.emote] in HELD and (p.pos as Vector3).distance_to(p.get("emote_at", p.pos)) > 0.25:
+				p.emote_left = 0.0                      # walked off
 			if p.emote_left <= 0.0:
 				p.emote = 0
 		if p.line_left > 0.0:

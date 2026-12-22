@@ -48,6 +48,7 @@ const DISTRICT_M := 40.0
 var environment: Environment
 var weather: Weather
 var road_materials: Array = []     ## ShaderMaterials of wet roads (their sky_glow follows the sky)
+var drift := {}                    ## the Drift's haze on top (SYS-C1, DriftLook.look): tint, tint_amount, ambient
 var clock: NightClock              ## defaults to NightClock.current (the menu's clock keeps counting between scenes)
 var _base := {}
 var _every := 0.5
@@ -58,7 +59,7 @@ func _ready() -> void:
 	if clock == null:
 		clock = NightClock.current
 	if environment:
-		_base = {"ambient": environment.ambient_light_energy, "exposure": environment.tonemap_exposure,
+		_base = {"ambient": environment.ambient_light_energy, "exposure": float(environment.get_meta("exp_base", environment.tonemap_exposure)),
 			"fog": environment.fog_light_color}
 	# D-65 fallback: weaker phones update the light less often (it still changes smoothly, just in bigger steps).
 	_every = 2.0 if Graphics.tier == Graphics.Tier.LOW else 0.5
@@ -70,6 +71,23 @@ func _process(delta: float) -> void:
 		return
 	_wait = _every
 	apply(clock.city_minutes(Time.get_ticks_msec()))
+
+
+## The Drift's look changed: show it now (with the clock's light when there is one, else on the scene's own).
+func set_drift(l: Dictionary) -> void:
+	if l == drift:
+		return
+	drift = l
+	if clock and clock.synced():
+		apply(clock.city_minutes(Time.get_ticks_msec()))
+	elif environment:
+		if _base.is_empty():
+			_base = {"ambient": environment.ambient_light_energy, "exposure": float(environment.get_meta("exp_base", environment.tonemap_exposure)),
+				"fog": environment.fog_light_color}
+		environment.ambient_light_energy = float(_base.ambient) * float(drift.get("ambient", 1.0))
+		if weather:
+			weather.set_base_ambient(environment.ambient_light_energy)
+		environment.fog_light_color = (_base.fog as Color).lerp(drift.get("tint", Color.BLACK), float(drift.get("tint_amount", 0.0)))
 
 
 ## The look at a city minute (0 = 8 PM … 480 = 4 AM), blended between the two nearest keys (smoothstep).
@@ -103,14 +121,16 @@ func apply(m: float) -> void:
 	var l := look(m)
 	if environment:
 		if _base.is_empty():
-			_base = {"ambient": environment.ambient_light_energy, "exposure": environment.tonemap_exposure,
+			_base = {"ambient": environment.ambient_light_energy, "exposure": float(environment.get_meta("exp_base", environment.tonemap_exposure)),
 				"fog": environment.fog_light_color}
-		var amb: float = float(_base.ambient) * float(l.ambient)
+		var amb: float = float(_base.ambient) * float(l.ambient) * float(drift.get("ambient", 1.0))
 		environment.ambient_light_energy = amb
 		if weather:
 			weather.set_base_ambient(amb)
-		environment.tonemap_exposure = float(_base.exposure) * float(l.exposure)
+		environment.tonemap_exposure = float(_base.exposure) * float(l.exposure) * Graphics.exposure_scale()   # D-1355
 		environment.fog_light_color = (_base.fog as Color).lerp(l.tint, float(l.tint_amount))
+		if not drift.is_empty():
+			environment.fog_light_color = environment.fog_light_color.lerp(drift.tint, float(drift.tint_amount))
 		NightKit.set_sky(environment, float(l.glow), 0.0, float(l.dawn))
 	var glow := NightKit.CITY_GLOW * float(l.glow)
 	for rm in road_materials:

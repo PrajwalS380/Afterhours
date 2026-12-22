@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="VehicleData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/actors/vehicles/vehicle_data.gd" id="1_vd"]
+
+[resource]
+script = ExtResource("1_vd")
+id = "doonga"
+display_name = "Doonga 15"
+kind = "boat"
+draft = 0.32
+length = 4.3
+width = 1.75
+wheelbase = 2.3
+wheel_radius = 0.3
+track = 0.0
+mass = 420.0
+max_speed = 11.0
+reverse_speed = 2.5
+accel = 2.4
+brake = 3.0
+steer_max = 0.55
+grip = 0.3
+health = 360.0
+seats = Array[Vector3]([Vector3(0.25, 0.62, 1.55), Vector3(0, 0.62, 0.35), Vector3(0, 0.62, -0.75)])
+body_profile = PackedVector2Array(-2.15, 0.04, 1.2, 0.04, 2.15, 0.55, 2.15, 0.92, -2.15, 0.78)
+cabin_profile = PackedVector2Array()
+paint = Color(0.12, 0.36, 0.42, 1)
+cabin_material = "glass"

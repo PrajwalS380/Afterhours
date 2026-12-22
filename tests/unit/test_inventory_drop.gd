@@ -66,6 +66,10 @@ func test_drop_puts_the_stack_in_front_and_a_teammate_can_take_it() -> void:
 	assert_near((l[0] as LootItem).global_position.distance_to(me.global_position), PlayerBody.DROP_DISTANCE, 0.1)
 	await _tick(me)
 	assert_eq(me.inventory.med_count("bandage"), 0, "the dropper doesn't grab it straight back")
+	# L-242: the wait is counted in physics ticks (4 s of game time), never the wall clock, so sims replay the same.
+	var left := (l[0] as LootItem).no_pickup_until_tick - Engine.get_physics_frames()
+	assert_true(left > 0 and left <= int(ceil(PlayerBody.DROP_NO_PICKUP_MS / 1000.0 * Engine.physics_ticks_per_second)),
+		"blocked for the next %d ticks" % left)
 	var mate := _body(0, (l[0] as LootItem).global_position)
 	await _tick(mate)
 	assert_eq(mate.inventory.med_count("bandage"), 3, "a teammate picks it up")

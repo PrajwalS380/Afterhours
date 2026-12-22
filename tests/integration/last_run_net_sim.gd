@@ -39,6 +39,9 @@ func _on_joined() -> void:
 	_brain = BotBrain.new()
 	_brain.difficulty = 0.8
 	_brain.use_navigation = true
+	# Police notice people within 22 m. With a bot's usual 75 m sight it kept breaking its 10 s hold on the cache to trade
+	# shots with patrols 40-65 m off that never saw it, and some runs ended with no cache open (D-1555).
+	_brain.view_range = 30.0
 	add_child(_brain)
 	_brain.setup(_client.me, 77)
 	_brain.set_physics_process(false)   # LastRunClientMatch asks it for commands instead

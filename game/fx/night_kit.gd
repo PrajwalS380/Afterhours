@@ -13,6 +13,7 @@ const SHAFT := preload("res://game/art/shaders/light_shaft.gdshader")
 const PLASTER := preload("res://game/art/shaders/plaster.gdshader")
 const BRICK := preload("res://game/art/shaders/brick.gdshader")
 const CONCRETE := preload("res://game/art/shaders/concrete.gdshader")
+const OLD_GROUND := preload("res://game/art/shaders/old_ground.gdshader")
 const GLASS := preload("res://game/art/shaders/rain_glass.gdshader")
 
 const SODIUM := Color(1.0, 0.56, 0.24)
@@ -151,9 +152,10 @@ static func set_road_lights(m: ShaderMaterial, lights: Array) -> void:
 	m.set_shader_parameter("light_count", n)
 
 
-static func plaster(paint: Color, floor_y: float, peel := 0.35) -> ShaderMaterial:
+static func plaster(paint: Color, floor_y: float, peel := 0.35, outdoor := 0.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = PLASTER
+	m.set_shader_parameter("outdoor", outdoor)
 	m.set_shader_parameter("paint", paint)
 	m.set_shader_parameter("floor_y", floor_y)
 	m.set_shader_parameter("peel", peel)
@@ -172,11 +174,35 @@ static func brick(color: Color, lit_chance := 0.35, windows := true) -> ShaderMa
 	return m
 
 
+## An indoor polished floor (red oxide, IPS): seamless and glossy, worn lighter where people walk (D-1370).
+static func polished_floor(color: Color) -> ShaderMaterial:
+	var m := concrete(color)
+	m.set_shader_parameter("polished", true)
+	return m
+
+
 static func concrete(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = CONCRETE
 	m.set_shader_parameter("base_color", color)
 	m.set_shader_parameter("grain_noise", noise(0.1, 256))
+	return m
+
+
+## Old earth or worn flagstones (the Fort, D-1588).
+static func old_ground(color: Color, flags: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = OLD_GROUND
+	m.set_shader_parameter("base_color", color)
+	m.set_shader_parameter("flags", flags)
+	m.set_shader_parameter("grain_noise", noise(0.1, 256))
+	return m
+
+
+## Concrete under a roof: no puddles (D-1576).
+static func dry_concrete(color: Color) -> ShaderMaterial:
+	var m := concrete(color)
+	m.set_shader_parameter("indoor", true)
 	return m
 
 

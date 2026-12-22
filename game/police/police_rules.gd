@@ -15,6 +15,10 @@ const CUFF_S := 2.0
 const CUFF_RANGE := 1.6               ## m from officer to suspect
 const STATION_RADIUS := 6.0           ## m: a cuffed suspect brought this close to the station is booked
 const VIOLATIONS_MAX := 3
+## D-1545: a hit this soon after the suspect raised their hands or was cuffed is not a violation: a trigger already
+## pulled, a taser already in the air, or a phone that hadn't yet seen it over the network (about a human's reaction
+## time). Later than this it counts.
+const GRACE_S := 0.5
 
 var officers: Array[PlayerBody] = []
 var suspects: Array[PlayerBody] = []
@@ -24,6 +28,7 @@ var progress := {}                    ## officer → {suspect, s}
 var violations: Array = []            ## [{officer, suspect, kind, at}]
 var badges_taken := {}                ## officer → true
 var booked_list: Array = []           ## [{officer, suspect, at}]
+var _restrained_at := {}              ## suspect → when the hands went up or the cuffs went on (GRACE_S)
 
 
 func setup(cops: Array[PlayerBody], people: Array[PlayerBody], station_at: Vector3) -> void:
@@ -43,6 +48,7 @@ func add_suspect(s: PlayerBody) -> void:
 	s.stunned.connect(func(from: Node) -> void: _on_hurt(s, from, true))
 	s.surrender_changed.connect(func(on: bool) -> void: note_surrender(s, on))
 	note_surrender(s, s.surrendered)   # hands already up when they turn up
+	_restrained_at.erase(s)            # ... and plain to see: no grace for those
 
 
 func _physics_process(dt: float) -> void:
@@ -68,6 +74,7 @@ func tick(dt: float) -> void:
 			if p.s >= CUFF_S:
 				progress.erase(o)
 				s.cuff(o)
+				_restrained_at[s] = time
 				arrested.emit(o, s)
 		for s2 in suspects:
 			if s2.cuffed and s2.escort == o and _flat(s2.global_position, station) <= STATION_RADIUS \
@@ -96,7 +103,7 @@ func _on_hurt(s: PlayerBody, from: Node, taser := false) -> void:
 		kind = "cuffed"
 	elif s.surrendered or (taser and _was_surrendered.has(s)):
 		kind = "surrendered"
-	if kind == "":
+	if kind == "" or time - float(_restrained_at.get(s, -INF)) < GRACE_S:
 		return
 	violations.append({"officer": o, "suspect": s, "kind": kind, "at": snappedf(time, 0.1)})
 	violation.emit(o, s, kind)
@@ -112,6 +119,7 @@ var _was_surrendered := {}
 func note_surrender(s: PlayerBody, on: bool) -> void:
 	if on:
 		_was_surrendered[s] = true
+		_restrained_at[s] = time
 	else:
 		_was_surrendered.erase(s)
 

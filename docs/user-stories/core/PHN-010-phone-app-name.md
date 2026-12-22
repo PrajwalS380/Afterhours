@@ -43,3 +43,8 @@ Changing the game's own name.
 
 ## Status
 ⬜ Not started — Stage 3
+
+## Gap plan (2026-12-11, D-1173)
+**Owner.** Recommended name: **Nightline** (fictional, short, fits the night theme). Once D-18 is confirmed it is used on every phone screen and translated. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Prepared (D-1189, L-151):** every screen reads the name from `PhoneKit.app_name()`; confirming D-18 is a one-line change.

@@ -27,11 +27,13 @@ const LEDGER_AT := Vector3(17.2, 0.0, -86.0)
 const JETTY_Z := -100.0
 const JETTY_END := -128.0
 const CRANE_Z := -106.0
-const BOAT_SIZE := Vector3(6.0, 0.3, 9.0)
-const BOAT_START := Vector3(0.0, 0.0, JETTY_END - 1.0 - 4.5)   ## 1 m of water between the jetty and the deck
+const BOAT_SIZE := Vector3(4.2, 0.3, 9.0)      ## the trawler's deck (D-1398)
+const BOAT_SCALE := 1.35
+const BOAT_START := Vector3(0.0, -0.85, JETTY_END - 1.0 - 4.5)   ## 1 m of water between the jetty and the deck, 0.7 m down
 const BOAT_PULL_AWAY := 0.4                    ## m/s once you're near the end: a jump, not a step
 const BOAT_GO_AT := JETTY_END + 10.0           ## z where the boat starts to pull away
 const WATER_Y := -1.6
+const TOWER_SCALE := 1.3                       ## the Fort clock tower: the intro's tower, a size up
 const MEERA_DOWN_AFTER := 14.0                 ## s into the road fight, or the first enemy down
 const MEERA_SELF_UP := 30.0                    ## nobody revives her: she gets up herself
 const ROAD_FIGHT_MAX := 50.0                   ## sirens scatter the road men if the fight drags
@@ -88,6 +90,7 @@ var _caption_left := 0.0
 var _status: Label
 var _fade: ColorRect
 var _env: Environment
+const AMBIENT := Greybox.NIGHT_AMBIENT   ## D-1356: the same night ambient as the LAST CALL map (GFX-002)
 var _road_mat: ShaderMaterial
 var _sector_lights := {}                        ## sector → [Light3D / Dictionary lamp]
 var _sector_mats := {}                          ## sector → [StandardMaterial3D glow]
@@ -668,13 +671,13 @@ func _tick_dawn(dt: float) -> void:
 	NightKit.set_sky(_env, lerpf(0.2, 0.0, k), 0.0, k)
 	if _env:
 		_env.fog_light_color = Color(0.07, 0.065, 0.07).lerp(Color(0.2, 0.25, 0.34), k)
-		_env.ambient_light_energy = lerpf(1.4, 2.2, k)
+		_env.ambient_light_energy = lerpf(AMBIENT, AMBIENT * 1.3, k)
 	# Kalapur's lights go out one by one; the Fort clock stays lit at 3:17.
 	var out := int(k * float(_city_lights.size() + _skyline.size()))
 	for i in _city_lights.size():
 		_city_lights[i].visible = i >= out
 	for i in _skyline.size():
-		_skyline[i].set_shader_parameter("lit_energy", 0.35 if i + _city_lights.size() >= out else 0.0)
+		_skyline[i].set_shader_parameter("lit_energy", 1.0 if i + _city_lights.size() >= out else 0.0)
 	if _dawn_cam and _boat:
 		var from := _boat.global_position + Vector3(1.8, 2.3, 4.2)   # at the stern, looking back at the city
 		var drift := 0.0 if reduced else _dawn_t * 0.06
@@ -987,6 +990,26 @@ func _bake_navigation() -> void:
 	_nav.bake_navigation_mesh(false)
 
 
+## Hides a collision box's own mesh: a modelled look stands in its place.
+func _hide_mesh(body: Node) -> void:
+	for c in body.get_children():
+		if c is MeshInstance3D:
+			c.visible = false
+
+
+## A PartKit look placed at `xf`, built once per key.
+func _look(key: String, xf: Transform3D, build: Callable, far := 90.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = key.to_pascal_case()
+	n.transform = xf
+	add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Look", far, key)
+	return n
+
+
 func _box(size: Vector3) -> BoxMesh:
 	var bm := BoxMesh.new()
 	bm.size = size
@@ -1005,13 +1028,13 @@ func _sector(sector: String, light: Variant, glow: StandardMaterial3D = null) ->
 
 ## A high-mast yard light: a tall pole with a sodium head, its halo and lit rain (container yards, ports).
 func _mast(pos: Vector3, sector: String) -> void:
-	var lamp := NightKit.street_lamp(self, pos, NightKit.SODIUM, 14.0, 1.0, 0.8)
+	var lamp := NightKit.street_lamp(self, pos, PortView.FLOOD, 14.0, 1.0, 0.8)   # D-1591: white, so paint keeps its colours
 	(lamp.light as OmniLight3D).omni_range = 26.0
 	(lamp.light as OmniLight3D).light_energy = 3.2
 	lamp.light.shadow_enabled = bool(Graphics.profile().get("shadows", false))
 	_sector(sector, lamp, lamp.head)
 	var flood := SpotLight3D.new()           # high masts are floodlights: most of the light goes down
-	flood.light_color = NightKit.SODIUM
+	flood.light_color = PortView.FLOOD
 	flood.light_energy = 7.0
 	flood.spot_range = 34.0
 	flood.spot_angle = 58.0
@@ -1027,6 +1050,11 @@ func _mast(pos: Vector3, sector: String) -> void:
 
 func _build_environment() -> void:
 	_env = NightKit.environment("steady rain", Graphics.profile())
+	# D-1356: a fight scene reads like the LAST CALL map (GFX-002): people must stand out against walls. The plain
+	# night left the tutorial at a median of 3/255 in renders, Meera and the player only silhouettes.
+	_env.ambient_light_energy = AMBIENT
+	_env.tonemap_exposure = 1.7
+	_env.adjustment_contrast = 1.0   # D-1551: keeps detail in the dark parts
 	NightKit.set_sky(_env, 1.0, 0.0)
 	var we := WorldEnvironment.new()
 	we.environment = _env
@@ -1036,39 +1064,50 @@ func _build_environment() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(600, 600)
 	water.mesh = plane
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.015, 0.02, 0.025)
-	wm.roughness = 0.06
-	wm.metallic = 0.2
-	wm.metallic_specular = 0.8
+	var wm := ShaderMaterial.new()   # D-1591: the harbour's own water: wind waves and the sky's glow in them
+	wm.shader = preload("res://game/art/shaders/harbour_water.gdshader")
+	wm.set_shader_parameter("wave_noise", NightKit.noise(0.02, 256))
 	water.material_override = wm
 	water.position = Vector3(0, WATER_Y, -100)
 	add_child(water)
 
 
 func _build_road() -> void:
-	_road_mat = NightKit.wet_road(0.65)
-	_solid("ground", Vector3(0, -0.5, -48.0), Vector3(50, 1, 104), _road_mat)
+	_road_mat = NightKit.wet_road(0.66)
+	_road_mat.set_shader_parameter("base_color", Color(0.18, 0.18, 0.18))   # D-1591: old grey concrete, not brown mud
+	# D-1458: the road stops at the sea wall, so the bay comes right up to it; the yard keeps its full width.
+	_solid("ground", Vector3(-8.75, -0.5, -18.0), Vector3(32.5, 1, 44), _road_mat)
+	_solid("ground_yard", Vector3(0, -0.5, -70.0), Vector3(50, 1, 60), _road_mat)
 	var steel := NightKit.paint(Color(0.3, 0.33, 0.32), 0.55, 0.6)
 	var conc := NightKit.concrete(Color(0.36, 0.35, 0.33))
 	# Warehouse on the left (corrugated steel), sea wall and water on the right.
 	_solid("warehouse", Vector3(-8.0, 5.0, -18.0), Vector3(3.0, 10.0, 44.0), steel)
-	for i in 22:
-		NightKit.mesh(self, _box(Vector3(0.05, 9.6, 0.08)), NightKit.paint(Color(0.24, 0.27, 0.26), 0.5, 0.6),
-			Vector3(-6.47, 4.9, 3.0 - i * 2.0))
-	_solid("seawall", Vector3(7.0, 0.5, -18.0), Vector3(1.0, 1.0, 44.0), conc)
-	_solid("back_gate", Vector3(0, 2.0, 4.5), Vector3(14, 4, 0.4), steel)
+	# Its lane-side face (D-1399): corrugated sheets, rolling doors under the wall packs, gutter and downpipes.
+	_look("dock_godown", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-6.5, 0, 4.0)), func(k: PartKit) -> void:
+		DockParts.godown_wall(k, 44.0, 10.0, [10.0, 28.0, 42.0]), 120.0)
+	_hide_mesh(_solid("seawall", Vector3(7.0, 0.5, -18.0), Vector3(1.0, 1.0, 44.0), conc))
+	_look("dock_sea_wall", Transform3D(Basis(), Vector3(7.0, 0, 4.0)), func(k: PartKit) -> void:
+		DockParts.sea_wall(k, 44.0, WATER_Y), 140.0)
+	_look("dock_quay_end", Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(7.5, 0, -40.0)), func(k: PartKit) -> void:
+		DockParts.quay_face(k, 17.5, WATER_Y), 140.0)
+	_hide_mesh(_solid("back_gate", Vector3(0, 2.0, 4.5), Vector3(14, 4, 0.4), steel))
+	_look("dock_back_gate", Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 4.5)), func(k: PartKit) -> void:
+		DockParts.sheet_gate(k, 13.4, 4.0), 90.0)   # D-1400
 	# Cover on the road: crates, a pallet stack, bollards.
 	var wood := NightKit.paint(Color(0.38, 0.27, 0.16), 0.85)
-	for c in [[Vector3(-2.5, 0.6, -15), Vector3(1.2, 1.2, 1.2)], [Vector3(3.0, 0.5, -19), Vector3(2.0, 1.0, 1.2)],
-			[Vector3(-3.4, 0.45, -25), Vector3(1.6, 0.9, 1.4)], [Vector3(1.0, 0.6, -29), Vector3(1.2, 1.2, 1.2)]]:
-		_solid("crate", c[0], c[1], wood)
-	var bollard := CylinderMesh.new()
-	bollard.top_radius = 0.22
-	bollard.bottom_radius = 0.28
-	bollard.height = 0.7
+	var crates := [[Vector3(-2.5, 0.6, -15), Vector3(1.2, 1.2, 1.2)], [Vector3(3.0, 0.5, -19), Vector3(2.0, 1.0, 1.2)],
+			[Vector3(-3.4, 0.45, -25), Vector3(1.6, 0.9, 1.4)], [Vector3(1.0, 0.6, -29), Vector3(1.2, 1.2, 1.2)]]
+	for c in crates:
+		_hide_mesh(_solid("crate", c[0], c[1], wood))
+	var loads := ["cargo_cartons", "cargo_tarp", "cargo_sacks", "cargo_cartons"]
+	for i in crates.size():   # loaded pallets in the crates' places (D-1398), stretched to each box
+		var c: Array = crates[i]
+		var sz: Vector3 = c[1]
+		var foot: Vector3 = (c[0] as Vector3) - Vector3(0, sz.y * 0.5, 0)
+		_look("dock_" + loads[i], Transform3D(Basis.from_scale(sz), foot), func(k: PartKit) -> void: CargoParts.build(k, loads[i]))
 	for z in [-4.0, -12.0, -22.0, -32.0]:
-		_solid("bollard", Vector3(6.2, 0.35, z), Vector3(0.5, 0.7, 0.5), NightKit.paint(Color(0.12, 0.12, 0.13), 0.5, 0.7))
+		_hide_mesh(_solid("bollard", Vector3(6.2, 0.35, z), Vector3(0.5, 0.7, 0.5), NightKit.paint(Color(0.12, 0.12, 0.13), 0.5, 0.7)))
+		_look("dock_bollard", Transform3D(Basis(Vector3.UP, PI), Vector3(6.2, 0, z)), DockParts.bollard)
 	_sector("dock", null)
 	for z in [-6.0, -24.0, -40.0]:          # sodium wall-packs over the warehouse doors
 		var pack := OmniLight3D.new()
@@ -1078,7 +1117,8 @@ func _build_road() -> void:
 		pack.position = Vector3(-6.0, 4.2, z)
 		add_child(pack)
 		var head := NightKit.glow_mat(NightKit.SODIUM, 5.0)
-		NightKit.mesh(self, _box(Vector3(0.25, 0.18, 0.4)), head, Vector3(-6.35, 4.4, z))
+		NightKit.mesh(self, _box(Vector3(0.05, 0.14, 0.32)), head, Vector3(-6.255, 4.38, z))   # the lens (D-1458)
+		_look("dock_wall_pack", Transform3D(Basis(), Vector3(-6.5, 4.4, z)), DockParts.wall_pack)
 		_sector("dock", pack, head)
 	for z in [-2.0, -20.0, -38.0]:
 		var lamp := NightKit.street_lamp(self, Vector3(6.0, 0, z), NightKit.SODIUM, 7.0, -1.0, 0.7)
@@ -1093,26 +1133,31 @@ func _container(pos: Vector3, long_x: bool, color: Color, forty := true, high :=
 	var length := 12.19 if forty else 6.06
 	var size := Vector3(length, 2.59, 2.44) if long_x else Vector3(2.44, 2.59, length)
 	var mat := NightKit.paint(color, 0.6, 0.35)
+	var lin := color.srgb_to_linear()
 	for h in high:
-		_solid("container", pos + Vector3(0, 1.295 + h * 2.59, 0), size, mat)
-		# Corrugation ribs: the thing that makes a box read as a container.
-		var ribs := int(length / 0.6)
-		var rib_mat := NightKit.paint(color.darkened(0.25), 0.7, 0.3)
-		for r in ribs:
-			var off := -length / 2.0 + 0.3 + r * 0.6
-			var rp := Vector3(off, 1.295 + h * 2.59, 0) if long_x else Vector3(0, 1.295 + h * 2.59, off)
-			var rs := Vector3(0.08, 2.4, size.z + 0.04) if long_x else Vector3(size.x + 0.04, 2.4, 0.08)
-			NightKit.mesh(self, _box(rs), rib_mat, pos + rp)
+		_hide_mesh(_solid("container", pos + Vector3(0, 1.295 + h * 2.59, 0), size, mat))
+		# The container itself, part by part (D-1398): corrugation, frame, doors, markings, rust.
+		var seed := int(absf(pos.x) * 3.0 + absf(pos.z) * 7.0) + h
+		var yaw := (PI if seed % 2 == 0 else 0.0) + (0.0 if long_x else PI * 0.5)
+		_look("dock_container_%d_%s_%d" % [int(length), color.to_html(false), seed % 3], Transform3D(Basis(Vector3.UP, yaw),
+			pos + Vector3(0, h * 2.59, 0)), func(k: PartKit) -> void: DockParts.container(k, length, lin, seed % 3))
 
 
 func _build_yard() -> void:
-	var palette := [Color(0.55, 0.12, 0.08), Color(0.08, 0.25, 0.45), Color(0.15, 0.36, 0.2), Color(0.6, 0.42, 0.1),
-		Color(0.35, 0.35, 0.36), Color(0.45, 0.2, 0.35)]
+	var palette := [Color(0.52, 0.25, 0.17), Color(0.08, 0.25, 0.45), Color(0.15, 0.36, 0.2), Color(0.6, 0.42, 0.1),
+		Color(0.45, 0.46, 0.46), Color(0.3, 0.42, 0.44)]
 	var conc := NightKit.concrete(Color(0.3, 0.3, 0.29))
 	_solid("yard_wall_l", Vector3(-24.0, 2.0, -73.0), Vector3(1.0, 4.0, 54.0), conc)
 	_solid("yard_wall_r", Vector3(24.0, 2.0, -73.0), Vector3(1.0, 4.0, 54.0), conc)
 	_solid("yard_front_l", Vector3(-15.0, 2.0, -46.0), Vector3(17.0, 4.0, 0.6), conc)
 	_solid("yard_front_r", Vector3(15.0, 2.0, -46.0), Vector3(17.0, 4.0, 0.6), conc)
+	# Pilasters, coping and razor wire on the yard walls (D-1399).
+	for x: float in [-24.0, 24.0]:
+		_look("dock_yard_wall_side", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x, 0, -46.0)), func(k: PartKit) -> void:
+			DockParts.yard_wall(k, 54.0), 120.0)
+	for x: float in [-23.5, 6.5]:
+		_look("dock_yard_wall_front", Transform3D(Basis(), Vector3(x, 0, -46.0)), func(k: PartKit) -> void:
+			DockParts.yard_wall(k, 17.0, 0.6), 120.0)
 	var i := 0
 	for row in [[-50.0, [-15.3, 0.0, 15.3]], [-54.0, [-7.65, 7.65]], [-74.0, [-15.3, 0.0]], [-79.0, [-7.65, 7.65]]]:
 		for x in row[1]:
@@ -1131,13 +1176,13 @@ func _build_c317() -> void:
 	var mat := NightKit.paint(Color(0.12, 0.3, 0.42), 0.6, 0.35)
 	var c := C317
 	var half := 12.19 / 2.0
-	_solid("c317_floor", c + Vector3(0, 0.05, 0), Vector3(2.44, 0.1, 12.19), mat)
-	_solid("c317_roof", c + Vector3(0, 2.54, 0), Vector3(2.44, 0.1, 12.19), mat)
-	_solid("c317_l", c + Vector3(-1.17, 1.3, 0), Vector3(0.1, 2.59, 12.19), mat)
-	_solid("c317_r", c + Vector3(1.17, 1.3, 0), Vector3(0.1, 2.59, 12.19), mat)
-	_solid("c317_back", c + Vector3(0, 1.3, -half), Vector3(2.44, 2.59, 0.1), mat)
-	for s in [-1.0, 1.0]:   # doors swung open
-		NightKit.mesh(self, _box(Vector3(0.06, 2.5, 1.2)), mat, c + Vector3(s * 1.8, 1.3, half + 0.55), Vector3(0, s * 10.0, 0))
+	for part in [["c317_floor", Vector3(0, 0.05, 0), Vector3(2.44, 0.1, 12.19)], ["c317_roof", Vector3(0, 2.54, 0), Vector3(2.44, 0.1, 12.19)],
+			["c317_l", Vector3(-1.17, 1.3, 0), Vector3(0.1, 2.59, 12.19)], ["c317_r", Vector3(1.17, 1.3, 0), Vector3(0.1, 2.59, 12.19)],
+			["c317_back", Vector3(0, 1.3, -half), Vector3(2.44, 2.59, 0.1)]]:
+		_hide_mesh(_solid(part[0], c + (part[1] as Vector3), part[2], mat))
+	# The container itself, doors swung right open (D-1399).
+	_look("dock_c317", Transform3D(Basis(Vector3.UP, -PI * 0.5), c), func(k: PartKit) -> void:
+		DockParts.container(k, 12.19, Color(0.12, 0.3, 0.42).srgb_to_linear(), 1, true), 120.0)
 	var bulb := OmniLight3D.new()
 	bulb.light_color = Color(1.0, 0.78, 0.5)
 	bulb.light_energy = 0.8
@@ -1166,20 +1211,15 @@ func _paint_container_number() -> void:
 func _build_jetty() -> void:
 	var wood := NightKit.paint(Color(0.3, 0.22, 0.15), 0.85)
 	var deck_len := JETTY_Z - JETTY_END
-	_solid("jetty", Vector3(0, -0.15, (JETTY_Z + JETTY_END) / 2.0), Vector3(5.0, 0.3, deck_len), wood)
-	var pile := CylinderMesh.new()
-	pile.top_radius = 0.18
-	pile.bottom_radius = 0.18
-	pile.height = 3.0
-	for k in 8:
-		for s in [-2.4, 2.4]:
-			NightKit.mesh(self, pile, NightKit.paint(Color(0.15, 0.12, 0.1), 0.9), Vector3(s, -1.4, JETTY_Z - 1.5 - k * 3.7))
+	_hide_mesh(_solid("jetty", Vector3(0, -0.15, (JETTY_Z + JETTY_END) / 2.0), Vector3(5.0, 0.3, deck_len), wood))
+	_look("dock_jetty", Transform3D(Basis(), Vector3(0, 0, JETTY_Z)), func(k: PartKit) -> void: DockParts.jetty(k, deck_len, WATER_Y), 140.0)
 	var jl := NightKit.street_lamp(self, Vector3(-2.3, 0, JETTY_END + 2.0), NightKit.SODIUM, 5.0, 1.0, 0.8)
 	_sector("jetty", jl, jl.head)
 	# The gantry crane over the jetty: its boom comes down behind you during the run (physics debris).
 	var steel := NightKit.paint(Color(0.75, 0.55, 0.12), 0.5, 0.6)
 	for s in [-4.0, 4.0]:
-		_solid("crane_leg", Vector3(s, 6.0, CRANE_Z), Vector3(0.6, 12.0, 0.6), steel)
+		_hide_mesh(_solid("crane_leg", Vector3(s, 6.0, CRANE_Z), Vector3(0.6, 12.0, 0.6), steel))
+		_look("dock_crane_leg", Transform3D(Basis(), Vector3(s, 0, CRANE_Z)), func(k: PartKit) -> void: DockParts.crane_leg(k, 12.0), 140.0)
 	for k in 5:
 		var part := RigidBody3D.new()
 		part.mass = 400.0
@@ -1192,11 +1232,11 @@ func _build_jetty() -> void:
 		bs.size = Vector3(2.4, 0.7, 0.9)
 		cs.shape = bs
 		part.add_child(cs)
-		var mi := MeshInstance3D.new()
-		mi.mesh = _box(bs.size)
-		mi.material_override = steel
-		part.add_child(mi)
 		add_child(part)
+		var g := PartKit.new()
+		if not PartKit.cached("dock_girder"):
+			DockParts.girder(g)
+		g.commit(part, "Look", 140.0, "dock_girder")
 		_crane_parts.append(part)
 	# The last boat.
 	_boat = AnimatableBody3D.new()
@@ -1207,21 +1247,18 @@ func _build_jetty() -> void:
 	bbs.size = BOAT_SIZE
 	bcs.shape = bbs
 	_boat.add_child(bcs)
-	var hull := MeshInstance3D.new()
-	hull.mesh = _box(Vector3(BOAT_SIZE.x, 1.4, BOAT_SIZE.z))
-	hull.position = Vector3(0, -0.55, 0)
-	hull.material_override = NightKit.paint(Color(0.12, 0.2, 0.28), 0.45, 0.3)
-	_boat.add_child(hull)
-	var cabin := MeshInstance3D.new()
-	cabin.mesh = _box(Vector3(3.0, 2.0, 3.0))
-	cabin.position = Vector3(0, 1.15, -2.4)
-	cabin.material_override = NightKit.paint(Color(0.85, 0.85, 0.8), 0.6)
-	_boat.add_child(cabin)
+	# The last boat is the Harbour's wooden trawler (D-1398), a size up, its stern to the jetty; the collision box
+	# is its deck, 0.7 m below the jetty: a jump down onto it.
+	var trawler := Trawler.build()
+	trawler.scale = Vector3.ONE * BOAT_SCALE
+	trawler.rotation.y = PI
+	trawler.position = Vector3(0, BOAT_SIZE.y * 0.5 - Trawler.DECK * BOAT_SCALE, 0)
+	_boat.add_child(trawler)
 	var lantern := OmniLight3D.new()
 	lantern.light_color = Color(1.0, 0.75, 0.45)
 	lantern.light_energy = 1.4
 	lantern.omni_range = 7.0
-	lantern.position = Vector3(0, 2.4, -0.6)
+	lantern.position = Vector3(0, 2.6, 0.6)
 	_boat.add_child(lantern)
 	add_child(_boat)
 
@@ -1231,16 +1268,7 @@ func _build_jetty() -> void:
 func _build_city() -> void:
 	var details := IntroSeed.details(IntroSeed.local_seed())
 	var order: Array = details.get("blackout", range(IntroSeed.BLOCKS))
-	for k in IntroSeed.BLOCKS:
-		var i: int = order[k]
-		var h := 18.0 + float((i * 37) % 23)
-		var m := NightKit.brick(Color(0.22, 0.17, 0.15), 0.4)
-		var block := MeshInstance3D.new()
-		block.mesh = _box(Vector3(14.0, h, 12.0))
-		block.material_override = m
-		block.position = Vector3(-56.0 + i * 15.0, h / 2.0, 40.0 + (i % 3) * 9.0)
-		add_child(block)
-		_skyline.append(m)
+	_skyline = DocksView.dress(self, order)   # D-1591: real streets, a ship at berth, the far shore, ground paint
 	for k in 10:     # far streetlights and signs that go out one by one at dawn
 		var g := MeshInstance3D.new()
 		g.mesh = _box(Vector3(0.6, 0.4, 0.2))
@@ -1248,31 +1276,46 @@ func _build_city() -> void:
 		g.position = Vector3(-50.0 + k * 11.0, 4.0 + (k % 4) * 3.0, 30.0)
 		add_child(g)
 		_city_lights.append(g)
-	# The Fort clock: still at 3:17.
-	var stone := NightKit.concrete(Color(0.5, 0.47, 0.42))
-	var tower := MeshInstance3D.new()
-	tower.mesh = _box(Vector3(6.0, 62.0, 6.0))       # taller than the blocks in front: the clock is the skyline's mark
-	tower.material_override = stone
-	tower.position = Vector3(-12.0, 31.0, 70.0)
+	# The Fort clock: still at 3:17. The same sandstone tower as the intro's (D-1400), a size up, its clock towards
+	# the docks: buttresses, string courses, lancet windows, the gallery, the belfry and the spire.
+	var stone := NightKit.brick(Color(0.55, 0.47, 0.36), 0.0, false)
+	stone.set_shader_parameter("brick_size", Vector2(0.6, 0.3))
+	var tower := Node3D.new()
+	tower.name = "FortTower"
+	tower.position = Vector3(-12.0, 0, 70.0)
+	tower.rotation.y = PI
+	tower.scale = Vector3.ONE * TOWER_SCALE
 	add_child(tower)
+	for b in [[Vector3(0, 20.0, 0), Vector3(7.0, 40.0, 7.0)], [Vector3(0, 46.0, 0), Vector3(7.6, 0.6, 7.6)]]:
+		var shaft := MeshInstance3D.new()
+		shaft.mesh = _box(b[1])
+		shaft.material_override = stone
+		shaft.position = b[0]
+		tower.add_child(shaft)
+	var tk := PartKit.new()
+	if not PartKit.cached("intro_tower"):
+		IntroScene.tower_details(tk)
+	tk.commit(tower, "Look", 600.0, "intro_tower")
+	var clock := Vector3(-12.0, 42.0 * TOWER_SCALE, 70.0 - 3.4 * TOWER_SCALE)
 	var face := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
-	disc.top_radius = 2.2
-	disc.bottom_radius = 2.2
+	disc.top_radius = 3.0 * TOWER_SCALE
+	disc.bottom_radius = 3.0 * TOWER_SCALE
 	disc.height = 0.1
+	disc.radial_segments = 40
 	face.mesh = disc
 	face.material_override = NightKit.glow_mat(Color(1.0, 0.92, 0.75), 3.0)
-	face.position = Vector3(-12.0, 54.0, 66.94)
+	face.position = clock
 	face.rotation_degrees = Vector3(90, 0, 0)
 	add_child(face)
-	var hand := NightKit.paint(Color(0.05, 0.05, 0.05), 0.5)
-	for h in [[1.2, 3.0 * 30.0 + 17.0 * 0.5], [1.9, 17.0 * 6.0]]:   # hour hand 98.5°, minute hand 102°
-		var piv := Node3D.new()
-		piv.position = Vector3(-12.0, 54.0, 66.85)
-		piv.rotation_degrees = Vector3(0, 180, -float(h[1]))
-		add_child(piv)
-		var mi := MeshInstance3D.new()
-		mi.mesh = _box(Vector3(0.16, float(h[0]), 0.05))
-		mi.material_override = hand
-		mi.position = Vector3(0, float(h[0]) / 2.0, 0)
-		piv.add_child(mi)
+	# D-1455: the intro's iron dial (3:17, as in the intro), scaled up with the tower and facing the yard (−z).
+	var dial := Node3D.new()
+	dial.name = "ClockDial"
+	dial.position = clock + Vector3(0, 0, -0.06)
+	dial.rotation.y = PI
+	dial.scale = Vector3.ONE * TOWER_SCALE
+	add_child(dial)
+	var dk := PartKit.new()
+	if not PartKit.cached("intro_clock"):
+		ClockDial.build(dk, 3.0 + 17.0 / 60.0, 17.0)
+	dk.commit(dial, "Look", 600.0, "intro_clock")

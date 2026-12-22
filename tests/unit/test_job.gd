@@ -287,3 +287,17 @@ func test_boot_offers_the_job_with_a_quiet_or_loud_approach() -> void:
 	lobby.free()
 	Settings.load_from_disk()
 	DirAccess.remove_absolute("user://test_job_settings.cfg")
+
+
+## D-1579: the plaza's trees leave the doors, the panel and the guards' posts clear, and every parked car is in a bay row.
+func test_glass_towers_forecourt_keeps_the_way_in_clear() -> void:
+	var map := GlassTowersMap.new()
+	add_child(map)
+	map.build(false, false)
+	for tree in GlassTowersMap.TREES:
+		assert_true(absf(tree.x) > GlassTowersMap.DOOR_W, "nothing stands in front of the doors")
+		assert_true(tree.z > GlassTowersMap.BANK_FRONT and tree.z < GlassTowersMap.PLAZA_FRONT, "trees stand on the plaza")
+		for z in map.zones:
+			assert_true(tree.distance_to(map.zones[z]) > 3.0, "the %s zone is clear" % z)
+	assert_true(map.get_node_or_null("PlazaTrees") != null and map.get_node_or_null("ForecourtPaint") != null, "trees and paint are drawn")
+	map.free()

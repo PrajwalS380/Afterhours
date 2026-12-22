@@ -23,7 +23,8 @@ func test_normal_is_the_default_and_reduced_turns_the_mist_grey() -> void:
 	body.shot_fired.emit({"hit": true, "position": Vector3(0, 1, -5), "damage": 20.0})
 	assert_eq(fx._mist[1].color, ShotFx.MIST_REDUCED, "Reduced: grey, no red spray (AC3)")
 	body.shot_fired.emit({"hit": true, "position": Vector3(3, 1, -5), "damage": 0.0})
-	assert_true(fx._dust[2].emitting and fx._sparks[2].emitting, "a wall hit: dust and sparks")
+	assert_true(fx._dust[2].emitting and fx._chips[2].emitting, "a wall hit: dust and chips")
+	assert_false(fx._sparks[2].emitting, "concrete doesn't spark; metal does (D-1270)")
 	assert_false(fx._mist[2].emitting, "no mist on walls")
 	for n in fx.find_children("*", "", true, false):
 		assert_false(n is Decal, "no decals on any setting")

@@ -40,6 +40,10 @@ func object_names() -> Dictionary:
 		"workbench": tr_s("Workbench"), "trophies": tr_s("Trophy shelf")}
 
 
+func object_icons() -> Dictionary:
+	return {"planning": "map", "evidence": "search", "armoury": "gun", "workbench": "tools", "trophies": "trophy"}
+
+
 func visited_key() -> String:
 	return "hq_visited"
 
@@ -63,7 +67,7 @@ func _build() -> void:
 	var prof: Dictionary = Graphics.profile()
 	var env := NightKit.environment("steady rain", prof)
 	env.fog_enabled = false
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 1.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_world.add_child(we)
@@ -72,7 +76,9 @@ func _build() -> void:
 	var hz := r.z / 2.0
 	var big := level >= 2
 	# Shell: oil-stained concrete floor, brick (or plastered block, bigger levels) walls, corrugated roof sheets.
-	_add(_box(Vector3(r.x, 0.1, r.z)), NightKit.concrete(Color(0.3, 0.3, 0.3) if not big else Color(0.4, 0.4, 0.42)), Vector3(0, -0.05, 0))
+	var slab := NightKit.dry_concrete(Color(0.34, 0.33, 0.32) if not big else Color(0.42, 0.42, 0.43))
+	slab.set_shader_parameter("puddles", 0.0)   # D-1587: worn, never wet, under a roof
+	_add(_box(Vector3(r.x, 0.1, r.z)), slab, Vector3(0, -0.05, 0))
 	var wall: Material = NightKit.brick(Color(0.42, 0.24, 0.17), 0.0, false) if not big else NightKit.plaster(Color(0.62, 0.64, 0.6), 0.0, 0.15)
 	_add(_box(Vector3(r.x, r.y, 0.2)), wall, Vector3(0, r.y / 2.0, -hz))
 	_add(_box(Vector3(0.2, r.y, r.z)), wall, Vector3(-hx, r.y / 2.0, 0))
@@ -89,8 +95,7 @@ func _build() -> void:
 	var sh_w := 2.6 if not big else 3.6
 	var sh_x := hx - sh_w / 2.0 - 0.4
 	var sh_mat := NightKit.paint(Color(0.45, 0.26, 0.16), 0.9, 0.4) if not big else NightKit.paint(Color(0.55, 0.58, 0.6), 0.45, 0.8)
-	for k in 14:
-		_add(_box(Vector3(sh_w, 0.08, 0.05)), sh_mat, Vector3(sh_x, 1.25 + k * 0.085, hz))
+	_look("hq_shutter_%d" % int(big), Vector3(sh_x, 0, hz), func(k: PartKit) -> void: CrewParts.roller_shutter(k, sh_w, not big))   # D-1453
 	_add(_box(Vector3(r.x - sh_w - 0.4, r.y, 0.2)), wall, Vector3(-hx + (r.x - sh_w - 0.4) / 2.0, r.y / 2.0, hz))
 	_add(_box(Vector3(0.4, r.y, 0.2)), wall, Vector3(hx - 0.2, r.y / 2.0, hz))
 	_add(_box(Vector3(sh_w, r.y - 2.45, 0.2)), wall, Vector3(sh_x, 2.45 + (r.y - 2.45) / 2.0, hz))
@@ -99,64 +104,37 @@ func _build() -> void:
 	_add(_box(Vector3(sh_w + 4.0, 0.08, 6.0)), NightKit.wet_road(0.7), Vector3(sh_x, -0.04, hz + 3.1))
 
 	# Planning table in the middle: a city map with pins, a chai glass, a torch.
-	var wood := NightKit.paint(Color(0.35, 0.25, 0.16), 0.75)
 	var tbl := Vector3(-0.3, 0.0, 0.2)
-	_add(_box(Vector3(2.0, 0.06, 1.2)), wood, tbl + Vector3(0, 0.82, 0))
-	for c in [Vector3(-0.9, 0.4, -0.5), Vector3(0.9, 0.4, -0.5), Vector3(-0.9, 0.4, 0.5), Vector3(0.9, 0.4, 0.5)]:
-		_add(_box(Vector3(0.07, 0.8, 0.07)), wood, tbl + c)
-	_add(_box(Vector3(1.6, 0.005, 0.95)), NightKit.paint(Color(0.82, 0.78, 0.62), 0.95), tbl + Vector3(0, 0.855, 0))
-	for p in [Vector3(-0.4, 0.87, -0.2), Vector3(0.3, 0.87, 0.15), Vector3(0.55, 0.87, -0.3)]:
-		_add(_cyl(0.015, 0.03), NightKit.glow_mat(emblem_color(emblem), 0.6), tbl + p)
-	_add(_cyl(0.03, 0.08, 0.025), NightKit.paint(Color(0.85, 0.75, 0.55), 0.1), tbl + Vector3(0.75, 0.9, 0.35))
+	var pin := emblem_color(emblem)
+	_look("hq_table_%d" % posmod(emblem, 8), tbl, func(k: PartKit) -> void: CrewParts.planning_table(k, pin))   # D-1453
 	hotspots["planning"] = tbl + Vector3(0, 0.9, 0)
 
 	# Evidence wall (back wall, left): cork board, pinned cards, red thread between them.
 	var ev := Vector3(0.1, 1.6, -hz + 0.12)
-	_add(_box(Vector3(2.4, 1.4, 0.04)), NightKit.paint(Color(0.55, 0.4, 0.25), 0.95), ev)
 	var pins := [Vector3(-0.8, 0.35, 0), Vector3(-0.1, 0.45, 0), Vector3(0.7, 0.3, 0), Vector3(-0.5, -0.3, 0), Vector3(0.4, -0.35, 0)]
-	for p in pins:
-		_add(_box(Vector3(0.32, 0.22, 0.01)), NightKit.paint(Color(0.92, 0.9, 0.84), 0.9), ev + p + Vector3(0, 0, 0.03))
-	var thread := NightKit.paint(Color(0.8, 0.1, 0.1), 0.6)
-	for k in [[0, 1], [1, 2], [1, 4], [0, 3]]:
-		var a: Vector3 = ev + pins[k[0]] + Vector3(0, 0, 0.045)
-		var b: Vector3 = ev + pins[k[1]] + Vector3(0, 0, 0.045)
-		var mid := (a + b) / 2.0
-		var d := b - a
-		_add(_box(Vector3(d.length(), 0.006, 0.006)), thread, mid, Vector3(0, 0, rad_to_deg(atan2(d.y, d.x))))
+	_look("hq_evidence", ev, func(k: PartKit) -> void: CrewParts.evidence_board(k, pins, [[0, 1], [1, 2], [1, 4], [0, 3]]))   # D-1453
 	hotspots["evidence"] = ev
 
 	# Armoury (back wall, right): steel lockers with padlocks; 2 at level 1, 4 from level 2.
 	lockers = 2 if not big else 4
-	var steel := NightKit.paint(Color(0.32, 0.38, 0.36), 0.4, 0.75)
 	var arm := Vector3(hx - (0.6 if not big else 1.6) - lockers * 0.32, 0.95, -hz + 0.35)
 	for k in lockers:
 		var at := arm + Vector3(k * 0.62, 0, 0)
-		_add(_box(Vector3(0.6, 1.9, 0.5)), steel, at)
-		_add(_box(Vector3(0.4, 0.02, 0.01)), NightKit.paint(Color(0.15, 0.15, 0.15), 0.5), at + Vector3(0, 0.75, 0.255))
-		_add(_box(Vector3(0.05, 0.07, 0.03)), NightKit.paint(Color(0.75, 0.65, 0.3), 0.3, 0.9), at + Vector3(0.22, 0.05, 0.27))
+		var num := k
+		_look("hq_locker_%d" % (k % 3), at - Vector3(0, 0.95, 0), func(kit: PartKit) -> void: CrewParts.locker(kit, num))   # D-1453
 	_omni(Color(1.0, 0.8, 0.55) if not big else NightKit.LED, 0.9, 3.0, arm + Vector3((lockers - 1) * 0.31, 1.4, 1.0))
 	hotspots["armoury"] = arm + Vector3((lockers - 1) * 0.31, 0.5, 0.3)
 
 	# Workbench (left wall): a heavy bench, a vice, tools on a pegboard, a weapon in pieces under a lamp.
 	var wb := Vector3(-hx + 0.55, 0.0, 0.9)
-	_add(_box(Vector3(0.8, 0.08, 2.0)), NightKit.paint(Color(0.3, 0.22, 0.15), 0.8), wb + Vector3(0, 0.9, 0))
-	_add(_box(Vector3(0.75, 0.85, 1.9)), NightKit.paint(Color(0.22, 0.24, 0.26), 0.6, 0.5), wb + Vector3(0, 0.43, 0))
-	_add(_box(Vector3(0.04, 1.0, 1.8)), NightKit.paint(Color(0.6, 0.5, 0.35), 0.9), wb + Vector3(-0.36, 1.6, 0))
-	var tool := NightKit.paint(Color(0.55, 0.55, 0.58), 0.3, 0.9)
-	for k in 6:
-		_add(_box(Vector3(0.02, 0.3 - (k % 3) * 0.05, 0.04)), tool, wb + Vector3(-0.32, 1.6, -0.7 + k * 0.28))
-	_add(_box(Vector3(0.18, 0.12, 0.25)), NightKit.paint(Color(0.2, 0.3, 0.5), 0.5, 0.6), wb + Vector3(0.1, 1.0, -0.6))
-	_add(_box(Vector3(0.08, 0.05, 0.55)), NightKit.paint(Color(0.1, 0.1, 0.11), 0.4, 0.7), wb + Vector3(0.1, 0.97, 0.2))
-	_add(_box(Vector3(0.06, 0.04, 0.2)), NightKit.paint(Color(0.1, 0.1, 0.11), 0.4, 0.7), wb + Vector3(0.15, 0.96, 0.6))
+	_look("hq_workbench", wb, CrewParts.workbench)   # D-1453
 	_omni(Color(1.0, 0.85, 0.65), 0.9, 2.5, wb + Vector3(0.2, 1.6, 0.2), bool(prof.get("shadows", false)))
 	hotspots["workbench"] = wb + Vector3(0.1, 1.0, 0.2)
 
 	# Trophy shelf (left wall, back): wooden shelf; empty spots until jobs earn trophies (AC8).
 	# On the back wall, left of the evidence wall, up high (clear of the planning table from the door).
 	var tr := Vector3(-hx * 0.62, 1.9, -hz + 0.2)
-	for k in 2:
-		_add(_box(Vector3(1.3, 0.04, 0.3)), wood, tr + Vector3(0, k * 0.45, 0.05))
-	_add(_box(Vector3(0.1, 0.2, 0.12)), NightKit.paint(Color(0.75, 0.6, 0.25), 0.3, 0.9), tr + Vector3(-0.35, 0.12, 0.05))
+	_look("hq_trophies", tr, CrewParts.trophy_shelf)   # D-1453
 	hotspots["trophies"] = tr + Vector3(0, 0.3, 0.1)
 
 	# The crew's name sprayed on the back wall in its emblem colour.
@@ -170,18 +148,24 @@ func _build() -> void:
 		tag.position = Vector3(0.1, 2.75 if not big else 3.4, -hz + 0.12)
 		_world.add_child(tag)
 
+	# What makes it theirs (D-1587): the sofa corner, rug, radio, helmets, banner, neon, bulbs and stock.
+	var tint := emblem_color(emblem)
+	_look("hq_den_%d_%d" % [level, posmod(emblem, 8)], Vector3.ZERO, func(k: PartKit) -> void: CrewDen.build(k, r, level, tint))
+	_omni(tint.lightened(0.3), 0.7, 2.6, Vector3(0.1, 2.45 if not big else 3.05, -hz + 0.6))   # the neon's glow on the wall
+	if level >= 2:
+		_rides(r)
+
 	# Lights: bare bulbs on wires at level 1, LED work lights from level 2.
 	var spots := [Vector3(-0.3, r.y - 0.6, 0.2), Vector3(-hx + 2.0, r.y - 0.7, -hz + 1.2)]
 	if big:
 		spots.append(Vector3(hx - 1.5, r.y - 0.6, -hz + 1.2))
 	for p in spots:
 		if big:
-			_add(_box(Vector3(1.2, 0.06, 0.14)), NightKit.glow_mat(NightKit.LED, 3.0), p)
-			_bulbs.append(_omni(NightKit.LED, 1.4, r.x * 0.75, p - Vector3(0, 0.2, 0), bool(prof.get("shadows", false))))
+			_look("hq_led", p, CrewParts.led_batten)   # D-1453
+			_bulbs.append(_omni(Color(1.0, 0.95, 0.88), 2.4, r.x * 0.8, p - Vector3(0, 0.2, 0), bool(prof.get("shadows", false))))
 		else:
-			_add(_cyl(0.004, 0.6), NightKit.paint(Color(0.1, 0.1, 0.1), 0.5), p + Vector3(0, 0.35, 0))
-			_add(_cyl(0.05, 0.1, 0.04), NightKit.glow_mat(Color(1.0, 0.78, 0.45), 4.0), p)
-			_bulbs.append(_omni(Color(1.0, 0.72, 0.4), 1.5, 5.5, p - Vector3(0, 0.1, 0), bool(prof.get("shadows", false))))
+			_look("hq_bulb", p, CrewParts.bare_bulb)   # D-1453
+			_bulbs.append(_omni(Color(1.0, 0.84, 0.64), 1.9, 6.0, p - Vector3(0, 0.1, 0), bool(prof.get("shadows", false))))
 
 	_cam = Camera3D.new()
 	_cam.fov = 72.0
@@ -192,3 +176,35 @@ func _build() -> void:
 	weather.environment = env
 	weather.indoors = true
 	_world.add_child(weather)
+
+
+## The crew's rides, parked inside: two bikes from the warehouse up, a car as well from the dock building (D-1587).
+func _rides(r: Vector3) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var parked := [["tez", Vector3(-r.x * 0.5 + 1.1, 0, r.z * 0.5 - 1.3), 2.0, emblem_color(emblem).darkened(0.35)],
+		["tez", Vector3(-r.x * 0.5 + 2.3, 0, r.z * 0.5 - 1.2), 2.1, Color(0.1, 0.1, 0.11)]]
+	if level >= 3:
+		parked = [["tez", Vector3(-r.x * 0.5 + 1.2, 0, r.z * 0.5 - 2.6), 1.9, emblem_color(emblem).darkened(0.35)],
+			["pikoo", Vector3(-r.x * 0.5 + 3.6, 0, r.z * 0.5 - 1.6), 1.75, Color(0.16, 0.19, 0.23)]]
+	for ride: Array in parked:
+		var d := (load("res://game/data/vehicles/%s.tres" % ride[0]) as VehicleData).duplicate() as VehicleData
+		d.paint = ride[3]
+		var look := VehicleLook.build(d)
+		look.position = ride[1]
+		look.rotation.y = ride[2]
+		_world.add_child(look)
+		for b in look._beams:
+			b.visible = false
+
+
+## A cached part-built look at `at` in the room (D-1453).
+func _look(key: String, at: Vector3, build: Callable) -> void:
+	var n := Node3D.new()
+	n.name = key.to_pascal_case()
+	n.position = at
+	_world.add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Look", 40.0, key)

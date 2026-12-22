@@ -65,11 +65,22 @@ func _physics_process(delta: float) -> void:
 # ---------------------------------------------------------------- level
 
 func _build_yard(g: Greybox) -> void:
-	g.box("floor", Vector3(0, -0.5, 0), Vector3(HALF * 2 + 2, 1, HALF * 2 + 2), "floor")
+	var floor := g.box("floor", Vector3(0, -0.5, 0), Vector3(HALF * 2 + 2, 1, HALF * 2 + 2), "floor")
+	if g.realistic:   # D-1592: the town over the walls, dry concrete in tiles
+		var ground := YardView.concrete()
+		YardView.tiles(floor, HALF * 2.0 + 2.0, 4, ground)
+		for n in g.root.get_children():
+			if n is RoadLights:
+				(n as RoadLights).roads.append(ground)
+		YardView.town(g.root, HALF)
 	for i in 4:
 		var side := Vector3.FORWARD.rotated(Vector3.UP, i * PI * 0.5)
 		var size := Vector3(HALF * 2 + 2, 5, 1) if absf(side.z) > 0.5 else Vector3(1, 5, HALF * 2 + 2)
-		g.box("wall", side * (HALF + 0.5) + Vector3(0, 2.5, 0), size, "wall")
+		var wall := g.box("wall", side * (HALF + 0.5) + Vector3(0, 2.5, 0), size, "wall")
+		if g.realistic:   # precast bays with wire, facing in, as round the range (D-1430)
+			_hide(wall)
+	if g.realistic:
+		_bays()
 	# Shipping containers (6 × 2.6 × 2.4 m): rows with gaps, some stacked, some turned.
 	var colors := ["container_red", "container_blue", "container_green"]
 	var k := 0
@@ -80,21 +91,67 @@ func _build_yard(g: Greybox) -> void:
 			var turned := (k % 3 == 1)
 			var pos := Vector3(col + (k % 2) * 1.5, 1.3, row)
 			var size := Vector3(2.4, 2.6, 6.0) if turned else Vector3(6.0, 2.6, 2.4)
-			g.box("container", pos, size, colors[k % 3])
+			var box := g.box("container", pos, size, colors[k % 3])
+			if g.realistic:   # corner posts, rails, castings and doors over the box, as in the Harbour (D-1430)
+				_unit(box, "container_frame_" + (colors[k % 3] as String).trim_prefix("container_"), Basis(Vector3.UP, (PI * 0.5 if turned else 0.0) + PI * (k % 2)), pos)
 			if k % 5 == 0:
-				g.box("container_top", pos + Vector3(0, 2.6, 0), size, colors[(k + 1) % 3])
+				var top := g.box("container_top", pos + Vector3(0, 2.6, 0), size, colors[(k + 1) % 3])
+				if g.realistic:
+					_unit(top, "container_frame_" + (colors[(k + 1) % 3] as String).trim_prefix("container_"), Basis(Vector3.UP, PI * 0.5 if turned else 0.0), pos + Vector3(0, 2.6, 0))
 			k += 1
 	# Low concrete blocks to crouch behind.
 	for p in [Vector3(-6, 0.45, 26), Vector3(6, 0.45, 26), Vector3(0, 0.45, 12), Vector3(-18, 0.45, 0),
 			Vector3(18, 0.45, 0), Vector3(0, 0.45, -12), Vector3(-10, 0.45, -28), Vector3(10, 0.45, -28)]:
-		g.box("block", p, Vector3(2.4, 0.9, 0.6), "wall")
-	g.light(Vector3(-12, 5, 0), Color("ff3d7f"), 3.0, 14.0)
-	g.light(Vector3(12, 5, -12), Color("3de0ff"), 3.0, 14.0)
-	g.light(Vector3(0, 5, 20), Color("ffd27a"), 2.5, 14.0)
+		var block := g.box("block", p, Vector3(2.4, 0.9, 0.6), "wall")
+		if g.realistic:   # a cast quay-wall section over the box (D-1430)
+			_hide(block)
+			_unit(block, "quay_wall", Basis().scaled(Vector3(2.4 / 5.0, 0.9 / 1.2, 1.0)), Vector3(p.x, 0, p.z))
+	if g.realistic:   # D-1592: floodlight masts at the corners; the pink neon lay on the wet ground as red pools
+		PortView.masts(g.root, HALF + 2.2, HALF + 2.2, 11.0)
+	else:
+		g.light(Vector3(-12, 5, 0), Color("ff3d7f"), 3.0, 14.0)
+		g.light(Vector3(12, 5, -12), Color("3de0ff"), 3.0, 14.0)
+		g.light(Vector3(0, 5, 20), Color("ffd27a"), 2.5, 14.0)
 	# Patrol points: open spots between the container rows.
 	for z in [-26, -12, 0, 12, 26]:
 		for x in [-28, -18, -6, 6, 18, 28]:
 			waypoints.append(Vector3(x, 0, z))
+
+
+func _hide(body: StaticBody3D) -> void:
+	for ch in body.get_children():
+		if ch is MeshInstance3D:
+			(ch as MeshInstance3D).visible = false
+
+
+## A shared BuildingParts unit placed in world space as a child of `body` (D-1430).
+func _unit(body: StaticBody3D, id: String, basis: Basis, at: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Look"
+	mi.mesh = BuildingParts.unit_mesh(id)
+	body.add_child(mi)
+	mi.global_transform = Transform3D(basis, at)
+
+
+## The yard wall in precast bays with wire on top, all facing in: one MultiMesh (D-1430).
+func _bays() -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = BuildingParts.unit_mesh("perimeter_wall")
+	var xfs: Array[Transform3D] = []
+	var n := 14
+	var bay := HALF * 2.0 / n
+	for side in 4:
+		var basis := Basis(Vector3.UP, side * PI * 0.5)
+		for i in n:
+			xfs.append(Transform3D(basis.scaled(Vector3(bay / 5.0, 5.0 / 6.0, 1)), basis * Vector3(-HALF + (i + 0.5) * bay, 0, -HALF)))
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "PerimeterBays"
+	mi.multimesh = mm
+	add_child(mi)
 
 
 # ---------------------------------------------------------------- teams
@@ -194,11 +251,11 @@ func _spawn_point(team: int) -> Vector3:
 
 
 func _on_downed(victim: PlayerBody, by: Node) -> void:
-	hud.feed("%s ▸ %s  (knocked)" % [_name(by), _name(victim)])
+	hud.kill(by, _name(by), _name(victim), true)
 
 
 func _on_died(victim: PlayerBody, by: Node) -> void:
-	hud.feed("%s ▸ %s%s" % [_name(by) if by else "Bleed-out", _name(victim), _weapon_suffix(by)])
+	hud.kill(by, _name(by) if by else "Bleed-out", _name(victim), false)
 	if by == player and victim.team != player.team:
 		kills += 1
 	if victim == player:
@@ -218,12 +275,6 @@ func _name(n: Node) -> String:
 	if n == player:
 		return "You"
 	return (n as PlayerBody).display_name if n is PlayerBody else "?"
-
-
-func _weapon_suffix(by: Node) -> String:
-	if by is PlayerBody and (by as PlayerBody).current_weapon():
-		return "  (%s)" % (by as PlayerBody).current_weapon().data.display_name
-	return ""
 
 
 # ---------------------------------------------------------------- UI

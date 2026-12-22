@@ -28,7 +28,7 @@ func _ready() -> void:
 			tried += 1
 			var from := NavigationServer3D.map_get_closest_point(nav, a)
 			var to := NavigationServer3D.map_get_closest_point(nav, target)
-			var path := NavigationServer3D.map_get_path(nav, from, to, true)
+			var path := BotBrain.find_path(nav, from, to)
 			if path.size() > 1 and path[path.size() - 1].distance_to(to) < 1.5:
 				ok += 1
 	print("MAP paths insertion→extraction: %d / %d reachable" % [ok, tried])
