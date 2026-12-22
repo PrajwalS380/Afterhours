@@ -4,9 +4,9 @@ extends Node3D
 ## LastTrainConfig); everything outside moves past it from the match clock (TrainLine): sleepers, overhead masts,
 ## the city's lit blocks, street lamps, bridges, tunnels and station platforms.
 ## The coaches: maroon-and-cream local-train livery (fictional, no railway's name), open doorways both sides,
-## steel benches (cover), poles, tube lights, a gangway between coaches, a ladder and roof hatch in each coach, a
+## slatted benches (cover), barred windows you can see out of (TrainParts.inside, D-1583), poles, tube lights, a gangway between coaches, a ladder and roof hatch in each coach, a
 ## walkable roof with plates over the gaps. The strongbox's cage stands in the front coach.
-## Draw calls: coaches 2 (painted + lights), scenery ~8 multimeshes, one station, one bridge, one tunnel.
+## Scenery is TracksideParts: 40 m city sections moved whole, a station, a bridge, a tunnel (about 40 draw calls in all).
 
 const C := preload("res://game/modes/last_train/last_train_config.gd")
 const LOOP := 640.0                   ## m of city before it repeats
@@ -31,13 +31,13 @@ var _static: StaticBody3D
 var _sleepers: MultiMeshInstance3D
 var _sleepers_far: MultiMeshInstance3D   ## plain blocks beyond NEAR_SLEEPERS m (D-1414)
 var _masts: MultiMeshInstance3D
-var _blocks: MultiMeshInstance3D
-var _windows: MultiMeshInstance3D
-var _lamps: MultiMeshInstance3D
-var _block_x: PackedFloat32Array = PackedFloat32Array()   ## each block's place along the loop
-var _window_x: PackedFloat32Array = PackedFloat32Array()
+var _sections: Array[MeshInstance3D] = []     ## 40 m of city each, moved whole (D-1583)
+var _mouths: Array[Node3D] = []               ## the tunnel's two ends
+var _tunnel_lamps: MultiMeshInstance3D
+const LAMP_ENERGY := 1.7
+var _coach_lamps: Array[OmniLight3D] = []
 var _station: Node3D
-var _station_label: Label3D
+var _station_labels: Array[Label3D] = []
 var _bridge: Node3D
 var _tunnel: Node3D
 var _lights: MeshInstance3D
@@ -49,10 +49,25 @@ func build() -> void:
 	_static = StaticBody3D.new()
 	_static.name = "Train"
 	add_child(_static)
-	var paint := _Mesh.new()
+	var paint := _Mesh.new()              # the gaps and the cage
 	var glow := _Mesh.new()
 	for i in C.COACHES:
-		_coach(i, paint, glow)
+		var shell := _Mesh.new()             # a mesh per coach: the phone lights each mesh with at most 8 lamps
+		_coach(i, shell, glow)
+		var cm := MeshInstance3D.new()
+		cm.name = "Coach%d" % i
+		cm.mesh = shell.commit(false)
+		cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(cm)
+		if with_environment and DisplayServer.get_name() != "headless":
+			for lx: float in [-4.9, 4.9]:       # D-1583: the tubes really light the coach
+				var lamp := OmniLight3D.new()
+				lamp.light_color = Color(0.93, 0.98, 0.95)
+				lamp.light_energy = LAMP_ENERGY
+				lamp.omni_range = 7.5
+				lamp.position = Vector3(C.coach_x(i) + lx, C.FLOOR_Y + C.INSIDE_H - 0.45, 0)
+				add_child(lamp)
+				_coach_lamps.append(lamp)
 	_gaps(paint)
 	_cage(paint, glow)
 	for i in C.COACHES:   # D-1377: wheels, bogies, round poles, handle loops, caged fans, roof vents
@@ -64,6 +79,10 @@ func build() -> void:
 		if not PartKit.cached("train_coach"):
 			TrainParts.coach(k, C.FLOOR_Y, C.FLOOR_Y + C.INSIDE_H, C.WIDTH * 0.5, C.COACH_L, C.DOORS_X, C.DOOR_W, C.DOOR_H)
 		k.commit(d, "Look", 120.0, "train_coach")
+		var ki := PartKit.new(false)
+		if not PartKit.cached("train_inside"):
+			TrainParts.inside(ki, C.FLOOR_Y, C.FLOOR_Y + C.INSIDE_H, C.WIDTH * 0.5, C.COACH_L, C.DOORS_X, C.DOOR_W, C.DOOR_H)
+		ki.commit(d, "Inside", 70.0, "train_inside")
 	var body := MeshInstance3D.new()
 	body.name = "Coaches"
 	body.mesh = paint.commit(false)
@@ -112,9 +131,10 @@ func update(t: float) -> void:
 	_scroll(_sleepers, fposmod(d, SLEEPER), SLEEPER)
 	_scroll(_sleepers_far, fposmod(d, SLEEPER), SLEEPER)
 	_scroll(_masts, fposmod(d, MAST_EVERY), MAST_EVERY)
-	_scroll_loop(_blocks, _block_x, d)
-	_scroll_loop(_windows, _window_x, d)
-	_scroll(_lamps, fposmod(d, 30.0), 30.0)
+	for i in _sections.size():
+		var sx := fposmod(i * TracksideParts.L - d + LOOP * 0.5, LOOP) - LOOP * 0.5
+		_sections[i].position.x = sx
+		_sections[i].visible = absf(sx) < VIEW + TracksideParts.L * 0.5
 	# The station whose stop is nearest: slides in while braking, stands beside the doors, slides away.
 	var best := INF
 	var pick := []
@@ -127,7 +147,8 @@ func update(t: float) -> void:
 	if _station.visible:
 		_station.position = Vector3(best, 0, 0)
 		_station.rotation.y = 0.0 if int(pick[1]) > 0 else PI   # turned round onto the platform side
-		_station_label.text = str(pick[2]).to_upper()
+		for l in _station_labels:
+			l.text = str(pick[2]).to_upper()
 	for side in rails:
 		for cs in (rails[side] as StaticBody3D).get_children():
 			(cs as CollisionShape3D).disabled = st.kind == "station" and int(st.side) == int(side)
@@ -149,6 +170,13 @@ func update(t: float) -> void:
 		var tail := mouth + len_s * C.TOP_SPEED
 		_tunnel.position = Vector3((mouth + tail) * 0.5, 0, 0)
 		_tunnel.scale = Vector3(tail - mouth, 1, 1)
+		_tunnel_lamps.position.x = mouth
+		_tunnel_lamps.multimesh.visible_instance_count = clampi(int((tail - mouth) / 9.0) * 2, 0, _tunnel_lamps.multimesh.instance_count)
+		_mouths[0].position.x = mouth      # this end faces back down the line, the other forward
+		_mouths[1].position.x = tail
+	_tunnel_lamps.visible = _tunnel.visible
+	for m in _mouths:
+		m.visible = _tunnel.visible
 	# Darker in a tunnel; the coach lights flicker a little at speed.
 	if env:
 		var want := 0.35 if in_tunnel and into > 2.0 and float(st.left) > 2.0 else 1.0
@@ -157,6 +185,8 @@ func update(t: float) -> void:
 	if _lights:
 		var flick := 1.0 if st.speed < 1.0 or fposmod(d * 0.37, 11.0) > 0.25 else 0.55
 		(_lights.material_override as StandardMaterial3D).albedo_color = Color(flick, flick, flick)
+		for l in _coach_lamps:
+			l.light_energy = LAMP_ENERGY * flick
 
 
 ## Is this point under a roof (inside a coach)? For rain and sound.
@@ -247,12 +277,6 @@ func _coach(i: int, m: _Mesh, glow: _Mesh) -> void:
 		for side in [-1.0, 1.0]:
 			var bz: float = side * (hw - 0.34)
 			_solid(Vector3((a + b) * 0.5, f + 0.22, bz), Vector3(b - a, 0.44, 0.5))
-			m.box(Vector3((a + b) * 0.5, f + 0.44, bz), Vector3(b - a, 0.05, 0.5), STEEL)
-			m.box(Vector3((a + b) * 0.5, f + 0.22, bz + side * 0.2), Vector3(b - a, 0.44, 0.06), STEEL.darkened(0.3))
-			m.box(Vector3((a + b) * 0.5, f + 0.75, bz + side * 0.24), Vector3(b - a, 0.5, 0.05), STEEL.darkened(0.1))
-		for px in range(int(a) + 1, int(b), 3):
-			m.box(Vector3(px, f + C.INSIDE_H * 0.5, 0.42), Vector3(0.045, C.INSIDE_H, 0.045), STEEL)
-			m.box(Vector3(px + 1.5, f + C.INSIDE_H * 0.5, -0.42), Vector3(0.045, C.INSIDE_H, 0.045), STEEL)
 	var lx := x0 + 1.5
 	while lx < x1 - 1.0:
 		for lz in [-0.62, 0.62]:
@@ -277,24 +301,22 @@ func _roof_box(m: _Mesh, center: Vector3, size: Vector3) -> void:
 	m.box(center, size, ROOF)
 
 
-## A stretch of side wall between doorways: the maroon lower panel and cream band outside, pale green inside, and the
-## window band (warm light inside, barred) between them.
-func _wall_panel(m: _Mesh, glow: _Mesh, mid: float, w: float, z: float, side: float) -> void:
+## A stretch of side wall between doorways: the maroon lower panel and cream band outside, pale green inside, open
+## windows between them (D-1583; the frames, bars and glass are TrainParts.inside, the wall behind stays solid).
+func _wall_panel(m: _Mesh, _glow: _Mesh, mid: float, w: float, z: float, side: float) -> void:
 	var f := C.FLOOR_Y
 	var out := z + side * 0.05
 	var inn := z - side * 0.05
-	m.box(Vector3(mid, f + 0.45, out), Vector3(w, 1.1, 0.02), MAROON)
-	m.box(Vector3(mid, f + 1.35, out), Vector3(w, 0.7, 0.02), Color(0.06, 0.07, 0.09))   # window glass band
-	m.box(Vector3(mid, f + 2.05, out), Vector3(w, 0.7, 0.02), CREAM)
+	var has_window := w > 1.2
+	m.box(Vector3(mid, f + 0.4, out), Vector3(w, 1.2, 0.02), MAROON)
+	m.box(Vector3(mid, f + 2.1, out), Vector3(w, 0.8, 0.02), CREAM)
 	m.box(Vector3(mid, f + 1.02, out + side * 0.01), Vector3(w, 0.06, 0.02), CREAM)
-	m.box(Vector3(mid, f + 0.9, inn), Vector3(w, 1.8, 0.02), INSIDE)
-	m.box(Vector3(mid, f + 2.2, inn), Vector3(w, 0.5, 0.02), INSIDE)
-	if w > 1.2:
-		glow.box(Vector3(mid, f + 1.35, out + side * 0.012), Vector3(w - 0.3, 0.55, 0.01), Color(0.55, 0.5, 0.36))
-		var bx := mid - w * 0.5 + 0.2
-		while bx < mid + w * 0.5 - 0.1:
-			m.box(Vector3(bx, f + 1.35, out + side * 0.025), Vector3(0.03, 0.66, 0.03), STEEL.darkened(0.4))
-			bx += 0.22
+	m.box(Vector3(mid, f + 0.5, inn), Vector3(w, 1.0, 0.02), INSIDE)
+	m.box(Vector3(mid, f + 2.1, inn), Vector3(w, 0.8, 0.02), INSIDE)
+	for e: float in [-1.0, 1.0]:                 # solid at both ends of the stretch
+		var cap := 0.16 if has_window else w * 0.5
+		m.box(Vector3(mid + e * (w * 0.5 - cap * 0.5), f + 1.35, out), Vector3(cap, 0.7, 0.02), CREAM)
+		m.box(Vector3(mid + e * (w * 0.5 - cap * 0.5), f + 1.35, inn), Vector3(cap, 0.7, 0.02), INSIDE)
 
 
 ## Gangways between coaches (floor plate and bellows walls) and roof plates over the gaps, so the roof is one run.
@@ -381,7 +403,7 @@ func _track() -> void:
 	m.box(Vector3(0, -0.3, 6.5), Vector3(VIEW * 2.0, 0.4, 4.4), Color(0.15, 0.14, 0.13))   # the other line
 	for rz in [5.78, 7.22]:
 		m.box(Vector3(0, -0.02, rz), Vector3(VIEW * 2.0, 0.14, 0.08), Color(0.45, 0.45, 0.47))
-	m.box(Vector3(0, -1.2, 0), Vector3(VIEW * 2.0, 1.6, 60.0), Color(0.07, 0.07, 0.08))   # the embankment
+	m.box(Vector3(0, -1.2, 1.8), Vector3(VIEW * 2.0, 1.6, 15.6), Color(0.07, 0.07, 0.08))   # the embankment
 	for wz in [C.ROOF_Y + 1.2]:
 		for zz in [0.0, 6.5]:
 			m.box(Vector3(0, wz, zz), Vector3(VIEW * 2.0, 0.02, 0.02), Color(0.2, 0.2, 0.2))   # overhead wire
@@ -407,161 +429,97 @@ func _track() -> void:
 	_masts = _multi(mk.mesh(), Color.WHITE, false, int(VIEW * 2.0 / MAST_EVERY) * 2, func(k: int) -> Transform3D:
 		return Transform3D(Basis(Vector3.UP, 0.0 if k % 2 == 0 else PI), Vector3(-VIEW + int(k / 2.0) * MAST_EVERY, 3.0, -3.0 if k % 2 == 0 else 9.6)))
 	_masts.material_override = null
-	var lamp := SphereMesh.new()
-	lamp.radius = 0.25
-	lamp.height = 0.5
-	_lamps = _multi(lamp, Color(1.0, 0.72, 0.38), true, int(VIEW * 2.0 / 30.0) * 2, func(k: int) -> Transform3D:
-		return Transform3D(Basis(), Vector3(-VIEW + int(k / 2.0) * 30.0, 7.5, -22.0 if k % 2 == 0 else 26.0)))
 
 
-## The city: blocks of flats and shops both sides, their windows lit at random, repeating every LOOP metres.
+## The city both sides (D-1583): 16 sections of 40 m, each one mesh, moved whole. It was ~2,000 window squares placed one
+## by one every frame. The game server never looks out of the window, so it doesn't build it.
 func _city() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1185
-	var block := BoxMesh.new()
-	var mm_blocks := MultiMesh.new()
-	mm_blocks.transform_format = MultiMesh.TRANSFORM_3D
-	mm_blocks.use_colors = true
-	mm_blocks.mesh = block
-	var tr: Array[Transform3D] = []
-	var cols: Array[Color] = []
-	var win_tr: Array[Transform3D] = []
-	var win_cols: Array[Color] = []
-	var x := 0.0
-	while x < LOOP:
-		for side in [-1.0, 1.0]:
-			var w := rng.randf_range(14.0, 30.0)
-			var h := rng.randf_range(10.0, 34.0)
-			var dz: float = side * rng.randf_range(32.0, 48.0)
-			var cx := x + w * 0.5
-			tr.append(Transform3D(Basis().scaled(Vector3(w, h, 14.0)), Vector3(cx, h * 0.5 - 2.0, dz)))
-			cols.append(Color(0.1, 0.1, 0.12).lerp(Color(0.2, 0.17, 0.15), rng.randf()))
-			_block_x.append(cx)
-			var face: float = dz - side * 7.05
-			var fy := 1.0
-			while fy < h - 3.0:
-				var fx := cx - w * 0.5 + 1.5
-				while fx < cx + w * 0.5 - 1.5:
-					if rng.randf() < 0.32:
-						win_tr.append(Transform3D(Basis().scaled(Vector3(1.4, 1.1, 0.05)), Vector3(fx, fy, face)))
-						win_cols.append([Color(1.0, 0.78, 0.45), Color(0.85, 0.9, 1.0), Color(1.0, 0.55, 0.3)][rng.randi() % 3])
-						_window_x.append(fx)
-					fx += 2.6
-				fy += 3.1
-		x += rng.randf_range(20.0, 34.0)
-	mm_blocks.instance_count = tr.size()
-	for k in tr.size():
-		mm_blocks.set_instance_transform(k, tr[k])
-		mm_blocks.set_instance_color(k, cols[k])
-	_blocks = MultiMeshInstance3D.new()
-	_blocks.multimesh = mm_blocks
-	_blocks.material_override = _vc_material(false)
-	_blocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_blocks.set_meta("base", tr)
-	add_child(_blocks)
-	var mm_w := MultiMesh.new()
-	mm_w.transform_format = MultiMesh.TRANSFORM_3D
-	mm_w.use_colors = true
-	mm_w.mesh = BoxMesh.new()
-	mm_w.instance_count = win_tr.size()
-	for k in win_tr.size():
-		mm_w.set_instance_transform(k, win_tr[k])
-		mm_w.set_instance_color(k, win_cols[k])
-	_windows = MultiMeshInstance3D.new()
-	_windows.multimesh = mm_w
-	_windows.material_override = _vc_material(true)
-	_windows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_windows.set_meta("base", win_tr)
-	add_child(_windows)
+	if DisplayServer.get_name() == "headless":
+		return
+	for i in int(LOOP / TracksideParts.L):
+		var mi := MeshInstance3D.new()
+		mi.name = "City%d" % i
+		mi.mesh = TracksideParts.section(i)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_sections.append(mi)
+
+
+func _look(node_name: String, key: String, build: Callable) -> Node3D:
+	var root := Node3D.new()
+	root.name = node_name
+	add_child(root)
+	if DisplayServer.get_name() != "headless":
+		var k := PartKit.new(false)
+		if not PartKit.cached(key):
+			build.call(k)
+		k.commit(root, "Look", 0.0, key)
+	return root
 
 
 func _make_bridge() -> Node3D:
-	var root := Node3D.new()
-	root.name = "Bridge"
-	add_child(root)
-	var m := _Mesh.new()
-	var under := C.ROOF_Y + 1.05            # a crouch fits under it, standing doesn't
-	m.box(Vector3(0, under + 0.6, 0), Vector3(9.0, 1.2, 70.0), Color(0.3, 0.3, 0.31))
-	m.box(Vector3(0, under + 1.4, 0), Vector3(9.4, 0.4, 70.0), Color(0.22, 0.22, 0.23))
-	for pz in [-5.2, 11.0, -20.0, 22.0]:
-		m.box(Vector3(0, under * 0.5 - 1.0, pz), Vector3(2.0, under + 2.0, 2.0), Color(0.33, 0.33, 0.34))
-	m.box(Vector3(-4.4, under + 2.0, 0), Vector3(0.12, 0.9, 70.0), Color(0.5, 0.5, 0.52))
-	m.box(Vector3(4.4, under + 2.0, 0), Vector3(0.12, 0.9, 70.0), Color(0.5, 0.5, 0.52))
-	var mi := MeshInstance3D.new()
-	mi.mesh = m.commit(false)
-	root.add_child(mi)
-	var g := _Mesh.new()
-	g.box(Vector3(-4.6, under - 0.05, 0), Vector3(0.1, 0.1, 6.0), Color(1.0, 0.75, 0.2))   # hazard strip over the line
-	var gl := MeshInstance3D.new()
-	gl.mesh = g.commit(true)
-	root.add_child(gl)
+	var root := _look("Bridge", "lt_bridge", func(k: PartKit) -> void:
+		TracksideParts.bridge(k, C.ROOF_Y + 1.05))            # a crouch fits under it, standing doesn't
 	root.visible = false
 	return root
 
 
-## A tunnel tube 1 m long along x (scaled to its length), opened at both ends: walls and an arched-ish roof.
+## The tunnel: a lining 1 m long along x (scaled to its length), lamps every 9 m, a stone mouth at each end.
 func _make_tunnel() -> Node3D:
-	var root := Node3D.new()
-	root.name = "Tunnel"
-	add_child(root)
-	var m := _Mesh.new()
 	var clear := C.ROOF_Y + 0.75            # lie flat and it clears you; crouching doesn't
-	m.box(Vector3(0, clear + 0.4, 0), Vector3(1.0, 0.8, 9.0), Color(0.12, 0.12, 0.12))
-	m.box(Vector3(0, clear * 0.5, -4.0), Vector3(1.0, clear + 1.5, 0.6), Color(0.16, 0.15, 0.15))
-	m.box(Vector3(0, clear * 0.5, 4.0), Vector3(1.0, clear + 1.5, 0.6), Color(0.16, 0.15, 0.15))
-	var mi := MeshInstance3D.new()
-	mi.mesh = m.commit(false)
-	root.add_child(mi)
-	var lamps := _Mesh.new()
-	lamps.box(Vector3(0, clear - 0.1, -3.6), Vector3(0.08, 0.06, 0.06), Color(1.0, 0.6, 0.25))
-	var lm := MeshInstance3D.new()
-	lm.mesh = lamps.commit(true)
-	root.add_child(lm)
+	var root := _look("Tunnel", "lt_tunnel", func(k: PartKit) -> void: TracksideParts.tunnel_lining(k, clear))
+	for i in 2:
+		var mouth := _look("TunnelMouth%d" % i, "lt_tunnel_mouth", func(k: PartKit) -> void: TracksideParts.tunnel_mouth(k, clear))
+		mouth.rotation.y = PI if i == 0 else 0.0
+		mouth.visible = false
+		_mouths.append(mouth)
+	var lamp := BoxMesh.new()
+	lamp.size = Vector3(0.5, 0.09, 0.08)
+	_tunnel_lamps = _multi(lamp, Color(1.0, 0.68, 0.34) * 1.6, true, 80, func(k: int) -> Transform3D:
+		return Transform3D(Basis(), Vector3(4.0 + int(k / 2.0) * 9.0, 2.7, -3.55 if k % 2 == 0 else 3.55)))
+	_tunnel_lamps.visible = false
 	root.visible = false
 	return root
 
 
-## One station, mirrored onto whichever side the platform is (+z by default): platform, canopy on pillars,
-## lamps, benches, a payphone (rescues) and the name board.
+## One station, turned onto whichever side the platform is (+z by default): TracksideParts.station, the payphone
+## (rescues), a tea cart and the name on both boards.
 func _make_station() -> Node3D:
-	var root := Node3D.new()
-	root.name = "Station"
-	add_child(root)
-	var m := _Mesh.new()
-	var g := _Mesh.new()
 	var pb := LastTrainRules.platform_box(1)
 	var z0 := pb.position.z + 0.05
-	var zc := z0 + pb.size.z * 0.5
-	var lx := pb.size.x
-	m.box(Vector3(0, C.FLOOR_Y - 0.2, zc), Vector3(lx, 0.4, pb.size.z), Color(0.42, 0.4, 0.37))
-	m.box(Vector3(0, C.FLOOR_Y * 0.5 - 0.6, zc), Vector3(lx, C.FLOOR_Y + 0.4, pb.size.z), Color(0.3, 0.29, 0.27))
-	m.box(Vector3(0, C.FLOOR_Y + 0.005, z0 + 0.25), Vector3(lx, 0.01, 0.3), Color(0.9, 0.75, 0.1))   # the yellow edge line
-	var px := -lx * 0.5 + 6.0
-	while px < lx * 0.5 - 4.0:
-		m.box(Vector3(px, C.FLOOR_Y + 2.2, zc + 1.0), Vector3(0.25, 4.4, 0.25), Color(0.25, 0.3, 0.28))
-		g.box(Vector3(px, C.FLOOR_Y + 4.05, zc - 0.6), Vector3(1.2, 0.06, 0.1), Color(0.95, 0.97, 1.0))
-		px += 9.0
-	m.box(Vector3(0, C.FLOOR_Y + 4.5, zc), Vector3(lx - 6.0, 0.2, pb.size.z + 0.8), Color(0.22, 0.26, 0.25))   # canopy
-	for bx in [-18.0, -6.0, 8.0, 20.0]:
-		m.box(Vector3(bx, C.FLOOR_Y + 0.25, zc + 1.8), Vector3(2.4, 0.5, 0.5), Color(0.35, 0.36, 0.38))
+	var root := _look("Station", "lt_station", func(k: PartKit) -> void:
+		TracksideParts.station(k, pb.size.x, z0, pb.size.z, C.FLOOR_Y)
+		k.push(Transform3D(Basis(Vector3.UP, PI), Vector3(-13.0, C.FLOOR_Y, z0 + pb.size.z - 1.3)))
+		HubParts.food_cart(k, "chai")
+		k.pop())
+	var m := _Mesh.new()
+	var g := _Mesh.new()
 	var phone := LastTrainRules.payphone_pos(1)
 	m.box(phone + Vector3(0, 0.8, 0.35), Vector3(0.5, 1.6, 0.3), Color(0.12, 0.25, 0.5))
+	m.box(phone + Vector3(0, 1.66, 0.25), Vector3(0.7, 0.08, 0.6), Color(0.1, 0.2, 0.42))
+	m.box(phone + Vector3(-0.12, 1.15, 0.17), Vector3(0.07, 0.24, 0.07), Color(0.03, 0.03, 0.03))
 	g.box(phone + Vector3(0, 1.4, 0.19), Vector3(0.36, 0.18, 0.02), Color(0.4, 0.7, 1.0))
-	var mi := MeshInstance3D.new()
-	mi.mesh = m.commit(false)
-	root.add_child(mi)
-	var gl := MeshInstance3D.new()
-	gl.mesh = g.commit(true)
-	root.add_child(gl)
-	_station_label = Label3D.new()
-	_station_label.text = ""
-	_station_label.font_size = 96
-	_station_label.pixel_size = 0.01
-	_station_label.modulate = Color(1, 1, 1)
-	_station_label.outline_size = 12
-	_station_label.position = Vector3(0, C.FLOOR_Y + 3.4, zc + 1.0)
-	_station_label.rotation_degrees = Vector3(0, 180, 0)
-	root.add_child(_station_label)
+	for part in [m.commit(false), g.commit(true)]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = part
+		root.add_child(mi)
+	for s: float in [-1.0, 1.0]:
+		var l := Label3D.new()
+		l.font_size = 96
+		l.pixel_size = 0.0042
+		l.modulate = Color(0.02, 0.02, 0.02)
+		l.outline_size = 0
+		l.position = Vector3(s * pb.size.x * 0.3, C.FLOOR_Y + 2.25, z0 + pb.size.z - 1.35)
+		l.rotation_degrees = Vector3(0, 180, 0)
+		root.add_child(l)
+		_station_labels.append(l)
+	for x: float in [-26.0, -9.0, 9.0, 26.0]:
+		var light := OmniLight3D.new()
+		light.light_color = Color(0.85, 0.95, 1.0)
+		light.light_energy = 2.0
+		light.omni_range = 11.0
+		light.position = Vector3(x, C.FLOOR_Y + 3.5, z0 + 2.4)
+		root.add_child(light)
 	root.visible = false
 	return root
 
@@ -614,27 +572,6 @@ func _scroll(mi: MultiMeshInstance3D, off: float, _spacing: float) -> void:
 		var t: Transform3D = base[k]
 		t.origin.x -= off
 		mm.set_instance_transform(k, t)
-
-
-## City blocks: placed along a LOOP-metre ring and wrapped into view around the train.
-func _scroll_loop(mi: MultiMeshInstance3D, xs: PackedFloat32Array, d: float) -> void:
-	var base: Array = mi.get_meta("base")
-	var mm := mi.multimesh
-	for k in base.size():
-		var t: Transform3D = base[k]
-		var x := fposmod(xs[k] - d + LOOP * 0.5, LOOP) - LOOP * 0.5
-		t.origin.x = x + (t.origin.x - xs[k])
-		mm.set_instance_transform(k, t)
-
-
-static func _vc_material(emissive: bool) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	if emissive:
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	else:
-		mat.roughness = 0.85
-	return mat
 
 
 ## Boxes with a colour each, merged into one mesh (one draw call).

@@ -48,7 +48,7 @@ static func coach(k: PartKit, f: float, top: float, hw: float, l: float, doors: 
 		for side: float in [-1.0, 1.0]:
 			for px: float in [-0.5, 0.5]:
 				var p := Vector3(dx + px * door_w, 0, side * (hw - 0.16))
-				k.cyl("metal_bright", STEEL, p + Vector3(0, f, 0), p + Vector3(0, f + door_h, 0), 0.02, -1.0, 8)
+				k.cyl("paint", Color(0.5, 0.51, 0.52), p + Vector3(0, f, 0), p + Vector3(0, f + door_h, 0), 0.02, -1.0, 8)
 	# --- handle loops: a rail over each bench row and the aisle, hung with plastic loops on straps (the local's crowd)
 	for side: float in [-1.0, 1.0]:
 		var rz := side * 0.88
@@ -273,3 +273,128 @@ static func sleeper(k: PartKit) -> void:
 			var c := Vector3(0, 0.07, rz + s * 0.1)
 			k.box("metal", Color(0.08, 0.08, 0.08), c + Vector3(0, 0.012, 0), Vector3(0.12, 0.016, 0.018))   # the spring clip
 			k.box("metal", Color(0.1, 0.09, 0.08), c + Vector3(0, -0.005, s * 0.04), Vector3(0.05, 0.03, 0.04))   # shoulder
+
+
+## Everything you see inside a LAST TRAIN coach (D-1583), in the coach's frame (x along it, `f` the floor, `top` the
+## ceiling, `hw` half its width): barred windows with frames and sills, slatted benches with backs and end screens,
+## luggage racks, round poles, panel seams and screws, a checker-plate floor, ceiling panels with tube housings, route
+## maps over the doors, plain poster frames, an alarm chain and an extinguisher.
+static func inside(k: PartKit, f: float, top: float, hw: float, l: float, doors: Array, door_w: float, door_h: float) -> void:
+	var steel := Color(0.45, 0.47, 0.48)
+	var green := Color(0.36, 0.45, 0.4)
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.35, 0.45, 0.45, 0.13)
+	glass.roughness = 0.08
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	k.custom_mats["window"] = glass
+	var bays := []
+	var from := -l * 0.5
+	for d: float in doors:
+		bays.append([from, d - door_w * 0.5])
+		from = d + door_w * 0.5
+	bays.append([from, l * 0.5])
+	for side: float in [-1.0, 1.0]:
+		var wall := side * (hw - 0.1)
+		for b in bays.size():
+			var x0: float = bays[b][0]
+			var x1: float = bays[b][1]
+			var w0 := x0 + 0.16
+			var w1 := x1 - 0.16
+			var n := maxi(int((w1 - w0) / 1.35), 1)
+			for i in n:                                   # windows
+				var a := lerpf(w0, w1, float(i) / n)
+				var c := lerpf(w0, w1, float(i + 1) / n)
+				var mid := (a + c) * 0.5
+				k.box("window", Color.WHITE, Vector3(mid, f + 1.35, side * (hw - 0.04)), Vector3(c - a, 0.7, 0.006))
+				for e: float in [a, c]:
+					k.box("metal", steel, Vector3(e, f + 1.35, side * (hw - 0.05)), Vector3(0.07, 0.72, 0.13))
+				k.box("metal", steel, Vector3(mid, f + 1.0, side * (hw - 0.07)), Vector3(c - a, 0.04, 0.17))
+				k.box("metal", steel, Vector3(mid, f + 1.7, side * (hw - 0.05)), Vector3(c - a, 0.04, 0.13))
+				for y in 4:
+					k.cyl("metal", steel.darkened(0.25), Vector3(a, f + 1.12 + y * 0.15, side * (hw - 0.02)), Vector3(c, f + 1.12 + y * 0.15, side * (hw - 0.02)), 0.009, -1.0, 6, false)
+				k.box("paint", green.darkened(0.25), Vector3(a, f + 0.5, wall), Vector3(0.014, 1.0, 0.006))      # panel seams
+				k.box("paint", green.darkened(0.25), Vector3(a, f + 2.12, wall), Vector3(0.014, 0.78, 0.006))
+				for y: float in [0.62, 0.92, 1.8, 2.4]:
+					for s: float in [-0.05, 0.05]:
+						k.cyl("metal", steel, Vector3(a + s, f + y, wall), Vector3(a + s, f + y, wall - side * 0.006), 0.009, -1.0, 6)
+			k.box("paint", Color(0.09, 0.1, 0.1), Vector3((x0 + x1) * 0.5, f + 0.06, wall), Vector3(x1 - x0, 0.12, 0.02))   # skirting
+			if x1 - x0 < 2.4:
+				continue
+			# The bench: a steel frame, five wooden slats, a slatted back, end screens with a pole beside each doorway.
+			var s0 := x0 + (0.9 if b == 0 else 0.3)
+			var s1 := x1 - (0.9 if b == bays.size() - 1 else 0.3)
+			var sm := (s0 + s1) * 0.5
+			var sl := s1 - s0
+			for i in 5:
+				k.box("wood", Color(0.36, 0.2, 0.085).darkened(0.06 * (i % 2)), Vector3(sm, f + 0.45, side * (hw - 0.18 - i * 0.092)), Vector3(sl, 0.03, 0.078))
+			for i in 3:
+				k.box("wood", Color(0.36, 0.2, 0.085), Vector3(sm, f + 0.6 + i * 0.12, side * (hw - 0.135 - i * -0.008)), Vector3(sl, 0.095, 0.022))
+			var legs := int(sl / 1.1) + 1
+			for i in legs + 1:
+				var x := lerpf(s0 + 0.05, s1 - 0.05, float(i) / legs)
+				k.box("metal", steel.darkened(0.4), Vector3(x, f + 0.41, side * (hw - 0.36)), Vector3(0.04, 0.05, 0.48))
+				k.box("metal", steel.darkened(0.4), Vector3(x, f + 0.2, side * (hw - 0.56)), Vector3(0.04, 0.4, 0.04))
+			k.box("metal", steel.darkened(0.5), Vector3(sm, f + 0.2, side * (hw - 0.16)), Vector3(sl, 0.4, 0.02))
+			for e: float in [s0, s1]:
+				k.box("paint", green.darkened(0.15), Vector3(e, f + 0.62, side * (hw - 0.36)), Vector3(0.03, 0.8, 0.5))
+				k.cyl("paint", Color(0.5, 0.51, 0.52), Vector3(e, f, side * (hw - 0.63)), Vector3(e, top - 0.02, side * (hw - 0.63)), 0.018, -1.0, 10, false)
+			# The luggage rack: two tubes and wire on brackets.
+			for z: float in [0.14, 0.42]:
+				k.cyl("metal", steel, Vector3(s0, f + 1.86, side * (hw - z)), Vector3(s1, f + 1.86, side * (hw - z)), 0.013, -1.0, 8, false)
+			for i in int(sl / 0.12):
+				k.cyl("metal", steel.darkened(0.2), Vector3(s0 + i * 0.12, f + 1.86, side * (hw - 0.14)), Vector3(s0 + i * 0.12, f + 1.86, side * (hw - 0.42)), 0.004, -1.0, 4, false)
+			for i in legs + 1:
+				k.box("metal", steel.darkened(0.3), Vector3(lerpf(s0 + 0.1, s1 - 0.1, float(i) / legs), f + 1.82, side * (hw - 0.26)), Vector3(0.025, 0.05, 0.34))
+			# A plain framed poster above the rack.
+			var hue := Color.from_hsv(fposmod(b * 0.29 + side * 0.17 + 0.4, 1.0), 0.55, 0.45)
+			k.box("metal", steel, Vector3(sm, f + 2.16, wall), Vector3(0.96, 0.34, 0.012))
+			k.box("paint_matte", hue, Vector3(sm, f + 2.16, wall - side * 0.008), Vector3(0.9, 0.29, 0.004))
+			k.box("paint_matte", hue.lightened(0.55), Vector3(sm - 0.24, f + 2.16, wall - side * 0.011), Vector3(0.3, 0.2, 0.003))
+			for i in 3:
+				k.box("paint_matte", Color(0.8, 0.78, 0.7), Vector3(sm + 0.17, f + 2.23 - i * 0.07, wall - side * 0.011), Vector3(0.4 - i * 0.09, 0.03, 0.003))
+		# Over each doorway: the line map (a stripe with stops) in a frame.
+		for d: float in doors:
+			var y := f + door_h + 0.2
+			k.box("metal", steel, Vector3(d, y, wall), Vector3(door_w - 0.06, 0.24, 0.012))
+			k.box("paint_matte", Color(0.75, 0.74, 0.68), Vector3(d, y, wall - side * 0.008), Vector3(door_w - 0.12, 0.19, 0.004))
+			k.box("paint_matte", Color(0.5, 0.05, 0.07), Vector3(d, y + 0.02, wall - side * 0.011), Vector3(door_w - 0.3, 0.018, 0.003))
+			for i in 7:
+				var sx := d - (door_w - 0.36) * 0.5 + i * (door_w - 0.36) / 6.0
+				k.cyl("paint_matte", Color(0.03, 0.03, 0.04), Vector3(sx, y + 0.02, wall - side * 0.01), Vector3(sx, y + 0.02, wall - side * 0.014), 0.014, -1.0, 8)
+				k.box("paint_matte", Color(0.2, 0.2, 0.2), Vector3(sx, y - 0.035, wall - side * 0.011), Vector3(0.07, 0.012, 0.003))
+			k.box("metal_bright", Color(0.5, 0.5, 0.48), Vector3(d, f + 0.004, side * (hw - 0.12)), Vector3(door_w, 0.012, 0.22))   # worn door sill
+			for i in 5:
+				k.box("metal", Color(0.25, 0.25, 0.25), Vector3(d, f + 0.012, side * (hw - 0.2 + i * 0.035)), Vector3(door_w, 0.004, 0.012))
+		# The alarm chain in its pipe.
+		k.cyl("paint", Color(0.55, 0.05, 0.04), Vector3(-l * 0.5 + 0.3, top - 0.12, side * (hw - 0.14)), Vector3(l * 0.5 - 0.3, top - 0.12, side * (hw - 0.14)), 0.012, -1.0, 6, false)
+	# Floor: rubber down the middle, a raised diamond tread (staggered bars), worn paler by the doors.
+	k.box("rubber", Color(0.075, 0.08, 0.08), Vector3(0, f + 0.003, 0), Vector3(l - 0.1, 0.006, 1.5))
+	for i in int(l / 0.16):
+		for j in 7:
+			var a := 0.7 if (i + j) % 2 == 0 else -0.7
+			k.box("rubber", Color(0.12, 0.125, 0.125), Vector3(-l * 0.5 + 0.12 + i * 0.16, f + 0.007, -0.6 + j * 0.2), Vector3(0.09, 0.004, 0.018), Basis(Vector3.UP, a))
+	# Ceiling: enamel panels with seams, tube housings and a rail for the poles.
+	for i in int(l / 1.6) + 1:
+		k.box("paint", Color(0.4, 0.42, 0.4), Vector3(-l * 0.5 + 0.1 + i * 1.6, top - 0.032, 0), Vector3(0.02, 0.006, hw * 2.0 - 0.3))
+	for z: float in [-0.62, 0.62]:
+		var x := -l * 0.5 + 1.5
+		while x < l * 0.5 - 1.0:
+			k.box("paint", Color(0.6, 0.62, 0.6), Vector3(x, top - 0.035, z), Vector3(1.34, 0.03, 0.16))
+			for e: float in [-0.64, 0.64]:
+				k.box("plastic", Color(0.7, 0.7, 0.66), Vector3(x + e, top - 0.06, z), Vector3(0.05, 0.06, 0.09))
+			x += 2.5
+	# Round poles down the middle, a rubber foot and a collar each.
+	for b: Array in bays:
+		for px in range(int(b[0]) + 1, int(b[1]), 3):
+			for p: Vector2 in [Vector2(px, 0.42), Vector2(px + 1.5, -0.42)]:
+				if absf(p.x) > l * 0.5 - 0.5:
+					continue
+				k.cyl("paint", Color(0.5, 0.51, 0.52), Vector3(p.x, f, p.y), Vector3(p.x, top - 0.02, p.y), 0.019, -1.0, 12, false)
+				k.cyl("rubber", Color(0.04, 0.04, 0.04), Vector3(p.x, f, p.y), Vector3(p.x, f + 0.03, p.y), 0.04, 0.03, 12)
+				k.cyl("metal", steel, Vector3(p.x, top - 0.05, p.y), Vector3(p.x, top - 0.02, p.y), 0.036, -1.0, 12)
+	# An extinguisher by the far door.
+	var ex := Vector3(l * 0.5 - 0.35, f + 0.75, hw - 0.24)
+	k.cyl("paint", Color(0.5, 0.03, 0.03), ex, ex + Vector3(0, 0.42, 0), 0.07, -1.0, 14)
+	k.cyl("paint", Color(0.5, 0.03, 0.03), ex + Vector3(0, 0.42, 0), ex + Vector3(0, 0.48, 0), 0.07, 0.03, 14)
+	k.box("metal", Color(0.08, 0.08, 0.08), ex + Vector3(0, 0.52, -0.02), Vector3(0.03, 0.07, 0.13))

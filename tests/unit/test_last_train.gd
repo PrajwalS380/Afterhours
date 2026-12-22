@@ -247,3 +247,19 @@ func test_phone_mirror_follows_the_server() -> void:
 	assert_true(c.train.case_pos.length() < 500.0)
 	c.queue_free()
 	g.queue_free()
+
+
+## D-1583: a city section fits its 40 m, stays off both tracks and is light enough for a phone.
+func test_city_sections_stay_off_the_tracks() -> void:
+	assert_eq(fposmod(LastTrainMap.LOOP, TracksideParts.L), 0.0, "the loop is a whole number of sections")
+	for i in [0, 3, 9]:
+		var mesh := TracksideParts.section(i)
+		var box := mesh.get_aabb()
+		assert_true(box.position.x > -TracksideParts.L * 0.5 - 1.5 and box.end.x < TracksideParts.L * 0.5 + 1.5, "section %d keeps to its 40 m" % i)
+		var verts: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		assert_true(verts.size() / 3 < 16000, "%d triangles" % (verts.size() / 3))
+		var on_track := 0
+		for v in verts:
+			if v.z > -6.0 and v.z < 9.0 and v.y > -1.9:
+				on_track += 1
+		assert_eq(on_track, 0, "nothing stands on the tracks")

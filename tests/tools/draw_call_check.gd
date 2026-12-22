@@ -16,6 +16,15 @@ const ROAD_VIEWS := {
 	"road_crossing": [Vector3(92, 1.7, -92), Vector3(40, 4, -40)],
 }
 
+## Other modes' places: [name, script, [[eye, look at], …]].
+const PLACES := [
+	["glass_towers", "res://game/scenes/glass_towers/glass_towers_map.gd", [[Vector3(0, 1.8, 84), Vector3(0, 6, 20)],
+		[Vector3(-30, 1.8, 96), Vector3(20, 6, 0)], [Vector3(30, 1.8, -90), Vector3(-20, 6, 0)], [Vector3(-20, 1.8, 17), Vector3(10, 2, -10)]]],
+	["last_train", "res://game/modes/last_train/last_train_map.gd", [[Vector3(-30, 2.8, 0), Vector3(30, 2.6, 0)], [Vector3(-30, 5.6, 0), Vector3(30, 5, 0)]]],
+	["prison", "res://game/modes/prison/prison_venue.gd", [[Vector3(0, 1.7, 25), Vector3(0, 3, 0)], [Vector3(-11, 1.7, -0.8), Vector3(11, 1.5, -3)]]],
+	["fight_club", "res://game/modes/fight_club/fight_club_venue.gd", [[Vector3(5, 1.8, 13.5), Vector3(-3, 1.2, -9)]]],
+]
+
 
 func _ready() -> void:
 	var args := Cmdline.current()
@@ -131,29 +140,35 @@ func _ready() -> void:
 		remove_child(hub)
 		hub.free()
 		await get_tree().process_frame
-		# Glass Towers (D-1579): from the drive, the car park, the alley and the banking hall.
-		var towers := GlassTowersMap.new()
-		add_child(towers)
-		towers.build(false, true)
-		towers.palette.night_environment()
-		var look := Camera3D.new()
-		look.fov = 70.0
-		look.far = 900.0
-		towers.add_child(look)
-		look.make_current()
-		Graphics.apply(towers)
-		for shot in [[Vector3(0, 1.8, 84), Vector3(0, 6, 20)], [Vector3(-30, 1.8, 96), Vector3(20, 6, 0)], [Vector3(30, 1.8, -90), Vector3(-20, 6, 0)], [Vector3(-20, 1.8, 17), Vector3(10, 2, -10)]]:
-			look.global_position = shot[0]
-			look.look_at(shot[1])
-			for i in 6:
-				await get_tree().process_frame
-			var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-			print("DRAW CALLS %s glass_towers %s %d" % [tier, str(shot[0]), calls])
-			if calls > budget:
-				printerr("over budget: %s glass_towers %d > %d" % [tier, calls, budget])
-				failed += 1
-		remove_child(towers)
-		towers.free()
-		await get_tree().process_frame
+		# The other modes' places: Glass Towers (D-1579), LAST TRAIN (D-1583), the prison and the fight club.
+		for place: Array in PLACES:
+			var v: Node3D = (load(place[1]) as GDScript).new()
+			if v is LastTrainMap:
+				(v as LastTrainMap).time_source = func() -> float: return 46.0   # under way, a bridge coming
+			add_child(v)
+			if v is GlassTowersMap:
+				v.call("build", false, true)
+				(v as GlassTowersMap).palette.night_environment()
+			else:
+				v.call("build")
+			var look := Camera3D.new()
+			look.fov = 70.0
+			look.far = 900.0
+			v.add_child(look)
+			look.make_current()
+			Graphics.apply(v)
+			for shot: Array in place[2]:
+				look.global_position = shot[0]
+				look.look_at(shot[1])
+				for i in 6:
+					await get_tree().process_frame
+				var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+				print("DRAW CALLS %s %s %s %d" % [tier, place[0], str(shot[0]), calls])
+				if calls > budget:
+					printerr("over budget: %s %s %d > %d" % [tier, place[0], calls, budget])
+					failed += 1
+			remove_child(v)
+			v.free()
+			await get_tree().process_frame
 	print("DRAW CALL CHECK " + ("PASS" if failed == 0 else "FAIL"))
 	get_tree().quit(0 if failed == 0 else 1)
