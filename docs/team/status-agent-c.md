@@ -2,7 +2,7 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** C-01 to C-06 in review, C-07 in progress.
+**Now:** C-01 to C-07 in review, C-08 in progress.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](
 | C-04 | in review | #299, on top of #298 | same number of surfaces per gun as before (1 to 4) | All six guns, one commit each. `renders/C-04.webp`: before and after from the side, then before and after when aiming (Longshot: at the hip) |
 | C-05 | in review | #300, on top of #299 | nothing in the game changed | 22 more places in the draw check, all inside their limits (table below); the texture error found and fixed |
 | C-06 | in review | #301, on top of #300 | Low 148 → 141, Medium 339 → 335, High 406 → 426 | `renders/C-06.webp`: left before, right after; bottom row: close looks at the new market |
-| C-07 | in review | on top of #301 | see the PR | `renders/C-07.webp`: left before, right after: real shutters, posters, a painted end wall, a shutter left half open, rain in the lamp's light |
+| C-07 | in review | on top of #301 | unchanged: Low 141, Medium 334, High 425 at the busiest view | `renders/C-07.webp`: left before, right after: real shutters, posters, a painted end wall, a shutter left half open, rain in the lamp's light |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
