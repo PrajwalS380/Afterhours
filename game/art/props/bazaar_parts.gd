@@ -139,6 +139,36 @@ static func _snacks(k: PartKit) -> void:
 	k.pop()
 
 
+## Paper lanterns on a cord `l` m long on x, sagging in the middle: pleated barrels in four colours lit from inside,
+## with wooden caps and tassels.
+static func lantern_string(k: PartKit, l: float) -> void:
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.vertex_color_use_as_albedo = true
+	glow.albedo_color = Color(0.72, 0.72, 0.72)
+	k.custom_mats["paper"] = glow
+	var hues := [Color(0.95, 0.34, 0.08), Color(0.95, 0.62, 0.14), Color(0.85, 0.16, 0.36), Color(0.2, 0.6, 0.55)]
+	var cord := PackedVector3Array()
+	for i in 17:
+		var t := i / 8.0 - 1.0
+		cord.append(Vector3(t * l * 0.5, -0.55 * (1.0 - t * t), 0))
+	k.tube("rubber", Color(0.03, 0.03, 0.03), cord, 0.008, 4)
+	for i in 11:
+		var t := (i + 0.5) / 11.0 * 2.0 - 1.0
+		var top := Vector3(t * l * 0.5, -0.55 * (1.0 - t * t) - 0.1, 0)
+		var r := 0.17 if i % 2 == 0 else 0.13
+		var h := 0.36 if i % 2 == 0 else 0.44
+		var prof := PackedVector2Array()
+		for j in 13:                                     # pleats
+			var v := j / 12.0
+			prof.append(Vector2(r * (0.55 + 0.45 * sin(v * PI)) + (0.007 if j % 2 == 0 else -0.004), v * h))
+		k.lathe("paper", hues[i % 4], top, Vector3.DOWN, prof, 12)
+		k.cyl("wood", Color(0.08, 0.04, 0.02), top + Vector3(0, 0.025, 0), top - Vector3(0, 0.01, 0), r * 0.58, -1.0, 10)
+		k.cyl("wood", Color(0.08, 0.04, 0.02), top - Vector3(0, h - 0.01, 0), top - Vector3(0, h + 0.025, 0), r * 0.58, -1.0, 10)
+		k.cyl("rubber", Color(0.03, 0.03, 0.03), top + Vector3(0, 0.1, 0), top, 0.005, -1.0, 3)
+		k.cyl("fabric", hues[i % 4].darkened(0.4), top - Vector3(0, h + 0.02, 0), top - Vector3(0, h + 0.2, 0), 0.012, 0.022, 6)
+
+
 ## The banyan: a stone platform to sit on, a trunk of fused roots, hanging roots, heavy limbs and a wide dark crown.
 static func _banyan(k: PartKit) -> void:
 	var rng := RandomNumberGenerator.new()

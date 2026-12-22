@@ -16,6 +16,29 @@ const OPEN := {"chai": [1.0, 3], "momos": [-1.0, 1], "kulfi": [1.0, 6], "sugarca
 const SIGNS := {"chai": "CHAI", "momos": "MOMOS", "kulfi": "KULFI", "sugarcane": "GANNA JUICE"}
 
 
+const LINE_UP := ["stall_fruit", "bz_flower", "bz_steel", "stall_veg", "bz_cloth", "bz_snack", "bz_steel"]
+
+
+## The lane's worn stone flags (D-1578), as in LAST CALL's Market Square; it was black tarmac under wide puddles.
+static func _flags() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Greybox.WALL_CONCRETE
+	m.set_shader_parameter("base_color", Color("7a7263"))
+	m.set_shader_parameter("grime", 0.35)
+	m.set_shader_parameter("grain_noise", NightKit.noise(0.1, 256))
+	m.set_shader_parameter("panel", Vector2(1.1, 0.75))
+	return m
+
+
+## Where the trees stand: just off the lane, in the gaps between stalls.
+static func tree_spots() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for side: float in [-1.0, 1.0]:
+		for i: int in [0, 2, 5, 7]:
+			out.append(Vector3(side * (HALF.x + 0.75), 0, (slot_z(i) + slot_z(i + 1)) * 0.5))
+	return out
+
+
 ## Keeps a point inside the lane and outside the fountain.
 static func clamp_walkable(p: Vector3) -> Vector3:
 	var out := Vector3(clampf(p.x, -HALF.x, HALF.x), clampf(p.y, -0.5, 3.0), clampf(p.z, -HALF.y, HALF.y))
@@ -46,7 +69,7 @@ static func build(root: Node3D) -> void:
 	moon.shadow_enabled = false
 	root.add_child(moon)
 	var b := _Batch.new(root)
-	var road: Material = NightKit.wet_road(0.5) if real else StandardMaterial3D.new()
+	var road: Material = _flags() if real else StandardMaterial3D.new()
 	var stone := NightKit.paint(Color(0.3, 0.29, 0.28), 0.8)
 	var wood := NightKit.paint(Color(0.33, 0.21, 0.12), 0.75)
 	var steel := NightKit.paint(Color(0.3, 0.31, 0.33), 0.45, 0.6)
@@ -72,8 +95,10 @@ static func build(root: Node3D) -> void:
 			if _open_at(side, i) != "":
 				continue                                    # an open stall is a food cart (below)
 			var face: float = side * (HALF.x + 0.4)
-			parts.put("hub", "stall_fruit" if (i + int(side > 0)) % 2 == 0 else "stall_veg",
-				Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(face + side * MarketParts.HALF.z, 0, z)))
+			# D-1578: fruit and vegetables between cloth, steel, flowers and hot snacks, no two alike side by side.
+			var what: String = LINE_UP[(i * 5 + (3 if side > 0.0 else 0)) % LINE_UP.size()]
+			parts.put("hub", what, Transform3D(Basis(Vector3.UP, -side * PI / 2.0),
+				Vector3(face + side * (0.55 if what.begins_with("bz_") else MarketParts.HALF.z), 0, z)))
 		# Shop houses behind the stalls: long blocks per side with lit windows (one brick material each).
 		var brick_a: Material = NightKit.brick(Color("5a3328"), 0.45) if real else StandardMaterial3D.new()
 		var brick_b: Material = NightKit.brick(Color("4a4f5a"), 0.35) if real else StandardMaterial3D.new()
@@ -106,6 +131,16 @@ static func build(root: Node3D) -> void:
 		sign.rotation.y = -side * PI / 2
 		root.add_child(sign)
 		_bench(root, b, wood, Vector3(x - side * 2.6, 0, z), side)
+	# D-1578: young trees in stone planters in the gaps between stalls, and paper lanterns over the lane.
+	var trees := []
+	for at: Vector3 in tree_spots():
+		trees.append(Transform3D(Basis(Vector3.UP, at.z * 1.3).scaled(Vector3.ONE * 0.86), at))
+		b.box(stone, at + Vector3(0, 0.3, 0), Vector3(1.6, 0.6, 1.6), true, Vector3.ZERO, false)
+	_instances(root, "Trees", "", trees, func(k: PartKit) -> void: YardParts.build(k, "planter_tree"))
+	var strings := []
+	for z: float in [-20.0, -14.0, -8.0, 8.0, 14.0, 20.0]:
+		strings.append(Transform3D(Basis(Vector3.UP, 0.06 * signf(z)), Vector3(0, 5.2, z)))
+	_instances(root, "Lanterns", "", strings, func(k: PartKit) -> void: BazaarParts.lantern_string(k, HALF.x * 2.0 + 2.6))
 	# Benches around the plaza, facing the fountain.
 	for k in 6:
 		var a := k * TAU / 6.0 + PI / 6.0
