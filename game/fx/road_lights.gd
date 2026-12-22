@@ -50,5 +50,5 @@ static func nearest(lights: Array[Light3D], from: Vector3, count: int) -> Array:
 		return a.global_position.distance_squared_to(from) < b.global_position.distance_squared_to(from))
 	var out: Array = []
 	for l: Light3D in on.slice(0, count):
-		out.append({"pos": l.global_position, "color": l.light_color, "energy": l.light_energy})
+		out.append({"pos": l.global_position, "color": l.light_color, "energy": minf(l.light_energy, l.get_meta("shine", l.light_energy))})
 	return out

@@ -102,6 +102,7 @@ func build(seed_value: int) -> void:
 			Vector3(92, 0, 160), Vector3(-108, 0, 40)]:
 		_payphone(p)
 	_shop_rows()
+	_port()
 	if palette.realistic:   # realism pass beside the Docks (D-1136): photoscanned materials and props, screens only
 		HarbourDressing.materials(_batch)
 		HarbourDressing.dress(self, WATER_Z)
@@ -173,6 +174,138 @@ func _shop_rows() -> void:
 	for spot: Array in VEHICLE_SPOTS:
 		avoid.append(spot[1])
 	shop_rows = ShopRows.add(self, _batch, _rng, avoid)
+
+
+## The working yards (L-518): lorries, container trucks, forklifts and floodlight masts in the Docks, Containers and
+## Warehouses, [sector, PortParts id, offset from the sector's middle, yaw in degrees]. Real cover, the same on the
+## server and every phone; one that would stand in something already built, on loot, or near a ladder or a landing
+## point tries a few steps to either side and is left out if there is no room.
+const PORT := [
+	["containers", "flood_mast", Vector3(-37, 0, -40), 0.0], ["containers", "flood_mast", Vector3(38, 0, -20), 0.0], ["containers", "flood_mast", Vector3(-22, 0, 40), 0.0],
+	["containers", "box_truck", Vector3(-30, 0, -60), 88.0], ["containers", "box_truck", Vector3(20, 0, -40), -93.0], ["containers", "box_truck", Vector3(-55, 0, 0), 90.0],
+	["containers", "box_truck", Vector3(30, 0, 20), 86.0], ["containers", "lorry_a", Vector3(58, 0, 40), -88.0], ["containers", "lorry_b", Vector3(-8, 0, 60), 94.0],
+	["containers", "forklift", Vector3(6, 0, -20), 40.0], ["containers", "forklift", Vector3(-46, 0, 40), 200.0], ["containers", "forklift", Vector3(52, 0, -1), 120.0],
+	["warehouses", "flood_mast", Vector3(-8, 0, -34), 0.0], ["warehouses", "flood_mast", Vector3(8, 0, 34), 0.0], ["warehouses", "flood_mast", Vector3(-22, 0, 4), 0.0],
+	["warehouses", "lorry_a", Vector3(-48, 0, -23), 180.0], ["warehouses", "lorry_b", Vector3(-38, 0, -22), 176.0], ["warehouses", "lorry_b", Vector3(46, 0, -28), 183.0],
+	["warehouses", "lorry_a", Vector3(-34, 0, 62), 178.0], ["warehouses", "box_truck", Vector3(12, 0, -6), 62.0], ["warehouses", "lorry_a", Vector3(-14, 0, 12), 25.0],
+	["warehouses", "forklift", Vector3(-22, 0, -20), 70.0], ["warehouses", "forklift", Vector3(28, 0, 24), 250.0],
+	["docks", "flood_mast", Vector3(-10, 0, -22), 0.0], ["docks", "flood_mast", Vector3(12, 0, 46), 0.0],
+	["docks", "lorry_b", Vector3(-52, 0, -24), 182.0], ["docks", "lorry_a", Vector3(-38, 0, -22), 177.0], ["docks", "box_truck", Vector3(16, 0, -8), 115.0],
+	["docks", "box_truck", Vector3(-34, 0, 22), 80.0], ["docks", "lorry_a", Vector3(56, 0, 14), 12.0], ["docks", "forklift", Vector3(-18, 0, -30), 300.0], ["docks", "forklift", Vector3(28, 0, 34), 140.0]]
+## Container blocks in the other two yards: [sector, middle, long side along x?, how many end to end].
+const CARGO := [["docks", Vector3(-60, 0, 8), true, 3], ["docks", Vector3(-12, 0, 6), true, 2], ["docks", Vector3(42, 0, -16), false, 2], ["docks", Vector3(-56, 0, 40), true, 3],
+	["docks", Vector3(-8, 0, 32), false, 2], ["docks", Vector3(60, 0, 40), true, 2], ["docks", Vector3(4, 0, -40), false, 2],
+	["docks", Vector3(-30, 0, -6), false, 2], ["docks", Vector3(-66, 0, -12), true, 2], ["docks", Vector3(24, 0, 12), true, 3], ["docks", Vector3(-34, 0, 44), true, 2],
+	["warehouses", Vector3(-6, 0, -12), true, 2], ["warehouses", Vector3(-58, 0, 6), true, 3], ["warehouses", Vector3(36, 0, 4), true, 3], ["warehouses", Vector3(2, 0, 52), false, 2],
+	["warehouses", Vector3(4, 0, -58), false, 2], ["warehouses", Vector3(-36, 0, -8), true, 2], ["warehouses", Vector3(-24, 0, 24), true, 2],
+	["warehouses", Vector3(-62, 0, -26), false, 2], ["warehouses", Vector3(24, 0, -24), false, 2], ["warehouses", Vector3(58, 0, 14), true, 2], ["warehouses", Vector3(62, 0, -8), false, 2]]
+const CARGO_COLOURS := ["container_red", "container_blue", "container_green"]
+var cargo: Array = []                ## the added containers: {sector, pos, turned, high}
+var port: Array = []                 ## what was placed: {sector, id, pos, yaw}
+
+
+func _port() -> void:
+	var points: Array = extraction_points.values() + payphones + INSERTIONS
+	for lp: Dictionary in loot_points:
+		points.append(lp.pos)
+	for l in ladders:
+		points.append(l.position)
+	for v: Dictionary in vaults:
+		points.append(v.front)
+	_cargo(points)
+	for spot: Array in PORT:
+		var basis := Basis(Vector3.UP, deg_to_rad(spot[3]))
+		for step: Vector2 in [Vector2.ZERO, Vector2(3, 0), Vector2(-3, 0), Vector2(0, 2.5), Vector2(0, -2.5), Vector2(6, 0), Vector2(-6, 0), Vector2(0, 5), Vector2(0, -5)]:
+			var at := sector_center(spot[0]) + (spot[2] as Vector3) + Vector3(step.x, 0, step.y)
+			if not _port_room(spot[1], at, basis, points):
+				continue
+			for b: Array in PortParts.BODIES[spot[1]]:
+				_batch.box(spot[0], at + basis * (b[0] as Vector3), b[1], GreyboxBatch.HIDDEN + "crate" if palette.realistic else "car", Vector3(0, spot[3], 0))
+			port.append({"sector": spot[0], "id": spot[1], "pos": at, "yaw": deg_to_rad(spot[3])})
+			if palette.realistic:
+				models.append({"sector": spot[0], "id": spot[1], "xf": Transform3D(basis, at)})
+				if spot[1] == "flood_mast":
+					_flood_light(spot[0], at)
+			break
+
+
+## More containers (L-518): the yard's loose ones grow into proper blocks, end to end and two deep, some two high, and
+## the Docks and Warehouses get blocks of their own. The lanes between the rows stay open for trucks and people.
+func _cargo(points: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _rng.seed ^ 0x5C4A
+	var c := sector_center("containers")
+	var first: Array = []
+	for f: Dictionary in _batch.footprints:
+		var r: Rect2 = f.rect
+		if f.chunk == "containers" and absf(r.size.x - 6.0) < 0.1 and absf(r.size.y - 2.4) < 0.1 and f.top < 3.0:
+			first.append(Vector3(r.get_center().x, 0, r.get_center().y))
+	for p: Vector3 in first:
+		if rng.randf() < 0.75:                                     # behind it, back to back (loot and ladders are in front)
+			_container("containers", p + Vector3(0, 0, -2.46), false, rng, points)
+		if rng.randf() < 0.7 and absf(p.x + 6.06 - c.x) < 84.0:   # end to end
+			_container("containers", p + Vector3(6.06, 0, 0), false, rng, points)
+			if rng.randf() < 0.7:
+				_container("containers", p + Vector3(6.06, 0, -2.46), false, rng, points)
+	for b: Array in CARGO:
+		var along := Vector3(6.06, 0, 0) if b[2] else Vector3(0, 0, 6.06)
+		var across := Vector3(0, 0, 2.46) if b[2] else Vector3(2.46, 0, 0)
+		for i in int(b[3]):
+			for j in 2:
+				_container(b[0], sector_center(b[0]) + (b[1] as Vector3) + along * (i - (int(b[3]) - 1) * 0.5) + across * (j - 0.5), not b[2], rng, points)
+
+
+func _container(sector: String, at: Vector3, turned: bool, rng: RandomNumberGenerator, points: Array) -> void:
+	var size := Vector3(2.4, 2.6, 6.0) if turned else Vector3(6.0, 2.6, 2.4)
+	var k := rng.randi()
+	var two := rng.randf() < 0.35
+	var r := Rect2(at.x - size.x * 0.5, at.z - size.z * 0.5, size.x, size.z)
+	for f: Dictionary in _batch.footprints:
+		if f.chunk == "ground" or f.top <= 0.2:
+			continue
+		var box: Rect2 = f.rect                                     # flush with other containers, clear of all else
+		var other := absf(maxf(box.size.x, box.size.y) - 6.0) < 0.1 and absf(minf(box.size.x, box.size.y) - 2.4) < 0.1
+		if r.grow(0.02 if other else 1.4).intersects(box):
+			return
+	for p: Vector3 in points:
+		if r.grow(0.9).has_point(Vector2(p.x, p.z)):
+			return
+	for level in (2 if two else 1):
+		var paint: String = CARGO_COLOURS[(k + level) % 3]
+		var p := at + Vector3(0, 1.3 + 2.6 * level, 0)
+		_batch.box(sector, p, size, paint)
+		if palette.realistic:
+			_container_frame(p, turned, paint, (k + level) % 4, sector)
+	cargo.append({"sector": sector, "pos": at, "turned": turned, "high": 2 if two else 1})
+
+
+## Room for `id` at `at`: 1.2 m clear of every solid box, 1.6 m of loot, ladders and the like.
+func _port_room(id: String, at: Vector3, basis: Basis, points: Array) -> bool:
+	for b: Array in PortParts.BODIES[id]:
+		var ab := Transform3D(basis, at + basis * (b[0] as Vector3)) * AABB((b[1] as Vector3) * -0.5, b[1])
+		var r := Rect2(ab.position.x, ab.position.z, ab.size.x, ab.size.z)
+		for f: Dictionary in _batch.footprints:
+			if f.chunk != "ground" and f.top > 0.2 and r.grow(1.2).intersects(f.rect):
+				return false
+		for p: Vector3 in points:
+			if r.grow(1.6).has_point(Vector2(p.x, p.z)):
+				return false
+	return true
+
+
+## The mast's light: one wide spot straight down (spots have their own slots on the phone, so no street lamp is lost).
+func _flood_light(sector: String, at: Vector3) -> void:
+	var l := SpotLight3D.new()
+	l.position = at + Vector3(0, PortParts.MAST_H - 0.6, 0)
+	l.rotation_degrees.x = -90.0
+	l.light_color = Color(1.0, 0.94, 0.82)
+	l.light_energy = 42.0
+	l.set_meta("shine", 5.0)                   # what the puddles mirror: a lamp, not a searchlight
+	l.spot_range = 34.0
+	l.spot_angle = 58.0
+	l.spot_attenuation = 0.8
+	add_child(l)
+	sector_lights[sector].append(l)
 
 
 ## Vehicles (SYS-W12 part 2, D-1161): one of each model parked at a road edge a short run from an insertion point,
@@ -920,9 +1053,9 @@ func _containers(c: Vector3) -> void:
 	_lamp(c + Vector3(0, 0, 0), Color("ffd27a"), "containers")
 
 
-func _container_frame(p: Vector3, turned: bool, material: String, k: int) -> void:
+func _container_frame(p: Vector3, turned: bool, material: String, k: int, sector := "containers") -> void:
 	var yaw := (PI * 0.5 if turned else 0.0) + (PI if k % 2 == 1 else 0.0)   # doors face either way
-	models.append({"sector": "containers", "id": "container_frame_" + material.trim_prefix("container_"),
+	models.append({"sector": sector, "id": "container_frame_" + material.trim_prefix("container_"),
 		"xf": Transform3D(Basis(Vector3.UP, yaw), p)})
 
 

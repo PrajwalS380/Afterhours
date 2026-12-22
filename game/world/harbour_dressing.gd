@@ -9,8 +9,6 @@ extends RefCounted
 ##     never in open play space, so phones and the game server still agree on every wall.
 ##   • A missing asset file is skipped, never an error.
 
-const CONTAINER_PAINT := {"container_red": Color("8c3b2e"), "container_blue": Color("27384f"), "container_green": Color("2f5f5c")}
-
 var _d := DocksDressing.new()
 
 
@@ -21,11 +19,8 @@ static func materials(batch: GreyboxBatch) -> void:
 	var put := func(chunk: String, kind: String, m: Material) -> void:
 		if m:
 			batch.set_chunk_material(chunk, kind, m)
-	# The yard: every box is a shipping container in its own paint over the photoscanned steel; the crane is old rusty
+	# The yard: every box is a shipping container in our own pressed steel (corrugated.gdshader, D-1566); the crane is old rusty
 	# green steel; the ground pieces between stacks stay the procedural wet road (it mirrors the lamps).
-	for kind in CONTAINER_PAINT:
-		put.call("containers", kind, h._d.surface("container_side", 0.4, {"wetness": 0.6, "metal": 0.45,
-			"tint": CONTAINER_PAINT[kind], "tint_amount": 0.7, "brightness": 1.8}))
 	put.call("containers", "crane", h._d.surface("green_metal_rust", 0.25, {"wetness": 0.6, "metal": 0.7,
 		"tint": Color("b8862b"), "tint_amount": 0.55}))
 	# The Fish Market hall: stained concrete walls under its cold lamp. (Its roof is a "floor" box, so the floor

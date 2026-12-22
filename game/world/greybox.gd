@@ -210,9 +210,9 @@ func _real_material(kind: String) -> Material:
 			var paint := NightKit.plaster(Color("6e9089") if kind == "shop_a" else Color("a08a5c"), 0.0, 0.25, 1.0)
 			paint.set_shader_parameter("room_h", 99.0)   # outside: no ceiling stain band on the upper floors
 			return paint
-		"container_red": return _metal(Color("8c3b2e"), 0.55)
-		"container_blue": return _metal(Color("27384f"), 0.4)
-		"container_green": return _metal(Color("2f5f5c"), 0.45)
+		"container_red": return _metal(Color("a4553a"), 0.4)
+		"container_blue": return _metal(Color("3f648c"), 0.3)
+		"container_green": return _metal(Color("3f807a"), 0.32)
 		"crane": return _metal(Color("b8862b"), 0.6)
 		"wet_tile":   # the fish hall (D-1491): small grey tiles, hosed down, water standing in the low spots
 			var wt := _concrete(Color("5f6461"), 0.15)

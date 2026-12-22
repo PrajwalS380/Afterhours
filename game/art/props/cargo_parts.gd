@@ -164,7 +164,7 @@ static func _tarp(k: PartKit) -> void:
 ## The steel frame and doors laid over a 6.0 × 2.6 × 2.4 m container box (D-1241). Unit frame: the box's centre,
 ## x along its length, doors at +x. Ids "container_frame_red" / "_blue" / "_green" (the frame is painted to match).
 const CONTAINER := Vector3(6.0, 2.6, 2.4)
-const CONTAINER_PAINT := {"red": Color(0.15, 0.06, 0.025), "blue": Color(0.02, 0.04, 0.09), "green": Color(0.025, 0.11, 0.1)}
+const CONTAINER_PAINT := {"red": Color(0.3, 0.1, 0.05), "blue": Color(0.05, 0.12, 0.23), "green": Color(0.05, 0.2, 0.18)}
 
 
 static func is_container(id: String) -> bool:
@@ -172,7 +172,7 @@ static func is_container(id: String) -> bool:
 
 
 static func container_frame(k: PartKit, id: String) -> void:
-	var paint: Color = (CONTAINER_PAINT.get(id.trim_prefix("container_frame_"), Color(0.2, 0.2, 0.2)) as Color).lerp(Color(0.06, 0.06, 0.055), 0.4)
+	var paint: Color = (CONTAINER_PAINT.get(id.trim_prefix("container_frame_"), Color(0.2, 0.2, 0.2)) as Color).lerp(Color(0.06, 0.06, 0.055), 0.2)
 	var h := CONTAINER * 0.5
 	var o := 0.012                                         # how far the frame stands proud of the box faces
 	var post := paint.darkened(0.15)
