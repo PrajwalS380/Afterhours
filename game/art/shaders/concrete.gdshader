@@ -5,6 +5,7 @@ uniform vec3 base_color : source_color = vec3(0.26, 0.26, 0.27);
 uniform float slab = 1.2;
 uniform bool polished = false;     // an indoor red-oxide / IPS floor (D-1370): seamless, glossy, worn duller and lighter
 uniform bool mosaic = false;       // D-1533: an old flat's mosaic (terrazzo) tiles: marble chips set in grey cement, polished, no puddles
+uniform bool indoor = false;          // D-1576: under a roof: no rain puddles, old oil stains and scuffs instead
 uniform sampler2D grain_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
 // D-1492: what a puddle mirrors, faked (the phone renderer has no screen-space reflections): the sky's glow by
 // Fresnel, and the lit windows of the blocks all round as soft warm and white dots low in the reflection, wobbling
@@ -60,6 +61,13 @@ void fragment() {
 		float crack = smoothstep(0.012, 0.0, abs(texture(grain_noise, p * 0.05).r - 0.5)) * 0.35;
 		ALBEDO = base_color * (0.9 + 0.2 * grain) * mix(1.0, 1.22, wear) * (1.0 - crack);
 		ROUGHNESS = mix(0.22, 0.55, wear);
+	} else if (indoor) {
+		float blot = texture(grain_noise, p * 0.052 + 1.9).r;
+		float oil = smoothstep(0.62, 0.72, blot) * (0.6 + 0.4 * grain);
+		float scuff = smoothstep(0.62, 0.9, texture(grain_noise, vec2(p.x * 0.9, p.y * 0.12)).r) * 0.12;
+		ALBEDO = base_color * (0.8 + 0.4 * grain) * mix(1.0, 0.82, stain) * mix(1.0, 0.5, joint) * mix(1.0, 0.5, oil) * (1.0 + scuff);
+		ROUGHNESS = mix(0.72, 0.34, oil) - 0.1 * scuff;
+		SPECULAR = 0.5;
 	} else {
 		// D-1485: puddles, not black blotches. Standing water gathers in a few soft, broad hollows (the noise at a
 		// low frequency); it darkens the concrete and is nearly a mirror, with a damp darker ring round it, and the

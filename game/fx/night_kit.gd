@@ -188,6 +188,13 @@ static func concrete(color: Color) -> ShaderMaterial:
 	return m
 
 
+## Concrete under a roof: no puddles (D-1576).
+static func dry_concrete(color: Color) -> ShaderMaterial:
+	var m := concrete(color)
+	m.set_shader_parameter("indoor", true)
+	return m
+
+
 static func rain_glass() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = GLASS

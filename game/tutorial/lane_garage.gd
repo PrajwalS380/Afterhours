@@ -674,6 +674,7 @@ func _build_lane() -> void:
 	_prop("tube_batten", Vector3(-3.0, 2.88, -11.0), PI * 0.5, HideoutRoom.tube_batten)
 	_prop("chawl_door", Vector3(-3.0, 0.12, -11.0), PI * 0.5, chawl_door)
 	_prop("meter_board", Vector3(-3.0, 1.55, -12.3), PI * 0.5, meter_board)
+	_fill_lane()
 	NightKit.set_road_lights(_road_mat, _lamps)
 
 	_build_footprints()
@@ -681,6 +682,55 @@ func _build_lane() -> void:
 	_build_cart()
 	_build_wall_and_shutter()
 	_build_dog()
+
+
+## The godown side of the lane and what people leave out (D-1575): goods doors with a lamp over each, monsoon
+## tarpaulins overhead, a bicycle and sacks against the walls. All of it hugs the walls: the walk and the hiding
+## places are as they were.
+func _fill_lane() -> void:
+	var at := 0
+	for z: float in [-10.6, -26.8]:
+		_prop("goods_door_%d" % at, Vector3(3.0, 0.12, z), -PI * 0.5, GarageParts.goods_door.bind(["7", "9"][at]))
+		at += 1
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color(1.0, 0.78, 0.48)
+		lamp.light_energy = 1.7
+		lamp.omni_range = 5.5
+		lamp.position = Vector3(2.4, 3.1, z)
+		add_child(lamp)
+	_prop("tarp_a", Vector3(0, 4.7, -7.6), 0.0, GarageParts.tarp.bind(6.0, Color(0.05, 0.16, 0.36)))
+	_prop("tarp_b", Vector3(0, 5.0, -29.6), 0.0, GarageParts.tarp.bind(6.0, Color(0.36, 0.26, 0.06)))
+	_prop("bicycle", Vector3(-3.0, 0.12, -7.6), PI * 0.5, GarageParts.bicycle)
+	_hide_look(_solid("bicycle_box", Vector3(-2.78, 0.55, -7.6), Vector3(0.4, 0.9, 1.7), null))
+
+
+## Fills the garage's walls (D-1575); each thing stands on a plain box. Nothing new in the middle, where the fight is.
+func _fill_garage() -> void:
+	for thing: Array in [["tyre_rack", Vector3(6.0, 0, -68.6), -PI * 0.5, GarageParts.tyre_rack, Vector3(2.5, 1.9, 0.7)],
+			["parts_shelf", Vector3(-6.0, 0, -66.6), PI * 0.5, GarageParts.parts_shelf, Vector3(2.4, 2.2, 0.5)],
+			["gas_trolley", Vector3(6.0, 0, -65.6), -PI * 0.5, GarageParts.gas_trolley, Vector3(0.7, 1.4, 0.45)],
+			["tool_board", Vector3(-6.0, 1.95, -71.0), PI * 0.5, GarageParts.tool_board, Vector3.ZERO],
+			["hoist", Vector3(0.2, 0, -76.6), 0.0, GarageParts.hoist, Vector3(1.0, 1.8, 1.5)]]:
+		_prop("garage_" + thing[0], thing[1], thing[2], thing[3])
+		var s: Vector3 = thing[4]
+		if s != Vector3.ZERO:
+			var out := Basis(Vector3.UP, thing[2]) * Vector3(0, 0, 0.1 if thing[0] == "hoist" else s.z * 0.5)
+			_hide_look(_solid("garage_%s_box" % thing[0], thing[1] + out + Vector3(0, s.y * 0.5, 0), s, null, Vector3(0, rad_to_deg(thing[2]), 0)))
+	# Walls painted blue to shoulder height with a cream line, as every workshop has, and steel beams under the slab.
+	var dado := NightKit.plaster(Color(0.13, 0.25, 0.3), 0.0, 0.16)
+	var line := NightKit.paint(Color(0.6, 0.55, 0.42), 0.6)
+	var mid := (GARAGE_Z + GARAGE_BACK) / 2.0
+	var depth := GARAGE_Z - GARAGE_BACK - 0.4
+	for s: float in [-1.0, 1.0]:
+		_deco(_box_mesh(Vector3(0.012, 1.4, depth)), dado, Vector3(s * 5.996, 0.7, mid))
+		_deco(_box_mesh(Vector3(0.014, 0.05, depth)), line, Vector3(s * 5.996, 1.42, mid))
+	_deco(_box_mesh(Vector3(9.0, 1.4, 0.012)), dado, Vector3(1.7, 0.7, GARAGE_BACK + 0.204))
+	_deco(_box_mesh(Vector3(9.0, 0.05, 0.014)), line, Vector3(1.7, 1.42, GARAGE_BACK + 0.204))
+	var steel := NightKit.paint(Color(0.2, 0.12, 0.08), 0.6, 0.4)
+	for i in 5:
+		for y: float in [4.68, 4.96]:
+			_deco(_box_mesh(Vector3(12.0, 0.03, 0.2)), steel, Vector3(0, y, GARAGE_Z - 2.4 - i * 4.4))
+		_deco(_box_mesh(Vector3(12.0, 0.26, 0.02)), steel, Vector3(0, 4.82, GARAGE_Z - 2.4 - i * 4.4))
 
 
 ## The chawl backs along the left of the lane (D-1397): a two-storey plaster face with concrete floor bands, blind
@@ -1216,14 +1266,20 @@ func _build_road() -> void:
 		var car := Node3D.new()
 		car.position = Vector3(-26.0 if i == 0 else 26.0, 0, mid + (2.6 if i == 0 else -2.6))
 		add_child(car)
-		var body_col: Color = [Color(0.65, 0.62, 0.15), Color(0.12, 0.13, 0.16)][i]
-		NightKit.mesh(car, _box_mesh(Vector3(4.2, 0.75, 1.75)), NightKit.paint(body_col, 0.3, 0.6), Vector3(0, 0.6, 0))
-		NightKit.mesh(car, _box_mesh(Vector3(2.2, 0.55, 1.6)), NightKit.paint(Color(0.05, 0.06, 0.07), 0.1, 0.4),
-			Vector3(-0.2, 1.22, 0))
 		var dir := 1.0 if i == 0 else -1.0
-		for s in [-0.6, 0.6]:
-			NightKit.mesh(car, _box_mesh(Vector3(0.05, 0.12, 0.3)), NightKit.glow_mat(Color(1, 0.95, 0.85), 8.0),
-				Vector3(2.1 * dir, 0.65, s))
+		var look := MeshInstance3D.new()                       # D-1575: the city's real cars (they were plain boxes)
+		look.name = "CarLook"
+		look.mesh = ParkedCars.mesh(["car_dabba_cream", "car_saranga_silver"][i])
+		look.rotation.y = -PI * 0.5 * dir
+		car.add_child(look)
+		var nose := look.mesh.get_aabb().position.z
+		var tail := look.mesh.get_aabb().end.z
+		for s: float in [-0.6, 0.6]:
+			var lit := SphereMesh.new()
+			lit.radius = 0.085
+			lit.height = 0.17
+			NightKit.mesh(car, lit, NightKit.glow_mat(Color(1, 0.95, 0.85), 8.0), Vector3(-(nose + 0.07) * dir, 0.68, s))
+			NightKit.mesh(car, _box_mesh(Vector3(0.03, 0.08, 0.2)), NightKit.glow_mat(Color(1.0, 0.08, 0.04), 2.5), Vector3(-(tail - 0.01) * dir, 0.75, s))
 		var beam := SpotLight3D.new()
 		beam.light_color = Color(1, 0.95, 0.85)
 		beam.light_energy = 6.0
@@ -1255,8 +1311,8 @@ func _tick_cars(dt: float) -> void:
 # ---------------------------------------------------------------- world: the garage
 
 func _build_garage() -> void:
-	var wall := NightKit.plaster(Color(0.44, 0.43, 0.4), 0.0, 0.6)
-	var conc := NightKit.concrete(Color(0.27, 0.27, 0.26))
+	var wall := NightKit.plaster(Color(0.44, 0.43, 0.4), 0.0, 0.25)
+	var conc := NightKit.dry_concrete(Color(0.27, 0.27, 0.26))
 	var depth := GARAGE_Z - GARAGE_BACK
 	var mid := (GARAGE_Z + GARAGE_BACK) / 2.0
 	_solid("garage_l", Vector3(-6.2, 2.5, mid), Vector3(0.4, 5.0, depth), wall)
@@ -1267,7 +1323,7 @@ func _build_garage() -> void:
 	_solid("garage_back_r", Vector3(1.0, 2.5, GARAGE_BACK), Vector3(10.4, 5.0, 0.4), wall)
 	_solid("garage_back_l", Vector3(-5.7, 2.5, GARAGE_BACK), Vector3(1.0, 5.0, 0.4), wall)
 	_solid("garage_roof", Vector3(0, 5.2, mid), Vector3(12.8, 0.4, depth + 0.4), conc)
-	_solid("garage_floor", Vector3(0, 0.01, mid), Vector3(12.0, 0.02, depth), NightKit.concrete(Color(0.22, 0.22, 0.21)))
+	_solid("garage_floor", Vector3(0, 0.01, mid), Vector3(12.0, 0.02, depth), NightKit.dry_concrete(Color(0.22, 0.22, 0.21)))
 	# Back door (opens once the fight is over).
 	_back_door = _solid("back_door", Vector3(-4.0, 1.2, GARAGE_BACK), Vector3(2.0, 2.4, 0.3),
 		NightKit.paint(Color(0.2, 0.32, 0.3), 0.5, 0.5))
@@ -1298,6 +1354,7 @@ func _build_garage() -> void:
 		_prop("garage_drum_%d" % i, Vector3(p.x, 0, p.z), i * 1.3, oil_drum.bind(drum_paint[i], i))
 	_hide_look(_solid("bench", Vector3(-5.4, 0.45, -71.0), Vector3(1.0, 0.9, 3.0), NightKit.paint(Color(0.3, 0.24, 0.18), 0.8)))
 	_prop("garage_bench", Vector3(-5.4, 0, -71.0), 0.0, workbench)
+	_fill_garage()
 	# The stash: a loose panel in the back-right corner.
 	_stash_panel = _deco(_box_mesh(Vector3(1.0, 1.2, 0.05)), NightKit.paint(Color(0.38, 0.38, 0.35), 0.6, 0.3),
 		STASH + Vector3(0.0, 0.8, -2.0 + 0.95), Vector3(0, 0, 6))

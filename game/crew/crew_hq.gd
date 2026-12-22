@@ -72,7 +72,7 @@ func _build() -> void:
 	var hz := r.z / 2.0
 	var big := level >= 2
 	# Shell: oil-stained concrete floor, brick (or plastered block, bigger levels) walls, corrugated roof sheets.
-	_add(_box(Vector3(r.x, 0.1, r.z)), NightKit.concrete(Color(0.3, 0.3, 0.3) if not big else Color(0.4, 0.4, 0.42)), Vector3(0, -0.05, 0))
+	_add(_box(Vector3(r.x, 0.1, r.z)), NightKit.dry_concrete(Color(0.3, 0.3, 0.3) if not big else Color(0.4, 0.4, 0.42)), Vector3(0, -0.05, 0))
 	var wall: Material = NightKit.brick(Color(0.42, 0.24, 0.17), 0.0, false) if not big else NightKit.plaster(Color(0.62, 0.64, 0.6), 0.0, 0.15)
 	_add(_box(Vector3(r.x, r.y, 0.2)), wall, Vector3(0, r.y / 2.0, -hz))
 	_add(_box(Vector3(0.2, r.y, r.z)), wall, Vector3(-hx, r.y / 2.0, 0))
