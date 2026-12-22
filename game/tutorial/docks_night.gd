@@ -677,7 +677,7 @@ func _tick_dawn(dt: float) -> void:
 	for i in _city_lights.size():
 		_city_lights[i].visible = i >= out
 	for i in _skyline.size():
-		_skyline[i].set_shader_parameter("lit_energy", 0.35 if i + _city_lights.size() >= out else 0.0)
+		_skyline[i].set_shader_parameter("lit_energy", 1.0 if i + _city_lights.size() >= out else 0.0)
 	if _dawn_cam and _boat:
 		var from := _boat.global_position + Vector3(1.8, 2.3, 4.2)   # at the stern, looking back at the city
 		var drift := 0.0 if reduced else _dawn_t * 0.06
@@ -1028,13 +1028,13 @@ func _sector(sector: String, light: Variant, glow: StandardMaterial3D = null) ->
 
 ## A high-mast yard light: a tall pole with a sodium head, its halo and lit rain (container yards, ports).
 func _mast(pos: Vector3, sector: String) -> void:
-	var lamp := NightKit.street_lamp(self, pos, NightKit.SODIUM, 14.0, 1.0, 0.8)
+	var lamp := NightKit.street_lamp(self, pos, PortView.FLOOD, 14.0, 1.0, 0.8)   # D-1591: white, so paint keeps its colours
 	(lamp.light as OmniLight3D).omni_range = 26.0
 	(lamp.light as OmniLight3D).light_energy = 3.2
 	lamp.light.shadow_enabled = bool(Graphics.profile().get("shadows", false))
 	_sector(sector, lamp, lamp.head)
 	var flood := SpotLight3D.new()           # high masts are floodlights: most of the light goes down
-	flood.light_color = NightKit.SODIUM
+	flood.light_color = PortView.FLOOD
 	flood.light_energy = 7.0
 	flood.spot_range = 34.0
 	flood.spot_angle = 58.0
@@ -1064,18 +1064,17 @@ func _build_environment() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(600, 600)
 	water.mesh = plane
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.015, 0.02, 0.025)
-	wm.roughness = 0.06
-	wm.metallic = 0.2
-	wm.metallic_specular = 0.8
+	var wm := ShaderMaterial.new()   # D-1591: the harbour's own water: wind waves and the sky's glow in them
+	wm.shader = preload("res://game/art/shaders/harbour_water.gdshader")
+	wm.set_shader_parameter("wave_noise", NightKit.noise(0.02, 256))
 	water.material_override = wm
 	water.position = Vector3(0, WATER_Y, -100)
 	add_child(water)
 
 
 func _build_road() -> void:
-	_road_mat = NightKit.wet_road(0.65)
+	_road_mat = NightKit.wet_road(0.66)
+	_road_mat.set_shader_parameter("base_color", Color(0.18, 0.18, 0.18))   # D-1591: old grey concrete, not brown mud
 	# D-1458: the road stops at the sea wall, so the bay comes right up to it; the yard keeps its full width.
 	_solid("ground", Vector3(-8.75, -0.5, -18.0), Vector3(32.5, 1, 44), _road_mat)
 	_solid("ground_yard", Vector3(0, -0.5, -70.0), Vector3(50, 1, 60), _road_mat)
@@ -1145,8 +1144,8 @@ func _container(pos: Vector3, long_x: bool, color: Color, forty := true, high :=
 
 
 func _build_yard() -> void:
-	var palette := [Color(0.55, 0.12, 0.08), Color(0.08, 0.25, 0.45), Color(0.15, 0.36, 0.2), Color(0.6, 0.42, 0.1),
-		Color(0.35, 0.35, 0.36), Color(0.45, 0.2, 0.35)]
+	var palette := [Color(0.52, 0.25, 0.17), Color(0.08, 0.25, 0.45), Color(0.15, 0.36, 0.2), Color(0.6, 0.42, 0.1),
+		Color(0.45, 0.46, 0.46), Color(0.3, 0.42, 0.44)]
 	var conc := NightKit.concrete(Color(0.3, 0.3, 0.29))
 	_solid("yard_wall_l", Vector3(-24.0, 2.0, -73.0), Vector3(1.0, 4.0, 54.0), conc)
 	_solid("yard_wall_r", Vector3(24.0, 2.0, -73.0), Vector3(1.0, 4.0, 54.0), conc)
@@ -1269,16 +1268,7 @@ func _build_jetty() -> void:
 func _build_city() -> void:
 	var details := IntroSeed.details(IntroSeed.local_seed())
 	var order: Array = details.get("blackout", range(IntroSeed.BLOCKS))
-	for k in IntroSeed.BLOCKS:
-		var i: int = order[k]
-		var h := 18.0 + float((i * 37) % 23)
-		var m := NightKit.brick(Color(0.22, 0.17, 0.15), 0.4)
-		var block := MeshInstance3D.new()
-		block.mesh = _box(Vector3(14.0, h, 12.0))
-		block.material_override = m
-		block.position = Vector3(-56.0 + i * 15.0, h / 2.0, 40.0 + (i % 3) * 9.0)
-		add_child(block)
-		_skyline.append(m)
+	_skyline = DocksView.dress(self, order)   # D-1591: real streets, a ship at berth, the far shore, ground paint
 	for k in 10:     # far streetlights and signs that go out one by one at dawn
 		var g := MeshInstance3D.new()
 		g.mesh = _box(Vector3(0.6, 0.4, 0.2))

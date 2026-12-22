@@ -4,6 +4,8 @@
 // ones, curtains, damp and patched paint. kind 2: the small windows and doors of the low trackside houses.
 shader_type spatial;
 
+uniform float lit_energy = 1.0;       // 0 = this part of town has lost its power (D-1591)
+
 varying vec3 wpos;
 varying vec3 wnrm;
 varying flat vec2 kind;
@@ -30,7 +32,7 @@ void fragment() {
 	ROUGHNESS = 0.85;
 	if (kind.x < 0.5) {
 		ALBEDO = paint;
-		EMISSION = paint * COLOR.a * 2.2 + paint * 0.02;
+		EMISSION = paint * COLOR.a * 2.2 * lit_energy + paint * 0.02;
 	} else {
 		bool small = kind.x > 1.5;
 		vec2 cell = small ? vec2(2.2, 2.7) : vec2(2.6, 3.1);
@@ -68,6 +70,6 @@ void fragment() {
 		vec3 glass = vec3(0.02, 0.025, 0.035);
 		ALBEDO = mix(col, glass, pane);
 		ROUGHNESS = mix(0.88, 0.15, pane);
-		EMISSION = room * tone * lit * pane * (1.0 - bars * 0.8) * 1.15 + col * 0.03 * (1.0 - pane) + vec3(0.012, 0.015, 0.025) * pane * (1.0 - lit);
+		EMISSION = lit_energy * room * tone * lit * pane * (1.0 - bars * 0.8) * 1.15 + col * 0.03 * (1.0 - pane) + vec3(0.012, 0.015, 0.025) * pane * (1.0 - lit);
 	}
 }

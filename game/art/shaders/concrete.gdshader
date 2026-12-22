@@ -26,6 +26,11 @@ void vertex() {
 
 void fragment() {
 	vec2 p = world_pos.xz;
+	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	bool upright = abs(wn.y) < 0.5;                      // D-1591: a wall: its pattern runs along and up it, and no water stands on it
+	if (upright) {
+		p = vec2(abs(wn.x) > abs(wn.z) ? world_pos.z : world_pos.x, world_pos.y);
+	}
 	vec2 g = abs(fract(p / slab + 0.5) - 0.5) * slab;   // distance to the nearest joint, m
 	vec2 aa = fwidth(p) + 0.001;
 	float joint = 1.0 - smoothstep(0.004, 0.004 + aa.x, g.x) * smoothstep(0.004, 0.004 + aa.y, g.y);
@@ -75,6 +80,10 @@ void fragment() {
 		float hollow = texture(grain_noise, p * 0.045 + 0.37).r;
 		float puddle = smoothstep(0.665, 0.675, hollow);   // a sharp waterline (a soft one lit up as a bright rim, D-1492)
 		float damp = smoothstep(0.55, 0.66, hollow);
+		if (upright) {
+			puddle = 0.0;
+			damp = smoothstep(0.5, 0.75, texture(grain_noise, vec2(p.x * 0.55, p.y * 0.03)).r);   // rain streaks
+		}
 		vec3 dry = base_color * (0.8 + 0.4 * grain) * mix(1.0, 0.82, stain) * mix(1.0, 0.5, joint);
 		ALBEDO = dry * mix(1.0, 0.8, damp) * mix(1.0, 0.75, puddle);
 		ROUGHNESS = mix(mix(0.62, 0.5, damp) - 0.12 * joint, 0.03, puddle);

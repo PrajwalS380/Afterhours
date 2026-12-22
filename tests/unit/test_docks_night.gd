@@ -219,3 +219,12 @@ func test_first_night_order() -> void:
 	assert_eq(LaneGarage.NEXT, TutorialProgress.DOCKS, "the garage's back door leads to the docks")
 	TutorialProgress.reset()
 	TutorialProgress.path = TutorialProgress.PATH
+
+
+## D-1591: at dawn the town goes dark through its shader, and all the ground paint lies flat.
+func test_the_town_can_lose_its_power() -> void:
+	var sh: Shader = TracksideParts.material().shader
+	assert_true(sh.get_shader_uniform_list().any(func(u: Dictionary) -> bool: return u.name == "lit_energy"), "the town's lights can be put out")
+	var p := DocksView._paint()
+	assert_true(p.mesh.get_aabb().size.y < 0.05 and p.mesh.get_aabb().end.x < 23.5, "flat, inside the yard walls")
+	p.free()

@@ -212,6 +212,7 @@ func _build_cases() -> void:
 			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "Brass" if kind == 0 else "Hulls"
+		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # moved every frame, not per physics tick
 		mi.multimesh = mm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visible = false
