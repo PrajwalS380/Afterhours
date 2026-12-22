@@ -570,6 +570,102 @@ static func letter_runs(text: String) -> Array:
 	return runs
 
 
+## D-1553: the same letters drawn as a signwriter's strokes (centre lines in the font's 5 × 7 cell, y up from the foot),
+## for signs people see up close: the pixel font showed as square blocks. A letter with no strokes falls back to it.
+static func strokes(ch: String) -> Array:
+	match ch:
+		"A": return [_pl([0, 0, 2, 6, 4, 0]), _pl([0.8, 2, 3.2, 2])]
+		"B": return [_pl([0, 0, 0, 6]), _bowl(0, 3.1, 6, 3.7), _bowl(0, 0, 3.1, 4)]
+		"C": return [_arc(2.2, 3, 2.2, 3, 42, 318, 14)]
+		"D": return [_pl([0, 0, 0, 6]), _bowl(0, 0, 6, 4)]
+		"E": return [_pl([4, 6, 0, 6, 0, 0, 4, 0]), _pl([0.5, 3.1, 3.3, 3.1])]
+		"F": return [_pl([4, 6, 0, 6, 0, 0]), _pl([0.5, 3.1, 3.3, 3.1])]
+		"G": return [_arc(2.2, 3, 2.2, 3, 42, 325, 14), _pl([2.6, 2.7, 4.05, 2.7, 4.05, 0.7])]
+		"H": return [_pl([0, 0, 0, 6]), _pl([4, 0, 4, 6]), _pl([0.5, 3.1, 3.5, 3.1])]
+		"I": return [_pl([2, 0, 2, 6])]
+		"J": return [_pl([3.4, 6, 3.4, 1.8]), _arc(1.7, 1.8, 1.7, 1.8, 180, 360, 9)]
+		"K": return [_pl([0, 0, 0, 6]), _pl([3.8, 6, 0.4, 2.6]), _pl([1.5, 3.6, 4, 0])]
+		"L": return [_pl([0, 6, 0, 0, 3.8, 0])]
+		"M": return [_pl([0, 0, 0, 6]), _pl([4, 0, 4, 6]), _pl([0.15, 5.8, 2, 2, 3.85, 5.8])]
+		"N": return [_pl([0, 0, 0, 6]), _pl([4, 0, 4, 6]), _pl([0.15, 5.8, 3.85, 0.2])]
+		"O": return [_arc(2, 3, 2.1, 3, 0, 360, 20)]
+		"P": return [_pl([0, 0, 0, 6]), _bowl(0, 2.7, 6, 3.9)]
+		"R": return [_pl([0, 0, 0, 6]), _bowl(0, 2.7, 6, 3.9), _pl([2, 2.7, 4, 0])]
+		"S": return [_pl([3.8, 5.2, 3.1, 5.85, 2, 6, 0.9, 5.85, 0.25, 5.2, 0.2, 4.4, 0.7, 3.7, 2, 3.15, 3.3, 2.6, 3.85, 1.8,
+				3.8, 0.9, 3.1, 0.2, 2, 0, 0.9, 0.15, 0.1, 0.8])]
+		"T": return [_pl([0, 6, 4, 6]), _pl([2, 0, 2, 5.5])]
+		"U": return [_pl([0, 6, 0, 2, 0.25, 0.95, 0.95, 0.2, 2, 0, 3.05, 0.2, 3.75, 0.95, 4, 2, 4, 6])]
+		"V": return [_pl([0, 6, 2, 0, 4, 6])]
+		"W": return [_pl([0, 6, 0.9, 0, 2, 4, 3.1, 0, 4, 6])]
+		"X": return [_pl([0, 0, 4, 6]), _pl([0, 6, 4, 0])]
+		"Y": return [_pl([0, 6, 2, 3, 4, 6]), _pl([2, 3, 2, 0])]
+		"1": return [_pl([0.9, 4.9, 2.2, 6, 2.2, 0])]
+	return []
+
+
+static func _pl(xy: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in range(0, xy.size(), 2):
+		out.append(Vector2(xy[i], xy[i + 1]))
+	return out
+
+
+static func _arc(cx: float, cy: float, rx: float, ry: float, a0: float, a1: float, n: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in n + 1:
+		var a := deg_to_rad(lerpf(a0, a1, float(i) / n))
+		out.append(Vector2(cx + cos(a) * rx, cy + sin(a) * ry))
+	return out
+
+
+## The bowl of a B, D, P or R: from the stem at `x`, out along the top `y1`, round to `wide` and back along `y0`.
+static func _bowl(x: float, y0: float, y1: float, wide: float) -> PackedVector2Array:
+	var ry := (y1 - y0) * 0.5
+	var rx := minf(ry, wide - x) * (1.0 if y1 - y0 < 4.0 else 0.8)
+	var out := _pl([x, y1])
+	out.append_array(_arc(wide - rx, y0 + ry, rx, ry, 90, -90, 10))
+	out.append(Vector2(x, y0))
+	return out
+
+
+## Letters `text` as flat strokes facing +z: left edge at `at.x`, centred on `at.y`, `px` metres a font cell, strokes
+## `weight` cells wide.
+static func write(k: PartKit, bucket: String, col: Color, text: String, at: Vector3, px: float, weight := 1.1) -> void:
+	var front := func(_p: Vector3) -> Vector3: return Vector3(0, 0, 1)
+	for i in text.length():
+		var o := Vector3(at.x + (i * 6 + 0.5) * px, at.y - 3.0 * px, at.z)
+		var lines := strokes(text[i])
+		if lines.is_empty():
+			for run: Array in letter_runs(text[i]):
+				k.box(bucket, col, o + Vector3((run[0] + run[2] * 0.5 - 0.5) * px, (6 - run[1]) * px, 0), Vector3(run[2] * px * 1.02, px * 1.1, 0.004))
+			continue
+		for li in lines.size():
+			var line: PackedVector2Array = lines[li]
+			var n := line.size()
+			var closed := n > 3 and line[0].distance_to(line[n - 1]) < 0.01
+			var half := weight * 0.5
+			var a := []
+			var b := []
+			for j in n:
+				var d0 := (line[j] - line[j - 1]).normalized() if j > 0 else ((line[0] - line[n - 2]).normalized() if closed else Vector2.ZERO)
+				var d1 := (line[j + 1] - line[j]).normalized() if j < n - 1 else ((line[1] - line[0]).normalized() if closed else Vector2.ZERO)
+				var d := (d0 + d1).normalized()
+				var across := Vector2(-d.y, d.x)
+				var ref := d1 if d0 == Vector2.ZERO else d0
+				var miter := minf(1.0 / maxf(absf(across.dot(Vector2(-ref.y, ref.x))), 0.2), 1.6)
+				var c := line[j]
+				if not closed and j == 0:
+					c -= d1 * half * 0.8                  # the end of the brush stroke
+				elif not closed and j == n - 1:
+					c += d0 * half * 0.8
+				var z := li * 0.0004                     # strokes that cross never share a plane
+				var l := c + across * half * miter
+				var r := c - across * half * miter
+				a.append(o + Vector3(l.x * px, l.y * px, z))
+				b.append(o + Vector3(r.x * px, r.y * px, z))
+			k.grid(bucket, col, [a, b], false, false, front)
+
+
 static func _shop_sign(k: PartKit, n: int) -> void:
 	var spec: Array = SIGNS[n % SIGNS.size()]
 	var text: String = spec[0]
@@ -577,6 +673,7 @@ static func _shop_sign(k: PartKit, n: int) -> void:
 	var ink: Color = spec[2]
 	var mark: String = spec[3]
 	k.custom_mats["flex"] = _glow("flex_%d" % n, back.darkened(0.25), 0.35)
+	k.keep_whole.append("ink")
 	k.custom_mats["ink"] = _glow("ink_%d" % n, ink, 0.9)   # the printed letters glow through the flex, brighter
 	var f := BuildingParts.FACE
 	var w := BuildingParts.DOOR_W + 0.9
@@ -608,14 +705,10 @@ static func _shop_sign(k: PartKit, n: int) -> void:
 	var cols := text.length() * 6 - 1 + (8 if mark != "none" else 0)
 	var px := minf(0.065, (w - 0.3) / cols)
 	var left := -cols * px * 0.5
-	var top := mid.y + 3.5 * px
 	if mark != "none":
 		_sign_mark(k, mark, Vector3(left + 3.0 * px, mid.y, z + 0.006), px)
 		left += 8 * px
-	for run: Array in letter_runs(text):
-		var x0: float = left + (run[0] + run[2] * 0.5) * px
-		var y: float = top - (run[1] + 0.5) * px
-		k.box("ink", Color.WHITE, Vector3(x0, y, z + 0.008), Vector3(run[2] * px + px * 0.12, px * 1.12, 0.01))   # bold
+	write(k, "ink", Color.WHITE, text, Vector3(left, mid.y, z + 0.018), px, 1.25)   # clear of the face: closer flickers from across the street
 
 
 static func _sign_mark(k: PartKit, mark: String, c: Vector3, px: float) -> void:

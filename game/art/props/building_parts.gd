@@ -264,6 +264,16 @@ static func window_extra(pos: Vector3, real: bool) -> String:
 	return ""
 
 
+## D-1553: a first-floor AC unit hangs at a shop board's height. True when the one under the window at `pos` would be in
+## front of a board (it hid half the name). The shop rows of the lanes had this rule (D-1504); these fronts did not.
+static func _over_board(pos: Vector3, boards: Array[Transform3D]) -> bool:
+	for t in boards:
+		var p := t.affine_inverse() * pos
+		if p.y > 2.0 and p.y < 5.0 and absf(p.z) < 0.6 and absf(p.x + 0.38) < (DOOR_W + 0.9) * 0.5 + 0.42:
+			return true
+	return false
+
+
 static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, blinds: Array = [], models: Array = []) -> Array:
 	var b := Batch.new()
 	for o: Dictionary in models:
@@ -271,6 +281,7 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 	for o: Dictionary in openings:
 		var xf := Transform3D(Basis(Vector3.UP, o.yaw), o.pos)
 		b.put(o.get("group", o.sector), window_style(o) if not o.door else door_style(o), xf)
+	var boards: Array[Transform3D] = []
 	# A backlit name board over most shop shutters in the Market, Fish Market and Docks (D-1256).
 	for o: Dictionary in openings:
 		var style: String = o.get("style", "")
@@ -279,6 +290,7 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 			var n := FixtureParts.sign_for(o.pos, o.sector if not o.get("style", "").begins_with("shop") else "")
 			if n >= 0:
 				b.put(o.get("group", o.sector), "shop_sign_%d" % n, Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
+				boards.append(Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
 	for o: Dictionary in blinds:
 		b.put(o.get("group", o.sector), "win_blind", Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
 	# Outdoor AC units under some windows, grilles over some blind ones (D-1252). Never a grille over a window you
@@ -287,6 +299,8 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 		if o.get("door", false):
 			continue
 		var pick := window_extra(o.pos, o.has("door"))
+		if pick == "win_ac" and _over_board(o.pos, boards):
+			continue
 		if pick != "":
 			b.put(o.get("group", o.sector), pick, Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
 	for r: Dictionary in ramps:

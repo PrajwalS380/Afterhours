@@ -561,6 +561,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-510 | Car underside at the right height, with running gear (D-1550). | D-1550 | **done** |
 | L-511 | Road, yards and dark clothes readable at night; real asphalt; steel-grey puddles (D-1551). | D-1551 | **done** |
 | L-512 | Night sea in slate; limewashed hall ceilings (D-1552). | D-1552 | **done** |
+| L-513 | Smooth sign lettering; no AC units over shop boards (D-1553). | D-1553 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -436,3 +436,29 @@ func test_shop_signs_spell_their_names() -> void:
 		assert_true(FixtureParts.is_fixture("shop_sign_%d" % i), "sign %d is a fixture" % i)
 		var mesh := BuildingParts.unit_mesh("shop_sign_%d" % i)
 		assert_true(mesh != null and mesh.get_surface_count() >= 2, "sign %d builds" % i)
+
+
+func test_sign_letters_are_drawn_not_pixels() -> void:
+	# D-1553: every letter on a shop board, the station and the metro has smooth strokes inside its cell, and the
+	# lettering keeps every triangle at any distance.
+	for text: String in ["SODIUM BAY", "BANDAR METRO 1"] + FixtureParts.SIGNS.map(func(s: Array) -> String: return s[0]):
+		for ch in text:
+			if ch == " ":
+				continue
+			var lines := FixtureParts.strokes(ch)
+			assert_true(not lines.is_empty(), "'%s' has strokes" % ch)
+			for line: PackedVector2Array in lines:
+				for p in line:
+					assert_true(p.x > -0.3 and p.x < 4.6 and p.y > -0.1 and p.y < 6.1, "'%s' stays in its cell" % ch)
+	var k := PartKit.new(false)
+	FixtureParts.build(k, "shop_sign_2")
+	assert_true("ink" in k.keep_whole, "lettering is never simplified")
+
+
+func test_no_ac_unit_hangs_over_a_shop_board() -> void:
+	# D-1553: the unit under a first-floor window hangs at the board's height.
+	var boards: Array[Transform3D] = [Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(10, 0, 5))]
+	assert_true(BuildingParts._over_board(Vector3(10, 3.9, 5), boards), "right over the shop")
+	assert_false(BuildingParts._over_board(Vector3(10, 6.9, 5), boards), "a floor higher is clear")
+	assert_false(BuildingParts._over_board(Vector3(10, 3.9, 10), boards), "further along the wall is clear")
+	assert_false(BuildingParts._over_board(Vector3(16, 3.9, 5), boards), "another wall is clear")

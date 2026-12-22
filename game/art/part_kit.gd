@@ -22,6 +22,7 @@ var build_fine := true              ## false on the Low tier: fine parts are ski
 var _stack: Array[Transform3D] = []
 var _st := {}                       ## "bucket" or "bucket+fine" → SurfaceTool
 var custom_mats := {}               ## finish name → Material (own surface), e.g. lamps
+var keep_whole: Array[String] = []   ## buckets never simplified with distance: thin lettering falls apart (D-1553)
 var _fp := Vector4.ZERO             ## current finish: metallic, roughness, clear coat, grain
 
 ## name: [metallic, roughness, clear coat, grain]
@@ -580,7 +581,21 @@ func _mesh_for(fine_layer: bool, lods: bool) -> ArrayMesh:
 		return null
 	if lods:
 		im.generate_lods(25.0, 0.0, [])
+		if not keep_whole.is_empty():
+			im = _without_lods(im)
 	return im.get_mesh()
+
+
+## A copy of `im` with the lower-detail versions of the `keep_whole` surfaces left out (D-1553).
+func _without_lods(im: ImporterMesh) -> ImporterMesh:
+	var out := ImporterMesh.new()
+	for s in im.get_surface_count():
+		var lod := {}
+		if not im.get_surface_name(s) in keep_whole:
+			for l in im.get_surface_lod_count(s):
+				lod[im.get_surface_lod_size(s, l)] = im.get_surface_lod_indices(s, l)
+		out.add_surface(im.get_surface_primitive_type(s), im.get_surface_arrays(s), [], lod, im.get_surface_material(s), im.get_surface_name(s))
+	return out
 
 
 ## The built main mesh on its own (no node, no lower-detail versions): for MultiMesh pools (D-1269).

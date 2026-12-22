@@ -53,11 +53,9 @@ static func _name_box(k: PartKit) -> void:
 
 ## `text` in the sign font, left edge at `at.x`, centred on `at.y`, `px` metres a pixel.
 static func _letters(k: PartKit, text: String, at: Vector3, px: float) -> void:
-	var top := at.y + 3.5 * px
-	for run: Array in FixtureParts.letter_runs(text):
-		var x0: float = at.x + (run[0] + run[2] * 0.5) * px
-		var y: float = top - (run[1] + 0.5) * px
-		k.box("paint", NAVY, Vector3(x0, y, at.z), Vector3(run[2] * px + px * 0.1, px * 1.1, 0.006))
+	if not "paint" in k.keep_whole:
+		k.keep_whole.append("paint")
+	FixtureParts.write(k, "paint", NAVY, text, Vector3(at.x, at.y, at.z + 0.01), px, 1.15)
 
 
 static func _canopy(k: PartKit) -> void:
