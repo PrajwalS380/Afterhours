@@ -11,10 +11,16 @@ static func headless() -> bool:
 
 ## Kalapur's streets over all four walls of a yard that reaches `half` metres from its middle.
 static func town(root: Node3D, half: float) -> void:
+	town_round(root, Vector2(half, half))
+
+
+static func town_round(root: Node3D, half: Vector2) -> void:
 	if headless():
 		return
-	var n := int(ceil((half * 2.0 + 60.0) / TracksideParts.L))
 	for side in 4:
+		var run := half.x if side % 2 == 0 else half.y
+		var dist := half.y if side % 2 == 0 else half.x
+		var n := int(ceil((run * 2.0 + 60.0) / TracksideParts.L))
 		for i in n:
 			var mi := MeshInstance3D.new()
 			mi.name = "Town%d_%d" % [side, i]
@@ -22,7 +28,7 @@ static func town(root: Node3D, half: float) -> void:
 			mi.material_override = TracksideParts.material()
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var b := Basis(Vector3.UP, side * PI * 0.5)
-			mi.transform = Transform3D(b, b * Vector3((i - (n - 1) * 0.5) * TracksideParts.L, 0.5, half - 6.0))
+			mi.transform = Transform3D(b, b * Vector3((i - (n - 1) * 0.5) * TracksideParts.L, 0.5, dist - 6.0))
 			root.add_child(mi)
 
 

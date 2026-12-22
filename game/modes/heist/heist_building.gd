@@ -40,6 +40,13 @@ func place(h: HeistLayout) -> bool:
 
 
 var _frame_xfs: Array[Transform3D] = []
+var furniture := {}                     ## room → what stands in it (HeistRooms.plan, D-1593)
+
+
+## Rooms are drawn furnished on every screen, Low included (the furniture collides, so it must be seen), and are plain
+## boxes on servers.
+func _dressed() -> bool:
+	return DisplayServer.get_name() != "headless"
 
 
 func build(h: HeistLayout, with_nav := true, lights := true) -> bool:
@@ -50,9 +57,16 @@ func build(h: HeistLayout, with_nav := true, lights := true) -> bool:
 	_batch = GreyboxBatch.new(self, palette)
 	_batch.cell_size = 40.0
 	_ground()
+	furniture.clear()
 	for r in cells:
 		_room(r)
+		furniture[r] = HeistRooms.plan(self, r)
+		HeistRooms.add_solids(_batch, furniture[r])
 	_batch.finish()
+	if _dressed():
+		for r in cells:
+			HeistRooms.dress(self, r, furniture[r])
+		HeistFront.dress(self)
 	_frames()
 	if with_nav:
 		_bake()          # before the locked doors: the map knows every doorway, the steel doors only block bodies
@@ -382,7 +396,7 @@ func _ground() -> void:
 	var b := bounds()
 	var c := Vector3((b.position.x + b.size.x * 0.5) * CELL, 0, (b.position.y + b.size.y * 0.5) * CELL)
 	var size := Vector3(b.size.x * CELL + 60.0, 1.0, b.size.y * CELL + 60.0)
-	_batch.box("ground", c + Vector3(0, -0.5, 0), size, "road")
+	_batch.box("ground", c + Vector3(0, -0.5, 0), size, (GreyboxBatch.HIDDEN if _dressed() and palette.realistic else "") + "road")   # drawn in tiles by HeistFront
 	for side in [-1, 1]:   # a low fence around the lot keeps everyone on the map
 		_batch.box("ground", c + Vector3(side * (size.x * 0.5 + 0.5), 2, 0), Vector3(1, 4, size.z), GreyboxBatch.HIDDEN + "wall")
 		_batch.box("ground", c + Vector3(0, 2, side * (size.z * 0.5 + 0.5)), Vector3(size.x, 4, 1), GreyboxBatch.HIDDEN + "wall")
@@ -418,8 +432,9 @@ func _room(r: int) -> void:
 	var rect: Rect2i = cells[r]
 	var c := room_center(r)
 	var size := Vector3(rect.size.x * CELL, 0.2, rect.size.y * CELL)
-	_batch.box("floor", c + Vector3(0, 0.1, 0), size, "safe" if r == layout.vault_room else "tile")
-	_batch.box("roof", c + Vector3(0, WALL_H + 0.15, 0), size + Vector3(0, 0.1, 0), "tower")
+	_batch.box("floor", c + Vector3(0, 0.1, 0), size, (GreyboxBatch.HIDDEN if _dressed() else "") + ("safe" if r == layout.vault_room else "tile"))
+	var open := _dressed() and HeistRooms.is_open(layout.rooms[r])   # a yard or a deck has the sky over it (D-1593)
+	_batch.box("roof", c + Vector3(0, WALL_H + 0.15, 0), size + Vector3(0, 0.1, 0), (GreyboxBatch.HIDDEN if open else "") + "wall")
 	for x in range(rect.position.x, rect.end.x):
 		for y in range(rect.position.y, rect.end.y):
 			var cell := Vector2i(x, y)
@@ -524,34 +539,29 @@ func _lock_doors() -> void:
 			doors["sealed_%d" % e] = _door_block("Shutter%d" % e, entry_door(e), exits[e][1])
 
 
-## One ceiling light per room, coloured by what the room is; signs over the doors read the room's name.
+## A ceiling light over every cell of a room, in the colour of its lamps (D-1593: the vault is lit cold white, not red).
 func _lights() -> void:
 	for r in cells:
-		var col := Color(0.95, 0.9, 0.8)
-		var energy := 1.2
-		if r == layout.vault_room:
-			col = Color(1.0, 0.25, 0.2)
-			energy = 1.6
-		elif r == layout.security_room:
-			col = Color(0.45, 0.7, 1.0)
-		elif layout.restricted.has(r):
-			col = Color(0.85, 0.9, 1.0)
+		var st := HeistRooms.style(layout.rooms[r])
 		var rect: Rect2i = cells[r]
-		palette.light(room_center(r) + Vector3(0, WALL_H - 0.6, 0), col, energy, CELL * maxf(rect.size.x, rect.size.y) * 0.9)
-		var panel := BoxMesh.new()   # the fitting itself: a long diffuser panel under the ceiling
-		panel.size = Vector3(2.4, 0.06, 0.45)
-		NightKit.mesh(self, panel, NightKit.glow_mat(col, 2.2), room_center(r) + Vector3(0, WALL_H - 0.05, 0))
-		var sign := Label3D.new()
-		sign.text = layout.rooms[r].replace("_", " ").to_upper()
-		sign.font_size = 48
-		sign.pixel_size = 0.006
-		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sign.modulate = Color(0.85, 0.9, 1.0, 0.85)
-		sign.position = room_center(r) + Vector3(0, WALL_H - 1.0, 0)
-		add_child(sign)
+		for x in rect.size.x:
+			for y in rect.size.y:
+				var at := cell_center(rect.position + Vector2i(x, y)) + Vector3(0, WALL_H - 0.9, 0)
+				var l := OmniLight3D.new()
+				l.light_color = Color(st.light)
+				l.light_energy = 2.1 if st.ceil != "open" else 1.5
+				l.omni_range = CELL * 0.9
+				l.light_cull_mask = 0xFFFFF & ~HeistRooms.ROOM_LAYERS | HeistRooms.room_layer(r)
+				l.position = at
+				add_child(l)
+		if not _dressed():
+			var panel := BoxMesh.new()
+			panel.size = Vector3(2.4, 0.06, 0.45)
+			NightKit.mesh(self, panel, NightKit.glow_mat(Color(st.light), 2.2), room_center(r) + Vector3(0, WALL_H - 0.05, 0))
 	for e in layout.entries:
 		var lamp_at := entry_outside(e) + Vector3(0, 0, 0)
-		NightKit.street_lamp(self, lamp_at + Vector3(2.0, 0, 0), NightKit.SODIUM, 5.0, 1.0)
+		var lamp := NightKit.street_lamp(self, lamp_at + Vector3(absf(exits[e][1].y), 0, absf(exits[e][1].x)) * 3.4, Color(1.0, 0.78, 0.5), 5.0, 1.0)
+		(lamp.light as Light3D).light_cull_mask = 0xFFFFF & ~HeistRooms.ROOM_LAYERS   # not through the walls
 
 
 func _bake() -> void:

@@ -76,3 +76,29 @@ func test_building_blocks_locked_doors_and_navigates_when_open() -> void:
 	assert_true(b.is_indoors(vault + Vector3(0, 1, 0)))
 	assert_false(b.is_indoors(start))
 	b.queue_free()
+
+
+## D-1593: every room of every layout is furnished, the same way each time, with its doorways and its middle clear.
+func test_rooms_are_furnished_and_walkable() -> void:
+	for h: HeistLayout in HeistLayout.practice_layouts():
+		for name in h.rooms:
+			assert_true(HeistRooms.STYLES.has(name), "%s has a look of its own" % name)
+		var b := HeistBuilding.new()
+		if not b.place(h):
+			b.free()
+			continue
+		for r in b.cells:
+			var items := HeistRooms.plan(b, r)
+			assert_true(items.size() >= 3, "%s is not empty" % h.rooms[r])
+			assert_eq(str(items), str(HeistRooms.plan(b, r)), "%s is planned the same on every phone" % h.rooms[r])
+			for it in items:
+				if it.size[2] <= 0.0:
+					continue
+				var half := Vector3(it.size[0] * 0.5, 0, it.size[1] * 0.5)
+				var inv: Transform3D = (it.xf as Transform3D).affine_inverse()
+				for d in HeistRooms.doors_of(b, r):
+					var p: Vector3 = inv * ((d.at as Vector3) - Vector3(d.dir.x, 0, d.dir.y) * 1.0)
+					assert_true(absf(p.x) > half.x + 0.3 or absf(p.z) > half.z + 0.3, "%s keeps a doorway of %s clear" % [it.id, h.rooms[r]])
+				var m := inv * b.room_center(r)
+				assert_true(absf(m.x) > half.x + 0.8 or absf(m.z) > half.z + 0.8, "%s keeps the middle of %s clear" % [it.id, h.rooms[r]])
+		b.free()

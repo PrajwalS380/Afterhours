@@ -22,6 +22,10 @@ const PLACES := [
 		[Vector3(-30, 1.8, 96), Vector3(20, 6, 0)], [Vector3(30, 1.8, -90), Vector3(-20, 6, 0)], [Vector3(-20, 1.8, 17), Vector3(10, 2, -10)]]],
 	["last_train", "res://game/modes/last_train/last_train_map.gd", [[Vector3(-30, 2.8, 0), Vector3(30, 2.6, 0)], [Vector3(-30, 5.6, 0), Vector3(30, 5, 0)]]],
 	["prison", "res://game/modes/prison/prison_venue.gd", [[Vector3(0, 1.7, 25), Vector3(0, 3, 0)], [Vector3(-11, 1.7, -0.8), Vector3(11, 1.5, -3)]]],
+	# D-1594: outside the front door, and in a hall looking through the doors (the layout's number is after the name)
+	["heist:0", "res://game/modes/heist/heist_building.gd", [[Vector3(-32, 1.8, -2), Vector3(-10, 3, -4)], [Vector3(-9, 1.8, 9), Vector3(10, 1.5, 2)]]],
+	["heist:9", "res://game/modes/heist/heist_building.gd", [[Vector3(32, 1.8, 20), Vector3(5, 3, 5)], [Vector3(-44, 2, 28), Vector3(-10, 4, 5)]]],
+	["heist:12", "res://game/modes/heist/heist_building.gd", [[Vector3(-34, 1.8, 12), Vector3(-10, 3, 4)], [Vector3(-19, 1.8, 1), Vector3(-5, 1.5, 8)]]],
 	["fight_club", "res://game/modes/fight_club/fight_club_venue.gd", [[Vector3(5, 1.8, 13.5), Vector3(-3, 1.2, -9)]]],
 	["fort", "res://game/modes/siege/fort_map.gd", [[Vector3(9, 1.7, -48), Vector3(1, 4.5, -20)], [Vector3(24, 6.8, -29), Vector3(-10, 2, 14)]]],
 	["pier_zero", "res://game/modes/territory/territory_map.gd", [[Vector3(-26, 9, 34), Vector3(10, 6, -30)], [Vector3(50, 5, 40), Vector3(0, 4, -10)]]],
@@ -174,6 +178,11 @@ func _places(tier: String, budget: int) -> int:
 			(v as FortMap).palette.night_environment()
 		elif v is TerritoryMap:
 			(v as TerritoryMap).build(false, true)
+		elif v is HeistBuilding:
+			var h: HeistLayout = HeistLayout.practice_layouts()[int((place[0] as String).get_slice(":", 1))]
+			(v as HeistBuilding).build(h, false, true)
+			HeistMatch.make_props(v, v, h)
+			(v as HeistBuilding).palette.night_environment()
 		else:
 			v.call("build")
 		var look := Camera3D.new()
