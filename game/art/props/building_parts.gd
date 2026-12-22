@@ -307,7 +307,7 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 	# Outdoor AC units under some windows, grilles over some blind ones (D-1252). Never a grille over a window you
 	# can see or shoot through: it would look solid and stop nothing.
 	for o: Dictionary in openings + blinds:
-		if o.get("door", false):
+		if o.get("door", false) or o.get("balcony", false):   # a balcony takes the AC unit's and the grille's place
 			continue
 		var pick := window_extra(o.pos, o.has("door"))
 		if pick == "win_ac" and _over_board(o.pos, boards):

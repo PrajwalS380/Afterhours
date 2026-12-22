@@ -5,12 +5,15 @@
 // sea than over the city (`sea_dir`); and a faint dither so the dark gradients never show bands.
 shader_type sky;
 
+global uniform float rain_amount;
 uniform vec3 zenith : source_color = vec3(0.010, 0.013, 0.024);
 uniform vec3 city_glow : source_color = vec3(0.2, 0.12, 0.07);
 uniform float glow = 1.0;            // 0 = blackout
 uniform float flash = 0.0;           // lightning
 uniform float dawn = 0.0;            // 0 = night, 1 = deep-blue dawn (first night's ending)
 uniform vec2 sea_dir = vec2(0.0);    // where the sea is (x, z); zero = city all round
+uniform vec3 moon_dir = vec3(0.45, 0.42, -0.79);   // L-518: the moon behind the broken deck
+uniform float moon = 1.0;            // 0 = no moon (storms, indoors)
 uniform sampler2D cloud_noise : filter_linear_mipmap, repeat_enable;
 
 float fbm(vec2 p) {
@@ -48,6 +51,23 @@ void sky() {
 	vec3 col = mix(base, lit, clouds * 0.88);
 	col *= 1.0 - thick * 0.22 * (1.0 - under);                     // the dense cores are darker overhead
 	col += cg * clouds * (1.0 - thick) * 0.22 * under;             // thin edges scatter the glow
+	// L-518: moonlight. Deep blue air in the gaps with a few stars, silver on the thin edges of the clouds, brightest
+	// round the moon, which itself shows through where the deck is thin. Heavy rain closes the deck.
+	vec3 md = normalize(moon_dir);
+	float m_cos = max(dot(d, md), 0.0);
+	float m_near = pow(m_cos, 6.0);
+	float m_close = pow(m_cos, 60.0);
+	float veil = moon * (1.0 - dawn) * (1.0 - 0.45 * rain_amount) * smoothstep(-0.02, 0.12, d.y);
+	float gap = 1.0 - clouds;
+	float edge = clouds * (1.0 - thick);
+	col += veil * gap * mix(vec3(0.010, 0.019, 0.042), vec3(0.03, 0.05, 0.095), m_near);
+	col += veil * edge * vec3(0.05, 0.062, 0.088) * (0.45 + 1.8 * m_near + 5.0 * m_close);
+	col += veil * thick * vec3(0.012, 0.015, 0.023) * (0.5 + m_near);
+	float disc = smoothstep(0.99989, 0.99993, m_cos);
+	col += veil * (disc * vec3(1.6, 1.62, 1.55) + pow(m_cos, 900.0) * vec3(0.3, 0.33, 0.4)) * mix(0.9, 0.1, clouds) * (1.0 - 0.8 * thick);
+	vec2 sg = vec2(atan(d.x, d.z) * 90.0, d.y * 95.0);
+	float star = step(0.985, hash(floor(sg))) * smoothstep(0.32, 0.0, length(fract(sg) - 0.5));
+	col += veil * star * gap * gap * smoothstep(0.1, 0.4, d.y) * vec3(0.16, 0.18, 0.22);
 	// Rain shafts: darker grey curtains hanging under the clouds near the horizon, drifting slowly.
 	float az = atan(d.x, d.z);
 	float shaft = smoothstep(0.55, 0.8, texture(cloud_noise, vec2(az * 1.1 + TIME * 0.002, 0.37)).r);

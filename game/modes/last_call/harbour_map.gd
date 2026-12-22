@@ -112,6 +112,7 @@ func build(seed_value: int) -> void:
 			roofs.append({"c": bd.c, "w": bd.w, "d": bd.d, "top": bd.height})
 		RainCover.build(roofs)   # no rain and dry floors under roofs (D-1237)
 		BuildingParts.add(self, openings, ramps, buildings, blinds, models)
+		ShopFace.add(self, buildings, openings, _tube_glow)   # cornices, parapets, balconies, awnings, tube lights, roofs (L-518)
 		RoofDrips.build(self, buildings)   # water dripping off the roof edges in the rain (D-1253)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
 		StreetSurface.add(self, WATER_Z)   # kerbs, road markings, patches, manholes, drain grates (D-1220)
 		_yards()   # slab joints, dry patches, oil, tyre tracks and weeds inside the sectors (D-1334)
@@ -434,6 +435,18 @@ func sector_glow(sector: String, color: Color, energy: float) -> StandardMateria
 	m.emission_energy_multiplier = energy
 	sector_glows[sector].append(m)
 	return m
+
+
+## The shop tubes' light on the walls of `sector`: one material a sector, dark in a power cut (last_call_rules.gd).
+var tube_glows := {}
+
+
+func _tube_glow(sector: String) -> ShaderMaterial:
+	if not tube_glows.has(sector):
+		var m := ShaderMaterial.new()
+		m.shader = ShopFace.WASH
+		tube_glows[sector] = m
+	return tube_glows[sector]
 
 
 ## D-1508: a 2 m footway of concrete slabs round a building at street level, so the buildings stand on pavements and

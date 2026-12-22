@@ -44,10 +44,21 @@ void fragment() {
 	col = mix(col, col * vec3(0.6, 0.62, 0.52), stain);   // damp leaves a dull green-brown, not just a shadow
 	if (outdoor > 0.0 && n.y < 0.5) {
 		float below = storey - mod(max(h, 0.0), storey);   // metres under the next ledge
-		float run = texture(grain_noise, vec2(p.x * 0.55, h * 0.03)).r;
-		float fine_run = texture(grain_noise, vec2(p.x * 3.0 + 0.3, h * 0.06)).r;
-		float streak = smoothstep(0.4, 0.68, run * 0.7 + fine_run * 0.3) * smoothstep(2.9, 0.1, below);
-		col = mix(col, col * vec3(0.5, 0.48, 0.45), streak * outdoor * 0.85);
+		// L-518: runs gather in a few places, wander a little and each stops at its own height. Evenly spaced straight
+		// ones down the whole wall read as corrugated sheet.
+		float wander = (texture(grain_noise, vec2(p.x * 0.4, h * 0.11)).r - 0.5) * 0.5;
+		float where = texture(grain_noise, vec2(p.x * 0.09 + 0.2, floor(h / storey) * 0.37)).r;
+		float run = texture(grain_noise, vec2((p.x + wander) * 0.33, h * 0.012)).r;
+		float reach = storey * (0.25 + 1.3 * texture(grain_noise, vec2(p.x * 0.21, 0.71)).r);
+		float streak = smoothstep(0.46, 0.66, run) * smoothstep(0.42, 0.62, where) * smoothstep(reach, reach * 0.15, below);
+		col = mix(col, col * vec3(0.5, 0.49, 0.45), streak * outdoor * 0.7);
+		// sun-faded and re-touched areas: broad, soft changes of shade
+		col *= 0.86 + 0.3 * texture(grain_noise, p * 0.045 + 0.13).r;
+		// hairline cracks, only close up and only in some stretches
+		float cn = texture(grain_noise, p * 0.21 + 0.5).r;
+		float fine_px = 1.0 - smoothstep(0.004, 0.03, length(fwidth(world_pos)));
+		float crack = (1.0 - smoothstep(0.0, 0.006 + fwidth(cn), abs(cn - 0.5))) * smoothstep(0.55, 0.7, big) * fine_px;
+		col *= 1.0 - 0.45 * crack;
 		// a soot line along the street: exhaust and dust in the first metre and a half
 		col *= mix(1.0, 0.78, smoothstep(1.6, 0.2, h) * outdoor);
 	}

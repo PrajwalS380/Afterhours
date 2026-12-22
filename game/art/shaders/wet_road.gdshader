@@ -141,6 +141,7 @@ void fragment() {
 	EMISSION = (acc * mix(0.35, 1.0, puddle) * film * (0.35 + 0.65 * fres) * streak + pool_sky * sky_face * 0.35)
 			+ (sky_glow + vec3(0.06)) * splash * 0.6 + windows;
 	EMISSION += puddle * vec3(0.0045, 0.0055, 0.0075);
+	EMISSION += sky_face * vec3(0.05, 0.07, 0.115);   // L-518: the moonlit clouds in the standing water
 	// D-1551: the water film between the puddles mirrors the glowing sky too, blurred by the stones: a soft sheen that
 	// grows toward the horizon. Without it the wet road was the one black hole in a lit street.
 	float graze = 1.0 - clamp(V.y, 0.0, 1.0);

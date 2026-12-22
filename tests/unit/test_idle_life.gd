@@ -15,6 +15,7 @@ func test_standing_people_breathe_and_shift_their_weight() -> void:
 	var torso := []
 	for i in 40:
 		a._idle = i * 0.5
+		a._moves.update(0.5, 0.0, 0, false, "", 0.0)   # breathing runs on its own clock (L-517)
 		var t := ta.duplicate()
 		a._idle_life(t, false)
 		torso.append(t.torso_x)

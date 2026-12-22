@@ -3,7 +3,8 @@ shader_type spatial;
 // with dozens of finishes (clear-coated paint, chrome, cast aluminium, rubber, leather, polymer) is one draw call.
 //   COLOR.rgb = colour
 //   UV2       = (metallic, roughness)
-//   UV        = (clear coat amount, grain strength); a clear coat of −1 marks concrete pavers (D-1286)
+//   UV        = (clear coat amount, grain strength); a clear coat of −1 marks concrete pavers (D-1286),
+//             −0.25 old plaster mouldings that the rain has stained (L-518)
 // Grain: a fine bump (sand-cast metal, stippled polymer, leather) from a small noise map, projected along the
 // surface's main axis in the object's own metres, so it needs no UVs and stays the same size on every object.
 
@@ -60,8 +61,24 @@ void fragment() {
 	}
 	METALLIC = UV2.x;
 	ROUGHNESS = UV2.y;
-	CLEARCOAT = UV.x;
+	CLEARCOAT = max(UV.x, 0.0);
 	CLEARCOAT_ROUGHNESS = 0.07;
+	if (UV.x < -0.1 && UV.x > -0.5) {
+		// Lime plaster outdoors: soot and algae in big soft patches, rain runs down upright faces, black mould on
+		// ledges where water stands, the wet darkening it all.
+		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 wn = mat3(INV_VIEW_MATRIX) * NORMAL;
+		float al = wp.x + wp.z;
+		float blot = texture(grain_tex, vec2(al, wp.y) * 0.031).x * 0.6 + texture(grain_tex, vec2(al, wp.y) * 0.13 + 0.4).y * 0.4;
+		float run = texture(grain_tex, vec2(al * 0.37, wp.y * 0.021)).x;
+		float side = 1.0 - abs(wn.y);
+		vec3 col = ALBEDO * mix(0.62, 1.04, smoothstep(0.25, 0.7, blot));
+		col *= mix(vec3(1.0), vec3(0.62, 0.62, 0.56), smoothstep(0.52, 0.72, run) * side);
+		col *= mix(vec3(1.0), vec3(0.5, 0.52, 0.48), smoothstep(0.5, 1.0, wn.y));
+		ALBEDO = col * (1.0 - 0.18 * rain_amount);
+		ROUGHNESS = mix(ROUGHNESS, 0.5, rain_amount * 0.6);
+		SPECULAR = 0.35;
+	}
 	if (UV.x < -0.5) {
 		// Pavement pavers (D-1286): 20 × 10 cm concrete blocks laid basket-weave in world metres. Sand-filled joints,
 		// bevelled edges, each block a slightly different shade and tilt, now and then a cracked or missing one; in

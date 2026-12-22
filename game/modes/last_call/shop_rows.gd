@@ -201,15 +201,16 @@ func _house(run: Array, side: float, a0: float, u: float, index: int, mat: Strin
 			map.openings.append({"sector": sector, "pos": _at(run, side, along, FRONT, 0.0), "yaw": _yaw(run, side, true),
 				"door": true, "floor": 0, "style": "shop_shut", "group": group})
 	# Windows drawn on the closed floors upstairs, front and back (looks only).
+	var balcony := ShopFace.balcony_floor(centre, floors)
 	for f in range(1, floors):
 		for along: float in spots:
-			map.blinds.append({"sector": sector, "group": group, "floor": f, "yaw": _yaw(run, side, true),
+			map.blinds.append({"sector": sector, "group": group, "floor": f, "yaw": _yaw(run, side, true), "balcony": f == balcony,
 				"pos": _at(run, side, along, FRONT, f * fh + 1.0)})
 			map.blinds.append({"sector": sector, "group": group, "floor": f, "yaw": _yaw(run, side, false),
 				"pos": _at(run, side, along, FRONT + DEPTH, f * fh + 1.0)})
 	var size := _size(run, u, height, DEPTH)
 	map.buildings.append({"sector": sector, "c": centre, "w": size.x, "d": size.z, "height": height,
-		"roof_access": false, "rooms": 1 if open else 0, "shop": true, "group": group,
+		"roof_access": false, "rooms": 1 if open else 0, "shop": true, "group": group, "mat": mat,
 		"along": Vector3(0, 0, 1) if run[0] == "ns" else Vector3(1, 0, 0),
 		"front": Vector3(-side, 0, 0) if run[0] == "ns" else Vector3(0, 0, -side)})
 	_bikes(run, side, sector, group, a0, u)
