@@ -557,6 +557,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-506 | Tail lamps in red, amber and white sections (D-1546). | D-1546 | **done** |
 | L-507 | Van rear window opened up; hatch and boot shut lines on the surface (D-1547). | D-1547 | **done** |
 | L-508 | Rubber seal under every rear glass; van screen edge cleaned (D-1548). | D-1548 | **done** |
+| L-509 | Headlamps set into nose and wing; bumper heights corrected (D-1549). | D-1549 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

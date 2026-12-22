@@ -446,6 +446,38 @@ func _glasshouse(k: PartKit) -> void:
 
 
 # ------------------------------------------------------------------------------------------------ front and back
+## A patch on the front wing's side round the headlamp's height, from d0 to d1 behind the nose, tall h0 then h1 (halves).
+func _wing_patch(k: PartKit, finish: String, col: Color, s: float, d0: float, d1: float, h0: float, h1: float, out: float) -> void:
+	var rows := []
+	for i in 7:
+		var u := i / 6.0
+		var x := _x1 - 0.004 - lerpf(d0, d1, u)
+		var sc := _sec(x)
+		var h := lerpf(h0, h1, u * u)
+		var row := []
+		for j in 5:
+			var y := minf(_head_y + lerpf(-h, h, j / 4.0) + 0.02 * u, sc.y - 0.012)
+			var v := clampf(absf(y - (sc.x + sc.y) * 0.5) / ((sc.y - sc.x) * 0.5), 0.0, 1.0)
+			var a := asin(pow(v, 1.0 / P_BODY)) * signf(y - (sc.x + sc.y) * 0.5)
+			row.append(_bp(x, a if s > 0.0 else PI - a, out))
+		if s < 0.0:
+			row.reverse()
+		rows.append(row)
+	k.grid(finish, col, rows, false)
+
+
+## Where the nose is (length) at height y, half a width of s across.
+func _front_face(y: float, s: float) -> float:
+	var x := _x1 - 0.004
+	while x > _cab1:
+		var sc := _sec(x)
+		var cs := pow(clampf(s / (sc.z * 0.95), 0.0, 1.0), 1.0 / P_BODY)
+		if absf(y - (sc.x + sc.y) * 0.5) <= pow(sqrt(1.0 - cs * cs), P_BODY) * (sc.y - sc.x) * 0.5:
+			return x
+		x -= 0.004
+	return _cab1
+
+
 ## Where the rear face is (length) at height y, half a width of s across: the body rounds over toward its sides.
 func _rear_face(y: float, s: float) -> float:
 	var x := _x0 + 0.004
@@ -460,28 +492,39 @@ func _rear_face(y: float, s: float) -> float:
 
 
 func _front(k: PartKit) -> void:
-	var e := _edges(data.body_profile, _x1 - 0.03)
+	var e := _edges(data.body_profile, _x1 - 0.12)       # behind the nose's rounding, which put a tall SUV's bumper over its grille
 	var nose := _x1 + 0.005
 	var w := data.width * 0.5
 	# headlamp units: a chrome bowl, the lamp (lights), a projector lens, a DRL strip, a clear cover
+	# D-1549: seated on the nose at its own slope and inside its corner, half as deep, with the lamp carried round the
+	# corner onto the wing. The unit used to be a square box standing 7 cm off the nose and 5 cm out past the wing.
 	for s: float in [-1.0, 1.0]:
-		var c := V(nose - 0.06, _head_y, s * (_sec(nose - 0.1).z - 0.2))
-		k.blob("plastic_gloss", Color(0.1, 0.1, 0.11), c + V(-0.02, 0, 0), Vector3(0.18, 0.068, 0.05), Basis(), 0.3)   # housing
-		k.blob("metal_bright", Color(0.75, 0.76, 0.78), c + V(0.01, 0.0, -s * 0.05), Vector3(0.05, 0.05, 0.025), Basis(), 0.7)   # reflector bowl
-		k.blob("metal_bright", Color(0.75, 0.76, 0.78), c + V(0.01, 0.0, s * 0.07), Vector3(0.05, 0.045, 0.02), Basis(), 0.7)
-		k.blob("head", Color.WHITE, c + V(0.03, 0.0, -s * 0.05), Vector3(0.035, 0.035, 0.012), Basis(), 1.0, 14, 8)
-		k.blob("glass", Color(0.9, 0.95, 1.0, 0.25), c + V(0.045, 0.0, -s * 0.05), Vector3(0.03, 0.03, 0.01), Basis(), 1.0, 14, 8)
-		k.blob("head", Color.WHITE, c + V(0.045, -0.04, s * 0.04), Vector3(0.09, 0.006, 0.006), Basis(), 0.5)
-		k.blob("amber", Color(1, 0.6, 0.1), c + V(0.04, 0.0, s * 0.13), Vector3(0.02, 0.025, 0.02), Basis(), 0.5)
-		k.blob("glass", Color(0.85, 0.9, 0.95, 0.18), c + V(0.06, 0.0, 0.0), Vector3(0.185, 0.07, 0.03), Basis(), 0.3)
+		var half := 0.155
+		var mid := _sec(_x1 - 0.004).z - half
+		var f0 := _front_face(_head_y - 0.05, mid)
+		var f1 := _front_face(_head_y + 0.05, mid)
+		var b := Basis(Vector3.RIGHT, atan2(f0 - f1, 0.1))
+		var c := V((f0 + f1) * 0.5, _head_y, s * mid)
+		var fwd := b * FWD3()
+		k.blob("plastic_gloss", Color(0.05, 0.05, 0.055), c, Vector3(half, 0.066, 0.02), b, 0.25)   # housing
+		k.blob("metal_bright", Color(0.75, 0.76, 0.78), c + b * V(0.014, 0.0, -s * 0.045), Vector3(0.048, 0.048, 0.014), b, 0.7)   # reflector bowls
+		k.blob("metal_bright", Color(0.75, 0.76, 0.78), c + b * V(0.014, 0.0, s * 0.055), Vector3(0.042, 0.042, 0.012), b, 0.7)
+		k.blob("head", Color.WHITE, c + b * V(0.024, 0.0, -s * 0.045), Vector3(0.033, 0.033, 0.008), b, 1.0, 14, 8)
+		k.blob("glass", Color(0.9, 0.95, 1.0, 0.25), c + b * V(0.029, 0.0, -s * 0.045), Vector3(0.03, 0.03, 0.007), b, 1.0, 14, 8)
+		k.blob("head", Color.WHITE, c + b * V(0.021, -0.053, s * 0.01), Vector3(0.12, 0.005, 0.005), b, 0.5)
+		k.blob("amber", Color(1, 0.6, 0.1), c + b * V(0.019, 0.008, s * 0.12), Vector3(0.018, 0.034, 0.008), b, 0.4)
+		k.blob("glass", Color(0.85, 0.9, 0.95, 0.18), c + b * V(0.022, 0.0, 0.0), Vector3(half + 0.003, 0.068, 0.016), b, 0.25)
 		# stepped reflector rings round the dipped bulb, a chrome bezel, a small high-beam bulb in the inner bowl
 		k.fine = true
-		for r: float in [0.04, 0.047]:
-			k.torus("metal_bright", Color(0.8, 0.81, 0.83), c + V(0.03 - (r - 0.04), 0.0, -s * 0.05), FWD3(), r, 0.0035, 20, 5)
-		k.torus("chrome", CHROME, c + V(0.047, 0.0, -s * 0.05), FWD3(), 0.032, 0.003, 18, 5)
-		k.blob("head", Color.WHITE, c + V(0.03, 0.0, s * 0.07), Vector3(0.012, 0.018, 0.012), Basis(), 0.8, 10, 6)
-		k.torus("metal_bright", Color(0.8, 0.81, 0.83), c + V(0.028, 0.0, s * 0.07), FWD3(), 0.03, 0.003, 16, 5)
+		for r: float in [0.038, 0.045]:
+			k.torus("metal_bright", Color(0.8, 0.81, 0.83), c + b * V(0.026 - (r - 0.038), 0.0, -s * 0.045), fwd, r, 0.003, 20, 5)
+		k.torus("chrome", CHROME, c + b * V(0.031, 0.0, -s * 0.045), fwd, 0.031, 0.003, 18, 5)
+		k.blob("head", Color.WHITE, c + b * V(0.024, 0.0, s * 0.055), Vector3(0.012, 0.018, 0.008), b, 0.8, 10, 6)
+		k.torus("metal_bright", Color(0.8, 0.81, 0.83), c + b * V(0.024, 0.0, s * 0.055), fwd, 0.029, 0.003, 16, 5)
 		k.fine = false
+		# the wing part: a dark patch on the body's own side, tapering back, with the amber side repeater in it
+		_wing_patch(k, "plastic_gloss", Color(0.05, 0.05, 0.055), s, 0.0, 0.17, 0.064, 0.03, 0.004)
+		_wing_patch(k, "amber", Color(1, 0.6, 0.1), s, 0.035, 0.12, 0.034, 0.022, 0.007)
 	# grille between the lamps, with a fictional badge
 	var g := V(nose - 0.02, _head_y - 0.03, 0.0)
 	var gw := w - 0.45
@@ -540,6 +583,8 @@ func _back(k: PartKit) -> void:
 	var e := _edges(data.body_profile, _x0 + 0.03)
 	var w := data.width * 0.5
 	var ty := lerpf(e.x, e.y, 0.7)
+	var hatch_lo := e.x + 0.22
+	e.x = _edges(data.body_profile, _x0 + 0.12).x        # the bumper goes by the body's own foot, as at the front
 	for s: float in [-1.0, 1.0]:
 		var c := V(tail + 0.06, ty, s * (_sec(tail + 0.08).z - 0.1))
 		# D-1546: the lamp in sections, standing a little proud of a black bezel: the red tail and brake lamp on the outer
@@ -563,7 +608,6 @@ func _back(k: PartKit) -> void:
 		Vector2(0.022, 0.0), Vector2(0.025, 0.05), Vector2(0.025, 0.1), Vector2(0.019, 0.1)]), 14, 0.0, false)
 	# hatch / boot shut lines, a spoiler and rear wiper on a hatch, badge
 	k.fine = true
-	var hatch_lo := e.x + 0.22
 	# D-1547: a U on the rear face itself: down inside each lamp and across above the bumper. The two sides were set at a
 	# fixed width outside the lamps, where the shoulders round in, so they stood in the air like thin rods.
 	var hw := _sec(_x0 + 0.03).z - 0.225
