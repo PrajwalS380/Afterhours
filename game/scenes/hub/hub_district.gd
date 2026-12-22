@@ -37,6 +37,7 @@ static func build(root: Node3D) -> void:
 	if real:   # D-1360: a social space: people's looks must read (it measured a median of 2/255 on screen)
 		we.environment.ambient_light_energy = 2.8
 		we.environment.tonemap_exposure = 1.5
+		we.environment.adjustment_contrast = 1.0   # D-1551: keeps detail in the dark parts
 	root.add_child(we)
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.62, 0.7, 0.95)

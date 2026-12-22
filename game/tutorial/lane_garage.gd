@@ -638,6 +638,7 @@ func _build_environment() -> void:
 	# Same night floor as the match maps (D-1359): readable faces and props, still night.
 	_env.ambient_light_energy = Greybox.NIGHT_AMBIENT
 	_env.tonemap_exposure = 1.7
+	_env.adjustment_contrast = 1.0   # D-1551: keeps detail in the dark parts
 	NightKit.set_sky(_env, 1.0, 0.0)
 	var we := WorldEnvironment.new()
 	we.environment = _env

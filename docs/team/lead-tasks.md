@@ -559,6 +559,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-508 | Rubber seal under every rear glass; van screen edge cleaned (D-1548). | D-1548 | **done** |
 | L-509 | Headlamps set into nose and wing; bumper heights corrected (D-1549). | D-1549 | **done** |
 | L-510 | Car underside at the right height, with running gear (D-1550). | D-1550 | **done** |
+| L-511 | Road, yards and dark clothes readable at night; real asphalt; steel-grey puddles (D-1551). | D-1551 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

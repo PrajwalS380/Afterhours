@@ -5,7 +5,7 @@ shader_type spatial;
 
 const int MAX_LIGHTS = 12;
 
-uniform vec3 base_color : source_color = vec3(0.045, 0.047, 0.052);
+uniform vec3 base_color : source_color = vec3(0.105, 0.105, 0.108);   // D-1551: worn city asphalt (fresh tar is 0.04)
 uniform float puddle_level : hint_range(0.0, 1.0) = 0.5;    // higher = fewer puddles
 uniform float wet : hint_range(0.0, 1.0) = 1.0;
 uniform float rain : hint_range(0.0, 1.0) = 1.0;
@@ -80,10 +80,19 @@ void fragment() {
 	float puddle = smoothstep(puddle_level, puddle_level + 0.04, n) * wet_here;
 	float damp = smoothstep(puddle_level - 0.2, puddle_level, n);
 	float film = wet_here * (0.55 + 0.45 * damp);                    // a thin water film everywhere, thicker near puddles
-	ALBEDO = base_color * (0.7 + 0.6 * grain) * mix(1.0, 0.5, max(puddle, film * 0.5));
+	// D-1551: what asphalt is made of: pale stone chips in dark binder (they fade out with distance by mipmaps), old
+	// repair patches a shade apart from the road round them, and cracks sealed with tar.
+	float chips = texture(grain_noise, p * 3.3).r;
+	vec2 age = texture(puddle_noise, p * 0.021 + 0.37).rg;
+	float vein = texture(puddle_noise, p * 0.13 + 0.61).r;
+	float patched = smoothstep(0.56, 0.575, age.r);
+	float crack = (1.0 - smoothstep(0.004, 0.012, abs(vein - 0.5))) * (1.0 - patched);
+	vec3 tar = base_color * (0.72 + 0.56 * grain) * (0.62 + 0.76 * smoothstep(0.3, 0.75, chips));
+	tar *= mix(1.0, 0.78, patched) * mix(1.0, 0.4, crack * smoothstep(0.42, 0.6, age.r + 0.12));
+	ALBEDO = tar * mix(1.0, 0.5, max(puddle, film * 0.4));
 	ALBEDO = mix(ALBEDO, vec3(0.13, 0.125, 0.115) * (0.8 + 0.4 * grain), indoor);   // indoors: dry, swept concrete
 	ROUGHNESS = mix(mix(0.68 + 0.2 * grain, 0.28, film), 0.03, puddle);
-	SPECULAR = 0.5;
+	SPECULAR = mix(0.5, 0.15, puddle);     // D-1551: the standing water's sky is drawn below, in its own colour
 	vec2 ring = rings(p, TIME) * rain_here * puddle;
 	vec3 grit = texture(ripple_normal, p * 2.7).rgb;
 	vec3 nm = mix(mix(vec3(0.5, 0.5, 1.0), grit, 0.35 * (1.0 - puddle)), vec3(0.5, 0.5, 1.0), puddle);
@@ -113,6 +122,10 @@ void fragment() {
 		acc += light_col[i].rgb * light_pos[i].w * s / (1.0 + dist * 0.06);
 	}
 	float sky_face = puddle * fres;
+	// D-1551: standing water at night is steel grey. The sodium glow mirrored as it is, this dimly, came out dark red:
+	// pools of that on the ground must never be seen (no gore, not even by accident).
+	float glow_l = dot(sky_glow, vec3(0.3, 0.55, 0.15));
+	vec3 pool_sky = glow_l * vec3(0.85, 1.0, 1.25);
 	// D-1492: the lit windows all round, low in the reflection, smeared into short columns by the water
 	vec2 wcell = vec2((az_r + wobble) * 46.0, el_r * 12.0);
 	vec2 wid = floor(wcell);
@@ -124,6 +137,12 @@ void fragment() {
 	float near = 1.0 - smoothstep(8.0, 14.0, length(CAMERA_POSITION_WORLD - world_pos));   // sub-pixel further out
 	float splash = near > 0.0 ? splashes(p, TIME) * rain_here * wet_here * near : 0.0;
 	ALBEDO = mix(ALBEDO, vec3(0.5, 0.52, 0.55), clamp(splash, 0.0, 1.0) * 0.5);
-	EMISSION = (acc * mix(0.35, 1.0, puddle) * film * (0.35 + 0.65 * fres) * streak + sky_glow * sky_face * 0.35)
+	EMISSION = (acc * mix(0.35, 1.0, puddle) * film * (0.35 + 0.65 * fres) * streak + pool_sky * sky_face * 0.35)
 			+ (sky_glow + vec3(0.06)) * splash * 0.6 + windows;
+	EMISSION += puddle * vec3(0.0045, 0.0055, 0.0075);
+	// D-1551: the water film between the puddles mirrors the glowing sky too, blurred by the stones: a soft sheen that
+	// grows toward the horizon. Without it the wet road was the one black hole in a lit street.
+	float graze = 1.0 - clamp(V.y, 0.0, 1.0);
+	EMISSION += (sky_glow + vec3(0.03, 0.035, 0.05)) * film * (1.0 - puddle) * (0.02 + 0.2 * graze * graze * graze)
+			* (0.45 + 1.1 * smoothstep(0.3, 0.75, chips)) * mix(1.0, 0.55, crack);
 }

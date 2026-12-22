@@ -1054,6 +1054,7 @@ func _build_environment() -> void:
 	# night left the tutorial at a median of 3/255 in renders, Meera and the player only silhouettes.
 	_env.ambient_light_energy = AMBIENT
 	_env.tonemap_exposure = 1.7
+	_env.adjustment_contrast = 1.0   # D-1551: keeps detail in the dark parts
 	NightKit.set_sky(_env, 1.0, 0.0)
 	var we := WorldEnvironment.new()
 	we.environment = _env

@@ -103,6 +103,9 @@ func _real_night() -> void:
 	var env := NightKit.environment("steady rain", g.call("profile") if g else {})
 	env.ambient_light_energy = NIGHT_AMBIENT   # gameplay: people must read against walls in every sector (GFX-002)
 	env.tonemap_exposure = 1.7
+	# D-1551: no contrast boost here. It turns about mid grey, so it took some 8/255 off every dark pixel: the road, dark
+	# trousers and anything out of the lamps' reach clipped to pure black whatever light fell on them.
+	env.adjustment_contrast = 1.0
 	if env.sky and env.sky.sky_material is ShaderMaterial:
 		(env.sky.sky_material as ShaderMaterial).set_shader_parameter("sea_dir", sea_dir)
 	var world_env := WorldEnvironment.new()
@@ -182,12 +185,12 @@ func material_for(kind: String) -> Material:
 func _real_material(kind: String) -> Material:
 	match kind:
 		"road":
-			var road := NightKit.wet_road(0.45)
-			road.set_shader_parameter("base_color", Color(0.085, 0.087, 0.095))   # readable tarmac, still dark and wet
+			var road := NightKit.wet_road(0.56)   # D-1551: about a third of the street under puddles (it was two thirds)
+			road.set_shader_parameter("base_color", Color(0.15, 0.15, 0.155))   # D-1551: worn city tarmac, darkened by the wet in its shader
 			return road
 		"floor":   # yards and plazas: older, lighter tarmac with more standing water than the roads
 			var yard := NightKit.wet_road(0.58)
-			yard.set_shader_parameter("base_color", Color(0.12, 0.118, 0.115))
+			yard.set_shader_parameter("base_color", Color(0.18, 0.177, 0.172))
 			return yard
 		"water":   # wind waves, Fresnel sky glow and lamp glints (D-1490)
 			var sea := ShaderMaterial.new()
