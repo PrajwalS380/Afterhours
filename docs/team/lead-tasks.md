@@ -264,90 +264,30 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-273 | People: cheek weld when aiming — gun raised to the cheek, neck leans in, head tilts to the stock (D-1310). | D-1310 | **done** |
 | L-274 | Map: upstairs windows on the outer ends of shop-house rows (D-1311). | D-1311 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-276 | HUD: drawn pictogram icons on touch buttons (D-1313). | D-1313 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-277 | HUD: weapon slot tiles with gun silhouettes, centred health bar, armour icons (D-1314). | D-1314 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-278 | HUD: kill feed rows with gun silhouettes, knock and bleed-out marks (D-1315). | D-1315 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-279 | HUD: compass strip with heading and partner/ping marks (D-1316). | D-1316 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-280 | HUD: spread crosshair, red edge glow at low health (D-1317). | D-1317 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-281 | Menus: app theme, night-city page backdrop, welcome logo screen (D-1318); loading screen (D-1319). `tests/tools/scene_render.tscn` renders any screen. | D-1318 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-282 | Results: placement, headline, stat tiles, standings strips (D-1320). | D-1320 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-283 | Mode select: two-column tiles with colour stripe and ONLINE/OFFLINE tag (D-1321). | D-1321 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-284 | Bag: backpack list with icons, equipped guns and armour panel (D-1322). | D-1322 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-285 | HUD: knock / elimination banner with a running count (D-1323). | D-1323 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-286 | Minimap: painted street picture, 240 m view around you, edge-pinned exits (D-1324). | D-1324 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-287 | Touch: faint resting joystick hint (D-1325). | D-1325 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-288 | HUD: speed dial, seat and vehicle damage while in a vehicle (D-1326). | D-1326 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-289 | HUD: cash pill in the health row (D-1327). | D-1327 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-290 | HUD: downed tint, bleed-out and revive bars (D-1328). | D-1328 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-291 | HUD: teammate health rows under the minimap; pinned exits stack (D-1329). | D-1329 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-292 | Throw preview: dashed arc ribbon and effect-radius ring (D-1330). | D-1330 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-293 | MENU shows a Leave? card before quitting a match (D-1331). | D-1331 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-294 | Range readouts off the compass; plates and boards instead of floating text; near-only loot names (D-1332). | D-1332 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-295 | Sling strap matte webbing with a faint team-colour lift (D-1333). | D-1333 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-296 | YardSurface: joints, patches, oil, tracks and weeds inside the sectors (D-1334). | D-1334 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-297 | Windscreen frit, window surrounds, wider A pillars on the cars (D-1335). | D-1335 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-298 | Slimmer pistol grips on the Vesper 9 and Volt T2 (D-1336). | D-1336 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-299 | Hub festoon bulbs 6 cm, glow 2 (D-1337). | D-1337 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
-| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-300 | Hub plaza in granite setts with a kerb ring (D-1338). | D-1338 | **done** |
 | L-301 | Hub arch neon letters sized to the board (D-1339). | D-1339 | **done** |
 | L-302 | Rooftop date park bench built part by part (D-1340). | D-1340 | **done** |
