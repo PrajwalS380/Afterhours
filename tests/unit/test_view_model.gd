@@ -177,3 +177,39 @@ func test_only_the_first_person_gun_is_in_two_pieces() -> void:
 		assert_true(g.mag == null and v.mag != null, id)
 		g.free()
 		v.free()
+
+
+func test_first_aid_in_first_person() -> void:      # D-1610
+	MatchPerson.force = true
+	var who := StandInHuman.new()
+	for med: String in ItemTable.MEDS:
+		var c := CareHands.build(med, who)
+		c.pose(0.5)
+		assert_true(c.position.y > -0.01, "%s: the hands are up at work" % med)
+		if med != "adrenaline":
+			var shown := c._bands.filter(func(b: MeshInstance3D) -> bool: return b.visible).size()
+			c.pose(0.9)
+			var later := c._bands.filter(func(b: MeshInstance3D) -> bool: return b.visible).size()
+			assert_true(shown > 0 and later == CareHands.TURNS, "%s: the gauze goes on turn by turn (%d, then %d)" % [med, shown, later])
+		c.pose(1.0)
+		assert_true(c.position.y < -0.25, "%s: and away again" % med)
+		c.free()
+	who.free()
+	MatchPerson.force = false
+
+
+func test_first_aid_seen_from_outside() -> void:      # D-1610
+	var h := StandInHuman.new()
+	add_child(h)
+	h.driven = true
+	h.care = "bandage"
+	h.care_u = 0.5
+	for i in 40:
+		h._pose(0.1)
+	assert_true(h.palm("l").distance_to(h.palm("r")) < 0.25, "both hands meet at the forearm")
+	h.care = ""
+	h.tending = true
+	for i in 40:
+		h._pose(0.1)
+	assert_true(h._cur.hips_y < 0.6 and h._cur.knee_r < -1.5, "down on one knee over a teammate")
+	h.free()

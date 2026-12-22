@@ -11,6 +11,8 @@ const HOLD := {
 	"trigger": {"shape": "trigger_r", "grip": 0.85, "fingers": Vector3(0.03, -0.1, -1), "thumb": Vector3(0, 1, -0.2), "elbow": Vector3(0.2, -0.24, 0.42)},
 	"under": {"grip": 0.55, "fingers": Vector3(0.62, 0.6, -0.4), "thumb": Vector3(-0.1, 0.12, -1), "elbow": Vector3(-0.3, -0.34, 0.3)},
 	"mag": {"grip": 0.35, "fingers": Vector3(0.45, 0.2, -1), "thumb": Vector3(-0.15, 1, 0.1), "elbow": Vector3(-0.32, -0.36, 0.3)},
+	"offer": {"grip": 0.9, "fingers": Vector3(0.9, 0.2, -0.4), "thumb": Vector3(-0.1, 0.8, 0.5), "elbow": Vector3(-0.86, -0.36, 0.3)},
+	"roll": {"grip": 0.55, "fingers": Vector3(-0.6, 0.05, -0.8), "thumb": Vector3(-0.25, 1, 0.1), "elbow": Vector3(0.75, -0.5, 0.2)},
 	"wrap": {"grip": 0.1, "fingers": Vector3(0.3, -0.12, -1), "thumb": Vector3(0, 1, -0.25), "elbow": Vector3(-0.3, -0.26, 0.36)},
 }
 ## The support hand's other hold: round a magazine while reloading (D-1609).

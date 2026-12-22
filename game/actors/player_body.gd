@@ -237,13 +237,16 @@ func _process(_delta: float) -> void:
 	human.pose = StandInHuman.Pose.SWIM if swimming else StandInHuman.Pose.SIT if seated or vehicle else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
 		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
 		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
-	human.armed = current_weapon() != null and using_med == "" and (vehicle == null or _leaning_out())   # riding, the gun is slung (D-1606)
+	human.armed = current_weapon() != null and using_med == "" and reviving == null and (vehicle == null or _leaning_out())   # riding, the gun is slung (D-1606)
 	if current_weapon() and current_weapon().data and human.gun_id != current_weapon().data.id:
 		human.gun_id = current_weapon().data.id
 	if current_weapon() and human.gun_attachments != current_weapon().attachments:
 		human.set_gun_attachments(current_weapon().attachments)
 	var gun := current_weapon()
 	human.reload_u = clampf(1.0 - gun.reload_left / maxf(gun.data.reload_time, 0.01), 0.01, 0.99) if gun and gun.data and gun.is_reloading() else 0.0
+	human.care = using_med
+	human.care_u = med_progress()
+	human.tending = reviving != null
 	human.set_gear(inventory.vest_level, inventory.helmet_level)
 	human.restraint = "cuffed" if cuffed else ("stunned" if stun_left > 0.0 else ("hands_up" if surrendered else ""))
 	human.aim_pitch = -0.7 if is_sprinting else pitch   # sprinting: gun held low
@@ -989,6 +992,13 @@ func _item_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 		drop_item(drop_id)
 
 	_auto_pickup(pressed)
+
+
+## How far through using a med (0 … 1; 0 = not using one).
+func med_progress() -> float:
+	if using_med == "":
+		return 0.0
+	return clampf(1.0 - use_left / maxf(float(ItemTable.MEDS[using_med].time), 0.01), 0.01, 0.99)
 
 
 func _finish_med(kind: String) -> void:

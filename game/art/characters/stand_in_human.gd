@@ -57,6 +57,9 @@ var live_face := {}                      ## PHN-005: shape → weight from an av
 var expression := ""                      ## AVA-012: force a face ("smile", "laugh", "surprise", "sad", "wink"); "" = from the emote
 var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
 var sprinting := false
+var care := ""                            ## the med being used ("" = none) and how far through it (D-1610)
+var care_u := 0.0
+var tending := false                       ## getting a teammate back up (D-1610)
 var reload_u := 0.0                        ## how far through a reload (0 = not reloading, D-1609)
 var seating := {}                         ## in a vehicle (D-1606): hips, recline, feet and hands in this body's space; {} = not
 var restraint := ""                       ## DR-058: "hands_up", "cuffed", "stunned"; "" = free
@@ -1052,9 +1055,11 @@ func _pose(delta: float) -> void:
 			fore = fore.lerp((hold.at as Vector3) + GunLook.P(m[0], m[1]) + (step.off as Vector3), step.hand)
 			glance = 0.18 * float(step.hand)     # down at it
 		_reach(t, "l", rest + rb * fore)
+	var tend := _first_aid(t) if not arm_aim else 0.0
 	# Head keeps looking forward (and follows the aim a little) whatever the body is doing.
 	var aim_look := clampf(aim_pitch, -0.8, 0.8) * 0.5 if arm_aim else 0.0
 	t.head_x = clampf(aim_look - (t.hips_x + t.torso_x), -0.7, 1.4)
+	t.head_x -= tend
 	# Cheek on the stock (D-1310): aiming, the head leans over toward the gun and dips to bring the eye down to the
 	# sights, the way a shooter's cheek rests on the stock.
 	# The neck leans forward along the aim and the head comes back up so the eyes stay level, over the sights.
@@ -1147,6 +1152,33 @@ func _step_to(t: Dictionary, side: String, target: Vector3) -> void:
 	t["hip_" + side] = phi + alpha
 	t["knee_" + side] = beta - PI
 	t["leg_yaw_" + side] = clampf(atan2(-d3.x, -d3.z), -0.6, 0.6)
+
+
+## First aid (D-1610). Using a med: the left forearm comes up across the chest and the right hand winds the bandage round
+## it (or presses the pen to it), eyes on the work. Getting a teammate up: down on one knee with both hands on them.
+## Returns how far the head bows.
+func _first_aid(t: Dictionary) -> float:
+	if tending and pose in [Pose.STAND, Pose.CROUCH]:
+		t.hips_y = 0.52
+		t.hips_yaw = 0.0
+		t.torso_x = -0.62
+		t.torso_yaw = 0.0
+		t.hip_l = 1.5
+		t.knee_l = -1.5
+		t.hip_r = 0.12
+		t.knee_r = -1.75
+		var push := sin(_idle * 7.0) * 0.03
+		_hold(t, "l", Vector3(-0.07, 0.12 + push, -0.42), Vector3(0.7, 0, -0.7), 0.15)
+		_hold(t, "r", Vector3(0.07, 0.12 + push, -0.4), Vector3(-0.7, 0, -0.7), 0.15)
+		return 0.25
+	if care == "" or not pose in [Pose.STAND, Pose.CROUCH]:
+		return 0.0
+	var up := smoothstep(0.0, 0.1, care_u) - smoothstep(0.92, 1.0, care_u)
+	_hold(t, "l", Vector3(0.06, 0.3, -0.3), Vector3(0, 1, 0.2), 0.8)
+	var a := care_u * TAU * CareHands.TURNS
+	var round := Vector3(0, sin(a), cos(a)) * 0.085 if care != "adrenaline" else Vector3(0, 0.1, 0)
+	_hold(t, "r", Vector3(-0.02, 0.29, -0.25) + round, Vector3(-0.3, 0.9, 0), 0.7)
+	return 0.4 * up
 
 
 ## Seated in a vehicle (D-1606): the hips on the seat, the back at the seat's angle, feet on the floor or pegs, hands on

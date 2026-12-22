@@ -72,14 +72,19 @@ func _on_fired(_o: Vector3, _d: Vector3, _id: String) -> void:
 func wants_gun(first_person: bool) -> bool:
 	if not first_person or body == null or body.current_weapon() == null or body.current_weapon().data == null:
 		return false
-	return (body.using_med == "" and body.vehicle == null and not body.swimming and not body.cuffed
+	return (body.using_med == "" and body.reviving == null and body.vehicle == null and not body.swimming and not body.cuffed
 		and not body.surrendered and body.stun_left <= 0.0 and body.vitals.life == Vitals.Life.ALIVE)
 
 
 func update(first_person: bool, delta: float) -> void:
 	shown = wants_gun(first_person)
-	visible = shown
+	_first_aid(first_person)
+	visible = shown or _care != null
+	if _gun:
+		_gun.visible = shown
 	if not shown:
+		if _reticle:
+			_reticle.visible = false
 		_raise = 0.0
 		return
 	var w := body.current_weapon()
@@ -94,11 +99,32 @@ func update(first_person: bool, delta: float) -> void:
 	_animate(delta, w)
 
 
+var _care: CareHands                 ## the hands at work while a med is used (D-1610)
+
+
+func _first_aid(first_person: bool) -> void:
+	var kind := body.using_med if first_person and body and body.human and body.vehicle == null and MatchPerson.usable() \
+		and body.vitals.life == Vitals.Life.ALIVE else ""
+	if _care and _care.kind != kind:
+		_care.queue_free()
+		_care = null
+	if kind == "":
+		return
+	if _care == null:
+		_fill()
+		_care = CareHands.build(kind, body.human)
+		add_child(_care)
+		_style(_care)
+		scale = Vector3.ONE * SCALE
+		position = Vector3.ZERO
+	_care.pose(body.med_progress())
+
+
 func _build(id: String) -> void:
 	_gun_id = id
 	_dressed = body.human
 	for c in get_children():
-		if c.name != "Fill":
+		if c.name != "Fill" and c != _care:
 			c.queue_free()
 	_gun = GunLook.build(id, true)
 	add_child(_gun)
@@ -122,6 +148,10 @@ func _build(id: String) -> void:
 	add_child(_reticle)                   # not under the gun: it stays when the gun hides behind the scope view
 	_style(_gun)
 	_pick_sight()
+	_fill()
+
+
+func _fill() -> void:
 	if get_node_or_null("Fill") == null:
 		# a soft light near the eye, lighting only the hands' gun, so it reads at night as in any shooter
 		var l := OmniLight3D.new()
