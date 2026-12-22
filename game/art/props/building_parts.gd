@@ -70,6 +70,8 @@ static func unit_mesh(id: String) -> ArrayMesh:
 			_win_slide(k)
 		"win_blind":
 			_win_blind(k)
+		"win_pane":
+			_win_pane(k)
 		"door_wood":
 			_door_wood(k)
 		"door_shutter":
@@ -166,6 +168,15 @@ class Batch:
 			_parts[sector] = {}
 		var nb := Transform3D(xf.basis.orthonormalized(), Vector3.ZERO)
 		for surf: String in u:
+			if surf == "pane":
+				# D-1554: the glass with a room behind it reads its own window's place, so it cannot be merged: merged, every
+				# upstairs window of the shop streets was a blank white board. The panes of a block are one instanced draw.
+				if not _inst.has(sector):
+					_inst[sector] = {}
+				if not _inst[sector].has("win_pane"):
+					_inst[sector]["win_pane"] = []
+				_inst[sector]["win_pane"].append(xf)
+				continue
 			var a: Array = u[surf]
 			if not _parts[sector].has(surf):
 				_parts[sector][surf] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(),
@@ -536,6 +547,20 @@ static func _win_case(k: PartKit) -> void:
 static func _win_blind(k: PartKit) -> void:
 	var w := WIN_W
 	var h := WIN_H
+	_win_pane(k)
+	_frame(k, "paint", CREAM.darkened(0.1), w, h, 0.07, 0.06, FACE + 0.03)
+	k.box("paint", CREAM.darkened(0.1), Vector3(0, h * 0.5, FACE + 0.035), Vector3(0.045, h - 0.14, 0.04))      # mullion
+	k.box("paint", CREAM.darkened(0.1), Vector3(0, h * 0.72, FACE + 0.035), Vector3(w - 0.14, 0.04, 0.04))    # transom
+	_sill_and_shade(k, w, h)
+
+
+static var _pane_mat: ShaderMaterial
+
+
+## The glass of a blind window on its own, with the room drawn behind it (D-1232).
+static func _win_pane(k: PartKit) -> void:
+	var w := WIN_W
+	var h := WIN_H
 	if _pane_mat == null:
 		_pane_mat = ShaderMaterial.new()
 		_pane_mat.shader = preload("res://game/art/shaders/window_pane.gdshader")
@@ -547,14 +572,7 @@ static func _win_blind(k: PartKit) -> void:
 		_pane_mat.set_shader_parameter("ceil_y", 1.85)          # the slab 0.2 thick above
 		_pane_mat.set_shader_parameter("room_depth", 3.4)
 	k.custom_mats["pane"] = _pane_mat
-	_frame(k, "paint", CREAM.darkened(0.1), w, h, 0.07, 0.06, FACE + 0.03)
-	k.box("paint", CREAM.darkened(0.1), Vector3(0, h * 0.5, FACE + 0.035), Vector3(0.045, h - 0.14, 0.04))      # mullion
-	k.box("paint", CREAM.darkened(0.1), Vector3(0, h * 0.72, FACE + 0.035), Vector3(w - 0.14, 0.04, 0.04))    # transom
 	k.box("pane", Color.WHITE, Vector3(0, h * 0.5, FACE + 0.012), Vector3(w - 0.14, h - 0.14, 0.004))
-	_sill_and_shade(k, w, h)
-
-
-static var _pane_mat: ShaderMaterial
 
 
 static func _win_slide(k: PartKit) -> void:

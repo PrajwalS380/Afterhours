@@ -462,3 +462,24 @@ func test_no_ac_unit_hangs_over_a_shop_board() -> void:
 	assert_false(BuildingParts._over_board(Vector3(10, 6.9, 5), boards), "a floor higher is clear")
 	assert_false(BuildingParts._over_board(Vector3(10, 3.9, 10), boards), "further along the wall is clear")
 	assert_false(BuildingParts._over_board(Vector3(16, 3.9, 5), boards), "another wall is clear")
+
+
+func test_merged_shop_windows_keep_their_rooms() -> void:
+	# D-1554: a shop row merges its window frames, but each pane stays an instance with the room shader. Merged into
+	# the row's mesh it lost that material and every window was a blank white board.
+	var b := BuildingParts.Batch.new()
+	for i in 3:
+		b.put("shops_t", "win_blind", Transform3D(Basis(), Vector3(i * 2.6, 3.9, 0)))
+	var root := Node3D.new()
+	var panes := 0
+	for n: Node in b.finish(root):
+		if n is MultiMeshInstance3D:
+			var mm := (n as MultiMeshInstance3D).multimesh
+			assert_true(mm.mesh.surface_get_material(0) is ShaderMaterial, "a pane has the room behind it")
+			panes += mm.instance_count
+		elif n is MeshInstance3D:
+			var mesh := (n as MeshInstance3D).mesh as ArrayMesh
+			for s in mesh.get_surface_count():
+				assert_true(mesh.surface_get_name(s) != "pane", "no pane is merged")
+	assert_eq(panes, 3, "one pane a window")
+	root.free()

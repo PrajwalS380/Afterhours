@@ -4,14 +4,15 @@ extends RefCounted
 ## (no extra draw calls):
 ##   • a dark plinth band of damp and grime along the foot of every wall (broken at the doors);
 ##   • torn paper posters, layered, with abstract printed blocks (no text, no brands), on shopfronts and some walls;
-##   • red-brown paan stains splashed low on the wall beside doors and at some corners.
+##   • damp, mossy patches low on the wall beside doors and at some corners (D-1554: they were red-brown paan stains,
+##     true to the place, but beside a gunfight a red splash on a wall reads as blood, which the game never shows).
 ## Flat shapes 4–8 mm proud of the wall; looks only.
 
 const PAPER := [Color(0.92, 0.85, 0.45), Color(0.9, 0.55, 0.62), Color(0.9, 0.9, 0.86), Color(0.55, 0.75, 0.88),
 	Color(0.95, 0.62, 0.3)]
 const INK := [Color(0.7, 0.12, 0.1), Color(0.1, 0.18, 0.45), Color(0.12, 0.12, 0.12), Color(0.1, 0.45, 0.2)]
 const GRIME := Color(0.09, 0.085, 0.075)
-const PAAN := Color(0.34, 0.06, 0.04)
+const MOSS := Color(0.1, 0.125, 0.07)
 
 
 static func add(b: BuildingParts.Batch, bd: Dictionary, doors: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -50,13 +51,13 @@ static func add(b: BuildingParts.Batch, bd: Dictionary, doors: Dictionary, rng: 
 				var ph := pw * rng.randf_range(1.25, 1.5)
 				var at := face + u * (t + rng.randf_range(-0.12, 0.12)) + Vector3(0, y + rng.randf_range(-0.1, 0.1), 0) + n * (0.002 * layer)
 				_poster(b, sector, at, u, n, pw, ph, rng)
-		# Paan stains beside the door and at the odd corner.
+		# Moss beside the door and at the odd corner.
 		var stains := rng.randi_range(1, 3) if door else (1 if rng.randf() < 0.3 else 0)
 		for i in stains:
 			var t := (1.3 + rng.randf_range(0.0, 1.2)) * (-1.0 if rng.randf() < 0.5 else 1.0) if door \
 				else (length * 0.5 - rng.randf_range(0.5, 1.2)) * (-1.0 if rng.randf() < 0.5 else 1.0)
 			var at := face + u * t + Vector3(0, rng.randf_range(0.08, 0.6), 0) + n * 0.003
-			_splat(b, sector, at, u, n, rng.randf_range(0.06, 0.17), PAAN.lightened(rng.randf_range(-0.1, 0.15)), rng)
+			_splat(b, sector, at, u, n, rng.randf_range(0.06, 0.17), MOSS.lightened(rng.randf_range(-0.1, 0.15)), rng)
 
 
 static func _quad(b: BuildingParts.Batch, sector: String, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, n: Vector3,
