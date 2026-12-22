@@ -78,3 +78,19 @@ func test_clutter_faces_outwards_when_mirrored() -> void:
 		if (v[i + 2] - v[i]).cross(v[i + 1] - v[i]).dot(n[i] + n[i + 1] + n[i + 2]) < -1e-7:
 			wrong += 1
 	assert_eq(wrong, 0, "every face still looks out")
+
+
+func test_some_end_walls_carry_a_painted_advert() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150
+	var ads := 0
+	for i in 10:
+		var b := BuildingParts.Batch.new()
+		var houses := _row(3)
+		for h: Dictionary in houses:
+			WallWear.add(b, h, {}, rng, [], ShopFace.row_ends(houses))
+		var acc: Array = b._parts["shops_t"].get("print", [[], [], [], [], []])
+		for k in acc[2].size():
+			if absf(acc[2][k].g - 0.6) < 0.01 and k % 6 == 0:
+				ads += 1
+	assert_true(ads >= 5 and ads < 20, "%d of 20 end walls" % ads)

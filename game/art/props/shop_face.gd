@@ -465,17 +465,18 @@ static func _light(warm: bool, open: bool) -> Array:
 				var ea := pow(1.0 - a * a, 2.0)
 				var eb := pow(1.0 - b * b, 2.0)
 				_quad(acc, col, [Vector3(a * 1.75, p[0], p[1]), Vector3(b * 1.75, p[0], p[1]), Vector3(b * 1.75, q[0], q[1]), Vector3(a * 1.75, q[0], q[1])],
-					[p[2] * ea, p[2] * eb, q[2] * eb, q[2] * ea])
+					[p[2] * ea, p[2] * eb, q[2] * eb, q[2] * ea], rows == down and not open)
 	_designs[key] = acc
 	return acc
 
 
-static func _quad(acc: Array, col: Color, p: Array, bright: Array) -> void:
+## `slats`: this sheet lies on a shutter; the shader breaks the light up over its slats (UV = place on it, metres).
+static func _quad(acc: Array, col: Color, p: Array, bright: Array, slats := false) -> void:
 	for i: int in [0, 1, 2, 0, 2, 3]:
 		acc[0].append(p[i])
 		acc[1].append(Vector3.BACK)
 		acc[2].append(Color(col.r, col.g, col.b, bright[i]))
-		acc[3].append(Vector2.ZERO)
+		acc[3].append(Vector2(p[i].x, p[i].y) if slats else Vector2(9.0, 0.0))
 		acc[4].append(Vector2.ZERO)
 
 
@@ -559,7 +560,7 @@ static func _end_wall(k: PartKit, kind: int, h: float, full: float, trim: Color)
 		k.box("plaster", trim, Vector3(0.2, 4.03, 0.05), Vector3(1.24, 0.09, 0.1))
 		k.box("plaster", trim, Vector3(0.2, 3.22, 0.05), Vector3(1.2, 0.07, 0.1))
 	elif kind == 0:                                                           # a kitchen's exhaust fan
-		var at := Vector3(-px * 0.28, 2.62 if h < 4.0 else 3.42, 0.0)
+		var at := Vector3(0.0, 2.62 if h < 4.0 else 3.62, 0.0)
 		k.box("metal", Color(0.2, 0.21, 0.21), at + Vector3(0, 0, 0.04), Vector3(0.46, 0.46, 0.08))
 		k.fine = true
 		for i in 6:

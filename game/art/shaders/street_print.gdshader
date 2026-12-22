@@ -48,14 +48,14 @@ void fragment() {
 		float core = 1.0 - smoothstep(0.012, 0.03 + 0.02 * n1.x, m);     // torn paper shows its white inside
 		vec3 paper = vec3(0.7, 0.67, 0.58);
 		float lum = dot(t.rgb, vec3(0.3, 0.6, 0.1));
-		float age = 0.25 + 0.45 * fract(id * 23.0);
-		vec3 c = mix(t.rgb, mix(vec3(lum), paper, 0.35), age);            // washed out
+		float age = 0.08 + 0.4 * fract(id * 23.0) * fract(id * 23.0);
+		vec3 c = mix(t.rgb, mix(vec3(lum), paper, 0.45), age);            // washed out
 		c *= mix(0.72, 1.0, smoothstep(0.3, 0.6, rough));                 // damp blotches
 		c *= mix(1.0, 0.8, smoothstep(0.45, 0.65, n2.x) * step(0.5, fract(id * 31.0)));
 		c = mix(c, paper, core * step(0.001, torn) * 0.9);
 		float dirt = smoothstep(0.75, 1.0, q.y) * 0.25;
 		if (!FRONT_FACING) { c = paper * 0.8; }
-		ALBEDO = c * (1.0 - dirt) * 0.82;
+		ALBEDO = c * (1.0 - dirt);
 		ALPHA = smoothstep(0.0, w, m) * t.a;
 		// paste under it dried in ripples; the wall's grain shows through
 		vec2 r = (texture(grain_tex, q * vec2(0.5, 0.16) + id).xy - 0.5) * 0.7 + (n1.xy - 0.5) * 0.35;
