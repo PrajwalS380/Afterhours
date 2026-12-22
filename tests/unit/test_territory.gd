@@ -223,3 +223,19 @@ func test_phone_mirror_follows_the_server() -> void:
 	assert_false(c.territory.points.has("Z"))
 	c.queue_free()
 	g.queue_free()
+
+
+## D-1589: the port round the yard stays outside its edge, and nothing painted stands up off the ground.
+func test_the_port_view_is_outside_the_yard() -> void:
+	const PV := preload("res://game/art/props/port_view.gd")
+	const CFG := preload("res://game/modes/territory/territory_config.gd")
+	var k := PartKit.new(false)
+	PV.ship(k)
+	assert_true(k.mesh().get_aabb().end.z + PV.SHIP_Z < -(CFG.HALF_Z + 4.0), "the ship lies behind the north stacks")
+	var k2 := PartKit.new(false)
+	PV.quay_crane(k2)
+	assert_true(k2.mesh().get_aabb().end.z + PV.CRANE_Z < -(CFG.HALF_Z + 4.0), "and so do the quay cranes")
+	var p := PV.paint(TerritoryMap.STACKS)
+	var box := p.mesh.get_aabb()
+	assert_true(box.size.y < 0.05 and box.end.x <= CFG.HALF_X and box.end.z <= CFG.HALF_Z, "flat paint, inside the yard")
+	p.free()

@@ -32,19 +32,21 @@ func build(with_nav := true, with_environment := true) -> void:
 	if with_environment:
 		palette.night_environment()
 		_lamps()
+		PortView.dress(self, STACKS)
 
 
 # ---------------------------------------------------------------- ground, edges and spawns
 
 func _ground() -> void:
-	_batch.box("ground", Vector3(0, -0.5, 0), Vector3(2 * C.HALF_X + 20, 1, 2 * C.HALF_Z + 20), "road")
+	_batch.box("ground", Vector3(0, -0.5, 0), Vector3(2 * C.HALF_X + 20, 1, 2 * C.HALF_Z + 20), GreyboxBatch.HIDDEN + "road")
+	for i in 4:   # drawn in 16 tiles: a phone lights a mesh with at most 8 lamps, so each tile takes its nearest (D-1589)
+		for j in 4:
+			var t := Vector3((2 * C.HALF_X + 20) / 4.0, 1, (2 * C.HALF_Z + 20) / 4.0)
+			_batch.box("ground_%d_%d" % [i, j], Vector3((i - 1.5) * t.x, -0.5, (j - 1.5) * t.z), t, "floor", Vector3.ZERO, false)
 	for side in [-1, 1]:   # the yard's edges: stacked containers and the harbour fence
 		_batch.box("edge", Vector3(side * (C.HALF_X + 0.5), 3, 0), Vector3(1, 6, 2 * C.HALF_Z + 2), GreyboxBatch.HIDDEN + "container_blue")
 		_batch.box("edge", Vector3(0, 3, side * (C.HALF_Z + 0.5)), Vector3(2 * C.HALF_X + 2, 6, 1), GreyboxBatch.HIDDEN + "container_red")
 	_edge_stacks()
-	# Painted lane lines on the tarmac.
-	for x in [-20.0, 20.0]:
-		_batch.box("ground", Vector3(x, 0.005, 0), Vector3(0.18, 0.01, 2 * C.HALF_Z - 20), "rope", Vector3.ZERO, false)
 
 
 ## The yard's edges as real container stacks (D-1434): one box per container in its paint, two high with every third

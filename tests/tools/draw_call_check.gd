@@ -3,7 +3,7 @@ extends Node
 ## street view (and each date spot, DATE-006) and counts what the phone would draw; fails if any view goes over `Graphics.PROFILES[tier].draw_calls`.
 ## Needs a real renderer (not --headless):
 ##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 320x180 \
-##     res://tests/tools/draw_call_check.tscn [-- --tier low|medium|high] [--no-occlusion]
+##     res://tests/tools/draw_call_check.tscn [-- --tier low|medium|high] [--places] [--no-occlusion]
 ## Prints DRAW CALLS <tier> <sector> <count> per view and DRAW CALL CHECK PASS/FAIL.
 
 const Cmdline := preload("res://game/core/cmdline.gd")
@@ -24,6 +24,7 @@ const PLACES := [
 	["prison", "res://game/modes/prison/prison_venue.gd", [[Vector3(0, 1.7, 25), Vector3(0, 3, 0)], [Vector3(-11, 1.7, -0.8), Vector3(11, 1.5, -3)]]],
 	["fight_club", "res://game/modes/fight_club/fight_club_venue.gd", [[Vector3(5, 1.8, 13.5), Vector3(-3, 1.2, -9)]]],
 	["fort", "res://game/modes/siege/fort_map.gd", [[Vector3(9, 1.7, -48), Vector3(1, 4.5, -20)], [Vector3(24, 6.8, -29), Vector3(-10, 2, 14)]]],
+	["pier_zero", "res://game/modes/territory/territory_map.gd", [[Vector3(-26, 9, 34), Vector3(10, 6, -30)], [Vector3(50, 5, 40), Vector3(0, 4, -10)]]],
 ]
 
 
@@ -36,6 +37,9 @@ func _ready() -> void:
 		Settings.set_value("graphics", "quality_tier", tier)
 		Graphics.refresh()
 		var budget := int(Graphics.profile().draw_calls)
+		if args.has("places"):   # only the match places: a minute instead of ten
+			failed += await _places(tier, budget)
+			continue
 		var level := Node3D.new()
 		add_child(level)
 		var map := HarbourMap.new()
@@ -141,41 +145,52 @@ func _ready() -> void:
 		remove_child(hub)
 		hub.free()
 		await get_tree().process_frame
-		# The other modes' places: Glass Towers (D-1579), LAST TRAIN (D-1583), the prison and the fight club.
-		for place: Array in PLACES:
-			var v: Node3D = (load(place[1]) as GDScript).new()
-			if v is LastTrainMap:
-				(v as LastTrainMap).time_source = func() -> float: return 46.0   # under way, a bridge coming
-			add_child(v)
-			if v is GlassTowersMap:
-				v.call("build", false, true)
-				(v as GlassTowersMap).palette.night_environment()
-			elif v is FortMap:
-				var gates := {}
-				for id: String in FortLayout.GATES:
-					gates[id] = {"kind": "gate", "side": "defend", "team": 0, "pos": FortLayout.GATES[id], "hp": 1.0, "max_hp": 1.0}
-				(v as FortMap).build(gates, false, true)
-				(v as FortMap).palette.night_environment()
-			else:
-				v.call("build")
-			var look := Camera3D.new()
-			look.fov = 70.0
-			look.far = 900.0
-			v.add_child(look)
-			look.make_current()
-			Graphics.apply(v)
-			for shot: Array in place[2]:
-				look.global_position = shot[0]
-				look.look_at(shot[1])
-				for i in 6:
-					await get_tree().process_frame
-				var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-				print("DRAW CALLS %s %s %s %d" % [tier, place[0], str(shot[0]), calls])
-				if calls > budget:
-					printerr("over budget: %s %s %d > %d" % [tier, place[0], calls, budget])
-					failed += 1
-			remove_child(v)
-			v.free()
-			await get_tree().process_frame
+		failed += await _places(tier, budget)
 	print("DRAW CALL CHECK " + ("PASS" if failed == 0 else "FAIL"))
-	get_tree().quit(0 if failed == 0 else 1)
+	# D-1590: the engine can deadlock while it shuts down after some of these scenes (every thread idle, for ever), so
+	# the process ends itself. The verdict is the PASS/FAIL line above, never the exit code.
+	OS.kill(OS.get_process_id())
+
+
+## The match places in PLACES, one after another. Returns how many views went over the budget.
+func _places(tier: String, budget: int) -> int:
+	var failed := 0
+	# The other modes' places: Glass Towers (D-1579), LAST TRAIN (D-1583), the prison and the fight club.
+	for place: Array in PLACES:
+		var v: Node3D = (load(place[1]) as GDScript).new()
+		if v is LastTrainMap:
+			(v as LastTrainMap).time_source = func() -> float: return 46.0   # under way, a bridge coming
+		add_child(v)
+		if v is GlassTowersMap:
+			v.call("build", false, true)
+			(v as GlassTowersMap).palette.night_environment()
+		elif v is FortMap:
+			var gates := {}
+			for id: String in FortLayout.GATES:
+				gates[id] = {"kind": "gate", "side": "defend", "team": 0, "pos": FortLayout.GATES[id], "hp": 1.0, "max_hp": 1.0}
+			(v as FortMap).build(gates, false, true)
+			(v as FortMap).palette.night_environment()
+		elif v is TerritoryMap:
+			(v as TerritoryMap).build(false, true)
+		else:
+			v.call("build")
+		var look := Camera3D.new()
+		look.fov = 70.0
+		look.far = 900.0
+		v.add_child(look)
+		look.make_current()
+		Graphics.apply(v)
+		for shot: Array in place[2]:
+			look.global_position = shot[0]
+			look.look_at(shot[1])
+			for i in 6:
+				await get_tree().process_frame
+			var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			print("DRAW CALLS %s %s %s %d" % [tier, place[0], str(shot[0]), calls])
+			if calls > budget:
+				printerr("over budget: %s %s %d > %d" % [tier, place[0], calls, budget])
+				failed += 1
+		remove_child(v)
+		v.free()
+		await get_tree().process_frame
+	return failed

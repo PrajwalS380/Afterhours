@@ -309,7 +309,7 @@ jobs:
         run: |
           sudo apt-get install -y -qq xvfb mesa-vulkan-drivers > /dev/null
           export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
-          timeout 600 xvfb-run -a godot --path . --resolution 320x180 res://tests/tools/draw_call_check.tscn 2>&1 | tee drawcalls.log
+          timeout 900 xvfb-run -a godot --path . --resolution 320x180 res://tests/tools/draw_call_check.tscn 2>&1 | tee drawcalls.log
           grep "^DRAW CALLS .* worst" drawcalls.log
           grep -q "DRAW CALL CHECK PASS" drawcalls.log
 

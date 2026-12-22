@@ -14,6 +14,7 @@ var _shelf_n := 0
 
 var palette: Greybox
 var _batch: GreyboxBatch
+const INSIDE_FAR := 27.0                  ## the block is 24 m x 16 m: about its corner-to-corner view
 var _tubes: Array[OmniLight3D] = []
 var _tower_lamp: SpotLight3D
 var weather: Weather
@@ -191,7 +192,7 @@ func _cells() -> void:
 		var k := PartKit.new()
 		if not PartKit.cached("prison_cell"):
 			PrisonParts.cell(k, C.CELL_W, C.CELL_D, C.CEIL)
-		k.commit(look, "Look", 40.0, "prison_cell")
+		k.commit(look, "Look", INSIDE_FAR, "prison_cell")
 
 
 func _mess() -> void:
@@ -280,7 +281,8 @@ func _look(key: String, at: Vector3, yaw: float, build: Callable, far := 40.0) -
 	var k := PartKit.new()
 	if not PartKit.cached(key):
 		build.call(k)
-	k.commit(node, "Look", far, key)
+	# D-1590: what stands inside the block is never drawn from the far end of the yard, where its walls hide it.
+	k.commit(node, "Look", minf(far, INSIDE_FAR) if at.z < C.BLOCK_Z1 and at.z > C.BLOCK_Z0 else far, key)
 
 
 func _shelf(p: Vector3, yaw: float) -> void:
