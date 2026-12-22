@@ -481,39 +481,9 @@ static func street_lamp_spots() -> Array:
 	return out
 
 
-## The rest of Kalapur behind the fences (screens only, no collision): towers and old blocks with lit windows on
-## three sides, cranes' red lights over the water. Seeded, so every match sees the same city.
+## The rest of Kalapur behind the fences (screens only, no collision). Seeded, so every match sees the same city.
 func _skyline() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3171
-	var towers := Node3D.new()
-	towers.name = "Skyline"
-	add_child(towers)
-	var mats := [NightKit.brick(Color("4a4f5a"), 0.42), NightKit.brick(Color("5a3328"), 0.3), NightKit.brick(Color("3f4652"), 0.5)]
-	for m: ShaderMaterial in mats:
-		m.set_shader_parameter("brick_size", Vector2(0.7, 0.35))
-		m.set_shader_parameter("lit_energy", 2.2)
-	var n := 0
-	for side in ["n", "w", "e"]:
-		for i in 22:
-			var t := -HALF - 40.0 + i * (HALF * 2.0 + 80.0) / 21.0
-			var depth := rng.randf_range(345.0, 470.0)
-			var pos: Vector3 = {"n": Vector3(t, 0, -depth), "w": Vector3(-depth, 0, t), "e": Vector3(depth, 0, t)}[side]
-			var size := Vector3(rng.randf_range(18, 34), rng.randf_range(16, 70), rng.randf_range(18, 30))
-			var box := BoxMesh.new()
-			box.size = size
-			var mi := NightKit.mesh(towers, box, mats[n % mats.size()], pos + Vector3(0, size.y * 0.5, 0))
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if size.y > 50.0:   # aircraft warning light on the tall ones
-				NightKit.mesh(towers, _beacon_mesh(), NightKit.glow_mat(Color(1.0, 0.1, 0.08), 8.0), pos + Vector3(0, size.y + 0.4, 0))
-			n += 1
-
-
-func _beacon_mesh() -> Mesh:
-	var b := SphereMesh.new()
-	b.radius = 0.5
-	b.height = 1.0
-	return b
+	add_child(SkylineBlocks.build(HALF))
 
 
 ## A ladder against a wall: `out` points away from the wall, where the climber stands (CBT-001).
