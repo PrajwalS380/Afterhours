@@ -864,3 +864,89 @@ static func floodlight(k: PartKit) -> void:
 			k.bolt(Vector3(sx * 0.07, sy * 0.1, 0.29), Vector3.FORWARD, 0.008)
 	k.tube("rubber", Color(0.04, 0.04, 0.04), PackedVector3Array([Vector3(0.05, -0.1, 0.07), Vector3(0.1, -0.22, 0.15),
 		Vector3(0.06, -0.15, 0.25), Vector3(0.05, -0.05, 0.29)]), 0.01, 6)
+
+
+## A cell window from outside (D-1582; wall face on z = 0, facing +z, centred at the origin): a deep concrete reveal, a
+## sloping sill with a rust streak, five bars and a flat across, and a tired tube behind if someone is awake.
+static func cell_window(k: PartKit, lit: bool) -> void:
+	var con := Color(0.2, 0.2, 0.19)
+	var pane := StandardMaterial3D.new()
+	pane.albedo_color = Color(0.02, 0.025, 0.03)
+	pane.roughness = 0.2
+	if lit:
+		pane.emission_enabled = true
+		pane.emission = Color(0.85, 0.78, 0.55)
+		pane.emission_energy_multiplier = 0.75
+	k.custom_mats["cell_pane"] = pane
+	k.box("cell_pane", Color.WHITE, Vector3(0, 0, 0.01), Vector3(1.1, 0.8, 0.01))
+	for s: float in [-1.0, 1.0]:
+		k.box("concrete", con, Vector3(s * 0.6, 0, 0.06), Vector3(0.1, 1.0, 0.14))
+	k.box("concrete", con, Vector3(0, 0.45, 0.07), Vector3(1.3, 0.1, 0.18))
+	k.box("concrete", con, Vector3(0, -0.46, 0.09), Vector3(1.36, 0.09, 0.22), Basis(Vector3.RIGHT, 0.2))
+	for i in 5:
+		k.cyl("metal", Color(0.09, 0.075, 0.065), Vector3(-0.42 + i * 0.21, -0.42, 0.07), Vector3(-0.42 + i * 0.21, 0.42, 0.07), 0.013, -1.0, 6, false)
+	k.box("metal", Color(0.09, 0.075, 0.065), Vector3(0, 0.05, 0.07), Vector3(1.1, 0.035, 0.012))
+
+
+## A cast concrete bench, 2.2 m on x: two legs, a slab with worn front edge, old scratches.
+static func yard_bench(k: PartKit) -> void:
+	var con := Color(0.27, 0.265, 0.25)
+	for s: float in [-1.0, 1.0]:
+		k.box("concrete", con.darkened(0.15), Vector3(s * 0.75, 0.19, 0), Vector3(0.16, 0.38, 0.34))
+	k.box("concrete", con, Vector3(0, 0.42, 0), Vector3(2.2, 0.08, 0.4))
+	k.cyl("concrete", con.lightened(0.08), Vector3(-1.1, 0.44, 0.2), Vector3(1.1, 0.44, 0.2), 0.02, -1.0, 8)
+	for i in 9:
+		k.box("concrete", con.darkened(0.45), Vector3(-0.9 + i * 0.21, 0.4605, 0.05 * ((i * 3) % 4 - 1.5)), Vector3(0.07 + 0.02 * (i % 3), 0.001, 0.006), Basis(Vector3.UP, i * 0.9))
+
+
+## A welded bench press: frame, cracked pad, a bar with cast plates in the rack, spare plates leaning on the leg.
+static func weight_bench(k: PartKit) -> void:
+	var st := Color(0.1, 0.11, 0.12)
+	for x: float in [-0.5, 0.5]:
+		k.box("metal", st, Vector3(x, 0.52, -0.5), Vector3(0.06, 1.04, 0.06))
+		k.box("metal", st, Vector3(x, 0.03, -0.45), Vector3(0.06, 0.06, 0.6))
+		k.box("metal", st, Vector3(x, 1.05, -0.45), Vector3(0.05, 0.03, 0.16))
+		k.box("metal", st, Vector3(x, 1.09, -0.38), Vector3(0.05, 0.08, 0.025))
+	k.box("metal", st, Vector3(0, 0.25, -0.5), Vector3(1.0, 0.05, 0.05))
+	k.box("metal", st, Vector3(0, 0.36, 0.05), Vector3(0.06, 0.06, 1.15))
+	k.box("metal", st, Vector3(0, 0.18, 0.6), Vector3(0.05, 0.36, 0.05))
+	k.box("metal", st, Vector3(0, 0.02, 0.6), Vector3(0.5, 0.04, 0.05))
+	k.box("leather", Color(0.05, 0.045, 0.04), Vector3(0, 0.42, 0.05), Vector3(0.28, 0.07, 1.15))
+	k.box("fabric", Color(0.35, 0.3, 0.2), Vector3(0.05, 0.4565, 0.2), Vector3(0.1, 0.002, 0.03), Basis(Vector3.UP, 0.5))
+	var bar := Vector3(0, 1.09, -0.45)
+	k.cyl("metal", Color(0.42, 0.42, 0.41), bar - Vector3(0.95, 0, 0), bar + Vector3(0.95, 0, 0), 0.014, -1.0, 10)
+	for s: float in [-1.0, 1.0]:
+		for i in 2:
+			_plate(k, bar + Vector3(s * (0.68 + i * 0.05), 0, 0), Vector3.RIGHT * s, 0.21 - i * 0.05)
+		k.cyl("metal", Color(0.4, 0.4, 0.4), bar + Vector3(s * 0.78, 0, 0), bar + Vector3(s * 0.81, 0, 0), 0.028, -1.0, 8)
+	_plate(k, Vector3(-0.62, 0.2, -0.2), Vector3(-0.97, 0.22, 0), 0.2)
+	_plate(k, Vector3(-0.68, 0.16, -0.05), Vector3(-0.95, 0.3, 0), 0.16)
+
+
+## A cast-iron plate: rim, dished face, hub.
+static func _plate(k: PartKit, at: Vector3, axis: Vector3, r: float) -> void:
+	k.lathe("metal", Color(0.06, 0.06, 0.062), at - axis.normalized() * 0.018, axis, PackedVector2Array([Vector2(0.016, 0.0), Vector2(r, 0.0), Vector2(r, 0.036),
+		Vector2(r - 0.022, 0.036), Vector2(r - 0.034, 0.02), Vector2(0.05, 0.02), Vector2(0.045, 0.036), Vector2(0.016, 0.036)]), 24)
+
+
+## A concrete pedestal table with a carrom board on it and four stub stools; a game left half played.
+static func carrom_table(k: PartKit) -> void:
+	var con := Color(0.27, 0.265, 0.25)
+	k.lathe("concrete", con, Vector3.ZERO, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.26, 0.0), Vector2(0.24, 0.06), Vector2(0.13, 0.12), Vector2(0.12, 0.62), Vector2(0.22, 0.68), Vector2(0.0, 0.68)]), 16)
+	k.box("concrete", con, Vector3(0, 0.71, 0), Vector3(0.95, 0.06, 0.95))
+	for i in 4:
+		var d := Basis(Vector3.UP, i * PI * 0.5) * Vector3(0.68, 0, 0)
+		k.lathe("concrete", con.darkened(0.1), d, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.15, 0.0), Vector2(0.13, 0.4), Vector2(0.16, 0.42), Vector2(0.155, 0.46), Vector2(0.0, 0.465)]), 14)
+	k.box("wood", Color(0.5, 0.34, 0.17), Vector3(0, 0.755, 0), Vector3(0.7, 0.012, 0.7))
+	for i in 4:
+		var b := Basis(Vector3.UP, i * PI * 0.5)
+		k.box("wood", Color(0.1, 0.05, 0.025), b * Vector3(0, 0.77, 0.37), Vector3(0.78, 0.045, 0.045), b)
+		k.cyl("polymer", Color(0.01, 0.01, 0.01), b * Vector3(0.31, 0.7612, 0.31), b * Vector3(0.31, 0.762, 0.31), 0.027, -1.0, 12)
+		k.box("wood", Color(0.12, 0.04, 0.02), b * Vector3(0, 0.7615, 0.24), Vector3(0.42, 0.001, 0.004), b)
+	k.torus("wood", Color(0.12, 0.04, 0.02), Vector3(0, 0.7615, 0), Vector3.UP, 0.08, 0.002, 24, 3)
+	for i in 13:
+		var a := i * 2.4
+		var r := 0.03 + 0.021 * i
+		var at := Vector3(cos(a) * r, 0.761, sin(a) * r)
+		k.cyl("wood", Color(0.62, 0.5, 0.3) if i % 2 else Color(0.03, 0.025, 0.02), at, at + Vector3(0, 0.008, 0), 0.016, -1.0, 12)
+	k.cyl("polymer", Color(0.75, 0.72, 0.6), Vector3(0.12, 0.761, 0.24), Vector3(0.12, 0.771, 0.24), 0.021, -1.0, 14)

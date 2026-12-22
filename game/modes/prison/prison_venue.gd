@@ -47,6 +47,9 @@ func build(lights := true) -> void:
 		_tunnel()
 		_infirmary()
 		_laundry()
+	else:
+		_grounds()
+	_yard_kit()
 	_roof_hatch()
 	_batch.finish()
 	if escape:
@@ -354,6 +357,52 @@ func _yard() -> void:
 		k.pop())
 
 
+## Around the yard (D-1582, looks only): two more floors of cells over the block, the high wall with its walkway lamps, the
+## strip of tarmac in between and another wing beyond. Breakouts have their own streets there instead (_outside).
+const WALL_X := 19.0
+const WALL_Z := 33.0
+const WALL_TOP := 7.5
+
+
+func _grounds() -> void:
+	for side in [-1.0, 1.0]:
+		_batch.box("ground", Vector3(side * 16.25, -0.5, 12.0), Vector3(7.5, 1, 42.0), "floor", Vector3.ZERO, false)
+	_batch.box("ground", Vector3(0, -0.5, 29.5), Vector3(25.0, 1, 7.0), "floor", Vector3.ZERO, false)
+	_look("prison_high_wall_x", Vector3(0, 0, WALL_Z), PI, func(k: PartKit) -> void: PrisonParts.perimeter_wall(k, WALL_X * 2.0, WALL_TOP), 90.0)
+	for side in [-1.0, 1.0]:
+		_look("prison_high_wall_z", Vector3(side * WALL_X, 0, WALL_Z - 21.0), -side * PI * 0.5, func(k: PartKit) -> void:
+			PrisonParts.perimeter_wall(k, 42.0, WALL_TOP), 90.0)
+	var base := C.CEIL + 0.5
+	_batch.box("upper", Vector3(0, base + 3.2, 0), Vector3(C.BLOCK_X * 2.0 + 0.6, 6.4, 16.6), "wall", Vector3.ZERO, false)
+	_batch.box("upper", Vector3(0, base + 6.55, 0), Vector3(C.BLOCK_X * 2.0 + 1.2, 0.3, 17.2), "station", Vector3.ZERO, false)
+	_batch.box("upper", Vector3(0, base + 3.2, 8.4), Vector3(C.BLOCK_X * 2.0 + 0.7, 0.22, 0.2), "station", Vector3.ZERO, false)
+	_batch.box("far_wing", Vector3(0, 7.5, 52.0), Vector3(52.0, 15.0, 14.0), "wall", Vector3.ZERO, false)
+	var lit := []
+	var dark := []
+	for row in 2:
+		for i in 10:
+			(lit if (i * 7 + row * 3) % 5 < 2 else dark).append(Transform3D(Basis(), Vector3(-10.8 + i * 2.4, base + 1.7 + row * 3.2, 8.32)))
+	for row in 2:                       # the far wing's top floors look over the wall
+		for i in 18:
+			(lit if (i * 5 + row * 2) % 7 < 2 else dark).append(Transform3D(Basis(Vector3.UP, PI), Vector3(-23.8 + i * 2.8, 9.6 + row * 3.2, 44.98)))
+	_instances("CellWindowsLit", lit, func(k: PartKit) -> void: PrisonParts.cell_window(k, true))
+	_instances("CellWindowsDark", dark, func(k: PartKit) -> void: PrisonParts.cell_window(k, false))
+
+
+## The yard's iron and benches (D-1582), along the fences, clear of the fighting circle and the gate.
+const YARD_KIT := {"bench_a": Vector3(-11.1, 0, 15.6), "bench_b": Vector3(-11.1, 0, 18.6), "weights": Vector3(-9.6, 0, 22.0), "table": Vector3(9.6, 0, 18.0)}
+
+
+func _yard_kit() -> void:
+	for id in ["bench_a", "bench_b"]:
+		_batch.box("yard_kit", YARD_KIT[id] + Vector3(0, 0.23, 0), Vector3(0.4, 0.46, 2.2), GreyboxBatch.HIDDEN + "wall")
+		_look("prison_yard_bench", YARD_KIT[id], PI * 0.5, PrisonParts.yard_bench)
+	_batch.box("yard_kit", YARD_KIT.weights + Vector3(0, 0.55, 0), Vector3(1.9, 1.1, 1.5), GreyboxBatch.HIDDEN + "iron")
+	_look("prison_weights", YARD_KIT.weights, 0.0, PrisonParts.weight_bench)
+	_batch.box("yard_kit", YARD_KIT.table + Vector3(0, 0.38, 0), Vector3(1.7, 0.76, 1.7), GreyboxBatch.HIDDEN + "wall")
+	_look("prison_carrom", YARD_KIT.table, 0.3, PrisonParts.carrom_table)
+
+
 func _solitary() -> void:
 	var c := SOLITARY
 	_batch.box("solitary", c + Vector3(0, -0.55, 0), Vector3(3.0, 1, 3.0), "tile")
@@ -435,14 +484,17 @@ func _fence_mesh() -> void:
 
 
 func _lighting() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("070a10")
+	# D-1582: the night's cloud sky over the yard (it was one flat blue colour) and more fill light.
+	var env := NightKit.environment("steady rain", Graphics.profile()) if palette.realistic else Environment.new()
+	if not palette.realistic:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color("070a10")
+	env.fog_sky_affect = 0.2
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("3c4650")
-	env.ambient_light_energy = 0.6
+	env.ambient_light_energy = 1.5
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.15
+	env.tonemap_exposure = 1.35
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
 	env.glow_bloom = 0.06
@@ -483,7 +535,7 @@ func _lighting() -> void:
 	for p in [Vector3(-C.YARD_X + 0.3, 6.0, 10.0), Vector3(C.YARD_X - 0.3, 6.0, 10.0), Vector3(C.YARD_X - 0.3, 6.0, 22.0)]:
 		var s := SpotLight3D.new()
 		s.light_color = Color("f2f6ff")
-		s.light_energy = 5.0
+		s.light_energy = 10.0
 		s.spot_range = 22.0
 		s.spot_angle = 45.0
 		s.shadow_enabled = true

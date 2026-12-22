@@ -5090,6 +5090,9 @@ msgstr ""
 msgid "TERRITORY ZERO. Take and hold the points."
 msgstr ""
 
+msgid "THE BASEMENT"
+msgstr ""
+
 msgid "THE DRIFT — a district is going under."
 msgstr ""
 

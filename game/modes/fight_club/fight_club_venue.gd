@@ -30,6 +30,9 @@ func build(lights := true) -> void:
 	_cage()
 	_warmup()
 	_dressing()
+	_gym()
+	if palette.realistic:   # D-1581: dry, stained concrete (it was wet road under a roof: a black mirror)
+		_batch.set_chunk_material("ground", "floor", NightKit.dry_concrete(Color(0.3, 0.29, 0.27)))
 	_batch.finish()
 	if lights and DisplayServer.get_name() != "headless":
 		_cage_mesh()
@@ -225,6 +228,26 @@ func _dressing() -> void:
 	_look("fc_hand_cart", Transform3D(Basis(Vector3.UP, deg_to_rad(-15)), Vector3(4.6, 0, 12.8)), FightParts.hand_cart)
 
 
+## What makes the basement a gym (D-1581): heavy bags, a glove rack, tonight's bracket in chalk, cloth banners.
+const BAGS: Array[Vector3] = [Vector3(-7.7, 0, 5.4), Vector3(-7.7, 0, 7.4), Vector3(8.35, 0, 6.6), Vector3(8.35, 0, 8.8)]
+
+
+func _gym() -> void:
+	for i in BAGS.size():
+		_batch.box("props", BAGS[i] + Vector3(0, 1.35, 0), Vector3(0.34, 1.2, 0.34), GreyboxBatch.HIDDEN + "crate")
+		var c := i % 2
+		_look("fc_bag_%d" % c, Transform3D(Basis(Vector3.UP, i * 0.8), BAGS[i]), func(k: PartKit) -> void:
+			FightParts.heavy_bag(k, CEIL, [Color(0.035, 0.035, 0.04), Color(0.2, 0.1, 0.045)][c]))
+	var back := Basis(Vector3.UP, PI)
+	_batch.box("props", Vector3(-3.4, 0.85, ROOM_Z1 - 0.28), Vector3(2.5, 1.7, 0.45), GreyboxBatch.HIDDEN + "iron")
+	_look("fc_glove_rack", Transform3D(back, Vector3(-3.4, 0, ROOM_Z1 - 0.06)), FightParts.glove_rack)
+	_look("fc_bracket_board", Transform3D(back, Vector3(1.2, 1.75, ROOM_Z1 - 0.05)), FightParts.bracket_board)
+	for i in 3:
+		var c := i % 2
+		_look("fc_banner_%d" % c, Transform3D(Basis.from_scale(Vector3.ONE * 0.62), Vector3(-4.6 + i * 4.6, CEIL - 0.3, 3.7)), func(k: PartKit) -> void:
+			FightParts.banner(k, [Color(0.03, 0.05, 0.13), Color(0.32, 0.2, 0.02)][c], [Color(0.55, 0.36, 0.05), Color(0.03, 0.04, 0.09)][c]))
+
+
 ## The chain-link: a see-through diamond mesh on every panel (only drawn on screens).
 func _cage_mesh() -> void:
 	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
@@ -255,10 +278,10 @@ func _lighting() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("050506")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("4a4236")
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color("6a6456")   # D-1581: people away from the cage were black shapes
+	env.ambient_light_energy = 1.5
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.25
+	env.tonemap_exposure = 1.5
 	env.glow_enabled = true
 	env.glow_intensity = 0.7
 	env.glow_bloom = 0.08
@@ -296,8 +319,8 @@ func _lighting() -> void:
 	for x in [-3.0, 3.0]:
 		var b := OmniLight3D.new()
 		b.light_color = Color("ffc27a")
-		b.light_energy = 1.6
-		b.omni_range = 7.0
+		b.light_energy = 2.4
+		b.omni_range = 9.0
 		b.position = C.WARMUP_CENTER + Vector3(x, CEIL - 0.6, 0)
 		add_child(b)
 		var bulb := SphereMesh.new()
@@ -318,6 +341,23 @@ func _lighting() -> void:
 		tube.size = Vector3(1.14, 0.035, 0.035)
 		NightKit.mesh(self, tube, NightKit.glow_mat(Color("e4f2ff"), 3.0), p + Vector3(0, -0.05, 0))
 		_look("fc_tube", Transform3D(Basis(), Vector3(p.x, CEIL, p.z)), func(k: PartKit) -> void: FightParts.tube_fitting(k, 0.12))
+	# D-1581: the house name in neon on the wall behind the cage, and its glow.
+	var neon := Label3D.new()
+	neon.name = "Neon"
+	neon.text = "THE BASEMENT"
+	neon.font_size = 200
+	neon.pixel_size = 0.0036
+	neon.modulate = Color(0.3, 0.85, 1.0) * 1.5
+	neon.outline_modulate = Color(0.1, 0.5, 0.8, 0.35)
+	neon.outline_size = 20
+	neon.position = Vector3(0, 2.45, ROOM_Z0 + 0.12)
+	add_child(neon)
+	var cool := OmniLight3D.new()
+	cool.light_color = Color(0.3, 0.8, 1.0)
+	cool.light_energy = 1.6
+	cool.omni_range = 5.5
+	cool.position = Vector3(0, 2.4, ROOM_Z0 + 0.9)
+	add_child(cool)
 	# Light from the market falling down the stairs.
 	var door := SpotLight3D.new()
 	door.light_color = Color("9fb6d8")

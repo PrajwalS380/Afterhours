@@ -45,19 +45,19 @@ static func canvas(k: PartKit, r: float) -> void:
 	var rr := r / cos(PI / 8.0) + 0.3
 	k.lathe("cloth", CANVAS, Vector3.ZERO, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.06), Vector2(rr - 0.05, 0.06),
 		Vector2(rr, 0.04), Vector2(rr, 0.0)]), 8, PI / 8.0)
-	k.torus("cloth", RED, Vector3(0, 0.061, 0), Vector3.UP, 1.3, 0.05, 32, 3)
+	k.torus("cloth", Color(0.04, 0.1, 0.28), Vector3(0, 0.061, 0), Vector3.UP, 1.3, 0.05, 32, 3)
 	k.torus("cloth", Color(0.25, 0.24, 0.22), Vector3(0, 0.061, 0), Vector3.UP, 1.42, 0.012, 32, 3)
 	var moon := PackedVector3Array()
 	for i in 13:
 		var a := -1.2 + i * 0.2
 		moon.append(Vector3(cos(a) * 0.45 - 0.05, 0.062, sin(a) * 0.45))
-	k.tube("cloth", RED.darkened(0.2), moon, 0.07, 4, false)
+	k.tube("cloth", Color(0.03, 0.07, 0.2), moon, 0.07, 4, false)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 317
 	for i in 26:
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(0.6, r - 0.4)
-		var col := CANVAS.darkened(rng.randf_range(0.15, 0.4)) if i % 5 else CANVAS.lerp(Color(0.08, 0.02, 0.01), 0.5)   # scuffs, an old stain
+		var col := CANVAS.darkened(rng.randf_range(0.15, 0.4)) if i % 5 else CANVAS.lerp(Color(0.05, 0.05, 0.05), 0.5)   # scuffs, an old stain
 		k.box("cloth", col, Vector3(cos(a) * d, 0.0615, sin(a) * d), Vector3(rng.randf_range(0.1, 0.5), 0.001, rng.randf_range(0.05, 0.3)),
 			Basis(Vector3.UP, rng.randf() * PI))
 
@@ -365,3 +365,111 @@ static func slab_beam(k: PartKit, l: float) -> void:
 		k.box("paint_matte", conc.darkened(0.15), Vector3(0, -0.2, s * 0.171), Vector3(l, 0.008, 0.004))   # board line
 	for x: float in [-l * 0.3, l * 0.15, l * 0.4]:
 		k.box("paint_matte", Color(0.12, 0.05, 0.02), Vector3(x, -0.25, 0.172), Vector3(0.04, 0.3, 0.003))
+
+
+## A heavy bag on its chains (D-1581), hung from the slab `h` up: stitched canvas with taped middle, a leather crown
+## with four straps, a swivel. Origin on the floor under it.
+static func heavy_bag(k: PartKit, h: float, col: Color) -> void:
+	var top := 1.95
+	var prof := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.13, 0.005), Vector2(0.17, 0.05), Vector2(0.185, 0.2),
+		Vector2(0.18, 0.5), Vector2(0.172, 0.72), Vector2(0.178, 1.0), Vector2(0.175, 1.18), Vector2(0.15, 1.2), Vector2(0.0, 1.2)])
+	k.lathe("fabric", col, Vector3(0, top - 1.2, 0), Vector3.UP, prof, 24)
+	for y: float in [0.5, 0.56, 0.62, 0.68]:           # grey tape round the middle, a little uneven
+		k.cyl("plastic", Color(0.32, 0.33, 0.34), Vector3(0, top - 1.2 + y, 0), Vector3(0.004, top - 1.2 + y + 0.055, 0), 0.1845, -1.0, 24, false)
+	for y: float in [0.1, 1.08]:                        # leather bands with rivets
+		k.cyl("leather", Color(0.05, 0.035, 0.025), Vector3(0, top - 1.2 + y, 0), Vector3(0, top - 1.2 + y + 0.05, 0), 0.189, -1.0, 24, false)
+	var ring := Vector3(0, top + 0.42, 0)
+	for i in 4:
+		var a := i * PI * 0.5 + PI * 0.25
+		var d := Vector3(sin(a), 0, cos(a))
+		k.box("leather", Color(0.05, 0.035, 0.025), Vector3(0, top - 0.09, 0) + d * 0.186, Vector3(0.045, 0.24, 0.012), Basis(Vector3.UP, a))
+		k.torus("steel", Color(0.5, 0.5, 0.5), Vector3(0, top + 0.04, 0) + d * 0.18, Vector3(d.z, 0, -d.x), 0.022, 0.004, 10)
+		_chain(k, Vector3(0, top + 0.06, 0) + d * 0.178, ring)
+	k.torus("steel", Color(0.5, 0.5, 0.5), ring, Vector3.RIGHT, 0.03, 0.006, 12)
+	_chain(k, ring + Vector3(0, 0.03, 0), Vector3(0, h - 0.06, 0))
+	k.box("steel", Color(0.2, 0.2, 0.21), Vector3(0, h - 0.01, 0), Vector3(0.16, 0.02, 0.16))
+	k.cyl("steel", Color(0.35, 0.35, 0.36), Vector3(0, h - 0.07, 0), Vector3(0, h - 0.02, 0), 0.025, -1.0, 10)
+
+
+## Links from a to b: every other one turned a quarter.
+static func _chain(k: PartKit, a: Vector3, b: Vector3) -> void:
+	var dir := (b - a).normalized()
+	var side := dir.cross(Vector3.FORWARD if absf(dir.z) < 0.8 else Vector3.RIGHT).normalized()
+	var n := maxi(int(a.distance_to(b) / 0.045), 1)
+	for i in n:
+		var s := side if i % 2 == 0 else dir.cross(side)
+		var c := a.lerp(b, (i + 0.5) / n)
+		var link := PackedVector3Array()
+		for j in 7:
+			var t := j / 6.0 * TAU
+			link.append(c + s * cos(t) * 0.011 + dir * sin(t) * 0.028)
+		k.tube("steel", Color(0.45, 0.45, 0.46), link, 0.0035, 4, false)
+
+
+## A pipe rack of boxing gloves and pads against a wall (back on z = 0, facing +z), 2.4 m wide.
+static func glove_rack(k: PartKit) -> void:
+	var steel := Color(0.08, 0.085, 0.09)
+	for x: float in [-1.2, 1.2]:
+		for z: float in [0.05, 0.4]:
+			k.cyl("steel", steel, Vector3(x, 0, z), Vector3(x, 1.7, z), 0.018, -1.0, 8)
+	var hues := [Color(0.35, 0.03, 0.03), Color(0.03, 0.08, 0.28), Color(0.03, 0.03, 0.03), Color(0.5, 0.33, 0.03)]
+	for row in 3:
+		var y := 0.42 + row * 0.56
+		for z: float in [0.05, 0.4]:
+			k.cyl("steel", steel, Vector3(-1.2, y, z), Vector3(1.2, y, z), 0.014, -1.0, 8)
+		for i in 6:
+			k.cyl("steel", steel, Vector3(-1.0 + i * 0.4, y, 0.05), Vector3(-1.0 + i * 0.4, y, 0.4), 0.007, -1.0, 6)
+		for i in 5:
+			if (row * 3 + i) % 7 == 5:
+				continue                                 # someone has taken a pair
+			for g in 2:
+				_glove(k, Vector3(-0.98 + i * 0.47 + g * 0.17, y + 0.015, 0.3), hues[(row + i) % 4], 0.12 * (i % 3) - 0.1)
+
+
+## One boxing glove lying knuckles forward: padded fist, thumb, a cuff with a white strap.
+static func _glove(k: PartKit, at: Vector3, col: Color, yaw: float) -> void:
+	var f := Basis(Vector3.UP, yaw) * Vector3.BACK
+	var side := Basis(Vector3.UP, yaw) * Vector3.RIGHT
+	var up := Vector3(0, 0.07, 0)
+	k.lathe("leather", col, at + up - f * 0.06, f, PackedVector2Array([Vector2(0.045, 0), Vector2(0.058, 0.04),
+		Vector2(0.072, 0.09), Vector2(0.07, 0.135), Vector2(0.05, 0.17), Vector2(0.0, 0.182)]), 14)
+	k.lathe("leather", col.darkened(0.15), at + up + side * 0.055 + f * 0.0, f, PackedVector2Array([Vector2(0.0, 0),
+		Vector2(0.024, 0.015), Vector2(0.028, 0.06), Vector2(0.018, 0.1), Vector2(0.0, 0.11)]), 8)
+	k.lathe("leather", col, at + up - f * 0.16, f, PackedVector2Array([Vector2(0.0, 0.004), Vector2(0.036, 0.004), Vector2(0.05, 0.0), Vector2(0.045, 0.1)]), 12)
+	k.cyl("fabric", Color(0.7, 0.7, 0.68), at + up - f * 0.14, at + up - f * 0.1, 0.0505, -1.0, 12, false)
+
+
+## The night's bracket in chalk on a blackboard, 2.6 × 1.5 m (back on z = 0, facing +z, centred at the origin).
+static func bracket_board(k: PartKit) -> void:
+	k.box("wood", Color(0.16, 0.09, 0.045), Vector3(0, 0, 0.015), Vector3(2.7, 1.6, 0.03))
+	k.box("plastic", Color(0.012, 0.022, 0.018), Vector3(0, 0, 0.032), Vector3(2.56, 1.46, 0.008))
+	var chalk := Color(0.62, 0.62, 0.58)
+	for side: float in [-1.0, 1.0]:
+		for r in 3:                                       # eight, four, two
+			var n := 4 >> r
+			var x := side * (1.12 - r * 0.36)
+			for i in n:
+				var y := (i - (n - 1) * 0.5) * (0.32 * (1 << r)) - 0.06
+				k.box("plastic", chalk, Vector3(x - side * 0.14, y, 0.037), Vector3(0.28, 0.009, 0.002))
+				if n > 1 and i % 2 == 0:
+					k.box("plastic", chalk, Vector3(x - side * 0.28, y + 0.16 * (1 << r), 0.037), Vector3(0.009, 0.32 * (1 << r), 0.002))
+				for w in 3:                               # names, too smudged to read
+					k.box("plastic", chalk.darkened(0.25), Vector3(x - side * (0.06 + w * 0.075), y + 0.045, 0.037), Vector3(0.045 + 0.012 * ((i + w) % 3), 0.04, 0.002),
+						Basis(Vector3.BACK, 0.12 * ((w + i) % 3 - 1)))
+	k.box("wood", Color(0.16, 0.09, 0.045), Vector3(0, -0.8, 0.06), Vector3(2.6, 0.025, 0.09))
+	for i in 3:
+		k.cyl("plastic", chalk, Vector3(-0.4 + i * 0.16, -0.78, 0.06), Vector3(-0.32 + i * 0.16, -0.78, 0.065), 0.006, -1.0, 6)
+
+
+## A cloth fight-night banner hung from a pole, 1.0 × 1.9 m, top at the origin, seen from both sides.
+static func banner(k: PartKit, col: Color, trim: Color) -> void:
+	k.cyl("wood", Color(0.14, 0.08, 0.04), Vector3(-0.58, 0, 0), Vector3(0.58, 0, 0), 0.016, -1.0, 8)
+	for i in 10:                                          # the cloth hangs in soft folds
+		var x := -0.45 + i * 0.1
+		var yaw := 0.3 * (1.0 if i % 2 == 0 else -1.0)
+		k.box("fabric", col, Vector3(x, -0.93, 0), Vector3(0.106, 1.84, 0.006), Basis(Vector3.UP, yaw))
+		var tip := 0.05 + 0.028 * absf(i - 4.5)
+		k.box("fabric", trim, Vector3(x, -1.84 - 0.1 + tip, 0), Vector3(0.104, 0.09, 0.009), Basis(Vector3.UP, yaw))
+	for s: float in [-1.0, 1.0]:                          # a plain diamond, no emblem of anyone's
+		k.box("fabric", trim, Vector3(0, -0.8, s * 0.03), Vector3(0.4, 0.4, 0.006), Basis(Vector3.BACK, PI * 0.25))
+		k.box("fabric", col.darkened(0.3), Vector3(0, -0.8, s * 0.035), Vector3(0.27, 0.27, 0.006), Basis(Vector3.BACK, PI * 0.25))

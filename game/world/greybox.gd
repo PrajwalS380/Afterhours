@@ -238,6 +238,7 @@ func _real_material(kind: String) -> Material:
 		"tile":   # indoor floors (heist interiors, DR-055): big polished tiles, dry, a little grime in the joints
 			var tile := _concrete(Color("8b8880"), 0.12)
 			tile.set_shader_parameter("panel", Vector2(1.2, 1.2))
+			tile.set_shader_parameter("puddles", 0.0)
 			return tile
 		"plaster": return NightKit.plaster(Color("b4ad9e"), 0.0, 0.08)
 		"fort_stone":   # weathered sandstone blocks, no windows (DR-021)
@@ -255,6 +256,7 @@ func _real_material(kind: String) -> Material:
 		"fight_mat":   # navy canvas over boards (DR-019): big seams, scuffs where feet go (never red: no gore)
 			var fm := _concrete(Color("1f2a38"), 0.25)
 			fm.set_shader_parameter("panel", Vector2(1.8, 1.8))
+			fm.set_shader_parameter("puddles", 0.0)
 			return fm
 		"prison_paint":   # gloss green paint to shoulder height, chipped, scuffed where shoulders lean (DR-061)
 			var pp := NightKit.plaster(Color("5d6d5c"), 0.0, 0.18)

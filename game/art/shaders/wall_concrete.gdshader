@@ -9,6 +9,7 @@ uniform float grime : hint_range(0.0, 1.0) = 0.6;
 // Indoors (D-1491) the puddles shouldn't mirror the open sky: a rougher, non-metal film.
 uniform float puddle_rough = 0.08;
 uniform float puddle_metal = 0.2;
+uniform float puddles = 1.0;                    // 0 under a roof (D-1581)
 uniform sampler2D grain_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
 
 varying vec3 world_pos;
@@ -39,7 +40,7 @@ void fragment() {
 		ALBEDO = col * mix(1.0, 0.7, wet);
 		ROUGHNESS = mix(0.88, 0.4, wet);
 	} else {
-		float puddle = smoothstep(0.6, 0.78, blotch);
+		float puddle = smoothstep(0.6, 0.78, blotch) * puddles * step(0.0, world_normal.y);   // never on a ceiling
 		ALBEDO = col * mix(0.8, 0.6, puddle);
 		ROUGHNESS = mix(0.5, puddle_rough, puddle);
 		METALLIC = puddle * puddle_metal;

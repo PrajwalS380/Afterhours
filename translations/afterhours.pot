@@ -6783,6 +6783,10 @@ msgstr ""
 msgid "TERRITORY ZERO. Take and hold the points."
 msgstr ""
 
+#: game/modes/fight_club/fight_club_venue.gd
+msgid "THE BASEMENT"
+msgstr ""
+
 #: game/world/drift/drift_look.gd
 msgid "THE DRIFT — a district is going under."
 msgstr ""

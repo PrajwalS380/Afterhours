@@ -152,7 +152,7 @@ static func lantern_string(k: PartKit, l: float) -> void:
 	for i in 17:
 		var t := i / 8.0 - 1.0
 		cord.append(Vector3(t * l * 0.5, -0.55 * (1.0 - t * t), 0))
-	k.tube("rubber", Color(0.03, 0.03, 0.03), cord, 0.008, 4)
+	k.tube("fabric", Color(0.03, 0.03, 0.03), cord, 0.008, 4)
 	for i in 11:
 		var t := (i + 0.5) / 11.0 * 2.0 - 1.0
 		var top := Vector3(t * l * 0.5, -0.55 * (1.0 - t * t) - 0.1, 0)
@@ -163,9 +163,9 @@ static func lantern_string(k: PartKit, l: float) -> void:
 			var v := j / 12.0
 			prof.append(Vector2(r * (0.55 + 0.45 * sin(v * PI)) + (0.007 if j % 2 == 0 else -0.004), v * h))
 		k.lathe("paper", hues[i % 4], top, Vector3.DOWN, prof, 12)
-		k.cyl("wood", Color(0.08, 0.04, 0.02), top + Vector3(0, 0.025, 0), top - Vector3(0, 0.01, 0), r * 0.58, -1.0, 10)
-		k.cyl("wood", Color(0.08, 0.04, 0.02), top - Vector3(0, h - 0.01, 0), top - Vector3(0, h + 0.025, 0), r * 0.58, -1.0, 10)
-		k.cyl("rubber", Color(0.03, 0.03, 0.03), top + Vector3(0, 0.1, 0), top, 0.005, -1.0, 3)
+		k.cyl("fabric", Color(0.08, 0.04, 0.02), top + Vector3(0, 0.025, 0), top - Vector3(0, 0.01, 0), r * 0.58, -1.0, 10)
+		k.cyl("fabric", Color(0.08, 0.04, 0.02), top - Vector3(0, h - 0.01, 0), top - Vector3(0, h + 0.025, 0), r * 0.58, -1.0, 10)
+		k.cyl("fabric", Color(0.03, 0.03, 0.03), top + Vector3(0, 0.1, 0), top, 0.005, -1.0, 3)
 		k.cyl("fabric", hues[i % 4].darkened(0.4), top - Vector3(0, h + 0.02, 0), top - Vector3(0, h + 0.2, 0), 0.012, 0.022, 6)
 
 
