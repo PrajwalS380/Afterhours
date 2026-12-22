@@ -919,6 +919,10 @@ msgstr ""
 msgid "Access granted in %.1f s."
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Accessory"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Account notices"
 msgstr ""
@@ -1123,6 +1127,10 @@ msgstr ""
 msgid "Attacking crews"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Auto"
+msgstr ""
+
 #: game/ui/inventory_panel.gd
 msgid "BACKPACK"
 msgstr ""
@@ -1239,8 +1247,20 @@ msgstr ""
 msgid "Bags: %d carried · %d secured · %d in the vault"
 msgstr ""
 
+#: game/art/characters/avatar_recipe.gd
+msgid "Bald"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Beanie"
+msgstr ""
+
+#: game/art/characters/avatar_recipe.gd
+msgid "Beard"
 msgstr ""
 
 #: game/ui/social/hack_practice_screen.gd
@@ -1335,6 +1355,10 @@ msgstr ""
 msgid "Boarding… %.1f s"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Body"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Body shape changes only how you look; everyone has the same hitbox."
 msgstr ""
@@ -1349,6 +1373,10 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "Booked."
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Boots"
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd
@@ -1377,6 +1405,10 @@ msgstr ""
 
 #: game/modes/fight_club/fight_club_match.gd
 msgid "Bracket of %d. Everyone fights; nobody bets."
+msgstr ""
+
+#: game/art/characters/avatar_recipe.gd
+msgid "Braid"
 msgstr ""
 
 #: game/ui/social/prison_screen.gd
@@ -1415,8 +1447,16 @@ msgstr ""
 msgid "Bring them back to the owner"
 msgstr ""
 
+#: game/art/characters/avatar_recipe.gd
+msgid "Broad"
+msgstr ""
+
 #: game/modes/prison/escape_scene.gd
 msgid "Broke out of Kalapur Central (%s)."
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Build"
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -1433,6 +1473,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Built: %s · Channel: %s · Device: %s · %s"
+msgstr ""
+
+#: game/art/characters/avatar_recipe.gd
+msgid "Bun"
 msgstr ""
 
 #: game/ui/social/safehouse_screen.gd
@@ -1453,6 +1497,10 @@ msgstr ""
 
 #: game/net/play_billing.gd
 msgid "Buying coins isn't available in this version of the app."
+msgstr ""
+
+#: game/art/characters/avatar_recipe.gd
+msgid "Buzz"
 msgstr ""
 
 #: game/police/police_scene.gd
@@ -1603,6 +1651,10 @@ msgstr ""
 msgid "Cans: %d"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Cap"
+msgstr ""
+
 #: game/ui/social/private_room_screen.gd
 msgid "Capture and hold three points. Empty seats are played by bots. No rank change; half XP (up to 600 a day)."
 msgstr ""
@@ -1631,8 +1683,16 @@ msgstr ""
 msgid "Cash %d"
 msgstr ""
 
+#: game/art/characters/avatar_recipe.gd
+msgid "Cat"
+msgstr ""
+
 #: game/modes/contracts/contract_rules.gd
 msgid "Caught the courier."
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Chain"
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
@@ -2071,6 +2131,10 @@ msgstr ""
 msgid "Cuffing %d%%"
 msgstr ""
 
+#: game/art/characters/avatar_recipe.gd
+msgid "Curly"
+msgstr ""
+
 #: game/business/business_scene.gd
 msgid "Customer"
 msgstr ""
@@ -2439,6 +2503,10 @@ msgstr ""
 msgid "Earn badges by playing: season ranks, achievements and events. Nothing sells a badge."
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Earrings"
+msgstr ""
+
 #: game/modes/siege/siege_scene.gd
 msgid "East gate"
 msgstr ""
@@ -2555,6 +2623,10 @@ msgstr ""
 msgid "Extra large"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Eyewear"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "FEB"
 msgstr ""
@@ -2569,6 +2641,10 @@ msgstr ""
 
 #: game/modes/prison/escape_scene.gd
 msgid "FREE"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Facial hair"
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -2593,6 +2669,10 @@ msgstr ""
 
 #: game/ui/social/prison_screen.gd
 msgid "Feeling targeted? Ask for a safe cell from your bunk."
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Female"
 msgstr ""
 
 #: game/ui/social/retention_screen.gd
@@ -2743,6 +2823,10 @@ msgstr ""
 msgid "Fortify"
 msgstr ""
 
+#: game/art/characters/avatar_recipe.gd
+msgid "Fox"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Frame: %s"
 msgstr ""
@@ -2861,6 +2945,10 @@ msgstr ""
 
 #: game/ui/social/police_screen.gd
 msgid "Glass Towers"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Glasses"
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
@@ -3055,6 +3143,14 @@ msgstr ""
 msgid "Hacking"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Hair"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Hair colour"
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "Handled with care: %d%%"
 msgstr ""
@@ -3083,12 +3179,20 @@ msgstr ""
 msgid "Harbour · against bots"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Headband"
+msgstr ""
+
 #: game/tutorial/lane_garage.gd
 msgid "Headlights outside. They run."
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
 msgid "Headlights. Run."
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Headwear"
 msgstr ""
 
 #: game/ui/night_clock_widget.gd
@@ -3201,6 +3305,10 @@ msgstr ""
 
 #: game/modes/territory/territory_scene.gd
 msgid "Holding %s."
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Hoodie"
 msgstr ""
 
 #: game/ui/social/fight_club_screen.gd
@@ -3407,6 +3515,10 @@ msgstr ""
 msgid "JUN"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Jacket"
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "Job done: %d minutes off and %d tokens."
 msgstr ""
@@ -3577,6 +3689,10 @@ msgstr ""
 
 #: game/ui/social/fight_club_screen.gd
 msgid "Knockouts, never injuries: nobody dies in a fight club."
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Kurta"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -3759,6 +3875,10 @@ msgstr ""
 msgid "Loading…"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Loafers"
+msgstr ""
+
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Lock %d of %d: %s"
 msgstr ""
@@ -3793,6 +3913,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Logged as evidence"
+msgstr ""
+
+#: game/art/characters/avatar_recipe.gd
+msgid "Long"
 msgstr ""
 
 #: game/modes/siege/siege_scene.gd
@@ -3879,6 +4003,10 @@ msgstr ""
 msgid "Make police your active life to go on duty."
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Male"
+msgstr ""
+
 #: game/modes/prison/escape_scene.gd
 msgid "Manhunt: %d★ Heat for %d minutes, and the city put a bounty on you."
 msgstr ""
@@ -3889,6 +4017,10 @@ msgstr ""
 
 #: game/ui/social/police_screen.gd
 msgid "Market"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Mask (what people see until you connect)"
 msgstr ""
 
 #: game/ui/social/match_history_screen.gd game/ui/social/profile_screen.gd
@@ -4151,6 +4283,10 @@ msgstr ""
 msgid "Most players out: %s (%d)"
 msgstr ""
 
+#: game/art/characters/avatar_recipe.gd
+msgid "Moustache"
+msgstr ""
+
 #: game/ui/social/safehouse_screen.gd
 msgid "Move (free)"
 msgstr ""
@@ -4245,6 +4381,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Need a shooter for a dock job. You in?"
+msgstr ""
+
+#: game/art/characters/avatar_recipe.gd
+msgid "Neon"
 msgstr ""
 
 #: game/police/police_academy.gd
@@ -4557,6 +4697,10 @@ msgstr ""
 
 #: game/ui/social/dates_screen.gd
 msgid "Nobody was here for a while, so the date ended."
+msgstr ""
+
+#: game/art/characters/avatar_recipe.gd game/ui/social/avatar_creator.gd
+msgid "None"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -5175,6 +5319,10 @@ msgstr ""
 msgid "Pins inside the cylinder must line up for the plug to turn. Worn locks have loose pins."
 msgstr ""
 
+#: game/art/characters/avatar_recipe.gd
+msgid "Plain"
+msgstr ""
+
 #: game/crew/crew_hq.gd game/crew/planning_table.gd
 msgid "Planning table"
 msgstr ""
@@ -5293,6 +5441,10 @@ msgstr ""
 
 #: game/business/raid_match.gd
 msgid "Police with a warrant"
+msgstr ""
+
+#: game/art/characters/avatar_recipe.gd
+msgid "Ponytail"
 msgstr ""
 
 #: game/ui/social/safehouse_screen.gd
@@ -5651,7 +5803,7 @@ msgstr ""
 msgid "Refund: %s"
 msgstr ""
 
-#: game/business/business_scene.gd
+#: game/art/characters/avatar_recipe.gd game/business/business_scene.gd
 msgid "Regular"
 msgstr ""
 
@@ -6091,6 +6243,10 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Shades"
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "Shake them"
 msgstr ""
@@ -6127,12 +6283,20 @@ msgstr ""
 msgid "Shipping manifest, painted on the container door"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Shoes"
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "Shopping list"
 msgstr ""
 
 #: game/ui/social/notes_app.gd
 msgid "Shopping, numbers to remember, whatever…"
+msgstr ""
+
+#: game/art/characters/avatar_recipe.gd
+msgid "Short"
 msgstr ""
 
 #: game/ui/social/case_files_screen.gd
@@ -6179,6 +6343,10 @@ msgstr ""
 msgid "Show up to 3:"
 msgstr ""
 
+#: game/art/characters/avatar_recipe.gd
+msgid "Side Part"
+msgstr ""
+
 #: game/ui/social/wars_screen.gd
 msgid "Siege"
 msgstr ""
@@ -6223,6 +6391,10 @@ msgstr ""
 msgid "Sit"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Skin tone"
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/scenes/intro/intro.gd game/ui/radio_briefing.gd
 msgid "Skip"
 msgstr ""
@@ -6237,6 +6409,10 @@ msgstr ""
 
 #: game/hacking/hack_screen.gd
 msgid "Slide until the peak locks, then hold."
+msgstr ""
+
+#: game/art/characters/avatar_recipe.gd
+msgid "Slim"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -6531,6 +6707,10 @@ msgstr ""
 msgid "Strongbox: off the train"
 msgstr ""
 
+#: game/art/characters/avatar_recipe.gd
+msgid "Stubble"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Style:"
 msgstr ""
@@ -6801,6 +6981,10 @@ msgstr ""
 
 #: game/ui/social/private_room_screen.gd
 msgid "Teams · tap a free seat to move"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Tee"
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -7655,8 +7839,20 @@ msgstr ""
 msgid "Too slow: the job fell apart."
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Top"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Top style"
+msgstr ""
+
 #: game/tutorial/ledger_decode.gd
 msgid "Torn ledger page — the last line is in code"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Trainers"
 msgstr ""
 
 #: game/crew/counter_intel.gd
@@ -7677,6 +7873,10 @@ msgstr ""
 
 #: game/crew/crew_hq.gd
 msgid "Trophy shelf"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Trousers"
 msgstr ""
 
 #: game/crew/counter_intel.gd
@@ -7777,6 +7977,10 @@ msgstr ""
 
 #: game/modes/prison/escape_match.gd
 msgid "Under the sheets. Stay still until the truck leaves."
+msgstr ""
+
+#: game/art/characters/avatar_recipe.gd
+msgid "Undercut"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
@@ -8115,12 +8319,20 @@ msgstr ""
 msgid "Wash it in tea"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Watch"
+msgstr ""
+
 #: game/ui/social/retention_screen.gd
 msgid "Watched the intro"
 msgstr ""
 
 #: game/art/characters/emotes.gd
 msgid "Wave"
+msgstr ""
+
+#: game/art/characters/avatar_recipe.gd
+msgid "Wavy"
 msgstr ""
 
 #: game/ui/social/unsafe_panel.gd

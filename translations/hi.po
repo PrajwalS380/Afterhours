@@ -692,6 +692,9 @@ msgstr "स्वीकार करें"
 msgid "Access granted in %.1f s."
 msgstr ""
 
+msgid "Accessory"
+msgstr "एक्सेसरी"
+
 msgid "Account notices"
 msgstr "अकाउंट सूचनाएँ"
 
@@ -845,6 +848,9 @@ msgstr ""
 msgid "Attacking crews"
 msgstr ""
 
+msgid "Auto"
+msgstr "ऑटो"
+
 msgid "BACKPACK"
 msgstr ""
 
@@ -932,8 +938,17 @@ msgstr ""
 msgid "Bags: %d carried · %d secured · %d in the vault"
 msgstr ""
 
+msgid "Bald"
+msgstr "गंजा"
+
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
 msgstr "बैटरी सेवर (30 FPS, सादे इफ़ेक्ट — फ़ोन ठंडा, बैटरी ज़्यादा)"
+
+msgid "Beanie"
+msgstr "ऊनी टोपी"
+
+msgid "Beard"
+msgstr "दाढ़ी"
 
 msgid "Beat cameras, alarms, keycards and vault timers with short puzzles. Taking a hit pauses your deck; going down loses the layer you were on."
 msgstr ""
@@ -1004,6 +1019,9 @@ msgstr ""
 msgid "Boarding… %.1f s"
 msgstr "चढ़ रहे हैं… %.1f s"
 
+msgid "Body"
+msgstr "शरीर"
+
 msgid "Body shape changes only how you look; everyone has the same hitbox."
 msgstr ""
 
@@ -1015,6 +1033,9 @@ msgstr ""
 
 msgid "Booked."
 msgstr ""
+
+msgid "Boots"
+msgstr "बूट"
 
 msgid "Bot and offline modes"
 msgstr ""
@@ -1036,6 +1057,9 @@ msgstr ""
 
 msgid "Bracket of %d. Everyone fights; nobody bets."
 msgstr ""
+
+msgid "Braid"
+msgstr "चोटी"
 
 msgid "Break out tonight"
 msgstr ""
@@ -1064,8 +1088,14 @@ msgstr ""
 msgid "Bring them back to the owner"
 msgstr ""
 
+msgid "Broad"
+msgstr "चौड़ा"
+
 msgid "Broke out of Kalapur Central (%s)."
 msgstr ""
+
+msgid "Build"
+msgstr "कद-काठी"
 
 msgid "Build what the blueprint shows, part by part. A finished job takes %d minutes off your time (work can cut at most 30 %% of a sentence) and pays %d tokens."
 msgstr ""
@@ -1078,6 +1108,9 @@ msgstr ""
 
 msgid "Built: %s · Channel: %s · Device: %s · %s"
 msgstr ""
+
+msgid "Bun"
+msgstr "जूड़ा"
 
 msgid "Burned: they found it. Moving is free."
 msgstr ""
@@ -1093,6 +1126,9 @@ msgstr "खरीदें · %d"
 
 msgid "Buying coins isn't available in this version of the app."
 msgstr ""
+
+msgid "Buzz"
+msgstr "बहुत छोटे"
 
 msgid "By the book: no violations."
 msgstr ""
@@ -1205,6 +1241,9 @@ msgstr ""
 msgid "Cans: %d"
 msgstr ""
 
+msgid "Cap"
+msgstr "टोपी"
+
 msgid "Capture and hold three points. Empty seats are played by bots. No rank change; half XP (up to 600 a day)."
 msgstr ""
 
@@ -1226,8 +1265,14 @@ msgstr ""
 msgid "Cash %d"
 msgstr ""
 
+msgid "Cat"
+msgstr "बिल्ली"
+
 msgid "Caught the courier."
 msgstr ""
+
+msgid "Chain"
+msgstr "चेन"
 
 msgid "Challenge stopped. No problem — pick another any time."
 msgstr ""
@@ -1317,7 +1362,7 @@ msgid "Claimed: %s"
 msgstr ""
 
 msgid "Classic menu (instead of the hideout room)"
-msgstr ""
+msgstr "सादा मेनू (हाइडआउट कमरे की जगह)"
 
 msgid "Clean getaway."
 msgstr ""
@@ -1555,6 +1600,9 @@ msgstr ""
 
 msgid "Cuffing %d%%"
 msgstr ""
+
+msgid "Curly"
+msgstr "घुंघराले"
 
 msgid "Customer"
 msgstr ""
@@ -1832,6 +1880,9 @@ msgstr ""
 msgid "Earn badges by playing: season ranks, achievements and events. Nothing sells a badge."
 msgstr ""
 
+msgid "Earrings"
+msgstr "बालियां"
+
 msgid "East gate"
 msgstr ""
 
@@ -1919,6 +1970,9 @@ msgstr ""
 msgid "Extra large"
 msgstr ""
 
+msgid "Eyewear"
+msgstr "चश्मा"
+
 msgid "FEB"
 msgstr ""
 
@@ -1930,6 +1984,9 @@ msgstr ""
 
 msgid "FREE"
 msgstr ""
+
+msgid "Facial hair"
+msgstr "दाढ़ी-मूंछ"
 
 msgid "Fake staff"
 msgstr ""
@@ -1948,6 +2005,9 @@ msgstr "आज ख़ास"
 
 msgid "Feeling targeted? Ask for a safe cell from your bunk."
 msgstr ""
+
+msgid "Female"
+msgstr "महिला"
 
 msgid "Few players: percentages are hidden under 20 and only counts are shown."
 msgstr ""
@@ -2060,6 +2120,9 @@ msgstr ""
 msgid "Fortify"
 msgstr ""
 
+msgid "Fox"
+msgstr "लोमड़ी"
+
 msgid "Frame: %s"
 msgstr ""
 
@@ -2149,6 +2212,9 @@ msgstr ""
 
 msgid "Glass Towers"
 msgstr ""
+
+msgid "Glasses"
+msgstr "नज़र का चश्मा"
 
 msgid "Go"
 msgstr ""
@@ -2294,6 +2360,12 @@ msgstr ""
 msgid "Hacking"
 msgstr ""
 
+msgid "Hair"
+msgstr "बाल"
+
+msgid "Hair colour"
+msgstr "बालों का रंग"
+
 msgid "Handled with care: %d%%"
 msgstr ""
 
@@ -2315,11 +2387,17 @@ msgstr ""
 msgid "Harbour · against bots"
 msgstr ""
 
+msgid "Headband"
+msgstr "हेडबैंड"
+
 msgid "Headlights outside. They run."
 msgstr ""
 
 msgid "Headlights. Run."
 msgstr ""
+
+msgid "Headwear"
+msgstr "सिर पर"
 
 msgid "Heavy rain"
 msgstr ""
@@ -2404,6 +2482,9 @@ msgstr ""
 
 msgid "Holding %s."
 msgstr ""
+
+msgid "Hoodie"
+msgstr "हुडी"
 
 msgid "House rules"
 msgstr ""
@@ -2558,6 +2639,9 @@ msgstr ""
 msgid "JUN"
 msgstr ""
 
+msgid "Jacket"
+msgstr "जैकेट"
+
 msgid "Job done: %d minutes off and %d tokens."
 msgstr ""
 
@@ -2686,6 +2770,9 @@ msgstr ""
 
 msgid "Knockouts, never injuries: nobody dies in a fight club."
 msgstr ""
+
+msgid "Kurta"
+msgstr "कुर्ता"
 
 msgid "LAST CALL"
 msgstr ""
@@ -2822,6 +2909,9 @@ msgstr ""
 msgid "Loading…"
 msgstr "लोड हो रहा है…"
 
+msgid "Loafers"
+msgstr "लोफ़र"
+
 msgid "Lock %d of %d: %s"
 msgstr ""
 
@@ -2848,6 +2938,9 @@ msgstr ""
 
 msgid "Logged as evidence"
 msgstr ""
+
+msgid "Long"
+msgstr "लंबे"
 
 msgid "Longest tower hold: %d/%d s"
 msgstr ""
@@ -2912,6 +3005,9 @@ msgstr ""
 msgid "Make police your active life to go on duty."
 msgstr ""
 
+msgid "Male"
+msgstr "पुरुष"
+
 msgid "Manhunt: %d★ Heat for %d minutes, and the city put a bounty on you."
 msgstr ""
 
@@ -2920,6 +3016,9 @@ msgstr ""
 
 msgid "Market"
 msgstr ""
+
+msgid "Mask (what people see until you connect)"
+msgstr "मास्क (जुड़ने से पहले लोग यही देखते हैं)"
 
 msgid "Match history"
 msgstr "मैच इतिहास"
@@ -3116,6 +3215,9 @@ msgstr ""
 msgid "Most players out: %s (%d)"
 msgstr ""
 
+msgid "Moustache"
+msgstr "मूंछ"
+
 msgid "Move (free)"
 msgstr ""
 
@@ -3187,6 +3289,9 @@ msgstr ""
 
 msgid "Need a shooter for a dock job. You in?"
 msgstr ""
+
+msgid "Neon"
+msgstr "नियॉन"
 
 msgid "Never fire at someone with their hands up or in cuffs. Try again."
 msgstr ""
@@ -3421,6 +3526,9 @@ msgstr ""
 
 msgid "Nobody was here for a while, so the date ended."
 msgstr ""
+
+msgid "None"
+msgstr "कुछ नहीं"
 
 msgid "None yet. Finish a crew challenge to win one."
 msgstr ""
@@ -3884,6 +3992,9 @@ msgstr ""
 msgid "Pins inside the cylinder must line up for the plug to turn. Worn locks have loose pins."
 msgstr ""
 
+msgid "Plain"
+msgstr "सादा"
+
 msgid "Planning table"
 msgstr ""
 
@@ -3973,6 +4084,9 @@ msgstr ""
 
 msgid "Police with a warrant"
 msgstr ""
+
+msgid "Ponytail"
+msgstr "पोनीटेल"
 
 msgid "Practice"
 msgstr ""
@@ -4571,6 +4685,9 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+msgid "Shades"
+msgstr "धूप का चश्मा"
+
 msgid "Shake them"
 msgstr ""
 
@@ -4598,11 +4715,17 @@ msgstr ""
 msgid "Shipping manifest, painted on the container door"
 msgstr ""
 
+msgid "Shoes"
+msgstr "जूते"
+
 msgid "Shopping list"
 msgstr ""
 
 msgid "Shopping, numbers to remember, whatever…"
 msgstr ""
+
+msgid "Short"
+msgstr "छोटे"
 
 msgid "Short cases against bots. Find the clues, get out with them, then work out who did it."
 msgstr ""
@@ -4637,6 +4760,9 @@ msgstr "आवाज़ की दिशा दिखाएँ (गोली ल
 msgid "Show up to 3:"
 msgstr ""
 
+msgid "Side Part"
+msgstr "साइड मांग"
+
 msgid "Siege"
 msgstr ""
 
@@ -4670,6 +4796,9 @@ msgstr ""
 msgid "Sit"
 msgstr ""
 
+msgid "Skin tone"
+msgstr "त्वचा का रंग"
+
 msgid "Skip"
 msgstr "छोड़ें"
 
@@ -4681,6 +4810,9 @@ msgstr ""
 
 msgid "Slide until the peak locks, then hold."
 msgstr ""
+
+msgid "Slim"
+msgstr "पतला"
 
 msgid "Smart job: in and out in uniform."
 msgstr ""
@@ -4901,6 +5033,9 @@ msgstr ""
 msgid "Strongbox: off the train"
 msgstr ""
 
+msgid "Stubble"
+msgstr "हल्की दाढ़ी"
+
 msgid "Style:"
 msgstr ""
 
@@ -5104,6 +5239,9 @@ msgstr ""
 
 msgid "Teams · tap a free seat to move"
 msgstr ""
+
+msgid "Tee"
+msgstr "टी-शर्ट"
 
 msgid "Tell a friend where you're going, who you're meeting and when you'll be back."
 msgstr ""
@@ -5744,8 +5882,17 @@ msgstr ""
 msgid "Too slow: the job fell apart."
 msgstr ""
 
+msgid "Top"
+msgstr "ऊपर का कपड़ा"
+
+msgid "Top style"
+msgstr "ऊपर का स्टाइल"
+
 msgid "Torn ledger page — the last line is in code"
 msgstr ""
+
+msgid "Trainers"
+msgstr "स्पोर्ट्स शूज़"
 
 msgid "Traps"
 msgstr ""
@@ -5761,6 +5908,9 @@ msgstr ""
 
 msgid "Trophy shelf"
 msgstr ""
+
+msgid "Trousers"
+msgstr "पैंट"
 
 msgid "Trust"
 msgstr ""
@@ -5836,6 +5986,9 @@ msgstr ""
 
 msgid "Under the sheets. Stay still until the truck leaves."
 msgstr ""
+
+msgid "Undercut"
+msgstr "अंडरकट"
 
 msgid "Unfreeze"
 msgstr ""
@@ -6089,11 +6242,17 @@ msgstr ""
 msgid "Wash it in tea"
 msgstr ""
 
+msgid "Watch"
+msgstr "घड़ी"
+
 msgid "Watched the intro"
 msgstr ""
 
 msgid "Wave"
 msgstr ""
+
+msgid "Wavy"
+msgstr "लहरदार"
 
 msgid "We couldn't reach our server: %s If you are in danger, call 112 now."
 msgstr ""
