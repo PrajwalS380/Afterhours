@@ -72,7 +72,7 @@ func _on_fired(_o: Vector3, _d: Vector3, _id: String) -> void:
 func wants_gun(first_person: bool) -> bool:
 	if not first_person or body == null or body.current_weapon() == null or body.current_weapon().data == null:
 		return false
-	return (body.using_med == "" and body.reviving == null and body.vehicle == null and not body.swimming and not body.cuffed
+	return (body.using_med == "" and not body.helping() and body.vehicle == null and not body.swimming and not body.cuffed
 		and not body.surrendered and body.stun_left <= 0.0 and body.vitals.life == Vitals.Life.ALIVE)
 
 

@@ -94,6 +94,8 @@ static func body_bytes(bodies: Array) -> Array:
 		if p.is_sprinting: flags |= 16
 		if p.extracted: flags |= 32
 		var held := restraint_bits(p)
+		var busy := busy_byte(p)
+		if busy != 0: held |= 16
 		if held != 0: flags |= 128
 		b.put_u8(flags)
 		var w := p.current_weapon()
@@ -106,6 +108,8 @@ static func body_bytes(bodies: Array) -> Array:
 			if held & 8:   # DR-019: a fighter's hand-to-hand state (pose and breath) for everyone's screen
 				b.put_u8(melee_byte(p.melee))
 				b.put_u8(clampi(roundi(p.melee.stamina), 0, 255))
+			if busy != 0:   # reloading, healing or reviving, for everyone's screen (D-1611)
+				b.put_u8(busy)
 		out.append(b.data_array)
 	return out
 
@@ -278,12 +282,13 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		if held & 8:
 			melee = b.get_u8()
 			stamina = b.get_u8()
+		var busy := b.get_u8() if held & 16 else 0
 		snap.bodies.append({"pos": pos, "yaw": yaw, "pitch": pitch, "life": flags & 3, "crouch": flags & 4 != 0,
 			"stance": PlayerBody.Stance.PRONE if flags & 64 else (PlayerBody.Stance.CROUCH if flags & 4 else PlayerBody.Stance.STAND),
 			"ads": flags & 8 != 0, "sprint": flags & 16 != 0, "extracted": flags & 32 != 0,
 			"weapon": WEAPONS[weapon] if weapon < WEAPONS.size() else "",
 			"surrendered": held & 1 != 0, "stunned": held & 2 != 0, "cuffed": held & 4 != 0, "escort": escort if escort < n else -1,
-			"melee": melee, "stamina": stamina, "vest": (held_byte >> 4) & 3, "helmet": held_byte >> 6})
+			"melee": melee, "stamina": stamina, "busy": busy, "vest": (held_byte >> 4) & 3, "helmet": held_byte >> 6})
 	var me := b.get_u8()
 	snap["me"] = -1 if me == 255 else me
 	if me != 255:
@@ -405,6 +410,39 @@ static func apply_melee(p: PlayerBody, sb: Dictionary, own := false) -> void:
 
 ## Puts the server's restraint state on a body (a puppet, or my own predicted one). A stun only needs to show, so a
 ## short stun is kept alive by each snapshot until the server says it is over.
+## What someone's hands are busy with (D-1611), one byte: which (reload, a med, reviving) × 50 + how far through it.
+const BUSY := ["reload", "bandage", "medkit", "adrenaline", "revive"]
+
+
+static func busy_byte(p: PlayerBody) -> int:
+	if p.vitals.life != Vitals.Life.ALIVE:
+		return 0
+	var w := p.current_weapon()
+	if p.reviving != null:
+		return 1 + BUSY.find("revive") * 50
+	if p.using_med != "":
+		return 1 + BUSY.find(p.using_med) * 50 + clampi(int(p.med_progress() * 50.0), 0, 49)
+	if w and w.is_reloading():
+		return 1 + clampi(int((1.0 - w.reload_left / maxf(w.data.reload_time, 0.01)) * 50.0), 0, 49)
+	return 0
+
+
+## Onto another player's body here: looks only (`own` = your own body, whose reload and med are already known).
+static func apply_busy(p: PlayerBody, sb: Dictionary, own := false) -> void:
+	var v := int(sb.get("busy", 0)) - 1
+	@warning_ignore("integer_division")
+	var what: String = BUSY[v / 50] if v >= 0 and v / 50 < BUSY.size() else ""
+	var left := 1.0 - (v % 50 + 0.5) / 50.0 if v >= 0 else 0.0
+	p.tending = what == "revive"
+	if own:
+		return
+	p.using_med = what if what in MEDS else ""
+	p.use_left = left * float(ItemTable.MEDS[what].time) if what in MEDS else 0.0
+	var w := p.current_weapon()
+	if w:
+		w.reload_left = left * w.data.reload_time if what == "reload" else 0.0
+
+
 static func apply_restraint(p: PlayerBody, sb: Dictionary, bodies: Array) -> void:
 	p.surrendered = sb.get("surrendered", false) == true
 	if sb.get("stunned", false) == true:

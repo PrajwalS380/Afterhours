@@ -279,6 +279,7 @@ func _apply_self(snap: Dictionary) -> void:
 	me.set_net_state(server.stance, server.life, server.extracted, false)
 	NetProtocol.apply_restraint(me, server, bodies)   # before any replay: unacked hands-up presses apply on top
 	NetProtocol.apply_melee(me, server, true)
+	NetProtocol.apply_busy(me, server, true)
 	# Position: compare with what we predicted for the same command.
 	var ack: int = snap.ack
 	var my_vehicle := _sync_my_seat(snap, ack)
@@ -499,6 +500,7 @@ func _update_puppets() -> void:
 			p.weapons.clear()
 			p.current_slot = 0
 			p.give_weapon(load(NetProtocol.WEAPON_PATHS[sb.weapon]))
+		NetProtocol.apply_busy(p, sb)
 
 
 ## The newest buffered snapshot that carried body i: {tick, body}, or {}.

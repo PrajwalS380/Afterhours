@@ -83,6 +83,7 @@ var weapons: Array[WeaponState] = []
 var current_slot := 0
 var ads_amount := 0.0                ## 0 = hip, 1 = fully aiming down sights
 var is_ads := false
+var tending := false                 ## the server says this body is reviving someone (looks only, D-1611)
 var reviving: PlayerBody = null      ## teammate this body is reviving right now (for HUD)
 ## Spawn protection (DR-021/DR-052 AC4/AC5, D-1105): seconds left in which hits do nothing. Set and counted down by
 ## the mode's rules (the authority); 0 everywhere else.
@@ -237,7 +238,7 @@ func _process(_delta: float) -> void:
 	human.pose = StandInHuman.Pose.SWIM if swimming else StandInHuman.Pose.SIT if seated or vehicle else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
 		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
 		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
-	human.armed = current_weapon() != null and using_med == "" and reviving == null and (vehicle == null or _leaning_out())   # riding, the gun is slung (D-1606)
+	human.armed = current_weapon() != null and using_med == "" and not helping() and (vehicle == null or _leaning_out())   # riding, the gun is slung (D-1606)
 	if current_weapon() and current_weapon().data and human.gun_id != current_weapon().data.id:
 		human.gun_id = current_weapon().data.id
 	if current_weapon() and human.gun_attachments != current_weapon().attachments:
@@ -246,7 +247,7 @@ func _process(_delta: float) -> void:
 	human.reload_u = clampf(1.0 - gun.reload_left / maxf(gun.data.reload_time, 0.01), 0.01, 0.99) if gun and gun.data and gun.is_reloading() else 0.0
 	human.care = using_med
 	human.care_u = med_progress()
-	human.tending = reviving != null
+	human.tending = helping()
 	human.set_gear(inventory.vest_level, inventory.helmet_level)
 	human.restraint = "cuffed" if cuffed else ("stunned" if stun_left > 0.0 else ("hands_up" if surrendered else ""))
 	human.aim_pitch = -0.7 if is_sprinting else pitch   # sprinting: gun held low
@@ -992,6 +993,10 @@ func _item_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 		drop_item(drop_id)
 
 	_auto_pickup(pressed)
+
+
+func helping() -> bool:
+	return reviving != null or tending
 
 
 ## How far through using a med (0 … 1; 0 = not using one).
