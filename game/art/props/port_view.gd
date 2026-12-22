@@ -22,7 +22,7 @@ static func dress(yard: Node3D, stacks: Array) -> void:
 	_look(yard, "port_ship", ship, Transform3D(Basis(), Vector3(6, -1.5, SHIP_Z)), 420.0)
 	for i in 3:
 		_look(yard, "port_sts", quay_crane, Transform3D(Basis(), Vector3(-46.0 + i * 44.0, 0, CRANE_Z)), 420.0)
-	_masts(yard)
+	masts(yard, C.HALF_X + 4.6, C.HALF_Z + 4.6, 17.0)
 	_town(yard)
 	yard.add_child(paint(stacks))
 
@@ -155,15 +155,18 @@ static func mast(k: PartKit) -> void:
 		k.pop()
 
 
-static func _masts(yard: Node3D) -> void:
+## Four masts at (±hx, ±hz), each with one wide floodlight on the yard between them.
+static func masts(yard: Node3D, hx: float, hz: float, energy: float) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
-			var at := Vector3(x * (C.HALF_X + 4.6), 0, z * (C.HALF_Z + 4.6))
+			var at := Vector3(x * hx, 0, z * hz)
 			var yaw := atan2(-at.x, -at.z)
 			_look(yard, "port_mast", mast, Transform3D(Basis(Vector3.UP, yaw), at), 260.0)
 			var s := SpotLight3D.new()
 			s.light_color = FLOOD
-			s.light_energy = 17.0
+			s.light_energy = energy
 			s.spot_range = 84.0
 			s.spot_angle = 50.0
 			s.spot_attenuation = 0.7

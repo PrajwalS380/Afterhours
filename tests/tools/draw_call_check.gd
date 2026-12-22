@@ -30,6 +30,7 @@ const PLACES := [
 
 func _ready() -> void:
 	var args := Cmdline.current()
+	var own_tier: Variant = Settings.get_value("graphics", "quality_tier")   # put back at the end: settings are saved to disk
 	var tiers: Array = [str(args.tier)] if args.has("tier") else ["low", "medium", "high"]
 	get_viewport().use_occlusion_culling = not args.has("no-occlusion")
 	var failed := 0
@@ -147,6 +148,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 		failed += await _places(tier, budget)
 	print("DRAW CALL CHECK " + ("PASS" if failed == 0 else "FAIL"))
+	Settings.set_value("graphics", "quality_tier", own_tier)
 	# D-1590: the engine can deadlock while it shuts down after some of these scenes (every thread idle, for ever), so
 	# the process ends itself. The verdict is the PASS/FAIL line above, never the exit code.
 	OS.kill(OS.get_process_id())

@@ -65,10 +65,14 @@ func _physics_process(delta: float) -> void:
 # ---------------------------------------------------------------- level
 
 func _build_yard(g: Greybox) -> void:
-	g.box("floor", Vector3(0, -0.5, 0), Vector3(HALF * 2 + 2, 1, HALF * 2 + 2), "floor")
-	var floor_mat := g.material_for("floor")
-	if floor_mat is ShaderMaterial:   # an open yard with no lit blocks round it to mirror (D-1493)
-		(floor_mat as ShaderMaterial).set_shader_parameter("refl_windows", 0.0)
+	var floor := g.box("floor", Vector3(0, -0.5, 0), Vector3(HALF * 2 + 2, 1, HALF * 2 + 2), "floor")
+	if g.realistic:   # D-1592: the town over the walls, dry concrete in tiles
+		var ground := YardView.concrete()
+		YardView.tiles(floor, HALF * 2.0 + 2.0, 4, ground)
+		for n in g.root.get_children():
+			if n is RoadLights:
+				(n as RoadLights).roads.append(ground)
+		YardView.town(g.root, HALF)
 	for i in 4:
 		var side := Vector3.FORWARD.rotated(Vector3.UP, i * PI * 0.5)
 		var size := Vector3(HALF * 2 + 2, 5, 1) if absf(side.z) > 0.5 else Vector3(1, 5, HALF * 2 + 2)
@@ -102,9 +106,12 @@ func _build_yard(g: Greybox) -> void:
 		if g.realistic:   # a cast quay-wall section over the box (D-1430)
 			_hide(block)
 			_unit(block, "quay_wall", Basis().scaled(Vector3(2.4 / 5.0, 0.9 / 1.2, 1.0)), Vector3(p.x, 0, p.z))
-	g.light(Vector3(-12, 5, 0), Color("ff3d7f"), 3.0, 14.0)
-	g.light(Vector3(12, 5, -12), Color("3de0ff"), 3.0, 14.0)
-	g.light(Vector3(0, 5, 20), Color("ffd27a"), 2.5, 14.0)
+	if g.realistic:   # D-1592: floodlight masts at the corners; the pink neon lay on the wet ground as red pools
+		PortView.masts(g.root, HALF + 2.2, HALF + 2.2, 11.0)
+	else:
+		g.light(Vector3(-12, 5, 0), Color("ff3d7f"), 3.0, 14.0)
+		g.light(Vector3(12, 5, -12), Color("3de0ff"), 3.0, 14.0)
+		g.light(Vector3(0, 5, 20), Color("ffd27a"), 2.5, 14.0)
 	# Patrol points: open spots between the container rows.
 	for z in [-26, -12, 0, 12, 26]:
 		for x in [-28, -18, -6, 6, 18, 28]:

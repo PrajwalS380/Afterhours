@@ -156,10 +156,17 @@ func _distance_plate(at: Vector3) -> void:
 
 func _build_world() -> void:
 	var g := _greybox
-	g.box("floor", Vector3(0, -0.5, 0), Vector3(100, 1, 100), "floor")
-	var floor_mat := g.material_for("floor")
-	if floor_mat is ShaderMaterial:   # no lit blocks round the range to mirror (D-1493)
-		(floor_mat as ShaderMaterial).set_shader_parameter("refl_windows", 0.0)
+	var floor := g.box("floor", Vector3(0, -0.5, 0), Vector3(100, 1, 100), "floor")
+	if g.realistic:   # D-1592: dry concrete in tiles, painted lanes, the town over the walls
+		var ground := YardView.concrete()
+		YardView.tiles(floor, 100.0, 5, ground)
+		for n in get_children():
+			if n is RoadLights:
+				(n as RoadLights).roads.append(ground)
+		YardView.town(self, 50.0)
+		if not YardView.headless():
+			add_child(YardView.range_paint(SPAWN.z - 1.6, 76.0))
+	_backstop()
 	for i in 4:   # perimeter walls
 		var side := Vector3.FORWARD.rotated(Vector3.UP, i * PI * 0.5)
 		var size := Vector3(100, 4, 1) if absf(side.z) > 0.5 else Vector3(1, 4, 100)
@@ -186,6 +193,7 @@ func _build_world() -> void:
 			_distance_plate(Vector3(-6, 1.25, z))
 			label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 			label.font_size = 64
+			label.pixel_size = 0.0036   # D-1592: the plate is 0.6 m wide; at 0.01 only the middle letters landed on it
 			label.outline_size = 0
 			label.modulate = Color("1b1d22")
 			label.position = Vector3(-6, 1.25, z + 0.035)
@@ -251,8 +259,37 @@ func _build_world() -> void:
 	if g.realistic:   # a low-clearance chevron plate (D-1428)
 		_fitting(sign, "range_clearance", func(k: PartKit) -> void: RangeFittings.clearance_plate(k, 2.0))
 
-	g.light(Vector3(-13, 3, 28), Color("ff3d7f"))
-	g.light(Vector3(15, 4, 6), Color("3de0ff"))
+	if not g.realistic:   # the greybox's neon; on screens the masts light the range (D-1592)
+		g.light(Vector3(-13, 3, 28), Color("ff3d7f"))
+		g.light(Vector3(15, 4, 6), Color("3de0ff"))
+
+
+## Lane end (D-1592): an earth bank against the far wall and a shelter over the bench behind the firing line.
+func _backstop() -> void:
+	var bank := _greybox.box("backstop", Vector3(3.2, 1.2, -48.2), Vector3(26, 2.4, 2.6), "wall")
+	_fitting(bank, "range_backstop", func(k: PartKit) -> void:
+		k.push(Transform3D(Basis(), Vector3(0, -1.2, 0)))
+		YardView.backstop(k, 26.0)
+		k.pop())
+	for x: float in [-5.0, 11.0]:   # the bank's own lights, on the ground either side of the targets
+		var s := SpotLight3D.new()
+		s.light_color = Color(1.0, 0.86, 0.66)
+		s.light_energy = 5.0
+		s.spot_range = 22.0
+		s.spot_angle = 52.0
+		s.spot_attenuation = 0.8
+		add_child(s)
+		s.look_at_from_position(Vector3(x, 0.5, -38.0), Vector3(3.2, 1.4, -48.0), Vector3.UP)
+		if not YardView.headless():
+			FortDressing._many(self, "BankFlood", [Transform3D(Basis(Vector3.UP, atan2(3.2 - x, -10.0)), Vector3(x, 0, -38.0))], FortDressing.flood, 80.0)
+	for x: float in [-9.5, 0.0, 9.5]:
+		for z: float in [44.4, 48.6]:
+			_hide_box(_greybox.box("shelter_post", Vector3(x, 1.6, z), Vector3(0.2, 3.2, 0.2), "wall"))
+	var shelter := _greybox.box("shelter_roof", Vector3(0, 3.35, 46.5), Vector3(20, 0.2, 5), "wall")
+	_fitting(shelter, "range_shelter", func(k: PartKit) -> void:
+		k.push(Transform3D(Basis(), Vector3(0, -3.35, 0)))
+		AlleyParts.canopy(k, 20.0, 5.0, 3.3)
+		k.pop())
 
 
 ## The box's own mesh hides; a detailed model stands in for it (D-1255). Collision is unchanged.
