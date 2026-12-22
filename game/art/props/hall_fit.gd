@@ -248,7 +248,7 @@ static func _g_sacks(k: PartKit) -> void:
 			var x := (i - (n - 1) * 0.5) * 0.76 + rng.randf_range(-0.04, 0.04)
 			var col := JUTE * rng.randf_range(0.8, 1.15)
 			var at := Vector3(x, 0.18 + row * 0.19, DEEP * 0.5 + rng.randf_range(-0.01, 0.01))
-			k.blob("fabric", col, at, Vector3(0.385, 0.105, DEEP * 0.46), Basis(Vector3.BACK, rng.randf_range(-0.05, 0.05)), 0.42)
+			k.blob("fabric", col, at, Vector3(0.385, 0.105, DEEP * 0.46), Basis(Vector3.BACK, rng.randf_range(-0.05, 0.05)), 0.42, 14, 6)
 			k.box("fabric", col.darkened(0.35), at + Vector3(0.37, 0, 0), Vector3(0.03, 0.02, DEEP * 0.6))              # the sewn mouth
 
 
@@ -288,13 +288,13 @@ static func _g_ropes(k: PartKit) -> void:
 
 ## A hand chain hoist on a rail under the ceiling.
 static func _g_hoist(k: PartKit) -> void:
-	var y := 2.52
+	var y := 2.6
 	var yellow := Color(0.5, 0.33, 0.02)
 	k.box("paint_matte", yellow.darkened(0.3), Vector3(0, y + 0.07, 0), Vector3(5.6, 0.012, 0.1))
 	k.box("paint_matte", yellow.darkened(0.3), Vector3(0, y - 0.07, 0), Vector3(5.6, 0.012, 0.1))
 	k.box("paint_matte", yellow.darkened(0.4), Vector3(0, y, 0), Vector3(5.6, 0.14, 0.008))
 	for x: float in [-2.6, 0.0, 2.6]:
-		k.box("metal_dark", RUST, Vector3(x, y + 0.13, 0), Vector3(0.12, 0.12, 0.12))
+		k.box("metal_dark", RUST, Vector3(x, y + 0.11, 0), Vector3(0.12, 0.1, 0.12))
 	var at := Vector3(1.1, y - 0.12, 0)
 	for s: float in [-1.0, 1.0]:
 		k.cyl("metal", STEEL.darkened(0.3), at + Vector3(0, 0.075, s * 0.03), at + Vector3(0, 0.075, s * 0.05), 0.045, -1.0, 10)
@@ -330,17 +330,17 @@ static func _h_kitchen(k: PartKit) -> void:
 	k.tube("metal_dark", Color(0.05, 0.05, 0.05), PackedVector3Array([Vector3(-0.23, 1.0, 0.2), Vector3(-0.08, 1.02, 0.25)]), 0.01, 6)
 	# the gas cylinder under the slab, and its pipe
 	k.lathe("paint", Color(0.4, 0.035, 0.03), Vector3(-0.42, 0.0, 0.18), Vector3.UP, PackedVector2Array([Vector2(0, 0.02), Vector2(0.13, 0.02), Vector2(0.15, 0.08), Vector2(0.15, 0.44), Vector2(0.11, 0.54), Vector2(0.03, 0.57), Vector2(0.03, 0.62), Vector2(0, 0.62)]), 14)
-	k.tube("polymer", Color(0.5, 0.2, 0.03), PartKit.smooth(PackedVector3Array([Vector3(-0.42, 0.62, 0.18), Vector3(-0.3, 0.7, 0.12), Vector3(-0.22, 0.6, 0.06), Vector3(-0.2, 0.9, 0.05)]), 4), 0.008, 5)
+	k.tube("polymer", Color(0.5, 0.2, 0.03), PartKit.smooth(PackedVector3Array([Vector3(-0.42, 0.62, 0.18), Vector3(-0.3, 0.7, 0.14), Vector3(-0.22, 0.62, 0.11), Vector3(-0.2, 0.83, 0.1)]), 4), 0.008, 5)
 	# the sink and its tap
 	k.box("metal_bright", Color(0.55, 0.56, 0.57), Vector3(0.62, 0.86, 0.18), Vector3(0.5, 0.03, 0.3))
 	k.box("metal_dark", Color(0.12, 0.12, 0.12), Vector3(0.62, 0.8765, 0.18), Vector3(0.42, 0.001, 0.24))
 	k.tube("chrome", Color(0.7, 0.7, 0.7), PartKit.smooth(PackedVector3Array([Vector3(0.62, 1.06, 0.0), Vector3(0.62, 1.07, 0.1), Vector3(0.62, 1.05, 0.15), Vector3(0.62, 0.99, 0.16)]), 3), 0.013, 7)
 	_bucket(k, Color(0.05, 0.2, 0.4), Vector3(0.6, 0.0, 0.18), 0.15, 0.3)
 	# steel plates in their rack on the wall, jars on a shelf
-	k.box("metal", STEEL, Vector3(0.55, 1.62, 0.09), Vector3(0.9, 0.012, 0.17))
+	k.box("metal", STEEL, Vector3(0.55, 1.62, 0.12), Vector3(0.9, 0.012, 0.24))
 	for i in 12:
-		k.cyl("metal_bright", Color(0.66, 0.67, 0.68), Vector3(0.15 + i * 0.066, 1.76, 0.09), Vector3(0.154 + i * 0.066, 1.76, 0.09), 0.125 if i % 3 else 0.09, -1.0, 16)
-	k.tube("metal", STEEL, PackedVector3Array([Vector3(0.1, 1.82, 0.17), Vector3(1.0, 1.82, 0.17)]), 0.005, 5)
+		k.cyl("metal_bright", Color(0.66, 0.67, 0.68), Vector3(0.15 + i * 0.066, 1.76, 0.13), Vector3(0.154 + i * 0.066, 1.76, 0.13), 0.125 if i % 3 else 0.09, -1.0, 16)
+	k.tube("metal", STEEL, PackedVector3Array([Vector3(0.1, 1.82, 0.23), Vector3(1.0, 1.82, 0.23)]), 0.005, 5)
 	k.box("wood", Color(0.3, 0.19, 0.1), Vector3(-0.5, 1.66, 0.1), Vector3(1.0, 0.024, 0.2))
 	for i in 7:
 		var col: Color = [Color(0.5, 0.3, 0.03), Color(0.35, 0.06, 0.03), Color(0.5, 0.46, 0.36), Color(0.2, 0.24, 0.06)][i % 4]
@@ -405,7 +405,7 @@ static func _h_hooks(k: PartKit) -> void:
 		k.box("metal", STEEL.darkened(0.2), Vector3(0, 0.1 + r * 0.25, 0.16), Vector3(1.0, 0.014, 0.28))
 		for i in 4:
 			for s: float in [-1.0, 1.0]:
-				k.blob("leather", [Color(0.05, 0.035, 0.03), Color(0.3, 0.3, 0.3), Color(0.2, 0.05, 0.04), Color(0.05, 0.08, 0.15)][(i + r) % 4], Vector3(-0.36 + i * 0.24 + s * 0.05, 0.142 + r * 0.25, 0.17), Vector3(0.042, 0.036, 0.12), Basis(), 0.6)
+				k.blob("leather", [Color(0.05, 0.035, 0.03), Color(0.3, 0.3, 0.3), Color(0.2, 0.05, 0.04), Color(0.05, 0.08, 0.15)][(i + r) % 4], Vector3(-0.36 + i * 0.24 + s * 0.05, 0.142 + r * 0.25, 0.17), Vector3(0.042, 0.036, 0.12), Basis(), 0.6, 8, 5)
 	for x: float in [-0.49, 0.49]:
 		k.box("metal", STEEL.darkened(0.3), Vector3(x, 0.24, 0.16), Vector3(0.014, 0.48, 0.28))
 
@@ -637,10 +637,10 @@ static func _o_shelf(k: PartKit, cloth: bool) -> void:
 			if cloth:
 				var col := Color.from_hsv(rng.randf(), 0.55, rng.randf_range(0.18, 0.5))
 				for lv in rng.randi_range(2, 3):
-					k.blob("fabric", col.lightened(0.05 * lv), Vector3(x + 0.17, y + 0.08 + lv * 0.135, DEEP * 0.5), Vector3(0.165, 0.066, DEEP * 0.42), Basis(), 0.35)
+					k.blob("fabric", col.lightened(0.05 * lv), Vector3(x + 0.17, y + 0.08 + lv * 0.135, DEEP * 0.5), Vector3(0.165, 0.066, DEEP * 0.42), Basis(), 0.35, 8, 4)
 				x += 0.35
 			else:
-				var t := rng.randf_range(0.04, 0.075)
+				var t := rng.randf_range(0.055, 0.1)
 				var h := rng.randf_range(0.3, 0.38)
 				var col: Color = [Color(0.3, 0.05, 0.04), Color(0.08, 0.14, 0.1), Color(0.1, 0.1, 0.2), Color(0.34, 0.26, 0.12)][rng.randi() % 4]
 				k.box("cardboard", col, Vector3(x + t * 0.5, y + 0.012 + h * 0.5, 0.17), Vector3(t - 0.004, h, 0.24), Basis(Vector3.BACK, 0.12 if rng.randf() < 0.1 else 0.0))

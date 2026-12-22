@@ -29,7 +29,7 @@ void fragment() {
 	float run = texture(grain_tex, vec2(al * 0.37, wpos.y * 0.021)).x;
 	float old = UV.x < -0.1 ? 1.0 : 0.45;
 	col *= mix(1.0, mix(0.62, 1.04, smoothstep(0.25, 0.7, blot)), old);
-	col *= mix(vec3(1.0), vec3(0.62, 0.62, 0.56), smoothstep(0.52, 0.72, run) * side * old);
+	col *= mix(vec3(1.0), vec3(0.62, 0.62, 0.56), smoothstep(0.52, 0.72, run) * side * old * smoothstep(0.6, 3.0, wpos.y));
 	col *= mix(vec3(1.0), vec3(0.5, 0.52, 0.48), smoothstep(0.5, 1.0, n.y) * old);
 	col *= mix(0.6, 1.0, smoothstep(0.0, 0.7, wpos.y));                      // the street's splashes at its foot
 	ROUGHNESS = mix(ROUGHNESS, ROUGHNESS * 0.6, rain_amount);

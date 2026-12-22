@@ -2,7 +2,7 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** C-01 to C-07 in review, C-08 in progress.
+**Now:** C-01 to C-08 in review, C-09 in progress.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
@@ -12,7 +12,8 @@ Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](
 | C-04 | in review | #299, on top of #298 | same number of surfaces per gun as before (1 to 4) | All six guns, one commit each. `renders/C-04.webp`: before and after from the side, then before and after when aiming (Longshot: at the hip) |
 | C-05 | in review | #300, on top of #299 | nothing in the game changed | 22 more places in the draw check, all inside their limits (table below); the texture error found and fixed |
 | C-06 | in review | #301, on top of #300 | Low 148 → 141, Medium 339 → 335, High 406 → 426 | `renders/C-06.webp`: left before, right after; bottom row: close looks at the new market |
-| C-07 | in review | on top of #301 | unchanged: Low 141, Medium 334, High 425 at the busiest view | `renders/C-07.webp`: left before, right after: real shutters, posters, a painted end wall, a shutter left half open, rain in the lamp's light |
+| C-07 | in review | #302, on top of #301 | unchanged: Low 141, Medium 334, High 425 at the busiest view | `renders/C-07.webp`: left before, right after: real shutters, posters, a painted end wall, a shutter left half open, rain in the lamp's light |
+| C-08 | in review | on top of #302 | see the PR | `renders/C-08.webp`: outside before, after, inside before, after. The five plainest: godowns, metro hall, homes, tower, nightclub. Every other main hall got the same treatment |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
@@ -99,6 +100,7 @@ Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`
 | D-3009 | **One printed sheet for every poster, painted wall and shutter name** (`street_print.gd`, drawn in code once per match, 1024 × 1024). Ten made-up posters (films, coaching classes, a room to let, a lost dog …), two painted adverts (Kalapur Cement, Harbour Chai) and eight shop names. The shader tears, fades and curls each copy differently and leaves glue marks. No real people, phone numbers, parties or betting. | The same sheet was on many walls and its torn edges looked like cut paper | Recommended |
 | D-3010 | **Shutters have real slats** (`shutter.gdshader`): five paints, dents, rust, side rails, a bottom bar with a padlock, faded names on more than half, and about one in six pulled down only part of the way with light behind. Far away the slats fade into one plain tone. The gap is a look only: it is still a solid wall. | They were flat up close and shimmered in curved lines from across the road | Recommended |
 | D-3011 | **Rain is lit only inside a lamp's cone** (`light_shaft.gdshader`): two curtains of falling streaks and a fine spray near the lamp, stronger when it rains harder, none when it is dry. | There was hardly any rain to see under the lamps | Recommended |
+| D-3012 | **The main halls are lit by a shader, not by lamps** (`hall_light.gdshaderinc`): rows of tube lights worked out per pixel, one in four dead, a few that flicker, all dark in a power cut. Fittings stand along the walls, at most 40 cm deep, or hang above 1.95 m. The middle of every hall stays open, so nobody can hide where they could not before. | The phone has no light slots left there. The halls were nearly black. They are brighter now, so people inside are easier to see | Recommended |
 
 ## Draw calls of every place (C-05, highest view)
 | Place | Low (150) | Medium (350) | High (450) |

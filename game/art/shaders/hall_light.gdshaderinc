@@ -42,5 +42,6 @@ vec3 hall_light(vec2 c, float h, vec2 n, vec2 cs, vec3 nrm, float style, float s
 		float direct = max(ndl, 0.0) / (0.5 + r2);
 		sum += hall_tint(style, id, seed) * hall_lamp(id, seed) * (direct * 2.6 + 0.09) * w.x * w.y;
 	}
-	return sum;
+	// the club's haze passes its colours round, so nobody stands there in pure black
+	return style > 2.5 && style < 3.5 ? sum * 1.25 + vec3(0.2, 0.09, 0.3) : sum;
 }

@@ -234,7 +234,7 @@ static func _wash(acc: Array, xf: Transform3D, warm: bool, id: float) -> void:
 			var q := [Vector3(x, 0.05, z), Vector3(x + 0.6, 0.05, z), Vector3(x + 0.6, 0.05, z + 0.75), Vector3(x, 0.05, z + 0.75)]
 			var b := []
 			for p: Vector3 in q:
-				b.append(0.13 * smoothstep(2.9, 0.4, Vector2(p.x, p.z - 0.6).length()))
+				b.append(0.16 * smoothstep(2.35, 0.2, Vector2(p.x, p.z - 0.5).length()))
 			ShopFace._quad(part, col, q, b)
 	var ids := PackedVector2Array()
 	ids.resize((part[0] as PackedVector3Array).size())
@@ -262,7 +262,7 @@ static func _foot(k: PartKit, kind: String, h: float, v: int) -> void:
 					var t := tile * (0.8 + 0.09 * float((i * 5 + r * 3 + v * 7) % 5))
 					if kind == "fish" and r == rows - 1:
 						t = Color(0.05, 0.2, 0.32)
-					k.box("plastic_gloss", t, Vector3(-0.6 + (i + 0.5) * 1.2 / n, (r + 0.5) * h / rows, 0.014), Vector3(1.2 / n - 0.012, h / rows - 0.012, 0.024))
+					_tile(k, t, -0.6 + (i + 0.5) * 1.2 / n, (r + 0.5) * h / rows, 1.2 / n - 0.012, h / rows - 0.012)
 			k.box("metal", STEEL, Vector3(0, h + 0.012, 0.015), Vector3(1.2, 0.024, 0.04))
 		"godown":                                                             # dressed stone, two courses
 			for r in 2:
@@ -278,6 +278,12 @@ static func _foot(k: PartKit, kind: String, h: float, v: int) -> void:
 		_:
 			k.box("plaster", col * 0.72, Vector3(0, h * 0.5, 0.02), Vector3(1.2, h, 0.04))
 			k.box("plaster", col, Vector3(0, h + 0.02, 0.03), Vector3(1.2, 0.05, 0.06))
+
+
+## Only its face: a hall has four thousand of them.
+static func _tile(k: PartKit, col: Color, x: float, y: float, w: float, h: float) -> void:
+	k.grid("plastic_gloss", col, [[Vector3(x - w * 0.5, y + h * 0.5, 0.026), Vector3(x + w * 0.5, y + h * 0.5, 0.026)],
+		[Vector3(x - w * 0.5, y - h * 0.5, 0.026), Vector3(x + w * 0.5, y - h * 0.5, 0.026)]], false)
 
 
 ## A corner: its edge at x = 0, the wall toward +x.
@@ -448,19 +454,19 @@ static func _title(k: PartKit, kind: String, title: String) -> void:
 		k.box("lit", Color(0.0, 0.1, 0.14), Vector3(0, 3.32, 0.112), Vector3(1.82, 0.32, 0.004))
 		k.words("lit", Color(0.5, 0.55, 0.52), title, Vector3(0, 3.32, 0.116), Vector3.RIGHT, Vector3.UP, 0.2)
 	else:                                                                     # raised letters: a shadow line behind the face
-		k.box("plaster", LIME * 0.62, Vector3(0, 3.28, 0.02), Vector3(w, 0.42, 0.04))
+		k.box("plaster", Color(0.1, 0.11, 0.1), Vector3(0, 3.28, 0.02), Vector3(w, 0.42, 0.04))
 		for y: float in [3.05, 3.51]:
 			k.box("plaster", LIME, Vector3(0, y, 0.035), Vector3(w + 0.08, 0.045, 0.07))
 		k.words("plaster", Color(0.05, 0.045, 0.04), title, Vector3(0.012, 3.268, 0.0415), Vector3.RIGHT, Vector3.UP, 0.21)
-		k.words("plaster", Color(0.56, 0.5, 0.38), title, Vector3(0, 3.28, 0.056), Vector3.RIGHT, Vector3.UP, 0.21)
+		k.words("paint_matte", Color(0.66, 0.58, 0.4), title, Vector3(0, 3.28, 0.056), Vector3.RIGHT, Vector3.UP, 0.21)
 
 
 static func _roof_name(k: PartKit, title: String) -> void:
-	k.box("plaster", LIME * 0.62, Vector3(0, 0.5, 0.02), Vector3(5.2, 0.74, 0.04))
+	k.box("plaster", Color(0.1, 0.11, 0.1), Vector3(0, 0.5, 0.02), Vector3(5.2, 0.74, 0.04))
 	for y: float in [0.1, 0.9]:
 		k.box("plaster", LIME, Vector3(0, y, 0.035), Vector3(5.3, 0.06, 0.07))
 	k.words("plaster", Color(0.05, 0.045, 0.04), title, Vector3(0.02, 0.48, 0.0415), Vector3.RIGHT, Vector3.UP, 0.44)
-	k.words("plaster", Color(0.56, 0.5, 0.38), title, Vector3(0, 0.5, 0.06), Vector3.RIGHT, Vector3.UP, 0.44)
+	k.words("paint_matte", Color(0.66, 0.58, 0.4), title, Vector3(0, 0.5, 0.06), Vector3.RIGHT, Vector3.UP, 0.44)
 
 
 ## A tube in a tin reflector under the hood.
