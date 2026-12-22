@@ -30,9 +30,15 @@ func test_no_paper_over_doors_and_none_between_houses() -> void:
 			WallWear.add(b, h, {}, rng, gaps, ends)
 		if not b._parts["shops_t"].has("print"):
 			continue
-		for v in b._parts["shops_t"]["print"][0] as PackedVector3Array:
-			seen += 1
-			assert_true(v.y > 0.4 and v.y < 2.9, "at eye height, not under the eaves (%.2f)" % v.y)
+		var marks: PackedColorArray = b._parts["shops_t"]["print"][2]
+		var at: PackedVector3Array = b._parts["shops_t"]["print"][0]
+		for i in at.size():
+			var v := at[i]
+			if absf(marks[i].g - 0.15) < 0.02:                   # moss grows from the ground
+				assert_true(v.y > -0.01 and v.y < 0.8, "moss stays low (%.2f)" % v.y)
+			else:
+				seen += 1
+				assert_true(v.y > 0.4 and v.y < 2.9, "at eye height, not under the eaves (%.2f)" % v.y)
 			if v.x > 4.6 and v.z > -3.6 and v.z < 26.1:      # on the fronts
 				for g: Vector3 in gaps:
 					if absf(v.z - g.z) < 1.1:

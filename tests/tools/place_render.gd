@@ -50,6 +50,10 @@ func _ready() -> void:
 		var p := shot.split(",")
 		if p.size() > 6:
 			Check.aim(place, cam, [Vector3(float(p[1]), float(p[2]), float(p[3])), Vector3(float(p[4]), float(p[5]), float(p[6]))])
+		for r: Node in place.find_children("*", "Node", true, false):
+			if r is RoadLights:                  # the place stands still, so hand the wet road this view's lamps ourselves
+				(r as RoadLights)._t = 0.0
+				(r as RoadLights)._process(0.0)
 		for f in 12:
 			await get_tree().process_frame
 		print("DRAWS %s %d" % [p[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])

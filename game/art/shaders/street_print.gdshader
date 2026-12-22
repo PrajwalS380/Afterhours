@@ -2,7 +2,7 @@
 // adverts are one draw. The words and pictures come from StreetPrint's sheet; age comes from here.
 //   UV      = place on the sheet
 //   UV2     = place on this piece, 0–1 (0,0 = top left)
-//   COLOR.r = this piece's own number, COLOR.g = what it is (0 poster, 0.35 paste mark, 0.6 painted advert,
+//   COLOR.r = this piece's own number, COLOR.g = what it is (0 poster, 0.15 moss, 0.35 paste mark, 0.6 painted advert,
 //             0.9 the shade under a lifted corner), COLOR.b = how torn, COLOR.a = how far it stands off the wall
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
@@ -36,6 +36,13 @@ void fragment() {
 		float left = smoothstep(0.52, 0.6, rough);
 		ALBEDO = mix(vec3(0.3, 0.28, 0.24), vec3(0.62, 0.59, 0.52), left);
 		ALPHA = edge * mix(0.28, 0.9, left);
+	} else if (kind > 0.1) {                  // damp and moss creeping up from the ground
+		float fine = texture(grain_tex, q * vec2(1.9, 1.1) + id * 4.0).x;
+		float side = smoothstep(0.0, 0.35, min(q.x, 1.0 - q.x));
+		float grow = q.y * q.y * side + (rough - 0.5) * 1.5;
+		float moss = smoothstep(0.38, 0.62, grow + (fine - 0.5) * 0.9);
+		ALBEDO = mix(vec3(0.035, 0.035, 0.028), mix(vec3(0.05, 0.065, 0.025), vec3(0.11, 0.13, 0.05), smoothstep(0.4, 0.65, fine)), moss);
+		ALPHA = max(smoothstep(0.1, 0.6, grow) * 0.45, moss * 0.85) * side * smoothstep(0.0, 0.15, q.y);
 	} else {
 		float torn = COLOR.b;
 		vec4 t = texture(sheet, UV);

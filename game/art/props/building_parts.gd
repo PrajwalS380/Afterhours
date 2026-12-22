@@ -264,6 +264,8 @@ class Batch:
 			mi.name = "BuildingParts_" + sector
 			mi.mesh = mesh
 			_far(mi)
+			if sector == WallWear.PAPER:             # spread over the whole map, so a distance to its middle says nothing
+				mi.visibility_range_end = 0.0
 			root.add_child(mi)
 			added.append(mi)
 		sectors = _inst.keys()

@@ -10,8 +10,9 @@ extends RefCounted
 ##     true to the place, but beside a gunfight a red splash on a wall reads as blood, which the game never shows).
 ## Shapes 4–8 mm proud of the wall; looks only.
 
+## The main buildings' posters and moss are one mesh for the whole map: one draw, instead of one more per sector (C-07).
+const PAPER := "paper"
 const GRIME := Color(0.09, 0.085, 0.075)
-const MOSS := Color(0.1, 0.125, 0.07)
 
 
 ## `gaps`: for a shop-house, where its block's doors and windows are. `ends`: ShopFace.row_ends (which side walls show).
@@ -51,14 +52,19 @@ static func add(b: BuildingParts.Batch, bd: Dictionary, doors: Dictionary, rng: 
 			var room := length * 0.5 - 1.0 - 1.4
 			if room > 0.4 and (door or rng.randf() < 0.4):
 				var side := -1.0 if rng.randf() < 0.5 else 1.0
-				_cluster(b, sector, face, u, n, side * (1.75 + rng.randf_range(0.0, room - 0.35)), minf(room, 1.5), rng)
-		# Moss beside the door and at the odd corner.
+				_cluster(b, PAPER, face, u, n, side * (1.75 + rng.randf_range(0.0, room - 0.35)), minf(room, 1.5), rng)
+		# Damp and moss from the ground up, beside the door and at the odd corner.
 		var stains := rng.randi_range(1, 3) if door else (1 if rng.randf() < 0.3 else 0)
 		for i in stains:
-			var t := (1.3 + rng.randf_range(0.0, 1.2)) * (-1.0 if rng.randf() < 0.5 else 1.0) if door \
-				else (length * 0.5 - rng.randf_range(0.5, 1.2)) * (-1.0 if rng.randf() < 0.5 else 1.0)
-			var at := face + u * t + Vector3(0, rng.randf_range(0.08, 0.6), 0) + n * 0.003
-			_splat(b, sector, at, u, n, rng.randf_range(0.06, 0.17), MOSS.lightened(rng.randf_range(-0.1, 0.15)), rng)
+			var size := Vector2(rng.randf_range(0.7, 1.7), rng.randf_range(0.35, 0.75))
+			var reach := length * 0.5 - size.x * 0.5
+			var from := 1.25 + size.x * 0.5 if door else 0.0
+			var t := (minf(from + rng.randf_range(0.0, 1.0), reach) if door else reach - rng.randf_range(0.0, 0.4)) * (-1.0 if rng.randf() < 0.5 else 1.0)
+			if absf(t) < from or gaps.any(func(g: Vector3) -> bool:      # never across a doorway
+					var off := g - face
+					return absf(off.dot(n)) < 0.5 and absf(off.dot(u) - t) < 1.25 + size.x * 0.5):
+				continue
+			b.paper(sector if shop else PAPER, face + u * t + Vector3(0, size.y * 0.5, 0) + n * 0.004, u, n, size, Rect2(), Color(rng.randf(), 0.15, 0.0))
 
 
 static func _quad(b: BuildingParts.Batch, sector: String, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, n: Vector3,
@@ -143,24 +149,3 @@ static func _cluster(b: BuildingParts.Batch, sector: String, face: Vector3, u: V
 			var c := Vector2(0.5 if corner in [1, 2] else -0.5, 0.5 if corner < 2 else -0.5) * size * 0.72
 			b.paper(sector, at + u * c.x + Vector3(0, c.y - 0.02, 0) - n * 0.001, u, n, size * 0.42, Rect2(), Color(0, 0.9, 0))
 		b.paper(sector, at, along, n, size, StreetPrint.poster_uv(i), Color(rng.randf(), 0.0, torn), curl, corner)
-
-
-static func _splat(b: BuildingParts.Batch, sector: String, at: Vector3, u: Vector3, n: Vector3, r: float, col: Color,
-		rng: RandomNumberGenerator) -> void:
-	var outline := PackedVector2Array()
-	for i in 10:
-		var a := TAU * i / 10.0
-		var rr := r * (rng.randf_range(0.55, 1.0) if i % 2 == 0 else rng.randf_range(0.3, 0.6))
-		outline.append(Vector2(cos(a) * rr, sin(a) * rr * 0.8 - (0.4 * r if sin(a) < -0.5 else 0.0)))   # it runs down
-	_poly(b, sector, at, u, n, outline, col)
-
-
-static func _poly(b: BuildingParts.Batch, sector: String, at: Vector3, u: Vector3, n: Vector3, outline: PackedVector2Array,
-		col: Color) -> void:
-	var tris := Geometry2D.triangulate_polygon(outline)
-	for i in range(0, tris.size(), 3):
-		var p := []
-		for j in 3:
-			var q: Vector2 = outline[tris[i + j]]
-			p.append(at + u * q.x + Vector3.UP * q.y)
-		b.tri(sector, p[0], p[1], p[2], n, col)
