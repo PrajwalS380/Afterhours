@@ -36,6 +36,7 @@ var paint: Color
 var _amber_mat: StandardMaterial3D
 var _wrecked := false
 
+const CARD_IN := 0.047               ## the door cards are this far inside the paint
 const BLACK := Color(0.03, 0.03, 0.032)
 const TRIM := Color(0.06, 0.06, 0.065)
 const INTERIOR := Color(0.09, 0.085, 0.08)
@@ -71,6 +72,7 @@ func _build() -> void:
 		_inside(k)
 	k.commit(self, "Body", 160.0, key)
 	_build_car_wheels(with_fine)
+	_build_cockpit(with_fine)
 	if Greybox.use_realism():
 		for s: float in [-1.0, 1.0]:
 			var b := SpotLight3D.new()
@@ -760,43 +762,40 @@ func _sides(k: PartKit) -> void:
 
 # ------------------------------------------------------------------------------------------------ inside
 
-## Under the instrument hood, facing the driver (D-1295): a speedometer and a rev counter, each a black face with a
-## chrome bezel, white ticks round three quarters of it, a red needle at rest; a row of warning lamps between; two
-## radio knobs under the centre screen; a gear lever in its boot with a round knob, and the handbrake beside it.
-func _instruments(k: PartKit, dx: float, belt: float) -> void:
-	var face_f := dx - 0.128                       # the hood's rear face, toward the driver
-	var back := Vector3(0, 0, 1)                   # out of the dials, toward the driver
-	k.fine = true
-	for i in 2:
-		var c := V(face_f, belt + 0.05, 0.36 + (i * 2 - 1) * 0.07)
-		k.cyl("plastic_gloss", Color(0.015, 0.015, 0.02), c - back * 0.004, c, 0.035, -1.0, 20)
-		k.torus("chrome", CHROME, c + back * 0.001, back, 0.037, 0.0035, 20, 6)
-		for t in 13:                               # 225° of ticks, from bottom left round to bottom right
-			var a := deg_to_rad(-135.0 + t * 22.5)
-			var d := Vector3(sin(a), cos(a), 0.0)
-			var long := 0.009 if t % 2 == 0 else 0.005
-			k.box("paint_matte", Color(0.9, 0.9, 0.88), c + d * (0.029 - long * 0.5) + back * 0.0008,
-				Vector3(0.002, long, 0.001), Basis(Vector3.BACK, -a))
-		var rest := deg_to_rad(-135.0)
-		k.box("paint", Color(0.9, 0.2, 0.08), c + Vector3(sin(rest), cos(rest), 0) * 0.012 + back * 0.0016,
-			Vector3(0.002, 0.026, 0.001), Basis(Vector3.BACK, -rest))
-		k.cyl("polymer", Color(0.1, 0.1, 0.1), c + back * 0.001, c + back * 0.004, 0.006, -1.0, 10)   # needle hub
-	for j in 4:                                    # warning lamps between the dials, unlit
-		var col: Color = [Color(0.5, 0.1, 0.05), Color(0.45, 0.35, 0.05), Color(0.1, 0.35, 0.12), Color(0.1, 0.2, 0.45)][j]
-		k.box("plastic_gloss", col, V(face_f, belt + 0.02, 0.36 - 0.03 + j * 0.02) + back * 0.001, Vector3(0.012, 0.007, 0.001))
-	for sx: float in [-0.06, 0.06]:                # radio knobs under the centre screen
-		var kc := V(dx - 0.125, belt - 0.015, sx)
-		k.cyl("polymer", Color(0.06, 0.06, 0.06), kc, kc + back * 0.014, 0.011, 0.01, 12)
-	k.fine = false
-	# the gear lever in its leather boot on the tunnel, a round knob; the handbrake lever beside it
-	var g := V((_cab0 + _cab1) * 0.5 + 0.38, 0.47, 0.0)
-	k.blob("leather", Color(0.05, 0.05, 0.05), g, Vector3(0.05, 0.03, 0.05), Basis(), 0.5)
-	k.cyl("metal", CHROME, g, g + Vector3(0, 0.2, 0.03), 0.007, -1.0, 8)
-	k.lathe("polymer", Color(0.05, 0.05, 0.05), g + Vector3(0, 0.2, 0.03), Vector3.UP,
-		PackedVector2Array([Vector2(0.008, 0.0), Vector2(0.022, 0.012), Vector2(0.024, 0.03), Vector2(0.012, 0.045), Vector2(0.0, 0.048)]), 12)
-	var hb := V((_cab0 + _cab1) * 0.5 + 0.12, 0.47, 0.0)
-	k.box("polymer", Color(0.06, 0.06, 0.06), hb + Vector3(0, 0.04, 0.06), Vector3(0.035, 0.03, 0.22), Basis(Vector3.RIGHT, 0.25))
-	k.cyl("polymer", Color(0.12, 0.12, 0.12), hb + Vector3(0, 0.07, -0.04), hb + Vector3(0, 0.075, -0.05), 0.008, -1.0, 8)   # release button
+## Where the dashboard and the steering wheel are (right-hand drive, in front of seat 0).
+func _cockpit() -> Dictionary:
+	var belt := _edges(data.body_profile, (_cab0 + _cab1) * 0.5).y
+	var dx := _cab1 - 0.32
+	var seat0: Vector3 = data.seats[0] if data.seats.size() > 0 else Vector3(0.36, 0.55, -0.05)
+	return {"dx": dx, "belt": belt, "tilt": Basis(Vector3.RIGHT, deg_to_rad(64.0)),
+		"hub": Vector3(seat0.x, belt + 0.025, -minf(-seat0.z + 0.5, dx - 0.18 - 0.1))}   # in front of the seat, clear of the dash
+
+
+## The parts of the cockpit that move (D-1605): the steering wheel turns with the front wheels and the instruments show
+## the speed and the revs. Only drawn from near.
+func _build_cockpit(with_fine: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_prepare()
+	var at := _cockpit()
+	var pivot := Node3D.new()
+	pivot.name = "SteeringWheel"
+	pivot.position = at.hub
+	pivot.basis = at.tilt
+	add_child(pivot)
+	_steering = Node3D.new()
+	pivot.add_child(_steering)
+	var k := PartKit.new(with_fine)
+	if not PartKit.cached("car_steering_wheel"):
+		CarDash.steering_wheel(k)
+	k.commit(_steering, "WheelLook", CarDash.NEAR_M, "car_steering_wheel")
+	_dials = CarDash.cluster(V(at.dx - 0.13, at.belt + 0.083, (at.hub as Vector3).x), V(at.dx - 0.1865, at.belt - 0.117, 0.0))
+	add_child(_dials)
+
+
+var _steering: Node3D
+var _dials: MeshInstance3D
+var _revs := 0.0
 
 func _inside(k: PartKit) -> void:
 	var belt := _edges(data.body_profile, (_cab0 + _cab1) * 0.5).y
@@ -804,39 +803,11 @@ func _inside(k: PartKit) -> void:
 	# floor and a transmission tunnel
 	k.box("fabric", Color(0.07, 0.07, 0.07), V((_cab0 + _cab1) * 0.5, 0.36, 0.0), Vector3(data.width * 0.84, 0.03, _cab1 - _cab0 - 0.1))
 	k.blob("fabric", Color(0.07, 0.07, 0.07), V((_cab0 + _cab1) * 0.5 + 0.3, 0.42, 0.0), Vector3(0.1, 0.07, 0.6), Basis(), 0.4)
-	# dashboard, its instrument hood (driver: right), a centre screen, vents, glovebox line
-	var dx := _cab1 - 0.32
-	k.blob("polymer", INTERIOR, V(dx, belt - 0.03, 0.0), Vector3(w - 0.2, 0.075, 0.18), Basis(), 0.25)
-	k.blob("polymer", BLACK, V(dx - 0.06, belt + 0.05, 0.36), Vector3(0.16, 0.035, 0.07), Basis(), 0.3)
-	k.blob("plastic_gloss", Color(0.02, 0.03, 0.05), V(dx - 0.12, belt + 0.06, 0.0), Vector3(0.1, 0.06, 0.004), Basis(), 0.2)
-	# air vents (D-1312): a bezel round each, the dark duct behind, three angled slats and the thumb wheel
-	for s: float in [-0.55, -0.15, 0.15, 0.55]:
-		var vx := s * (w - 0.15)
-		k.box("polymer", Color(0.09, 0.09, 0.095), V(dx - 0.199, belt, vx), Vector3(0.116, 0.05, 0.004))
-		k.box("polymer", Color(0.01, 0.01, 0.01), V(dx - 0.2015, belt, vx), Vector3(0.1, 0.035, 0.004))
-		k.fine = true
-		for j in 3:
-			k.box("polymer", Color(0.12, 0.12, 0.125), V(dx - 0.205, belt - 0.011 + j * 0.011, vx), Vector3(0.098, 0.003, 0.009),
-				Basis(Vector3.RIGHT, -0.35))
-		k.cyl("polymer", Color(0.16, 0.16, 0.17), V(dx - 0.207, belt - 0.017, vx + 0.035), V(dx - 0.207, belt - 0.023, vx + 0.035), 0.006, -1.0, 10)
-		k.fine = false
-	# hazard switch in the middle, a red triangle on black; the glovebox's shut line and its handle (left side)
-	k.box("plastic_gloss", BLACK, V(dx - 0.2015, belt - 0.035, 0.0), Vector3(0.024, 0.018, 0.006))
-	k.box("plastic_gloss", Color(0.7, 0.08, 0.06), V(dx - 0.205, belt - 0.035, 0.0), Vector3(0.012, 0.009, 0.002))
-	k.box("polymer", Color(0.02, 0.02, 0.02), V(dx - 0.185, belt - 0.07, -(w - 0.45)), Vector3(0.34, 0.003, 0.004))
-	k.box("polymer", Color(0.12, 0.12, 0.13), V(dx - 0.19, belt - 0.08, -(w - 0.45)), Vector3(0.06, 0.012, 0.008))
-	_instruments(k, dx, belt)
-	# steering wheel on its column (right-hand drive, in front of seat 0)
-	var seat0: Vector3 = data.seats[0] if data.seats.size() > 0 else Vector3(0.36, 0.55, -0.05)
-	var hub := Vector3(seat0.x, belt + 0.02, -minf(-seat0.z + 0.5, dx - 0.18 - 0.1))   # in front of the seat, clear of the dash
-	var tilt := Basis(Vector3.RIGHT, deg_to_rad(64.0))
-	var axis := tilt * Vector3.UP
-	k.torus("leather", Color(0.04, 0.04, 0.04), hub, axis, 0.17, 0.016, 28, 8)
-	k.blob("polymer", BLACK, hub, Vector3(0.05, 0.05, 0.025), tilt, 0.4)
-	for a: float in [0.0, PI, PI * 0.5]:                 # three-spoke T: left, right, down
-		var d := tilt * Vector3(cos(a), 0, sin(a))
-		k.cyl("polymer", BLACK, hub, hub + d * 0.16, 0.014, 0.012, 8)
-	k.cyl("polymer", BLACK, hub - axis * 0.02, hub - axis * 0.32, 0.03, 0.04, 10)
+	var at := _cockpit()
+	CarDash.dashboard(k, at.dx, belt, w, (at.hub as Vector3).x, (_cab0 + _cab1) * 0.5)
+	CarDash.column(k, at.hub, (at.tilt as Basis) * Vector3.UP)
+	for s: float in [-1.0, 1.0]:
+		CarDash.door_card(k, s * (w * 0.985 - CARD_IN), s, _door_b, minf(_door_f, at.dx - 0.2), belt)
 	# seats: front two with headrests, a rear bench
 	for i in data.seats.size():
 		var st: Vector3 = data.seats[i]
@@ -845,20 +816,17 @@ func _inside(k: PartKit) -> void:
 		if not front and i > 2:
 			continue
 		var cx := st.x if front else 0.0
+		if front:
+			CarDash.seat(k, Vector3(cx, st.y, st.z), signf(cx), SEAT)
+			continue
 		k.blob("fabric", SEAT, Vector3(cx, st.y - 0.05, st.z + 0.02), Vector3(sw, 0.07, 0.25), Basis(), 0.3)
 		k.blob("fabric", SEAT, Vector3(cx, st.y + 0.3, st.z + 0.24), Vector3(sw, 0.3, 0.07), Basis(Vector3.RIGHT, 0.18), 0.3)
-		if front:
-			k.blob("fabric", SEAT, Vector3(cx, st.y + 0.7, st.z + 0.3), Vector3(0.12, 0.08, 0.05), Basis(), 0.4)
-			for s: float in [-0.06, 0.06]:
-				k.cyl("metal_bright", Color(0.6, 0.6, 0.62), Vector3(cx + s, st.y + 0.6, st.z + 0.29), Vector3(cx + s, st.y + 0.66, st.z + 0.3), 0.005, -1.0, 6)
-		else:
-			for s: float in [-1.0, 0.0, 1.0]:
-				k.blob("fabric", SEAT, Vector3(s * (w - 0.35), st.y + 0.65, st.z + 0.32), Vector3(0.11, 0.07, 0.05), Basis(), 0.4)
-	# gear lever, interior mirror, sun visors
-	k.cyl("metal_dark", BLACK, V(dx - 0.42, 0.5, 0.0), V(dx - 0.45, 0.68, 0.0), 0.008, -1.0, 6)
-	k.blob("leather", BLACK, V(dx - 0.45, 0.7, 0.0), Vector3(0.025, 0.03, 0.025), Basis(), 0.7)
+		for s: float in [-1.0, 0.0, 1.0]:
+			k.blob("fabric", SEAT, Vector3(s * (w - 0.35), st.y + 0.65, st.z + 0.32), Vector3(0.11, 0.07, 0.05), Basis(), 0.4)
+	# interior mirror, sun visors
 	var top := _edges(data.cabin_profile, _roof1 - 0.05).y
 	k.blob("polymer", BLACK, V(_roof1 - 0.06, top - 0.09, 0.0), Vector3(0.11, 0.03, 0.01), Basis(), 0.3)
+	CarDash.garland(k, V(_roof1 - 0.07, top - 0.115, 0.0))
 	for s: float in [-1.0, 1.0]:
 		k.blob("fabric", Color(0.2, 0.19, 0.18), V(_roof1 - 0.12, top - 0.05, s * 0.33), Vector3(0.17, 0.012, 0.08), Basis(Vector3.RIGHT, -0.2), 0.3)
 
@@ -981,6 +949,15 @@ static func _car_glass() -> StandardMaterial3D:
 ## The wreck: everything darkened and dulled.
 func animate(v: Vehicle, delta: float) -> void:
 	super.animate(v, delta)
+	if _dials:
+		_steering.rotation.y = v.steer * 5.0
+		var kmh := absf(v.speed) * 3.6
+		var gear := clampi(int(kmh / 28.0), 0, 4)               # five gears: the revs climb, drop at each change, climb again
+		var want := 0.0 if not _engine_on else 0.13 + clampf((kmh - gear * 28.0) / 36.0, 0.0, 1.0) * 0.6 + gear * 0.02
+		_revs = lerpf(_revs, want, clampf(delta * 7.0, 0.0, 1.0))
+		_dials.set_instance_shader_parameter("kmh", kmh)
+		_dials.set_instance_shader_parameter("revs", _revs)
+		_dials.set_instance_shader_parameter("lit", 1.0 if _engine_on else 0.0)
 	if v.health <= 0.0 and not _wrecked:
 		_wrecked = true
 		for m in find_children("*", "MeshInstance3D", true, false):

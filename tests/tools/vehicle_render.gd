@@ -25,6 +25,10 @@ const SHOTS := {   ## name: [camera position, look-at point, fov]
 	"car_side": [Vector3(5.6, 1.0, 0.0), Vector3(0, 0.75, 0), 42.0],
 	"car_wheel": [Vector3(-1.75, 0.6, -2.3), Vector3(-0.7, 0.35, -1.2), 40.0],
 	"car_inside": [Vector3(0.36, 1.12, 0.05), Vector3(0.28, 0.98, -1.0), 72.0],
+	"car_dash": [Vector3(-0.32, 1.16, 0.12), Vector3(0.16, 0.86, -0.75), 62.0],
+	"car_seats": [Vector3(-0.1, 1.25, -0.72), Vector3(0.12, 0.72, 0.3), 78.0],
+	"car_door": [Vector3(-0.05, 1.12, 0.1), Vector3(0.85, 0.66, -0.42), 66.0],
+	"car_dials": [Vector3(0.38, 1.05, -0.32), Vector3(0.36, 0.95, -0.7), 34.0],
 	# boats (realism pass): whole boat, stern with the motor, the cockpit from above
 	"boat34": [Vector3(-5.2, 2.6, -6.2), Vector3(0, 0.6, 0), 40.0],
 	"boat_rear34": [Vector3(4.6, 2.3, 6.4), Vector3(0, 0.6, 0.4), 40.0],
@@ -112,6 +116,11 @@ func _ready() -> void:
 	add_child(look)
 	if look.has_method("set_engine"):
 		look.call("set_engine", true)
+	if look is CarLook and look._dials:   # D-1605: driving at 62, turning a little
+		look._dials.set_instance_shader_parameter("kmh", 62.0)
+		look._dials.set_instance_shader_parameter("revs", 0.46)
+		look._dials.set_instance_shader_parameter("lit", 1.0)
+		look._steering.rotation.y = float(args.get("steer", "0"))
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.current = true

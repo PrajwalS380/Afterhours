@@ -252,6 +252,19 @@ func tube(bucket: String, col: Color, path: PackedVector3Array, radius, sides :=
 		fan(bucket, col, PackedVector3Array(rows[rows.size() - 1]), _centre(rows[rows.size() - 2]))
 
 
+## A path through the same points without corners (Catmull-Rom), `per` steps between two points: bent pipe and hose.
+static func smooth(path: PackedVector3Array, per := 5) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var n := path.size()
+	for i in n - 1:
+		var a := path[maxi(i - 1, 0)]
+		var d := path[mini(i + 2, n - 1)]
+		for j in per:
+			out.append(path[i].cubic_interpolate(path[i + 1], a, d, float(j) / per))
+	out.append(path[n - 1])
+	return out
+
+
 ## A straight cylinder or cone from a to b.
 func cyl(bucket: String, col: Color, a: Vector3, b: Vector3, r0: float, r1 := -1.0, sides := 12, caps := true) -> void:
 	tube(bucket, col, PackedVector3Array([a, b]), PackedFloat32Array([r0, r1 if r1 >= 0.0 else r0]), sides, caps)

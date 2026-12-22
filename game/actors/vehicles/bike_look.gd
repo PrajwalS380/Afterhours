@@ -587,11 +587,12 @@ func _exhaust(k: PartKit) -> void:
 	# heat tint: straw → blue → grey along the header
 	var tints := [Color(0.72, 0.58, 0.32), Color(0.55, 0.38, 0.32), Color(0.26, 0.28, 0.45), Color(0.32, 0.33, 0.38),
 		Color(0.4, 0.4, 0.42), Color(0.42, 0.42, 0.44)]
-	for i in path.size() - 1:
-		var seg := PackedVector3Array([path[i], path[i + 1]])
-		if i > 0:
-			seg = PackedVector3Array([path[i - 1].lerp(path[i], 0.7), path[i], path[i + 1]])
-		k.tube("heat", tints[mini(i, tints.size() - 1)], seg, 0.019, 12, i == 0)
+	# D-1605: bent pipe, not straight pieces: one smooth run, its colour changing little by little along it
+	var pipe := PartKit.smooth(path, 6)
+	for i in range(0, pipe.size() - 1, 2):
+		var at := float(i) / 6.0
+		var tint: Color = (tints[int(at)] as Color).lerp(tints[mini(int(at) + 1, tints.size() - 1)], fmod(at, 1.0))
+		k.tube("heat", tint, pipe.slice(maxi(i - 1, 0), i + 3), 0.019, 14, i == 0)   # one step of overlap, so no gaps in the bends
 	k.lathe("metal", Color(0.4, 0.4, 0.42), port, (port - path[1]).normalized() * -1.0, PackedVector2Array([
 		Vector2(0.03, -0.004), Vector2(0.03, 0.008), Vector2(0.0, 0.008)]), 12)        # port flange
 	k.fine = true
