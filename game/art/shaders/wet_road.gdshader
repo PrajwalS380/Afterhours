@@ -91,6 +91,7 @@ void fragment() {
 	tar *= mix(1.0, 0.78, patched) * mix(1.0, 0.4, crack * smoothstep(0.42, 0.6, age.r + 0.12));
 	ALBEDO = tar * mix(1.0, 0.5, max(puddle, film * 0.4));
 	ALBEDO = mix(ALBEDO, vec3(0.13, 0.125, 0.115) * (0.8 + 0.4 * grain), indoor);   // indoors: dry, swept concrete
+	ALBEDO = mix(vec3(0.33, 0.325, 0.3) * (0.86 + 0.28 * n), ALBEDO, step(-0.5, down));   // D-1552: a ceiling: old limewash, not tarmac
 	ROUGHNESS = mix(mix(0.68 + 0.2 * grain, 0.28, film), 0.03, puddle);
 	SPECULAR = mix(0.5, 0.15, puddle);     // D-1551: the standing water's sky is drawn below, in its own colour
 	vec2 ring = rings(p, TIME) * rain_here * puddle;

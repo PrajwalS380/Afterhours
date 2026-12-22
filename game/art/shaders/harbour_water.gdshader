@@ -48,8 +48,12 @@ void fragment() {
 	vec3 mean_sky = mix(horizon, zenith, 0.55) * glow;
 	sky = mix(sky, mean_sky, far * 0.6);
 	fres = mix(fres, min(fres, 0.35), far);
+	// D-1552: most of the colour goes out of the glow in the water. Mirrored as it is, the city's orange came out as
+	// hard rust streaks on black, like oil; a night harbour is slate, only warm toward the lit horizon. And the water
+	// itself scatters a little light back, so the troughs are deep green-blue instead of nothing.
+	sky = mix(dot(sky, vec3(0.3, 0.55, 0.15)) * vec3(0.8, 1.0, 1.2), sky, 0.22);
 	ALBEDO = deep;
-	EMISSION = sky * fres * 0.55;
+	EMISSION = sky * fres * 0.6 + vec3(0.0028, 0.0052, 0.0066) * (0.7 + 0.9 * h0) * mix(0.4, 1.0, glow);
 	ROUGHNESS = 0.07;
 	SPECULAR = 0.5;
 	METALLIC = 0.0;
