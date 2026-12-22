@@ -53,5 +53,5 @@ void fragment() {
 		drops = curtain(turn, lp_y, 90.0, 0.55, 8.5, side + 3.0) + 0.6 * curtain(turn, lp_y, 170.0, 0.35, 7.5, side + 8.0);
 	}
 	float spray = wet * pow(along, 6.0) * smoothstep(1.0, 0.9, along) * (0.8 + 0.4 * sin(TIME * 1.3 + lp.y * 3.0 + turn * 9.0));
-	ALBEDO = near * color * energy * body * (fall * (0.7 + drops * 14.0 * wet) + spray * 1.6);
+	ALBEDO = near * color * energy * body * (fall * (0.7 + drops * 8.0 * wet) + spray * 1.6);
 }

@@ -92,6 +92,8 @@ static func _shop_paper(b: BuildingParts.Batch, sector: String, face: Vector3, u
 		return
 	# free stretches of the wall, 0.3 m clear of the corner pillars and of every door and window
 	var cuts: Array[Vector2] = []
+	if front:                                        # the meter box hangs at this end (ShopFace)
+		cuts.append(Vector2(-length * 0.5, -length * 0.5 + 0.9))
 	for g: Vector3 in gaps:
 		var d := g - face
 		if absf(d.dot(n)) < 0.5 and absf(d.dot(u)) < length * 0.5:
