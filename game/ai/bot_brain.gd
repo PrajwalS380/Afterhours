@@ -588,7 +588,8 @@ static var _query: NavigationPathQueryParameters3D
 static var _result: NavigationPathQueryResult3D
 
 
-## A path across the navigation map from `from` to `to` (both already on the mesh), corners included.
+## A path across the navigation map from `from` to `to`, corners included; it starts and ends on the mesh at the
+## places nearest to them.
 static func find_path(nav: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
 	if _query == null:
 		_query = NavigationPathQueryParameters3D.new()
@@ -607,12 +608,12 @@ func _next_path_point(goal: Vector3) -> Vector3:
 	var nav := body.get_world_3d().navigation_map
 	if NavigationServer3D.map_get_iteration_id(nav) < 2:
 		return goal   # navigation not ready yet: walk straight
-	if _path_goal.distance_to(goal) > 3.0 or _path_timer <= 0.0 or _path.is_empty():
+	if (_path_goal.distance_to(goal) > 3.0 or _path_timer <= (1.7 if _path.is_empty() else 0.0)) and _my_turn_to_search():
 		_path_goal = goal
 		_path_timer = 2.0
-		var from := NavigationServer3D.map_get_closest_point(nav, body.global_position)
-		var to := NavigationServer3D.map_get_closest_point(nav, goal)
-		_path = find_path(nav, from, to) if from.distance_to(to) > 0.5 else PackedVector3Array()
+		_path = find_path(nav, body.global_position, goal)
+		if _path.size() > 1 and _path[0].distance_to(_path[-1]) <= 0.5:
+			_path = PackedVector3Array()
 		_path_index = 1
 	while _path_index < _path.size():
 		var corner := _path[_path_index]
@@ -624,6 +625,19 @@ func _next_path_point(goal: Vector3) -> Vector3:
 			return corner
 		_path_index += 1
 	return goal
+
+
+## One search a tick for all bots together (D-1574). A search takes 1–3 ms on the Harbour, so a few on the same tick
+## were a hitch; the others keep walking their old path and search a tick or two later.
+static var _searched_tick := -1
+
+
+func _my_turn_to_search() -> bool:
+	var tick := Engine.get_physics_frames()
+	if tick == _searched_tick:
+		return false
+	_searched_tick = tick
+	return true
 
 
 func _clear_to(p: Vector3) -> bool:
