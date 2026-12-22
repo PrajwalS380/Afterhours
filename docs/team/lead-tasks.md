@@ -507,6 +507,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-516 | Royal entry: terrace, heroes, wordmark, theme, icons, first-call screen (D-1556, D-1557). | D-1556 | **done** |
 | L-517 | Human movement round: turns, starts and stops, crouch, sit, lie down, get up, on the realistic body (D-1558). | D-1558 | **in progress** (turning, 8-way legs, leaning done: D-1559; realistic bodies in matches: D-1561; sit, sleep, prone, jump: D-1562) |
 | L-518 | Every place to the royal entry's level, one at a time (D-1558). | D-1558 | after L-517 |
+| L-519 | Rename the game to KAALVANSH everywhere: name checks, logo, app name, texts, store text, docs (D-1560). | D-1560 | after L-518 |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
