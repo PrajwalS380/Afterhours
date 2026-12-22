@@ -506,9 +506,9 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-515 | Online Last Run test no longer decided by far-off patrols; rare streaming-check texture error noted (D-1555). | D-1555 | **done** (texture error open) |
 | L-516 | Royal entry: terrace, heroes, wordmark, theme, icons, first-call screen (D-1556, D-1557). | D-1556 | **done** |
 | L-517 | Human movement round: turns, starts and stops, crouch, sit, lie down, get up, on the realistic body (D-1558). | D-1558 | **in progress** (turning, 8-way legs, leaning done: D-1559; realistic bodies in matches: D-1561; sit, sleep, prone, jump: D-1562) |
-| L-518 | Every place to the royal entry's level, one at a time (D-1558). | D-1558 | after L-517 |
+| L-518 | Every place to the royal entry's level, one at a time (D-1558). | D-1558 | **Agent C** (C-06 to C-10, C-14, C-15, C-17) |
 | L-519 | Rename the game to KAALVANSH everywhere: name checks, logo, app name, texts, store text, docs (D-1560). | D-1560 | after L-518 |
-| L-520 | Replace the remaining Poly Haven surfaces and props with our own, place by place, never looking worse than what they replace (D-1565). | D-1565 | with L-518 |
+| L-520 | Replace the remaining Poly Haven surfaces and props with our own, place by place, never looking worse than what they replace (D-1565). | D-1565 | **Agent C** (C-12, C-13) |
 | L-521 | Measure 24-player LAST CALL (server tick, phone speed), then decide on bigger matches and map. | D-1569 | planned |
 | L-522 | Best-moment replay after a match, ready to share. | D-1571 | **in progress** (plays in bot matches; online and sharing left) |
 | L-523 | Results screen shows one unfinished thread. | D-1569 | done (D-1602) |
@@ -517,6 +517,9 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-526 | After each match: what you did better than last time. | D-1569 | done (D-1598) |
 | L-527 | Optional "enough for tonight" reminder. | D-1569 | planned |
 | L-528 | Show, don't tell: every screen understood by looking (UX-009, docs/plans/show-dont-tell.md). | D-1613 | in progress |
+| L-529 | Work with Agent C (D-1618): read `status-agent-c.md` at the start of each session, review and merge its PRs into `core/menu-look`, copy its decisions, answer its asks, then full check and release. | D-1618 | in progress |
+
+**Split with Agent C (D-1618).** The Lead keeps: L-517 (movement: stairs and slopes, getting in and out of vehicles, free-look camera, foot-slide check), L-528 (show, don't tell: remaining screens), L-519 (rename), L-521, L-522, L-524, L-525, L-527, faces, clothes, hands and first-person view, every release. Handed over: L-518 (places) and L-520 (own props and surfaces), as tickets C-05 to C-17.
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

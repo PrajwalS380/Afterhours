@@ -2,6 +2,7 @@ extends Node
 ## Hero renders of the Harbour District, one per sector, for the owner's review (LC-002 AC3, D-1055).
 ##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 1280x720 \
 ##     res://tests/tools/sector_renders.tscn -- --out /tmp/sectors [--only docks] [--tier low|medium|high]
+##     [--shots "road,96,1.7,112,104,3,200;crossing,92,1.7,-92,40,4,-40"]   (any spot; map coordinates)
 ## Each shot is at eye height on the street, looking into the sector, in the match's rain and night.
 
 const Cmdline := preload("res://game/core/cmdline.gd")
@@ -82,6 +83,16 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png(out_path(out, tier, "shots"))
 		print("saved shots")
 		get_tree().quit()
+		return
+	if args.has("shots"):   # any spot in the district: name,eye x,y,z,look-at x,y,z;…  (fastest: no walk round, no slow exit)
+		for shot: String in str(args.shots).split(";", false):
+			var p := shot.split(",")
+			cam.look_at_from_position(Vector3(float(p[1]), float(p[2]), float(p[3])), Vector3(float(p[4]), float(p[5]), float(p[6])))
+			for f in 12:
+				await get_tree().process_frame
+			print("DRAWS %s %d" % [p[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+			get_viewport().get_texture().get_image().save_png(out_path(out, tier, p[0]))
+		OS.kill(OS.get_process_id())
 		return
 	if only in ["street", "building", "stall", "parking", "fish", "train", "boat", "crane"]:
 		if map.metro_train:

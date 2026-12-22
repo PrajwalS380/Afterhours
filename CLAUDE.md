@@ -11,7 +11,9 @@ everywhere. Don't start new things under the old name.
 2. Never silently make an important product or technical decision. Propose it, add it to `docs/decisions.md` as **Open** or **Recommended**, and ask.
 3. Explain technical choices in simple English.
 
-## Two agents work on this repo
+## Three agents work on this repo
+**Agent C** (vehicles, guns, props, places, sky and light) follows `docs/team/agent-c-tasks.md`, works from and opens PRs to
+`core/menu-look`, and reports in `docs/team/status-agent-c.md`. Its decision IDs start at D-3001. The newest code is on `core/menu-look`, not `main`.
 Read `docs/team/README.md` first. **Lead (Agent A)** is tech lead: it owns the game client, CI, shared files and
 **all user stories** (writes, reviews, approves) and reviews all code. **Agent B** is a developer: it builds server code
 in `server/src/social/`, `server/src/mystery/` and `server/src/world/` from Lead-approved stories, follows

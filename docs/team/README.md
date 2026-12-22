@@ -1,6 +1,12 @@
-# Two agents, one repo — working agreement
+# Three agents, one repo — working agreement
 
-AFTERHOURS is built by two Claude agents working in parallel for the owner (Prajwal):
+> **Now (2026-12-22, D-1618):** the **Lead** does people, movement, screens, game rules, online play, CI and releases.
+> **Agent C** does everything that is not a person or a menu: vehicles, guns, props, places, sky and light. Its full brief,
+> file ownership and tickets are in [`agent-c-tasks.md`](agent-c-tasks.md); it reports in [`status-agent-c.md`](status-agent-c.md),
+> works on `agentc/<ticket>` branches from `core/menu-look` and opens pull requests **to `core/menu-look`**. The Lead reviews and merges.
+> The rest of this page is the older agreement between the Lead and Agent B, still valid for `server/src/social/`.
+
+The Lead and Agent B, working in parallel for the owner (Prajwal):
 
 | | **Lead (Agent A)** | **Agent B** |
 |---|---|---|
