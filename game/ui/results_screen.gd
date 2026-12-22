@@ -126,6 +126,9 @@ func show_results(results: Dictionary, you: String) -> void:
 	if practice:
 		box.add_child(_label(UiKit.t("Practice match: no XP, coins or rank are given."), 18, Color("fff1c9")))
 
+	if str(results.get("open_thread", "")) != "":   # L-523: one thing still open, nothing more
+		box.add_child(_label(str(results.open_thread), 20, Color(1, 1, 1, 0.9)))
+
 	# Standings: one strip per duo, yours lit with a neon edge.
 	box.add_child(_label(UiKit.t("STANDINGS"), 16, UiKit.MUTED))
 	for row in teams:

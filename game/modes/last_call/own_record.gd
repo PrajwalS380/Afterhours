@@ -71,11 +71,14 @@ func add(kind: String, mine: Dictionary) -> Dictionary:
 
 
 static func line(number: String, now: int, was: int, best_yet: bool) -> String:
-	var what: String = {"kills": UiKit.t("eliminations"), "downs": UiKit.t("knocks"), "revives": UiKit.t("revives"),
-		"damage": UiKit.t("damage"), "cash": UiKit.t("Cash carried out")}[number]
 	if best_yet:
-		return UiKit.t("Your best yet: %s %d (it was %d)") % [what, now, was]
-	return UiKit.t("Better than last time: %s %d (last time %d)") % [what, now, was]
+		return UiKit.t("Your best yet: %s %d (it was %d)") % [what(number), now, was]
+	return UiKit.t("Better than last time: %s %d (last time %d)") % [what(number), now, was]
+
+
+static func what(number: String) -> String:
+	return {"kills": UiKit.t("eliminations"), "downs": UiKit.t("knocks"), "revives": UiKit.t("revives"),
+		"damage": UiKit.t("damage"), "cash": UiKit.t("Cash carried out")}[number]
 
 
 func _save() -> void:

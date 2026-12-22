@@ -50,14 +50,22 @@ static func coconut_palm(k: PartKit, h: float, seed_i: int) -> void:
 		k.tube("raw", col.darkened(0.2), rib, [0.035, 0.03, 0.025, 0.02, 0.016, 0.012, 0.01, 0.008, 0.005], 5, false)
 		var side := dir.cross(Vector3.UP).normalized()
 		for sd: float in [-1.0, 1.0]:
-			var rows := []
-			for s in range(1, 9):
-				var t := s / 8.0
-				var p := rib[s]
-				var leaf := (0.55 + 0.25 * sin(PI * t)) * (1.0 if s % 2 == 0 else 0.82)   # the saw-tooth
-				var tip := p + side * sd * leaf * 0.8 + Vector3(0, -leaf * 0.6, 0) + dir * 0.12
-				rows.append([p, tip])
-			k.grid("raw", col, rows, false, false, func(_p: Vector3) -> Vector3: return Vector3.UP)
+			# D-1601: separate narrow leaflets, long in the middle of the frond, each drooping from its own fold (one
+			# saw-toothed sheet on each side read as a paper cut-out against the moon).
+			for q in 22:
+				var t := lerpf(0.1, 0.985, q / 21.0)
+				var seg := mini(int(t * 8.0), 7)
+				var p := rib[seg].lerp(rib[seg + 1], t * 8.0 - seg)
+				var along := (rib[seg + 1] - rib[seg]).normalized()
+				var leaf := (0.3 + 0.62 * sin(PI * clampf(t * 0.92 + 0.08, 0.0, 1.0))) * rng.randf_range(0.88, 1.1)
+				var out := (side * sd + along * (0.35 + 0.5 * t)).normalized()
+				var mid := p + out * leaf * 0.5 + Vector3(0, 0.03 - leaf * 0.1, 0)
+				var tip := p + out * leaf * 0.9 + Vector3(0, -leaf * rng.randf_range(0.42, 0.62), 0)
+				var w := along * 0.036
+				var c := col * rng.randf_range(0.8, 1.2)
+				for face: Vector3 in [Vector3.UP, Vector3.DOWN]:   # seen from below too
+					k.grid("raw", c, [[p - w * 0.6, p + w * 0.6], [mid - w, mid + w], [tip - w * 0.1, tip + w * 0.1]], false, false,
+						func(_p: Vector3) -> Vector3: return face)
 	for d in 2:   # dead fronds hanging down the trunk
 		var az := rng.randf() * TAU
 		var dir := Vector3(cos(az), 0, sin(az))

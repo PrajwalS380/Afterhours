@@ -78,53 +78,14 @@ static func _moon(root: Node3D, energy: float, shadows := true, rot := Vector3(-
 	return moon
 
 
-## The night sky over the sea spots (DATE-006 AC3 realism pass, D-1190): the moon you can see, where its light comes
-## from, with a soft halo; a few hundred faint stars (one MultiMesh, one draw); and, when `water_y` is given, the
-## moon's glitter path on the sea running from the horizon towards you. Not drawn on servers or in tests. All of it
-## sits inside the camera's far plane (400 m).
+## The night sky over the date spots (DATE-006 AC3 realism pass, D-1190): the moon you can see, where its light comes
+## from; and, when `water_y` is given, the moon's glitter path on the sea running from the horizon towards you. Not
+## drawn on servers or in tests. The moon and stars are the sky's own since L-518 (D-1600: with ours there were two).
 static func _sky(root: Node3D, moon: DirectionalLight3D, water_y := NAN) -> void:
 	if not _real():
 		return
 	var to_moon := moon.global_transform.basis.z if moon.is_inside_tree() else Basis.from_euler(moon.rotation).z
-	var disc := StandardMaterial3D.new()
-	disc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	disc.albedo_color = Color(1.6, 1.62, 1.55)
-	disc.disable_fog = true
-	var m := NightKit.mesh(root, _ball(5.0), disc, to_moon * 360.0)
-	m.name = "MoonDisc"
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var halo := NightKit.halo(Color(0.55, 0.62, 0.85), 40.0, 0.5)
-	halo.position = to_moon * 355.0
-	root.add_child(halo)
-	halo.look_at_from_position(halo.position, Vector3.ZERO, Vector3.UP)
-	var star := StandardMaterial3D.new()
-	star.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	star.vertex_color_use_as_albedo = true
-	star.albedo_color = Color(1.4, 1.4, 1.4)
-	star.disable_fog = true
-	var dot := _ball(0.45)
-	dot.radial_segments = 4
-	dot.rings = 2
-	dot.material = star
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = dot
-	mm.instance_count = 320
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9901
-	for i in mm.instance_count:
-		var yaw := rng.randf() * TAU
-		var up := lerpf(0.12, 1.0, pow(rng.randf(), 0.7))     # fewer near the hazy horizon
-		var d := Vector3(cos(yaw) * sqrt(1.0 - up * up), up, sin(yaw) * sqrt(1.0 - up * up))
-		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * rng.randf_range(0.5, 1.4)), d * 385.0))
-		var b := rng.randf_range(0.25, 0.9) * smoothstep(0.1, 0.35, up)
-		mm.set_instance_color(i, Color(b, b, b * rng.randf_range(1.0, 1.15)))
-	var stars := MultiMeshInstance3D.new()
-	stars.name = "Stars"
-	stars.multimesh = mm
-	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(stars)
+	moon_in_sky(root, to_moon)
 	if not is_nan(water_y):
 		var flat := Vector3(to_moon.x, 0, to_moon.z).normalized()
 		var path := QuadMesh.new()
@@ -146,6 +107,18 @@ static func _sky(root: Node3D, moon: DirectionalLight3D, water_y := NAN) -> void
 		g.transform = Transform3D(Basis(side * 30.0, -flat * 345.0, Vector3.UP), Vector3(0, water_y + 0.02, 0) + flat * 197.5)
 
 
+## Puts the sky's own moon where the moonlight comes from, and takes the rust out of the horizon: at sea and from up
+## here the far glow of the city is a dim warm grey (D-1600).
+static func moon_in_sky(root: Node3D, to_moon: Vector3) -> void:
+	for we: WorldEnvironment in root.find_children("*", "WorldEnvironment", false, false):
+		var env := we.environment
+		if env and env.sky and env.sky.sky_material is ShaderMaterial:
+			var sm := env.sky.sky_material as ShaderMaterial
+			sm.set_shader_parameter("moon_dir", to_moon)
+			sm.set_shader_parameter("city_glow", HORIZON)
+
+
+const HORIZON := Color(0.125, 0.11, 0.105)
 static var _glitter: Shader
 
 const GLITTER := """
@@ -233,9 +206,12 @@ static func _bulbs(root: Node3D, a: Vector3, b: Vector3, count: int, sag: float,
 ## hanging bulbs, steam from the kettle, a bench by the chai stall, shop houses on both sides with lit windows.
 static func _market(root: Node3D) -> void:
 	var h: Vector2 = INFO.night_market.half
-	_env(root, "humid haze")
-	_moon(root, 0.12, false)
-	var ground: Material = NightKit.wet_road(0.45) if _real() else StandardMaterial3D.new()
+	var env := _env(root, "humid haze")
+	env.ambient_light_energy *= 1.5                 # the lane's ends were black (D-1600)
+	moon_in_sky(root, _moon(root, 0.2, false).transform.basis.z)
+	var ground: Material = NightKit.wet_road(0.66) if _real() else StandardMaterial3D.new()
+	if ground is ShaderMaterial:
+		(ground as ShaderMaterial).set_shader_parameter("base_color", Color(0.24, 0.235, 0.23))
 	RooftopDate._solid(root, Vector3(0, -0.2, 0), Vector3(h.x * 2 + 9, 0.4, h.y * 2 + 4), ground)
 	_invisible_walls(root, h)
 	var wood := _photo("weathered_planks", 0.7, {"wetness": 0.45, "porosity": 0.6, "tint": Color(0.55, 0.38, 0.24), "tint_amount": 0.35},
@@ -361,30 +337,34 @@ static func _bonfire(root: Node3D) -> void:
 	var env := _env(root, "clear")
 	if _real():
 		env.fog_density = NightKit.fog_density(1500.0)
+		env.ambient_light_energy *= 1.5
 	# The moon hangs low over the sea, straight past the fire from the logs, so its path on the water is in view.
-	var moon := _moon(root, 0.3, true, Vector3(-20, 192, 0))
+	var moon := _moon(root, 0.5, true, Vector3(-20, 192, 0))
 	_sky(root, moon, -0.15)
-	var sand := _photo("coast_sand_01", 0.35, {"wetness": 0.12, "porosity": 0.8}, NightKit.paint(Color(0.5, 0.44, 0.34), 0.95))
+	var sand := _photo("coast_sand_01", 0.35, {"wetness": 0.05, "porosity": 0.8, "tint": Color(0.62, 0.6, 0.55), "tint_amount": 0.6}, NightKit.paint(Color(0.5, 0.44, 0.34), 0.95))
 	RooftopDate._solid(root, Vector3(0, -0.2, 0), Vector3(80, 0.4, 40), sand)
 	_invisible_walls(root, h)
 	var sea := PlaneMesh.new()
 	sea.size = Vector2(900, 400)
-	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(0.02, 0.04, 0.07)
-	water.roughness = 0.08
-	water.metallic = 0.3
+	var water: Material = StandardMaterial3D.new()
+	if _real():
+		water = ShaderMaterial.new()
+		(water as ShaderMaterial).shader = preload("res://game/art/shaders/harbour_water.gdshader")
+		(water as ShaderMaterial).set_shader_parameter("wave_noise", NightKit.noise(0.03, 256))
+		(water as ShaderMaterial).set_shader_parameter("horizon", HORIZON)
 	NightKit.mesh(root, sea, water, Vector3(0, -0.15, -220))
 	# The waterline: a wet dark band of sand, then two broken lines of foam (a wave coming in, one going out).
 	var wet := BoxMesh.new()
 	wet.size = Vector3(80, 0.02, 3.0)
 	NightKit.mesh(root, wet, NightKit.paint(Color(0.16, 0.14, 0.12), 0.15), Vector3(0, -0.005, -19.0))
-	var foam_mat := NightKit.paint(Color(0.62, 0.66, 0.7), 0.5)
-	foam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	foam_mat.albedo_color.a = 0.55
-	for k in 2:
-		var foam := BoxMesh.new()
-		foam.size = Vector3(80, 0.02, 0.35 - k * 0.12)
-		NightKit.mesh(root, foam, foam_mat, Vector3(0, 0.0, -20.2 - k * 2.6), Vector3(0, 0.01 * (k * 2 - 1), 0))
+	if _real():   # D-1600: waves that run up the sand and slide back (two straight white bars before)
+		var surf := QuadMesh.new()
+		surf.size = Vector2(80, 17)
+		surf.orientation = PlaneMesh.FACE_Y
+		var sm := ShaderMaterial.new()
+		sm.shader = preload("res://game/art/shaders/shore.gdshader")
+		sm.set_shader_parameter("noise_tex", NightKit.noise(0.04, 256))
+		NightKit.mesh(root, surf, sm, Vector3(0, 0.02, -22.0), Vector3(0, PI, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The fire, part by part (D-1274): stones, ash, glowing charcoal, a teepee of split logs, flames and smoke.
 	var stone := NightKit.paint(Color(0.25, 0.24, 0.23), 0.9)
 	for i in 10:   # the ring's footprint (hidden inside the stones), as before
@@ -398,7 +378,7 @@ static func _bonfire(root: Node3D) -> void:
 	CampfireParts.flames(root, Vector3(0, 0, -2.0))
 	var fire := OmniLight3D.new()
 	fire.name = "FireLight"
-	fire.light_color = Color(1.0, 0.55, 0.22)
+	fire.light_color = Color(1.0, 0.66, 0.36)   # firelight on pale sand is gold; deeper orange turned it brick red
 	fire.light_energy = 4.2
 	fire.omni_range = 12.0
 	fire.omni_attenuation = 1.3
@@ -408,7 +388,7 @@ static func _bonfire(root: Node3D) -> void:
 	root.add_child(fire)
 	var bounce := OmniLight3D.new()    # the fire's light thrown back off the sand onto faces and the logs
 	bounce.name = "FireBounce"
-	bounce.light_color = Color(1.0, 0.5, 0.25)
+	bounce.light_color = Color(1.0, 0.64, 0.38)
 	bounce.light_energy = 0.9
 	bounce.omni_range = 5.0
 	bounce.position = Vector3(0, 0.15, -1.2)
@@ -455,6 +435,7 @@ static func _bonfire(root: Node3D) -> void:
 			NatureParts.coconut_palm(k, 6.6 - (i_palm % 2) * 0.8, seed_i)
 		k.commit(tree, "Look", 200.0, key)
 		i_palm += 1
+	_beach_things(root)
 	# The bay: a line of city lights far across the water, and a lighthouse blinking at the point.
 	if _real():
 		var rng := RandomNumberGenerator.new()
@@ -472,6 +453,29 @@ static func _bonfire(root: Node3D) -> void:
 			tw.size = Vector3(rng.randf_range(16, 30), rng.randf_range(30, 80), 16)
 			var mi := NightKit.mesh(root, tw, towers[i % 2], Vector3(-200 + i * 30 + rng.randf_range(-8, 8), tw.size.y * 0.5, -340))
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in 16:   # and the sleeping town behind the beach road, over the palms (it was a black void)
+			var tb := BoxMesh.new()
+			tb.size = Vector3(rng.randf_range(9, 16), rng.randf_range(7, 26), 10)
+			NightKit.mesh(root, tb, NightKit.brick(Color("7a6450") if i % 2 == 0 else Color("6a6258"), 0.4), Vector3(-96 + i * 12.8, tb.size.y * 0.5 - 0.3, rng.randf_range(46, 62))).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		NightKit.mesh(root, _box(Vector3(220, 0.3, 80)), NightKit.paint(Color(0.05, 0.05, 0.045), 0.95), Vector3(0, -0.2, 60))
+
+
+## What lies on this beach (D-1600), all of it round the edge, outside where the two of you can walk, but the rug.
+static func _beach_things(root: Node3D) -> void:
+	if not _real():
+		return
+	_kit_look(root, "date_boat", Vector3(-13.5, 0, -11.0), 0.5, DateParts.fishing_boat)
+	_kit_look(root, "date_boat", Vector3(15.5, 0, -9.5), 2.4, DateParts.fishing_boat)
+	_kit_look(root, "date_shack", Vector3(-6.0, 0, 11.5), PI * 0.96, DateParts.shack)
+	_kit_look(root, "date_tide_line", Vector3(0, 0.0, -13.6), 0.0, func(k: PartKit) -> void: DateParts.tide_line(k, 40.0, 2.2, 77))
+	_kit_look(root, "date_tide_near", Vector3(0, 0.0, -6.0), 0.3, func(k: PartKit) -> void: DateParts.tide_line(k, 18.0, 5.0, 78))
+	_kit_look(root, "date_sand_lanterns", Vector3(0.0, 0, -9.0), 0.0, func(k: PartKit) -> void: DateParts.sand_lanterns(k, 7, 2.4))
+	_kit_look(root, "date_beach_rug", Vector3(3.4, 0.0, -0.6), 0.35, func(k: PartKit) -> void:
+		DateParts.rug(k, Vector2(2.2, 1.6), Color(0.05, 0.15, 0.2))
+		DateParts.cushion(k, Vector3(-0.6, 0.015, 0.3), 0.3, Color(0.45, 0.28, 0.05))
+		DateParts.cushion(k, Vector3(0.5, 0.015, 0.4), -0.2, Color(0.3, 0.12, 0.28)))
+	for at: Vector3 in [Vector3(-3.6, 0.7, -9.0), Vector3(3.6, 0.7, -9.0)]:   # the lanterns' glow on the sand
+		RooftopDate._light(root, at, Color(1.0, 0.7, 0.4), 0.8, 5.5)
 
 
 # ---------------------------------------------------------------- Ferris wheel

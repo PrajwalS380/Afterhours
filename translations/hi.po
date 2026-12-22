@@ -4844,6 +4844,9 @@ msgstr ""
 msgid "Snow"
 msgstr ""
 
+msgid "So close: %s %d, your best is %d."
+msgstr ""
+
 msgid "Sodium Bay · Line 1 is at the platform. Doors close in %d s."
 msgstr ""
 
@@ -5010,6 +5013,12 @@ msgid "Step off onto the platform with the strongbox!"
 msgstr ""
 
 msgid "Still 3:17. Always 3:17."
+msgstr ""
+
+msgid "Still open: %s is ahead of you, %d to %d."
+msgstr ""
+
+msgid "Still open: your case has %d clue(s), and nobody is named yet."
 msgstr ""
 
 msgid "Stop %s: they have the strongbox."

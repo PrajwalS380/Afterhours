@@ -387,7 +387,11 @@ func _on_match_ended(results: Dictionary) -> void:
 	for row: Dictionary in results.get("teams", []):   # L-526: this match against your last one
 		for m: Dictionary in row.members:
 			if m.name == "You":
-				_results.against_yourself = OwnRecord.open(own_record_path).add(OwnRecord.kind_of(mode, online), m)
+				var record := OwnRecord.open(own_record_path)
+				var kind := OwnRecord.kind_of(mode, online)
+				_results.against_yourself = record.add(kind, m)
+				var cases := [] if mode == "case_file" else CaseFileStore.new().entries()   # its own screen says so already
+				results["open_thread"] = OpenThread.pick(cases, rivals, _rivals_settled + [_rival_lost], record.kinds[kind])
 	if moment:
 		moment.close()
 		_results.show_moment = moment.has_clip()

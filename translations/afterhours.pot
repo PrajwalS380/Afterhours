@@ -6455,6 +6455,10 @@ msgstr ""
 msgid "Snow"
 msgstr ""
 
+#: game/modes/last_call/open_thread.gd
+msgid "So close: %s %d, your best is %d."
+msgstr ""
+
 #: game/scenes/hub/hub.gd
 msgid "Sodium Bay · Line 1 is at the platform. Doors close in %d s."
 msgstr ""
@@ -6677,6 +6681,14 @@ msgstr ""
 
 #: game/scenes/intro/intro.gd
 msgid "Still 3:17. Always 3:17."
+msgstr ""
+
+#: game/modes/last_call/open_thread.gd
+msgid "Still open: %s is ahead of you, %d to %d."
+msgstr ""
+
+#: game/modes/last_call/open_thread.gd
+msgid "Still open: your case has %d clue(s), and nobody is named yet."
 msgstr ""
 
 #: game/modes/last_train/last_train_scene.gd

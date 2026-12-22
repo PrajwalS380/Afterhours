@@ -736,15 +736,17 @@ static func build_world(root: Node3D) -> void:
 	var env := WorldEnvironment.new()
 	env.environment = NightKit.environment("humid haze", Graphics.profile()) if real else Environment.new()
 	root.add_child(env)
+	env.environment.ambient_light_energy *= 1.5
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.62, 0.7, 0.95)
-	moon.light_energy = 0.22
+	moon.light_energy = 0.42
 	moon.rotation_degrees = Vector3(-38, 150, 0)
 	moon.shadow_enabled = true
 	root.add_child(moon)
-	var floor_mat: Material = NightKit.wet_road(0.32) if real else StandardMaterial3D.new()
+	DateSpots.moon_in_sky(root, moon.transform.basis.z)
+	var floor_mat: Material = NightKit.wet_road(0.7) if real else StandardMaterial3D.new()
 	if floor_mat is ShaderMaterial:
-		(floor_mat as ShaderMaterial).set_shader_parameter("base_color", Color(0.2, 0.195, 0.19))
+		(floor_mat as ShaderMaterial).set_shader_parameter("base_color", Color(0.33, 0.325, 0.315))
 	var concrete: Material = NightKit.concrete(Color(0.42, 0.41, 0.39)) if real else StandardMaterial3D.new()
 	var wood := NightKit.paint(Color(0.36, 0.22, 0.13), 0.7)
 	var metal := NightKit.paint(Color(0.3, 0.32, 0.33), 0.45, 0.6)
@@ -810,8 +812,7 @@ static func build_world(root: Node3D) -> void:
 	bulb.radius = 0.032   # D-1341: 6 cm festoon bulbs at a warm 2 (as in the hub, D-1337): at 10 cm and 5 they bloomed into globes
 	bulb.height = 0.07
 	var bulb_mat := NightKit.glow_mat(Color(1.0, 0.78, 0.45), 2.0)
-	for strand in [[Vector3(-HALF.x, 2.6, -HALF.y + 0.2), Vector3(HALF.x - 1, 2.4, -1.0)],
-			[Vector3(-HALF.x, 2.5, -1.0), Vector3(4.6, 2.6, 3.8)]]:
+	for strand: Array in STRANDS:
 		var a: Vector3 = strand[0]
 		var b: Vector3 = strand[1]
 		for i in 15:
@@ -821,10 +822,44 @@ static func build_world(root: Node3D) -> void:
 	for p in [Vector3(-3.5, 2.0, -3.6), Vector3(1.8, 1.95, -2.6), Vector3(-1.5, 2.0, 1.4)]:
 		_light(root, p, Color(1.0, 0.74, 0.42), 2.2, 7.0)
 	# A low warm fill in front of the bench (a lantern on the parapet) so faces read at night.
-	_solid(root, Vector3(0.0, 1.17, -HALF.y + 0.05), Vector3(0.18, 0.24, 0.18), NightKit.glow_mat(Color(1.0, 0.7, 0.38), 3.0))
+	_solid(root, Vector3(0.0, 1.17, -HALF.y + 0.05), Vector3(0.18, 0.24, 0.18), NightKit.glow_mat(Color(1.0, 0.7, 0.38), 3.0), not real)
 	_light(root, Vector3(0.0, 1.3, -HALF.y + 0.4), Color(1.0, 0.68, 0.38), 1.6, 5.0)
 	if real:
+		_terrace(root)
 		_city(root)
+	# The table on the rug: low, but you walk round it.
+	_solid(root, Vector3(-4.4, 0.16, -3.2), Vector3(0.86, 0.32, 0.52), wood, not real)
+	_solid(root, Vector3(8.3, 0.22, -3.6), Vector3(0.95, 0.44, 1.95), wood, not real)      # the cot
+
+
+## Twenty years of a Kalapur terrace, and what somebody laid out for tonight (D-1600). Against the walls, but the rug.
+static func _terrace(root: Node3D) -> void:
+	_look(root, "date_hut", Vector3(6.5, 0, 5.2), 0.0, DateParts.stair_hut)
+	_look(root, "date_lantern", Vector3(0, 1.115, -HALF.y - 0.12), 0.5, DateParts.lantern)
+	_look(root, "date_dish", Vector3(7.6, 2.72, 5.7), 2.6, DateParts.dish)
+	_look(root, "date_solar", Vector3(-7.9, 0, 2.35), PI * 0.5, DateParts.solar_heater)
+	_look(root, "date_washing", Vector3(-1.4, 0, 6.2), 0.0, func(k: PartKit) -> void: DateParts.washing_line(k, 6.4))
+	_look(root, "hideout_cot", Vector3(8.3, 0, -3.6), 0.0, func(k: PartKit) -> void: HideoutRoom.cot(k))
+	for s: float in [-1.0, 1.0]:
+		_look(root, "date_coping_x", Vector3(0, 0, s * (HALF.y + 0.15)), 0.0, func(k: PartKit) -> void: DateParts.coping(k, HALF.x * 2 + 0.6, 3))
+		_look(root, "date_coping_z", Vector3(s * (HALF.x + 0.15), 0, 0), PI * 0.5, func(k: PartKit) -> void: DateParts.coping(k, HALF.y * 2 + 0.6, 5))
+	for at: Vector3 in [Vector3(-HALF.x + 0.2, 0, -HALF.y + 0.25), Vector3(-HALF.x + 0.2, 0, -1.75), Vector3(HALF.x - 0.8, 0, -1.0)]:
+		_look(root, "date_pole", at, at.x, func(k: PartKit) -> void: DateParts.pole(k, 2.75))
+	_look(root, "date_strands", Vector3.ZERO, 0.0, func(k: PartKit) -> void:
+		for s: Array in STRANDS:
+			DateParts.strand(k, s[0], s[1], 0.55, 15))
+	_look(root, "date_rug_set", Vector3(-4.4, 0, -3.2), 0.0, func(k: PartKit) -> void:
+		DateParts.rug(k, Vector2(2.7, 2.0), Color(0.05, 0.13, 0.19))
+		DateParts.low_table(k)
+		DateParts.cushion(k, Vector3(-0.75, 0.015, 0.1), 0.2, Color(0.45, 0.28, 0.05))
+		DateParts.cushion(k, Vector3(0.78, 0.015, -0.05), -0.15, Color(0.09, 0.26, 0.2))
+		DateParts.cushion(k, Vector3(0.1, 0.015, 0.68), 0.1, Color(0.3, 0.12, 0.28))
+		for i in 5:
+			DateParts.diya(k, Vector3(-1.2 + i * 0.6, 0.015, -0.9)))
+
+
+const STRANDS := [[Vector3(-HALF.x + 0.2, 2.6, -HALF.y + 0.25), Vector3(HALF.x - 0.8, 2.6, -1.0)],
+	[Vector3(-HALF.x + 0.2, 2.6, -1.75), Vector3(4.6, 2.6, 3.8)]]
 
 
 ## D-1341: a PartKit look placed at `at`, turned by `yaw`, built once per `key`.
@@ -1013,6 +1048,7 @@ static func _city(root: Node3D) -> void:
 	for m: ShaderMaterial in mats:
 		m.set_shader_parameter("brick_size", Vector2(0.7, 0.35))
 		m.set_shader_parameter("lit_energy", 2.4)
+		m.set_shader_parameter("ground", -45.0)
 	var red := NightKit.glow_mat(Color(1.0, 0.1, 0.08), 8.0)
 	for i in 46:
 		var a := TAU * i / 46.0 + rng.randf_range(-0.05, 0.05)
@@ -1020,6 +1056,8 @@ static func _city(root: Node3D) -> void:
 		var size := Vector3(rng.randf_range(14, 30), rng.randf_range(30, 95), rng.randf_range(14, 26))
 		var base := -45.0                    # this roof is ~45 m up
 		var pos := Vector3(cos(a) * dist, base + size.y * 0.5, sin(a) * dist)
+		if pos.z < -20.0 and pos.z > -75.0 and absf(pos.x + 14.0 * pos.z / -46.0) < 32.0:
+			continue                         # nothing in front of the sign's building, or through it (D-1600)
 		var box := BoxMesh.new()
 		box.size = size
 		var mi := NightKit.mesh(root, box, mats[i % mats.size()], pos, Vector3(0, a, 0))
@@ -1029,11 +1067,28 @@ static func _city(root: Node3D) -> void:
 			beacon.radius = 0.4
 			beacon.height = 0.8
 			NightKit.mesh(root, beacon, red, pos + Vector3(0, size.y * 0.5 + 0.4, 0))
-	var sign := Label3D.new()   # across the road, in the haze
+	# Across the road, a little lower: an old office block with the tea company's board on its roof (letters hung in the
+	# air here, half hidden by a tower).
+	var block := BoxMesh.new()
+	block.size = Vector3(34, 44, 18)
+	NightKit.mesh(root, block, mats[1], Vector3(-14, base_y(44.0, -1.5), -56)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_look(root, "date_roof_sign", Vector3(-14, -1.5, -48.5), 0.0, func(k: PartKit) -> void: DateParts.roof_sign(k, 19.0))
+	var streets := QuadMesh.new()
+	streets.size = Vector2(760, 760)
+	streets.orientation = PlaneMesh.FACE_Y
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://game/art/shaders/streets_below.gdshader")
+	NightKit.mesh(root, streets, sm, Vector3(0, -44.9, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sign := Label3D.new()
 	sign.text = "CHAI · 24 HRS"
 	sign.font_size = 220
-	sign.pixel_size = 0.02
-	sign.modulate = Color(1.0, 0.3, 0.6)
+	sign.pixel_size = 0.0128
+	sign.modulate = Color(1.5, 0.95, 0.5)
 	sign.outline_size = 0
-	sign.position = Vector3(-14, 4.5, -46)
+	sign.position = Vector3(-14, 1.85, -48.4)
 	root.add_child(sign)
+
+
+## The middle height of a building `h` tall whose roof is at `top`.
+static func base_y(h: float, top: float) -> float:
+	return top - h * 0.5
