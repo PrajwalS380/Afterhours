@@ -77,16 +77,19 @@ static func edge_key(mid: Vector3) -> Vector2i:
 static func _shop_paper(b: BuildingParts.Batch, sector: String, face: Vector3, u: Vector3, n: Vector3, length: float,
 		gaps: Array, end_wall: bool, front: bool, rng: RandomNumberGenerator) -> void:
 	if end_wall:
+		var clear := length * 0.5 - 1.35             # the meter board and the pipes stand beyond this (ShopFace._end_wall)
 		if rng.randf() < 0.55:
 			var w := 4.4
 			var t := rng.randf_range(-0.5, 0.5)
 			b.paper(sector, face + u * t + Vector3(0, 1.62, 0), u, n, Vector2(w, w * 0.5), StreetPrint.ad_uv(rng.randi() % StreetPrint.ADS),
 				Color(rng.randf(), 0.6, 0.0))
-			if rng.randf() < 0.6:
-				_cluster(b, sector, face, u, n, 3.3 * (1.0 if rng.randf() < 0.5 else -1.0), 0.8, rng)
+			var side := 1.0 if rng.randf() < 0.5 else -1.0
+			var from := w * 0.5 + 0.15 + side * t        # the advert's edge on that side
+			if rng.randf() < 0.6 and clear - from > 0.45:
+				_cluster(b, sector, face, u, n, side * (from + clear) * 0.5, minf(clear - from, 0.9), rng)
 		else:
 			for k in rng.randi_range(1, 2):
-				_cluster(b, sector, face, u, n, rng.randf_range(0.4, 2.6) * (1.0 if k == 0 else -1.0), 1.6, rng)
+				_cluster(b, sector, face, u, n, rng.randf_range(0.8, maxf(0.8, clear - 0.8)) * (1.0 if k == 0 else -1.0), 1.6, rng)
 		return
 	if rng.randf() > (0.8 if front else 0.35):
 		return
