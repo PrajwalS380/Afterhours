@@ -1147,7 +1147,7 @@ msgstr ""
 msgid "BOUNTY"
 msgstr ""
 
-#: game/scenes/dates/rooftop_date.gd game/ui/social/evidence_board_screen.gd
+#: game/hideout/hideout_room.gd game/scenes/dates/rooftop_date.gd game/ui/social/evidence_board_screen.gd
 msgid "Back"
 msgstr ""
 
@@ -1161,10 +1161,6 @@ msgstr ""
 
 #: game/modes/territory/territory_scene.gd
 msgid "Back in the next wave: %d s"
-msgstr ""
-
-#: game/hideout/hideout_room.gd
-msgid "Back inside"
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
@@ -1577,10 +1573,6 @@ msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd
 msgid "Caches paid: %d"
-msgstr ""
-
-#: game/hideout/hideout_room.gd
-msgid "Calendar · events"
 msgstr ""
 
 #: game/ui/social/check_in_panel.gd
@@ -2127,10 +2119,6 @@ msgstr ""
 msgid "Crime scene. Gloves on, photograph, then bag."
 msgstr ""
 
-#: game/hideout/hideout_life.gd
-msgid "Criminal path: jobs, crews, heists."
-msgstr ""
-
 #: game/ui/social/police_screen.gd
 msgid "Cuff only someone who is down, stunned or has their hands up."
 msgstr ""
@@ -2403,10 +2391,6 @@ msgstr ""
 msgid "Door open."
 msgstr ""
 
-#: game/hideout/hideout_room.gd
-msgid "Door · go out"
-msgstr ""
-
 #: game/scenes/train_ride/train_ride.gd
 msgid "Doors closing. Please stand clear."
 msgstr ""
@@ -2577,6 +2561,10 @@ msgstr ""
 
 #: game/ui/radio_briefing.gd
 msgid "Evening. Meera here. It's 8 PM and the city is waking up."
+msgstr ""
+
+#: game/hideout/hideout_room.gd
+msgid "Events"
 msgstr ""
 
 #: game/business/business_loop.gd
@@ -2979,7 +2967,7 @@ msgstr ""
 msgid "Go on duty"
 msgstr ""
 
-#: game/scenes/boot/boot.gd
+#: game/hideout/hideout_room.gd game/scenes/boot/boot.gd
 msgid "Go out"
 msgstr ""
 
@@ -4395,10 +4383,6 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: game/hideout/hideout_life.gd
-msgid "Need a shooter for a dock job. You in?"
-msgstr ""
-
 #: game/art/characters/avatar_recipe.gd
 msgid "Neon"
 msgstr ""
@@ -5447,10 +5431,6 @@ msgstr ""
 msgid "Police on scene"
 msgstr ""
 
-#: game/hideout/hideout_life.gd
-msgid "Police path: patrols, evidence, arrests."
-msgstr ""
-
 #: game/ui/social/business_screen.gd
 msgid "Police raid"
 msgstr ""
@@ -5885,10 +5865,6 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd game/ui/social/contracts_screen.gd
 msgid "Reporter"
-msgstr ""
-
-#: game/hideout/hideout_life.gd
-msgid "Reporter path: stories, sources, the front page."
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -6523,10 +6499,6 @@ msgstr ""
 msgid "Someone may have noticed: you left a trace."
 msgstr ""
 
-#: game/hideout/hideout_life.gd
-msgid "Someone's covering up the Mehra story. Help me prove it."
-msgstr ""
-
 #: game/ui/social/safehouse_screen.gd
 msgid "Someone's home: the fight is on. Get there."
 msgstr ""
@@ -6652,7 +6624,7 @@ msgid "Starts in"
 msgstr ""
 
 #: game/hideout/hideout_room.gd
-msgid "Stash box"
+msgid "Stash"
 msgstr ""
 
 #: game/ui/touch_controls.gd
@@ -7743,10 +7715,6 @@ msgstr ""
 msgid "Three papers and a pen. Read them, tick them, sign."
 msgstr ""
 
-#: game/hideout/hideout_room.gd
-msgid "Three people in the lane want you. Who do you go with?"
-msgstr ""
-
 #: game/ui/social/police_screen.gd
 msgid "Three violations and your badge is taken."
 msgstr ""
@@ -7827,7 +7795,7 @@ msgstr ""
 msgid "Tokens %d · Respect %d"
 msgstr ""
 
-#: game/scenes/boot/boot.gd game/ui/phone/weather_app.gd
+#: game/hideout/hideout_room.gd game/scenes/boot/boot.gd game/ui/phone/weather_app.gd
 msgid "Tonight"
 msgstr ""
 
@@ -8399,10 +8367,6 @@ msgstr ""
 msgid "We'll meet in a busy public place and get there and home on our own."
 msgstr ""
 
-#: game/hideout/hideout_life.gd
-msgid "We're short-staffed. Bring me evidence, not bodies."
-msgstr ""
-
 #: game/ui/social/meet_checklist.gd
 msgid "We've had a video call, so I know they're the person in their photos."
 msgstr ""
@@ -8495,10 +8459,6 @@ msgstr ""
 msgid "Why should we take another look?"
 msgstr ""
 
-#: game/hideout/hideout_room.gd
-msgid "Window · tonight"
-msgstr ""
-
 #: game/crew/crew_bank_screen.gd
 msgid "Withdraw"
 msgstr ""
@@ -8509,6 +8469,10 @@ msgstr ""
 
 #: game/ui/social/verify_screen.gd
 msgid "Withdrawn. Your photo is deleted."
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Words under icons"
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd

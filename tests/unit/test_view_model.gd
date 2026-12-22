@@ -98,8 +98,8 @@ func test_the_hands_are_the_players_own() -> void:          # D-1607
 		var h := RealHands.build(gun, who)
 		var skins := h.find_children("skin_*", "MeshInstance3D", true, false)
 		assert_false(h.loader.visible, "the magazine hand waits for a reload")
-		assert_true(skins.size() == 3, "%s: two bare hands, and the left one again round a magazine" % gun)
-		assert_true(h.find_children("cloth_*", "MeshInstance3D", true, false).size() == 3, "%s: with their sleeves" % gun)
+		assert_true(skins.size() == 4, "%s: two bare hands, and the left one again round a magazine and throwing" % gun)
+		assert_true(h.find_children("cloth_*", "MeshInstance3D", true, false).size() == 4, "%s: with their sleeves" % gun)
 		var spec: Dictionary = GunLook.HOLDS[gun]
 		var grip := GunLook.P(spec.grip[0], spec.grip[1])
 		for m: MeshInstance3D in skins:

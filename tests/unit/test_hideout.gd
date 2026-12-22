@@ -175,3 +175,46 @@ func test_people_face_the_camera() -> void:
 		looks["%s %s %s" % [p.body, p.top_cut, p.skin]] = true
 	assert_eq(looks.size(), 3, "three different people")
 	r.queue_free()
+
+
+## UX-009: the lane explains itself. Tap a person, one word, GO; nothing to read before that.
+func test_lane_has_no_paragraphs() -> void:
+	Settings.load_from_disk(TEST_PATH)
+	var r := HideoutRoom.new()
+	r.size = Vector2(1280, 720)
+	add_child(r)
+	r.show_lane()
+	var words := 0
+	for l: Control in r._lane_ui.find_children("*", "", true, false):
+		if (l is Label or l is Button) and l.is_visible_in_tree():
+			words += str(l.text).split(" ", false).size()
+	assert_eq(words, 0, "no text at all before you tap someone")
+	var got := [""]
+	r.life_picked.connect(func(id: String) -> void: got[0] = id)
+	for id: String in HideoutLife.ORDER:
+		(r._lane_ui.find_child("Life_" + id, true, false) as Button).pressed.emit()
+		assert_eq(r.focus, id)
+		assert_eq(r._word.text.split(" ", false).size(), 1, "one word: %s" % r._word.text)
+		assert_eq(got[0], "", "looking is not choosing")
+		assert_true(r._givers[HideoutLife.ORDER.find(id)].emote != "", "they greet you")
+		(r._lane_ui.find_child("Back", true, false) as Button).pressed.emit()
+		assert_eq(r.focus, "", "back to all three")
+		assert_true(r.in_lane)
+	r.look_at_giver("reporter")
+	r._go.pressed.emit()
+	assert_eq(got[0], "reporter")
+	r.free()
+	_done()
+
+
+func test_room_icons_and_words_for_whoever_wants_them() -> void:
+	Settings.load_from_disk(TEST_PATH)
+	for room: RoomView in [HideoutRoom.new(), CrewHQ.new()]:
+		for id: String in room.object_names():
+			assert_true(HudIcons.has(room.object_icons().get(id, "")), "%s has a picture" % id)
+			assert_true(str(room.object_names()[id]).split(" ", false).size() <= 2, "%s: two words at most" % id)
+		room.free()
+	assert_false(TapBadge.make("door", "Go out").show_word)
+	Settings.set_value("accessibility", "words_under_icons", true)
+	assert_true(TapBadge.make("door", "Go out").show_word)
+	_done()

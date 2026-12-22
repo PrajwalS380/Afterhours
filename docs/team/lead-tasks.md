@@ -516,6 +516,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-525 | App open to match in under 60 s; first fight within 90 s. | D-1569 | planned |
 | L-526 | After each match: what you did better than last time. | D-1569 | done (D-1598) |
 | L-527 | Optional "enough for tonight" reminder. | D-1569 | planned |
+| L-528 | Show, don't tell: every screen understood by looking (UX-009, docs/plans/show-dont-tell.md). | D-1613 | in progress |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

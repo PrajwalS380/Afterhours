@@ -4,7 +4,7 @@ extends RoomView
 ## behind its UI and maps each object to a screen that already exists:
 ##   phone on the bed → messages, people, crew, Memory Book, evidence board, settings · wardrobe → your look ·
 ##   window → what happened tonight · stash box → your things · door → go out (the lane, jobs, matches).
-## Every object has a label on screen (full until you've used it, quieter after: AC2). Tapping an object is one tap;
+## Every object has a small icon on it (breathing until you've used it, quiet after: AC2, UX-009). Tapping an object is one tap;
 ## the screen it opens has the feature on its first row, so everything is within two taps (AC1).
 ## Out of the door the first time: the lane below, with the three people who offer a first life (AC4).
 ## Same `show_avatar` / `person` API as LobbyBackdrop, so the lobby can use either.
@@ -17,11 +17,13 @@ const LANE := Vector3(40.0, 0.0, 0.0)           ## the lane set sits away from t
 const GIVER_LOOKS := {
 	"crew_shooter": {"build": "broad", "top_cut": "hoodie", "jacket": Color("4a3327"), "trousers": Color("23252b"), "skin": Color("7a4f36"),
 		"facial_hair": "beard", "hair_style": "short", "shoes": "boot", "accessory": "chain"},
-	"police": {"top_cut": "jacket", "jacket": Color("6b5a3a"), "trousers": Color("5f5034"), "skin": Color("9a6a48"),
+	"police": {"top_cut": "jacket", "jacket": Color("8a744a"), "trousers": Color("7d6840"), "headwear": "cap", "skin": Color("9a6a48"),
 		"facial_hair": "moustache", "hair_style": "short", "shoes": "boot", "accessory": "watch"},
 	"reporter": {"body": "female", "build": "slim", "top_cut": "kurta", "jacket": Color("1f5a58"), "trousers": Color("d8cdb8"), "skin": Color("b07f5c"),
 		"hair_style": "long", "eyewear": "glasses", "shoes": "loafer"},
 }
+const GIVER_ICONS := {"crew_shooter": "mask", "police": "shield", "reporter": "camera"}
+const GIVER_TINTS := {"crew_shooter": Color(1.0, 0.45, 0.35), "police": Color(0.45, 0.65, 1.0), "reporter": Color(1.0, 0.82, 0.4)}
 const ROOM := Vector3(4.2, 2.9, 3.6)
 
 var person: StandInHuman
@@ -30,6 +32,13 @@ var _lane_eye := Transform3D()
 var _pivot: Node3D
 var party: PartyLineup
 var _lane_ui: Control
+var focus := ""                                 ## the job-giver you are looking at ("" = all three)
+var _pick: Array[Button] = []
+var _word: Label
+var _go: Button
+var _key: SpotLight3D
+var _beacon: Array[StandardMaterial3D] = []
+var _beacon_light: OmniLight3D
 var _givers: Array[StandInHuman] = []
 var _env: Environment
 var _fan: Node3D
@@ -55,9 +64,13 @@ func object_names() -> Dictionary:
 	return out
 
 
+func object_icons() -> Dictionary:
+	return {"phone": "phone", "wardrobe": "shirt", "window": "window", "stash": "box", "door": "door", "calendar": "calendar"}
+
+
 static func labels() -> Dictionary:
-	return {"phone": PhoneKit.app_name(), "wardrobe": tr_s("Wardrobe"), "window": tr_s("Window · tonight"),
-		"stash": tr_s("Stash box"), "door": tr_s("Door · go out"), "calendar": tr_s("Calendar · events")}
+	return {"phone": PhoneKit.app_name(), "wardrobe": tr_s("Wardrobe"), "window": tr_s("Tonight"),
+		"stash": tr_s("Stash"), "door": tr_s("Go out"), "calendar": tr_s("Events")}
 
 
 ## Shows (or changes) you, standing in the room (AvatarRecipe code; "" = default look).
@@ -94,6 +107,7 @@ func show_lane() -> void:
 	_set_camera(_lane_eye)
 	_overlay.visible = false
 	_lane_ui.visible = true
+	look_at_giver("")
 
 
 func show_room() -> void:
@@ -102,6 +116,25 @@ func show_room() -> void:
 	_set_camera(_home_eye)
 	_overlay.visible = true
 	_lane_ui.visible = false
+
+
+## Turns to one of the three (tap the person): the camera steps closer, they greet you, their one word and GO appear.
+## "" = the whole lane again.
+func look_at_giver(id: String) -> void:
+	focus = id
+	_go.visible = id != ""
+	_word.visible = id != ""
+	if id == "":
+		_key.light_energy = 0.0
+		if in_lane:
+			_set_camera(_lane_eye)
+		return
+	var p := _givers[HideoutLife.ORDER.find(id)]
+	_word.text = str(HideoutLife.info(id).name)
+	_set_camera(eye(p.position + Vector3(0.0, 1.5, 1.75), p.position + Vector3(0, 1.22, 0)))
+	_key.look_at_from_position(p.position + Vector3(0.7, 2.6, 2.0), p.position + Vector3(0, 1.2, 0))
+	_key.light_energy = 2.6
+	p.play_emote("salute" if id == "police" else "wave")
 
 
 func pick_life(id: String) -> void:
@@ -114,8 +147,30 @@ func pick_life(id: String) -> void:
 func _tick(dt: float) -> void:
 	if _fan and not reduced:
 		_fan.rotate_y(dt * 5.5)
+	if in_lane:
+		_lane_tick()
 	if _phone_glow:
 		_phone_glow.emission_energy_multiplier = 1.6 + (0.0 if reduced else 0.6 * sin(_t * 2.4))
+
+
+func _lane_tick() -> void:
+	var on := 0 if fposmod(_t, 1.0) < 0.5 else 1
+	for i in 2:
+		_beacon[i].emission_energy_multiplier = 1.6 if reduced else (4.0 if i == on else 0.3)     # steady with reduced motion
+	_beacon_light.light_color = Color(0.2, 0.4, 1.0) if reduced else (Color(1.0, 0.6, 0.15) if on == 0 else Color(0.15, 0.35, 1.0))
+	for i in _givers.size():
+		var b: Button = _pick[i]
+		var id: String = HideoutLife.ORDER[i]
+		var head := project(_givers[i].position + Vector3(0, 1.95, 0))
+		var feet := project(_givers[i].position)
+		b.visible = head != Vector2.INF and focus == ""
+		if not b.visible:
+			continue
+		var h := feet.y - head.y
+		b.size = Vector2(h * 0.42, h)
+		b.position = Vector2(head.x - b.size.x * 0.5, head.y)
+		var badge: TapBadge = b.get_child(0)
+		badge.position = Vector2(b.size.x * 0.5 - badge.size.x * 0.5, -badge.size.y)
 
 
 ## Meera texts a tip: a small message bubble over the phone.
@@ -152,44 +207,60 @@ func _build_overlay() -> void:
 	_tip.add_theme_stylebox_override("normal", tb)
 	_overlay.add_child(_tip)
 
-	_lane_ui = VBoxContainer.new()
+	# The lane: three people to tap, no paragraphs (UX-009). Who they are shows in what they wear and carry.
+	_lane_ui = Control.new()
 	_lane_ui.visible = false
-	_lane_ui.anchor_left = 0.06
-	_lane_ui.anchor_right = 0.94
-	_lane_ui.anchor_top = 0.6
-	_lane_ui.anchor_bottom = 0.97
-	(_lane_ui as VBoxContainer).add_theme_constant_override("separation", 8)
+	_lane_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_lane_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_lane_ui)
-	var head := Label.new()
-	head.text = tr_s("Three people in the lane want you. Who do you go with?")
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.add_theme_font_size_override("font_size", 22)
-	head.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	head.add_theme_constant_override("outline_size", 6)
-	_lane_ui.add_child(head)
-	var row := HBoxContainer.new()
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 10)
-	_lane_ui.add_child(row)
-	for id in HideoutLife.ORDER:
-		var i := HideoutLife.info(id)
-		var b := Button.new()
+	for id: String in HideoutLife.ORDER:
+		var b := _clear_button(str(HideoutLife.info(id).name))
 		b.name = "Life_" + id
-		b.text = "%s\n\"%s\"\n%s" % [i.giver, i.line, i.path]
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 18)
-		b.pressed.connect(pick_life.bind(id))
-		row.add_child(b)
-	var back := Button.new()
-	back.text = tr_s("Back inside")
-	back.custom_minimum_size = Vector2(220, 52)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	back.add_theme_font_size_override("font_size", 18)
+		b.pressed.connect(look_at_giver.bind(id))
+		b.add_child(TapBadge.make(GIVER_ICONS[id], str(HideoutLife.info(id).name), GIVER_TINTS[id]))
+		_lane_ui.add_child(b)
+		_pick.append(b)
+	var back := _clear_button(tr_s("Back"))
+	back.name = "Back"
+	back.add_child(TapBadge.make("back", tr_s("Back"), Color(0.8, 0.85, 0.95)))
+	(back.get_child(0) as TapBadge).fresh = false
+	back.position = Vector2(24, 20)
+	back.size = Vector2(72, 72)
 	back.pressed.connect(func() -> void:
+		if focus != "":
+			look_at_giver("")
+			return
 		show_room()
 		lane_closed.emit())
 	_lane_ui.add_child(back)
+	var bottom := VBoxContainer.new()
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bottom.offset_bottom = -26
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lane_ui.add_child(bottom)
+	_word = UiKit.glow_label("", 46, Color(1.0, 0.72, 0.3))
+	_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bottom.add_child(_word)
+	_go = UiKit.primary_button("GO", 28, func() -> void: pick_life(focus))
+	_go.name = "Go"
+	_go.custom_minimum_size = Vector2(220, 68)
+	_go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bottom.add_child(_go)
+	_word.visible = false
+	_go.visible = false
+
+
+## A button you see through: the person or the icon under it is the button.
+static func _clear_button(spoken: String) -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.accessibility_name = spoken
+	for s: String in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	return b
 
 
 # ---------------------------------------------------------------- the room (P3: dense, real Indian details)
@@ -431,7 +502,7 @@ func _build_lane() -> void:
 	var sl := NightKit.street_lamp(_world, LANE + Vector3(3.6, 0, -1.0), NightKit.SODIUM, 5.5, -1.0, 0.7)
 	NightKit.set_road_lights(road, [sl, {"pos": stove.position, "color": stove.light_color, "energy": 0.8}])
 	# The three job-givers (stand-in people; accent colour hints the life).
-	var accents := {"crew_shooter": Color(0.5, 0.15, 0.12), "police": Color(0.12, 0.2, 0.42), "reporter": Color(0.55, 0.4, 0.14)}
+	var accents := {"crew_shooter": Color(0.5, 0.15, 0.12), "police": Color("6a5838"), "reporter": Color(0.55, 0.4, 0.14)}
 	var spots := [Vector3(-1.6, 0, -1.2), Vector3(0.1, 0, -1.8), Vector3(1.8, 0, -1.1)]
 	for i in HideoutLife.ORDER.size():
 		var id: String = HideoutLife.ORDER[i]
@@ -439,17 +510,38 @@ func _build_lane() -> void:
 		p.position = LANE + spots[i]
 		for k: String in GIVER_LOOKS[id]:   # three different people (D-1604: one man stood here three times, Zoya too)
 			p.set(k, GIVER_LOOKS[id][k])
+		p.accent = accents[id]                # before the body is made: the cap is cut from it
 		p.rotation.y = PI * (1.0 - 0.1 * (i - 1))     # each turned to you
 		_world.add_child(p)
-		p.set_accent(accents[id])
 		_givers.append(p)
+		if id == "police":
+			var uk := PartKit.new()
+			uniform_parts(uk)
+			uk.commit(p, "Uniform", 30.0)
 		if id == "reporter":
 			var ck := PartKit.new()
 			press_camera(ck)
 			ck.commit(p, "PressCamera", 30.0)
+	_part("lane_holdall", LANE + Vector3(-1.05, 0.0, -0.75), func(k: PartKit) -> void: holdall(k))
+	_part("lane_roadblock", LANE + Vector3(0.55, 0.0, -2.7), func(k: PartKit) -> void: roadblock(k))
+	for s: float in [-1.0, 1.0]:              # its lamps: amber and blue, turn about (red on wet ground could read as blood)
+		var glow := NightKit.glow_mat(Color(1.0, 0.55, 0.05) if s < 0 else Color(0.12, 0.3, 1.0), 3.0)
+		_add(_box(Vector3(0.24, 0.07, 0.07)), glow, LANE + Vector3(0.55 + 0.16 * s, 1.055, -2.7))
+		_beacon.append(glow)
+	_beacon_light = OmniLight3D.new()
+	_beacon_light.omni_range = 4.5
+	_beacon_light.light_energy = 1.6
+	_beacon_light.position = LANE + Vector3(0.55, 1.3, -2.45)
+	_world.add_child(_beacon_light)
+	_key = SpotLight3D.new()                 # on whoever you are looking at
+	_key.light_color = Color(1.0, 0.93, 0.84)
+	_key.spot_range = 5.0
+	_key.spot_angle = 26.0
+	_key.light_energy = 0.0
+	_world.add_child(_key)
 	var lane_fill := OmniLight3D.new()      # the stall's glow on their faces
 	lane_fill.light_color = Color(1.0, 0.86, 0.7)
-	lane_fill.light_energy = 2.2
+	lane_fill.light_energy = 3.0
 	lane_fill.omni_range = 6.0
 	lane_fill.position = LANE + Vector3(0.0, 2.2, 1.2)
 	_world.add_child(lane_fill)
@@ -462,6 +554,54 @@ func _build_lane() -> void:
 	night.position = LANE + Vector3(-0.5, 7.5, 1.0)
 	_world.add_child(night)
 	_lane_eye = eye(LANE + Vector3(0.2, 1.45, 2.5), LANE + Vector3(0.1, 1.45, -1.4))
+
+
+## What says "police" without a word (UX-009): shoulder boards with two stars, a chest name bar and a radio on its
+## clip with a coiled lead. Plain shapes: no real force's badge or name. Origin at his feet, he faces −Z.
+static func uniform_parts(k: PartKit) -> void:
+	var gold := Color(0.75, 0.58, 0.22)
+	for s: float in [-1.0, 1.0]:
+		k.box("fabric", Color(0.16, 0.1, 0.05), Vector3(0.145 * s, 1.487, 0.0), Vector3(0.1, 0.012, 0.05), Basis(Vector3.BACK, -0.3 * s))
+		for i in 2:
+			k.cyl("metal_bright", gold, Vector3((0.125 + 0.035 * i) * s, 1.503 - 0.011 * i, 0.0), Vector3((0.127 + 0.035 * i) * s, 1.508 - 0.011 * i, 0.0), 0.012, -1.0, 5)
+	k.box("plastic_gloss", Color(0.03, 0.03, 0.035), Vector3(0.1, 1.3, -0.168), Vector3(0.07, 0.018, 0.006))
+	var c := Vector3(-0.12, 1.36, -0.165)
+	k.box("rubber", Color(0.03, 0.03, 0.035), c, Vector3(0.05, 0.075, 0.03))
+	k.cyl("rubber", Color(0.03, 0.03, 0.035), c + Vector3(0.015, 0.035, 0), c + Vector3(0.015, 0.1, 0), 0.005, -1.0, 8)
+	var lead := PackedVector3Array()
+	for i in 40:
+		lead.append(c + Vector3(-0.012 + 0.008 * cos(i * 1.6), -0.04 - i * 0.006, 0.006 + 0.008 * sin(i * 1.6)))
+	k.tube("rubber", Color(0.04, 0.04, 0.045), lead, 0.0025, 4)
+
+
+## What says "crew" (UX-009): an open holdall at the fixer's feet with banded notes in it. Invented notes, no real money.
+static func holdall(k: PartKit) -> void:
+	var cloth := Color(0.07, 0.075, 0.08)
+	k.box("fabric", cloth, Vector3(0, 0.11, 0), Vector3(0.52, 0.2, 0.26))
+	for s: float in [-1.0, 1.0]:
+		k.cyl("fabric", cloth.lightened(0.04), Vector3(0.26 * s, 0.11, -0.13), Vector3(0.26 * s, 0.11, 0.13), 0.02, -1.0, 10)
+		k.box("fabric", cloth.lightened(0.05), Vector3(0, 0.22, 0.125 * s), Vector3(0.48, 0.06, 0.012), Basis(Vector3.RIGHT, 0.5 * s))
+		var strap := PackedVector3Array()
+		for i in 13:
+			var a := PI * i / 12.0
+			strap.append(Vector3(-0.13 * cos(a), 0.2 - 0.02 * sin(a), 0.14 * s + 0.09 * s * sin(a)))
+		k.tube("fabric", Color(0.2, 0.17, 0.12), strap, 0.009, 6)
+	for i in 8:
+		var at := Vector3(-0.19 + 0.125 * (i % 4), 0.222 + 0.012 * (i % 3), -0.055 + 0.11 * int(i / 4.0))
+		var turn := Basis(Vector3.UP, 0.22 * sin(i * 2.3))
+		k.box("fabric", Color(0.42, 0.5, 0.4), at, Vector3(0.11, 0.022, 0.062), turn)
+		k.box("fabric", Color(0.85, 0.8, 0.65), at, Vector3(0.022, 0.0235, 0.0635), turn)
+
+
+## A roadblock with its flashing lamps behind the inspector (UX-009).
+static func roadblock(k: PartKit) -> void:
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			k.tube("metal", Color(0.5, 0.5, 0.5), PackedVector3Array([Vector3(0.55 * s, 0.98, 0), Vector3(0.55 * s, 0.0, 0.22 * z)]), 0.016, 8)
+	for y: float in [0.86, 0.56]:
+		for i in 6:
+			k.box("metal", Color(0.75, 0.6, 0.05) if i % 2 == 0 else Color(0.03, 0.03, 0.03), Vector3(-0.525 + 0.21 * i, y, 0.02), Vector3(0.21, 0.16, 0.02))
+	k.box("polymer", Color(0.05, 0.05, 0.05), Vector3(0, 1.0, 0), Vector3(0.62, 0.04, 0.09))
 
 
 ## Zoya's camera hanging at her chest from a neck strap (origin at her feet, she faces −Z): body with a leatherette

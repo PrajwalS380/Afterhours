@@ -83,6 +83,8 @@ var weapons: Array[WeaponState] = []
 var current_slot := 0
 var ads_amount := 0.0                ## 0 = hip, 1 = fully aiming down sights
 var is_ads := false
+var climb_seen := ""                 ## another player's: "climb", "ladder" or "" (from snapshots, looks only, D-1612)
+var throw_left := 0.0                ## s of the throwing arm's movement left (looks only)
 var tending := false                 ## the server says this body is reviving someone (looks only, D-1611)
 var reviving: PlayerBody = null      ## teammate this body is reviving right now (for HUD)
 ## Spawn protection (DR-021/DR-052 AC4/AC5, D-1105): seconds left in which hits do nothing. Set and counted down by
@@ -238,7 +240,7 @@ func _process(_delta: float) -> void:
 	human.pose = StandInHuman.Pose.SWIM if swimming else StandInHuman.Pose.SIT if seated or vehicle else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
 		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
 		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
-	human.armed = current_weapon() != null and using_med == "" and not helping() and (vehicle == null or _leaning_out())   # riding, the gun is slung (D-1606)
+	human.armed = current_weapon() != null and using_med == "" and not helping() and climb_kind() == "" and (vehicle == null or _leaning_out())   # riding, the gun is slung (D-1606)
 	if current_weapon() and current_weapon().data and human.gun_id != current_weapon().data.id:
 		human.gun_id = current_weapon().data.id
 	if current_weapon() and human.gun_attachments != current_weapon().attachments:
@@ -248,6 +250,8 @@ func _process(_delta: float) -> void:
 	human.care = using_med
 	human.care_u = med_progress()
 	human.tending = helping()
+	_climb_look()
+	human.throw_u = throw_progress()
 	human.set_gear(inventory.vest_level, inventory.helmet_level)
 	human.restraint = "cuffed" if cuffed else ("stunned" if stun_left > 0.0 else ("hands_up" if surrendered else ""))
 	human.aim_pitch = -0.7 if is_sprinting else pitch   # sprinting: gun held low
@@ -317,6 +321,11 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 			velocity = Vector3.ZERO
 			return
 	rotation.y = cmd.yaw
+	if not replaying:                           # looks only: the arm coming over (D-1612), on the thrower's own phone at once
+		throw_left = maxf(0.0, throw_left - dt)
+		var thrown: String = THROW_FOR_ACTION.get(cmd.action, "")
+		if thrown != "" and is_alive() and not surrendered and using_med == "" and climb_kind() == "" and inventory.throwable_count(thrown) > 0:
+			throw_left = THROW_S
 	if cmd.action == InputCommand.Action.SIT and not downed_now and _try_sit():
 		return
 
@@ -993,6 +1002,52 @@ func _item_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 		drop_item(drop_id)
 
 	_auto_pickup(pressed)
+
+
+const THROW_S := 0.55
+
+
+## 0 = not throwing; else how far through (0 … 1).
+func throw_progress() -> float:
+	return clampf(1.0 - throw_left / THROW_S, 0.01, 1.0) if throw_left > 0.0 and is_alive() else 0.0
+
+
+## What this body is climbing right now: "climb" (over something), "ladder" or "".
+func climb_kind() -> String:
+	return "climb" if is_mantling() else "ladder" if is_climbing() else climb_seen
+
+
+## Tells the body's looks where the edge or the ladder is (once, when the climb starts).
+func _climb_look() -> void:
+	var kind := climb_kind()
+	if kind == human.climb.get("kind", ""):
+		return
+	human.climb = {}
+	if kind == "ladder":
+		var d := _ladder
+		if d.is_empty():                       # someone else's: the ladder they are against
+			var best := 1.0
+			for n in get_tree().get_nodes_in_group(Ladder.GROUP):
+				var l := (n as Ladder).data()
+				var off := Vector2(global_position.x - l[0].x, global_position.z - l[0].z).length()
+				if off < best and global_position.y < l[1].y + 0.5 and global_position.y > l[0].y - 0.5:
+					best = off
+					d = l
+		if not d.is_empty():
+			human.climb = {"kind": kind, "base": d[0], "top": d[1], "out": d[2]}
+	elif kind == "climb":
+		var edge := Vector3.INF
+		if is_mantling() and _mantle_path.size() >= 3:
+			var along := _mantle_path[2] - _mantle_path[1]
+			along.y = 0.0
+			edge = _mantle_path[2] - along.normalized() * (0.2 if _mantle_path.size() == 4 else Tuning.RADIUS + 0.15)
+			edge.y = _mantle_path[1].y - 0.08
+		elif is_inside_tree():
+			var fwd := -global_basis.z
+			edge = ClimbPose.find_edge(get_world_3d().direct_space_state, global_position, Vector3(fwd.x, 0, fwd.z).normalized(),
+				1 << (WORLD_LAYER - 1), [get_rid()])
+		if edge != Vector3.INF:
+			human.climb = {"kind": kind, "edge": edge}
 
 
 func helping() -> bool:

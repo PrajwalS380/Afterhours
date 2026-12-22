@@ -8,11 +8,16 @@ extends Node3D
 ## How each hand holds (gun frame): `fingers` the way the hand points, `thumb` the way the thumb side faces, `elbow` the way
 ## back up the forearm, `grip` 0 open … 1 closed. The wrist bends by whatever lies between the hand and the forearm.
 const HOLD := {
-	"trigger": {"shape": "trigger_r", "grip": 0.85, "fingers": Vector3(0.03, -0.1, -1), "thumb": Vector3(0, 1, -0.2), "elbow": Vector3(0.2, -0.24, 0.42)},
+	"trigger": {"side": "r", "shape": "trigger_r", "grip": 0.85, "fingers": Vector3(0.03, -0.1, -1), "thumb": Vector3(0, 1, -0.2), "elbow": Vector3(0.2, -0.24, 0.42)},
 	"under": {"grip": 0.55, "fingers": Vector3(0.62, 0.6, -0.4), "thumb": Vector3(-0.1, 0.12, -1), "elbow": Vector3(-0.3, -0.34, 0.3)},
 	"mag": {"grip": 0.35, "fingers": Vector3(0.45, 0.2, -1), "thumb": Vector3(-0.15, 1, 0.1), "elbow": Vector3(-0.32, -0.36, 0.3)},
 	"offer": {"grip": 0.9, "fingers": Vector3(0.9, 0.2, -0.4), "thumb": Vector3(-0.1, 0.8, 0.5), "elbow": Vector3(-0.86, -0.36, 0.3)},
-	"roll": {"grip": 0.55, "fingers": Vector3(-0.6, 0.05, -0.8), "thumb": Vector3(-0.25, 1, 0.1), "elbow": Vector3(0.75, -0.5, 0.2)},
+	"roll": {"side": "r", "grip": 0.55, "fingers": Vector3(-0.6, 0.05, -0.8), "thumb": Vector3(-0.25, 1, 0.1), "elbow": Vector3(0.75, -0.5, 0.2)},
+	"ledge_l": {"grip": 0.12, "fingers": Vector3(0.25, 0.05, -1), "thumb": Vector3(1, 0, 0.1), "elbow": Vector3(-0.3, -0.5, 0.5)},
+	"ledge_r": {"side": "r", "grip": 0.12, "fingers": Vector3(-0.25, 0.05, -1), "thumb": Vector3(-1, 0, 0.1), "elbow": Vector3(0.3, -0.5, 0.5)},
+	"rung_l": {"grip": 0.9, "fingers": Vector3(0, 0.75, -0.65), "thumb": Vector3(1, 0, 0), "elbow": Vector3(-0.25, -0.7, 0.5)},
+	"rung_r": {"side": "r", "grip": 0.9, "fingers": Vector3(0, 0.75, -0.65), "thumb": Vector3(-1, 0, 0), "elbow": Vector3(0.25, -0.7, 0.5)},
+	"throw": {"grip": 0.35, "fingers": Vector3(0.15, 0.5, -1), "thumb": Vector3(1, 0.3, 0), "elbow": Vector3(-0.25, -0.55, 0.55)},
 	"wrap": {"grip": 0.1, "fingers": Vector3(0.3, -0.12, -1), "thumb": Vector3(0, 1, -0.25), "elbow": Vector3(-0.3, -0.26, 0.36)},
 }
 ## The support hand's other hold: round a magazine while reloading (D-1609).
@@ -23,6 +28,7 @@ const PALM := Vector3(0.039, -0.315, 0.0)  ## from the elbow to the middle of th
 
 var support: Node3D                       ## the left arm on the fore-end (or round the pistol's grip)
 var support_at := Vector3.ZERO
+var thrower: Node3D                       ## and throwing a grenade (D-1612)
 var loader: Node3D                        ## the same arm holding a magazine; shown instead while it does
 
 static var _cut := {}
@@ -44,6 +50,8 @@ static func build(gun_id: String, person: StandInHuman) -> RealHands:
 	h.support_at = h.support.position
 	h.loader = h._arm(person, "l", HOLD_MAG, Vector3.ZERO)
 	h.loader.visible = false
+	h.thrower = h._arm(person, "l", "throw", Vector3.ZERO)
+	h.thrower.visible = false
 	return h
 
 
@@ -53,7 +61,7 @@ static func warm(person: StandInHuman) -> void:
 	var top := person.top_cut if person.top_cut in BodyLoft.CUTS else "jacket"
 	for how: String in HOLD:
 		for part: String in ["skin_", "cloth_"]:
-			_piece(who, part + top, "r" if how == "trigger" else "l", how)
+			_piece(who, part + top, HOLD[how].get("side", "l"), how)
 
 
 ## One arm: the middle of the fist at `at`.

@@ -32,6 +32,7 @@ var target: PlayerBody:
 var shake := 0.0                 ## 0…1, the ground shaking (the Drift, SYS-C1); DriftLook keeps it 0 with reduced motion
 var _shake_t := 0.0
 var _eye := 1.62
+var _over := 0.0                 ## 0 … 1, climbing over something in first person
 var _effective_view: View = View.TPP
 var view_model: ViewModel                ## first-person gun and hands (D-1212)
 var _hero_fill: OmniLight3D              ## D-1537: a soft light from the camera on the player's own body (TPP)
@@ -114,7 +115,10 @@ func _process(delta: float) -> void:
 		if eye != Vector3.INF:
 			global_position = eye
 	rotation = Vector3(0.0, yaw, 0.0)
-	_pivot.rotation = Vector3(pitch, 0.0, 0.0)
+	var over := 1.0 if _effective_view == View.FPP and target.is_mantling() else 0.0      # D-1612: a glance down at the edge
+	_over = move_toward(_over, over, delta * (5.0 if over > 0.0 else 3.0))
+	var dip := smoothstep(0.0, 1.0, _over) if _over > 0.0 and not Settings.reduced_motion() else 0.0
+	_pivot.rotation = Vector3(pitch - 0.16 * dip * clampf(1.0 + pitch, 0.0, 1.0), 0.0, 0.035 * dip)
 	var ads := target.ads_amount
 	var w := target.current_weapon()
 	camera.fov = lerpf(BASE_FOV, w.data.ads_fov if w else BASE_FOV, ads)

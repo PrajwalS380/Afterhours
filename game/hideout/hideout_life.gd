@@ -7,20 +7,20 @@ extends RefCounted
 const ORDER := ["crew_shooter", "police", "reporter"]
 
 
-## Who offers each life in the lane, what they say, and the life's Clue Hunt twist. Text goes through tr().
+## Who offers each life in the lane, its one-word name (UX-009) and its Clue Hunt twist. Text goes through tr().
 static func info(id: String) -> Dictionary:
 	match id:
 		"crew_shooter":
-			return {"giver": tr_s("The crew fixer"), "line": tr_s("Need a shooter for a dock job. You in?"),
-				"name": tr_s("Crew"), "path": tr_s("Criminal path: jobs, crews, heists."),
+			return {"giver": tr_s("The crew fixer"),
+				"name": tr_s("Crew"),
 				"twist": tr_s("Get the clue out and sell it to the fixer."), "done": tr_s("Sold to the fixer")}
 		"police":
-			return {"giver": tr_s("Inspector Pawar"), "line": tr_s("We're short-staffed. Bring me evidence, not bodies."),
-				"name": tr_s("Police"), "path": tr_s("Police path: patrols, evidence, arrests."),
+			return {"giver": tr_s("Inspector Pawar"),
+				"name": tr_s("Police"),
 				"twist": tr_s("Get the clue out and log it as evidence."), "done": tr_s("Logged as evidence")}
 		"reporter":
-			return {"giver": tr_s("Zoya, with a camera"), "line": tr_s("Someone's covering up the Mehra story. Help me prove it."),
-				"name": tr_s("Reporter"), "path": tr_s("Reporter path: stories, sources, the front page."),
+			return {"giver": tr_s("Zoya, with a camera"),
+				"name": tr_s("Reporter"),
 				"twist": tr_s("Get the clue out and photograph it for the paper."), "done": tr_s("Photographed for the front page")}
 	return {}
 

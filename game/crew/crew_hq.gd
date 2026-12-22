@@ -40,6 +40,10 @@ func object_names() -> Dictionary:
 		"workbench": tr_s("Workbench"), "trophies": tr_s("Trophy shelf")}
 
 
+func object_icons() -> Dictionary:
+	return {"planning": "map", "evidence": "search", "armoury": "gun", "workbench": "tools", "trophies": "trophy"}
+
+
 func visited_key() -> String:
 	return "hq_visited"
 

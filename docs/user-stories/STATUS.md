@@ -301,6 +301,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | UX-006 | Haptics | P2 | 2 | ✅ | #112 |
 | UX-007 | Localization-ready UI | P0 | 2 | ✅ | #114, #117, #124 |
 | UX-008 | Low-data mode | P2 | 4 | ✅ | Switch in Settings (saved); in low-data mode every download asks first and polling slows; mobile data used per online match on the results screen; tested (`test_data_meter.gd`). |
+| UX-009 | Show, don't tell | P0 | 2 | 🟡 | My room and the lane done (D-1613); the order for every other screen is in docs/plans/show-dont-tell.md |
 
 ## LIVE
 

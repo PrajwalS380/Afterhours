@@ -57,6 +57,8 @@ var live_face := {}                      ## PHN-005: shape → weight from an av
 var expression := ""                      ## AVA-012: force a face ("smile", "laugh", "surprise", "sad", "wink"); "" = from the emote
 var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
 var sprinting := false
+var climb := {}                            ## what the hands and feet are on (ClimbPose, D-1612)
+var throw_u := 0.0                         ## how far through throwing something with the left arm (0 = not)
 var care := ""                            ## the med being used ("" = none) and how far through it (D-1610)
 var care_u := 0.0
 var tending := false                       ## getting a teammate back up (D-1610)
@@ -1055,6 +1057,13 @@ func _pose(delta: float) -> void:
 			fore = fore.lerp((hold.at as Vector3) + GunLook.P(m[0], m[1]) + (step.off as Vector3), step.hand)
 			glance = 0.18 * float(step.hand)     # down at it
 		_reach(t, "l", rest + rb * fore)
+	if throw_u > 0.0:                           # D-1612: over the shoulder, out ahead, down across the body
+		var over := smoothstep(0.0, 0.3, throw_u)
+		var away := smoothstep(0.3, 1.0, throw_u)
+		var bend: float = t.hips_x + t.torso_x
+		t.torso_yaw = lerpf(t.torso_yaw, lerpf(0.3, -0.35, over), 1.0 - away) if not arm_aim else t.torso_yaw
+		_reach(t, "l", Basis(Vector3.RIGHT, -bend) * (Vector3(-0.26, 0.82, 0.12).lerp(Vector3(-0.08, 0.72, -0.5), over).lerp(Vector3(0.02, 0.2, -0.35), away)))
+		t["grip_l"] = 0.5 - 0.4 * over
 	var tend := _first_aid(t) if not arm_aim else 0.0
 	# Head keeps looking forward (and follows the aim a little) whatever the body is doing.
 	var aim_look := clampf(aim_pitch, -0.8, 0.8) * 0.5 if arm_aim else 0.0
@@ -1091,7 +1100,9 @@ func _pose(delta: float) -> void:
 	_feet(t)
 	if pose == Pose.SIT and not seating.is_empty():
 		_sit_in(t, arm_aim)
-	var k := 1.0 - exp(-14.0 * delta)
+	if not climb.is_empty():
+		ClimbPose.apply(self, t)
+	var k := 1.0 - exp((-14.0 if climb.is_empty() and throw_u <= 0.0 else -28.0) * delta)      # these are over in half a second
 	if _cur.is_empty():
 		_cur = t.duplicate()
 	for key in t:

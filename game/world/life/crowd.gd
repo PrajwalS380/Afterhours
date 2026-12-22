@@ -162,29 +162,52 @@ static func _umbrella(rng: RandomNumberGenerator) -> Node3D:
 	m.albedo_color = colours[rng.randi() % colours.size()]
 	m.roughness = 0.25                       # wet fabric shines under the bulbs
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var canopy := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = 0.02
-	c.bottom_radius = 0.52
-	c.height = 0.24
-	c.radial_segments = 8                    # eight panels, like a real one
-	c.rings = 1
-	c.cap_bottom = false
-	canopy.mesh = c
-	canopy.material_override = m
-	canopy.position = Vector3(0.12, 2.02, 0.02)
-	canopy.rotation.z = -0.12
-	canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(canopy)
-	var shaft := MeshInstance3D.new()
-	var s := CylinderMesh.new()
-	s.top_radius = 0.012
-	s.bottom_radius = 0.012
-	s.height = 0.85
-	s.radial_segments = 4
-	shaft.mesh = s
-	shaft.material_override = m
-	shaft.position = Vector3(0.2, 1.55, 0.02)
-	shaft.rotation.z = -0.12
-	root.add_child(shaft)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _umbrella_mesh()
+	mi.material_override = m
+	mi.position = Vector3(0.16, 1.12, 0.02)
+	mi.rotation.z = -0.12
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
 	return root
+
+
+static var _umbrella_made: ArrayMesh
+
+## Canopy, ferrule, shaft and hooked handle in one mesh, so one draw (D-1613: they were two). Eight panels, pulled in
+## between the ribs along the edge. Origin at the hand.
+static func _umbrella_mesh() -> ArrayMesh:
+	if _umbrella_made:
+		return _umbrella_made
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var at := func(a: float, u: float) -> Vector3:
+		var bay := absf(sin(a * 4.0))                    # 0 on a rib … 1 mid panel
+		var r := 0.54 * u * (1.0 - 0.07 * bay * u)
+		return Vector3(cos(a) * r, 0.98 - 0.23 * u * u + 0.02 * bay * u * u, sin(a) * r)
+	for i in 32:
+		for k in 3:
+			var a0 := TAU * i / 32.0
+			var a1 := TAU * (i + 1) / 32.0
+			var q := [at.call(a0, k / 3.0), at.call(a1, k / 3.0), at.call(a1, (k + 1) / 3.0), at.call(a0, (k + 1) / 3.0)]
+			for v: int in ([0, 1, 2, 0, 2, 3] if k > 0 else [0, 2, 3]):
+				st.add_vertex(q[v])
+	var rod := func(a: Vector3, b: Vector3, r: float) -> void:
+		var up := (b - a).normalized()
+		var x := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized() * r
+		var z := up.cross(x)
+		for i in 5:
+			var d0 := x * cos(TAU * i / 5.0) + z * sin(TAU * i / 5.0)
+			var d1 := x * cos(TAU * (i + 1) / 5.0) + z * sin(TAU * (i + 1) / 5.0)
+			for v: Vector3 in [a + d0, b + d0, b + d1, a + d0, b + d1, a + d1]:
+				st.add_vertex(v)
+	rod.call(Vector3(0, 0.0, 0), Vector3(0, 1.03, 0), 0.008)
+	var last := Vector3.ZERO
+	for i in 6:
+		var a := PI * (i + 1) / 6.0
+		var p := Vector3(0.035 - 0.035 * cos(a), -0.04 * sin(a) - 0.03, 0)
+		rod.call(last, p, 0.012)
+		last = p
+	st.generate_normals()
+	_umbrella_made = st.commit()
+	return _umbrella_made

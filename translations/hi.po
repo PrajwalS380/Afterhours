@@ -875,9 +875,6 @@ msgstr ""
 msgid "Back in the next wave: %d s"
 msgstr ""
 
-msgid "Back inside"
-msgstr ""
-
 msgid "Back to dates"
 msgstr ""
 
@@ -1185,9 +1182,6 @@ msgid "Caches opened: %d"
 msgstr ""
 
 msgid "Caches paid: %d"
-msgstr ""
-
-msgid "Calendar · events"
 msgstr ""
 
 msgid "Call %s"
@@ -1598,9 +1592,6 @@ msgstr ""
 msgid "Crime scene. Gloves on, photograph, then bag."
 msgstr ""
 
-msgid "Criminal path: jobs, crews, heists."
-msgstr ""
-
 msgid "Cuff only someone who is down, stunned or has their hands up."
 msgstr ""
 
@@ -1805,9 +1796,6 @@ msgstr ""
 msgid "Door open."
 msgstr ""
 
-msgid "Door · go out"
-msgstr ""
-
 msgid "Doors closing. Please stand clear."
 msgstr ""
 
@@ -1935,6 +1923,9 @@ msgid "Escort a hacker"
 msgstr ""
 
 msgid "Evening. Meera here. It's 8 PM and the city is waking up."
+msgstr ""
+
+msgid "Events"
 msgstr ""
 
 msgid "Every customer leaves happy."
@@ -3299,9 +3290,6 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-msgid "Need a shooter for a dock job. You in?"
-msgstr ""
-
 msgid "Neon"
 msgstr "नियॉन"
 
@@ -4088,9 +4076,6 @@ msgstr ""
 msgid "Police on scene"
 msgstr ""
 
-msgid "Police path: patrols, evidence, arrests."
-msgstr ""
-
 msgid "Police raid"
 msgstr ""
 
@@ -4416,9 +4401,6 @@ msgid "Report sent. Thank you. Our team will look at it."
 msgstr ""
 
 msgid "Reporter"
-msgstr ""
-
-msgid "Reporter path: stories, sources, the front page."
 msgstr ""
 
 msgid "Reset aim to defaults"
@@ -4895,9 +4877,6 @@ msgstr ""
 msgid "Someone may have noticed: you left a trace."
 msgstr ""
 
-msgid "Someone's covering up the Mehra story. Help me prove it."
-msgstr ""
-
 msgid "Someone's home: the fight is on. Get there."
 msgstr ""
 
@@ -4991,7 +4970,7 @@ msgstr "ट्यूटोरियल शुरू करें"
 msgid "Starts in"
 msgstr ""
 
-msgid "Stash box"
+msgid "Stash"
 msgstr ""
 
 msgid "Stay"
@@ -5810,9 +5789,6 @@ msgstr ""
 msgid "Three papers and a pen. Read them, tick them, sign."
 msgstr ""
 
-msgid "Three people in the lane want you. Who do you go with?"
-msgstr ""
-
 msgid "Three violations and your badge is taken."
 msgstr ""
 
@@ -6302,9 +6278,6 @@ msgstr ""
 msgid "We'll meet in a busy public place and get there and home on our own."
 msgstr "हम किसी भीड़भाड़ वाली सार्वजनिक जगह पर मिलेंगे और अपने-अपने साधन से आएँगे-जाएँगे।"
 
-msgid "We're short-staffed. Bring me evidence, not bodies."
-msgstr ""
-
 msgid "We've had a video call, so I know they're the person in their photos."
 msgstr "हमारी वीडियो कॉल हो चुकी है, इसलिए मुझे पता है कि वे वही हैं जो उनकी फ़ोटो में हैं।"
 
@@ -6374,9 +6347,6 @@ msgstr "कौन है यहाँ"
 msgid "Why should we take another look?"
 msgstr "हम दोबारा क्यों देखें?"
 
-msgid "Window · tonight"
-msgstr ""
-
 msgid "Withdraw"
 msgstr ""
 
@@ -6384,6 +6354,9 @@ msgid "Withdraw and delete my photo"
 msgstr ""
 
 msgid "Withdrawn. Your photo is deleted."
+msgstr ""
+
+msgid "Words under icons"
 msgstr ""
 
 msgid "Work has cut %d minutes; it can cut %d more."

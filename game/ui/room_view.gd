@@ -1,7 +1,7 @@
 class_name RoomView
 extends SubViewportContainer
 ## A 3D room that is a menu (DR-010 hideout, DR-013 crew HQ): objects in the room are tapped to open screens.
-## Each object has a label on screen (full until used, quieter after). Taps hit the label or the object itself.
+## Each object has a small icon on it (it breathes until used once, rests after; UX-009). Taps hit the label or the object itself.
 ## Subclasses build the room in `_build()` (add meshes to `_world`, set `_cam`, `hotspots` and `_home_eye`) and name
 ## their objects in `object_names()`; `visited_key()` is where "already used" is remembered (Settings → profile).
 
@@ -17,7 +17,7 @@ var _viewport: SubViewport
 var _world: Node3D
 var _cam: Camera3D
 var _home_eye := Transform3D()
-var _labels := {}                               ## id → Label
+var _labels := {}                               ## id → TapBadge
 var _overlay: Control
 var _t := 0.0
 
@@ -93,7 +93,7 @@ func object_at(pos: Vector2) -> String:
 	var best_d := TAP_RADIUS_PX
 	for id in hotspots:
 		var d := screen_pos(id).distance_to(pos)
-		var l: Label = _labels.get(id)
+		var l: Control = _labels.get(id)
 		if l and l.visible and l.get_global_rect().grow(12.0).has_point(pos):
 			d = 0.0
 		if d < best_d:
@@ -103,10 +103,15 @@ func object_at(pos: Vector2) -> String:
 
 
 func screen_pos(id: String) -> Vector2:
-	if _cam == null or not hotspots.has(id) or size.y < 2.0:
+	return project(hotspots[id]) if hotspots.has(id) else Vector2.INF
+
+
+## Where a point of the little world is on screen (Vector2.INF = behind the camera).
+func project(at: Vector3) -> Vector2:
+	if _cam == null or size.y < 2.0:
 		return Vector2.INF
 	# Projected by hand (keep-height perspective, like Camera3D), so it also works before the first frame is drawn.
-	var local: Vector3 = _cam.transform.affine_inverse() * (hotspots[id] as Vector3)
+	var local: Vector3 = _cam.transform.affine_inverse() * at
 	if local.z > -0.05:
 		return Vector2.INF                    # behind the camera
 	var f := (size.y / 2.0) / tan(deg_to_rad(_cam.fov) / 2.0)
@@ -127,42 +132,34 @@ func _process(dt: float) -> void:
 	_t += dt
 	_tick(dt)
 	for id in _labels:
-		var l: Label = _labels[id]
+		var l: TapBadge = _labels[id]
 		var p := screen_pos(id)
 		l.visible = not taps_blocked and p != Vector2.INF
-		l.position = p - Vector2(l.size.x / 2.0, l.size.y + 10.0)
+		l.position = p - Vector2(l.size.x, TapBadge.SIZE) / 2.0
 
 
 func _tick(_dt: float) -> void:
 	pass
 
 
-func _make_label(id: String, text: String) -> Label:
-	var l := Label.new()
+## object id → its picture (HudIcons).
+func object_icons() -> Dictionary:
+	return {}
+
+
+func _make_label(id: String, text: String) -> TapBadge:
+	var l := TapBadge.make(object_icons().get(id, "search"), text)
 	l.name = "Label_" + id
-	l.text = text
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_color_override("font_color", Color(1.0, 0.95, 0.85))
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	l.add_theme_constant_override("outline_size", 7)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.05, 0.05, 0.07, 0.55)
-	bg.set_corner_radius_all(10)
-	bg.content_margin_left = 10
-	bg.content_margin_right = 10
-	bg.content_margin_top = 4
-	bg.content_margin_bottom = 4
-	l.add_theme_stylebox_override("normal", bg)
 	_labels[id] = l
 	return l
 
 
 func _refresh_labels() -> void:
 	for id in _labels:
-		var l: Label = _labels[id]
+		var l: TapBadge = _labels[id]
 		var fresh: bool = not id in visited
+		l.fresh = fresh
 		l.modulate.a = 1.0 if fresh else 0.6
-		l.add_theme_font_size_override("font_size", 24 if fresh else 19)
 
 
 # ---------------------------------------------------------------- camera

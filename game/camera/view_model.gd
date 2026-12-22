@@ -72,14 +72,15 @@ func _on_fired(_o: Vector3, _d: Vector3, _id: String) -> void:
 func wants_gun(first_person: bool) -> bool:
 	if not first_person or body == null or body.current_weapon() == null or body.current_weapon().data == null:
 		return false
-	return (body.using_med == "" and not body.helping() and body.vehicle == null and not body.swimming and not body.cuffed
+	return (body.using_med == "" and not body.helping() and body.climb_kind() == "" and body.vehicle == null and not body.swimming and not body.cuffed
 		and not body.surrendered and body.stun_left <= 0.0 and body.vitals.life == Vitals.Life.ALIVE)
 
 
 func update(first_person: bool, delta: float) -> void:
 	shown = wants_gun(first_person)
 	_first_aid(first_person)
-	visible = shown or _care != null
+	_climb(first_person)
+	visible = shown or _care != null or _climbing != null
 	if _gun:
 		_gun.visible = shown
 	if not shown:
@@ -120,11 +121,40 @@ func _first_aid(first_person: bool) -> void:
 	_care.pose(body.med_progress())
 
 
+var _climbing: ClimbHands            ## the hands on a ledge or a ladder (D-1612)
+
+
+func _climb(first_person: bool) -> void:
+	var kind: String = body.human.climb.get("kind", "") if first_person and body and body.human and MatchPerson.usable() else ""
+	if _climbing and _climbing.kind != kind:
+		_climbing.queue_free()
+		_climbing = null
+	if kind == "":
+		return
+	if _climbing == null:
+		_fill()
+		_climbing = ClimbHands.build(kind, body.human)
+		add_child(_climbing)
+		_style(_climbing)
+		scale = Vector3.ONE * SCALE
+		position = Vector3.ZERO
+	_climbing.pose(camera.global_transform, body.get_global_transform_interpolated().origin, body.human.climb)
+
+
+## The left arm through a throw, `u` 0 … 1 (the grenade leaves at once, so it starts with the arm coming over): from up
+## beside the head, out ahead, then down across and away. Camera space.
+static func throw_path(u: float) -> Vector3:
+	var a := Vector3(-0.2, 0.14, -0.3)
+	var b := Vector3(-0.05, 0.06, -0.62)
+	var c := Vector3(0.02, -0.5, -0.42)
+	return a.lerp(b, smoothstep(0.0, 0.28, u)) if u < 0.28 else b.lerp(c, smoothstep(0.28, 1.0, u))
+
+
 func _build(id: String) -> void:
 	_gun_id = id
 	_dressed = body.human
 	for c in get_children():
-		if c.name != "Fill" and c != _care:
+		if c.name != "Fill" and c != _care and c != _climbing:
 			c.queue_free()
 	_gun = GunLook.build(id, true)
 	add_child(_gun)
@@ -321,9 +351,24 @@ func _animate(delta: float, w: WeaponState) -> void:
 	var basis := Basis.from_euler(rot)
 	var origin := p - basis * _sight
 	_gun.transform = Transform3D(basis, origin)
+	_throw()
 	scale = Vector3.ONE * SCALE
 	position = Vector3.ZERO
 	var through := _scope and ads > 0.85
 	_reticle.visible = through
 	_reticle.transform = _gun.transform * Transform3D(Basis(), _sight + GunLook.P(-0.001, 0.0))
 	_gun.visible = not through            # fully aimed through a scope: only the scope's view (ring + reticle)
+
+
+## While a grenade is thrown the left arm leaves the gun and comes over (D-1612).
+func _throw() -> void:
+	var h := _hands as RealHands
+	if h == null:
+		return
+	var u := body.throw_progress()
+	h.thrower.visible = u > 0.0
+	if u <= 0.0:
+		return
+	h.support.visible = false
+	h.loader.visible = false
+	h.thrower.global_transform = global_transform * Transform3D(Basis(Vector3.RIGHT, lerpf(0.7, -0.5, u)), throw_path(u))

@@ -7,7 +7,9 @@ extends RefCounted
 ## −1…1 box around the centre, scaled by `s` (pixels per unit).
 
 const IDS := ["fire", "fire_left", "ads", "jump", "crouch", "prone", "reload", "swap", "bandage", "medkit",
-	"adrenaline", "frag", "smoke", "flash", "view", "settings", "ping", "chat", "menu", "bag"]
+	"adrenaline", "frag", "smoke", "flash", "view", "settings", "ping", "chat", "menu", "bag",
+	"phone", "shirt", "window", "box", "door", "calendar", "map", "search", "gun", "tools", "trophy",
+	"mask", "shield", "camera", "back", "go"]
 
 
 static func has(id: String) -> bool:
@@ -18,6 +20,80 @@ static func has(id: String) -> bool:
 static func draw(ci: CanvasItem, id: String, c: Vector2, s: float, col: Color, w: float) -> void:
 	var P := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * s
 	match id:
+		# Things in rooms and people to follow (UX-009, D-1613)
+		"phone":
+			_frame(ci, c, Vector2(0.48, 0.88) * s, 0.16 * s, col, w)
+			ci.draw_line(P.call(-0.14, 0.64), P.call(0.14, 0.64), col, w, true)
+		"shirt":
+			ci.draw_polyline(PackedVector2Array([P.call(-0.25, -0.7), P.call(-0.9, -0.35), P.call(-0.7, 0.1), P.call(-0.45, -0.02), P.call(-0.45, 0.8),
+				P.call(0.45, 0.8), P.call(0.45, -0.02), P.call(0.7, 0.1), P.call(0.9, -0.35), P.call(0.25, -0.7)]), col, w, true)
+			ci.draw_arc(P.call(0, -0.72), 0.25 * s, 0, PI, 14, col, w, true)
+		"window":   # a moon over a sill
+			var moon := PackedVector2Array()
+			for i in 15:
+				moon.append(P.call(-0.05, -0.12) + Vector2.from_angle(PI * 0.3 + PI * 1.4 * i / 14.0) * 0.62 * s)
+			for i in 13:
+				moon.append(P.call(0.22, -0.12) + Vector2.from_angle(PI * 1.62 - PI * 1.24 * i / 12.0) * 0.5 * s)
+			ci.draw_colored_polygon(moon, col)
+			ci.draw_line(P.call(-0.8, 0.85), P.call(0.8, 0.85), col, w, true)
+		"box":
+			_frame(ci, P.call(0, 0.15), Vector2(0.85, 0.6) * s, 0.08 * s, col, w)
+			ci.draw_line(P.call(-0.85, -0.05), P.call(0.85, -0.05), col, w, true)
+			ci.draw_circle(P.call(0, 0.12), 0.13 * s, col)
+			ci.draw_arc(P.call(0, -0.45), 0.24 * s, PI, TAU, 12, col, w, true)
+		"door":   # an open doorway and the way out
+			ci.draw_polyline(PackedVector2Array([P.call(0.1, 0.85), P.call(-0.75, 0.85), P.call(-0.75, -0.85), P.call(0.1, -0.85)]), col, w, true)
+			ci.draw_line(P.call(-0.3, 0), P.call(0.6, 0), col, w * 1.2, true)
+			ci.draw_colored_polygon(PackedVector2Array([P.call(0.95, 0), P.call(0.5, -0.35), P.call(0.5, 0.35)]), col)
+		"calendar":
+			_frame(ci, P.call(0, 0.1), Vector2(0.75, 0.72) * s, 0.1 * s, col, w)
+			ci.draw_line(P.call(-0.75, -0.22), P.call(0.75, -0.22), col, w, true)
+			for x: float in [-0.35, 0.35]:
+				ci.draw_line(P.call(x, -0.85), P.call(x, -0.45), col, w, true)
+			ci.draw_circle(P.call(0.3, 0.38), 0.16 * s, col)
+		"map":
+			ci.draw_polyline(PackedVector2Array([P.call(-0.9, -0.5), P.call(-0.3, -0.75), P.call(0.3, -0.5), P.call(0.9, -0.75), P.call(0.9, 0.5),
+				P.call(0.3, 0.75), P.call(-0.3, 0.5), P.call(-0.9, 0.75), P.call(-0.9, -0.5)]), col, w, true)
+			for x: float in [-0.3, 0.3]:
+				ci.draw_line(P.call(x, -0.75 if x < 0 else -0.5), P.call(x, 0.5 if x < 0 else 0.75), Color(col, col.a * 0.6), w * 0.8, true)
+		"search":
+			ci.draw_arc(P.call(-0.2, -0.2), 0.52 * s, 0, TAU, 32, col, w, true)
+			ci.draw_line(P.call(0.2, 0.2), P.call(0.8, 0.8), col, w * 1.7, true)
+		"gun":
+			draw_gun(ci, "rifle", Rect2(P.call(-1.0, -0.4), Vector2(2.0, 0.84) * s), col)
+		"tools":   # a spanner on the slant
+			ci.draw_line(P.call(-0.6, 0.6), P.call(0.3, -0.3), col, w * 1.9, true)
+			ci.draw_arc(P.call(0.5, -0.5), 0.32 * s, -PI * 0.05, PI * 1.55, 20, col, w * 1.6, true)
+		"trophy":
+			ci.draw_colored_polygon(PackedVector2Array([P.call(-0.5, -0.8), P.call(0.5, -0.8), P.call(0.4, 0.0), P.call(0.12, 0.25), P.call(-0.12, 0.25), P.call(-0.4, 0.0)]), col)
+			for x: float in [-1.0, 1.0]:
+				ci.draw_arc(P.call(0.5 * x, -0.45), 0.28 * s, -PI * 0.5 if x > 0 else PI * 0.5, PI * 0.5 if x > 0 else PI * 1.5, 12, col, w, true)
+			ci.draw_line(P.call(0, 0.2), P.call(0, 0.65), col, w * 1.3, true)
+			ci.draw_line(P.call(-0.4, 0.78), P.call(0.4, 0.78), col, w * 1.6, true)
+		"mask":   # a crew's balaclava: the head and the eye slot
+			var head := PackedVector2Array()
+			for i in 25:
+				var a := TAU * i / 24.0
+				head.append(P.call(cos(a) * 0.62, sin(a) * 0.85))
+			ci.draw_colored_polygon(head.slice(0, 24), col)
+			ci.draw_line(P.call(-0.34, -0.2), P.call(0.34, -0.2), Color(0.05, 0.05, 0.07, col.a), 0.3 * s, true)
+			for x: float in [-0.2, 0.2]:
+				ci.draw_circle(P.call(x, -0.2), 0.08 * s, col)
+		"shield":   # a plain shield with a star: nobody's real badge
+			ci.draw_polyline(PackedVector2Array([P.call(0, -0.9), P.call(0.72, -0.62), P.call(0.66, 0.2), P.call(0, 0.9), P.call(-0.66, 0.2), P.call(-0.72, -0.62), P.call(0, -0.9)]), col, w, true)
+			var star := PackedVector2Array()
+			for i in 10:
+				star.append(P.call(0, -0.08) + Vector2.from_angle(-PI * 0.5 + PI * i / 5.0) * (0.38 if i % 2 == 0 else 0.16) * s)
+			ci.draw_colored_polygon(star, col)
+		"camera":
+			_frame(ci, P.call(0, 0.1), Vector2(0.88, 0.58) * s, 0.12 * s, col, w)
+			ci.draw_polyline(PackedVector2Array([P.call(-0.35, -0.48), P.call(-0.22, -0.75), P.call(0.22, -0.75), P.call(0.35, -0.48)]), col, w, true)
+			ci.draw_arc(P.call(0, 0.12), 0.33 * s, 0, TAU, 26, col, w, true)
+			ci.draw_circle(P.call(0, 0.12), 0.12 * s, col)
+		"back":
+			ci.draw_polyline(PackedVector2Array([P.call(0.3, -0.7), P.call(-0.45, 0), P.call(0.3, 0.7)]), col, w * 1.5, true)
+		"go":
+			ci.draw_colored_polygon(PackedVector2Array([P.call(-0.45, -0.75), P.call(0.8, 0), P.call(-0.45, 0.75)]), col)
 		"fire", "fire_left":   # a round, point up and leaning right: copper bullet on a brass case with its rim
 			var rot := Transform2D(0.5, c)
 			var pts := PackedVector2Array()
@@ -234,3 +310,14 @@ static func draw_armour(ci: CanvasItem, what: String, c: Vector2, s: float, col:
 		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.75, -0.55) * s, c + Vector2(-0.4, -0.8) * s,
 			c + Vector2(-0.25, -0.45) * s, c + Vector2(0.25, -0.45) * s, c + Vector2(0.4, -0.8) * s, c + Vector2(0.75, -0.55) * s,
 			c + Vector2(0.7, 0.8) * s, c + Vector2(-0.7, 0.8) * s]), col)
+
+
+## A rounded rectangle's outline, `half` its half size.
+static func _frame(ci: CanvasItem, c: Vector2, half: Vector2, r: float, col: Color, w: float) -> void:
+	var pts := PackedVector2Array()
+	for q in 4:
+		var corner := Vector2(1 if q in [0, 3] else -1, 1 if q < 2 else -1)
+		for i in 5:
+			pts.append(c + (half - Vector2(r, r)) * corner + Vector2.from_angle(PI * 0.5 * (q + i / 4.0)) * r)
+	pts.append(pts[0])
+	ci.draw_polyline(pts, col, w, true)

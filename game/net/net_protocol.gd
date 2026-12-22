@@ -410,20 +410,26 @@ static func apply_melee(p: PlayerBody, sb: Dictionary, own := false) -> void:
 
 ## Puts the server's restraint state on a body (a puppet, or my own predicted one). A stun only needs to show, so a
 ## short stun is kept alive by each snapshot until the server says it is over.
-## What someone's hands are busy with (D-1611), one byte: which (reload, a med, reviving) × 50 + how far through it.
-const BUSY := ["reload", "bandage", "medkit", "adrenaline", "revive"]
+## What someone's hands are busy with (D-1611), one byte: which (reload, a med, reviving, climbing, throwing) × 31 + how far through it.
+const BUSY := ["reload", "bandage", "medkit", "adrenaline", "revive", "climb", "ladder", "throw"]
+const BUSY_STEPS := 31
 
 
 static func busy_byte(p: PlayerBody) -> int:
 	if p.vitals.life != Vitals.Life.ALIVE:
 		return 0
 	var w := p.current_weapon()
+	var climb := p.climb_kind()
+	if climb != "":
+		return 1 + BUSY.find(climb) * BUSY_STEPS
+	if p.throw_left > 0.0:
+		return 1 + BUSY.find("throw") * BUSY_STEPS + clampi(int(p.throw_progress() * BUSY_STEPS), 0, BUSY_STEPS - 1)
 	if p.reviving != null:
-		return 1 + BUSY.find("revive") * 50
+		return 1 + BUSY.find("revive") * BUSY_STEPS
 	if p.using_med != "":
-		return 1 + BUSY.find(p.using_med) * 50 + clampi(int(p.med_progress() * 50.0), 0, 49)
+		return 1 + BUSY.find(p.using_med) * BUSY_STEPS + clampi(int(p.med_progress() * BUSY_STEPS), 0, BUSY_STEPS - 1)
 	if w and w.is_reloading():
-		return 1 + clampi(int((1.0 - w.reload_left / maxf(w.data.reload_time, 0.01)) * 50.0), 0, 49)
+		return 1 + clampi(int((1.0 - w.reload_left / maxf(w.data.reload_time, 0.01)) * BUSY_STEPS), 0, BUSY_STEPS - 1)
 	return 0
 
 
@@ -431,11 +437,13 @@ static func busy_byte(p: PlayerBody) -> int:
 static func apply_busy(p: PlayerBody, sb: Dictionary, own := false) -> void:
 	var v := int(sb.get("busy", 0)) - 1
 	@warning_ignore("integer_division")
-	var what: String = BUSY[v / 50] if v >= 0 and v / 50 < BUSY.size() else ""
-	var left := 1.0 - (v % 50 + 0.5) / 50.0 if v >= 0 else 0.0
+	var what: String = BUSY[v / BUSY_STEPS] if v >= 0 and v / BUSY_STEPS < BUSY.size() else ""
+	var left := 1.0 - (v % BUSY_STEPS + 0.5) / BUSY_STEPS if v >= 0 else 0.0
 	p.tending = what == "revive"
 	if own:
 		return
+	p.climb_seen = what if what in ["climb", "ladder"] else ""
+	p.throw_left = left * PlayerBody.THROW_S if what == "throw" else 0.0
 	p.using_med = what if what in MEDS else ""
 	p.use_left = left * float(ItemTable.MEDS[what].time) if what in MEDS else 0.0
 	var w := p.current_weapon()

@@ -142,6 +142,13 @@ func _ready() -> void:
 	calm.button_pressed = Settings.reduced_motion()
 	calm.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "reduced_motion", on))
 	box.add_child(calm)
+	var words := CheckButton.new()        # UX-009: icons and people speak for themselves; words for whoever wants them
+	words.name = "WordsUnderIcons"
+	words.text = UiKit.t("Words under icons")
+	words.add_theme_font_size_override("font_size", 22)
+	words.button_pressed = Settings.get_value("accessibility", "words_under_icons") == true
+	words.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "words_under_icons", on))
+	box.add_child(words)
 	var blood := CheckButton.new()        # CBT-017: hits show a grey puff instead of red mist (Normal is the default)
 	blood.name = "ReducedBlood"
 	blood.text = UiKit.t("Reduced blood")
