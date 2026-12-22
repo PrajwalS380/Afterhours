@@ -17,6 +17,8 @@ var _drive_mode := false               ## --drive (SYS-W12 AC1): walk to the nea
 var _drive_start := Vector3.INF
 var _drive_far := 0.0                  ## furthest the vehicle got from where I got in
 var _drive_ticks := 0
+var _wait_ticks := 0
+const WAIT_FOR_PARTNER := 450            ## ticks (15 s): then drive anyway
 var _reach_ticks := 0
 var _drive_corr_before := 0
 var _drive_corr_total_before := 0.0
@@ -109,6 +111,9 @@ func _drive_command() -> InputCommand:
 		_recent_corr.append([d_n, d_total])
 		if _recent_corr.size() > 10:
 			_recent_corr.pop_front()
+	if me.vehicle == null and _last_seat >= 0:   # say why, or a failure here can't be explained afterwards
+		print("NET CLIENT %s out of the vehicle after %d ticks: life %d, health %d" % [_name, _drive_ticks, me.vitals.life, int(me.vitals.health)])
+		_last_seat = -1
 	if me.vehicle == null:
 		var best: Vehicle = null
 		for v in _client.map.vehicles:
@@ -135,6 +140,14 @@ func _drive_command() -> InputCommand:
 		_drive_corr_before = _client.corrections
 		_drive_corr_total_before = _client.correction_total
 		print("NET CLIENT %s in %s seat %d" % [_name, me.vehicle.data.id, me.vehicle_seat])
+	# Wait for my partner (D-1619): whoever got in first used to drive off, and the other ran after the car all match.
+	var alone := me.vehicle.occupants.count(null) == me.vehicle.occupants.size() - 1
+	if me.vehicle_seat == 0 and alone and _drive_far == 0.0 and _wait_ticks < WAIT_FOR_PARTNER:
+		_wait_ticks += 1
+		cmd.yaw = me.vehicle.global_rotation.y
+		cmd.buttons |= InputCommand.Flag.JUMP      # handbrake
+		cmd.quantize()
+		return cmd
 	_drive_ticks += 1 if _client.latest_tick > 0 else 0
 	_drive_far = maxf(_drive_far, me.vehicle.global_position.distance_to(_drive_start))
 	cmd.yaw = me.vehicle.global_rotation.y
