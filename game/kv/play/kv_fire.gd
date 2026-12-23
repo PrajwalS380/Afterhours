@@ -7,6 +7,9 @@ extends Node3D
 const AT := Vector2(23.9, -13.05)        ## x, z in the world
 const FARID := Vector2(24.75, -12.55)
 const GLASS := Vector2(23.35, -12.72)
+## Storm lanterns from the wing's roof down to the fire: [x, z, m above the floor there, which floor, towards the wall].
+## They glow without lighting anything: a phone lights a mesh with 8 lamps, and the house has them.
+const LANTERNS := [[22.45, -5.60, 1.75, "wing", Vector3(0, 0, 1)], [16.42, -5.60, 1.72, "second", Vector3(0, 0, 1)], [16.42, -5.60, 1.80, "court", Vector3(0, 0, 1)], [22.10, -10.72, 1.80, "court", Vector3(0, 0, 1)]]
 const MEET := 4.6
 const NEAR := 2.4
 const LEFT := 16.0                       ## m: he goes back to his stall
@@ -291,6 +294,7 @@ func _build() -> void:
 	card.extra_cull_margin = 0.5
 	add_child(card)
 	add_child(_sparks())
+	_lanterns()
 	for q: Array in [["crate", Vector3(0.62, 0, -0.12), 0.4], ["kettle", Vector3(0.62, 0.27, -0.12), 2.3], ["cup_stand", Vector3(1.25, 0, 0.05), 0.2]]:
 		var t := KvThings.make(q[0])
 		t.position = q[1]
@@ -303,6 +307,53 @@ func _build() -> void:
 	_steam.position = Vector3(0.62, 0.52, -0.12)
 	_steam.modulate_much(2.5)
 	add_child(_steam)
+
+
+static func lantern_places(plan: KvLanePlan) -> Array:
+	var h: Dictionary = plan.plot("N3")
+	var of := {"wing": float(plan.data.heights.wing), "second": float(h.floor) + 2.0 * float(plan.data.storey), "court": KvLanePlan.COURT}
+	return LANTERNS.map(func(l: Array) -> Vector3: return Vector3(l[0], of[l[3]] + l[2], l[1]))
+
+
+func _lanterns() -> void:
+	var places := lantern_places(night.lane.plan)
+	var g := GradientTexture2D.new()
+	g.width = 64
+	g.height = 64
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	g.gradient = Gradient.new()
+	g.gradient.set_color(0, Color(1.0, 0.72, 0.36))
+	g.gradient.set_color(1, Color.BLACK)
+	g.gradient.add_point(0.12, Color(0.55, 0.30, 0.11))
+	g.gradient.add_point(0.45, Color(0.10, 0.05, 0.02))
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_texture = g
+	m.disable_fog = true
+	var q := QuadMesh.new()
+	q.size = Vector2(1.5, 1.5)
+	q.material = m
+	for i in places.size():
+		var to: Vector3 = LANTERNS[i][4]
+		var l := KvThings.make("lantern")
+		l.rotation.y = 0.7 * i
+		l.top_level = true
+		add_child(l)
+		l.global_position = places[i]
+		var shine := MeshInstance3D.new()
+		shine.mesh = q
+		shine.position.y = 0.15
+		shine.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		l.add_child(shine)
+		if to != Vector3.ZERO:                     # an iron arm out of the wall
+			var arm := _box(Vector3(0.02, 0.02, 0.26), "tin", Color(0.3, 0.3, 0.3))
+			arm.top_level = true
+			arm.global_position = places[i] + Vector3(0, 0.345, 0) + to * 0.10
 
 
 func _box(size: Vector3, surface: String, tint: Color) -> MeshInstance3D:

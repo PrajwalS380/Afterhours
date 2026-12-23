@@ -74,3 +74,13 @@ func test_a_new_night_lets_you_up() -> void:
 	n.fire.new_night()
 	assert_true(not n.walker.rest and not n.fire.here)
 	n.free()
+
+
+func test_the_way_from_the_roof_to_the_fire_is_there_on_foot() -> void:
+	var plan := KvLanePlan.make()
+	var top: float = plan.data.heights.wing
+	for tall: float in [1.5, 1.9]:
+		var w := KvLaneWalk.body(plan, tall)
+		w.walk_from(Vector3(24.0, top - 0.15, -8.0))
+		assert_true(w.been(Vector3(23.1, KvLanePlan.COURT, -11.9), 0.5), "%.1f m tall: from the wing's roof to the mat" % tall)
+		assert_true(w.been(Vector3(13.6, KvLanePlan.COURT, -12.7), 0.5), "and on to Crab Alley")
