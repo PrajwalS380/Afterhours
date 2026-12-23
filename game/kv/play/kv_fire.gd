@@ -64,6 +64,8 @@ func _chosen(o: Dictionary) -> void:
 		drink()
 	elif str(o.id) == "fire/sit":
 		sit()
+	elif str(o.id) == "sleeper":
+		night.sleeper.take()
 
 
 func new_night() -> void:
