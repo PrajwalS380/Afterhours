@@ -33,7 +33,7 @@ def marks(b):
         x = (u["x0"] + u["x1"]) / 2
         for fl in range(1, p["storeys"]):
             y = fl * p["storey"]
-            for d, s, deep in ((0.0, -1, h["balcony"]), (p["d"], 1, 0.9 if u["back"] else 0.0)):
+            for d, s, deep in ((0.0, -1, h["balcony"]), (p["d"], 1, h["behind"])):
                 if deep:
                     add("hold", (x, y + 1.0, d + s * (deep - 0.05)), (0, 0, s), length=round(u["x1"] - u["x0"], 2), depth=0.06, grip_dry=0.8, grip_wet=0.5, strength=150.0, use="rail")
         if h["balcony"] and p["storeys"] > 1:            # rain stays off the street under a balcony

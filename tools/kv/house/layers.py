@@ -55,6 +55,8 @@ def layers(inp, p, h):
         out["of"]["front"] = coats(ys, pick(("white", "ochre", "pale blue", "green", "blue", "cream", "yellow", "turquoise", "pink"), ys), reach)
     ys = years(1.7)
     out["of"]["back"] = coats(ys, ["white" if dice.roll() < 0.7 else "pale blue" for _ in ys])
+    for s in h.get("faces", ()):                         # walls that only a house by hand has
+        out["of"][s] = out["of"]["back"]
     ys = years(1.3)
     out["of"]["hall"] = coats(ys, pick(("white", "cream", "green", "grey"), ys))
     ys = years(1.3)

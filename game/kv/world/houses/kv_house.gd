@@ -165,11 +165,12 @@ static func _fade(m: MeshInstance3D, share: float) -> void:
 func _hide_behind() -> void:
 	var s: Dictionary = told.size
 	var top: float = s.storeys * s.storey - 0.25
+	var at: Array = s.get("hide", [0.15, s.wide - 0.15, s.deep * 0.5 - maxf(s.deep * 0.15, 0.25), s.deep * 0.5 + maxf(s.deep * 0.15, 0.25)])       # a wing has its middle elsewhere
 	var box := BoxOccluder3D.new()
-	box.size = Vector3(s.wide - 0.3, top, maxf(s.deep * 0.3, 0.5))
+	box.size = Vector3(at[1] - at[0], top, at[3] - at[2])
 	hides = OccluderInstance3D.new()
 	hides.occluder = box
-	hides.position = Vector3(s.wide * 0.5, top * 0.5, -s.deep * 0.5)
+	hides.position = Vector3((at[0] + at[1]) * 0.5, top * 0.5, -(at[2] + at[3]) * 0.5)
 	add_child(hides)
 
 

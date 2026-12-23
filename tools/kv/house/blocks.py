@@ -73,7 +73,7 @@ def blocks(b):
     for u in h["units"]:
         for fl in range(1, p["storeys"]):
             y = fl * p["storey"]
-            for d0, d1, edge in ((-h["balcony"], 0.0, -h["balcony"]), (p["d"], p["d"] + (0.9 if u["back"] else 0.0), p["d"] + 0.85)):
+            for d0, d1, edge in ((-h["balcony"], 0.0, -h["balcony"]), (p["d"], p["d"] + h["behind"], p["d"] + 0.85)):
                 if d1 - d0 > 0.1:
                     add("floor", u["x0"] - 0.05, u["x1"] + 0.05, y - 0.13, y, d0, d1)
                     add("rail", u["x0"] - 0.05, u["x1"] + 0.05, y, y + 1.0, edge, edge + 0.05)
@@ -98,7 +98,13 @@ def blocks(b):
             for d0, d1 in zip(ds, ds[1:]):
                 if not any(c["x0"] < (x0 + x1) / 2 < c["x1"] and c["d0"] < (d0 + d1) / 2 < c["d1"] for c in r["cabins"]):
                     add("roof", x0, x1, line(d1) - 0.2, line(d1), d0, d1, r["fall"])
-        for x0, x1, d0, d1 in ((0, p["w"], 0, 0.115), (0, p["w"], p["d"] - 0.115, p["d"]), (0, 0.115, 0, p["d"]), (p["w"] - 0.115, p["w"], 0, p["d"])):
+        g = r.get("gable")
+        if g:                                            # two leaning sides: the last number is the rise along x
+            y = lambda x: g["top"] - g["pitch"] * abs(x - g["mid"])
+            for x0, x1, s in ((g["x0"] - g["over"], g["mid"], 1), (g["mid"], g["x1"] + g["over"], -1)):
+                add("roof", x0, x1, y(x0) - 0.08, y(x0), -0.25, p["d"] + 0.25)
+                out[-1].append(round(g["pitch"] * s, 4))
+        for x0, x1, d0, d1 in r["edges"]:
             add("parapet", x0, x1, top, top + 0.98, d0, d1)
         for c in r["cabins"]:
             a, z = c["entry"]
@@ -124,6 +130,11 @@ def blocks(b):
                     for a, z in ((d0, hh["d"] - 0.42), (hh["d"] + 0.42, d1)):
                         y = q["y0"] - r["pitch"] * abs(z - q["d0"])
                         add("roof", hh["x"] - 0.38, hh["x"] + 0.38, y - 0.06, y, a, z, r["pitch"] * s)
+    if p["shut"]:                                        # one block instead of all that nobody can reach
+        end = b["frame"]["shut"]
+        inner = lambda q: q[1] > t - 0.2 and q[2] < p["w"] - t + 0.2 and -q[6] > end - 0.01 and -q[5] < p["d"] + 0.01 and q[4] < top + 0.95 and q[0] not in ("roof", "parapet", "door step", "base")
+        out = [q for q in out if not inner(q)]
+        add("closed", t, p["w"] - t, 0.0, top - 0.2, end, p["d"])
     return out
 
 
@@ -138,6 +149,8 @@ def _beside(hatches, x0, x1, d0, d1):
 
 def walk(b):
     """The way of a person from the street up to the highest floor (or out onto a flat roof), as points for a test to walk."""
+    if b.get("own"):
+        return b["own"].walk(b)
     p, h = b["plot"], b["plan"]
     u = h["units"][0]
     door = next(d for d in h["doors"] if d["b"] == "street" and d["unit"] == 0)
@@ -160,7 +173,7 @@ def walk(b):
             z = (h0 + STAIR + 0.1 + h1) / 2 if u["left"] else (h0 + h1 - STAIR - 0.1) / 2
             end = s["runs"][0]["d1"] + 0.45
             pts += [(a, y, e - 0.45), (a, up, end), (z, up, end), (z, up, e - 0.45)]
-    if b["roof"]["kind"] == "flat":
+    if b["roof"]["kind"] == "flat" and b["roof"]["cabins"]:
         c = b["roof"]["cabins"][0]
         m, top = sum(c["entry"]) / 2, p["storeys"] * p["storey"]
         x = c["x0"] - 0.9 if c["door_left"] else c["x1"] + 0.9

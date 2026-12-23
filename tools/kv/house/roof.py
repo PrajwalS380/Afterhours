@@ -11,18 +11,41 @@ def is_flat(inp, p):
 
 
 def roof(inp, p, h, f):
-    return _flat(p, h, f) if is_flat(inp, p) else _tin(inp, p, h, f)
+    return _flat(inp, p, h, f) if is_flat(inp, p) else _tin(inp, p, h, f)
 
 
-def _flat(p, h, f):
+def _edges(p, gaps, gable):
+    """The low wall round a flat roof, without the places where people climb over: x, x, d, d of every piece."""
+    e, W, D = 0.115, p["w"], p["d"]
+    lo, hi = (0.0, W) if not gable else (0.0, gable["x0"]) if gable["x0"] > 0.5 else (gable["x1"], W)
+    if hi - lo < 0.5:
+        return []
+    out = []
+    sides = [("front", lo, hi), ("back", lo, hi)] + [(s, e, D - e) for s, x in (("left", 0.0), ("right", W)) if lo <= x <= hi]
+    for side, a, z in sides:
+        cuts = [a, *[v for s, q0, q1 in sorted(gaps) if s == side for v in (max(a, q0), min(z, q1))], z]
+        for q0, q1 in zip(cuts[::2], cuts[1::2]):
+            if q1 - q0 > 0.02:
+                out.append({"front": (q0, q1, 0.0, e), "back": (q0, q1, D - e, D), "left": (0.0, e, q0, q1), "right": (W - e, W, q0, q1)}[side])
+    return out
+
+
+def _flat(inp, p, h, f):
     y = p["storeys"] * p["storey"]
     fall = 1 / 60
     r = dict(kind="flat", y=y, fall=fall, parapet=0.9, cabins=[], spouts=[], planes=[])
+    g = inp.get("gable")                                 # a tiled roof with its gable to the lane, over the whole house or a part of it
+    if g:
+        a, z, k = float(g.get("x0", 0.0)), float(g.get("x1", p["w"])), float(g.get("pitch", 0.7))
+        r["gable"] = dict(x0=a, x1=z, pitch=k, mid=(a + z) / 2, top=y + 0.05 + k * (z - a) / 2, over=0.3, mat=g.get("mat", "tiles"))
+    r["edges"] = _edges(p, inp.get("gaps", []), r.get("gable"))
     r["planes"].append(dict(d0=p["t"], d1=p["d"] - p["t"], y0=y + 0.02 + fall * (p["d"] - 2 * p["t"]), y1=y + 0.02, ends="spout"))
     n = max(1, round(p["w"] / 4.5))
     for k in range(n):
         r["spouts"].append(dict(x=p["w"] * (k + 0.5) / n + 0.35, d=p["d"], y=y + 0.03, out=0.35))
     for u in h["units"]:
+        if g and (not u["kind"] or r["gable"]["x0"] - 0.1 < sum(u["hall"]) / 2 < r["gable"]["x1"] + 0.1):
+            continue                                     # below the tiles: no way out onto the roof
         if u["kind"]:
             h0, h1 = u["hall"]
             in_ = u["inner"] if u["kind"] == "turning" else 0.0
@@ -42,14 +65,14 @@ def _tin(inp, p, h, f):
     one = deep < 5.5
     ridge = t if one else deep / 2
     top = y + pitch * (deep - ridge if one else ridge)
-    over = 0.45
+    over, behind = (float(v) for v in inp.get("eaves", (0.45, 0.45)))
     line = lambda d: top - pitch * abs(d - ridge)
-    r = dict(kind="tin", y=y, pitch=pitch, ridge=ridge, top=top, one=one, over=over, lap=LAP, side_lap=SIDE_LAP, planes=[], spouts=[], bars=[], hatches=[])
+    r = dict(kind="tin", y=y, pitch=pitch, ridge=ridge, top=top, one=one, over=over, behind=behind, lap=LAP, side_lap=SIDE_LAP, planes=[], spouts=[], bars=[], hatches=[])
     if one:
-        r["planes"].append(dict(d0=-0.1, d1=deep + over, y0=top, y1=line(deep + over), ends="eaves"))
+        r["planes"].append(dict(d0=-0.1, d1=deep + behind, y0=top, y1=line(deep + behind), ends="eaves"))
     else:
         r["planes"].append(dict(d0=ridge, d1=-over, y0=top, y1=line(-over), ends="eaves"))
-        r["planes"].append(dict(d0=ridge, d1=deep + over, y0=top, y1=line(deep + over), ends="eaves"))
+        r["planes"].append(dict(d0=ridge, d1=deep + behind, y0=top, y1=line(deep + behind), ends="eaves"))
     r["fall"] = pitch
     for u in h["units"]:
         # what carries the rafters: both outer walls, walls between, the ridge beam, and a beam where the gap is too wide

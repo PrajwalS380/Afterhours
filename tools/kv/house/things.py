@@ -816,7 +816,19 @@ FURNITURE = {"table", "bench", "counter", "machine", "shelf", "wall_shelf", "bed
              "screen", "glass_case", "crate", "sack", "drum", "basket", "bucket", "broom", "umbrella", "shoes"}
 
 
+def _wares():
+    """The goods of the first lane (K-12) live in their own file; they are made with what's here."""
+    import wares
+    for k in (*wares.ON_WALL, *wares.FURNITURE, *wares.SMALL):
+        MAKERS[k] = getattr(wares, k)
+    ON_WALL.update(wares.ON_WALL)
+    FURNITURE.update(wares.FURNITURE)
+
+
 def shape(what, o, dice):
     s = Shape()
     MAKERS[what](s, o, dice)
     return s
+
+
+_wares()

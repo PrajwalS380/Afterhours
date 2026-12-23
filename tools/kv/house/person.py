@@ -58,6 +58,52 @@ WORK = {
         day=((0, 12, "counts what was sold"), (12, 40, "sleeps")), goods="round_tin", spot=("sack", "in_food")),
     "carries": dict(front=[("crate", {}), ("sack", {}), ("stool", {})], store=[("sack", {}), ("crate", {})], wall=[("hooks", dict(n=3, hang=("coat", "towel")))], small=[("lantern", 1, ("crate",), {})],
                     day=((0, 6, "comes home and washes"), (6, 40, "sleeps")), goods="sack", spot=("crate", "furniture")),
+    "tea": dict(
+        front=[("counter", dict(front=True, wide=1.5, paint=(150, 58, 40))), ("bench_long", {}), ("bench_long", dict(wide=1.1)), ("shelf", dict(wide=0.9)), ("stool", {})], store=[("sack", {}), ("crate", {}), ("shelf", {})],
+        wall=[("telephone", {}), ("calendar", {}), ("hooks", dict(n=2, hang=("towel",)))],
+        small=[("urn", 1, ("counter",), {}), ("glasses", 3, ("counter", "shelf"), {}), ("stove", 1, ("counter",), {}), ("kettle", 2, ("stove", "shelf", "counter"), {}), ("jar", 6, ("shelf", "counter"), dict(colours=[(176, 140, 84), (150, 92, 44), (206, 190, 150)])), ("round_tin", 4, ("shelf",), dict(colours=[(152, 44, 36), (54, 96, 74)]))],
+        day=((0, 40, "boils tea over an oil lamp"),), goods="jar", spot=("counter", "in_food")),
+    "dyes": dict(
+        front=[("vat", dict(colour=(30, 52, 118))), ("vat", dict(colour=(140, 34, 40))), ("vat", dict(colour=(206, 150, 36))), ("bucket", {}), ("crate", {})], store=[("sack", {}), ("sack", {}), ("trunk", {})],
+        wall=[("hooks", dict(n=4, hang=("sari", "sari"), colour=(30, 52, 118))), ("hooks", dict(n=4, hang=("towel", "towel"), colour=(140, 34, 40)))],
+        small=[("jar", 5, ("crate", "trunk"), dict(colours=[(30, 52, 118), (140, 34, 40), (206, 150, 36)])), ("folded", 2, ("crate", "trunk"), dict(cloths=(((30, 52, 118), 0), ((140, 34, 40), 0), ((206, 150, 36), 0))))],
+        day=((4, 34, "stirs the vat and wrings cloth"), (34, 40, "sleeps")), goods="jar", spot=("vat", "in_water")),
+    "grinds flour": dict(
+        front=[("mill", {}), ("counter", dict(front=True, wide=1.2)), ("flour", {}), ("flour", {}), ("flour", {}), ("sack", {}), ("broom", {})], store=[("flour", {}), ("flour", {}), ("sack", {})],
+        wall=[("hooks", dict(n=3, hang=("coat", "towel"), colour=(206, 200, 186))), ("calendar", {})],
+        small=[("scale", 1, ("counter",), {}), ("bowl", 3, ("counter",), {}), ("order_book", 1, ("counter",), {})],
+        day=((0, 22, "sweeps flour"), (22, 40, "sleeps")), goods="bowl", spot=("mill", "in_machine")),
+    "sells flowers": dict(
+        front=[("table", dict(wide=1.2)), ("flower_bucket", dict(colour=(232, 128, 24))), ("flower_bucket", dict(colour=(238, 230, 208))), ("flower_bucket", dict(colour=(206, 44, 60))), ("flower_bucket", dict(colour=(228, 180, 40))),
+               ("flower_bucket", dict(colour=(196, 92, 148))), ("flower_bucket", dict(colour=(238, 230, 208))), ("stool", {})], store=[("bucket", {}), ("bucket", {}), ("basket", {})],
+        wall=[("garlands", {}), ("garlands", {}), ("garlands", {}), ("hooks", dict(n=3, hang=("sari",)))],
+        small=[("thread", 3, ("table",), dict(colours=[(222, 212, 190)])), ("basin", 1, ("table",), {}), ("shears", 1, ("table",), {})],
+        day=((0, 34, "ties jasmine into strings"), (34, 40, "sleeps")), goods="thread", spot=("flower_bucket", "in_water")),
+    "lends on things": dict(
+        front=[("grille", dict(front=True, wide=1.7)), ("glass_case", {}), ("long_clock", {}), ("shelf", dict(wide=1.06, rows=(0.1, 0.48, 0.86, 1.24, 1.62))), ("shelf", dict(wide=1.06, rows=(0.1, 0.48, 0.86, 1.24, 1.62))), ("stool", {})],
+        store=[("shelf", {}), ("shelf", {}), ("trunk", {}), ("umbrella", {}), ("shoes", {}), ("shoes", {})],
+        wall=[("wall_clock", dict(case=True)), ("wall_clock", dict(r=0.1)), ("mirror", {}), ("photo", dict(size=(0.4, 0.3))), ("hooks", dict(n=5, hang=("coat", "coat", "sari")))],
+        small=[("violin", 2, ("shelf", "glass_case"), {}), ("typewriter", 2, ("shelf",), {}), ("radio", 2, ("shelf",), {}), ("horn", 1, ("shelf",), {}), ("alarm_clock", 4, ("shelf", "glass_case"), dict(colours=PAINTS)), ("pocket_watch", 5, ("glass_case", "shelf"), {}), ("lock", 2, ("shelf",), {}),
+               ("small_box", 6, ("shelf", "glass_case"), dict(size=(0.24, 0.13, 0.16), colours=PAINTS)), ("order_book", 1, ("grille", "shelf"), {}), ("eyeglass", 1, ("glass_case", "shelf"), {})],
+        day=((0, 14, "counts behind the grille"), (14, 40, "sleeps with the lamp on")), goods="pocket_watch", keep=("alarm_clock",), spot=("long_clock", "in_clock")),
+    "shares out rations": dict(
+        front=[("counter", dict(front=True, wide=1.8, paint=(54, 96, 74))), ("sack", {}), ("sack", {}), ("sack", {}), ("flour", {}), ("flour", {}), ("shelf", {}), ("drum", {}), ("stool", {})], store=[("sack", {}), ("sack", {}), ("sack", {}), ("flour", {}), ("crate", {})],
+        wall=[("blackboard", {}), ("calendar", {}), ("hooks", dict(n=2, hang=("coat",)))],
+        small=[("scale", 1, ("counter",), {}), ("bowl", 2, ("counter",), {}), ("order_book", 2, ("counter",), {}), ("round_tin", 9, ("shelf",), dict(colours=[(150, 98, 40), (44, 78, 122), (152, 44, 36)]))],
+        day=((0, 18, "sews up sacks by the scale"), (18, 40, "sleeps")), goods="round_tin", spot=("sack", "in_food")),
+    "teaches": dict(front=[], store=[], wall=[("blackboard", {})], small=[], day=((0, 16, "marks papers under a lamp"), (16, 40, "sleeps")), goods="book", spot=("shelf", "in_book")),
+    "mends radios": dict(
+        front=[("bench", dict(near="lamp")), ("stool", dict(at="bench")), ("counter", dict(front=True, wide=1.2, paint=(44, 78, 122))), ("shelf", dict(wide=1.06, rows=(0.1, 0.48, 0.86, 1.24))), ("shelf", dict(wide=1.06, rows=(0.1, 0.48, 0.86, 1.24)))],
+        store=[("shelf", {}), ("crate", {}), ("table", {})], wall=[("wall_shelf", dict(wide=0.9)), ("wall_shelf", dict(wide=0.9)), ("calendar", {}), ("hooks", dict(n=2, hang=("coat",)))],
+        small=[("radio", 7, ("shelf", "wall_shelf", "counter", "bench"), {}), ("valve_set", 5, ("bench", "shelf", "wall_shelf"), {}), ("horn", 3, ("shelf", "wall_shelf"), dict(colours=PAINTS)), ("lamp_arm", 1, ("bench",), {}), ("tray", 1, ("bench",), {}), ("small_box", 4, ("shelf", "bench"), dict(size=(0.14, 0.08, 0.1), colours=PAINTS)), ("order_book", 1, ("counter",), {})],
+        day=((0, 40, "turns a dial, listens, writes down"),), goods="valve_set", keep=("radio",), spot=("bench", "in_machine")),
+    "lets beds": dict(
+        front=[("mat", {}), ("mat", {}), ("bucket", {}), ("trunk", {}), ("trunk", {}), ("shoes", {}), ("shoes", {}), ("shoes", {}), ("broom", {})], store=[("mat", {}), ("trunk", {}), ("bucket", {})],
+        wall=[("hooks", dict(n=5, hang=("coat", "coat", "towel"))), ("hooks", dict(n=5, hang=("coat", "towel"))), ("key_board", {}), ("calendar", {})],
+        small=[("lantern", 1, ("trunk",), {}), ("lunch_tin", 4, ("trunk",), {}), ("bag", 2, ("trunk",), {})],
+        day=((0, 20, "queues at the tap, talks low"), (20, 40, "sleeps")), goods="lunch_tin", spot=("trunk", "furniture")),
+    "keeps the house": dict(front=[], store=[], wall=[("key_board", {})], small=[], day=((0, 24, "listens to every step on the stairs"), (24, 40, "sleeps")), goods="lock", spot=("shelf", "furniture")),
+    "mends boats": dict(front=[], store=[], wall=[], small=[], day=((6, 30, "scrapes a hull when the tide is out"),), goods="rope", spot=("table", "in_machine")),
     "studies": dict(front=[], store=[], wall=[], small=[], day=((0, 20, "reads aloud under the lamp"), (20, 40, "sleeps")), goods="book", spot=("shelf", "in_book")),
 }
 FIRST = {"sleep": [("bed", {}), ("cupboard", {}), ("trunk", {})], "food": [("sink_table", dict(near="lamp")), ("drum", {}), ("shelf", dict(wide=0.8, deep=0.26, rows=(0.12, 0.5, 0.88, 1.26))), ("stool", {}), ("stool", {})]}
@@ -67,6 +113,8 @@ MORE = [("jar", dict(colours=[(128, 74, 40), (150, 140, 110)])), ("cup", {}), ("
 
 
 def job(r):
+    if r.get("bare"):                                    # whoever furnishes it does so by hand
+        return "hall"
     """What a room is for: work, store, sleep, food, or nothing to live in."""
     u = r["use"].lower()
     if r["place"] in ("hall", "wet"):

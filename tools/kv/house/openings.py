@@ -18,7 +18,11 @@ def openings(inp, p, h, f):
     for d in h["doors"]:
         w = next(s for s in walls.values() if s["floor"] == d["floor"] and s["axis"] == d["axis"] and abs(s["at"] - d["at"]) < 0.01
                  and (s["x0"] <= d["mid"] <= s["x1"] if d["axis"] == "x" else s["d0"] <= d["mid"] <= s["d1"]))
-        add(d["id"], w["id"], d["mid"], d["w"], d["floor"] * p["storey"], d["h"], "shutter" if d.get("way") == "shutter" else "door", a=d["a"], b=d["b"], way=d.get("way"))
+        add(d["id"], w["id"], d["mid"], d["w"], d["floor"] * p["storey"], d["h"], "shutter" if d.get("way") == "shutter" else "door", given=bool(inp.get("given")), a=d["a"], b=d["b"], way=d.get("way"))
+    if "windows" in h:                                   # a plan by hand names each window
+        for k, (room, wall, mid, w, sill, high) in enumerate(h["windows"]):
+            add("%s.w%s%d" % (room, wall[0], k), wall, mid, w, walls[wall]["floor"] * p["storey"] + sill, high, "stall" if w > 1.5 else "window", sill=sill, given=True)
+        return out
     for r in h["rooms"]:
         y = r["floor"] * p["storey"]
         u = h["units"][r["unit"]]
@@ -35,11 +39,19 @@ def openings(inp, p, h, f):
                 mid = (r["d0"] + r["d1"]) / 2
                 if r["d1"] - r["d0"] > 1.6:
                     add("%s.%s" % (r["id"], side), "%s/%d" % (side, r["floor"]), mid, 0.9, y + 0.9, 1.2, "window", sill=0.9)
+    if p["shut"]:                                        # windows of the closed part are closed
+        for o in out:
+            w = walls[o["wall"]]
+            o["shut"] = o["wall"].startswith("back/") or w["axis"] == "d" and o["u0"] > h["units"][0]["d1"]
     return out
 
 
 def _row(p, h, out, add, r, wall, x0, x1, y, inp):
     """Windows of one room in one outer wall, with doors left alone and at least 45 cm of wall between."""
+    if inp.get("given") and wall.startswith("front/"):   # the lane's plan says where its windows are. A wide one is a stall with folding shutters
+        for n, (_, a, w, sill, high) in enumerate(o for o in inp["given"] if o[0] == r["floor"] and o[3] and x0 <= o[1] + o[2] / 2 <= x1):
+            add("%s.wf%d" % (r["id"], n + 1), wall, a + w / 2, w, y + sill, high, "stall" if w > 1.5 else "window", sill=sill, given=True)
+        return
     doors = [o for o in out if o["wall"] == wall and o["kind"] in ("door", "shutter") and o["u1"] > x0 and o["u0"] < x1]
     if r["place"] == "wet":
         sizes = (0.6, 1.5, 0.6, "vent")
@@ -75,7 +87,7 @@ def check_openings(p, h, f, list_):
         refuse(a0 - 1e-6 <= o["u0"] and o["u1"] <= a1 + 1e-6 and o["y1"] <= w["y1"] - 0.05, "%s doesn't fit in its wall", o["id"])
         if o["kind"] == "door":
             refuse(0.75 - 1e-6 <= wide <= 1.0 + 1e-6 and 2.0 - 1e-6 <= tall <= 2.1 + 1e-6, "%s is %.2f × %.2f m. A door is 0.75–1.0 × 2.0–2.1", o["id"], wide, tall)
-        if o["kind"] == "window":
+        if o["kind"] == "window" and not o.get("given"):
             refuse(abs(o["sill"] - 0.9) < 0.011, "the sill of %s is at %.2f m. It belongs at 0.9", o["id"], o["sill"])
         l = o["lintel"]
         refuse(l["bear"] >= 0.15 - 1e-6, "the lintel of %s lies %.0f mm in the wall. It needs 150 on both sides", o["id"], l["bear"] * 1000)
