@@ -38,7 +38,7 @@ Goal: the owner builds AFTERHOURS from an Android phone. No PC assumed.
 1. Open the PR on github.com in your phone browser (signed in) → **Checks** → **CI** → **Summary** (or the direct run link Claude posts).
 2. Under **Artifacts**, tap `afterhours-dev-build-<number>` — it downloads a `.zip`.
 3. Open the `.zip` in your Files app → tap `afterhours-dev.apk` → **Install** (allow "install unknown apps" once for your Files app or browser).
-4. The app is called **AFTERHOURS Dev**. Its boot screen shows the build number, so you always know which build you are testing.
+4. The app is called **KAALVANSH Dev**. Its boot screen shows the build number, so you always know which build you are testing.
 - New builds install over old ones (same debug key, D-23). Going back to an *older* build needs an uninstall first.
 - Artifacts are kept 7 days to stay inside GitHub's free storage (D-21).
 - The GitHub mobile app does not show artifacts — use the browser.
