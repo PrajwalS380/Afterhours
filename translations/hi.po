@@ -2765,6 +2765,9 @@ msgstr ""
 msgid "How do you go in?"
 msgstr ""
 
+msgid "How many knocks? … The window. Now."
+msgstr "कितनी बार खटखटाया? … खिड़की। अभी।"
+
 msgid "How much do you want to share?"
 msgstr "आप कितना शेयर करना चाहते हैं?"
 

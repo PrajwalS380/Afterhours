@@ -27,6 +27,7 @@ var edge := KvEdge.new()
 var signs := KvGestures.new()
 var patter := KvRainSound.new()           ## rain on tin, tiles, cloth and your hood
 var heard := KvHeard.new()
+var doorway := KvDoorway.new()            ## somebody at your door, once a night
 var wake := KvWake.new()                  ## the first minute, when it is asked for
 var _air: Environment
 var _moon: DirectionalLight3D
@@ -131,6 +132,11 @@ func _ready() -> void:
 	add_child(past)
 	case.watch_held.connect(past.start)
 	past.ended.connect(case.came_back)
+	past.ended.connect(func(saw: bool) -> void:
+		if saw:
+			doorway.start())
+	doorway.night = self
+	add_child(doorway)
 	wake.night = self
 	case.layer.add_child(wake)
 	case.layer.move_child(wake, 0)           # words are read above the dark
@@ -156,7 +162,8 @@ func share() -> void:
 		had_317 = false
 		minute = link.minute
 		chase.new_night()
-		edge.new_night())
+		edge.new_night()
+		doorway.new_night())
 	link.cut.connect(func() -> void: case.say.line("", tr("The line is gone. You are alone.")))
 	link.fainted.connect(func() -> void:
 		chase.stop("stopped")
@@ -184,7 +191,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	offers.on = corner.sitting == "" and chase.state == "" and not edge.on and not wake.is_on()
+	offers.on = corner.sitting == "" and chase.state == "" and not edge.on and not wake.is_on() and not doorway.on
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
@@ -228,6 +235,7 @@ func _sleep() -> void:
 			had_317 = false
 			chase.new_night()
 			edge.new_night()
+			doorway.new_night()
 		offers.director.start_night(randi())
 		var bed := corner.next_night()
 		if bed.is_empty():
