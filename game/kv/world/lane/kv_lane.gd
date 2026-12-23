@@ -22,6 +22,7 @@ var lamp_nodes: Array[OmniLight3D] = []
 var houses := {}                       ## id → KvHouse, when dressed: what you see of it. Bodies touch the plan's blocks
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
 var _house_lamps: Array[OmniLight3D] = []
+var bulb := 1.0                        ## 0…1: how much power the bulbs of the house you're in get
 
 const LIT := 5.0                       ## m from a house at which its lamps go on, two at a time (K-16 makes them all burn)
 const STILL_BLOCKS := ["tarpaulin", "bamboo", "mat"]       ## of a house's blocks, those that no house maker makes
@@ -144,11 +145,14 @@ func _light_house(id: String, eye: Vector3) -> void:
 		_house_lamps.clear()
 		if id != "":
 			_house_lamps.assign((houses[id] as KvHouse).lights(0))
+			for o in _house_lamps:
+				o.set_meta("full", o.light_energy)
 			(houses[id] as KvHouse).shine(1.0, 0.5)
 	var order := _house_lamps.duplicate()
 	order.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return a.global_position.distance_squared_to(eye) < b.global_position.distance_squared_to(eye))
 	for k in order.size():
-		order[k].visible = k < 2
+		order[k].visible = k < 2 and bulb > 0.0
+		order[k].light_energy = float(order[k].get_meta("full")) * bulb
 
 
 static func _mesh(list: Array) -> ArrayMesh:

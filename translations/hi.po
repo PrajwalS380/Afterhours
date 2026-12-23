@@ -1883,6 +1883,9 @@ msgstr ""
 msgid "Dog handler"
 msgstr ""
 
+msgid "Don't hang up."
+msgstr "फ़ोन मत रखना।"
+
 msgid "Don't keep"
 msgstr ""
 
@@ -7012,6 +7015,9 @@ msgstr "उन्हें पार कर लिया!"
 
 msgid "You're ready."
 msgstr "आप तैयार हैं।"
+
+msgid "You're the last of them."
+msgstr "तुम आख़िरी हो। उनमें से।"
 
 msgid "You've done 6 today: contracts now pay half."
 msgstr ""
