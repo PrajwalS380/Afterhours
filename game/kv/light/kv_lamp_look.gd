@@ -3,7 +3,7 @@ extends Node3D
 ## What you see of the lane's lamps (K-16): bulbs, shades, tubes and the wires to their meters in one draw, and the light that the
 ## farther ones throw on walls and ground in another. KvLamps makes it.
 
-const MOST := 21
+const MOST := 22
 const IRON := Color(0.10, 0.105, 0.11)
 const ENAMEL := Color(0.75, 0.76, 0.72)
 const BRASS := Color(0.42, 0.30, 0.12)
@@ -303,7 +303,7 @@ func _pools() -> ArrayMesh:
 	var plan := lamps.lane.plan
 	_b = KvBuild.new()
 	for l in lamps.lamps:
-		if not l.has("node") or l.kind == "weld":
+		if not l.has("node") or l.kind == "weld" or absf(l.at.z) > 9.0:      # the court has no painted light
 			continue
 		_n = l.n
 		var p: Vector3 = l.at

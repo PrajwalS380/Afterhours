@@ -89,14 +89,7 @@ func _leave(what: String, at: Transform3D) -> void:
 			_b.turned(at, [[0.003, 0.03], [0.104, 0.03], [0.146, 0.26], [0.150, 0.26]], ALU.darkened(0.5), 12)
 			_b.rod([at * Vector3(0.15, 0.25, 0), at * Vector3(0.12, 0.30, 0.10), at * Vector3(0, 0.29, 0.17), at * Vector3(-0.12, 0.30, 0.10), at * Vector3(-0.15, 0.25, 0)], 0.004, IRON, 4)
 		"crate":
-			_made(PART)
-			for k in 3:
-				for s: float in [-1.0, 1.0]:
-					_b.box(at * KvBuild.at(Vector3(0, 0.045 + k * 0.09, 0.15 * s)), Vector3(0.44, 0.075, 0.012), GREY_WOOD.lightened(0.1 * (k % 2)))
-					_b.box(at * KvBuild.at(Vector3(0.214 * s, 0.045 + k * 0.09, 0)), Vector3(0.012, 0.075, 0.29), GREY_WOOD)
-			_b.box(at * KvBuild.at(Vector3(0, 0.012, 0)), Vector3(0.42, 0.012, 0.29), GREY_WOOD.darkened(0.3))
-			for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				_b.box(at * KvBuild.at(Vector3(0.195 * c.x, 0.135, 0.13 * c.y)), Vector3(0.03, 0.27, 0.03), GREY_WOOD.darkened(0.2))
+			_b.crate(at, GREY_WOOD)
 		"rope_coil":
 			_made(KvBuild.CLOTH)
 			for k in 4:

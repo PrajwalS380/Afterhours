@@ -211,6 +211,8 @@ func _go_home() -> void:
 func _burn(far: float) -> void:
 	var s := Time.get_ticks_msec() * 0.001
 	var k := 1.0 + 0.10 * sin(s * 11.3) * sin(s * 3.1) + 0.07 * sin(s * 23.7)
+	if _of_court():
+		return
 	_light.visible = far < 34.0 and not night.doorway.in_room()      # a phone lights a mesh with 8 lamps; your room needs them
 	_light.light_energy = 3.0 * k
 	_light.position = Vector3(0.03 * sin(s * 7.1), 0.62 + 0.03 * sin(s * 9.7), 0.03 * sin(s * 5.3))
@@ -225,7 +227,28 @@ func _play(what: String, db: float) -> void:
 
 # ---------------------------------------------------------------- how it's built
 
+## KvCourt draws hearth, wood, embers, flames and kettle, and lamp 21 of KvLamps shines (K-20). Without them this fire has its own.
+func _of_court() -> bool:
+	return night.lane.court != null
+
+
 func _build() -> void:
+	if _of_court():
+		_light.free()
+	else:
+		_own_look()
+	add_child(_sparks())
+	_lanterns()
+	_glass = KvThings.make("glass")
+	_glass.position = Vector3(GLASS.x - AT.x, 0.02, GLASS.y - AT.y)
+	_glass.visible = false
+	add_child(_glass)
+	_steam.position = KvCourt.SPOUT if _of_court() else Vector3(0.62, 0.52, -0.12)
+	_steam.modulate_much(2.5)
+	add_child(_steam)
+
+
+func _own_look() -> void:
 	_light.light_color = Color(1.0, 0.56, 0.22)
 	_light.omni_range = 7.5
 	_light.shadow_enabled = false
@@ -294,20 +317,11 @@ func _build() -> void:
 	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	card.extra_cull_margin = 0.5
 	add_child(card)
-	add_child(_sparks())
-	_lanterns()
 	for q: Array in [["crate", Vector3(0.62, 0, -0.12), 0.4], ["kettle", Vector3(0.62, 0.27, -0.12), 2.3], ["cup_stand", Vector3(1.25, 0, 0.05), 0.2]]:
 		var t := KvThings.make(q[0])
 		t.position = q[1]
 		t.rotation.y = q[2]
 		add_child(t)
-	_glass = KvThings.make("glass")
-	_glass.position = Vector3(GLASS.x - AT.x, 0.02, GLASS.y - AT.y)
-	_glass.visible = false
-	add_child(_glass)
-	_steam.position = Vector3(0.62, 0.52, -0.12)
-	_steam.modulate_much(2.5)
-	add_child(_steam)
 
 
 static func lantern_places(plan: KvLanePlan) -> Array:

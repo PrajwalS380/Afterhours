@@ -27,6 +27,8 @@ const PLACE := {
 	8: ["glow", 34.9, 1.9, 1.9], 9: ["sign", 35.1, 3.0, 1.42], 10: ["sodium", 46.0, 5.0, 2.45], 11: ["glow", 53.2, 2.0, 1.95], 12: ["old bulb", 55.1, 2.02, 2.0], 13: ["blue tube", 55.9, 5.22, 1.95],
 	14: ["fire", 62.9, 0.62, 4.55], 15: ["candle", 71.6, 0.93, 1.83], 16: ["glow", 82.0, 0.0, 0.0], 17: ["bulb", 94.9, 3.72, 1.32], 18: ["tram", 104.0, 3.05, 1.2], 19: ["headlight", 120.5, 1.4, 0.0], 20: ["bulb", 119.0, 2.62, 1.35]}
 const TWINS := {5: "house/N3/lamp/1", 7: "house/N4/lamp/1"}      ## the plan and the house maker mean the same lamp
+## Lights that are in no table of chapter 47: number, what, place, reach, strength, why.
+const MORE := [{"n": 21, "kind": "fire", "what": "open fire", "at": Vector3(23.9, 3.46, -13.05), "reach": 8.0, "strength": 3.0, "why": "Farid's tea, and whoever is wet"}]      # K-20
 const OUTSIDE := [1, 3, 6, 9, 10, 17, 18, 19, 20]                 ## rain and fog are lit below these
 const REACH := {4: 6.5, 12: 5.0, 14: 10.0, 15: 8.0, 17: 10.0, 18: 11.0, 20: 9.0}      ## farther than in the table, so that only 78 to 86 m is dark
 const FLAMES := {2: 9.0, 4: 1.6, 14: 3.6, 15: 1.8}                        ## an eye in the dark sees by one candle, a picture doesn't. And a spark is short
@@ -75,6 +77,12 @@ static func table(plan: KvLanePlan) -> Array[Dictionary]:
 			"light": Color.BLACK})
 		if out[-1].real_one and out[-1].kind not in ["weld", "headlight"]:
 			out[-1].light = _shown(out[-1], 1.0)
+	for m: Dictionary in MORE:
+		var k: Array = KINDS[m.kind]
+		var c := KvStoredLight.colour_of(k[0])
+		out.append({"id": "lane/lamp/%d" % m.n, "line": m.n, "kind": m.kind, "what": m.what, "reason": m.why, "kelvin": k[0], "lumen": k[1], "shadow": k[2], "group": "story", "meter": "",
+			"at": m.at, "reach": m.reach, "colour": Color(c.r, c.g, c.b) / maxf(c.r, maxf(c.g, c.b)), "strength": m.strength, "real_one": true, "cone": false, "n": m.n, "light": Color.BLACK})
+		out[-1].light = _shown(out[-1], 1.0)
 	plan.set_meta("lamps", out)
 	return out
 
