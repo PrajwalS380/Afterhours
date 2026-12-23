@@ -13,7 +13,7 @@ const SMALL := [
 	["a radio without its back", "S6/spot/1"], ["a tin box below the aerials", "S6/spot/5"],
 ]
 const BIG := [
-	["the coal cellar below the stairs", ["N3", 0.6, 0.75, 0.5]], ["the tailor's back store", "N4/spot/1"], ["the case of a tall clock without its works", "N6/spot/2"],
+	["the coal cellar below the stairs", ["N3", 0.6, 0.75, 0.5]], ["the tailor's back store", "N4/spot/1"], ["the empty case of a tall clock", "N6/spot/2"],
 	["the last row of the pawn store", ["S4", 4.6, 6.6, 0.6]], ["under the tarpaulin by the aerials", "S6/spot/4"],
 ]
 ## Places in your own room, on the floor and by the walls. The first is the board itself.

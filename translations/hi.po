@@ -566,6 +566,9 @@ msgstr ""
 msgid "A guard saw you!"
 msgstr ""
 
+msgid "A hand under your coat. It's empty."
+msgstr ""
+
 msgid "A ladder is down."
 msgstr ""
 
@@ -2210,7 +2213,7 @@ msgstr ""
 msgid "Found · solitary · +%d min"
 msgstr ""
 
-msgid "Four people could have done it. Find out who."
+msgid "Four people. One of them did it."
 msgstr ""
 
 msgid "Fox"
@@ -6548,9 +6551,6 @@ msgstr ""
 msgid "You dropped it. Pick it back up."
 msgstr ""
 
-msgid "You go through the pockets. Your back is open."
-msgstr ""
-
 msgid "You got out with nothing."
 msgstr ""
 
@@ -6599,9 +6599,6 @@ msgstr ""
 msgid "You need at least two pieces of evidence. If the crew votes not guilty, they get an apology and the crew loses trust."
 msgstr ""
 
-msgid "You raise your hand under your coat. Nobody can see it's empty."
-msgstr ""
-
 msgid "You reached the final."
 msgstr ""
 
@@ -6612,6 +6609,9 @@ msgid "You reached the semi-finals."
 msgstr ""
 
 msgid "You said you can't make it tonight."
+msgstr ""
+
+msgid "You search. Your back is open."
 msgstr ""
 
 msgid "You share Level %d: %s"

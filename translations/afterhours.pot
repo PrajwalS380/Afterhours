@@ -751,6 +751,10 @@ msgstr ""
 msgid "A guard saw you!"
 msgstr ""
 
+#: game/kv/case/kv_case_night.gd
+msgid "A hand under your coat. It's empty."
+msgstr ""
+
 #: game/modes/siege/siege_rules.gd
 msgid "A ladder is down."
 msgstr ""
@@ -2944,7 +2948,7 @@ msgid "Found · solitary · +%d min"
 msgstr ""
 
 #: game/kv/case/kv_case_night.gd
-msgid "Four people could have done it. Find out who."
+msgid "Four people. One of them did it."
 msgstr ""
 
 #: game/art/characters/avatar_recipe.gd
@@ -8727,10 +8731,6 @@ msgstr ""
 msgid "You dropped it. Pick it back up."
 msgstr ""
 
-#: game/kv/case/kv_case_night.gd
-msgid "You go through the pockets. Your back is open."
-msgstr ""
-
 #: game/modes/heist/heist_scene.gd
 msgid "You got out with nothing."
 msgstr ""
@@ -8795,10 +8795,6 @@ msgstr ""
 msgid "You need at least two pieces of evidence. If the crew votes not guilty, they get an apology and the crew loses trust."
 msgstr ""
 
-#: game/kv/case/kv_case_night.gd
-msgid "You raise your hand under your coat. Nobody can see it's empty."
-msgstr ""
-
 #: game/modes/fight_club/fight_club_scene.gd
 msgid "You reached the final."
 msgstr ""
@@ -8813,6 +8809,10 @@ msgstr ""
 
 #: game/crew/role_call_card.gd
 msgid "You said you can't make it tonight."
+msgstr ""
+
+#: game/kv/case/kv_case_night.gd
+msgid "You search. Your back is open."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd

@@ -33,7 +33,7 @@ jobs:
   build:
     name: Test, build APK, server + stack
     runs-on: ubuntu-24.04
-    timeout-minutes: 50   # tests + gradle APK + server stack; slow runners reached 40 (2026-12-12)
+    timeout-minutes: 65   # tests + gradle APK + server stack; a slow runner reached 50 (2026-12-23)
     steps:
       - uses: actions/checkout@v6
 

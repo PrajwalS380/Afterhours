@@ -141,7 +141,7 @@ func find(clue_id: String, from := "") -> void:
 	say.set_papers(book.clues.size())
 	say.line(from, tr(c.text))
 	if clue_id == "c0":
-		say.line("Meera", tr("Four people could have done it. Find out who."), false)
+		say.line("Meera", tr("Four people. One of them did it."), false)
 
 
 # ---------------------------------------------------------------- people
@@ -178,7 +178,7 @@ func _choose(what: String) -> void:
 	var deal := holdup.deal_of(ME)
 	if deal:
 		if what != "" and holdup.decide(deal, ME, what, now) and what == "search":
-			say.line("", tr("You go through the pockets. Your back is open."))
+			say.line("", tr("You search. Your back is open."))
 		return
 	if id == "":
 		return
@@ -216,7 +216,7 @@ func _hold_up(id: String) -> void:
 	walker.look.aim_way = (at - walker.body.global_position).normalized()
 	_answer = KvHoldup.resident_answers(r, ME, "left_hand", {"meters": far, "friends": _friends_near(id), "robbers": 1}, _rng.randf())
 	_answer.at = now + float(_answer.after)
-	say.line("", tr("You raise your hand under your coat. Nobody can see it's empty."))
+	say.line("", tr("A hand under your coat. It's empty."))
 
 
 func _friends_near(id: String) -> int:
