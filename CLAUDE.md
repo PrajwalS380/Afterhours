@@ -28,6 +28,7 @@ in `server/src/social/`, `server/src/mystery/` and `server/src/world/` from Lead
 - Development happens from a phone: prefer text-authored assets (GDScript, `.tscn`, `.tres`, scripts) and CI builds over anything that needs a desktop editor.
 - 18+ product. Safety, consent and privacy rules in `docs/safety-and-compliance.md` are non-negotiable.
 - Never sell competitive advantage, ranks, or access to other people.
+- **No reading to play (D-1761, Confirmed, the owner said it twice):** never put sentences or paragraphs on the screen that a player needs to continue. Use pictures, faces, signs, light, sound and movement. One word under a button is the most. `say.line` needs signs, clues go through `KvPicture`. Judge every piece by how it looks and feels to the player first.
 - Use fictional weapon, vehicle and brand names. No real firearm trademarks.
 
 ## Repo conventions

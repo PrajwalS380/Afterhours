@@ -6,8 +6,8 @@ extends RefCounted
 const ROOM := "your room, 3-A"
 const SMALL := ["the telephone box in the stair hall", "a loose brick on the second landing", "Farid's sugar tin", "the foot of the sewing machine", "behind the tailor's mirror", "the hem of a coat nobody collected", "a long clock in the watch stall", "the eleventh tiny drawer", "under a bucket of flowers", "behind the sisters' calendar", "the third shelf of the pawn store", "the pawn ledger", "a radio without its back", "a tin box below the aerials"]
 const BIG := ["the coal cellar below the stairs", "the tailor's back store", "the empty case of a tall clock", "the last row of the pawn store", "under the tarpaulin by the aerials"]
-## Places in your own room, on the floor and by the walls. The first is the board itself.
-const IN_ROOM := ["N3/spot/1", ["N3", 5.0, 0.7, 9.1], ["N3", 7.2, 3.0, 9.1], ["N3", 4.4, 3.0, 9.6], ["N3", 7.3, 0.8, 9.4]]
+## Places in your own room, on the floor and by the walls. The first is the board itself, the second the edge of the bed.
+const IN_ROOM := ["N3/spot/1", ["N3", 5.0, 1.1, 9.1], ["N3", 7.2, 3.0, 9.1], ["N3", 4.4, 3.0, 9.6], ["N3", 7.3, 0.8, 9.4]]
 
 
 ## INF: it's with a person, or nowhere.

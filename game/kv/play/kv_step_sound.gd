@@ -69,7 +69,7 @@ func _ready() -> void:
 		add_child(v)
 		_voices.append(v)
 	for m in lane.marks.near(Vector3(60, 0, 0), 200.0, "spot"):
-		if m.data.get("what", "") == "under_floor":
+		if m.data.get("what", "") == "under_floor" and not (lane.room and lane.room.on_loose(m.at.origin)):
 			_boards.append(m.at.origin)
 	walker.look.steps.stepped.connect(func(_f: int, at: Vector3, weight: float) -> void: _step("", at, weight * (1.0 - 0.65 * walker.look.crouch)))
 	walker.limbs.touched.connect(_touch.bind(""))
@@ -103,6 +103,8 @@ func surface(at: Vector3) -> String:
 	var kind := "stone"
 	if not r.is_empty() and r.collider.has_meta("blocks"):
 		kind = MADE_OF.get(r.collider.get_meta("blocks")[r.shape].name, "stone")
+	if lane.room and lane.room.on_loose(at):      # the third board in 3-A sounds alone
+		return "loose_board"
 	if kind == "wood" and _boards.any(func(b: Vector3) -> bool: return b.distance_to(at) < 0.40):
 		return "loose_board"
 	if wet and kind in ["stone", "wet_stone", "mud"] and wet.deep(at) > PUDDLE:

@@ -5,6 +5,7 @@ class_name KvTongue
 
 const FILE := "res://game/kv/case/pieces.json"      ## made by tools/kv/practice_cases.js from the server's pieces
 
+static var _pics := {}                              ## piece → the name of its picture
 static var _pieces: Array = []                      ## [[RegEx, English piece, its open places]]
 
 
@@ -29,9 +30,27 @@ static func say(line: String) -> String:
 	return line
 
 
+## → {piece, pic, fill: {who, day, hand …}} for a line the server made, {} for any other. `pic` names its picture.
+static func piece(line: String) -> Dictionary:
+	if _pieces.is_empty():
+		_read()
+	if _pics.has(line):
+		return {"piece": line, "pic": _pics[line], "fill": {}}
+	for p: Array in _pieces:
+		var m: RegExMatch = (p[0] as RegEx).search(line)
+		if m:
+			var fill := {}
+			for name: String in p[2]:
+				fill[name] = m.get_string(name)
+			return {"piece": p[1], "pic": _pics.get(p[1], ""), "fill": fill}
+	return {}
+
+
 static func _read() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	var words: Dictionary = d.words
+	for i in d.lines.size():
+		_pics[d.lines[i]] = d.pics[i]
 	for piece: String in d.lines:
 		var open := []
 		var find := _plain(piece)

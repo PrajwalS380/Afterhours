@@ -1,5 +1,5 @@
 extends Node3D
-## Pictures of the lane at night with its people: -- --out <dir> [--tier 0..2] [--ambient 0.55,0.3] [--flood 3.2|after] [--shots "x,z,height or 0 for the street,yaw,pitch,minute,name;…"]
+## Pictures of the lane at night with its people: -- --out <dir> [--tier 0..2] [--tram 24] [--flood 3.2|after] [--ambient 0.55,0.3] [--shots "x,z,height or 0 for the street,yaw,pitch,minute,name;…"]
 
 
 func _ready() -> void:

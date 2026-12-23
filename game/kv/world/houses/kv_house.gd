@@ -81,6 +81,7 @@ const FADE := 1.5                       ## it comes dot by dot over so many metr
 const THINGS := {"weak": [2.0, 4.0, false, 0.1], "middle": [8.0, 16.0, true, 0.5], "strong": [20.0, 45.0, true, 1.0]}      ## metres for small things, for furniture; first floor from the street; how soon they get thinner
 
 static var level := "middle"
+var finest := false                     ## near this house its best version, also on a weak phone (KvRoom, in the past)
 
 var _is := 0                            ## the version that stands there now, and how much of the next one
 var _next := 0.0
@@ -102,7 +103,7 @@ func look_from(eye: Vector3, small := -1.0, aim := Vector3.ZERO) -> void:
 				break
 			_is = k + 1
 			_next = 0.0
-	var names: Array = VERSIONS[level]
+	var names: Array = VERSIONS["middle" if finest else level]
 	var rule: Array = THINGS[level]
 	if small < 0.0:
 		small = rule[0]

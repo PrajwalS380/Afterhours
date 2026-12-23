@@ -2744,12 +2744,6 @@ msgstr ""
 msgid "Hold the walls"
 msgstr ""
 
-msgid "Hold the watch"
-msgstr "घड़ी थामो"
-
-msgid "Hold to say it"
-msgstr "कहने के लिए दबाए रखो"
-
 msgid "Hold use: %d%%"
 msgstr ""
 
@@ -3937,9 +3931,6 @@ msgstr ""
 
 msgid "Nothing new."
 msgstr "कुछ नया नहीं।"
-
-msgid "Nothing on the wall yet."
-msgstr "दीवार अभी ख़ाली है।"
 
 msgid "Nothing waiting."
 msgstr "कुछ बाकी नहीं।"
