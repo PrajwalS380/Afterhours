@@ -243,6 +243,7 @@ func _process(dt: float) -> void:
 	rain.weather(w)
 	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.8 + 0.8 * sound.rain)      # between houses little of the wind is left
 	KvBody.rain = 0.9 * sound.rain
+	KvBody.still = moment.on
 	_stand_in_light()
 	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
 

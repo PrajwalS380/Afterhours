@@ -93,6 +93,9 @@ var _shiver := 0.0
 var _around: KvBreath
 var coat: KvCoat                             ## null = none
 static var wind := Vector3.ZERO              ## m/s, for all coats of the place
+static var still := false                    ## 3:17: the water on faces and coats hangs too
+static var _clock := 0.0
+static var _ticked := -1
 static var rain := 0.0                       ## 0…1, the same
 
 
@@ -177,6 +180,10 @@ func place(at: Vector3, facing: float) -> void:
 func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	steps.step(dt, at, facing, velocity)
 	_t += dt
+	if _ticked != Engine.get_process_frames():          # one clock for all bodies
+		_ticked = Engine.get_process_frames()
+		_clock = fmod(_clock + (0.0 if still else dt), 3600.0)
+		RenderingServer.global_shader_parameter_set("kv_clock", _clock)
 	global_transform = Transform3D(Basis(Vector3.UP, facing), at)
 	_signs(dt)
 	_hips(dt)

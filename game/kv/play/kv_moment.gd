@@ -114,9 +114,11 @@ func _gone() -> void:
 func _stop() -> void:
 	on = false
 	_gone()
+	KvBody.still = false
 	if is_instance_valid(folk):
 		folk.stopped = false
 	if is_instance_valid(sound):
 		sound.tick()
 		sound.hush = 0.0
+		sound.land()
 	ended.emit()
