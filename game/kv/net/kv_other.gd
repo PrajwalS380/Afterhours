@@ -22,15 +22,23 @@ func _ready() -> void:
 	body.puppet = true
 	add_child(body)
 	body.top_level = true
-	look.who = "arjun"                       # until K-09 brings more people. The ten of the lane stay themselves
+	look.who = who_is(seat)                  # the ten of the lane stay themselves
 	look.steps.ground = ground
 	add_child(look)
-	look.put_on(COATS[seat % COATS.size()])
+	look.put_on(coat_of(seat))
 	look.top_level = true
 	look.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	body.global_position = spots[-1].at
 	_facing = spots[-1].yaw + PI
 	look.place(spots[-1].at, _facing)
+
+
+static func who_is(at_seat: int) -> String:
+	return KvBody.PLAYERS[at_seat % KvBody.PLAYERS.size()]
+
+
+static func coat_of(at_seat: int) -> Color:
+	return COATS[at_seat % COATS.size()]
 
 
 func hear(tick: int, s: Dictionary) -> void:

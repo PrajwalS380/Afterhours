@@ -8,6 +8,7 @@ func _ready() -> void:
 	seed(4)
 	var a := OS.get_cmdline_user_args()
 	var out: String = a[a.find("--out") + 1]
+	DirAccess.make_dir_recursive_absolute(out)
 	var n := KvNight.new()
 	add_child(n)
 	n.share()
@@ -20,8 +21,8 @@ func _ready() -> void:
 	me.heard = true
 	n.link._event(1, {"type": "night", "seat": me.seat, "at": Vector3(24, n.lane.plan.street(24) + 0.05, 0.3), "yaw": -PI / 2, "minute": 5.0})
 	RenderingServer.render_loop_enabled = false
-	for k in 4:
-		for i in 110:
+	for k in 2:
+		for i in 90:
 			me.body.global_position = n.walker.body.global_position
 			me.last.yaw = n.walker.eye.yaw
 			island.look_around(me)

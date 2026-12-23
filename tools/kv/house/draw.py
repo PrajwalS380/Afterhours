@@ -22,10 +22,15 @@ def unit(a):
 
 
 class Mesh:
-    def __init__(self):
+    """detail: 0 everything a hand could touch, 1 the same shapes with fewer corners (weak phones), 2 from 8 m, 3 from 45 m."""
+    def __init__(self, detail=0, closed=False):
+        self.closed = closed or detail > 1               # also the walls that a neighbour hides
         self.parts = {}
         self.dice = Dice(7)
+        self.leaves = Dice(8)                            # how far windows stand open: the same in every version
         self.x_faces = ()
+        self.detail = detail
+        self.element = 0                                 # corners of one stick, board or pipe carry the same number
 
     def poly(self, mat, pts, right, up, shelter=1.0, shift=(0.0, 0.0), normal=None, alpha=None):
         """A flat piece. pts run against the clock seen from outside; right × up is the way it faces."""
@@ -33,12 +38,15 @@ class Mesh:
         n = normal or unit(cross(right, up))
         at = len(vs)
         for k, q in enumerate(pts):
-            vs.append((q, n, right, (dot(q, right) + shift[0], -dot(q, up) + shift[1]), shelter, alpha[k] if alpha else 255))
+            vs.append((q, n, right, (dot(q, right) + shift[0], -dot(q, up) + shift[1]), shelter, alpha[k] if alpha else 255, self.element))
         for k in range(1, len(pts) - 1):
             ix.extend((at, at + k, at + k + 1))
 
     def obox(self, mat, c, a, b, h, la, lb, lh, shelter=1.0, grain=True, skip=""):
         """A box around c. a is its long axis and the way of the grain; lengths are full."""
+        self.element += 1
+        if self.detail > 1 and 2.0 > la > 6 * max(lb, lh):         # the ends of a short stick lie on something
+            skip += "eE"
         shift = (self.dice.roll() * 3.0, int(self.dice.roll() * 16) * 0.24) if grain else (0.0, 0.0)
         for n, r, ln, lr, lu, key in ((b, a, lb, la, lh, "b"), (mul(b, -1), mul(a, -1), lb, la, lh, "B"), (h, a, lh, la, lb, "t"), (mul(h, -1), a, lh, la, lb, "u"),
                                       (a, mul(b, -1), la, lb, lh, "e"), (mul(a, -1), b, la, lb, lh, "E")):
@@ -66,9 +74,18 @@ class Mesh:
 
     def pole(self, mat, x0, x1, y0, y1, d0, d1, s=1.0):
         """An upright bar between two others: nobody sees its ends."""
-        self._placed(mat, x0, x1, y0, y1, d0, d1, s, False)
+        if not self.detail:
+            return self._placed(mat, x0, x1, y0, y1, d0, d1, s, False)
+        self.element += 1                                # three sides look the same on something as thin as a finger
+        x, d, r = (x0 + x1) / 2, (d0 + d1) / 2, (x1 - x0) * 0.77                # as wide as a square bar, looked at from all around
+        ring = [(sin(z), -cos(z)) for z in (0, 2 * pi / 3, 4 * pi / 3)]
+        for k in range(3):
+            (px, pd), (qx, qd) = ring[k], ring[(k + 1) % 3]
+            f = lambda a, y: (x + a[0] * r, y, -(d + a[1] * r))
+            self.poly(mat, [f((px, pd), y1), f((px, pd), y0), f((qx, qd), y0), f((qx, qd), y1)], unit((qx - px, 0, pd - qd)), Y, s)
 
     def _placed(self, mat, x0, x1, y0, y1, d0, d1, s, ends=True):
+        self.element += 1
         P = lambda x, y, d: (x, y, -d)
         self.poly(mat, [P(x0, y1, d0), P(x0, y0, d0), P(x1, y0, d0), P(x1, y1, d0)], X, Y, s)
         self.poly(mat, [P(x1, y1, d1), P(x1, y0, d1), P(x0, y0, d1), P(x0, y1, d1)], mul(X, -1), Y, s)
@@ -81,6 +98,7 @@ class Mesh:
 
     def wire(self, a, b, r):
         """Three sides are enough for something as thin as a pencil."""
+        self.element += 1
         a, b = (a[0], a[1], -a[2]), (b[0], b[1], -b[2])
         w = unit(add(b, mul(a, -1)))
         s = unit(cross(w, Y if abs(w[1]) < 0.9 else X))
@@ -97,13 +115,13 @@ class Mesh:
         """1 when a wall that runs along x is at this place, 0 when it runs along d."""
         return 1 if any(abs(at[2] - d) < 0.03 for d in self.x_faces) else 0
 
-    def bar(self, mat, p, q, wide, high, shelter=1.0):
+    def bar(self, mat, p, q, wide, high, shelter=1.0, skip=""):
         """A straight piece from p to q (x, y, d)."""
         p, q = (p[0], p[1], -p[2]), (q[0], q[1], -q[2])
         v = add(q, mul(p, -1))
         a = unit(v)
         side = unit(cross(a, Y)) if abs(a[1]) < 0.99 else X
-        self.obox(mat, mul(add(p, q), 0.5), a, side, cross(side, a), sqrt(dot(v, v)), wide, high, shelter)
+        self.obox(mat, mul(add(p, q), 0.5), a, side, cross(side, a), sqrt(dot(v, v)), wide, high, shelter, skip=skip)
 
 
 # --- walls ---------------------------------------------------------------------------------------------------------------
@@ -164,8 +182,9 @@ def coated(m, b, w, holes, high, face, right, hidden):
     """One side of a wall: bare brick, or its coats, cut finer near broken places so that they get their own depth."""
     l, base = b["layers"], w["floor"] * b["plot"]["storey"]
     s = 0.0 if w["out"] == (1 if high else -1) else 1.0
-    if hidden:
+    if hidden or (m.detail > 1 and s):
         return
+    m.element += 1
     for a0, a1, list_, name in skins(b, w, high):
         part = dict(w, x0=a0, x1=a1) if w["axis"] == "x" else dict(w, d0=a0, d1=a1)
         rects = pieces(part, [dict(o, u0=max(o["u0"], a0), u1=min(o["u1"], a1)) for o in holes if o["u0"] < a1 and o["u1"] > a0])
@@ -176,28 +195,48 @@ def coated(m, b, w, holes, high, face, right, hidden):
         foot = max(w["y0"], base - (b["plot"]["up"] + 0.1 if w["out"] and w["floor"] == 0 else 0.0))
         us, ys = {a0, a1}, {w["y0"], w["y1"], foot, base + 0.45, base + 0.9}
         steps = lambda lo, hi, gap: [lo + (hi - lo) * k / max(1, round((hi - lo) / gap)) for k in range(1, max(1, round((hi - lo) / gap)))]
-        us.update(steps(a0, a1, 2.2))
-        ys.update(steps(base + 0.9, w["y1"], 2.1))
+        if not m.detail:
+            us.update(steps(a0, a1, 2.2))
+            ys.update(steps(base + 0.9, w["y1"], 2.1))
+        else:                                            # one material for all coats: they are cut where the newest one ends
+            ys.add(l["coats"][list_]["reach"])
+        rings = ((-1, -0.65, -0.3, 0, 0.3, 0.65, 1), (-1, -0.45, 0.45, 1), (-1, -0.45, 0.45, 1), (-1, 0, 1))[m.detail]
         for q in l["broken"]:
-            if q["face"] == name:
-                us.update(v for v in (q["u"] + q["r"] * k for k in (-1, -0.65, -0.3, 0, 0.3, 0.65, 1)) if a0 < v < a1)
-                ys.update(v for v in (q["y"] + q["r"] * k * 1.25 for k in (-1, -0.65, -0.3, 0, 0.3, 0.65, 1)) if w["y0"] < v < w["y1"])
+            if q["face"] == name and (not m.detail or q["r"] > (0.5 if m.detail == 3 else 0.3 if s else 0.2)):
+                us.update(v for v in (q["u"] + q["r"] * k for k in rings) if a0 < v < a1)
+                ys.update(v for v in (q["y"] + q["r"] * k * 1.25 for k in rings) if w["y0"] < v < w["y1"])
         wet = w["floor"] == 0 or bool(b["plan"]["balcony"] if name == "front" else b["plan"]["units"][0]["back"])       # rain splashes only from something below
         tell = lambda u, y: list_ * 32 + round(28 * pass8.depth(l, b["input"]["upkeep"], name, u, y, base if wet else -99.0))
         for u0, u1, y0, y1 in rects:
             uu = [u0, *sorted(v for v in us if u0 + 0.02 < v < u1 - 0.02), u1]
             yy = [y0, *sorted(v for v in ys if y0 + 0.02 < v < y1 - 0.02), y1]
-            for c0, c1 in zip(uu, uu[1:]):
-                for e0, e1 in zip(yy, yy[1:]):
-                    if e1 <= foot - 0.02:
-                        m.poly(w["mat"], face(c0, c1, e0, e1), right, Y, s)
-                        continue
-                    pts = face(c0, c1, e0, e1)
-                    at = [(q[0] if w["axis"] == "x" else -q[2], q[1]) for q in pts]
-                    m.poly("coats", pts, right, Y, s, alpha=[tell(*q) for q in at])
+            cells = [(c0, c1, e0, e1) for c0, c1 in zip(uu, uu[1:]) for e0, e1 in zip(yy, yy[1:])]
+            for c0, c1, e0, e1 in cells if not m.detail else _joined(cells, tell):
+                if e1 <= foot - 0.02:
+                    m.poly(w["mat"], face(c0, c1, e0, e1), right, Y, s)
+                    continue
+                pts = face(c0, c1, e0, e1)
+                at = [(q[0] if w["axis"] == "x" else -q[2], q[1]) for q in pts]
+                m.poly("coats", pts, right, Y, s, alpha=[tell(*q) for q in at])
+
+
+def _joined(cells, tell):
+    """Neighbours whose corners all say the same become one: first those beside each other, then those above."""
+    same = lambda c: len({tell(u, y) for u in c[:2] for y in c[2:]}) == 1
+    for way in (0, 2):                                   # 0: to the right, 2: upwards
+        across, out = slice(2 - way, 4 - way), []
+        for q in sorted(cells, key=lambda q: (*q[across], q[way])):
+            p = out[-1] if out else None
+            if p and p[across] == q[across] and p[way + 1] == q[way] and same(p) and same(q) and tell(p[0], p[2]) == tell(q[0], q[2]):
+                out.pop()
+                q = (p[0], q[1], p[2], q[3])
+            out.append(q)
+        cells = out
+    return cells
 
 
 def wall(m, w, holes, out_hidden=False, b=None):
+    out_hidden = out_hidden and not m.closed             # the simpler versions are closed boxes: nobody looks into them from above
     a0, a1 = (w["x0"], w["x1"]) if w["axis"] == "x" else (w["d0"], w["d1"])
     y0, y1 = w["y0"], w["y1"]
     lo, hi = w["at"] - w["thick"] / 2, w["at"] + w["thick"] / 2
@@ -209,8 +248,10 @@ def wall(m, w, holes, out_hidden=False, b=None):
     high = lambda u0, u1, b, t: [P(u1, t, hi), P(u1, b, hi), P(u0, b, hi), P(u0, t, hi)]
     if b:
         turn = (lambda f: f) if along_x else (lambda f: lambda *q: f(*q)[::-1])
-        coated(m, b, w, holes, False, turn(low), r if along_x else mul(r, -1), out_hidden and w["out"] < 0)
-        coated(m, b, w, holes, True, turn(high), mul(r, -1) if along_x else r, out_hidden and w["out"] > 0)
+        t, deep = b["plot"]["t"], b["plot"]["d"]         # outside a side wall goes round to the corners, over the ends of the front and back wall
+        long = w if along_x or not w["out"] else dict(w, d0=0.0 if w["d0"] < t + 0.01 else w["d0"], d1=deep if w["d1"] > deep - t - 0.01 else w["d1"])
+        coated(m, b, long if w["out"] < 0 else w, holes, False, turn(low), r if along_x else mul(r, -1), out_hidden and w["out"] < 0)
+        coated(m, b, long if w["out"] > 0 else w, holes, True, turn(high), mul(r, -1) if along_x else r, out_hidden and w["out"] > 0)
     for u0, u1, y_, t in pieces(w, holes) if not b else ():
         face_lo, face_hi = low(u0, u1, y_, t), high(u0, u1, y_, t)
         if along_x:                                      # the low side looks at the street
@@ -223,6 +264,17 @@ def wall(m, w, holes, out_hidden=False, b=None):
                 m.poly(w["mat"], face_lo[::-1], mul(r, -1), Y, s_lo)
             if not (out_hidden and w["out"] > 0):
                 m.poly(w["mat"], face_hi[::-1], r, Y, s_hi)
+    m.element += 1
+    if m.detail == 3 and w["out"]:                       # from afar an opening is a dark or a lit window
+        t = lo + 0.01 if w["out"] < 0 else hi - 0.01
+        for o in holes:
+            pts = [P(o["u0"], o["y1"], t), P(o["u0"], max(o["y0"], y0), t), P(o["u1"], max(o["y0"], y0), t), P(o["u1"], o["y1"], t)]
+            flip = (w["out"] > 0) == along_x
+            shut = o["kind"] == "door" and o.get("way") != "balcony"
+            mid = (o["u0"] + o["u1"]) / 2                 # a lit room shows the colour of its walls
+            room = next((q[2] for q in skins(b, w, w["out"] < 0) if q[0] <= mid <= q[1] and q[2] is not None), None) if b else None
+            m.poly("teak_door" if shut else "window", pts[::-1] if flip else pts, mul(r, -1) if flip else r, Y, 0.6, alpha=None if room is None or shut else [room * 32] * 4)
+        return
     if w["thick"] < 0.2:                                 # its top can be seen
         pts = [P(a, y1, t) for a, t in ((a0, lo), (a1, lo), (a1, hi), (a0, hi))]
         m.poly(w["mat"], pts if along_x else pts[::-1], X, (0, 0, -1), 0.5)
@@ -263,6 +315,12 @@ def opening(m, p, w, o, old):
         g = {"u": "x" if along_x else "d", "y": "y", "t": "d" if along_x else "x", None: None}[grain]
         m.box(mat, *((a0, a1, b0, b1, t0, t1) if along_x else (t0, t1, b0, b1, a0, a1)), grain=g, shelter=s)
 
+    turned = [m.leaves.roll(), m.leaves.roll()]
+    if m.detail > 1 and not outer:
+        return
+    real = b
+    if m.detail == 3:                                    # only what stands out: the open leaves and the hood
+        b = lambda *a, **k: None
     l = o["lintel"]
     b("beam_adze" if l["mat"] == "timber" else "patched_concrete", u0 - l["bear"], u1 + l["bear"], y1, y1 + l["high"], lo - 0.008, hi + 0.008, "u", 0.3 if outer else 1.0)
     face = lo if outer < 0 else hi                       # the outer face, or the side a leaf opens to
@@ -292,10 +350,10 @@ def opening(m, p, w, o, old):
         pos = lambda y, k=0.0: ((cu, y, -ct) if along_x else (ct, y, -cu)) if k == 0 else add(((cu, y, -ct) if along_x else (ct, y, -cu)), mul(cross(Y, a), k))
         h = top - bottom
         side = cross(a, Y)
-        boards = max(2, round(width / 0.18))
+        boards = max(2, round(width / 0.18)) if not m.detail else 1
         for j in range(boards):                          # upright boards on cross pieces
-            m.obox(wood, add(pos(bottom + h / 2), mul(a, width * ((j + 0.5) / boards - 0.5))), Y, a, cross(a, Y), h, width / boards - 0.004, 0.026, 0.6, skip=("" if j == 0 else "B") + ("" if j == boards - 1 else "b") + "E")
-        for y in ((bottom + 0.2, top - 0.2) if h < 1.6 else (bottom + 0.25, bottom + h / 2, top - 0.25)):
+            m.obox(wood, add(pos(bottom + h / 2), mul(a, width * ((j + 0.5) / boards - 0.5))), Y, a, cross(a, Y), h, width / boards - 0.004, 0.026, 0.6, skip=("" if j == 0 else "B") + ("" if j == boards - 1 else "b") + ("E" if m.detail < 2 else "Ee"))
+        for y in () if m.detail > 1 else ((bottom + 0.2, top - 0.2) if h < 1.6 else (bottom + 0.25, bottom + h / 2, top - 0.25)):
             m.obox(wood, add(pos(y), mul(side, 0.024)), a, side, Y, width - 0.04, 0.024, 0.11, 0.6)
 
     if o["kind"] == "door":
@@ -310,16 +368,23 @@ def opening(m, p, w, o, old):
     b(wood, u0 + f, u1 - f, y0, y0 + f, t0, t1, "u")
     n = max(2, round((u1 - u0 - 2 * f) / 0.115))         # iron bars, as everywhere
     mid = (t0 + t1) / 2
-    for k in range(1, n):
+    for k in range(1, n) if m.detail < 3 else ():
         u = u0 + f + (u1 - u0 - 2 * f) * k / n
         m.pole("painted_steel", *((u - 0.006, u + 0.006, y0 + f, y1 - f, mid - 0.006, mid + 0.006) if along_x else (mid - 0.006, mid + 0.006, y0 + f, y1 - f, u - 0.006, u + 0.006)))
     if o["kind"] != "window" or not outer:
         return
     half = (u1 - u0 - 2 * f) / 2 - 0.003
-    for hinge in (u0 + f, u1 - f):
-        leaf(hinge, half, y0 + f + 0.004, y1 - f - 0.004, 1.9 + m.dice.roll() * 0.9, outer)
+    for hinge, a in zip((u0 + f, u1 - f), turned):
+        leaf(hinge, half, y0 + f + 0.004, y1 - f - 0.004, 1.9 + a * 0.9, outer)
     a, c = (face - 0.07, face + 0.02) if outer < 0 else (face - 0.02, face + 0.07)
     b("slab" if old else "patched_concrete", u0 - 0.08, u1 + 0.08, y0 - 0.07, y0 + 0.005, a, c, None, 0.0)
+    _hood(m, w, o, old, real, along_x, outer, face)
+
+
+def _hood(m, w, o, old, b, along_x, outer, face):
+    if o["kind"] != "window" or not outer:
+        return
+    u0, u1, y1, l = o["u0"], o["u1"], o["y1"], o["lintel"]
     if old:                                              # a small tin hood on two brackets
         top_, far = y1 + l["high"] + 0.16, face + outer * 0.5
         pt = lambda u, y, t: (u, y, t) if along_x else (t, y, u)
@@ -335,7 +400,8 @@ def opening(m, p, w, o, old):
 def tin_plane(m, us, top, low, along_x, out, lift=0.0, mat="tin", rise=0.0):
     """A sheet with real waves, from top (t, y) down to low. Its picture carries the light on the waves, its shape the edge."""
     step_ = 0.076 / 4
-    n = max(4, round((us[1] - us[0]) / step_))
+    n = max(4, round((us[1] - us[0]) / step_)) if not m.detail else 1
+    m.element += 1
     pt = (lambda u, y, t: (u, y, -t)) if along_x else (lambda u, y, t: (t, y, -u))
     down = unit((0, low[1] - top[1], -(low[0] - top[0])) if along_x else (low[0] - top[0], low[1] - top[1], 0))
     right = unit(cross(mul(down, -1), unit(cross(down, X if along_x else Z))))
@@ -346,10 +412,10 @@ def tin_plane(m, us, top, low, along_x, out, lift=0.0, mat="tin", rise=0.0):
     at = len(vs)
     for k in range(n + 1):
         u = us[0] + (us[1] - us[0]) * k / n
-        w = 0.009 * cos(2 * pi * u / 0.076)
+        w = 0.009 * cos(2 * pi * u / 0.076) if not m.detail else 0.0
         for t, y, l in ((*top, 0.0), (*low, lift)):
             q = add(pt(u, y, t), mul(normal, w + l + rise))
-            vs.append((q, normal, right, (u, -dot(q, mul(down, -1))), 0.0, 255))
+            vs.append((q, normal, right, (u, -dot(q, mul(down, -1))), 0.0, 255, m.element))
     flip = dot(right, X if along_x else mul(Z, -1)) < 0
     for k in range(n):
         a, b, c, d = at + 2 * k, at + 2 * k + 1, at + 2 * k + 3, at + 2 * k + 2
@@ -369,7 +435,7 @@ def tread(m, mat, t, low, ds):
     from wear import dip
     x0, x1, up = t["x0"], t["x1"], t["dir"] > 0
     m.box(mat, x0, x1, low, t["y"] - 0.021, *ds, grain="x")
-    n, deep = 6, abs(ds[1] - ds[0])
+    n, deep = 6 if not m.detail else 2, abs(ds[1] - ds[0])
     front, back = ds if up else ds[::-1]                 # the edge that a foot meets first
     y = lambda i, z: t["y"] - dip(t, i / n, z)
     x = lambda i: x0 + (x1 - x0) * i / n
@@ -436,8 +502,15 @@ def guard(m, x0, d0, x1, d1, y, step_=0.12, s=1.0, ends=True):
         e = 0.03 if big else 0.007
         if big:
             m.box("teak_door", x - e, x + e, y, y + 1.02, d - e, d + e, grain="y", shelter=s)
-        else:
+        elif m.detail < 2:
             m.pole("painted_steel", x - e, x + e, y + 0.1, y + 0.96, d - e, d + e, s)
+        else:                                            # a flat strip that stands askew: as wide from the front as from the side
+            m.element += 1
+            a, c = y + 0.1, y + 0.96
+            q = [(x - e, c, -(d - e)), (x - e, a, -(d - e)), (x + e, a, -(d + e)), (x + e, c, -(d + e))]
+            r = unit((1, 0, -1))
+            m.poly("painted_steel", q, r, Y, s)
+            m.poly("painted_steel", q[::-1], mul(r, -1), Y, s)
 
 
 def balcony(m, p, u, fl, out, back, old):
@@ -464,11 +537,11 @@ def balcony(m, p, u, fl, out, back, old):
         guard(m, x, face + s * 0.03, x, e, y, s=0.2, ends=False)
 
 
-def draw(b):
+def draw(b, detail=0, closed=False):
     from blocks import outside_steps
-    m = Mesh()
+    m = Mesh(detail, closed)
     p, h, f, r, inp = b["plot"], b["plan"], b["frame"], b["roof"], b["input"]
-    m.dice = Dice(inp["number"] + 1000)
+    m.dice, m.leaves = Dice(inp["number"] + 1000), Dice(inp["number"] + 1100)
     W, D, t, H, n = p["w"], p["d"], p["t"], p["storey"], p["storeys"]
     old = not p["concrete"]
     top = n * H
@@ -692,15 +765,23 @@ def _things(list_):
 
 def glb(b):
     """The house, the furniture, the small things and the traces of life are four pieces, so that a phone can leave some out."""
+    import versions
     m = draw(b)
-    nodes = [("house", {k: ([(*v[:4], (*(int(c * 255 + 0.5) for c in (v[4] if isinstance(v[4], tuple) else (v[4], 0, 0))), v[5]), None) for v in vs], ix) for k, (vs, ix) in m.parts.items()})]
+    own, little = versions.small_parts(b, m.parts)
+    nodes = [("house", {**{k: ([(*v[:4], (*(int(c * 255 + 0.5) for c in (v[4] if isinstance(v[4], tuple) else (v[4], 0, 0))), v[5]), None) for v in vs], ix) for k, (vs, ix) in own.items()}, "sheet": little})]
+    for name, detail in (("plain", versions.PLAIN), ("middle", versions.MIDDLE), ("far", versions.FAR)):
+        n = b["plot"]["storeys"]
+        for k, part in enumerate(versions.version(b, detail)):
+            if part[1]:
+                nodes.append((name if name == "far" else "%s_%d%s" % (name, k % n, "_back" if k >= n else ""), {"sheet": part}))
     if "person" in b:
         list_, rooms = b["person"]["things"], b["person"]["rooms"]
+        jars = [t for t in b.get("loose", []) if t["at"][1] < 1.2]      # what stands on the outer shelf is small too
         on = lambda t, fl: rooms[t["room"]].r["floor"] == fl
         for fl in range(b["plot"]["storeys"]):           # floor by floor: a phone draws the one you are on
             nodes.append(("furniture_%d" % fl, {"things": _things([t for t in list_ if t["kind"] != "small" and on(t, fl)] + [t for t in b.get("traces", []) if rooms[t["where"]].r["floor"] == fl])}))
-            nodes.append(("small_%d" % fl, {"things": _things([t for t in list_ if t["kind"] == "small" and on(t, fl)])}))
-        nodes.append(("outside", {"things": _things(b.get("loose", []))}))
+            nodes.append(("small_%d" % fl, {"things": _things([t for t in list_ if t["kind"] == "small" and on(t, fl)] + (jars if fl == 0 else []))}))
+        nodes.append(("outside", {"things": _things([t for t in b.get("loose", []) if t not in jars])}))
         nodes = [q for q in nodes if any(ix for _, ix in q[1].values())]
     if b.get("wear"):
         from wear import drawn

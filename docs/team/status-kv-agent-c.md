@@ -16,6 +16,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-15 Wet ground, puddles, drain, lamp streaks | in review. **Open: the time on a phone** | `renders/K-15.webp`: the same three places at 0, 3 and 10 minutes, below them Low, and the drain from near | Walls mirror as soft colour only, not with their windows and doors. In the courts puddles mirror just the sky |
 | K-17 Fog as a rule, light cones | in review. **Open: the time on a phone; the last look through real eyes on a phone** | `renders/K-17.webp`: 12, 40 and 200 m, same three cameras; below them rain, and Low | The fog is even: no drifting banks yet. Cones know no shadows, a post in the light cuts nothing out |
 | K-09 House maker: person, changes, wear, neighbours | in review. **Open: a stranger's answer to "who lives where?"; the time on a phone** | `renders/K-09.webp`: one plan, two persons (tailor, watch mender); damp, soot, a patched back wall, a clothes line; last picture as Low draws it | The big shop floor looks empty between the walls: people own things, but nothing lies about by chance. That's for K-10 |
+| K-11 House maker: middle and far versions, hiding blocks | in review. **Open: the time on a phone** | `renders/K-11.webp`: the grey lane with 14 real houses as Low (left) and Middle draw it; below it finer (left) against simpler (right); the last one is caught in the middle of a change | On Low the furniture only appears 4 m from a house, small things at 2 m. In a big lit shop you can see that |
 | K-19 Far city | built by the Lead (D-1722) | | |
 
 ## How to use it (for the Lead)
@@ -160,6 +161,37 @@ rain.glass = false                           # the player's option: no drops on 
 - The height picture is worked out when the lane loads: 0.3 s on our machine. On a weak phone that may be a second or two, so it could be stored later.
 - `wind_dir` isn't explained in contract 3. I read it as where the wind blows **to**: 0 north, 90 uphill (question 29 in `questions-agent-c.md`).
 - A tarpaulin or awning that's added later must also be a block of the plan, or it rains through it.
+
+## K-11: simpler versions of a house
+```bash
+python3 tools/kv/house/make.py <inputs> --out /tmp/houses                                                   # writes all versions into one .glb
+godot --headless --path . res://tests/tools/kv_house_pack.tscn -- --in /tmp/houses --out <folder>           # one small .res for each piece
+python3 tools/kv/house/lane_try.py --out /tmp/lane                                                          # 14 trial houses for the grey lane
+… kv_lane_count.tscn -- --in <folder> --level weak|middle|strong                                            # counts what a phone draws (xvfb-run)
+… kv_versions_render.tscn -- --in <folder> --out <pictures> --only N4 --walk --level weak [--night]         # looks for jumps while walking
+python3 tools/kv/house/outline.py rukmini narrow frame row shed                                             # compares outlines from 48 sides
+```
+```gdscript
+KvHouse.level = "weak"                                 # or "middle", "strong": once, when the quality is chosen
+house.look_from(house.to_local(eye), -1.0, aim)        # every frame. aim: which way a weapon points, in the house's metres, or Vector3.ZERO
+house.shine(1.0, 0.8, colour)                          # bulbs; light in the rooms and windows of the simpler versions; its colour
+```
+- **Which version stands there:** Low: plain to 8 m, middle to 45 m, then far. Middle: finest, middle, far. Strong: finest, plain, far.
+- **A change** comes dot by dot over 1.5 m of walking. Who stands still sees nothing change, and a house in your aim waits.
+- **One hiding block for each house:** the middle third of it, inside its walls. The picture stays the same to the last dot. Along the lane it saves little (0 to 3 draws), because there is nearly always air between you and the next front. It counts more when courts and second rows stand behind. The engine needs some frames before new blocks hide anything.
+- **`KvHouseSheet`:** one material for all simpler versions, from pictures we have. Its 15 surfaces are partly on the Lead's `KvSurfaces.WAITING` list: take them out there before a house stands in the app.
+
+| 14 houses in the lane, the worst of 488 views | Low | Middle | Strong |
+|---|---|---|---|
+| Houses: triangles (allowed) | 77,876 (87,000) | 155,822 (247,000) | 195,015 (630,000) |
+| Houses: draws | 51 (53) | 49 (105) | 49 (172) |
+| Things: triangles | 27,433 (30,000) | 72,577 (80,000) | 122,466 (225,000) |
+| Things: draws | 14 (18) | 25 (38) | 37 (85) |
+
+- **Outline**, worst of 48 views and five houses: plain 0.71%, middle 0.49%, far 0.73%. Allowed: 1%. Sky seen through two windows in a line isn't counted.
+- **Jumps:** a step of 4 cm at 8 m changes the house's front by 8.2 of 255 at most during a change, and by 7.9 without one. At 45 m, looked at through a 5× glass, 7.3 against 5.1 by day, 3.7 against 2.3 at night.
+- **Files:** no piece over 428 KB. A whole house is 0.5 to 2.6 MB. All 14 are **14 MB** in the app, and that comes with K-12. The app grows by nothing now: no house is in the repo yet.
+- **Mended for all versions:** the ends of front and back walls were never drawn. On a free corner one saw through a slit of 23 cm.
 
 ## K-09: who lives in a house
 ```json

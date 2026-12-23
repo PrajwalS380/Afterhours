@@ -7,10 +7,11 @@ says what takes the shirt colour (red) and the trouser colour (green). Everythin
 
 Usage: python3 tools/assets/kv_people_build.py <folder with the unpacked package> [name ...]     (needs numpy, Pillow)
 """
-import json, os, sys
+import json, os, re, sys, zlib
 import numpy as np
 from PIL import Image
 import hero_build as H
+import kv_face as F
 import match_people_build as M
 
 OUT = os.path.join(H.ROOT, "game", "kv", "people", "models")
@@ -25,7 +26,7 @@ SHAPES = {**H.SHAPES,
 PEOPLE = {
     "arjun": {**H.HEROES["male"], "height": 1.74, "age": 0.0, "outfit": "male_casualsuit03", "shoes": "shoes_shoes02", "hair": "hair_short04",
         "race": {"caucasian": .55, "african": .22, "asian": .23}, "body": {"averagemuscle-averageweight": .9, "maxmuscle-averageweight": .1}},
-    "meera": {**H.HEROES["female"], "height": 1.62, "age": 0.0, "outfit": "male_casualsuit03", "shoes": "shoes_shoes02", "hair": "hair_braid01",
+    "meera": {**H.HEROES["female"], "height": 1.62, "age": 0.0, "outfit": "male_casualsuit03", "shoes": "shoes_shoes02", "hair": "hair_culturalibre_hair_01",
         "body": {"averagemuscle-averageweight": 1.0}},
 }
 FEW = ("blink", "wince", "mouth_open", "smile")          # what a resident's face can do; heroes have all
@@ -44,20 +45,64 @@ def resident(name, sex, height, age, heavy, race, shape, hair, outfit, brows, mu
         "outfit": outfit, "shoes": shoes, "hair": hair, "parts": {"eyes": "eyes_high-poly", "brows": "eyebrows_eyebrow" + brows, "lashes": "eyelashes_eyelashes02" if sex == "male" else "eyelashes_eyelashes03"}}
 
 
+# What grows on the face and how it was slept: kv_face.py. beard: kind and number of cards, tash: number of cards.
+LOOKS = {
+    "arjun": {"stubble": .75, "lip": .8, "brow": 1.0, "tired": .7},
+    "meera": {"brow": .72, "arch": .5, "tired": .5},
+    "kale": {"stubble": .30, "tash": 220, "brow": 1.1, "tired": 1.0},
+    "farid": {"stubble": .8, "beard": ("full", 1000), "tash": 200, "brow": 1.2, "tired": .7},
+    "dsouza": {"brow": .62, "arch": .3, "tired": .9},
+    "javed": {"stubble": .95, "lip": .95, "brow": 1.3, "tired": .8},
+    "rukmini": {"brow": .75, "arch": .5, "tired": .6},
+    "sohan": {"stubble": .45, "tash": 230, "tash_wide": 1.12, "brow": 1.4, "tired": .9},
+    "sen": {"brow": .8, "arch": .3, "tired": .5},
+    "bharucha": {"stubble": .22, "tash": 180, "tash_wide": .82, "brow": 1.35, "tired": .8},
+    "gopi": {"stubble": .10, "lip": .55, "brow": 1.0, "tired": .5},
+    "p_ishan": {"stubble": .9, "lip": .9, "beard": ("full", 1250), "tash": 240, "brow": 1.25, "tired": .5},
+    "p_tara": {"brow": .8, "arch": .4, "tired": .4},
+    "p_dev": {"stubble": .35, "lip": .5, "brow": .95, "tired": .6},
+    "p_zoya": {"brow": .9, "arch": .4, "tired": .6},
+    "hari": {"stubble": .6, "beard": ("full", 1200), "tash": 260, "brow": 1.35, "tired": 1.0},
+}
+# No face is the same on both sides: a few of these, on one side only, drawn by lot from the name.
+CROOKED = [("eyes/%s-eye-corner2-down", .16), ("eyes/%s-eye-height2-decr", .22), ("eyes/%s-eye-bag-incr", .3), ("eyes/%s-eye-eyefold-angle-down", .3), ("cheek/%s-cheek-volume-incr", .22),
+    ("cheek/%s-cheek-bones-incr", .22), ("cheek/%s-cheek-trans-down", .22), ("ears/%s-ear-wing-incr", .3), ("ears/%s-ear-scale-incr", .2), ("eyes/%s-eye-push2-in", .2)]
+MIDDLE = [("nose/nose-trans-", .10), ("mouth/mouth-trans-", .10), ("head/head-angle-", .10)]
+
+
+def wear(name):
+    """The colours kv_body.gd gives this person: one place for both."""
+    line = re.search(r'^\t"%s": (\{.*)$' % name, open(os.path.join(H.ROOT, "game", "kv", "people", "kv_body.gd")).read(), re.M).group(1)
+    got = {k: tuple(float(x) for x in v.split(",")[:3]) for k, v in re.findall(r'"(\w+)": Color\(([^)]*)\)', line)}
+    got.setdefault("beard", got["dye"])
+    return got
+
+
 A = {"caucasian": .60, "african": .20, "asian": .20}
 B = {"caucasian": .50, "african": .32, "asian": .18}
 C = {"caucasian": .48, "african": .14, "asian": .38}
 resident("kale", "male", 1.63, .92, -.45, A, {"nose/nose-hump-incr": .5, "nose/nose-scale-vert-incr": .35, "head/head-rectangular": .3, "ears/l-ear-scale-incr": .5, "eyes/l-eye-bag-incr": .5, "cheek/l-cheek-volume-decr": .5, "neck/neck-trans-forward": .4}, "hair_short01", "male_casualsuit03", "010", kurta=.47)
 resident("farid", "male", 1.72, .62, .35, A, {"nose/nose-width2-incr": .4, "nose/nose-volume-incr": .3, "head/head-round": .35, "chin/chin-width-incr": .3, "mouth/mouth-angles-up": .3, "eyes/l-eye-corner2-down": .3, "eyebrows/eyebrows-trans-down": .2}, "hair_short04", "male_casualsuit03", "007")
-resident("dsouza", "female", 1.58, .82, .45, A, {"nose/nose-point-down": .4, "nose/nose-hump-incr": .2, "head/head-square": .3, "chin/chin-prominent-incr": .3, "mouth/mouth-angles-down": .35, "eyebrows/eyebrows-angle-up": .4, "cheek/l-cheek-volume-incr": .3}, "hair_elvs_reverse_french_braid_bun", "male_casualsuit03", "004", kurta=.40)
+resident("dsouza", "female", 1.58, .82, .45, A, {"nose/nose-point-down": .4, "nose/nose-hump-incr": .2, "head/head-square": .3, "chin/chin-prominent-incr": .3, "mouth/mouth-angles-down": .35, "eyebrows/eyebrows-angle-up": .4, "cheek/l-cheek-volume-incr": .3}, "hair_rehmanpolanski_hair_bun_brown", "male_casualsuit03", "004", kurta=.40)
 resident("javed", "male", 1.75, .38, .0, B, {"nose/nose-scale-vert-incr": .3, "nose/nose-width1-decr": .3, "head/head-invertedtriangular": .3, "chin/chin-jaw-drop-decr": .2, "cheek/l-cheek-bones-incr": .4, "eyes/l-eye-corner2-up": .25, "mouth/mouth-scale-horiz-incr": .25}, "hair_short01", "male_casualsuit05", "002", .3)
-resident("rukmini", "female", 1.60, .34, -.1, B, {"nose/nose-flaring-incr": .25, "nose/nose-scale-vert-decr": .2, "head/head-oval": .4, "cheek/l-cheek-bones-incr": .3, "mouth/mouth-lowerlip-volume-incr": .35, "eyes/l-eye-scale-incr": .3, "chin/chin-width-decr": .2}, "hair_rehmanpolanski_hair_bun_brown", "male_casualsuit03", "006", kurta=.44)
+resident("rukmini", "female", 1.60, .34, -.1, B, {"nose/nose-flaring-incr": .25, "nose/nose-scale-vert-decr": .2, "head/head-oval": .4, "cheek/l-cheek-bones-incr": .3, "mouth/mouth-lowerlip-volume-incr": .35, "eyes/l-eye-scale-incr": .3, "chin/chin-width-decr": .2}, "hair_long01", "male_casualsuit03", "006", kurta=.44)
 resident("sohan", "male", 1.78, .70, .1, B, {"nose/nose-width3-incr": .4, "nose/nose-volume-incr": .4, "head/head-square": .4, "chin/chin-height-incr": .3, "neck/neck-scale-horiz-incr": .3, "eyes/l-eye-bag-incr": .4, "eyebrows/eyebrows-trans-down": .3}, "hair_short01", "male_casualsuit01", "008", .4)
 resident("sen", "female", 1.69, .55, -.15, C, {"nose/nose-width2-decr": .3, "nose/nose-point-up": .2, "head/head-rectangular": .25, "cheek/l-cheek-bones-incr": .35, "eyes/l-eye-epicanthus-in": .2, "mouth/mouth-upperlip-volume-decr": .3, "forehead/forehead-scale-vert-incr": .25}, "hair_ponytail01", "male_casualsuit03", "005", kurta=.52)
 resident("bharucha", "male", 1.70, .68, .85, {"caucasian": .78, "african": .08, "asian": .14}, {"nose/nose-hump-incr": .7, "nose/nose-scale-depth-incr": .5, "nose/nose-point-down": .3, "head/head-fat-incr": .5, "neck/neck-double-incr": .6, "mouth/mouth-scale-horiz-decr": .2, "eyes/l-eye-height2-decr": .3}, "hair_short04", "male_casualsuit05", "012")
 resident("gopi", "male", 1.66, .16, -.55, B, {"nose/nose-point-width-incr": .3, "head/head-diamond": .35, "ears/l-ear-wing-incr": .5, "cheek/l-cheek-volume-decr": .4, "chin/chin-width-decr": .3, "eyes/l-eye-scale-incr": .3, "mouth/mouth-trans-forward": .2}, "hair_short04", "male_casualsuit01", "003")
 resident("hari", "male", 1.67, .88, -.2, {"caucasian": .44, "african": .36, "asian": .20}, {"nose/nose-width3-incr": .5, "nose/nose-curve-concave": .3, "head/head-triangular": .3, "chin/chin-prognathism-incr": .25, "mouth/mouth-lowerlip-ext-down": .3, "eyes/l-eye-height2-decr": .35, "forehead/forehead-trans-backward": .3}, "hair_short04", "male_casualsuit02", "009", .2)
 
+
+def player(name, sex, height, age, race, muscle, shape, hair):
+    """Somebody a player can be: the same clothes and as fine a face as arjun, another body."""
+    resident(name, sex, height, age, 0.0, race, shape, hair, "male_casualsuit03", "001", muscle)
+    PEOPLE[name]["few"] = False
+
+
+player("p_ishan", "male", 1.79, .12, B, .35, {"nose/nose-scale-horiz-incr": .3, "nose/nose-hump-incr": .25, "head/head-square": .35, "chin/chin-width-incr": .3, "mouth/mouth-lowerlip-volume-incr": .3, "eyes/l-eye-corner2-up": .2, "eyebrows/eyebrows-trans-down": .2}, "hair_short01")
+player("p_tara", "female", 1.67, .08, B, .15, {"nose/nose-flaring-incr": .2, "nose/nose-point-up": .2, "head/head-diamond": .35, "cheek/l-cheek-bones-incr": .4, "mouth/mouth-upperlip-volume-incr": .3, "eyes/l-eye-corner2-up": .3, "chin/chin-prominent-incr": .2}, "hair_ponytail01")
+player("p_dev", "male", 1.70, .22, A, .05, {"nose/nose-scale-vert-incr": .3, "nose/nose-point-width-decr": .3, "head/head-oval": .4, "cheek/l-cheek-volume-decr": .3, "chin/chin-height-incr": .25, "eyes/l-eye-eyefold-angle-down": .3, "ears/l-ear-wing-incr": .3}, "hair_short04")
+player("p_zoya", "female", 1.60, .18, A, .0, {"nose/nose-hump-incr": .3, "nose/nose-scale-vert-incr": .2, "head/head-round": .3, "cheek/l-cheek-volume-incr": .25, "mouth/mouth-scale-horiz-incr": .25, "eyes/l-eye-scale-incr": .3, "eyebrows/eyebrows-angle-up": .3}, "hair_rehmanpolanski_hair_bun_brown")
 
 def toes(meta):
     """All toes hang on the middle one."""
@@ -137,6 +182,11 @@ def build(src, name):
             T.add(pos, f"macrodetails/universal-{sex}-{years}-{b}", w * w_age)
     for t, w in h["shape"].items():
         T.add(pos, t, w)
+    lot = np.random.default_rng(zlib.crc32(name.encode()))
+    for i in lot.permutation(len(CROOKED))[:5]:
+        T.add(pos, CROOKED[i][0] % lot.choice(["l", "r"]), CROOKED[i][1] * lot.uniform(.5, 1.3))
+    for t, w in MIDDLE:
+        T.add(pos, t + lot.choice(["in", "out"]), w * lot.uniform(.3, 1.2))
     skin_v = a["regions"] != 255
     grow = h["height"] * 10 / np.ptp(pos[skin_v][:, 1])
     shaped = {}
@@ -213,6 +263,46 @@ def build(src, name):
     body = pos - nrm * (.09 * tuck * (W[:, trunk + [KEEP.index("neck01")]].sum(1) > .4))[:, None]
     parts.append(("body", body, W, vi, a["uvs"].reshape(-1, 2)[ui], tri, None, {s: q - pos for s, q in shaped.items()}))
 
+    # ---- the face (kv_face.py): the brows of the package give way to hairs that grow, shade and stubble go into the picture
+    look = {**LOOKS.get(name, {}), "sex": sex, "age": h["age"]}
+    colour = wear(name)
+    foot = pos[skin_v][:, 1].min()
+    unit = .1 * grow
+    face = F.Face(name, pos, fv[skin_v[fv].all(1)], fu[skin_v[fv].all(1)], a["uvs"].reshape(-1, 2), unit, foot)
+    metres = lambda p: (p - [0, foot, 0]) * unit
+    got = {n: (metres(p[vi]), uv, tri) for n, p, _, vi, uv, tri, *_ in parts}
+    mat = next(i for i in cat["hair"] if i["file"].endswith("/" + h["hair"] + ".pack"))["material"]
+    see = np.asarray(Image.open(os.path.join(src, "textures", mat["diffuse"])).convert("RGBA"))[..., 3] / 255.
+
+    def strands(t, w):
+        q = (got["hair"][1][got["hair"][2][t]] * w[..., None]).sum(1) % 1
+        return see[((1 - q[:, 1]) * (see.shape[0] - 1)).astype(int), (q[:, 0] * (see.shape[1] - 1)).astype(int)] > .42
+    hair_dots = face.dots(got["hair"][0], got["hair"][2], .0015, strands)
+    high = lambda n: got[n][2][(got[n][0][got[n][2]][:, :, 1] > face.p[face.tri][:, :, 1].min() - .02).all(1)]
+    block = np.concatenate([hair_dots, face.dots(face.p, face.tri), face.dots(got["cloth"][0], high("cloth")), face.dots(got["eyes"][0], got["eyes"][2])])
+    sky = np.ones(face.on.shape)
+    some = np.zeros_like(face.on)
+    some[::2, ::2] = face.on[::2, ::2]
+    sky[some] = face.shade(face.at[some], face.nat[some], block)
+    sky = np.repeat(np.repeat(sky[::2, ::2], 2, 0), 2, 1)[:sky.shape[0], :sky.shape[1]]
+    sky = np.where(face.on, F.blur(sky * face.on, 2) / np.maximum(F.blur(face.on.astype(float), 2), .05), 1)
+    hairy, way = face.near_hair(hair_dots)
+    moved = {s: (q - pos) * unit for s, q in shaped.items()}
+
+    def grown(part, g):
+        p, w, vi, uv, tri, nrm, morph = g
+        return part, p / unit + [0, foot, 0], w, vi, uv, tri, None, {s: d / unit for s, d in morph.items()}, nrm
+    parts = [p for p in parts if p[0] != "brows"] + [grown("brows", face.brows(look, W, moved))]
+    for part, g in (("beard", face.beard(look, W, moved)), ("edge", face.edge(hairy, way, W))):
+        if g:
+            parts.append(grown(part, g))
+    for i, p in enumerate(parts):
+        if p[0] == "eyes":                               # lids and brows shade the ball
+            q = metres(p[1])
+            nrm = H.normals(q, p[3][p[5]])
+            s = face.shade(q, nrm, face.dots(face.p, face.tri))[p[3]]
+            parts[i] = (*p[:6], np.stack([s, s, s, np.ones(len(s))], 1), p[7])
+
     sole = min(next(p for n, p, *_ in parts if n == "shoes")[:, 1].min(), pos[skin_v][:, 1].min())
     k = 0.1 * grow
     move = lambda p: (p - [0, sole, 0]) * k
@@ -227,10 +317,10 @@ def build(src, name):
     g.j["skins"].append({"joints": list(range(len(KEEP))), "skeleton": 0, "inverseBindMatrices": g.acc(ibm.reshape(-1, 16), "MAT4")})
     g.j["scenes"][0]["nodes"].append(0)
     total = 0
-    for part, p, w, vi, uv, tri, col, morph in parts:
+    for part, p, w, vi, uv, tri, col, morph, *own in parts:
         q = move(p)
         used, inv = np.unique(tri.reshape(-1), return_inverse=True)
-        n = H.normals(q, vi[tri])
+        n = own[0] if own else H.normals(q, vi[tri])
         at_p, tri2 = vi[used], inv.reshape(-1, 3)
         top = np.argsort(-w[at_p], axis=1)[:, :4]
         tw = np.take_along_axis(w[at_p], top, 1)
@@ -239,16 +329,16 @@ def build(src, name):
               "TEXCOORD_0": g.acc(np.stack([uv[used][:, 0], 1 - uv[used][:, 1]], 1).astype(np.float32), "VEC2", False, 34962),
               "JOINTS_0": g.acc(top.astype(np.uint8), "VEC4", False, 34962), "WEIGHTS_0": g.acc(tw.astype(np.float32), "VEC4", False, 34962)}
         if col is not None:
-            c4 = np.eye(3, 4)[col[used]] + [0, 0, 0, 1]
-            if out is not None:                          # blue and alpha: the way out (z, x) on the kurta's skirt, blue 0 = not a skirt
+            c4 = col[used] if col.ndim == 2 else np.eye(3, 4)[col[used]] + [0, 0, 0, 1]
+            if out is not None and part == "cloth":                          # blue and alpha: the way out (z, x) on the kurta's skirt, blue 0 = not a skirt
                 c4[:, 2:] = out[used]
             at["COLOR_0"] = g.acc(c4.astype(np.float32), "VEC4", False, 34962)
         pr = {"attributes": at, "indices": g.acc(tri2.reshape(-1).astype(np.uint32), "SCALAR", False, 34963), "material": len(g.j["materials"])}
-        g.j["materials"].append({"name": part, "doubleSided": part in ("hair", "brows", "lashes", "cloth")})
+        g.j["materials"].append({"name": part, "doubleSided": part in ("hair", "brows", "lashes", "cloth", "beard", "edge")})
         me = {"name": part, "primitives": [pr]}
         if morph:
             pr["targets"] = [{"POSITION": g.acc((d[at_p] * k).astype(np.float32), "VEC3", True),
-                "NORMAL": g.acc((H.normals(q + d * k, vi[tri])[at_p] - n[at_p]).astype(np.float32), "VEC3")} for d in morph.values()]
+                "NORMAL": g.acc((np.zeros((len(at_p), 3)) if own else H.normals(q + d * k, vi[tri])[at_p] - n[at_p]).astype(np.float32), "VEC3")} for d in morph.values()]
             me["extras"] = {"targetNames": list(morph)}
         g.j["meshes"].append(me)
         g.j["nodes"].append({"name": part, "mesh": len(g.j["meshes"]) - 1, "skin": 0})
@@ -261,17 +351,20 @@ def build(src, name):
     tex = lambda f: Image.open(os.path.join(src, "textures", f))
     skin = 0
     for f, w in h["skin"]:
-        im = lambda f: np.asarray(tex(f).convert("RGB").resize((1024, 1024), Image.LANCZOS), float)
+        im = lambda f: np.asarray(tex(f).convert("RGB"), float)
         years = lambda y: im(f.replace("young", y).replace("male2", "male"))
         k = h["age"] * 2                                 # young, middle, old: always the two nearest
         skin = skin + w * (im(f) * (1 - k) + (years("middleage") * k if k else 0) if k <= 1 else years("middleage") * (2 - k) + years("old") * (k - 1))
     grey = skin @ np.array([.30, .59, .11])
-    skin = skin + (grey[..., None] - skin) * .22 if h.get("few") else skin     # less orange
-    px = 512 if h.get("few") else 1024
-    Image.fromarray(np.clip(skin, 0, 255).astype(np.uint8)).resize((px, px), Image.LANCZOS).save(os.path.join(OUT, name + "_skin.jpg"), quality=92)
-    tex("eyes_blackbrown.png").convert("RGB").resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, "eyes.jpg"), quality=92)
-    for part, file, group, px in (("shoes", h["shoes"], "shoes", 512), ("hair", h["hair"], "hair", 512), ("brows", h["parts"]["brows"], "eyebrows", 256),
-            ("lashes", h["parts"]["lashes"], "eyelashes", 256)):
+    skin = skin + (grey[..., None] - skin) * .20                                # less orange
+    skin = face.paint(skin, colour["dye"], colour["beard"], look, sky, hairy, h.get("few"))
+    im = Image.fromarray(skin.astype(np.uint8))
+    px = 384 if h.get("few") else 768
+    im.resize((px, px), Image.LANCZOS).save(os.path.join(OUT, name + "_skin.jpg"), quality=90)
+    im.crop([int(c * F.N) for c in F.FACE]).resize((576, 768) if h.get("few") else (768, 1024), Image.LANCZOS).save(os.path.join(OUT, name + "_face.jpg"), quality=92)
+    F.tufts(os.path.join(OUT, "tufts.png"))
+    tex("eyes_brown.png").convert("RGB").resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, "eyes.jpg"), quality=92)
+    for part, file, group, px in (("shoes", h["shoes"], "shoes", 512), ("hair", h["hair"], "hair", 512), ("lashes", h["parts"]["lashes"], "eyelashes", 256)):
         mat = next(i for i in cat[group] if i["file"].endswith("/" + file + ".pack"))["material"]
         im = tex(mat["diffuse"])
         im.thumbnail((px, px), Image.LANCZOS)

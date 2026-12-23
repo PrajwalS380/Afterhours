@@ -7,6 +7,7 @@ const LATE := 6.0                         ## ticks
 const NEAR_ENOUGH := 0.05                 ## m
 const AGAIN := 3                          ## each command is sent this often: one lost packet does no harm
 const GONE := 15                          ## ticks without news: out of sight
+const ANSWER_MS := 6000
 const FORGET := 300                       ## ticks until their body is given back
 
 signal joined
@@ -28,6 +29,8 @@ var snapshots := 0
 var _show := 0.0
 var _past: Array = []                     ## [{c, at, move}] not yet confirmed
 var _send: Array = []
+var _asked := 0
+var _answers := {}                       ## number → what the server said
 var _news := {}                          ## the last snapshot, until the next tick
 
 
@@ -49,6 +52,19 @@ func wake(at: Vector3, yaw: float) -> void:
 	NetService.send_event_to_server({"type": "wake", "at": at, "yaw": yaw})
 
 
+## Asks the server something about your case and waits for the answer. {"lost": true} when none came.
+func request(what: String, payload := {}) -> Dictionary:
+	_asked += 1
+	var n := _asked
+	NetService.send_event_to_server({"type": "case", "n": n, "what": what, "p": payload})
+	var until := Time.get_ticks_msec() + ANSWER_MS
+	while is_inside_tree() and not _answers.has(n) and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	var r: Dictionary = _answers.get(n, {"lost": true})
+	_answers.erase(n)
+	return r
+
+
 func _event(_peer: int, e: Dictionary) -> void:
 	match e.get("type"):
 		"night":
@@ -58,6 +74,9 @@ func _event(_peer: int, e: Dictionary) -> void:
 			_past.clear()
 			walker.place(e.at, e.yaw)
 			joined.emit()
+		"case":
+			if int(e.get("n", 0)) > _asked - 8 and e.get("r") is Dictionary:
+				_answers[int(e.n)] = e.r
 		"full":
 			full.emit()
 

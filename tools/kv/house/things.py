@@ -414,8 +414,9 @@ def glass_case(s, o, d):
 def dial(s, at, r, hour=9, minute=10):
     """A clock face that looks along z."""
     x, y, z = at
-    s.pen(BRASS, METAL).turned([(0, r + 0.012), (0.012, r + 0.012), (0.016, r), (0.008, r)], 14, at, "z", False)
-    s.pen(BONE, GLAZE, 0, 0.35).turned([(0.0084, r), (0.0085, r)], 14, at, "z")
+    n = 10 if r < 0.07 else 14
+    s.pen(BRASS, METAL).turned([(0, r + 0.012), (0.012, r + 0.012), (0.016, r), (0.008, r)], n, at, "z", False)
+    s.pen(BONE, GLAZE, 0, 0.35).turned([(0.0084, r), (0.0085, r)], n, at, "z")
     s.pen(BLACK, MATT)
     for k in range(12):
         a, l = 2 * pi * k / 12, 0.78 if k % 3 else 0.68
@@ -596,12 +597,12 @@ def lock(s, o, d):
 
 
 def alarm_clock(s, o, d):
-    s.pen(o.get("colour", GREEN), PAINT).turned([(0, 0.05), (0.01, 0.055), (0.05, 0.055)], 16, (0, 0.065, 0), "z")
+    s.pen(o.get("colour", GREEN), PAINT).turned([(0, 0.05), (0.01, 0.055), (0.05, 0.055)], 10, (0, 0.065, 0), "z")
     dial(s, (0, 0.065, 0.05), 0.045, int(d.roll() * 12), int(d.roll() * 60))
     s.pen(BRASS, METAL)
     for x in (-0.03, 0.03):
-        s.turned([(0, 0.02), (0.012, 0.014), (0.016, 0.0)], 8, (x, 0.12, 0.025))
-        s.rod([(x, 0, 0.03), (x * 0.8, 0.025, 0.028)], 0.004, 4)
+        s.turned([(0, 0.02), (0.012, 0.014), (0.016, 0.0)], 5, (x, 0.12, 0.025))
+        s.rod([(x, 0, 0.03), (x * 0.8, 0.025, 0.028)], 0.004, 3)
 
 
 def lamp_arm(s, o, d):
@@ -737,14 +738,14 @@ def hooks(s, o, d):
     s.pen(IRON, METAL)
     for k in range(n):
         x = -w / 2 + 0.07 + 0.14 * k
-        s.rod([(x, 0.0, 0.018), (x, 0.0, 0.06), (x, 0.025, 0.07)], 0.004, 4)
+        s.rod([(x, 0.0, 0.018), (x, 0.0, 0.06), (x, 0.025, 0.07)], 0.004, 3)
 
 
 def coat(s, o, d):
     c = o.get("colour", (52, 56, 66))
     s.pen(c, CLOTH, o.get("pattern", 0)).hung(0.46, 0.95, 0.0, 0.085, 3, 0.022, 0.55)
     for x in (-0.2, 0.2):
-        s.turned([(-0.62, 0.05), (-0.3, 0.056), (-0.06, 0.05), (-0.02, 0.02)], 8, (x, 0, 0.09), "y")
+        s.turned([(-0.62, 0.05), (-0.3, 0.056), (-0.06, 0.05), (-0.02, 0.02)], 6, (x, 0, 0.09), "y")
 
 
 def towel(s, o, d):

@@ -87,3 +87,24 @@ func test_coats_go_on_and_off() -> void:
 func test_the_figure_of_the_past_wears_none() -> void:
 	await get_tree().process_frame
 	assert_true("b.put_on(Color(0, 0, 0, 0))" in FileAccess.get_file_as_string("res://game/kv/play/kv_past.gd"), "a coat would say who it was")
+
+
+func test_everybody_a_player_can_be() -> void:
+	var tall := {}
+	for who: String in KvBody.PLAYERS:
+		assert_true(ResourceLoader.exists(KvBody.DIR + who + "_face.jpg"), who + " has a face of their own")
+	var b := KvBody.new()
+	b.steps.ground = func(_p: Vector3) -> Dictionary: return {"y": 0.0, "n": Vector3.UP}
+	add_child(b)
+	b.place(Vector3(2, 0, 3), 0.7)
+	for who: String in KvBody.PLAYERS:
+		b.become(who)
+		b.put_on(KvOther.coat_of(3))
+		for k in 5:
+			b.move(1.0 / 30, Vector3(2, 0, 3), 0.7, Vector3.ZERO)
+		assert_true(b.coat != null and b.coat.points[5].is_finite(), who + " wears a coat")
+		tall[snappedf(b.bone_at("head").y, 0.005)] = true
+		assert_true(b.bone_at("head").distance_to(Vector3(2, 1.5, 3)) < 0.3, who + " stands where the last one stood")
+	assert_true(tall.size() >= 5, "bodies differ: %s" % [tall.keys()])
+	assert_eq(KvOther.who_is(1), KvOther.who_is(1 + KvBody.PLAYERS.size()), "the seat decides")
+	b.queue_free()
