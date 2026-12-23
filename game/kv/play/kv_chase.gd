@@ -120,6 +120,7 @@ func _run() -> void:
 		r.ways = night.walker.ways
 		r.trail = trail
 		add_child(r)
+		night.steps.listen(r.who, r.look, r.limbs)
 		r.place(Vector3(x, night.lane.plan.street(x) + 0.05, 0.4 * side), PI / 2 if x > me.x else -PI / 2)
 		runners.append(r)
 		night.folk.elsewhere[ids[i]] = r

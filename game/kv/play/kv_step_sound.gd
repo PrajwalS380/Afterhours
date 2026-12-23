@@ -24,6 +24,15 @@ const SOUND := {
 	"grating": [120.0, 0.26, 40.0, 0.44, 0.06, 0.0, [[642.0, 12.0, 0.15], [1123.0, 15.0, 0.15], [1894.0, 20.0, 0.11], [2760.0, 27.0, 0.08]]],
 }
 
+## What hands and feet meet when they climb, and the body when it lands.
+const TOUCH := {
+	"pipe": [96.0, 0.16, 38.0, 0.26, 0.10, 0.0, [[418.0, 11.0, 0.22], [967.0, 16.0, 0.16], [1530.0, 24.0, 0.09]]],
+	"rung": [122.0, 0.22, 44.0, 0.34, 0.06, 0.0, [[583.0, 17.0, 0.16], [1290.0, 24.0, 0.12], [2140.0, 34.0, 0.07]]],
+	"edge": [88.0, 0.30, 40.0, 0.30, 0.42, 0.0, []],
+	"body": [58.0, 0.85, 17.0, 0.34, 0.30, 0.0, [[96.0, 20.0, 0.22]]],
+}
+const TOUCH_DB := {"pipe": 60.0, "rung": 58.0, "edge": 52.0, "body": 66.0}
+
 static var _bank := {}                    ## surface → [streams]. Made once for the whole app
 static var _task := -1
 
@@ -59,6 +68,7 @@ func _ready() -> void:
 		if m.data.get("what", "") == "under_floor":
 			_boards.append(m.at.origin)
 	walker.look.steps.stepped.connect(func(_f: int, at: Vector3, weight: float) -> void: _step("", at, weight * (1.0 - 0.65 * walker.look.crouch)))
+	walker.limbs.touched.connect(_touch.bind(""))
 	folk.stepped.connect(_step)
 	if _task < 0 and _bank.is_empty():
 		_task = WorkerThreadPool.add_task(_make_all, false, "steps")
@@ -71,7 +81,7 @@ func _exit_tree() -> void:
 
 
 static func ready_now() -> bool:
-	return _bank.size() == SOUND.size()
+	return _bank.size() == SOUND.size() + TOUCH.size()
 
 
 func _process(dt: float) -> void:
@@ -101,8 +111,11 @@ func _step(who: String, at: Vector3, weight: float) -> void:
 	var far := at.distance_to(ear)
 	if far > FAR:
 		return
-	var kind := surface(at)
-	var loud := float(_db[kind].step_db)
+	_play(who, surface(at), at, weight, far, ear)
+
+
+func _play(who: String, kind: String, at: Vector3, weight: float, far: float, ear: Vector3) -> void:
+	var loud := float(_db[kind].step_db) if _db.has(kind) else float(TOUCH_DB[kind])
 	var db := (loud - 56.0) * 0.6 + linear_to_db(clampf(weight, 0.05, 1.5)) - (4.0 if who == "" else 0.0)
 	var dull := false
 	if who != "" and far > 1.5:
@@ -121,11 +134,33 @@ func _step(who: String, at: Vector3, weight: float) -> void:
 	v.play()
 
 
+## Somebody who isn't in the timetable (a hunter): their feet and their holds.
+func listen(who: String, look: KvBody, limbs: KvLimbs) -> void:
+	look.steps.stepped.connect(func(_f: int, at: Vector3, weight: float) -> void: _step(who, at, weight))
+	limbs.touched.connect(_touch.bind(who))
+
+
+## Climbing, leaping, landing: the hold itself, or the ground with a body's weight on it.
+func _touch(what: String, at: Vector3, weight: float, who: String) -> void:
+	var ear := walker.eye.global_position
+	var far := at.distance_to(ear)
+	if far > FAR:
+		return
+	match what:
+		"leap":
+			_step(who, at, weight)
+		"land":
+			_step(who, at, weight)
+			_play(who, "body", at, weight * 0.8, far, ear)
+		_:
+			_play(who, what, at, weight, far, ear)
+
+
 # ---------------------------------------------------------------- making them
 
 static func _make_all() -> void:
 	var all := {}
-	for kind: String in SOUND:
+	for kind: String in SOUND.keys() + TOUCH.keys():
 		var takes := []
 		for i in TAKES:
 			takes.append(make(kind, i))
@@ -135,7 +170,7 @@ static func _make_all() -> void:
 
 ## Heel, then the ball of the foot, then the sole's scrape. Wood answers, iron rings, water flies.
 static func make(kind: String, take: int) -> AudioStreamWAV:
-	var s: Array = SOUND[kind]
+	var s: Array = SOUND[kind] if SOUND.has(kind) else TOUCH[kind]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(kind) + take * 77
 	var gap := rng.randf_range(0.060, 0.092)

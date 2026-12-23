@@ -5,10 +5,16 @@ extends RefCounted
 
 const RUNG := 0.28
 
+## Something is touched so that you hear it: pipe, rung, edge, leap (the push), land. `weight` as for a step.
+signal touched(what: String, at: Vector3, weight: float)
+
 var off := 0.0                           ## 0…1, how much this is shown instead of walking
 var _hands: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _soles: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _kind := ""
+var _holds := [0, 0, 0, 0]                 ## which hold each hand and foot is on
+var _from_y := 0.0
+var _heard := ""
 
 
 ## true while the body faces the way given by facing(), not the way it walks.
@@ -35,6 +41,7 @@ func update(b: PlayerBody, look: KvBody, at: Vector3, dt: float) -> void:
 	var on := busy(b)
 	off = move_toward(off, 1.0 if on else 0.0, dt * (7.0 if on else 5.0))
 	look.off_ground = off
+	_hear(b, at)
 	if not on:
 		if off <= 0.0 and _kind != "":
 			_kind = ""
@@ -89,6 +96,31 @@ func update(b: PlayerBody, look: KvBody, at: Vector3, dt: float) -> void:
 	look.reach_k = [off, off]
 	look.grip = move_toward(look.grip, closed, dt * 5.0)
 	look.foot_at = _soles.duplicate()
+
+
+## Says when a limb arrives. A landing is louder the deeper it was.
+func _hear(b: PlayerBody, at: Vector3) -> void:
+	var now := "hold" if b.is_climbing() else b.way_now if b.is_mantling() else ""
+	if now != _heard:
+		if now in ["jump", "drop"]:
+			_from_y = at.y
+			touched.emit("leap", at, 0.9)
+		elif now in ["over", "window", "down"]:
+			touched.emit("edge", at + Vector3.UP * 0.9, 0.7)
+		if _heard in ["jump", "drop"]:
+			touched.emit("land", at, clampf(1.1 + 0.25 * (_from_y - at.y), 0.9, 1.5))
+		_heard = now
+	if now != "hold":
+		return
+	var l: Array = b._ladder
+	var kind: String = l[3] if l.size() > 3 else "ladder"
+	var step := RUNG * 2.0 if kind == "ladder" else 0.52
+	for i in 4:
+		var near := at.y + (1.45 if i < 2 else 0.28)
+		var n := floori((near - (l[0] as Vector3).y) / step + (0.0 if i in [0, 3] else 0.5))
+		if n != _holds[i]:
+			_holds[i] = n
+			touched.emit("pipe" if kind == "pipe" else "rung", Vector3(l[0].x, near, l[0].z), 0.45 if i < 2 else 0.8)
 
 
 ## The place one limb holds on a pipe or ladder: it stays, then moves on by two steps while the other one carries.

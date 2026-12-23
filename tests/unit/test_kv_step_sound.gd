@@ -55,3 +55,38 @@ func test_the_lane_underfoot() -> void:
 	s._step("sohan", street + Vector3(60, 0, 0), 0.6)
 	assert_eq(s.last, was, "too far to hear")
 	n.free()
+
+
+func test_climbing_and_landing_are_heard() -> void:
+	await get_tree().process_frame
+	for kind: String in KvStepSound.TOUCH:
+		var w := KvStepSound.make(kind, 0)
+		var top := 0
+		for i in w.data.size() >> 1:
+			top = maxi(top, absi(w.data.decode_s16(i * 2)))
+		assert_true(top > 4000 and top < 32000, "%s: %d" % [kind, top])
+	var n := KvNight.new()
+	n.corner.file = "user://test_kv_corner4.json"
+	get_tree().root.add_child(n)
+	for i in 5:
+		await get_tree().physics_frame
+	var heard := {}
+	n.walker.limbs.touched.connect(func(what: String, _at: Vector3, weight: float) -> void: heard[what] = [int(heard.get(what, [0])[0]) + 1, weight])
+	var r: Dictionary = n.lane.plan.data.heights
+	n.walker.place(Vector3(36.5, 3.03, -11.15), PI)          # the ladder in the back court
+	n.walker.screen.move = Vector2(0, 1)
+	for i in 90:
+		await get_tree().process_frame
+		await get_tree().physics_frame
+	assert_true(heard.get("rung", [0])[0] >= 6, "rungs: %s" % heard)
+	n.walker.screen.move = Vector2.ZERO
+	n.walker.place(Vector3(46.5, r.S5 + 0.03, 4.6), -PI / 2)  # and a leap over a gap
+	for i in 8:
+		await get_tree().physics_frame
+	n.walker.leap()
+	for i in 60:
+		await get_tree().process_frame
+		await get_tree().physics_frame
+	assert_eq(heard.get("leap", [0])[0], 1, "one push: %s" % heard)
+	assert_eq(heard.get("land", [0])[0], 1, "one landing: %s" % heard)
+	n.free()
