@@ -5,10 +5,10 @@ extends Node3D
 ## the chest turns against the hips, the arms swing against the legs, the head stays level and the eyes wander.
 ## Put the node anywhere: every tick call move(). It draws; PlayerBody decides where the person is.
 
-const DIR := "res://game/kv/body/people/"
-const SkinShader := preload("res://game/kv/body/kv_skin.gdshader")
-const ClothShader := preload("res://game/kv/body/kv_cloth.gdshader")
-const HairShader := preload("res://game/kv/body/kv_hair.gdshader")
+const DIR := "res://game/kv/people/models/"
+const SkinShader := preload("res://game/kv/people/kv_skin.gdshader")
+const ClothShader := preload("res://game/kv/people/kv_cloth.gdshader")
+const HairShader := preload("res://game/kv/people/kv_hair.gdshader")
 const WEAR := {
 	"arjun": {"tone": Color(0.90, 0.80, 0.73), "dye": Color(0.13, 0.10, 0.085), "hair": "hair_short04", "brows": "eyebrows_eyebrow001", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.36, 0.42, 0.42), "trousers": Color(0.24, 0.21, 0.19)},
 	"meera": {"tone": Color(0.90, 0.81, 0.74), "dye": Color(0.12, 0.09, 0.08), "hair": "hair_braid01", "brows": "eyebrows_eyebrow006", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.50, 0.28, 0.20), "trousers": Color(0.20, 0.21, 0.25)},

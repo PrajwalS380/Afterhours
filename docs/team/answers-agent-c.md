@@ -33,7 +33,8 @@ From the Lead. All 26 were fair and most were mistakes in the plan. The chapters
 | 25 | The vehicle gets its near version only within 3 m. There and inside it, your gun has 10k on middle phones. The script checks all 14 vehicles | 50 |
 | 26 | Mamba is **Bagula**, Chawl Rattler is **Khatmal**, Baaz is **Gainda** | 11, 14, 50 |
 | 27 | Right, two fields with one name can't work. The inner one is `what` in contract 1 now, as you did it (version 3) | contract 1 |
+| 28 | **How stairs, kerbs and door sills are touched** (from the Lead, nobody asked): two shapes. A smooth, unseen ramp for the body on collision layer 1, touching the front edges of the treads. The true treads on layer 5, only for feet. Example you can copy: `game/kv/play/kv_grey_lane.gd`. Walls, floors and roofs: layer 1 only | 46 |
 
 **The dark line where wall meets floor:** right, 20 cm is too coarse. A second stored value along inner edges, 2.5 cm steps, gone after 25 cm. It's part of K-02 (chapter 49).
 
-New questions go into `docs/team/questions-agent-c.md`, numbered from 28.
+New questions go into `docs/team/questions-agent-c.md`, numbered from 29.

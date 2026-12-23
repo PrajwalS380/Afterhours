@@ -1,0 +1,120 @@
+extends "res://tests/test_case.gd"
+## The joined walker: thumb → body → feet → camera, on a slope, real steps and at a wall.
+
+var _lane: KvGreyLane
+var _w: KvWalker
+
+
+func _start(at := Vector3(0, 0.02, 3)) -> void:
+	await _tree().process_frame                # the very first test runs while the tree is still being built
+	_lane = KvGreyLane.new()
+	_tree().root.add_child(_lane)
+	_w = KvWalker.new()
+	_w.position = at
+	_tree().root.add_child(_w)
+	for i in 5:
+		await _tree().physics_frame
+
+
+func _stop() -> void:
+	_w.free()
+	_lane.free()
+
+
+func _tree() -> SceneTree:
+	return Engine.get_main_loop()
+
+
+func _go(move: Vector2, s: float, sprint := false) -> void:
+	_w.screen.move = move
+	_w.screen.sprinting = sprint
+	for i in int(s * 30.0):
+		await _tree().physics_frame
+
+
+func test_the_thumb_sets_the_pace() -> void:
+	var p := KvPace.new()
+	assert_near(p.speed(0.0, false, 0, 0.03), 0.0, 0.001, "still")
+	assert_near(p.speed(0.55, false, 0, 0.03), 1.6, 0.001, "half: a walk")
+	assert_near(p.speed(1.0, false, 0, 0.03), 3.4, 0.001, "all the way: a jog")
+	assert_true(p.speed(1.0, false, PlayerBody.Stance.CROUCH, 0.03) <= KvPace.CROUCH, "low is slow")
+	p.load_kg = 25.0
+	assert_near(p.speed(1.0, false, 0, 0.03), 3.4 * 0.7, 0.01, "a heavy bag")
+	p.load_kg = 30.0
+	assert_true(p.speed(1.0, true, 0, 0.03) < 3.0, "nobody sprints with 30 kg")
+
+
+func test_breath_runs_out_and_returns() -> void:
+	var p := KvPace.new()
+	var t := 0.0
+	while p.speed(1.0, true, 0, 0.1) > 3.5 and t < 30.0:
+		t += 0.1
+	assert_near(t, KvPace.SPRINT_S, 0.3, "nine seconds")
+	assert_true(p.speed(1.0, true, 0, 0.1) < 3.5, "no stutter: first rest a little")
+	for i in 40:
+		p.speed(0.0, false, 0, 0.1)
+	assert_true(p.speed(1.0, true, 0, 0.1) > 4.0, "again")
+
+
+func test_up_the_lane_to_the_landing() -> void:
+	await _start()
+	assert_near(_w.body.global_position.y, 0.0, 0.03, "on the ground")
+	var worst := 0.0
+	var was := _w.body.global_position.y
+	_w.screen.move = Vector2(0, 0.55)
+	for i in 30 * 16:
+		await _tree().physics_frame
+		worst = maxf(worst, absf(_w.body.global_position.y - was))
+		was = _w.body.global_position.y
+	var top := 1.0 + KvGreyLane.STEPS * KvGreyLane.RISE
+	assert_near(_w.body.global_position.y, top, 0.05, "up the slope and the stairs")
+	assert_true(worst < 0.06, "the body rises smoothly, at most %.3f m a tick" % worst)
+	for side: String in ["L", "R"]:
+		var foot := _w.look.bone_at("foot_" + side)
+		assert_true(foot.y > top - 0.03, "foot %s stands on the landing, not in it: %.2f" % [side, foot.y - top])
+	_stop()
+
+
+func test_feet_find_the_real_treads() -> void:
+	await _start(Vector3(0, 1.0 + 3 * KvGreyLane.RISE + 0.05, KvGreyLane.STAIR_Z - 3.0 * KvGreyLane.GO))
+	var at := Vector3(0, 2.0, KvGreyLane.STAIR_Z - 2.5 * KvGreyLane.GO)
+	var g: Dictionary = _w._ground(at)
+	assert_near(float(g.get("y", -9.0)), 1.0 + 3 * KvGreyLane.RISE, 0.001, "the third tread, not the ramp")
+	assert_near((g.n as Vector3).y, 1.0, 0.001, "and it's flat")
+	_stop()
+
+
+func test_turning_into_the_way() -> void:
+	await _start()
+	await _go(Vector2(-1, 0), 1.2)
+	var v := _w.body.velocity
+	assert_true(v.x < -2.5, "to the left")
+	assert_near(absf(angle_difference(_w.facing, atan2(v.x, v.z))), 0.0, 0.1, "the chest follows")
+	await _go(Vector2.ZERO, 1.0)
+	assert_near(_w.body.horizontal_speed(), 0.0, 0.01, "stands")
+	_stop()
+
+
+func test_camera_never_in_a_wall() -> void:
+	await _start(Vector3(3.6, 0.02, 0))
+	for step in 24:
+		_w.eye.yaw = TAU * step / 24.0
+		await _go(Vector2.ZERO, 0.3)
+		assert_true(_w.eye.global_position.x < 4.0 - 0.1, "at %d°: %.2f" % [step * 15, _w.eye.global_position.x])
+		assert_true(_w.eye.global_position.y > 0.1, "and above the ground")
+	_stop()
+
+
+func test_one_button_near_things() -> void:
+	await _start()
+	var got := []
+	_w.options = func() -> Array: return [KvOptions.of_mark({"id": "tap1", "kind": "water", "what": "tap"}, Vector3(0, 1, 1.5))]
+	_w.screen.hand.done.connect(func(o: Dictionary) -> void: got.append(o.id))
+	assert_true(_w.screen.hand.chosen.is_empty(), "too far")
+	await _go(Vector2(0, 0.55), 0.8)
+	await _go(Vector2.ZERO, 0.5)
+	assert_eq(_w.screen.hand.chosen.get("verb", ""), "drink", "near")
+	_w.screen.hand.press()
+	await _go(Vector2.ZERO, 1.2)
+	assert_eq(got, ["tap1"], "held long enough")
+	_stop()

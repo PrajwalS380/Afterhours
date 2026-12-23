@@ -3,7 +3,7 @@
 
 The same bones as the intro people plus toes, so a foot can roll over its ball. Faces are our own mixes. The clothes
 are plain cloth: prints, stripes and marks are left out, the picture keeps only folds and seams, and the vertex colour
-says what takes the shirt colour (red) and the trouser colour (green). Everything goes to game/kv/body/people/.
+says what takes the shirt colour (red) and the trouser colour (green). Everything goes to game/kv/people/models/.
 
 Usage: python3 tools/assets/kv_people_build.py <folder with the unpacked package> [name ...]     (needs numpy, Pillow)
 """
@@ -13,7 +13,7 @@ from PIL import Image
 import hero_build as H
 import match_people_build as M
 
-OUT = os.path.join(H.ROOT, "game", "kv", "body", "people")
+OUT = os.path.join(H.ROOT, "game", "kv", "people", "models")
 U = H.UNITS
 TOE = "toe3-1."
 KEEP = H.KEEP + [TOE + s for s in "LR"]

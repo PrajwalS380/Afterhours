@@ -23,7 +23,7 @@ Each pass reads the result of the one before, and each can be run and looked at 
 | 1 Plot | Outline, floor levels, party walls | Ground floor 0.45 m above the street, 0.6–0.9 near the harbour | A living floor lies under the flood line |
 | 2 Plan | Rooms, doors, stairs | Room 6 m² or more, 2.4 m or wider. Every room reaches two ways out by at most 3 doors | A room has no door, or no reason |
 | 3 Frame | Walls, posts, beams, joists | Brick 230 mm outside, 115 mm inside. Timber beam depth at least span ÷ 20. Joists each 40 cm. Concrete beam at least span ÷ 15 | A load has no path to the ground |
-| 4 Stairs | Steps, landing, rail | Rise 160–190 mm, going 230–300 mm, 2.0 m above the head, width 0.8 m or more | One step differs by over 5 mm, unless it's an old stair on purpose |
+| 4 Stairs | Steps, landing, rail | Rise 160–190 mm, going 230–300 mm, 2.0 m above the head, width 0.8 m or more. Two touch shapes: a smooth ramp for the body (layer 1), the true treads for the feet (layer 5) | One step differs by over 5 mm, unless it's an old stair on purpose |
 | 5 Openings | Doors, windows, lintels, sills | Door 0.75–1.0 × 2.0–2.1 m. Lintel sits 150 mm into the wall on both sides. Window sill 0.9 m | An opening cuts a post |
 | 6 Roof | Flat with fall, or tin on rafters | Flat roof falls 1 in 60 to a spout. Tin sheets overlap 15 cm, one wave and a half to the side | Rain stands or leaves nowhere |
 | 7 Services | Meter, wires, tubes, taps, tank, drains | Every lamp to a meter, every tap to a tank above it, every drain down | A wire ends in the air |

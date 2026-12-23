@@ -62,6 +62,7 @@ var fists_up := true                  ## false: hands down until a punch or guar
 var outfit := {}                      ## {jacket: Color, trousers: Color} over the avatar (DR-061 jumpsuits and uniforms)
 var is_bot := false                  ## bots never take part in social features (MM-003, LC rules)
 var vitals := Vitals.new()
+var pace: KvPace                     ## Kaalvansh: how fast people walk there (null = the match speeds). It also brings its own look, KvBody
 var inventory := Inventory.new()
 var using_med := ""                  ## med being applied right now ("" = none)
 var use_left := 0.0                  ## s left on the current med
@@ -169,6 +170,9 @@ func _setup_visuals() -> void:
 		if part != _squash and part is MeshInstance3D:
 			part.reparent(_squash, false)
 	set_own_view(_own_view)
+	if pace:
+		_squash.visible = false
+		return
 	if DisplayServer.get_name() == "headless":
 		return
 	_build_human()
@@ -412,6 +416,10 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		is_sprinting = is_sprinting and melee.free_to_act() and not melee.blocking
 
 	var accel := Tuning.GROUND_ACCEL if on_floor else Tuning.AIR_ACCEL
+	if pace:
+		speed = pace.speed(cmd.move.length(), is_sprinting, stance, 0.0 if replaying else dt)
+		wish = wish.normalized()
+		accel = pace.accel(horizontal_speed(), speed) if on_floor else Tuning.AIR_ACCEL
 	var target_velocity := wish * speed
 	if push != Vector3.ZERO:
 		target_velocity = push
