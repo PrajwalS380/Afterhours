@@ -25,6 +25,9 @@ var machines: Array[KvMachine] = []    ## what stands about: hand carts, bicycle
 var houses := {}                       ## id → KvHouse, when dressed: what you see of it. Bodies touch the plan's blocks
 var room: KvRoom                       ## 3-A, when dressed
 var roofs: KvRoofs                     ## aerials, pipes, ladders, the plank, your dry corner, when dressed (K-18)
+var clocks: KvClocks                   ## Baba Kale's sixty, when dressed (K-20)
+var court: KvCourt                     ## Farid's tarpaulin and fire, when dressed (K-20)
+var telephone: KvTelephone             ## in the stair hall of N3, when dressed (K-20)
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
 var _house_lamps: Array[OmniLight3D] = []
 var bulb := 1.0                        ## 0…1: how much power the bulbs of the house you're in get
@@ -61,6 +64,12 @@ func _ready() -> void:
 		roofs = KvRoofs.new()
 		roofs.setup(self)
 		add_child(roofs)
+		clocks = KvClocks.new()
+		court = KvCourt.new()
+		telephone = KvTelephone.new()
+		for n: Node in [clocks, court, telephone]:
+			n.setup(self)
+			add_child(n)
 	else:
 		for h in plan.holds:
 			_hold(h)
@@ -121,7 +130,7 @@ func _made(list: Array) -> Array:
 	var out := []
 	var gap := KvTramLine.opening()
 	for b: KvLanePlan.Block in list:
-		if b.name == "hand cart" or b.name in KvRoofs.STANDS_IN:
+		if b.name == "hand cart" or b.name in KvRoofs.STANDS_IN or b.name in KvCourt.STANDS_IN:
 			continue
 		if b.name == "tram street end":
 			out.append(_cut(b, -INF, gap.x))
@@ -204,6 +213,10 @@ func look_from(eye: Vector3) -> void:
 			near = id
 	if roofs:
 		roofs.look_from(eye)
+	if clocks:
+		clocks.look_from(eye)
+		court.look_from(eye)
+		telephone.look_from(eye)
 	if lamps:
 		_light_house(near)
 

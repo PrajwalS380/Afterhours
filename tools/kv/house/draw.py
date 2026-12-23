@@ -840,7 +840,8 @@ def glb(b):
             if part[1]:
                 nodes.append((name if name == "far" else "%s_%d%s" % (name, k % n, "_back" if k >= n else ""), {"sheet": part}))
     if "person" in b:
-        list_, rooms = b["person"]["things"], b["person"]["rooms"]
+        alive = b["input"].get("alive", ())              # these move, so the game draws them itself (KvClocks)
+        list_, rooms = [t for t in b["person"]["things"] if t["what"] not in alive or b["person"]["rooms"][t["room"]].r["floor"]], b["person"]["rooms"]
         jars = [t for t in b.get("loose", []) if t["at"][1] < 1.2]      # what stands on the outer shelf is small too
         on = lambda t, fl: rooms[t["room"]].r["floor"] == fl
         for fl in range(b["plot"]["storeys"]):           # floor by floor: a phone draws the one you are on
