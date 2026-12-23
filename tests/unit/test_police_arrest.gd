@@ -251,19 +251,21 @@ func test_a_cuffed_suspect_goes_round_the_corner_like_the_officer() -> void:
 	var house := StaticBody3D.new()
 	var c := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(12, 4, 12)
+	box.size = Vector3(18, 4, 0.5)
 	c.shape = box
 	house.add_child(c)
 	add_child(house)
-	house.position = Vector3(8, 2, 8)              # its corner lies at (2, 2)
-	var o := _body(1, Vector3(0.5, 0.1, 12))
-	var s := _body(2, Vector3(0.5, 0.1, 13.2))
+	house.position = Vector3(11, 2, 6)             # a long wall from x 2 to x 20
+	var o := _body(1, Vector3(16, 0.1, 12))
+	var s := _body(2, Vector3(16, 0.1, 13.2))
 	await get_tree().physics_frame
 	s.set_surrender(true)
 	s.cuff(o)
-	for i in 420:                                  # up the west side, round the corner, along the north side: faster than the suspect
-		var d := 0.13 * i
-		o.global_position = Vector3(0.5, 0.1, maxf(12.0 - d, 0.5)) if d < 11.5 else Vector3(minf(0.5 + d - 11.5, 13.0), 0.1, 0.5)
+	var way := Curve3D.new()                       # west, round the end of the wall, and back east behind it, running
+	for q in [Vector3(16, .1, 12), Vector3(0.5, .1, 12), Vector3(0.5, .1, 0.5), Vector3(14, .1, 0.5)]:
+		way.add_point(q)
+	for i in 700:
+		o.global_position = way.sample_baked(minf(0.23 * i, way.get_baked_length()))
 		s.apply_command(_cmd(), 1.0 / 30.0)
 		await get_tree().physics_frame
 	assert_true(s.global_position.distance_to(o.global_position) < PlayerBody.ESCORT_GAP + 0.4, "arrived behind the officer: %s" % s.global_position)

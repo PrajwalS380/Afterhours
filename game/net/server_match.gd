@@ -65,6 +65,7 @@ var _event_times := {}               ## seat → recent event times (ms), for th
 var _queues := {}                    ## seat → Array[InputCommand]
 var _last := {}                      ## seat → last InputCommand applied
 var _acks := {}                      ## seat → newest command tick applied
+var _late := {}                      ## seat → LatePhone
 var _heard := {}                     ## seat → true once its phone has sent a command (it may still be loading before)
 var _lagcomp := LagCompensation.new()
 var _shots: Array = []
@@ -291,6 +292,7 @@ func _rewind_bullets() -> void:
 
 func _attach(peer: int, seat: int) -> void:
 	_heard.erase(seat)
+	_late.erase(seat)
 	_seat_of[peer] = seat
 	_peer_of[seat] = peer
 	_queues[seat] = []
@@ -543,7 +545,12 @@ func _on_packet(peer: int, data: PackedByteArray) -> void:
 	if not queue.is_empty():
 		newest = (queue.back() as InputCommand).tick
 	_heard[seat] = true
-	for cmd in NetProtocol.decode_commands(data):
+	var cmds := NetProtocol.decode_commands(data)
+	if queue.is_empty():
+		if not _late.has(seat):
+			_late[seat] = LatePhone.new()
+		newest = (_late[seat] as LatePhone).after(cmds, newest)
+	for cmd in cmds:
 		if cmd.tick > newest:
 			queue.append(cmd)
 			newest = cmd.tick
