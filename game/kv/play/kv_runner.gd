@@ -1,0 +1,199 @@
+class_name KvRunner
+extends Node3D
+## Somebody who follows a trail (piece 21): the same PlayerBody, breath and ways as a player, only the thumb is a rule.
+## A trail is a list of {p, yaw, do}: places on the ground, and where something was done: "jump" (any way over or down) or "climb".
+
+const REACHED := 0.4
+const LOAD_KG := 17.0                    ## coats, lamps, sticks: a rested player is a little faster
+const GIVE_UP_S := 7.0                   ## no progress for so long: this one stays behind
+
+var who := ""
+var ways: KvWays
+var trail: Array = []                    ## shared with KvChase, it only grows
+var next := 0
+var body: PlayerBody
+var look: KvBody
+var limbs := KvLimbs.new()
+var hurry := true                        ## false: stands and looks around
+var lost := false
+var held_s := 0.0                        ## stands still for so long (dodged)
+var facing := 0.0
+var _tick := 0
+var _was := Vector3.ZERO
+var _now := Vector3.ZERO
+var _stuck := 0.0
+var _best := INF
+var _jumped := 0
+var _side := 1.0
+var _see_in := 0.0
+var _sure := 0                           ## the last place of the trail we really stood at
+var _back_at := 0.0
+
+
+func _ready() -> void:
+	body = preload("res://game/actors/player.tscn").instantiate()
+	body.pace = KvPace.new()
+	body.pace.load_kg = LOAD_KG
+	body.ways = ways
+	add_child(body)
+	body.remove_from_group("players")
+	body.collision_layer = 0
+	body.collision_mask = 1                  # hunters don't block each other on a pipe, nor push anybody off
+	look = KvBody.new()
+	look.who = who
+	look.steps.ground = _ground
+	add_child(look)
+	look.top_level = true
+	look.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_side = 1.0 if hash(who) % 2 == 0 else -1.0
+
+
+func place(at: Vector3, yaw: float) -> void:
+	body.stop_climbing()
+	body.global_position = at
+	body.velocity = Vector3.ZERO
+	facing = yaw + PI
+	_was = at
+	_now = at
+	look.place(at, facing)
+
+
+func at() -> Vector3:
+	return body.global_position
+
+
+func _physics_process(dt: float) -> void:
+	var c := InputCommand.new()
+	_tick += 1
+	c.tick = _tick
+	c.yaw = facing - PI
+	held_s = maxf(held_s - dt, 0.0)
+	if hurry and not lost and held_s <= 0.0 and not trail.is_empty():
+		_think(c, dt)
+	c.quantize()
+	_was = _now
+	body.apply_command(c, dt)
+	_now = body.global_position
+
+
+func _think(c: InputCommand, dt: float) -> void:
+	if body.is_mantling():
+		_best = INF
+		return
+	var me := body.global_position
+	if body.is_climbing():
+		var to_y: float = trail[mini(next, trail.size() - 1)].p.y
+		var out: Vector3 = body._ladder[2]
+		c.yaw = atan2(out.x, out.z)
+		c.move = Vector2(0, 1.0 if to_y > me.y + 0.1 else -1.0)
+		_best = INF
+		_stuck = 0.0
+		return
+	_shortcut(dt)
+	if next >= trail.size():
+		return
+	var t: Dictionary = trail[next]
+	var gap: Vector3 = (t.p - me) * Vector3(1, 0, 1)
+	var far := gap.length()
+	if t.do == "" and far < REACHED:
+		_sure = next
+		next += 1
+		_best = INF
+		_stuck = 0.0
+		return
+	if far < _best - 0.05:
+		_best = far
+		_stuck = 0.0
+		_back_at = 0.0
+	else:
+		_stuck += dt
+		if _stuck > GIVE_UP_S:
+			lost = true
+			return
+		if t.do == "" and _stuck > _back_at + 1.8:      # the short way is no way: back to where we were, then step by step
+			_back_at = _stuck
+			_side = -_side
+			next = clampi(_sure, 0, next)
+			_see_in = 4.0
+			_best = INF
+			return
+	if t.do != "" and far < REACHED:
+		c.yaw = t.yaw
+		if t.do == "climb":
+			c.move = Vector2(0, 1)
+			if _tick % 3 == 0 and body.is_climbing():
+				next += 1
+		elif _tick - _jumped > 8:
+			_jumped = _tick
+			c.buttons |= InputCommand.Flag.JUMP
+		if _stuck > 0.6:                     # not quite the right place: feel for it
+			c.move = Vector2(0.3 * sin(_stuck * 7.0), 0.5)
+		return
+	var way := gap.normalized()
+	if _stuck > _back_at + 0.4:              # something stands there: around it, or over it
+		way = way.rotated(Vector3.UP, _side * minf(_stuck - _back_at, 1.2))
+		if _stuck > _back_at + 1.0 and _tick - _jumped > 20:
+			_jumped = _tick
+			c.buttons |= InputCommand.Flag.JUMP
+	c.yaw = atan2(-way.x, -way.z)
+	c.move = Vector2(0, 1.0 if far > 0.9 or t.do == "" else 0.5)
+	if far > 0.9 and _ahead() > 5.0:
+		c.buttons |= InputCommand.Flag.SPRINT
+
+
+## After a way was taken the next place counts.
+func did_it() -> void:
+	if next < trail.size() and trail[next].do != "":
+		next += 1
+
+
+## m of trail still before us.
+func _ahead() -> float:
+	return body.global_position.distance_to(trail[-1].p)
+
+
+## Who sees the later part of the trail on the same floor goes there directly.
+func _shortcut(dt: float) -> void:
+	_see_in -= dt
+	if _see_in > 0.0 or next >= trail.size():
+		return
+	_see_in = 0.25
+	var me := body.global_position
+	var space := get_world_3d().direct_space_state
+	var last := next
+	while last + 1 < trail.size() and last < next + 40 and trail[last].do == "" and absf(trail[last + 1].p.y - me.y) < 0.5:
+		last += 1
+	for j in range(last, next, -4):
+		var p: Vector3 = trail[j].p
+		var free := true
+		var wide := (p - me).cross(Vector3.UP).normalized() * 0.33
+		for h: float in [0.35, 1.2]:
+			for s: float in [-1.0, 1.0]:
+				free = free and space.intersect_ray(PhysicsRayQueryParameters3D.create(me + Vector3.UP * h + wide * s, p + Vector3.UP * h + wide * s, 1)).is_empty()
+		for k in 5:                          # and there's a floor all the way
+			var q := me.lerp(p, (k + 1) / 6.0) + Vector3.UP * 0.5
+			free = free and not space.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + Vector3.DOWN * 1.1, 1)).is_empty()
+		if free:
+			next = j
+			_best = INF
+			return
+
+
+func _process(dt: float) -> void:
+	var here := _was.lerp(_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
+	var v := Vector3(body.velocity.x, 0, body.velocity.z)
+	var held := limbs.facing(body)
+	if held != INF:
+		facing = rotate_toward(facing, held, dt * 9.0)
+		v = Vector3.ZERO
+	elif v.length() > 0.25:
+		facing = rotate_toward(facing, atan2(v.x, v.z), dt * 8.0)
+	look.out_of_breath = 1.0 - body.pace.breath
+	limbs.update(body, look, here, dt)
+	look.move(dt, here, facing, v)
+
+
+func _ground(p: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.65, p + Vector3.DOWN * 0.75, 1 << (KvWalker.FEET_LAYER - 1))
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	return {} if r.is_empty() or (r.normal as Vector3).y < 0.5 else {"y": r.position.y, "n": r.normal}

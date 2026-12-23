@@ -16,6 +16,7 @@ var past := KvPast.new()
 var steps := KvStepSound.new()
 var offers := KvOffers.new()
 var corner := KvCorner.new()
+var chase := KvChase.new()
 var _air: Environment
 var _moon: DirectionalLight3D
 var minute := 0.0
@@ -54,6 +55,9 @@ func _ready() -> void:
 	corner.walker = walker
 	corner.say = case.say
 	add_child(corner)
+	chase.night = self
+	add_child(chase)
+	case.robbed.connect(func() -> void: chase.soon = 5.0)
 	walker.options = func() -> Array:
 		var o := case.options()
 		return o + corner.options() if case.page == null and not case.away else o
@@ -74,6 +78,7 @@ func _ready() -> void:
 			_sleep()
 		elif not moment.on:
 			minute = THREE_17
+			chase.stop("stopped")
 			moment.start())
 	add_child(moment)
 	past.walker = walker
@@ -94,12 +99,13 @@ func _physics_process(dt: float) -> void:
 		var was := minute
 		minute = minf(minute + dt / 60.0 * speed * (KvCorner.FAST if corner.sitting != "" else 1.0), 40.0)
 		if not had_317 and was < THREE_17 and minute >= THREE_17:
+			chase.stop("stopped")
 			moment.start()
 	folk.minute = minute
 
 
 func _process(dt: float) -> void:
-	offers.on = corner.sitting == ""
+	offers.on = corner.sitting == "" and chase.state == ""
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
@@ -122,6 +128,7 @@ func _sleep() -> void:
 	t.tween_callback(func() -> void:
 		minute = 0.0
 		had_317 = false
+		chase.new_night()
 		offers.director.start_night(randi())
 		var bed := corner.next_night()
 		if bed.is_empty():
@@ -138,20 +145,26 @@ func _sleep() -> void:
 
 ## Too cold for too long: dark, then the nearest dry place. Nothing is lost.
 func _faint() -> void:
-	var dark := ColorRect.new()
-	dark.color = Color(0, 0, 0, 0)
-	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
-	case.layer.add_child(dark)
-	walker.screen.enabled = false
-	var t := create_tween()
-	t.tween_property(dark, "color:a", 1.0, 1.0)
-	t.tween_callback(func() -> void:
+	chase.stop("stopped")
+	dark(1.0, func() -> void:
 		walker.needs.wake_up()
 		walker.place(corner.nearest(walker.body.global_position, START) + Vector3(0, 0.03, 0), -PI / 2))
-	t.tween_property(dark, "color:a", 0.0, 1.5)
+
+
+## Black for a moment, and `then` happens while nobody sees it.
+func dark(seconds: float, then: Callable) -> void:
+	var r := ColorRect.new()
+	r.color = Color(0, 0, 0, 0)
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	case.layer.add_child(r)
+	walker.screen.enabled = false
+	var t := create_tween()
+	t.tween_property(r, "color:a", 1.0, seconds)
+	t.tween_callback(then)
+	t.tween_property(r, "color:a", 0.0, seconds * 1.5)
 	t.tween_callback(func() -> void:
 		walker.screen.enabled = true
-		dark.queue_free())
+		r.queue_free())
 
 
 ## A wet night: a little cold light from the clouds, warm lamps, haze that hides the far end. K-15 and K-16 replace it.

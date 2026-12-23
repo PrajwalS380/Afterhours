@@ -608,6 +608,9 @@ msgstr ""
 msgid "A trace leads to %s."
 msgstr ""
 
+msgid "A whistle. Another one answers."
+msgstr ""
+
 msgid "ACCESS GRANTED"
 msgstr ""
 
@@ -1437,6 +1440,9 @@ msgid "Coins this week: %d of %d"
 msgstr ""
 
 msgid "Coins today %d / %d (%d left) · resets %d h"
+msgstr ""
+
+msgid "Cold stone. Two minutes are gone."
 msgstr ""
 
 msgid "Colour mode"
@@ -2346,6 +2352,9 @@ msgid "Go to the date: %s"
 msgstr ""
 
 msgid "Go to work"
+msgstr ""
+
+msgid "Go. I never saw you."
 msgstr ""
 
 msgid "Going down the stairs…"
@@ -5504,6 +5513,9 @@ msgstr "टी-शर्ट"
 msgid "Tell a friend where you're going, who you're meeting and when you'll be back."
 msgstr ""
 
+msgid "Tell that to somebody else."
+msgstr ""
+
 msgid "Telling the city…"
 msgstr ""
 
@@ -5699,6 +5711,9 @@ msgstr ""
 msgid "The panel tripped the alarm!"
 msgstr ""
 
+msgid "The paper."
+msgstr ""
+
 msgid "The pins"
 msgstr ""
 
@@ -5792,6 +5807,9 @@ msgstr ""
 msgid "They run"
 msgstr ""
 
+msgid "They want the paper. Up, quick!"
+msgstr ""
+
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
 msgstr "वे आपको ढूँढ, मैसेज, कॉल या रिक्वेस्ट नहीं भेज पाएँगे। उन्हें बताया नहीं जाता।"
 
@@ -5820,6 +5838,9 @@ msgid "They're through the front!"
 msgstr ""
 
 msgid "They've cleaned out the till."
+msgstr ""
+
+msgid "They've lost you."
 msgstr ""
 
 msgid "They've secured the back room."
@@ -6572,6 +6593,9 @@ msgstr ""
 msgid "You dropped it. Pick it back up."
 msgstr ""
 
+msgid "You give it. You remember every word."
+msgstr ""
+
 msgid "You got out with nothing."
 msgstr ""
 
@@ -6702,6 +6726,9 @@ msgid "You're out"
 msgstr ""
 
 msgid "You're out. Sirens start somewhere behind you."
+msgstr ""
+
+msgid "You're past them!"
 msgstr ""
 
 msgid "You're ready."
