@@ -1,5 +1,5 @@
 extends Node3D
-## Pictures of the lane at night with its people: -- --out <dir> [--tier 0..2] [--tram 24] [--flood 3.2|after] [--ambient 0.55,0.3] [--shots "x,z,height or 0 for the street,yaw,pitch,minute,name;…"]
+## Pictures of the lane at night with its people: -- --out <dir> [--tier 0..2] [--tram 24] [--flood 3.2|after] [--ambient 0.55,0.3] [--cut house/N4] [--face ritu] [--shots "x,z,height or 0 for the street,yaw,pitch,minute,name;…"]
 
 
 func _ready() -> void:
@@ -27,6 +27,14 @@ func _ready() -> void:
 			flood.leave()
 		else:
 			flood.stand_at(float(how))
+	if a.has("--cut"):                                   # a meter or a line (K-16)
+		n.lane.lights.dim(a[a.find("--cut") + 1], 0.0)
+	var other: KvBody                                    # somebody who looks at you from 4 m away (K-16)
+	if a.has("--face"):
+		other = KvBody.new()
+		other.who = a[a.find("--face") + 1]
+		other.steps.ground = n.folk.ground
+		n.add_child(other)
 	# [x, z, yaw, pitch, first person, minute, name]
 	var shots: Array = []
 	if a.has("--shots"):
@@ -40,6 +48,12 @@ func _ready() -> void:
 		n.walker.eye.pitch = s[3]
 		n.walker.eye.first_person = s[4]
 		n.walker.screen.move = Vector2(0, 0.45) if s[6] in ["stall", "steps"] else Vector2.ZERO
+		if other:
+			var spot: Vector3 = Vector3(s[0], 0, s[1]) - Vector3(sin(s[2]), 0, cos(s[2])) * 4.0
+			spot.y = n.lane.plan.street(spot.x)
+			other.place(spot, s[2])
+			for i in 20:
+				other.move(1.0 / 30.0, spot, s[2], Vector3.ZERO)
 		RenderingServer.render_loop_enabled = false      # only the pictures are drawn: software drawing is slow
 		for i in 75:
 			await get_tree().physics_frame

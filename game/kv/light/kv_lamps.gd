@@ -1,0 +1,395 @@
+class_name KvLamps
+extends Node3D
+## Every lamp of the lane, its wire and its reason (K-16, chapters 47 and 49, contract 4).
+##   lane.lights.dim("house/N4", 0.0)                 # her meter is cut: exactly her lamps go out, in 80 ms
+##   lane.lights.dim("line/tram", 1.0)                # also "line/city", "line/harbour", "house", "street", or one lamp: "lane/lamp/10"
+##   lane.lights.flicker("lane/lamp/7", "restless", 6.0)      # or "dark"
+##   lane.lights.colour("lane/lamp/10", 2000)
+##   lane.lights.all_off()
+## The lamps nearest to you are real lights, 4, 8 or 12 of them. What the others throw on walls and ground is painted there.
+
+const SHARES := {"weak": 4, "middle": 8, "strong": 12}
+const OFF_S := 0.08
+const BOUNCE := 0.15
+const CHANGE_S := 0.5                    ## a lamp turns from painted to real in this time
+const DARK := Vector2(78.0, 86.0)        ## dark on purpose
+const LOSS := 1.0                        ## how a light gets weaker with distance, as everywhere in the lane
+## what: kelvin, lumen (chapter 49), real shadow
+const KINDS := {
+	"bulb": [2700, 450, true], "old bulb": [2300, 200, true], "tube": [5500, 1900, false], "oil": [1900, 12, true], "candle": [1850, 12, true],
+	"sodium": [2000, 6000, true], "tram": [4000, 4000, true], "fire": [1900, 900, true], "sign": [5200, 300, false], "harbour": [5200, 900, false], "blue tube": [9000, 900, false], "weld": [9000, 5000, true],
+	"headlight": [3200, 900, true], "glow": [2700, 1, false]}
+## Colours that no heated wire has.
+const TINT := {"sign": Color(0.35, 1.0, 0.62), "harbour": Color(0.42, 1.0, 0.66), "blue tube": Color(0.45, 0.62, 1.0), "weld": Color(0.75, 0.86, 1.0)}
+## Line of the table → kind, x, m above the street, m from the middle of the lane. They hang where the thing stands that they belong to.
+const PLACE := {
+	1: ["bulb", 3.0, 2.72, 1.05], 2: ["weld", 4.2, 0.62, 7.35], 3: ["harbour", 11.9, 4.55, 1.12], 4: ["oil", 19.0, 2.28, 1.72], 5: ["tube", 0.0, 0.0, 0.0], 6: ["bulb", 23.6, 2.36, 1.12], 7: ["tube", 0.0, 0.0, 0.0],
+	8: ["glow", 34.9, 1.9, 1.9], 9: ["sign", 35.1, 3.0, 1.42], 10: ["sodium", 46.0, 5.0, 2.45], 11: ["glow", 53.2, 2.0, 1.95], 12: ["old bulb", 55.1, 2.02, 2.0], 13: ["blue tube", 55.9, 5.22, 1.95],
+	14: ["fire", 62.9, 0.62, 4.55], 15: ["candle", 71.6, 0.93, 1.83], 16: ["glow", 82.0, 0.0, 0.0], 17: ["bulb", 94.9, 3.72, 1.32], 18: ["tram", 104.0, 3.05, 1.2], 19: ["headlight", 120.5, 1.4, 0.0], 20: ["bulb", 119.0, 2.62, 1.35]}
+const TWINS := {5: "house/N3/lamp/1", 7: "house/N4/lamp/1"}      ## the plan and the house maker mean the same lamp
+const OUTSIDE := [1, 3, 6, 9, 10, 17, 18, 19, 20]                 ## rain and fog are lit below these
+const REACH := {4: 6.5, 12: 5.0, 14: 10.0, 15: 8.0, 17: 10.0, 18: 11.0, 20: 9.0}      ## farther than in the table, so that only 78 to 86 m is dark
+const FLAMES := {2: 9.0, 4: 1.6, 14: 3.6, 15: 1.8}                        ## an eye in the dark sees by one candle, a picture doesn't. And a spark is short
+const WELDS := Vector2(1.67, 2.05)       ## 1:40 on the night's clock, 23 seconds long
+const SEWS_TILL := 26.0
+
+var lamps: Array[Dictionary] = []        ## {id, line, meter, group, kind, at, reach, light, level, …}. Rain, wet ground and fog read `light`
+var minute := 0.0
+var clock := 0.0
+var still := false                       ## 3:17: flames stand
+var wind := 1.0                          ## m/s
+var look: KvLampLook
+var lane: KvLane
+var _by := {}                            ## id → lamp
+var _house: Array[Dictionary] = []       ## of the house you're in or stand before
+var _power := {}                         ## meter → 0…1
+var _choose_in := 0.0
+var _air := {}                           ## the ambient light: as it was, and as we last wrote it
+
+
+## `at` and `light` of every lamp, also without the lane: for rain, fog and tests. One list for each plan, so all see the same light.
+static func table(plan: KvLanePlan) -> Array[Dictionary]:
+	if plan.has_meta("lamps"):
+		return plan.get_meta("lamps")
+	var out: Array[Dictionary] = []
+	for i in plan.data.lamps.size():
+		var l: Dictionary = plan.data.lamps[i]
+		var n: int = i + 1
+		var p: Array = PLACE[n]
+		var k: Array = KINDS[p[0]]
+		var side := -1.0 if l.side == "N" else 1.0
+		var at := Vector3(p[1], plan.street(p[1]) + p[2], side * p[3])
+		if TWINS.has(n):
+			var id: String = TWINS[n].get_slice("/", 1)
+			for q: Dictionary in plan.told[id].lamps:
+				if q.id == TWINS[n]:
+					at = KvLanePlan.in_lane(plan.plot(id), q.glow[0], q.glow[1], q.glow[2])
+		var wire: String = l.wire
+		var c: Color = TINT.get(p[0], KvStoredLight.colour_of(k[0]))
+		var top := maxf(c.r, maxf(c.g, c.b))
+		c = Color(c.r / top, c.g / top, c.b / top)
+		out.append({"id": "lane/lamp/%d" % n, "line": n, "kind": p[0], "what": l.what, "reason": l.why, "kelvin": k[0], "lumen": k[1], "shadow": k[2],
+			"group": "tram" if wire.begins_with("tram") else "street" if wire.ends_with("line") else "house" if plan.data.plots.any(func(h: Dictionary) -> bool: return h.id == wire) else "story",
+			"meter": "house/" + wire if plan.data.plots.any(func(h: Dictionary) -> bool: return h.id == wire) else "line/" + wire.trim_suffix(" line") if wire not in ["none", "–"] else "",
+			"at": at, "reach": float(REACH.get(n, l.reach)), "colour": c, "strength": FLAMES.get(n, strength(k[1])), "real_one": k[1] > 1, "cone": n in OUTSIDE, "n": n,
+			"light": Color.BLACK})
+		if out[-1].real_one and out[-1].kind not in ["weld", "headlight"]:
+			out[-1].light = _shown(out[-1], 1.0)
+	plan.set_meta("lamps", out)
+	return out
+
+
+## A picture can't show 12 and 6,000 lumen beside each other. An eye gets used to each, so strong lamps are only somewhat stronger here.
+static func strength(lumen: float) -> float:
+	return 2.6 * pow(lumen / 700.0, 0.32)
+
+
+static func _shown(l: Dictionary, much: float) -> Color:
+	var k: float = l.strength / 2.6 * much
+	return Color(l.colour.r * k, l.colour.g * k, l.colour.b * k).linear_to_srgb() if l.real_one else Color.BLACK
+
+
+func setup(lane_: KvLane) -> void:
+	lane = lane_
+	name = "Lamps"
+	for l in table(lane.plan):
+		l.merge({"level": 1.0, "goal": 1.0, "pace": 1.0 / OFF_S, "since": 999.0, "real": 0.0, "wanted": false, "wrote": -1.0, "outside": 1.0, "acts": [], "phase": l.n * 1.7, "of_house": false})
+		l.level = 0.0 if l.kind == "headlight" else 1.0
+		lamps.append(l)
+		_by[l.id] = l
+		if l.real_one and l.kind != "headlight":              # the tram brings its own (K-23)
+			l.node = _node(l)
+			lane.lamp_nodes.append(l.node)
+	for id: String in lane.houses:
+		_power["house/" + id] = 1.0
+	if lane.line:
+		lane.line.power.connect(func(share: float) -> void: _by["lane/lamp/18"].dips = share)
+	look = KvLampLook.new()
+	look.setup(self)
+	add_child(look)
+
+
+func _node(l: Dictionary) -> OmniLight3D:
+	var o := OmniLight3D.new()
+	o.position = l.at
+	o.light_color = l.colour.linear_to_srgb()
+	o.omni_range = 0.01
+	o.omni_attenuation = LOSS
+	o.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+	o.shadow_blur = 0.6
+	o.light_energy = l.strength
+	o.visible = false
+	add_child(o)
+	return o
+
+
+# ---------------------------------------------------------------- what others may ask for (contract 4)
+
+## A lamp, a meter, a line or a group: 0 is off, 1 as strong as it can.
+func dim(who: String, share: float, seconds := OFF_S) -> void:
+	for l in lamps + _house:
+		if l.id == who or l.meter == who or l.group == who:
+			_to(l, share, seconds)
+	if who.begins_with("line/"):
+		_power[who] = share
+	if who == "house":
+		for m: String in _power:
+			_power[m] = share
+	elif who.begins_with("house/") and who.count("/") == 1:
+		_power[who] = share
+	_show_houses()
+
+
+func _to(l: Dictionary, share: float, seconds: float) -> void:
+	if share > 0.0 and l.goal == 0.0:
+		l.since = 0.0                                         # tubes flash, the street lamp needs four minutes
+	l.goal = share
+	l.pace = 1.0 / maxf(seconds, 0.001)
+
+
+func power(meter: String) -> float:
+	return _power.get(meter, 1.0)
+
+
+func level(who: String) -> float:
+	return _by[who].level if _by.has(who) else 0.0
+
+
+## "restless" or "dark" (it warns, is gone, comes back unwillingly).
+func flicker(who: String, pattern: String, seconds: float) -> void:
+	for l in lamps + _house:
+		if l.id == who or l.meter == who or l.group == who:
+			l.acts.append({"what": pattern, "left": seconds, "long": seconds})
+
+
+func colour(who: String, kelvin: int) -> void:
+	for l in lamps:
+		if l.id == who:
+			var c := KvStoredLight.colour_of(kelvin)
+			var top := maxf(c.r, maxf(c.g, c.b))
+			l.colour = Color(c.r / top, c.g / top, c.b / top)
+			l.kelvin = kelvin
+			if l.has("node"):
+				l.node.light_color = l.colour.linear_to_srgb()
+
+
+func all_off(_district := "") -> void:
+	for l in lamps + _house:
+		if l.meter != "":
+			_to(l, 0.0, OFF_S)
+	for m: String in _power:
+		_power[m] = 0.0
+	_show_houses()
+
+
+# ---------------------------------------------------------------- the house you're in or stand before
+
+## Its lamps join the others. `list`: engine lamps of KvHouse.lights(), each with its "lamp" of the house maker.
+func enter(list: Array[OmniLight3D]) -> void:
+	_house.clear()
+	for o in list:
+		var m: Dictionary = o.get_meta("lamp")
+		if m.id in TWINS.values():
+			o.visible = false
+			o.omni_range = 0.01
+			continue
+		o.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+		var on := power(m.meter)
+		_house.append({"id": m.id, "kind": "tube" if m.what == "tube" else "bulb", "meter": m.meter, "group": "house", "at": o.position, "reach": o.omni_range, "strength": o.light_energy, "shadow": m.shadow, "node": o,
+			"level": on, "goal": on, "pace": 1.0 / OFF_S, "since": 999.0, "real": 0.0, "wanted": false, "wrote": -1.0, "outside": 1.0, "acts": [], "phase": _house.size() * 2.3, "of_house": true, "real_one": true})
+	_choose_in = 0.0
+
+
+func _show_houses() -> void:
+	for id: String in lane.houses:
+		var p := power("house/" + id)
+		(lane.houses[id] as KvHouse).shine(p, 0.5 * p)
+
+
+# ---------------------------------------------------------------- each picture
+
+func _process(dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		step(dt, cam.global_position)
+
+
+func step(dt: float, eye: Vector3) -> void:
+	if lane.line:
+		minute = lane.line.minute
+		still = lane.line.still
+		_tram()
+	if not still:
+		clock += dt
+	_choose_in -= dt
+	if _choose_in <= 0.0:
+		_choose_in = 0.15
+		_choose(eye)
+	var burning := 0
+	for l in lamps + _house:
+		burning += 1 if l.real > 0.0 else 0
+	var most: int = SHARES[KvHouse.level]
+	for l in lamps + _house:
+		_live(l, dt)
+		if not l.has("node"):
+			l.shown = l.level * _acts(l)
+			l.light = _shown(l, l.shown)
+			continue
+		if l.wanted and l.real == 0.0:
+			if burning >= most:                               # first another one has to go
+				_write(l)
+				continue
+			burning += 1
+		l.real = move_toward(l.real, 1.0 if l.wanted else 0.0, dt / CHANGE_S)
+		_write(l)
+	look.follow()
+	_bounce(dt, eye)
+
+
+## What wet walls and wet stone give back of the lamps around you: without it a face with the lamp behind it is a black hole.
+## Where no lamp burns there is nothing to give back. KvPast lends the same air for old nights: then we keep our hands off it.
+func _bounce(dt: float, eye: Vector3) -> void:
+	var air := get_world_3d().environment if is_inside_tree() else null
+	if air == null:
+		return
+	if _air.is_empty():
+		_air = {"base": air.ambient_light_color * air.ambient_light_energy, "e": air.ambient_light_energy, "c": air.ambient_light_color, "now": Vector3.ZERO}
+	if not (is_equal_approx(air.ambient_light_energy, _air.e) and air.ambient_light_color.is_equal_approx(_air.c)):
+		return
+	var sum := Vector3.ZERO
+	for l in lamps + _house:
+		var k: float = l.get("shown", 0.0)
+		if k > 0.0 and l.real_one and l.kind not in ["weld", "headlight"] and not (l.of_house and l.real == 0.0):
+			var c: Color = l.node.light_color if l.of_house else l.colour.linear_to_srgb()
+			sum += Vector3(c.r, c.g, c.b).lerp(Vector3.ONE, 0.4) * k * _falls(l, eye, l.at_world if l.get("at_world") else l.at)
+	sum *= BOUNCE / (sum.length() / sqrt(3.0) + 0.4)
+	_air.now = sum.lerp(_air.now, exp(-dt * 6.0))
+	var all: Vector3 = Vector3(_air.base.r, _air.base.g, _air.base.b) + _air.now
+	_air.e = maxf(all.x, maxf(all.y, all.z))
+	_air.c = Color(all.x / _air.e, all.y / _air.e, all.z / _air.e)
+	air.ambient_light_energy = _air.e
+	air.ambient_light_color = _air.c
+
+
+## The tram's two eyes light the rain at the top of the lane while it passes.
+func _tram() -> void:
+	var l: Dictionary = _by["lane/lamp/19"]
+	var there: bool = lane.line.body.visible and absf(lane.line.tram.global_position.z) < 12.0
+	l.goal = power("line/tram") if there else 0.0
+	l.pace = 1.0
+
+
+func _live(l: Dictionary, dt: float) -> void:
+	l.since += dt
+	var goal: float = l.goal
+	if l.kind == "weld":
+		goal *= 1.0 if minute >= WELDS.x and minute < WELDS.y else 0.0
+	if l.kind == "candle" and wind > 6.0:
+		goal = 0.0
+	l.level = move_toward(l.level, goal, dt * l.pace)
+	for a: Dictionary in l.acts.duplicate():
+		a.left -= dt
+		if a.left <= 0.0:
+			l.acts.erase(a)
+
+
+## How it behaves by itself, times what the night does with it.
+func _acts(l: Dictionary) -> float:
+	var t: float = clock + l.phase * 3.0
+	var k := 1.0
+	match l.kind:
+		"oil", "candle":
+			k = 0.92 + 0.05 * sin(t * 2.1) + 0.03 * sin(t * 5.7 + sin(t * 1.3))
+		"fire":
+			k = 0.82 + 0.10 * sin(t * 1.7) + 0.08 * sin(t * 2.9 + 1.0) + 0.07 * sin(t * 13.0 + 3.0 * sin(t * 2.2))
+		"tube":
+			k = [1.0, 0.0, 0.8, 0.0, 0.9, 0.0][int(l.since / 0.2)] if l.since < 1.2 else 0.985 + 0.015 * sin(t * 40.0)
+			if l.get("line", 0) == 7 and minute < SEWS_TILL and fmod(clock, 31.0) < 0.35:
+				k *= 0.66                                      # the machine starts
+		"harbour":
+			var turn := fmod(clock, 9.0) / 9.0
+			k = 0.55 + 0.75 * exp(-pow((minf(turn, 1.0 - turn)) * 11.0, 2.0))
+		"sodium":
+			k = 0.08 + 0.92 * smoothstep(0.0, 240.0, l.since) if l.since < 240.0 else 1.0
+		"weld":
+			var u := sin(clock * 61.0) + sin(clock * 37.0 + 2.0) + sin(clock * 3.1)
+			k = 1.0 if u > 0.0 else 0.25 if fmod(clock, 5.0) < 3.6 else 0.0
+	if l.has("dips"):
+		k *= l.dips
+	for a: Dictionary in l.acts:
+		var t0: float = a.long - a.left
+		if a.what == "dark":
+			k *= (0.25 if fmod(t0, 0.8) < 0.18 else 1.0) if t0 < minf(2.4, a.long * 0.4) else 0.0 if a.left > 1.2 else 0.6 if fmod(a.left, 0.4) < 0.2 else 0.1
+		else:
+			var u := sin(t0 * 9.0) + sin(t0 * 23.0 + 1.0)
+			k *= 0.12 if u > 0.7 else 1.0 if u < -0.2 else 0.7
+	return k
+
+
+## Somebody else may have written into the engine's lamp since the last picture (KvOffers does): then that counts too.
+func _write(l: Dictionary) -> void:
+	var o: OmniLight3D = l.node
+	var k: float = l.level * _acts(l)
+	if l.of_house:
+		k *= 0.0 if lane.room and lane.room.old else lane.bulb
+	var own: float = l.strength * k * (l.real if l.real > 0.0 else 1.0)
+	l.outside = clampf(o.light_energy / own, 0.0, 1.5) if l.wrote >= 0.0 and absf(o.light_energy - l.wrote) > l.wrote * 3e-6 + 1e-7 and own > 0.01 else 1.0
+	l.shown = k * l.outside
+	if not l.of_house:
+		l.light = _shown(l, l.shown)
+	o.light_energy = own * l.outside * 1.00001
+	l.wrote = o.light_energy
+	o.visible = l.real > 0.0 and l.shown > 0.002
+	o.omni_range = l.reach if o.visible else 0.01             # a hidden lamp that reaches a mesh still takes one of its 8 places
+
+
+## Which lamps are real lights now: first those of the house you're in, then the nearest of the lane.
+func _choose(eye: Vector3) -> void:
+	var most: int = SHARES[KvHouse.level]
+	var off := func(l: Dictionary) -> float: return ((l.at_world if l.of_house else l.at) - eye).length()
+	for l in _house:
+		l.at_world = l.node.global_position if l.node.is_inside_tree() else l.at
+		var gap: Vector3 = (l.at_world - eye) * Vector3(1, 3, 1)      # the lamp one floor down is not near
+		l.far = gap.length()
+	for l in lamps:
+		l.far = maxf(off.call(l) - l.reach * 0.5, 0.0)
+	var own := _house.filter(func(l: Dictionary) -> bool: return l.goal > 0.0)
+	own.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.far < b.far)
+	var room := lane.room != null and lane.room.holds(eye)            # they throw no shadow there: the one in the hall would shine through your wall
+	own = own.slice(0, 1 if room or most <= 4 else 2)
+	var others := lamps.filter(func(l: Dictionary) -> bool: return l.has("node") and l.far < 45.0 and (l.goal > 0.0 or l.level > 0.0) and (l.kind != "weld" or l.level > 0.0 or absf(minute - WELDS.x) < 0.3))
+	if room:
+		others = others.filter(func(l: Dictionary) -> bool: return l.line != 5)
+	others.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.far < b.far)
+	var now := own + others.slice(0, most - own.size())
+	var shadows: int = {"weak": 0, "middle": 1, "strong": 2}[KvHouse.level]
+	for l in lamps + _house:
+		l.wanted = now.any(func(q: Dictionary) -> bool: return is_same(q, l))
+	for l: Dictionary in now:
+		var casts: bool = l.shadow and shadows > 0 and off.call(l) < 14.0
+		shadows -= 1 if casts else 0
+		l.node.shadow_enabled = casts
+
+
+## How many of the lane's own lamps reach each piece of 8 m. For the tests.
+static func crowd(plan: KvLanePlan) -> Dictionary:
+	var out := {}
+	var all := table(plan)
+	for x in range(0, 120, 8):
+		out[x] = all.filter(func(l: Dictionary) -> bool: return l.real_one and l.at.x + l.reach > x and l.at.x - l.reach < x + 8).size()
+	return out
+
+
+## Light on a face at this place, as the engine gives it, from all lamps of the lane that burn.
+static func on_face(all: Array, at: Vector3) -> float:
+	var sum := 0.0
+	for l: Dictionary in all:
+		if l.real_one and l.kind not in ["weld", "headlight"]:
+			sum += _falls(l, at, l.at)
+	return sum
+
+
+static func _falls(l: Dictionary, at: Vector3, from: Vector3) -> float:
+	var d := from.distance_to(at)
+	var q: float = d / l.reach
+	return l.strength * pow(maxf(1.0 - q * q * q * q, 0.0), 2.0) / maxf(d, 0.8)

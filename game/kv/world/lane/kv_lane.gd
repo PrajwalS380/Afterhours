@@ -19,6 +19,7 @@ var lamps := true
 var dressed := false                   ## with real surfaces instead of grey
 var dress: KvLaneDress
 var lamp_nodes: Array[OmniLight3D] = []
+var lights: KvLamps                    ## every lamp and its wire, when dressed (K-16)
 var line: KvTramLine                   ## only when dressed. Give it the night's clock: line.minute
 var machines: Array[KvMachine] = []    ## what stands about: hand carts, bicycles
 var houses := {}                       ## id → KvHouse, when dressed: what you see of it. Bodies touch the plan's blocks
@@ -27,7 +28,7 @@ var _lit := ""                         ## the house whose own lamps burn: the on
 var _house_lamps: Array[OmniLight3D] = []
 var bulb := 1.0                        ## 0…1: how much power the bulbs of the house you're in get
 
-const LIT := 5.0                       ## m from a house at which its lamps go on, two at a time (K-16 makes them all burn)
+const LIT := 5.0                       ## m from a house at which its own lamps are among the real ones
 const STILL_BLOCKS := ["tarpaulin", "bamboo", "mat"]       ## of a house's blocks, those that no house maker makes
 
 
@@ -196,31 +197,21 @@ func look_from(eye: Vector3) -> void:
 			least = out
 			near = id
 	if lamps:
-		_light_house(near, eye)
+		_light_house(near)
 
 
-## The two lamps of this house that are nearest to you.
-func _light_house(id: String, eye: Vector3) -> void:
-	if id != _lit:
-		_lit = id
-		for o in _house_lamps:
-			o.queue_free()
-		_house_lamps.clear()
-		if id != "":
-			_house_lamps.assign((houses[id] as KvHouse).lights(0))
-			for o in _house_lamps:
-				o.set_meta("full", o.light_energy)
-				o.set_meta("reach", o.omni_range)
-			(houses[id] as KvHouse).shine(1.0, 0.5)
-	var order := _house_lamps.duplicate()
-	var off := func(o: OmniLight3D) -> float: return ((o.global_position - eye) * Vector3(1, 3, 1)).length_squared()      # the lamp one floor down is not near
-	order.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return off.call(a) < off.call(b))
-	var most := 1 if room and id == KvRoom.HOUSE and room.holds(eye) else 2      # these lamps throw no shadows: the one in the hall would shine through your wall
-	var gets := 0.0 if room and room.old else bulb           # that night there was only a candle and an oil lamp
-	for k in order.size():
-		order[k].visible = k < most and gets > 0.0
-		order[k].omni_range = float(order[k].get_meta("reach")) if order[k].visible else 0.01      # a hidden lamp that reaches a mesh still takes one of its 8 places
-		order[k].light_energy = float(order[k].get_meta("full")) * gets
+## The lamps of this house join those of the lane: KvLamps chooses.
+func _light_house(id: String) -> void:
+	if id == _lit or lights == null:
+		return
+	_lit = id
+	for o in _house_lamps:
+		o.queue_free()
+	_house_lamps.clear()
+	if id != "":
+		_house_lamps.assign((houses[id] as KvHouse).lights(0))
+	lights.enter(_house_lamps)
+	lights._show_houses()
 
 
 static func _mesh(list: Array) -> ArrayMesh:
@@ -323,15 +314,20 @@ func people() -> void:
 		add_child(i)
 
 
-## Lamps at the places of the plan, only so that one can see. The real ones come with K-16.
+## The grey lane has plain lamps at the places of the plan, only so that one can see.
 func _lamps() -> void:
+	if dressed:
+		lights = KvLamps.new()
+		lights.setup(self)
+		add_child(lights)
+		return
 	for l: Dictionary in plan.data.lamps:
 		if not l.real:
 			continue
 		var o := OmniLight3D.new()
 		o.omni_range = l.reach
 		o.light_color = Color(0.6, 1.0, 0.8) if "reen" in l.what else WARM
-		o.light_energy = 2.6 if dressed else 1.6
+		o.light_energy = 1.6
 		o.position = Vector3(l.x, plan.street(l.x) + 3.0, -1.2 if l.side == "N" else 1.2)
 		add_child(o)
 		lamp_nodes.append(o)
