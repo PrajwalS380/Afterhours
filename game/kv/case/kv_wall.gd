@@ -14,7 +14,8 @@ const NAIL := Color(0.80, 0.68, 0.42)
 const CARD := Vector2(0.250, 0.200)          ## × screen height
 const NAIL_R := 0.042                        ## the part of a paper a thumb pulls thread from
 const TAP := 0.018                           ## a finger that moved less than this was a tap
-const SMALL_WORDS := ["a", "an", "the", "in", "on", "of", "at", "to", "from", "for", "with", "by", "and", "that", "no", "who", "which"]
+const SMALL_WORDS := ["a", "an", "the", "in", "on", "of", "at", "to", "from", "for", "with", "by", "and", "that", "no", "who", "which",
+	"का", "की", "के", "में", "से", "पर", "को", "ने", "और", "एक"]
 const SENSE_SIGN := {"seen": "search", "heard": "talk", "felt": "take", "smelled": "light"}
 
 var book: KvCaseBook
@@ -239,7 +240,7 @@ func _draw_face(s: Dictionary, p: Vector2) -> void:
 	draw_circle(c + Vector2(0, -_r(.010)), _r(.021), Color(.12, .115, .105))     # until the real faces are made (piece 8)
 	draw_circle(c + Vector2(0, _r(.040)), _r(.034), Color(.12, .115, .105))
 	draw_rect(Rect2(photo.position.x, photo.end.y, photo.size.x, _r(.030)), PAPER)
-	_words(Rect2(r.position.x - _r(.02), r.end.y - _r(.032), r.size.x + _r(.04), _r(.03)), s.name, _r(.020), INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_words(Rect2(r.position.x - _r(.02), r.end.y - _r(.032), r.size.x + _r(.04), _r(.03)), KvTongue.say(s.name), _r(.020), INK, HORIZONTAL_ALIGNMENT_CENTER)
 	draw_circle(Vector2(p.x, r.position.y + _r(.010)), _r(.007), NAIL)
 
 
@@ -250,7 +251,7 @@ func _draw_card(id: String) -> void:
 	var tone := PAPER.darkened((hash(id) % 5) * .025)
 	draw_rect(r, tone)
 	KvSigns.draw(self, SENSE_SIGN.get(c.sense, "search"), r.position + Vector2(r.size.x / 2.0, _r(.068)), _r(.031), Color(INK, .8))
-	_words(Rect2(r.position + Vector2(_r(.010), _r(.116)), r.size - Vector2(_r(.020), _r(.12))), short(tr(c.text)), _r(.0265), INK, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	_words(Rect2(r.position + Vector2(_r(.010), _r(.116)), r.size - Vector2(_r(.020), _r(.12))), short(KvTongue.say(c.text)), _r(.0265), INK, HORIZONTAL_ALIGNMENT_CENTER, 2)
 	if book.cards.has(id):
 		draw_circle(nail_of(id) + Vector2(1, 2), _r(.010), Color(0, 0, 0, .4))
 		draw_circle(nail_of(id), _r(.009), NAIL)
@@ -276,7 +277,7 @@ func _draw_close() -> void:
 	draw_rect(Rect2(r.position + Vector2.ONE * _r(.012), r.size), Color(0, 0, 0, .4))
 	draw_rect(r, PAPER)
 	KvSigns.draw(self, SENSE_SIGN.get(c.sense, "search"), r.position + Vector2(_r(.075), _r(.075)), _r(.036), Color(INK, .8))
-	_words(Rect2(r.position + Vector2(_r(.05), _r(.15)), r.size - Vector2(_r(.10), _r(.17))), tr(c.text), _r(.044), INK, HORIZONTAL_ALIGNMENT_LEFT, 6)
+	_words(Rect2(r.position + Vector2(_r(.05), _r(.15)), r.size - Vector2(_r(.10), _r(.17))), KvTongue.say(c.text), _r(.044), INK, HORIZONTAL_ALIGNMENT_LEFT, 6)
 
 
 func _draw_thread(a: Vector2, b: Vector2, loose_: bool) -> void:

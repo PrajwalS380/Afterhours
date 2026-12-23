@@ -3,6 +3,7 @@ extends Node3D
 
 
 func _ready() -> void:
+	TranslationServer.set_locale("hi" if "--hindi" in OS.get_cmdline_user_args() else "en")
 	KvSurfaces.unpack = true
 	var a := OS.get_cmdline_user_args()
 	var out: String = a[a.find("--out") + 1]

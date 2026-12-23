@@ -9,6 +9,8 @@ const START := Vector3(18.9, 12.4, -3.3)      ## your room, 3-A
 var lane := KvLane.new()
 var far := KvFar.new()
 var rain := KvRain.new()
+var wet := KvWet.new()
+var fog := KvFog.new()
 var walker := KvWalker.new()
 var folk := KvFolk.new()
 var case := KvCaseNight.new()
@@ -38,6 +40,15 @@ func _ready() -> void:
 	rain.level = [KvRain.Level.LOW, KvRain.Level.MIDDLE, KvRain.Level.HIGH][clampi(Graphics.tier, 0, 2)]
 	rain.setup(lane.plan)
 	add_child(rain)
+	wet.setup(lane.plan, rain.lamps)
+	wet.film = 0.85                          # it has been raining since the evening
+	wet.running = 0.7
+	wet.filled = 0.45
+	add_child(wet)
+	wet.over(lane)
+	steps.wet = wet
+	fog.setup(rain.lamps, _air, far)
+	add_child(fog)
 	lane.dress.rain(0.75)
 	folk.people = KvLanePeople.all()
 	folk.ground = ground
@@ -74,6 +85,7 @@ func _ready() -> void:
 	walker.options = func() -> Array:
 		var o := case.options()
 		return o + corner.options() if case.page == null and not case.away else o
+	walker.needs.coat = {"rain": 0.35, "wind": 0.4, "warm": 0.15}      # your old raincoat: it leaks at the seams
 	walker.air = {"temperature": 19.0, "wind": 1.0, "rain": 0.5}
 	walker.needs.blacked_out.connect(_faint)
 	moment.folk = folk
@@ -125,11 +137,25 @@ func _process(dt: float) -> void:
 	if absf(sound.rain - _wet) > 0.02:
 		_wet = move_toward(_wet, sound.rain, dt * (0.2 if sound.rain > _wet else 0.02))      # stone dries slowly
 		lane.dress.rain(0.75 * _wet)
-	_air.fog_density = lerpf(_air.fog_density, lerpf(0.018, 0.005, smoothstep(8.0, 15.0, walker.eye.global_position.y)), 1.0 - exp(-1.5 * dt))      # the haze lies in the lane, above it you see far
 	far.visible = not past.on
 	rain.visible = not past.on
-	rain.weather({"rain": 0.7 * sound.rain, "wind": 2.0, "wind_dir": 75.0, "fog": 0.9 / maxf(_air.fog_density, 0.001), "quiet_minute": moment.on})
+	fog.visible = not past.on
+	var w := {"rain": 0.7 * sound.rain, "wind": 2.0, "wind_dir": 75.0, "fog": KvFog.NIGHT_M, "quiet_minute": moment.on}
+	wet.weather(w)
+	fog.weather(w)
+	rain.weather(w)
+	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.8 + 0.8 * sound.rain)      # between houses little of the wind is left
+	KvBody.rain = 0.9 * sound.rain
+	_stand_in_light()
 	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
+
+
+## You and the people nearest to you stand dark in the wet ground's light.
+func _stand_in_light() -> void:
+	var eye := walker.eye.global_position
+	var feet := folk.bodies.values().filter(func(b: Node3D) -> bool: return b.is_inside_tree() and b.visible).map(func(b: Node3D) -> Vector3: return b.global_position)
+	feet.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(eye) < b.distance_squared_to(eye))
+	wet.people([walker.body.global_position] + feet.slice(0, 5))
 
 
 ## The case is over and 3:17 has been: black for a moment, then your room again, a new night, a new question.

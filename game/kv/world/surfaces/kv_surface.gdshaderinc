@@ -19,8 +19,14 @@ uniform bool painted = false;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;   // 0 dry, 0.35 damp, 0.75 wet, 1 water stands in the low places
 uniform bool from_place = false;           // blocks without UV: metres are taken from where the block stands
 
+#include "res://game/kv/light/kv_fog.gdshaderinc"
+
 #ifdef KV_GLASS
 uniform float glass = 0.15;                // how much clean glass hides
+#endif
+
+#ifdef KV_WATER
+#include "res://game/kv/water/kv_wet.gdshaderinc"
 #endif
 
 #ifdef KV_STORED
@@ -118,12 +124,20 @@ void fragment() {
 	float low = 1.0 - (f.b * 0.75 + g.b * 0.1 + texture(grain_tex, place.xz * 0.11).b * 0.45);
 	float stand = up * smoothstep(0.0, 0.16, low - (1.04 - 0.36 * smoothstep(0.7, 1.0, w) - 0.4 * step(0.7, w)));
 	stand *= step(0.7, w);
+#ifdef KV_WATER
+	vec4 lie = water_at(place.xz);
+	float ragged = (f.b - 0.45) * 0.22 + (g.b - 0.5) * 0.05 + (texture(grain_tex, place.xz * 0.9).b - 0.5) * 0.10;          // water goes round the higher stones first
+	stand = up * smoothstep(0.0, 0.05, filled - lie.r * 1.275 - ragged) * smoothstep(0.02, 0.1, filled);
+	float runs = up * running * smoothstep(0.30, 0.72, lie.g + (0.5 - f.b) * 0.22);
+	damp = max(damp, max(stand, runs));
+	film = max(film, max(stand, runs));
+#endif
 
 	vec3 dry = c * tint * (1.0 + tone);
 	dry = mix(dry, dry * 0.5 + vec3(0.012, 0.01, 0.008), dirt);
 	vec3 soaked = dry * mix(vec3(1.0), dry / (max(max(dry.r, dry.g), dry.b) + 0.05), 0.25 * own_porous);   // wet colours are also fuller
 	ALBEDO = mix(dry, soaked * (1.0 - 0.5 * own_porous) * (1.0 - 0.12 * film), damp);
-	ALBEDO *= 1.0 - 0.35 * stand;
+	ALBEDO *= 1.0 - 0.5 * stand;
 	float rough = own_rough - tone * 0.25 - touched * 0.35;
 	rough = mix(rough, mix(rough, rough_wet, 0.35), damp);
 	rough = mix(rough, rough_wet, film);
@@ -132,6 +146,9 @@ void fragment() {
 	SPECULAR = mix(0.5, 0.35, film);
 	slope *= 1.0 - 0.35 * film;             // the film fills the smallest pits
 	slope *= 1.0 - stand;
+#ifdef KV_WATER
+	slope += waves_at(place.xz, lie.ba, runs * (1.0 - stand), stand) * up;
+#endif
 	NORMAL_MAP = vec3(slope * 0.5 + 0.5, 1.0);
 	AO = mix(0.75, 1.0, smoothstep(0.0, 0.5, f.b));
 	AO_LIGHT_AFFECT = 0.3;
@@ -142,10 +159,19 @@ void fragment() {
 	ALPHA = mix(0.85, glass, clear);
 	ALPHA = max(ALPHA, 0.04 + 0.96 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0));      // from the side it's a mirror
 #endif
+#ifdef KV_WATER
+	kv_shine = max(film * up, stand);
+	if (kv_shine > 0.01) {
+		vec3 up_view = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+		vec3 tilt = normalize((INV_VIEW_MATRIX * vec4(up_view, 0.0)).xyz + vec3(slope.x, 0.0, -slope.y) * mix(0.5, 1.0, stand));
+		EMISSION += mirrored(place, normalize(CAMERA_POSITION_WORLD - place), tilt, mix(max(ROUGHNESS * 1.45, 0.30), 0.2, stand), mix(0.66, 1.0, stand)) * kv_shine;
+	}
+#endif
 #ifdef KV_STORED
 	kv_flat = normalize(NORMAL);
-	EMISSION = ALBEDO * (1.0 - METALLIC) * stored_light(UV2) * mix(AO, 1.0, 0.7);
+	EMISSION += ALBEDO * (1.0 - METALLIC) * stored_light(UV2) * mix(AO, 1.0, 0.7);
 #endif
+	FOG = fog_on(place, CAMERA_POSITION_WORLD);
 }
 
 #ifdef KV_STORED
@@ -164,7 +190,23 @@ void light() {
 		float hidden = 0.5 / max(mix(2.0 * nl * nv, nl + nv, a), 1e-4);
 		vec3 f0 = mix(vec3(0.04), ALBEDO, METALLIC);
 		vec3 f = f0 + (1.0 - f0) * pow(1.0 - max(dot(LIGHT, h), 0.0), 5.0);
+#ifdef KV_WATER
+		come *= 1.0 - kv_shine;                                       // wet ground: mirrored() does it
+#endif
 		SPECULAR_LIGHT += f * min(spread * hidden * nl, 60.0) * come * SPECULAR_AMOUNT;
 	}
+}
+#endif
+
+#if defined(KV_WATER) && !defined(KV_STORED)
+// Lamps shine on wet ground by calculation (mirrored), so here they only light it.
+void light() {
+	float nl = max(dot(NORMAL, LIGHT), 0.0);
+	DIFFUSE_LIGHT += nl * LIGHT_COLOR * ATTENUATION / PI;
+	vec3 h = normalize(LIGHT + VIEW);
+	float a = max(ROUGHNESS * ROUGHNESS, 0.01);
+	float nh = max(dot(NORMAL, h), 0.0);
+	float d = nh * nh * (a * a - 1.0) + 1.0;
+	SPECULAR_LIGHT += 0.04 * min(a * a / (PI * d * d), 40.0) * 0.25 * nl * LIGHT_COLOR * ATTENUATION * (1.0 - kv_shine);
 }
 #endif

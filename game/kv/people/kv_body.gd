@@ -10,18 +10,18 @@ const SkinShader := preload("res://game/kv/people/kv_skin.gdshader")
 const ClothShader := preload("res://game/kv/people/kv_cloth.gdshader")
 const HairShader := preload("res://game/kv/people/kv_hair.gdshader")
 const WEAR := {
-	"arjun": {"tone": Color(0.90, 0.80, 0.73), "dye": Color(0.13, 0.10, 0.085), "hair": "hair_short04", "brows": "eyebrows_eyebrow001", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.36, 0.42, 0.42), "trousers": Color(0.24, 0.21, 0.19)},
+	"arjun": {"coat": Color(0.115, 0.120, 0.085), "tone": Color(0.90, 0.80, 0.73), "dye": Color(0.13, 0.10, 0.085), "hair": "hair_short04", "brows": "eyebrows_eyebrow001", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.36, 0.42, 0.42), "trousers": Color(0.24, 0.21, 0.19)},
 	"meera": {"tone": Color(0.90, 0.81, 0.74), "dye": Color(0.12, 0.09, 0.08), "hair": "hair_braid01", "brows": "eyebrows_eyebrow006", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.50, 0.28, 0.20), "trousers": Color(0.20, 0.21, 0.25)},
 	"kale": {"tone": Color(0.90, 0.80, 0.73), "dye": Color(0.40, 0.385, 0.365), "hair": "hair_short01", "brows": "eyebrows_eyebrow010", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.48, 0.45, 0.38), "trousers": Color(0.38, 0.35, 0.30), "cloth": "male_casualsuit03", "thigh": 0.128},
 	"farid": {"tone": Color(0.86, 0.76, 0.68), "dye": Color(0.17, 0.155, 0.145), "hair": "hair_short04", "brows": "eyebrows_eyebrow007", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.24, 0.30, 0.27), "trousers": Color(0.22, 0.21, 0.20), "cloth": "male_casualsuit03"},
 	"dsouza": {"tone": Color(0.92, 0.83, 0.77), "dye": Color(0.30, 0.285, 0.275), "hair": "hair_elvs_reverse_french_braid_bun", "brows": "eyebrows_eyebrow004", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.27, 0.20, 0.27), "trousers": Color(0.20, 0.18, 0.22), "cloth": "male_casualsuit03", "thigh": 0.138},
-	"javed": {"tone": Color(0.84, 0.73, 0.65), "dye": Color(0.09, 0.07, 0.07), "hair": "hair_short01", "brows": "eyebrows_eyebrow002", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.40, 0.33, 0.21), "trousers": Color(0.24, 0.23, 0.22), "cloth": "male_casualsuit05"},
+	"javed": {"coat": Color(0.075, 0.095, 0.125), "tone": Color(0.84, 0.73, 0.65), "dye": Color(0.09, 0.07, 0.07), "hair": "hair_short01", "brows": "eyebrows_eyebrow002", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.40, 0.33, 0.21), "trousers": Color(0.24, 0.23, 0.22), "cloth": "male_casualsuit05"},
 	"rukmini": {"tone": Color(0.88, 0.77, 0.70), "dye": Color(0.10, 0.08, 0.07), "hair": "hair_rehmanpolanski_hair_bun_brown", "brows": "eyebrows_eyebrow006", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.17, 0.28, 0.29), "trousers": Color(0.36, 0.30, 0.24), "cloth": "male_casualsuit03", "thigh": 0.132},
-	"sohan": {"tone": Color(0.80, 0.68, 0.60), "dye": Color(0.25, 0.235, 0.225), "hair": "hair_short01", "brows": "eyebrows_eyebrow008", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.40, 0.16, 0.12), "trousers": Color(0.26, 0.24, 0.22), "cloth": "male_casualsuit01"},
+	"sohan": {"coat": Color(0.26, 0.17, 0.065), "tone": Color(0.80, 0.68, 0.60), "dye": Color(0.25, 0.235, 0.225), "hair": "hair_short01", "brows": "eyebrows_eyebrow008", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.40, 0.16, 0.12), "trousers": Color(0.26, 0.24, 0.22), "cloth": "male_casualsuit01"},
 	"sen": {"tone": Color(0.93, 0.85, 0.80), "dye": Color(0.13, 0.115, 0.11), "hair": "hair_ponytail01", "brows": "eyebrows_eyebrow005", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.50, 0.52, 0.50), "trousers": Color(0.25, 0.27, 0.32), "cloth": "male_casualsuit03", "thigh": 0.131},
-	"bharucha": {"tone": Color(0.97, 0.89, 0.83), "dye": Color(0.21, 0.20, 0.19), "hair": "hair_short04", "brows": "eyebrows_eyebrow012", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.22, 0.15, 0.12), "trousers": Color(0.13, 0.115, 0.11), "cloth": "male_casualsuit05"},
-	"gopi": {"tone": Color(0.78, 0.66, 0.57), "dye": Color(0.10, 0.08, 0.07), "hair": "hair_short04", "brows": "eyebrows_eyebrow003", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.27, 0.28, 0.33), "trousers": Color(0.30, 0.26, 0.21), "cloth": "male_casualsuit01"},
-	"hari": {"tone": Color(0.76, 0.64, 0.56), "dye": Color(0.46, 0.445, 0.42), "hair": "hair_short04", "brows": "eyebrows_eyebrow009", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.16, 0.20, 0.27), "trousers": Color(0.40, 0.37, 0.32), "cloth": "male_casualsuit02"},
+	"bharucha": {"coat": Color(0.12, 0.055, 0.05), "tone": Color(0.97, 0.89, 0.83), "dye": Color(0.21, 0.20, 0.19), "hair": "hair_short04", "brows": "eyebrows_eyebrow012", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.22, 0.15, 0.12), "trousers": Color(0.13, 0.115, 0.11), "cloth": "male_casualsuit05"},
+	"gopi": {"coat": Color(0.17, 0.155, 0.125), "tone": Color(0.78, 0.66, 0.57), "dye": Color(0.10, 0.08, 0.07), "hair": "hair_short04", "brows": "eyebrows_eyebrow003", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.27, 0.28, 0.33), "trousers": Color(0.30, 0.26, 0.21), "cloth": "male_casualsuit01"},
+	"hari": {"coat": Color(0.055, 0.055, 0.052), "tone": Color(0.76, 0.64, 0.56), "dye": Color(0.46, 0.445, 0.42), "hair": "hair_short04", "brows": "eyebrows_eyebrow009", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.16, 0.20, 0.27), "trousers": Color(0.40, 0.37, 0.32), "cloth": "male_casualsuit02"},
 }
 const RUN := [[0.0, 0.0], [2.2, 0.0], [3.4, 0.7], [5.8, 1.0]]      ## how much of a runner this speed is
 
@@ -47,6 +47,7 @@ var aim_way := Vector3.BACK                  ## in the world
 var air_temperature := 20.0                  ## °C, for the breath you can see
 var out_of_breath := 0.0
 var skeleton: Skeleton3D
+var _shirt: MeshInstance3D
 var hip_height := 0.9
 
 var _id := {}
@@ -76,6 +77,9 @@ var _rng := RandomNumberGenerator.new()
 var _wet := 0.0
 var _shiver := 0.0
 var _around: KvBreath
+var coat: KvCoat                             ## null = none
+static var wind := Vector3.ZERO              ## m/s, for all coats of the place
+static var rain := 0.0                       ## 0…1, the same
 
 
 func _ready() -> void:
@@ -93,13 +97,32 @@ func _ready() -> void:
 		m.extra_cull_margin = 0.6
 		if m.mesh.get_blend_shape_count() > 0:
 			_faces.append(m)
+		if m.name == "cloth" and WEAR[who].has("coat"):
+			_shirt = m
 	hip_height = _rest[_id["upperleg01_L"]].y
 	steps.hip_out = absf(_rest[_id["upperleg01_L"]].x) + 0.012
 	var toes := _rest[_id["toes_L"]] - _rest[_id["foot_L"]]
 	steps.ball = Vector2(toes.x, toes.z).length()
+	if _shirt:
+		put_on(WEAR[who].coat)
 	_rng.seed = hash(who)
 	_t = _rng.randf() * 10.0
 	place(global_position, rotation.y)
+
+
+## A coat over the shirt, or none (alpha 0).
+func put_on(dye: Color) -> void:
+	if coat:
+		remove_child(coat)
+		coat.queue_free()
+		coat = null
+		_shirt.material_overlay = null
+	if dye.a == 0.0 or _shirt == null:
+		return
+	coat = KvCoat.new()
+	coat.setup(who, _shirt.mesh, (_rest[_id["upperleg01_L"]] + _rest[_id["upperleg01_R"]]) * 0.5, [_rest[_id["upperleg01_L"]], _rest[_id["lowerleg01_L"]]], _rest[_id["neck01"]], dye)
+	_shirt.material_overlay = coat.top
+	add_child(coat)
 
 
 ## Stands here at once.
@@ -129,6 +152,16 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		for b in ["upperleg01_L", "lowerleg01_L", "foot_L", "upperleg01_R", "lowerleg01_R", "foot_R"]:
 			legs.append(_at[_id[b]])
 		_kurta.set_shader_parameter("legs", legs)
+	if coat:
+		coat.wind = wind
+		var soaks := maxf(_wet, rain)
+		coat.wet = move_toward(coat.wet, soaks, dt * (0.05 if soaks > coat.wet else 0.004))
+		var legs := PackedVector3Array()
+		for b in ["upperleg01_L", "lowerleg01_L", "foot_L", "upperleg01_R", "lowerleg01_R", "foot_R"]:
+			legs.append(_at[_id[b]])
+		var neck := _id["neck01"] as int
+		coat.step(dt, global_transform, Transform3D(_turn[0], (legs[0] + legs[3]) * 0.5), Transform3D(_turn[_id["spine01"]], _at[neck] - _turn[_id["spine01"]] * _rest[neck]),
+			legs, -9.0 if off_ground > 0.2 else 0.0)
 	if is_visible_in_tree() and DisplayServer.get_name() != "headless":
 		if _around == null:
 			_around = KvBreath.new()

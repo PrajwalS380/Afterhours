@@ -95,9 +95,9 @@ func _skins() -> void:
 	var n := 0
 	for i in lane.find_children("*", "MeshInstance3D", true, false):
 		if i.mesh is ArrayMesh:
-			var ground := n == 0
+			var ground: bool = i.get_meta("group", "") == "ground"
 			i.material_override = KvSurfaces.material("slab" if ground else SKINS[n % 3], true)
-			n += 1
+			n += 0 if ground else 1
 
 
 ## The lane as a finished picture (made with --bare, same view): it still hides the rain behind walls, but costs nothing.

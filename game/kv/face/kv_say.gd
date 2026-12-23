@@ -50,7 +50,7 @@ func papers_at() -> Vector2:
 
 
 func _begin(speaker: String, words: String) -> void:
-	who = speaker
+	who = KvTongue.say(speaker)
 	text = words
 	_left = seconds(words)
 	_age = 0.0

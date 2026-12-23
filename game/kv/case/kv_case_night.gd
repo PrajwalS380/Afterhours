@@ -170,7 +170,7 @@ func came_back(saw: bool) -> void:
 	if _watch.has("clue") and not book.has_clue(_watch.id):
 		book.add_clue(_watch.clue)
 		say.set_papers(book.clues.size())
-		say.line("", tr(_watch.clue.text))
+		say.line("", KvTongue.say(_watch.clue.text))
 	if past == "last_week":
 		say.line("Meera", tr("That was last week."), not _watch.has("clue"))
 
@@ -186,7 +186,7 @@ func find(clue_id: String, from := "") -> void:
 		carrier = ""
 	book.add_clue(c)
 	say.set_papers(book.clues.size())
-	say.line(from, tr(c.text))
+	say.line(from, KvTongue.say(c.text))
 	if clue_id == "c0":
 		say.line("Meera", tr("Four people. One of them did it."), false)
 		say.line("Meera", tr("The watch. Hold it."), false)
@@ -215,7 +215,7 @@ func talk(id: String) -> void:
 	var n := int(_talks.get(id, 0))
 	_talks[id] = n + 1
 	if says.get("who", "") == id and n == 0:
-		say.line(called, tr(says.line))
+		say.line(called, KvTongue.say(says.line))
 		return
 	var lines: Array = KvLanePeople.SAYS[id]
 	say.line(called, tr(lines[n % lines.size()]))

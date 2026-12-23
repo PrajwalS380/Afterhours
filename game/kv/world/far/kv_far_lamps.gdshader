@@ -3,6 +3,7 @@ shader_type spatial;
 // the water. VERTEX = the lamp, UV = corner, UV2 = its way (m east, m south),
 // CUSTOM0 = (s for the way, kind, size, phase). Kind: 0 stands, 1 to and fro, 2 blinks, 3 sweeps, 4 a streak on water.
 render_mode unshaded, blend_add, shadows_disabled, fog_disabled, depth_draw_never, cull_disabled;
+#include "res://game/kv/light/kv_fog.gdshaderinc"
 
 uniform float haze = 0.00042;
 uniform float loom = 1.6;
@@ -34,7 +35,7 @@ void vertex() {
 	v.y -= streak * r * 1.7;
 	VERTEX = v;
 	POSITION = PROJECTION_MATRIX * vec4(v, 1.0);
-	tint = COLOR.rgb * s * sqrt(exp(-far * haze));
+	tint = COLOR.rgb * s * sqrt(exp(-far * haze)) * (1.0 - fog_far(normalize(at - CAMERA_POSITION_WORLD), far, CAMERA_POSITION_WORLD));
 }
 
 void fragment() {

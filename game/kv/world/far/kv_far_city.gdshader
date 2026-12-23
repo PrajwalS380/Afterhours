@@ -2,6 +2,7 @@ shader_type spatial;
 // All far houses and the ground they stand on, one draw. UV = metres on the wall, UV2 = (size of a window cell, how many
 // are lit), COLOR = (own number, warm or cold light, 1 = ground). Windows go on and off slowly.
 render_mode unshaded, shadows_disabled, fog_disabled;
+#include "res://game/kv/light/kv_fog.gdshaderinc"
 
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 haze_colour = vec3(0.021, 0.022, 0.024);
@@ -12,6 +13,7 @@ uniform float flash = 0.0;
 uniform float now = 0.0;
 varying float far;
 varying vec3 out_way;
+varying float gone;                       // into the fog of the lanes
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -24,6 +26,8 @@ void vertex() {
 	far = length(w.xz - CAMERA_POSITION_WORLD.xz);
 	w.y *= mix(1.0, loom, smoothstep(500.0, 2000.0, far));
 	out_way = NORMAL;
+	vec3 to = w - CAMERA_POSITION_WORLD;
+	gone = fog_far(normalize(to), length(to), CAMERA_POSITION_WORLD);
 	VERTEX = w;
 }
 
@@ -53,5 +57,5 @@ void fragment() {
 	float thin = exp(-far * haze);
 	vec3 c = mix(haze_colour * (1.0 + 3.0 * flash), wall, thin);
 	c += light * on * pane * mix(0.62, 0.42, near) * sqrt(thin);
-	ALBEDO = c;
+	ALBEDO = mix(c, fog_colour, gone);
 }
