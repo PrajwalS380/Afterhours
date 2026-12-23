@@ -21,7 +21,7 @@ var _now := Vector3.ZERO
 var _crouch := false
 var _tick := 0
 var _shown := Vector3.ZERO
-var _place := {}
+var _place := {"roof": 0.0, "walls": 0.0}
 var _needs_in := 0.0
 
 
@@ -117,6 +117,11 @@ func _ground(p: Vector3) -> Dictionary:
 		q.collision_mask = 1
 		r = space.intersect_ray(q)
 	return {} if r.is_empty() or (r.normal as Vector3).y < 0.5 else {"y": r.position.y, "n": r.normal}
+
+
+## {roof, walls, …} where you stand, twice a second.
+func surroundings() -> Dictionary:
+	return _place
 
 
 ## What is around for warmth: a roof above, walls on the sides, the nearest fire (group kv_fire), a person beside you.

@@ -3,13 +3,17 @@ extends Node3D
 ## The first lane with everything that exists so far: the place, one player, the ten people and their minutes.
 ## Opened from the lab. `minute` is the night's clock (chapter 44); here it starts at 0 and runs like a real one.
 
+const THREE_17 := 27.0
 const START := Vector3(18.9, 12.4, -3.3)      ## your room, 3-A
 
 var lane := KvLane.new()
 var walker := KvWalker.new()
 var folk := KvFolk.new()
 var case := KvCaseNight.new()
+var sound := KvSound.new()
+var moment := KvMoment.new()
 var minute := 0.0
+var had_317 := false
 var speed := 1.0                         ## 1 = a real minute for each minute
 
 
@@ -28,16 +32,62 @@ func _ready() -> void:
 	case.folk = folk
 	case.walker = walker
 	add_child(case)
+	add_child(sound)
+	moment.folk = folk
+	moment.walker = walker
+	moment.sound = sound
+	moment.ground = ground
+	moment.street = lane.plan.street
+	moment.ended.connect(func() -> void:
+		had_317 = true
+		case.say.line("Meera", tr("It moved one minute. … Sleep."))
+		if case.book.state != "open":
+			_sleep())
+	case.finished.connect(func() -> void:
+		if had_317:
+			_sleep()
+		elif not moment.on:
+			minute = THREE_17
+			moment.start())
+	add_child(moment)
 	EventBus.back_requested.connect(func() -> void: case.close_page() if case.page else get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
 
 
 func _physics_process(dt: float) -> void:
-	minute = minf(minute + dt / 60.0 * speed, 40.0)
+	if not moment.on:                        # that minute isn't on anybody's clock
+		var was := minute
+		minute = minf(minute + dt / 60.0 * speed, 40.0)
+		if not had_317 and was < THREE_17 and minute >= THREE_17:
+			moment.start()
 	folk.minute = minute
 
 
 func _process(dt: float) -> void:
+	var place := walker.surroundings()
+	sound.roof = place.roof
+	sound.walls = place.walls
 	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
+
+
+## The case is over and 3:17 has been: black for a moment, then your room again, a new night, a new question.
+func _sleep() -> void:
+	var dark := ColorRect.new()
+	dark.color = Color(0, 0, 0, 0)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	case.layer.add_child(dark)
+	walker.screen.enabled = false
+	var t := create_tween()
+	t.tween_interval(3.0)
+	t.tween_property(dark, "color:a", 1.0, 1.2)
+	t.tween_callback(func() -> void:
+		minute = 0.0
+		had_317 = false
+		walker.place(START, -PI / 2)
+		case.start(true))
+	t.tween_property(dark, "color:a", 0.0, 1.2)
+	t.tween_callback(func() -> void:
+		walker.screen.enabled = true
+		dark.queue_free())
 
 
 ## A wet night: a little cold light from the clouds, warm lamps, haze that hides the far end. K-15 and K-16 replace it.

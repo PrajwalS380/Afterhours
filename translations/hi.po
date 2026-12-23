@@ -2759,6 +2759,9 @@ msgstr ""
 msgid "It ended in the courtyard."
 msgstr ""
 
+msgid "It moved one minute. … Sleep."
+msgstr ""
+
 msgid "It went wrong"
 msgstr ""
 
