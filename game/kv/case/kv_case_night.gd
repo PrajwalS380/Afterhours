@@ -95,6 +95,16 @@ func start(next: bool) -> void:
 	if book.clues.is_empty() and not quiet:
 		say.line("Meera", tr("Look under the floor. Not fast. Carefully."))
 	quiet = false
+	_show_board()
+
+
+## The third board of your room: open once you found what lay below it. What a hand left there shows after you saw that hand.
+func _show_board() -> void:
+	if lane.room == null:
+		return
+	lane.room.open(1.0 if book.has_clue("c0") else 0.0)
+	var saw: bool = _watch.has("does") and book.has_clue(_watch.id)
+	lane.room.evidence(_watch.does if saw else "", _watch.get("hand", "") if saw else "")
 
 
 ## Where everything is now. Again after a mistake: what nobody found moves on.
@@ -213,6 +223,7 @@ func came_back(saw: bool) -> void:
 		book.add_clue(_watch.clue)
 		say.set_papers(book.clues.size())
 		say.line("", KvTongue.say(_watch.clue.text))
+	_show_board()
 	if past == "last_week":
 		say.line("Meera", tr("That was last week."), not _watch.has("clue"))
 
@@ -231,6 +242,7 @@ func _got(c: Dictionary, from := "") -> void:
 		carried = ""
 		carrier = ""
 	book.add_clue(c)
+	_show_board()
 	say.set_papers(book.clues.size())
 	say.line(from, KvTongue.say(c.text))
 	if clue_id == "c0":

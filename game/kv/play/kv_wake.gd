@@ -81,10 +81,12 @@ func _go(to: String) -> void:
 			_speak()
 		"flash":
 			_far.stop()
-			night.lane.bulb = 1.0
+			night.lane.bulb = 0.0             # only the lightning shows the room
 			night.case.say.line("", "")
 			_thunder.stream = KvEdge._bank.get("thunder")
 		"open":
+			if night.lane.room:
+				night.lane.room.flash(0.0)
 			_power = 0.0
 			night.walker.eye.pitch = 0.62     # you lie on your back
 			night.walker.screen.enabled = true
@@ -152,6 +154,8 @@ func _process(dt: float) -> void:
 				_next_line()
 		"flash":
 			_glow = move_toward(_glow, 0.0, dt / 0.5)
+			if night.lane.room:
+				night.lane.room.flash(1.0 - dark_at(_t))
 			if _t - dt < THUNDER_S and _t >= THUNDER_S:
 				_thunder.play()
 			if _t > THUNDER_S + 1.2:
@@ -191,7 +195,7 @@ func _draw() -> void:
 			_phone()
 		"flash":
 			var b := dark_at(_t)
-			draw_rect(Rect2(Vector2.ZERO, size), Color(0.62, 0.74, 0.95, 0.30 * (1.0 - b)))
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.62, 0.74, 0.95, 0.08 * (1.0 - b)))
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, b))
 			_phone()
 		"open":

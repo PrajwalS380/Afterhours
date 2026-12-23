@@ -133,6 +133,9 @@ func _ready() -> void:
 			chase.stop("stopped")
 			moment.start())
 	add_child(moment)
+	past.room = lane.room
+	if lane.room:
+		lane.room.feet = func() -> Array: return [walker.body.global_position]
 	past.walker = walker
 	past.folk = folk
 	past.sound = sound

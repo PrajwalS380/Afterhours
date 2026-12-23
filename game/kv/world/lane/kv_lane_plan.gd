@@ -454,6 +454,8 @@ func _souza() -> void:
 	block("wing roof", 22.3, 27, top - 0.2 - 4.7 / 12.0, top - 4.7 / 12.0, z_of("N", 9), z_of("N", 3.86), 1.0 / 12.0, 0.0, false)
 	block("ledge", 19.8, 22.3, top - 0.2, top, z_of("N", 4.26), z_of("N", 3.86))
 	_iron_stair(h, f + 2 * float(data.storey), top)
+	for q: Array in [[17.93, 19.88, 0.27, 1.15, 0.45], [17.93, 18.46, 2.62, 3.55, 1.83], [19.95, 20.95, 3.06, 3.63, 0.735], [21.48, 22.04, 3.12, 3.63, 0.6]]:      # 3-A: bed, wardrobe, table, stove (K-13)
+		_in(h, "furniture", q[0], q[1], top, top + q[4], q[2], q[3])
 	# Farid's tarpaulin behind the wing: from its wall to two bamboo posts
 	block("tarpaulin", 22.4, 25.6, 5.62, 5.64, z_of("N", 12.1), z_of("N", 9.0), 0.0, 0.10, false)
 	for px: float in [22.5, 25.5]:
