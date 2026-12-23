@@ -3,7 +3,7 @@ extends Node
 ## reflect in the metal, and a damp concrete floor. Shots: three-quarter front and rear, both sides, and close-ups of
 ## the engine, front wheel, cockpit and tail.
 ##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 1280x720 \
-##     res://tests/tools/vehicle_render.tscn -- --out /tmp/veh --vehicle tez [--shots side_r,engine] [--tier high]
+##     res://tests/tools/vehicle_render.tscn -- --out /tmp/veh --vehicle tez [--shots side_r,engine] [--tier high] [--hurt 0.7] [--off 1]
 
 const Cmdline := preload("res://game/core/cmdline.gd")
 
@@ -29,6 +29,9 @@ const SHOTS := {   ## name: [camera position, look-at point, fov]
 	"car_seats": [Vector3(-0.1, 1.25, -0.72), Vector3(0.12, 0.72, 0.3), 78.0],
 	"car_door": [Vector3(-0.05, 1.12, 0.1), Vector3(0.85, 0.66, -0.42), 66.0],
 	"car_dials": [Vector3(0.38, 1.05, -0.32), Vector3(0.36, 0.95, -0.7), 34.0],
+	"car_lamp": [Vector3(-1.25, 0.95, -2.75), Vector3(-0.55, 0.66, -1.95), 34.0],
+	"car_low": [Vector3(-1.9, 0.12, -1.0), Vector3(0.3, 0.32, 0.4), 50.0],
+	"car_window": [Vector3(-2.3, 1.45, -0.6), Vector3(0, 1.05, 0.0), 45.0],
 	# boats (realism pass): whole boat, stern with the motor, the cockpit from above
 	"boat34": [Vector3(-5.2, 2.6, -6.2), Vector3(0, 0.6, 0), 40.0],
 	"boat_rear34": [Vector3(4.6, 2.3, 6.4), Vector3(0, 0.6, 0.4), 40.0],
@@ -121,6 +124,11 @@ func _ready() -> void:
 		look._dials.set_instance_shader_parameter("revs", 0.46)
 		look._dials.set_instance_shader_parameter("lit", 1.0)
 		look._steering.rotation.y = float(args.get("steer", "0"))
+	if args.has("hurt"):                  # C-16: how it looks with this share of its health gone (--hurt 0.7)
+		for m: MeshInstance3D in look.find_children("*", "MeshInstance3D", true, false):
+			m.set_instance_shader_parameter("hurt", float(args.hurt))
+	if args.has("off") and look.has_method("set_engine"):
+		look.call("set_engine", false)
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.current = true

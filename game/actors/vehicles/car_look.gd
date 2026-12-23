@@ -8,7 +8,7 @@ extends VehicleLook
 ##     arch lips; the cabin is hollow (door cards, floor, sills) so you can see in;
 ##   • glasshouse: tinted glass all round with a painted roof, A/C pillars in paint and a blacked-out B pillar, rubber
 ##     seals along the belt, a headliner and pillar trims inside; roof rails or an antenna by model;
-##   • front: headlamp units (clear lens, chrome reflector, a lamp that lights, a DRL strip), a grille (mesh,
+##   • front: headlamps with real depth behind one clear cover (car_lamp.gdshader, C-16), a grille (mesh,
 ##     slats or chrome bars by model) with a fictional badge, a bumper with an air dam and fog lamps, a number plate,
 ##     two wipers on the cowl; rear: tail lamps, reflectors, a hatch or boot lid with shut lines, a spoiler on the
 ##     hatch, a plate in its recess, an exhaust tip, a rear wiper on the hatch;
@@ -34,6 +34,7 @@ const STEP := 0.05                   ## metres between sections
 var style: Dictionary
 var paint: Color
 var _amber_mat: StandardMaterial3D
+var _lamp_mat: ShaderMaterial        ## this car's headlamps (car_lamp.gdshader)
 var _wrecked := false
 
 const CARD_IN := 0.047               ## the door cards are this far inside the paint
@@ -58,12 +59,18 @@ func _build() -> void:
 	_amber_mat = _glow_mat(Color(1.0, 0.5, 0.05))
 	_amber_mat.emission_energy_multiplier = 0.05
 	var with_fine := Greybox.use_realism() or OS.get_name() != "Android"
-	var lamps := {"head": _head_mat, "tail": _tail_mat, "amber": _amber_mat, "carglass": _car_glass()}
+	_prepare()
+	_lamp_mat = ShaderMaterial.new()
+	_lamp_mat.shader = preload("res://game/art/shaders/car_lamp.gdshader")
+	var unit := _lamp_unit(1.0)
+	_lamp_mat.set_shader_parameter("centre", (unit.c as Vector3) + (unit.b as Basis) * V(0.02, 0.0))
+	_lamp_mat.set_shader_parameter("lean", unit.lean)
+	var lamps := {"head": _head_mat, "tail": _tail_mat, "amber": _amber_mat, "carglass": _car_glass(), "lamp": _lamp_mat}
 	var k := PartKit.new(with_fine)
 	k.custom_mats = lamps
+	k.solid_mat = _finish()
 	var key := "car:%s:%s:body" % [data.id, paint.to_html()]
 	if not PartKit.cached(key):
-		_prepare()
 		_body(k)
 		_glasshouse(k)
 		_front(k)
@@ -87,6 +94,20 @@ func _build() -> void:
 			add_child(b)
 			_beams.append(b)
 	set_engine(false)
+
+
+## The body's surface with this model's measures: where the wheels throw their spray and where the doors shut.
+func _finish() -> ShaderMaterial:
+	var lines := [_door_f, _door_b] if style.get("sliding", false) else [_door_f, _door_b, _door_r]
+	return finish("car:" + data.id, {"body": Vector4(-_x1, -_x0, _edges(data.body_profile, 0.0).x, data.width * 0.5),
+		"wheels": Vector3(-_wx[0], -_wx[1], _arch_r),
+		"shut": Vector4(-lines[0], -lines[1], -lines[-1], lines.size()),
+		"shut_y": Vector2(_bp(_door_b, -0.75).y, _bp(_door_b, _belt_a(_door_b)).y)})
+
+
+func set_engine(on: bool) -> void:
+	super.set_engine(on)
+	_lamp_mat.set_shader_parameter("on", 1.0 if on else 0.0)
 
 
 # ------------------------------------------------------------------------------------------------ the shape
@@ -260,6 +281,17 @@ func _body(k: PartKit) -> void:
 	k.box("metal_dark", Color(0.05, 0.05, 0.05), V((_x0 + _x1) * 0.5, u - 0.01, 0.0), Vector3(data.width * 0.72, 0.02, (_x1 - _x0) * 0.8))
 	k.cyl("heat", Color(0.25, 0.22, 0.2), V(_x0 + 0.5, u - 0.05, 0.3), V(_x0 + 0.1, u - 0.05, 0.32), 0.06, -1.0, 14)
 	k.cyl("heat", Color(0.3, 0.26, 0.22), V(_x0 + 0.5, u - 0.04, 0.3), V(0.6, u - 0.03, 0.05), 0.025, -1.0, 8)
+	k.fine = true                                        # C-16: what a low camera sees: ribs, tank, straps, brake lines, a tow hook
+	for i in 6:
+		k.box("metal_dark", Color(0.08, 0.08, 0.082), V(lerpf(_wx[1] + 0.4, _wx[0] - 0.4, i / 5.0), u - 0.028, 0.0), Vector3(data.width * 0.68, 0.018, 0.05))
+	for s: float in [-1.0, 1.0]:
+		k.box("metal_dark", Color(0.09, 0.09, 0.092), V((_x0 + _x1) * 0.5, u - 0.034, s * data.width * 0.27), Vector3(0.06, 0.03, (_x1 - _x0) * 0.72))
+	k.blob("polymer", Color(0.035, 0.035, 0.037), V(_wx[1] + 0.42, u - 0.06, -0.22), Vector3(0.27, 0.055, 0.2), Basis(), 0.35)
+	for t: float in [-0.12, 0.12]:
+		k.box("metal", Color(0.22, 0.22, 0.22), V(_wx[1] + 0.42, u - 0.117, -0.22 + t), Vector3(0.025, 0.004, 0.42))
+	k.tube("metal", Color(0.3, 0.27, 0.2), PackedVector3Array([V(_wx[0] - 0.2, u - 0.03, -0.42), V(0.0, u - 0.03, -0.44), V(_wx[1] + 0.2, u - 0.03, -0.4)]), 0.004, 5)
+	k.torus("metal_dark", Color(0.12, 0.12, 0.12), V(_x1 - 0.32, u - 0.03, 0.34), Vector3.RIGHT, 0.028, 0.007, 16, 6)
+	k.fine = false
 	# the running gear seen under the sills: a beam between the rear wheels, lower arms and an anti-roll bar in front,
 	# and a damper up from each into its arch
 	var hub_y: float = data.wheel_radius
@@ -504,6 +536,15 @@ func _rear_face(y: float, s: float) -> float:
 	return _cab0
 
 
+## The headlamp's middle, its turn and lean: on the nose at its own slope, inside its corner (D-1549).
+func _lamp_unit(s: float) -> Dictionary:
+	var mid := _sec(_x1 - 0.004).z - 0.155
+	var f0 := _front_face(_head_y - 0.05, mid)
+	var f1 := _front_face(_head_y + 0.05, mid)
+	var lean := atan2(f0 - f1, 0.1)
+	return {"c": V((f0 + f1) * 0.5, _head_y, s * mid), "b": Basis(Vector3.RIGHT, lean), "lean": lean}
+
+
 func _front(k: PartKit) -> void:
 	var e := _edges(data.body_profile, _x1 - 0.12)       # behind the nose's rounding, which put a tall SUV's bumper over its grille
 	var nose := _x1 + 0.005
@@ -512,32 +553,15 @@ func _front(k: PartKit) -> void:
 	# D-1549: seated on the nose at its own slope and inside its corner, half as deep, with the lamp carried round the
 	# corner onto the wing. The unit used to be a square box standing 7 cm off the nose and 5 cm out past the wing.
 	for s: float in [-1.0, 1.0]:
-		var half := 0.155
-		var mid := _sec(_x1 - 0.004).z - half
-		var f0 := _front_face(_head_y - 0.05, mid)
-		var f1 := _front_face(_head_y + 0.05, mid)
-		var b := Basis(Vector3.RIGHT, atan2(f0 - f1, 0.1))
-		var c := V((f0 + f1) * 0.5, _head_y, s * mid)
-		var fwd := b * FWD3()
-		k.blob("plastic_gloss", Color(0.05, 0.05, 0.055), c, Vector3(half, 0.066, 0.02), b, 0.25)   # housing
-		k.blob("metal_bright", Color(0.75, 0.76, 0.78), c + b * V(0.014, 0.0, -s * 0.045), Vector3(0.048, 0.048, 0.014), b, 0.7)   # reflector bowls
-		k.blob("metal_bright", Color(0.75, 0.76, 0.78), c + b * V(0.014, 0.0, s * 0.055), Vector3(0.042, 0.042, 0.012), b, 0.7)
-		k.blob("head", Color.WHITE, c + b * V(0.024, 0.0, -s * 0.045), Vector3(0.033, 0.033, 0.008), b, 1.0, 14, 8)
-		k.blob("glass", Color(0.9, 0.95, 1.0, 0.25), c + b * V(0.029, 0.0, -s * 0.045), Vector3(0.03, 0.03, 0.007), b, 1.0, 14, 8)
-		k.blob("head", Color.WHITE, c + b * V(0.021, -0.053, s * 0.01), Vector3(0.12, 0.005, 0.005), b, 0.5)
-		k.blob("amber", Color(1, 0.6, 0.1), c + b * V(0.019, 0.008, s * 0.12), Vector3(0.018, 0.034, 0.008), b, 0.4)
-		k.blob("glass", Color(0.85, 0.9, 0.95, 0.18), c + b * V(0.022, 0.0, 0.0), Vector3(half + 0.003, 0.068, 0.016), b, 0.25)
-		# stepped reflector rings round the dipped bulb, a chrome bezel, a small high-beam bulb in the inner bowl
-		k.fine = true
-		for r: float in [0.038, 0.045]:
-			k.torus("metal_bright", Color(0.8, 0.81, 0.83), c + b * V(0.026 - (r - 0.038), 0.0, -s * 0.045), fwd, r, 0.003, 20, 5)
-		k.torus("chrome", CHROME, c + b * V(0.031, 0.0, -s * 0.045), fwd, 0.031, 0.003, 18, 5)
-		k.blob("head", Color.WHITE, c + b * V(0.024, 0.0, s * 0.055), Vector3(0.012, 0.018, 0.008), b, 0.8, 10, 6)
-		k.torus("metal_bright", Color(0.8, 0.81, 0.83), c + b * V(0.024, 0.0, s * 0.055), fwd, 0.029, 0.003, 16, 5)
-		k.fine = false
+		# C-16: one clear cover; the bowls, the projector, the bulb and the light guide behind it have depth (car_lamp.gdshader).
+		var unit := _lamp_unit(s)
+		var c: Vector3 = unit.c
+		var b: Basis = unit.b
+		k.blob("plastic_gloss", Color(0.05, 0.05, 0.055), c, Vector3(0.155, 0.066, 0.02), b, 0.25)   # housing
+		k.blob("lamp", Color.WHITE, c + b * V(0.022, 0.0, 0.0), Vector3(0.158, 0.068, 0.016), b, 0.25, 28, 12)
 		# the wing part: a dark patch on the body's own side, tapering back, with the amber side repeater in it
-		_wing_patch(k, "plastic_gloss", Color(0.05, 0.05, 0.055), s, 0.0, 0.17, 0.064, 0.03, 0.004)
-		_wing_patch(k, "amber", Color(1, 0.6, 0.1), s, 0.035, 0.12, 0.034, 0.022, 0.007)
+		_wing_patch(k, "plastic_gloss", Color(0.05, 0.05, 0.055), s, 0.0, 0.142, 0.056, 0.026, 0.004)
+		_wing_patch(k, "amber", Color(1, 0.6, 0.1), s, 0.012, 0.13, 0.044, 0.019, 0.007)
 	# grille between the lamps, with a fictional badge
 	var g := V(nose - 0.02, _head_y - 0.03, 0.0)
 	var gw := w - 0.45
@@ -564,7 +588,7 @@ func _front(k: PartKit) -> void:
 	k.blob("chrome", CHROME, g + V(0.036, 0.0), Vector3(0.006, 0.02, 0.012), Basis(), 0.4)     # badge mark
 	# bumper: a band across the nose, an air dam with mesh, fog lamps in pods, the number plate
 	var by := e.x + 0.12
-	k.blob("paint", paint, V(nose - 0.02, by, 0.0), Vector3(_sec(nose - 0.06).z - 0.01, 0.1, 0.07), Basis(), 0.22)
+	_bumper(k, e.x, nose + 0.05, _wx[0] + _arch_r + 0.015)
 	k.blob("polymer", BLACK, V(nose + 0.035, by - 0.03, 0.0), Vector3(w * 0.52, 0.045, 0.025), Basis(), 0.3)
 	k.fine = true
 	for i in 16:
@@ -591,6 +615,27 @@ func _front(k: PartKit) -> void:
 	k.fine = false
 
 
+## A moulded bumper (C-16): one skin from wheel arch to wheel arch round the car's end, bulging in the middle, tucked in at
+## its foot and under the lamps, a black lip along the foot. `end` = its furthest point, `arch` where it stops (lengths).
+## It was a rounded box stuck on the nose.
+func _bumper(k: PartKit, foot: float, end: float, arch: float) -> void:
+	var w := data.width * 0.5
+	for part in 2:
+		var prof := [Vector2(0.0, -0.055), Vector2(0.012, -0.03), Vector2(0.03, -0.022), Vector2(0.05, -0.024)] if part == 0 else [Vector2(0.05, -0.026), Vector2(0.062, -0.006), Vector2(0.09, 0.0),
+			Vector2(0.13, 0.0), Vector2(0.165, -0.004), Vector2(0.185, -0.01), Vector2(0.196, -0.018), Vector2(0.201, -0.03), Vector2(0.203, -0.1)]
+		var rows := []
+		for p: Vector2 in prof:
+			var row := []
+			for i in 41:
+				var t := -PI * 0.5 + PI * i / 40.0
+				var sn := signf(sin(t)) * pow(absf(sin(t)), 0.28)
+				var cs := pow(maxf(cos(t), 0.0), 0.28)
+				var side := (_sec(lerpf(arch, end - signf(end) * 0.12, cs)).z + 0.012) * 1.0
+				row.append(V(lerpf(arch, end + signf(end) * p.y, cs), foot + p.x, sn * (minf(side, w + 0.008) + p.y * 0.55)))
+			rows.append(row)
+		k.grid("polymer" if part == 0 else "paint", BLACK if part == 0 else paint, rows, false, false, func(q: Vector3) -> Vector3: return Vector3(q.x, 0.0, q.z - V(arch, 0).z))
+
+
 func _back(k: PartKit) -> void:
 	var tail := _x0 - 0.005
 	var e := _edges(data.body_profile, _x0 + 0.03)
@@ -609,8 +654,7 @@ func _back(k: PartKit) -> void:
 		k.blob("plastic_gloss", Color(0.86, 0.86, 0.84), c + V(0.002, 0.002, -s * 0.07), Vector3(0.029, 0.015, 0.049), Basis(), 0.3)   # reverse lamp
 		k.blob("plastic_gloss", Color(0.5, 0.03, 0.02), V(tail - 0.02, e.x + 0.12, s * (_sec(tail + 0.05).z - 0.14)), Vector3(0.05, 0.015, 0.01), Basis(), 0.4)   # reflector
 	# rear bumper, plate recess, exhaust tip
-	k.blob("paint", paint, V(tail + 0.03, e.x + 0.1, 0.0), Vector3(_sec(tail + 0.06).z - 0.01, 0.1, 0.07), Basis(), 0.22)
-	k.blob("polymer", BLACK, V(tail - 0.03, e.x + 0.04, 0.0), Vector3(w * 0.8, 0.035, 0.02), Basis(), 0.3)
+	_bumper(k, e.x - 0.02, tail - 0.045, _wx[1] - _arch_r - 0.015)
 	# The plate on the boot lid between the tail lamps, in its recess with a lamp over it (D-1294: it sat inside the
 	# bumper, hidden).
 	k.box("paint", paint.darkened(0.15), V(tail - 0.005, ty + 0.035, 0.0), Vector3(0.36, 0.11, 0.02))
@@ -658,10 +702,13 @@ func _plate(k: PartKit, c: Vector3, front: bool) -> void:
 	var d := 1.0 if front else -1.0
 	k.box("plastic_gloss", Color(0.92, 0.92, 0.9), c, Vector3(0.34, 0.08, 0.006))
 	k.fine = true
-	var glyph := [0.6, 0.9, 0.0, 0.7, 0.5, 0.0, 0.8, 0.6, 0.9, 0.7]
-	for i in glyph.size():
-		if glyph[i] > 0.0:
-			k.box("polymer", Color(0.05, 0.05, 0.05), c + Vector3(-0.14 + i * 0.031, 0.0, -d * 0.004), Vector3(0.018, 0.045 * glyph[i] + 0.01, 0.003))
+	var ink := Color(0.03, 0.03, 0.032)          # "KV" is no Indian state's code: Kalapur's own (C-16)
+	k.words("polymer", ink, {"pikoo": "KV 07 Q 4416", "saranga": "KV 02 M 9083", "dabba": "KV 11 T 3527", "garuda": "KV 01 X 0007"}.get(data.id, "KV 05 K 6120"),
+		c + Vector3(0, 0, -d * 0.0042), Vector3.LEFT * d, Vector3.UP, 0.036)
+	for t: float in [-1.0, 1.0]:
+		k.box("polymer", ink, c + Vector3(0, t * 0.0365, -d * 0.003), Vector3(0.33, 0.0022, 0.002))
+		k.box("polymer", ink, c + Vector3(t * 0.164, 0, -d * 0.003), Vector3(0.0022, 0.073, 0.002))
+		k.cyl("metal_dark", Color(0.2, 0.2, 0.2), c + Vector3(t * 0.15, 0, -d * 0.003), c + Vector3(t * 0.15, 0, -d * 0.0055), 0.005, -1.0, 8)
 	k.fine = false
 
 
@@ -672,22 +719,7 @@ static func FWD3() -> Vector3:
 # ------------------------------------------------------------------------------------------------ sides
 
 func _sides(k: PartKit) -> void:
-	var lines := [_door_f, _door_b, _door_r] if not style.get("sliding", false) else [_door_f, _door_b]
-	k.fine = true
-	for s: float in [-1.0, 1.0]:
-		for x: float in lines:
-			var line := PackedVector3Array()
-			for i in 8:
-				var a := lerpf(-0.75, _belt_a(x) - 0.02, i / 7.0)
-				var p := _bp(x, a, 0.002)
-				line.append(Vector3(s * absf(p.x), p.y, p.z))
-			k.tube("rubber", BLACK, line, 0.0022, 4)
-		var under := PackedVector3Array()            # the doors' bottom edge
-		for x in _stations(_door_r, _door_f, 0.1):
-			var p := _bp(x, -0.75, 0.002)
-			under.append(Vector3(s * absf(p.x), p.y, p.z))
-		k.tube("rubber", BLACK, under, 0.0022, 4)
-	k.fine = false
+	# The doors' shut lines are pressed into the paint by its surface (C-16); they were black threads laid on it.
 	for s: float in [-1.0, 1.0]:
 		# handles on each door, a little below the belt
 		# (D-1308: the front door's handle was on the rear door's front edge, so the front door had none.)
@@ -733,7 +765,7 @@ func _sides(k: PartKit) -> void:
 		var arm_end := m + Vector3(s * 0.12, 0.08, 0.02)
 		k.tube("polymer", BLACK, PackedVector3Array([m, m + Vector3(s * 0.05, 0.05, 0), arm_end]), 0.014, 6)
 		k.blob("paint", paint, arm_end + Vector3(s * 0.05, 0.02, 0.02), Vector3(0.075, 0.05, 0.035), Basis(), 0.35)
-		k.blob("glass", Color(0.5, 0.55, 0.6, 0.9), arm_end + Vector3(s * 0.05, 0.02, 0.058), Vector3(0.068, 0.043, 0.003), Basis(), 0.3)
+		k.blob("carglass", GLASS, arm_end + Vector3(s * 0.05, 0.02, 0.058), Vector3(0.068, 0.043, 0.003), Basis(), 0.3)
 		k.blob("amber", Color(1, 0.6, 0.1), arm_end + Vector3(s * 0.06, 0.0, -0.012), Vector3(0.05, 0.006, 0.01), Basis(), 0.5)
 		if style.get("chrome", false):
 			var belt := PackedVector3Array()
@@ -766,6 +798,9 @@ func _sides(k: PartKit) -> void:
 func _cockpit() -> Dictionary:
 	var belt := _edges(data.body_profile, (_cab0 + _cab1) * 0.5).y
 	var dx := _cab1 - 0.32
+	if style.rear == "van":                       # C-18: its driver sits over the front wheels: the dash low and close under the screen
+		dx = _cab1 + 0.05
+		belt = _edges(data.body_profile, _cab1).y - 0.15
 	var seat0: Vector3 = data.seats[0] if data.seats.size() > 0 else Vector3(0.36, 0.55, -0.05)
 	return {"dx": dx, "belt": belt, "tilt": Basis(Vector3.RIGHT, deg_to_rad(64.0)),
 		"hub": Vector3(seat0.x, belt + 0.025, -minf(-seat0.z + 0.5, dx - 0.18 - 0.1))}   # in front of the seat, clear of the dash
@@ -841,7 +876,7 @@ func _inside(k: PartKit) -> void:
 	k.box("fabric", Color(0.07, 0.07, 0.07), V((_cab0 + _cab1) * 0.5, 0.36, 0.0), Vector3(data.width * 0.84, 0.03, _cab1 - _cab0 - 0.1))
 	k.blob("fabric", Color(0.07, 0.07, 0.07), V((_cab0 + _cab1) * 0.5 + 0.3, 0.42, 0.0), Vector3(0.1, 0.07, 0.6), Basis(), 0.4)
 	var at := _cockpit()
-	CarDash.dashboard(k, at.dx, belt, w, (at.hub as Vector3).x, (_cab0 + _cab1) * 0.5)
+	CarDash.dashboard(k, at.dx, at.belt, w, (at.hub as Vector3).x, (_cab0 + _cab1) * 0.5 if style.rear != "van" else -data.seats[0].z - 0.12)
 	CarDash.column(k, at.hub, (at.tilt as Basis) * Vector3.UP)
 	for s: float in [-1.0, 1.0]:
 		CarDash.door_card(k, s * (w * 0.985 - CARD_IN), s, _door_b, minf(_door_f, at.dx - 0.2), belt)
@@ -884,6 +919,7 @@ func _build_car_wheels(with_fine: bool) -> void:
 		spin.name = "Spin"
 		pivot.add_child(spin)
 		var kw := PartKit.new(with_fine)
+		kw.solid_mat = finish("carwheel", {"is_wheel": 1.0})
 		var key := "carwheel:%s:%d" % [data.id, int(side)]
 		if not PartKit.cached(key):
 			_wheel(kw, side)
@@ -922,10 +958,16 @@ func _wheel(k: PartKit, side: float) -> void:
 			var c := Vector3(j * tw, sin(a) * (r + 0.0015), cos(a) * (r + 0.0015))
 			k.box("rubber", Color(0.04, 0.04, 0.042), c, Vector3(tw * (0.2 if shoulder else 0.19), 0.004,
 				pitch - (0.009 if shoulder else 0.004)), Basis(Vector3.RIGHT, PI * 0.5 - a))
-	for i in 24:                                 # sidewall lettering ridges
-		var a := TAU * i / 24.0
-		var c := out * (tw * 0.5 + 0.002) + Vector3(0, sin(a), cos(a)) * (r * 0.86)
-		k.box("rubber", Color(0.06, 0.06, 0.065), c, Vector3(0.003, 0.006, 0.02), Basis(Vector3.RIGHT, PI * 0.5 - a))
+	for q in 2:                                  # raised lettering round the wall: a made-up maker, the size opposite
+		var text: String = ["KAVERI RADIAL", "185/65 R%d 88H" % roundi(rim_r * 2.0 / 0.0254)][q]
+		for i in text.length():
+			var a := (PI * 0.5 + q * PI) - (i - (text.length() - 1) * 0.5) * 0.026 / (r * 0.86)
+			var up := Vector3(0, sin(a), -side * cos(a))        # reads clockwise from outside
+			var along := up.cross(out)
+			k.words("rubber", Color(0.1, 0.1, 0.105), text[i], out * _wall_at(prof, r * 0.86) + up * (r * 0.845), along, up, 0.026)
+	for i in 72:                                 # the fine ribs at the wall's edge
+		var a := TAU * i / 72.0
+		k.box("rubber", Color(0.05, 0.05, 0.055), out * (_wall_at(prof, r * 0.93) + 0.0005) + Vector3(0, sin(a), cos(a)) * (r * 0.93), Vector3(0.002, 0.0022, 0.013), Basis(Vector3.RIGHT, PI * 0.5 - a))
 	k.fine = false
 	# rim barrel and lip
 	k.lathe("metal", Color(0.5, 0.5, 0.52), Vector3.ZERO, Vector3.RIGHT, PackedVector2Array([Vector2(rim_r, -tw * 0.45),
@@ -969,16 +1011,23 @@ func _wheel(k: PartKit, side: float) -> void:
 	k.annulus("metal", Color(0.4, 0.38, 0.36), out * 0.01, out, 0.06, rim_r * 0.78, 0.022, 32)
 
 
+## How far out a tyre's wall stands at radius `at`.
+static func _wall_at(prof: PackedVector2Array, at: float) -> float:
+	for i in prof.size() - 1:
+		var p := prof[i]
+		var q := prof[i + 1]
+		if p.x <= at and q.x > at:
+			return -lerpf(p.y, q.y, (at - p.x) / (q.x - p.x)) + 0.0015
+	return 0.096
+
+
 ## Tinted, mirror-like window glass you can still see the seats through (shared by every car).
-static func _car_glass() -> StandardMaterial3D:
+static func _car_glass() -> ShaderMaterial:
 	if _mats.has("carglass"):
 		return _mats["carglass"]
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.05, 0.065, 0.075, 0.8)
-	m.metallic = 0.85
-	m.roughness = 0.04
-	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://game/art/shaders/car_glass.gdshader")
+	m.set_shader_parameter("soft_tex", NightKit.noise(0.02, 256))
 	_mats["carglass"] = m
 	return m
 
@@ -995,6 +1044,7 @@ func animate(v: Vehicle, delta: float) -> void:
 		_dials.set_instance_shader_parameter("kmh", kmh)
 		_dials.set_instance_shader_parameter("revs", _revs)
 		_dials.set_instance_shader_parameter("lit", 1.0 if _engine_on else 0.0)
+	_show_hurt(v)
 	if v.health <= 0.0 and not _wrecked:
 		_wrecked = true
 		for m in find_children("*", "MeshInstance3D", true, false):

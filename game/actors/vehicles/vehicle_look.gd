@@ -352,6 +352,33 @@ func _show_damage(v: Vehicle) -> void:
 			_smoke.amount = 28
 
 
+## Dents, chipped paint and starred glass (C-16): the surfaces that know `hurt` show how much health is gone. Looks only.
+var _hurt := 0.0
+
+
+func _show_hurt(v: Vehicle) -> void:
+	var h := snappedf(clampf(1.0 - v.health / maxf(data.health, 1.0), 0.0, 1.0), 0.05)
+	if h == _hurt:
+		return
+	_hurt = h
+	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		m.set_instance_shader_parameter("hurt", h)
+
+
+## The surface of cars and boats (vehicle_finish.gdshader), one for each `key` with its own measures.
+static func finish(key: String, sizes: Dictionary) -> ShaderMaterial:
+	key = "finish:" + key
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://game/art/shaders/vehicle_finish.gdshader")
+		m.set_shader_parameter("grain_tex", PartKit.grain_texture())
+		m.set_shader_parameter("soft_tex", NightKit.noise(0.02, 256))
+		for k: String in sizes:
+			m.set_shader_parameter(k, sizes[k])
+		_mats[key] = m
+	return _mats[key]
+
+
 ## A small lamp's glowing material (its own, so it can be switched on and off).
 static func _glow_mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

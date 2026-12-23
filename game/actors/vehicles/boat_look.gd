@@ -85,6 +85,7 @@ func _build() -> void:
 	var with_fine := Greybox.use_realism() or OS.get_name() != "Android"
 	var k := PartKit.new(with_fine)
 	k.custom_mats = {"head": _head_mat, "tail": _tail_mat, "port": port, "stbd": stbd}
+	k.solid_mat = finish("boat:" + data.id, {"waterline": _wl, "dirt": 0.0, "body": Vector4(-_L * 0.5, _L * 0.5, 0.0, 0.0)})
 	var key := "boat:%s:%s" % [data.id, paint.to_html()]
 	if not PartKit.cached(key):
 		_hull(k)
@@ -367,6 +368,19 @@ func _hull_fittings(k: PartKit) -> void:
 		for f: float in [0.04, 0.46]:
 			_cleat(k, Vector3(side * (_hw(f) - 0.03), _sheer(f) + 0.012, _z(f)))
 	_cleat(k, Vector3(0, _bow + (0.05 if _speed else 0.012), _z(0.95)))
+	if _speed:          # C-16: fenders hung over both sides on their lines, a mooring line coiled on the foredeck
+		for side: float in [-1.0, 1.0]:
+			for f: float in [0.13, 0.4, 0.62]:
+				var top := Vector3(side * (_hw(f) + 0.045), _sheer(f) - 0.02, _z(f))
+				var c := top + Vector3(side * 0.045, -0.33, 0)
+				k.lathe("plastic_gloss", Color(0.03, 0.06, 0.12), c + Vector3(0, -0.2, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, -0.02), Vector2(0.05, 0.0), Vector2(0.078, 0.06),
+					Vector2(0.08, 0.2), Vector2(0.078, 0.34), Vector2(0.05, 0.4), Vector2(0.022, 0.43), Vector2(0.022, 0.46), Vector2(0.0, 0.46)]), 16)
+				for y: float in [-0.13, 0.13]:
+					k.torus("plastic_gloss", Color(0.6, 0.6, 0.56), c + Vector3(0, y, 0), Vector3.UP, 0.079, 0.006, 16, 4)
+				k.tube("fabric", Color(0.5, 0.47, 0.4), PackedVector3Array([c + Vector3(0, 0.25, 0), top, Vector3(side * (_hw(f) - 0.03), _sheer(f) + 0.02, _z(f))]), 0.007, 6)
+		for n in 5:
+			k.torus("fabric", Color(0.5, 0.47, 0.4) * (0.85 + 0.06 * n), Vector3(0.0, _sheer(0.88) + 0.075 + n * 0.014, _z(0.86)) + Vector3(sin(n * 2.1), 0, cos(n * 2.1)) * 0.012, Vector3.UP, 0.13 - n * 0.006, 0.0085, 26, 6)
+		k.tube("fabric", Color(0.5, 0.47, 0.4), PackedVector3Array([Vector3(0.12, _sheer(0.88) + 0.075, _z(0.86)), Vector3(0.09, _sheer(0.9) + 0.07, _z(0.91)), Vector3(0.0, _bow + 0.09, _z(0.95))]), 0.0085, 6)
 	if _speed:          # grab rails on the gunwale by the rear bench
 		for side: float in [-1.0, 1.0]:
 			var a := Vector3(side * (_hw(0.1) - 0.03), _sheer(0.1) + 0.012, _z(0.1))
@@ -473,11 +487,16 @@ func _cockpit(k: PartKit) -> void:
 		Vector2(0.035, 0.02), Vector2(0.02, 0.05), Vector2(0, 0.05)]), 12)
 
 
+## The middle of the steering wheel: low enough to see over (C-16; it stood level with the driver's chin).
+func _helm() -> Vector3:
+	return Vector3(0.48, _deck + 0.9, 0.27)
+
+
 ## D-1606: at the helm, both hands on the wheel; in the small boat, the right hand on the tiller behind.
 func seating(seat: int, v: Vehicle) -> Dictionary:
 	var out := _sit(data.seats[seat], 0.05, _deck, 0.36)
 	if seat == 0 and _speed:
-		var wc := Vector3(0.52, _deck + 0.98, 0.25)
+		var wc := _helm()
 		var ax := Vector3(0, 0.55, 1).normalized()
 		for i in 2:
 			out.hands[i] = wc + Basis(ax, clampf(v.steer * 2.0, -0.9, 0.9)) * Vector3(-0.17 if i == 0 else 0.17, 0.0, 0.0)
@@ -502,16 +521,36 @@ func _consoles(k: PartKit) -> void:
 		k.box("polymer", MOTOR, dash_c, Vector3(0.66, 0.03, 0.42), dash_b)
 		var up := dash_b * Vector3.UP
 		if helm:
-			for gx: float in [-0.12, 0.0, 0.12]:          # three gauges
-				var g := dash_c + Vector3(gx, 0, -0.04) + up * 0.016
+			for gx: float in [-0.14, -0.02, 0.1]:         # three gauges, on the sloped face (C-16: they were sunk in it, out of sight)
+				var g := dash_c + dash_b * Vector3(gx, 0.017, -0.05)
+				k.push(Transform3D(Basis().scaled(Vector3.ONE * 1.18), g * (1.0 - 1.18)))
 				k.annulus("chrome", STEEL, g, up, 0.038, 0.048, 0.01, 20)
 				k.cyl("plastic_gloss", Color(0.03, 0.03, 0.035), g - up * 0.004, g + up * 0.002, 0.039, -1.0, 20)
 				k.fine = true
+				var gu := dash_b * Vector3.FORWARD                 # C-16: a printed scale, lit from behind once the engine runs
+				var gr := Vector3.RIGHT
+				for q in 9:
+					var a := deg_to_rad(-120.0 + q * 30.0)
+					var d := gr * sin(a) + gu * cos(a)
+					k.plate("head" if q % 2 == 0 else "plastic_gloss", Color(0.8, 0.8, 0.76), g + up * 0.0026 + d * 0.031, d, d.cross(up), PackedVector2Array([Vector2(-0.004, -0.0007), Vector2(0.004, -0.0007), Vector2(0.004, 0.0007), Vector2(-0.004, 0.0007)]), 0.0006)
+				k.cyl("plastic_gloss", MOTOR, g, g + up * 0.006, 0.006, -1.0, 10)
 				k.box("plastic_gloss", Color(0.95, 0.4, 0.1), g + up * 0.004 + dash_b * Vector3(0.012, 0, 0.006),
 					Vector3(0.028, 0.002, 0.004), dash_b * Basis(Vector3.UP, 0.6))
 				k.fine = false
+				k.pop()
+			# an echo sounder on a bracket (C-16): a lit screen with the sea floor drawn in bars, three keys
+			var es := dash_c + dash_b * Vector3(0.24, 0.09, -0.12)
+			var eb := Basis(Vector3.RIGHT, 1.15)
+			k.blob("polymer", MOTOR, es, Vector3(0.085, 0.018, 0.062), eb, 0.25)
+			k.cyl("metal_dark", MOTOR, es - up * 0.03, dash_c + dash_b * Vector3(0.24, 0, -0.12), 0.014, 0.022, 10)
+			k.box("plastic_gloss", Color(0.01, 0.015, 0.02), es + eb * Vector3(-0.012, 0.0185, 0), Vector3(0.12, 0.002, 0.09), eb)
+			for q in 14:
+				var tall := 0.012 + 0.012 * absf(sin(q * 0.7)) + 0.006 * sin(q * 2.3)
+				k.box("stbd", Color(0.1, 0.5, 0.2), es + eb * Vector3(-0.066 + q * 0.0083, 0.0198, 0.04 - tall * 0.5), Vector3(0.0062, 0.0008, tall), eb)
+			for q in 3:
+				k.blob("rubber", Color(0.2, 0.2, 0.2), es + eb * Vector3(0.065, 0.0185, -0.028 + q * 0.028), Vector3(0.009, 0.004, 0.007), eb, 0.4, 8, 5)
 			# the wheel on its column, facing the driver
-			var wc := Vector3(cx + 0.02, _deck + 0.98, z0 + 0.3)
+			var wc := _helm()
 			var ax := Vector3(0, 0.55, 1).normalized()
 			k.cyl("polymer", MOTOR, dash_c + Vector3(0.02, 0.0, 0.12), wc - ax * 0.03, 0.03, 0.022, 10)
 			k.torus("rubber", MOTOR, wc, ax, 0.17, 0.014, 28, 8)
@@ -528,7 +567,7 @@ func _consoles(k: PartKit) -> void:
 			k.tube("chrome", STEEL, PackedVector3Array([tb + Vector3(0.04, 0.02, 0), tb + Vector3(0.06, 0.12, -0.06)]), 0.01, 8)
 			k.blob("polymer", MOTOR, tb + Vector3(0.06, 0.13, -0.065), Vector3(0.05, 0.022, 0.022), Basis(), 0.5)
 			# compass
-			var cp := dash_c + Vector3(-0.2, 0.0, -0.12) + up * 0.015
+			var cp := dash_c + dash_b * Vector3(-0.26, 0.015, -0.12)
 			k.cyl("polymer", MOTOR, cp, cp + up * 0.02, 0.045, -1.0, 16)
 			k.lathe("glass", GLASS, cp + up * 0.02, up, PackedVector2Array([Vector2(0.042, 0), Vector2(0.035, 0.025),
 				Vector2(0.018, 0.038), Vector2(0, 0.042)]), 16)
@@ -874,6 +913,7 @@ func motor_pose(steer: float, tilt_up: float) -> Vector3:
 ## Every frame: the waves under the hull, planing and leaning, the wake, the lights, the motor, sinking.
 func animate(v: Vehicle, delta: float) -> void:
 	_show_damage(v)
+	_show_hurt(v)
 	var running := v.driver() != null and not v.lost
 	if running != _engine_on:
 		set_engine(running)

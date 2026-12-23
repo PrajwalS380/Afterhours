@@ -79,3 +79,66 @@ func test_auto_is_built_part_by_part_and_its_front_wheel_steers() -> void:
 	assert_true(absf((front.get_child(0) as Node3D).rotation.x) > 0.05, "it rolls")
 	v.free()
 	l.queue_free()
+
+
+func test_the_surface_knows_each_cars_measures() -> void:
+	for id: String in IDS:
+		var l := VehicleLook.build(load("res://game/data/vehicles/%s.tres" % id)) as CarLook
+		add_child(l)
+		var body := l.get_node("Body") as MeshInstance3D
+		var m: ShaderMaterial
+		var names := []
+		for i in body.mesh.get_surface_count():
+			names.append((body.mesh as ArrayMesh).surface_get_name(i))
+			if names[-1] == "solid":
+				m = body.mesh.surface_get_material(i)
+		assert_true("lamp" in names and "carglass" in names, "%s: headlamps with depth, glass that can crack" % id)
+		assert_true(m != null and m.shader.resource_path.ends_with("vehicle_finish.gdshader"), "%s: the vehicles' own surface" % id)
+		var wheels: Vector3 = m.get_shader_parameter("wheels")
+		assert_near(wheels.x, l._wheels[0].position.z, 0.01, "%s: spray starts at the front wheel" % id)
+		assert_near(wheels.y, l._wheels[2].position.z, 0.01, "%s: and at the rear one" % id)
+		var shut: Vector4 = m.get_shader_parameter("shut")
+		assert_true(shut.x < shut.y and shut.w >= 2.0, "%s: the front door shuts ahead of the rear one" % id)
+		l.free()
+
+
+func test_damage_shows_and_heals_with_health_only() -> void:
+	var d: VehicleData = load("res://game/data/vehicles/pikoo.tres")
+	var v := Vehicle.new()
+	v.data = d
+	v.health = d.health
+	var l := VehicleLook.build(d) as CarLook
+	add_child(l)
+	var body := l.get_node("Body") as MeshInstance3D
+	l.animate(v, 0.1)
+	assert_true(body.get_instance_shader_parameter("hurt") == null, "as new: nothing is set")
+	v.health = d.health * 0.5
+	l.animate(v, 0.1)
+	assert_near(body.get_instance_shader_parameter("hurt"), 0.5, 0.03, "half its health gone: dents to match")
+	assert_near(v.health, d.health * 0.5, 0.001, "looking at it changes nothing")
+	v.health = d.health
+	l.animate(v, 0.1)
+	assert_near(body.get_instance_shader_parameter("hurt"), 0.0, 0.001, "repaired: smooth again")
+	v.free()
+	l.free()
+
+
+func test_the_van_driver_sees_the_dials() -> void:
+	for id: String in ["pikoo", "saranga", "garuda", "dabba"]:
+		var l := VehicleLook.build(load("res://game/data/vehicles/%s.tres" % id)) as CarLook
+		add_child(l)
+		var at := l._cockpit()
+		var seat: Vector3 = l.data.seats[0]
+		var gap: float = seat.z - (at.hub as Vector3).z
+		assert_true(gap > 0.15 and gap < 0.75, "%s: the wheel is in front of the driver (%.2f m)" % [id, gap])
+		assert_true(seat.y + 0.7 - (at.hub as Vector3).y > 0.25, "%s: and below their eyes" % id)
+		l.free()
+
+
+func test_headlamps_switch_on_with_the_engine() -> void:
+	var l := VehicleLook.build(load("res://game/data/vehicles/saranga.tres")) as CarLook
+	add_child(l)
+	assert_near(l._lamp_mat.get_shader_parameter("on"), 0.0, 0.001, "parked: dark")
+	l.set_engine(true)
+	assert_near(l._lamp_mat.get_shader_parameter("on"), 1.0, 0.001, "running: lit")
+	l.free()
