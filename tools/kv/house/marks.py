@@ -1,5 +1,6 @@
-"""The marks that passes 1 to 6 already know (contract 1): doors, ways out, holds outside, where it stays dry. Pass 12 adds
-clue spots, people and sounds. A list for KvMarks.from_json: at and out are in the house's own room, x right, y up, -z into it."""
+"""Pass 12, the marks (contract 1): doors, ways out, holds, dry places, and since K-09 where a clue can lie, where a person sits,
+sleeps, hides, and what they do tonight. A body of 1.45 m must reach every spot. A list for KvMarks.from_json: at and out are in the house's own room, x right, y up, -z into it."""
+from common import refuse
 from plan import street_at
 
 
@@ -60,4 +61,140 @@ def marks(b):
     for q in s.get("pipes", ()):
         if q["what"] == "drain":
             add("water", q["points"][-1], (0, 0, 1), what="drain", litres=0.0)
+    if "person" in b:
+        _life(b, add)
+        for q in spots(b):
+            add("spot", q["at"], q["way"], what=q["what"], width=q["size"][0], height=q["size"][1], depth=q["size"][2], opens_with=q["with"], known_by=q["by"], seconds=q["s"])
     return out
+
+
+def _front(t, out=0.0, up=0.0, side=0.0):
+    """A point before a thing: x, y, d, and the way it looks."""
+    from person import turn
+    q, w = turn((side, up, out), t["turn"]), turn((0, 0, 1), t["turn"])
+    return (t["at"][0] + q[0], t["at"][1] + q[1], -(t["at"][2] + q[2])), (w[0], w[1], -w[2])
+
+
+def _life(b, add):
+    """Where somebody sits, lies, hides, and what the people of this house do in the forty minutes of a night."""
+    from person import WORK
+    life = b["person"]
+    list_ = life["things"]
+    for t in list_:
+        deep = t["shape"].size()[1][2]
+        if t["what"] in ("stool", "chair"):
+            at, way = _front(t, 0.18 if t["what"] == "stool" else 0.25, 0.45)
+            add("seat", at, way, height=0.45, what="seat")
+        elif t["what"] in ("bed", "sick_bed"):
+            at, way = _front(t, deep / 2, 0.5)
+            add("seat", at, way, height=0.5, what="bed")
+            if t["what"] == "sick_bed" or b["input"]["income"] < 5:
+                at, way = _front(t, deep / 2)
+                add("hide", at, way, width=1.8, depth=round(deep, 2), height=0.4, people=1, stance="lie")
+        elif t["what"] == "counter":
+            w = t["shape"].size()[1][0] * 2
+            at, way = _front(t, -0.35)
+            add("hide", at, way, width=round(w, 2), depth=0.5, height=0.86, people=2 if w > 1.2 else 1, stance="crouch")
+        elif t["what"] == "screen":
+            at, way = _front(t, 0.15)
+            add("hide", at, way, width=1.4, depth=0.4, height=1.7, people=1, stance="stand")
+    for p in life["people"]:
+        day = p.get("day") or WORK[p["work"]]["day"]
+        for a, z, what in day:
+            asleep = "sleep" in what
+            mine = [t for t in list_ if t["of"] == p["id"]]
+            t = next((t for t in mine if t["what"] in ("bed", "mat", "sick_bed", "chair")), None) if asleep else next((t for t in mine if t["why"] == "work" and t["kind"] == "furniture" and t["what"] in ("machine", "bench", "table", "stool", "counter", "crate")), None)
+            t = t or next((t for t in mine if t["kind"] == "furniture"), None) or list_[0]
+            at, way = _front(t, 0.4 if asleep else t["shape"].size()[1][2] + 0.25)
+            add("life", at, (-way[0], 0, -way[2]), work=what, who=p["id"], from_minute=a, to_minute=z)
+
+
+ENTER, FRONT = 6, 2                               # so many spots in a house you enter, and in one that is only a front
+
+
+def spots(b):
+    """Where something can be hidden, first where this person would: each is a real thing in this house, and can be reached."""
+    from person import WORK, reached
+    life, p = b["person"], b["plot"]
+    first = life["people"][0]
+    list_, got = life["things"], []
+    all_ = [q["id"] for q in life["people"]]
+
+    def spot(what, at, way, size, open_, by, s, where, room=None):
+        if room is not None:
+            if not reached(b, life, at[0], at[1], at[2], life["rooms"][room]):
+                return
+        got.append(dict(what=what, at=at, way=way, size=size, by=by, s=s, where=where, room=room, **{"with": open_}))
+
+    if b["input"].get("enter", True):
+        for s in b["stairs"][:1]:                 # under step 4
+            t = s["steps"][3]
+            u = 1 if t["dir"] > 0 else -1
+            got.append(dict(what="under_floor", at=((t["x0"] + t["x1"]) / 2, t["y"] - s["rise"] / 2, t["d0"] if u > 0 else t["d1"]), way=(0, 0, -u), size=(0.5, 0.11, 0.22), by=[first["id"]], s=4.0, where="under step 4", room=None, step=3, **{"with": "hand"}))
+        for t in list_:
+            if t["what"] == WORK[first["work"]]["spot"][0] and t["kind"] == "furniture":
+                what = WORK[first["work"]]["spot"][1]
+                at, way = _front(t, t["shape"].size()[1][2] * 0.85, 0.05 if t["what"] == "machine" else min(0.4, t["high"] * 0.5), 0.36 if t["what"] == "machine" else 0.0)
+                spot(what, at, way, (0.05, 0.05, 0.16), "tool" if what == "in_machine" else "hand", [first["id"]], 6.0, "inside the " + t["what"], t["room"])
+                break
+        behind = 0
+        for t in list_:
+            if t["what"] in ("mirror", "photo", "calendar", "wall_clock", "eye_chart") and behind < 3:
+                at, way = _front(t, 0.03, 0.0)
+                n = len(got)
+                spot("in_clock" if t["what"] == "wall_clock" else "behind_picture", at, way, (0.16, 0.2, 0.02), "hand", [t["of"]], 2.0, "behind the " + t["what"], t["room"])
+                behind += len(got) - n
+        t = next((t for t in list_ if t["what"] == "coat"), None)
+        if t:
+            at, way = _front(t, 0.09, -0.92)
+            spot("in_lining", at, way, (0.3, 0.03, 0.01), "tool", [t["of"]], 5.0, "the hem of a coat", t["room"])
+        t = next((t for t in list_ if t["why"] == "secret"), None)
+        if t:
+            at, way = _front(t, 0.08, 0.02)
+            spot("furniture", at, way, (0.18, 0.05, 0.12), "hand", [first["id"]], 2.5, t.get("name", "a tin box"), t["room"])
+        for q in b["changes"]:
+            if q["what"] == "closed window":
+                r = life["rooms"][q["room"]].r
+                spot("loose_brick", (sum(q["u"]) / 2, q["y"][0] + 0.25, r["d1"] - 0.02), (0, 0, -1), (0.22, 0.09, 0.1), "tool", [first["id"]], 8.0, "behind the closed window", q["room"])
+        more = [("trunk", "furniture", 0.2, (0.6, 0.2, 0.3)), ("round_tin", "in_food", 0.06, (0.09, 0.1, 0.09)), ("sack", "in_food", 0.4, (0.3, 0.3, 0.3)), ("book", "in_book", 0.01, (0.12, 0.02, 0.18)), ("crate", "furniture", 0.15, (0.5, 0.25, 0.3)),
+                ("drum", "in_water", 0.6, (0.4, 0.3, 0.4)), ("mat", "in_lining", 0.1, (0.6, 0.1, 0.1)), ("jar", "in_food", 0.08, (0.08, 0.1, 0.08)), ("shelf", "furniture", 0.5, (0.4, 0.1, 0.05)), ("stool", "furniture", 0.4, (0.2, 0.05, 0.2)), ("table", "furniture", 0.6, (0.4, 0.08, 0.1))]
+        for what, kind, up, size in more:
+            t = next((t for t in list_ if t["what"] == what), None)
+            if t and len(got) < 9:
+                at, way = _front(t, min(0.3, t["shape"].size()[1][2] * 0.6), up)
+                spot(kind, at, way, size, "hand", [t["of"]], 2.5, "in the " + what, t["room"])
+    # outside, for every house
+    q = next((q for q in b["layers"]["broken"] if q["face"] == "front" and q["deep"] > 0.9 and q["y"] < 1.2), None)
+    if q:
+        at = (min(p["w"] - 0.2, max(0.2, q["u"])), max(0.12, min(q["y"], 1.2)), -0.01)
+        got.append(dict(what="loose_brick", at=at, way=(0, 0, -1), size=(0.22, 0.09, 0.1), by=[first["id"]], s=5.0, where="a loose brick at the corner", room="street", **{"with": "hand"}))
+    d = next((d for d in b["plan"]["doors"] if d["b"] == "street"), None)
+    if d and -street_at(p, d["mid"]) > 0.15:
+        got.append(dict(what="under_floor", at=(d["mid"] + d["w"] / 2 - 0.1, street_at(p, d["mid"]) + 0.08, -0.3), way=(1, 0, 0), size=(0.2, 0.08, 0.3), by=all_, s=3.0, where="under the door step", room="street", **{"with": "hand"}))
+    for q in b["services"]["meters"][:1]:
+        if q["at"][1] - street_at(p, q["at"][0]) <= 1.77:
+            got.append(dict(what="furniture", at=(q["at"][0], q["at"][1] - 0.19, -0.06), way=(0, 0, -1), size=(0.12, 0.03, 0.06), by=all_, s=2.0, where="on top of the meter's pipe", room="street", **{"with": "hand"}))
+    return got
+
+
+def check_marks(b, list_):
+    """Six spots, two ways out and one person's day in a house you enter. A front: two spots, a person, a way past or over it."""
+    from person import reached
+    n = lambda kind, **more: sum(m["mark"]["kind"] == kind and all(m["mark"].get(k) == v for k, v in more.items()) for m in list_)
+    enter = b["input"].get("enter", True)
+    refuse(n("spot") >= (ENTER if enter else FRONT), "%d places to hide something. It takes %d", n("spot"), ENTER if enter else FRONT)
+    refuse(n("life") >= 1, "a house without a person")
+    refuse(n("way") + n("hold") >= (2 if enter else 1) and (n("way") >= 2 or not enter), "%d ways out", n("way"))
+    for m in list_:
+        q = m["mark"]
+        if q["kind"] == "life":
+            refuse(q["who"] in {p["id"] for p in b["person"]["people"]}, "%s doesn't live here", q["who"])
+            refuse(0 <= q["from_minute"] < q["to_minute"] <= 40, "%s from minute %d to %d", q["work"], q["from_minute"], q["to_minute"])
+    for q in b.get("spots") or spots(b):
+        x, y, d = q["at"]
+        if q["room"] == "street":
+            h = y - street_at(b["plot"], x)
+            refuse(-0.05 <= h <= 1.77, "%s: %.2f m above the street, out of reach for 1.45 m", q["where"], h)
+        elif q["room"]:
+            refuse(reached(b, b["person"], x, y, d, b["person"]["rooms"][q["room"]]), "%s: out of reach for 1.45 m", q["where"])
+

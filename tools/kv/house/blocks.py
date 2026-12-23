@@ -61,6 +61,14 @@ def blocks(b):
     for q in b.get("services", {}).get("tanks", ()):
         x, y, d = q["at"]
         add("drum", x - q["r"] * 0.9, x + q["r"] * 0.9, q["foot"], y + q["h"], d - q["r"] * 0.9, d + q["r"] * 0.9)
+    if "changes" in b:
+        from changes import change_blocks
+        for q in change_blocks(b):
+            add(*q)
+    for own in b.get("person", {}).get("things", ()):     # furniture that stops a body
+        if own["kind"] == "furniture" and own["what"] not in ("wall_shelf", "broom", "umbrella", "shoes", "stool", "chair"):
+            q, y = own["rect"], own["at"][1]
+            add("furniture", q[0], q[1], y, y + min(own["high"], 0.5 if own["what"] == "bed" else 9.0), q[2], q[3])
     last = p["storeys"] - (0 if r["kind"] == "flat" else 1)
     for u in h["units"]:
         for fl in range(1, p["storeys"]):

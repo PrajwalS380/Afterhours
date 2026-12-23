@@ -15,6 +15,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-08 The other 28 surfaces | joined by the Lead | `renders/K-08.webp`: all 28 in lamp light, four of them close, and Rukmini's house in its real surfaces | Not compared with real things yet: no photos. Things of 40 to 60 cm (brass, leather, bakelite) repeat if somebody covers a whole wall with them |
 | K-15 Wet ground, puddles, drain, lamp streaks | in review. **Open: the time on a phone** | `renders/K-15.webp`: the same three places at 0, 3 and 10 minutes, below them Low, and the drain from near | Walls mirror as soft colour only, not with their windows and doors. In the courts puddles mirror just the sky |
 | K-17 Fog as a rule, light cones | in review. **Open: the time on a phone; the last look through real eyes on a phone** | `renders/K-17.webp`: 12, 40 and 200 m, same three cameras; below them rain, and Low | The fog is even: no drifting banks yet. Cones know no shadows, a post in the light cuts nothing out |
+| K-09 House maker: person, changes, wear, neighbours | in review. **Open: a stranger's answer to "who lives where?"; the time on a phone** | `renders/K-09.webp`: one plan, two persons (tailor, watch mender); damp, soot, a patched back wall, a clothes line; last picture as Low draws it | The big shop floor looks empty between the walls: people own things, but nothing lies about by chance. That's for K-10 |
 | K-19 Far city | built by the Lead (D-1722) | | |
 
 ## How to use it (for the Lead)
@@ -160,6 +161,40 @@ rain.glass = false                           # the player's option: no drops on 
 - `wind_dir` isn't explained in contract 3. I read it as where the wind blows **to**: 0 north, 90 uphill (question 29 in `questions-agent-c.md`).
 - A tarpaulin or awning that's added later must also be a block of the plan, or it rains through it.
 
+## K-09: who lives in a house
+```json
+"things": 118,
+"people": [{"id": "rukmini", "work": "tailor", "goods": 41, "hand": "left", "secret": "tin with 12 letters"},
+           {"id": "rukmini_daughter", "work": "studies", "books": 11}],
+"changes": [{"what": "tin patch", "year": 1987}]
+```
+```gdscript
+house.look_from(eye)          # each frame or each half second: draws only the floor you're on, small things only from near
+house.told.things             # id, what, owner, why it's there, what it lies on
+house.told.people / .changes  # who, and what was built on later
+```
+- **Works it knows:** tailor, watch mender, doctor, lock maker, weighs fish, nets, sells, carries, studies.
+- **It refuses** a thing without an owner, work tools a person of 1.45 m can't reach, furniture that blocks a way, a change older than the house, and dirt without a reason: damp needs wet ground, algae needs rain and shade, rust needs iron above, soot needs a flame below, hand marks need a door or switch.
+- **Neighbours:** at least 4 of 6 (outline, colour, openings and so on) differ within 200 m, and never the same outline in sight. It tries 20 more numbers, then asks for a person.
+- **300 plots with dice:** 284 give a house. The other 16 are too shallow for stairs, as before.
+
+| House | House | Fullest floor adds | File |
+|---|---|---|---|
+| N4 Rukmini | 16,334 triangles | about 9,000 | 2.9 MB |
+| T1 narrow | 16,818 | about 8,900 | 2.5 MB |
+| T2 frame, 4 floors | 29,902 | about 11,200 | 5.8 MB |
+| T3 row of three | 80,594 (26,900 each) | about 13,500 | 9.0 MB |
+| T4 shed | 9,146 | about 9,500 | 1.3 MB |
+
+**Two things aren't inside the numbers of chapter 46**
+- **T2 on a Middle phone:** about 44,000 triangles with things, 35,000 are allowed. The bare house is inside. The triangle test therefore counts bare houses for all five, and houses with their fullest floor for all but T2. K-16 or K-12 must thin it out.
+- **Files:** 1.3 to 9 MB, and chapter 46 wants 1 MB. They must be cut by floor before the lane gets its real houses.
+
+**First try with the lane's real plots (for K-12).** I gave the 14 plots my own guesses for year and money. Nine gave a house. Five need the Lead's word:
+- N1: 7 m wide and too shallow for stairs. Make it one floor, or deeper?
+- N4, S2, S4: their outline is the same as a neighbour's in sight. Their storeys or roofs must differ.
+- S1: its floor is 10 cm above the street, the rule says 45 to 90 cm.
+
 ## K-06: how to make a house
 ```
 python3 tools/kv/house/make.py --out <folder> tools/kv/house/examples/rukmini.json     # N4.glb and N4.json
@@ -174,6 +209,8 @@ house.stand([street_block])                    # what bodies and feet touch: tru
 - A house that breaks a rule isn't made. The maker says which piece and why, with the numbers.
 - Every load must have a path to the ground, looked for from the foundation up. So two beams can't hold each other in the air.
 - Of 600 plots with dice, 563 gave a house. The other 37 are too shallow for stairs, and it says so.
+
+Numbers from K-06, before surfaces and things. Today's are under K-09.
 
 | House | Triangles | File |
 |---|---|---|

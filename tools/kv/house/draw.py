@@ -64,12 +64,18 @@ class Mesh:
         else:
             self._placed(mat, x0, x1, y0, y1, d0, d1, shelter)
 
-    def _placed(self, mat, x0, x1, y0, y1, d0, d1, s):
+    def pole(self, mat, x0, x1, y0, y1, d0, d1, s=1.0):
+        """An upright bar between two others: nobody sees its ends."""
+        self._placed(mat, x0, x1, y0, y1, d0, d1, s, False)
+
+    def _placed(self, mat, x0, x1, y0, y1, d0, d1, s, ends=True):
         P = lambda x, y, d: (x, y, -d)
         self.poly(mat, [P(x0, y1, d0), P(x0, y0, d0), P(x1, y0, d0), P(x1, y1, d0)], X, Y, s)
         self.poly(mat, [P(x1, y1, d1), P(x1, y0, d1), P(x0, y0, d1), P(x0, y1, d1)], mul(X, -1), Y, s)
         self.poly(mat, [P(x0, y1, d1), P(x0, y0, d1), P(x0, y0, d0), P(x0, y1, d0)], Z, Y, s)
         self.poly(mat, [P(x1, y1, d0), P(x1, y0, d0), P(x1, y0, d1), P(x1, y1, d1)], mul(Z, -1), Y, s)
+        if not ends:
+            return
         self.poly(mat, [P(x0, y1, d1), P(x0, y1, d0), P(x1, y1, d0), P(x1, y1, d1)], X, (0, 0, -1), s)
         self.poly(mat, [P(x0, y0, d0), P(x0, y0, d1), P(x1, y0, d1), P(x1, y0, d0)], X, Z, 1.0)
 
@@ -288,7 +294,7 @@ def opening(m, p, w, o, old):
         side = cross(a, Y)
         boards = max(2, round(width / 0.18))
         for j in range(boards):                          # upright boards on cross pieces
-            m.obox(wood, add(pos(bottom + h / 2), mul(a, width * ((j + 0.5) / boards - 0.5))), Y, a, cross(a, Y), h, width / boards - 0.004, 0.026, 0.6)
+            m.obox(wood, add(pos(bottom + h / 2), mul(a, width * ((j + 0.5) / boards - 0.5))), Y, a, cross(a, Y), h, width / boards - 0.004, 0.026, 0.6, skip=("" if j == 0 else "B") + ("" if j == boards - 1 else "b") + "E")
         for y in ((bottom + 0.2, top - 0.2) if h < 1.6 else (bottom + 0.25, bottom + h / 2, top - 0.25)):
             m.obox(wood, add(pos(y), mul(side, 0.024)), a, side, Y, width - 0.04, 0.024, 0.11, 0.6)
 
@@ -306,7 +312,7 @@ def opening(m, p, w, o, old):
     mid = (t0 + t1) / 2
     for k in range(1, n):
         u = u0 + f + (u1 - u0 - 2 * f) * k / n
-        b("painted_steel", u - 0.006, u + 0.006, y0 + f, y1 - f, mid - 0.006, mid + 0.006)
+        m.pole("painted_steel", *((u - 0.006, u + 0.006, y0 + f, y1 - f, mid - 0.006, mid + 0.006) if along_x else (mid - 0.006, mid + 0.006, y0 + f, y1 - f, u - 0.006, u + 0.006)))
     if o["kind"] != "window" or not outer:
         return
     half = (u1 - u0 - 2 * f) / 2 - 0.003
@@ -326,7 +332,7 @@ def opening(m, p, w, o, old):
         b("patched_concrete", u0 - 0.2, u1 + 0.2, y1 + l["high"], y1 + l["high"] + 0.075, a, c, None, 0.0)
 
 
-def tin_plane(m, us, top, low, along_x, out, lift=0.0):
+def tin_plane(m, us, top, low, along_x, out, lift=0.0, mat="tin", rise=0.0):
     """A sheet with real waves, from top (t, y) down to low. Its picture carries the light on the waves, its shape the edge."""
     step_ = 0.076 / 4
     n = max(4, round((us[1] - us[0]) / step_))
@@ -336,24 +342,45 @@ def tin_plane(m, us, top, low, along_x, out, lift=0.0):
     normal = unit(cross(right, mul(down, -1)))
     if normal[1] < 0:
         normal, right = mul(normal, -1), mul(right, -1)
-    vs, ix = m.parts.setdefault("tin", ([], []))
+    vs, ix = m.parts.setdefault(mat, ([], []))
     at = len(vs)
     for k in range(n + 1):
         u = us[0] + (us[1] - us[0]) * k / n
         w = 0.009 * cos(2 * pi * u / 0.076)
         for t, y, l in ((*top, 0.0), (*low, lift)):
-            q = add(pt(u, y, t), mul(normal, w + l))
+            q = add(pt(u, y, t), mul(normal, w + l + rise))
             vs.append((q, normal, right, (u, -dot(q, mul(down, -1))), 0.0, 255))
     flip = dot(right, X if along_x else mul(Z, -1)) < 0
     for k in range(n):
         a, b, c, d = at + 2 * k, at + 2 * k + 1, at + 2 * k + 3, at + 2 * k + 2
         ix.extend((a, c, b, a, d, c) if flip else (a, b, c, a, c, d))
-    e = -0.012
+    e = -0.012 + rise
     q = [add(pt(u, y, t), mul(normal, e)) for u, (t, y) in ((us[0], top), (us[0], low), (us[1], low), (us[1], top))]
-    m.poly("tin", q if flip else q[::-1], right, down, 1.0)
+    m.poly(mat, q if flip else q[::-1], right, down, 1.0)
 
 
 # --- the rest ------------------------------------------------------------------------------------------------------------
+
+def tread(m, mat, t, low, ds):
+    """A step, lower where feet came down for a hundred years, and shining there."""
+    if not t.get("worn"):
+        m.box(mat, t["x0"], t["x1"], low, t["y"], *ds, grain="x")
+        return
+    from wear import dip
+    x0, x1, up = t["x0"], t["x1"], t["dir"] > 0
+    m.box(mat, x0, x1, low, t["y"] - 0.021, *ds, grain="x")
+    n, deep = 6, abs(ds[1] - ds[0])
+    front, back = ds if up else ds[::-1]                 # the edge that a foot meets first
+    y = lambda i, z: t["y"] - dip(t, i / n, z)
+    x = lambda i: x0 + (x1 - x0) * i / n
+    for i in range(n):
+        shine = (1.0, 0.0, min(1.0, dip(t, (i + 0.5) / n, 1.0) * 90))
+        pts = [(x(i), y(i, 0), -back), (x(i), y(i, 1), -front), (x(i + 1), y(i + 1, 1), -front), (x(i + 1), y(i + 1, 0), -back)]
+        pts = pts if up else pts[::-1]
+        m.poly(mat, pts, X, (0, 0, -1), shine, normal=unit(cross(add(pts[1], mul(pts[0], -1)), add(pts[2], mul(pts[0], -1)))))
+        pts = [(x(i), y(i, 1), -front), (x(i), t["y"] - 0.021, -front), (x(i + 1), t["y"] - 0.021, -front), (x(i + 1), y(i + 1, 1), -front)]
+        m.poly(mat, pts if up else pts[::-1], X if up else mul(X, -1), Y, shine)
+
 
 def stairs(m, p, s):
     old = not p["concrete"]
@@ -361,11 +388,11 @@ def stairs(m, p, s):
     for t in s["steps"]:
         if old:
             nose = (t["d0"] - 0.025, t["d1"]) if t["dir"] > 0 else (t["d0"], t["d1"] + 0.025)
-            m.box("boards", t["x0"], t["x1"], t["y"] - th, t["y"], *nose, grain="x")
+            tread(m, "boards", t, t["y"] - th, nose)
             back = (t["d0"], t["d0"] + 0.02) if t["dir"] > 0 else (t["d1"] - 0.02, t["d1"])
             m.box("boards", t["x0"], t["x1"], t["y"] - s["rise"], t["y"] - th, *back, grain="x")
         else:
-            m.box("patched_concrete", t["x0"], t["x1"], t["y"] - s["rise"] - 0.03, t["y"], t["d0"], t["d1"])
+            tread(m, "patched_concrete", t, t["y"] - s["rise"] - 0.03, (t["d0"], t["d1"]))
     for r in s["runs"]:
         g, up = s["going"], s["rise"]
         a, b = ((r["d0"], r["y0"]), (r["d1"], r["y1"] - up)) if r["dir"] > 0 else ((r["d1"], r["y0"]), (r["d0"], r["y1"] - up))
@@ -377,13 +404,16 @@ def stairs(m, p, s):
             m.bar("patched_concrete", ((x0 + x1) / 2, a[1] - 0.06, a[0]), ((x0 + x1) / 2, b[1] - 0.06, b[0]), x1 - x0, 0.15)
         x = x1 if (x0 + x1) / 2 < s["mid_x"] else x0      # the rail stands on the open side
         x += 0.02 if x == x0 else -0.02
-        m.bar("teak_door", (x, a[1] + up + 0.9, a[0]), (x, b[1] + up + 0.9, b[0]), 0.055, 0.045)
+        m.bar("teak_door", (x, a[1] + up + 0.9, a[0]), (x, b[1] + up + 0.9, b[0]), 0.055, 0.045, (1.0, 0.0, 0.7))
         n = max(2, round(abs(b[0] - a[0]) / g))
         for k in range(n + 1):
             d, y = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
             big = k in (0, n)
             e = 0.03 if big else 0.008
-            m.box("teak_door" if big else "painted_steel", x - e, x + e, y - 0.02, y + up + (0.98 if big else 0.9), d - e, d + e, grain="y" if big else None)
+            if big:
+                m.box("teak_door", x - e, x + e, y - 0.02, y + up + 0.98, d - e, d + e, grain="y")
+            else:
+                m.pole("painted_steel", x - e, x + e, y - 0.02, y + up + 0.9, d - e, d + e)
     l = s["landing"]
     if l:
         if old:
@@ -404,7 +434,10 @@ def guard(m, x0, d0, x1, d1, y, step_=0.12, s=1.0, ends=True):
         x, d = x0 + (x1 - x0) * k / n, d0 + (d1 - d0) * k / n
         big = ends and k in (0, n)
         e = 0.03 if big else 0.007
-        m.box("teak_door" if big else "painted_steel", x - e, x + e, y if big else y + 0.1, y + (1.02 if big else 0.96), d - e, d + e, grain="y" if big else None, shelter=s)
+        if big:
+            m.box("teak_door", x - e, x + e, y, y + 1.02, d - e, d + e, grain="y", shelter=s)
+        else:
+            m.pole("painted_steel", x - e, x + e, y + 0.1, y + 0.96, d - e, d + e, s)
 
 
 def balcony(m, p, u, fl, out, back, old):
@@ -487,6 +520,9 @@ def draw(b):
         from fittings import fittings
         m.x_faces = sorted({v for s in f["solids"] if s["kind"] == "wall" and s["axis"] == "x" for v in (s["d0"], s["d1"])})
         fittings(m, b)
+    if "changes" in b:
+        from changes import draw_changes
+        b["loose"] = draw_changes(m, b)
     return m
 
 
@@ -634,7 +670,7 @@ def _shared(vs, ix):
     """Corners that are the same in everything are kept once."""
     at, out, to = {}, [], []
     for v in vs:
-        k = (*(round(c, 5) for c in v[0]), *(round(c, 3) for c in (*v[1], *v[2])), *(round(c, 4) for c in v[3]), v[4], v[5])
+        k = (*(round(c, 5) for c in v[0]), *(round(c, 3) for c in (*v[1], *v[2])), *(round(c, 4) for c in v[3]), v[4], v[5])  # colour, and what it's made of
         if k not in at:
             at[k] = len(out)
             out.append(v)
@@ -642,10 +678,35 @@ def _shared(vs, ix):
     return out, [to[i] for i in ix]
 
 
+def _things(list_):
+    """All things in one surface. Corners: place, normal, tangent, metres, colour and roughness, what it's made of."""
+    from person import turn
+    vs, ix = [], []
+    for t in list_:
+        at, a, first = t["at"], t["turn"], len(vs)
+        for p, n, g, uv, colour, rough, kind, pattern in t["shape"].vs:
+            vs.append((add(at, turn(p, a)), turn(n, a), turn(g, a), uv, (*colour, int(rough * 255 + 0.5)), (kind, pattern)))
+        ix += [i + first for i in t["shape"].ix]
+    return vs, ix
+
+
 def glb(b):
+    """The house, the furniture, the small things and the traces of life are four pieces, so that a phone can leave some out."""
     m = draw(b)
-    doc = dict(asset=dict(version="2.0", generator="KAALVANSH house maker"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=b["input"]["id"], mesh=0)],
-               meshes=[dict(name="house", primitives=[])], materials=[], accessors=[], bufferViews=[], buffers=[])
+    nodes = [("house", {k: ([(*v[:4], (*(int(c * 255 + 0.5) for c in (v[4] if isinstance(v[4], tuple) else (v[4], 0, 0))), v[5]), None) for v in vs], ix) for k, (vs, ix) in m.parts.items()})]
+    if "person" in b:
+        list_, rooms = b["person"]["things"], b["person"]["rooms"]
+        on = lambda t, fl: rooms[t["room"]].r["floor"] == fl
+        for fl in range(b["plot"]["storeys"]):           # floor by floor: a phone draws the one you are on
+            nodes.append(("furniture_%d" % fl, {"things": _things([t for t in list_ if t["kind"] != "small" and on(t, fl)] + [t for t in b.get("traces", []) if rooms[t["where"]].r["floor"] == fl])}))
+            nodes.append(("small_%d" % fl, {"things": _things([t for t in list_ if t["kind"] == "small" and on(t, fl)])}))
+        nodes.append(("outside", {"things": _things(b.get("loose", []))}))
+        nodes = [q for q in nodes if any(ix for _, ix in q[1].values())]
+    if b.get("wear"):
+        from wear import drawn
+        nodes += [("wear", {"wear": drawn(b)})]
+    doc = dict(asset=dict(version="2.0", generator="KAALVANSH house maker"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=b["input"]["id"], children=[])],
+               meshes=[], materials=[], accessors=[], bufferViews=[], buffers=[])
     data = bytearray()
 
     def view(raw, count, ctype, form, target, **more):
@@ -655,24 +716,30 @@ def glb(b):
         doc["accessors"].append(dict(bufferView=len(doc["bufferViews"]) - 1, componentType=ctype, count=count, type=form, **more))
         return len(doc["accessors"]) - 1
 
-    tris = 0
-    for name in sorted(m.parts):
-        vs, ix = _shared(*m.parts[name])
-        n = len(vs)
-        P = [v[0] for v in vs]
-        a = dict(
-            POSITION=view(b"".join(struct.pack("<3f", *q) for q in P), n, 5126, "VEC3", 34962, min=[struct.unpack("<f", struct.pack("<f", min(q[k] for q in P)))[0] for k in range(3)],
-                          max=[struct.unpack("<f", struct.pack("<f", max(q[k] for q in P)))[0] for k in range(3)]),
-            NORMAL=view(b"".join(struct.pack("<3f", *v[1]) for v in vs), n, 5126, "VEC3", 34962),
-            TANGENT=view(b"".join(struct.pack("<4f", *v[2], 1.0) for v in vs), n, 5126, "VEC4", 34962),
-            TEXCOORD_0=view(b"".join(struct.pack("<2f", *v[3]) for v in vs), n, 5126, "VEC2", 34962),
-            COLOR_0=view(b"".join(struct.pack("<4B", int(v[4] * 255 + 0.5), 0, 0, v[5]) for v in vs), n, 5121, "VEC4", 34962, normalized=True))
-        i = view(struct.pack("<%d%s" % (len(ix), "H" if n < 65535 else "I"), *ix), len(ix), 5123 if n < 65535 else 5125, "SCALAR", 34963)
-        doc["materials"].append(dict(name=name))
-        doc["meshes"][0]["primitives"].append(dict(attributes=a, indices=i, material=len(doc["materials"]) - 1))
-        tris += len(ix) // 3
+    tris = []
+    for node, parts in nodes:
+        doc["nodes"][0]["children"].append(len(doc["nodes"]))
+        doc["nodes"].append(dict(name=node, mesh=len(doc["meshes"])))
+        doc["meshes"].append(dict(name=node, primitives=[]))
+        tris.append(0)
+        for name in sorted(parts):
+            vs, ix = _shared(*parts[name])
+            n = len(vs)
+            P = [struct.unpack("<3f", struct.pack("<3f", *v[0])) for v in vs]
+            a = dict(
+                POSITION=view(b"".join(struct.pack("<3f", *q) for q in P), n, 5126, "VEC3", 34962, min=[min(q[k] for q in P) for k in range(3)], max=[max(q[k] for q in P) for k in range(3)]),
+                NORMAL=view(b"".join(struct.pack("<3f", *v[1]) for v in vs), n, 5126, "VEC3", 34962),
+                TANGENT=view(b"".join(struct.pack("<4f", *v[2], 1.0) for v in vs), n, 5126, "VEC4", 34962),
+                TEXCOORD_0=view(b"".join(struct.pack("<2f", *v[3]) for v in vs), n, 5126, "VEC2", 34962),
+                COLOR_0=view(b"".join(struct.pack("<4B", *v[4]) for v in vs), n, 5121, "VEC4", 34962, normalized=True))
+            if vs[0][5] is not None:
+                a["TEXCOORD_1"] = view(b"".join(struct.pack("<2f", *v[5]) for v in vs), n, 5126, "VEC2", 34962)
+            i = view(struct.pack("<%d%s" % (len(ix), "H" if n < 65535 else "I"), *ix), len(ix), 5123 if n < 65535 else 5125, "SCALAR", 34963)
+            doc["materials"].append(dict(name=name))
+            doc["meshes"][-1]["primitives"].append(dict(attributes=a, indices=i, material=len(doc["materials"]) - 1))
+            tris[-1] += len(ix) // 3
     doc["buffers"].append(dict(byteLength=len(data)))
     text = json.dumps(doc, separators=(",", ":"), sort_keys=True).encode()
     text += b" " * (-len(text) % 4)
     blob = struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(data)) + struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(data), b"BIN\0") + bytes(data)
-    return blob, "%d triangles, %d surfaces, %d KB" % (tris, len(m.parts), len(blob) // 1024)
+    return blob, "%s triangles; %d surfaces, %d KB" % (", ".join("%s %d" % (q[0], n) for q, n in zip(nodes, tris)), len(m.parts) + len(nodes) - 1, len(blob) // 1024)
