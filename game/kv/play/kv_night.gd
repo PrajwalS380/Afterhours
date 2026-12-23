@@ -146,6 +146,7 @@ func share() -> void:
 		minute = link.minute
 		chase.new_night()
 		edge.new_night())
+	link.cut.connect(func() -> void: case.say.line("", tr("The line is gone. You are alone.")))
 	link.fainted.connect(func() -> void:
 		chase.stop("stopped")
 		dark(1.0, func() -> void: pass))

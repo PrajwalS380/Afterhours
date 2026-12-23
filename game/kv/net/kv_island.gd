@@ -22,6 +22,7 @@ const HINT_S := 60.0                     ## one hint a minute, so nobody can fin
 const ABOUT := 1.8                       ## m: a hint says only about where
 const FAINTS := 36                        ## ticks: the phone goes dark first, then you are carried off
 const SIGNS_EVERY := 24                  ## ticks between two signs of one player
+const BLOCKS_S := 60                     ## s between two questions who blocked whom, also after each arrival
 const WAITING := 4                       ## questions of one phone at the same time
 const ASKS_EVERY := 10                   ## ticks between two searches or talks
 
@@ -49,11 +50,15 @@ class Guest:
 	var keeper: KvCaseKeeper               ## the player's case
 	var asked := -1000
 	var hinted := -INF                     ## s
+	var unseen := false                    ## the brain hasn't said yet whom they blocked: nobody sees them, they see nobody
 	var opening := false                   ## the brain is being asked for their case
 	var waits := 0                         ## questions not answered yet
 	var had := {}                          ## numbers of the cases they have seen
 
 var lane := KvLane.new()
+var _apart := {}                          ## "seat|seat" → true: one blocked the other. They never learn of each other
+var _asks_blocks := false
+var _again := false
 var brain := Callable()                   ## KvBrain.ask; none: everybody plays practice cases, which are worth nothing
 var ways: KvWays
 var guests := {}                          ## seat → Guest
@@ -142,6 +147,9 @@ func _joined(peer: int) -> void:
 		g.needs.restore(_kept[ticket].needs)
 		g.corner = _kept[ticket].corner
 	_kept.erase(ticket)
+	if brain.is_valid() and ticket != "":
+		g.unseen = true
+		blocks()
 	if g.keeper == null:
 		open_case(g)
 	elif g.keeper.practice is KvPractice:
@@ -162,7 +170,43 @@ func _leave(g: Guest) -> void:
 	guests.erase(g.seat)
 	for o: Guest in guests.values():
 		o.knows.erase(g.seat)
+		_apart.erase(_two(g, o))
 	g.body.queue_free()
+
+
+## Who may never see whom, for everybody with a ticket. Until the first answer a newcomer is seen by nobody.
+func blocks() -> void:
+	if _asks_blocks:
+		_again = true
+		return
+	_asks_blocks = true
+	var who: Array = guests.values().filter(func(g: Guest) -> bool: return g.ticket != "")
+	var r: Dictionary = await brain.call("hub_blocks", {"token": NetService.match_token(), "tickets": who.map(func(g: Guest) -> String: return g.ticket)})
+	_asks_blocks = false
+	if not is_inside_tree():
+		return
+	if r.get("pairs") is Array:
+		_apart = {}
+		for p: Array in r.pairs:
+			var a: Guest = who[int(p[0])]
+			var b: Guest = who[int(p[1])]
+			_apart[_two(a, b)] = true
+			a.knows.erase(b.seat)
+			b.knows.erase(a.seat)
+		for g: Guest in who:
+			g.unseen = false
+	if _again:
+		_again = false
+		blocks()
+
+
+static func _two(a: Guest, b: Guest) -> String:
+	return "%d|%d" % [mini(a.seat, b.seat), maxi(a.seat, b.seat)]
+
+
+## May these two meet at all?
+func strangers(a: Guest, b: Guest) -> bool:
+	return a.unseen or b.unseen or _apart.has(_two(a, b))
 
 
 # ---------------------------------------------------------------- what phones send
@@ -209,7 +253,7 @@ func _feel(g: Guest) -> void:
 		return
 	if not is_nan(g.sits) and g.body.horizontal_speed() > 0.5:
 		g.sits = NAN
-	var near := guests.values().filter(func(o: Guest) -> bool: return o != g).map(func(o: Guest) -> Vector3: return o.body.global_position)
+	var near := guests.values().filter(func(o: Guest) -> bool: return o != g and not strangers(g, o)).map(func(o: Guest) -> Vector3: return o.body.global_position)
 	var place := KvAround.of(g.body, [] if g.corner.is_empty() else [KvCorner.candle(g.corner)], near)
 	g.needs.step(0.5 * (1.0 if is_nan(g.sits) else KvCorner.FAST), air, place, clampf(g.body.horizontal_speed() / KvPace.SPRINT, 0.0, 1.0))
 	if g.needs.warmth <= 0.0:
@@ -387,6 +431,8 @@ func _physics_process(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	tick += 1
 	_clock(dt)
+	if brain.is_valid() and tick % (BLOCKS_S * Engine.physics_ticks_per_second) == 0 or tick % 150 == 0 and guests.values().any(func(g: Guest) -> bool: return g.unseen):
+		blocks()
 	for g: Guest in guests.values():
 		if not g.bot.is_empty():
 			_bot(g)
@@ -475,6 +521,8 @@ func look_around(g: Guest) -> void:
 
 
 func may_know(g: Guest, o: Guest, from: PackedVector3Array) -> bool:
+	if strangers(g, o):
+		return false
 	var far := g.body.global_position.distance_to(o.body.global_position)
 	if far < HEARS:
 		return true

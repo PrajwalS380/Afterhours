@@ -221,3 +221,38 @@ func test_a_sign_ends_by_itself() -> void:
 		assert_eq(float(b.get(s)), 0.0, s + " is over")
 		assert_true(KvSigns.LINES.has(s) and KvSigns.word(s) != "", "a drawing and a word")
 	b.free()
+
+
+func test_who_blocked_whom_never_meets() -> void:
+	var i: KvIsland = await _island()
+	var said := {"pairs": [[0, 1]]}
+	var down := [true]
+	i.brain = func(what: String, p: Dictionary) -> Dictionary:
+		await get_tree().process_frame
+		assert_eq([what, p.tickets.size()], ["hub_blocks", 3], "everybody with a ticket is asked for")
+		return {"lost": true} if down[0] else said
+	var all := []
+	for k in 3:
+		var g := i._seat(0, "t%d" % k)
+		g.unseen = true
+		_put(i, g, 40.0 + k * 0.5, 0)
+		all.append(g)
+	await get_tree().physics_frame
+	var meet := func(a: int, b: int) -> bool: return i.may_know(all[a], all[b], i._eyes(all[a]))
+	await i.blocks()
+	assert_false(meet.call(0, 2) or meet.call(2, 0), "no answer yet: nobody sees anybody new")
+	down[0] = false
+	await i.blocks()
+	assert_true(meet.call(0, 2) and meet.call(2, 1), "the others meet")
+	assert_false(meet.call(0, 1) or meet.call(1, 0), "these two never")
+	i.look_around(all[0])
+	i.look_around(all[1])
+	i.look_around(all[2])
+	i.tick = 100
+	assert_eq(i.show_sign(all[0], "wave"), [all[2].seat], "no sign either")
+	i._leave(all[1])
+	var next := i._seat(0, "t9")
+	_put(i, next, 40.6, 0)
+	await get_tree().physics_frame
+	assert_true(i.may_know(all[0], next, i._eyes(all[0])), "the next one on that seat is somebody else")
+	i.free()

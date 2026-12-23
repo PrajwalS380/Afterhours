@@ -806,6 +806,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("kv_case_accuse", rpcKvCaseAccuse);
   initializer.registerRpc("kv_case_places", rpcKvCasePlaces);
   initializer.registerRpc("kv_case_find", rpcKvCaseFind);
+  initializer.registerRpc("kv_night_find", rpcKvNightFind);   // KV-31: the way into a shared night (kv/night_find.ts)
   // ACC-009 AC3 (D-1028): moderators carry out deletion requests sent from the web page (src/admin_delete.ts).
   initializer.registerRpc("mod_account_delete", rpcModAccountDelete);
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);

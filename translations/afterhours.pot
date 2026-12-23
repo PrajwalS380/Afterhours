@@ -7887,6 +7887,10 @@ msgstr ""
 msgid "The lights come back on."
 msgstr ""
 
+#: game/kv/play/kv_night.gd
+msgid "The line is gone. You are alone."
+msgstr ""
+
 #: game/ui/social/party_screen.gd
 msgid "The match starts when you're both ready."
 msgstr ""

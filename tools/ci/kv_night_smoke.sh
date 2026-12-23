@@ -7,8 +7,8 @@ shift || true; shift || true
 PORT=7795
 export GAME_SERVER_TOKEN="ci-night-$RANDOM"
 D="$(mktemp -d)"
-export NAKAMA_URL="http://127.0.0.1:7796" NAKAMA_HTTP_KEY="ci-brain-$RANDOM"      # a stand-in brain gives "Whole" a real case
-python3 tools/ci/kv_brain_stub.py 7796 "$NAKAMA_HTTP_KEY" > "$D/brain" 2>&1 &
+export SERVER_ID=kv-ci NAKAMA_URL="http://127.0.0.1:7796" NAKAMA_HTTP_KEY="ci-brain-$RANDOM"      # a stand-in brain gives "Whole" a real case
+python3 tools/ci/kv_brain_stub.py 7796 "$NAKAMA_HTTP_KEY" "$GAME_SERVER_TOKEN" > "$D/brain" 2>&1 &
 BRAIN=$!
 godot --headless --path . -- --server --port "$PORT" --mode night --in-street --bots "$BOTS" "$@" > "$D/server" 2>&1 &
 SERVER=$!
@@ -17,7 +17,8 @@ for _ in $(seq 1 60); do grep -q "SERVER READY" "$D/server" && break; sleep 0.5;
 CERT="$(sed -n 's/^SERVER CERT //p' "$D/server")"
 [[ -n "$CERT" ]] || { echo "::error::server printed no certificate"; tail -n 20 "$D/server"; exit 1; }
 PIDS=()
-for n in Asha Bina "Whole --whole --ticket whole.sig"; do
+for n in Asha Bina "Whole --whole --ticket whole.sig --drop"; do
+  # Whole also loses the line halfway and has to find its place again.
   # shellcheck disable=SC2086
   godot --headless --path . res://tests/integration/kv_night_client.tscn -- --port "$PORT" --token "$GAME_SERVER_TOKEN" --cert-b64 "$CERT" --seconds "$SECONDS_TO_PLAY" "$@" --name $n > "$D/${n%% *}" 2>&1 &
   PIDS+=($!)

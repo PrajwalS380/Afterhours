@@ -5918,6 +5918,9 @@ msgstr ""
 msgid "The lights come back on."
 msgstr ""
 
+msgid "The line is gone. You are alone."
+msgstr "लाइन कट गई। अब सफ़र अकेले का है।"
+
 msgid "The match starts when you're both ready."
 msgstr "आप दोनों तैयार होंगे तो मैच शुरू होगा।"
 
