@@ -9,7 +9,7 @@ float mud_on(inout vec3 c, inout float damp, inout float film, float y, float up
 	}
 	float over = y - flood_was - (n - 0.5) * 0.05 - (wide - 0.5) * 0.09;
 	float mud = smoothstep(0.012, -0.012, over) * (0.85 - 0.40 * smoothstep(0.35, 0.75, relief * 0.5 + n * 0.6) * (1.0 - up));
-	c = mix(c, vec3(0.165, 0.118, 0.072), mud * 0.8);
+	c = mix(c, vec3(0.300, 0.205, 0.112) * (0.75 + 0.5 * wide), mud * 0.88);
 	c = mix(c, vec3(0.050, 0.036, 0.024), 0.75 * smoothstep(0.024, 0.0, abs(over)));          // the scum line itself
 	damp = max(damp, max(smoothstep(0.35, 0.0, over + (n - 0.5) * 0.3) * 0.7, smoothstep(0.12, 0.03, y - flood_now)));
 	film = max(film, smoothstep(0.09, 0.02, y - flood_now));

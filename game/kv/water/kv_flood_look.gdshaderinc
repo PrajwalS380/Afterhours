@@ -34,11 +34,12 @@ void fragment() {
 	vec3 to_eye = normalize(CAMERA_POSITION_WORLD - at);
 	// mud hangs in it: light brown where feet stir the ground, nearly black over the harbour
 	float cloud = texture(grain_tex, at.xz * 0.06 + vec2(water_clock * 0.002, 0.0)).b;
-	vec3 mud = mix(vec3(0.105, 0.084, 0.058), vec3(0.055, 0.050, 0.038), smoothstep(0.1, 1.6, deep + (cloud - 0.5) * 0.7));
+	vec3 mud = mix(vec3(0.074, 0.068, 0.055), vec3(0.036, 0.037, 0.032), smoothstep(0.1, 1.6, deep + (cloud - 0.5) * 0.7));
 	// straw, leaves and dust gather where it ends, and lie in stripes where the wind pushes them
 	float dirt = smoothstep(0.60, 0.72, g2.b * 0.55 + g.b * 0.55) * (0.25 + 0.75 * (1.0 - smoothstep(0.02, 0.16, deep))) * near;
 	mud = mix(mud, vec3(0.20, 0.16, 0.10), dirt * 0.7);
 	vec3 come = lit_flat(at) + sky_glow * 0.35;
+	come = mix(come, vec3(dot(come, vec3(0.3, 0.6, 0.1))), 0.35);             // an eye gets used to the lamps; plain brown would glow orange
 	ALBEDO = mud * come + mirrored(at, to_eye, up, 0.20, 1.0) * (1.0 - 0.8 * dirt);
 #ifdef KV_CLEAR
 	ALPHA = 1.0 - exp(-deep * 26.0) * (1.0 - dirt * 0.8) * pow(max(to_eye.y, 0.0), 0.3);
