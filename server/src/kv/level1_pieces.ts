@@ -56,8 +56,8 @@ const KV1_REASONS: { [reason: string]: KvVariant[] } = {
 };
 
 const KV1_MOTIVES = [
-  "kept a promise to your father", "was paid, and never spent the money", "wanted to sell it, and couldn't", "was afraid of your brother",
-  "owed your mother a life", "thought you would be dead by morning", "stole it, then was ashamed", "was told to by a voice on the telephone",
+  "I kept a promise to your father.", "I was paid, and never spent the money.", "I wanted to sell it, and couldn't.", "I was afraid of your brother.",
+  "I owed your mother a life.", "I thought you would be dead by morning.", "I stole it, then was ashamed.", "I was told to by a voice on the telephone.",
 ];
 // Who put it there, seen from today. "last_week" turns the case: nobody hid it eleven years ago.
 const KV1_TURNS = [

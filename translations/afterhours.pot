@@ -739,6 +739,10 @@ msgstr ""
 msgid "A foothold on the walls!"
 msgstr ""
 
+#: game/kv/case/kv_accuse.gd
+msgid "A good question. The wrong person."
+msgstr ""
+
 #: game/modes/prison/escape_match.gd
 msgid "A guard is coming"
 msgstr ""
@@ -3443,6 +3447,10 @@ msgstr ""
 msgid "Hold the walls"
 msgstr ""
 
+#: game/kv/case/kv_accuse.gd
+msgid "Hold to say it"
+msgstr ""
+
 #: game/modes/contracts/contract_scene.gd
 msgid "Hold use: %d%%"
 msgstr ""
@@ -3605,6 +3613,10 @@ msgstr ""
 
 #: game/ui/social/phone_shell.gd
 msgid "Invites and your dates"
+msgstr ""
+
+#: game/kv/case/kv_accuse.gd
+msgid "Is that all you have?"
 msgstr ""
 
 #: game/ui/social/age_gate.gd
@@ -4909,6 +4921,10 @@ msgstr ""
 
 #: game/ui/social/notifications_screen.gd
 msgid "Nothing new."
+msgstr ""
+
+#: game/kv/case/kv_wall.gd
+msgid "Nothing on the wall yet."
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -6723,6 +6739,10 @@ msgstr ""
 msgid "Someone may have noticed: you left a trace."
 msgstr ""
 
+#: game/kv/case/kv_accuse.gd
+msgid "Someone moves the things you haven't found."
+msgstr ""
+
 #: game/ui/social/safehouse_screen.gd
 msgid "Someone's home · fight!"
 msgstr ""
@@ -7529,6 +7549,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "The suspect got away."
+msgstr ""
+
+#: game/kv/case/kv_accuse.gd
+msgid "The trail goes cold."
 msgstr ""
 
 #: game/modes/last_run/last_run_rules.gd
@@ -8565,6 +8589,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Yes, sign out everywhere"
+msgstr ""
+
+#: game/kv/case/kv_accuse.gd
+msgid "Yes. It was me."
 msgstr ""
 
 #: game/business/business_scene.gd game/business/raid_match.gd game/modes/fight_club/fight_club_scene.gd

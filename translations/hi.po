@@ -557,6 +557,9 @@ msgstr ""
 msgid "A foothold on the walls!"
 msgstr ""
 
+msgid "A good question. The wrong person."
+msgstr "अच्छा सवाल है। ग़लत इंसान।"
+
 msgid "A guard is coming"
 msgstr ""
 
@@ -2585,6 +2588,9 @@ msgstr ""
 msgid "Hold the walls"
 msgstr ""
 
+msgid "Hold to say it"
+msgstr "कहने के लिए दबाए रखो"
+
 msgid "Hold use: %d%%"
 msgstr ""
 
@@ -2707,6 +2713,9 @@ msgstr "इनवाइट"
 
 msgid "Invites and your dates"
 msgstr ""
+
+msgid "Is that all you have?"
+msgstr "बस इतना ही है तुम्हारे पास?"
 
 msgid "It can't be changed later and other players never see it."
 msgstr "इसे बाद में बदला नहीं जा सकता और दूसरे खिलाड़ी इसे कभी नहीं देखते।"
@@ -3685,6 +3694,9 @@ msgstr ""
 
 msgid "Nothing new."
 msgstr "कुछ नया नहीं।"
+
+msgid "Nothing on the wall yet."
+msgstr "दीवार अभी ख़ाली है।"
 
 msgid "Nothing waiting."
 msgstr "कुछ बाकी नहीं।"
@@ -5045,6 +5057,9 @@ msgstr ""
 msgid "Someone may have noticed: you left a trace."
 msgstr ""
 
+msgid "Someone moves the things you haven't found."
+msgstr "जो तुम्हें नहीं मिला, कोई उसे हटा रहा है।"
+
 msgid "Someone's home · fight!"
 msgstr ""
 
@@ -5650,6 +5665,9 @@ msgstr ""
 
 msgid "The suspect got away."
 msgstr ""
+
+msgid "The trail goes cold."
+msgstr "सुराग़ यहीं ख़त्म होता है।"
 
 msgid "The van got away."
 msgstr ""
@@ -6427,6 +6445,9 @@ msgstr ""
 
 msgid "Yes, sign out everywhere"
 msgstr ""
+
+msgid "Yes. It was me."
+msgstr "हाँ। मैं ही था।"
 
 msgid "You"
 msgstr ""

@@ -82,4 +82,4 @@ for (const w of c.suspects) for (const x of [[], [a], [a, same], ["c7", "c8"], [
 console.log(`kv case factory: ${N.toLocaleString("en")} numbers, ${CASES} cases built and proven, ${ms.toFixed(2)} ms each, numbers used ${counter}`);
 console.log("the odd habit names the hider in", (100 * named.odd / CASES).toFixed(0) + "% of cases (25% is chance)");
 console.log("5,000 raw numbers:", JSON.stringify(refused));
-console.log("one case:\n" + c.clues.map((q) => `  ${q.role} (${q.sense}) ${q.text} — ${q.place.where}${q.carried ? " [in a stranger's coat]" : ""}`).join("\n") + `\n  answer: ${c.parts.hider}, who ${c.parts.motive}`);
+console.log("one case:\n" + c.clues.map((q) => `  ${q.role} (${q.sense}) ${q.text} — ${q.place.where}${q.carried ? " [in a stranger's coat]" : ""}`).join("\n") + `\n  answer: ${c.parts.hider}: ${c.parts.motive}`);
