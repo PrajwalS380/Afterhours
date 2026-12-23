@@ -29,6 +29,13 @@ func _ready() -> void:
 	if dtls:
 		print("SERVER CERT ", Marshalls.utf8_to_base64(NetService.server_cert_pem))
 	print("SERVER READY port=%d match=%s encrypted=%s" % [port, match_id, dtls])
+	if str(args.get("mode", "")) == "night":      # Kaalvansh: a shared night, no match and no allocator yet
+		var island := KvIsland.new()
+		island.bots = int(args.get("bots", 0))
+		island.in_street = args.has("in-street")
+		island.minute = float(args.get("minute", 0.0))
+		add_child(island)
+		return
 	# Host an online LAST CALL match (Step 1.7). --humans: players to wait for; --lobby-wait: seconds.
 	var host := ServerMatch.new()
 	host.humans_expected = int(args.get("humans", 2))
