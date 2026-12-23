@@ -33,6 +33,19 @@ func test_the_lane_underfoot() -> void:
 	assert_eq(s.surface(KvPlaces.at(KvPlaces.ROOM, "c0", n.lane)), "loose_board", "the board over the hiding place creaks")
 	var street := Vector3(24, n.lane.plan.street(24), 0.0)
 	assert_eq(s.surface(street), "wet_stone", "the lane in the rain")
+	n.wet.set_process(false)
+	n.wet.filled = 1.0
+	var pool := Vector3.INF                  # the deepest place in the middle of the lane
+	for i in 400:
+		var p := Vector3(5.0 + i * 0.2, 0.0, 0.9)
+		p.y = n.lane.plan.street(p.x)
+		if n.wet.deep(p) > 0.012 and s.surface(p) != "wood":
+			pool = p
+			break
+	assert_true(pool != Vector3.INF, "a puddle stands in the lane")
+	assert_eq(s.surface(pool), "water_ankle", "and splashes")
+	n.wet.filled = 0.0
+	assert_true(s.surface(pool) != "water_ankle", "gone when it has dried")
 	n.sound.rain = 0.0
 	assert_eq(s.surface(street), "stone", "and dry")
 	n.sound.rain = 1.0

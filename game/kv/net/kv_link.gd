@@ -1,0 +1,154 @@
+class_name KvLink
+extends Node3D
+## The phone's end of a shared night. You move at once; when the server says you stood elsewhere, everything it hasn't
+## seen yet is walked again from there and the rest of the gap fades away. Others are drawn 0.2 s in the past.
+
+const LATE := 6.0                         ## ticks
+const NEAR_ENOUGH := 0.05                 ## m
+const AGAIN := 3                          ## each command is sent this often: one lost packet does no harm
+const GONE := 15                          ## ticks without news: out of sight
+const FORGET := 300                       ## ticks until their body is given back
+
+signal joined
+signal full
+signal new_night
+signal came(o: KvOther)
+
+var walker: KvWalker
+var ground := Callable()
+var on := false
+var seat := -1
+var minute := 0.0
+var others := {}                          ## seat → KvOther
+var latest := 0
+var corrections := 0
+var corrected := 0.0                      ## m, all together
+var worst := 0.0
+var snapshots := 0
+var _show := 0.0
+var _past: Array = []                     ## [{c, at, move}] not yet confirmed
+var _send: Array = []
+var _news := {}                          ## the last snapshot, until the next tick
+
+
+func _ready() -> void:
+	name = "Link"
+	NetService.event_received.connect(_event)
+	NetService.packet_received.connect(_packet)
+	walker.commanded.connect(_walked)
+
+
+## People you can see or hear right now.
+func here() -> Array:
+	return others.values().filter(func(o: KvOther) -> bool: return o.visible)
+
+
+## Asks to stand elsewhere: after sleeping or fainting. The server checks the place.
+func wake(at: Vector3, yaw: float) -> void:
+	_past.clear()
+	NetService.send_event_to_server({"type": "wake", "at": at, "yaw": yaw})
+
+
+func _event(_peer: int, e: Dictionary) -> void:
+	match e.get("type"):
+		"night":
+			seat = int(e.seat)
+			minute = float(e.minute)
+			on = true
+			_past.clear()
+			walker.place(e.at, e.yaw)
+			joined.emit()
+		"full":
+			full.emit()
+
+
+func _walked(c: InputCommand) -> void:
+	if not on:
+		return
+	_past.append({"c": c, "at": walker.body.global_position, "move": walker.body.get_move_state(), "doing": KvWire.doing(walker.body)})
+	if _past.size() > 90:                    # 3 s without an answer
+		_past.pop_front()
+	_send.append(c)
+	if _send.size() > AGAIN:
+		_send.pop_front()
+	NetService.send_packet(1, NetProtocol.encode_commands(_send))
+
+
+func _packet(_peer: int, data: PackedByteArray) -> void:
+	if not on:
+		return
+	var s := KvWire.decode(data)
+	if s.is_empty() or s.tick <= latest:
+		return
+	latest = s.tick
+	snapshots += 1
+	if s.minute < minute - 5.0:
+		new_night.emit()
+	minute = s.minute
+	_news = s
+	for k: int in s.others:
+		if not others.has(k):
+			var o := KvOther.new()
+			o.seat = k
+			o.ways = walker.ways
+			o.ground = ground
+			o.hear(s.tick, s.others[k])
+			others[k] = o
+			add_child(o)
+			came.emit(o)
+		else:
+			others[k].hear(s.tick, s.others[k])
+
+
+## Only inside a physics tick: elsewhere move_and_slide takes the picture's time step, and the way comes out wrong.
+func _right(s: Dictionary) -> void:
+	var then := {}
+	while not _past.is_empty() and _past[0].c.tick <= s.ack:
+		then = _past.pop_front()
+	if then.is_empty() or then.c.tick != s.ack:
+		return
+	var gap: float = (then.at as Vector3).distance_to(s.at)
+	if gap < NEAR_ENOUGH and then.move[0] == s.stance and then.doing == s.doing:
+		return
+	corrections += 1
+	corrected += gap
+	worst = maxf(worst, gap)
+	var b := walker.body
+	var was := b.global_position
+	b.set_move_state(then.move)
+	b.set_net_state(s.stance, Vitals.Life.ALIVE, false)
+	if s.doing == KvWire.Doing.WALK:
+		b.stop_climbing()
+	b.global_position = s.at
+	b.velocity = s.v
+	b.pace.breath = s.breath
+	b.pace._spent = s.spent
+	b.replaying = true
+	for h: Dictionary in _past:
+		b.apply_command(h.c, 1.0 / Engine.physics_ticks_per_second)
+		h.at = b.global_position
+		h.move = b.get_move_state()
+		h.doing = KvWire.doing(b)
+	b.replaying = false
+	walker.moved_by(b.global_position - was)
+
+
+func _physics_process(_dt: float) -> void:
+	if not on:
+		return
+	if not _news.is_empty():
+		_right(_news)
+		_news = {}
+	var to := latest - LATE
+	_show = to if absf(to - _show) > 10.0 else _show + 1.0 + clampf((to - _show) * 0.1, -0.3, 0.3)
+	for k: int in others.keys():
+		var quiet: int = latest - int(others[k].spots[-1].tick)
+		others[k].visible = quiet < GONE
+		if quiet > FORGET:
+			others[k].queue_free()
+			others.erase(k)
+
+
+func _process(dt: float) -> void:
+	for o: KvOther in here():
+		o.update(_show + Engine.get_physics_interpolation_fraction(), dt)

@@ -45,6 +45,7 @@ var corrections := 0
 var correction_total := 0.0
 
 var _loot := {}                        ## net id → LootItem
+var _self_news := {}                   ## newest snapshot about me, applied in the next physics tick (D-1737)
 var _snaps: Array = []                 ## recent snapshots, oldest first
 var _vehicle_cmd_tick := -1          ## my last get-in/out press: the server's seats win only once it has seen it
 var _history: Array = []               ## [{tick, cmd, pos}] commands not yet confirmed
@@ -211,6 +212,10 @@ func _open_vault(id: String) -> void:
 func _physics_process(_dt: float) -> void:
 	if not joined_ok:
 		return
+	if not _self_news.is_empty():            # only here: outside a physics tick move_and_slide takes the picture's time step
+		var news := _self_news
+		_self_news = {}
+		_apply_self(news)
 	_client_tick += 1
 	_advance_render_clock()
 	if input_source.is_valid() and not me.is_out():
@@ -254,7 +259,7 @@ func _on_packet(_peer: int, data: PackedByteArray) -> void:
 		_snaps.pop_front()
 	_apply_match_state(snap)
 	if snap.has("self"):
-		_apply_self(snap)
+		_self_news = snap
 	_apply_shots(snap)
 
 

@@ -144,19 +144,20 @@ jobs:
             echo "::error::impostors are stale: run tests/tools/bake_impostors.tscn and commit game/world/cells"; exit 1
           fi
 
-      - name: Clue Hunt — two full all-bot match simulations (SYS-M4 AC3)
+      - name: Clue Hunt — three full all-bot match simulations (SYS-M4 AC3)
         run: |
-          # Across seeds 11 and 7: at least one clue secured by extracting, and at least one taken from a rival.
-          for seed in 11 7; do
+          # Across seeds 11, 7 and 4: at least one clue secured by extracting, and at least one taken from a rival. A theft
+          # happens in about 3 matches of 10 (measured on ten seeds, D-1731), so two seeds are too few for it.
+          for seed in 11 7 4; do
             godot --headless --fixed-fps 30 --path . res://tests/integration/clue_hunt_sim.tscn -- --seed $seed --allow-wipe 2>&1 | tee chsim-$seed.log
             tools/ci/check_log.sh chsim-$seed.log
             grep -q "LC SIM PASS" chsim-$seed.log
           done
-          secured=$(cat chsim-11.log chsim-7.log | sed -n 's/^CH SIM SECURED //p' | awk '{s+=$1} END {print s+0}')
-          stolen=$(cat chsim-11.log chsim-7.log | sed -n 's/^CH SIM STOLEN //p' | awk '{s+=$1} END {print s+0}')
+          secured=$(cat chsim-11.log chsim-7.log chsim-4.log | sed -n 's/^CH SIM SECURED //p' | awk '{s+=$1} END {print s+0}')
+          stolen=$(cat chsim-11.log chsim-7.log chsim-4.log | sed -n 's/^CH SIM STOLEN //p' | awk '{s+=$1} END {print s+0}')
           echo "Clues secured: $secured, taken from rivals: $stolen"
-          if [ "$secured" -lt 1 ]; then echo "::error::no clue was secured in either match"; exit 1; fi
-          if [ "$stolen" -lt 1 ]; then echo "::error::no clue changed hands in either match"; exit 1; fi
+          if [ "$secured" -lt 1 ]; then echo "::error::no clue was secured in any match"; exit 1; fi
+          if [ "$stolen" -lt 1 ]; then echo "::error::no clue changed hands in any match"; exit 1; fi
 
       - name: Case Files — two all-bot case runs (SYS-M7 AC7)
         run: |
@@ -300,6 +301,11 @@ jobs:
 
       - name: Online LAST CALL on a bad mobile network (150 ms round trip, ±10 ms jitter, 2 % loss) with live tuning (LC-014)
         run: AH_TUNING_FILE=docs/ops/tuning-example.json tools/ci/net_match_smoke.sh 40 --net-latency 75 --net-jitter 10 --net-loss 0.02
+
+      - name: A shared Kaalvansh night, 20 people, good and bad mobile network (D-1736)
+        run: |
+          tools/ci/kv_night_smoke.sh 25 17
+          tools/ci/kv_night_smoke.sh 25 17 --net-latency 75 --net-jitter 10 --net-loss 0.02
 
       - name: Online driving on a bad mobile network (2 phones walk to a vehicle, get in, drive; 150 ms, 2 % loss; SYS-W12 AC1)
         run: tools/ci/net_drive_smoke.sh 45 --net-latency 75 --net-jitter 10 --net-loss 0.02

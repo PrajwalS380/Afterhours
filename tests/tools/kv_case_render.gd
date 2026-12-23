@@ -14,6 +14,7 @@ const CASE := {"level": 1, "state": "open", "tries_left": 3, "board": {"version"
 
 
 func _ready() -> void:
+	TranslationServer.set_locale("hi" if "--hindi" in OS.get_cmdline_user_args() else "en")
 	var out := str(preload("res://game/core/cmdline.gd").current().get("out", "user://shots"))
 	DirAccess.make_dir_recursive_absolute(out)
 	var b := KvCaseBook.new()
