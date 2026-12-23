@@ -277,7 +277,7 @@ func _sky() -> Node3D:
 	e.background_color = Color(0.030, 0.045, 0.062)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.42, 0.56, 0.72)
-	e.ambient_light_energy = 0.55
+	e.ambient_light_energy = 0.36                  # lamps make the light; this only keeps the dark readable on a phone
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = 1.25
 	e.fog_enabled = true
