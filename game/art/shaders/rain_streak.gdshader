@@ -11,12 +11,12 @@ varying float cam_d;
 varying float open_sky;
 
 void vertex() {
-	// Stand upright and turn to face the camera (a fixed-Y billboard).
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(
-			vec4(normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[2].xyz)), 0.0),
-			vec4(0.0, 1.0, 0.0, 0.0),
-			vec4(normalize(cross(INV_VIEW_MATRIX[0].xyz, vec3(0.0, 1.0, 0.0))), 0.0),
-			MODEL_MATRIX[3]);
+	// Lie along the way the drop falls (its own y axis: upright, or the slant of the wind when the particles are aligned
+	// to their speed) and turn round that line to face the camera.
+	vec3 up = normalize(MODEL_MATRIX[1].xyz + vec3(0.0, 1e-4, 0.0));
+	up *= up.y < 0.0 ? -1.0 : 1.0;
+	vec3 right = normalize(cross(up, INV_VIEW_MATRIX[2].xyz) + vec3(1e-4, 0.0, 0.0));
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right, 0.0), vec4(up, 0.0), vec4(cross(right, up), 0.0), MODEL_MATRIX[3]);
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 	cam_d = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	open_sky = 1.0 - rain_covered(MODEL_MATRIX[3].xyz);   // no rain under roofs (D-1237)

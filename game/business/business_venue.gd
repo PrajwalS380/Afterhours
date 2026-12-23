@@ -52,6 +52,7 @@ func build(lights := true) -> void:
 	BusinessDressing.dress(self, _batch)   # D-1584: the stock, tools and paperwork of the trade
 	_fortify()
 	_batch.finish()
+	NightKit.roofs(self, [{"c": Vector3.ZERO, "w": C.W, "d": C.D, "top": C.CEIL + 0.4}])
 	_ceiling()
 	if not is_safehouse():
 		_sign()

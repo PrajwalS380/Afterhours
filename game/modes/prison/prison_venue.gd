@@ -53,6 +53,7 @@ func build(lights := true) -> void:
 	_yard_kit()
 	_roof_hatch()
 	_batch.finish()
+	NightKit.roofs(self, roofs())
 	if escape:
 		_vehicles()
 	if lights and DisplayServer.get_name() != "headless":
@@ -74,6 +75,15 @@ static func station_at(p: Vector3) -> String:
 		if d.length() <= (C.YARD_RING_R if id == "yard" else C.STATION_R):
 			return id
 	return ""
+
+
+## The block, the solitary cell and (in an escape) the infirmary, for the rain. The drain is under the street anyway.
+func roofs() -> Array:
+	var out := [{"c": Vector3(0, 0, (C.BLOCK_Z0 + C.BLOCK_Z1) * 0.5), "w": C.BLOCK_X * 2.0 + 1.0, "d": C.BLOCK_Z1 - C.BLOCK_Z0 + 1.0, "top": C.CEIL + 0.5},
+		{"c": SOLITARY, "w": 3.0, "d": 3.0, "top": 2.9}]
+	if escape:
+		out.append({"c": Vector3((C.BLOCK_X + 16.0) * 0.5, 0, 5.5), "w": 16.0 - C.BLOCK_X + 0.5, "d": 5.8, "top": C.CEIL + 0.5})
+	return out
 
 
 static func in_yard(p: Vector3) -> bool:

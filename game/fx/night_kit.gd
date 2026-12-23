@@ -206,6 +206,21 @@ static func dry_concrete(color: Color) -> ShaderMaterial:
 	return m
 
 
+static var _roofed := 0
+
+
+## C-09 (D-3013): `place` tells every shader where its roofs are ([{c, w, d, top}], in the world), so no drop is drawn and
+## no floor is wet under them, whoever looks and from wherever: from the street in through a door as well. Until now only
+## LAST CALL did; the other places hid all rain when the player stood inside. Forgotten when the place goes.
+static func roofs(place: Node, list: Array) -> void:
+	RainCover.build(list)
+	var id := place.get_instance_id()
+	_roofed = id
+	place.tree_exiting.connect(func() -> void:
+		if _roofed == id:                      # not when the next place has already told its own
+			RainCover.clear(), CONNECT_ONE_SHOT)
+
+
 static func rain_glass() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = GLASS
