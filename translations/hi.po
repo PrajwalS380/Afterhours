@@ -6707,6 +6707,9 @@ msgstr "आपने मार्क कर दिया है। अगर %s 
 msgid "You've tried 3 times today. Try again tomorrow."
 msgstr ""
 
+msgid "You. A word."
+msgstr ""
+
 msgid "You: #%d · %s · %d RP"
 msgstr ""
 

@@ -4,6 +4,7 @@ extends Node
 ## remember something, and one carries a note that isn't theirs. The wall and the accusing open from your papers.
 
 signal watch_held(scene: String, does: String, hand: String, board: Vector3)
+signal decided                            ## the player did something that matters: the director counts from here
 signal finished                           ## solved, or no tries left. Whoever owns the night calls start(true) later
 
 const ME := "you"
@@ -140,6 +141,7 @@ func _open_way(from: Vector3, to: Vector3) -> bool:
 
 
 func _do(o: Dictionary) -> void:
+	decided.emit()
 	match o.verb:
 		"search":
 			if str(o.id).begins_with("clue/"):
@@ -219,6 +221,8 @@ func talk(id: String) -> void:
 
 
 func _choose(what: String) -> void:
+	if what != "":
+		decided.emit()
 	var id := _busy_with
 	var deal := holdup.deal_of(ME)
 	if deal:
@@ -314,6 +318,7 @@ static func _take_back(r: KvResident) -> void:
 # ---------------------------------------------------------------- the wall and the seal
 
 func open_wall() -> void:
+	decided.emit()
 	if page or _busy_with != "":
 		return
 	var w := KvWall.new(book)

@@ -13,6 +13,7 @@ var plan: KvLanePlan
 var marks: KvMarks
 var solid := true                      ## with bodies to walk on
 var lamps := true
+var lamp_nodes: Array[OmniLight3D] = []
 
 
 func _ready() -> void:
@@ -137,6 +138,7 @@ func _lamps() -> void:
 		o.light_energy = 1.6
 		o.position = Vector3(l.x, plan.street(l.x) + 3.0, -1.2 if l.side == "N" else 1.2)
 		add_child(o)
+		lamp_nodes.append(o)
 
 
 ## A soft, even light in which every size can be judged.

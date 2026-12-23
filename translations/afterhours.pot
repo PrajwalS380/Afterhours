@@ -8939,6 +8939,10 @@ msgstr ""
 msgid "You've tried 3 times today. Try again tomorrow."
 msgstr ""
 
+#: game/kv/play/kv_offers.gd
+msgid "You. A word."
+msgstr ""
+
 #: game/ui/social/leaderboard_screen.gd
 msgid "You: #%d · %s · %d RP"
 msgstr ""

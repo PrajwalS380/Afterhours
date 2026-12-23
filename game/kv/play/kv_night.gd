@@ -14,6 +14,7 @@ var sound := KvSound.new()
 var moment := KvMoment.new()
 var past := KvPast.new()
 var steps := KvStepSound.new()
+var offers := KvOffers.new()
 var _air: Environment
 var _moon: DirectionalLight3D
 var minute := 0.0
@@ -42,6 +43,8 @@ func _ready() -> void:
 	steps.lane = lane
 	steps.sound = sound
 	add_child(steps)
+	offers.night = self
+	add_child(offers)
 	moment.folk = folk
 	moment.walker = walker
 	moment.sound = sound
@@ -101,6 +104,7 @@ func _sleep() -> void:
 	t.tween_callback(func() -> void:
 		minute = 0.0
 		had_317 = false
+		offers.director.start_night(randi())
 		walker.place(START, -PI / 2)
 		case.start(true))
 	t.tween_property(dark, "color:a", 0.0, 1.2)
