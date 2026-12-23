@@ -1,5 +1,5 @@
 extends Node3D
-## Pictures of the lane at night with its people: -- --out <dir> [--tier 0..2] [--tram 24] [--flood 3.2|after] [--ambient 0.55,0.3] [--cut house/N4] [--face ritu] [--fire] [--shots "x,z,height or 0 for the street,yaw,pitch,minute,name;…"]
+## Pictures of the lane at night with its people: -- --out <dir> [--tier 0..2] [--tram 24] [--flood 3.2|after] [--ambient 0.55,0.3] [--cut house/N4] [--face ritu] [--fire] [--still] [--shots "x,z,height or 0 for the street,yaw,pitch,minute,name;…"]
 
 
 func _ready() -> void:
@@ -18,6 +18,11 @@ func _ready() -> void:
 		n.lane.line.still = true
 		n.lane.line.wet(1.0)
 		print("TRAM at %.1f, %.1f m/s" % [n.lane.line.at, n.lane.line.speed])
+	if a.has("--still"):                                 # 3:17, a second after it began (K-22)
+		var s := KvStandstill.new()
+		s.setup(n.lane, n.rain, n.wet, n.far, n._air)
+		n.add_child(s)
+		s.begin()
 	if a.has("--flood"):                                 # metres above low tide, or "after" (K-21)
 		var flood := KvFlood.new()
 		flood.setup(n.lane.plan, n.wet, n.far, n.lane)

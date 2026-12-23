@@ -11,6 +11,7 @@ extends Node3D
 enum Level { LOW, MIDDLE, HIGH }
 const DIR := "res://game/kv/water/"
 const DRIP_S := 240.0                    ## edges drip 4 minutes longer than it rains
+const CLAP_S := 2.4
 const LAYERS := [                        # reach each way, height, drops for low / middle / high, begins at, half width, open, strength
 	{"box": Vector3(6, 6, 6), "drops": [900, 1300, 1900], "near": 0.4, "wide": 0.0013, "open": 0.020, "strength": 3.0},
 	{"box": Vector3(16, 10, 16), "drops": [3000, 4200, 6000], "near": 1.4, "wide": 0.0030, "open": 0.026, "strength": 5.0},
@@ -25,6 +26,10 @@ var glass := true                        ## drops on the camera: a player's opti
 var share := 1.0                         ## 1 all drops, less on a hot phone. Fog and lamps stay (fairness)
 var state := {"rain": 0.0, "wind": 0.0, "wind_dir": 0.0, "fog": 200.0, "quiet_minute": false}
 var speed := 1.0                         ## 0 while the rain stands still
+var stands := false                      ## 3:17, from KvStandstill. The contract's `quiet_minute` does the same
+var clap := 0.0                          ## 0 to 1: all drops that hung in the air arrive
+var _hung := 0.0                         ## s in the air
+var _falls := 99.0                       ## s since they let go
 var clock := 0.0
 var dripping := 0.0                      ## 1 while it rains, 0 four minutes later
 var edges := PackedVector3Array()        ## where it drips
@@ -102,7 +107,16 @@ func fall() -> Vector3:
 
 
 func _process(dt: float) -> void:
-	speed = move_toward(speed, 0.0 if state.quiet_minute else 1.0, dt / 0.12)
+	if stands or state.quiet_minute:
+		speed = move_toward(speed, 0.0, dt / 0.12)
+		_hung += dt
+		_falls = 0.0
+	else:
+		speed = move_toward(speed, 1.0, dt * 9.8 / 9.0 * (1.0 if _hung > 1.0 else 8.0))      # they fall from rest, as things do
+		_falls += dt
+		if speed == 1.0 and _falls > CLAP_S:
+			_hung = 0.0
+	clap = smoothstep(0.1, 0.7, _falls) * smoothstep(CLAP_S, 0.9, _falls) if _hung > 1.0 else 0.0
 	clock = fmod(clock + dt * speed, 7200.0)
 	var way := fall()
 	_moved += way * dt * speed
@@ -115,6 +129,7 @@ func _process(dt: float) -> void:
 	for m in _all:
 		m.set_shader_parameter("clock", clock)
 		m.set_shader_parameter("speed", speed)
+		m.set_shader_parameter("clap", clap)
 		m.set_shader_parameter("rain", r)
 		m.set_shader_parameter("share", share)
 		m.set_shader_parameter("fog_m", state.fog)

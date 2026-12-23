@@ -24,7 +24,8 @@ void vertex() {
 	highp vec3 rel = mod(at - eye, box) - box * 0.5;
 	at = eye + rel;
 	vec3 down = normalize(fall);
-	float half_long = max(length(fall) * open_s * 0.5 * speed, 0.0022);
+	float bead = wide * (0.7 + 0.6 * UV2.y) * vec3(3.4, 1.9, 1.0)[layer];        // 3:17: a round drop that hangs. Bigger than a real one, or a phone shows none
+	float half_long = max(length(fall) * open_s * 0.5 * speed, bead);
 	highp vec3 a = at - down * half_long;
 	highp vec3 b = at + down * half_long;
 	light = vec3(0.0);
@@ -35,17 +36,21 @@ void vertex() {
 	} else {
 		float far = length(rel);
 		float dot_m = dot_size(PROJECTION_MATRIX, far, VIEWPORT_SIZE.y);
-		float w = wide * (0.7 + 0.6 * UV2.y) * mix(1.5, 1.0, speed);
+		float w = mix(bead, wide * (0.7 + 0.6 * UV2.y), min(speed * 4.0, 1.0));
 		float seen = max(w, dot_m * 0.6);                             // never thinner than a dot, but then fainter
 		vec3 across = normalize(cross(rel, down) + vec3(1e-5));
-		VERTEX = at + down * half_long * corner.y + across * seen * corner.x;
 		vec3 r = abs(rel) / (box * 0.5);
 		float rim = 1.0 - smoothstep(0.75, 1.0, max(r.x, max(r.y, r.z)));
-		light = light_on(at, eye) * strength * (w / seen) * rim * smoothstep(near, near * 2.2, far) * through_fog(far) * mix(3.0, 1.0, speed);
+		light = light_on(at, eye) * strength * (w / seen) * rim * smoothstep(near, near * 2.2, far) * through_fog(far) * mix(9.0, 1.0, min(speed * 2.0, 1.0));
+		half_long = max(half_long, seen * (1.0 - speed));
+		VERTEX = at + down * half_long * corner.y + across * seen * corner.x;
 	}
 }
 
 void fragment() {
 	vec2 q = UV;
-	ALBEDO = light * (1.0 - q.x * q.x) * (1.0 - q.y * q.y);
+	float streak = (1.0 - q.x * q.x) * (1.0 - q.y * q.y);
+	float far_in = dot(q, q);                                         // a glass ball: a bright rim, and the lamp in it, small
+	float ball = (0.10 + 0.55 * smoothstep(0.35, 0.8, far_in)) * smoothstep(1.0, 0.82, far_in) + 1.6 * smoothstep(0.10, 0.0, dot(q - vec2(-0.3, 0.35), q - vec2(-0.3, 0.35)));
+	ALBEDO = light * mix(ball, streak, min(speed * 3.0, 1.0));
 }

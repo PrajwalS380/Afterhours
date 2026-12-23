@@ -23,6 +23,7 @@ var film := 0.0                                  ## the `wet` of the surfaces: 0
 var running := 0.0
 var clock := 0.0
 var speed := 1.0
+var stands := false                      ## 3:17, from KvStandstill
 var state := {"rain": 0.0, "quiet_minute": false}
 var lamps: Array = []
 var _all: Array[ShaderMaterial] = []
@@ -100,7 +101,7 @@ func _process(dt: float) -> void:
 
 ## `dt` seconds of the game's time.
 func step(dt: float) -> void:
-	speed = move_toward(speed, 0.0 if state.quiet_minute else 1.0, minf(dt, 0.1) / 0.12)
+	speed = move_toward(speed, 0.0 if stands or state.quiet_minute else 1.0, minf(dt, 0.1) / 0.12)
 	clock = fmod(clock + minf(dt, 0.1) * speed, 3600.0)
 	dt *= speed
 	var r: float = state.rain
