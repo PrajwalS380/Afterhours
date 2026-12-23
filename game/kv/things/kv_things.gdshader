@@ -4,6 +4,9 @@ shader_type spatial;
 uniform sampler2D grain_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 instance uniform float dust : hint_range(0.0, 1.0) = 0.08;      // what stands in a house for years has 0.35
 instance uniform float wet : hint_range(0.0, 1.0) = 0.0;
+#ifdef KV_FADE
+instance uniform float share : hint_range(0.0, 1.0) = 1.0;         // things come dot by dot (K-11)
+#endif
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 
@@ -38,6 +41,11 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef KV_FADE
+	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) >= share) {
+		discard;
+	}
+#endif
 	int kind = int(made.x + 0.5);
 	int pattern = int(made.y + 0.5);
 	vec3 c = linear(COLOR.rgb);

@@ -86,6 +86,11 @@ def things_told(b):
     return out + [dict(id="%s/trace/%d" % (b["input"]["id"], k + 1), what=t["what"], kind="trace", room=t["where"], at=[round(v, 3) for v in t["at"]], turn=round(t["turn"], 3), of=b["person"]["people"][0]["id"], why="work") for k, t in enumerate(b["traces"])]
 
 
+def write_told(b, blocks, path):
+    """What a phone has to know beside the shape."""
+    path.write_text(json.dumps(dict(id=b["input"]["id"], size=size(b), rooms=rooms(b), walk=blocks.walk(b), blocks=blocks.blocks(b), marks=b["marks"], people=people_told(b), changes=[dict(what=q["what"], year=q["year"], why=q["why"]) for q in b["changes"]], things=things_told(b), lamps=pass7.lamps(b), coats=pass8.told(b["layers"]), front=b["layers"]["of"]["front"], broken=b["layers"]["broken"]), ensure_ascii=False, indent=1) + "\n", "utf-8")
+
+
 def show(b):
     for r in b["plan"]["rooms"]:
         ways = pass1.ways_out(b["plan"], r["id"])
@@ -117,7 +122,7 @@ def main():
             out.mkdir(parents=True, exist_ok=True)
             blob, told = draw.glb(b)
             (out / (inp["id"] + ".glb")).write_bytes(blob)
-            (out / (inp["id"] + ".json")).write_text(json.dumps(dict(id=inp["id"], size=size(b), rooms=rooms(b), walk=blocks.walk(b), blocks=blocks.blocks(b), marks=b["marks"], people=people_told(b), changes=[dict(what=q["what"], year=q["year"], why=q["why"]) for q in b["changes"]], things=things_told(b), lamps=pass7.lamps(b), coats=pass8.told(b["layers"]), broken=b["layers"]["broken"]), ensure_ascii=False, indent=1) + "\n", "utf-8")
+            write_told(b, blocks, out / (inp["id"] + ".json"))
             print("HOUSE %s: %s" % (inp["id"], told))
     sys.exit(1 if bad else 0)
 

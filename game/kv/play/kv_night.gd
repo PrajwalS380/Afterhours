@@ -28,6 +28,7 @@ var _moon: DirectionalLight3D
 var minute := 0.0
 var had_317 := false
 var _wet := 1.0
+var link: KvLink                         ## a shared night: the server has the clock and says who is here (null = alone)
 var speed := 1.0                         ## 1 = a real minute for each minute
 
 
@@ -116,11 +117,39 @@ func _ready() -> void:
 	add_child(past)
 	case.watch_held.connect(past.start)
 	past.ended.connect(case.came_back)
+	if NetService.status == NetService.Status.CONNECTED and not NetService.is_server:
+		share()
 	EventBus.back_requested.connect(func() -> void: case.close_page() if case.page else get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
 
 
+## From now on this night is shared with everybody on the server.
+func share() -> void:
+	link = KvLink.new()
+	link.walker = walker
+	link.ground = ground
+	link.joined.connect(func() -> void:
+		minute = link.minute
+		had_317 = minute >= THREE_17
+		case.share(link))
+	link.new_night.connect(func() -> void:
+		had_317 = false
+		minute = link.minute
+		chase.new_night()
+		edge.new_night())
+	link.came.connect(func(o: KvOther) -> void: steps.listen("player%d" % o.seat, o.look, o.limbs))
+	add_child(link)
+
+
 func _physics_process(dt: float) -> void:
-	if not moment.on and not past.on:        # that minute isn't on anybody's clock
+	if link and link.on:
+		var was := minute
+		minute = link.minute
+		link.visible = not past.on
+		folk.max_near = maxi(KvFolk.MAX_NEAR - link.here().size(), 3)
+		if not had_317 and was < THREE_17 and minute >= THREE_17 and not moment.on:
+			chase.stop("stopped")
+			moment.start()
+	elif not moment.on and not past.on:        # that minute isn't on anybody's clock
 		var was := minute
 		minute = minf(minute + dt / 60.0 * speed * (KvCorner.FAST if corner.sitting != "" else 1.0), 40.0)
 		if not had_317 and was < THREE_17 and minute >= THREE_17:
@@ -169,16 +198,17 @@ func _sleep() -> void:
 	t.tween_interval(3.0)
 	t.tween_property(dark, "color:a", 1.0, 1.2)
 	t.tween_callback(func() -> void:
-		minute = 0.0
-		had_317 = false
-		chase.new_night()
-		edge.new_night()
+		if link == null:
+			minute = 0.0
+			had_317 = false
+			chase.new_night()
+			edge.new_night()
 		offers.director.start_night(randi())
 		var bed := corner.next_night()
 		if bed.is_empty():
-			walker.place(START, -PI / 2)
+			_put(START, -PI / 2)
 		else:
-			walker.place(bed.at + Vector3(0, 0.03, 0), atan2(-bed.out.x, -bed.out.z))
+			_put(bed.at + Vector3(0, 0.03, 0), atan2(-bed.out.x, -bed.out.z))
 		case.start(true)
 		corner.woke())
 	t.tween_property(dark, "color:a", 0.0, 1.2)
@@ -192,7 +222,13 @@ func _faint() -> void:
 	chase.stop("stopped")
 	dark(1.0, func() -> void:
 		walker.needs.wake_up()
-		walker.place(corner.nearest(walker.body.global_position, START) + Vector3(0, 0.03, 0), -PI / 2))
+		_put(corner.nearest(walker.body.global_position, START) + Vector3(0, 0.03, 0), -PI / 2))
+
+
+func _put(at: Vector3, yaw: float) -> void:
+	walker.place(at, yaw)
+	if link:
+		link.wake(at, yaw)
 
 
 ## Black for a moment, and `then` happens while nobody sees it.

@@ -9,6 +9,9 @@ P = lambda q: (q[0], q[1], -q[2])
 
 def tube(m, mat, points, r, n=6, shelter=1.0):
     """A round pipe through points (x, y, d). Each piece is a little longer, so bends close."""
+    m.element += 1
+    if m.detail:
+        n = 3 if r < 0.02 else min(n, 5)
     for a, b in zip(points, points[1:]):
         a, b = P(a), P(b)
         v = add(b, mul(a, -1))
@@ -23,15 +26,18 @@ def tube(m, mat, points, r, n=6, shelter=1.0):
             p, q = ring[k], ring[(k + 1) % n]
             nm = unit(add(p, q))
             m.poly(mat, [add(a, mul(p, r)), add(a, mul(q, r)), add(b, mul(q, r)), add(b, mul(p, r))], unit(add(q, mul(p, -1))), w, shelter, normal=nm)
-        for c, f in ((a, -1), (b, 1)):
+        for c, f in ((a, -1), (b, 1)) if not m.detail or r > 0.02 else ():
             pts = [add(c, mul(q, r)) for q in ring]
             m.poly(mat, pts if f > 0 else pts[::-1], s if f > 0 else mul(s, -1), t, shelter, normal=mul(w, f))
 
 
 def barrel(m, mat, at, r, h, n=14, shelter=1.0):
     """A drum or tank that stands, with two rims."""
+    m.element += 1
     x, y, z = P(at)
     rows = [(0, r), (h * 0.32, r), (h * 0.34, r * 1.035), (h * 0.36, r), (h * 0.64, r), (h * 0.66, r * 1.035), (h * 0.68, r), (h, r)]
+    if m.detail:
+        rows, n = [(0, r), (h, r)], 10
     ring = [(cos(2 * pi * k / n), sin(2 * pi * k / n)) for k in range(n + 1)]
     vs, ix = m.parts.setdefault(mat, ([], []))
     for (h0, r0), (h1, r1) in zip(rows, rows[1:]):
@@ -39,7 +45,7 @@ def barrel(m, mat, at, r, h, n=14, shelter=1.0):
         for c, s in ring:
             nm = unit((c, (r0 - r1) / (h1 - h0), -s))
             for hh, rr in ((h0, r0), (h1, r1)):
-                vs.append(((x + c * rr, y + hh, z - s * rr), nm, (-s, 0.0, -c), (atan(c, s) * r, -(y + hh)), shelter, 255))
+                vs.append(((x + c * rr, y + hh, z - s * rr), nm, (-s, 0.0, -c), (atan(c, s) * r, -(y + hh)), shelter, 255, m.element))
         for k in range(n):
             a = at_ + 2 * k
             ix.extend((a, a + 2, a + 3, a, a + 3, a + 1))
@@ -152,14 +158,17 @@ def fittings(m, b):
 
 def _bulb(m, at, r=0.03):
     """Pear shaped, as bulbs were."""
+    m.element += 1
     x, y, z = P(at)
     rows, n = [(0.035, 0.013), (0.012, 0.024), (-0.012, r), (-0.032, 0.02), (-0.04, 0.0)], 7
+    if m.detail:
+        rows, n = [(0.035, 0.013), (-0.008, r), (-0.04, 0.0)], 5
     vs, ix = m.parts.setdefault("lamp_glass", ([], []))
     at_ = len(vs)
     for h, q in rows:
         for k in range(n + 1):
             c, s = cos(2 * pi * k / n), sin(2 * pi * k / n)
-            vs.append(((x + c * q, y + h, z - s * q), unit((c, h * 12, -s)), (-s, 0.0, -c), (k / n, h), 1.0, 255))
+            vs.append(((x + c * q, y + h, z - s * q), unit((c, h * 12, -s)), (-s, 0.0, -c), (k / n, h), 1.0, 255, m.element))
     for j in range(len(rows) - 1):
         for k in range(n):
             a = at_ + j * (n + 1) + k
@@ -181,6 +190,11 @@ def _wire(m, a, c, kind, who):
     across = (across[0], across[1], abs(across[2]))
     if cover:
         m.bar("teak_door", a, c, *((0.05, 0.022) if across != Y else (0.022, 0.05)), 1.0)
+        return
+    if m.detail:                                         # a few wires side by side are one flat band, seen from three sides
+        wide = 0.013 + 0.011 * (len(who) - 1)
+        if m.detail == 1 or (kind == "outside" and long_ > 0.6):
+            m.bar("bakelite", a, c, *((wide, 0.012) if across != Y else (0.012, wide)), 1.0, skip="eE")
         return
     for k, _ in enumerate(who):
         o = mul(across, (k - (len(who) - 1) / 2) * 0.011)

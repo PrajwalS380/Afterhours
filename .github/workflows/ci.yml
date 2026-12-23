@@ -302,6 +302,11 @@ jobs:
       - name: Online LAST CALL on a bad mobile network (150 ms round trip, ±10 ms jitter, 2 % loss) with live tuning (LC-014)
         run: AH_TUNING_FILE=docs/ops/tuning-example.json tools/ci/net_match_smoke.sh 40 --net-latency 75 --net-jitter 10 --net-loss 0.02
 
+      - name: A shared Kaalvansh night, 20 people, good and bad mobile network (D-1736)
+        run: |
+          tools/ci/kv_night_smoke.sh 25 17
+          tools/ci/kv_night_smoke.sh 25 17 --net-latency 75 --net-jitter 10 --net-loss 0.02
+
       - name: Online driving on a bad mobile network (2 phones walk to a vehicle, get in, drive; 150 ms, 2 % loss; SYS-W12 AC1)
         run: tools/ci/net_drive_smoke.sh 45 --net-latency 75 --net-jitter 10 --net-loss 0.02
 
@@ -364,8 +369,12 @@ jobs:
       - name: Build server Docker images (amd64 + arm64, not pushed — D-30)
         run: |
           cp infra/game-server/Dockerfile infra/game-server/.dockerignore build/server/
-          tools/ci/retry.sh docker build -t afterhours-game-server:ci build/server
-          tools/ci/retry.sh docker buildx build --platform linux/arm64 -t afterhours-game-server:ci-arm64 --load build/server
+          # The same Debian from a second place when the first one refuses ("too many requests", build 412).
+          OTHER="--build-arg BASE=mirror.gcr.io/library/debian:bookworm-slim"
+          docker build -t afterhours-game-server:ci build/server ||
+            tools/ci/retry.sh docker build $OTHER -t afterhours-game-server:ci build/server
+          docker buildx build --platform linux/arm64 -t afterhours-game-server:ci-arm64 --load build/server ||
+            tools/ci/retry.sh docker buildx build $OTHER --platform linux/arm64 -t afterhours-game-server:ci-arm64 --load build/server
           docker image inspect afterhours-game-server:ci-arm64 --format 'arm64 image: {{.Architecture}}'
 
       - name: Server connection test (Docker container)

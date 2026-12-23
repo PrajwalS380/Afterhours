@@ -18,12 +18,14 @@ import frame                                                     # noqa: E402
 import layers                                                    # noqa: E402
 import marks                                                     # noqa: E402
 import openings                                                  # noqa: E402
+import outline                                                   # noqa: E402
 import person                                                    # noqa: E402
 import plan                                                      # noqa: E402
 import roof                                                      # noqa: E402
 import services                                                  # noqa: E402
 import stairs                                                    # noqa: E402
 import things                                                    # noqa: E402
+import versions                                                  # noqa: E402
 import wear                                                      # noqa: E402
 from common import Dice, Refused                                 # noqa: E402
 from make import build                                           # noqa: E402
@@ -399,6 +401,41 @@ class Houses(unittest.TestCase):
             kinds = [m["mark"]["kind"] for m in marks.marks(build(changed(name)))]
             self.assertGreaterEqual(kinds.count("way"), 2, name)
             self.assertIn("door", kinds)
+
+    def test_corners_are_closed(self):
+        """The ends of the front and back wall belong to the side walls: without them one sees through a 23 cm slit (K-11)."""
+        for detail in range(4):
+            b = build(changed("shed"))
+            w, high = b["plot"]["w"], b["plot"]["storey"]
+            for x in (0.0, w):
+                holes = [(0.1, high / 2), (0.1, high - 0.2), (0.1, 0.3), (b["plot"]["d"] - 0.1, high / 2), (b["plot"]["d"] - 0.1, 0.3)]
+                for vs, ix in draw.draw(b, detail).parts.values():
+                    for k in range(0, len(ix), 3):
+                        q = [vs[i][0] for i in ix[k:k + 3]]
+                        if all(abs(v[0] - x) < 0.001 for v in q) and vs[ix[k]][1][0] * (x - w / 2) > 0:
+                            e = lambda a, c, at: (c[2] - a[2]) * (at[1] - a[1]) - (c[1] - a[1]) * (-at[0] - a[2])
+                            sides = lambda at: [e(q[m], q[(m + 1) % 3], at) for m in range(3)]
+                            holes = [at for at in holes if not (min(sides(at)) >= -1e-9 or max(sides(at)) <= 1e-9)]
+                self.assertEqual(holes, [], "version %d, the wall at x = %s: nothing is drawn at these places" % (detail, x))
+
+    def test_versions(self):
+        """K-11: the same outline with far fewer triangles. outline.py looks from all 48 sides; here four are enough."""
+        for name in ("rukmini", "frame", "shed"):
+            b = build(changed(name))
+            for detail, off in outline.differences(b, [(1, 0.0), (6, 0.5), (11, -0.25), (14, 0.0)]).items():
+                self.assertLessEqual(off, 1.0, "version %d of %s: its outline is off by so many percent" % (detail, name))
+            count = lambda parts: sum(len(p[1]) // 3 for p in parts)
+            full = count(draw.draw(b).parts.values())
+            plain, middle, far = (count(versions.version(b, d)) for d in (1, 2, 3))
+            self.assertLess(plain, full * 0.7, name)
+            self.assertLess(middle, plain * 0.8, name)
+            self.assertLess(far, middle * 0.75, name)
+            for d in (1, 2, 3):
+                for vs, ix in versions.version(b, d):
+                    for k in range(0, len(ix), 3):
+                        p, q, r = (vs[i] for i in ix[k:k + 3])
+                        n = draw.cross(draw.add(q[0], draw.mul(p[0], -1)), draw.add(r[0], draw.mul(p[0], -1)))
+                        self.assertGreaterEqual(draw.dot(n, p[1]), -1e-9, "%s, version %d: a triangle that faces the wrong way" % (name, d))
 
 
 if __name__ == "__main__":

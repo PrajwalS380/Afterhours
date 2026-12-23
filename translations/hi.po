@@ -3716,6 +3716,9 @@ msgstr "कोई कार्रवाई नहीं"
 msgid "No alarm."
 msgstr ""
 
+msgid "No answer. Try again."
+msgstr "कोई जवाब नहीं। दोबारा कोशिश करो।"
+
 msgid "No betting here"
 msgstr ""
 

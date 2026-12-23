@@ -77,10 +77,10 @@ func test_things_and_people() -> void:
 	assert_true(h.parts.small_0.visible and h.parts.furniture_0.visible and not h.parts.furniture_1.visible, "inside: this floor")
 	h.look_from(Vector3(3, 4.6, -2))
 	assert_true(h.parts.small_1.visible and not h.parts.furniture_0.visible, "upstairs: that floor")
-	h.look_from(Vector3(3, 1.6, 20))
+	h.look_from(Vector3(3, 1.6, 12))                        # nearer than before K-11: middle phones draw furniture up to 16 m
 	assert_true(h.parts.furniture_0.visible and not h.parts.small_0.visible, "from far: no small things")
 	h.look_from(Vector3(3, 1.6, 40))
-	assert_true(not h.parts.furniture_0.visible and h.parts.house.visible)
+	assert_true(not h.parts.furniture_0.visible and h.parts.middle_0.visible and not h.parts.house.visible, "the middle version stands there (K-11)")
 	h.free()
 
 
@@ -158,3 +158,78 @@ func test_every_lamp_hangs_on_a_meter_and_walls_know_their_coats() -> void:
 	assert_near(lists[0].y, 2.1, 0.001, "the last blue only as high as she could reach")
 	assert_true(coats[0].z > coats[0].x and coats[3].x > 0.7, "newest first: blue, and white at the bottom")
 	h.free()
+
+
+# --- K-11: simpler versions ---
+
+func test_versions_keep_the_outline() -> void:
+	_rules("Houses.test_versions")
+
+
+func test_the_sheet_has_the_same_layers_on_both_sides() -> void:
+	var out: Array = []
+	OS.execute("python3", ["-c", "import sys; sys.path.insert(0, sys.argv[1]); import versions; print(','.join(versions.SHEET))", ProjectSettings.globalize_path("res://tools/kv/house")], out)
+	assert_eq(String(out[0]).strip_edges(), ",".join(KvHouseSheet.LAYERS))
+
+
+func _shown(h: KvHouse) -> Array:
+	var out := []
+	for kind: String in ["house", "plain", "middle", "far"]:
+		for n: String in h.parts:
+			if n.get_slice("_", 0) == kind and (h.parts[n] as Node3D).visible:
+				out.append(kind)
+				break
+	return out
+
+
+func test_versions_come_and_go_with_your_steps() -> void:
+	var h := KvHouse.read(_made() + "/N4")
+	KvHouse.level = "middle"
+	h.look_from(Vector3(3, 1.6, 5))
+	assert_eq(_shown(h), ["house"], "near")
+	h.look_from(Vector3(3, 1.6, 7.25))
+	assert_eq(_shown(h), ["house", "middle"], "the next one comes")
+	assert_true(absf((h.parts.middle_0 as MeshInstance3D).get_instance_shader_parameter("share") - 0.5) < 0.01)
+	h.look_from(Vector3(3, 1.6, 7.25))
+	assert_true(absf((h.parts.middle_0 as MeshInstance3D).get_instance_shader_parameter("share") - 0.5) < 0.01, "who stands still sees nothing change")
+	h.look_from(Vector3(3, 1.6, 20))
+	assert_eq(_shown(h), ["middle"])
+	h.look_from(Vector3(3, 1.6, 60))
+	assert_eq(_shown(h), ["far"])
+	h.look_from(Vector3(3, 1.6, 20), -1.0, Vector3(0, 0, -1))
+	assert_eq(_shown(h), ["far"], "in the aim nothing changes")
+	h.look_from(Vector3(3, 1.6, 20), -1.0, Vector3(0, 0, 1))
+	assert_eq(_shown(h), ["middle"], "aiming elsewhere it does")
+	KvHouse.level = "weak"
+	h.look_from(Vector3(3, 1.6, 5))
+	assert_eq(_shown(h), ["plain"], "weak phones never draw the finest one")
+	KvHouse.level = "middle"
+	h.free()
+
+
+func test_a_weak_phone_draws_little_of_n4_and_it_hides_what_is_behind() -> void:
+	var h := KvHouse.read(_made() + "/N4")
+	assert_true(h.count("plain") < 12000, "N4 has %d triangles for a weak phone" % h.count("plain"))
+	var hiders := h.find_children("*", "OccluderInstance3D", true, false)
+	assert_eq(hiders.size(), 1, "one hiding block")
+	var box := (hiders[0] as OccluderInstance3D).occluder as BoxOccluder3D
+	var s: Dictionary = h.told.size
+	assert_true(box.size.x < s.wide and box.size.z < s.deep and box.size.y < s.storeys * s.storey, "inside the walls")
+	h.look_from(Vector3(3, 1.6, -3))
+	assert_false(h.hides.visible, "it hides nothing from somebody in the house")
+	h.free()
+
+
+func test_packed_houses_are_the_same_and_small() -> void:
+	var dir := OS.get_user_data_dir().path_join("kv_houses_packed")
+	var told: Array = load("res://tests/tools/kv_house_pack.gd").pack(_made() + "/N4", dir + "/N4")
+	for f in DirAccess.get_files_at(dir + "/N4"):
+		assert_true(FileAccess.get_file_as_bytes(dir + "/N4/" + f).size() < 1 << 20, f + " is under 1 MB")
+	assert_true(told[1] < 1600, "the whole house: %d KB" % told[1])
+	var a := KvHouse.read(_made() + "/N4")
+	var b := KvHouse.read(dir + "/N4")
+	for kind: String in ["house", "plain", "middle", "far", "furniture"]:
+		assert_eq(b.count(kind), a.count(kind), kind)
+	b.look_from(Vector3(3, 1.6, 5))
+	a.free()
+	b.free()

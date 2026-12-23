@@ -61,11 +61,16 @@ static func grip(name: String, i := 0) -> Transform3D:
 	return Transform3D(Basis(up.cross(back), up, back), _v(g.at))
 
 
-static func material(glass := false) -> ShaderMaterial:
-	var key := "glass" if glass else "solid"
+## `fading`: comes dot by dot, for things in houses (K-11). The instance shader parameter "share" says how much is there.
+static func material(glass := false, fading := false) -> ShaderMaterial:
+	var key := "glass" if glass else "fade" if fading else "solid"
 	if not _made.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load(DIR + ("kv_things_glass.gdshader" if glass else "kv_things.gdshader"))
+		if key == "fade":
+			var dots := Shader.new()
+			dots.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define KV_FADE")
+			m.shader = dots
 		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
 		KvFog.join(m)
 		_made[key] = m

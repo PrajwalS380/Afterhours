@@ -426,7 +426,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 
 	var accel := Tuning.GROUND_ACCEL if on_floor else Tuning.AIR_ACCEL
 	if pace:
-		speed = pace.speed(cmd.move.length(), is_sprinting, stance, 0.0 if replaying else dt)
+		speed = pace.speed(cmd.move.length(), is_sprinting, stance, dt)      # a replay starts from the server's breath (KvLink)
 		wish = wish.normalized()
 		accel = pace.accel(horizontal_speed(), speed) if on_floor else Tuning.AIR_ACCEL
 	var target_velocity := wish * speed

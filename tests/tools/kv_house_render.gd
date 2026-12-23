@@ -93,8 +93,7 @@ func _ready() -> void:
 				own = h.lights(0 if low else 2)
 			for o in own:
 				o.visible = night
-			if h.bulbs:
-				h.bulbs.emission_enabled = night
+			h.shine(1.0 if night else 0.0)
 			if v.begins_with("at:"):                       # from where to where: "at:x y z x y z"
 				var q := v.substr(3).split_floats(" ")
 				cam.look_at_from_position(Vector3(q[0], q[1], q[2]), Vector3(q[3], q[4], q[5]))
