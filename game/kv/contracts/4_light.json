@@ -1,0 +1,61 @@
+{
+ "contract": "light",
+ "version": 2,
+ "lamp": {
+  "id": {
+   "type": "id"
+  },
+  "group": {
+   "type": "one_of",
+   "values": [
+    "house",
+    "street",
+    "tram",
+    "story",
+    "carried"
+   ]
+  },
+  "kelvin": {
+   "type": "int",
+   "unit": "K",
+   "min": 1500,
+   "max": 9000
+  },
+  "lumen": {
+   "type": "int",
+   "unit": "lm",
+   "min": 1,
+   "max": 20000
+  },
+  "reach": {
+   "type": "float",
+   "unit": "m",
+   "min": 0.5,
+   "max": 30
+  },
+  "shadow": {
+   "type": "bool"
+  },
+  "reason": {
+   "type": "text"
+  },
+  "meter": {
+   "type": "id",
+   "unit": "empty for fire, candle and anything without a wire; otherwise a house meter or a line: line/city, line/tram, line/harbour"
+  }
+ },
+ "calls": [
+  "set(id_or_group, 0..1, seconds)",
+  "flicker(id, pattern, seconds)",
+  "colour(id, kelvin)",
+  "all_off(district)"
+ ],
+ "real_lights_near_player": {
+  "weak": 4,
+  "middle": 8,
+  "strong": 12
+ },
+ "most_real_lights_on_8m": 8,
+ "face_readable_m": 4,
+ "face_readable_except": "places the plan names as dark on purpose. First lane: 78 to 86 m"
+}
