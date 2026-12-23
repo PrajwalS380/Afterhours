@@ -22,6 +22,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-19 Far city | built by the Lead (D-1722) | | |
 | K-21 Flood | in review. **Open: the time on a phone** | `renders/K-21.webp`: before, at 3.2 m, after, and at 3.2 m on Low | People don't know about the water yet: they walk through it as if it were a dry street, and floating things pass through your legs |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
+| K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
 | K-23 First machines | in review. **Open: time on a phone, black shapes shown to 10 players, a real driver, sitting inside (needs the Lead's seated body)** | `renders/K-23.webp`: tram at the stop from two sides and from the steps, both guns wet and hot, a real hand, bicycle, hand cart, inside the tram, carts in the lane, two black shapes | Nobody drives or rides the tram. The thumbs of most hands stay about 1 cm off the steel. Houses across the tram street are plain walls |
 
 ## How to use it (for the Lead)
@@ -270,6 +271,35 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 - `KvWake`: `lane.room.flash(…)` for the lightning, with the bulb out.
 - `KvStepSound`: ask `lane.room.on_loose(at)`. Now it sounds within 40 cm of the mark, so also on the boards beside it. **"The third board sounds alone" isn't true before this.**
 - The mouse and the drip of chapter 44 aren't built.
+
+## K-16: how to use the lamps
+`lane.lights` is a `KvLamps` (only in the dressed lane). It has all 20 lines of the lamp table, their fixtures and their wires, and it takes in the lamps of the house you stand in.
+
+| What | How |
+|---|---|
+| Cut a meter or a line, dim a lamp | `lane.lights.dim("house/N4", 0.0)`; also `line/city`, `line/tram`, `line/harbour`, a group (`house`, `street`, `tram`, `story`) or one lamp, `lane/lamp/10`. Third value: seconds, 0.08 if you leave it out. Contract 4 calls this `set`, but every Godot object already has a `set` |
+| Flicker | `lane.lights.flicker("lane/lamp/7", "restless", 6.0)`, or `"dark"` |
+| Colour | `lane.lights.colour("lane/lamp/10", 2700)` |
+| Everything | `lane.lights.all_off()`. Oil, fire and candle go on burning: they have no wire |
+| Which meter | the `power` marks. Each names its lamps. New: boxes for the three lines, and a meter in the boat shed |
+| Pictures | `kv_night_render.tscn` with `--cut house/N4` or `--face farid` (somebody 4 m before you) |
+
+- Real lights: 4 on Low, 8 on Middle, 12 on High, the house's own lamps included. What the others throw on walls and ground is painted with the same formula, and one turns into the other in half a second.
+- Rain, wet ground and fog follow each lamp, also in a flicker. `KvOffers` may go on writing `light_energy` into `lane.lamp_nodes`: the glass, the rain and the fog follow that too. `KvLamps` never writes that value: what a lamp does by itself goes into its `light_color`. `lane.bulb` works as before.
+- Real shadows: none on Low, the nearest lamp on Middle, the two nearest on High.
+- Walls and stone give a little light back. It's in the ambient light and follows the lamps around you. `KvPast` may write the ambient light as before: `KvLamps` waits until the old value is back.
+- Cost: 2 more draws on Low. On Middle and High from fewer to 54 more, because of the shadow, and never above the old maximum. No new file over 40 KB and no picture.
+
+| No. | Recommended | Why |
+|---|---|---|
+| D-3032 | Lamps hang where the thing stands that they belong to, up to 3.5 m from the number in the table | The table was written before the houses. Farid's stall, the boat and the clock shop stand elsewhere now |
+| D-3033 | Strong lamps are only somewhat stronger than weak ones; fire, oil and candle are brighter than their lumen, and seven lamps reach up to 5 m farther than the table says | With true numbers one candle is black in a picture, and the lane was dark from 58 to 90 m, not only from 78 to 86 |
+
+**Asks for the Lead (K-16):**
+- A player who cuts a meter: call `lane.lights.dim(mark.meter, 0.0)`, in a shared night from the server.
+- `KvOffers` "power_cut" can become `lane.lights.dim("house", 0.0)` when you want houses only. It isn't needed.
+- `line/tram` puts out the two lamps at the steps. The tram and its own lamps don't stop yet: say if they shall.
+- The buzz of the tube and the crackle of the weld are sounds, so they're yours. `lane.lights.level(id)` says if a lamp burns.
 
 ## K-23: how to use the machines
 `KvMachine` is anything with moving parts, `KvTram` the tram, `KvTramLine` its line. The lane already owns the line and the things that stand about.

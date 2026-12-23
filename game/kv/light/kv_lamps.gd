@@ -93,7 +93,7 @@ func setup(lane_: KvLane) -> void:
 	lane = lane_
 	name = "Lamps"
 	for l in table(lane.plan):
-		l.merge({"level": 1.0, "goal": 1.0, "pace": 1.0 / OFF_S, "since": 999.0, "real": 0.0, "wanted": false, "wrote": -1.0, "outside": 1.0, "acts": [], "phase": l.n * 1.7, "of_house": false})
+		l.merge({"level": 1.0, "goal": 1.0, "pace": 1.0 / OFF_S, "since": 999.0, "real": 0.0, "wanted": false, "acts": [], "phase": l.n * 1.7, "of_house": false})
 		l.level = 0.0 if l.kind == "headlight" else 1.0
 		lamps.append(l)
 		_by[l.id] = l
@@ -112,7 +112,6 @@ func setup(lane_: KvLane) -> void:
 func _node(l: Dictionary) -> OmniLight3D:
 	var o := OmniLight3D.new()
 	o.position = l.at
-	o.light_color = l.colour.linear_to_srgb()
 	o.omni_range = 0.01
 	o.omni_attenuation = LOSS
 	o.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
@@ -169,8 +168,6 @@ func colour(who: String, kelvin: int) -> void:
 			var top := maxf(c.r, maxf(c.g, c.b))
 			l.colour = Color(c.r / top, c.g / top, c.b / top)
 			l.kelvin = kelvin
-			if l.has("node"):
-				l.node.light_color = l.colour.linear_to_srgb()
 
 
 func all_off(_district := "") -> void:
@@ -195,8 +192,8 @@ func enter(list: Array[OmniLight3D]) -> void:
 			continue
 		o.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 		var on := power(m.meter)
-		_house.append({"id": m.id, "kind": "tube" if m.what == "tube" else "bulb", "meter": m.meter, "group": "house", "at": o.position, "reach": o.omni_range, "strength": o.light_energy, "shadow": m.shadow, "node": o,
-			"level": on, "goal": on, "pace": 1.0 / OFF_S, "since": 999.0, "real": 0.0, "wanted": false, "wrote": -1.0, "outside": 1.0, "acts": [], "phase": _house.size() * 2.3, "of_house": true, "real_one": true})
+		_house.append({"id": m.id, "kind": "tube" if m.what == "tube" else "bulb", "meter": m.meter, "group": "house", "at": o.position, "reach": o.omni_range, "strength": o.light_energy, "colour": o.light_color.srgb_to_linear(), "shadow": m.shadow, "node": o,
+			"level": on, "goal": on, "pace": 1.0 / OFF_S, "since": 999.0, "real": 0.0, "wanted": false, "acts": [], "phase": _house.size() * 2.3, "of_house": true, "real_one": true})
 	_choose_in = 0.0
 
 
@@ -260,7 +257,7 @@ func _bounce(dt: float, eye: Vector3) -> void:
 	for l in lamps + _house:
 		var k: float = l.get("shown", 0.0)
 		if k > 0.0 and l.real_one and l.kind not in ["weld", "headlight"] and not (l.of_house and l.real == 0.0):
-			var c: Color = l.node.light_color if l.of_house else l.colour.linear_to_srgb()
+			var c: Color = l.colour.linear_to_srgb()
 			sum += Vector3(c.r, c.g, c.b).lerp(Vector3.ONE, 0.4) * k * _falls(l, eye, l.at_world if l.get("at_world") else l.at)
 	sum *= BOUNCE / (sum.length() / sqrt(3.0) + 0.4)
 	_air.now = sum.lerp(_air.now, exp(-dt * 6.0))
@@ -326,19 +323,16 @@ func _acts(l: Dictionary) -> float:
 	return k
 
 
-## Somebody else may have written into the engine's lamp since the last picture (KvOffers does): then that counts too.
+## `light_energy` belongs to whoever wants to disturb a lamp from outside (KvOffers does). What the lamp does by itself goes into its colour.
 func _write(l: Dictionary) -> void:
 	var o: OmniLight3D = l.node
-	var k: float = l.level * _acts(l)
+	l.shown = l.level * _acts(l) * o.light_energy / l.strength
 	if l.of_house:
-		k *= 0.0 if lane.room and lane.room.old else lane.bulb
-	var own: float = l.strength * k * (l.real if l.real > 0.0 else 1.0)
-	l.outside = clampf(o.light_energy / own, 0.0, 1.5) if l.wrote >= 0.0 and absf(o.light_energy - l.wrote) > l.wrote * 3e-6 + 1e-7 and own > 0.01 else 1.0
-	l.shown = k * l.outside
-	if not l.of_house:
+		l.shown *= 0.0 if lane.room and lane.room.old else lane.bulb
+	else:
 		l.light = _shown(l, l.shown)
-	o.light_energy = own * l.outside * 1.00001
-	l.wrote = o.light_energy
+	var k: float = l.level * _acts(l) * l.real * (1.0 if not l.of_house else 0.0 if lane.room and lane.room.old else lane.bulb)
+	o.light_color = Color(l.colour.r * k, l.colour.g * k, l.colour.b * k).linear_to_srgb()
 	o.visible = l.real > 0.0 and l.shown > 0.002
 	o.omni_range = l.reach if o.visible else 0.01             # a hidden lamp that reaches a mesh still takes one of its 8 places
 

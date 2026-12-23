@@ -77,7 +77,7 @@ func test_cut_rukminis_meter_and_exactly_her_lamps_go_out() -> void:
 		assert_true(hers.has(id), id + " isn't hers")
 	for id: String in hers:
 		assert_true(not after.has(id), id + " still burns")
-	for o in _lane.lights._house:
+	for o: Dictionary in _lane.lights._house:
 		assert_true(not o.node.visible, o.id + " still gives light")
 	for id: String in _lane.houses:
 		assert_near(_lane.lights.power("house/" + id), 0.0 if id == "N4" else 1.0, 0.001)
