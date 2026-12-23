@@ -56,7 +56,7 @@ Everything in step 1 happens here. The numbers live in `bible/lane.py`, which re
 | Cart stand | S | 96–103 | 8 m, 0.9 m high | Open ground behind a low wall. Six hand carts, a neem tree, rope swing. First cover below the steps |
 | Steps, south wall | S | 103–120 | 0.5 m, 4 m high | Same wall, with a rail and a strip where bicycles are pushed |
 
-**The back court** lies behind N3 and N4: from 14.2 to 40 m, 7 m deep, its floor at 3.0 m above low tide. The yard inside the corner of N3 opens into it. Crab Alley and the stairs of the pump court lead there.
+**The back court** lies behind N3, N4 and N5: from 14.2 to 40 m, 7 m deep, its floor at 3.0 m above low tide. The yard inside the corner of N3 opens into it. Crab Alley and the stairs of the pump court lead there.
 
 **What a house must hold:** the six you enter have at least 6 hiding places, 2 ways out and 1 person's day. The eight fronts have at least 2 hiding places you can reach from the street or the roof, 1 person seen or heard at work, and 1 way past or over them. That makes at least 52 hiding places in the lane.
 
@@ -134,7 +134,7 @@ The **godown roof** is the edge from which the player sees the city and the sea,
 | Level | Scene | Exact place |
 |---|---|---|
 | 1 | Phone, board, past | N3, flat 3-A, third board from the lane window |
-| 1 | Farid's fire | Back court behind N3 and N4, under a tarpaulin at 24 m |
+| 1 | Farid's fire | Back court behind N3, under a tarpaulin at 24 m |
 | 1 | The operator's slip | Telephone box, N3 stair hall |
 | 1 | The wrong clock | N6, second shelf, left |
 | 1 | The man with your face | S3, top floor window, across the lane and 3 m lower. He looks up at you |
