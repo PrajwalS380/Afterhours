@@ -20,6 +20,7 @@ var xf := Transform3D.IDENTITY
 var fine := false                   ## true: parts go to the close-up layer
 var wear := -1.0                    ## 0..1: how old the prop_finish surfaces that follow are (-1 = as in FINISHES)
 var build_fine := true              ## false on the Low tier: fine parts are skipped
+var main_words := false             ## true: `words` go into the main layer too (big painted lettering on walls, C-15)
 var _stack: Array[Transform3D] = []
 var _st := {}                       ## "bucket" or "bucket+fine" → SurfaceTool
 var custom_mats := {}               ## finish name → Material (own surface), e.g. lamps
@@ -652,7 +653,7 @@ func patch(bucket: String, col: Color, path: PackedVector3Array, sections: Array
 ## Always in the fine layer. Codes, calibres and made-up makers only: not translated.
 func words(bucket: String, col: Color, text: String, at: Vector3, u: Vector3, v: Vector3, height: float) -> void:
 	var was := fine
-	fine = true
+	fine = not main_words
 	if not _skip():
 		var tm := TextMesh.new()
 		tm.text = text

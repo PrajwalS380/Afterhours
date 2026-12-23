@@ -2,7 +2,7 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** C-01 to C-14 in review, C-15 in progress.
+**Now:** C-01 to C-15 in review, C-16 (cars, van, boats, Dabba) next.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
@@ -20,6 +20,7 @@ Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](
 | C-12 | in review | on top of #306 | see the PR | `renders/C-12.webp`: in every picture the downloaded model is on the left, our three are on the right; the last four at night. New picture tool `props_render` |
 | C-13 | in review | on top of the C-12 PR | see the PR | `renders/C-13.webp`: first row the beach before and after; below, in every picture the download is on the left half and ours on the right (from 1 m and 5 m). New picture tool `surface_render`, which also measures cost |
 | C-14 | in review | on top of the C-13 PR | yard 149 → 130, cell hall 148 → 135; escape on Low: yard 166 → 139, street 221 → 147 | `renders/C-14.webp`: left before, right after: yard, cell hall, a cell, mess, workshop. The escape was over the Low limit and not in the draw check; now it is in it |
+| C-15 | in review | on top of the C-14 PR | heist rooms unchanged (Low 29 to 76, Medium 75 to 177); bank street 113 → 179, hall 63 → 118 on Medium | `renders/C-15.webp`: before, after, before, after. Six of the Glass Towers bank, then the 15 weakest heist rooms. All 47 room kinds got their own things. New tool `heist_room_render`. Building a heist takes about 0.3 s longer in this container; phones not measured |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
@@ -113,6 +114,7 @@ Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`
 | D-3016 | **The Harbour's twelve small props are ours** (`dock_props.gd`): same sizes and places, three kinds each, one shared surface with rust, chipped paint, zinc, concrete, timber and wet shine. The lamp posts are zinc street posts with a sodium lantern instead of an English gas lamp drawn 2.3 times too big; the bins include the city's green and blue pair (wet and dry waste). Made-up names only. | The owner: "everything should belong to ours and we should build" (L-520) | Recommended |
 | D-3017 | **The nine downloaded surfaces have our own version** (`own_surfaces.gd`, six shaders working in metres): sand, planks, chequer plate, painted steel, concrete, asphalt. Nothing repeats. `DocksDressing.surface()` gives ours under the old names, so the date places changed by themselves. The beach is now sand with ripples and footsteps, not gravel. | The owner: "everything should belong to ours and we should build" (L-520) | Recommended |
 | D-3018 | **The prison is limewashed cream over green, not bare grey concrete**, with the jail's name, wing letter and room signs painted on, and the things in each room that say what it is (`prison_dressing.gd`). The yard's floodlights now really light the yard: their own housings shaded them and the rooms' tubes used up their places. | "A plain grey block … little life" (C-14 brief); a phone lights each mesh with at most 8 lamps | Recommended |
+| D-3019 | **Every heist room hangs, lays down and lights what its job needs** (`heist_dressing.gd`): looks only, flat on walls, floor and ceiling, never over a door. **The Glass Towers bank is a warm marble hall** with a round steel vault door in a closed wall (before, there was an open gap above the door), lifts, a revolving door and a canopy; the yard behind it is old concrete lit by two floodlights. The floodlights make the back of the bank brighter; what guards see did not change | Recommended |
 
 ## Draw calls of every place (C-05, highest view)
 | Place | Low (150) | Medium (350) | High (450) |
@@ -149,6 +151,7 @@ The rest (Low/Medium/High): market 5/112/112 · warehouses 13/108/108 · date:ro
 How it is counted now: all props of the map must be loaded, things behind walls get time to drop out, and the highest of four frames counts. Before, the same view gave 46 in one run and 16 in the next. **The full market is the tightest place: 148 of 150 on Low and 339 of 350 on Medium.** The prison has 1 to spare on Low.
 
 ## Asks for the Lead
+- **Two places are brighter now, by looks only:** the prison yard (C-14) and the yard behind the Glass Towers bank (C-15). I did not touch what guards can see. Please check on a phone that hiding there still feels right.
 - **The nine downloaded surfaces are only used by `hero_docks.gd` now** (C-13): please mark them test-only in `tools/assets/polyhaven.manifest.json` too. `OwnSurfaces.make(id, options)` takes the same names and options if you want `hero_docks` on ours. The old comment in `date_spots.gd` (`_photo`, "photoscanned") is out of date.
 - **Twelve downloaded models are only used by `hero_docks.gd` now** (C-12): `street_lamp_01, barrel_03, wooden_crate_02, plastic_crate_01, concrete_road_barrier, plastic_monobloc_chair_01, old_tyre, trashbag, metal_trash_can, propane_tank, utility_box_01, hand_truck`. If that test scene stays out of the phone build, please mark them test-only in `tools/assets/polyhaven.manifest.json` (as in D-1565). Or use `DockProps.build(id, variant)` in `hero_docks.gd` too; then nobody needs them.
 - **Two moons are left, in your files:** `intro.gd:629` and `hero_docks.gd:170` turn their moonlight to (-38, 35, 0), but the sky draws the moon at (-30, 150, 0). Please use `NightKit.moonlight(self, energy, color, shadows)`, or set the sky's `moon_dir` to `moon.transform.basis.z` if the picture needs its own moon. Then take both out of `OWN` in `test_one_moon.gd`.
