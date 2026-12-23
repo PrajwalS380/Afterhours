@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c6fumohijwjeb"
-path="res://.godot/imported/back_432.png-1f5e4f11eaab4be6d420b2ed2f26f6b7.ctex"
+uid="uid://pp6v85lx4ajb"
+path="res://.godot/imported/mono_432.png-b4b12ecdc906cddec245e413835c544e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://game/kv/logo/back_432.png"
-dest_files=["res://.godot/imported/back_432.png-1f5e4f11eaab4be6d420b2ed2f26f6b7.ctex"]
+source_file="res://game/ui/logo/mono_432.png"
+dest_files=["res://.godot/imported/mono_432.png-b4b12ecdc906cddec245e413835c544e.ctex"]
 
 [params]
 
