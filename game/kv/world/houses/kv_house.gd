@@ -12,24 +12,23 @@ var marks: KvMarks
 var told := {}                           ## the JSON beside the shape: size, walk, blocks, marks
 var triangles := 0
 var walls: ShaderMaterial               ## painted walls: every house has its own colours
-var bulbs: StandardMaterial3D
-var parts := {}                          ## house, wear, outside, and for each floor furniture_0, small_0 … A phone draws only some
+var parts := {}                          ## house, wear, outside, far, and for each floor plain_0, middle_0, furniture_0, small_0 … A phone draws only some
+var hides: OccluderInstance3D            ## what lies behind this block isn't drawn
 static var _made := {}
 
 
 static func read(path: String) -> KvHouse:
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	if doc.append_from_file(path + ".glb", state) != OK:
+	var packed := ResourceLoader.exists(path + "/far.res")
+	var scene := _packed(path) if packed else _gltf(path + ".glb")
+	if scene == null:
 		return null
 	var h := KvHouse.new()
 	h.name = path.get_file()
-	var scene := doc.generate_scene(state)
 	h.add_child(scene)
 	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		h.parts[String(m.name)] = m
 		for i in m.mesh.get_surface_count():
-			var n := m.mesh.surface_get_material(i).resource_name
+			var n: String = (m.mesh as ArrayMesh).surface_get_name(i) if packed else m.mesh.surface_get_material(i).resource_name
 			if n == "coats":
 				h.walls = _coats()
 				m.set_surface_override_material(i, h.walls)
@@ -37,40 +36,161 @@ static func read(path: String) -> KvHouse:
 				m.set_surface_override_material(i, _things())
 			elif n == "wear":
 				m.set_surface_override_material(i, _wear())
-			elif n == "lamp_glass":
-				h.bulbs = _bulbs()
-				m.set_surface_override_material(i, h.bulbs)
+			elif n == "sheet":
+				m.set_surface_override_material(i, KvHouseSheet.material())
 			else:
 				m.set_surface_override_material(i, surface(n))
-			h.triangles += (m.mesh as ArrayMesh).surface_get_array_index_len(i) / 3
-	h.told = JSON.parse_string(FileAccess.get_file_as_string(path + ".json"))
+			if not _simpler(String(m.name)):
+				h.triangles += (m.mesh as ArrayMesh).surface_get_array_index_len(i) / 3
+	h.told = JSON.parse_string(FileAccess.get_file_as_string(path + ("/house.json" if packed else ".json")))
 	h._paint()
+	h._hide_behind()
+	h.look_from(Vector3(0, 1.6, 0))
 	h.marks = KvMarks.from_json(h.told.marks)
 	return h
 
 
-## Draws only what somebody at `eye` (in the house's own metres) can see: the things of their floor, and small ones only within
-## `small` metres of the house. From the street you see into the ground floor and the first floor.
-func look_from(eye: Vector3, small := 14.0) -> void:
+static func _gltf(path: String) -> Node:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	return doc.generate_scene(state) if doc.append_from_file(path, state) == OK else null
+
+
+## Pieces as tests/tools/kv_house_pack.gd wrote them.
+static func _packed(path: String) -> Node:
+	var out := Node3D.new()
+	for f in ResourceLoader.list_directory(path):
+		if f.ends_with(".res"):
+			var m := MeshInstance3D.new()
+			m.name = f.get_basename()
+			m.mesh = load(path + "/" + f)
+			out.add_child(m)
+	return out
+
+
+static func _simpler(n: String) -> bool:
+	return n == "far" or n.begins_with("plain_") or n.begins_with("middle_")
+
+
+## Which versions a phone draws, from near to far: chapter 46's three, and for weak phones a plainer one beside you.
+const VERSIONS := {"weak": ["plain", "middle", "far"], "middle": ["house", "middle", "far"], "strong": ["house", "plain", "far"]}
+const ENDS := [8.0, 45.0]               ## metres to the house at which the next version is there alone
+const FADE := 1.5                       ## it comes dot by dot over so many metres of walking, never by itself
+
+const THINGS := {"weak": [2.0, 4.0, false, 0.1], "middle": [8.0, 16.0, true, 0.5], "strong": [20.0, 45.0, true, 1.0]}      ## metres for small things, for furniture; first floor from the street; how soon they get thinner
+
+static var level := "middle"
+
+var _is := 0                            ## the version that stands there now, and how much of the next one
+var _next := 0.0
+
+
+## Draws only what somebody at `eye` (in the house's own metres) can see: one version of the house, or two while one goes; the
+## things of their floor, and small ones only within `small` metres (-1: as far as this phone can). From the street you see into the ground floor and the first floor.
+## `aim`: where a weapon points, or nothing. A house in the aim never changes: it waits until you look elsewhere.
+func look_from(eye: Vector3, small := -1.0, aim := Vector3.ZERO) -> void:
 	var s: Dictionary = told.size
-	var out := Vector2(maxf(maxf(-eye.x, eye.x - s.wide), 0.0), maxf(maxf(eye.z, -s.deep - eye.z), 0.0)).length()
+	var out := away(eye)
 	var on := clampi(floori((eye.y + 0.2) / s.storey), 0, int(s.storeys) - 1)
+	if aim == Vector3.ZERO or not _in_aim(eye, aim):
+		_is = 0
+		_next = 0.0
+		for k in ENDS.size():
+			_next = clampf((out - ENDS[k] + FADE) / FADE, 0.0, 1.0)
+			if _next < 1.0:
+				break
+			_is = k + 1
+			_next = 0.0
+	var names: Array = VERSIONS[level]
+	var rule: Array = THINGS[level]
+	if small < 0.0:
+		small = rule[0]
+	var beside: float = s.next[0 if eye.x < 0.0 else 1] if eye.x < 0.0 or eye.x > s.wide else 1.0
+	var behind := out == 0.0 or eye.z < 0.0 or beside == 0.0          # past an open side one sees what stands out at the back
 	for n: String in parts:
+		var part: MeshInstance3D = parts[n]
 		var fl := n.get_slice("_", 1).to_int() if "_" in n else -1
-		if fl >= 0:
-			var seen := fl == on if out == 0.0 else fl <= 1 and out < 30.0
-			(parts[n] as Node3D).visible = seen and (n.begins_with("furniture") or out < small)
+		var kind := n.get_slice("_", 0).get_slice("~", 0)
+		if kind in ["house", "plain", "middle", "far"]:
+			var k := names.find(kind)
+			var there := k == _is
+			var comes := k == _is + 1 and _next > 0.0
+			if names[_is] == "plain" and _is == 0 and out > 0.0:       # two floors away from your eyes the middle version is enough
+				var near := absi(fl - on) <= 1
+				there = near if kind == "plain" else kind == "middle" and not near
+				comes = comes and near
+			part.visible = (there or comes) and (behind or not n.ends_with("_back"))
+			if kind != "house":
+				_fade(part, _next if comes and not there else 1.0)
+		elif fl >= 0:
+			var seen: bool = fl == on if out == 0.0 else (fl == on or fl <= 1 and rule[2]) and out < rule[1]
+			part.visible = seen and (kind == "furniture" or out < small)
+			part.lod_bias = rule[3]
 	if parts.has("wear"):
 		(parts.wear as Node3D).visible = out < 25.0
+	if parts.has("outside"):
+		(parts.outside as Node3D).visible = out < ENDS[1]
+		(parts.outside as MeshInstance3D).lod_bias = maxf(rule[3], 0.5)
+	hides.visible = out > 0.3
+
+
+## Metres from `eye` to the house's walls, 0 inside.
+func away(eye: Vector3) -> float:
+	var s: Dictionary = told.size
+	return Vector2(maxf(maxf(-eye.x, eye.x - s.wide), 0.0), maxf(maxf(eye.z, -s.deep - eye.z), 0.0)).length()
+
+
+func _in_aim(eye: Vector3, aim: Vector3) -> bool:
+	var s: Dictionary = told.size
+	var box := AABB(Vector3(-1, -1, -s.deep - 1), Vector3(s.wide + 2, s.storeys * s.storey + 4, s.deep + 2))
+	return box.intersects_ray(eye, aim) != null
+
+
+static func _fade(m: MeshInstance3D, share: float) -> void:
+	var fades := share < 1.0
+	if m.get_meta("fades", false) != fades:
+		m.set_meta("fades", fades)
+		m.set_surface_override_material(0, KvHouseSheet.material(fades))
+	if fades:
+		m.set_instance_shader_parameter("share", share)
+
+
+## The hiding block (chapter 46): the middle of the house, well inside its walls, so what you see through a window stays there.
+func _hide_behind() -> void:
+	var s: Dictionary = told.size
+	var top: float = s.storeys * s.storey - 0.25
+	var box := BoxOccluder3D.new()
+	box.size = Vector3(s.wide - 0.3, top, maxf(s.deep * 0.3, 0.5))
+	hides = OccluderInstance3D.new()
+	hides.occluder = box
+	hides.position = Vector3(s.wide * 0.5, top * 0.5, -s.deep * 0.5)
+	add_child(hides)
+
+
+## Triangles of one version, and of the most that a phone of this level draws of it at once.
+func count(kind: String) -> int:
+	var sum := 0
+	for n: String in parts:
+		if n.get_slice("_", 0).get_slice("~", 0) == kind:
+			sum += _triangles_of(n)
+	return sum
+
+
+func _triangles_of(n: String) -> int:
+	var c := 0
+	var m: ArrayMesh = (parts[n] as MeshInstance3D).mesh
+	for i in m.get_surface_count():
+		c += m.surface_get_array_index_len(i) / 3
+	return c
 
 
 ## The most triangles that are drawn at once: the house, and the fullest floor.
 func most_triangles() -> int:
 	var by := {}
 	for n: String in parts:
-		var c := 0
-		for i in (parts[n] as MeshInstance3D).mesh.get_surface_count():
-			c += ((parts[n] as MeshInstance3D).mesh as ArrayMesh).surface_get_array_index_len(i) / 3
+		if _simpler(n):
+			continue
+		var c := _triangles_of(n)
 		var fl := n.get_slice("_", 1) if "_" in n else ""
 		by[fl] = by.get(fl, 0) + c
 	var all: int = by.get("", 0)
@@ -126,6 +246,7 @@ static func surface(n: String) -> ShaderMaterial:
 
 
 static func rain(wet: float) -> void:
+	KvHouseSheet.rain(wet)
 	for m: ShaderMaterial in _made.values():
 		m.set_shader_parameter("wet", wet)
 	for w: WeakRef in _all_walls:
@@ -170,14 +291,6 @@ static func _wear() -> ShaderMaterial:
 	return _made["wear"]
 
 
-static func _bulbs() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.75, 0.74, 0.7)
-	m.roughness = 0.15
-	m.emission = Color(1.0, 0.8, 0.55)
-	return m
-
-
 func _paint() -> void:
 	if walls == null:
 		return
@@ -193,6 +306,13 @@ func _paint() -> void:
 			coats[k * 5 + j] = Vector4(c[0], c[1], c[2], c[3])
 	walls.set_shader_parameter("coats", coats)
 	walls.set_shader_parameter("coat_lists", lists)
+	var front: Array = told.coats[told.front].coats
+	var second: Array = front[mini(1, front.size() - 1)]
+	var third: Array = front[mini(2, front.size() - 1)]
+	for n: String in parts:
+		if _simpler(n):
+			parts[n].set_instance_shader_parameter("under", Color(second[0], second[1], second[2], front.size() / 8.0))
+			parts[n].set_instance_shader_parameter("third", Color(third[0], third[1], third[2]))
 
 
 ## The house's lamps as the engine's own, for looking at one house. In the lane KvLamps does it (K-16).
@@ -207,7 +327,13 @@ func lights(shadows := 1) -> Array[OmniLight3D]:
 		o.set_meta("lamp", l)
 		add_child(o)
 		out.append(o)
-	if bulbs:
-		bulbs.emission_enabled = true
-		bulbs.emission_energy_multiplier = 3.0
+	shine(1.0)
 	return out
+
+
+## Bulbs, and the light of rooms and windows as the simpler versions show it.
+func shine(bulb: float, room := 0.0, colour := Color(1.0, 0.72, 0.42)) -> void:
+	for n: String in parts:
+		if n.begins_with("house") or _simpler(n):
+			parts[n].set_instance_shader_parameter("lamps_on", bulb)
+			parts[n].set_instance_shader_parameter("room_light", Color(colour, room))
