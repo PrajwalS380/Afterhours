@@ -1379,6 +1379,9 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
+msgid "Climb"
+msgstr "चढ़ो"
+
 msgid "Close"
 msgstr ""
 
@@ -1852,6 +1855,9 @@ msgstr ""
 
 msgid "Drill · doors shut 1 min"
 msgstr ""
+
+msgid "Drink"
+msgstr "पियो"
 
 msgid "Drink the tea (breath back)"
 msgstr ""
@@ -2495,6 +2501,9 @@ msgstr ""
 msgid "Helmet level %d"
 msgstr ""
 
+msgid "Help"
+msgstr "मदद करो"
+
 msgid "Help Meera up"
 msgstr ""
 
@@ -2998,6 +3007,9 @@ msgstr ""
 
 msgid "Lift it"
 msgstr "हटा दें"
+
+msgid "Light"
+msgstr "जलाओ"
 
 msgid "Light:"
 msgstr ""
@@ -4745,6 +4757,9 @@ msgstr ""
 msgid "Sealed · %d h"
 msgstr ""
 
+msgid "Search"
+msgstr "ढूँढो"
+
 msgid "Searched · %d dirty money seized"
 msgstr ""
 
@@ -4959,7 +4974,7 @@ msgid "Siren in %d:%02d"
 msgstr ""
 
 msgid "Sit"
-msgstr ""
+msgstr "बैठो"
 
 msgid "Skin tone"
 msgstr "त्वचा का रंग"
@@ -5309,6 +5324,9 @@ msgstr ""
 msgid "Tailing %d%%"
 msgstr ""
 
+msgid "Take"
+msgstr "उठाओ"
+
 msgid "Take it to the boat"
 msgstr ""
 
@@ -5356,6 +5374,9 @@ msgstr ""
 
 msgid "Taking %s… %d%%"
 msgstr ""
+
+msgid "Talk"
+msgstr "बात करो"
 
 msgid "Tap Mute on their card, in the Afterparty or in your party. You stop seeing their chat; they're not told."
 msgstr ""

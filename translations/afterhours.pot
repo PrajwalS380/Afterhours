@@ -1835,6 +1835,10 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Climb"
+msgstr ""
+
 #: game/business/business_scene.gd game/modes/last_call/best_moment.gd game/modes/prison/prison_scene.gd
 msgid "Close"
 msgstr ""
@@ -2465,6 +2469,10 @@ msgstr ""
 
 #: game/modes/prison/escape_match.gd
 msgid "Drill · doors shut 1 min"
+msgstr ""
+
+#: game/kv/face/kv_signs.gd
+msgid "Drink"
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -3323,6 +3331,10 @@ msgstr ""
 msgid "Helmet level %d"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Help"
+msgstr ""
+
 #: game/tutorial/docks_night.gd
 msgid "Help Meera up"
 msgstr ""
@@ -3993,6 +4005,10 @@ msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "Lift it"
+msgstr ""
+
+#: game/kv/face/kv_signs.gd
+msgid "Light"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -5083,7 +5099,7 @@ msgstr ""
 msgid "Only you can see this. It grows as you play fairly and people vouch for you."
 msgstr ""
 
-#: game/ui/social/dates_screen.gd game/ui/social/notifications_screen.gd
+#: game/kv/face/kv_signs.gd game/ui/social/dates_screen.gd game/ui/social/notifications_screen.gd
 msgid "Open"
 msgstr ""
 
@@ -6323,6 +6339,10 @@ msgstr ""
 msgid "Sealed · %d h"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Search"
+msgstr ""
+
 #: game/ui/social/business_screen.gd
 msgid "Searched · %d dirty money seized"
 msgstr ""
@@ -6607,7 +6627,7 @@ msgstr ""
 msgid "Siren in %d:%02d"
 msgstr ""
 
-#: game/art/characters/emotes.gd game/scenes/dates/rooftop_date.gd
+#: game/art/characters/emotes.gd game/kv/face/kv_signs.gd game/scenes/dates/rooftop_date.gd
 msgid "Sit"
 msgstr ""
 
@@ -7075,6 +7095,10 @@ msgstr ""
 msgid "Tailing %d%%"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Take"
+msgstr ""
+
 #: game/modes/contracts/contract_config.gd
 msgid "Take it to the boat"
 msgstr ""
@@ -7137,6 +7161,10 @@ msgstr ""
 
 #: game/modes/territory/territory_scene.gd
 msgid "Taking %s… %d%%"
+msgstr ""
+
+#: game/kv/face/kv_signs.gd
+msgid "Talk"
 msgstr ""
 
 #: game/ui/social/safety_center.gd
