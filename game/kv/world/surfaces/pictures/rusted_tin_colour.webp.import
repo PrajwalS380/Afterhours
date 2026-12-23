@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ds5b80hkp7spd"
-path.s3tc="res://.godot/imported/rusted_tin_colour.webp-7d120cf0dd472a4d6a8cab6e98b7d9ad.s3tc.ctex"
-path.etc2="res://.godot/imported/rusted_tin_colour.webp-7d120cf0dd472a4d6a8cab6e98b7d9ad.etc2.ctex"
+path.bptc="res://.godot/imported/rusted_tin_colour.webp-7d120cf0dd472a4d6a8cab6e98b7d9ad.bptc.ctex"
+path.astc="res://.godot/imported/rusted_tin_colour.webp-7d120cf0dd472a4d6a8cab6e98b7d9ad.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://game/kv/world/surfaces/pictures/rusted_tin_colour.webp"
-dest_files=["res://.godot/imported/rusted_tin_colour.webp-7d120cf0dd472a4d6a8cab6e98b7d9ad.s3tc.ctex", "res://.godot/imported/rusted_tin_colour.webp-7d120cf0dd472a4d6a8cab6e98b7d9ad.etc2.ctex"]
+dest_files=["res://.godot/imported/rusted_tin_colour.webp-7d120cf0dd472a4d6a8cab6e98b7d9ad.bptc.ctex", "res://.godot/imported/rusted_tin_colour.webp-7d120cf0dd472a4d6a8cab6e98b7d9ad.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

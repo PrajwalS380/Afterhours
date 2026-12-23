@@ -1883,6 +1883,9 @@ msgstr ""
 msgid "Drop"
 msgstr ""
 
+msgid "Dry. Nobody comes here. Yours tonight."
+msgstr ""
+
 msgid "Duo badges"
 msgstr ""
 
@@ -2827,6 +2830,9 @@ msgstr ""
 
 msgid "Joining…"
 msgstr "जुड़ रहे हैं…"
+
+msgid "Jump"
+msgstr ""
 
 msgid "Just you so far"
 msgstr ""
@@ -6051,6 +6057,9 @@ msgid "Tunnel! Lie flat on the roof."
 msgstr ""
 
 msgid "Turf moves %d · Clues %d · Heat changes %d"
+msgstr ""
+
+msgid "Two nights. It's yours now."
 msgstr ""
 
 msgid "Two on the road"

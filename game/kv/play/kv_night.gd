@@ -15,6 +15,7 @@ var moment := KvMoment.new()
 var past := KvPast.new()
 var steps := KvStepSound.new()
 var offers := KvOffers.new()
+var corner := KvCorner.new()
 var _air: Environment
 var _moon: DirectionalLight3D
 var minute := 0.0
@@ -35,6 +36,7 @@ func _ready() -> void:
 	add_child(folk)
 	walker.position = START
 	add_child(walker)
+	walker.ways = KvWays.of(lane.plan)
 	walker.place(START, -PI / 2)
 	case.lane = lane
 	case.folk = folk
@@ -48,6 +50,15 @@ func _ready() -> void:
 	add_child(steps)
 	offers.night = self
 	add_child(offers)
+	corner.lane = lane
+	corner.walker = walker
+	corner.say = case.say
+	add_child(corner)
+	walker.options = func() -> Array:
+		var o := case.options()
+		return o + corner.options() if case.page == null and not case.away else o
+	walker.air = {"temperature": 19.0, "wind": 1.0, "rain": 0.5}
+	walker.needs.blacked_out.connect(_faint)
 	moment.folk = folk
 	moment.walker = walker
 	moment.sound = sound
@@ -81,13 +92,14 @@ func _ready() -> void:
 func _physics_process(dt: float) -> void:
 	if not moment.on and not past.on:        # that minute isn't on anybody's clock
 		var was := minute
-		minute = minf(minute + dt / 60.0 * speed, 40.0)
+		minute = minf(minute + dt / 60.0 * speed * (KvCorner.FAST if corner.sitting != "" else 1.0), 40.0)
 		if not had_317 and was < THREE_17 and minute >= THREE_17:
 			moment.start()
 	folk.minute = minute
 
 
 func _process(dt: float) -> void:
+	offers.on = corner.sitting == ""
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
@@ -111,9 +123,32 @@ func _sleep() -> void:
 		minute = 0.0
 		had_317 = false
 		offers.director.start_night(randi())
-		walker.place(START, -PI / 2)
-		case.start(true))
+		var bed := corner.next_night()
+		if bed.is_empty():
+			walker.place(START, -PI / 2)
+		else:
+			walker.place(bed.at + Vector3(0, 0.03, 0), atan2(-bed.out.x, -bed.out.z))
+		case.start(true)
+		corner.woke())
 	t.tween_property(dark, "color:a", 0.0, 1.2)
+	t.tween_callback(func() -> void:
+		walker.screen.enabled = true
+		dark.queue_free())
+
+
+## Too cold for too long: dark, then the nearest dry place. Nothing is lost.
+func _faint() -> void:
+	var dark := ColorRect.new()
+	dark.color = Color(0, 0, 0, 0)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	case.layer.add_child(dark)
+	walker.screen.enabled = false
+	var t := create_tween()
+	t.tween_property(dark, "color:a", 1.0, 1.0)
+	t.tween_callback(func() -> void:
+		walker.needs.wake_up()
+		walker.place(corner.nearest(walker.body.global_position, START) + Vector3(0, 0.03, 0), -PI / 2))
+	t.tween_property(dark, "color:a", 0.0, 1.5)
 	t.tween_callback(func() -> void:
 		walker.screen.enabled = true
 		dark.queue_free())

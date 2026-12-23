@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://w6p7jilblq8k"
-path.s3tc="res://.godot/imported/sohan_skin.jpg-f8314d76a274831cea8cf5b439bbe428.s3tc.ctex"
-path.etc2="res://.godot/imported/sohan_skin.jpg-f8314d76a274831cea8cf5b439bbe428.etc2.ctex"
+path.bptc="res://.godot/imported/sohan_skin.jpg-f8314d76a274831cea8cf5b439bbe428.bptc.ctex"
+path.astc="res://.godot/imported/sohan_skin.jpg-f8314d76a274831cea8cf5b439bbe428.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://game/kv/people/models/sohan_skin.jpg"
-dest_files=["res://.godot/imported/sohan_skin.jpg-f8314d76a274831cea8cf5b439bbe428.s3tc.ctex", "res://.godot/imported/sohan_skin.jpg-f8314d76a274831cea8cf5b439bbe428.etc2.ctex"]
+dest_files=["res://.godot/imported/sohan_skin.jpg-f8314d76a274831cea8cf5b439bbe428.bptc.ctex", "res://.godot/imported/sohan_skin.jpg-f8314d76a274831cea8cf5b439bbe428.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

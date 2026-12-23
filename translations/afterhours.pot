@@ -2507,6 +2507,10 @@ msgstr ""
 msgid "Drop"
 msgstr ""
 
+#: game/kv/play/kv_corner.gd
+msgid "Dry. Nobody comes here. Yours tonight."
+msgstr ""
+
 #: game/ui/social/memory_book_screen.gd
 msgid "Duo badges"
 msgstr ""
@@ -3765,6 +3769,10 @@ msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
 msgid "Joining…"
+msgstr ""
+
+#: game/kv/face/kv_signs.gd
+msgid "Jump"
 msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
@@ -8065,6 +8073,10 @@ msgstr ""
 
 #: game/ui/night_report_card.gd
 msgid "Turf moves %d · Clues %d · Heat changes %d"
+msgstr ""
+
+#: game/kv/play/kv_corner.gd
+msgid "Two nights. It's yours now."
 msgstr ""
 
 #: game/tutorial/docks_night.gd

@@ -21,6 +21,7 @@ const LIST := {
 }
 
 static var _made := {}
+static var unpack := false               ## for picture tools without a graphics chip: same pictures, unpacked once (a chip does it by itself)
 
 
 ## The shared material of a surface. With `own`: a new one, to be changed for one thing only.
@@ -33,9 +34,9 @@ static func material(name_: String, by_place := false, own := false) -> ShaderMa
 	var s: Dictionary = LIST[name_]
 	var m := ShaderMaterial.new()
 	m.shader = load(SHADER)
-	m.set_shader_parameter("colour_tex", load(DIR + name_ + "_colour.webp"))
-	m.set_shader_parameter("form_tex", load(DIR + name_ + "_form.webp"))
-	m.set_shader_parameter("grain_tex", load(DIR + "grain_%s.webp" % s.grain))
+	m.set_shader_parameter("colour_tex", _picture(DIR + name_ + "_colour.webp"))
+	m.set_shader_parameter("form_tex", _picture(DIR + name_ + "_form.webp"))
+	m.set_shader_parameter("grain_tex", _picture(DIR + "grain_%s.webp" % s.grain))
 	m.set_shader_parameter("metres", s.metres)
 	m.set_shader_parameter("bands", float(s.bands))
 	m.set_shader_parameter("turned", s.get("turned", false))
@@ -51,9 +52,21 @@ static func material(name_: String, by_place := false, own := false) -> ShaderMa
 	return m
 
 
+static func _picture(path: String) -> Texture2D:
+	var t: Texture2D = load(path)
+	if not unpack or not t.get_image().is_compressed():
+		return t
+	if not _made.has(path):
+		var i := t.get_image()
+		i.decompress()
+		_made[path] = ImageTexture.create_from_image(i)
+	return _made[path]
+
+
 static func rain(wet: float) -> void:
-	for m: ShaderMaterial in _made.values():
-		m.set_shader_parameter("wet", wet)
+	for m: Variant in _made.values():
+		if m is ShaderMaterial:
+			m.set_shader_parameter("wet", wet)
 
 
 ## What feet, hands and bullets meet: contract 2.

@@ -1,0 +1,146 @@
+class_name KvWays
+extends RefCounted
+## Ways that aren't floors (piece 21, chapter 14): pipes and ladders, gaps between roofs, drops, a window with a ledge.
+## PlayerBody asks this inside apply_command, so phone and server go the same way. Only rays, shapes and the plan: the same
+## answer on both.
+## An answer: {what: "jump", "drop", "down", "window", path: points of the feet, times: s at each, exit: velocity after it,
+## ladder: [bottom, top, out, kind] to hold afterwards, at: where the button points}
+
+const WIDE := 2.5                        ## m, the widest gap (chapter 47: 1.6 at most on the first roofs)
+const UP := 1.2
+const FALL := 3.0
+const EDGE := 0.45                       ## m, a deeper step than this is an edge
+const KEEP := 1.0                        ## m, walking stops at an edge deeper than this
+const CLIMB := {"ladder": 1.1, "pipe": 0.75}       ## m/s
+const G := 9.81
+const LOW := 1.2                         ## m, a body with its knees drawn up in the air
+
+var ladders: Array = []                  ## [bottom, top (where feet stand), out, "pipe" or "ladder"]
+var windows: Array = []                  ## [inside, over the sill, outside]
+
+
+static func of(plan: KvLanePlan) -> KvWays:
+	var w := KvWays.new()
+	for m: Dictionary in plan.route:
+		if m.has("hold"):
+			var a: Vector3 = m.hold.a
+			var high: Vector3 = m.to if m.to.y > m.from.y else m.from
+			var low: Vector3 = m.from if m.to.y > m.from.y else m.to
+			var out := Vector3(a.x - high.x, 0, a.z - high.z)
+			out = Vector3(signf(out.x), 0, 0) if absf(out.x) > absf(out.z) else Vector3(0, 0, signf(out.z))
+			w.ladders.append([Vector3(a.x, low.y, a.z), Vector3(a.x, high.y, a.z), out, "pipe" if m.how == "pipe" else "ladder"])
+		elif m.how == "climb over":
+			var sill := Vector3(m.from.x, m.from.y + m.sill + 0.05, (m.from.z + m.to.z) * 0.5)
+			w.windows.append([m.from, sill, m.to])
+	return w
+
+
+## What a jump would do from here, looking this way. {} = nothing special.
+func find(b: PlayerBody, way: Vector3) -> Dictionary:
+	var feet := b.global_position
+	for w: Array in windows:
+		for back: bool in [false, true]:
+			var from: Vector3 = w[2] if back else w[0]
+			var to: Vector3 = w[0] if back else w[2]
+			var gap := from - feet
+			var toward: Vector3 = (w[1] - from) * Vector3(1, 0, 1)
+			if absf(gap.y) < 0.4 and Vector2(gap.x, gap.z).length() < 0.7 and way.dot(toward.normalized()) > 0.3:
+				return _timed("window", [feet, w[1] - toward.normalized() * 0.15 - Vector3(0, 0.15, 0), w[1] + (to - w[1]) * Vector3(0.35, 0, 0.35), to + Vector3(0, 0.03, 0)], 1.5, w[1])
+	for l: Array in ladders:                 # from the roof down to the pipe
+		var top: Vector3 = l[1]
+		var off := (top - feet) * Vector3(1, 0, 1)
+		if absf(top.y - feet.y) < 0.4 and off.length() < 1.1 and way.dot(l[2]) > 0.2:
+			var hang: Vector3 = top + l[2] * (b.radius() + 0.12) + Vector3(0, -1.25, 0)
+			var r := _timed("down", [feet, top - l[2] * 0.2 + Vector3(0, 0.05, 0), top + l[2] * (b.radius() + 0.12) + Vector3(0, 0.05, 0), hang], 1.3, top)
+			r.ladder = l
+			return r
+	return leap(b, way)
+
+
+func _timed(what: String, points: Array, speed: float, at: Vector3) -> Dictionary:
+	var t := 0.0
+	var times := PackedFloat32Array([0.0])
+	for i in range(1, points.size()):
+		t += maxf((points[i] as Vector3).distance_to(points[i - 1]) / speed, 0.05)
+		times.append(t)
+	return {"what": what, "path": PackedVector3Array(points), "times": times, "exit": Vector3.ZERO, "ladder": [], "at": at}
+
+
+## Over a gap or down from an edge to a place that can be reached and stood on. {} = none.
+func leap(b: PlayerBody, way: Vector3) -> Dictionary:
+	var space := b.get_world_3d().direct_space_state
+	var feet := b.global_position
+	var edge := -1.0
+	var last := feet.y
+	for i in range(1, 13):
+		var y := _floor(b, space, feet + way * 0.1 * i, last + 0.4, EDGE + 0.4)
+		if y == -INF:
+			edge = 0.1 * i
+			break
+		last = y
+	if edge < 0.0:
+		return {}
+	var d := edge
+	while d <= edge + WIDE:
+		var here := feet + way * d
+		var y := _floor(b, space, here, last + UP, UP + FALL)
+		if y != -INF and (y < last - EDGE or d > edge + 0.15):
+			var onto := here + way * (b.radius() + 0.05)
+			var y2 := _floor(b, space, onto, y + 0.4, 0.8)
+			if y2 != -INF:
+				onto.y = y2 + 0.02
+				var r := _arc(b, feet, onto, d - edge)
+				if not r.is_empty():
+					r.at = feet + way * minf(edge, 1.0) + Vector3(0, 1.0, 0)
+					return r
+		d += 0.1
+	return {}
+
+
+## The flight itself, as a thrown body goes. {} when something stands in the way.
+func _arc(b: PlayerBody, from: Vector3, to: Vector3, gap: float) -> Dictionary:
+	var up := to.y - from.y
+	var rise := maxf(0.22 + 0.10 * gap, up + 0.25)
+	var t1 := sqrt(2.0 * rise / G)
+	var t := t1 + sqrt(2.0 * (rise - up) / G)
+	var flat := (to - from) * Vector3(1, 0, 1)
+	var path := PackedVector3Array([from, from])
+	var times := PackedFloat32Array([0.0, 0.10])                  # knees bend first
+	for i in range(1, 13):
+		var s := t * i / 12.0
+		var p := from + flat * (s / t) + Vector3(0, G * t1 * s - 0.5 * G * s * s, 0)
+		if i in [3, 5, 7, 9] and not b._capsule_fits(p, LOW):
+			return {}
+		path.append(p)
+		times.append(0.10 + s)
+	path[13] = to
+	if not b._capsule_fits(to, LOW):
+		return {}
+	path.append(to)
+	times.append(times[13] + 0.12 + 0.10 * clampf(-up / FALL, 0.0, 1.0))       # and they catch the landing
+	var speed := flat.length() / t
+	return {"what": "drop" if gap < 0.3 and up < -EDGE else "jump", "path": path, "times": times, "exit": flat.normalized() * minf(speed, 3.0) * (0.8 if b.is_sprinting else 0.3), "ladder": [], "at": to}
+
+
+## The height of the ground below a point that lies at most `deep` under `from_y`. -INF = none.
+func _floor(b: PlayerBody, space: PhysicsDirectSpaceState3D, p: Vector3, from_y: float, deep: float) -> float:
+	var h := b._ray(space, Vector3(p.x, from_y, p.z), Vector3(0, -deep, 0))
+	return h.position.y if not h.is_empty() and (h.normal as Vector3).y > 0.7 else -INF
+
+
+## Nobody walks over a deep edge by accident: the way bends along it, or stops.
+func hold_edge(b: PlayerBody, v: Vector3) -> Vector3:
+	var flat := Vector3(v.x, 0, v.z)
+	if flat.length_squared() < 0.0025:
+		return v
+	var space := b.get_world_3d().direct_space_state
+	var ahead := 0.12 + flat.length() * 0.06
+	var way := flat.normalized()
+	if _floor(b, space, b.global_position + way * ahead, b.global_position.y + 0.5, 0.5 + KEEP) != -INF:
+		return v
+	for a: float in [0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.4, -1.4]:
+		var other := way.rotated(Vector3.UP, a)
+		if _floor(b, space, b.global_position + other * maxf(ahead, 0.2), b.global_position.y + 0.5, 0.5 + KEEP) != -INF:
+			return other * flat.length() * cos(a) + Vector3(0, v.y, 0)
+	return Vector3(0, v.y, 0)
+

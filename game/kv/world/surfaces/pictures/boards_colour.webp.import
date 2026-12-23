@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://db15c5ugmapfd"
-path.s3tc="res://.godot/imported/boards_colour.webp-2b43c4b8000055bf62a0db27949c4269.s3tc.ctex"
-path.etc2="res://.godot/imported/boards_colour.webp-2b43c4b8000055bf62a0db27949c4269.etc2.ctex"
+path.bptc="res://.godot/imported/boards_colour.webp-2b43c4b8000055bf62a0db27949c4269.bptc.ctex"
+path.astc="res://.godot/imported/boards_colour.webp-2b43c4b8000055bf62a0db27949c4269.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://game/kv/world/surfaces/pictures/boards_colour.webp"
-dest_files=["res://.godot/imported/boards_colour.webp-2b43c4b8000055bf62a0db27949c4269.s3tc.ctex", "res://.godot/imported/boards_colour.webp-2b43c4b8000055bf62a0db27949c4269.etc2.ctex"]
+dest_files=["res://.godot/imported/boards_colour.webp-2b43c4b8000055bf62a0db27949c4269.bptc.ctex", "res://.godot/imported/boards_colour.webp-2b43c4b8000055bf62a0db27949c4269.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

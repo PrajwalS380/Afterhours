@@ -408,6 +408,11 @@ func _souza() -> void:
 	block("wing roof", 22.3, 27, top - 0.2 - 4.7 / 12.0, top - 4.7 / 12.0, z_of("N", 9), z_of("N", 3.86), 1.0 / 12.0, 0.0, false)
 	block("ledge", 19.8, 22.3, top - 0.2, top, z_of("N", 4.26), z_of("N", 3.86))
 	_iron_stair(h, f + 2 * float(data.storey), top)
+	# Farid's tarpaulin behind the wing: from its wall to two bamboo posts
+	block("tarpaulin", 22.4, 25.6, 5.62, 5.64, z_of("N", 12.1), z_of("N", 9.0), 0.0, 0.10, false)
+	for px: float in [22.5, 25.5]:
+		block("bamboo", px - 0.035, px + 0.035, COURT, 5.33, z_of("N", 12.05), z_of("N", 11.98))
+	block("mat", 22.8, 25.2, COURT, COURT + 0.02, z_of("N", 11.7), z_of("N", 9.9))
 	# tin on rafters: 2.85 m inside at the back, 2.1 m at the lane
 	var lean := 0.75 / 3.4
 	block("roof", h.x0, h.x1, top + 2.85 + 0.23 * lean, top + 2.95 + 0.23 * lean, z_of("N", 3.86), z_of("N", 0), 0.0, -lean, false)
@@ -492,6 +497,7 @@ func _godown() -> void:
 	_in(g, "water tank", 88, 91, top, top + 2.2, 7.6, 10)
 	_in(g, "tin cover", 88, 91, top + 2.1, top + 2.2, 10, 12.4)
 	_in(g, "side board", 87.95, 88, top, top + 2.1, 10, 12.4)
+	_in(g, "mat", 88.35, 90.75, top, top + 0.02, 10.25, 12.15)
 	rooms.append({"name": "godown roof", "at": Vector3(83, top, HALF + 4)})
 	rooms.append({"name": "dry corner behind the tank", "at": Vector3(89.5, top, HALF + 11)})
 
