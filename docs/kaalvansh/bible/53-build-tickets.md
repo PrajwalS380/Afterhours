@@ -230,7 +230,7 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 |---|---|
 | Size, needs | L. After K-08 |
 | Read | 50, 48 |
-| Make | Vesper 9, Old Constable, hand cart, bicycle, passing tram |
+| Make | Vesper 9, Old Havildar, hand cart, bicycle, passing tram |
 | Test | Chapter 50's tests |
 | Done when | Each in the hand or in the lane, wet |
 

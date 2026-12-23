@@ -19,6 +19,7 @@ const FAR_HAZE := 0.00042                        ## of the far city in that haze
 
 static var thick := LEFT / NIGHT_M
 static var colour := COLOUR
+static var more := {}                                   ## what every surface has to know besides the fog: the flood's height
 static var _all: Array[WeakRef] = []
 
 var state := {"fog": NIGHT_M, "rain": 0.0}
@@ -35,10 +36,22 @@ static func join(m: ShaderMaterial) -> void:
 	_give(m)
 
 
+## Tells every surface something: `KvFog.tell({"flood_now": 3.2})`.
+static func tell(what: Dictionary) -> void:
+	more.merge(what, true)
+	for w in _all:
+		var m := w.get_ref() as ShaderMaterial
+		if m:
+			for k: String in what:
+				m.set_shader_parameter(k, what[k])
+
+
 static func _give(m: ShaderMaterial) -> void:
 	var c := colour.srgb_to_linear()
 	m.set_shader_parameter("fog_colour", Vector3(c.r, c.g, c.b))
 	m.set_shader_parameter("fog_thick", thick)
+	for k: String in more:
+		m.set_shader_parameter(k, more[k])
 
 
 ## How thick the air is at a height. 1: as in the middle of the lane.

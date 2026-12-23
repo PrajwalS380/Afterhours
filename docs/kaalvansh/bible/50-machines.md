@@ -44,7 +44,7 @@ The fishing trawler and the harbour goods train are places at launch: you go abo
 | **Vesper 9** | 190 mm | Slide, trigger, hammer, magazine, safety | Flat grey slide, worn at the muzzle | Kalapur | Yes |
 | **Bijli Mini** | 142 mm | Slide, magazine | Disappears in a hand | Kalapur | No |
 | **Dabba .45** | 220 mm | Slide, hammer, magazine | Square and thick, brass pins | Kalapur | No |
-| **Old Constable** | 245 mm | Cylinder swings, hammer, rod | Lanyard ring, blue worn to silver | Kalapur | No |
+| **Old Havildar** | 245 mm | Cylinder swings, hammer, rod | Lanyard ring, blue worn to silver | Kalapur | No |
 | **Harbour Six** | 215 mm | Cylinder, covered hammer | No hammer to be seen, cork grip | Kalapur | No |
 | **Lamplighter Flare** | 230 mm | Opens at the hinge, one cartridge | Barrel as wide as a cup | Kalapur | No |
 | **Tez 22** | 410 mm | Bolt, folding wire stock, magazine | Thin, all wire and holes | Kalapur | No |
@@ -81,7 +81,7 @@ Values for damage, reload and noise are in chapter 11's table and nowhere else.
 | Fiction | No real name, mark, number or exact copy of a real gun |
 
 ## Order of making
-Step 1: Vesper 9, Old Constable, hand cart, bicycle, and a tram that passes. Step 2: Bagula, Breaker, Kestrel AR, Two Brothers, Tuk-Lite, Doonga 15. Then all others by district, two guns and one vehicle at a time. The six guns and eight vehicle bodies that exist are measured against these rules first. What fails is made again, not polished.
+Step 1: Vesper 9, Old Havildar, hand cart, bicycle, and a tram that passes. Step 2: Bagula, Breaker, Kestrel AR, Two Brothers, Tuk-Lite, Doonga 15. Then all others by district, two guns and one vehicle at a time. The six guns and eight vehicle bodies that exist are measured against these rules first. What fails is made again, not polished.
 
 ## Accepted when
 | Test | Passes if |

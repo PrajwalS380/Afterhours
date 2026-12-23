@@ -20,6 +20,6 @@ K-19|Far city|M|K-02|51, 47|16 directions, sea with a moon path, tower with four
 K-20|Back court, stall, clocks|M|K-12|44, 47|Farid's fire below the tarpaulin, 60 clocks of Baba Kale with one wrong, telephone box|60 clocks cost 4 draws or fewer. One can be stopped alone|Three pictures, and one of hands at the fire (with the Lead)
 K-21|Flood|M|K-15|41, 47|Water from 0 to 3.2 m, things that float, state "after" at 2.9 m|No living floor under water. At 3.2 m a boat 1.75 m wide passes to 20 m, at 2.9 m to 10 m. Water costs 2 draws on Low|The lane before, during, after
 K-22|3:17|S|K-14, K-16|49|Standing drops, still flames, colour, then all falls|Exactly one minute, for everyone at the same tick|A 90 s film
-K-23|First machines|L|K-08|50, 48|Vesper 9, Old Constable, hand cart, bicycle, passing tram|Chapter 50's tests|Each in the hand or in the lane, wet
+K-23|First machines|L|K-08|50, 48|Vesper 9, Old Havildar, hand cart, bicycle, passing tram|Chapter 50's tests|Each in the hand or in the lane, wet
 K-24|Heat and long run|M|K-16, K-18, K-19|25, 35|40 minutes by bots on real phones|Weak 30, middle 45 frames. Below 41 °C. Memory doesn't grow|A table. What didn't fit is named, with a proposal
 K-25|Blind pictures|S|K-24|35|12 places, our picture and the older one, without names|Ten people choose|The Lead and the owner see the result, also if we lose

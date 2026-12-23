@@ -20,6 +20,7 @@ uniform float wet : hint_range(0.0, 1.0) = 0.0;   // 0 dry, 0.35 damp, 0.75 wet,
 uniform bool from_place = false;           // blocks without UV: metres are taken from where the block stands
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
+#include "res://game/kv/water/kv_mud.gdshaderinc"
 
 #ifdef KV_GLASS
 uniform float glass = 0.15;                // how much clean glass hides
@@ -133,7 +134,9 @@ void fragment() {
 	film = max(film, max(stand, runs));
 #endif
 
-	vec3 dry = c * tint * (1.0 + tone);
+	vec3 base = c * tint;
+	slope *= 1.0 - 0.6 * mud_on(base, damp, film, place.y, up, g.b, texture(grain_tex, UV * 0.23).b, f.b);
+	vec3 dry = base * (1.0 + tone);
 	dry = mix(dry, dry * 0.5 + vec3(0.012, 0.01, 0.008), dirt);
 	vec3 soaked = dry * mix(vec3(1.0), dry / (max(max(dry.r, dry.g), dry.b) + 0.05), 0.25 * own_porous);   // wet colours are also fuller
 	ALBEDO = mix(dry, soaked * (1.0 - 0.5 * own_porous) * (1.0 - 0.12 * film), damp);
