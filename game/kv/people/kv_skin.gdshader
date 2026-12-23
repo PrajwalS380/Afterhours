@@ -1,0 +1,63 @@
+shader_type spatial;
+// Skin (chapter 25): colour from below, pores, oil on top, and rain on it. The photo skin comes from MakeHuman (CC0).
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
+uniform vec3 tone : source_color = vec3(1.0);
+uniform float wet : hint_range(0.0, 1.0) = 0.0;
+uniform float cold : hint_range(0.0, 1.0) = 0.0;
+varying float near;
+
+float hash(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+void vertex() {
+	near = 1.0 - smoothstep(0.6, 3.5, length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz));
+}
+
+void fragment() {
+	vec3 photo = texture(albedo_tex, UV).rgb;
+	vec3 c = photo * tone;
+	float patches = noise(UV * 42.0) * 0.6 + noise(UV * 130.0) * 0.4;        // blood is never even under the skin
+	c *= mix(vec3(1.0), vec3(1.07, 0.96, 0.94), (patches - 0.5) * 1.4);
+	c = mix(c, c * vec3(0.90, 0.96, 1.04), cold * 0.6);
+	float pores = 0.5;
+	if (near > 0.01) {                            // only where somebody can see them
+		vec2 q = UV * 1500.0;
+		pores = noise(q) * 0.6 + noise(q * 0.43 + 7.0) * 0.4;
+		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
+		float h = pores * 0.00016 * near;
+		vec3 g = cross(dy, NORMAL) * dFdx(h) + cross(NORMAL, dx) * dFdy(h);
+		float det = dot(dx, cross(dy, NORMAL));
+		if (abs(det) > 1e-12) {
+			NORMAL = normalize(NORMAL - g / det * 0.8);
+		}
+		c *= 1.0 - 0.10 * near * smoothstep(0.55, 0.25, pores);
+	}
+	float lum = dot(photo, vec3(0.3, 0.6, 0.1));
+	float drops = smoothstep(0.62, 0.80, noise(UV * 210.0 + vec2(0.0, -TIME * 0.35))) * wet;
+	ALBEDO = c * (1.0 - 0.22 * wet);
+	ROUGHNESS = clamp(mix(0.60 - lum * 0.10 + (pores - 0.5) * 0.22, 0.22, wet * 0.7) - drops * 0.18, 0.08, 0.8);
+	SPECULAR = 0.42 + 0.15 * wet;
+}
+
+void light() {
+	float nl = dot(NORMAL, LIGHT);
+	float hard = clamp(nl, 0.0, 1.0);
+	float soft = clamp((nl + 0.26) / 1.5876, 0.0, 1.0);
+	vec3 lit = mix(vec3(hard), vec3(soft), vec3(0.62, 0.26, 0.14));          // red light travels farthest under the skin
+	DIFFUSE_LIGHT += lit * ATTENUATION * LIGHT_COLOR / PI;
+	vec3 h = normalize(VIEW + LIGHT);
+	float nh = clamp(dot(NORMAL, h), 0.0, 1.0);
+	float a = ROUGHNESS * ROUGHNESS;
+	float d = nh * nh * (a * a - 1.0) + 1.0;
+	float f = 0.034 + 0.966 * pow(1.0 - clamp(dot(VIEW, h), 0.0, 1.0), 5.0);
+	SPECULAR_LIGHT += vec3(min(a * a / (PI * d * d) * f * 0.25, 4.0)) * hard * ATTENUATION * LIGHT_COLOR / PI * SPECULAR_AMOUNT * 2.0;
+}

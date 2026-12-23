@@ -1,6 +1,6 @@
 {
  "contract": "weather",
- "version": 2,
+ "version": 3,
  "owner": "Lead writes once each server tick, Agent C only reads",
  "state": {
   "rain": {

@@ -1,0 +1,6 @@
+The people in this folder are mixed by tools/assets/kv_people_build.py from MakeHuman's core assets, released under
+CC0 1.0 Universal (public domain) in September 2020 by Data Collection AB, Joel Palmius and Jonas Hauquier.
+Read from the npm package ara3d-data 1.4.0 (SHA-256 in tools/assets/hero_build.py). The clothes' colours are our own;
+prints and logos are left out.
+Two buns come from MakeHuman's community hair pack, also CC0 1.0: hair_elvs_reverse_french_braid_bun by Elvaerwyn,
+hair_rehmanpolanski_hair_bun_brown by RehmanPolanski.

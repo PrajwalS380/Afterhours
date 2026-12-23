@@ -1,6 +1,6 @@
 {
  "contract": "budget",
- "version": 2,
+ "version": 3,
  "tris_k": {
   "weak": [
    250,

@@ -800,6 +800,12 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("region_map", rpcRegionMap);
   initializer.registerRpc("region_route", rpcRegionRoute);
   // ---- AGENT B BLOCK (end)
+  // KV-30: the player's own case (src/kv/case_calls.ts).
+  initializer.registerRpc("kv_case", rpcKvCase);
+  initializer.registerRpc("kv_case_board", rpcKvCaseBoard);
+  initializer.registerRpc("kv_case_accuse", rpcKvCaseAccuse);
+  initializer.registerRpc("kv_case_places", rpcKvCasePlaces);
+  initializer.registerRpc("kv_case_find", rpcKvCaseFind);
   // ACC-009 AC3 (D-1028): moderators carry out deletion requests sent from the web page (src/admin_delete.ts).
   initializer.registerRpc("mod_account_delete", rpcModAccountDelete);
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);

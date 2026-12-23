@@ -30,6 +30,8 @@ func _ready() -> void:
 		_show(g, groups[g])
 	for h in plan.holds:
 		_hold(h)
+	if solid:
+		_ramps()
 	if lamps:
 		_lamps()
 
@@ -40,6 +42,7 @@ func _show(group: String, list: Array) -> void:
 	st.set_smooth_group(-1)
 	var body := StaticBody3D.new()
 	body.name = group
+	body.collision_layer = 1 | 1 << (KvWalker.FEET_LAYER - 1)      # bodies and feet; ramps are for bodies only
 	for b: KvLanePlan.Block in list:
 		var c := b.corners()                          # 0–7: four corners, each bottom and top
 		for f: Array in [[1, 3, 5, 7], [6, 4, 2, 0], [0, 2, 3, 1], [2, 4, 5, 3], [4, 6, 7, 5], [6, 0, 1, 7]]:
@@ -65,6 +68,19 @@ func _show(group: String, list: Array) -> void:
 	mat.set_shader_parameter("colour", COLOURS.get(group, ENTER if plan.plot(group).get("enter", false) else FRONT))
 	m.material_override = mat
 	body.add_child(m)
+	add_child(body)
+
+
+## Bodies slide up a stair on these, feet never see them.
+func _ramps() -> void:
+	var body := StaticBody3D.new()
+	body.name = "ramps"
+	for points in KvRamps.of(plan):
+		var s := CollisionShape3D.new()
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = points
+		s.shape = hull
+		body.add_child(s)
 	add_child(body)
 
 

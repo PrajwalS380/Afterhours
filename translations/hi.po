@@ -557,6 +557,9 @@ msgstr ""
 msgid "A foothold on the walls!"
 msgstr ""
 
+msgid "A good question. The wrong person."
+msgstr "अच्छा सवाल है। ग़लत इंसान।"
+
 msgid "A guard is coming"
 msgstr ""
 
@@ -890,6 +893,9 @@ msgstr ""
 msgid "Badges: %s"
 msgstr ""
 
+msgid "Bag"
+msgstr "थैला"
+
 msgid "Bag full · to the car"
 msgstr ""
 
@@ -1000,6 +1006,9 @@ msgstr ""
 
 msgid "Blueprints: yes"
 msgstr ""
+
+msgid "Bluff"
+msgstr "झाँसा"
 
 msgid "Board the train"
 msgstr ""
@@ -1259,6 +1268,9 @@ msgstr ""
 msgid "Case Files and evidence boards"
 msgstr ""
 
+msgid "Cash"
+msgstr "नक़द"
+
 msgid "Cash %d"
 msgstr ""
 
@@ -1379,6 +1391,9 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
+msgid "Climb"
+msgstr "चढ़ो"
+
 msgid "Close"
 msgstr ""
 
@@ -1399,6 +1414,9 @@ msgstr ""
 
 msgid "Clues: you %d · partner %d"
 msgstr ""
+
+msgid "Coat"
+msgstr "कोट"
 
 msgid "Code copied. Send it to your group."
 msgstr ""
@@ -1853,6 +1871,9 @@ msgstr ""
 msgid "Drill · doors shut 1 min"
 msgstr ""
 
+msgid "Drink"
+msgstr "पियो"
+
 msgid "Drink the tea (breath back)"
 msgstr ""
 
@@ -2058,7 +2079,7 @@ msgid "Fifth match"
 msgstr ""
 
 msgid "Fight"
-msgstr ""
+msgstr "लड़ो"
 
 msgid "Fight club"
 msgstr ""
@@ -2282,6 +2303,9 @@ msgstr ""
 msgid "Ghost: no alarm, never seen."
 msgstr ""
 
+msgid "Give"
+msgstr "दे दो"
+
 msgid "Glass Towers"
 msgstr ""
 
@@ -2495,6 +2519,9 @@ msgstr ""
 msgid "Helmet level %d"
 msgstr ""
 
+msgid "Help"
+msgstr "मदद करो"
+
 msgid "Help Meera up"
 msgstr ""
 
@@ -2575,6 +2602,9 @@ msgstr ""
 
 msgid "Hold the walls"
 msgstr ""
+
+msgid "Hold to say it"
+msgstr "कहने के लिए दबाए रखो"
 
 msgid "Hold use: %d%%"
 msgstr ""
@@ -2698,6 +2728,9 @@ msgstr "इनवाइट"
 
 msgid "Invites and your dates"
 msgstr ""
+
+msgid "Is that all you have?"
+msgstr "बस इतना ही है तुम्हारे पास?"
 
 msgid "It can't be changed later and other players never see it."
 msgstr "इसे बाद में बदला नहीं जा सकता और दूसरे खिलाड़ी इसे कभी नहीं देखते।"
@@ -2978,11 +3011,17 @@ msgstr ""
 msgid "Ledgers hidden · nothing found"
 msgstr ""
 
+msgid "Left hand"
+msgstr "बायाँ हाथ"
+
 msgid "Lesson %d of %d"
 msgstr ""
 
 msgid "Lessons learned: %d"
 msgstr ""
+
+msgid "Let go"
+msgstr "जाने दो"
 
 msgid "Let them come close"
 msgstr ""
@@ -2998,6 +3037,9 @@ msgstr ""
 
 msgid "Lift it"
 msgstr "हटा दें"
+
+msgid "Light"
+msgstr "जलाओ"
 
 msgid "Light:"
 msgstr ""
@@ -3673,6 +3715,9 @@ msgstr ""
 
 msgid "Nothing new."
 msgstr "कुछ नया नहीं।"
+
+msgid "Nothing on the wall yet."
+msgstr "दीवार अभी ख़ाली है।"
 
 msgid "Nothing waiting."
 msgstr "कुछ बाकी नहीं।"
@@ -4608,7 +4653,7 @@ msgid "Rules"
 msgstr ""
 
 msgid "Run"
-msgstr ""
+msgstr "भागो"
 
 msgid "Run over before bagging: %d"
 msgstr ""
@@ -4744,6 +4789,9 @@ msgstr ""
 
 msgid "Sealed · %d h"
 msgstr ""
+
+msgid "Search"
+msgstr "ढूँढो"
 
 msgid "Searched · %d dirty money seized"
 msgstr ""
@@ -4959,7 +5007,7 @@ msgid "Siren in %d:%02d"
 msgstr ""
 
 msgid "Sit"
-msgstr ""
+msgstr "बैठो"
 
 msgid "Skin tone"
 msgstr "त्वचा का रंग"
@@ -5029,6 +5077,9 @@ msgstr ""
 
 msgid "Someone may have noticed: you left a trace."
 msgstr ""
+
+msgid "Someone moves the things you haven't found."
+msgstr "जो तुम्हें नहीं मिला, कोई उसे हटा रहा है।"
 
 msgid "Someone's home · fight!"
 msgstr ""
@@ -5309,6 +5360,9 @@ msgstr ""
 msgid "Tailing %d%%"
 msgstr ""
 
+msgid "Take"
+msgstr "उठाओ"
+
 msgid "Take it to the boat"
 msgstr ""
 
@@ -5356,6 +5410,9 @@ msgstr ""
 
 msgid "Taking %s… %d%%"
 msgstr ""
+
+msgid "Talk"
+msgstr "बात करो"
 
 msgid "Tap Mute on their card, in the Afterparty or in your party. You stop seeing their chat; they're not told."
 msgstr ""
@@ -5629,6 +5686,9 @@ msgstr ""
 
 msgid "The suspect got away."
 msgstr ""
+
+msgid "The trail goes cold."
+msgstr "सुराग़ यहीं ख़त्म होता है।"
 
 msgid "The van got away."
 msgstr ""
@@ -6406,6 +6466,9 @@ msgstr ""
 
 msgid "Yes, sign out everywhere"
 msgstr ""
+
+msgid "Yes. It was me."
+msgstr "हाँ। मैं ही था।"
 
 msgid "You"
 msgstr ""

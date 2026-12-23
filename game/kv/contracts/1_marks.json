@@ -1,6 +1,6 @@
 {
  "contract": "marks",
- "version": 2,
+ "version": 3,
  "placed_as": "Node3D in group kv_mark, metadata kv = {kind, id, ...fields}. Position in metres, -Z points out of the wall or away from the object. id is stable: house/kind/number",
  "kinds": {
   "door": {
@@ -128,7 +128,7 @@
     "min": 0.2,
     "max": 1.1
    },
-   "kind": {
+   "what": {
     "type": "one_of",
     "values": [
      "seat",
@@ -139,7 +139,7 @@
    }
   },
   "spot": {
-   "kind": {
+   "what": {
     "type": "one_of",
     "values": [
      "loose_brick",
@@ -291,7 +291,7 @@
    }
   },
   "water": {
-   "kind": {
+   "what": {
     "type": "one_of",
     "values": [
      "tap",
@@ -309,7 +309,7 @@
    }
   },
   "way": {
-   "kind": {
+   "what": {
     "type": "one_of",
     "values": [
      "foot",

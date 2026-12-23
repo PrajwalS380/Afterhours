@@ -1,4 +1,4 @@
-"""The seven contracts, version 2. Run to write and check the JSON files. Changed only by the Lead."""
+"""The seven contracts, version 3. Run to write and check the JSON files. Changed only by the Lead."""
 import json
 from pathlib import Path
 H = Path(__file__).parent
@@ -11,14 +11,14 @@ C = {
   "door": dict(width=f("float","m",.6,3.2), height=f("float","m",1.2,3), hinge=e("left","right","slide","up"), opens=e("in","out","both","none"), lock=f("int","",0,5,0), to=f("id"), surface=e(*SURF), noise_db=f("float","dB",20,90,48)),
   "hold": dict(length=f("float","m",.1,40), depth=f("float","m",.02,.6), grip_dry=f("float","",0,1), grip_wet=f("float","",0,1), strength=f("float","kg",20,2000), use=e("edge","pipe","ladder","rail")),
   "rope": dict(strength=f("float","kg",80,4000)),
-  "seat": dict(height=f("float","m",.2,1.1), kind=e("seat","bed","counter","lean")),
-  "spot": dict(kind=e("loose_brick","under_floor","behind_picture","in_clock","in_book","in_lining","in_food","in_water","in_machine","roof","drain","furniture"), width=f("float","m",.02,1), height=f("float","m",.02,1), depth=f("float","m",.01,1), opens_with=e("hand","tool","key","sound","water","heat"), known_by=f("list_of_ids"), seconds=f("float","s",.5,20,2)),
+  "seat": dict(height=f("float","m",.2,1.1), what=e("seat","bed","counter","lean")),
+  "spot": dict(what=e("loose_brick","under_floor","behind_picture","in_clock","in_book","in_lining","in_food","in_water","in_machine","roof","drain","furniture"), width=f("float","m",.02,1), height=f("float","m",.02,1), depth=f("float","m",.01,1), opens_with=e("hand","tool","key","sound","water","heat"), known_by=f("list_of_ids"), seconds=f("float","s",.5,20,2)),
   "dry": dict(width=f("float","m",.8,12), depth=f("float","m",.8,12), open_side=f("degrees","",0,360), fire=f("bool"), smoke_out=f("bool"), people=f("int","",1,12)),
   "hide": dict(width=f("float","m",.4,6), depth=f("float","m",.3,6), height=f("float","m",.4,3), people=f("int","",1,4), stance=e("stand","crouch","lie")),
   "life": dict(work=f("text"), who=f("id"), from_minute=f("int","min",0,40), to_minute=f("int","min",0,40)),
   "power": dict(meter=f("id"), lamps=f("list_of_ids"), can_cut=f("bool")),
-  "water": dict(kind=e("tap","tank","drain","pipe","gutter"), litres=f("float","l",0,20000)),
-  "way": dict(kind=e("foot","crawl","roof","boat"), width=f("float","m",.4,30), safe=f("bool"), to=f("id")),
+  "water": dict(what=e("tap","tank","drain","pipe","gutter"), litres=f("float","l",0,20000)),
+  "way": dict(what=e("foot","crawl","roof","boat"), width=f("float","m",.4,30), safe=f("bool"), to=f("id")),
   "past": dict(was=f("asset"), when=f("text"), hides=f("list_of_ids"))},
  "per_house": {"enter": {"spot": 6, "life": 1, "ways_out": 2}, "front": {"spot": 2, "life": 1, "way_past": 1}}, "note": "Flood height isn't a mark. It comes from weather.flood"},
 "surfaces": {"names": SURF, "note": "wet_stone is only for places that are always wet: the foot of the lane, drains, sea steps. Stone in rain is stone, with grip_wet", "each": dict(step_db=f("float","dB",15,75), grip_dry=f("float","",0,1), grip_wet=f("float","",0,1), prints=f("bool"), stops_bullet=f("float","",0,1)),
@@ -35,5 +35,5 @@ for k in ("tris_k", "draws", "memory_mb", "frame_ms"):
     for c, v in C["budget"][k].items(): assert abs(v[0] - sum(v[1:])) < .01, (k, c, v)
 assert len(SURF) == 18 and len(C["marks"]["kinds"]) == 12 and len(C["hands"]["thing"]["form"]["values"]) == 12
 for n, v in C["surfaces"]["values"].items(): assert 15 <= v["step_db"] <= 75, n
-for i, (n, c) in enumerate(C.items(), 1): (H/f"{i}_{n}.json").write_text(json.dumps({"contract": n, "version": 2, **c}, indent=1, ensure_ascii=False) + "\n")
+for i, (n, c) in enumerate(C.items(), 1): (H/f"{i}_{n}.json").write_text(json.dumps({"contract": n, "version": 3, **c}, indent=1, ensure_ascii=False) + "\n")
 print(len(C), "contracts ok")

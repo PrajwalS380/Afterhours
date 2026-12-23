@@ -105,6 +105,21 @@ func street(x: float) -> float:
 	return y
 
 
+## About how high the floor is: ground floors, alley, back court, street.
+func level(x: float, z: float) -> float:
+	var side := "N" if z < 0.0 else "S"
+	var deep := absf(z) - HALF
+	if deep > 0.0:
+		for h: Dictionary in data.plots:
+			if h.side == side and x >= h.x0 and x <= h.x1 and deep <= float(h.depth):
+				return h.floor
+		if side == "N" and x > 13.0 and x < 14.2:
+			return lerpf(street(13.6), COURT, clampf(deep / 9.0, 0.0, 1.0))
+		if side == "N" and deep > 9.0 and x > 13.0 and x < 42.3:
+			return COURT
+	return street(x)
+
+
 func plot(id: String) -> Dictionary:
 	for h: Dictionary in data.plots:
 		if h.id == id:

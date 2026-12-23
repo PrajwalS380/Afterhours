@@ -32,7 +32,13 @@ From the Lead. All 26 were fair and most were mistakes in the plan. The chapters
 | 24 | "Right for now" by the Lead and on the owner's phone. The real test is with 20 people and three phones at the end of step 1 | 53, rule 9 |
 | 25 | The vehicle gets its near version only within 3 m. There and inside it, your gun has 10k on middle phones. The script checks all 14 vehicles | 50 |
 | 26 | Mamba is **Bagula**, Chawl Rattler is **Khatmal**, Baaz is **Gainda** | 11, 14, 50 |
+| 27 | Right, two fields with one name can't work. The inner one is `what` in contract 1 now, as you did it (version 3) | contract 1 |
+| 28 | **How stairs, kerbs and door sills are touched** (from the Lead, nobody asked): two shapes. A smooth, unseen ramp for the body on collision layer 1, touching the front edges of the treads. The true treads on layer 5, only for feet. Example you can copy: `game/kv/play/kv_grey_lane.gd`. Walls, floors and roofs: layer 1 only | 46 |
+| 28, newer | **You don't build ramps by hand.** `KvRamps.of(plan)` works them out from every block whose name ends with "step", and `KvLane` already uses it. All solid blocks are on layers 1 **and** 5, ramps only on 1. The house maker does the same: give it blocks with that name ending and treads up to 30 cm high | 46 |
+| Finding 28 | **Flat 3-B:** an iron stair from the second-floor gallery up to the wing's roof, 70 cm wide, with a small gate at the top. Its bolted door stays where you put it. The ledge from 3-A stays the daring way | 47 |
+| Findings 29–32 | Right as built. Keep the three steps, the 22 cm treads, the 80 cm landing and the stone stair in the burnt house. Bodies are 52 cm wide now, so 60 cm is enough | 47 |
+| Finding 33 | Put a tin awning 2.2 m below the burnt wall's top on the side where people fall. A fall costs time and noise, not the night | 47 |
 
 **The dark line where wall meets floor:** right, 20 cm is too coarse. A second stored value along inner edges, 2.5 cm steps, gone after 25 cm. It's part of K-02 (chapter 49).
 
-New questions go into `docs/team/questions-agent-c.md`, numbered from 27.
+New questions go into `docs/team/questions-agent-c.md`, numbered from 29.

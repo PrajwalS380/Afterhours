@@ -1,0 +1,198 @@
+extends "res://tests/test_case.gd"
+## Feet on the ground (chapter 37, piece 10), measured on the real body: flat ground, stairs, slopes, turns, slow phones.
+
+const RISE := 0.17
+const TREAD := 0.28
+var body: KvBody
+var kind := "flat"
+
+
+func _ground(p: Vector3) -> Dictionary:
+	match kind:
+		"stairs":
+			return {"y": clampi(floori(p.z / TREAD) + 1, 0, 30) * RISE, "n": Vector3.UP}
+		"slope":
+			return {"y": p.z * 0.3, "n": Vector3(0, 1, -0.3).normalized()}
+		"hole":
+			return {} if p.z > 2.0 else {"y": 0.0, "n": Vector3.UP}
+	return {"y": 0.0, "n": Vector3.UP}
+
+
+func _start(on: String, z := -1.0) -> void:
+	kind = on
+	body = KvBody.new()
+	body.steps.ground = _ground
+	add_child(body)
+	body.place(Vector3(0, _height(z), z), 0.0)
+
+
+func _height(z: float) -> float:
+	var g := _ground(Vector3(0, 0, z))
+	return g.y if not g.is_empty() else 0.0
+
+
+## Walks and measures. → {slip, gap, under, back, steps, hips}: worst cases in metres.
+func _go(seconds: float, vel_at: Callable, yaw_at: Callable, fps := 60.0) -> Dictionary:
+	var out := {"slip": 0.0, "gap": 0.0, "under": 0.0, "back": 0.0, "steps": 0, "jump": 0.0, "spots": []}
+	var on_step := func(_i: int, at: Vector3, _w: float) -> void:
+		out.steps += 1
+		out.spots.append(at)
+	body.steps.stepped.connect(on_step)
+	var held: Array = [null, null]
+	var hips := INF
+	var at := body.global_position
+	for i in int(seconds * fps):
+		var t := i / fps
+		var v: Vector3 = vel_at.call(t)
+		at += v / fps
+		at.y = lerpf(at.y, _height(at.z), 1.0 - exp(-12.0 / fps))
+		body.move(1.0 / fps, at, yaw_at.call(t), v)
+		for k in 2:
+			var f := body.steps.feet[k]
+			var e := "_L" if k == 0 else "_R"
+			if f.planted:
+				if held[k] != null:
+					out.slip = maxf(out.slip, (held[k] as Vector3).distance_to(f.spot))
+				held[k] = f.spot
+				out.gap = maxf(out.gap, body.bone_at("foot" + e).distance_to(body._ankle(f)))
+			else:
+				held[k] = null
+				var g := _ground(f.spot)
+				if not g.is_empty():
+					out.under = maxf(out.under, float(g.y) - f.spot.y - f.lift)
+			var hip := body.bone_at("upperleg01" + e)
+			var foot := body.bone_at("foot" + e)
+			var front := Vector3(sin(body.steps.yaw), 0, cos(body.steps.yaw))
+			out.back = maxf(out.back, (hip.lerp(foot, 0.5) - body.bone_at("lowerleg01" + e)).dot(front))
+		var y := body.bone_at("root").y
+		if hips < INF:
+			out.jump = maxf(out.jump, absf(y - hips) * fps)
+		hips = y
+	body.steps.stepped.disconnect(on_step)
+	return out
+
+
+func _straight(v: float) -> Callable:
+	return func(t: float) -> Vector3: return Vector3(0, 0, move_toward(0.0, v, t * 6.0))
+
+
+func _none(_t: float) -> float:
+	return 0.0
+
+
+func test_feet_do_not_slide_at_any_speed() -> void:
+	for v: float in [0.4, 1.1, 1.6, 2.6, 3.4, 5.8, -1.1]:
+		for fps: float in [15.0, 30.0, 60.0]:
+			_start("flat")
+			var r := _go(4.0, _straight(v), _none, fps)
+			assert_true(r.slip < 0.0005, "%s m/s at %d fps: a planted foot moved %.4f m" % [v, fps, r.slip])
+			assert_true(r.gap < 0.025, "%s m/s at %d fps: the leg misses its foot by %.3f m" % [v, fps, r.gap])
+			assert_true(r.under < 0.005, "%s m/s: a foot goes %.3f m into the ground" % [v, r.under])
+			assert_true(r.back < 0.02, "%s m/s: a knee bends backwards (%.3f)" % [v, r.back])
+			var want := absf(v) * 4.0 / KvSteps.along(KvSteps.STRIDE, absf(v)) * 2.0 / (0.8 if v < 0.0 else 1.0)
+			assert_true(absf(r.steps - want) <= maxf(2.0, want * 0.15), "%s m/s at %d fps: %d steps, people take %.0f" % [v, fps, r.steps, want])
+			body.free()
+
+
+func test_on_stairs_the_whole_sole_is_on_the_tread() -> void:
+	for down in [false, true]:
+		_start("stairs", 6.0 if down else -0.5)
+		var r := _go(5.0, _straight(-0.9 if down else 0.9), func(_t: float) -> float: return PI if down else 0.0)
+		assert_true(r.steps >= 7, "%d steps" % r.steps)
+		var bad := 0
+		for p: Vector3 in r.spots:
+			var way := -1.0 if down else 1.0
+			if p.z > 0.3 and p.z < 5.7 and _height(p.z + way * 0.10) != _height(p.z - way * 0.05):
+				bad += 1
+		assert_eq(bad, 0, "steps over an edge, going %s, of %d" % ["down" if down else "up", r.steps])
+		assert_true(r.gap < 0.045, "leg misses the foot by %.3f" % r.gap)      # only in the first step down from standing
+		assert_true(r.under < 0.01, "a foot goes %.3f m through a step" % r.under)
+		assert_true(r.jump < 2.2, "the hips jump: %.2f m/s" % r.jump)
+		body.free()
+
+
+func test_hurrying_on_stairs() -> void:
+	for v: float in [1.6, 3.4]:
+		for down in [false, true]:
+			_start("stairs", 7.5 if down else -0.5)
+			var r := _go(2.0, _straight(-v if down else v), func(_t: float) -> float: return PI if down else 0.0)
+			assert_true(r.slip < 0.0005 and r.gap < 0.13 and r.under < 0.02, "%s m/s %s: %s" % [v, "down" if down else "up", [r.slip, r.gap, r.under]])
+			body.free()
+
+
+func test_it_costs_little() -> void:
+	_start("flat")
+	var t0 := Time.get_ticks_usec()
+	_go(4.0, _straight(1.6), _none)
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0 / 240.0
+	print("KvBody: %.2f ms a tick with measuring" % ms)
+	assert_true(ms < 6.0, "%.2f ms" % ms)
+	body.free()
+
+
+func test_on_a_slope_the_soles_lie_flat() -> void:
+	_start("slope")
+	var r := _go(4.0, _straight(1.4), _none)
+	assert_true(r.gap < 0.02, "%.3f" % r.gap)
+	assert_true(r.under < 0.01, "%.3f" % r.under)
+	for f in body.steps.feet:
+		assert_true(f.normal.dot(Vector3(0, 1, -0.3).normalized()) > 0.99)
+	body.free()
+
+
+func test_stopping_and_standing() -> void:
+	_start("flat")
+	_go(2.0, _straight(1.6), _none)
+	_go(1.5, func(t: float) -> Vector3: return Vector3(0, 0, maxf(1.6 - t * 8.0, 0.0)), _none)
+	var r := _go(6.0, func(_t: float) -> Vector3: return Vector3.ZERO, _none)
+	assert_eq(r.steps, 0, "a standing person's feet stay where they are")
+	for f in body.steps.feet:
+		assert_true(f.planted and absf(f.roll) < 0.01)
+		assert_true(Vector2(f.spot.x, f.spot.z).distance_to(Vector2(body.global_position.x, body.global_position.z)) < 0.26, "feet under the body")
+	body.free()
+
+
+func test_turning_on_the_spot_takes_steps() -> void:
+	_start("flat")
+	var r := _go(2.0, func(_t: float) -> Vector3: return Vector3.ZERO, func(t: float) -> float: return minf(t * 3.0, PI))
+	assert_true(r.steps >= 3 and r.steps <= 12, "%d steps" % r.steps)
+	assert_true(r.slip < 0.0005)
+	for f in body.steps.feet:
+		assert_true(absf(wrapf(f.yaw - PI, -PI, PI)) < 0.6, "the feet came along: %.2f" % f.yaw)
+	body.free()
+
+
+func test_zigzag_and_edges() -> void:
+	_start("flat")
+	var zig := func(t: float) -> Vector3: return Vector3(sin(t * 5.0) * 3.0, 0, cos(t * 5.0) * 3.0)
+	var r := _go(4.0, zig, func(t: float) -> float: return fmod(t * 5.0, TAU))
+	assert_true(r.slip < 0.0005 and r.gap < 0.06, "running a tight circle: %s %s" % [r.slip, r.gap])
+	body.free()
+	_start("hole", 1.0)
+	r = _go(1.5, _straight(1.0), _none)
+	assert_true(body.bone_at("head").is_finite(), "no ground ahead does no harm")
+	body.free()
+
+
+func test_a_teleport_is_not_a_step() -> void:
+	_start("flat")
+	body.move(0.016, Vector3(50, 0, 50), 1.0, Vector3.ZERO)
+	for f in body.steps.feet:
+		assert_true(f.planted and f.spot.distance_to(Vector3(50, 0, 50)) < 0.3)
+	body.free()
+
+
+func test_both_people_are_whole() -> void:
+	for who: String in KvBody.WEAR:
+		var b := KvBody.new()
+		b.who = who
+		add_child(b)
+		b.place(Vector3.ZERO, 0.0)
+		var tris := 0
+		for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+			for s in m.mesh.get_surface_count():
+				tris += (m.mesh as ArrayMesh).surface_get_array_index_len(s) / 3
+			assert_true(m.material_override != null, m.name)
+		assert_true(tris > 15000 and tris <= 45000, "%s: %d triangles (chapter 25 allows 45,000)" % [who, tris])
+		assert_true(b.bone_at("head").y > 1.35 and b.bone_at("head").y < 1.75)
+		b.free()
