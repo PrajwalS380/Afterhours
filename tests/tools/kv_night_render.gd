@@ -65,4 +65,7 @@ func _ready() -> void:
 				await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(out.path_join(s[6] + e + ".png"))
 		print(s[6], " bodies ", n.folk.bodies.keys(), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	get_window().size = Vector2i(160, 72)
+	for i in 60:                                         # Godot 4.5.1 never closes if you quit within some 25 frames of new lamps on new materials
+		await RenderingServer.frame_post_draw
 	get_tree().quit()

@@ -299,6 +299,7 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 - A player who cuts a meter: call `lane.lights.dim(mark.meter, 0.0)`, in a shared night from the server.
 - `KvOffers` "power_cut" can become `lane.lights.dim("house", 0.0)` when you want houses only. It isn't needed.
 - `line/tram` puts out the two lamps at the steps. The tram and its own lamps don't stop yet: say if they shall.
+- **Found on the way:** Godot 4.5.1 can hang for ever when it closes within about 25 drawn frames after lamps shine on new materials (measured: 25 frames hang, 50 don't, five times out of five at 42 m; also after the whole night is freed). I couldn't find the cause inside the engine. `kv_night_render` now draws 60 small frames first. If the game ever closes itself right after a place appears, do the same. Not tried on a phone.
 - The buzz of the tube and the crackle of the weld are sounds, so they're yours. `lane.lights.level(id)` says if a lamp burns.
 
 ## K-23: how to use the machines
