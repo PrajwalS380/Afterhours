@@ -105,17 +105,19 @@ func build(seed_value: int) -> void:
 	_bazaar()
 	_yard_fill()
 	_port()
+	if DisplayServer.get_name() != "headless":   # no rain and dry floors under roofs (D-1237), on Low too (C-09)
+		var roofs := []
+		for bd: Dictionary in buildings:
+			roofs.append({"c": bd.c, "w": bd.w, "d": bd.d, "top": bd.height})
+		RainCover.build(roofs)
 	if palette.realistic:   # realism pass beside the Docks (D-1136): photoscanned materials and props, screens only
 		HarbourDressing.materials(_batch)
 		HarbourDressing.dress(self, WATER_Z)
 		SectorLamps.add_all(self, sector_lights)   # light pools inside the sectors (D-1157)
 		HarbourDetail.add(self, buildings, lamp_feet)   # tanks, AC units, hoardings, wires: looks only (D-1196)
-		var roofs := []
-		for bd: Dictionary in buildings:
-			roofs.append({"c": bd.c, "w": bd.w, "d": bd.d, "top": bd.height})
-		RainCover.build(roofs)   # no rain and dry floors under roofs (D-1237)
 		BuildingParts.add(self, openings, ramps, buildings, blinds, models)
 		ShopFace.add(self, buildings, openings, _tube_glow)   # cornices, parapets, balconies, awnings, tube lights, roofs (L-518)
+		HallLining.add(self)   # the insides of the main buildings: walls, floors, ceilings, beams, tube lights (D-3012)
 		RoofDrips.build(self, buildings)   # water dripping off the roof edges in the rain (D-1253)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
 		StreetSurface.add(self, WATER_Z)   # kerbs, road markings, patches, manholes, drain grates (D-1220)
 		_lane_paths()

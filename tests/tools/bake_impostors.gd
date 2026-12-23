@@ -6,6 +6,8 @@ extends Node
 ## (Lives in tests/tools because tools/ is hidden from Godot.) Re-run after changing a dressing.
 
 const OUT := "res://game/world/cells/harbour/"
+## A lamp post is a thin pole with a head, not one fat box.
+const LAMP := [AABB(Vector3(-0.09, 0, -0.09), Vector3(0.18, 8.5, 0.18)), AABB(Vector3(-0.15, 8.47, 0.1), Vector3(0.3, 0.17, 0.6))]
 const SHADE := Color(0.07, 0.075, 0.085)   ## night silhouettes: lit only by the fog and the sky
 
 
@@ -17,7 +19,7 @@ func _ready() -> void:
 	Greybox.force_realism = false
 	var loader := map.streamer
 	if loader == null:
-		print("IMPOSTORS FAIL: no streamed props (are the Poly Haven models imported?)")
+		print("IMPOSTORS FAIL: no streamed props")
 		get_tree().quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
@@ -37,8 +39,9 @@ func _ready() -> void:
 				continue
 			if not aabbs.has(p.path):
 				aabbs[p.path] = _aabb_of(p.path)
-			_box(st, p.xform * (aabbs[p.path] as AABB))
-			boxes += 1
+			for a: AABB in (LAMP if "street_lamp" in str(p.path) else [aabbs[p.path]]):
+				_box(st, p.xform * a)
+				boxes += 1
 		if boxes == 0:
 			continue
 		st.generate_normals()
@@ -52,7 +55,7 @@ func _ready() -> void:
 
 ## The model's bounds in its own space.
 static func _aabb_of(path: String) -> AABB:
-	var n: Node3D = (load(path) as PackedScene).instantiate()
+	var n := CellLoader.make(path, null if path.begins_with("ours:") else load(path) as PackedScene)
 	var out := AABB()
 	var first := true
 	for g in n.find_children("*", "MeshInstance3D", true, false):

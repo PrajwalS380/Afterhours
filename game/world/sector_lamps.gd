@@ -12,7 +12,6 @@ extends RefCounted
 
 const RANGE := 20.0
 const ENERGY := 5.0
-const POLE_SCALE := 2.3
 ## Offsets from each sector centre: in aisles and open yards, clear of buildings.
 const LAMPS := {
 	"containers": [Vector3(-67.5, 0, 40), Vector3(-30, 0, 40), Vector3(37.5, 0, 40)],
@@ -44,28 +43,15 @@ static func add_all(map: Node3D, sector_lights: Dictionary) -> Node3D:
 
 
 static func _pole(d: DocksDressing, root: Node3D, p: Vector3, yaw: float) -> OmniLight3D:
-	var head := p + Vector3(0.35, 0, 0).rotated(Vector3.UP, yaw - PI * 0.5) + Vector3(0, 3.78 * POLE_SCALE - 0.23, 0)
-	var pole := d._model(root, "street_lamp_01", p, yaw, POLE_SCALE)
-	if pole:
-		for g in pole.find_children("*", "GeometryInstance3D", true, false):
-			var gi := g as GeometryInstance3D
-			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var head := p + DockProps.LAMP_HEAD.rotated(Vector3.UP, yaw)
+	var pole := d._model(root, "street_lamp_01", p, yaw)
+	for g in pole.find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not str(gi.name).ends_with("Fine"):
 			gi.visibility_range_end = HarbourMap.LAMP_DETAIL_M   # like the street lamps
 			gi.visibility_range_end_margin = 10.0
 			gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		var bulb := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.5, 0.06, 0.35)
-		bulb.mesh = bm
-		var glow := StandardMaterial3D.new()
-		glow.albedo_color = DocksDressing.SODIUM
-		glow.emission_enabled = true
-		glow.emission = DocksDressing.SODIUM
-		glow.emission_energy_multiplier = 14.0
-		bulb.material_override = glow
-		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		bulb.position = head
-		root.add_child(bulb)
 	var l := OmniLight3D.new()
 	l.position = head - Vector3(0, 0.4, 0)
 	l.light_color = DocksDressing.SODIUM
