@@ -67,7 +67,8 @@ func test_building_blocks_locked_doors_and_navigates_when_open() -> void:
 	var start := b.entry_outside(h.entries[0])
 	var vault := b.room_center(h.vault_room)
 	var path := PackedVector3Array()
-	for i in 60:   # the navigation map takes the region in on a later sync
+	var until := Time.get_ticks_msec() + 5000   # the map is built on another thread: real time, not frames (without a screen 60 frames are a few ms)
+	while Time.get_ticks_msec() < until:
 		path = NavigationServer3D.map_get_path(map_rid, start, vault, true)
 		if not path.is_empty():
 			break
