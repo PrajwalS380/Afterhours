@@ -10,6 +10,7 @@ const LINE := Color("5598e7")
 const BACK := Color("191919")
 
 var result := {}
+var minutes := 10.0                      ## as long as the test
 
 
 func _draw() -> void:
@@ -99,7 +100,7 @@ func _chart(at: Vector2, title: String, points: Array[Vector2], limit: float) ->
 	low = floorf(low * 0.9)
 	high = ceilf(high * 1.05)
 	var to := func(p: Vector2) -> Vector2:
-		return box.position + Vector2(box.size.x * p.x / KvSpeedPlan.TOTAL_S, box.size.y * (1.0 - (p.y - low) / (high - low)))
+		return box.position + Vector2(box.size.x * p.x / (minutes * 60.0), box.size.y * (1.0 - (p.y - low) / (high - low)))
 	for v: float in [low, high]:
 		var y: float = to.call(Vector2(0, v)).y
 		draw_line(Vector2(box.position.x, y), Vector2(box.end.x, y), GRID, 1)
@@ -107,8 +108,8 @@ func _chart(at: Vector2, title: String, points: Array[Vector2], limit: float) ->
 	var ly: float = to.call(Vector2(0, limit)).y
 	draw_dashed_line(Vector2(box.position.x, ly), Vector2(box.end.x, ly), SOFT, 1, 6)
 	_write(Vector2(box.end.x + 6, ly + 5), "%d" % limit, 13, SOFT)
-	for m in [0, 5, 10]:
-		_write(Vector2(box.position.x + box.size.x * m / 10.0 - 4, box.end.y + 18), "%d min" % m, 13, SOFT)
+	for k: float in [0.0, 0.5, 1.0]:
+		_write(Vector2(box.position.x + box.size.x * k - 4, box.end.y + 18), "%d min" % roundi(minutes * k), 13, SOFT)
 	var line := PackedVector2Array()
 	for p in points:
 		line.append(to.call(p))
