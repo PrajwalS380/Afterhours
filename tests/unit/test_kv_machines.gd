@@ -185,7 +185,9 @@ func test_at_3_17_it_stands_still() -> void:
 
 func test_a_wet_gun_steams_after_twenty_shots() -> void:
 	var gun := KvMachine.make("vesper_9", "middle")
-	(Engine.get_main_loop() as SceneTree).root.add_child(gun)
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	tree.root.add_child(gun)
 	gun.wet(1.0)
 	for k in 5:
 		gun.shot()
