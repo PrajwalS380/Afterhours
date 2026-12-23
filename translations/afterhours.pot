@@ -8023,6 +8023,10 @@ msgstr ""
 msgid "The wind smells of iron."
 msgstr ""
 
+#: game/kv/play/kv_escape.gd
+msgid "The window. Run."
+msgstr ""
+
 #: game/modes/prison/prison_scene.gd
 msgid "The workshop"
 msgstr ""

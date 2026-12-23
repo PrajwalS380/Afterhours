@@ -31,6 +31,7 @@ var tram_sound := KvTramSound.new()
 var patter := KvRainSound.new()           ## rain on tin, tiles, cloth and your hood
 var heard := KvHeard.new()
 var doorway := KvDoorway.new()            ## somebody at your door, once a night
+var escape := KvEscape.new()              ## steps on the stairs, the window, the ledge
 var guide := KvGuide.new()                ## a ghost finger for who hesitates, and light at the board
 var wake := KvWake.new()                  ## the first minute, when it is asked for
 var _air: Environment
@@ -152,6 +153,8 @@ func _ready() -> void:
 			doorway.start())
 	doorway.night = self
 	add_child(doorway)
+	escape.night = self
+	add_child(escape)
 	wake.night = self
 	case.layer.add_child(wake)
 	case.layer.move_child(wake, 0)           # words are read above the dark
@@ -181,7 +184,8 @@ func share() -> void:
 		minute = link.minute
 		chase.new_night()
 		edge.new_night()
-		doorway.new_night())
+		doorway.new_night()
+		escape.new_night())
 	link.cut.connect(func() -> void: case.say.line("", tr("The line is gone. You are alone."), true, ["no_line"]))
 	link.fainted.connect(func() -> void:
 		chase.stop("stopped")
@@ -211,7 +215,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	offers.on = corner.sitting == "" and chase.state == "" and not edge.on and not wake.is_on() and not doorway.on
+	offers.on = corner.sitting == "" and chase.state == "" and not edge.on and not wake.is_on() and not doorway.on and not escape.is_on()
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
@@ -259,6 +263,7 @@ func _sleep() -> void:
 			chase.new_night()
 			edge.new_night()
 			doorway.new_night()
+			escape.new_night()
 		offers.director.start_night(randi())
 		var bed := corner.next_night()
 		if bed.is_empty():

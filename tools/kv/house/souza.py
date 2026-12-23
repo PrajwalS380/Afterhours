@@ -61,6 +61,7 @@ def plan(inp, p):
         if top:
             window(3, "hall", "back", 2.48, 3.28, 0.9, 1.2)
             window(3, "a", "back", 4.3, 5.2, 0.9, 1.2)
+            h["way_out"] = "0.3.a.wb"                    # no bars: you climb out of it (chapter 44, 3:20)
             door(3, "b", "roof", "x", back, 8.7, 9.6, 2.05, "back")
         else:
             door(fl, "hall", "gallery" if fl else "back", "x", back, 2.48, 3.38, 2.05, "back")

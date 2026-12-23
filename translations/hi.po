@@ -6020,6 +6020,9 @@ msgstr "मोम पर अँगूठे का गड्ढा, एक ह�
 msgid "The wind smells of iron."
 msgstr "हवा में लोहे की गंध है।"
 
+msgid "The window. Run."
+msgstr "खिड़की। भागो।"
+
 msgid "The workshop"
 msgstr ""
 

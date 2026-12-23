@@ -112,7 +112,11 @@ var stun_left := 0.0
 var melee: MeleeState                ## hand-to-hand (DR-019): set for fighters; used while no weapon is in hand
 var cuffed := false
 var escort: PlayerBody = null
+var _trail: PackedVector3Array = []  ## where the officer walked: a cuffed person goes round the same corners
+var _trail_of: PlayerBody = null
 const SURRENDER_SPEED := 0.4         ## × walk speed with your hands up
+const TRAIL_STEP := 0.6             ## m between two remembered footsteps of the officer who leads
+const TRAIL_MAX := 500
 const ESCORT_GAP := 1.8              ## m: a cuffed suspect walks after the officer leading them, this far behind
 const MAX_CLUES := 5
 var _step_distance := 0.0
@@ -592,6 +596,7 @@ func cuff(by: PlayerBody) -> void:
 func uncuff() -> void:
 	cuffed = false
 	escort = null
+	_trail_of = null
 
 
 ## What the stand-in person shows for the hand-to-hand state (DR-019): guard, the move's two halves, block, dodge …
@@ -634,7 +639,11 @@ func _restrained_tick(cmd: InputCommand, dt: float) -> void:
 	if cuffed and escort and is_instance_valid(escort) and not escort.is_out():
 		var to := escort.global_position - global_position
 		to.y = 0.0
-		if to.length() > ESCORT_GAP:
+		var far := to.length() > ESCORT_GAP
+		_follow_trail(far)
+		if far:
+			to = _trail[0] - global_position
+			to.y = 0.0
 			wish = to.normalized()
 			rotation.y = atan2(-to.x, -to.z)
 	var target_velocity := wish * Tuning.WALK_SPEED * 0.95
@@ -645,6 +654,20 @@ func _restrained_tick(cmd: InputCommand, dt: float) -> void:
 		velocity.y -= Tuning.GRAVITY * dt
 	move_and_slide()
 	sync_hitboxes()
+
+
+## Keeps the officer's footsteps, oldest first, and drops those already reached. Never empty while somebody leads.
+func _follow_trail(far: bool) -> void:
+	if _trail_of != escort or not far:
+		_trail_of = escort
+		_trail = PackedVector3Array([escort.global_position])
+		return
+	if escort.global_position.distance_to(_trail[-1]) > TRAIL_STEP and not replaying:
+		_trail.append(escort.global_position)
+		if _trail.size() > TRAIL_MAX:
+			_trail.remove_at(0)
+	while _trail.size() > 1 and Vector2(_trail[0].x - global_position.x, _trail[0].z - global_position.z).length() < TRAIL_STEP * 0.7:
+		_trail.remove_at(0)
 
 
 func is_alive() -> bool:

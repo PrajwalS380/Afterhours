@@ -22,6 +22,8 @@ def openings(inp, p, h, f):
     if "windows" in h:                                   # a plan by hand names each window
         for k, (room, wall, mid, w, sill, high) in enumerate(h["windows"]):
             add("%s.w%s%d" % (room, wall[0], k), wall, mid, w, walls[wall]["floor"] * p["storey"] + sill, high, "stall" if w > 1.5 else "window", sill=sill, given=True)
+            if h.get("way_out") and out[-1]["id"].startswith(h["way_out"]):
+                out[-1]["free"] = True                   # somebody climbs out here: no iron bars
         return out
     for r in h["rooms"]:
         y = r["floor"] * p["storey"]
