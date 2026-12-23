@@ -43,6 +43,8 @@
 
 Each episode has: a teaser that could be a clue, an opening everybody sees, three acts, a way for solo players, a way for new players at level 1, a peak moment, a lasting change, and an epilogue in the paper. Those who miss it can play it later as a **memory**, with everything except the vote.
 
+**All 60 months** are planned in chapter 41: the first 24 night by night, the rest with their heart, great scene and lasting change.
+
 ## The five-year road
 | Year | Lands open | Theme |
 |---|---|---|

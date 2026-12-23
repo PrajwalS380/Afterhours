@@ -23,7 +23,7 @@
 | **Settings (12)** | Controls editor · test range · picture · sound · languages · comfort · privacy · notifications · account · devices · help · legal |
 | **System (6)** | Lost network · server down · update · full phone · hot phone · banned, with appeal |
 
-Every screen is designed in five states: normal, empty, loading, failed, first time. That makes 590 states, each with a drawing and a test.
+Every screen is designed in five states: normal, empty, loading, failed, first time. That makes 590 states, described one by one in chapter 56. The twelve main ones are drawn in chapter 43, and every one gets a test.
 
 ## The screen while playing
 Almost empty. Bottom left: an invisible stick. Bottom right: one big button that changes with what's near (talk, take, climb, open, aim) and two small ones. Top corner: a tiny clock, which is your level. Everything else appears only when needed and fades after 2 s:

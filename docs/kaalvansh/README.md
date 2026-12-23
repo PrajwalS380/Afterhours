@@ -4,10 +4,11 @@ The owner approved all of this on 2026-12-22 (D-1621 to D-1627; details decided 
 
 | File | What it is |
 |---|---|
-| `bible/NN-*.md` | **The full plan, 53 chapters. Edit here.** Start with 01, 37 (order of work), 38 (backlog), 39 (decisions and open questions) |
-| `bible/levels_*.txt`, `detail.txt`, `guns.csv` | The 720 levels, levels 1–103 in full, the 56 guns |
-| `bible/make_extra.py`, `ep.txt`, `suits6.txt` | Make chapters 41 to 43 (episodes, launch suits, screen drawings) |
+| `bible/NN-*.md` | **The full plan, 57 chapters. Edit here.** Start with 01, 37 (order of work), 38 (backlog), 39 (decisions and open questions) |
+| `bible/levels_*.txt`, `detail.txt`, `guns.csv` | The 720 levels: titles, then each scene by scene, and the 56 guns |
+| `bible/make_extra.py`, `ep*.txt`, `suits*.txt` | Make chapters 41 to 43 (60 episodes, 120 suits, screen drawings) |
 | `bible/lane.py`, `make_world.py`, `make_tickets.py`, `materials.txt`, `tickets.txt` | Make chapters 46 to 53 and refuse wrong numbers |
+| `bible/make_books.py`, `lands.txt`, `cases.txt`, `screens.txt` | Make chapters 54 to 56 (every land, launch case sheets, all 118 screens in five states) |
 | `contracts/` | The seven shared files between Lead and Agent C, made by `contracts/make.py` |
 | `bible/checks_*.py` | Scripts that prove the numbers: guns, vault, economy, cases, capacity |
 | `content.py` | Kalapur's levels, 110 ideas, first 76 stories and hard cases, case pieces |

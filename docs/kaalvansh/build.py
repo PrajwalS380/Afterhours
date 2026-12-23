@@ -3,7 +3,7 @@
 import html, json, pathlib, re, sys
 H = pathlib.Path(__file__).parent; B = H / "bible"; sys.path.insert(0, str(B))
 import content as c, levels
-PARTS = [("World and mysteries", 1), ("Living in it", 8), ("Nights and growing", 16), ("Looks, shop, events", 18), ("Screens, sound, picture", 23), ("Building it: technology", 27), ("Money, safety, law", 31), ("Proof and work", 34), ("Written out in full", 41), ("The built world, and who builds it", 45)]
+PARTS = [("World and mysteries", 1), ("Living in it", 8), ("Nights and growing", 16), ("Looks, shop, events", 18), ("Screens, sound, picture", 23), ("Building it: technology", 27), ("Money, safety, law", 31), ("Proof and work", 34), ("Written out in full", 41), ("The built world, and who builds it", 45), ("Every land, case and screen", 54)]
 
 def inline(s):
     keep = []
@@ -54,15 +54,17 @@ assert at == 721 and sum(len(g[1]) for g in c.IDEAS) == 110
 assert [len(set(c.PIECES[k])) for k in ("hour", "fake", "liar", "how", "why", "who")] == [5, 10, 10, 15, 12, 20] and len(c.PIECES["place"]) * len(c.PIECES["spot"]) == 60
 data = dict(lands=[{"name": l["name"], "from": l["start"], "hour": l["hour"], "m": l["m"]} for l in lands], ideas=c.IDEAS, first=c.FIRST, care=c.CARE, pieces=c.PIECES)
 
-# chapter 5: launch levels in full, then all 720
+# chapter 5: all 720 levels in full, folded by land
+FOLD = {42, 54, 55}
 det = [x.split("|") for x in (B / "detail.txt").read_text().strip().split("\n")]; assert len(det) == 720 and all(len(d) == 5 for d in det)
 flat = [(l, m) for l in lands for m in l["m"]]
 full, lst = [], []
 for n, d in enumerate(det, 1):
     m = flat[n-1][1]
     full.append((n, m[0], [("Opening", d[0]), ("Special rule", d[1]), ("Big moment", d[2]), ("Different for each player", d[3]), ("What it leaves", d[4])]))
-lv = "".join(f"<details><summary>{n}. {html.escape(t)} <span style='color:var(--soft);font-weight:400'>{levels.clock(n)}</span></summary><ul>" + "".join(f"<li><b>{k}:</b> {inline(v)}</li>" for k, v in r) + "</ul></details>" for n, t, r in full)
-lv += "<h3>All 720, land by land</h3>" + "".join(f"<details><summary>{html.escape(l['name'])}, levels {l['start']}–{l['start']+len(l['m'])-1}</summary><p>{html.escape(l['line'])}</p><ul class='mys'>" + "".join(f"<li><i>{l['start']+j}</i><div><b>{html.escape(a)}</b><br><span>{html.escape(b)}</span></div></li>" for j, (a, b) in enumerate(l["m"])) + "</ul></details>" for l in lands)
+one = lambda n, t, r, q: f"<details><summary>{n}. {html.escape(t)} <span style='color:var(--soft);font-weight:400'>{levels.clock(n)}</span></summary><p><i>{html.escape(q)}</i></p><ul>" + "".join(f"<li><b>{k}:</b> {inline(v)}</li>" for k, v in r) + "</ul></details>"
+lv = "".join(f"<details><summary>{html.escape(l['name'])}, levels {l['start']}–{l['start']+len(l['m'])-1}</summary><p>{html.escape(l['line'])}</p>" + "".join(one(*full[l['start']-1+j], q) for j, (a, q) in enumerate(l["m"])) + "</details>" for l in lands)
+fold = lambda h: re.sub(r"<h4>(.*?)</h4>(.*?)(?=<h[1-4]>|\Z)", r"<details><summary>\1</summary>\2</details>", h, flags=re.S)  # long lists open one by one
 
 ch = sorted(p for p in B.glob("[0-9][0-9]-*.md")); arts, toc, opts = [], [], []
 for n, p in enumerate(ch, 1):
@@ -70,7 +72,7 @@ for n, p in enumerate(ch, 1):
     t = p.read_text().replace("[[GUNS]]", (B / "guns_table.md").read_text().strip()); assert "[[" not in t, p
     title = re.match(rf"# {n}\. (.+)", t)[1]
     for r in re.findall(r"[Cc]hapter (\d+)", t): assert 1 <= int(r) <= len(ch), (p, r)
-    arts.append(f'<article id="c{n}"{"" if n == 1 else " hidden"}>{md(t)}{lv if n == 5 else ""}</article>')
+    arts.append(f'<article id="c{n}"{"" if n == 1 else " hidden"}>{fold(md(t)) if n in FOLD else md(t)}{lv if n == 5 else ""}</article>')
     for name, first in PARTS:
         if first == n: toc.append(f"<b>{name}</b>")
     toc.append(f'<a href="#c{n}">{n}. {html.escape(title)}</a>'); opts.append(f'<option value="{n}">{n}. {html.escape(title)}</option>')

@@ -93,7 +93,7 @@ New work goes into the new folders. Today's game stays as it is until the first 
 ## Order until building starts
 | Gate | Who | State |
 |---|---|---|
-| 1. The whole plan is written, both halves | Lead | Written: chapters 1 to 53 |
+| 1. The whole plan is written, both halves | Lead | Written: chapters 1 to 57 |
 | 2. Contracts are exact | Lead | Written, version 1 |
 | 3. Agent C has read it and says what isn't clear | Agent C asks, Lead repairs the plan | Next |
 | 4. The owner has read what matters | Owner | Says "start" |

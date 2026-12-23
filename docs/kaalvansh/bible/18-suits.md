@@ -24,7 +24,7 @@ Each stage opens by deeds, for example solve 5, survive 3 storms, rescue 10, ret
 **Rules for all suits:** no gods, holy symbols, flags, real uniforms, real people or brands. Cultural clothing is made with makers from that culture, named in the credits and paid. Nothing sexual. All suits fit all bodies. Every suit has a calm mode without glow for people sensitive to light.
 
 ## The 120 suits
-Six at launch (★), then about two each month.
+Six at launch (★), then about two each month. Every one is written out in chapter 42: cloth, entrance, banner, gun finish, weather, deeds, sound and test.
 
 | # | Suit | The idea | What is alive in it |
 |---|---|---|---|
