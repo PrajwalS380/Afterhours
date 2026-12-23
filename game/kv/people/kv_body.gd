@@ -29,6 +29,7 @@ const WEAR := {
 	"p_zoya": {"coat": Color(0.115, 0.120, 0.085), "tone": Color(0.95, 0.87, 0.81), "dye": Color(0.12, 0.085, 0.07), "hair": "hair_rehmanpolanski_hair_bun_brown", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.20, 0.31, 0.27), "trousers": Color(0.22, 0.20, 0.20)},
 }
 ## Who a player can be (D-1741). In a shared night the seat decides, so everybody sees the same.
+const SIGNS := {"wave": 2.2, "come": 2.4, "hush": 2.2, "hands_up": 6.0}      ## what hands can say, and for how long (s)
 const PLAYERS := ["arjun", "p_tara", "p_ishan", "meera", "p_dev", "p_zoya"]
 const FINE := {"lashes": 5.0, "edge": 5.0, "brows": 9.0, "beard": 24.0}      ## m: what nobody can see from farther isn't drawn. The skin's picture has its shade
 const RUN := [[0.0, 0.0], [2.2, 0.0], [3.4, 0.7], [5.8, 1.0]]      ## how much of a runner this speed is
@@ -41,6 +42,8 @@ var look_at_point := Vector3.INF             ## what the person looks at, INF = 
 var cold := 0.0                              ## 0…1 shoulders up, arms close (piece 17 sets it)
 var hands_up := 0.0                          ## 0…1, open hands beside the head
 var hush := 0.0                              ## 0…1, the right hand's first finger on the lips
+var wave := 0.0                              ## 0…1, one hand up beside the head, to and fro
+var come := 0.0                              ## 0…1, a hand in front that beckons
 var aim := 0.0                               ## 0…1, both hands forward along aim_way
 var kneel := 0.0                             ## 0…1, one knee on the ground
 var knee_down := 0                           ## which: 0 the left, 1 the right
@@ -81,6 +84,8 @@ var _blink_in := 2.0
 var _faces: Array[MeshInstance3D] = []
 var _mats: Array[ShaderMaterial] = []
 var _kurta: ShaderMaterial
+var _sign := ""
+var _sign_s := 0.0
 var _rng := RandomNumberGenerator.new()
 var _wet := 0.0
 var _shiver := 0.0
@@ -172,6 +177,7 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	steps.step(dt, at, facing, velocity)
 	_t += dt
 	global_transform = Transform3D(Basis(Vector3.UP, facing), at)
+	_signs(dt)
 	_hips(dt)
 	_mind(dt)
 	_pose()
@@ -203,6 +209,26 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		var ahead := global_basis * _turn[_id["head"]] * Vector3.BACK
 		_around.run(dt, bone_at("head") + ahead * 0.13 + Vector3.UP * 0.005, ahead, bone_at("spine05"), velocity,
 			maxf(smoothstep(13.0, 3.0, air_temperature), 0.6 * smoothstep(0.35, 0.8, cold)), smoothstep(0.45, 0.9, _wet), maxf(_run * 0.7, out_of_breath))
+
+
+## A sign with the hands. It ends by itself.
+func gesture(what: String) -> void:
+	if what in SIGNS:
+		_sign = what
+		_sign_s = SIGNS[what]
+
+
+func _signs(dt: float) -> void:
+	if _sign == "":
+		return
+	_sign_s -= dt
+	var k := move_toward(float(get(_sign)), 1.0 if _sign_s > 0.0 else 0.0, dt * 3.5)
+	for other: String in SIGNS:
+		if other != _sign and float(get(other)) > 0.0:
+			set(other, move_toward(float(get(other)), 0.0, dt * 3.5))
+	set(_sign, k)
+	if _sign_s <= 0.0 and k <= 0.0:
+		_sign = ""
 
 
 # ---------------------------------------------------------------- the hips
@@ -419,6 +445,17 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		a = a.slerp(body * Vector3(side * 0.90, -0.10 + tired, 0.32).normalized(), k)
 		f = _by_way_of(f, body * Vector3(side * 0.12, 1.0, 0.16).normalized(), body * Vector3.BACK, k)
 		thumb = thumb.lerp(body * Vector3(-side, 0.0, 0.1), k)
+	if wave > 0.0 and side == _right():
+		var k := smoothstep(0.0, 1.0, wave)
+		a = a.slerp(body * Vector3(side * 0.78, 0.02, 0.52).normalized(), k)
+		f = _by_way_of(f, body * Vector3(side * (0.10 + 0.34 * sin(_t * 9.5)), 1.0, 0.20).normalized(), body * Vector3.BACK, k)
+		thumb = thumb.lerp(body * Vector3(-side, 0.0, 0.1), k)
+	if come > 0.0 and side == _right():
+		var k := smoothstep(0.0, 1.0, come)
+		var pull := 0.5 + 0.5 * sin(_t * 7.0)
+		a = a.slerp(body * Vector3(side * 0.30, -0.70 + 0.10 * pull, 0.62 - 0.22 * pull).normalized(), k)
+		f = f.slerp(body * Vector3(-side * 0.05, 0.25 + 0.95 * pull, 1.0 - 0.55 * pull).normalized(), k)
+		thumb = thumb.lerp(body * Vector3(side, 0.3, 0.0), k)
 	if aim > 0.0:
 		var k := smoothstep(0.0, 1.0, aim)
 		var way := (global_basis.inverse() * aim_way).normalized()

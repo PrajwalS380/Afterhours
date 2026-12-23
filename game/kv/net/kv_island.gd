@@ -20,6 +20,8 @@ const REACH := 3.2                       ## m from your body to a place you sear
 const TALKS := 45.0                      ## m: people stop and turn on each phone a little differently
 const HINT_S := 60.0                     ## one hint a minute, so nobody can find a case by asking for hints
 const ABOUT := 1.8                       ## m: a hint says only about where
+const FAINTS := 36                        ## ticks: the phone goes dark first, then you are carried off
+const SIGNS_EVERY := 24                  ## ticks between two signs of one player
 const ASKS_EVERY := 10                   ## ticks between two searches or talks
 
 class Guest:
@@ -37,6 +39,11 @@ class Guest:
 	var least := 0                         ## fewest commands in store during this second
 	var knows := {}                        ## seat → tick until which they're told
 	var woke := -INF
+	var needs := KvNeeds.new()
+	var corner := {}                       ## the dry corner they used last: their candle stands there
+	var sits := NAN                        ## their yaw while they sit in it
+	var out_at := -1                       ## tick at which they fainted
+	var signed_at := -1000
 	var bot := {}
 	var keeper: KvCaseKeeper               ## the player's case
 	var asked := -1000
@@ -52,6 +59,7 @@ var _cases := KvPractice.new().cases.size()
 var minute := 0.0
 var tick := 0
 var speed := 1.0
+var air := KvNight.AIR                    ## tonight's weather
 var bots := 0
 var in_street := false                    ## tests: people begin outside, not in their room
 var spent_us := 0                         ## work of all ticks so far
@@ -60,6 +68,7 @@ var sent := 0                             ## bytes to phones
 var _by_peer := {}
 var _kept := {}                           ## ticket → {at, yaw, until}
 var _wakes: Array[Vector3] = [START]
+var _corners := []
 var _stands := 0.0                        ## s left of the minute 3:17, which is on no clock
 
 
@@ -71,6 +80,7 @@ func _ready() -> void:
 	for m: Dictionary in lane.plan.marks:
 		if m.mark.kind == "dry":
 			_wakes.append(Vector3(m.at[0], m.at[1], m.at[2]))
+			_corners.append(KvCorner.of_mark(m))
 	for id: String in people:
 		names[id] = people[id].data.name
 	NetService.peer_joined.connect(_joined)
@@ -103,6 +113,7 @@ func _seat(peer: int, ticket: String) -> Guest:
 	add_child(g.body)
 	g.body.global_position = START if not in_street else Vector3(20.0 + seat, lane.plan.street(20.0 + seat) + 0.05, 0)
 	g.body.rotation.y = -PI / 2
+	g.needs.coat = KvNight.COAT
 	guests[seat] = g
 	return g
 
@@ -124,6 +135,8 @@ func _joined(peer: int) -> void:
 		g.body.rotation.y = _kept[ticket].yaw
 		g.keeper = _kept[ticket].keeper
 		g.had = _kept[ticket].had
+		g.needs.restore(_kept[ticket].needs)
+		g.corner = _kept[ticket].corner
 	_kept.erase(ticket)
 	if g.keeper == null:
 		deal(g)
@@ -139,7 +152,7 @@ func _left(peer: int) -> void:
 
 func _leave(g: Guest) -> void:
 	if g.ticket != "":
-		_kept[g.ticket] = {"at": g.body.global_position, "yaw": g.body.rotation.y, "keeper": g.keeper, "had": g.had, "until": tick + int(HOLDS_S * Engine.physics_ticks_per_second)}
+		_kept[g.ticket] = {"at": g.body.global_position, "yaw": g.body.rotation.y, "keeper": g.keeper, "had": g.had, "needs": g.needs.save(), "corner": g.corner, "until": tick + int(HOLDS_S * Engine.physics_ticks_per_second)}
 	_by_peer.erase(g.peer)
 	guests.erase(g.seat)
 	for o: Guest in guests.values():
@@ -169,8 +182,70 @@ func _event(peer: int, e: Dictionary) -> void:
 	var g: Guest = _by_peer.get(peer)
 	if g and e.get("type") == "wake" and e.get("at") is Vector3 and e.get("yaw") is float:
 		wake(g, e.at, e.yaw)
+	elif g and e.get("type") == "sign" and e.get("what") is String:
+		show_sign(g, e.what)
+	elif g and e.get("type") == "corner" and e.get("at") is Vector3 and e.get("sits") is bool:
+		corner(g, e.at, e.sits)
 	elif g and e.get("type") == "case" and e.get("n") is int and e.get("what") is String and e.get("p") is Dictionary:
 		NetService.send_event(peer, {"type": "case", "n": e.n, "r": case(g, e.what, e.p)})
+
+
+# ---------------------------------------------------------------- the body: warm, wet, and signs with the hands
+
+## Twice a second, by the phone's own rule. Who is at 0 is carried to the nearest dry place.
+func _feel(g: Guest) -> void:
+	if g.out_at >= 0:
+		return
+	if not is_nan(g.sits) and g.body.horizontal_speed() > 0.5:
+		g.sits = NAN
+	var near := guests.values().filter(func(o: Guest) -> bool: return o != g).map(func(o: Guest) -> Vector3: return o.body.global_position)
+	var place := KvAround.of(g.body, [] if g.corner.is_empty() else [KvCorner.candle(g.corner)], near)
+	g.needs.step(0.5 * (1.0 if is_nan(g.sits) else KvCorner.FAST), air, place, clampf(g.body.horizontal_speed() / KvPace.SPRINT, 0.0, 1.0))
+	if g.needs.warmth <= 0.0:
+		g.out_at = tick
+		if g.peer:
+			NetService.send_event(g.peer, {"type": "faint"})
+
+
+func _carry(g: Guest) -> void:
+	var best := START
+	var from := g.body.global_position
+	for at in _wakes:
+		if from.distance_to(at) < from.distance_to(best):
+			best = at
+	g.out_at = -1
+	g.sits = NAN
+	g.needs.wake_up()
+	g.body.stop_climbing()
+	g.body.global_position = best + Vector3(0, 0.03, 0)
+	g.body.velocity = Vector3.ZERO
+	if g.peer:
+		NetService.send_event(g.peer, {"type": "woke", "at": g.body.global_position})
+
+
+## You sit where you say only when you stand there.
+func corner(g: Guest, at: Vector3, sits: bool) -> bool:
+	g.sits = NAN
+	if not sits:
+		return true
+	for c: Dictionary in _corners:
+		if at.is_finite() and at.distance_to(c.at) < 0.5 and g.body.global_position.distance_to(c.at) < maxf(c.wide, c.deep) * 0.5 + 1.0:
+			g.corner = c
+			g.sits = atan2(c.out.x, c.out.z) - PI
+			return true
+	return false
+
+
+## Only those who may know of you see it. Returns the seats it went to.
+func show_sign(g: Guest, what: String) -> Array:
+	if what not in KvBody.SIGNS or tick - g.signed_at < SIGNS_EVERY or g.out_at >= 0:
+		return []
+	g.signed_at = tick
+	var to := guests.values().filter(func(o: Guest) -> bool: return o != g and o.knows.has(g.seat))
+	for o: Guest in to:
+		if o.peer:
+			NetService.send_event(o.peer, {"type": "sign", "seat": g.seat, "what": what})
+	return to.map(func(o: Guest) -> int: return o.seat)
 
 
 # ---------------------------------------------------------------- everybody's own case
@@ -283,14 +358,18 @@ func _physics_process(dt: float) -> void:
 		if not g.bot.is_empty():
 			_bot(g)
 		_apply(g, dt)
+		if (tick + g.seat) % 15 == 0 and g.heard and g.bot.is_empty():
+			_feel(g)
+		if g.out_at >= 0 and tick - g.out_at >= FAINTS:
+			_carry(g)
 	for g: Guest in guests.values():
 		if (tick + g.seat) % LOOK_EVERY == 0:
 			look_around(g)
 		if g.peer != 0 and (tick + g.seat) % KvWire.EVERY == 0:
 			var others := []
 			for s: int in g.knows:
-				others.append({"seat": s, "body": guests[s].body})
-			var data := KvWire.encode(tick, g.ack, minute, g.body, others)
+				others.append({"seat": s, "body": guests[s].body, "needs": guests[s].needs, "sits": guests[s].sits})
+			var data := KvWire.encode(tick, g.ack, minute, g.body, others, g.needs)
 			sent += data.size()
 			NetService.send_packet(g.peer, data)
 	var us := Time.get_ticks_usec() - t0

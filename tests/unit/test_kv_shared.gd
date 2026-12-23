@@ -26,15 +26,23 @@ func test_a_snapshot_arrives_as_it_was_sent() -> void:
 	b.body.rotation.y = -2.0
 	b.body.pace.breath = 0.3
 	a.body.velocity = Vector3(1.5, 0, -0.25)
-	var data := KvWire.encode(700, 650, 12.5, a.body, [{"seat": b.seat, "body": b.body}])
-	assert_eq(data.size(), 52, "43 bytes and 9 for each other person")
+	a.needs.warmth = 61.3
+	b.needs.warmth = 15.0
+	b.needs.wet = 80.0
+	var data := KvWire.encode(700, 650, 12.5, a.body, [{"seat": b.seat, "body": b.body, "needs": b.needs}], a.needs)
+	assert_eq(data.size(), 57, "47 bytes and 10 for each other person")
 	var s := KvWire.decode(data)
 	assert_eq([s.tick, s.ack], [700, 650], "ticks")
 	assert_true(s.at.is_equal_approx(a.body.global_position) and s.v.is_equal_approx(a.body.velocity), "yourself exactly")
 	var o: Dictionary = s.others[b.seat]
 	assert_true(o.at.distance_to(b.body.global_position) < 0.01, "others to the centimetre")
 	assert_true(absf(angle_difference(o.yaw, -2.0)) < 0.02 and absf(o.tired - 0.7) < 0.08, "turned and tired")
-	for n in [0, 1, 20, 51]:
+	assert_true(absf(s.warmth - 61.3) < 0.01 and s.wet < 0.01, "how warm you are")
+	assert_true(o.cold > 0.9 and absf(o.wet - 0.8) < 0.05 and not o.sits, "others look cold and wet, but nobody gets their numbers")
+	data = KvWire.encode(700, 650, 12.5, a.body, [{"seat": b.seat, "body": b.body, "sits": 1.0}], a.needs)
+	o = KvWire.decode(data).others[b.seat]
+	assert_true(o.sits and absf(o.yaw - 1.0) < 0.02 and o.stance == 0, "sitting, turned out of the corner")
+	for n in [0, 1, 20, 56]:
 		assert_eq(KvWire.decode(data.slice(0, n)), {}, "cut to %d bytes" % n)
 	i.free()
 
@@ -122,3 +130,94 @@ func test_others_glide_between_two_places() -> void:
 	assert_true(absf(s.v.x - 0.1 * Engine.physics_ticks_per_second) < 0.01, "as fast as they went")
 	assert_true(absf(absf(s.yaw) - PI) < 0.01, "turning the short way")
 	assert_eq(KvOther.between(list, 30.0).v, Vector3.ZERO, "no news: they stand, they don't run on")
+
+
+func test_the_server_knows_how_warm_you_are() -> void:
+	var i: KvIsland = await _island()
+	var g := i._seat(0, "")
+	_put(i, g, 60, 0)
+	await get_tree().physics_frame
+	for k in 60:
+		i._feel(g)
+	assert_true(g.needs.wet > 3.0, "half a minute in the rain: %.1f" % g.needs.wet)
+	var c: Dictionary = i._corners[0]
+	assert_false(i.corner(g, c.at, true), "you don't sit where you aren't")
+	g.body.global_position = c.at + Vector3(0, 0.03, 0)
+	assert_true(i.corner(g, c.at, true) and not is_nan(g.sits), "there you do")
+	await get_tree().physics_frame
+	g.needs.warmth = 40.0
+	for k in 30:
+		i._feel(g)
+	assert_true(g.needs.warmth > 42.0, "the candle warms: %.1f" % g.needs.warmth)
+	assert_false(i.corner(g, Vector3(NAN, 0, 0), true), "a broken number")
+	i.free()
+
+
+func test_somebody_beside_you_warms_you() -> void:
+	var i: KvIsland = await _island()
+	var a := i._seat(0, "")
+	var b := i._seat(0, "")
+	_put(i, a, 40, 0)
+	_put(i, b, 60, 0)
+	await get_tree().physics_frame
+	a.needs.warmth = 50.0
+	i._feel(a)
+	var alone := 50.0 - a.needs.warmth
+	_put(i, b, 40.8, 0)
+	a.needs.warmth = 50.0
+	i._feel(a)
+	assert_true(50.0 - a.needs.warmth < alone - 0.02, "less is lost beside a friend")
+	i.free()
+
+
+func test_who_faints_wakes_in_the_nearest_dry_place() -> void:
+	var i: KvIsland = await _island()
+	var g := i._seat(0, "")
+	_put(i, g, 60, 0)
+	await get_tree().physics_frame
+	g.heard = true
+	i.air = {"temperature": -5.0, "wind": 8.0, "rain": 1.0}
+	g.needs.warmth = 0.001
+	i._feel(g)
+	assert_true(g.out_at >= 0, "out")
+	assert_eq(i.show_sign(g, "wave"), [], "and no hand moves")
+	var from := g.body.global_position
+	i._carry(g)
+	assert_true(i._wakes.all(func(p: Vector3) -> bool: return from.distance_to(g.body.global_position) <= from.distance_to(p) + 0.05), "the nearest")
+	assert_eq([g.needs.warmth, g.out_at], [40.0, -1], "awake again")
+	i.free()
+
+
+func test_signs_go_only_to_those_who_can_see() -> void:
+	var i: KvIsland = await _island()
+	var a := i._seat(0, "")
+	var b := i._seat(0, "")
+	var c := i._seat(0, "")
+	_put(i, a, 30, 0)
+	_put(i, b, 34, 0)
+	c.body.global_position = KvIsland.START
+	await get_tree().physics_frame
+	i.look_around(b)
+	i.look_around(c)
+	i.tick = 100
+	assert_eq(i.show_sign(a, "wave"), [b.seat], "the one in the lane, not the one in the room")
+	assert_eq(i.show_sign(a, "come"), [], "not two at once")
+	i.tick = 200
+	assert_eq(i.show_sign(a, "something else"), [], "only signs that exist")
+	assert_eq(i.show_sign(a, "come"), [b.seat], "a moment later")
+	i.free()
+
+
+func test_a_sign_ends_by_itself() -> void:
+	var b := KvBody.new()
+	get_tree().root.add_child(b)
+	for s: String in KvBody.SIGNS:
+		b.gesture(s)
+		for k in 30:
+			b.move(1.0 / 30.0, Vector3.ZERO, 0.0, Vector3.ZERO)
+		assert_true(float(b.get(s)) > 0.95, s + " is seen")
+		for k in 200:
+			b.move(1.0 / 30.0, Vector3.ZERO, 0.0, Vector3.ZERO)
+		assert_eq(float(b.get(s)), 0.0, s + " is over")
+		assert_true(KvSigns.LINES.has(s) and KvSigns.word(s) != "", "a drawing and a word")
+	b.free()

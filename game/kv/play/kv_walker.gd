@@ -189,20 +189,7 @@ func surroundings() -> Dictionary:
 
 ## What is around for warmth: a roof above, walls on the sides, the nearest fire (group kv_fire), a person beside you.
 func _where() -> Dictionary:
-	var space := get_world_3d().direct_space_state
-	var from := body.global_position + Vector3.UP * 1.3
-	var not_me: Array[RID] = [body.get_rid()]
-	var hits := func(way: Vector3) -> float:
-		return 0.0 if space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way, 1, not_me)).is_empty() else 1.0
-	var walls := 0.0
-	for i in 8:
-		walls += hits.call(Vector3(sin(TAU * i / 8.0), 0, cos(TAU * i / 8.0)) * 7.0) / 8.0
-	var fire := 0.0
-	for f: Node3D in get_tree().get_nodes_in_group("kv_fire"):
-		if f.is_visible_in_tree():
-			fire = maxf(fire, 1.0 - smoothstep(1.2, 3.5, f.global_position.distance_to(body.global_position)))
-	var person := 0.0
-	for p in get_tree().get_nodes_in_group("players"):
-		if p != body and p is PlayerBody and p.is_alive() and p.global_position.distance_to(body.global_position) < 1.2:
-			person = 1.0
-	return {"roof": hits.call(Vector3.UP * 25.0), "walls": walls, "fire": fire, "person": person}
+	var fires := get_tree().get_nodes_in_group("kv_fire").filter(func(f: Node3D) -> bool: return f.is_visible_in_tree())
+	var people := get_tree().get_nodes_in_group("players").filter(func(p: Node) -> bool: return p != body and p is PlayerBody and p.is_alive())
+	var where := func(n: Node3D) -> Vector3: return n.global_position
+	return KvAround.of(body, fires.map(where), people.map(where))
