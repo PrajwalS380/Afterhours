@@ -107,7 +107,7 @@ func look_from(eye: Vector3, small := -1.0, aim := Vector3.ZERO) -> void:
 	if small < 0.0:
 		small = rule[0]
 	var beside: float = s.next[0 if eye.x < 0.0 else 1] if eye.x < 0.0 or eye.x > s.wide else 1.0
-	var behind := out == 0.0 or eye.z < 0.0 or beside == 0.0          # past an open side one sees what stands out at the back
+	var behind := s.has("open") or out == 0.0 or eye.z < 0.0 or beside == 0.0          # past an open side one sees what stands out at the back
 	for n: String in parts:
 		var part: MeshInstance3D = parts[n]
 		var fl := n.get_slice("_", 1).to_int() if "_" in n else -1
