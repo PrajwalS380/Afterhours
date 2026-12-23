@@ -11,7 +11,7 @@ extends Node3D
 ## wet ground. The contrast test of K-17 measured it.
 ## It only draws, but it also answers: `deep(point)` for steps and shoes.
 
-const PICTURE := "res://game/kv/water/first_lane_water.webp"
+const PICTURE := "res://game/kv/water/first_lane_water.res"
 const FROM := Vector2(-0.5, -18.1)               ## corner of the picture, as KvGroundWater makes it
 const FULL_S := 600.0                            ## the heaviest rain fills the hollows in ten minutes
 const DRY_S := 2100.0                            ## and 35 minutes without rain empty them, from the edges
@@ -35,10 +35,8 @@ var _tex: Texture2D
 
 func setup(plan: KvLanePlan, lamps_: Array) -> void:
 	lamps = lamps_
-	_tex = load(PICTURE)
-	_map = _tex.get_image()
-	if _map.is_compressed():
-		_map.decompress()
+	_map = (load(PICTURE) as KvWaterMap).image()
+	_tex = ImageTexture.create_from_image(_map)
 	_drain = MeshInstance3D.new()
 	_drain.name = "drain"
 	_drain.mesh = _drain_mesh(plan)

@@ -6,7 +6,9 @@ func _ready() -> void:
 	var t := Time.get_ticks_msec()
 	var g := KvGroundWater.of(KvLanePlan.make())
 	var p := g.picture()
-	p.save_webp(KvWet.PICTURE, false)
+	var map := KvWaterMap.new()
+	map.packed = p.save_webp_to_buffer(false)
+	ResourceSaver.save(map, KvWet.PICTURE)
 	var wet := 0
 	var laid := 0
 	var by := PackedInt32Array()
