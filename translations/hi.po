@@ -1883,6 +1883,9 @@ msgstr ""
 msgid "Dog handler"
 msgstr ""
 
+msgid "Don't hang up."
+msgstr "फ़ोन मत रखना।"
+
 msgid "Don't keep"
 msgstr ""
 
@@ -2761,6 +2764,9 @@ msgstr ""
 
 msgid "How do you go in?"
 msgstr ""
+
+msgid "How many knocks? … The window. Now."
+msgstr "कितनी बार खटखटाया? … खिड़की। अभी।"
 
 msgid "How much do you want to share?"
 msgstr "आप कितना शेयर करना चाहते हैं?"
@@ -5918,6 +5924,9 @@ msgstr ""
 msgid "The lights come back on."
 msgstr ""
 
+msgid "The line is gone. You are alone."
+msgstr "लाइन कट गई। अब सफ़र अकेले का है।"
+
 msgid "The match starts when you're both ready."
 msgstr "आप दोनों तैयार होंगे तो मैच शुरू होगा।"
 
@@ -7009,6 +7018,9 @@ msgstr "उन्हें पार कर लिया!"
 
 msgid "You're ready."
 msgstr "आप तैयार हैं।"
+
+msgid "You're the last of them."
+msgstr "तुम आख़िरी हो। उनमें से।"
 
 msgid "You've done 6 today: contracts now pay half."
 msgstr ""

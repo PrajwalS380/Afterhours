@@ -5,11 +5,11 @@ class Wire:
 	extends KvLink
 	var island: KvIsland
 	var g: KvIsland.Guest
-	var cut := false
+	var silent := false
 
 	func request(what: String, payload := {}) -> Dictionary:
 		await get_tree().process_frame
-		if cut:
+		if silent:
 			return {"lost": true}
 		g.body.global_position = walker.body.global_position
 		island.tick += 20
@@ -136,7 +136,7 @@ func test_no_two_players_have_the_same_case_and_a_cut_line_is_said() -> void:
 		i.deal(g)
 		assert_false(cases.has(g.keeper.practice.n), "another case for each")
 		cases[g.keeper.practice.n] = true
-	p[2].cut = true
+	p[2].silent = true
 	var c: KvCaseNight = p[0].case
 	await c._do({"id": "spot/x", "at": Vector3.ZERO, "verb": "search"})
 	var gone: WeakRef = weakref(p[2].g.keeper)

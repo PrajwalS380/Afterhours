@@ -38,6 +38,8 @@ func _ready() -> void:
 		add_child(brain)
 		if brain.active():
 			island.brain = brain.ask
+			brain.port = port
+			brain.island = island
 			print("SERVER cases come from the brain")
 		add_child(island)
 		return

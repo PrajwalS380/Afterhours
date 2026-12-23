@@ -55,6 +55,7 @@ signal event_received(peer_id: int, event: Dictionary)
 signal peer_joined(peer_id: int)
 signal peer_left(peer_id: int)
 var _ping_timer: Timer
+var _last_server: Array = []
 var _connect_timer: Timer
 
 
@@ -221,6 +222,7 @@ static func cert_from_args(args: Dictionary) -> String:
 ## `cert_pem`: the server's certificate from find_match. Empty = unencrypted (old servers, local tests only).
 func connect_to_server(host: String, port: int, token: String, cert_pem := "") -> Error:
 	disconnect_from_server()
+	_last_server = [host, port, token, cert_pem]
 	is_server = false
 	_token = token
 	DataMeter.begin_match()
@@ -254,6 +256,11 @@ func connect_to_server(host: String, port: int, token: String, cert_pem := "") -
 	_connect_timer.start(CONNECT_TIMEOUT_S)
 	_set_status(Status.CONNECTING, "Connecting to %s:%d…" % [host, port])
 	return OK
+
+
+## The same server once more, after the line was lost.
+func connect_again() -> Error:
+	return callv("connect_to_server", _last_server) if not _last_server.is_empty() else ERR_UNCONFIGURED
 
 
 func disconnect_from_server() -> void:

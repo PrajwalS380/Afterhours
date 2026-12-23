@@ -2507,6 +2507,10 @@ msgstr ""
 msgid "Dog handler"
 msgstr ""
 
+#: game/kv/play/kv_wake.gd
+msgid "Don't hang up."
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd
 msgid "Don't keep"
 msgstr ""
@@ -3679,6 +3683,10 @@ msgstr ""
 msgid "How do you go in?"
 msgstr ""
 
+#: game/kv/play/kv_doorway.gd
+msgid "How many knocks? … The window. Now."
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "How much do you want to share?"
 msgstr ""
@@ -4403,7 +4411,7 @@ msgstr ""
 msgid "Look test results"
 msgstr ""
 
-#: game/kv/case/kv_case_night.gd
+#: game/kv/case/kv_case_night.gd game/kv/play/kv_wake.gd
 msgid "Look under the floor. Not fast. Carefully."
 msgstr ""
 
@@ -7887,6 +7895,10 @@ msgstr ""
 msgid "The lights come back on."
 msgstr ""
 
+#: game/kv/play/kv_night.gd
+msgid "The line is gone. You are alone."
+msgstr ""
+
 #: game/ui/social/party_screen.gd
 msgid "The match starts when you're both ready."
 msgstr ""
@@ -9341,6 +9353,10 @@ msgstr ""
 
 #: game/ui/tutorial_guide.gd
 msgid "You're ready."
+msgstr ""
+
+#: game/kv/play/kv_wake.gd
+msgid "You're the last of them."
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd

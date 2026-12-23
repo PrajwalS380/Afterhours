@@ -25,7 +25,10 @@ var corner := KvCorner.new()
 var chase := KvChase.new()
 var edge := KvEdge.new()
 var signs := KvGestures.new()
+var patter := KvRainSound.new()           ## rain on tin, tiles, cloth and your hood
 var heard := KvHeard.new()
+var doorway := KvDoorway.new()            ## somebody at your door, once a night
+var wake := KvWake.new()                  ## the first minute, when it is asked for
 var _air: Environment
 var _moon: DirectionalLight3D
 var minute := 0.0
@@ -75,6 +78,10 @@ func _ready() -> void:
 	steps.sound = sound
 	steps.heard = heard
 	add_child(steps)
+	patter.lane = lane
+	patter.sound = sound
+	patter.walker = walker
+	add_child(patter)
 	offers.night = self
 	add_child(offers)
 	corner.lane = lane
@@ -125,8 +132,18 @@ func _ready() -> void:
 	add_child(past)
 	case.watch_held.connect(past.start)
 	past.ended.connect(case.came_back)
+	past.ended.connect(func(saw: bool) -> void:
+		if saw:
+			doorway.start())
+	doorway.night = self
+	add_child(doorway)
+	wake.night = self
+	case.layer.add_child(wake)
+	case.layer.move_child(wake, 0)           # words are read above the dark
 	if NetService.status == NetService.Status.CONNECTED and not NetService.is_server:
 		share()
+	elif KvWake.wanted:
+		wake.begin()
 	EventBus.back_requested.connect(func() -> void: case.close_page() if case.page else get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
 
 
@@ -145,7 +162,9 @@ func share() -> void:
 		had_317 = false
 		minute = link.minute
 		chase.new_night()
-		edge.new_night())
+		edge.new_night()
+		doorway.new_night())
+	link.cut.connect(func() -> void: case.say.line("", tr("The line is gone. You are alone.")))
 	link.fainted.connect(func() -> void:
 		chase.stop("stopped")
 		dark(1.0, func() -> void: pass))
@@ -162,7 +181,7 @@ func _physics_process(dt: float) -> void:
 		if not had_317 and was < THREE_17 and minute >= THREE_17 and not moment.on:
 			chase.stop("stopped")
 			moment.start()
-	elif not moment.on and not past.on:        # that minute isn't on anybody's clock
+	elif not moment.on and not past.on and not wake.is_on():        # that minute isn't on anybody's clock
 		var was := minute
 		minute = minf(minute + dt / 60.0 * speed * (KvCorner.FAST if corner.sitting != "" else 1.0), 40.0)
 		if not had_317 and was < THREE_17 and minute >= THREE_17:
@@ -172,7 +191,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	offers.on = corner.sitting == "" and chase.state == "" and not edge.on
+	offers.on = corner.sitting == "" and chase.state == "" and not edge.on and not wake.is_on() and not doorway.on
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
@@ -216,6 +235,7 @@ func _sleep() -> void:
 			had_317 = false
 			chase.new_night()
 			edge.new_night()
+			doorway.new_night()
 		offers.director.start_night(randi())
 		var bed := corner.next_night()
 		if bed.is_empty():
@@ -271,7 +291,7 @@ func _sky() -> Node3D:
 	e.background_color = Color(0.030, 0.045, 0.062)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.42, 0.56, 0.72)
-	e.ambient_light_energy = 0.55
+	e.ambient_light_energy = 0.36                  # lamps make the light; this only keeps the dark readable on a phone
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = 1.25
 	e.fog_enabled = true

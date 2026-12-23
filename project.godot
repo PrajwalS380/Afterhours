@@ -10,7 +10,10 @@ config/name="AFTERHOURS"
 config/description="Realistic multiplayer city after dark. 18+."
 run/main_scene="res://game/scenes/boot/boot.tscn"
 config/features=PackedStringArray("4.5", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://game/ui/logo/icon_512.png"
+boot_splash/bg_color=Color(0.016, 0.031, 0.051, 1)
+boot_splash/image="res://game/ui/logo/icon_512.png"
+boot_splash/fullsize=false
 run/flush_stdout_on_print=true
 config/quit_on_go_back=false
 
