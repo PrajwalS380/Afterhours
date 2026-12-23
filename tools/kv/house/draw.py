@@ -77,7 +77,7 @@ class Mesh:
         if not self.detail:
             return self._placed(mat, x0, x1, y0, y1, d0, d1, s, False)
         self.element += 1                                # three sides look the same on something as thin as a finger
-        x, d, r = (x0 + x1) / 2, (d0 + d1) / 2, (x1 - x0) * 0.6
+        x, d, r = (x0 + x1) / 2, (d0 + d1) / 2, (x1 - x0) * 0.77                # as wide as a square bar, looked at from all around
         ring = [(sin(z), -cos(z)) for z in (0, 2 * pi / 3, 4 * pi / 3)]
         for k in range(3):
             (px, pd), (qx, qd) = ring[k], ring[(k + 1) % 3]
@@ -210,14 +210,29 @@ def coated(m, b, w, holes, high, face, right, hidden):
         for u0, u1, y0, y1 in rects:
             uu = [u0, *sorted(v for v in us if u0 + 0.02 < v < u1 - 0.02), u1]
             yy = [y0, *sorted(v for v in ys if y0 + 0.02 < v < y1 - 0.02), y1]
-            for c0, c1 in zip(uu, uu[1:]):
-                for e0, e1 in zip(yy, yy[1:]):
-                    if e1 <= foot - 0.02:
-                        m.poly(w["mat"], face(c0, c1, e0, e1), right, Y, s)
-                        continue
-                    pts = face(c0, c1, e0, e1)
-                    at = [(q[0] if w["axis"] == "x" else -q[2], q[1]) for q in pts]
-                    m.poly("coats", pts, right, Y, s, alpha=[tell(*q) for q in at])
+            cells = [(c0, c1, e0, e1) for c0, c1 in zip(uu, uu[1:]) for e0, e1 in zip(yy, yy[1:])]
+            for c0, c1, e0, e1 in cells if not m.detail else _joined(cells, tell):
+                if e1 <= foot - 0.02:
+                    m.poly(w["mat"], face(c0, c1, e0, e1), right, Y, s)
+                    continue
+                pts = face(c0, c1, e0, e1)
+                at = [(q[0] if w["axis"] == "x" else -q[2], q[1]) for q in pts]
+                m.poly("coats", pts, right, Y, s, alpha=[tell(*q) for q in at])
+
+
+def _joined(cells, tell):
+    """Neighbours whose corners all say the same become one: first those beside each other, then those above."""
+    same = lambda c: len({tell(u, y) for u in c[:2] for y in c[2:]}) == 1
+    for way in (0, 2):                                   # 0: to the right, 2: upwards
+        across, out = slice(2 - way, 4 - way), []
+        for q in sorted(cells, key=lambda q: (*q[across], q[way])):
+            p = out[-1] if out else None
+            if p and p[across] == q[across] and p[way + 1] == q[way] and same(p) and same(q) and tell(p[0], p[2]) == tell(q[0], q[2]):
+                out.pop()
+                q = (p[0], q[1], p[2], q[3])
+            out.append(q)
+        cells = out
+    return cells
 
 
 def wall(m, w, holes, out_hidden=False, b=None):
@@ -233,8 +248,10 @@ def wall(m, w, holes, out_hidden=False, b=None):
     high = lambda u0, u1, b, t: [P(u1, t, hi), P(u1, b, hi), P(u0, b, hi), P(u0, t, hi)]
     if b:
         turn = (lambda f: f) if along_x else (lambda f: lambda *q: f(*q)[::-1])
-        coated(m, b, w, holes, False, turn(low), r if along_x else mul(r, -1), out_hidden and w["out"] < 0)
-        coated(m, b, w, holes, True, turn(high), mul(r, -1) if along_x else r, out_hidden and w["out"] > 0)
+        t, deep = b["plot"]["t"], b["plot"]["d"]         # outside a side wall goes round to the corners, over the ends of the front and back wall
+        long = w if along_x or not w["out"] else dict(w, d0=0.0 if w["d0"] < t + 0.01 else w["d0"], d1=deep if w["d1"] > deep - t - 0.01 else w["d1"])
+        coated(m, b, long if w["out"] < 0 else w, holes, False, turn(low), r if along_x else mul(r, -1), out_hidden and w["out"] < 0)
+        coated(m, b, long if w["out"] > 0 else w, holes, True, turn(high), mul(r, -1) if along_x else r, out_hidden and w["out"] > 0)
     for u0, u1, y_, t in pieces(w, holes) if not b else ():
         face_lo, face_hi = low(u0, u1, y_, t), high(u0, u1, y_, t)
         if along_x:                                      # the low side looks at the street
@@ -254,7 +271,9 @@ def wall(m, w, holes, out_hidden=False, b=None):
             pts = [P(o["u0"], o["y1"], t), P(o["u0"], max(o["y0"], y0), t), P(o["u1"], max(o["y0"], y0), t), P(o["u1"], o["y1"], t)]
             flip = (w["out"] > 0) == along_x
             shut = o["kind"] == "door" and o.get("way") != "balcony"
-            m.poly("teak_door" if shut else "window", pts[::-1] if flip else pts, mul(r, -1) if flip else r, Y, 0.6)
+            mid = (o["u0"] + o["u1"]) / 2                 # a lit room shows the colour of its walls
+            room = next((q[2] for q in skins(b, w, w["out"] < 0) if q[0] <= mid <= q[1] and q[2] is not None), None) if b else None
+            m.poly("teak_door" if shut else "window", pts[::-1] if flip else pts, mul(r, -1) if flip else r, Y, 0.6, alpha=None if room is None or shut else [room * 32] * 4)
         return
     if w["thick"] < 0.2:                                 # its top can be seen
         pts = [P(a, y1, t) for a, t in ((a0, lo), (a1, lo), (a1, hi), (a0, hi))]
@@ -485,17 +504,13 @@ def guard(m, x0, d0, x1, d1, y, step_=0.12, s=1.0, ends=True):
             m.box("teak_door", x - e, x + e, y, y + 1.02, d - e, d + e, grain="y", shelter=s)
         elif m.detail < 2:
             m.pole("painted_steel", x - e, x + e, y + 0.1, y + 0.96, d - e, d + e, s)
-        elif m.detail == 2 or k % 2:                     # a flat strip that looks away from the house; at the sides one for each way
+        else:                                            # a flat strip that stands askew: as wide from the front as from the side
             m.element += 1
-            along, a, c = abs(x1 - x0) > abs(d1 - d0), y + 0.1, y + 0.96
-            e *= m.detail - 1                            # from afar half as many, twice as wide
-            f = lambda k: (x + e * k, d) if along else (x, d + e * k)
-            q = [(f(-1)[0], c, -f(-1)[1]), (f(-1)[0], a, -f(-1)[1]), (f(1)[0], a, -f(1)[1]), (f(1)[0], c, -f(1)[1])]
-            r = X if along else (0, 0, -1)
-            if not along or d < 0:
-                m.poly("painted_steel", q, r, Y, s)
-            if not along or d >= 0:
-                m.poly("painted_steel", q[::-1], mul(r, -1), Y, s)
+            a, c = y + 0.1, y + 0.96
+            q = [(x - e, c, -(d - e)), (x - e, a, -(d - e)), (x + e, a, -(d + e)), (x + e, c, -(d + e))]
+            r = unit((1, 0, -1))
+            m.poly("painted_steel", q, r, Y, s)
+            m.poly("painted_steel", q[::-1], mul(r, -1), Y, s)
 
 
 def balcony(m, p, u, fl, out, back, old):

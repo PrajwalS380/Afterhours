@@ -51,6 +51,8 @@ def mixed(b, parts):
                 low = pv[lowest.get(i, i)]
                 layer, tint = _coat(b, (*low[:5], v[5]))
                 alpha = min(255, max(0, v[5] - 32 * int((v[5] + 1.5) / 32)) * 9)
+            elif layer == WINDOW:
+                tint = PLASTER if v[5] == 255 else _coat(b, v)[1]
             shine = v[4][2] if isinstance(v[4], tuple) else 0.0
             shelter = v[4][0] if isinstance(v[4], tuple) else v[4]
             if len(v) > 7:
@@ -138,7 +140,7 @@ def _seen_from_afar(name, size):
     a, b_, c = size
     if name == "beam_adze":                              # not the rafters and battens: they lie in the shadow of the roof
         return b_ > 0.3 or c > 0.055
-    return b_ > 0.3 or (a > 1.2 and b_ > 0.025) or (name == "painted_steel" and c < 0.001)
+    return b_ > 0.3 or (a > 1.2 and b_ > 0.025) or (name == "painted_steel" and a > 0.8)
 
 
 def by_floor(b, parts, middle):

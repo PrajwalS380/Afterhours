@@ -7,6 +7,10 @@ uniform float dust : hint_range(0.0, 1.0) = 0.35;
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 
+#ifdef KV_FADE
+instance uniform float share : hint_range(0.0, 1.0) = 1.0;         // things come dot by dot (K-11)
+#endif
+
 varying vec3 place;
 varying vec3 facing;
 varying flat vec2 made;
@@ -27,6 +31,11 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef KV_FADE
+	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) >= share) {
+		discard;
+	}
+#endif
 	int kind = int(made.x + 0.5);
 	int pattern = int(made.y + 0.5);
 	vec3 c = linear(COLOR.rgb);

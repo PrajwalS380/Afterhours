@@ -124,12 +124,15 @@ func look_from(eye: Vector3, small := -1.0, aim := Vector3.ZERO) -> void:
 				_fade(part, _next if comes and not there else 1.0)
 		elif fl >= 0:
 			var seen: bool = fl == on if out == 0.0 else (fl == on or fl <= 1 and rule[2]) and out < rule[1]
-			part.visible = seen and (kind == "furniture" or out < small)
+			var until: float = rule[1] if kind == "furniture" else small
+			part.visible = seen and out < until
+			_fade(part, clampf((until - out) / minf(FADE, until * 0.4), 0.0, 1.0))
 			part.lod_bias = rule[3]
 	if parts.has("wear"):
 		(parts.wear as Node3D).visible = out < 25.0
 	if parts.has("outside"):
 		(parts.outside as Node3D).visible = out < ENDS[1]
+		_fade(parts.outside, clampf((ENDS[1] - out) / FADE, 0.0, 1.0))
 		(parts.outside as MeshInstance3D).lod_bias = maxf(rule[3], 0.5)
 	hides.visible = out > 0.3
 
@@ -150,7 +153,9 @@ static func _fade(m: MeshInstance3D, share: float) -> void:
 	var fades := share < 1.0
 	if m.get_meta("fades", false) != fades:
 		m.set_meta("fades", fades)
-		m.set_surface_override_material(0, KvHouseSheet.material(fades))
+		if _simpler(String(m.name)):                    # while it comes, only the finer version throws shadows
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if fades else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		m.set_surface_override_material(0, KvHouseSheet.material(fades) if _simpler(String(m.name)) else _things(fades))
 	if fades:
 		m.set_instance_shader_parameter("share", share)
 
@@ -269,15 +274,20 @@ static func _coats() -> ShaderMaterial:
 
 
 ## Everything people own is one surface: its colours are in the corners.
-static func _things() -> ShaderMaterial:
-	if not _made.has("things"):
+static func _things(fading := false) -> ShaderMaterial:
+	var key := "things_fade" if fading else "things"
+	if not _made.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://game/kv/world/houses/kv_things.gdshader")
+		if fading:
+			var dots := Shader.new()
+			dots.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define KV_FADE")
+			m.shader = dots
 		m.set_shader_parameter("wood_tex", KvSurfaces.material("teak_door").get_shader_parameter("colour_tex"))
 		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
 		KvFog.join(m)
-		_made["things"] = m
-	return _made["things"]
+		_made[key] = m
+	return _made[key]
 
 
 ## Damp, rust, soot and hands: laid over the walls, so it darkens whatever light falls there.

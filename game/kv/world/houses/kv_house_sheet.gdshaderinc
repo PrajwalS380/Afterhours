@@ -148,9 +148,9 @@ void fragment() {
 		ROUGHNESS = 0.15;
 		EMISSION = vec3(1.0, 0.6, 0.26) * 3.0 * lamps_on;
 	} else if (layer == WINDOW) {                                // from afar: a dark hole, or a lit room
-		ALBEDO = vec3(0.012, 0.011, 0.01);
+		ALBEDO = tint * 0.35;
 		ROUGHNESS = 0.6;
-		EMISSION = room_light.rgb * room_light.a * 0.22;
+		EMISSION = tint * room_light.rgb * room_light.a * 0.8;
 	} else if (room > 0.5) {
 		EMISSION = ALBEDO * room_light.rgb * room_light.a;
 	}
