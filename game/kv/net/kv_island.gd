@@ -22,6 +22,7 @@ const HINT_S := 60.0                     ## one hint a minute, so nobody can fin
 const ABOUT := 1.8                       ## m: a hint says only about where
 const FAINTS := 36                        ## ticks: the phone goes dark first, then you are carried off
 const SIGNS_EVERY := 24                  ## ticks between two signs of one player
+const WAITING := 4                       ## questions of one phone at the same time
 const ASKS_EVERY := 10                   ## ticks between two searches or talks
 
 class Guest:
@@ -48,9 +49,12 @@ class Guest:
 	var keeper: KvCaseKeeper               ## the player's case
 	var asked := -1000
 	var hinted := -INF                     ## s
+	var opening := false                   ## the brain is being asked for their case
+	var waits := 0                         ## questions not answered yet
 	var had := {}                          ## numbers of the cases they have seen
 
 var lane := KvLane.new()
+var brain := Callable()                   ## KvBrain.ask; none: everybody plays practice cases, which are worth nothing
 var ways: KvWays
 var guests := {}                          ## seat → Guest
 var people := KvLanePeople.all()
@@ -139,8 +143,9 @@ func _joined(peer: int) -> void:
 		g.corner = _kept[ticket].corner
 	_kept.erase(ticket)
 	if g.keeper == null:
-		deal(g)
-	g.keeper.practice.another = _another.bind(g.seat)
+		open_case(g)
+	elif g.keeper.practice is KvPractice:
+		g.keeper.practice.another = _another.bind(g.seat)
 	NetService.send_event(peer, {"type": "night", "seat": g.seat, "at": g.body.global_position, "yaw": g.body.rotation.y, "minute": minute})
 	print("ISLAND seat %d taken, %d here" % [g.seat, guests.size()])
 
@@ -187,7 +192,13 @@ func _event(peer: int, e: Dictionary) -> void:
 	elif g and e.get("type") == "corner" and e.get("at") is Vector3 and e.get("sits") is bool:
 		corner(g, e.at, e.sits)
 	elif g and e.get("type") == "case" and e.get("n") is int and e.get("what") is String and e.get("p") is Dictionary:
-		NetService.send_event(peer, {"type": "case", "n": e.n, "r": case(g, e.what, e.p)})
+		if g.waits >= WAITING:
+			return
+		g.waits += 1
+		var r := await case(g, e.what, e.p)
+		g.waits -= 1
+		if _by_peer.get(peer) == g:                # still here
+			NetService.send_event(peer, {"type": "case", "n": e.n, "r": r})
 
 
 # ---------------------------------------------------------------- the body: warm, wet, and signs with the hands
@@ -250,8 +261,26 @@ func show_sign(g: Guest, what: String) -> Array:
 
 # ---------------------------------------------------------------- everybody's own case
 
+## The brain's case of this player. Without a brain, a ticket or an answer: a practice case, so nobody stands in an empty night.
+func open_case(g: Guest) -> void:
+	if brain.is_valid() and g.ticket != "":
+		g.opening = true
+		var c := KvBrainCase.new(brain, g.ticket, NetService.match_token())
+		var there := await c.open()
+		g.opening = false
+		if not is_inside_tree() or guests.get(g.seat) != g:
+			return
+		if there:
+			g.keeper = KvCaseKeeper.new(c, lane, names)
+			return
+		print("ISLAND seat %d: no case from the brain, a practice one" % g.seat)
+	deal(g)
+
+
 func deal(g: Guest) -> void:
-	g.keeper = KvCaseKeeper.new(KvPractice.new(fresh(g)), lane, names)
+	var p := KvPractice.new(fresh(g))
+	p.another = _another.bind(g.seat)
+	g.keeper = KvCaseKeeper.new(p, lane, names)
 
 
 ## By number: a case that holds its own player would never be freed.
@@ -262,7 +291,7 @@ func _another(seat: int) -> int:
 ## A case nobody here has now and this player hasn't had, as long as there are any. Never the one they just had.
 func fresh(g: Guest) -> int:
 	var all := range(_cases)
-	var taken := guests.values().filter(func(o: Guest) -> bool: return o.keeper != null).map(func(o: Guest) -> int: return o.keeper.practice.n)
+	var taken := guests.values().filter(func(o: Guest) -> bool: return o.keeper != null and o.keeper.practice is KvPractice).map(func(o: Guest) -> int: return o.keeper.practice.n)
 	var free := all.filter(func(k: int) -> bool: return k not in taken and not g.had.has(k))
 	if free.is_empty():
 		free = all.filter(func(k: int) -> bool: return k not in taken)
@@ -273,8 +302,12 @@ func fresh(g: Guest) -> int:
 
 ## What a player does in their case. Only where they stand, and not faster than a hand can.
 func case(g: Guest, what: String, p: Dictionary) -> Dictionary:
+	while g.opening:
+		await get_tree().process_frame
+	if g.keeper == null:                       # they left meanwhile
+		return {"lost": true}
 	if what == "ask":
-		return g.keeper.ask(str(p.get("name", "")), p.get("payload") if p.get("payload") is Dictionary else {})
+		return await g.keeper.ask(str(p.get("name", "")), p.get("payload") if p.get("payload") is Dictionary else {})
 	if what == "hint":
 		return hint(g, str(p.get("what", "")))
 	if tick - g.asked < ASKS_EVERY:
@@ -282,9 +315,9 @@ func case(g: Guest, what: String, p: Dictionary) -> Dictionary:
 	g.asked = tick
 	match what:
 		"search":
-			return g.keeper.search(p.at) if p.get("at") is Vector3 and reaches(g, p.at) else {}
+			return await g.keeper.search(p.at) if p.get("at") is Vector3 and reaches(g, p.at) else {}
 		"watch":
-			return g.keeper.watch() if reaches(g, KvPlaces.at(KvPlaces.ROOM, "c0", lane)) else {}
+			return await g.keeper.watch() if reaches(g, KvPlaces.at(KvPlaces.ROOM, "c0", lane)) else {}
 		"talk", "note":
 			var who := str(p.get("who", ""))
 			if not people.has(who):
@@ -292,7 +325,7 @@ func case(g: Guest, what: String, p: Dictionary) -> Dictionary:
 			var at: Vector2 = people[who].where(minute).at
 			if Vector2(at.x - g.body.global_position.x, -at.y - g.body.global_position.z).length() > TALKS:
 				return {}
-			return g.keeper.talk(who) if what == "talk" else g.keeper.note(who)
+			return await g.keeper.talk(who) if what == "talk" else await g.keeper.note(who)
 	return {}
 
 

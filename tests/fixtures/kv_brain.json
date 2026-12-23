@@ -1,0 +1,489 @@
+{
+	"view": {
+		"level": 1,
+		"state": "open",
+		"wrong": 0,
+		"tries_left": 3,
+		"suspects": [
+			{
+				"id": "bharucha",
+				"name": "Mr Bharucha"
+			},
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "sen",
+				"name": "Dr Sen"
+			},
+			{
+				"id": "sohan",
+				"name": "Sohan"
+			}
+		],
+		"clues": [],
+		"board": {
+			"version": 0,
+			"cards": [],
+			"threads": []
+		}
+	},
+	"places": {
+		"board": 5,
+		"past": "last_week",
+		"watch": "c1",
+		"says": {
+			"who": "sen",
+			"line": "I've never been upstairs."
+		},
+		"places": [
+			{
+				"clue_id": "c0",
+				"sense": "felt",
+				"big": false,
+				"carried": false,
+				"place": {
+					"house": "N3",
+					"kind": "under_floor",
+					"where": "your room, 3-A"
+				}
+			},
+			{
+				"clue_id": "c1",
+				"sense": "seen",
+				"big": false,
+				"carried": false,
+				"place": {
+					"house": "N3",
+					"kind": "under_floor",
+					"where": "your room, 3-A"
+				}
+			},
+			{
+				"clue_id": "c2",
+				"sense": "felt",
+				"big": false,
+				"carried": false,
+				"place": {
+					"house": "N3",
+					"kind": "under_floor",
+					"where": "your room, 3-A"
+				}
+			},
+			{
+				"clue_id": "c3",
+				"sense": "smelled",
+				"big": false,
+				"carried": false,
+				"place": {
+					"house": "N3",
+					"kind": "in_food",
+					"where": "Farid's sugar tin"
+				}
+			},
+			{
+				"clue_id": "c4",
+				"sense": "heard",
+				"big": false,
+				"carried": false,
+				"place": {
+					"house": "lane",
+					"kind": "person",
+					"where": "a person in the lane"
+				}
+			},
+			{
+				"clue_id": "c5",
+				"sense": "seen",
+				"big": false,
+				"carried": true,
+				"place": {
+					"house": "S6",
+					"kind": "in_machine",
+					"where": "a radio without its back"
+				}
+			},
+			{
+				"clue_id": "c6",
+				"sense": "heard",
+				"big": false,
+				"carried": false,
+				"place": {
+					"house": "lane",
+					"kind": "person",
+					"where": "a person in the lane"
+				}
+			},
+			{
+				"clue_id": "c7",
+				"sense": "seen",
+				"big": false,
+				"carried": false,
+				"place": {
+					"house": "N3",
+					"kind": "under_floor",
+					"where": "your room, 3-A"
+				}
+			},
+			{
+				"clue_id": "c8",
+				"sense": "seen",
+				"big": false,
+				"carried": false,
+				"place": {
+					"house": "lane",
+					"kind": "person",
+					"where": "Farid"
+				}
+			}
+		]
+	},
+	"moved": {
+		"reply": {
+			"result": "weak_proof",
+			"state": "open",
+			"tries_left": 3
+		},
+		"places": {
+			"board": 5,
+			"past": "last_week",
+			"watch": "c1",
+			"says": {
+				"who": "sen",
+				"line": "I've never been upstairs."
+			},
+			"places": [
+				{
+					"clue_id": "c0",
+					"sense": "felt",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "N3",
+						"kind": "under_floor",
+						"where": "your room, 3-A"
+					}
+				},
+				{
+					"clue_id": "c1",
+					"sense": "seen",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "N3",
+						"kind": "under_floor",
+						"where": "your room, 3-A"
+					}
+				},
+				{
+					"clue_id": "c2",
+					"sense": "felt",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "N3",
+						"kind": "under_floor",
+						"where": "your room, 3-A"
+					}
+				},
+				{
+					"clue_id": "c3",
+					"sense": "smelled",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "N4",
+						"kind": "in_machine",
+						"where": "the foot of the sewing machine"
+					}
+				},
+				{
+					"clue_id": "c4",
+					"sense": "heard",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "lane",
+						"kind": "person",
+						"where": "a person in the lane"
+					}
+				},
+				{
+					"clue_id": "c5",
+					"sense": "seen",
+					"big": false,
+					"carried": true,
+					"place": {
+						"house": "S6",
+						"kind": "roof",
+						"where": "a tin box below the aerials"
+					}
+				},
+				{
+					"clue_id": "c6",
+					"sense": "heard",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "lane",
+						"kind": "person",
+						"where": "a person in the lane"
+					}
+				},
+				{
+					"clue_id": "c7",
+					"sense": "seen",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "N3",
+						"kind": "under_floor",
+						"where": "your room, 3-A"
+					}
+				},
+				{
+					"clue_id": "c8",
+					"sense": "seen",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "lane",
+						"kind": "person",
+						"where": "Farid"
+					}
+				}
+			]
+		}
+	},
+	"finds": {
+		"c0": {
+			"clue": {
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 5: a key inside a cut candle. Someone climbed three floors to put it there at 3:16, with bare fingers, humming"
+			}
+		},
+		"c1": {
+			"clue": {
+				"id": "c1",
+				"sense": "seen",
+				"text": "The past, eight seconds: the right hand ties the cloth"
+			},
+			"watch": {
+				"does": "knot",
+				"hand": "right"
+			}
+		},
+		"c2": {
+			"clue": {
+				"id": "c2",
+				"sense": "felt",
+				"text": "The string is wound the way a right hand winds it"
+			}
+		},
+		"c3": {
+			"clue": {
+				"id": "c3",
+				"sense": "smelled",
+				"text": "A throat lamp marked Sohan, last Tuesday. It still smells of camphor"
+			}
+		},
+		"c4": {
+			"clue": {
+				"id": "c4",
+				"sense": "heard",
+				"text": "The radio man: \"I asked Sohan to sing that week. Nothing came but air.\""
+			}
+		},
+		"c5": {
+			"clue": {
+				"id": "c5",
+				"sense": "seen",
+				"text": "A photograph from last Tuesday: Dr Sen at a table, both hands in thick cloth, someone else holds the spoon"
+			}
+		},
+		"c6": {
+			"clue": {
+				"id": "c6",
+				"sense": "heard",
+				"text": "The dyers' aunt: \"The bad vat. Dr Sen wore my bandages from the Monday to the Friday.\""
+			}
+		},
+		"c7": {
+			"clue": {
+				"id": "c7",
+				"sense": "seen",
+				"text": "A clip for a bandage, between two boards"
+			}
+		},
+		"c8": {
+			"clue": {
+				"id": "c8",
+				"sense": "seen",
+				"text": "Farid already knows which flat is yours"
+			}
+		}
+	},
+	"who": "bharucha",
+	"proofs": [
+		"c1",
+		"c3"
+	],
+	"board": {
+		"version": 1
+	},
+	"right": {
+		"result": "right",
+		"state": "solved",
+		"tries_left": 3,
+		"truth": {
+			"who": "bharucha",
+			"why": "I kept a promise to your father.",
+			"liar": "sen",
+			"lied_because": "saw a child carried out, and was told to forget it"
+		}
+	},
+	"next": {
+		"view": {
+			"level": 1,
+			"state": "open",
+			"wrong": 0,
+			"tries_left": 3,
+			"suspects": [
+				{
+					"id": "farid",
+					"name": "Farid"
+				},
+				{
+					"id": "gopi",
+					"name": "Gopi"
+				},
+				{
+					"id": "javed",
+					"name": "Javed"
+				},
+				{
+					"id": "sen",
+					"name": "Dr Sen"
+				}
+			],
+			"clues": [],
+			"board": {
+				"version": 0,
+				"cards": [],
+				"threads": []
+			}
+		},
+		"places": {
+			"board": 10,
+			"past": "alone",
+			"watch": "",
+			"says": {
+				"who": "farid",
+				"line": "I've never been upstairs."
+			},
+			"places": [
+				{
+					"clue_id": "c0",
+					"sense": "felt",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "N3",
+						"kind": "under_floor",
+						"where": "your room, 3-A"
+					}
+				},
+				{
+					"clue_id": "c1",
+					"sense": "seen",
+					"big": false,
+					"carried": true,
+					"place": {
+						"house": "S3",
+						"kind": "in_water",
+						"where": "under a bucket of flowers"
+					}
+				},
+				{
+					"clue_id": "c2",
+					"sense": "heard",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "lane",
+						"kind": "person",
+						"where": "a person in the lane"
+					}
+				},
+				{
+					"clue_id": "c3",
+					"sense": "heard",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "lane",
+						"kind": "person",
+						"where": "a person in the lane"
+					}
+				},
+				{
+					"clue_id": "c4",
+					"sense": "seen",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "S3",
+						"kind": "behind_picture",
+						"where": "behind the sisters' calendar"
+					}
+				},
+				{
+					"clue_id": "c5",
+					"sense": "seen",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "N3",
+						"kind": "furniture",
+						"where": "the telephone box in the stair hall"
+					}
+				},
+				{
+					"clue_id": "c6",
+					"sense": "heard",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "lane",
+						"kind": "person",
+						"where": "a person in the lane"
+					}
+				},
+				{
+					"clue_id": "c7",
+					"sense": "seen",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "N3",
+						"kind": "under_floor",
+						"where": "your room, 3-A"
+					}
+				},
+				{
+					"clue_id": "c8",
+					"sense": "seen",
+					"big": false,
+					"carried": false,
+					"place": {
+						"house": "lane",
+						"kind": "person",
+						"where": "Gopi"
+					}
+				}
+			]
+		}
+	}
+}

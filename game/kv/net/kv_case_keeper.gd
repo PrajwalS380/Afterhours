@@ -5,7 +5,7 @@ extends RefCounted
 
 const NEAR := 0.4                        ## m between the place that's searched and the clue
 
-var practice: KvPractice                 ## later: the brain's kv_case calls, with the same names and replies
+var practice: RefCounted                 ## KvPractice or, with a brain, KvBrainCase: the same names and replies
 var lane: KvLane
 var names := {}                          ## resident id → name
 var where := {}                          ## clue id → Vector3
@@ -16,7 +16,7 @@ var _talks := {}                         ## who → how often
 var _seen_note := false
 
 
-func _init(p: KvPractice, l: KvLane, names_: Dictionary) -> void:
+func _init(p: RefCounted, l: KvLane, names_: Dictionary) -> void:
 	practice = p
 	lane = l
 	names = names_
@@ -25,8 +25,8 @@ func _init(p: KvPractice, l: KvLane, names_: Dictionary) -> void:
 
 ## Everything nobody found yet gets its place, also again after a mistake.
 func place() -> void:
-	var q := practice.places()
-	var suspects: Array = practice.cases[practice.n].suspects
+	var q: Dictionary = practice.places()
+	var suspects: Array = practice.suspects()
 	var r := lay(q, suspects, names, lane)
 	where = r.where
 	told_by = r.told_by
@@ -65,19 +65,19 @@ static func lay(p: Dictionary, suspects: Array, names_: Dictionary, lane_: KvLan
 func ask(what: String, payload: Dictionary) -> Dictionary:
 	match what:
 		"kv_case":
-			var was := practice.n
-			var r := practice.ask(what, {"next": payload.get("next") == true})
-			if practice.n != was:
+			var next: bool = payload.get("next") == true and practice.state != "open"
+			var r: Dictionary = await practice.ask(what, {"next": next})
+			if next and r.has("ok"):
 				_talks = {}
 				_seen_note = false
 				place()
 			return r
 		"kv_case_board":
 			if payload.get("cards") is Array and payload.get("threads") is Array:
-				return practice.ask(what, payload)
+				return await practice.ask(what, payload)
 		"kv_case_accuse":
 			if payload.get("who") is String and payload.get("proofs") is Array:
-				var r := practice.ask(what, payload)
+				var r: Dictionary = await practice.ask(what, payload)
 				if practice.state == "open":
 					place()
 				return r
@@ -88,7 +88,7 @@ func ask(what: String, payload: Dictionary) -> Dictionary:
 func search(at: Vector3) -> Dictionary:
 	for id: String in where:
 		if at.distance_to(where[id]) < NEAR:
-			return _give(id)
+			return await _give(id)
 	return {}
 
 
@@ -97,7 +97,7 @@ func talk(who: String) -> Dictionary:
 	var knows := told_by.keys().filter(func(c: String) -> bool: return told_by[c] == who)
 	knows.sort()
 	if not knows.is_empty():
-		return _give(knows[0])
+		return await _give(knows[0])
 	if who == carrier and carrier != "":
 		_seen_note = true
 		return {"carries": true}
@@ -109,24 +109,26 @@ func talk(who: String) -> Dictionary:
 
 ## The note a stranger carries, after they gave it or it was taken.
 func note(who: String) -> Dictionary:
-	return _give(carried) if who == carrier and _seen_note and carried != "" else {}
+	return await _give(carried) if who == carrier and _seen_note and carried != "" else {}
 
 
 ## The watch at the open board: {past, id, clue, does, hand}, or only {past} in a case without it.
 func watch() -> Dictionary:
 	if "c0" not in practice.found:
 		return {}
-	var p := practice.places()
+	var p: Dictionary = practice.places()
 	if p.watch == "":
 		return {"past": p.past}
-	var c := practice.find(p.watch)
+	var c: Dictionary = await practice.find(p.watch)
+	if c.has("lost"):
+		return c
 	return {"past": p.past, "id": p.watch, "clue": {"id": c.id, "sense": c.sense, "text": c.text}, "does": c.watch.does, "hand": c.watch.hand} if c.has("watch") else {"past": p.past}
 
 
 func _give(id: String) -> Dictionary:
-	var c := practice.find(id)
-	if c.is_empty():
-		return {}
+	var c: Dictionary = await practice.find(id)
+	if c.is_empty() or c.has("lost"):
+		return c
 	where.erase(id)
 	told_by.erase(id)
 	if carried == id:

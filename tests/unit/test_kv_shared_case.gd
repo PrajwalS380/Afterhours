@@ -13,7 +13,7 @@ class Wire:
 			return {"lost": true}
 		g.body.global_position = walker.body.global_position
 		island.tick += 20
-		return bytes_to_var(var_to_bytes(island.case(g, what, payload)))
+		return bytes_to_var(var_to_bytes(await island.case(g, what, payload)))
 
 
 func _pair(n_case := 0) -> Array:
@@ -107,21 +107,21 @@ func test_cheating_gives_nothing() -> void:
 	i.tick = 1000
 	g.body.global_position = KvIsland.START
 	if at.distance_to(KvIsland.START) > 5.0:
-		assert_eq(i.case(g, "search", {"at": at}), {}, "not from far away")
+		assert_eq(await i.case(g, "search", {"at": at}), {}, "not from far away")
 	g.body.global_position = at + Vector3(0, -0.9, 0)
 	i.tick += 3
-	assert_eq(i.case(g, "search", {"at": at}), {}, "not many in a moment")
+	assert_eq(await i.case(g, "search", {"at": at}), {}, "not many in a moment")
 	i.tick += 20
-	assert_eq(i.case(g, "search", {"at": at + Vector3(0.9, 0, 0)}), {}, "not beside it")
+	assert_eq(await i.case(g, "search", {"at": at + Vector3(0.9, 0, 0)}), {}, "not beside it")
 	i.tick += 20
-	assert_eq(i.case(g, "note", {"who": k.carrier}), {}, "not without having met them")
+	assert_eq(await i.case(g, "note", {"who": k.carrier}), {}, "not without having met them")
 	for bad: Dictionary in [{}, {"at": 5}, {"at": Vector3(NAN, 0, 0)}, {"who": []}, {"who": "nobody"}, {"name": 7, "payload": "x"}, {"name": "kv_case_accuse", "payload": {"who": 1, "proofs": {}}}]:
 		for what: String in ["search", "talk", "note", "watch", "ask", "truth"]:
 			i.tick += 20
-			i.case(g, what, bad)
+			await i.case(g, what, bad)
 	assert_eq(k.practice.found.size(), 0, "nothing was found")
 	assert_eq(k.practice.wrong, 0, "and no try was lost")
-	var view: Dictionary = i.case(g, "ask", {"name": "kv_case", "payload": {}})
+	var view: Dictionary = await i.case(g, "ask", {"name": "kv_case", "payload": {}})
 	assert_false("truth" in view.data or "where" in str(view.data), "the view says nothing of places or the answer")
 	p[0].free()
 	i.free()
@@ -202,3 +202,94 @@ func test_the_phone_carries_a_hint_out_and_pays_nothing_for_none() -> void:
 	assert_true(o.doing.is_empty() and o.director.budget == 11, "the server had nothing: the point comes back")
 	n.free()
 	p[1].free()
+
+
+## The brain, played by its own recorded replies (server/test/kv_case_calls.test.js writes them).
+class Recorded:
+	extends RefCounted
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/kv_brain.json"))
+	var moved := false
+	var solved := false
+	var down := false
+	var asked := []
+
+	func ask(what: String, p: Dictionary) -> Dictionary:
+		await Engine.get_main_loop().process_frame
+		asked.append(what)
+		if down:
+			return {"lost": true}
+		if p.ticket != "me.sig" or p.token != NetService.match_token():
+			return {"error": "This ticket isn't valid."}
+		match what:
+			"kv_case":
+				if p.get("next", false):
+					solved = false
+					return d.next.view.duplicate(true)
+				return d.view.duplicate(true)
+			"kv_case_places":
+				return (d.next.places if "right" in asked else d.moved.places if moved else d.places).duplicate(true)
+			"kv_case_find":
+				return d.finds.get(p.clue_id, {"error": "No such clue."}).duplicate(true)
+			"kv_case_board":
+				return d.board
+			"kv_case_accuse":
+				if p.who == d.who and p.proofs == d.proofs:
+					asked.append("right")
+					return d.right
+				moved = true
+				return d.moved.reply
+		return {"error": "Unknown"}
+
+
+func test_a_real_case_from_the_brain() -> void:
+	await get_tree().process_frame
+	var i := KvIsland.new()
+	get_tree().root.add_child(i)
+	i.set_physics_process(false)
+	var b := Recorded.new()
+	i.brain = b.ask
+	var g := i._seat(0, "me.sig")
+	i.open_case(g)
+	var view: Dictionary = await i.case(g, "ask", {"name": "kv_case", "payload": {}})      # asked before the case is there: it waits
+	assert_true(g.keeper.practice is KvBrainCase and view.data.suspects.size() == 4, "from the brain")
+	assert_false("where" in str(view) or "truth" in str(view), "no place and no answer")
+	var k := g.keeper
+	assert_eq(k.where.size() + k.told_by.size() + (1 if k.carrier != "" else 0) + (1 if b.d.places.watch != "" else 0), 9, "every clue lies somewhere")
+	var before := k.where.duplicate()
+	await k.ask("kv_case_accuse", {"who": b.d.who, "proofs": []})
+	assert_true(k.where != before, "after a mistake things lie elsewhere")
+	b.down = true
+	assert_eq(await k.search(k.where["c0"]), {"lost": true}, "the line to the brain is cut: said, not 'only dust'")
+	b.down = false
+	for id: String in k.where.keys():
+		assert_eq((await k.search(k.where[id])).clue.id, id, "found " + id)
+	var w := await k.watch()
+	assert_true(w.has("hand") and w.clue.text != "", "the watch shows the hand")
+	assert_true((await k.ask("kv_case_board", {"version": 0, "cards": [], "threads": []})).ok, "the wall")
+	var r := await k.ask("kv_case_accuse", {"who": b.d.who, "proofs": b.d.proofs})
+	assert_eq([r.data.result, k.practice.state], ["right", "solved"], "solved")
+	r = await k.ask("kv_case", {"next": true})
+	assert_eq([r.data.suspects, k.practice.state], [b.d.next.view.suspects, "open"], "the next one")
+	assert_true(k.where.has("c0"), "with its own places")
+	i.free()
+
+
+func test_without_an_answer_there_is_still_a_night() -> void:
+	await get_tree().process_frame
+	var i := KvIsland.new()
+	get_tree().root.add_child(i)
+	i.set_physics_process(false)
+	var b := Recorded.new()
+	i.brain = b.ask
+	var forged := i._seat(0, "me.fake")
+	await i.open_case(forged)
+	assert_true(forged.keeper.practice is KvPractice, "a false ticket gets a practice case")
+	b.down = true
+	var g := i._seat(0, "me.sig")
+	await i.open_case(g)
+	assert_true(g.keeper.practice is KvPractice, "and so does everybody when the brain sleeps")
+	var gone := i._seat(0, "me.sig")
+	i.open_case(gone)
+	i._leave(gone)
+	assert_eq(await i.case(gone, "ask", {"name": "kv_case", "payload": {}}), {"lost": true}, "left while waiting")
+	i.free()

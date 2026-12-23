@@ -44,6 +44,7 @@ func _ready() -> void:
 		link.walker = walker
 		link.ground = walker._ground
 		add_child(link)
+	NetService.match_ticket = str(a.get("ticket", ""))
 	NetService.connect_to_server(str(a.get("host", "127.0.0.1")), int(a.get("port", 7795)), str(a.get("token", "")), NetService.cert_from_args(a))
 	get_tree().create_timer(_seconds).timeout.connect(_end)
 
@@ -81,5 +82,8 @@ func _end() -> void:
 	if whole:                                   # the case came from the server, and no place with it
 		var c := whole.case
 		ok = ok and c.link == link and c.book.suspects.size() == 4 and c.book.state == "open" and c.where.is_empty()
+		if NetService.match_ticket != "":                             # the very people of the brain's case
+			var said: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/kv_brain.json"))
+			ok = ok and str(c.book.suspects.map(func(s: Dictionary) -> String: return s.id)) == str(said.view.suspects.map(func(s: Dictionary) -> String: return s.id))
 	print("KV PHONE %s %s: %.0f s, %d snapshots, walked %.0f m, %d corrections (mean %.2f m, worst %.2f m), saw %d people at once, %.1f kB/s in, minute %.2f" % [_name, "PASS" if ok else "FAIL", _t, link.snapshots, _way, link.corrections, mean, link.worst, _most_here, _bytes / 1000.0 / maxf(_t, 1.0), link.minute])
 	get_tree().quit(0 if ok else 1)
