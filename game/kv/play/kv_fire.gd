@@ -229,6 +229,7 @@ func _build() -> void:
 	_light.light_color = Color(1.0, 0.56, 0.22)
 	_light.omni_range = 7.5
 	_light.shadow_enabled = false
+	_light.add_to_group("kv_scene_light")
 	add_child(_light)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
