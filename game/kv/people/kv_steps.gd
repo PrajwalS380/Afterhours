@@ -41,8 +41,7 @@ const TREAD_MISS := 0.035                ## m of difference under heel and ball 
 signal stepped(foot: int, spot: Vector3, weight: float)
 
 ## (point near the ground) → {"y": height, "n": normal} or {} where there is no ground within reach.
-var ground := func(p: Vector3) -> Dictionary:
-	return {"y": pos.y, "n": Vector3.UP}
+var ground := Callable()                 ## none: level ground at the height of the body
 var hip_out := 0.105                     ## half the distance between the feet when standing
 var heel := 0.065                        ## m behind the ankle
 var ball := 0.13                         ## m before the ankle
@@ -183,7 +182,7 @@ func _on_stairs() -> bool:
 	var last := {}
 	var edges := 0
 	for d: float in [-0.35, -0.21, -0.07, 0.07, 0.21, 0.35, 0.49]:
-		var g: Dictionary = ground.call(pos + way * d)
+		var g: Dictionary = _ground(pos + way * d)
 		if g.is_empty():
 			continue
 		if not last.is_empty() and (g.n as Vector3).y > 0.97 and absf(float(g.y) - float(last.y)) > 0.09:
@@ -210,11 +209,11 @@ func _choose(f: Foot, want: Vector3, facing: float) -> void:
 	var best_miss := INF
 	for d: float in [0.0, 0.06, -0.06, 0.12, -0.12, 0.17]:
 		var p := want + way * d
-		var g: Dictionary = ground.call(p)
+		var g: Dictionary = _ground(p)
 		if g.is_empty():
 			continue
-		var a: Dictionary = ground.call(p + fw * ball)
-		var b: Dictionary = ground.call(p - fw * heel)
+		var a: Dictionary = _ground(p + fw * ball)
+		var b: Dictionary = _ground(p - fw * heel)
 		var n: Vector3 = g.n if (g.n as Vector3).y > 0.1 else Vector3.UP      # a ray that began inside a wall has no normal
 		var tilt := -(n.x * fw.x + n.z * fw.z) / maxf(n.y, 0.3)
 		var miss := 0.0
@@ -232,7 +231,7 @@ func _choose(f: Foot, want: Vector3, facing: float) -> void:
 	f.over = -INF
 	if not f.planted:
 		for u: float in [0.3, 0.5, 0.7]:
-			var g: Dictionary = ground.call(f.from.lerp(f.to, u))
+			var g: Dictionary = _ground(f.from.lerp(f.to, u))
 			if not g.is_empty() and g.y > minf(f.from.y, f.to.y) + 0.02:
 				f.over = maxf(f.over, g.y)
 
@@ -256,3 +255,7 @@ static func along(table: Array, x: float) -> float:
 		if x <= table[i + 1][0]:
 			return lerpf(table[i][1], table[i + 1][1], clampf(inverse_lerp(table[i][0], table[i + 1][0], x), 0.0, 1.0))
 	return table[-1][1]
+
+
+func _ground(p: Vector3) -> Dictionary:
+	return ground.call(p) if ground.is_valid() else {"y": pos.y, "n": Vector3.UP}

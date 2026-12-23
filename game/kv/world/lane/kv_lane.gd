@@ -13,6 +13,7 @@ var plan: KvLanePlan
 var marks: KvMarks
 var solid := true                      ## with bodies to walk on
 var lamps := true
+var lamp_nodes: Array[OmniLight3D] = []
 
 
 func _ready() -> void:
@@ -42,6 +43,7 @@ func _show(group: String, list: Array) -> void:
 	st.set_smooth_group(-1)
 	var body := StaticBody3D.new()
 	body.name = group
+	body.set_meta("blocks", list)                 # shape number → block, for steps and bullets
 	body.collision_layer = 1 | 1 << (KvWalker.FEET_LAYER - 1)      # bodies and feet; ramps are for bodies only
 	for b: KvLanePlan.Block in list:
 		var c := b.corners()                          # 0–7: four corners, each bottom and top
@@ -136,6 +138,7 @@ func _lamps() -> void:
 		o.light_energy = 1.6
 		o.position = Vector3(l.x, plan.street(l.x) + 3.0, -1.2 if l.side == "N" else 1.2)
 		add_child(o)
+		lamp_nodes.append(o)
 
 
 ## A soft, even light in which every size can be judged.
