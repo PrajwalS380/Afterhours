@@ -106,12 +106,49 @@ func test_nothing_stands_where_people_sit_at_the_fire() -> void:
 	await _open(true)
 	assert_true(Vector2(KvCourt.FIRE.x, KvCourt.FIRE.z).distance_to(KvFire.AT) < 0.01, "crates turn to the real fire")
 	var v: PackedVector3Array = _lane.court.place.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	for at: Array in [[KvFire.AT, 0.55], [KvFire.FARID, 0.42], [KvSleeper.SEAT, 0.42], [KvFire.GLASS, 0.15]]:
+	for at: Array in [[KvFire.FARID, 0.42], [KvSleeper.SEAT, 0.42], [KvFire.GLASS, 0.15]]:
 		for p in v:
 			assert_true(Vector2(p.x, p.z).distance_to(at[0]) > at[1], "%s stands %.2f m from %s" % [p, Vector2(p.x, p.z).distance_to(at[0]), at[0]])
 	_lane.court.look_from(Vector3(24, 4.6, -15))
-	assert_eq(_draws(_lane.court), 2)
+	assert_eq(_draws(_lane.court), 3)
 	_lane.free()
+
+
+func test_the_fire_stands_still_at_3_17_and_can_go_out() -> void:
+	await _open(true)
+	var court := _lane.court
+	var l: Dictionary = _lane.lights._by["lane/lamp/%d" % KvCourt.LAMP]
+	assert_eq(l.kind, "fire")
+	assert_true(Vector2(l.at.x - KvCourt.FIRE.x, l.at.z - KvCourt.FIRE.z).length() < 0.05)
+	var m := court.flames.material_override as ShaderMaterial
+	court.look_from(Vector3(24, 4.6, -15))
+	_lane.lights.step(0.1, Vector3(24, 4.6, -15))
+	court._process(0.1)
+	var before: float = m.get_shader_parameter("t")
+	_lane.line.still = true
+	for i in 20:
+		_lane.lights.step(0.1, Vector3(24, 4.6, -15))
+	court._process(0.1)
+	assert_eq(m.get_shader_parameter("t"), before)
+	_lane.line.still = false
+	_lane.lights.dim("lane/lamp/21", 0.0)
+	_lane.lights.step(0.2, Vector3(24, 4.6, -15))
+	court._process(0.1)
+	assert_eq(m.get_shader_parameter("burns"), 0.0)
+	_lane.free()
+
+
+func test_only_one_fire_burns_in_the_court() -> void:
+	await _open()
+	_lane.free()
+	var n := KvNight.new()
+	n.case.book.file = "user://test_kv_court.json"
+	(Engine.get_main_loop() as SceneTree).root.add_child(n)
+	await (Engine.get_main_loop() as SceneTree).physics_frame
+	assert_eq(n.fire.find_children("*", "OmniLight3D", true, false).size(), 0, "lamp 21 shines, and nothing else")
+	assert_true(get_tree().get_nodes_in_group("kv_fire").has(n.fire), "KvFire warms")
+	assert_true(n.fire._steam.position.distance_to(KvCourt.SPOUT) < 0.01)
+	n.free()
 
 
 func test_one_can_stand_below_the_tarpaulin() -> void:

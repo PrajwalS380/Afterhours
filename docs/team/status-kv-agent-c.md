@@ -20,7 +20,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-11 House maker: middle and far versions, hiding blocks | joined by the Lead (D-1742). **Open: the time on a phone** | `renders/K-11.webp`: the grey lane with 14 real houses as Low (left) and Middle draw it; below it finer (left) against simpler (right); the last one is caught in the middle of a change | On Low the furniture only appears 4 m from a house, small things at 2 m. In a big lit shop you can see that |
 | K-12 The fourteen houses | in review. **Open: 10 of 14 works named by somebody who doesn't know the plan; the time on a phone** | `renders/K-12.webp`: the real night lane at Middle; last row: the clock shop, the tea stall, your room 3-A | The big upper rooms of the six houses are bare: one bed on an empty floor. And three houses are still over 35,000 triangles in full detail: N3 and S3 with 38,000, N8 with 44,000 |
 | K-19 Far city | built by the Lead (D-1722) | | |
-| K-20 Back court, stall, clocks | in review. **Open: the time on a phone** | `renders/K-20.webp`: the court, the stall and the stair hall, before and after; Farid with his hands at the fire, the clock at 3:16 | You can walk through the crates, and flames don't stand still at 3:17 yet |
+| K-20 Back court, stall, clocks | in review. **Open: the time on a phone** | `renders/K-20.webp`: the court, the stall and the stair hall, before and after; Farid with his hands at the fire, the clock at 3:16 | You can walk through the crates and the fire |
 | K-21 Flood | in review. **Open: the time on a phone** | `renders/K-21.webp`: before, at 3.2 m, after, and at 3.2 m on Low | People don't know about the water yet: they walk through it as if it were a dry street, and floating things pass through your legs |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
@@ -334,18 +334,17 @@ All three are built in code while loading, only in the dressed lane.
 |---|---|
 | Sixty clocks | `lane.clocks`. All follow `lane.line.minute`: minute 0 is 2:50, minute 27 is 3:17, and in that minute they stand by themselves. `stop(i)`, `go(i)`, `stop_all(but)`, `set_to(i, hour, minute)`, `shows(i)`, `nearest(eye)`, `place(i)` |
 | The wrong one | `lane.clocks.wrong`: second board of the shop's shelf, left, on his lunch tin. It stands at 3:16 |
-| Farid's court | `lane.court`: tarpaulin, bamboo, crates, dry wood. The fire itself is your `KvFire` (D-1767); mine is taken out, as you asked. A test keeps crates away from where Farid, the sleeper and the glass are |
+| Farid's fire | One fire, at your place (23.9, -13.05). `lane.court` draws the hearth, the kettle on three rods, embers, flames, tarpaulin, crates: 3 draws. The light is `lane/lamp/21`: `lane.lights.dim("lane/lamp/21", 0.0, 2.0)` puts it out. Your `KvFire` keeps tea, warmth, steam (now at the kettle's spout), sparks, sounds, lanterns. A test keeps crates away from where Farid, the sleeper and the glass are |
 | Two crates | marks `lane/seat/2` and `lane/seat/3`, both look at the fire |
 | Telephone box | `lane.telephone`: `lift(true)` takes the handset off (draw `KvTelephone.handset_mesh()` in the hand), `ring(seconds)` makes it tremble |
 
 - 60 clocks cost **2 draws** (the ticket allows 4): one for the cases, one for dials, hands and pendulums. The hands are drawn in the shader, so stopping one costs nothing.
-- The court costs 2 draws, the telephone 2, only while you can see them.
+- The court costs 3 draws, the telephone 2, only while you can see them. Before, the fire alone was some 34 single pieces.
 - House N6 was made again by the house maker without its baked clocks (`"alive"` in `lane_houses.json`). Everything else in it is the same.
 - The clue place `N3/spot/2` moved 80 cm, onto the shelf of the telephone box. It hung in the air before. No other mark or block moved.
 
 **Asks for the Lead (K-20):**
-- Your `KvFire` draws bricks, wood, 16 embers and more one by one: about 34 draws when near. I have a version of the same look in one draw. If you want it, tell me and I put it below your play.
-- `KvFire` flickers by the phone's own time, so its flames, light and sparks go on at 3:17. Chapter 49 wants them to stand. See K-22.
+- `KvFire._own_look()` is what the fire looked like before. The night never uses it now, because its lane always has a court. Delete it if you like.
 - Crates have no bodies, because your chase runs right through the court at z = -12. If they shall stop people, the way of the chase has to go round them.
 - Sounds: 60 clocks, the bell.
 - An old telephone also hangs in Farid's stall (K-12). I left it. Say if the lane shall have only one.
