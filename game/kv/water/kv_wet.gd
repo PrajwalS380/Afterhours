@@ -144,8 +144,7 @@ func deep(p: Vector3) -> float:
 	var c := Vector2i(((Vector2(p.x, p.z) - FROM) / KvGroundWater.CELL).floor())
 	if c.x < 0 or c.y < 0 or c.x >= _map.get_width() or c.y >= _map.get_height():
 		return 0.0
-	var at := _map.get_pixelv(c).r
-	return maxf(filled - at, 0.0) * 0.04 if at < 0.997 else 0.0
+	return maxf(filled - _map.get_pixelv(c).r / KvGroundWater.TEN, 0.0) * 0.05
 
 
 func _drain_mesh(plan: KvLanePlan) -> ArrayMesh:

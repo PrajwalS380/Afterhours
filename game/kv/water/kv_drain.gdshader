@@ -11,6 +11,13 @@ void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+// x, y: slopes. z: threads of froth, drawn out by the stream and torn where it folds.
+vec3 stream(highp float a, float wide) {
+	return vec3(sin(a * 14.0 + sin(wide * 0.9) * 1.4) * 0.14 + sin(a * 37.0 + wide * 0.6) * 0.12,
+		sin(a * 9.0 + wide * 0.8) * 0.16 + sin(a * 51.0 - wide * 0.9) * 0.09,
+		sin(wide * 0.75 + sin(a * 3.1) * 1.8) * 0.5 + sin(wide * 1.7 - sin(a * 7.3 + 1.0) * 2.2) * 0.35 + sin(a * 11.7 + wide * 0.3) * 0.35);
+}
+
 void fragment() {
 	if (high < 0.002) {
 		discard;
@@ -19,27 +26,31 @@ void fragment() {
 	highp float t = water_clock;
 	float across = UV.x;                                               // 0 to 1 over the drain
 	float mid = 1.0 - pow(abs(across * 2.0 - 1.0), 3.0);               // slower along the walls
-	highp float along = xz.x + t * (0.9 + 0.7 * mid);                  // it runs to the harbour, −x
-	float wide = xz.y * 40.0;
-	vec2 s = vec2(0.0);
-	s.x += sin(along * 14.0 + sin(wide * 0.9) * 1.4) * 0.09 + sin(along * 37.0 + wide * 1.7) * 0.07;
-	s.y += sin(along * 9.0 + wide * 2.3) * 0.10 + sin(along * 51.0 - wide * 3.1) * 0.05;
+	float wide = (xz.y - 1.5) * 40.0;
+	// Two streams, quick and slow, each with one speed over the whole width. One stream with a changing speed would be
+	// drawn out into finer and finer lines the longer the night lasts.
+	highp float along = xz.x + t * 1.6;                                // it runs to the harbour, −x
+	vec3 quick = stream(along, wide);
+	vec3 slow = stream(xz.x * 1.1 + 4.0 + t * 0.9, -wide);
+	vec3 both = mix(slow, quick, smoothstep(0.25, 0.85, mid));
+	vec2 s = both.xy;
 	// every few stones something sticks out: the water folds behind it and stays there
 	float stone = fract(sin(floor(xz.x / 0.62) * 91.7) * 4375.5);
 	float behind = fract(xz.x / 0.62) - stone * 0.7;
 	float fold = step(0.45, stone) * exp(-behind * behind * 60.0) * mid;
-	s += vec2(sin(xz.x * 63.0 + t * 1.5), sin(wide * 5.0 + t * 2.0)) * fold * 0.22;
-	float foam = smoothstep(0.62, 0.95, fold * (0.6 + 0.5 * sin(along * 33.0 + wide * 4.0)));
+	s += vec2(sin(xz.x * 63.0 + t * 1.5), sin(wide * 1.5 + t * 2.0)) * fold * 0.22;
+	float foam = smoothstep(0.62, 0.95, fold * (0.6 + 0.5 * sin(along * 33.0 + wide * 1.1)));
 	foam = max(foam, smoothstep(0.9, 1.0, abs(across * 2.0 - 1.0)) * 0.35 * smoothstep(0.2, 1.0, sin(along * 11.0)));
+	foam = max(foam, smoothstep(0.45, 0.95, both.z) * 0.85);
 	vec3 up = normalize(vec3(-s.x, 1.0, -s.y));
-	ALBEDO = mix(vec3(0.040, 0.031, 0.021), vec3(0.30, 0.28, 0.24), foam * 0.6);
+	ALBEDO = mix(vec3(0.150, 0.118, 0.078), vec3(0.60, 0.56, 0.48), foam * 0.8);
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.0;                                                    // mirrored() does it
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
-	EMISSION = mirrored(place, normalize(CAMERA_POSITION_WORLD - place), up, 0.16, 1.0 - foam * 0.7);
+	EMISSION = ALBEDO * lit_flat(place) * mix(0.25, 0.6, clamp(high / 0.12, 0.0, 1.0)) * (1.0 + s.x * 1.5 + s.y) + mirrored(place, normalize(CAMERA_POSITION_WORLD - place), up, 0.16, 1.0 - foam * 0.7);
 	kv_shine = 1.0;
 }
 
-void light() {
-	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * LIGHT_COLOR * ATTENUATION / PI;
+void light() {                                                       // lit_flat() did it: the mesh is as long as the lane
+	DIFFUSE_LIGHT += vec3(0.0);
 }

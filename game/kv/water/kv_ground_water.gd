@@ -2,7 +2,7 @@ class_name KvGroundWater
 extends RefCounted
 ## Where rain stands and runs in a lane (K-15), worked out from the shape of the ground: hollows between settled stones, two
 ## cart ruts, the drain. Made once by tools (tests/tools/kv_water_make.tscn), read by the game as a small picture:
-##   red    when this point floods: 0 at once, 254 after ten minutes of the heaviest rain, 255 never
+##   red    when this point floods: 0 at once, 200 after ten minutes of the heaviest rain, more: never, but near the shore
 ##   green  how much water runs over it
 ##   blue, alpha   which way it runs, x and z
 
@@ -15,7 +15,7 @@ const RUNS := 0.9                        ## the rest stays in joints
 const DRAIN := Vector2(0.35, 0.30)       ## width, depth
 const ROUGH := 0.015
 const LAID := ["street", "back court", "pump court", "Crab Alley", "behind the court", "court step", "behind N6 to N8", "behind the south side", "tram street"]
-const NEVER := 255
+const TEN := 200.0 / 255.0               ## red at ten minutes
 
 var from := Vector2.ZERO
 var size := Vector2i.ZERO
@@ -36,8 +36,8 @@ static func of(plan: KvLanePlan) -> KvGroundWater:
 
 ## What the feet of a century did to the stones, in metres. No stone is moved: only the water knows it.
 static func hollow(noise: FastNoiseLite, x: float, z: float) -> float:
-	var lane := 1.9 if absf(z) < KvLanePlan.HALF and x < 103.0 else 1.0       # more feet and wheels than in the courts
-	var h := noise.get_noise_2d(x * 0.8, z) * 0.034 * lane + noise.get_noise_2d(x * 3.1 + 90.0, z * 3.1) * 0.010
+	var lane := 3.4 if absf(z) < KvLanePlan.HALF and x < 103.0 else 1.0       # more feet and wheels than in the courts
+	var h := noise.get_noise_2d(x * (0.8 if lane == 1.0 else 0.62), z * (1.0 if lane == 1.0 else 0.8)) * 0.034 * lane + noise.get_noise_2d(x * 3.1 + 90.0, z * 3.1) * 0.010
 	for rut: float in [-0.62, 0.42]:                     # carts have one track: 1.04 m
 		var d := (z - rut - noise.get_noise_2d(x * 0.3, rut * 50.0) * 0.12) / 0.075
 		h -= 0.011 * exp(-d * d)
@@ -193,12 +193,31 @@ func picture() -> Image:
 	var d := PackedByteArray()
 	d.resize(size.x * size.y * 4)
 	var way := _ways()
+	var shore := _shores()
 	for k in ground.size():
-		d[k * 4] = NEVER if when[k] == INF else clampi(roundi(when[k] / MINUTES * 254.0), 0, 254)
+		d[k * 4] = clampi(roundi(shore[k] * TEN * 255.0), 0, 255)
 		d[k * 4 + 1] = clampi(roundi(log(1.0 + area[k]) / log(200.0) * 31.0) * 8, 0, 255)      # coarse: the file stays small
 		d[k * 4 + 2] = clampi(roundi(way[k].x * 8.0) * 15 + 128, 0, 255)
 		d[k * 4 + 3] = clampi(roundi(way[k].y * 8.0) * 15 + 128, 0, 255)
 	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, d)
+
+
+## Times with round shores. Where no water stands the numbers go on rising, so that the line between can run anywhere.
+func _shores() -> PackedFloat32Array:
+	var a := PackedFloat32Array()
+	a.resize(ground.size())
+	for k in ground.size():
+		a[k] = 1.6 if when[k] == INF else when[k] / MINUTES
+	for turn in 2:
+		var b := a.duplicate()
+		for j in range(1, size.y - 1):
+			for i in range(1, size.x - 1):
+				var k := j * size.x + i
+				var sum := a[k] * 4.0 + (a[k - 1] + a[k + 1] + a[k - size.x] + a[k + size.x]) * 2.0
+				sum += a[k - size.x - 1] + a[k - size.x + 1] + a[k + size.x - 1] + a[k + size.x + 1]
+				b[k] = sum / 16.0
+		a = b
+	return a
 
 
 ## The way of the water, evened out over the cells around, or it would only know eight directions.

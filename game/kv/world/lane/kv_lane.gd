@@ -9,6 +9,8 @@ const ENTER := Color(0.72, 0.6, 0.46)
 const FRONT := Color(0.46, 0.55, 0.62)
 const WARM := Color(1.0, 0.8, 0.5)
 
+const PIECE := 8                       ## metres of ground in one mesh: the engine gives each mesh only 8 lamps
+
 var plan: KvLanePlan
 var marks: KvMarks
 var solid := true                      ## with bodies to walk on
@@ -38,18 +40,12 @@ func _ready() -> void:
 
 
 func _show(group: String, list: Array) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
 	var body := StaticBody3D.new()
 	body.name = group
 	body.set_meta("blocks", list)                 # shape number → block, for steps and bullets
 	body.collision_layer = 1 | 1 << (KvWalker.FEET_LAYER - 1)      # bodies and feet; ramps are for bodies only
 	for b: KvLanePlan.Block in list:
-		var c := b.corners()                          # 0–7: four corners, each bottom and top
-		for f: Array in [[1, 3, 5, 7], [6, 4, 2, 0], [0, 2, 3, 1], [2, 4, 5, 3], [4, 6, 7, 5], [6, 0, 1, 7]]:
-			for i: int in [0, 1, 2, 0, 2, 3]:
-				st.add_vertex(c[f[i]])
+		var c := b.corners()
 		if solid:
 			var s := CollisionShape3D.new()
 			if b.leans():
@@ -62,15 +58,51 @@ func _show(group: String, list: Array) -> void:
 				s.shape = box
 				s.position = (b.lo + b.hi) * 0.5
 			body.add_child(s)
-	st.generate_normals()
-	var m := MeshInstance3D.new()
-	m.mesh = st.commit()
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://game/kv/world/lane/kv_lane_grey.gdshader")
 	mat.set_shader_parameter("colour", COLOURS.get(group, ENTER if plan.plot(group).get("enter", false) else FRONT))
-	m.material_override = mat
-	body.add_child(m)
+	for x in range(-24, 136, PIECE) if group == "ground" else [0]:
+		var part := list
+		if group == "ground":
+			part = list.map(func(b: KvLanePlan.Block) -> KvLanePlan.Block: return _cut(b, x, x + PIECE)).filter(func(b: KvLanePlan.Block) -> bool: return b != null)
+		if part.is_empty():
+			continue
+		var m := MeshInstance3D.new()
+		m.mesh = _mesh(part)
+		m.material_override = mat
+		m.set_meta("group", group)
+		body.add_child(m)
 	add_child(body)
+
+
+static func _mesh(list: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for b: KvLanePlan.Block in list:
+		var c := b.corners()                          # 0–7: four corners, each bottom and top
+		for f: Array in [[1, 3, 5, 7], [6, 4, 2, 0], [0, 2, 3, 1], [2, 4, 5, 3], [4, 6, 7, 5], [6, 0, 1, 7]]:
+			for i: int in [0, 1, 2, 0, 2, 3]:
+				st.add_vertex(c[f[i]])
+	st.generate_normals()
+	return st.commit()
+
+
+## The part of a block between two x. Null: nothing of it lies there.
+static func _cut(b: KvLanePlan.Block, x0: float, x1: float) -> KvLanePlan.Block:
+	var lo := maxf(b.lo.x, x0)
+	var hi := minf(b.hi.x, x1)
+	if hi - lo < 0.001:
+		return null
+	var c := KvLanePlan.Block.new()
+	c.name = b.name
+	c.group = b.group
+	c.dx = b.dx
+	c.dz = b.dz
+	c.flat = b.flat
+	c.lo = Vector3(lo, b.bottom(lo, b.lo.z), b.lo.z)
+	c.hi = Vector3(hi, b.top(lo, b.lo.z), b.hi.z)
+	return c
 
 
 ## Bodies slide up a stair on these, feet never see them.

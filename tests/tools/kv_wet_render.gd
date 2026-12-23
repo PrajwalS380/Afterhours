@@ -6,7 +6,7 @@ const VIEWS := {
 	"street": [Vector3(27.0, 4.75, 0.2), Vector3(37.0, 3.6, -0.1), 62.0],
 	"low": [Vector3(29.5, 3.55, 0.3), Vector3(36.0, 3.15, -0.1), 60.0],
 	"down": [Vector3(66.0, 5.7, 0.4), Vector3(52.0, 3.6, 0.0), 62.0],
-	"drain": [Vector3(31.2, 4.1, 0.55), Vector3(33.4, 2.95, 1.45), 55.0],
+	"drain": [Vector3(29.6, 3.75, 0.7), Vector3(28.3, 2.75, 1.42), 50.0],
 	"court": [Vector3(41.0, 5.1, -2.0), Vector3(48.0, 3.4, -7.5), 68.0],
 	"above": [Vector3(30.0, 11.5, 0.2), Vector3(34.0, 3.2, -0.1), 60.0],
 }
@@ -77,8 +77,10 @@ func _ready() -> void:
 func _skins() -> void:
 	var n := 0
 	for i in lane.find_children("*", "MeshInstance3D", true, false):
-		if i.mesh is ArrayMesh:
-			i.material_override = (KvSurfaces.material("slab", true) if "--plain" in OS.get_cmdline_user_args() else wet.ground("slab")) if n == 0 else KvSurfaces.material(SKINS[n % SKINS.size()], true)
+		if i.get_meta("group", "") == "ground":
+			i.material_override = KvSurfaces.material("slab", true) if "--plain" in OS.get_cmdline_user_args() else wet.ground("slab")
+		elif i.mesh is ArrayMesh:
+			i.material_override = KvSurfaces.material(SKINS[n % SKINS.size()], true)
 			n += 1
 
 

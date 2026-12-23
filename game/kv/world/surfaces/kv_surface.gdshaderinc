@@ -124,8 +124,8 @@ void fragment() {
 	stand *= step(0.7, w);
 #ifdef KV_WATER
 	vec4 lie = water_at(place.xz);
-	float ragged = (f.b - 0.45) * 0.10 + (g.b - 0.5) * 0.03;          // water goes round the higher stones first
-	stand = up * smoothstep(0.0, 0.035, filled - lie.r - max(ragged, -lie.r * 0.5) - 0.004) * step(0.001, filled) * step(lie.r, 0.996);
+	float ragged = (f.b - 0.45) * 0.22 + (g.b - 0.5) * 0.05 + (texture(grain_tex, place.xz * 0.9).b - 0.5) * 0.10;          // water goes round the higher stones first
+	stand = up * smoothstep(0.0, 0.05, filled - lie.r * 1.275 - ragged) * smoothstep(0.02, 0.1, filled);
 	float runs = up * running * smoothstep(0.30, 0.72, lie.g + (0.5 - f.b) * 0.22);
 	damp = max(damp, max(stand, runs));
 	film = max(film, max(stand, runs));
@@ -162,7 +162,7 @@ void fragment() {
 	if (kv_shine > 0.01) {
 		vec3 up_view = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		vec3 tilt = normalize((INV_VIEW_MATRIX * vec4(up_view, 0.0)).xyz + vec3(slope.x, 0.0, -slope.y) * mix(0.5, 1.0, stand));
-		EMISSION += mirrored(place, normalize(CAMERA_POSITION_WORLD - place), tilt, ROUGHNESS, mix(0.55, 1.0, stand)) * kv_shine;
+		EMISSION += mirrored(place, normalize(CAMERA_POSITION_WORLD - place), tilt, mix(max(ROUGHNESS * 1.45, 0.30), 0.2, stand), mix(0.7, 1.0, stand)) * kv_shine;
 	}
 #endif
 #ifdef KV_STORED

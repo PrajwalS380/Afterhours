@@ -8,6 +8,7 @@ uniform highp float water_clock = 0.0;                                 // stands
 uniform highp vec4 lamp_at[8];                                         // w: reach
 uniform vec4 lamp_light[8];
 uniform int lamps = 0;
+uniform float lamp_power = 1.6;                                        // light_energy of the lamps
 uniform vec4 people[6];                                                // x, z, height, 1 = somebody is there
 uniform bool walls = true;                                             // houses in the mirror. Off on weak phones
 uniform float half_lane = 1.6;
@@ -20,6 +21,38 @@ vec4 water_at(vec2 xz) {
 		return vec4(1.0, 0.0, 0.5, 0.5);
 	}
 	return texture(water_tex, uv);
+}
+
+float throw_(highp vec2 p) {
+	highp vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+// Each square gets one drop at a time, at its own place. A ring runs out from it and dies.
+vec2 rings_at(highp vec2 xz, float size, float each_s, float seed_) {
+	highp vec2 cell = floor(xz / size);
+	highp float t = water_clock * each_s + throw_(cell + seed_) * 9.0;
+	highp float turn = floor(t);
+	float age = t - turn;
+	vec2 middle = vec2(throw_(cell + turn * 0.37 + seed_), throw_(cell.yx - turn * 0.61 + seed_)) * 0.4 + 0.3;
+	vec2 to = (xz / size - cell - middle);
+	float r = length(to);
+	float ring = (r - age * 0.42) * 26.0;
+	return to / max(r, 0.01) * sin(ring) * exp(-ring * ring * 0.10) * (1.0 - age) * 0.30 * smoothstep(0.5, 0.38, max(abs(xz.x / size - cell.x - 0.5), abs(xz.y / size - cell.y - 0.5)));
+}
+
+// What lamps give a flat, dull thing here, as the engine does it. For meshes so long that the engine would leave out lamps.
+vec3 lit_flat(highp vec3 at) {
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < lamps; i++) {
+		vec3 way = lamp_at[i].xyz - at;
+		float d = length(way);
+		float q = d / lamp_at[i].w;
+		float edge = max(1.0 - q * q * q * q, 0.0);
+		sum += lamp_light[i].rgb * lamp_power * edge * edge / max(d, 0.1) * max(way.y / d, 0.0);
+	}
+	return sum;
 }
 
 // Slopes of the water: ripples that go with the stream, and nearly nothing on a puddle.
@@ -36,7 +69,8 @@ vec2 waves_at(vec2 xz, vec2 way, float runs, float stand) {
 		sum += (w * (a * 0.10 + b * 0.09) + side * sin(across * 90.0 + a * 2.0) * 0.10) * runs;
 	}
 	if (stand > 0.01) {
-		sum += vec2(sin(xz.x * 31.0 + water_clock * 5.0 + sin(xz.y * 17.0)), sin(xz.y * 27.0 - water_clock * 4.3 + sin(xz.x * 21.0))) * 0.006 * stand;
+		vec2 calm = vec2(sin(xz.x * 11.0 + water_clock * 1.9 + sin(xz.y * 7.0)), sin(xz.y * 9.0 - water_clock * 1.6 + sin(xz.x * 8.0))) * 0.004;
+		sum += (calm + (rings_at(xz, 0.21, 1.9, 3.0) + rings_at(xz + 7.3, 0.13, 2.7, 8.0)) * smoothstep(0.0, 0.5, running)) * stand;
 	}
 	return vec2(sum.x, -sum.y);
 }
@@ -44,7 +78,7 @@ vec2 waves_at(vec2 xz, vec2 way, float runs, float stand) {
 // What wet ground shows: for each lamp near you its own long streak, the lit walls of the lane, and the sky between them.
 vec3 mirrored(highp vec3 at, vec3 to_eye, vec3 up, float rough, float clean) {
 	float nv = max(dot(up, to_eye), 0.02);
-	float back = 0.02 + 0.98 * pow(1.0 - nv, 5.0);                     // seen flat, water is a mirror
+	float back = 0.03 + 0.97 * pow(1.0 - nv, 4.0);                     // seen flat, water is a mirror
 	vec3 ray = reflect(-to_eye, up);
 	ray.y = max(ray.y, 0.02);
 	float a = max(rough * rough, 0.0025);
@@ -78,13 +112,13 @@ vec3 mirrored(highp vec3 at, vec3 to_eye, vec3 up, float rough, float clean) {
 			vec2 o = people[p].xy - at.xz;
 			float t = clamp(dot(o, way.xz) / max(dot(way.xz, way.xz), 0.01), 0.0, 1.0);
 			float beside = length(o - way.xz * t);
-			shine *= 1.0 - (1.0 - smoothstep(0.17, 0.27, beside)) * step(way.y * t, people[p].z) * step(0.001, t);
+			shine *= 1.0 - (1.0 - smoothstep(0.17, 0.27, beside)) * (1.0 - smoothstep(people[p].z - 0.45, people[p].z + 0.05, way.y * t)) * step(0.001, t);
 		}
-		sum += lamp_light[i].rgb * shine * edge * max(l.y, 0.0) * 14.0;
+		sum += lamp_light[i].rgb * shine * edge * max(l.y, 0.0) * 34.0;
 		if (high < 9.0) {
 			vec3 w = lamp_at[i].xyz - hit;
 			float w2 = dot(w, w);
-			wall += lamp_light[i].rgb * edge * 0.11 * (0.35 + 0.65 * abs(w.z) / sqrt(w2 + 0.01)) / (0.5 + w2);
+			wall += lamp_light[i].rgb * edge * 1.1 * (0.35 + 0.65 * abs(w.z) / sqrt(w2 + 0.01)) / (0.5 + w2);
 		}
 	}
 	vec3 around = mix(sky_glow, wall + sky_glow * 0.12, 1.0 - smoothstep(6.5, 9.5, high));
