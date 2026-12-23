@@ -322,6 +322,7 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 - `KvBuild` makes shapes in code (turned things, boxes, rods, tin). The lamps of K-16 use it too now. **It also mended a mistake of K-16:** round lamp shades were built inside out. A test looks for that now.
 
 **Asks for the Lead (K-18):**
+- `kv_chase_sim.tscn -- --seed 5 --runs 200`: hunters stuck 0 of 400, but the **bot** stuck in 8 runs, always at (39.6, -1.34). It runs downhill past the opening beside N5 to x = 40.2, then straight at (41.1, -8) and into the corner of N5 at x = 40, and never steers round it. Nothing of the lane stands there. A point at (41.1, -2.2) in `_way()` before the one at -8 would tell us if that's all. The file is yours, so I didn't touch it.
 - A light for the dry corner when the story gets there: `lantern` stands on the crate at (90.45, 15.87, 12.06).
 - Online, each phone bends the plank by itself. The server's plank stays flat: 3 cm, under the 5 cm at which `KvLink` corrects.
 - The creak of the plank and the hum of wet aerials are sounds, so they're yours.
