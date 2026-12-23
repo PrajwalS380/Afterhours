@@ -1,5 +1,8 @@
 # Three agents, one repo — working agreement
 
+> **Newest (2026-12-23):** planning first. Nobody builds until the owner says start. Agent C follows
+> [`agent-c-new-plan.md`](agent-c-new-plan.md); how we share work is `docs/kaalvansh/bible/45-working-together.md`.
+>
 > **Now (2026-12-22, D-1618):** the **Lead** does people, movement, screens, game rules, online play, CI and releases.
 > **Agent C** does everything that is not a person or a menu: vehicles, guns, props, places, sky and light. Its full brief,
 > file ownership and tickets are in [`agent-c-tasks.md`](agent-c-tasks.md); it reports in [`status-agent-c.md`](status-agent-c.md),

@@ -1,5 +1,7 @@
 # Agent C — tasks (written by the Lead, 2026-12-22)
 
+> **2026-12-23: the order below is on hold after C-15.** Read [`agent-c-new-plan.md`](agent-c-new-plan.md) first.
+
 You are **Agent C: World & Machines**. You make everything that is not a person or a menu look real: vehicles, guns,
 props, streets, buildings, rooms, sky and light. The **Lead** makes people, movement, screens, game rules and online play.
 Work through the tickets **in order, without stopping to ask**, until none are left.
