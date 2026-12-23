@@ -1,10 +1,14 @@
 class_name KvCourt
 extends Node3D
-## Farid's place in the back court (K-20, chapters 44 and 47): a tarpaulin on two bamboo posts, crates, dry wood. Two draws.
-## The fire below it, with its warmth, tea and guests, is KvFire. Who sits there sits on the ground, so crates stand back.
+## Farid's place in the back court (K-20, chapters 44 and 47): a tarpaulin on two bamboo posts, the hearth with a kettle on
+## three rods, crates, dry wood. Three draws. This is how it looks; tea, warmth, sounds, sparks and guests are KvFire's, who has
+## the same place. The light is lamp 21 of KvLamps, and the flames follow its clock, so they stand still at 3:17.
+## Who sits there sits on the ground, so crates stand back.
 
 const STANDS_IN := ["tarpaulin", "bamboo"]                 ## blocks of the plan that are drawn here
 const FIRE := Vector3(23.9, KvLanePlan.COURT, -13.05)      ## as KvFire.AT
+const LAMP := 21
+const SPOUT := Vector3(0.10, 0.74, -0.09)       ## of the kettle over the fire, from FIRE
 const BAMBOO := Color(0.42, 0.33, 0.15, 0.6)
 const IRON := Color(0.055, 0.05, 0.047, 0.6)
 const CHAR := Color(0.022, 0.018, 0.016, 0.95)
@@ -13,10 +17,11 @@ const BLUE := Color(0.045, 0.15, 0.29, 0.38)
 ## Crates that one can sit on: [x, z, turn]
 const SEATS := [[22.78, -12.42, 1.25], [25.36, -12.02, -0.95]]
 const TABLE := Vector3(24.98, KvLanePlan.COURT, -13.52)
-const THINGS := [["sugar_tin", 25.10, 0.27, -13.46, 1.0], ["strainer", 24.90, 0.27, -13.60, 2.1], ["matchbox", 24.84, 0.27, -13.42, 0.5], ["water_can", 25.34, 0.0, -13.02, 0.6]]
+const THINGS := [["cup_stand", 25.33, 0.0, -13.30, 0.2], ["sugar_tin", 25.10, 0.27, -13.46, 1.0], ["strainer", 24.90, 0.27, -13.60, 2.1], ["matchbox", 24.84, 0.27, -13.42, 0.5], ["water_can", 25.34, 0.0, -13.02, 0.6]]
 
 var tent := MeshInstance3D.new()
 var place := MeshInstance3D.new()
+var flames := MeshInstance3D.new()
 var _b: KvBuild
 var _lane: KvLane
 
@@ -28,8 +33,17 @@ func setup(lane: KvLane) -> void:
 	_tent()
 	_put(tent, "tent")
 	_b = KvBuild.new()
+	_hearth()
 	_sitting()
 	_put(place, "place")
+	flames.name = "flames"
+	flames.mesh = _flames()
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://game/kv/world/court/kv_court_fire.gdshader")
+	KvFog.join(m)
+	flames.material_override = m
+	flames.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(flames)
 
 
 func _put(m: MeshInstance3D, what: String) -> void:
@@ -109,6 +123,39 @@ func _tent() -> void:
 
 # ---------------------------------------------------------------- the fire and who sits there
 
+func _hearth() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 317
+	_b.uv2 = Vector2(KvBuild.MATT, 0)
+	for k in 9:                                               # bricks from the burnt house
+		var a := TAU * (k + 0.2) / 9.0
+		var turn := Basis(Vector3.UP, -a + PI / 2 + rng.randf_range(-0.15, 0.15)) * Basis(Vector3.RIGHT, rng.randf_range(-0.05, 0.05))
+		var red := Color(0.24, 0.085, 0.05, 0.92).lerp(Color(0.05, 0.04, 0.038, 0.95), rng.randf_range(0.2, 0.7))
+		_b.box(Transform3D(turn, FIRE + Vector3(cos(a) * 0.285, 0.038, sin(a) * 0.285)), Vector3(rng.randf_range(0.13, 0.19), 0.068, 0.095), red)
+	_b.turned(KvBuild.at(FIRE + Vector3(0, 0.008, 0)), [[0.003, 0.035], [0.12, 0.028], [0.24, 0.004]], Color(0.20, 0.19, 0.18, 0.98), 14)      # ash
+	_b.uv2 = Vector2(KvBuild.WOOD, 0)
+	for k in 6:
+		var a := TAU * k / 6.0 + 0.35
+		var out := Vector3(cos(a), 0, sin(a))
+		_b.rod([FIRE + out * 0.31 + Vector3(0, 0.125, 0), FIRE + out * 0.20 + Vector3(0, 0.10, 0)], 0.021, Color(0.15, 0.10, 0.065, 0.9), 7)
+		_b.rod([FIRE + out * 0.20 + Vector3(0, 0.10, 0), FIRE + out * 0.03 + Vector3(0, 0.085, 0)], 0.019, CHAR, 7)
+	# three rods, a chain, a hook, and the kettle on it
+	_b.uv2 = Vector2(KvBuild.RUST, 0)
+	var top := FIRE + Vector3(0, 1.12, 0)
+	for k in 3:
+		var a := TAU * k / 3.0 + 0.9
+		_b.rod([FIRE + Vector3(cos(a) * 0.46, 0.0, sin(a) * 0.46), top + Vector3(-cos(a) * 0.03, 0.07, -sin(a) * 0.03)], 0.008, IRON, 6)
+	_b.rod([top + Vector3(0.02, 0.0, 0), top + Vector3(-0.02, 0.012, 0.01), top + Vector3(0.0, 0.004, -0.02)], 0.009, IRON, 5)
+	for k in 9:
+		var y := top.y - 0.012 - k * 0.030
+		var flat := Vector3(0.007, 0, 0) if k % 2 else Vector3(0, 0, 0.007)
+		_b.rod([Vector3(FIRE.x, y, FIRE.z) + flat, Vector3(FIRE.x, y - 0.030, FIRE.z) + flat, Vector3(FIRE.x, y - 0.030, FIRE.z) - flat, Vector3(FIRE.x, y, FIRE.z) - flat, Vector3(FIRE.x, y, FIRE.z) + flat], 0.0022, IRON, 3)
+	_b.rod([Vector3(FIRE.x, top.y - 0.28, FIRE.z), Vector3(FIRE.x, top.y - 0.345, FIRE.z)], 0.004, IRON, 4)
+	_b.thing("kettle", Transform3D(Basis(Vector3.UP, 0.7), Vector3(FIRE.x, top.y - 0.345 - 0.222, FIRE.z)))
+	_b.uv2 = Vector2(KvBuild.METAL, 0)
+	_b.rod([FIRE + Vector3(-0.30, 0.012, 0.50), FIRE + Vector3(-0.05, 0.012, 0.74)], 0.005, IRON, 5)      # what he pokes it with
+
+
 func _sitting() -> void:
 	for s: Array in SEATS:
 		_b.crate(Transform3D(Basis(Vector3.UP, s[2]), Vector3(s[0], KvLanePlan.COURT, s[1])))
@@ -130,6 +177,27 @@ func _sitting() -> void:
 			_b.turned(Transform3D(Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, rng.randf_range(0.0, 3.0)), p), [[0.002, 0.19], [0.044, 0.19], [0.040, -0.19], [0.002, -0.19]], Color(0.19, 0.125, 0.075, 0.9).darkened(rng.randf_range(0.0, 0.4)), 5)
 
 
+func _flames() -> ArrayMesh:
+	var b := KvBuild.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var card := func(foot: Vector3, wide: float, high: float, what: float) -> void:
+		b.uv2 = Vector2(what, rng.randf())
+		for j: Vector2 in [Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1)]:
+			b.corner(foot, Vector3.UP, Color(wide, high, 0.0), j)
+	for f: Array in [[0.0, 0.0, 0.18, 0.50], [0.09, 0.05, 0.13, 0.36], [-0.08, 0.06, 0.14, 0.40], [0.03, -0.10, 0.11, 0.28], [-0.07, -0.07, 0.09, 0.24], [0.12, -0.04, 0.08, 0.20]]:
+		card.call(FIRE + Vector3(f[0], 0.055, f[1]), f[2], f[3], 0.0)
+	b.uv2 = Vector2(1.0, 0.5)
+	for k in 6:                                               # the inner ends of the wood, and what fell off them
+		var a := TAU * k / 6.0 + 0.35
+		var out := Vector3(cos(a), 0, sin(a))
+		b.rod([FIRE + out * 0.21 + Vector3(0, 0.101, 0), FIRE + out * 0.03 + Vector3(0, 0.086, 0)], 0.0205, Color(1, 1, 1, 1.0), 7)
+	b.turned(KvBuild.at(FIRE + Vector3(0, 0.034, 0)), [[0.003, 0.038], [0.11, 0.030], [0.20, 0.008]], Color(1, 1, 1, 0.5), 14)
+	var mesh := b.mesh()
+	mesh.custom_aabb = AABB(FIRE - Vector3(0.7, 0.1, 0.7), Vector3(1.4, 1.6, 1.4))
+	return mesh
+
+
 # ---------------------------------------------------------------- each picture
 
 func look_from(eye: Vector3) -> void:
@@ -139,4 +207,12 @@ func look_from(eye: Vector3) -> void:
 	var far: float = {"weak": 22.0, "middle": 40.0, "strong": 60.0}[KvHouse.level]
 	tent.visible = sees and gap.length() < far * 1.5
 	place.visible = eye.z < -9.0 and gap.length() < far * 0.6
+	flames.visible = sees and gap.length() < far
 
+
+func _process(_dt: float) -> void:
+	if not flames.visible or _lane.lights == null:
+		return
+	var m := flames.material_override as ShaderMaterial
+	m.set_shader_parameter("t", fmod(_lane.lights.clock, 3000.0))
+	m.set_shader_parameter("burns", clampf(_lane.lights.level("lane/lamp/%d" % LAMP), 0.0, 1.0))
