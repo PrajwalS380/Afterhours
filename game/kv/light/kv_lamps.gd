@@ -225,7 +225,7 @@ func step(dt: float, eye: Vector3) -> void:
 	var burning := 0
 	for l in lamps + _house:
 		burning += 1 if l.real > 0.0 else 0
-	var most: int = SHARES[KvHouse.level]
+	var most := _places()
 	for l in lamps + _house:
 		_live(l, dt)
 		if not l.has("node"):
@@ -337,9 +337,18 @@ func _write(l: Dictionary) -> void:
 	o.omni_range = l.reach if o.visible else 0.01             # a hidden lamp that reaches a mesh still takes one of its 8 places
 
 
+## A phone lights a mesh with 8 lamps. A scene that brings its own light (group kv_scene_light) takes a place while it shines.
+func _places() -> int:
+	var taken := 0
+	if is_inside_tree():
+		for o: Node in get_tree().get_nodes_in_group("kv_scene_light"):
+			taken += 1 if (o as Light3D).is_visible_in_tree() else 0
+	return maxi(SHARES[KvHouse.level] - taken, 2)
+
+
 ## Which lamps are real lights now: first those of the house you're in, then the nearest of the lane.
 func _choose(eye: Vector3) -> void:
-	var most: int = SHARES[KvHouse.level]
+	var most := _places()
 	var off := func(l: Dictionary) -> float: return ((l.at_world if l.of_house else l.at) - eye).length()
 	for l in _house:
 		l.at_world = l.node.global_position if l.node.is_inside_tree() else l.at
