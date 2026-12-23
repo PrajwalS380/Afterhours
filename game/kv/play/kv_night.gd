@@ -82,6 +82,7 @@ func _ready() -> void:
 	walker.options = func() -> Array:
 		var o := case.options()
 		return o + corner.options() if case.page == null and not case.away else o
+	walker.needs.coat = {"rain": 0.35, "wind": 0.4, "warm": 0.15}      # your old raincoat: it leaks at the seams
 	walker.air = {"temperature": 19.0, "wind": 1.0, "rain": 0.5}
 	walker.needs.blacked_out.connect(_faint)
 	moment.folk = folk
@@ -137,6 +138,8 @@ func _process(dt: float) -> void:
 	far.visible = not past.on
 	rain.visible = not past.on
 	wet.weather({"rain": 0.7 * sound.rain, "quiet_minute": moment.on})
+	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.8 + 0.8 * sound.rain)      # between houses little of the wind is left
+	KvBody.rain = 0.9 * sound.rain
 	_stand_in_light()
 	rain.weather({"rain": 0.7 * sound.rain, "wind": 2.0, "wind_dir": 75.0, "fog": 0.9 / maxf(_air.fog_density, 0.001), "quiet_minute": moment.on})
 	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
