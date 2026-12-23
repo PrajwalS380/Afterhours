@@ -59,6 +59,7 @@ func test_things_are_whole() -> void:
 
 ## Everything somebody owns has its place, its owner and its reason in the file beside the shape; a phone draws one floor of it.
 func test_things_and_people() -> void:
+	KvHouse.level = "middle"                       # a lane of another test may have set it to what this machine can draw
 	var h := KvHouse.read(_made().path_join(HOUSES.rukmini))
 	var who: Array = h.told.people.map(func(p: Dictionary) -> String: return p.id)
 	assert_eq(who, ["rukmini", "rukmini_daughter"])
