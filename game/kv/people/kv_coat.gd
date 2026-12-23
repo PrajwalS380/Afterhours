@@ -10,6 +10,7 @@ const STRANDS := 13
 const POINTS := 6                                ## the first hangs on the belt
 const LAPS := 1.05                               ## the front edges lie over each other
 const FLARE := 0.13                              ## m wider at the hem than at the belt
+const NEAR := 6.0                                ## m from the eye: from here on the cloth is counted every third tick
 const ACROSS := 48
 const DOWN := 14
 const TopShader := preload("res://game/kv/people/kv_coat_top.gdshader")
@@ -33,6 +34,8 @@ var _drop := 0.12                                ## m between two points of a st
 var _belt := 0.0                                 ## m over the hip joints
 var _neck := Vector3.ZERO
 var _t := 0.0
+var _saved := 0.0                                ## s not counted yet
+var _skip := randi() % 3                         ## so that not all coats are counted in the same tick
 
 
 ## `shirt`: the mesh of the person's clothes. `hip`: middle of the hip joints, `leg`: hip joint and knee of the left leg,
@@ -121,9 +124,16 @@ func _on_belt(hips: Transform3D, i: int) -> Vector3:
 ## One tick. `body`: the body's place in the world. `hips`: middle of the hip joints and how they are turned, `chest`: from
 ## the resting neck to now, `legs`: hip, knee, ankle of the left, then of the right leg. All three in the body's space.
 func step(dt: float, body: Transform3D, hips: Transform3D, chest: Transform3D, legs: PackedVector3Array, floor_ := 0.0) -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	_skip = (_skip + 1) % 3
+	_saved += dt
+	if cam and _skip != 0 and dt >= 0.001 and cam.global_position.distance_squared_to(body.origin) > NEAR * NEAR:
+		return
+	dt = _saved
+	_saved = 0.0
 	if _was[0].distance_squared_to(body * _on_belt(hips, 0)) > 1.0 or dt < 0.001:
 		hang(body, hips)
-	dt = minf(dt, 1.0 / 25.0)
+	dt = minf(dt, 0.1)
 	_t += dt
 	var home := body.affine_inverse()
 	var blow := home.basis * wind * (0.75 + 0.45 * sin(_t * 1.7) + 0.30 * sin(_t * 4.3 + 1.0))
