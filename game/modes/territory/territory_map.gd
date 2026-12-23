@@ -26,6 +26,7 @@ func build(with_nav := true, with_environment := true) -> void:
 	_cold_store()
 	_containers()
 	_batch.finish()
+	NightKit.roofs(self, [{"c": C.POINTS.B, "w": 20.0, "d": 15.0, "top": 6.2}, {"c": C.POINTS.C, "w": 16.0, "d": 14.0, "top": 4.2}])
 	if with_nav:
 		_bake()
 	_point_markers()

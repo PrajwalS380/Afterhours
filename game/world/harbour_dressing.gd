@@ -2,7 +2,7 @@ class_name HarbourDressing
 extends RefCounted
 ## Realism pass for the Harbour sectors (LC-002): the Containers yard and the Fish Market beside the Docks (D-1136),
 ## then the north and west: Warehouses, Apartments and Metro (D-1137), then the centre and east: Market Square,
-## Nightclub and Rooftops (D-1138). They get the same photoscanned CC0 materials and
+## Nightclub and Rooftops (D-1138). They get the same materials and
 ## props the Docks proved out (DocksDressing, D-1135). Same rules:
 ##   • Medium/High on a real screen only (Greybox.realistic); Low, servers, tests and sims keep the plain look.
 ##   • Nothing collides or changes the nav mesh: props stand against walls, on the quay edge or beside crane legs,
