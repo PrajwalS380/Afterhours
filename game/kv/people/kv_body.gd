@@ -32,6 +32,7 @@ var crouch := 0.0                            ## 0 upright … 1 low
 var look_at_point := Vector3.INF             ## what the person looks at, INF = around
 var cold := 0.0                              ## 0…1 shoulders up, arms close (piece 17 sets it)
 var hands_up := 0.0                          ## 0…1, open hands beside the head
+var hush := 0.0                              ## 0…1, the right hand's first finger on the lips
 var aim := 0.0                               ## 0…1, both hands forward along aim_way
 var aim_way := Vector3.BACK                  ## in the world
 var air_temperature := 20.0                  ## °C, for the breath you can see
@@ -322,7 +323,38 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		a = a.slerp((way + body * Vector3(-side * (0.10 if side < 0.0 else 0.30), -0.22, 0.0)).normalized(), k)
 		f = f.slerp((way + body * Vector3(-side * (0.16 if side < 0.0 else 0.42), 0.05, 0.0)).normalized(), k)
 		thumb = thumb.lerp(Vector3.UP + body * Vector3(-side * 0.3, 0, 0), k)
-	_aim_arm(e, a, f, thumb)
+	var hand := Vector3.ZERO
+	if hush > 0.0 and side == _right():
+		var k := smoothstep(0.0, 1.0, hush)
+		var wrist := bone_local("head") + body * Vector3(side * 0.030, -0.185, 0.150)
+		var two := _two_bones(_at[_id["upperarm01" + e]], wrist, (_rest[_id["lowerarm01" + e]] - _rest[_id["upperarm01" + e]]).length(),
+			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), body * Vector3(side * 0.55, -1.0, 0.1))
+		a = a.slerp(two[0], k).normalized()
+		f = _by_way_of(f, two[1], body * Vector3.BACK, k)
+		thumb = thumb.lerp(body * Vector3(-side * 0.35, 0.0, -1.0), k)
+		hand = f.slerp(body * Vector3(-side * 0.10, 1.0, -0.12).normalized(), k)
+	_aim_arm(e, a, f, thumb, hand if hand != Vector3.ZERO else f)
+
+
+## A bone's place in the body's own space.
+func bone_local(bone: String) -> Vector3:
+	return _at[_id[bone]]
+
+
+## Which `side` value is the right arm (the model's right is −x).
+func _right() -> float:
+	return signf(_rest[_id["shoulder01_R"]].x)
+
+
+## Directions of upper arm and forearm so that the wrist gets to `to`. `elbow` is where the elbow points.
+static func _two_bones(from: Vector3, to: Vector3, l1: float, l2: float, elbow: Vector3) -> Array:
+	var gap := to - from
+	var d := clampf(gap.length(), absf(l1 - l2) + 0.01, l1 + l2 - 0.005)
+	var way := gap.normalized()
+	var off := (elbow - way * elbow.dot(way)).normalized()
+	var c := clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0)
+	var up := (way * c + off * sqrt(1.0 - c * c)).normalized()
+	return [up, (way * d - up * l1).normalized()]
 
 
 ## From one direction to nearly the opposite one, over a third: the forearm goes round the front, not through the body.
@@ -331,7 +363,7 @@ static func _by_way_of(from: Vector3, to: Vector3, over: Vector3, k: float) -> V
 
 
 ## Upper arm and forearm along two directions; `thumb` is where the thumb's side of the hand points.
-func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3) -> void:
+func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand: Vector3) -> void:
 	var rs := _rest[_id["upperarm01" + e]]
 	var re := _rest[_id["lowerarm01" + e]]
 	var rw := _rest[_id["wrist" + e]]
@@ -342,7 +374,7 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3) -> void:
 	var lower := _frame(fore, dir.cross(fore)) * _frame(rw - re, hinge).inverse()
 	_put("lowerarm01" + e, lower)
 	var rt := _rest[_id["finger2-1" + e]] - _rest[_id["finger5-1" + e]]
-	var hand := _frame(fore, thumb) * _frame(rw - re, rt).inverse()
+	var hand := _frame(along_hand, thumb) * _frame(rw - re, rt).inverse()
 	_put("lowerarm02" + e, lower.slerp(hand, 0.6))
 	_put("wrist" + e, hand)
 	# fingers hang a little curled, the small one most
@@ -360,6 +392,8 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3) -> void:
 			b = hand * Basis(Quaternion(own, own.slerp(along, 0.45)))
 		for j in range(1, 4):
 			var c := (0.10 + 0.045 * f) * (1.0 if j == 1 else 1.4) * (1.0 + 2.6 * _run + 1.2 * cold) if f > 1 else 0.10
+			if hush > 0.0 and s * _rest[_id["shoulder01_L"]].x * _right() > 0.0:
+				c = lerpf(c, 0.04 if f == 2 else 1.35 if f > 2 else 0.35, smoothstep(0.0, 1.0, hush))      # one finger straight
 			b = b * Basis(across, -s * c)
 			_put("finger%d-%d%s" % [f, j, e], b)
 

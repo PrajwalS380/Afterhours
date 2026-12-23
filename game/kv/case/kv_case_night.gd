@@ -3,6 +3,8 @@ extends Node
 ## Your case in the lane (pieces 16, 19 and 20 joined): every hiding place can be searched, some hold a clue. Some people
 ## remember something, and one carries a note that isn't theirs. The wall and the accusing open from your papers.
 
+signal finished                           ## solved, or no tries left. Whoever owns the night calls start(true) later
+
 const ME := "you"
 const TALK_MIN := 0.25                    ## minutes somebody stands still for you
 
@@ -51,6 +53,10 @@ func _ready() -> void:
 func start(next: bool) -> void:
 	await book.open(next)
 	looked = {}
+	if next:
+		_talks = {}
+		for r: KvResident in folk.people.values():
+			r.new_night()
 	_asked = {}
 	holdup.start_night()
 	place_clues()
@@ -287,8 +293,7 @@ func _table(who: String) -> KvAccuse:
 	a.closed.connect(func() -> void:
 		close_page()
 		if book.state != "open":
-			_talks = {}
-			start(true))
+			finished.emit())
 	return a
 
 

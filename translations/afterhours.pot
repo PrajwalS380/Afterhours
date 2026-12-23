@@ -3675,6 +3675,10 @@ msgstr ""
 msgid "It ended in the courtyard."
 msgstr ""
 
+#: game/kv/play/kv_night.gd
+msgid "It moved one minute. … Sleep."
+msgstr ""
+
 #: game/crew/planning_table.gd
 msgid "It went wrong"
 msgstr ""

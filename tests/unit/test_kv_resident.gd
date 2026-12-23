@@ -123,3 +123,12 @@ func test_bag_and_save() -> void:
 	assert_eq(again.bag.size(), 3, "and the purse stays gone")
 	again.restore({"memory": [5, {"deed": "made up", "who": "me"}, null], "bag": "x", "calm": -4})
 	assert_true(again.memory.is_empty(), "broken saves do no harm")
+
+
+func test_a_new_night_keeps_what_you_did() -> void:
+	var r: KvResident = KvLanePeople.all().farid
+	r.remember("robbed", "me", 10.0)
+	r.send(12.0, Vector2(100, 0.5), "hide", 5.0)
+	r.new_night()
+	assert_eq(r.where(14.0).doing, "serve", "back at the kettle")
+	assert_true(r.trust("me") < -30.0, "but not a friend")

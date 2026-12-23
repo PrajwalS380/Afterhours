@@ -179,6 +179,12 @@ func save() -> Dictionary:
 	return {"memory": memory.duplicate(true), "bag": bag.duplicate(true), "calm": roundi(calm)}
 
 
+## The timetable begins again. What you did to them stays.
+func new_night() -> void:
+	_away = {}
+	calm = 100.0
+
+
 func restore(d: Dictionary) -> void:
 	memory = []
 	for m: Variant in d.get("memory", []):
