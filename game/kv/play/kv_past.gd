@@ -19,6 +19,9 @@ var air: Environment
 var moon: Light3D
 var ground := func(p: Vector3) -> Dictionary: return {"y": p.y, "n": Vector3.UP}
 var layer: CanvasLayer
+var room: KvRoom                         ## 3-A: it looks as it did that night, and its real board is in the figure's hands
+var _here := false                        ## the board is the one in 3-A
+var _open := 0.0                          ## how far that board was open before
 var on := false
 var figure: KvBody
 var other: KvBody
@@ -73,6 +76,13 @@ func start(scene: String, does: String, hand: String, board: Vector3) -> void:
 	air.adjustment_enabled = true
 	sound.hush = 1.0
 	sound.tick()
+	_here = room != null and room.holds(board + Vector3.UP * 0.05)
+	if _here:
+		_open = room.opened
+		if scene == "last_week":              # a week ago it was the room of today, and the board lay in its place
+			room.open(0.0)
+		else:
+			room.past(true)
 	_build()
 
 
@@ -94,6 +104,8 @@ func _process(dt: float) -> void:
 	var empty := _scene == "last_week" and _t < 3.4
 	_candle.light_energy = 0.0 if empty else old * (1.5 + 0.22 * sin(_t * 11.0) + 0.14 * sin(_t * 23.7))
 	_things.visible = not empty
+	if _here:
+		room.board.visible = empty
 	_play(dt, 0.0 if empty else old)
 	if _t < 1.0:                              # your eyes go there by themselves, then they are yours
 		var to := _board - Vector3(sin(_way), 0, cos(_way)) * 0.2 + Vector3.UP * 0.3 - walker.eye.global_position
@@ -251,7 +263,10 @@ func _build() -> void:
 	_things.global_transform = Transform3D(Basis(Vector3.UP, _way), _board)
 	_lid = _box(Vector3(0.80, 0.022, 0.20), Color(0.20, 0.125, 0.07))
 	_lid.position.y = 0.022
-	_box(Vector3(0.80, 0.006, 0.21), Color(0.012, 0.010, 0.008)).position.y = 0.006
+	if _here:                                 # it lies along the others, wherever somebody kneels
+		_lid.rotation.y = -_way
+	if not _here:                             # 3-A has a true hole
+		_box(Vector3(0.80, 0.006, 0.21), Color(0.012, 0.010, 0.008)).position.y = 0.006
 	_tool = _box(Vector3(0.018, 0.010, 0.34), Color(0.12, 0.12, 0.13))
 	_tool.top_level = true
 	_tool.visible = false
@@ -324,6 +339,10 @@ func _stop(saw: bool) -> void:
 	figure = null
 	other = null
 	_hum.stop()
+	if _here and is_instance_valid(room):
+		room.past(false)
+		room.open(_open)
+	_here = false
 	air.ambient_light_color = _was.color
 	air.ambient_light_energy = _was.energy
 	air.adjustment_saturation = _was.sat

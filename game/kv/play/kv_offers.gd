@@ -204,7 +204,7 @@ func _guest_comes() -> void:
 	if _guest == "":
 		return
 	if night.folk.at(_guest).distance_to(night.walker.body.global_position) < 3.0:
-		night.case.say.line(night.folk.people[_guest].data.name, tr("You. A word."), false)
+		night.case.say.line(night.folk.people[_guest].data.name, tr("You. A word."), false, ["come", "talk"])
 		_guest = ""
 
 

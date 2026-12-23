@@ -31,6 +31,7 @@ var tram_sound := KvTramSound.new()
 var patter := KvRainSound.new()           ## rain on tin, tiles, cloth and your hood
 var heard := KvHeard.new()
 var doorway := KvDoorway.new()            ## somebody at your door, once a night
+var guide := KvGuide.new()                ## a ghost finger for who hesitates, and light at the board
 var wake := KvWake.new()                  ## the first minute, when it is asked for
 var _air: Environment
 var _moon: DirectionalLight3D
@@ -122,7 +123,7 @@ func _ready() -> void:
 	moment.street = lane.plan.street
 	moment.ended.connect(func() -> void:
 		had_317 = true
-		case.say.line("Meera", tr("It moved one minute. … Sleep."))
+		case.say.line("Meera", tr("It moved one minute. … Sleep."), true, ["clocks", "moon"])
 		if case.book.state != "open":
 			_sleep())
 	case.finished.connect(func() -> void:
@@ -133,6 +134,9 @@ func _ready() -> void:
 			chase.stop("stopped")
 			moment.start())
 	add_child(moment)
+	past.room = lane.room
+	if lane.room:
+		lane.room.feet = func() -> Array: return [walker.body.global_position]
 	past.walker = walker
 	past.folk = folk
 	past.sound = sound
@@ -151,6 +155,8 @@ func _ready() -> void:
 	wake.night = self
 	case.layer.add_child(wake)
 	case.layer.move_child(wake, 0)           # words are read above the dark
+	guide.night = self
+	case.layer.add_child(guide)
 	if NetService.status == NetService.Status.CONNECTED and not NetService.is_server:
 		share()
 	elif KvWake.wanted:
@@ -176,7 +182,7 @@ func share() -> void:
 		chase.new_night()
 		edge.new_night()
 		doorway.new_night())
-	link.cut.connect(func() -> void: case.say.line("", tr("The line is gone. You are alone.")))
+	link.cut.connect(func() -> void: case.say.line("", tr("The line is gone. You are alone."), true, ["no_line"]))
 	link.fainted.connect(func() -> void:
 		chase.stop("stopped")
 		dark(1.0, func() -> void: pass))

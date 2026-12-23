@@ -149,6 +149,13 @@ func _ready() -> void:
 	words.button_pressed = Settings.get_value("accessibility", "words_under_icons") == true
 	words.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "words_under_icons", on))
 	box.add_child(words)
+	var story := CheckButton.new()        # D-1761: people and clues speak in pictures; sentences for whoever wants them
+	story.name = "StoryWords"
+	story.text = UiKit.t("Words in the story")
+	story.add_theme_font_size_override("font_size", 22)
+	story.button_pressed = Settings.get_value("accessibility", "kv_words") == true
+	story.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "kv_words", on))
+	box.add_child(story)
 	var blood := CheckButton.new()        # CBT-017: hits show a grey puff instead of red mist (Normal is the default)
 	blood.name = "ReducedBlood"
 	blood.text = UiKit.t("Reduced blood")

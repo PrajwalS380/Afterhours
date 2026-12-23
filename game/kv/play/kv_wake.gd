@@ -81,14 +81,16 @@ func _go(to: String) -> void:
 			_speak()
 		"flash":
 			_far.stop()
-			night.lane.bulb = 1.0
+			night.lane.bulb = 0.0             # only the lightning shows the room
 			night.case.say.line("", "")
 			_thunder.stream = KvEdge._bank.get("thunder")
 		"open":
+			if night.lane.room:
+				night.lane.room.flash(0.0)
 			_power = 0.0
 			night.walker.eye.pitch = 0.62     # you lie on your back
 			night.walker.screen.enabled = true
-			night.case.say.line("Meera", tr("Look under the floor. Not fast. Carefully."))
+			night.case.say.line("Meera", tr("Look under the floor. Not fast. Carefully."), true, ["board"])
 		"":
 			visible = false
 			night.walker.eye.first_person = _first
@@ -96,7 +98,7 @@ func _go(to: String) -> void:
 
 
 func _speak() -> void:
-	night.case.say.line("Meera", [tr("Don't hang up."), tr("You're the last of them.")][_line])
+	night.case.say.line("Meera", [tr("Don't hang up."), tr("You're the last of them.")][_line], true, [])      # the scene itself says it: _family()
 
 
 func _input(e: InputEvent) -> void:
@@ -152,6 +154,8 @@ func _process(dt: float) -> void:
 				_next_line()
 		"flash":
 			_glow = move_toward(_glow, 0.0, dt / 0.5)
+			if night.lane.room:
+				night.lane.room.flash(1.0 - dark_at(_t))
 			if _t - dt < THUNDER_S and _t >= THUNDER_S:
 				_thunder.play()
 			if _t > THUNDER_S + 1.2:
@@ -188,10 +192,11 @@ func _draw() -> void:
 	match step:
 		"ring", "speak":
 			draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
+			_family()
 			_phone()
 		"flash":
 			var b := dark_at(_t)
-			draw_rect(Rect2(Vector2.ZERO, size), Color(0.62, 0.74, 0.95, 0.30 * (1.0 - b)))
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.62, 0.74, 0.95, 0.08 * (1.0 - b)))
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, b))
 			_phone()
 		"open":
@@ -226,6 +231,26 @@ func _phone() -> void:
 	if step == "ring" and _t > LOUDER_S:
 		var k := fmod(_t, 1.4) / 1.4
 		draw_arc(at, h * (0.06 + 0.07 * k), 0, TAU, 48, Color(KvScreen.INK, 0.55 * (1.0 - k)), h * 0.004, true)
+
+
+## What the voice says, without words: five people stand there, one after the other goes out, and one is left. You.
+func _family() -> void:
+	if step != "speak":
+		return
+	var h := size.y
+	for i in 5:
+		var gone := 0.0
+		if i != 2:
+			var turn: int = [0, 2, 9, 3, 1][i]
+			gone = 1.0 if _line > 1 else smoothstep(0.0, 0.5, _t - 0.25 - turn * 0.42) if _line == 1 else 0.0
+		var up := minf(_t / 0.8, 1.0) if _line == 0 else 1.0
+		var a := up * (1.0 - gone) * (0.50 if i != 2 else 0.50 + 0.30 * (1.0 if _line > 1 else clampf((_t - 1.6), 0.0, 1.0) if _line == 1 else 0.0))
+		var tall: float = h * [0.30, 0.34, 0.25, 0.32, 0.28][i]
+		var foot := Vector2(size.x * 0.62 + (i - 2) * h * 0.17, h * 0.74)
+		var ink := Color(0.86, 0.72, 0.52, a)
+		draw_circle(foot - Vector2(0, tall * 0.88), tall * 0.115, ink)
+		var w := tall * 0.17
+		draw_colored_polygon(PackedVector2Array([foot + Vector2(-w * 0.75, 0), foot + Vector2(-w, -tall * 0.62), foot + Vector2(-w * 0.55, -tall * 0.74), foot + Vector2(w * 0.55, -tall * 0.74), foot + Vector2(w, -tall * 0.62), foot + Vector2(w * 0.75, 0)]), ink)
 
 
 ## Eyelids: two curved edges that part.

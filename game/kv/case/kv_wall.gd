@@ -2,7 +2,7 @@ class_name KvWall
 extends Control
 ## The case wall (piece 20, chapter 43). Papers on old plaster, four faces, red thread.
 ##   Drag a paper to move it. Pull from its nail to tie a thread, the same again takes it off.
-##   Touch a paper to read it. Touch a face to begin accusing. New clues lie on the ledge below until you pin them.
+##   Touch a paper to hold it close. Every paper is a picture (KvPicture), nothing has to be read. Touch a face to begin accusing. New clues lie on the ledge below until you pin them.
 
 signal back_pressed
 signal accuse_pressed(suspect: String)
@@ -16,7 +16,6 @@ const NAIL_R := 0.042                        ## the part of a paper a thumb pull
 const TAP := 0.018                           ## a finger that moved less than this was a tap
 const SMALL_WORDS := ["a", "an", "the", "in", "on", "of", "at", "to", "from", "for", "with", "by", "and", "that", "no", "who", "which",
 	"का", "की", "के", "में", "से", "पर", "को", "ने", "और", "एक"]
-const SENSE_SIGN := {"seen": "search", "heard": "talk", "felt": "take", "smelled": "light"}
 
 var book: KvCaseBook
 var reading := ""                            ## the clue held close, "" = none
@@ -203,9 +202,12 @@ func _draw() -> void:
 		_draw_card(_grab)
 	var b := back_rect().get_center()
 	draw_polyline(PackedVector2Array([b + Vector2(_r(.018), -_r(.026)), b + Vector2(-_r(.012), 0), b + Vector2(_r(.018), _r(.026))]), Color(KvScreen.INK, .8), _r(.006), true)
-	if book.clues.is_empty() and book.state == "open":
-		_words(Rect2(0, size.y * .5, size.x, _r(.06)), tr("Nothing on the wall yet."), _r(.036), Color(KvScreen.INK, .6), HORIZONTAL_ALIGNMENT_CENTER)
+	if book.clues.is_empty() and book.state == "open":      # empty places say it
+		for k in 3:
+			draw_rect(Rect2(Vector2(size.x * .5 + (k - 1.5) * _r(.29) + _r(.02), size.y * .47), _card()), Color(KvScreen.INK, .16), false, 1.5)
 	if book.said != "":
+		KvSigns.draw(self, "no_line", Vector2(size.x * .5, l.position.y - _r(.075)), _r(.03), Color(1, .75, .5))
+	if book.said != "" and KvSay.words_on():
 		_words(Rect2(0, l.position.y - _r(.055), size.x, _r(.05)), tr(book.said), _r(.030), Color(1, .75, .5), HORIZONTAL_ALIGNMENT_CENTER)
 	if reading != "":
 		_draw_close()
@@ -230,28 +232,30 @@ func _draw_wall() -> void:
 
 
 func _draw_face(s: Dictionary, p: Vector2) -> void:
-	var w := _r(.13)
-	var r := Rect2(p - Vector2(w, w * 1.12) / 2.0, Vector2(w, w * 1.12))
+	var w := _r(.155)
+	var r := Rect2(p - Vector2(w, w / .86) / 2.0, Vector2(w, w / .86))
 	draw_rect(Rect2(r.position + Vector2.ONE * _r(.006), r.size), Color(0, 0, 0, .35))
-	draw_rect(r, PAPER)
-	var photo := r.grow_individual(-_r(.008), -_r(.008), -_r(.008), -_r(.034))
-	draw_rect(photo, Color(.33, .31, .27))
-	var c := photo.get_center()
-	draw_circle(c + Vector2(0, -_r(.010)), _r(.021), Color(.12, .115, .105))     # until the real faces are made (piece 8)
-	draw_circle(c + Vector2(0, _r(.040)), _r(.034), Color(.12, .115, .105))
-	draw_rect(Rect2(photo.position.x, photo.end.y, photo.size.x, _r(.030)), PAPER)
-	_words(Rect2(r.position.x - _r(.02), r.end.y - _r(.032), r.size.x + _r(.04), _r(.03)), KvTongue.say(s.name), _r(.020), INK, HORIZONTAL_ALIGNMENT_CENTER)
-	draw_circle(Vector2(p.x, r.position.y + _r(.010)), _r(.007), NAIL)
+	var why := cleared_by(str(s.id))
+	KvPicture.face(self, s.id, r, why != "")
+	if why != "":                                    # your own thread says why not
+		var c := r.end - Vector2(_r(.030), _r(.032))
+		draw_circle(c, _r(.030), KvPicture.PAPER)
+		KvSigns.draw(self, why, c, _r(.019), KvPicture.INK)
+	draw_circle(Vector2(p.x, r.position.y + _r(.004)), _r(.007), NAIL)
+
+
+## The sign of the clue you tied to this face yourself, "" while nothing speaks for them. It never says if you're right.
+func cleared_by(id: String) -> String:
+	for t: Array in book.threads:
+		if t[1] == id and not book.sags(t):
+			var p := KvPicture.of(str(book.clue(t[0]).get("text", "")))
+			if p.breaks != "" or str(p.kind).begins_with("hand/"):
+				return p.signs[0]
+	return ""
 
 
 func _draw_card(id: String) -> void:
-	var c := book.clue(id)
-	var r := rect_of(id)
-	draw_rect(Rect2(r.position + Vector2.ONE * _r(.007), r.size), Color(0, 0, 0, .32))
-	var tone := PAPER.darkened((hash(id) % 5) * .025)
-	draw_rect(r, tone)
-	KvSigns.draw(self, SENSE_SIGN.get(c.sense, "search"), r.position + Vector2(r.size.x / 2.0, _r(.068)), _r(.031), Color(INK, .8))
-	_words(Rect2(r.position + Vector2(_r(.010), _r(.116)), r.size - Vector2(_r(.020), _r(.12))), short(KvTongue.say(c.text)), _r(.0265), INK, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	KvPicture.card(self, book.clue(id), rect_of(id), PAPER.darkened((hash(id) % 5) * .025))
 	if book.cards.has(id):
 		draw_circle(nail_of(id) + Vector2(1, 2), _r(.010), Color(0, 0, 0, .4))
 		draw_circle(nail_of(id), _r(.009), NAIL)
@@ -273,11 +277,10 @@ static func short(text: String) -> String:
 func _draw_close() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, .62))
 	var c := book.clue(reading)
-	var r := Rect2(size / 2.0 - Vector2(_r(.52), _r(.24)), Vector2(_r(1.04), _r(.48)))
-	draw_rect(Rect2(r.position + Vector2.ONE * _r(.012), r.size), Color(0, 0, 0, .4))
-	draw_rect(r, PAPER)
-	KvSigns.draw(self, SENSE_SIGN.get(c.sense, "search"), r.position + Vector2(_r(.075), _r(.075)), _r(.036), Color(INK, .8))
-	_words(Rect2(r.position + Vector2(_r(.05), _r(.15)), r.size - Vector2(_r(.10), _r(.17))), KvTongue.say(c.text), _r(.044), INK, HORIZONTAL_ALIGNMENT_LEFT, 6)
+	var big := Vector2(1.02, .66) * _r(1.0)
+	KvPicture.card(self, c, Rect2(size / 2.0 - big / 2.0, big))
+	if KvSay.words_on():
+		_words(Rect2(size.x * .1, size.y * .86, size.x * .8, _r(.12)), KvTongue.say(c.text), _r(.034), KvScreen.INK, HORIZONTAL_ALIGNMENT_CENTER, 3)
 
 
 func _draw_thread(a: Vector2, b: Vector2, loose_: bool) -> void:
@@ -296,7 +299,7 @@ func _draw_thread(a: Vector2, b: Vector2, loose_: bool) -> void:
 func _end_of(id: String) -> Vector2:
 	for k in book.suspects.size():
 		if book.suspects[k].id == id:
-			return face_pos(k) + Vector2(0, -_r(.13) * .56 + _r(.010))
+			return face_pos(k) + Vector2(0, -_r(.155) * .58 + _r(.004))
 	return nail_of(id)
 
 

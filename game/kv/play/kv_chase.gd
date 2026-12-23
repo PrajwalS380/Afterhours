@@ -99,7 +99,7 @@ func start() -> void:
 		var at := Vector3(clampf(x + side * 30.0, 2.0, 116.0), 0, 0)
 		at.y = night.lane.plan.street(at.x) + 2.0
 		get_tree().create_timer(0.1 if side > 0.0 else 1.3, false).timeout.connect(func() -> void: night.offers._sound("whistle", at))
-	night.case.say.line("", tr("A whistle. Another one answers."))
+	night.case.say.line("", tr("A whistle. Another one answers."), true, ["whistle", "run"])
 
 
 func _run() -> void:
@@ -107,7 +107,7 @@ func _run() -> void:
 	_t = 0.0
 	_unseen = 0.0
 	_touch = 0.0
-	night.case.say.line("Meera", tr("They want the paper. Up, quick!"))
+	night.case.say.line("Meera", tr("They want the paper. Up, quick!"), true, ["run", "up"])
 	var ids := who()
 	var me := night.walker.body.global_position
 	for i in mini(ids.size(), 2):
@@ -175,7 +175,7 @@ func _hunt(dt: float) -> void:
 		_touch = 0.0
 	_unseen = 0.0 if seen else _unseen + dt
 	if running == 0 or (_unseen > LOST_S and near > LOST_M) or _t > LONG_S or night.corner.sitting != "":
-		night.case.say.line("", tr("They've lost you."))
+		night.case.say.line("", tr("They've lost you."), true, ["yes"])
 		stop("lost")
 
 
@@ -187,7 +187,7 @@ func _caught(r: KvRunner) -> void:
 		o.hurry = false
 	var way := r.at() - night.walker.body.global_position
 	night.walker.facing = atan2(way.x, way.z)
-	night.case.say.line(night.folk.people[r.who].data.name, tr("The paper."))
+	night.case.say.line(night.folk.people[r.who].data.name, tr("The paper."), true, ["paper", "give"])
 	night.case.round_.open(["talk", "give", "run"], 6.0)
 
 
@@ -196,12 +196,12 @@ func _answer(what: String) -> void:
 	match what:
 		"talk":
 			if by.who == talker:
-				night.case.say.line(called, tr("Go. I never saw you."))
+				night.case.say.line(called, tr("Go. I never saw you."), true, ["run", "yes"])
 				stop("talked")
 				return
-			night.case.say.line(called, tr("Tell that to somebody else."))
+			night.case.say.line(called, tr("Tell that to somebody else."), true, ["no"])
 		"give":
-			night.case.say.line("", tr("You give it. You remember every word."))
+			night.case.say.line("", tr("You give it. You remember every word."), true, ["give", "paper"])
 			stop("gave")
 			return
 		"run":
@@ -211,7 +211,7 @@ func _answer(what: String) -> void:
 				for o in runners:
 					o.hurry = true
 					o.held_s = 2.2
-				night.case.say.line("", tr("You're past them!"))
+				night.case.say.line("", tr("You're past them!"), true, ["yes"])
 				return
 	_pushed()
 
@@ -222,7 +222,7 @@ func _pushed() -> void:
 	n.warmth = maxf(n.warmth - 20.0, 5.0)
 	n.wet = minf(n.wet + 30.0, 100.0)
 	night.minute = minf(night.minute + 2.0, maxf(KvNight.THREE_17 - 0.5, night.minute))
-	night.dark(0.5, func() -> void: night.case.say.line("", tr("Cold stone. Two minutes are gone.")))
+	night.dark(0.5, func() -> void: night.case.say.line("", tr("Cold stone. Two minutes are gone."), true, ["cold", "clocks"]))
 	stop("pushed")
 
 

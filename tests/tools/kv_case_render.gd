@@ -39,6 +39,32 @@ func _ready() -> void:
 	await _shot(out, "3_accuse")
 	await a.say()
 	await _shot(out, "4_answer")
+	a.queue_free()
+	var back := ColorRect.new()
+	back.color = Color(.10, .12, .13)
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(back)
+	var s := KvSay.new()
+	add_child(s)
+	s.set_process(false)
+	s.set_papers(2)
+	s.clue({"id": "c0", "sense": "felt", "text": CASE.clues[0].text})
+	s._age = 1.0
+	await _shot(out, "5_found")
+	s.line("Farid", "x", true, ["paper", "dots"])
+	s._age = 1.0
+	await _shot(out, "6_says")
+	var all := Control.new()                          # every sign, to look at
+	all.set_anchors_preset(Control.PRESET_FULL_RECT)
+	all.draw.connect(func() -> void:
+		all.draw_rect(Rect2(Vector2.ZERO, all.size), KvPicture.PAPER)
+		var k := 0
+		for n: String in KvSigns.LINES:
+			var h := all.size.y
+			KvSigns.draw(all, n, Vector2(h * (.10 + .17 * (k % 12)), h * (.09 + .155 * (k / 12))), h * .055, KvPicture.INK)
+			k += 1)
+	add_child(all)
+	await _shot(out, "7_signs")
 	get_tree().quit()
 
 

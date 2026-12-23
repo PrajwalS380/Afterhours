@@ -3655,14 +3655,6 @@ msgstr ""
 msgid "Hold the walls"
 msgstr ""
 
-#: game/kv/face/kv_signs.gd
-msgid "Hold the watch"
-msgstr ""
-
-#: game/kv/case/kv_accuse.gd
-msgid "Hold to say it"
-msgstr ""
-
 #: game/modes/contracts/contract_scene.gd
 msgid "Hold use: %d%%"
 msgstr ""
@@ -5245,10 +5237,6 @@ msgstr ""
 
 #: game/ui/social/notifications_screen.gd
 msgid "Nothing new."
-msgstr ""
-
-#: game/kv/case/kv_wall.gd
-msgid "Nothing on the wall yet."
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -8835,7 +8823,7 @@ msgstr ""
 msgid "Wash your hands."
 msgstr ""
 
-#: game/ui/social/avatar_creator.gd
+#: game/kv/face/kv_signs.gd game/ui/social/avatar_creator.gd
 msgid "Watch"
 msgstr ""
 
@@ -9001,6 +8989,10 @@ msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd
 msgid "Won %d / %d · KO %d"
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Words in the story"
 msgstr ""
 
 #: game/ui/settings_panel.gd

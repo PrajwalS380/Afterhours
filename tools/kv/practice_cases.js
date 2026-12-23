@@ -20,8 +20,11 @@ fs.writeFileSync(path.join(root, "game", "kv", "case", "practice.json"), JSON.st
 // Every line a case can be made of, with its open places, for the phone's translations (game/kv/case/kv_tongue.gd).
 const pieces = vm.runInContext(`(function () {
   const lines = ["Under board {n}: {holds}. Someone climbed three floors to put it there at 3:16, with bare fingers, humming", "{item}, between two boards", "I've never been upstairs."];
-  Object.keys(KV1_REASONS).forEach(function (k) { KV1_REASONS[k].forEach(function (v) { lines.push(v.a.text, v.b.text); }); });
-  return { lines: lines.concat(KV1_HINTS, KV1_MOTIVES), words: { who: KV1_PEOPLE.map(function (x) { return x.name; }), day: KV1_TURNS.map(function (t) { return t.day; }).filter(function (d, i, a) { return a.indexOf(d) === i; }),
+  const pics = ["start", "item", "never_up"];      // the picture of each line (game/kv/case/kv_picture.gd)
+  Object.keys(KV1_REASONS).forEach(function (k) { KV1_REASONS[k].forEach(function (v) { lines.push(v.a.text, v.b.text); pics.push(k + "/" + v.id + "/a", k + "/" + v.id + "/b"); }); });
+  KV1_HINTS.forEach(function (_t, i) { pics.push("hint/" + i); });
+  KV1_MOTIVES.forEach(function (_t, i) { pics.push("motive/" + i); });
+  return { lines: lines.concat(KV1_HINTS, KV1_MOTIVES), pics: pics, words: { who: KV1_PEOPLE.map(function (x) { return x.name; }), day: KV1_TURNS.map(function (t) { return t.day; }).filter(function (d, i, a) { return a.indexOf(d) === i; }),
     hand: ["left", "right"], holds: KV1_HOLDS, item: KV1_PEOPLE.map(function (x) { return x.item; }), n: Array.from({ length: KV1_BOARDS }, function (_, i) { return String(i + 1); }) } }; })()`, sb);
 fs.writeFileSync(path.join(root, "game", "kv", "case", "pieces.json"), JSON.stringify(pieces, null, "\t") + "\n");
 console.log(out.length + " cases, hiders: " + out.map((c) => c.truth.who).join(" "));
