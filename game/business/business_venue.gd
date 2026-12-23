@@ -469,11 +469,7 @@ func _lighting() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	var moon := DirectionalLight3D.new()
-	moon.light_color = Color("8ea4c8")
-	moon.light_energy = 0.45
-	moon.rotation_degrees = Vector3(-55, 25, 0)
-	add_child(moon)
+	NightKit.moonlight(self, 0.6, Color("8ea4c8"))   # stronger than before C-10 because the moon stands lower: the ground gets the same
 	weather = Weather.new()
 	weather.environment = env
 	weather.auto_lightning = false

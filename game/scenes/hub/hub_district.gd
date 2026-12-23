@@ -64,12 +64,7 @@ static func build(root: Node3D) -> void:
 		we.environment.tonemap_exposure = 1.5
 		we.environment.adjustment_contrast = 1.0   # D-1551: keeps detail in the dark parts
 	root.add_child(we)
-	var moon := DirectionalLight3D.new()
-	moon.light_color = Color(0.62, 0.7, 0.95)
-	moon.light_energy = 0.3
-	moon.rotation_degrees = Vector3(-40, 150, 0)
-	moon.shadow_enabled = false
-	root.add_child(moon)
+	NightKit.moonlight(root, 0.32, Color(0.62, 0.7, 0.95))
 	var b := _Batch.new(root)
 	var road: Material = _flags() if real else StandardMaterial3D.new()
 	var stone := NightKit.paint(Color(0.3, 0.29, 0.28), 0.8)

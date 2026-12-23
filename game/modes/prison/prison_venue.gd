@@ -521,11 +521,7 @@ func _lighting() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	var moon := DirectionalLight3D.new()
-	moon.light_color = Color("8ea4c8")
-	moon.light_energy = 0.25
-	moon.rotation_degrees = Vector3(-50, 30, 0)
-	add_child(moon)
+	NightKit.moonlight(self, 0.31, Color("8ea4c8"))   # stronger than before C-10 because the moon stands lower: the ground gets the same
 	# Fluorescent tubes: two per room and three down the corridor; one in the cell block stutters.
 	var tubes := [Vector3(-8.5, 0, -2.5), Vector3(-4.0, 0, -2.5), Vector3(4.5, 0, -3.5), Vector3(9.0, 0, -3.5), Vector3(-8.0, 0, 4.5),
 		Vector3(-4.0, 0, 4.5), Vector3(4.5, 0, 3.5), Vector3(9.0, 0, 3.5), Vector3(0, 0, -5.0), Vector3(0, 0, 0.0), Vector3(0, 0, 5.0)]

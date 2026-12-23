@@ -110,6 +110,27 @@ static func environment(weather := "heavy rain", profile: Dictionary = {}) -> En
 	return env
 
 
+## C-10 (D-3014): one moon. Its light comes from where you see it, in every place that has no reason of its own (the date
+## spots, D-1600). The intro and the hero docks already had their light here. `night_sky` and `skyline` start from it.
+const MOON_TURN := Vector3(-38.0, 35.0, 0.0)
+
+
+## The way from anywhere to the moon.
+static func moon_dir() -> Vector3:
+	return Basis.from_euler(MOON_TURN * (PI / 180.0)).z
+
+
+static func moonlight(root: Node3D, energy: float, color := Color("8fa3e8"), shadows := false) -> DirectionalLight3D:
+	var m := DirectionalLight3D.new()
+	m.name = "Moon"
+	m.light_color = color
+	m.light_energy = energy
+	m.shadow_enabled = shadows
+	m.rotation_degrees = MOON_TURN
+	root.add_child(m)
+	return m
+
+
 static func set_sky(env: Environment, glow: float, flash: float, dawn := 0.0) -> void:
 	if env and env.sky and env.sky.sky_material is ShaderMaterial:
 		var m := env.sky.sky_material as ShaderMaterial
