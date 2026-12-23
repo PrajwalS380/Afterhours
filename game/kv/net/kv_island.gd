@@ -46,6 +46,8 @@ class Guest:
 	var sits := NAN                        ## their yaw while they sit in it
 	var out_at := -1                       ## tick at which they fainted
 	var signed_at := -1000
+	var told := PackedByteArray()          ## this tick's bytes about them
+	var told_at := -1
 	var bot := {}
 	var keeper: KvCaseKeeper               ## the player's case
 	var asked := -1000
@@ -447,7 +449,7 @@ func _physics_process(dt: float) -> void:
 		if g.peer != 0 and (tick + g.seat) % KvWire.EVERY == 0:
 			var others := []
 			for s: int in g.knows:
-				others.append({"seat": s, "body": guests[s].body, "needs": guests[s].needs, "sits": guests[s].sits})
+				others.append(_person(guests[s]))
 			var data := KvWire.encode(tick, g.ack, minute, g.body, others, g.needs)
 			sent += data.size()
 			NetService.send_packet(g.peer, data)
@@ -459,6 +461,13 @@ func _physics_process(dt: float) -> void:
 		spent_us = 0
 		worst_us = 0
 		sent = 0
+
+
+func _person(g: Guest) -> PackedByteArray:
+	if g.told_at != tick:
+		g.told_at = tick
+		g.told = KvWire.person({"seat": g.seat, "body": g.body, "needs": g.needs, "sits": g.sits})
+	return g.told
 
 
 func _clock(dt: float) -> void:
@@ -516,7 +525,7 @@ func look_around(g: Guest) -> void:
 			g.knows.erase(s)
 	var from := _eyes(g)
 	for o: Guest in guests.values():
-		if o != g and may_know(g, o, from):
+		if o != g and g.knows.get(o.seat, 0) - tick < KEEPS - LOOK_EVERY - 2 and may_know(g, o, from):      # who is known is looked for half as often
 			g.knows[o.seat] = tick + KEEPS
 
 

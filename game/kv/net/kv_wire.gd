@@ -22,7 +22,7 @@ static func doing(b: PlayerBody) -> Doing:
 	return Doing.WALK
 
 
-## others: [{seat, body}] and maybe needs: KvNeeds, sits: their yaw while they sit (NAN: they don't).
+## others: [{seat, body}] and maybe needs: KvNeeds, sits: their yaw while they sit (NAN: they don't), or what person() made of it.
 static func encode(tick: int, ack: int, minute: float, me: PlayerBody, others: Array, needs: KvNeeds = null) -> PackedByteArray:
 	var b := StreamPeerBuffer.new()
 	b.put_u8(SNAP)
@@ -38,16 +38,23 @@ static func encode(tick: int, ack: int, minute: float, me: PlayerBody, others: A
 	b.put_u16(roundi((needs.warmth if needs else 100.0) * 655.0))
 	b.put_u16(roundi((needs.wet if needs else 0.0) * 655.0))
 	b.put_u8(others.size())
-	for o: Dictionary in others:
-		var p: PlayerBody = o.body
-		b.put_u8(o.seat)
-		for k in 3:
-			b.put_16(clampi(roundi(p.global_position[k] * CM), -32767, 32767))
-		var sits := float(o.get("sits", NAN))
-		b.put_u8(roundi(fposmod(p.rotation.y if is_nan(sits) else sits, TAU) / TAU * 256.0) & 255)
-		b.put_u8((p.stance if is_nan(sits) else SITS) | doing(p) << 2 | clampi(roundi((1.0 - p.pace.breath) * 7.0), 0, 7) << 5)
-		var n: KvNeeds = o.get("needs")
-		b.put_u8(roundi(n.looks_cold() * 15.0) | roundi(n.wet * 0.15) << 4 if n else 0)
+	for o: Variant in others:
+		b.put_data(o if o is PackedByteArray else person(o))
+	return b.data_array
+
+
+## One other person. The island makes these once a tick and gives them to everybody who may know of them.
+static func person(o: Dictionary) -> PackedByteArray:
+	var b := StreamPeerBuffer.new()
+	var p: PlayerBody = o.body
+	b.put_u8(o.seat)
+	for k in 3:
+		b.put_16(clampi(roundi(p.global_position[k] * CM), -32767, 32767))
+	var sits := float(o.get("sits", NAN))
+	b.put_u8(roundi(fposmod(p.rotation.y if is_nan(sits) else sits, TAU) / TAU * 256.0) & 255)
+	b.put_u8((p.stance if is_nan(sits) else SITS) | doing(p) << 2 | clampi(roundi((1.0 - p.pace.breath) * 7.0), 0, 7) << 5)
+	var n: KvNeeds = o.get("needs")
+	b.put_u8(roundi(n.looks_cold() * 15.0) | roundi(n.wet * 0.15) << 4 if n else 0)
 	return b.data_array
 
 
