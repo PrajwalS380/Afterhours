@@ -31,5 +31,5 @@ There is no last level. After the choice, the *second hand* starts: endless case
 | 45th | The keeper, and one true thing about your family |
 | 15 crossing levels | Survival, few people, close trust. Ends with first sight of the next land |
 
-## Levels 1 to 103, scene by scene
-Levels 1 to 43 are the launch. Levels 44 to 103 are Al Sahra and the Salt Stair, written now so that everyone can see how the second land differs from the first. The next lands get this treatment two lands ahead of the players.
+## All 720 levels, scene by scene
+Each has its opening, its own rule, the big moment, what differs for every player, and what it leaves behind. Levels 1 to 43 are the launch. Before a land is built, its levels are read again by a writer from outside and by someone who knows the culture shown.

@@ -55,7 +55,7 @@ assert [len(set(c.PIECES[k])) for k in ("hour", "fake", "liar", "how", "why", "w
 data = dict(lands=[{"name": l["name"], "from": l["start"], "hour": l["hour"], "m": l["m"]} for l in lands], ideas=c.IDEAS, first=c.FIRST, care=c.CARE, pieces=c.PIECES)
 
 # chapter 5: launch levels in full, then all 720
-det = [x.split("|") for x in (B / "detail.txt").read_text().strip().split("\n")]; assert len(det) == 103 and all(len(d) == 5 for d in det)
+det = [x.split("|") for x in (B / "detail.txt").read_text().strip().split("\n")]; assert len(det) == 720 and all(len(d) == 5 for d in det)
 flat = [(l, m) for l in lands for m in l["m"]]
 full, lst = [], []
 for n, d in enumerate(det, 1):
