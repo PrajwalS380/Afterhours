@@ -13,6 +13,7 @@ var case := KvCaseNight.new()
 var sound := KvSound.new()
 var moment := KvMoment.new()
 var past := KvPast.new()
+var steps := KvStepSound.new()
 var _air: Environment
 var _moon: DirectionalLight3D
 var minute := 0.0
@@ -36,6 +37,11 @@ func _ready() -> void:
 	case.walker = walker
 	add_child(case)
 	add_child(sound)
+	steps.walker = walker
+	steps.folk = folk
+	steps.lane = lane
+	steps.sound = sound
+	add_child(steps)
 	moment.folk = folk
 	moment.walker = walker
 	moment.sound = sound

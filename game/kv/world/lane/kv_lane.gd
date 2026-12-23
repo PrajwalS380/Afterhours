@@ -42,6 +42,7 @@ func _show(group: String, list: Array) -> void:
 	st.set_smooth_group(-1)
 	var body := StaticBody3D.new()
 	body.name = group
+	body.set_meta("blocks", list)                 # shape number → block, for steps and bullets
 	body.collision_layer = 1 | 1 << (KvWalker.FEET_LAYER - 1)      # bodies and feet; ramps are for bodies only
 	for b: KvLanePlan.Block in list:
 		var c := b.corners()                          # 0–7: four corners, each bottom and top

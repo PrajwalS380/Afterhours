@@ -16,6 +16,8 @@ var max_near := MAX_NEAR
 var ground := func(p: Vector3) -> Dictionary: return {"y": p.y, "n": Vector3.UP}
 var level := func(_p: Vector3) -> float: return 0.0     ## about how high the floor is there, before anybody stood on it
 var still := false                       ## 3:17: everybody stands, except those the story moves
+signal stepped(id: String, spot: Vector3, weight: float)
+
 var stopped := false                     ## 3:17: they don't even breathe. Only `awake` go on
 var awake := ["farid"]
 var hands_up := {}                       ## id → true: somebody aims at them
@@ -74,6 +76,7 @@ func _embody(id: String) -> void:
 	_at[id] = at
 	_yaw[id] = _toward(w, id)
 	b.place(at, _yaw[id])
+	b.steps.stepped.connect(func(_f: int, spot: Vector3, weight: float) -> void: stepped.emit(id, spot, weight))
 	bodies[id] = b
 
 
