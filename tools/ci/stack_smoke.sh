@@ -44,7 +44,8 @@ trap cleanup EXIT
 
 # STACK_NO_BUILD=1 reuses an existing afterhours-game-server:local image (local runs without registry access).
 # Download and build first, with retries (registries rate-limit shared CI machines), then start.
-tools/ci/retry.sh "${COMPOSE[@]}" pull --ignore-buildable --quiet
+mapfile -t IMAGES < <(grep -hoE 'image: *[^ ]+/[^ ]+' infra/docker-compose.yml | awk '{print $2}' | sort -u; sed -n 's/^ARG BASE=//p' infra/game-server/Dockerfile)
+tools/ci/pull_images.sh "${IMAGES[@]}"
 if [[ "${STACK_NO_BUILD:-0}" != "1" ]]; then
   tools/ci/retry.sh "${COMPOSE[@]}" build --quiet
 fi
