@@ -1,7 +1,7 @@
 shader_type spatial;
 // Lamps, their arms and their wires, all in one draw. COLOR: what it's made of. UV2: which lamp, how much this part glows with it.
 #include "kv_fog.gdshaderinc"
-uniform float glow[22];
+uniform float glow[21];
 varying flat float shines;
 varying highp vec3 place;
 

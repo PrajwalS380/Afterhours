@@ -102,30 +102,15 @@ func test_the_clocks_hang_in_free_places() -> void:
 	_lane.free()
 
 
-func test_farid_s_fire_warms_and_stands_still_at_3_17() -> void:
+func test_nothing_stands_where_people_sit_at_the_fire() -> void:
 	await _open(true)
-	var court := _lane.court
-	assert_true(court.fire.is_in_group("kv_fire"))
-	assert_true(court.fire.is_visible_in_tree(), "it warms also when nobody looks")
-	var l: Dictionary = _lane.lights._by["lane/lamp/%d" % KvCourt.LAMP]
-	assert_eq(l.kind, "fire")
-	assert_true(Vector2(l.at.x - KvCourt.FIRE.x, l.at.z - KvCourt.FIRE.z).length() < 0.05)
-	court.look_from(Vector3(24, 4.6, -15))
-	assert_eq(_draws(court), 3)
-	var m := court.flames.material_override as ShaderMaterial
-	_lane.lights.step(0.1, Vector3(24, 4.6, -15))
-	court._process(0.1)
-	var before: float = m.get_shader_parameter("t")
-	_lane.line.still = true
-	for i in 20:
-		_lane.lights.step(0.1, Vector3(24, 4.6, -15))
-	court._process(0.1)
-	assert_eq(m.get_shader_parameter("t"), before)
-	_lane.line.still = false
-	_lane.lights.dim("lane/lamp/21", 0.0)
-	_lane.lights.step(0.2, Vector3(24, 4.6, -15))
-	court._process(0.1)
-	assert_eq(m.get_shader_parameter("burns"), 0.0)
+	assert_true(Vector2(KvCourt.FIRE.x, KvCourt.FIRE.z).distance_to(KvFire.AT) < 0.01, "crates turn to the real fire")
+	var v: PackedVector3Array = _lane.court.place.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for at: Array in [[KvFire.AT, 0.55], [KvFire.FARID, 0.42], [KvSleeper.SEAT, 0.42], [KvFire.GLASS, 0.15]]:
+		for p in v:
+			assert_true(Vector2(p.x, p.z).distance_to(at[0]) > at[1], "%s stands %.2f m from %s" % [p, Vector2(p.x, p.z).distance_to(at[0]), at[0]])
+	_lane.court.look_from(Vector3(24, 4.6, -15))
+	assert_eq(_draws(_lane.court), 2)
 	_lane.free()
 
 
