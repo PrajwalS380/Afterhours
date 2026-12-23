@@ -53,6 +53,7 @@ func build(lights := true) -> void:
 	_yard_kit()
 	_roof_hatch()
 	_batch.finish()
+	NightKit.roofs(self, roofs())
 	if escape:
 		_vehicles()
 	if lights and DisplayServer.get_name() != "headless":
@@ -74,6 +75,15 @@ static func station_at(p: Vector3) -> String:
 		if d.length() <= (C.YARD_RING_R if id == "yard" else C.STATION_R):
 			return id
 	return ""
+
+
+## The block, the solitary cell and (in an escape) the infirmary, for the rain. The drain is under the street anyway.
+func roofs() -> Array:
+	var out := [{"c": Vector3(0, 0, (C.BLOCK_Z0 + C.BLOCK_Z1) * 0.5), "w": C.BLOCK_X * 2.0 + 1.0, "d": C.BLOCK_Z1 - C.BLOCK_Z0 + 1.0, "top": C.CEIL + 0.5},
+		{"c": SOLITARY, "w": 3.0, "d": 3.0, "top": 2.9}]
+	if escape:
+		out.append({"c": Vector3((C.BLOCK_X + 16.0) * 0.5, 0, 5.5), "w": 16.0 - C.BLOCK_X + 0.5, "d": 5.8, "top": C.CEIL + 0.5})
+	return out
 
 
 static func in_yard(p: Vector3) -> bool:
@@ -117,13 +127,13 @@ func _wall_z(x: float, z0: float, z1: float, gaps: Array) -> void:
 	for g in gaps:
 		if g[0] > z:
 			_wall(Vector3(x, C.CEIL * 0.5, (z + g[0]) * 0.5), Vector3(0.3, C.CEIL, g[0] - z))
-			_paint(Vector3(x, 0.6, (z + g[0]) * 0.5), Vector3(0.34, 1.2, g[0] - z))
+			_paint(Vector3(x, 0.6, (z + g[0]) * 0.5), Vector3(0.38, 1.2, g[0] - z))
 		_wall(Vector3(x, C.CEIL - 0.4, (g[0] + g[1]) * 0.5), Vector3(0.3, 0.8, g[1] - g[0]))
 		_frame(Vector3(x, 0, (g[0] + g[1]) * 0.5), PI * 0.5, g[1] - g[0])
 		z = g[1]
 	if z1 > z:
 		_wall(Vector3(x, C.CEIL * 0.5, (z + z1) * 0.5), Vector3(0.3, C.CEIL, z1 - z))
-		_paint(Vector3(x, 0.6, (z + z1) * 0.5), Vector3(0.34, 1.2, z1 - z))
+		_paint(Vector3(x, 0.6, (z + z1) * 0.5), Vector3(0.38, 1.2, z1 - z))
 
 
 ## Institutional green to shoulder height (a skin over the concrete, not solid), with a dark line along its top
@@ -494,7 +504,7 @@ func _lighting() -> void:
 	env.fog_sky_affect = 0.2
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("3c4650")
-	env.ambient_light_energy = 1.5
+	env.ambient_light_energy = 1.9   # was 1.5: the moon is behind the block now (C-10)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.35
 	env.glow_enabled = true
@@ -511,11 +521,7 @@ func _lighting() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	var moon := DirectionalLight3D.new()
-	moon.light_color = Color("8ea4c8")
-	moon.light_energy = 0.25
-	moon.rotation_degrees = Vector3(-50, 30, 0)
-	add_child(moon)
+	NightKit.moonlight(self, 0.38, Color("8ea4c8"))   # stronger than before C-10 because the moon stands lower: the ground gets the same
 	# Fluorescent tubes: two per room and three down the corridor; one in the cell block stutters.
 	var tubes := [Vector3(-8.5, 0, -2.5), Vector3(-4.0, 0, -2.5), Vector3(4.5, 0, -3.5), Vector3(9.0, 0, -3.5), Vector3(-8.0, 0, 4.5),
 		Vector3(-4.0, 0, 4.5), Vector3(4.5, 0, 3.5), Vector3(9.0, 0, 3.5), Vector3(0, 0, -5.0), Vector3(0, 0, 0.0), Vector3(0, 0, 5.0)]

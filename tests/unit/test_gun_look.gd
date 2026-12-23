@@ -131,3 +131,56 @@ func test_the_rear_sight_folds_away_under_an_optic() -> void:
 	g.set_attachments({})
 	assert_true(irons.visible)
 	g.queue_free()
+
+
+## Does anything solid stand between `a` and `b` (gun frame)?
+func _blocked(g: Node3D, a: Vector3, b: Vector3) -> bool:
+	for c in g.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if not mi.is_visible_in_tree():
+			continue
+		var to := (g.global_transform.affine_inverse() * mi.global_transform).affine_inverse()
+		var m := mi.mesh as ArrayMesh
+		for i in m.get_surface_count():
+			if m.surface_get_name(i) == "glass":
+				continue
+			var arr := m.surface_get_arrays(i)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for t in range(0, ix.size(), 3):
+				if Geometry3D.segment_intersects_triangle(to * a, to * b, v[ix[t]], v[ix[t + 1]], v[ix[t + 2]]) != null:
+					return true
+	return false
+
+
+func test_you_can_see_the_target_through_the_sights() -> void:
+	# C-04: a hair above and beside the eye line (the front post and the bead stand under it) nothing may be in the way.
+	for q: Array in [["kestrel_ar", ""], ["mamba", ""], ["vesper9", ""], ["breaker", ""], ["volt_t2", ""], ["kestrel_ar", "optic_reddot"], ["breaker", "optic_reddot"], ["vesper9", "optic_reddot"]]:
+		var g := GunLook.build(q[0], true)
+		add_child(g)
+		g.set_attachments({"optic": q[1]} if q[1] != "" else {})
+		var own: Array = ViewModel.SIGHTS[q[0]]
+		var sight := GunLook.P(own[0], own[1])
+		if q[1] != "":
+			var at: Array = GunLook.MOUNTS[q[0]].optic
+			sight = GunLook.P(at[0], at[1]) + GunLook.optic_eye(q[1])
+		var eye := sight + Vector3(0, 0, ViewModel.RELIEF)
+		for off: Vector2 in [Vector2(0, 0.012), Vector2(-0.006, 0.01), Vector2(0.006, 0.01)]:
+			assert_false(_blocked(g, eye, eye + Vector3(off.x, off.y, -1.0) * 3.0), "%s %s: clear at %s" % [q[0], q[1], off])
+		g.queue_free()
+
+
+func test_guns_are_marked_and_worn() -> void:
+	for id: String in IDS:
+		var g := GunLook.build(id)
+		add_child(g)
+		var body := g.get_node("Body") as MeshInstance3D
+		assert_true(body.mesh.surface_get_material(0) is ShaderMaterial or body.mesh.get_surface_count() > 1)
+		var own := false
+		for i in body.mesh.get_surface_count():
+			own = own or body.mesh.surface_get_material(i) == GunLook.finish()
+		assert_true(own, "%s has the guns' own surface" % id)
+		var box := body.mesh.get_aabb()
+		assert_true(box.size.x < 0.13 and box.size.y < 0.36 and box.size.z < 1.3, "%s keeps a gun's size (%s)" % [id, box.size])
+		assert_eq(g.find_children("*", "CollisionObject3D", true, false).size(), 0, "%s has no collision of its own" % id)
+		g.queue_free()

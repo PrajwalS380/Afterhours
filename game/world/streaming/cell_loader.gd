@@ -20,6 +20,9 @@ const JUMP_M := 60.0
 const LOW_FREE_MB := 250               ## the phone's free memory below this: shrink the rings
 const IMPOSTOR_M := 340.0              ## far silhouettes stop where the High tier's fog ends (far_fade)
 const BIG_M := 1.2                     ## props at least this big stay in the reduced ring
+## Without a screen (tests, servers) Godot's stand-in renderer hands out texture numbers without a lock, so two threads
+## loading pictures at once can break it ("Parameter "t" is null", D-3007). There models load one at a time, on one thread.
+static var one_at_a_time := DisplayServer.get_name() == "headless"
 const MEMORY_MB := {0: 700.0, 1: 1200.0, 2: 1600.0}   ## static memory budget per tier (mid-range = 1.2 GB)
 
 var area := "harbour"                  ## impostor folder under game/world/cells/
@@ -183,6 +186,7 @@ func _over_memory() -> bool:
 
 ## True when every model the level needs is loaded; starts background loads for the missing ones.
 func _ready_for(c: Cell, level: int) -> bool:
+	_collect()
 	var ok := true
 	for p: Dictionary in c.props:
 		if level == CellGrid.REDUCED and not p.big:
@@ -191,22 +195,29 @@ func _ready_for(c: Cell, level: int) -> bool:
 		if _scenes.has(path):
 			continue
 		ok = false
-		if not _requested.has(path):
-			if ResourceLoader.load_threaded_request(path, "PackedScene", true) == OK:
-				_requested[path] = true
-		else:
-			var st := ResourceLoader.load_threaded_get_status(path)
-			if st == ResourceLoader.THREAD_LOAD_LOADED:
-				_scenes[path] = ResourceLoader.load_threaded_get(path)
-				_requested.erase(path)
-			elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-				_requested.erase(path)
-				_scenes[path] = null      # a missing asset is skipped, never an error
+		if _requested.has(path) or (one_at_a_time and not _requested.is_empty()):
+			continue
+		if ResourceLoader.load_threaded_request(path, "PackedScene", not one_at_a_time) == OK:
+			_requested[path] = true
 	return ok
+
+
+## Takes in the background loads that are done; `wait`: all of them, now.
+func _collect(wait := false) -> void:
+	for path: String in _requested.keys():
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_LOADED or (wait and st == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
+			_scenes[path] = ResourceLoader.load_threaded_get(path)
+			_requested.erase(path)
+		elif st != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_requested.erase(path)
+			_scenes[path] = null          # a missing asset is skipped, never an error
 
 
 ## Shows `level` for the cell. `now`: load what's missing right away (a jump; the screen fades meanwhile).
 func _build(c: Cell, level: int, now: bool) -> void:
+	if one_at_a_time:
+		_collect(true)                       # this thread may load below: nobody else at the same moment
 	if now:
 		for p: Dictionary in c.props:
 			if not _scenes.has(p.path):

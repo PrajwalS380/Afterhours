@@ -44,9 +44,22 @@ const FINISHES := {
 	"wood": [0.0, 0.55, 0.3, 0.3],
 	"plaster": [0.0, 0.85, -0.25, 0.3],      # painted lime plaster and cast mouldings (L-518)
 	"raw": [0.0, 0.92, 0.0, 1.0],          # bare stone, weathered wood, ash: dull, no coat (D-1274)
+	# Shop shutters only (shutter.gdshader): the grain says which part it is (D-3010).
+	"shutter_curtain": [0.35, 0.5, 0.0, 10.0],
+	"shutter_bar": [0.7, 0.45, 0.0, 20.0],
+	"shutter_gap": [0.0, 1.0, 0.0, 30.0],
+	"shutter_step": [0.0, 0.7, 0.0, 40.0],
+	# Halls only (hall_part.gdshader): it shines by itself, and goes dark in a power cut (D-3012).
+	"lit": [0.0, 0.6, 0.0, 60.0],
+	# Guns only (gun_finish.gdshader): grain above 1 marks a cut pattern, a coat of -0.75 oiled walnut (D-3005).
+	"walnut": [0.0, 0.42, -0.75, 0.12],
+	"checkered_wood": [0.0, 0.6, -0.75, 1.8],  # diamonds cut into a wooden grip
+	"checkered": [0.0, 0.66, 0.0, 1.7],        # the same moulded into polymer
+	"serrated": [0.75, 0.46, 0.0, 2.7],        # fine grooves across, against glare and slipping thumbs
 }
 
 static var _mats := {}
+var solid_mat: Material                       ## instead of the shared finish shader (guns have their own), or null
 
 
 func _init(with_fine := true) -> void:
@@ -453,6 +466,198 @@ func plate(bucket: String, col: Color, origin: Vector3, u: Vector3, v: Vector3, 
 		_tri(st, col, quad[0], quad[2], quad[3], out_n, out_n, out_n)
 
 
+## A machined block (D-3005): `outline` in the plane of (u, v), each point (x, y, edge radius), cut `half` to each side
+## along u × v. Small radii are 45° cuts with the finish worn through; from 3 mm they are round. `holes`: windows and
+## pockets, {pts: PackedVector2Array, side: 0 through / 1 / -1, depth, floor: Color}. No two holes may overlap.
+## `pull`: how much of the edge radius also eats into each direction (x small = the ends stay flat under a round top).
+func slab(bucket: String, col: Color, origin: Vector3, u: Vector3, v: Vector3, outline: Array, half: float,
+		holes: Array = [], pull := Vector2.ONE) -> void:
+	if _skip() or outline.size() < 3:
+		return
+	var st := _tool(bucket)
+	var w := u.cross(v).normalized()
+	var n := outline.size()
+	var pts := PackedVector2Array()
+	var big := 0.0
+	for p: Vector3 in outline:
+		pts.append(Vector2(p.x, p.y))
+		big = maxf(big, p.z)
+	var turn := 1.0 if _area(pts) > 0.0 else -1.0
+	var steps := 1 if big < 0.003 else 5
+	var worn := col.lerp(WORN, edge_wear) if steps == 1 else col
+	var out: Array[Vector2] = []                      # each edge's outward direction
+	for i in n:
+		var e := (pts[(i + 1) % n] - pts[i]).normalized()
+		out.append(Vector2(e.y, -e.x) * turn)
+	var miter: Array[Vector2] = []
+	var soft: Array[bool] = []
+	for i in n:
+		var a := out[(i + n - 1) % n]
+		miter.append((a + out[i]) / maxf(1.0 + a.dot(out[i]), 0.4) * pull)
+		soft.append(a.dot(out[i]) > 0.8)
+	var at := func(p: Vector2, d: float) -> Vector3: return origin + u * p.x + v * p.y + w * d
+	var dir := func(p: Vector2, d: float) -> Vector3: return (u * p.x + v * p.y + w * d).normalized()
+	for i in n:
+		var j := (i + 1) % n
+		var ni := (out[i] + out[(i + n - 1) % n]).normalized() if soft[i] else out[i]
+		var nj := (out[i] + out[j]).normalized() if soft[j] else out[i]
+		var ri := (outline[i] as Vector3).z
+		var rj := (outline[j] as Vector3).z
+		_quad(st, col, at.call(pts[i], ri - half), at.call(pts[j], rj - half), at.call(pts[j], half - rj),
+			at.call(pts[i], half - ri), dir.call(ni, 0), dir.call(nj, 0), dir.call(nj, 0), dir.call(ni, 0))
+		for side: float in [1.0, -1.0]:
+			for s in steps:
+				var a0 := PI * 0.5 * s / steps
+				var a1 := PI * 0.5 * (s + 1) / steps
+				var n0 := a0 if steps > 1 else PI * 0.25
+				var n1 := a1 if steps > 1 else PI * 0.25
+				_quad(st, worn,
+					at.call(pts[i] - miter[i] * ri * (1.0 - cos(a0)), side * (half - ri + ri * sin(a0))),
+					at.call(pts[j] - miter[j] * rj * (1.0 - cos(a0)), side * (half - rj + rj * sin(a0))),
+					at.call(pts[j] - miter[j] * rj * (1.0 - cos(a1)), side * (half - rj + rj * sin(a1))),
+					at.call(pts[i] - miter[i] * ri * (1.0 - cos(a1)), side * (half - ri + ri * sin(a1))),
+					dir.call(ni * cos(n0), side * sin(n0)), dir.call(nj * cos(n0), side * sin(n0)),
+					dir.call(nj * cos(n1), side * sin(n1)), dir.call(ni * cos(n1), side * sin(n1)))
+	var face := PackedVector2Array()
+	for i in n:
+		face.append(pts[i] - miter[i] * (outline[i] as Vector3).z)
+	for side: float in [1.0, -1.0]:
+		var cut := []
+		for h: Dictionary in holes:
+			if float(h.get("side", 0)) != -side:
+				cut.append(h.pts)
+		for piece: PackedVector2Array in _minus(face, cut):
+			_flat(st, col, piece, at.bind(side * half), w * side)
+	for h: Dictionary in holes:
+		var hp: PackedVector2Array = h.pts
+		var hs := float(h.get("side", 0))
+		var from := half if hs >= 0.0 else -half
+		var to := -from if hs == 0.0 else from - hs * float(h.get("depth", half))
+		var ht := 1.0 if _area(hp) > 0.0 else -1.0
+		for i in hp.size():
+			var a := hp[i]
+			var b := hp[(i + 1) % hp.size()]
+			var e := (b - a).normalized()
+			var inn: Vector3 = dir.call(Vector2(-e.y, e.x) * ht, 0)
+			_quad(st, col.lerp(WORN, edge_wear * 0.35), at.call(a, from), at.call(b, from), at.call(b, to), at.call(a, to), inn, inn, inn, inn)
+		if hs != 0.0:
+			_flat(st, h.get("floor", col), hp, at.bind(to), w * hs)
+
+
+## A four-cornered face with a normal per corner, wound to face along them.
+func _quad(st: SurfaceTool, col: Color, a: Vector3, b: Vector3, c: Vector3, d: Vector3, na: Vector3, nb: Vector3, nc: Vector3,
+		nd: Vector3) -> void:
+	if ((c - a).cross(b - a) + (d - a).cross(c - a)).dot(na + nb + nc + nd) >= 0.0:
+		_tri(st, col, a, b, c, na, nb, nc)
+		_tri(st, col, a, c, d, na, nc, nd)
+	else:
+		_tri(st, col, a, c, b, na, nc, nb)
+		_tri(st, col, a, d, c, na, nd, nc)
+
+
+func _flat(st: SurfaceTool, col: Color, poly: PackedVector2Array, at: Callable, n: Vector3) -> void:
+	var t := Geometry2D.triangulate_polygon(poly)
+	for i in range(0, t.size(), 3):
+		var a: Vector3 = at.call(poly[t[i]])
+		var b: Vector3 = at.call(poly[t[i + 1]])
+		var c: Vector3 = at.call(poly[t[i + 2]])
+		if (c - a).cross(b - a).dot(n) >= 0.0:
+			_tri(st, col, a, b, c, n, n, n)
+		else:
+			_tri(st, col, a, c, b, n, n, n)
+
+
+## `face` without `holes`, as plain polygons: sliced through the middle of every hole, so none is left inside a piece.
+static func _minus(face: PackedVector2Array, holes: Array) -> Array:
+	if holes.is_empty():
+		return [face]
+	var cuts := [-10.0]
+	for h: PackedVector2Array in holes:
+		var lo := INF
+		var hi := -INF
+		for p in h:
+			lo = minf(lo, p.x)
+			hi = maxf(hi, p.x)
+		cuts.append((lo + hi) * 0.5)
+	cuts.append(10.0)
+	cuts.sort()
+	var out := []
+	for i in cuts.size() - 1:
+		if cuts[i + 1] - cuts[i] < 1e-5:
+			continue
+		var strip := PackedVector2Array([Vector2(cuts[i], -10), Vector2(cuts[i + 1], -10), Vector2(cuts[i + 1], 10), Vector2(cuts[i], 10)])
+		var parts := Geometry2D.intersect_polygons(face, strip)
+		for h: PackedVector2Array in holes:
+			var next := []
+			for q: PackedVector2Array in parts:
+				next.append_array(Geometry2D.clip_polygons(q, h))
+			parts.assign(next)
+		out.append_array(parts)
+	return out
+
+
+## Corner points of a rounded rectangle in 2D, for windows and pockets.
+static func window(x0: float, x1: float, y0: float, y1: float, r := 0.002, per := 3) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for c: Array in [[x1 - r, y1 - r, 0.0], [x0 + r, y1 - r, PI * 0.5], [x0 + r, y0 + r, PI], [x1 - r, y0 + r, PI * 1.5]]:
+		for i in per + 1:
+			var a: float = c[2] + PI * 0.5 * i / per
+			out.append(Vector2(c[0] + cos(a) * r, c[1] + sin(a) * r))
+	return out
+
+
+## A piece of a loft's skin, `lift` above it, between two angles (0 = the side, a quarter turn = up): checkered
+## panels, pads. Takes the same path and sections as the loft under it.
+func patch(bucket: String, col: Color, path: PackedVector3Array, sections: Array, a0: float, a1: float, lift := 0.0004,
+		side := Vector3.RIGHT, per := 10) -> void:
+	if _skip() or path.size() < 2:
+		return
+	var rows := []
+	for i in path.size():
+		var tan := (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
+		var sd := (side - tan * side.dot(tan)).normalized()
+		var up := sd.cross(tan).normalized()
+		if up.y < 0.0:
+			up = -up
+		var sec: Vector4 = sections[i]
+		var c := path[i] + sd.cross(tan).normalized() * sec.w
+		var row := []
+		for j in per + 1:
+			var a := lerpf(a0, a1, j / float(per))
+			row.append(c + sd * _sp(cos(a), sec.z) * (sec.x + lift) + up * _sp(sin(a), sec.z) * (sec.y + lift))
+		rows.append(row)
+	var mid := path[path.size() / 2]
+	grid(bucket, col, rows, false, false, func(p: Vector3) -> Vector3: return p - mid)
+
+
+## Engraved or printed words, flat on a face: `at` is the middle of the line, u runs along it, v up the letters.
+## Always in the fine layer. Codes, calibres and made-up makers only: not translated.
+func words(bucket: String, col: Color, text: String, at: Vector3, u: Vector3, v: Vector3, height: float) -> void:
+	var was := fine
+	fine = true
+	if not _skip():
+		var tm := TextMesh.new()
+		tm.text = text
+		tm.font_size = 16
+		tm.pixel_size = height / 11.5
+		tm.depth = 0.0
+		tm.curve_step = 3.0
+		var arr := tm.get_mesh_arrays() if tm.get_surface_count() > 0 else []
+		if not arr.is_empty():
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vs.size()))
+			var st := _tool(bucket)
+			var n := u.cross(v).normalized()
+			for i in range(0, ix.size(), 3):
+				var q := []
+				for j in 3:
+					q.append(at + u * vs[ix[i + j]].x + v * vs[ix[i + j]].y)
+				if (q[2] - q[0]).cross(q[1] - q[0]).dot(n) < 0.0:
+					q = [q[0], q[2], q[1]]
+				_tri(st, col, q[0], q[1], q[2], n, n, n)
+	fine = was
+
+
 static func _area(p: PackedVector2Array) -> float:
 	var s := 0.0
 	for i in p.size():
@@ -621,6 +826,8 @@ func mesh() -> ArrayMesh:
 func material(bucket: String) -> Material:
 	if custom_mats.has(bucket):
 		return custom_mats[bucket]
+	if bucket == "solid" and solid_mat:
+		return solid_mat
 	return shared(bucket)
 
 
