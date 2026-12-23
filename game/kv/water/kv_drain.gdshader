@@ -2,6 +2,7 @@ shader_type spatial;
 // The water in the lane's drain: brown, quick, with the lamps in it. UV2.x: how high it stands for the heaviest rain.
 render_mode depth_draw_opaque;
 #include "kv_wet.gdshaderinc"
+#include "res://game/kv/light/kv_fog.gdshaderinc"
 varying highp vec3 place;
 varying float high;
 
@@ -49,6 +50,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 	EMISSION = ALBEDO * lit_flat(place) * mix(0.25, 0.6, clamp(high / 0.12, 0.0, 1.0)) * (1.0 + s.x * 1.5 + s.y) + mirrored(place, normalize(CAMERA_POSITION_WORLD - place), up, 0.16, 1.0 - foam * 0.7);
 	kv_shine = 1.0;
+	FOG = fog_on(place, CAMERA_POSITION_WORLD);
 }
 
 void light() {                                                       // lit_flat() did it: the mesh is as long as the lane

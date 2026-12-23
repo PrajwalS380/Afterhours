@@ -79,6 +79,7 @@ func _give(m: ShaderMaterial, shader: String) -> ShaderMaterial:
 	m.set_shader_parameter("water_from", FROM)
 	m.set_shader_parameter("water_size", Vector2(_tex.get_size()) * KvGroundWater.CELL)
 	_all.append(m)
+	KvFog.join(m)
 	return m
 
 

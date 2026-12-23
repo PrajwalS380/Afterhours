@@ -19,6 +19,8 @@ uniform bool painted = false;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;   // 0 dry, 0.35 damp, 0.75 wet, 1 water stands in the low places
 uniform bool from_place = false;           // blocks without UV: metres are taken from where the block stands
 
+#include "res://game/kv/light/kv_fog.gdshaderinc"
+
 #ifdef KV_GLASS
 uniform float glass = 0.15;                // how much clean glass hides
 #endif
@@ -169,6 +171,7 @@ void fragment() {
 	kv_flat = normalize(NORMAL);
 	EMISSION += ALBEDO * (1.0 - METALLIC) * stored_light(UV2) * mix(AO, 1.0, 0.7);
 #endif
+	FOG = fog_on(place, CAMERA_POSITION_WORLD);
 }
 
 #ifdef KV_STORED

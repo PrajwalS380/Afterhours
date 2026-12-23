@@ -76,6 +76,7 @@ static func material(name_: String, by_place := false, own := false, lit := fals
 	m.set_shader_parameter("form_tex", _picture(DIR + name_ + "_form.webp"))
 	m.set_shader_parameter("grain_tex", _picture(DIR + "grain_%s.webp" % s.grain))
 	m.set_shader_parameter("metres", s.metres)
+	KvFog.join(m)
 	m.set_shader_parameter("bands", float(s.bands))
 	m.set_shader_parameter("turned", s.get("turned", false))
 	m.set_shader_parameter("porous", s.porous)
