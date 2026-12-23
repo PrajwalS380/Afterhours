@@ -172,7 +172,7 @@ def drawn(b):
         face, (u0, u1), (y0, y1) = w["face"], w["u"], w["y"]
         if face in OUT:
             n = OUT[face]
-            at = -0.004 if face == "front" else p["d"] + 0.004
+            at = -0.004 if face == "front" else p.get("back_at", p["d"]) + 0.004
             P = (lambda u, y: (u, y, -at))
             holes = [o for o in b["openings"] if o["wall"].startswith(face + "/")]
             right = (1.0, 0.0, 0.0) if face == "front" else (-1.0, 0.0, 0.0)

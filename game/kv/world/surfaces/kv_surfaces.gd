@@ -52,7 +52,7 @@ const LIST := {
 
 ## Drawn, but no place in the app uses them yet, so the phone build leaves them out (46 MB, D-1729). Before you use one:
 ## take its name away here and its pictures out of exclude_filter in export_presets.cfg. A test checks both.
-const WAITING := ["granite_sett", "painted_brick", "broken_edge", "damp_stained", "patched_cement", "teak_door", "beam_adze", "burnt_timber", "painted_steel", "cast_iron", "brass", "shutter_slats", "gun_steel", "wire_bundle", "enamel", "tarpaulin", "cotton", "jute", "leather", "mud", "patched_concrete", "moss", "window_old", "bottle", "newspaper", "poster_layers", "tyre", "bakelite"]
+const WAITING := ["granite_sett", "painted_brick", "broken_edge", "damp_stained", "patched_cement", "burnt_timber", "shutter_slats", "gun_steel", "wire_bundle", "tarpaulin", "cotton", "jute", "leather", "mud", "moss", "bottle", "newspaper", "poster_layers", "tyre"]
 static var _made := {}
 static var unpack := false               ## for picture tools without a graphics chip: same pictures, unpacked once (a chip does it by itself)
 

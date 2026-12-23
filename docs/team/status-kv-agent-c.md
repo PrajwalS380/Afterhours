@@ -16,8 +16,9 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-15 Wet ground, puddles, drain, lamp streaks | in review. **Open: the time on a phone** | `renders/K-15.webp`: the same three places at 0, 3 and 10 minutes, below them Low, and the drain from near | Walls mirror as soft colour only, not with their windows and doors. In the courts puddles mirror just the sky |
 | K-17 Fog as a rule, light cones | in review. **Open: the time on a phone; the last look through real eyes on a phone** | `renders/K-17.webp`: 12, 40 and 200 m, same three cameras; below them rain, and Low | The fog is even: no drifting banks yet. Cones know no shadows, a post in the light cuts nothing out |
 | K-09 House maker: person, changes, wear, neighbours | in review. **Open: a stranger's answer to "who lives where?"; the time on a phone** | `renders/K-09.webp`: one plan, two persons (tailor, watch mender); damp, soot, a patched back wall, a clothes line; last picture as Low draws it | The big shop floor looks empty between the walls: people own things, but nothing lies about by chance. That's for K-10 |
-| K-10 Things: first 120 | in review. **Open: the Lead's word on the grips (question 30)** | `renders/K-10.webp`: all 120, each dry and under it wet; last row: hands of the Lead's people at six of them | Papers all look alike from near: grey strokes stand for writing. Real words come with the cases |
-| K-11 House maker: middle and far versions, hiding blocks | in review. **Open: the time on a phone** | `renders/K-11.webp`: the grey lane with 14 real houses as Low (left) and Middle draw it; below it finer (left) against simpler (right); the last one is caught in the middle of a change | On Low the furniture only appears 4 m from a house, small things at 2 m. In a big lit shop you can see that |
+| K-10 Things: first 120 | joined by the Lead (D-1744) | `renders/K-10.webp`: all 120, each dry and under it wet; last row: hands of the Lead's people at six of them | Papers all look alike from near: grey strokes stand for writing. Real words come with the cases |
+| K-11 House maker: middle and far versions, hiding blocks | joined by the Lead (D-1742). **Open: the time on a phone** | `renders/K-11.webp`: the grey lane with 14 real houses as Low (left) and Middle draw it; below it finer (left) against simpler (right); the last one is caught in the middle of a change | On Low the furniture only appears 4 m from a house, small things at 2 m. In a big lit shop you can see that |
+| K-12 The fourteen houses | in review. **Open: 10 of 14 works named by somebody who doesn't know the plan; the time on a phone** | `renders/K-12.webp`: the real night lane at Middle; last row: the clock shop, the tea stall, your room 3-A | The big upper rooms of the six houses are bare: one bed on an empty floor. And three houses are still over 35,000 triangles in full detail: N3 and S3 with 38,000, N8 with 44,000 |
 | K-19 Far city | built by the Lead (D-1722) | | |
 
 ## How to use it (for the Lead)
@@ -162,6 +163,36 @@ rain.glass = false                           # the player's option: no drops on 
 - The height picture is worked out when the lane loads: 0.3 s on our machine. On a weak phone that may be a second or two, so it could be stored later.
 - `wind_dir` isn't explained in contract 3. I read it as where the wind blows **to**: 0 north, 90 uphill (question 29 in `questions-agent-c.md`).
 - A tarpaulin or awning that's added later must also be a block of the plan, or it rains through it.
+
+## K-12: the fourteen houses
+They stand in `KvLane` by themselves as soon as `lane.dressed` is true. Without it, and on the server, only their blocks count, which are the same.
+- **Change a house:** `tools/kv/house/lane_houses.json` (year, money, roof, paint, people, things by hand), then:
+```
+python3 tools/kv/house/lane.py --out /tmp/lane
+godot --headless --path . res://tests/tools/kv_house_pack.tscn -- --in /tmp/lane --out game/kv/world/lane/houses
+godot --headless --path . --import
+godot --headless --path . res://tests/tools/kv_water_make.tscn       # the ground may have changed: the water flows round it
+```
+- N3 (`souza.py`) and S1 (`shed.py`) have builders of their own. Their blocks and marks stay those of the lane plan.
+- `lane.houses["N4"]` is the house, `lane.plan.roof_at("S4", x, z)` the height of a roof where somebody really stands.
+- **Pictures:** `kv_night_render.tscn -- --out <dir> --tier 0..2 --shots "x,z,height or 0,yaw,pitch,minute,name;…"`.
+- **The picture setting** (Low, Middle, High) now reaches the houses. Before, every phone would have drawn them as Middle.
+- **What it costs,** worst of 488 views: Low 52,000 triangles of 87,000 and 51 draws of 53; Middle 106,000 of 247,000 and 56 of 105; High 130,000 of 630,000 and 56 of 172. Things: 23,000 of 30,000, 71,000 of 80,000, 110,000 of 225,000.
+- **App:** 129 MB of 150, before it was 105. The houses are 11 MB, in 14 folders, no file over 200 KB. The other 13 MB are nine surfaces that no place in the app had used before.
+- `test_house.py`: the 300 plots take 67 s instead of 217 s, same plots, same checks.
+
+**Recommended:**
+| ID | What | Why |
+|---|---|---|
+| D-3021 | S4, S5 and S6 have no stair cabin on the roof. N5's back door has no steps at the ladder | The way over the roofs runs through exactly those places |
+| D-3022 | S2 has its stairs on the left | With the stairs on the right its outline was the same as N7's |
+| D-3023 | Old paint has lost a fifth of its colour, the coats below more | Turquoise on yellow looked like a toy |
+| D-3024 | A lamp on a wall lights evenly instead of burning a white hole beside itself | An eye gets used to it, a picture doesn't |
+
+**Asks for the Lead:**
+- `kv_step_sound.gd`, `MADE_OF`: please add `"sill": "wood"` and `"furniture": "wood"`. These blocks are new.
+- You gave the houses 14 MB (D-1742). They take 11 MB, but nine surfaces that no place had used before bring 13 MB more, so 24 in all. May it stay? If not, half the dots for `teak_door` and `beam_adze` save about 3.5 MB.
+- In `kv_chase_sim --seed 1 --runs 12` the test player was once held between two of your people against N5's wall and rose off the ground, 0.6 m. No block of a house was involved.
 
 ## K-10: the first 120 things
 ```gdscript

@@ -1,7 +1,7 @@
 extends Node3D
 ## What a phone draws of 14 houses in the grey lane (K-11, chapter 46's table): from every 2 m, in 8 directions.
-##   python3 tools/kv/house/lane_try.py --out <dir>
-##   … kv_lane_count.tscn -- --in <dir> [--level weak|middle|strong] [--out <dir for pictures>] [--shots "12,0;40,4"]
+## The houses of the app, or with --in others that are packed.
+##   … kv_lane_count.tscn -- [--in <dir>] [--level weak|middle|strong] [--out <dir for pictures>] [--shots "12,0;40,4"]
 ## Needs a picture (xvfb), because the engine itself counts. Prints the worst place for houses, and for the things in them.
 
 const ALLOWED := {"weak": [87, 53, 30, 18], "middle": [247, 105, 80, 38], "strong": [630, 172, 225, 85]}      ## houses: thousands of triangles, draws; things: the same
@@ -31,7 +31,7 @@ func _ready() -> void:
 		for m: MeshInstance3D in lane.find_children("*", "MeshInstance3D", true, false):
 			if m.get_meta("group", "") == h.id:
 				m.visible = false
-		var house := KvHouse.read(_arg("--in", "") + "/" + h.id)
+		var house := KvHouse.read(_arg("--in", KvLanePlan.HOUSES.trim_suffix("/")) + "/" + h.id)
 		if house == null:
 			continue
 		house.position = Vector3(h.x0, h.floor, -KvLanePlan.HALF) if h.side == "N" else Vector3(h.x1, h.floor, KvLanePlan.HALF)

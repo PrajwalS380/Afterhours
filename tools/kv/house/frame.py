@@ -68,6 +68,8 @@ def zones(p, u, roof=False):
     if u["back"]:
         out.append(("back", u["x0"], u["x1"], u["b0"], u["b1"], "d"))
     s0, s1 = u["side"]
+    if roof and p["sealed"] and u["kind"]:
+        return out + [("side", s0, s1, u["c0"], u["c1"], "d"), ("hall", *u["hall"], u["c0"], u["c1"], "x")]
     if u["kind"] == "turning" or not u["kind"]:
         if s1 - s0 > 0.3:
             out.append(("side", s0, s1, u["c0"], u["c1"], "x" if u["kind"] and s1 - s0 < u["core"] else "d"))
@@ -143,7 +145,8 @@ def _posts(p, h, f, ground):
     """A concrete frame: posts where walls cross, beams round every floor. Brick only fills it."""
     H, t, n = p["storey"], p["t"], p["storeys"]
     size = 0.25 + 0.02 * n
-    xs = [t / 2] + [u["x0"] - t / 2 for u in h["units"][1:]] + [p["w"] - t / 2]
+    xs = sorted([t / 2] + [u["x0"] - t / 2 for u in h["units"][1:]] + [p["w"] - t / 2])
+    lane_side = sorted(xs + list(p.get("posts", ())))    # a wide front may have more of them
     ds = {t / 2, p["d"] - t / 2}
     for u in h["units"]:
         if u["core"]:
@@ -152,22 +155,24 @@ def _posts(p, h, f, ground):
             ds.add(u["c1"] + BRICK / 2)
     ds = sorted(ds)
     for fl in range(n):
-        for a, x in enumerate(xs):
-            for b, d in enumerate(ds):
+        for b, d in enumerate(ds):
+            xs_ = xs if b else lane_side
+            for a, x in enumerate(xs_):
                 e = size / 2
                 x0 = max(-0.02, x - e) if a else -0.02
-                x1 = min(p["w"] + 0.02, x + e) if a < len(xs) - 1 else p["w"] + 0.02
+                x1 = min(p["w"] + 0.02, x + e) if a < len(xs_) - 1 else p["w"] + 0.02
                 d0 = -0.02 if b == 0 else d - e
                 d1 = p["d"] + 0.02 if b == len(ds) - 1 else d + e
                 f["solids"].append(solid("post", "post%d.%d/%d" % (a, b, fl), "concrete", x0, x0 + size if a == 0 else x1,
                                          ground if fl == 0 else fl * H, (fl + 1) * H, d0, d0 + size if b == 0 else d1, floor=fl))
         y = (fl + 1) * H
         for b, d in enumerate(ds):
-            for a in range(len(xs) - 1):
-                span = xs[a + 1] - xs[a]
+            xs_ = xs if b else lane_side
+            for a in range(len(xs_) - 1):
+                span = xs_[a + 1] - xs_[a]
                 dep = up_to(span / CONCRETE, 0.025)
                 o = 0.012
-                f["solids"].append(solid("beam", "ring%d.%dx/%d" % (a, b, fl), "concrete", xs[a], xs[a + 1], y - dep, y - 0.001, d - t / 2 - o, d + t / 2 + o, along="x", span=span, floor=fl + 1))
+                f["solids"].append(solid("beam", "ring%d.%dx/%d" % (a, b, fl), "concrete", xs_[a], xs_[a + 1], y - dep, y - 0.001, d - t / 2 - o, d + t / 2 + o, along="x", span=span, floor=fl + 1))
         for a, x in enumerate(xs):
             for b in range(len(ds) - 1):
                 span = ds[b + 1] - ds[b]
