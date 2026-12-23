@@ -506,10 +506,21 @@ def check_services(p, f, openings, s):
             refuse(ys[-1] <= street_at(p, x) + 0.01, "%s ends %.2f m above the ground", q["id"], ys[-1] - street_at(p, x))
 
 
+def _glow(b, l):
+    """Where the light of a lamp on a wall comes from: a hand from the wall, or it burns a white hole into the plaster."""
+    x, y, d = l["at"]
+    if l["hangs"] == "cord":
+        return x, y, d
+    near = lambda r: max(r["x0"] - x, x - r["x1"], r["d0"] - d, d - r["d1"], 0.0) + (0.0 if r["floor"] == int(y / b["plot"]["storey"]) else 9.0)
+    r = min((q for q in b["plan"]["rooms"] if "x0" in q), key=near)
+    far = lambda v, lo, hi: min(max(v, lo + 0.4), hi - 0.4) if hi - lo > 0.8 else (lo + hi) / 2
+    return far(x, r["x0"], r["x1"]), y - 0.1, far(d, r["d0"], r["d1"])
+
+
 def lamps(b):
     """The lamps for contract 4 and for the light calculator."""
     out = []
     for l in b["services"]["lamps"]:
         out.append(dict(id=l["id"], group="house", kelvin=l["kelvin"], lumen=l["lumen"], reach=round(min(30.0, sqrt(l["lumen"] / (4 * pi) / 0.03)), 1), shadow=l["hangs"] == "cord",
-                        reason=l["reason"], meter=l["meter"], what=l["what"], at=[round(l["at"][0], 3), round(l["at"][1], 3), round(-l["at"][2], 3)]))
+                        reason=l["reason"], meter=l["meter"], what=l["what"], at=[round(l["at"][0], 3), round(l["at"][1], 3), round(-l["at"][2], 3)], glow=[round(v * s, 3) for v, s in zip(_glow(b, l), (1, 1, -1))]))
     return out

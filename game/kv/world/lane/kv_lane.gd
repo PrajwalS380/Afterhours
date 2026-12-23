@@ -45,6 +45,8 @@ func _ready() -> void:
 	if dressed:
 		for id: String in plan.told:
 			_house(id)
+		_picture_level(Graphics.tier)
+		Graphics.tier_changed.connect(_picture_level)
 		look_from(Vector3(0, 4, 0))
 	for h in plan.holds:
 		_hold(h)
@@ -52,6 +54,11 @@ func _ready() -> void:
 		_ramps()
 	if lamps:
 		_lamps()
+
+
+## The houses draw as much as the picture setting of the phone allows.
+func _picture_level(tier: int) -> void:
+	KvHouse.level = ["weak", "middle", "strong"][clampi(tier, 0, 2)]
 
 
 func _show(group: String, list: Array) -> void:

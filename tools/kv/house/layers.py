@@ -139,6 +139,12 @@ def check_layers(inp, out):
 
 
 def told(out):
-    """For the phone: colours from the newest coat to the oldest."""
-    return [dict(coats=[[*[round(v / 255, 3) for v in COLOURS[q["colour"]][1]], COLOURS[q["colour"]][2]] for q in reversed(c["coats"])], years=[q["year"] for q in reversed(c["coats"])],
+    """For the phone: colours from the newest coat to the oldest. The newest has lost some of its colour to sun and rain,
+    the older ones carry its dust and the milk of a hundred washes: they show, but they don't shout."""
+    def faded(q, top):
+        c = COLOURS[q["colour"]][1]
+        grey = sum(c) / 3
+        keep, dust = (0.82, 0.0) if q is top or COLOURS[q["colour"]][2] < 0.2 else (0.62, 0.2)
+        return [(v + (grey - v) * (1 - keep)) * (1 - dust) + t * dust for v, t in zip(c, COLOURS[top["colour"]][1])]
+    return [dict(coats=[[*[round(v / 255, 3) for v in faded(q, c["coats"][-1])], COLOURS[q["colour"]][2]] for q in reversed(c["coats"])], years=[q["year"] for q in reversed(c["coats"])],
                  names=[q["colour"] for q in reversed(c["coats"])], plaster=c["plaster"], reach=c["reach"], tiles=c["tiles"]) for c in out["coats"]]

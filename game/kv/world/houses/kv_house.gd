@@ -316,8 +316,11 @@ func lights(shadows := 1) -> Array[OmniLight3D]:
 	for l: Dictionary in told.lamps:
 		var o := OmniLight3D.new()
 		KvStoredLight.dress(o, l.lumen, l.kelvin)
-		o.position = Vector3(l.at[0], l.at[1], l.at[2])
+		o.position = Vector3(l.glow[0], l.glow[1], l.glow[2])
 		o.omni_range = l.reach
+		if not l.shadow:                                  # a lamp on a wall: an eye gets used to the bright place beside it, a picture doesn't
+			o.omni_attenuation = 1.0                      # as bright as before at 1.6 m, five times less at a hand's width
+			o.light_energy /= 1.6
 		o.shadow_enabled = l.shadow and out.size() < shadows
 		o.set_meta("lamp", l)
 		add_child(o)

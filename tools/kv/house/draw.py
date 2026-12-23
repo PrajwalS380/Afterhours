@@ -353,7 +353,7 @@ def opening(m, p, w, o, old):
         boards = max(2, round(width / 0.18)) if not m.detail else 1
         for j in range(boards):                          # upright boards on cross pieces
             m.obox(wood, add(pos(bottom + h / 2), mul(a, width * ((j + 0.5) / boards - 0.5))), Y, a, cross(a, Y), h, width / boards - 0.004, 0.026, 0.6, skip=("" if j == 0 else "B") + ("" if j == boards - 1 else "b") + ("E" if m.detail < 2 else "Ee"))
-        for y in () if m.detail > 1 else ((bottom + 0.2, top - 0.2) if h < 1.6 else (bottom + 0.25, bottom + h / 2, top - 0.25)):
+        for y in () if m.detail > 1 or bottom > 6.0 and h < 1.6 else ((bottom + 0.2, top - 0.2) if h < 1.6 else (bottom + 0.25, bottom + h / 2, top - 0.25)):
             m.obox(wood, add(pos(y), mul(side, 0.024)), a, side, Y, width - 0.04, 0.024, 0.11, 0.6)
 
     if o["kind"] == "door":
@@ -391,7 +391,7 @@ def _hood(m, w, o, old, b, along_x, outer, face):
         for u in (u0 - 0.05, u1 + 0.05):
             m.bar("beam_adze", pt(u, top_ - 0.05, face), pt(u, top_ - 0.25, far), 0.04, 0.05, 0.4)
             m.bar("beam_adze", pt(u, top_ - 0.55, face), pt(u, top_ - 0.22, face + outer * 0.4), 0.035, 0.04, 0.5)
-        tin_plane(m, (u0 - 0.15, u1 + 0.15), (face, top_), (far + outer * 0.06, top_ - 0.225), along_x, outer)
+        tin_plane(m, (u0 - 0.15, u1 + 0.15), (face, top_), (far + outer * 0.06, top_ - 0.225), along_x, outer, flat=y1 > 3.6)      # its waves are seen from below only on the ground floor
     else:
         a, c = sorted((face, face + outer * 0.5))
         b("patched_concrete", u0 - 0.2, u1 + 0.2, y1 + l["high"], y1 + l["high"] + 0.075, a, c, None, 0.0)
