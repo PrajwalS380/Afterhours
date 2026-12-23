@@ -27,6 +27,7 @@ var edge := KvEdge.new()
 var signs := KvGestures.new()
 var patter := KvRainSound.new()           ## rain on tin, tiles, cloth and your hood
 var heard := KvHeard.new()
+var wake := KvWake.new()                  ## the first minute, when it is asked for
 var _air: Environment
 var _moon: DirectionalLight3D
 var minute := 0.0
@@ -130,8 +131,13 @@ func _ready() -> void:
 	add_child(past)
 	case.watch_held.connect(past.start)
 	past.ended.connect(case.came_back)
+	wake.night = self
+	case.layer.add_child(wake)
+	case.layer.move_child(wake, 0)           # words are read above the dark
 	if NetService.status == NetService.Status.CONNECTED and not NetService.is_server:
 		share()
+	elif KvWake.wanted:
+		wake.begin()
 	EventBus.back_requested.connect(func() -> void: case.close_page() if case.page else get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
 
 
@@ -168,7 +174,7 @@ func _physics_process(dt: float) -> void:
 		if not had_317 and was < THREE_17 and minute >= THREE_17 and not moment.on:
 			chase.stop("stopped")
 			moment.start()
-	elif not moment.on and not past.on:        # that minute isn't on anybody's clock
+	elif not moment.on and not past.on and not wake.is_on():        # that minute isn't on anybody's clock
 		var was := minute
 		minute = minf(minute + dt / 60.0 * speed * (KvCorner.FAST if corner.sitting != "" else 1.0), 40.0)
 		if not had_317 and was < THREE_17 and minute >= THREE_17:
@@ -178,7 +184,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	offers.on = corner.sitting == "" and chase.state == "" and not edge.on
+	offers.on = corner.sitting == "" and chase.state == "" and not edge.on and not wake.is_on()
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls

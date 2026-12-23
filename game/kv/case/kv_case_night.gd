@@ -31,6 +31,7 @@ var says := {}
 var past := ""                            ## which night the watch shows
 var away := false                         ## in the past: nothing can be touched
 var _watch := {}                          ## {id, clue, does, hand}
+var quiet := false                        ## the first minute: nobody speaks before the telephone
 var looked := {}                          ## mark id → true: nothing there
 var now := 0.0
 var _talks := {}                          ## who → how often
@@ -55,7 +56,8 @@ func _ready() -> void:
 	holdup.answered.connect(_held)
 	holdup.ended.connect(_over)
 	_rng.randomize()
-	start.call_deferred(false)
+	quiet = KvWake.wanted                    # then the telephone says it
+	start.call_deferred(quiet)
 
 
 ## From now on the server keeps the case. This phone doesn't know where anything is.
@@ -90,8 +92,9 @@ func start(next: bool) -> void:
 	holdup.start_night()
 	place_clues()
 	say.set_papers(book.clues.size())
-	if book.clues.is_empty():
+	if book.clues.is_empty() and not quiet:
 		say.line("Meera", tr("Look under the floor. Not fast. Carefully."))
+	quiet = false
 
 
 ## Where everything is now. Again after a mistake: what nobody found moves on.
