@@ -56,6 +56,11 @@ const FINISHES := {
 	"checkered_wood": [0.0, 0.6, -0.75, 1.8],  # diamonds cut into a wooden grip
 	"checkered": [0.0, 0.66, 0.0, 1.7],        # the same moulded into polymer
 	"serrated": [0.75, 0.46, 0.0, 2.7],        # fine grooves across, against glare and slipping thumbs
+	# Loot too (gun_finish.gdshader, C-11): grain 3 = woven nylon, 4 = open gauze, 5 = printed card, 6 = painted steel that chips.
+	"cordura": [0.0, 0.92, 0.0, 3.6],
+	"gauze": [0.0, 0.95, 0.0, 4.4],
+	"card": [0.0, 0.84, 0.0, 5.3],
+	"paint_steel": [0.25, 0.52, 0.0, 6.4],
 }
 
 static var _mats := {}

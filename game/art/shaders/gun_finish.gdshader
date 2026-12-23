@@ -4,6 +4,7 @@ shader_type spatial;
 //   - edges worn to bare metal (or polished plastic), found from how tightly the surface curves
 //   - hairline scratches, finger grease that changes the shine, oil on the steel
 //   - patterns cut into it: grain 1..2 = checkering, 2..3 = grooves across the gun
+//   - loot (C-11): 3..4 = woven nylon, 4..5 = open gauze, 5..6 = printed card, 6..7 = painted steel that chips
 //   - coat -0.75 = oiled walnut with its growth rings and pores
 //   - drops and wet shine in the rain (rain_amount, times this gun's own `wet`)
 // Sizes are the gun's own metres, so they are right both in the hands (0.35 scale) and on the ground.
@@ -89,7 +90,40 @@ void fragment() {
 	}
 
 	vec3 off = vec3(0.0);
-	if (cut > 1.5) {
+	if (cut > 5.5) {
+		// paint over steel: chipped to bare metal along edges and in small spots, rust round the oldest chips
+		float spot = n1.x * 0.55 + n2.x * 0.45;
+		float chip = max(smoothstep(170.0, 420.0, bend * (0.2 + 1.5 * n2.x)) * smoothstep(0.42, 0.6, spot), smoothstep(0.7, 0.72, spot));
+		float rust = smoothstep(0.64, 0.7, spot) * (1.0 - chip);
+		col = mix(col * mix(0.82, 1.12, n1.y), vec3(0.1, 0.04, 0.017), rust * 0.6);
+		col = mix(col, vec3(0.33, 0.32, 0.31), chip * near);
+		metal = mix(metal, 0.95, chip * near);
+		rough = mix(rough + rust * 0.3, 0.34, chip * near);
+		vec2 g = texture(grain_tex, p * 60.0).xy * 2.0 - 1.0;
+		off += (a * g.x + b * g.y) * grain * 0.3 * near;
+	} else if (cut > 4.5) {
+		// printed card: the print rubbed off to grey board along the edges and at the creases, long pulp fibres
+		float rub = smoothstep(90.0, 260.0, bend * (0.3 + 1.3 * n2.x)) * near;
+		float fibre = texture(grain_tex, vec2(p.x * 8.0, p.y * 60.0)).y;
+		col *= mix(0.86, 1.1, n1.x * 0.6 + fibre * 0.4);
+		col = mix(col, vec3(0.34, 0.27, 0.19), max(rub * 0.85, smoothstep(0.66, 0.76, blot) * 0.35));
+	} else if (cut > 2.5) {
+		// threads over and under each other; gauze is the same cloth with holes between them
+		bool open = cut > 3.5;
+		vec2 q = p / (open ? 0.0017 : 0.0011);
+		vec2 f = fract(q) - 0.5;
+		float over = mod(floor(q.x) + floor(q.y), 2.0) * 2.0 - 1.0;
+		float lift = cos(f.y * 3.1416) * max(over, 0.0) + cos(f.x * 3.1416) * max(-over, 0.0);
+		off += (a * f.x * (1.0 - over) + b * f.y * (1.0 + over)) * 0.7 * near;
+		if (open) {
+			float hole = smoothstep(0.24, 0.42, min(abs(f.x), abs(f.y)));
+			col *= mix(0.92, mix(1.0, 0.42, hole), near) * mix(0.9, 1.05, n1.y);
+		} else {
+			col *= mix(0.8, 0.45 + 0.65 * lift, near) * mix(0.75, 1.2, n1.y * 0.6 + n2.x * 0.4);
+		}
+		vec2 g = texture(grain_tex, p * 12.0).xy * 2.0 - 1.0;   // the cloth's own folds
+		off += (a * g.x + b * g.y) * grain * 0.3;
+	} else if (cut > 1.5) {
 		float t = fract(p.x / 0.0019) - 0.5;              // grooves across the gun
 		off += a * sign(t) * smoothstep(0.1, 0.4, abs(t)) * 0.75 * near;
 		col *= mix(1.0, 0.45 + 0.75 * smoothstep(0.5, 0.2, abs(t)), near);

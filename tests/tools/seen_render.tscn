@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://tests/tools/seen_render.gd" id="1"]
 
-[node name="SectorRenders" type="Node"]
+[node name="SeenRender" type="Node"]
 script = ExtResource("1")

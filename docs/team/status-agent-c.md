@@ -2,7 +2,7 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** C-01 to C-10 in review, C-11 in progress.
+**Now:** C-01 to C-11 in review, C-12 in progress.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@ Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](
 | C-08 | in review | on top of #302 | Low 149 (prison, as before), Medium 335, High 421 | `renders/C-08.webp`: outside before, after, inside before, after. The five plainest: godowns, metro hall, homes, tower, nightclub. Every other main hall got the same treatment |
 | C-09 | in review | on top of #303 | unchanged | `renders/C-09.webp`: left before, right after: courier, workshop, prison, crew HQ, bank, loft. No rain, puddles or black skirting indoors |
 | C-10 | in review | on top of #304 | see the PR | `renders/C-10.webp`: left before, right after: bank, prison yard, Pier Zero, shops in Rooftops, a café's street, the Fort |
+| C-11 | in review | on top of the C-10 PR | 2 to 3 per item up close, as before | `renders/C-11.webp`: before and after side by side, 14 of the 30 items. New picture tool `loot_render` |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
@@ -105,6 +106,7 @@ Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`
 | D-3012 | **The main halls are lit by a shader, not by lamps** (`hall_light.gdshaderinc`): rows of tube lights worked out per pixel, one in four dead, a few that flicker, all dark in a power cut. Fittings stand along the walls, at most 40 cm deep, or hang above 1.95 m. The middle of every hall stays open, so nobody can hide where they could not before. | The phone has no light slots left there. The halls were nearly black. They are brighter now, so people inside are easier to see | Recommended |
 | D-3013 | **Every place tells the rain where its roofs are** (`NightKit.roofs`). Drops, wet floors and lamp rain stop under a roof, seen from inside or from the street. Before, only LAST CALL did this, and only on Medium and High; elsewhere the rain was simply switched off when you stepped inside. | Rain fell in rooms whenever you looked in from outside | Recommended |
 | D-3014 | **One moon for every place** (`NightKit.MOON_TURN`, `moonlight()`): 30° up in the north-north-east, behind the bank, the prison and Pier Zero as you arrive. Its light now comes from there, so it runs over the wet ground towards you. The light is stronger because it falls at a lower angle, so the ground gets the same. The date spots keep their own moon (D-1600). | The moon stood in the north and the moonlight came from the south | Recommended |
+| D-3015 | **Loot has the guns' surface and shows what is in it.** Open ammo boxes with their rounds, grenades with lever, split pin and ring, banknotes of a made-up Bank of Kalapur (lighthouse, no real money's design), first aid with a white cross on green. One shared surface with the guns (weave, gauze, printed card, chipped paint). | Everything you pick up was smooth plastic shapes from 30 cm | Recommended |
 
 ## Draw calls of every place (C-05, highest view)
 | Place | Low (150) | Medium (350) | High (450) |
