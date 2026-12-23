@@ -34,7 +34,7 @@ const CASH := ["Small change", "Purse"]
 
 const ALL := [
 	{"id": "kale", "name": "Baba Kale", "hand": "left", "home": "N6", "work": "N6", "friends": ["farid", "hari"], "enemy": "bharucha",
-		"fear": "a clock that stops while he looks at it", "habits": ["Winds three clocks at each quarter", "Blows dust that isn't there", "Lets one clock be wrong"],
+		"fear": "a clock that stops under his eyes", "habits": ["Winds three clocks at each quarter", "Blows dust that isn't there", "Lets one clock be wrong"],
 		"body": {"age": 74, "height": 1.63, "heavy": 0.2}, "pace": 0.8,
 		"bag": [["Magnifying glass", 60, 14], ["Watch spring in paper", 5, 9], ["Boiled sweets", 40, 1], ["A brass screw, thinner than a needle", 1, 0, true]],
 		"day": [[0, WATCH_STALL, "mend"], [12, TEA_WALL, "drink"], [17, WATCH_STALL, "mend"], [34, PUMP, "wash"], [36, WATCH_STALL, "mend"]]},
@@ -49,7 +49,7 @@ const ALL := [
 		"bag": [["Ring with eleven keys", 210, 6], ["Rent book", 140, 2], ["Peppermints", 30, 1], ["A rent tag with no number", 4, 0, true]],
 		"day": [[0, STAIR_HALL, "count"], [6, FLOWERS, "talk"], [10, STAIR_HALL, "telephone"], [15, CLINIC_BENCH, "sit"], [19, STAIR_HALL, "count"], [31, CHAWL, "knock"], [35, STAIR_HALL, "count"]]},
 	{"id": "javed", "name": "Javed", "hand": "left", "home": "N8", "work": "tram street", "friends": ["sohan", "gopi"], "enemy": "dsouza",
-		"fear": "one street he won't name", "habits": ["Drums on whatever he leans on", "Looks at the sky before he says a price", "Parks facing out"],
+		"fear": "one street he won't name", "habits": ["Drums on whatever he leans on", "Reads the sky before naming a price", "Parks facing out"],
 		"body": {"age": 41, "height": 1.75, "heavy": 0.35}, "pace": 1.35,
 		"bag": [["Driving gloves", 90, 12], ["Betel leaf in foil", 20, 1], ["Small change", 70, 8], ["A taxi meter's lead seal", 6, 0, true]],
 		"day": [[0, TRAM_STEPS, "wait"], [5, TEA_STEP, "drink"], [9, RADIO, "talk"], [14, TRAM_STEPS, "wait"], [24, Vector2(34.9, -1.15), "argue"], [29, Vector2(101, -3.4), "sit"], [36, Vector2(96.2, 2.0), "smoke"]]},
@@ -59,7 +59,7 @@ const ALL := [
 		"bag": [["Cloth tape", 25, 3], ["Folding scissors", 80, 13], ["School receipt", 2, 0], ["A pin with a red head", 1, 0, true]],
 		"day": [[0, TAILOR, "sew"], [7, Vector2(24.1, -1.9), "talk"], [9, TAILOR, "sew"], [21, Vector2(47.1, 4.6), "water"], [24, TAILOR, "sew"], [38, TAILOR, "close"]]},
 	{"id": "sohan", "name": "Sohan", "hand": "right", "home": "S2", "work": "tram street", "friends": ["farid", "javed"], "enemy": "",
-		"fear": "a bag that ticks", "habits": ["Leans left", "Rubs his knees when it's about to rain", "Lifts things to guess their weight"],
+		"fear": "a bag that ticks", "habits": ["Leans left", "Rubs his knees before it rains", "Lifts things to guess their weight"],
 		"body": {"age": 63, "height": 1.78, "heavy": 0.5}, "pace": 0.9,
 		"bag": [["Head cushion of rope", 260, 4], ["Liniment", 110, 7], ["Roasted corn", 180, 2], ["A porter's button, number 41", 5, 0, true]],
 		"day": [[0, CARTS, "load"], [4, MILL, "unload"], [9, TEA_CRATE, "drink"], [15, CARTS, "load"], [20, WATER, "unload"], [26, TEA_CRATE, "sit"], [33, MILL, "rest"]]},
@@ -85,6 +85,20 @@ const ALL := [
 		"bag": [["Net needle", 30, 5], ["Dried fish in paper", 130, 3], ["Ball of tarred string", 90, 3], ["A knot from a fishing net", 8, 0, true]],
 		"day": [[0, NETS, "knot"], [10, WATER, "listen"], [14, NETS, "knot"], [24, TEA_WALL, "drink"], [30, NETS, "knot"], [37, WATER, "listen"]]},
 ]
+
+## What they say when there is nothing to tell: first a stranger's words, later warmer ones. Not recorded yet.
+const SAYS := {
+	"kale": ["Mind the small one. It bites.", "Time isn't lost. Only put down somewhere.", "Sit. The quarter is about to strike."],
+	"farid": ["First cup's mine. The second's yours.", "Rain like this keeps honest people in.", "You drink too fast. Like your father."],
+	"dsouza": ["Rent is due on Monday.", "Eleven keys. I counted them twice.", "Close the yard door behind you. Please."],
+	"javed": ["Not tonight. The tram's still out.", "That cloud over the mill? One hour.", "If you must run, run uphill."],
+	"rukmini": ["Collar or hem?", "Someone has measured you before.", "That coat's torn. Leave it here."],
+	"sohan": ["Forty kilos. Not one more.", "My knees say rain until three.", "Carry it low, not on your back."],
+	"sen": ["Are you hurt? Then come tomorrow.", "Wash your hands.", "You look better than last week."],
+	"bharucha": ["Buying or selling?", "I never name a number first.", "Everything comes back. That's the business."],
+	"gopi": ["Nineteen, twenty … don't talk to me now.", "Twenty-one lamps. It has to be odd.", "One lamp goes out by itself."],
+	"hari": ["Other ear.", "The wind smells of iron.", "A net is mostly holes. So is a story."],
+}
 
 
 static func all() -> Dictionary:

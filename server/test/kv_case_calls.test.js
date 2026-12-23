@@ -49,6 +49,8 @@ assert.throws(() => server("kv_case_find", C, { clue_id: "c1" }), /no case yet/)
 const places = server("kv_case_places", A);
 assert.strictEqual(places.places.length, 9);
 assert(!/fact|role|hider|breaks|text/.test(JSON.stringify(places)), "the island server is told more than it needs");
+assert.deepStrictEqual(Object.keys(places).sort(), ["board", "past", "places", "says"]);
+assert.deepStrictEqual(Object.keys(places.says).sort(), ["line", "who"], "only what this person says aloud, not that it's a lie");
 server("kv_case_find", A, { clue_id: "c0" }); server("kv_case_find", A, { clue_id: "c0" });
 assert.strictEqual(call("kv_case", A).clues.length, 1);
 assert.strictEqual(server("kv_case_places", A).places.length, 8);

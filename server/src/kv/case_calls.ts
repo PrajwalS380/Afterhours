@@ -159,7 +159,7 @@ function rpcKvCasePlaces(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
   const r = kvRecord(nk, kvTicketPlayer(ctx, nk, parseJson(payload)));
   const c = kv1Build(r.number);
   const left = r.state === "open" ? c.clues.filter(function (q) { return r.found.indexOf(q.id) < 0; }) : [];
-  return JSON.stringify({ board: c.board, past: c.past, places: left.map(function (q) {
+  return JSON.stringify({ board: c.board, past: c.past, says: { who: c.liar.who, line: c.liar.says }, places: left.map(function (q) {
     return { clue_id: q.id, sense: q.sense, big: q.big, carried: q.carried, place: kvPlaceNow(q, r.moved) };
   }) });
 }

@@ -16,10 +16,14 @@ var max_near := MAX_NEAR
 var ground := func(p: Vector3) -> Dictionary: return {"y": p.y, "n": Vector3.UP}
 var level := func(_p: Vector3) -> float: return 0.0     ## about how high the floor is there, before anybody stood on it
 var still := false                       ## 3:17: everybody stands, except those the story moves
+var stopped := false                     ## 3:17: they don't even breathe. Only `awake` go on
+var awake := ["farid"]
+var hands_up := {}                       ## id → true: somebody aims at them
 var bodies := {}                         ## id → KvBody
 var _at := {}                            ## id → where the body is
 var _yaw := {}
 var _met := {}
+var _stopped := {}                       ## id → s
 var _wait := 0.0
 
 
@@ -74,10 +78,17 @@ func _embody(id: String) -> void:
 
 
 func _move(id: String, dt: float, player: Vector3, wet: float) -> void:
+	var stops := stopped and id not in awake
+	if stops:
+		_stopped[id] = float(_stopped.get(id, 0.0)) + dt
+		if _stopped[id] > 0.45:               # a foot in the air finds the ground first
+			return
+	else:
+		_stopped.erase(id)
 	var b: KvBody = bodies[id]
 	var was: Vector3 = _at[id]
 	var v := Vector3.ZERO
-	if not still:
+	if not still and not stops:
 		var w: Dictionary = people[id].where(minute)
 		var to := world(w.at)
 		var gap := Vector3(to.x - was.x, 0, to.z - was.z)
@@ -101,6 +112,7 @@ func _move(id: String, dt: float, player: Vector3, wet: float) -> void:
 		_met[id] = true
 		met.emit(id)
 	b.set_wet(wet)
+	b.hands_up = move_toward(b.hands_up, 1.0 if hands_up.has(id) else 0.0, dt * 2.6)
 	b.move(dt, now, _yaw[id], v)
 
 
@@ -112,6 +124,15 @@ func _toward(w: Dictionary, id: String) -> float:
 	return atan2(out.x, out.z) + 0.5 * sin(float(hash(id) % 628) / 100.0)
 
 
+## Where somebody is, with or without a body.
+func at(id: String) -> Vector3:
+	if bodies.has(id):
+		return _at[id]
+	var p := world(people[id].where(minute).at)
+	p.y = level.call(p)
+	return p
+
+
 func _y(p: Vector3, or_else: float) -> float:
 	var g: Dictionary = ground.call(Vector3(p.x, or_else, p.z))
 	return float(g.get("y", or_else))
@@ -121,5 +142,7 @@ func _y(p: Vector3, or_else: float) -> float:
 func options() -> Array:
 	var out := []
 	for id: String in bodies:
+		if stopped and id not in awake:
+			continue
 		out.append(KvOptions.of_person(id, _at[id] + Vector3.UP))
 	return out
