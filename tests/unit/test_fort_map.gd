@@ -65,7 +65,8 @@ func test_bots_can_walk_from_outside_to_the_tower_top() -> void:
 	var start := Vector3(0, 0, -70)
 	var goal := FortLayout.TOWER + Vector3(-2, FortLayout.TOWER_TOP_Y, -1)
 	var path := PackedVector3Array()
-	for i in 60:   # the navigation map takes the region in on a later sync
+	var give_up := Time.get_ticks_msec() + 5000   # the navigation map is built on a side thread: wait by the clock
+	while Time.get_ticks_msec() < give_up:
 		path = NavigationServer3D.map_get_path(map, start, goal, true)
 		if not path.is_empty():
 			break
