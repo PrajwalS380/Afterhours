@@ -46,7 +46,7 @@ func setup(lane: KvLane) -> void:
 	name = "Roofs"
 	plan = lane.plan
 	if lane.room:                                             # whoever moves the board in 3-A bends the plank too
-		feet = func() -> Array: return lane.room.feet.call()
+		feet = func() -> Array: return lane.room.feet.call() if lane.room.feet.is_valid() else []
 	_b = KvBuild.new()
 	for h in plan.holds:
 		if h.wide < 0.2:

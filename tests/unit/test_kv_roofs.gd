@@ -118,3 +118,11 @@ func test_what_the_roofs_cost() -> void:
 	assert_true(far <= 7000, "%d triangles far" % far)
 	assert_true(near <= 20000, "%d triangles near" % near)
 	_lane.free()
+
+
+func test_the_plank_is_calm_while_nobody_is_known() -> void:
+	await _open()
+	assert_eq(_lane.roofs.feet.call(), [], "the room was told of nobody yet")
+	_lane.room.feet = func() -> Array: return [_middle()]
+	assert_eq(_lane.roofs.feet.call().size(), 1)
+	_lane.free()
