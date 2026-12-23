@@ -89,6 +89,10 @@ func test_a_whole_case_that_only_the_server_knows() -> void:
 	assert_eq(await c.book.accuse(truth.who, proofs), "right", "solved")
 	await c.start(true)
 	assert_true(k.practice.n != 0 and c.book.state == "open" and c.book.clues.is_empty(), "the next night, another case")
+	for night in 100:                         # also when every case was had long ago
+		var next: int = (p[1] as KvIsland).fresh(p[2].g)
+		assert_true(next != k.practice.n, "never the case they just had")
+		k.practice.n = next
 	n.free()
 	p[1].free()
 

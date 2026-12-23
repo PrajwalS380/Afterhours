@@ -181,10 +181,10 @@ func _another(seat: int) -> int:
 	return fresh(guests[seat])
 
 
-## A case nobody here has now and this player hasn't had, as long as there are any.
+## A case nobody here has now and this player hasn't had, as long as there are any. Never the one they just had.
 func fresh(g: Guest) -> int:
 	var all := range(_cases)
-	var taken := guests.values().filter(func(o: Guest) -> bool: return o != g and o.keeper != null).map(func(o: Guest) -> int: return o.keeper.practice.n)
+	var taken := guests.values().filter(func(o: Guest) -> bool: return o.keeper != null).map(func(o: Guest) -> int: return o.keeper.practice.n)
 	var free := all.filter(func(k: int) -> bool: return k not in taken and not g.had.has(k))
 	if free.is_empty():
 		free = all.filter(func(k: int) -> bool: return k not in taken)
