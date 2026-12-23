@@ -14,7 +14,9 @@ const TALK_MIN := 0.25                    ## minutes somebody stands still for y
 var lane: KvLane
 var folk: KvFolk
 var walker: KvWalker
-var judge := KvPractice.new()             ## later: the island's server
+var judge := KvPractice.new()             ## alone. In a shared night `link` answers instead
+var link: KvLink                          ## the server that keeps this case (null = alone)
+var _waits := false                       ## for its answer
 var book := KvCaseBook.new()
 var say := KvSay.new()
 var round_ := KvRound.new()
@@ -56,6 +58,25 @@ func _ready() -> void:
 	start.call_deferred(false)
 
 
+## From now on the server keeps the case. This phone doesn't know where anything is.
+func share(l: KvLink) -> void:
+	link = l
+	book.ask = func(name_: String, payload: Dictionary) -> Dictionary:
+		var r := await link.request("ask", {"name": name_, "payload": payload})
+		return {"ok": false, "error": "No answer."} if r.has("lost") else r
+	book.file = "user://kv_shared_case.json"
+	start(false)
+
+
+func _ask(what: String, payload := {}) -> Dictionary:
+	_waits = true
+	var r := await link.request(what, payload)
+	_waits = false
+	if r.has("lost"):
+		say.line("", tr("No answer. Try again."))
+	return r
+
+
 func start(next: bool) -> void:
 	await book.open(next)
 	looked = {}
@@ -75,43 +96,35 @@ func start(next: bool) -> void:
 
 ## Where everything is now. Again after a mistake: what nobody found moves on.
 func place_clues() -> void:
+	if link:
+		where = {}
+		told_by = {}
+		carrier = ""
+		carried = ""
+		looked = {}
+		if _watch.is_empty():
+			_watch = {"id": ""}
+		return
 	var p: Dictionary = judge.places()
 	says = p.says
 	past = p.past
 	if _watch.is_empty() or _watch.id != p.watch:
 		_watch = {"id": p.watch}
-	where = {}
-	told_by = {}
-	carrier = ""
-	carried = ""
 	looked = {}
-	var ids := folk.people.keys()
-	ids.sort()
-	var strangers := ids.filter(func(id: String) -> bool: return book.suspect_name(id) == "")
-	var turn := absi(hash(str(book.suspects)))
-	for q: Dictionary in p.places:
-		if q.clue_id == p.watch:                 # not in a drawer: in the past
-			continue
-		var k := int(str(q.clue_id).trim_prefix("c"))
-		if q.carried:
-			carrier = strangers[turn % strangers.size()]
-			carried = q.clue_id
-		elif q.sense == "heard":
-			told_by[q.clue_id] = strangers[(turn + 1 + k) % strangers.size()]
-		else:
-			var at := KvPlaces.at(q.place.where, q.clue_id, lane)
-			if at != Vector3.INF:
-				where[q.clue_id] = at
-			else:                                  # an odd habit: it's seen on the person themselves
-				for id: String in ids:
-					if folk.people[id].data.name == q.place.where:
-						told_by[q.clue_id] = id
+	var names := {}
+	for id: String in folk.people:
+		names[id] = folk.people[id].data.name
+	var r := KvCaseKeeper.lay(p, book.suspects, names, lane)
+	where = r.where
+	told_by = r.told_by
+	carrier = r.carrier
+	carried = r.carried
 
 
 # ---------------------------------------------------------------- what the big button offers
 
 func options() -> Array:
-	if page or away or round_.is_open() or _busy_with != "":
+	if page or away or _waits or round_.is_open() or _busy_with != "":
 		return []
 	var out: Array = folk.options()
 	var me := walker.body.global_position + Vector3.UP
@@ -129,23 +142,42 @@ func options() -> Array:
 			continue                                # the open board: the watch lies there
 		if not where.values().any(func(p: Vector3) -> bool: return p.distance_to(m.at.origin) < 0.3):
 			out.append(KvOptions.of_mark(m.data, m.at.origin))
+	if link:                                       # places in your room that have no mark: any of them may hold something
+		for n in range(1, KvPlaces.IN_ROOM.size()):
+			var at := KvPlaces.at(KvPlaces.ROOM, "c%d" % n, lane)
+			var id := "room/%d" % n
+			if not looked.has(id) and me.distance_to(at) < 2.6 and _open_way(me, at):
+				out.append({"id": id, "at": at, "verb": "search", "hold": 0.8})
 	return out
 
 
 ## Not through walls. The last 40 cm may be inside something: that's what hiding places are.
 func _open_way(from: Vector3, to: Vector3) -> bool:
+	return open_way(lane.get_world_3d().direct_space_state, from, to, [walker.body.get_rid()])
+
+
+static func open_way(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, without: Array[RID] = []) -> bool:
 	var gap := to - from
 	if gap.length() < 0.45:
 		return true
-	var q := PhysicsRayQueryParameters3D.create(from, to - gap.normalized() * 0.4, 1, [walker.body.get_rid()])
-	return lane.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	var q := PhysicsRayQueryParameters3D.create(from, to - gap.normalized() * 0.4, 1, without)
+	return space.intersect_ray(q).is_empty()
 
 
 func _do(o: Dictionary) -> void:
 	decided.emit()
 	match o.verb:
 		"search":
-			if str(o.id).begins_with("clue/"):
+			if link:
+				var r := await _ask("search", {"at": o.at})
+				if r.has("lost"):
+					return
+				looked[o.id] = true
+				if r.has("clue"):
+					_got(r.clue)
+				else:
+					say.line("", tr("Nothing. Only dust."))
+			elif str(o.id).begins_with("clue/"):
 				find(str(o.id).trim_prefix("clue/"))
 			else:
 				looked[o.id] = true
@@ -153,7 +185,14 @@ func _do(o: Dictionary) -> void:
 		"talk":
 			talk(o.id)
 		"watch":
-			if _watch.id != "" and not _watch.has("hand"):
+			if link and not _watch.has("asked"):
+				var r := await _ask("watch")
+				if not r.has("past"):
+					return
+				past = r.past
+				_watch.merge(r, true)
+				_watch.asked = true
+			elif _watch.id != "" and not _watch.has("hand"):
 				var c := judge.find(_watch.id)
 				if c.has("watch"):
 					_watch.merge({"clue": c, "does": c.watch.does, "hand": c.watch.hand})
@@ -177,8 +216,12 @@ func came_back(saw: bool) -> void:
 
 func find(clue_id: String, from := "") -> void:
 	var c := judge.find(clue_id)
-	if c.is_empty():
-		return
+	if not c.is_empty():
+		_got(c, from)
+
+
+func _got(c: Dictionary, from := "") -> void:
+	var clue_id: String = c.id
 	where.erase(clue_id)
 	told_by.erase(clue_id)
 	if carried == clue_id:
@@ -202,6 +245,17 @@ func talk(id: String) -> void:
 		say.line(called, tr("Not you."))
 		return
 	r.remember("talked", ME, folk.minute)
+	if link and id != carrier:
+		var a := await _ask("talk", {"who": id})
+		if a.has("clue"):
+			_got(a.clue, called)
+			return
+		if a.has("says"):
+			says = {"who": id, "line": a.says}
+		if a.has("carries"):
+			carrier = id
+		if a.has("lost"):
+			return
 	var knows := told_by.keys().filter(func(c: String) -> bool: return told_by[c] == id)
 	knows.sort()
 	if not knows.is_empty():
@@ -238,13 +292,24 @@ func _choose(what: String) -> void:
 			_asked[id] = int(_asked.get(id, 0)) + 1
 			_busy_with = ""
 			if _asked[id] >= 2 or r.trust(ME) >= 5.0:      # who comes back and asks again gets an answer
-				find(carried, r.data.name)
+				_note(id, r.data.name)
 			else:
 				say.line(r.data.name, tr("This? Found it. Why should I tell you?"))
 		"take":
 			_hold_up(id)
 		_:
 			_busy_with = ""
+
+
+## The stranger's paper is yours now.
+func _note(id: String, from := "") -> void:
+	if link == null:
+		find(carried, from)
+		return
+	var r := await _ask("note", {"who": id})
+	if r.has("clue"):
+		carrier = ""
+		_got(r.clue, from)
 
 
 # ---------------------------------------------------------------- the hold-up
@@ -299,7 +364,7 @@ func _over(d: Dictionary) -> void:
 	if not d.moved.is_empty():
 		r.remember("robbed", ME, folk.minute)
 		robbed.emit()
-		find(carried)
+		_note(d.to)
 	elif d.how == "ran":
 		say.line(r.data.name, tr("Help! Somebody!"))
 		var here: Vector2 = r.where(folk.minute).at
