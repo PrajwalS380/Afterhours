@@ -172,6 +172,9 @@ func test_the_wall_with_a_finger() -> void:
 	w.finger_up(0, Vector2(600, 700))
 	assert_eq(b.cards, {}, "down on the ledge takes it off the wall")
 	w.queue_free()
+	for i in 5:
+		await get_tree().process_frame
+	assert_true("kv_case_board" in calls, "closing the wall sends it")
 
 
 func _hold(a: KvAccuse, seconds: float) -> void:

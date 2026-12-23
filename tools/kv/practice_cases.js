@@ -10,8 +10,9 @@ const out = vm.runInContext(`(function () {
   while (list.length < 24) {
     const c = kvNextCase(function () { return n++; }, 1, __hash, last.slice(-3));
     last.push(c.parts);
-    list.push({ suspects: c.suspects.map(function (id) { return { id: id, name: kv1PersonName(id) }; }), board: c.board, past: c.past, truth: kvTruth(c), number: c.number,
+    list.push({ suspects: c.suspects.map(function (id) { return { id: id, name: kv1PersonName(id) }; }), board: c.board, past: c.parts.turn, watch: kvWatchClue(c), truth: kvTruth(c), number: c.number,
       clues: c.clues.map(function (q) { return { id: q.id, sense: q.sense, text: q.text, where: q.place.where, big: q.big, carried: q.carried,
+        shows: q.watch ? { does: q.watch, hand: q.fact.value } : undefined,
         clears: c.suspects.filter(function (w) { return kvRulesOut(c, q, w); }) }; }) });
   }
   return list; })()`, sb);

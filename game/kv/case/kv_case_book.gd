@@ -63,6 +63,10 @@ func clue(id: String) -> Dictionary:
 	return {}
 
 
+func has_clue(id: String) -> bool:
+	return clues.any(func(c: Dictionary) -> bool: return c.id == id)
+
+
 func suspect_name(id: String) -> String:
 	for s: Dictionary in suspects:
 		if s.id == id:
@@ -215,5 +219,5 @@ func _save() -> void:
 func _load() -> Dictionary:
 	if not FileAccess.file_exists(file):
 		return {}
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
-	return d if d is Dictionary else {}
+	var j := JSON.new()                          # a damaged file isn't an error: the server has everything
+	return j.data if j.parse(FileAccess.get_file_as_string(file)) == OK and j.data is Dictionary else {}

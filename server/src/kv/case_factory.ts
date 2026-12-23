@@ -4,7 +4,9 @@
 interface KvNight { hand: "left" | "right"; hands: "bare" | "wrapped"; legs: "fine" | "hurt"; voice: "fine" | "gone"; at316: string; }
 /** What a clue claims. hider_hand: about the one who hid it. Others: about a named person that night. */
 interface KvFact { kind: "hider_hand" | "wrapped" | "away" | "leg" | "voice"; who?: string; value?: string; }
-interface KvClue { id: string; role: "start" | "reason" | "false" | "odd"; sense: KvSense; text: string; place: KvPlace; big: boolean; carried: boolean; fact: KvFact | null; breaksLieOf: string | null; }
+interface KvClue { id: string; role: "start" | "reason" | "false" | "odd"; sense: KvSense; text: string; place: KvPlace; big: boolean; carried: boolean; fact: KvFact | null; breaksLieOf: string | null;
+  /** Only seen in the eight seconds of the past: what the hand does there. */
+  watch?: string; }
 interface KvCase {
   level: number; version: number; number: number;
   parts: { hider: string; motive: string; turn: string; reasons: string; lie: string; hint: string; holds: string };
@@ -73,6 +75,7 @@ function kv1Build(num: number): KvCase {
       placeAt = (placeAt + 5) % KV1_PLACES.length;   // 5 and 14 share no factor: no place is used twice
       const place = kind === "hand" ? room : t.sense === "heard" ? { house: "lane", kind: "person", where: "a person in the lane" } : t.big ? KV1_BIG_PLACES[placeAt % KV1_BIG_PLACES.length] : KV1_PLACES[placeAt];
       clues.push({ id: "c" + clues.length, role: "reason", sense: t.sense, text: say(t.text, x.name), place: place, big: t.big === true, carried: false, fact: fact, breaksLieOf: null });
+      if (kind === "hand" && t.sense === "seen") clues[clues.length - 1].watch = v.id;
     });
   });
   clues.push({ id: "c7", role: "false", sense: "seen", text: liar.item + ", between two boards", place: room, big: false, carried: false, fact: null, breaksLieOf: liar.id });
@@ -168,6 +171,12 @@ function kvNextCase(takeNumber: () => number, epoch: number, hash: KvHash, last:
 function kvClueForPlayer(c: KvCase, clueId: string): { id: string; sense: string; text: string } | null {
   for (let i = 0; i < c.clues.length; i++) if (c.clues[i].id === clueId) return { id: clueId, sense: c.clues[i].sense, text: c.clues[i].text };
   return null;
+}
+
+/** The clue of the watch, or "" when this case shows no single hand. */
+function kvWatchClue(c: KvCase): string {
+  for (let i = 0; i < c.clues.length; i++) if (c.clues[i].watch) return c.clues[i].id;
+  return "";
 }
 
 /** You name a person and lay down two proofs you hold. The proofs must clear two different others.
