@@ -15,7 +15,7 @@
 | Final look | Yes, after the blind tests | Judges the Lead's work too. **Nobody approves their own picture** |
 
 ## Seven contracts
-These are the places where our work touches. Each is a file in `docs/kaalvansh/contracts/` with every field, unit and limit, version 1. Only the Lead changes them. Agent C reports what doesn't work.
+These are the places where our work touches. Each is a file in `docs/kaalvansh/contracts/` with every field, unit and limit, version 2. **If this chapter and a file differ, the file is right.** Only the Lead changes them. Agent C reports what doesn't work.
 
 ### 1. Marks in the world
 Agent C puts marks into every building and street. The Lead's systems read only these marks and never guess from a mesh.
@@ -28,23 +28,23 @@ Agent C puts marks into every building and street. The Lead's systems read only 
 | `seat`, `bed`, `counter` | Position, height, facing | Residents, rest |
 | `spot` | Kind (loose brick, under floor, in clock, behind picture), size, how it's opened, who could know it | **Clue hiding** |
 | `dry` | Area, wind side, space for a fire, smoke exit | Shelter |
-| `hide` | Outline, how many people | Hiding, director |
+| `hide` | Width, depth, height, how many people, how they stand | Hiding, director |
 | `life` | Kind of work, hours, who | Residents' timetable |
 | `power` | Meter, wire, lamps behind it | Cutting light |
-| `water` | Drain, tank, pipe, flood height | Floods, stealing water |
+| `water` | Drain, tank, pipe, litres | Floods, stealing water |
 | `way` | Foot, crawl, roof, boat; width; safe or not | Paths, the 60 m test |
 | `past` | What stood here at 3:17 that night, if different | Watch scenes |
 
-*Rule:* each house has at least 6 `spot`s, 2 ways out and 1 `life`. A house without a person doesn't pass.
+*Rule:* each house you can enter has at least 6 `spot`s, 2 ways out and 1 `life`. A house that's only a front has 2 `spot`s, 1 `life` and 1 way past or over it. A house without a person doesn't pass.
 
 ### 2. Surfaces
 One list of 18 names: stone, wet stone, mud, tile, wood, loose board, metal sheet, grating, glass, cloth, rope, sand, snow, ice, water to ankle, water to knee, grass, salt. Everything that can be touched has one. The Lead takes footsteps, grip, noise and marks from it. Agent C takes the look, dry and wet.
 
 ### 3. Weather
-The Lead gives one state for each moment: rain 0–1, wind (direction, m/s), wet 0–1 for each cell, fog in metres, temperature, lightning at tick, flood height. Agent C draws it. The drawing never changes who can see whom: fog in metres is a rule.
+The Lead gives one state for each moment: rain 0–1, wind (direction, m/s), wet 0–1 for each cell, fog in metres, temperature, lightning at tick, clouds and moon, flood height. Agent C draws it. The drawing never changes who can see whom: fog in metres is a rule.
 
 ### 4. Light
-Agent C places every lamp, with its reason and wire. The Lead can ask: switch, flicker, dim, colour, for a lamp, house, lane or district. At most 4 real lights near the player on weak phones, 8 on middle, 12 on strong. Faces must be readable at 4 m on the main way.
+Agent C places every lamp, with its reason and wire. The Lead can ask: switch, flicker, dim, colour, for a lamp, house, lane or district. At most 4 real lights near the player on weak phones, 8 on middle, 12 on strong. Faces must be readable at 4 m on the main way, except where the plan names a place that's dark on purpose. A lamp without a wire has an empty meter. Street, tram and harbour lines count as meters.
 
 ### 5. Things in hands
 Each thing has: real size and weight, one or two hand points, how fingers close (12 types), a drop sound, a wet state, a "belongs to" place. The Lead's hands fit to the points. If a hand can't hold it, the thing is wrong and not the hand.
@@ -60,7 +60,7 @@ Every room gives its volume, how hard its walls are, and its openings with sizes
 | Memory (1.8 GB) | 0.7 | 0.95 | 0.15 |
 | Frame (16 ms) | 6 | 8 | 2 |
 
-These are starting numbers. Ticket K-01 measures them on a real phone, and then the Lead corrects them. All three phone classes are in `7_budget.json`.
+These are starting numbers. Ticket K-01 measures them on a real phone, and then the Lead corrects them. All three phone classes are in `7_budget.json`. The memory for weak and strong phones there is a first guess.
 
 ## Folders
 | Folder | Owner |
@@ -94,8 +94,8 @@ New work goes into the new folders. Today's game stays as it is until the first 
 | Gate | Who | State |
 |---|---|---|
 | 1. The whole plan is written, both halves | Lead | Written: chapters 1 to 57 |
-| 2. Contracts are exact | Lead | Written, version 1 |
-| 3. Agent C has read it and says what isn't clear | Agent C asks, Lead repairs the plan | Next |
+| 2. Contracts are exact | Lead | Written, version 2, after Agent C's questions |
+| 3. Agent C has read it and says what isn't clear | Agent C asks, Lead repairs the plan | 26 questions, all answered (`docs/team/answers-agent-c.md`) |
 | 4. The owner has read what matters | Owner | Says "start" |
 
 No game work begins before gate 4.

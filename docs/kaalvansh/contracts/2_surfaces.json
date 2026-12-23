@@ -1,6 +1,6 @@
 {
  "contract": "surfaces",
- "version": 1,
+ "version": 2,
  "names": [
   "stone",
   "wet_stone",
@@ -21,6 +21,7 @@
   "grass",
   "salt"
  ],
+ "note": "wet_stone is only for places that are always wet: the foot of the lane, drains, sea steps. Stone in rain is stone, with grip_wet",
  "each": {
   "step_db": {
    "type": "float",

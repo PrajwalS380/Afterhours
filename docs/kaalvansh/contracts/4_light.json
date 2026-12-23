@@ -1,6 +1,6 @@
 {
  "contract": "light",
- "version": 1,
+ "version": 2,
  "lamp": {
   "id": {
    "type": "id"
@@ -40,7 +40,8 @@
    "type": "text"
   },
   "meter": {
-   "type": "id"
+   "type": "id",
+   "unit": "empty for fire, candle and anything without a wire; otherwise a house meter or a line: line/city, line/tram, line/harbour"
   }
  },
  "calls": [
@@ -55,5 +56,6 @@
   "strong": 12
  },
  "most_real_lights_on_8m": 8,
- "face_readable_m": 4
+ "face_readable_m": 4,
+ "face_readable_except": "places the plan names as dark on purpose. First lane: 78 to 86 m"
 }

@@ -9,8 +9,8 @@
 | **Canal Whisper** | Pistol | Port Verona | 27 | 220 | 8 | 2.0 | 25 | 1 | 112 | 1.0 | 1.36 | 4.18 | Built-in silencer; weak through coats |
 | **Lamplighter Flare** | Special | Kalapur | 15 | 40 | 1 | 2.2 | 60 | 3 | 120 | 0.7 | – | – | Lights a street for 40 seconds |
 | **Tez 22** | SMG | Kalapur | 17 | 780 | 25 | 1.9 | 28 | 3 | 142 | 2.1 | 0.69 | 1.00 | Light and shaky |
-| **Mamba** | SMG | Kalapur | 20 | 680 | 30 | 2.2 | 35 | 3 | 146 | 2.6 | 0.71 | 0.97 | Even-tempered |
-| **Chawl Rattler** | SMG | Kalapur | 16 | 900 | 32 | 2.6 | 20 | 6 | 148 | 2.4 | 0.67 | 0.93 | Home-made; jams at 90% mud |
+| **Bagula** | SMG | Kalapur | 20 | 680 | 30 | 2.2 | 35 | 3 | 146 | 2.6 | 0.71 | 0.97 | Even-tempered |
+| **Khatmal** | SMG | Kalapur | 16 | 900 | 32 | 2.6 | 20 | 6 | 148 | 2.4 | 0.67 | 0.93 | Home-made; jams at 90% mud |
 | **Doonga PDW** | SMG | Kalapur | 21 | 600 | 40 | 3.0 | 32 | 2 | 144 | 3.0 | 0.70 | 1.00 | Big magazine; slow to raise |
 | **Ferry Hush** | SMG | Kalapur | 19 | 560 | 28 | 2.3 | 24 | 2 | 116 | 2.9 | 0.86 | 1.18 | Quiet; loses power beyond 24 m |
 | **Midori K1** | SMG | Shinrai | 18 | 820 | 30 | 1.8 | 30 | 3 | 144 | 2.0 | 0.59 | 0.88 | Folds to pistol size |

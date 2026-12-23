@@ -31,7 +31,7 @@ Each pass reads the result of the one before, and each can be run and looked at 
 | 9 Person | Furniture and things in reach of the work they do | First the work, then sleep, food, money, memory, secret. 40 to 180 things by income | A thing without an owner |
 | 10 Changes | What was added: tin sheet, extra shelf, closed window, aerial | 1 to 6 by years and upkeep | – |
 | 11 Wear | Worn steps, hand marks, damp, moss, rust, dust | Damp to 90 cm where the drain is near. Rust below bolts. Hands at 0.9–1.2 m beside doors | Dirt where rain and hands never come |
-| 12 Marks | Doors, holds, ropes, clue spots, dry places, sounds | The twelve kinds of marks from chapter 45. At least 6 spots, 2 ways out, 1 person's day | A mark can't be reached by a body of 1.45 to 1.95 m |
+| 12 Marks | Doors, holds, ropes, clue spots, dry places, sounds | The twelve kinds of marks from chapter 45. A house you enter: at least 6 spots, 2 ways out, 1 person's day. A front: 2 spots, 1 person seen or heard, 1 way past or over | A mark can't be reached by a body of 1.45 to 1.95 m |
 
 ## Rukmini's house, worked through by hand
 | Pass | Result |
@@ -53,7 +53,7 @@ Each pass reads the result of the one before, and each can be run and looked at 
 Two houses are compared before one is accepted. The difference is counted from outline, openings, roof, colours, things in front and the biggest accident. **At least four of six must differ from every house within 200 m**, and the outline must differ from all that are visible together. If not, the next number is tried, at most 20 times. After that the plot is given to a person to fix.
 
 ## Three versions, made by itself
-|  | Near, to 15 m | Middle, 15–45 m | Far, over 45 m |
+|  | Near, to 8 m, and the house you're in | Middle, 8–45 m | Far, over 45 m |
 |---|---|---|---|
 | Shape | Everything a hand could touch | Openings 12 cm deep, main lines of wires and pipes | Outline and window lights |
 | Rooms | Real | One room behind each open window | Light only |
@@ -67,29 +67,36 @@ This is the built world's share. People, cloth and screens have their own (chapt
 
 | Part | Weak | Middle | Strong |
 |---|---|---|---|
-| 4 houses near you, up to 15 m | 4 × 16k | 4 × 45k | 4 × 120k |
-| 6 houses at 15 to 45 m | 6 × 4k | 6 × 9k | 6 × 25k |
+| 5 houses near you, up to 8 m | 5 × 12k | 5 × 35k | 5 × 90k |
+| 9 houses at 8 to 45 m | 9 × 3k | 9 × 8k | 9 × 20k |
 | Things in and before houses | 30k | 80k | 225k |
 | Vehicles and a gun in the hand | 18k | 45k | 110k |
 | Far city, sky, water | 6k | 12k | 60k |
-| **Together** | **142k** of 143k | **371k** of 400k | **1025k** of 1030k |
+| **Together** | **141k** of 143k | **384k** of 400k | **1025k** of 1030k |
 
 **Draw calls**
 
 | Part | Weak | Middle | Strong |
 |---|---|---|---|
-| 4 houses near you | 4 × 9 | 4 × 14 | 4 × 30 |
-| 6 houses further | 6 × 3 | 6 × 5 | 6 × 10 |
+| 5 houses near you | 5 × 7 | 5 × 12 | 5 × 20 |
+| 9 houses further | 9 × 2 | 9 × 5 | 9 × 8 |
 | Things, grouped by kind | 18 | 38 | 85 |
 | Vehicles and gun | 8 | 12 | 20 |
-| Far city, sky, water, rain | 12 | 20 | 35 |
+| Far city and sky | 6 | 10 | 18 |
+| Rain | 4 | 6 | 10 |
+| Water | 2 | 4 | 7 |
 | Shadows | 10 | 32 | 85 |
-| **Together** | **102** of 108 | **188** of 210 | **405** of 420 |
+| **Together** | **101** of 108 | **207** of 210 | **397** of 420 |
+
+The numbers of houses aren't guessed: the lane's script counts them from every 2 m of the first lane in all directions. A tram or the last bus beside you takes the place of two near houses.
+
+**Saving is done by making houses simpler, not by moving the border closer.** Wires, pipes, tiles and cracks are drawn in the surface unless a hand can take hold of them or they stand out against the sky.
 
 ## How it's kept
 - The tool runs on our machines, never on the phone. The phone gets finished pieces of 1 MB or less.
 - A house is stored as its inputs, its number and the hand-made changes. If the tool gets better, old houses can be made again and the hand changes are laid on top.
 - A change to a rule makes all houses anew in a test and shows the 20 that changed most.
+- Finished houses aren't kept in the repo. The repo holds inputs, numbers and hand changes, a few KB for each house. The build makes the pieces and keeps them in its cache. The rule "ask before adding a file over 200 KB" is for files in the repo.
 - Output is plain glTF and JSON, so another engine can read it.
 - Time: a two-floor house in under 20 s on a free test machine, the lane in under 5 minutes.
 

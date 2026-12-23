@@ -87,8 +87,9 @@ A robot walks every street and asks: is there a choice here? A door that opens, 
 ## Drawn in pieces
 | Ring | What's there |
 |---|---|
-| 0–60 m | Everything, rooms included |
-| 60–250 m | Middle version, lights, people as shapes |
+| 0–8 m, and the house you're in | Near version, rooms included (chapter 46) |
+| 8–45 m | Middle version, one room behind each open window |
+| 45–250 m | Outline, window lights, holds and ways still true. People keep the shape the Lead's rules give them |
 | 250–900 m | Far version. Windows switch on and off by the real timetable of those who live there |
 | Beyond | One picture for each of 16 directions, made from the true city every few minutes, with moving lamps on top |
 

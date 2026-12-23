@@ -23,7 +23,7 @@ Tie on, belay, hold, lower, haul, cut. A roped group of up to 10 shares a fall: 
 ## Vehicles: 50
 | Land | Vehicles |
 |---|---|
-| **Kalapur** | Tuk-Lite auto rickshaw · Tez 160 motorbike · Pikoo small car · Sawari saloon and taxi · Baaz off-road car · Dabba van · police jeep · cash van · bicycle · hand cart · tram · last bus · harbour goods train · Doonga 15 rowing boat · Bijli 330 speedboat · fishing trawler |
+| **Kalapur** | Tuk-Lite auto rickshaw · Tez 160 motorbike · Pikoo small car · Sawari saloon and taxi · Gainda off-road car · Dabba van · police jeep · cash van · bicycle · hand cart · tram · last bus · harbour goods train · Doonga 15 rowing boat · Bijli 330 speedboat · fishing trawler |
 | **Himavat** | Rope sled · cable basket · snow scooter · mule with its owner |
 | **Al Sahra** | Dune bike · sand truck · camel · land yacht with sail · buried train |
 | **Nilambur** | Canoe · snake boat · houseboat · hyacinth raft · pedal boat |

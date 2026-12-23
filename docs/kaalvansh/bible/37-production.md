@@ -19,7 +19,7 @@ No date is written next to step 4 or later. Dates come from measured speed after
 |---|---|---|
 | 1 | Reference board: our own phone photos of rain, walls, wires, hands | – |
 | 2 | Light and camera for night rain on three phones | 1 |
-| 3 | Material set of 27, dry and wet | 1 |
+| 3 | Material set of 37, dry and wet | 1 |
 | 4 | House maker: frame, floor, wall, roof | – |
 | 5 | House maker: services, wear | 4 |
 | 6 | Lane: slope, drain, wires, 14 houses, no two alike | 3, 5 |

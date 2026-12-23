@@ -1,6 +1,6 @@
 {
  "contract": "hands",
- "version": 1,
+ "version": 2,
  "thing": {
   "mass": {
    "type": "float",

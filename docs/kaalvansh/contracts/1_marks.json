@@ -1,6 +1,6 @@
 {
  "contract": "marks",
- "version": 1,
+ "version": 2,
  "placed_as": "Node3D in group kv_mark, metadata kv = {kind, id, ...fields}. Position in metres, -Z points out of the wall or away from the object. id is stable: house/kind/number",
  "kinds": {
   "door": {
@@ -227,6 +227,24 @@
    }
   },
   "hide": {
+   "width": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.4,
+    "max": 6
+   },
+   "depth": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.3,
+    "max": 6
+   },
+   "height": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.4,
+    "max": 3
+   },
    "people": {
     "type": "int",
     "min": 1,
@@ -326,8 +344,16 @@
   }
  },
  "per_house": {
-  "spot": 6,
-  "life": 1,
-  "ways_out": 2
- }
+  "enter": {
+   "spot": 6,
+   "life": 1,
+   "ways_out": 2
+  },
+  "front": {
+   "spot": 2,
+   "life": 1,
+   "way_past": 1
+  }
+ },
+ "note": "Flood height isn't a mark. It comes from weather.flood"
 }

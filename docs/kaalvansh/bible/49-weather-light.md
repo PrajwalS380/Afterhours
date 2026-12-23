@@ -22,6 +22,7 @@ Lamps in the lane mostly stand still, so most light can be worked out once. The 
 - Every lamp group (a house, the street line, the tram line) is stored separately, up to four at one place. So a house can go dark, and a lamp can flicker, without calculating again.
 - The 4, 8 or 12 real lights nearest to you add shine on wet stone and moving shadows.
 - People get light from points every 1.5 m that store the light from six sides.
+- **Where wall meets floor,** 20 cm steps are too coarse for the thin dark line that makes things stand on the ground. So the house maker stores a second value along every inner edge: darkest in the corner, gone after 25 cm, in steps of 2.5 cm. Things that move carry their own soft dark patch, 3 cm wider than their foot.
 - When the power is cut, stored light fades in 80 ms, and the eye needs 1.5 s.
 
 ## Twelve kinds of lamp
@@ -40,7 +41,7 @@ Lamps in the lane mostly stand still, so most light can be worked out once. The 
 | Fire | 1,900 K | By size | Yes | Two slow and one fast movement |
 | Lightning | 8,000 K | Everything | One, from its side | Thunder 3 s later for each km |
 
-The moon gives 0.2 lux at most, and only where clouds are open. Everything has one shadow from it, in one direction.
+The moon gives 0.2 lux at most, times how full it is, times how open the clouds are (`moon` and `cloud` in contract 3). Everything has one shadow from it, in one direction.
 
 ## Rain, in seven pieces
 | Piece | How | Weak phones |

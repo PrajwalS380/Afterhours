@@ -10,38 +10,40 @@
 5. One branch and one pull request into `core/menu-look` for each ticket. The Lead checks and joins it.
 6. Blocked for more than an hour: write it down, send it to the Lead, take the next ticket that isn't blocked.
 7. No download, no real name, no holy symbol, no cost.
+8. **An APK for the phone:** ask the Lead with the branch name. The Lead starts the build by hand from that branch and sends it to the owner. Ask only when the ticket needs a phone, because build minutes are limited.
+9. **Strangers, weak and strong phones** may not be there yet. Then the ticket is closed as *right for now*: the Lead judges without knowing which picture is ours, and the owner's phone is the only one measured. What's open goes on one list and is tested with 20 people and three phones at the end of step 1 (piece 24).
 
 *Size:* S is up to half a day of agent work, M about a day, L two to three. These are guesses until the first five are done.
 
 ## Order
 1. **K-01** Speed test on a real phone, **K-03** Reading marks
 2. **K-02** Our own stored light, **K-04** Grey lane, **K-05** First 9 surfaces, **K-06** House maker: plot to roof, **K-14** Falling rain and dry places
-3. **K-07** House maker: services, layers, **K-08** Other 18 surfaces, **K-10** Things: first 120, **K-15** Wet ground, puddles, drain, **K-17** Fog and distance, **K-19** Far city, **K-23** First machines
-4. **K-09** House maker: person, changes, wear, **K-11** Three versions and blocks, **K-13** Your room, 3-A, **K-21** Flood
-5. **K-12** The fourteen houses
+3. **K-07** House maker: services, layers, **K-08** Other 28 surfaces, **K-15** Wet ground, puddles, drain, **K-17** Fog and distance, **K-19** Far city
+4. **K-09** House maker: person, changes, wear, **K-10** Things: first 120, **K-11** Three versions and blocks, **K-21** Flood, **K-23** First machines
+5. **K-12** The fourteen houses, **K-13** Your room, 3-A
 6. **K-16** Lamps, **K-18** Roofs and godown, **K-20** Back court, stall, clocks
 7. **K-22** 3:17, **K-24** Heat and long run
 8. **K-25** Blind pictures
 
-K-01 and K-04 come first in any case: the first tells us what a phone can carry, the second whether the place is fun with nothing beautiful in it. **If the grey lane isn't fun, we change it before a single brick is made.**
+K-01 and K-04 come first in any case: the first tells us what a phone can carry, the second whether the place is fun with nothing beautiful in it. **If the grey lane isn't fun, we change it.** K-05, K-06 and K-07 make tools and surfaces that fit any lane, so they may run at the same time. The fourteen real houses (K-12) wait until the Lead has signed the grey lane.
 
 ### K-01. Speed test on a real phone
 | Part | Order |
 |---|---|
 | Size, needs | M. Nothing before it |
 | Read | 52, 25 |
-| Make | `game/kv/lab/speed.tscn`: 60 simple houses, 200 draws, 8 lamps, rain layer. A big number on screen, a table saved to a file. Buttons for weak, middle, strong |
+| Make | `game/kv/lab/speed.tscn`: 60 simple houses, 200 draws, 8 lamps, rain layer, and squares of 250 × 250 m that load while the camera walks. A big number on screen, a table saved to a file. Buttons for weak, middle, strong |
 | Test | An APK the owner can install. It runs 10 minutes by itself and shows frame time, heat steps and memory as one picture to send back |
-| Done when | The five questions of chapter 52 have numbers from at least one phone. Every line marked "not confirmed" is answered |
+| Done when | Questions 1, 3, 4 and 5 of chapter 52 have numbers from at least one phone (question 2 is K-02's). Every line marked "not confirmed" is answered |
 
 ### K-02. Our own stored light
 | Part | Order |
 |---|---|
 | Size, needs | L. After K-01 |
-| Read | 49 |
-| Make | `game/kv/light/`: calculator in Python or GDScript outside the game, reader on the phone. 20 cm steps, one bounce, four lamp groups, light points every 1.5 m |
+| Read | 49, 52 |
+| Make | `game/kv/light/`: calculator in Python or GDScript outside the game, reader on the phone. 20 cm steps, one bounce, four lamp groups, light points every 1.5 m, and the fine dark line along inner edges |
 | Test | A room with three lamps compared to a slow exact calculation: average error under 8%. A lamp group goes off in 80 ms |
-| Done when | Pictures of one corner: dark, one lamp, all lamps, rain. The lane is worked out in under 5 minutes |
+| Done when | Pictures of one corner: dark, one lamp, all lamps, rain. A made-up lane of 14 plain boxes in the lane's sizes is worked out in under 5 minutes. Question 2 of chapter 52 is answered |
 
 ### K-03. Reading marks
 | Part | Order |
@@ -58,7 +60,7 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 | Size, needs | M. After K-03 |
 | Read | 47 |
 | Make | `game/kv/world/lane/`: everything from `lane.py` in grey blocks with right sizes, all marks, all ways |
-| Test | Bot walks every way of the table. All jumps can be done. Floors are above the flood |
+| Test | By calculation, for bodies of 1.45 to 1.95 m: every way of the table can be reached, every jump made, every hold is in reach. The bot walks it later, when the Lead's body exists. Floors are above the flood |
 | Done when | **Both of us play in it before anything beautiful is made.** The Lead signs the sizes |
 
 ### K-05. First 9 surfaces
@@ -88,12 +90,12 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 | Test | No lamp without a meter, no tap below its tank. Broken corner shows the layers in order |
 | Done when | Rukmini's house, bare but with wires, water and paint |
 
-### K-08. Other 18 surfaces
+### K-08. Other 28 surfaces
 | Part | Order |
 |---|---|
 | Size, needs | L. After K-05 |
 | Read | 48 |
-| Make | The rest of the first list |
+| Make | The rest of the first 37, with ten for things and machines: gun steel, painted steel, cast iron, enamel, tyre, bottle glass, paper, leather, cotton, bakelite |
 | Test | as K-05 |
 | Done when | as K-05, plus the wall test of 10 × 6 m |
 
@@ -109,8 +111,8 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 ### K-10. Things: first 120
 | Part | Order |
 |---|---|
-| Size, needs | L. After K-05 |
-| Read | 46, 38 |
+| Size, needs | L. After K-08 |
+| Read | 46, 38, 48 |
 | Make | `game/kv/things/`: list below. Real size, weight, grips, drop sound name |
 | Test | The Lead's hands can hold each. Nothing smaller than 2 cm costs a draw of its own |
 | Done when | A table with all 120, dry and wet |
@@ -130,7 +132,7 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 | Size, needs | L. After K-09, K-10, K-11 |
 | Read | 47 |
 | Make | `game/kv/world/lane/`: all plots by number and by the hand changes that make them special |
-| Test | No two outlines alike. Each has 6 spots, 2 ways out, one life |
+| Test | No two outlines alike. The six you enter have 6 spots, 2 ways out, one life; the eight fronts 2 spots, one life, one way past |
 | Done when | Someone who doesn't know the plan names the work of 10 of 14 |
 
 ### K-13. Your room, 3-A
@@ -149,7 +151,7 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 | Read | 49 |
 | Make | Seven pieces of rain. Height picture 25 cm |
 | Test | No drop below any roof, awning or tarpaulin. Cost inside the table |
-| Done when | A 20 s film from the window, one from the street |
+| Done when | At most 4 draws on Low. A 20 s film from the window, one from the street |
 
 ### K-15. Wet ground, puddles, drain
 | Part | Order |
@@ -165,9 +167,9 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 |---|---|
 | Size, needs | M. After K-02, K-12 |
 | Read | 47, 49 |
-| Make | All 19 lines of the lamp table with wires |
-| Test | Cut Rukmini's meter: exactly her lamps go out. At most 8 real lights for 8 m |
-| Done when | Night pictures at 12 fixed places. Faces can be read at 4 m |
+| Make | All lines of the lamp table with wires |
+| Test | Cut Rukmini's meter: exactly her lamps go out. At most 8 real lights for 8 m. The three lines go out as one each |
+| Done when | Night pictures at 12 fixed places. Faces can be read at 4 m, except from 78 to 86 m |
 
 ### K-17. Fog and distance
 | Part | Order |
@@ -184,7 +186,7 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 | Size, needs | M. After K-12 |
 | Read | 47 |
 | Make | Roof way, tank, dry corner, aerials, planks that bend 3 cm |
-| Test | 200 bot chases, none stuck |
+| Test | Every step of the way by calculation. 200 bot chases, none stuck, when the Lead's body is there |
 | Done when | The first look over the edge |
 
 ### K-19. Far city
@@ -193,7 +195,7 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 | Size, needs | M. After K-02 |
 | Read | 51, 47 |
 | Make | 16 directions, sea with a moon path, tower with four dials, moving lamps, one tram |
-| Test | Costs at most 12 draws on Low. No seam when turning |
+| Test | Costs at most 6 draws on Low. No seam when turning |
 | Done when | The title picture of level 1, at night, in rain |
 
 ### K-20. Back court, stall, clocks
@@ -211,7 +213,7 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 | Size, needs | M. After K-15 |
 | Read | 41, 47 |
 | Make | Water from 0 to 3.2 m, things that float, state "after" at 2.9 m |
-| Test | No living floor under water. A boat of 1.75 m passes to 20 m |
+| Test | No living floor under water. At 3.2 m a boat 1.75 m wide passes to 20 m, at 2.9 m to 10 m. Water costs 2 draws on Low |
 | Done when | The lane before, during, after |
 
 ### K-22. 3:17
@@ -226,8 +228,8 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 ### K-23. First machines
 | Part | Order |
 |---|---|
-| Size, needs | L. After K-05 |
-| Read | 50 |
+| Size, needs | L. After K-08 |
+| Read | 50, 48 |
 | Make | Vesper 9, Old Constable, hand cart, bicycle, passing tram |
 | Test | Chapter 50's tests |
 | Done when | Each in the hand or in the lane, wet |
@@ -265,6 +267,19 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 | Radio | radio, valve, aerial wire, headphones, battery, solder iron, speaker, tuning dial, screw box, tape reel |
 | Pawn | violin case, camera, binoculars, medal, shoes, typewriter, old coat, lock box, clock without hands, label string |
 | Shelter | blanket, small stove, lantern, water can, tool roll, padlock, bell string, mat, hook, bag |
+
+## Photos only a person can take
+This is the reference board, piece 1 of chapter 37. The Lead asks the owner for these when building starts. Until then Agent C works from real sizes and from the project's own photos. Cloudy day or wet night, straight on, a coin beside it for size, no faces, no number plates.
+
+| Group | Photos |
+|---|---|
+| Walls (6) | Old plaster, peeling paint with older colours, bare brick, a damp corner, a wall where people lean, moss |
+| Ground (5) | Paving dry, the same wet, a drain, a worn step, mud with prints |
+| Metal and wood (5) | A shutter, a rusted tin roof, an old door at the lock, a grille, a meter box |
+| Wires and pipes (3) | A pole with its tangle, a down pipe, an aerial against the sky |
+| Night and rain (5) | A street lamp in rain, its streak on wet ground, a lit window from outside, a puddle, a tarpaulin with water in it |
+
+Twenty-four photos, taken with any phone.
 
 ## What the Lead builds at the same time
 | Lead's piece (chapter 37) | Needs from Agent C |

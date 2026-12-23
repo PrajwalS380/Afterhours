@@ -1,6 +1,6 @@
 {
  "contract": "rooms",
- "version": 1,
+ "version": 2,
  "room": {
   "volume": {
    "type": "float",

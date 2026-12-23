@@ -44,7 +44,7 @@ The game is now **KAALVANSH**: one living island at night, 40 minutes at a time,
 | Shop signs with names of gods | You're right. Rule D-1639. Never in new work |
 | Draw-call step for each phone class in CI | Good. I'll add it before `main` |
 | Wet guns indoors, thin scope lines, Low-tier hands, rower's hair | Not in the old game. Gun points are in chapter 50; hands and hair are mine |
-| Garuda is an off-road car, the brief was wrong | Right. It's called Baaz now |
+| Garuda is an off-road car, the brief was wrong | Right. It's called Gainda now |
 | Your ideas C-18 (Dabba driving position), C-19 (LAST CALL on Low) | No. The Dabba comes with chapter 50's rules, LAST CALL isn't developed further |
 
 ## How we talk
