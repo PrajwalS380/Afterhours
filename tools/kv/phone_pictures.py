@@ -16,7 +16,7 @@ spec.loader.exec_module(ph)
 def settings(path):
     p = ph.import_params(path)
     name = os.path.basename(path)
-    if p and ("_form" in name or name.startswith("grain_") or "_colour" in name or "_skin" in name):
+    if p and ("_form" in name or name.startswith("grain_") or "_colour" in name or "_skin" in name or "_face" in name):
         p["compress/high_quality"] = "true"      # walls and skin: the simple format makes pink spots in grey stone (measured, D-1713)
     return p
 

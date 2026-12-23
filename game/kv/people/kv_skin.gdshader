@@ -1,10 +1,12 @@
 shader_type spatial;
 // Skin (chapter 25): colour from below, pores, oil on top, and rain on it. The photo skin comes from MakeHuman (CC0).
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D face_tex : source_color, filter_linear_mipmap_anisotropic;       // brows to neck, ear to ear: kv_face.py
 uniform vec3 tone : source_color = vec3(1.0);
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
 uniform float cold : hint_range(0.0, 1.0) = 0.0;
 varying float near;
+const vec4 FACE = vec4(0.76, 0.355, 0.996, 0.68);
 
 float hash(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -23,7 +25,14 @@ void vertex() {
 }
 
 void fragment() {
+	vec2 fuv = (UV - FACE.xy) / (FACE.zw - FACE.xy);
+	vec2 rim = smoothstep(vec2(0.0), vec2(0.04), fuv) * smoothstep(vec2(1.0), vec2(0.96), fuv);
+	float face = rim.x * rim.y;
 	vec3 photo = texture(albedo_tex, UV).rgb;
+	vec2 fdx = dFdx(fuv), fdy = dFdy(fuv);
+	if (face > 0.0) {
+		photo = mix(photo, textureGrad(face_tex, fuv, fdx, fdy).rgb, face);
+	}
 	vec3 c = photo * tone;
 	float patches = noise(UV * 42.0) * 0.6 + noise(UV * 130.0) * 0.4;        // blood is never even under the skin
 	c *= mix(vec3(1.0), vec3(1.07, 0.96, 0.94), (patches - 0.5) * 1.4);
@@ -34,7 +43,13 @@ void fragment() {
 		pores = noise(q) * 0.6 + noise(q * 0.43 + 7.0) * 0.4;
 		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
 		float h = pores * 0.00016 * near;
-		vec3 g = cross(dy, NORMAL) * dFdx(h) + cross(NORMAL, dx) * dFdy(h);
+		vec2 slope = vec2(dFdx(h), dFdy(h));
+		if (face > 0.5) {                            // what is dark on a face is deep: folds, lips, lids
+			vec3 l = vec3(0.0010) * near;
+			slope.x += dot(textureGrad(face_tex, fuv + fdx, fdx, fdy).rgb - photo, l);
+			slope.y += dot(textureGrad(face_tex, fuv + fdy, fdx, fdy).rgb - photo, l);
+		}
+		vec3 g = cross(dy, NORMAL) * slope.x + cross(NORMAL, dx) * slope.y;
 		float det = dot(dx, cross(dy, NORMAL));
 		if (abs(det) > 1e-12) {
 			NORMAL = normalize(NORMAL - g / det * 0.8);
