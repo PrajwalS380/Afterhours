@@ -5,4 +5,4 @@ No real brands, logos or firearm trademarks (D-16).
 
 | Asset / path | Source (URL) | Author | License | Commercial use OK? | Added in |
 |---|---|---|---|---|---|
-| `game/kv/logo/` | Original, drawn by `tools/kv/logo/logo.py` | Project | Project-owned | Yes | OPS-001 |
+| `game/ui/logo/` | Original, drawn by `tools/kv/logo/logo.py` | Project | Project-owned | Yes | OPS-001 |
