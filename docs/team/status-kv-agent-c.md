@@ -276,7 +276,7 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 
 | What | How |
 |---|---|
-| A gun | `var gun := KvMachine.make("vesper_9", "strong")`, or `"old_constable"`. In your own hand: strong, middle, weak. In other hands: other. Lying far away: far |
+| A gun | `var gun := KvMachine.make("vesper_9", "strong")`, or `"old_havildar"`. In your own hand: strong, middle, weak. In other hands: other. Lying far away: far |
 | In a hand | `gun.grip(0)` right hand, `gun.grip(1)` left. Same as `KvThings.grip` |
 | Rounds | `gun.load_with(rounds, chamber, spent)`. What isn't there can't be seen. `gun.capacity()` |
 | Parts | `gun.move("slide", 1.0)`. All names: `gun.parts` |

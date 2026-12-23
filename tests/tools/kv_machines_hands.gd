@@ -42,7 +42,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	var bad := 0
-	for gun_name in _arg("--only", "vesper_9,old_constable").split(","):
+	for gun_name in _arg("--only", "vesper_9,old_havildar").split(","):
 		var gun := KvMachine.make(gun_name, "strong")
 		add_child(gun)
 		var grip := gun.grip(0)

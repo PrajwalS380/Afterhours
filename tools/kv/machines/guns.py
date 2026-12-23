@@ -281,8 +281,8 @@ def _sheet(f, grid, side):
             f._quad((at[j][i], at[j][i + 1], at[j + 1][i + 1], at[j + 1][i]), (side, 0, 0))
 
 
-# ---- Old Constable -------------------------------------------------------------------------------------------------------------
-def old_constable(f):
+# ---- Old Havildar -------------------------------------------------------------------------------------------------------------
+def old_havildar(f):
     """245 mm. The police's revolver of forty years ago: blue worn to silver where hands and holster rub, a ring for the cord."""
     AX, R, RC = -0.0115, 0.0186, 0.0113                                                  # the cylinder's middle, its radius, the circle of the six
     f.joint("crane", P(-0.006, 0.137, -0.034), (0, 0, 1), 0.0, 100.0)                    # swings the cylinder out to the left

@@ -51,6 +51,14 @@ var _vehicle_cmd_tick := -1          ## my last get-in/out press: the server's s
 var _history: Array = []               ## [{tick, cmd, pos}] commands not yet confirmed
 var _sent: Array[InputCommand] = []
 var _client_tick := 0
+const CALM_MS := 100
+const CALM_FRAMES := 5
+const CALM_LONGEST := 60                 ## ticks: a slow phone starts anyway
+var _calm := false
+var _calm_ticks := 0
+var _calm_frames := 0
+var _calm_frame := -1
+var _calm_ms := -1
 var _placed := false                   ## first snapshot places your body (not counted as a correction)
 var _render_tick := 0.0
 
@@ -216,8 +224,11 @@ func _physics_process(_dt: float) -> void:
 		var news := _self_news
 		_self_news = {}
 		_apply_self(news)
-	_client_tick += 1
 	_advance_render_clock()
+	if not _calm and not _calm_now(Engine.get_process_frames(), Time.get_ticks_msec()):
+		_update_puppets()
+		return
+	_client_tick += 1
 	if input_source.is_valid() and not me.is_out():
 		var cmd: InputCommand = input_source.call()
 		cmd.tick = _client_tick
@@ -231,6 +242,19 @@ func _physics_process(_dt: float) -> void:
 			_sent.pop_front()
 		NetService.send_packet(1, NetProtocol.encode_commands(_sent))
 	_update_puppets()
+
+
+## Right after joining, the phone still loads and may freeze for a moment. A first step sent before that freeze is
+## repeated by the server until the next one comes, and pulls you about a metre away (build 418). So the first command
+## waits for five quick pictures in a row, two seconds at most. The server lets your body stand still until then.
+func _calm_now(frame: int, ms: int) -> bool:
+	_calm_ticks += 1
+	if frame != _calm_frame:
+		_calm_frames = _calm_frames + 1 if _calm_ms >= 0 and ms - _calm_ms < CALM_MS else 0
+		_calm_frame = frame
+		_calm_ms = ms
+	_calm = _calm_frames >= CALM_FRAMES or _calm_ticks >= CALM_LONGEST
+	return _calm
 
 
 func _advance_render_clock() -> void:

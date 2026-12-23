@@ -34,7 +34,7 @@ ALLOWED = {"gun": {"strong": 28000, "middle": 18000, "weak": 9000, "other": 4000
 # name: maker, kind, words, kilos, what it sounds like, does wet change it, its length in metres and along what
 M = {
     "vesper_9": (guns.vesper_9, "gun", "Vesper 9", 0.88, "metal_sheet", False, (0.190, 2)),
-    "old_constable": (guns.old_constable, "gun", "Old Constable", 1.05, "metal_sheet", False, (0.245, 2)),
+    "old_havildar": (guns.old_havildar, "gun", "Old Havildar", 1.05, "metal_sheet", False, (0.245, 2)),
     "bicycle": (wheels.bicycle, "vehicle", "Bicycle", 17.0, "metal_sheet", False, (1.80, 2)),
     "tram_half": (tram.tram_half, "vehicle", "Tram, one half", 5600.0, "metal_sheet", False, (6.86, 2)),
     "tram_inside": (tram.tram_inside, "vehicle", "Tram, inside of one half", 900.0, "wood", False, (6.4, 2)),
