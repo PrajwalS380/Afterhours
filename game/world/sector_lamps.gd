@@ -1,7 +1,7 @@
 class_name SectorLamps
 extends RefCounted
 ## Real sodium lamps inside the Harbour sectors (LC-002 realism, D-1157). The dressing (HarbourDressing) gives the
-## sectors photoscanned materials and props; at night what sells a wet street is light pooling on the ground and
+## sectors real materials and props; at night what sells a wet street is light pooling on the ground and
 ## lighting the walls, and inside the sectors there was only one lamp each.
 ##   • Screens on Medium/High only (Greybox.realistic); servers, tests and sims never build them. Nothing collides.
 ##   • The phone lights each 100 m ground piece with at most 8 lamps. The pieces along the roads are already full, so

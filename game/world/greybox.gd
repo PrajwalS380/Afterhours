@@ -172,7 +172,7 @@ func material_for(kind: String) -> Material:
 	return m
 
 
-## Procedural stand-ins for the photoscans (no downloads: everything is maths + noise, so the APK stays small).
+## Our own materials (no downloads: everything is maths + noise, so the APK stays small).
 ## null → the plain material (neon, glass-like and moving things keep theirs).
 func _real_material(kind: String) -> Material:
 	match kind:

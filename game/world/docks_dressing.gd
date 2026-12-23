@@ -6,17 +6,13 @@ extends RefCounted
 ##   • Nothing here collides or changes the nav mesh: phones and the game server must agree on every wall, so all
 ##     added models stand against walls, on the sea-wall edge or on top of existing boxes, never in open play space.
 ##   • Budget (GFX-005): a few dozen extra draw calls on top of the Docks' 250 (Medium) / 308 (High); CI's draw-call check runs.
-## Props: ours (DockProps, StreetProps). Surfaces: game/art/third_party/polyhaven (CC0); a missing file is skipped.
+## Props: ours (DockProps, StreetProps). Surfaces: ours (OwnSurfaces, C-13).
 
-const PH := "res://game/art/third_party/polyhaven/"
-const SURFACE := preload("res://game/art/shaders/kalapur_surface.gdshader")
 const SODIUM := Color(1.0, 0.56, 0.24)
 const PROP_DETAIL_M := 55.0              ## props are drawn up to this far (GFX-005: each is its own draw call, D-1137)
-const GROUND_TILES := 4                  ## the ground overlay in 4×4 pieces: each piece is lit by its nearby lamps
 ## Container-style paints for the cargo boxes (as in the hero block): oxide red, navy, teal, mustard, grey.
 const PAINTS := [Color("8c3b2e"), Color("27384f"), Color("2f5f5c"), Color("8a6a24"), Color("55585c")]
 
-var _noise: Texture2D
 var _rng := RandomNumberGenerator.new()
 
 
@@ -27,8 +23,7 @@ static func materials(batch: GreyboxBatch) -> void:
 	var put := func(kind: String, m: Material) -> void:
 		if m:
 			batch.set_chunk_material("docks", kind, m)
-	# The warehouse keeps its procedural brick: it draws the windows (and the lit ones) on the facade, which the
-	# photoscan can't. Checked in before/after shots (2026-12-08).
+	# The warehouse's own wall shader draws the windows (and the lit ones) on the facade.
 	put.call("wall", HarbourDressing._distemper(Color("7f8a80"), 0.4))   # D-1568: port-office green-grey; the pier keeps our deck boards
 	put.call("crate", d.surface("container_side", 0.4, {"wetness": 0.7, "metal": 0.6,
 		"tint": PAINTS[d._rng.randi() % PAINTS.size()], "tint_amount": 0.8}))
@@ -47,61 +42,9 @@ static func dress(map: Node3D, c: Vector3, pier: Vector3, water_z: float) -> Nod
 	return root
 
 
-func surface(id: String, uv_scale: float, opts: Dictionary = {}) -> ShaderMaterial:
-	var alb := _tex(id, "diff")
-	if alb == null:
-		return null
-	var m := ShaderMaterial.new()
-	m.shader = SURFACE
-	m.set_shader_parameter("albedo_tex", alb)
-	for pair in [["nor_gl", "normal_tex"], ["rough", "rough_tex"], ["ao", "ao_tex"]]:
-		var t := _tex(id, pair[0])
-		if t:
-			m.set_shader_parameter(pair[1], t)
-	if _noise == null:
-		_noise = NightKit.noise(0.02, 256)
-	m.set_shader_parameter("puddle_noise", _noise)
-	m.set_shader_parameter("uv_scale", uv_scale)
-	m.set_shader_parameter("wetness", opts.get("wetness", 0.8))
-	m.set_shader_parameter("porosity", opts.get("porosity", 0.5))
-	m.set_shader_parameter("puddles", opts.get("puddles", 0.0))
-	m.set_shader_parameter("metal", opts.get("metal", 0.0))
-	m.set_shader_parameter("brightness", opts.get("brightness", 1.0))
-	m.set_shader_parameter("weathering", opts.get("weathering", 0.0))
-	if opts.has("tint"):
-		m.set_shader_parameter("tint", opts.tint)
-		m.set_shader_parameter("tint_amount", opts.get("tint_amount", 0.8))
-	m.set_shader_parameter("uv_offset", Vector2(_rng.randf() * 10.0, _rng.randf() * 10.0))
-	return m
-
-
-func _tex(id: String, kind: String) -> Texture2D:
-	var p := PH + "textures/%s/%s_%s.jpg" % [id, id, kind]
-	return load(p) if ResourceLoader.exists(p) else null
-
-
-## Not used: the procedural wet road mirrors the sodium lamps, which reads more like a rainy night than the
-## photoscan asphalt (checked in before/after shots, 2026-12-08). Kept for a later pass with screen reflections.
-## Old wet asphalt with standing water over the whole Docks yard, just above the plain ground (no collision).
-func _ground(root: Node3D, c: Vector3, water_z: float) -> void:
-	var mat := surface("asphalt_02", 0.25, {"wetness": 0.95, "puddles": 0.6, "porosity": 0.35})
-	if mat == null:
-		return
-	var x0 := c.x - HarbourMap.SECTOR * 0.5
-	var z0 := c.z - HarbourMap.SECTOR * 0.5
-	var w := HarbourMap.SECTOR / GROUND_TILES
-	var depth := (water_z - z0) / GROUND_TILES
-	for ix in GROUND_TILES:
-		for iz in GROUND_TILES:
-			var mi := MeshInstance3D.new()
-			var pm := PlaneMesh.new()
-			pm.size = Vector2(w, depth)
-			mi.mesh = pm
-			mi.material_override = mat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.position = Vector3(x0 + w * (ix + 0.5), 0.015, z0 + depth * (iz + 0.5))
-			mi.name = "ground_%d_%d" % [ix, iz]
-			root.add_child(mi)
+## One of our own surfaces, by the name the download had (OwnSurfaces). They work in metres: the scale is not used.
+func surface(id: String, _uv_scale: float, opts: Dictionary = {}) -> ShaderMaterial:
+	return OwnSurfaces.make(id, opts)
 
 
 ## Props against the warehouse walls and along the sea wall (never in open space; see the header).
