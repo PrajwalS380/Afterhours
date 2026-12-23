@@ -21,6 +21,7 @@ signal stepped(id: String, spot: Vector3, weight: float)
 var stopped := false                     ## 3:17: they don't even breathe. Only `awake` go on
 var awake := ["farid"]
 var hands_up := {}                       ## id → true: somebody aims at them
+var face := {}                           ## id → yaw: who sits somewhere on purpose
 var bodies := {}                         ## id → KvBody
 var elsewhere := {}                      ## id → KvRunner: not in the timetable just now
 var _at := {}                            ## id → where the body is
@@ -65,6 +66,13 @@ func _choose(eye: Vector3) -> void:
 		if not bodies.has(id):
 			_embody(id)
 			return
+
+
+## The timetable changed while nobody looked: the body comes anew, where the person is now.
+func again(id: String) -> void:
+	if bodies.has(id):
+		bodies[id].queue_free()
+		bodies.erase(id)
 
 
 func _embody(id: String) -> void:
@@ -124,6 +132,8 @@ func _move(id: String, dt: float, player: Vector3, wet: float) -> void:
 
 ## Standing still, people face what they do: their work is by the wall, so they look out into the lane.
 func _toward(w: Dictionary, id: String) -> float:
+	if face.has(id) and not w.walking:
+		return face[id]
 	if w.walking:
 		return atan2(w.facing.x, -w.facing.y)
 	var out := Vector3(0.0, 0.0, 1.0 if (w.at as Vector2).y > 0.0 else -1.0)

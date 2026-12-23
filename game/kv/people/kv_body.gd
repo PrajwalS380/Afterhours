@@ -48,6 +48,7 @@ var aim := 0.0                               ## 0…1, both hands forward along 
 var kneel := 0.0                             ## 0…1, one knee on the ground
 var knee_down := 0                           ## which: 0 the left, 1 the right
 var sit := 0.0                               ## 0…1, on the ground, knees up, the hands on them
+var asleep := 0.0                            ## 0…1, sitting: the head sinks, the eyes are shut
 var weep := 0.0                              ## 0…1, head down, the shoulders shake
 var reach: Array[Vector3] = [Vector3.INF, Vector3.INF]      ## in the world: what the left and the right hand touch. INF = nothing
 var reach_k: Array[float] = [0.0, 0.0]       ## 0…1
@@ -353,12 +354,12 @@ func _pose() -> void:
 	_at[0] = Vector3(here.x, _hips_y - s.pos.y, here.z) + hips * (_rest[0] - hip_mid)
 	# the back: takes the hips' turn back and turns the shoulders the other way
 	var chest := Basis(Vector3.UP, 0.11 * _swing * (1.0 + 0.9 * _run)) * Basis(Vector3.BACK, -0.020 * mid * walk - 0.025 * shift - _lean.y * 0.5) \
-		* Basis(Vector3.RIGHT, 0.045 + _lean.x + 0.30 * crouch + 0.92 * kneel + 0.22 * sit + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
+		* Basis(Vector3.RIGHT, 0.045 + _lean.x + 0.30 * crouch + 0.92 * kneel + 0.22 * sit + (0.20 + 0.03 * sin(_t * 1.35)) * asleep + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
 	var bones := ["spine05", "spine04", "spine03", "spine02", "spine01"]
 	for i in bones.size():
 		_put(bones[i], hips.slerp(chest, (i + 1) / 5.0))
 	# the head: level, looking where it wants
-	var look := Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, -_look.y + 0.03 + _lean.x * 0.15 + 0.55 * weep + 0.35 * kneel)
+	var look := Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, -_look.y + 0.03 + _lean.x * 0.15 + 0.55 * weep + 0.35 * kneel + 0.78 * asleep) * Basis(Vector3.BACK, 0.22 * asleep)
 	for i in 3:
 		_put("neck0%d" % (i + 1), chest.slerp(look, 0.2 + 0.2 * i))
 	_put("head", look)
@@ -601,6 +602,9 @@ func _mind(dt: float) -> void:
 		_blink_in = _rng.randf_range(2.0, 5.5)
 		_blink = 1.0
 	_blink = move_toward(_blink, 0.0, dt * 7.0)
+	if asleep > 0.0:
+		_blink = lerpf(_blink, 0.5, smoothstep(0.1, 0.4, asleep))      # shut
+		_look_to *= 1.0 - asleep
 	for m in _faces:
 		_shape(m, "blink", maxf(0.12, sin(_blink * PI)))
 		_shape(m, "wince", 0.35 * cold)

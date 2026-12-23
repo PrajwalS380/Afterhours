@@ -39,7 +39,6 @@ var _seen := 0.0
 var _bulb := 1.0
 var _top := 0.0
 var _hall := OmniLight3D.new()
-var _out: OmniLight3D                    ## the street lamp that went out
 var _cold := OmniLight3D.new()
 var _behind := OmniLight3D.new()
 var _voice := AudioStreamPlayer3D.new()
@@ -49,6 +48,7 @@ func _ready() -> void:
 	_top = night.lane.plan.data.heights.wing
 	for l: OmniLight3D in [_hall, _cold, _behind]:
 		l.visible = false
+		l.add_to_group("kv_scene_light")
 		add_child(l)
 	_hall.light_color = Color(1.0, 0.78, 0.46)
 	_hall.omni_range = 7.0
@@ -90,12 +90,6 @@ func start() -> void:
 	_n = 0
 	_seen = 0.0
 	_bulb = maxf(night.lane.bulb, 0.6)
-	# The lamp in the lane below dies first. A phone lights each mesh with 8 lamps only, and the house has 8 already.
-	for l in night.lane.lamp_nodes:
-		if l.visible and (_out == null or l.global_position.distance_squared_to(_hall.global_position) < _out.global_position.distance_squared_to(_hall.global_position)):
-			_out = l
-	if _out:
-		_out.visible = false
 
 
 func on_ledge() -> bool:
@@ -261,9 +255,6 @@ func _end(how: String) -> void:
 	if state == "":
 		return
 	night.lane.bulb = _bulb
-	if _out:
-		_out.visible = true
-	_out = null
 	state = ""
 	_hall.visible = false
 	_cold.visible = false

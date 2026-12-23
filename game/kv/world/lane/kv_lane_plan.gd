@@ -460,7 +460,7 @@ func _souza() -> void:
 	block("tarpaulin", 22.4, 25.6, 5.62, 5.64, z_of("N", 12.1), z_of("N", 9.0), 0.0, 0.10, false)
 	for px: float in [22.5, 25.5]:
 		block("bamboo", px - 0.035, px + 0.035, COURT, 5.33, z_of("N", 12.05), z_of("N", 11.98))
-	block("mat", 22.8, 25.2, COURT, COURT + 0.02, z_of("N", 11.7), z_of("N", 9.9))
+	block("mat", 22.8, 25.2, COURT, COURT + 0.02, z_of("N", 10.95), z_of("N", 9.3))
 	# tin on rafters: 2.85 m inside at the back, 2.1 m at the lane
 	var lean := 0.75 / 3.4
 	block("roof", h.x0, h.x1, top + 2.85 + 0.23 * lean, top + 2.95 + 0.23 * lean, z_of("N", 3.86), z_of("N", 0), 0.0, -lean, false)

@@ -128,7 +128,7 @@ func _tell() -> void:
 
 ## The lamps that shine in the water: the 8 nearest.
 func look_from(eye: Vector3) -> void:
-	var near := lamps.duplicate()
+	var near := lamps.filter(func(l: Dictionary) -> bool: return l.light.get_luminance() > 0.004)
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_squared_to(eye) < b.at.distance_squared_to(eye))
 	var n := mini(near.size(), 8)
 	var at := PackedVector4Array()

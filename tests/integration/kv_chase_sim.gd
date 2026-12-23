@@ -93,15 +93,15 @@ func _way(x: float) -> Array:
 		0:                                       # only the street
 			return [s.call(4.0 if x > 55.0 else 106.0)]
 		1:                                       # through the back court and out by the alley
-			return [s.call(41.1), Vector3(41.1, 3.4, -8.0), Vector3(41.0, 3.1, -12.0), Vector3(16.0, 3.0, -12.0), Vector3(13.6, 3.0, -9.0), s.call(13.6), s.call(60.0)]
+			return [s.call(41.1), Vector3(41.1, 3.9, -2.2), Vector3(41.1, 3.4, -8.0), Vector3(41.0, 3.1, -12.0), Vector3(16.0, 3.0, -12.0), Vector3(13.6, 3.0, -9.0), s.call(13.6), s.call(60.0)]
 		2:                                       # the burnt house and its stairs to the godown
 			var way := [s.call(66.8)]
 			for q: Vector3 in [Vector3(66.8, 0, 4.0), Vector3(71.6, 0, 7.5)]:
 				way.append(q)
 			return way
-	var up := [s.call(41.1), Vector3(41.1, 3.4, -8.0), Vector3(41.0, 3.1, -11.9), Vector3(36.5, 3.0, -11.6), Vector3(36.5, r.N5, -9.9), Vector3(35.0, r.N5, -2.6), Vector3(35.0, r.S4, 2.8),
+	var up := [s.call(41.1), Vector3(41.1, 3.9, -2.2), Vector3(41.1, 3.4, -8.0), Vector3(41.0, 3.1, -11.9), Vector3(36.5, 3.0, -11.6), Vector3(36.5, r.N5, -9.9), Vector3(35.0, r.N5, -2.6), Vector3(35.0, r.S4, 2.8),
 		Vector3(36.3, r.S4, 5.6), Vector3(37.8, r.S5, 5.6), Vector3(46.0, r.S5, 4.6), Vector3(49.6, r.S6, 4.6), Vector3(58.3, r.S6, 1.83), Vector3(60.3, r.burnt, 1.83), Vector3(77.0, r.burnt, 1.83), Vector3(79.0, r.godown, 1.83), Vector3(92.0, r.godown, 6.0)]
-	return up.slice(0, _rng.randi_range(5, up.size()))
+	return up.slice(0, _rng.randi_range(6, up.size()))
 
 
 ## One tick toward a point. Returns how far it still is.

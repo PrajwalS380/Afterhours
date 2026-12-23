@@ -78,3 +78,27 @@ func test_leaving_in_the_middle_gives_the_sound_back() -> void:
 	assert_true(n.moment.on, "in the middle")
 	n.free()
 	assert_true(not AudioServer.is_bus_mute(AudioServer.get_bus_index(KvSound.WORLD)), "not silent for ever")
+
+
+func test_with_others_the_world_stands_the_whole_minute() -> void:
+	var n: KvNight = await _night(22.0)
+	n.moment.shared = true
+	for i in 200:
+		await get_tree().physics_frame
+		if n.moment.man:
+			break
+	assert_true(n.moment.man != null)
+	var to: Vector3 = n.moment._at - n.walker.body.global_position
+	n.walker.eye.yaw = atan2(-to.x, -to.z)
+	for i in 75:
+		await get_tree().physics_frame
+	n.walker.eye.yaw += PI
+	for i in 120:
+		await get_tree().physics_frame
+	assert_true(n.moment.man == null, "he is gone")
+	assert_true(n.moment.on and n.folk.stopped, "but for everybody it's still 3:17")
+	n.moment._t = KvMoment.LONG - 0.2
+	for i in 20:
+		await get_tree().physics_frame
+	assert_true(not n.moment.on, "after the minute it ends, for all at once")
+	n.free()

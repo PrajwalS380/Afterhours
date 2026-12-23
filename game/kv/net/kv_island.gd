@@ -256,7 +256,7 @@ func _feel(g: Guest) -> void:
 	if not is_nan(g.sits) and g.body.horizontal_speed() > 0.5:
 		g.sits = NAN
 	var near := guests.values().filter(func(o: Guest) -> bool: return o != g and not strangers(g, o)).map(func(o: Guest) -> Vector3: return o.body.global_position)
-	var place := KvAround.of(g.body, [] if g.corner.is_empty() else [KvCorner.candle(g.corner)], near)
+	var place := KvAround.of(g.body, KvFire.fires() + ([] if g.corner.is_empty() else [KvCorner.candle(g.corner)]), near)
 	g.needs.step(0.5 * (1.0 if is_nan(g.sits) else KvCorner.FAST), air, place, clampf(g.body.horizontal_speed() / KvPace.SPRINT, 0.0, 1.0))
 	if g.needs.warmth <= 0.0:
 		g.out_at = tick

@@ -1,10 +1,11 @@
 shader_type spatial;
 // The lit air below lamps, all lamps in one draw. Only there when rain, fog or smoke is in the air.
-// VERTEX: the lamp. UV: corner. CUSTOM0: radius of the lit air, how much goes down only. COLOR: its light.
+// VERTEX: the lamp. UV: corner. CUSTOM0: radius of the lit air, how much goes down only, which lamp.
 render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled, world_vertex_coords;
 #include "kv_fog.gdshaderinc"
 uniform float air = 0.0;                                               // what the air holds: fog, drops, smoke
 uniform float strength = 1.0;
+uniform vec4 lamps[24];                                                 // their light now
 varying flat highp vec3 lamp;
 varying flat vec3 light;
 varying flat vec2 shape;
@@ -13,7 +14,7 @@ varying highp vec3 place;
 void vertex() {
 	lamp = VERTEX;
 	shape = CUSTOM0.xy;
-	light = COLOR.rgb;
+	light = lamps[int(CUSTOM0.z + 0.5)].rgb;
 	highp vec3 eye = CAMERA_POSITION_WORLD;
 	vec3 to = lamp - eye;
 	float d = length(to);

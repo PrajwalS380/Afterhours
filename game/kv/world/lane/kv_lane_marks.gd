@@ -93,7 +93,7 @@ static func _house(p: KvLanePlan, h: Dictionary) -> void:
 			if p.data.lamps[i].wire == h.id:
 				lamps.append("lane/lamp/%d" % (i + 1))
 		var meter := {"N4": 3.7, "N6": 5.05, "S3": 2.8, "S5": 4.6, "S6": 5.7, "N7": 4.4, "S2": 3.0}
-		p.mark(h.id, "power", at.call(meter.get(h.id, 2.0 if h.id != "N3" else 1.7), -0.05, f + 1.5), out, {"meter": h.id, "lamps": lamps, "can_cut": true})
+		p.mark(h.id, "power", at.call(meter.get(h.id, 2.0 if h.id != "N3" else 1.7), -0.05, f + 1.5), out, {"meter": "house/" + h.id, "lamps": (p.told[h.id].lamps.map(func(l: Dictionary) -> String: return l.id) if p.told.has(h.id) else []) + lamps, "can_cut": true})
 	# doors in the front
 	for o: Array in KvLanePlan.FRONTS.get(h.id, []):
 		if o[3] == 0.0 and o[0] == 0:
@@ -143,6 +143,14 @@ static func _id(words: String) -> String:
 
 
 static func _lane(p: KvLanePlan) -> void:
+	p.mark("S1", "power", Vector3(p.plot("S1").x1 - 0.17, p.plot("S1").floor + 1.5, 2.75), Vector3(-1, 0, 0), {"meter": "house/S1", "lamps": ["lane/lamp/2"], "can_cut": true})
+	for l: Array in [["harbour", Vector3(0.30, p.plot("N1").floor + 1.5, -KvLanePlan.HALF + 0.05), Vector3(0, 0, 1)], ["city", Vector3(51.95, p.street(52.0) + 1.75, -3.1), Vector3(-1, 0, 0)],
+			["tram", Vector3(105.0, p.street(105.0) + 1.55, KvLanePlan.HALF - 0.05), Vector3(0, 0, -1)]]:      # the three lines have a box with a lever too (K-16)
+		var on := []
+		for i in p.data.lamps.size():
+			if p.data.lamps[i].wire.begins_with(l[0]):
+				on.append("lane/lamp/%d" % (i + 1))
+		p.mark("lane", "power", l[1], l[2], {"meter": "line/" + l[0], "lamps": on, "can_cut": true})
 	var up := Vector3(1, 0, 0)
 	for w: Array in [["boat", -2.0, 1.2, 0.0, 3.2, true, "harbour"], ["foot", 13.6, 2.8, -4.0, 1.2, true, "court"], ["foot", 18.7, p.street(18.7), 4.0, 1.4, true, "fish_hall_road"],
 			["foot", 41.1, 3.45, -10.0, 2.3, true, "court"], ["crawl", 47.8, p.street(47.8), 6.0, 0.9, false, "undercity"], ["crawl", 67.9, p.street(67.9), 11.6, 0.6, false, "fish_hall_road"],

@@ -19,6 +19,7 @@ var sound: KvSound
 var ground := func(p: Vector3) -> Dictionary: return {"y": p.y, "n": Vector3.UP}
 var street := func(_x: float) -> float: return 0.0
 var on := false
+var shared := false                      ## others are here: the world stands the whole minute for everybody, he may go earlier
 var man: KvBody
 var _t := 0.0
 var _seen_s := 0.0
@@ -93,10 +94,11 @@ func _stand(dt: float) -> void:
 	man.hush = move_toward(man.hush, 1.0 if _seen_s > 0.9 else 0.0, dt * 1.1)
 	if _seen_s > 0.0 and _over == 0.0:
 		if me.distance_to(_at) < TOO_NEAR or _seen_s > 6.5:
-			_stop()
+			_gone()
+			_over = INF if shared else _t
 		elif not sees and _seen_s > 1.8:      # you looked away: he is gone, a moment later the rain is back
 			_gone()
-			_over = _t + 2.5
+			_over = INF if shared else _t + 2.5
 
 
 func _clear(a: Vector3, b: Vector3) -> bool:
