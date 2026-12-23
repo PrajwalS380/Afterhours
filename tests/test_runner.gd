@@ -5,13 +5,34 @@ extends Node
 ## (--fixed-fps makes each frame exactly one 30 Hz physics tick, so physics tests run fast and repeatably.)
 ## Tests may be async: a test can `await get_tree().physics_frame` to step the game.
 ## Exit code 0 = all tests passed, 1 = at least one failure.
-## CI also fails the build if the log contains "SCRIPT ERROR" (a crash inside a test).
+## A test in which a script crashes has failed, even if every check before the crash was fine. CI looks for that in the log too.
 
 const TEST_DIR := "res://tests/unit"
 const WATCHDOG_S := 240.0   ## a stuck (never-finishing) test fails the run instead of hanging CI (per test, game time)
 
 
+## Hears every script error, from any thread.
+class Crashes extends Logger:
+	var found := PackedStringArray()
+	var _lock := Mutex.new()
+
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _editor: bool, type: int, _traces: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_SCRIPT:
+			_lock.lock()
+			found.append("crashed: %s (%s:%d)" % [rationale if rationale != "" else code, file.get_file(), line])
+			_lock.unlock()
+
+	func take() -> PackedStringArray:
+		_lock.lock()
+		var out := found.duplicate()
+		found.clear()
+		_lock.unlock()
+		return out
+
+
 func _ready() -> void:
+	var crashes := Crashes.new()
+	OS.add_logger(crashes)
 	var passed := 0
 	var failed := 0
 	var files := _find_test_files()
@@ -33,6 +54,7 @@ func _ready() -> void:
 			if not method_name.begins_with("test_"):
 				continue
 			case.failures.clear()
+			crashes.take()
 			var watchdog := get_tree().create_timer(WATCHDOG_S, true, false, true)
 			var stuck := func() -> void:
 				printerr("TESTS: watchdog — %s :: %s did not finish within %d s" % [path.get_file(), method_name, WATCHDOG_S])
@@ -40,6 +62,7 @@ func _ready() -> void:
 			watchdog.timeout.connect(stuck)
 			await case.call(method_name)   # works for normal and async (await-ing) tests
 			watchdog.timeout.disconnect(stuck)
+			case.failures.append_array(crashes.take())
 			if case.failures.is_empty():
 				passed += 1
 				print("ok    ", path.get_file(), " :: ", method_name)

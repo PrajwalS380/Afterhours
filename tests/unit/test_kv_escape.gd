@@ -30,6 +30,7 @@ func test_out_of_the_window_and_someone_looks_after_you() -> void:
 	e.set_process(false)
 	_run(e, KvEscape.BANG_S + 0.5)
 	assert_true(e._cold.visible and e._hall.visible, "light at the window, light on the stairs")
+	assert_eq(n.lane.lights._places(), KvLamps.SHARES[KvHouse.level] - 2, "two lamps of the lane make room for them")
 	assert_true(not n.offers.on or e.is_on())
 	n.walker.place(Vector3(18.95, 12.4, -4.95), 0.0)      # and now really climb out
 	for i in 20:
@@ -80,7 +81,6 @@ func test_who_stays_is_left_alone() -> void:
 	_run(e, KvEscape.HERE_S + KvEscape.WAITS_S + 12.0)
 	assert_eq(how, ["stayed"], "they went down again")
 	assert_true(not e._hall.visible and not e._cold.visible)
-	assert_true(n.lane.lamp_nodes.all(func(l: OmniLight3D) -> bool: return l.visible), "the street lamp is back")
 	e.start()
 	_run(e, 3.0)
 	n.walker.place(Vector3(16.0, 12.4, -3.0), 0.0)

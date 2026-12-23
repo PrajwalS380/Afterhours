@@ -44,6 +44,7 @@ func _ready() -> void:
 	_light.shadow_bias = 0.04
 	_light.omni_attenuation = 0.8
 	_light.visible = false
+	_light.add_to_group("kv_scene_light")
 	add_child(_light)
 
 
