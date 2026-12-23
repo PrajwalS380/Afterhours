@@ -29,6 +29,9 @@
  "stairs_left": true,
  "front_deep": 3.6,
  "roof": "tin",
+ "tubes": ["shop"],
+ "stolen": {"room": "the daughter's room", "from": "left", "meter": "house/N3"},
+ "paint": [[1931, "white"], [1968, "green"], [1985, "blue"], [2009, "blue", 2.1]],
  "rooms": [
   {
    "use": "shop",

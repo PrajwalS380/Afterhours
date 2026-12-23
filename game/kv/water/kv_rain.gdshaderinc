@@ -1,0 +1,61 @@
+// What all pieces of the rain share: where it's dry, how lamps light a drop, and the rain's own clock (it can stand still).
+uniform highp sampler2D sky_tex : filter_nearest, repeat_disable;      // KvSky: highest thing, height in the middle, lean x, lean z
+uniform sampler2D sky_kind : filter_nearest, repeat_disable;           // 0 stone, 1 mud, 2 water, 3 tin
+uniform highp vec2 sky_from;
+uniform highp float clock;                                             // seconds of rain
+uniform float speed : hint_range(0.0, 1.0) = 1.0;                      // 0 at 3:17: drops hang in the air
+uniform float rain : hint_range(0.0, 1.0) = 1.0;
+uniform float share : hint_range(0.0, 1.0) = 1.0;                      // fewer drops on a hot phone
+uniform float fog_m = 200.0;
+uniform vec3 sky_light : source_color = vec3(0.03, 0.04, 0.055);
+uniform highp vec4 lamp_at[8];                                         // w: reach
+uniform vec4 lamp_light[8];
+uniform int lamps = 0;
+
+const float CELL = 0.25;
+
+highp vec4 sky_at(highp vec2 xz) {
+	ivec2 c = ivec2(floor((xz - sky_from) / CELL));
+	ivec2 s = textureSize(sky_tex, 0);
+	if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c, s))) {
+		return vec4(-100.0, -100.0, 0.0, 0.0);
+	}
+	return texelFetch(sky_tex, c, 0);
+}
+
+int kind_at(highp vec2 xz) {
+	return int(texelFetch(sky_kind, clamp(ivec2(floor((xz - sky_from) / CELL)), ivec2(0), textureSize(sky_kind, 0) - 1), 0).r * 255.0 + 0.5);
+}
+
+float dice(highp vec2 p) {
+	highp vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+// Water throws light forward: a drop between you and a lamp shines, one beside you hardly does.
+vec3 light_on(highp vec3 at, highp vec3 eye) {
+	vec3 sum = sky_light;
+	vec3 look = normalize(at - eye);
+	for (int i = 0; i < lamps; i++) {
+		vec3 way = lamp_at[i].xyz - at;
+		float far = length(way);
+		float reach = lamp_at[i].w * 1.6;
+		if (far < reach) {
+			float ahead = max(dot(look, way / max(far, 0.01)), 0.0);
+			float a = ahead * ahead;
+			float edge = 1.0 - (far / reach) * (far / reach);
+			sum += lamp_light[i].rgb * (0.10 + 0.25 * a + 0.9 * a * a * a * a) * edge * edge / (0.35 + far * far * 0.35);
+		}
+	}
+	return sum;
+}
+
+// Size of one dot of the screen, in metres, `far` metres away.
+float dot_size(mat4 projection, float far, float high) {
+	return (projection[3][3] == 1.0 ? 1.0 : far) * 2.0 / abs(projection[1][1]) / high;
+}
+
+float through_fog(float far) {
+	return exp(-3.0 * far / fog_m);                                    // contrast 5% at fog_m
+}

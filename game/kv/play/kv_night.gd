@@ -8,6 +8,7 @@ const START := Vector3(18.9, 12.4, -3.3)      ## your room, 3-A
 
 var lane := KvLane.new()
 var far := KvFar.new()
+var rain := KvRain.new()
 var walker := KvWalker.new()
 var folk := KvFolk.new()
 var case := KvCaseNight.new()
@@ -19,6 +20,7 @@ var offers := KvOffers.new()
 var corner := KvCorner.new()
 var chase := KvChase.new()
 var edge := KvEdge.new()
+var heard := KvHeard.new()
 var _air: Environment
 var _moon: DirectionalLight3D
 var minute := 0.0
@@ -33,6 +35,9 @@ func _ready() -> void:
 	lane.dressed = true
 	add_child(lane)
 	add_child(far)
+	rain.level = [KvRain.Level.LOW, KvRain.Level.MIDDLE, KvRain.Level.HIGH][clampi(Graphics.tier, 0, 2)]
+	rain.setup(lane.plan)
+	add_child(rain)
 	lane.dress.rain(0.75)
 	folk.people = KvLanePeople.all()
 	folk.ground = ground
@@ -46,11 +51,14 @@ func _ready() -> void:
 	case.folk = folk
 	case.walker = walker
 	add_child(case)
+	heard.eye = walker.eye
+	case.layer.add_child(heard)
 	add_child(sound)
 	steps.walker = walker
 	steps.folk = folk
 	steps.lane = lane
 	steps.sound = sound
+	steps.heard = heard
 	add_child(steps)
 	offers.night = self
 	add_child(offers)
@@ -119,6 +127,8 @@ func _process(dt: float) -> void:
 		lane.dress.rain(0.75 * _wet)
 	_air.fog_density = lerpf(_air.fog_density, lerpf(0.018, 0.005, smoothstep(8.0, 15.0, walker.eye.global_position.y)), 1.0 - exp(-1.5 * dt))      # the haze lies in the lane, above it you see far
 	far.visible = not past.on
+	rain.visible = not past.on
+	rain.weather({"rain": 0.7 * sound.rain, "wind": 2.0, "wind_dir": 75.0, "fog": 0.9 / maxf(_air.fog_density, 0.001), "quiet_minute": moment.on})
 	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
 
 

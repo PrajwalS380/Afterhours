@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""K-05: draws our own surfaces by rule, in real sizes (chapter 48). No photo and nothing from anyone else.
+"""K-05, K-08: draws our own surfaces by rule, in real sizes (chapter 48). No photo and nothing from anyone else.
 
     python3 tools/kv/surfaces/make.py [name ...]      writes game/kv/world/surfaces/pictures/
     python3 tools/kv/surfaces/make.py --look <dir>    also a png of each, lit from the side, to look at
@@ -10,119 +10,19 @@ finer than 4 mm lives in a few small pictures shared by family: grain_<family>.w
 Same code, same pictures: every accident comes from a number.
 """
 import io
+import multiprocessing
 import pathlib
 import sys
 
 import numpy as np
 from PIL import Image
 
+from brush import N, SMALL, bend, cells, cloud, cracks, flat, mix, per, rgb, soft, step, stones
+from more import ASIDE, FINE, HALF, MORE, SOFTER
+
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 OUT = ROOT / "game/kv/world/surfaces/pictures"
-N, SMALL = 1024, 512
 MOST = 190 * 1024                      # a file never gets larger: the quality goes down first
-
-
-# --- tools: everything repeats at the edges -------------------------------------------------------------------------------
-
-def waves(n):
-    f = np.fft.fftfreq(n) * n
-    k = np.hypot(f[:, None], f[None])
-    k[0, 0] = 1
-    return k, f
-
-
-def cloud(seed, slope=1.8, low=1, high=400, n=N, stretch=(1, 1)):
-    """Noise with more of the large than of the small. low, high: how many waves fit across. Mean 0, spread 1."""
-    k, f = waves(n)
-    k = np.hypot(f[:, None] * stretch[0], f[None] * stretch[1])
-    k[0, 0] = 1
-    a = np.where((k >= low) & (k <= high), k ** -slope, 0)
-    s = np.fft.ifft2(np.fft.fft2(np.random.default_rng(seed).normal(size=(n, n))) * a).real
-    return (s - s.mean()) / s.std()
-
-
-def soft(a, px):
-    k, f = waves(a.shape[0])
-    k[0, 0] = 0
-    return np.fft.ifft2(np.fft.fft2(a) * np.exp(-2 * (np.pi * k * px / a.shape[0]) ** 2)).real
-
-
-def step(a, b, x):
-    t = np.clip((x - a) / (b - a), 0, 1)
-    return t * t * (3 - 2 * t)
-
-
-def bend(a, dx, dy):
-    """Pushes a picture around by dx, dy pixels (nearest, wraps)."""
-    n = a.shape[0]
-    y, x = np.mgrid[:n, :n]
-    return a[(y + dy).round().astype(int) % n, (x + dx).round().astype(int) % n]
-
-
-def cells(seed, across, n=N):
-    """Distance to the nearest point, to the second nearest (in cells), and that point's number."""
-    r = np.random.default_rng(seed)
-    p = r.random((across, across, 2))
-    num = r.permutation(across * across).reshape(across, across)
-    y, x = np.mgrid[:n, :n] * across / n
-    cy, cx = y.astype(int), x.astype(int)
-    d1 = np.full((n, n), 9.0); d2 = d1.copy(); who = np.zeros((n, n), int)
-    for oy in (-1, 0, 1):
-        for ox in (-1, 0, 1):
-            iy, ix = (cy + oy) % across, (cx + ox) % across
-            d = np.hypot(cy + oy + p[iy, ix, 0] - y, cx + ox + p[iy, ix, 1] - x)
-            near = d < d1
-            d2 = np.where(near, d1, np.minimum(d2, d)); who = np.where(near, num[iy, ix], who); d1 = np.where(near, d, d1)
-    return d1, d2, who
-
-
-def stones(seed, rows, widths, gap, wobble, n=N, round_=2.0):
-    """Rows of stones or bricks. widths(row, r): list that sums to 1. gap in pixels.
-    Gives: distance to the edge in pixels, number of the stone, place inside it (0–1, 0–1)."""
-    r = np.random.default_rng(seed)
-    y, x = np.mgrid[:n, :n].astype(float)
-    wx, wy = cloud(seed + 1, 1.2, 8, 120, n) * wobble, cloud(seed + 2, 1.2, 8, 120, n) * wobble
-    hi = n / rows
-    row = np.floor(y / hi).astype(int) % rows         # the row itself stays straight: the shader shifts whole rows
-    fy = y - np.floor(y / hi) * hi
-    edge = np.zeros((n, n)); num = np.zeros((n, n), int); u = np.zeros((n, n)); count = 0
-    for i in range(rows):
-        w = np.array(widths(i, r)); ends = np.concatenate([[0], np.cumsum(w / w.sum())]) * n
-        m = row == i
-        px = (x[m] + wx[m] + r.random() * n) % n
-        k = np.clip(np.searchsorted(ends, px, "right") - 1, 0, len(w) - 1)
-        a, b = ends[k], ends[k + 1]
-        dx = np.minimum(px - a, b - px) - gap / 2
-        dy = np.minimum(fy[m], hi - fy[m]) - gap / 2 + wy[m] * step(0, 6, np.minimum(fy[m], hi - fy[m]))
-        q = np.hypot(np.maximum(round_ * 3 - dx, 0), np.maximum(round_ * 3 - dy, 0))
-        edge[m] = np.where((dx < round_ * 3) & (dy < round_ * 3), round_ * 3 - q, np.minimum(dx, dy))
-        num[m] = count + k; u[m] = (px - a) / (b - a); count += len(w)
-    return edge, num, u, fy / hi
-
-
-def per(num, seed, a=-1.0, b=1.0):
-    """One number for each stone."""
-    return np.random.default_rng(seed).uniform(a, b, num.max() + 1)[num]
-
-
-def rgb(*c):
-    """Colours as eyes see them (sRGB 0–255) to amounts of light."""
-    c = np.array(c, float) / 255
-    return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
-
-
-def flat(c, n=N):
-    return np.ones((n, n, 1)) * np.asarray(c)
-
-
-def mix(a, b, t):
-    return a + (b - a) * np.clip(t, 0, 1)[..., None]
-
-
-def cracks(seed, across, wide, broken=0.0):
-    d1, d2, _ = cells(seed, across)
-    c = 1 - step(0, wide, bend(d2 - d1, cloud(seed + 5, 1.4, 4, 90) * 9, cloud(seed + 6, 1.4, 4, 90) * 9))
-    return c * step(broken - .4, broken + .4, cloud(seed + 7, 2, 1, 12))
 
 
 # --- the nine ------------------------------------------------------------------------------------------------------------
@@ -266,7 +166,7 @@ def boards():
     y, x = np.mgrid[:N, :N].astype(float)
     s = per(num, 152, 0, 1000)
     heart = per(num, 153, -.6, 1.6)                                  # where the middle of the tree was
-    q = (v - heart) * 9 + cloud(154, 2.0, 1, 40, stretch=(3, .35)) * .55 + s
+    q = (v - heart) * 9 + cloud(154, 2.0, 1, 40, stretch=(.35, 3)) * .55 + s
     knot = np.zeros((N, N)); r = np.random.default_rng(155)
     for _ in range(15):
         ky, kx, kr = r.integers(16) * 64 + r.uniform(18, 46), r.random() * N, r.uniform(4, 9)
@@ -274,8 +174,8 @@ def boards():
         on = (np.floor(y / 64) == ky // 64)
         q += np.exp(-(d / (kr * 2.4)) ** 2) * 2.6 * on; knot = np.maximum(knot, (1 - step(kr * .55, kr, d)) * on)
     ring = .5 + .5 * np.sin(q * 2 * np.pi); ring = ring ** 2.2
-    fibre = cloud(156, .7, 6, 440, stretch=(4, .09))
-    walk = step(-.7, 1.2, cloud(157, 2, 1, 6, stretch=(1.4, .7)))
+    fibre = cloud(156, .7, 6, 440, stretch=(.09, 4))
+    walk = step(-.7, 1.2, cloud(157, 2, 1, 6, stretch=(.7, 1.4)))
     h = inside * (4 + per(num, 158, -.8, .8) + (v - .5) * per(num, 159, -1.6, 1.6) - ((2 * v - 1) ** 2) * -.7) - ring * .55 * (.4 + walk * .6) + fibre * .16 + knot * .7
     nail = np.zeros((N, N)); halo = nail.copy()
     for kx in np.arange(0, N, N * .6 / m):
@@ -284,7 +184,7 @@ def boards():
                 d = np.hypot((x - kx - r.uniform(-3, 3) + N / 2) % N - N / 2, y - (ky * 64 + off + r.uniform(-2, 2)))
                 nail = np.maximum(nail, 1 - step(1.0, 1.8, d)); halo = np.maximum(halo, np.exp(-(d / 5) ** 2))
     h -= nail * .9
-    split = step(2.2, 2.7, cloud(160, .9, 2, 300, stretch=(4, .06)))
+    split = step(2.2, 2.7, cloud(160, .9, 2, 300, stretch=(.06, 4)))
     h -= split * 2.5 * inside
     c = mix(flat(rgb(122, 98, 74)), flat(rgb(94, 72, 54)), per(num, 161, 0, 1))
     c = mix(c, c * rgb(172, 156, 138), ring * .75)
@@ -330,9 +230,9 @@ def tin():
     m, wave, v, lap, bolt, under, h, dent = _sheets(171)
     _, _, who = cells(172, 120)
     flowers = per(who, 173, -1, 1)
-    c = flat(rgb(146, 151, 154)) * (1 + flowers * .07 + cloud(174, 1.5, 2, 200, stretch=(3, .5)) * .07)[..., None]
+    c = flat(rgb(146, 151, 154)) * (1 + flowers * .07 + cloud(174, 1.5, 2, 200, stretch=(.5, 3)) * .07)[..., None]
     c = mix(c, flat(rgb(182, 184, 180)), step(.7, 2.0, cloud(175, 1.3, 3, 160)) * .5)        # white bloom
-    c = mix(c, flat(rgb(92, 90, 86)), step(.2, 1, -wave) * .45 * step(-.7, .8, cloud(176, 1.4, 3, 200, stretch=(2, .5))))  # dirt lies in the valleys
+    c = mix(c, flat(rgb(92, 90, 86)), step(.2, 1, -wave) * .45 * step(-.7, .8, cloud(176, 1.4, 3, 200, stretch=(.5, 2))))  # dirt lies in the valleys
     rust = np.clip(under * 1.1 + lap * .6 * step(-.3, .8, cloud(177, 1.2, 6, 240)) + step(1.75, 2.5, cloud(178, 1.4, 3, 260)), 0, 1)
     c = mix(c, flat(rgb(122, 74, 44)) * (1 + cloud(179, 1, 10, 300) * .2)[..., None], rust * .85)
     c = mix(c, flat(rgb(80, 74, 70)), bolt * .8)
@@ -342,7 +242,7 @@ def tin():
 def rusted_tin():
     """Rusted tin: the same sheet twenty monsoons later. Orange, brown and black, zinc only in islands, some holes begin."""
     m, wave, v, lap, bolt, under, h, dent = _sheets(191)
-    a = cloud(192, 1.35, 2, 300) + cloud(193, 1.6, 2, 60, stretch=(3, .4)) * .5 + under * 1.2 + lap * .5 - wave * .3
+    a = cloud(192, 1.35, 2, 300) + cloud(193, 1.6, 2, 60, stretch=(.4, 3)) * .5 + under * 1.2 + lap * .5 - wave * .3
     zinc = 1 - step(-1.35, -1.0, a)
     c = mix(flat(rgb(94, 64, 48)), flat(rgb(126, 82, 54)), step(-.6, .9, cloud(194, 1.1, 4, 300)))
     c = mix(c, flat(rgb(66, 43, 34)), step(.5, 1.7, a) * .85)
@@ -377,8 +277,8 @@ def grain_plaster():
 
 def grain_wood():
     n = SMALL
-    f = cloud(321, .8, 4, 250, n, stretch=(5, .1))
-    pore = step(1.3, 2.2, cloud(322, .4, 10, 250, n, stretch=(5, .16)))
+    f = cloud(321, .8, 4, 250, n, stretch=(.1, 5))
+    pore = step(1.3, 2.2, cloud(322, .4, 10, 250, n, stretch=(.16, 5)))
     return f * .07 - pore * .22 + cloud(323, 1.6, 4, 60, n) * .03, f * .4 - pore * .8
 
 
@@ -396,7 +296,41 @@ def grain_rust():
     return a * .16 + lift * .3 + per(who, 344) * .04, a * .45 + lift * .5
 
 
-GRAINS = {"stone": grain_stone, "plaster": grain_plaster, "wood": grain_wood, "metal": grain_metal, "rust": grain_rust}
+def grain_cloth():
+    """Over and under: 3 mm at this size, half a millimetre when the shader brings it once more, six times finer."""
+    n = SMALL
+    y, x = np.mgrid[:n, :n]
+    a, b = np.sin(x * 2 * np.pi / 4 + .8), np.sin(y * 2 * np.pi / 4 + .8)
+    over = ((x // 4 + y // 4) % 2).astype(float)
+    thick = cloud(351, .8, 2, 250, n, stretch=(6, .1)) * (1 - over) + cloud(352, .8, 2, 250, n, stretch=(.1, 6)) * over
+    h = (np.where(over > 0, a, b) * .5 + thick * .25)
+    fluff = step(1.9, 2.8, cloud(353, .8, 20, 250, n))
+    return h * .09 + fluff * .1, h * .35 + thick * .2 + fluff * .3
+
+
+def grain_paper():
+    n = SMALL
+    f = cloud(361, .6, 10, 250, n, stretch=(3, .6)) + cloud(362, .6, 10, 250, n, stretch=(.6, 3))
+    return f * .012 + cloud(363, 1.6, 3, 60, n) * .06, f * .2 + step(2.2, 3, cloud(364, .4, 40, 250, n)) * -.7
+
+
+def grain_smooth():
+    """Glass, enamel, bakelite: nearly nothing, a few hair scratches and dust."""
+    n = SMALL
+    hair = step(2.5, 3.3, cloud(371, .3, 2, 250, n, stretch=(9, .1))) + step(2.6, 3.4, cloud(372, .3, 2, 250, n, stretch=(.12, 8)))
+    dust = step(2.4, 3.2, cloud(373, .3, 60, 250, n))
+    return cloud(374, 1.8, 3, 60, n) * .02 - hair * .012 + dust * .02, hair * .5 + dust * .8 + cloud(375, 1.5, 3, 120, n) * .15
+
+
+def grain_earth():
+    n = SMALL
+    d1, _, who = cells(381, 70, n)
+    crumb = (1 - np.clip(d1 * 1.5, 0, 1)) * step(-.2, .5, per(who, 382))
+    return crumb * .5 + cloud(383, 1.2, 6, 240, n) * .25, crumb * .3 + per(who, 384) * .25 + cloud(385, .8, 14, 250, n) * .35 - .1
+
+
+GRAINS = {"stone": grain_stone, "plaster": grain_plaster, "wood": grain_wood, "metal": grain_metal, "rust": grain_rust, "cloth": grain_cloth, "paper": grain_paper,
+          "smooth": grain_smooth, "earth": grain_earth}
 
 
 # --- out -----------------------------------------------------------------------------------------------------------------
@@ -434,19 +368,27 @@ def look(c, h, mm_per_px):
     return Image.fromarray((srgb(c * (np.clip(n @ l, 0, 1) * 2.2 + .15)[..., None]) * 255).astype("u1"))
 
 
+def draw(name, where):
+    c, h, m = {**SURFACES, **MORE}[name]()
+    if name in ASIDE:
+        c, h = np.roll(c, 90, 1), np.roll(h, 90, 1)
+    if where:
+        look(c, h, m * 1000 / N).save(where / f"{name}.png")
+    a, b = srgb(c), form(soft(h, SOFTER.get(name, 0)), m * 1000 / N)
+    if name in HALF:
+        a, b = (q.reshape(SMALL, 2, SMALL, 2, 3).mean((1, 3)) for q in (a, b))
+    return " ".join(map(str, (name, m, "m,", save(OUT / f"{name}_colour.webp", a, FINE.get(name, 88)), "·", save(OUT / f"{name}_form.webp", b, 92), "· light %.3f" % c.mean())))
+
+
 def main():
     args = sys.argv[1:]
     where = None
     if "--look" in args:
         i = args.index("--look"); where = pathlib.Path(args[i + 1]); where.mkdir(parents=True, exist_ok=True); del args[i:i + 2]
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, f in SURFACES.items():
-        if args and name not in args:
-            continue
-        c, h, m = f()
-        print(name, m, "m,", save(OUT / f"{name}_colour.webp", srgb(c), 88), "·", save(OUT / f"{name}_form.webp", form(h, m * 1000 / N), 92), "· light %.3f" % c.mean())
-        if where:
-            look(c, h, m * 1000 / N).save(where / f"{name}.png")
+    with multiprocessing.Pool(3) as pool:
+        for line in pool.starmap(draw, [(n, where) for n in (*SURFACES, *MORE) if not args or n in args], chunksize=1):
+            print(line)
     for name, f in GRAINS.items():
         if args and name not in args:
             continue
