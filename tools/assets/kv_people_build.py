@@ -28,6 +28,35 @@ PEOPLE = {
     "meera": {**H.HEROES["female"], "height": 1.62, "age": 0.0, "outfit": "male_casualsuit03", "shoes": "shoes_shoes02", "hair": "hair_braid01",
         "body": {"averagemuscle-averageweight": 1.0}},
 }
+FEW = ("blink", "wince", "mouth_open", "smile")          # what a resident's face can do; heroes have all
+
+
+def resident(name, sex, height, age, heavy, race, shape, hair, outfit, brows, muscle=0.0, shoes="shoes_shoes02", kurta=0.0):
+    """One person of the lane. heavy: -1 thin, 0 average, 1 heavy. kurta: height of its hem in metres, 0 = a shirt. shape: MakeHuman target -> weight, both sides alike."""
+    both = {}
+    for t, w in shape.items():
+        for t2 in ((t, t.replace("/l-", "/r-")) if "/l-" in t else (t,)):
+            both[t2] = w
+    w = "maxweight" if heavy > 0 else "minweight"
+    body = {"averagemuscle-averageweight": 1 - abs(heavy) - muscle, "averagemuscle-" + w: abs(heavy), "maxmuscle-averageweight": muscle}
+    skins = [("skin_young_caucasian_%s_bare.jpg" % sex, 0.52), ("skin_young_african_%s_bare.jpg" % sex, 0.48)]
+    PEOPLE[name] = {"sex": sex, "height": height, "age": age, "race": race, "body": {k: v for k, v in body.items() if v > 0}, "shape": both, "skin": skins, "few": True, "kurta": kurta,
+        "outfit": outfit, "shoes": shoes, "hair": hair, "parts": {"eyes": "eyes_high-poly", "brows": "eyebrows_eyebrow" + brows, "lashes": "eyelashes_eyelashes02" if sex == "male" else "eyelashes_eyelashes03"}}
+
+
+A = {"caucasian": .60, "african": .20, "asian": .20}
+B = {"caucasian": .50, "african": .32, "asian": .18}
+C = {"caucasian": .48, "african": .14, "asian": .38}
+resident("kale", "male", 1.63, .92, -.45, A, {"nose/nose-hump-incr": .5, "nose/nose-scale-vert-incr": .35, "head/head-rectangular": .3, "ears/l-ear-scale-incr": .5, "eyes/l-eye-bag-incr": .5, "cheek/l-cheek-volume-decr": .5, "neck/neck-trans-forward": .4}, "hair_short01", "male_casualsuit03", "010", kurta=.47)
+resident("farid", "male", 1.72, .62, .35, A, {"nose/nose-width2-incr": .4, "nose/nose-volume-incr": .3, "head/head-round": .35, "chin/chin-width-incr": .3, "mouth/mouth-angles-up": .3, "eyes/l-eye-corner2-down": .3, "eyebrows/eyebrows-trans-down": .2}, "hair_short04", "male_casualsuit03", "007")
+resident("dsouza", "female", 1.58, .82, .45, A, {"nose/nose-point-down": .4, "nose/nose-hump-incr": .2, "head/head-square": .3, "chin/chin-prominent-incr": .3, "mouth/mouth-angles-down": .35, "eyebrows/eyebrows-angle-up": .4, "cheek/l-cheek-volume-incr": .3}, "hair_elvs_reverse_french_braid_bun", "male_casualsuit03", "004", kurta=.40)
+resident("javed", "male", 1.75, .38, .0, B, {"nose/nose-scale-vert-incr": .3, "nose/nose-width1-decr": .3, "head/head-invertedtriangular": .3, "chin/chin-jaw-drop-decr": .2, "cheek/l-cheek-bones-incr": .4, "eyes/l-eye-corner2-up": .25, "mouth/mouth-scale-horiz-incr": .25}, "hair_short01", "male_casualsuit05", "002", .3)
+resident("rukmini", "female", 1.60, .34, -.1, B, {"nose/nose-flaring-incr": .25, "nose/nose-scale-vert-decr": .2, "head/head-oval": .4, "cheek/l-cheek-bones-incr": .3, "mouth/mouth-lowerlip-volume-incr": .35, "eyes/l-eye-scale-incr": .3, "chin/chin-width-decr": .2}, "hair_rehmanpolanski_hair_bun_brown", "male_casualsuit03", "006", kurta=.44)
+resident("sohan", "male", 1.78, .70, .1, B, {"nose/nose-width3-incr": .4, "nose/nose-volume-incr": .4, "head/head-square": .4, "chin/chin-height-incr": .3, "neck/neck-scale-horiz-incr": .3, "eyes/l-eye-bag-incr": .4, "eyebrows/eyebrows-trans-down": .3}, "hair_short01", "male_casualsuit01", "008", .4)
+resident("sen", "female", 1.69, .55, -.15, C, {"nose/nose-width2-decr": .3, "nose/nose-point-up": .2, "head/head-rectangular": .25, "cheek/l-cheek-bones-incr": .35, "eyes/l-eye-epicanthus-in": .2, "mouth/mouth-upperlip-volume-decr": .3, "forehead/forehead-scale-vert-incr": .25}, "hair_ponytail01", "male_casualsuit03", "005", kurta=.52)
+resident("bharucha", "male", 1.70, .68, .85, {"caucasian": .78, "african": .08, "asian": .14}, {"nose/nose-hump-incr": .7, "nose/nose-scale-depth-incr": .5, "nose/nose-point-down": .3, "head/head-fat-incr": .5, "neck/neck-double-incr": .6, "mouth/mouth-scale-horiz-decr": .2, "eyes/l-eye-height2-decr": .3}, "hair_short04", "male_casualsuit05", "012")
+resident("gopi", "male", 1.66, .16, -.55, B, {"nose/nose-point-width-incr": .3, "head/head-diamond": .35, "ears/l-ear-wing-incr": .5, "cheek/l-cheek-volume-decr": .4, "chin/chin-width-decr": .3, "eyes/l-eye-scale-incr": .3, "mouth/mouth-trans-forward": .2}, "hair_short04", "male_casualsuit01", "003")
+resident("hari", "male", 1.67, .88, -.2, {"caucasian": .44, "african": .36, "asian": .20}, {"nose/nose-width3-incr": .5, "nose/nose-curve-concave": .3, "head/head-triangular": .3, "chin/chin-prognathism-incr": .25, "mouth/mouth-lowerlip-ext-down": .3, "eyes/l-eye-height2-decr": .35, "forehead/forehead-trans-backward": .3}, "hair_short04", "male_casualsuit02", "009", .2)
 
 
 def toes(meta):
@@ -36,6 +65,59 @@ def toes(meta):
         if b["name"].startswith("toe") and not b["name"].startswith(TOE):
             b["parent"] = TOE + b["name"][-1]
     return meta
+
+
+def lengthen(p, w, vi, uv, tri, kind, h, floor, k):
+    """A kurta: the shirt's hem carried down in seven bands to h["kurta"], in soft pleats, hanging from hips and thighs."""
+    from collections import Counter
+    m = lambda i: (p[i] - [0, floor, 0]) * k                                 # metres above the floor
+    _, key = np.unique(np.round(p * 200), axis=0, return_inverse=True)
+    key = key.reshape(-1)[vi]
+    e, real = Counter(), {}
+    for t in tri[(kind[tri] == 0).all(1)]:
+        for i, j in ((0, 1), (1, 2), (2, 0)):
+            s = tuple(sorted((key[t[i]], key[t[j]])))
+            e[s] += 1
+            real[s] = (t[i], t[j])
+    big = h["height"] / 1.75
+    hem = [real[s] for s, n in e.items() if n == 1]
+    hem = [c for c in hem if m(vi[list(c)])[:, 1].mean() < 1.02 * big and np.abs(m(vi[list(c)])[:, 0]).max() < .27 * big]
+    ids, first = {}, []
+    for c in hem:
+        for i in c:
+            if key[i] not in ids:
+                ids[key[i]] = len(first)
+                first.append(i)
+    q = m(vi[np.array(first)])
+    mid = q.mean(0)
+    turn = np.arctan2(q[:, 0] - mid[0], q[:, 2] - mid[2])
+    n, rows = len(vi), 8
+    high = ((p[vi, 1] - floor) * k > h["kurta"] + .05) & (kind == 1)           # trousers nobody can see would poke through
+    tri = tri[~high[tri].all(1)]
+    P, W, UV = [p], [w], [uv]
+    way = q - mid                                                             # which way is out: the legs push the cloth there
+    way = way[:, [0, 2]] / np.maximum(np.linalg.norm(way[:, [0, 2]], axis=1, keepdims=True), 1e-6)
+    out = np.concatenate([np.tile([0, 1.0], (n, 1)), np.tile(np.stack([.1 + .9 * (.5 + .5 * way[:, 1]), .5 + .5 * way[:, 0]], 1), (rows, 1))])
+    for r in range(rows):
+        f = r / (rows - 1)
+        y, wide = q[:, 1] * (1 - f) + h["kurta"] * f, 1.03 + .17 * f + .045 * f * np.sin(turn * 9 + 1.3 * np.sin(turn * 2))
+        if r == 0:                                                            # starts a little way up inside the shirt: no gap
+            y, wide = y + .07, .985
+        P.append(np.stack([mid[0] + (q[:, 0] - mid[0]) * wide, y, mid[2] + (q[:, 2] - mid[2]) * (wide + .06 * f)], 1) / k + [0, floor, 0])
+        s = np.zeros((len(q), w.shape[1]))
+        left = np.clip(q[:, 0] / .12, -1, 1) * .5 + .5
+        front = np.clip(way[:, 1] * .8 + .5, 0, 1)                            # a rising thigh carries the front, the back just hangs
+        hang = (.35 + .55 * front) * np.clip(f * 1.6, 0, 1)
+        s[:, KEEP.index("root")] = 1 - hang
+        s[:, KEEP.index("upperleg01.L")] = hang * left
+        s[:, KEEP.index("upperleg01.R")] = hang * (1 - left)
+        W.append(s)
+        UV.append(np.stack([.905 + (q[:, 0] - mid[0]) * .15, .89 + .08 * f + (q[:, 2] - mid[2]) * .1], 1))
+    c = len(q)
+    quads = [x for a, b in ((ids[key[i]], ids[key[j]]) for i, j in hem) for r in range(rows - 1) for x in
+        ([n + r * c + b, n + r * c + a, n + r * c + c + a], [n + r * c + b, n + r * c + c + a, n + r * c + c + b])]
+    return (np.concatenate(P), np.concatenate(W), np.concatenate([vi, len(p) + np.arange(rows * c)]), np.concatenate(UV),
+        np.concatenate([tri, np.array(quads)]), np.concatenate([kind, np.zeros(rows * c, int)]), out)
 
 
 def build(src, name):
@@ -59,6 +141,8 @@ def build(src, name):
     grow = h["height"] * 10 / np.ptp(pos[skin_v][:, 1])
     shaped = {}
     for s, ts in SHAPES.items():
+        if h.get("few") and s not in FEW:
+            continue
         shaped[s] = pos.copy()
         for t, w in ts.items():
             T.add(shaped[s], t, w)
@@ -80,6 +164,7 @@ def build(src, name):
         pw = np.maximum((W[ref] * w[..., None]).sum(1), 0)
         return m, pa, p, pw, vi, pa["uvs"].reshape(-1, 2)[ui], tri
 
+    out = None
     parts, hidden = [], np.zeros(len(pos), bool)         # name, points, weights, corner → point, uv, triangles, colours, shapes
     for part, file in (("eyes", h["parts"]["eyes"]), ("brows", h["parts"]["brows"]), ("lashes", h["parts"]["lashes"]), ("hair", h["hair"]),
             ("cloth", "outfit_" + h["outfit"]), ("shoes", h["shoes"])):
@@ -94,9 +179,24 @@ def build(src, name):
             for i in np.unique(isl):
                 if (p[vi[isl == i], 1].min() - pos[skin_v][:, 1].min()) * grow < 3.0:
                     col[isl == i] = 1                    # reaches below the knee: trousers
+            if h["outfit"] in ("male_casualsuit01",):    # shirt and trousers are one piece: the belt parts them
+                col = ((p[vi, 1] - pos[skin_v][:, 1].min()) * grow * .1 < .565 * h["height"]).astype(int)
             mat = next(i for i in cat["outfits"] if i["file"].endswith("/" + file + ".pack"))["material"]
             M.cloth_picture(src, mat, [(uv, tri[(col[tri] == 1).all(1)], "folds")]).save(os.path.join(OUT, h["outfit"] + ".jpg"), quality=88)
-            Image.open(os.path.join(src, "textures", mat["normal"])).convert("RGB").resize((1024, 1024), Image.LANCZOS).save(os.path.join(OUT, h["outfit"] + "_nor.jpg"), quality=90)
+            if mat.get("normal"):
+                bumps = Image.open(os.path.join(src, "textures", mat["normal"])).convert("RGB").resize((1024, 1024), Image.LANCZOS)
+                if h["outfit"] == "male_casualsuit03":   # the empty corner is the kurta's skirt: flat
+                    bumps.paste((128, 128, 255), (830, 0, 1024, 190))
+                bumps.save(os.path.join(OUT, h["outfit"] + "_nor.jpg"), quality=90)
+        if part == "cloth" and h.get("kurta"):
+            leg = [(head[b + ".L"] - [0, pos[skin_v][:, 1].min(), 0]) * .1 * grow for b in ("upperleg01", "lowerleg01", "foot")]
+            c = (p[vi[col == 1]] - [0, pos[skin_v][:, 1].min(), 0]) * .1 * grow
+            for name_, a_, b_ in (("thigh", 0, 1), ("shin", 1, 2)):      # how thick the trousers are: what kv_body.gd tells the cloth
+                ab = leg[b_] - leg[a_]
+                f = (c - leg[a_]) @ ab / (ab @ ab)
+                far = np.linalg.norm(c - leg[a_] - f[:, None] * ab, axis=1)
+                print("  ", name_, [round(float(np.percentile(far[(f > lo) & (f < lo + .25) & (c[:, 0] > 0.01)], 95)), 3) for lo in (.25, .5, .7)])
+            p, pw, vi, uv, tri, col, out = lengthen(p, pw, vi, uv, tri, col, h, pos[skin_v][:, 1].min(), .1 * grow)
         parts.append((part, p, pw, vi, uv, tri, col, {s: H.fit(q, m, pa)[0] - p for s, q in shaped.items()} if part in ("brows", "lashes") else {}))
     fv, fu = a["faceVerts"].reshape(-1, 4), a["faceUVs"].reshape(-1, 4)
     # what the clothes cover is left out, or it pokes through when a joint bends
@@ -139,7 +239,10 @@ def build(src, name):
               "TEXCOORD_0": g.acc(np.stack([uv[used][:, 0], 1 - uv[used][:, 1]], 1).astype(np.float32), "VEC2", False, 34962),
               "JOINTS_0": g.acc(top.astype(np.uint8), "VEC4", False, 34962), "WEIGHTS_0": g.acc(tw.astype(np.float32), "VEC4", False, 34962)}
         if col is not None:
-            at["COLOR_0"] = g.acc((np.eye(3, 4)[col[used]] + [0, 0, 0, 1]).astype(np.float32), "VEC4", False, 34962)
+            c4 = np.eye(3, 4)[col[used]] + [0, 0, 0, 1]
+            if out is not None:                          # blue and alpha: the way out (z, x) on the kurta's skirt, blue 0 = not a skirt
+                c4[:, 2:] = out[used]
+            at["COLOR_0"] = g.acc(c4.astype(np.float32), "VEC4", False, 34962)
         pr = {"attributes": at, "indices": g.acc(tri2.reshape(-1).astype(np.uint32), "SCALAR", False, 34963), "material": len(g.j["materials"])}
         g.j["materials"].append({"name": part, "doubleSided": part in ("hair", "brows", "lashes", "cloth")})
         me = {"name": part, "primitives": [pr]}
@@ -159,8 +262,13 @@ def build(src, name):
     skin = 0
     for f, w in h["skin"]:
         im = lambda f: np.asarray(tex(f).convert("RGB").resize((1024, 1024), Image.LANCZOS), float)
-        skin = skin + im(f) * w * (1 - h["age"]) + (im(f.replace("young", "old").replace("male2", "male")) * w * h["age"] if h["age"] else 0)
-    Image.fromarray(np.clip(skin, 0, 255).astype(np.uint8)).save(os.path.join(OUT, name + "_skin.jpg"), quality=92)
+        years = lambda y: im(f.replace("young", y).replace("male2", "male"))
+        k = h["age"] * 2                                 # young, middle, old: always the two nearest
+        skin = skin + w * (im(f) * (1 - k) + (years("middleage") * k if k else 0) if k <= 1 else years("middleage") * (2 - k) + years("old") * (k - 1))
+    grey = skin @ np.array([.30, .59, .11])
+    skin = skin + (grey[..., None] - skin) * .22 if h.get("few") else skin     # less orange
+    px = 512 if h.get("few") else 1024
+    Image.fromarray(np.clip(skin, 0, 255).astype(np.uint8)).resize((px, px), Image.LANCZOS).save(os.path.join(OUT, name + "_skin.jpg"), quality=92)
     tex("eyes_blackbrown.png").convert("RGB").resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, "eyes.jpg"), quality=92)
     for part, file, group, px in (("shoes", h["shoes"], "shoes", 512), ("hair", h["hair"], "hair", 512), ("brows", h["parts"]["brows"], "eyebrows", 256),
             ("lashes", h["parts"]["lashes"], "eyelashes", 256)):
