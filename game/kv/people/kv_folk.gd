@@ -22,6 +22,7 @@ var stopped := false                     ## 3:17: they don't even breathe. Only 
 var awake := ["farid"]
 var hands_up := {}                       ## id → true: somebody aims at them
 var bodies := {}                         ## id → KvBody
+var elsewhere := {}                      ## id → KvRunner: not in the timetable just now
 var _at := {}                            ## id → where the body is
 var _yaw := {}
 var _met := {}
@@ -47,6 +48,8 @@ func update(dt: float, eye: Vector3, player: Vector3, wet := 0.0) -> void:
 func _choose(eye: Vector3) -> void:
 	var by := []
 	for id: String in people:
+		if elsewhere.has(id):
+			continue
 		var w: Dictionary = people[id].where(minute)
 		by.append([Vector2(w.at.x - eye.x, -w.at.y - eye.z).length(), id])
 	by.sort()
@@ -129,6 +132,8 @@ func _toward(w: Dictionary, id: String) -> float:
 
 ## Where somebody is, with or without a body.
 func at(id: String) -> Vector3:
+	if elsewhere.has(id):
+		return elsewhere[id].at()
 	if bodies.has(id):
 		return _at[id]
 	var p := world(people[id].where(minute).at)

@@ -3,6 +3,7 @@ extends Node
 ## Your case in the lane (pieces 16, 19 and 20 joined): every hiding place can be searched, some hold a clue. Some people
 ## remember something, and one carries a note that isn't theirs. The wall and the accusing open from your papers.
 
+signal robbed                            ## you took the paper by force: its owner isn't alone
 signal watch_held(scene: String, does: String, hand: String, board: Vector3)
 signal decided                            ## the player did something that matters: the director counts from here
 signal finished                           ## solved, or no tries left. Whoever owns the night calls start(true) later
@@ -297,6 +298,7 @@ func _over(d: Dictionary) -> void:
 	_take_back(r)
 	if not d.moved.is_empty():
 		r.remember("robbed", ME, folk.minute)
+		robbed.emit()
 		find(carried)
 	elif d.how == "ran":
 		say.line(r.data.name, tr("Help! Somebody!"))

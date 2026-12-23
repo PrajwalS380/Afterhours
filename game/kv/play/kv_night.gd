@@ -7,6 +7,7 @@ const THREE_17 := 27.0
 const START := Vector3(18.9, 12.4, -3.3)      ## your room, 3-A
 
 var lane := KvLane.new()
+var far := KvFar.new()
 var walker := KvWalker.new()
 var folk := KvFolk.new()
 var case := KvCaseNight.new()
@@ -15,6 +16,9 @@ var moment := KvMoment.new()
 var past := KvPast.new()
 var steps := KvStepSound.new()
 var offers := KvOffers.new()
+var corner := KvCorner.new()
+var chase := KvChase.new()
+var edge := KvEdge.new()
 var _air: Environment
 var _moon: DirectionalLight3D
 var minute := 0.0
@@ -28,6 +32,7 @@ func _ready() -> void:
 	add_child(_sky())
 	lane.dressed = true
 	add_child(lane)
+	add_child(far)
 	lane.dress.rain(0.75)
 	folk.people = KvLanePeople.all()
 	folk.ground = ground
@@ -35,6 +40,7 @@ func _ready() -> void:
 	add_child(folk)
 	walker.position = START
 	add_child(walker)
+	walker.ways = KvWays.of(lane.plan)
 	walker.place(START, -PI / 2)
 	case.lane = lane
 	case.folk = folk
@@ -48,6 +54,20 @@ func _ready() -> void:
 	add_child(steps)
 	offers.night = self
 	add_child(offers)
+	corner.lane = lane
+	corner.walker = walker
+	corner.say = case.say
+	add_child(corner)
+	chase.night = self
+	add_child(chase)
+	edge.night = self
+	add_child(edge)
+	case.robbed.connect(func() -> void: chase.soon = 5.0)
+	walker.options = func() -> Array:
+		var o := case.options()
+		return o + corner.options() if case.page == null and not case.away else o
+	walker.air = {"temperature": 19.0, "wind": 1.0, "rain": 0.5}
+	walker.needs.blacked_out.connect(_faint)
 	moment.folk = folk
 	moment.walker = walker
 	moment.sound = sound
@@ -63,6 +83,7 @@ func _ready() -> void:
 			_sleep()
 		elif not moment.on:
 			minute = THREE_17
+			chase.stop("stopped")
 			moment.start())
 	add_child(moment)
 	past.walker = walker
@@ -81,19 +102,23 @@ func _ready() -> void:
 func _physics_process(dt: float) -> void:
 	if not moment.on and not past.on:        # that minute isn't on anybody's clock
 		var was := minute
-		minute = minf(minute + dt / 60.0 * speed, 40.0)
+		minute = minf(minute + dt / 60.0 * speed * (KvCorner.FAST if corner.sitting != "" else 1.0), 40.0)
 		if not had_317 and was < THREE_17 and minute >= THREE_17:
+			chase.stop("stopped")
 			moment.start()
 	folk.minute = minute
 
 
 func _process(dt: float) -> void:
+	offers.on = corner.sitting == "" and chase.state == "" and not edge.on
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
 	if absf(sound.rain - _wet) > 0.02:
 		_wet = move_toward(_wet, sound.rain, dt * (0.2 if sound.rain > _wet else 0.02))      # stone dries slowly
 		lane.dress.rain(0.75 * _wet)
+	_air.fog_density = lerpf(_air.fog_density, lerpf(0.018, 0.005, smoothstep(8.0, 15.0, walker.eye.global_position.y)), 1.0 - exp(-1.5 * dt))      # the haze lies in the lane, above it you see far
+	far.visible = not past.on
 	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
 
 
@@ -110,13 +135,44 @@ func _sleep() -> void:
 	t.tween_callback(func() -> void:
 		minute = 0.0
 		had_317 = false
+		chase.new_night()
+		edge.new_night()
 		offers.director.start_night(randi())
-		walker.place(START, -PI / 2)
-		case.start(true))
+		var bed := corner.next_night()
+		if bed.is_empty():
+			walker.place(START, -PI / 2)
+		else:
+			walker.place(bed.at + Vector3(0, 0.03, 0), atan2(-bed.out.x, -bed.out.z))
+		case.start(true)
+		corner.woke())
 	t.tween_property(dark, "color:a", 0.0, 1.2)
 	t.tween_callback(func() -> void:
 		walker.screen.enabled = true
 		dark.queue_free())
+
+
+## Too cold for too long: dark, then the nearest dry place. Nothing is lost.
+func _faint() -> void:
+	chase.stop("stopped")
+	dark(1.0, func() -> void:
+		walker.needs.wake_up()
+		walker.place(corner.nearest(walker.body.global_position, START) + Vector3(0, 0.03, 0), -PI / 2))
+
+
+## Black for a moment, and `then` happens while nobody sees it.
+func dark(seconds: float, then: Callable) -> void:
+	var r := ColorRect.new()
+	r.color = Color(0, 0, 0, 0)
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	case.layer.add_child(r)
+	walker.screen.enabled = false
+	var t := create_tween()
+	t.tween_property(r, "color:a", 1.0, seconds)
+	t.tween_callback(then)
+	t.tween_property(r, "color:a", 0.0, seconds * 1.5)
+	t.tween_callback(func() -> void:
+		walker.screen.enabled = true
+		r.queue_free())
 
 
 ## A wet night: a little cold light from the clouds, warm lamps, haze that hides the far end. K-15 and K-16 replace it.

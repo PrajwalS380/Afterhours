@@ -10,16 +10,22 @@ const LATE_S := 0.06
 const THICK := 0.16                      ## m the camera keeps from walls
 const HAND := 0.0035                     ## rad of a steady hand's movement
 const FOV := 58.0
+const FAR := 6500.0                      ## m: the sky of KvFar
 
 var yaw := 0.0
 var pitch := -0.16                       ## a little down: the feet are in the picture
 var first_person := false
 var shoulder := 1.0                      ## 1 right, −1 left
 var calm := false                        ## no hand movement (chapter 23: motion sickness)
+var closer := 0.0                        ## 0…1: a longer lens for a wide view
 var _at := Vector3.INF
 var _far := BACK
 var _side := SIDE
 var _t := 0.0
+
+
+func _init() -> void:
+	far = FAR
 
 
 ## `feet`: where the person stands; `head`: the eyes in the world; `out` 0…1 out of breath.
@@ -41,7 +47,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	var far := _free(space, pivot, turn.z, BACK, not_these)
 	_far = far if far < _far else lerpf(_far, far, 1.0 - exp(-4.0 * dt))      # in at once, out slowly
 	global_transform = Transform3D(turn * _hand(out), pivot + turn.z * _far)
-	fov = lerpf(fov, FOV, 1.0 - exp(-8.0 * dt))
+	fov = lerpf(fov, lerpf(FOV, 40.0, closer), 1.0 - exp(-2.5 * dt))
 
 
 func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: float, not_these: Array[RID]) -> float:

@@ -1,0 +1,101 @@
+class_name KvLimbs
+extends RefCounted
+## Where hands and feet are while a body isn't walking (piece 21): on the real pipe or rungs, on the edge, in the air.
+## Reads PlayerBody, writes KvBody. A limb holds its place until the body has moved on, then goes to the next one.
+
+const RUNG := 0.28
+
+var off := 0.0                           ## 0…1, how much this is shown instead of walking
+var _hands: Array[Vector3] = [Vector3.INF, Vector3.INF]
+var _soles: Array[Vector3] = [Vector3.INF, Vector3.INF]
+var _kind := ""
+
+
+## true while the body faces the way given by facing(), not the way it walks.
+func busy(b: PlayerBody) -> bool:
+	return b.is_climbing() or b.is_mantling()
+
+
+## Where the chest points while climbing: to the wall, or along the flight. INF: as before.
+func facing(b: PlayerBody) -> float:
+	if b.is_climbing():
+		var out: Vector3 = b._ladder[2]
+		return atan2(-out.x, -out.z)
+	if b.is_mantling():
+		if b.way_now == "down":
+			var o: Vector3 = b._then_ladder[2] if not b._then_ladder.is_empty() else Vector3.BACK
+			return atan2(-o.x, -o.z)
+		var d := b._mantle_path[b._mantle_path.size() - 1] - b._mantle_path[0]
+		if Vector2(d.x, d.z).length() > 0.05:
+			return atan2(d.x, d.z)
+	return INF
+
+
+func update(b: PlayerBody, look: KvBody, at: Vector3, dt: float) -> void:
+	var on := busy(b)
+	off = move_toward(off, 1.0 if on else 0.0, dt * (7.0 if on else 5.0))
+	look.off_ground = off
+	if not on:
+		if off <= 0.0 and _kind != "":
+			_kind = ""
+			look.reach_k = [0.0, 0.0]
+			look.reach = [Vector3.INF, Vector3.INF]
+			look.grip = 0.0
+			look.foot_at = [Vector3.INF, Vector3.INF]
+		elif _kind != "":
+			look.reach_k = [off, off]
+		return
+	var hands: Array[Vector3] = [Vector3.INF, Vector3.INF]
+	var soles: Array[Vector3] = [Vector3.INF, Vector3.INF]
+	var tuck := 0.0
+	var face := Vector3(sin(look.steps.yaw), 0, cos(look.steps.yaw))
+	var left := Vector3(cos(look.steps.yaw), 0, -sin(look.steps.yaw))
+	var closed := 0.0
+	if b.is_climbing() or b.way_now in ["down", "up"] and not (b._ladder if b.is_climbing() else b._then_ladder).is_empty():
+		var l: Array = b._ladder if b.is_climbing() else b._then_ladder
+		var kind: String = l[3] if l.size() > 3 else "ladder"
+		closed = 1.0
+		for i in 2:
+			var side := 1.0 if i == 0 else -1.0
+			var wide := 0.035 if kind == "pipe" else 0.17
+			hands[i] = _hold(l, at.y + 1.45, 0.0 if i == 0 else 0.5, kind) + left * side * wide - face * 0.075
+			soles[i] = _hold(l, at.y + 0.28, 0.5 if i == 0 else 0.0, kind) + left * side * (0.10 if kind == "pipe" else 0.13) - face * 0.10
+	elif b.is_mantling():
+		var path := b._mantle_path
+		var share := clampf(b._mantle_done / maxf(b._mantle_times[-1], 0.01), 0.0, 1.0) if not b._mantle_times.is_empty() else 0.5
+		if b.way_now in ["jump", "drop"]:
+			tuck = sin(PI * share)
+			var ahead := lerpf(-0.10, 0.42, share)
+			soles[0] = at + face * ahead + left * 0.11 + Vector3.UP * (0.30 * tuck)
+			soles[1] = at + face * lerpf(-0.45, 0.20, share) - left * 0.11 + Vector3.UP * (0.42 * tuck)
+			hands[0] = at + face * (0.30 + 0.25 * tuck) + left * (0.34 + 0.20 * tuck) + Vector3.UP * (0.95 + 0.42 * tuck)
+			hands[1] = at + face * (0.42 * (1.0 - share) + 0.12) - left * (0.36 + 0.22 * tuck) + Vector3.UP * (0.95 + 0.30 * tuck)
+		else:                                  # over an edge, out of a window: hands on it, one knee after the other
+			var edge := path[mini(1, path.size() - 1)]
+			var top := edge.y
+			var pressed := 1.0 - smoothstep(0.55, 0.95, share)
+			for i in 2:
+				var side := 1.0 if i == 0 else -1.0
+				var on_edge := Vector3(path[0].x, top, path[0].z) + face * 0.42
+				hands[i] = (on_edge + left * side * 0.22 + Vector3.UP * 0.02).lerp(at + left * side * 0.30 + face * 0.15 + Vector3.UP * 0.85, 1.0 - pressed)
+				var turn := smoothstep(0.15, 0.55, share) if i == 0 else smoothstep(0.45, 0.85, share)
+				soles[i] = at + left * side * 0.12 + face * lerpf(-0.18, 0.12, turn) + Vector3.UP * 0.34 * sin(PI * turn)
+	var first := _kind == ""
+	_kind = b.way_now if b.is_mantling() else "hold"
+	for i in 2:
+		_hands[i] = hands[i] if first or _hands[i] == Vector3.INF else _hands[i].lerp(hands[i], 1.0 - exp(-16.0 * dt))
+		_soles[i] = soles[i] if first or _soles[i] == Vector3.INF else _soles[i].lerp(soles[i], 1.0 - exp(-18.0 * dt))
+	look.reach = _hands.duplicate()
+	look.reach_k = [off, off]
+	look.grip = move_toward(look.grip, closed, dt * 5.0)
+	look.foot_at = _soles.duplicate()
+
+
+## The place one limb holds on a pipe or ladder: it stays, then moves on by two steps while the other one carries.
+func _hold(l: Array, near: float, phase: float, kind: String) -> Vector3:
+	var a: Vector3 = l[0]
+	var step := RUNG * 2.0 if kind == "ladder" else 0.52
+	var u := (near - a.y) / step + phase
+	var n := floorf(u)
+	var y := a.y + (n + smoothstep(0.55, 1.0, u - n) - phase) * step
+	return Vector3(a.x, clampf(y, a.y + 0.1, (l[1] as Vector3).y + 0.05), a.z)

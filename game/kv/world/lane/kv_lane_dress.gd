@@ -13,6 +13,7 @@ const THINGS := {
 	"gallery rail": ["boards", Color(0.45, 0.62, 0.52)], "rail": ["boards", Color(0.45, 0.62, 0.52)], "wing floor": ["boards", Color.WHITE], "wing step": ["boards", Color(0.8, 0.8, 0.8)],
 	"plank": ["boards", Color(0.75, 0.72, 0.68)], "boat": ["boards", Color(0.55, 0.72, 0.80)], "bench": ["boards", Color(0.7, 0.7, 0.7)], "side board": ["boards", Color(0.6, 0.6, 0.6)],
 	"hand cart": ["boards", Color(0.75, 0.55, 0.45)], "post": ["boards", Color(0.5, 0.45, 0.4)], "tree": ["boards", Color(0.42, 0.40, 0.36)], "closed": ["boards", Color(0.36, 0.50, 0.44)],
+	"mat": ["boards", Color(0.95, 0.80, 0.50)], "tarpaulin": ["lime_wash", Color(0.20, 0.36, 0.52)], "bamboo": ["boards", Color(0.95, 0.80, 0.50)],
 	"gate": ["boards", Color(0.4, 0.5, 0.45)], "gate post": ["boards", Color(0.4, 0.5, 0.45)],
 	"roof": ["tin", Color(0.75, 0.75, 0.75)], "wing roof": ["rusted_tin", Color.WHITE], "tin cover": ["rusted_tin", Color.WHITE], "awning": ["rusted_tin", Color(0.8, 0.85, 0.9)], "ledge": ["grindstone", Color(0.8, 0.8, 0.8)],
 	"iron step": ["grindstone", Color(0.45, 0.42, 0.42)], "iron landing": ["grindstone", Color(0.45, 0.42, 0.42)], "iron rail": ["grindstone", Color(0.35, 0.33, 0.33)],

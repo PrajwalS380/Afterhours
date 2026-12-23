@@ -89,6 +89,12 @@ func under_roof(p: Vector3) -> bool:
 			var deep := -p.z - KvLanePlan.HALF if h.side == "N" else p.z - KvLanePlan.HALF
 			if deep > 0.0 and deep < h.depth:
 				return true
+	for m: Dictionary in plan.marks:         # dry corners lie outside the houses
+		if m.mark.kind == "dry":
+			var gap := p - Vector3(m.at[0], m.at[1], m.at[2])
+			var out := Vector3(m.out[0], m.out[1], m.out[2])
+			if gap.y > -0.2 and gap.y < 2.15 and absf(gap.dot(out)) < m.mark.depth * 0.5 and absf(gap.dot(out.cross(Vector3.UP))) < m.mark.width * 0.5:
+				return true
 	return false
 
 

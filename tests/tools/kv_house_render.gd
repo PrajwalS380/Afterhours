@@ -3,6 +3,7 @@ extends Node3D
 ##   … kv_house_render.tscn -- --in <dir with .glb> --out <dir> [--only N4] [--views street,back,cut,top,room,stairs]
 
 func _ready() -> void:
+	KvSurfaces.unpack = true
 	Graphics.set_process(false)
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	get_viewport().scaling_3d_scale = 1.0

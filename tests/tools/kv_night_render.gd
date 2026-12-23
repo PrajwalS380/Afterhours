@@ -3,6 +3,7 @@ extends Node3D
 
 
 func _ready() -> void:
+	KvSurfaces.unpack = true
 	var a := OS.get_cmdline_user_args()
 	var out: String = a[a.find("--out") + 1]
 	var n := KvNight.new()
@@ -15,9 +16,12 @@ func _ready() -> void:
 		n.walker.eye.pitch = s[3]
 		n.walker.eye.first_person = s[4]
 		n.walker.screen.move = Vector2(0, 0.45) if s[6] in ["stall", "steps"] else Vector2.ZERO
+		RenderingServer.render_loop_enabled = false      # only the pictures are drawn: software drawing is slow
 		for i in 75:
 			await get_tree().physics_frame
-		await RenderingServer.frame_post_draw
+		RenderingServer.render_loop_enabled = true
+		for q in 3:
+			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out.path_join(s[6] + ".png"))
 		print(s[6], " bodies ", n.folk.bodies.keys(), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	get_tree().quit()

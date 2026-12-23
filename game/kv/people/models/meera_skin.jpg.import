@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dl8kgv8i0haii"
-path.s3tc="res://.godot/imported/meera_skin.jpg-cfec37d5a4f2b418b55936d3ac65d952.s3tc.ctex"
-path.etc2="res://.godot/imported/meera_skin.jpg-cfec37d5a4f2b418b55936d3ac65d952.etc2.ctex"
+path.bptc="res://.godot/imported/meera_skin.jpg-cfec37d5a4f2b418b55936d3ac65d952.bptc.ctex"
+path.astc="res://.godot/imported/meera_skin.jpg-cfec37d5a4f2b418b55936d3ac65d952.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://game/kv/people/models/meera_skin.jpg"
-dest_files=["res://.godot/imported/meera_skin.jpg-cfec37d5a4f2b418b55936d3ac65d952.s3tc.ctex", "res://.godot/imported/meera_skin.jpg-cfec37d5a4f2b418b55936d3ac65d952.etc2.ctex"]
+dest_files=["res://.godot/imported/meera_skin.jpg-cfec37d5a4f2b418b55936d3ac65d952.bptc.ctex", "res://.godot/imported/meera_skin.jpg-cfec37d5a4f2b418b55936d3ac65d952.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
