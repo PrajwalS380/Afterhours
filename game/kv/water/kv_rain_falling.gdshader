@@ -24,12 +24,12 @@ void vertex() {
 	highp vec3 rel = mod(at - eye, box) - box * 0.5;
 	at = eye + rel;
 	vec3 down = normalize(fall);
-	float bead = wide * (0.7 + 0.6 * UV2.y) * vec3(3.4, 1.9, 1.0)[layer];        // 3:17: a round drop that hangs. Bigger than a real one, or a phone shows none
+	float bead = wide * (0.7 + 0.6 * UV2.y) * vec3(4.6, 2.3, 1.1)[layer];        // 3:17: a round drop that hangs. Bigger than a real one, or a phone shows none
 	float half_long = max(length(fall) * open_s * 0.5 * speed, bead);
 	highp vec3 a = at - down * half_long;
 	highp vec3 b = at + down * half_long;
 	light = vec3(0.0);
-	float shows = step(number, rain * share);
+	float shows = step(number, rain * share * mix(1.4, 1.0, speed));
 	// dry when its top, middle or foot is below something
 	if (shows == 0.0 || a.y < sky_at(a.xz).r || b.y < sky_at(b.xz).r || at.y < sky_at(at.xz).r) {
 		VERTEX = eye - vec3(0.0, 1000.0, 0.0);
@@ -41,7 +41,7 @@ void vertex() {
 		vec3 across = normalize(cross(rel, down) + vec3(1e-5));
 		vec3 r = abs(rel) / (box * 0.5);
 		float rim = 1.0 - smoothstep(0.75, 1.0, max(r.x, max(r.y, r.z)));
-		light = light_on(at, eye) * strength * (w / seen) * rim * smoothstep(near, near * 2.2, far) * through_fog(far) * mix(9.0, 1.0, min(speed * 2.0, 1.0));
+		light = light_on(at, eye) * strength * (w / seen) * rim * smoothstep(near, near * 2.2, far) * through_fog(far) * mix(12.0, 1.0, min(speed * 2.0, 1.0));
 		half_long = max(half_long, seen * (1.0 - speed));
 		VERTEX = at + down * half_long * corner.y + across * seen * corner.x;
 	}
