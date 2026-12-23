@@ -1535,6 +1535,9 @@ msgstr ""
 msgid "Combination vault"
 msgstr ""
 
+msgid "Come"
+msgstr "इधर आओ"
+
 msgid "Come back when you're older."
 msgstr ""
 
@@ -2591,6 +2594,9 @@ msgstr "गिरवी की आधी पर्ची"
 msgid "Handled with care: %d%%"
 msgstr ""
 
+msgid "Hands up"
+msgstr "हाथ ऊपर"
+
 msgid "Hands up = never fire"
 msgstr ""
 
@@ -2638,6 +2644,9 @@ msgstr ""
 
 msgid "Held by %s"
 msgstr ""
+
+msgid "Hello"
+msgstr "नमस्ते"
 
 msgid "Helmet level %d"
 msgstr ""
@@ -4617,7 +4626,7 @@ msgid "Quick check: are you okay? Tap to answer."
 msgstr ""
 
 msgid "Quiet"
-msgstr ""
+msgstr "चुप"
 
 msgid "Quiet hours every day"
 msgstr "रोज़ के शांत घंटे"
@@ -5214,7 +5223,7 @@ msgid "Siege of the Fort"
 msgstr ""
 
 msgid "Sign"
-msgstr ""
+msgstr "इशारा"
 
 msgid "Sign in to see tonight"
 msgstr ""

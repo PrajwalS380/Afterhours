@@ -7,22 +7,31 @@ extends Node3D
 
 const DIR := "res://game/kv/people/models/"
 const SkinShader := preload("res://game/kv/people/kv_skin.gdshader")
+const EyeShader := preload("res://game/kv/people/kv_eye.gdshader")
 const ClothShader := preload("res://game/kv/people/kv_cloth.gdshader")
 const HairShader := preload("res://game/kv/people/kv_hair.gdshader")
 const WEAR := {
-	"arjun": {"coat": Color(0.115, 0.120, 0.085), "tone": Color(0.90, 0.80, 0.73), "dye": Color(0.13, 0.10, 0.085), "hair": "hair_short04", "brows": "eyebrows_eyebrow001", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.36, 0.42, 0.42), "trousers": Color(0.24, 0.21, 0.19)},
-	"meera": {"tone": Color(0.90, 0.81, 0.74), "dye": Color(0.12, 0.09, 0.08), "hair": "hair_braid01", "brows": "eyebrows_eyebrow006", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.50, 0.28, 0.20), "trousers": Color(0.20, 0.21, 0.25)},
-	"kale": {"tone": Color(0.90, 0.80, 0.73), "dye": Color(0.40, 0.385, 0.365), "hair": "hair_short01", "brows": "eyebrows_eyebrow010", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.48, 0.45, 0.38), "trousers": Color(0.38, 0.35, 0.30), "cloth": "male_casualsuit03", "thigh": 0.128},
-	"farid": {"tone": Color(0.86, 0.76, 0.68), "dye": Color(0.17, 0.155, 0.145), "hair": "hair_short04", "brows": "eyebrows_eyebrow007", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.24, 0.30, 0.27), "trousers": Color(0.22, 0.21, 0.20), "cloth": "male_casualsuit03"},
-	"dsouza": {"tone": Color(0.92, 0.83, 0.77), "dye": Color(0.30, 0.285, 0.275), "hair": "hair_elvs_reverse_french_braid_bun", "brows": "eyebrows_eyebrow004", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.27, 0.20, 0.27), "trousers": Color(0.20, 0.18, 0.22), "cloth": "male_casualsuit03", "thigh": 0.138},
-	"javed": {"coat": Color(0.075, 0.095, 0.125), "tone": Color(0.84, 0.73, 0.65), "dye": Color(0.09, 0.07, 0.07), "hair": "hair_short01", "brows": "eyebrows_eyebrow002", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.40, 0.33, 0.21), "trousers": Color(0.24, 0.23, 0.22), "cloth": "male_casualsuit05"},
-	"rukmini": {"tone": Color(0.88, 0.77, 0.70), "dye": Color(0.10, 0.08, 0.07), "hair": "hair_rehmanpolanski_hair_bun_brown", "brows": "eyebrows_eyebrow006", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.17, 0.28, 0.29), "trousers": Color(0.36, 0.30, 0.24), "cloth": "male_casualsuit03", "thigh": 0.132},
-	"sohan": {"coat": Color(0.26, 0.17, 0.065), "tone": Color(0.80, 0.68, 0.60), "dye": Color(0.25, 0.235, 0.225), "hair": "hair_short01", "brows": "eyebrows_eyebrow008", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.40, 0.16, 0.12), "trousers": Color(0.26, 0.24, 0.22), "cloth": "male_casualsuit01"},
-	"sen": {"tone": Color(0.93, 0.85, 0.80), "dye": Color(0.13, 0.115, 0.11), "hair": "hair_ponytail01", "brows": "eyebrows_eyebrow005", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.50, 0.52, 0.50), "trousers": Color(0.25, 0.27, 0.32), "cloth": "male_casualsuit03", "thigh": 0.131},
-	"bharucha": {"coat": Color(0.12, 0.055, 0.05), "tone": Color(0.97, 0.89, 0.83), "dye": Color(0.21, 0.20, 0.19), "hair": "hair_short04", "brows": "eyebrows_eyebrow012", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.22, 0.15, 0.12), "trousers": Color(0.13, 0.115, 0.11), "cloth": "male_casualsuit05"},
-	"gopi": {"coat": Color(0.17, 0.155, 0.125), "tone": Color(0.78, 0.66, 0.57), "dye": Color(0.10, 0.08, 0.07), "hair": "hair_short04", "brows": "eyebrows_eyebrow003", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.27, 0.28, 0.33), "trousers": Color(0.30, 0.26, 0.21), "cloth": "male_casualsuit01"},
-	"hari": {"coat": Color(0.055, 0.055, 0.052), "tone": Color(0.76, 0.64, 0.56), "dye": Color(0.46, 0.445, 0.42), "hair": "hair_short04", "brows": "eyebrows_eyebrow009", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.16, 0.20, 0.27), "trousers": Color(0.40, 0.37, 0.32), "cloth": "male_casualsuit02"},
+	"arjun": {"coat": Color(0.115, 0.120, 0.085), "tone": Color(0.90, 0.80, 0.73), "dye": Color(0.13, 0.10, 0.085), "hair": "hair_short04", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.36, 0.42, 0.42), "trousers": Color(0.24, 0.21, 0.19)},
+	"meera": {"tone": Color(0.90, 0.81, 0.74), "dye": Color(0.12, 0.09, 0.08), "hair": "hair_culturalibre_hair_01", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.50, 0.28, 0.20), "trousers": Color(0.20, 0.21, 0.25)},
+	"kale": {"tone": Color(0.90, 0.80, 0.73), "dye": Color(0.40, 0.385, 0.365), "hair": "hair_short01", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.48, 0.45, 0.38), "trousers": Color(0.38, 0.35, 0.30), "cloth": "male_casualsuit03", "thigh": 0.128},
+	"farid": {"tone": Color(0.86, 0.76, 0.68), "dye": Color(0.17, 0.155, 0.145), "hair": "hair_short04", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.24, 0.30, 0.27), "trousers": Color(0.22, 0.21, 0.20), "cloth": "male_casualsuit03"},
+	"dsouza": {"tone": Color(0.92, 0.83, 0.77), "dye": Color(0.30, 0.285, 0.275), "hair": "hair_rehmanpolanski_hair_bun_brown", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.27, 0.20, 0.27), "trousers": Color(0.20, 0.18, 0.22), "cloth": "male_casualsuit03", "thigh": 0.138},
+	"javed": {"coat": Color(0.075, 0.095, 0.125), "tone": Color(0.84, 0.73, 0.65), "dye": Color(0.09, 0.07, 0.07), "hair": "hair_short01", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.40, 0.33, 0.21), "trousers": Color(0.24, 0.23, 0.22), "cloth": "male_casualsuit05"},
+	"rukmini": {"tone": Color(0.88, 0.77, 0.70), "dye": Color(0.10, 0.08, 0.07), "hair": "hair_long01", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.17, 0.28, 0.29), "trousers": Color(0.36, 0.30, 0.24), "cloth": "male_casualsuit03", "thigh": 0.132},
+	"sohan": {"coat": Color(0.26, 0.17, 0.065), "tone": Color(0.80, 0.68, 0.60), "dye": Color(0.25, 0.235, 0.225), "hair": "hair_short01", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.40, 0.16, 0.12), "trousers": Color(0.26, 0.24, 0.22), "cloth": "male_casualsuit01"},
+	"sen": {"tone": Color(0.93, 0.85, 0.80), "dye": Color(0.13, 0.115, 0.11), "hair": "hair_ponytail01", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.50, 0.52, 0.50), "trousers": Color(0.25, 0.27, 0.32), "cloth": "male_casualsuit03", "thigh": 0.131},
+	"bharucha": {"coat": Color(0.12, 0.055, 0.05), "tone": Color(0.97, 0.89, 0.83), "dye": Color(0.21, 0.20, 0.19), "hair": "hair_short04", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.22, 0.15, 0.12), "trousers": Color(0.13, 0.115, 0.11), "cloth": "male_casualsuit05"},
+	"gopi": {"coat": Color(0.17, 0.155, 0.125), "tone": Color(0.78, 0.66, 0.57), "dye": Color(0.10, 0.08, 0.07), "hair": "hair_short04", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.27, 0.28, 0.33), "trousers": Color(0.30, 0.26, 0.21), "cloth": "male_casualsuit01"},
+	"hari": {"coat": Color(0.055, 0.055, 0.052), "tone": Color(0.76, 0.64, 0.56), "dye": Color(0.46, 0.445, 0.42), "hair": "hair_short04", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.16, 0.20, 0.27), "trousers": Color(0.40, 0.37, 0.32), "cloth": "male_casualsuit02"},
+	"p_ishan": {"coat": Color(0.115, 0.120, 0.085), "tone": Color(0.80, 0.69, 0.61), "dye": Color(0.09, 0.07, 0.065), "hair": "hair_short01", "beard": Color(0.17, 0.135, 0.115), "lashes": "eyelashes_eyelashes02", "shirt": Color(0.34, 0.30, 0.24), "trousers": Color(0.20, 0.21, 0.24)},
+	"p_tara": {"coat": Color(0.115, 0.120, 0.085), "tone": Color(0.82, 0.71, 0.63), "dye": Color(0.09, 0.07, 0.065), "hair": "hair_ponytail01", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.42, 0.33, 0.14), "trousers": Color(0.19, 0.19, 0.21)},
+	"p_dev": {"coat": Color(0.115, 0.120, 0.085), "tone": Color(0.95, 0.87, 0.81), "dye": Color(0.11, 0.085, 0.075), "hair": "hair_short04", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.24, 0.27, 0.34), "trousers": Color(0.27, 0.24, 0.20)},
+	"p_zoya": {"coat": Color(0.115, 0.120, 0.085), "tone": Color(0.95, 0.87, 0.81), "dye": Color(0.12, 0.085, 0.07), "hair": "hair_rehmanpolanski_hair_bun_brown", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.20, 0.31, 0.27), "trousers": Color(0.22, 0.20, 0.20)},
 }
+## Who a player can be (D-1741). In a shared night the seat decides, so everybody sees the same.
+const SIGNS := {"wave": 2.2, "come": 2.4, "hush": 2.2, "hands_up": 6.0}      ## what hands can say, and for how long (s)
+const PLAYERS := ["arjun", "p_tara", "p_ishan", "meera", "p_dev", "p_zoya"]
+const FINE := {"lashes": 5.0, "edge": 5.0, "brows": 9.0, "beard": 24.0}      ## m: what nobody can see from farther isn't drawn. The skin's picture has its shade
 const RUN := [[0.0, 0.0], [2.2, 0.0], [3.4, 0.7], [5.8, 1.0]]      ## how much of a runner this speed is
 
 @export var who := "arjun"
@@ -33,6 +42,8 @@ var look_at_point := Vector3.INF             ## what the person looks at, INF = 
 var cold := 0.0                              ## 0…1 shoulders up, arms close (piece 17 sets it)
 var hands_up := 0.0                          ## 0…1, open hands beside the head
 var hush := 0.0                              ## 0…1, the right hand's first finger on the lips
+var wave := 0.0                              ## 0…1, one hand up beside the head, to and fro
+var come := 0.0                              ## 0…1, a hand in front that beckons
 var aim := 0.0                               ## 0…1, both hands forward along aim_way
 var kneel := 0.0                             ## 0…1, one knee on the ground
 var knee_down := 0                           ## which: 0 the left, 1 the right
@@ -73,6 +84,8 @@ var _blink_in := 2.0
 var _faces: Array[MeshInstance3D] = []
 var _mats: Array[ShaderMaterial] = []
 var _kurta: ShaderMaterial
+var _sign := ""
+var _sign_s := 0.0
 var _rng := RandomNumberGenerator.new()
 var _wet := 0.0
 var _shiver := 0.0
@@ -83,6 +96,31 @@ static var rain := 0.0                       ## 0…1, the same
 
 
 func _ready() -> void:
+	_build()
+	_rng.seed = hash(who)
+	_t = _rng.randf() * 10.0
+	place(global_position, rotation.y)
+
+
+## Another person in the same place, in the same step.
+func become(other: String) -> void:
+	if other == who:
+		return
+	who = other
+	if not is_node_ready():
+		return
+	put_on(Color(0, 0, 0, 0))
+	skeleton.owner.queue_free()
+	for list: Array in [_rest, _parent, _turn, _at, _faces, _mats]:
+		list.clear()
+	_id.clear()
+	_kurta = null
+	_build()
+	set_wet(_wet)
+	place(global_position, rotation.y)
+
+
+func _build() -> void:
 	var scene: Node = (load(DIR + who + ".glb") as PackedScene).instantiate()
 	add_child(scene)
 	skeleton = scene.find_children("*", "Skeleton3D", true, false)[0]
@@ -97,17 +135,15 @@ func _ready() -> void:
 		m.extra_cull_margin = 0.6
 		if m.mesh.get_blend_shape_count() > 0:
 			_faces.append(m)
-		if m.name == "cloth" and WEAR[who].has("coat"):
+		if m.name == "cloth":
 			_shirt = m
+		m.visibility_range_end = FINE.get(String(m.name), 0.0)
 	hip_height = _rest[_id["upperleg01_L"]].y
 	steps.hip_out = absf(_rest[_id["upperleg01_L"]].x) + 0.012
 	var toes := _rest[_id["toes_L"]] - _rest[_id["foot_L"]]
 	steps.ball = Vector2(toes.x, toes.z).length()
-	if _shirt:
+	if WEAR[who].has("coat"):
 		put_on(WEAR[who].coat)
-	_rng.seed = hash(who)
-	_t = _rng.randf() * 10.0
-	place(global_position, rotation.y)
 
 
 ## A coat over the shirt, or none (alpha 0).
@@ -117,11 +153,13 @@ func put_on(dye: Color) -> void:
 		coat.queue_free()
 		coat = null
 		_shirt.material_overlay = null
+		(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.0)
 	if dye.a == 0.0 or _shirt == null:
 		return
 	coat = KvCoat.new()
 	coat.setup(who, _shirt.mesh, (_rest[_id["upperleg01_L"]] + _rest[_id["upperleg01_R"]]) * 0.5, [_rest[_id["upperleg01_L"]], _rest[_id["lowerleg01_L"]]], _rest[_id["neck01"]], dye)
 	_shirt.material_overlay = coat.top
+	(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.30)
 	add_child(coat)
 
 
@@ -139,6 +177,7 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	steps.step(dt, at, facing, velocity)
 	_t += dt
 	global_transform = Transform3D(Basis(Vector3.UP, facing), at)
+	_signs(dt)
 	_hips(dt)
 	_mind(dt)
 	_pose()
@@ -160,6 +199,7 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		for b in ["upperleg01_L", "lowerleg01_L", "foot_L", "upperleg01_R", "lowerleg01_R", "foot_R"]:
 			legs.append(_at[_id[b]])
 		var neck := _id["neck01"] as int
+		(_shirt.material_override as ShaderMaterial).set_shader_parameter("legs", legs)
 		coat.step(dt, global_transform, Transform3D(_turn[0], (legs[0] + legs[3]) * 0.5), Transform3D(_turn[_id["spine01"]], _at[neck] - _turn[_id["spine01"]] * _rest[neck]),
 			legs, -9.0 if off_ground > 0.2 else 0.0)
 	if is_visible_in_tree() and DisplayServer.get_name() != "headless":
@@ -169,6 +209,26 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		var ahead := global_basis * _turn[_id["head"]] * Vector3.BACK
 		_around.run(dt, bone_at("head") + ahead * 0.13 + Vector3.UP * 0.005, ahead, bone_at("spine05"), velocity,
 			maxf(smoothstep(13.0, 3.0, air_temperature), 0.6 * smoothstep(0.35, 0.8, cold)), smoothstep(0.45, 0.9, _wet), maxf(_run * 0.7, out_of_breath))
+
+
+## A sign with the hands. It ends by itself.
+func gesture(what: String) -> void:
+	if what in SIGNS:
+		_sign = what
+		_sign_s = SIGNS[what]
+
+
+func _signs(dt: float) -> void:
+	if _sign == "":
+		return
+	_sign_s -= dt
+	var k := move_toward(float(get(_sign)), 1.0 if _sign_s > 0.0 else 0.0, dt * 3.5)
+	for other: String in SIGNS:
+		if other != _sign and float(get(other)) > 0.0:
+			set(other, move_toward(float(get(other)), 0.0, dt * 3.5))
+	set(_sign, k)
+	if _sign_s <= 0.0 and k <= 0.0:
+		_sign = ""
 
 
 # ---------------------------------------------------------------- the hips
@@ -385,6 +445,17 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		a = a.slerp(body * Vector3(side * 0.90, -0.10 + tired, 0.32).normalized(), k)
 		f = _by_way_of(f, body * Vector3(side * 0.12, 1.0, 0.16).normalized(), body * Vector3.BACK, k)
 		thumb = thumb.lerp(body * Vector3(-side, 0.0, 0.1), k)
+	if wave > 0.0 and side == _right():
+		var k := smoothstep(0.0, 1.0, wave)
+		a = a.slerp(body * Vector3(side * 0.78, 0.02, 0.52).normalized(), k)
+		f = _by_way_of(f, body * Vector3(side * (0.10 + 0.34 * sin(_t * 9.5)), 1.0, 0.20).normalized(), body * Vector3.BACK, k)
+		thumb = thumb.lerp(body * Vector3(-side, 0.0, 0.1), k)
+	if come > 0.0 and side == _right():
+		var k := smoothstep(0.0, 1.0, come)
+		var pull := 0.5 + 0.5 * sin(_t * 7.0)
+		a = a.slerp(body * Vector3(side * 0.30, -0.70 + 0.10 * pull, 0.62 - 0.22 * pull).normalized(), k)
+		f = f.slerp(body * Vector3(-side * 0.05, 0.25 + 0.95 * pull, 1.0 - 0.55 * pull).normalized(), k)
+		thumb = thumb.lerp(body * Vector3(side, 0.3, 0.0), k)
 	if aim > 0.0:
 		var k := smoothstep(0.0, 1.0, aim)
 		var way := (global_basis.inverse() * aim_way).normalized()
@@ -545,13 +616,10 @@ func _shape(m: MeshInstance3D, shape: String, w: float) -> void:
 func _material(part: String) -> Material:
 	var w: Dictionary = WEAR[who]
 	if part.begins_with("eyes"):
-		var e := StandardMaterial3D.new()
-		e.albedo_texture = load(DIR + "eyes.jpg")
-		e.roughness = 0.12
-		e.metallic_specular = 0.55
-		e.clearcoat_enabled = true                    # the wet layer
-		e.clearcoat = 1.0
-		e.clearcoat_roughness = 0.03
+		var e := ShaderMaterial.new()
+		e.shader = EyeShader
+		e.set_shader_parameter("albedo_tex", load(DIR + "eyes.jpg"))
+		e.set_shader_parameter("iris", w.get("iris", Color(0.16, 0.075, 0.035)))
 		return e
 	if part.begins_with("shoes"):
 		var o := StandardMaterial3D.new()
@@ -563,6 +631,7 @@ func _material(part: String) -> Material:
 	if part.begins_with("body"):
 		m.shader = SkinShader
 		m.set_shader_parameter("albedo_tex", load(DIR + who + "_skin.jpg"))
+		m.set_shader_parameter("face_tex", load(DIR + who + "_face.jpg"))
 		m.set_shader_parameter("tone", w.tone)
 	elif part.begins_with("cloth"):
 		m.shader = ClothShader
@@ -577,10 +646,13 @@ func _material(part: String) -> Material:
 			_kurta = m
 	else:
 		m.shader = HairShader
-		m.set_shader_parameter("strands", load(DIR + w[part.get_slice("_", 0)] + ".png"))
+		var own := part.begins_with("brows") or part.begins_with("beard") or part.begins_with("edge")      # grown by us (kv_face.py)
+		m.set_shader_parameter("strands", load(DIR + ("tufts" if own else str(w[part.get_slice("_", 0)])) + ".png"))
+		m.set_shader_parameter("grown", own)
 		# Hair turns grey first, brows later, lashes never.
 		var dark := Color(0.13, 0.10, 0.085)
-		m.set_shader_parameter("dye", w.dye if part.begins_with("hair") else (w.dye as Color).lerp(dark, 0.6 if part.begins_with("brows") else 1.0))
+		m.set_shader_parameter("lively", 0.2 if own else 0.45 if part.begins_with("hair") and str(w.hair).begins_with("hair_short") else 0.12)
+		m.set_shader_parameter("dye", w.dye if part.begins_with("hair") or part.begins_with("edge") else w.get("beard", w.dye) if part.begins_with("beard") else (w.dye as Color).lerp(dark, 0.6 if part.begins_with("brows") else 1.0) * (0.62 if part.begins_with("brows") else 1.0))
 		m.set_shader_parameter("cut", 0.42 if part.begins_with("hair") else 0.30)
 	_mats.append(m)
 	return m

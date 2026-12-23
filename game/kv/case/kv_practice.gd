@@ -40,6 +40,10 @@ func ask(what: String, payload: Dictionary) -> Dictionary:
 	return {"ok": false, "error": "Unknown"}
 
 
+func suspects() -> Array:
+	return cases[n].suspects
+
+
 ## What the island server gets: kv_case_places.
 func places() -> Dictionary:
 	var c: Dictionary = cases[n]

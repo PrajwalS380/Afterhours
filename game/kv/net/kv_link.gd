@@ -10,6 +10,8 @@ const GONE := 15                          ## ticks without news: out of sight
 const ANSWER_MS := 6000
 const FORGET := 300                       ## ticks until their body is given back
 
+signal signed(who: KvOther, what: String)
+signal fainted                           ## too cold: dark, and the server puts you in the nearest dry place
 signal joined
 signal full
 signal new_night
@@ -52,6 +54,16 @@ func wake(at: Vector3, yaw: float) -> void:
 	NetService.send_event_to_server({"type": "wake", "at": at, "yaw": yaw})
 
 
+## A sign with the hands, for those who can see you.
+func show_sign(what: String) -> void:
+	NetService.send_event_to_server({"type": "sign", "what": what})
+
+
+## You sat down in a dry corner, or got up.
+func corner(at: Vector3, sits: bool) -> void:
+	NetService.send_event_to_server({"type": "corner", "at": at, "sits": sits})
+
+
 ## Asks the server something about your case and waits for the answer. {"lost": true} when none came.
 func request(what: String, payload := {}) -> Dictionary:
 	_asked += 1
@@ -77,6 +89,16 @@ func _event(_peer: int, e: Dictionary) -> void:
 		"case":
 			if int(e.get("n", 0)) > _asked - 8 and e.get("r") is Dictionary:
 				_answers[int(e.n)] = e.r
+		"sign":
+			if others.has(e.get("seat")):
+				others[e.seat].look.gesture(str(e.get("what", "")))
+				signed.emit(others[e.seat], str(e.get("what", "")))
+		"faint":
+			fainted.emit()
+		"woke":
+			if e.get("at") is Vector3:
+				_past.clear()
+				walker.place(e.at, -PI / 2)
 		"full":
 			full.emit()
 
@@ -105,6 +127,7 @@ func _packet(_peer: int, data: PackedByteArray) -> void:
 		new_night.emit()
 	minute = s.minute
 	_news = s
+	walker.needs.heard(s.warmth, s.wet)
 	for k: int in s.others:
 		if not others.has(k):
 			var o := KvOther.new()

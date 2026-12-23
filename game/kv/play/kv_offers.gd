@@ -5,6 +5,7 @@ extends Node3D
 
 const NEAR := 5.0                         ## m: nothing happens closer than this
 const CUT_S := 25.0
+const HINT_S := 65.0                      ## s between two hints asked from the server of a shared night. It gives one a minute
 
 static var _bank := {}
 static var _task := -1
@@ -17,6 +18,7 @@ var _second := 0.0
 var _voice := AudioStreamPlayer3D.new()
 var _flicker := []                        ## lamps that are restless or dark: {lamp, full, left, dark}
 var _guest := ""
+var _hinted := -INF
 
 
 func _ready() -> void:
@@ -85,9 +87,12 @@ func possible() -> Array:
 		var p := night.folk.world(k[1])
 		if Vector2(p.x - me.x, p.z - me.z).length() > NEAR:
 			out.append(k[0])
-	if _clue_place() != Vector3.INF:
+	if night.link:                              # only the server knows where clues lie and who knows something
+		if Time.get_ticks_msec() / 1000.0 - _hinted > HINT_S:
+			out.append_array(["clatter", "lamp"] + (["visitor"] if _in_lane(me) else []))
+	elif _clue_place() != Vector3.INF:
 		out.append_array(["clatter", "lamp"])
-	if _who_could_come() != "":
+	if not night.link and _who_could_come() != "":
 		out.append("visitor")
 	if night.minute > 6.0:
 		out.append("power_cut")
@@ -95,6 +100,26 @@ func possible() -> Array:
 
 
 func offer(what: String) -> void:
+	var clue := Vector3.INF
+	var who := ""
+	if what in ["clatter", "lamp", "visitor"]:
+		if night.link:
+			_hinted = Time.get_ticks_msec() / 1000.0
+			var r := await night.link.request("hint", {"what": what})
+			if not is_inside_tree():
+				return
+			clue = r.get("at", Vector3.INF)
+			who = str(r.get("who", ""))
+			if clue != Vector3.INF and _in_sight(clue) or who != "" and not _would_come(who):
+				clue = Vector3.INF
+				who = ""
+		elif what == "visitor":
+			who = _who_could_come()
+		else:
+			clue = _clue_place()
+		if clue == Vector3.INF and who == "":
+			director.missed()
+			return
 	var me := night.walker.body.global_position
 	match what:
 		"knock":
@@ -107,12 +132,11 @@ func offer(what: String) -> void:
 			var x := clampf(me.x + (38.0 if me.x < 60.0 else -38.0), 2.0, 116.0)
 			_sound("whistle", Vector3(x, night.lane.plan.street(x) + 9.0, 3.0))
 		"clatter":
-			_sound("clatter", _clue_place())
+			_sound("clatter", clue)
 		"lamp":
-			var at := _clue_place()
 			var best: OmniLight3D = null
 			for l: OmniLight3D in night.lane.lamp_nodes:
-				if best == null or l.global_position.distance_to(at) < best.global_position.distance_to(at):
+				if best == null or l.global_position.distance_to(clue) < best.global_position.distance_to(clue):
 					best = l
 			if best:
 				_restless(best, 7.0, false)
@@ -122,7 +146,7 @@ func offer(what: String) -> void:
 				_restless(l, CUT_S, true)
 			doing = {"what": "power_cut", "at": me}
 		"visitor":
-			_guest = _who_could_come()
+			_guest = who
 			night.folk.people[_guest].send(night.minute, _beside(me), "talk", 1.6)
 			doing = {"what": "visitor", "at": night.folk.at(_guest)}
 		"relief":
@@ -155,13 +179,21 @@ func _sound(what: String, at: Vector3) -> void:
 ## A person who knows something and has nothing against you. Only when you stand in the lane, where they can come.
 func _who_could_come() -> String:
 	var me := night.walker.body.global_position
-	if absf(me.z) > 1.4 or absf(me.y - night.lane.plan.street(me.x)) > 0.7:
+	if not _in_lane(me):
 		return ""
 	for id: String in night.case.told_by.values():
 		var far := night.folk.at(id).distance_to(me)
-		if far > 12.0 and far < 45.0 and night.folk.people[id].manner("you") not in ["flees", "avoids"]:
+		if far > 12.0 and far < 45.0 and _would_come(id):
 			return id
 	return ""
+
+
+func _in_lane(me: Vector3) -> bool:
+	return absf(me.z) <= 1.4 and absf(me.y - night.lane.plan.street(me.x)) <= 0.7
+
+
+func _would_come(id: String) -> bool:
+	return night.folk.people.has(id) and night.folk.people[id].manner("you") not in ["flees", "avoids"]
 
 
 func _beside(me: Vector3) -> Vector2:

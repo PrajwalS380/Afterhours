@@ -57,8 +57,8 @@ vec4 cloth_at(vec2 uv) {
 	vec3 way = vec3(sin(turn), 0.0, cos(turn));
 	float m = 0.0;
 	for (int l = 0; l < 6; l += 3) {
-		m = max(m, out_of(p, way, legs[l], legs[l + 1], thigh * 0.84, thigh * 0.80));
-		m = max(m, out_of(p, way, legs[l + 1], legs[l + 2], thigh * 0.80, thigh * 0.66));
+		m = max(m, out_of(p, way, legs[l], legs[l + 1], thigh * 0.92, thigh * 0.76));
+		m = max(m, out_of(p, way, legs[l + 1], legs[l + 2], thigh * 0.76, thigh * 0.62));
 	}
 	p += way * m * smoothstep(0.0, 0.12, uv.y);
 	return vec4(p, 0.5 - 0.5 * wave * deep / 0.034);

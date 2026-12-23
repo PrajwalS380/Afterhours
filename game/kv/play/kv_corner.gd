@@ -7,6 +7,7 @@ const FAST := 8.0                        ## the night goes this much faster whil
 const NIGHTS := 2
 const IN := 0.4                          ## m, how far out of the marked place still counts
 
+signal used(at: Vector3, sits: bool)       ## for the server: warm there, dry there
 signal claimed(id: String)
 
 var lane: KvLane
@@ -25,7 +26,7 @@ var _light: Node3D
 func _ready() -> void:
 	for m: Dictionary in lane.plan.marks:
 		if m.mark.kind == "dry" and not str(m.mark.id).begins_with("N3/"):
-			places.append({"id": m.mark.id, "at": Vector3(m.at[0], m.at[1], m.at[2]), "out": Vector3(m.out[0], m.out[1], m.out[2]), "wide": m.mark.width, "deep": m.mark.depth})
+			places.append(of_mark(m))
 	walker.screen.hand.done.connect(func(o: Dictionary) -> void:
 		if str(o.id).begins_with("corner/"):
 			sit(str(o.id).trim_prefix("corner/")))
@@ -66,10 +67,13 @@ func sit(id: String) -> void:
 		claimed.emit(id)
 		_shine()
 	_used = true
+	used.emit(c[0].at, true)
 	_write()
 
 
 func stand() -> void:
+	if sitting != "":
+		used.emit(_place(sitting).at, false)
 	sitting = ""
 	walker.rest = false
 	walker.needs_speed = 1.0
@@ -115,6 +119,14 @@ func _physics_process(dt: float) -> void:
 			stand()
 
 
+static func candle(c: Dictionary) -> Vector3:
+	return c.at + (c.out as Vector3).cross(Vector3.UP) * (c.wide * 0.5 - 0.25) - c.out * (c.deep * 0.5 - 0.3)
+
+
+static func of_mark(m: Dictionary) -> Dictionary:
+	return {"id": m.mark.id, "at": Vector3(m.at[0], m.at[1], m.at[2]), "out": Vector3(m.out[0], m.out[1], m.out[2]), "wide": m.mark.width, "deep": m.mark.depth}
+
+
 ## A candle in a tin the first night, a lantern once it's a claim.
 func _shine() -> void:
 	if _light:
@@ -125,8 +137,7 @@ func _shine() -> void:
 		return
 	_light = Node3D.new()
 	add_child(_light)
-	var side: Vector3 = (c.out as Vector3).cross(Vector3.UP)
-	_light.global_position = c.at + side * (c.wide * 0.5 - 0.25) - c.out * (c.deep * 0.5 - 0.3)
+	_light.global_position = candle(c)
 	_light.add_to_group("kv_fire")
 	var claim := nights >= NIGHTS
 	var o := OmniLight3D.new()

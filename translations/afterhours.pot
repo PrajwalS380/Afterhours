@@ -2043,6 +2043,10 @@ msgstr ""
 msgid "Combination vault"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Come"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Come back when you're older."
 msgstr ""
@@ -3451,6 +3455,10 @@ msgstr ""
 msgid "Handled with care: %d%%"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Hands up"
+msgstr ""
+
 #: game/police/police_academy.gd
 msgid "Hands up = never fire"
 msgstr ""
@@ -3513,6 +3521,10 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "Held by %s"
+msgstr ""
+
+#: game/kv/face/kv_signs.gd
+msgid "Hello"
 msgstr ""
 
 #: game/ui/inventory_panel.gd
@@ -6151,7 +6163,7 @@ msgstr ""
 msgid "Quick check: are you okay? Tap to answer."
 msgstr ""
 
-#: game/modes/heist/heist_scene.gd
+#: game/kv/face/kv_signs.gd game/modes/heist/heist_scene.gd
 msgid "Quiet"
 msgstr ""
 
@@ -6947,7 +6959,7 @@ msgstr ""
 msgid "Siege of the Fort"
 msgstr ""
 
-#: game/onboarding/enter_night.gd
+#: game/kv/face/kv_signs.gd game/onboarding/enter_night.gd
 msgid "Sign"
 msgstr ""
 
