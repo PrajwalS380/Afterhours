@@ -16,6 +16,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-15 Wet ground, puddles, drain, lamp streaks | in review. **Open: the time on a phone** | `renders/K-15.webp`: the same three places at 0, 3 and 10 minutes, below them Low, and the drain from near | Walls mirror as soft colour only, not with their windows and doors. In the courts puddles mirror just the sky |
 | K-17 Fog as a rule, light cones | in review. **Open: the time on a phone; the last look through real eyes on a phone** | `renders/K-17.webp`: 12, 40 and 200 m, same three cameras; below them rain, and Low | The fog is even: no drifting banks yet. Cones know no shadows, a post in the light cuts nothing out |
 | K-09 House maker: person, changes, wear, neighbours | in review. **Open: a stranger's answer to "who lives where?"; the time on a phone** | `renders/K-09.webp`: one plan, two persons (tailor, watch mender); damp, soot, a patched back wall, a clothes line; last picture as Low draws it | The big shop floor looks empty between the walls: people own things, but nothing lies about by chance. That's for K-10 |
+| K-10 Things: first 120 | in review. **Open: the Lead's word on the grips (question 30)** | `renders/K-10.webp`: all 120, each dry and under it wet; last row: hands of the Lead's people at six of them | Papers all look alike from near: grey strokes stand for writing. Real words come with the cases |
 | K-11 House maker: middle and far versions, hiding blocks | in review. **Open: the time on a phone** | `renders/K-11.webp`: the grey lane with 14 real houses as Low (left) and Middle draw it; below it finer (left) against simpler (right); the last one is caught in the middle of a change | On Low the furniture only appears 4 m from a house, small things at 2 m. In a big lit shop you can see that |
 | K-19 Far city | built by the Lead (D-1722) | | |
 
@@ -161,6 +162,19 @@ rain.glass = false                           # the player's option: no drops on 
 - The height picture is worked out when the lane loads: 0.3 s on our machine. On a weak phone that may be a second or two, so it could be stored later.
 - `wind_dir` isn't explained in contract 3. I read it as where the wind blows **to**: 0 north, 90 uphill (question 29 in `questions-agent-c.md`).
 - A tarpaulin or awning that's added later must also be a block of the plan, or it rains through it.
+
+## K-10: the first 120 things
+```gdscript
+add_child(KvThings.make("kettle"))                # one draw, two if there's glass in it. Names: KvThings.names("tea")
+KvThings.wet(node, 0.8)                           # 0 dry … 1 soaked: cloth and paper get dark, tin and glass carry drops
+KvThings.hands("kettle").drop_db                  # contract 5: mass, size, form, surface, belongs, grips, takeable, wet, drop_db
+thing.global_transform = palm * KvThings.grip("kettle").affine_inverse()      # palm: -y looks out of the palm, -z to the thumb
+```
+- **Change or add one:** `tools/kv/things/table.py` (weight, grips, owner) and `shapes_a.py`, `shapes_b.py` (form). Then `python3 tools/kv/things/make.py --out /tmp/th` and `… kv_things_pack.tscn -- --in /tmp/th`.
+- **Look:** `kv_things_render.tscn -- --out <dir> --group tea --wet 0.9`, and hands: `kv_things_hands.tscn -- --out <dir> --only kettle,letter`.
+- **Where a hand is:** `at` is the middle of the palm. For the forms `pinch` and `pen` it is the place between the tips of thumb and first finger (question 30).
+- **Numbers:** 147,000 triangles for all 120, 4,500 at most for one. 2.5 MB in the app, 70 KB the largest. Nothing under 2 cm costs a draw of its own: loose coins, pins and wheels are one thing. 110 can be taken, 7 hang on a wall.
+- Things in houses (K-09) use the same shader now. It moved to `game/kv/things/`.
 
 ## K-11: simpler versions of a house
 ```bash

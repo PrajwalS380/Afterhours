@@ -34,6 +34,13 @@ func _ready() -> void:
 		island.bots = int(args.get("bots", 0))
 		island.in_street = args.has("in-street")
 		island.minute = float(args.get("minute", 0.0))
+		var brain := KvBrain.from_environment()
+		add_child(brain)
+		if brain.active():
+			island.brain = brain.ask
+			brain.port = port
+			brain.island = island
+			print("SERVER cases come from the brain")
 		add_child(island)
 		return
 	# Host an online LAST CALL match (Step 1.7). --humans: players to wait for; --lobby-wait: seconds.

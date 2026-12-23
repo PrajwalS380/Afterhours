@@ -13,6 +13,7 @@ var ground := Callable()
 var spots: Array = []                     ## [{tick, at, yaw, stance, doing, tired}], oldest first
 var _doing := KvWire.Doing.WALK
 var _facing := 0.0
+var _soaked := 0.0
 
 
 func _ready() -> void:
@@ -85,13 +86,21 @@ func update(tick: float, dt: float) -> void:
 		body._mantle_done = minf(body._mantle_done + dt, body._mantle_times[-1] * 0.99)
 	var v := Vector3(s.v.x, 0, s.v.z)
 	var held := limbs.facing(body)
-	if held != INF:
+	if now.get("sits", false):
+		_facing = rotate_toward(_facing, s.yaw + PI, dt * 5.0)
+		v = Vector3.ZERO
+	elif held != INF:
 		_facing = rotate_toward(_facing, held, dt * 9.0)
 		v = Vector3.ZERO
 	elif v.length() > 0.25:
 		_facing = rotate_toward(_facing, atan2(v.x, v.z), dt * lerpf(5.0, 9.0, clampf(v.length() / 3.0, 0.0, 1.0)))
 	look.crouch = move_toward(look.crouch, 1.0 if now.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
 	look.out_of_breath = now.tired
+	look.sit = move_toward(look.sit, 1.0 if now.get("sits", false) else 0.0, dt * 1.6)
+	look.cold = move_toward(look.cold, now.get("cold", 0.0), dt * 0.5)
+	if absf(now.get("wet", 0.0) - _soaked) > 0.04:
+		_soaked = now.wet
+		look.set_wet(_soaked)
 	limbs.update(body, look, s.at, dt)
 	look.move(dt, s.at, _facing, v)
 

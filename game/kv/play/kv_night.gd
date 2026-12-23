@@ -5,6 +5,8 @@ extends Node3D
 
 const THREE_17 := 27.0
 const START := Vector3(18.9, 12.4, -3.3)      ## your room, 3-A
+const COAT := {"rain": 0.35, "wind": 0.4, "warm": 0.15}      ## your old raincoat: it leaks at the seams
+const AIR := {"temperature": 19.0, "wind": 1.0, "rain": 0.5}
 
 var lane := KvLane.new()
 var far := KvFar.new()
@@ -22,6 +24,7 @@ var offers := KvOffers.new()
 var corner := KvCorner.new()
 var chase := KvChase.new()
 var edge := KvEdge.new()
+var signs := KvGestures.new()
 var heard := KvHeard.new()
 var _air: Environment
 var _moon: DirectionalLight3D
@@ -77,17 +80,22 @@ func _ready() -> void:
 	corner.lane = lane
 	corner.walker = walker
 	corner.say = case.say
+	corner.used.connect(func(at: Vector3, sits: bool) -> void:
+		if link:
+			link.corner(at, sits))
 	add_child(corner)
 	chase.night = self
 	add_child(chase)
 	edge.night = self
 	add_child(edge)
+	signs.night = self
+	add_child(signs)
 	case.robbed.connect(func() -> void: chase.soon = 5.0)
 	walker.options = func() -> Array:
 		var o := case.options()
-		return o + corner.options() if case.page == null and not case.away else o
-	walker.needs.coat = {"rain": 0.35, "wind": 0.4, "warm": 0.15}      # your old raincoat: it leaks at the seams
-	walker.air = {"temperature": 19.0, "wind": 1.0, "rain": 0.5}
+		return o + corner.options() + signs.options() if case.page == null and not case.away else o
+	walker.needs.coat = COAT
+	walker.air = AIR
 	walker.needs.blacked_out.connect(_faint)
 	moment.folk = folk
 	moment.walker = walker
@@ -138,6 +146,10 @@ func share() -> void:
 		minute = link.minute
 		chase.new_night()
 		edge.new_night())
+	link.cut.connect(func() -> void: case.say.line("", tr("The line is gone. You are alone.")))
+	link.fainted.connect(func() -> void:
+		chase.stop("stopped")
+		dark(1.0, func() -> void: pass))
 	link.came.connect(func(o: KvOther) -> void: steps.listen("player%d" % o.seat, o.look, o.limbs))
 	add_child(link)
 
@@ -221,6 +233,8 @@ func _sleep() -> void:
 
 ## Too cold for too long: dark, then the nearest dry place. Nothing is lost.
 func _faint() -> void:
+	if link and link.on:
+		return                               # the server knows when, and where you wake
 	chase.stop("stopped")
 	dark(1.0, func() -> void:
 		walker.needs.wake_up()

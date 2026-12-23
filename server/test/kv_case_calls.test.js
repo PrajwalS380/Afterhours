@@ -115,4 +115,32 @@ const texts = new Set();
 for (let k = 0; k < 1500; k++) { const c = sb.kv1Build(sb.kvMix(k, sb.kv1Count(), 0, sb.kvHasher(nk, "x"))); c.clues.forEach((q) => texts.add(q.text)); texts.add(c.past); texts.add(c.liar.because); texts.add(c.parts.motive); }
 const refused = [...texts].filter((x) => !sb.mysTextOk(x));
 assert.deepStrictEqual(refused, [], "the chat filter would hide these");
+// The island server speaks for a player with their ticket, and only with it.
+{
+  let k = 50;
+  while (server("kv_case", u(k)) && server("kv_case_places", u(k)).watch === "") k++;      // a case with the watch in it
+  const D = u(k), file = path.join(__dirname, "..", "..", "tests", "fixtures", "kv_brain.json");
+  assert.throws(() => call("kv_case", "", {}), /ticket/);
+  assert.throws(() => call("kv_case_accuse", "", { token: "m1", ticket: D + ".fake", who: "x", proofs: [] }), /ticket/);
+  const got = { view: server("kv_case", D), places: server("kv_case_places", D) }, answer = truth(D);
+  assert.deepStrictEqual(call("kv_case", D), got.view, "the same case as on their own phone");
+  got.moved = { reply: server("kv_case_accuse", D, { who: answer.parts.hider, proofs: [] }), places: server("kv_case_places", D) };
+  got.finds = {};
+  for (const q of got.places.places) got.finds[q.clue_id] = server("kv_case_find", D, { clue_id: q.clue_id });
+  got.who = answer.parts.hider;
+  got.proofs = [];
+  const out = {};
+  for (const q of answer.clues) for (const w of answer.suspects) {
+    if (got.proofs.length < 2 && !out[w] && got.proofs.indexOf(q.id) < 0 && w !== got.who && sb.kvRulesOut(answer, q, w)) { out[w] = 1; got.proofs.push(q.id); }
+  }
+  got.board = server("kv_case_board", D, { version: 0, cards: [{ clue: "c0", x: .2, y: .5 }], threads: [] });
+  got.right = server("kv_case_accuse", D, { who: got.who, proofs: got.proofs });
+  assert.strictEqual(got.right.result, "right");
+  got.next = { view: server("kv_case", D, { next: true }), places: server("kv_case_places", D) };
+  // The game's tests play against exactly these replies. After changing them: UPDATE=1 node test/kv_case_calls.test.js
+  const text = JSON.stringify(got, null, "\t") + "\n";
+  if (process.env.UPDATE) fs.writeFileSync(file, text);
+  assert.strictEqual(fs.readFileSync(file, "utf8"), text, "the replies changed: UPDATE=1, then run the game's tests");
+}
+
 console.log(`kv case calls: open, find, wall, accuse, next, two phones; ${texts.size} sentences pass the text rules`);

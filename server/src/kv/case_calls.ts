@@ -4,6 +4,7 @@
 //                                              The first call opens it. `next` opens another one after the last has ended.
 //   kv_case_board {version, cards, threads}  → {version}. The case wall. An old version is refused, nothing is lost.
 //   kv_case_accuse {who, proofs}             → {result, ...}. Right, wrong person, or weak proof.
+//   A game server may ask these three for a player too, with {ticket, token}: in a shared night the phone talks only to it.
 //   Game servers only (the player is named by the signed ticket of that match):
 //   kv_case_places {ticket, token}           → where the clues lie that this player hasn't found. No facts, no answer.
 //   kv_case_find {ticket, token, clue_id}    → {clue}. The only way to get a clue.
@@ -61,8 +62,9 @@ function kvTruth(c: KvCase): { [key: string]: any } {
 }
 
 function rpcKvCase(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = socMe(ctx, nk);
-  const next = parseJson(payload).next === true;
+  const req = parseJson(payload);
+  const me = kvWho(ctx, nk, req);
+  const next = req.next === true;
   const now = socRead(nk, me, KV_CASE) as any;
   const none = typeof now.number !== "number";
   if (none || (next && now.state !== "open")) {
@@ -78,8 +80,8 @@ function rpcKvCase(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunti
 }
 
 function rpcKvCaseBoard(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = socMe(ctx, nk);
   const req = parseJson(payload);
+  const me = kvWho(ctx, nk, req);
   kvRecord(nk, me);
   let version = 0;
   socUpdate(nk, [{ userId: me, key: KV_CASE, edit: function (v) {
@@ -113,8 +115,8 @@ function kvShare(n: any): number {
 }
 
 function rpcKvCaseAccuse(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = socMe(ctx, nk);
   const req = parseJson(payload);
+  const me = kvWho(ctx, nk, req);
   const who = String(req.who || "");
   const proofs: string[] = (socIsArray(req.proofs) ? req.proofs : []).slice(0, 2).map(function (x: any) { return String(x); });
   const before = kvRecord(nk, me);
@@ -136,6 +138,11 @@ function rpcKvCaseAccuse(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
   } }]);
   logger.info("kv case accused: " + out.result);       // no ids, no names
   return JSON.stringify(out);
+}
+
+/** The player themselves, or the one a game server speaks for. */
+function kvWho(ctx: nkruntime.Context, nk: nkruntime.Nakama, req: { [key: string]: any }): string {
+  return ctx.userId ? socMe(ctx, nk) : kvTicketPlayer(ctx, nk, req);
 }
 
 /** The player a game server speaks for. */

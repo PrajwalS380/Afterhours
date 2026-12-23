@@ -11,6 +11,7 @@ uniform float wet : hint_range(0.0, 1.0) = 0.0;
 uniform float tall = 1.75;
 uniform vec3 legs[6];                                    // hip, knee, ankle, left then right, in the body's space
 uniform float thigh = 0.0;                               // m at the hip, 0 = this person wears no kurta
+uniform float slim = 0.0;                                 // under a coat the thighs are drawn so much thinner: they're hidden, and don't cut the cloth
 varying float near;
 varying vec3 at;
 
@@ -46,6 +47,17 @@ void vertex() {
 			m = max(m, out_of(VERTEX, way, legs[i + 1], legs[i + 2], thigh * 0.74, thigh * 0.60));
 		}
 		VERTEX += way * (m + 0.006) * smoothstep(0.08, 0.40, (0.11 - UV.y) / 0.08);      // nothing at the waist, all at the hem
+	}
+	if (slim > 0.0 && COLOR.g > 0.5) {
+		vec3 on[2];
+		float t[2];
+		for (int l = 0; l < 2; l++) {
+			vec3 ab = legs[l * 3 + 1] - legs[l * 3];
+			t[l] = clamp(dot(VERTEX - legs[l * 3], ab) / dot(ab, ab), 0.0, 1.0);
+			on[l] = legs[l * 3] + ab * t[l];
+		}
+		int l = distance(VERTEX, on[0]) < distance(VERTEX, on[1]) ? 0 : 1;
+		VERTEX = mix(VERTEX, on[l], slim * smoothstep(0.0, 0.2, t[l]) * smoothstep(0.98, 0.65, t[l]));
 	}
 	near = 1.0 - smoothstep(0.5, 1.6, length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz));
 	at = VERTEX;

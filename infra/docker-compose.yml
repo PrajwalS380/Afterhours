@@ -101,6 +101,17 @@ services:
     ports:
       - "7778:7778/udp"
 
+  # Kaalvansh: one island that never closes (D-1748). Off until it's wanted: COMPOSE_PROFILES=night, and UDP 7779 open.
+  island-1:
+    <<: *game_server
+    profiles: ["night"]
+    environment:
+      <<: *game_server_env
+      SERVER_ID: kv-1
+    command: ["--", "--port", "7779", "--mode", "night"]
+    ports:
+      - "7779:7779/udp"
+
   caddy:
     image: public.ecr.aws/docker/library/caddy:2.11.8-alpine
     restart: unless-stopped

@@ -81,6 +81,14 @@ func step_noise() -> float:
 	return 1.0 + 0.3 * smoothstep(WET_DOUBLE_AT - 5.0, WET_DOUBLE_AT + 5.0, wet)
 
 
+## The server's numbers: they count, your phone's were a guess.
+func heard(warm: float, soaked: float) -> void:
+	warmth = clampf(warm, 0.0, 100.0)
+	wet = clampf(soaked, 0.0, 100.0)
+	_out = warmth <= 0.0                       # who faints, the server says
+	_tell()
+
+
 func wake_up() -> void:
 	warmth = 40.0
 	wet = minf(wet, 30.0)
