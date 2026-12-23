@@ -10,9 +10,9 @@ Baba Kale, the watch mender. Your father Rudra gave him the key and one sentence
 | Who | Why it could be them | Why it isn't |
 |---|---|---|
 | **Baba Kale** | Left-handed, bare hands, no coat for the rain | It is |
-| **Rukmini**, tailor | Was in the room, has thin tools | She's right-handed |
-| **Farid**, tea seller | Had a key to the stairs | Both his hands were bandaged that night |
-| **Mrs D'Souza**, landlady | It was her shawl | It had been lent, and she was on the telephone |
+| **Rukmini**, tailor | Was in the room, has thin tools | She's the only one of the four who's right-handed |
+| **Farid**, tea seller | Left-handed, had a key to the stairs | Both his hands were bandaged that night |
+| **Mrs D'Souza**, landlady | Left-handed too, and it was her shawl | It had been lent, and she was on the telephone |
 
 ## The nine clues
 | # | Clue | Where | Sense | It says |
@@ -28,6 +28,8 @@ Baba Kale, the watch mender. Your father Rudra gave him the key and one sentence
 | 9 | One clock that is wrong | Baba Kale's stall | Seen, heard | It stands at 3:16. All others are right |
 
 **The lie:** Rukmini says, "I've never been upstairs." The pin says otherwise. She lies because she saw a child being carried out and was told to forget it. She isn't bad, she's afraid.
+
+**The wrong clock proves nothing.** It's Baba Kale's habit. In other players' cases the odd habit belongs to any of the four, or everyone would soon accuse by it.
 
 Checked by script: one answer, any one clue can be lost, three clues are the fewest that solve it, and of all the ways to hold only four, 71% still leave it open.
 

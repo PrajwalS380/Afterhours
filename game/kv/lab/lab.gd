@@ -1,7 +1,8 @@
 extends Control
 ## First screen of a test build for the phone: which test do you want? (K-01, K-04)
 
-const TESTS := [["Speed test, 10 minutes", "res://game/kv/lab/speed.tscn"], ["Walk in the grey lane", "res://game/kv/lab/lane_try.tscn"]]
+const TESTS := [["Speed test, 10 minutes", "res://game/kv/lab/speed.tscn"], ["Walk in the grey lane", "res://game/kv/lab/lane_try.tscn"],
+	["The lane at night, with its people", "res://game/kv/play/kv_night.tscn"]]
 
 
 func _ready() -> void:

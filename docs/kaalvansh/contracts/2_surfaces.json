@@ -1,6 +1,6 @@
 {
  "contract": "surfaces",
- "version": 2,
+ "version": 3,
  "names": [
   "stone",
   "wet_stone",

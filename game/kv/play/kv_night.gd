@@ -1,0 +1,70 @@
+class_name KvNight
+extends Node3D
+## The first lane with everything that exists so far: the place, one player, the ten people and their minutes.
+## Opened from the lab. `minute` is the night's clock (chapter 44); here it starts at 0 and runs like a real one.
+
+const START := Vector3(2.0, 2.5, 0.0)
+
+var lane := KvLane.new()
+var walker := KvWalker.new()
+var folk := KvFolk.new()
+var minute := 0.0
+var speed := 1.0                         ## 1 = a real minute for each minute
+
+
+func _ready() -> void:
+	name = "Night"
+	add_child(_sky())
+	add_child(lane)
+	folk.people = KvLanePeople.all()
+	folk.ground = ground
+	folk.level = func(p: Vector3) -> float: return lane.plan.level(p.x, p.z)
+	add_child(folk)
+	walker.position = START
+	add_child(walker)
+	walker.place(START, -PI / 2)             # uphill
+	walker.options = folk.options
+	EventBus.back_requested.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
+
+
+func _physics_process(dt: float) -> void:
+	minute = minf(minute + dt / 60.0 * speed, 40.0)
+	folk.minute = minute
+
+
+func _process(dt: float) -> void:
+	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
+
+
+## A wet night: a little cold light from the clouds, warm lamps, haze that hides the far end. K-15 and K-16 replace it.
+func _sky() -> Node3D:
+	var all := Node3D.new()
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.030, 0.045, 0.062)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.42, 0.56, 0.72)
+	e.ambient_light_energy = 0.34
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	e.tonemap_exposure = 1.25
+	e.fog_enabled = true
+	e.fog_light_color = Color(0.075, 0.10, 0.125)
+	e.fog_density = 0.018
+	we.environment = e
+	all.add_child(we)
+	var moon := DirectionalLight3D.new()
+	moon.rotation = Vector3(-1.05, 0.65, 0)
+	moon.light_color = Color(0.58, 0.72, 1.0)
+	moon.light_energy = 0.32
+	moon.shadow_enabled = true
+	moon.directional_shadow_max_distance = 45.0
+	all.add_child(moon)
+	return all
+
+
+## The floor below a point, for people who follow a timetable.
+func ground(p: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.9, p + Vector3.DOWN * 3.0, 1 << (KvWalker.FEET_LAYER - 1))
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	return {} if r.is_empty() else {"y": r.position.y, "n": r.normal}

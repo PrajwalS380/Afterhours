@@ -3,6 +3,8 @@ from itertools import combinations
 S = {"Baba Kale", "Rukmini", "Farid", "Mrs D'Souza"}
 OUT = {"left": "Rukmini", "bare hands": "Farid", "borrowed shawl": "Mrs D'Souza"}      # what each fact rules out
 C = {"key": None, "past": "left", "lever mark": "left", "wax print": "bare hands", "burn story": "bare hands", "thank-you note": "borrowed shawl", "phone call": "borrowed shawl", "red pin": None, "stopped clock": None}
+HAND = {"Baba Kale": "left", "Farid": "left", "Mrs D'Souza": "left", "Rukmini": "right"}
+assert [w for w in S if HAND[w] != HAND["Baba Kale"]] == [OUT["left"]]      # a hand may clear one person, not three
 ans = lambda cs: S - {OUT[C[c]] for c in cs if C[c]}
 assert ans(C) == {"Baba Kale"}; print("one answer with all nine clues")
 assert all(ans(set(C) - {c}) == {"Baba Kale"} for c in C); print("any one clue can be lost")
