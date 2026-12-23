@@ -3683,6 +3683,10 @@ msgstr ""
 msgid "How do you go in?"
 msgstr ""
 
+#: game/kv/play/kv_doorway.gd
+msgid "How many knocks? … The window. Now."
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "How much do you want to share?"
 msgstr ""
