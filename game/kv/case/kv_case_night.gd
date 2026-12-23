@@ -18,6 +18,7 @@ var judge := KvPractice.new()             ## alone. In a shared night `link` ans
 var link: KvLink                          ## the server that keeps this case (null = alone)
 var _waits := false                       ## for its answer
 var book := KvCaseBook.new()
+var seen_past := false                    ## tonight you held the watch to its end
 var say := KvSay.new()
 var round_ := KvRound.new()
 var holdup := KvHoldup.new()
@@ -83,6 +84,7 @@ func start(next: bool) -> void:
 	await book.open(next)
 	looked = {}
 	_watch = {}
+	seen_past = false
 	away = false
 	if next:
 		_talks = {}
@@ -216,6 +218,7 @@ func _do(o: Dictionary) -> void:
 ## Back from the past. Who looked away can hold the watch again.
 func came_back(saw: bool) -> void:
 	away = false
+	seen_past = seen_past or saw
 	if not saw:
 		say.line("Meera", tr("You looked away. Hold it again."), true, ["look_away", "watch"])
 		return

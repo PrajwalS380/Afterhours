@@ -8992,6 +8992,10 @@ msgid "Won %d / %d · KO %d"
 msgstr ""
 
 #: game/ui/settings_panel.gd
+msgid "Words in the story"
+msgstr ""
+
+#: game/ui/settings_panel.gd
 msgid "Words under icons"
 msgstr ""
 

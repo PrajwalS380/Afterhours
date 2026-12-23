@@ -5,7 +5,7 @@
 # Usage: police_net_smoke.sh [seconds]
 set -euo pipefail
 SECONDS_TO_PLAY="${1:-90}"
-PORT=7798
+PORT="${POLICE_PORT:-7798}"
 export GAME_SERVER_TOKEN="ci-police-$RANDOM"
 SERVER_LOG="$(mktemp)"; A_LOG="$(mktemp)"; B_LOG="$(mktemp)"
 
@@ -23,6 +23,7 @@ done
 wait %2 || true
 wait %3 || true
 grep -h "POLICE NET CLIENT" "$A_LOG" "$B_LOG"
+grep -q " FAIL$" "$A_LOG" "$B_LOG" && grep -h "POLICE NET TRACE" "$A_LOG" "$B_LOG" || true      # where everybody was, every 5 s
 grep -h "SERVER police" "$SERVER_LOG" || true
 for log in "$A_LOG" "$B_LOG" "$SERVER_LOG"; do tools/ci/check_log.sh "$log" | grep -v "^No script errors" || true; tools/ci/check_log.sh "$log" >/dev/null || { echo "::error::errors in $log"; exit 1; }; done
 grep -q "POLICE NET CLIENT Alpha PASS" "$A_LOG" || { echo "::error::phone Alpha failed"; exit 1; }

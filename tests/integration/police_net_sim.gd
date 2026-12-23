@@ -68,7 +68,16 @@ func _objective(b: PlayerBody) -> Dictionary:
 	return {"pos": s.global_position}
 
 
-func _physics_process(_dt: float) -> void:
+var _trace := 0.0
+
+
+func _physics_process(dt: float) -> void:
+	_trace += dt
+	if _trace >= 5.0 and _client.joined_ok and _client.suspect:
+		_trace = 0.0
+		var s := _client.suspect
+		print("POLICE NET TRACE %s %.0f s %s: me %s %s, suspect %s hands_up %s stunned %.1f cuffed %s led_by_me %s, %d corrections" % [_name, _client.time, _client.stage,
+			_client.me.global_position.snappedf(0.1), "seat %d" % _client.seat, s.global_position.snappedf(0.1), s.surrendered, s.stun_left, s.cuffed, s.escort == _client.me, _client.corrections])
 	if _client.joined_ok and _client.suspect and _client.suspect.is_restrained():
 		_saw_restrained = true
 
