@@ -12,20 +12,24 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from common import Refused                      # noqa: E402
+import changes as pass10                          # noqa: E402
 import frame as pass3                            # noqa: E402
 import layers as pass8                           # noqa: E402
 import openings as pass5                         # noqa: E402
-import plan as pass12                            # noqa: E402
+import person as pass9                           # noqa: E402
+import marks as pass12                           # noqa: E402
+import plan as pass1                            # noqa: E402
 import roof as pass6                             # noqa: E402
 import services as pass7                         # noqa: E402
 import stairs as pass4                           # noqa: E402
+import wear as pass11                            # noqa: E402
 
 
 def build(inp):
     """Every pass reads the one before. Its rules are asked right after it."""
-    p = pass12.plot(inp)
-    pass12.check_plot(p)
-    h = pass12.plan(inp, p)
+    p = pass1.plot(inp)
+    pass1.check_plot(p)
+    h = pass1.plan(inp, p)
     f = pass3.frame(inp, p, h)
     pass3.check_frame(p, f)
     s = pass4.stairs(p, h, pass6.is_flat(inp, p))
@@ -34,12 +38,22 @@ def build(inp):
     pass5.check_openings(p, h, f, o)
     r = pass6.roof(inp, p, h, f)
     pass6.check_roof(p, r)
-    pass12.check_plan(h)                         # last, because the way over the roof is one of the ways out
+    pass1.check_plan(h)                         # last, because the way over the roof is one of the ways out
     v = pass7.services(inp, p, h, f, o, r)
     pass7.check_services(p, f, o, v)
     l = pass8.layers(inp, p, h)
     pass8.check_layers(inp, l)
-    return dict(input=inp, plot=p, plan=h, frame=f, stairs=s, openings=o, roof=r, services=v, layers=l)
+    b = dict(input=inp, plot=p, plan=h, frame=f, stairs=s, openings=o, roof=r, services=v, layers=l)
+    b["person"] = pass9.person(inp, b)
+    pass9.check_person(inp, b, b["person"])
+    b["changes"] = pass10.changes(inp, b)
+    pass10.check_changes(inp, b, b["changes"])
+    b["wear"] = pass11.wear(inp, b)
+    b["traces"] = pass11.traces(inp, b)
+    pass11.check_wear(inp, b, b["wear"])
+    b["marks"] = pass12.marks(b)
+    pass12.check_marks(b, b["marks"])
+    return b
 
 
 def size(b):
@@ -59,9 +73,22 @@ def rooms(b):
     return [dict(id=r["id"], use=r["use"], why=r["why"], x=[round(r["x0"], 3), round(r["x1"], 3)], z=[round(-r["d1"], 3), round(-r["d0"], 3)], y=round(r["floor"] * b["plot"]["storey"], 3)) for r in b["plan"]["rooms"]]
 
 
+def people_told(b):
+    return [dict(id=q["id"], work=q["work"]) for q in b["person"]["people"]]
+
+
+def things_told(b):
+    """Every thing with its place, for the hands (contract 5) and for detectives: whose it is, why it is here, on what it lies."""
+    out = []
+    for t in b["person"]["things"]:
+        lo, hi = t["shape"].size()
+        out.append(dict(id=t["id"], what=t["what"], kind=t["kind"], room=t["room"], at=[round(v, 3) for v in t["at"]], turn=round(t["turn"], 3), size=[round(z - a, 3) for a, z in zip(lo, hi)], of=t["of"], why=t["why"], **({"on": t["on"]} if t["on"] else {}), **({"name": t["name"]} if "name" in t else {})))
+    return out + [dict(id="%s/trace/%d" % (b["input"]["id"], k + 1), what=t["what"], kind="trace", room=t["where"], at=[round(v, 3) for v in t["at"]], turn=round(t["turn"], 3), of=b["person"]["people"][0]["id"], why="work") for k, t in enumerate(b["traces"])]
+
+
 def show(b):
     for r in b["plan"]["rooms"]:
-        ways = pass12.ways_out(b["plan"], r["id"])
+        ways = pass1.ways_out(b["plan"], r["id"])
         print("%-12s %5.2f × %4.2f m  %-26s %s" % (r["id"], r["x1"] - r["x0"], r["d1"] - r["d0"], r["use"], " ".join("%s:%d" % w for w in sorted(ways.items(), key=lambda w: w[1]))))
     kinds = {}
     for s in b["frame"]["solids"]:
@@ -87,11 +114,10 @@ def main():
         if out:
             import blocks
             import draw
-            import marks
             out.mkdir(parents=True, exist_ok=True)
             blob, told = draw.glb(b)
             (out / (inp["id"] + ".glb")).write_bytes(blob)
-            (out / (inp["id"] + ".json")).write_text(json.dumps(dict(id=inp["id"], size=size(b), rooms=rooms(b), walk=blocks.walk(b), blocks=blocks.blocks(b), marks=marks.marks(b), lamps=pass7.lamps(b), coats=pass8.told(b["layers"]), broken=b["layers"]["broken"]), ensure_ascii=False, indent=1) + "\n", "utf-8")
+            (out / (inp["id"] + ".json")).write_text(json.dumps(dict(id=inp["id"], size=size(b), rooms=rooms(b), walk=blocks.walk(b), blocks=blocks.blocks(b), marks=b["marks"], people=people_told(b), changes=[dict(what=q["what"], year=q["year"], why=q["why"]) for q in b["changes"]], things=things_told(b), lamps=pass7.lamps(b), coats=pass8.told(b["layers"]), broken=b["layers"]["broken"]), ensure_ascii=False, indent=1) + "\n", "utf-8")
             print("HOUSE %s: %s" % (inp["id"], told))
     sys.exit(1 if bad else 0)
 

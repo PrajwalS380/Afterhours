@@ -13,6 +13,7 @@ var told := {}                           ## the JSON beside the shape: size, wal
 var triangles := 0
 var walls: ShaderMaterial               ## painted walls: every house has its own colours
 var bulbs: StandardMaterial3D
+var parts := {}                          ## house, wear, outside, and for each floor furniture_0, small_0 … A phone draws only some
 static var _made := {}
 
 
@@ -26,11 +27,16 @@ static func read(path: String) -> KvHouse:
 	var scene := doc.generate_scene(state)
 	h.add_child(scene)
 	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		h.parts[String(m.name)] = m
 		for i in m.mesh.get_surface_count():
 			var n := m.mesh.surface_get_material(i).resource_name
 			if n == "coats":
 				h.walls = _coats()
 				m.set_surface_override_material(i, h.walls)
+			elif n == "things":
+				m.set_surface_override_material(i, _things())
+			elif n == "wear":
+				m.set_surface_override_material(i, _wear())
 			elif n == "lamp_glass":
 				h.bulbs = _bulbs()
 				m.set_surface_override_material(i, h.bulbs)
@@ -41,6 +47,35 @@ static func read(path: String) -> KvHouse:
 	h._paint()
 	h.marks = KvMarks.from_json(h.told.marks)
 	return h
+
+
+## Draws only what somebody at `eye` (in the house's own metres) can see: the things of their floor, and small ones only within
+## `small` metres of the house. From the street you see into the ground floor and the first floor.
+func look_from(eye: Vector3, small := 14.0) -> void:
+	var s: Dictionary = told.size
+	var out := Vector2(maxf(maxf(-eye.x, eye.x - s.wide), 0.0), maxf(maxf(eye.z, -s.deep - eye.z), 0.0)).length()
+	var on := clampi(floori((eye.y + 0.2) / s.storey), 0, int(s.storeys) - 1)
+	for n: String in parts:
+		var fl := n.get_slice("_", 1).to_int() if "_" in n else -1
+		if fl >= 0:
+			var seen := fl == on if out == 0.0 else fl <= 1 and out < 30.0
+			(parts[n] as Node3D).visible = seen and (n.begins_with("furniture") or out < small)
+	if parts.has("wear"):
+		(parts.wear as Node3D).visible = out < 25.0
+
+
+## The most triangles that are drawn at once: the house, and the fullest floor.
+func most_triangles() -> int:
+	var by := {}
+	for n: String in parts:
+		var c := 0
+		for i in (parts[n] as MeshInstance3D).mesh.get_surface_count():
+			c += ((parts[n] as MeshInstance3D).mesh as ArrayMesh).surface_get_array_index_len(i) / 3
+		var fl := n.get_slice("_", 1) if "_" in n else ""
+		by[fl] = by.get(fl, 0) + c
+	var all: int = by.get("", 0)
+	by.erase("")
+	return all + (by.values().max() if by else 0)
 
 
 ## The house as plain blocks. `more`: the street and whatever lies around, so the first step has something in front of it.
@@ -110,6 +145,29 @@ static func _coats() -> ShaderMaterial:
 	_all_walls = _all_walls.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
 	_all_walls.append(weakref(m))
 	return m
+
+
+## Everything people own is one surface: its colours are in the corners.
+static func _things() -> ShaderMaterial:
+	if not _made.has("things"):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://game/kv/world/houses/kv_things.gdshader")
+		m.set_shader_parameter("wood_tex", KvSurfaces.material("teak_door").get_shader_parameter("colour_tex"))
+		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
+		KvFog.join(m)
+		_made["things"] = m
+	return _made["things"]
+
+
+## Damp, rust, soot and hands: laid over the walls, so it darkens whatever light falls there.
+static func _wear() -> ShaderMaterial:
+	if not _made.has("wear"):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://game/kv/world/houses/kv_wear.gdshader")
+		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
+		KvFog.join(m)
+		_made["wear"] = m
+	return _made["wear"]
 
 
 static func _bulbs() -> StandardMaterial3D:
