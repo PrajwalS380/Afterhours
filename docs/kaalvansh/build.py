@@ -3,7 +3,7 @@
 import html, json, pathlib, re, sys
 H = pathlib.Path(__file__).parent; B = H / "bible"; sys.path.insert(0, str(B))
 import content as c, levels
-PARTS = [("World and mysteries", 1), ("Living in it", 8), ("Nights and growing", 16), ("Looks, shop, events", 18), ("Screens, sound, picture", 23), ("Building it: technology", 27), ("Money, safety, law", 31), ("Proof and work", 34)]
+PARTS = [("World and mysteries", 1), ("Living in it", 8), ("Nights and growing", 16), ("Looks, shop, events", 18), ("Screens, sound, picture", 23), ("Building it: technology", 27), ("Money, safety, law", 31), ("Proof and work", 34), ("Written out in full, and teamwork", 41)]
 
 def inline(s):
     keep = []
@@ -23,7 +23,7 @@ def md(t):
         if l.startswith("```"):
             j = i + 1
             while not L[j].startswith("```"): j += 1
-            o.append(f"<pre>{html.escape(chr(10).join(L[i+1:j]))}</pre>"); i = j + 1; continue
+            x = chr(10).join(L[i+1:j]); o.append(f"<div class='scroll'>{x}</div>" if l == "```svg" else f"<pre>{html.escape(x)}</pre>"); i = j + 1; continue
         m = re.match(r"(#{1,4}) (.+)", l)
         if m: n = len(m[1]) + 1; o.append(f"<h{n}>{inline(m[2])}</h{n}>"); i += 1; continue
         if l.startswith("|"):
@@ -55,7 +55,7 @@ assert [len(set(c.PIECES[k])) for k in ("hour", "fake", "liar", "how", "why", "w
 data = dict(lands=[{"name": l["name"], "from": l["start"], "hour": l["hour"], "m": l["m"]} for l in lands], ideas=c.IDEAS, first=c.FIRST, care=c.CARE, pieces=c.PIECES)
 
 # chapter 5: launch levels in full, then all 720
-det = [x.split("|") for x in (B / "detail43.txt").read_text().strip().split("\n")]; assert len(det) == 43 and all(len(d) == 5 for d in det)
+det = [x.split("|") for x in (B / "detail.txt").read_text().strip().split("\n")]; assert len(det) == 103 and all(len(d) == 5 for d in det)
 flat = [(l, m) for l in lands for m in l["m"]]
 full, lst = [], []
 for n, d in enumerate(det, 1):

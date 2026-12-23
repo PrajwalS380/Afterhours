@@ -30,7 +30,7 @@
 | Check | Passes when |
 |---|---|
 | One answer | A solver given all the clues finds exactly one truth |
-| Not too easy | A solver given any 40% of the clues still has at least 3 answers |
+| Not too easy | Of all ways to have only 40% of the clues, at least two thirds still leave more than one answer |
 | No single point of failure | Removing any one clue leaves the answer reachable |
 | Lies can be caught | Each lie contradicts at least one clue the player can reach |
 | Reachable | Bots can reach each clue within the level's rules, weather and tide |

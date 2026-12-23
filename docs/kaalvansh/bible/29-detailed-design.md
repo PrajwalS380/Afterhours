@@ -32,7 +32,7 @@ mix(k):  repeat                       # "cycle walking": on average under 1.1 tu
 | Clue cut | Timeline | Clues with sense, place, text keys | 10 ms |
 | Lies | Personality | Changed lines, and what breaks them | 2 ms |
 | Solver | All clues | Number of possible truths | 50 ms |
-| Attack | Every clue removed in turn, 200 random 40% sets | Passed or not | 400 ms |
+| Attack | Every clue removed in turn, 200 random 40% sets, of which at least 134 must leave more than one answer | Passed or not | 400 ms |
 | Reach | Island map, weather seed | Every clue has a place that can be reached | 100 ms |
 | Words | Text keys, 4 languages | Checked sentences | 20 ms |
 
