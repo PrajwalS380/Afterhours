@@ -7,6 +7,8 @@ const THREE_17 := 27.0
 const START := Vector3(18.9, 12.4, -3.3)      ## your room, 3-A
 
 var lane := KvLane.new()
+var far := KvFar.new()
+var rain := KvRain.new()
 var walker := KvWalker.new()
 var folk := KvFolk.new()
 var case := KvCaseNight.new()
@@ -15,36 +17,65 @@ var moment := KvMoment.new()
 var past := KvPast.new()
 var steps := KvStepSound.new()
 var offers := KvOffers.new()
+var corner := KvCorner.new()
+var chase := KvChase.new()
+var edge := KvEdge.new()
+var heard := KvHeard.new()
 var _air: Environment
 var _moon: DirectionalLight3D
 var minute := 0.0
 var had_317 := false
+var _wet := 1.0
 var speed := 1.0                         ## 1 = a real minute for each minute
 
 
 func _ready() -> void:
 	name = "Night"
 	add_child(_sky())
+	lane.dressed = true
 	add_child(lane)
+	add_child(far)
+	rain.level = [KvRain.Level.LOW, KvRain.Level.MIDDLE, KvRain.Level.HIGH][clampi(Graphics.tier, 0, 2)]
+	rain.setup(lane.plan)
+	add_child(rain)
+	lane.dress.rain(0.75)
 	folk.people = KvLanePeople.all()
 	folk.ground = ground
 	folk.level = func(p: Vector3) -> float: return lane.plan.level(p.x, p.z)
 	add_child(folk)
 	walker.position = START
 	add_child(walker)
+	walker.ways = KvWays.of(lane.plan)
 	walker.place(START, -PI / 2)
 	case.lane = lane
 	case.folk = folk
 	case.walker = walker
 	add_child(case)
+	heard.eye = walker.eye
+	case.layer.add_child(heard)
 	add_child(sound)
 	steps.walker = walker
 	steps.folk = folk
 	steps.lane = lane
 	steps.sound = sound
+	steps.heard = heard
 	add_child(steps)
 	offers.night = self
 	add_child(offers)
+	corner.lane = lane
+	corner.walker = walker
+	corner.say = case.say
+	add_child(corner)
+	chase.night = self
+	add_child(chase)
+	edge.night = self
+	add_child(edge)
+	case.robbed.connect(func() -> void: chase.soon = 5.0)
+	walker.options = func() -> Array:
+		var o := case.options()
+		return o + corner.options() if case.page == null and not case.away else o
+	walker.air = {"temperature": 19.0, "wind": 1.0, "rain": 0.5}
+	walker.needs.blacked_out.connect(_faint)
 	moment.folk = folk
 	moment.walker = walker
 	moment.sound = sound
@@ -60,6 +91,7 @@ func _ready() -> void:
 			_sleep()
 		elif not moment.on:
 			minute = THREE_17
+			chase.stop("stopped")
 			moment.start())
 	add_child(moment)
 	past.walker = walker
@@ -78,16 +110,25 @@ func _ready() -> void:
 func _physics_process(dt: float) -> void:
 	if not moment.on and not past.on:        # that minute isn't on anybody's clock
 		var was := minute
-		minute = minf(minute + dt / 60.0 * speed, 40.0)
+		minute = minf(minute + dt / 60.0 * speed * (KvCorner.FAST if corner.sitting != "" else 1.0), 40.0)
 		if not had_317 and was < THREE_17 and minute >= THREE_17:
+			chase.stop("stopped")
 			moment.start()
 	folk.minute = minute
 
 
 func _process(dt: float) -> void:
+	offers.on = corner.sitting == "" and chase.state == "" and not edge.on
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
+	if absf(sound.rain - _wet) > 0.02:
+		_wet = move_toward(_wet, sound.rain, dt * (0.2 if sound.rain > _wet else 0.02))      # stone dries slowly
+		lane.dress.rain(0.75 * _wet)
+	_air.fog_density = lerpf(_air.fog_density, lerpf(0.018, 0.005, smoothstep(8.0, 15.0, walker.eye.global_position.y)), 1.0 - exp(-1.5 * dt))      # the haze lies in the lane, above it you see far
+	far.visible = not past.on
+	rain.visible = not past.on
+	rain.weather({"rain": 0.7 * sound.rain, "wind": 2.0, "wind_dir": 75.0, "fog": 0.9 / maxf(_air.fog_density, 0.001), "quiet_minute": moment.on})
 	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
 
 
@@ -104,13 +145,44 @@ func _sleep() -> void:
 	t.tween_callback(func() -> void:
 		minute = 0.0
 		had_317 = false
+		chase.new_night()
+		edge.new_night()
 		offers.director.start_night(randi())
-		walker.place(START, -PI / 2)
-		case.start(true))
+		var bed := corner.next_night()
+		if bed.is_empty():
+			walker.place(START, -PI / 2)
+		else:
+			walker.place(bed.at + Vector3(0, 0.03, 0), atan2(-bed.out.x, -bed.out.z))
+		case.start(true)
+		corner.woke())
 	t.tween_property(dark, "color:a", 0.0, 1.2)
 	t.tween_callback(func() -> void:
 		walker.screen.enabled = true
 		dark.queue_free())
+
+
+## Too cold for too long: dark, then the nearest dry place. Nothing is lost.
+func _faint() -> void:
+	chase.stop("stopped")
+	dark(1.0, func() -> void:
+		walker.needs.wake_up()
+		walker.place(corner.nearest(walker.body.global_position, START) + Vector3(0, 0.03, 0), -PI / 2))
+
+
+## Black for a moment, and `then` happens while nobody sees it.
+func dark(seconds: float, then: Callable) -> void:
+	var r := ColorRect.new()
+	r.color = Color(0, 0, 0, 0)
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	case.layer.add_child(r)
+	walker.screen.enabled = false
+	var t := create_tween()
+	t.tween_property(r, "color:a", 1.0, seconds)
+	t.tween_callback(then)
+	t.tween_property(r, "color:a", 0.0, seconds * 1.5)
+	t.tween_callback(func() -> void:
+		walker.screen.enabled = true
+		r.queue_free())
 
 
 ## A wet night: a little cold light from the clouds, warm lamps, haze that hides the far end. K-15 and K-16 replace it.
@@ -122,7 +194,7 @@ func _sky() -> Node3D:
 	e.background_color = Color(0.030, 0.045, 0.062)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.42, 0.56, 0.72)
-	e.ambient_light_energy = 0.34
+	e.ambient_light_energy = 0.55
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = 1.25
 	e.fog_enabled = true

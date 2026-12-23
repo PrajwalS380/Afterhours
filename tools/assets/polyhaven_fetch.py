@@ -19,6 +19,7 @@ OUT = os.path.join(ROOT, "game", "art", "third_party", "polyhaven")
 API = "https://api.polyhaven.com/files/"
 UA = {"User-Agent": "afterhours-asset-fetch/1.0"}
 SIZE_LIMIT = {"textures": 1024, "models": 512}   ## px, applied on import (D-1135)
+SMALL_MAPS = 512   ## px, relief and shine of material textures: nobody sees the difference on a phone (D-1711)
 TEX_MAPS = {"Diffuse": "diff", "nor_gl": "nor_gl", "Rough": "rough", "AO": "ao", "Metal": "metal"}   ## no displacement: nothing uses it
 
 
@@ -50,7 +51,8 @@ def import_params(path):
     parts = path.replace("\\", "/").split("/")
     for kind, px in SIZE_LIMIT.items():
         if kind in parts:
-            params["process/size_limit"] = str(px)
+            small = "_nor" in name or "_rough" in name or "_ao" in name or "_metal" in name
+            params["process/size_limit"] = str(min(px, SMALL_MAPS) if small else px)
     if "_nor" in name or "normal" in name:
         params["compress/normal_map"] = "1"
     elif "_rough" in name:

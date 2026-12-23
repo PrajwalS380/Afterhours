@@ -3,6 +3,7 @@ extends Node3D
 ##   … kv_house_render.tscn -- --in <dir with .glb> --out <dir> [--only N4] [--views street,back,cut,top,room,stairs]
 
 func _ready() -> void:
+	KvSurfaces.unpack = true
 	Graphics.set_process(false)
 	RenderingServer.render_loop_enabled = false            # one drawn picture for each view: much faster here
 	get_viewport().msaa_3d = Viewport.MSAA_2X

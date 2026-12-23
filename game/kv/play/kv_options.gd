@@ -2,7 +2,7 @@ class_name KvOptions
 extends RefCounted
 ## What the marks of the world (contract 1) and the people in it offer to the one big button.
 
-const VERBS := ["talk", "take", "open", "climb", "sit", "search", "light", "drink", "help", "watch"]
+const VERBS := ["talk", "take", "open", "climb", "jump", "sit", "search", "light", "drink", "help", "watch"]
 const SEARCH_WITH := {"hand": 0.6, "tool": 1.2, "key": 0.4, "sound": 1.0, "water": 1.0, "heat": 1.0}   ## s
 
 

@@ -135,7 +135,7 @@ void fragment() {
 	dry = mix(dry, dry * 0.5 + vec3(0.012, 0.01, 0.008), dirt);
 	vec3 soaked = dry * mix(vec3(1.0), dry / (max(max(dry.r, dry.g), dry.b) + 0.05), 0.25 * own_porous);   // wet colours are also fuller
 	ALBEDO = mix(dry, soaked * (1.0 - 0.5 * own_porous) * (1.0 - 0.12 * film), damp);
-	ALBEDO *= 1.0 - 0.35 * stand;
+	ALBEDO *= 1.0 - 0.5 * stand;
 	float rough = own_rough - tone * 0.25 - touched * 0.35;
 	rough = mix(rough, mix(rough, rough_wet, 0.35), damp);
 	rough = mix(rough, rough_wet, film);
@@ -162,7 +162,7 @@ void fragment() {
 	if (kv_shine > 0.01) {
 		vec3 up_view = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		vec3 tilt = normalize((INV_VIEW_MATRIX * vec4(up_view, 0.0)).xyz + vec3(slope.x, 0.0, -slope.y) * mix(0.5, 1.0, stand));
-		EMISSION += mirrored(place, normalize(CAMERA_POSITION_WORLD - place), tilt, mix(max(ROUGHNESS * 1.45, 0.30), 0.2, stand), mix(0.7, 1.0, stand)) * kv_shine;
+		EMISSION += mirrored(place, normalize(CAMERA_POSITION_WORLD - place), tilt, mix(max(ROUGHNESS * 1.45, 0.30), 0.2, stand), mix(0.66, 1.0, stand)) * kv_shine;
 	}
 #endif
 #ifdef KV_STORED

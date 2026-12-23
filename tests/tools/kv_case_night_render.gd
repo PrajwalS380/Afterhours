@@ -3,6 +3,7 @@ extends Node3D
 
 
 func _ready() -> void:
+	KvSurfaces.unpack = true
 	var a := OS.get_cmdline_user_args()
 	var out: String = a[a.find("--out") + 1]
 	var n := KvNight.new()

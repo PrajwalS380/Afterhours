@@ -8,9 +8,9 @@ const VIEWS := {
 	"down": [Vector3(66.0, 5.7, 0.4), Vector3(52.0, 3.6, 0.0), 62.0],
 	"drain": [Vector3(29.6, 3.75, 0.7), Vector3(28.3, 2.75, 1.42), 50.0],
 	"court": [Vector3(41.0, 5.1, -2.0), Vector3(48.0, 3.4, -7.5), 68.0],
+	"pump": [Vector3(47.0, 4.6, -3.2), Vector3(44.6, 3.6, -6.4), 60.0],
 	"above": [Vector3(30.0, 11.5, 0.2), Vector3(34.0, 3.2, -0.1), 60.0],
 }
-const SKINS := ["brick", "lime_wash", "brick", "damp_stained", "painted_brick"]
 
 var rain := KvRain.new()
 var wet := KvWet.new()
@@ -35,11 +35,15 @@ func _ready() -> void:
 	cam.current = true
 	_sky()
 	lane.solid = false
+	lane.dressed = true
+	KvSurfaces.unpack = true
 	add_child(lane)
 	rain.level = int(arg.call("--level", "1")) as KvRain.Level
 	rain.setup(lane.plan)
 	wet.setup(lane.plan, rain.lamps, rain.level)
-	_skins()
+	lane.dress.rain(0.0)
+	if not "--plain" in args:
+		wet.over(lane)
 	add_child(rain)
 	add_child(wet)
 	rain.set_process(false)
@@ -54,12 +58,11 @@ func _ready() -> void:
 	for minutes: String in arg.call("--minutes", "0,3,10").split(","):
 		var storm := {"rain": 0.0 if float(minutes) == 0.0 else 0.95, "wind": 3.0, "wind_dir": 75.0, "fog": 110.0}
 		rain.weather(storm)
-		wet.weather({"rain": 1.0})
+		wet.weather({"rain": 0.0 if float(minutes) == 0.0 else 1.0})
 		while now < float(minutes) * 60.0:
 			wet.step(1.0)
 			now += 1.0
-		for w: ShaderMaterial in lane.find_children("*", "MeshInstance3D", true, false).map(func(i: MeshInstance3D) -> Material: return i.material_override).filter(func(m: Material) -> bool: return m is ShaderMaterial and m.shader.resource_path == KvSurfaces.SHADER):
-			w.set_shader_parameter("wet", minf(wet.film, 0.8))
+		lane.dress.rain(minf(wet.film, 0.8))
 		for v: String in arg.call("--views", "street,drain,court").split(","):
 			cam.position = VIEWS[v][0]
 			cam.look_at(VIEWS[v][1])
@@ -72,16 +75,6 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png(dir.path_join("%s_%s.png" % [v, minutes]))
 			print("WET %s %s min: filled %.2f, film %.2f, draws %d" % [v, minutes, wet.filled, wet.film, 1 if wet._drain.visible else 0])
 	get_tree().quit()
-
-
-func _skins() -> void:
-	var n := 0
-	for i in lane.find_children("*", "MeshInstance3D", true, false):
-		if i.get_meta("group", "") == "ground":
-			i.material_override = KvSurfaces.material("slab", true) if "--plain" in OS.get_cmdline_user_args() else wet.ground("slab")
-		elif i.mesh is ArrayMesh:
-			i.material_override = KvSurfaces.material(SKINS[n % SKINS.size()], true)
-			n += 1
 
 
 func _person(at: Vector3) -> void:

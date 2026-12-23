@@ -4,7 +4,7 @@ extends Node3D
 ##   var wet := KvWet.new()
 ##   wet.setup(plan, rain.lamps, rain.level)      # the lamps of KvRain: {at, reach, light}
 ##   add_child(wet)
-##   street.material_override = wet.ground("slab")
+##   wet.over(lane)                               # a dressed KvLane: all its ground. Or wet.ground("slab") for one mesh
 ##   wet.weather(state)                           # contract 3, whenever it changes
 ##   wet.people([Vector3, …])                     # feet of those near the camera: they stand in the lamps' way
 ## It only draws, but it also answers: `deep(point)` for steps and shoes.
@@ -56,6 +56,21 @@ func ground(name_: String, lit := false) -> ShaderMaterial:
 		_grounds[key] = _give(m, "res://game/kv/world/surfaces/kv_surface_water%s.gdshader" % ("_lit" if lit else ""))
 		_tell()
 	return _grounds[key]
+
+
+## Puts water on all the ground of a dressed lane. Everything else about its materials stays.
+func over(lane: KvLane) -> void:
+	for i: MeshInstance3D in lane.find_children("*", "MeshInstance3D", true, false):
+		if i.get_meta("group", "") != "ground":
+			continue
+		for n in i.mesh.get_surface_count():
+			var was: ShaderMaterial = i.mesh.surface_get_material(n)
+			if was == null:
+				continue
+			if not _grounds.has(was):
+				_grounds[was] = _give(was.duplicate(), "res://game/kv/world/surfaces/kv_surface_water.gdshader")
+			i.mesh.surface_set_material(n, _grounds[was])
+	_tell()
 
 
 func _give(m: ShaderMaterial, shader: String) -> ShaderMaterial:

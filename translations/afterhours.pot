@@ -807,6 +807,10 @@ msgstr ""
 msgid "A trace leads to %s."
 msgstr ""
 
+#: game/kv/play/kv_chase.gd
+msgid "A whistle. Another one answers."
+msgstr ""
+
 #: game/hacking/hack_screen.gd
 msgid "ACCESS GRANTED"
 msgstr ""
@@ -1915,6 +1919,10 @@ msgstr ""
 msgid "Coins today %d / %d (%d left) · resets %d h"
 msgstr ""
 
+#: game/kv/play/kv_chase.gd
+msgid "Cold stone. Two minutes are gone."
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Colour mode"
 msgstr ""
@@ -2505,6 +2513,10 @@ msgstr ""
 
 #: game/ui/inventory_panel.gd
 msgid "Drop"
+msgstr ""
+
+#: game/kv/play/kv_corner.gd
+msgid "Dry. Nobody comes here. Yours tonight."
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
@@ -3121,6 +3133,10 @@ msgstr ""
 
 #: game/ui/social/business_screen.gd
 msgid "Go to work"
+msgstr ""
+
+#: game/kv/play/kv_chase.gd
+msgid "Go. I never saw you."
 msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd game/ui/social/fight_club_screen.gd
@@ -3765,6 +3781,10 @@ msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
 msgid "Joining…"
+msgstr ""
+
+#: game/kv/face/kv_signs.gd
+msgid "Jump"
 msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
@@ -7327,6 +7347,10 @@ msgstr ""
 msgid "Tell a friend where you're going, who you're meeting and when you'll be back."
 msgstr ""
 
+#: game/kv/play/kv_chase.gd
+msgid "Tell that to somebody else."
+msgstr ""
+
 #: game/modes/prison/escape_scene.gd
 msgid "Telling the city…"
 msgstr ""
@@ -7587,6 +7611,10 @@ msgstr ""
 msgid "The panel tripped the alarm!"
 msgstr ""
 
+#: game/kv/play/kv_chase.gd
+msgid "The paper."
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "The pins"
 msgstr ""
@@ -7711,6 +7739,10 @@ msgstr ""
 msgid "They run"
 msgstr ""
 
+#: game/kv/play/kv_chase.gd
+msgid "They want the paper. Up, quick!"
+msgstr ""
+
 #: game/ui/social/report_dialog.gd
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
 msgstr ""
@@ -7749,6 +7781,10 @@ msgstr ""
 
 #: game/business/raid_match.gd
 msgid "They've cleaned out the till."
+msgstr ""
+
+#: game/kv/play/kv_chase.gd
+msgid "They've lost you."
 msgstr ""
 
 #: game/business/raid_match.gd
@@ -8065,6 +8101,10 @@ msgstr ""
 
 #: game/ui/night_report_card.gd
 msgid "Turf moves %d · Clues %d · Heat changes %d"
+msgstr ""
+
+#: game/kv/play/kv_corner.gd
+msgid "Two nights. It's yours now."
 msgstr ""
 
 #: game/tutorial/docks_night.gd
@@ -8747,6 +8787,10 @@ msgstr ""
 msgid "You dropped it. Pick it back up."
 msgstr ""
 
+#: game/kv/play/kv_chase.gd
+msgid "You give it. You remember every word."
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "You got out with nothing."
 msgstr ""
@@ -8921,6 +8965,10 @@ msgstr ""
 
 #: game/modes/prison/escape_match.gd
 msgid "You're out. Sirens start somewhere behind you."
+msgstr ""
+
+#: game/kv/play/kv_chase.gd
+msgid "You're past them!"
 msgstr ""
 
 #: game/ui/tutorial_guide.gd

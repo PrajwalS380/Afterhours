@@ -14,11 +14,22 @@ var screen: KvScreen
 var who := "arjun"
 var facing := PI                         ## where the chest points (mesh forward); follows the way that is walked
 var needs := KvNeeds.new()
+var limbs := KvLimbs.new()
+var ways: KvWays:                        ## pipes, gaps and ledges of this place (null = none)
+	set(w):
+		ways = w
+		if body:
+			body.ways = w
 var air := {"temperature": 19.0, "wind": 0.0, "rain": 0.0}      ## the weather contract, written by the server
 var options := func() -> Array: return []        ## what can be done here: KvHand options
 var _was := Vector3.ZERO
 var _now := Vector3.ZERO
+var rest := false                        ## sitting: the thumb is read by whoever asked for it (KvCorner)
+var needs_speed := 1.0                   ## × the time for warmth and wet
 var _crouch := false
+var _leap := false
+var _way := {}                           ## what a jump would do here: offered by the big button
+var _way_in := 0.0
 var _tick := 0
 var _shown := Vector3.ZERO
 var _place := {"roof": 0.0, "walls": 0.0}
@@ -28,6 +39,7 @@ var _needs_in := 0.0
 func _ready() -> void:
 	body = PlayerScene.instantiate()
 	body.pace = KvPace.new()
+	body.ways = ways
 	add_child(body)
 	look = KvBody.new()
 	look.who = who
@@ -44,12 +56,16 @@ func _ready() -> void:
 		var layer := CanvasLayer.new()
 		add_child(layer)
 		layer.add_child(screen)
+	screen.hand.done.connect(func(o: Dictionary) -> void:
+		if o.id == "way":
+			leap())
 	screen.crouch_pressed.connect(func() -> void: _crouch = true)
 	needs.sign_wanted.connect(screen.tell)
 	place(global_position, 0.0)
 
 
 func place(at: Vector3, yaw: float) -> void:
+	body.stop_climbing()
 	body.global_position = at
 	body.velocity = Vector3.ZERO
 	eye.yaw = yaw
@@ -64,14 +80,17 @@ func _physics_process(dt: float) -> void:
 	var c := InputCommand.new()
 	_tick += 1
 	c.tick = _tick
-	c.move = screen.move
+	c.move = Vector2.ZERO if rest else screen.move
 	c.yaw = eye.yaw
 	c.pitch = eye.pitch
-	if screen.sprinting:
+	if screen.sprinting and not rest:
 		c.buttons |= InputCommand.Flag.SPRINT
 	if _crouch:
 		c.buttons |= InputCommand.Flag.CROUCH
 		_crouch = false
+	if _leap:
+		c.buttons |= InputCommand.Flag.JUMP
+		_leap = false
 	c.quantize()
 	_was = _now
 	body.apply_command(c, dt)
@@ -80,11 +99,11 @@ func _physics_process(dt: float) -> void:
 	if _needs_in <= 0.0:                     # twice a second is enough for warmth
 		_needs_in = 0.5
 		_place = _where()
-		needs.step(0.5, air, _place, clampf(body.horizontal_speed() / KvPace.SPRINT, 0.0, 1.0))
+		needs.step(0.5 * needs_speed, air, _place, clampf(body.horizontal_speed() / KvPace.SPRINT, 0.0, 1.0))
 		look.set_wet(needs.wet / 100.0)
 		screen.hand.slow = needs.job_time()
 		look.air_temperature = float(air.temperature) + 6.0 * float(_place.walls)
-	screen.hand.update(options.call(), body.global_position + Vector3.UP, -Basis(Vector3.UP, eye.yaw).z, dt)
+	screen.hand.update(options.call() + _ways(dt), body.global_position + Vector3.UP, -Basis(Vector3.UP, eye.yaw).z, dt)
 
 
 func _process(dt: float) -> void:
@@ -94,18 +113,49 @@ func _process(dt: float) -> void:
 	var at := _was.lerp(_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
 	var v := Vector3(body.velocity.x, 0, body.velocity.z)
 	var speed := v.length()
-	if eye.first_person or body.current_weapon() != null:
+	var held := limbs.facing(body)
+	if held != INF:
+		facing = rotate_toward(facing, held, dt * 9.0)
+		v = Vector3.ZERO
+		speed = 0.0
+	elif rest:
+		pass
+	elif eye.first_person or body.current_weapon() != null:
 		facing = eye.yaw + PI
 	elif speed > 0.25:                       # people turn into the way they go
 		facing = rotate_toward(facing, atan2(v.x, v.z), dt * lerpf(5.0, 9.0, clampf(speed / 3.0, 0.0, 1.0)))
 	look.crouch = move_toward(look.crouch, 1.0 if body.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
 	look.cold = move_toward(look.cold, needs.looks_cold(), dt * 0.5)
+	look.sit = move_toward(look.sit, 1.0 if rest else 0.0, dt * 1.6)
 	look.out_of_breath = 1.0 - body.pace.breath
+	limbs.update(body, look, at, dt)
 	look.move(dt, at, facing, v)
 	_shown = at
 	# Looking down, the neck bends and the eyes come forward over the chest.
 	var down := clampf(-eye.pitch, 0.0, 1.25)
-	eye.follow(at, look.bone_at("head") + Basis(Vector3.UP, facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down), look.crouch, 1.0 - body.pace.breath, dt, [body.get_rid()])
+	eye.follow(at, look.bone_at("head") + Basis(Vector3.UP, facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down), maxf(look.crouch, 1.4 * look.sit), 1.0 - body.pace.breath, dt, [body.get_rid()])
+
+
+## The button did it: the next command jumps or climbs.
+func leap() -> void:
+	_leap = true
+
+
+## A way over or down, looked for five times a second.
+func _ways(dt: float) -> Array:
+	if ways == null or rest or limbs.busy(body) or not body.is_on_floor():
+		_way = {}
+		return []
+	_way_in -= dt
+	if _way_in <= 0.0:
+		_way_in = 0.2
+		var fwd := Basis(Vector3.UP, eye.yaw) * Vector3.FORWARD
+		_way = ways.find(body, fwd)
+		if _way.is_empty():
+			var over := body.could_climb_over()
+			if over != Vector3.INF:
+				_way = {"what": "over", "at": over}
+	return [] if _way.is_empty() else [{"id": "way", "at": body.global_position + Vector3.UP + (Basis(Vector3.UP, eye.yaw) * Vector3.FORWARD) * 1.0, "reach": 1.7, "verb": "jump" if _way.what in ["jump", "drop"] else "climb"}]
 
 
 ## The real ground under a point: steps and kerbs first, then everything else.

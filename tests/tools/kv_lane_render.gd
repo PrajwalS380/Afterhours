@@ -17,6 +17,7 @@ const SHOTS := {
 
 
 func _ready() -> void:
+	KvSurfaces.unpack = true
 	var args := OS.get_cmdline_user_args()
 	var arg := func(n: String, d: String) -> String:
 		var i := args.find(n)

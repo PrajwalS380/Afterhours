@@ -73,6 +73,10 @@ var is_sprinting := false
 var _slide_left := 0.0               ## s of slide left (0 = not sliding)
 var _slide_dir := Vector3.ZERO
 var _mantle_path := PackedVector3Array()   ## climb path: start, up/over points, landing
+var ways: KvWays                     ## Kaalvansh: pipes, gaps, ledges (null = only what matches have)
+var way_now := ""                    ## which of them is being used: jump, drop, down, window (looks only)
+var _mantle_times := PackedFloat32Array()  ## s at each point of the path; empty = one speed all along
+var _then_ladder: Array = []         ## the ladder to hold when the path ends
 var _mantle_done := 0.0              ## m travelled along the climb path
 var _mantle_exit := Vector3.ZERO     ## velocity when the climb ends (vaults keep some speed)
 var seated := false                  ## sitting on a seat (DATE-002): any move or JUMP stands up
@@ -444,6 +448,13 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		return
 
 	var jump_now := (pressed & InputCommand.Flag.JUMP) != 0 and not downed_now
+	if ways and on_floor and stance != Stance.PRONE and not downed_now:
+		var fwd := Basis(Vector3.UP, cmd.yaw) * Vector3.FORWARD
+		if (jump_now and _take_way(ways.find(self, fwd))) or (is_sprinting and _take_way(ways.leap(self, fwd), 0.75)):
+			_mantle_tick(dt)
+			sync_hitboxes()
+			return
+		velocity = ways.hold_edge(self, velocity)
 	if jump_now and stance != Stance.PRONE and _try_mantle():
 		_mantle_tick(dt)
 		sync_hitboxes()
@@ -512,6 +523,7 @@ func take_hit(damage: float, _zone: String, from: Node, cause := "") -> bool:
 		_regen_left = 0.0
 	if after == Vitals.Life.DOWNED:
 		_mantle_path = PackedVector3Array()
+		_mantle_times = PackedFloat32Array()
 		_slide_left = 0.0
 		_apply_height(Tuning.DOWNED_HEIGHT)
 		stance = Stance.STAND
@@ -772,6 +784,7 @@ func respawn(at: Vector3) -> void:
 	stance = Stance.STAND
 	_slide_left = 0.0
 	_mantle_path = PackedVector3Array()
+	_mantle_times = PackedFloat32Array()
 	_apply_height(Tuning.STAND_HEIGHT)
 	for w in weapons:
 		w.ammo = w.data.mag_size
@@ -1506,8 +1519,8 @@ func _try_ladder() -> bool:
 	fwd.y = 0.0
 	fwd = fwd.normalized()
 	var feet := global_position
-	for n in get_tree().get_nodes_in_group(Ladder.GROUP):
-		var d: Array = (n as Ladder).data()
+	for n: Variant in ways.ladders if ways else get_tree().get_nodes_in_group(Ladder.GROUP):
+		var d: Array = n if ways else (n as Ladder).data()
 		var bottom: Vector3 = d[0]
 		var top: Vector3 = d[1]
 		var out: Vector3 = d[2]
@@ -1524,7 +1537,7 @@ func _try_ladder() -> bool:
 		is_ads = false
 		ads_amount = 0.0
 		velocity = Vector3.ZERO
-		var snap := bottom + out * (Tuning.RADIUS + Tuning.LADDER_GAP)
+		var snap := bottom + out * (radius() + Tuning.LADDER_GAP)
 		global_position = Vector3(snap.x, maxf(feet.y, bottom.y), snap.z)
 		return true
 	return false
@@ -1542,14 +1555,17 @@ func _ladder_tick(cmd: InputCommand, pressed: int, dt: float, downed_now: bool) 
 		return
 	var before := global_position
 	var p := before
-	p.y += clampf(cmd.move.y, -1.0, 1.0) * Tuning.CLIMB_SPEED * dt
+	p.y += clampf(cmd.move.y, -1.0, 1.0) * (KvWays.CLIMB[_ladder[3]] if _ladder.size() > 3 else Tuning.CLIMB_SPEED) * dt
 	if p.y >= top.y - 0.05:
 		# Step off onto the ledge with the climb-over path.
 		_ladder = []
-		var onto := top - out * (Tuning.RADIUS + 0.35)
+		var onto := top - out * (radius() + 0.35)
 		_mantle_path = PackedVector3Array([before, Vector3(before.x, top.y + 0.08, before.z), onto + Vector3(0, 0.02, 0)])
 		_mantle_done = 0.0
 		_mantle_exit = Vector3.ZERO
+		if ways:                               # hands first, then a knee: not faster than the climb was
+			_mantle_times = PackedFloat32Array([0.0, 0.15, 0.95])
+			way_now = "up"
 		velocity = Vector3.ZERO
 		_mantle_tick(dt)
 		return
@@ -1614,6 +1630,19 @@ func _capsule_fits(feet: Vector3, height: float) -> bool:
 
 # ---------------------------------------------------------------- vault & mantle (Step 1.8)
 
+## The edge a jump would climb over from here (for the button), INF = none. Changes nothing.
+func could_climb_over() -> Vector3:
+	var before := get_move_state()
+	var v := velocity
+	var was := replaying
+	replaying = true
+	var edge := _mantle_path[1] if _try_mantle() else Vector3.INF
+	replaying = was
+	set_move_state(before)
+	velocity = v
+	return edge
+
+
 ## Looks for a low wall, crate or ledge right in front (MANTLE_MIN–MANTLE_MAX high). Thick enough to stand
 ## on → climb onto it (mantle). Thin wall with room behind → go over it (vault). Sets up the climb path and
 ## returns true, or returns false (then JUMP does a normal jump). Only rays and shape checks: deterministic.
@@ -1667,6 +1696,7 @@ func _try_mantle() -> bool:
 		_mantle_exit = fwd * Tuning.WALK_SPEED * 0.6
 	_set_stance_forced(Stance.STAND)
 	_mantle_path = path
+	way_now = "over"
 	_mantle_done = 0.0
 	_slide_left = 0.0
 	is_sprinting = false
@@ -1677,8 +1707,46 @@ func _try_mantle() -> bool:
 	return true
 
 
+## Starts one of the ways of Kaalvansh. With `near`: only when its edge is that close (someone who runs leaps by themselves).
+func _take_way(w: Dictionary, near := INF) -> bool:
+	if w.is_empty() or Vector2(w.at.x - global_position.x, w.at.z - global_position.z).length() > near:
+		return false
+	_set_stance_forced(Stance.STAND)
+	_mantle_path = w.path
+	_mantle_times = w.times
+	_mantle_exit = w.exit
+	_then_ladder = w.ladder
+	_mantle_done = 0.0
+	_slide_left = 0.0
+	velocity = Vector3.ZERO
+	way_now = w.what
+	return true
+
+
+## Lets go of everything (before the body is put somewhere else).
+func stop_climbing() -> void:
+	_mantle_path = PackedVector3Array()
+	_mantle_times = PackedFloat32Array()
+	_then_ladder = []
+	_ladder = []
+
+
 ## Moves the body along the climb path (kinematic, collisions off until the end).
 func _mantle_tick(dt: float) -> void:
+	if not _mantle_times.is_empty():
+		_mantle_done += dt
+		var n := _mantle_times.size()
+		for i in range(1, n):
+			if _mantle_done < _mantle_times[i]:
+				global_position = _mantle_path[i - 1].lerp(_mantle_path[i], inverse_lerp(_mantle_times[i - 1], _mantle_times[i], _mantle_done))
+				return
+		global_position = _mantle_path[n - 1]
+		velocity = _mantle_exit
+		_ladder = _then_ladder
+		_then_ladder = []
+		_mantle_path = PackedVector3Array()
+		_mantle_times = PackedFloat32Array()
+		return
 	_mantle_done += Tuning.MANTLE_SPEED * dt
 	var left := _mantle_done
 	for i in range(1, _mantle_path.size()):
@@ -1707,7 +1775,7 @@ func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, along: Vector3) -> Di
 ## Everything about movement that carries from one tick to the next, besides position and velocity.
 ## Online prediction saves it per tick and puts it back before re-simulating (Step 1.7/1.8).
 func get_move_state() -> Array:
-	return [stance, _slide_left, _slide_dir, _mantle_path, _mantle_done, _mantle_exit, _prev_buttons, is_sprinting, _ladder, seated]
+	return [stance, _slide_left, _slide_dir, _mantle_path, _mantle_done, _mantle_exit, _prev_buttons, is_sprinting, _ladder, seated, _mantle_times, _then_ladder]
 
 
 func set_move_state(m: Array) -> void:
@@ -1721,6 +1789,8 @@ func set_move_state(m: Array) -> void:
 	is_sprinting = m[7]
 	_ladder = m[8] if m.size() > 8 else []
 	seated = m[9] if m.size() > 9 else false
+	_mantle_times = m[10] if m.size() > 10 else PackedFloat32Array()
+	_then_ladder = m[11] if m.size() > 11 else []
 
 
 func _apply_height(height: float) -> void:

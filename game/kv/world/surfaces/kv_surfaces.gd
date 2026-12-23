@@ -50,7 +50,11 @@ const LIST := {
 	"bakelite": {"words": "Bakelite", "metres": 0.4, "bands": 0, "porous": 0.0, "dry": 0.25, "wet": 0.08, "sound": "wood", "grain": "smooth", "tone": 0.2},
 }
 
+## Drawn, but no place in the app uses them yet, so the phone build leaves them out (46 MB, D-1729). Before you use one:
+## take its name away here and its pictures out of exclude_filter in export_presets.cfg. A test checks both.
+const WAITING := ["granite_sett", "painted_brick", "broken_edge", "damp_stained", "patched_cement", "teak_door", "beam_adze", "burnt_timber", "painted_steel", "cast_iron", "brass", "shutter_slats", "gun_steel", "wire_bundle", "enamel", "tarpaulin", "cotton", "jute", "leather", "mud", "patched_concrete", "moss", "window_old", "bottle", "newspaper", "poster_layers", "tyre", "bakelite"]
 static var _made := {}
+static var unpack := false               ## for picture tools without a graphics chip: same pictures, unpacked once (a chip does it by itself)
 
 
 ## The shared material of a surface. With `own`: a new one, to be changed for one thing only.
@@ -68,9 +72,9 @@ static func material(name_: String, by_place := false, own := false, lit := fals
 	m.shader = load(SHADER_GLASS if s.has("glass") else SHADER_LIT if lit else SHADER)
 	if s.has("glass"):
 		m.set_shader_parameter("glass", s.glass)
-	m.set_shader_parameter("colour_tex", load(DIR + name_ + "_colour.webp"))
-	m.set_shader_parameter("form_tex", load(DIR + name_ + "_form.webp"))
-	m.set_shader_parameter("grain_tex", load(DIR + "grain_%s.webp" % s.grain))
+	m.set_shader_parameter("colour_tex", _picture(DIR + name_ + "_colour.webp"))
+	m.set_shader_parameter("form_tex", _picture(DIR + name_ + "_form.webp"))
+	m.set_shader_parameter("grain_tex", _picture(DIR + "grain_%s.webp" % s.grain))
 	m.set_shader_parameter("metres", s.metres)
 	m.set_shader_parameter("bands", float(s.bands))
 	m.set_shader_parameter("turned", s.get("turned", false))
@@ -86,9 +90,21 @@ static func material(name_: String, by_place := false, own := false, lit := fals
 	return m
 
 
+static func _picture(path: String) -> Texture2D:
+	var t: Texture2D = load(path)
+	if not unpack or not t.get_image().is_compressed():
+		return t
+	if not _made.has(path):
+		var i := t.get_image()
+		i.decompress()
+		_made[path] = ImageTexture.create_from_image(i)
+	return _made[path]
+
+
 static func rain(wet: float) -> void:
-	for m: ShaderMaterial in _made.values():
-		m.set_shader_parameter("wet", wet)
+	for m: Variant in _made.values():
+		if m is ShaderMaterial:
+			m.set_shader_parameter("wet", wet)
 
 
 ## What feet, hands and bullets meet: contract 2.

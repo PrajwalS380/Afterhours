@@ -4,6 +4,10 @@
 # …except the heroes: how they import (no simplified copies, phone texture compression) is part of the art (D-1556)
 !game/art/characters/heroes/*.import
 !game/art/characters/people/*.import
+# …and the pictures of KAALVANSH, written by tools/kv/phone_pictures.py (D-1711)
+!game/kv/**/*.webp.import
+!game/kv/**/*.jpg.import
+!game/kv/**/*.png.import
 export_credentials.cfg
 # Build output
 build/

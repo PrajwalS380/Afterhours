@@ -142,3 +142,24 @@ func test_every_picture_is_packed_for_the_phone() -> void:
 		assert_eq(c.load(KvSurfaces.DIR + f), OK)
 		assert_eq(c.get_value("params", "compress/mode"), 2, f)
 		assert_eq(c.get_value("params", "mipmaps/generate"), true, f)
+
+
+## Pictures nobody uses yet stay out of the phone app; and nothing that is used is missing there (D-1729).
+func test_the_phone_app_has_what_it_uses() -> void:
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg").split("[preset.")
+	var phones := 0
+	for p in presets:
+		if not p.contains("platform=\"Android\""):
+			continue
+		phones += 1
+		var left_out := p.get_slice("exclude_filter=\"", 1).get_slice("\"", 0)
+		for name_: String in KvSurfaces.LIST:
+			assert_eq(left_out.contains("pictures/%s_*" % name_), name_ in KvSurfaces.WAITING, name_ + ": the list and the preset agree")
+	assert_eq(phones, 2)
+	var plan := KvLanePlan.make()
+	for b in plan.blocks:
+		var used: Array = KvLaneDress.THINGS.get(b.name, [])
+		if not used.is_empty():
+			assert_true(used[0] not in KvSurfaces.WAITING, "%s uses %s, which the phone doesn't have" % [b.name, used[0]])
+	for house: String in KvLaneDress.WALLS:
+		assert_true(KvLaneDress.WALLS[house][0] not in KvSurfaces.WAITING, house)

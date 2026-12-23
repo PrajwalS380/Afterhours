@@ -36,8 +36,8 @@ static func of(plan: KvLanePlan) -> KvGroundWater:
 
 ## What the feet of a century did to the stones, in metres. No stone is moved: only the water knows it.
 static func hollow(noise: FastNoiseLite, x: float, z: float) -> float:
-	var lane := 3.4 if absf(z) < KvLanePlan.HALF and x < 103.0 else 1.0       # more feet and wheels than in the courts
-	var h := noise.get_noise_2d(x * (0.8 if lane == 1.0 else 0.62), z * (1.0 if lane == 1.0 else 0.8)) * 0.034 * lane + noise.get_noise_2d(x * 3.1 + 90.0, z * 3.1) * 0.010
+	var lane := 3.4 if absf(z) < KvLanePlan.HALF and x < 103.0 else 2.2       # more feet and wheels than in the courts
+	var h := noise.get_noise_2d(x * (0.8 if lane < 3.0 else 0.62), z * (1.0 if lane < 3.0 else 0.8)) * 0.034 * lane + noise.get_noise_2d(x * 3.1 + 90.0, z * 3.1) * 0.010
 	for rut: float in [-0.62, 0.42]:                     # carts have one track: 1.04 m
 		var d := (z - rut - noise.get_noise_2d(x * 0.3, rut * 50.0) * 0.12) / 0.075
 		h -= 0.011 * exp(-d * d)

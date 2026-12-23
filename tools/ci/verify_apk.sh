@@ -10,6 +10,20 @@ MAX_MB="${MAX_APK_MB:-150}"
 BYTES="$(stat -c %s "$APK")"
 MB="$(awk -v b="$BYTES" 'BEGIN { printf "%.1f", b / 1048576 }')"
 echo "APK size: ${MB} MB (limit ${MAX_MB} MB)"
+# Where the megabytes go (stored size), so an overshoot explains itself.
+python3 - "$APK" <<'PY' || true
+import collections, sys, zipfile
+part, files = collections.Counter(), []
+for i in zipfile.ZipFile(sys.argv[1]).infolist():
+    n = i.filename
+    k = "engine and libraries" if n.startswith("lib/") else "game content" if n.startswith("assets/") else "android code" if n.endswith(".dex") else "android other"
+    part[k] += i.compress_size
+    files.append((i.compress_size, i.file_size, n))
+for k, v in part.most_common():
+    print(f"  {v / 1048576:7.1f} MB  {k}")
+for c, r, n in sorted(files, reverse=True)[:8]:
+    print(f"  {c / 1048576:7.1f} MB  {n} (unpacked {r / 1048576:.1f})")
+PY
 [[ -n "${GITHUB_STEP_SUMMARY:-}" ]] && echo "**APK size:** ${MB} MB of ${MAX_MB} MB" >> "$GITHUB_STEP_SUMMARY"
 (( BYTES <= MAX_MB * 1048576 )) || { echo "::error::APK is ${MB} MB, over the ${MAX_MB} MB limit (GFX-006)"; exit 1; }
 

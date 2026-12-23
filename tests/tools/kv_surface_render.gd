@@ -8,6 +8,7 @@ const STATES := {"dry": 0.0, "damp": 0.35, "wet": 0.75, "standing": 1.0}
 
 
 func _ready() -> void:
+	KvSurfaces.unpack = true
 	Graphics.set_process(false)
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	get_viewport().scaling_3d_scale = 1.0

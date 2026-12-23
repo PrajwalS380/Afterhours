@@ -12,7 +12,7 @@ uniform float lamp_power = 1.6;                                        // light_
 uniform vec4 people[6];                                                // x, z, height, 1 = somebody is there
 uniform bool walls = true;                                             // houses in the mirror. Off on weak phones
 uniform float half_lane = 1.6;
-uniform vec3 sky_glow : source_color = vec3(0.16, 0.2, 0.25);
+uniform vec3 sky_glow : source_color = vec3(0.20, 0.25, 0.31);
 varying float kv_shine;
 
 vec4 water_at(vec2 xz) {
@@ -122,5 +122,5 @@ vec3 mirrored(highp vec3 at, vec3 to_eye, vec3 up, float rough, float clean) {
 		}
 	}
 	vec3 around = mix(sky_glow, wall + sky_glow * 0.12, 1.0 - smoothstep(6.5, 9.5, high));
-	return (sum + around * back) * clean;
+	return sum * clean + around * back * clean * clean;
 }

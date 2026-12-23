@@ -7,14 +7,17 @@ extends Node3D
 const COLOURS := {"ground": Color(0.42, 0.43, 0.42), "neighbours": Color(0.25, 0.26, 0.28), "way": Color(0.95, 0.75, 0.3), "burnt": Color(0.4, 0.36, 0.34), "godown": Color(0.45, 0.5, 0.48)}
 const ENTER := Color(0.72, 0.6, 0.46)
 const FRONT := Color(0.46, 0.55, 0.62)
+## 0–7 are the corners of a block, each bottom and top.
+const FACES := [[1, 3, 5, 7], [6, 4, 2, 0], [0, 2, 3, 1], [2, 4, 5, 3], [4, 6, 7, 5], [6, 0, 1, 7]]
 const WARM := Color(1.0, 0.8, 0.5)
-
-const PIECE := 8                       ## metres of ground in one mesh: the engine gives each mesh only 8 lamps
+const PIECE := 24                      ## metres of ground in one mesh: the engine gives each mesh only 8 lamps
 
 var plan: KvLanePlan
 var marks: KvMarks
 var solid := true                      ## with bodies to walk on
 var lamps := true
+var dressed := false                   ## with real surfaces instead of grey
+var dress: KvLaneDress
 var lamp_nodes: Array[OmniLight3D] = []
 
 
@@ -24,6 +27,8 @@ func _ready() -> void:
 	marks = KvMarks.from_json(plan.marks)
 	for p in marks.problems:
 		push_error(p)
+	if dressed:
+		dress = KvLaneDress.new(self)
 	var groups := {}
 	for b in plan.blocks:
 		if not groups.has(b.group):
@@ -58,21 +63,22 @@ func _show(group: String, list: Array) -> void:
 				s.shape = box
 				s.position = (b.lo + b.hi) * 0.5
 			body.add_child(s)
+	add_child(body)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://game/kv/world/lane/kv_lane_grey.gdshader")
 	mat.set_shader_parameter("colour", COLOURS.get(group, ENTER if plan.plot(group).get("enter", false) else FRONT))
-	for x in range(-24, 136, PIECE) if group == "ground" else [0]:
+	for x in range(-24, 144, PIECE) if group == "ground" else [0]:
 		var part := list
 		if group == "ground":
 			part = list.map(func(b: KvLanePlan.Block) -> KvLanePlan.Block: return _cut(b, x, x + PIECE)).filter(func(b: KvLanePlan.Block) -> bool: return b != null)
 		if part.is_empty():
 			continue
 		var m := MeshInstance3D.new()
-		m.mesh = _mesh(part)
-		m.material_override = mat
 		m.set_meta("group", group)
+		m.mesh = dress.mesh(part) if dressed else _mesh(part)
+		if not dressed:
+			m.material_override = mat
 		body.add_child(m)
-	add_child(body)
 
 
 static func _mesh(list: Array) -> ArrayMesh:
@@ -80,8 +86,8 @@ static func _mesh(list: Array) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
 	for b: KvLanePlan.Block in list:
-		var c := b.corners()                          # 0–7: four corners, each bottom and top
-		for f: Array in [[1, 3, 5, 7], [6, 4, 2, 0], [0, 2, 3, 1], [2, 4, 5, 3], [4, 6, 7, 5], [6, 0, 1, 7]]:
+		var c := b.corners()
+		for f: Array in FACES:
 			for i: int in [0, 1, 2, 0, 2, 3]:
 				st.add_vertex(c[f[i]])
 	st.generate_normals()
@@ -103,6 +109,22 @@ static func _cut(b: KvLanePlan.Block, x0: float, x1: float) -> KvLanePlan.Block:
 	c.lo = Vector3(lo, b.bottom(lo, b.lo.z), b.lo.z)
 	c.hi = Vector3(hi, b.top(lo, b.lo.z), b.hi.z)
 	return c
+
+
+## Inside a house, below its roof? (The lane's own plan, not a ray: also right before the bodies are there.)
+func under_roof(p: Vector3) -> bool:
+	for h: Dictionary in plan.data.plots:
+		if p.x > h.x0 and p.x < h.x1 and p.y < h.roof + 0.1:
+			var deep := -p.z - KvLanePlan.HALF if h.side == "N" else p.z - KvLanePlan.HALF
+			if deep > 0.0 and deep < h.depth:
+				return true
+	for m: Dictionary in plan.marks:         # dry corners lie outside the houses
+		if m.mark.kind == "dry":
+			var gap := p - Vector3(m.at[0], m.at[1], m.at[2])
+			var out := Vector3(m.out[0], m.out[1], m.out[2])
+			if gap.y > -0.2 and gap.y < 2.15 and absf(gap.dot(out)) < m.mark.depth * 0.5 and absf(gap.dot(out.cross(Vector3.UP))) < m.mark.width * 0.5:
+				return true
+	return false
 
 
 ## Bodies slide up a stair on these, feet never see them.
@@ -167,7 +189,7 @@ func _lamps() -> void:
 		var o := OmniLight3D.new()
 		o.omni_range = l.reach
 		o.light_color = Color(0.6, 1.0, 0.8) if "reen" in l.what else WARM
-		o.light_energy = 1.6
+		o.light_energy = 2.6 if dressed else 1.6
 		o.position = Vector3(l.x, plan.street(l.x) + 3.0, -1.2 if l.side == "N" else 1.2)
 		add_child(o)
 		lamp_nodes.append(o)
