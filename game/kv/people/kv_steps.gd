@@ -215,7 +215,7 @@ func _choose(f: Foot, want: Vector3, facing: float) -> void:
 			continue
 		var a: Dictionary = ground.call(p + fw * ball)
 		var b: Dictionary = ground.call(p - fw * heel)
-		var n: Vector3 = g.n
+		var n: Vector3 = g.n if (g.n as Vector3).y > 0.1 else Vector3.UP      # a ray that began inside a wall has no normal
 		var tilt := -(n.x * fw.x + n.z * fw.z) / maxf(n.y, 0.3)
 		var miss := 0.0
 		for q: Array in [[a, ball], [b, -heel]]:

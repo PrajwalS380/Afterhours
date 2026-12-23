@@ -14,6 +14,7 @@ var minute := 0.0                        ## of the night, the server's clock
 var people := {}                         ## id → KvResident
 var max_near := MAX_NEAR
 var ground := func(p: Vector3) -> Dictionary: return {"y": p.y, "n": Vector3.UP}
+var level := func(_p: Vector3) -> float: return 0.0     ## about how high the floor is there, before anybody stood on it
 var still := false                       ## 3:17: everybody stands, except those the story moves
 var bodies := {}                         ## id → KvBody
 var _at := {}                            ## id → where the body is
@@ -64,6 +65,7 @@ func _embody(id: String) -> void:
 	add_child(b)
 	var w: Dictionary = people[id].where(minute)
 	var at := world(w.at)
+	at.y = level.call(at)
 	at.y = _y(at, at.y)
 	_at[id] = at
 	_yaw[id] = _toward(w, id)
@@ -83,7 +85,8 @@ func _move(id: String, dt: float, player: Vector3, wet: float) -> void:
 		if gap.length() < 0.02:
 			v = Vector3.ZERO
 		if gap.length() > 12.0:               # the clock jumped: be there, don't race there
-			was = Vector3(to.x, _y(to, was.y), to.z)
+			to.y = level.call(to)
+			was = Vector3(to.x, _y(to, to.y), to.z)
 			v = Vector3.ZERO
 		var yaw := _toward(w, id)
 		if v.length() > 0.2:

@@ -32,7 +32,7 @@ func test_everyone_can_walk_their_night() -> void:
 		var day: Array = r.data.day
 		assert_eq(day[0][0], 0, r.id + " starts at 0")
 		for i in range(1, day.size()):
-			var way := KvResident.path(day[i - 1][1], day[i][1])
+			var way := KvResident.path(day[i - 1][1], day[i][1], r.data.gates)
 			var far := 0.0
 			for k in way.size() - 1:
 				far += way[k].distance_to(way[k + 1])
@@ -53,7 +53,7 @@ func test_nobody_jumps_and_the_lane_lives() -> void:
 			if last.has(r.id):
 				assert_true((w.at as Vector2).distance_to(last[r.id]) < 2.4, "%s at %.2f" % [r.id, m])
 			last[r.id] = w.at
-			outside += 1 if absf((w.at as Vector2).y) < 2.5 else 0
+			outside += 1 if absf((w.at as Vector2).y) < 3.0 else 0      # in the lane, or behind an open front
 		assert_true(outside >= 2, "somebody to see in the lane at %.2f" % m)
 
 

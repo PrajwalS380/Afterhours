@@ -1,0 +1,83 @@
+{
+ "contract": "weather",
+ "version": 3,
+ "owner": "Lead writes once each server tick, Agent C only reads",
+ "state": {
+  "rain": {
+   "type": "float",
+   "min": 0,
+   "max": 1
+  },
+  "wind_dir": {
+   "type": "degrees",
+   "min": 0,
+   "max": 360
+  },
+  "wind": {
+   "type": "float",
+   "unit": "m/s",
+   "min": 0,
+   "max": 40
+  },
+  "fog": {
+   "type": "float",
+   "unit": "m",
+   "min": 12,
+   "max": 2000
+  },
+  "temperature": {
+   "type": "float",
+   "unit": "°C",
+   "min": -35,
+   "max": 48
+  },
+  "cloud": {
+   "type": "float",
+   "unit": "0 open, 1 closed",
+   "min": 0,
+   "max": 1
+  },
+  "moon": {
+   "type": "float",
+   "unit": "0 new, 1 full",
+   "min": 0,
+   "max": 1
+  },
+  "moon_dir": {
+   "type": "degrees",
+   "min": 0,
+   "max": 360
+  },
+  "flood": {
+   "type": "float",
+   "unit": "m above low tide",
+   "min": 0,
+   "max": 6
+  },
+  "tide": {
+   "type": "float",
+   "unit": "m above low tide",
+   "min": 0,
+   "max": 2.1
+  },
+  "lightning_tick": {
+   "type": "int"
+  },
+  "lightning_dir": {
+   "type": "degrees",
+   "min": 0,
+   "max": 360
+  },
+  "quiet_minute": {
+   "type": "bool"
+  }
+ },
+ "wet_cells": {
+  "size_m": 8,
+  "value": {
+   "type": "float",
+   "min": 0,
+   "max": 1
+  }
+ }
+}

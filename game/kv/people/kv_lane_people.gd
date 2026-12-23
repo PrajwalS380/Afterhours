@@ -5,26 +5,30 @@ extends RefCounted
 ## x = metres uphill, z = −(metres from the middle), y = the ground there.
 ## day: [minute they set out for it, place, what they do]. `body`: age, height (m), how heavy (0 thin … 1 heavy).
 
-const FARID_STALL := Vector2(16, 2.2)
-const TEA_WALL := Vector2(14.9, 2.0)     ## the bench along Crab Alley
-const TEA_CRATE := Vector2(15.3, 1.1)
-const TEA_STEP := Vector2(17.2, 1.4)
-const STAIR_HALL := Vector2(18.5, 3.4)
+const FARID_STALL := Vector2(19.6, 2.9)
+const TEA_WALL := Vector2(13.6, 2.3)     ## the bench along Crab Alley
+const TEA_CRATE := Vector2(22.2, 1.15)
+const TEA_STEP := Vector2(20.9, 1.3)
+const STAIR_HALL := Vector2(17.05, 3.2)
 const TAILOR := Vector2(30, 3.2)
-const CLINIC_BENCH := Vector2(35, 1.9)
+const CLINIC_BENCH := Vector2(35, 2.6)
 const CLINIC := Vector2(37, 3.6)
 const WATCH_STALL := Vector2(55, 2.6)
 const PUMP := Vector2(46, 5.0)
 const NETS := Vector2(10, 2.4)
 const FLOWERS := Vector2(23, -2.2)
 const PAWN := Vector2(33, -3.4)
-const PAWN_DOOR := Vector2(33, -1.9)
+const PAWN_DOOR := Vector2(32.5, -1.35)
 const RADIO := Vector2(54, -2.6)
-const MILL := Vector2(13, -2.6)
+const MILL := Vector2(11.6, -2.6)
 const CHAWL := Vector2(95, 2.4)
 const CARTS := Vector2(99, -3.6)
 const TRAM_STEPS := Vector2(104, -1.0)
 const WATER := Vector2(1.5, 0.6)
+
+## Which door belongs to which floor space: KvResident.path. From first_lane.json and the fronts of KvLanePlan.
+const GATES := [[0, 7, 1, 2.1], [7, 13, 1, 8.1], [14.2, 17.8, 1, 17.0], [17.8, 27, 1, 19.9], [27, 33, 1, 28.85], [33, 40, 1, 34.2], [52, 60, 1, 58.07],
+	[60, 69, 1, 62.0], [90, 103, 1, 96.3], [9, 18, -1, 10.8], [19.4, 28, -1, 23.6], [28, 37, -1, 32.5], [37, 47, -1, 39.6], [48.6, 59, -1, 53.3], [96, 103, -1, 99.6]]
 
 const CASH := ["Small change", "Purse"]
 
@@ -48,7 +52,7 @@ const ALL := [
 		"fear": "one street he won't name", "habits": ["Drums on whatever he leans on", "Looks at the sky before he says a price", "Parks facing out"],
 		"body": {"age": 41, "height": 1.75, "heavy": 0.35}, "pace": 1.35,
 		"bag": [["Driving gloves", 90, 12], ["Betel leaf in foil", 20, 1], ["Small change", 70, 8], ["A taxi meter's lead seal", 6, 0, true]],
-		"day": [[0, TRAM_STEPS, "wait"], [5, TEA_STEP, "drink"], [9, RADIO, "talk"], [14, TRAM_STEPS, "wait"], [24, Vector2(34.3, -1.6), "argue"], [29, Vector2(101, -3.4), "sit"], [36, Vector2(96.2, 2.0), "smoke"]]},
+		"day": [[0, TRAM_STEPS, "wait"], [5, TEA_STEP, "drink"], [9, RADIO, "talk"], [14, TRAM_STEPS, "wait"], [24, Vector2(34.9, -1.15), "argue"], [29, Vector2(101, -3.4), "sit"], [36, Vector2(96.2, 2.0), "smoke"]]},
 	{"id": "rukmini", "name": "Rukmini", "hand": "right", "home": "N4", "work": "N4", "friends": ["dsouza", "sen"], "enemy": "bharucha",
 		"fear": "a knock after midnight", "habits": ["Holds pins in her mouth", "Measures people with her eyes", "Folds every scrap"],
 		"body": {"age": 39, "height": 1.60, "heavy": 0.3},
@@ -88,5 +92,6 @@ static func all() -> Dictionary:
 	for p: Dictionary in ALL:
 		var d := p.duplicate(true)
 		d.bag = (p.bag as Array).map(func(t: Array) -> Dictionary: return {"name": t[0], "grams": t[1], "coins": t[2], "odd": t.size() > 3, "kind": "cash" if t[0] in CASH else "thing"})
+		d.gates = GATES
 		out[p.id] = KvResident.new(d)
 	return out

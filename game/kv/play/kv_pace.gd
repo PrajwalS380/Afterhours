@@ -3,6 +3,7 @@ extends RefCounted
 ## How fast people go on foot in Kaalvansh (chapter 14). PlayerBody asks this in apply_command, so the phone and the
 ## server follow the same numbers. The thumb decides: a little = creep, half = walk, all the way = jog, pulled further = sprint.
 
+const RADIUS := 0.26                    ## m, half of a person's width
 const STICK := [[0.0, 0.0], [0.25, 0.7], [0.45, 1.6], [0.65, 1.6], [1.0, 3.4]]        ## how far the stick is → m/s. Walking has room
 const SPRINT := 5.8
 const SPRINT_S := 9.0                    ## s of full sprint

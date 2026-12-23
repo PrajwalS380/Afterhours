@@ -291,6 +291,11 @@ func _leaning_out() -> bool:
 	return vehicle != null and absf(angle_difference(rotation.y, vehicle.global_rotation.y)) > 0.35
 
 
+## Half the body's width: real shoulders with a pace of their own (narrow stairs, doors of 90 cm), wider in old matches.
+func radius() -> float:
+	return KvPace.RADIUS if pace else Tuning.RADIUS
+
+
 # ---------------------------------------------------------------- the per-tick rule
 
 func apply_command(cmd: InputCommand, dt: float) -> void:
@@ -1395,7 +1400,7 @@ func _space_free(feet: Vector3) -> bool:
 		return true
 	var q := PhysicsShapeQueryParameters3D.new()
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.35
+	cap.radius = radius() + 0.03 if pace else 0.35
 	cap.height = 1.7
 	q.shape = cap
 	q.transform = Transform3D(Basis.IDENTITY, feet + Vector3(0, 0.95, 0))
@@ -1597,7 +1602,7 @@ func _has_headroom(height: float = Tuning.STAND_HEIGHT) -> bool:
 ## True if a body capsule of `height` with its feet at `feet` touches no world geometry.
 func _capsule_fits(feet: Vector3, height: float) -> bool:
 	var probe := CapsuleShape3D.new()
-	probe.radius = Tuning.RADIUS - 0.02
+	probe.radius = radius() - 0.02
 	probe.height = maxf(height - 0.04, probe.radius * 2.0)
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = probe
@@ -1720,7 +1725,7 @@ func set_move_state(m: Array) -> void:
 
 func _apply_height(height: float) -> void:
 	var capsule := _shape.shape as CapsuleShape3D
-	capsule.radius = Tuning.RADIUS
+	capsule.radius = radius()
 	capsule.height = maxf(height, Tuning.RADIUS * 2.0)
 	_shape.position = Vector3(0.0, capsule.height * 0.5, 0.0)   # origin stays at the feet
 	var k := height / Tuning.STAND_HEIGHT

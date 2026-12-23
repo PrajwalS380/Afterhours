@@ -4,6 +4,8 @@ extends RefCounted
 ## memories. No body: `where()` answers for any minute, so 1,400 of them can sleep in memory and be right when met.
 
 const PACE := 1.15                       ## m/s of somebody going to work
+const KEEP := 0.5                       ## m from the middle of the lane
+const INSIDE := 2.3                     ## m from the middle: one step behind a house front
 const MEMORIES := 20
 const GOSSIP_AFTER := 3.0                ## minutes until friends have heard
 const GOSSIP := 0.5
@@ -49,7 +51,7 @@ func _planned(minute: float) -> Dictionary:
 
 
 func _between(from: Vector2, to: Vector2, since: float, doing: String) -> Dictionary:
-	var way := path(from, to)
+	var way := path(from, to, data.get("gates", []))
 	var left := maxf(since, 0.0) * 60.0 * float(data.get("pace", PACE))
 	for i in way.size() - 1:
 		var part := way[i].distance_to(way[i + 1])
@@ -60,13 +62,33 @@ func _between(from: Vector2, to: Vector2, since: float, doing: String) -> Dictio
 
 
 ## In the lane nobody walks through houses: out to the street, along it, in again. (metres uphill, metres from the middle)
-static func path(from: Vector2, to: Vector2) -> PackedVector2Array:
+## `gates`: [from x, to x, side (1 north, −1 south), x of the door]. Whoever is in there comes and goes by that door.
+static func path(from: Vector2, to: Vector2, gates := []) -> PackedVector2Array:
 	if from.distance_to(to) < 0.01:
 		return PackedVector2Array([to])
-	if absf(from.x - to.x) < 1.5 and signf(from.y) == signf(to.y):
+	var g1 := _gate(from, gates)
+	var g2 := _gate(to, gates)
+	if g1 == g2 and (not g1.is_empty() or (absf(from.x - to.x) < 1.5 and signf(from.y) == signf(to.y))):
 		return PackedVector2Array([from, to])
-	var keep := 0.7 if to.x > from.x else -0.7         # everyone keeps left, so they don't walk through each other
-	return PackedVector2Array([from, Vector2(from.x, keep), Vector2(to.x, keep), to])
+	var x1: float = from.x if g1.is_empty() else float(g1[3])
+	var x2: float = to.x if g2.is_empty() else float(g2[3])
+	var keep := KEEP if x2 > x1 else -KEEP             # everyone keeps left, so they don't walk through each other
+	var way := PackedVector2Array([from])
+	if not g1.is_empty():
+		way.append(Vector2(x1, INSIDE * g1[2]))
+	way.append(Vector2(x1, keep))
+	way.append(Vector2(x2, keep))
+	if not g2.is_empty():
+		way.append(Vector2(x2, INSIDE * g2[2]))
+	way.append(to)
+	return way
+
+
+static func _gate(p: Vector2, gates: Array) -> Array:
+	for g: Array in gates:
+		if absf(p.y) > 1.6 and signf(p.y) == float(g[2]) and p.x >= g[0] and p.x <= g[1]:
+			return g
+	return []
 
 
 ## Something makes them leave: a shot, a flood, a promise to meet. The timetable takes over again by itself.

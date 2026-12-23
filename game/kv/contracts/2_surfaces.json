@@ -1,0 +1,179 @@
+{
+ "contract": "surfaces",
+ "version": 3,
+ "names": [
+  "stone",
+  "wet_stone",
+  "mud",
+  "tile",
+  "wood",
+  "loose_board",
+  "metal_sheet",
+  "grating",
+  "glass",
+  "cloth",
+  "rope",
+  "sand",
+  "snow",
+  "ice",
+  "water_ankle",
+  "water_knee",
+  "grass",
+  "salt"
+ ],
+ "note": "wet_stone is only for places that are always wet: the foot of the lane, drains, sea steps. Stone in rain is stone, with grip_wet",
+ "each": {
+  "step_db": {
+   "type": "float",
+   "unit": "dB",
+   "min": 15,
+   "max": 75
+  },
+  "grip_dry": {
+   "type": "float",
+   "min": 0,
+   "max": 1
+  },
+  "grip_wet": {
+   "type": "float",
+   "min": 0,
+   "max": 1
+  },
+  "prints": {
+   "type": "bool"
+  },
+  "stops_bullet": {
+   "type": "float",
+   "min": 0,
+   "max": 1
+  }
+ },
+ "values": {
+  "stone": {
+   "step_db": 38,
+   "grip_dry": 0.9,
+   "grip_wet": 0.7,
+   "prints": false,
+   "stops_bullet": 1
+  },
+  "wet_stone": {
+   "step_db": 41,
+   "grip_dry": 0.7,
+   "grip_wet": 0.62,
+   "prints": false,
+   "stops_bullet": 1
+  },
+  "mud": {
+   "step_db": 36,
+   "grip_dry": 0.6,
+   "grip_wet": 0.4,
+   "prints": true,
+   "stops_bullet": 0.6
+  },
+  "tile": {
+   "step_db": 40,
+   "grip_dry": 0.8,
+   "grip_wet": 0.45,
+   "prints": false,
+   "stops_bullet": 0.9
+  },
+  "wood": {
+   "step_db": 42,
+   "grip_dry": 0.85,
+   "grip_wet": 0.6,
+   "prints": false,
+   "stops_bullet": 0.35
+  },
+  "loose_board": {
+   "step_db": 55,
+   "grip_dry": 0.8,
+   "grip_wet": 0.6,
+   "prints": false,
+   "stops_bullet": 0.3
+  },
+  "metal_sheet": {
+   "step_db": 58,
+   "grip_dry": 0.7,
+   "grip_wet": 0.4,
+   "prints": false,
+   "stops_bullet": 0.15
+  },
+  "grating": {
+   "step_db": 56,
+   "grip_dry": 0.75,
+   "grip_wet": 0.5,
+   "prints": false,
+   "stops_bullet": 0.1
+  },
+  "glass": {
+   "step_db": 62,
+   "grip_dry": 0.5,
+   "grip_wet": 0.25,
+   "prints": false,
+   "stops_bullet": 0.02
+  },
+  "cloth": {
+   "step_db": 26,
+   "grip_dry": 0.8,
+   "grip_wet": 0.6,
+   "prints": false,
+   "stops_bullet": 0.05
+  },
+  "rope": {
+   "step_db": 24,
+   "grip_dry": 0.9,
+   "grip_wet": 0.65,
+   "prints": false,
+   "stops_bullet": 0.05
+  },
+  "sand": {
+   "step_db": 28,
+   "grip_dry": 0.6,
+   "grip_wet": 0.65,
+   "prints": true,
+   "stops_bullet": 0.8
+  },
+  "snow": {
+   "step_db": 27,
+   "grip_dry": 0.55,
+   "grip_wet": 0.5,
+   "prints": true,
+   "stops_bullet": 0.4
+  },
+  "ice": {
+   "step_db": 39,
+   "grip_dry": 0.18,
+   "grip_wet": 0.1,
+   "prints": false,
+   "stops_bullet": 0.5
+  },
+  "water_ankle": {
+   "step_db": 46,
+   "grip_dry": 0.7,
+   "grip_wet": 0.7,
+   "prints": false,
+   "stops_bullet": 0.3
+  },
+  "water_knee": {
+   "step_db": 52,
+   "grip_dry": 0.6,
+   "grip_wet": 0.6,
+   "prints": false,
+   "stops_bullet": 0.6
+  },
+  "grass": {
+   "step_db": 27,
+   "grip_dry": 0.75,
+   "grip_wet": 0.55,
+   "prints": true,
+   "stops_bullet": 0.1
+  },
+  "salt": {
+   "step_db": 33,
+   "grip_dry": 0.7,
+   "grip_wet": 0.4,
+   "prints": true,
+   "stops_bullet": 0.7
+  }
+ }
+}

@@ -63,7 +63,7 @@ func test_met_once_and_can_be_talked_to() -> void:
 	var met := []
 	f.met.connect(func(id: String) -> void: met.append(id))
 	for i in 60:
-		f.update(1.0 / 30, Vector3(16, 4, 0), Vector3(16, 2.8, -0.8))
+		f.update(1.0 / 30, Vector3(19.6, 4, 0), Vector3(19.6, 2.8, -1.5))
 	assert_eq(met.count("farid"), 1, "met once")
 	var o: Array = f.options().filter(func(x: Dictionary) -> bool: return x.id == "farid")
 	assert_eq(o[0].verb, "talk", "one button")
