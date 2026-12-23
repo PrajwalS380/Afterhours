@@ -26,6 +26,8 @@ const GREEN := Color(0.25, 1.0, 0.55)
 var fine := 1.0                          ## 1 normal, 0.6 for weak phones: fewer houses
 var haze := 0.00042: set = _set_haze     ## one number, for the fog rule
 var flash := 0.0: set = _set_flash
+var sea := SEA: set = _set_sea           ## metres above low tide. In a flood the harbour rises too (K-21); a hand lower than the lane's own water
+var _sea: MeshInstance3D
 var houses := 0
 var lamps := 0
 var _mats: Array[ShaderMaterial] = []
@@ -59,12 +61,14 @@ func _ready() -> void:
 	ball.radial_segments = 24
 	ball.rings = 12
 	_add(ball, "sky").set_shader_parameter("noise", pic)
-	var sea := PlaneMesh.new()
-	sea.size = Vector2(16000, 16000)
-	sea.subdivide_width = 40
-	sea.subdivide_depth = 40
-	sea.center_offset = Vector3(0, SEA, 0)
-	_add(sea, "sea").set_shader_parameter("noise", pic)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(16000, 16000)
+	plane.subdivide_width = 40
+	plane.subdivide_depth = 40
+	plane.center_offset = Vector3(0, SEA, 0)
+	_add(plane, "sea").set_shader_parameter("noise", pic)
+	_sea = get_child(-1)
+	_set_sea(sea)
 	_add(_city(), "city").set_shader_parameter("noise", pic)
 	_add(_lamps(), "lamps")
 	_bolt.visible = false
@@ -98,6 +102,12 @@ func _set_haze(v: float) -> void:
 	haze = v
 	for m in _mats:
 		m.set_shader_parameter("haze", v)
+
+
+func _set_sea(v: float) -> void:
+	sea = v
+	if _sea:
+		_sea.position.y = maxf(v - SEA - 0.12, 0.0)
 
 
 func _set_flash(v: float) -> void:

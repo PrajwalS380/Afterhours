@@ -211,7 +211,7 @@ thing.global_transform = palm * KvThings.grip("kettle").affine_inverse()      # 
 ```bash
 python3 tools/kv/house/make.py <inputs> --out /tmp/houses                                                   # writes all versions into one .glb
 godot --headless --path . res://tests/tools/kv_house_pack.tscn -- --in /tmp/houses --out <folder>           # one small .res for each piece
-python3 tools/kv/house/lane_try.py --out /tmp/lane                                                          # 14 trial houses for the grey lane
+python3 tools/kv/house/lane.py --out /tmp/lane                                                          # the 14 houses of the lane (K-12)
 … kv_lane_count.tscn -- --in <folder> --level weak|middle|strong                                            # counts what a phone draws (xvfb-run)
 … kv_versions_render.tscn -- --in <folder> --out <pictures> --only N4 --walk --level weak [--night]         # looks for jumps while walking
 python3 tools/kv/house/outline.py rukmini narrow frame row shed                                             # compares outlines from 48 sides

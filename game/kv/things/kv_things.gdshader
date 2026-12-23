@@ -32,9 +32,16 @@ float dice(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
+#ifdef KV_FLOAT
+#include "res://game/kv/water/kv_float.gdshaderinc"
+#endif
+
 void vertex() {
-	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	own = VERTEX;
+#ifdef KV_FLOAT
+	float_on(VERTEX, NORMAL, TANGENT, BINORMAL, CUSTOM0, CUSTOM1);
+#endif
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	own_facing = NORMAL;
 	facing = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	made = UV2;

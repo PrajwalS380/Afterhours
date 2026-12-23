@@ -1,5 +1,5 @@
 extends Node3D
-## Pictures of the lane at night with its people: -- --out <dir> [--tier 0..2] [--shots "x,z,height or 0 for the street,yaw,pitch,minute,name;…"]
+## Pictures of the lane at night with its people: -- --out <dir> [--tier 0..2] [--flood 3.2|after] [--shots "x,z,height or 0 for the street,yaw,pitch,minute,name;…"]
 
 
 func _ready() -> void:
@@ -11,6 +11,15 @@ func _ready() -> void:
 	var n := KvNight.new()
 	add_child(n)
 	Graphics.set_process(false)
+	if a.has("--flood"):                                 # metres above low tide, or "after" (K-21)
+		var flood := KvFlood.new()
+		flood.setup(n.lane.plan, n.wet, n.far, n.lane)
+		n.add_child(flood)
+		var how: String = a[a.find("--flood") + 1]
+		if how == "after":
+			flood.leave()
+		else:
+			flood.stand_at(float(how))
 	# [x, z, yaw, pitch, first person, minute, name]
 	var shots: Array = []
 	if a.has("--shots"):

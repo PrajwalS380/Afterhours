@@ -121,5 +121,8 @@ vec3 mirrored(highp vec3 at, vec3 to_eye, vec3 up, float rough, float clean) {
 		}
 	}
 	vec3 around = mix(sky_glow, wall + sky_glow * 0.12, 1.0 - smoothstep(6.5, 9.5, high));
+#ifdef KV_OPEN_SHED
+	around = mix(around, sky_glow, at.x < 9.4 ? smoothstep(0.2, 1.7, at.x < 0.0 ? abs(at.z) - at.x * 0.6 : at.z) : 0.0);      // no wall on the harbour's side: the mirror fades into the sky
+#endif
 	return sum * clean + around * back * clean * clean;
 }

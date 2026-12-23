@@ -12,7 +12,7 @@ uniform float now = 0.0;
 varying vec3 w;
 
 void vertex() {
-	w = VERTEX;
+	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {

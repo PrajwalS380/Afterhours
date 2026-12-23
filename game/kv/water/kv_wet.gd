@@ -40,7 +40,7 @@ func setup(plan: KvLanePlan, lamps_: Array) -> void:
 	_drain = MeshInstance3D.new()
 	_drain.name = "drain"
 	_drain.mesh = _drain_mesh(plan)
-	_drain.material_override = _give(ShaderMaterial.new(), "res://game/kv/water/kv_drain.gdshader")
+	_drain.material_override = give(ShaderMaterial.new(), "res://game/kv/water/kv_drain.gdshader")
 	_drain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_drain)
 	_tell()
@@ -51,7 +51,7 @@ func ground(name_: String, lit := false) -> ShaderMaterial:
 	var key := name_ + ("+" if lit else "")
 	if not _grounds.has(key):
 		var m := KvSurfaces.material(name_, true, true, lit)
-		_grounds[key] = _give(m, "res://game/kv/world/surfaces/kv_surface_water%s.gdshader" % ("_lit" if lit else ""))
+		_grounds[key] = give(m, "res://game/kv/world/surfaces/kv_surface_water%s.gdshader" % ("_lit" if lit else ""))
 		_tell()
 	return _grounds[key]
 
@@ -66,12 +66,13 @@ func over(lane: KvLane) -> void:
 			if was == null:
 				continue
 			if not _grounds.has(was):
-				_grounds[was] = _give(was.duplicate(), "res://game/kv/world/surfaces/kv_surface_water.gdshader")
+				_grounds[was] = give(was.duplicate(), "res://game/kv/world/surfaces/kv_surface_water.gdshader")
 			i.mesh.surface_set_material(n, _grounds[was])
 	_tell()
 
 
-func _give(m: ShaderMaterial, shader: String) -> ShaderMaterial:
+## The water's picture, its lamps and the people in its mirror for one more material. The flood asks for it too (K-21).
+func give(m: ShaderMaterial, shader: String) -> ShaderMaterial:
 	m.shader = load(shader)
 	m.set_shader_parameter("water_tex", _tex)
 	m.set_shader_parameter("water_from", FROM)
@@ -79,6 +80,10 @@ func _give(m: ShaderMaterial, shader: String) -> ShaderMaterial:
 	_all.append(m)
 	KvFog.join(m)
 	return m
+
+
+func forget(m: ShaderMaterial) -> void:
+	_all.erase(m)
 
 
 func weather(s: Dictionary) -> void:
