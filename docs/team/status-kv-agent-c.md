@@ -10,9 +10,10 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-04 Grey lane | in review, **waits for the Lead to walk it and sign the sizes** | `renders/K-04.webp`: 1,071 blocks, 169 marks of 12 kinds, 52 hiding places | Outlines: the houses are plain boxes, and several look alike. Nobody has played it yet, so nobody knows if it's fun |
 | K-05 First 9 surfaces | in review. **Open: photos to compare with, and the time on a phone** | `renders/K-05.webp`: 2 m, 30 cm, 3 cm, wet. 23 pictures of ours, 2.7 MB in all, none over 190 KB | Flaked paint has soft edges at 3 cm, where a real flake is sharp |
 | K-06 House maker | in review | `renders/K-06.webp`: Rukmini's house and four other houses, all from numbers. The real walker climbs all five | Too clean and too straight: every wall is bare brick, no plaster, dirt, pipes or wires. K-07 and K-08 add those |
-| K-14 Falling rain and dry places | in review. **Open: the time on a phone** | `renders/K-14.webp`, and two films of 20 s sent to the owner | The ground doesn't answer yet: no puddles, no lamp streaks on wet stone. That's K-15 |
+| K-14 Falling rain and dry places | in review. **Open: the time on a phone** | `renders/K-14.webp`, and two films of 20 s sent to the owner | Fine drops look alike from very near |
 | K-07 House maker: services, layers | in review | `renders/K-07.webp`: Rukmini's house, bare but with wires, water and paint | Wires go behind the concrete posts and beams, not round them. And everything is clean: no rust, damp or hand marks before pass 11 |
-| K-08 The other 28 surfaces | in review | `renders/K-08.webp`: all 28 in lamp light, four of them close, and Rukmini's house in its real surfaces | Not compared with real things yet: no photos. Things of 40 to 60 cm (brass, leather, bakelite) repeat if somebody covers a whole wall with them |
+| K-08 The other 28 surfaces | joined by the Lead | `renders/K-08.webp`: all 28 in lamp light, four of them close, and Rukmini's house in its real surfaces | Not compared with real things yet: no photos. Things of 40 to 60 cm (brass, leather, bakelite) repeat if somebody covers a whole wall with them |
+| K-15 Wet ground, puddles, drain, lamp streaks | in review. **Open: the time on a phone** | `renders/K-15.webp`: the same three places at 0, 3 and 10 minutes, below them Low, and the drain from near | Walls mirror as soft colour only, not with their windows and doors. In the courts puddles mirror just the sky |
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -90,6 +91,23 @@ KvStoredLight.dress(lamp, 450, 2700)   # an engine lamp that matches: lumen and 
 - Colours are shown as a camera set to 3,600 K sees them. Without that everything near bulbs turns orange.
 - **Chapter 52, question 2** (does it look right on wet stone at 1 m and at 20 m?): yes in both pictures, on our slow test machine. A phone must confirm it.
 - The real houses need the same four attributes on their mesh. They come when the lane gets its real houses and lamps (K-12, K-16).
+
+## K-15: how to use the wet ground
+```gdscript
+var wet := KvWet.new()
+wet.setup(lane.plan, rain.lamps)                # after rain.setup()
+add_child(wet)
+wet.over(lane)                                   # all ground of a dressed lane. Or wet.ground("slab") for one mesh
+wet.weather(state)                               # contract 3: rain, quiet_minute
+wet.people([feet, …])                            # up to six near you: they stand dark in the lamps' streaks
+wet.deep(feet)                                   # metres of water there, for steps and shoes
+```
+- Where water stands is worked out, not painted: hollows and two cart ruts in the ground, and every rain drop's way to the drain. 60 mm/h fills the hollows from 1.2 minutes on; 371 of 2,245 m² are under water after ten. Dry again 35 minutes after the rain.
+- The drain carries 72 litres a second at the harbour, as `lane.py` says, and stands 11.5 cm high there.
+- **After a change of the lane plan:** `godot --headless --path . res://tests/tools/kv_water_make.tscn`. A test fails until it's done.
+- Each lamp near you draws its own streak by calculation: no mirror picture, no second look at the scene. Water costs one draw (two allowed on Low). **The same on every phone:** with 4 lamps or without the walls in the mirror, people stand out up to 60% less on Low (measured in K-17). If it's too slow, it must get cheaper for all.
+- The ground of `KvLane` comes in pieces of 24 m now: the engine lights a mesh with 8 lamps at most.
+- Pictures: `res://tests/tools/kv_wet_render.tscn -- --out <dir> --views street,down,pump,drain --minutes 0,3,10 --people`.
 
 ## K-14: how to use the rain
 ```gdscript
@@ -199,4 +217,3 @@ KvSurfaces.sound("tin")                                         # "metal_sheet",
 **Not done yet, and why**
 - *Beside our own phone photos:* there are none. Wanted, in daylight on a cloudy day, straight on, with a coin: a brick wall, a peeling blue wall, a white-washed wall, stone paving, a kerb, a stone step, floor boards, wavy tin, rusted tin.
 - *Under 0.25 ms on the middle phone:* needs a phone.
-- Standing water is only a first version, K-15 makes the real puddles.
