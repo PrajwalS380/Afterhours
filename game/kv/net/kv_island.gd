@@ -18,6 +18,8 @@ const WAKE_S := 20.0
 const NIGHT := 40.0                      ## minutes
 const REACH := 3.2                       ## m from your body to a place you search
 const TALKS := 45.0                      ## m: people stop and turn on each phone a little differently
+const HINT_S := 60.0                     ## one hint a minute, so nobody can find a case by asking for hints
+const ABOUT := 1.8                       ## m: a hint says only about where
 const ASKS_EVERY := 10                   ## ticks between two searches or talks
 
 class Guest:
@@ -38,6 +40,7 @@ class Guest:
 	var bot := {}
 	var keeper: KvCaseKeeper               ## the player's case
 	var asked := -1000
+	var hinted := -INF                     ## s
 	var had := {}                          ## numbers of the cases they have seen
 
 var lane := KvLane.new()
@@ -197,6 +200,8 @@ func fresh(g: Guest) -> int:
 func case(g: Guest, what: String, p: Dictionary) -> Dictionary:
 	if what == "ask":
 		return g.keeper.ask(str(p.get("name", "")), p.get("payload") if p.get("payload") is Dictionary else {})
+	if what == "hint":
+		return hint(g, str(p.get("what", "")))
 	if tick - g.asked < ASKS_EVERY:
 		return {}
 	g.asked = tick
@@ -214,6 +219,41 @@ func case(g: Guest, what: String, p: Dictionary) -> Dictionary:
 				return {}
 			return g.keeper.talk(who) if what == "talk" else g.keeper.note(who)
 	return {}
+
+
+## The hidden director of a phone wants a noise where a clue lies, or somebody who comes with a word. {} = not now.
+func hint(g: Guest, what: String) -> Dictionary:
+	var now := tick / float(Engine.physics_ticks_per_second)
+	if now - g.hinted < HINT_S or what not in ["clatter", "lamp", "visitor"]:
+		return {}
+	var me := g.body.global_position
+	var best := {}
+	var near := INF
+	if what == "visitor":
+		if absf(me.z) > 1.4 or absf(me.y - lane.plan.street(me.x)) > 0.7:
+			return {}
+		for id: String in g.keeper.told_by.values():
+			var at: Vector2 = people[id].where(minute).at
+			var far := Vector2(at.x - me.x, -at.y - me.z).length()
+			if far > 12.0 and far < 45.0 and far < near:
+				near = far
+				best = {"who": id}
+	else:
+		for at: Vector3 in g.keeper.where.values():
+			var far := at.distance_to(me)
+			if far >= KvOffers.NEAR and far < near and not _looks_at(g, at):
+				near = far
+				var a := randf() * TAU
+				best = {"at": at + Vector3(cos(a), 0, sin(a)) * randf_range(0.6, ABOUT)}
+	if not best.is_empty():
+		g.hinted = now
+	return best
+
+
+func _looks_at(g: Guest, at: Vector3) -> bool:
+	var eye := g.body.global_position + Vector3.UP * 1.6
+	var ahead := Basis(Vector3.UP, g.last.yaw) * Vector3.FORWARD
+	return ahead.dot((at - eye).normalized()) > 0.3 and KvCaseNight.open_way(get_world_3d().direct_space_state, eye, at)
 
 
 func reaches(g: Guest, at: Vector3) -> bool:

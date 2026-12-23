@@ -146,3 +146,59 @@ func test_no_two_players_have_the_same_case_and_a_cut_line_is_said() -> void:
 	assert_true("answer" in c.say.text and not c.looked.has("spot/x") and not c._waits, "say it, and it can be tried again")
 	p[0].free()
 	i.free()
+
+
+func test_hints_come_from_the_server_and_say_only_about_where() -> void:
+	var p: Array = await _pair()
+	var n: KvNight = p[0]
+	var i: KvIsland = p[1]
+	var g: KvIsland.Guest = p[2].g
+	n.offers.on = false
+	g.body.global_position = Vector3(40, i.lane.plan.street(40) + 0.05, 0)
+	assert_eq(i.hint(g, "all of them"), {}, "only what the director knows")
+	var h := i.hint(g, "clatter")
+	assert_true(h.at is Vector3 and h.at.distance_to(g.body.global_position) > KvOffers.NEAR - KvIsland.ABOUT, "a noise somewhere")
+	var gap := INF
+	for at: Vector3 in g.keeper.where.values():
+		gap = minf(gap, at.distance_to(h.at))
+	assert_true(gap > KvCaseKeeper.NEAR and gap <= KvIsland.ABOUT + 0.01, "about there, not exactly: %.2f" % gap)
+	assert_eq(i.hint(g, "clatter"), {}, "not twice in a minute")
+	i.tick += int(61 * Engine.physics_ticks_per_second)
+	g.keeper.told_by = {"c5": "farid"}
+	var came := 0
+	for x in range(4, 116, 4):
+		g.hinted = -INF
+		g.body.global_position = Vector3(x, i.lane.plan.street(x) + 0.05, 0)
+		var v := i.hint(g, "visitor")
+		came += int(v.get("who", "") == "farid")
+	assert_true(came > 2, "somebody who knows something would come: from %d places" % came)
+	g.keeper.where = {}
+	g.keeper.told_by = {}
+	g.hinted = -INF
+	assert_eq(i.hint(g, "clatter"), {}, "nothing left to point at")
+	n.free()
+	i.free()
+
+
+func test_the_phone_carries_a_hint_out_and_pays_nothing_for_none() -> void:
+	var p: Array = await _pair()
+	var n: KvNight = p[0]
+	var g: KvIsland.Guest = p[2].g
+	var o := n.offers
+	o.on = false
+	n.walker.body.global_position = Vector3(40, n.lane.plan.street(40) + 0.05, 0)
+	assert_true("clatter" in o.possible() and "visitor" in o.possible())
+	g.keeper.where = {"c1": n.walker.body.global_position + Vector3(14, 1.5, 0), "c2": n.walker.body.global_position + Vector3(-14, 1.5, 0)}
+	n.walker.eye.look_at(n.walker.eye.global_position + Vector3(1, 0, 0))
+	g.last.yaw = -PI / 2
+	await o.offer("clatter")
+	assert_eq(o.doing.get("what", ""), "clatter", "a tin falls")
+	assert_true(o.doing.at.x < n.walker.body.global_position.x, "behind you, never where you look")
+	assert_false("clatter" in o.possible(), "then a minute of rest")
+	o.doing = {}
+	o.director.budget = 10
+	o.director.log_ = [{"what": "lamp"}]
+	await o.offer("lamp")
+	assert_true(o.doing.is_empty() and o.director.budget == 11, "the server had nothing: the point comes back")
+	n.free()
+	p[1].free()

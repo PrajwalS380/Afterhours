@@ -101,6 +101,17 @@ func second(minute: float, t: float, danger: float, can: Array) -> String:
 	return _note(pick, why, minute, t)
 
 
+## The last offer couldn't be carried out: it costs nothing, and the next try comes after the usual gap.
+func missed() -> void:
+	if log_.is_empty() or not OFFERS.has(log_.back().what):
+		return
+	var what: String = log_.pop_back().what
+	budget += int(OFFERS[what].cost)
+	_used.erase(what)
+	_waiting = false
+	_dull = DULL_S - GAP_S
+
+
 func _choose(can: Array) -> String:
 	var last_feeling: String = OFFERS[log_.back().what].feeling if not log_.is_empty() and OFFERS.has(log_.back().what) else ""
 	var best := ""
