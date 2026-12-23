@@ -23,6 +23,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-21 Flood | in review. **Open: the time on a phone** | `renders/K-21.webp`: before, at 3.2 m, after, and at 3.2 m on Low | People don't know about the water yet: they walk through it as if it were a dry street, and floating things pass through your legs |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
+| K-18 Roofs and godown | in review. **Open: the time on a phone** | `renders/K-18.webp`: plank, dry corner and the lodging house's roof, before and after; the first look over the edge; tank, ladder, pipe | The dry corner is dark: nobody has lit the lantern yet. Aerials and wires don't move in the wind |
 | K-23 First machines | in review. **Open: time on a phone, black shapes shown to 10 players, a real driver, sitting inside (needs the Lead's seated body)** | `renders/K-23.webp`: tram at the stop from two sides and from the steps, both guns wet and hot, a real hand, bicycle, hand cart, inside the tram, carts in the lane, two black shapes | Nobody drives or rides the tram. The thumbs of most hands stay about 1 cm off the steel. Houses across the tram street are plain walls |
 
 ## How to use it (for the Lead)
@@ -301,6 +302,28 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 - `line/tram` puts out the two lamps at the steps. The tram and its own lamps don't stop yet: say if they shall.
 - **Found on the way:** Godot 4.5.1 can hang for ever when it closes within about 25 drawn frames after lamps shine on new materials (measured: 25 frames hang, 50 don't, five times out of five at 42 m; also after the whole night is freed). I couldn't find the cause inside the engine. `kv_night_render` now draws 60 small frames first. If the game ever closes itself right after a place appears, do the same. Not tried on a phone.
 - The buzz of the tube and the crackle of the weld are sounds, so they're yours. `lane.lights.level(id)` says if a lamp burns.
+
+## K-18: how to use the roofs
+`lane.roofs` is a `KvRoofs` (only in the dressed lane). All of it is built in code while loading: no file, no picture.
+
+| What | How |
+|---|---|
+| The plank from N5 to S4 | two boards that go down 3 cm under a person in the middle and nearly nothing at the ends. Its body goes down with it, so feet stay on it. It bends for whoever `lane.room.feet` names; set `lane.roofs.feet` for more people. `lane.roofs.sag` (m) can make it creak |
+| Pipes and ladders | where the plan's holds are. Rungs 28 cm apart, as before |
+| Aerials | 20 on 12 roofs, six of them on the lodging house, one with a kite that nobody got down |
+| Water tank | 20 pressed plates, bolted; a float outside shows how full it is; the tap is on the plan's mark |
+| Your dry corner | tin on bamboo, boards to the west, mat, blanket, crate, lantern (not lit), stove, kettle, water can |
+| The edge | a low stone rim, iron stumps of an old rail, the rope of the plan's mark, a beam with a wheel over the lane |
+
+- No block of the plan was moved. `water tank`, `tin cover`, `side board`, `mat`, `plank`, `gangway` and its rail are drawn here now, in the same size.
+- The new things have no bodies: aerials and small things stand at least 50 cm off the way, but somebody who walks into a corner goes through a pole.
+- Cost: 4 draws at most, 1 to 2 from the lane. The old rungs were one draw each, so the lane costs up to 118 draws fewer than after K-16.
+- `KvBuild` makes shapes in code (turned things, boxes, rods, tin). The lamps of K-16 use it too now. **It also mended a mistake of K-16:** round lamp shades were built inside out. A test looks for that now.
+
+**Asks for the Lead (K-18):**
+- A light for the dry corner when the story gets there: `lantern` stands on the crate at (90.45, 15.87, 12.06).
+- Online, each phone bends the plank by itself. The server's plank stays flat: 3 cm, under the 5 cm at which `KvLink` corrects.
+- The creak of the plank and the hum of wet aerials are sounds, so they're yours.
 
 ## K-23: how to use the machines
 `KvMachine` is anything with moving parts, `KvTram` the tram, `KvTramLine` its line. The lane already owns the line and the things that stand about.

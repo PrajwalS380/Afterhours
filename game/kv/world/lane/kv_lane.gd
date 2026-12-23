@@ -24,6 +24,7 @@ var line: KvTramLine                   ## only when dressed. Give it the night's
 var machines: Array[KvMachine] = []    ## what stands about: hand carts, bicycles
 var houses := {}                       ## id → KvHouse, when dressed: what you see of it. Bodies touch the plan's blocks
 var room: KvRoom                       ## 3-A, when dressed
+var roofs: KvRoofs                     ## aerials, pipes, ladders, the plank, your dry corner, when dressed (K-18)
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
 var _house_lamps: Array[OmniLight3D] = []
 var bulb := 1.0                        ## 0…1: how much power the bulbs of the house you're in get
@@ -56,8 +57,13 @@ func _ready() -> void:
 		_picture_level(Graphics.tier)
 		Graphics.tier_changed.connect(_picture_level)
 		look_from(Vector3(0, 4, 0))
-	for h in plan.holds:
-		_hold(h)
+	if dressed:
+		roofs = KvRoofs.new()
+		roofs.setup(self)
+		add_child(roofs)
+	else:
+		for h in plan.holds:
+			_hold(h)
 	if solid:
 		_ramps()
 	if lamps:
@@ -115,7 +121,7 @@ func _made(list: Array) -> Array:
 	var out := []
 	var gap := KvTramLine.opening()
 	for b: KvLanePlan.Block in list:
-		if b.name == "hand cart":
+		if b.name == "hand cart" or b.name in KvRoofs.STANDS_IN:
 			continue
 		if b.name == "tram street end":
 			out.append(_cut(b, -INF, gap.x))
@@ -196,6 +202,8 @@ func look_from(eye: Vector3) -> void:
 		if out < least - (0.0 if id == _lit else 0.4):     # it doesn't go to and fro between two houses
 			least = out
 			near = id
+	if roofs:
+		roofs.look_from(eye)
 	if lamps:
 		_light_house(near)
 

@@ -233,8 +233,8 @@ func test_one_draw_for_the_lamps_and_one_for_what_they_paint() -> void:
 	var look := _lane.lights.look
 	assert_eq(look.things.mesh.get_surface_count(), 1)
 	assert_eq(look.pools.mesh.get_surface_count(), 1)
-	var n: int = look.things.mesh.surface_get_array_len(0) / 3
+	var n: int = look.things.mesh.surface_get_array_index_len(0) / 3
 	assert_true(n < 12000, "%d triangles of lamps" % n)
-	assert_true(look.pools.mesh.surface_get_array_len(0) / 3 < 1500)
-	print("  lamps: %d triangles, pools: %d" % [n, look.pools.mesh.surface_get_array_len(0) / 3])
+	assert_true(look.pools.mesh.surface_get_array_index_len(0) / 3 < 1500)
+	print("  lamps: %d triangles, pools: %d" % [n, look.pools.mesh.surface_get_array_index_len(0) / 3])
 	_close()
