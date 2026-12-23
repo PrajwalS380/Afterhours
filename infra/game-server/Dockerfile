@@ -5,7 +5,8 @@
 # Official Debian image via AWS's public mirror of Docker official images (no Docker Hub pull limits, T-15).
 # debian-slim: glibc + a shell. (Distroless was tried: Godot runs a shell helper at startup and logs an
 # error without one.) The server runs as the unprivileged "nobody" user.
-FROM public.ecr.aws/docker/library/debian:bookworm-slim
+ARG BASE=public.ecr.aws/docker/library/debian:bookworm-slim
+FROM ${BASE}
 
 ARG TARGETARCH
 COPY --chmod=0555 afterhours_server.${TARGETARCH} /app/afterhours_server

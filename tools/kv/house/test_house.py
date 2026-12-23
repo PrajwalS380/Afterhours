@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every rule of passes 1 to 8 with a house that must be refused (K-06, K-07).   python3 tools/kv/house/test_house.py"""
+"""Every rule of passes 1 to 12 with a house that must be refused (K-06, K-07, K-09).   python3 tools/kv/house/test_house.py"""
 import copy
 import json
 import multiprocessing
@@ -11,15 +11,20 @@ import unittest
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import changes                                                   # noqa: E402
+import compare                                                   # noqa: E402
 import draw                                                      # noqa: E402
 import frame                                                     # noqa: E402
 import layers                                                    # noqa: E402
 import marks                                                     # noqa: E402
 import openings                                                  # noqa: E402
+import person                                                    # noqa: E402
 import plan                                                      # noqa: E402
 import roof                                                      # noqa: E402
 import services                                                  # noqa: E402
 import stairs                                                    # noqa: E402
+import things                                                    # noqa: E402
+import wear                                                      # noqa: E402
 from common import Dice, Refused                                 # noqa: E402
 from make import build                                           # noqa: E402
 
@@ -196,6 +201,80 @@ class Rules(unittest.TestCase):
             shown = {layers.seen(list_, layers.depth(l, 5, "front", q["u"] + into * q["r"] * k / 400, q["y"], -9)) for k in range(401)}
             self.assertEqual(shown, set(order), name)
 
+    # pass 9
+    def test_person(self):
+        check = lambda b: person.check_person(b["input"], b, b["person"])
+        self.broken("belongs to nobody", "rukmini", lambda b: b["person"]["things"][5].update(of="a stranger"), check)
+        self.broken("People here have 40 to 180", "rukmini", lambda b: b["person"]["things"].__delitem__(slice(30, None)), check)
+        self.broken("nobody can reach", "rukmini", lambda b: next(t for t in b["person"]["things"] if t["what"] == "shears").update(at=(3.0, 1.9, -2.0)), check)
+        def block(b):
+            r = b["person"]["rooms"]["0.1.front"]
+            r.taken.append((r.r["x0"], r.r["x1"], 1.6, 2.0))
+        self.broken("furniture stands in the way", "rukmini", block, check)
+        def into(b):
+            a, c = [t for t in b["person"]["things"] if t["room"] == "0.1.front" and t["what"] in ("bed", "trunk")]
+            c["rect"] = a["rect"]
+        self.broken("stands in the", "rukmini", into, check)
+        self.refused("nobody knows the work", lambda: build(changed(people=[dict(id="x", work="flies")])))
+
+    # pass 10
+    def test_changes(self):
+        check = lambda b: changes.check_changes(b["input"], b, b["changes"])
+        self.broken("0 changes", "rukmini", lambda b: b["changes"].clear(), check)
+        self.broken("tin patch of 1900 on a house of 1931", "rukmini", lambda b: b["changes"][0].update(year=1900), check)
+        self.broken("no window left", "rukmini", lambda b: b["openings"].__setitem__(slice(None), [o for o in b["openings"] if o["wall"] != "back/1" or o["u0"] == b["changes"][3]["u"][0]]), check)
+        self.refused("no place for this change", lambda: build(changed("frame", changes=[dict(what="tin patch")])))
+
+    # pass 11: no dirt without a reason
+    def test_wear(self):
+        check = lambda b: wear.check_wear(b["input"], b, b["wear"])
+        def one(what, face, u, y):
+            return lambda b: b["wear"].append(dict(what=what, face=face, u=u, y=y, strong=0.5, why="none"))
+        self.broken("no wet ground", "rukmini", one("damp", "0.1.front/x0", (1, 2), (2.99, 3.6)), check)
+        self.broken("climbs from the ground to 90 cm", "rukmini", one("damp", "0.0.front/x0", (1, 2), (0.0, 1.4)), check)
+        self.broken("where rain never comes", "rukmini", one("algae", "0.0.front/x0", (1, 2), (0.0, 0.5)), check)
+        self.broken("sunny side", "rukmini", one("algae", "front", (1, 2), (0.0, 0.5)), check)
+        self.broken("no iron above", "rukmini", one("rust", "back", (0.1, 0.2), (0.5, 1.0)), check)
+        self.broken("touch a wall between 0.9 and 1.2", "rukmini", one("hands", "0.0.front/d1", (1.55, 1.7), (1.8, 2.1)), check)
+        self.broken("where there is no door", "rukmini", one("hands", "0.0.front/d1", (4.0, 4.2), (0.9, 1.2)), check)
+        self.broken("no flame below", "rukmini", one("soot", "0.1.front/x0", (1, 2), (4.0, 5.0)), check)
+        self.broken("a step worn 40 mm", "rukmini", lambda b: b["stairs"][0]["steps"][2].update(worn=0.04), check)
+        for name in INPUT:
+            for w in build(changed(name))["wear"]:
+                self.assertTrue(w["why"], name)
+
+    # pass 12
+    def test_marks_rules(self):
+        check = lambda b: marks.check_marks(b, b["marks"])
+        out = lambda kind, keep=0: (lambda b: b["marks"].__setitem__(slice(None), [m for m in b["marks"] if m["mark"]["kind"] != kind] + [m for m in b["marks"] if m["mark"]["kind"] == kind][:keep]))
+        self.broken("5 places to hide something. It takes 6", "rukmini", out("spot", 5), check)
+        self.broken("a house without a person", "rukmini", out("life"), check)
+        self.broken("1 ways out", "rukmini", out("way", 1), check)
+        self.broken("doesn't live here", "rukmini", lambda b: next(m for m in b["marks"] if m["mark"]["kind"] == "life")["mark"].update(who="nobody"), check)
+        def high(b):
+            b["spots"] = marks.spots(b)
+            q = next(q for q in b["spots"] if q["room"] == "0.0.front")
+            q["at"] = (q["at"][0], 1.95, q["at"][2])
+        self.broken("out of reach for 1.45 m", "rukmini", high, check)
+        front = build(changed(enter=False))                      # only a front: fewer places are enough, all in the street
+        self.assertGreaterEqual(sum(m["mark"]["kind"] == "spot" for m in front["marks"]), marks.FRONT)
+
+    # neighbours
+    def test_neighbours(self):
+        a = compare.looks(build(changed()))
+        self.assertEqual(compare.differ(a, a), [])
+        self.refused("only 0 of 6 differ from a house 30 m away", lambda: compare.check_neighbours(a, [(a, 30.0, False)]))
+        compare.check_neighbours(a, [(a, 230.0, False)])         # far enough
+        b = dict(compare.looks(build(changed("narrow"))), outline=a["outline"])
+        self.assertGreaterEqual(len(compare.differ(a, b)), 4)
+        self.refused("the same outline as a house in sight", lambda: compare.check_neighbours(a, [(b, 30.0, True)]))
+        tried = []
+        def never(inp):
+            tried.append(inp["number"])
+            return build(changed())
+        self.refused("a person has to look at this plot", lambda: compare.choose(changed(), [(a, 30.0, True)], never))
+        self.assertEqual(tried, list(range(4, 25)))              # its own number and 20 more
+
 
 class Houses(unittest.TestCase):
     def test_rukmini_has_what_the_chapter_says(self):
@@ -207,6 +286,70 @@ class Houses(unittest.TestCase):
         self.assertEqual(len(s["taps"]), 1)
         self.assertEqual([l["what"] for l in s["lamps"] if l["room"] == "0.0.front"], ["tube"])
         self.assertEqual(sum(l["meter"] == "house/N3" for l in s["lamps"]), 1)
+
+    def test_rukmini_all_twelve_lines(self):
+        """Lines 9 to 12 of chapter 46, word for word."""
+        b = build(changed())
+        list_ = b["person"]["things"]
+        n = lambda what, **more: sum(t["what"] == what and all(t.get(k) == v for k, v in more.items()) for t in list_)
+        self.assertEqual(len(list_), 118)
+        self.assertEqual(n("roll"), 41)
+        self.assertEqual(n("bed"), 2)
+        for what in ("machine", "chalk", "mirror", "order_book"):
+            self.assertGreaterEqual(n(what), 1, what)
+        self.assertGreaterEqual(n("book", of="rukmini_daughter"), 10)
+        self.assertEqual([t["name"] for t in list_ if t["why"] == "secret"], ["tin with 12 letters"])
+        self.assertEqual([q["what"] for q in b["changes"]], ["tin patch", "lantern hook", "aerial", "closed window"])
+        self.assertEqual({t["what"] for t in b["traces"]}, {"thread in the door frame", "needle marks"})
+        steps = b["stairs"][0]["steps"]
+        self.assertEqual([round(t["worn"] * 1000) for t in steps[2:6]], [11] * 4)
+        self.assertLess(max(t["worn"] for t in steps[6:]), 0.006)
+        self.assertTrue(any(w["what"] == "damp" and w["y"] == (0.0, 0.9) and "drain" in w["why"] for w in b["wear"]))
+        self.assertTrue(any(w["what"] == "algae" and w["face"] == "back" for w in b["wear"]))
+        where = [q["where"] for q in marks.spots(b)]
+        for q in ("under step 4", "inside the machine", "behind the mirror", "the hem of a coat", "tin with 12 letters", "behind the closed window"):
+            self.assertIn(q, where)
+        self.assertEqual({m["mark"]["to"].split("/")[1] for m in b["marks"] if m["mark"]["kind"] == "way"} & {"street", "back", "roof"}, {"street", "back", "roof"})
+
+    def test_two_people_with_one_plan(self):
+        """The same rooms, the same walls: what lies there says who lives there."""
+        a = build(changed())
+        b = build(changed(things=None, people=[dict(id="baba_kale", work="watch mender", goods=9), dict(id="brother", work="nets")],
+                          rooms=[dict({k: v for k, v in r.items() if k != "of"}) for r in INPUT["rukmini"]["rooms"]]))
+        self.assertEqual([(r["x0"], r["d1"], r["place"]) for r in a["plan"]["rooms"]], [(r["x0"], r["d1"], r["place"]) for r in b["plan"]["rooms"]])
+        shop = lambda h: {t["what"] for t in h["person"]["things"] if t["room"] == "0.0.front"}
+        both = shop(a) & shop(b)
+        self.assertLess(len(both), 0.5 * min(len(shop(a)), len(shop(b))), both)       # a stool and a counter are in both
+        self.assertGreaterEqual(sum(t["what"] in ("wall_clock", "alarm_clock", "pocket_watch", "long_clock") for t in b["person"]["things"]), 15)
+
+    def test_every_work_has_a_house(self):
+        for work in person.WORK:
+            b = build(changed(things=None, people=[dict(id="one", work=work, goods=6)], rooms=[{k: v for k, v in r.items() if k != "of"} for r in INPUT["rukmini"]["rooms"]]))
+            self.assertGreaterEqual(len(b["person"]["things"]), 40, work)
+
+    def test_every_thing_is_whole(self):
+        """Its triangles face the way its light falls, it stands on y = 0 or hangs, and it has no more than 1,000 of them."""
+        for what in things.MAKERS:
+            s = things.shape(what, {}, Dice(3))
+            wrong = 0
+            for k in range(0, len(s.ix), 3):
+                a, b, c = (s.vs[i] for i in s.ix[k:k + 3])
+                n = draw.cross(draw.add(b[0], draw.mul(a[0], -1)), draw.add(c[0], draw.mul(a[0], -1)))
+                wrong += draw.dot(n, draw.add(draw.add(a[1], b[1]), c[1])) < -1e-9
+            self.assertLessEqual(wrong, len(s.ix) // 3 * 0.15, what)       # only rims, where two sides share one light
+            self.assertLessEqual(len(s.ix) // 3, 1000, what)
+            if what not in things.ON_WALL and what != "wall_shelf":
+                self.assertAlmostEqual(s.size()[0][1], 0.0, 2, what)
+
+    def test_a_street_of_different_houses(self):
+        """Six plots of the same size with six people. Heights differ, as in the first lane; the tool finds the rest."""
+        works = ("tailor", "watch mender", "doctor", "sells", "nets", "lock maker")
+        plots = [dict(id="S%d" % k, wide=7.0, deep=9.5, slope=0.02, storeys=2 + k % 3, storey=2.8 if k < 3 else 3.3, built=1890 + 13 * k, number=50 + k, income=1 + k % 4, upkeep=1 + k % 4, rooms=[], shop=k % 2 == 0,
+                      balcony=0.9 if k % 3 else 0, at=[8.0 * k, 0.0], people=[dict(id="p%d" % k, work=w)]) for k, w in enumerate(works)]
+        done = [compare.looks(b) for b in compare.street(plots, build)]
+        for i, a in enumerate(done):
+            for c in done[:i]:
+                self.assertGreaterEqual(len(compare.differ(a, c)), 4)
 
     def test_same_number_same_file(self):
         for name in INPUT:
@@ -239,10 +382,10 @@ class Houses(unittest.TestCase):
         text = re.sub(r"[^a-z0-9 ]", "", (HERE.parents[2] / "docs/kaalvansh/bible/48-materials.md").read_text("utf-8").lower())
         words = dict(brick="handmade red", boards="worn floor board", slab="old port slab", grindstone="grindstone step", tin="wavy tin sheet", beam_adze="beam with adze marks", teak_door="teak door",
                      patched_concrete="patched concrete", painted_steel="painted steel", cast_iron="cast iron",
-                     coats="blue over green", bakelite="bakelite", enamel="enamel cup", brass="brass worn by hands", drum_blue="drum blue", window_old="window old", lamp_glass="lamp glass")
+                     coats="blue over green", bakelite="bakelite", enamel="enamel cup", brass="brass worn by hands", drum_blue="drum blue", window_old="window old", lamp_glass="lamp glass", rusted_tin="rusted tin")
         for name in INPUT:
             m = draw.draw(build(changed(name)))
-            for mat, (vs, ix) in m.parts.items():
+            for mat, (vs, ix) in m.parts.items():      # things and traces have their own test
                 self.assertIn(words[mat], text)
                 wrong = 0
                 for k in range(0, len(ix), 3):

@@ -1,13 +1,14 @@
 extends Node3D
-## Pictures of houses from the house maker (K-06).
-##   … kv_house_render.tscn -- --in <dir with .glb> --out <dir> [--only N4] [--views street,back,cut,top,room,stairs]
+## Pictures of houses from the house maker (K-06, K-09).
+##   … kv_house_render.tscn -- --in <dir with .glb> --out <dir> [--only N4] [--low] [--views street,back,cut,top,room,stairs,shop,in:<use>,to:<use>,"at:x y z x y z"]
 
 func _ready() -> void:
 	KvSurfaces.unpack = true
 	Graphics.set_process(false)
 	RenderingServer.render_loop_enabled = false            # one drawn picture for each view: much faster here
-	get_viewport().msaa_3d = Viewport.MSAA_2X
-	get_viewport().scaling_3d_scale = 1.0
+	var low := "--low" in OS.get_cmdline_user_args()       # as a weak phone draws it: fewer dots, lamps without shadows
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
+	get_viewport().scaling_3d_scale = 0.7 if low else 1.0
 	get_viewport().texture_mipmap_bias = 0.0
 	var args := OS.get_cmdline_user_args()
 	var arg := func(n: String, d: String) -> String:
@@ -82,18 +83,27 @@ func _ready() -> void:
 			cam.near = 0.05
 			lamp.visible = v in ["room", "stairs"]
 			sun.rotation_degrees = Vector3(-42, -35, 0)
-			var night := v.ends_with("_night") or v.begins_with("in:")
+			var night := v.ends_with("_night") or v.substr(0, 3) in ["in:", "to:", "at:"]
 			sun.visible = not night
 			e.background_color = Color(0.02, 0.03, 0.045) if night else Color(0.62, 0.68, 0.74)
 			e.ambient_light_energy = 0.05 if night else 0.55
 			e.tonemap_mode = Environment.TONE_MAPPER_AGX if night else Environment.TONE_MAPPER_FILMIC
 			e.tonemap_exposure = 1.6 if night else 1.0
 			if night and own.is_empty():
-				own = h.lights(2)
+				own = h.lights(0 if low else 2)
 			for o in own:
 				o.visible = night
 			if h.bulbs:
 				h.bulbs.emission_enabled = night
+			if v.begins_with("at:"):                       # from where to where: "at:x y z x y z"
+				var q := v.substr(3).split_floats(" ")
+				cam.look_at_from_position(Vector3(q[0], q[1], q[2]), Vector3(q[3], q[4], q[5]))
+			if v.begins_with("to:"):                       # the same room from the other side
+				for r: Dictionary in h.told.rooms:
+					if r.use == v.substr(3):
+						cam.fov = 82
+						cam.look_at_from_position(Vector3(r.x[1] - 0.4, r.y + 1.65, r.z[0] + 0.5), Vector3(r.x[0], r.y + 1.1, r.z[1] - 0.6))
+						break
 			if v.begins_with("in:"):                       # a room by its use, seen from the corner nearest to the street
 				for r: Dictionary in h.told.rooms:
 					if r.use == v.substr(3):
@@ -105,6 +115,9 @@ func _ready() -> void:
 					cam.look_at_from_position(Vector3(w * 0.5 - size * 0.62, 1.7, size * 1.05), mid)
 				"eye":
 					cam.look_at_from_position(Vector3(w * 0.5 + 2.2, 1.1, 3.4), Vector3(w * 0.4, 2.0, 0))
+				"shop":                                      # from the street through the open shutter
+					cam.fov = 55
+					cam.look_at_from_position(Vector3(w * 0.5 + 1.0, 1.35, 1.6), Vector3(w * 0.36, 0.95, -2.2))
 				"back":
 					sun.rotation_degrees = Vector3(-42, 150, 0)
 					cam.look_at_from_position(Vector3(w * 0.5 + size * 0.7, top * 0.75, -d - size * 1.05), Vector3(w / 2, top * 0.45, -d))

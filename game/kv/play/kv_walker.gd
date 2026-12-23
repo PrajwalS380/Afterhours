@@ -7,6 +7,8 @@ const PlayerScene := preload("res://game/actors/player.tscn")
 const FEET_LAYER := 5                    ## real steps and kerbs, for feet only. The body slides on a smooth ramp below them
 const LOOK := 0.0042                     ## rad for each pixel at 720 high
 
+signal commanded(c: InputCommand)       ## this was done just now (KvLink sends it)
+
 var body: PlayerBody
 var look: KvBody
 var eye := KvEye.new()
@@ -32,6 +34,7 @@ var _way := {}                           ## what a jump would do here: offered b
 var _way_in := 0.0
 var _tick := 0
 var _shown := Vector3.ZERO
+var _slip := Vector3.ZERO                ## what the eye still has to catch up with after the server moved you
 var _place := {"roof": 0.0, "walls": 0.0}
 var _needs_in := 0.0
 
@@ -73,7 +76,15 @@ func place(at: Vector3, yaw: float) -> void:
 	_was = at
 	_now = at
 	_shown = at
+	_slip = Vector3.ZERO
 	look.place(at, facing)
+
+
+## The server knew better: the body stands elsewhere now, the picture follows softly. A long way is a jump.
+func moved_by(gap: Vector3) -> void:
+	_was += gap
+	_now += gap
+	_slip = _slip - gap if gap.length() < 3.0 else Vector3.ZERO
 
 
 func _physics_process(dt: float) -> void:
@@ -95,6 +106,7 @@ func _physics_process(dt: float) -> void:
 	_was = _now
 	body.apply_command(c, dt)
 	_now = body.global_position
+	commanded.emit(c)
 	_needs_in -= dt
 	if _needs_in <= 0.0:                     # twice a second is enough for warmth
 		_needs_in = 0.5
@@ -110,7 +122,8 @@ func _process(dt: float) -> void:
 	var turn := screen.take_look() * LOOK * 720.0 / maxf(get_viewport().get_visible_rect().size.y, 1.0)
 	eye.yaw = wrapf(eye.yaw - turn.x, -PI, PI)
 	eye.pitch = clampf(eye.pitch - turn.y, -1.25, 1.1)
-	var at := _was.lerp(_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
+	var at := _was.lerp(_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)) + _slip
+	_slip *= exp(-9.0 * dt)
 	var v := Vector3(body.velocity.x, 0, body.velocity.z)
 	var speed := v.length()
 	var held := limbs.facing(body)
