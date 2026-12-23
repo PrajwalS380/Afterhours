@@ -9,6 +9,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-04 Grey lane | in review, **waits for the Lead to walk it and sign the sizes** | `renders/K-04.webp`: 1,071 blocks, 169 marks of 12 kinds, 52 hiding places | Outlines: the houses are plain boxes, and several look alike. Nobody has played it yet, so nobody knows if it's fun |
 | K-05 First 9 surfaces | in review. **Open: photos to compare with, and the time on a phone** | `renders/K-05.webp`: 2 m, 30 cm, 3 cm, wet. 23 pictures of ours, 2.7 MB in all, none over 190 KB | Flaked paint has soft edges at 3 cm, where a real flake is sharp |
 | K-06 House maker | in review | `renders/K-06.webp`: Rukmini's house and four other houses, all from numbers. The real walker climbs all five | Too clean and too straight: every wall is bare brick, no plaster, dirt, pipes or wires. K-07 and K-08 add those |
+| K-14 Falling rain and dry places | in review. **Open: the time on a phone** | `renders/K-14.webp`, and two films of 20 s sent to the owner | The ground doesn't answer yet: no puddles, no lamp streaks on wet stone. That's K-15 |
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -27,6 +28,36 @@ for m in marks.near(player_position, 10.0, "spot"): # nearest first
 - That APK replaces the game on the phone until the next normal build is installed.
 - Open it and leave the phone alone for 10 minutes, not on the charger. At the end one dark page with numbers appears: take a screenshot and send it. The test also tries to save it as `kv_speed.png` in Pictures.
 - Buttons: Weak, Middle, Strong show one load for as long as you like. Full test starts again.
+
+## K-14: how to use the rain
+```gdscript
+var rain := KvRain.new()
+rain.level = KvRain.Level.LOW                # LOW, MIDDLE, HIGH: set before add_child
+rain.setup(lane.plan)                        # height picture, edges, lamps
+add_child(rain)
+rain.weather({"rain": 0.85, "wind": 4.0, "wind_dir": 75.0, "fog": 90.0})   # contract 3, whenever it changes
+rain.weather({"quiet_minute": true})         # 3:17: every drop hangs in the air. false: all fall together
+rain.falls_on(point)                         # is this person getting wet?
+rain.give_to(cloth_material)                 # cloth: include kv_rain.gdshaderinc, then sky_at(world.xz).r
+rain.share = 0.5                             # hot phone: fewer drops, the same fog
+rain.glass = false                           # the player's option: no drops on the camera
+```
+
+| Piece of chapter 49 | Where | Low | Middle | High |
+|---|---|---|---|---|
+| Falling | `kv_rain_falling` | 2 draws | 3 | 3 |
+| Dry places | `KvSky`, 25 cm | same | same | same |
+| On the ground | `kv_rain_ground` | 1, rings only | 1, with crowns | 1 |
+| Running down, curtains | `kv_rain_runs` | none (streaks are in the K-05 surfaces) | 1 | 1 |
+| Drips, 4 minutes longer | `kv_rain_drips` | 1, within 8 m | 1 | 1 |
+| On people | `give_to`, `falls_on` | same | same | same |
+| On the camera, at most 5 | `kv_rain_glass` | none | 1 | 1 |
+| **Draws together** | | **4** | **7** | **7** |
+
+- Dry check: `kv_rain_render.tscn -- --dry --level 0`. A flat camera looks into the space below 17 roofs, awnings and galleries. Any lit dot is a fault.
+- The height picture is worked out when the lane loads: 0.3 s on our machine. On a weak phone that may be a second or two, so it could be stored later.
+- `wind_dir` isn't explained in contract 3. I read it as where the wind blows **to**: 0 north, 90 uphill (question 29 in `questions-agent-c.md`).
+- A tarpaulin or awning that's added later must also be a block of the plan, or it rains through it.
 
 ## K-06: how to make a house
 ```
