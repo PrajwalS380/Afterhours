@@ -13,7 +13,7 @@ const DEFAULTS := {
 	"audio": {"master_volume": 1.0, "ambience_volume": 1.0, "sound_indicators": false,
 		"squad_voice": true, "voice_strangers": false, "voice_ptt": true},   ## FUT-009: strangers off by default (AC3)   ## UX-002 AC3: ambience has its own volume
 	"accessibility": {"reduced_motion": false, "classic_menu": false, "reduced_blood": false, "words_under_icons": false, "kv_words": false, "colour_mode": "normal"},   ## CBT-017: Normal is the default   ## L-10: no camera swings or shake, softer flashes · DR-010 AC2: flat menu instead of the hideout room   ## UX-003: arcs showing where sounds come from
-	"profile": {"avatar": "", "hero": "male", "mode": "bots", "tutorial_done": false, "pending_name": "", "language": "en", "last_case": "",
+	"profile": {"kv_learned": "", "avatar": "", "hero": "male", "mode": "bots", "tutorial_done": false, "pending_name": "", "language": "en", "last_case": "",
 		"life": "", "life_set_at": 0, "first_open": 0, "tips_seen": [], "tip_session": 0, "hideout_visited": [], "app_sessions": 0, "first_job_done": false, "stories_seen": {}, "police_academy": false,
 		"play_day": "", "play_today_s": 0, "night_report_seen": {}, "night_now_seen": {}, "night_brief_heard": {},
 		"tutorial_step": 0, "intro_seen": false, "bot_match_done": false, "online_played": false, "online_prompt_off": false, "news_hidden": []},   ## ACC-007 · own look (AvatarRecipe code), also saved to the server profile when online

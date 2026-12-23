@@ -31,6 +31,7 @@ var tram_sound := KvTramSound.new()
 var patter := KvRainSound.new()           ## rain on tin, tiles, cloth and your hood
 var heard := KvHeard.new()
 var doorway := KvDoorway.new()            ## somebody at your door, once a night
+var guide := KvGuide.new()                ## a ghost finger for who hesitates, and light at the board
 var wake := KvWake.new()                  ## the first minute, when it is asked for
 var _air: Environment
 var _moon: DirectionalLight3D
@@ -154,6 +155,8 @@ func _ready() -> void:
 	wake.night = self
 	case.layer.add_child(wake)
 	case.layer.move_child(wake, 0)           # words are read above the dark
+	guide.night = self
+	case.layer.add_child(guide)
 	if NetService.status == NetService.Status.CONNECTED and not NetService.is_server:
 		share()
 	elif KvWake.wanted:
