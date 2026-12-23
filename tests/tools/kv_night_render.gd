@@ -11,6 +11,13 @@ func _ready() -> void:
 	var n := KvNight.new()
 	add_child(n)
 	Graphics.set_process(false)
+	if a.has("--tram"):                                  # seconds since the gates began to open (K-23)
+		n.lane.line.minute = KvTramLine.FIRST
+		for k in int(float(a[a.find("--tram") + 1]) * 30.0):
+			n.lane.line.step(1.0 / 30.0)
+		n.lane.line.still = true
+		n.lane.line.wet(1.0)
+		print("TRAM at %.1f, %.1f m/s" % [n.lane.line.at, n.lane.line.speed])
 	if a.has("--flood"):                                 # metres above low tide, or "after" (K-21)
 		var flood := KvFlood.new()
 		flood.setup(n.lane.plan, n.wet, n.far, n.lane)

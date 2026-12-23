@@ -2,10 +2,10 @@ shader_type spatial;
 // Everything people own (K-09, K-10): one drawing for any number of things. The makers put the colour, already dark in the
 // corners, into the points of the shape and say what it is made of: UV2.x = the kind, UV2.y = its pattern. UV = metres.
 uniform sampler2D grain_tex : filter_linear_mipmap_anisotropic, repeat_enable;
-instance uniform float dust : hint_range(0.0, 1.0) = 0.08;      // what stands in a house for years has 0.35
-instance uniform float wet : hint_range(0.0, 1.0) = 0.0;
+instance uniform float dust : hint_range(0.0, 1.0), instance_index(0) = 0.08;      // what stands in a house for years has 0.35
+instance uniform float wet : hint_range(0.0, 1.0), instance_index(1) = 0.0;
 #ifdef KV_FADE
-instance uniform float share : hint_range(0.0, 1.0) = 1.0;         // things come dot by dot (K-11)
+instance uniform float share : hint_range(0.0, 1.0), instance_index(2) = 1.0;         // things come dot by dot (K-11)
 #endif
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"

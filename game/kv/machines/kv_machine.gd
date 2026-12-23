@@ -13,6 +13,10 @@ static var _table := {}
 var told := {}
 var parts := {}                                           ## name: number of its bone
 var share := {}                                           ## name: how far it is now, 0 to 1
+var level_now := ""
+var heat := 0.0                                           ## 1: about 20 shots
+var wetness := 0.0
+var _steam: KvSteam
 var skeleton := Skeleton3D.new()
 var look := MeshInstance3D.new()
 
@@ -45,13 +49,21 @@ static func make(what: String, level := "middle") -> KvMachine:
 	m.skeleton.add_child(m.look)
 	m.look.skeleton = NodePath("..")
 	m.set_level(level)
+	m.set_process(false)
 	for p: String in m.parts:
 		if p.ends_with("_off"):                              # what only shows when something broke: a chain that hangs down
 			m.show_part(p, false)
 	return m
 
 
+## Only if it is another one than now.
+func set_level_once(level: String) -> void:
+	if level != level_now:
+		set_level(level)
+
+
 func set_level(level: String) -> void:
+	level_now = level
 	look.mesh = load(DIR + "shapes/%s_%s.res" % [name if told.is_empty() else table().find_key(told), level])
 	for i in look.mesh.get_surface_count():
 		look.set_surface_override_material(i, KvThings.material(look.mesh.surface_get_name(i) == "glass"))
@@ -101,7 +113,34 @@ func capacity() -> int:
 
 
 func wet(much: float) -> void:
+	wetness = clampf(much, 0.0, 1.0)
 	look.set_instance_shader_parameter("wet", clampf(much, 0.0, 1.0))
+
+
+## Guns: one shot more. After about 20 in the rain the barrel steams, for as long as it is hot (chapter 50).
+func shot() -> void:
+	heat = minf(heat + 0.05, 1.5)
+	set_process(true)
+
+
+func _process(dt: float) -> void:
+	heat = maxf(heat - dt / 45.0, 0.0)                        # it takes most of a minute to cool down
+	var much := smoothstep(0.7, 1.1, heat) * wetness
+	if much > 0.0 and _steam == null:
+		_steam = _puffs()
+		skeleton.add_child(_steam)
+	if _steam:
+		_steam.emitting = much > 0.0
+		_steam.modulate_much(much)
+	if heat <= 0.0:
+		set_process(false)
+
+
+func _puffs() -> KvSteam:
+	var s := KvSteam.new()
+	var to := place("muzzle").origin
+	s.along(to + Vector3(0, 0.008, 0.02), to + Vector3(0, 0.012, 0.11))
+	return s
 
 
 func grip(i := 0) -> Transform3D:
@@ -118,7 +157,10 @@ func place(mark: String, i := 0) -> Transform3D:
 	var bone: int = parts[q.part]
 	var to := _v(q.look)
 	var t := Transform3D(Basis.looking_at(to, Vector3.UP if absf(to.y) < 0.95 else Vector3.BACK), _v(q.at) - _v(told.parts[bone].at))
-	return skeleton.transform * skeleton.get_bone_global_pose(bone) * t
+	while bone >= 0:                                          # added up here: outside the tree the skeleton doesn't do it
+		t = skeleton.get_bone_pose(bone) * t
+		bone = skeleton.get_bone_parent(bone)
+	return skeleton.transform * t
 
 
 static func _v(a: Array) -> Vector3:

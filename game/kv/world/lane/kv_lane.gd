@@ -19,6 +19,8 @@ var lamps := true
 var dressed := false                   ## with real surfaces instead of grey
 var dress: KvLaneDress
 var lamp_nodes: Array[OmniLight3D] = []
+var line := KvTramLine.new()           ## give it the night's clock: line.minute
+var machines: Array[KvMachine] = []    ## what stands about: hand carts, bicycles
 var houses := {}                       ## id → KvHouse, when dressed: what you see of it. Bodies touch the plan's blocks
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
 var _house_lamps: Array[OmniLight3D] = []
@@ -45,6 +47,7 @@ func _ready() -> void:
 	if dressed:
 		for id: String in plan.told:
 			_house(id)
+		_machines()
 		_picture_level(Graphics.tier)
 		Graphics.tier_changed.connect(_picture_level)
 		look_from(Vector3(0, 4, 0))
@@ -90,6 +93,8 @@ func _show(group: String, list: Array) -> void:
 			part = list.filter(func(b: KvLanePlan.Block) -> bool: return b.name in STILL_BLOCKS)
 		if group == "ground":
 			part = list.map(func(b: KvLanePlan.Block) -> KvLanePlan.Block: return _cut(b, x, x + PIECE)).filter(func(b: KvLanePlan.Block) -> bool: return b != null)
+		if dressed:
+			part = _made(part)
 		if part.is_empty():
 			continue
 		var m := MeshInstance3D.new()
@@ -98,6 +103,55 @@ func _show(group: String, list: Array) -> void:
 		if not dressed:
 			m.material_override = mat
 		body.add_child(m)
+
+
+## Blocks that a machine stands in for aren't drawn, and the walls at both ends of the tram street leave its gates open.
+func _made(list: Array) -> Array:
+	var out := []
+	var gap := KvTramLine.opening()
+	for b: KvLanePlan.Block in list:
+		if b.name == "hand cart":
+			continue
+		if b.name == "tram street end":
+			out.append(_cut(b, -INF, gap.x))
+			out.append(_cut(b, gap.y, INF))
+		else:
+			out.append(b)
+	return out
+
+
+## The tram line at the top, three hand carts at their stand, two bicycles (K-23).
+func _machines() -> void:
+	line.setup(self)
+	add_child(line)
+	var n := 0
+	for b in plan.blocks:
+		if b.name == "hand cart":
+			var c := KvMachine.make("hand_cart", "far")
+			c.position = Vector3((b.lo.x + b.hi.x) * 0.5, plan.street((b.lo.x + b.hi.x) * 0.5), b.lo.z + 0.95)
+			c.rotation.y = [0.02, -0.05, 0.03][n % 3]
+			if n % 3 != 1:                                   # two are empty: their cloths lie at home
+				c.show_part("cloth", false)
+			if n % 3 == 2:
+				c.move("tail_board", 1.0)
+			_stand(c)
+			n += 1
+	for q: Array in [[Vector3(122.3, 0, -5.3), PI / 2 + 0.1, 0.0, 0.6], [Vector3(102.0, 0, 4.12), -PI / 2, 0.13, 0.35]]:
+		var c := KvMachine.make("bicycle", "far")
+		c.position = Vector3(q[0].x, plan.level(q[0].x, q[0].z), q[0].z)
+		c.rotation = Vector3(0, q[1], 0)
+		c.rotate_object_local(Vector3.BACK, q[2])            # it leans
+		c.move("fork", q[3])
+		c.move("stand", 0.0 if q[2] == 0.0 else 1.0)
+		_stand(c)
+
+
+
+func _stand(c: KvMachine) -> void:
+	c.look.visibility_range_end = 46.0
+	add_child(c)
+	c.wet(0.9)
+	machines.append(c)
 
 
 ## The house as it looks. It stands on the plot, seen from the lane, and south houses are turned round.
@@ -121,6 +175,9 @@ func _process(_dt: float) -> void:
 
 ## Every house shows what somebody at `eye` can see of it.
 func look_from(eye: Vector3) -> void:
+	for c in machines:
+		var gap := eye.distance_to(c.position)
+		c.set_level_once("near" if gap < [0.0, 2.5, 5.0][clampi(Graphics.tier, 0, 2)] else "middle" if gap < 14.0 else "far")
 	var near := ""
 	var least := LIT
 	for id: String in houses:

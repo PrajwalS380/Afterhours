@@ -21,6 +21,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-12 The fourteen houses | in review. **Open: 10 of 14 works named by somebody who doesn't know the plan; the time on a phone** | `renders/K-12.webp`: the real night lane at Middle; last row: the clock shop, the tea stall, your room 3-A | The big upper rooms of the six houses are bare: one bed on an empty floor. And three houses are still over 35,000 triangles in full detail: N3 and S3 with 38,000, N8 with 44,000 |
 | K-19 Far city | built by the Lead (D-1722) | | |
 | K-21 Flood | in review. **Open: the time on a phone** | `renders/K-21.webp`: before, at 3.2 m, after, and at 3.2 m on Low | People don't know about the water yet: they walk through it as if it were a dry street, and floating things pass through your legs |
+| K-23 First machines | in review. **Open: time on a phone, black shapes shown to 10 players, a real driver, sitting inside (needs the Lead's seated body)** | `renders/K-23.webp`: tram at the stop from two sides and from the steps, both guns wet and hot, a real hand, bicycle, hand cart, inside the tram, carts in the lane, two black shapes | Nobody drives or rides the tram. The thumbs of most hands stay about 1 cm off the steel. Houses across the tram street are plain walls |
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -223,6 +224,32 @@ flood.deep(point)                                # metres of water there; flood.
 **Asks for the Lead:**
 - `kv_night.gd`: the first two lines above after `fog.setup(…)`, then `flood.weather(w)` beside the others with `flood` in `w`, and `flood.visible = not past.on`.
 - People: `flood.deep(feet)` over 0.3 m should slow them down and make them lift their knees; over 0.7 m nobody should run. Their ways after the flood should use the plank ways. All that lies in your folders.
+
+## K-23: how to use the machines
+`KvMachine` is anything with moving parts, `KvTram` the tram, `KvTramLine` its line. The lane already owns the line and the things that stand about.
+
+| What | How |
+|---|---|
+| A gun | `var gun := KvMachine.make("vesper_9", "strong")`, or `"old_constable"`. In your own hand: strong, middle, weak. In other hands: other. Lying far away: far |
+| In a hand | `gun.grip(0)` right hand, `gun.grip(1)` left. Same as `KvThings.grip` |
+| Rounds | `gun.load_with(rounds, chamber, spent)`. What isn't there can't be seen. `gun.capacity()` |
+| Parts | `gun.move("slide", 1.0)`. All names: `gun.parts` |
+| Places | `gun.place("muzzle")`, `sight_front`, `sight_back`, `trigger`. They go with their part |
+| Rain and heat | `gun.wet(1.0)`, `gun.shot()` for each shot. After about 20 in the rain it steams until it is cold |
+| The tram | `lane.line.minute = minute` every frame. Every 6 minutes from minute 2 a tram comes |
+| 3:17 and the past | `lane.line.still = moment.on or past.on` |
+| People on the rails | `lane.line.people = func() -> Array: return [Vector3, …]`. It rings, brakes and waits |
+| Sound | signals `rang`, `doors_moved(open)`, and `lane.line.speed` for the rolling |
+| Lamp at 104 m | signal `power(share)`: the tram takes its power as it starts. K-16 uses it |
+| New shapes | `python3 tools/kv/machines/make.py --out <folder>`, then `tests/tools/kv_machines_pack.tscn -- --in <folder>` |
+| Pictures | `tests/tools/kv_machines_render.tscn`, `kv_machines_hands.tscn`, and `kv_night_render.tscn -- --tram 24` |
+
+| No. | Recommended | Why |
+|---|---|---|
+| D-3027 | The first tram of the night comes at minute 2, stands 14 seconds, and drives 20 km/h in the street | 40 km/h between those walls would be dangerous, and 14 s is enough to be tempted |
+| D-3028 | The walls at both ends of the tram street have iron gates that open for the tram and shut behind it | The plan closes the street there. So nobody sees where the city ends |
+
+**Asks for the Lead:** the three lines above in `kv_night.gd` (`minute`, `still`, `people`). Until then the gates stay shut and no tram comes. The gates' blocks stay as they are in your plan.
 
 ## K-10: the first 120 things
 ```gdscript

@@ -15,6 +15,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(1, os.path.join(HERE, "..", "things"))
 from rig import GLASS, GLOW, WRITTEN, Rig                                                         # noqa: E402
 from dark import corners_dark                                                                     # noqa: E402
+import tram                                                                                       # noqa: E402
 import wheels                                                                                     # noqa: E402
 import guns                                                                                       # noqa: E402
 import importlib.util                                                                             # noqa: E402
@@ -24,15 +25,22 @@ things_make = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(things_make)
 
 GRID = {"gun": 65536.0, "vehicle": 8192.0}
-VEHICLE = {"near": (1.0, 0.7), "middle": (0.6, 0.38), "far": (0.2, 0.2)}                                  # from … at least: as fine as the budget allows
+VEHICLE = {"near": (0.92, 0.7), "middle": (0.6, 0.38), "far": (0.2, 0.1)}                                  # from … at least: as fine as the budget allows
 GUN = {"strong": 0.92, "middle": 0.7, "weak": 0.45, "other": 0.38, "far": 0.08}                     # how fine; other: in somebody else's hand
 ALLOWED = {"gun": {"strong": 28000, "middle": 18000, "weak": 9000, "other": 4000, "far": 600},
-           "bicycle": {"near": 14000, "middle": 5000, "far": 800}, "hand_cart": {"near": 10000, "middle": 4000, "far": 600}}     # chapter 50
+           "bicycle": {"near": 13000, "middle": 5000, "far": 800}, "hand_cart": {"near": 10000, "middle": 4000, "far": 600},
+           "tram_half": {"near": 9950, "middle": 7800, "far": 1140}, "tram_inside": {"near": 11000}, "tram_bogie": {"near": 5000, "middle": 1800, "far": 340},
+           "tram_pole": {"near": 1500, "middle": 700, "far": 120}, "tram_way": {"near": 5000, "far": 1800}}     # chapter 50; a tram is two halves, two bogies, one pole: 60,000, 20,000, 3,000
 # name: maker, kind, words, kilos, what it sounds like, does wet change it, its length in metres and along what
 M = {
     "vesper_9": (guns.vesper_9, "gun", "Vesper 9", 0.88, "metal_sheet", False, (0.190, 2)),
     "old_constable": (guns.old_constable, "gun", "Old Constable", 1.05, "metal_sheet", False, (0.245, 2)),
     "bicycle": (wheels.bicycle, "vehicle", "Bicycle", 17.0, "metal_sheet", False, (1.80, 2)),
+    "tram_half": (tram.tram_half, "vehicle", "Tram, one half", 5600.0, "metal_sheet", False, (6.86, 2)),
+    "tram_inside": (tram.tram_inside, "vehicle", "Tram, inside of one half", 900.0, "wood", False, (6.4, 2)),
+    "tram_bogie": (tram.tram_bogie, "vehicle", "Tram, wheels", 1700.0, "metal_sheet", False, (2.2, 2)),
+    "tram_pole": (tram.tram_pole, "vehicle", "Tram, pole", 100.0, "metal_sheet", False, (7.0, 2)),
+    "tram_way": (tram.tram_way, "vehicle", "Rails, wire and gates", 4000.0, "metal_sheet", False, (68.0, 2)),
     "hand_cart": (wheels.hand_cart, "vehicle", "Hand cart", 85.0, "wood", True, (2.20, 2)),
 }
 
@@ -109,7 +117,7 @@ def limit(name, level):
 
 
 def LEVELS(name):
-    return GUN if M[name][1] == "gun" else VEHICLE
+    return GUN if M[name][1] == "gun" else {l: q for l, q in VEHICLE.items() if l in ALLOWED[name]}
 
 
 if __name__ == "__main__":

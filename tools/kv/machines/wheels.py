@@ -1,4 +1,5 @@
 """The bicycle and the hand cart (K-23, chapter 50). They stand on y = 0 and go along -z."""
+from contextlib import contextmanager
 from math import atan2, cos, pi, sin, sqrt
 
 from rig import *                                                                                # noqa: F401,F403
@@ -27,6 +28,15 @@ def spokes(f, count, hub, rim, wide, r=0.0010, cross_=0.32):
         g, f.fine = f.fine, 0.1
         f.tube([p, q], r * (1.0 if g > 0.6 else 1.35), 3, False)                          # four flat sides are enough for 2 mm
         f.fine = g
+
+
+@contextmanager
+def rounder(f, least=0.62):
+    """Wheels stay round also where everything else gets simpler."""
+    g = f.fine
+    f.fine = max(g, least) if g > 0.3 else g
+    yield
+    f.fine = g
 
 
 def tyre(f, big, small, flat=0.012):
@@ -61,15 +71,18 @@ def bicycle(f):
     for name, at in (("front_wheel", front), ("back_wheel", back)):
         with f.part(name), f.at(*at):
             f.pen(RUBBER, LEATHER, 1, 0.8)
-            tyre(f, R, 0.0190)
+            with rounder(f):
+                tyre(f, R, 0.0190)
             if f.small(0.8):                                                             # a line of tread on both sides
                 for k in range(48):
                     a = 2 * pi * k / 48
                     with f.at(0, 0, 0, ("x", a * 180 / pi)):
                         f.box(-0.0110, 0.0110, R - 0.0012, R + 0.0010, -0.0035, 0.0035)
             f.pen(CHROME, METAL, 6, 0.34, worn=(110, 74, 50))
-            f.turned([(-0.0160, R - 0.0300), (-0.0165, R - 0.0200), (-0.0130, R - 0.0200)], 30, "x", 30)
-            f.turned([(0.0130, R - 0.0200), (0.0165, R - 0.0200), (0.0160, R - 0.0300), (0.0060, R - 0.0350), (-0.0060, R - 0.0350), (-0.0160, R - 0.0300)], 30, "x", 40)
+            with rounder(f):
+                f.turned([(-0.0160, R - 0.0300), (-0.0165, R - 0.0200), (-0.0130, R - 0.0200)], 30, "x", 30)
+            with rounder(f):
+                f.turned([(0.0130, R - 0.0200), (0.0165, R - 0.0200), (0.0160, R - 0.0300), (0.0060, R - 0.0350), (-0.0060, R - 0.0350), (-0.0160, R - 0.0300)], 30, "x", 40)
             hub = 0.0230 if name == "front_wheel" else 0.0290
             f.turned([(-0.045, 0.0060), (-0.045, hub), (-0.041, hub), (-0.038, 0.0150), (0.038, 0.0150), (0.041, hub), (0.045, hub), (0.045, 0.0060)], 18, "x", 30)
             if f.small(0.3):
@@ -250,7 +263,7 @@ def bicycle(f):
         f.pen(IRON_, PAINT, 1, 0.5, worn=(130, 96, 70))
         f.tube([(-0.075, 0.300, 0.520), (-0.120, 0.008, 0.545), (0.120, 0.008, 0.545), (0.075, 0.300, 0.520)], 0.0070, 8)
     # what belongs to its owner: a red lamp behind, a rag round the bar, a tin plate without a name
-    with f.at(0, 0.620, 0.852):
+    with f.at(0, 0.620, 0.741):
         f.pen((120, 18, 14), GLAZE, 0, 0.12)
         f.turned([(0.0, 0.0200), (0.006, 0.0190), (0.011, 0.0120), (0.013, 0)], 16, "z", 60)
         paint()
@@ -295,10 +308,13 @@ def hand_cart(f):
     for name, x in (("wheel_right", 0.500), ("wheel_left", -0.500)):
         with f.part(name), f.at(x, ax[1], ax[2]):
             iron()                                                                       # the hoop, hot when it was put on, bright where it rolls
-            f.turned([(-0.026, R - 0.012), (-0.026, R), (0.026, R), (0.026, R - 0.012)], 40, "x", 30)
+            with rounder(f):
+                f.turned([(-0.026, R - 0.012), (-0.026, R), (0.026, R), (0.026, R - 0.012)], 40, "x", 30)
             wood((112, 82, 56))
-            f.turned([(-0.022, R - 0.070), (-0.024, R - 0.012), (0.024, R - 0.012), (0.022, R - 0.070)], 40, "x", 20)
-            f.turned([(0.022, R - 0.070), (-0.022, R - 0.070)], 40, "x", 20)
+            with rounder(f):
+                f.turned([(-0.022, R - 0.070), (-0.024, R - 0.012), (0.024, R - 0.012), (0.022, R - 0.070)], 40, "x", 20)
+            with rounder(f):
+                f.turned([(0.022, R - 0.070), (-0.022, R - 0.070)], 40, "x", 20)
             f.turned([(-0.085, 0.030), (-0.085, 0.046), (-0.070, 0.054), (-0.035, 0.070), (0.035, 0.070), (0.070, 0.054), (0.085, 0.046), (0.085, 0.030)], 18, "x", 30)
             for k in range(12):
                 a = 2 * pi * k / 12

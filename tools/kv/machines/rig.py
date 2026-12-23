@@ -17,6 +17,7 @@ class Rig(Form):
         self.fine = fine
         self.parts = [dict(name="body", parent=-1, at=(0, 0, 0), axis=(0, 0, 0), slide=False, lo=0.0, hi=0.0)]
         self.who, self.part_now = [], [0]
+        self.kept, self.keeping = set(), False           # what must stay, however few triangles there are
         self.of, self.piece, self.deep = [], 0, 0        # which corners were drawn by one order
         self.marks = {}                                  # places: muzzle, sights, seats, lamps, where things can be hidden
 
@@ -35,7 +36,16 @@ class Rig(Form):
         yield self
         self.part_now.pop()
 
+    @contextmanager
+    def must(self, on=True):
+        """What is drawn inside is never left out by thin_to."""
+        old, self.keeping = self.keeping, on
+        yield self
+        self.keeping = old
+
     def corner(self, *a, **k):
+        if self.keeping:
+            self.kept.add(self.piece)
         self.who.append(self.part_now[-1])
         self.of.append(self.piece)
         return super().corner(*a, **k)
@@ -57,6 +67,8 @@ class Rig(Form):
         for g in sorted(count, key=lambda g: size[g] / count[g] ** 0.5):               # small, or many triangles for its size
             if left <= most:
                 break
+            if g in self.kept:
+                continue
             gone.add(g)
             left -= count[g]
         tri = [self.ix[k:k + 3] for k in range(0, len(self.ix), 3)]
