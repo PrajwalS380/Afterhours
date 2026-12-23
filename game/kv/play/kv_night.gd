@@ -19,13 +19,16 @@ var _air: Environment
 var _moon: DirectionalLight3D
 var minute := 0.0
 var had_317 := false
+var _wet := 1.0
 var speed := 1.0                         ## 1 = a real minute for each minute
 
 
 func _ready() -> void:
 	name = "Night"
 	add_child(_sky())
+	lane.dressed = true
 	add_child(lane)
+	lane.dress.rain(0.75)
 	folk.people = KvLanePeople.all()
 	folk.ground = ground
 	folk.level = func(p: Vector3) -> float: return lane.plan.level(p.x, p.z)
@@ -88,6 +91,9 @@ func _process(dt: float) -> void:
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
+	if absf(sound.rain - _wet) > 0.02:
+		_wet = move_toward(_wet, sound.rain, dt * (0.2 if sound.rain > _wet else 0.02))      # stone dries slowly
+		lane.dress.rain(0.75 * _wet)
 	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
 
 
@@ -122,7 +128,7 @@ func _sky() -> Node3D:
 	e.background_color = Color(0.030, 0.045, 0.062)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.42, 0.56, 0.72)
-	e.ambient_light_energy = 0.34
+	e.ambient_light_energy = 0.55
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = 1.25
 	e.fog_enabled = true

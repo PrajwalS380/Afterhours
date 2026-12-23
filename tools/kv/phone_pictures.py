@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Makes every picture under game/kv/ ready for the phone's graphics chip: compressed in its memory, with smaller copies
+for the distance. Run it after adding a picture, then import, then commit the .import files (CI checks them).
+
+    python3 tools/kv/phone_pictures.py && godot --headless --path . --import
+"""
+import importlib.util
+import os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+spec = importlib.util.spec_from_file_location("ph", os.path.join(ROOT, "tools", "assets", "polyhaven_fetch.py"))
+ph = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ph)
+
+
+def settings(path):
+    p = ph.import_params(path)
+    name = os.path.basename(path)
+    if p and ("_form" in name or name.startswith("grain_")):
+        p["compress/high_quality"] = "true"      # three numbers in one picture (slope, slope, height): needs the finer format
+    return p
+
+
+def main():
+    n = 0
+    for d, _dirs, files in os.walk(os.path.join(ROOT, "game", "kv")):
+        for f in files:
+            path = os.path.join(d, f)
+            want = settings(path)
+            if want is None:
+                continue
+            imp = path + ".import"
+            old = open(imp).read() if os.path.exists(imp) else ""
+            if all(f"{k}={v}\n" in old for k, v in want.items()):
+                continue
+            uid = [x for x in old.splitlines() if x.startswith("uid=")]
+            with open(imp, "w") as out:
+                out.write("\n".join(['[remap]', '', 'importer="texture"', 'type="CompressedTexture2D"', *uid, '', '[params]', '', *[f"{k}={v}" for k, v in want.items()]]) + "\n")
+            n += 1
+    print(f"PHONE PICTURES: {n} changed")
+
+
+if __name__ == "__main__":
+    main()

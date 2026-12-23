@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """GFX-006 AC1/AC4: checks Godot's texture import settings after `godot --import`.
 
-Every texture under game/art/ (3D art) must use VRAM compression (compress/mode=2: ETC2/ASTC on phones) and mipmaps
+Every texture under game/art/ and game/kv/ (3D art; for new pictures there run tools/kv/phone_pictures.py) must use VRAM compression (compress/mode=2: ETC2/ASTC on phones) and mipmaps
 (no shimmering/moiré); normal maps (_nor / normal in the name) must be flagged as normal maps. UI images elsewhere
 may stay lossless. The project must import ETC2/ASTC (phones).
 
@@ -67,8 +67,8 @@ def main():
     if "textures/vram_compression/import_etc2_astc=true" not in project:
         problems.append("project.godot: ETC2/ASTC import is off (phones need it)")
     checked = 0
-    art = os.path.join(root, "game", "art")
-    for dirpath, _dirs, files in os.walk(art):
+    places = [w for d in ("art", "kv") for w in os.walk(os.path.join(root, "game", d))]
+    for dirpath, _dirs, files in places:
         for f in files:
             if f.endswith(".import"):
                 full = os.path.join(dirpath, f)

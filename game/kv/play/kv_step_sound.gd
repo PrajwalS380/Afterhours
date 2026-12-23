@@ -11,7 +11,7 @@ const RATE := 22050
 ## What the grey lane's blocks are made of. K-05 onward writes the surface on the block itself.
 const MADE_OF := {"floor": "wood", "wing floor": "wood", "gallery": "wood", "step": "wood", "landing": "wood", "wing step": "wood", "plank": "wood", "boat": "wood",
 	"burnt step": "loose_board", "burnt landing": "loose_board", "side board": "loose_board", "iron step": "grating", "iron landing": "grating", "gangway": "grating",
-	"tin cover": "metal_sheet", "roof": "tile", "wing roof": "tile", "mud": "mud", "yard": "mud", "water step": "wet_stone", "drain": "wet_stone", "slipway": "wet_stone"}
+	"tin cover": "metal_sheet", "awning": "metal_sheet", "roof": "tile", "wing roof": "tile", "mud": "mud", "yard": "mud", "water step": "wet_stone", "drain": "wet_stone", "slipway": "wet_stone"}
 ## [thud Hz, thud, its decay, sole, grit, splash, [[Hz, decay, loudness] …]]
 const SOUND := {
 	"stone": [104.0, 0.36, 48.0, 0.62, 0.20, 0.0, []],

@@ -60,9 +60,9 @@ func test_every_place_can_be_touched() -> void:
 	add_child(lane)
 	var w := KvLaneWalk.body(lane.plan, 1.7)
 	w.walk_from(Vector3(19, lane.plan.street(19), 0))
-	for p: Array in KvPlaces.SMALL + KvPlaces.BIG:
-		var at := KvPlaces.at(p[0], "c3", lane)
-		assert_true(at != Vector3.INF and w.touches(at), "%s: %s" % [p[0], at])
+	for p: String in KvPlaces.SMALL + KvPlaces.BIG:
+		var at := KvPlaces.at(p, "c3", lane)
+		assert_true(at != Vector3.INF and w.touches(at), "%s: %s" % [p, at])
 	for i in 9:
 		var at := KvPlaces.at(KvPlaces.ROOM, "c%d" % i, lane)
 		assert_true(w.touches(at), "in the room, c%d: %s" % [i, at])
