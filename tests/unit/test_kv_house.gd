@@ -40,6 +40,10 @@ func test_many_plots_give_a_house_or_a_reason() -> void:
 	_rules("Houses.test_many_plots")
 
 
+func test_rukmini_has_six_wires_and_two_drums() -> void:
+	_rules("Houses.test_rukmini_has_what_the_chapter_says")
+
+
 func test_marks_and_triangles() -> void:
 	for n: String in HOUSES:
 		var h := KvHouse.read(_made().path_join(HOUSES[n]))
@@ -92,3 +96,18 @@ func test_the_walker_climbs_every_house() -> void:
 		w.free()
 		h.free()
 	assert_eq(climbed, HOUSES.size(), "houses climbed")
+
+
+func test_every_lamp_hangs_on_a_meter_and_walls_know_their_coats() -> void:
+	var h := KvHouse.read(_made().path_join(HOUSES.rukmini))
+	var power: Array = h.marks.all.filter(func(m: KvMarks.Mark) -> bool: return m.data.kind == "power")
+	assert_eq(power.size(), 1)
+	var mine: Array = h.told.lamps.filter(func(l: Dictionary) -> bool: return l.meter == power[0].data.meter).map(func(l: Dictionary) -> String: return l.id)
+	assert_eq(mine, power[0].data.lamps, "cut the meter and exactly these go out")
+	assert_eq(h.told.lamps.size() - mine.size(), 1, "one lamp hangs on the neighbour's meter")
+	var coats: PackedVector4Array = h.walls.get_shader_parameter("coats")
+	var lists: PackedVector4Array = h.walls.get_shader_parameter("coat_lists")
+	assert_eq(int(lists[0].x), 4, "white, green, blue, blue")
+	assert_near(lists[0].y, 2.1, 0.001, "the last blue only as high as she could reach")
+	assert_true(coats[0].z > coats[0].x and coats[3].x > 0.7, "newest first: blue, and white at the bottom")
+	h.free()

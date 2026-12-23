@@ -5,10 +5,14 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | Ticket | State | Pictures and numbers | The weakest thing |
 |---|---|---|---|
 | K-01 Speed test | built, **waits for a phone** | `renders/K-01.webp`: the running test and its result picture, both from our slow test machine | No phone has run it yet. The code that reads battery heat has never met a real phone |
+| K-02 Our own stored light | in review. **Open: the time on a phone** | `renders/K-02.webp`: one corner dark, with one lamp, all lamps, in rain. 3.2% wrong, 8% is allowed | People throw no real shadow into stored light yet, only the soft patch of chapter 49. K-16 must solve that |
 | K-03 Reading marks | in review | `renders/K-03.webp`: Rukmini's house as 24 marks of all 12 kinds | The marks of the example house are placed by hand from chapter 46. No real house has been read yet |
 | K-04 Grey lane | in review, **waits for the Lead to walk it and sign the sizes** | `renders/K-04.webp`: 1,071 blocks, 169 marks of 12 kinds, 52 hiding places | Outlines: the houses are plain boxes, and several look alike. Nobody has played it yet, so nobody knows if it's fun |
 | K-05 First 9 surfaces | in review. **Open: photos to compare with, and the time on a phone** | `renders/K-05.webp`: 2 m, 30 cm, 3 cm, wet. 23 pictures of ours, 2.7 MB in all, none over 190 KB | Flaked paint has soft edges at 3 cm, where a real flake is sharp |
 | K-06 House maker | in review | `renders/K-06.webp`: Rukmini's house and four other houses, all from numbers. The real walker climbs all five | Too clean and too straight: every wall is bare brick, no plaster, dirt, pipes or wires. K-07 and K-08 add those |
+| K-14 Falling rain and dry places | in review. **Open: the time on a phone** | `renders/K-14.webp`, and two films of 20 s sent to the owner | The ground doesn't answer yet: no puddles, no lamp streaks on wet stone. That's K-15 |
+| K-07 House maker: services, layers | in review | `renders/K-07.webp`: Rukmini's house, bare but with wires, water and paint | Wires go behind the concrete posts and beams, not round them. And everything is clean: no rust, damp or hand marks before pass 11 |
+| K-08 The other 28 surfaces | in review | `renders/K-08.webp`: all 28 in lamp light, four of them close, and Rukmini's house in its real surfaces | Not compared with real things yet: no photos. Things of 40 to 60 cm (brass, leather, bakelite) repeat if somebody covers a whole wall with them |
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -27,6 +31,95 @@ for m in marks.near(player_position, 10.0, "spot"): # nearest first
 - That APK replaces the game on the phone until the next normal build is installed.
 - Open it and leave the phone alone for 10 minutes, not on the charger. At the end one dark page with numbers appears: take a screenshot and send it. The test also tries to save it as `kv_speed.png` in Pictures.
 - Buttons: Weak, Middle, Strong show one load for as long as you like. Full test starts again.
+
+## K-08: 28 more surfaces
+`KvSurfaces.material("gun_steel")` as before. All 37 of chapter 48 are there now.
+- New: `granite_sett painted_brick broken_edge damp_stained patched_cement teak_door beam_adze burnt_timber painted_steel cast_iron brass shutter_slats gun_steel wire_bundle enamel tarpaulin cotton jute leather mud patched_concrete moss window_old bottle newspaper poster_layers tyre bakelite`.
+- `window_old` and `bottle` are see-through where no dust lies. They read no stored light, only real lamps.
+- `cotton` and `enamel` are light, so `tint` gives them any colour.
+- Things use a smaller square than walls (30 cm to 2 m), so they stay sharp at 3 cm.
+- Newspaper and posters have shapes and strokes only. Nothing can be read.
+- Memory of all 37 together stays below the 98 MB of chapter 48. A test checks it.
+- **Mended from K-05:** the grain of `boards` ran across the planks. It runs along them now, and so does the wood grain.
+- House surfaces are the real ones now. Only the blue drum still borrows enamel; "Drum blue" isn't among the first 37.
+
+**Mended from K-05, important:** git leaves out `.import` files, so a fresh copy packed all our surfaces wrongly: four times the memory and shimmering from afar. They're in git now, and a test checks them. New pictures in `game/kv` need `git add -f <picture>.import`.
+
+**Not done yet:** beside our own photos (none here) and the time on a phone, both as in K-05.
+
+## K-07: wires, water, paint
+`make.py` as before. The JSON beside a house now also has `lamps` (contract 4), `rooms`, `coats` and `broken`, and `marks` has `power` and `water`.
+
+| Pass | What it does | Refuses |
+|---|---|---|
+| 7 Services | Meter beside the street door, fuses behind it, one wire for each room, switch beside each door. Wires find their own way along walls and ceilings. Tank or drum above every tap, a drain down to the yard | A wire that ends in the air, hangs free or crosses a door. A lamp without a meter. A tap above its tank. A drain that rises |
+| 8 Layers | Brick, plaster of 12 to 15 mm, one to five coats, each from its own year. Tiles in better wash places. Broken places: carts at the corner, rain, furniture | Two colours in one year. Coats in the wrong order. A colour before it was sold |
+
+New input, all optional: `"tubes": ["shop"]`, `"stolen": {"room": …, "from": "left", "meter": "house/N3"}`, `"paint": [[1931, "white"], …, [2009, "blue", 2.1]]` (the last number: only so high, in metres).
+- Six wires in Rukmini's house, one of them stolen from N3. Cut N4's meter and exactly that lamp stays on: every lamp knows its meter.
+- 284 of 300 random plots get a house. The other 16 have no room for stairs, as before.
+- A wall with all its layers is one draw. The order can't be wrong on the phone: deeper always means older.
+- Triangles: N4 16,200 (was 9,600), the four-storey T2 33,600 of 35,000. A weak phone may have 12,000 for a near house, so N4 is over there until the simpler version exists.
+
+## K-02: how to use the stored light
+```
+python3 tools/kv/light/places.py --out <folder>                    # a room and a lane of 14 plain boxes
+python3 tools/kv/light/calc.py <folder>/room.json --out <folder>   # works the light out
+python3 tools/kv/light/exact.py                                    # compares it with a slow, exact calculation
+```
+```gdscript
+var light := KvStoredLight.read(folder + "/room")
+var m := KvSurfaces.material("brick", true, false, true)    # the last one: it reads stored light
+light.give_to(m)
+light.set_level("house/N4", 0.0)      # the fuse is out: dark in 80 ms
+light.step(delta)                      # once for each picture
+light.at(point)                        # six colours, for people
+KvStoredLight.dress(lamp, 450, 2700)   # an engine lamp that matches: lumen and kelvin
+```
+
+| What | Result |
+|---|---|
+| Error, 300 points in a room with three lamps | **3.2%** at a point. Without the fine line 3.7%, near inner edges 5.1% |
+| Lane of 14 plain boxes, 300,000 values | **42 s**, 300 s are allowed |
+| Pictures of that lane | light 380 × 1024 (69 KB), edges 8 KB |
+| On the phone | 3 picture samples for each dot, no draw of its own |
+
+- Chapter 49 asks for one bounce. I follow it three times, because a guess from one bounce was 10% wrong in a closed room, and time allows it.
+- The fine line at inner edges stores the *real* light there, not only a dark shade. A plain shade made it worse: walls throw light back into the corner.
+- Real lamps near you add only shine and the relief of small slopes, so nothing is counted twice.
+- Colours are shown as a camera set to 3,600 K sees them. Without that everything near bulbs turns orange.
+- **Chapter 52, question 2** (does it look right on wet stone at 1 m and at 20 m?): yes in both pictures, on our slow test machine. A phone must confirm it.
+- The real houses need the same four attributes on their mesh. They come when the lane gets its real houses and lamps (K-12, K-16).
+
+## K-14: how to use the rain
+```gdscript
+var rain := KvRain.new()
+rain.level = KvRain.Level.LOW                # LOW, MIDDLE, HIGH: set before add_child
+rain.setup(lane.plan)                        # height picture, edges, lamps
+add_child(rain)
+rain.weather({"rain": 0.85, "wind": 4.0, "wind_dir": 75.0, "fog": 90.0})   # contract 3, whenever it changes
+rain.weather({"quiet_minute": true})         # 3:17: every drop hangs in the air. false: all fall together
+rain.falls_on(point)                         # is this person getting wet?
+rain.give_to(cloth_material)                 # cloth: include kv_rain.gdshaderinc, then sky_at(world.xz).r
+rain.share = 0.5                             # hot phone: fewer drops, the same fog
+rain.glass = false                           # the player's option: no drops on the camera
+```
+
+| Piece of chapter 49 | Where | Low | Middle | High |
+|---|---|---|---|---|
+| Falling | `kv_rain_falling` | 1 draw | 1 | 1 |
+| Dry places | `KvSky`, 25 cm | same | same | same |
+| On the ground | `kv_rain_ground` | 1, rings only | 1, with crowns | 1 |
+| Running down, curtains | `kv_rain_runs` | none (streaks are in the K-05 surfaces) | 1 | 1 |
+| Drips, 4 minutes longer | `kv_rain_drips` | 1, within 8 m | 1 | 1 |
+| On people | `give_to`, `falls_on` | same | same | same |
+| On the camera, at most 5 | `kv_rain_glass` | none | 1 | 1 |
+| **Draws together** (chapter 46 allows 4, 6, 10) | | **3** | **5** | **5** |
+
+- Dry check: `kv_rain_render.tscn -- --dry --level 0`. A flat camera looks into the space below 17 roofs, awnings and galleries. Any lit dot is a fault.
+- The height picture is worked out when the lane loads: 0.3 s on our machine. On a weak phone that may be a second or two, so it could be stored later.
+- `wind_dir` isn't explained in contract 3. I read it as where the wind blows **to**: 0 north, 90 uphill (question 29 in `questions-agent-c.md`).
+- A tarpaulin or awning that's added later must also be a block of the plan, or it rains through it.
 
 ## K-06: how to make a house
 ```
@@ -98,6 +191,7 @@ KvSurfaces.rain(0.75)                                           # 0 dry, 0.35 da
 KvSurfaces.sound("tin")                                         # "metal_sheet", a name of contract 2
 ```
 - Names: `slab kerb grindstone brick lime_wash blue_over_green boards tin rusted_tin`. Picture tool: `python3 tools/kv/surfaces/make.py`.
+- Eyelets, straps and labels belong to the shape of a thing, not to its surface.
 - Drawn by rule, in our own code. No photo is in them.
 - Rows of bricks, slabs and boards slide by their own amount, so a 10 × 6 m wall doesn't show the 4 m square.
 - With `painted` on, the vertex colour says: red sheltered from rain, green dirt, blue polished by hands. K-06 and K-07 will paint it.

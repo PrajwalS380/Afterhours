@@ -49,4 +49,15 @@ def marks(b):
     for d in h["doors"]:
         if d["b"] == "street" and -street_at(p, d["mid"]) >= 0.4:
             add("seat", (d["mid"], 0.0, -0.15), (0, 0, -1), height=round(min(1.1, -street_at(p, d["mid"]) * 0.6), 2), what="seat")
+    s = b.get("services", {})
+    for q in s.get("meters", ()):
+        add("power", (q["at"][0], q["at"][1], -0.13), (0, 0, -1), meter=q["id"], lamps=[l["id"] for l in s["lamps"] if l["meter"] == q["id"]], can_cut=True)
+    for q in s.get("taps", ()):
+        add("water", q["at"], (0, 0, -1), what="tap", litres=0.0)
+    for q in s.get("tanks", ()):
+        x, y, d = q["at"]
+        add("water", (x, y + q["h"], d - q["r"]), (0, 0, -1), what="tank", litres=float(q["litres"]))
+    for q in s.get("pipes", ()):
+        if q["what"] == "drain":
+            add("water", q["points"][-1], (0, 0, 1), what="drain", litres=0.0)
     return out

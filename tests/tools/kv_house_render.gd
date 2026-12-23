@@ -5,7 +5,8 @@ extends Node3D
 func _ready() -> void:
 	KvSurfaces.unpack = true
 	Graphics.set_process(false)
-	get_viewport().msaa_3d = Viewport.MSAA_4X
+	RenderingServer.render_loop_enabled = false            # one drawn picture for each view: much faster here
+	get_viewport().msaa_3d = Viewport.MSAA_2X
 	get_viewport().scaling_3d_scale = 1.0
 	get_viewport().texture_mipmap_bias = 0.0
 	var args := OS.get_cmdline_user_args()
@@ -38,6 +39,7 @@ func _ready() -> void:
 	lamp.shadow_enabled = true
 	add_child(lamp)
 	var cam := Camera3D.new()
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(cam)
 	var ground := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -72,6 +74,7 @@ func _ready() -> void:
 				h.add_child(b)
 				blocks.append(b)
 		var size := maxf(w, top + 3.0)
+		var own: Array[OmniLight3D] = []
 		var mid := Vector3(w / 2, top * 0.5, 0)
 		for v: String in (arg.call("--views", "street,back,cut,top,room,stairs") as String).split(","):
 			cam.projection = Camera3D.PROJECTION_PERSPECTIVE
@@ -79,7 +82,25 @@ func _ready() -> void:
 			cam.near = 0.05
 			lamp.visible = v in ["room", "stairs"]
 			sun.rotation_degrees = Vector3(-42, -35, 0)
-			match v:
+			var night := v.ends_with("_night") or v.begins_with("in:")
+			sun.visible = not night
+			e.background_color = Color(0.02, 0.03, 0.045) if night else Color(0.62, 0.68, 0.74)
+			e.ambient_light_energy = 0.05 if night else 0.55
+			e.tonemap_mode = Environment.TONE_MAPPER_AGX if night else Environment.TONE_MAPPER_FILMIC
+			e.tonemap_exposure = 1.6 if night else 1.0
+			if night and own.is_empty():
+				own = h.lights(2)
+			for o in own:
+				o.visible = night
+			if h.bulbs:
+				h.bulbs.emission_enabled = night
+			if v.begins_with("in:"):                       # a room by its use, seen from the corner nearest to the street
+				for r: Dictionary in h.told.rooms:
+					if r.use == v.substr(3):
+						cam.fov = 82
+						cam.look_at_from_position(Vector3(r.x[0] + 0.45, r.y + 1.65, r.z[1] - 0.95), Vector3(r.x[1], r.y + 1.25, r.z[0] + 0.3))
+						break
+			match v.trim_suffix("_night"):
 				"street":
 					cam.look_at_from_position(Vector3(w * 0.5 - size * 0.62, 1.7, size * 1.05), mid)
 				"eye":
@@ -95,6 +116,12 @@ func _ready() -> void:
 					cam.size = maxf(top + 4.6, (d + 2.6) * 0.625)
 					cam.look_at_from_position(Vector3(w + 20, top * 0.5 + 0.5, -d / 2), Vector3(0, top * 0.5 + 0.5, -d / 2))
 					cam.near = 20.0 + w - float(inp.cut)
+				"corner":                                    # the worst broken place on the front, from an arm's length
+					var b: Array = h.told.broken.filter(func(q: Dictionary) -> bool: return q.face == "front")
+					cam.look_at_from_position(Vector3(b[0].u + 0.9, b[0].y + 0.55, 1.35), Vector3(b[0].u + 0.35, b[0].y + 0.1, 0))
+				"meter":
+					var q: KvMarks.Mark = h.marks.all.filter(func(k: KvMarks.Mark) -> bool: return k.data.kind == "power")[0]
+					cam.look_at_from_position(q.at.origin + Vector3(0.75, 0.25, 1.5), q.at.origin + Vector3(-0.2, 0.35, 0))
 				"room":
 					var r: Array = inp.room
 					cam.fov = 75
@@ -110,10 +137,13 @@ func _ready() -> void:
 					lamp.position = Vector3((r[0] + r[1]) / 2, r[4] + 2.4, -r[2] - 0.5)
 			for b in blocks:
 				b.visible = v != "cut"
-			for i in 4:
+			var t0 := Time.get_ticks_msec()
+			for i in 3:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png(dir.path_join("%s_%s.png" % [id, v]))
+			var t1 := Time.get_ticks_msec()
+			RenderingServer.force_draw()
+			print("  picture %s: waited %d ms, drew %d ms" % [v, t1 - t0, Time.get_ticks_msec() - t1])
+			get_viewport().get_texture().get_image().save_png(dir.path_join("%s_%s.png" % [id, v.replace(":", "_").replace(" ", "_")]))
 		h.queue_free()
 	print("HOUSES DONE")
 	get_tree().quit()

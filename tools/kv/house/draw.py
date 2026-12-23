@@ -1,9 +1,11 @@
 """Draws a built house as glTF: real thickness everywhere, one mesh for each surface. UV is in metres, as KvSurfaces wants it.
-Vertex colour: red = sheltered from rain, green = dirt, blue = polished by touch (the later passes paint those two)."""
+Vertex colour: red = sheltered from rain, green = dirt, blue = polished by touch (the later passes paint those two). On painted
+walls (surface "coats") alpha says which list of coats, 32 each, and how deep it is broken, 0 to 28."""
 import json
 import struct
 from math import ceil, cos, pi, sin, sqrt
 
+import layers as pass8
 from common import Dice
 from plan import STAIR, street_at
 
@@ -23,14 +25,15 @@ class Mesh:
     def __init__(self):
         self.parts = {}
         self.dice = Dice(7)
+        self.x_faces = ()
 
-    def poly(self, mat, pts, right, up, shelter=1.0, shift=(0.0, 0.0), normal=None):
+    def poly(self, mat, pts, right, up, shelter=1.0, shift=(0.0, 0.0), normal=None, alpha=None):
         """A flat piece. pts run against the clock seen from outside; right × up is the way it faces."""
         vs, ix = self.parts.setdefault(mat, ([], []))
         n = normal or unit(cross(right, up))
         at = len(vs)
-        for q in pts:
-            vs.append((q, n, right, (dot(q, right) + shift[0], -dot(q, up) + shift[1]), shelter))
+        for k, q in enumerate(pts):
+            vs.append((q, n, right, (dot(q, right) + shift[0], -dot(q, up) + shift[1]), shelter, alpha[k] if alpha else 255))
         for k in range(1, len(pts) - 1):
             ix.extend((at, at + k, at + k + 1))
 
@@ -70,6 +73,24 @@ class Mesh:
         self.poly(mat, [P(x0, y1, d1), P(x0, y1, d0), P(x1, y1, d0), P(x1, y1, d1)], X, (0, 0, -1), s)
         self.poly(mat, [P(x0, y0, d0), P(x0, y0, d1), P(x1, y0, d1), P(x1, y0, d0)], X, Z, 1.0)
 
+    def wire(self, a, b, r):
+        """Three sides are enough for something as thin as a pencil."""
+        a, b = (a[0], a[1], -a[2]), (b[0], b[1], -b[2])
+        w = unit(add(b, mul(a, -1)))
+        s = unit(cross(w, Y if abs(w[1]) < 0.9 else X))
+        t = cross(w, s)
+        ring = [add(mul(s, cos(z)), mul(t, sin(z))) for z in (pi / 2, pi / 2 + 2 * pi / 3, pi / 2 + 4 * pi / 3)]
+        for k in range(3):
+            p, q = ring[k], ring[(k + 1) % 3]
+            self.poly("bakelite", [add(a, mul(p, r)), add(a, mul(q, r)), add(b, mul(q, r)), add(b, mul(p, r))], unit(add(q, mul(p, -1))), w, normal=unit(add(p, q)))
+
+    def clip(self, mat, c, size):
+        self._placed(mat, c[0] - size[0] / 2, c[0] + size[0] / 2, c[1] - size[1] / 2, c[1] + size[1] / 2, c[2] - size[2] / 2, c[2] + size[2] / 2, 1.0)
+
+    def face(self, at):
+        """1 when a wall that runs along x is at this place, 0 when it runs along d."""
+        return 1 if any(abs(at[2] - d) < 0.03 for d in self.x_faces) else 0
+
     def bar(self, mat, p, q, wide, high, shelter=1.0):
         """A straight piece from p to q (x, y, d)."""
         p, q = (p[0], p[1], -p[2]), (q[0], q[1], -q[2])
@@ -104,7 +125,73 @@ def pieces(w, holes):
     return rects
 
 
-def wall(m, w, holes, out_hidden=False):
+def skins(b, w, high):
+    """What a side of a wall wears, piece by piece along it: from, to, list of coats (None = bare brick), name of the face."""
+    l, p = b["layers"], b["plot"]
+    a0, a1 = (w["x0"], w["x1"]) if w["axis"] == "x" else (w["d0"], w["d1"])
+    out = 1 if high else -1
+    if w["out"] == out:
+        name = w["id"].split("/")[0]
+        return [(a0, a1, None if name in l["bare"] else l["of"][name], name)]
+    t = w["at"] + out * (w["thick"] / 2 + 0.05)
+    got = []
+    for r in b["plan"]["rooms"]:
+        if r["floor"] != w["floor"]:
+            continue
+        lo, hi, c0, c1 = (r["x0"], r["x1"], r["d0"], r["d1"]) if w["axis"] == "x" else (r["d0"], r["d1"], r["x0"], r["x1"])
+        if c0 < t < c1 and lo < a1 and hi > a0:
+            side = ("d" if w["axis"] == "x" else "x") + ("0" if out > 0 else "1")
+            got.append((max(lo, a0), min(hi, a1), l["of"][r["id"]], r["id"] + "/" + side))
+    got.sort()
+    full, at = [], a0
+    for q in got:
+        if q[0] > at + 1e-6:
+            full.append((at, q[0], None, ""))
+        full.append(q)
+        at = q[1]
+    if at < a1 - 1e-6:
+        full.append((at, a1, None, ""))
+    return full
+
+
+def coated(m, b, w, holes, high, face, right, hidden):
+    """One side of a wall: bare brick, or its coats, cut finer near broken places so that they get their own depth."""
+    l, base = b["layers"], w["floor"] * b["plot"]["storey"]
+    s = 0.0 if w["out"] == (1 if high else -1) else 1.0
+    if hidden:
+        return
+    for a0, a1, list_, name in skins(b, w, high):
+        part = dict(w, x0=a0, x1=a1) if w["axis"] == "x" else dict(w, d0=a0, d1=a1)
+        rects = pieces(part, [dict(o, u0=max(o["u0"], a0), u1=min(o["u1"], a1)) for o in holes if o["u0"] < a1 and o["u1"] > a0])
+        if list_ is None:
+            for r in rects:
+                m.poly(w["mat"], face(*r), right, Y, s)
+            continue
+        foot = max(w["y0"], base - (b["plot"]["up"] + 0.1 if w["out"] and w["floor"] == 0 else 0.0))
+        us, ys = {a0, a1}, {w["y0"], w["y1"], foot, base + 0.45, base + 0.9}
+        steps = lambda lo, hi, gap: [lo + (hi - lo) * k / max(1, round((hi - lo) / gap)) for k in range(1, max(1, round((hi - lo) / gap)))]
+        us.update(steps(a0, a1, 2.2))
+        ys.update(steps(base + 0.9, w["y1"], 2.1))
+        for q in l["broken"]:
+            if q["face"] == name:
+                us.update(v for v in (q["u"] + q["r"] * k for k in (-1, -0.65, -0.3, 0, 0.3, 0.65, 1)) if a0 < v < a1)
+                ys.update(v for v in (q["y"] + q["r"] * k * 1.25 for k in (-1, -0.65, -0.3, 0, 0.3, 0.65, 1)) if w["y0"] < v < w["y1"])
+        wet = w["floor"] == 0 or bool(b["plan"]["balcony"] if name == "front" else b["plan"]["units"][0]["back"])       # rain splashes only from something below
+        tell = lambda u, y: list_ * 32 + round(28 * pass8.depth(l, b["input"]["upkeep"], name, u, y, base if wet else -99.0))
+        for u0, u1, y0, y1 in rects:
+            uu = [u0, *sorted(v for v in us if u0 + 0.02 < v < u1 - 0.02), u1]
+            yy = [y0, *sorted(v for v in ys if y0 + 0.02 < v < y1 - 0.02), y1]
+            for c0, c1 in zip(uu, uu[1:]):
+                for e0, e1 in zip(yy, yy[1:]):
+                    if e1 <= foot - 0.02:
+                        m.poly(w["mat"], face(c0, c1, e0, e1), right, Y, s)
+                        continue
+                    pts = face(c0, c1, e0, e1)
+                    at = [(q[0] if w["axis"] == "x" else -q[2], q[1]) for q in pts]
+                    m.poly("coats", pts, right, Y, s, alpha=[tell(*q) for q in at])
+
+
+def wall(m, w, holes, out_hidden=False, b=None):
     a0, a1 = (w["x0"], w["x1"]) if w["axis"] == "x" else (w["d0"], w["d1"])
     y0, y1 = w["y0"], w["y1"]
     lo, hi = w["at"] - w["thick"] / 2, w["at"] + w["thick"] / 2
@@ -112,9 +199,14 @@ def wall(m, w, holes, out_hidden=False):
     P = (lambda a, y, t: (a, y, -t)) if along_x else (lambda a, y, t: (t, y, -a))
     s_lo, s_hi = (0.0 if w["out"] < 0 else 1.0), (0.0 if w["out"] > 0 else 1.0)
     r = X if along_x else (0, 0, -1)
-    for u0, u1, b, t in pieces(w, holes):
-        face_lo = [P(u0, t, lo), P(u0, b, lo), P(u1, b, lo), P(u1, t, lo)]
-        face_hi = [P(u1, t, hi), P(u1, b, hi), P(u0, b, hi), P(u0, t, hi)]
+    low = lambda u0, u1, b, t: [P(u0, t, lo), P(u0, b, lo), P(u1, b, lo), P(u1, t, lo)]
+    high = lambda u0, u1, b, t: [P(u1, t, hi), P(u1, b, hi), P(u0, b, hi), P(u0, t, hi)]
+    if b:
+        turn = (lambda f: f) if along_x else (lambda f: lambda *q: f(*q)[::-1])
+        coated(m, b, w, holes, False, turn(low), r if along_x else mul(r, -1), out_hidden and w["out"] < 0)
+        coated(m, b, w, holes, True, turn(high), mul(r, -1) if along_x else r, out_hidden and w["out"] > 0)
+    for u0, u1, y_, t in pieces(w, holes) if not b else ():
+        face_lo, face_hi = low(u0, u1, y_, t), high(u0, u1, y_, t)
         if along_x:                                      # the low side looks at the street
             if not (out_hidden and w["out"] < 0):
                 m.poly(w["mat"], face_lo, r, Y, s_lo)
@@ -129,22 +221,29 @@ def wall(m, w, holes, out_hidden=False):
         pts = [P(a, y1, t) for a, t in ((a0, lo), (a1, lo), (a1, hi), (a0, hi))]
         m.poly(w["mat"], pts if along_x else pts[::-1], X, (0, 0, -1), 0.5)
     for o in holes:                                      # the thickness of the wall in the opening
-        b, t = max(o["y0"], y0), o["y1"]
+        mat, al = w["mat"], None
+        if b:                                            # plastered and painted with the side that shows it most
+            mid = (o["u0"] + o["u1"]) / 2
+            lists = [q[2] for side in ((w["out"] > 0, w["out"] <= 0) if w["out"] else (True, False)) for q in skins(b, w, side) if q[0] <= mid <= q[1] and q[2] is not None]
+            if lists:
+                mat, al = "coats", [lists[0] * 32 + 4] * 4
+        low_mat, low_al = (mat, al) if o["kind"] in ("window", "vent") or not b else ("slab" if w["floor"] == 0 else b["plot"]["concrete"] and "patched_concrete" or "boards", None)
+        b_, t = max(o["y0"], y0), o["y1"]
         k = 0.6 if w["out"] else 1.0
-        side_l = [P(o["u0"], t, hi), P(o["u0"], t, lo), P(o["u0"], b, lo), P(o["u0"], b, hi)]
-        side_r = [P(o["u1"], t, lo), P(o["u1"], t, hi), P(o["u1"], b, hi), P(o["u1"], b, lo)]
+        side_l = [P(o["u0"], t, hi), P(o["u0"], t, lo), P(o["u0"], b_, lo), P(o["u0"], b_, hi)]
+        side_r = [P(o["u1"], t, lo), P(o["u1"], t, hi), P(o["u1"], b_, hi), P(o["u1"], b_, lo)]
         top = [P(o["u0"], t, lo), P(o["u0"], t, hi), P(o["u1"], t, hi), P(o["u1"], t, lo)]
-        sill = [P(o["u0"], b, lo), P(o["u1"], b, lo), P(o["u1"], b, hi), P(o["u0"], b, hi)]
+        sill = [P(o["u0"], b_, lo), P(o["u1"], b_, lo), P(o["u1"], b_, hi), P(o["u0"], b_, hi)]
         if along_x:
-            m.poly(w["mat"], side_l, mul(Z, -1), Y, k)
-            m.poly(w["mat"], side_r, Z, Y, k)
-            m.poly(w["mat"], top, X, Z, 1.0)
-            m.poly(w["mat"], sill, X, (0, 0, -1), k)
+            m.poly(mat, side_l, mul(Z, -1), Y, k, alpha=al)
+            m.poly(mat, side_r, Z, Y, k, alpha=al)
+            m.poly(mat, top, X, Z, 1.0, alpha=al)
+            m.poly(low_mat, sill, X, (0, 0, -1), k, alpha=low_al)
         else:
-            m.poly(w["mat"], side_l, X, Y, k)
-            m.poly(w["mat"], side_r, mul(X, -1), Y, k)
-            m.poly(w["mat"], top[::-1], X, Z, 1.0)
-            m.poly(w["mat"], sill[::-1], X, (0, 0, -1), k)
+            m.poly(mat, side_l, X, Y, k, alpha=al)
+            m.poly(mat, side_r, mul(X, -1), Y, k, alpha=al)
+            m.poly(mat, top[::-1], X, Z, 1.0, alpha=al)
+            m.poly(low_mat, sill[::-1], X, (0, 0, -1), k, alpha=low_al)
 
 
 # --- doors and windows ---------------------------------------------------------------------------------------------------
@@ -244,7 +343,7 @@ def tin_plane(m, us, top, low, along_x, out, lift=0.0):
         w = 0.009 * cos(2 * pi * u / 0.076)
         for t, y, l in ((*top, 0.0), (*low, lift)):
             q = add(pt(u, y, t), mul(normal, w + l))
-            vs.append((q, normal, right, (u, -dot(q, mul(down, -1))), 0.0))
+            vs.append((q, normal, right, (u, -dot(q, mul(down, -1))), 0.0, 255))
     flip = dot(right, X if along_x else mul(Z, -1)) < 0
     for k in range(n):
         a, b, c, d = at + 2 * k, at + 2 * k + 1, at + 2 * k + 3, at + 2 * k + 2
@@ -346,7 +445,7 @@ def draw(b):
             side = p["party"].get(s["id"].split("/")[0], {})
             hidden = bool(side.get("shared")) and side["height"] - p["up"] >= s["y1"] - 0.3
             holes = [o for o in b["openings"] if o["wall"] == s["id"]]
-            wall(m, s, holes, out_hidden=hidden)
+            wall(m, s, holes, out_hidden=hidden, b=b)
             for o in holes:
                 opening(m, p, s, o, old)
         elif s["kind"] in ("joist", "beam"):
@@ -384,6 +483,10 @@ def draw(b):
             if u["back"]:
                 balcony(m, p, u, fl, 0.9, True, old)
     (_flat if r["kind"] == "flat" else _tin)(m, p, h, f, r, top)
+    if "services" in b:
+        from fittings import fittings
+        m.x_faces = sorted({v for s in f["solids"] if s["kind"] == "wall" and s["axis"] == "x" for v in (s["d0"], s["d1"])})
+        fittings(m, b)
     return m
 
 
@@ -527,6 +630,18 @@ def _tin(m, p, h, f, r, top):
 
 # --- file ----------------------------------------------------------------------------------------------------------------
 
+def _shared(vs, ix):
+    """Corners that are the same in everything are kept once."""
+    at, out, to = {}, [], []
+    for v in vs:
+        k = (*(round(c, 5) for c in v[0]), *(round(c, 3) for c in (*v[1], *v[2])), *(round(c, 4) for c in v[3]), v[4], v[5])
+        if k not in at:
+            at[k] = len(out)
+            out.append(v)
+        to.append(at[k])
+    return out, [to[i] for i in ix]
+
+
 def glb(b):
     m = draw(b)
     doc = dict(asset=dict(version="2.0", generator="KAALVANSH house maker"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=b["input"]["id"], mesh=0)],
@@ -542,7 +657,7 @@ def glb(b):
 
     tris = 0
     for name in sorted(m.parts):
-        vs, ix = m.parts[name]
+        vs, ix = _shared(*m.parts[name])
         n = len(vs)
         P = [v[0] for v in vs]
         a = dict(
@@ -551,8 +666,8 @@ def glb(b):
             NORMAL=view(b"".join(struct.pack("<3f", *v[1]) for v in vs), n, 5126, "VEC3", 34962),
             TANGENT=view(b"".join(struct.pack("<4f", *v[2], 1.0) for v in vs), n, 5126, "VEC4", 34962),
             TEXCOORD_0=view(b"".join(struct.pack("<2f", *v[3]) for v in vs), n, 5126, "VEC2", 34962),
-            COLOR_0=view(b"".join(struct.pack("<4B", int(v[4] * 255 + 0.5), 0, 0, 255) for v in vs), n, 5121, "VEC4", 34962, normalized=True))
-        i = view(struct.pack("<%dI" % len(ix), *ix), len(ix), 5125, "SCALAR", 34963)
+            COLOR_0=view(b"".join(struct.pack("<4B", int(v[4] * 255 + 0.5), 0, 0, v[5]) for v in vs), n, 5121, "VEC4", 34962, normalized=True))
+        i = view(struct.pack("<%d%s" % (len(ix), "H" if n < 65535 else "I"), *ix), len(ix), 5123 if n < 65535 else 5125, "SCALAR", 34963)
         doc["materials"].append(dict(name=name))
         doc["meshes"][0]["primitives"].append(dict(attributes=a, indices=i, material=len(doc["materials"]) - 1))
         tris += len(ix) // 3

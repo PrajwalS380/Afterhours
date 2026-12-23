@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The house maker, passes 1 to 6: from a plot and a person to a bare house (K-06, chapter 46).
+"""The house maker, passes 1 to 8: from a plot and a person to a bare house with wires, water and paint (K-06, K-07, chapter 46).
 
     python3 tools/kv/house/make.py tools/kv/house/examples/rukmini.json --out build/houses     → N4.glb, N4.json
     python3 tools/kv/house/make.py <input> --plan          prints the rooms
@@ -13,9 +13,11 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from common import Refused                      # noqa: E402
 import frame as pass3                            # noqa: E402
+import layers as pass8                           # noqa: E402
 import openings as pass5                         # noqa: E402
 import plan as pass12                            # noqa: E402
 import roof as pass6                             # noqa: E402
+import services as pass7                         # noqa: E402
 import stairs as pass4                           # noqa: E402
 
 
@@ -33,7 +35,11 @@ def build(inp):
     r = pass6.roof(inp, p, h, f)
     pass6.check_roof(p, r)
     pass12.check_plan(h)                         # last, because the way over the roof is one of the ways out
-    return dict(input=inp, plot=p, plan=h, frame=f, stairs=s, openings=o, roof=r)
+    v = pass7.services(inp, p, h, f, o, r)
+    pass7.check_services(p, f, o, v)
+    l = pass8.layers(inp, p, h)
+    pass8.check_layers(inp, l)
+    return dict(input=inp, plot=p, plan=h, frame=f, stairs=s, openings=o, roof=r, services=v, layers=l)
 
 
 def size(b):
@@ -46,6 +52,11 @@ def size(b):
     cut = sum(u["hall"]) / 2 if u["kind"] else p["w"] / 2
     return dict(wide=p["w"], deep=p["d"], storeys=p["storeys"], storey=p["storey"], up=p["up"], next=[p["party"][s]["height"] - p["up"] if p["party"][s].get("shared") else 0.0 for s in ("left", "right")], slope=p["slope"], room=box(r), hall=box(hall), stairs_left=u["left"],
                 cut=round(cut + 0.45 * (1 if u["left"] else -1), 3))
+
+
+def rooms(b):
+    """Where each room lies, in the house's own metres."""
+    return [dict(id=r["id"], use=r["use"], why=r["why"], x=[round(r["x0"], 3), round(r["x1"], 3)], z=[round(-r["d1"], 3), round(-r["d0"], 3)], y=round(r["floor"] * b["plot"]["storey"], 3)) for r in b["plan"]["rooms"]]
 
 
 def show(b):
@@ -80,7 +91,7 @@ def main():
             out.mkdir(parents=True, exist_ok=True)
             blob, told = draw.glb(b)
             (out / (inp["id"] + ".glb")).write_bytes(blob)
-            (out / (inp["id"] + ".json")).write_text(json.dumps(dict(id=inp["id"], size=size(b), walk=blocks.walk(b), blocks=blocks.blocks(b), marks=marks.marks(b)), ensure_ascii=False, indent=1) + "\n", "utf-8")
+            (out / (inp["id"] + ".json")).write_text(json.dumps(dict(id=inp["id"], size=size(b), rooms=rooms(b), walk=blocks.walk(b), blocks=blocks.blocks(b), marks=marks.marks(b), lamps=pass7.lamps(b), coats=pass8.told(b["layers"]), broken=b["layers"]["broken"]), ensure_ascii=False, indent=1) + "\n", "utf-8")
             print("HOUSE %s: %s" % (inp["id"], told))
     sys.exit(1 if bad else 0)
 

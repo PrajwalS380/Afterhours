@@ -19,6 +19,19 @@ uniform bool painted = false;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;   // 0 dry, 0.35 damp, 0.75 wet, 1 water stands in the low places
 uniform bool from_place = false;           // blocks without UV: metres are taken from where the block stands
 
+#ifdef KV_GLASS
+uniform float glass = 0.15;                // how much clean glass hides
+#endif
+
+#ifdef KV_STORED
+#include "res://game/kv/light/kv_stored_light.gdshaderinc"
+#endif
+
+#ifdef KV_COATS
+#include "res://game/kv/world/houses/kv_coats.gdshaderinc"
+varying float high;
+#endif
+
 varying vec3 place;
 varying vec3 facing;
 
@@ -41,8 +54,16 @@ void vertex() {
 	if (from_place) {
 		lay_by_place(MODEL_MATRIX, VERTEX, UV, NORMAL, TANGENT, BINORMAL);
 	}
+#ifdef KV_COATS
+	high = VERTEX.y;
+#endif
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	facing = normalize(mat3(MODEL_MATRIX) * NORMAL);
+#ifdef KV_STORED
+	kv_strip = CUSTOM0;
+	kv_where = CUSTOM1;
+	kv_groups = CUSTOM2;
+#endif
 }
 
 void fragment() {
@@ -68,8 +89,13 @@ void fragment() {
 		c = mix(textureGrad(colour_tex, uv, gx, gy).rgb, textureGrad(colour_tex, other, gx, gy).rgb, k);
 		f = mix(f1, f2, k);
 	}
+	float own_rough = rough_dry;
+	float own_porous = porous;
 	vec3 g = texture(grain_tex, (turned ? UV.yx : UV) * 2.5).rgb;
 	float far = clamp(length(fwidth(UV)) * 160.0, 0.0, 1.0);      // grain below a dot's size is only noise
+#ifdef KV_COATS
+	lay_coats(grain_tex, UV, COLOR.a, high, far, c, f, own_rough, own_porous);
+#endif
 	// nearer than half a metre the same grain comes once more, six times finer: dots of 0.13 mm
 	float close = 1.0 - clamp(length(fwidth(UV)) * 1100.0 - 0.15, 0.0, 1.0);
 	vec3 g3 = texture(grain_tex, (turned ? UV.yx : UV) * 15.0 + 0.37).rgb;
@@ -95,10 +121,10 @@ void fragment() {
 
 	vec3 dry = c * tint * (1.0 + tone);
 	dry = mix(dry, dry * 0.5 + vec3(0.012, 0.01, 0.008), dirt);
-	vec3 soaked = dry * mix(vec3(1.0), dry / (max(max(dry.r, dry.g), dry.b) + 0.05), 0.25 * porous);   // wet colours are also fuller
-	ALBEDO = mix(dry, soaked * (1.0 - 0.5 * porous) * (1.0 - 0.12 * film), damp);
+	vec3 soaked = dry * mix(vec3(1.0), dry / (max(max(dry.r, dry.g), dry.b) + 0.05), 0.25 * own_porous);   // wet colours are also fuller
+	ALBEDO = mix(dry, soaked * (1.0 - 0.5 * own_porous) * (1.0 - 0.12 * film), damp);
 	ALBEDO *= 1.0 - 0.35 * stand;
-	float rough = rough_dry - tone * 0.25 - touched * 0.35;
+	float rough = own_rough - tone * 0.25 - touched * 0.35;
 	rough = mix(rough, mix(rough, rough_wet, 0.35), damp);
 	rough = mix(rough, rough_wet, film);
 	ROUGHNESS = clamp(mix(rough, 0.03, stand), 0.03, 1.0);
@@ -109,4 +135,36 @@ void fragment() {
 	NORMAL_MAP = vec3(slope * 0.5 + 0.5, 1.0);
 	AO = mix(0.75, 1.0, smoothstep(0.0, 0.5, f.b));
 	AO_LIGHT_AFFECT = 0.3;
+#ifdef KV_GLASS
+	float clear = 1.0 - smoothstep(0.05, 1.0, f.b + dirt);
+	clear = mix(clear, 1.0, 0.6 * film);    // rain washes the dust down and lets you see further in
+	ROUGHNESS = mix(0.6, ROUGHNESS, clear);
+	ALPHA = mix(0.85, glass, clear);
+	ALPHA = max(ALPHA, 0.04 + 0.96 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0));      // from the side it's a mirror
+#endif
+#ifdef KV_STORED
+	kv_flat = normalize(NORMAL);
+	EMISSION = ALBEDO * (1.0 - METALLIC) * stored_light(UV2) * mix(AO, 1.0, 0.7);
+#endif
 }
+
+#ifdef KV_STORED
+void light() {
+	float nl = max(dot(NORMAL, LIGHT), 0.0);
+	vec3 come = LIGHT_COLOR * ATTENUATION;
+	// the even part of this light is stored already: only the difference that small slopes make is added
+	DIFFUSE_LIGHT += (nl - max(dot(kv_flat, LIGHT), 0.0)) * come / PI;
+	if (nl > 0.0) {
+		vec3 h = normalize(LIGHT + VIEW);
+		float a = max(ROUGHNESS * ROUGHNESS, 0.002);
+		float nh = max(dot(NORMAL, h), 0.0);
+		float nv = max(dot(NORMAL, VIEW), 1e-4);
+		float d = nh * nh * (a * a - 1.0) + 1.0;
+		float spread = a * a / (PI * d * d);
+		float hidden = 0.5 / max(mix(2.0 * nl * nv, nl + nv, a), 1e-4);
+		vec3 f0 = mix(vec3(0.04), ALBEDO, METALLIC);
+		vec3 f = f0 + (1.0 - f0) * pow(1.0 - max(dot(LIGHT, h), 0.0), 5.0);
+		SPECULAR_LIGHT += f * min(spread * hidden * nl, 60.0) * come * SPECULAR_AMOUNT;
+	}
+}
+#endif
