@@ -25,6 +25,7 @@ var corner := KvCorner.new()
 var chase := KvChase.new()
 var edge := KvEdge.new()
 var signs := KvGestures.new()
+var patter := KvRainSound.new()           ## rain on tin, tiles, cloth and your hood
 var heard := KvHeard.new()
 var _air: Environment
 var _moon: DirectionalLight3D
@@ -75,6 +76,10 @@ func _ready() -> void:
 	steps.sound = sound
 	steps.heard = heard
 	add_child(steps)
+	patter.lane = lane
+	patter.sound = sound
+	patter.walker = walker
+	add_child(patter)
 	offers.night = self
 	add_child(offers)
 	corner.lane = lane
