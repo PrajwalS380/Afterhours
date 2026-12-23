@@ -39,9 +39,8 @@ var _lamps_in := 0.0
 
 func setup(plan: KvLanePlan) -> void:
 	sky = KvSky.of(plan)
-	for l: Dictionary in plan.data.get("lamps", []):
-		if l.real:
-			lamps.append({"at": Vector3(l.x, plan.street(l.x) + 3.0, -1.2 if l.side == "N" else 1.2), "reach": float(l.reach), "light": Color(0.6, 1.0, 0.8) if "reen" in l.what else Color(1.0, 0.72, 0.42)})
+	if plan.data.has("lamps"):
+		lamps = KvLamps.table(plan).filter(func(l: Dictionary) -> bool: return l.real_one)
 	_find_edges(plan)
 
 
@@ -138,7 +137,7 @@ func _process(dt: float) -> void:
 
 
 func _nearest_lamps(p: Vector3) -> void:
-	var near := lamps.duplicate()
+	var near := lamps.filter(func(l: Dictionary) -> bool: return l.light.get_luminance() > 0.004)
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_squared_to(p) < b.at.distance_squared_to(p))
 	var n := mini(near.size(), 4 if level == Level.LOW else 8)
 	var at := PackedVector4Array()

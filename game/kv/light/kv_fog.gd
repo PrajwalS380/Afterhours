@@ -10,6 +10,7 @@ extends Node3D
 ## FOG = fog_on(place, CAMERA_POSITION_WORLD) and call KvFog.join(material). All other things get the engine's fog, which
 ## is as thick as the air at the eye: right for everybody who stands about as high as you.
 
+const MOST := 24                                  ## lamps with lit air below them
 const LEFT := 2.9957                             ## −ln 0.05
 const FOOT := 4.5                                ## as in the shader
 const FALL := 8.5
@@ -26,6 +27,7 @@ var state := {"fog": NIGHT_M, "rain": 0.0}
 var smoke := 0.0                                 ## 0 to 1: more in the air than weather brings
 var air: Environment
 var far: Node
+var lamps: Array = []                            ## those with a cone. Their `light` is read in each picture
 var cones := MeshInstance3D.new()
 var _cone: ShaderMaterial
 
@@ -66,14 +68,15 @@ static func left(eye: Vector3, at: Vector3) -> float:
 	return exp(-thick * at_height(eye.y) * mean * eye.distance_to(at))
 
 
-func setup(lamps: Array, environment: Environment = null, far_: Node = null) -> void:
+func setup(lamps_: Array, environment: Environment = null, far_: Node = null) -> void:
 	air = environment
 	far = far_
+	lamps = lamps_.filter(func(l: Dictionary) -> bool: return l.get("cone", true)).slice(0, MOST)
 	_cone = ShaderMaterial.new()
 	_cone.shader = preload("res://game/kv/light/kv_cones.gdshader")
 	join(_cone)
 	cones.name = "cones"
-	cones.mesh = _mesh(lamps)
+	cones.mesh = _mesh()
 	cones.material_override = _cone
 	cones.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(cones)
@@ -111,22 +114,26 @@ func _process(_dt: float) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if air and cam:
 		air.fog_density = thick * at_height(cam.global_position.y)
+	if _cone and cones.visible:                              # the air goes dark with its lamp
+		var light := PackedVector4Array()
+		light.resize(MOST)
+		for i in lamps.size():
+			var c: Color = lamps[i].light.srgb_to_linear()
+			light[i] = Vector4(c.r, c.g, c.b, 0.0)
+		_cone.set_shader_parameter("lamps", light)
 
 
-func _mesh(lamps: Array) -> ArrayMesh:
+func _mesh() -> ArrayMesh:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
-	var c := PackedColorArray()
 	var own := PackedFloat32Array()
 	var ix := PackedInt32Array()
 	for l: Dictionary in lamps:
 		var n := v.size()
-		var light: Color = l.light.srgb_to_linear()
 		for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 			v.append(l.at)
 			uv.append(q)
-			c.append(light)
-			own.append_array([minf(l.reach * 0.62, 5.0), l.get("down", 0.75)])
+			own.append_array([minf(l.reach * 0.62, 5.0), l.get("down", 0.75), float(v.size() / 4), 0.0])
 		for k: int in [0, 1, 2, 0, 2, 3]:
 			ix.append(n + k)
 	var m := ArrayMesh.new()
@@ -136,9 +143,8 @@ func _mesh(lamps: Array) -> ArrayMesh:
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
 	a[Mesh.ARRAY_TEX_UV] = uv
-	a[Mesh.ARRAY_COLOR] = c
 	a[Mesh.ARRAY_CUSTOM0] = own
 	a[Mesh.ARRAY_INDEX] = ix
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	m.custom_aabb = AABB(Vector3(-20, -5, -30), Vector3(170, 40, 60))
 	return m
