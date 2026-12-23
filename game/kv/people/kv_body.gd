@@ -34,6 +34,12 @@ var cold := 0.0                              ## 0…1 shoulders up, arms close (
 var hands_up := 0.0                          ## 0…1, open hands beside the head
 var hush := 0.0                              ## 0…1, the right hand's first finger on the lips
 var aim := 0.0                               ## 0…1, both hands forward along aim_way
+var kneel := 0.0                             ## 0…1, one knee on the ground
+var knee_down := 0                           ## which: 0 the left, 1 the right
+var weep := 0.0                              ## 0…1, head down, the shoulders shake
+var reach: Array[Vector3] = [Vector3.INF, Vector3.INF]      ## in the world: what the left and the right hand touch. INF = nothing
+var reach_k: Array[float] = [0.0, 0.0]       ## 0…1
+var grip := 0.0                              ## 0…1, the reaching hand is closed
 var aim_way := Vector3.BACK                  ## in the world
 var air_temperature := 20.0                  ## °C, for the breath you can see
 var out_of_breath := 0.0
@@ -147,6 +153,7 @@ func _hips(dt: float) -> void:
 	# height: as tall as this gait stands, but never higher than the planted legs reach
 	var tall := _ground_under() + hip_height - 0.003 - 0.022 * walk - 0.060 * _run - 0.36 * crouch * hip_height
 	tall += (-0.026 * cos(TAU * 2.0 * (s.phase - s.down * 0.5)) * _run) if s.moving else 0.0
+	tall = lerpf(tall, _ground_under() + 0.42 * hip_height, smoothstep(0.0, 1.0, kneel))
 	var lead := tall
 	var stretch := INF
 	for i in 2:
@@ -238,19 +245,19 @@ func _pose() -> void:
 	# Shivering comes in waves, stops for a moment when somebody pulls himself together, and is smaller while walking.
 	_shiver = smoothstep(0.45, 0.9, cold) * smoothstep(-0.35, 0.5, sin(_t * 0.9) + 0.6 * sin(_t * 2.3)) * (1.0 - 0.6 * walk)
 	var hips := Basis(Vector3.UP, -0.10 * _swing * (1.0 + 0.6 * _run)) * Basis(Vector3.BACK, 0.045 * mid * walk + 0.035 * shift) \
-		* Basis(Vector3.RIGHT, _lean.x * 0.45 + 0.42 * crouch)
+		* Basis(Vector3.RIGHT, _lean.x * 0.45 + 0.42 * crouch + 0.40 * kneel)
 	_turn[0] = hips
 	var hip_mid := (_rest[_id["upperleg01_L"]] + _rest[_id["upperleg01_R"]]) * 0.5
 	var here := home * _hips_xz
 	_at[0] = Vector3(here.x, _hips_y - s.pos.y, here.z) + hips * (_rest[0] - hip_mid)
 	# the back: takes the hips' turn back and turns the shoulders the other way
 	var chest := Basis(Vector3.UP, 0.11 * _swing * (1.0 + 0.9 * _run)) * Basis(Vector3.BACK, -0.020 * mid * walk - 0.025 * shift - _lean.y * 0.5) \
-		* Basis(Vector3.RIGHT, 0.045 + _lean.x + 0.30 * crouch + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
+		* Basis(Vector3.RIGHT, 0.045 + _lean.x + 0.30 * crouch + 0.92 * kneel + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
 	var bones := ["spine05", "spine04", "spine03", "spine02", "spine01"]
 	for i in bones.size():
 		_put(bones[i], hips.slerp(chest, (i + 1) / 5.0))
 	# the head: level, looking where it wants
-	var look := Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, -_look.y + 0.03 + _lean.x * 0.15)
+	var look := Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, -_look.y + 0.03 + _lean.x * 0.15 + 0.55 * weep + 0.35 * kneel)
 	for i in 3:
 		_put("neck0%d" % (i + 1), chest.slerp(look, 0.2 + 0.2 * i))
 	_put("head", look)
@@ -268,6 +275,15 @@ func _leg_pose(i: int, home: Basis, hips: Basis) -> void:
 	var hip := _place("upperleg01" + e)
 	var foot := home * _foot_basis(f)
 	var ankle := home * (_ankle(f) - steps.pos)
+	var bend := f.bend
+	if kneel > 0.0:                          # one foot flat in front, the other on its toes behind, its knee on the ground
+		var k := smoothstep(0.0, 1.0, kneel)
+		var down := i == knee_down
+		var x := (1.0 if i == 0 else -1.0) * signf(_rest[_id["foot_L"]].x) * 0.12
+		var y := _ground_under() - steps.pos.y
+		ankle = ankle.lerp(Vector3(x, y + (0.155 if down else _rest[_id["foot_L"]].y), -0.30 if down else 0.17), k)
+		foot = Basis(foot.get_rotation_quaternion().slerp(Quaternion(Vector3.RIGHT, 1.15 if down else 0.0), k))
+		bend = lerpf(bend, 1.1 if down else 0.0, k)
 	var rh := _rest[_id["upperleg01" + e]]
 	var rk := _rest[_id["lowerleg01" + e]]
 	var ra := _rest[_id["foot" + e]]
@@ -291,7 +307,7 @@ func _leg_pose(i: int, home: Basis, hips: Basis) -> void:
 	var rt := _rest[_id["toes" + e]] - ra
 	var square := Basis(Vector3.UP, -atan2(rt.x, rt.z))                    # the rest foot points outward by itself
 	_put("foot" + e, foot * square)
-	_put("toes" + e, foot * Basis(Vector3.RIGHT, -f.bend) * square)
+	_put("toes" + e, foot * Basis(Vector3.RIGHT, -bend) * square)
 
 
 func _arm_pose(i: int, chest: Basis) -> void:
@@ -333,6 +349,17 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		f = _by_way_of(f, two[1], body * Vector3.BACK, k)
 		thumb = thumb.lerp(body * Vector3(-side * 0.35, 0.0, -1.0), k)
 		hand = f.slerp(body * Vector3(-side * 0.10, 1.0, -0.12).normalized(), k)
+	var goal := reach[i]
+	var much := reach_k[i]
+	if much > 0.0 and goal != Vector3.INF:
+		var k := smoothstep(0.0, 1.0, much)
+		var wrist := global_transform.affine_inverse() * goal
+		var two := _two_bones(_at[_id["upperarm01" + e]], wrist, (_rest[_id["lowerarm01" + e]] - _rest[_id["upperarm01" + e]]).length(),
+			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), Vector3(side * 0.9, 0.1, -0.5))
+		a = a.slerp(two[0], k).normalized()
+		f = f.slerp(two[1], k).normalized()
+		thumb = thumb.lerp(Vector3(-side, 0.0, 0.25), k)
+		hand = f.slerp(Vector3(-side * 0.15, -0.35 - 0.3 * grip, 1.0).normalized(), k * (1.0 - weep))
 	_aim_arm(e, a, f, thumb, hand if hand != Vector3.ZERO else f)
 
 
@@ -394,6 +421,8 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand
 			var c := (0.10 + 0.045 * f) * (1.0 if j == 1 else 1.4) * (1.0 + 2.6 * _run + 1.2 * cold) if f > 1 else 0.10
 			if hush > 0.0 and s * _rest[_id["shoulder01_L"]].x * _right() > 0.0:
 				c = lerpf(c, 0.04 if f == 2 else 1.35 if f > 2 else 0.35, smoothstep(0.0, 1.0, hush))      # one finger straight
+			if reach_k[0 if e == "_L" else 1] > 0.0 and f > 1:
+				c = lerpf(c, lerpf(0.06, 1.25, grip), reach_k[0 if e == "_L" else 1])
 			b = b * Basis(across, -s * c)
 			_put("finger%d-%d%s" % [f, j, e], b)
 

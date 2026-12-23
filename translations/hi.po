@@ -2615,6 +2615,9 @@ msgstr ""
 msgid "Hold the walls"
 msgstr ""
 
+msgid "Hold the watch"
+msgstr ""
+
 msgid "Hold to say it"
 msgstr "कहने के लिए दबाए रखो"
 
@@ -5531,6 +5534,9 @@ msgstr ""
 msgid "That photo didn't work. Try another."
 msgstr ""
 
+msgid "That was last week."
+msgstr ""
+
 msgid "The Drift, as Kalapur saw it."
 msgstr ""
 
@@ -5733,6 +5739,9 @@ msgid "The vault is open."
 msgstr ""
 
 msgid "The vote is open for 24 hours."
+msgstr ""
+
+msgid "The watch. Hold it."
 msgstr ""
 
 msgid "The workshop"
@@ -6585,6 +6594,9 @@ msgid "You left the Last Run."
 msgstr ""
 
 msgid "You left the target."
+msgstr ""
+
+msgid "You looked away. Hold it again."
 msgstr ""
 
 msgid "You lost the courier."

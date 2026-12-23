@@ -49,11 +49,21 @@ assert.throws(() => server("kv_case_find", C, { clue_id: "c1" }), /no case yet/)
 const places = server("kv_case_places", A);
 assert.strictEqual(places.places.length, 9);
 assert(!/fact|role|hider|breaks|text/.test(JSON.stringify(places)), "the island server is told more than it needs");
-assert.deepStrictEqual(Object.keys(places).sort(), ["board", "past", "places", "says"]);
+assert.deepStrictEqual(Object.keys(places).sort(), ["board", "past", "places", "says", "watch"]);
+assert(!/left|right/.test(JSON.stringify(places)), "not which hand, before the watch is held");
+assert(["promise", "alone", "last_week"].includes(places.past));
 assert.deepStrictEqual(Object.keys(places.says).sort(), ["line", "who"], "only what this person says aloud, not that it's a lie");
 server("kv_case_find", A, { clue_id: "c0" }); server("kv_case_find", A, { clue_id: "c0" });
 assert.strictEqual(call("kv_case", A).clues.length, 1);
 assert.strictEqual(server("kv_case_places", A).places.length, 8);
+
+// The watch: a case with a clue about the hand tells it when it's held, no other clue ever carries more than its words.
+assert.deepStrictEqual(Object.keys(server("kv_case_find", A, { clue_id: "c0" })), ["clue"]);
+for (let k = 0, both = 0; both < 2; k++) {
+  const c = sb.kv1Build(sb.kvMix(k, sb.kv1Count(), 0, sb.kvHasher(nk, "x"))), w = sb.kvWatchClue(c), q = c.clues.find((x) => x.id === w);
+  assert.strictEqual(w !== "", c.parts.reasons.includes("hand:"));
+  if (q && !(both++)) { assert(q.text.includes("eight seconds") && q.text.includes(q.fact.value)); assert(["wax", "lever", "knot"].includes(q.watch)); }
+}
 
 // The wall: only what you hold, and an old version never writes over a new one.
 const wall = { version: 0, cards: [{ clue: "c0", x: .2, y: 5 }, { clue: "c0", x: .1, y: .1 }, { clue: "c1", x: 0, y: 0 }, null], threads: [{ a: "c0", b: a.suspects[0].id }, { a: "c0", b: "c1" }, { a: "c0", b: "c0" }, 7] };

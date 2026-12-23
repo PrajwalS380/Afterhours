@@ -3483,6 +3483,10 @@ msgstr ""
 msgid "Hold the walls"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Hold the watch"
+msgstr ""
+
 #: game/kv/case/kv_accuse.gd
 msgid "Hold to say it"
 msgstr ""
@@ -7371,6 +7375,10 @@ msgstr ""
 msgid "That photo didn't work. Try another."
 msgstr ""
 
+#: game/kv/case/kv_case_night.gd
+msgid "That was last week."
+msgstr ""
+
 #: game/scenes/drift/drift_memory.gd
 msgid "The Drift, as Kalapur saw it."
 msgstr ""
@@ -7641,6 +7649,10 @@ msgstr ""
 
 #: game/crew/counter_intel.gd
 msgid "The vote is open for 24 hours."
+msgstr ""
+
+#: game/kv/case/kv_case_night.gd
+msgid "The watch. Hold it."
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -8777,6 +8789,10 @@ msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
 msgid "You left the target."
+msgstr ""
+
+#: game/kv/case/kv_case_night.gd
+msgid "You looked away. Hold it again."
 msgstr ""
 
 #: game/modes/contracts/contract_rules.gd

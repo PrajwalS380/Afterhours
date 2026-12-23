@@ -63,6 +63,10 @@ func clue(id: String) -> Dictionary:
 	return {}
 
 
+func has_clue(id: String) -> bool:
+	return clues.any(func(c: Dictionary) -> bool: return c.id == id)
+
+
 func suspect_name(id: String) -> String:
 	for s: Dictionary in suspects:
 		if s.id == id:
