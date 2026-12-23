@@ -1,0 +1,563 @@
+"""Draws a built house as glTF: real thickness everywhere, one mesh for each surface. UV is in metres, as KvSurfaces wants it.
+Vertex colour: red = sheltered from rain, green = dirt, blue = polished by touch (the later passes paint those two)."""
+import json
+import struct
+from math import ceil, cos, pi, sin, sqrt
+
+from common import Dice
+from plan import STAIR, street_at
+
+X, Y, Z = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
+add = lambda a, b: (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+mul = lambda a, k: (a[0] * k, a[1] * k, a[2] * k)
+dot = lambda a, b: a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+cross = lambda a, b: (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def unit(a):
+    n = sqrt(dot(a, a))
+    return mul(a, 1 / n)
+
+
+class Mesh:
+    def __init__(self):
+        self.parts = {}
+        self.dice = Dice(7)
+
+    def poly(self, mat, pts, right, up, shelter=1.0, shift=(0.0, 0.0), normal=None):
+        """A flat piece. pts run against the clock seen from outside; right × up is the way it faces."""
+        vs, ix = self.parts.setdefault(mat, ([], []))
+        n = normal or unit(cross(right, up))
+        at = len(vs)
+        for q in pts:
+            vs.append((q, n, right, (dot(q, right) + shift[0], -dot(q, up) + shift[1]), shelter))
+        for k in range(1, len(pts) - 1):
+            ix.extend((at, at + k, at + k + 1))
+
+    def obox(self, mat, c, a, b, h, la, lb, lh, shelter=1.0, grain=True, skip=""):
+        """A box around c. a is its long axis and the way of the grain; lengths are full."""
+        shift = (self.dice.roll() * 3.0, int(self.dice.roll() * 16) * 0.24) if grain else (0.0, 0.0)
+        for n, r, ln, lr, lu, key in ((b, a, lb, la, lh, "b"), (mul(b, -1), mul(a, -1), lb, la, lh, "B"), (h, a, lh, la, lb, "t"), (mul(h, -1), a, lh, la, lb, "u"),
+                                      (a, mul(b, -1), la, lb, lh, "e"), (mul(a, -1), b, la, lb, lh, "E")):
+            if key in skip:
+                continue
+            up = cross(n, r)
+            m = add(c, mul(n, ln / 2))
+            p = [add(m, add(mul(r, sx * lr / 2), mul(up, sy * lu / 2))) for sx, sy in ((-1, 1), (-1, -1), (1, -1), (1, 1))]
+            self.poly(mat, p, r, up, shelter, shift)
+
+    def box(self, mat, x0, x1, y0, y1, d0, d1, grain=None, shelter=1.0):
+        """Grain: the way the long pieces lie, x, y or d. Without grain the picture lies by place, so bricks run on."""
+        c = ((x0 + x1) / 2, (y0 + y1) / 2, -(d0 + d1) / 2)
+        lx, ly, ld = x1 - x0, y1 - y0, d1 - d0
+        if min(lx, ly, ld) <= 1e-5:
+            return
+        if grain == "y":
+            self.obox(mat, c, Y, X, (0, 0, 1), ly, lx, ld, shelter)
+        elif grain == "d":
+            self.obox(mat, c, (0, 0, -1), X, Y, ld, lx, ly, shelter)
+        elif grain == "x":
+            self.obox(mat, c, X, Z, Y, lx, ld, ly, shelter)
+        else:
+            self._placed(mat, x0, x1, y0, y1, d0, d1, shelter)
+
+    def _placed(self, mat, x0, x1, y0, y1, d0, d1, s):
+        P = lambda x, y, d: (x, y, -d)
+        self.poly(mat, [P(x0, y1, d0), P(x0, y0, d0), P(x1, y0, d0), P(x1, y1, d0)], X, Y, s)
+        self.poly(mat, [P(x1, y1, d1), P(x1, y0, d1), P(x0, y0, d1), P(x0, y1, d1)], mul(X, -1), Y, s)
+        self.poly(mat, [P(x0, y1, d1), P(x0, y0, d1), P(x0, y0, d0), P(x0, y1, d0)], Z, Y, s)
+        self.poly(mat, [P(x1, y1, d0), P(x1, y0, d0), P(x1, y0, d1), P(x1, y1, d1)], mul(Z, -1), Y, s)
+        self.poly(mat, [P(x0, y1, d1), P(x0, y1, d0), P(x1, y1, d0), P(x1, y1, d1)], X, (0, 0, -1), s)
+        self.poly(mat, [P(x0, y0, d0), P(x0, y0, d1), P(x1, y0, d1), P(x1, y0, d0)], X, Z, 1.0)
+
+    def bar(self, mat, p, q, wide, high, shelter=1.0):
+        """A straight piece from p to q (x, y, d)."""
+        p, q = (p[0], p[1], -p[2]), (q[0], q[1], -q[2])
+        v = add(q, mul(p, -1))
+        a = unit(v)
+        side = unit(cross(a, Y)) if abs(a[1]) < 0.99 else X
+        self.obox(mat, mul(add(p, q), 0.5), a, side, cross(side, a), sqrt(dot(v, v)), wide, high, shelter)
+
+
+# --- walls ---------------------------------------------------------------------------------------------------------------
+
+def pieces(w, holes):
+    """The wall without its holes, as few rectangles as go in: from, to, bottom, top."""
+    a0, a1 = (w["x0"], w["x1"]) if w["axis"] == "x" else (w["d0"], w["d1"])
+    y0, y1 = w["y0"], w["y1"]
+    us = sorted({a0, a1, *[v for o in holes for v in (o["u0"], o["u1"])]})
+    ys = sorted({y0, y1, *[v for o in holes for v in (max(o["y0"], y0), o["y1"])]})
+    solid_ = [[not any(o["u0"] < (u + v) / 2 < o["u1"] and o["y0"] < (a + b) / 2 < o["y1"] for o in holes) for u, v in zip(us, us[1:])] for a, b in zip(ys, ys[1:])]
+    done, rects = set(), []
+    for j in range(len(solid_)):
+        for i in range(len(solid_[j])):
+            if not solid_[j][i] or (i, j) in done:
+                continue
+            i1 = i
+            while i1 + 1 < len(solid_[j]) and solid_[j][i1 + 1] and (i1 + 1, j) not in done:
+                i1 += 1
+            j1 = j
+            while j1 + 1 < len(solid_) and all(solid_[j1 + 1][k] and (k, j1 + 1) not in done for k in range(i, i1 + 1)):
+                j1 += 1
+            done |= {(k, l) for k in range(i, i1 + 1) for l in range(j, j1 + 1)}
+            rects.append((us[i], us[i1 + 1], ys[j], ys[j1 + 1]))
+    return rects
+
+
+def wall(m, w, holes, out_hidden=False):
+    a0, a1 = (w["x0"], w["x1"]) if w["axis"] == "x" else (w["d0"], w["d1"])
+    y0, y1 = w["y0"], w["y1"]
+    lo, hi = w["at"] - w["thick"] / 2, w["at"] + w["thick"] / 2
+    along_x = w["axis"] == "x"
+    P = (lambda a, y, t: (a, y, -t)) if along_x else (lambda a, y, t: (t, y, -a))
+    s_lo, s_hi = (0.0 if w["out"] < 0 else 1.0), (0.0 if w["out"] > 0 else 1.0)
+    r = X if along_x else (0, 0, -1)
+    for u0, u1, b, t in pieces(w, holes):
+        face_lo = [P(u0, t, lo), P(u0, b, lo), P(u1, b, lo), P(u1, t, lo)]
+        face_hi = [P(u1, t, hi), P(u1, b, hi), P(u0, b, hi), P(u0, t, hi)]
+        if along_x:                                      # the low side looks at the street
+            if not (out_hidden and w["out"] < 0):
+                m.poly(w["mat"], face_lo, r, Y, s_lo)
+            if not (out_hidden and w["out"] > 0):
+                m.poly(w["mat"], face_hi, mul(r, -1), Y, s_hi)
+        else:                                            # the low side looks to the left
+            if not (out_hidden and w["out"] < 0):
+                m.poly(w["mat"], face_lo[::-1], mul(r, -1), Y, s_lo)
+            if not (out_hidden and w["out"] > 0):
+                m.poly(w["mat"], face_hi[::-1], r, Y, s_hi)
+    if w["thick"] < 0.2:                                 # its top can be seen
+        pts = [P(a, y1, t) for a, t in ((a0, lo), (a1, lo), (a1, hi), (a0, hi))]
+        m.poly(w["mat"], pts if along_x else pts[::-1], X, (0, 0, -1), 0.5)
+    for o in holes:                                      # the thickness of the wall in the opening
+        b, t = max(o["y0"], y0), o["y1"]
+        k = 0.6 if w["out"] else 1.0
+        side_l = [P(o["u0"], t, hi), P(o["u0"], t, lo), P(o["u0"], b, lo), P(o["u0"], b, hi)]
+        side_r = [P(o["u1"], t, lo), P(o["u1"], t, hi), P(o["u1"], b, hi), P(o["u1"], b, lo)]
+        top = [P(o["u0"], t, lo), P(o["u0"], t, hi), P(o["u1"], t, hi), P(o["u1"], t, lo)]
+        sill = [P(o["u0"], b, lo), P(o["u1"], b, lo), P(o["u1"], b, hi), P(o["u0"], b, hi)]
+        if along_x:
+            m.poly(w["mat"], side_l, mul(Z, -1), Y, k)
+            m.poly(w["mat"], side_r, Z, Y, k)
+            m.poly(w["mat"], top, X, Z, 1.0)
+            m.poly(w["mat"], sill, X, (0, 0, -1), k)
+        else:
+            m.poly(w["mat"], side_l, X, Y, k)
+            m.poly(w["mat"], side_r, mul(X, -1), Y, k)
+            m.poly(w["mat"], top[::-1], X, Z, 1.0)
+            m.poly(w["mat"], sill[::-1], X, (0, 0, -1), k)
+
+
+# --- doors and windows ---------------------------------------------------------------------------------------------------
+
+def opening(m, p, w, o, old):
+    along_x = w["axis"] == "x"
+    lo, hi, u0, u1, y0, y1 = w["at"] - w["thick"] / 2, w["at"] + w["thick"] / 2, o["u0"], o["u1"], o["y0"], o["y1"]
+    outer = w["out"]
+
+    def b(mat, a0, a1, b0, b1, t0, t1, grain=None, s=1.0):
+        g = {"u": "x" if along_x else "d", "y": "y", "t": "d" if along_x else "x", None: None}[grain]
+        m.box(mat, *((a0, a1, b0, b1, t0, t1) if along_x else (t0, t1, b0, b1, a0, a1)), grain=g, shelter=s)
+
+    l = o["lintel"]
+    b("beam_adze" if l["mat"] == "timber" else "patched_concrete", u0 - l["bear"], u1 + l["bear"], y1, y1 + l["high"], lo - 0.008, hi + 0.008, "u", 0.3 if outer else 1.0)
+    face = lo if outer < 0 else hi                       # the outer face, or the side a leaf opens to
+    f, deep = 0.055, 0.09
+    into = 1 if outer < 0 else -1
+    t0, t1 = sorted((face + into * 0.05, face + into * (0.05 + deep)))
+    if o["kind"] == "shutter":
+        n = max(3, round((u1 - u0) / 2 / 0.36))
+        for side in (0, 1):                              # a folding shutter, pushed to both sides
+            for k in range(n):
+                u = u0 + 0.03 + k * 0.05 if side == 0 else u1 - 0.03 - k * 0.05
+                b("teak_door", u - 0.018, u + 0.018, y0 + 0.02, y1 - 0.03, *sorted((face - into * 0.17, face + into * 0.2)), grain="y", s=0.5)
+        b("painted_steel", u0, u1, y0 + 0.001, y0 + 0.012, face - 0.02, face + 0.02)
+        return
+    wood = "teak_door"
+    b(wood, u0, u0 + f, y0, y1, t0, t1, "y")
+    b(wood, u1 - f, u1, y0, y1, t0, t1, "y")
+    b(wood, u0 + f, u1 - f, y1 - f, y1, t0, t1, "u")
+
+    def leaf(hinge, width, bottom, top, angle, away):
+        """angle 0 lies in the opening. away: +1 opens to the high side of the wall."""
+        s = 1 if hinge < (u0 + u1) / 2 else -1
+        c, q = cos(angle) * s, sin(angle) * away
+        mid_t = (t1 if away > 0 else t0) - 0.02 * away
+        cu, ct = hinge + c * width / 2, mid_t + q * width / 2
+        a = (c, 0, -q) if along_x else (q, 0, -c)
+        pos = lambda y, k=0.0: ((cu, y, -ct) if along_x else (ct, y, -cu)) if k == 0 else add(((cu, y, -ct) if along_x else (ct, y, -cu)), mul(cross(Y, a), k))
+        h = top - bottom
+        side = cross(a, Y)
+        boards = max(2, round(width / 0.18))
+        for j in range(boards):                          # upright boards on cross pieces
+            m.obox(wood, add(pos(bottom + h / 2), mul(a, width * ((j + 0.5) / boards - 0.5))), Y, a, cross(a, Y), h, width / boards - 0.004, 0.026, 0.6)
+        for y in ((bottom + 0.2, top - 0.2) if h < 1.6 else (bottom + 0.25, bottom + h / 2, top - 0.25)):
+            m.obox(wood, add(pos(y), mul(side, 0.024)), a, side, Y, width - 0.04, 0.024, 0.11, 0.6)
+
+    if o["kind"] == "door":
+        gap = u1 - u0 - 2 * f
+        if outer or o.get("b") in ("street",):
+            leaf(u0 + f, gap, y0 + 0.012, y1 - f - 0.004, 0.0 if o.get("way") != "balcony" else 1.35, -outer)
+        else:
+            leaf(u0 + f, gap, y0 + 0.012, y1 - f - 0.004, 1.45, 1)
+        if outer:
+            b("grindstone", u0 - 0.05, u1 + 0.05, y0 - 0.02, y0 + 0.012, lo - (0.04 if outer < 0 else 0), hi + (0.04 if outer > 0 else 0), None, 0.2)
+        return
+    b(wood, u0 + f, u1 - f, y0, y0 + f, t0, t1, "u")
+    n = max(2, round((u1 - u0 - 2 * f) / 0.115))         # iron bars, as everywhere
+    mid = (t0 + t1) / 2
+    for k in range(1, n):
+        u = u0 + f + (u1 - u0 - 2 * f) * k / n
+        b("painted_steel", u - 0.006, u + 0.006, y0 + f, y1 - f, mid - 0.006, mid + 0.006)
+    if o["kind"] != "window" or not outer:
+        return
+    half = (u1 - u0 - 2 * f) / 2 - 0.003
+    for hinge in (u0 + f, u1 - f):
+        leaf(hinge, half, y0 + f + 0.004, y1 - f - 0.004, 1.9 + m.dice.roll() * 0.9, outer)
+    a, c = (face - 0.07, face + 0.02) if outer < 0 else (face - 0.02, face + 0.07)
+    b("slab" if old else "patched_concrete", u0 - 0.08, u1 + 0.08, y0 - 0.07, y0 + 0.005, a, c, None, 0.0)
+    if old:                                              # a small tin hood on two brackets
+        top_, far = y1 + l["high"] + 0.16, face + outer * 0.5
+        pt = lambda u, y, t: (u, y, t) if along_x else (t, y, u)
+        for u in (u0 - 0.05, u1 + 0.05):
+            m.bar("beam_adze", pt(u, top_ - 0.05, face), pt(u, top_ - 0.25, far), 0.04, 0.05, 0.4)
+            m.bar("beam_adze", pt(u, top_ - 0.55, face), pt(u, top_ - 0.22, face + outer * 0.4), 0.035, 0.04, 0.5)
+        tin_plane(m, (u0 - 0.15, u1 + 0.15), (face, top_), (far + outer * 0.06, top_ - 0.225), along_x, outer)
+    else:
+        a, c = sorted((face, face + outer * 0.5))
+        b("patched_concrete", u0 - 0.2, u1 + 0.2, y1 + l["high"], y1 + l["high"] + 0.075, a, c, None, 0.0)
+
+
+def tin_plane(m, us, top, low, along_x, out, lift=0.0):
+    """A sheet with real waves, from top (t, y) down to low. Its picture carries the light on the waves, its shape the edge."""
+    step_ = 0.076 / 4
+    n = max(4, round((us[1] - us[0]) / step_))
+    pt = (lambda u, y, t: (u, y, -t)) if along_x else (lambda u, y, t: (t, y, -u))
+    down = unit((0, low[1] - top[1], -(low[0] - top[0])) if along_x else (low[0] - top[0], low[1] - top[1], 0))
+    right = unit(cross(mul(down, -1), unit(cross(down, X if along_x else Z))))
+    normal = unit(cross(right, mul(down, -1)))
+    if normal[1] < 0:
+        normal, right = mul(normal, -1), mul(right, -1)
+    vs, ix = m.parts.setdefault("tin", ([], []))
+    at = len(vs)
+    for k in range(n + 1):
+        u = us[0] + (us[1] - us[0]) * k / n
+        w = 0.009 * cos(2 * pi * u / 0.076)
+        for t, y, l in ((*top, 0.0), (*low, lift)):
+            q = add(pt(u, y, t), mul(normal, w + l))
+            vs.append((q, normal, right, (u, -dot(q, mul(down, -1))), 0.0))
+    flip = dot(right, X if along_x else mul(Z, -1)) < 0
+    for k in range(n):
+        a, b, c, d = at + 2 * k, at + 2 * k + 1, at + 2 * k + 3, at + 2 * k + 2
+        ix.extend((a, c, b, a, d, c) if flip else (a, b, c, a, c, d))
+    e = -0.012
+    q = [add(pt(u, y, t), mul(normal, e)) for u, (t, y) in ((us[0], top), (us[0], low), (us[1], low), (us[1], top))]
+    m.poly("tin", q if flip else q[::-1], right, down, 1.0)
+
+
+# --- the rest ------------------------------------------------------------------------------------------------------------
+
+def stairs(m, p, s):
+    old = not p["concrete"]
+    th = 0.035
+    for t in s["steps"]:
+        if old:
+            nose = (t["d0"] - 0.025, t["d1"]) if t["dir"] > 0 else (t["d0"], t["d1"] + 0.025)
+            m.box("boards", t["x0"], t["x1"], t["y"] - th, t["y"], *nose, grain="x")
+            back = (t["d0"], t["d0"] + 0.02) if t["dir"] > 0 else (t["d1"] - 0.02, t["d1"])
+            m.box("boards", t["x0"], t["x1"], t["y"] - s["rise"], t["y"] - th, *back, grain="x")
+        else:
+            m.box("patched_concrete", t["x0"], t["x1"], t["y"] - s["rise"] - 0.03, t["y"], t["d0"], t["d1"])
+    for r in s["runs"]:
+        g, up = s["going"], s["rise"]
+        a, b = ((r["d0"], r["y0"]), (r["d1"], r["y1"] - up)) if r["dir"] > 0 else ((r["d1"], r["y0"]), (r["d0"], r["y1"] - up))
+        x0, x1 = r["x"]
+        if old:
+            for x in (x0 + 0.025, x1 - 0.025):
+                m.bar("beam_adze", (x, a[1] + 0.02, a[0]), (x, b[1] + 0.02, b[0]), 0.05, 0.27)
+        else:
+            m.bar("patched_concrete", ((x0 + x1) / 2, a[1] - 0.06, a[0]), ((x0 + x1) / 2, b[1] - 0.06, b[0]), x1 - x0, 0.15)
+        x = x1 if (x0 + x1) / 2 < s["mid_x"] else x0      # the rail stands on the open side
+        x += 0.02 if x == x0 else -0.02
+        m.bar("teak_door", (x, a[1] + up + 0.9, a[0]), (x, b[1] + up + 0.9, b[0]), 0.055, 0.045)
+        n = max(2, round(abs(b[0] - a[0]) / g))
+        for k in range(n + 1):
+            d, y = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+            big = k in (0, n)
+            e = 0.03 if big else 0.008
+            m.box("teak_door" if big else "painted_steel", x - e, x + e, y - 0.02, y + up + (0.98 if big else 0.9), d - e, d + e, grain="y" if big else None)
+    l = s["landing"]
+    if l:
+        if old:
+            m.box("boards", l["x0"], l["x1"], l["y"] - 0.025, l["y"], l["d0"], l["d1"], grain="x")
+            for k in range(3):
+                d = l["d0"] + 0.03 + (l["d1"] - l["d0"] - 0.06) * k / 2
+                m.box("beam_adze", l["x0"], l["x1"], l["y"] - 0.15, l["y"] - 0.025, d - 0.025, d + 0.025, grain="x")
+        else:
+            m.box("patched_concrete", l["x0"], l["x1"], l["y"] - 0.13, l["y"], l["d0"], l["d1"])
+
+
+def guard(m, x0, d0, x1, d1, y, step_=0.12, s=1.0, ends=True):
+    """A rail with iron bars. Runs along x or d."""
+    m.bar("teak_door", (x0, y + 0.98, d0), (x1, y + 0.98, d1), 0.06, 0.045, s)
+    m.bar("painted_steel", (x0, y + 0.1, d0), (x1, y + 0.1, d1), 0.03, 0.012, s)
+    n = max(1, round((abs(x1 - x0) + abs(d1 - d0)) / step_))
+    for k in range(n + 1):
+        x, d = x0 + (x1 - x0) * k / n, d0 + (d1 - d0) * k / n
+        big = ends and k in (0, n)
+        e = 0.03 if big else 0.007
+        m.box("teak_door" if big else "painted_steel", x - e, x + e, y if big else y + 0.1, y + (1.02 if big else 0.96), d - e, d + e, grain="y" if big else None, shelter=s)
+
+
+def balcony(m, p, u, fl, out, back, old):
+    """Hangs on beams that run into the wall."""
+    y = fl * p["storey"]
+    x0, x1 = u["x0"] - 0.05, u["x1"] + 0.05
+    face, s = (p["d"], 1) if back else (0.0, -1)
+    a, b = sorted((face, face + s * out))
+    if old:
+        n = max(2, round((x1 - x0) / 0.75))
+        for k in range(n + 1):
+            x = x0 + 0.05 + (x1 - x0 - 0.1) * k / n
+            m.box("beam_adze", x - 0.04, x + 0.04, y - 0.17, y - 0.025, a, b, grain="d", shelter=0.7)
+            if k % 2 == 0:
+                m.bar("beam_adze", (x, y - 0.75, face), (x, y - 0.16, face + s * out * 0.8), 0.06, 0.07, 0.7)
+        m.box("boards", x0, x1, y - 0.025, y, a, b, grain="x", shelter=0.2)
+        e = face + s * out
+        m.box("beam_adze", x0, x1, y - 0.17, y - 0.02, min(e, e + s * 0.03), max(e, e + s * 0.03), grain="x", shelter=0.0)
+    else:
+        m.box("patched_concrete", x0, x1, y - 0.13, y - 0.005, a, b, shelter=0.2)
+    e = face + s * (out - 0.05)
+    guard(m, x0 + 0.04, e, x1 - 0.04, e, y, s=0.2)
+    for x in (x0 + 0.04, x1 - 0.04):
+        guard(m, x, face + s * 0.03, x, e, y, s=0.2, ends=False)
+
+
+def draw(b):
+    from blocks import outside_steps
+    m = Mesh()
+    p, h, f, r, inp = b["plot"], b["plan"], b["frame"], b["roof"], b["input"]
+    m.dice = Dice(inp["number"] + 1000)
+    W, D, t, H, n = p["w"], p["d"], p["t"], p["storey"], p["storeys"]
+    old = not p["concrete"]
+    top = n * H
+    walls = {s["id"]: s for s in f["solids"] if s["kind"] == "wall"}
+    for s in f["solids"]:
+        if s["kind"] == "wall":
+            side = p["party"].get(s["id"].split("/")[0], {})
+            hidden = bool(side.get("shared")) and side["height"] - p["up"] >= s["y1"] - 0.3
+            holes = [o for o in b["openings"] if o["wall"] == s["id"]]
+            wall(m, s, holes, out_hidden=hidden)
+            for o in holes:
+                opening(m, p, s, o, old)
+        elif s["kind"] in ("joist", "beam"):
+            m.box("beam_adze" if s["mat"] == "timber" else "patched_concrete", s["x0"], s["x1"], s["y0"], s["y1"], s["d0"], s["d1"], grain=s["along"])
+        elif s["kind"] == "boards":
+            m.box("boards", s["x0"], s["x1"], s["y0"], s["y1"], s["d0"], s["d1"], grain=s["way"])
+        elif s["kind"] in ("post", "slab"):
+            m.box("patched_concrete", s["x0"], s["x1"], s["y0"], s["y1"], s["d0"], s["d1"], shelter=0.4 if s["kind"] == "post" else 1.0)
+    # the ground floor and the base of stone
+    m.box("slab", t * 0.5, W - t * 0.5, -0.12, 0.0, t * 0.5, D - t * 0.5)
+    low = min(street_at(p, 0), street_at(p, W)) - 0.5
+    for x0, x1, d0, d1 in ((-0.035, W + 0.035, -0.035, 0.02), (-0.035, W + 0.035, D - 0.02, D + 0.035), (-0.035, 0.02, 0.02, D - 0.02), (W - 0.02, W + 0.035, 0.02, D - 0.02)):
+        m.box("slab", x0, x1, low, -0.03, d0, d1, shelter=0.0)
+    for d in h["doors"]:
+        if d["b"] in ("street", "back", "yard"):
+            x, half, treads, _ = outside_steps(p, d)     # they never stand further than 1.1 m in the street
+            for y0, y1, d0, d1 in treads:
+                m.box("grindstone", x - half, x + half, y0, y1, d0, d1, shelter=0.0)
+    # lines that a mason draws round a house: one at each floor, a stronger one at the top
+    for k in range(1, n + 1):
+        y, o = k * H, 0.045 if k < n else 0.08
+        for d0, d1 in ((-o, 0.01), (D - 0.01, D + o)):
+            if old:
+                m.box("brick", 0, W, y - 0.17, y - 0.085, d0 * 0.5 if d0 < 0 else d0, d1 if d0 < 0 else D + o * 0.5, shelter=0.0)
+                m.box("brick", 0, W, y - 0.085, y, d0, d1, shelter=0.0)
+    for s in b["stairs"]:
+        u = h["units"][s["unit"]]
+        s["mid_x"] = sum(u["hall"]) / 2 if s["kind"] == "turning" else (99 if u["left"] else -99)
+        stairs(m, p, s)
+    _wells(m, p, h, b["stairs"], r)
+    for u in h["units"]:
+        for fl in range(1, n):
+            if h["balcony"]:
+                balcony(m, p, u, fl, h["balcony"], False, old)
+            if u["back"]:
+                balcony(m, p, u, fl, 0.9, True, old)
+    (_flat if r["kind"] == "flat" else _tin)(m, p, h, f, r, top)
+    return m
+
+
+def _wells(m, p, h, list_, r):
+    """Rails where a floor ends beside the stairs."""
+    n = p["storeys"]
+    for u in h["units"]:
+        mine = [s for s in list_ if s["unit"] == u["i"]]
+        if not mine:
+            continue
+        last = max(s["floor"] for s in mine) + 1
+        e = u["c0"] + u["entry"]
+        h0, h1 = u["hall"]
+        a = (h0, h0 + STAIR) if u["left"] else (h1 - STAIR, h1)
+        for fl in range(1, last + 1):
+            y = fl * p["storey"]
+            if fl == last:                               # nobody goes further up: close the first flight's place
+                guard(m, a[0] + 0.03, e - 0.04, a[1] - 0.03, e - 0.04, y)
+            if u["kind"] == "straight":
+                x = (h0 + STAIR + 0.05) if u["left"] else (h1 - STAIR - 0.05)
+                run = mine[0]["runs"][0]
+                guard(m, x, run["d0"], x, run["d1"], y)
+
+
+def _flat(m, p, h, f, r, top):
+    W, D, t = p["w"], p["d"], p["t"]
+    q = r["planes"][0]
+    line = lambda d: q["y1"] + r["fall"] * (q["d1"] - d)
+    xs = sorted({0.1, W - 0.1, *[v for c in r["cabins"] for v in (c["x0"], c["x1"])]})
+    ds = sorted({0.1, D - 0.1, *[v for c in r["cabins"] for v in (c["d0"], c["d1"])]})
+    for x0, x1 in zip(xs, xs[1:]):
+        for d0, d1 in zip(ds, ds[1:]):
+            if any(c["x0"] < (x0 + x1) / 2 < c["x1"] and c["d0"] < (d0 + d1) / 2 < c["d1"] for c in r["cabins"]):
+                continue
+            m.poly("patched_concrete", [(x0, line(d1), -d1), (x0, line(d0), -d0), (x1, line(d0), -d0), (x1, line(d1), -d1)], X, (0, 0, -1), 0.0)
+    y, hi = top - 0.12, top + 0.02 + r["parapet"]
+    e = 0.115
+    for x0, x1, d0, d1 in ((0, W, 0, e), (0, W, D - e, D), (0, e, e, D - e), (W - e, W, e, D - e)):
+        m.box("brick", x0, x1, y, hi, d0, d1, shelter=0.0)
+        m.box("patched_concrete", x0 - 0.04, x1 + 0.04, hi, hi + 0.06, d0 - 0.04, d1 + 0.04, shelter=0.0)
+    m.box("patched_concrete", -0.06, W + 0.06, top - 0.2, top - 0.02, -0.06, 0.01, shelter=0.0)
+    m.box("patched_concrete", -0.06, W + 0.06, top - 0.2, top - 0.02, D - 0.01, D + 0.06, shelter=0.0)
+    for s in r["spouts"]:
+        m.bar("cast_iron", (s["x"], s["y"] + 0.03, s["d"] - 0.2), (s["x"], s["y"] - 0.02, s["d"] + s["out"]), 0.1, 0.1, 0.0)
+    for c in r["cabins"]:
+        a, b = c["entry"]
+        th = 0.115
+        door = dict(id="cabin", u0=(a + b) / 2 - 0.375, u1=(a + b) / 2 + 0.375, y0=c["y0"], y1=c["y0"] + 2.0, kind="door", lintel=dict(bear=0.15, high=0.15, mat="concrete"), way="roof", b="roof")
+        left = dict(axis="d", x0=c["x0"], x1=c["x0"] + th, y0=c["y0"] - 0.02, y1=c["y1"], d0=c["d0"], d1=c["d1"], at=c["x0"] + th / 2, thick=th, out=-1, mat="brick")
+        right = dict(left, x0=c["x1"] - th, x1=c["x1"], at=c["x1"] - th / 2, out=1)
+        for w, has in ((left, c["door_left"]), (right, not c["door_left"])):
+            wall(m, w, [door] if has else [])
+            if has:
+                opening(m, p, w, door, False)
+                m.box("patched_concrete", *((w["x0"] - 0.02, w["x0"] + 0.32) if c["door_left"] else (w["x1"] - 0.32, w["x1"] + 0.02)), top - 0.05, line(a) + 0.01, door["u0"], door["u1"], shelter=0.5)
+        for at, out in ((c["d0"] + th / 2, -1), (c["d1"] - th / 2, 1)):
+            wall(m, dict(axis="x", x0=c["x0"] + th, x1=c["x1"] - th, y0=c["y0"] - 0.02, y1=c["y1"], at=at, thick=th, out=out, mat="brick"), [])
+        m.box("patched_concrete", c["x0"] - 0.25, c["x1"] + 0.25, c["y1"], c["y1"] + 0.1, c["d0"] - 0.25, c["d1"] + 0.25, shelter=0.0)
+    if "ladder" in r:
+        l = r["ladder"]
+        for s in (-0.2, 0.2):
+            m.bar("painted_steel", (l["x"] + s, l["y0"], l["d"] + 0.16), (l["x"] + s, l["y1"], l["d"] + 0.16), 0.04, 0.04, 0.0)
+        for k in range(int((l["y1"] - l["y0"]) / 0.3)):
+            m.bar("painted_steel", (l["x"] - 0.2, l["y0"] + 0.3 * (k + 1), l["d"] + 0.16), (l["x"] + 0.2, l["y0"] + 0.3 * (k + 1), l["d"] + 0.16), 0.025, 0.025, 0.0)
+
+
+def _tin(m, p, h, f, r, top):
+    W, D, t = p["w"], p["d"], p["t"]
+    line = lambda d: r["top"] - r["pitch"] * abs(d - r["ridge"])
+    peak = [0.0, r["ridge"], D] if not r["one"] else [0.0, D]
+    level = (lambda d: r["top"] if d < r["ridge"] else line(d)) if r["one"] else line
+    # the side walls go up past the tin, so that a fire next door stays next door
+    for x0, x1, more, inner in [(0, t, 0.25, False), (W - t, W, 0.25, False)] + [(u["x0"] - t, u["x0"], -0.03, True) for u in h["units"][1:]]:
+        for a, b in zip(peak, peak[1:]):
+            ya, yb = max(level(a) + more, top + 0.001), max(level(b) + more, top + 0.001)
+            m.poly("brick", [(x0, yb, -b), (x0, top, -b), (x0, top, -a), (x0, ya, -a)], Z, Y, 1.0 if inner else 0.0)
+            m.poly("brick", [(x1, ya, -a), (x1, top, -a), (x1, top, -b), (x1, yb, -b)], (0, 0, -1), Y, 1.0 if inner else 0.0)
+            if not inner:
+                m.bar("slab", ((x0 + x1) / 2, ya + 0.03, a), ((x0 + x1) / 2, yb + 0.03, b), t + 0.1, 0.07, 0.0)
+        if not inner:
+            for d, yy, q in ((0.0, level(0.0) + more, 1), (D, level(D) + more, -1)):
+                pts = [(x0, yy, -d), (x0, top, -d), (x1, top, -d), (x1, yy, -d)]
+                m.poly("brick", pts if q > 0 else pts[::-1], X if q > 0 else mul(X, -1), Y, 0.0)
+    if r["one"]:
+        m.box("brick", t, W - t, top, r["top"] - 0.02, 0, t, shelter=0.0)
+    for s in f["solids"]:                                # walls between go up to the tin
+        if s["kind"] == "wall" and s["floor"] == p["storeys"] - 1 and s["axis"] == "x" and s["role"] == "bearing":
+            m.box("brick", s["x0"], s["x1"], top, line(s["at"]) - 0.06, s["d0"], s["d1"])
+    for b in r["bars"]:
+        if b["kind"] == "beam":
+            m.box("beam_adze", b["x0"], b["x1"], b["y1"] - b["high"], b["y1"], b["d"] - 0.06, b["d"] + 0.06, grain="x")
+        else:
+            for a, c in zip(*(lambda e: (e, e[1:]))([-0.4, r["ridge"], D + 0.4] if not r["one"] else [0.05, D + 0.4])):
+                k = 0.05 + b["high"] / 2
+                m.bar("beam_adze", (b["x"], line(a) - k, a), (b["x"], line(c) - k, c), 0.06, b["high"], 0.8)
+    for q in r["planes"]:
+        s = 1 if q["d1"] > q["d0"] else -1
+        length = abs(q["d1"] - q["d0"])
+        rows = max(1, ceil((length - r["lap"]) / (2.4 - r["lap"])))
+        one = (length + r["lap"] * (rows - 1)) / rows
+        lost = [(hh["x"], hh["d"]) for hh in r["hatches"] if min(q["d0"], q["d1"]) < hh["d"] < max(q["d0"], q["d1"])]
+        for k in range(rows):
+            a = q["d0"] + s * k * (one - r["lap"])
+            b_ = a + s * one
+            cuts, x = [], t
+            for hx, hd in sorted(lost):
+                if min(a, b_) - 0.3 < hd < max(a, b_) + 0.3:
+                    cuts += [((x, hx - 0.38), None), ((hx - 0.38, hx + 0.38), hd)]
+                    x = hx + 0.38
+            cuts.append(((x, W - t), None))
+            for us, hd in cuts:
+                pieces = [(a, b_)] if hd is None else [(a, hd - s * 0.42), (hd + s * 0.42, b_)]
+                for c, e in pieces:
+                    if (e - c) * s > 0.02 and us[1] - us[0] > 0.05:
+                        tin_plane(m, us, (c, line(c)), (e, line(e)), True, s, lift=0.008)
+        for k in range(1, ceil(length / 1.1) + 1):       # battens that the sheets are nailed to
+            d = q["d0"] + s * min(length - 0.08, k * 1.1 - 0.9)
+            m.box("beam_adze", t, W - t, line(d) - 0.055, line(d) - 0.015, d - 0.03, d + 0.03, grain="x")
+    if not r["one"]:
+        for s in (-1, 1):
+            a = (W / 2, line(r["ridge"]) + 0.03, r["ridge"])
+            e = r["ridge"] + s * 0.2
+            m.poly("painted_steel", (lambda z: z if s < 0 else z[::-1])([(t, a[1], -a[2]), (t, line(e) + 0.02, -e), (W - t, line(e) + 0.02, -e), (W - t, a[1], -a[2])]),
+                   X if s < 0 else mul(X, -1), unit((0, r["pitch"], s * 1.0)), 0.0)
+    for hh in r["hatches"]:                              # a frame round the hatch, and its lid laid open
+        x, d = hh["x"], hh["d"]
+        for dx in (-0.38, 0.38):
+            m.bar("teak_door", (x + dx, line(d - 0.42) + 0.04, d - 0.42), (x + dx, line(d + 0.42) + 0.04, d + 0.42), 0.04, 0.16, 0.0)
+        for dd in (-0.42, 0.42):
+            m.box("teak_door", x - 0.4, x + 0.4, line(d + dd) - 0.05, line(d + dd) + 0.12, d + dd - 0.02, d + dd + 0.02, grain="x", shelter=0.0)
+        y0 = (p["storeys"] - 1) * p["storey"]            # a ladder that stands in the hall
+        for dx in (-0.2, 0.2):
+            m.bar("beam_adze", (x + dx, y0, d + 0.34), (x + dx, line(d) + 0.3, d - 0.1), 0.045, 0.06)
+        k = 1
+        while y0 + k * 0.3 < line(d):
+            y = y0 + k * 0.3
+            z = d + 0.34 - 0.44 * (y - y0) / (line(d) + 0.3 - y0)
+            m.bar("beam_adze", (x - 0.2, y, z), (x + 0.2, y, z), 0.035, 0.035)
+            k += 1
+
+
+# --- file ----------------------------------------------------------------------------------------------------------------
+
+def glb(b):
+    m = draw(b)
+    doc = dict(asset=dict(version="2.0", generator="KAALVANSH house maker"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=b["input"]["id"], mesh=0)],
+               meshes=[dict(name="house", primitives=[])], materials=[], accessors=[], bufferViews=[], buffers=[])
+    data = bytearray()
+
+    def view(raw, count, ctype, form, target, **more):
+        doc["bufferViews"].append(dict(buffer=0, byteOffset=len(data), byteLength=len(raw), target=target))
+        data.extend(raw)
+        data.extend(b"\0" * (-len(data) % 4))
+        doc["accessors"].append(dict(bufferView=len(doc["bufferViews"]) - 1, componentType=ctype, count=count, type=form, **more))
+        return len(doc["accessors"]) - 1
+
+    tris = 0
+    for name in sorted(m.parts):
+        vs, ix = m.parts[name]
+        n = len(vs)
+        P = [v[0] for v in vs]
+        a = dict(
+            POSITION=view(b"".join(struct.pack("<3f", *q) for q in P), n, 5126, "VEC3", 34962, min=[struct.unpack("<f", struct.pack("<f", min(q[k] for q in P)))[0] for k in range(3)],
+                          max=[struct.unpack("<f", struct.pack("<f", max(q[k] for q in P)))[0] for k in range(3)]),
+            NORMAL=view(b"".join(struct.pack("<3f", *v[1]) for v in vs), n, 5126, "VEC3", 34962),
+            TANGENT=view(b"".join(struct.pack("<4f", *v[2], 1.0) for v in vs), n, 5126, "VEC4", 34962),
+            TEXCOORD_0=view(b"".join(struct.pack("<2f", *v[3]) for v in vs), n, 5126, "VEC2", 34962),
+            COLOR_0=view(b"".join(struct.pack("<4B", int(v[4] * 255 + 0.5), 0, 0, 255) for v in vs), n, 5121, "VEC4", 34962, normalized=True))
+        i = view(struct.pack("<%dI" % len(ix), *ix), len(ix), 5125, "SCALAR", 34963)
+        doc["materials"].append(dict(name=name))
+        doc["meshes"][0]["primitives"].append(dict(attributes=a, indices=i, material=len(doc["materials"]) - 1))
+        tris += len(ix) // 3
+    doc["buffers"].append(dict(byteLength=len(data)))
+    text = json.dumps(doc, separators=(",", ":"), sort_keys=True).encode()
+    text += b" " * (-len(text) % 4)
+    blob = struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(data)) + struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(data), b"BIN\0") + bytes(data)
+    return blob, "%d triangles, %d surfaces, %d KB" % (tris, len(m.parts), len(blob) // 1024)

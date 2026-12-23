@@ -154,3 +154,27 @@ func test_the_walker_really_walks_the_lane() -> void:
 
 func lane_roof(id: String) -> float:
 	return plan().data.heights[id]
+
+
+func test_every_clue_place_of_the_server_has_its_own_mark() -> void:
+	var ts := FileAccess.get_file_as_string("res://server/src/kv/level1_pieces.ts")
+	var find := RegEx.create_from_string("\\{ house: \"(\\w+)\", kind: \"(\\w+)\", where:")
+	var found := find.search_all(ts)
+	assert_eq(found.size(), KvLaneMarks.PLACES.size(), "places of the server")
+	var used := {}
+	for i in mini(found.size(), KvLaneMarks.PLACES.size()):
+		var id := KvLaneMarks.place_id(i)
+		assert_true(not used.has(id), id + " is used twice")
+		used[id] = true
+		var m: Array = plan().marks.filter(func(q: Dictionary) -> bool: return q.mark.id == id)
+		assert_eq(m.size(), 1, id)
+		if m.size() == 1:
+			assert_true(id.begins_with(found[i].get_string(1) + "/") and m[0].mark.what == found[i].get_string(2), "place %d is %s in %s, the mark %s is %s" % [i, found[i].get_string(2), found[i].get_string(1), id, m[0].mark.what])
+
+
+func test_a_fall_from_the_burnt_wall_ends_on_the_awning() -> void:
+	var a: KvLanePlan.Block = plan().blocks.filter(func(b: KvLanePlan.Block) -> bool: return b.name == "awning")[0]
+	var top: float = plan().data.heights.burnt
+	assert_near(top - a.top(60, KvLanePlan.HALF), 2.2, 0.03, "metres to fall")
+	assert_true(a.lo.y - plan().street(65.2) >= 2.4, "people walk under it")
+	assert_true(a.lo.x < 59.3 and a.hi.x > 60.5, "it lies where the jump ends")

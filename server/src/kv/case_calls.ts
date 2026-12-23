@@ -159,7 +159,7 @@ function rpcKvCasePlaces(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
   const r = kvRecord(nk, kvTicketPlayer(ctx, nk, parseJson(payload)));
   const c = kv1Build(r.number);
   const left = r.state === "open" ? c.clues.filter(function (q) { return r.found.indexOf(q.id) < 0; }) : [];
-  return JSON.stringify({ board: c.board, past: c.past, says: { who: c.liar.who, line: c.liar.says }, places: left.map(function (q) {
+  return JSON.stringify({ board: c.board, past: c.parts.turn, watch: kvWatchClue(c), says: { who: c.liar.who, line: c.liar.says }, places: left.map(function (q) {
     return { clue_id: q.id, sense: q.sense, big: q.big, carried: q.carried, place: kvPlaceNow(q, r.moved) };
   }) });
 }
@@ -168,11 +168,14 @@ function rpcKvCaseFind(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   const req = parseJson(payload);
   const user = kvTicketPlayer(ctx, nk, req);
   const id = String(req.clue_id || "");
-  const clue = kvClueForPlayer(kv1Build(kvRecord(nk, user).number), id);
+  const c = kv1Build(kvRecord(nk, user).number);
+  const clue = kvClueForPlayer(c, id);
   if (clue === null) throw socError("No such clue.", 5);
   socUpdate(nk, [{ userId: user, key: KV_CASE, edit: function (v) {
     if (v.state !== "open") throw socError("This case has ended.", 9);
     if (v.found.indexOf(id) < 0) v.found = v.found.concat([id]);
   } }]);
-  return JSON.stringify({ clue: clue });
+  const seen = c.clues.filter(function (q) { return q.id === id && q.watch; })[0];
+  // Which hand the figure of the past uses: told only now, when the watch is held.
+  return JSON.stringify(seen ? { clue: clue, watch: { does: seen.watch, hand: seen.fact!.value } } : { clue: clue });
 }

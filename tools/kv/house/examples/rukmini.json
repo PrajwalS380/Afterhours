@@ -1,0 +1,59 @@
+{
+ "id": "N4",
+ "what": "Rukmini's house, chapter 46",
+ "wide": 6.0,
+ "deep": 9.0,
+ "slope": 0.025,
+ "storeys": 2,
+ "storey": 2.99,
+ "built": 1931,
+ "posts_added": 1968,
+ "street": 3.15,
+ "floor_above_street": 0.45,
+ "flood": 3.4,
+ "income": 2,
+ "upkeep": 3,
+ "number": 4,
+ "neighbours": {
+  "left": {
+   "height": 9.4,
+   "shared": true
+  },
+  "right": {
+   "height": 4.1,
+   "shared": true
+  }
+ },
+ "shop": true,
+ "balcony": 0.9,
+ "stairs_left": true,
+ "front_deep": 3.6,
+ "roof": "tin",
+ "rooms": [
+  {
+   "use": "shop",
+   "why": "Rukmini sews here",
+   "place": "street"
+  },
+  {
+   "use": "store",
+   "why": "cloth and 41 rolls",
+   "place": "inside"
+  },
+  {
+   "use": "sewing and sleeping room",
+   "why": "Rukmini sleeps beside the work",
+   "place": "up"
+  },
+  {
+   "use": "the daughter's room",
+   "why": "she studies at college",
+   "place": "up"
+  },
+  {
+   "use": "kitchen",
+   "why": "they cook and eat here",
+   "place": "up"
+  }
+ ]
+}

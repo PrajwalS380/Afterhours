@@ -1,0 +1,27 @@
+{
+ "id": "T3",
+ "what": "A row of let rooms with three doors",
+ "wide": 22.0,
+ "deep": 8.6,
+ "slope": 0.02,
+ "storeys": 3,
+ "storey": 3.0,
+ "built": 1912,
+ "street": 4.2,
+ "floor_above_street": 0.5,
+ "flood": 3.4,
+ "income": 1,
+ "upkeep": 1,
+ "number": 31,
+ "neighbours": {},
+ "shop": false,
+ "balcony": 1.0,
+ "roof": "tin",
+ "rooms": [
+  {
+   "use": "grain store",
+   "why": "the owner's own",
+   "place": "street"
+  }
+ ]
+}

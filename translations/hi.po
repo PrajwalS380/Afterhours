@@ -2615,6 +2615,9 @@ msgstr ""
 msgid "Hold the walls"
 msgstr ""
 
+msgid "Hold the watch"
+msgstr ""
+
 msgid "Hold to say it"
 msgstr "कहने के लिए दबाए रखो"
 
@@ -5531,6 +5534,9 @@ msgstr ""
 msgid "That photo didn't work. Try another."
 msgstr ""
 
+msgid "That was last week."
+msgstr ""
+
 msgid "The Drift, as Kalapur saw it."
 msgstr ""
 
@@ -5733,6 +5739,9 @@ msgid "The vault is open."
 msgstr ""
 
 msgid "The vote is open for 24 hours."
+msgstr ""
+
+msgid "The watch. Hold it."
 msgstr ""
 
 msgid "The workshop"
@@ -6587,6 +6596,9 @@ msgstr ""
 msgid "You left the target."
 msgstr ""
 
+msgid "You looked away. Hold it again."
+msgstr ""
+
 msgid "You lost the courier."
 msgstr ""
 
@@ -6693,6 +6705,9 @@ msgid "You've marked it. If %s marks it too, it goes in your Memory Book."
 msgstr "आपने मार्क कर दिया है। अगर %s भी मार्क करते हैं, तो यह आपकी मेमोरी बुक में जुड़ जाएगा।"
 
 msgid "You've tried 3 times today. Try again tomorrow."
+msgstr ""
+
+msgid "You. A word."
 msgstr ""
 
 msgid "You: #%d · %s · %d RP"

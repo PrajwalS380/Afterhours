@@ -3,6 +3,8 @@ extends Node
 ## Your case in the lane (pieces 16, 19 and 20 joined): every hiding place can be searched, some hold a clue. Some people
 ## remember something, and one carries a note that isn't theirs. The wall and the accusing open from your papers.
 
+signal watch_held(scene: String, does: String, hand: String, board: Vector3)
+signal decided                            ## the player did something that matters: the director counts from here
 signal finished                           ## solved, or no tries left. Whoever owns the night calls start(true) later
 
 const ME := "you"
@@ -23,6 +25,9 @@ var told_by := {}                         ## clue id → who knows it
 var carrier := ""
 var carried := ""                         ## clue id
 var says := {}
+var past := ""                            ## which night the watch shows
+var away := false                         ## in the past: nothing can be touched
+var _watch := {}                          ## {id, clue, does, hand}
 var looked := {}                          ## mark id → true: nothing there
 var now := 0.0
 var _talks := {}                          ## who → how often
@@ -53,6 +58,8 @@ func _ready() -> void:
 func start(next: bool) -> void:
 	await book.open(next)
 	looked = {}
+	_watch = {}
+	away = false
 	if next:
 		_talks = {}
 		for r: KvResident in folk.people.values():
@@ -69,6 +76,9 @@ func start(next: bool) -> void:
 func place_clues() -> void:
 	var p: Dictionary = judge.places()
 	says = p.says
+	past = p.past
+	if _watch.is_empty() or _watch.id != p.watch:
+		_watch = {"id": p.watch}
 	where = {}
 	told_by = {}
 	carrier = ""
@@ -79,6 +89,8 @@ func place_clues() -> void:
 	var strangers := ids.filter(func(id: String) -> bool: return book.suspect_name(id) == "")
 	var turn := absi(hash(str(book.suspects)))
 	for q: Dictionary in p.places:
+		if q.clue_id == p.watch:                 # not in a drawer: in the past
+			continue
 		var k := int(str(q.clue_id).trim_prefix("c"))
 		if q.carried:
 			carrier = strangers[turn % strangers.size()]
@@ -98,16 +110,22 @@ func place_clues() -> void:
 # ---------------------------------------------------------------- what the big button offers
 
 func options() -> Array:
-	if page or round_.is_open() or _busy_with != "":
+	if page or away or round_.is_open() or _busy_with != "":
 		return []
 	var out: Array = folk.options()
 	var me := walker.body.global_position + Vector3.UP
 	for id: String in where:
 		if me.distance_to(where[id]) < 2.6 and _open_way(me, where[id]):
 			out.append({"id": "clue/" + id, "at": where[id], "verb": "search", "hold": 0.8})
+	if book.has_clue("c0") and book.state == "open":
+		var board := KvPlaces.at(KvPlaces.ROOM, "c0", lane)
+		if me.distance_to(board) < 2.6 and _open_way(me, board):
+			out.append({"id": "watch", "at": board, "verb": "watch", "hold": 0.6})
 	for m in lane.marks.near(me, 2.4, "spot"):
 		if looked.has(m.data.id) or not _open_way(me, m.at.origin):
 			continue
+		if book.has_clue("c0") and m.at.origin.distance_to(KvPlaces.at(KvPlaces.ROOM, "c0", lane)) < 0.1:
+			continue                                # the open board: the watch lies there
 		if not where.values().any(func(p: Vector3) -> bool: return p.distance_to(m.at.origin) < 0.3):
 			out.append(KvOptions.of_mark(m.data, m.at.origin))
 	return out
@@ -123,6 +141,7 @@ func _open_way(from: Vector3, to: Vector3) -> bool:
 
 
 func _do(o: Dictionary) -> void:
+	decided.emit()
 	match o.verb:
 		"search":
 			if str(o.id).begins_with("clue/"):
@@ -132,6 +151,27 @@ func _do(o: Dictionary) -> void:
 				say.line("", tr("Nothing. Only dust."))
 		"talk":
 			talk(o.id)
+		"watch":
+			if _watch.id != "" and not _watch.has("hand"):
+				var c := judge.find(_watch.id)
+				if c.has("watch"):
+					_watch.merge({"clue": c, "does": c.watch.does, "hand": c.watch.hand})
+			away = true
+			watch_held.emit(past, _watch.get("does", "wax"), _watch.get("hand", ""), KvPlaces.at(KvPlaces.ROOM, "c0", lane))
+
+
+## Back from the past. Who looked away can hold the watch again.
+func came_back(saw: bool) -> void:
+	away = false
+	if not saw:
+		say.line("Meera", tr("You looked away. Hold it again."))
+		return
+	if _watch.has("clue") and not book.has_clue(_watch.id):
+		book.add_clue(_watch.clue)
+		say.set_papers(book.clues.size())
+		say.line("", tr(_watch.clue.text))
+	if past == "last_week":
+		say.line("Meera", tr("That was last week."), not _watch.has("clue"))
 
 
 func find(clue_id: String, from := "") -> void:
@@ -148,6 +188,7 @@ func find(clue_id: String, from := "") -> void:
 	say.line(from, tr(c.text))
 	if clue_id == "c0":
 		say.line("Meera", tr("Four people. One of them did it."), false)
+		say.line("Meera", tr("The watch. Hold it."), false)
 
 
 # ---------------------------------------------------------------- people
@@ -180,6 +221,8 @@ func talk(id: String) -> void:
 
 
 func _choose(what: String) -> void:
+	if what != "":
+		decided.emit()
 	var id := _busy_with
 	var deal := holdup.deal_of(ME)
 	if deal:
@@ -275,6 +318,7 @@ static func _take_back(r: KvResident) -> void:
 # ---------------------------------------------------------------- the wall and the seal
 
 func open_wall() -> void:
+	decided.emit()
 	if page or _busy_with != "":
 		return
 	var w := KvWall.new(book)

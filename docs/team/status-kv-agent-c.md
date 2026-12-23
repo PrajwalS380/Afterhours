@@ -7,6 +7,8 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-01 Speed test | built, **waits for a phone** | `renders/K-01.webp`: the running test and its result picture, both from our slow test machine | No phone has run it yet. The code that reads battery heat has never met a real phone |
 | K-03 Reading marks | in review | `renders/K-03.webp`: Rukmini's house as 24 marks of all 12 kinds | The marks of the example house are placed by hand from chapter 46. No real house has been read yet |
 | K-04 Grey lane | in review, **waits for the Lead to walk it and sign the sizes** | `renders/K-04.webp`: 1,071 blocks, 169 marks of 12 kinds, 52 hiding places | Outlines: the houses are plain boxes, and several look alike. Nobody has played it yet, so nobody knows if it's fun |
+| K-05 First 9 surfaces | in review. **Open: photos to compare with, and the time on a phone** | `renders/K-05.webp`: 2 m, 30 cm, 3 cm, wet. 23 pictures of ours, 2.7 MB in all, none over 190 KB | Flaked paint has soft edges at 3 cm, where a real flake is sharp |
+| K-06 House maker | in review | `renders/K-06.webp`: Rukmini's house and four other houses, all from numbers. The real walker climbs all five | Too clean and too straight: every wall is bare brick, no plaster, dirt, pipes or wires. K-07 and K-08 add those |
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -25,6 +27,38 @@ for m in marks.near(player_position, 10.0, "spot"): # nearest first
 - That APK replaces the game on the phone until the next normal build is installed.
 - Open it and leave the phone alone for 10 minutes, not on the charger. At the end one dark page with numbers appears: take a screenshot and send it. The test also tries to save it as `kv_speed.png` in Pictures.
 - Buttons: Weak, Middle, Strong show one load for as long as you like. Full test starts again.
+
+## K-06: how to make a house
+```
+python3 tools/kv/house/make.py --out <folder> tools/kv/house/examples/rukmini.json     # N4.glb and N4.json
+python3 tools/kv/house/make.py --plan tools/kv/house/examples/rukmini.json             # only the plan, as text
+python3 tools/kv/house/test_house.py                                                   # a wrong house for every rule
+```
+```gdscript
+var house := KvHouse.read(folder + "/N4")     # shape, surfaces, marks
+house.stand([street_block])                    # what bodies and feet touch: true treads, KvRamps over them
+```
+- One number makes one house: the same number gives the same file, byte for byte.
+- A house that breaks a rule isn't made. The maker says which piece and why, with the numbers.
+- Every load must have a path to the ground, looked for from the foundation up. So two beams can't hold each other in the air.
+- Of 600 plots with dice, 563 gave a house. The other 37 are too shallow for stairs, and it says so.
+
+| House | Triangles | File |
+|---|---|---|
+| N4 Rukmini | 9,606 | 0.9 MB |
+| T1 narrow, 3 floors | 8,764 | 0.9 MB |
+| T2 concrete frame, 4 floors, flat roof | 20,062 | 2.3 MB |
+| T3 row of three | 53,628 (17,900 each) | 5.2 MB |
+| T4 shed | 5,158 | 0.5 MB |
+
+- No made house is in the repo: files over 200 KB need a yes first, and they're made again in half a second.
+- Chapter 46 wants house files of 1 MB or less. T2 and T3 are above it, so big houses must be cut into pieces when the lane gets its real houses.
+- Old beam, teak door, patched concrete, painted steel and cast iron have stand-in surfaces until K-08.
+
+**Also in this ticket, asked for by the Lead**
+- Finding 28: an iron stair, 70 cm wide, from D'Souza's second-floor gallery up to the wing's roof, with a gate. Flat 3-B can now be reached on foot, and the test checks it.
+- Finding 33: a tin awning 2.2 m below the burnt wall's top, on the lane side.
+- The server's 19 clue places each have their own mark: `KvLaneMarks.PLACES`, `KvLaneMarks.place_id(i)`. A test reads the server's own list, so the two can't drift apart. Six marks were missing and are new.
 
 ## Chapter 52, the "not confirmed" lines
 Answered by the engine itself, in the phone renderer. It only confirms this once more on a real phone.
@@ -55,3 +89,20 @@ Everything in `lane.py` is built as written. These places needed a decision, so 
 | 31 | D'Souza's stair hall is 3.4 m deep, a stair of 17 steps needs all of it | The landing is 80 cm, and 60 cm stay before the first step. Tight for a tall person, but it works |
 | 32 | The second way to the godown roof, "for those who can't climb", had no shape | Stone stairs in the burnt house up to 12 m, then an iron stair on the godown's wall. No hands needed |
 | 33 | S6 to the burnt wall lands on a wall 46 cm wide, 7 m above the ground | Built as written. It passes the numbers, but a fall there is bad |
+
+## K-05: how to use a surface
+```gdscript
+mesh.material_override = KvSurfaces.material("brick")          # UV in metres
+mesh.material_override = KvSurfaces.material("slab", true)     # blocks without UV: metres by place
+KvSurfaces.rain(0.75)                                           # 0 dry, 0.35 damp, 0.75 wet, 1 water stands
+KvSurfaces.sound("tin")                                         # "metal_sheet", a name of contract 2
+```
+- Names: `slab kerb grindstone brick lime_wash blue_over_green boards tin rusted_tin`. Picture tool: `python3 tools/kv/surfaces/make.py`.
+- Drawn by rule, in our own code. No photo is in them.
+- Rows of bricks, slabs and boards slide by their own amount, so a 10 × 6 m wall doesn't show the 4 m square.
+- With `painted` on, the vertex colour says: red sheltered from rain, green dirt, blue polished by hands. K-06 and K-07 will paint it.
+
+**Not done yet, and why**
+- *Beside our own phone photos:* there are none. Wanted, in daylight on a cloudy day, straight on, with a coin: a brick wall, a peeling blue wall, a white-washed wall, stone paving, a kerb, a stone step, floor boards, wavy tin, rusted tin.
+- *Under 0.25 ms on the middle phone:* needs a phone.
+- Standing water is only a first version, K-15 makes the real puddles.

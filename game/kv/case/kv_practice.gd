@@ -46,7 +46,7 @@ func places() -> Dictionary:
 	for q: Dictionary in c.clues:
 		if state == "open" and q.id not in found:
 			left.append({"clue_id": q.id, "sense": q.sense, "big": q.big, "carried": q.carried, "place": {"where": KvPlaces.moved(q.where, moved)}})
-	return {"board": c.board, "past": c.past, "says": {"who": c.truth.liar, "line": "I've never been upstairs."}, "places": left}
+	return {"board": c.board, "past": c.past, "watch": c.watch, "says": {"who": c.truth.liar, "line": "I've never been upstairs."}, "places": left}
 
 
 ## kv_case_find. {} when there's no such clue or the case has ended.
@@ -57,7 +57,10 @@ func find(clue_id: String) -> Dictionary:
 		if q.id == clue_id:
 			if clue_id not in found:
 				found.append(clue_id)
-			return _clue(q)
+			var out := _clue(q)
+			if q.has("shows"):
+				out.watch = q.shows
+			return out
 	return {}
 
 

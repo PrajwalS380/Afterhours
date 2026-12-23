@@ -12,15 +12,23 @@ var folk := KvFolk.new()
 var case := KvCaseNight.new()
 var sound := KvSound.new()
 var moment := KvMoment.new()
+var past := KvPast.new()
+var steps := KvStepSound.new()
+var offers := KvOffers.new()
+var _air: Environment
+var _moon: DirectionalLight3D
 var minute := 0.0
 var had_317 := false
+var _wet := 1.0
 var speed := 1.0                         ## 1 = a real minute for each minute
 
 
 func _ready() -> void:
 	name = "Night"
 	add_child(_sky())
+	lane.dressed = true
 	add_child(lane)
+	lane.dress.rain(0.75)
 	folk.people = KvLanePeople.all()
 	folk.ground = ground
 	folk.level = func(p: Vector3) -> float: return lane.plan.level(p.x, p.z)
@@ -33,6 +41,13 @@ func _ready() -> void:
 	case.walker = walker
 	add_child(case)
 	add_child(sound)
+	steps.walker = walker
+	steps.folk = folk
+	steps.lane = lane
+	steps.sound = sound
+	add_child(steps)
+	offers.night = self
+	add_child(offers)
 	moment.folk = folk
 	moment.walker = walker
 	moment.sound = sound
@@ -50,11 +65,21 @@ func _ready() -> void:
 			minute = THREE_17
 			moment.start())
 	add_child(moment)
+	past.walker = walker
+	past.folk = folk
+	past.sound = sound
+	past.ground = ground
+	past.air = _air
+	past.moon = _moon
+	past.layer = case.layer
+	add_child(past)
+	case.watch_held.connect(past.start)
+	past.ended.connect(case.came_back)
 	EventBus.back_requested.connect(func() -> void: case.close_page() if case.page else get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
 
 
 func _physics_process(dt: float) -> void:
-	if not moment.on:                        # that minute isn't on anybody's clock
+	if not moment.on and not past.on:        # that minute isn't on anybody's clock
 		var was := minute
 		minute = minf(minute + dt / 60.0 * speed, 40.0)
 		if not had_317 and was < THREE_17 and minute >= THREE_17:
@@ -66,6 +91,9 @@ func _process(dt: float) -> void:
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
+	if absf(sound.rain - _wet) > 0.02:
+		_wet = move_toward(_wet, sound.rain, dt * (0.2 if sound.rain > _wet else 0.02))      # stone dries slowly
+		lane.dress.rain(0.75 * _wet)
 	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
 
 
@@ -82,6 +110,7 @@ func _sleep() -> void:
 	t.tween_callback(func() -> void:
 		minute = 0.0
 		had_317 = false
+		offers.director.start_night(randi())
 		walker.place(START, -PI / 2)
 		case.start(true))
 	t.tween_property(dark, "color:a", 0.0, 1.2)
@@ -99,13 +128,14 @@ func _sky() -> Node3D:
 	e.background_color = Color(0.030, 0.045, 0.062)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.42, 0.56, 0.72)
-	e.ambient_light_energy = 0.34
+	e.ambient_light_energy = 0.55
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = 1.25
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.075, 0.10, 0.125)
 	e.fog_density = 0.018
 	we.environment = e
+	_air = e
 	all.add_child(we)
 	var moon := DirectionalLight3D.new()
 	moon.rotation = Vector3(-1.05, 0.65, 0)
@@ -114,6 +144,7 @@ func _sky() -> Node3D:
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 45.0
 	all.add_child(moon)
+	_moon = moon
 	return all
 
 
