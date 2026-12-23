@@ -751,6 +751,10 @@ msgstr ""
 msgid "A guard saw you!"
 msgstr ""
 
+#: game/kv/case/kv_case_night.gd
+msgid "A hand under your coat. It's empty."
+msgstr ""
+
 #: game/modes/siege/siege_rules.gd
 msgid "A ladder is down."
 msgstr ""
@@ -2943,6 +2947,10 @@ msgstr ""
 msgid "Found · solitary · +%d min"
 msgstr ""
 
+#: game/kv/case/kv_case_night.gd
+msgid "Four people. One of them did it."
+msgstr ""
+
 #: game/art/characters/avatar_recipe.gd
 msgid "Fox"
 msgstr ""
@@ -3363,8 +3371,16 @@ msgstr ""
 msgid "Help Meera up"
 msgstr ""
 
+#: game/kv/case/kv_case_night.gd
+msgid "Help! Somebody!"
+msgstr ""
+
 #: game/ui/social/check_in_panel.gd game/ui/social/safety_center.gd game/ui/social/unsafe_panel.gd
 msgid "Help, any time"
+msgstr ""
+
+#: game/kv/case/kv_case_night.gd
+msgid "Here. Take it."
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -3513,6 +3529,10 @@ msgstr ""
 
 #: game/ui/social/chat_screen.gd game/ui/social/player_card.gd game/ui/social/safety_center.gd
 msgid "I feel unsafe"
+msgstr ""
+
+#: game/kv/case/kv_case_night.gd
+msgid "I have nothing. Look at me."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -4153,6 +4173,10 @@ msgstr ""
 
 #: game/scenes/look_test/look_test.gd
 msgid "Look test results"
+msgstr ""
+
+#: game/kv/case/kv_case_night.gd
+msgid "Look under the floor. Not fast. Carefully."
 msgstr ""
 
 #: game/ui/social/night_shift_screen.gd
@@ -4871,6 +4895,10 @@ msgstr ""
 msgid "North gate"
 msgstr ""
 
+#: game/kv/case/kv_case_night.gd
+msgid "Not again. Not tonight."
+msgstr ""
+
 #: game/modes/prison/escape_match.gd
 msgid "Not during lockdown"
 msgstr ""
@@ -4923,6 +4951,10 @@ msgstr ""
 msgid "Not yet"
 msgstr ""
 
+#: game/kv/case/kv_case_night.gd
+msgid "Not you."
+msgstr ""
+
 #: game/modes/prison/prison_scene.gd
 msgid "Noted. A guard moves you to the protected wing tonight, and a moderator reads your request."
 msgstr ""
@@ -4965,6 +4997,14 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "Nothing yet."
+msgstr ""
+
+#: game/kv/case/kv_case_night.gd
+msgid "Nothing."
+msgstr ""
+
+#: game/kv/case/kv_case_night.gd
+msgid "Nothing. Only dust."
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -6699,6 +6739,10 @@ msgstr ""
 msgid "Slim"
 msgstr ""
 
+#: game/kv/case/kv_case_night.gd
+msgid "Slowly. We both want to go home."
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "Smart job: in and out in uniform."
 msgstr ""
@@ -7619,6 +7663,10 @@ msgstr ""
 msgid "Theme: %s"
 msgstr ""
 
+#: game/kv/case/kv_case_night.gd
+msgid "There's nothing in that hand. Go home."
+msgstr ""
+
 #: game/tutorial/docks_night.gd
 msgid "They can see you"
 msgstr ""
@@ -7769,6 +7817,10 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "This week's siege is over"
+msgstr ""
+
+#: game/kv/case/kv_case_night.gd
+msgid "This? Found it. Why should I tell you?"
 msgstr ""
 
 #: game/ui/social/police_screen.gd
@@ -8423,6 +8475,10 @@ msgstr ""
 msgid "West wall"
 msgstr ""
 
+#: game/kv/case/kv_case_night.gd
+msgid "What are you looking at?"
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "What does a warrant need?"
 msgstr ""
@@ -8753,6 +8809,10 @@ msgstr ""
 
 #: game/crew/role_call_card.gd
 msgid "You said you can't make it tonight."
+msgstr ""
+
+#: game/kv/case/kv_case_night.gd
+msgid "You search. Your back is open."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -9493,6 +9553,10 @@ msgstr ""
 
 #: game/world/night_clock.gd
 msgid "×%s rewards"
+msgstr ""
+
+#: game/kv/case/kv_case_night.gd
+msgid "… Thank you."
 msgstr ""
 
 #: game/scenes/boot/boot.gd game/scenes/device_check/device_check.gd game/scenes/drift/drift_memory.gd

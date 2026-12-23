@@ -16,6 +16,7 @@ var max_near := MAX_NEAR
 var ground := func(p: Vector3) -> Dictionary: return {"y": p.y, "n": Vector3.UP}
 var level := func(_p: Vector3) -> float: return 0.0     ## about how high the floor is there, before anybody stood on it
 var still := false                       ## 3:17: everybody stands, except those the story moves
+var hands_up := {}                       ## id → true: somebody aims at them
 var bodies := {}                         ## id → KvBody
 var _at := {}                            ## id → where the body is
 var _yaw := {}
@@ -101,6 +102,7 @@ func _move(id: String, dt: float, player: Vector3, wet: float) -> void:
 		_met[id] = true
 		met.emit(id)
 	b.set_wet(wet)
+	b.hands_up = move_toward(b.hands_up, 1.0 if hands_up.has(id) else 0.0, dt * 2.6)
 	b.move(dt, now, _yaw[id], v)
 
 
@@ -110,6 +112,15 @@ func _toward(w: Dictionary, id: String) -> float:
 		return atan2(w.facing.x, -w.facing.y)
 	var out := Vector3(0.0, 0.0, 1.0 if (w.at as Vector2).y > 0.0 else -1.0)
 	return atan2(out.x, out.z) + 0.5 * sin(float(hash(id) % 628) / 100.0)
+
+
+## Where somebody is, with or without a body.
+func at(id: String) -> Vector3:
+	if bodies.has(id):
+		return _at[id]
+	var p := world(people[id].where(minute).at)
+	p.y = level.call(p)
+	return p
 
 
 func _y(p: Vector3, or_else: float) -> float:

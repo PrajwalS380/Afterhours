@@ -64,6 +64,8 @@ func _at(p: Vector2) -> String:
 func _input(e: InputEvent) -> void:
 	if not is_open() or not e is InputEventScreenTouch:
 		return
+	if _at(e.position) != "" or e.index == _finger:
+		get_viewport().set_input_as_handled()        # not also the big button below it
 	if e.pressed and not e.canceled:
 		finger_down(e.index, e.position)
 	else:

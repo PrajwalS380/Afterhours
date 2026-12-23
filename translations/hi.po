@@ -566,6 +566,9 @@ msgstr ""
 msgid "A guard saw you!"
 msgstr ""
 
+msgid "A hand under your coat. It's empty."
+msgstr ""
+
 msgid "A ladder is down."
 msgstr ""
 
@@ -2210,6 +2213,9 @@ msgstr ""
 msgid "Found · solitary · +%d min"
 msgstr ""
 
+msgid "Four people. One of them did it."
+msgstr ""
+
 msgid "Fox"
 msgstr "लोमड़ी"
 
@@ -2525,7 +2531,13 @@ msgstr "मदद करो"
 msgid "Help Meera up"
 msgstr ""
 
+msgid "Help! Somebody!"
+msgstr ""
+
 msgid "Help, any time"
+msgstr ""
+
+msgid "Here. Take it."
 msgstr ""
 
 msgid "Hero"
@@ -2637,6 +2649,9 @@ msgid "I feel targeted: ask for a safe cell"
 msgstr ""
 
 msgid "I feel unsafe"
+msgstr ""
+
+msgid "I have nothing. Look at me."
 msgstr ""
 
 msgid "I understand my number can't be taken back once shared."
@@ -3117,6 +3132,9 @@ msgid "Look outside"
 msgstr ""
 
 msgid "Look test results"
+msgstr ""
+
+msgid "Look under the floor. Not fast. Carefully."
 msgstr ""
 
 msgid "Looking for the night shift…"
@@ -3656,6 +3674,9 @@ msgstr ""
 msgid "North gate"
 msgstr ""
 
+msgid "Not again. Not tonight."
+msgstr ""
+
 msgid "Not during lockdown"
 msgstr ""
 
@@ -3695,6 +3716,9 @@ msgstr ""
 msgid "Not yet"
 msgstr ""
 
+msgid "Not you."
+msgstr ""
+
 msgid "Noted. A guard moves you to the protected wing tonight, and a moderator reads your request."
 msgstr ""
 
@@ -3726,6 +3750,12 @@ msgid "Nothing yet"
 msgstr ""
 
 msgid "Nothing yet."
+msgstr ""
+
+msgid "Nothing."
+msgstr ""
+
+msgid "Nothing. Only dust."
 msgstr ""
 
 msgid "Notifications on this phone"
@@ -5027,6 +5057,9 @@ msgstr ""
 msgid "Slim"
 msgstr "पतला"
 
+msgid "Slowly. We both want to go home."
+msgstr ""
+
 msgid "Smart job: in and out in uniform."
 msgstr ""
 
@@ -5717,6 +5750,9 @@ msgstr ""
 msgid "Theme: %s"
 msgstr ""
 
+msgid "There's nothing in that hand. Go home."
+msgstr ""
+
 msgid "They can see you"
 msgstr ""
 
@@ -5829,6 +5865,9 @@ msgid "This week's crew challenges"
 msgstr ""
 
 msgid "This week's siege is over"
+msgstr ""
+
+msgid "This? Found it. Why should I tell you?"
 msgstr ""
 
 msgid "Three violations and your badge is taken."
@@ -6320,6 +6359,9 @@ msgstr ""
 msgid "West wall"
 msgstr ""
 
+msgid "What are you looking at?"
+msgstr ""
+
 msgid "What does a warrant need?"
 msgstr ""
 
@@ -6567,6 +6609,9 @@ msgid "You reached the semi-finals."
 msgstr ""
 
 msgid "You said you can't make it tonight."
+msgstr ""
+
+msgid "You search. Your back is open."
 msgstr ""
 
 msgid "You share Level %d: %s"
@@ -7122,6 +7167,9 @@ msgid "×%s police"
 msgstr ""
 
 msgid "×%s rewards"
+msgstr ""
+
+msgid "… Thank you."
 msgstr ""
 
 msgid "‹ Back"

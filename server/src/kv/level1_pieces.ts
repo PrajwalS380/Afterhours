@@ -84,6 +84,6 @@ const KV1_PLACES: KvPlace[] = [
   { house: "S6", kind: "in_machine", where: "a radio without its back" }, { house: "S6", kind: "roof", where: "a tin box below the aerials" },
 ];
 const KV1_BIG_PLACES: KvPlace[] = [
-  { house: "N3", kind: "furniture", where: "the coal cellar below the stairs" }, { house: "N4", kind: "furniture", where: "the tailor's back store" }, { house: "N6", kind: "furniture", where: "the case of a tall clock without its works" },
+  { house: "N3", kind: "furniture", where: "the coal cellar below the stairs" }, { house: "N4", kind: "furniture", where: "the tailor's back store" }, { house: "N6", kind: "furniture", where: "the empty case of a tall clock" },
   { house: "S4", kind: "furniture", where: "the last row of the pawn store" }, { house: "S6", kind: "roof", where: "under the tarpaulin by the aerials" },
 ];
