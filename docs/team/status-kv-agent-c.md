@@ -43,6 +43,8 @@ for m in marks.near(player_position, 10.0, "spot"): # nearest first
 - **Mended from K-05:** the grain of `boards` ran across the planks. It runs along them now, and so does the wood grain.
 - House surfaces are the real ones now. Only the blue drum still borrows enamel; "Drum blue" isn't among the first 37.
 
+**Mended from K-05, important:** git leaves out `.import` files, so a fresh copy packed all our surfaces wrongly: four times the memory and shimmering from afar. They're in git now, and a test checks them. New pictures in `game/kv` need `git add -f <picture>.import`.
+
 **Not done yet:** beside our own photos (none here) and the time on a phone, both as in K-05.
 
 ## K-07: wires, water, paint
