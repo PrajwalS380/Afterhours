@@ -104,7 +104,7 @@ wet.deep(feet)                                   # metres of water there, for st
 ```
 - Where water stands is worked out, not painted: hollows and two cart ruts in the ground, and every rain drop's way to the drain. 60 mm/h fills the hollows from 1.2 minutes on; 371 of 2,245 m² are under water after ten. Dry again 35 minutes after the rain.
 - The drain carries 72 litres a second at the harbour, as `lane.py` says, and stands 11.5 cm high there.
-- **After a change of the lane plan:** `godot --headless --path . res://tests/tools/kv_water_make.tscn`, then `--import`. A test fails until it's done.
+- **After a change of the lane plan:** `godot --headless --path . res://tests/tools/kv_water_make.tscn`. A test fails until it's done.
 - Each lamp near you draws its own streak by calculation: no mirror picture, no second look at the scene. Water costs one draw (two allowed on Low). **The same on every phone:** with 4 lamps or without the walls in the mirror, people stand out up to 60% less on Low (measured in K-17). If it's too slow, it must get cheaper for all.
 - The ground of `KvLane` comes in pieces of 24 m now: the engine lights a mesh with 8 lamps at most.
 - Pictures: `res://tests/tools/kv_wet_render.tscn -- --out <dir> --views street,down,pump,drain --minutes 0,3,10 --people`.

@@ -76,7 +76,7 @@ func _at(x: float, z: float) -> int:
 
 func test_the_picture_in_the_game_is_the_calculation() -> void:
 	plan()
-	var is_ := (load(KvWet.PICTURE) as Texture2D).get_image()
+	var is_ := (load(KvWet.PICTURE) as KvWaterMap).image()
 	var want := _water.picture()
 	assert_eq(is_.get_size(), want.get_size(), "size")
 	assert_eq(_water.from, KvWet.FROM, "corner")
