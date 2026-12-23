@@ -26,7 +26,6 @@ var glass := true                        ## drops on the camera: a player's opti
 var share := 1.0                         ## 1 all drops, less on a hot phone. Fog and lamps stay (fairness)
 var state := {"rain": 0.0, "wind": 0.0, "wind_dir": 0.0, "fog": 200.0, "quiet_minute": false}
 var speed := 1.0                         ## 0 while the rain stands still
-var stands := false                      ## 3:17, from KvStandstill. The contract's `quiet_minute` does the same
 var clap := 0.0                          ## 0 to 1: all drops that hung in the air arrive
 var _hung := 0.0                         ## s in the air
 var _falls := 99.0                       ## s since they let go
@@ -107,7 +106,7 @@ func fall() -> Vector3:
 
 
 func _process(dt: float) -> void:
-	if stands or state.quiet_minute:
+	if state.quiet_minute:
 		speed = move_toward(speed, 0.0, dt / 0.12)
 		_hung += dt
 		_falls = 0.0
