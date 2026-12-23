@@ -15,7 +15,7 @@ Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](
 | C-07 | in review | #302, on top of #301 | unchanged: Low 141, Medium 334, High 425 at the busiest view | `renders/C-07.webp`: left before, right after: real shutters, posters, a painted end wall, a shutter left half open, rain in the lamp's light |
 | C-08 | in review | on top of #302 | Low 149 (prison, as before), Medium 335, High 421 | `renders/C-08.webp`: outside before, after, inside before, after. The five plainest: godowns, metro hall, homes, tower, nightclub. Every other main hall got the same treatment |
 | C-09 | in review | on top of #303 | unchanged | `renders/C-09.webp`: left before, right after: courier, workshop, prison, crew HQ, bank, loft. No rain, puddles or black skirting indoors |
-| C-10 | in review | on top of the C-09 PR | see the PR | `renders/C-10.webp`: left before, right after: bank, prison yard, Pier Zero, shops in Rooftops, a café's street, the Fort |
+| C-10 | in review | on top of #304 | see the PR | `renders/C-10.webp`: left before, right after: bank, prison yard, Pier Zero, shops in Rooftops, a café's street, the Fort |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
