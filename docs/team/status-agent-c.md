@@ -2,7 +2,7 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** C-01 to C-09 in review, C-10 in progress.
+**Now:** C-01 to C-10 in review, C-11 in progress.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
@@ -15,6 +15,7 @@ Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](
 | C-07 | in review | #302, on top of #301 | unchanged: Low 141, Medium 334, High 425 at the busiest view | `renders/C-07.webp`: left before, right after: real shutters, posters, a painted end wall, a shutter left half open, rain in the lamp's light |
 | C-08 | in review | on top of #302 | Low 149 (prison, as before), Medium 335, High 421 | `renders/C-08.webp`: outside before, after, inside before, after. The five plainest: godowns, metro hall, homes, tower, nightclub. Every other main hall got the same treatment |
 | C-09 | in review | on top of #303 | unchanged | `renders/C-09.webp`: left before, right after: courier, workshop, prison, crew HQ, bank, loft. No rain, puddles or black skirting indoors |
+| C-10 | in review | on top of the C-09 PR | see the PR | `renders/C-10.webp`: left before, right after: bank, prison yard, Pier Zero, shops in Rooftops, a café's street, the Fort |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
@@ -103,6 +104,7 @@ Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`
 | D-3011 | **Rain is lit only inside a lamp's cone** (`light_shaft.gdshader`): two curtains of falling streaks and a fine spray near the lamp, stronger when it rains harder, none when it is dry. | There was hardly any rain to see under the lamps | Recommended |
 | D-3012 | **The main halls are lit by a shader, not by lamps** (`hall_light.gdshaderinc`): rows of tube lights worked out per pixel, one in four dead, a few that flicker, all dark in a power cut. Fittings stand along the walls, at most 40 cm deep, or hang above 1.95 m. The middle of every hall stays open, so nobody can hide where they could not before. | The phone has no light slots left there. The halls were nearly black. They are brighter now, so people inside are easier to see | Recommended |
 | D-3013 | **Every place tells the rain where its roofs are** (`NightKit.roofs`). Drops, wet floors and lamp rain stop under a roof, seen from inside or from the street. Before, only LAST CALL did this, and only on Medium and High; elsewhere the rain was simply switched off when you stepped inside. | Rain fell in rooms whenever you looked in from outside | Recommended |
+| D-3014 | **One moon for every place** (`NightKit.MOON_TURN`, `moonlight()`): 30° up in the north-north-east, behind the bank, the prison and Pier Zero as you arrive. Its light now comes from there, so it runs over the wet ground towards you. The light is stronger because it falls at a lower angle, so the ground gets the same. The date spots keep their own moon (D-1600). | The moon stood in the north and the moonlight came from the south | Recommended |
 
 ## Draw calls of every place (C-05, highest view)
 | Place | Low (150) | Medium (350) | High (450) |
@@ -139,6 +141,8 @@ The rest (Low/Medium/High): market 5/112/112 · warehouses 13/108/108 · date:ro
 How it is counted now: all props of the map must be loaded, things behind walls get time to drop out, and the highest of four frames counts. Before, the same view gave 46 in one run and 16 in the next. **The full market is the tightest place: 148 of 150 on Low and 339 of 350 on Medium.** The prison has 1 to spare on Low.
 
 ## Asks for the Lead
+- **Two moons are left, in your files:** `intro.gd:629` and `hero_docks.gd:170` turn their moonlight to (-38, 35, 0), but the sky draws the moon at (-30, 150, 0). Please use `NightKit.moonlight(self, energy, color, shadows)`, or set the sky's `moon_dir` to `moon.transform.basis.z` if the picture needs its own moon. Then take both out of `OWN` in `test_one_moon.gd`.
+- **Lights that should have no shadow get one:** `Graphics.apply` (`graphics.gd:259`) turns shadows on for every DirectionalLight3D, also the soft fill lights. I worked around it for two of them.
 - **Rain can stay on when you are indoors:** with D-3013 no drop is drawn under a roof, so the lines `weather.indoors = …` in the scenes (`business_scene.gd:234`, `raid_scene.gd:105`, `heist_scene.gd:226`, `job_scene.gd:159`, `territory_scene.gd:178`, `prison_scene.gd:225`, `escape_scene.gd:237`, `last_train_scene.gd:165`) only make the rain outside the door vanish. If you take them out, you see it rain through doors and windows. Not needed for this PR. `lane_garage.gd` and `crew_hq.gd` have no roofs in the map yet, so keep theirs.
 - **A test that sometimes fails when the computer is busy:** `test_heist_building.gd :: test_building_blocks_locked_doors_and_navigates_when_open` ("the street to the vault"). It waits a fixed 60 frames for the navigation map. Failed 1 of 15 runs on your `aed24e1` too, with five running at once. Waiting for the map's own `map_changed` signal should settle it.
 - **Rain streaks that lean with the wind (`game/fx/weather.gd`, one line):** please set `particle_flag_align_y = true` on the rain's `ParticleProcessMaterial`. `rain_streak.gdshader` now draws each streak along the way it falls; without this line it stays upright, as before.
@@ -152,7 +156,7 @@ How it is counted now: all props of the map must be loaded, things behind walls 
 - **Doonga, first person:** the driver's own hair is drawn in front of the camera.
 
 ## Noticed, not fixed
-- `sector_renders`: the standard Fish Market view now stands inside a parked vehicle.
+- `sector_renders` and `seen_render`: the standard Fish Market view stands inside a parked vehicle.
 
 ## Proposed ticket
 - **C-18 · The Dabba van's driving position (S).** Worse than most tickets above: you can't see the wheel, the dials or your hands. Lower the dash or bring it forward for this model so all three are in view, as in the other cars. I will do it together with C-16 unless the Lead wants it earlier.

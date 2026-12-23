@@ -111,8 +111,9 @@ static func environment(weather := "heavy rain", profile: Dictionary = {}) -> En
 
 
 ## C-10 (D-3014): one moon. Its light comes from where you see it, in every place that has no reason of its own (the date
-## spots, D-1600). The intro and the hero docks already had their light here. `night_sky` and `skyline` start from it.
-const MOON_TURN := Vector3(-38.0, 35.0, 0.0)
+## spots, D-1600). Behind the bank, the prison and Pier Zero as you arrive, so its light runs over the wet ground to you;
+## low enough to be in the picture. `night_sky` and `skyline` start from it.
+const MOON_TURN := Vector3(-30.0, 150.0, 0.0)
 
 
 ## The way from anywhere to the moon.

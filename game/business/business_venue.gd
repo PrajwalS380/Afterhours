@@ -469,7 +469,17 @@ func _lighting() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	NightKit.moonlight(self, 0.6, Color("8ea4c8"))   # stronger than before C-10 because the moon stands lower: the ground gets the same
+	NightKit.moonlight(self, 0.73, Color("8ea4c8"))   # stronger than before C-10 because the moon stands lower: the ground gets the same
+	# The moon is behind the shop, so its front is lit by what the wet road and the wall across throw back from the lamps
+	# (a wall takes no more than 8 lamps on a phone, and this one had them already).
+	var bounce := DirectionalLight3D.new()
+	bounce.name = "Bounce"
+	bounce.light_color = Color("ffd2a4")
+	bounce.light_energy = 0.4
+	bounce.light_specular = 0.0
+	bounce.rotation_degrees = Vector3(-35, 15, 0)
+	bounce.directional_shadow_max_distance = 0.1   # Graphics turns shadows on for every sun and moon; light off a road has none
+	add_child(bounce)
 	weather = Weather.new()
 	weather.environment = env
 	weather.auto_lightning = false

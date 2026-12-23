@@ -533,7 +533,7 @@ func _environment() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	NightKit.moonlight(self, 0.375)   # stronger than before C-10 because the moon stands lower: the ground gets the same
+	NightKit.moonlight(self, 0.46)   # stronger than before C-10 because the moon stands lower: the ground gets the same
 
 
 # ---------------------------------------------------------------- helpers

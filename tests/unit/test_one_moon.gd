@@ -6,6 +6,8 @@ const SKIES := ["res://game/art/shaders/night_sky.gdshader", "res://game/art/sha
 const OWN := {
 	"res://game/scenes/dates/date_spots.gd": "D-1600: each spot frames its moon and tells its sky where it is",
 	"res://game/scenes/dates/rooftop_date.gd": "D-1600: the same",
+	"res://game/scenes/intro/intro.gd": "not matched yet: the Lead's file, under Asks in docs/team/status-agent-c.md",
+	"res://game/scenes/hero_docks/hero_docks.gd": "the same",
 	"res://game/scenes/boot/lobby_backdrop.gd": "no sky in the picture",
 	"res://game/scenes/art_corner/art_corner.gd": "no sky in the picture"}
 
@@ -49,7 +51,11 @@ func test_every_place_is_lit_from_there() -> void:
 		_one_moon(v, (v.get_script() as Script).resource_path)
 		v.queue_free()
 	var train := LastTrainMap.new()
+	train.set_process(false)
+	train.set_physics_process(false)
 	add_child(train)
+	train.set_process(false)
+	train.set_physics_process(false)
 	train.call("_environment")
 	_one_moon(train, "the Last Train")
 	train.queue_free()

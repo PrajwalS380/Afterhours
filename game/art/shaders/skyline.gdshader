@@ -3,7 +3,7 @@ render_mode unshaded, shadows_disabled, cull_back;
 // D-1567: the rest of the city behind the fences. Every face carries its own metres (UV = along, up) and its width, so
 // window bays fit the wall exactly. COLOR.rgb = paint; COLOR.a = what the face is: 1 windows, 0.75 a balcony stack,
 // 0.5 plain, 0.25 glass front, 0 a lamp (COLOR.rgb is then its light).
-uniform vec3 moon_dir = vec3(0.452, 0.616, 0.6455);   // NightKit.moon_dir() (C-10)
+uniform vec3 moon_dir = vec3(0.433, 0.5, -0.75);   // NightKit.moon_dir() (C-10)
 uniform float power : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 wn;

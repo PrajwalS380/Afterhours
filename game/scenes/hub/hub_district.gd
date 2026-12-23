@@ -64,7 +64,7 @@ static func build(root: Node3D) -> void:
 		we.environment.tonemap_exposure = 1.5
 		we.environment.adjustment_contrast = 1.0   # D-1551: keeps detail in the dark parts
 	root.add_child(we)
-	NightKit.moonlight(root, 0.32, Color(0.62, 0.7, 0.95))
+	NightKit.moonlight(root, 0.385, Color(0.62, 0.7, 0.95))
 	var b := _Batch.new(root)
 	var road: Material = _flags() if real else StandardMaterial3D.new()
 	var stone := NightKit.paint(Color(0.3, 0.29, 0.28), 0.8)
@@ -208,7 +208,7 @@ static func build(root: Node3D) -> void:
 	bounce.light_energy = 0.2
 	bounce.light_specular = 0.0
 	bounce.rotation_degrees = Vector3(-35, -25, 0)
-	bounce.shadow_enabled = false
+	bounce.directional_shadow_max_distance = 0.1   # Graphics turns shadows on for every sun and moon; light off a road has none (C-10)
 	root.add_child(bounce)
 
 
@@ -238,7 +238,7 @@ const STREET_Z := -(HALF.y + 9.0)
 static func add_street(root: Node3D) -> Traffic:
 	var b := _Batch.new(root)
 	var road: Material = NightKit.wet_road(0.6)
-	var kerb := NightKit.paint(Color(0.32, 0.31, 0.3), 0.7)
+	var kerb := NightKit.paint(Color(0.385, 0.31, 0.3), 0.7)
 	var walk := NightKit.paint(Color(0.24, 0.23, 0.22), 0.35)
 	b.box(road, Vector3(0, -0.2, STREET_Z), Vector3(140, 0.4, 9.0), false)
 	for side in [-1.0, 1.0]:
