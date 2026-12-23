@@ -368,7 +368,7 @@ def opening(m, p, w, o, old):
     b(wood, u0 + f, u1 - f, y0, y0 + f, t0, t1, "u")
     n = max(2, round((u1 - u0 - 2 * f) / 0.115))         # iron bars, as everywhere
     mid = (t0 + t1) / 2
-    for k in range(1, n) if m.detail < 3 else ():
+    for k in range(1, n) if m.detail < 3 and not o.get("free") else ():
         u = u0 + f + (u1 - u0 - 2 * f) * k / n
         m.pole("painted_steel", *((u - 0.006, u + 0.006, y0 + f, y1 - f, mid - 0.006, mid + 0.006) if along_x else (mid - 0.006, mid + 0.006, y0 + f, y1 - f, u - 0.006, u + 0.006)))
     if o["kind"] != "window" or not outer:
