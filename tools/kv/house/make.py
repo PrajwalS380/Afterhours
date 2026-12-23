@@ -85,7 +85,7 @@ def size(b):
     u = h["units"][0]
     cut = sum(u["hall"]) / 2 if u["kind"] else p["w"] / 2
     return dict(wide=p["w"], deep=p["d"], storeys=p["storeys"], storey=p["storey"], up=p["up"], next=[p["party"][s]["height"] - p["up"] if p["party"][s].get("shared") else 0.0 for s in ("left", "right")], slope=p["slope"], room=box(r), hall=box(hall), stairs_left=u["left"],
-                cut=round(cut + 0.45 * (1 if u["left"] else -1), 3), **({"hide": b["own"].HIDE} if b.get("own") and b["own"].HIDE else {}))
+                cut=round(cut + 0.45 * (1 if u["left"] else -1), 3), **({"hide": b["own"].HIDE} if b.get("own") and b["own"].HIDE else {}), **({"open": True} if getattr(b.get("own"), "OPEN", False) else {}))
 
 
 def _stand(b, r):
