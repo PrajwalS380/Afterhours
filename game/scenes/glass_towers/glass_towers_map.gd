@@ -55,8 +55,18 @@ func build(with_nav := true, with_lights := true) -> void:
 	_back_alley()
 	_street()
 	_forecourt()
+	_entrance()
 	_skyline()
+	# The yard behind the bank is old concrete in pieces, each lit by the lamps near it; the tarmac was one black sheet.
+	for ix in 3:
+		for iz in 2:
+			_batch.box("yard_%d%d" % [ix, iz], Vector3((ix - 1) * 44.0, 0.003, BANK_BACK - 0.3 - 17.0 - iz * 34.0), Vector3(44.0, 0.014, 34.0), "pavement", Vector3.ZERO, false)
+			if palette.realistic:
+				_batch.set_chunk_material("yard_%d%d" % [ix, iz], "pavement", OwnSurfaces.make("cracked_concrete", {"puddles": 0.6, "wetness": 0.5, "brightness": 0.6}))
+	if palette.realistic:                 # fewer, larger puddles on the open tarmac (C-15: it looked like camouflage)
+		_batch.set_chunk_material("ground", "road", NightKit.wet_road(0.6))
 	_batch.finish()
+	NightKit.roofs(self, [{"c": Vector3(0, 0, (BANK_FRONT + BANK_BACK) * 0.5), "w": BANK_X * 2.0, "d": BANK_FRONT - BANK_BACK, "top": WALL_H + 0.6}])
 	if with_lights:
 		_lights()
 	doors["front"] = palette.box("FrontDoor", Vector3(0, 1.6, BANK_FRONT), Vector3(DOOR_W, 3.2, 0.5), "safe")
@@ -157,9 +167,20 @@ func _lights() -> void:
 		var out := Basis(Vector3.UP, side * PI * 0.5) * Vector3.BACK
 		var crown := NightKit.mesh(self, line, glow, Vector3(0, 32.7, tower_z) + out * (7.08 if side % 2 == 0 else 8.08))
 		crown.rotation.y = side * PI * 0.5
-	for p in [Vector3(-12, 5.5, 8), Vector3(12, 5.5, 8), Vector3(0, 5.5, -2)]:
-		_light(p, NightKit.LED, 1.6, 16.0)
-	_light(Vector3(0, 4.5, -20), Color(1.0, 0.25, 0.2), 2.0, 14.0)      # the vault's red work light
+	for p in [Vector3(-14, 5.2, 10), Vector3(0, 5.2, 10), Vector3(14, 5.2, 10), Vector3(-14, 5.2, -5), Vector3(0, 5.2, -5), Vector3(14, 5.2, -5)]:
+		_light(p, Color("ffe3bd"), 2.3, 13.5)     # C-15: six warm lamps under the rings (three cold ones left the hall black)
+	for x: float in [-15.0, 15.0]:
+		_light(Vector3(x, 5.0, -21), Color("dcebff"), 1.5, 13.0)
+	_light(Vector3(0, 4.5, -20), Color(1.0, 0.25, 0.2), 1.1, 12.0)      # the vault's red work light
+	for x: float in [-20.0, 4.0]:        # floodlights on the bank's back wall: the alley was black (C-15)
+		var flood := SpotLight3D.new()
+		flood.light_color = Color("ffd8a4")
+		flood.light_energy = 5.5
+		flood.spot_range = 46.0
+		flood.spot_angle = 62.0
+		flood.spot_attenuation = 0.8
+		add_child(flood)
+		flood.look_at_from_position(Vector3(x, 6.3, BANK_BACK - 1.0), Vector3(x + 4.0, 0, BANK_BACK - 26.0))
 	_light(Vector3(0, 3.0, BANK_FRONT + 3), Color(0.5, 0.8, 1.0), 1.2, 9.0)
 
 
@@ -243,10 +264,30 @@ func _bank() -> void:
 ## the inside faces, a suspended ceiling with light panels under the roof.
 func _hall_finish(mid_z: float, depth: float) -> void:
 	var inner := BANK_X - 0.3
-	_instances("HallFloor", "gt_floor", [Transform3D(Basis(), Vector3(0, 0.1, mid_z))], func(k: PartKit) -> void:
-		BankParts.hall_floor(k, inner * 2.0, depth - 0.6))
-	_instances("HallCeiling", "gt_ceiling", [Transform3D(Basis(), Vector3(0, CEILING_Y, mid_z))], func(k: PartKit) -> void:
-		BankParts.ceiling(k, inner * 2.0, depth - 0.6))
+	# The floor and the ceiling in eight pieces each (C-15): a phone lights a mesh with at most 8 lamps.
+	var stone := HeistRooms.indoor(0, Color("8f8472"))
+	var tiles := HeistRooms.indoor(5, Color("b4b1a6"))
+	var glow := NightKit.glow_mat(Color("ffe6c0"), 1.7)
+	for ix in 2:
+		for iz in 4:
+			var w2 := inner
+			var d2 := (depth - 0.6) / 4.0
+			var at := Vector3((ix - 0.5) * w2, 0, BANK_BACK + 0.3 + (iz + 0.5) * d2)
+			var key := "gt_hall_%d%d" % [ix, iz]
+			_instances("HallFloor%d%d" % [ix, iz], key + "f", [Transform3D(Basis(), at + Vector3(0, 0.1, 0))], func(k: PartKit) -> void:
+				k.custom_mats["stone"] = stone
+				k.box("stone", Color.WHITE, Vector3(0, 0.0055, 0), Vector3(w2, 0.011, d2)))
+			_instances("HallCeiling%d%d" % [ix, iz], key + "c", [Transform3D(Basis(), at + Vector3(0, CEILING_Y, 0))], func(k: PartKit) -> void:
+				k.custom_mats["tiles"] = tiles
+				k.custom_mats["panel"] = glow
+				k.box("tiles", Color.WHITE, Vector3(0, 0.01, 0), Vector3(w2, 0.02, d2))
+				for x in 6:                                 # downlights in rows, a deep beam between the bays
+					for z in 3:
+						var l := Vector3(-w2 * 0.5 + (x + 0.5) * w2 / 6.0, 0, -d2 * 0.5 + (z + 0.5) * d2 / 3.0)
+						k.cyl("paint", Color(0.5, 0.5, 0.47), l, l - Vector3(0, 0.02, 0), 0.19, -1.0, 16)
+						k.cyl("panel", Color.WHITE, l - Vector3(0, 0.02, 0), l - Vector3(0, 0.024, 0), 0.15, -1.0, 16)
+				k.box("paint_matte", BankParts.PLASTER, Vector3(0, -0.13, -d2 * 0.5), Vector3(w2, 0.26, 0.5))
+				k.box("paint_matte", BankParts.PLASTER, Vector3(0, -0.1, 0), Vector3(0.45, 0.2, d2)))
 	var h := CEILING_Y - 0.1
 	var seg := inner - DOOR_W * 0.5
 	var walls := [   # [origin, yaw, length]: each run of wall face inside, +z of the run into the room
@@ -256,11 +297,71 @@ func _hall_finish(mid_z: float, depth: float) -> void:
 		[Vector3(-inner, 0.1, VAULT_WALL + 0.45), 0.0, seg], [Vector3(DOOR_W * 0.5, 0.1, VAULT_WALL + 0.45), 0.0, seg],
 		[Vector3(inner, 0.1, VAULT_WALL - 0.45), PI, seg], [Vector3(-DOOR_W * 0.5, 0.1, VAULT_WALL - 0.45), PI, seg],
 	]
-	for i in walls.size():
+	# The side walls run through both rooms: lined in stone up to the vault's wall, in steel behind it (C-15).
+	var front_l := BANK_FRONT - 0.3 - VAULT_WALL
+	var back_l := VAULT_WALL - BANK_BACK - 0.3
+	walls[2] = [Vector3(-inner, 0.1, BANK_FRONT - 0.3), PI * 0.5, front_l]
+	walls[3] = [Vector3(inner, 0.1, VAULT_WALL), -PI * 0.5, front_l]
+	for run: Array in [[Vector3(-inner, 0.1, VAULT_WALL), PI * 0.5, back_l], [Vector3(inner, 0.1, BANK_BACK + 0.3), -PI * 0.5, back_l], walls[4], walls[5], walls[8], walls[9]]:
+		var l: float = run[2]
+		_instances("Steel%d" % get_child_count(), "gt_steel_%d" % int(l * 10.0), [Transform3D(Basis(Vector3.UP, run[1]), run[0])], func(k: PartKit) -> void:
+			BankParts.steel_lining(k, l, h))
+	for i: int in [0, 1, 2, 3, 6, 7]:
 		var w: Array = walls[i]
 		var l: float = w[2]
 		_instances("Lining%d" % i, "gt_lining_%d" % int(l * 10.0), [Transform3D(Basis(Vector3.UP, w[1]), w[0])], func(k: PartKit) -> void:
 			BankParts.lining(k, l, h))
+	_lobby_life(inner)
+
+
+## What makes it a bank's hall (C-15): the vault's portal, lifts, arches, banners, clocks, ring lights, ropes, a star in the
+## floor. Looks only, all on the walls, the floor or the ceiling (queue ropes never collided anywhere in the game).
+func _lobby_life(inner: float) -> void:
+	_instances("VaultPortal", "gt_portal", [Transform3D(Basis(), Vector3(0, 0.0, VAULT_WALL))], func(k: PartKit) -> void:
+		k.custom_mats["panel"] = NightKit.glow_mat(Color("ffe6c0"), 1.7)
+		BankParts.vault_portal(k, DOOR_W, 3.2, CEILING_Y, 0.9))
+	_instances("Lifts", "gt_lifts", [Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(inner - 0.03, 0.1, -3.5)),
+		Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-inner + 0.03, 0.1, -3.5))], BankParts.lifts)
+	var lamp := NightKit.glow_mat(Color("ffe2b4"), 2.2)
+	var hung := func(k: PartKit, pieces: Array) -> void:      # [piece, x, scale]
+		k.custom_mats["lamp"] = lamp
+		for p: Array in pieces:
+			k.push(Transform3D(Basis().scaled(Vector3(p[2], p[2], 1.0)), Vector3(p[1], 0, 0.06)))
+			HeistDressing.wall_piece(k, p[0], int(absf(p[1])) % 3, "lamp")
+			k.pop()
+	_instances("SideWalls", "gt_side_wall", [Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-inner, 0.1, 9.5)), Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(inner, 0.1, 9.5))], func(k: PartKit) -> void:
+		hung.call(k, [["arch", -6.5, 1.35], ["sconce", -4.2, 1.2], ["drape", -2.4, 1.3], ["canvas", 0.6, 1.2], ["drape", 3.4, 1.3], ["sconce", 5.2, 1.2], ["arch", 7.4, 1.35]]))
+	_instances("VaultWallLife", "gt_vault_wall", [Transform3D(Basis(), Vector3(-13.3, 0.1, VAULT_WALL + 0.45)), Transform3D(Basis(), Vector3(13.3, 0.1, VAULT_WALL + 0.45))], func(k: PartKit) -> void:
+		hung.call(k, [["arch", -7.6, 1.35], ["sconce", -5.2, 1.2], ["drape", -3.3, 1.3], ["crest", 0.0, 1.3], ["drape", 3.3, 1.3], ["sconce", 5.2, 1.2], ["arch", 7.6, 1.35]]))
+	var rings := []
+	for x: float in [-13.5, 0.0, 13.5]:
+		rings.append(Transform3D(Basis().scaled(Vector3(1.7, 1.0, 1.7)), Vector3(x, CEILING_Y - 0.12, 1.5)))
+	_instances("RingLights", "gt_ring", rings, func(k: PartKit) -> void:
+		k.custom_mats["lamp"] = lamp
+		k.lathe("paint", BankParts.BRASS, Vector3.ZERO, Vector3.DOWN, PackedVector2Array([Vector2(0.2, 0.0), Vector2(0.19, 0.05), Vector2(0.05, 0.1), Vector2(0.0, 0.1)]), 24)
+		for n in 3:
+			var r: float = [1.15, 0.8, 0.45][n]
+			var y := -1.5 + n * 0.32
+			for q in 4:
+				var a := q * PI * 0.5 + n * 0.5
+				k.cyl("paint", BankParts.BRASS, Vector3(cos(a) * 0.05, -0.06, sin(a) * 0.05), Vector3(cos(a) * r, y, sin(a) * r), 0.006, -1.0, 5, false)
+			k.torus("paint", BankParts.BRASS, Vector3(0, y + 0.03, 0), Vector3.UP, r, 0.03, 44, 8)
+			k.torus("lamp", Color.WHITE, Vector3(0, y - 0.015, 0), Vector3.UP, r, 0.024, 44, 6))
+	_instances("FloorStar", "gt_star", [Transform3D(Basis(), Vector3(0, 0.107, 11.5))], func(k: PartKit) -> void:
+		k.push(Transform3D(Basis().scaled(Vector3(1.6, 1.0, 1.6)), Vector3.ZERO))
+		HeistDressing.on_floor(k, "medallion", Vector2(26.0, 9.4), [], 0)
+		k.pop())
+	var ropes := []
+	for x: float in [-14.0, -5.0, 5.0, 14.0]:
+		for s: float in [-1.0, 1.0]:
+			ropes.append(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x + s * 1.0, 0.11, 7.9)))
+	_instances("QueueRopes", "gt_rope", ropes, HeistRoomParts.queue_rope)
+	_instances("DoorMat", "gt_mat", [Transform3D(Basis(), Vector3(0, 0.111, BANK_FRONT - 2.6))], func(k: PartKit) -> void:
+		k.box("rubber", Color(0.022, 0.023, 0.024), Vector3(0, 0.006, 0), Vector3(4.4, 0.012, 2.2))
+		for i in 26:
+			k.box("fabric", Color(0.06, 0.06, 0.065), Vector3(0, 0.0125, -1.0 + i * 0.08), Vector3(4.2, 0.004, 0.045)))
+	_instances("VaultMarks", "gt_vault_marks", [Transform3D(Basis(), Vector3(0, 0.111, -21.0))], func(k: PartKit) -> void:
+		HeistDressing.on_floor(k, "lanes", Vector2(30.0, 16.0), [[Vector3(0, 0, 8.2), Vector3.FORWARD], [Vector3(14.0, 0, -8.6), Vector3.BACK]], 2))
 
 
 ## One PartKit model drawn at every transform in `xfs` with a single MultiMesh (D-1403).
@@ -269,6 +370,7 @@ func _instances(node_name: String, key: String, xfs: Array, build: Callable) -> 
 		return
 	if not _meshes.has(key):
 		var k := PartKit.new(false)
+		k.main_words = true
 		build.call(k)
 		_meshes[key] = k.mesh()
 	var mm := MultiMesh.new()
@@ -381,6 +483,66 @@ func _forecourt() -> void:
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+
+## The bank's front and back (C-15): a glass canopy over the revolving door, fins of light up the wall, flags, benches and bins
+## by the planters, bike hoops; pipes, chillers and a lit door at the back. Looks only.
+func _entrance() -> void:
+	_instances("Canopy", "gt_canopy", [Transform3D(Basis(), Vector3(0, 0, BANK_FRONT + 0.3))], func(k: PartKit) -> void: BankParts.canopy(k, 9.0, 3.2, 3.75))
+	var fins := []
+	for x: float in [-21.0, -17.0, -13.0, -9.0, 9.0, 13.0, 17.0, 21.0]:
+		fins.append(Transform3D(Basis(), Vector3(x, 0, BANK_FRONT + 0.3)))
+	_instances("Fins", "gt_fin", fins, func(k: PartKit) -> void:
+		k.custom_mats["fin"] = NightKit.glow_mat(Color("ffd9a0"), 0.9)
+		k.box("paint", Color(0.16, 0.165, 0.17), Vector3(0, 3.3, 0.14), Vector3(0.1, 6.6, 0.28))
+		k.box("raw", BankParts.MARBLE * 0.7, Vector3(0, 0.3, 0.17), Vector3(0.5, 0.6, 0.34))
+		k.box("fin", Color.WHITE, Vector3(0, 3.5, 0.283), Vector3(0.03, 5.6, 0.008)))
+	var poles := []
+	for x: float in [-22.6, -21.4, 21.4, 22.6]:
+		poles.append(Transform3D(Basis(), Vector3(x, 0, BANK_FRONT + 2.2)))
+	_instances("Flags", "gt_flag", poles, func(k: PartKit) -> void:
+		k.cyl("raw", BankParts.MARBLE * 0.6, Vector3.ZERO, Vector3(0, 0.25, 0), 0.28, 0.24, 18)
+		k.cyl("paint", Color(0.42, 0.43, 0.44), Vector3(0, 0.2, 0), Vector3(0, 8.4, 0), 0.05, 0.03, 10)
+		k.blob("paint", BankParts.BRASS, Vector3(0, 8.45, 0), Vector3.ONE * 0.07, Basis(), 1.0, 12, 8)
+		var rows := []                                          # wet cloth, hanging in folds
+		for j in 9:
+			var row := []
+			for i in 13:
+				var u := i / 12.0
+				var v := j / 8.0
+				row.append(Vector3(0.04 + u * (0.75 - 0.25 * v), 8.2 - v * 1.7 - u * (0.75 - 0.35 * v), 0.09 * sin(u * 11.0 + v * 2.0) * u))
+			rows.append(row)
+		for flip: bool in [false, true]:
+			var n := Vector3.BACK if flip else Vector3.FORWARD
+			k.grid("cloth", Color(0.02, 0.09, 0.14), rows, false, flip, func(_p: Vector3) -> Vector3: return n))
+	var benches := []
+	for x: float in [-12.5, 12.5]:
+		benches.append(Transform3D(Basis(Vector3.UP, PI), Vector3(x, 0, BANK_FRONT + 1.1)))
+	_instances("Benches", "gt_bench", benches, HeistRoomParts.plain_bench)
+	var back := []
+	for x: float in [-19.0, -9.0, 3.0]:
+		back.append(Transform3D(Basis(Vector3.UP, PI), Vector3(x, 0, BANK_BACK - 0.3)))
+	_instances("BackWall", "gt_back_wall", back, func(k: PartKit) -> void:
+		k.custom_mats["lamp"] = NightKit.glow_mat(Color("ffd9a0"), 2.2)
+		for p: Array in [["pipes", -2.2, 1.0], ["panel", -0.9, 1.0], ["cage", 0.3, 1.2], ["meter", 1.3, 1.0], ["bills", 3.2, 1.0]]:
+			k.push(Transform3D(Basis().scaled(Vector3(p[2], p[2], 1.0)), Vector3(p[1], 0, 0.0)))
+			HeistDressing.wall_piece(k, p[0], 1, "lamp")
+			k.pop()
+		k.box("raw", Color(0.12, 0.115, 0.105), Vector3(0.5, 0.18, 0.03), Vector3(8.0, 0.36, 0.06))
+		for i in 2:                                             # chillers on brackets, high on the wall
+			var c := Vector3(-0.6 + i * 1.5, 4.3, 0.36)
+			k.box("paint", Color(0.36, 0.36, 0.33), c, Vector3(1.1, 0.85, 0.5))
+			k.torus("metal_dark", Color(0.05, 0.05, 0.05), c + Vector3(-0.15, 0, 0.255), Vector3.BACK, 0.33, 0.015, 26, 5)
+			k.cyl("metal_dark", Color(0.03, 0.03, 0.03), c + Vector3(-0.15, 0, 0.245), c + Vector3(-0.15, 0, 0.254), 0.32, -1.0, 24)
+			for q in 5:
+				k.torus("metal", Color(0.3, 0.3, 0.3), c + Vector3(-0.15, 0, 0.262), Vector3.BACK, 0.05 + q * 0.06, 0.004, 20, 3)
+			for s: float in [-0.4, 0.4]:
+				k.box("metal_dark", Color(0.05, 0.05, 0.05), c + Vector3(s, -0.47, -0.05), Vector3(0.05, 0.06, 0.62)))
+	_instances("FireExit", "gt_fire_exit", [Transform3D(Basis(Vector3.UP, PI), Vector3(15.5, 0, BANK_BACK - 0.3))], func(k: PartKit) -> void:
+		k.custom_mats["exit"] = NightKit.glow_mat(Color(0.1, 0.9, 0.35), 1.4)
+		k.box("exit", Color.WHITE, Vector3(0, 3.05, 0.05), Vector3(0.9, 0.3, 0.06))
+		k.words("paint", Color(0.6, 0.6, 0.55), "FIRE EXIT", Vector3(0, 3.05, 0.082), Vector3.RIGHT, Vector3.UP, 0.13)
+		k.box("paint", Color(0.2, 0.21, 0.21), Vector3(0, 3.4, 0.4), Vector3(2.6, 0.06, 0.8)))
 
 
 func _stripe(st: SurfaceTool, at: Vector2, size: Vector2, color: Color) -> void:

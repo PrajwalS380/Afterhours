@@ -134,3 +134,24 @@ func test_a_jump_builds_the_target_cell_first() -> void:
 	assert_eq((l.cells["6_0"] as CellLoader.Cell).level, CellGrid.FULL, "built in the same frame")
 	l.queue_free()
 	focus.queue_free()
+
+
+func test_without_a_screen_models_load_one_at_a_time() -> void:
+	# D-3007: the headless renderer breaks when two threads load pictures at once.
+	assert_true(CellLoader.one_at_a_time, "tests have no screen")
+	var r := await _loader(Vector3(50, 0, 50))
+	var l: CellLoader = r[0]
+	var focus: Node3D = r[1]
+	l.step(1.0 / 30.0)                          # the start loads its rings at once
+	l._scenes.clear()                           # …and now everything has to come from the background again
+	var most := 0
+	for x in range(60, 660, 20):
+		focus.position.x = x
+		l.step(0.1)
+		most = maxi(most, l._requested.size())
+	await _settle(l, 60)
+	assert_eq(most, 1, "never two at once")
+	assert_eq((l.cells["6_0"] as CellLoader.Cell).level, CellGrid.FULL, "and everything still arrives")
+	assert_eq(l._requested.size(), 0)
+	l.queue_free()
+	focus.queue_free()

@@ -23,6 +23,7 @@ extends RefCounted
 ## pipes and bands are merged into one mesh per sector. All drawn within FAR_M, no shadows.
 
 const FAR_M := 110.0
+const NOBODY_LIVES := ["metro", "nightclub", "warehouses", "docks", "fish_market"]
 const WALL_T := 0.3
 const FACE := WALL_T * 0.5             ## outer face of the wall in unit space
 const WIN_W := 1.6
@@ -210,6 +211,36 @@ class Batch:
 			acc[3].append(Vector2(0.0, 0.3))
 			acc[4].append(Vector2(0.0, 0.7))
 
+	## A sheet of paper or paint on a wall (C-07), merged with its block's others: `at` = its middle, `u` to the right and
+	## `n` out of the wall, `uv` its place on StreetPrint's sheet, `mark` = COLOR for street_print.gdshader. `curl`: how far
+	## its corner (0–3: top left, top right, bottom right, bottom left) has come away, in metres.
+	func paper(sector: String, at: Vector3, u: Vector3, n: Vector3, size: Vector2, uv: Rect2, mark: Color, curl := 0.0, corner := 1) -> void:
+		if not _parts.has(sector):
+			_parts[sector] = {}
+		if not _parts[sector].has("print"):
+			_parts[sector]["print"] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array()]
+		var acc: Array = _parts[sector]["print"]
+		var steps := 5 if curl > 0.0 else 1
+		var from := Vector2(1.0 if corner in [1, 2] else 0.0, 1.0 if corner > 1 else 0.0)
+		var out := func(q: Vector2) -> float: return curl * pow(clampf(1.0 - (absf(q.x - from.x) + absf(q.y - from.y)) / 0.75, 0.0, 1.0), 1.7)
+		for iy in steps:
+			for ix in steps:
+				var c := []
+				for d: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+					var q := (Vector2(ix, iy) + d) / steps
+					var z: float = out.call(q)
+					var nx := (float(out.call(q + Vector2(0.02, 0))) - z) / (0.02 * size.x)
+					var ny := (float(out.call(q + Vector2(0, 0.02))) - z) / (0.02 * size.y)
+					var pull := z * 0.5                     # curling draws the corner in
+					var p := at + u * ((q.x - 0.5) * size.x + pull * (1.0 - 2.0 * from.x)) + Vector3.UP * ((0.5 - q.y) * size.y - pull * (1.0 - 2.0 * from.y)) + n * z
+					c.append([p, (n - u * nx + Vector3.UP * ny).normalized(), q])
+				for i: int in [0, 1, 2, 0, 2, 3]:
+					acc[0].append(c[i][0])
+					acc[1].append(c[i][1])
+					acc[2].append(mark)
+					acc[3].append(uv.position + uv.size * (c[i][2] as Vector2))
+					acc[4].append(c[i][2])
+
 	func finish(root: Node3D) -> Array:
 		var added := []
 		var sectors: Array = _parts.keys()
@@ -229,11 +260,13 @@ class Batch:
 				arrays[Mesh.ARRAY_TEX_UV2] = acc[4]
 				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 				mesh.surface_set_name(mesh.get_surface_count() - 1, surf)
-				mesh.surface_set_material(mesh.get_surface_count() - 1, PartKit.shared(surf))
+				mesh.surface_set_material(mesh.get_surface_count() - 1, StreetPrint.material() if surf == "print" else PartKit.shared(surf))
 			var mi := MeshInstance3D.new()
 			mi.name = "BuildingParts_" + sector
 			mi.mesh = mesh
 			_far(mi)
+			if sector == WallWear.PAPER:             # spread over the whole map, so a distance to its middle says nothing
+				mi.visibility_range_end = 0.0
 			root.add_child(mi)
 			added.append(mi)
 		sectors = _inst.keys()
@@ -318,6 +351,8 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 		var pick := window_extra(o.pos, o.has("door"))
 		if pick == "win_ac" and _over_board(o.pos, boards):
 			continue
+		if pick.begins_with("win_box") and o.sector in NOBODY_LIVES:   # no washing on a station or a godown (C-08)
+			pick = "win_grille"
 		if pick != "":
 			b.put(o.get("group", o.sector), pick, Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
 	for r: Dictionary in ramps:
@@ -328,10 +363,17 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 			doors[Vector3i((o.pos as Vector3).round())] = true
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5150
+	var gaps := {}                       # a shop block's doors and ground-floor windows: no paper over them
+	for o: Dictionary in openings:
+		if str(o.get("style", "")).begins_with("shop"):
+			if not gaps.has(o.group):
+				gaps[o.group] = []
+			gaps[o.group].append(o.pos)
+	var ends := ShopFace.row_ends(buildings)
 	for bd: Dictionary in buildings:
 		_walls(b, bd)
 		RoomParts.place(b.put, bd)
-		WallWear.add(b, bd, doors, rng)
+		WallWear.add(b, bd, doors, rng, gaps.get(bd.get("group", bd.sector), []) if bd.get("shop", false) else [], ends)
 	var added := b.finish(root)
 	var far := far_windows(openings, blinds)
 	if far:
@@ -669,10 +711,10 @@ static func _door_shutter(k: PartKit) -> void:
 	k.box("paint_matte", Color(0.4, 0.4, 0.38), Vector3(0, 0.012, 0.05), Vector3(w + 0.2, 0.024, 0.5))
 
 
-## A rolling shutter pulled down and locked (D-1280): the housing and guides as above, the curtain of corrugated
-## slats down to the ground (alternate slats a shade apart so the ribs catch the light), a heavier bottom bar, a
-## padlock through the hasp at the foot, and rust creeping up the lowest slats.
+## A rolling shutter pulled down and locked (D-1280, D-3010): the housing and guides as above, the curtain down to the
+## ground, a heavier bottom bar with handles and a padlock through the hasp at the foot. Its material draws the rest.
 static func _door_shutter_down(k: PartKit) -> void:
+	k.solid_mat = shutter_material()
 	var w := DOOR_W
 	var h := DOOR_H
 	var z := FACE + 0.05
@@ -686,27 +728,37 @@ static func _door_shutter_down(k: PartKit) -> void:
 		Vector3(w * 0.5 + 0.1, hy, FACE + 0.17)]), [Vector4(0.2, 0.17, 3.0, 0.0), Vector4(0.2, 0.17, 3.0, 0.0)], Vector3.UP, 16)
 	for sx: float in [-1.0, 1.0]:
 		k.box("metal_dark", STEEL, Vector3(sx * (w * 0.5 + 0.1), hy, FACE + 0.17), Vector3(0.012, 0.36, 0.36))
-	# The curtain: 0.08 m slats, each a flat face and a rib, from the bar up into the housing.
-	var slat := 0.08
-	var n := int(ceil((h + 0.1 - 0.08) / slat))
-	for i in n:
-		var y := 0.08 + i * slat + slat * 0.5
-		var rust := i < 3
-		var col := Color(0.47, 0.49, 0.47) if i % 2 == 0 else Color(0.43, 0.45, 0.43)
-		if rust:
-			col = col.lerp(Color(0.38, 0.22, 0.12), 0.55 - i * 0.15)
-		k.box("metal", col, Vector3(0, y, z), Vector3(w, slat - 0.012, 0.012))
-		k.box("metal_dark", col.darkened(0.25), Vector3(0, y + slat * 0.5 - 0.006, z + 0.008), Vector3(w, 0.012, 0.012))
-	k.box("metal_dark", STEEL, Vector3(0, 0.05, z + 0.01), Vector3(w, 0.1, 0.035))   # bottom bar on the ground
-	for sx: float in [-0.6, 0.6]:                                                         # lifting handles
-		k.tube("metal", STEEL, PackedVector3Array([Vector3(sx - 0.06, 0.12, z + 0.02), Vector3(sx - 0.06, 0.15, z + 0.06),
-			Vector3(sx + 0.06, 0.15, z + 0.06), Vector3(sx + 0.06, 0.12, z + 0.02)]), 0.008, 6)
-	# Padlock through the hasp at the middle of the foot.
-	k.box("metal", STEEL, Vector3(0, 0.16, z + 0.03), Vector3(0.05, 0.1, 0.012))
-	k.box("metal", Color(0.62, 0.52, 0.26), Vector3(0, 0.1, z + 0.06), Vector3(0.07, 0.08, 0.03))       # brass body
-	k.tube("metal", ALU, PackedVector3Array([Vector3(-0.02, 0.14, z + 0.06), Vector3(-0.02, 0.18, z + 0.06),
-		Vector3(0.02, 0.18, z + 0.06), Vector3(0.02, 0.14, z + 0.06)]), 0.006, 6)                          # shackle
-	k.box("paint_matte", Color(0.4, 0.4, 0.38), Vector3(0, 0.012, 0.05), Vector3(w + 0.2, 0.024, 0.5))
+	# The curtain is one sheet: shutter.gdshader draws its slats, dents, paint, rust and name (C-07, D-3010).
+	var rows := []
+	for i in 5:
+		rows.append([Vector3(-w * 0.5, 0.06 + i * (h + 0.06) * 0.25, z), Vector3(w * 0.5, 0.06 + i * (h + 0.06) * 0.25, z)])
+	k.grid("shutter_curtain", Color.WHITE, rows, false, false, func(_p: Vector3) -> Vector3: return Vector3.BACK)
+	k.grid("shutter_gap", Color.WHITE, [[Vector3(-w * 0.5, 0, FACE + 0.01), Vector3(w * 0.5, 0, FACE + 0.01)],
+		[Vector3(-w * 0.5, 0.6, FACE + 0.01), Vector3(w * 0.5, 0.6, FACE + 0.01)]], false, false, func(_p: Vector3) -> Vector3: return Vector3.BACK)
+	# Bottom bar: an angle iron with a rubber foot, two bent-rod handles, the hasp and a brass padlock.
+	k.box("shutter_bar", STEEL, Vector3(0, 0.055, z + 0.006), Vector3(w - 0.02, 0.09, 0.014))
+	k.box("shutter_bar", STEEL.lightened(0.05), Vector3(0, 0.02, z + 0.024), Vector3(w - 0.02, 0.012, 0.05))
+	k.box("shutter_bar", Color(0.05, 0.05, 0.05), Vector3(0, 0.006, z + 0.008), Vector3(w - 0.03, 0.012, 0.03))
+	for sx: float in [-0.6, 0.6]:
+		k.tube("shutter_bar", STEEL.lightened(0.15), PackedVector3Array([Vector3(sx - 0.07, 0.06, z + 0.012), Vector3(sx - 0.07, 0.085, z + 0.06),
+			Vector3(sx + 0.07, 0.085, z + 0.06), Vector3(sx + 0.07, 0.06, z + 0.012)]), 0.008, 6)
+	k.box("shutter_bar", STEEL.lightened(0.1), Vector3(0, 0.12, z + 0.022), Vector3(0.05, 0.13, 0.01))
+	k.box("shutter_bar", Color(0.62, 0.52, 0.26), Vector3(0, 0.085, z + 0.045), Vector3(0.065, 0.06, 0.026))
+	k.tube("shutter_bar", ALU, PackedVector3Array([Vector3(-0.02, 0.11, z + 0.045), Vector3(-0.02, 0.15, z + 0.045),
+		Vector3(0, 0.162, z + 0.045), Vector3(0.02, 0.15, z + 0.045), Vector3(0.02, 0.11, z + 0.045)]), 0.0055, 6)
+	k.box("shutter_step", Color(0.4, 0.4, 0.38), Vector3(0, 0.012, 0.05), Vector3(w + 0.2, 0.024, 0.5))
+
+
+static var _shutter_mat: ShaderMaterial
+
+
+static func shutter_material() -> ShaderMaterial:
+	if _shutter_mat == null:
+		_shutter_mat = ShaderMaterial.new()
+		_shutter_mat.shader = preload("res://game/art/shaders/shutter.gdshader")
+		_shutter_mat.set_shader_parameter("sheet", StreetPrint.texture())
+		_shutter_mat.set_shader_parameter("grain_tex", PartKit.grain_texture())
+	return _shutter_mat
 
 
 # ---------------------------------------------------------------- stairs

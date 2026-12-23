@@ -4,6 +4,7 @@ extends RefCounted
 ## rules collide with are unchanged (now invisible); these are what the eye sees.
 
 const STEEL := Color(0.42, 0.44, 0.46)      ## stainless, enamelled light so it does not mirror the dark
+static var _wall_coat: ShaderMaterial
 const IRON := Color(0.12, 0.125, 0.13)      ## painted bar iron
 
 
@@ -52,18 +53,21 @@ static func cell(k: PartKit, w: float, d: float, h: float) -> void:
 	k.lathe("paint", STEEL, tc + Vector3(0, 0.0, 0.06), Vector3.UP, PackedVector2Array([Vector2(0.12, 0), Vector2(0.15, 0.2),
 		Vector2(0.2, 0.38), Vector2(0.2, 0.42), Vector2(0.15, 0.42), Vector2(0.12, 0.3)]), 18, 0.0, false)
 	k.box("paint", STEEL.darkened(0.1), tc + Vector3(0, 1.1, -0.06), Vector3(0.4, 0.04, 0.3))
-	k.cyl("paint", Color(0.05, 0.05, 0.05), tc + Vector3(0, 1.121, -0.04), tc + Vector3(0, 1.123, -0.04), 0.1, -1.0, 16)   # basin
+	k.lathe("metal", STEEL.darkened(0.25), tc + Vector3(0, 1.121, -0.03), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.002), Vector2(0.07, 0.003),
+		Vector2(0.1, 0.006), Vector2(0.112, 0.014), Vector2(0.12, 0.014), Vector2(0.125, 0.0)]), 22, 0.0, false)   # the basin's dish and rolled rim
+	k.cyl("metal_dark", Color(0.04, 0.04, 0.04), tc + Vector3(0, 1.122, -0.03), tc + Vector3(0, 1.1255, -0.03), 0.018, -1.0, 10)   # its drain
 	k.cyl("paint", STEEL.lightened(0.2), tc + Vector3(0, 1.2, -0.2), tc + Vector3(0, 1.2, -0.12), 0.012, -1.0, 8)          # spout
 	for sx: float in [-0.1, 0.1]:
 		k.cyl("paint", STEEL.lightened(0.15), tc + Vector3(sx, 0.95, -0.02), tc + Vector3(sx, 0.95, -0.005), 0.022, -1.0, 10)
 	# the shelf and what's on it
-	var sc := Vector3(w * 0.5, 1.6, 0.12)
+	var sc := Vector3(w * 0.5, 2.3, 0.12)
 	k.box("paint", STEEL, sc, Vector3(0.8, 0.03, 0.22))
 	k.lathe("paint", STEEL.lightened(0.1), sc + Vector3(-0.25, 0.015, 0.02), Vector3.UP, PackedVector2Array([Vector2(0.035, 0),
 		Vector2(0.04, 0.09), Vector2(0.036, 0.09), Vector2(0.031, 0.005)]), 14, 0.0, false)
 	k.cyl("polymer", Color(0.2, 0.45, 0.6), sc + Vector3(-0.23, 0.02, 0.02), sc + Vector3(-0.21, 0.14, 0.03), 0.005, -1.0, 6)
 	k.box("fabric", Color(0.5, 0.18, 0.12), sc + Vector3(0.15, 0.025, 0.0), Vector3(0.13, 0.025, 0.19), Basis(Vector3.UP, 0.15))
 	k.box("fabric", Color(0.7, 0.66, 0.55), sc + Vector3(0.15, 0.024, 0.0), Vector3(0.12, 0.02, 0.186), Basis(Vector3.UP, 0.15))
+	PrisonDressing.cell_life(k, w, d)
 
 ## A mess table (D-1393), origin on the floor at its middle, 3.2 m along x: a stainless top with a rolled edge on a
 ## central pedestal and splayed feet bolted to the floor, the two bench planks carried on arms welded to the frame
@@ -228,6 +232,7 @@ static func fence_top(k: PartKit, h: float, l: float) -> void:
 			k.box("paint", GALV.darkened(0.15), p + Vector3(x, 0, 0), Vector3(0.006, 0.03, 0.03), Basis(Vector3.RIGHT, 0.8))
 			x += 0.15
 	k.spring("paint", GALV.lightened(0.1), Vector3(0, h + 0.12, 0.28), Vector3(l, h + 0.12, 0.28), 0.24, 0.004, l / 0.22, 4)
+	k.spring("paint", GALV.darkened(0.1), Vector3(0.1, h + 0.3, 0.2), Vector3(l, h + 0.3, 0.2), 0.2, 0.006, l / 0.35, 4)
 
 
 ## The yard gate (origin on the ground at the middle of its opening, `w` m wide, the outside +z): two heavy box
@@ -601,25 +606,24 @@ static func drain(k: PartKit, w: float, l: float) -> void:
 ## wire, a floodlight on every fourth pilaster.
 static func perimeter_wall(k: PartKit, l: float, h: float) -> void:
 	var conc := Color(0.17, 0.168, 0.158)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(l * 10.0)
-	k.box("paint_matte", conc, Vector3(0, h * 0.5, 0), Vector3(l, h, 0.46))
+	# One old limewashed coat (C-14): damp rising, runs under the coping, flakes and cracks come from the plaster shader.
+	# Before, its stains were flat dark bars.
+	if DisplayServer.get_name() != "headless":
+		if _wall_coat == null:
+			_wall_coat = NightKit.plaster(Color("857f70"), 0.0, 0.42, 1.0)
+			_wall_coat.set_shader_parameter("room_h", 99.0)
+			_wall_coat.set_shader_parameter("storey", 7.6)
+			_wall_coat.set_shader_parameter("under", Color("6f6b62"))
+		k.custom_mats["wall_coat"] = _wall_coat
+	k.box("wall_coat", conc, Vector3(0, h * 0.5, 0), Vector3(l, h, 0.46))
 	for s: float in [-1.0, 1.0]:
 		var z := s * 0.23
-		k.box("paint_matte", conc.darkened(0.12), Vector3(0, 0.15, z + s * 0.02), Vector3(l, 0.3, 0.04))   # plinth
-		k.box("paint_matte", Color(0.09, 0.12, 0.07), Vector3(0, 0.45, z + s * 0.003), Vector3(l, 0.5, 0.004))   # rising damp
+		k.box("raw", conc.darkened(0.3), Vector3(0, 0.15, z + s * 0.02), Vector3(l, 0.3, 0.04))   # plinth
 		var n := int(l / 3.0)
 		for i in n + 1:
 			var x := -l * 0.5 + i * l / float(n)
-			k.box("paint_matte", conc.lightened(0.05), Vector3(x, h * 0.5, z + s * 0.04), Vector3(0.35, h, 0.08))
-			if i < n:
-				for j in 2:   # horizontal panel joints
-					k.box("paint_matte", conc.darkened(0.35), Vector3(x + l / float(n) * 0.5, h * (0.33 + j * 0.33), z + s * 0.002), Vector3(l / float(n) - 0.35, 0.02, 0.004))
-				for t in 3:   # rain stains
-					var sx := x + rng.randf_range(0.3, l / float(n) - 0.3)
-					var sl := rng.randf_range(0.6, h * 0.7)
-					k.box("paint_matte", conc.darkened(rng.randf_range(0.25, 0.45)), Vector3(sx, h - sl * 0.5 - 0.15, z + s * 0.003),
-						Vector3(rng.randf_range(0.05, 0.25), sl, 0.004))
+			k.box("wall_coat", conc, Vector3(x, h * 0.5, z + s * 0.05), Vector3(0.4, h, 0.1))
+			k.box("wall_coat", conc, Vector3(x, h * 0.42, z + s * 0.12), Vector3(0.5, h * 0.84, 0.16) if i % 3 == 0 else Vector3(0.4, 0.1, 0.12))
 	k.box("paint_matte", conc.lightened(0.08), Vector3(0, h + 0.06, 0), Vector3(l, 0.12, 0.6))   # coping
 	# Y-posts with razor wire coiled between.
 	var posts := int(l / 3.0)
@@ -687,19 +691,15 @@ static func door_frame(k: PartKit, w: float, h: float, t: float) -> void:
 
 
 ## An enamelled door sign (D-1422; origin at its back centre on the wall, facing +z): a blue plate with a white
-## rim, a block number and a word line in white, two dome screws, a rust bloom where the enamel chipped.
-static func door_sign(k: PartKit, w: float) -> void:
+## rim, the room's number and its name in white, two dome screws, a rust bloom where the enamel chipped.
+static func door_sign(k: PartKit, w: float, number := 1, word := "CELLS") -> void:
 	var blue := Color(0.03, 0.08, 0.2)
 	var white := Color(0.75, 0.76, 0.74)
 	k.box("paint", white, Vector3(0, 0, 0.006), Vector3(w, 0.28, 0.012))
 	k.box("paint", blue, Vector3(0, 0, 0.013), Vector3(w - 0.03, 0.25, 0.004))
 	k.box("paint", white, Vector3(-w * 0.5 + 0.13, 0, 0.016), Vector3(0.14, 0.16, 0.003))   # the number tile
-	k.box("paint", blue, Vector3(-w * 0.5 + 0.13, 0, 0.0175), Vector3(0.03, 0.11, 0.002))
-	var x := -w * 0.5 + 0.26
-	for i in 7:   # the word, as letter blocks
-		var lw := 0.05 + 0.02 * float(i % 3 == 1)
-		k.box("paint", white, Vector3(x + lw * 0.5, 0, 0.016), Vector3(lw, 0.09, 0.002))
-		x += lw + 0.025
+	k.words("paint", blue, str(number), Vector3(-w * 0.5 + 0.13, 0, 0.0185), Vector3.RIGHT, Vector3.UP, 0.12)
+	k.words("paint", white, word, Vector3(0.11, 0, 0.0165), Vector3.RIGHT, Vector3.UP, 0.1)   # was a row of plain blocks (C-14)
 	for s: float in [-1.0, 1.0]:
 		k.blob("paint", Color(0.5, 0.5, 0.48), Vector3(s * (w * 0.5 - 0.035), 0, 0.016), Vector3(0.008, 0.008, 0.005), Basis(), 0.9, 6, 4)
 	k.box("paint", Color(0.2, 0.09, 0.03), Vector3(w * 0.5 - 0.1, -0.1, 0.016), Vector3(0.05, 0.03, 0.002))

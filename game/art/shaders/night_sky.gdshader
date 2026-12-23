@@ -12,7 +12,7 @@ uniform float glow = 1.0;            // 0 = blackout
 uniform float flash = 0.0;           // lightning
 uniform float dawn = 0.0;            // 0 = night, 1 = deep-blue dawn (first night's ending)
 uniform vec2 sea_dir = vec2(0.0);    // where the sea is (x, z); zero = city all round
-uniform vec3 moon_dir = vec3(0.45, 0.42, -0.79);   // L-518: the moon behind the broken deck
+uniform vec3 moon_dir = vec3(0.433, 0.5, -0.75);   // L-518: the moon behind the broken deck; NightKit.moon_dir() (C-10)
 uniform float moon = 1.0;            // 0 = no moon (storms, indoors)
 uniform sampler2D cloud_noise : filter_linear_mipmap, repeat_enable;
 

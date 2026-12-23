@@ -1,22 +1,18 @@
 class_name DocksDressing
 extends RefCounted
-## Realism pass, Docks (D-1055 follow-up): the match map's Docks get the photoscanned CC0 materials and models that
+## Realism pass, Docks (D-1055 follow-up): the match map's Docks get the materials that
 ## the Docks hero block (game/scenes/hero_docks/) proved out. Looks only:
 ##   • Medium/High on a real screen (Greybox.realistic). Low, servers, tests and sims keep the plain look.
 ##   • Nothing here collides or changes the nav mesh: phones and the game server must agree on every wall, so all
 ##     added models stand against walls, on the sea-wall edge or on top of existing boxes, never in open play space.
 ##   • Budget (GFX-005): a few dozen extra draw calls on top of the Docks' 250 (Medium) / 308 (High); CI's draw-call check runs.
-## Assets: game/art/third_party/polyhaven (CC0, see each LICENSE.txt). A missing file is skipped, never an error.
+## Props: ours (DockProps, StreetProps). Surfaces: ours (OwnSurfaces, C-13).
 
-const PH := "res://game/art/third_party/polyhaven/"
-const SURFACE := preload("res://game/art/shaders/kalapur_surface.gdshader")
 const SODIUM := Color(1.0, 0.56, 0.24)
 const PROP_DETAIL_M := 55.0              ## props are drawn up to this far (GFX-005: each is its own draw call, D-1137)
-const GROUND_TILES := 4                  ## the ground overlay in 4×4 pieces: each piece is lit by its nearby lamps
 ## Container-style paints for the cargo boxes (as in the hero block): oxide red, navy, teal, mustard, grey.
 const PAINTS := [Color("8c3b2e"), Color("27384f"), Color("2f5f5c"), Color("8a6a24"), Color("55585c")]
 
-var _noise: Texture2D
 var _rng := RandomNumberGenerator.new()
 
 
@@ -27,8 +23,7 @@ static func materials(batch: GreyboxBatch) -> void:
 	var put := func(kind: String, m: Material) -> void:
 		if m:
 			batch.set_chunk_material("docks", kind, m)
-	# The warehouse keeps its procedural brick: it draws the windows (and the lit ones) on the facade, which the
-	# photoscan can't. Checked in before/after shots (2026-12-08).
+	# The warehouse's own wall shader draws the windows (and the lit ones) on the facade.
 	put.call("wall", HarbourDressing._distemper(Color("7f8a80"), 0.4))   # D-1568: port-office green-grey; the pier keeps our deck boards
 	put.call("crate", d.surface("container_side", 0.4, {"wetness": 0.7, "metal": 0.6,
 		"tint": PAINTS[d._rng.randi() % PAINTS.size()], "tint_amount": 0.8}))
@@ -47,61 +42,9 @@ static func dress(map: Node3D, c: Vector3, pier: Vector3, water_z: float) -> Nod
 	return root
 
 
-func surface(id: String, uv_scale: float, opts: Dictionary = {}) -> ShaderMaterial:
-	var alb := _tex(id, "diff")
-	if alb == null:
-		return null
-	var m := ShaderMaterial.new()
-	m.shader = SURFACE
-	m.set_shader_parameter("albedo_tex", alb)
-	for pair in [["nor_gl", "normal_tex"], ["rough", "rough_tex"], ["ao", "ao_tex"]]:
-		var t := _tex(id, pair[0])
-		if t:
-			m.set_shader_parameter(pair[1], t)
-	if _noise == null:
-		_noise = NightKit.noise(0.02, 256)
-	m.set_shader_parameter("puddle_noise", _noise)
-	m.set_shader_parameter("uv_scale", uv_scale)
-	m.set_shader_parameter("wetness", opts.get("wetness", 0.8))
-	m.set_shader_parameter("porosity", opts.get("porosity", 0.5))
-	m.set_shader_parameter("puddles", opts.get("puddles", 0.0))
-	m.set_shader_parameter("metal", opts.get("metal", 0.0))
-	m.set_shader_parameter("brightness", opts.get("brightness", 1.0))
-	m.set_shader_parameter("weathering", opts.get("weathering", 0.0))
-	if opts.has("tint"):
-		m.set_shader_parameter("tint", opts.tint)
-		m.set_shader_parameter("tint_amount", opts.get("tint_amount", 0.8))
-	m.set_shader_parameter("uv_offset", Vector2(_rng.randf() * 10.0, _rng.randf() * 10.0))
-	return m
-
-
-func _tex(id: String, kind: String) -> Texture2D:
-	var p := PH + "textures/%s/%s_%s.jpg" % [id, id, kind]
-	return load(p) if ResourceLoader.exists(p) else null
-
-
-## Not used: the procedural wet road mirrors the sodium lamps, which reads more like a rainy night than the
-## photoscan asphalt (checked in before/after shots, 2026-12-08). Kept for a later pass with screen reflections.
-## Old wet asphalt with standing water over the whole Docks yard, just above the plain ground (no collision).
-func _ground(root: Node3D, c: Vector3, water_z: float) -> void:
-	var mat := surface("asphalt_02", 0.25, {"wetness": 0.95, "puddles": 0.6, "porosity": 0.35})
-	if mat == null:
-		return
-	var x0 := c.x - HarbourMap.SECTOR * 0.5
-	var z0 := c.z - HarbourMap.SECTOR * 0.5
-	var w := HarbourMap.SECTOR / GROUND_TILES
-	var depth := (water_z - z0) / GROUND_TILES
-	for ix in GROUND_TILES:
-		for iz in GROUND_TILES:
-			var mi := MeshInstance3D.new()
-			var pm := PlaneMesh.new()
-			pm.size = Vector2(w, depth)
-			mi.mesh = pm
-			mi.material_override = mat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.position = Vector3(x0 + w * (ix + 0.5), 0.015, z0 + depth * (iz + 0.5))
-			mi.name = "ground_%d_%d" % [ix, iz]
-			root.add_child(mi)
+## One of our own surfaces, by the name the download had (OwnSurfaces). They work in metres: the scale is not used.
+func surface(id: String, _uv_scale: float, opts: Dictionary = {}) -> ShaderMaterial:
+	return OwnSurfaces.make(id, opts)
 
 
 ## Props against the warehouse walls and along the sea wall (never in open space; see the header).
@@ -127,32 +70,17 @@ func _props(root: Node3D, c: Vector3, pier: Vector3, water_z: float) -> void:
 ## (60 meshes) was dropped for the same draw-call reason.
 func _lights(root: Node3D, c: Vector3, pier: Vector3) -> void:
 	var p := Vector3(pier.x - 6.5, 0, pier.z - 16)
-	if _model(root, "street_lamp_01", p, PI * 0.5, 2.3, false) == null:   # a landmark: drawn at any distance, like its glow
-		return
-	var bulb := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.5, 0.06, 0.35)
-	bulb.mesh = bm
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = SODIUM
-	glow.emission_enabled = true
-	glow.emission = SODIUM
-	glow.emission_energy_multiplier = 14.0
-	bulb.material_override = glow
-	bulb.position = p + Vector3(0.35, 3.78 * 2.3 - 0.35 + 0.12, 0)
-	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(bulb)
+	_model(root, "street_lamp_01", p, PI * 0.5, 1.0, false)   # a landmark: drawn at any distance, like its glow (its lens is part of it)
 
 
 func _model(root: Node3D, id: String, pos: Vector3, rot_y := 0.0, scale_f := 1.0, fade := true) -> Node3D:
 	var n: Node3D
 	if id in StreetProps.IDS:                  # part-built Indian street props (D-1217)
 		n = StreetProps.build(id)
+	elif id in DockProps.IDS:                  # drums, crates, bins, lamp posts… ours since C-12 (D-3016)
+		n = DockProps.build(id, DockProps.variant_at(pos))
 	else:
-		var p := PH + "models/%s/%s_1k.gltf" % [id, id]
-		if not ResourceLoader.exists(p):
-			return null
-		n = (load(p) as PackedScene).instantiate()
+		return null
 	n.name = id
 	n.position = pos
 	n.rotation.y = rot_y
@@ -166,6 +94,9 @@ func _model(root: Node3D, id: String, pos: Vector3, rot_y := 0.0, scale_f := 1.0
 ## Small props stop drawing beyond PROP_DETAIL_M (fading out over the last 5 m), so a view across several sectors
 ## doesn't pay for hundreds of barrels it can't see (draw-call budget, D-1137).
 static func _fade(n: Node) -> void:
+	var end := (n as GeometryInstance3D).visibility_range_end if n is GeometryInstance3D else 0.0
+	if end > 0.0 and end < PROP_DETAIL_M:
+		return                                 # the close-up layer of a part-built prop stops much earlier by itself
 	if n is GeometryInstance3D:
 		var g := n as GeometryInstance3D
 		g.visibility_range_end = PROP_DETAIL_M

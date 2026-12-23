@@ -33,7 +33,7 @@ static func hall_floor(k: PartKit, w: float, d: float) -> void:
 ## `l` m, `h` tall): a marble skirting and wainscot to 1.2 m with a brass dado rail, cream plaster above in panels
 ## between flat pilasters, a cornice under the ceiling.
 static func lining(k: PartKit, l: float, h: float) -> void:
-	k.box("plastic_gloss", MARBLE_DARK, Vector3(l * 0.5, 0.075, 0.02), Vector3(l, 0.15, 0.04))
+	k.box("plastic_gloss", Color(0.14, 0.12, 0.1), Vector3(l * 0.5, 0.075, 0.02), Vector3(l, 0.15, 0.04))
 	k.box("plastic_gloss", MARBLE, Vector3(l * 0.5, 0.67, 0.012), Vector3(l, 1.04, 0.024))
 	var x := 1.2
 	while x < l:
@@ -167,46 +167,200 @@ static func cash_cart(k: PartKit) -> void:
 			Basis(Vector3.UP, i * 0.7), 0.7, 10, 6)
 
 
-## The bank's front doors (origin at the middle of the opening on the floor, `w` × `h`, the street +z): two leaves of
-## laminated security glass in brushed steel frames with long pull handles, a floor lock, the access panel's reader
-## beside them; a steel transom above.
+## The bank's front doors (origin at the middle of the opening on the floor, `w` × `h`, the street +z): a revolving door
+## in a round steel and glass drum, three leaves on a centre post with push bars and brushes, a lit canopy ring over it,
+## a fixed glass light and a narrow side door left and right of it (C-15; it was two flat leaves).
 static func front_doors(k: PartKit, w: float, h: float) -> void:
-	for s: float in [-1.0, 1.0]:
-		var cx := s * w * 0.25
-		k.box("glass", Color(0.12, 0.18, 0.2, 0.35), Vector3(cx, h * 0.5, 0), Vector3(w * 0.5 - 0.12, h - 0.15, 0.03))
-		for e: float in [-1.0, 1.0]:
-			k.box("metal_bright", STEEL, Vector3(cx + e * (w * 0.25 - 0.05), h * 0.5, 0), Vector3(0.08, h, 0.08))
-		for y: float in [0.06, h - 0.04]:
-			k.box("metal_bright", STEEL, Vector3(cx, y, 0), Vector3(w * 0.5, 0.12, 0.08))
-		k.cyl("metal_bright", STEEL.lightened(0.2), Vector3(-s * 0.15, 0.6, 0.1), Vector3(-s * 0.15, 2.0, 0.1), 0.02, -1.0, 8)
-		for y: float in [0.7, 1.9]:
-			k.cyl("metal_bright", STEEL.lightened(0.2), Vector3(-s * 0.15, y, 0.1), Vector3(-s * 0.15, y, 0.02), 0.012, -1.0, 6)
-	k.box("metal_bright", STEEL.darkened(0.2), Vector3(0, h + 0.1, 0), Vector3(w + 0.1, 0.2, 0.3))
+	var steel := Color(0.34, 0.35, 0.36)
+	var pane := Color(0.1, 0.16, 0.18, 0.3)
+	var r := 1.32
+	k.custom_mats["canopy"] = _glow(Color(1.0, 0.9, 0.72), 1.5)
+	for s: float in [-1.0, 1.0]:                             # the drum's two curved glass walls
+		var rows := []
+		for y: float in [0.12, h - 0.35]:
+			var row := []
+			for i in 9:
+				var a := s * (0.62 + i * (PI - 1.24) / 8.0)
+				row.append(Vector3(sin(a) * r, y, cos(a) * r))
+			rows.append(row)
+		k.grid("glass", pane, rows, false, false, func(p: Vector3) -> Vector3: return Vector3(p.x, 0, p.z))
+		for e in 2:
+			var a := s * (0.62 if e == 0 else PI - 0.62)
+			k.cyl("paint", steel, Vector3(sin(a) * r, 0.0, cos(a) * r), Vector3(sin(a) * r, h - 0.3, cos(a) * r), 0.045, -1.0, 10)
+		for y: float in [0.06, 1.05]:
+			var bar := PackedVector3Array()
+			for i in 11:
+				var a := s * (0.62 + i * (PI - 1.24) / 10.0)
+				bar.append(Vector3(sin(a) * r, y, cos(a) * r))
+			k.tube("paint", steel, bar, 0.05 if y < 0.5 else 0.022, 8)
+		var x0 := r + 0.06                                      # glass and a side door out to the opening's edge
+		var x1 := w * 0.5
+		k.box("glass", pane, Vector3(s * (x0 + x1) * 0.5, h * 0.5, 0), Vector3(x1 - x0 - 0.1, h - 0.2, 0.03))
+		for x: float in [x0, x1 - 0.04]:
+			k.box("paint", steel, Vector3(s * x, h * 0.5, 0), Vector3(0.08, h, 0.12))
+		for y: float in [0.06, 2.3, h - 0.05]:
+			k.box("paint", steel, Vector3(s * (x0 + x1) * 0.5, y, 0), Vector3(x1 - x0, 0.1, 0.1))
+		k.cyl("paint", steel.lightened(0.3), Vector3(s * (x0 + 0.2), 0.8, 0.12), Vector3(s * (x0 + 0.2), 1.6, 0.12), 0.018, -1.0, 8)
+		for y: float in [0.9, 1.5]:
+			k.cyl("paint", steel.lightened(0.3), Vector3(s * (x0 + 0.2), y, 0.12), Vector3(s * (x0 + 0.2), y, 0.02), 0.012, -1.0, 6)
+	k.cyl("paint", steel, Vector3(0, 0.0, 0), Vector3(0, h - 0.3, 0), 0.055, -1.0, 14)
+	for i in 3:                                              # the leaves, stopped where the last guest left them
+		var a := 0.42 + i * TAU / 3.0
+		var d := Vector3(sin(a), 0, cos(a))
+		var b := Basis(Vector3.UP, a - PI * 0.5)
+		k.box("glass", pane, d * 0.66 + Vector3(0, h * 0.5 - 0.12, 0), Vector3(1.12, h - 0.65, 0.018), b)
+		for y: float in [0.1, h - 0.4]:
+			k.box("paint", steel, d * 0.66 + Vector3(0, y, 0), Vector3(1.2, 0.12, 0.05), b)
+		k.box("paint", steel, d * 1.24 + Vector3(0, h * 0.5 - 0.15, 0), Vector3(0.05, h - 0.6, 0.05), b)
+		k.box("fabric", MARBLE_DARK, d * 1.28 + Vector3(0, h * 0.5 - 0.15, 0), Vector3(0.025, h - 0.6, 0.02), b)
+		k.cyl("paint", BRASS, d * 0.3 + b.z * 0.07 + Vector3(0, 1.05, 0), d * 1.1 + b.z * 0.07 + Vector3(0, 1.05, 0), 0.02, -1.0, 8)
+	k.cyl("paint", steel.darkened(0.2), Vector3(0, h - 0.32, 0), Vector3(0, h, 0), r + 0.08, -1.0, 44)
+	k.torus("canopy", Color.WHITE, Vector3(0, h - 0.33, 0), Vector3.UP, r - 0.12, 0.02, 40, 5)
+	k.cyl("rubber", Color(0.03, 0.03, 0.032), Vector3(0, 0.0, 0), Vector3(0, 0.012, 0), r - 0.02, -1.0, 40)
+	k.box("paint", steel.darkened(0.2), Vector3(0, h + 0.1, 0), Vector3(w + 0.1, 0.2, 0.34))
 
 
-## The vault door (origin at the middle of the opening on the floor, the lobby +z): a massive round steel door in a
-## square frame, its stepped edge, a ring of locking-bolt covers, the three-spoke wheel, a dial lock and a hinge
-## block; brushed and scuffed.
+## The vault door (origin at the middle of the opening on the floor, the lobby +z): the hero of the hall (C-15). A round
+## steel door a hand thick, stepped like a plug, sits in a bevelled ring; its bolts are thrown into the ring all round; a
+## ship's wheel, two combination dials, a time lock with three clocks behind glass, a crane hinge as thick as a leg, the
+## maker's plate. Brushed steel is painted steel here: bare metal has nothing to mirror on a phone and goes black.
 static func vault_door(k: PartKit, w: float, h: float) -> void:
-	var steel := Color(0.28, 0.29, 0.3)
-	k.box("metal", steel.darkened(0.3), Vector3(0, h * 0.5, 0.0), Vector3(w, h, 0.9))
+	var steel := Color(0.25, 0.26, 0.27)
+	var bright := Color(0.42, 0.43, 0.44)
+	var gold := Color(0.4, 0.27, 0.07)
+	var r := minf(h * 0.5 - 0.1, w * 0.5 - 0.35)
+	var u := r / 1.5                                         # everything on the door in scale with it
+	k.box("paint", steel.darkened(0.35), Vector3(0, h * 0.5, 0.0), Vector3(w, h, 0.9))
 	var c := Vector3(0, h * 0.5, 0.45)
-	k.lathe("metal_bright", steel, c, Vector3.BACK, PackedVector2Array([Vector2(0.0, 0.0), Vector2(1.45, 0.0), Vector2(1.45, 0.05),
-		Vector2(1.38, 0.1), Vector2(1.38, 0.16), Vector2(1.1, 0.18), Vector2(1.05, 0.22), Vector2(0.0, 0.22)]), 48)
-	for i in 16:
-		var a := i * TAU / 16.0
-		k.cyl("metal_bright", steel.lightened(0.15), c + Vector3(cos(a) * 1.24, sin(a) * 1.24, 0.17), c + Vector3(cos(a) * 1.24, sin(a) * 1.24, 0.2), 0.05, -1.0, 10)
-	var hub := c + Vector3(0, 0, 0.22)
-	k.cyl("metal_bright", steel.lightened(0.2), hub, hub + Vector3(0, 0, 0.12), 0.14, -1.0, 16)
+	for sx: float in [-1.0, 1.0]:                            # the frame's cover plates and their bolts
+		for sy: float in [-1.0, 1.0]:
+			for i in 3:
+				var p := c + Vector3(sx * (w * 0.5 - 0.12), sy * (h * 0.5 - 0.14 - i * 0.2), 0)
+				k.cyl("paint", bright.darkened(0.2), p, p + Vector3(0, 0, 0.022), 0.034, 0.028, 6)
+	# The ring in the wall: a deep bevel down to the door's edge.
+	k.lathe("paint", bright.darkened(0.12), c, Vector3.BACK, PackedVector2Array([Vector2(r + 0.09 * u, 0.0), Vector2(r + 0.09 * u, 0.05), Vector2(r + 0.03 * u, 0.09),
+		Vector2(r - 0.05 * u, 0.09), Vector2(r - 0.1 * u, 0.02)]), 64, 0.0, false)
+	# The door: three polished steps, each with a dark joint, a dished face.
+	k.lathe("paint", steel, c, Vector3.BACK, PackedVector2Array([Vector2(0.0, 0.16 * u), Vector2(0.62 * u, 0.17 * u), Vector2(0.66 * u, 0.21 * u), Vector2(0.94 * u, 0.21 * u), Vector2(0.97 * u, 0.19 * u),
+		Vector2(0.99 * u, 0.13 * u), Vector2(1.16 * u, 0.13 * u), Vector2(1.19 * u, 0.11 * u), Vector2(1.2 * u, 0.05 * u), Vector2(1.36 * u, 0.05 * u), Vector2(1.4 * u, 0.0)]), 64)
+	for ring: Array in [[0.95, 0.205], [1.175, 0.125], [1.375, 0.045], [0.64, 0.19]]:
+		k.torus("paint", bright, c + Vector3(0, 0, ring[1] * u), Vector3.BACK, ring[0] * u, 0.016 * u, 64, 6)
+	for i in 24:                                             # the bolts, thrown into the ring
+		var a := (i + 0.5) * TAU / 24.0
+		var d := Vector3(cos(a), sin(a), 0)
+		k.cyl("paint", bright, c + d * 1.22 * u + Vector3(0, 0, 0.09 * u), c + d * 1.46 * u + Vector3(0, 0, 0.09 * u), 0.05 * u, -1.0, 12)
+		k.box("paint", steel.darkened(0.25), c + d * 1.27 * u + Vector3(0, 0, 0.08 * u), Vector3(0.09, 0.15, 0.1) * u, Basis(Vector3.BACK, a))
+	for i in 12:                                             # cap screws on the middle step
+		var a := i * TAU / 12.0
+		var p := c + Vector3(cos(a), sin(a), 0) * 1.075 * u + Vector3(0, 0, 0.13 * u)
+		k.cyl("paint", bright.darkened(0.1), p, p + Vector3(0, 0, 0.022 * u), 0.032 * u, -1.0, 12)
+		k.cyl("metal_dark", MARBLE_DARK, p + Vector3(0, 0, 0.022 * u), p + Vector3(0, 0, 0.0225 * u), 0.016 * u, -1.0, 6)
+	# The wheel: a boss, five spokes, a rim, turned grips past it.
+	var hub := c + Vector3(0, -0.12 * u, 0.17 * u)
+	k.lathe("paint", bright, hub, Vector3.BACK, PackedVector2Array([Vector2(0.19 * u, 0.0), Vector2(0.18 * u, 0.05 * u), Vector2(0.11 * u, 0.09 * u), Vector2(0.1 * u, 0.19 * u), Vector2(0.06 * u, 0.22 * u), Vector2(0.0, 0.225 * u)]), 28)
+	var rim := hub + Vector3(0, 0, 0.17 * u)
+	k.torus("paint", bright, rim, Vector3.BACK, 0.42 * u, 0.024 * u, 48, 10)
+	for i in 5:
+		var a := PI * 0.5 + i * TAU / 5.0 + 0.25
+		var d := Vector3(cos(a), sin(a), 0)
+		k.cyl("paint", bright, rim + d * 0.06 * u, rim + d * 0.42 * u, 0.028 * u, 0.02 * u, 10)
+		k.lathe("paint", gold, rim + d * 0.43 * u, d, PackedVector2Array([Vector2(0.02 * u, 0.0), Vector2(0.034 * u, 0.04 * u), Vector2(0.026 * u, 0.1 * u), Vector2(0.036 * u, 0.15 * u), Vector2(0.0, 0.18 * u)]), 12)
+	for s: float in [-1.0, 1.0]:                             # two combination dials
+		var dial := c + Vector3(s * 0.42 * u, 0.5 * u, 0.17 * u)
+		k.cyl("paint", bright, dial, dial + Vector3(0, 0, 0.03 * u), 0.135 * u, 0.125 * u, 30)
+		k.cyl("polymer", MARBLE_DARK, dial + Vector3(0, 0, 0.03 * u), dial + Vector3(0, 0, 0.05 * u), 0.112 * u, -1.0, 30)
+		for i in 20:
+			var a := i * TAU / 20.0
+			k.box("paint_matte", Color(0.6, 0.6, 0.56), dial + Vector3(sin(a), cos(a), 0) * 0.094 * u + Vector3(0, 0, 0.051 * u), Vector3(0.005, 0.024 if i % 5 == 0 else 0.013, 0.001) * u, Basis(Vector3.BACK, -a))
+		k.cyl("paint", bright, dial + Vector3(0, 0, 0.05 * u), dial + Vector3(0, 0, 0.1 * u), 0.05 * u, 0.042 * u, 16)
+	var tl := c + Vector3(0, 0.55 * u, 0.17 * u)              # the time lock: three clocks behind a brass-framed glass
+	k.box("paint", gold, tl + Vector3(0, 0, 0.012 * u), Vector3(0.4, 0.2, 0.03) * u)
+	k.box("polymer", MARBLE_DARK, tl + Vector3(0, 0, 0.0275 * u), Vector3(0.36, 0.16, 0.002) * u)
 	for i in 3:
-		var a := PI * 0.5 + i * TAU / 3.0
-		var tip := hub + Vector3(cos(a) * 0.62, sin(a) * 0.62, 0.1)
-		k.cyl("metal_bright", steel.lightened(0.25), hub + Vector3(0, 0, 0.1), tip, 0.03, -1.0, 8)
-		k.blob("metal_bright", steel.lightened(0.3), tip, Vector3(0.05, 0.05, 0.05), Basis(), 1.0, 8, 4)
-	var dial := c + Vector3(0.75, 0.55, 0.22)
-	k.cyl("metal_bright", Color(0.06, 0.06, 0.06), dial, dial + Vector3(0, 0, 0.05), 0.1, -1.0, 20)
-	k.cyl("metal_bright", Color(0.5, 0.5, 0.48), dial + Vector3(0, 0, 0.05), dial + Vector3(0, 0, 0.07), 0.07, -1.0, 20)
-	k.box("metal", steel.darkened(0.2), Vector3(-1.6, h * 0.5, 0.55), Vector3(0.3, 1.6, 0.3))   # hinge block
+		var q := tl + Vector3((i - 1) * 0.115, 0, 0.029) * u
+		k.cyl("paint_matte", Color(0.6, 0.57, 0.48), q, q + Vector3(0, 0, 0.002 * u), 0.048 * u, -1.0, 18)
+		k.box("paint_matte", MARBLE_DARK, q + Vector3(0.008, 0.012, 0.003) * u, Vector3(0.005, 0.036, 0.001) * u, Basis(Vector3.BACK, 0.5 - i * 0.7))
+	k.box("paint", gold, c + Vector3(0, -0.77 * u, 0.215 * u), Vector3(0.52, 0.09, 0.012) * u)   # the maker's plate
+	k.words("paint_matte", MARBLE_DARK, "KALAPUR SAFE WORKS", c + Vector3(0, -0.77, 0.2225) * u + Vector3(0, 0, 0.0002), Vector3.RIGHT, Vector3.UP, 0.04 * u)
+	# The crane hinge: a post as tall as the door on two pillow blocks, two arms to the door's middle.
+	var hx := -r - 0.17 * u
+	k.cyl("paint", bright.darkened(0.15), Vector3(hx, h * 0.5 - 0.95 * u, 0.62), Vector3(hx, h * 0.5 + 0.95 * u, 0.62), 0.085 * u, -1.0, 20)
+	for sy: float in [-1.0, 1.0]:
+		var y := h * 0.5 + sy * 0.78 * u
+		k.box("paint", steel, Vector3(hx, y, 0.54), Vector3(0.28 * u, 0.24 * u, 0.22))
+		k.cyl("paint", bright, Vector3(hx, y - 0.14 * u, 0.62), Vector3(hx, y + 0.14 * u, 0.62), 0.125 * u, -1.0, 22)
+		k.loft("paint", steel.lightened(0.04), PackedVector3Array([Vector3(hx, h * 0.5 + sy * 0.4 * u, 0.62), Vector3(hx + 0.4 * u, h * 0.5 + sy * 0.36 * u, 0.6), Vector3(-0.72 * u, h * 0.5 + sy * 0.3 * u, 0.45 + 0.2 * u)]),
+			[Vector4(0.13 * u, 0.07 * u, 0.1, 0), Vector4(0.12 * u, 0.06 * u, 0.1, 0), Vector4(0.1 * u, 0.04 * u, 0.1, 0)], Vector3.UP, 12)
+
+
+## The steel portal round the vault's opening and the wall over it (origin on the floor in the opening's middle, on the
+## wall's middle plane, `w` × `h` the opening, `top` the ceiling, `t` the wall's thickness): before, the door stood in
+## an open gap up to the ceiling.
+static func vault_portal(k: PartKit, w: float, h: float, top: float, t: float) -> void:
+	var steel := Color(0.2, 0.21, 0.22)
+	k.box("paint_matte", PLASTER, Vector3(0, (h + top) * 0.5, 0), Vector3(w, top - h, t * 0.98))
+	for z: float in [-1.0, 1.0]:
+		for s: float in [-1.0, 1.0]:
+			k.box("paint", steel, Vector3(s * (w * 0.5 + 0.2), (h + 0.4) * 0.5, z * (t * 0.5 + 0.045)), Vector3(0.44, h + 0.4, 0.09))
+			for i in 7:
+				var p := Vector3(s * (w * 0.5 + 0.2), 0.3 + i * h / 6.6, z * (t * 0.5 + 0.09))
+				k.cyl("paint", steel.lightened(0.25), p, p + Vector3(0, 0, z * 0.02), 0.035, 0.028, 8)
+		k.box("paint", steel, Vector3(0, h + 0.22, z * (t * 0.5 + 0.05)), Vector3(w + 0.84, 0.44, 0.1))
+		k.box("paint", BRASS, Vector3(0, h + 0.47, z * (t * 0.5 + 0.055)), Vector3(w + 1.0, 0.05, 0.13))
+	k.words("paint", Color(0.5, 0.36, 0.13), "VAULT", Vector3(0, h + 0.22, t * 0.5 + 0.102), Vector3.RIGHT, Vector3.UP, 0.26)
+	var g := Vector3(0, h + 1.35, t * 0.5 + 0.06)
+	k.push(Transform3D(Basis().scaled(Vector3(1.25, 1.25, 1.0)), Vector3(0, g.y - 2.5 * 1.25, t * 0.5)))
+	HeistDressing.wall_piece(k, "clock_big", 0, "panel")
+	k.pop()
+
+
+## The strongroom's walls (same origin as `lining`): riveted steel plates, a kick band, conduit.
+static func steel_lining(k: PartKit, l: float, h: float) -> void:
+	var steel := Color(0.17, 0.185, 0.2)
+	var n := maxi(1, roundi(l / 2.4))
+	k.box("paint_matte", MARBLE_DARK, Vector3(l * 0.5, h * 0.5, 0.004), Vector3(l, h, 0.008))
+	for i in n:
+		var x := (i + 0.5) * l / n
+		for q in 3:
+			var y0 := q * h / 3.0
+			k.box("paint", steel.lightened(0.03 * ((i * 2 + q) % 3)), Vector3(x, y0 + h / 6.0, 0.014), Vector3(l / n - 0.03, h / 3.0 - 0.03, 0.028))
+			for sx: float in [-1.0, 1.0]:
+				for r in 4:
+					k.cyl("paint", steel.lightened(0.25), Vector3(x + sx * (l / n * 0.5 - 0.09), y0 + 0.2 + r * (h / 3.0 - 0.4) / 3.0, 0.028),
+						Vector3(x + sx * (l / n * 0.5 - 0.09), y0 + 0.2 + r * (h / 3.0 - 0.4) / 3.0, 0.036), 0.02, 0.014, 6)
+	k.box("paint", Color(0.36, 0.24, 0.02), Vector3(l * 0.5, 0.95, 0.031), Vector3(l, 0.07, 0.006))
+	k.cyl("metal", STEEL, Vector3(0, h - 0.4, 0.07), Vector3(l, h - 0.4, 0.07), 0.025, -1.0, 8)
+
+
+## A glass and steel canopy over the front door (origin on the wall's face at the ground, `w` wide, `d` deep, `y` high):
+## tapering arms on tie rods, panes between them, downlights.
+static func canopy(k: PartKit, w: float, d: float, y: float) -> void:
+	var steel := Color(0.24, 0.25, 0.26)
+	k.custom_mats["canopy"] = _glow(Color(1.0, 0.9, 0.72), 1.5)
+	var n := 5
+	for i in n:
+		var x := -w * 0.5 + 0.1 + i * (w - 0.2) / (n - 1)
+		k.plate("paint", steel, Vector3(x, y, 0), Vector3.BACK, Vector3.UP, PackedVector2Array([Vector2(0, -0.16), Vector2(d, -0.03), Vector2(d, 0.04), Vector2(0, 0.12)]), 0.05)
+		k.cyl("paint", steel.lightened(0.2), Vector3(x, y + 1.15, 0.02), Vector3(x, y + 0.03, d * 0.78), 0.014, -1.0, 7, false)
+		k.cyl("paint", steel, Vector3(x, y + 1.15, 0.0), Vector3(x, y + 1.15, 0.05), 0.06, -1.0, 12)
+		if i < n - 1:
+			var cx := x + (w - 0.2) / (n - 1) * 0.5
+			k.box("glass", Color(0.16, 0.22, 0.24, 0.35), Vector3(cx, y + 0.07, d * 0.5), Vector3((w - 0.2) / (n - 1) - 0.06, 0.02, d - 0.08), Basis(Vector3.RIGHT, 0.03))
+			k.cyl("canopy", Color.WHITE, Vector3(cx, y - 0.04, d * 0.55), Vector3(cx, y - 0.05, d * 0.55), 0.09, -1.0, 16)
+			k.cyl("paint", steel, Vector3(cx, y - 0.038, d * 0.55), Vector3(cx, y + 0.05, d * 0.55), 0.11, -1.0, 16)
+	k.box("paint", steel, Vector3(0, y, d), Vector3(w, 0.13, 0.05))
+	k.box("canopy", Color.WHITE, Vector3(0, y - 0.075, d), Vector3(w - 0.1, 0.014, 0.03))
+
+
+## A lift lobby on a wall (`lining`'s frame, centred on x = 0): three lifts in a stone surround, floor numbers, a board.
+static func lifts(k: PartKit) -> void:
+	k.box("plastic_gloss", MARBLE_DARK, Vector3(0, 1.75, 0.03), Vector3(9.4, 3.5, 0.06))
+	k.box("metal_bright", BRASS, Vector3(0, 3.5, 0.05), Vector3(9.5, 0.06, 0.1))
+	for i in 3:
+		k.push(Transform3D(Basis().scaled(Vector3(1.15, 1.15, 1.0)), Vector3(-3.0 + i * 3.0, 0, 0.06)))
+		HeistRoomParts.lift_doors(k)
+		k.pop()
+	k.words("plastic_gloss", Color(0.5, 0.36, 0.13), "LIFTS", Vector3(0, 3.12, 0.064), Vector3.RIGHT, Vector3.UP, 0.26)
 
 
 static func _glow(c: Color, e: float) -> StandardMaterial3D:

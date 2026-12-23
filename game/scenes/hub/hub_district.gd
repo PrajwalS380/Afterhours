@@ -11,11 +11,13 @@ const HALF := Vector2(11.0, 24.0)        ## walkable lane: x ±11, z ±24
 const FOUNTAIN_R := 2.6                  ## nobody stands in the fountain (the server checks this too)
 const FOUNTAIN_WATER := preload("res://game/art/shaders/fountain_water.gdshader")
 const STALL_X := 12.6
+const LAMP_X := 6.0                      ## the real lamps' distance from the middle of the lane
 const STALLS := 9                        ## per side
 const OPEN := {"chai": [1.0, 3], "momos": [-1.0, 1], "kulfi": [1.0, 6], "sugarcane": [-1.0, 7]}   ## side, slot
 const SIGNS := {"chai": "CHAI", "momos": "MOMOS", "kulfi": "KULFI", "sugarcane": "GANNA JUICE"}
 
 
+const CART_LAMP := Vector3(0, HubParts.CART_TOP - 0.5, 0.1)      ## the bulb under a food cart's canopy, in the cart's metres
 const LINE_UP := ["stall_fruit", "bz_flower", "bz_steel", "stall_veg", "bz_cloth", "bz_snack", "bz_steel"]
 
 
@@ -23,7 +25,7 @@ const LINE_UP := ["stall_fruit", "bz_flower", "bz_steel", "stall_veg", "bz_cloth
 static func _flags() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Greybox.WALL_CONCRETE
-	m.set_shader_parameter("base_color", Color("7a7263"))
+	m.set_shader_parameter("base_color", Color("5f5a52"))
 	m.set_shader_parameter("grime", 0.35)
 	m.set_shader_parameter("grain_noise", NightKit.noise(0.1, 256))
 	m.set_shader_parameter("panel", Vector2(1.1, 0.75))
@@ -62,12 +64,7 @@ static func build(root: Node3D) -> void:
 		we.environment.tonemap_exposure = 1.5
 		we.environment.adjustment_contrast = 1.0   # D-1551: keeps detail in the dark parts
 	root.add_child(we)
-	var moon := DirectionalLight3D.new()
-	moon.light_color = Color(0.62, 0.7, 0.95)
-	moon.light_energy = 0.3
-	moon.rotation_degrees = Vector3(-40, 150, 0)
-	moon.shadow_enabled = false
-	root.add_child(moon)
+	NightKit.moonlight(root, 0.385, Color(0.62, 0.7, 0.95))
 	var b := _Batch.new(root)
 	var road: Material = _flags() if real else StandardMaterial3D.new()
 	var stone := NightKit.paint(Color(0.3, 0.29, 0.28), 0.8)
@@ -87,11 +84,16 @@ static func build(root: Node3D) -> void:
 	# of produce, a pan balance, a price slate, a bare bulb; customers' side to the lane. Behind them the shop houses'
 	# fronts: shutters pulled down under lit name boards, floor bands, AC boxes, pipes, roof tanks.
 	var parts := BuildingParts.Batch.new()
+	var lamps: Array[Color] = []             # D-3008: what each stall and shop throws on the ground, left side first
+	var boards: Array[Color] = []
+	var doors := []
+	var pans := []
 	for side in [-1.0, 1.0]:
 		for i in STALLS:
 			var z := slot_z(i)
 			var x: float = side * STALL_X
 			b.box(wood, Vector3(x, 0.5, z), Vector3(2.4, 1.0, 3.4), true, Vector3.ZERO, false)       # counter (collides)
+			lamps.append(MarketGlow.COOL if _open_at(side, i) == "kulfi" else MarketGlow.WARM)
 			if _open_at(side, i) != "":
 				continue                                    # an open stall is a food cart (below)
 			var face: float = side * (HALF.x + 0.4)
@@ -99,27 +101,44 @@ static func build(root: Node3D) -> void:
 			var what: String = LINE_UP[(i * 5 + (3 if side > 0.0 else 0)) % LINE_UP.size()]
 			parts.put("hub", what, Transform3D(Basis(Vector3.UP, -side * PI / 2.0),
 				Vector3(face + side * (0.55 if what.begins_with("bz_") else MarketParts.HALF.z), 0, z)))
+			if what == "bz_snack":
+				pans.append([Vector3(face + side * 0.5, 1.02, z - side * 0.8), 1.3])   # the frying pan
 		# Shop houses behind the stalls: long blocks per side with lit windows (one brick material each).
-		var brick_a: Material = NightKit.brick(Color("5a3328"), 0.45) if real else StandardMaterial3D.new()
-		var brick_b: Material = NightKit.brick(Color("4a4f5a"), 0.35) if real else StandardMaterial3D.new()
+		var brick_a: Material = NightKit.brick(Color("5a3328"), 0.55) if real else StandardMaterial3D.new()
+		var brick_b: Material = NightKit.brick(Color("565049"), 0.5) if real else StandardMaterial3D.new()
 		for k in 4:
 			var bz := -HALF.y + 6.0 + k * 12.0
 			var bh := 13.0 + (k % 3) * 2.0
 			b.box(brick_a if k % 2 == 0 else brick_b, Vector3(side * (STALL_X + 5.5), bh * 0.5, bz), Vector3(7.0, bh, 11.6), false)
 			for f in 3:
-				BuildingParts.shop_front(parts, "hub", Vector3(side * (STALL_X + 2.0), 0, bz + (f - 1) * 3.86),
-					Basis(Vector3.UP, -side * PI / 2.0), 3.8, k * 6 + f * 2 + int(side > 0), bh)
-	parts.finish(root)
+				var n := k * 6 + f * 2 + int(side > 0)
+				var at := Vector3(side * (STALL_X + 2.0), 0, bz + (f - 1) * 3.86)
+				var open := (k * 3 + f + int(side > 0)) % 2 == 0      # every other shop is still open
+				BuildingParts.shop_front(parts, "hub", at, Basis(Vector3.UP, -side * PI / 2.0), 3.8, n, bh, open)
+				var sign_n := (n * 7 + int(n / 3.0) + 3) % FixtureParts.SIGNS.size()      # as shop_front() picks it
+				sign_n = sign_n if sign_n > 0 else 4
+				if open:
+					doors.append([Transform3D(Basis(Vector3.UP, -side * PI / 2.0), at + Vector3(0, 0, -0.4)), sign_n])
+				var board: Color = FixtureParts.SIGNS[sign_n][1]
+				board.a = 1.0 if open else 0.0
+				boards.append(board)
+	MarketGlow.light_stalls(parts.finish(root))
 	# The open stalls are street-food carts part by part (HubParts.food_cart, D-1389): wheels, a canopy, the name
 	# board the sign sits on, and what they sell. A bulb under the canopy, a bench for two in front.
+	var warm_bulb := NightKit.glow_mat(Color(1.0, 0.66, 0.34), 3.0)      # shared: two draws, not one per cart
+	var cold_bulb := NightKit.glow_mat(Color(0.6, 0.85, 1.0), 2.4)
 	for id in OPEN:
 		var side: float = OPEN[id][0]
 		var z := slot_z(int(OPEN[id][1]))
 		var x := side * STALL_X
 		var warm := Color(1.0, 0.55, 0.22) if id != "kulfi" else Color(0.6, 0.85, 1.0)
+		if id in ["chai", "momos"]:
+			pans.append([Vector3(side * (HALF.x + 0.95), 1.15, z + 0.3 * side), 1.5])
 		_look(root, "hub_cart_" + id, Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(side * (HALF.x + 0.95), 0, z)),
-			func(k: PartKit) -> void: HubParts.food_cart(k, id))
-		b.box(NightKit.glow_mat(warm, 2.4), Vector3(side * (HALF.x + 1.15), HubParts.CART_TOP - 0.55, z + 0.4), Vector3(0.07, 0.1, 0.07), false)
+			func(k: PartKit) -> void:
+				k.solid_mat = MarketGlow.stall_material(CART_LAMP, CART_LAMP, MarketGlow.COOL if id == "kulfi" else MarketGlow.WARM, 0.9)
+				HubParts.food_cart(k, id))
+		b.box(cold_bulb if id == "kulfi" else warm_bulb, Vector3(side * (HALF.x + 0.95 - CART_LAMP.z), CART_LAMP.y, z), Vector3(0.06, 0.09, 0.06), false)
 		var sign := Label3D.new()
 		sign.name = "Sign_" + id
 		sign.text = SIGNS[id]
@@ -174,36 +193,23 @@ static func build(root: Node3D) -> void:
 		strands.append([Vector3(-HALF.x - 1.0, 3.1, z0), Vector3(HALF.x + 1.0, 3.1, z0 + 2.0)])
 	_bulbs(root, strands, 13, 0.4, Color(1.0, 0.8, 0.5))
 	if real:
-		_pools(root)
-	# 7 real lights: 4 along the lane, the fountain, two open stalls (the other stalls glow only).
-	for z in [-17.0, -6.0, 6.0, 17.0]:       # ±6 also light the plaza
-		_light(root, Vector3(0, 2.9, z), Color(1.0, 0.74, 0.45), 3.2, 12.0)
+		MarketGlow.open_shops(root, doors, BuildingParts.DOOR_W, 2.3)
+		MarketGlow.ground(root, lamps, boards, Vector2(STALL_X + 1.95, HALF.y + 4.0))
+		MarketGlow.steam(root, pans)
+	# 7 real lights (D-3008): six warm ones in a zigzag down both sides, where people walk and stop, so that no face on the
+	# lane is more than about 6 m from one; and the fountain. The stalls and shops light themselves (MarketGlow).
+	for i in 6:
+		_light(root, Vector3(-LAMP_X if i % 2 == 0 else LAMP_X, 3.0, -20.0 + i * 8.0), Color(1.0, 0.76, 0.5), 3.0, 13.0)
 	_light(root, Vector3(0, 1.6, 0), Color(0.35, 0.8, 1.0), 2.0, 8.0)
-	for id in ["chai", "kulfi"]:
-		var side: float = OPEN[id][0]
-		_light(root, Vector3(side * (STALL_X - 1.6), 2.1, slot_z(int(OPEN[id][1]))), Color(1.0, 0.62, 0.3) if id == "chai" else Color(0.6, 0.85, 1.0), 2.2, 6.5)
-
-
-## D-1526: warm light on the ground under the bulb strands and in front of every stall (the lane read pitch black
-## between the few real lights). Additive pools in one mesh, no light slots used.
-static func _pools(root: Node3D) -> void:
-	var spots: Array[Vector3] = []
-	for i in 12:
-		var z := -HALF.y + 2.0 + i * 4.0
-		for x: float in [-6.0, 0.0, 6.0]:
-			spots.append(Vector3(x, 0.02, z))
-	for side: float in [-1.0, 1.0]:
-		for i in STALLS:
-			spots.append(Vector3(side * (STALL_X - 2.2), 0.025, slot_z(i)))
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://game/art/shaders/light_pool.gdshader")
-	m.set_shader_parameter("grain", NightKit.noise(0.08, 128))
-	m.set_shader_parameter("tint", Color(1.0, 0.72, 0.42))
-	m.set_shader_parameter("strength", 0.042)
-	var mi := AlleyParts.light_pools(spots, 4.2, 3.2, m)
-	mi.name = "GroundGlow"
-	mi.visibility_range_end = 70.0
-	root.add_child(mi)
+	# The whole street's glow coming back from walls and canopies: weak, warm, from the front and above, no shadows.
+	var bounce := DirectionalLight3D.new()
+	bounce.name = "Bounce"
+	bounce.light_color = Color(1.0, 0.74, 0.5)
+	bounce.light_energy = 0.2
+	bounce.light_specular = 0.0
+	bounce.rotation_degrees = Vector3(-35, -25, 0)
+	bounce.directional_shadow_max_distance = 0.1   # Graphics turns shadows on for every sun and moon; light off a road has none (C-10)
+	root.add_child(bounce)
 
 
 ## Ambient shoppers in the lane (SYS-W11, D-1164): browsing the open stalls, never in the fountain, leaving and
@@ -232,7 +238,7 @@ const STREET_Z := -(HALF.y + 9.0)
 static func add_street(root: Node3D) -> Traffic:
 	var b := _Batch.new(root)
 	var road: Material = NightKit.wet_road(0.6)
-	var kerb := NightKit.paint(Color(0.32, 0.31, 0.3), 0.7)
+	var kerb := NightKit.paint(Color(0.385, 0.31, 0.3), 0.7)
 	var walk := NightKit.paint(Color(0.24, 0.23, 0.22), 0.35)
 	b.box(road, Vector3(0, -0.2, STREET_Z), Vector3(140, 0.4, 9.0), false)
 	for side in [-1.0, 1.0]:
@@ -328,6 +334,7 @@ static func _station(root: Node3D, b: _Batch, concrete: Material, steel: Materia
 	var plat_y := RAIL_TOP + 1.05                                  # the coach floor, so people step straight in
 	var tin := NightKit.paint(Color(0.3, 0.33, 0.32), 0.45, 0.6)
 	var yellow := NightKit.glow_mat(Color(1.0, 0.82, 0.1), 0.35)
+	var plate := NightKit.paint(Color(0.92, 0.86, 0.2), 0.6)       # all six boards: one draw (it was one each)
 	var posts := []
 	var tube := NightKit.glow_mat(Color(0.85, 0.95, 0.9), 2.2)
 	for side in [-1.0, 1.0]:
@@ -345,7 +352,7 @@ static func _station(root: Node3D, b: _Batch, concrete: Material, steel: Materia
 			x += 8.0
 		b.box(tin, Vector3(STATION_X, plat_y + 3.5, z + side * 0.2), Vector3(PLATFORM_LEN, 0.08, 4.4), false, Vector3(side * 6.0, 0, 0))
 		for bx in [-24.0, 0.0, 24.0]:                                   # station boards, both ways along the platform
-			b.box(NightKit.paint(Color(0.92, 0.86, 0.2), 0.6), Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9), Vector3(4.2, 0.8, 0.08), false)
+			b.box(plate, Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9), Vector3(4.2, 0.8, 0.08), false)
 			# D-1487: a dark steel frame round the board and two hanger rods up to the canopy (it hung on nothing).
 			b.box(steel, Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9 + side * 0.02), Vector3(4.32, 0.92, 0.06), false)
 			for hx: float in [-1.5, 1.5]:

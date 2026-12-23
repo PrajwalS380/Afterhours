@@ -263,6 +263,10 @@ static func dress(b: HeistBuilding, r: int, items: Array) -> void:
 			xf = xf.translated_local(Vector3(0, 0, 0.055))       # hangs clear of the pilasters
 		var part := _part(it.id, it.seed)
 		_take(part, xf, tools, mats)
+	var extra := PartKit.new(false)
+	extra.main_words = true
+	_decorate(extra, b.layout.rooms[r], st, full, doors, c, items, hash([b.layout.seed_value, r]), tools, mats)
+	_take(extra.mesh(), Transform3D(), tools, mats)
 	var am := ArrayMesh.new()
 	for key: String in tools:
 		var s: SurfaceTool = tools[key]
@@ -279,6 +283,60 @@ static func dress(b: HeistBuilding, r: int, items: Array) -> void:
 	b.add_child(mi)
 	for d in doors:
 		_plate(b, d, c)
+
+
+## What hangs between the furniture, lies on the floor and sits under the ceiling (HeistDressing, C-15).
+static func _decorate(k: PartKit, room: String, st: Dictionary, full: Vector2, doors: Array, c: Vector3, items: Array, seed_v: int, tools: Dictionary, mats: Dictionary) -> void:
+	var d: Array = HeistDressing.ROOMS.get(room, HeistDressing.ROOMS["corridor"])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_v
+	var glow: String = "lamp" + st.light
+	if not _parts.has(glow):
+		_parts[glow] = NightKit.glow_mat(Color(st.light), 2.2)
+	k.custom_mats[glow] = _parts[glow]
+	var ways := []
+	for w in 4:
+		var out: Vector2i = HeistBuilding.DIRS[w]
+		var inward := Vector3(-out.x, 0, -out.y)
+		var dist := (full.x if out.x != 0 else full.y) * 0.5 - WALL_IN
+		var l := (full.y if out.x != 0 else full.x) - WALL_IN * 2.0
+		var xf := Transform3D(Basis(Vector3.UP, atan2(inward.x, inward.z)), -inward * dist)
+		var busy := []
+		for door in doors:
+			if door.dir == out:
+				var at: Vector3 = xf.affine_inverse() * (door.at - c)
+				busy.append([at.x - 1.4, at.x + 1.4, 3.2])
+				ways.append([xf * Vector3(at.x, 0, 0), inward])
+		for it in items:
+			var at: Vector3 = xf.affine_inverse() * ((it.xf as Transform3D).origin - c)
+			var turned := absf((xf.basis.inverse() * (it.xf as Transform3D).basis).x.x) < 0.5
+			var wide: float = it.size[1] if turned else it.size[0]
+			var deep: float = it.size[0] if turned else it.size[1]
+			if at.z - deep * 0.5 < 0.45:
+				var top: float = it.size[2]
+				if top == 0.0:
+					top = 0.0 if it.id == "rope" else 4.0
+				busy.append([at.x - wide * 0.5, at.x + wide * 0.5, 4.0 if it.id in ["air", "racking", "palm"] else top])
+		for p in HeistDressing.hang(d[0], l, busy, rng):
+			var at := xf * Transform3D(Basis(), Vector3(p.x, 0.2, 0.06 if st.get("lined", false) else 0.013))
+			_take(_wall_part(p.id, rng.randi() % 6, glow), at, tools, mats)
+	k.push(Transform3D(Basis(), Vector3(0, 0.205, 0)))
+	HeistDressing.on_floor(k, d[1], full - Vector2.ONE * WALL_IN * 2.0, ways, rng.randi() % 7)
+	k.pop()
+	HeistDressing.on_ceiling(k, d[2], full, HeistBuilding.WALL_H, glow, rng.randi() % 7)
+
+
+## A wall piece, built once and used by every room that hangs it.
+static func _wall_part(id: String, v: int, glow: String) -> ArrayMesh:
+	v = v if id in ["number", "poster"] else v % 3 if id in ["window", "drape", "canvas", "bills", "coats"] else 0
+	var key := "wall_%s#%d%s" % [id, v, glow if id in ["window", "sconce", "cage", "bunklamp"] else ""]
+	if not _parts.has(key):
+		var k := PartKit.new(false)
+		k.main_words = true
+		k.custom_mats[glow] = _parts[glow]
+		HeistDressing.wall_piece(k, id, v, glow)
+		_parts[key] = k.mesh()
+	return _parts[key]
 
 
 static func _take(m: ArrayMesh, xf: Transform3D, tools: Dictionary, mats: Dictionary) -> void:
@@ -352,7 +410,7 @@ static func _walls(k: PartKit, st: Dictionary, full: Vector2, doors: Array, c: V
 					if st.has("band"):
 						k.box("paint", Color(st.band).srgb_to_linear(), Vector3(mid, 0.6, 0.008), Vector3(len, 1.2, 0.014))
 						k.box("paint", Color(st.band).srgb_to_linear() * 0.4, Vector3(mid, 1.215, 0.01), Vector3(len, 0.03, 0.016))
-					k.box("wood", Color(0.05, 0.045, 0.04), Vector3(mid, 0.06, 0.018), Vector3(len, 0.12, 0.022))
+					k.box("wood", Color(0.15, 0.115, 0.085), Vector3(mid, 0.06, 0.018), Vector3(len, 0.12, 0.022))
 					if st.ceil == "tiles":
 						k.box("paint_matte", Color(0.45, 0.44, 0.4), Vector3(mid, h - 0.05, 0.03), Vector3(len, 0.09, 0.06))
 			if g < INF:                                          # over the door

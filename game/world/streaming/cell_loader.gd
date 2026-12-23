@@ -20,6 +20,9 @@ const JUMP_M := 60.0
 const LOW_FREE_MB := 250               ## the phone's free memory below this: shrink the rings
 const IMPOSTOR_M := 340.0              ## far silhouettes stop where the High tier's fog ends (far_fade)
 const BIG_M := 1.2                     ## props at least this big stay in the reduced ring
+## Without a screen (tests, servers) Godot's stand-in renderer hands out texture numbers without a lock, so two threads
+## loading pictures at once can break it ("Parameter "t" is null", D-3007). There models load one at a time, on one thread.
+static var one_at_a_time := DisplayServer.get_name() == "headless"
 const MEMORY_MB := {0: 700.0, 1: 1200.0, 2: 1600.0}   ## static memory budget per tier (mid-range = 1.2 GB)
 
 var area := "harbour"                  ## impostor folder under game/world/cells/
@@ -51,18 +54,34 @@ class Cell:
 func adopt(root: Node) -> int:
 	var n := 0
 	for child in root.get_children():
-		if child is Node3D and (child as Node3D).scene_file_path != "":
+		var path := _path_of(child)
+		if path != "":
 			var look := _look_of(child)
 			if look.is_empty():
 				continue                 # a landmark drawn at any distance stays where it is
 			var t := _xform(child)
 			var c := _cell_for(t.origin)
-			c.props.append({"path": child.scene_file_path, "xform": t, "big": _size_of(child) >= BIG_M,
+			c.props.append({"path": path, "xform": t, "big": _size_of(child) >= BIG_M,
 					"look": look})
 			root.remove_child(child)
 			child.free()
 			n += 1
 	return n
+
+
+## What a streamed prop is made from: a scene file, or "ours:<id>:<variant>" for the ones built in code (DockProps).
+static func _path_of(n: Node) -> String:
+	if not n is Node3D:
+		return ""
+	return str(n.get_meta("dock_prop")) if n.has_meta("dock_prop") else n.scene_file_path
+
+
+## One copy of it. Ours share the mesh that was built when the map was dressed, so a copy costs next to nothing.
+static func make(path: String, scene: PackedScene) -> Node3D:
+	if path.begins_with("ours:"):
+		var id := path.split(":")
+		return DockProps.build(id[1], int(id[2]))
+	return scene.instantiate() if scene else null
 
 
 func _cell_for(p: Vector3) -> Cell:
@@ -99,6 +118,8 @@ static func _look_of(n: Node) -> Dictionary:
 static func _apply_look(n: Node, look: Dictionary) -> void:
 	for g in n.find_children("*", "GeometryInstance3D", true, false):
 		var gi := g as GeometryInstance3D
+		if gi.visibility_range_end > 0.0 and gi.visibility_range_end < float(look.end):
+			continue                       # a close-up layer keeps its own short distance
 		gi.visibility_range_end = look.end
 		gi.visibility_range_end_margin = look.margin
 		gi.visibility_range_fade_mode = look.mode
@@ -183,33 +204,41 @@ func _over_memory() -> bool:
 
 ## True when every model the level needs is loaded; starts background loads for the missing ones.
 func _ready_for(c: Cell, level: int) -> bool:
+	_collect()
 	var ok := true
 	for p: Dictionary in c.props:
 		if level == CellGrid.REDUCED and not p.big:
 			continue
 		var path: String = p.path
-		if _scenes.has(path):
+		if _scenes.has(path) or path.begins_with("ours:"):
 			continue
 		ok = false
-		if not _requested.has(path):
-			if ResourceLoader.load_threaded_request(path, "PackedScene", true) == OK:
-				_requested[path] = true
-		else:
-			var st := ResourceLoader.load_threaded_get_status(path)
-			if st == ResourceLoader.THREAD_LOAD_LOADED:
-				_scenes[path] = ResourceLoader.load_threaded_get(path)
-				_requested.erase(path)
-			elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-				_requested.erase(path)
-				_scenes[path] = null      # a missing asset is skipped, never an error
+		if _requested.has(path) or (one_at_a_time and not _requested.is_empty()):
+			continue
+		if ResourceLoader.load_threaded_request(path, "PackedScene", not one_at_a_time) == OK:
+			_requested[path] = true
 	return ok
+
+
+## Takes in the background loads that are done; `wait`: all of them, now.
+func _collect(wait := false) -> void:
+	for path: String in _requested.keys():
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_LOADED or (wait and st == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
+			_scenes[path] = ResourceLoader.load_threaded_get(path)
+			_requested.erase(path)
+		elif st != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_requested.erase(path)
+			_scenes[path] = null          # a missing asset is skipped, never an error
 
 
 ## Shows `level` for the cell. `now`: load what's missing right away (a jump; the screen fades meanwhile).
 func _build(c: Cell, level: int, now: bool) -> void:
+	if one_at_a_time:
+		_collect(true)                       # this thread may load below: nobody else at the same moment
 	if now:
 		for p: Dictionary in c.props:
-			if not _scenes.has(p.path):
+			if not _scenes.has(p.path) and not str(p.path).begins_with("ours:"):
 				_scenes[p.path] = load(p.path) if ResourceLoader.exists(p.path) else null
 	if c.node:
 		c.node.queue_free()
@@ -220,10 +249,9 @@ func _build(c: Cell, level: int, now: bool) -> void:
 		for p: Dictionary in c.props:
 			if level == CellGrid.REDUCED and not p.big:
 				continue
-			var ps: PackedScene = _scenes.get(p.path)
-			if ps == null:
+			var inst := make(p.path, _scenes.get(p.path))
+			if inst == null:
 				continue
-			var inst: Node3D = ps.instantiate()
 			inst.transform = p.xform
 			_apply_look(inst, p.look)
 			c.node.add_child(inst)

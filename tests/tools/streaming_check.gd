@@ -21,7 +21,7 @@ func _ready() -> void:
 	Greybox.force_realism = false
 	var loader := map.streamer
 	if loader == null:
-		print("STREAMING FAIL: no streamed props (are the Poly Haven models imported?)")
+		print("STREAMING FAIL: no streamed props")
 		get_tree().quit(1)
 		return
 	loader.set_process(false)
