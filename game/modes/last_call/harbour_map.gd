@@ -116,6 +116,7 @@ func build(seed_value: int) -> void:
 		RainCover.build(roofs)   # no rain and dry floors under roofs (D-1237)
 		BuildingParts.add(self, openings, ramps, buildings, blinds, models)
 		ShopFace.add(self, buildings, openings, _tube_glow)   # cornices, parapets, balconies, awnings, tube lights, roofs (L-518)
+		HallLining.add(self)   # the insides of the main buildings: walls, floors, ceilings, beams, tube lights (D-3012)
 		RoofDrips.build(self, buildings)   # water dripping off the roof edges in the rain (D-1253)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
 		StreetSurface.add(self, WATER_Z)   # kerbs, road markings, patches, manholes, drain grates (D-1220)
 		_lane_paths()

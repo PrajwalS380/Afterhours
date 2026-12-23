@@ -53,6 +53,8 @@ static func build(item_id: String, kind: String, clue_kind := "") -> Node3D:
 	var fine := Greybox.use_realism() or OS.get_name() != "Android"
 	var key := "loot:%s:%s" % [item_id, clue_kind]
 	var k := PartKit.new(fine)
+	if kind == "attachment":
+		k.solid_mat = GunLook.finish()      # the same surface as on the gun (D-3005)
 	if not PartKit.cached(key):
 		match kind:
 			"ammo":
