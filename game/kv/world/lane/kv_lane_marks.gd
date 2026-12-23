@@ -7,12 +7,14 @@ const SPOTS := {
 	"N1": [["loose_brick", 0, 3.95, -0.0, 1.0, 0.23, 0.08, 0.11, "tool"], ["in_food", 0, 1.4, 1.6, 0.9, 0.4, 0.3, 0.3, "hand"]],
 	"N2": [["loose_brick", 0, 2.0, -0.0, 0.8, 0.23, 0.08, 0.11, "tool"], ["furniture", 0, 3.6, 1.8, 0.7, 0.5, 0.3, 0.3, "hand"]],
 	"N3": [["under_floor", 3, 5.8, 1.1, 0.0, 0.8, 0.09, 0.24, "hand"], ["furniture", 0, 2.55, 1.0, 1.1, 0.3, 0.2, 0.2, "hand"], ["loose_brick", 3, 11.0, 2.2, 0.9, 0.23, 0.08, 0.11, "tool"],
-		["behind_picture", 1, 7.7, 2.6, 1.5, 0.4, 0.5, 0.03, "hand"], ["in_food", 0, 6.4, 3.4, 1.2, 0.3, 0.3, 0.3, "hand"], ["drain", 0, 10.4, 6.4, 0.1, 0.3, 0.2, 0.3, "tool"]],
+		["behind_picture", 1, 7.7, 2.6, 1.5, 0.4, 0.5, 0.03, "hand"], ["in_food", 0, 6.4, 3.4, 1.2, 0.3, 0.3, 0.3, "hand"], ["drain", 0, 10.4, 6.4, 0.1, 0.3, 0.2, 0.3, "tool"],
+		["loose_brick", 2, 0.24, 1.0, 1.0, 0.23, 0.08, 0.11, "tool"], ["furniture", 0, 0.8, 2.3, 0.4, 0.9, 0.8, 0.9, "key"]],
 	"N4": [["under_floor", 0, 4.2, 6.1, 0.35, 0.7, 0.16, 0.25, "hand"], ["in_machine", 0, 1.4, 1.5, 0.3, 0.2, 0.12, 0.15, "tool"], ["behind_picture", 0, 0.26, 2.4, 1.5, 0.5, 0.8, 0.03, "hand"],
-		["in_lining", 0, 5.2, 3.0, 1.3, 0.3, 0.2, 0.02, "tool"], ["furniture", 1, 0.6, 6.4, 1.1, 0.22, 0.1, 0.16, "hand"], ["loose_brick", 1, 2.2, 8.75, 1.3, 0.23, 0.08, 0.11, "tool"]],
+		["in_lining", 0, 5.2, 3.0, 1.3, 0.3, 0.2, 0.02, "tool"], ["furniture", 1, 0.6, 6.4, 1.1, 0.22, 0.1, 0.16, "hand"], ["loose_brick", 1, 2.2, 8.75, 1.3, 0.23, 0.08, 0.11, "tool"],
+		["furniture", 0, 0.8, 7.6, 0.6, 1.0, 0.9, 0.6, "hand"]],
 	"N5": [["furniture", 0, 4.6, 1.9, 0.9, 0.4, 0.3, 0.3, "key"], ["behind_picture", 0, 2.2, -0.0, 1.4, 0.4, 0.4, 0.03, "hand"]],
 	"N6": [["in_clock", 0, 1.3, 1.0, 1.4, 0.2, 0.25, 0.12, "hand"], ["in_clock", 0, 7.0, 2.4, 1.2, 0.3, 0.5, 0.2, "tool"], ["furniture", 0, 2.6, 0.7, 0.7, 0.4, 0.1, 0.3, "key"],
-		["under_floor", 1, 2.0, 1.6, 0.0, 0.6, 0.12, 0.24, "hand"], ["behind_picture", 1, 0.26, 2.0, 1.5, 0.3, 0.4, 0.03, "hand"], ["in_book", 1, 3.6, 5.8, 1.2, 0.16, 0.22, 0.05, "hand"]],
+		["under_floor", 1, 2.0, 1.6, 0.0, 0.6, 0.12, 0.24, "hand"], ["behind_picture", 1, 0.26, 2.0, 1.5, 0.3, 0.4, 0.03, "hand"], ["in_book", 1, 3.6, 5.8, 1.2, 0.16, 0.22, 0.05, "hand"], ["furniture", 0, 3.4, 2.4, 0.9, 0.5, 1.0, 0.35, "key"]],
 	"N7": [["in_water", 0, 2.0, 1.9, 0.6, 0.6, 0.4, 0.6, "hand"], ["loose_brick", 0, 4.1, -0.0, 1.1, 0.23, 0.08, 0.11, "tool"]],
 	"N8": [["furniture", 0, 6.3, 2.0, 1.1, 0.3, 0.2, 0.1, "key"], ["loose_brick", 0, 8.4, -0.0, 0.9, 0.23, 0.08, 0.11, "tool"]],
 	"S1": [["in_machine", 0, 6.0, 7.4, 1.2, 0.3, 0.3, 0.3, "tool"], ["furniture", 0, 7.4, 7.4, 1.0, 0.4, 0.2, 0.3, "hand"]],
@@ -20,11 +22,17 @@ const SPOTS := {
 	"S3": [["in_water", 0, 5.8, 0.9, 0.4, 0.3, 0.35, 0.3, "hand"], ["furniture", 0, 7.4, 2.4, 0.9, 0.4, 0.2, 0.3, "hand"], ["behind_picture", 1, 8.3, 2.0, 1.5, 0.4, 0.5, 0.03, "hand"],
 		["in_lining", 1, 4.4, 2.4, 1.2, 0.3, 0.2, 0.02, "tool"], ["under_floor", 2, 3.6, 1.4, 0.0, 0.6, 0.1, 0.24, "hand"], ["loose_brick", 2, 6.0, 7.75, 1.2, 0.23, 0.08, 0.11, "tool"]],
 	"S4": [["furniture", 0, 2.2, 2.0, 0.8, 0.4, 0.15, 0.3, "key"], ["in_clock", 0, 8.4, 2.4, 1.4, 0.25, 0.4, 0.2, "hand"], ["in_book", 0, 6.6, 6.0, 1.2, 0.2, 0.3, 0.06, "hand"],
-		["behind_picture", 1, 8.7, 2.0, 1.5, 0.5, 0.6, 0.03, "hand"], ["under_floor", 2, 4.4, 1.6, 0.0, 0.7, 0.12, 0.24, "tool"], ["loose_brick", 1, 6.0, 8.75, 1.1, 0.23, 0.08, 0.11, "tool"]],
+		["behind_picture", 1, 8.7, 2.0, 1.5, 0.5, 0.6, 0.03, "hand"], ["under_floor", 2, 4.4, 1.6, 0.0, 0.7, 0.12, 0.24, "tool"], ["loose_brick", 1, 6.0, 8.75, 1.1, 0.23, 0.08, 0.11, "tool"],
+		["furniture", 0, 5.2, 7.2, 0.9, 1.0, 0.9, 0.5, "hand"]],
 	"S5": [["in_food", 0, 2.4, 1.9, 0.5, 0.6, 0.7, 0.5, "hand"], ["behind_picture", 0, 5.0, -0.0, 1.5, 0.6, 0.4, 0.03, "hand"]],
 	"S6": [["in_machine", 0, 7.4, 1.0, 1.0, 0.4, 0.3, 0.25, "tool"], ["in_machine", 0, 9.6, 2.4, 1.2, 0.35, 0.3, 0.25, "tool"], ["under_floor", 1, 5.0, 1.4, 0.0, 0.6, 0.12, 0.24, "hand"],
-		["behind_picture", 1, 10.1, 2.0, 1.5, 0.3, 0.4, 0.03, "hand"], ["furniture", 2, 6.0, 5.6, 0.8, 0.4, 0.15, 0.3, "hand"], ["loose_brick", 2, 7.6, 7.75, 1.2, 0.23, 0.08, 0.11, "tool"]],
+		["behind_picture", 1, 10.1, 2.0, 1.5, 0.3, 0.4, 0.03, "hand"], ["furniture", 2, 6.0, 5.6, 0.8, 0.4, 0.15, 0.3, "hand"], ["loose_brick", 2, 7.6, 7.75, 1.2, 0.23, 0.08, 0.11, "tool"],
+		["roof", 3, 6.0, 4.6, 0.3, 0.4, 0.3, 0.3, "hand"], ["roof", 3, 7.6, 5.4, 0.4, 1.0, 0.8, 0.8, "hand"]],
 }
+## The places where the server may lay a clue, in its own order: KV1_PLACES, then KV1_BIG_PLACES in
+## server/src/kv/level1_pieces.ts. [house, number of the spot mark]: ["N3", 2] is the mark N3/spot/2.
+const PLACES := [["N3", 2], ["N3", 7], ["N3", 5], ["N4", 2], ["N4", 3], ["N4", 4], ["N6", 2], ["N6", 3], ["S3", 1], ["S3", 3], ["S4", 1], ["S4", 3], ["S6", 1], ["S6", 7],
+	["N3", 8], ["N4", 7], ["N6", 7], ["S4", 7], ["S6", 8]]
 ## One person's day for each house: [who, work, metres from the small x side, metres into the house, floor, from minute, to minute].
 const LIVES := {
 	"N1": ["shanta", "weighs fish and scrubs the scales", 1.8, 1.2, 0, 0, 30], "N2": ["hari", "mends a net by touch", 1.2, 1.5, 0, 0, 24],
@@ -38,6 +46,11 @@ const LIVES := {
 ## The fronts: how you get past or over them. [kind, x, y or -1 for the street, z, width, safe, to]
 const PAST := {"N1": ["foot", 3.5, 3.2, "lane"], "N2": ["foot", 10.0, 3.2, "lane"], "N5": ["roof", 36.5, 1.2, "S4"], "N7": ["foot", 64.5, 3.2, "lane"],
 	"N8": ["foot", 96.5, 3.2, "lane"], "S1": ["boat", 4.5, 3.0, "harbour"], "S2": ["foot", 13.5, 2.85, "lane"], "S5": ["roof", 42.0, 1.2, "S6"]}
+
+
+## The mark where the server's clue place number `i` lies.
+static func place_id(i: int) -> String:
+	return "%s/spot/%d" % PLACES[i]
 
 
 static func add_all(p: KvLanePlan) -> void:
@@ -58,7 +71,7 @@ static func _house(p: KvLanePlan, h: Dictionary) -> void:
 		if h.id == "S1":
 			y = 1.75 + 0.107 * s[2]
 		var way := out
-		if s[0] in ["under_floor"]:
+		if s[0] in ["under_floor", "roof"]:
 			way = Vector3.UP
 		elif h.enter and s[3] > float(h.depth) - 0.4:   # in the back wall: it opens into the room
 			way = out

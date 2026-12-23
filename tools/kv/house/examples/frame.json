@@ -1,0 +1,45 @@
+{
+ "id": "T2",
+ "what": "A concrete house of the seventies",
+ "wide": 8.6,
+ "deep": 12.4,
+ "slope": 0.01,
+ "storeys": 4,
+ "storey": 3.0,
+ "built": 1974,
+ "street": 5.0,
+ "floor_above_street": 0.6,
+ "flood": 3.4,
+ "income": 4,
+ "upkeep": 3,
+ "number": 23,
+ "neighbours": {
+  "left": {
+   "height": 6.5,
+   "shared": true
+  },
+  "right": {
+   "height": 0.0
+  }
+ },
+ "shop": true,
+ "balcony": 1.1,
+ "window_wide": 1.2,
+ "rooms": [
+  {
+   "use": "radio shop",
+   "why": "he mends and sells radios",
+   "place": "street"
+  },
+  {
+   "use": "kitchen",
+   "why": "the family eats here",
+   "place": "inside"
+  },
+  {
+   "use": "office",
+   "why": "papers of the shop",
+   "place": "inside"
+  }
+ ]
+}

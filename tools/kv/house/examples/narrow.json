@@ -1,0 +1,46 @@
+{
+ "id": "T1",
+ "what": "A narrow old house of three floors",
+ "wide": 3.6,
+ "deep": 10.5,
+ "slope": 0.0,
+ "storeys": 3,
+ "storey": 3.08,
+ "built": 1908,
+ "street": 4.0,
+ "floor_above_street": 0.5,
+ "flood": 3.4,
+ "income": 2,
+ "upkeep": 2,
+ "number": 17,
+ "neighbours": {
+  "left": {
+   "height": 9.0,
+   "shared": true
+  },
+  "right": {
+   "height": 9.0,
+   "shared": true
+  }
+ },
+ "shop": false,
+ "balcony": 0.8,
+ "roof": "tin",
+ "rooms": [
+  {
+   "use": "workshop",
+   "why": "a lock maker files keys",
+   "place": "street"
+  },
+  {
+   "use": "room of the parents",
+   "why": "they sleep above the work",
+   "place": "up"
+  },
+  {
+   "use": "room of the sons",
+   "why": "three brothers",
+   "place": "up"
+  }
+ ]
+}

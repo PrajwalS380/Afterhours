@@ -1,0 +1,32 @@
+{
+ "id": "T4",
+ "what": "A boat mender's shed at the harbour",
+ "wide": 5.0,
+ "deep": 6.6,
+ "slope": 0.02,
+ "storeys": 1,
+ "storey": 3.0,
+ "built": 1948,
+ "street": 2.0,
+ "floor_above_street": 0.8,
+ "flood": 2.6,
+ "harbour": true,
+ "income": 1,
+ "upkeep": 2,
+ "number": 5,
+ "neighbours": {},
+ "shop": true,
+ "roof": "tin",
+ "rooms": [
+  {
+   "use": "workshop",
+   "why": "he mends boats when the tide is out",
+   "place": "street"
+  },
+  {
+   "use": "sleeping place",
+   "why": "he guards the tools at night",
+   "place": "inside"
+  }
+ ]
+}
