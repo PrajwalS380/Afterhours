@@ -13,6 +13,7 @@ instance uniform vec4 third : source_color = vec4(0.55, 0.52, 0.46, 1.0);      /
 instance uniform vec4 room_light : source_color = vec4(1.0, 0.72, 0.42, 0.0);      // light in the rooms behind the windows; a: how much
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
+#include "res://game/kv/water/kv_mud.gdshaderinc"
 
 const int GLASS = 15;
 const int TILES = 16;
@@ -133,6 +134,7 @@ void fragment() {
 	float w = wet * (1.0 - shelter);
 	float damp = smoothstep(0.0, 0.35, w * mix(smoothstep(0.62 - wet * 0.5, 0.86 - wet * 0.5, streak), 1.0, up));
 	float film = smoothstep(0.35, 0.75, w * mix(0.62 + 0.3 * smoothstep(0.55, 0.8, streak), 1.0, up)) * damp;
+	slope *= 1.0 - 0.6 * mud_on(c, damp, film, place.y, up, g.b, texture(grain_tex, UV * 0.23).b, f.b);
 	vec3 soaked = c * mix(vec3(1.0), c / (max(max(c.r, c.g), c.b) + 0.05), 0.25 * porous);
 	ALBEDO = mix(c, soaked * (1.0 - 0.5 * porous) * (1.0 - 0.12 * film), damp);
 	rough -= tone * 0.25 + shine * 0.35;

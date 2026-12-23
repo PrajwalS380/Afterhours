@@ -1,5 +1,5 @@
 extends Node3D
-## Pictures of the lane at night with its people: -- --out <dir> [--tier 0..2] [--ambient 0.55,0.3] [--shots "x,z,height or 0 for the street,yaw,pitch,minute,name;…"]
+## Pictures of the lane at night with its people: -- --out <dir> [--tier 0..2] [--ambient 0.55,0.3] [--flood 3.2|after] [--shots "x,z,height or 0 for the street,yaw,pitch,minute,name;…"]
 
 
 func _ready() -> void:
@@ -11,6 +11,22 @@ func _ready() -> void:
 	var n := KvNight.new()
 	add_child(n)
 	Graphics.set_process(false)
+	if a.has("--tram"):                                  # seconds since the gates began to open (K-23)
+		n.lane.line.minute = KvTramLine.FIRST
+		for k in int(float(a[a.find("--tram") + 1]) * 30.0):
+			n.lane.line.step(1.0 / 30.0)
+		n.lane.line.still = true
+		n.lane.line.wet(1.0)
+		print("TRAM at %.1f, %.1f m/s" % [n.lane.line.at, n.lane.line.speed])
+	if a.has("--flood"):                                 # metres above low tide, or "after" (K-21)
+		var flood := KvFlood.new()
+		flood.setup(n.lane.plan, n.wet, n.far, n.lane)
+		n.add_child(flood)
+		var how: String = a[a.find("--flood") + 1]
+		if how == "after":
+			flood.leave()
+		else:
+			flood.stand_at(float(how))
 	# [x, z, yaw, pitch, first person, minute, name]
 	var shots: Array = []
 	if a.has("--shots"):

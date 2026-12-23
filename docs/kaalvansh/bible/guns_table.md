@@ -3,7 +3,7 @@
 | **Vesper 9** | Pistol | Kalapur | 24 | 360 | 15 | 1.6 | 30 | 2 | 140 | 0.8 | 1.00 | 1.50 | Never jams dry; your first honest gun |
 | **Bijli Mini** | Pistol | Kalapur | 19 | 540 | 12 | 1.4 | 20 | 4 | 138 | 0.6 | 0.89 | 1.22 | Hides in a sleeve; not felt in a search |
 | **Dabba .45** | Pistol | Kalapur | 43 | 240 | 7 | 1.7 | 28 | 5 | 150 | 1.0 | 0.75 | 1.25 | Loud enough to end an argument |
-| **Old Constable** | Revolver | Kalapur | 48 | 130 | 6 | 3.4 | 35 | 7 | 156 | 1.1 | 1.38 | 1.85 | Fires even when soaked |
+| **Old Havildar** | Revolver | Kalapur | 48 | 130 | 6 | 3.4 | 35 | 7 | 156 | 1.1 | 1.38 | 1.85 | Fires even when soaked |
 | **Harbour Six** | Revolver | Kalapur | 40 | 170 | 6 | 2.8 | 30 | 5 | 152 | 1.0 | 1.41 | 1.76 | Silent hammer; the hold-up isn't heard |
 | **Longnose** | Pistol | Port Verona | 32 | 280 | 9 | 1.8 | 45 | 3 | 146 | 1.1 | 1.07 | 1.50 | Steady at range |
 | **Canal Whisper** | Pistol | Port Verona | 27 | 220 | 8 | 2.0 | 25 | 1 | 112 | 1.0 | 1.36 | 4.18 | Built-in silencer; weak through coats |

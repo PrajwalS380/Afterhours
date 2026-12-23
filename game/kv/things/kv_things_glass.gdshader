@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never;
 // Glass of small things (K-10): clear in its middle, green and bright where you look along it. Old glass has streaks and dust.
 uniform sampler2D grain_tex : filter_linear_mipmap_anisotropic, repeat_enable;
-instance uniform float wet : hint_range(0.0, 1.0) = 0.0;
+instance uniform float wet : hint_range(0.0, 1.0), instance_index(1) = 0.0;
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 

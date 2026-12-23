@@ -112,7 +112,11 @@ def boat(s, o, d):
             for m in (1, -1):
                 s.rod([(m * p[0] * 0.93, p[1] + 0.03, p[2]) for p in r[:4]], 0.014, 3)
     s.pen(DARK, WOOD).box(-0.03, 0.03, up - 0.05, up + 0.05, 0.1, long * 0.8, 0, "z")
-    for z in (0.9, 2.7):                                 # trestles
+    if o.get("bare"):                                    # afloat: boards above the water line, so that no water shows in it
+        for k in range(1, n - 1):
+            a, c, y = beam(k / n) * 0.93, beam((k + 1) / n) * 0.93, up + 0.24
+            s.face([(-a, y, k * long / n), (-c, y, (k + 1) * long / n - 0.012), (c, y, (k + 1) * long / n - 0.012), (a, y, k * long / n)])
+    for z in () if o.get("bare") else (0.9, 2.7):         # trestles
         s.box(-0.62, 0.62, up - 0.13, up - 0.05, z - 0.05, z + 0.05, 0.004, "x")
         for x in (-0.5, 0.5):
             s.rod([(x, up - 0.1, z), (x * 1.15, 0.025, z - 0.16)], 0.03, 4)

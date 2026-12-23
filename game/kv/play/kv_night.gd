@@ -25,6 +25,9 @@ var corner := KvCorner.new()
 var chase := KvChase.new()
 var edge := KvEdge.new()
 var signs := KvGestures.new()
+static var water := 0.0                  ## m above low tide, for the lab: how high the flood stands tonight
+var flood: KvFlood                        ## null = no flood tonight
+var tram_sound := KvTramSound.new()
 var patter := KvRainSound.new()           ## rain on tin, tiles, cloth and your hood
 var heard := KvHeard.new()
 var doorway := KvDoorway.new()            ## somebody at your door, once a night
@@ -57,6 +60,14 @@ func _ready() -> void:
 	fog.setup(rain.lamps, _air, far)
 	add_child(fog)
 	lane.dress.rain(0.75)
+	tram_sound.line = lane.line
+	add_child(tram_sound)
+	lane.line.people = _on_the_rails
+	if water > 0.0:
+		flood = KvFlood.new()
+		flood.setup(lane.plan, wet, far, lane)
+		add_child(flood)
+		flood.weather({"flood": water})
 	folk.people = KvLanePeople.all()
 	folk.ground = ground
 	folk.level = func(p: Vector3) -> float: return lane.plan.level(p.x, p.z)
@@ -151,6 +162,7 @@ func _ready() -> void:
 func share() -> void:
 	link = KvLink.new()
 	link.walker = walker
+	lane.line.body.collision_layer = 0       # the server knows no tram yet: nobody is pushed by one here
 	link.ground = ground
 	link.joined.connect(func() -> void:
 		minute = link.minute
@@ -188,6 +200,8 @@ func _physics_process(dt: float) -> void:
 			chase.stop("stopped")
 			moment.start()
 	folk.minute = minute
+	lane.line.minute = minute
+	lane.line.still = moment.on or past.on
 
 
 func _process(dt: float) -> void:
@@ -204,6 +218,9 @@ func _process(dt: float) -> void:
 	var w := {"rain": 0.7 * sound.rain, "wind": 2.0, "wind_dir": 75.0, "fog": KvFog.NIGHT_M, "quiet_minute": moment.on}
 	wet.weather(w)
 	fog.weather(w)
+	if flood:
+		flood.visible = not past.on and flood.was > KvFlood.DRY
+		flood.weather({"wind": w.wind})
 	rain.weather(w)
 	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.8 + 0.8 * sound.rain)      # between houses little of the wind is left
 	KvBody.rain = 0.9 * sound.rain
@@ -309,6 +326,15 @@ func _sky() -> Node3D:
 	all.add_child(moon)
 	_moon = moon
 	return all
+
+
+## Who could stand before the tram.
+func _on_the_rails() -> Array:
+	var out := [walker.body.global_position]
+	for b: Node3D in folk.bodies.values():
+		if b.is_inside_tree() and b.visible and b.global_position.x > 118.0:
+			out.append(b.global_position)
+	return out
 
 
 ## The floor below a point, for people who follow a timetable.

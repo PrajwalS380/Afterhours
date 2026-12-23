@@ -2,10 +2,10 @@ shader_type spatial;
 // Everything people own (K-09, K-10): one drawing for any number of things. The makers put the colour, already dark in the
 // corners, into the points of the shape and say what it is made of: UV2.x = the kind, UV2.y = its pattern. UV = metres.
 uniform sampler2D grain_tex : filter_linear_mipmap_anisotropic, repeat_enable;
-instance uniform float dust : hint_range(0.0, 1.0) = 0.08;      // what stands in a house for years has 0.35
-instance uniform float wet : hint_range(0.0, 1.0) = 0.0;
+instance uniform float dust : hint_range(0.0, 1.0), instance_index(0) = 0.08;      // what stands in a house for years has 0.35
+instance uniform float wet : hint_range(0.0, 1.0), instance_index(1) = 0.0;
 #ifdef KV_FADE
-instance uniform float share : hint_range(0.0, 1.0) = 1.0;         // things come dot by dot (K-11)
+instance uniform float share : hint_range(0.0, 1.0), instance_index(2) = 1.0;         // things come dot by dot (K-11)
 #endif
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
@@ -32,9 +32,16 @@ float dice(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
+#ifdef KV_FLOAT
+#include "res://game/kv/water/kv_float.gdshaderinc"
+#endif
+
 void vertex() {
-	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	own = VERTEX;
+#ifdef KV_FLOAT
+	float_on(VERTEX, NORMAL, TANGENT, BINORMAL, CUSTOM0, CUSTOM1);
+#endif
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	own_facing = NORMAL;
 	facing = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	made = UV2;
@@ -155,6 +162,18 @@ void fragment() {
 			}
 			c *= 0.88 + 0.22 * dice(mine);
 			rough += (dice(mine + 3.0) - 0.5) * 0.2;
+		} else if (pattern == 8) {                               // machined, oiled, carried for years: hair lines along it, no clouds
+			float hair = texture(grain_tex, UV * vec2(3.0, 90.0) + 0.2).b;
+			c *= 1.0 - tone * 0.05 + (hair - 0.5) * 0.10 * near;
+			rough += (hair - 0.5) * 0.16 * near + smoothstep(0.55, 0.7, g.b) * 0.10;
+			slope = vec2(0.0, (hair - 0.5) * 0.22 * close) + (tiny.rg - 0.5) * 0.05 * close;
+		} else if (pattern == 9) {                               // blued steel: hands, holster and years rub it down to silver
+			float hair = texture(grain_tex, UV * vec2(3.0, 90.0) + 0.2).b;
+			float rub = smoothstep(0.40, 0.75, texture(grain_tex, own.zy * vec2(1.3, 2.2) + own.x).b * 0.75 + g.b * 0.12 + hair * 0.13);
+			c = mix(c, vec3(0.26, 0.26, 0.26), rub * 0.55);
+			c *= 1.0 + (hair - 0.5) * 0.10 * near;
+			rough += rub * 0.06 + (hair - 0.5) * 0.14 * near;
+			slope = vec2(0.0, (hair - 0.5) * 0.18 * close) + (tiny.rg - 0.5) * 0.05 * close;
 		} else if (pattern == 7) {                               // struck: something that was once a picture
 			float s = texture(grain_tex, own.xz * 34.0).b;
 			slope += (texture(grain_tex, own.xz * 34.0).rg - 0.5) * 1.4 * close;
