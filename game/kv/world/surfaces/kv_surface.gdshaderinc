@@ -19,6 +19,10 @@ uniform bool painted = false;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;   // 0 dry, 0.35 damp, 0.75 wet, 1 water stands in the low places
 uniform bool from_place = false;           // blocks without UV: metres are taken from where the block stands
 
+#ifdef KV_STORED
+#include "res://game/kv/light/kv_stored_light.gdshaderinc"
+#endif
+
 varying vec3 place;
 varying vec3 facing;
 
@@ -43,6 +47,11 @@ void vertex() {
 	}
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	facing = normalize(mat3(MODEL_MATRIX) * NORMAL);
+#ifdef KV_STORED
+	kv_strip = CUSTOM0;
+	kv_where = CUSTOM1;
+	kv_groups = CUSTOM2;
+#endif
 }
 
 void fragment() {
@@ -109,4 +118,29 @@ void fragment() {
 	NORMAL_MAP = vec3(slope * 0.5 + 0.5, 1.0);
 	AO = mix(0.75, 1.0, smoothstep(0.0, 0.5, f.b));
 	AO_LIGHT_AFFECT = 0.3;
+#ifdef KV_STORED
+	kv_flat = normalize(NORMAL);
+	EMISSION = ALBEDO * (1.0 - METALLIC) * stored_light(UV2) * mix(AO, 1.0, 0.7);
+#endif
 }
+
+#ifdef KV_STORED
+void light() {
+	float nl = max(dot(NORMAL, LIGHT), 0.0);
+	vec3 come = LIGHT_COLOR * ATTENUATION;
+	// the even part of this light is stored already: only the difference that small slopes make is added
+	DIFFUSE_LIGHT += (nl - max(dot(kv_flat, LIGHT), 0.0)) * come / PI;
+	if (nl > 0.0) {
+		vec3 h = normalize(LIGHT + VIEW);
+		float a = max(ROUGHNESS * ROUGHNESS, 0.002);
+		float nh = max(dot(NORMAL, h), 0.0);
+		float nv = max(dot(NORMAL, VIEW), 1e-4);
+		float d = nh * nh * (a * a - 1.0) + 1.0;
+		float spread = a * a / (PI * d * d);
+		float hidden = 0.5 / max(mix(2.0 * nl * nv, nl + nv, a), 1e-4);
+		vec3 f0 = mix(vec3(0.04), ALBEDO, METALLIC);
+		vec3 f = f0 + (1.0 - f0) * pow(1.0 - max(dot(LIGHT, h), 0.0), 5.0);
+		SPECULAR_LIGHT += f * min(spread * hidden * nl, 60.0) * come * SPECULAR_AMOUNT;
+	}
+}
+#endif

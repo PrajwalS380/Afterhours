@@ -5,6 +5,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | Ticket | State | Pictures and numbers | The weakest thing |
 |---|---|---|---|
 | K-01 Speed test | built, **waits for a phone** | `renders/K-01.webp`: the running test and its result picture, both from our slow test machine | No phone has run it yet. The code that reads battery heat has never met a real phone |
+| K-02 Our own stored light | in review. **Open: the time on a phone** | `renders/K-02.webp`: one corner dark, with one lamp, all lamps, in rain. 3.2% wrong, 8% is allowed | People throw no real shadow into stored light yet, only the soft patch of chapter 49. K-16 must solve that |
 | K-03 Reading marks | in review | `renders/K-03.webp`: Rukmini's house as 24 marks of all 12 kinds | The marks of the example house are placed by hand from chapter 46. No real house has been read yet |
 | K-04 Grey lane | in review, **waits for the Lead to walk it and sign the sizes** | `renders/K-04.webp`: 1,071 blocks, 169 marks of 12 kinds, 52 hiding places | Outlines: the houses are plain boxes, and several look alike. Nobody has played it yet, so nobody knows if it's fun |
 | K-05 First 9 surfaces | in review. **Open: photos to compare with, and the time on a phone** | `renders/K-05.webp`: 2 m, 30 cm, 3 cm, wet. 23 pictures of ours, 2.7 MB in all, none over 190 KB | Flaked paint has soft edges at 3 cm, where a real flake is sharp |
@@ -28,6 +29,36 @@ for m in marks.near(player_position, 10.0, "spot"): # nearest first
 - That APK replaces the game on the phone until the next normal build is installed.
 - Open it and leave the phone alone for 10 minutes, not on the charger. At the end one dark page with numbers appears: take a screenshot and send it. The test also tries to save it as `kv_speed.png` in Pictures.
 - Buttons: Weak, Middle, Strong show one load for as long as you like. Full test starts again.
+
+## K-02: how to use the stored light
+```
+python3 tools/kv/light/places.py --out <folder>                    # a room and a lane of 14 plain boxes
+python3 tools/kv/light/calc.py <folder>/room.json --out <folder>   # works the light out
+python3 tools/kv/light/exact.py                                    # compares it with a slow, exact calculation
+```
+```gdscript
+var light := KvStoredLight.read(folder + "/room")
+var m := KvSurfaces.material("brick", true, false, true)    # the last one: it reads stored light
+light.give_to(m)
+light.set_level("house/N4", 0.0)      # the fuse is out: dark in 80 ms
+light.step(delta)                      # once for each picture
+light.at(point)                        # six colours, for people
+KvStoredLight.dress(lamp, 450, 2700)   # an engine lamp that matches: lumen and kelvin
+```
+
+| What | Result |
+|---|---|
+| Error, 300 points in a room with three lamps | **3.2%** at a point. Without the fine line 3.7%, near inner edges 5.1% |
+| Lane of 14 plain boxes, 300,000 values | **42 s**, 300 s are allowed |
+| Pictures of that lane | light 380 × 1024 (69 KB), edges 8 KB |
+| On the phone | 3 picture samples for each dot, no draw of its own |
+
+- Chapter 49 asks for one bounce. I follow it three times, because a guess from one bounce was 10% wrong in a closed room, and time allows it.
+- The fine line at inner edges stores the *real* light there, not only a dark shade. A plain shade made it worse: walls throw light back into the corner.
+- Real lamps near you add only shine and the relief of small slopes, so nothing is counted twice.
+- Colours are shown as a camera set to 3,600 K sees them. Without that everything near bulbs turns orange.
+- **Chapter 52, question 2** (does it look right on wet stone at 1 m and at 20 m?): yes in both pictures, on our slow test machine. A phone must confirm it.
+- The real houses need the same four attributes on their mesh. The house maker writes them in K-07.
 
 ## K-14: how to use the rain
 ```gdscript

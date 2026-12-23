@@ -6,6 +6,7 @@ extends RefCounted
 
 const DIR := "res://game/kv/world/surfaces/pictures/"
 const SHADER := "res://game/kv/world/surfaces/kv_surface.gdshader"
+const SHADER_LIT := "res://game/kv/world/surfaces/kv_surface_lit.gdshader"
 
 ## metres: width of the picture. bands: rows the shader may shift (0 = a wall without rows). sound: one of the 18 names.
 const LIST := {
@@ -25,14 +26,16 @@ static var _made := {}
 
 ## The shared material of a surface. With `own`: a new one, to be changed for one thing only.
 ## `by_place`: for blocks without UV; metres are then taken from where the block stands.
-static func material(name_: String, by_place := false, own := false) -> ShaderMaterial:
+## `lit`: it reads our stored light (KvStoredLight.give_to). Each place has its own light, so these are always new.
+static func material(name_: String, by_place := false, own := false, lit := false) -> ShaderMaterial:
 	var key := name_ + ("@" if by_place else "")
+	own = own or lit
 	if _made.has(key) and not own:
 		return _made[key]
 	assert(LIST.has(name_), "no surface is called " + name_)
 	var s: Dictionary = LIST[name_]
 	var m := ShaderMaterial.new()
-	m.shader = load(SHADER)
+	m.shader = load(SHADER_LIT if lit else SHADER)
 	m.set_shader_parameter("colour_tex", load(DIR + name_ + "_colour.webp"))
 	m.set_shader_parameter("form_tex", load(DIR + name_ + "_form.webp"))
 	m.set_shader_parameter("grain_tex", load(DIR + "grain_%s.webp" % s.grain))
