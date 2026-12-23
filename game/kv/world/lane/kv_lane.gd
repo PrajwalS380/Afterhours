@@ -1,0 +1,143 @@
+class_name KvLane
+extends Node3D
+## The first lane in grey (K-04): blocks to look at and to walk on, and its marks. Nothing here is beautiful on purpose.
+##   var lane := KvLane.new(); add_child(lane)     lane.plan, lane.marks
+
+## Houses you enter are warm, fronts are cool, everything else is plain.
+const COLOURS := {"ground": Color(0.42, 0.43, 0.42), "neighbours": Color(0.25, 0.26, 0.28), "way": Color(0.95, 0.75, 0.3), "burnt": Color(0.4, 0.36, 0.34), "godown": Color(0.45, 0.5, 0.48)}
+const ENTER := Color(0.72, 0.6, 0.46)
+const FRONT := Color(0.46, 0.55, 0.62)
+const WARM := Color(1.0, 0.8, 0.5)
+
+var plan: KvLanePlan
+var marks: KvMarks
+var solid := true                      ## with bodies to walk on
+var lamps := true
+
+
+func _ready() -> void:
+	name = "Lane"
+	plan = KvLanePlan.make()
+	marks = KvMarks.from_json(plan.marks)
+	for p in marks.problems:
+		push_error(p)
+	var groups := {}
+	for b in plan.blocks:
+		if not groups.has(b.group):
+			groups[b.group] = []
+		groups[b.group].append(b)
+	for g: String in groups:
+		_show(g, groups[g])
+	for h in plan.holds:
+		_hold(h)
+	if lamps:
+		_lamps()
+
+
+func _show(group: String, list: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var body := StaticBody3D.new()
+	body.name = group
+	for b: KvLanePlan.Block in list:
+		var c := b.corners()                          # 0–7: four corners, each bottom and top
+		for f: Array in [[1, 3, 5, 7], [6, 4, 2, 0], [0, 2, 3, 1], [2, 4, 5, 3], [4, 6, 7, 5], [6, 0, 1, 7]]:
+			for i: int in [0, 1, 2, 0, 2, 3]:
+				st.add_vertex(c[f[i]])
+		if solid:
+			var s := CollisionShape3D.new()
+			if b.leans():
+				var hull := ConvexPolygonShape3D.new()
+				hull.points = c
+				s.shape = hull
+			else:
+				var box := BoxShape3D.new()
+				box.size = b.hi - b.lo
+				s.shape = box
+				s.position = (b.lo + b.hi) * 0.5
+			body.add_child(s)
+	st.generate_normals()
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://game/kv/world/lane/kv_lane_grey.gdshader")
+	mat.set_shader_parameter("colour", COLOURS.get(group, ENTER if plan.plot(group).get("enter", false) else FRONT))
+	m.material_override = mat
+	body.add_child(m)
+	add_child(body)
+
+
+## A pipe, or a ladder with rungs.
+func _hold(h: Dictionary) -> void:
+	var tall: float = h.b.y - h.a.y
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.95, 0.75, 0.3)
+	var parts: Array[AABB] = []
+	if h.wide < 0.2:
+		parts.append(AABB(Vector3(-0.05, 0, -0.05), Vector3(0.1, tall, 0.1)))
+	else:
+		var along := Vector3(1, 0, 0) if h.a.z < 0 else Vector3(0, 0, 1)
+		for s: float in [-0.5, 0.5]:
+			parts.append(AABB(along * h.wide * s - Vector3(0.02, 0, 0.02), Vector3(0.04, tall, 0.04)))
+		for i in int(tall / 0.28):
+			parts.append(AABB(-along * h.wide * 0.5 + Vector3(-0.012, 0.25 + i * 0.28, -0.012), along * h.wide + Vector3(0.024, 0.024, 0.024)))
+	for a in parts:
+		var m := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = a.size
+		m.mesh = box
+		m.material_override = mat
+		m.position = h.a + a.position + a.size * 0.5
+		add_child(m)
+
+
+## Grey people of 1.7 m where the plan says somebody works, to judge sizes by.
+func people() -> void:
+	for m in marks.all:
+		if m.data.kind != "life":
+			continue
+		var c := CapsuleMesh.new()
+		c.radius = 0.2
+		c.height = 1.7
+		var i := MeshInstance3D.new()
+		i.mesh = c
+		i.position = m.at.origin + Vector3(0, 0.85, 0)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.75, 0.3, 0.25)
+		i.material_override = mat
+		add_child(i)
+
+
+## Lamps at the places of the plan, only so that one can see. The real ones come with K-16.
+func _lamps() -> void:
+	for l: Dictionary in plan.data.lamps:
+		if not l.real:
+			continue
+		var o := OmniLight3D.new()
+		o.omni_range = l.reach
+		o.light_color = Color(0.6, 1.0, 0.8) if "reen" in l.what else WARM
+		o.light_energy = 1.6
+		o.position = Vector3(l.x, plan.street(l.x) + 3.0, -1.2 if l.side == "N" else 1.2)
+		add_child(o)
+
+
+## A soft, even light in which every size can be judged.
+static func daylight(to: Node) -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.55, 0.62, 0.68)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.75, 0.82, 0.9)
+	e.ambient_light_energy = 0.55
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	we.environment = e
+	to.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.light_energy = 1.1
+	sun.light_color = Color(1.0, 0.96, 0.88)
+	sun.rotation_degrees = Vector3(-48, 32, 0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 90.0
+	to.add_child(sun)

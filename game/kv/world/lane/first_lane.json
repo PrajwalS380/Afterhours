@@ -1,0 +1,597 @@
+{
+ "made_from": "7184227c486c0d4ec9b5d12190d0984b4f3be6365ebc2297764629c00431ea4f",
+ "slope": 0.025,
+ "foot": 2.4,
+ "width": 3.2,
+ "storey": 3.0,
+ "flood": 3.2,
+ "after": 2.9,
+ "steps": 24,
+ "rise": 0.167,
+ "step0": 103,
+ "end": 120,
+ "plots": [
+  {
+   "id": "N1",
+   "side": "N",
+   "x0": 0,
+   "x1": 7,
+   "floors": 2,
+   "plinth": 0.9,
+   "who": "Shanta, weighs fish",
+   "enter": false,
+   "depth": 6,
+   "floor": 3.3875,
+   "roof": 9.3875
+  },
+  {
+   "id": "N2",
+   "side": "N",
+   "x0": 7,
+   "x1": 13,
+   "floors": 2,
+   "plinth": 0.6,
+   "who": "Old Hari, nets",
+   "enter": false,
+   "depth": 8,
+   "floor": 3.25,
+   "roof": 9.25
+  },
+  {
+   "id": "N3",
+   "side": "N",
+   "x0": 14.2,
+   "x1": 27,
+   "floors": 4,
+   "plinth": 0.45,
+   "who": "Mrs D'Souza, landlady",
+   "enter": true,
+   "depth": 9,
+   "floor": 3.365,
+   "roof": 15.365
+  },
+  {
+   "id": "N4",
+   "side": "N",
+   "x0": 27,
+   "x1": 33,
+   "floors": 2,
+   "plinth": 0.45,
+   "who": "Rukmini, tailor",
+   "enter": true,
+   "depth": 9,
+   "floor": 3.6,
+   "roof": 9.6
+  },
+  {
+   "id": "N5",
+   "side": "N",
+   "x0": 33,
+   "x1": 40,
+   "floors": 3,
+   "plinth": 0.45,
+   "who": "Dr Sen",
+   "enter": false,
+   "depth": 9,
+   "floor": 3.7625,
+   "roof": 12.7625
+  },
+  {
+   "id": "N6",
+   "side": "N",
+   "x0": 52,
+   "x1": 60,
+   "floors": 2,
+   "plinth": 0.45,
+   "who": "Baba Kale, watch mender",
+   "enter": true,
+   "depth": 7,
+   "floor": 4.25,
+   "roof": 10.25
+  },
+  {
+   "id": "N7",
+   "side": "N",
+   "x0": 60,
+   "x1": 69,
+   "floors": 3,
+   "plinth": 0.45,
+   "who": "The dyers, family of six",
+   "enter": false,
+   "depth": 10,
+   "floor": 4.4625,
+   "roof": 13.4625
+  },
+  {
+   "id": "N8",
+   "side": "N",
+   "x0": 90,
+   "x1": 103,
+   "floors": 4,
+   "plinth": 0.45,
+   "who": "Forty lodgers",
+   "enter": false,
+   "depth": 14,
+   "floor": 5.2625,
+   "roof": 17.2625
+  },
+  {
+   "id": "S1",
+   "side": "S",
+   "x0": 0,
+   "x1": 9,
+   "floors": 1,
+   "plinth": 0.1,
+   "who": "Boat mender",
+   "enter": false,
+   "depth": 8,
+   "floor": 2.6125,
+   "roof": 5.6125
+  },
+  {
+   "id": "S2",
+   "side": "S",
+   "x0": 9,
+   "x1": 18,
+   "floors": 3,
+   "plinth": 0.6,
+   "who": "The porter, his mother",
+   "enter": false,
+   "depth": 9,
+   "floor": 3.3375,
+   "roof": 12.3375
+  },
+  {
+   "id": "S3",
+   "side": "S",
+   "x0": 19.4,
+   "x1": 28,
+   "floors": 3,
+   "plinth": 0.45,
+   "who": "Flower seller, two sisters",
+   "enter": true,
+   "depth": 8,
+   "floor": 3.4425,
+   "roof": 12.4425
+  },
+  {
+   "id": "S4",
+   "side": "S",
+   "x0": 28,
+   "x1": 37,
+   "floors": 3,
+   "plinth": 0.45,
+   "who": "Mr Bharucha, pawn shop",
+   "enter": true,
+   "depth": 9,
+   "floor": 3.6625,
+   "roof": 12.6625
+  },
+  {
+   "id": "S5",
+   "side": "S",
+   "x0": 37,
+   "x1": 47,
+   "floors": 4,
+   "plinth": 0.45,
+   "who": "Ration shop, a teacher above",
+   "enter": false,
+   "depth": 10,
+   "floor": 3.9,
+   "roof": 15.9
+  },
+  {
+   "id": "S6",
+   "side": "S",
+   "x0": 48.6,
+   "x1": 59,
+   "floors": 3,
+   "plinth": 0.45,
+   "who": "Radio repair, lodging house",
+   "enter": true,
+   "depth": 8,
+   "floor": 4.195,
+   "roof": 13.195
+  }
+ ],
+ "between": [
+  {
+   "name": "Crab Alley",
+   "side": "N",
+   "x0": 13,
+   "x1": 14.2,
+   "depth": 9,
+   "height": 0
+  },
+  {
+   "name": "Pump court",
+   "side": "N",
+   "x0": 40,
+   "x1": 52,
+   "depth": 9,
+   "height": 0
+  },
+  {
+   "name": "Chalk wall",
+   "side": "N",
+   "x0": 69,
+   "x1": 90,
+   "depth": 0.46,
+   "height": 4.2
+  },
+  {
+   "name": "Steps, north wall",
+   "side": "N",
+   "x0": 103,
+   "x1": 120,
+   "depth": 0.5,
+   "height": 4
+  },
+  {
+   "name": "Needle Alley",
+   "side": "S",
+   "x0": 18,
+   "x1": 19.4,
+   "depth": 9,
+   "height": 0
+  },
+  {
+   "name": "Drain Alley",
+   "side": "S",
+   "x0": 47,
+   "x1": 48.6,
+   "depth": 10,
+   "height": 0
+  },
+  {
+   "name": "Burnt house",
+   "side": "S",
+   "x0": 59,
+   "x1": 78,
+   "depth": 11,
+   "height": null
+  },
+  {
+   "name": "Godown",
+   "side": "S",
+   "x0": 78,
+   "x1": 96,
+   "depth": 14,
+   "height": null
+  },
+  {
+   "name": "Cart stand",
+   "side": "S",
+   "x0": 96,
+   "x1": 103,
+   "depth": 8,
+   "height": 0.9
+  },
+  {
+   "name": "Steps, south wall",
+   "side": "S",
+   "x0": 103,
+   "x1": 120,
+   "depth": 0.5,
+   "height": 4
+  }
+ ],
+ "top": [
+  {
+   "name": "Stairs",
+   "x0": 14.43,
+   "x1": 17.67
+  },
+  {
+   "name": "3-A, yours",
+   "x0": 17.9,
+   "x1": 22.1
+  },
+  {
+   "name": "3-B",
+   "x0": 22.22,
+   "x1": 25.32
+  },
+  {
+   "name": "Hidden space",
+   "x0": 25.55,
+   "x1": 26.65
+  }
+ ],
+ "heights": {
+  "N1": 9.3875,
+  "N2": 9.25,
+  "N3": 15.365,
+  "N4": 9.6,
+  "N5": 12.7625,
+  "N6": 10.25,
+  "N7": 13.4625,
+  "N8": 17.2625,
+  "S1": 5.6125,
+  "S2": 12.3375,
+  "S3": 12.4425,
+  "S4": 12.6625,
+  "S5": 15.9,
+  "S6": 13.195,
+  "wing": 12.365,
+  "burnt": 12.0,
+  "godown": 15.6,
+  "court": 3.0,
+  "window": 13.265
+ },
+ "way": [
+  {
+   "from": "window",
+   "to": "wing",
+   "gap": 0.4,
+   "how": "out of the back window, 2.5 m along a ledge 40 cm wide, then onto the roof of the wing"
+  },
+  {
+   "from": "wing",
+   "to": "N4",
+   "gap": 0.0,
+   "how": "jump"
+  },
+  {
+   "from": "N4",
+   "to": "court",
+   "gap": 0.0,
+   "how": "pipe"
+  },
+  {
+   "from": "court",
+   "to": "N5",
+   "gap": 0.0,
+   "how": "ladder"
+  },
+  {
+   "from": "N5",
+   "to": "S4",
+   "gap": 3.2,
+   "how": "plank"
+  },
+  {
+   "from": "S4",
+   "to": "S5",
+   "gap": 0.0,
+   "how": "ladder"
+  },
+  {
+   "from": "S5",
+   "to": "S6",
+   "gap": 1.6,
+   "how": "jump"
+  },
+  {
+   "from": "S6",
+   "to": "burnt",
+   "gap": 0.3,
+   "how": "jump"
+  },
+  {
+   "from": "burnt",
+   "to": "godown",
+   "gap": 0.0,
+   "how": "pipe"
+  }
+ ],
+ "lamps": [
+  {
+   "x": 3,
+   "side": "N",
+   "what": "Bulb under the fish scales",
+   "real": 1,
+   "reach": 5,
+   "wire": "N1",
+   "why": "She closes last"
+  },
+  {
+   "x": 6,
+   "side": "S",
+   "what": "Welding lamp, off. Sparks at 1:40",
+   "real": 0,
+   "reach": 6,
+   "wire": "S1",
+   "why": "He works when the tide is out"
+  },
+  {
+   "x": 12,
+   "side": "N",
+   "what": "Harbour light, green, sweeps every 9 s",
+   "real": 1,
+   "reach": 9,
+   "wire": "harbour line",
+   "why": "Boats"
+  },
+  {
+   "x": 16,
+   "side": "N",
+   "what": "Oil lamp in the tea stall",
+   "real": 1,
+   "reach": 6,
+   "wire": "none",
+   "why": "Farid doesn't trust the wire"
+  },
+  {
+   "x": 18,
+   "side": "N",
+   "what": "Tube in the stair hall, buzzes",
+   "real": 1,
+   "reach": 6,
+   "wire": "N3",
+   "why": "Rent includes it"
+  },
+  {
+   "x": 23,
+   "side": "S",
+   "what": "Bulb over the flower buckets, red paper shade",
+   "real": 1,
+   "reach": 5,
+   "wire": "S3",
+   "why": "Flowers sell better in it"
+  },
+  {
+   "x": 30,
+   "side": "N",
+   "what": "Tube over the sewing machine, dips when it starts",
+   "real": 1,
+   "reach": 6,
+   "wire": "N4",
+   "why": "Rukmini works till two"
+  },
+  {
+   "x": 34,
+   "side": "S",
+   "what": "Window behind a grille, no real light",
+   "real": 0,
+   "reach": 0,
+   "wire": "S4",
+   "why": "He sleeps with it on"
+  },
+  {
+   "x": 37,
+   "side": "N",
+   "what": "Green clinic sign",
+   "real": 1,
+   "reach": 5,
+   "wire": "N5",
+   "why": "Always lit"
+  },
+  {
+   "x": 46,
+   "side": "N",
+   "what": "Sodium street lamp on the court",
+   "real": 1,
+   "reach": 12,
+   "wire": "city line",
+   "why": "The only one the city repairs"
+  },
+  {
+   "x": 54,
+   "side": "N",
+   "what": "Sixty small glows: watch dials, no real light",
+   "real": 0,
+   "reach": 0,
+   "wire": "none",
+   "why": "Radium paint, invented"
+  },
+  {
+   "x": 55,
+   "side": "N",
+   "what": "Bulb on a bendable arm",
+   "real": 1,
+   "reach": 4,
+   "wire": "N6",
+   "why": "Baba Kale's eyes"
+  },
+  {
+   "x": 57,
+   "side": "S",
+   "what": "Radio dial and a blue tube upstairs",
+   "real": 1,
+   "reach": 5,
+   "wire": "S6",
+   "why": "Someone is always listening"
+  },
+  {
+   "x": 66,
+   "side": "N",
+   "what": "Fire under a dye vat",
+   "real": 1,
+   "reach": 6,
+   "wire": "none",
+   "why": "Blue needs heat"
+  },
+  {
+   "x": 74,
+   "side": "S",
+   "what": "Lodger's candle in the burnt house",
+   "real": 1,
+   "reach": 3,
+   "wire": "none",
+   "why": "Somebody who shouldn't be there"
+  },
+  {
+   "x": 82,
+   "side": "N",
+   "what": "None on this wall. Moon and wet stone only",
+   "real": 0,
+   "reach": 8,
+   "wire": "–",
+   "why": "Darkness has a reason: the chalk door"
+  },
+  {
+   "x": 95,
+   "side": "N",
+   "what": "Four gallery bulbs, two broken, one real light",
+   "real": 1,
+   "reach": 8,
+   "wire": "N8",
+   "why": "Shared by forty people"
+  },
+  {
+   "x": 104,
+   "side": "S",
+   "what": "White lamp at the foot of the steps",
+   "real": 1,
+   "reach": 10,
+   "wire": "tram line",
+   "why": "Goes out when a tram takes the power"
+  },
+  {
+   "x": 116,
+   "side": "S",
+   "what": "Tram headlight from the street above, every 6 minutes",
+   "real": 1,
+   "reach": 12,
+   "wire": "tram",
+   "why": "Long shadows run down the lane"
+  },
+  {
+   "x": 119,
+   "side": "N",
+   "what": "Bulb at the tram stop, top of the steps",
+   "real": 1,
+   "reach": 6,
+   "wire": "tram line",
+   "why": "Someone always waits there"
+  }
+ ],
+ "out": [
+  {
+   "x": 0,
+   "way": "Water steps and the boat shed",
+   "fits": "By boat or over the mud"
+  },
+  {
+   "x": 13.6,
+   "way": "Crab Alley, 1.2 m wide, to the back court",
+   "fits": "On foot, one at a time"
+  },
+  {
+   "x": 18.7,
+   "way": "Needle Alley, 1.4 m wide, to the fish hall road",
+   "fits": "Bicycle fits"
+  },
+  {
+   "x": 46,
+   "way": "The pump court, 12 × 9 m, stairs to the back",
+   "fits": "Crowd, cover, five views"
+  },
+  {
+   "x": 47.8,
+   "way": "Drain Alley, 1.6 m, grate to the undercity",
+   "fits": "Opens after level 5"
+  },
+  {
+   "x": 68,
+   "way": "The burnt house, open to the back lane",
+   "fits": "Climb or squeeze"
+  },
+  {
+   "x": 110,
+   "way": "The tram steps, 24 steps up to the tram street",
+   "fits": "Tram, road, light"
+  }
+ ]
+}
