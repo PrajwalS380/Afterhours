@@ -7,6 +7,7 @@ const THREE_17 := 27.0
 const START := Vector3(18.9, 12.4, -3.3)      ## your room, 3-A
 
 var lane := KvLane.new()
+var far := KvFar.new()
 var walker := KvWalker.new()
 var folk := KvFolk.new()
 var case := KvCaseNight.new()
@@ -17,6 +18,7 @@ var steps := KvStepSound.new()
 var offers := KvOffers.new()
 var corner := KvCorner.new()
 var chase := KvChase.new()
+var edge := KvEdge.new()
 var _air: Environment
 var _moon: DirectionalLight3D
 var minute := 0.0
@@ -30,6 +32,7 @@ func _ready() -> void:
 	add_child(_sky())
 	lane.dressed = true
 	add_child(lane)
+	add_child(far)
 	lane.dress.rain(0.75)
 	folk.people = KvLanePeople.all()
 	folk.ground = ground
@@ -57,6 +60,8 @@ func _ready() -> void:
 	add_child(corner)
 	chase.night = self
 	add_child(chase)
+	edge.night = self
+	add_child(edge)
 	case.robbed.connect(func() -> void: chase.soon = 5.0)
 	walker.options = func() -> Array:
 		var o := case.options()
@@ -105,13 +110,15 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	offers.on = corner.sitting == "" and chase.state == ""
+	offers.on = corner.sitting == "" and chase.state == "" and not edge.on
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
 	if absf(sound.rain - _wet) > 0.02:
 		_wet = move_toward(_wet, sound.rain, dt * (0.2 if sound.rain > _wet else 0.02))      # stone dries slowly
 		lane.dress.rain(0.75 * _wet)
+	_air.fog_density = lerpf(_air.fog_density, lerpf(0.018, 0.005, smoothstep(8.0, 15.0, walker.eye.global_position.y)), 1.0 - exp(-1.5 * dt))      # the haze lies in the lane, above it you see far
+	far.visible = not past.on
 	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
 
 
@@ -129,6 +136,7 @@ func _sleep() -> void:
 		minute = 0.0
 		had_317 = false
 		chase.new_night()
+		edge.new_night()
 		offers.director.start_night(randi())
 		var bed := corner.next_night()
 		if bed.is_empty():
