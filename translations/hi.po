@@ -5246,6 +5246,9 @@ msgstr ""
 msgid "Sit"
 msgstr "बैठो"
 
+msgid "Sit."
+msgstr "बैठो।"
+
 msgid "Sit. The quarter is about to strike."
 msgstr "बैठो। पंद्रह मिनट का घंटा बजने वाला है।"
 
@@ -5756,6 +5759,9 @@ msgstr ""
 msgid "That was last week."
 msgstr "यह तो पिछले हफ़्ते की बात है।"
 
+msgid "That week I couldn't even hold a cup."
+msgstr "उस हफ़्ते मैं कप भी नहीं पकड़ सकता था।"
+
 msgid "The Drift, as Kalapur saw it."
 msgstr ""
 
@@ -5869,6 +5875,9 @@ msgstr "नाव की रात की बही, {day}: {who}, 2:50 से 3
 
 msgid "The fight is on!"
 msgstr ""
+
+msgid "The first cup's mine. The second's yours."
+msgstr "पहला कप मेरा। दूसरा तुम्हारा।"
 
 msgid "The flower seller: \"{who} paid with fingers that week. Not one word came out.\""
 msgstr "फूल वाली: \"उस हफ़्ते {who} ने उँगलियों से दाम बताए। एक शब्द नहीं निकला।\""
