@@ -21,6 +21,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-12 The fourteen houses | in review. **Open: 10 of 14 works named by somebody who doesn't know the plan; the time on a phone** | `renders/K-12.webp`: the real night lane at Middle; last row: the clock shop, the tea stall, your room 3-A | The big upper rooms of the six houses are bare: one bed on an empty floor. And three houses are still over 35,000 triangles in full detail: N3 and S3 with 38,000, N8 with 44,000 |
 | K-19 Far city | built by the Lead (D-1722) | | |
 | K-21 Flood | in review. **Open: the time on a phone** | `renders/K-21.webp`: before, at 3.2 m, after, and at 3.2 m on Low | People don't know about the water yet: they walk through it as if it were a dry street, and floating things pass through your legs |
+| K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-23 First machines | in review. **Open: time on a phone, black shapes shown to 10 players, a real driver, sitting inside (needs the Lead's seated body)** | `renders/K-23.webp`: tram at the stop from two sides and from the steps, both guns wet and hot, a real hand, bicycle, hand cart, inside the tram, carts in the lane, two black shapes | Nobody drives or rides the tram. The thumbs of most hands stay about 1 cm off the steel. Houses across the tram street are plain walls |
 
 ## How to use it (for the Lead)
@@ -224,6 +225,51 @@ flood.deep(point)                                # metres of water there; flood.
 **Asks for the Lead:**
 - `kv_night.gd`: the first two lines above after `fog.setup(…)`, then `flood.weather(w)` beside the others with `flood` in `w`, and `flood.visible = not past.on`.
 - People: `flood.deep(feet)` over 0.3 m should slow them down and make them lift their knees; over 0.7 m nobody should run. Their ways after the flood should use the plank ways. All that lies in your folders.
+
+## K-13: how to use your room
+`lane.room` is a `KvRoom` in house N3. Both times are loaded from the start, so the change needs no loading.
+
+| What | How |
+|---|---|
+| Who stands in it | `lane.room.feet = func() -> Array: return [walker.body.global_position]`. Without this line the board never moves |
+| The third board | goes down 5.5 mm under a foot and comes back. Signal `creaked(at, share)`: play the sound there. `lane.room.on_loose(at)` says if a place is on it |
+| Open the hole | `lane.room.open(0.0 … 1.0)`: the board turns over and lies beside it |
+| What a hand left | `lane.room.evidence("wax", "left", red_pin)`. Also "lever", "knot", "", and "right" |
+| Eleven years ago | `lane.room.past(true)`, afterwards `past(false)`. Other things, yellow paint, the old door, no bulb |
+| Lightning | `lane.room.flash(0.0 … 1.0)`, best with `lane.bulb = 0`. Two lamps with shadows, only while it is over 0 |
+| Shapes again | `python3 tools/kv/room/make.py --out <folder>`, then `tests/tools/kv_room_pack.tscn -- --in <folder>` |
+| Pictures | `tests/tools/kv_room_render.tscn`: lamp, weak, flash, past, watch, open |
+
+The room by the eleven steps:
+
+| Step | 3-A |
+|---|---|
+| Size | 4.2 x 3.4 m on the third floor, 2.85 m high at the back and 2.1 m at the lane |
+| Rooms | one room. Door to the stairs in the west, window to the lane, window to the back |
+| What carries it | the old joists. Two were cut for the hole and hang in short beams between doubled neighbours |
+| Floor | 14 boards of 24 cm on a rough floor. The third from the lane window has a loose piece, 80 cm long, over a hole 9 cm deep |
+| Openings | the door in the east wall is gone: closed and painted over in 2016. Your case wall hangs there |
+| Roof | tin on rafters, seen from below |
+| Wires, water, smoke | one bulb and its switch, a stove with its pipe. No tap: a bucket |
+| Layers | white 1958, pale blue 1986, yellow 2004, sea green 2016 |
+| Who lives here | bed, wardrobe, table, two stools, radio, calendar, washing, one coat, one umbrella, a trunk under the bed. 30 things today, 31 on that night |
+| What time did | dirt where no broom comes, a worn way from the door to table and stove |
+| For the game | spot N3/spot/1 is the true third board. 19 `past` marks. Blocks for bed, wardrobe, table and stove |
+
+Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
+
+| No. | Recommended | Why |
+|---|---|---|
+| D-3029 | The room was painted sea green in 2016, the year after that night, also over the closed door | Somebody wanted the door forgotten. A flake of yellow beside the case wall can tell it |
+| D-3030 | Bed, wardrobe, table and stove belong to the landlady and stand in the same place in both times | You know the room at once when the past begins |
+| D-3031 | While you stand in 3-A, only its own bulb is lit. In other houses the nearest two lamps count, and one a floor away counts as far | These lamps throw no shadows, so the hall lamp shone through your wall. K-16 replaces it |
+
+**Asks for the Lead (K-13):**
+- `kv_night.gd`: the `feet` line above. `room.open(1)` when the first clue is found, `room.evidence(…)` with what the case says.
+- `KvPast`: `lane.room.past(true)` as the scenes in this room start, `past(false)` as they end. The lid should lie along the boards (0 or 180 degrees); its dark plate can go, there is a true hole now.
+- `KvWake`: `lane.room.flash(…)` for the lightning, with the bulb out.
+- `KvStepSound`: ask `lane.room.on_loose(at)`. Now it sounds within 40 cm of the mark, so also on the boards beside it. **"The third board sounds alone" isn't true before this.**
+- The mouse and the drip of chapter 44 aren't built.
 
 ## K-23: how to use the machines
 `KvMachine` is anything with moving parts, `KvTram` the tram, `KvTramLine` its line. The lane already owns the line and the things that stand about.

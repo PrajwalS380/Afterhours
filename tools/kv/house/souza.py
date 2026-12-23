@@ -117,7 +117,40 @@ def frame(inp, p, h):
         _floor(p, f, u, fl, "b", *B, T, INNER, "d")
         if fl < 3:
             _floor(p, f, u, fl, "wing", WING + T, W - T, BACK, DEEP - T, "x")
+    _your_floor(f)
     return f
+
+
+HOLE = dict(x0=5.7, x1=6.5, d0=0.73, d1=0.97)            # below the third board from the lane window: the same as in tools/kv/room/make.py
+
+
+def _your_floor(f):
+    """3-A: the 14 boards you walk on are made by kv_room.gd, because one of them moves. Here lies the rough floor under them, with a hole
+    9 cm deep. Two joists were cut for it long ago and hang in beams between their neighbours."""
+    old = next(s for s in f["solids"] if s["kind"] == "boards" and s["id"].endswith("/3/a"))
+    joists = [s for s in f["solids"] if s["kind"] == "joist" and s["id"].startswith(old["id"] + "/")]
+    f["solids"].remove(old)
+    a, z = HOLE["d0"] - 0.02, HOLE["d1"] + 0.02
+    low, top = TOP - 0.04, TOP - 0.023
+    for k, q in enumerate((dict(old, d1=HOLE["d0"]), dict(old, d0=HOLE["d1"]), dict(old, d0=HOLE["d0"], d1=HOLE["d1"], x1=HOLE["x0"]), dict(old, d0=HOLE["d0"], d1=HOLE["d1"], x0=HOLE["x1"]))):
+        f["solids"].append(dict(q, id=old["id"] if not k else "%s/%d" % (old["id"], k), y0=low, y1=top))
+    f["solids"].append(dict(old, id=old["id"] + "/under", x0=HOLE["x0"] - 0.03, x1=HOLE["x1"] + 0.03, d0=a, d1=z, y0=TOP - 0.125, y1=TOP - 0.112))
+    left = max((s for s in joists if s["x1"] < HOLE["x0"]), key=lambda s: s["x0"])
+    right = min((s for s in joists if s["x0"] > HOLE["x1"]), key=lambda s: s["x0"])
+    for k, (s, by) in enumerate(((left, 0.05), (right, -0.05))):          # those two carry more now: each got a second one
+        f["solids"].append(dict(s, kind="beam", id="%s/double%d" % (old["id"], k), x0=s["x0"] + by, x1=s["x1"] + by))
+    for s in joists:
+        if left["x0"] < s["x0"] < right["x0"]:
+            f["solids"].remove(s)
+            f["solids"] += [dict(s, id=s["id"] + "f", d1=a - 0.02, span=a - T), dict(s, id=s["id"] + "b", d0=z + 0.02, span=INNER - z)]
+    for k, (d0, d1) in enumerate(((a - 0.05, a), (z, z + 0.05))):
+        f["solids"].append(solid("beam", "%s/cut%d" % (old["id"], k), "timber", left["x1"] + 0.01, right["x0"] - 0.01, left["y0"], left["y1"], d0, d1, along="x", span=right["x0"] - left["x1"], floor=3))
+
+
+def layers(l):
+    """3-A was painted over the year after that night, and the wall where a door had been with it. Where the paint is off, the old room looks out."""
+    l["coats"].append(dict(plaster=13.0, coats=[dict(year=1958, colour="white"), dict(year=1986, colour="pale blue"), dict(year=2004, colour="yellow"), dict(year=2016, colour="sea green")], reach=99.0, tiles=False))
+    l["of"]["0.3.a"] = len(l["coats"]) - 1
 
 
 def stairs(p, h):

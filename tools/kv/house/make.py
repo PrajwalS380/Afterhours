@@ -49,6 +49,8 @@ def build(inp):
     v = pass7.services(inp, p, h, f, o, r)
     pass7.check_services(p, f, o, v)
     l = pass8.layers(inp, p, h)
+    if hasattr(own, "layers"):
+        own.layers(l)
     pass8.check_layers(inp, l)
     b = dict(input=inp, plot=p, plan=h, frame=f, stairs=s, openings=o, roof=r, services=v, layers=l, own=own)
     b["person"] = pass9.person(inp, b)
@@ -121,7 +123,7 @@ def things_told(b):
 
 def write_told(b, blocks, path):
     """What a phone has to know beside the shape."""
-    path.write_text(json.dumps(dict(id=b["input"]["id"], size=size(b), rooms=rooms(b), walk=blocks.walk(b), blocks=[] if b.get("own") else blocks.blocks(b), marks=b["marks"], people=people_told(b), changes=[dict(what=q["what"], year=q["year"], why=q["why"]) for q in b["changes"]], things=things_told(b), lamps=pass7.lamps(b), coats=pass8.told(b["layers"]), front=b["layers"]["of"]["front"], broken=b["layers"]["broken"]), ensure_ascii=False, indent=1) + "\n", "utf-8")
+    path.write_text(json.dumps(dict(id=b["input"]["id"], size=size(b), rooms=rooms(b), walk=blocks.walk(b), blocks=[] if b.get("own") else blocks.blocks(b), marks=b["marks"], people=people_told(b), changes=[dict(what=q["what"], year=q["year"], why=q["why"]) for q in b["changes"]], things=things_told(b), lamps=pass7.lamps(b), coats=pass8.told(b["layers"]), painted=b["layers"]["of"], front=b["layers"]["of"]["front"], broken=b["layers"]["broken"]), ensure_ascii=False, indent=1) + "\n", "utf-8")
 
 
 def show(b):

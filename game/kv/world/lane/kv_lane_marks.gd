@@ -6,7 +6,7 @@ extends RefCounted
 ## boat shed have theirs here, because the walls are this plan's too.
 ## Hiding places: [kind, floor, metres from the house's small x side, metres into the house, height, width, height, depth, opens with].
 const SPOTS := {
-	"N3": [["under_floor", 3, 5.8, 1.1, 0.0, 0.8, 0.09, 0.24, "hand"], ["furniture", 0, 2.55, 1.0, 1.1, 0.3, 0.2, 0.2, "hand"], ["loose_brick", 3, 11.0, 2.2, 0.9, 0.23, 0.08, 0.11, "tool"],
+	"N3": [["under_floor", 3, 6.1, 0.85, 0.0, 0.8, 0.09, 0.24, "hand"], ["furniture", 0, 2.55, 1.0, 1.1, 0.3, 0.2, 0.2, "hand"], ["loose_brick", 3, 11.0, 2.2, 0.9, 0.23, 0.08, 0.11, "tool"],
 		["behind_picture", 1, 7.7, 2.6, 1.5, 0.4, 0.5, 0.03, "hand"], ["in_food", 0, 6.4, 3.4, 1.2, 0.3, 0.3, 0.3, "hand"], ["drain", 0, 10.4, 6.4, 0.1, 0.3, 0.2, 0.3, "tool"],
 		["loose_brick", 2, 0.24, 1.0, 1.0, 0.23, 0.08, 0.11, "tool"], ["furniture", 0, 0.8, 2.3, 0.4, 0.9, 0.8, 0.9, "key"]],
 	"S1": [["in_machine", 0, 6.0, 7.4, 1.2, 0.3, 0.3, 0.3, "tool"], ["furniture", 0, 7.4, 7.4, 1.0, 0.4, 0.2, 0.3, "hand"]],
@@ -113,11 +113,33 @@ static func _house(p: KvLanePlan, h: Dictionary) -> void:
 		p.mark("N3", "way", Vector3(18.95, y3, -KvLanePlan.HALF - 3.35), -out, {"what": "roof", "width": 0.9, "safe": false, "to": "N4"})
 		p.mark("N3", "door", Vector3(17.785, y3, -KvLanePlan.HALF - 1.65), Vector3(-1, 0, 0), {"width": 0.9, "height": 2.0, "hinge": "right", "opens": "in", "lock": 2, "to": "stairs", "surface": "wood"})
 		p.mark("N3", "door", Vector3(23.35, y3, KvLanePlan.z_of("N", 3.86)), -out, {"width": 0.9, "height": 2.05, "hinge": "left", "opens": "in", "lock": 4, "to": "wing_roof", "surface": "wood"})
-		p.mark("N3", "past", Vector3(22.1, y3, -KvLanePlan.HALF - 1.33), Vector3(-1, 0, 0), {"was": "door_wood", "when": "3:17, eleven years ago", "hides": []})
-		p.mark("N3", "seat", Vector3(19.2, y3, -KvLanePlan.HALF - 1.2), Vector3(1, 0, 0), {"height": 0.45, "what": "bed"})
+		_your_room(p, y3)
+		p.mark("N3", "seat", Vector3(19.2, y3, -KvLanePlan.HALF - 1.2), Vector3(0, 0, -1), {"height": 0.45, "what": "bed"})
 		p.mark("N3", "hide", Vector3(26.1, y3, -KvLanePlan.HALF - 1.93), Vector3(-1, 0, 0), {"width": 1.1, "depth": 3.4, "height": 2.1, "people": 2, "stance": "stand"})
 		p.mark("N3", "dry", Vector3(20.0, y3, -KvLanePlan.HALF - 1.93), Vector3(0, 0, 1), {"width": 4.2, "depth": 3.4, "open_side": 0, "fire": true, "smoke_out": true, "people": 4})
 		return
+
+
+## What stood in 3-A at 3:17 eleven years ago and doesn't today. `hides`: what stands there now (K-13, KvRoom).
+static func _your_room(p: KvLanePlan, floor_y: float) -> void:
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://game/kv/world/room/room.json"))
+	var x0: float = p.plot("N3").x0
+	var place := func(t: Dictionary) -> String: return "%s %.1f %.1f" % [t.what, t.low[0], t.low[2]]
+	var today: Array = told.now.map(place)
+	var before: Array = told.then.map(place)
+	for t: Dictionary in told.then:
+		if place.call(t) in today:
+			continue
+		var hides := []
+		for q: Dictionary in told.now:
+			if range(3).all(func(k: int) -> bool: return q.low[k] < t.high[k] and q.high[k] > t.low[k]) and not place.call(q) in before:
+				hides.append("N3/3A/" + _id(q.what))
+		p.mark("N3", "past", Vector3(x0 + (t.low[0] + t.high[0]) * 0.5, floor_y + maxf(t.low[1], 0.0), -KvLanePlan.HALF + (t.low[2] + t.high[2]) * 0.5), Vector3(-1, 0, 0) if t.what == "door" else Vector3(0, 0, 1),
+			{"was": _id(t.what), "when": "3:17, eleven years ago", "hides": hides})
+
+
+static func _id(words: String) -> String:
+	return words.replace("'s", "").replace(" ", "_")
 
 
 static func _lane(p: KvLanePlan) -> void:
