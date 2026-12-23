@@ -398,7 +398,8 @@ func _souza() -> void:
 			_in(h, "wing floor", 22.53, 26.77, up - SLAB, up, 3.86, 8.77)
 		if k > 0:                                      # a gallery on the yard side leads from the stairs to the wing
 			_in(h, "gallery", 16.5, 22.3, y - 0.15, y, 3.86, 4.96)
-			_in(h, "gallery rail", 16.5, 22.3, y, y + 0.9, 4.9, 4.96)
+			for r: Array in [[16.5, 22.3]] if k == 1 else [[16.5, 16.95], [17.85, 22.3]]:   # upstairs it's open where the iron stair begins
+				_in(h, "gallery rail", r[0], r[1], y, y + 0.9, 4.9, 4.96)
 			_in(h, "gallery rail", 16.5, 16.56, y, y + 0.9, 3.86, 4.9)
 	_back_steps(h, 16.68, 17.58, 3.86)
 	for i in 1:                                        # the wing's own door to the yard
@@ -406,6 +407,7 @@ func _souza() -> void:
 	var top: float = data.heights.wing
 	block("wing roof", 22.3, 27, top - 0.2 - 4.7 / 12.0, top - 4.7 / 12.0, z_of("N", 9), z_of("N", 3.86), 1.0 / 12.0, 0.0, false)
 	block("ledge", 19.8, 22.3, top - 0.2, top, z_of("N", 4.26), z_of("N", 3.86))
+	_iron_stair(h, f + 2 * float(data.storey), top)
 	# tin on rafters: 2.85 m inside at the back, 2.1 m at the lane
 	var lean := 0.75 / 3.4
 	block("roof", h.x0, h.x1, top + 2.85 + 0.23 * lean, top + 2.95 + 0.23 * lean, z_of("N", 3.86), z_of("N", 0), 0.0, -lean, false)
@@ -422,6 +424,25 @@ func _souza() -> void:
 				b.hi.y = most
 
 
+## The normal way to flat 3-B (finding 28): an iron stair outside the gallery, from the second floor up to the wing's roof.
+func _iron_stair(h: Dictionary, low: float, top: float) -> void:
+	var a := 4.96
+	var b := a + 0.7
+	_in(h, "iron landing", 16.9, 17.9, low - 0.08, low, a, b)
+	var r := (top - low) / RISERS
+	for i in RISERS - 1:
+		_in(h, "iron step", 17.9 + i * GOING, 17.9 + (i + 1) * GOING, low + r * (i + 1) - 0.05, low + r * (i + 1), a, b)
+	_in(h, "iron landing", 17.9 + (RISERS - 1) * GOING, 22.3, top - 0.08, top, a, b)
+	_in(h, "iron rail", 16.9, 17.9, low, low + 0.9, b, b + 0.04)
+	_in(h, "iron rail", 16.86, 16.9, low, low + 0.9, a, b)
+	for i in 4:                                       # the rail climbs in four pieces
+		_in(h, "iron rail", 17.9 + i, 18.9 + i, low + r * 4 * i, low + r * 4 * (i + 1) + 0.9, b, b + 0.04)
+	_in(h, "iron rail", 21.9, 22.3, top, top + 0.9, b, b + 0.04)
+	_in(h, "gate post", 22.24, 22.3, top, top + 1.1, a - 0.06, a)
+	_in(h, "gate", 22.3, 22.96, top - 0.1, top + 1.0, a - 0.06, a - 0.02)          # stands open, along the roof
+	rooms.append({"name": "3-B, by the iron stair", "at": Vector3(23.4, top - 0.1, z_of("N", 5.2))})
+
+
 # --- what isn't a house -------------------------------------------------------------------------------------------------
 
 func _burnt_house() -> void:
@@ -432,6 +453,8 @@ func _burnt_house() -> void:
 	_wall_x(g, "burnt wall", 59, 78, 2, top, 0, BURNT, [[62, 63.2, f + 0.9, f + 2.4], [66, 67.6, 2, f + 2.5], [71, 72.2, f + 0.9, f + 2.4]])
 	_wall_d(g, "burnt wall", 59, 59 + BURNT, 2, top, BURNT, 11 - BURNT, [])
 	_wall_x(g, "burnt wall", 59, 78, 2, 8.2, 11 - BURNT, 11, [[67.6, 68.2, 2, street(68) + 1.7]])
+	# a tin awning over the lane, where a bad jump from S6 ends (finding 33): 2.2 m deep instead of 7
+	block("awning", 59.2, 65.2, top - 2.5, top - 2.45, HALF - 1.0, HALF, 0.0, 0.25, false)
 	block("tree", 63.4, 63.9, 3, 11, HALF + 5, HALF + 5.5)
 	# stone stairs along the godown: four flights of 11 steps up to the top of the wall
 	var base := street(72)
@@ -531,7 +554,7 @@ func _roof_way() -> void:
 	]
 	for m: Dictionary in route.slice(2):
 		rooms.append({"name": m.name, "at": m.to, "by_roof": true})
-	rooms.append({"name": "3-B, over the wing's roof", "at": Vector3(23.6, top, -HALF - 1.8), "by_roof": true})
+	rooms.append({"name": "3-B, over the wing's roof", "at": Vector3(23.6, top, -HALF - 1.8)})
 
 
 ## Adds a mark. `kind` counts by itself: N4/spot/1, N4/spot/2 …

@@ -74,12 +74,13 @@ def main():
         if "--plan" in args:
             show(b)
         if out:
+            import blocks
             import draw
             import marks
             out.mkdir(parents=True, exist_ok=True)
             blob, told = draw.glb(b)
             (out / (inp["id"] + ".glb")).write_bytes(blob)
-            (out / (inp["id"] + ".json")).write_text(json.dumps(dict(id=inp["id"], size=size(b), marks=marks.marks(b)), ensure_ascii=False, indent=1) + "\n", "utf-8")
+            (out / (inp["id"] + ".json")).write_text(json.dumps(dict(id=inp["id"], size=size(b), walk=blocks.walk(b), blocks=blocks.blocks(b), marks=marks.marks(b)), ensure_ascii=False, indent=1) + "\n", "utf-8")
             print("HOUSE %s: %s" % (inp["id"], told))
     sys.exit(1 if bad else 0)
 

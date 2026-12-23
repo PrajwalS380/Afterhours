@@ -62,6 +62,12 @@ def _row(p, h, out, add, r, wall, x0, x1, y, inp):
 
 def check_openings(p, h, f, list_):
     walls = {s["id"]: s for s in f["solids"] if s["kind"] == "wall"}
+    meet = {}                                            # on each floor: posts first, then walls
+    for s in sorted((s for s in f["solids"] if s["kind"] in ("post", "wall")), key=lambda s: s["kind"] != "post"):
+        meet.setdefault(s["floor"], []).append(s)
+    same = {}
+    for o in list_:
+        same.setdefault(o["wall"], []).append(o)
     for o in list_:
         w = walls[o["wall"]]
         wide, tall = o["u1"] - o["u0"], o["y1"] - o["y0"]
@@ -76,14 +82,14 @@ def check_openings(p, h, f, list_):
         ends = (o["u0"] - l["bear"], o["u1"] + l["bear"])
         long_ = (a0 - 0.2, a1 + 0.2) if w["axis"] == "d" or w["role"] != "outer" else (a0, a1)      # inner walls are toothed into the next one
         refuse(long_[0] <= ends[0] and ends[1] <= long_[1], "the lintel of %s has no wall to lie on", o["id"])
-        for s in f["solids"]:                                                                       # posts, and walls that meet this one
-            if s["kind"] not in ("post", "wall") or s is w or s["floor"] != o["floor"]:
+        for s in meet[o["floor"]]:                                                                  # posts, and walls that meet this one
+            if s is w:
                 continue
             c0, c1 = (s["x0"], s["x1"]) if w["axis"] == "x" else (s["d0"], s["d1"])
             t0, t1 = (s["d0"], s["d1"]) if w["axis"] == "x" else (s["x0"], s["x1"])
             touches = t0 <= w["at"] + w["thick"] / 2 + 0.01 and t1 >= w["at"] - w["thick"] / 2 - 0.01
             if touches and c0 < o["u1"] - 0.001 and c1 > o["u0"] + 0.001:
                 refuse(False, "%s cuts %s %s", o["id"], "the post" if s["kind"] == "post" else "the wall", s["id"])
-        for q in list_:
-            if q is not o and q["wall"] == o["wall"] and q["u0"] < o["u1"] + BRICK - 0.01 and q["u1"] > o["u0"] - BRICK + 0.01 and q["y0"] < o["y1"] and q["y1"] > o["y0"]:
+        for q in same[o["wall"]]:
+            if q is not o and q["u0"] < o["u1"] + BRICK - 0.01 and q["u1"] > o["u0"] - BRICK + 0.01 and q["y0"] < o["y1"] and q["y1"] > o["y0"]:
                 refuse(False, "between %s and %s there's less than one brick of wall", o["id"], q["id"])

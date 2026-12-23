@@ -5,7 +5,7 @@ import struct
 from math import ceil, cos, pi, sin, sqrt
 
 from common import Dice
-from plan import BRICK, STAIR, street_at
+from plan import STAIR, street_at
 
 X, Y, Z = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
 add = lambda a, b: (a[0] + b[0], a[1] + b[1], a[2] + b[2])
@@ -81,12 +81,10 @@ class Mesh:
 
 # --- walls ---------------------------------------------------------------------------------------------------------------
 
-def wall(m, w, holes, y1=None, out_hidden=False):
+def pieces(w, holes):
+    """The wall without its holes, as few rectangles as go in: from, to, bottom, top."""
     a0, a1 = (w["x0"], w["x1"]) if w["axis"] == "x" else (w["d0"], w["d1"])
-    y0, y1 = w["y0"], y1 or w["y1"]
-    lo, hi = w["at"] - w["thick"] / 2, w["at"] + w["thick"] / 2
-    along_x = w["axis"] == "x"
-    P = (lambda a, y, t: (a, y, -t)) if along_x else (lambda a, y, t: (t, y, -a))
+    y0, y1 = w["y0"], w["y1"]
     us = sorted({a0, a1, *[v for o in holes for v in (o["u0"], o["u1"])]})
     ys = sorted({y0, y1, *[v for o in holes for v in (max(o["y0"], y0), o["y1"])]})
     solid_ = [[not any(o["u0"] < (u + v) / 2 < o["u1"] and o["y0"] < (a + b) / 2 < o["y1"] for o in holes) for u, v in zip(us, us[1:])] for a, b in zip(ys, ys[1:])]
@@ -103,9 +101,18 @@ def wall(m, w, holes, y1=None, out_hidden=False):
                 j1 += 1
             done |= {(k, l) for k in range(i, i1 + 1) for l in range(j, j1 + 1)}
             rects.append((us[i], us[i1 + 1], ys[j], ys[j1 + 1]))
+    return rects
+
+
+def wall(m, w, holes, out_hidden=False):
+    a0, a1 = (w["x0"], w["x1"]) if w["axis"] == "x" else (w["d0"], w["d1"])
+    y0, y1 = w["y0"], w["y1"]
+    lo, hi = w["at"] - w["thick"] / 2, w["at"] + w["thick"] / 2
+    along_x = w["axis"] == "x"
+    P = (lambda a, y, t: (a, y, -t)) if along_x else (lambda a, y, t: (t, y, -a))
     s_lo, s_hi = (0.0 if w["out"] < 0 else 1.0), (0.0 if w["out"] > 0 else 1.0)
     r = X if along_x else (0, 0, -1)
-    for u0, u1, b, t in rects:
+    for u0, u1, b, t in pieces(w, holes):
         face_lo = [P(u0, t, lo), P(u0, b, lo), P(u1, b, lo), P(u1, t, lo)]
         face_hi = [P(u1, t, hi), P(u1, b, hi), P(u0, b, hi), P(u0, t, hi)]
         if along_x:                                      # the low side looks at the street
@@ -129,8 +136,8 @@ def wall(m, w, holes, y1=None, out_hidden=False):
         top = [P(o["u0"], t, lo), P(o["u0"], t, hi), P(o["u1"], t, hi), P(o["u1"], t, lo)]
         sill = [P(o["u0"], b, lo), P(o["u1"], b, lo), P(o["u1"], b, hi), P(o["u0"], b, hi)]
         if along_x:
-            m.poly(w["mat"], side_l[::-1], mul(Z, -1), Y, k)
-            m.poly(w["mat"], side_r[::-1], Z, Y, k)
+            m.poly(w["mat"], side_l, mul(Z, -1), Y, k)
+            m.poly(w["mat"], side_r, Z, Y, k)
             m.poly(w["mat"], top, X, Z, 1.0)
             m.poly(w["mat"], sill, X, (0, 0, -1), k)
         else:
@@ -163,7 +170,7 @@ def opening(m, p, w, o, old):
             for k in range(n):
                 u = u0 + 0.03 + k * 0.05 if side == 0 else u1 - 0.03 - k * 0.05
                 b("teak_door", u - 0.018, u + 0.018, y0 + 0.02, y1 - 0.03, *sorted((face - into * 0.17, face + into * 0.2)), grain="y", s=0.5)
-        b("painted_steel", u0, u1, y0 + 0.001, y0 + 0.012, face + into * 0.0 - 0.02, face + 0.02)
+        b("painted_steel", u0, u1, y0 + 0.001, y0 + 0.012, face - 0.02, face + 0.02)
         return
     wood = "teak_door"
     b(wood, u0, u0 + f, y0, y1, t0, t1, "y")
@@ -325,19 +332,8 @@ def balcony(m, p, u, fl, out, back, old):
         guard(m, x, face + s * 0.03, x, e, y, s=0.2, ends=False)
 
 
-def steps_outside(m, p, x, w, back):
-    """Stone steps up to a door. They never stand further than 1.1 m in the street."""
-    high = -street_at(p, x)
-    n = max(1, ceil(high / 0.19))
-    g = min(0.29, 1.1 / max(1, n - 1))
-    for k in range(1, n):
-        y = -high + k * high / n
-        far = g * (n - k)
-        d = (p["d"], p["d"] + far) if back else (-far, 0.0)
-        m.box("grindstone", x - w / 2, x + w / 2, y - high / n - (0.3 if k == 1 else 0.0), y, *d, shelter=0.0)
-
-
 def draw(b):
+    from blocks import outside_steps
     m = Mesh()
     p, h, f, r, inp = b["plot"], b["plan"], b["frame"], b["roof"], b["input"]
     m.dice = Dice(inp["number"] + 1000)
@@ -366,7 +362,9 @@ def draw(b):
         m.box("slab", x0, x1, low, -0.03, d0, d1, shelter=0.0)
     for d in h["doors"]:
         if d["b"] in ("street", "back", "yard"):
-            steps_outside(m, p, d["mid"], min(d["w"] + 0.4, 1.8), d["b"] != "street")
+            x, half, treads, _ = outside_steps(p, d)     # they never stand further than 1.1 m in the street
+            for y0, y1, d0, d1 in treads:
+                m.box("grindstone", x - half, x + half, y0, y1, d0, d1, shelter=0.0)
     # lines that a mason draws round a house: one at each floor, a stronger one at the top
     for k in range(1, n + 1):
         y, o = k * H, 0.045 if k < n else 0.08
@@ -440,6 +438,7 @@ def _flat(m, p, h, f, r, top):
             wall(m, w, [door] if has else [])
             if has:
                 opening(m, p, w, door, False)
+                m.box("patched_concrete", *((w["x0"] - 0.02, w["x0"] + 0.32) if c["door_left"] else (w["x1"] - 0.32, w["x1"] + 0.02)), top - 0.05, line(a) + 0.01, door["u0"], door["u1"], shelter=0.5)
         for at, out in ((c["d0"] + th / 2, -1), (c["d1"] - th / 2, 1)):
             wall(m, dict(axis="x", x0=c["x0"] + th, x1=c["x1"] - th, y0=c["y0"] - 0.02, y1=c["y1"], at=at, thick=th, out=out, mat="brick"), [])
         m.box("patched_concrete", c["x0"] - 0.25, c["x1"] + 0.25, c["y1"], c["y1"] + 0.1, c["d0"] - 0.25, c["d1"] + 0.25, shelter=0.0)
@@ -459,7 +458,7 @@ def _tin(m, p, h, f, r, top):
     # the side walls go up past the tin, so that a fire next door stays next door
     for x0, x1, more, inner in [(0, t, 0.25, False), (W - t, W, 0.25, False)] + [(u["x0"] - t, u["x0"], -0.03, True) for u in h["units"][1:]]:
         for a, b in zip(peak, peak[1:]):
-            ya, yb = level(a) + more, level(b) + more
+            ya, yb = max(level(a) + more, top + 0.001), max(level(b) + more, top + 0.001)
             m.poly("brick", [(x0, yb, -b), (x0, top, -b), (x0, top, -a), (x0, ya, -a)], Z, Y, 1.0 if inner else 0.0)
             m.poly("brick", [(x1, ya, -a), (x1, top, -a), (x1, top, -b), (x1, yb, -b)], (0, 0, -1), Y, 1.0 if inner else 0.0)
             if not inner:

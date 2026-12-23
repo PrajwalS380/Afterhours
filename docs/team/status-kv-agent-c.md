@@ -8,6 +8,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-03 Reading marks | in review | `renders/K-03.webp`: Rukmini's house as 24 marks of all 12 kinds | The marks of the example house are placed by hand from chapter 46. No real house has been read yet |
 | K-04 Grey lane | in review, **waits for the Lead to walk it and sign the sizes** | `renders/K-04.webp`: 1,071 blocks, 169 marks of 12 kinds, 52 hiding places | Outlines: the houses are plain boxes, and several look alike. Nobody has played it yet, so nobody knows if it's fun |
 | K-05 First 9 surfaces | in review. **Open: photos to compare with, and the time on a phone** | `renders/K-05.webp`: 2 m, 30 cm, 3 cm, wet. 23 pictures of ours, 2.7 MB in all, none over 190 KB | Flaked paint has soft edges at 3 cm, where a real flake is sharp |
+| K-06 House maker | in review | `renders/K-06.webp`: Rukmini's house and four other houses, all from numbers. The real walker climbs all five | Too clean and too straight: every wall is bare brick, no plaster, dirt, pipes or wires. K-07 and K-08 add those |
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -26,6 +27,38 @@ for m in marks.near(player_position, 10.0, "spot"): # nearest first
 - That APK replaces the game on the phone until the next normal build is installed.
 - Open it and leave the phone alone for 10 minutes, not on the charger. At the end one dark page with numbers appears: take a screenshot and send it. The test also tries to save it as `kv_speed.png` in Pictures.
 - Buttons: Weak, Middle, Strong show one load for as long as you like. Full test starts again.
+
+## K-06: how to make a house
+```
+python3 tools/kv/house/make.py --out <folder> tools/kv/house/examples/rukmini.json     # N4.glb and N4.json
+python3 tools/kv/house/make.py --plan tools/kv/house/examples/rukmini.json             # only the plan, as text
+python3 tools/kv/house/test_house.py                                                   # a wrong house for every rule
+```
+```gdscript
+var house := KvHouse.read(folder + "/N4")     # shape, surfaces, marks
+house.stand([street_block])                    # what bodies and feet touch: true treads, KvRamps over them
+```
+- One number makes one house: the same number gives the same file, byte for byte.
+- A house that breaks a rule isn't made. The maker says which piece and why, with the numbers.
+- Every load must have a path to the ground, looked for from the foundation up. So two beams can't hold each other in the air.
+- Of 600 plots with dice, 563 gave a house. The other 37 are too shallow for stairs, and it says so.
+
+| House | Triangles | File |
+|---|---|---|
+| N4 Rukmini | 9,606 | 0.9 MB |
+| T1 narrow, 3 floors | 8,764 | 0.9 MB |
+| T2 concrete frame, 4 floors, flat roof | 20,062 | 2.3 MB |
+| T3 row of three | 53,628 (17,900 each) | 5.2 MB |
+| T4 shed | 5,158 | 0.5 MB |
+
+- No made house is in the repo: files over 200 KB need a yes first, and they're made again in half a second.
+- Chapter 46 wants house files of 1 MB or less. T2 and T3 are above it, so big houses must be cut into pieces when the lane gets its real houses.
+- Old beam, teak door, patched concrete, painted steel and cast iron have stand-in surfaces until K-08.
+
+**Also in this ticket, asked for by the Lead**
+- Finding 28: an iron stair, 70 cm wide, from D'Souza's second-floor gallery up to the wing's roof, with a gate. Flat 3-B can now be reached on foot, and the test checks it.
+- Finding 33: a tin awning 2.2 m below the burnt wall's top, on the lane side.
+- The server's 19 clue places each have their own mark: `KvLaneMarks.PLACES`, `KvLaneMarks.place_id(i)`. A test reads the server's own list, so the two can't drift apart. Six marks were missing and are new.
 
 ## Chapter 52, the "not confirmed" lines
 Answered by the engine itself, in the phone renderer. It only confirms this once more on a real phone.

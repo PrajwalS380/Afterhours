@@ -237,30 +237,38 @@ def _reasons(inp, h, wishes):
     h["left_over"] = [w["use"] for w in wishes]
 
 
-def ways_out(h, start):
+def ways_out(h, start, net=None):
     """{way: doors} from one room. Stairs cost no door."""
     best, seen, todo = {}, {start: 0}, deque([start])
+    net = net or network(h)
+    while todo:
+        at = todo.popleft()
+        for y, cost in net.get(at, ()):
+            n = seen[at] + cost
+            if y in OUT:
+                best[y] = min(best.get(y, 99), n)
+            elif n < seen.get(y, 99):
+                seen[y] = n
+                todo.appendleft(y) if cost == 0 else todo.append(y)
+    return best
+
+
+def network(h):
     edges = [(d["a"], d["b"], 1) for d in h["doors"]]
     halls = sorted((r["unit"], r["floor"], r["id"]) for r in h["rooms"] if r["place"] == "hall")
     for a, b in zip(halls, halls[1:]):
         if a[0] == b[0]:
             edges.append((a[2], b[2], 0))
-    while todo:
-        at = todo.popleft()
-        for a, b, cost in edges:
-            for x, y in ((a, b), (b, a)):
-                if x != at or x in OUT:
-                    continue
-                n = seen[at] + cost
-                if y in OUT:
-                    best[y] = min(best.get(y, 99), n)
-                elif n < seen.get(y, 99):
-                    seen[y] = n
-                    todo.appendleft(y) if cost == 0 else todo.append(y)
-    return best
+    net = {}
+    for a, b, cost in edges:
+        net.setdefault(a, []).append((b, cost))
+        if b not in OUT:
+            net.setdefault(b, []).append((a, cost))
+    return net
 
 
 def check_plan(h):
+    net = network(h)
     for r in h["rooms"]:
         w, d = r["x1"] - r["x0"], r["d1"] - r["d0"]
         if not r["service"]:
@@ -268,7 +276,7 @@ def check_plan(h):
             refuse(min(w, d) >= ROOM_WIDE - 0.01, "room %s is %.2f m wide. It needs 2.4", r["id"], min(w, d))
         refuse(any(r["id"] in (d["a"], d["b"]) for d in h["doors"]), "room %s has no door", r["id"])
         refuse(r["use"] and r["why"], "room %s has no reason", r["id"])
-        near = [k for k, n in ways_out(h, r["id"]).items() if n <= 3]
+        near = [k for k, n in ways_out(h, r["id"], net).items() if n <= 3]
         refuse(len(near) >= 2, "from room %s only %d way out is reached by 3 doors", r["id"], len(near))
     for a in h["rooms"]:
         for b in h["rooms"]:

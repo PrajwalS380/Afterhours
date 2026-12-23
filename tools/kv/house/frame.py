@@ -2,7 +2,7 @@
 from math import ceil
 
 from common import inside, refuse, solid, up_to
-from plan import BRICK, HALF, street_at
+from plan import BRICK, HALF, STAIR, steps_of, street_at
 
 TIMBER, CONCRETE = 20.0, 15.0           # a beam is at least span ÷ this deep
 FAR = 4.6                                # a joist never spans more: a beam goes under it
@@ -73,6 +73,11 @@ def zones(p, u, roof=False):
             out.append(("side", s0, s1, u["c0"], u["c1"], "x" if u["kind"] and s1 - s0 < u["core"] else "d"))
         if u["kind"]:
             out.append(("entry", *u["hall"], u["c0"], u["c0"] + u["entry"], "x"))
+            n = steps_of(p["storey"])[0]
+            if n % 2:                                    # the second flight has one step less: the floor comes to meet it
+                h0, h1 = u["hall"]
+                a = (h1 - STAIR, h1) if u["left"] else (h0, h0 + STAIR)
+                out.append(("lip", *a, u["c0"] + u["entry"], u["c0"] + u["entry"] + u["going"], "x"))
     else:
         h0, h1 = u["hall"]
         end = u["c0"] + run_end(p, u)
@@ -84,7 +89,6 @@ def zones(p, u, roof=False):
 
 
 def run_end(p, u):
-    from plan import steps_of
     return u["entry"] + (steps_of(p["storey"])[0] - 1) * u["going"]
 
 
@@ -96,6 +100,13 @@ def _floor(p, f, u, fl, name, x0, x1, d0, d1, way):
     lo, hi = (x0, x1) if way == "x" else (d0, d1)
     a0, a1 = (d0, d1) if way == "x" else (x0, x1)              # across the joists
     span = hi - lo
+    if name == "lip":                                          # carried by a beam across the hall
+        h0, h1 = u["hall"]
+        depth = max(0.1, up_to((h1 - h0) / (CONCRETE if conc else TIMBER), 0.025))
+        add(solid("beam", id_ + "/trimmer", "concrete" if conc else "timber", h0 - 0.09, h1 + 0.09, y - BOARD - depth, y - BOARD, d1 - 0.07, d1 - 0.005, along="x", span=h1 - h0, floor=fl))
+        add(solid("slab" if conc else "boards", id_, "concrete" if conc else "boards", x0, x1, y - BOARD, y, d0, d1, way="x", floor=fl))
+        f["floors"].append(dict(id=id_, unit=u["i"], floor=fl, name=name, x0=x0, x1=x1, d0=d0, d1=d1, y=y))
+        return
     if name == "beside":                                       # one side of this strip hangs on a long beam beside the stairs
         depth = up_to((u["core"] + 0.2) / (CONCRETE if conc else TIMBER), 0.025)
         bx = x0 - 0.1 if u["left"] else x1
@@ -167,8 +178,6 @@ def _posts(p, h, f, ground):
 
 def check_frame(p, f):
     ground = min(street_at(p, 0), street_at(p, p["w"])) - 0.4
-    carry = [s for s in f["solids"] if s["kind"] in ("wall", "post", "beam")]
-    hold = lambda me, x, y, d: any(s is not me and s.get("role") != "partition" and inside(s, x, y, d) for s in carry)
     for s in f["solids"]:
         k = s["kind"]
         if k == "wall":
@@ -178,22 +187,9 @@ def check_frame(p, f):
             div = CONCRETE if s["mat"] == "concrete" else TIMBER
             dep = s["y1"] - s["y0"]
             refuse(dep >= s["span"] / div - 0.002, "%s spans %.2f m and is %.0f mm deep. It needs %.0f", s["id"], s["span"], dep * 1000, s["span"] / div * 1000)
-        if k in ("wall", "post"):
-            if s["floor"] == 0:
-                refuse(s["y0"] <= ground + 0.01, "%s ends %.2f m above its foundation", s["id"], s["y0"] - ground)
-                continue
-            y = s["y0"] - 0.03
-            if s.get("role") == "partition":
-                ok = [any(q["kind"] in ("slab", "boards") and inside(q, x, y + 0.02, d) for q in f["solids"]) for x, d in _along(s)]
-            else:
-                ok = [hold(s, x, y, d) for x, d in _along(s)]
-            refuse(all(ok), "%s has no path to the ground: nothing carries it at %d of %d points", s["id"], ok.count(False), len(ok))
-        elif k in ("beam", "joist"):
-            ends = [(s["x0"] + 0.02, (s["d0"] + s["d1"]) / 2), (s["x1"] - 0.02, (s["d0"] + s["d1"]) / 2)] if s["along"] == "x" else \
-                   [((s["x0"] + s["x1"]) / 2, s["d0"] + 0.02), ((s["x0"] + s["x1"]) / 2, s["d1"] - 0.02)]
-            for x, d in ends:
-                y = (s["y0"] + s["y1"]) / 2
-                refuse(hold(s, x, y, d) or hold(s, x, s["y0"] - 0.01, d), "%s has no path to the ground: its end at x %.2f, d %.2f lies on nothing", s["id"], x, d)
+        if k in ("wall", "post") and s["floor"] == 0:
+            refuse(s["y0"] <= ground + 0.01, "%s ends %.2f m above its foundation", s["id"], s["y0"] - ground)
+    _down_to_the_ground(f)
     joists = {}
     for s in f["solids"]:
         if s["kind"] == "joist":
@@ -202,6 +198,51 @@ def check_frame(p, f):
         at = sorted(at)
         gap = max([b - a for a, b in zip(at, at[1:])] or [0])
         refuse(gap <= 0.405, "the joists of %s lie %.0f cm apart. Allowed is 40", g, gap * 100)
+
+
+def _down_to_the_ground(f):
+    """Starts at the foundation and works up: a piece stands when pieces that already stand hold it at every point.
+    So two beams can't hold each other in the air."""
+    stands, todo = [], []
+    for s in f["solids"]:
+        if s["kind"] in ("wall", "post") and s["floor"] == 0 and s.get("role") != "partition":
+            stands.append(s)
+        elif s["kind"] in ("wall", "post", "beam", "joist") and s["floor"] > 0:
+            todo.append((s, _needs(s)))
+    decks = [s for s in f["solids"] if s["kind"] in ("slab", "boards")]
+    held = lambda ways: any(any(inside(q, *at) for q in stands) for at in ways)
+
+    def squares(list_):
+        out = {}
+        for q in list_:
+            for i in range(int(q["x0"] - 0.1), int(q["x1"] + 0.1) + 1):
+                for j in range(int(q["d0"] - 0.1), int(q["d1"] + 0.1) + 1):
+                    out.setdefault((i, j), []).append(q)
+        return out
+    todo = [(s, [ways for ways in need if not held(ways)]) for s, need in todo if not (s.get("role") == "partition" and all(any(inside(q, *w[0]) for q in decks) for w in need))]
+    new = [s for s, need in todo if not need]
+    todo = [(s, need) for s, need in todo if need]
+    while new:                                           # only what's new can hold something new
+        fresh = [s for s in new if s["kind"] != "joist" and s.get("role") != "partition"]
+        at_ = squares(fresh)
+        new, rest = [], []
+        for s, need in todo:
+            need = [ways for ways in need if not any(inside(q, *at) for at in ways for q in at_.get((int(at[0]), int(at[2])), ()))]
+            (rest if need else new).append((s, need))
+        todo, new = rest, [s for s, _ in new]
+    if todo:
+        s, need = todo[0]
+        refuse(False, "%s has no path to the ground: nothing carries it at x %.2f, d %.2f", s["id"], need[0][0][0], need[0][0][2])
+
+
+def _needs(s):
+    """Points that must be held. Each is a list of ways: a beam's end may lie in something or on it."""
+    if s["kind"] in ("wall", "post"):
+        y = s["y0"] - (0.01 if s.get("role") == "partition" else 0.03)
+        return [[(x, y, d)] for x, d in _along(s)]
+    x, d, y = (s["x0"] + s["x1"]) / 2, (s["d0"] + s["d1"]) / 2, (s["y0"] + s["y1"]) / 2
+    ends = [(s["x0"] + 0.02, d), (s["x1"] - 0.02, d)] if s["along"] == "x" else [(x, s["d0"] + 0.02), (x, s["d1"] - 0.02)]
+    return [[(a, y, b), (a, s["y0"] - 0.01, b)] for a, b in ends]
 
 
 def _along(s):
