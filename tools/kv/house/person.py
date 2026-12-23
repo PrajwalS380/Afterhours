@@ -186,7 +186,7 @@ class Room:
                 if side:
                     u, half = l["at"][0] if side[0] == "d" else l["at"][2], 0.68 if l["what"] == "tube" else 0.15
                     self.walls[side].append((u - half, u + half, 2.2, 2.75))
-        self.open = self.ground()[1]                         # so many doors can be reached before anything stands here
+        self.open = self.ground(where=False)[1]                         # so many doors can be reached before anything stands here
         import blocks
         way = [q for q in blocks.walk(b)]
         for a, c in zip(way, way[1:]):                       # the way from the street up to the roof stays free
@@ -221,31 +221,38 @@ class Room:
             return False
         return not any(q[0] < t[1] - 1e-6 and q[1] > t[0] + 1e-6 and q[2] < t[3] - 1e-6 and q[3] > t[2] + 1e-6 for l in (self.taken, self.solid, more) for t in l)
 
-    def ground(self, body=0.2, enough=99):
+    def ground(self, body=0.2, enough=99, where=True):
         """The squares on which somebody can stand, from the first door on, and how many doors that reaches. Stops at `enough`."""
-        r, G = self.r, self.G
-        shut = bytearray(self.nx * self.nd)
+        r, G, n = self.r, self.G, self.nd + 1             # one more row and column that are shut: so nobody walks over the rim
+        shut = bytearray(n * (self.nx + 1))
+        shut[self.nd::n] = b"\1" * (self.nx + 1)
+        shut[n * self.nx:] = b"\1" * n
         for t in (*self.taken, *self.solid):
-            for i in range(max(0, int((t[0] - body - r["x0"]) / G + 0.5)), min(self.nx, int((t[1] + body - r["x0"]) / G + 0.5))):
-                for j in range(max(0, int((t[2] - body - r["d0"]) / G + 0.5)), min(self.nd, int((t[3] + body - r["d0"]) / G + 0.5))):
-                    shut[i * self.nd + j] = 1
-        cell = lambda q: (min(self.nx - 1, max(0, int((q[0] - r["x0"]) / G))), min(self.nd - 1, max(0, int((q[1] - r["d0"]) / G))))
+            j0, j1 = max(0, int((t[2] - body - r["d0"]) / G + 0.5)), min(self.nd, int((t[3] + body - r["d0"]) / G + 0.5))
+            if j1 > j0:
+                full = b"\1" * (j1 - j0)
+                for i in range(max(0, int((t[0] - body - r["x0"]) / G + 0.5)), min(self.nx, int((t[1] + body - r["x0"]) / G + 0.5))):
+                    shut[i * n + j0:i * n + j1] = full
+        cell = lambda q: min(self.nx - 1, max(0, int((q[0] - r["x0"]) / G))) * n + min(self.nd - 1, max(0, int((q[1] - r["d0"]) / G)))
         if not self.doors:
             return set(), 0
-        todo = [cell(self.doors[0])]
-        seen = set(todo) if not shut[todo[0][0] * self.nd + todo[0][1]] else set()
-        todo = list(seen)
-        ends = {cell(q) for q in self.doors}
-        enough = enough if len(ends) == len(self.doors) else 99
-        met = len(ends & seen)
+        at = [cell(q) for q in self.doors]
+        ends = set(at)
+        enough = enough if len(ends) == len(at) else 99
+        todo = [at[0]] if not shut[at[0]] else []
+        seen = list(todo)
+        for c in todo:
+            shut[c] = 2
+        met = len(todo)
         while todo and met < enough:
-            i, j = todo.pop()
-            for c in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
-                if 0 <= c[0] < self.nx and 0 <= c[1] < self.nd and c not in seen and not shut[c[0] * self.nd + c[1]]:
-                    seen.add(c)
+            k = todo.pop()
+            for c in (k + n, k - n, k + 1, k - 1):        # before the first row and column come the shut ones, from behind
+                if not shut[c]:
+                    shut[c] = 2
+                    seen.append(c)
                     todo.append(c)
                     met += c in ends
-        return seen, sum(cell(q) in seen for q in self.doors)
+        return {divmod(c, n) for c in seen} if where else None, sum(shut[c] == 2 for c in at)
 
     def where(self, side, u, z):
         """A point on the floor: u along that wall, z away from it."""
@@ -308,7 +315,7 @@ class Life:
                     near = [k for k in room.taken + room.solid if not (k[0] <= m["at"][0] <= k[1] + 0.02 and k[2] - 0.02 <= -m["at"][2] <= k[3] + 0.02)]
                     if not any(rect[0] < k[1] and rect[1] > k[0] and rect[2] < k[3] and rect[3] > k[2] for k in room.kept[:len(room.doors)] + near):
                         room.taken.append(rect)
-                        if room.ground(enough=room.open)[1] >= room.open:
+                        if room.ground(enough=room.open, where=False)[1] >= room.open:
                             return self.put(what, s, room, spot, m["turn"], of, why)
                         room.taken.pop()
                     return None
@@ -341,7 +348,7 @@ class Life:
         found.sort(key=lambda q: q[0])
         for _, rect, at, angle in found[:14]:
             room.taken.append(rect)
-            if room.ground(enough=room.open)[1] >= room.open:
+            if room.ground(enough=room.open, where=False)[1] >= room.open:
                 return self.put(what, s, room, at, angle, of, why)
             room.taken.pop()
         return None
@@ -355,6 +362,7 @@ class Life:
             s = self.make(what, dict(o, y=o.get("y", 1.5)))
             lo, hi = s.size()
         down = 1.05 if what == "hooks" and o.get("hang") else 0.0
+        stands = [(t["high"], t["rect"]) for t in self.things if t["room"] == r["id"] and t["kind"] == "furniture"]
         for side in ("x0", "x1", "d0", "d1"):
             a, c = (r["d0"], r["d1"]) if side[0] == "x" else (r["x0"], r["x1"])
             u = a + w / 2 + 0.05
@@ -363,12 +371,9 @@ class Life:
                 clear = not any(u - w / 2 < q[1] and u + w / 2 > q[0] and y1 > q[2] and y0 < q[3] for q in room.walls[side])
                 if clear:
                     rect = _rect(side, room, u, w, 0.0, max(0.1, hi[2]))
-                    for t in self.things:                 # not behind something tall
-                        if t["room"] == r["id"] and t["kind"] == "furniture":
-                            k = t["rect"]
-                            if t["high"] > y0 - 0.02 and rect[0] < k[1] and rect[1] > k[0] and rect[2] < k[3] and rect[3] > k[2]:
-                                clear = False
-                    if any(rect[0] < k[1] and rect[1] > k[0] and rect[2] < k[3] and rect[3] > k[2] for k in room.solid):
+                    if any(high > y0 - 0.02 and rect[0] < k[1] and rect[1] > k[0] and rect[2] < k[3] and rect[3] > k[2] for high, k in stands):
+                        clear = False                     # not behind something tall
+                    elif any(rect[0] < k[1] and rect[1] > k[0] and rect[2] < k[3] and rect[3] > k[2] for k in room.solid):
                         clear = False
                 if clear:
                     found.append((self.dice.roll() + (0.3 if side == "d0" else 0.0), side, u, y0, y1))
@@ -491,6 +496,15 @@ def person(inp, b):
         if r["use"] not in of_room:
             owner[r["id"]] = people[k % len(people)]
     by = lambda what: [r for r in rooms if job(r) == what]
+    # where the people of the story stand tonight: nothing is put down there, and the thing beside it stays in reach
+    for x, z in inp.get("stands_there", ()):
+        for q in L.rooms.values():
+            if q.r["floor"] == 0 and q.r["x0"] < x < q.r["x1"] and q.r["d0"] < z < q.r["d1"]:
+                q.solid.append((x - 0.25, x + 0.25, z - 0.25, z + 0.25))
+    for use, list_ in inp.get("also", {}).items():       # what the story asks for stands first
+        for r in rooms:
+            if r["use"] == use:
+                refuse(L.furnish([(w, o) for w, o in list_], L.rooms[r["id"]], first["id"], "work"), "no room for what the story asks for in the %s", use)
     # 1. the work
     works = by("work") or by("store")[:1] or sleepers[:1]
     for k, r in enumerate(works):
@@ -659,7 +673,7 @@ def check_person(inp, b, life):
         refuse(t["of"] in names, "the %s belongs to nobody", t["what"])
         refuse(t["why"] in ORDER, "nobody knows why the %s is here", t["what"])
     for room in life["rooms"].values():
-        _, ok = room.ground()
+        _, ok = room.ground(where=False)
         room.reach = around(room, life)
         if job(room.r) != "hall":
             refuse(ok >= room.open, "furniture stands in the way in %s", room.r["use"])

@@ -44,7 +44,7 @@ def _flat(inp, p, h, f):
     for k in range(n):
         r["spouts"].append(dict(x=p["w"] * (k + 0.5) / n + 0.35, d=p["d"], y=y + 0.03, out=0.35))
     for u in h["units"]:
-        if g and (not u["kind"] or r["gable"]["x0"] - 0.1 < sum(u["hall"]) / 2 < r["gable"]["x1"] + 0.1):
+        if p["sealed"] or g and (not u["kind"] or r["gable"]["x0"] - 0.1 < sum(u["hall"]) / 2 < r["gable"]["x1"] + 0.1):
             continue                                     # below the tiles: no way out onto the roof
         if u["kind"]:
             h0, h1 = u["hall"]

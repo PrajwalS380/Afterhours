@@ -39,7 +39,7 @@ def build(inp):
     h = (own or pass1).plan(inp, p)
     f = (own or pass3).frame(inp, p, h)
     pass3.check_frame(p, f)
-    s = own.stairs(p, h) if own else pass4.stairs(p, h, pass6.is_flat(inp, p))
+    s = own.stairs(p, h) if own else pass4.stairs(p, h, pass6.is_flat(inp, p) and not p["sealed"])
     pass4.check_stairs(p, f, s)
     o = pass5.openings(inp, p, h, f)
     pass5.check_openings(p, h, f, o)
@@ -88,9 +88,22 @@ def size(b):
                 cut=round(cut + 0.45 * (1 if u["left"] else -1), 3), **({"hide": b["own"].HIDE} if b.get("own") and b["own"].HIDE else {}))
 
 
+def _stand(b, r):
+    """[x, z] of the free place nearest to the middle of a room, where a wide body stands too."""
+    room = b["person"]["rooms"].get(r["id"])
+    x, d = (r["x0"] + r["x1"]) / 2, (r["d0"] + r["d1"]) / 2
+    if r["place"] == "hall":                             # before the first step, not in the middle of the stairs
+        u = b["plan"]["units"][r["unit"]]
+        return [round((r["x0"] + 0.45) if u["left"] else (r["x1"] - 0.45), 3), round(-r["d0"] - 0.42, 3)]
+    free = room.ground(0.3)[0] if room is not None and hasattr(room, "ground") else ()
+    if free:
+        x, d = min(((r["x0"] + (i + 0.5) * room.G, r["d0"] + (j + 0.5) * room.G) for i, j in free), key=lambda q: ((q[0] - x) ** 2 + (q[1] - d) ** 2, q))
+    return [round(x, 3), round(-d, 3)]
+
+
 def rooms(b):
     """Where each room lies, in the house's own metres."""
-    return [dict(id=r["id"], use=r["use"], why=r["why"], x=[round(r["x0"], 3), round(r["x1"], 3)], z=[round(-r["d1"], 3), round(-r["d0"], 3)], y=round(r["floor"] * b["plot"]["storey"], 3)) for r in b["plan"]["rooms"]]
+    return [dict(id=r["id"], use=r["use"], why=r["why"], x=[round(r["x0"], 3), round(r["x1"], 3)], z=[round(-r["d1"], 3), round(-r["d0"], 3)], y=round(r["floor"] * b["plot"]["storey"], 3), stand=_stand(b, r)) for r in b["plan"]["rooms"]]
 
 
 def people_told(b):

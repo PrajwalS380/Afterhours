@@ -126,6 +126,7 @@ def spots(b):
                 return
         got.append(dict(what=what, at=at, way=way, size=size, by=by, s=s, where=where, room=room, **{"with": open_}))
 
+    _asked(b, spot, got)
     if b["input"].get("enter", True):
         for s in b["stairs"][:1]:                 # under step 4
             t = s["steps"][3]
@@ -175,6 +176,23 @@ def spots(b):
         if q["at"][1] - street_at(p, q["at"][0]) <= 1.77:
             got.append(dict(what="furniture", at=(q["at"][0], q["at"][1] - 0.19, -0.06), way=(0, 0, -1), size=(0.12, 0.03, 0.06), by=all_, s=2.0, where="on top of the meter's pipe", room="street", **{"with": "hand"}))
     return got
+
+
+def _asked(b, spot, got):
+    """The places that a story has already named come first and in its order, so spot 1 of this house is always the same one.
+    [kind, thing, which of them (-1 the last), room's use, height on it, out of it, size, opens with], or for a place without a thing
+    [kind, "", 0, "roof", height, [x, d], size, opens with]."""
+    life = b["person"]
+    for what, thing, k, use, up, out, size, open_ in b["input"].get("asked", ()):
+        n = len(got)
+        if not thing:
+            got.append(dict(what=what, at=(out[0], b["plot"]["storeys"] * b["plot"]["storey"] + up, out[1]), way=(0, 1, 0), size=tuple(size), by=[life["people"][0]["id"]], s=4.0, where="up on the roof", room=None, **{"with": open_}))
+        else:
+            all_ = [t for t in life["things"] if t["what"] == thing and life["rooms"][t["room"]].r["use"] == use]
+            for t in [all_[k]] if -len(all_) <= k < len(all_) else []:
+                at, way = _front(t, out, up)
+                spot(what, at, way, tuple(size), open_, [t["of"]], 4.0, "asked for: %s %d in the %s" % (thing, k, use), t["room"])
+        refuse(len(got) == n + 1, "the story hides something in %s %d of the %s, and nobody finds it there", thing or "a place", k, use)
 
 
 def check_marks(b, list_):

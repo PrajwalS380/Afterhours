@@ -68,6 +68,8 @@ def zones(p, u, roof=False):
     if u["back"]:
         out.append(("back", u["x0"], u["x1"], u["b0"], u["b1"], "d"))
     s0, s1 = u["side"]
+    if roof and p["sealed"] and u["kind"]:
+        return out + [("side", s0, s1, u["c0"], u["c1"], "d"), ("hall", *u["hall"], u["c0"], u["c1"], "x")]
     if u["kind"] == "turning" or not u["kind"]:
         if s1 - s0 > 0.3:
             out.append(("side", s0, s1, u["c0"], u["c1"], "x" if u["kind"] and s1 - s0 < u["core"] else "d"))

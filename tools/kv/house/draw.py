@@ -397,10 +397,10 @@ def _hood(m, w, o, old, b, along_x, outer, face):
         b("patched_concrete", u0 - 0.2, u1 + 0.2, y1 + l["high"], y1 + l["high"] + 0.075, a, c, None, 0.0)
 
 
-def tin_plane(m, us, top, low, along_x, out, lift=0.0, mat="tin", rise=0.0, wave=(0.076, 0.009, 4)):
+def tin_plane(m, us, top, low, along_x, out, lift=0.0, mat="tin", rise=0.0, wave=(0.076, 0.009, 4), flat=False):
     """A sheet with real waves, from top (t, y) down to low. Its picture carries the light on the waves, its shape the edge."""
     step_ = wave[0] / wave[2]
-    n = max(4, round((us[1] - us[0]) / step_)) if not m.detail else 1
+    n = max(4, round((us[1] - us[0]) / step_)) if not m.detail and not flat else 1
     m.element += 1
     pt = (lambda u, y, t: (u, y, -t)) if along_x else (lambda u, y, t: (t, y, -u))
     down = unit((0, low[1] - top[1], -(low[0] - top[0])) if along_x else (low[0] - top[0], low[1] - top[1], 0))
@@ -412,7 +412,7 @@ def tin_plane(m, us, top, low, along_x, out, lift=0.0, mat="tin", rise=0.0, wave
     at = len(vs)
     for k in range(n + 1):
         u = us[0] + (us[1] - us[0]) * k / n
-        w = wave[1] * cos(2 * pi * u / wave[0]) if not m.detail else 0.0
+        w = wave[1] * cos(2 * pi * u / wave[0]) if not m.detail and not flat else 0.0
         for t, y, l in ((*top, 0.0), (*low, lift)):
             q = add(pt(u, y, t), mul(normal, w + l + rise))
             vs.append((q, normal, right, (u, -dot(q, mul(down, -1))), 0.0, 255, m.element))
@@ -768,7 +768,7 @@ def _tin(m, p, h, f, r, top):
                 pieces = [(a, b_)] if hd is None else [(a, hd - s * 0.42), (hd + s * 0.42, b_)]
                 for c, e in pieces:
                     if (e - c) * s > 0.02 and us[1] - us[0] > 0.05:
-                        tin_plane(m, us, (c, line(c)), (e, line(e)), True, s, lift=0.008)
+                        tin_plane(m, us, (c, line(c)), (e, line(e)), True, s, lift=0.008, flat=W > 9.0 and k < rows - 1)      # on a wide roof only the eaves show their waves against the sky
         for k in range(1, ceil(length / 1.1) + 1):       # battens that the sheets are nailed to
             d = q["d0"] + s * min(length - 0.08, k * 1.1 - 0.9)
             m.box("beam_adze", t, W - t, line(d) - 0.055, line(d) - 0.015, d - 0.03, d + 0.03, grain="x")
@@ -829,7 +829,14 @@ def glb(b):
     nodes = [("house", {**{k: ([(*v[:4], (*(int(c * 255 + 0.5) for c in (v[4] if isinstance(v[4], tuple) else (v[4], 0, 0))), v[5]), None) for v in vs], ix) for k, (vs, ix) in own.items()}, "sheet": little})]
     for name, detail in (("plain", versions.PLAIN), ("middle", versions.MIDDLE), ("far", versions.FAR)):
         n = b["plot"]["storeys"]
-        for k, part in enumerate(versions.version(b, detail)):
+        all_ = versions.version(b, detail)
+        for k in range(n, len(all_)):                    # a back with next to nothing on it isn't worth a drawing of its own
+            vs, ix = all_[k]
+            if 0 < len(ix) // 3 < 120 and all_[k - n][1]:
+                at = len(all_[k - n][0])
+                all_[k - n] = (all_[k - n][0] + vs, all_[k - n][1] + [at + q for q in ix])
+                all_[k] = ([], [])
+        for k, part in enumerate(all_):
             if part[1]:
                 nodes.append((name if name == "far" else "%s_%d%s" % (name, k % n, "_back" if k >= n else ""), {"sheet": part}))
     if "person" in b:

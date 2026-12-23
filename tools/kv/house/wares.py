@@ -79,7 +79,7 @@ def boat(s, o, d):
     """A fishing boat of four metres on two trestles. Its length runs away from the wall."""
     long, half = 4.2, 0.78
     hull, inside, bottom = o.get("hull", (36, 92, 112)), (150, 112, 70), o.get("bottom", (128, 48, 38))
-    n, up = 14, 0.26
+    n, up = 8, 0.26
     beam = lambda t: half * (1 - abs(2 * t - 0.92) ** 2.6 / 1.18) if t < 0.985 else 0.0
     keel = lambda t: up + 0.30 * max(0.0, t - 0.72) ** 2 * 10 + 0.05 * (1 - t)
     rim = lambda t: up + 0.52 + 0.22 * abs(2 * t - 0.85) ** 2
@@ -115,8 +115,8 @@ def boat(s, o, d):
     for z in (0.9, 2.7):                                 # trestles
         s.box(-0.62, 0.62, up - 0.13, up - 0.05, z - 0.05, z + 0.05, 0.004, "x")
         for x in (-0.5, 0.5):
-            s.rod([(x, up - 0.1, z), (x * 1.15, -0.05, z - 0.16)], 0.03, 4)
-            s.rod([(x, up - 0.1, z), (x * 1.15, -0.05, z + 0.16)], 0.03, 4)
+            s.rod([(x, up - 0.1, z), (x * 1.15, 0.025, z - 0.16)], 0.03, 4)
+            s.rod([(x, up - 0.1, z), (x * 1.15, 0.025, z + 0.16)], 0.03, 4)
 
 
 def engine(s, o, d):
@@ -141,6 +141,38 @@ def oars(s, o, d):
     for k, x in enumerate((-0.12, 0.1)):
         s.pen(DEAL, WOOD).rod([(x, -1.5, 0.05), (x + 0.03, 0.55, 0.04)], 0.02, 6)
         s.pen((222, 214, 190), PAINT, 0, 0.6).box(x - 0.055, x + 0.115, 0.5, 1.05, 0.03, 0.05, 0.006, "y")
+
+
+def drawers(s, o, d):
+    """Four rows of four tiny drawers. The eleventh sits a little crooked."""
+    w, h, deep = 0.72, 0.98, 0.34
+    s.pen(TEAK, WOOD).box(-w / 2, w / 2, 0.08, h, 0, deep, 0.006, "y")
+    for x in (-w / 2 + 0.03, w / 2 - 0.07):
+        s.box(x, x + 0.04, 0, 0.08, 0.03, deep - 0.02)
+    s.box(-w / 2 - 0.02, w / 2 + 0.02, h, h + 0.025, -0.0, deep + 0.02)
+    n = 0
+    for row in range(4):
+        for col in range(4):
+            n += 1
+            a, y = -w / 2 + 0.03 + col * 0.166, h - 0.05 - (row + 1) * 0.205
+            out = 0.022 if n == 11 else 0.008
+            s.pen((150, 104, 62) if n % 3 else (138, 92, 54), WOOD).box(a, a + 0.156, y, y + 0.19, deep - 0.01, deep + out, 0.004, "x")
+            s.pen(BRASS, METAL).box(a + 0.068, a + 0.088, y + 0.08, y + 0.1, deep + out - 0.004, deep + out + 0.014)
+    s.top(-w / 2 + 0.02, w / 2 - 0.02, h + 0.025, 0.02, deep, 0.6)
+
+
+def tarp(s, o, d):
+    """Something square under wet cloth, tied down."""
+    c = o.get("cloth", (52, 92, 132))
+    top = [(-0.42, 0.56, 0.14), (0.40, 0.62, 0.12), (0.43, 0.52, 0.74), (-0.40, 0.58, 0.76)]
+    foot = [(-0.62, 0.0, 0.0), (0.60, 0.0, -0.02), (0.63, 0.0, 0.92), (-0.60, 0.0, 0.95)]
+    s.pen(c, CLOTH, 0, 0.5).face(top[::-1])
+    for k in range(4):
+        a, b_, p, q = foot[k], foot[(k + 1) % 4], top[k], top[(k + 1) % 4]
+        m = lambda u, v, t: tuple(u[i] + (v[i] - u[i]) * t for i in range(3))
+        for t0, t1 in ((0.0, 0.5), (0.5, 1.0)):
+            s.pen(c if t0 else tuple(int(v * 0.88) for v in c), CLOTH, 0, 0.5).face([m(a, b_, t1), m(a, b_, t0), m(p, q, t0), m(p, q, t1)])
+    s.pen((190, 170, 120), CLOTH, 2).rod([(-0.63, 0.03, 0.4), (-0.43, 0.6, 0.42), (0.43, 0.6, 0.42), (0.64, 0.03, 0.4)], 0.009, 4)
 
 
 # --- goods ----------------------------------------------------------------------------------------------------------------
@@ -382,5 +414,5 @@ def sign(s, o, d):
 
 
 ON_WALL = ("garlands", "fish_rail", "telephone", "blackboard", "floats", "great_scale", "cloth_rack", "sign", "oars")
-FURNITURE = ("vat", "flower_bucket", "mill", "grille", "bench_long", "flour", "boat", "rope")
+FURNITURE = ("vat", "flower_bucket", "mill", "grille", "bench_long", "flour", "boat", "rope", "drawers", "tarp")
 SMALL = ("urn", "glasses", "valve_set", "horn", "typewriter", "violin", "engine")

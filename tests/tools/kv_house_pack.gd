@@ -18,6 +18,9 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+const CORNERS := 11000
+
+
 static func pack(from: String, to: String) -> Array:
 	DirAccess.make_dir_recursive_absolute(to)
 	var doc := GLTFDocument.new()
@@ -38,17 +41,17 @@ static func pack(from: String, to: String) -> Array:
 			if kb > largest[0]:
 				largest = [kb, piece[0]]
 	scene.free()
-	DirAccess.copy_absolute(from + ".json", to + "/house.json")
+	FileAccess.open(to + "/house.json", FileAccess.WRITE).store_string(JSON.stringify(JSON.parse_string(FileAccess.get_file_as_string(from + ".json")), "", false))
 	return [files, sum, "%d KB (%s)" % [largest[0], largest[1]]]
 
 
-## The finest version is cut into two files by its surfaces, so none is over 1 MB. "house" and "house~1" are drawn as one.
+## The finest version is cut into files by its surfaces, so none is over 200 KB. "house" and "house~1" are drawn as one.
 static func _pieces(mesh: ArrayMesh, n: String) -> Array:
 	var out := []
 	var im := ImporterMesh.new()
 	var corners := 0
 	for i in mesh.get_surface_count():
-		if corners > 30000:
+		if corners > 0 and corners + mesh.surface_get_array_len(i) > CORNERS:
 			out.append(im)
 			im = ImporterMesh.new()
 			corners = 0

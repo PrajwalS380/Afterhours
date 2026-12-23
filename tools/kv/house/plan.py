@@ -25,6 +25,7 @@ def plot(inp):
     p["over_street"] = p["up"] + (p["slope"] * p["w"] / 2 if inp.get("given") else 0.0)       # a given plot tells the height at its middle
     p["posts"] = [float(x) for x in inp.get("posts", ())]
     p["slip"], p["slip_lean"], p["roof"] = (float(v) for v in inp.get("slipway", (0.0, 0.0, 0.0)))
+    p["sealed"] = bool(inp.get("sealed"))                # a flat roof without a stair cabin: only ladders lead there
     p["floods"] = bool(inp.get("floods"))                # a slipway is meant to stand under water
     p["party"] = {s: dict(inp.get("neighbours", {}).get(s) or dict(height=0.0)) for s in ("left", "right")}
     return p
@@ -186,7 +187,7 @@ def _rooms(inp, p, h, u, f):
     s0, s1 = u["side"]
     if s1 - s0 >= ROOM_WIDE - 1e-6:
         length, wet = u["core"], 0.0
-        if not up and not u["back"] and length >= ROOM_WIDE + HALF + 1.2:
+        if not up and not u["back"] and length >= ROOM_WIDE + HALF + 1.2 and not inp.get("no_wash"):
             wet = min(2.2, max(1.2, length - HALF - 2.6))
         end = u["c1"] - (wet + HALF if wet else 0.0)
         side = room("side", s0, s1, u["c0"], end, "up" if up else "inside", (s1 - s0) * (end - u["c0"]) < ROOM_M2)

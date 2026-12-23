@@ -21,6 +21,7 @@ const THINGS := {
 	"burnt wall": ["brick", Color(0.34, 0.31, 0.30)], "burnt step": ["boards", Color(0.26, 0.24, 0.23)], "burnt landing": ["boards", Color(0.26, 0.24, 0.23)],
 	"godown front": ["brick", Color(0.75, 0.72, 0.70)], "godown": ["brick", Color(0.75, 0.72, 0.70)], "inner wall": ["lime_wash", Color(0.92, 0.88, 0.78)], "newer wall": ["lime_wash", Color(0.98, 0.97, 0.94)],
 	"yard wall": ["brick", Color(0.85, 0.82, 0.8)], "court wall": ["lime_wash", Color(0.80, 0.80, 0.76)], "chalk wall": ["blue_over_green", Color.WHITE], "harbour wall": ["slab", Color(0.6, 0.62, 0.6)],
+	"sill": ["boards", Color.WHITE], "sill step": ["grindstone", Color.WHITE], "furniture": ["boards", Color(0.7, 0.55, 0.42)], "drum": ["tin", Color(0.35, 0.5, 0.75)],
 	"harbour edge": ["grindstone", Color(0.7, 0.7, 0.7)], "rail north": ["kerb", Color.WHITE], "rail south": ["kerb", Color.WHITE],
 }
 const WALLS := {
@@ -29,7 +30,7 @@ const WALLS := {
 	"S1": ["tin", Color(0.70, 0.78, 0.80)], "S2": ["lime_wash", Color(0.90, 0.84, 0.62)], "S3": ["lime_wash", Color(0.93, 0.72, 0.74)], "S4": ["brick", Color(0.82, 0.70, 0.66)],
 	"S5": ["blue_over_green", Color(0.98, 0.92, 0.90)], "S6": ["lime_wash", Color(0.68, 0.84, 0.76)],
 }
-const OWN := ["front", "side", "back", "outer wall", "wing side", "wing back"]
+const OWN := ["wall", "parapet", "front", "side", "back", "outer wall", "wing side", "wing back"]
 
 var lane: KvLane
 var _mats := {}
@@ -62,6 +63,7 @@ func material(s: Array) -> ShaderMaterial:
 
 
 func rain(wet: float) -> void:
+	KvHouse.rain(wet)
 	for m: ShaderMaterial in _mats.values():
 		m.set_shader_parameter("wet", wet)
 

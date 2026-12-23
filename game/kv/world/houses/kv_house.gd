@@ -130,7 +130,7 @@ func look_from(eye: Vector3, small := -1.0, aim := Vector3.ZERO) -> void:
 			_fade(part, clampf((until - out) / minf(FADE, until * 0.4), 0.0, 1.0))
 			part.lod_bias = rule[3]
 	if parts.has("wear"):
-		(parts.wear as Node3D).visible = out < 25.0
+		(parts.wear as Node3D).visible = out < (14.0 if level == "weak" else 25.0)
 	if parts.has("outside"):
 		(parts.outside as Node3D).visible = out < ENDS[1]
 		_fade(parts.outside, clampf((ENDS[1] - out) / FADE, 0.0, 1.0))
@@ -210,7 +210,7 @@ func blocks(more: Array[KvLanePlan.Block] = []) -> KvLanePlan:
 	var p := KvLanePlan.new()
 	p.blocks.append_array(more)
 	for b: Array in told.blocks:
-		p.block(b[0], b[1], b[2], b[3], b[4], b[5], b[6], 0.0, b[7], b[7] == 0.0)
+		p.block(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[8] if b.size() > 8 else 0.0, b[7], b[7] == 0.0 and b.size() < 9)
 	return p
 
 

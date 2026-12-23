@@ -69,7 +69,7 @@ def blocks(b):
         if own["kind"] == "furniture" and own["what"] not in ("wall_shelf", "broom", "umbrella", "shoes", "stool", "chair"):
             q, y = own["rect"], own["at"][1]
             add("furniture", q[0], q[1], y, y + min(own["high"], 0.5 if own["what"] == "bed" else 9.0), q[2], q[3])
-    last = p["storeys"] - (0 if r["kind"] == "flat" else 1)
+    last = p["storeys"] - (0 if r["kind"] == "flat" and not p["sealed"] else 1)
     for u in h["units"]:
         for fl in range(1, p["storeys"]):
             y = fl * p["storey"]

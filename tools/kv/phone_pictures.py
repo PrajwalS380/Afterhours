@@ -13,11 +13,16 @@ ph = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ph)
 
 
+HALF = ("painted_steel", "patched_concrete")      # bars, boxes and sills: never more than a hand wide, so half the dots are enough (K-12)
+
+
 def settings(path):
     p = ph.import_params(path)
     name = os.path.basename(path)
     if p and ("_form" in name or name.startswith("grain_") or "_colour" in name or "_skin" in name):
         p["compress/high_quality"] = "true"      # walls and skin: the simple format makes pink spots in grey stone (measured, D-1713)
+    if p and name.startswith(HALF):
+        p["process/size_limit"] = "512"
     return p
 
 

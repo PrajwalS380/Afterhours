@@ -52,6 +52,39 @@ def inputs():
     return out
 
 
+def by_a_short_arm(b, x, y, d):
+    """Somebody of 1.45 m, standing free in the room before it, comes to this point. Furniture may keep them away."""
+    for r in b["plan"]["rooms"]:
+        floor = r["floor"] * b["plot"]["storey"]
+        if floor - 0.1 < y < floor + 2.9 and r["x0"] - 0.35 < x < r["x1"] + 0.35 and r["d0"] - 0.35 < d < r["d1"] + 0.35:
+            room = b["person"]["rooms"][r["id"]]
+            return any((r["x0"] + (i + 0.5) * room.G - x) ** 2 + (r["d0"] + (j + 0.5) * room.G - d) ** 2 <= 0.55 ** 2 for i, j in room.ground(0.17)[0])
+    return True
+
+
+def in_reach(b):
+    """In the lane both sides are neighbours, and behind a shut front nobody walks: marks that no hand comes to are left out."""
+    p, shut = b["plot"], b["frame"].get("shut")
+    # (what the story asks for stays, whatever happens: test_kv_lane sends somebody there)
+    h0, h1 = b["plan"]["units"][0]["hall"]
+    count, out = {}, []
+    for m in b["marks"]:
+        kind, (x, y, z), way = m["mark"]["kind"], m["at"], m["out"]
+        if shut and (y > 1.9 or -z > shut or -z > shut - 0.45 and kind != "door" or kind == "door" and -z > 0.3):
+            continue
+        if kind == "dry":                                    # the corners where you may sleep are the lane's own
+            continue
+        if kind == "hold" and (abs(way[0]) > 0.5 or way[2] < 0 and h0 < x < h1):      # over a neighbour's yard, or high above the stairs
+            continue
+        if not shut and (kind == "hold" and y > 3.0 or kind == "spot" and int(m["mark"]["id"].split("/")[2]) > len(b["input"].get("asked", ())) and m["mark"]["what"] != "under_floor") and not by_a_short_arm(b, x, y, -z):
+            continue
+        if kind == "way" and m["mark"]["what"] == "roof" and b["roof"]["kind"] == "tin":      # a hatch for a man with a ladder
+            continue
+        count[kind] = count.get(kind, 0) + 1
+        out.append(dict(m, mark=dict(m["mark"], id="%s/%s/%d" % (b["input"]["id"], kind, count[kind]))))
+    return out
+
+
 def one(job):
     inp, out = job
     t, why = time.time(), {}
@@ -61,6 +94,7 @@ def one(job):
         except make.Refused as e:
             why[str(e)] = why.get(str(e), 0) + 1
             continue
+        b["marks"] = in_reach(b)
         blob, told = draw.glb(b)
         (out / (inp["id"] + ".glb")).write_bytes(blob)
         make.write_told(b, blocks, out / (inp["id"] + ".json"))

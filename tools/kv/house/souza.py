@@ -200,7 +200,7 @@ def draw(m, b):
     for d in (-0.28, 0.9, 2.0, 3.1, 4.0):
         m.box("beam_adze", 0.02, W - 0.02, line(d) - 0.05, line(d) - 0.012, d - 0.03, d + 0.03, grain="x")
     for a, z in ((4.1, 1.8), (1.95, -0.35)):
-        tin_plane(m, (-0.08, W + 0.08), (a, line(a)), (z, line(z)), True, -1, lift=0.008)
+        tin_plane(m, (-0.08, W + 0.08), (a, line(a)), (z, line(z)), True, -1, lift=0.008, flat=a > 3.0)
     # the wing's roof: rusty sheets on boards, a low edge round it where nobody jumps
     y1, y2, x2 = wing_top(W), wing_top(WING), WING - 0.12
     tin_plane(m, (BACK, DEEP + 0.12), (W, y1), (x2, wing_top(x2)), False, -1, mat="rusted_tin")
