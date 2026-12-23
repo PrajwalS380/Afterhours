@@ -63,6 +63,7 @@ func build(h: HeistLayout, with_nav := true, lights := true) -> bool:
 		furniture[r] = HeistRooms.plan(self, r)
 		HeistRooms.add_solids(_batch, furniture[r])
 	_batch.finish()
+	NightKit.roofs(self, roofs())
 	if _dressed():
 		for r in cells:
 			HeistRooms.dress(self, r, furniture[r])
@@ -311,6 +312,15 @@ func room_center(r: int) -> Vector3:
 ## The room a point is in, or -1 outside.
 func room_at(p: Vector3) -> int:
 	return _owner.get(Vector2i(floori(p.x / CELL), floori(p.z / CELL)), -1)
+
+
+## Every room with a roof, for the rain. A yard or a deck has the sky over it (D-1593).
+func roofs() -> Array:
+	var out := []
+	for r in cells:
+		if not HeistRooms.is_open(layout.rooms[r]):
+			out.append({"c": room_center(r), "w": cells[r].size.x * CELL, "d": cells[r].size.y * CELL, "top": WALL_H + 0.3})
+	return out
 
 
 func is_indoors(p: Vector3) -> bool:

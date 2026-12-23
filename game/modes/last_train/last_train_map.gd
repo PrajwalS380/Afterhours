@@ -46,6 +46,7 @@ var _stops: Array = []                ## [dist of the stop, side, name] for each
 
 
 func build() -> void:
+	NightKit.roofs(self, [{"c": Vector3.ZERO, "w": C.train_half() * 2.0, "d": C.WIDTH, "top": C.ROOF_Y + 0.1}])
 	_static = StaticBody3D.new()
 	_static.name = "Train"
 	add_child(_static)
@@ -532,11 +533,7 @@ func _environment() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	var moon := DirectionalLight3D.new()
-	moon.light_color = Color("8fa3e8")
-	moon.light_energy = 0.3
-	moon.rotation_degrees = Vector3(-50.0, 30.0, 0.0)
-	add_child(moon)
+	NightKit.moonlight(self, 0.46)   # stronger than before C-10 because the moon stands lower: the ground gets the same
 
 
 # ---------------------------------------------------------------- helpers

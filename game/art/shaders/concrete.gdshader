@@ -68,10 +68,10 @@ void fragment() {
 		ROUGHNESS = mix(0.22, 0.55, wear);
 	} else if (indoor) {
 		float blot = texture(grain_noise, p * 0.052 + 1.9).r;
-		float oil = smoothstep(0.62, 0.72, blot) * (0.6 + 0.4 * grain);
+		float oil = smoothstep(0.66, 0.86, blot) * (0.6 + 0.4 * grain);     // C-09: soft old stains; hard dark ones read as puddles
 		float scuff = smoothstep(0.62, 0.9, texture(grain_noise, vec2(p.x * 0.9, p.y * 0.12)).r) * 0.12;
-		ALBEDO = base_color * (0.8 + 0.4 * grain) * mix(1.0, 0.82, stain) * mix(1.0, 0.5, joint) * mix(1.0, 0.5, oil) * (1.0 + scuff);
-		ROUGHNESS = mix(0.72, 0.34, oil) - 0.1 * scuff;
+		ALBEDO = base_color * (0.8 + 0.4 * grain) * mix(1.0, 0.82, stain) * mix(1.0, 0.5, joint) * mix(1.0, 0.68, oil) * (1.0 + scuff);
+		ROUGHNESS = mix(0.72, 0.5, oil) - 0.1 * scuff;
 		SPECULAR = 0.5;
 	} else {
 		// D-1485: puddles, not black blotches. Standing water gathers in a few soft, broad hollows (the noise at a

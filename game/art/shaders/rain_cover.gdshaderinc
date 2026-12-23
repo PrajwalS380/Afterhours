@@ -19,5 +19,5 @@ float rain_cover_top(vec2 xz) {
 
 // 1 under a roof (a little below its top, so the roof itself still gets wet), 0 in the open.
 float rain_covered(vec3 wp) {
-	return wp.y < rain_cover_top(wp.xz) - 0.2 ? 1.0 : 0.0;
+	return wp.y < rain_cover_top(wp.xz) - 0.2 || wp.y < -3.0 ? 1.0 : 0.0;       // 3 m under the street is a drain (C-09)
 }

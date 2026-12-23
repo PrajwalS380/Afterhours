@@ -83,12 +83,7 @@ func night_environment() -> void:
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	root.add_child(world_env)
-	var moon := DirectionalLight3D.new()
-	moon.light_color = Color("9fb4ff")
-	moon.light_energy = 0.55
-	moon.shadow_enabled = true
-	moon.rotation_degrees = Vector3(-50.0, 30.0, 0.0)
-	root.add_child(moon)
+	NightKit.moonlight(root, 0.84, Color("9fb4ff"), true)   # stronger than before C-10 because the moon stands lower: the ground gets the same
 
 
 ## D-1359: the night's ambient floor in every realistic match map (it was 2.8; open yards away from lamps measured a
@@ -111,12 +106,7 @@ func _real_night() -> void:
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	root.add_child(world_env)
-	var moon := DirectionalLight3D.new()
-	moon.light_color = Color("8fa3e8")
-	moon.light_energy = 0.35
-	moon.shadow_enabled = true
-	moon.rotation_degrees = Vector3(-50.0, 30.0, 0.0)
-	root.add_child(moon)
+	NightKit.moonlight(root, 0.535, Color("8fa3e8"), true)   # stronger than before C-10 because the moon stands lower: the ground gets the same
 	var feeder := RoadLights.new()
 	feeder.roads = [material_for("road"), material_for("floor")]
 	root.add_child(feeder)

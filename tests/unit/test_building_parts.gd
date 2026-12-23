@@ -92,12 +92,14 @@ func test_wall_wear_is_merged_and_breaks_at_doors() -> void:
 	var bd := {"sector": "market", "c": Vector3(0, 0, 0), "w": 12.0, "d": 8.0, "height": 3.0, "roof_access": false}
 	WallWear.add(b, bd, {Vector3i(0, 0, 4): true}, rng)
 	assert_true(b._parts.has("market"), "wear goes into the sector's merged mesh (no extra draw calls)")
-	var verts: PackedVector3Array = b._parts["market"]["solid"][0]
-	assert_true(verts.size() > 30, "plinth, posters and stains are drawn")
+	var verts: PackedVector3Array = b._parts["market"]["solid"][0].duplicate()
+	assert_true(verts.size() >= 30, "the plinth is drawn")
+	assert_true(b._parts.has(WallWear.PAPER) and b._parts[WallWear.PAPER]["print"][0].size() > 12, "posters and moss are drawn (C-07: one printed mesh for all main buildings)")
+	verts.append_array(b._parts[WallWear.PAPER]["print"][0])
 	for v in verts:
 		assert_true(v.y >= -0.01 and v.y < 2.6, "wear stays at street level")
 		if absf(v.z - (4.0 + BuildingParts.FACE)) < 0.02 and v.y < 0.2:
-			assert_true(absf(v.x) >= 1.19, "the plinth band stops at the door")
+			assert_true(absf(v.x) >= 1.19, "the plinth band and the moss stop at the door")
 
 
 func test_fans_turn_and_tubes_can_flicker() -> void:
