@@ -177,6 +177,7 @@ func _ready() -> void:
 func share() -> void:
 	link = KvLink.new()
 	link.walker = walker
+	moment.shared = true
 	lane.line.body.collision_layer = 0       # the server knows no tram yet: nobody is pushed by one here
 	link.ground = ground
 	link.joined.connect(func() -> void:
