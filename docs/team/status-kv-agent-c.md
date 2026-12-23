@@ -7,6 +7,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-01 Speed test | built, **waits for a phone** | `renders/K-01.webp`: the running test and its result picture, both from our slow test machine | No phone has run it yet. The code that reads battery heat has never met a real phone |
 | K-03 Reading marks | in review | `renders/K-03.webp`: Rukmini's house as 24 marks of all 12 kinds | The marks of the example house are placed by hand from chapter 46. No real house has been read yet |
 | K-04 Grey lane | in review, **waits for the Lead to walk it and sign the sizes** | `renders/K-04.webp`: 1,071 blocks, 169 marks of 12 kinds, 52 hiding places | Outlines: the houses are plain boxes, and several look alike. Nobody has played it yet, so nobody knows if it's fun |
+| K-05 First 9 surfaces | in review. **Open: photos to compare with, and the time on a phone** | `renders/K-05.webp`: 2 m, 30 cm, 3 cm, wet. 23 pictures of ours, 2.7 MB in all, none over 190 KB | Flaked paint has soft edges at 3 cm, where a real flake is sharp |
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -55,3 +56,20 @@ Everything in `lane.py` is built as written. These places needed a decision, so 
 | 31 | D'Souza's stair hall is 3.4 m deep, a stair of 17 steps needs all of it | The landing is 80 cm, and 60 cm stay before the first step. Tight for a tall person, but it works |
 | 32 | The second way to the godown roof, "for those who can't climb", had no shape | Stone stairs in the burnt house up to 12 m, then an iron stair on the godown's wall. No hands needed |
 | 33 | S6 to the burnt wall lands on a wall 46 cm wide, 7 m above the ground | Built as written. It passes the numbers, but a fall there is bad |
+
+## K-05: how to use a surface
+```gdscript
+mesh.material_override = KvSurfaces.material("brick")          # UV in metres
+mesh.material_override = KvSurfaces.material("slab", true)     # blocks without UV: metres by place
+KvSurfaces.rain(0.75)                                           # 0 dry, 0.35 damp, 0.75 wet, 1 water stands
+KvSurfaces.sound("tin")                                         # "metal_sheet", a name of contract 2
+```
+- Names: `slab kerb grindstone brick lime_wash blue_over_green boards tin rusted_tin`. Picture tool: `python3 tools/kv/surfaces/make.py`.
+- Drawn by rule, in our own code. No photo is in them.
+- Rows of bricks, slabs and boards slide by their own amount, so a 10 × 6 m wall doesn't show the 4 m square.
+- With `painted` on, the vertex colour says: red sheltered from rain, green dirt, blue polished by hands. K-06 and K-07 will paint it.
+
+**Not done yet, and why**
+- *Beside our own phone photos:* there are none. Wanted, in daylight on a cloudy day, straight on, with a coin: a brick wall, a peeling blue wall, a white-washed wall, stone paving, a kerb, a stone step, floor boards, wavy tin, rusted tin.
+- *Under 0.25 ms on the middle phone:* needs a phone.
+- Standing water is only a first version, K-15 makes the real puddles.
