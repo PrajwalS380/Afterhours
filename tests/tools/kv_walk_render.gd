@@ -51,7 +51,7 @@ func _ready() -> void:
 			o.omni_range = 7.0
 			o.shadow_enabled = true
 			add_child(o)
-	for g: Array in [["walk", 1.6], ["jog", 3.4], ["sprint", 5.8], ["creep", 1.1], ["stairs", 0.9], ["down", 0.9], ["slope", 1.5], ["back", -1.1], ["stop", 1.6], ["face", 0.0]]:
+	for g: Array in [["walk", 1.6], ["jog", 3.4], ["sprint", 5.8], ["creep", 1.1], ["stairs", 0.9], ["down", 0.9], ["slope", 1.5], ["back", -1.1], ["stop", 1.6], ["face", 0.0], ["cold", 0.0]]:
 		if args.has("only") and str(args.only) != g[0]:
 			continue
 		gait = g[0]
@@ -86,6 +86,9 @@ func _strip(speed: float, out: String, who: String) -> void:
 	var z := -0.4 if gait in ["stairs", "down"] else -1.5
 	b.set_wet(float(preload("res://game/core/cmdline.gd").current().get("wet", 0.0)))
 	b.place(Vector3(0, ground(Vector3(0, 0, z)).y, z), 0.0)
+	if gait == "cold":
+		b.cold = 1.0
+		b.air_temperature = 3.0
 	var sheet := Image.create(1600, 900, false, Image.FORMAT_RGB8)
 	var v := 0.0
 	var shots := 0
@@ -98,6 +101,8 @@ func _strip(speed: float, out: String, who: String) -> void:
 		var y: float = ground(Vector3(0, 0, z)).y
 		b.move(DT, Vector3(0, lerpf(b.global_position.y, y, 0.2), z), 0.0, Vector3(0, 0, v))
 		t += DT
+		if gait == "cold":
+			await get_tree().process_frame     # breath and drops live in the real frames
 		if t >= next:
 			next += 0.12 if absf(speed) > 3.0 else 0.15
 			var at := b.global_position + Vector3(0, 0.88, 0)
@@ -107,6 +112,10 @@ func _strip(speed: float, out: String, who: String) -> void:
 					[b.bone_at("wrist_L") + Vector3(0.1, 0.1, 0.9), b.bone_at("wrist_L")], [at + Vector3(0, 0, 4.4), at], [at + Vector3(4.4, 0, 0), at], [at + Vector3(-3, .4, 3), at], [at + Vector3(0.6, 0.3, -4.4), at]]
 				cam.global_position = views[shots][0]
 				at = views[shots][1]
+			elif gait == "cold":
+				next += 0.35
+				at += Vector3(0, 0.42 if shots < 4 else -0.05, 0.15)
+				cam.global_position = at + (Vector3(1.9, 0.1, 0.9) if shots < 4 else Vector3(2.6, 0.0, 2.8))
 			else:
 				cam.global_position = at + Vector3(4.4, 0.25, 0.9 if shots < 4 or gait in ["stairs", "down"] else 3.2)
 			cam.look_at(at)

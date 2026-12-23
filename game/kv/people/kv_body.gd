@@ -21,6 +21,8 @@ var steps := KvSteps.new()
 var crouch := 0.0                            ## 0 upright … 1 low
 var look_at_point := Vector3.INF             ## what the person looks at, INF = around
 var cold := 0.0                              ## 0…1 shoulders up, arms close (piece 17 sets it)
+var air_temperature := 20.0                  ## °C, for the breath you can see
+var out_of_breath := 0.0
 var skeleton: Skeleton3D
 var hip_height := 0.9
 
@@ -47,6 +49,9 @@ var _blink_in := 2.0
 var _faces: Array[MeshInstance3D] = []
 var _mats: Array[ShaderMaterial] = []
 var _rng := RandomNumberGenerator.new()
+var _wet := 0.0
+var _shiver := 0.0
+var _around: KvBreath
 
 
 func _ready() -> void:
@@ -95,6 +100,13 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		var up := _turn[p] if p >= 0 else Basis.IDENTITY
 		skeleton.set_bone_pose_rotation(i, (up.inverse() * _turn[i]).get_rotation_quaternion())
 	skeleton.set_bone_pose_position(0, _at[0])
+	if is_visible_in_tree() and DisplayServer.get_name() != "headless":
+		if _around == null:
+			_around = KvBreath.new()
+			add_child(_around)
+		var ahead := global_basis * _turn[_id["head"]] * Vector3.BACK
+		_around.run(dt, bone_at("head") + ahead * 0.13 + Vector3.UP * 0.005, ahead, bone_at("spine05"), velocity,
+			maxf(smoothstep(13.0, 3.0, air_temperature), 0.6 * smoothstep(0.35, 0.8, cold)), smoothstep(0.45, 0.9, _wet), maxf(_run * 0.7, out_of_breath))
 
 
 # ---------------------------------------------------------------- the hips
@@ -203,6 +215,8 @@ func _pose() -> void:
 	var mid := cos(TAU * (s.phase - s.down * 0.5)) if s.moving else 0.0
 	var shift := sin(_t * 0.31) * (1.0 - walk)
 	var breath := sin(_t * (1.5 + 2.2 * _run))
+	# Shivering comes in waves, stops for a moment when somebody pulls himself together, and is smaller while walking.
+	_shiver = smoothstep(0.45, 0.9, cold) * smoothstep(-0.35, 0.5, sin(_t * 0.9) + 0.6 * sin(_t * 2.3)) * (1.0 - 0.6 * walk)
 	var hips := Basis(Vector3.UP, -0.10 * _swing * (1.0 + 0.6 * _run)) * Basis(Vector3.BACK, 0.045 * mid * walk + 0.035 * shift) \
 		* Basis(Vector3.RIGHT, _lean.x * 0.45 + 0.42 * crouch)
 	_turn[0] = hips
@@ -211,7 +225,7 @@ func _pose() -> void:
 	_at[0] = Vector3(here.x, _hips_y - s.pos.y, here.z) + hips * (_rest[0] - hip_mid)
 	# the back: takes the hips' turn back and turns the shoulders the other way
 	var chest := Basis(Vector3.UP, 0.11 * _swing * (1.0 + 0.9 * _run)) * Basis(Vector3.BACK, -0.020 * mid * walk - 0.025 * shift - _lean.y * 0.5) \
-		* Basis(Vector3.RIGHT, 0.045 + _lean.x + 0.30 * crouch + 0.10 * cold - 0.012 * breath)
+		* Basis(Vector3.RIGHT, 0.045 + _lean.x + 0.30 * crouch + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
 	var bones := ["spine05", "spine04", "spine03", "spine02", "spine01"]
 	for i in bones.size():
 		_put(bones[i], hips.slerp(chest, (i + 1) / 5.0))
@@ -221,7 +235,7 @@ func _pose() -> void:
 		_put("neck0%d" % (i + 1), chest.slerp(look, 0.2 + 0.2 * i))
 	_put("head", look)
 	for b in ["jaw", "eye_L", "eye_R"]:
-		_put(b, look if b == "jaw" else look * Basis(Vector3.UP, _eye.x) * Basis(Vector3.RIGHT, -_eye.y))
+		_put(b, look * Basis(Vector3.RIGHT, 0.030 * _shiver * maxf(sin(_t * 66.0), 0.0)) if b == "jaw" else look * Basis(Vector3.UP, _eye.x) * Basis(Vector3.RIGHT, -_eye.y))
 	for i in 2:
 		_leg_pose(i, home, hips)
 		_arm_pose(i, chest)
@@ -267,6 +281,7 @@ func _arm_pose(i: int, chest: Basis) -> void:
 	var go := -_swing * side                                               # against the leg of the same side
 	var swing := go * lerpf(0.34 * walk, 0.70, _run) + lerpf(0.02, -0.22, _run)
 	var bend := lerpf(0.22 + 0.16 * walk * maxf(go, 0.0), 1.75 + 0.35 * go, _run) + 0.5 * cold + 0.45 * crouch
+	bend += 0.022 * _shiver * sin(_t * 61.0 + i * 1.7)
 	var out := lerpf(0.15, 0.20, _run) - 0.08 * cold
 	_put("clavicle" + e, chest * Basis(Vector3.BACK, side * (0.012 * sin(_t * 1.5) + 0.12 * cold)) * Basis(Vector3.UP, -side * 0.10 * swing))
 	_put("shoulder01" + e, _turn[_id["clavicle" + e]])
@@ -407,5 +422,6 @@ func _material(part: String) -> Material:
 
 ## Rain on skin, hair and cloth, 0 dry … 1 soaked.
 func set_wet(share: float) -> void:
+	_wet = clampf(share, 0.0, 1.0)
 	for m in _mats:
 		m.set_shader_parameter("wet", clampf(share, 0.0, 1.0))

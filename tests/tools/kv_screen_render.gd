@@ -22,6 +22,7 @@ func _ready() -> void:
 	s.finger_move(0, Vector2(300, 440), Vector2(40, -60))
 	await _near(s, {"id": "f", "verb": "talk", "at": Vector3(0, 0, -1)})
 	await _shot(out, "2_someone_near")
+	s.tell("cold")
 	await _near(s, {"id": "b", "verb": "search", "at": Vector3(0, 0, -1), "hold": 1.0})
 	s.finger_down(1, s.big_at())
 	for i in 18:

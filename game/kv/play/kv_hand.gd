@@ -22,6 +22,7 @@ const BETTER := 0.15                  ## how much better a new option must be �
 const FOR_S := 0.15                   ## … and for how long, before the button changes
 
 var chosen := {}
+var slow := 1.0                       ## × how long holds take: cold hands need twice as long
 var held_s := 0.0                     ## how long the finger is down on the chosen option
 var _down := false
 var _locked := {}                     ## what the finger came down on
@@ -89,7 +90,7 @@ func release(slid := false) -> void:
 	_down = false
 	var o := _locked
 	_locked = {}
-	var long := float(o.get("hold", 0.0))
+	var long := float(o.get("hold", 0.0)) * slow
 	var s := held_s
 	held_s = 0.0
 	if o.is_empty():
@@ -104,7 +105,7 @@ func release(slid := false) -> void:
 
 ## 0..1 for the ring around the button.
 func progress() -> float:
-	var long := float(_locked.get("hold", 0.0))
+	var long := float(_locked.get("hold", 0.0)) * slow
 	return clampf(held_s / long, 0.0, 1.0) if _down and long > 0.0 else 0.0
 
 
@@ -130,7 +131,7 @@ func _hold(options: Array, eye: Vector3, delta: float) -> void:
 	_locked = here
 	chosen = here
 	held_s += delta
-	var long := float(here.get("hold", 0.0))
+	var long := float(here.get("hold", 0.0)) * slow
 	if long > 0.0 and held_s >= long:
 		_locked = {}                               # once per press, however long the finger stays
 		done.emit(here)

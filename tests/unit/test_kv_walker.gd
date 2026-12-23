@@ -118,3 +118,37 @@ func test_one_button_near_things() -> void:
 	await _go(Vector2.ZERO, 1.2)
 	assert_eq(got, ["tap1"], "held long enough")
 	_stop()
+
+
+func test_rain_a_roof_and_a_fire() -> void:
+	await _start()
+	_w.air = {"temperature": 19.0, "wind": 4.0, "rain": 1.0}
+	await _go(Vector2.ZERO, 2.0)
+	assert_true(_w.needs.wet > 0.3, "rain wets")
+	assert_near(float(_w._place.roof), 0.0, 0.01, "open sky")
+	_lane.box(Vector3(0, 3.0, 3), Vector3(6, 0.2, 6))
+	var fire := Node3D.new()
+	fire.add_to_group("kv_fire")
+	_lane.add_child(fire)
+	fire.position = Vector3(1, 0, 3)
+	_w.needs.restore({"warmth": 20, "wet": 40})
+	_w.screen.hand.slow = 1.0
+	await _go(Vector2.ZERO, 1.2)
+	assert_near(float(_w._place.roof), 1.0, 0.01, "under the roof")
+	assert_true(float(_w._place.fire) > 0.9, "beside the fire")
+	assert_true(_w.needs.wet < 40.0 and _w.needs.warmth > 20.0, "dries and warms")
+	assert_eq(_w.screen.hand.slow, 2.0, "still cold hands")
+	_stop()
+
+
+func test_one_sign_at_a_time() -> void:
+	var s := KvScreen.new()
+	s.tell("cold")
+	s.tell("wet")
+	s.tell("cold")
+	assert_eq(s._told, ["cold", "wet"], "in order, no repeats")
+	s._process(KvScreen.TELL_S + 0.1)
+	assert_eq(s._told, ["wet"], "then the next")
+	s._process(KvScreen.TELL_S + 0.1)
+	assert_true(s._told.is_empty(), "then an empty screen again")
+	s.free()

@@ -13,12 +13,16 @@ var eye := KvEye.new()
 var screen: KvScreen
 var who := "arjun"
 var facing := PI                         ## where the chest points (mesh forward); follows the way that is walked
+var needs := KvNeeds.new()
+var air := {"temperature": 19.0, "wind": 0.0, "rain": 0.0}      ## the weather contract, written by the server
 var options := func() -> Array: return []        ## what can be done here: KvHand options
 var _was := Vector3.ZERO
 var _now := Vector3.ZERO
 var _crouch := false
 var _tick := 0
 var _shown := Vector3.ZERO
+var _place := {}
+var _needs_in := 0.0
 
 
 func _ready() -> void:
@@ -41,6 +45,7 @@ func _ready() -> void:
 		add_child(layer)
 		layer.add_child(screen)
 	screen.crouch_pressed.connect(func() -> void: _crouch = true)
+	needs.sign_wanted.connect(screen.tell)
 	place(global_position, 0.0)
 
 
@@ -71,6 +76,14 @@ func _physics_process(dt: float) -> void:
 	_was = _now
 	body.apply_command(c, dt)
 	_now = body.global_position
+	_needs_in -= dt
+	if _needs_in <= 0.0:                     # twice a second is enough for warmth
+		_needs_in = 0.5
+		_place = _where()
+		needs.step(0.5, air, _place, clampf(body.horizontal_speed() / KvPace.SPRINT, 0.0, 1.0))
+		look.set_wet(needs.wet / 100.0)
+		screen.hand.slow = needs.job_time()
+		look.air_temperature = float(air.temperature) + 6.0 * float(_place.walls)
 	screen.hand.update(options.call(), body.global_position + Vector3.UP, -Basis(Vector3.UP, eye.yaw).z, dt)
 
 
@@ -86,6 +99,8 @@ func _process(dt: float) -> void:
 	elif speed > 0.25:                       # people turn into the way they go
 		facing = rotate_toward(facing, atan2(v.x, v.z), dt * lerpf(5.0, 9.0, clampf(speed / 3.0, 0.0, 1.0)))
 	look.crouch = move_toward(look.crouch, 1.0 if body.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
+	look.cold = move_toward(look.cold, needs.looks_cold(), dt * 0.5)
+	look.out_of_breath = 1.0 - body.pace.breath
 	look.move(dt, at, facing, v)
 	_shown = at
 	# Looking down, the neck bends and the eyes come forward over the chest.
@@ -102,3 +117,24 @@ func _ground(p: Vector3) -> Dictionary:
 		q.collision_mask = 1
 		r = space.intersect_ray(q)
 	return {} if r.is_empty() or (r.normal as Vector3).y < 0.5 else {"y": r.position.y, "n": r.normal}
+
+
+## What is around for warmth: a roof above, walls on the sides, the nearest fire (group kv_fire), a person beside you.
+func _where() -> Dictionary:
+	var space := get_world_3d().direct_space_state
+	var from := body.global_position + Vector3.UP * 1.3
+	var not_me: Array[RID] = [body.get_rid()]
+	var hits := func(way: Vector3) -> float:
+		return 0.0 if space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way, 1, not_me)).is_empty() else 1.0
+	var walls := 0.0
+	for i in 8:
+		walls += hits.call(Vector3(sin(TAU * i / 8.0), 0, cos(TAU * i / 8.0)) * 7.0) / 8.0
+	var fire := 0.0
+	for f: Node3D in get_tree().get_nodes_in_group("kv_fire"):
+		if f.is_visible_in_tree():
+			fire = maxf(fire, 1.0 - smoothstep(1.2, 3.5, f.global_position.distance_to(body.global_position)))
+	var person := 0.0
+	for p in get_tree().get_nodes_in_group("players"):
+		if p != body and p is PlayerBody and p.is_alive() and p.global_position.distance_to(body.global_position) < 1.2:
+			person = 1.0
+	return {"roof": hits.call(Vector3.UP * 25.0), "walls": walls, "fire": fire, "person": person}

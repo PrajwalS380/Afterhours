@@ -17,6 +17,7 @@ const LOW_AT := Vector2(0.955, 0.90)
 const SLIDE_OFF := 1.7                   ## × radius: further away, the finger has changed its mind
 const TOUCH_MORE := 1.25                 ## a thumb may miss the picture by this much
 const SPRINT_PULL := 1.35
+const TELL_S := 5.0
 const WORD_TIMES := 5                    ## the word is shown the first few times, then the sign is enough
 const INK := Color(0.96, 0.93, 0.85)
 const GLOW := Color(0.95, 0.69, 0.29)
@@ -39,6 +40,8 @@ var _low := -1
 var _show := 0.0                         ## 0..1, how much of the big button is seen
 var _shown := {}                         ## stays while fading out
 var _shake := 0.0
+var _told := []                          ## signs of the body waiting to be seen: "cold", "wet"
+var _told_s := 0.0
 var _clock_s := 4.0                      ## the clock is seen for a while, then rests
 
 
@@ -132,6 +135,12 @@ func take_look() -> Vector2:
 	return d
 
 
+## Something is about to matter: one small sign, once, for a few seconds. Never two at the same time.
+func tell(what: String) -> void:
+	if what not in _told:
+		_told.append(what)
+
+
 func set_level(n: int) -> void:
 	level = clampi(n, 1, 720)
 	_clock_s = 4.0
@@ -152,6 +161,11 @@ func _process(delta: float) -> void:
 		_shown = {}
 	_shake = maxf(_shake - delta, 0.0)
 	_clock_s = maxf(_clock_s - delta, 0.0)
+	if not _told.is_empty():
+		_told_s += delta
+		if _told_s > TELL_S:
+			_told_s = 0.0
+			_told.pop_front()
 	queue_redraw()
 
 
@@ -178,6 +192,9 @@ func _draw() -> void:
 	var a := 0.32 + 0.5 * minf(_clock_s, 1.0)
 	var s := int(_r(0.036))
 	draw_string(get_theme_default_font(), Vector2(c.end.x - _r(0.16), c.position.y + _r(0.065)), level_clock(level), HORIZONTAL_ALIGNMENT_RIGHT, _r(0.12), s, Color(INK, a))
+	if not _told.is_empty():
+		var seen_a := smoothstep(0.0, 0.5, _told_s) * smoothstep(TELL_S, TELL_S - 1.0, _told_s)
+		KvSigns.draw(self, _told[0], Vector2(c.end.x - _r(0.075), c.position.y + _r(0.135)), _r(0.028), Color(INK, 0.85 * seen_a))
 
 
 func _draw_big() -> void:
