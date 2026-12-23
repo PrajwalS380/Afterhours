@@ -34,6 +34,7 @@ var _way := {}                           ## what a jump would do here: offered b
 var _way_in := 0.0
 var _tick := 0
 var _shown := Vector3.ZERO
+var stumbling := 0.0                     ## s: a foot slipped, the hands hold on. No thumb moves you
 var _slip := Vector3.ZERO                ## what the eye still has to catch up with after the server moved you
 var _place := {"roof": 0.0, "walls": 0.0}
 var _needs_in := 0.0
@@ -87,11 +88,19 @@ func moved_by(gap: Vector3) -> void:
 	_slip = _slip - gap if gap.length() < 3.0 else Vector3.ZERO
 
 
+## One foot slips and holds: the picture drops by a hand, breath goes. You stay where you are.
+func stumble(seconds: float) -> void:
+	stumbling = seconds
+	_slip += Vector3(0, -0.24, 0)
+	body.pace.breath = maxf(body.pace.breath - 0.35, 0.2)
+
+
 func _physics_process(dt: float) -> void:
 	var c := InputCommand.new()
 	_tick += 1
 	c.tick = _tick
-	c.move = Vector2.ZERO if rest else screen.move
+	stumbling = maxf(stumbling - dt, 0.0)
+	c.move = Vector2.ZERO if rest or stumbling > 0.0 else screen.move
 	c.yaw = eye.yaw
 	c.pitch = eye.pitch
 	if screen.sprinting and not rest:

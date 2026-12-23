@@ -6991,6 +6991,10 @@ msgstr ""
 msgid "Sit"
 msgstr ""
 
+#: game/kv/play/kv_fire.gd
+msgid "Sit."
+msgstr ""
+
 #: game/kv/people/kv_lane_people.gd
 msgid "Sit. The quarter is about to strike."
 msgstr ""
@@ -7671,6 +7675,10 @@ msgstr ""
 msgid "That was last week."
 msgstr ""
 
+#: game/kv/play/kv_fire.gd
+msgid "That week I couldn't even hold a cup."
+msgstr ""
+
 #: game/scenes/drift/drift_memory.gd
 msgid "The Drift, as Kalapur saw it."
 msgstr ""
@@ -7821,6 +7829,10 @@ msgstr ""
 
 #: game/ui/social/business_screen.gd
 msgid "The fight is on!"
+msgstr ""
+
+#: game/kv/play/kv_fire.gd
+msgid "The first cup's mine. The second's yours."
 msgstr ""
 
 #: game/kv/case/pieces.json
@@ -8021,6 +8033,10 @@ msgstr ""
 
 #: game/kv/people/kv_lane_people.gd
 msgid "The wind smells of iron."
+msgstr ""
+
+#: game/kv/play/kv_escape.gd
+msgid "The window. Run."
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd

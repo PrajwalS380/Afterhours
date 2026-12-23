@@ -34,7 +34,7 @@ func _init(d := {}) -> void:
 func where(minute: float) -> Dictionary:
 	if not _away.is_empty() and minute >= _away.from:
 		if minute < _away.until:
-			return _between(_away.start, _away.to, minute - _away.from, str(_away.doing))
+			return _between(_away.start, _away.to, minute - _away.from, str(_away.doing), _away.get("way", PackedVector2Array()))
 		return _between(_away.to, _planned(minute).at, minute - _away.until, str(_planned(minute).doing))
 	return _planned(minute)
 
@@ -50,8 +50,10 @@ func _planned(minute: float) -> Dictionary:
 	return _between(day[i - 1][1], here, minute - float(day[i][0]), str(day[i][2]))
 
 
-func _between(from: Vector2, to: Vector2, since: float, doing: String) -> Dictionary:
-	var way := path(from, to, data.get("gates", []))
+## `way`: the corners, when somebody goes where no street is.
+func _between(from: Vector2, to: Vector2, since: float, doing: String, way := PackedVector2Array()) -> Dictionary:
+	if way.is_empty():
+		way = path(from, to, data.get("gates", []))
 	var left := maxf(since, 0.0) * 60.0 * float(data.get("pace", PACE))
 	for i in way.size() - 1:
 		var part := way[i].distance_to(way[i + 1])
