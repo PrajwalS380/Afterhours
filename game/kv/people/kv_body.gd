@@ -148,11 +148,13 @@ func put_on(dye: Color) -> void:
 		coat.queue_free()
 		coat = null
 		_shirt.material_overlay = null
+		(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.0)
 	if dye.a == 0.0 or _shirt == null:
 		return
 	coat = KvCoat.new()
 	coat.setup(who, _shirt.mesh, (_rest[_id["upperleg01_L"]] + _rest[_id["upperleg01_R"]]) * 0.5, [_rest[_id["upperleg01_L"]], _rest[_id["lowerleg01_L"]]], _rest[_id["neck01"]], dye)
 	_shirt.material_overlay = coat.top
+	(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.30)
 	add_child(coat)
 
 
@@ -191,6 +193,7 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		for b in ["upperleg01_L", "lowerleg01_L", "foot_L", "upperleg01_R", "lowerleg01_R", "foot_R"]:
 			legs.append(_at[_id[b]])
 		var neck := _id["neck01"] as int
+		(_shirt.material_override as ShaderMaterial).set_shader_parameter("legs", legs)
 		coat.step(dt, global_transform, Transform3D(_turn[0], (legs[0] + legs[3]) * 0.5), Transform3D(_turn[_id["spine01"]], _at[neck] - _turn[_id["spine01"]] * _rest[neck]),
 			legs, -9.0 if off_ground > 0.2 else 0.0)
 	if is_visible_in_tree() and DisplayServer.get_name() != "headless":
