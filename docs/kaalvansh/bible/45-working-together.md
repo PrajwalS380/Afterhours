@@ -1,5 +1,7 @@
 # 45. How the Lead and Agent C work together
 
+**The owner's rule (2026-12-23): the Lead makes the whole plan. Agent C builds and tests what the plan says.** Agent C doesn't plan, and doesn't have to guess: every order is a finished ticket (chapter 53).
+
 ## Who does what
 | | Lead | Agent C |
 |---|---|---|
@@ -7,12 +9,13 @@
 | Makes | People, faces, cloth, movement, camera, rules, cases, screens, sound, server | Ground, buildings, rooms, streets, water, sky, light, vehicles, guns, things, plants |
 | Suits | The body and cloth | The metal parts, watch cases, gun and vehicle finishes |
 | Animals | Movement and behaviour | – |
-| Decides alone | How it plays | How the world is built |
-| Decides together | Sizes, budgets, contracts below | same |
+| Plans | Everything, both columns | – |
+| Decides | What, how big, how it must look and what it may cost | How to write the code, inside the ticket |
+| Tests | Own work, then joins and checks both | Own work, by the ticket's list |
 | Final look | Yes, after the blind tests | Judges the Lead's work too. **Nobody approves their own picture** |
 
 ## Seven contracts
-These are the places where our work touches. Each gets one small file of names and numbers, a test, and a version. Neither side changes it alone.
+These are the places where our work touches. Each is a file in `docs/kaalvansh/contracts/` with every field, unit and limit, version 1. Only the Lead changes them. Agent C reports what doesn't work.
 
 ### 1. Marks in the world
 Agent C puts marks into every building and street. The Lead's systems read only these marks and never guess from a mesh.
@@ -57,7 +60,7 @@ Every room gives its volume, how hard its walls are, and its openings with sizes
 | Memory (1.8 GB) | 0.7 | 0.95 | 0.15 |
 | Frame (16 ms) | 6 | 8 | 2 |
 
-These are starting numbers. Whoever needs more asks and offers something in exchange.
+These are starting numbers. Ticket K-01 measures them on a real phone, and then the Lead corrects them. All three phone classes are in `7_budget.json`.
 
 ## Folders
 | Folder | Owner |
@@ -65,8 +68,7 @@ These are starting numbers. Whoever needs more asks and offers something in exch
 | `game/kv/contracts/` | Lead writes, both agree |
 | `game/kv/world/`, `machines/`, `things/`, `light/`, `water/` | Agent C |
 | `game/kv/people/`, `play/`, `case/`, `face/`, `sound/`, `net/`, `director/` | Lead |
-| `docs/kaalvansh/agent-c/` | Agent C |
-| `docs/kaalvansh/bible/` | Lead. Agent C proposes changes in `questions.md` |
+| `docs/kaalvansh/` | Lead. Agent C writes only questions, in `docs/team/questions-agent-c.md` |
 
 New work goes into the new folders. Today's game stays as it is until the first night is better, then it's taken out in one step.
 
@@ -74,26 +76,26 @@ New work goes into the new folders. Today's game stays as it is until the first 
 | When | What |
 |---|---|
 | Each day | Both take in `core/menu-look`. Small pull requests, under a day of work |
-| Each contract change | One pull request with only that. The other one says yes |
+| Each contract change | One commit by the Lead with only that, and a message to Agent C |
 | Each week | One night is played from start to end by bots, pictures from 12 fixed places are compared |
 | Before the owner sees anything | Both have looked at it. Each names the weakest thing in the other's part |
 
 ## How step 1 is divided
-| Together first | Lead | Agent C |
+| Comes first | Lead builds | Agent C builds |
 |---|---|---|
-| The seven contracts | Body, hands, coat (8–10) | Reference board, night light (1, 2) |
+| Contracts (done, chapter 45) | Body, hands, coat (8–10) | Reference board, night light (1, 2) |
 | One grey version of the lane that can be played | Hold-up, residents (15, 16) | Materials, house maker, lane (3–7) |
 | Sizes of doors, stairs, holds | Watch, case, board (13, 19, 20) | Rain, puddles, wet (11, with the Lead's cloth in 17) |
 | 12 fixed picture places | Sound, 3:17, director (12, 22, 23) | Roofs and the far city (21) |
 
-*Numbers in brackets are the pieces of chapter 37.* The grey version comes first: the Lead doesn't wait for beautiful walls, and Agent C doesn't build walls in the wrong place.
+*Numbers in brackets are the pieces of chapter 37. Agent C's side is cut into 25 tickets in chapter 53.* The grey version comes first: the Lead doesn't wait for beautiful walls, and Agent C doesn't build walls in the wrong place.
 
 ## Order until building starts
-| Gate | Who | Yes when |
+| Gate | Who | State |
 |---|---|---|
-| 1. Understanding | Agent C writes, Lead answers | No open point that blocks |
-| 2. Agent C's half planned | Agent C: house maker, lane, materials, weather, machines, Kalapur, engine | The Lead could build from it |
-| 3. Contracts frozen | Both | A test exists on paper for each |
-| 4. The owner has read it | Owner | Says "start" |
+| 1. The whole plan is written, both halves | Lead | Written: chapters 1 to 53 |
+| 2. Contracts are exact | Lead | Written, version 1 |
+| 3. Agent C has read it and says what isn't clear | Agent C asks, Lead repairs the plan | Next |
+| 4. The owner has read what matters | Owner | Says "start" |
 
 No game work begins before gate 4.

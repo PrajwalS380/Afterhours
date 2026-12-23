@@ -1,0 +1,75 @@
+{
+ "contract": "hands",
+ "version": 1,
+ "thing": {
+  "mass": {
+   "type": "float",
+   "unit": "kg",
+   "min": 0.005,
+   "max": 60
+  },
+  "size": {
+   "type": "vec3",
+   "unit": "m"
+  },
+  "grips": {
+   "type": "list",
+   "unit": "points with direction, 1 or 2"
+  },
+  "form": {
+   "type": "one_of",
+   "values": [
+    "fist",
+    "pinch",
+    "flat",
+    "hook",
+    "pistol",
+    "rifle_front",
+    "cup",
+    "pen",
+    "two_flat",
+    "shoulder",
+    "rope",
+    "none"
+   ]
+  },
+  "surface": {
+   "type": "one_of",
+   "values": [
+    "stone",
+    "wet_stone",
+    "mud",
+    "tile",
+    "wood",
+    "loose_board",
+    "metal_sheet",
+    "grating",
+    "glass",
+    "cloth",
+    "rope",
+    "sand",
+    "snow",
+    "ice",
+    "water_ankle",
+    "water_knee",
+    "grass",
+    "salt"
+   ]
+  },
+  "drop_db": {
+   "type": "float",
+   "unit": "dB",
+   "min": 10,
+   "max": 90
+  },
+  "belongs": {
+   "type": "id"
+  },
+  "takeable": {
+   "type": "bool"
+  },
+  "wet": {
+   "type": "bool"
+  }
+ }
+}

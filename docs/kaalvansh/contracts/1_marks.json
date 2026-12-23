@@ -1,0 +1,333 @@
+{
+ "contract": "marks",
+ "version": 1,
+ "placed_as": "Node3D in group kv_mark, metadata kv = {kind, id, ...fields}. Position in metres, -Z points out of the wall or away from the object. id is stable: house/kind/number",
+ "kinds": {
+  "door": {
+   "width": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.6,
+    "max": 3.2
+   },
+   "height": {
+    "type": "float",
+    "unit": "m",
+    "min": 1.2,
+    "max": 3
+   },
+   "hinge": {
+    "type": "one_of",
+    "values": [
+     "left",
+     "right",
+     "slide",
+     "up"
+    ]
+   },
+   "opens": {
+    "type": "one_of",
+    "values": [
+     "in",
+     "out",
+     "both",
+     "none"
+    ]
+   },
+   "lock": {
+    "type": "int",
+    "min": 0,
+    "max": 5,
+    "default": 0
+   },
+   "to": {
+    "type": "id"
+   },
+   "surface": {
+    "type": "one_of",
+    "values": [
+     "stone",
+     "wet_stone",
+     "mud",
+     "tile",
+     "wood",
+     "loose_board",
+     "metal_sheet",
+     "grating",
+     "glass",
+     "cloth",
+     "rope",
+     "sand",
+     "snow",
+     "ice",
+     "water_ankle",
+     "water_knee",
+     "grass",
+     "salt"
+    ]
+   },
+   "noise_db": {
+    "type": "float",
+    "unit": "dB",
+    "min": 20,
+    "max": 90,
+    "default": 48
+   }
+  },
+  "hold": {
+   "length": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.1,
+    "max": 40
+   },
+   "depth": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.02,
+    "max": 0.6
+   },
+   "grip_dry": {
+    "type": "float",
+    "min": 0,
+    "max": 1
+   },
+   "grip_wet": {
+    "type": "float",
+    "min": 0,
+    "max": 1
+   },
+   "strength": {
+    "type": "float",
+    "unit": "kg",
+    "min": 20,
+    "max": 2000
+   },
+   "use": {
+    "type": "one_of",
+    "values": [
+     "edge",
+     "pipe",
+     "ladder",
+     "rail"
+    ]
+   }
+  },
+  "rope": {
+   "strength": {
+    "type": "float",
+    "unit": "kg",
+    "min": 80,
+    "max": 4000
+   }
+  },
+  "seat": {
+   "height": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.2,
+    "max": 1.1
+   },
+   "kind": {
+    "type": "one_of",
+    "values": [
+     "seat",
+     "bed",
+     "counter",
+     "lean"
+    ]
+   }
+  },
+  "spot": {
+   "kind": {
+    "type": "one_of",
+    "values": [
+     "loose_brick",
+     "under_floor",
+     "behind_picture",
+     "in_clock",
+     "in_book",
+     "in_lining",
+     "in_food",
+     "in_water",
+     "in_machine",
+     "roof",
+     "drain",
+     "furniture"
+    ]
+   },
+   "width": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.02,
+    "max": 1
+   },
+   "height": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.02,
+    "max": 1
+   },
+   "depth": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.01,
+    "max": 1
+   },
+   "opens_with": {
+    "type": "one_of",
+    "values": [
+     "hand",
+     "tool",
+     "key",
+     "sound",
+     "water",
+     "heat"
+    ]
+   },
+   "known_by": {
+    "type": "list_of_ids"
+   },
+   "seconds": {
+    "type": "float",
+    "unit": "s",
+    "min": 0.5,
+    "max": 20,
+    "default": 2
+   }
+  },
+  "dry": {
+   "width": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.8,
+    "max": 12
+   },
+   "depth": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.8,
+    "max": 12
+   },
+   "open_side": {
+    "type": "degrees",
+    "min": 0,
+    "max": 360
+   },
+   "fire": {
+    "type": "bool"
+   },
+   "smoke_out": {
+    "type": "bool"
+   },
+   "people": {
+    "type": "int",
+    "min": 1,
+    "max": 12
+   }
+  },
+  "hide": {
+   "people": {
+    "type": "int",
+    "min": 1,
+    "max": 4
+   },
+   "stance": {
+    "type": "one_of",
+    "values": [
+     "stand",
+     "crouch",
+     "lie"
+    ]
+   }
+  },
+  "life": {
+   "work": {
+    "type": "text"
+   },
+   "who": {
+    "type": "id"
+   },
+   "from_minute": {
+    "type": "int",
+    "unit": "min",
+    "min": 0,
+    "max": 40
+   },
+   "to_minute": {
+    "type": "int",
+    "unit": "min",
+    "min": 0,
+    "max": 40
+   }
+  },
+  "power": {
+   "meter": {
+    "type": "id"
+   },
+   "lamps": {
+    "type": "list_of_ids"
+   },
+   "can_cut": {
+    "type": "bool"
+   }
+  },
+  "water": {
+   "kind": {
+    "type": "one_of",
+    "values": [
+     "tap",
+     "tank",
+     "drain",
+     "pipe",
+     "gutter"
+    ]
+   },
+   "litres": {
+    "type": "float",
+    "unit": "l",
+    "min": 0,
+    "max": 20000
+   }
+  },
+  "way": {
+   "kind": {
+    "type": "one_of",
+    "values": [
+     "foot",
+     "crawl",
+     "roof",
+     "boat"
+    ]
+   },
+   "width": {
+    "type": "float",
+    "unit": "m",
+    "min": 0.4,
+    "max": 30
+   },
+   "safe": {
+    "type": "bool"
+   },
+   "to": {
+    "type": "id"
+   }
+  },
+  "past": {
+   "was": {
+    "type": "asset"
+   },
+   "when": {
+    "type": "text"
+   },
+   "hides": {
+    "type": "list_of_ids"
+   }
+  }
+ },
+ "per_house": {
+  "spot": 6,
+  "life": 1,
+  "ways_out": 2
+ }
+}

@@ -10,7 +10,7 @@ Every resident has: a home, work, two friends, one enemy, a bag with real things
 |---|---|
 | 8 PM | Shops full, trains packed, first rain talk |
 | 10 PM | Families go in, gangs come out, the market peaks |
-| 12 AM | Market moves, last trams, night shift at the mill |
+| 12 AM | Market moves, last trams of line 2, night shift at the mill |
 | 1 AM | Power cuts begin, patrols double |
 | 2 AM | The quiet hour. Deals, burials, repairs |
 | 3:17 AM | **Every sound stops for one minute.** Something changes |

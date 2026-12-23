@@ -3,7 +3,7 @@
 import html, json, pathlib, re, sys
 H = pathlib.Path(__file__).parent; B = H / "bible"; sys.path.insert(0, str(B))
 import content as c, levels
-PARTS = [("World and mysteries", 1), ("Living in it", 8), ("Nights and growing", 16), ("Looks, shop, events", 18), ("Screens, sound, picture", 23), ("Building it: technology", 27), ("Money, safety, law", 31), ("Proof and work", 34), ("Written out in full, and teamwork", 41)]
+PARTS = [("World and mysteries", 1), ("Living in it", 8), ("Nights and growing", 16), ("Looks, shop, events", 18), ("Screens, sound, picture", 23), ("Building it: technology", 27), ("Money, safety, law", 31), ("Proof and work", 34), ("Written out in full", 41), ("The built world, and who builds it", 45)]
 
 def inline(s):
     keep = []

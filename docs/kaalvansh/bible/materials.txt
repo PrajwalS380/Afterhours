@@ -1,0 +1,12 @@
+Stone|Old Port slab*,Fort sandstone,Basalt kerb*,Grindstone step*,River pebble,Broken rubble,Carved marble,Slate,Granite sett*,Salt block,Black lava,Glass rock,Ice-cut cliff,Moss boulder,Tomb limestone,Quarry face,Chalk wall,Sea-eaten pier stone
+Brick|Hand-made red*,Painted brick*,Kiln-black,Mill yellow,Broken edge*,Salt brick,Glazed blue,Mud brick,Brick with old plaster,Vault brick
+Plaster|Lime wash white*,Blue over green*,Damp-stained*,Clay,Polished lime,Peeling ochre,Smoke-black kitchen,Patched cement*,Fresco,Tiled dado,Mouldy cellar,Palace cream,Snow-crusted,Sand-blown,Bullet-chipped,Red oxide floor
+Wood|Worn floor board*,Teak door*,Painted shutter,Fish crate,Wet pier plank,Beam with adze marks*,Bamboo,Plywood film set,Burnt timber*,Mooring post,Polished counter,Carved screen,Rope-worn rail,Bark,Driftwood,Tram seat slat,Gondola lacquer,Snow-grey log,Chalkboard,Drawer pine
+Metal|Wavy tin sheet*,Rusted tin*,Painted steel,Chequer plate,Cast iron,Brass worn by hands*,Copper pipe,Zinc tub,Galvanised bucket,Tram rail,Shutter slats*,Grating,Chain,Gun steel,Gun steel worn,Car paint,Car paint scratched,Chrome pitted,Gold leaf,Lead roof,Ship plate,Bolted girder,Wire bundle*,Enamel cup
+Cloth|Wet tarpaulin*,Cotton shirt,Raincoat rubber,Jute sack*,Wool shawl,Silk,Velvet,Canvas sail,Felt,Leather new,Leather old,Quilt,Lace,Denim work cloth,Uniform twill,Net,Embroidery,Gold thread,Mosquito net,Oilskin,Curtain,Carpet,Dyed cotton,Towel,Rope,Bandage,Fur trim,Straw mat,Knitted wool,Umbrella cloth
+Ground|Lane mud*,Patched concrete*,Tar,Tram setts,Flooded silt,Beach sand,Dune sand,Salt crust,Snow fresh,Snow walked,Ice clear,Ice cracked,Forest floor,Rice terrace,Gravel,Ash,Oily yard,Grass,Rust dust,Garden soil,Coal,Shell bank
+Plants|Banyan leaf,Wall moss*,Algae,Fern,Jasmine,Palm,Reed,Lotus pad,Creeper dead,Pine,Thorn bush,Root bark,Mushroom,Dry grass
+Glass|Window old*,Window broken,Bottle,Lens,Lamp glass,Frosted,Car glass,Coloured pane
+Paper|Newspaper,Poster in layers*,Ledger,Photograph,Map,Calendar
+Skin|Face,Hand,Old skin,Child skin,The Stopped,Animal hide
+Plastic and rubber|Drum blue,Tyre,Cable cover,Chair,Doll face,Bakelite
