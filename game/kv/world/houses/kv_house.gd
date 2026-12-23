@@ -34,7 +34,8 @@ static func read(path: String) -> KvHouse:
 				h.walls = _coats()
 				m.set_surface_override_material(i, h.walls)
 			elif n == "things":
-				m.set_surface_override_material(i, _things())
+				m.set_surface_override_material(i, KvThings.material())
+				m.set_instance_shader_parameter("dust", 0.35)
 			elif n == "wear":
 				m.set_surface_override_material(i, _wear())
 			elif n == "lamp_glass":
@@ -145,18 +146,6 @@ static func _coats() -> ShaderMaterial:
 	_all_walls = _all_walls.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
 	_all_walls.append(weakref(m))
 	return m
-
-
-## Everything people own is one surface: its colours are in the corners.
-static func _things() -> ShaderMaterial:
-	if not _made.has("things"):
-		var m := ShaderMaterial.new()
-		m.shader = load("res://game/kv/world/houses/kv_things.gdshader")
-		m.set_shader_parameter("wood_tex", KvSurfaces.material("teak_door").get_shader_parameter("colour_tex"))
-		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
-		KvFog.join(m)
-		_made["things"] = m
-	return _made["things"]
 
 
 ## Damp, rust, soot and hands: laid over the walls, so it darkens whatever light falls there.
