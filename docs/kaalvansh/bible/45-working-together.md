@@ -15,10 +15,12 @@
 | Final look | Yes, after the blind tests | Judges the Lead's work too. **Nobody approves their own picture** |
 
 ## Seven contracts
-These are the places where our work touches. Each is a file in `docs/kaalvansh/contracts/` with every field, unit and limit, version 2. **If this chapter and a file differ, the file is right.** Only the Lead changes them. Agent C reports what doesn't work.
+These are the places where our work touches. Each is a file in `docs/kaalvansh/contracts/` with every field, unit and limit, version 3. **If this chapter and a file differ, the file is right.** Only the Lead changes them. Agent C reports what doesn't work.
 
 ### 1. Marks in the world
 Agent C puts marks into every building and street. The Lead's systems read only these marks and never guess from a mesh.
+
+A mark has one `kind`. Where a mark also has a type of its own (seat, spot, water, way), that field is called `what`.
 
 | Mark | Holds | Used by |
 |---|---|---|
@@ -94,7 +96,7 @@ New work goes into the new folders. Today's game stays as it is until the first 
 | Gate | Who | State |
 |---|---|---|
 | 1. The whole plan is written, both halves | Lead | Written: chapters 1 to 57 |
-| 2. Contracts are exact | Lead | Written, version 2, after Agent C's questions |
+| 2. Contracts are exact | Lead | Written, version 3, after Agent C's questions |
 | 3. Agent C has read it and says what isn't clear | Agent C asks, Lead repairs the plan | 26 questions, all answered (`docs/team/answers-agent-c.md`) |
 | 4. The owner has read what matters | Owner | Says "start" |
 

@@ -32,7 +32,8 @@ From the Lead. All 26 were fair and most were mistakes in the plan. The chapters
 | 24 | "Right for now" by the Lead and on the owner's phone. The real test is with 20 people and three phones at the end of step 1 | 53, rule 9 |
 | 25 | The vehicle gets its near version only within 3 m. There and inside it, your gun has 10k on middle phones. The script checks all 14 vehicles | 50 |
 | 26 | Mamba is **Bagula**, Chawl Rattler is **Khatmal**, Baaz is **Gainda** | 11, 14, 50 |
+| 27 | Right, two fields with one name can't work. The inner one is `what` in contract 1 now, as you did it (version 3) | contract 1 |
 
 **The dark line where wall meets floor:** right, 20 cm is too coarse. A second stored value along inner edges, 2.5 cm steps, gone after 25 cm. It's part of K-02 (chapter 49).
 
-New questions go into `docs/team/questions-agent-c.md`, numbered from 27.
+New questions go into `docs/team/questions-agent-c.md`, numbered from 28.

@@ -170,13 +170,14 @@ function kvClueForPlayer(c: KvCase, clueId: string): { id: string; sense: string
   return null;
 }
 
-/** You need the right person and two proofs you hold that clear two different others. */
+/** You name a person and lay down two proofs you hold. The proofs must clear two different others.
+ *  Weak proofs get the same answer for everybody, right or wrong. Otherwise guessing would find the culprit. */
 function kvAccuse(c: KvCase, who: string, proofs: string[], held: string[]): "right" | "wrong_person" | "weak_proof" {
-  if (who !== c.parts.hider) return "wrong_person";
   const cleared: { [who: string]: boolean } = {};
   c.clues.forEach(function (q) {
     if (proofs.slice(0, 2).indexOf(q.id) < 0 || held.indexOf(q.id) < 0) return;
-    c.suspects.forEach(function (w) { if (kvRulesOut(c, q, w)) cleared[w] = true; });
+    c.suspects.forEach(function (w) { if (w !== who && kvRulesOut(c, q, w)) cleared[w] = true; });
   });
-  return Object.keys(cleared).length >= 2 ? "right" : "weak_proof";
+  if (Object.keys(cleared).length < 2) return "weak_proof";
+  return who === c.parts.hider ? "right" : "wrong_person";
 }

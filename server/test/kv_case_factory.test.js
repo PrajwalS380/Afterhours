@@ -70,12 +70,14 @@ assert.strictEqual(breakIt((c) => {
 // Accusing.
 const c = good(), ids = c.clues.map((q) => q.id), clears = (id) => c.suspects.find((w) => sb.kvRulesOut(c, c.clues.find((q) => q.id === id), w));
 const a = ids.find(clears), same = ids.find((x) => x !== a && clears(x) === clears(a)), other = ids.find((x) => clears(x) && clears(x) !== clears(a));
-const innocent = c.suspects.find((w) => w !== c.parts.hider);
 assert.strictEqual(sb.kvAccuse(c, c.parts.hider, [a, other], ids), "right");
 assert.strictEqual(sb.kvAccuse(c, c.parts.hider, [a, same], ids), "weak_proof");
 assert.strictEqual(sb.kvAccuse(c, c.parts.hider, [a, other], [a]), "weak_proof", "a proof you don't hold");
 assert.strictEqual(sb.kvAccuse(c, c.parts.hider, ids, ids) === "right" && clears("c0") === undefined, false, "only two proofs count");
-assert.strictEqual(sb.kvAccuse(c, innocent, [a, other], ids), "wrong_person");
+const third = c.suspects.find((w) => w !== c.parts.hider && w !== clears(a) && w !== clears(other));
+assert.strictEqual(sb.kvAccuse(c, third, [a, other], ids), "wrong_person");
+// Guessing without proof tells nothing: everybody gets the same answer.
+for (const w of c.suspects) for (const x of [[], [a], [a, same], ["c7", "c8"], ["nope", a]]) assert.strictEqual(sb.kvAccuse(c, w, x, ids), "weak_proof");
 
 console.log(`kv case factory: ${N.toLocaleString("en")} numbers, ${CASES} cases built and proven, ${ms.toFixed(2)} ms each, numbers used ${counter}`);
 console.log("the odd habit names the hider in", (100 * named.odd / CASES).toFixed(0) + "% of cases (25% is chance)");
