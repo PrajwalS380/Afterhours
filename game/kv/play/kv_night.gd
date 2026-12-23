@@ -178,11 +178,12 @@ func share() -> void:
 	link = KvLink.new()
 	link.walker = walker
 	moment.shared = true
+	moment.since = link.since_317
 	lane.line.body.collision_layer = 0       # the server knows no tram yet: nobody is pushed by one here
 	link.ground = ground
 	link.joined.connect(func() -> void:
 		minute = link.minute
-		had_317 = minute >= THREE_17
+		had_317 = minute >= THREE_17 and not _in_317()        # whoever comes in the middle of it stands still too
 		walker.look.become(KvOther.who_is(link.seat))
 		walker.look.put_on(KvOther.coat_of(link.seat))
 		case.share(link))
@@ -203,13 +204,17 @@ func share() -> void:
 	add_child(link)
 
 
+func _in_317() -> bool:
+	var s := link.since_317()
+	return s >= 0.0 and s < KvMoment.LONG
+
+
 func _physics_process(dt: float) -> void:
 	if link and link.on:
-		var was := minute
 		minute = link.minute
 		link.visible = not past.on
 		folk.max_near = maxi(KvFolk.MAX_NEAR - link.here().size(), 3)
-		if not had_317 and was < THREE_17 and minute >= THREE_17 and not moment.on:
+		if not had_317 and _in_317() and not moment.on:
 			chase.stop("stopped")
 			moment.start()
 	elif not moment.on and not past.on and not wake.is_on():        # that minute isn't on anybody's clock

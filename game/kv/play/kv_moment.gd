@@ -20,6 +20,7 @@ var ground := func(p: Vector3) -> Dictionary: return {"y": p.y, "n": Vector3.UP}
 var street := func(_x: float) -> float: return 0.0
 var on := false
 var shared := false                      ## others are here: the world stands the whole minute for everybody, he may go earlier
+var since := Callable()                   ## with others: seconds since it began, as the server counts them
 var man: KvBody
 var _t := 0.0
 var _seen_s := 0.0
@@ -47,7 +48,8 @@ func _exit_tree() -> void:
 func _process(dt: float) -> void:
 	if not on:
 		return
-	_t += dt
+	var told: float = since.call() if since.is_valid() else -1.0
+	_t = told if told >= 0.0 else _t + dt
 	sound.hush = _t / FADE
 	if _t > 4.0 and man == null and _seen_s == 0.0:
 		_look_in -= dt
