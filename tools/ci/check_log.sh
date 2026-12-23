@@ -12,11 +12,22 @@ set -euo pipefail
 #    shows only when a match ends by itself before the test stops the server, so it depended on timing.
 #  - ALLOW_TLS_ERRORS=1 (only the server test that deliberately connects with a fake certificate or without
 #    encryption): the engine logs each refused DTLS handshake. Everywhere else they still fail the build.
+#  - 'Parameter "t" is null' directly followed by "texture_2d_initialize (servers/rendering/dummy/": without a screen Godot
+#    uses a stand-in renderer that isn't made for two loading threads creating a picture at the same moment (about 1 run
+#    in 10 of the streaming check, D-1670). Phones never use it. Only then the one lost stand-in picture at exit is fine too.
 ALLOW="It's not expect to not find the most reachable polygons
 ERROR: Parameter \"p_mutex->mutex\" is null."
 TLS_ALLOW="^$"
 if [[ "${ALLOW_TLS_ERRORS:-0}" == "1" ]]; then TLS_ALLOW="TLS handshake error|mbedtls error"; fi
-if grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Cannot open file|^ERROR:" "$1" | grep -vF "$ALLOW" | grep -vE "$TLS_ALLOW"; then
+LOG=$(mktemp)
+trap 'rm -f "$LOG"' EXIT
+awk '
+  /^ERROR: Parameter "t" is null\.$/ { held = $0; next }
+  held != "" { if ($0 ~ /texture_2d_initialize \(servers\/rendering\/dummy\//) { lost++; held = ""; next } print held; held = "" }
+  /^ERROR: [0-9]+ RID allocations of type .*RendererDummy.*DummyTextureE. were leaked/ && $2 <= lost { next }
+  { print }
+  END { if (held != "") print held }' "$1" > "$LOG"
+if grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Cannot open file|^ERROR:" "$LOG" | grep -vF "$ALLOW" | grep -vE "$TLS_ALLOW"; then
   echo "::error::Godot reported script errors (see lines above)."
   exit 1
 fi
