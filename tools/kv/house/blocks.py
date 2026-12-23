@@ -58,6 +58,9 @@ def blocks(b):
             u = h["units"][s["unit"]]
             mid = sum(u["hall"]) / 2
             add("rail", mid - 0.02, mid + 0.02, l["y"] - 0.6, (s["floor"] + 1) * p["storey"] + 0.9, u["c0"] + u["entry"] + s["going"], l["d0"])
+    for q in b.get("services", {}).get("tanks", ()):
+        x, y, d = q["at"]
+        add("drum", x - q["r"] * 0.9, x + q["r"] * 0.9, q["foot"], y + q["h"], d - q["r"] * 0.9, d + q["r"] * 0.9)
     last = p["storeys"] - (0 if r["kind"] == "flat" else 1)
     for u in h["units"]:
         for fl in range(1, p["storeys"]):

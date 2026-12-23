@@ -23,6 +23,11 @@ uniform bool from_place = false;           // blocks without UV: metres are take
 #include "res://game/kv/light/kv_stored_light.gdshaderinc"
 #endif
 
+#ifdef KV_COATS
+#include "res://game/kv/world/houses/kv_coats.gdshaderinc"
+varying float high;
+#endif
+
 varying vec3 place;
 varying vec3 facing;
 
@@ -45,6 +50,9 @@ void vertex() {
 	if (from_place) {
 		lay_by_place(MODEL_MATRIX, VERTEX, UV, NORMAL, TANGENT, BINORMAL);
 	}
+#ifdef KV_COATS
+	high = VERTEX.y;
+#endif
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	facing = normalize(mat3(MODEL_MATRIX) * NORMAL);
 #ifdef KV_STORED
@@ -77,8 +85,13 @@ void fragment() {
 		c = mix(textureGrad(colour_tex, uv, gx, gy).rgb, textureGrad(colour_tex, other, gx, gy).rgb, k);
 		f = mix(f1, f2, k);
 	}
+	float own_rough = rough_dry;
+	float own_porous = porous;
 	vec3 g = texture(grain_tex, (turned ? UV.yx : UV) * 2.5).rgb;
 	float far = clamp(length(fwidth(UV)) * 160.0, 0.0, 1.0);      // grain below a dot's size is only noise
+#ifdef KV_COATS
+	lay_coats(grain_tex, UV, COLOR.a, high, far, c, f, own_rough, own_porous);
+#endif
 	// nearer than half a metre the same grain comes once more, six times finer: dots of 0.13 mm
 	float close = 1.0 - clamp(length(fwidth(UV)) * 1100.0 - 0.15, 0.0, 1.0);
 	vec3 g3 = texture(grain_tex, (turned ? UV.yx : UV) * 15.0 + 0.37).rgb;
@@ -104,10 +117,10 @@ void fragment() {
 
 	vec3 dry = c * tint * (1.0 + tone);
 	dry = mix(dry, dry * 0.5 + vec3(0.012, 0.01, 0.008), dirt);
-	vec3 soaked = dry * mix(vec3(1.0), dry / (max(max(dry.r, dry.g), dry.b) + 0.05), 0.25 * porous);   // wet colours are also fuller
-	ALBEDO = mix(dry, soaked * (1.0 - 0.5 * porous) * (1.0 - 0.12 * film), damp);
+	vec3 soaked = dry * mix(vec3(1.0), dry / (max(max(dry.r, dry.g), dry.b) + 0.05), 0.25 * own_porous);   // wet colours are also fuller
+	ALBEDO = mix(dry, soaked * (1.0 - 0.5 * own_porous) * (1.0 - 0.12 * film), damp);
 	ALBEDO *= 1.0 - 0.35 * stand;
-	float rough = rough_dry - tone * 0.25 - touched * 0.35;
+	float rough = own_rough - tone * 0.25 - touched * 0.35;
 	rough = mix(rough, mix(rough, rough_wet, 0.35), damp);
 	rough = mix(rough, rough_wet, film);
 	ROUGHNESS = clamp(mix(rough, 0.03, stand), 0.03, 1.0);

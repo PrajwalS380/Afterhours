@@ -8,12 +8,15 @@ extends Node3D
 ## Surfaces that chapter 48 has but K-05 didn't make yet: a similar one stands in, with a tint. K-08 takes these out.
 const STAND_IN := {
 	"beam_adze": ["boards", Color(0.7, 0.64, 0.6)], "teak_door": ["boards", Color(0.72, 0.95, 0.82)], "patched_concrete": ["lime_wash", Color(0.5, 0.5, 0.49)],
-	"painted_steel": ["kerb", Color(0.5, 0.5, 0.52)], "cast_iron": ["kerb", Color(0.6, 0.55, 0.52)],
+	"painted_steel": ["lime_wash", Color(0.3, 0.33, 0.33)], "cast_iron": ["lime_wash", Color(0.22, 0.19, 0.17)], "bakelite": ["lime_wash", Color(0.13, 0.1, 0.09)],
+	"enamel": ["lime_wash", Color(0.95, 0.95, 0.9)], "brass": ["lime_wash", Color(0.85, 0.62, 0.3)], "drum_blue": ["lime_wash", Color(0.16, 0.36, 0.68)], "window_old": ["lime_wash", Color(0.5, 0.6, 0.6)],
 }
 
 var marks: KvMarks
 var told := {}                           ## the JSON beside the shape: size, walk, blocks, marks
 var triangles := 0
+var walls: ShaderMaterial               ## painted walls: every house has its own colours
+var bulbs: StandardMaterial3D
 static var _made := {}
 
 
@@ -28,9 +31,18 @@ static func read(path: String) -> KvHouse:
 	h.add_child(scene)
 	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
-			m.set_surface_override_material(i, surface(m.mesh.surface_get_material(i).resource_name))
+			var n := m.mesh.surface_get_material(i).resource_name
+			if n == "coats":
+				h.walls = _coats()
+				m.set_surface_override_material(i, h.walls)
+			elif n == "lamp_glass":
+				h.bulbs = _bulbs()
+				m.set_surface_override_material(i, h.bulbs)
+			else:
+				m.set_surface_override_material(i, surface(n))
 			h.triangles += (m.mesh as ArrayMesh).surface_get_array_index_len(i) / 3
 	h.told = JSON.parse_string(FileAccess.get_file_as_string(path + ".json"))
+	h._paint()
 	h.marks = KvMarks.from_json(h.told.marks)
 	return h
 
@@ -85,3 +97,63 @@ static func surface(n: String) -> ShaderMaterial:
 static func rain(wet: float) -> void:
 	for m: ShaderMaterial in _made.values():
 		m.set_shader_parameter("wet", wet)
+	for w: WeakRef in _all_walls:
+		if w.get_ref():
+			w.get_ref().set_shader_parameter("wet", wet)
+
+
+static var _all_walls: Array[WeakRef] = []
+
+
+static func _coats() -> ShaderMaterial:
+	var m := KvSurfaces.material("lime_wash", false, true)
+	m.shader = load("res://game/kv/world/houses/kv_coats.gdshader")
+	m.set_shader_parameter("painted", true)
+	m.set_shader_parameter("brick_colour", load(KvSurfaces.DIR + "brick_colour.webp"))
+	m.set_shader_parameter("brick_form", load(KvSurfaces.DIR + "brick_form.webp"))
+	_all_walls = _all_walls.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
+	_all_walls.append(weakref(m))
+	return m
+
+
+static func _bulbs() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.75, 0.74, 0.7)
+	m.roughness = 0.15
+	m.emission = Color(1.0, 0.8, 0.55)
+	return m
+
+
+func _paint() -> void:
+	if walls == null:
+		return
+	var coats := PackedVector4Array()
+	var lists := PackedVector4Array()
+	coats.resize(40)
+	lists.resize(8)
+	for k in told.coats.size():
+		var l: Dictionary = told.coats[k]
+		lists[k] = Vector4(l.coats.size(), l.reach, 1.0 if l.tiles else 0.0, l.plaster)
+		for j in l.coats.size():
+			var c: Array = l.coats[j]
+			coats[k * 5 + j] = Vector4(c[0], c[1], c[2], c[3])
+	walls.set_shader_parameter("coats", coats)
+	walls.set_shader_parameter("coat_lists", lists)
+
+
+## The house's lamps as the engine's own, for looking at one house. In the lane KvLamps does it (K-16).
+func lights(shadows := 1) -> Array[OmniLight3D]:
+	var out: Array[OmniLight3D] = []
+	for l: Dictionary in told.lamps:
+		var o := OmniLight3D.new()
+		KvStoredLight.dress(o, l.lumen, l.kelvin)
+		o.position = Vector3(l.at[0], l.at[1], l.at[2])
+		o.omni_range = l.reach
+		o.shadow_enabled = l.shadow and out.size() < shadows
+		o.set_meta("lamp", l)
+		add_child(o)
+		out.append(o)
+	if bulbs:
+		bulbs.emission_enabled = true
+		bulbs.emission_energy_multiplier = 3.0
+	return out

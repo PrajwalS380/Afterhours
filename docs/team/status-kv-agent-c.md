@@ -11,6 +11,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-05 First 9 surfaces | in review. **Open: photos to compare with, and the time on a phone** | `renders/K-05.webp`: 2 m, 30 cm, 3 cm, wet. 23 pictures of ours, 2.7 MB in all, none over 190 KB | Flaked paint has soft edges at 3 cm, where a real flake is sharp |
 | K-06 House maker | in review | `renders/K-06.webp`: Rukmini's house and four other houses, all from numbers. The real walker climbs all five | Too clean and too straight: every wall is bare brick, no plaster, dirt, pipes or wires. K-07 and K-08 add those |
 | K-14 Falling rain and dry places | in review. **Open: the time on a phone** | `renders/K-14.webp`, and two films of 20 s sent to the owner | The ground doesn't answer yet: no puddles, no lamp streaks on wet stone. That's K-15 |
+| K-07 House maker: services, layers | in review | `renders/K-07.webp`: Rukmini's house, bare but with wires, water and paint | Wires go behind the concrete posts and beams, not round them. And everything is clean: no rust, damp or hand marks before pass 11 |
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -29,6 +30,20 @@ for m in marks.near(player_position, 10.0, "spot"): # nearest first
 - That APK replaces the game on the phone until the next normal build is installed.
 - Open it and leave the phone alone for 10 minutes, not on the charger. At the end one dark page with numbers appears: take a screenshot and send it. The test also tries to save it as `kv_speed.png` in Pictures.
 - Buttons: Weak, Middle, Strong show one load for as long as you like. Full test starts again.
+
+## K-07: wires, water, paint
+`make.py` as before. The JSON beside a house now also has `lamps` (contract 4), `rooms`, `coats` and `broken`, and `marks` has `power` and `water`.
+
+| Pass | What it does | Refuses |
+|---|---|---|
+| 7 Services | Meter beside the street door, fuses behind it, one wire for each room, switch beside each door. Wires find their own way along walls and ceilings. Tank or drum above every tap, a drain down to the yard | A wire that ends in the air, hangs free or crosses a door. A lamp without a meter. A tap above its tank. A drain that rises |
+| 8 Layers | Brick, plaster of 12 to 15 mm, one to five coats, each from its own year. Tiles in better wash places. Broken places: carts at the corner, rain, furniture | Two colours in one year. Coats in the wrong order. A colour before it was sold |
+
+New input, all optional: `"tubes": ["shop"]`, `"stolen": {"room": …, "from": "left", "meter": "house/N3"}`, `"paint": [[1931, "white"], …, [2009, "blue", 2.1]]` (the last number: only so high, in metres).
+- Six wires in Rukmini's house, one of them stolen from N3. Cut N4's meter and exactly that lamp stays on: every lamp knows its meter.
+- 284 of 300 random plots get a house. The other 16 have no room for stairs, as before.
+- A wall with all its layers is one draw. The order can't be wrong on the phone: deeper always means older.
+- Triangles: N4 16,200 (was 9,600), the four-storey T2 33,600 of 35,000. A weak phone may have 12,000 for a near house, so N4 is over there until the simpler version exists.
 
 ## K-02: how to use the stored light
 ```
@@ -58,7 +73,7 @@ KvStoredLight.dress(lamp, 450, 2700)   # an engine lamp that matches: lumen and 
 - Real lamps near you add only shine and the relief of small slopes, so nothing is counted twice.
 - Colours are shown as a camera set to 3,600 K sees them. Without that everything near bulbs turns orange.
 - **Chapter 52, question 2** (does it look right on wet stone at 1 m and at 20 m?): yes in both pictures, on our slow test machine. A phone must confirm it.
-- The real houses need the same four attributes on their mesh. The house maker writes them in K-07.
+- The real houses need the same four attributes on their mesh. They come when the lane gets its real houses and lamps (K-12, K-16).
 
 ## K-14: how to use the rain
 ```gdscript

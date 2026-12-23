@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Every rule of passes 1 to 6 with a house that must be refused (K-06).   python3 tools/kv/house/test_house.py"""
+"""Every rule of passes 1 to 8 with a house that must be refused (K-06, K-07).   python3 tools/kv/house/test_house.py"""
 import copy
 import json
+import multiprocessing
 import pathlib
 import re
 import sys
@@ -12,10 +13,12 @@ sys.path.insert(0, str(HERE))
 
 import draw                                                      # noqa: E402
 import frame                                                     # noqa: E402
+import layers                                                    # noqa: E402
 import marks                                                     # noqa: E402
 import openings                                                  # noqa: E402
 import plan                                                      # noqa: E402
 import roof                                                      # noqa: E402
+import services                                                  # noqa: E402
 import stairs                                                    # noqa: E402
 from common import Dice, Refused                                 # noqa: E402
 from make import build                                           # noqa: E402
@@ -25,6 +28,19 @@ INPUT = {p.stem: json.loads(p.read_text("utf-8")) for p in sorted((HERE / "examp
 
 def changed(name="rukmini", **more):
     return dict(copy.deepcopy(INPUT[name]), **more)
+
+
+def plot_number(n):
+    """Builds one plot of 300. Returns why it was refused, or nothing."""
+    d = Dice(n)
+    floors = 1 + int(d.roll() * 9)
+    inp = dict(id="X", wide=round(d.between(3, 40), 1), deep=round(d.between(6, 18), 1), storeys=floors, storey=round(d.between(2.8, 3.3), 2), built=int(d.between(1880, 1995)), number=n,
+               income=1 + int(d.roll() * 5), upkeep=3, rooms=[], shop=d.roll() < 0.5, balcony=0.9 if d.roll() < 0.6 else 0, slope=d.between(0, 0.02))
+    try:
+        build(inp)
+    except Refused as e:
+        return str(e)
+    return ""
 
 
 class Rules(unittest.TestCase):
@@ -122,7 +138,76 @@ class Rules(unittest.TestCase):
         self.broken("no roof", "rukmini", lambda b: b["roof"].update(planes=[]), ask)
 
 
+    # pass 7
+    def test_services(self):
+        ask = lambda b: services.check_services(b["plot"], b["frame"], b["openings"], b["services"])
+        s = lambda b: b["services"]
+        house = lambda b: next(w for w in s(b)["wires"] if w["kind"] == "house")
+        self.broken("has no meter", "rukmini", lambda b: s(b)["lamps"][0].update(meter="house/nobody"), ask)
+        self.broken("has no wire to its meter", "rukmini", lambda b: house(b).update(ends=[]), ask)
+        self.broken("ends in the air", "rukmini", lambda b: house(b)["parts"].pop(1), ask)
+        self.broken("gets no current", "rukmini", lambda b: s(b).update(wires=[w for w in s(b)["wires"] if w["kind"] != "feed"]), ask)
+
+        def through_the_room(b):
+            a, c, _ = house(b)["parts"][0]
+            far = (a[0], a[1], a[2] + 1.4)
+            house(b)["parts"] += [(a, far, "wall"), (far, a, "ceiling")]
+        self.broken("hangs free", "rukmini", through_the_room, ask)
+
+        def across_the_door(b):
+            o = next(o for o in b["openings"] if o["kind"] == "shutter")
+            y, d = o["y1"] - 0.5, b["plot"]["t"] + services.SKIN
+            house(b)["parts"] += [((o["u0"] - 0.3, y, d), (o["u1"] + 0.3, y, d), "wall"), ((o["u1"] + 0.3, y, d), (o["u0"] - 0.3, y, d), "through")]
+        self.broken("hang", "rukmini", across_the_door, ask)
+        self.broken("Water doesn't climb", "rukmini", lambda b: s(b)["tanks"][0].update(at=(3.0, 0.9, 7.0)), ask)
+        self.broken("hangs on no tank", "frame", lambda b: s(b).update(tanks=[]), ask)
+        self.broken("has no drain", "rukmini", lambda b: s(b).update(pipes=[q for q in s(b)["pipes"] if q["what"] != "drain"]), ask)
+
+        def drain(b):
+            return next(q for q in s(b)["pipes"] if q["what"] == "drain")
+        self.broken("doesn't fall", "rukmini", lambda b: drain(b)["points"].insert(1, (0, 0.4, 9.0)), ask)
+        self.broken("above the ground", "rukmini", lambda b: drain(b)["points"].pop(), ask)
+
+    # pass 8
+    def test_layers(self):
+        ask = lambda b: layers.check_layers(b["input"], b["layers"])
+        front = lambda b: b["layers"]["coats"][b["layers"]["of"]["front"]]
+        self.broken("two colours in one year", "rukmini", lambda b: front(b)["coats"][1].update(year=1931), ask)
+        self.broken("lies on the one of", "rukmini", lambda b: front(b)["coats"][1].update(year=1990), ask)
+        self.broken("12 to 15", "rukmini", lambda b: front(b).update(plaster=9), ask)
+        self.broken("1 to 5", "rukmini", lambda b: front(b)["coats"].clear(), ask)
+        self.broken("on a house of 1931", "rukmini", lambda b: front(b)["coats"][0].update(year=1920), ask)
+        self.broken("wasn't sold", "rukmini", lambda b: front(b)["coats"][0].update(colour="turquoise"), ask)
+        self.refused("two colours in one year", lambda: build(changed(paint=[[1931, "white"], [1931, "green"]])))
+
+    def test_a_broken_corner_shows_the_layers_in_order(self):
+        """From the sound wall to the middle of the broken place: newest paint first, brick last, none left out."""
+        for name in INPUT:
+            b = build(changed(name))
+            q = b["layers"]["broken"][0]
+            l = dict(b["layers"], broken=[q])                    # this place alone: two may lie over each other
+            list_ = l["coats"][l["of"]["front"]]
+            order = [c["colour"] for c in reversed(list_["coats"])] + ["plaster", "brick"]
+            into = 1 if q["u"] < b["plot"]["w"] / 2 else -1
+            self.assertEqual(order[-1], "brick")
+            depths = [layers.depth(l, 5, "front", q["u"] + into * q["r"] * k / 50, q["y"], -9) for k in range(50, -1, -1)]
+            self.assertEqual(depths, sorted(depths), name)
+            self.assertAlmostEqual(depths[-1], 1.0)
+            shown = {layers.seen(list_, layers.depth(l, 5, "front", q["u"] + into * q["r"] * k / 400, q["y"], -9)) for k in range(401)}
+            self.assertEqual(shown, set(order), name)
+
+
 class Houses(unittest.TestCase):
+    def test_rukmini_has_what_the_chapter_says(self):
+        s = build(changed())["services"]
+        house = [w for w in s["wires"] if w["kind"] == "house"]
+        self.assertEqual(len(house), 6)                          # six wires, one of them stolen from N3
+        self.assertEqual([w["meter"] for w in house].count("house/N3"), 1)
+        self.assertEqual([t["kind"] for t in s["tanks"]], ["drum", "drum"])
+        self.assertEqual(len(s["taps"]), 1)
+        self.assertEqual([l["what"] for l in s["lamps"] if l["room"] == "0.0.front"], ["tube"])
+        self.assertEqual(sum(l["meter"] == "house/N3" for l in s["lamps"]), 1)
+
     def test_same_number_same_file(self):
         for name in INPUT:
             self.assertEqual(draw.glb(build(changed(name)))[0], draw.glb(build(changed(name)))[0], name)
@@ -142,24 +227,19 @@ class Houses(unittest.TestCase):
 
     def test_many_plots(self):
         """300 plots of all sizes: either a house that passes every rule, or a sentence about the plot itself."""
-        built = 0
-        for n in range(300):
-            d = Dice(n)
-            floors = 1 + int(d.roll() * 9)
-            inp = dict(id="X", wide=round(d.between(3, 40), 1), deep=round(d.between(6, 18), 1), storeys=floors, storey=round(d.between(2.8, 3.3), 2), built=int(d.between(1880, 1995)), number=n,
-                       income=1 + int(d.roll() * 5), upkeep=3, rooms=[], shop=d.roll() < 0.5, balcony=0.9 if d.roll() < 0.6 else 0, slope=d.between(0, 0.02))
-            try:
-                build(inp)
-                built += 1
-            except Refused as e:
-                self.assertIn("no stairs fit", str(e), inp)
-        self.assertGreater(built, 260)
+        with multiprocessing.Pool(2) as pool:
+            said = pool.map(plot_number, range(300), chunksize=10)
+        for n, text in enumerate(said):
+            if text:
+                self.assertIn("no stairs fit", text, n)
+        self.assertGreater(said.count(""), 260)
 
     def test_shape(self):
         """No broken pieces: every normal points the way the triangle is wound, and every surface is one of chapter 48."""
         text = re.sub(r"[^a-z0-9 ]", "", (HERE.parents[2] / "docs/kaalvansh/bible/48-materials.md").read_text("utf-8").lower())
         words = dict(brick="handmade red", boards="worn floor board", slab="old port slab", grindstone="grindstone step", tin="wavy tin sheet", beam_adze="beam with adze marks", teak_door="teak door",
-                     patched_concrete="patched concrete", painted_steel="painted steel", cast_iron="cast iron")
+                     patched_concrete="patched concrete", painted_steel="painted steel", cast_iron="cast iron",
+                     coats="blue over green", bakelite="bakelite", enamel="enamel cup", brass="brass worn by hands", drum_blue="drum blue", window_old="window old", lamp_glass="lamp glass")
         for name in INPUT:
             m = draw.draw(build(changed(name)))
             for mat, (vs, ix) in m.parts.items():
