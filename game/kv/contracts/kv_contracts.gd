@@ -35,10 +35,10 @@ static func check_mark(mark: Dictionary) -> PackedStringArray:
 	var kind := str(mark.get("kind", ""))
 	var known: Dictionary = file("marks").kinds
 	if not known.has(kind):
-		out.append("%s: '%s' is not a kind of mark. The kinds are: %s." % [_name(mark), kind, ", ".join(known.keys())])
+		out.append("%s: '%s' is no kind of mark. Kinds: %s." % [_name(mark), kind, ", ".join(known.keys())])
 		return out
 	if not is_mark_id(str(mark.get("id", ""))):
-		out.append("%s: the id must be house/kind/number, for example N4/%s/1." % [_name(mark), kind])
+		out.append("%s: the id must look like N4/%s/1." % [_name(mark), kind])
 	elif str(mark.id).get_slice("/", 1) != kind:
 		out.append("%s: the id says '%s', but the mark is a %s." % [_name(mark), str(mark.id).get_slice("/", 1), kind])
 	var rest := mark.duplicate()
@@ -61,7 +61,7 @@ static func check_thing(name: String, thing: Dictionary) -> PackedStringArray:
 	if thing.get("grips") is Array:
 		var n: int = thing.grips.size()
 		if n > 2 or (n == 0 and thing.get("form") != "none"):
-			out.append("%s: it has %d grips. A thing has 1 or 2, or none with the form 'none'." % [name, n])
+			out.append("%s: it has %d grips. Allowed: 1 or 2." % [name, n])
 	return out
 
 
@@ -119,7 +119,7 @@ static func check_marks(marks: Array, houses := {}) -> PackedStringArray:
 static func check_file(contract: String, data: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	if data.get("contract") != contract:
-		out.append("The file says it is the contract '%s', not '%s'." % [data.get("contract", ""), contract])
+		out.append("The file is contract '%s', not '%s'." % [data.get("contract", ""), contract])
 	_walk(contract, data, out)
 	return out
 
@@ -138,7 +138,7 @@ static func _walk(path: String, node: Variant, out: PackedStringArray) -> void:
 		out.append("%s: it has no list of values." % path)
 	elif type == "float":
 		if not (node.has("min") and node.has("max")):
-			out.append("%s: a number needs a lowest and a highest value." % path)
+			out.append("%s: 'min' or 'max' is missing." % path)
 		elif not node.has("unit") and not (node.min >= 0 and node.max <= 1):
 			out.append("%s: the unit is missing." % path)
 
@@ -154,7 +154,7 @@ static func _check(who: String, data: Dictionary, fields: Dictionary, may_be_emp
 	var out := PackedStringArray()
 	for k: Variant in data:
 		if not fields.has(k):
-			out.append("%s: there is no field '%s'. The fields are: %s." % [who, k, ", ".join(fields.keys())])
+			out.append("%s: no field is called '%s'. Fields: %s." % [who, k, ", ".join(fields.keys())])
 	for k: String in fields:
 		var f: Dictionary = fields[k]
 		if not data.has(k):
@@ -206,7 +206,7 @@ static func _wrong(v: Variant, f: Dictionary, may_be_empty: bool) -> String:
 			if not s is Vector3:
 				return "must be three numbers%s" % _unit(f, " in %s")
 			if s.x <= 0.0 or s.y <= 0.0 or s.z <= 0.0:
-				return "must be larger than 0 in all three directions"
+				return "must be larger than 0 in every direction"
 		"list":
 			if not v is Array:
 				return "must be a list"

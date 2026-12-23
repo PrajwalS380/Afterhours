@@ -36,21 +36,21 @@ func test_a_broken_file_is_refused() -> void:
 	_says(KvContracts.check_file("light", data), "'number' is not a known type")
 	data = KvContracts.file("marks").duplicate(true)
 	data.kinds.seat.height.erase("max")
-	_says(KvContracts.check_file("marks", data), "a lowest and a highest value")
+	_says(KvContracts.check_file("marks", data), "'min' or 'max' is missing")
 
 
 func test_a_wrong_mark_is_refused_with_a_clear_sentence() -> void:
 	assert_eq(KvContracts.check_mark(SEAT), PackedStringArray())
-	_says(KvContracts.check_mark(_with(SEAT, {"kind": "chair"})), "'chair' is not a kind of mark. The kinds are: door, hold")
-	_says(KvContracts.check_mark(_with(SEAT, {"colour": "red"})), "N4/seat/1: there is no field 'colour'. The fields are: height, what.")
+	_says(KvContracts.check_mark(_with(SEAT, {"kind": "chair"})), "'chair' is no kind of mark. Kinds: door, hold")
+	_says(KvContracts.check_mark(_with(SEAT, {"colour": "red"})), "N4/seat/1: no field is called 'colour'. Fields: height, what.")
 	_says(KvContracts.check_mark({"kind": "seat", "id": "N4/seat/1", "what": "bed"}), "'height' is missing (in m).")
 	_says(KvContracts.check_mark(_with(SEAT, {"height": 45})), "'height' is 45 m. Allowed is 0.2 to 1.1.")
 	_says(KvContracts.check_mark(_with(SEAT, {"height": "45 cm"})), "must be a number in m, not '45 cm'")
 	_says(KvContracts.check_mark(_with(SEAT, {"height": NAN})), "must be a real number")
 	_says(KvContracts.check_mark(_with(SEAT, {"what": "sofa"})), "Allowed are: seat, bed, counter, lean")
-	_says(KvContracts.check_mark(_with(SEAT, {"id": "seat one"})), "the id must be house/kind/number")
+	_says(KvContracts.check_mark(_with(SEAT, {"id": "seat one"})), "the id must look like N4/seat/1.")
 	_says(KvContracts.check_mark(_with(SEAT, {"id": "N4/door/1"})), "the id says 'door', but the mark is a seat")
-	_says(KvContracts.check_mark({}), "is not a kind of mark")
+	_says(KvContracts.check_mark({}), "is no kind of mark")
 
 
 func test_a_default_may_be_left_out_but_nothing_else() -> void:
@@ -119,7 +119,7 @@ func test_marks_are_read_from_the_nodes_of_a_place() -> void:
 		assert_true(marks.by_id("N4/seat/1").at.origin.is_equal_approx(Vector3(27, 3.6, -1)), "turned and moved with its house")
 		assert_eq(marks.problems.size(), 2)
 		_says(marks.problems, "'height' is 9 m")
-		_says(marks.problems, "Bare: it is in the group kv_mark but carries no mark.")
+		_says(marks.problems, "Bare: in group kv_mark, but without a mark.")
 	lane.queue_free()
 
 

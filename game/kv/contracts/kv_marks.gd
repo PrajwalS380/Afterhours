@@ -34,7 +34,7 @@ static func from_json(list: Array) -> KvMarks:
 	for i in list.size():
 		var e: Variant = list[i]
 		if not (e is Dictionary and e.get("mark") is Dictionary and _is_point(e.get("at")) and _is_point(e.get("out", [0, 0, -1]))):
-			out.problems.append("Entry %d: it needs 'at' (three numbers in m), 'out' (a direction) and 'mark'." % (i + 1))
+			out.problems.append("Entry %d: it needs 'at', 'out' and 'mark'." % (i + 1))
 			continue
 		var o: Array = e.get("out", [0, 0, -1])
 		out.add(e.mark, Transform3D(facing(Vector3(o[0], o[1], o[2])), Vector3(e.at[0], e.at[1], e.at[2])))
@@ -119,7 +119,7 @@ func _collect(n: Node, above: Transform3D) -> void:
 		if n is Node3D and n.has_meta(META) and n.get_meta(META) is Dictionary:
 			add(n.get_meta(META), at)
 		else:
-			problems.append("%s: it is in the group %s but carries no mark." % [n.name, GROUP])
+			problems.append("%s: in group %s, but without a mark." % [n.name, GROUP])
 	for c in n.get_children():
 		_collect(c, at)
 
