@@ -398,7 +398,7 @@ jobs:
             echo ""
             echo "1. Scroll to **Artifacts** at the bottom of this page → tap **afterhours-dev-build-${{ github.run_number }}** (downloads a .zip)."
             echo "2. Open the .zip in your Files app → tap **afterhours-dev.apk** → Install."
-            echo "3. App name on your phone: **AFTERHOURS Dev**. The boot screen shows build ${{ github.run_number }}."
+            echo "3. App name on your phone: **KAALVANSH Dev**. The boot screen shows build ${{ github.run_number }}."
             echo ""
             echo "Newer builds install over older ones. Installing an *older* build over a newer one needs an uninstall first."
           } >> "$GITHUB_STEP_SUMMARY"
