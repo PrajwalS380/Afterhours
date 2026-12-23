@@ -1,20 +1,24 @@
 shader_type spatial;
-// One layer of falling drops (chapter 49). VERTEX is the drop's own number (0 to 1, three times), UV the corner of its streak.
+// All falling drops (chapter 49), near, middle and far, in one draw. VERTEX is the drop's own number (0 to 1, three times), UV
+// the corner of its streak, UV2.x its layer plus how early it comes when the rain gets stronger.
 render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled, world_vertex_coords;
 #include "kv_rain.gdshaderinc"
-uniform vec3 box = vec3(9.0, 8.0, 9.0);
+uniform vec4 layers[3];                      // size of its box (x and z, y), half the width of a streak, how long the "camera" is open
+uniform vec4 layers_more[3];                 // strength, how near it starts
 uniform highp vec3 moved;                    // how far the rain has fallen and drifted, in metres
 uniform vec3 fall = vec3(0.0, -9.0, 0.0);
-uniform float wide = 0.0016;                 // half the width of a streak in metres
-uniform float open_s = 0.022;                // how long the "camera" is open: 9 m/s make 20 cm
-uniform float strength = 1.0;
-uniform float near = 0.4;                    // nearer than this the thinner layer does it
 varying vec3 light;
 
 void vertex() {
 	vec3 own = VERTEX;
 	vec2 corner = UV;
-	float number = UV2.x;
+	int layer = int(UV2.x);
+	float number = UV2.x - float(layer);
+	vec3 box = layers[layer].xyx;
+	float wide = layers[layer].z;
+	float open_s = layers[layer].w;                                   // 9 m/s make 20 cm in 22 ms
+	float strength = layers_more[layer].x;
+	float near = layers_more[layer].y;                                // nearer than this the thinner layer does it
 	highp vec3 eye = CAMERA_POSITION_WORLD;
 	highp vec3 at = own * box + moved * (0.9 + 0.2 * UV2.y);
 	highp vec3 rel = mod(at - eye, box) - box * 0.5;

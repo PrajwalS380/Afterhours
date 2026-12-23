@@ -32,7 +32,7 @@ var deep := PackedFloat32Array()         ## how far down from there
 var runs: Array[Dictionary] = []         ## {a, b, down, curtain}: strips of running water
 var _moved := Vector3.ZERO
 var _all: Array[ShaderMaterial] = []
-var _falling: Array[ShaderMaterial] = []
+var _falling: ShaderMaterial
 var _meshes := {}
 var _lamps_in := 0.0
 
@@ -46,18 +46,20 @@ func setup(plan: KvLanePlan) -> void:
 
 
 func _ready() -> void:
+	var m := _material("kv_rain_falling")
+	var sizes := PackedVector4Array()
+	var more := PackedVector4Array()
+	var at := PackedVector3Array()
+	var two := PackedVector2Array()
 	for i in LAYERS.size():
 		var l: Dictionary = LAYERS[i]
-		if l.drops[level] == 0:
-			continue
-		var m := _material("kv_rain_falling")
-		m.set_shader_parameter("box", l.box)
-		m.set_shader_parameter("wide", l.wide)
-		m.set_shader_parameter("near", l.near)
-		m.set_shader_parameter("open_s", l.open)
-		m.set_shader_parameter("strength", l.strength)
-		_falling.append(m)
-		_show("falling %d" % i, _numbers(l.drops[level], 11 + i), m)
+		sizes.append(Vector4(l.box.x, l.box.y, l.wide, l.open))
+		more.append(Vector4(l.strength, l.near, 0, 0))
+		_add_numbers(at, two, l.drops[level], 11 + i, i)
+	m.set_shader_parameter("layers", sizes)
+	m.set_shader_parameter("layers_more", more)
+	_falling = m
+	_show("falling", _quads(at, two), m)
 	var g := _material("kv_rain_ground")
 	g.set_shader_parameter("crowns", level != Level.LOW)
 	g.set_shader_parameter("reach", 4.5 if level == Level.LOW else 7.0)
@@ -109,9 +111,8 @@ func _process(dt: float) -> void:
 		_moved = Vector3.ZERO
 	var r: float = state.rain
 	dripping = 1.0 if r > 0.02 else move_toward(dripping, 0.0, dt * speed / DRIP_S)
-	for m in _falling:
-		m.set_shader_parameter("moved", _moved)
-		m.set_shader_parameter("fall", way)
+	_falling.set_shader_parameter("moved", _moved)
+	_falling.set_shader_parameter("fall", way)
 	for m in _all:
 		m.set_shader_parameter("clock", clock)
 		m.set_shader_parameter("speed", speed)
@@ -173,14 +174,18 @@ func _show(n: String, mesh: ArrayMesh, m: ShaderMaterial) -> void:
 
 ## Quads that know only their own numbers. The shader finds their place.
 func _numbers(n: int, seed_: int) -> ArrayMesh:
-	var dice := RandomNumberGenerator.new()
-	dice.seed = seed_
 	var at := PackedVector3Array()
 	var two := PackedVector2Array()
+	_add_numbers(at, two, n, seed_)
+	return _quads(at, two)
+
+
+func _add_numbers(at: PackedVector3Array, two: PackedVector2Array, n: int, seed_: int, layer := 0) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = seed_
 	for i in n:
 		at.append(Vector3(dice.randf(), dice.randf(), dice.randf()))
-		two.append(Vector2((i + 0.5) / n, dice.randf()))
-	return _quads(at, two)
+		two.append(Vector2(layer + (i + 0.5) / n, dice.randf()))
 
 
 func _drip_mesh() -> ArrayMesh:
