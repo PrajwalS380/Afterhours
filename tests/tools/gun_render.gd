@@ -2,7 +2,9 @@ extends Node
 ## Renders each gun side-on and from a three-quarter angle, one PNG per gun and view (realism pass, D-1309).
 ## Usage (needs a display; in containers use xvfb-run + Mesa's software Vulkan):
 ##   xvfb-run -a godot --path . --resolution 1280x720 res://tests/tools/gun_render.tscn -- --out /tmp/guns \
-##     [--guns kestrel_ar,mamba] [--views side,q34,top]
+##     [--guns kestrel_ar,mamba] [--views side,q34,top] [--close "port,0.07,0.016,1,0.2;..."]
+## --close: extra close-ups, name, metres forward and up on the gun, side (1 right, -1 left, 2 from above-behind,
+## 0 from the eye), distance.
 
 const Cmdline := preload("res://game/core/cmdline.gd")
 const GUNS := ["kestrel_ar", "mamba", "vesper9", "breaker", "longshot", "volt_t2"]
@@ -63,6 +65,22 @@ func _ready() -> void:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [out, id, v])
+		for c_s: String in str(args.get("close", "")).split(";", false):
+			var q := c_s.split(",")
+			var at := GunLook.P(float(q[1]), float(q[2]))
+			var side := float(q[3])
+			var dir := Vector3(side, 0.18, 0.12)
+			if side == 2.0:
+				dir = Vector3(0.35, 0.75, 0.7)
+			elif side == 0.0:
+				dir = Vector3(0, 0.02, 1)
+			cam.near = 0.005
+			cam.position = at + dir.normalized() * float(q[4])
+			cam.look_at(at)
+			for i in 6:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [out, id, q[0]])
 		g.queue_free()
 		await get_tree().process_frame
 	print("GUN RENDER done -> ", out)
