@@ -52,6 +52,7 @@ func build(lights := true) -> void:
 	BusinessDressing.dress(self, _batch)   # D-1584: the stock, tools and paperwork of the trade
 	_fortify()
 	_batch.finish()
+	NightKit.roofs(self, [{"c": Vector3.ZERO, "w": C.W, "d": C.D, "top": C.CEIL + 0.4}])
 	_ceiling()
 	if not is_safehouse():
 		_sign()
@@ -468,11 +469,17 @@ func _lighting() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	var moon := DirectionalLight3D.new()
-	moon.light_color = Color("8ea4c8")
-	moon.light_energy = 0.45
-	moon.rotation_degrees = Vector3(-55, 25, 0)
-	add_child(moon)
+	NightKit.moonlight(self, 0.73, Color("8ea4c8"))   # stronger than before C-10 because the moon stands lower: the ground gets the same
+	# The moon is behind the shop, so its front is lit by what the wet road and the wall across throw back from the lamps
+	# (a wall takes no more than 8 lamps on a phone, and this one had them already).
+	var bounce := DirectionalLight3D.new()
+	bounce.name = "Bounce"
+	bounce.light_color = Color("ffd2a4")
+	bounce.light_energy = 0.4
+	bounce.light_specular = 0.0
+	bounce.rotation_degrees = Vector3(-35, 15, 0)
+	bounce.directional_shadow_max_distance = 0.1   # Graphics turns shadows on for every sun and moon; light off a road has none
+	add_child(bounce)
 	weather = Weather.new()
 	weather.environment = env
 	weather.auto_lightning = false

@@ -33,7 +33,7 @@ static func hall_floor(k: PartKit, w: float, d: float) -> void:
 ## `l` m, `h` tall): a marble skirting and wainscot to 1.2 m with a brass dado rail, cream plaster above in panels
 ## between flat pilasters, a cornice under the ceiling.
 static func lining(k: PartKit, l: float, h: float) -> void:
-	k.box("plastic_gloss", MARBLE_DARK, Vector3(l * 0.5, 0.075, 0.02), Vector3(l, 0.15, 0.04))
+	k.box("plastic_gloss", Color(0.14, 0.12, 0.1), Vector3(l * 0.5, 0.075, 0.02), Vector3(l, 0.15, 0.04))
 	k.box("plastic_gloss", MARBLE, Vector3(l * 0.5, 0.67, 0.012), Vector3(l, 1.04, 0.024))
 	var x := 1.2
 	while x < l:

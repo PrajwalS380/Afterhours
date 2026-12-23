@@ -57,6 +57,7 @@ func build(with_nav := true, with_lights := true) -> void:
 	_forecourt()
 	_skyline()
 	_batch.finish()
+	NightKit.roofs(self, [{"c": Vector3(0, 0, (BANK_FRONT + BANK_BACK) * 0.5), "w": BANK_X * 2.0, "d": BANK_FRONT - BANK_BACK, "top": WALL_H + 0.6}])
 	if with_lights:
 		_lights()
 	doors["front"] = palette.box("FrontDoor", Vector3(0, 1.6, BANK_FRONT), Vector3(DOOR_W, 3.2, 0.5), "safe")

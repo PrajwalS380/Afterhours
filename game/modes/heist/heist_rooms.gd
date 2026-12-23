@@ -352,7 +352,7 @@ static func _walls(k: PartKit, st: Dictionary, full: Vector2, doors: Array, c: V
 					if st.has("band"):
 						k.box("paint", Color(st.band).srgb_to_linear(), Vector3(mid, 0.6, 0.008), Vector3(len, 1.2, 0.014))
 						k.box("paint", Color(st.band).srgb_to_linear() * 0.4, Vector3(mid, 1.215, 0.01), Vector3(len, 0.03, 0.016))
-					k.box("wood", Color(0.05, 0.045, 0.04), Vector3(mid, 0.06, 0.018), Vector3(len, 0.12, 0.022))
+					k.box("wood", Color(0.15, 0.115, 0.085), Vector3(mid, 0.06, 0.018), Vector3(len, 0.12, 0.022))
 					if st.ceil == "tiles":
 						k.box("paint_matte", Color(0.45, 0.44, 0.4), Vector3(mid, h - 0.05, 0.03), Vector3(len, 0.09, 0.06))
 			if g < INF:                                          # over the door
