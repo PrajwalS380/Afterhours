@@ -2,7 +2,7 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** C-01 to C-13 in review, C-14 in progress.
+**Now:** C-01 to C-14 in review, C-15 in progress.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
@@ -19,6 +19,7 @@ Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](
 | C-11 | in review | on top of #305 | 2 to 3 per item up close, as before | `renders/C-11.webp`: before and after side by side, 14 of the 30 items. New picture tool `loot_render` |
 | C-12 | in review | on top of #306 | see the PR | `renders/C-12.webp`: in every picture the downloaded model is on the left, our three are on the right; the last four at night. New picture tool `props_render` |
 | C-13 | in review | on top of the C-12 PR | see the PR | `renders/C-13.webp`: first row the beach before and after; below, in every picture the download is on the left half and ours on the right (from 1 m and 5 m). New picture tool `surface_render`, which also measures cost |
+| C-14 | in review | on top of the C-13 PR | yard 149 → 130, cell hall 148 → 135; escape on Low: yard 166 → 139, street 221 → 147 | `renders/C-14.webp`: left before, right after: yard, cell hall, a cell, mess, workshop. The escape was over the Low limit and not in the draw check; now it is in it |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
@@ -111,6 +112,7 @@ Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`
 | D-3015 | **Loot has the guns' surface and shows what is in it.** Open ammo boxes with their rounds, grenades with lever, split pin and ring, banknotes of a made-up Bank of Kalapur (lighthouse, no real money's design), first aid with a white cross on green. One shared surface with the guns (weave, gauze, printed card, chipped paint). | Everything you pick up was smooth plastic shapes from 30 cm | Recommended |
 | D-3016 | **The Harbour's twelve small props are ours** (`dock_props.gd`): same sizes and places, three kinds each, one shared surface with rust, chipped paint, zinc, concrete, timber and wet shine. The lamp posts are zinc street posts with a sodium lantern instead of an English gas lamp drawn 2.3 times too big; the bins include the city's green and blue pair (wet and dry waste). Made-up names only. | The owner: "everything should belong to ours and we should build" (L-520) | Recommended |
 | D-3017 | **The nine downloaded surfaces have our own version** (`own_surfaces.gd`, six shaders working in metres): sand, planks, chequer plate, painted steel, concrete, asphalt. Nothing repeats. `DocksDressing.surface()` gives ours under the old names, so the date places changed by themselves. The beach is now sand with ripples and footsteps, not gravel. | The owner: "everything should belong to ours and we should build" (L-520) | Recommended |
+| D-3018 | **The prison is limewashed cream over green, not bare grey concrete**, with the jail's name, wing letter and room signs painted on, and the things in each room that say what it is (`prison_dressing.gd`). The yard's floodlights now really light the yard: their own housings shaded them and the rooms' tubes used up their places. | "A plain grey block … little life" (C-14 brief); a phone lights each mesh with at most 8 lamps | Recommended |
 
 ## Draw calls of every place (C-05, highest view)
 | Place | Low (150) | Medium (350) | High (450) |

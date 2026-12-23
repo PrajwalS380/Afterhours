@@ -31,6 +31,7 @@ const PLACES := [
 		[Vector3(-30, 1.8, 96), Vector3(20, 6, 0)], [Vector3(30, 1.8, -90), Vector3(-20, 6, 0)], [Vector3(-20, 1.8, 17), Vector3(10, 2, -10)]]],
 	["last_train", "res://game/modes/last_train/last_train_map.gd", [[Vector3(-30, 2.8, 0), Vector3(30, 2.6, 0)], [Vector3(-30, 5.6, 0), Vector3(30, 5, 0)]]],
 	["prison", "res://game/modes/prison/prison_venue.gd", [[Vector3(0, 1.7, 25), Vector3(0, 3, 0)], [Vector3(-11, 1.7, -0.8), Vector3(11, 1.5, -3)]]],
+	["prison:escape", "res://game/modes/prison/prison_venue.gd", [[Vector3(0, 1.7, 25), Vector3(0, 3, 0)], [Vector3(-18, 1.7, 25), Vector3(0, 2, 10)]]],   # C-14
 	# D-1594: outside the front door, and in a hall looking through the doors (the layout's number is after the name)
 	["heist:0", "res://game/modes/heist/heist_building.gd", [[Vector3(-32, 1.8, -2), Vector3(-10, 3, -4)], [Vector3(-9, 1.8, 9), Vector3(10, 1.5, 2)]]],
 	["heist:9", "res://game/modes/heist/heist_building.gd", [[Vector3(32, 1.8, 20), Vector3(5, 3, 5)], [Vector3(-44, 2, 28), Vector3(-10, 4, 5)]]],
@@ -297,6 +298,8 @@ static func make_place(parent: Node, place: Array) -> Node:
 	var v: Node = (load(place[1]) as GDScript).new()
 	if v is CrewHQ:
 		(v as CrewHQ).level = int(named)
+	elif v is PrisonVenue:
+		(v as PrisonVenue).escape = named == "escape"
 	elif v is BusinessVenue:
 		(v as BusinessVenue).kind = named
 		(v as BusinessVenue).fortify = FORTIFIED.duplicate()

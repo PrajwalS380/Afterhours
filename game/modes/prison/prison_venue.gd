@@ -52,6 +52,7 @@ func build(lights := true) -> void:
 		_grounds()
 	_yard_kit()
 	_roof_hatch()
+	_age()
 	_batch.finish()
 	NightKit.roofs(self, roofs())
 	if escape:
@@ -103,8 +104,61 @@ static func cell_center(i: int) -> Vector3:
 
 # ---------------------------------------------------------------- the block
 
+const LIME := Color("a89f86")              ## the block's old limewash (C-14: it was bare grey concrete)
+const PIECES := ["block_wn", "block_ws", "block_en", "block_es", "block", "upper", "far_wing", "solitary", "infirmary"]
+
+
+## Limewash on the walls and what the years and the prisoners have left (C-14, PrisonDressing). Looks only.
+func _age() -> void:
+	if palette.realistic:
+		var lime := NightKit.plaster(LIME, 0.0, 0.3, 0.75)
+		lime.set_shader_parameter("room_h", 99.0)
+		lime.set_shader_parameter("storey", 3.2)
+		lime.set_shader_parameter("under", Color("8d887a"))
+		for piece: String in PIECES:
+			_batch.set_chunk_material(piece, "wall", lime)
+		var yard := OwnSurfaces.make("cracked_concrete", {"puddles": 0.6, "wetness": 0.55, "brightness": 0.72})
+		for q in "abcde":
+			_batch.set_chunk_material("yard_%s" % q, "floor", yard)
+	else:                                  # the Low tier: the same colours, plain
+		var lime := _plain(LIME.darkened(0.25))
+		for piece: String in PIECES:
+			_batch.set_chunk_material(piece, "wall", lime)
+		var yard := _plain(Color("6b655c"))
+		for q in "abcde":
+			_batch.set_chunk_material("yard_%s" % q, "floor", yard)
+	var tall := not escape
+	_look("prison_front_%s" % tall, Vector3(0, 0, C.BLOCK_Z1), 0.0, func(k: PartKit) -> void:
+		k.push(Transform3D(Basis(), Vector3(0, 0, -C.BLOCK_Z1)))
+		PrisonDressing.front(k, C.BLOCK_Z1 + 0.15, tall)
+		k.pop(), 70.0)
+	_look("prison_yard_edge", Vector3(0, 0, C.BLOCK_Z1), 0.0, func(k: PartKit) -> void:
+		PrisonDressing.yard_edge(k, C.YARD_X, 0.0, C.YARD_Z1 - C.BLOCK_Z1, Vector2(7.3, 11.9)), 45.0)
+	_room("prison_corridor", Vector3(0, 0, 0), PrisonDressing.corridor)
+	_room("prison_cell_hall", Vector3(-6.75, 0, -4), func(k: PartKit) -> void: PrisonDressing.cell_hall(k, C.CELLS, C.CELL_W, C.BLOCK_Z0 + C.CELL_D))
+	_room("prison_mess", Vector3(6.75, 0, -4), PrisonDressing.mess)
+	_room("prison_workshop", Vector3(-6.75, 0, 4), PrisonDressing.workshop)
+	_room("prison_library", Vector3(6.75, 0, 4), PrisonDressing.library)
+	_room("prison_battens", Vector3(0, 0, -1), func(k: PartKit) -> void: PrisonDressing.battens(k, TUBES, C.CEIL))
+
+
+static func _plain(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.9
+	return m
+
+
+## A room's dressing, built in the prison's coordinates, standing at the room's middle so it fades by its own distance.
+func _room(key: String, at: Vector3, build: Callable) -> void:
+	_look(key, at, 0.0, func(k: PartKit) -> void:
+		k.push(Transform3D(Basis(), -at))
+		build.call(k)
+		k.pop())
+
+
 func _wall(pos: Vector3, size: Vector3) -> void:
-	_batch.box("block", pos, size, "wall")
+	_batch.box("block_%s%s" % ["w" if pos.x < 0.0 else "e", "n" if pos.z < 0.0 else "s"], pos, size, "wall")
 
 
 ## A wall along x (constant z) from x0 to x1 with door gaps [[a, b], …] (each gap a full-height opening).
@@ -173,7 +227,9 @@ func _shell() -> void:
 	# A painted line down the corridor (walk on the right) and a sign over each door.
 	_batch.box("paint", Vector3(0, 0.003, 0), Vector3(0.08, 0.006, z1 - z0), "rope", Vector3.ZERO, false)
 	for p in [Vector3(-1.5, 2.55, -3.4), Vector3(-1.5, 2.55, 3.4), Vector3(1.5, 2.55, -3.4), Vector3(1.5, 2.55, 3.4)]:
-		_look("prison_sign", p + Vector3(signf(p.x) * -0.15, 0.32, 0), -signf(p.x) * PI * 0.5, func(k: PartKit) -> void: PrisonParts.door_sign(k, 1.1))
+		var room := (0 if p.x < 0.0 else 1) + (0 if p.z < 0.0 else 2)
+		_look("prison_sign_%d" % room, p + Vector3(signf(p.x) * -0.15, 0.32, 0), -signf(p.x) * PI * 0.5, func(k: PartKit) -> void:
+			PrisonParts.door_sign(k, 1.1, room + 1, ["CELLS", "MESS", "WORKSHOP", "LIBRARY"][room]), 16.0)
 	# Pipes along the ceiling on drop-rod hangers (D-1422).
 	for x in [-0.9, 0.9]:
 		_look("prison_pipe", Vector3(x, C.CEIL, z0), -PI * 0.5, func(k: PartKit) -> void:
@@ -236,9 +292,9 @@ func _workshop() -> void:
 	for i in 4:
 		var c := Vector3(-11.4, 0.2 + (i % 2) * 0.4, 1.0 + (i / 2) * 0.7)
 		_batch.box("workshop", c, Vector3(0.8, 0.38, 0.6), GreyboxBatch.HIDDEN + "crate")
-		_look("prison_crate", c - Vector3(0, 0.19, 0), 0.0 if i % 3 else PI, func(k: PartKit) -> void: PrisonParts.crate(k, Vector3(0.8, 0.38, 0.6)))
+		_look("prison_crate", c - Vector3(0, 0.19, 0), 0.0 if i % 3 else PI, func(k: PartKit) -> void: PrisonParts.crate(k, Vector3(0.8, 0.38, 0.6)), 16.0)
 	_batch.box("workshop", Vector3(-3.0, 0.4, 7.2), Vector3(1.4, 0.8, 0.7), GreyboxBatch.HIDDEN + "timber")
-	_look("prison_desk", Vector3(-3.0, 0, 7.2), PI, func(k: PartKit) -> void: PrisonParts.desk(k, 1.4, 0.7))
+	_look("prison_desk", Vector3(-3.0, 0, 7.2), PI, func(k: PartKit) -> void: PrisonParts.desk(k, 1.4, 0.7), 16.0)
 
 
 func _library() -> void:
@@ -311,7 +367,13 @@ func _yard() -> void:
 	var z0 := C.BLOCK_Z1
 	var z1 := C.YARD_Z1
 	var hx := C.YARD_X
-	_batch.box("ground", Vector3(0, -0.5, (z0 + z1) * 0.5), Vector3(hx * 2 + 1, 1, z1 - z0), "floor")
+	_batch.box("ground", Vector3(0, -0.5, (z0 + z1) * 0.5), Vector3(hx * 2 + 1, 1, z1 - z0), GreyboxBatch.HIDDEN + "floor")
+	# Drawn in five pieces (C-14), still one slab to walk on: a phone lights a mesh with at most 8 lamps. As one piece the
+	# rooms' tubes reached under the wall and used the places of the floodlights: the yard was black.
+	_batch.box("yard_a", Vector3(0, -0.5, z0 + 2.0), Vector3(hx * 2 + 1, 1, 4.0), "floor", Vector3.ZERO, false)
+	for q in 4:
+		var qz := (z1 - z0 - 4.0) * 0.5
+		_batch.box("yard_%s" % "bcde"[q], Vector3((hx * 0.5 + 0.25) * (1.0 if q % 2 else -1.0), -0.5, z0 + 4.0 + qz * (0.5 + q / 2)), Vector3(hx + 0.5, 1, qz), "floor", Vector3.ZERO, false)
 	var high := 4.5
 	# The fence: solid but see-through (the chain-link is drawn by _fence_mesh). The west side is in three parts so
 	# a breach (DR-063) can tear out the middle one.
@@ -484,15 +546,11 @@ func _fence_mesh() -> void:
 	var mb := mat.duplicate() as StandardMaterial3D
 	mb.uv1_scale = Vector3(C.YARD_X * 3.2, 7, 1)
 	NightKit.mesh(self, back, mb, Vector3(0, 2.25, C.YARD_Z1), Vector3.ZERO)
-	# Razor-wire coils along the top: thin dark tori.
-	for sx in [-1, 1]:
-		var z := C.BLOCK_Z1 + 0.6
-		while z < C.YARD_Z1:
-			var coil := TorusMesh.new()
-			coil.inner_radius = 0.2
-			coil.outer_radius = 0.24
-			NightKit.mesh(self, coil, NightKit.paint(Color("5a5d60"), 0.4, 0.9), Vector3(sx * C.YARD_X, 4.75, z), Vector3(0, 0, PI * 0.5))
-			z += 0.45
+
+
+## Where the fluorescent tubes hang (on the ceiling).
+const TUBES := [Vector3(-8.5, 0, -2.5), Vector3(-4.0, 0, -2.5), Vector3(4.5, 0, -3.5), Vector3(9.0, 0, -3.5), Vector3(-8.0, 0, 4.5),
+	Vector3(-4.0, 0, 4.5), Vector3(4.5, 0, 3.5), Vector3(9.0, 0, 3.5), Vector3(0, 0, -5.0), Vector3(0, 0, 0.0), Vector3(0, 0, 5.0)]
 
 
 func _lighting() -> void:
@@ -523,9 +581,7 @@ func _lighting() -> void:
 	add_child(we)
 	NightKit.moonlight(self, 0.38, Color("8ea4c8"))   # stronger than before C-10 because the moon stands lower: the ground gets the same
 	# Fluorescent tubes: two per room and three down the corridor; one in the cell block stutters.
-	var tubes := [Vector3(-8.5, 0, -2.5), Vector3(-4.0, 0, -2.5), Vector3(4.5, 0, -3.5), Vector3(9.0, 0, -3.5), Vector3(-8.0, 0, 4.5),
-		Vector3(-4.0, 0, 4.5), Vector3(4.5, 0, 3.5), Vector3(9.0, 0, 3.5), Vector3(0, 0, -5.0), Vector3(0, 0, 0.0), Vector3(0, 0, 5.0)]
-	for p in tubes:
+	for p: Vector3 in TUBES:
 		var l := OmniLight3D.new()
 		l.light_color = Color("dcefff") if not night else Color("9fb8e6")
 		l.light_energy = 1.1 if not night else 0.4
@@ -543,7 +599,7 @@ func _lighting() -> void:
 	for p in [Vector3(-C.YARD_X + 0.3, 6.0, 10.0), Vector3(C.YARD_X - 0.3, 6.0, 10.0), Vector3(C.YARD_X - 0.3, 6.0, 22.0)]:
 		var s := SpotLight3D.new()
 		s.light_color = Color("f2f6ff")
-		s.light_energy = 10.0
+		s.light_energy = 6.0   # was 10, which nobody saw: the housing's shadow swallowed it (C-14)
 		s.spot_range = 22.0
 		s.spot_angle = 45.0
 		s.shadow_enabled = true
@@ -558,7 +614,9 @@ func _lighting() -> void:
 		var fk := PartKit.new()
 		if not PartKit.cached("prison_floodlight"):
 			PrisonParts.floodlight(fk)
-		fk.commit(lamp, "Look", 60.0, "prison_floodlight")
+		for part: Variant in fk.commit(lamp, "Look", 60.0, "prison_floodlight"):
+			if part:                      # C-14: the housing sits round the light and threw its shadow over the whole yard
+				(part as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var foot: Vector3 = lamp.transform * Vector3(0, 0, 0.31)
 		poles.cyl("metal", Color(0.55, 0.57, 0.57), Vector3(foot.x, 0, foot.z), foot + Vector3(0, 0.25, 0), 0.07, 0.055, 12)
 		poles.lathe("polymer", Color(0.1, 0.1, 0.1), foot + Vector3(0, 0.25, 0), Vector3.UP, PackedVector2Array([Vector2(0.06, 0.0),
@@ -574,6 +632,12 @@ func _lighting() -> void:
 	_tower_lamp.spot_angle = 12.0
 	_tower_lamp.position = Vector3(-12.0, 6.0, 25.0)
 	add_child(_tower_lamp)
+	var beam := NightKit.shaft(Color("fff4dc"), 24.0, 4.2, 0.014)   # its beam through the rain (C-14)
+	beam.name = "Beam"
+	(beam.material_override as ShaderMaterial).set_shader_parameter("rain", 0.0)   # its rain falls along the cone: right for a street lamp only
+	beam.position = Vector3(0, 0, -12.0)
+	beam.rotation.x = PI * 0.5
+	_tower_lamp.add_child(beam)
 	_lights_all.append(_tower_lamp)
 	# The gate booth's warm window.
 	var booth := OmniLight3D.new()
