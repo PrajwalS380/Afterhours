@@ -84,6 +84,7 @@ func _process(dt: float) -> void:
 		_voice.volume_db = -7.0
 		_voice.play()
 	if _once("thunder", BOLT_S + KM * SOUND_S) and _bank.has("thunder"):
+		night.heard.hear("thunder", night.walker.eye.global_position + Vector3(-1, 0, -0.38) * 500.0)
 		_thunder.stream = _bank.thunder
 		_thunder.volume_db = -5.0
 		_thunder.play()

@@ -40,6 +40,7 @@ var walker: KvWalker
 var folk: KvFolk
 var lane: KvLane
 var sound: KvSound
+var heard: KvHeard
 var last := {}                            ## the last step, for tests: {who, surface, db, dull}
 var _voices: Array[AudioStreamPlayer3D] = []
 var _turn := 0
@@ -122,6 +123,8 @@ func _play(who: String, kind: String, at: Vector3, weight: float, far: float, ea
 		var q := PhysicsRayQueryParameters3D.create(ear, at + Vector3.UP * 0.35, 1, [walker.body.get_rid()])
 		dull = not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 	last = {"who": who, "surface": kind, "db": db - (7.0 if dull else 0.0), "dull": dull}
+	if who != "" and heard and last.db > -16.0:      # as far as an ear would hear them
+		heard.hear("step", at, clampf((last.db + 16.0) / 20.0, 0.0, 1.0) * clampf(1.2 - far / 18.0, 0.0, 1.0), who)
 	if not _bank.has(kind):
 		return
 	var v := _voices[_turn]

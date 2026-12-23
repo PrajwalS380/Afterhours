@@ -20,6 +20,7 @@ var offers := KvOffers.new()
 var corner := KvCorner.new()
 var chase := KvChase.new()
 var edge := KvEdge.new()
+var heard := KvHeard.new()
 var _air: Environment
 var _moon: DirectionalLight3D
 var minute := 0.0
@@ -50,11 +51,14 @@ func _ready() -> void:
 	case.folk = folk
 	case.walker = walker
 	add_child(case)
+	heard.eye = walker.eye
+	case.layer.add_child(heard)
 	add_child(sound)
 	steps.walker = walker
 	steps.folk = folk
 	steps.lane = lane
 	steps.sound = sound
+	steps.heard = heard
 	add_child(steps)
 	offers.night = self
 	add_child(offers)

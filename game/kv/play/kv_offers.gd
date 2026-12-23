@@ -143,6 +143,7 @@ func _door(me: Vector3) -> Vector3:
 
 func _sound(what: String, at: Vector3) -> void:
 	doing = {"what": what, "at": at}
+	night.heard.hear(what, at, clampf(1.3 - at.distance_to(night.walker.eye.global_position) / 60.0, 0.3, 1.0))
 	if _bank.has(what):
 		_voice.stream = _bank[what]
 		_voice.global_position = at
