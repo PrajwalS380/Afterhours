@@ -1,6 +1,7 @@
 shader_type spatial;
 // The sky of a wet night: two layers of cloud that move, the city's light from below, lightning inside the clouds.
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, depth_draw_never;
+#include "res://game/kv/light/kv_fog.gdshaderinc"
 
 uniform sampler2D noise : repeat_enable, filter_linear;
 uniform vec3 low_colour = vec3(0.013, 0.018, 0.024);
@@ -31,5 +32,5 @@ void fragment() {
 	c += city * near_city * exp(-up * 6.5) * mix(0.75, 1.25, cloud);
 	float there = pow(max(dot(d, normalize(bolt_way + vec3(0.0, 0.14, 0.0))), 0.0), 9.0);
 	c += vec3(0.62, 0.72, 1.0) * flash * (0.045 + 0.75 * there) * mix(0.35, 1.2, cloud);
-	ALBEDO = c;
+	ALBEDO = mix(c, fog_colour * (1.0 + 2.0 * flash), fog_far(d, 5200.0, CAMERA_POSITION_WORLD));
 }

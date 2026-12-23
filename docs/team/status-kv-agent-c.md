@@ -14,6 +14,8 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-07 House maker: services, layers | in review | `renders/K-07.webp`: Rukmini's house, bare but with wires, water and paint | Wires go behind the concrete posts and beams, not round them. And everything is clean: no rust, damp or hand marks before pass 11 |
 | K-08 The other 28 surfaces | joined by the Lead | `renders/K-08.webp`: all 28 in lamp light, four of them close, and Rukmini's house in its real surfaces | Not compared with real things yet: no photos. Things of 40 to 60 cm (brass, leather, bakelite) repeat if somebody covers a whole wall with them |
 | K-15 Wet ground, puddles, drain, lamp streaks | in review. **Open: the time on a phone** | `renders/K-15.webp`: the same three places at 0, 3 and 10 minutes, below them Low, and the drain from near | Walls mirror as soft colour only, not with their windows and doors. In the courts puddles mirror just the sky |
+| K-17 Fog as a rule, light cones | in review. **Open: the time on a phone; the last look through real eyes on a phone** | `renders/K-17.webp`: 12, 40 and 200 m, same three cameras; below them rain, and Low | The fog is even: no drifting banks yet. Cones know no shadows, a post in the light cuts nothing out |
+| K-19 Far city | built by the Lead (D-1722) | | |
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -91,6 +93,25 @@ KvStoredLight.dress(lamp, 450, 2700)   # an engine lamp that matches: lumen and 
 - Colours are shown as a camera set to 3,600 K sees them. Without that everything near bulbs turns orange.
 - **Chapter 52, question 2** (does it look right on wet stone at 1 m and at 20 m?): yes in both pictures, on our slow test machine. A phone must confirm it.
 - The real houses need the same four attributes on their mesh. They come when the lane gets its real houses and lamps (K-12, K-16).
+
+## K-17: how to use the fog
+```gdscript
+var fog := KvFog.new()
+fog.setup(rain.lamps, environment, far)          # far: KvFar or null
+add_child(fog)
+fog.weather(state)                               # contract 3: fog in metres, rain. Same metres for rain.weather
+KvFog.left(eye, point)                           # 0 to 1: contrast that is left. For bots and hunters, so they see no better than people
+fog.smoke = 0.5                                  # more in the air than weather brings: fires, the dye vat
+```
+- At `fog` metres 5% of the contrast is left. Thicker near the water, a third on the roofs, exactly as D-1724 has it. The usual haze of the first night is `fog = 166`.
+- All `KvSurfaces` take part by themselves. Own shaders: include `kv_fog.gdshaderinc`, write `FOG = fog_on(place, CAMERA_POSITION_WORLD)`, call `KvFog.join(material)`. All other things get the engine's fog, as thick as at the eye.
+- The far city, sea and sky sink into it too, but not in the usual haze: there your view from the roofs is unchanged.
+- Lit air below lamps: one draw for all lamps, only with fog, rain or smoke in the air. The same on every phone.
+- **Fairness test:** `xvfb-run -a godot --path . --resolution 160x160 res://tests/tools/kv_fog_render.tscn -- --check`. One person, 12 distances, 8 kinds of weather, Low, Middle and High: 96 cases, worst difference 7.8% (allowed 10%). It needs a graphics driver, so it isn't in the unit tests.
+
+**Asks for the Lead**
+- `kv_night.gd`: use `KvFog` and `KvWet` in place of the line with `_air.fog_density` (lines are in the PRs). `rain.weather` gets `fog` = 0.9 / density today, that's 50 m. The rule is 3 / density, so 166 m.
+- `KvPast` changes the fog's colour itself. With `KvFog` it should keep and give back `fog.visible` and the environment's colour as now; nothing else changes.
 
 ## K-15: how to use the wet ground
 ```gdscript

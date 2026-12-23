@@ -10,6 +10,7 @@ var lane := KvLane.new()
 var far := KvFar.new()
 var rain := KvRain.new()
 var wet := KvWet.new()
+var fog := KvFog.new()
 var walker := KvWalker.new()
 var folk := KvFolk.new()
 var case := KvCaseNight.new()
@@ -46,6 +47,8 @@ func _ready() -> void:
 	add_child(wet)
 	wet.over(lane)
 	steps.wet = wet
+	fog.setup(rain.lamps, _air, far)
+	add_child(fog)
 	lane.dress.rain(0.75)
 	folk.people = KvLanePeople.all()
 	folk.ground = ground
@@ -134,14 +137,16 @@ func _process(dt: float) -> void:
 	if absf(sound.rain - _wet) > 0.02:
 		_wet = move_toward(_wet, sound.rain, dt * (0.2 if sound.rain > _wet else 0.02))      # stone dries slowly
 		lane.dress.rain(0.75 * _wet)
-	_air.fog_density = lerpf(_air.fog_density, lerpf(0.018, 0.005, smoothstep(8.0, 15.0, walker.eye.global_position.y)), 1.0 - exp(-1.5 * dt))      # the haze lies in the lane, above it you see far
 	far.visible = not past.on
 	rain.visible = not past.on
-	wet.weather({"rain": 0.7 * sound.rain, "quiet_minute": moment.on})
+	fog.visible = not past.on
+	var w := {"rain": 0.7 * sound.rain, "wind": 2.0, "wind_dir": 75.0, "fog": KvFog.NIGHT_M, "quiet_minute": moment.on}
+	wet.weather(w)
+	fog.weather(w)
+	rain.weather(w)
 	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.8 + 0.8 * sound.rain)      # between houses little of the wind is left
 	KvBody.rain = 0.9 * sound.rain
 	_stand_in_light()
-	rain.weather({"rain": 0.7 * sound.rain, "wind": 2.0, "wind_dir": 75.0, "fog": 0.9 / maxf(_air.fog_density, 0.001), "quiet_minute": moment.on})
 	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
 
 
