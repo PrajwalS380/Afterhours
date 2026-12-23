@@ -19,6 +19,12 @@ var lamps := true
 var dressed := false                   ## with real surfaces instead of grey
 var dress: KvLaneDress
 var lamp_nodes: Array[OmniLight3D] = []
+var houses := {}                       ## id → KvHouse, when dressed: what you see of it. Bodies touch the plan's blocks
+var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
+var _house_lamps: Array[OmniLight3D] = []
+
+const LIT := 5.0                       ## m from a house at which its lamps go on, two at a time (K-16 makes them all burn)
+const STILL_BLOCKS := ["tarpaulin", "bamboo", "mat"]       ## of a house's blocks, those that no house maker makes
 
 
 func _ready() -> void:
@@ -36,12 +42,23 @@ func _ready() -> void:
 		groups[b.group].append(b)
 	for g: String in groups:
 		_show(g, groups[g])
+	if dressed:
+		for id: String in plan.told:
+			_house(id)
+		_picture_level(Graphics.tier)
+		Graphics.tier_changed.connect(_picture_level)
+		look_from(Vector3(0, 4, 0))
 	for h in plan.holds:
 		_hold(h)
 	if solid:
 		_ramps()
 	if lamps:
 		_lamps()
+
+
+## The houses draw as much as the picture setting of the phone allows.
+func _picture_level(tier: int) -> void:
+	KvHouse.level = ["weak", "middle", "strong"][clampi(tier, 0, 2)]
 
 
 func _show(group: String, list: Array) -> void:
@@ -69,6 +86,8 @@ func _show(group: String, list: Array) -> void:
 	mat.set_shader_parameter("colour", COLOURS.get(group, ENTER if plan.plot(group).get("enter", false) else FRONT))
 	for x in range(-24, 144, PIECE) if group == "ground" else [0]:
 		var part := list
+		if dressed and plan.told.has(group):
+			part = list.filter(func(b: KvLanePlan.Block) -> bool: return b.name in STILL_BLOCKS)
 		if group == "ground":
 			part = list.map(func(b: KvLanePlan.Block) -> KvLanePlan.Block: return _cut(b, x, x + PIECE)).filter(func(b: KvLanePlan.Block) -> bool: return b != null)
 		if part.is_empty():
@@ -79,6 +98,57 @@ func _show(group: String, list: Array) -> void:
 		if not dressed:
 			m.material_override = mat
 		body.add_child(m)
+
+
+## The house as it looks. It stands on the plot, seen from the lane, and south houses are turned round.
+func _house(id: String) -> void:
+	var h := plan.plot(id)
+	var house := KvHouse.read(KvLanePlan.HOUSES + id)
+	if house == null:
+		return
+	house.position = KvLanePlan.in_lane(h, 0, 0, 0)
+	house.rotation.y = 0.0 if h.side == "N" else PI
+	house.shine(1.0, 0.5)
+	add_child(house)
+	houses[id] = house
+
+
+func _process(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam and not houses.is_empty():
+		look_from(cam.global_position)
+
+
+## Every house shows what somebody at `eye` can see of it.
+func look_from(eye: Vector3) -> void:
+	var near := ""
+	var least := LIT
+	for id: String in houses:
+		var house: KvHouse = houses[id]
+		var at := house.to_local(eye) if house.is_inside_tree() else house.transform.affine_inverse() * eye
+		house.look_from(at)
+		var out := house.away(at)
+		if out < least - (0.0 if id == _lit else 0.4):     # it doesn't go to and fro between two houses
+			least = out
+			near = id
+	if lamps:
+		_light_house(near, eye)
+
+
+## The two lamps of this house that are nearest to you.
+func _light_house(id: String, eye: Vector3) -> void:
+	if id != _lit:
+		_lit = id
+		for o in _house_lamps:
+			o.queue_free()
+		_house_lamps.clear()
+		if id != "":
+			_house_lamps.assign((houses[id] as KvHouse).lights(0))
+			(houses[id] as KvHouse).shine(1.0, 0.5)
+	var order := _house_lamps.duplicate()
+	order.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return a.global_position.distance_squared_to(eye) < b.global_position.distance_squared_to(eye))
+	for k in order.size():
+		order[k].visible = k < 2
 
 
 static func _mesh(list: Array) -> ArrayMesh:

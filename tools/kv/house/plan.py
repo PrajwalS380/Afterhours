@@ -20,7 +20,13 @@ def plot(inp):
     p = dict(w=float(inp["wide"]), d=float(inp["deep"]), storeys=int(inp["storeys"]), storey=float(inp.get("storey", 2.99)),
              up=float(inp.get("floor_above_street", 0.45)), harbour=bool(inp.get("harbour")), slope=float(inp.get("slope", 0.0)),
              street=float(inp.get("street", 3.0)), flood=float(inp.get("flood", 0.0)), t=BRICK)
-    p["concrete"] = inp["built"] >= 1955 or p["storeys"] >= 4
+    p["concrete"] = bool(inp.get("concrete", inp["built"] >= 1955 or p["storeys"] >= 4))
+    p["shut"] = bool(inp.get("shut"))                    # only a front: rooms at the lane, the rest is closed and nobody draws it
+    p["over_street"] = p["up"] + (p["slope"] * p["w"] / 2 if inp.get("given") else 0.0)       # a given plot tells the height at its middle
+    p["posts"] = [float(x) for x in inp.get("posts", ())]
+    p["slip"], p["slip_lean"], p["roof"] = (float(v) for v in inp.get("slipway", (0.0, 0.0, 0.0)))
+    p["sealed"] = bool(inp.get("sealed"))                # a flat roof without a stair cabin: only ladders lead there
+    p["floods"] = bool(inp.get("floods"))                # a slipway is meant to stand under water
     p["party"] = {s: dict(inp.get("neighbours", {}).get(s) or dict(height=0.0)) for s in ("left", "right")}
     return p
 
@@ -29,8 +35,13 @@ def check_plot(p):
     refuse(3 <= p["w"] <= 40, "the plot is %.1f m wide. Allowed is 3 to 40", p["w"])
     refuse(1 <= p["storeys"] <= 9, "%d storeys. Allowed is 1 to 9", p["storeys"])
     low, high = (0.6, 0.9) if p["harbour"] else (0.45, 0.9)
-    refuse(low <= p["up"] <= high, "the ground floor is %.2f m above the street. Here it must be %.2f to %.2f", p["up"], low, high)
-    refuse(p["street"] + p["up"] > p["flood"], "the living floor at %.2f m lies under the flood line at %.2f m", p["street"] + p["up"], p["flood"])
+    refuse(p["floods"] or low - 1e-6 <= p["over_street"] <= high + 1e-6, "the ground floor is %.2f m above the street. Here it must be %.2f to %.2f", p["over_street"], low, high)
+    refuse(p["floods"] or p["street"] + p["up"] > p["flood"], "the living floor at %.2f m lies under the flood line at %.2f m", p["street"] + p["up"], p["flood"])
+
+
+def closed_from(p, h):
+    """Behind this depth a front is shut: nobody sees it, so nothing of it is drawn."""
+    return h["units"][0]["d1"] + BRICK if p["shut"] else None
 
 
 def street_at(p, x):
@@ -57,13 +68,13 @@ def plan(inp, p):
     each with its own door and stairs, as such houses were let."""
     dice = Dice(inp["number"])
     t = p["t"]
-    n = 1 if p["w"] <= 10 else max(2, round(p["w"] / 7.5))
+    n = inp.get("units") or (1 if p["w"] <= 10 else max(2, round(p["w"] / 7.5)))
     pitch = (p["w"] - t) / n
     units = []
     for i in range(n):
         x0, x1 = i * pitch + t, (i + 1) * pitch
         units.append(_unit(inp, p, dice, i, x0, x1))
-    h = dict(units=units, rooms=[], doors=[], balcony=float(inp.get("balcony", 0.0)))
+    h = dict(units=units, rooms=[], doors=[], balcony=float(inp.get("balcony", 0.0)), behind=0.9 if units[0]["back"] or inp.get("outside_stair") else 0.0)
     wishes = [dict(r) for r in inp["rooms"]]
     for u in units:
         for f in range(p["storeys"]):
@@ -77,7 +88,7 @@ def _unit(inp, p, dice, i, x0, x1):
     wide, deep = x1 - x0, p["d"] - 2 * t
     u = dict(i=i, x0=x0, x1=x1, left=dice.roll() < 0.5 if "stairs_left" not in inp else bool(inp["stairs_left"]))
     front = float(inp.get("front_deep", 0)) or min(4.4, max(2.6, deep * dice.between(0.38, 0.45)))
-    if p["storeys"] == 1:
+    if p["storeys"] == 1 or inp.get("outside_stair"):
         u.update(kind=None, going=0.0, core=max(0.0, deep - front - BRICK))
         if u["core"] < 1.2:                              # too small for a second row: one room is a shed, and that's a house too
             front, u["core"] = deep, 0.0
@@ -136,7 +147,8 @@ def _rooms(inp, p, h, u, f):
     x0, x1 = u["x0"], u["x1"]
     # the front row
     halves = 1
-    if up and h["balcony"] and x1 - x0 >= 2 * ROOM_WIDE + HALF + 0.2:
+    given = [o for o in inp.get("given", ()) if o[0] == f]
+    if up and h["balcony"] and not given and x1 - x0 >= 2 * ROOM_WIDE + HALF + 0.2:
         halves = 2
     fronts = []
     if halves == 1:
@@ -150,11 +162,14 @@ def _rooms(inp, p, h, u, f):
         door(a, b, "d", cut + HALF / 2, t, u["d1"], u["d1"] - 0.7)
         u.setdefault("cuts", {})[f] = cut
     line = u["d1"] + BRICK / 2
-    if not up:
+    for _, a, w, sill, high in given:                    # doors that the lane's plan has fixed
+        if not sill:
+            door(fronts[0], "balcony" if up else "street", "x", t / 2, x0, x1, a + w / 2, w=w, h=high, way="shutter" if w > 1.05 else "balcony" if up else "front")
+    if not up and not given:
         wide = min(3.1, x1 - x0 - 0.7) if inp.get("shop") else 1.0
         want = (x0 + x1) / 2 if inp.get("shop") else (x0 + 0.9 if u["left"] else x1 - 0.9)
         door(fronts[0], "street", "x", t / 2, x0, x1, want, w=wide, h=2.4 if inp.get("shop") else 2.1, way="shutter" if inp.get("shop") else "front")
-    if up and h["balcony"]:
+    if up and h["balcony"] and not given:
         for r in fronts:
             q = next(z for z in h["rooms"] if z["id"] == r)
             door(r, "balcony", "x", t / 2, q["x0"], q["x1"], (q["x0"] + q["x1"]) / 2, w=0.9, h=2.1, way="balcony")
@@ -172,7 +187,7 @@ def _rooms(inp, p, h, u, f):
     s0, s1 = u["side"]
     if s1 - s0 >= ROOM_WIDE - 1e-6:
         length, wet = u["core"], 0.0
-        if not up and not u["back"] and length >= ROOM_WIDE + HALF + 1.2:
+        if not up and not u["back"] and length >= ROOM_WIDE + HALF + 1.2 and not inp.get("no_wash"):
             wet = min(2.2, max(1.2, length - HALF - 2.6))
         end = u["c1"] - (wet + HALF if wet else 0.0)
         side = room("side", s0, s1, u["c0"], end, "up" if up else "inside", (s1 - s0) * (end - u["c0"]) < ROOM_M2)
@@ -209,6 +224,8 @@ def _rooms(inp, p, h, u, f):
         door(back, way, "x", p["d"] - t / 2, b0, b1, (b0 + b1) / 2, w=0.85, h=2.05, way=way)
     elif side and not up and not wet:
         door(side, "back", "x", p["d"] - t / 2, s0, s1, s1 - 0.8 if u["left"] else s0 + 0.8, w=0.85, h=2.0, way="back")
+    elif side and up and inp.get("outside_stair"):
+        door(side, "gallery", "x", p["d"] - t / 2, s0, s1, s1 - 0.8 if u["left"] else s0 + 0.8, w=0.85, h=2.05, way="gallery")
     elif not side and not up:
         door(hall if u["kind"] else fronts[0], "back", "x", p["d"] - t / 2, x0, x1, (h1 - 0.7 if u["left"] else h0 + 0.7), w=0.85, h=2.0, way="back")
 
@@ -267,17 +284,19 @@ def network(h):
     return net
 
 
-def check_plan(h):
+def check_plan(h, ways=2):
     net = network(h)
     for r in h["rooms"]:
         w, d = r["x1"] - r["x0"], r["d1"] - r["d0"]
+        if r.get("dark"):                                # bolted or walled up. The story knows why
+            continue
         if not r["service"]:
             refuse(w * d >= ROOM_M2 - 0.01, "room %s has %.1f m². It needs 6", r["id"], w * d)
             refuse(min(w, d) >= ROOM_WIDE - 0.01, "room %s is %.2f m wide. It needs 2.4", r["id"], min(w, d))
         refuse(any(r["id"] in (d["a"], d["b"]) for d in h["doors"]), "room %s has no door", r["id"])
         refuse(r["use"] and r["why"], "room %s has no reason", r["id"])
         near = [k for k, n in ways_out(h, r["id"], net).items() if n <= 3]
-        refuse(len(near) >= 2, "from room %s only %d way out is reached by 3 doors", r["id"], len(near))
+        refuse(len(near) >= ways, "from room %s only %d way out is reached by 3 doors", r["id"], len(near))
     for a in h["rooms"]:
         for b in h["rooms"]:
             if a["id"] < b["id"] and a["floor"] == b["floor"]:

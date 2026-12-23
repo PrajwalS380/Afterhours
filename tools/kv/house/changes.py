@@ -125,6 +125,8 @@ def draw_changes(m, b):
     out = []                                              # small coloured shapes: lantern, washing, flowers
     def small(what, at, turn_, **o):
         out.append(dict(shape=things.shape(what, o, dice), at=(at[0], at[1], -at[2]), turn=turn_))
+    for what, x, y, off, o in b["input"].get("hand", ()):  # what somebody put on this one house and no other: place along the wall, height, metres before it
+        out.append(dict(shape=things.shape(what, {k: tuple(v) if isinstance(v, list) else v for k, v in o.items() if k not in ("turn",)}, dice), at=(x, y, off), turn=o.get("turn", 0.0)))
     for q in b["changes"]:
         w = q["what"]
         if w == "tin patch":

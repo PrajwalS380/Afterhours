@@ -72,6 +72,8 @@ class Walls:
 def sides(p, u, r):
     """The walls of a room a wire may follow: axis, face, from, to, way into the room. Beside stairs only what a hand can reach."""
     x0, x1, d0, d1 = r["x0"], r["x1"], r["d0"], r["d1"]
+    if r["place"] == "hall" and u.get("sides"):
+        return u["sides"]
     if r["place"] != "hall":
         return [("x", d0, x0, x1, 1), ("x", d1, x0, x1, -1), ("d", x0, d0, d1, 1), ("d", x1, d0, d1, -1)]
     e = d0 + u["entry"]
@@ -95,7 +97,7 @@ def services(inp, p, h, f, openings, r):
     lines = {}
     for fl in range(p["storeys"]):                       # below the lowest beam, above every door
         under = [b["y0"] for b in f["solids"] if b["kind"] in ("beam", "joist", "slab") and b["floor"] == fl + 1]
-        lines[fl] = min(fl * H + H - 0.32, max(fl * H + 2.2, min(under, default=99) - 0.05))
+        lines[fl] = p.get("lines", {}).get(fl) or min(fl * H + H - 0.32, max(fl * H + 2.2, min(under, default=99) - 0.05))
     for u in h["units"]:
         _wires(inp, p, h, f, s, walls, u, [q for q in h["rooms"] if q["unit"] == u["i"]], rooms, lines, tin)
         _water(inp, p, h, f, s, walls, u, r, tin)
@@ -123,7 +125,7 @@ def _wires(inp, p, h, f, s, walls, u, mine, rooms, lines, tin):
         return None
 
     # through the walls above doors
-    for d in h["doors"]:
+    for d in h["doors"] + h.get("drilled", []):
         if d["unit"] == i and d["a"] in rooms and d["b"] in rooms:
             a, b = (on(rooms[z], d["axis"], d["at"], d["mid"]) for z in (d["a"], d["b"]))
             if a and b:
@@ -131,8 +133,11 @@ def _wires(inp, p, h, f, s, walls, u, mine, rooms, lines, tin):
     # up beside the stairs, where the floor of the hall is drilled
     halls = sorted((q for q in mine if q["place"] == "hall"), key=lambda q: q["floor"])
     x = u["hall"][0] if u["left"] else u["hall"][1]
+    up = u["c0"] + 0.2
+    if not halls:                                        # the stair is outside: then up in the corner of the front rooms
+        halls, x, up = sorted((q for q in mine if q["d0"] < t + 0.01), key=lambda q: q["floor"]), u["x0"], t + 0.2
     for a, b in zip(halls, halls[1:]):
-        net.join(on(a, "d", x, u["c0"] + 0.2), on(b, "d", x, u["c0"] + 0.2), "wall")
+        net.join(on(a, "d", x, up), on(b, "d", x, up), "wall")
     # the meter hangs outside beside the street door, the fuses behind it
     front = next(q for q in mine if q["floor"] == 0 and q["d0"] < t + 0.01)
     door = next(d for d in h["doors"] if d["unit"] == i and d["b"] == "street")
@@ -142,7 +147,7 @@ def _wires(inp, p, h, f, s, walls, u, mine, rooms, lines, tin):
         if places:
             break
     refuse(places, "there's no wall for a meter beside the street door")
-    at = min(places, key=lambda a: (abs(abs(a - door["mid"]) - door["w"] / 2 - 0.35), a))
+    at = min(places, key=lambda a: (abs(a - inp["meter_at"]) if "meter_at" in inp else abs(abs(a - door["mid"]) - door["w"] / 2 - 0.35), a))
     s["meters"].append(dict(id=who, unit=i, at=(at, METER, 0.0), fuses=(at, METER + 0.1, t)))
     board = on(front, "x", t, at)
     fuses = tuple(round(v, 4) for v in (at, METER + 0.1, t + SKIN))
@@ -161,6 +166,8 @@ def _wires(inp, p, h, f, s, walls, u, mine, rooms, lines, tin):
     used = {}
     plan_ = []
     for q in mine:
+        if q.get("dark"):
+            continue
         fl, y = q["floor"], lines[q["floor"]]
         kind = "tube" if q["use"] in tubes else "bulb" if q["service"] else "bright bulb"
         open_above = tin and fl == p["storeys"] - 1
@@ -499,10 +506,21 @@ def check_services(p, f, openings, s):
             refuse(ys[-1] <= street_at(p, x) + 0.01, "%s ends %.2f m above the ground", q["id"], ys[-1] - street_at(p, x))
 
 
+def _glow(b, l):
+    """Where the light of a lamp on a wall comes from: a hand from the wall, or it burns a white hole into the plaster."""
+    x, y, d = l["at"]
+    if l["hangs"] == "cord":
+        return x, y, d
+    near = lambda r: max(r["x0"] - x, x - r["x1"], r["d0"] - d, d - r["d1"], 0.0) + (0.0 if r["floor"] == int(y / b["plot"]["storey"]) else 9.0)
+    r = min((q for q in b["plan"]["rooms"] if "x0" in q), key=near)
+    far = lambda v, lo, hi: min(max(v, lo + 0.4), hi - 0.4) if hi - lo > 0.8 else (lo + hi) / 2
+    return far(x, r["x0"], r["x1"]), y - 0.1, far(d, r["d0"], r["d1"])
+
+
 def lamps(b):
     """The lamps for contract 4 and for the light calculator."""
     out = []
     for l in b["services"]["lamps"]:
         out.append(dict(id=l["id"], group="house", kelvin=l["kelvin"], lumen=l["lumen"], reach=round(min(30.0, sqrt(l["lumen"] / (4 * pi) / 0.03)), 1), shadow=l["hangs"] == "cord",
-                        reason=l["reason"], meter=l["meter"], what=l["what"], at=[round(l["at"][0], 3), round(l["at"][1], 3), round(-l["at"][2], 3)]))
+                        reason=l["reason"], meter=l["meter"], what=l["what"], at=[round(l["at"][0], 3), round(l["at"][1], 3), round(-l["at"][2], 3)], glow=[round(v * s, 3) for v, s in zip(_glow(b, l), (1, 1, -1))]))
     return out

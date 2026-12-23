@@ -83,6 +83,8 @@ def _outside(b, parts, keep):
     p, line = b["plot"], _roof_line(b)
     e = 0.004
     low = lambda q: p["t"] - e < q[0] < p["w"] - p["t"] + e and p["t"] - e < -q[2] < p["d"] - p["t"] + e and q[1] < line(-q[2])
+    if b.get("own"):
+        low = lambda q: b["own"].inside(q[0], q[1], -q[2])
     out = {}
     for (name, _), tris in _elements(parts).items():
         vs = parts[name][0]

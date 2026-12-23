@@ -5,6 +5,7 @@ extends RefCounted
 ## x runs uphill from the harbour, y is metres above low tide, north is −z. "deep" is the way into a house from the lane.
 
 const FILE := "res://game/kv/world/lane/first_lane.json"
+const HOUSES := "res://game/kv/world/lane/houses/"       ## what tools/kv/house/lane.py built and kv_house_pack.tscn packed
 const HALF := 1.6                      ## half of the lane's width
 const WALL := 0.23
 const SLAB := 0.2
@@ -69,6 +70,7 @@ const FRONTS := {
 const STAIR_SIDE := {"N4": 1, "N6": 1, "S3": 0, "S4": 0, "S6": 0}
 
 var data: Dictionary = {}
+var told := {}                         ## house → what the house maker says of it: blocks, marks, rooms. Empty blocks: this plan's own
 var blocks: Array[Block] = []
 var holds: Array[Dictionary] = []      ## things to climb that aren't blocks: {name, a, b, wide}: pipe or ladder from a up to b
 var marks: Array[Dictionary] = []      ## {at, out, mark}, as KvMarks.from_json reads them
@@ -83,6 +85,9 @@ static func make() -> KvLanePlan:
 	p.data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	p._ground()
 	for h: Dictionary in p.data.plots:
+		var file: String = HOUSES + h.id + "/house.json"
+		if FileAccess.file_exists(file):
+			p.told[h.id] = JSON.parse_string(FileAccess.get_file_as_string(file))
 		p._house(h)
 	p._souza()
 	p._burnt_house()
@@ -235,6 +240,9 @@ func _ground() -> void:
 
 func _house(h: Dictionary) -> void:
 	_group = h.id
+	if built(h.id):
+		_built_house(h)
+		return
 	if h.id == "S1":
 		_boat_shed(h)
 		return
@@ -259,6 +267,44 @@ func _house(h: Dictionary) -> void:
 	for o: Array in FRONTS[h.id]:
 		if o[0] == 0 and o[3] == 0.0:
 			_door_steps(h, h.x0 + o[1], h.x0 + o[1] + o[2])
+
+
+## Does the house maker's house stand here with its own walls? (D'Souza Building and the boat shed keep the walls of this plan.)
+func built(id: String) -> bool:
+	return told.has(id) and not told[id].blocks.is_empty()
+
+
+## A point of a built house in the lane. South houses are turned round: their right is the small x.
+static func in_lane(h: Dictionary, x: float, y: float, z: float) -> Vector3:
+	return Vector3(h.x0 + x, h.floor + y, -HALF + z) if h.side == "N" else Vector3(h.x1 - x, h.floor + y, HALF - z)
+
+
+## Walls, floors, stairs and furniture as they really stand there. [name, x0, x1, y0, y1, z0, z1, rise along z, rise along x]
+func _built_house(h: Dictionary) -> void:
+	var s := 1.0 if h.side == "N" else -1.0
+	for q: Array in told[h.id].blocks:
+		var a := in_lane(h, q[1], q[3], q[5])
+		var b := in_lane(h, q[2], q[4], q[6])
+		var dz: float = q[7]
+		var dx: float = q[8] if q.size() > 8 else 0.0
+		var y0 := minf(a.y, b.y)
+		var y1 := maxf(a.y, b.y)
+		if s < 0.0:                                    # heights are measured from the other corner then
+			y0 += dz * (q[6] - q[5]) + dx * (q[2] - q[1])
+			y1 += dz * (q[6] - q[5]) + dx * (q[2] - q[1])
+		block(q[0], a.x, b.x, y0, y1, a.z, b.z, dx * s, dz * s, dx == 0.0 and dz == 0.0)
+	if h.enter:
+		for r: Dictionary in told[h.id].rooms:
+			rooms.append({"name": "%s floor %d, %s" % [h.id, roundi(r.y / data.storey), r.use], "at": in_lane(h, r.stand[0], r.y, r.stand[1])})
+
+
+## The highest top of a house at this point: where somebody on its roof stands.
+func roof_at(id: String, x: float, z: float) -> float:
+	var y := -INF
+	for b in blocks:
+		if b.group == id and x >= b.lo.x and x <= b.hi.x and z >= b.lo.z and z <= b.hi.z and b.name in ["roof", "wing roof", "parapet"]:
+			y = maxf(y, b.top(x, z))
+	return y
 
 
 ## Steps from the lane up to a door. The pawn shop's have a landing: there the lane is only 2.1 m wide.
@@ -534,8 +580,12 @@ func _roof_way() -> void:
 	_group = "way"
 	var r: Dictionary = data.heights
 	var top: float = r.wing
+	var on := func(id: String, x: float, z: float) -> float:       # where somebody really stands on that roof
+		return roof_at(id, x, z) if built(id) else float(r[id])
+	var north: float = on.call("N5", 35.0, -HALF - 0.4)             # the plank lies on both edges, whatever slope the roofs have there
+	var south: float = on.call("S4", 35.0, HALF + 0.4)
+	block("plank", 34.8, 35.2, minf(north, south) - 0.05, north, -HALF - 0.5, HALF + 0.5, 0.0, (south - north) / 4.2, false)
 	var n4: float = r.N4
-	block("plank", 34.8, 35.2, r.S4 - 0.05, r.N5, -HALF - 0.5, HALF + 0.5, 0.0, (r.S4 - r.N5) / 4.2, false)
 	var hold := func(name_: String, a: Vector3, b: Vector3, wide: float) -> Dictionary:
 		var d := {"name": name_, "a": a, "b": b, "wide": wide}
 		holds.append(d)
@@ -548,13 +598,13 @@ func _roof_way() -> void:
 	route = [
 		{"name": "window of 3-A → ledge", "how": "climb over", "from": Vector3(18.95, top, -HALF - 3.35), "to": Vector3(20.0, top, -HALF - 4.1), "sill": 0.9, "gap": 0.4},
 		{"name": "ledge → wing", "how": "ledge", "from": Vector3(20.0, top, -HALF - 4.1), "to": Vector3(22.7, top - 4.3 / 12.0, -HALF - 4.1), "wide": 0.4},
-		{"name": "wing → N4", "how": "jump", "from": Vector3(26.8, top, -HALF - 6), "to": Vector3(27.3, n4, -HALF - 6), "gap": 0.0},
-		{"name": "N4 → back court", "how": "pipe", "from": Vector3(31.5, n4, z9 + 0.3), "to": Vector3(31.5, COURT, z9 - 0.4), "hold": h1},
-		{"name": "back court → N5", "how": "ladder", "from": Vector3(36.5, COURT, z9 - 0.4), "to": Vector3(36.5, r.N5, z9 + 0.3), "hold": h2},
+		{"name": "wing → N4", "how": "jump", "from": Vector3(26.8, top, -HALF - 6), "to": Vector3(27.3, on.call("N4", 27.3, -HALF - 6), -HALF - 6), "gap": 0.0},
+		{"name": "N4 → back court", "how": "pipe", "from": Vector3(31.5, on.call("N4", 31.5, z9 + 0.3), z9 + 0.3), "to": Vector3(31.5, COURT, z9 - 0.4), "hold": h1},
+		{"name": "back court → N5", "how": "ladder", "from": Vector3(36.5, COURT, z9 - 0.4), "to": Vector3(36.5, on.call("N5", 36.5, z9 + 0.3), z9 + 0.3), "hold": h2},
 		{"name": "N5 → S4", "how": "plank", "from": Vector3(35.0, r.N5, -HALF - 0.8), "to": Vector3(35.0, r.S4, HALF + 0.8), "gap": 3.2},
-		{"name": "S4 → S5", "how": "ladder", "from": Vector3(36.5, r.S4, HALF + 4.0), "to": Vector3(37.3, r.S5, HALF + 4.0), "hold": h3},
-		{"name": "S5 → S6", "how": "jump", "from": Vector3(46.8, r.S5, HALF + 3.0), "to": Vector3(48.9, r.S6, HALF + 3.0), "gap": 1.6},
-		{"name": "S6 → burnt wall", "how": "jump", "from": Vector3(58.8, r.S6, HALF + 0.23), "to": Vector3(59.3, r.burnt, HALF + 0.23), "gap": 0.3},
+		{"name": "S4 → S5", "how": "ladder", "from": Vector3(36.5, on.call("S4", 36.5, HALF + 4.0), HALF + 4.0), "to": Vector3(37.3, on.call("S5", 37.3, HALF + 4.0), HALF + 4.0), "hold": h3},
+		{"name": "S5 → S6", "how": "jump", "from": Vector3(46.8, on.call("S5", 46.8, HALF + 3.0), HALF + 3.0), "to": Vector3(48.9, on.call("S6", 48.9, HALF + 3.0), HALF + 3.0), "gap": 1.6},
+		{"name": "S6 → burnt wall", "how": "jump", "from": Vector3(58.8, on.call("S6", 58.8, HALF + 0.23), HALF + 0.23), "to": Vector3(59.3, r.burnt, HALF + 0.23), "gap": 0.3},
 		{"name": "along the burnt wall", "how": "walk", "from": Vector3(59.3, r.burnt, HALF + 0.23), "to": Vector3(77.5, r.burnt, HALF + 0.23)},
 		{"name": "burnt wall → godown", "how": "pipe", "from": Vector3(77.5, r.burnt, HALF + 0.23), "to": Vector3(78.4, r.godown, HALF + 0.23), "hold": h4},
 	]
@@ -572,3 +622,11 @@ func mark(owner_: String, kind: String, at: Vector3, out: Vector3, fields: Dicti
 	m.merge(fields)
 	marks.append({"at": [at.x, at.y, at.z], "out": [out.x, out.y, out.z], "mark": m})
 	return id
+
+
+## Takes over a mark that has its name already.
+func keep_mark(data: Dictionary, at: Vector3, out: Vector3) -> void:
+	var id := str(data.id)
+	var key := id.get_slice("/", 0) + "/" + id.get_slice("/", 1)
+	_count[key] = maxi(_count.get(key, 0), id.get_slice("/", 2).to_int())
+	marks.append({"at": [at.x, at.y, at.z], "out": [out.x, out.y, out.z], "mark": data})

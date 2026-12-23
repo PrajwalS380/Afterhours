@@ -2,46 +2,23 @@ class_name KvLaneMarks
 extends RefCounted
 ## All marks of the first lane (chapters 45 and 47). Heights are above the floor they belong to.
 
+## The hiding places, days and doors of twelve houses come from the house maker (houses/<id>/house.json). Only D'Souza Building and the
+## boat shed have theirs here, because the walls are this plan's too.
 ## Hiding places: [kind, floor, metres from the house's small x side, metres into the house, height, width, height, depth, opens with].
 const SPOTS := {
-	"N1": [["loose_brick", 0, 3.95, -0.0, 1.0, 0.23, 0.08, 0.11, "tool"], ["in_food", 0, 1.4, 1.6, 0.9, 0.4, 0.3, 0.3, "hand"]],
-	"N2": [["loose_brick", 0, 2.0, -0.0, 0.8, 0.23, 0.08, 0.11, "tool"], ["furniture", 0, 3.6, 1.8, 0.7, 0.5, 0.3, 0.3, "hand"]],
 	"N3": [["under_floor", 3, 5.8, 1.1, 0.0, 0.8, 0.09, 0.24, "hand"], ["furniture", 0, 2.55, 1.0, 1.1, 0.3, 0.2, 0.2, "hand"], ["loose_brick", 3, 11.0, 2.2, 0.9, 0.23, 0.08, 0.11, "tool"],
 		["behind_picture", 1, 7.7, 2.6, 1.5, 0.4, 0.5, 0.03, "hand"], ["in_food", 0, 6.4, 3.4, 1.2, 0.3, 0.3, 0.3, "hand"], ["drain", 0, 10.4, 6.4, 0.1, 0.3, 0.2, 0.3, "tool"],
 		["loose_brick", 2, 0.24, 1.0, 1.0, 0.23, 0.08, 0.11, "tool"], ["furniture", 0, 0.8, 2.3, 0.4, 0.9, 0.8, 0.9, "key"]],
-	"N4": [["under_floor", 0, 4.2, 6.1, 0.35, 0.7, 0.16, 0.25, "hand"], ["in_machine", 0, 1.4, 1.5, 0.3, 0.2, 0.12, 0.15, "tool"], ["behind_picture", 0, 0.26, 2.4, 1.5, 0.5, 0.8, 0.03, "hand"],
-		["in_lining", 0, 5.2, 3.0, 1.3, 0.3, 0.2, 0.02, "tool"], ["furniture", 1, 0.6, 6.4, 1.1, 0.22, 0.1, 0.16, "hand"], ["loose_brick", 1, 2.2, 8.75, 1.3, 0.23, 0.08, 0.11, "tool"],
-		["furniture", 0, 0.8, 7.6, 0.6, 1.0, 0.9, 0.6, "hand"]],
-	"N5": [["furniture", 0, 4.6, 1.9, 0.9, 0.4, 0.3, 0.3, "key"], ["behind_picture", 0, 2.2, -0.0, 1.4, 0.4, 0.4, 0.03, "hand"]],
-	"N6": [["in_clock", 0, 1.3, 1.0, 1.4, 0.2, 0.25, 0.12, "hand"], ["in_clock", 0, 7.0, 2.4, 1.2, 0.3, 0.5, 0.2, "tool"], ["furniture", 0, 2.6, 0.7, 0.7, 0.4, 0.1, 0.3, "key"],
-		["under_floor", 1, 2.0, 1.6, 0.0, 0.6, 0.12, 0.24, "hand"], ["behind_picture", 1, 0.26, 2.0, 1.5, 0.3, 0.4, 0.03, "hand"], ["in_book", 1, 3.6, 5.8, 1.2, 0.16, 0.22, 0.05, "hand"], ["furniture", 0, 3.4, 2.4, 0.9, 0.5, 1.0, 0.35, "key"]],
-	"N7": [["in_water", 0, 2.0, 1.9, 0.6, 0.6, 0.4, 0.6, "hand"], ["loose_brick", 0, 4.1, -0.0, 1.1, 0.23, 0.08, 0.11, "tool"]],
-	"N8": [["furniture", 0, 6.3, 2.0, 1.1, 0.3, 0.2, 0.1, "key"], ["loose_brick", 0, 8.4, -0.0, 0.9, 0.23, 0.08, 0.11, "tool"]],
 	"S1": [["in_machine", 0, 6.0, 7.4, 1.2, 0.3, 0.3, 0.3, "tool"], ["furniture", 0, 7.4, 7.4, 1.0, 0.4, 0.2, 0.3, "hand"]],
-	"S2": [["in_food", 0, 1.8, 1.9, 0.6, 0.5, 0.6, 0.4, "hand"], ["loose_brick", 0, 3.3, -0.0, 0.9, 0.23, 0.08, 0.11, "tool"]],
-	"S3": [["in_water", 0, 5.8, 0.9, 0.4, 0.3, 0.35, 0.3, "hand"], ["furniture", 0, 7.4, 2.4, 0.9, 0.4, 0.2, 0.3, "hand"], ["behind_picture", 1, 8.3, 2.0, 1.5, 0.4, 0.5, 0.03, "hand"],
-		["in_lining", 1, 4.4, 2.4, 1.2, 0.3, 0.2, 0.02, "tool"], ["under_floor", 2, 3.6, 1.4, 0.0, 0.6, 0.1, 0.24, "hand"], ["loose_brick", 2, 6.0, 7.75, 1.2, 0.23, 0.08, 0.11, "tool"]],
-	"S4": [["furniture", 0, 2.2, 2.0, 0.8, 0.4, 0.15, 0.3, "key"], ["in_clock", 0, 8.4, 2.4, 1.4, 0.25, 0.4, 0.2, "hand"], ["in_book", 0, 6.6, 6.0, 1.2, 0.2, 0.3, 0.06, "hand"],
-		["behind_picture", 1, 8.7, 2.0, 1.5, 0.5, 0.6, 0.03, "hand"], ["under_floor", 2, 4.4, 1.6, 0.0, 0.7, 0.12, 0.24, "tool"], ["loose_brick", 1, 6.0, 8.75, 1.1, 0.23, 0.08, 0.11, "tool"],
-		["furniture", 0, 5.2, 7.2, 0.9, 1.0, 0.9, 0.5, "hand"]],
-	"S5": [["in_food", 0, 2.4, 1.9, 0.5, 0.6, 0.7, 0.5, "hand"], ["behind_picture", 0, 5.0, -0.0, 1.5, 0.6, 0.4, 0.03, "hand"]],
-	"S6": [["in_machine", 0, 7.4, 1.0, 1.0, 0.4, 0.3, 0.25, "tool"], ["in_machine", 0, 9.6, 2.4, 1.2, 0.35, 0.3, 0.25, "tool"], ["under_floor", 1, 5.0, 1.4, 0.0, 0.6, 0.12, 0.24, "hand"],
-		["behind_picture", 1, 10.1, 2.0, 1.5, 0.3, 0.4, 0.03, "hand"], ["furniture", 2, 6.0, 5.6, 0.8, 0.4, 0.15, 0.3, "hand"], ["loose_brick", 2, 7.6, 7.75, 1.2, 0.23, 0.08, 0.11, "tool"],
-		["roof", 3, 6.0, 4.6, 0.3, 0.4, 0.3, 0.3, "hand"], ["roof", 3, 7.6, 5.4, 0.4, 1.0, 0.8, 0.8, "hand"]],
 }
 ## The places where the server may lay a clue, in its own order: KV1_PLACES, then KV1_BIG_PLACES in
-## server/src/kv/level1_pieces.ts. [house, number of the spot mark]: ["N3", 2] is the mark N3/spot/2.
-const PLACES := [["N3", 2], ["N3", 7], ["N3", 5], ["N4", 2], ["N4", 3], ["N4", 4], ["N6", 2], ["N6", 3], ["S3", 1], ["S3", 3], ["S4", 1], ["S4", 3], ["S6", 1], ["S6", 7],
-	["N3", 8], ["N4", 7], ["N6", 7], ["S4", 7], ["S6", 8]]
+## server/src/kv/level1_pieces.ts. [house, number of the spot mark]: ["N3", 2] is the mark N3/spot/2. In a built house these are
+## the first ones, in the order of "asked" in tools/kv/house/lane_houses.json.
+const PLACES := [["N3", 2], ["N3", 7], ["N3", 5], ["N4", 1], ["N4", 2], ["N4", 3], ["N6", 1], ["N6", 2], ["S3", 1], ["S3", 2], ["S4", 1], ["S4", 2], ["S6", 1], ["S6", 2],
+	["N3", 8], ["N4", 4], ["N6", 3], ["S4", 3], ["S6", 3]]
 ## One person's day for each house: [who, work, metres from the small x side, metres into the house, floor, from minute, to minute].
 const LIVES := {
-	"N1": ["shanta", "weighs fish and scrubs the scales", 1.8, 1.2, 0, 0, 30], "N2": ["hari", "mends a net by touch", 1.2, 1.5, 0, 0, 24],
-	"N3": ["farid", "boils tea over an oil lamp", 5.4, 1.4, 0, 0, 40], "N4": ["rukmini", "sews at the machine until two", 1.4, 1.2, 0, 0, 26],
-	"N5": ["dr_sen", "writes at the desk, waits for a knock", 1.2, 1.5, 0, 0, 40], "N6": ["baba_kale", "opens a watch below his lamp", 3.0, 1.2, 0, 0, 36],
-	"N7": ["dyers", "stir the vat and wring cloth", 1.8, 1.4, 0, 4, 34], "N8": ["lodger", "queues at the tap, talks low", 6.0, 1.4, 0, 0, 20],
-	"S1": ["boat_mender", "scrapes a hull when the tide is out", 5.4, 5.6, 0, 6, 30], "S2": ["porter", "sweeps flour, his mother calls down", 1.8, 1.3, 0, 0, 22],
-	"S3": ["flower_seller", "ties jasmine into strings", 4.2, 1.4, 0, 0, 34], "S4": ["bharucha", "counts behind the grille", 5.0, 1.6, 0, 0, 14],
-	"S5": ["ration_shop", "sews up sacks by the scale", 2.2, 1.4, 0, 0, 18], "S6": ["radio_mender", "turns a dial, listens, writes down", 5.6, 1.4, 0, 0, 40],
+	"N3": ["farid", "boils tea over an oil lamp", 5.4, 1.4, 0, 0, 40], "S1": ["boat_mender", "scrapes a hull when the tide is out", 5.4, 5.6, 0, 6, 30],
 }
 ## The fronts: how you get past or over them. [kind, x, y or -1 for the street, z, width, safe, to]
 const PAST := {"N1": ["foot", 3.5, 3.2, "lane"], "N2": ["foot", 10.0, 3.2, "lane"], "N5": ["roof", 36.5, 1.2, "S4"], "N7": ["foot", 64.5, 3.2, "lane"],
@@ -55,8 +32,35 @@ static func place_id(i: int) -> String:
 
 static func add_all(p: KvLanePlan) -> void:
 	for h: Dictionary in p.data.plots:
-		_house(p, h)
+		if p.built(h.id):
+			_built(p, h)
+		elif SPOTS.has(h.id):
+			_house(p, h)
 	_lane(p)
+
+
+## The house maker's marks, moved to where the house stands. A front gets the way past it, a meter the lamps of the lane on its wire.
+static func _built(p: KvLanePlan, h: Dictionary) -> void:
+	var turn := 1.0 if h.side == "N" else -1.0
+	for m: Dictionary in p.told[h.id].marks:
+		var at := KvLanePlan.in_lane(h, m.at[0], m.at[1], m.at[2])
+		var data: Dictionary = m.mark.duplicate(true)
+		if data.kind == "power":
+			for i in p.data.lamps.size():
+				if p.data.lamps[i].wire == h.id:
+					data.lamps.append("lane/lamp/%d" % (i + 1))
+		p.keep_mark(data, at, Vector3(m.out[0] * turn, m.out[1], m.out[2] * turn))
+	if not h.enter:
+		_past(p, h)
+
+
+static func _past(p: KvLanePlan, h: Dictionary) -> void:
+	var w: Array = PAST[h.id]
+	var y := p.street(w[1]) if w[0] == "foot" else 1.0 if w[0] == "boat" else p.roof_at(h.id, w[1], KvLanePlan.z_of(h.side, 4.0))
+	var z := 0.0 if w[0] == "foot" else KvLanePlan.z_of(h.side, 4.0) if w[0] == "roof" else 3.0
+	if w[0] == "boat":
+		w = ["boat", -2.0, 3.0, "harbour"]
+	p.mark(h.id, "way", Vector3(w[1], y, z), Vector3(1 if w[0] != "boat" else -1, 0, 0), {"what": w[0], "width": w[2], "safe": w[0] == "foot", "to": w[3]})
 
 
 static func _house(p: KvLanePlan, h: Dictionary) -> void:
@@ -97,12 +101,7 @@ static func _house(p: KvLanePlan, h: Dictionary) -> void:
 			p.mark(h.id, "door", at.call(o[1] + o[2] * 0.5, 0, f), out, {"width": o[2], "height": o[4], "hinge": "up" if shutter else "left",
 				"opens": "none" if shutter else "out" if h.x0 < 32 else "in", "lock": 5 if h.id == "S4" else 2, "to": "lane", "surface": "metal_sheet" if shutter or h.id == "S4" else "wood", "noise_db": 66 if shutter else 48})
 	if not h.enter:
-		var w: Array = PAST[h.id]
-		var y := p.street(w[1]) if w[0] == "foot" else 1.0 if w[0] == "boat" else float(h.roof)
-		var z := 0.0 if w[0] == "foot" else KvLanePlan.z_of(h.side, 4.0) if w[0] == "roof" else 3.0
-		if w[0] == "boat":
-			w = ["boat", -2.0, 3.0, "harbour"]
-		p.mark(h.id, "way", Vector3(w[1], y, z), Vector3(1 if w[0] != "boat" else -1, 0, 0), {"what": w[0], "width": w[2], "safe": w[0] == "foot", "to": w[3]})
+		_past(p, h)
 		return
 	# two ways out of a house you enter: the front, and the back or the roof
 	var door: Array = KvLanePlan.FRONTS[h.id].filter(func(o: Array) -> bool: return o[0] == 0 and o[3] == 0.0)[0]
@@ -119,9 +118,6 @@ static func _house(p: KvLanePlan, h: Dictionary) -> void:
 		p.mark("N3", "hide", Vector3(26.1, y3, -KvLanePlan.HALF - 1.93), Vector3(-1, 0, 0), {"width": 1.1, "depth": 3.4, "height": 2.1, "people": 2, "stance": "stand"})
 		p.mark("N3", "dry", Vector3(20.0, y3, -KvLanePlan.HALF - 1.93), Vector3(0, 0, 1), {"width": 4.2, "depth": 3.4, "open_side": 0, "fire": true, "smoke_out": true, "people": 4})
 		return
-	var u: float = h.x1 - KvLanePlan.WALL - 1.15 - h.x0 if KvLanePlan.STAIR_SIDE[h.id] == 0 else 1.15
-	p.mark(h.id, "door", at.call(u, h.depth, f), -out, {"width": 0.9, "height": 2.05, "hinge": "left", "opens": "out" if h.x0 < 32 else "in", "lock": 2, "to": "court" if h.id == "N4" else "yard", "surface": "wood"})
-	p.mark(h.id, "way", at.call(u, h.depth - 0.6, f), -out, {"what": "foot", "width": 0.9, "safe": true, "to": "court" if h.id == "N4" else "yard"})
 
 
 static func _lane(p: KvLanePlan) -> void:
@@ -137,7 +133,7 @@ static func _lane(p: KvLanePlan) -> void:
 	var r: Dictionary = p.data.heights
 	p.mark("lane", "hold", Vector3(21.05, r.wing, KvLanePlan.z_of("N", 4.26)), Vector3(0, 0, -1), {"length": 2.5, "depth": 0.4, "grip_dry": 0.8, "grip_wet": 0.55, "strength": 300, "use": "edge"})
 	p.mark("lane", "hold", Vector3(48.6, r.S6, KvLanePlan.z_of("S", 3.0)), Vector3(-1, 0, 0), {"length": 4.0, "depth": 0.2, "grip_dry": 0.8, "grip_wet": 0.6, "strength": 300, "use": "edge"})
-	for t: Array in [["roof", Vector3(27.0, r.N4, -5.0), 1.5, "N4"], ["roof", Vector3(35.0, r.N5, -1.8), 0.4, "S4"], ["roof", Vector3(47.0, r.S5, 4.6), 2.0, "S6"], ["roof", Vector3(59.0, r.S6, 1.83), 0.46, "burnt_house"],
+	for t: Array in [["roof", Vector3(27.0, p.roof_at("N4", 27.3, -5.0), -5.0), 1.5, "N4"], ["roof", Vector3(35.0, p.roof_at("N5", 35.0, -1.8), -1.8), 0.4, "S4"], ["roof", Vector3(47.0, p.roof_at("S5", 46.9, 4.6), 4.6), 2.0, "S6"], ["roof", Vector3(59.0, p.roof_at("S6", 58.9, 1.83), 1.83), 0.46, "burnt_house"],
 			["foot", Vector3(77.35, r.burnt, 9.3), 1.0, "godown"]]:
 		p.mark("lane", "way", t[1], up, {"what": t[0], "width": t[2], "safe": t[0] == "foot", "to": t[3]})
 	p.mark("godown", "rope", Vector3(78.2, r.godown, 4.6), Vector3(-1, 0, 0), {"strength": 600})

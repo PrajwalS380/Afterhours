@@ -130,7 +130,7 @@ func look_from(eye: Vector3, small := -1.0, aim := Vector3.ZERO) -> void:
 			_fade(part, clampf((until - out) / minf(FADE, until * 0.4), 0.0, 1.0))
 			part.lod_bias = rule[3]
 	if parts.has("wear"):
-		(parts.wear as Node3D).visible = out < 25.0
+		(parts.wear as Node3D).visible = out < (14.0 if level == "weak" else 25.0)
 	if parts.has("outside"):
 		(parts.outside as Node3D).visible = out < ENDS[1]
 		_fade(parts.outside, clampf((ENDS[1] - out) / FADE, 0.0, 1.0))
@@ -165,11 +165,12 @@ static func _fade(m: MeshInstance3D, share: float) -> void:
 func _hide_behind() -> void:
 	var s: Dictionary = told.size
 	var top: float = s.storeys * s.storey - 0.25
+	var at: Array = s.get("hide", [0.15, s.wide - 0.15, s.deep * 0.5 - maxf(s.deep * 0.15, 0.25), s.deep * 0.5 + maxf(s.deep * 0.15, 0.25)])       # a wing has its middle elsewhere
 	var box := BoxOccluder3D.new()
-	box.size = Vector3(s.wide - 0.3, top, maxf(s.deep * 0.3, 0.5))
+	box.size = Vector3(at[1] - at[0], top, at[3] - at[2])
 	hides = OccluderInstance3D.new()
 	hides.occluder = box
-	hides.position = Vector3(s.wide * 0.5, top * 0.5, -s.deep * 0.5)
+	hides.position = Vector3((at[0] + at[1]) * 0.5, top * 0.5, -(at[2] + at[3]) * 0.5)
 	add_child(hides)
 
 
@@ -209,7 +210,7 @@ func blocks(more: Array[KvLanePlan.Block] = []) -> KvLanePlan:
 	var p := KvLanePlan.new()
 	p.blocks.append_array(more)
 	for b: Array in told.blocks:
-		p.block(b[0], b[1], b[2], b[3], b[4], b[5], b[6], 0.0, b[7], b[7] == 0.0)
+		p.block(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[8] if b.size() > 8 else 0.0, b[7], b[7] == 0.0 and b.size() < 9)
 	return p
 
 
@@ -315,8 +316,11 @@ func lights(shadows := 1) -> Array[OmniLight3D]:
 	for l: Dictionary in told.lamps:
 		var o := OmniLight3D.new()
 		KvStoredLight.dress(o, l.lumen, l.kelvin)
-		o.position = Vector3(l.at[0], l.at[1], l.at[2])
+		o.position = Vector3(l.glow[0], l.glow[1], l.glow[2])
 		o.omni_range = l.reach
+		if not l.shadow:                                  # a lamp on a wall: an eye gets used to the bright place beside it, a picture doesn't
+			o.omni_attenuation = 1.0                      # as bright as before at 1.6 m, five times less at a hand's width
+			o.light_energy /= 1.6
 		o.shadow_enabled = l.shadow and out.size() < shadows
 		o.set_meta("lamp", l)
 		add_child(o)

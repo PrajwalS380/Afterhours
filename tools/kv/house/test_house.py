@@ -372,8 +372,8 @@ class Houses(unittest.TestCase):
 
     def test_many_plots(self):
         """300 plots of all sizes: either a house that passes every rule, or a sentence about the plot itself."""
-        with multiprocessing.Pool(2) as pool:
-            said = pool.map(plot_number, range(300), chunksize=10)
+        with multiprocessing.Pool() as pool:
+            said = pool.map(plot_number, range(300), chunksize=3)
         for n, text in enumerate(said):
             if text:
                 self.assertIn("no stairs fit", text, n)
