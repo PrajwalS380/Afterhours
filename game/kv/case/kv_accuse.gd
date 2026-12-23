@@ -126,7 +126,7 @@ func _draw() -> void:
 	draw_circle(c + Vector2(0, _r(.24)), _r(.155), Color(.075, .065, .055))
 	draw_rect(Rect2(0, size.y * .56, size.x, size.y), Color(.085, .058, .040))
 	draw_rect(Rect2(0, size.y * .56, size.x, _r(.006)), Color(.30, .20, .11))
-	_words(Rect2(0, _r(.035), size.x * .84, _r(.07)), book.suspect_name(who), _r(.044), KvScreen.INK)
+	_words(Rect2(0, _r(.035), size.x * .84, _r(.07)), KvTongue.say(book.suspect_name(who)), _r(.044), KvScreen.INK)
 	if result != "":
 		_draw_answer()
 		return
@@ -134,7 +134,7 @@ func _draw() -> void:
 		var slot := Rect2(size.x * .42 + (k * 2 - 1) * _r(.30) - _r(.28), size.y * .572, _r(.56), _r(.128))
 		if k < proofs.size():
 			draw_rect(slot, KvWall.PAPER)
-			_words(slot.grow(-_r(.012)), tr(book.clue(proofs[k]).text), _r(.0245), KvWall.INK, HORIZONTAL_ALIGNMENT_LEFT, 3)
+			_words(slot.grow(-_r(.012)), KvTongue.say(book.clue(proofs[k]).text), _r(.0245), KvWall.INK, HORIZONTAL_ALIGNMENT_LEFT, 3)
 		else:
 			draw_rect(slot, Color(KvScreen.INK, .22), false, 1.5)
 	for k in book.clues.size():
@@ -142,7 +142,7 @@ func _draw() -> void:
 		draw_rect(Rect2(r.position + Vector2.ONE * _r(.006), r.size), Color(0, 0, 0, .4))
 		draw_rect(r, KvWall.PAPER if book.clues[k].id in proofs else KvWall.PAPER.darkened(.18))
 		KvSigns.draw(self, KvWall.SENSE_SIGN.get(book.clues[k].sense, "search"), r.position + Vector2(r.size.x / 2.0, _r(.060)), _r(.029), Color(KvWall.INK, .8))
-		_words(Rect2(r.position + Vector2(_r(.010), _r(.106)), r.size - Vector2(_r(.020), _r(.11))), KvWall.short(tr(book.clues[k].text)), _r(.0255), KvWall.INK, HORIZONTAL_ALIGNMENT_CENTER, 2)
+		_words(Rect2(r.position + Vector2(_r(.010), _r(.106)), r.size - Vector2(_r(.020), _r(.11))), KvWall.short(KvTongue.say(book.clues[k].text)), _r(.0255), KvWall.INK, HORIZONTAL_ALIGNMENT_CENTER, 2)
 	var warm := _ready_to_say()
 	var s := seal_rect().get_center()
 	draw_circle(s, _r(.085), Color(.52, .12, .09) if warm else Color(.16, .15, .15))
@@ -165,7 +165,7 @@ func _draw_answer() -> void:
 	match result:
 		"right":
 			a = tr("Yes. It was me.")
-			b = tr(str(book.truth.get("why", "")))
+			b = KvTongue.say(str(book.truth.get("why", "")))
 		"wrong_person":
 			a = tr("A good question. The wrong person.")
 			b = tr("The trail goes cold.") if book.state == "unsolved" else ""

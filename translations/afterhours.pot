@@ -699,6 +699,14 @@ msgstr ""
 msgid "A bad cut: what do you do?"
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "A borrowing list: wheeled chair, to {who}, two weeks, from {day}"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A brass screw, thinner than a needle"
+msgstr ""
+
 #: game/modes/siege/siege_rules.gd
 msgid "A breach! The wall is open."
 msgstr ""
@@ -711,6 +719,14 @@ msgstr ""
 msgid "A camera caught you!"
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "A clinic slip from {day}: {who}, both hands wrapped, two weeks"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A clip for a bandage"
+msgstr ""
+
 #: game/business/raid_match.gd
 msgid "A crew that found your safehouse"
 msgstr ""
@@ -721,6 +737,10 @@ msgstr ""
 
 #: game/modes/prison/prison_day.gd
 msgid "A cut? Clean cloth, press, don't peek."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A doctor's order for {day}: {who} may not make a sound for ten days"
 msgstr ""
 
 #: game/modes/territory/territory_scene.gd
@@ -743,6 +763,10 @@ msgstr ""
 msgid "A good question. The wrong person."
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "A green cardamom pod, dried hard"
+msgstr ""
+
 #: game/modes/prison/escape_match.gd
 msgid "A guard is coming"
 msgstr ""
@@ -755,8 +779,20 @@ msgstr ""
 msgid "A hand under your coat. It's empty."
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "A knot from a fishing net"
+msgstr ""
+
 #: game/modes/siege/siege_rules.gd
 msgid "A ladder is down."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A letter from {day}: \"{who} still can't bend the knee and curses every stair.\""
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A lever mark on the edge a {hand} hand would use"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -775,6 +811,14 @@ msgstr ""
 msgid "A moderator looks at it, usually within a day. You'll get a notice."
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "A net is mostly holes. So is a story."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A net maker remembers {day}: {who} had both hands in bandages, a hook had torn them"
+msgstr ""
+
 #: game/ui/night_report_card.gd
 msgid "A night in the city · afterhours"
 msgstr ""
@@ -783,12 +827,36 @@ msgstr ""
 msgid "A note for the crew (up to 80 letters)"
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "A pad from {day} on which {who} wrote every answer: \"No voice. Tea, please.\""
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A photograph from {day}: {who} at a table, both hands in thick cloth, someone else holds the spoon"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A pin with a red head"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A plaster cast cut in two, heel to hip. Somebody wrote on it: \"{who}, {day}, no stairs\""
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A porter's button, number 41"
+msgstr ""
+
 #: game/business/raid_scene.gd
 msgid "A practice raid: nothing is lost."
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
 msgid "A practice stay: nothing is saved."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A rent tag with no number"
 msgstr ""
 
 #: game/business/raid_match.gd
@@ -803,8 +871,24 @@ msgstr ""
 msgid "A search with no fight: nothing found."
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "A taxi meter's lead seal"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A thick pair of cotton hand wraps with a laundry mark: {who}, {day}. Still sharp with iodine"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A throat lamp marked {who}, {day}. It still smells of camphor"
+msgstr ""
+
 #: game/crew/counter_intel.gd
 msgid "A trace leads to %s."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "A tram ticket kept by {who}, punched on {day} at 3:14, mill end. The hole is still sharp"
 msgstr ""
 
 #: game/kv/play/kv_chase.gd
@@ -1067,6 +1151,10 @@ msgstr ""
 msgid "Approve %s's plan"
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Are you hurt? Then come tomorrow."
+msgstr ""
+
 #: game/autoload/check_in_watch.gd
 msgid "Are you okay?"
 msgstr ""
@@ -1137,6 +1225,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "BOUNTY"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "Baba Kale"
 msgstr ""
 
 #: game/hideout/hideout_room.gd game/scenes/dates/rooftop_date.gd game/ui/social/evidence_board_screen.gd
@@ -1515,6 +1607,10 @@ msgstr ""
 msgid "Buying coins: not in this version"
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Buying or selling?"
+msgstr ""
+
 #: game/art/characters/avatar_recipe.gd
 msgid "Buzz"
 msgstr ""
@@ -1681,6 +1777,10 @@ msgstr ""
 
 #: game/ui/radio_briefing.gd
 msgid "Careful: there's a price on your head tonight."
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "Carry it low, not on your back."
 msgstr ""
 
 #: game/modes/prison/escape_match.gd
@@ -1875,6 +1975,10 @@ msgstr ""
 msgid "Close the vote"
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Close the yard door behind you. Please."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Closed: no attempts left"
 msgstr ""
@@ -1921,6 +2025,10 @@ msgstr ""
 
 #: game/kv/play/kv_chase.gd
 msgid "Cold stone. Two minutes are gone."
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "Collar or hem?"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -2483,6 +2591,10 @@ msgstr ""
 msgid "Download my data"
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "Dr Sen"
+msgstr ""
+
 #: game/ui/social/notes_app.gd
 msgid "Drafts"
 msgstr ""
@@ -2591,6 +2703,10 @@ msgstr ""
 msgid "Effects lowered to stay smooth"
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Eleven keys. I counted them twice."
+msgstr ""
+
 #: game/ui/death_recap.gd
 msgid "Eliminated by %s"
 msgstr ""
@@ -2675,6 +2791,10 @@ msgstr ""
 msgid "Everyone sees a different meeting point"
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Everything comes back. That's the business."
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr ""
@@ -2757,6 +2877,10 @@ msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "False flag (no action)"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "Farid"
 msgstr ""
 
 #: game/business/business_loop.gd
@@ -2895,6 +3019,10 @@ msgstr ""
 msgid "Finished the lane"
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "First cup's mine. The second's yours."
+msgstr ""
+
 #: game/ui/social/retention_screen.gd
 msgid "First match"
 msgstr ""
@@ -2953,6 +3081,10 @@ msgstr ""
 
 #: game/ui/social/business_screen.gd game/ui/social/safehouse_screen.gd
 msgid "Fortify"
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "Forty kilos. Not one more."
 msgstr ""
 
 #: game/modes/prison/prison_day.gd
@@ -3191,6 +3323,10 @@ msgstr ""
 msgid "Google sign-in was cancelled."
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "Gopi"
+msgstr ""
+
 #: game/ui/social/invite_code_screen.gd
 msgid "Got an invite code?"
 msgstr ""
@@ -3305,6 +3441,10 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Hair colour"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "Half a pawn ticket"
 msgstr ""
 
 #: game/police/police_scene.gd
@@ -3555,8 +3695,44 @@ msgstr ""
 msgid "I have nothing. Look at me."
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "I kept a promise to your father."
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "I never name a number first."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "I owed your mother a life."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "I stole it, then was ashamed."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "I thought you would be dead by morning."
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "I understand my number can't be taken back once shared."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "I wanted to sell it, and couldn't."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "I was afraid of your brother."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "I was paid, and never spent the money."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "I was told to by a voice on the telephone."
 msgstr ""
 
 #: game/ui/social/meet_checklist.gd
@@ -3571,12 +3747,20 @@ msgstr ""
 msgid "I'm not okay. Please call me."
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "I've never been upstairs."
+msgstr ""
+
 #: game/ui/social/guidelines_view.gd
 msgid "I've read them — continue"
 msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "If someone makes the night worse, block them. You'll never be matched again."
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "If you must run, run uphill."
 msgstr ""
 
 #: game/ui/social/check_in_panel.gd
@@ -3733,6 +3917,10 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Jacket"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "Javed"
 msgstr ""
 
 #: game/crew/role_call_card.gd
@@ -4463,6 +4651,10 @@ msgstr ""
 msgid "Midnight event: listen at 11:58."
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Mind the small one. It bites."
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "Mistakes %d"
 msgstr ""
@@ -4551,6 +4743,14 @@ msgstr ""
 msgid "Moving you to a fresh Night Market…"
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "Mr Bharucha"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "Mrs D'Souza"
+msgstr ""
+
 #: game/ui/social/safety_center.gd
 msgid "Mute"
 msgstr ""
@@ -4573,6 +4773,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "My invite codes"
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "My knees say rain until three."
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -4713,6 +4917,10 @@ msgstr ""
 
 #: game/modes/contracts/solo_contracts.gd
 msgid "Night run"
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "Nineteen, twenty … don't talk to me now."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -4971,6 +5179,10 @@ msgstr ""
 msgid "Not this time. Try again!"
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Not tonight. The tram's still out."
+msgstr ""
+
 #: game/business/business_loop.gd
 msgid "Not what they asked for. Try again."
 msgstr ""
@@ -5107,6 +5319,10 @@ msgstr ""
 msgid "Offline · saved cases only"
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "Old Hari"
+msgstr ""
+
 #: game/ui/social/police_screen.gd
 msgid "Old Port"
 msgstr ""
@@ -5165,6 +5381,10 @@ msgstr ""
 
 #: game/modes/heist/heist_rules.gd
 msgid "One extra guard tonight"
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "One lamp goes out by itself."
 msgstr ""
 
 #: game/tutorial/docks_night.gd
@@ -5281,6 +5501,10 @@ msgstr ""
 
 #: game/ui/social/business_screen.gd
 msgid "Other businesses"
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "Other ear."
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -5983,6 +6207,10 @@ msgstr ""
 msgid "Rain"
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Rain like this keeps honest people in."
+msgstr ""
+
 #: game/ui/social/avatar_creator.gd
 msgid "Randomize"
 msgstr ""
@@ -6123,6 +6351,10 @@ msgstr ""
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Rent is due on Monday."
+msgstr ""
+
 #: game/ui/social/business_screen.gd
 msgid "Repair the raid damage · %d"
 msgstr ""
@@ -6261,6 +6493,10 @@ msgstr ""
 
 #: game/modes/fight_club/fight_club_match.gd
 msgid "Round of %d"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "Rukmini"
 msgstr ""
 
 #: game/ui/social/private_room_screen.gd
@@ -6743,6 +6979,10 @@ msgstr ""
 msgid "Sit"
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Sit. The quarter is about to strike."
+msgstr ""
+
 #: game/ui/social/avatar_creator.gd
 msgid "Skin tone"
 msgstr ""
@@ -6803,6 +7043,10 @@ msgstr ""
 msgid "Sodium Bay · next train in %s"
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "Sohan"
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Sold to the fixer"
 msgstr ""
@@ -6829,6 +7073,10 @@ msgstr ""
 
 #: game/modes/last_run/last_run_rules.gd
 msgid "Someone got there first."
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "Someone has measured you before."
 msgstr ""
 
 #: game/modes/prison/prison_day.gd
@@ -7383,6 +7631,14 @@ msgstr ""
 msgid "Thanks — our team will review your report."
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "That cloud over the mill? One hour."
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "That coat's torn. Leave it here."
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "That didn't work."
 msgstr ""
@@ -7443,6 +7699,10 @@ msgstr ""
 msgid "The block sleeps"
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "The burnt end of a lamp wick"
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "The call ran out of time."
 msgstr ""
@@ -7481,6 +7741,14 @@ msgstr ""
 
 #: game/world/play_today.gd
 msgid "The city will still be here tomorrow."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "The clinic's cleaner: \"{who} couldn't take one step then. I pushed the chair.\""
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "The conductor: \"{who} slept to the last stop that night. I woke them at half past three.\""
 msgstr ""
 
 #: game/modes/contracts/contract_rules.gd
@@ -7523,12 +7791,28 @@ msgstr ""
 msgid "The door opens. Back to the block."
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "The dyers' aunt: \"The bad vat. {who} wore my bandages from the Monday to the Friday.\""
+msgstr ""
+
 #: game/crew/counter_intel.gd
 msgid "The fake plan was shown only to %s."
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "The ferry's bell man: \"{who} was sick over my rail the whole way.\""
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "The ferry's night book for {day}: {who}, on board from 2:50 to 3:35"
+msgstr ""
+
 #: game/ui/social/business_screen.gd
 msgid "The fight is on!"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "The flower seller: \"{who} paid with fingers that week. Not one word came out.\""
 msgstr ""
 
 #: game/ui/phone/weather_app.gd
@@ -7599,6 +7883,14 @@ msgstr ""
 msgid "The night it started"
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "The night operator: \"{who}? Talked until after the quarter hour. I had to ask for the line back.\""
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "The operator's slip from {day}: {who}, line 2, from 3:10 to 3:21"
+msgstr ""
+
 #: game/ui/social/afterparty_screen.gd
 msgid "The others are playing a rematch."
 msgstr ""
@@ -7615,6 +7907,18 @@ msgstr ""
 msgid "The paper."
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "The past, eight seconds: the {hand} hand holds the tool"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "The past, eight seconds: the {hand} hand presses the board shut"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "The past, eight seconds: the {hand} hand ties the cloth"
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "The pins"
 msgstr ""
@@ -7625,6 +7929,10 @@ msgstr ""
 
 #: game/business/raid_scene.gd
 msgid "The police never reached the back."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "The radio man: \"I asked {who} to sing that week. Nothing came but air.\""
 msgstr ""
 
 #: game/business/raid_scene.gd
@@ -7645,6 +7953,14 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "The siege is on now"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "The stairs woman: \"{who} slept on the ground floor that week. We carried up nothing but the soup.\""
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "The string is wound the way a {hand} hand winds it"
 msgstr ""
 
 #: game/modes/last_train/last_train_rules.gd
@@ -7681,6 +7997,14 @@ msgstr ""
 
 #: game/kv/case/kv_case_night.gd
 msgid "The watch. Hold it."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "The wax was smoothed from one side. Only a {hand} thumb fits the hollow"
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "The wind smells of iron."
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -7895,6 +8219,10 @@ msgstr ""
 msgid "Tier %d / %d"
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Time isn't lost. Only put down somewhere."
+msgstr ""
+
 #: game/modes/prison/prison_scene.gd
 msgid "Time left %s"
 msgstr ""
@@ -8103,6 +8431,14 @@ msgstr ""
 msgid "Turf moves %d · Clues %d · Heat changes %d"
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Twenty-one lamps. It has to be odd."
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "Two crutches with a paper tag: {who}, borrowed {day}. The rubber is worn through"
+msgstr ""
+
 #: game/kv/play/kv_corner.gd
 msgid "Two nights. It's yours now."
 msgstr ""
@@ -8137,6 +8473,10 @@ msgstr ""
 
 #: game/business/business_scene.gd
 msgid "USE: today's work"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "Under board {n}: {holds}. Someone climbed three floors to put it there at 3:16, with bare fingers, humming"
 msgstr ""
 
 #: game/ui/social/hack_practice_screen.gd
@@ -8463,6 +8803,10 @@ msgstr ""
 msgid "Wash it in tea"
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "Wash your hands."
+msgstr ""
+
 #: game/ui/social/avatar_creator.gd
 msgid "Watch"
 msgstr ""
@@ -8783,6 +9127,10 @@ msgstr ""
 msgid "You cuffed the suspect."
 msgstr ""
 
+#: game/kv/people/kv_lane_people.gd
+msgid "You drink too fast. Like your father."
+msgstr ""
+
 #: game/modes/contracts/contract_rules.gd
 msgid "You dropped it. Pick it back up."
 msgstr ""
@@ -8833,6 +9181,10 @@ msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
 msgid "You left the target."
+msgstr ""
+
+#: game/kv/people/kv_lane_people.gd
+msgid "You look better than last week."
 msgstr ""
 
 #: game/kv/case/kv_case_night.gd
@@ -9251,6 +9603,30 @@ msgstr ""
 msgid "a job"
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "a key frozen in old resin"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "a key in a tin of buttons"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "a key in oiled paper"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "a key inside a cut candle"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "a key sewn into a glove finger"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "a key tied to a dead wasp nest"
+msgstr ""
+
 #: game/ui/radio_briefing.gd
 msgid "a light drizzle"
 msgstr ""
@@ -9403,8 +9779,16 @@ msgstr ""
 msgid "knocks"
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "last Tuesday"
+msgstr ""
+
 #: game/business/raid_scene.gd
 msgid "ledgers hidden"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "left"
 msgstr ""
 
 #: game/ui/social/business_screen.gd
@@ -9491,6 +9875,10 @@ msgstr ""
 msgid "revives"
 msgstr ""
 
+#: game/kv/case/pieces.json
+msgid "right"
+msgstr ""
+
 #: game/modes/job/job_scene.gd
 msgid "running"
 msgstr ""
@@ -9541,6 +9929,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "stunned %d s"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "that Tuesday"
 msgstr ""
 
 #: game/modes/prison/escape_scene.gd
@@ -9613,6 +10005,42 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "yours"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "{item}, between two boards"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "{who} already knows which flat is yours"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "{who} asks how you sleep, before you say your name"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "{who} hums a line of a song, one note flat, and stops when you come near"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "{who} keeps one clock that stands at 3:16"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "{who} looks at your watch, and not at you"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "{who} never walks over the third board of any floor"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "{who} on a tape from {day}: only breath, no voice at all"
+msgstr ""
+
+#: game/kv/case/pieces.json
+msgid "{who}: \"That week I couldn't even hold a cup.\" Both hands were burnt"
 msgstr ""
 
 #: game/world/night_clock.gd
