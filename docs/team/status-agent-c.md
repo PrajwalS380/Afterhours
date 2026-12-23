@@ -13,7 +13,7 @@ Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](
 | C-05 | in review | #300, on top of #299 | nothing in the game changed | 22 more places in the draw check, all inside their limits (table below); the texture error found and fixed |
 | C-06 | in review | #301, on top of #300 | Low 148 → 141, Medium 339 → 335, High 406 → 426 | `renders/C-06.webp`: left before, right after; bottom row: close looks at the new market |
 | C-07 | in review | #302, on top of #301 | unchanged: Low 141, Medium 334, High 425 at the busiest view | `renders/C-07.webp`: left before, right after: real shutters, posters, a painted end wall, a shutter left half open, rain in the lamp's light |
-| C-08 | in review | on top of #302 | see the PR | `renders/C-08.webp`: outside before, after, inside before, after. The five plainest: godowns, metro hall, homes, tower, nightclub. Every other main hall got the same treatment |
+| C-08 | in review | on top of #302 | Low 149 (prison, as before), Medium 335, High 421 | `renders/C-08.webp`: outside before, after, inside before, after. The five plainest: godowns, metro hall, homes, tower, nightclub. Every other main hall got the same treatment |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
@@ -137,6 +137,7 @@ The rest (Low/Medium/High): market 5/112/112 · warehouses 13/108/108 · date:ro
 How it is counted now: all props of the map must be loaded, things behind walls get time to drop out, and the highest of four frames counts. Before, the same view gave 46 in one run and 16 in the next. **The full market is the tightest place: 148 of 150 on Low and 339 of 350 on Medium.** The prison has 1 to spare on Low.
 
 ## Asks for the Lead
+- **A test that sometimes fails when the computer is busy:** `test_heist_building.gd :: test_building_blocks_locked_doors_and_navigates_when_open` ("the street to the vault"). It waits a fixed 60 frames for the navigation map. Failed 1 of 15 runs on your `aed24e1` too, with five running at once. Waiting for the map's own `map_changed` signal should settle it.
 - **Rain streaks that lean with the wind (`game/fx/weather.gd`, one line):** please set `particle_flag_align_y = true` on the rain's `ParticleProcessMaterial`. `rain_streak.gdshader` now draws each streak along the way it falls; without this line it stays upright, as before.
 - **Two shop signs use names of gods:** "GANESH TEA" and "LAXMI HARDWARE" (`fixture_parts.gd`, SIGNS). They were there before and are common shop names in India, so I left them. If the owner prefers other names, tell me and I change them.
 - **CI needs a small change before this reaches `main` (`ci.yml`, the draw-call step):** the check now measures 95 views instead of 45 and will not fit in its 900 seconds in one go. Please run it once per tier, for example `for t in low medium high; do timeout 900 xvfb-run -a godot --path . --resolution 320x180 res://tests/tools/draw_call_check.tscn -- --tier $t 2>&1 | tee drawcalls_$t.log; grep -q "DRAW CALL CHECK PASS" drawcalls_$t.log; done`. `--places` and `--no-places` halve a tier again. Here a whole tier takes 5 to 8 minutes, half a tier 1.5 to 5.
