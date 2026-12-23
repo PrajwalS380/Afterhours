@@ -162,6 +162,18 @@ void fragment() {
 			}
 			c *= 0.88 + 0.22 * dice(mine);
 			rough += (dice(mine + 3.0) - 0.5) * 0.2;
+		} else if (pattern == 8) {                               // machined, oiled, carried for years: hair lines along it, no clouds
+			float hair = texture(grain_tex, UV * vec2(3.0, 90.0) + 0.2).b;
+			c *= 1.0 - tone * 0.05 + (hair - 0.5) * 0.10 * near;
+			rough += (hair - 0.5) * 0.16 * near + smoothstep(0.55, 0.7, g.b) * 0.10;
+			slope = vec2(0.0, (hair - 0.5) * 0.22 * close) + (tiny.rg - 0.5) * 0.05 * close;
+		} else if (pattern == 9) {                               // blued steel: hands, holster and years rub it down to silver
+			float hair = texture(grain_tex, UV * vec2(3.0, 90.0) + 0.2).b;
+			float rub = smoothstep(0.40, 0.75, texture(grain_tex, own.zy * vec2(1.3, 2.2) + own.x).b * 0.75 + g.b * 0.12 + hair * 0.13);
+			c = mix(c, vec3(0.26, 0.26, 0.26), rub * 0.55);
+			c *= 1.0 + (hair - 0.5) * 0.10 * near;
+			rough += rub * 0.06 + (hair - 0.5) * 0.14 * near;
+			slope = vec2(0.0, (hair - 0.5) * 0.18 * close) + (tiny.rg - 0.5) * 0.05 * close;
 		} else if (pattern == 7) {                               // struck: something that was once a picture
 			float s = texture(grain_tex, own.xz * 34.0).b;
 			slope += (texture(grain_tex, own.xz * 34.0).rg - 0.5) * 1.4 * close;

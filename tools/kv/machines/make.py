@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Makes the machines (K-23): python3 tools/kv/machines/make.py --out <folder> [--only vesper_9]. Then, for the game's files:
+godot --headless --path . res://tests/tools/kv_machines_pack.tscn -- --in <folder>"""
+import argparse
+import json
+import multiprocessing
+import os
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(1, os.path.join(HERE, "..", "things"))
+from rig import GLASS, GLOW, WRITTEN, Rig                                                         # noqa: E402
+from dark import corners_dark                                                                     # noqa: E402
+import wheels                                                                                     # noqa: E402
+import guns                                                                                       # noqa: E402
+import importlib.util                                                                             # noqa: E402
+
+_s = importlib.util.spec_from_file_location("things_make", os.path.join(HERE, "..", "things", "make.py"))
+things_make = importlib.util.module_from_spec(_s)
+_s.loader.exec_module(things_make)
+
+GRID = {"gun": 65536.0, "vehicle": 8192.0}
+VEHICLE = {"near": (1.0, 0.7), "middle": (0.6, 0.38), "far": (0.2, 0.2)}                                  # from … at least: as fine as the budget allows
+GUN = {"strong": 0.92, "middle": 0.7, "weak": 0.45, "other": 0.38, "far": 0.08}                     # how fine; other: in somebody else's hand
+ALLOWED = {"gun": {"strong": 28000, "middle": 18000, "weak": 9000, "other": 4000, "far": 600},
+           "bicycle": {"near": 14000, "middle": 5000, "far": 800}, "hand_cart": {"near": 10000, "middle": 4000, "far": 600}}     # chapter 50
+# name: maker, kind, words, kilos, what it sounds like, does wet change it, its length in metres and along what
+M = {
+    "vesper_9": (guns.vesper_9, "gun", "Vesper 9", 0.88, "metal_sheet", False, (0.190, 2)),
+    "old_constable": (guns.old_constable, "gun", "Old Constable", 1.05, "metal_sheet", False, (0.245, 2)),
+    "bicycle": (wheels.bicycle, "vehicle", "Bicycle", 17.0, "metal_sheet", False, (1.80, 2)),
+    "hand_cart": (wheels.hand_cart, "vehicle", "Hand cart", 85.0, "wood", True, (2.20, 2)),
+}
+
+
+def one(job):
+    name, level, fine, out = job
+    maker, kind, *_ = M[name]
+    most = limit(name, level)
+    fine, least = fine if isinstance(fine, tuple) else (fine, fine)
+    while True:
+        f = Rig(fine)
+        maker(f)
+        if len(f.ix) // 3 <= most or fine <= least:
+            break
+        fine = max(least, fine - 0.04)
+    if len(f.ix) // 3 > most:
+        f.thin_to(most)
+    dark = corners_dark(f, 20 if fine > 0.3 else 12, 0.014 if kind == "gun" else 0.0)
+    rows = np.zeros((len(f.vs), 19), np.float32)
+    for i, (p, n, t, uv, c, rough, k_, pattern) in enumerate(f.vs):
+        k = 1.0 if k_ in (GLASS, GLOW) else (0.82 + 0.18 * dark[i]) if k_ == WRITTEN else 0.3 + 0.7 * dark[i]
+        rows[i] = (*p, *n, *t, *uv, *(x / 255 * k for x in c), rough, k_, pattern, dark[i], f.who[i])
+    rows[:, 0:3] = np.round(rows[:, 0:3] * GRID[kind]) / GRID[kind]                               # round numbers pack smaller
+    rows[:, 9:11] = np.round(rows[:, 9:11] * 8192) / 8192
+    ix = np.array(f.ix, np.int64)
+    key = np.round(rows * np.array([2e5] * 3 + [90] * 3 + [30] * 3 + [2e4] * 2 + [255] * 4 + [1, 1, 0, 1])).astype(np.int64)
+    _, first, new = np.unique(key, axis=0, return_index=True, return_inverse=True)                # corners that are the same are one
+    order = np.argsort(first)
+    rank = np.empty_like(order)
+    rank[order] = np.arange(len(order))
+    rows, ix = rows[first[order]], rank[new.reshape(-1)[ix]]
+    rows.tofile(os.path.join(out, "%s_%s.corners" % (name, level)))
+    ix.astype(np.int32).tofile(os.path.join(out, "%s_%s.triangles" % (name, level)))
+    return name, level, len(f.ix) // 3, f if level in ("strong", "near") else None
+
+
+def entry(name, f, counts):
+    _, kind, words, kilos, surface, wet, long = M[name]
+    lo, hi = f.size()
+    e = dict(words=words, kind=kind, kg=kilos, long=round(hi[long[1]] - lo[long[1]], 4), triangles=counts, parts=f.parts, marks=f.marks)
+    for p in e["parts"]:
+        p["at"], p["axis"] = [round(c, 5) for c in p["at"]], [round(c, 5) for c in p["axis"]]
+    e["hands"] = {"mass": min(kilos, 60), "size": [round(h - l, 4) for l, h in zip(lo, hi)], "form": "pistol" if kind == "gun" else "two_flat", "surface": surface, "belongs": "nobody_yet",
+                  "grips": [{"at": g[0], "along": g[1], "palm": g[2]} for g in f.grips], "takeable": kind == "gun", "wet": wet, "drop_db": float(things_make.drop(kilos, surface))}
+    return e
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("--out", required=True)
+    a.add_argument("--only", default="")
+    a = a.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    began = time.time()
+    names = a.only.split(",") if a.only else list(M)
+    jobs = [(n, l, q, a.out) for n in names for l, q in LEVELS(n).items()]
+    with multiprocessing.Pool(max(1, (os.cpu_count() or 2) - 1)) as pool:
+        done = pool.map(one, jobs, chunksize=1)
+    told = {}
+    for n in names:
+        counts = {l: c for m, l, c, _ in done if m == n}
+        told[n] = entry(n, next(f for m, _, _, f in done if m == n and f), counts)
+        for l, c in counts.items():
+            most = limit(n, l)
+            print("%-14s %-7s %6d of %6d%s" % (n, l, c, most, "  TOO MANY" if c > most else ""))
+        print("   %.3f m, size %s" % (told[n]["long"], told[n]["hands"]["size"]))
+    with open(os.path.join(a.out, "machines.json"), "w") as f:
+        json.dump(told, f, separators=(",", ":"))
+    print("%.1f s" % (time.time() - began))
+
+
+def limit(name, level):
+    return ALLOWED[M[name][1] if M[name][1] in ALLOWED else name][level]
+
+
+def LEVELS(name):
+    return GUN if M[name][1] == "gun" else VEHICLE
+
+
+if __name__ == "__main__":
+    main()
