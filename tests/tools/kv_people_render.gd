@@ -49,4 +49,37 @@ func _ready() -> void:
 		b.queue_free()
 		await get_tree().process_frame
 	sheet.save_png(out.path_join("people.png"))
+	await _holdup(cam, out)
 	get_tree().quit()
+
+
+## One robs another, with the answers around the thumb.
+func _holdup(cam: Camera3D, out: String) -> void:
+	var two := []
+	for p: Array in [["bharucha", Vector3(0.4, 0, -1.6), 0.0], ["arjun", Vector3(-0.25, 0, 1.0), PI]]:
+		var b := KvBody.new()
+		b.who = p[0]
+		b.steps.ground = func(_p: Vector3) -> Dictionary: return {"y": 0.0, "n": Vector3.UP}
+		add_child(b)
+		b.place(p[1], p[2])
+		two.append([b, p[1], p[2]])
+	two[0][0].hands_up = 1.0
+	two[0][0].cold = 0.0
+	two[1][0].aim = 1.0
+	two[1][0].aim_way = (Vector3(0.4, 1.25, -1.6) - Vector3(-0.25, 1.4, 1.0)).normalized()
+	for k in 60:
+		for t: Array in two:
+			t[0].move(1.0 / 30, t[1], t[2], Vector3.ZERO)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var r := KvRound.new()
+	layer.add_child(r)
+	for v: Array in [["holdup_robber", Vector3(0.55, 1.75, 3.2), Vector3(0.2, 1.2, -1.6), ["take", "search", "let_go"]], ["holdup_side", Vector3(4.6, 1.5, 0.2), Vector3(0, 1.0, -0.4), KvHoldup.ANSWERS]]:
+		cam.fov = 46
+		cam.global_position = v[1]
+		cam.look_at(v[2])
+		r.open(v[3], 4.0)
+		r._process(1.2)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(out.path_join(v[0] + ".png"))

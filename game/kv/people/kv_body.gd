@@ -31,6 +31,9 @@ var steps := KvSteps.new()
 var crouch := 0.0                            ## 0 upright … 1 low
 var look_at_point := Vector3.INF             ## what the person looks at, INF = around
 var cold := 0.0                              ## 0…1 shoulders up, arms close (piece 17 sets it)
+var hands_up := 0.0                          ## 0…1, open hands beside the head
+var aim := 0.0                               ## 0…1, both hands forward along aim_way
+var aim_way := Vector3.BACK                  ## in the world
 var air_temperature := 20.0                  ## °C, for the breath you can see
 var out_of_breath := 0.0
 var skeleton: Skeleton3D
@@ -304,7 +307,27 @@ func _arm_pose(i: int, chest: Basis) -> void:
 	var body := chest
 	var dir := Vector3(side * out, -cos(swing + 0.25 * crouch), sin(swing + 0.25 * crouch)).normalized()
 	var fore := (dir.rotated(Vector3.RIGHT, -bend) + Vector3(-side * (0.05 + 0.20 * _run + 0.25 * cold), 0, 0)).normalized()
-	_aim_arm(e, body * dir, body * fore, body * (Vector3(-side * 0.35, 0.0, 1.0)))
+	var a := body * dir
+	var f := body * fore
+	var thumb := body * Vector3(-side * 0.35, 0.0, 1.0)
+	if hands_up > 0.0:                                                     # tired arms sink and tremble a little
+		var k := smoothstep(0.0, 1.0, hands_up)
+		var tired := 0.05 * sin(_t * 1.3 + i) + 0.012 * sin(_t * 23.0 + i * 2.0)
+		a = a.slerp(body * Vector3(side * 0.90, -0.10 + tired, 0.32).normalized(), k)
+		f = _by_way_of(f, body * Vector3(side * 0.12, 1.0, 0.16).normalized(), body * Vector3.BACK, k)
+		thumb = thumb.lerp(body * Vector3(-side, 0.0, 0.1), k)
+	if aim > 0.0:
+		var k := smoothstep(0.0, 1.0, aim)
+		var way := (global_basis.inverse() * aim_way).normalized()
+		a = a.slerp((way + body * Vector3(-side * (0.10 if side < 0.0 else 0.30), -0.22, 0.0)).normalized(), k)
+		f = f.slerp((way + body * Vector3(-side * (0.16 if side < 0.0 else 0.42), 0.05, 0.0)).normalized(), k)
+		thumb = thumb.lerp(Vector3.UP + body * Vector3(-side * 0.3, 0, 0), k)
+	_aim_arm(e, a, f, thumb)
+
+
+## From one direction to nearly the opposite one, over a third: the forearm goes round the front, not through the body.
+static func _by_way_of(from: Vector3, to: Vector3, over: Vector3, k: float) -> Vector3:
+	return from.slerp(over, k).slerp(over.slerp(to, k), k).normalized()
 
 
 ## Upper arm and forearm along two directions; `thumb` is where the thumb's side of the hand points.

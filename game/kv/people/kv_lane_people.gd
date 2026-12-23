@@ -26,6 +26,8 @@ const CARTS := Vector2(99, -3.6)
 const TRAM_STEPS := Vector2(104, -1.0)
 const WATER := Vector2(1.5, 0.6)
 
+const CASH := ["Small change", "Purse"]
+
 const ALL := [
 	{"id": "kale", "name": "Baba Kale", "hand": "left", "home": "N6", "work": "N6", "friends": ["farid", "hari"], "enemy": "bharucha",
 		"fear": "a clock that stops while he looks at it", "habits": ["Winds three clocks at each quarter", "Blows dust that isn't there", "Lets one clock be wrong"],
@@ -85,6 +87,6 @@ static func all() -> Dictionary:
 	var out := {}
 	for p: Dictionary in ALL:
 		var d := p.duplicate(true)
-		d.bag = (p.bag as Array).map(func(t: Array) -> Dictionary: return {"name": t[0], "grams": t[1], "coins": t[2], "odd": t.size() > 3})
+		d.bag = (p.bag as Array).map(func(t: Array) -> Dictionary: return {"name": t[0], "grams": t[1], "coins": t[2], "odd": t.size() > 3, "kind": "cash" if t[0] in CASH else "thing"})
 		out[p.id] = KvResident.new(d)
 	return out

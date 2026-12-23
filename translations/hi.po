@@ -893,6 +893,9 @@ msgstr ""
 msgid "Badges: %s"
 msgstr ""
 
+msgid "Bag"
+msgstr "थैला"
+
 msgid "Bag full · to the car"
 msgstr ""
 
@@ -1003,6 +1006,9 @@ msgstr ""
 
 msgid "Blueprints: yes"
 msgstr ""
+
+msgid "Bluff"
+msgstr "झाँसा"
 
 msgid "Board the train"
 msgstr ""
@@ -1262,6 +1268,9 @@ msgstr ""
 msgid "Case Files and evidence boards"
 msgstr ""
 
+msgid "Cash"
+msgstr "नक़द"
+
 msgid "Cash %d"
 msgstr ""
 
@@ -1405,6 +1414,9 @@ msgstr ""
 
 msgid "Clues: you %d · partner %d"
 msgstr ""
+
+msgid "Coat"
+msgstr "कोट"
 
 msgid "Code copied. Send it to your group."
 msgstr ""
@@ -2067,7 +2079,7 @@ msgid "Fifth match"
 msgstr ""
 
 msgid "Fight"
-msgstr ""
+msgstr "लड़ो"
 
 msgid "Fight club"
 msgstr ""
@@ -2290,6 +2302,9 @@ msgstr ""
 
 msgid "Ghost: no alarm, never seen."
 msgstr ""
+
+msgid "Give"
+msgstr "दे दो"
 
 msgid "Glass Towers"
 msgstr ""
@@ -2996,11 +3011,17 @@ msgstr ""
 msgid "Ledgers hidden · nothing found"
 msgstr ""
 
+msgid "Left hand"
+msgstr "बायाँ हाथ"
+
 msgid "Lesson %d of %d"
 msgstr ""
 
 msgid "Lessons learned: %d"
 msgstr ""
+
+msgid "Let go"
+msgstr "जाने दो"
 
 msgid "Let them come close"
 msgstr ""
@@ -4632,7 +4653,7 @@ msgid "Rules"
 msgstr ""
 
 msgid "Run"
-msgstr ""
+msgstr "भागो"
 
 msgid "Run over before bagging: %d"
 msgstr ""
