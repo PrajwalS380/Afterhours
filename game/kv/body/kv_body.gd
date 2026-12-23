@@ -1,0 +1,411 @@
+class_name KvBody
+extends Node3D
+## A person of Kaalvansh, moved by where the feet are (chapter 37, pieces 8 and 10; chapter 25).
+## KvSteps says where each foot stands. Here the hips find a height both legs can reach, the knees and ankles follow,
+## the chest turns against the hips, the arms swing against the legs, the head stays level and the eyes wander.
+## Put the node anywhere: every tick call move(). It draws; PlayerBody decides where the person is.
+
+const DIR := "res://game/kv/body/people/"
+const SkinShader := preload("res://game/kv/body/kv_skin.gdshader")
+const ClothShader := preload("res://game/kv/body/kv_cloth.gdshader")
+const HairShader := preload("res://game/kv/body/kv_hair.gdshader")
+const WEAR := {
+	"arjun": {"tone": Color(0.90, 0.80, 0.73), "dye": Color(0.13, 0.10, 0.085), "hair": "hair_short04", "brows": "eyebrows_eyebrow001", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.36, 0.42, 0.42), "trousers": Color(0.24, 0.21, 0.19)},
+	"meera": {"tone": Color(0.90, 0.81, 0.74), "dye": Color(0.12, 0.09, 0.08), "hair": "hair_braid01", "brows": "eyebrows_eyebrow006", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.50, 0.28, 0.20), "trousers": Color(0.20, 0.21, 0.25)},
+}
+const RUN := [[0.0, 0.0], [2.2, 0.0], [3.4, 0.7], [5.8, 1.0]]      ## how much of a runner this speed is
+
+@export var who := "arjun"
+
+var steps := KvSteps.new()
+var crouch := 0.0                            ## 0 upright … 1 low
+var look_at_point := Vector3.INF             ## what the person looks at, INF = around
+var cold := 0.0                              ## 0…1 shoulders up, arms close (piece 17 sets it)
+var skeleton: Skeleton3D
+var hip_height := 0.9
+
+var _id := {}
+var _rest: Array[Vector3] = []
+var _parent: PackedInt32Array = []
+var _turn: Array[Basis] = []                 ## how every bone is turned from its rest, in the body's space
+var _at: Array[Vector3] = []
+var _hips_y := 0.0
+var _hips_v := 0.0
+var _hips_xz := Vector3.ZERO
+var _swing := 0.0
+var _lean := Vector2.ZERO
+var _last_vel := Vector3.ZERO
+var _t := 0.0
+var _run := 0.0
+var _look := Vector2.ZERO
+var _look_to := Vector2.ZERO
+var _look_in := 1.0
+var _eye := Vector2.ZERO
+var _eye_in := 0.3
+var _blink := 0.0
+var _blink_in := 2.0
+var _faces: Array[MeshInstance3D] = []
+var _mats: Array[ShaderMaterial] = []
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	var scene: Node = (load(DIR + who + ".glb") as PackedScene).instantiate()
+	add_child(scene)
+	skeleton = scene.find_children("*", "Skeleton3D", true, false)[0]
+	for i in skeleton.get_bone_count():
+		_id[skeleton.get_bone_name(i)] = i
+		_rest.append(skeleton.get_bone_global_rest(i).origin)
+		_parent.append(skeleton.get_bone_parent(i))
+		_turn.append(Basis.IDENTITY)
+		_at.append(_rest[i])
+	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		m.material_override = _material(String(m.name))
+		m.extra_cull_margin = 0.6
+		if m.mesh.get_blend_shape_count() > 0:
+			_faces.append(m)
+	hip_height = _rest[_id["upperleg01_L"]].y
+	steps.hip_out = absf(_rest[_id["upperleg01_L"]].x) + 0.012
+	var toes := _rest[_id["toes_L"]] - _rest[_id["foot_L"]]
+	steps.ball = Vector2(toes.x, toes.z).length()
+	_rng.seed = hash(who)
+	_t = _rng.randf() * 10.0
+	place(global_position, rotation.y)
+
+
+## Stands here at once.
+func place(at: Vector3, facing: float) -> void:
+	steps.reset(at, facing)
+	_hips_y = _ground_under() + hip_height
+	_hips_v = 0.0
+	_hips_xz = Vector3.ZERO
+	move(0.0001, at, facing, Vector3.ZERO)
+
+
+## One tick: where the body is (on the ground), which way it faces (forward = sin, cos) and how fast it goes.
+func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
+	steps.step(dt, at, facing, velocity)
+	_t += dt
+	global_transform = Transform3D(Basis(Vector3.UP, facing), at)
+	_hips(dt)
+	_mind(dt)
+	_pose()
+	for i in _turn.size():
+		var p := _parent[i]
+		var up := _turn[p] if p >= 0 else Basis.IDENTITY
+		skeleton.set_bone_pose_rotation(i, (up.inverse() * _turn[i]).get_rotation_quaternion())
+	skeleton.set_bone_pose_position(0, _at[0])
+
+
+# ---------------------------------------------------------------- the hips
+
+func _hips(dt: float) -> void:
+	var s := steps
+	_run = lerpf(_run, KvSteps.along(RUN, s.speed), 1.0 - exp(-8.0 * dt))
+	var walk := clampf(s.speed / 1.4, 0.0, 1.0) * (1.0 - _run)
+	var mid := cos(TAU * (s.phase - s.down * 0.5))                       # +1 on the left leg, −1 on the right
+	var sway := mid * (0.022 * walk + 0.012 * _run) if s.moving else 0.0
+	var centre := (s.feet[0].spot + s.feet[1].spot) * 0.5 - s.pos
+	centre.y = 0.0
+	var idle := 1.0 - clampf(s.speed / 0.5, 0.0, 1.0)
+	var shift := sin(_t * 0.31) * smoothstep(0.2, 0.9, absf(sin(_t * 0.31)))          # weight on one leg, then on the other
+	var left := Vector3(cos(s.yaw), 0, -sin(s.yaw))
+	var want := centre.limit_length(0.12) * idle + left * (sway + 0.030 * shift * idle)
+	_hips_xz = _hips_xz.lerp(want, 1.0 - exp(-(5.0 + 9.0 * (1.0 - idle)) * dt))
+	# height: as tall as this gait stands, but never higher than the planted legs reach
+	var tall := _ground_under() + hip_height - 0.003 - 0.022 * walk - 0.060 * _run - 0.36 * crouch * hip_height
+	tall += (-0.026 * cos(TAU * 2.0 * (s.phase - s.down * 0.5)) * _run) if s.moving else 0.0
+	var lead := tall
+	var stretch := INF
+	for i in 2:
+		var f := s.feet[i]
+		if f.planted:
+			lead = minf(lead, _reach(f, 0.988))
+		else:                                 # sink or rise with the foot that is coming down, not after it
+			var later := steps.vel * (1.0 - f.t) * f.time
+			lead = minf(lead, lerpf(maxf(tall, _hips_y), _reach_to(f, later), smoothstep(0.0, 0.42, f.t)))
+		if f.planted:
+			stretch = minf(stretch, _reach(f, 0.9995))
+	var k := 300.0 + 90.0 * s.speed
+	_hips_v += ((lead - _hips_y) * k - _hips_v * 2.0 * sqrt(k)) * minf(dt, 0.02)
+	_hips_v = clampf(_hips_v, -1.2 - 0.9 * s.speed, 1.3 + 2.0 * _run)
+	_hips_y += _hips_v * minf(dt, 0.02)
+	if dt > 0.02:
+		_hips_y = lerpf(_hips_y, lead, 1.0 - exp(-16.0 * (dt - 0.02)))
+	if _hips_y > stretch:                     # never a visible drop: the last centimetres take two or three pictures
+		_hips_y = maxf(stretch, _hips_y - (0.4 + 0.9 * s.speed) * dt)
+		_hips_v = minf(_hips_v, -0.8)
+	# leaning into starts, stops and speed
+	var acc := (s.vel - _last_vel) / maxf(dt, 0.001)
+	_last_vel = s.vel
+	var into := Vector2(s.vel.dot(Vector3(sin(s.yaw), 0, cos(s.yaw))), s.vel.dot(left))
+	var push := Vector2(acc.dot(Vector3(sin(s.yaw), 0, cos(s.yaw))), acc.dot(left)).limit_length(8.0)
+	_lean = _lean.lerp(into * 0.024 + into.normalized() * 0.16 * _run + push * 0.018, 1.0 - exp(-5.0 * dt))
+
+
+## The height of the hip joint at which this leg would be `share` of its length.
+func _reach(f: KvSteps.Foot, share: float) -> float:
+	var a := _ankle(f)
+	var hip := steps.pos + _hips_xz + Vector3(cos(steps.yaw), 0, -sin(steps.yaw)) * f.side * (steps.hip_out - 0.012)
+	var d := Vector2(a.x - hip.x, a.z - hip.z).length()
+	var l := _leg() * share
+	return a.y + sqrt(maxf(l * l - d * d, 0.09))
+
+
+## The same for where the foot will land and the body will be then.
+func _reach_to(f: KvSteps.Foot, later: Vector3) -> float:
+	var hip := steps.pos + later + _hips_xz + Vector3(cos(steps.yaw), 0, -sin(steps.yaw)) * f.side * (steps.hip_out - 0.012)
+	var up := _rest[_id["foot_L"]].y + (0.035 if f.land > 0.1 else 0.0)
+	var d := Vector2(f.to.x - hip.x, f.to.z - hip.z).length()
+	var l := _leg() * 0.985
+	return f.to.y + up + sqrt(maxf(l * l - d * d, 0.09))
+
+
+func _leg() -> float:
+	var h := _rest[_id["upperleg01_L"]]
+	var k := _rest[_id["lowerleg01_L"]]
+	return h.distance_to(k) + k.distance_to(_rest[_id["foot_L"]])
+
+
+## The ground the body stands over: between the feet, nearer to the one that carries.
+func _ground_under() -> float:
+	var a := steps.feet[0]
+	var b := steps.feet[1]
+	var ya := a.spot.y if a.planted else lerpf(b.spot.y, a.to.y, a.t)
+	var yb := b.spot.y if b.planted else lerpf(a.spot.y, b.to.y, b.t)
+	return minf((ya + yb) * 0.5, minf(ya, yb) + 0.12)
+
+
+## The foot's own turn in the world: on the slope, pointing its way, rolled over ball or heel.
+func _foot_basis(f: KvSteps.Foot) -> Basis:
+	var on := Basis(Quaternion(Vector3.UP, f.normal)) if f.normal.y < 0.9999 else Basis.IDENTITY
+	return on * Basis(Vector3.UP, f.yaw) * Basis(Vector3.RIGHT, f.roll)
+
+
+func _ankle(f: KvSteps.Foot) -> Vector3:
+	var on := Basis(Quaternion(Vector3.UP, f.normal)) if f.normal.y < 0.9999 else Basis.IDENTITY
+	on = on * Basis(Vector3.UP, f.yaw)
+	var pivot := Vector3(0, 0, steps.ball if f.roll > 0.0 else -steps.heel)
+	var up := Vector3(0, _rest[_id["foot_L"]].y, 0)
+	return f.spot + Vector3.UP * f.lift + on * (pivot + Basis(Vector3.RIGHT, f.roll) * (up - pivot))
+
+
+# ---------------------------------------------------------------- the pose
+
+func _pose() -> void:
+	var s := steps
+	var home := Basis(Vector3.UP, -s.yaw)                                 # world → the body's own space
+	var fw := home * (s.feet[0].spot - s.feet[1].spot)
+	var half := maxf(s.stride * s.down * 0.5, 0.25)
+	var apart := clampf(fw.z / half, -1.3, 1.3) * clampf(s.speed / 0.8, 0.0, 1.0)       # +1: the left foot is in front
+	_swing = lerpf(_swing, apart, 0.35)
+	var walk := clampf(s.speed / 1.4, 0.0, 1.0)
+	var mid := cos(TAU * (s.phase - s.down * 0.5)) if s.moving else 0.0
+	var shift := sin(_t * 0.31) * (1.0 - walk)
+	var breath := sin(_t * (1.5 + 2.2 * _run))
+	var hips := Basis(Vector3.UP, -0.10 * _swing * (1.0 + 0.6 * _run)) * Basis(Vector3.BACK, 0.045 * mid * walk + 0.035 * shift) \
+		* Basis(Vector3.RIGHT, _lean.x * 0.45 + 0.42 * crouch)
+	_turn[0] = hips
+	var hip_mid := (_rest[_id["upperleg01_L"]] + _rest[_id["upperleg01_R"]]) * 0.5
+	var here := home * _hips_xz
+	_at[0] = Vector3(here.x, _hips_y - s.pos.y, here.z) + hips * (_rest[0] - hip_mid)
+	# the back: takes the hips' turn back and turns the shoulders the other way
+	var chest := Basis(Vector3.UP, 0.11 * _swing * (1.0 + 0.9 * _run)) * Basis(Vector3.BACK, -0.020 * mid * walk - 0.025 * shift - _lean.y * 0.5) \
+		* Basis(Vector3.RIGHT, 0.045 + _lean.x + 0.30 * crouch + 0.10 * cold - 0.012 * breath)
+	var bones := ["spine05", "spine04", "spine03", "spine02", "spine01"]
+	for i in bones.size():
+		_put(bones[i], hips.slerp(chest, (i + 1) / 5.0))
+	# the head: level, looking where it wants
+	var look := Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, -_look.y + 0.03 + _lean.x * 0.15)
+	for i in 3:
+		_put("neck0%d" % (i + 1), chest.slerp(look, 0.2 + 0.2 * i))
+	_put("head", look)
+	for b in ["jaw", "eye_L", "eye_R"]:
+		_put(b, look if b == "jaw" else look * Basis(Vector3.UP, _eye.x) * Basis(Vector3.RIGHT, -_eye.y))
+	for i in 2:
+		_leg_pose(i, home, hips)
+		_arm_pose(i, chest)
+
+
+func _leg_pose(i: int, home: Basis, hips: Basis) -> void:
+	var e := "_L" if i == 0 else "_R"
+	var f := steps.feet[i]
+	_put("pelvis" + e, hips)
+	var hip := _place("upperleg01" + e)
+	var foot := home * _foot_basis(f)
+	var ankle := home * (_ankle(f) - steps.pos)
+	var rh := _rest[_id["upperleg01" + e]]
+	var rk := _rest[_id["lowerleg01" + e]]
+	var ra := _rest[_id["foot" + e]]
+	var l1 := rh.distance_to(rk)
+	var l2 := rk.distance_to(ra)
+	var way := ankle - hip
+	var d := clampf(way.length(), absf(l1 - l2) + 0.05, (l1 + l2) * 0.9999)
+	var dir := way.normalized()
+	# knees point where the foot points, a little toward where the hips point
+	var front := (foot * Vector3.BACK * Vector3(1, 0, 1)).normalized() * 0.6 + (hips * Vector3.BACK) * 0.4
+	var side := (-dir).cross(front).normalized()
+	var pole := side.cross(-dir).normalized()
+	var a := acos(clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0))
+	var knee := hip + dir * cos(a) * l1 + pole * sin(a) * l1
+	var upper := _frame(knee - hip, side) * _frame(rk - rh, Vector3.RIGHT).inverse()
+	_put("upperleg01" + e, upper)
+	_put("upperleg02" + e, upper)
+	var lower := _frame(hip + dir * d - knee, side) * _frame(ra - rk, Vector3.RIGHT).inverse()
+	_put("lowerleg01" + e, lower)
+	_put("lowerleg02" + e, lower)
+	var rt := _rest[_id["toes" + e]] - ra
+	var square := Basis(Vector3.UP, -atan2(rt.x, rt.z))                    # the rest foot points outward by itself
+	_put("foot" + e, foot * square)
+	_put("toes" + e, foot * Basis(Vector3.RIGHT, -f.bend) * square)
+
+
+func _arm_pose(i: int, chest: Basis) -> void:
+	var e := "_L" if i == 0 else "_R"
+	var side := 1.0 if i == 0 else -1.0
+	var walk := clampf(steps.speed / 1.6, 0.0, 1.0)
+	var go := -_swing * side                                               # against the leg of the same side
+	var swing := go * lerpf(0.34 * walk, 0.70, _run) + lerpf(0.02, -0.22, _run)
+	var bend := lerpf(0.22 + 0.16 * walk * maxf(go, 0.0), 1.75 + 0.35 * go, _run) + 0.5 * cold + 0.45 * crouch
+	var out := lerpf(0.15, 0.20, _run) - 0.08 * cold
+	_put("clavicle" + e, chest * Basis(Vector3.BACK, side * (0.012 * sin(_t * 1.5) + 0.12 * cold)) * Basis(Vector3.UP, -side * 0.10 * swing))
+	_put("shoulder01" + e, _turn[_id["clavicle" + e]])
+	var body := chest
+	var dir := Vector3(side * out, -cos(swing + 0.25 * crouch), sin(swing + 0.25 * crouch)).normalized()
+	var fore := (dir.rotated(Vector3.RIGHT, -bend) + Vector3(-side * (0.05 + 0.20 * _run + 0.25 * cold), 0, 0)).normalized()
+	_aim_arm(e, body * dir, body * fore, body * (Vector3(-side * 0.35, 0.0, 1.0)))
+
+
+## Upper arm and forearm along two directions; `thumb` is where the thumb's side of the hand points.
+func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3) -> void:
+	var rs := _rest[_id["upperarm01" + e]]
+	var re := _rest[_id["lowerarm01" + e]]
+	var rw := _rest[_id["wrist" + e]]
+	var hinge := (re - rs).cross(rw - re)
+	var upper := _frame(dir, dir.cross(fore)) * _frame(re - rs, hinge).inverse()
+	_put("upperarm01" + e, upper)
+	_put("upperarm02" + e, upper)
+	var lower := _frame(fore, dir.cross(fore)) * _frame(rw - re, hinge).inverse()
+	_put("lowerarm01" + e, lower)
+	var rt := _rest[_id["finger2-1" + e]] - _rest[_id["finger5-1" + e]]
+	var hand := _frame(fore, thumb) * _frame(rw - re, rt).inverse()
+	_put("lowerarm02" + e, lower.slerp(hand, 0.6))
+	_put("wrist" + e, hand)
+	# fingers hang a little curled, the small one most
+	var along := (_rest[_id["finger3-1" + e]] - rw).normalized()
+	var across := (rt - along * rt.dot(along)).normalized()
+	var s := 1.0 if e == "_L" else -1.0
+	for f in range(1, 6):
+		var b := hand
+		if f > 1:                          # the resting hand of the model is spread: bring the fingers together
+			var own := _rest[_id["finger%d-2%s" % [f, e]]] - _rest[_id["finger%d-1%s" % [f, e]]]
+			var mid := _rest[_id["finger3-2" + e]] - _rest[_id["finger3-1" + e]]
+			b = hand * Basis(Quaternion(own.normalized(), own.normalized().slerp(mid.normalized(), 0.75)))
+		else:                              # the thumb rests against the first finger
+			var own := (_rest[_id["finger1-3" + e]] - _rest[_id["finger1-1" + e]]).normalized()
+			b = hand * Basis(Quaternion(own, own.slerp(along, 0.45)))
+		for j in range(1, 4):
+			var c := (0.10 + 0.045 * f) * (1.0 if j == 1 else 1.4) * (1.0 + 2.6 * _run + 1.2 * cold) if f > 1 else 0.10
+			b = b * Basis(across, -s * c)
+			_put("finger%d-%d%s" % [f, j, e], b)
+
+
+## A turn whose y axis lies against `dir` and whose x axis is as near as possible to `side`.
+static func _frame(dir: Vector3, side: Vector3) -> Basis:
+	var y := -dir.normalized()
+	var x := (side - y * side.dot(y)).normalized()
+	return Basis(x, y, x.cross(y))
+
+
+func _put(bone: String, turn: Basis) -> void:
+	var i: int = _id[bone]
+	_turn[i] = turn.orthonormalized()
+	_place(bone)
+
+
+func _place(bone: String) -> Vector3:
+	var i: int = _id[bone]
+	var p := _parent[i]
+	if p >= 0:
+		_at[i] = _at[p] + _turn[p] * (_rest[i] - _rest[p])
+	return _at[i]
+
+
+## Where a bone is now, in the world.
+func bone_at(bone: String) -> Vector3:
+	return global_transform * _at[_id[bone]]
+
+
+# ---------------------------------------------------------------- the face
+
+func _mind(dt: float) -> void:
+	_look_in -= dt
+	if look_at_point.is_finite():
+		var d := global_transform.affine_inverse() * look_at_point - _at[_id["head"]]
+		_look_to = Vector2(clampf(atan2(d.x, d.z), -1.1, 1.1), clampf(atan2(d.y, Vector2(d.x, d.z).length()), -0.6, 0.5))
+	elif _look_in <= 0.0:
+		_look_in = _rng.randf_range(1.6, 5.0)
+		_look_to = Vector2(_rng.randf_range(-0.45, 0.45), _rng.randf_range(-0.12, 0.10)) if _rng.randf() < 0.6 and steps.speed < 3.0 else Vector2.ZERO
+	_look = _look.lerp(_look_to * 0.8, 1.0 - exp(-5.0 * dt))
+	_eye_in -= dt
+	if _eye_in <= 0.0:                                                     # eyes jump every 200–800 ms, and go first
+		_eye_in = _rng.randf_range(0.2, 0.8)
+		_eye = (_look_to - _look).limit_length(0.4) + Vector2(_rng.randf_range(-0.04, 0.04), _rng.randf_range(-0.02, 0.02))
+	_blink_in -= dt
+	if _blink_in <= 0.0:
+		_blink_in = _rng.randf_range(2.0, 5.5)
+		_blink = 1.0
+	_blink = move_toward(_blink, 0.0, dt * 7.0)
+	for m in _faces:
+		_shape(m, "blink", maxf(0.12, sin(_blink * PI)))
+		_shape(m, "wince", 0.35 * cold)
+		_shape(m, "mouth_open", 0.28 * _run * (0.6 + 0.4 * sin(_t * 3.7)))
+
+
+func _shape(m: MeshInstance3D, shape: String, w: float) -> void:
+	var i := m.find_blend_shape_by_name(shape)
+	if i >= 0:
+		m.set_blend_shape_value(i, w)
+
+
+func _material(part: String) -> Material:
+	var w: Dictionary = WEAR[who]
+	if part.begins_with("eyes"):
+		var e := StandardMaterial3D.new()
+		e.albedo_texture = load(DIR + "eyes.jpg")
+		e.roughness = 0.12
+		e.metallic_specular = 0.55
+		e.clearcoat_enabled = true                    # the wet layer
+		e.clearcoat = 1.0
+		e.clearcoat_roughness = 0.03
+		return e
+	if part.begins_with("shoes"):
+		var o := StandardMaterial3D.new()
+		o.albedo_texture = load(DIR + "shoes_shoes02.jpg")
+		o.albedo_color = Color(0.62, 0.52, 0.44)
+		o.roughness = 0.6
+		return o
+	var m := ShaderMaterial.new()
+	if part.begins_with("body"):
+		m.shader = SkinShader
+		m.set_shader_parameter("albedo_tex", load(DIR + who + "_skin.jpg"))
+		m.set_shader_parameter("tone", w.tone)
+	elif part.begins_with("cloth"):
+		m.shader = ClothShader
+		m.set_shader_parameter("folds", load(DIR + "male_casualsuit03.jpg"))
+		m.set_shader_parameter("bumps", load(DIR + "male_casualsuit03_nor.jpg"))
+		m.set_shader_parameter("top", w.shirt)
+		m.set_shader_parameter("bottom", w.trousers)
+	else:
+		m.shader = HairShader
+		m.set_shader_parameter("strands", load(DIR + w[part.get_slice("_", 0)] + ".png"))
+		m.set_shader_parameter("dye", w.dye)
+		m.set_shader_parameter("cut", 0.42 if part.begins_with("hair") else 0.30)
+	_mats.append(m)
+	return m
+
+
+## Rain on skin, hair and cloth, 0 dry … 1 soaked.
+func set_wet(share: float) -> void:
+	for m in _mats:
+		m.set_shader_parameter("wet", clampf(share, 0.0, 1.0))
