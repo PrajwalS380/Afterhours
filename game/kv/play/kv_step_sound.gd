@@ -7,6 +7,7 @@ const BUS := "KvSteps"
 const VOICES := 10
 const FAR := 30.0
 const TAKES := 3
+const PUDDLE := 0.006                    ## m of water that a foot splashes in
 const RATE := 22050
 ## What the grey lane's blocks are made of. K-05 onward writes the surface on the block itself.
 const MADE_OF := {"floor": "wood", "wing floor": "wood", "gallery": "wood", "step": "wood", "landing": "wood", "wing step": "wood", "plank": "wood", "boat": "wood",
@@ -16,6 +17,7 @@ const MADE_OF := {"floor": "wood", "wing floor": "wood", "gallery": "wood", "ste
 const SOUND := {
 	"stone": [104.0, 0.36, 48.0, 0.62, 0.20, 0.0, []],
 	"wet_stone": [98.0, 0.34, 48.0, 0.46, 0.10, 0.40, []],
+	"water_ankle": [84.0, 0.34, 34.0, 0.22, 0.04, 0.85, []],
 	"mud": [66.0, 0.55, 26.0, 0.12, 0.05, 0.22, [[150.0, 30.0, 0.16]]],
 	"tile": [128.0, 0.30, 55.0, 0.74, 0.10, 0.0, [[1460.0, 75.0, 0.12], [2310.0, 95.0, 0.07]]],
 	"wood": [92.0, 0.62, 27.0, 0.58, 0.06, 0.0, [[176.0, 24.0, 0.30], [268.0, 32.0, 0.17], [411.0, 48.0, 0.09]]],
@@ -40,6 +42,7 @@ var walker: KvWalker
 var folk: KvFolk
 var lane: KvLane
 var sound: KvSound
+var wet: KvWet                             ## the water on the ground, if there is any
 var heard: KvHeard
 var last := {}                            ## the last step, for tests: {who, surface, db, dull}
 var _voices: Array[AudioStreamPlayer3D] = []
@@ -102,6 +105,8 @@ func surface(at: Vector3) -> String:
 		kind = MADE_OF.get(r.collider.get_meta("blocks")[r.shape].name, "stone")
 	if kind == "wood" and _boards.any(func(b: Vector3) -> bool: return b.distance_to(at) < 0.40):
 		return "loose_board"
+	if wet and kind in ["stone", "wet_stone", "mud"] and wet.deep(at) > PUDDLE:
+		return "water_ankle"
 	if kind == "stone" and sound.rain > 0.15 and space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.UP * 14.0, 1)).is_empty():
 		return "wet_stone"
 	return kind

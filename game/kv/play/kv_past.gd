@@ -211,6 +211,7 @@ func _person(who: String, at: Vector3, way: float) -> KvBody:
 	b.who = who
 	b.steps.ground = ground
 	add_child(b)
+	b.put_on(Color(0, 0, 0, 0))                    # nor does a coat
 	b.place(at, way)
 	var mats := []
 	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):

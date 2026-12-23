@@ -606,8 +606,8 @@ static func find_path(nav: RID, from: Vector3, to: Vector3) -> PackedVector3Arra
 func _next_path_point(goal: Vector3) -> Vector3:
 	_path_timer -= 1.0 / 30.0
 	var nav := body.get_world_3d().navigation_map
-	if NavigationServer3D.map_get_iteration_id(nav) < 2:
-		return goal   # navigation not ready yet: walk straight
+	if NavigationServer3D.map_get_iteration_id(nav) < 1:
+		return goal   # no map yet: walk straight. An empty one gives an empty path below, with the same end
 	if (_path_goal.distance_to(goal) > 3.0 or _path_timer <= (1.7 if _path.is_empty() else 0.0)) and _my_turn_to_search():
 		_path_goal = goal
 		_path_timer = 2.0

@@ -8,6 +8,7 @@ translations/hi.po in step (existing Hindi kept; new strings added empty, which 
 Godot translates a Label/Button's text automatically when the text equals a msgid, so plain strings need no
 code change. Strings with %-formatting are listed separately: they need tr("...") % args in code to translate.
 """
+import json
 import os
 import re
 import sys
@@ -16,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SRC = os.path.join(ROOT, "game")
 POT = os.path.join(ROOT, "translations", "afterhours.pot")
 LOCALES = ["hi"]
+PIECES = os.path.join(SRC, "kv", "case", "pieces.json")   # what a case is made of (tools/kv/practice_cases.js)
 
 STR = r'"((?:[^"\\]|\\.)*)"'
 PATTERNS = [
@@ -68,6 +70,14 @@ def collect():
                         target = found if wanted(s) else (formatted if "%" in s and re.search(r"[A-Za-z]{2}", s) else None)
                         if target is not None:
                             target.setdefault(s, []).append("%s:%d" % (rel, n))
+    data = json.load(open(PIECES, encoding="utf-8"))
+    for s in data["lines"] + [w for ws in data["words"].values() for w in ws if not w.isdigit()]:
+        found.setdefault(s.replace("\\", "\\\\").replace('"', '\\"'), []).append(os.path.relpath(PIECES, ROOT) + ":1")
+    people = open(os.path.join(SRC, "kv", "people", "kv_lane_people.gd"), encoding="utf-8").read()
+    says = people[people.index("const SAYS"):]
+    for line in says[:says.index("\n}")].split("\n")[1:]:
+        for s in re.findall(STR, line)[1:]:
+            found.setdefault(s, []).append("game/kv/people/kv_lane_people.gd:1")
     return found, formatted
 
 

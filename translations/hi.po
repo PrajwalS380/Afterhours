@@ -527,6 +527,12 @@ msgstr ""
 msgid "A bad cut: what do you do?"
 msgstr ""
 
+msgid "A borrowing list: wheeled chair, to {who}, two weeks, from {day}"
+msgstr "उधार की सूची: पहियों वाली कुर्सी, {who} के लिए, दो हफ़्ते, {day} से"
+
+msgid "A brass screw, thinner than a needle"
+msgstr "पीतल का पेच, सुई से भी पतला"
+
 msgid "A breach! The wall is open."
 msgstr ""
 
@@ -536,6 +542,12 @@ msgstr ""
 msgid "A camera caught you!"
 msgstr ""
 
+msgid "A clinic slip from {day}: {who}, both hands wrapped, two weeks"
+msgstr "क्लिनिक की पर्ची, {day}: {who}, दोनों हाथों पर पट्टी, दो हफ़्ते"
+
+msgid "A clip for a bandage"
+msgstr "पट्टी की एक क्लिप"
+
 msgid "A crew that found your safehouse"
 msgstr ""
 
@@ -544,6 +556,9 @@ msgstr ""
 
 msgid "A cut? Clean cloth, press, don't peek."
 msgstr ""
+
+msgid "A doctor's order for {day}: {who} may not make a sound for ten days"
+msgstr "डॉक्टर का आदेश, {day}: {who} के लिए दस दिन बोलना मना है"
 
 msgid "A draw, %d each."
 msgstr ""
@@ -560,6 +575,9 @@ msgstr ""
 msgid "A good question. The wrong person."
 msgstr "अच्छा सवाल है। ग़लत इंसान।"
 
+msgid "A green cardamom pod, dried hard"
+msgstr "हरी इलायची, सूखकर सख़्त"
+
 msgid "A guard is coming"
 msgstr ""
 
@@ -567,10 +585,19 @@ msgid "A guard saw you!"
 msgstr ""
 
 msgid "A hand under your coat. It's empty."
-msgstr ""
+msgstr "तुम्हारे कोट के अंदर एक हाथ। वह ख़ाली है।"
+
+msgid "A knot from a fishing net"
+msgstr "मछली के जाल की गाँठ"
 
 msgid "A ladder is down."
 msgstr ""
+
+msgid "A letter from {day}: \"{who} still can't bend the knee and curses every stair.\""
+msgstr "एक चिट्ठी, {day}: \"{who} का घुटना अब भी नहीं मुड़ता, हर सीढ़ी को गाली पड़ती है।\""
+
+msgid "A lever mark on the edge a {hand} hand would use"
+msgstr "किनारे पर औज़ार का निशान, जैसा {hand} हाथ से पड़ता है"
 
 msgid "A line about you. No phone numbers, links or handles."
 msgstr ""
@@ -584,17 +611,41 @@ msgstr ""
 msgid "A moderator looks at it, usually within a day. You'll get a notice."
 msgstr ""
 
+msgid "A net is mostly holes. So is a story."
+msgstr "जाल में ज़्यादातर छेद होते हैं। कहानी में भी।"
+
+msgid "A net maker remembers {day}: {who} had both hands in bandages, a hook had torn them"
+msgstr "जाल बनाने वाले की याद, {day}: {who}, दोनों हाथों पर पट्टियाँ, काँटे से चोट लगी थी"
+
 msgid "A night in the city · afterhours"
 msgstr ""
 
 msgid "A note for the crew (up to 80 letters)"
 msgstr ""
 
+msgid "A pad from {day} on which {who} wrote every answer: \"No voice. Tea, please.\""
+msgstr "लिखे हुए जवाबों की कॉपी, {day}: {who} ने हर जवाब लिखकर दिया: \"आवाज़ नहीं है। चाय, प्लीज़।\""
+
+msgid "A photograph from {day}: {who} at a table, both hands in thick cloth, someone else holds the spoon"
+msgstr "पुरानी तस्वीर, {day}: मेज़ पर {who}, दोनों हाथ मोटे कपड़े में, चम्मच किसी और के हाथ में"
+
+msgid "A pin with a red head"
+msgstr "लाल सिर वाली एक पिन"
+
+msgid "A plaster cast cut in two, heel to hip. Somebody wrote on it: \"{who}, {day}, no stairs\""
+msgstr "पैर का प्लास्टर, एड़ी से कूल्हे तक, बीच से कटा। उस पर लिखा है: \"{who}, {day}, सीढ़ियाँ मना\""
+
+msgid "A porter's button, number 41"
+msgstr "कुली का बटन, नंबर 41"
+
 msgid "A practice raid: nothing is lost."
 msgstr ""
 
 msgid "A practice stay: nothing is saved."
 msgstr ""
+
+msgid "A rent tag with no number"
+msgstr "किराये का टैग, बिना नंबर का"
 
 msgid "A rival crew"
 msgstr ""
@@ -605,11 +656,23 @@ msgstr ""
 msgid "A search with no fight: nothing found."
 msgstr ""
 
+msgid "A taxi meter's lead seal"
+msgstr "टैक्सी मीटर की सील, सीसे की"
+
+msgid "A thick pair of cotton hand wraps with a laundry mark: {who}, {day}. Still sharp with iodine"
+msgstr "सूती पट्टियों का मोटा जोड़ा, धुलाई का निशान: {who}, {day}। आयोडीन की तेज़ गंध अब भी है"
+
+msgid "A throat lamp marked {who}, {day}. It still smells of camphor"
+msgstr "गले की भाप का लैंप, नाम {who}, {day}। अब भी कपूर की गंध है"
+
 msgid "A trace leads to %s."
 msgstr ""
 
+msgid "A tram ticket kept by {who}, punched on {day} at 3:14, mill end. The hole is still sharp"
+msgstr "ट्राम का टिकट, {who} का सँभाला हुआ, {day} 3:14 पर छेद हुआ, मिल वाला छोर। छेद के किनारे अब भी तीखे हैं"
+
 msgid "A whistle. Another one answers."
-msgstr ""
+msgstr "एक सीटी। दूसरी सीटी का जवाब।"
 
 msgid "ACCESS GRANTED"
 msgstr ""
@@ -803,6 +866,9 @@ msgstr ""
 msgid "Approve %s's plan"
 msgstr ""
 
+msgid "Are you hurt? Then come tomorrow."
+msgstr "चोट लगी है? तो कल आना।"
+
 msgid "Are you okay?"
 msgstr ""
 
@@ -856,6 +922,9 @@ msgstr ""
 
 msgid "BOUNTY"
 msgstr ""
+
+msgid "Baba Kale"
+msgstr "बाबा काले"
 
 msgid "Back"
 msgstr ""
@@ -1139,6 +1208,9 @@ msgstr "खरीदें · %d"
 msgid "Buying coins: not in this version"
 msgstr ""
 
+msgid "Buying or selling?"
+msgstr "ख़रीदना है या बेचना?"
+
 msgid "Buzz"
 msgstr "बहुत छोटे"
 
@@ -1264,6 +1336,9 @@ msgstr ""
 
 msgid "Careful: there's a price on your head tonight."
 msgstr ""
+
+msgid "Carry it low, not on your back."
+msgstr "नीचे से उठाओ, पीठ पर नहीं।"
 
 msgid "Carts searched"
 msgstr ""
@@ -1409,6 +1484,9 @@ msgstr ""
 msgid "Close the vote"
 msgstr ""
 
+msgid "Close the yard door behind you. Please."
+msgstr "पीछे आँगन का दरवाज़ा बंद कर देना। प्लीज़।"
+
 msgid "Closed: no attempts left"
 msgstr ""
 
@@ -1443,7 +1521,10 @@ msgid "Coins today %d / %d (%d left) · resets %d h"
 msgstr ""
 
 msgid "Cold stone. Two minutes are gone."
-msgstr ""
+msgstr "ठंडा पत्थर। दो मिनट निकल गए।"
+
+msgid "Collar or hem?"
+msgstr "कॉलर या किनारी?"
 
 msgid "Colour mode"
 msgstr ""
@@ -1865,6 +1946,9 @@ msgstr ""
 msgid "Download my data"
 msgstr "मेरा डेटा डाउनलोड करें"
 
+msgid "Dr Sen"
+msgstr "डॉ सेन"
+
 msgid "Drafts"
 msgstr ""
 
@@ -1890,7 +1974,7 @@ msgid "Drop"
 msgstr ""
 
 msgid "Dry. Nobody comes here. Yours tonight."
-msgstr ""
+msgstr "सूखी जगह। यहाँ कोई नहीं आता। आज रात तुम्हारी।"
 
 msgid "Duo badges"
 msgstr ""
@@ -1945,6 +2029,9 @@ msgstr ""
 
 msgid "Effects lowered to stay smooth"
 msgstr ""
+
+msgid "Eleven keys. I counted them twice."
+msgstr "ग्यारह चाबियाँ। मैंने दो बार गिनीं।"
 
 msgid "Eliminated by %s"
 msgstr ""
@@ -2009,6 +2096,9 @@ msgstr ""
 msgid "Everyone sees a different meeting point"
 msgstr ""
 
+msgid "Everything comes back. That's the business."
+msgstr "सब कुछ लौट आता है। यही धंधा है।"
+
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr "जो कुछ आपका है: प्रोफ़ाइल, सेटिंग, कनेक्शन, आपके मैसेज, मैच और कॉइन। दिन में एक बार।"
 
@@ -2071,6 +2161,9 @@ msgstr ""
 
 msgid "False flag (no action)"
 msgstr ""
+
+msgid "Farid"
+msgstr "फ़रीद"
 
 msgid "Fault %d of %d: %s. Pick the right tool there."
 msgstr ""
@@ -2174,6 +2267,9 @@ msgstr ""
 msgid "Finished the lane"
 msgstr ""
 
+msgid "First cup's mine. The second's yours."
+msgstr "पहला कप मेरा। दूसरा तुम्हारा।"
+
 msgid "First match"
 msgstr ""
 
@@ -2219,11 +2315,14 @@ msgstr ""
 msgid "Fortify"
 msgstr ""
 
+msgid "Forty kilos. Not one more."
+msgstr "चालीस किलो। एक भी ज़्यादा नहीं।"
+
 msgid "Found · solitary · +%d min"
 msgstr ""
 
 msgid "Four people. One of them did it."
-msgstr ""
+msgstr "चार लोग। इन्हीं में से किसी एक का काम है।"
 
 msgid "Fox"
 msgstr "लोमड़ी"
@@ -2355,7 +2454,7 @@ msgid "Go to work"
 msgstr ""
 
 msgid "Go. I never saw you."
-msgstr ""
+msgstr "जाओ। मैंने तुम्हें देखा ही नहीं।"
 
 msgid "Going down the stairs…"
 msgstr ""
@@ -2395,6 +2494,9 @@ msgstr ""
 
 msgid "Google sign-in was cancelled."
 msgstr ""
+
+msgid "Gopi"
+msgstr "गोपी"
 
 msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
@@ -2483,6 +2585,9 @@ msgstr "बाल"
 msgid "Hair colour"
 msgstr "बालों का रंग"
 
+msgid "Half a pawn ticket"
+msgstr "गिरवी की आधी पर्ची"
+
 msgid "Handled with care: %d%%"
 msgstr ""
 
@@ -2544,13 +2649,13 @@ msgid "Help Meera up"
 msgstr ""
 
 msgid "Help! Somebody!"
-msgstr ""
+msgstr "बचाओ! कोई है!"
 
 msgid "Help, any time"
 msgstr ""
 
 msgid "Here. Take it."
-msgstr ""
+msgstr "लो। ले जाओ।"
 
 msgid "Hero"
 msgstr "हीरो"
@@ -2628,7 +2733,7 @@ msgid "Hold the walls"
 msgstr ""
 
 msgid "Hold the watch"
-msgstr ""
+msgstr "घड़ी थामो"
 
 msgid "Hold to say it"
 msgstr "कहने के लिए दबाए रखो"
@@ -2667,10 +2772,37 @@ msgid "I feel unsafe"
 msgstr ""
 
 msgid "I have nothing. Look at me."
-msgstr ""
+msgstr "मेरे पास कुछ नहीं। मुझे देखो।"
+
+msgid "I kept a promise to your father."
+msgstr "मैंने तुम्हारे पिता से किया वादा निभाया।"
+
+msgid "I never name a number first."
+msgstr "पहला दाम मेरे मुँह से कभी नहीं निकलता।"
+
+msgid "I owed your mother a life."
+msgstr "मुझ पर तुम्हारी माँ का एक जान का क़र्ज़ था।"
+
+msgid "I stole it, then was ashamed."
+msgstr "मैंने इसे चुराया, फिर शर्म आई।"
+
+msgid "I thought you would be dead by morning."
+msgstr "मुझे लगा, सुबह तक तुम्हारी साँस नहीं चलेगी।"
 
 msgid "I understand my number can't be taken back once shared."
 msgstr "मैं समझता/समझती हूँ कि शेयर करने के बाद मेरा नंबर वापस नहीं लिया जा सकता।"
+
+msgid "I wanted to sell it, and couldn't."
+msgstr "मैंने इसे बेचना चाहा, पर मुझसे हुआ नहीं।"
+
+msgid "I was afraid of your brother."
+msgstr "मुझे तुम्हारे भाई का डर था।"
+
+msgid "I was paid, and never spent the money."
+msgstr "मुझे पैसे मिले थे। मैंने कभी ख़र्च नहीं किए।"
+
+msgid "I was told to by a voice on the telephone."
+msgstr "फ़ोन पर एक आवाज़ ने मुझसे यह करने को कहा।"
 
 msgid "I'll tell a friend who I'm meeting, where and when, and check in after."
 msgstr "मैं किसी दोस्त को बताऊँगा/बताऊँगी कि किससे, कहाँ और कब मिल रहा/रही हूँ, और बाद में उन्हें ख़बर दूँगा/दूँगी।"
@@ -2681,11 +2813,17 @@ msgstr ""
 msgid "I'm not okay. Please call me."
 msgstr ""
 
+msgid "I've never been upstairs."
+msgstr "मैंने ऊपर कभी क़दम नहीं रखा।"
+
 msgid "I've read them — continue"
 msgstr ""
 
 msgid "If someone makes the night worse, block them. You'll never be matched again."
 msgstr ""
+
+msgid "If you must run, run uphill."
+msgstr "भागना ही हो, तो ऊपर की ओर भागो।"
 
 msgid "In %d min"
 msgstr ""
@@ -2775,7 +2913,7 @@ msgid "It ended in the courtyard."
 msgstr ""
 
 msgid "It moved one minute. … Sleep."
-msgstr ""
+msgstr "यह एक मिनट आगे बढ़ी। … सो जाओ।"
 
 msgid "It went wrong"
 msgstr ""
@@ -2803,6 +2941,9 @@ msgstr ""
 
 msgid "Jacket"
 msgstr "जैकेट"
+
+msgid "Javed"
+msgstr "जावेद"
 
 msgid "Job done: %s"
 msgstr ""
@@ -2841,7 +2982,7 @@ msgid "Joining…"
 msgstr "जुड़ रहे हैं…"
 
 msgid "Jump"
-msgstr ""
+msgstr "कूदो"
 
 msgid "Just you so far"
 msgstr ""
@@ -3156,7 +3297,7 @@ msgid "Look test results"
 msgstr ""
 
 msgid "Look under the floor. Not fast. Carefully."
-msgstr ""
+msgstr "फ़र्श के नीचे देखो। जल्दी नहीं। ध्यान से।"
 
 msgid "Looking for the night shift…"
 msgstr ""
@@ -3350,6 +3491,9 @@ msgstr ""
 msgid "Midnight event: listen at 11:58."
 msgstr ""
 
+msgid "Mind the small one. It bites."
+msgstr "छोटी वाली से बचना। काटती है।"
+
 msgid "Mistakes %d"
 msgstr ""
 
@@ -3416,6 +3560,12 @@ msgstr ""
 msgid "Moving you to a fresh Night Market…"
 msgstr ""
 
+msgid "Mr Bharucha"
+msgstr "भरूचा जी"
+
+msgid "Mrs D'Souza"
+msgstr "मिसेज़ डिसूज़ा"
+
 msgid "Mute"
 msgstr ""
 
@@ -3433,6 +3583,9 @@ msgstr ""
 
 msgid "My invite codes"
 msgstr "मेरे इनवाइट कोड"
+
+msgid "My knees say rain until three."
+msgstr "मेरे घुटने कहते हैं, तीन बजे तक बारिश।"
 
 msgid "My profile"
 msgstr "मेरी प्रोफ़ाइल"
@@ -3538,6 +3691,9 @@ msgstr ""
 
 msgid "Night run"
 msgstr ""
+
+msgid "Nineteen, twenty … don't talk to me now."
+msgstr "उन्नीस, बीस … अभी मुझसे बात मत करो।"
 
 msgid "No"
 msgstr "नहीं"
@@ -3696,7 +3852,7 @@ msgid "North gate"
 msgstr ""
 
 msgid "Not again. Not tonight."
-msgstr ""
+msgstr "फिर से नहीं। आज रात नहीं।"
 
 msgid "Not during lockdown"
 msgstr ""
@@ -3731,6 +3887,9 @@ msgstr ""
 msgid "Not this time. Try again!"
 msgstr ""
 
+msgid "Not tonight. The tram's still out."
+msgstr "आज रात नहीं। ट्राम अभी बाहर है।"
+
 msgid "Not what they asked for. Try again."
 msgstr ""
 
@@ -3738,7 +3897,7 @@ msgid "Not yet"
 msgstr ""
 
 msgid "Not you."
-msgstr ""
+msgstr "तुम नहीं।"
 
 msgid "Noted. A guard moves you to the protected wing tonight, and a moderator reads your request."
 msgstr ""
@@ -3774,10 +3933,10 @@ msgid "Nothing yet."
 msgstr ""
 
 msgid "Nothing."
-msgstr ""
+msgstr "कुछ नहीं।"
 
 msgid "Nothing. Only dust."
-msgstr ""
+msgstr "कुछ नहीं। सिर्फ़ धूल।"
 
 msgid "Notifications on this phone"
 msgstr ""
@@ -3833,6 +3992,9 @@ msgstr ""
 msgid "Offline · saved cases only"
 msgstr ""
 
+msgid "Old Hari"
+msgstr "हरि काका"
+
 msgid "Old Port"
 msgstr ""
 
@@ -3877,6 +4039,9 @@ msgstr ""
 
 msgid "One extra guard tonight"
 msgstr ""
+
+msgid "One lamp goes out by itself."
+msgstr "एक दीया अपने आप बुझ जाता है।"
 
 msgid "One more"
 msgstr ""
@@ -3964,6 +4129,9 @@ msgstr ""
 
 msgid "Other businesses"
 msgstr ""
+
+msgid "Other ear."
+msgstr "दूसरे कान में बोलो।"
 
 msgid "Our reply: "
 msgstr "हमारा जवाब: "
@@ -4490,6 +4658,9 @@ msgstr ""
 msgid "Rain"
 msgstr ""
 
+msgid "Rain like this keeps honest people in."
+msgstr "ऐसी बारिश में शरीफ़ लोग घर पर रहते हैं।"
+
 msgid "Randomize"
 msgstr "कुछ भी चुनें"
 
@@ -4595,6 +4766,9 @@ msgstr ""
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
 msgstr "आपकी प्रोफ़ाइल, कनेक्शन और चैट हमेशा के लिए हट जाएँगी। पक्का करने के लिए DELETE लिखें।"
 
+msgid "Rent is due on Monday."
+msgstr "किराया सोमवार को देना है।"
+
 msgid "Repair the raid damage · %d"
 msgstr ""
 
@@ -4699,6 +4873,9 @@ msgstr ""
 
 msgid "Round of %d"
 msgstr ""
+
+msgid "Rukmini"
+msgstr "रुक्मिणी"
 
 msgid "Rules"
 msgstr ""
@@ -5060,6 +5237,9 @@ msgstr ""
 msgid "Sit"
 msgstr "बैठो"
 
+msgid "Sit. The quarter is about to strike."
+msgstr "बैठो। पंद्रह मिनट का घंटा बजने वाला है।"
+
 msgid "Skin tone"
 msgstr "त्वचा का रंग"
 
@@ -5079,7 +5259,7 @@ msgid "Slim"
 msgstr "पतला"
 
 msgid "Slowly. We both want to go home."
-msgstr ""
+msgstr "आराम से। घर हम दोनों को जाना है।"
 
 msgid "Smart job: in and out in uniform."
 msgstr ""
@@ -5105,6 +5285,9 @@ msgstr ""
 msgid "Sodium Bay · next train in %s"
 msgstr ""
 
+msgid "Sohan"
+msgstr "सोहन"
+
 msgid "Sold to the fixer"
 msgstr ""
 
@@ -5125,6 +5308,9 @@ msgstr ""
 
 msgid "Someone got there first."
 msgstr ""
+
+msgid "Someone has measured you before."
+msgstr "तुम्हारा नाप पहले भी किसी ने लिया है।"
 
 msgid "Someone is knocked down. First?"
 msgstr ""
@@ -5514,7 +5700,7 @@ msgid "Tell a friend where you're going, who you're meeting and when you'll be b
 msgstr ""
 
 msgid "Tell that to somebody else."
-msgstr ""
+msgstr "यह किसी और को सुनाना।"
 
 msgid "Telling the city…"
 msgstr ""
@@ -5540,6 +5726,12 @@ msgstr "सच बताने के लिए धन्यवाद। आप 
 msgid "Thanks — our team will review your report."
 msgstr "धन्यवाद — हमारी टीम आपकी रिपोर्ट देखेगी।"
 
+msgid "That cloud over the mill? One hour."
+msgstr "मिल के ऊपर वह बादल? बस एक घंटा।"
+
+msgid "That coat's torn. Leave it here."
+msgstr "यह कोट फटा है। यहीं छोड़ जाओ।"
+
 msgid "That didn't work."
 msgstr ""
 
@@ -5553,7 +5745,7 @@ msgid "That photo didn't work. Try another."
 msgstr ""
 
 msgid "That was last week."
-msgstr ""
+msgstr "यह तो पिछले हफ़्ते की बात है।"
 
 msgid "The Drift, as Kalapur saw it."
 msgstr ""
@@ -5585,6 +5777,9 @@ msgstr ""
 msgid "The block sleeps"
 msgstr ""
 
+msgid "The burnt end of a lamp wick"
+msgstr "दीये की बत्ती का सिरा, जला हुआ"
+
 msgid "The call ran out of time."
 msgstr ""
 
@@ -5614,6 +5809,12 @@ msgstr ""
 
 msgid "The city will still be here tomorrow."
 msgstr ""
+
+msgid "The clinic's cleaner: \"{who} couldn't take one step then. I pushed the chair.\""
+msgstr "क्लिनिक की सफ़ाई वाली: \"तब {who} से एक क़दम नहीं चला जाता था। कुर्सी मैं धकेलती थी।\""
+
+msgid "The conductor: \"{who} slept to the last stop that night. I woke them at half past three.\""
+msgstr "कंडक्टर: \"उस रात {who} की नींद आख़िरी स्टॉप तक नहीं टूटी। साढ़े तीन बजे मैंने जगाया।\""
 
 msgid "The courier saw you. Catch them!"
 msgstr ""
@@ -5645,11 +5846,23 @@ msgstr ""
 msgid "The door opens. Back to the block."
 msgstr ""
 
+msgid "The dyers' aunt: \"The bad vat. {who} wore my bandages from the Monday to the Friday.\""
+msgstr "रंगाई वाली मौसी: \"वह ख़राब रंग। {who} के हाथों पर सोमवार से शुक्रवार तक मेरी पट्टियाँ थीं।\""
+
 msgid "The fake plan was shown only to %s."
 msgstr ""
 
+msgid "The ferry's bell man: \"{who} was sick over my rail the whole way.\""
+msgstr "नाव की घंटी वाला: \"{who} को पूरे रास्ते मेरी रेलिंग पर उल्टियाँ हुईं।\""
+
+msgid "The ferry's night book for {day}: {who}, on board from 2:50 to 3:35"
+msgstr "नाव की रात की बही, {day}: {who}, 2:50 से 3:35 तक सवार"
+
 msgid "The fight is on!"
 msgstr ""
+
+msgid "The flower seller: \"{who} paid with fingers that week. Not one word came out.\""
+msgstr "फूल वाली: \"उस हफ़्ते {who} ने उँगलियों से दाम बताए। एक शब्द नहीं निकला।\""
 
 msgid "The forecast isn't available right now."
 msgstr ""
@@ -5702,6 +5915,12 @@ msgstr ""
 msgid "The night it started"
 msgstr ""
 
+msgid "The night operator: \"{who}? Talked until after the quarter hour. I had to ask for the line back.\""
+msgstr "रात की ऑपरेटर: \"{who}? सवा तीन के बाद तक बात चलती रही। मुझे लाइन वापस माँगनी पड़ी।\""
+
+msgid "The operator's slip from {day}: {who}, line 2, from 3:10 to 3:21"
+msgstr "ऑपरेटर की पर्ची, {day}: {who}, लाइन 2, 3:10 से 3:21 तक"
+
 msgid "The others are playing a rematch."
 msgstr ""
 
@@ -5712,7 +5931,16 @@ msgid "The panel tripped the alarm!"
 msgstr ""
 
 msgid "The paper."
-msgstr ""
+msgstr "काग़ज़ दो।"
+
+msgid "The past, eight seconds: the {hand} hand holds the tool"
+msgstr "अतीत, आठ सेकंड: औज़ार {hand} हाथ में है"
+
+msgid "The past, eight seconds: the {hand} hand presses the board shut"
+msgstr "अतीत, आठ सेकंड: {hand} हाथ से तख़्ता दबाकर बंद होता है"
+
+msgid "The past, eight seconds: the {hand} hand ties the cloth"
+msgstr "अतीत, आठ सेकंड: {hand} हाथ से कपड़ा बँधता है"
 
 msgid "The pins"
 msgstr ""
@@ -5722,6 +5950,9 @@ msgstr ""
 
 msgid "The police never reached the back."
 msgstr ""
+
+msgid "The radio man: \"I asked {who} to sing that week. Nothing came but air.\""
+msgstr "रेडियो वाला: \"उस हफ़्ते मैंने {who} से गाने को कहा। हवा के सिवा कुछ नहीं निकला।\""
 
 msgid "The raid went against you."
 msgstr ""
@@ -5737,6 +5968,12 @@ msgstr ""
 
 msgid "The siege is on now"
 msgstr ""
+
+msgid "The stairs woman: \"{who} slept on the ground floor that week. We carried up nothing but the soup.\""
+msgstr "सीढ़ियों वाली औरत: \"उस हफ़्ते {who} का बिस्तर नीचे की मंज़िल पर था। हम ऊपर बस सूप ले जाते थे।\""
+
+msgid "The string is wound the way a {hand} hand winds it"
+msgstr "डोरी की लपेट: वैसी, जैसी {hand} हाथ से होती है"
 
 msgid "The strongbox is back in its cage."
 msgstr ""
@@ -5763,7 +6000,13 @@ msgid "The vote is open for 24 hours."
 msgstr ""
 
 msgid "The watch. Hold it."
-msgstr ""
+msgstr "घड़ी। उसे थामो।"
+
+msgid "The wax was smoothed from one side. Only a {hand} thumb fits the hollow"
+msgstr "मोम पर अँगूठे का गड्ढा, एक ही तरफ़ से। इसमें सिर्फ़ {hand} हाथ का अँगूठा बैठता है"
+
+msgid "The wind smells of iron."
+msgstr "हवा में लोहे की गंध है।"
 
 msgid "The workshop"
 msgstr ""
@@ -5784,7 +6027,7 @@ msgid "Theme: %s"
 msgstr ""
 
 msgid "There's nothing in that hand. Go home."
-msgstr ""
+msgstr "उस हाथ में कुछ नहीं है। घर जाओ।"
 
 msgid "They can see you"
 msgstr ""
@@ -5808,7 +6051,7 @@ msgid "They run"
 msgstr ""
 
 msgid "They want the paper. Up, quick!"
-msgstr ""
+msgstr "उन्हें काग़ज़ चाहिए। ऊपर, जल्दी!"
 
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
 msgstr "वे आपको ढूँढ, मैसेज, कॉल या रिक्वेस्ट नहीं भेज पाएँगे। उन्हें बताया नहीं जाता।"
@@ -5841,7 +6084,7 @@ msgid "They've cleaned out the till."
 msgstr ""
 
 msgid "They've lost you."
-msgstr ""
+msgstr "अब तुम उनकी नज़र से बाहर हो।"
 
 msgid "They've secured the back room."
 msgstr ""
@@ -5907,7 +6150,7 @@ msgid "This week's siege is over"
 msgstr ""
 
 msgid "This? Found it. Why should I tell you?"
-msgstr ""
+msgstr "यह? पड़ा मिला। तुम्हें क्यों बताऊँ?"
 
 msgid "Three violations and your badge is taken."
 msgstr ""
@@ -5923,6 +6166,9 @@ msgstr "पहले बॉक्स टिक करें: शेयर कर
 
 msgid "Tier %d / %d"
 msgstr ""
+
+msgid "Time isn't lost. Only put down somewhere."
+msgstr "समय खोता नहीं। बस कहीं रखा रह जाता है।"
 
 msgid "Time left %s"
 msgstr ""
@@ -6080,8 +6326,14 @@ msgstr ""
 msgid "Turf moves %d · Clues %d · Heat changes %d"
 msgstr ""
 
+msgid "Twenty-one lamps. It has to be odd."
+msgstr "इक्कीस दीये। गिनती विषम होनी चाहिए।"
+
+msgid "Two crutches with a paper tag: {who}, borrowed {day}. The rubber is worn through"
+msgstr "दो बैसाखियाँ, काग़ज़ का टैग: {who}, {day} उधार लीं। नीचे का रबर घिस चुका है"
+
 msgid "Two nights. It's yours now."
-msgstr ""
+msgstr "दो रातें। अब यह तुम्हारी है।"
 
 msgid "Two on the road"
 msgstr ""
@@ -6106,6 +6358,9 @@ msgstr ""
 
 msgid "USE: today's work"
 msgstr ""
+
+msgid "Under board {n}: {holds}. Someone climbed three floors to put it there at 3:16, with bare fingers, humming"
+msgstr "तख़्ता {n} के नीचे: {holds}। किसी ने 3:16 पर तीन मंज़िल चढ़कर इसे यहाँ रखा, नंगी उँगलियों से, गुनगुनाते हुए"
 
 msgid "Under fire drill"
 msgstr ""
@@ -6350,6 +6605,9 @@ msgstr ""
 msgid "Wash it in tea"
 msgstr ""
 
+msgid "Wash your hands."
+msgstr "हाथ धो लो।"
+
 msgid "Watch"
 msgstr "घड़ी"
 
@@ -6402,7 +6660,7 @@ msgid "West wall"
 msgstr ""
 
 msgid "What are you looking at?"
-msgstr ""
+msgstr "नज़र किस पर है?"
 
 msgid "What does a warrant need?"
 msgstr ""
@@ -6552,7 +6810,7 @@ msgid "Yes, sign out everywhere"
 msgstr ""
 
 msgid "Yes. It was me."
-msgstr "हाँ। मैं ही था।"
+msgstr "हाँ। यह मेरा ही काम था।"
 
 msgid "You"
 msgstr ""
@@ -6590,11 +6848,14 @@ msgstr ""
 msgid "You cuffed the suspect."
 msgstr ""
 
+msgid "You drink too fast. Like your father."
+msgstr "इतनी जल्दी मत पियो। बिलकुल अपने पिता जैसे।"
+
 msgid "You dropped it. Pick it back up."
 msgstr ""
 
 msgid "You give it. You remember every word."
-msgstr ""
+msgstr "काग़ज़ दे दिया। हर शब्द तुम्हें याद है।"
 
 msgid "You got out with nothing."
 msgstr ""
@@ -6629,8 +6890,11 @@ msgstr ""
 msgid "You left the target."
 msgstr ""
 
+msgid "You look better than last week."
+msgstr "पिछले हफ़्ते से बेहतर हाल है।"
+
 msgid "You looked away. Hold it again."
-msgstr ""
+msgstr "नज़र हट गई। फिर से थामो।"
 
 msgid "You lost the courier."
 msgstr ""
@@ -6660,7 +6924,7 @@ msgid "You said you can't make it tonight."
 msgstr ""
 
 msgid "You search. Your back is open."
-msgstr ""
+msgstr "तलाशी जारी है। तुम्हारी पीठ खुली है।"
 
 msgid "You share Level %d: %s"
 msgstr "आप लेवल %d शेयर करते हैं: %s"
@@ -6729,7 +6993,7 @@ msgid "You're out. Sirens start somewhere behind you."
 msgstr ""
 
 msgid "You're past them!"
-msgstr ""
+msgstr "उन्हें पार कर लिया!"
 
 msgid "You're ready."
 msgstr "आप तैयार हैं।"
@@ -6744,7 +7008,7 @@ msgid "You've tried 3 times today. Try again tomorrow."
 msgstr ""
 
 msgid "You. A word."
-msgstr ""
+msgstr "तुम। एक बात।"
 
 msgid "You: #%d · %s · %d RP"
 msgstr ""
@@ -6941,6 +7205,24 @@ msgstr ""
 msgid "a job"
 msgstr ""
 
+msgid "a key frozen in old resin"
+msgstr "पुरानी जमी राल में एक चाबी"
+
+msgid "a key in a tin of buttons"
+msgstr "बटनों के डिब्बे में एक चाबी"
+
+msgid "a key in oiled paper"
+msgstr "तेल लगे काग़ज़ में एक चाबी"
+
+msgid "a key inside a cut candle"
+msgstr "कटी मोमबत्ती के अंदर एक चाबी"
+
+msgid "a key sewn into a glove finger"
+msgstr "दस्ताने की उँगली में सिली एक चाबी"
+
+msgid "a key tied to a dead wasp nest"
+msgstr "ततैया के सूखे छत्ते से बँधी एक चाबी"
+
 msgid "a light drizzle"
 msgstr ""
 
@@ -7055,8 +7337,14 @@ msgstr ""
 msgid "knocks"
 msgstr ""
 
+msgid "last Tuesday"
+msgstr "पिछले मंगलवार"
+
 msgid "ledgers hidden"
 msgstr ""
+
+msgid "left"
+msgstr "बाएँ"
 
 msgid "lost"
 msgstr ""
@@ -7121,6 +7409,9 @@ msgstr ""
 msgid "revives"
 msgstr ""
 
+msgid "right"
+msgstr "दाएँ"
+
 msgid "running"
 msgstr ""
 
@@ -7159,6 +7450,9 @@ msgstr ""
 
 msgid "stunned %d s"
 msgstr ""
+
+msgid "that Tuesday"
+msgstr "उस मंगलवार"
 
 msgid "the ambulance comes at %s"
 msgstr ""
@@ -7214,6 +7508,33 @@ msgstr ""
 msgid "yours"
 msgstr ""
 
+msgid "{item}, between two boards"
+msgstr "{item}, दो तख़्तों के बीच"
+
+msgid "{who} already knows which flat is yours"
+msgstr "{who} को पहले से पता है कि तुम्हारा फ़्लैट कौन सा है"
+
+msgid "{who} asks how you sleep, before you say your name"
+msgstr "{who} का पहला सवाल: नींद कैसी आती है? तुम्हारा नाम उसके बाद"
+
+msgid "{who} hums a line of a song, one note flat, and stops when you come near"
+msgstr "{who} के होंठों पर एक गीत की धुन, एक सुर नीचे। तुम्हारे पास आते ही चुप्पी"
+
+msgid "{who} keeps one clock that stands at 3:16"
+msgstr "{who} के पास एक घड़ी है जो 3:16 पर रुकी है"
+
+msgid "{who} looks at your watch, and not at you"
+msgstr "{who} की नज़र तुम्हारी घड़ी पर है, तुम पर नहीं"
+
+msgid "{who} never walks over the third board of any floor"
+msgstr "{who} का पैर किसी भी फ़र्श के तीसरे तख़्ते पर नहीं पड़ता"
+
+msgid "{who} on a tape from {day}: only breath, no voice at all"
+msgstr "रिकॉर्ड की हुई टेप, {day}, {who}: सिर्फ़ साँस, आवाज़ बिलकुल नहीं"
+
+msgid "{who}: \"That week I couldn't even hold a cup.\" Both hands were burnt"
+msgstr "{who}: \"उस हफ़्ते मुझसे कप तक नहीं पकड़ा गया।\" दोनों हाथ जले हुए थे"
+
 msgid "×%s Heat"
 msgstr ""
 
@@ -7224,7 +7545,7 @@ msgid "×%s rewards"
 msgstr ""
 
 msgid "… Thank you."
-msgstr ""
+msgstr "… शुक्रिया।"
 
 msgid "‹ Back"
 msgstr ""
