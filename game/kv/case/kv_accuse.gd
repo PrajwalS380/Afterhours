@@ -29,6 +29,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _ready_to_say():
+		queue_redraw()
 	if _finger >= 0 and _ready_to_say():
 		_held += delta
 		queue_redraw()
@@ -122,27 +124,22 @@ func _draw() -> void:
 	for i in 9:                                      # one lamp above the table
 		draw_circle(Vector2(size.x * .42, size.y * .30), _r(.62 - i * .06), Color(.42, .29, .13, .035))
 	var c := Vector2(size.x * .42, size.y * .30)
-	draw_circle(c, _r(.085), Color(.10, .085, .07))
-	draw_circle(c + Vector2(0, _r(.24)), _r(.155), Color(.075, .065, .055))
 	draw_rect(Rect2(0, size.y * .56, size.x, size.y), Color(.085, .058, .040))
 	draw_rect(Rect2(0, size.y * .56, size.x, _r(.006)), Color(.30, .20, .11))
-	_words(Rect2(0, _r(.035), size.x * .84, _r(.07)), KvTongue.say(book.suspect_name(who)), _r(.044), KvScreen.INK)
+	var tall := _r(.50)
+	KvPicture.face(self, who, Rect2(c.x - tall * .43, _r(.035), tall * .86, tall))
 	if result != "":
 		_draw_answer()
 		return
 	for k in 2:                                      # the two places on the table
-		var slot := Rect2(size.x * .42 + (k * 2 - 1) * _r(.30) - _r(.28), size.y * .572, _r(.56), _r(.128))
+		var slot := Rect2(size.x * .42 + (k * 2 - 1) * _r(.13) - _r(.115), size.y * .572, _r(.23), _r(.155))
 		if k < proofs.size():
-			draw_rect(slot, KvWall.PAPER)
-			_words(slot.grow(-_r(.012)), KvTongue.say(book.clue(proofs[k]).text), _r(.0245), KvWall.INK, HORIZONTAL_ALIGNMENT_LEFT, 3)
+			KvPicture.card(self, book.clue(proofs[k]), slot)
 		else:
 			draw_rect(slot, Color(KvScreen.INK, .22), false, 1.5)
 	for k in book.clues.size():
 		var r := paper_rect(k)
-		draw_rect(Rect2(r.position + Vector2.ONE * _r(.006), r.size), Color(0, 0, 0, .4))
-		draw_rect(r, KvWall.PAPER if book.clues[k].id in proofs else KvWall.PAPER.darkened(.18))
-		KvSigns.draw(self, KvWall.SENSE_SIGN.get(book.clues[k].sense, "search"), r.position + Vector2(r.size.x / 2.0, _r(.060)), _r(.029), Color(KvWall.INK, .8))
-		_words(Rect2(r.position + Vector2(_r(.010), _r(.106)), r.size - Vector2(_r(.020), _r(.11))), KvWall.short(KvTongue.say(book.clues[k].text)), _r(.0255), KvWall.INK, HORIZONTAL_ALIGNMENT_CENTER, 2)
+		KvPicture.card(self, book.clues[k], r, KvWall.PAPER if book.clues[k].id in proofs else KvWall.PAPER.darkened(.18))
 	var warm := _ready_to_say()
 	var s := seal_rect().get_center()
 	draw_circle(s, _r(.085), Color(.52, .12, .09) if warm else Color(.16, .15, .15))
@@ -150,12 +147,15 @@ func _draw() -> void:
 	KvSigns.draw(self, "talk", s, _r(.032), Color(KvScreen.INK, .95 if warm else .25))
 	if _held > 0.0:
 		draw_arc(s, _r(.100), -PI / 2, -PI / 2 + TAU * _held / HOLD_S, 48, KvScreen.GLOW, _r(.009), true)
-	if warm:
-		_words(Rect2(s.x - _r(.15), s.y + _r(.105), _r(.30), _r(.05)), tr("Hold to say it"), _r(.028), Color(KvScreen.INK, .8))
+	if warm and _held == 0.0:                         # it breathes: hold it
+		var k := fposmod(Time.get_ticks_msec() / 1400.0, 1.0)
+		draw_arc(s, _r(.090 + .035 * k), 0, TAU, 48, Color(KvScreen.GLOW, .7 * (1.0 - k)), _r(.005), true)
 	for k in book.tries_left:
 		draw_circle(Vector2(s.x + (k - (book.tries_left - 1) / 2.0) * _r(.032), s.y - _r(.125)), _r(.007), Color(KvScreen.GLOW, .85))
 	draw_polyline(PackedVector2Array([Vector2(_r(.085), _r(.04)), Vector2(_r(.055), _r(.066)), Vector2(_r(.085), _r(.092))]), Color(KvScreen.INK, .8), _r(.006), true)
 	if book.said != "":
+		KvSigns.draw(self, "no_line", Vector2(size.x * .78, size.y * .50), _r(.03), Color(1, .75, .5))
+	if book.said != "" and KvSay.words_on():
 		_words(Rect2(0, size.y * .52, size.x * .84, _r(.05)), tr(book.said), _r(.028), Color(1, .75, .5))
 
 
@@ -172,8 +172,15 @@ func _draw_answer() -> void:
 		"weak_proof":
 			a = tr("Is that all you have?")
 			b = tr("Someone moves the things you haven't found.")
-	_words(Rect2(size.x * .1, size.y * .62, size.x * .8, _r(.08)), a, _r(.052), KvScreen.INK)
-	_words(Rect2(size.x * .1, size.y * .73, size.x * .8, _r(.14)), b, _r(.034), Color(KvScreen.INK, .7), HORIZONTAL_ALIGNMENT_CENTER, 3)
+	var signs: Array = {"right": ["yes"] + KvPicture.of(str(book.truth.get("why", ""))).signs, "wrong_person": ["no"] + (["moon"] if book.state == "unsolved" else []), "weak_proof": ["paper", "paper"]}[result]
+	for k in signs.size():
+		var at := Vector2(size.x * .42 + (k - (signs.size() - 1) / 2.0) * _r(.20), size.y * .75)
+		var ink: Color = Color(.55, .85, .55) if signs[k] == "yes" else Color(.90, .35, .28) if signs[k] == "no" else KvScreen.INK
+		KvSigns.draw(self, signs[k], at, _r(.070), Color(ink, .35 if result == "weak_proof" else .95))
+	if not KvSay.words_on():
+		return
+	_words(Rect2(size.x * .1, size.y * .85, size.x * .8, _r(.06)), a, _r(.040), KvScreen.INK)
+	_words(Rect2(size.x * .1, size.y * .91, size.x * .8, _r(.08)), b, _r(.028), Color(KvScreen.INK, .7), HORIZONTAL_ALIGNMENT_CENTER, 3)
 
 
 func _words(r: Rect2, text: String, px: float, ink: Color, how := HORIZONTAL_ALIGNMENT_CENTER, lines := 1) -> void:

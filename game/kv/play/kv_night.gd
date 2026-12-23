@@ -122,7 +122,7 @@ func _ready() -> void:
 	moment.street = lane.plan.street
 	moment.ended.connect(func() -> void:
 		had_317 = true
-		case.say.line("Meera", tr("It moved one minute. … Sleep."))
+		case.say.line("Meera", tr("It moved one minute. … Sleep."), true, ["clocks", "moon"])
 		if case.book.state != "open":
 			_sleep())
 	case.finished.connect(func() -> void:
@@ -179,7 +179,7 @@ func share() -> void:
 		chase.new_night()
 		edge.new_night()
 		doorway.new_night())
-	link.cut.connect(func() -> void: case.say.line("", tr("The line is gone. You are alone.")))
+	link.cut.connect(func() -> void: case.say.line("", tr("The line is gone. You are alone."), true, ["no_line"]))
 	link.fainted.connect(func() -> void:
 		chase.stop("stopped")
 		dark(1.0, func() -> void: pass))

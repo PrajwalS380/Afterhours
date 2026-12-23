@@ -75,7 +75,7 @@ func _ask(what: String, payload := {}) -> Dictionary:
 	var r := await link.request(what, payload)
 	_waits = false
 	if r.has("lost"):
-		say.line("", tr("No answer. Try again."))
+		say.line("", tr("No answer. Try again."), true, ["no_line"])
 	return r
 
 
@@ -93,7 +93,7 @@ func start(next: bool) -> void:
 	place_clues()
 	say.set_papers(book.clues.size())
 	if book.clues.is_empty() and not quiet:
-		say.line("Meera", tr("Look under the floor. Not fast. Carefully."))
+		say.line("Meera", tr("Look under the floor. Not fast. Carefully."), true, ["board"])
 	quiet = false
 	_show_board()
 
@@ -189,12 +189,12 @@ func _do(o: Dictionary) -> void:
 				if r.has("clue"):
 					_got(r.clue)
 				else:
-					say.line("", tr("Nothing. Only dust."))
+					say.line("", tr("Nothing. Only dust."), true, ["empty"])
 			elif str(o.id).begins_with("clue/"):
 				find(str(o.id).trim_prefix("clue/"))
 			else:
 				looked[o.id] = true
-				say.line("", tr("Nothing. Only dust."))
+				say.line("", tr("Nothing. Only dust."), true, ["empty"])
 		"talk":
 			talk(o.id)
 		"watch":
@@ -217,15 +217,15 @@ func _do(o: Dictionary) -> void:
 func came_back(saw: bool) -> void:
 	away = false
 	if not saw:
-		say.line("Meera", tr("You looked away. Hold it again."))
+		say.line("Meera", tr("You looked away. Hold it again."), true, ["look_away", "watch"])
 		return
 	if _watch.has("clue") and not book.has_clue(_watch.id):
 		book.add_clue(_watch.clue)
 		say.set_papers(book.clues.size())
-		say.line("", KvTongue.say(_watch.clue.text))
+		say.clue(_watch.clue)
 	_show_board()
 	if past == "last_week":
-		say.line("Meera", tr("That was last week."), not _watch.has("clue"))
+		say.line("Meera", tr("That was last week."), not _watch.has("clue"), ["moon"])
 
 
 func find(clue_id: String, from := "") -> void:
@@ -244,10 +244,10 @@ func _got(c: Dictionary, from := "") -> void:
 	book.add_clue(c)
 	_show_board()
 	say.set_papers(book.clues.size())
-	say.line(from, KvTongue.say(c.text))
+	say.clue(c, from)
 	if clue_id == "c0":
-		say.line("Meera", tr("Four people. One of them did it."), false)
-		say.line("Meera", tr("The watch. Hold it."), false)
+		say.line("Meera", tr("Four people. One of them did it."), false, book.suspects.map(func(s: Dictionary) -> String: return "face/" + str(s.id)))
+		say.line("Meera", tr("The watch. Hold it."), false, ["watch"])
 
 
 # ---------------------------------------------------------------- people
@@ -257,7 +257,7 @@ func talk(id: String) -> void:
 	var called: String = r.data.name
 	r.send(folk.minute, r.where(folk.minute).at, "talk", TALK_MIN)
 	if r.manner(ME) in ["flees", "avoids"]:
-		say.line(called, tr("Not you."))
+		say.line(called, tr("Not you."), true, ["no"])
 		return
 	r.remember("talked", ME, folk.minute)
 	if link and id != carrier:
@@ -278,16 +278,16 @@ func talk(id: String) -> void:
 		return
 	if id == carrier:
 		_busy_with = id
-		say.line(called, tr("What are you looking at?"))
+		say.line(called, tr("What are you looking at?"), true, ["search", "paper"])
 		round_.open(["talk", "take", "let_go"], 6.0)
 		return
 	var n := int(_talks.get(id, 0))
 	_talks[id] = n + 1
 	if says.get("who", "") == id and n == 0:
-		say.line(called, KvTongue.say(says.line))
+		say.line(called, KvTongue.say(says.line), true, KvPicture.of(says.line).signs)
 		return
 	var lines: Array = KvLanePeople.SAYS[id]
-	say.line(called, tr(lines[n % lines.size()]))
+	say.line(called, tr(lines[n % lines.size()]), true, ["dots"])
 
 
 func _choose(what: String) -> void:
@@ -297,7 +297,7 @@ func _choose(what: String) -> void:
 	var deal := holdup.deal_of(ME)
 	if deal:
 		if what != "" and holdup.decide(deal, ME, what, now) and what == "search":
-			say.line("", tr("You search. Your back is open."))
+			say.line("", tr("You search. Your back is open."), true, ["search"])
 		return
 	if id == "":
 		return
@@ -309,7 +309,7 @@ func _choose(what: String) -> void:
 			if _asked[id] >= 2 or r.trust(ME) >= 5.0:      # who comes back and asks again gets an answer
 				_note(id, r.data.name)
 			else:
-				say.line(r.data.name, tr("This? Found it. Why should I tell you?"))
+				say.line(r.data.name, tr("This? Found it. Why should I tell you?"), true, ["paper", "dots"])
 		"take":
 			_hold_up(id)
 		_:
@@ -339,14 +339,14 @@ func _hold_up(id: String) -> void:
 	if why != "":
 		_take_back(r)
 		_busy_with = ""
-		say.line(r.data.name, tr("Not again. Not tonight."))
+		say.line(r.data.name, tr("Not again. Not tonight."), true, ["no"])
 		return
 	r.remember("threatened", ME, folk.minute)
 	r.send(folk.minute, r.where(folk.minute).at, "stand", 0.5)
 	walker.look.aim_way = (at - walker.body.global_position).normalized()
 	_answer = KvHoldup.resident_answers(r, ME, "left_hand", {"meters": far, "friends": _friends_near(id), "robbers": 1}, _rng.randf())
 	_answer.at = now + float(_answer.after)
-	say.line("", tr("A hand under your coat. It's empty."))
+	say.line("", tr("A hand under your coat. It's empty."), true, ["coat", "empty"])
 
 
 func _friends_near(id: String) -> int:
@@ -361,11 +361,11 @@ func _held(d: Dictionary) -> void:
 	var called: String = folk.people[d.to].data.name
 	match d.state:
 		"asked":                                   # stalls
-			say.line(called, tr("Slowly. We both want to go home."))
+			say.line(called, tr("Slowly. We both want to go home."), true, ["hands_up", "home"])
 			_answer = {"how": "give" if _rng.randf() < 0.7 else "bluff", "at": now + 2.5, "admit": []}
 		"hands_up":
 			folk.hands_up[d.to] = true
-			say.line(called, tr("Here. Take it.") if not d.shown.is_empty() else tr("I have nothing. Look at me."))
+			say.line(called, tr("Here. Take it.") if not d.shown.is_empty() else tr("I have nothing. Look at me."), true, ["give", "yes"] if not d.shown.is_empty() else ["empty"])
 			round_.open(["take", "search", "let_go"] if not d.shown.is_empty() else ["search", "let_go"], KvHoldup.DECIDE_S - 0.5)
 
 
@@ -381,15 +381,15 @@ func _over(d: Dictionary) -> void:
 		robbed.emit()
 		_note(d.to)
 	elif d.how == "ran":
-		say.line(r.data.name, tr("Help! Somebody!"))
+		say.line(r.data.name, tr("Help! Somebody!"), true, ["whistle"])
 		var here: Vector2 = r.where(folk.minute).at
 		r.send(folk.minute, Vector2(clampf(here.x + (35.0 if here.x < 60.0 else -35.0), 2.0, 118.0), 0.8), "hide", 2.0)
 	elif d.how == "fought":
-		say.line(r.data.name, tr("There's nothing in that hand. Go home."))
+		say.line(r.data.name, tr("There's nothing in that hand. Go home."), true, ["empty", "home"])
 	elif d.how == "let_go":
-		say.line(r.data.name, tr("… Thank you."))
+		say.line(r.data.name, tr("… Thank you."), true, ["heart"])
 	else:
-		say.line("", tr("Nothing."))
+		say.line("", tr("Nothing."), true, ["empty"])
 
 
 ## The note isn't really theirs: it only exists for you.

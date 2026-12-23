@@ -88,7 +88,7 @@ func _process(dt: float) -> void:
 		_come()
 	if not _said and _t >= WORDS_S:
 		_said = true
-		night.case.say.line("Meera", tr("How many knocks? … The window. Now."))
+		night.case.say.line("Meera", tr("How many knocks? … The window. Now."), true, ["knock", "window"])
 	if _out >= 0.0:
 		_out += dt
 		_light.visible = false

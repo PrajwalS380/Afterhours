@@ -63,7 +63,7 @@ func sit(id: String) -> void:
 	if mine != id:
 		mine = id
 		nights = 0
-		say.line("", tr("Dry. Nobody comes here. Yours tonight."))
+		say.line("", tr("Dry. Nobody comes here. Yours tonight."), true, ["home"])
 		claimed.emit(id)
 		_shine()
 	_used = true
@@ -93,7 +93,7 @@ func next_night() -> Dictionary:
 
 func woke() -> void:
 	if nights == NIGHTS:
-		say.line("", tr("Two nights. It's yours now."))
+		say.line("", tr("Two nights. It's yours now."), true, ["home", "yes"])
 
 
 ## Out cold: the nearest dry place, your room counts too.
