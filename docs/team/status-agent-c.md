@@ -2,7 +2,7 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** C-01 to C-11 in review, C-12 in progress.
+**Now:** C-01 to C-12 in review, C-13 in progress.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
@@ -17,6 +17,7 @@ Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](
 | C-09 | in review | on top of #303 | unchanged | `renders/C-09.webp`: left before, right after: courier, workshop, prison, crew HQ, bank, loft. No rain, puddles or black skirting indoors |
 | C-10 | in review | on top of #304 | see the PR | `renders/C-10.webp`: left before, right after: bank, prison yard, Pier Zero, shops in Rooftops, a café's street, the Fort |
 | C-11 | in review | on top of the C-10 PR | 2 to 3 per item up close, as before | `renders/C-11.webp`: before and after side by side, 14 of the 30 items. New picture tool `loot_render` |
+| C-12 | in review | on top of the C-11 PR | see the PR | `renders/C-12.webp`: in every picture the downloaded model is on the left, our three are on the right; the last four at night. New picture tool `props_render` |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
@@ -107,6 +108,7 @@ Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`
 | D-3013 | **Every place tells the rain where its roofs are** (`NightKit.roofs`). Drops, wet floors and lamp rain stop under a roof, seen from inside or from the street. Before, only LAST CALL did this, and only on Medium and High; elsewhere the rain was simply switched off when you stepped inside. | Rain fell in rooms whenever you looked in from outside | Recommended |
 | D-3014 | **One moon for every place** (`NightKit.MOON_TURN`, `moonlight()`): 30° up in the north-north-east, behind the bank, the prison and Pier Zero as you arrive. Its light now comes from there, so it runs over the wet ground towards you. The light is stronger because it falls at a lower angle, so the ground gets the same. The date spots keep their own moon (D-1600). | The moon stood in the north and the moonlight came from the south | Recommended |
 | D-3015 | **Loot has the guns' surface and shows what is in it.** Open ammo boxes with their rounds, grenades with lever, split pin and ring, banknotes of a made-up Bank of Kalapur (lighthouse, no real money's design), first aid with a white cross on green. One shared surface with the guns (weave, gauze, printed card, chipped paint). | Everything you pick up was smooth plastic shapes from 30 cm | Recommended |
+| D-3016 | **The Harbour's twelve small props are ours** (`dock_props.gd`): same sizes and places, three kinds each, one shared surface with rust, chipped paint, zinc, concrete, timber and wet shine. The lamp posts are zinc street posts with a sodium lantern instead of an English gas lamp drawn 2.3 times too big; the bins include the city's green and blue pair (wet and dry waste). Made-up names only. | The owner: "everything should belong to ours and we should build" (L-520) | Recommended |
 
 ## Draw calls of every place (C-05, highest view)
 | Place | Low (150) | Medium (350) | High (450) |
@@ -143,6 +145,7 @@ The rest (Low/Medium/High): market 5/112/112 · warehouses 13/108/108 · date:ro
 How it is counted now: all props of the map must be loaded, things behind walls get time to drop out, and the highest of four frames counts. Before, the same view gave 46 in one run and 16 in the next. **The full market is the tightest place: 148 of 150 on Low and 339 of 350 on Medium.** The prison has 1 to spare on Low.
 
 ## Asks for the Lead
+- **Twelve downloaded models are only used by `hero_docks.gd` now** (C-12): `street_lamp_01, barrel_03, wooden_crate_02, plastic_crate_01, concrete_road_barrier, plastic_monobloc_chair_01, old_tyre, trashbag, metal_trash_can, propane_tank, utility_box_01, hand_truck`. If that test scene stays out of the phone build, please mark them test-only in `tools/assets/polyhaven.manifest.json` (as in D-1565). Or use `DockProps.build(id, variant)` in `hero_docks.gd` too; then nobody needs them.
 - **Two moons are left, in your files:** `intro.gd:629` and `hero_docks.gd:170` turn their moonlight to (-38, 35, 0), but the sky draws the moon at (-30, 150, 0). Please use `NightKit.moonlight(self, energy, color, shadows)`, or set the sky's `moon_dir` to `moon.transform.basis.z` if the picture needs its own moon. Then take both out of `OWN` in `test_one_moon.gd`.
 - **Lights that should have no shadow get one:** `Graphics.apply` (`graphics.gd:259`) turns shadows on for every DirectionalLight3D, also the soft fill lights. I worked around it for two of them.
 - **Rain can stay on when you are indoors:** with D-3013 no drop is drawn under a roof, so the lines `weather.indoors = …` in the scenes (`business_scene.gd:234`, `raid_scene.gd:105`, `heist_scene.gd:226`, `job_scene.gd:159`, `territory_scene.gd:178`, `prison_scene.gd:225`, `escape_scene.gd:237`, `last_train_scene.gd:165`) only make the rain outside the door vanish. If you take them out, you see it rain through doors and windows. Not needed for this PR. `lane_garage.gd` and `crew_hq.gd` have no roofs in the map yet, so keep theirs.

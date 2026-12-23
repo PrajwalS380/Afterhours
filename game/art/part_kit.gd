@@ -18,6 +18,7 @@ const FINE_RANGE := 14.0            ## m: the fine layer fades out beyond this
 
 var xf := Transform3D.IDENTITY
 var fine := false                   ## true: parts go to the close-up layer
+var wear := -1.0                    ## 0..1: how old the prop_finish surfaces that follow are (-1 = as in FINISHES)
 var build_fine := true              ## false on the Low tier: fine parts are skipped
 var _stack: Array[Transform3D] = []
 var _st := {}                       ## "bucket" or "bucket+fine" → SurfaceTool
@@ -51,6 +52,18 @@ const FINISHES := {
 	"shutter_step": [0.0, 0.7, 0.0, 40.0],
 	# Halls only (hall_part.gdshader): it shines by itself, and goes dark in a power cut (D-3012).
 	"lit": [0.0, 0.6, 0.0, 60.0],
+	# Things that stand outside only (prop_finish.gdshader, C-12): the whole number says what it is, `wear` how old.
+	"old_paint": [0.25, 0.42, 0.5, 1.4],
+	"zinc": [0.75, 0.5, 0.0, 2.3],             # hot-dip galvanised
+	"rusty": [0.7, 0.6, 0.0, 3.7],
+	"cast_stone": [0.0, 0.9, 0.0, 4.5],        # concrete
+	"stone_paint": [0.0, 0.75, 0.0, 5.5],      # paint on concrete
+	"timber_x": [0.0, 0.82, 0.0, 6.4],         # sawn planks, the grain along that axis
+	"timber_y": [0.0, 0.82, 0.0, 7.4],
+	"timber_z": [0.0, 0.82, 0.0, 8.4],
+	"moulded": [0.0, 0.36, 0.0, 9.4],          # injection-moulded plastic
+	"film": [0.0, 0.2, 0.0, 10.4],             # bin bags
+	"tyre": [0.0, 0.86, 0.0, 11.5],
 	# Guns only (gun_finish.gdshader): grain above 1 marks a cut pattern, a coat of -0.75 oiled walnut (D-3005).
 	"walnut": [0.0, 0.42, -0.75, 0.12],
 	"checkered_wood": [0.0, 0.6, -0.75, 1.8],  # diamonds cut into a wooden grip
@@ -83,7 +96,7 @@ func pop() -> void:
 func _tool(finish: String) -> SurfaceTool:
 	var bucket := finish if (finish == "glass" or custom_mats.has(finish)) else "solid"
 	var f: Array = FINISHES.get(finish, [0.0, 0.6, 0.0, 0.0])
-	_fp = Vector4(f[0], f[1], f[2], f[3])
+	_fp = Vector4(f[0], f[1], f[2], f[3] if wear < 0.0 or f[3] < 1.0 else floorf(f[3]) + clampf(wear, 0.0, 0.98))
 	var key := bucket + ("+fine" if fine else "")
 	if not _st.has(key):
 		var st := SurfaceTool.new()

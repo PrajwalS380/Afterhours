@@ -1,12 +1,12 @@
 class_name DocksDressing
 extends RefCounted
-## Realism pass, Docks (D-1055 follow-up): the match map's Docks get the photoscanned CC0 materials and models that
+## Realism pass, Docks (D-1055 follow-up): the match map's Docks get the materials that
 ## the Docks hero block (game/scenes/hero_docks/) proved out. Looks only:
 ##   • Medium/High on a real screen (Greybox.realistic). Low, servers, tests and sims keep the plain look.
 ##   • Nothing here collides or changes the nav mesh: phones and the game server must agree on every wall, so all
 ##     added models stand against walls, on the sea-wall edge or on top of existing boxes, never in open play space.
 ##   • Budget (GFX-005): a few dozen extra draw calls on top of the Docks' 250 (Medium) / 308 (High); CI's draw-call check runs.
-## Assets: game/art/third_party/polyhaven (CC0, see each LICENSE.txt). A missing file is skipped, never an error.
+## Props: ours (DockProps, StreetProps). Surfaces: game/art/third_party/polyhaven (CC0); a missing file is skipped.
 
 const PH := "res://game/art/third_party/polyhaven/"
 const SURFACE := preload("res://game/art/shaders/kalapur_surface.gdshader")
@@ -127,32 +127,17 @@ func _props(root: Node3D, c: Vector3, pier: Vector3, water_z: float) -> void:
 ## (60 meshes) was dropped for the same draw-call reason.
 func _lights(root: Node3D, c: Vector3, pier: Vector3) -> void:
 	var p := Vector3(pier.x - 6.5, 0, pier.z - 16)
-	if _model(root, "street_lamp_01", p, PI * 0.5, 2.3, false) == null:   # a landmark: drawn at any distance, like its glow
-		return
-	var bulb := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.5, 0.06, 0.35)
-	bulb.mesh = bm
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = SODIUM
-	glow.emission_enabled = true
-	glow.emission = SODIUM
-	glow.emission_energy_multiplier = 14.0
-	bulb.material_override = glow
-	bulb.position = p + Vector3(0.35, 3.78 * 2.3 - 0.35 + 0.12, 0)
-	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(bulb)
+	_model(root, "street_lamp_01", p, PI * 0.5, 1.0, false)   # a landmark: drawn at any distance, like its glow (its lens is part of it)
 
 
 func _model(root: Node3D, id: String, pos: Vector3, rot_y := 0.0, scale_f := 1.0, fade := true) -> Node3D:
 	var n: Node3D
 	if id in StreetProps.IDS:                  # part-built Indian street props (D-1217)
 		n = StreetProps.build(id)
+	elif id in DockProps.IDS:                  # drums, crates, bins, lamp posts… ours since C-12 (D-3016)
+		n = DockProps.build(id, DockProps.variant_at(pos))
 	else:
-		var p := PH + "models/%s/%s_1k.gltf" % [id, id]
-		if not ResourceLoader.exists(p):
-			return null
-		n = (load(p) as PackedScene).instantiate()
+		return null
 	n.name = id
 	n.position = pos
 	n.rotation.y = rot_y
@@ -166,6 +151,9 @@ func _model(root: Node3D, id: String, pos: Vector3, rot_y := 0.0, scale_f := 1.0
 ## Small props stop drawing beyond PROP_DETAIL_M (fading out over the last 5 m), so a view across several sectors
 ## doesn't pay for hundreds of barrels it can't see (draw-call budget, D-1137).
 static func _fade(n: Node) -> void:
+	var end := (n as GeometryInstance3D).visibility_range_end if n is GeometryInstance3D else 0.0
+	if end > 0.0 and end < PROP_DETAIL_M:
+		return                                 # the close-up layer of a part-built prop stops much earlier by itself
 	if n is GeometryInstance3D:
 		var g := n as GeometryInstance3D
 		g.visibility_range_end = PROP_DETAIL_M
