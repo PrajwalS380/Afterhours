@@ -2210,6 +2210,9 @@ msgstr ""
 msgid "Found · solitary · +%d min"
 msgstr ""
 
+msgid "Four people could have done it. Find out who."
+msgstr ""
+
 msgid "Fox"
 msgstr "लोमड़ी"
 
@@ -2525,7 +2528,13 @@ msgstr "मदद करो"
 msgid "Help Meera up"
 msgstr ""
 
+msgid "Help! Somebody!"
+msgstr ""
+
 msgid "Help, any time"
+msgstr ""
+
+msgid "Here. Take it."
 msgstr ""
 
 msgid "Hero"
@@ -2637,6 +2646,9 @@ msgid "I feel targeted: ask for a safe cell"
 msgstr ""
 
 msgid "I feel unsafe"
+msgstr ""
+
+msgid "I have nothing. Look at me."
 msgstr ""
 
 msgid "I understand my number can't be taken back once shared."
@@ -3117,6 +3129,9 @@ msgid "Look outside"
 msgstr ""
 
 msgid "Look test results"
+msgstr ""
+
+msgid "Look under the floor. Not fast. Carefully."
 msgstr ""
 
 msgid "Looking for the night shift…"
@@ -3656,6 +3671,9 @@ msgstr ""
 msgid "North gate"
 msgstr ""
 
+msgid "Not again. Not tonight."
+msgstr ""
+
 msgid "Not during lockdown"
 msgstr ""
 
@@ -3695,6 +3713,9 @@ msgstr ""
 msgid "Not yet"
 msgstr ""
 
+msgid "Not you."
+msgstr ""
+
 msgid "Noted. A guard moves you to the protected wing tonight, and a moderator reads your request."
 msgstr ""
 
@@ -3726,6 +3747,12 @@ msgid "Nothing yet"
 msgstr ""
 
 msgid "Nothing yet."
+msgstr ""
+
+msgid "Nothing."
+msgstr ""
+
+msgid "Nothing. Only dust."
 msgstr ""
 
 msgid "Notifications on this phone"
@@ -5027,6 +5054,9 @@ msgstr ""
 msgid "Slim"
 msgstr "पतला"
 
+msgid "Slowly. We both want to go home."
+msgstr ""
+
 msgid "Smart job: in and out in uniform."
 msgstr ""
 
@@ -5717,6 +5747,9 @@ msgstr ""
 msgid "Theme: %s"
 msgstr ""
 
+msgid "There's nothing in that hand. Go home."
+msgstr ""
+
 msgid "They can see you"
 msgstr ""
 
@@ -5829,6 +5862,9 @@ msgid "This week's crew challenges"
 msgstr ""
 
 msgid "This week's siege is over"
+msgstr ""
+
+msgid "This? Found it. Why should I tell you?"
 msgstr ""
 
 msgid "Three violations and your badge is taken."
@@ -6320,6 +6356,9 @@ msgstr ""
 msgid "West wall"
 msgstr ""
 
+msgid "What are you looking at?"
+msgstr ""
+
 msgid "What does a warrant need?"
 msgstr ""
 
@@ -6509,6 +6548,9 @@ msgstr ""
 msgid "You dropped it. Pick it back up."
 msgstr ""
 
+msgid "You go through the pockets. Your back is open."
+msgstr ""
+
 msgid "You got out with nothing."
 msgstr ""
 
@@ -6555,6 +6597,9 @@ msgid "You need %d more coins."
 msgstr ""
 
 msgid "You need at least two pieces of evidence. If the crew votes not guilty, they get an apology and the crew loses trust."
+msgstr ""
+
+msgid "You raise your hand under your coat. Nobody can see it's empty."
 msgstr ""
 
 msgid "You reached the final."
@@ -7122,6 +7167,9 @@ msgid "×%s police"
 msgstr ""
 
 msgid "×%s rewards"
+msgstr ""
+
+msgid "… Thank you."
 msgstr ""
 
 msgid "‹ Back"

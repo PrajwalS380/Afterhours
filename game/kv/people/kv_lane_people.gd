@@ -86,6 +86,20 @@ const ALL := [
 		"day": [[0, NETS, "knot"], [10, WATER, "listen"], [14, NETS, "knot"], [24, TEA_WALL, "drink"], [30, NETS, "knot"], [37, WATER, "listen"]]},
 ]
 
+## What they say when there is nothing to tell: first a stranger's words, later warmer ones. Not recorded yet.
+const SAYS := {
+	"kale": ["Mind the small one. It bites.", "Time isn't lost. People put it down somewhere.", "Sit. The quarter is about to strike."],
+	"farid": ["The first cup is mine. The second is yours.", "Rain like this keeps honest people in.", "You drink too fast. Like your father."],
+	"dsouza": ["Rent is due on Monday.", "Eleven keys. I counted them twice.", "Close the yard door behind you. Please."],
+	"javed": ["Not tonight. The tram's still out.", "That cloud over the mill? One hour.", "If you must run, run uphill."],
+	"rukmini": ["Collar or hem?", "You stand like someone who's been measured before.", "Bring me that coat. I'll close the tear."],
+	"sohan": ["Forty kilos. Not one more.", "My knees say rain until three.", "Carry it low. On the back it kills you."],
+	"sen": ["Are you hurt? Then come tomorrow.", "Wash your hands.", "You look better than last week. I mean that."],
+	"bharucha": ["Buying or selling?", "I never name a number first.", "Everything comes back. That's the business."],
+	"gopi": ["Nineteen, twenty … don't talk to me now.", "Twenty-one lamps. It has to be odd.", "The one by the burnt house goes out by itself."],
+	"hari": ["Other ear.", "The wind smells of iron.", "A net is mostly holes. So is a story."],
+}
+
 
 static func all() -> Dictionary:
 	var out := {}

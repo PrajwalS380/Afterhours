@@ -3,11 +3,12 @@ extends Node3D
 ## The first lane with everything that exists so far: the place, one player, the ten people and their minutes.
 ## Opened from the lab. `minute` is the night's clock (chapter 44); here it starts at 0 and runs like a real one.
 
-const START := Vector3(2.0, 2.5, 0.0)
+const START := Vector3(18.9, 12.4, -3.3)      ## your room, 3-A
 
 var lane := KvLane.new()
 var walker := KvWalker.new()
 var folk := KvFolk.new()
+var case := KvCaseNight.new()
 var minute := 0.0
 var speed := 1.0                         ## 1 = a real minute for each minute
 
@@ -22,9 +23,12 @@ func _ready() -> void:
 	add_child(folk)
 	walker.position = START
 	add_child(walker)
-	walker.place(START, -PI / 2)             # uphill
-	walker.options = folk.options
-	EventBus.back_requested.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
+	walker.place(START, -PI / 2)
+	case.lane = lane
+	case.folk = folk
+	case.walker = walker
+	add_child(case)
+	EventBus.back_requested.connect(func() -> void: case.close_page() if case.page else get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
 
 
 func _physics_process(dt: float) -> void:

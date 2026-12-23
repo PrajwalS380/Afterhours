@@ -1,0 +1,325 @@
+class_name KvCaseNight
+extends Node
+## Your case in the lane (pieces 16, 19 and 20 joined): every hiding place can be searched, some hold a clue. Some people
+## remember something, and one carries a note that isn't theirs. The wall and the accusing open from your papers.
+
+const ME := "you"
+const TALK_MIN := 0.25                    ## minutes somebody stands still for you
+
+var lane: KvLane
+var folk: KvFolk
+var walker: KvWalker
+var judge := KvPractice.new()             ## later: the island's server
+var book := KvCaseBook.new()
+var say := KvSay.new()
+var round_ := KvRound.new()
+var holdup := KvHoldup.new()
+var layer := CanvasLayer.new()
+var page: Control                         ## the wall or the table with the seal, null while playing
+var where := {}                           ## clue id → Vector3
+var told_by := {}                         ## clue id → who knows it
+var carrier := ""
+var carried := ""                         ## clue id
+var says := {}
+var looked := {}                          ## mark id → true: nothing there
+var now := 0.0
+var _talks := {}                          ## who → how often
+var _asked := {}
+var _busy_with := ""
+var _answer := {}                         ## what the held up person will do: {how, after, admit}
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	name = "Case"
+	add_child(layer)
+	layer.add_child(say)
+	layer.add_child(round_)
+	book.ask = judge.ask
+	book.file = "user://kv_practice_case.json"
+	walker.options = options
+	walker.screen.hand.done.connect(_do)
+	say.papers_pressed.connect(open_wall)
+	round_.chosen.connect(_choose)
+	round_.ran_out.connect(func() -> void: _choose(""))
+	holdup.answered.connect(_held)
+	holdup.ended.connect(_over)
+	_rng.randomize()
+	start.call_deferred(false)
+
+
+func start(next: bool) -> void:
+	await book.open(next)
+	looked = {}
+	_asked = {}
+	holdup.start_night()
+	place_clues()
+	say.set_papers(book.clues.size())
+	if book.clues.is_empty():
+		say.line("Meera", tr("Look under the floor. Not fast. Carefully."))
+
+
+## Where everything is now. Again after a mistake: what nobody found moves on.
+func place_clues() -> void:
+	var p: Dictionary = judge.places()
+	says = p.says
+	where = {}
+	told_by = {}
+	carrier = ""
+	carried = ""
+	looked = {}
+	var ids := folk.people.keys()
+	ids.sort()
+	var strangers := ids.filter(func(id: String) -> bool: return book.suspect_name(id) == "")
+	var turn := absi(hash(str(book.suspects)))
+	for q: Dictionary in p.places:
+		var k := int(str(q.clue_id).trim_prefix("c"))
+		if q.carried:
+			carrier = strangers[turn % strangers.size()]
+			carried = q.clue_id
+		elif q.sense == "heard":
+			told_by[q.clue_id] = strangers[(turn + 1 + k) % strangers.size()]
+		else:
+			var at := KvPlaces.at(q.place.where, q.clue_id, lane)
+			if at != Vector3.INF:
+				where[q.clue_id] = at
+			else:                                  # an odd habit: it's seen on the person themselves
+				for id: String in ids:
+					if folk.people[id].data.name == q.place.where:
+						told_by[q.clue_id] = id
+
+
+# ---------------------------------------------------------------- what the big button offers
+
+func options() -> Array:
+	if page or round_.is_open() or _busy_with != "":
+		return []
+	var out: Array = folk.options()
+	var me := walker.body.global_position + Vector3.UP
+	for id: String in where:
+		if me.distance_to(where[id]) < 2.6 and _open_way(me, where[id]):
+			out.append({"id": "clue/" + id, "at": where[id], "verb": "search", "hold": 0.8})
+	for m in lane.marks.near(me, 2.4, "spot"):
+		if looked.has(m.data.id) or not _open_way(me, m.at.origin):
+			continue
+		if not where.values().any(func(p: Vector3) -> bool: return p.distance_to(m.at.origin) < 0.3):
+			out.append(KvOptions.of_mark(m.data, m.at.origin))
+	return out
+
+
+## Not through walls. The last 40 cm may be inside something: that's what hiding places are.
+func _open_way(from: Vector3, to: Vector3) -> bool:
+	var gap := to - from
+	if gap.length() < 0.45:
+		return true
+	var q := PhysicsRayQueryParameters3D.create(from, to - gap.normalized() * 0.4, 1, [walker.body.get_rid()])
+	return lane.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func _do(o: Dictionary) -> void:
+	match o.verb:
+		"search":
+			if str(o.id).begins_with("clue/"):
+				find(str(o.id).trim_prefix("clue/"))
+			else:
+				looked[o.id] = true
+				say.line("", tr("Nothing. Only dust."))
+		"talk":
+			talk(o.id)
+
+
+func find(clue_id: String, from := "") -> void:
+	var c := judge.find(clue_id)
+	if c.is_empty():
+		return
+	where.erase(clue_id)
+	told_by.erase(clue_id)
+	if carried == clue_id:
+		carried = ""
+		carrier = ""
+	book.add_clue(c)
+	say.set_papers(book.clues.size())
+	say.line(from, tr(c.text))
+	if clue_id == "c0":
+		say.line("Meera", tr("Four people could have done it. Find out who."), false)
+
+
+# ---------------------------------------------------------------- people
+
+func talk(id: String) -> void:
+	var r: KvResident = folk.people[id]
+	var called: String = r.data.name
+	r.send(folk.minute, r.where(folk.minute).at, "talk", TALK_MIN)
+	if r.manner(ME) in ["flees", "avoids"]:
+		say.line(called, tr("Not you."))
+		return
+	r.remember("talked", ME, folk.minute)
+	var knows := told_by.keys().filter(func(c: String) -> bool: return told_by[c] == id)
+	knows.sort()
+	if not knows.is_empty():
+		find(knows[0], called)
+		return
+	if id == carrier:
+		_busy_with = id
+		say.line(called, tr("What are you looking at?"))
+		round_.open(["talk", "take", "let_go"], 6.0)
+		return
+	var n := int(_talks.get(id, 0))
+	_talks[id] = n + 1
+	if says.get("who", "") == id and n == 0:
+		say.line(called, tr(says.line))
+		return
+	var lines: Array = KvLanePeople.SAYS[id]
+	say.line(called, tr(lines[n % lines.size()]))
+
+
+func _choose(what: String) -> void:
+	var id := _busy_with
+	var deal := holdup.deal_of(ME)
+	if deal:
+		if what != "" and holdup.decide(deal, ME, what, now) and what == "search":
+			say.line("", tr("You go through the pockets. Your back is open."))
+		return
+	if id == "":
+		return
+	var r: KvResident = folk.people[id]
+	match what:
+		"talk":
+			_asked[id] = int(_asked.get(id, 0)) + 1
+			_busy_with = ""
+			if _asked[id] >= 2 or r.trust(ME) >= 5.0:      # who comes back and asks again gets an answer
+				find(carried, r.data.name)
+			else:
+				say.line(r.data.name, tr("This? Found it. Why should I tell you?"))
+		"take":
+			_hold_up(id)
+		_:
+			_busy_with = ""
+
+
+# ---------------------------------------------------------------- the hold-up
+
+func _hold_up(id: String) -> void:
+	var r: KvResident = folk.people[id]
+	r.bag.append({"name": "A folded note", "grams": 2, "coins": 0, "odd": true, "kind": "thing"})
+	var at: Vector3 = folk.at(id)
+	var far := at.distance_to(walker.body.global_position)
+	var why := holdup.demand({"id": ME, "level": 1, "player": true, "bag": [], "room_grams": 9000},
+		{"id": id, "level": 1, "player": false, "bag": r.bag, "left_hand": "A folded note"}, "left_hand", far, true, now)
+	if why != "":
+		_take_back(r)
+		_busy_with = ""
+		say.line(r.data.name, tr("Not again. Not tonight."))
+		return
+	r.remember("threatened", ME, folk.minute)
+	r.send(folk.minute, r.where(folk.minute).at, "stand", 0.5)
+	walker.look.aim_way = (at - walker.body.global_position).normalized()
+	_answer = KvHoldup.resident_answers(r, ME, "left_hand", {"meters": far, "friends": _friends_near(id), "robbers": 1}, _rng.randf())
+	_answer.at = now + float(_answer.after)
+	say.line("", tr("You raise your hand under your coat. Nobody can see it's empty."))
+
+
+func _friends_near(id: String) -> int:
+	var n := 0
+	for f: String in folk.people[id].data.friends:
+		if folk.bodies.has(f) and folk.at(f).distance_to(folk.at(id)) < 10.0:
+			n += 1
+	return n
+
+
+func _held(d: Dictionary) -> void:
+	var called: String = folk.people[d.to].data.name
+	match d.state:
+		"asked":                                   # stalls
+			say.line(called, tr("Slowly. We both want to go home."))
+			_answer = {"how": "give" if _rng.randf() < 0.7 else "bluff", "at": now + 2.5, "admit": []}
+		"hands_up":
+			folk.hands_up[d.to] = true
+			say.line(called, tr("Here. Take it.") if not d.shown.is_empty() else tr("I have nothing. Look at me."))
+			round_.open(["take", "search", "let_go"] if not d.shown.is_empty() else ["search", "let_go"], KvHoldup.DECIDE_S - 0.5)
+
+
+func _over(d: Dictionary) -> void:
+	folk.hands_up.erase(d.to)
+	_busy_with = ""
+	_answer = {}
+	round_.close()
+	var r: KvResident = folk.people[d.to]
+	_take_back(r)
+	if not d.moved.is_empty():
+		r.remember("robbed", ME, folk.minute)
+		find(carried)
+	elif d.how == "ran":
+		say.line(r.data.name, tr("Help! Somebody!"))
+		var here: Vector2 = r.where(folk.minute).at
+		r.send(folk.minute, Vector2(clampf(here.x + (35.0 if here.x < 60.0 else -35.0), 2.0, 118.0), 0.8), "hide", 2.0)
+	elif d.how == "fought":
+		say.line(r.data.name, tr("There's nothing in that hand. Go home."))
+	elif d.how == "let_go":
+		say.line(r.data.name, tr("… Thank you."))
+	else:
+		say.line("", tr("Nothing."))
+
+
+## The note isn't really theirs: it only exists for you.
+static func _take_back(r: KvResident) -> void:
+	r.bag = r.bag.filter(func(t: Dictionary) -> bool: return t.name != "A folded note")
+
+
+# ---------------------------------------------------------------- the wall and the seal
+
+func open_wall() -> void:
+	if page or _busy_with != "":
+		return
+	var w := KvWall.new(book)
+	w.back_pressed.connect(close_page)
+	w.accuse_pressed.connect(func(who: String) -> void: _show(_table(who)))
+	_show(w)
+
+
+func _table(who: String) -> KvAccuse:
+	var a := KvAccuse.new(book, who)
+	a.answered.connect(func(result: String) -> void:
+		if result == "wrong_person":
+			folk.people[who].remember("accused_wrongly", ME, folk.minute)
+		if book.state == "open" and result != "right":
+			place_clues())
+	a.closed.connect(func() -> void:
+		close_page()
+		if book.state != "open":
+			_talks = {}
+			start(true))
+	return a
+
+
+func _show(p: Control) -> void:
+	close_page()
+	page = p
+	walker.screen.enabled = false
+	walker.screen.visible = false
+	say.visible = false
+	layer.add_child(p)
+
+
+func close_page() -> void:
+	if page:
+		page.queue_free()
+		page = null
+	walker.screen.enabled = true
+	walker.screen.visible = true
+	say.visible = true
+
+
+func _physics_process(dt: float) -> void:
+	now += dt
+	book.tick(dt)
+	var deal := holdup.deal_of(ME)
+	walker.look.aim = move_toward(walker.look.aim, 1.0 if deal else 0.0, dt * 3.0)
+	if deal:
+		walker.screen.move = Vector2.ZERO
+		walker.facing = atan2(walker.look.aim_way.x, walker.look.aim_way.z)
+		if holdup.deals[deal].state == "asked" and not _answer.is_empty() and now >= _answer.at:
+			var a := _answer
+			_answer = {}
+			holdup.answer(deal, _busy_with, a.how, now, a.admit)
+	holdup.tick(now)

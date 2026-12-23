@@ -1,0 +1,2978 @@
+[
+	{
+		"suspects": [
+			{
+				"id": "bharucha",
+				"name": "Mr Bharucha"
+			},
+			{
+				"id": "dsouza",
+				"name": "Mrs D'Souza"
+			},
+			{
+				"id": "gopi",
+				"name": "Gopi"
+			},
+			{
+				"id": "hari",
+				"name": "Old Hari"
+			}
+		],
+		"board": 3,
+		"past": "Someone kneels. A man cries, turned to the wall",
+		"truth": {
+			"who": "hari",
+			"why": "I wanted to sell it, and couldn't.",
+			"liar": "dsouza",
+			"lied_because": "had come to say goodbye to someone"
+		},
+		"number": 204977016749,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 3: a key frozen in old resin. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "The past, eight seconds: the right hand presses the board shut",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "felt",
+				"text": "The wax was smoothed from one side. Only a right thumb fits the hollow",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "seen",
+				"text": "A letter from that Tuesday: \"Mr Bharucha still can't bend the knee and curses every stair.\"",
+				"where": "Farid's sugar tin",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"bharucha"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "felt",
+				"text": "Two crutches with a paper tag: Mr Bharucha, borrowed that Tuesday. The rubber is worn through",
+				"where": "the case of a tall clock without its works",
+				"big": true,
+				"carried": false,
+				"clears": [
+					"bharucha"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "The operator's slip from that Tuesday: Gopi, line 2, from 3:10 to 3:21",
+				"where": "a radio without its back",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The night operator: \"Gopi? Talked until after the quarter hour. I had to ask for the line back.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A rent tag with no number, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Mr Bharucha keeps one clock that stands at 3:16",
+				"where": "Mr Bharucha",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "dsouza",
+				"name": "Mrs D'Souza"
+			},
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "hari",
+				"name": "Old Hari"
+			},
+			{
+				"id": "sen",
+				"name": "Dr Sen"
+			}
+		],
+		"board": 4,
+		"past": "Someone kneels, listens at the door, and hums to stay calm",
+		"truth": {
+			"who": "dsouza",
+			"why": "I stole it, then was ashamed.",
+			"liar": "sen",
+			"lied_because": "saw a child carried out, and was told to forget it"
+		},
+		"number": 161707564222,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 4: a key in a tin of buttons. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "felt",
+				"text": "A plaster cast cut in two, heel to hip. Somebody wrote on it: \"Farid, that Tuesday, no stairs\"",
+				"where": "the last row of the pawn store",
+				"big": true,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The stairs woman: \"Farid slept on the ground floor that week. We carried up nothing but the soup.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "heard",
+				"text": "Dr Sen: \"That week I couldn't even hold a cup.\" Both hands were burnt",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "seen",
+				"text": "A clinic slip from that Tuesday: Dr Sen, both hands wrapped, two weeks",
+				"where": "the telephone box in the stair hall",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "A doctor's order for that Tuesday: Old Hari may not make a sound for ten days",
+				"where": "the hem of a coat nobody collected",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The flower seller: \"Old Hari paid with fingers that week. Not one word came out.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A clip for a bandage, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Old Hari looks at your watch, and not at you",
+				"where": "Old Hari",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "bharucha",
+				"name": "Mr Bharucha"
+			},
+			{
+				"id": "gopi",
+				"name": "Gopi"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "kale",
+				"name": "Baba Kale"
+			}
+		],
+		"board": 13,
+		"past": "Someone kneels, listens at the door, and hums to stay calm",
+		"truth": {
+			"who": "gopi",
+			"why": "I wanted to sell it, and couldn't.",
+			"liar": "kale",
+			"lied_because": "was looking for something of their own"
+		},
+		"number": 144522528108,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 13: a key sewn into a glove finger. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "heard",
+				"text": "A net maker remembers that Tuesday: Baba Kale had both hands in bandages, a hook had torn them",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"kale"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "smelled",
+				"text": "A thick pair of cotton hand wraps with a laundry mark: Baba Kale, that Tuesday. Still sharp with iodine",
+				"where": "the third shelf of the pawn store",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"kale"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "seen",
+				"text": "A doctor's order for that Tuesday: Javed may not make a sound for ten days",
+				"where": "a loose brick on the second landing",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The flower seller: \"Javed paid with fingers that week. Not one word came out.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "The operator's slip from that Tuesday: Mr Bharucha, line 2, from 3:10 to 3:21",
+				"where": "the pawn ledger",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"bharucha"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The night operator: \"Mr Bharucha? Talked until after the quarter hour. I had to ask for the line back.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"bharucha"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A brass screw, thinner than a needle, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Mr Bharucha looks at your watch, and not at you",
+				"where": "Mr Bharucha",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "gopi",
+				"name": "Gopi"
+			},
+			{
+				"id": "rukmini",
+				"name": "Rukmini"
+			},
+			{
+				"id": "sohan",
+				"name": "Sohan"
+			}
+		],
+		"board": 12,
+		"past": "Someone kneels. A man cries, turned to the wall",
+		"truth": {
+			"who": "sohan",
+			"why": "I owed your mother a life.",
+			"liar": "gopi",
+			"lied_because": "saw a child carried out, and was told to forget it"
+		},
+		"number": 139978409565,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 12: a key sewn into a glove finger. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "felt",
+				"text": "A plaster cast cut in two, heel to hip. Somebody wrote on it: \"Farid, that Tuesday, no stairs\"",
+				"where": "the tailor's back store",
+				"big": true,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The stairs woman: \"Farid slept on the ground floor that week. We carried up nothing but the soup.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "seen",
+				"text": "The operator's slip from that Tuesday: Rukmini, line 2, from 3:10 to 3:21",
+				"where": "Farid's sugar tin",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The night operator: \"Rukmini? Talked until after the quarter hour. I had to ask for the line back.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "heard",
+				"text": "Gopi on a tape from that Tuesday: only breath, no voice at all",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "seen",
+				"text": "A pad from that Tuesday on which Gopi wrote every answer: \"No voice. Tea, please.\"",
+				"where": "the foot of the sewing machine",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "The burnt end of a lamp wick, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Farid already knows which flat is yours",
+				"where": "Farid",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "dsouza",
+				"name": "Mrs D'Souza"
+			},
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "gopi",
+				"name": "Gopi"
+			},
+			{
+				"id": "rukmini",
+				"name": "Rukmini"
+			}
+		],
+		"board": 11,
+		"past": "Someone kneels, listens at the door, and hums to stay calm",
+		"truth": {
+			"who": "farid",
+			"why": "I thought you would be dead by morning.",
+			"liar": "gopi",
+			"lied_because": "was reading your father's letters"
+		},
+		"number": 183680934131,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 11: a key in a tin of buttons. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "felt",
+				"text": "A tram ticket kept by Mrs D'Souza, punched on that Tuesday at 3:14, mill end. The hole is still sharp",
+				"where": "the telephone box in the stair hall",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The conductor: \"Mrs D'Souza slept to the last stop that night. I woke them at half past three.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "seen",
+				"text": "A doctor's order for that Tuesday: Rukmini may not make a sound for ten days",
+				"where": "the third shelf of the pawn store",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The flower seller: \"Rukmini paid with fingers that week. Not one word came out.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "heard",
+				"text": "Gopi: \"That week I couldn't even hold a cup.\" Both hands were burnt",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "seen",
+				"text": "A clinic slip from that Tuesday: Gopi, both hands wrapped, two weeks",
+				"where": "the pawn ledger",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "The burnt end of a lamp wick, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Mrs D'Souza keeps one clock that stands at 3:16",
+				"where": "Mrs D'Souza",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "dsouza",
+				"name": "Mrs D'Souza"
+			},
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "rukmini",
+				"name": "Rukmini"
+			}
+		],
+		"board": 4,
+		"past": "Someone kneels. A man cries, turned to the wall",
+		"truth": {
+			"who": "dsouza",
+			"why": "I wanted to sell it, and couldn't.",
+			"liar": "javed",
+			"lied_because": "was reading your father's letters"
+		},
+		"number": 13171603222,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 4: a key in oiled paper. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "A letter from that Tuesday: \"Farid still can't bend the knee and curses every stair.\"",
+				"where": "a tin box below the aerials",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "felt",
+				"text": "Two crutches with a paper tag: Farid, borrowed that Tuesday. The rubber is worn through",
+				"where": "under the tarpaulin by the aerials",
+				"big": true,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "seen",
+				"text": "The ferry's night book for that Tuesday: Javed, on board from 2:50 to 3:35",
+				"where": "behind the sisters' calendar",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The ferry's bell man: \"Javed was sick over my rail the whole way.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "The past, eight seconds: the left hand presses the board shut",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "felt",
+				"text": "The wax was smoothed from one side. Only a left thumb fits the hollow",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A taxi meter's lead seal, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Rukmini already knows which flat is yours",
+				"where": "Rukmini",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "gopi",
+				"name": "Gopi"
+			},
+			{
+				"id": "hari",
+				"name": "Old Hari"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "rukmini",
+				"name": "Rukmini"
+			}
+		],
+		"board": 2,
+		"past": "Someone kneels, listens at the door, and hums to stay calm",
+		"truth": {
+			"who": "rukmini",
+			"why": "I was told to by a voice on the telephone.",
+			"liar": "javed",
+			"lied_because": "had slept there, with nowhere else to go"
+		},
+		"number": 250735421194,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 2: a key tied to a dead wasp nest. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "The ferry's night book for that Tuesday: Javed, on board from 2:50 to 3:35",
+				"where": "the pawn ledger",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The ferry's bell man: \"Javed was sick over my rail the whole way.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "seen",
+				"text": "A letter from that Tuesday: \"Gopi still can't bend the knee and curses every stair.\"",
+				"where": "the eleventh tiny drawer",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "felt",
+				"text": "Two crutches with a paper tag: Gopi, borrowed that Tuesday. The rubber is worn through",
+				"where": "the case of a tall clock without its works",
+				"big": true,
+				"carried": false,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "heard",
+				"text": "Old Hari on a tape from that Tuesday: only breath, no voice at all",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "seen",
+				"text": "A pad from that Tuesday on which Old Hari wrote every answer: \"No voice. Tea, please.\"",
+				"where": "under a bucket of flowers",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A taxi meter's lead seal, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Gopi keeps one clock that stands at 3:16",
+				"where": "Gopi",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "bharucha",
+				"name": "Mr Bharucha"
+			},
+			{
+				"id": "dsouza",
+				"name": "Mrs D'Souza"
+			},
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "sen",
+				"name": "Dr Sen"
+			}
+		],
+		"board": 4,
+		"past": "Someone kneels. A man cries, turned to the wall",
+		"truth": {
+			"who": "farid",
+			"why": "I was paid, and never spent the money.",
+			"liar": "sen",
+			"lied_because": "had come to borrow money from your mother"
+		},
+		"number": 260583614171,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 4: a key tied to a dead wasp nest. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "smelled",
+				"text": "A throat lamp marked Mrs D'Souza, that Tuesday. It still smells of camphor",
+				"where": "behind the tailor's mirror",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The radio man: \"I asked Mrs D'Souza to sing that week. Nothing came but air.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "felt",
+				"text": "A tram ticket kept by Dr Sen, punched on that Tuesday at 3:14, mill end. The hole is still sharp",
+				"where": "the telephone box in the stair hall",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The conductor: \"Dr Sen slept to the last stop that night. I woke them at half past three.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "A photograph from that Tuesday: Mr Bharucha at a table, both hands in thick cloth, someone else holds the spoon",
+				"where": "the third shelf of the pawn store",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"bharucha"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The dyers' aunt: \"The bad vat. Mr Bharucha wore my bandages from the Monday to the Friday.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"bharucha"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A clip for a bandage, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Mrs D'Souza looks at your watch, and not at you",
+				"where": "Mrs D'Souza",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "hari",
+				"name": "Old Hari"
+			},
+			{
+				"id": "rukmini",
+				"name": "Rukmini"
+			},
+			{
+				"id": "sen",
+				"name": "Dr Sen"
+			}
+		],
+		"board": 12,
+		"past": "Eleven years ago there's nothing under the board. Only a week ago somebody kneels there",
+		"truth": {
+			"who": "hari",
+			"why": "I kept a promise to your father.",
+			"liar": "farid",
+			"lied_because": "had come to borrow money from your mother"
+		},
+		"number": 239372390569,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 12: a key frozen in old resin. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "The past, eight seconds: the right hand holds the tool",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "felt",
+				"text": "A lever mark on the edge a right hand would use",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "felt",
+				"text": "A plaster cast cut in two, heel to hip. Somebody wrote on it: \"Rukmini, last Tuesday, no stairs\"",
+				"where": "the case of a tall clock without its works",
+				"big": true,
+				"carried": false,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The stairs woman: \"Rukmini slept on the ground floor that week. We carried up nothing but the soup.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "A doctor's order for last Tuesday: Dr Sen may not make a sound for ten days",
+				"where": "under a bucket of flowers",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The flower seller: \"Dr Sen paid with fingers that week. Not one word came out.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A green cardamom pod, dried hard, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Old Hari looks at your watch, and not at you",
+				"where": "Old Hari",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "bharucha",
+				"name": "Mr Bharucha"
+			},
+			{
+				"id": "gopi",
+				"name": "Gopi"
+			},
+			{
+				"id": "sen",
+				"name": "Dr Sen"
+			},
+			{
+				"id": "sohan",
+				"name": "Sohan"
+			}
+		],
+		"board": 14,
+		"past": "Someone kneels, listens at the door, and hums to stay calm",
+		"truth": {
+			"who": "gopi",
+			"why": "I thought you would be dead by morning.",
+			"liar": "sohan",
+			"lied_because": "had slept there, with nowhere else to go"
+		},
+		"number": 145500263178,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 14: a key sewn into a glove finger. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "smelled",
+				"text": "A throat lamp marked Sohan, that Tuesday. It still smells of camphor",
+				"where": "behind the sisters' calendar",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"sohan"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The radio man: \"I asked Sohan to sing that week. Nothing came but air.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sohan"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "seen",
+				"text": "The operator's slip from that Tuesday: Dr Sen, line 2, from 3:10 to 3:21",
+				"where": "the hem of a coat nobody collected",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The night operator: \"Dr Sen? Talked until after the quarter hour. I had to ask for the line back.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "felt",
+				"text": "A plaster cast cut in two, heel to hip. Somebody wrote on it: \"Mr Bharucha, that Tuesday, no stairs\"",
+				"where": "the tailor's back store",
+				"big": true,
+				"carried": false,
+				"clears": [
+					"bharucha"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The stairs woman: \"Mr Bharucha slept on the ground floor that week. We carried up nothing but the soup.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"bharucha"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A porter's button, number 41, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Gopi hums a line of a song, one note flat, and stops when you come near",
+				"where": "Gopi",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "bharucha",
+				"name": "Mr Bharucha"
+			},
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "sohan",
+				"name": "Sohan"
+			}
+		],
+		"board": 6,
+		"past": "Eleven years ago there's nothing under the board. Only a week ago somebody kneels there",
+		"truth": {
+			"who": "sohan",
+			"why": "I was told to by a voice on the telephone.",
+			"liar": "farid",
+			"lied_because": "had come to borrow money from your mother"
+		},
+		"number": 267605602795,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 6: a key tied to a dead wasp nest. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "The ferry's night book for last Tuesday: Farid, on board from 2:50 to 3:35",
+				"where": "behind the tailor's mirror",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The ferry's bell man: \"Farid was sick over my rail the whole way.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "heard",
+				"text": "A net maker remembers last Tuesday: Javed had both hands in bandages, a hook had torn them",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "smelled",
+				"text": "A thick pair of cotton hand wraps with a laundry mark: Javed, last Tuesday. Still sharp with iodine",
+				"where": "the hem of a coat nobody collected",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "smelled",
+				"text": "A throat lamp marked Mr Bharucha, last Tuesday. It still smells of camphor",
+				"where": "the third shelf of the pawn store",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"bharucha"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The radio man: \"I asked Mr Bharucha to sing that week. Nothing came but air.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"bharucha"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A green cardamom pod, dried hard, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Mr Bharucha looks at your watch, and not at you",
+				"where": "Mr Bharucha",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "gopi",
+				"name": "Gopi"
+			},
+			{
+				"id": "hari",
+				"name": "Old Hari"
+			},
+			{
+				"id": "sen",
+				"name": "Dr Sen"
+			}
+		],
+		"board": 11,
+		"past": "Eleven years ago there's nothing under the board. Only a week ago somebody kneels there",
+		"truth": {
+			"who": "farid",
+			"why": "I kept a promise to your father.",
+			"liar": "hari",
+			"lied_because": "was reading your father's letters"
+		},
+		"number": 37302833921,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 11: a key in oiled paper. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "A borrowing list: wheeled chair, to Dr Sen, two weeks, from last Tuesday",
+				"where": "under a bucket of flowers",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The clinic's cleaner: \"Dr Sen couldn't take one step then. I pushed the chair.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "seen",
+				"text": "A doctor's order for last Tuesday: Gopi may not make a sound for ten days",
+				"where": "behind the tailor's mirror",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The flower seller: \"Gopi paid with fingers that week. Not one word came out.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "The operator's slip from last Tuesday: Old Hari, line 2, from 3:10 to 3:21",
+				"where": "the telephone box in the stair hall",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The night operator: \"Old Hari? Talked until after the quarter hour. I had to ask for the line back.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A knot from a fishing net, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Dr Sen never walks over the third board of any floor",
+				"where": "Dr Sen",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "dsouza",
+				"name": "Mrs D'Souza"
+			},
+			{
+				"id": "kale",
+				"name": "Baba Kale"
+			},
+			{
+				"id": "rukmini",
+				"name": "Rukmini"
+			},
+			{
+				"id": "sen",
+				"name": "Dr Sen"
+			}
+		],
+		"board": 8,
+		"past": "Someone kneels. A man cries, turned to the wall",
+		"truth": {
+			"who": "kale",
+			"why": "I owed your mother a life.",
+			"liar": "dsouza",
+			"lied_because": "was reading your father's letters"
+		},
+		"number": 75475157560,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 8: a key inside a cut candle. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "The ferry's night book for that Tuesday: Mrs D'Souza, on board from 2:50 to 3:35",
+				"where": "the foot of the sewing machine",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The ferry's bell man: \"Mrs D'Souza was sick over my rail the whole way.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "seen",
+				"text": "A photograph from that Tuesday: Rukmini at a table, both hands in thick cloth, someone else holds the spoon",
+				"where": "a tin box below the aerials",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The dyers' aunt: \"The bad vat. Rukmini wore my bandages from the Monday to the Friday.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "smelled",
+				"text": "A throat lamp marked Dr Sen, that Tuesday. It still smells of camphor",
+				"where": "behind the sisters' calendar",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The radio man: \"I asked Dr Sen to sing that week. Nothing came but air.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A rent tag with no number, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Rukmini asks how you sleep, before you say your name",
+				"where": "Rukmini",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "hari",
+				"name": "Old Hari"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "kale",
+				"name": "Baba Kale"
+			}
+		],
+		"board": 7,
+		"past": "Eleven years ago there's nothing under the board. Only a week ago somebody kneels there",
+		"truth": {
+			"who": "kale",
+			"why": "I was told to by a voice on the telephone.",
+			"liar": "farid",
+			"lied_because": "had come to say goodbye to someone"
+		},
+		"number": 23930064230,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 7: a key in oiled paper. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "felt",
+				"text": "A tram ticket kept by Farid, punched on last Tuesday at 3:14, mill end. The hole is still sharp",
+				"where": "the eleventh tiny drawer",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The conductor: \"Farid slept to the last stop that night. I woke them at half past three.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "heard",
+				"text": "Javed: \"That week I couldn't even hold a cup.\" Both hands were burnt",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "seen",
+				"text": "A clinic slip from last Tuesday: Javed, both hands wrapped, two weeks",
+				"where": "under a bucket of flowers",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "A letter from last Tuesday: \"Old Hari still can't bend the knee and curses every stair.\"",
+				"where": "a tin box below the aerials",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "felt",
+				"text": "Two crutches with a paper tag: Old Hari, borrowed last Tuesday. The rubber is worn through",
+				"where": "under the tarpaulin by the aerials",
+				"big": true,
+				"carried": false,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A green cardamom pod, dried hard, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Javed already knows which flat is yours",
+				"where": "Javed",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "gopi",
+				"name": "Gopi"
+			},
+			{
+				"id": "hari",
+				"name": "Old Hari"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "rukmini",
+				"name": "Rukmini"
+			}
+		],
+		"board": 2,
+		"past": "Someone kneels, listens at the door, and hums to stay calm",
+		"truth": {
+			"who": "gopi",
+			"why": "I owed your mother a life.",
+			"liar": "javed",
+			"lied_because": "saw a child carried out, and was told to forget it"
+		},
+		"number": 204005608208,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 2: a key frozen in old resin. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "The past, eight seconds: the right hand holds the tool",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "felt",
+				"text": "A lever mark on the edge a right hand would use",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "felt",
+				"text": "A tram ticket kept by Rukmini, punched on that Tuesday at 3:14, mill end. The hole is still sharp",
+				"where": "the pawn ledger",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The conductor: \"Rukmini slept to the last stop that night. I woke them at half past three.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "A borrowing list: wheeled chair, to Old Hari, two weeks, from that Tuesday",
+				"where": "the eleventh tiny drawer",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The clinic's cleaner: \"Old Hari couldn't take one step then. I pushed the chair.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A taxi meter's lead seal, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Rukmini looks at your watch, and not at you",
+				"where": "Rukmini",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "gopi",
+				"name": "Gopi"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "sen",
+				"name": "Dr Sen"
+			},
+			{
+				"id": "sohan",
+				"name": "Sohan"
+			}
+		],
+		"board": 5,
+		"past": "Eleven years ago there's nothing under the board. Only a week ago somebody kneels there",
+		"truth": {
+			"who": "sohan",
+			"why": "I was afraid of your brother.",
+			"liar": "gopi",
+			"lied_because": "had slept there, with nowhere else to go"
+		},
+		"number": 262571013555,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 5: a key tied to a dead wasp nest. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "The past, eight seconds: the right hand holds the tool",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "felt",
+				"text": "A lever mark on the edge a right hand would use",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "heard",
+				"text": "Dr Sen on a tape from last Tuesday: only breath, no voice at all",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "seen",
+				"text": "A pad from last Tuesday on which Dr Sen wrote every answer: \"No voice. Tea, please.\"",
+				"where": "the foot of the sewing machine",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "The ferry's night book for last Tuesday: Gopi, on board from 2:50 to 3:35",
+				"where": "under a bucket of flowers",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The ferry's bell man: \"Gopi was sick over my rail the whole way.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "The burnt end of a lamp wick, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Gopi asks how you sleep, before you say your name",
+				"where": "Gopi",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "dsouza",
+				"name": "Mrs D'Souza"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "kale",
+				"name": "Baba Kale"
+			},
+			{
+				"id": "rukmini",
+				"name": "Rukmini"
+			}
+		],
+		"board": 2,
+		"past": "Someone kneels. A man cries, turned to the wall",
+		"truth": {
+			"who": "kale",
+			"why": "I was told to by a voice on the telephone.",
+			"liar": "javed",
+			"lied_because": "had come to say goodbye to someone"
+		},
+		"number": 152117407750,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 2: a key in a tin of buttons. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "heard",
+				"text": "A net maker remembers that Tuesday: Mrs D'Souza had both hands in bandages, a hook had torn them",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "smelled",
+				"text": "A thick pair of cotton hand wraps with a laundry mark: Mrs D'Souza, that Tuesday. Still sharp with iodine",
+				"where": "the third shelf of the pawn store",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "seen",
+				"text": "The operator's slip from that Tuesday: Javed, line 2, from 3:10 to 3:21",
+				"where": "a loose brick on the second landing",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The night operator: \"Javed? Talked until after the quarter hour. I had to ask for the line back.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "A letter from that Tuesday: \"Rukmini still can't bend the knee and curses every stair.\"",
+				"where": "the pawn ledger",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "felt",
+				"text": "Two crutches with a paper tag: Rukmini, borrowed that Tuesday. The rubber is worn through",
+				"where": "the case of a tall clock without its works",
+				"big": true,
+				"carried": false,
+				"clears": [
+					"rukmini"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A taxi meter's lead seal, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Baba Kale keeps one clock that stands at 3:16",
+				"where": "Baba Kale",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "dsouza",
+				"name": "Mrs D'Souza"
+			},
+			{
+				"id": "gopi",
+				"name": "Gopi"
+			},
+			{
+				"id": "hari",
+				"name": "Old Hari"
+			},
+			{
+				"id": "sohan",
+				"name": "Sohan"
+			}
+		],
+		"board": 8,
+		"past": "Eleven years ago there's nothing under the board. Only a week ago somebody kneels there",
+		"truth": {
+			"who": "sohan",
+			"why": "I kept a promise to your father.",
+			"liar": "dsouza",
+			"lied_because": "was reading your father's letters"
+		},
+		"number": 26671594485,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 8: a key in oiled paper. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "The past, eight seconds: the right hand ties the cloth",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "felt",
+				"text": "The string is wound the way a right hand winds it",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "smelled",
+				"text": "A throat lamp marked Gopi, last Tuesday. It still smells of camphor",
+				"where": "a radio without its back",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The radio man: \"I asked Gopi to sing that week. Nothing came but air.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "A borrowing list: wheeled chair, to Old Hari, two weeks, from last Tuesday",
+				"where": "under a bucket of flowers",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The clinic's cleaner: \"Old Hari couldn't take one step then. I pushed the chair.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A rent tag with no number, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Gopi never walks over the third board of any floor",
+				"where": "Gopi",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "dsouza",
+				"name": "Mrs D'Souza"
+			},
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "gopi",
+				"name": "Gopi"
+			},
+			{
+				"id": "sen",
+				"name": "Dr Sen"
+			}
+		],
+		"board": 14,
+		"past": "Someone kneels. A man cries, turned to the wall",
+		"truth": {
+			"who": "sen",
+			"why": "I was afraid of your brother.",
+			"liar": "dsouza",
+			"lied_because": "was looking for something of their own"
+		},
+		"number": 196289601636,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 14: a key in a tin of buttons. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "The operator's slip from that Tuesday: Farid, line 2, from 3:10 to 3:21",
+				"where": "the eleventh tiny drawer",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The night operator: \"Farid? Talked until after the quarter hour. I had to ask for the line back.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "seen",
+				"text": "A photograph from that Tuesday: Mrs D'Souza at a table, both hands in thick cloth, someone else holds the spoon",
+				"where": "the foot of the sewing machine",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The dyers' aunt: \"The bad vat. Mrs D'Souza wore my bandages from the Monday to the Friday.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"dsouza"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "felt",
+				"text": "A plaster cast cut in two, heel to hip. Somebody wrote on it: \"Gopi, that Tuesday, no stairs\"",
+				"where": "the last row of the pawn store",
+				"big": true,
+				"carried": false,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The stairs woman: \"Gopi slept on the ground floor that week. We carried up nothing but the soup.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A rent tag with no number, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Gopi never walks over the third board of any floor",
+				"where": "Gopi",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "kale",
+				"name": "Baba Kale"
+			},
+			{
+				"id": "sen",
+				"name": "Dr Sen"
+			}
+		],
+		"board": 13,
+		"past": "Someone kneels. A man cries, turned to the wall",
+		"truth": {
+			"who": "javed",
+			"why": "I stole it, then was ashamed.",
+			"liar": "farid",
+			"lied_because": "saw a child carried out, and was told to forget it"
+		},
+		"number": 289875923343,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 13: a key tied to a dead wasp nest. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "heard",
+				"text": "Baba Kale: \"That week I couldn't even hold a cup.\" Both hands were burnt",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"kale"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "seen",
+				"text": "A clinic slip from that Tuesday: Baba Kale, both hands wrapped, two weeks",
+				"where": "behind the sisters' calendar",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"kale"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "felt",
+				"text": "A tram ticket kept by Farid, punched on that Tuesday at 3:14, mill end. The hole is still sharp",
+				"where": "the telephone box in the stair hall",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The conductor: \"Farid slept to the last stop that night. I woke them at half past three.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "The past, eight seconds: the left hand ties the cloth",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "felt",
+				"text": "The string is wound the way a left hand winds it",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A green cardamom pod, dried hard, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Farid hums a line of a song, one note flat, and stops when you come near",
+				"where": "Farid",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "dsouza",
+				"name": "Mrs D'Souza"
+			},
+			{
+				"id": "hari",
+				"name": "Old Hari"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "kale",
+				"name": "Baba Kale"
+			}
+		],
+		"board": 10,
+		"past": "Eleven years ago there's nothing under the board. Only a week ago somebody kneels there",
+		"truth": {
+			"who": "dsouza",
+			"why": "I owed your mother a life.",
+			"liar": "hari",
+			"lied_because": "was reading your father's letters"
+		},
+		"number": 279500077642,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 10: a key tied to a dead wasp nest. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "A photograph from last Tuesday: Baba Kale at a table, both hands in thick cloth, someone else holds the spoon",
+				"where": "the eleventh tiny drawer",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"kale"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The dyers' aunt: \"The bad vat. Baba Kale wore my bandages from the Monday to the Friday.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"kale"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "felt",
+				"text": "A plaster cast cut in two, heel to hip. Somebody wrote on it: \"Javed, last Tuesday, no stairs\"",
+				"where": "the last row of the pawn store",
+				"big": true,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The stairs woman: \"Javed slept on the ground floor that week. We carried up nothing but the soup.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "seen",
+				"text": "The past, eight seconds: the left hand presses the board shut",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "felt",
+				"text": "The wax was smoothed from one side. Only a left thumb fits the hollow",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A knot from a fishing net, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Old Hari hums a line of a song, one note flat, and stops when you come near",
+				"where": "Old Hari",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "gopi",
+				"name": "Gopi"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "sohan",
+				"name": "Sohan"
+			}
+		],
+		"board": 3,
+		"past": "Someone kneels, listens at the door, and hums to stay calm",
+		"truth": {
+			"who": "sohan",
+			"why": "I kept a promise to your father.",
+			"liar": "gopi",
+			"lied_because": "had come to borrow money from your mother"
+		},
+		"number": 207680930245,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 3: a key frozen in old resin. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "felt",
+				"text": "A plaster cast cut in two, heel to hip. Somebody wrote on it: \"Farid, that Tuesday, no stairs\"",
+				"where": "the coal cellar below the stairs",
+				"big": true,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The stairs woman: \"Farid slept on the ground floor that week. We carried up nothing but the soup.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "seen",
+				"text": "The operator's slip from that Tuesday: Javed, line 2, from 3:10 to 3:21",
+				"where": "a long clock in the watch stall",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The night operator: \"Javed? Talked until after the quarter hour. I had to ask for the line back.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "heard",
+				"text": "Gopi on a tape from that Tuesday: only breath, no voice at all",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "seen",
+				"text": "A pad from that Tuesday on which Gopi wrote every answer: \"No voice. Tea, please.\"",
+				"where": "the eleventh tiny drawer",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"gopi"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "The burnt end of a lamp wick, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Gopi looks at your watch, and not at you",
+				"where": "Gopi",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "hari",
+				"name": "Old Hari"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "sen",
+				"name": "Dr Sen"
+			},
+			{
+				"id": "sohan",
+				"name": "Sohan"
+			}
+		],
+		"board": 10,
+		"past": "Someone kneels, listens at the door, and hums to stay calm",
+		"truth": {
+			"who": "javed",
+			"why": "I was afraid of your brother.",
+			"liar": "sen",
+			"lied_because": "was looking for something of their own"
+		},
+		"number": 230389627313,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 10: a key frozen in old resin. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "heard",
+				"text": "Sohan: \"That week I couldn't even hold a cup.\" Both hands were burnt",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sohan"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "seen",
+				"text": "A clinic slip from that Tuesday: Sohan, both hands wrapped, two weeks",
+				"where": "behind the sisters' calendar",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sohan"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "heard",
+				"text": "Dr Sen on a tape from that Tuesday: only breath, no voice at all",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "seen",
+				"text": "A pad from that Tuesday on which Dr Sen wrote every answer: \"No voice. Tea, please.\"",
+				"where": "the hem of a coat nobody collected",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sen"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "felt",
+				"text": "A tram ticket kept by Old Hari, punched on that Tuesday at 3:14, mill end. The hole is still sharp",
+				"where": "the third shelf of the pawn store",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "heard",
+				"text": "The conductor: \"Old Hari slept to the last stop that night. I woke them at half past three.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"hari"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A clip for a bandage, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Dr Sen hums a line of a song, one note flat, and stops when you come near",
+				"where": "Dr Sen",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	},
+	{
+		"suspects": [
+			{
+				"id": "farid",
+				"name": "Farid"
+			},
+			{
+				"id": "hari",
+				"name": "Old Hari"
+			},
+			{
+				"id": "javed",
+				"name": "Javed"
+			},
+			{
+				"id": "sohan",
+				"name": "Sohan"
+			}
+		],
+		"board": 2,
+		"past": "Eleven years ago there's nothing under the board. Only a week ago somebody kneels there",
+		"truth": {
+			"who": "hari",
+			"why": "I owed your mother a life.",
+			"liar": "farid",
+			"lied_because": "had slept there, with nowhere else to go"
+		},
+		"number": 252496287329,
+		"clues": [
+			{
+				"id": "c0",
+				"sense": "felt",
+				"text": "Under board 2: a key tied to a dead wasp nest. Someone climbed three floors to put it there at 3:16, with bare fingers, humming",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c1",
+				"sense": "seen",
+				"text": "The operator's slip from last Tuesday: Farid, line 2, from 3:10 to 3:21",
+				"where": "behind the tailor's mirror",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c2",
+				"sense": "heard",
+				"text": "The night operator: \"Farid? Talked until after the quarter hour. I had to ask for the line back.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"farid"
+				]
+			},
+			{
+				"id": "c3",
+				"sense": "smelled",
+				"text": "A throat lamp marked Javed, last Tuesday. It still smells of camphor",
+				"where": "the telephone box in the stair hall",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c4",
+				"sense": "heard",
+				"text": "The radio man: \"I asked Javed to sing that week. Nothing came but air.\"",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"javed"
+				]
+			},
+			{
+				"id": "c5",
+				"sense": "heard",
+				"text": "Sohan: \"That week I couldn't even hold a cup.\" Both hands were burnt",
+				"where": "a person in the lane",
+				"big": false,
+				"carried": false,
+				"clears": [
+					"sohan"
+				]
+			},
+			{
+				"id": "c6",
+				"sense": "seen",
+				"text": "A clinic slip from last Tuesday: Sohan, both hands wrapped, two weeks",
+				"where": "a loose brick on the second landing",
+				"big": false,
+				"carried": true,
+				"clears": [
+					"sohan"
+				]
+			},
+			{
+				"id": "c7",
+				"sense": "seen",
+				"text": "A green cardamom pod, dried hard, between two boards",
+				"where": "your room, 3-A",
+				"big": false,
+				"carried": false,
+				"clears": []
+			},
+			{
+				"id": "c8",
+				"sense": "seen",
+				"text": "Farid never walks over the third board of any floor",
+				"where": "Farid",
+				"big": false,
+				"carried": false,
+				"clears": []
+			}
+		]
+	}
+]
