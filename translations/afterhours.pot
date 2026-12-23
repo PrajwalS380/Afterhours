@@ -4951,6 +4951,10 @@ msgstr ""
 msgid "No alarm."
 msgstr ""
 
+#: game/kv/case/kv_case_night.gd
+msgid "No answer. Try again."
+msgstr ""
+
 #: game/modes/fight_club/fight_club_scene.gd
 msgid "No betting here"
 msgstr ""

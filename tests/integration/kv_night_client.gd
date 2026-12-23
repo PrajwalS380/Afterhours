@@ -78,5 +78,8 @@ func _physics_process(dt: float) -> void:
 func _end() -> void:
 	var mean := link.corrected / maxf(link.corrections, 1)
 	var ok: bool = link.on and link.snapshots > _t * 15.0 * 0.6 and _way > _t * 0.5 and link.corrections <= 4 + _t * 0.25 and _most_here > 0
+	if whole:                                   # the case came from the server, and no place with it
+		var c := whole.case
+		ok = ok and c.link == link and c.book.suspects.size() == 4 and c.book.state == "open" and c.where.is_empty()
 	print("KV PHONE %s %s: %.0f s, %d snapshots, walked %.0f m, %d corrections (mean %.2f m, worst %.2f m), saw %d people at once, %.1f kB/s in, minute %.2f" % [_name, "PASS" if ok else "FAIL", _t, link.snapshots, _way, link.corrections, mean, link.worst, _most_here, _bytes / 1000.0 / maxf(_t, 1.0), link.minute])
 	get_tree().quit(0 if ok else 1)

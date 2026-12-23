@@ -13,6 +13,7 @@ var wrong := 0
 var moved := 0
 var found := []
 var board := {"version": 0, "cards": [], "threads": []}
+var another := Callable()                ## says which case comes next (none = the following one). Must not hold this object: it would never be freed
 
 
 func _init(first := 0) -> void:
@@ -24,7 +25,7 @@ func ask(what: String, payload: Dictionary) -> Dictionary:
 	match what:
 		"kv_case":
 			if payload.get("next", false) and state != "open":
-				n = (n + 1) % cases.size()
+				n = another.call() if another.is_valid() else (n + 1) % cases.size()
 				state = "open"
 				wrong = 0
 				moved = 0

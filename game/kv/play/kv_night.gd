@@ -129,7 +129,8 @@ func share() -> void:
 	link.ground = ground
 	link.joined.connect(func() -> void:
 		minute = link.minute
-		had_317 = minute >= THREE_17)
+		had_317 = minute >= THREE_17
+		case.share(link))
 	link.new_night.connect(func() -> void:
 		had_317 = false
 		minute = link.minute
