@@ -19,7 +19,7 @@ var lamps := true
 var dressed := false                   ## with real surfaces instead of grey
 var dress: KvLaneDress
 var lamp_nodes: Array[OmniLight3D] = []
-var line := KvTramLine.new()           ## give it the night's clock: line.minute
+var line: KvTramLine                   ## only when dressed. Give it the night's clock: line.minute
 var machines: Array[KvMachine] = []    ## what stands about: hand carts, bicycles
 var houses := {}                       ## id → KvHouse, when dressed: what you see of it. Bodies touch the plan's blocks
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
@@ -122,6 +122,7 @@ func _made(list: Array) -> Array:
 
 ## The tram line at the top, three hand carts at their stand, two bicycles (K-23).
 func _machines() -> void:
+	line = KvTramLine.new()
 	line.setup(self)
 	add_child(line)
 	var n := 0
