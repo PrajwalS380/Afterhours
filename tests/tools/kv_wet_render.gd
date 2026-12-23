@@ -40,7 +40,7 @@ func _ready() -> void:
 	add_child(lane)
 	rain.level = int(arg.call("--level", "1")) as KvRain.Level
 	rain.setup(lane.plan)
-	wet.setup(lane.plan, rain.lamps, rain.level)
+	wet.setup(lane.plan, rain.lamps)
 	lane.dress.rain(0.0)
 	if not "--plain" in args:
 		wet.over(lane)

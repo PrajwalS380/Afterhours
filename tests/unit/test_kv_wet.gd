@@ -14,9 +14,9 @@ func plan() -> KvLanePlan:
 	return _plan
 
 
-func _wet(level := KvRain.Level.MIDDLE) -> KvWet:
+func _wet() -> KvWet:
 	var w := KvWet.new()
-	w.setup(plan(), [{"at": Vector3(30, 6, -1.2), "reach": 6.0, "light": Color.WHITE}], level)
+	w.setup(plan(), [{"at": Vector3(30, 6, -1.2), "reach": 6.0, "light": Color.WHITE}])
 	return w
 
 
@@ -151,7 +151,7 @@ func test_a_dressed_lane_gets_water_on_its_ground_only() -> void:
 	lane.solid = false
 	lane.dressed = true
 	(Engine.get_main_loop() as SceneTree).root.add_child(lane)
-	var w := _wet(KvRain.Level.LOW)
+	var w := _wet()
 	w.over(lane)
 	var ground := 0
 	for i: MeshInstance3D in lane.find_children("*", "MeshInstance3D", true, false):
@@ -162,6 +162,5 @@ func test_a_dressed_lane_gets_water_on_its_ground_only() -> void:
 			ground += 1 if water else 0
 	assert_true(ground > 0 and ground <= 40, "%d parts of ground" % ground)
 	assert_eq(w.get_child_count(), 1, "the water itself is one draw: the drain (two allowed, chapter 46)")
-	assert_eq(w._all[0].get_shader_parameter("walls"), false, "weak phones have no walls in the mirror")
 	lane.free()
 	w.free()

@@ -2,11 +2,13 @@ class_name KvWet
 extends Node3D
 ## Wet ground, puddles, the running drain and the streaks of lamps (K-15, chapter 49).
 ##   var wet := KvWet.new()
-##   wet.setup(plan, rain.lamps, rain.level)      # the lamps of KvRain: {at, reach, light}
+##   wet.setup(plan, rain.lamps)      # the lamps of KvRain: {at, reach, light}
 ##   add_child(wet)
 ##   wet.over(lane)                               # a dressed KvLane: all its ground. Or wet.ground("slab") for one mesh
 ##   wet.weather(state)                           # contract 3, whenever it changes
 ##   wet.people([Vector3, …])                     # feet of those near the camera: they stand in the lamps' way
+## The same on every phone: with fewer lamps or without the walls in the mirror, people stand out up to 60% less against
+## wet ground. The contrast test of K-17 measured it.
 ## It only draws, but it also answers: `deep(point)` for steps and shoes.
 
 const PICTURE := "res://game/kv/water/first_lane_water.webp"
@@ -23,7 +25,6 @@ var clock := 0.0
 var speed := 1.0
 var state := {"rain": 0.0, "quiet_minute": false}
 var lamps: Array = []
-var _low := false
 var _all: Array[ShaderMaterial] = []
 var _grounds := {}
 var _drain: MeshInstance3D
@@ -32,9 +33,8 @@ var _lamps_in := 0.0
 var _tex: Texture2D
 
 
-func setup(plan: KvLanePlan, lamps_: Array, level := KvRain.Level.MIDDLE) -> void:
+func setup(plan: KvLanePlan, lamps_: Array) -> void:
 	lamps = lamps_
-	_low = level == KvRain.Level.LOW
 	_tex = load(PICTURE)
 	_map = _tex.get_image()
 	if _map.is_compressed():
@@ -78,7 +78,6 @@ func _give(m: ShaderMaterial, shader: String) -> ShaderMaterial:
 	m.set_shader_parameter("water_tex", _tex)
 	m.set_shader_parameter("water_from", FROM)
 	m.set_shader_parameter("water_size", Vector2(_tex.get_size()) * KvGroundWater.CELL)
-	m.set_shader_parameter("walls", not _low)
 	_all.append(m)
 	return m
 
@@ -123,11 +122,11 @@ func _tell() -> void:
 		_drain.visible = running > 0.001
 
 
-## The lamps that shine in the water: the 8 nearest, 4 on weak phones.
+## The lamps that shine in the water: the 8 nearest.
 func look_from(eye: Vector3) -> void:
 	var near := lamps.duplicate()
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_squared_to(eye) < b.at.distance_squared_to(eye))
-	var n := mini(near.size(), 4 if _low else 8)
+	var n := mini(near.size(), 8)
 	var at := PackedVector4Array()
 	var light := PackedVector4Array()
 	at.resize(8)
@@ -142,11 +141,11 @@ func look_from(eye: Vector3) -> void:
 		m.set_shader_parameter("lamps", n)
 
 
-## Feet of up to six people. Not on weak phones.
+## Feet of up to six people.
 func people(feet: Array, tall := 1.7) -> void:
 	var out := PackedVector4Array()
 	out.resize(6)
-	for i in mini(feet.size(), 0 if _low else 6):
+	for i in mini(feet.size(), 6):
 		out[i] = Vector4(feet[i].x, feet[i].z, tall, 1.0)
 	for m in _all:
 		m.set_shader_parameter("people", out)

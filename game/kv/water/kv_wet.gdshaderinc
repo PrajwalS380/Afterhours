@@ -10,7 +10,6 @@ uniform vec4 lamp_light[8];
 uniform int lamps = 0;
 uniform float lamp_power = 1.6;                                        // light_energy of the lamps
 uniform vec4 people[6];                                                // x, z, height, 1 = somebody is there
-uniform bool walls = true;                                             // houses in the mirror. Off on weak phones
 uniform float half_lane = 1.6;
 uniform vec3 sky_glow : source_color = vec3(0.20, 0.25, 0.31);
 varying float kv_shine;
@@ -85,7 +84,7 @@ vec3 mirrored(highp vec3 at, vec3 to_eye, vec3 up, float rough, float clean) {
 	vec3 wall = vec3(0.0);
 	highp vec3 hit = at;
 	float high = 99.0;
-	if (walls && abs(at.z) < half_lane + 0.1) {
+	if (abs(at.z) < half_lane + 0.1) {
 		float far = (sign(ray.z) * half_lane - at.z) / (abs(ray.z) < 0.001 ? 0.001 : ray.z);
 		hit = at + ray * min(far, 60.0);
 		high = hit.y - at.y;
