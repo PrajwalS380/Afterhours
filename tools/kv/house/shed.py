@@ -96,3 +96,4 @@ def draw(m, b):
 
 
 HIDE = None
+OPEN = True                                                  # no front wall: from the street one sees its back

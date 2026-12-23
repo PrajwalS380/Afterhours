@@ -105,3 +105,18 @@ func test_the_picture_setting_reaches_the_houses() -> void:
 		assert_eq(KvHouse.level, t[1])
 	Graphics.tier_changed.emit(before)
 	lane.free()
+
+
+func test_the_open_shed_shows_its_back_wall_on_every_phone() -> void:
+	var was: String = KvHouse.level
+	var h := KvHouse.read(KvLanePlan.HOUSES + "S1")
+	for level: String in ["weak", "middle", "strong"]:
+		KvHouse.level = level
+		for eye: Vector3 in [Vector3(4.5, 1.6, 1.0), Vector3(4.5, 1.6, 12.0)]:
+			h.look_from(eye)
+			var back := false
+			for n: String in h.parts:
+				back = back or h.parts[n].visible and (n.begins_with("house") or n == "far" or n.ends_with("_back"))
+			assert_true(back, "%s from %s: no back wall" % [level, eye])
+	KvHouse.level = was
+	h.free()
