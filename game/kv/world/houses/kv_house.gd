@@ -6,11 +6,7 @@ extends Node3D
 ## Seen from the street x runs to the right, -Z into the house, and y = 0 is the ground floor.
 
 ## Surfaces that chapter 48 has but K-05 didn't make yet: a similar one stands in, with a tint. K-08 takes these out.
-const STAND_IN := {
-	"beam_adze": ["boards", Color(0.7, 0.64, 0.6)], "teak_door": ["boards", Color(0.72, 0.95, 0.82)], "patched_concrete": ["lime_wash", Color(0.5, 0.5, 0.49)],
-	"painted_steel": ["lime_wash", Color(0.3, 0.33, 0.33)], "cast_iron": ["lime_wash", Color(0.22, 0.19, 0.17)], "bakelite": ["lime_wash", Color(0.13, 0.1, 0.09)],
-	"enamel": ["lime_wash", Color(0.95, 0.95, 0.9)], "brass": ["lime_wash", Color(0.85, 0.62, 0.3)], "drum_blue": ["lime_wash", Color(0.16, 0.36, 0.68)], "window_old": ["lime_wash", Color(0.5, 0.6, 0.6)],
-}
+const STAND_IN := {"drum_blue": ["enamel", Color(0.1, 0.27, 0.6)]}
 
 var marks: KvMarks
 var told := {}                           ## the JSON beside the shape: size, walk, blocks, marks

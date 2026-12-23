@@ -1,9 +1,9 @@
 extends Node3D
 ## Pictures of our surfaces (K-05, chapter 48) in lamp light.
-##   … kv_surface_render.tscn -- --out <dir> [--only brick]
+##   … kv_surface_render.tscn -- --out <dir> [--only brick,slab] [--shots dry,wet,30cm,3cm,far]
 ## Three distances: 2 m, 30 cm, 3 cm. Four states: dry, damp, wet, standing. Also a wall of 10 × 6 m, to look for repeats.
 
-const FLOORS := ["slab", "boards", "grindstone"]
+const FLOORS := ["slab", "boards", "grindstone", "granite_sett", "mud", "patched_concrete"]
 const STATES := {"dry": 0.0, "damp": 0.35, "wet": 0.75, "standing": 1.0}
 
 
@@ -46,10 +46,18 @@ func _ready() -> void:
 	cam.near = 0.005
 	cam.fov = 40
 	add_child(cam)
+	RenderingServer.render_loop_enabled = false
+	var wanted: PackedStringArray = arg.call("--shots", "dry,damp,wet,standing,30cm,3cm,30cm_wet,far").split(",")
+	var behind := MeshInstance3D.new()                   # something to see through glass
+	behind.mesh = BoxMesh.new()
+	behind.mesh.size = Vector3(3, 3, 0.2)
+	behind.position = Vector3(0, 1.6, -0.5)
+	behind.material_override = KvSurfaces.material("brick", true, true)
+	add_child(behind)
 	var sheet := MeshInstance3D.new()
 	add_child(sheet)
 	for n: String in KvSurfaces.LIST:
-		if arg.call("--only", n) != n:
+		if n not in arg.call("--only", n).split(","):
 			continue
 		var is_floor := n in FLOORS
 		var q := PlaneMesh.new()
@@ -65,10 +73,14 @@ func _ready() -> void:
 		lamp.look_at(look)
 		fill.position = look + (Vector3(2, 2, 2) if is_floor else Vector3(2, 0.5, 3))
 		var shots := []
+		var near := clampf(KvSurfaces.LIST[n].metres * 0.8, 0.3, 2.0)       # a cup isn't looked at from 2 m
+		behind.visible = KvSurfaces.LIST[n].has("glass")
 		for s: String in STATES:
-			shots.append([s, 2.0, STATES[s]])
+			shots.append([s, near, STATES[s]])
 		shots.append_array([["30cm", 0.3, 0.0], ["3cm", 0.045, 0.0], ["30cm_wet", 0.3, 0.75], ["far", 9.0, 0.0]])
 		for s: Array in shots:
+			if s[0] not in wanted:
+				continue
 			m.set_shader_parameter("wet", s[2])
 			cam.look_at_from_position(look + away.normalized() * s[1], look)
 			lamp.light_energy = 5.5 if s[0] != "far" else 26.0
@@ -76,9 +88,9 @@ func _ready() -> void:
 			if s[0] == "far":
 				lamp.position = look + (Vector3(-4, 6, -3) if is_floor else Vector3(-3, 3, 7))
 				lamp.look_at(look)
-			for i in 4:
+			for i in 3:
 				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
+			RenderingServer.force_draw()
 			get_viewport().get_texture().get_image().save_png(dir.path_join("%s_%s.png" % [n, s[0]]))
 	print("SURFACES DONE")
 	get_tree().quit()

@@ -19,6 +19,10 @@ uniform bool painted = false;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;   // 0 dry, 0.35 damp, 0.75 wet, 1 water stands in the low places
 uniform bool from_place = false;           // blocks without UV: metres are taken from where the block stands
 
+#ifdef KV_GLASS
+uniform float glass = 0.15;                // how much clean glass hides
+#endif
+
 #ifdef KV_STORED
 #include "res://game/kv/light/kv_stored_light.gdshaderinc"
 #endif
@@ -131,6 +135,13 @@ void fragment() {
 	NORMAL_MAP = vec3(slope * 0.5 + 0.5, 1.0);
 	AO = mix(0.75, 1.0, smoothstep(0.0, 0.5, f.b));
 	AO_LIGHT_AFFECT = 0.3;
+#ifdef KV_GLASS
+	float clear = 1.0 - smoothstep(0.05, 1.0, f.b + dirt);
+	clear = mix(clear, 1.0, 0.6 * film);    // rain washes the dust down and lets you see further in
+	ROUGHNESS = mix(0.6, ROUGHNESS, clear);
+	ALPHA = mix(0.85, glass, clear);
+	ALPHA = max(ALPHA, 0.04 + 0.96 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0));      // from the side it's a mirror
+#endif
 #ifdef KV_STORED
 	kv_flat = normalize(NORMAL);
 	EMISSION = ALBEDO * (1.0 - METALLIC) * stored_light(UV2) * mix(AO, 1.0, 0.7);

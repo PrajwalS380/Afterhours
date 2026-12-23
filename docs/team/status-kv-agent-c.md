@@ -12,6 +12,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-06 House maker | in review | `renders/K-06.webp`: Rukmini's house and four other houses, all from numbers. The real walker climbs all five | Too clean and too straight: every wall is bare brick, no plaster, dirt, pipes or wires. K-07 and K-08 add those |
 | K-14 Falling rain and dry places | in review. **Open: the time on a phone** | `renders/K-14.webp`, and two films of 20 s sent to the owner | The ground doesn't answer yet: no puddles, no lamp streaks on wet stone. That's K-15 |
 | K-07 House maker: services, layers | in review | `renders/K-07.webp`: Rukmini's house, bare but with wires, water and paint | Wires go behind the concrete posts and beams, not round them. And everything is clean: no rust, damp or hand marks before pass 11 |
+| K-08 The other 28 surfaces | in review | `renders/K-08.webp`: all 28 in lamp light, four of them close, and Rukmini's house in its real surfaces | Not compared with real things yet: no photos. Things of 40 to 60 cm (brass, leather, bakelite) repeat if somebody covers a whole wall with them |
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -30,6 +31,19 @@ for m in marks.near(player_position, 10.0, "spot"): # nearest first
 - That APK replaces the game on the phone until the next normal build is installed.
 - Open it and leave the phone alone for 10 minutes, not on the charger. At the end one dark page with numbers appears: take a screenshot and send it. The test also tries to save it as `kv_speed.png` in Pictures.
 - Buttons: Weak, Middle, Strong show one load for as long as you like. Full test starts again.
+
+## K-08: 28 more surfaces
+`KvSurfaces.material("gun_steel")` as before. All 37 of chapter 48 are there now.
+- New: `granite_sett painted_brick broken_edge damp_stained patched_cement teak_door beam_adze burnt_timber painted_steel cast_iron brass shutter_slats gun_steel wire_bundle enamel tarpaulin cotton jute leather mud patched_concrete moss window_old bottle newspaper poster_layers tyre bakelite`.
+- `window_old` and `bottle` are see-through where no dust lies. They read no stored light, only real lamps.
+- `cotton` and `enamel` are light, so `tint` gives them any colour.
+- Things use a smaller square than walls (30 cm to 2 m), so they stay sharp at 3 cm.
+- Newspaper and posters have shapes and strokes only. Nothing can be read.
+- Memory of all 37 together stays below the 98 MB of chapter 48. A test checks it.
+- **Mended from K-05:** the grain of `boards` ran across the planks. It runs along them now, and so does the wood grain.
+- House surfaces are the real ones now. Only the blue drum still borrows enamel; "Drum blue" isn't among the first 37.
+
+**Not done yet:** beside our own photos (none here) and the time on a phone, both as in K-05.
 
 ## K-07: wires, water, paint
 `make.py` as before. The JSON beside a house now also has `lamps` (contract 4), `rooms`, `coats` and `broken`, and `marks` has `power` and `water`.
@@ -175,6 +189,7 @@ KvSurfaces.rain(0.75)                                           # 0 dry, 0.35 da
 KvSurfaces.sound("tin")                                         # "metal_sheet", a name of contract 2
 ```
 - Names: `slab kerb grindstone brick lime_wash blue_over_green boards tin rusted_tin`. Picture tool: `python3 tools/kv/surfaces/make.py`.
+- Eyelets, straps and labels belong to the shape of a thing, not to its surface.
 - Drawn by rule, in our own code. No photo is in them.
 - Rows of bricks, slabs and boards slide by their own amount, so a 10 × 6 m wall doesn't show the 4 m square.
 - With `painted` on, the vertex colour says: red sheltered from rain, green dirt, blue polished by hands. K-06 and K-07 will paint it.

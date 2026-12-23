@@ -2,9 +2,43 @@ extends "res://tests/test_case.gd"
 ## Our own surfaces (K-05, chapter 48).
 
 ## Chapter 48: porous, rough dry, rough wet, sound.
-const TABLE := {"slab": [0.35, 0.75, 0.2, "stone"], "kerb": [0.15, 0.6, 0.18, "stone"], "grindstone": [0.3, 0.55, 0.2, "stone"],
-	"brick": [0.6, 0.9, 0.35, "stone"], "lime_wash": [0.7, 0.95, 0.45, "stone"], "blue_over_green": [0.4, 0.7, 0.3, "stone"],
-	"boards": [0.5, 0.6, 0.25, "wood"], "tin": [0.0, 0.45, 0.12, "metal_sheet"], "rusted_tin": [0.25, 0.85, 0.3, "metal_sheet"]}
+const TABLE := {"slab": [0.35, 0.75, 0.2, "stone"],
+	"kerb": [0.15, 0.6, 0.18, "stone"],
+	"grindstone": [0.3, 0.55, 0.2, "stone"],
+	"granite_sett": [0.12, 0.5, 0.15, "stone"],
+	"brick": [0.6, 0.9, 0.35, "stone"],
+	"painted_brick": [0.3, 0.6, 0.25, "stone"],
+	"broken_edge": [0.6, 0.95, 0.4, "stone"],
+	"lime_wash": [0.7, 0.95, 0.45, "stone"],
+	"blue_over_green": [0.4, 0.7, 0.3, "stone"],
+	"damp_stained": [0.8, 0.9, 0.35, "stone"],
+	"patched_cement": [0.6, 0.85, 0.35, "stone"],
+	"boards": [0.5, 0.6, 0.25, "wood"],
+	"teak_door": [0.3, 0.5, 0.2, "wood"],
+	"beam_adze": [0.5, 0.8, 0.4, "wood"],
+	"burnt_timber": [0.7, 0.95, 0.5, "wood"],
+	"tin": [0.0, 0.45, 0.12, "metal_sheet"],
+	"rusted_tin": [0.25, 0.85, 0.3, "metal_sheet"],
+	"painted_steel": [0.05, 0.5, 0.15, "metal_sheet"],
+	"cast_iron": [0.05, 0.7, 0.25, "metal_sheet"],
+	"brass": [0.0, 0.35, 0.1, "metal_sheet"],
+	"shutter_slats": [0.0, 0.5, 0.15, "metal_sheet"],
+	"gun_steel": [0.0, 0.45, 0.15, "metal_sheet"],
+	"wire_bundle": [0.0, 0.6, 0.2, "cloth"],
+	"enamel": [0.0, 0.2, 0.08, "metal_sheet"],
+	"tarpaulin": [0.05, 0.5, 0.12, "cloth"],
+	"cotton": [0.8, 0.95, 0.6, "cloth"],
+	"jute": [0.9, 0.95, 0.7, "cloth"],
+	"leather": [0.4, 0.6, 0.25, "cloth"],
+	"mud": [0.9, 0.95, 0.25, "mud"],
+	"patched_concrete": [0.5, 0.85, 0.25, "stone"],
+	"moss": [0.95, 0.95, 0.6, "grass"],
+	"window_old": [0.0, 0.08, 0.03, "glass"],
+	"bottle": [0.0, 0.06, 0.03, "glass"],
+	"newspaper": [0.7, 0.9, 0.5, "cloth"],
+	"poster_layers": [0.8, 0.7, 0.4, "cloth"],
+	"tyre": [0.05, 0.85, 0.3, "wood"],
+	"bakelite": [0.0, 0.25, 0.08, "wood"]}
 
 
 func _picture(path: String) -> Image:
@@ -13,8 +47,8 @@ func _picture(path: String) -> Image:
 	return i
 
 
-func test_all_nine_have_the_numbers_of_the_chapter() -> void:
-	assert_eq(KvSurfaces.LIST.size(), 9)
+func test_all_37_have_the_numbers_of_the_chapter() -> void:
+	assert_eq(KvSurfaces.LIST.size(), 37)
 	for n: String in TABLE:
 		var s: Dictionary = KvSurfaces.LIST[n]
 		assert_near(s.porous, TABLE[n][0], 0.001, n + " porous")
@@ -72,7 +106,7 @@ func test_nothing_reflects_more_or_less_than_real_things() -> void:
 	for n: String in KvSurfaces.LIST:
 		var i := _picture(KvSurfaces.DIR + n + "_colour.webp")
 		for k in 400:
-			var c := i.get_pixel((k * 37) % 1024, (k * 91) % 1024).srgb_to_linear()
+			var c := i.get_pixel((k * 37) % i.get_width(), (k * 91) % i.get_width()).srgb_to_linear()
 			assert_true(maxf(c.r, maxf(c.g, c.b)) < 0.85, "%s is brighter than fresh snow" % n)
 
 
@@ -84,3 +118,27 @@ func test_rain_reaches_the_shared_material_and_not_the_own_one() -> void:
 	assert_near(a.get_shader_parameter("wet"), 0.75, 0.001)
 	assert_true(b.get_shader_parameter("wet") == null)
 	KvSurfaces.rain(0.0)
+
+
+func test_all_37_fit_into_the_memory_of_the_chapter() -> void:
+	var sum := 0.0
+	for n: String in KvSurfaces.LIST:
+		sum += KvSurfaces.memory_mb(n)
+	assert_true(sum <= 98.0, "%.1f MB, chapter 48 says 98" % sum)
+
+
+func test_you_see_through_glass_and_through_nothing_else() -> void:
+	for n: String in KvSurfaces.LIST:
+		var through := KvSurfaces.material(n).shader.resource_path == KvSurfaces.SHADER_GLASS
+		assert_eq(through, n in ["window_old", "bottle"], n)
+
+
+func test_every_picture_is_packed_for_the_phone() -> void:
+	# without this a picture takes four times the memory and shimmers from afar
+	for f in DirAccess.get_files_at("res://game/kv/world/surfaces/pictures"):
+		if not f.ends_with(".import"):
+			continue
+		var c := ConfigFile.new()
+		assert_eq(c.load(KvSurfaces.DIR + f), OK)
+		assert_eq(c.get_value("params", "compress/mode"), 2, f)
+		assert_eq(c.get_value("params", "mipmaps/generate"), true, f)
