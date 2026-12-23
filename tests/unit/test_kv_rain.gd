@@ -70,9 +70,9 @@ func test_the_shader_asks_the_same_question() -> void:
 		assert_true("kv_rain.gdshaderinc" in FileAccess.get_file_as_string("res://game/kv/water/kv_rain_%s.gdshader" % f), f)
 
 
-func test_at_most_four_draws_on_low() -> void:
+func test_at_most_three_draws_on_low() -> void:
 	var low := _rain()
-	assert_true(low.draws() <= 4, "%d draws on Low" % low.draws())
+	assert_true(low.draws() <= 3, "%d draws on Low" % low.draws())
 	assert_false(low._meshes.has("glass"), "no drops on the camera on weak phones")
 	low.weather({"rain": 0.0})
 	low._process(0.1)
@@ -83,7 +83,7 @@ func test_at_most_four_draws_on_low() -> void:
 	assert_eq(low.draws(), 0, "nothing costs anything when all is dry")
 	low.free()
 	var high := _rain(KvRain.Level.HIGH)
-	assert_true(high.draws() <= 7, "%d draws on High" % high.draws())
+	assert_true(high.draws() <= 5, "%d draws on High" % high.draws())
 	high.free()
 
 

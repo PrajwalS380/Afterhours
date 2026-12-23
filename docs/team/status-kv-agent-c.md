@@ -45,14 +45,14 @@ rain.glass = false                           # the player's option: no drops on 
 
 | Piece of chapter 49 | Where | Low | Middle | High |
 |---|---|---|---|---|
-| Falling | `kv_rain_falling` | 2 draws | 3 | 3 |
+| Falling | `kv_rain_falling` | 1 draw | 1 | 1 |
 | Dry places | `KvSky`, 25 cm | same | same | same |
 | On the ground | `kv_rain_ground` | 1, rings only | 1, with crowns | 1 |
 | Running down, curtains | `kv_rain_runs` | none (streaks are in the K-05 surfaces) | 1 | 1 |
 | Drips, 4 minutes longer | `kv_rain_drips` | 1, within 8 m | 1 | 1 |
 | On people | `give_to`, `falls_on` | same | same | same |
 | On the camera, at most 5 | `kv_rain_glass` | none | 1 | 1 |
-| **Draws together** | | **4** | **7** | **7** |
+| **Draws together** (chapter 46 allows 4, 6, 10) | | **3** | **5** | **5** |
 
 - Dry check: `kv_rain_render.tscn -- --dry --level 0`. A flat camera looks into the space below 17 roofs, awnings and galleries. Any lit dot is a fault.
 - The height picture is worked out when the lane loads: 0.3 s on our machine. On a weak phone that may be a second or two, so it could be stored later.
