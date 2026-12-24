@@ -16,7 +16,7 @@ func _draw() -> void:
 		var w: Array = WORDS[r[0]]
 		_write(Vector2(40, y), w[0], 18, SOFT)
 		if r[3] == "not told":
-			_write(Vector2(40, y + 42), "The phone doesn't tell", 24)
+			_write(Vector2(40, y + 42), "Not told", 24)
 		else:
 			_write(Vector2(40, y + 46), w[1] % r[1], 38)
 			_write(Vector2(230, y + 44), "%s %s" % [SIGNS[r[3]], r[3]], 20, COLOURS[r[3]].lightened(0.25))

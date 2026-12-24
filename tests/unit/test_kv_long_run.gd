@@ -27,8 +27,17 @@ func test_faults_are_named() -> void:
 		h.battery = 43.0 if h.t > 2000.0 else 38.0
 		h.charge = -1), "weak")
 	assert_eq(r.map(func(q: Array) -> String: return q[3]), ["too heavy", "too heavy", "too heavy", "not told"])
-	assert_near(r[2][1], 150.0, 1.0)
+	assert_near(r[2][1], 125.0, 1.0)
 	assert_eq(Long.table(_log(func(_h: Dictionary) -> void: pass)).count("\n"), 482)
+
+
+func test_memory_is_compared_when_every_place_was_seen() -> void:
+	var grown := func(change: Callable) -> Array: return Long.judge(_log(change), "weak")[2]
+	assert_eq(grown.call(func(h: Dictionary) -> void: h.own_mb += 300.0 if h.t > 560.0 else 0.0)[3], "fits", "steps while it loads")
+	assert_eq(grown.call(func(h: Dictionary) -> void: h.own_mb += 50.0 if h.t > 1200.0 else 0.0)[3], "tight", "a jump later on")
+	assert_eq(grown.call(func(h: Dictionary) -> void: h.own_mb += h.t / 60.0 * 1.7)[3], "tight", "a slow leak")
+	var short := _log(func(_h: Dictionary) -> void: pass).filter(func(h: Dictionary) -> bool: return h.t < 1000.0)
+	assert_eq(Long.judge(short, "weak")[2][3], "not told")
 
 
 func test_the_bot_gets_round() -> void:

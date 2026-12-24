@@ -13,6 +13,7 @@ const WARMEST := 41.0
 const CHARGE := {"weak": 14.0, "middle": 13.0, "strong": 14.0}     ## percent of the battery for the 40 minutes
 const GROWS_MB := 40.0                    ## less than this in half an hour is noise of the system
 const WARM_UP_MIN := 5.0
+const SEEN_ALL_MIN := 10.0                 ## until then each place is drawn for the first time, and the driver keeps what it made for it
 
 static var minutes := 40.0
 
@@ -178,22 +179,22 @@ static func judge(all: Array, kind: String) -> Array:
 		used = all[0].charge - all[-1].charge
 	return [["frames", fps, goal, "fits" if fps >= goal * 0.97 else "tight" if fps >= goal * 0.8 else "too heavy"],
 		["heat", warmest, WARMEST, "not told" if warmest < 0.0 else "fits" if warmest < WARMEST else "tight" if warmest < WARMEST + 1.5 else "too heavy"],
-		["memory", grown, GROWS_MB, "fits" if grown < GROWS_MB else "tight" if grown < GROWS_MB * 2.0 else "too heavy"],
+		["memory", grown, GROWS_MB, "not told" if grown == INF else "fits" if grown < GROWS_MB else "tight" if grown < GROWS_MB * 2.0 else "too heavy"],
 		["charge", used, CHARGE[kind], "not told" if used < 0.0 else "fits" if used <= CHARGE[kind] else "tight" if used <= CHARGE[kind] * 1.25 else "too heavy"]]
 
 
-## MB from the 5 minutes after the warm-up to the last 5 minutes.
+## MB from minutes 10 to 15 to the last 5 minutes. INF: the run was too short to tell.
 static func grows(all: Array) -> float:
-	var from := WARM_UP_MIN * 60.0
+	var from := SEEN_ALL_MIN * 60.0
 	var end: float = all[-1].t if not all.is_empty() else 0.0
-	if end < from * 3.0:
-		return 0.0
+	if end < from + 600.0:
+		return INF
 	var a := PackedFloat32Array()
 	var b := PackedFloat32Array()
 	for h: Dictionary in all:
-		if h.t >= from and h.t < from * 2.0:
+		if h.t >= from and h.t < from + 300.0:
 			a.append(h.own_mb)
-		elif h.t > end - from:
+		elif h.t > end - 300.0:
 			b.append(h.own_mb)
 	return KvSpeedPlan.share(b, 0.5) - KvSpeedPlan.share(a, 0.5)
 

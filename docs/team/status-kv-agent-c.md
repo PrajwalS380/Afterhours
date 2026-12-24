@@ -23,6 +23,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-20 Back court, stall, clocks | in review. **Open: the time on a phone** | `renders/K-20.webp`: the court, the stall and the stair hall, before and after; Farid with his hands at the fire, the clock at 3:16 | You can walk through the crates and the fire |
 | K-21 Flood | in review. **Open: the time on a phone** | `renders/K-21.webp`: before, at 3.2 m, after, and at 3.2 m on Low | People don't know about the water yet: they walk through it as if it were a dry street, and floating things pass through your legs |
 | K-22 3:17 | in review. **Open: the time on a phone** | `renders/K-22.webp`: rain at the fire, then the minute, then the fall. A film of 90 s with sound went to the owner | The fall itself is modest to look at. Its power comes from the Lead's landing sound |
+| K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
 | K-18 Roofs and godown | in review. **Open: the time on a phone** | `renders/K-18.webp`: plank, dry corner and the lodging house's roof, before and after; the first look over the edge; tank, ladder, pipe | The dry corner is dark: nobody has lit the lantern yet. Aerials and wires don't move in the wind |
@@ -297,6 +298,8 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 |---|---|---|
 | D-3032 | Lamps hang where the thing stands that they belong to, up to 3.5 m from the number in the table | The table was written before the houses. Farid's stall, the boat and the clock shop stand elsewhere now |
 | D-3033 | Strong lamps are only somewhat stronger than weak ones; fire, oil and candle are brighter than their lumen, and seven lamps reach up to 5 m farther than the table says | With true numbers one candle is black in a picture, and the lane was dark from 58 to 90 m, not only from 78 to 86 |
+| D-3034 | A house lamp above 700 lumen gets the softened strength of the street lamps | The tube of 2300 lumen in the hall of N3 made its walls white without any drawing on them. Seen in all four rooms with a tube |
+| D-3035 | "Memory doesn't grow" means less than 40 MB in half an hour | A phone's system moves some memory by itself, so zero can't be measured. 40 MB each half hour would still be safe for a night of three hours |
 
 **Asks for the Lead (K-16):**
 - A player who cuts a meter: call `lane.lights.dim(mark.meter, 0.0)`, in a shared night from the server.
@@ -365,6 +368,35 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-24: how to do the long run
+1. Charge the phone above 60%, take the charger off, close other apps. Not in the sun.
+2. Open the test build and touch the sign **Long** (the moon). Leave the phone alone for 40 minutes.
+3. At the end one page stands there until somebody closes it. It is also saved in the phone's pictures as `kv_long.png`. Send that.
+
+| What | Passes if (chapters 25 and 35) | How it's counted |
+|---|---|---|
+| Frames | Weak 30, middle 45, strong 60 | Held in 95 of 100 moments of 5 s each, after the first 5 minutes |
+| Heat | Below 41 °C | The battery's warmest moment, as Android tells it |
+| Memory | Doesn't grow: less than 40 MB (D-3035) | Minutes 10 to 15 against the last 5 |
+| Battery | Weak 14%, middle 13%, strong 14% | First against last. With a charger the page says "not valid" |
+
+- The phone's class comes from its memory, as in K-01. The game's own steps against heat stay on: a player has them too. The file `kv_long.csv` notes the picture level and scale every 5 seconds, so we see if a goal was only reached that way.
+- The bot walks the whole street, the back court to Farid's fire and up over the roofs, again and again, through rain and 3:17. It rests 4 s at each corner and looks round. When it hangs for 6 s it is put on and counted.
+- Without a phone: `godot --headless --fixed-fps 30 --path . res://game/kv/lab/long_run.tscn -- --minutes 40 --game-time --quit`. That takes 5 to 8 minutes and shows memory and stuck places, not frames or heat.
+
+**On the test machine** (no graphics chip, so its frames say nothing about a phone):
+
+| Run | Rounds | Stuck | App's memory, minutes 10 to 15 → last 5 | Engine's objects, most | Pictures, most |
+|---|---|---|---|---|---|
+| 40 minutes, nothing drawn | 40 | 0 | 402 → 404 MB | 11,212 → 11,213 | |
+| 40 minutes, drawn at 160 × 90 | 40 | 0 | 3149 → 3138 MB | 11,233 → 11,232 | 169 → 169 MB |
+
+**One thing I changed after I saw a result:** first the memory was compared from minute 5 on, and the drawn run failed with +89 MB. The log shows single steps until minute 9, each when a place is drawn for the first time, and then 30 flat minutes. So it is compared from minute 10 now. A jump later on or a slow leak still fails, both are tested.
+
+**If a phone doesn't fit**, take away in the order of chapter 25: shadows, people far away, amount of rain, sharpness. Never how far one sees. The page names what didn't fit; the csv shows from which minute.
+
+**Also done:** the hall outside your own door was only white. A tube lamp in a small room now counts as little more than a good bulb (D-3034).
 
 ## K-23: how to use the machines
 `KvMachine` is anything with moving parts, `KvTram` the tram, `KvTramLine` its line. The lane already owns the line and the things that stand about.
