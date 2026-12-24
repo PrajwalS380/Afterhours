@@ -1,0 +1,205 @@
+extends "res://tests/test_case.gd"
+## The shared survival night: what the server lets a phone do, and what a phone is told (D-1817 to D-1821).
+
+func _host(seed_ := 5) -> KvSurviveHost:
+	KvSurviveNight.level = 1
+	var h := KvSurviveHost.new()
+	h.seed_ = seed_
+	add_child(h)
+	return h
+
+
+func _end(h: Node) -> void:
+	KvSurvivor.far_m = 40.0
+	KvSurviveNight.level = 1
+	h.queue_free()
+	await get_tree().process_frame
+
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _in(h: KvSurviveHost, ticket: String) -> KvGuest:
+	var g := h.join(77, ticket)
+	g._heard = true
+	g.peer = 0                               # no line to write to in a test
+	return g
+
+
+func _press(g: KvGuest, tick: int, move: Vector2, buttons := 0) -> void:
+	var c := InputCommand.new()
+	c.tick = tick
+	c.move = move
+	c.buttons = buttons
+	c.yaw = g.last.yaw
+	g.packet(NetProtocol.encode_commands([c] as Array[InputCommand]))
+
+
+func test_a_player_takes_the_place_of_a_computer() -> void:
+	var h := _host()
+	assert_eq(h.others.size(), 12, "twelve people, none of them the phone's")
+	assert_false(h.rules.people.has("me"))
+	var g := _in(h, "a")
+	assert_eq(h.others.size(), 12)
+	assert_true(h.real(g.id))
+	var again := h.join(78, "a")
+	assert_eq(again, g, "the same person finds the same body")
+	h.rules.t = h.rules.long * 0.5
+	assert_true(h.join(79, "b") == null, "halfway through nobody wakes up new")
+	assert_eq(h.join(80, "a"), g, "but whoever was here may come back")
+	h.rules.people[g.id].state = "out"
+	h.rules.t = 5.0
+	assert_true(h.join(81, "a") == null, "out is out")
+	await _end(h)
+
+
+func test_nobody_takes_what_is_far_away() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	await _ticks(3)
+	g.away_s = 0.0
+	var c: Dictionary = h.clothes.hang[0]
+	g.place(Vector3(c.at.x + 6.0, g.at().y, 0), 0.0)
+	h.wants(g, {"do": "take", "id": c.id})
+	assert_eq(g.wear, "", "six metres away")
+	assert_true(c.free)
+	g.place(Vector3(c.at.x, h.lane.plan.level(c.at.x, c.at.z) + 0.05, c.at.z), 0.0)
+	h.wants(g, {"do": "take", "id": c.id})
+	assert_eq(g.wear, str(c.kind))
+	assert_false(c.free)
+	h.wants(g, {"do": "take", "id": "coat/999"})
+	h.wants(g, {"do": "take", "id": "strip/999"})
+	h.wants(g, {"do": "take", "id": "strip/%d" % g.num})
+	h.wants(g, {"do": 5, "id": []})
+	h.wants(g, {"do": "fire", "at": "x"})
+	h.wants(g, {"do": "blow", "foe": "nobody"})
+	assert_eq(g.wear, str(c.kind), "nonsense changes nothing")
+	await _end(h)
+
+
+func test_a_lid_takes_its_time() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	await _ticks(3)                          # they are put down on the first ticks
+	var c: Dictionary = h.crates.all[0]
+	g.place(c.stand, 0.0)
+	h.wants(g, {"do": "take", "id": c.id})
+	assert_false(c.open, "not without work")
+	h.wants(g, {"do": "pry", "id": c.id})
+	assert_true(g._pries(), "the others see you kneel")
+	await _ticks(10)
+	h.wants(g, {"do": "take", "id": c.id})
+	assert_false(c.open, "nor after a third of a second")
+	h.wants(g, {"do": "pry", "id": c.id})
+	for i in 70:
+		g.away_s = 0.0
+		h.rules.people[g.id].life = 100.0
+		h.rules.people[g.id].state = "up"
+		await get_tree().physics_frame
+	h.wants(g, {"do": "take", "id": c.id})
+	assert_true(c.open)
+	await _end(h)
+
+
+func test_the_line_is_gone() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	assert_false(g.gone())
+	g.away_s = KvGuest.AWAY_S + 0.1
+	assert_true(g.gone())
+	var from := g.at()
+	var far_ := 0.0
+	for i in 200:
+		await get_tree().physics_frame
+		far_ = maxf(far_, g.at().distance_to(from))
+	assert_true(far_ > 1.5, "they look after themselves: %.1f m %s" % [far_, [g.want, g._hold, g.trail.size(), g.next, g.person().state, g.at(), g.nudge]])
+	h.join(82, "a")
+	assert_false(g.gone(), "back in your own hands")
+	assert_eq(g.want, "")
+	await _end(h)
+
+
+func test_a_slow_phone_finds_its_body_where_it_was_told() -> void:
+	var h := _host()
+	var g := h.join(77, "slow")
+	var at: Vector3 = h.all_of(g).at
+	g.away_s = KvGuest.AWAY_S + 1.0          # still building the lane
+	g._think_in = 0.0
+	for i in 90:
+		h.rules.people[g.id].state = "up"
+		await get_tree().physics_frame
+	assert_true(g.at().distance_to(at) < 0.3, "moved %.2f m" % g.at().distance_to(at))
+	g.peer = 0
+	assert_true(g.gone(), "without a line it is another matter")
+	await _end(h)
+
+
+func test_steps_are_counted_once() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	for k in 3:
+		_press(g, 1, Vector2(0, 1))
+	assert_eq(g.queue.size(), 1, "the same command three times is one")
+	_press(g, 5000000, Vector2(0, 1))
+	assert_eq(g.queue.size(), 1, "nobody jumps ahead in time")
+	for k in range(2, 40):
+		_press(g, k, Vector2(0, 1), InputCommand.Flag.SPRINT)
+	assert_true(g.queue.size() <= KvGuest.QUEUE, "nor saves up steps to run faster")
+	await _end(h)
+
+
+func test_packet() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	var o: KvSurvivor = h.others.values().filter(func(x: KvSurvivor) -> bool: return x != g)[0]
+	o.hands = 1.0
+	o.pitch = -0.5
+	o.place(Vector3(41.23, 3.5, -1.02), 2.0)
+	h.rules.people[g.id].life = 63.0
+	var data := KvSurviveWire.encode(900, 77, 123.5, g, [KvSurviveWire.person(o)])
+	assert_eq(data.size(), KvSurviveWire.HEAD + KvSurviveWire.EACH)
+	var s := KvSurviveWire.decode(data)
+	assert_eq([s.tick, s.ack, s.state], [900, 77, "up"])
+	assert_true(absf(s.life - 63.0) < 0.01 and absf(s.t - 123.5) < 0.01)
+	var p: Dictionary = s.others[o.num]
+	assert_true(p.at.distance_to(o.at()) < 0.02 and absf(p.pitch + 0.5) < 0.02)
+	assert_true(p.bits & KvSurviveWire.Flag.HANDS != 0 and p.bits & KvSurviveWire.Flag.GUARD == 0)
+	for cut in [0, 1, 20, data.size() - 1]:
+		assert_true(KvSurviveWire.decode(data.slice(0, cut)).is_empty(), "cut at %d" % cut)
+	data[0] = 3
+	assert_true(KvSurviveWire.decode(data).is_empty())
+	await _end(h)
+
+
+func test_you_are_told_only_of_whom_you_could_see() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	var o: KvSurvivor = h.others.values().filter(func(x: KvSurvivor) -> bool: return x != g)[0]
+	g.place(Vector3(30, h.lane.plan.level(30, 0) + 0.05, 0), PI / 2)
+	o.place(Vector3(36, h.lane.plan.level(36, 0) + 0.05, 0), 0.0)
+	await _ticks(2)
+	assert_true(h._may_know(g, o, h._eyes(g)), "near in the lane")
+	var house: Vector2 = KvShelters.of("S3")[5]
+	o.place(KvShelters.world(house, h.lane.plan), 0.0)
+	g.place(Vector3(90, h.lane.plan.level(90, 0) + 0.05, 0), PI / 2)
+	await _ticks(2)
+	assert_false(h._may_know(g, o, h._eyes(g)), "behind walls, far away: a cheating phone can't show them")
+	await _end(h)
+
+
+func test_shots_are_looked_back_at() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	var o: KvSurvivor = h.others.values().filter(func(x: KvSurvivor) -> bool: return x != g)[0]
+	var was := Vector3(50, h.lane.plan.level(50, 0), 0)
+	h._past[100] = {o.id: was}
+	g.shown = 100
+	var then: Array = h._people_for(g.id).filter(func(p: Array) -> bool: return p[0] == o.id)[0]
+	assert_true(then[1].distance_to(was) < 0.01, "where they stood on the shooter's picture")
+	assert_true(absf(then[2].y - was.y - (h.head_of(o.id).y - o.at().y)) < 0.01, "and their head with them")
+	g.shown = 7
+	then = h._people_for(g.id).filter(func(p: Array) -> bool: return p[0] == o.id)[0]
+	assert_true(then[1].distance_to(o.at()) < 0.01, "too long ago: where they are now")
+	await _end(h)

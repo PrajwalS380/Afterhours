@@ -1,0 +1,175 @@
+class_name KvSurviveLink
+extends KvLink
+## The phone's end of a shared survival night. Your own steps, blows and shots are seen at once; what they do to anybody
+## is said by the server. Walking and being set right is KvLink's work.
+
+signal began(e: Dictionary)              ## everything about the night, to build it
+signal later(seconds: float)             ## it's too far on: play your own until then
+signal soon                              ## a new one begins
+signal lost                              ## the line didn't come back
+
+const LOST_S := 25.0
+
+var night: KvSurviveNight
+var num := -1
+var _cut_s := -1.0
+
+
+func _ready() -> void:
+	super()
+	name = "Link"
+	if NetService.status == NetService.Status.CONNECTED:
+		here_i_am()
+	EventBus.net_status_changed.connect(func(s: int, _why: String) -> void:
+		if s == NetService.Status.CONNECTED:
+			here_i_am())
+
+
+func here_i_am() -> void:
+	_try_in = 0.0
+	NetService.send_event_to_server({"type": "here"})
+
+
+## You play your own night now: the body there is a computer's again.
+func alone() -> void:
+	on = false
+	if NetService.status == NetService.Status.CONNECTED:
+		NetService.send_event_to_server({"type": "alone"})
+
+
+## The tick others are drawn at.
+func shown() -> float:
+	return _show + Engine.get_physics_interpolation_fraction()
+
+
+func here() -> Array:
+	return night.others.values().filter(func(o: KvSurvivor) -> bool: return o is KvPeer and o.known())
+
+
+func id_of(n: int) -> String:
+	return "me" if n == num else "p%d" % n
+
+
+# ---------------------------------------------------------------- wishes
+
+func _do(e: Dictionary) -> void:
+	if on:
+		e.type = "do"
+		NetService.send_event_to_server(e)
+
+
+func wish(id: String) -> void:
+	if id.begins_with("strip/"):
+		id = "strip/%d" % night.others[id.get_slice("/", 1)].num
+	_do({"do": "take", "id": id})
+
+
+func pry(id: String) -> void:
+	_do({"do": "pry", "id": id})
+
+
+func blow(foe: String, heavy: bool) -> void:
+	_do({"do": "blow", "foe": night.others[foe].num if night.others.has(foe) else -1, "heavy": heavy})
+
+
+func slip(side: float) -> void:
+	_do({"do": "slip", "side": side})
+
+
+func guard(yes: bool) -> void:
+	_do({"do": "guard", "on": yes})
+
+
+func aim(yes: bool) -> void:
+	_do({"do": "aim", "on": yes})
+
+
+func load_up() -> void:
+	_do({"do": "load"})
+
+
+func fire(at: Vector3) -> void:
+	_do({"do": "fire", "at": at, "t": roundi(_show)})
+
+
+# ---------------------------------------------------------------- what the server says
+
+func _status(s: int, why: String) -> void:
+	if on and s == NetService.Status.FAILED:
+		on = false
+		_try_in = TRIES_S * 0.4
+		_past.clear()
+		_send.clear()
+		_news = {}
+		_cut_s = 0.0
+		cut.emit()
+	elif s == NetService.Status.FAILED and _try_in <= 0.0:
+		_try_in = TRIES_S
+	if why != "":
+		print("SURVIVE line: ", why)
+
+
+func _event(_peer: int, e: Dictionary) -> void:
+	match str(e.get("type", "")):
+		"survive":
+			num = int(e.n)
+			_try_in = 0.0
+			_cut_s = -1.0
+			latest = 0
+			now = int(e.tick)
+			on = true
+			_past.clear()
+			began.emit(e)
+			joined.emit()
+		"later":
+			later.emit(float(e.get("s", 60.0)))
+		"night_soon":
+			on = false
+			soon.emit()
+		"sv":
+			if on and e.get("l") is Array:
+				for x: Dictionary in e.l:
+					night.told(x)
+
+
+func _packet(_peer: int, data: PackedByteArray) -> void:
+	if not on:
+		return
+	var s := KvSurviveWire.decode(data)
+	if s.is_empty() or s.tick <= latest:
+		return
+	latest = s.tick
+	snapshots += 1
+	now = maxi(now, s.tick)
+	_news = s
+	night.told_now(s)
+	for k: int in s.others:
+		var o: KvPeer = night.others.get("p%d" % k) as KvPeer
+		if o:
+			o.hear(s.tick, s.others[k])
+
+
+func _physics_process(_dt: float) -> void:
+	if not on:
+		return
+	now += 1
+	if not _news.is_empty():
+		if night.rules.people.me.state == "up":
+			_right(_news)
+		_news = {}
+	var to := latest - LATE
+	_show = to if absf(to - _show) > 10.0 else _show + 1.0 + clampf((to - _show) * 0.1, -0.3, 0.3)
+
+
+func _process(dt: float) -> void:
+	if _cut_s >= 0.0:
+		_cut_s += dt
+		if _cut_s > LOST_S:
+			_cut_s = -1.0
+			lost.emit()
+			return
+	if _try_in > 0.0 and NetService.status != NetService.Status.CONNECTING:
+		_try_in -= dt
+		if _try_in <= 0.0:
+			_try_in = TRIES_S
+			NetService.connect_again()

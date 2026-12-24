@@ -1,6 +1,37 @@
 {
  "runs": [
   {
+   "id": "004",
+   "title": "Run 4: two phones in one night",
+   "when": "24 December 2026",
+   "version": "Newest work, will be in the next build",
+   "film": "run-004.mp4",
+   "poster": "run-004.jpg",
+   "finds": [
+    {
+     "what": "Both pictures show the same night. The two players meet and fight",
+     "did": "The server decides who is hit. Both phones show the same fight.",
+     "state": "fixed",
+     "at": 14
+    },
+    {
+     "what": "A phone that loads slowly found its player somewhere else",
+     "did": "The body lies still for up to 25 seconds while the phone loads.",
+     "state": "fixed"
+    },
+    {
+     "what": "Somebody who was knocked out early was put back into the same night and fell again and again",
+     "did": "One life a night. They play a night of their own at once.",
+     "state": "fixed"
+    },
+    {
+     "what": "This was tested on one computer, not yet on two real phones",
+     "did": "Real phones need a server on the internet that is always on.",
+     "state": "open"
+    }
+   ]
+  },
+  {
    "id": "003",
    "title": "Run 3: stick, revolver, shotgun, rifle",
    "when": "24 December 2026",

@@ -97,7 +97,7 @@ func test_the_last_door() -> void:
 	n.rules.t = n.rules.long * KvSurvive.STILL + KvSurvive.STILL_S
 	await _s(0.3)
 	assert_eq(n.rules.people.me.state, "in")
-	assert_true((n.hall._lamps[0].material_override as StandardMaterial3D).albedo_color.r > 1.0, "a lamp for your place")
+	assert_true(n.hall.look.lit[0] > 0.9 and n.hall.look.lit[1] < 0.1, "a lamp for your place")
 	n.rules.t = n.rules.long
 	await _s(0.2)
 	assert_eq(up[0], 1)
@@ -370,7 +370,7 @@ func test_a_gun_in_the_lane() -> void:
 		aim.call()
 		await _s(0.05)
 	assert_true(n.fists.gun.ads > 0.95)
-	assert_eq(n._point, "p0")
+	assert_eq(n._points.me[0], "p0")
 	assert_true(o.hands > 0.0, "who looks into it gives up")
 	assert_true(n._options().is_empty() or not str(n._options()[0].id).begins_with("hit"), "too far for a fist")
 	var before := n.fists.gun.rounds

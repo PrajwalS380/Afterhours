@@ -1,0 +1,104 @@
+class_name KvSurviveIsland
+extends Node3D
+## One place on the server where one survival night follows the other, and the lines of the phones in it.
+
+const MOST := 50
+
+var level := 1
+var seed_ := 0                            ## 0: another one each night
+var speed := 1.0
+var brain := Callable()                   ## KvBrain.ask; none: tests, nobody blocked anybody
+var host: KvSurviveHost
+var _peers := {}                          ## peer → {ticket, guest}
+
+
+func _ready() -> void:
+	name = "Island"
+	NetService.peer_joined.connect(func(p: int) -> void: _peers[p] = {"ticket": str(NetService.peer_hello.get(p, {}).get("ticket", "")), "guest": null})
+	NetService.peer_left.connect(_left)
+	NetService.packet_received.connect(func(p: int, d: PackedByteArray) -> void:
+		if _peers.has(p) and _peers[p].guest:
+			_peers[p].guest.packet(d))
+	NetService.event_received.connect(_event)
+	_begin()
+
+
+func _begin() -> void:
+	host = KvSurviveHost.new()
+	KvSurviveNight.level = level
+	host.seed_ = seed_ if seed_ != 0 else randi_range(2, 1 << 30)
+	host.speed = speed
+	host.finished.connect(_next)
+	add_child(host)
+	print("SURVIVE night begins: level %d, %d people" % [level, host.others.size()])
+
+
+func _next() -> void:
+	for p: int in _peers:
+		_peers[p].guest = null
+	host.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_begin()
+	for p: int in _peers:                    # who waited, or stayed
+		NetService.send_event(p, {"type": "night_soon"})
+
+
+func here() -> int:
+	return _peers.size()
+
+
+func _left(p: int) -> void:
+	if _peers.has(p):
+		if _peers[p].guest and _peers[p].guest.peer == p:      # not when they are back on another line already
+			host.left(_peers[p].guest)
+		_peers.erase(p)
+
+
+## Who blocked whom is never put into the same night: one of them plays another. No answer: nobody is let in blind.
+func _may_meet(p: int) -> bool:
+	if not brain.is_valid() or _peers[p].ticket == "":
+		return true
+	var in_ := _peers.keys().filter(func(q: int) -> bool: return q != p and _peers[q].guest != null and _peers[q].ticket != "")
+	if in_.is_empty():
+		return true
+	var r: Dictionary = await brain.call("hub_blocks", {"token": NetService.match_token(), "tickets": [_peers[p].ticket] + in_.map(func(q: int) -> String: return _peers[q].ticket)})
+	return r.get("pairs") is Array and not r.pairs.any(func(two: Array) -> bool: return 0 in [int(two[0]), int(two[1])])
+
+
+func _event(p: int, e: Dictionary) -> void:
+	if not _peers.has(p):
+		return
+	var g: KvGuest = _peers[p].guest
+	match str(e.get("type", "")):
+		"here":                                # the phone has built its picture and wants in
+			if g and (host.rules.people[g.id].state == "out" or host.rules.phase == "closed"):
+				host.left(g)                     # that night is over for them
+				g = null
+				_peers[p].guest = null
+			if g == null:
+				if _peers[p].get("asks", false):
+					return
+				_peers[p].asks = true
+				var may := await _may_meet(p)
+				if not _peers.has(p):
+					return
+				_peers[p].asks = false
+				if not may:
+					NetService.send_event(p, {"type": "later", "s": 600.0})
+					return
+				g = host.join(p, _peers[p].ticket)
+				_peers[p].guest = g
+			if g == null:
+				NetService.send_event(p, {"type": "later", "s": maxf(host.rules.left(), 0.0) + KvSurviveHost.NEXT_S})
+				return
+			NetService.send_event(p, host.all_of(g))
+			g.ready_ = true
+		"alone":
+			if g:
+				host.left(g)
+				g.ticket = ""
+				_peers[p].guest = null
+		"do":
+			if g and g.ready_:
+				host.wants(g, e)

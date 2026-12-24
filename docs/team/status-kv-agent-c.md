@@ -26,8 +26,9 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-22 3:17 | in review. **Open: the time on a phone** | `renders/K-22.webp`: rain at the fire, then the minute, then the fall. A film of 90 s with sound went to the owner | The fall itself is modest to look at. Its power comes from the Lead's landing sound |
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
-| K-26 Passers-by | in review. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
+| K-26 Passers-by | joined by the Lead. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
 | K-27 Life behind windows | not begun: left out for now, by order of the Lead (24 December) | | |
+| K-30 The last shelter | in review. **Open: the time on a phone** | `renders/K-30.webp`: before and now. A film of 32 s from real play went to the owner | The big floor looks swept: nothing is wet or trodden where people come in from the storm |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
 | K-18 Roofs and godown | in review. **Open: the time on a phone** | `renders/K-18.webp`: plank, dry corner and the lodging house's roof, before and after; the first look over the edge; tank, ladder, pipe | The dry corner is dark: nobody has lit the lantern yet. Aerials and wires don't move in the wind |
@@ -307,6 +308,10 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 | D-3036 | The draw check drops the painting: a small Vulkan layer (`tools/ci/no_paint/`, 90 lines of C, built in the run) throws the draw orders away before the software driver gets them | The check needs only what the engine counts, and the painting was most of the time. Fewer frames for each view, or the three levels side by side, were quicker too but counted differently |
 | D-3037 | The rule "the case's four are never hidden for more than 2 s" is left out of K-26 | Cases have left the game (chapter 58). It was built and cost time in every picture |
 | D-3038 | Strangers only go in at one house (62 m) and only come out of another (39 m, at the pump court) | In the other houses neighbours work right behind the door, and two people can't pass each other in one |
+| D-3039 | The last shelter stays in the godown at 78 to 96 m, as an old boat hall, 8 m high inside | The Lead's rules, gate and paths of the others are already there |
+| D-3040 | The row of lamps climbs a boat crane that leans out over the lane, instead of lying along the roof | A row along the roof is hidden by the houses for everybody in the lane. The crane stands before the sky |
+| D-3041 | The beam goes from cold to warm as the places fill | From four low roofs (N1, N2, N4, S1) a higher house hides the lamps. The beam is seen from there too |
+| D-3042 | The cart stand at 96 to 103 m is the yard: its wall is now a kerb of 35 cm, the three carts stand close together in the corner | Chapter 62 wants no hiding place there. The two hiding marks are gone, the lane still has its 52 |
 
 **Asks for the Lead (K-16):**
 - A player who cuts a meter: call `lane.lights.dim(mark.meter, 0.0)`, in a shared night from the server.
@@ -375,6 +380,22 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-30: how to use the last shelter
+
+`game/kv/world/hall/kv_boat_hall.gd` is the look and the doors, your `kv_last_hall.gd` keeps the rules and the bell.
+- `open(true)` / `open(false)`: 3 s. Heavy: half shut only after 2.2 s, then the blow, a small spring back, dust, and the bar falls. Signal `slammed`.
+- `light_up(n)`: the first n lamps burn. It also goes down again when somebody gives a place back.
+- `call_out(true)`: the beam, and the lamp over the gate.
+- `seat(i)`: 25 places, eleven near the fire, fourteen behind them.
+- Three ways in: the gate (87 m), the door to the burnt house (78 m), the door to the yard (96 m).
+- `tests/tools/kv_survive_render.tscn` makes pictures of any phase of the survival night, `tests/tools/kv_hall_film.tscn` the film.
+
+**I changed in your files:** `kv_last_hall.gd` (its look moved out), `kv_survive_night.gd` (the last camera stops at 3.9 m, because at 5.4 m it stood inside the boat; from the ninth person on they sit in a second ring), one line in `test_kv_survive_night.gd` (asks the new lamps).
+
+**Asks for the Lead (K-30):**
+- The others only know the gate. The two side doors are there for the player alone, until their paths know them.
+- `slammed` would be a good moment for a knock of the camera and a buzz.
 
 ## K-26: how to use the strangers
 ```gdscript

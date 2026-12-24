@@ -16,7 +16,8 @@ const RISERS := 17                     ## for each floor
 const GOING := 0.25
 const FLIGHT := 0.95                   ## width of a stair
 const BURNT := 0.46
-const HALL_HIGH := 4.6                 ## m, the hall in the godown
+const HALL_HIGH := 8.0                 ## m, the boat hall in the godown (K-30)
+const HALL_DOOR := [4.4, 6.8, 2.6]      ## its two side doors: from, to (metres behind the front), high
 
 ## One block. The top may lean: `dx` and `dz` are metres of height for each metre along x and z, measured from `lo`.
 ## `flat`: the bottom stays level, otherwise it leans with the top.
@@ -208,7 +209,9 @@ func _ground() -> void:
 	# south side
 	block("slipway", 0, 9, 0, 1.75, HALF, 9.6, 0.107)
 	block("behind S1", 0, 9, 0, data.foot, 9.6, SOUTH_END, s)
-	block("behind the south side", 9, top, 0, street(9), HALF, SOUTH_END, s)
+	block("behind the south side", 9, 78, 0, street(9), HALF, SOUTH_END, s)
+	block("behind the south side", 78, 96, 0, street(78), HALF + 14, SOUTH_END, s)      # the boat hall has a level floor of its own
+	block("behind the south side", 96, top, 0, street(96), HALF, SOUTH_END, s)
 	# the hill and the tram street
 	var high: float = data.foot + s * top + data.steps * data.rise
 	block("hill north", top, 120, 0, high, NORTH_END, -HALF)
@@ -233,10 +236,11 @@ func _ground() -> void:
 	block("court wall", 42.3, 52, 2, 6.4, -10.83, -10.6)
 	block("court wall", 42.3, 42.53, 2, 6.0, NORTH_END, -10.6)
 	block("chalk wall", 69, 90, 2, street(69) + 4.2, -HALF - 0.46, -HALF, s)
-	block("cart stand wall", 96, 98.3, 2, street(96) + 0.9, HALF, HALF + 0.3, s)
-	block("cart stand wall", 101, 103, 2, street(101) + 0.9, HALF, HALF + 0.3, s)
+	# the yard of the last shelter (chapter 62): light, a kerb, and the carts so close together in the corner that nobody fits between
+	block("cart stand wall", 96, 98.3, 2, street(96) + 0.35, HALF, HALF + 0.3, s)
+	block("cart stand wall", 101, 103, 2, street(101) + 0.35, HALF, HALF + 0.3, s)
 	for i in 3:
-		block("hand cart", 96.6 + i * 2.1, 97.7 + i * 2.1, street(97), street(97) + 0.95, 5.2, 7.2)
+		block("hand cart", 99.6 + i * 1.13, 100.7 + i * 1.13, street(100), street(100) + 0.95, 7.5, 9.5)
 
 
 # --- houses -------------------------------------------------------------------------------------------------------------
@@ -547,11 +551,13 @@ func _godown() -> void:
 	# Behind the gate lies a hall: the last shelter of the lane (chapter 58). Above it the store floors, closed.
 	var c := f + HALL_HIGH
 	_in(g, "godown", 78, 96, c, top, 2.2, 14)
-	_in(g, "godown", 78, 78.46, 2, c, 2.2, 14)
-	_in(g, "godown", 95.54, 96, 2, c, 2.2, 14)
+	_wall_d(g, "godown", 78, 78.46, 2, c, 2.2, 14, [[HALL_DOOR[0], HALL_DOOR[1], f, f + HALL_DOOR[2]]])      # to the burnt house
+	_wall_d(g, "godown", 95.54, 96, 2, c, 2.2, 14, [[HALL_DOOR[0], HALL_DOOR[1], f, f + HALL_DOOR[2]]])      # to the yard
 	_in(g, "godown", 78.46, 95.54, 2, c, 13.54, 14)
 	_in(g, "godown floor", 78.46, 95.54, 2, f, 2.2, 13.54)
 	_in(g, "godown floor", 85.4, 88.6, 2, f, 0, 2.2)
+	_in(g, "door step", 77.6, 78, 2, (f + street(77.6)) * 0.5, HALL_DOOR[0], HALL_DOOR[1])
+	_in(g, "door step", 95.1, 95.54, f, (f + street(96)) * 0.5, HALL_DOOR[0], HALL_DOOR[1])
 	rooms.append({"name": "godown hall", "at": Vector3(87, f, HALF + 7)})
 	_in(g, "water tank", 88, 91, top, top + 2.2, 7.6, 10)
 	_in(g, "tin cover", 88, 91, top + 2.1, top + 2.2, 10, 12.4)

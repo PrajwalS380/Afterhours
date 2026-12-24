@@ -192,6 +192,17 @@ func _shortcut(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	var here := _was.lerp(_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
+	var v := _turn(dt, here)
+	look.out_of_breath = 1.0 - body.pace.breath
+	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() else 0.0, dt * 5.0)
+	gaze_s -= dt
+	look.look_at_point = rival if rival.is_finite() else gaze if gaze_s > 0.0 else Vector3.INF
+	limbs.update(body, look, here, dt)
+	look.move(dt, here, facing, v)
+
+
+## Where the chest points. Returns how the feet go.
+func _turn(dt: float, here: Vector3) -> Vector3:
 	var v := Vector3(body.velocity.x, 0, body.velocity.z)
 	var held := limbs.facing(body)
 	if held != INF:
@@ -203,12 +214,7 @@ func _process(dt: float) -> void:
 		facing = rotate_toward(facing, atan2(rival.x - here.x, rival.z - here.z), dt * 11.0)
 	elif v.length() > 0.25:
 		facing = rotate_toward(facing, atan2(v.x, v.z), dt * 8.0)
-	look.out_of_breath = 1.0 - body.pace.breath
-	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() else 0.0, dt * 5.0)
-	gaze_s -= dt
-	look.look_at_point = rival if rival.is_finite() else gaze if gaze_s > 0.0 else Vector3.INF
-	limbs.update(body, look, here, dt)
-	look.move(dt, here, facing, v)
+	return v
 
 
 func _ground(p: Vector3) -> Dictionary:
