@@ -19,6 +19,7 @@ const KINDS := {
 const HEARD := 95.0                       ## m
 const MOST_HOLES := 40
 
+var _lit: Array[Dictionary] = []          ## flashes that still burn
 static var _shapes := {}
 static var _bank := {}
 
@@ -71,7 +72,7 @@ static func scatter(way: Vector3, degrees: float, rng: RandomNumberGenerator) ->
 
 ## Everything one sees and hears of it.
 func fire(kind: String, muzzle: Vector3, way: Vector3, hit: Dictionary, eye: Vector3) -> void:
-	_flash(muzzle, way)
+	_flash(muzzle, way, KINDS[kind].loud)
 	_say("shot", muzzle, 26.0, 6.0 + 2.0 * float(KINDS[kind].loud), KINDS[kind].pitch)
 	if hit.far > 4.0:
 		_streak(muzzle, hit.at)
@@ -120,26 +121,36 @@ func _say(what: String, at: Vector3, size: float, db: float, pitch := 1.0) -> vo
 	v.play()
 
 
-func _flash(at: Vector3, way: Vector3) -> void:
+## A flash is out after 0.05 s, but never before two pictures have shown it: a slow phone sees it too.
+func _process(dt: float) -> void:
+	for f: Dictionary in _lit.duplicate():
+		f.s += dt
+		f.seen += 1
+		if f.seen <= 2 or f.s < 0.05:
+			continue
+		f.flame.visible = false
+		f.light.light_energy = f.full * clampf(1.0 - (f.s - 0.05) / 0.09, 0.0, 1.0)
+		if f.light.light_energy <= 0.0:
+			f.flame.queue_free()
+			f.light.queue_free()
+			_lit.erase(f)
+
+
+func _flash(at: Vector3, way: Vector3, loud := 1.0) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.72, 0.38)
-	l.light_energy = 11.0
-	l.omni_range = 13.0
+	l.light_energy = 16.0 * loud
+	l.omni_range = 13.0 + 3.0 * loud
 	l.omni_attenuation = 1.4
 	l.shadow_enabled = false
 	add_child(l)
 	l.global_position = at + way * 0.15
 	var f := MeshInstance3D.new()
 	f.mesh = _flame()
-	f.material_override = _glow()
 	add_child(f)
-	f.global_transform = Transform3D(_along(way).rotated(way, randf() * TAU).scaled(Vector3.ONE * randf_range(0.85, 1.15)), at)
-	var t := create_tween()
-	t.tween_interval(0.045)
-	t.tween_callback(f.queue_free)
-	t.tween_property(l, "light_energy", 0.0, 0.07)
-	t.tween_callback(l.queue_free)
-	var smoke := _puff(9, 1.3, Color(0.62, 0.62, 0.60, 0.20), 0.09, 0.42)
+	f.global_transform = Transform3D(_along(way).rotated(way, randf() * TAU).scaled(Vector3.ONE * randf_range(0.95, 1.2) * sqrt(loud)), at)
+	_lit.append({"light": l, "flame": f, "full": l.light_energy, "s": 0.0, "seen": 0})
+	var smoke := _puff(int(9 * loud), 1.3, Color(0.62, 0.62, 0.60, 0.20), 0.09, 0.42)
 	smoke.direction = way
 	smoke.spread = 12.0
 	smoke.initial_velocity_min = 0.5
@@ -276,33 +287,63 @@ static func _puff(n: int, life: float, c: Color, from: float, to: float) -> CPUP
 	return p
 
 
-static func _glow() -> Material:
-	if not _shapes.has("glow"):
+## Light that adds itself to what is behind it, soft at every edge.
+static func _glow(shape: String) -> Material:
+	var key := "glow_" + shape
+	if not _shapes.has(key):
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.vertex_color_use_as_albedo = true
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_shapes.glow = m
-	return _shapes.glow
+		m.albedo_texture = _fire(shape)
+		m.albedo_color = Color(1.8, 1.8, 1.8)
+		_shapes[key] = m
+	return _shapes[key]
 
 
-## Hot gas: a long tongue forward and four short ones to the sides, white inside, nothing at the ends.
+## Burning gas, painted by numbers: "star" as one sees it from behind, "tongue" from the side (up = forward).
+static func _fire(shape: String) -> Texture2D:
+	var n := 96
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 17
+	noise.frequency = 0.045
+	for y in n:
+		for x in n:
+			var p := Vector2(x + 0.5, y + 0.5) / n * 2.0 - Vector2.ONE
+			var ragged := noise.get_noise_2d(x * 2.0, y * 2.0)
+			var k := 0.0
+			if shape == "star":
+				var a := p.angle()
+				var far := 0.42 + 0.20 * pow(absf(cos(a * 2.5 + 0.4)), 5.0) + 0.13 * pow(absf(cos(a * 1.5 - 0.9)), 8.0) + 0.16 * ragged
+				k = clampf(1.0 - p.length() / far, 0.0, 1.0)
+			else:
+				var up := (1.0 - p.y) * 0.5          # 0 at the muzzle
+				var wide := 0.52 * sin(PI * pow(clampf(up, 0.0, 1.0), 0.55)) * (1.0 + 0.5 * ragged) + 0.02
+				k = clampf(1.0 - absf(p.x) / wide, 0.0, 1.0) * smoothstep(1.0, 0.45, up + 0.25 * ragged) * smoothstep(0.0, 0.05, up)
+			k = k * k * (3.0 - 2.0 * k)
+			var c := Color(1.0, 0.34, 0.08).lerp(Color(1.0, 0.74, 0.34), smoothstep(0.1, 0.5, k)).lerp(Color(1.0, 0.97, 0.88), smoothstep(0.45, 0.9, k))
+			c.a = smoothstep(0.0, 0.55, k)
+			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
+
+
+## Two tongues through each other, along +y, and the star that stands across them.
 static func _flame() -> ArrayMesh:
 	if not _shapes.has("flame"):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for t: Array in [[Vector3(0, 1, 0), 0.24, 0.034], [Vector3(0.8, 0.6, 0), 0.11, 0.018], [Vector3(-0.8, 0.6, 0), 0.10, 0.018], [Vector3(0, 0.6, 0.8), 0.12, 0.018], [Vector3(0, 0.6, -0.8), 0.09, 0.016]]:
-			var way: Vector3 = t[0].normalized()
-			var side := way.cross(Vector3(0.3, 0.1, 0.9)).normalized()
-			for turn in 3:
-				var s := side.rotated(way, PI * turn / 3.0) * float(t[2])
-				var m := way * float(t[1]) * 0.35
-				for p: Array in [[Vector3.ZERO, 1.0], [m + s, 0.35], [way * float(t[1]), 0.0], [Vector3.ZERO, 1.0], [way * float(t[1]), 0.0], [m - s, 0.35]]:
-					st.set_color(Color(1.0, 0.55 + 0.4 * p[1], 0.2 + 0.7 * p[1], p[1]))
-					st.add_vertex(p[0])
-		_shapes.flame = st.commit()
+		var m := ArrayMesh.new()
+		for s: String in ["tongue", "star"]:
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var sheets := [[Vector3(0.10, 0, 0), Vector3(0, 0.17, 0), Vector3(0, 0.165, 0)], [Vector3(0, 0, 0.10), Vector3(0, 0.17, 0), Vector3(0, 0.165, 0)]] if s == "tongue" else [[Vector3(0.21, 0, 0), Vector3(0, 0, 0.21), Vector3(0, 0.05, 0)]]
+			for q: Array in sheets:
+				for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+					st.set_uv(Vector2(0.5 + 0.5 * c.x, 0.5 - 0.5 * c.y))
+					st.add_vertex(q[2] + q[0] * c.x + q[1] * c.y)
+			st.set_material(_glow(s))
+			st.commit(m)
+		_shapes.flame = m
 	return _shapes.flame
 
 
@@ -595,6 +636,7 @@ static func bolt(wait: float) -> float:
 # ---------------------------------------------------------------- how they sound
 
 static func warm() -> void:
+	_flame()
 	for w: String in ["shot", "chip", "past", "click", "open", "round", "shut"]:
 		sound(w)
 

@@ -465,6 +465,16 @@ func _threaten(dt: float) -> void:
 			others[whom].hands = maxf(others[whom].hands, 1.5)      # as long as it points
 
 
+## How much room two people keep: more beside a raised gun, and hands that are up go back a step.
+func _room(a: String, b: String) -> float:
+	if a != "me" and b != "me":
+		return 0.58
+	var o: KvSurvivor = others[b if a == "me" else a]
+	if o.hands > 0.0:
+		return 1.45
+	return 1.10 if fists.gun != null and fists.gun.up > 0.5 else 0.70
+
+
 ## Nobody stands in anybody: who is too near gets shoved a little.
 func _elbows() -> void:
 	var all := everybody()
@@ -472,14 +482,15 @@ func _elbows() -> void:
 		for j in range(i + 1, all.size()):
 			var d: Vector3 = (all[i][1] - all[j][1]) * Vector3(1, 0, 1)
 			var gap := d.length()
-			if gap > 0.58 or absf(all[i][1].y - all[j][1].y) > 1.0:
+			var room := _room(all[i][0], all[j][0])
+			if gap > room or absf(all[i][1].y - all[j][1].y) > 1.0:
 				continue
 			var way := d / gap if gap > 0.01 else Vector3.RIGHT
-			var much := (0.58 - gap) * 7.0
+			var much := minf((room - gap) * 7.0, 1.6)
 			for k: Array in [[all[i][0], way], [all[j][0], -way]]:
 				var b: PlayerBody = walker.body if k[0] == "me" else others[k[0]].body
 				if not b.is_climbing():
-					b.velocity += (k[1] as Vector3) * much * (0.35 if k[0] == "me" else 1.0)
+					b.velocity += (k[1] as Vector3) * much * ((0.35 if room < 0.6 else 0.0) if k[0] == "me" else 1.0)
 
 
 func _shot(who: String, hurt: float, way: Vector3, hit: Dictionary, by: String) -> void:
@@ -531,9 +542,12 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 
 ## A lid comes off, or a shot falls. Everybody within some lanes hears it, and some of them come to look.
 func _heard(at: Vector3, by: String) -> void:
-	for o: KvSurvivor in others.values():
-		if o.id != by and o.at().distance_to(at) < KvCrates.HEARD:
-			o.hears(at)
+	var all := others.values().filter(func(o: KvSurvivor) -> bool: return o.id != by and o.at().distance_to(at) < KvCrates.HEARD)
+	all.sort_custom(func(a: KvSurvivor, b: KvSurvivor) -> bool: return a.at().distance_squared_to(at) < b.at().distance_squared_to(at))
+	var come := 0
+	for o: KvSurvivor in all:
+		if o.hears(at, come < KvCrates.COME):
+			come += 1
 
 
 ## Your hands while they work: one knee on the ground, both hands at the lid or at your own arm.

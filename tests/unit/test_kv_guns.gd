@@ -119,3 +119,17 @@ func test_sounds_are_there() -> void:
 		for i in range(0, d.size(), 2):
 			most = maxi(most, absi(d.decode_s16(i)))
 		assert_true(most > 4000 and most <= 32000, "%s %d" % [w, most])
+
+
+## A flash is still there after one very long picture.
+func test_a_slow_phone_sees_the_flash() -> void:
+	var g := KvGuns.new()
+	add_child(g)
+	g.set_process(false)
+	g._flash(Vector3.ZERO, Vector3.FORWARD, 1.0)
+	g._process(0.2)
+	assert_true(g._lit.size() == 1 and g._lit[0].flame.visible, "one long picture must not put it out")
+	for i in 4:
+		g._process(0.2)
+	assert_eq(g._lit.size(), 0)
+	g.queue_free()
