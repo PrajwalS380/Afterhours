@@ -1,12 +1,14 @@
 extends Node
 ## Draw-call budget per quality tier (GFX-005 AC3). Builds the Harbour on each tier, stands at every sector's
 ## street view (and each date spot, DATE-006) and counts what the phone would draw; fails if any view goes over `Graphics.PROFILES[tier].draw_calls`.
-## Needs a real renderer (not --headless):
-##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 320x180 \
+## Needs a real renderer (not --headless): tools/ci/draw_calls.sh, or by hand
+##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 320x180 --fixed-fps 30 \
 ##     res://tests/tools/draw_call_check.tscn [-- --tier low|medium|high] [--places] [--no-occlusion]
+## Six frames for each view: what is hidden depends on the frames before, so fewer frames count something else (K-28).
 ## Prints DRAW CALLS <tier> <sector> <count> per view and DRAW CALL CHECK PASS/FAIL.
 
 const Cmdline := preload("res://game/core/cmdline.gd")
+const WheelRide := preload("res://game/scenes/dates/wheel_ride.gd")
 const SectorRenders := preload("res://tests/tools/sector_renders.gd")
 ## Views down the roads between the shop-house rows (D-1280): [eye, look at].
 const ROAD_VIEWS := {
@@ -94,6 +96,9 @@ func _ready() -> void:
 			var place := Node3D.new()
 			add_child(place)
 			DateSpots.build(place, spot)
+			for ride in place.find_children("*", "Node3D", true, false):
+				if ride.get_script() == WheelRide:   # it turns by the time of day: every check would see another place
+					ride.clock = func() -> float: return 100.0
 			var eye := Camera3D.new()
 			eye.fov = 70.0
 			eye.far = 900.0
