@@ -13,6 +13,7 @@ const DEEP_S := 3.4
 const STIRS_S := 1.3
 const TAKES_S := 1.6
 const LEAVES_S := 5.0
+const FRIENDS_S := 4.5                   ## then somebody whistles (KvChase)
 const RATE := 22050
 
 static var _bank := {}
@@ -22,6 +23,7 @@ var state := ""                          ## "", comes, nods, sleeps, awake, leav
 var who := ""
 var taken := false
 var done := false                        ## tonight
+var _called := false                     ## his two friends are
 var _t := 0.0
 var _paper := MeshInstance3D.new()
 var _voice := AudioStreamPlayer3D.new()
@@ -52,6 +54,7 @@ func new_night() -> void:
 	_go()
 	done = false
 	taken = false
+	_called = false
 
 
 func deep() -> bool:
@@ -81,6 +84,10 @@ func _process(dt: float) -> void:
 	if night.moment.on:
 		return
 	_t += dt
+	if not _called and state != "leaves" and (taken or who != night.case.carrier):      # however you got it
+		_called = true
+		if night.chase.soon < 0.0:
+			night.chase.soon = FRIENDS_S
 	var r: KvResident = night.folk.people[who]
 	var b: KvBody = night.folk.bodies.get(who)
 	var f := night.fire

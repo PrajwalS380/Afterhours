@@ -23,6 +23,7 @@ var awake := ["farid"]
 var hands_up := {}                       ## id → true: somebody aims at them
 var face := {}                           ## id → yaw: who sits somewhere on purpose
 var bodies := {}                         ## id → KvBody
+var look := {}                           ## id → place: what somebody looks at on purpose
 var elsewhere := {}                      ## id → KvRunner: not in the timetable just now
 var _at := {}                            ## id → where the body is
 var _yaw := {}
@@ -121,7 +122,7 @@ func _move(id: String, dt: float, player: Vector3, wet: float) -> void:
 	now.y = lerpf(was.y, _y(now, was.y), 1.0 - exp(-12.0 * dt))
 	_at[id] = now
 	var far := now.distance_to(player)
-	b.look_at_point = player + Vector3.UP * 1.6 if far < 4.0 and not still else Vector3.INF
+	b.look_at_point = look[id] if look.has(id) else player + Vector3.UP * 1.6 if far < 4.0 and not still else Vector3.INF
 	if far < 2.5 and not _met.has(id):
 		_met[id] = true
 		met.emit(id)

@@ -33,7 +33,7 @@ jobs:
   build:
     name: Test, build APK, server + stack
     runs-on: ubuntu-24.04
-    timeout-minutes: 65   # tests + gradle APK + server stack; a slow runner reached 50 (2026-12-23)
+    timeout-minutes: 90   # tests + gradle APK + server stack; build 424 was good and still cut off at 65 (2026-12-23)
     steps:
       - uses: actions/checkout@v6
 
@@ -93,11 +93,8 @@ jobs:
       - name: Compile every script (catches errors in scripts no scene loads yet)
         run: godot --headless --path . --script res://tests/tools/compile_all.gd 2>&1 | tee compile.log; grep -q "0 failed" compile.log
 
-      - name: Unit tests
-        run: |
-          set -o pipefail
-          godot --headless --fixed-fps 30 --path . res://tests/test_runner.tscn 2>&1 | tee tests.log
-          tools/ci/check_log.sh tests.log
+      - name: Unit tests (in two halves at the same time)
+        run: tools/ci/unit_tests.sh 2
 
       - name: Boot smoke test (runs the real first screen for 120 frames)
         run: |

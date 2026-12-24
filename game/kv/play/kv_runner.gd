@@ -11,6 +11,7 @@ var who := ""
 var ways: KvWays
 var trail: Array = []                    ## shared with KvChase, it only grows
 var next := 0
+var first: Array = []                    ## places before the trail begins, when they come from elsewhere
 var body: PlayerBody
 var look: KvBody
 var limbs := KvLimbs.new()
@@ -89,15 +90,19 @@ func _think(c: InputCommand, dt: float) -> void:
 		_best = INF
 		_stuck = 0.0
 		return
-	_shortcut(dt)
+	if first.is_empty():
+		_shortcut(dt)
 	if next >= trail.size():
 		return
-	var t: Dictionary = trail[next]
+	var t: Dictionary = trail[next] if first.is_empty() else {"p": first[0], "yaw": 0.0, "do": ""}
 	var gap: Vector3 = (t.p - me) * Vector3(1, 0, 1)
 	var far := gap.length()
 	if t.do == "" and far < REACHED:
-		_sure = next
-		next += 1
+		if first.is_empty():
+			_sure = next
+			next += 1
+		else:
+			first.pop_front()
 		_best = INF
 		_stuck = 0.0
 		return
