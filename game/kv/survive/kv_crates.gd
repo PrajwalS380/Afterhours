@@ -8,6 +8,8 @@ extends Node3D
 const FOR_EACH := 0.26                    ## crates for each person
 const OPEN_S := 2.2                       ## s of work on the lid
 const HEARD := 38.0                       ## m
+const LARGE_TAKES := 1.4                 ## × OPEN_S: a large one is a decision
+const LARGE_HEARD := 1.3                 ## × HEARD
 const COME := 4                          ## at most so many of them come to look
 const HEALS := 45.0
 const BANDAGE_S := 2.0
@@ -176,6 +178,19 @@ func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
 	return d
 
 
+## s of work on this lid.
+static func takes(d: Dictionary) -> float:
+	return OPEN_S * (LARGE_TAKES if d.kind == KvCrateShapes.LARGE else 1.0)
+
+
+## How far the lid is heard that came off here.
+func heard(at: Vector3) -> float:
+	for d: Dictionary in all:
+		if d.kind == KvCrateShapes.LARGE and d.at.is_equal_approx(at):
+			return HEARD * LARGE_HEARD
+	return HEARD
+
+
 ## The crate this thing still lies in, or {}.
 func holding(at: Vector3) -> Dictionary:
 	for d: Dictionary in all:
@@ -236,7 +251,7 @@ func options(life: float) -> Array:
 	var out := []
 	for d: Dictionary in all:
 		if not d.open:
-			out.append({"id": d.id, "at": d.at, "verb": "crate", "reach": 1.9, "hold": OPEN_S, "first": 1, "piece": d})
+			out.append({"id": d.id, "at": d.at, "verb": "crate", "reach": 1.9, "hold": takes(d), "first": 1, "piece": d})
 		elif d.bandage and life < 85.0:
 			out.append({"id": "wrap/" + str(d.id), "at": d.node.global_transform * Vector3(0.20 * d.size.x / 0.78, d.size.y, -0.06), "verb": "bandage", "reach": 1.9, "hold": BANDAGE_S, "first": 1, "piece": d})
 	return out

@@ -118,6 +118,24 @@ func test_the_sea_brings_it_and_all_hear_it() -> void:
 	await _end(n)
 
 
+func test_a_large_one_is_a_decision() -> void:
+	var n := await _night(5) as KvSurviveNight
+	await _ticks(4)
+	var large: Dictionary = n.crates.all.back()
+	var other: Dictionary = n.crates.all.filter(func(d: Dictionary) -> bool: return d.kind != KvCrateShapes.LARGE)[0]
+	var hold := func(d: Dictionary) -> float: return n.crates.options(100.0).filter(func(o: Dictionary) -> bool: return o.id == d.id)[0].hold
+	assert_near(hold.call(large), hold.call(other) * 1.4, 0.001, "it takes longer")
+	assert_near(n.crates.heard(large.at), n.crates.heard(other.at) * 1.3, 0.001, "and is heard farther")
+	var o: KvSurvivor = n.others.values()[0]
+	for d: Array in [[large, 45.0, true], [other, 45.0, false], [large, 55.0, false]]:
+		o.kind = "hunter"
+		o.want = ""
+		o.foe = ""
+		o.body.global_position = d[0].at + Vector3(float(d[1]), 0, 0) * (1.0 if d[0].at.x < 50.0 else -1.0)
+		assert_eq(o.hears(d[0].at), d[2], "%d m from a crate of size %d" % [d[1], d[0].kind])
+	await _end(n)
+
+
 ## Three kinds of things, all inside the crate, in each size that has room for them.
 func test_what_is_in_them() -> void:
 	var n := await _night(5) as KvSurviveNight

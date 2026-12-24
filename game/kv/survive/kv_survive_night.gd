@@ -1124,8 +1124,9 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 
 ## A lid comes off, or a shot falls. Everybody within some lanes hears it, and some of them come to look.
 func _heard(at: Vector3, by: String) -> void:
-	mind.noise(at, KvCrates.HEARD)
-	var all := others.values().filter(func(o: KvSurvivor) -> bool: return o.id != by and o.at().distance_to(at) < KvCrates.HEARD)
+	var far := crates.heard(at)
+	mind.noise(at, far)
+	var all := others.values().filter(func(o: KvSurvivor) -> bool: return o.id != by and o.at().distance_to(at) < far)
 	all.sort_custom(func(a: KvSurvivor, b: KvSurvivor) -> bool: return a.at().distance_squared_to(at) < b.at().distance_squared_to(at))
 	var come := 0
 	for o: KvSurvivor in all:

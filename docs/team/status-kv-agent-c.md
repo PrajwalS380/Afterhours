@@ -419,10 +419,10 @@ Your `KvCrates` still says what is in them, how long a lid takes and who hears i
 | D-3060 | Three crates come from the sea in each night: one of each size. The large one lies there from the start, two come with the water | Recommended |
 | D-3061 | They lie in the lane against the north wall, where no door is. Your "never on the road" stays true for the others | Recommended |
 | D-3062 | In them: large a wool coat, a bat, a bandage; middle an oilskin, a bat, a bandage; small a knife and a bandage. No gun, so D-1811 stays as it is | Recommended |
-| D-3063 | All sizes take the same time and are heard equally far. A large one only sounds deeper | Recommended |
+| D-3063 | A large one takes 1.4 times as long and is heard 1.3 times as far (`KvCrates.takes()`, `heard()`), and sounds deeper | Decided by the Lead, 24 December |
 
 **Asks for the Lead (K-35):**
-- Shall a large crate take longer and be heard farther? It would make the choice harder. I kept your numbers.
+- A large crate takes longer now. In `game/kv/net/` two places still count `KvCrates.OPEN_S`: `kv_survive_host.gd` (would accept a large one after 1.8 s) and `kv_peer.gd` (its lid lifts a bit too early for the others). `KvCrates.takes(crate)` is the right number.
 - The crates in houses have three sizes now too. What is in them is what it was.
 - Shall the others also reach into a crate? They have it at once now, that is in `kv_survivor.gd`.
 - `KvCrates._ready` asks the night above it for the clock and for `_heard`, because I may not edit `game/kv/net/`. If you'd rather set it in `_world()`, it's three lines.
