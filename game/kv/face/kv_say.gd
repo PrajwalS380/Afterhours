@@ -37,8 +37,11 @@ func line(speaker: String, words: String, now := true, show: Array = []) -> void
 
 
 ## A clue was found, or somebody told you one.
-func clue(c: Dictionary, speaker := "") -> void:
+## `later`: s in which you see the thing itself first.
+func clue(c: Dictionary, speaker := "", later := 0.0) -> void:
 	_add([speaker, KvTongue.say(c.text), [], c], true)
+	_age = -later
+	_left += later
 
 
 func _add(what: Array, now: bool) -> void:
@@ -49,6 +52,11 @@ func _add(what: Array, now: bool) -> void:
 		_begin(what)
 	else:
 		_next.append(what)
+
+
+## What still waited for its turn has been overtaken.
+func forget() -> void:
+	_next.clear()
 
 
 static func seconds(words: String) -> float:
@@ -119,7 +127,7 @@ func _draw() -> void:
 			draw_rect(r, Color(0, 0, 0, 0.35), false, 1.0)
 		draw_string(get_theme_default_font(), Vector2(-0.030, 0.015) * h, str(papers), HORIZONTAL_ALIGNMENT_CENTER, 0.060 * h, int(0.040 * h), KvWall.INK)
 		draw_set_transform(Vector2.ZERO)
-	if text == "":
+	if text == "" or _age < 0.0:
 		return
 	var a := minf(_age / 0.2, 1.0) * minf(_left / 0.35, 1.0)
 	if not held.is_empty():

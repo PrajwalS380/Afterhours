@@ -52,7 +52,7 @@ func play(person: String, end: Callable) -> void:
 	over.connect(end, CONNECT_ONE_SHOT)
 	night.walker.screen.enabled = false
 	night.walker.screen.visible = false
-	night.walker.look.visible = false
+	night.walker.unseen = true
 	start(c.past if c.past in ["promise", "alone"] else "alone", str(c._watch.get("does", "wax")), hand, board)
 	_ring.visible = false
 	for n: Node3D in _things.get_children():      # the candle on the lens's side
@@ -121,6 +121,7 @@ func finish() -> void:
 	_cam.clear_current(false)
 	var w := night.walker
 	w.eye.make_current()
+	w.unseen = false
 	w.look.visible = true
 	w.screen.enabled = true
 	w.screen.visible = true

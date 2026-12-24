@@ -145,13 +145,18 @@ func options() -> Array:
 		return []
 	var out: Array = folk.options()
 	var me := walker.body.global_position + Vector3.UP
+	var first := not (book.has_clue("c0") and (seen_past or past == "")) and book.state == "open" and _in_room(walker.body.global_position)      # the board comes first: the rest speaks of it
 	for id: String in where:
+		if first and id != "c0":
+			continue
 		if me.distance_to(where[id]) < 2.6 and _open_way(me, where[id]):
 			out.append({"id": "clue/" + id, "at": where[id], "verb": "search", "hold": 0.8})
 	if book.has_clue("c0") and book.state == "open":
 		var board := KvPlaces.at(KvPlaces.ROOM, "c0", lane)
 		if me.distance_to(board) < 2.6 and _open_way(me, board):
 			out.append({"id": "watch", "at": board, "verb": "watch", "hold": 0.6})
+	if first:
+		return out
 	for m in lane.marks.near(me, 2.4, "spot"):
 		if looked.has(m.data.id) or not _open_way(me, m.at.origin):
 			continue
@@ -166,6 +171,11 @@ func options() -> Array:
 			if not looked.has(id) and me.distance_to(at) < 2.6 and _open_way(me, at):
 				out.append({"id": id, "at": at, "verb": "search", "hold": 0.8})
 	return out
+
+
+## Beside the board, on its floor.
+func _in_room(p: Vector3) -> bool:
+	return lane.room != null and lane.room.holds(p)
 
 
 ## Not through walls. The last 40 cm may be inside something: that's what hiding places are.
@@ -214,6 +224,7 @@ func _do(o: Dictionary) -> void:
 				if c.has("watch"):
 					_watch.merge({"clue": c, "does": c.watch.does, "hand": c.watch.hand})
 			away = true
+			say.forget()
 			watch_held.emit(past, _watch.get("does", "wax"), _watch.get("hand", ""), KvPlaces.at(KvPlaces.ROOM, "c0", lane))
 
 
@@ -241,6 +252,9 @@ func find(clue_id: String, from := "") -> void:
 
 func _got(c: Dictionary, from := "") -> void:
 	var clue_id: String = c.id
+	var seen_it := where.has(clue_id) and walker.body.global_position.distance_to(where[clue_id]) < 3.0
+	if seen_it:
+		walker.glance(where[clue_id])
 	where.erase(clue_id)
 	told_by.erase(clue_id)
 	if carried == clue_id:
@@ -249,7 +263,7 @@ func _got(c: Dictionary, from := "") -> void:
 	book.add_clue(c)
 	_show_board()
 	say.set_papers(book.clues.size())
-	say.clue(c, from)
+	say.clue(c, from, (1.5 if clue_id == "c0" else 0.6) if seen_it else 0.0)
 	if clue_id == "c0":
 		say.line("Meera", tr("Four people. One of them did it."), false, book.suspects.map(func(s: Dictionary) -> String: return "face/" + str(s.id)))
 		say.line("Meera", tr("The watch. Hold it."), false, ["watch"])

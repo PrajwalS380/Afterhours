@@ -5,6 +5,7 @@ extends Node3D
 
 const PlayerScene := preload("res://game/actors/player.tscn")
 const FEET_LAYER := 5                    ## real steps and kerbs, for feet only. The body slides on a smooth ramp below them
+const TOO_CLOSE := 0.62                  ## m: nearer than this your own head would fill the picture
 const LOOK := 0.0042                     ## rad for each pixel at 720 high
 
 signal commanded(c: InputCommand)       ## this was done just now (KvLink sends it)
@@ -38,6 +39,9 @@ var stumbling := 0.0                     ## s: a foot slipped, the hands hold on
 var _slip := Vector3.ZERO                ## what the eye still has to catch up with after the server moved you
 var _place := {"roof": 0.0, "walls": 0.0}
 var _needs_in := 0.0
+var unseen := false                      ## a film shows somebody else
+var _to := Vector3.INF                   ## what the head turns to by itself
+var _to_s := 0.0
 
 
 func _ready() -> void:
@@ -129,6 +133,7 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	var turn := screen.take_look() * LOOK * 720.0 / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+	_glance(dt, turn)
 	eye.yaw = wrapf(eye.yaw - turn.x, -PI, PI)
 	eye.pitch = clampf(eye.pitch - turn.y, -1.25, 1.1)
 	var at := _was.lerp(_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)) + _slip
@@ -142,7 +147,7 @@ func _process(dt: float) -> void:
 		speed = 0.0
 	elif rest:
 		pass
-	elif eye.first_person or body.current_weapon() != null:
+	elif eye.first_person or eye.indoors or body.current_weapon() != null:
 		facing = eye.yaw + PI
 	elif speed > 0.25:                       # people turn into the way they go
 		facing = rotate_toward(facing, atan2(v.x, v.z), dt * lerpf(5.0, 9.0, clampf(speed / 3.0, 0.0, 1.0)))
@@ -156,6 +161,26 @@ func _process(dt: float) -> void:
 	# Looking down, the neck bends and the eyes come forward over the chest.
 	var down := clampf(-eye.pitch, 0.0, 1.25)
 	eye.follow(at, look.bone_at("head") + Basis(Vector3.UP, facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down), maxf(look.crouch, 1.4 * look.sit), 1.0 - body.pace.breath, dt, [body.get_rid()])
+	look.from_eyes = eye.own() and eye.current
+	look.visible = not unseen and (eye.own() or eye.global_position.distance_to(look.bone_at("head")) > TOO_CLOSE)
+
+
+## The head turns to something softly. A finger that looks elsewhere wins at once.
+func glance(at: Vector3, seconds := 0.7) -> void:
+	_to = at
+	_to_s = seconds
+
+
+func _glance(dt: float, finger: Vector2) -> void:
+	if _to_s <= 0.0:
+		return
+	_to_s = 0.0 if finger.length() > 0.004 else _to_s - dt
+	var d := _to - eye.global_position
+	if d.length() < 0.2:
+		return
+	var k := 1.0 - exp(-7.0 * dt)
+	eye.yaw = lerp_angle(eye.yaw, atan2(-d.x, -d.z), k)
+	eye.pitch = lerpf(eye.pitch, clampf(asin(d.normalized().y), -1.1, 1.0), k)
 
 
 ## The button did it: the next command jumps or climbs.

@@ -1,0 +1,73 @@
+{
+ "runs": [
+  {
+   "id": "001",
+   "title": "Run 1: the first minute",
+   "when": "24 December 2026",
+   "version": "Newest work, will be in the next build",
+   "film": "run-001.mp4",
+   "poster": "run-001.jpg",
+   "finds": [
+    {
+     "what": "The screen stayed black for the first seconds",
+     "did": "The ringing phone gives light from the first second, also for people who play without sound.",
+     "state": "fixed",
+     "at": 1.5
+    },
+    {
+     "what": "The screen went black again for three seconds after the lightning",
+     "did": "The thunder comes sooner and you open your eyes after about one second. This video was filmed before that repair, so it still shows the long dark.",
+     "state": "fixed",
+     "at": 7.4
+    },
+    {
+     "what": "After waking, a wooden post covered half the screen",
+     "did": "In small rooms you now look through the player's own eyes. Outside the camera goes back behind the shoulder.",
+     "state": "fixed",
+     "at": 12
+    },
+    {
+     "what": "Your own face filled the picture beside a wall",
+     "did": "Your own head is no longer drawn when you look through your own eyes. You see your coat and shoes.",
+     "state": "fixed",
+     "at": 16
+    },
+    {
+     "what": "The camera looked through the wall into the next room",
+     "did": "The eyes now stay on your side of the wall.",
+     "state": "fixed",
+     "at": 16
+    },
+    {
+     "what": "A clue about the floorboard could be found in the wardrobe first",
+     "did": "The loose board comes first, then the watch, then everything else in the room.",
+     "state": "fixed",
+     "at": 18
+    },
+    {
+     "what": "The clue card covered the hole at the moment it opened",
+     "did": "You see the board turn over first. The card comes a moment later, and your eyes turn to what you found.",
+     "state": "fixed",
+     "at": 20
+    },
+    {
+     "what": "Meera said “the watch”, but the button searched something else",
+     "did": "The button now offers the watch until you have held it.",
+     "state": "fixed",
+     "at": 24
+    }
+   ]
+  }
+ ],
+ "next": [
+  "The window, the ledge and the roof",
+  "The fire, the tea and the sleeping man",
+  "The chase, won and lost",
+  "The papers on the wall, the right name and three wrong names",
+  "The way home and the bed",
+  "A phone call in the middle, no internet, closing the app halfway",
+  "Players who do nothing, press everything or walk away",
+  "Small phones and big phones",
+  "Heat, battery and smoothness: these need a real phone"
+ ]
+}

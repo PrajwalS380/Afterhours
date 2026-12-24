@@ -166,7 +166,7 @@ func _hold(dt: float, phone: KvTelephone) -> void:
 		her.phone = move_toward(her.phone, 1.0 if talks else 0.0, dt * 2.0)
 	_holder = mine if mine.phone > 0.5 else her if her and her.phone > 0.5 else null
 	phone.lift(_holder != null)
-	_handset.visible = _holder != null and not (_holder == mine and night.walker.eye.first_person)
+	_handset.visible = _holder != null and not (_holder == mine and night.walker.eye.own())
 	if _holder:
 		_handset.global_transform = _holder.at_ear()
 

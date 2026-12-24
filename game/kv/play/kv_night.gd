@@ -268,6 +268,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
+	walker.eye.indoors = home.is_on() or doorway.in_room()
 	offers.on = corner.sitting == "" and not fire.sitting and chase.state == "" and not edge.on and not wake.is_on() and not doorway.on and not escape.is_on() and not home.is_on() and not shut.on
 	var place := walker.surroundings()
 	sound.roof = place.roof

@@ -301,8 +301,13 @@ jobs:
 
       - name: A shared Kaalvansh night, 20 people, good and bad mobile network (D-1736)
         run: |
+          tools/ci/kv_first_night.sh > first_night.log 2>&1 &
+          first=$!
           tools/ci/kv_night_smoke.sh 25 17
           tools/ci/kv_night_smoke.sh 25 17 --net-latency 75 --net-jitter 10 --net-loss 0.02
+          wait $first && ok=0 || ok=1        # a scripted player walks the whole first night meanwhile (D-1782)
+          cat first_night.log
+          exit $ok
 
       - name: Online driving on a bad mobile network (2 phones walk to a vehicle, get in, drive; 150 ms, 2 % loss; SYS-W12 AC1)
         run: tools/ci/net_drive_smoke.sh 45 --net-latency 75 --net-jitter 10 --net-loss 0.02

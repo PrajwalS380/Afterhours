@@ -5015,6 +5015,9 @@ msgstr ""
 msgid "Say it"
 msgstr ""
 
+msgid "Say something. Or don't. Just stay."
+msgstr "कुछ बोलो। या मत बोलो। बस रहो।"
+
 msgid "Scams to watch for"
 msgstr ""
 
