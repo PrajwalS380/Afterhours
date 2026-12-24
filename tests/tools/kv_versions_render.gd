@@ -65,7 +65,7 @@ func _ready() -> void:
 					if n.get_slice("_", 0) in ["house", "plain", "middle", "far"]:
 						h.parts[n].visible = n.get_slice("_", 0) == kind
 						if n != "house":
-							KvHouse._fade(h.parts[n], 1.0)
+							h._fade(h.parts[n], 1.0)
 				await get_tree().process_frame
 				RenderingServer.force_draw()
 				get_viewport().get_texture().get_image().save_png("%s/%s_%d_%s.png" % [dir, id, far, kind])

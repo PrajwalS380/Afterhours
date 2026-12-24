@@ -716,7 +716,7 @@ func _lights() -> void:
 
 
 ## Tongues of fire over the drum's edge, and sparks. The shader is the one of Farid's fire.
-static func _fire_mesh() -> ArrayMesh:
+static func _fire_mesh(big := 1.0) -> ArrayMesh:
 	var b := KvBuild.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 17
@@ -726,7 +726,7 @@ static func _fire_mesh() -> ArrayMesh:
 	for f: Array in list:
 		b.uv2 = Vector2(f[4], rng.randf())
 		for j: Vector2 in [Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1)]:
-			b.corner(Vector3(f[0], 0, f[1]), Vector3.UP, Color(f[2], f[3], 0.0), j)
+			b.corner(Vector3(f[0], 0, f[1]) * big, Vector3.UP, Color(f[2] * big, f[3] * big, 0.0), j)
 	var m := b.mesh()
 	m.custom_aabb = AABB(Vector3(-0.8, -0.1, -0.8), Vector3(1.6, 2.8, 1.6))
 	return m

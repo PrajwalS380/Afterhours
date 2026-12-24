@@ -167,7 +167,7 @@ func _world() -> void:
 	patter.sound = sound
 	patter.walker = walker
 	add_child(patter)
-	shelters.setup(lane.plan, rules)
+	shelters.setup(lane.plan, rules, lane)
 	add_child(shelters)
 	clothes.plan = lane.plan
 	clothes.seed_ = seed_

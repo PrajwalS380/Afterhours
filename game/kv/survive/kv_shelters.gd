@@ -24,6 +24,7 @@ static var _bank := {}
 
 var plan: KvLanePlan
 var rules: KvSurvive
+var ruins := KvRuins.new()                ## how each one breaks (K-29)
 var here := {}                           ## id → {node, light, glow, drip, dust, at, lit, shake}
 var _voice := {}
 var _t := 0.0
@@ -57,8 +58,11 @@ static func world(p: Vector2, plan_: KvLanePlan) -> Vector3:
 	return Vector3(p.x, plan_.level(p.x, -p.y), -p.y)
 
 
-func setup(plan_: KvLanePlan, rules_: KvSurvive) -> void:
+func setup(plan_: KvLanePlan, rules_: KvSurvive, lane: KvLane = null) -> void:
 	plan = plan_
+	add_child(ruins)
+	if lane:
+		ruins.setup(lane)
 	rules = rules_
 	rules.sign_of.connect(_sign)
 	rules.failed.connect(_fall)
@@ -135,7 +139,7 @@ static func _rain(n: int, wide: float, life: float) -> CPUParticles3D:
 	c.initial_velocity_max = 0.8
 	c.gravity = Vector3(0, -9.0, 0)
 	var q := QuadMesh.new()
-	q.size = Vector2(0.012, 0.16)
+	q.size = Vector2(0.006, 0.13)
 	c.mesh = q
 	var m := StandardMaterial3D.new()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -148,6 +152,7 @@ static func _rain(n: int, wide: float, life: float) -> CPUParticles3D:
 
 func look_from(eye: Vector3) -> void:
 	_eye = eye
+	ruins.look_from(eye)
 
 
 func stands(id: String) -> bool:
@@ -175,6 +180,12 @@ func _sign(id: String, nth: int) -> void:
 	if h.is_empty():
 		return
 	h.stage = nth
+	var kind := ruins.kind(id) if ruins.all.has(id) else ""
+	if kind != "":                            # it shows and sounds by itself. The lantern swings in all of them
+		ruins.sign_(id, nth)
+		h.shake = [0.0, 0.15, 0.5, 1.0][nth]
+		h.drip.emitting = kind in ["tin", "beam"]
+		return
 	match nth:
 		1:
 			h.drip.emitting = true
@@ -196,11 +207,20 @@ func _fall(id: String) -> void:
 	h.stage = 4
 	h.shake = 0.0
 	h.dust.emitting = false
+	var kind := ruins.kind(id) if ruins.all.has(id) else ""
+	if kind in ["wall", "door", "stove"]:     # its roof is still there
+		h.drip.emitting = false
+		ruins.fall(id)
+		broke.emit(id)
+		return
 	h.drip.amount = 110
 	h.drip.emission_box_extents = Vector3(1.9, 0.02, 1.1)
 	h.drip.emitting = true
-	_say(id, "crash", 6.0)
-	_debris(h.at)
+	if kind != "":
+		ruins.fall(id)
+	else:
+		_say(id, "crash", 6.0)
+		_debris(h.at)
 	broke.emit(id)
 
 
@@ -258,7 +278,7 @@ func _process(dt: float) -> void:
 		h.light.light_energy = 1.5 * k
 		h.glow.visible = k > 0.05
 		h.lantern.rotation.z = 0.35 * wave
-		if h.stage in [2, 3] and not _voice[near[i][1]].playing and fposmod(_t, 3.0) < dt:
+		if h.stage in [2, 3] and not ruins.all.has(near[i][1]) and not _voice[near[i][1]].playing and fposmod(_t, 3.0) < dt:
 			_say(near[i][1], "crack", -8.0 + 5.0 * h.stage)
 
 
