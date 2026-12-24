@@ -2,6 +2,13 @@
 uniform float level = 0.0;                   // metres above low tide
 uniform float wind_waves : hint_range(0.0, 1.0) = 0.5;
 
+uniform vec2 surge = vec2(-99.0, 0.0);       // the great storm (K-31): where a big wave is now, and its height. Only seen: KvFlood.wave() leaves it out
+
+float surge_at(highp vec2 xz, float deep) {
+	float d = (xz.x - surge.x + 0.35 * sin(xz.y * 1.7 + surge.x)) / 1.5;
+	return surge.y * exp(-d * d * (d > 0.0 ? 5.0 : 0.6)) * smoothstep(0.02, 0.25, deep);      // steep in front, long behind
+}
+
 // Three waves that run up the lane from the harbour. Never higher than 6 cm; where it's shallow they die.
 vec3 wave_at(highp vec2 xz, float deep) {    // height, slope in x, slope in z
 	float tall = 0.06 * wind_waves * smoothstep(0.02, 0.45, deep);

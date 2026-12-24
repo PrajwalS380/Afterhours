@@ -13,7 +13,7 @@ const START_M := [Vector2(4, 0.8), Vector2(14, -0.8), Vector2(22, 0.7), Vector2(
 ## phase → rain 0…1, wind m/s, °C, sight m, how harsh, flood m
 const SKY := {
 	"search": [0.50, 2.0, 12.0, 95.0, 3.2, 0.0], "first": [0.72, 6.0, 8.0, 70.0, 5.5, 2.8], "second": [0.88, 9.0, 6.0, 50.0, 6.5, 3.0],
-	"still": [0.88, 0.0, 6.0, 60.0, 0.0, 3.0], "storm": [1.0, 15.0, 3.0, 28.0, 9.0, 3.2], "closed": [1.0, 15.0, 3.0, 28.0, 0.0, 3.2]}
+	"still": [0.88, 0.0, 6.0, 60.0, 0.0, 3.0], "storm": [1.0, 15.0, 3.0, 25.0, 9.0, 3.2], "closed": [1.0, 15.0, 3.0, 25.0, 0.0, 3.2]}
 const SAVE := "user://kv_survive.cfg"
 
 static var level := 0                    ## 0 = where you stopped
@@ -34,6 +34,7 @@ var rain := KvRain.new()
 var wet := KvWet.new()
 var fog := KvFog.new()
 var flood := KvFlood.new()
+var storm := KvStorm.new()               ## the great storm (K-31)
 var walker := KvWalker.new()
 var sound := KvSound.new()
 var steps := KvStepSound.new()
@@ -93,7 +94,7 @@ var _hand_s := 0.0                       ## s the hands are busy with a coat
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE:
 		return
-	for n: Variant in [lane, far, rain, wet, fog, flood, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, guns, _thunder, _wind]:
+	for n: Variant in [lane, far, rain, wet, fog, flood, storm, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, guns, _thunder, _wind]:
 		if is_instance_valid(n) and n.get_parent() == null:
 			_let_go(n)
 
@@ -492,6 +493,8 @@ func _world() -> void:
 	lane.dress.rain(0.75)
 	flood.setup(lane.plan, wet, far, lane)
 	add_child(flood)
+	storm.setup(lane, rain, wet, far, flood)
+	add_child(storm)
 	add_child(folk)
 	walker.position = WAKE
 	add_child(walker)
@@ -549,6 +552,7 @@ func _world() -> void:
 	add_child(crates)                        # before the sticks: those keep away from them
 	add_child(arms)
 	add_child(clothes)
+	storm.pulls_at(clothes.hang)
 	hall.plan = lane.plan
 	hall.rules = rules
 	add_child(hall)
@@ -1291,6 +1295,7 @@ func _process(dt: float) -> void:
 	wet.weather(w)
 	fog.weather(w)
 	rain.weather(w)
+	storm.weather(w)
 	flood.weather({"wind": _now[1], "flood": _now[5]})
 	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.5 + 0.45 * _now[1])
 	KvBody.rain = 0.9 * _now[0]

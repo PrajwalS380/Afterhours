@@ -20,6 +20,7 @@ const FILM_DRY_S := 1800.0
 
 var filled := 0.0
 var film := 0.0                                  ## the `wet` of the surfaces: 0 dry, 0.35 damp, 0.75 wet, 1 water stands
+var torrent := 0.0                       ## 0 to 1: in the great storm water runs down the whole lane (KvStorm sets it)
 var running := 0.0
 var clock := 0.0
 var speed := 1.0
@@ -119,6 +120,7 @@ func _tell() -> void:
 	for m in _all:
 		m.set_shader_parameter("filled", filled)
 		m.set_shader_parameter("running", running)
+		m.set_shader_parameter("torrent", torrent)
 		m.set_shader_parameter("water_clock", clock)
 	for m: ShaderMaterial in _grounds.values():
 		m.set_shader_parameter("wet", minf(film, 0.69))        # standing water comes from the picture, not from the stone's own hollows

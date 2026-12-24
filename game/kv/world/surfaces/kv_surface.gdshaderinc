@@ -135,6 +135,13 @@ void fragment() {
 	float ragged = (f.b - 0.45) * 0.22 + (g.b - 0.5) * 0.05 + (texture(grain_tex, place.xz * 0.9).b - 0.5) * 0.10;          // water goes round the higher stones first
 	stand = up * smoothstep(0.0, 0.05, filled - lie.r * 1.275 - ragged) * smoothstep(0.02, 0.1, filled);
 	float runs = up * running * smoothstep(0.30, 0.72, lie.g + (0.5 - f.b) * 0.22);
+	float stream = 0.0;
+	vec3 torrent_ = vec3(0.0);
+	if (torrent > 0.01 && abs(place.z) < half_lane && place.x < 103.0) {
+		stream = up * torrent * smoothstep(0.75, 0.25, f.b * 0.55 + g.b * 0.35 - lie.g * 0.35);
+		torrent_ = torrent_at(place.xz) * (1.0 - smoothstep(9.0, 24.0, distance(place, CAMERA_POSITION_WORLD)));
+		runs = max(runs, stream);
+	}
 	damp = max(damp, max(stand, runs));
 	film = max(film, max(stand, runs));
 #endif
@@ -155,7 +162,9 @@ void fragment() {
 	slope *= 1.0 - 0.35 * film;             // the film fills the smallest pits
 	slope *= 1.0 - stand;
 #ifdef KV_WATER
-	slope += waves_at(place.xz, lie.ba, runs * (1.0 - stand), stand) * up;
+	slope += waves_at(place.xz, lie.ba, (runs - stream) * (1.0 - stand), stand) * up;
+	slope += vec2(torrent_.x, -torrent_.y) * max(stream, stand * torrent);
+	ALBEDO = mix(ALBEDO, vec3(0.42, 0.43, 0.40), torrent_.z * stream * 0.55);      // froth
 #endif
 	NORMAL_MAP = vec3(slope * 0.5 + 0.5, 1.0);
 	AO = mix(0.75, 1.0, smoothstep(0.0, 0.5, f.b));

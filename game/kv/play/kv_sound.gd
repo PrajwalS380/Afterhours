@@ -29,6 +29,9 @@ func _ready() -> void:
 	var world := bus(WORLD)
 	if AudioServer.get_bus_effect_count(world) == 0:
 		AudioServer.add_bus_effect(world, AudioEffectLowPassFilter.new())
+		var limit := AudioEffectHardLimiter.new()      # thunder, wave, wind and rain at once would crackle (K-31)
+		limit.ceiling_db = -2.0
+		AudioServer.add_bus_effect(world, limit)
 	_low = AudioServer.get_bus_effect(world, 0)
 	_low.cutoff_hz = 9000.0
 	_rain.stream = SoundBank.rain_loop

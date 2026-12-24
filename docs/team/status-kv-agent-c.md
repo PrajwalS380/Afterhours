@@ -31,6 +31,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-29 Shelters that fail | in review. **Open: the time on a phone** | `renders/K-29.webp`: all five kinds at the third sign, breaking, and as they stay. A film of 49 s from real play went to the owner | The broken bricks along the wall's hole sit too evenly, like a comb |
 | K-30 The last shelter | in review. **Open: the time on a phone** | `renders/K-30.webp`: before and now. A film of 32 s from real play went to the owner | The big floor looks swept: nothing is wet or trodden where people come in from the storm |
 | K-32 Clothes as things | in review. **Open: the time on a phone** | `renders/K-32.webp`: the 24 pieces worn, hung and folded, and the lane at night on Low and Middle. A film of 23 s went to the owner: 13 s are a staged walk through 14 outfits, then the real night with a scripted player | A folded piece looks like a neat parcel, whatever it is: you know it by colour and pattern only |
+| K-31 The great storm | in review. **Open: the time on a phone, and asking other people which one is dangerous** | `renders/K-31.webp`: steady rain and the storm at the same spots, Low and Middle. A film of about 35 s went to the owner: the real night, the clock moved to 3:17, the others placed in the lane and the player scripted | A flying sheet of tin goes through walls and people, and hurts nobody: it only frightens |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
 | K-18 Roofs and godown | in review. **Open: the time on a phone** | `renders/K-18.webp`: plank, dry corner and the lodging house's roof, before and after; the first look over the edge; tank, ladder, pipe | The dry corner is dark: nobody has lit the lantern yet. Aerials and wires don't move in the wind |
@@ -320,6 +321,10 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 | D-3046 | The 24 pieces: 12 for the body, 5 hats, scarf, gloves, 2 for the legs, boots, 2 for the back. Each has a colour and an outline of its own | At 15 m in the dark one sees only colour blocks and outline |
 | D-3047 | A coat place in the lane hangs one of the pieces about as good as the one that was there (`LIKE`) | A night stays as hard as it was, but looks different each time |
 | D-3048 | None keeps out more rain or wind than oilskin, none is warmer than wool, no two are worth the same | The Lead's rule of 24 December. A test holds it |
+| D-3049 | The storm only frightens: flying tin, washing and the big wave have no body and hurt nobody | Things with a rule must be the same on every phone. A rule for them would be the Lead's |
+| D-3050 | You see 25 m in the storm, not 28 (`SKY.storm`, `SKY.closed`) | The ticket says 25 |
+| D-3051 | The washing tears off one piece after the other during the first 85 s of the storm and doesn't come back | You see that it gets worse |
+| D-3052 | A big wave comes in over the steps every 6.4 s and runs up the flooded lane. It's only seen; `KvFlood.wave()` leaves it out | Whoever wades or swims must feel the same on every phone |
 
 **Asks for the Lead (K-16):**
 - A player who cuts a meter: call `lane.lights.dim(mark.meter, 0.0)`, in a shared night from the server.
@@ -388,6 +393,22 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-31: how to use the great storm
+
+`KvStorm` (`game/kv/water/storm/`) sits in the survival night already: `storm.setup(lane, rain, wet, far, flood)`, `storm.weather(state)` with the state the rain gets, `storm.pulls_at(clothes.hang)`. It follows the wind alone: nothing at 8 m/s, all of it from 14 m/s.
+
+- `storm.strong` 0 to 1, `storm.gust(x)` 0 to 1: how hard it blows at this place of the lane now. A gust runs up the lane at 15 m/s.
+- `storm.tin_at(i)`: where a flying sheet of tin is.
+- At `quiet_minute` all of it stands still in the air.
+- It tells the others: `rain.hard`, `rain.push`, `wet.torrent`, `flood.surge`, `lane.lights.look.swing()`.
+- Two draws, no body, no rule. Its clock is each phone's own, so two phones see different leaves. **Never use it to decide anything.**
+- New things that hang can ask `gust(x)`.
+- Film: `kv_storm_film.tscn`. Time next to steady rain: `kv_storm_time.tscn`, both in `tests/tools/`. Here the storm took 0.99 (Low) and 0.96 (Middle) of the time of steady rain.
+
+**Asks for the Lead (K-31):**
+- Should flying tin hurt? Then it needs a path from the seed and the time of the night. I can build that, the rule is yours.
+- The lamps swing, but their light on the ground stays where it is.
 
 ## K-32: how to use the clothes
 

@@ -11,6 +11,7 @@ const WIRE := Color(0.035, 0.033, 0.03)
 const CHINA := Color(0.72, 0.70, 0.64)
 const WALLS := ["wall", "front", "burnt wall", "chalk wall"]
 const FACE := KvLanePlan.HALF
+const HANGS := {1: 0.62, 4: 0.56, 6: 0.48, 10: 0.55, 11: 0.66}      ## lamp → m of cord above it
 const STEPS_AT := 102.0                 ## from here up nothing is painted on the ground
 const BAND := 3.32                       ## m above a house's floor: a strip of wall without windows
 
@@ -44,7 +45,19 @@ func setup(l: KvLamps) -> void:
 	for m: MeshInstance3D in [things, pools]:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # a lamp would stand in its own light
 		add_child(m)
+	var from := PackedVector4Array()
+	from.resize(MOST)
+	for q in lamps.lamps:
+		if HANGS.has(int(q.n)):
+			from[q.n] = Vector4(q.at.x, q.at.y + HANGS[int(q.n)], q.at.z, 1.0)
+	things.material_override.set_shader_parameter("hangs", from)
 	follow()
+
+
+## The wind takes whatever hangs on a cord or a chain (K-31). Its light stays where it is.
+func swing(clock: float, wind: float, gust: float) -> void:
+	var a := clampf(wind * (0.4 + 0.8 * gust) / 15.0, 0.0, 1.2)
+	things.material_override.set_shader_parameter("swing", Vector3(a * a * 0.75, a * a * -0.15, clock))
 
 
 static func _material(file: String) -> ShaderMaterial:
