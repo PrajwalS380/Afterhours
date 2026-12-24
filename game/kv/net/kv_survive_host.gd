@@ -1,0 +1,451 @@
+class_name KvSurviveHost
+extends KvSurviveNight
+## The server of a shared survival night: the same rules, the same others, and players instead of some of them. It
+## decides every blow, shot, coat and place in the hall. A phone only says what its player wants, and is told only of
+## people its player could see or hear. Start: -- --server --mode survive --level 1
+
+const EVERY := 2                         ## ticks between two snapshots
+const LOOK_EVERY := 6
+const KEEPS_T := 30                      ## ticks somebody stays told after going out of sight
+const HEARS := 10.0                      ## m
+const SEES := 120.0
+const LEAD := 0.35                       ## s
+const NEAR_M := 2.7                      ## m from the body to a thing it takes
+const BACK_T := 14                       ## ticks a shot is looked back at the most
+const JOIN_UNTIL := 0.16                 ## of the night: later you'd wake among people who have everything
+const NEXT_S := 15.0                     ## s after the doors closed
+
+signal finished
+
+var tick := 0
+var spent_us := 0
+var worst_us := 0
+var sent := 0
+var closed_s := 0.0
+var _by_num := {}
+var _news: Array[Dictionary] = []        ## what happened in this tick: {e, near: [nums] or null}
+var _past := {}                          ## tick → {id → place}
+var _told := {}                          ## num → bytes of this tick
+
+
+func _ready() -> void:
+	name = "Host"
+	KvSurvivor.far_m = -1.0                  # nobody looks
+	level = maxi(level, 1)
+	rules.begin(level, seed_, KvShelters.houses())
+	_world()
+	for i in int(KvSurvive.of_level(level).people):
+		_somebody(i)
+		others["p%d" % i].num = i
+		_by_num[i] = others["p%d" % i]
+	rules.wave.connect(_wave)
+	rules.went_down.connect(_went_down)
+	rules.went_out.connect(_went_out)
+	rules.went_down.connect(func(who: String) -> void: tell({"k": "state", "n": others[who].num, "s": "down"}))
+	rules.went_out.connect(func(who: String) -> void: tell({"k": "state", "n": others[who].num, "s": "out"}))
+	rules.came_in.connect(func(who: String, _n: int) -> void: tell({"k": "state", "n": others[who].num, "s": "in"}))
+	rules.wave.connect(func(what: String) -> void:
+		if what == "closed":
+			tell({"k": "closed", "winner": rules.winner}))
+	clothes.gone.connect(func(id: String) -> void: tell({"k": "gone", "id": id}))
+	arms.gone.connect(func(id: String) -> void: tell({"k": "gone", "id": id}))
+	clothes.placed.connect(func(d: Dictionary) -> void: tell({"k": "coat", "d": d}))
+	arms.placed.connect(func(d: Dictionary) -> void: tell({"k": "arm", "d": d}))
+	crates.opened.connect(func(_at: Vector3, by: String) -> void: tell({"k": "crate", "id": crates.all.filter(func(c: Dictionary) -> bool: return c.at == _at)[0].id, "n": others[by].num if others.has(by) else -1}))
+	holds.connect(func(who: String) -> void: tell({"k": "holds", "who": who}))
+	wears.connect(func(who: String) -> void: tell({"k": "wears", "who": who}))
+	fired.connect(_tell_shot)
+	struck.connect(func(who: String, by: String, how: Dictionary) -> void:
+		var e := how.duplicate()
+		e.merge({"k": "hit", "n": others[who].num, "by": others[by].num})
+		tell(e, [others[who].num, others[by].num]))
+
+
+## The lane, its walls, and what lies in it. No weather to look at, no sound.
+func _world() -> void:
+	lane.lamps = false
+	add_child(lane)
+	walker.position = Vector3(0, -80, 0)     # nobody; only so that "where do they look from" has an answer
+	add_child(walker)
+	walker.process_mode = Node.PROCESS_MODE_DISABLED
+	walker.ways = KvWays.of(lane.plan)
+	shelters.setup(lane.plan, rules)
+	add_child(shelters)
+	clothes.plan = lane.plan
+	clothes.seed_ = seed_
+	clothes.people = int(KvSurvive.of_level(level).people)
+	arms.people = clothes.people
+	arms.seed_ = seed_
+	arms.plan = lane.plan
+	crates.plan = lane.plan
+	crates.people = clothes.people
+	crates.seed_ = seed_
+	crates.arms = arms
+	crates.clothes = clothes
+	crates.opened.connect(_heard)
+	add_child(guns)
+	add_child(crates)
+	add_child(arms)
+	add_child(clothes)
+	hall.plan = lane.plan
+	hall.rules = rules
+	add_child(hall)
+	layer.add_child(feel)
+	add_child(layer)
+
+
+# ---------------------------------------------------------------- who is here
+
+func guests() -> Array:
+	return others.values().filter(func(o: KvSurvivor) -> bool: return o.real)
+
+
+## A player takes the place of a computer, or their own again. null: this night is too far on.
+func join(peer: int, ticket: String) -> KvGuest:
+	for g: KvGuest in guests():
+		if ticket != "" and g.ticket == ticket and rules.people[g.id].state != "out" and rules.phase != "closed":
+			g.again_here(peer)
+			return g
+	if rules.t > rules.long * JOIN_UNTIL:
+		return null
+	var free := others.values().filter(func(o: KvSurvivor) -> bool: return not o.real and rules.people[o.id].state == "up" and o.fists.arm == "" and o.wear == "")
+	if free.is_empty():
+		free = others.values().filter(func(o: KvSurvivor) -> bool: return not o.real and rules.people[o.id].state == "up")
+	if free.is_empty():
+		return null
+	var all := everybody()
+	var alone := func(o: KvSurvivor) -> float:
+		var near := INF
+		for p: Array in all:
+			if p[0] != o.id:
+				near = minf(near, o.at().distance_to(p[1]))
+		return near
+	free.sort_custom(func(a: KvSurvivor, b: KvSurvivor) -> bool: return alone.call(a) > alone.call(b))
+	var was: KvSurvivor = free[0]
+	let_fall(was.id)
+	var g := KvGuest.new()
+	g.id = was.id
+	g.num = was.num
+	g.who = was.who
+	g.night = self
+	g.ways = walker.ways
+	g.ticket = ticket
+	var at := was.at()
+	others.erase(was.id)
+	remove_child(was)
+	was.queue_free()
+	add_child(g)
+	others[g.id] = g
+	_by_num[g.num] = g
+	g.begin(g.num, seed_, at)
+	g.body.pace.load_kg = 0.0                # as on their own phone, or every step is set right
+	g.last.yaw = g.facing - PI
+	g.fists = KvFists.new()
+	g.fists.owner = g.id
+	g.fists.look = g.look
+	g.fists.others = _targets
+	g.fists.landed.connect(_hit.bind(g.id))
+	g.fists.broke.connect(_broke.bind(g.id))
+	var p: KvSurvive.Person = rules.people[g.id]
+	p.bot = false
+	p.life = 100.0
+	p.warmth = 100.0
+	g.needs.warmth = 78.0
+	g.again_here(peer)
+	tell({"k": "real", "n": g.num})
+	wears.emit(g.id)
+	return g
+
+
+func left(g: KvGuest) -> void:
+	g.peer = 0
+	g.ready_ = false
+
+
+## All a phone needs to build this night.
+func all_of(g: KvGuest) -> Dictionary:
+	return {"type": "survive", "level": level, "seed": seed_, "t": rules.t, "tick": tick, "n": g.num, "at": g.at(), "yaw": g.last.yaw, "taken": rules.taken,
+		"people": others.values().map(func(o: KvSurvivor) -> Dictionary: return {"n": o.num, "real": o.real, "wear": o.wear, "arm": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "state": rules.people[o.id].state}),
+		"coats": clothes.hang.map(KvSurviveHost.coat_out), "arms": arms.lies.map(KvSurviveHost.arm_out),
+		"crates": crates.all.map(func(c: Dictionary) -> Dictionary: return {"where": c.where, "open": c.open, "bandage": c.bandage})}
+
+
+static func coat_out(d: Dictionary) -> Dictionary:
+	return {"kind": d.kind, "at": d.at, "turn": d.turn, "lying": d.lying, "free": d.free}
+
+
+static func arm_out(d: Dictionary) -> Dictionary:
+	return {"kind": d.kind, "where": d.where, "free": d.free, "r": d.rounds, "s": d.spare}
+
+
+# ---------------------------------------------------------------- telling
+
+## `about`: only for those who may know of one of these people. Written out at the end of the tick, when it's all true.
+func tell(e: Dictionary, about := []) -> void:
+	_news.append({"e": e, "about": about})
+
+
+func _tell_shot(who: String, kind: String, from: Vector3, way: Vector3, hits: Array) -> void:
+	var e := {"k": "shot", "n": others[who].num, "kind": kind, "from": from, "way": way, "hits": hits.map(func(h: Dictionary) -> Array: return [h.at, h.get("normal", Vector3.UP), h.wall])}
+	_news.append({"e": e, "about": [others[who].num], "near": from})
+
+
+func _send_news() -> void:
+	if _news.is_empty():
+		return
+	for n: Dictionary in _news:              # what it is at the end of the tick
+		var e: Dictionary = n.e
+		match e.k:
+			"coat": e.d = coat_out(e.d)
+			"arm": e.d = arm_out(e.d)
+			"holds", "wears":
+				var o: KvSurvivor = others[e.who]
+				e.n = o.num
+				if e.k == "wears":
+					e.what = o.wear
+				else:
+					e.merge({"what": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0})
+				e.erase("who")
+	for g: KvGuest in guests():
+		if g.peer == 0 or not g.ready_:
+			continue
+		var list := []
+		for n: Dictionary in _news:
+			if n.about.is_empty() or n.about.any(func(x: int) -> bool: return x == g.num or g.knows.has(x)) or n.has("near") and g.at().distance_to(n.near) < KvGuns.HEARD:
+				list.append(n.e)
+		if not list.is_empty():
+			NetService.send_event(g.peer, {"type": "sv", "l": list})
+	_news.clear()
+
+
+# ---------------------------------------------------------------- what phones want
+
+func wants(g: KvGuest, e: Dictionary) -> void:
+	if g.gone() or rules.people[g.id].state != "up":
+		return
+	match str(e.get("do", "")):
+		"take":
+			_takes(g, str(e.get("id", "")))
+		"pry":                                 # the lid gives way only to somebody who really worked at it
+			var c := _crate(str(e.get("id", "")))
+			g.prying = ""
+			if not c.is_empty() and not c.open and _reach(g, c.at):
+				g.prying = c.id
+				g.pry_from = tick
+				g.pried_at = g.at()
+				g.goal = c
+		"blow":
+			if still() or tick < g.busy_until:
+				return
+			g.foe_near = _name(e.get("foe", -1))
+			g.foe_s = KvGuest.FOE_S
+			if g.fists.blow(bool(e.get("heavy", false))):
+				tell({"k": "blow", "n": g.num, "foe": int(e.get("foe", -1)), "heavy": g.fists._heavy}, [g.num])
+		"slip":
+			if not still() and g.fists.slip(signf(float(e.get("side", 1.0)))):
+				tell({"k": "slip", "n": g.num, "side": g.fists._side}, [g.num])
+		"guard":
+			g.fists.guard = bool(e.get("on", false))
+		"aim":
+			if g.fists.gun:
+				g.fists.gun.aiming = bool(e.get("on", false))
+		"load":
+			if g.fists.gun and not still():
+				g.fists.gun.reload()
+		"fire":
+			var at: Variant = e.get("at")
+			if g.fists.gun and at is Vector3 and at.is_finite() and not still() and g.fists._now.is_empty() and tick >= g.busy_until:
+				g.points_at = at
+				g.shown = clampi(int(e.get("t", tick)), tick - BACK_T, tick)
+				g.fists.gun.pull()
+
+
+func _name(n: Variant) -> String:
+	return _by_num[int(n)].id if (n is int or n is float) and _by_num.has(int(n)) else ""
+
+
+func _crate(id: String) -> Dictionary:
+	for c: Dictionary in crates.all:
+		if c.id == id:
+			return c
+	return {}
+
+
+func _reach(g: KvGuest, to: Vector3) -> bool:
+	return Vector2(g.at().x - to.x, g.at().z - to.z).length() < NEAR_M and absf(g.at().y - to.y) < 2.6
+
+
+func _takes(g: KvGuest, id: String) -> void:
+	if tick < g.busy_until:
+		return
+	var part := id.get_slice("/", 0)
+	match part:
+		"coat":
+			for d: Dictionary in clothes.hang:
+				if d.id == id and d.free and _reach(g, d.at):
+					g.wear = clothes.take(d, g.id)
+					g.busy_until = tick + 18
+					wears.emit(g.id)
+		"arm":
+			for d: Dictionary in arms.lies.duplicate():
+				if d.id == id and d.free and _reach(g, d.at):
+					pick_up(d, g.id)
+					g.busy_until = tick + 10
+		"crate":
+			var c := _crate(id)
+			if g.prying == id and tick - g.pry_from >= int(KvCrates.OPEN_S * 0.8 * Engine.physics_ticks_per_second) and _reach(g, c.at):
+				crates.open(c, g.id)
+			g.prying = ""
+		"wrap":
+			var c := _crate(id.trim_prefix("wrap/"))
+			if not c.is_empty() and _reach(g, c.at) and crates.bandage(c):
+				rules.heal(g.id, KvCrates.HEALS)
+				g.busy_until = tick + 18
+				tell({"k": "wrap", "id": c.id})
+		"strip":
+			var from: String = _name(int(id.get_slice("/", 1)))
+			if from == "" or from == g.id or where(from).distance_to(g.at()) > NEAR_M:
+				return
+			if (rules.people[from].state == "down" or others[from].hands > 0.0) and KvClothes.better(others[from].wear, g.wear):
+				g.wear = take_coat(from, g.id)
+				g.busy_until = tick + 18
+				wears.emit(g.id)
+
+
+## Where they stood on the shooter's own picture.
+func _people_for(who: String) -> Array:
+	var o: KvSurvivor = others[who]
+	if not o.real or o.gone() or not _past.has(o.shown):
+		return super(who)
+	var then: Dictionary = _past[o.shown]
+	return everybody().map(func(p: Array) -> Array:
+		var at: Vector3 = then.get(p[0], p[1])
+		return [p[0], at, head_of(p[0]) + at - p[1]])
+
+
+# ---------------------------------------------------------------- the tick
+
+func _physics_process(dt: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_told.clear()
+	for g: KvGuest in guests():
+		if g.peer == 0 or not g.ready_:
+			continue
+		if (tick + g.num) % LOOK_EVERY == 0:
+			_look_around(g)
+		if (tick + g.num) % EVERY == 0:
+			var list := []
+			for n: int in g.knows:
+				if not _told.has(n):
+					_told[n] = KvSurviveWire.person(_by_num[n])
+				list.append(_told[n])
+			var data := KvSurviveWire.encode(tick, g.ack, rules.t, g, list)
+			sent += data.size()
+			NetService.send_packet(g.peer, data)
+	var then := {}
+	for o: KvSurvivor in others.values():
+		then[o.id] = o.at()
+	_past[tick] = then
+	_past.erase(tick - BACK_T - 1)
+	tick += 1
+	_weather(dt * speed)
+	rules.step(dt * speed)
+	_fights(dt)
+	if not still():
+		_elbows()
+	for g: KvGuest in guests():
+		if g.fists.gun and not g.gone():
+			_threaten(g.id, head_of(g.id), -(Basis(Vector3.UP, g.last.yaw) * Basis(Vector3.RIGHT, g.last.pitch)).z, dt)
+		if g.prying != "" and (g.at().distance_to(g.pried_at) > 1.0 or rules.people[g.id].state != "up"):
+			g.prying = ""
+		if rules.phase == "storm" and rules.people[g.id].state == "up" and hall.inside(g.at()):
+			if not rules.may_enter(g.id):
+				_bot_gives_way()
+			rules.enter(g.id)
+	if rules.phase == "closed":
+		if closed_s == 0.0:
+			print("SURVIVE closed: %d in, winner %s" % [rules.taken, rules.winner])
+		closed_s += dt
+		if closed_s >= NEXT_S:
+			closed_s = -1000.0
+			finished.emit()
+	_send_news()
+	var us := Time.get_ticks_usec() - t0
+	spent_us += us
+	worst_us = maxi(worst_us, us)
+	if tick % 300 == 0:
+		print("SURVIVE tick %d %s %.0f s, players %d, in %d: %.2f ms mean, %.2f ms worst, %.1f kB/s out" % [tick, rules.phase, rules.t, guests().size(), rules.taken, spent_us / 300000.0, worst_us / 1000.0, sent / 10000.0])
+		spent_us = 0
+		worst_us = 0
+		sent = 0
+
+
+func _process(_dt: float) -> void:
+	pass
+
+
+func _weather(dt: float) -> void:
+	var goal: Array = SKY[rules.phase]
+	for i in 6:
+		_now[i] = lerpf(_now[i], goal[i], 1.0 - exp(-dt / (0.4 if rules.phase in ["still", "storm"] else 5.0)))
+	air.rain = _now[0]
+	air.wind = _now[1]
+	air.temperature = _now[2]
+	for o: KvSurvivor in others.values():
+		o.needs.harsh = _now[4]
+		o.needs.cosy = 2.2
+
+
+## No picture here: only what is still.
+func _wave(what: String) -> void:
+	if what == "still":
+		for o: KvSurvivor in others.values():
+			o.fists.stop()
+			if o.fists.gun:
+				o.fists.gun.stop()
+	if what != "bell" and what != "call":
+		for o: KvSurvivor in others.values():
+			if not o.real:
+				o.process_mode = Node.PROCESS_MODE_DISABLED if still() else Node.PROCESS_MODE_INHERIT
+
+
+# ---------------------------------------------------------------- who may know of whom
+
+func _look_around(g: KvGuest) -> void:
+	for n: int in g.knows.keys():
+		if g.knows[n] < tick:
+			g.knows.erase(n)
+	var from := _eyes(g)
+	for o: KvSurvivor in others.values():
+		if o != g and g.knows.get(o.num, 0) - tick < KEEPS_T - LOOK_EVERY - 2 and _may_know(g, o, from):
+			g.knows[o.num] = tick + KEEPS_T
+
+
+func _may_know(g: KvGuest, o: KvSurvivor, from: PackedVector3Array) -> bool:
+	var far_ := g.at().distance_to(o.at())
+	if far_ < HEARS:
+		return true
+	if far_ > SEES:
+		return false
+	var to := PackedVector3Array([o.at() + Vector3.UP * o.body.eye_height(), o.at() + Vector3.UP * 0.4])
+	if o.body.horizontal_speed() > 0.5:
+		to.append(to[0] + o.body.velocity * LEAD)
+	var space := get_world_3d().direct_space_state
+	for a in from:
+		for b in to:
+			if space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1)).is_empty():
+				return true
+	return false
+
+
+func _eyes(g: KvGuest) -> PackedVector3Array:
+	var eye := g.at() + Vector3.UP * g.body.eye_height()
+	var out := PackedVector3Array([eye])
+	var space := get_world_3d().direct_space_state
+	var ends := [eye + Basis(Vector3.UP, g.last.yaw) * Vector3(0.5, 0.35, 2.4)]
+	if g.body.horizontal_speed() > 0.5:
+		ends.append(eye + g.body.velocity * LEAD)
+	for to: Vector3 in ends:
+		var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, to, 1))
+		out.append(to if r.is_empty() else (r.position as Vector3).lerp(eye, 0.1))
+	return out

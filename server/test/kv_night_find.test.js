@@ -107,6 +107,19 @@ test("twenty on an island, the next one goes to another, and who comes back find
   assert.strictEqual(find(E).port, 7779, "their island is full: another, not a closed door");
 });
 
+test("a survival night is another kind of place, and holds fifty", () => {
+  later(120000);
+  port("kv-1", 7779, 1);
+  assert.throws(() => call("kv_night_find", A, { mode: "survive" }), /full right now/, "walking together is none");
+  const sv = (players) => rpc.server_heartbeat(srv, logger, nk, JSON.stringify({ id: "kv-9", host: "dev.example", port: 7780, state: "survive", players, cert: CERT }));
+  sv(48);
+  const a = call("kv_night_find", A, { mode: "survive" });
+  assert.deepStrictEqual([a.mode, a.port], ["survive", 7780]);
+  assert.strictEqual(find(B).port, 7779, "and the other way round");
+  call("kv_night_find", C, { mode: "survive" });
+  assert.throws(() => call("kv_night_find", D, { mode: "survive" }), /full right now/, "48 and two on their way");
+});
+
 test("a server that died is no island", () => {
   later(120000);
   assert.throws(() => find(A), /full right now/);

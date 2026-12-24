@@ -28,13 +28,15 @@ static var _bat: ArrayMesh
 static var _halves: Array = []
 
 signal taken(by: String, kind: String)
+signal gone(id: String)
+signal placed(d: Dictionary)
 
 var lies := []                           ## [{id, kind, at, node, free, for}]
 var plan: KvLanePlan
 var people := 12
 var seed_ := 1
 var busy: Array[Vector3] = []            ## where something else stands (KvCrates)
-var _set := false
+var _set := false                        ## true from the start: the server says what lies where
 
 
 static func worth(kind: String) -> float:
@@ -201,7 +203,9 @@ func put(kind: String, where: Transform3D) -> Dictionary:
 	if KvGuns.is_gun(kind):
 		d.rounds = KvGuns.KINDS[kind].holds
 		d.spare = KvGuns.KINDS[kind].spare
+	d.where = where
 	lies.append(d)
+	placed.emit(d)
 	return d
 
 
@@ -217,6 +221,7 @@ func take(d: Dictionary, by: String) -> String:
 	d.free = false
 	d.node.queue_free()
 	d.node = null
+	gone.emit(d.id)
 	taken.emit(by, d.kind)
 	return d.kind
 

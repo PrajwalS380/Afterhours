@@ -370,7 +370,7 @@ func test_a_gun_in_the_lane() -> void:
 		aim.call()
 		await _s(0.05)
 	assert_true(n.fists.gun.ads > 0.95)
-	assert_eq(n._point, "p0")
+	assert_eq(n._points.me[0], "p0")
 	assert_true(o.hands > 0.0, "who looks into it gives up")
 	assert_true(n._options().is_empty() or not str(n._options()[0].id).begins_with("hit"), "too far for a fist")
 	var before := n.fists.gun.rounds

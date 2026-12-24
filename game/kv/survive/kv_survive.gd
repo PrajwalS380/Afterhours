@@ -57,6 +57,7 @@ var people := {}                          ## id → Person
 var shelters := {}                        ## id → Shelter
 var taken := 0
 var winner := ""
+var follows := false                      ## a phone in a shared night: the clock goes on here, what happens to people is told
 var _rng := RandomNumberGenerator.new()
 static var _levels: Array = []
 
@@ -156,6 +157,11 @@ func step(dt: float) -> void:
 		if t >= s.fails_at:
 			s.stands = false
 			failed.emit(s.id)
+	if follows:
+		if phase == "storm" and not called and left() <= LAST_CALL_S:
+			called = true
+			wave.emit("call")
+		return
 	for p: Person in people.values():
 		_body(p, dt)
 	if phase == "storm":
@@ -284,6 +290,30 @@ func give_back(id: String) -> void:
 		p.state = "up"
 		p.in_at = -1.0
 		taken -= 1
+
+
+## The server says how somebody is now.
+func told(id: String, state: String) -> void:
+	var p: Person = people.get(id)
+	if p == null or p.state == state:
+		return
+	p.state = state
+	match state:
+		"down": went_down.emit(id)
+		"out":
+			p.out_at = t
+			went_out.emit(id)
+		"in":
+			p.in_at = t
+			taken += 1
+			came_in.emit(id, taken)
+
+
+func told_closed(who_won: String) -> void:
+	if phase != "closed":
+		phase = "closed"
+		winner = who_won
+		wave.emit("closed")
 
 
 func _close() -> void:

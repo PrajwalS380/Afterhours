@@ -1,0 +1,165 @@
+class_name KvGuest
+extends KvSurvivor
+## A player on the server of a shared survival night. The phone sends what the thumbs do; this body does it by the same
+## rule. When the line is gone for a while the night doesn't stand still: they look after themselves as the others do.
+
+const QUEUE := 8
+const WAITS := 12                         ## ticks without a command before the body stops
+const AWAY_S := 6.0                       ## s: then the computer looks after them
+const FOE_S := 4.0
+
+var peer := 0                             ## 0: the line is gone
+var ticket := ""
+var ready_ := false                       ## the phone has its night built
+var ack := 0
+var last := InputCommand.new()
+var queue: Array[InputCommand] = []
+var knows := {}                           ## num → tick until which they're told
+var away_s := 0.0
+var foe_s := 0.0
+var shown := 0                            ## the tick their picture showed when they fired
+var prying := ""                          ## the crate they work at
+var pry_from := 0                         ## tick
+var pried_at := Vector3.INF
+var busy_until := 0                       ## tick: hands are busy with a coat
+var _heard := false
+var _dry := 0
+var _owed := 0
+var _least := 0
+
+
+func _init() -> void:
+	real = true
+
+
+func packet(data: PackedByteArray) -> void:
+	var newest := ack if queue.is_empty() else queue[-1].tick
+	for c in NetProtocol.decode_commands(data):
+		if c.tick > newest and is_finite(c.yaw) and is_finite(c.pitch) and c.tick < newest + 100000:
+			c.buttons &= InputCommand.Flag.JUMP | InputCommand.Flag.CROUCH | InputCommand.Flag.SPRINT
+			c.action = 0
+			queue.append(c)
+			newest = c.tick
+			_heard = true
+	while queue.size() > QUEUE:
+		queue.pop_front()
+
+
+## A new line, perhaps a new phone: its counting starts again.
+func again_here(peer_: int) -> void:
+	peer = peer_
+	ready_ = false
+	ack = 0
+	queue.clear()
+	_heard = false
+	_dry = 0
+	_owed = 0
+	away_s = 0.0
+	want = ""
+	trail = []
+	next = 0
+	nudge = Vector2.ZERO
+	aims_at = ""
+
+
+func gone() -> bool:
+	return away_s > AWAY_S
+
+
+func _physics_process(dt: float) -> void:
+	var p := person()
+	if p == null:
+		return
+	away_s = 0.0 if peer != 0 and _heard else away_s + dt
+	if gone():
+		_think_in = minf(_think_in, 0.35)      # no long look round: the night goes on
+		super(dt)
+		return
+	_tick += 1
+	_was = _now
+	if p.state == "up":
+		_commands(dt)
+	else:                                    # lies there, or sits in the hall
+		queue.clear() if queue.is_empty() else _skip()
+		var c := InputCommand.new()
+		c.yaw = last.yaw
+		body.apply_command(c, dt)
+	_now = body.global_position
+	pitch = last.pitch
+	hands = 0.0
+	if not night.still():
+		_body_feels(dt, p)
+		if fists.gun:
+			fists.gun.step(dt, needs.job_time())
+	foe_s -= dt
+	if foe_s <= 0.0 or foe_near != "" and (not _alive(foe_near) or night.where(foe_near).distance_to(at()) > 4.2 or body.horizontal_speed() > 4.6):
+		foe_near = ""
+
+
+func _skip() -> void:
+	ack = queue[-1].tick
+	last = queue[-1]
+	queue.clear()
+
+
+## One command for each tick (as KvIsland does it): a late one is waited for, what was waited is caught up later.
+func _commands(dt: float) -> void:
+	if queue.is_empty():
+		_dry += 1
+		_owed = mini(_owed + 1, QUEUE)
+		_least = 0
+		if _dry > WAITS or not _heard:
+			var c := InputCommand.new()
+			c.yaw = last.yaw
+			body.apply_command(c, dt)
+		return
+	_dry = 0
+	_do(queue.pop_front(), dt)
+	_least = mini(_least, queue.size())
+	if (_tick + num) % 30 == 0:
+		if _least >= 2 and _owed > 0 and not queue.is_empty():
+			_owed -= 1
+			_do(queue.pop_front(), dt)
+		_least = QUEUE
+
+
+func _do(c: InputCommand, dt: float) -> void:
+	last = c
+	ack = c.tick
+	body.apply_command(c, dt)
+
+
+## With a gun the chest goes where they look, as on their own phone.
+func _turn(dt: float, here: Vector3) -> Vector3:
+	if not gone() and fists.gun != null and not rival.is_finite() and limbs.facing(body) == INF and look.lie <= 0.0:
+		facing = last.yaw + PI
+		return Vector3(body.velocity.x, 0, body.velocity.z)
+	return super(dt, here)
+
+
+func _pries() -> bool:
+	return super() if gone() else prying != ""
+
+
+# What others make a computer do, a player decides alone.
+
+func hears(where_: Vector3, may := true) -> bool:
+	return super(where_, may) if gone() else false
+
+
+func hears_shot(where_: Vector3) -> void:
+	if gone():
+		super(where_)
+
+
+func at_gunpoint(who_: String, seconds: float) -> void:
+	if gone():
+		super(who_, seconds)
+
+
+func hit_by(who_: String) -> void:
+	if gone():
+		super(who_)
+	elif foe_near == "":
+		foe_near = who_
+		foe_s = FOE_S

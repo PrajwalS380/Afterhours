@@ -29,6 +29,20 @@ func _ready() -> void:
 	if dtls:
 		print("SERVER CERT ", Marshalls.utf8_to_base64(NetService.server_cert_pem))
 	print("SERVER READY port=%d match=%s encrypted=%s" % [port, match_id, dtls])
+	if str(args.get("mode", "")) == "survive":    # Kaalvansh: a shared survival night (S-13)
+		var place := KvSurviveIsland.new()
+		place.level = int(args.get("level", 1))
+		place.seed_ = int(args.get("seed", 0))
+		place.speed = float(args.get("night-speed", 1.0))      # tests only
+		var line := KvBrain.from_environment()
+		add_child(line)
+		if line.active():
+			place.brain = line.ask
+			line.port = port
+			line.state = "survive"
+			line.island = place
+		add_child(place)
+		return
 	if str(args.get("mode", "")) == "night":      # Kaalvansh: a shared night, no match and no allocator yet
 		var island := KvIsland.new()
 		island.bots = int(args.get("bots", 0))

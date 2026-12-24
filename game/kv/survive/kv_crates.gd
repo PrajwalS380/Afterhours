@@ -68,7 +68,7 @@ func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
 	n.add_child(voice)
 	add_child(n)
 	var i := all.size()
-	var d := {"id": "crate/%d" % i, "at": where * Vector3(0, SIZE.y, 0), "stand": where * Vector3(0, 0, SIZE.z / 2 + 0.42), "node": n, "lid": lid, "voice": voice, "open": false, "for": "", "bandage": false, "wrap": null,
+	var d := {"id": "crate/%d" % i, "at": where * Vector3(0, SIZE.y, 0), "where": where, "stand": where * Vector3(0, 0, SIZE.z / 2 + 0.42), "node": n, "lid": lid, "voice": voice, "open": false, "for": "", "bandage": false, "wrap": null,
 		"coat": ["wool", "oilskin"][rng.randi() % 2] if i % 3 != 1 else "", "arm": "knife" if i % 2 == 0 else ["bat", "revolver", "", "shotgun"][i % 4]}
 	arms.busy.append(where.origin)
 	all.append(d)

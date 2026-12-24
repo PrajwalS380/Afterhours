@@ -108,22 +108,26 @@ func update(tick: float, dt: float) -> void:
 ## The server only says that somebody climbs or leaps. On which pipe and which way is seen from where they are.
 func _does(what: KvWire.Doing, s: Dictionary) -> void:
 	_doing = what
+	does(body, ways, what, s.at, s.v, _facing)
+
+
+static func does(body: PlayerBody, ways: KvWays, what: KvWire.Doing, at: Vector3, vel: Vector3, facing: float) -> void:
 	body.stop_climbing()
 	body.way_now = ""
-	var pipe := _pipe(s.at) if what in [KvWire.Doing.HOLD, KvWire.Doing.DOWN] else []
+	var pipe := _pipe(ways, at) if what in [KvWire.Doing.HOLD, KvWire.Doing.DOWN] else []
 	if what == KvWire.Doing.HOLD:
 		body._ladder = pipe
 	elif what != KvWire.Doing.WALK:
 		body.way_now = {KvWire.Doing.LEAP: "jump", KvWire.Doing.DOWN: "down"}.get(what, "over")
 		body._then_ladder = pipe
-		var v := Vector3(s.v.x, 0, s.v.z)
-		var way := v.normalized() if v.length() > 0.3 else Vector3(sin(_facing), 0, cos(_facing))
-		body._mantle_path = PackedVector3Array([s.at, s.at + way * 0.5 + Vector3.UP * (1.0 if body.way_now == "over" else 0.0), s.at + way * 1.2])
+		var v := Vector3(vel.x, 0, vel.z)
+		var way := v.normalized() if v.length() > 0.3 else Vector3(sin(facing), 0, cos(facing))
+		body._mantle_path = PackedVector3Array([at, at + way * 0.5 + Vector3.UP * (1.0 if body.way_now == "over" else 0.0), at + way * 1.2])
 		body._mantle_times = PackedFloat32Array([0.0, 0.4, 0.8])
 		body._mantle_done = 0.0
 
 
-func _pipe(at: Vector3) -> Array:
+static func _pipe(ways: KvWays, at: Vector3) -> Array:
 	var best := []
 	var near := 1.2
 	for l: Array in ways.ladders if ways else []:

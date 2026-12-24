@@ -21,6 +21,8 @@ const PUT_ON_S := 1.6
 static var _folds := {}
 
 signal taken(by: String, kind: String)
+signal gone(id: String)
+signal placed(d: Dictionary)
 
 var hang := []                           ## [{id, kind, at, node, free, for}]
 var plan: KvLanePlan
@@ -37,7 +39,12 @@ static func worth(kind: String) -> float:
 	return k.rain + k.wind + k.warm
 
 
+var told := false                        ## the server says what hangs where
+
+
 func _ready() -> void:
+	if told:
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	var which := range(1, HANGS.size())      # the first hangs near where you wake; the others change from night to night
@@ -73,7 +80,10 @@ func put(kind: String, at: Vector3, turn := 0.0, lying := false) -> Dictionary:
 	mark.scale = Vector3.ONE * (0.4 if lying else 1.0)
 	n.add_child(mark)
 	var d := {"id": "coat/%d" % hang.size(), "kind": kind, "at": at, "node": n, "free": true, "for": ""}
+	d.turn = turn
+	d.lying = lying
 	hang.append(d)
+	placed.emit(d)
 	return d
 
 
@@ -122,6 +132,7 @@ func take(d: Dictionary, by: String) -> String:
 	d.free = false
 	d.node.queue_free()
 	d.node = null
+	gone.emit(d.id)
 	taken.emit(by, d.kind)
 	return d.kind
 

@@ -34,6 +34,10 @@ var _place := Vector2.INF
 var _came := 0.0
 var _crumbs: Array[Vector3] = []         ## the way they came into this house, from the lane on
 var _no_arm := false                     ## couldn't get at one: leaves it
+var num := 0                             ## the same number on every phone of a shared night
+var pitch := 0.0                         ## rad, how high they look
+var real := false                        ## a player with a phone
+var points_at := Vector3.ZERO            ## where a real one aims
 var aims_at := ""                        ## whom the gun is for
 var _aim_s := 0.0
 var _had_crate := false                  ## one for each of them, the others stay shut for you and the rest
@@ -76,15 +80,7 @@ func _physics_process(dt: float) -> void:
 	_hold = maxf(_hold - dt, 0.0)
 	hands = maxf(hands - dt, 0.0) if p.state == "up" else 0.0
 	angry_s = maxf(angry_s - dt, 0.0)
-	_needs_in -= dt
-	if _needs_in <= 0.0:
-		_needs_in = 0.5
-		needs.coat = KvClothes.KEEPS[wear]
-		var inside: String = KvShelters.at(at())
-		var around: Dictionary = {"roof": 1.0, "walls": 1.0, "fire": 1.0} if p.state == "in" else night.shelters.around(at(), {"roof": 0.0 if inside == "" else 1.0, "walls": 0.3, "fire": 0.0})
-		needs.step(0.5, night.air, around, clampf(body.horizontal_speed() / KvPace.SPRINT, 0.0, 1.0))
-		if p.state != "in":
-			p.warmth = needs.warmth
+	_body_feels(dt, p)
 	if fists.gun:
 		fists.gun.step(dt)
 	_crumb()
@@ -94,6 +90,19 @@ func _physics_process(dt: float) -> void:
 		_decide(p)
 	if want == "person" and p.state == "up":
 		_fight()
+
+
+## Twice a second: how warm and how wet.
+func _body_feels(dt: float, p: KvSurvive.Person) -> void:
+	_needs_in -= dt
+	if _needs_in <= 0.0:
+		_needs_in = 0.5
+		needs.coat = KvClothes.KEEPS[wear]
+		var inside: String = KvShelters.at(at())
+		var around: Dictionary = {"roof": 1.0, "walls": 1.0, "fire": 1.0} if p.state == "in" else night.shelters.around(at(), {"roof": 0.0 if inside == "" else 1.0, "walls": 0.3, "fire": 0.0})
+		needs.step(0.5, night.air, around, clampf(body.horizontal_speed() / KvPace.SPRINT, 0.0, 1.0))
+		if p.state != "in":
+			p.warmth = needs.warmth
 
 
 ## One thought: what is worst for me now?
@@ -248,7 +257,7 @@ func _prey() -> String:
 	for o: Array in night.everybody():
 		if o[0] == id or absf(o[1].y - at().y) > 2.5 or not (KvClothes.better(o[2], wear) or kind in ["hunter", "chaos"]):
 			continue
-		var d: float = o[1].distance_to(at()) - (12.0 if o[0] == "me" else 0.0)      # you're the one who matters
+		var d: float = o[1].distance_to(at()) - (12.0 if night.real(o[0]) else 0.0)      # you're the one who matters
 		if d < far:
 			far = d
 			best = o[0]
@@ -421,7 +430,7 @@ func _with_gun(who: String, gap: float) -> bool:
 		return true
 	g.point()
 	_aim_s += dt
-	var keen := sharp(night.level) if who == "me" else 1.0
+	var keen := sharp(night.level) if night.real(who) else 1.0
 	if _aim_s > lerpf(1.7, 0.75, clampf(keen, 0.0, 1.0)):
 		if g.pull():
 			shot_at.emit(g.kind)
@@ -431,7 +440,7 @@ func _with_gun(who: String, gap: float) -> bool:
 
 ## Degrees beside the target.
 func off_by() -> float:
-	var keen := sharp(night.level) if aims_at == "me" else 0.8
+	var keen := sharp(night.level) if night.real(aims_at) else 0.8
 	var fast: float = (night.walker.body if aims_at == "me" else night.others[aims_at].body).horizontal_speed()
 	return lerpf(6.0, 1.8, clampf(keen, 0.0, 1.3)) + 0.55 * fast + 2.0 * look.cold
 
@@ -453,7 +462,7 @@ func _box(who: String, gap: float) -> void:
 	var want_m := 1.35 + fists.more() if mine else 2.2
 	nudge = Vector2(_around, clampf((gap - want_m) * 1.6, -0.8, 1.0)).limit_length(1.0)
 	var f: KvFists = night.fists_of(who)
-	var keen := sharp(night.level) if who == "me" else 1.0
+	var keen := sharp(night.level) if night.real(who) else 1.0
 	if f.blows != _saw and f.winding() and gap < KvFists.STEP_IN + f.more():      # that's a heavy one coming
 		_saw = f.blows
 		var luck := _rng.randf() / maxf(keen, 0.01)
@@ -546,6 +555,10 @@ func at_gunpoint(who: String, seconds: float) -> void:
 		gaze_s = 4.0
 
 
+func _pries() -> bool:
+	return want == "crate" and _pry_s > 0.0
+
+
 ## Somebody hit me.
 func hit_by(who: String) -> void:
 	foe = who
@@ -558,16 +571,19 @@ func _process(dt: float) -> void:
 	var far: float = night.walker.eye.global_position.distance_to(at())
 	var p := person()
 	look.visible = far < far_m and p != null
-	if not look.visible or night.still():
+	if night.still() and not real:
+		return
+	if not look.visible:                     # nobody sees the picture, but a blow goes where the chest points
+		_turn(dt, at())
 		return
 	look.lie = move_toward(look.lie, 1.0 if p.state in ["down", "out"] else 0.0, dt / 0.9)
 	look.hands_up = move_toward(look.hands_up, 1.0 if hands > 0.0 else 0.0, dt * 3.0)
 	look.cold = move_toward(look.cold, needs.looks_cold(), dt * 0.5)
 	look.sit = move_toward(look.sit, 1.0 if p.state == "in" and (_arrived() or lost) else 0.0, dt * 2.5)
-	look.kneel = move_toward(look.kneel, 1.0 if want == "crate" and _pry_s > 0.0 else 0.0, dt * 3.0)
+	look.kneel = move_toward(look.kneel, 1.0 if _pries() else 0.0, dt * 3.0)
 	if hands > 0.0 and gaze_s > 0.0:         # turned to whoever holds the gun
 		facing = rotate_toward(facing, atan2(gaze.x - at().x, gaze.z - at().z), dt * 6.0)
-	if want == "crate" and _pry_s > 0.0:
+	if _pries() and goal is Dictionary:
 		facing = rotate_toward(facing, atan2(goal.at.x - at().x, goal.at.z - at().z), dt * 8.0)
 		night._at_lid(look, goal)
 		look.grip = 1.0

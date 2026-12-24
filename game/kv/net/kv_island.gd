@@ -160,6 +160,10 @@ func _joined(peer: int) -> void:
 	print("ISLAND seat %d taken, %d here" % [g.seat, guests.size()])
 
 
+func here() -> int:
+	return guests.values().filter(func(g: Guest) -> bool: return g.peer != 0).size()
+
+
 func _left(peer: int) -> void:
 	if _by_peer.has(peer):
 		_leave(_by_peer[peer])
