@@ -11,6 +11,7 @@ var rain := 1.0                           ## 0…1
 var hush := 0.0: set = _set_hush          ## 1 = nothing at all
 var _rain := AudioStreamPlayer.new()
 var _tick := AudioStreamPlayer.new()
+var _land := AudioStreamPlayer.new()
 var _low: AudioEffectLowPassFilter
 
 
@@ -37,6 +38,9 @@ func _ready() -> void:
 	_rain.play()
 	_tick.stream = tick_sound()
 	add_child(_tick)
+	_land.stream = land_sound()
+	_land.bus = WORLD
+	add_child(_land)
 	hush = 0.0
 
 
@@ -51,6 +55,43 @@ func _process(dt: float) -> void:
 	_low.cutoff_hz = lerpf(_low.cutoff_hz, lerpf(9000.0, 900.0, inside), 1.0 - exp(-3.0 * dt))
 	var db := linear_to_db(maxf(rain * lerpf(0.55, 0.22, inside), 0.0001))
 	_rain.volume_db = lerpf(_rain.volume_db, db, 1.0 - exp(-3.0 * dt))
+
+
+## The end of 3:17: a minute of rain that hung in the air lands at once. Nothing in the night is louder.
+func land() -> void:
+	if not is_inside_tree() or rain < 0.05:
+		return
+	_rain.volume_db = -40.0                  # while the drops still fall, nearly nothing
+	_land.volume_db = linear_to_db(clampf(rain, 0.2, 1.0)) + lerpf(6.0, 1.0, roof)
+	_land.play()
+	Haptics.buzz(120, 0.8)
+
+
+## Drops reach the ground from 0.15 s on, most of them at 0.8 s. Then it runs off.
+static func land_sound() -> AudioStreamWAV:
+	var rate := 22050
+	var n := int(rate * 2.8)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 317
+	var low := 0.0
+	var deep := 0.0
+	for i in n:
+		var t := float(i) / rate
+		var s := rng.randf_range(-1.0, 1.0)
+		low += (s - low) * 0.32
+		deep += (s - deep) * 0.035
+		var many := smoothstep(0.12, 0.80, t) * smoothstep(0.12, 0.80, t) if t < 0.80 else exp(-(t - 0.80) * 3.1)
+		var drops := s * 2.2 if rng.randf() < 0.05 * many else 0.0
+		var v := many * (0.85 * low + 2.4 * deep) + 0.5 * drops * many
+		v *= 1.0 - smoothstep(2.3, 2.8, t)
+		data.encode_s16(i * 2, int(tanh(v * 1.3) * 31000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.data = data
+	return w
 
 
 func tick() -> void:

@@ -2,8 +2,8 @@ shader_type spatial;
 // What a lamp throws on walls and ground while it is no real light: worked out as the engine does it, on the plain wall.
 render_mode unshaded, blend_add, shadows_disabled, depth_draw_never, fog_disabled;
 #include "kv_fog.gdshaderinc"
-uniform vec4 lamps[21];                                                // colour, strength. 0: it is a real light now, or it is out
-uniform highp vec4 lamp_at[21];                                        // w: reach
+uniform vec4 lamps[22];                                                // colour, strength. 0: it is a real light now, or it is out
+uniform highp vec4 lamp_at[22];                                        // w: reach
 uniform float gives_back = 0.10;                                       // of a wet wall and wet stone, on average
 varying flat vec3 light;
 varying flat highp vec4 lamp;

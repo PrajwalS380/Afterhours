@@ -1,5 +1,5 @@
 extends Node3D
-## Pictures of the lane at night with its people: -- --out <dir> [--tier 0..2] [--tram 24] [--flood 3.2|after] [--ambient 0.55,0.3] [--cut house/N4] [--face ritu] [--shots "x,z,height or 0 for the street,yaw,pitch,minute,name;…"]
+## Pictures of the lane at night with its people: -- --out <dir> [--tier 0..2] [--tram 24] [--flood 3.2|after] [--ambient 0.55,0.3] [--cut house/N4] [--face ritu] [--fire] [--shots "x,z,height or 0 for the street,yaw,pitch,minute,name;…"]
 
 
 func _ready() -> void:
@@ -48,6 +48,12 @@ func _ready() -> void:
 		n.walker.eye.pitch = s[3]
 		n.walker.eye.first_person = s[4]
 		n.walker.screen.move = Vector2(0, 0.45) if s[6] in ["stall", "steps"] else Vector2.ZERO
+		if a.has("--fire"):                              # Farid has come, and you sit (K-20)
+			n.minute = 6.0
+			n.fire.come()
+			for i in 90:
+				await get_tree().physics_frame
+			n.fire.sit()
 		if other:
 			var spot: Vector3 = Vector3(s[0], 0, s[1]) - Vector3(sin(s[2]), 0, cos(s[2])) * 4.0
 			spot.y = n.lane.plan.street(spot.x)

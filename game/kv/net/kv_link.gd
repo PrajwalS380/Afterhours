@@ -26,6 +26,8 @@ var seat := -1
 var minute := 0.0
 var others := {}                          ## seat → KvOther
 var latest := 0
+var now := 0                              ## the server's tick as this phone counts it: goes on when packets are late
+var first_317 := -1                       ## the tick at which 3:17 begins, the same on every phone
 var corrections := 0
 var corrected := 0.0                      ## m, all together
 var worst := 0.0
@@ -107,6 +109,9 @@ func _event(_peer: int, e: Dictionary) -> void:
 			_try_in = 0.0
 			latest = 0                          # perhaps the server is a new one
 			minute = float(e.minute)
+			now = int(e.get("tick", 0))
+			var left := float(e.get("stands", 0.0))
+			first_317 = now - roundi((KvMoment.LONG - left) * Engine.physics_ticks_per_second) if left > 0.0 else -1
 			on = true
 			_past.clear()
 			walker.place(e.at, e.yaw)
@@ -151,6 +156,7 @@ func _packet(_peer: int, data: PackedByteArray) -> void:
 	if s.minute < minute - 5.0:
 		new_night.emit()
 	minute = s.minute
+	_tell_317(s.tick)
 	_news = s
 	walker.needs.heard(s.warmth, s.wet)
 	for k: int in s.others:
@@ -165,6 +171,22 @@ func _packet(_peer: int, data: PackedByteArray) -> void:
 			came.emit(o)
 		else:
 			others[k].hear(s.tick, s.others[k])
+
+
+## Each snapshot before 3:17 says when it will be, so lost packets change nothing.
+func _tell_317(tick: int) -> void:
+	now = maxi(now, tick)
+	if now - tick > 60:                       # counted too far while nothing came
+		now = tick
+	if minute < KvNight.THREE_17:
+		first_317 = tick + ceili((KvNight.THREE_17 - minute) * 60.0 * Engine.physics_ticks_per_second - 0.01)
+	elif first_317 > tick:                    # a night that runs faster
+		first_317 = tick
+
+
+## Seconds since 3:17 began, below 0 before it. −1000 when this phone can't know.
+func since_317() -> float:
+	return (now - first_317) / float(Engine.physics_ticks_per_second) if on and first_317 >= 0 else -1000.0
 
 
 ## Only inside a physics tick: elsewhere move_and_slide takes the picture's time step, and the way comes out wrong.
@@ -203,6 +225,7 @@ func _right(s: Dictionary) -> void:
 func _physics_process(_dt: float) -> void:
 	if not on:
 		return
+	now += 1
 	if not _news.is_empty():
 		_right(_news)
 		_news = {}

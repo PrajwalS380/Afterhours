@@ -1,4 +1,5 @@
 // Waxed cotton (the coat): dull and dusty when dry; in the rain it shines, with drops that stand and drops that run.
+global uniform float kv_clock;             // stands at 3:17
 uniform vec3 dye : source_color = vec3(0.1);
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
 
@@ -20,7 +21,7 @@ vec3 coat_drops(vec2 m, float much, float near) {
 	for (int i = 0; i < 2; i++) {
 		float size = i == 0 ? 0.0065 : 0.011;
 		vec2 g = m / size + float(i) * 7.3;
-		g.y += i == 1 ? floor(TIME * 0.7 + coat_hash(floor(g.xx)) * 9.0) * 0.37 : 0.0;      // the big ones jump down
+		g.y += i == 1 ? floor(kv_clock * 0.7 + coat_hash(floor(g.xx)) * 9.0) * 0.37 : 0.0;      // the big ones jump down
 		vec2 c = floor(g);
 		float r = 0.10 + 0.26 * coat_hash(c + 3.1);
 		vec2 to = fract(g) - 0.5 - (vec2(coat_hash(c), coat_hash(c + 9.7)) - 0.5) * 0.45;

@@ -43,9 +43,12 @@ func _shown() -> Array:
 func test_every_line_of_the_table_has_a_lamp_a_reason_and_its_wire() -> void:
 	await _open()
 	var all := _lane.lights.lamps
-	assert_eq(all.size(), _lane.plan.data.lamps.size())
+	assert_eq(all.size(), _lane.plan.data.lamps.size() + KvLamps.MORE.size())
 	for l in all:
 		assert_true(l.reason != "", l.id + " has no reason")
+		if l.n > _lane.plan.data.lamps.size():                 # Farid's fire is in no table and on no wire (K-20)
+			assert_eq(l.meter, "")
+			continue
 		var row: Dictionary = _lane.plan.data.lamps[l.n - 1]
 		assert_true(absf(l.at.x - row.x) < 3.6 or l.kind == "headlight", "%s hangs at %.1f, the table says %.1f" % [l.id, l.at.x, row.x])
 		if l.n in KvLamps.TWINS or not l.real_one or l.kind in ["headlight"]:

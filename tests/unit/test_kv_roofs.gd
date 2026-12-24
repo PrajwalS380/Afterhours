@@ -89,7 +89,8 @@ func test_every_side_can_be_seen_from_outside() -> void:
 	await _open()
 	var lights := KvLamps.new()
 	lights.setup(_lane)
-	var all := {"far": _lane.roofs.far, "near": _lane.roofs.near, "plank": _lane.roofs.plank, "deck": _lane.roofs.deck, "lamps": lights.look.things}
+	var all := {"far": _lane.roofs.far, "near": _lane.roofs.near, "plank": _lane.roofs.plank, "deck": _lane.roofs.deck, "lamps": lights.look.things,
+		"clocks": _lane.clocks.cases, "dials": _lane.clocks.dials, "tent": _lane.court.tent, "court": _lane.court.place, "telephone": _lane.telephone.body, "handset": _lane.telephone.handset}
 	for name_: String in all:
 		var a: Array = all[name_].mesh.surface_get_arrays(0)
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]

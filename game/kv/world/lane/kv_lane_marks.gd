@@ -6,7 +6,7 @@ extends RefCounted
 ## boat shed have theirs here, because the walls are this plan's too.
 ## Hiding places: [kind, floor, metres from the house's small x side, metres into the house, height, width, height, depth, opens with].
 const SPOTS := {
-	"N3": [["under_floor", 3, 6.1, 0.85, 0.0, 0.8, 0.09, 0.24, "hand"], ["furniture", 0, 2.55, 1.0, 1.1, 0.3, 0.2, 0.2, "hand"], ["loose_brick", 3, 11.0, 2.2, 0.9, 0.23, 0.08, 0.11, "tool"],
+	"N3": [["under_floor", 3, 6.1, 0.85, 0.0, 0.8, 0.09, 0.24, "hand"], ["furniture", 0, 3.27, 1.35, 1.04, 0.3, 0.2, 0.2, "hand"], ["loose_brick", 3, 11.0, 2.2, 0.9, 0.23, 0.08, 0.11, "tool"],
 		["behind_picture", 1, 7.7, 2.6, 1.5, 0.4, 0.5, 0.03, "hand"], ["in_food", 0, 6.4, 3.4, 1.2, 0.3, 0.3, 0.3, "hand"], ["drain", 0, 10.4, 6.4, 0.1, 0.3, 0.2, 0.3, "tool"],
 		["loose_brick", 2, 0.24, 1.0, 1.0, 0.23, 0.08, 0.11, "tool"], ["furniture", 0, 0.8, 2.3, 0.4, 0.9, 0.8, 0.9, "key"]],
 	"S1": [["in_machine", 0, 6.0, 7.4, 1.2, 0.3, 0.3, 0.3, "tool"], ["furniture", 0, 7.4, 7.4, 1.0, 0.4, 0.2, 0.3, "hand"]],
@@ -173,6 +173,9 @@ static func _lane(p: KvLanePlan) -> void:
 	p.mark("lane", "hide", Vector3(97.2, p.street(97.2), 2.3), Vector3(0, 0, 1), {"width": 2.0, "depth": 0.6, "height": 0.9, "people": 2, "stance": "crouch"})
 	p.mark("lane", "hide", Vector3(99.7, p.street(99.7), 7.6), Vector3(0, 0, 1), {"width": 1.6, "depth": 0.8, "height": 0.95, "people": 2, "stance": "crouch"})
 	p.mark("lane", "seat", Vector3(122.15, p.street(121), -4.2), Vector3(0, 0, 1), {"height": 0.45, "what": "seat"})
+	for s: Array in KvCourt.SEATS:                            # Farid's crates, all look at the fire (K-20)
+		var at := Vector3(s[0], KvLanePlan.COURT, s[1])
+		p.mark("lane", "seat", at, ((KvCourt.FIRE - at) * Vector3(1, 0, 1)).normalized(), {"height": 0.30, "what": "seat"})
 	p.mark("lane", "water", Vector3(46.0, p.street(46) + 0.9, -8.6), Vector3(0, 0, 1), {"what": "tap", "litres": 0})
 	p.mark("lane", "water", Vector3(44.4, p.street(44.4), -8.0), Vector3.UP, {"what": "drain", "litres": 0})
 	p.mark("lane", "water", Vector3(47.8, p.street(47.8), 6.0), Vector3.UP, {"what": "drain", "litres": 0})

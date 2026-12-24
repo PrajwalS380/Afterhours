@@ -2,6 +2,7 @@ extends Node
 ## Minimal headless test runner (decision T-12). No plugins needed.
 ## Run: godot --headless --fixed-fps 30 --path . res://tests/test_runner.tscn
 ## Only some files while you work: add `-- --only car_look,vehicles` (parts of file names). CI always runs all of them.
+## `-- --part 1/2`: each second file, for running halves at the same time (tools/ci/unit_tests.sh).
 ## (--fixed-fps makes each frame exactly one 30 Hz physics tick, so physics tests run fast and repeatably.)
 ## Tests may be async: a test can `await get_tree().physics_frame` to step the game.
 ## Exit code 0 = all tests passed, 1 = at least one failure.
@@ -72,6 +73,7 @@ func _ready() -> void:
 					printerr("FAIL  ", path.get_file(), " :: ", method_name, " — ", reason)
 		case.queue_free()
 
+	print("TESTS: in %d files" % files.size())
 	print("TESTS: %d passed, %d failed" % [passed, failed])
 	get_tree().quit(0 if failed == 0 and passed > 0 else 1)
 
@@ -82,6 +84,12 @@ func _find_test_files() -> PackedStringArray:
 		if file.begins_with("test_") and file.ends_with(".gd"):
 			result.append(TEST_DIR.path_join(file))
 	result.sort()
+	var part := str(preload("res://game/core/cmdline.gd").current().get("part", "")).split("/", false)
+	if part.size() == 2:
+		var all := result
+		result = PackedStringArray()
+		for i in range(int(part[0]) - 1, all.size(), maxi(int(part[1]), 1)):
+			result.append(all[i])
 	var only := str(preload("res://game/core/cmdline.gd").current().get("only", "")).split(",", false)
 	if only.is_empty():
 		return result

@@ -62,7 +62,7 @@
   "paint": [[1958, "cream"], [1979, "white"], [2011, "sea green", 1.5]],
   "changes": [{"what": "lantern hook"}, {"what": "aerial"}],
   "hand": [["sign", 2.1, 2.5, 0.0, {"of": "mortar", "wide": 0.7, "high": 0.7, "ground": [222, 222, 212], "ink": [28, 112, 78]}]]},
- "N6": {"number": 106, "built": 1911, "income": 3, "upkeep": 3, "stairs_left": false, "roof": "tin", "pitch": 0.55, "shop": true,
+ "N6": {"alive": ["wall_clock", "long_clock", "alarm_clock", "pocket_watch"], "number": 106, "built": 1911, "income": 3, "upkeep": 3, "stairs_left": false, "roof": "tin", "pitch": 0.55, "shop": true,
   "stands_there": [[3.0, 1.0]],
   "also": {"shop": [["drawers", {}]], "store": [["long_clock", {}]]},
   "asked": [["in_clock", "long_clock", 0, "shop", 0.4, 0.25, [0.2, 0.25, 0.12], "hand"], ["furniture", "drawers", 0, "shop", 0.36, 0.36, [0.14, 0.17, 0.3], "hand"], ["furniture", "long_clock", 0, "store", 0.8, 0.25, [0.35, 0.9, 0.25], "hand"]],

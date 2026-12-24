@@ -117,6 +117,18 @@ func tin(a: Vector3, along: Vector3, across: Vector3, c: Color, wave := 0.076, d
 			count += 2
 
 
+## A slatted crate of 44 × 30 cm, 27 high.
+func crate(where: Transform3D, wood := Color(0.21, 0.185, 0.155, 0.85)) -> void:
+	uv2 = Vector2(WOOD, 0)
+	for k in 3:
+		for s: float in [-1.0, 1.0]:
+			box(where * at(Vector3(0, 0.045 + k * 0.09, 0.15 * s)), Vector3(0.44, 0.075, 0.012), wood.lightened(0.1 * (k % 2)))
+			box(where * at(Vector3(0.214 * s, 0.045 + k * 0.09, 0)), Vector3(0.012, 0.075, 0.29), wood)
+	box(where * at(Vector3(0, 0.012, 0)), Vector3(0.42, 0.012, 0.29), wood.darkened(0.3))
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		box(where * at(Vector3(0.195 * c.x, 0.135, 0.13 * c.y)), Vector3(0.03, 0.27, 0.03), wood.darkened(0.2))
+
+
 ## A thing out of our 120, melted into the same drawing. Its glass is left out.
 func thing(name: String, where: Transform3D) -> void:
 	var m := KvThings.shape(name)
