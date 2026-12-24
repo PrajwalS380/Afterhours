@@ -10,6 +10,7 @@ signal accuse_pressed(suspect: String)
 const PAPER := Color(0.90, 0.85, 0.73)
 const INK := Color(0.16, 0.13, 0.11)
 const THREAD := Color(0.72, 0.13, 0.11)
+const BOARDS := preload("res://game/kv/world/surfaces/pictures/boards_colour.webp")
 const NAIL := Color(0.80, 0.68, 0.42)
 const CARD := Vector2(0.250, 0.200)          ## × screen height
 const NAIL_R := 0.042                        ## the part of a paper a thumb pulls thread from
@@ -18,6 +19,9 @@ const SMALL_WORDS := ["a", "an", "the", "in", "on", "of", "at", "to", "from", "f
 	"का", "की", "के", "में", "से", "पर", "को", "ने", "और", "एक"]
 
 var book: KvCaseBook
+var bare := false                            ## only what hangs, for the real boards (KvBoard)
+var _voice := AudioStreamPlayer.new()
+static var _bank := {}
 var reading := ""                            ## the clue held close, "" = none
 var _finger := -1
 var _from := Vector2.ZERO
@@ -36,10 +40,17 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	book.changed.connect(queue_redraw)
+	if bare:
+		set_process(false)
+		return
+	if _bank.is_empty():
+		_bank = {"nail": make_nail(), "thread": make_thread(1.0), "loose": make_thread(0.45), "paper": make_paper()}
+	add_child(_voice)
 
 
 func _exit_tree() -> void:
-	book.send_wall()
+	if not bare:
+		book.send_wall()
 
 
 func _process(delta: float) -> void:
@@ -106,12 +117,20 @@ func finger_up(i: int, p: Vector2) -> void:
 		if to == "":
 			to = card_at(p)
 		if to != "":
+			var had := book.threads.size()
 			book.tie(g, to)
+			if book.threads.size() > had:
+				_play("loose" if book.sags(book.threads[-1]) else "thread")
+			elif book.threads.size() < had:
+				_play("paper")
 	elif g != "":
 		var a := area()
 		if p.y > ledge().position.y:
+			if book.cards.has(g):
+				_play("paper")
 			book.unpin(g)
 		else:
+			_play("paper" if book.cards.has(g) else "nail")
 			book.pin(g, (p - _grab_by - a.position) / (a.size - _card()))
 	_pulling = false
 	queue_redraw()
@@ -183,6 +202,15 @@ func card_at(p: Vector2) -> String:
 # ---------------------------------------------------------------- drawing
 
 func _draw() -> void:
+	if bare:
+		for k in book.suspects.size():
+			_draw_face(book.suspects[k], face_pos(k))
+		for id: String in book.cards:
+			_draw_card(id)
+		for t: Array in book.threads:
+			if book.cards.has(t[0]):
+				_draw_thread(nail_of(t[0]), _end_of(t[1]), book.sags(t))
+		return
 	_draw_wall()
 	for k in book.suspects.size():
 		_draw_face(book.suspects[k], face_pos(k))
@@ -213,22 +241,37 @@ func _draw() -> void:
 		_draw_close()
 
 
+## The boards of the dry corner, lit by a lantern from below on the left.
 func _draw_wall() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(.20, .225, .205))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(.10, .08, .06))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 317
-	for i in 26:                                     # old paint: soft patches, then a few cracks
-		var c := Vector2(rng.randf() * size.x, rng.randf() * size.y)
-		var tone := Color(.27, .29, .25, .10) if i % 2 == 0 else Color(.12, .14, .13, .12)
-		for k in 4:
-			draw_circle(c, _r(rng.randf_range(.05, .16)) * (1.0 + k * .22), Color(tone, tone.a * .5))
-	for i in 7:
-		var p := PackedVector2Array([Vector2(rng.randf() * size.x, rng.randf() * size.y)])
-		var way := rng.randf() * TAU
-		for k in 7:
-			way += rng.randf_range(-.6, .6)
-			p.append(p[-1] + Vector2.from_angle(way) * _r(rng.randf_range(.015, .04)))
-		draw_polyline(p, Color(.08, .09, .085, .55), 1.0, true)
+	var x := 0.0
+	while x < size.x:
+		var w := _r(rng.randf_range(.17, .25))
+		var tint: Color = [Color(.62, .52, .42), Color(.50, .44, .38), Color(.56, .50, .45), Color(.40, .52, .54), Color(.46, .38, .31)][rng.randi() % 5]
+		var from := Vector2(rng.randf() * 600.0, rng.randf() * 500.0)
+		draw_set_transform(Vector2(x + w, 0), PI / 2)       # the picture's boards lie, these stand
+		draw_texture_rect_region(BOARDS, Rect2(0, 0, size.y, w - _r(.006)), Rect2(from, Vector2(380.0, 62.0)), tint)
+		draw_set_transform(Vector2.ZERO)
+		x += w
+	draw_texture_rect(_lantern(), Rect2(Vector2.ZERO, size), false)
+
+
+static var _glow: GradientTexture2D
+
+
+static func _lantern() -> GradientTexture2D:
+	if _glow == null:
+		_glow = GradientTexture2D.new()
+		_glow.fill = GradientTexture2D.FILL_RADIAL
+		_glow.fill_from = Vector2(.30, .75)
+		_glow.fill_to = Vector2(1.05, .05)
+		_glow.gradient = Gradient.new()
+		_glow.gradient.set_color(0, Color(1.0, .62, .25, .16))
+		_glow.gradient.set_color(1, Color(.01, .02, .04, .82))
+		_glow.gradient.add_point(.35, Color(.25, .13, .05, .20))
+	return _glow
 
 
 func _draw_face(s: Dictionary, p: Vector2) -> void:
@@ -325,3 +368,54 @@ func _r(share: float) -> float:
 func _safe() -> Rect2:
 	var k := SafeArea.current(size)
 	return Rect2(k.left, k.top, size.x - k.left - k.right, size.y - k.top - k.bottom)
+
+
+# ---------------------------------------------------------------- the sounds, made here
+
+func _play(what: String) -> void:
+	if not is_inside_tree() or book.state != "open":
+		return
+	_voice.stream = _bank[what]
+	_voice.play()
+	if what == "nail":
+		Haptics.buzz(25, 0.6)
+
+
+## Two blows on a small nail in old wood, the second one sits.
+static func make_nail() -> AudioStreamWAV:
+	var v := PackedFloat32Array()
+	v.resize(int(KvFire.RATE * 0.42))
+	for i in v.size():
+		var t := float(i) / KvFire.RATE
+		for k: Array in [[0.0, 0.7, 2300.0], [0.17, 1.0, 2650.0]]:
+			var s: float = t - k[0]
+			if s >= 0.0:
+				v[i] += k[1] * (0.55 * sin(TAU * 185.0 * s) * exp(-s * 34.0) + 0.30 * sin(TAU * 410.0 * s) * exp(-s * 60.0) + 0.22 * sin(TAU * k[2] * s) * exp(-s * 95.0))
+	return KvFire._wav(v)
+
+
+## A string is drawn tight. `tight` below 1: it hangs, and sounds dull.
+static func make_thread(tight: float) -> AudioStreamWAV:
+	var v := PackedFloat32Array()
+	v.resize(int(KvFire.RATE * 0.8))
+	for i in v.size():
+		var t := float(i) / KvFire.RATE
+		var f := 392.0 * lerpf(0.42, 1.0, tight)
+		for h in range(1, 6):
+			v[i] += 0.42 / h * sin(TAU * f * h * t) * exp(-t * (5.0 + 3.0 * h) / tight)
+		v[i] *= minf(t * 400.0, 1.0)
+	return KvFire._wav(v)
+
+
+static func make_paper() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var v := PackedFloat32Array()
+	v.resize(int(KvFire.RATE * 0.22))
+	var low := 0.0
+	for i in v.size():
+		var t := float(i) / KvFire.RATE
+		var s := rng.randf_range(-1, 1)
+		low += (s - low) * 0.45
+		v[i] = (s - low) * 0.45 * sin(PI * t / 0.22) * (0.5 + 0.5 * absf(sin(t * 90.0)))
+	return KvFire._wav(v)

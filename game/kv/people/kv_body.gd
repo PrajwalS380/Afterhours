@@ -43,6 +43,7 @@ var cold := 0.0                              ## 0…1 shoulders up, arms close (
 var hands_up := 0.0                          ## 0…1, open hands beside the head
 var hush := 0.0                              ## 0…1, the right hand's first finger on the lips
 var wave := 0.0                              ## 0…1, one hand up beside the head, to and fro
+var phone := 0.0                             ## 0…1, a handset at the ear (KvCall), in the right hand
 var come := 0.0                              ## 0…1, a hand in front that beckons
 var aim := 0.0                               ## 0…1, both hands forward along aim_way
 var kneel := 0.0                             ## 0…1, one knee on the ground
@@ -485,6 +486,15 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		f = _by_way_of(f, two[1], body * Vector3.BACK, k)
 		thumb = thumb.lerp(body * Vector3(-side * 0.35, 0.0, -1.0), k)
 		hand = f.slerp(body * Vector3(-side * 0.10, 1.0, -0.12).normalized(), k)
+	if phone > 0.0 and side == _right():
+		var k := smoothstep(0.0, 1.0, phone)
+		var wrist := bone_local("head") + body * Vector3(side * 0.142, -0.125, 0.000)
+		var two := _two_bones(_at[_id["upperarm01" + e]], wrist, (_rest[_id["lowerarm01" + e]] - _rest[_id["upperarm01" + e]]).length(),
+			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), body * Vector3(side * 0.7, -1.0, 0.35))
+		a = a.slerp(two[0], k).normalized()
+		f = _by_way_of(f, two[1], body * Vector3.BACK, k)
+		thumb = thumb.lerp(body * Vector3(side * 0.05, 0.7, -0.7), k)      # the fingers close round it
+		hand = f.slerp(body * Vector3(-side * 0.16, 0.70, 0.70).normalized(), k)
 	var goal := reach[i]
 	var much := reach_k[i]
 	if much > 0.0 and goal != Vector3.INF:
@@ -502,6 +512,17 @@ func _arm_pose(i: int, chest: Basis) -> void:
 ## A bone's place in the body's own space.
 func bone_local(bone: String) -> Vector3:
 	return _at[_id[bone]]
+
+
+## Where a handset is while `phone` holds it: from the right ear towards the mouth.
+func at_ear() -> Transform3D:
+	var side := _right()
+	var ear := bone_local("head") + Vector3(side * 0.098, 0.050, 0.020)
+	var mouth := bone_local("head") + Vector3(side * 0.050, -0.055, 0.130)
+	var x := (mouth - ear).normalized()
+	var y := Vector3(side, 0.0, 0.25)                    # its bow away from the cheek
+	y = (y - x * y.dot(x)).normalized()
+	return global_transform * Transform3D(Basis(x, y, x.cross(y)), (ear + mouth) * 0.5 + y * 0.012)
 
 
 ## Which `side` value is the right arm (the model's right is −x).
@@ -557,6 +578,8 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand
 			var c := (0.10 + 0.045 * f) * (1.0 if j == 1 else 1.4) * (1.0 + 2.6 * _run + 1.2 * cold) if f > 1 else 0.10
 			if hush > 0.0 and s * _rest[_id["shoulder01_L"]].x * _right() > 0.0:
 				c = lerpf(c, 0.04 if f == 2 else 1.35 if f > 2 else 0.35, smoothstep(0.0, 1.0, hush))      # one finger straight
+			if phone > 0.0 and f > 1 and s * _rest[_id["shoulder01_L"]].x * _right() > 0.0:
+				c = lerpf(c, 0.62, smoothstep(0.0, 1.0, phone))
 			if reach_k[0 if e == "_L" else 1] > 0.0 and f > 1:
 				c = lerpf(c, lerpf(0.06, 1.25, grip), reach_k[0 if e == "_L" else 1])
 			b = b * Basis(across, -s * c)

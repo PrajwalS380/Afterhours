@@ -548,6 +548,9 @@ msgstr "क्लिनिक की पर्ची, {day}: {who}, दोनो
 msgid "A clip for a bandage"
 msgstr "पट्टी की एक क्लिप"
 
+msgid "A clock doesn't lie. People get tired."
+msgstr "घड़ी झूठ नहीं बोलती। लोग थक जाते हैं।"
+
 msgid "A crew that found your safehouse"
 msgstr ""
 
@@ -840,7 +843,7 @@ msgid "Amount"
 msgstr ""
 
 msgid "Answer"
-msgstr ""
+msgstr "उठाओ"
 
 msgid "Answer: %s"
 msgstr ""
@@ -4385,6 +4388,9 @@ msgstr "अपना नाम चुनें"
 msgid "Picked a street name"
 msgstr ""
 
+msgid "Pin"
+msgstr "टाँगो"
+
 msgid "Pin note"
 msgstr ""
 
@@ -6712,6 +6718,9 @@ msgstr ""
 
 msgid "What wins an appeal?"
 msgstr ""
+
+msgid "What you know. Not what you think."
+msgstr "जो पता है। जो लगता है वो नहीं।"
 
 msgid "What's new"
 msgstr ""
