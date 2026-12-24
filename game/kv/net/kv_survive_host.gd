@@ -101,6 +101,11 @@ func guests() -> Array:
 
 
 ## A player takes the place of a computer, or their own again. null: this night is too far on.
+## They had their one life tonight.
+func was_out(ticket: String) -> bool:
+	return ticket != "" and guests().any(func(g: KvGuest) -> bool: return g.ticket == ticket and rules.people[g.id].state == "out")
+
+
 func join(peer: int, ticket: String) -> KvGuest:
 	for g: KvGuest in guests():
 		if ticket != "" and g.ticket == ticket:

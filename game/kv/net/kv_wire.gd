@@ -22,6 +22,40 @@ static func doing(b: PlayerBody) -> Doing:
 	return Doing.WALK
 
 
+## While you climb or go over something, your own packet ends with the exact way and how far along it you are (D-1824).
+## Without it a phone that began a tick later than the server is put right again and again until it lands.
+static func put_way(b: StreamPeerBuffer, p: PlayerBody) -> void:
+	if doing(p) != Doing.WALK:
+		var w := var_to_bytes([p._mantle_path, p._mantle_times, p._mantle_done, p._mantle_exit, p._then_ladder, p._ladder, p.way_now])
+		b.put_u16(w.size())
+		b.put_data(w)
+
+
+## The rest of a packet from `from` on: [] when there is none, null when it isn't a way.
+static func way_in(data: PackedByteArray, from: int, what: int) -> Variant:
+	if what == Doing.WALK:
+		return [] if data.size() == from else null
+	if data.size() < from + 2 or data.size() != from + 2 + data.decode_u16(from):
+		return null
+	var w: Variant = data.decode_var(from + 2)
+	if not (w is Array and w.size() == 7 and w[0] is PackedVector3Array and w[1] is PackedFloat32Array and w[2] is float and w[3] is Vector3 and w[4] is Array and w[5] is Array and w[6] is String):
+		return null
+	return w
+
+
+static func take_way(p: PlayerBody, w: Array) -> void:
+	p.stop_climbing()
+	if w.is_empty():
+		return
+	p._mantle_path = w[0]
+	p._mantle_times = w[1]
+	p._mantle_done = w[2]
+	p._mantle_exit = w[3]
+	p._then_ladder = w[4]
+	p._ladder = w[5]
+	p.way_now = w[6]
+
+
 ## others: [{seat, body}] and maybe needs: KvNeeds, sits: their yaw while they sit (NAN: they don't), or what person() made of it.
 static func encode(tick: int, ack: int, minute: float, me: PlayerBody, others: Array, needs: KvNeeds = null) -> PackedByteArray:
 	var b := StreamPeerBuffer.new()
@@ -40,6 +74,7 @@ static func encode(tick: int, ack: int, minute: float, me: PlayerBody, others: A
 	b.put_u8(others.size())
 	for o: Variant in others:
 		b.put_data(o if o is PackedByteArray else person(o))
+	put_way(b, me)
 	return b.data_array
 
 
@@ -60,7 +95,7 @@ static func person(o: Dictionary) -> PackedByteArray:
 
 ## {} when it isn't one, or is cut short.
 static func decode(data: PackedByteArray) -> Dictionary:
-	if data.size() < HEAD or data[0] != SNAP or data.size() != HEAD + data[HEAD - 1] * EACH:
+	if data.size() < HEAD or data[0] != SNAP or data.size() < HEAD + data[HEAD - 1] * EACH:
 		return {}
 	var b := StreamPeerBuffer.new()
 	b.data_array = data
@@ -72,6 +107,10 @@ static func decode(data: PackedByteArray) -> Dictionary:
 	s.stance = mini(f & 3, 2)
 	s.doing = mini(f >> 2 & 7, Doing.DOWN)
 	s.spent = f & 32 != 0
+	var way: Variant = way_in(data, HEAD + data[HEAD - 1] * EACH, s.doing)
+	if way == null:
+		return {}
+	s.way = way
 	s.breath = b.get_float()
 	s.warmth = b.get_u16() / 655.0
 	s.wet = b.get_u16() / 655.0

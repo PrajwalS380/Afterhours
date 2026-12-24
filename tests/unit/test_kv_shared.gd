@@ -47,6 +47,41 @@ func test_a_snapshot_arrives_as_it_was_sent() -> void:
 	i.free()
 
 
+## A phone that begins to go over something later than the server is put right once, not until it lands (D-1824).
+func test_a_way_over_travels_whole() -> void:
+	var i: KvIsland = await _island()
+	var a := i._seat(0, "")
+	var b := i._seat(0, "")
+	_put(i, a, 30, 0)
+	_put(i, b, 30, 0)
+	var at := a.body.global_position
+	a.body._mantle_path = PackedVector3Array([at, at + Vector3.UP, at + Vector3(1, 1, 0), at + Vector3(2, 0, 0)])
+	a.body._mantle_exit = Vector3(1.5, 0, 0)
+	a.body.way_now = "over"
+	for n in 5:
+		a.body._mantle_tick(1.0 / 30.0)
+	var data := KvWire.encode(700, 650, 12.5, a.body, [{"seat": b.seat, "body": b.body}], a.needs)
+	var s := KvWire.decode(data)
+	assert_eq(s.doing, KvWire.Doing.OVER)
+	assert_true(s.others.has(b.seat), "the others are still there")
+	b.body.global_position = s.at
+	KvWire.take_way(b.body, s.way)
+	var worst := 0.0
+	for n in 60:
+		for g: KvIsland.Guest in [a, b]:
+			if g.body.is_mantling():
+				g.body._mantle_tick(1.0 / 30.0)
+		worst = maxf(worst, a.body.global_position.distance_to(b.body.global_position))
+	assert_true(worst < 0.001 and not b.body.is_mantling(), "the same way to the end: %.3f m apart" % worst)
+	assert_true(b.body.velocity.is_equal_approx(a.body.velocity), "and off it as fast")
+	for n in range(0, data.size(), 7):
+		assert_eq(KvWire.decode(data.slice(0, n)), {}, "cut to %d bytes" % n)
+	assert_eq(KvWire.decode(data + PackedByteArray([0, 0, 0, 0])), {}, "too long")
+	KvWire.take_way(b.body, [])
+	assert_true(not b.body.is_climbing() and not b.body.is_mantling())
+	i.free()
+
+
 func test_only_people_you_could_see_or_hear() -> void:
 	var i: KvIsland = await _island()
 	var a := i._seat(0, "")

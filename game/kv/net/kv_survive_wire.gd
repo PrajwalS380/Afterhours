@@ -35,6 +35,7 @@ static func encode(tick: int, ack: int, t: float, me: KvSurvivor, others: Array)
 	b.put_u8(others.size())
 	for o: PackedByteArray in others:
 		b.put_data(o)
+	KvWire.put_way(b, body)
 	return b.data_array
 
 
@@ -62,7 +63,7 @@ static func person(o: KvSurvivor) -> PackedByteArray:
 
 ## {} when it isn't one, or is cut short.
 static func decode(data: PackedByteArray) -> Dictionary:
-	if data.size() < HEAD or data[0] != SNAP or data.size() != HEAD + data[HEAD - 1] * EACH:
+	if data.size() < HEAD or data[0] != SNAP or data.size() < HEAD + data[HEAD - 1] * EACH:
 		return {}
 	var b := StreamPeerBuffer.new()
 	b.data_array = data
@@ -74,6 +75,10 @@ static func decode(data: PackedByteArray) -> Dictionary:
 	s.stance = mini(f & 3, 2)
 	s.doing = mini(f >> 2 & 7, KvWire.Doing.DOWN)
 	s.spent = f & 32 != 0
+	var way: Variant = KvWire.way_in(data, HEAD + data[HEAD - 1] * EACH, s.doing)
+	if way == null:
+		return {}
+	s.way = way
 	s.breath = b.get_float()
 	s.warmth = b.get_u16() / 655.0
 	s.wet = b.get_u16() / 655.0

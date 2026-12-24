@@ -90,7 +90,7 @@ func _event(p: int, e: Dictionary) -> void:
 				g = host.join(p, _peers[p].ticket)
 				_peers[p].guest = g
 			if g == null:
-				NetService.send_event(p, {"type": "later", "s": maxf(host.rules.left(), 0.0) + KvSurviveHost.NEXT_S})
+				NetService.send_event(p, {"type": "later", "s": maxf(host.rules.left(), 0.0) + KvSurviveHost.NEXT_S, "out": host.was_out(_peers[p].ticket)})
 				return
 			NetService.send_event(p, host.all_of(g))
 			g.ready_ = true

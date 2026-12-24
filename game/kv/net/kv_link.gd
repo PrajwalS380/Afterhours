@@ -206,8 +206,7 @@ func _right(s: Dictionary) -> void:
 	var was := b.global_position
 	b.set_move_state(then.move)
 	b.set_net_state(s.stance, Vitals.Life.ALIVE, false)
-	if s.doing == KvWire.Doing.WALK:
-		b.stop_climbing()
+	KvWire.take_way(b, s.way)
 	b.global_position = s.at
 	b.velocity = s.v
 	b.pace.breath = s.breath
