@@ -118,6 +118,7 @@ static func word(verb: String) -> String:
 		"signs": return tr_s("Sign")
 		"wave": return tr_s("Hello")
 		"come": return tr_s("Come")
+		"moon": return tr_s("Sleep")
 		"hush": return tr_s("Quiet")
 		"hands_up": return tr_s("Hands up")
 		"let_go": return tr_s("Let go")

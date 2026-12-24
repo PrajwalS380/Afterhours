@@ -38,6 +38,8 @@ var board := KvBoard.new()                ## your clues on real boards
 var reveal := KvReveal.new()              ## you were right: the past once more, with a face
 var ring := KvCall.new()                  ## the telephone in the stair hall
 var ticks := KvTicks.new()                ## sixty clocks to hear, one that stands
+var home := KvHome.new()
+var shut := KvShut.new()                  ## Baba Kale has had enough
 var guide := KvGuide.new()                ## a ghost finger for who hesitates, and light at the board
 var wake := KvWake.new()                  ## the first minute, when it is asked for
 var _air: Environment
@@ -118,6 +120,8 @@ func _ready() -> void:
 	add_child(signs)
 	case.robbed.connect(func() -> void: chase.soon = 5.0)
 	walker.options = func() -> Array:
+		if home.is_on():
+			return home.options()
 		var o := case.options()
 		return o + corner.options() + fire.options() + sleeper.options() + board.options() + ring.options() + ticks.options() + signs.options() if case.page == null and not case.away else o
 	walker.needs.coat = COAT
@@ -130,7 +134,8 @@ func _ready() -> void:
 	moment.street = lane.plan.street
 	moment.ended.connect(func() -> void:
 		had_317 = true
-		case.say.line("Meera", tr("It moved one minute. … Sleep."), true, ["clocks", "moon"])
+		if case.book.state == "open" or not home.can():        # else she says it at home, beside the clock
+			case.say.line("Meera", tr("It moved one minute. … Sleep."), true, ["clocks", "moon"])
 		if case.book.state != "open":
 			_sleep())
 	case.finished.connect(func() -> void:
@@ -176,6 +181,11 @@ func _ready() -> void:
 	add_child(ring)
 	ticks.night = self
 	add_child(ticks)
+	shut.night = self
+	add_child(shut)
+	case.closing = shut.play
+	home.night = self
+	add_child(home)
 	wake.night = self
 	case.layer.add_child(wake)
 	case.layer.move_child(wake, 0)           # words are read above the dark
@@ -240,7 +250,7 @@ func _physics_process(dt: float) -> void:
 		if not had_317 and _in_317() and not moment.on:
 			chase.stop("stopped")
 			moment.start()
-	elif not moment.on and not in_past() and not wake.is_on():        # that minute isn't on anybody's clock
+	elif not moment.on and not in_past() and not shut.on and not wake.is_on():        # that minute isn't on anybody's clock
 		var was := minute
 		minute = minf(minute + dt / 60.0 * speed * (KvCorner.FAST if corner.sitting != "" else 1.0), 40.0)
 		if not had_317 and was < THREE_17 and minute >= THREE_17:
@@ -252,7 +262,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	offers.on = corner.sitting == "" and not fire.sitting and chase.state == "" and not edge.on and not wake.is_on() and not doorway.on and not escape.is_on()
+	offers.on = corner.sitting == "" and not fire.sitting and chase.state == "" and not edge.on and not wake.is_on() and not doorway.on and not escape.is_on() and not home.is_on() and not shut.on
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
@@ -273,7 +283,7 @@ func _process(dt: float) -> void:
 	KvBody.rain = 0.9 * sound.rain
 	KvBody.still = moment.on
 	_stand_in_light()
-	folk.update(dt, walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
+	folk.update(dt, shut._cam.global_position if shut.on else walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
 
 
 ## You and the people nearest to you stand dark in the wet ground's light.
@@ -284,15 +294,23 @@ func _stand_in_light() -> void:
 	wet.people([walker.body.global_position] + feet.slice(0, 5))
 
 
-## The case is over and 3:17 has been: black for a moment, then your room again, a new night, a new question.
+## The case is over and 3:17 has been: home, a lamp, and the bed when you want it (KvHome).
 func _sleep() -> void:
+	if home.can():
+		home.begin()
+	else:
+		new_night()
+
+
+## Black for a moment, then your room again, a new night, a new question.
+func new_night() -> void:
 	var dark := ColorRect.new()
 	dark.color = Color(0, 0, 0, 0)
 	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	case.layer.add_child(dark)
 	walker.screen.enabled = false
 	var t := create_tween()
-	t.tween_interval(3.0)
+	t.tween_interval(0.4 if home.is_on() else 3.0)
 	t.tween_property(dark, "color:a", 1.0, 1.2)
 	t.tween_callback(func() -> void:
 		if link == null:
@@ -307,6 +325,8 @@ func _sleep() -> void:
 			board.new_night()
 			ring.new_night()
 			ticks.new_night()
+			home.new_night()
+			shut.new_night()
 		offers.director.start_night(randi())
 		var bed := corner.next_night()
 		if bed.is_empty():
