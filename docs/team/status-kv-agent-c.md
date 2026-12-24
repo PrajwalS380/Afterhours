@@ -24,6 +24,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-21 Flood | in review. **Open: the time on a phone** | `renders/K-21.webp`: before, at 3.2 m, after, and at 3.2 m on Low | People don't know about the water yet: they walk through it as if it were a dry street, and floating things pass through your legs |
 | K-22 3:17 | in review. **Open: the time on a phone** | `renders/K-22.webp`: rain at the fire, then the minute, then the fall. A film of 90 s with sound went to the owner | The fall itself is modest to look at. Its power comes from the Lead's landing sound |
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
+| K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
 | K-18 Roofs and godown | in review. **Open: the time on a phone** | `renders/K-18.webp`: plank, dry corner and the lodging house's roof, before and after; the first look over the edge; tank, ladder, pipe | The dry corner is dark: nobody has lit the lantern yet. Aerials and wires don't move in the wind |
@@ -368,6 +369,21 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-25: how to do the blind test
+One file, `blind.html`. It opens in the phone's browser, also without internet, and sends nothing.
+
+1. Open it and hand the phone to somebody who plays BGMI. Say only: "Touch the better picture." Don't say that one is ours or which.
+2. Nine pairs. After them a tick shows. Touch it, and the next person can start.
+3. After ten people: hold a finger for two seconds on the small dot at the bottom right. The result stands there, "Copy" takes it along.
+
+- Both pictures have the same size and the same average brightness. Which one is on top and the order of the pairs are drawn anew for each person.
+- We win a theme with 7 of 10 (chapter 35). The answers stay on the phone when the page is closed, if the browser allows it. Better do all ten without closing it.
+- Pictures: `tests/tools/kv_blind_new.tscn` and `kv_blind_old.tscn`, both as the game draws them on a strong phone, without buttons and names. The page: `tools/kv/blind/make.py`. The older game's side shows its best places, not its weak ones.
+
+**Not in the test:** a hand taking a cup (in both games the cup just goes), firing a rifle and a car turning in water (not built in the new game). The Lead wanted no stand-ins.
+
+**What I expect, written down before anybody chose:** we lose the crowd, because three people stand in our lane and about fifteen on the old square. The far city and the fire can go either way: the old ones are brighter and simpler to read. Stairs, rain and fog should win.
 
 ## K-24: how to do the long run
 1. Charge the phone above 60%, take the charger off, close other apps. Not in the sun.
