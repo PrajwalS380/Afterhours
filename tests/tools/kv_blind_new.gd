@@ -70,7 +70,7 @@ func _rain() -> void:
 
 
 func _crowd() -> void:
-	_look(Vector3(17.8, _street(17.8), -0.9), -PI / 2 - 0.22, -0.06, 8.7)      # the fullest minute at the tea stall
+	_look(Vector3(24.5, _street(24.5), 0.75), -1.5, -0.03, 8.2)      # strangers in the lane (K-26), under a tin roof
 	await _save("crowd", 240)
 	print("BLIND people at ", _n.minute, " ", _n.folk._at)
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A scripted player walks the first Kaalvansh night (D-1782): the right name, three wrong ones, and hands off. All at once.
 set -uo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 GODOT="${GODOT:-godot}"
 D="$(mktemp -d)"
 run() {

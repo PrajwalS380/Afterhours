@@ -18,8 +18,12 @@ func _ready() -> void:
 		n.rules.wave.connect(func(w: String) -> void: told.append("%s@%d" % [w, n.rules.t]))
 		n.rules.went_out.connect(func(w: String) -> void: told.append("out %s(%s)@%d" % [w, n.others[w].kind if n.others.has(w) else "you", n.rules.t]))
 		n.rules.went_down.connect(func(_w: String) -> void: fights[1] += 1)
+		n.crates.opened.connect(func(_a: Vector3, w: String) -> void: told.append("%s opens a crate@%d, %d come" % [w, n.rules.t, n.others.values().filter(func(o: KvSurvivor) -> bool: return o.want == "look").size()]))
+		n.arms.taken.connect(func(w: String, k: String) -> void: told.append("%s holds %s@%d" % [w, k, n.rules.t]))
 		n.clothes.taken.connect(func(w: String, k: String) -> void: told.append("%s wears %s@%d" % [w, k, n.rules.t]))
 		for o: KvSurvivor in n.others.values():
+			o.shot_at.connect(func(k: String) -> void: told.append("%s fires a %s@%d" % [o.id, k, n.rules.t]))
+			o.fists.broke.connect(func(k: String) -> void: told.append("%s broke@%d" % [k, n.rules.t]))
 			o.fists.landed.connect(func(_x: String, _h: float, _v: Vector3, _b: bool) -> void: fights[0] += 1)
 		var next := 0.0
 		while n.rules.phase != "closed":

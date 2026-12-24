@@ -18,6 +18,8 @@ const HANGS := [
 const FOR_EACH := 0.55                    ## coats for each person: about half have to share, beg, rob or be quick
 const PUT_ON_S := 1.6
 
+static var _folds := {}
+
 signal taken(by: String, kind: String)
 
 var hang := []                           ## [{id, kind, at, node, free, for}]
@@ -59,17 +61,59 @@ func _ready() -> void:
 
 
 ## A piece in the world. Also what somebody had to leave behind.
-func put(kind: String, at: Vector3, turn := 0.0) -> Dictionary:
-	var n := KvThings.make("old_coat")
+func put(kind: String, at: Vector3, turn := 0.0, lying := false) -> Dictionary:
+	var n := MeshInstance3D.new() if lying else KvThings.make("old_coat")
+	if lying:
+		n.mesh = folded(kind)
 	n.position = at
 	n.rotation.y = turn
 	add_child(n)
 	var mark := KvShelters._ball(0.018, Color(1.0, 0.86, 0.6))      # a button that catches the light
-	mark.position = Vector3(0, -0.12, 0.08)
+	mark.position = Vector3(0.06, 0.112, 0.05) if lying else Vector3(0, -0.12, 0.08)
+	mark.scale = Vector3.ONE * (0.4 if lying else 1.0)
 	n.add_child(mark)
 	var d := {"id": "coat/%d" % hang.size(), "kind": kind, "at": at, "node": n, "free": true, "for": ""}
 	hang.append(d)
 	return d
+
+
+## A folded coat, as it lies in a crate or beside somebody: three soft layers in its own colour, a sleeve across.
+static func folded(kind: String) -> ArrayMesh:
+	if _folds.has(kind):
+		return _folds[kind]
+	var b := KvBuild.new()
+	b.uv2 = Vector2(KvBuild.CLOTH, 0)
+	var dye: Color = DYE[kind] * 0.9
+	var rough := 0.45 if kind == "oilskin" else 0.95
+	_pillow(b, Vector3.ZERO, Vector3(0.20, 0.108, 0.145), 3.0, dye, rough)
+	_pillow(b, Vector3(-0.045, 0.092, 0.012), Vector3(0.050, 0.030, 0.128), 1.0, dye * 0.92, rough)
+	_folds[kind] = b.mesh(KvThings.material())
+	return _folds[kind]
+
+
+static func _pillow(b: KvBuild, at: Vector3, half: Vector3, layers: float, dye: Color, rough: float) -> void:
+	var rows := 14
+	var sides := 40
+	var p := func(i: int, k: int) -> Vector3:
+		var t := i / float(rows)                 # 0…0.7 up the side, then in over the top
+		var up := minf(t / 0.7, 1.0)
+		var a := TAU * k / float(sides)
+		var s := Vector2.from_angle(a)
+		s = Vector2(signf(s.x) * pow(absf(s.x), 0.36), signf(s.y) * pow(absf(s.y), 0.36))
+		var belly := 0.93 + 0.07 * absf(sin(PI * layers * up)) + 0.012 * sin(a * 3.0 + up * 5.0)
+		var shut := 1.0 - pow(maxf(t - 0.7, 0.0) / 0.3, 1.6)
+		var y := half.y * (up * 0.94 + 0.06 * (1.0 - shut * shut)) * (1.0 + 0.06 * sin(s.x * 2.6 + 1.0) * sin(s.y * 2.0))
+		return at + Vector3(s.x * half.x * belly * shut, y, s.y * half.z * belly * shut)
+	for i in rows:
+		for k in sides:
+			var c: Array[Vector3] = [p.call(i, k), p.call(i, k + 1), p.call(i + 1, k + 1), p.call(i + 1, k)]
+			var n: Vector3 = (c[2] - c[0]).cross(c[3] - c[1])
+			if n.length() < 1e-9:
+				continue
+			var up := minf((i + 0.5) / rows / 0.7, 1.0)
+			var deep := 1.0 if up >= 1.0 else 0.45 + 0.55 * absf(sin(PI * layers * up))      # dark where the layers meet
+			for j: int in [0, 1, 2, 0, 2, 3]:
+				b.corner(c[j], n.normalized(), Color(dye * deep, rough), Vector2(c[j].x, c[j].z + c[j].y))
 
 
 func take(d: Dictionary, by: String) -> String:

@@ -25,6 +25,8 @@ const GREEN := Color(0.25, 1.0, 0.55)
 
 var fine := 1.0                          ## 1 normal, 0.6 for weak phones: fewer houses
 var haze := 0.00042: set = _set_haze     ## one number, for the fog rule
+signal struck(km: float)                 ## a bolt, that far away: thunder comes later
+
 var flash := 0.0: set = _set_flash
 var sea := SEA: set = _set_sea           ## metres above low tide. In a flood the harbour rises too (K-21); a hand lower than the lane's own water
 var _sea: MeshInstance3D
@@ -120,6 +122,7 @@ func _set_flash(v: float) -> void:
 
 ## Lightning in a direction. `calm`: a slow glow, no flicker (never faster than 3 a second for anybody).
 func lightning(way: Vector3, km := 1.6, calm := false) -> void:
+	struck.emit(km)
 	way = (way * Vector3(1, 0, 1)).normalized()
 	for m in _mats:
 		m.set_shader_parameter("bolt_way", way)

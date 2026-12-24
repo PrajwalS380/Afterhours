@@ -1,0 +1,135 @@
+extends "res://tests/test_case.gd"
+## Guns (chapter 59, S-07): rounds, loading one by one, where a bullet lands, what a gun does to people nearby.
+
+
+func _body() -> KvBody:
+	var b := KvBody.new()
+	b.who = "arjun"
+	add_child(b)
+	return b
+
+
+func _run(g: KvGun, s: float) -> void:
+	for i in ceili(s / 0.02):
+		g.step(0.02)
+
+
+func test_rounds_go_out_and_in_one_by_one() -> void:
+	var b := _body()
+	b.hold("revolver")
+	var g := KvGun.of("revolver", b, 2, 3)
+	var said := []
+	g.shot.connect(func() -> void: said.append("bang"))
+	g.clicked.connect(func() -> void: said.append("click"))
+	assert_true(g.pull(), "it answers in the same moment")
+	assert_true(not g.pull(), "not twice in one moment")
+	assert_eq(said, ["bang"])
+	_run(g, 0.30)
+	assert_eq(g.rounds, 1, "a finger that was much too early is forgotten")
+	g.pull()                                 # a little early: remembered
+	_run(g, 0.12)
+	assert_eq(said, ["bang", "bang"])
+	assert_eq(g.rounds, 0)
+	_run(g, 0.4)
+	assert_true(not g.pull())
+	assert_eq(said[-1], "click")
+	assert_eq(g.loading, "open", "and the hands begin by themselves")
+	_run(g, 0.45 + 0.5)
+	assert_eq(g.rounds, 1)
+	assert_eq(g.spare, 2)
+	assert_true(not g.pull(), "it has to be shut first")
+	_run(g, 0.4)
+	assert_eq(said[-1], "bang", "then it fires")
+	_run(g, 0.4)
+	g.reload()
+	_run(g, 4.0)
+	assert_eq([g.rounds, g.spare, g.loading], [2, 0, ""], "all that was there")
+	assert_true(not g.reload(), "nothing left to load")
+	b.free()
+
+
+func test_nothing_is_lost_and_nothing_appears() -> void:
+	var b := _body()
+	b.hold("revolver")
+	var g := KvGun.of("revolver", b, 6, 6)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	for i in 3000:
+		match rng.randi() % 12:
+			0, 1: g.pull()
+			2: g.reload()
+			3: g.aiming = not g.aiming
+			4: if rng.randf() < 0.2: g.stop()
+		g.step(0.033)
+		assert_eq(g.rounds + g.spare + g.fired, 12)
+		assert_true(g.rounds >= 0 and g.rounds <= 6 and g.spare >= 0)
+	b.free()
+
+
+func test_a_bullet_finds_the_nearest() -> void:
+	var people := [["me", Vector3.ZERO, Vector3(0, 1.62, 0)], ["a", Vector3(0, 0, 10), Vector3(0, 1.62, 10)], ["b", Vector3(0, 0, 14), Vector3(0, 1.62, 14)]]
+	var from := Vector3(0, 1.62, 0)
+	var t := KvGuns.trace(null, from, Vector3(0, 0, 1), people, "me")
+	assert_eq([t.who, t.part], ["a", "head"])
+	assert_near(t.far, 9.87, 0.05)
+	t = KvGuns.trace(null, from, (Vector3(0, 1.15, 10) - from).normalized(), people, "me")
+	assert_eq([t.who, t.part], ["a", "body"])
+	t = KvGuns.trace(null, from, (Vector3(0, 0.4, 10) - from).normalized(), people, "me")
+	assert_eq([t.who, t.part], ["a", "legs"])
+	t = KvGuns.trace(null, from, (Vector3(0.5, 1.2, 10) - from).normalized(), people, "me")
+	assert_eq(t.who, "", "beside is beside")
+	t = KvGuns.trace(null, from, Vector3(0, 0, -1), people, "me")
+	assert_eq(t.who, "", "nobody behind")
+
+
+func test_numbers_are_fair() -> void:
+	for kind: String in KvGuns.KINDS:
+		var k: Dictionary = KvGuns.KINDS[kind]
+		assert_true(KvArms.KINDS.has(kind), "it can be held: " + kind)
+		assert_true(int(k.holds) + int(k.spare) <= 20, "rounds are few: " + kind)
+		assert_true(KvGuns.hurts(kind, "head", 0.0) > KvGuns.hurts(kind, "body", 0.0))
+		assert_true(KvGuns.hurts(kind, "body", 0.0) > KvGuns.hurts(kind, "legs", 0.0))
+		assert_true(KvGuns.hurts(kind, "body", 500.0) > 0.0)
+		assert_near(KvGuns.hurts(kind, "body", 5.0), k.body, 0.01)
+	var rng := RandomNumberGenerator.new()
+	for i in 300:
+		assert_true(rad_to_deg(KvGuns.scatter(Vector3(0, 0, 1), 2.0, rng).angle_to(Vector3(0, 0, 1))) <= 2.01)
+
+
+func test_the_circle() -> void:
+	var b := _body()
+	b.hold("revolver")
+	var g := KvGun.of("revolver", b, 6, 0)
+	var still := g.spread(0.0, 0.0)
+	assert_true(g.spread(3.0, 0.0) > still, "walking is worse")
+	assert_true(g.spread(0.0, 1.0) > still, "cold hands are worse")
+	g.pull()
+	assert_true(g.spread(0.0, 0.0) > still, "one after another is worse")
+	g.aiming = true
+	_run(g, 3.0)
+	assert_near(g.spread(0.0, 0.0), KvGuns.KINDS.revolver.ads, 0.01, "over the sights, calm: where they point")
+	b.free()
+
+
+func test_sounds_are_there() -> void:
+	KvGuns.warm()
+	for w: String in ["shot", "chip", "past", "click", "open", "round", "shut"]:
+		var d := KvGuns.sound(w).data
+		var most := 0
+		for i in range(0, d.size(), 2):
+			most = maxi(most, absi(d.decode_s16(i)))
+		assert_true(most > 4000 and most <= 32000, "%s %d" % [w, most])
+
+
+## A flash is still there after one very long picture.
+func test_a_slow_phone_sees_the_flash() -> void:
+	var g := KvGuns.new()
+	add_child(g)
+	g.set_process(false)
+	g._flash(Vector3.ZERO, Vector3.FORWARD, 1.0)
+	g._process(0.2)
+	assert_true(g._lit.size() == 1 and g._lit[0].flame.visible, "one long picture must not put it out")
+	for i in 4:
+		g._process(0.2)
+	assert_eq(g._lit.size(), 0)
+	g.queue_free()

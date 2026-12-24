@@ -213,6 +213,12 @@ func hurt(id: String, by: float) -> void:
 				_out(o)
 
 
+func heal(id: String, by: float) -> void:
+	var p: Person = people.get(id)
+	if p != null and p.state == "up" and is_finite(by) and by > 0.0:
+		p.life = minf(p.life + by, 100.0)
+
+
 ## Somebody kneels beside them. Whoever stops begins again.
 func lift(id: String, dt: float) -> void:
 	var p: Person = people.get(id)

@@ -1,10 +1,49 @@
 {
  "runs": [
   {
+   "id": "003",
+   "title": "Run 3: stick, revolver, shotgun, rifle",
+   "when": "24 December 2026",
+   "version": "Newest work, will be in the next build",
+   "film": "run-003.mp4",
+   "poster": "run-003.jpg",
+   "finds": [
+    {
+     "what": "After a shot everybody ran towards it, and people walked through each other",
+     "did": "Most people run away from a shot now, and nobody can stand inside another person.",
+     "state": "fixed",
+     "at": 8
+    },
+    {
+     "what": "A person with a gun pointed at them looked to the side",
+     "did": "They turn to you and put their hands up.",
+     "state": "fixed",
+     "at": 7
+    },
+    {
+     "what": "On a slow phone the flash of a gun could be missing, and close up it looked like white spikes",
+     "did": "It is always seen now, looks like fire, and lights up the wet lane.",
+     "state": "fixed",
+     "at": 15
+    },
+    {
+     "what": "On a big night up to 31 people ran to one opened crate",
+     "did": "At most four come to look. The others only turn their heads.",
+     "state": "fixed"
+    },
+    {
+     "what": "People came so close that their face covered your aim",
+     "did": "They keep an arm's length from a raised gun. A running person can still cross your view.",
+     "state": "open",
+     "at": 14
+    }
+   ]
+  },
+  {
    "id": "002",
    "title": "Run 2: one night to survive",
    "when": "24 December 2026",
-   "version": "Newest work, will be in the next build",
+   "version": "In build 431",
    "film": "run-002.mp4",
    "poster": "run-002.jpg",
    "finds": [
@@ -68,7 +107,7 @@
    "id": "001",
    "title": "Run 1: the first minute",
    "when": "24 December 2026",
-   "version": "Newest work, will be in the next build",
+   "version": "In build 431",
    "film": "run-001.mp4",
    "poster": "run-001.jpg",
    "finds": [
@@ -124,14 +163,9 @@
   }
  ],
  "next": [
-  "The window, the ledge and the roof",
-  "The fire, the tea and the sleeping man",
-  "The chase, won and lost",
-  "The papers on the wall, the right name and three wrong names",
-  "The way home and the bed",
-  "A phone call in the middle, no internet, closing the app halfway",
-  "Players who do nothing, press everything or walk away",
-  "Small phones and big phones",
-  "Heat, battery and smoothness: these need a real phone"
+  "The same night online, with real people",
+  "Movement, faces and camera, compared with BGMI point by point",
+  "The big storm with better fire and people frozen in the rain",
+  "Levels 1 to 25 and the first two islands that collide"
  ]
 }
