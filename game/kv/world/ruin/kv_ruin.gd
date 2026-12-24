@@ -25,6 +25,7 @@ func setup(house_: KvHouse, middle_: Vector3) -> void:
 
 
 func _ready() -> void:
+	pieces.seed_ = hash(house.name)
 	add_child(pieces)
 	pieces.hit.connect(_landed)
 	for v: AudioStreamPlayer3D in [voice, small]:
@@ -54,6 +55,7 @@ func fall() -> void:
 	stage = 4
 	since = 0.0
 	set_process(true)
+	rng.seed = hash(house.name) + 1      # signs last as long as they last: the break is the same every time
 	breaks()
 
 

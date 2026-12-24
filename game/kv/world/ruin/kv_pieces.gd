@@ -31,6 +31,7 @@ var all: Array[Piece] = []
 var _drawn := {}                          ## mesh → MultiMeshInstance3D
 var _push := Vector3.ZERO                 ## wind on whatever flies
 var _push_s := 0.0
+var seed_ := 1                            ## the same fall every time
 var _rng := RandomNumberGenerator.new()
 
 
@@ -101,7 +102,7 @@ func resting() -> bool:
 
 
 func _ready() -> void:
-	_rng.seed = hash(name) + all.size()
+	_rng.seed = seed_
 	set_physics_process(all.any(func(p: Piece) -> bool: return p.free))
 	set_process(is_physics_processing())
 
@@ -159,7 +160,7 @@ func _step(p: Piece, dt: float, space: PhysicsDirectSpaceState3D) -> void:
 		p.at.basis = Basis(p.spin.normalized(), p.spin.length() * dt) * p.at.basis
 	var up := Vector3.UP
 	var low := _reach(p, up)
-	var below := space.intersect_ray(PhysicsRayQueryParameters3D.create(pos + Vector3(0, 0.12, 0), pos - Vector3(0, low + 0.05, 0), 1))
+	var below := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(pos.x, maxf(pos.y, p.at.origin.y) + 0.12, pos.z), pos - Vector3(0, low + 0.05, 0), 1))
 	if below and below.normal.y > 0.5 and pos.y - low - p.under <= below.position.y:
 		up = below.normal
 		var blow_ := -p.speed.y

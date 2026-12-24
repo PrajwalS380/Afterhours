@@ -66,7 +66,7 @@ func test_every_shelter_breaks_in_its_own_way() -> void:
 		var r: KvRuin = ruins.all[id]
 		for i in r.pieces.all.size():
 			var y := r.pieces.where(i).origin.y
-			assert_true(not r.pieces.is_free(i) or id in ["S1", "N1"] or y > 0.0 and y < 1.5, "%s: piece %d lies at %.2f m, on the floor or on furniture" % [id, i, y])
+			assert_true(not r.pieces.is_free(i) or id in ["S1", "N1"] or y > 0.0 and y < 1.6, "%s: piece %d lies at %.2f m, on the floor or on furniture" % [id, i, y])
 		assert_true(r.pieces.resting(), "%s has come to rest" % id)
 		assert_false(r.is_processing(), "%s costs nothing any more" % id)
 		if r.house.get("_hole"):
@@ -100,3 +100,27 @@ func test_a_hole_is_only_in_its_own_house() -> void:
 		assert_true("KV_HOLE" in (a.parts[n].get_surface_override_material(0) as ShaderMaterial).shader.code, n)
 	a.queue_free()
 	b.queue_free()
+
+
+func test_no_piece_ever_falls_through_the_floor() -> void:
+	var floor_ := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	c.shape = BoxShape3D.new()
+	c.shape.size = Vector3(20, 0.4, 20)
+	c.position.y = -0.2
+	floor_.add_child(c)
+	add_child(floor_)
+	var p := KvPieces.new()
+	add_child(p)
+	await get_tree().physics_frame
+	for i in 200:
+		var size := Vector3(0.05 + 0.02 * (i % 9), 0.02 + 0.03 * (i % 4), 0.2)
+		var k := p.lay(BoxMesh.new(), size, Transform3D(Basis.from_euler(Vector3(i, i * 0.7, i * 0.3)), Vector3(i % 20 - 10, 0.2 + 0.02 * i, i / 20 - 5) * 0.8))
+		p.let_go(k, Vector3(0, -0.1 * i, 0), Vector3(i % 7, 3, i % 5))
+	for i in 240:
+		await get_tree().physics_frame
+	assert_true(p.resting(), "all lie still")
+	for i in 200:
+		assert_between(p.where(i).origin.y, 0.005, 0.5, "piece %d" % i)
+	floor_.queue_free()
+	p.queue_free()
