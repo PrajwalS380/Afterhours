@@ -800,8 +800,9 @@ func _shoot(who: String) -> void:
 	var from := head_of(who)
 	var way: Vector3
 	if who == "me":
-		var eye := walker.eye.global_position
-		way = -walker.eye.global_basis.z
+		var aims := walker.eye.aims(from)
+		var eye: Vector3 = aims[0]
+		way = aims[1]
 		if g.ads > 0.6:
 			from = eye
 		else:                                # the picture is taken from behind you: what does it point at?
@@ -934,6 +935,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 	walker.armed = g != null and up
 	if g == null or not up:
 		walker.eye.sights = false
+		walker.eye.peek = 0.0
 		walker.screen.gun = {}
 		return
 	if not still():
@@ -941,6 +943,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 	if walker.screen.sprinting and walker.body.horizontal_speed() > 4.0:
 		g.aiming = false
 	walker.eye.sights = g.aiming and g.loading == ""
+	walker.eye.peek = walker.look.peek
 	walker.eye.lens = g.numbers().lens
 	var back := _settle * (1.0 - exp(-6.0 * dt))      # the wrist comes back down, not quite all the way
 	_settle -= back
@@ -1047,7 +1050,23 @@ func head_of(who: String) -> Vector3:
 	var look: KvBody = walker.look if who == "me" else others[who].look
 	if look.visible:
 		return look.bone_at("head") + Vector3(0, 0.05, 0)
-	return where(who) + unseen_head(walker.body if who == "me" else others[who].body, walker.facing if who == "me" else others[who].facing)
+	var facing: float = walker.facing if who == "me" else others[who].facing
+	return where(who) + unseen_head(walker.body if who == "me" else others[who].body, facing) + (Vector3(-cos(facing), 0.0, sin(facing)) * look.peek + Vector3.DOWN * 0.18 * absf(look.peek)) * KvLean.FAR
+
+
+## Whoever aims into a wall beside its edge leans out past it.
+func _leans(dt: float) -> void:
+	for who: String in rules.people:
+		if who != "me" and not others.has(who):
+			continue
+		var g := fists_of(who).gun
+		var look: KvBody = walker.look if who == "me" else others[who].look
+		var b: PlayerBody = walker.body if who == "me" else others[who].body
+		var want := 0
+		if g and g.aiming and g.loading == "" and rules.people[who].state == "up" and b.stance != PlayerBody.Stance.PRONE and not b.is_sliding() and b.horizontal_speed() < KvLean.FAST:
+			var facing: float = walker.facing if who == "me" else others[who].facing
+			want = KvLean.side(get_world_3d().direct_space_state, where(who) + unseen_head(b, facing), facing - PI, look.peek)
+		look.peek = move_toward(look.peek, float(want), dt / KvLean.TAKES_S)
 
 
 ## Nobody moves the head of one you can't see, and the server sees nobody: how they stand says where it is.
@@ -1250,9 +1269,11 @@ func _physics_process(dt: float) -> void:
 		_guarded = fists.guard
 		link.guard(_guarded)
 	rules.step(quick)
+	_leans(dt)
 	_fights(dt)
 	if link == null:
-		_threaten("me", walker.eye.global_position, -walker.eye.global_basis.z, dt)
+		var aims := walker.eye.aims(head_of("me"))
+		_threaten("me", aims[0], aims[1], dt)
 		if not still():
 			_elbows()
 	_hand_s = maxf(_hand_s - dt, 0.0)

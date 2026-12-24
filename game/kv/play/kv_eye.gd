@@ -35,6 +35,8 @@ var sights := false                      ## over the sights of a gun: into the e
 var lens := 46.0                         ## degrees over the sights
 var _sights := 0.0
 var _knock := Vector2.ZERO
+var aside_look := Vector2.ZERO           ## rad: you look elsewhere while your feet keep their way (the small eye button)
+var peek := 0.0                          ## −1…1: leaning past an edge, the picture tilts a little
 
 
 ## A blow: 1.5 degrees at most, and back at once. `way`: x right, y down, in the picture.
@@ -54,7 +56,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_fight = lerpf(_fight, fight, 1.0 - exp(-3.5 * dt))
 	_aside = lerpf(_aside, aside, 1.0 - exp(-4.0 * dt))
 	var late := 1.0 - exp(-dt / LATE_S)
-	var turn := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
+	var turn := Basis(Vector3.UP, yaw + aside_look.x) * Basis(Vector3.RIGHT, clampf(pitch + aside_look.y, -1.25, 1.1))
 	inside = move_toward(inside, 1.0 if indoors or sights else 0.0, dt / (0.16 if sights or _sights > 0.0 else 0.45))
 	_sights = move_toward(_sights, 1.0 if sights else 0.0, dt / 0.2)
 	if first_person or inside > 0.0:         # leaning over something must not put the eyes into a wall
@@ -84,6 +86,13 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		fov = lerpf(fov, lerpf(68.0, lens, _sights), k)
 
 
+## Where a gun or a hand goes: the middle of the picture, or, while you only look aside, straight ahead of you. [from, way]
+func aims(head: Vector3) -> Array:
+	if aside_look.length() < 0.01:
+		return [global_position, -global_basis.z]
+	return [head, -(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)).z]
+
+
 ## You see with your own eyes: no shoulder in the picture.
 func own() -> bool:
 	return first_person or inside >= 1.0
@@ -108,5 +117,6 @@ func _hand(out: float) -> Basis:
 	var struck := Basis(Vector3.RIGHT, -_knock.y) * Basis(Vector3.BACK, -_knock.x)
 	var a := HAND * (1.0 + 3.0 * out)
 	var s := 0.011 * _rush                   # two steps in 0.7 s: down with each foot, to the side with every other
+	struck *= Basis(Vector3.BACK, -0.07 * peek)
 	return struck * Basis(Vector3.RIGHT, s * absf(sin(_t * 4.5))) * Basis(Vector3.BACK, s * 0.8 * sin(_t * 4.5)) * Basis(Vector3.RIGHT, a * (sin(_t * 1.1) * 0.6 + sin(_t * 2.7 + 1.0) * 0.3 + sin(_t * lerpf(1.6, 5.0, out)) * out)) \
 		* Basis(Vector3.UP, a * (sin(_t * 0.8 + 2.0) * 0.6 + sin(_t * 1.9) * 0.3))

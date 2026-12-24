@@ -65,6 +65,7 @@ var come := 0.0                              ## 0…1, a hand in front that beck
 var aim := 0.0                               ## 0…1, both hands forward along aim_way
 var kneel := 0.0                             ## 0…1, one knee on the ground
 var knee_down := 0                           ## which: 0 the left, 1 the right
+var peek := 0.0                              ## −1…1, leans out past an edge (KvLean): + to the own right
 var flat := 0.0                              ## 0…1, lies on the belly and crawls (D-1825)
 var slid := 0.0                              ## 0…1, slides on one hip, the left leg in front
 signal slides                                ## just went down on one hip
@@ -434,7 +435,7 @@ func _hips(dt: float) -> void:
 	var idle := 1.0 - clampf(s.speed / 0.5, 0.0, 1.0)
 	var shift := sin(_t * 0.31) * smoothstep(0.2, 0.9, absf(sin(_t * 0.31)))          # weight on one leg, then on the other
 	var left := Vector3(cos(s.yaw), 0, -sin(s.yaw))
-	var want := centre.limit_length(0.12) * idle + left * (sway + 0.030 * shift * idle)
+	var want := centre.limit_length(0.12) * idle + left * (sway + 0.030 * shift * idle - 0.13 * peek)
 	_hips_xz = _hips_xz.lerp(want, 1.0 - exp(-(5.0 + 9.0 * (1.0 - idle)) * dt))
 	# height: as tall as this gait stands, but never higher than the planted legs reach
 	var tall := _ground_under() + hip_height - 0.003 - 0.022 * walk - 0.060 * _run - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip)
@@ -554,13 +555,14 @@ func _pose() -> void:
 		_hips_v = 0.0
 		_at[0] = Vector3(here.x, _hips_y - s.pos.y, here.z) + hips * (_rest[0] - hip_mid)
 	# the back: takes the hips' turn back and turns the shoulders the other way
-	var chest := Basis(Vector3.UP, 0.11 * _swing * (1.0 + 0.9 * _run) + 1.05 * twist - 0.30 * fight) * Basis(Vector3.BACK, 0.50 * dip -0.020 * mid * walk - 0.025 * shift - _lean.y * 0.5) \
+	var out := 0.64 * peek + absf(peek) * twist * (0.09 + 0.24 * crouch)      # side on to a long gun, the bent back is already to the right
+	var chest := Basis(Vector3.BACK, out) * Basis(Vector3.UP, 0.11 * _swing * (1.0 + 0.9 * _run) + 1.05 * twist - 0.30 * fight) * Basis(Vector3.BACK, 0.50 * dip -0.020 * mid * walk - 0.025 * shift - _lean.y * 0.5) \
 		* Basis(Vector3.RIGHT, 0.045 + 0.10 * fight + 0.10 * guard + _lean.x + 0.30 * crouch * (1.0 - flat) - 0.40 * flat - 0.38 * slid + 0.92 * kneel + 0.22 * sit + (0.20 + 0.03 * sin(_t * 1.35)) * asleep + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
 	var bones := ["spine05", "spine04", "spine03", "spine02", "spine01"]
 	for i in bones.size():
 		_put(bones[i], hips.slerp(chest, (i + 1) / 5.0))
 	# the head: level, looking where it wants
-	var look := Basis(Vector3.BACK, _snap.y + 0.25 * dip) * Basis(Vector3.RIGHT, _snap.x) * Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, 0.10 * fight + 0.16 * guard -_look.y + 0.03 + _lean.x * 0.15 + 0.55 * weep + 0.35 * kneel + 0.78 * asleep - 1.32 * flat + 0.12 * slid) * Basis(Vector3.BACK, 0.22 * asleep)
+	var look := Basis(Vector3.BACK, _snap.y + 0.25 * dip + 0.20 * peek) * Basis(Vector3.RIGHT, _snap.x) * Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, 0.10 * fight + 0.16 * guard -_look.y + 0.03 + _lean.x * 0.15 + 0.55 * weep + 0.35 * kneel + 0.78 * asleep - 1.32 * flat + 0.12 * slid) * Basis(Vector3.BACK, 0.22 * asleep)
 	for i in 3:
 		_put("neck0%d" % (i + 1), chest.slerp(look, 0.2 + 0.2 * i))
 	_put("head", look)

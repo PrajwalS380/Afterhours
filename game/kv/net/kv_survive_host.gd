@@ -357,6 +357,7 @@ func _physics_process(dt: float) -> void:
 	tick += 1
 	_weather(dt * speed)
 	rules.step(dt * speed)
+	_leans(dt)
 	_fights(dt)
 	if not still():
 		_elbows()
