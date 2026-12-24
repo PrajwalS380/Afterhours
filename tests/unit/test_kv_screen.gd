@@ -211,3 +211,25 @@ func test_level_clock() -> void:
 	for n in range(1, 721):
 		all[KvScreen.level_clock(n)] = true
 	assert_eq(all.size(), 720, "every level has its own minute")
+
+
+func test_a_tap_and_a_hold_on_the_same_thing() -> void:
+	var h := _hand()
+	var got: Array = []
+	h.done.connect(func(o: Dictionary) -> void: got.append(o.get("quick", false)))
+	var o := _o("fist", Vector3(0, 0, -1), {"hold": 0.34, "tap": true})
+	var tick := func(n: int) -> void:
+		for i in n:
+			h.update([o], Vector3.ZERO, Vector3.FORWARD, 1.0 / 30.0)
+	tick.call(3)
+	h.press()
+	tick.call(3)
+	h.release()
+	assert_eq(got, [true], "a tap is the quick one")
+	h.press()
+	tick.call(14)
+	h.release()
+	assert_eq(got, [true, false], "a hold is the heavy one, once")
+	h.press()
+	h.release(true)
+	assert_eq(got.size(), 2, "sliding off does nothing")

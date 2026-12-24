@@ -1,6 +1,70 @@
 {
  "runs": [
   {
+   "id": "002",
+   "title": "Run 2: one night to survive",
+   "when": "24 December 2026",
+   "version": "Newest work, will be in the next build",
+   "film": "run-002.mp4",
+   "poster": "run-002.jpg",
+   "finds": [
+    {
+     "what": "On the roof nothing moved for 15 seconds when nobody touched the phone",
+     "did": "The picture now walks round the two people by itself, and after 9 seconds the story goes on.",
+     "state": "fixed",
+     "at": 7
+    },
+    {
+     "what": "Hands in a fight looked like claws",
+     "did": "Real fists now: four fingers rolled in, the thumb across them.",
+     "state": "fixed",
+     "at": 34
+    },
+    {
+     "what": "On level 1 a single hunter beat a beginner in 12 seconds",
+     "did": "The others now fight as well as the level: easy in the first night, dangerous from about level 12, and they block people who only tap fast.",
+     "state": "fixed",
+     "at": 38
+    },
+    {
+     "what": "People far away aimed their blows at the wrong place",
+     "did": "They now aim at where the other one really stands.",
+     "state": "fixed",
+     "at": 36
+    },
+    {
+     "what": "Whoever got into the last hall stayed standing in the doorway",
+     "did": "They walk to the fire and sit down.",
+     "state": "fixed",
+     "at": 57
+    },
+    {
+     "what": "At the end your own player was hidden behind the fire",
+     "did": "New ending: the gate shuts on the storm, then your face at the fire, then the whole hall.",
+     "state": "fixed",
+     "at": 65
+    },
+    {
+     "what": "The fist button showed while time stood still, though nobody can be hurt then",
+     "did": "The button stays away until time goes on.",
+     "state": "fixed",
+     "at": 50
+    },
+    {
+     "what": "The flames look a little like a drawing",
+     "did": "Better fire is planned with the look of the storm.",
+     "state": "open",
+     "at": 67
+    },
+    {
+     "what": "People do not yet react much to a fight next to them",
+     "did": "They turn their heads now. Stepping back or helping comes next.",
+     "state": "open",
+     "at": 35
+    }
+   ]
+  },
+  {
    "id": "001",
    "title": "Run 1: the first minute",
    "when": "24 December 2026",

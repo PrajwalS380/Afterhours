@@ -85,6 +85,9 @@ func _do(o: PackedStringArray) -> void:
 				await _shot()
 		"rec":
 			DirAccess.make_dir_recursive_absolute(dir + "/film")
+			for old in DirAccess.get_files_at(dir + "/film"):    # never two films in one
+				if old.ends_with(".jpg"):
+					DirAccess.remove_absolute(dir + "/film/" + old)
 			_film = FileAccess.open(dir + "/film/film.txt", FileAccess.WRITE)
 			_shots = 0
 		"cut":
@@ -105,10 +108,34 @@ func _do(o: PackedStringArray) -> void:
 			await _frames(2)
 		"where":                                             # for finding out why, never for playing
 			var n := get_tree().current_scene as KvNight
+			var sn := get_tree().current_scene as KvSurviveNight
+			if sn:
+				var sp: KvSurvive.Person = sn.rules.people.me
+				_told.append("%.1f %s@%d at %.1v yaw %.2f %s life %d warm %d wet %d wears %s taken %d | %s" % [_t, sn.rules.phase, sn.rules.t, sn.walker.body.global_position, sn.walker.eye.yaw, sp.state, sp.life, sn.walker.needs.warmth, sn.walker.needs.wet, sn.wear, sn.rules.taken, sn.walker.screen.hand.chosen.get("id", "")])
+				_told.append("   " + ", ".join(sn.others.values().filter(func(o: KvSurvivor) -> bool: return o.at().distance_to(sn.walker.body.global_position) < 15.0).map(func(o: KvSurvivor) -> String: return "%s %s %s %.0v" % [o.id, sn.rules.people[o.id].state, o.want, o.at()])))
 			if n:
 				var w := n.walker
 				_told.append("%.1f at %.2v yaw %.2f pitch %.2f speed %.1f" % [_t, w.body.global_position, w.eye.yaw, w.eye.pitch, w.body.horizontal_speed()])
 				_told.append("   clues %s buttons %s" % [n.case.book.clues.map(func(c: Dictionary) -> String: return c.id), w.options.call().map(func(o: Dictionary) -> String: return str(o.id))])
+		"skip":                                              # to a later second of a survival night, to look at one part of it
+			(get_tree().current_scene as KvSurviveNight).rules.t = float(o[1])
+		"be":                                                # x, z, yaw
+			var w2 := (get_tree().current_scene as KvSurviveNight).walker
+			w2.place(KvShelters.world(Vector2(float(o[1]), -float(o[2])), (get_tree().current_scene as KvSurviveNight).lane.plan) + Vector3(0, 0.05, 0), float(o[3]))
+			await _frames(3)
+		"meet":                                              # one of the others stands before you
+			var n3 := get_tree().current_scene as KvSurviveNight
+			var o3: KvSurvivor = n3.others[o[1]]
+			var e3 := n3.walker.eye.yaw
+			o3.place(n3.walker.body.global_position + Vector3(-sin(e3), 0.05, -cos(e3)) * float(o[2]), 0.0)
+			o3.hit_by("me")
+			n3._foe = o[1]
+			n3._foe_s = 3.0
+			if o.size() > 3:
+				n3.rules.people[o[1]].life = float(o[3])
+				o3._think_in = 99.0              # stands and takes it
+				o3.want = ""
+				o3.trail = []
 		"low":
 			get_tree().root.propagate_notification(MainLoop.NOTIFICATION_OS_MEMORY_WARNING)
 		"quit":

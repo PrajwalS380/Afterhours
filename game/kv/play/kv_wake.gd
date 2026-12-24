@@ -30,6 +30,7 @@ var _touched := false
 var _rung := -1
 var _glow := 0.0
 var _ring := AudioStreamPlayer.new()
+var _again_in := 0.0
 var _far := AudioStreamPlayer.new()       ## the line: like water a long way off
 var _thunder := AudioStreamPlayer.new()
 var _soft := GradientTexture2D.new()
@@ -133,6 +134,10 @@ func _exit_tree() -> void:
 
 
 func _process(dt: float) -> void:
+	if _again_in > 0.0:
+		_again_in -= dt
+		if _again_in <= 0.0 and step == "ring":
+			Haptics.buzz(int(SHAKES[1][1] * 1000), 0.6)
 	if _power < 1.0:
 		_power = minf(_power + dt / POWER_S, 1.0)
 		var shiver := 0.06 * sin(_power * 170.0) * sin(_power * 61.0) * (1.0 - _power)
@@ -175,10 +180,7 @@ func _process(dt: float) -> void:
 ## The telephone in your hand shakes with the one in the story.
 func _shake() -> void:
 	Haptics.buzz(int(SHAKES[0][1] * 1000), 0.6)
-	var second := _rung
-	await get_tree().create_timer(SHAKES[1][0]).timeout
-	if step == "ring" and _rung == second:
-		Haptics.buzz(int(SHAKES[1][1] * 1000), 0.6)
+	_again_in = SHAKES[1][0]
 
 
 ## How black it is, 0…1, in the moment of the lightning.

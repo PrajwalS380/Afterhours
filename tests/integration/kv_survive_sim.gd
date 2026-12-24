@@ -1,0 +1,39 @@
+extends Node
+## Whole survival nights without a picture: -- --seed 1 --runs 1 --level 1. You stand still in it, so it shows what the
+## others do by themselves. Prints one line for each night.
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	var num := func(k: String, d: int) -> int: return int(a[a.find(k) + 1]) if a.has(k) else d
+	var talk := a.has("--talk")
+	KvSurvivor.far_m = -1.0 if not a.has("--look") else 40.0
+	for r in num.call("--runs", 1):
+		KvSurviveNight.level = num.call("--level", 1)
+		var n := KvSurviveNight.new()
+		n.seed_ = num.call("--seed", 2) + r
+		seed(n.seed_)
+		add_child(n)
+		var told := []
+		var fights := [0, 0]
+		n.rules.wave.connect(func(w: String) -> void: told.append("%s@%d" % [w, n.rules.t]))
+		n.rules.went_out.connect(func(w: String) -> void: told.append("out %s(%s)@%d" % [w, n.others[w].kind if n.others.has(w) else "you", n.rules.t]))
+		n.rules.went_down.connect(func(_w: String) -> void: fights[1] += 1)
+		n.clothes.taken.connect(func(w: String, k: String) -> void: told.append("%s wears %s@%d" % [w, k, n.rules.t]))
+		for o: KvSurvivor in n.others.values():
+			o.fists.landed.connect(func(_x: String, _h: float, _v: Vector3, _b: bool) -> void: fights[0] += 1)
+		var next := 0.0
+		while n.rules.phase != "closed":
+			await get_tree().physics_frame
+			if n.rules.people.me.state != "in":
+				n.rules.people.me.life = 100.0
+				n.walker.needs.warmth = 100.0
+			if talk and n.rules.t > next:
+				next += 30.0
+				print("%4d %s taken %d" % [n.rules.t, n.rules.phase, n.rules.taken])
+				for o: KvSurvivor in n.others.values():
+					var p: KvSurvive.Person = n.rules.people[o.id]
+					print("     %s %-7s %-4s life %3d warm %3d wears %-8s wants %-8s at (%.0f, %.1f) lost %s" % [o.id, o.kind, p.state, p.life, o.needs.warmth, o.wear, o.want, o.at().x, -o.at().z, o.lost])
+		print("NIGHT level %d seed %d: %d in, winner %s, blows %d, downs %d | %s" % [n.rules.level, n.seed_, n.rules.taken, n.rules.winner, fights[0], fights[1], ", ".join(told)])
+		n.queue_free()
+		await get_tree().process_frame
+	get_tree().quit()

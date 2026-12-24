@@ -1,0 +1,259 @@
+extends "res://tests/test_case.gd"
+## The first survival level in the real lane (chapter 58, S-02 to S-06, S-09).
+
+func _night() -> KvSurviveNight:
+	KvSurviveNight.level = 1
+	KvSurviveNight.tries = 0
+	KvSurviveNight.opening_wanted = false
+	KvSurvivor.far_m = -1.0
+	var n := KvSurviveNight.new()
+	n.seed_ = 2
+	add_child(n)
+	return n
+
+
+func _end(n: KvSurviveNight) -> void:
+	KvSurvivor.far_m = 40.0
+	n.queue_free()
+	await get_tree().process_frame
+
+
+func _s(seconds: float) -> void:
+	for i in int(seconds * 30.0):
+		await get_tree().physics_frame
+
+
+func test_you_wake_with_nothing_and_find_a_coat() -> void:
+	var n := _night()
+	assert_eq(n.others.size(), 11)
+	assert_true(n.walker.look.coat == null, "you have nothing")
+	assert_false(n.walker.screen.enabled, "first the eyes open")
+	await _s(KvSurviveNight.LYING_S + 0.3)
+	assert_true(n.walker.screen.enabled)
+	assert_true(n.feel.lids < 0.001, "the eyes are open")
+	var c: Dictionary = n.clothes.hang[0]
+	n.walker.place(Vector3(c.at.x, n.lane.plan.level(c.at.x, c.at.z) + 0.05, c.at.z + 0.7), 0.0)
+	await _s(0.4)
+	assert_eq(str(n.walker.screen.hand.chosen.get("id", "")), "coat/0", "the button offers it")
+	n._done(n.walker.screen.hand.chosen)
+	assert_eq(n.wear, "cotton")
+	assert_true(n.walker.look.coat != null)
+	assert_eq(n.walker.needs.coat, KvClothes.KEEPS.cotton)
+	await _end(n)
+
+
+func test_a_roof_that_came_down_is_none() -> void:
+	var n := _night()
+	var p := KvShelters.world(KvShelters.of("S3")[5], n.lane.plan)
+	assert_eq(KvShelters.at(p), "S3")
+	assert_eq(n.shelters.around(p, {}).roof, 1.0)
+	n.rules.shelters.S3.fails_at = n.rules.t + 61.0
+	n.rules.t += 0.0
+	n.speed = 20.0
+	var stages := {}
+	for i in 100:
+		await get_tree().physics_frame
+		stages[n.shelters.here.S3.stage] = true
+	assert_true(stages.has(1) and stages.has(2) and stages.has(3) and stages.has(4), "three signs, then it falls: %s" % [stages])
+	assert_eq(n.shelters.around(p, {"walls": 1.0}).roof, 0.25)
+	await _end(n)
+
+
+func test_a_blow_counts_when_the_hand_arrives() -> void:
+	var n := _night()
+	await _s(KvSurviveNight.LYING_S + 0.2)
+	var o: KvSurvivor = n.others.p0
+	o._think_in = 99.0
+	var at := KvShelters.world(Vector2(74, 0), n.lane.plan) + Vector3(0, 0.05, 0)
+	n.walker.place(at, -PI / 2)
+	n.walker.facing = PI / 2
+	o.place(at + Vector3(1.0, 0, 0), 0.0)
+	assert_true(n.fists.blow(false))
+	assert_eq(n.rules.people.p0.life, 100.0, "not when the finger touches")
+	assert_false(n.fists.blow(true), "one after the other")
+	await _s(0.6)
+	assert_eq(n.rules.people.p0.life, 100.0 - KvFists.QUICK.hurt)
+	assert_eq(o.foe, "me")
+	o.place(at + Vector3(2.4, 0, 0), 0.0)
+	n.fists.blow(false)
+	await _s(0.6)
+	assert_eq(n.rules.people.p0.life, 100.0 - KvFists.QUICK.hurt, "too far away")
+	await _end(n)
+
+
+func test_the_last_door() -> void:
+	var n := _night()
+	await _s(KvSurviveNight.LYING_S + 0.2)
+	var up := [0]
+	n.over.connect(func(u: bool) -> void: up[0] = 1 if u else -1)
+	var hall := n.hall.fire_at() + Vector3(0, 0.05, -3.0)
+	n.walker.place(hall, PI)
+	await _s(0.2)
+	assert_eq(n.rules.people.me.state, "up", "before the storm it's only a cold hall")
+	n.rules.t = n.rules.long * KvSurvive.STILL + 0.1
+	await _s(0.2)
+	assert_true(n.still())
+	assert_eq(n.others.p1.process_mode, Node.PROCESS_MODE_DISABLED, "only you can move")
+	n.rules.t = n.rules.long * KvSurvive.STILL + KvSurvive.STILL_S
+	await _s(0.3)
+	assert_eq(n.rules.people.me.state, "in")
+	assert_true((n.hall._lamps[0].material_override as StandardMaterial3D).albedo_color.r > 1.0, "a lamp for your place")
+	n.rules.t = n.rules.long
+	await _s(0.2)
+	assert_eq(up[0], 1)
+	await _end(n)
+
+
+func test_warmth_kills_slowly_and_clothes_save() -> void:
+	var minutes := func(kind: String, phase: String) -> float:
+		var b := KvNeeds.new()
+		var sky: Array = KvSurviveNight.SKY[phase]
+		b.harsh = sky[4]
+		b.coat = KvClothes.KEEPS[kind]
+		b.wet = 90.0 if kind == "" else 10.0
+		var s := 0.0
+		while b.warmth > 0.0 and s < 1800.0:
+			b.step(0.5, {"rain": sky[0], "wind": sky[1], "temperature": sky[2]})
+			s += 0.5
+		return s / 60.0
+	var bare: float = minutes.call("", "first")
+	assert_true(bare > 2.0 and bare < 4.5, "without a coat in the first wave: %.1f min" % bare)
+	assert_true(minutes.call("", "storm") < 1.8, "in the great storm: %.1f min" % minutes.call("", "storm"))
+	assert_true(minutes.call("wool", "first") > 2.0 * bare, "wool: %.1f min" % minutes.call("wool", "first"))
+	assert_true(minutes.call("oilskin", "storm") > 2.0, "oilskin in the storm: %.1f" % minutes.call("oilskin", "storm"))
+
+
+func test_slipping_aside_guarding_and_falling() -> void:
+	var n := _night()
+	await _s(KvSurviveNight.LYING_S + 0.2)
+	var o: KvSurvivor = n.others.p0
+	var at := KvShelters.world(Vector2(40, 0), n.lane.plan) + Vector3(0, 0.05, 0)
+	for x: KvSurvivor in n.others.values():
+		x._think_in = 99.0
+		x.want = ""
+	n.walker.place(at, -PI / 2)
+	o.place(at + Vector3(1.0, 0, 0), PI / 2)
+	o.facing = -PI / 2
+	n._foe = "p0"
+	n._foe_s = 9.0
+	o.fists.blow(true)
+	await _s(0.30)
+	assert_true(o.fists.winding(), "you see it coming")
+	n._flick(Vector2.RIGHT)
+	await _s(0.35)
+	assert_eq(n.rules.people.me.life, 100.0, "slipped aside")
+	assert_true(o.fists.open_s > 0.0, "and the other is open")
+	assert_false(o.fists.blow(false))
+	n.walker.place(at, -PI / 2)
+	o.place(at + Vector3(1.0, 0, 0), PI / 2)
+	o.facing = -PI / 2
+	await _s(1.0)
+	o.fists.blow(true)
+	await _s(0.1)
+	n._flick(Vector2.DOWN)
+	assert_true(n.fists.guard)
+	await _s(0.6)
+	assert_near(n.rules.people.me.life, 100.0 - KvFists.HEAVY.hurt * KvFists.GUARDED, 0.2)
+	assert_true(absf(angle_difference(n.walker.facing, PI / 2)) < 0.6, "a blow never turns you away from the other")
+	KvSurvivor.far_m = 40.0
+	n.rules.hurt("p0", 200.0)
+	await _s(1.6)
+	assert_eq(n.rules.people.p0.state, "out")
+	assert_true(o.look.visible, "nobody vanishes")
+	assert_true(o.look.bone_at("head").y - o.at().y < 0.5, "lies on the ground: %.2f" % (o.look.bone_at("head").y - o.at().y))
+	await _end(n)
+
+
+func test_the_roof_comes_before_the_first_night() -> void:
+	KvSurviveNight.level = 1
+	KvSurviveNight.opening_wanted = true
+	KvSurvivor.far_m = -1.0
+	var n := KvSurviveNight.new()
+	n.seed_ = 2
+	add_child(n)
+	assert_false(KvSurviveNight.opening_wanted, "once")
+	assert_true(n.opening.is_on())
+	var s := 0.0
+	var stood := false
+	while n._awake < 0.0 and s < 60.0:
+		await get_tree().physics_frame
+		s += 1.0 / 30.0
+		stood = stood or n.still()
+	assert_true(stood, "time stopped up there")
+	assert_true(s < 40.0, "it goes on without a finger: %.1f s" % s)
+	assert_eq(n.rules.t, 0.0, "the night waited")
+	for o: KvSurvivor in n.others.values():
+		assert_eq(o.wear, "", "nobody was faster than you")
+	await _s(KvSurviveNight.LYING_S + 0.3)
+	assert_true(n.walker.body.global_position.distance_to(KvSurviveNight.WAKE) < 5.0, "you wake below")
+	assert_true(n.walker.screen.enabled and not n.still())
+	await _end(n)
+
+
+## A beginner who hits and never guards wins most fights of the first night; far up the same way of fighting loses.
+func test_the_others_fight_as_well_as_the_level() -> void:
+	assert_near(KvSurvivor.sharp(1), 0.3, 0.001)
+	assert_near(KvSurvivor.sharp(12), 1.0, 0.001)
+	assert_true(KvSurvivor.sharp(720) > 1.3)
+	var won := {1: 0, 60: 0}
+	var left := {1: 0.0, 60: 0.0}
+	for lv: int in won:
+		for round_ in 3:
+			var n := _night()
+			await _s(3.2)
+			KvSurviveNight.level = lv
+			var o: KvSurvivor = n.others.p4
+			o._rng.seed = 40 + round_
+			for id: String in n.others:
+				if id != "p4":
+					n.rules.people[id].state = "out"
+					n.others[id].process_mode = Node.PROCESS_MODE_DISABLED
+			n.rules.t = 55.0
+			n.walker.place(Vector3(45, n.lane.plan.level(45, 0) + 0.05, 0), 0.0)
+			o.place(n.walker.body.global_position + Vector3(0, 0, 1.6), PI)
+			o.hit_by("me")
+			n._foe = "p4"
+			n._foe_s = 4.0
+			var next := 0.5
+			for i in 30 * 40:
+				await get_tree().physics_frame
+				next -= 1.0 / 30.0
+				n._foe_s = 4.0
+				o._think_in = 0.5
+				o.want = "person"
+				o.goal = "me"
+				if next <= 0.0 and n.fists.ready_():
+					n.fists.blow(false)
+					next = 0.7
+				if n.rules.people.me.state != "up" or n.rules.people.p4.state != "up":
+					break
+			left[lv] += n.rules.people.me.life - n.rules.people.p4.life
+			print("level %d: you %d, the other %d" % [lv, n.rules.people.me.life, n.rules.people.p4.life])
+			if n.rules.people.me.life > n.rules.people.p4.life:
+				won[lv] += 1
+			await _end(n)
+	KvSurviveNight.level = 1
+	assert_true(won[1] >= 2 and won[60] <= won[1] and left[60] < left[1], "won %s, ahead by %s" % [won, left])
+
+
+## Who got in goes to the fire and sits down, instead of standing in the doorway; and at the end so do you.
+func test_the_last_ones_sit_round_the_fire() -> void:
+	var n := _night()
+	KvSurvivor.far_m = 40.0
+	await _s(0.5)
+	n.rules.t = n.rules.long * KvSurvive.STILL + KvSurvive.STILL_S + 1.0
+	await _s(0.3)
+	assert_eq(n.rules.phase, "storm")
+	var o: KvSurvivor = n.others.p0
+	o.place(KvShelters.world(n.hall.spot(true, o._rng), n.lane.plan), 0.0)
+	o._think_in = 0.0                        # awake
+	await _s(12.0)
+	assert_eq(n.rules.people.p0.state, "in")
+	assert_true(o.at().distance_to(n.hall.fire_at()) < 2.9, "at the fire: %.1f m" % o.at().distance_to(n.hall.fire_at()))
+	assert_true(o.look.sit > 0.9, "sits: %.2f, next %d of %d" % [o.look.sit, o.next, o.trail.size()])
+	n.rules.enter("me")
+	n._finish(true)
+	await _s(KvSurviveNight.GATE_SHUT_S + 0.5)
+	assert_true(n.walker.body.global_position.distance_to(n.hall.fire_at()) < 2.0, "you too")
+	assert_near(n.walker.look.sit, 1.0, 0.01)
+	await _end(n)

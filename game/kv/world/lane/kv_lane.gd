@@ -22,6 +22,7 @@ var lamp_nodes: Array[OmniLight3D] = []
 var lights: KvLamps                    ## every lamp and its wire, when dressed (K-16)
 var line: KvTramLine                   ## only when dressed. Give it the night's clock: line.minute
 var machines: Array[KvMachine] = []    ## what stands about: hand carts, bicycles
+static var _sticks_out := {}
 var houses := {}                       ## id → KvHouse, when dressed: what you see of it. Bodies touch the plan's blocks
 var room: KvRoom                       ## 3-A, when dressed
 var roofs: KvRoofs                     ## aerials, pipes, ladders, the plank, your dry corner, when dressed (K-18)
@@ -188,6 +189,22 @@ func _house(id: String) -> void:
 	house.shine(1.0, 0.5)
 	add_child(house)
 	houses[id] = house
+	if _sticks_out.is_empty():
+		_sticks_out = JSON.parse_string(FileAccess.get_file_as_string("res://game/kv/world/lane/eye_blocks.json"))
+	var body := StaticBody3D.new()               # shutters, awnings, open doors: only the camera feels them
+	body.name = "for the eye"
+	body.collision_layer = KvEye.LAYER
+	body.collision_mask = 0
+	for b: Array in _sticks_out.get(id, []):
+		var s := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		var lo := Vector3(b[0], b[1], b[2])
+		var hi := Vector3(b[3], b[4], b[5])
+		box.size = hi - lo
+		s.shape = box
+		s.position = (lo + hi) * 0.5
+		body.add_child(s)
+	house.add_child(body)
 
 
 func _process(_dt: float) -> void:
