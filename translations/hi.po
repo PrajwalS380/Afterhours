@@ -4385,6 +4385,9 @@ msgstr "अपना नाम चुनें"
 msgid "Picked a street name"
 msgstr ""
 
+msgid "Pin"
+msgstr "टाँगो"
+
 msgid "Pin note"
 msgstr ""
 
@@ -6712,6 +6715,9 @@ msgstr ""
 
 msgid "What wins an appeal?"
 msgstr ""
+
+msgid "What you know. Not what you think."
+msgstr "जो पता है। जो लगता है वो नहीं।"
 
 msgid "What's new"
 msgstr ""
