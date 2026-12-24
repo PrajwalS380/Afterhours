@@ -932,6 +932,9 @@ msgstr ""
 msgid "Baba Kale"
 msgstr "बाबा काले"
 
+msgid "Baba's clocks are crying again."
+msgstr "बाबा की घड़ियाँ फिर रो रही हैं।"
+
 msgid "Back"
 msgstr ""
 
@@ -7222,6 +7225,9 @@ msgstr ""
 
 msgid "Your way out"
 msgstr ""
+
+msgid "Yours? One coin."
+msgstr "तुम्हारा? एक सिक्का।"
 
 msgid "Zoya, with a camera"
 msgstr ""

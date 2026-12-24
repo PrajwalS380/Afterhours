@@ -1239,6 +1239,10 @@ msgstr ""
 msgid "Baba Kale"
 msgstr ""
 
+#: game/kv/play/kv_dev.gd
+msgid "Baba's clocks are crying again."
+msgstr ""
+
 #: game/hideout/hideout_room.gd game/scenes/dates/rooftop_date.gd game/ui/social/evidence_board_screen.gd
 msgid "Back"
 msgstr ""
@@ -9625,6 +9629,10 @@ msgstr ""
 
 #: game/ui/social/prison_screen.gd
 msgid "Your way out"
+msgstr ""
+
+#: game/kv/play/kv_dev.gd
+msgid "Yours? One coin."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
