@@ -24,7 +24,7 @@ static func make() -> void:
 			"rattle": rattle(), "bang": bang(), "hiss": hiss(), "gust": gust(),
 			"glass": glass(), "ping": blow([[1980.0, 0.30, 16.0], [3120.0, 0.24, 20.0], [5260.0, 0.14, 26.0]], 0.35, 0.5, 21), "thud": blow([[74.0, 0.40, 40.0], [190.0, 0.18, 60.0]], 0.2, 0.7, 22),
 			"howl": howl(), "wave": wave(), "cloth": cloth()}
-		_bank = out)
+		_bank = out, true)
 
 
 ## Somebody else waits for it (tests, films).

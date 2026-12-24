@@ -46,7 +46,7 @@ def inputs():
         ends = (p["x0"], p["x1"]) if north else (p["x1"], p["x0"])
         own = dict(id=p["id"], wide=wide, deep=float(p["depth"]), slope=-PLAN["slope"] if north else PLAN["slope"], storeys=p["floors"], storey=PLAN["storey"], street=street, flood=PLAN["flood"], shut=not p["enter"], enter=p["enter"],
                    floor_above_street=round(p["floor"] - street, 4), given=[[f, round(a if north else wide - a - w, 3), w, sill, high] for f, a, w, sill, high in given.get(p["id"], [])],
-                   neighbours=dict(left=beside(ends[0]), right=beside(ends[1])), rooms=[], units=1)
+                   neighbours=dict(left=beside(ends[0]), right=beside(ends[1])), rooms=[], units=1, live_doors=True)
         own.update(q)
         out.append(own)
     return out

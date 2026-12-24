@@ -25,6 +25,7 @@ var line: KvTramLine                   ## only when dressed. Give it the night's
 var machines: Array[KvMachine] = []    ## what stands about: hand carts, bicycles
 static var _sticks_out := {}
 var houses := {}                       ## id → KvHouse, when dressed: what you see of it. Bodies touch the plan's blocks
+var doors: KvDoors                     ## leaves that open for people (D-1827)
 var room: KvRoom                       ## 3-A, when dressed
 var roofs: KvRoofs                     ## aerials, pipes, ladders, the plank, your dry corner, when dressed (K-18)
 var clocks: KvClocks                   ## Baba Kale's sixty, when dressed (K-20)
@@ -77,6 +78,9 @@ func _ready() -> void:
 	else:
 		for h in plan.holds:
 			_hold(h)
+	doors = KvDoors.new()
+	doors.setup(self)
+	add_child(doors)
 	if solid:
 		_ramps()
 	if lamps:

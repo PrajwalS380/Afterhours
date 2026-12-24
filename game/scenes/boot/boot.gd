@@ -395,7 +395,7 @@ func _on_back() -> void:
 		return
 	var now := Time.get_ticks_msec()
 	if now - _last_back_ms < 2000:
-		get_tree().quit()
+		KvShaders.leave(get_tree())
 		return
 	_last_back_ms = now
 	_error_label.text = UiKit.t("Press back again to exit")

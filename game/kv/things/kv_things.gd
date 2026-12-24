@@ -68,9 +68,7 @@ static func material(glass := false, fading := false) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = load(DIR + ("kv_things_glass.gdshader" if glass else "kv_things.gdshader"))
 		if key == "fade":
-			var dots := Shader.new()
-			dots.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define KV_FADE")
-			m.shader = dots
+			m.shader = KvShaders.with(m.shader, "#define KV_FADE")
 		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
 		KvFog.join(m)
 		_made[key] = m

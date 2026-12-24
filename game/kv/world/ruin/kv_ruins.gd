@@ -37,6 +37,8 @@ func setup(lane: KvLane) -> void:
 		var r := _made(OF[id][0])
 		for k: String in OF[id][1]:
 			r.set(k, OF[id][1][k])
+		if r is KvRuinDoor:
+			(r as KvRuinDoor).live = lane.doors.front(id)
 		var stand := KvShelters.of(id)
 		var h: KvHouse = lane.houses[id]
 		var p: Vector3 = h.transform.affine_inverse() * (KvShelters.world(stand[5], lane.plan))

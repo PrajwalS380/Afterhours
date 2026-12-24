@@ -15,7 +15,7 @@ const FAR := 6500.0                      ## m: the sky of KvFar
 
 var yaw := 0.0
 var pitch := -0.16                       ## a little down: the feet are in the picture
-var first_person := false
+var first_person := false                ## the player wants it so
 var indoors := false                     ## a small room: there it always looks from the eyes, and glides out behind you outside (D-1783)
 var inside := 0.0                        ## 0…1 of the way into the eyes
 var shoulder := 1.0                      ## 1 right, −1 left
@@ -57,14 +57,14 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_aside = lerpf(_aside, aside, 1.0 - exp(-4.0 * dt))
 	var late := 1.0 - exp(-dt / LATE_S)
 	var turn := Basis(Vector3.UP, yaw + aside_look.x) * Basis(Vector3.RIGHT, clampf(pitch + aside_look.y, -1.25, 1.1))
-	inside = move_toward(inside, 1.0 if indoors or sights else 0.0, dt / (0.16 if sights or _sights > 0.0 else 0.45))
+	inside = move_toward(inside, 1.0 if first_person or indoors or sights else 0.0, dt / (0.16 if sights or _sights > 0.0 else 0.28 if first_person else 0.45))
 	_sights = move_toward(_sights, 1.0 if sights else 0.0, dt / 0.2)
-	if first_person or inside > 0.0:         # leaning over something must not put the eyes into a wall
+	if inside > 0.0:         # leaning over something must not put the eyes into a wall
 		var axis := Vector3(feet.x, head.y, feet.z)
 		var lean := head - axis
 		if lean.length() > 0.02:
 			head = axis + lean.normalized() * _free(get_world_3d().direct_space_state, axis, lean.normalized(), lean.length(), not_these)
-	if first_person or inside >= 1.0:
+	if inside >= 1.0:
 		_at = head
 		global_transform = Transform3D(turn * _hand(out), head)
 		fov = lerpf(fov, lerpf(68.0, lens, _sights), 1.0 - exp(-14.0 * dt))
@@ -95,7 +95,7 @@ func aims(head: Vector3) -> Array:
 
 ## You see with your own eyes: no shoulder in the picture.
 func own() -> bool:
-	return first_person or inside >= 1.0
+	return inside >= 1.0
 
 
 func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: float, not_these: Array[RID]) -> float:

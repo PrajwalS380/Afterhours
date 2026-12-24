@@ -73,7 +73,7 @@ static func decode(data: PackedByteArray) -> Dictionary:
 	s.v = Vector3(b.get_float(), b.get_float(), b.get_float())
 	var f := b.get_u8()
 	s.stance = mini(f & 3, 2)
-	s.doing = mini(f >> 2 & 7, KvWire.Doing.SLIDE)
+	s.doing = mini(f >> 2 & 7, KvWire.Doing.AIR)
 	s.spent = f & 32 != 0
 	var way: Variant = KvWire.way_in(data, HEAD + data[HEAD - 1] * EACH, s.doing)
 	if way == null:
@@ -93,7 +93,7 @@ static func decode(data: PackedByteArray) -> Dictionary:
 		var o := {"at": Vector3(b.get_16(), b.get_16(), b.get_16()) / KvWire.CM, "yaw": b.get_u8() / 256.0 * TAU}
 		f = b.get_u8()
 		o.stance = mini(f & 3, 2)
-		o.doing = mini(f >> 2 & 7, KvWire.Doing.SLIDE)
+		o.doing = mini(f >> 2 & 7, KvWire.Doing.AIR)
 		o.tired = (f >> 5) / 7.0
 		f = b.get_u8()
 		o.cold = (f & 15) / 15.0

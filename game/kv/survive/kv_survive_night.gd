@@ -115,6 +115,7 @@ func _let_go(n: Node) -> void:
 
 func _ready() -> void:
 	name = "Survive"
+	KvShaders.warm()
 	if online:
 		_ask()
 		return
@@ -159,6 +160,7 @@ func _listen() -> void:
 			Haptics.buzz(120, 0.9))
 	shelters.ruins.knock.connect(_shake)
 	hall.look.slammed.connect(func() -> void: _shake(1.0, hall.fire_at()))
+	shelters.broke.connect(lane.doors.burst)
 	shelters.broke.connect(func(id: String) -> void:
 		if KvShelters.at(walker.body.global_position) == id:
 			if link == null:
@@ -510,6 +512,9 @@ func _world() -> void:
 	walker.position = WAKE
 	add_child(walker)
 	walker.ways = KvWays.of(lane.plan)
+	var kept := ConfigFile.new()
+	walker.eye.first_person = kept.load(SAVE) == OK and bool(kept.get_value("eye", "own", false))
+	walker.view_chosen.connect(_keep_view)
 	KvWorn.prepare(walker.look)               # you have nothing
 	walker.air = air
 	walker.needs.coat = KvClothes.KEEPS[""]
@@ -794,7 +799,7 @@ func _pull() -> void:
 
 ## Is there nothing solid between these two?
 func sees(who: String, whom: String) -> bool:
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head_of(who), head_of(whom) - Vector3.UP * 0.25, 1)).is_empty()
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head_of(who), head_of(whom) - Vector3.UP * 0.25, 1 | KvDoors.LAYER)).is_empty()
 
 
 ## A shot is worked out in the same moment: from your eyes to what the middle of the picture shows.
@@ -813,7 +818,7 @@ func _shoot(who: String) -> void:
 		else:                                # the picture is taken from behind you: what does it point at?
 			var start := eye + way * maxf((from - eye).dot(way), 0.0)
 			way = (KvGuns.trace(space, start, way, people, "me").at - from).normalized()
-		way = KvGuns.scatter(way, g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance), _dice)
+		way = KvGuns.scatter(way, g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR), _dice)
 		var k := g.numbers()
 		var up: float = deg_to_rad(float(k.kick)) * [1.0, 0.85, 0.60][walker.body.stance] * (1.0 - 0.35 * g.ads) * _dice.randf_range(0.85, 1.15)
 		walker.eye.pitch += up
@@ -822,7 +827,7 @@ func _shoot(who: String) -> void:
 		Haptics.buzz(55, 1.0)
 	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
 		var o: KvSurvivor = others[who]
-		way = KvGuns.scatter((o.points_at - from).normalized(), g.spread(o.body.horizontal_speed(), o.look.cold, o.body.stance), _dice)
+		way = KvGuns.scatter((o.points_at - from).normalized(), g.spread(o.body.horizontal_speed(), o.look.cold, o.body.stance, KvWire.doing(o.body) == KvWire.Doing.AIR), _dice)
 	else:
 		var o: KvSurvivor = others[who]
 		from -= Vector3.UP * 0.12
@@ -956,9 +961,11 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 	if fists._now.is_empty() and not _working and walker.look.lie <= 0.0 and not walker.limbs.busy(walker.body):
 		var down := clampf(-walker.eye.pitch, 0.0, 1.25)
 		var look := walker.look
+		g.own = move_toward(g.own, 1.0 if walker.eye.own() else 0.0, 0.12)
+		g.rushed = move_toward(g.rushed, 1.0 if walker.body.horizontal_speed() > 4.2 else 0.0, 0.08)
 		var eye := at + (look.bone_at("head") - look.steps.pos) + Basis(Vector3.UP, walker.facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down)
 		g.pose(at, walker.facing, eye, -(Basis(Vector3.UP, walker.eye.yaw) * Basis(Vector3.RIGHT, walker.eye.pitch)).z)
-	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
+	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
 	walker.screen.gun = {"rounds": g.rounds, "holds": g.numbers().holds, "spare": g.spare, "aim": g.aiming, "up": g.up, "ads": g.ads, "spread": wide, "loading": g.loading != ""}
 
 
@@ -1210,6 +1217,14 @@ func _feel_hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String, 
 		if by == "me":
 			Haptics.buzz(60 if heavy else 30, 0.9)
 			walker.eye.knock(Vector2(0.4 if fists._hand == 0 else -0.4, -0.5), 0.8 if heavy else 0.35)
+
+
+## From their own eyes or from behind: chosen once, kept for every night.
+func _keep_view(own: bool) -> void:
+	var c := ConfigFile.new()
+	c.load(SAVE)
+	c.set_value("eye", "own", own)
+	c.save(SAVE)
 
 
 func _went_down(who: String) -> void:

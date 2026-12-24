@@ -65,9 +65,7 @@ func _look() -> void:
 	var water := _wet.give(ShaderMaterial.new(), "res://game/kv/water/kv_flood%s.gdshader" % ("" if Graphics.tier == 0 else "_clear"))
 	water.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
 	var float_ := KvThings.material().duplicate() as ShaderMaterial
-	var code := Shader.new()
-	code.code = (load(KvThings.DIR + "kv_things.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define KV_FLOAT")
-	float_.shader = code
+	float_.shader = KvShaders.with(load(KvThings.DIR + "kv_things.gdshader"), "#define KV_FLOAT")
 	KvFog.join(float_)
 	_mats = [water, float_]
 	for i in mesh.get_surface_count():

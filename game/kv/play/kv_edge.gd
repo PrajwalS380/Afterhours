@@ -36,7 +36,7 @@ func _ready() -> void:
 	if _bank.is_empty():
 		_task = WorkerThreadPool.add_task(func() -> void:
 			var all := {"city": make_city(), "thunder": make_thunder()}
-			(func() -> void: _bank = all).call_deferred(), false, "edge")
+			(func() -> void: _bank = all).call_deferred(), true, "edge")
 
 
 func _exit_tree() -> void:

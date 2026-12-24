@@ -72,12 +72,14 @@ func _ready() -> void:
 	for m in lane.marks.near(Vector3(60, 0, 0), 200.0, "spot"):
 		if m.data.get("what", "") == "under_floor" and not (lane.room and lane.room.on_loose(m.at.origin)):
 			_boards.append(m.at.origin)
-	walker.look.steps.stepped.connect(func(_f: int, at: Vector3, weight: float) -> void: _step("", at, weight * (1.0 - 0.65 * walker.look.crouch)))
+	walker.look.steps.stepped.connect(func(_f: int, at: Vector3, weight: float) -> void:
+		if not walker.limbs.aloft():
+			_step("", at, weight * (1.0 - 0.65 * walker.look.crouch)))
 	walker.limbs.touched.connect(_touch.bind(""))
 	walker.look.slides.connect(func() -> void: _touch("slide", walker.look.global_position, 1.0, ""))
 	folk.stepped.connect(_step)
 	if _task < 0 and _bank.is_empty():
-		_task = WorkerThreadPool.add_task(_make_all, false, "steps")
+		_task = WorkerThreadPool.add_task(_make_all, true, "steps")
 
 
 func _exit_tree() -> void:
@@ -148,7 +150,9 @@ func _play(who: String, kind: String, at: Vector3, weight: float, far: float, ea
 
 ## Somebody who isn't in the timetable (a hunter): their feet and their holds.
 func listen(who: String, look: KvBody, limbs: KvLimbs) -> void:
-	look.steps.stepped.connect(func(_f: int, at: Vector3, weight: float) -> void: _step(who, at, weight))
+	look.steps.stepped.connect(func(_f: int, at: Vector3, weight: float) -> void:
+		if not limbs.aloft():
+			_step(who, at, weight))
 	limbs.touched.connect(_touch.bind(who))
 	look.slides.connect(func() -> void: _touch("slide", look.global_position, 1.0, who))
 

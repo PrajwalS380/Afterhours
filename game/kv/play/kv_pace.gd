@@ -13,6 +13,8 @@ const CROUCH := 1.3
 const CRAWL := 0.75
 const SLIDE := 6.5                       ## at its start, on wet stones
 const SLIDE_BREATH := 0.12
+const JUMP := 3.6                        ## m/s up: about 0.65 m
+const JUMP_BREATH := 0.08                ## whoever hops all the time stands there panting
 
 var breath := 1.0                        ## 1 rested … 0 out of breath
 var load_kg := 0.0                       ## what is carried: 0–12 free, 12–25 slower, 25–40 no sprint, more = you drag it
@@ -38,6 +40,13 @@ func speed(stick: float, wants_sprint: bool, stance: int, dt: float) -> float:
 	elif load_kg > 12.0:
 		v *= 1.0 - 0.30 * clampf((load_kg - 12.0) / 13.0, 0.0, 1.0)
 	return v
+
+
+## How fast you leave the ground. Tired people hardly do.
+func jump() -> float:
+	var up := lerpf(0.62, 1.0, smoothstep(0.0, 0.35, breath)) * JUMP
+	breath = maxf(breath - JUMP_BREATH, 0.0)
+	return up * (1.0 - 0.30 * clampf((load_kg - 12.0) / 13.0, 0.0, 1.0))
 
 
 ## People need a moment to start, and less to stop.
