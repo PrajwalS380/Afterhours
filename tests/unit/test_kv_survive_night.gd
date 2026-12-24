@@ -263,7 +263,8 @@ func test_the_last_ones_sit_round_the_fire() -> void:
 func test_a_thing_in_the_hand() -> void:
 	var n := _night()
 	await _s(3.3)
-	assert_eq(n.arms.lies.size(), ceili(12 * KvArms.FOR_EACH))
+	assert_eq(n.arms.lies.filter(func(d: Dictionary) -> bool: return d.kind != "rifle").size(), ceili(12 * KvArms.FOR_EACH))
+	assert_eq(n.arms.lies.filter(func(d: Dictionary) -> bool: return d.kind == "rifle").size(), 1, "one rifle in the whole lane")
 	for d: Dictionary in n.arms.lies:
 		assert_true(absf(d.at.z) > KvLanePlan.HALF, "in a house: %s" % d.at)
 		assert_true(d.at.y - n.lane.plan.level(d.at.x, d.at.z) > 0.2, "it leans")
@@ -343,3 +344,67 @@ func test_a_knife_and_a_stick() -> void:
 	for k: String in KvArms.KINDS:
 		assert_true(KvArms.KINDS[k].heavy.hurt < 50.0, "nobody falls from one blow: " + k)
 		assert_true(KvArms.KINDS[k].heavy.wind > KvFists.SLIP_S, "a heavy one can be seen in time: " + k)
+
+
+## With a gun: it hits what the middle of the picture shows, who looks into it gives up, the shot sends the others away.
+func test_a_gun_in_the_lane() -> void:
+	var n := _night()
+	await _s(3.6)
+	KvSurvivor.far_m = 40.0
+	n.pick_up(n.arms.put("revolver", Transform3D.IDENTITY), "me")
+	assert_eq([n.fists.gun.rounds, n.fists.gun.spare], [6, 6])
+	n.rules.t = 55.0
+	n.walker.place(Vector3(45, n.lane.plan.level(45, 0) + 0.05, 0), PI / 2.0)      # looks along −x, uphill behind
+	for id: String in n.others:
+		n.others[id]._think_in = 99.0
+		n.others[id].place(Vector3(90, n.lane.plan.level(90, 0) + 0.05, 0.3), 0.0)
+	var o: KvSurvivor = n.others.p0          # a careful one
+	o.place(Vector3(39, n.lane.plan.level(39, 0) + 0.05, 0), 0.0)
+	o.trail = []
+	var aim := func() -> void:
+		var d: Vector3 = o.at() + Vector3.UP * 1.18 - n.walker.eye.global_position
+		n.walker.eye.yaw = atan2(-d.x, -d.z)
+		n.walker.eye.pitch = asin(d.normalized().y)
+	n.fists.gun.aiming = true
+	for i in 40:
+		aim.call()
+		await _s(0.05)
+	assert_true(n.fists.gun.ads > 0.95)
+	assert_eq(n._point, "p0")
+	assert_true(o.hands > 0.0, "who looks into it gives up")
+	assert_true(n._options().is_empty() or not str(n._options()[0].id).begins_with("hit"), "too far for a fist")
+	var before := n.fists.gun.rounds
+	n._pull()
+	assert_eq(n.fists.gun.rounds, before - 1)
+	assert_true(n.rules.people.p0.life < 70.0, "life %s" % n.rules.people.p0.life)
+	assert_true(n._settle > 0.0, "it kicks")
+	# a shot nearby sends an unarmed one away
+	var c: KvSurvivor = n.others.p2
+	c.place(Vector3(52, n.lane.plan.level(52, 0) + 0.05, 0), 0.0)
+	c.want = ""
+	c.hears_shot(Vector3(45, 0, 0))
+	assert_eq(c.want, "away")
+	assert_true(c.trail[-1].p.x > 60.0, "away from it")
+	# out: the gun stays, with what is in it
+	var left := n.fists.gun.rounds
+	n.let_fall("me")
+	assert_true(n.fists.gun == null)
+	var d: Dictionary = n.arms.lies[-1]
+	assert_eq([d.kind, d.rounds, d.spare, d.free], ["revolver", left, 6, true])
+	KvSurvivor.far_m = -1.0
+	await _end(n)
+
+
+## Two people never stand in one place.
+func test_elbows() -> void:
+	var n := _night()
+	await _s(3.6)
+	var a: KvSurvivor = n.others.p0
+	var b: KvSurvivor = n.others.p1
+	for o: KvSurvivor in [a, b]:
+		o._think_in = 99.0
+		o.trail = []
+		o.place(Vector3(45, n.lane.plan.level(45, 0) + 0.05, 0), 0.0)
+	await _s(1.0)
+	assert_true(a.at().distance_to(b.at()) > 0.40, "%.2f" % a.at().distance_to(b.at()))
+	await _end(n)

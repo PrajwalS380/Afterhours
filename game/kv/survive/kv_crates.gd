@@ -68,7 +68,7 @@ func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
 	add_child(n)
 	var i := all.size()
 	var d := {"id": "crate/%d" % i, "at": where * Vector3(0, SIZE.y, 0), "stand": where * Vector3(0, 0, SIZE.z / 2 + 0.42), "node": n, "lid": lid, "voice": voice, "open": false, "for": "", "bandage": false, "wrap": null,
-		"coat": ["wool", "oilskin"][rng.randi() % 2] if i % 3 != 1 else "", "arm": "knife" if i % 2 == 0 else "bat"}
+		"coat": ["wool", "oilskin"][rng.randi() % 2] if i % 3 != 1 else "", "arm": "knife" if i % 2 == 0 else ["bat", "revolver", "", "shotgun"][i % 4]}
 	arms.busy.append(where.origin)
 	all.append(d)
 	return d
@@ -101,7 +101,7 @@ func open(d: Dictionary, by: String) -> void:
 	if d.coat != "":                         # folded, in its own colour
 		clothes.put(d.coat, w * Vector3(-0.13, SIZE.y - 0.115, -0.065), w.basis.get_euler().y + 0.06, true)
 	if d.arm != "":
-		arms.put(d.arm, w * Transform3D(Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP), Vector3(-0.28 if d.arm == "bat" else -0.04, SIZE.y - 0.082, 0.155)))
+		arms.put(d.arm, w * Transform3D(Basis(Vector3.UP, Vector3.RIGHT, Vector3.FORWARD) if KvGuns.is_gun(d.arm) else Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP), Vector3({"bat": -0.28, "knife": -0.04, "shotgun": -0.10}.get(d.arm, 0.0), SIZE.y - 0.082, 0.155 if not KvGuns.is_gun(d.arm) else 0.06)))
 	d.wrap = KvThings.make("bandage")
 	d.wrap.transform = Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.20, SIZE.y - 0.105, -0.06))
 	d.node.add_child(d.wrap)

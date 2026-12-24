@@ -27,6 +27,7 @@ var slip_s := 0.0                        ## slipping aside just now: nothing hit
 var open_s := 0.0                        ## hit the air: open
 var blows := 0
 var arm := ""                            ## what the hand holds (KvArms), "" = bare
+var gun: KvGun                           ## when it is a gun
 var left := 0                            ## blows it still stands
 var _heavy := false
 var _now := {}
@@ -42,6 +43,7 @@ var _up := 0.0
 func hold(kind: String, stands := -1) -> void:
 	stop()
 	arm = kind
+	gun = null
 	left = 0 if kind == "" else int(KvArms.KINDS[kind].holds) if stands < 0 else stands
 	look.hold(kind)
 
@@ -197,7 +199,7 @@ func step(dt: float, at: Vector3, facing: float, foe := Vector3.INF) -> void:
 	look.guard = _up
 	look.dip = move_toward(look.dip, _side if slip_s > 0.08 else 0.0, dt * 9.0)
 	var way := Vector3(sin(facing), 0, cos(facing))
-	if arm != "":
+	if arm != "" and gun == null:
 		_hold_it(dt, at, way)
 	if _now.is_empty():
 		look.twist = move_toward(look.twist, 0.0, dt * 4.0)

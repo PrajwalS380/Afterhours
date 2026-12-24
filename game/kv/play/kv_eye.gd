@@ -31,6 +31,9 @@ var _t := 0.0
 var _rush := 0.0
 var _fight := 0.0
 var _aside := 0.0
+var sights := false                      ## over the sights of a gun: into the eyes at once, a longer lens
+var lens := 46.0                         ## degrees over the sights
+var _sights := 0.0
 var _knock := Vector2.ZERO
 
 
@@ -52,7 +55,8 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_aside = lerpf(_aside, aside, 1.0 - exp(-4.0 * dt))
 	var late := 1.0 - exp(-dt / LATE_S)
 	var turn := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
-	inside = move_toward(inside, 1.0 if indoors else 0.0, dt / 0.45)
+	inside = move_toward(inside, 1.0 if indoors or sights else 0.0, dt / (0.16 if sights or _sights > 0.0 else 0.45))
+	_sights = move_toward(_sights, 1.0 if sights else 0.0, dt / 0.2)
 	if first_person or inside > 0.0:         # leaning over something must not put the eyes into a wall
 		var axis := Vector3(feet.x, head.y, feet.z)
 		var lean := head - axis
@@ -61,7 +65,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	if first_person or inside >= 1.0:
 		_at = head
 		global_transform = Transform3D(turn * _hand(out), head)
-		fov = lerpf(fov, 68.0, 1.0 - exp(-8.0 * dt))
+		fov = lerpf(fov, lerpf(68.0, lens, _sights), 1.0 - exp(-14.0 * dt))
 		return
 	_rush = lerpf(_rush, rush, 1.0 - exp(-2.2 * dt))
 	var want := feet + Vector3.UP * (UP - 0.55 * low + 0.42 * _aside - 0.16 * _rush - 0.02 * _fight)
@@ -77,7 +81,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	if inside > 0.0:
 		var k := smoothstep(0.0, 1.0, inside)
 		global_position = global_position.lerp(head, k)
-		fov = lerpf(fov, 68.0, k)
+		fov = lerpf(fov, lerpf(68.0, lens, _sights), k)
 
 
 ## You see with your own eyes: no shoulder in the picture.

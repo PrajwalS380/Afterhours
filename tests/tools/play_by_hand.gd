@@ -129,7 +129,7 @@ func _do(o: PackedStringArray) -> void:
 			n3.walker.place(d3.stand + Vector3(0, 0.05, 0), atan2(-(d3.at.x - d3.stand.x), -(d3.at.z - d3.stand.z)))
 			await _frames(3)
 		"arm":                                               # arm <me|p0…> <bamboo|bat|umbrella>
-			(get_tree().current_scene as KvSurviveNight).fists_of(o[1]).hold(o[2])
+			(get_tree().current_scene as KvSurviveNight).pick_up((get_tree().current_scene as KvSurviveNight).arms.put(o[2], Transform3D.IDENTITY), o[1])
 		"meet":                                              # one of the others stands before you
 			var n3 := get_tree().current_scene as KvSurviveNight
 			var o3: KvSurvivor = n3.others[o[1]]

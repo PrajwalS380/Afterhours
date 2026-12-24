@@ -3,7 +3,7 @@
 # go in. Fails when a script breaks, when nobody fights, or when far too many or too few get in.
 #   tools/ci/kv_survive.sh [seed]
 set -uo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 LOG="$(mktemp)"
 XDG_DATA_HOME="$(mktemp -d)" timeout 400 "${GODOT:-godot}" --headless --fixed-fps 30 --path . res://tests/integration/kv_survive_sim.tscn -- --seed "${1:-3}" --talk >"$LOG" 2>&1
 code=$?

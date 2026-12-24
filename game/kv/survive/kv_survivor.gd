@@ -9,7 +9,10 @@ const SEES := 24.0
 const SKILL := {"careful": [0.10, 0.45, 0.8], "greedy": [0.15, 0.30, 1.0], "helper": [0.15, 0.40, 0.9], "hunter": [0.35, 0.60, 1.3], "chaos": [0.20, 0.25, 1.4]}      ## slips, guards (together), how busy the fists are
 const PEACE_S := 50.0                    ## s at the beginning in which nobody has the strength to rob
 const YOURS_S := 45.0                    ## s the coat nearest to you is left alone
+const GUNS_FROM := 3                      ## in the first two nights only you use one
 static var far_m := 40.0                  ## m from the eye: no picture of them, only their way
+
+signal shot_at(kind: String)
 
 var id := ""
 var kind := "careful"
@@ -31,6 +34,8 @@ var _place := Vector2.INF
 var _came := 0.0
 var _crumbs: Array[Vector3] = []         ## the way they came into this house, from the lane on
 var _no_arm := false                     ## couldn't get at one: leaves it
+var aims_at := ""                        ## whom the gun is for
+var _aim_s := 0.0
 var _had_crate := false                  ## one for each of them, the others stay shut for you and the rest
 var _pry_s := 0.0                        ## s of work on a lid
 var foe_near := ""                       ## the one before the fists
@@ -80,6 +85,8 @@ func _physics_process(dt: float) -> void:
 		needs.step(0.5, night.air, around, clampf(body.horizontal_speed() / KvPace.SPRINT, 0.0, 1.0))
 		if p.state != "in":
 			p.warmth = needs.warmth
+	if fists.gun:
+		fists.gun.step(dt)
 	_crumb()
 	_think_in -= dt
 	if _think_in <= 0.0 and p.state == "up":
@@ -205,6 +212,8 @@ func _decide(p: KvSurvive.Person) -> void:
 	if fists.arm == "" and kind != "helper" and want != "person" and not _no_arm:      # a stick nearby is worth a few steps
 		var yours: Dictionary = night.arms.nearest(night.where("me")) if night.rules.t < YOURS_S and night.fists.arm == "" else {}
 		for d: Dictionary in night.arms.lies:
+			if KvGuns.is_gun(d.kind) and (night.level < GUNS_FROM or int(d.rounds) + int(d.spare) <= 0):
+				continue
 			if d.free and d.for == "" and d.get("id") != yours.get("id") and d.at.distance_to(at()) < 14.0:
 				_let_go()
 				d.for = id
@@ -370,6 +379,8 @@ func _fight() -> void:
 	if gap > maxf(SEES, 50.0 - 2.0 * _came) or _came > 25.0 or absf(p.y - at().y) > 2.0:
 		want = ""
 		return
+	if fists.gun != null and _with_gun(who, gap):
+		return
 	if gap < 2.6 + fists.more():
 		foe_near = who
 		if night.gave_up(who):               # hands up: only the coat
@@ -383,6 +394,46 @@ func _fight() -> void:
 			_box(who, gap)
 	elif _arrived() or trail[-1].p.distance_to(p) > 1.5:
 		_route(Vector2(p.x, -p.z))
+
+
+## Stands, raises it, takes a breath you can see, fires. Who is behind a wall is safe.
+func _with_gun(who: String, gap: float) -> bool:
+	var g := fists.gun
+	var dt := get_physics_process_delta_time()
+	if g.empty():
+		night.let_fall(id)
+		return false
+	if gap < 1.5 or gap > 24.0 or not night.sees(id, who):
+		_aim_s = 0.0
+		return false
+	foe_near = who
+	trail = []
+	next = 0
+	nudge = Vector2(0.35 * _around, 0.0)
+	if night.gave_up(who):
+		return false
+	if aims_at != who:
+		aims_at = who
+		_aim_s = 0.0
+	if g.rounds == 0 or g.loading != "":
+		g.reload()
+		_aim_s = 0.0
+		return true
+	g.point()
+	_aim_s += dt
+	var keen := sharp(night.level) if who == "me" else 1.0
+	if _aim_s > lerpf(1.7, 0.75, clampf(keen, 0.0, 1.0)):
+		if g.pull():
+			shot_at.emit(g.kind)
+		_aim_s = lerpf(1.7, 0.75, clampf(keen, 0.0, 1.0)) - _rng.randf_range(0.5, 1.4)
+	return true
+
+
+## Degrees beside the target.
+func off_by() -> float:
+	var keen := sharp(night.level) if aims_at == "me" else 0.8
+	var fast: float = (night.walker.body if aims_at == "me" else night.others[aims_at].body).horizontal_speed()
+	return lerpf(6.0, 1.8, clampf(keen, 0.0, 1.3)) + 0.55 * fast + 2.0 * look.cold
 
 
 ## How good they are against you: 0.3 in your first night, as good as against each other at level 12, better only far up.
@@ -456,6 +507,44 @@ func hears(where_: Vector3) -> void:
 	_go("look", where_, Vector2(where_.x, -where_.z))
 
 
+## A shot. Most run from it, away from where it came. One with a gun of their own comes nearer, to where they can see.
+func hears_shot(where_: Vector3) -> void:
+	if person().state != "up" or night.rules.bell or foe != "" and angry_s > 0.0:
+		return
+	var gap := at().distance_to(where_)
+	if fists.gun != null and not fists.gun.empty() and kind in ["hunter", "chaos", "greedy"]:
+		_let_go()
+		_go("look", where_, Vector2(where_.x + (9.0 if at().x > where_.x else -9.0), 0.6))
+		return
+	gaze = where_ + Vector3.UP * 1.4
+	gaze_s = 1.2
+	if gap < 26.0 and KvShelters.at(at()) == "":      # who sits in a house stays low
+		_let_go()
+		_go("away", null, Vector2(clampf(at().x + (24.0 if at().x > where_.x else -24.0), 3.0, 99.0), _rng.randf_range(-0.8, 0.8)))
+
+
+## A gun points at me from here. With nothing to answer it, a coat isn't worth it.
+func at_gunpoint(who: String, seconds: float) -> void:
+	if fists.gun != null or hands > 0.0:
+		return
+	if kind == "chaos" or kind == "hunter" and person().life > 60.0:      # not these: they run, zigzag
+		if seconds > 0.6 and want != "away":
+			_let_go()
+			var from: Vector3 = night.where(who)
+			_go("away", null, Vector2(clampf(at().x + (20.0 if at().x > from.x else -20.0), 3.0, 99.0), _rng.randf_range(-0.9, 0.9)))
+		return
+	if seconds > {"careful": 0.35, "helper": 0.35}.get(kind, 0.8):
+		_let_go()
+		want = ""
+		trail = []
+		next = 0
+		nudge = Vector2.ZERO
+		fists.stop()
+		hands = 4.0
+		gaze = night.where(who) + Vector3.UP * 1.5
+		gaze_s = 4.0
+
+
 ## Somebody hit me.
 func hit_by(who: String) -> void:
 	foe = who
@@ -483,5 +572,10 @@ func _process(dt: float) -> void:
 	elif _hands_on:
 		look.reach_k = [0.0, 0.0]
 		_hands_on = false
+	var g := fists.gun
+	if g and p.state == "up" and fists._now.is_empty() and want != "crate":
+		var eye := look.bone_at("head") + Vector3(0, 0.05, 0)
+		var to: Vector3 = night.where(aims_at) + Vector3.UP * 1.18 if g.up > 0.0 and aims_at != "" else eye + Vector3(sin(facing), 0, cos(facing))
+		g.pose(at(), facing, eye, (to - eye).normalized())
 	look.set_wet(needs.wet / 100.0)
 	super(dt)

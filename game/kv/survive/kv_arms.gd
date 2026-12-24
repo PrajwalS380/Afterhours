@@ -12,10 +12,16 @@ const KINDS := {
 		"quick": {"wind": 0.21, "back": 0.32, "hurt": 13.0, "push": 2.4, "turn": 0.75}, "heavy": {"wind": 0.52, "back": 0.56, "hurt": 30.0, "push": 4.4, "turn": 1.05}},
 	"knife": {"more": 0.10, "two": 0.0, "tip": 1.0, "grip": 0.083, "holds": 999, "stab": true,
 		"quick": {"wind": 0.16, "back": 0.30, "hurt": 17.0, "push": 0.8, "turn": 0.60}, "heavy": {"wind": 0.44, "back": 0.54, "hurt": 36.0, "push": 1.6, "turn": 0.95}},
+	"revolver": {"more": 0.04, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,      # and when it's empty: the handle
+		"quick": {"wind": 0.18, "back": 0.30, "hurt": 12.0, "push": 2.0, "turn": 0.60}, "heavy": {"wind": 0.48, "back": 0.52, "hurt": 26.0, "push": 3.8, "turn": 0.95}},
+	"shotgun": {"more": 0.22, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
+		"quick": {"wind": 0.24, "back": 0.36, "hurt": 13.0, "push": 2.4, "turn": 0.70}, "heavy": {"wind": 0.54, "back": 0.58, "hurt": 28.0, "push": 4.2, "turn": 1.0}},
+	"rifle": {"more": 0.36, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
+		"quick": {"wind": 0.27, "back": 0.38, "hurt": 14.0, "push": 2.6, "turn": 0.70}, "heavy": {"wind": 0.58, "back": 0.62, "hurt": 31.0, "push": 4.4, "turn": 1.0}},
 	"bamboo": {"more": 0.72, "two": 0.30, "tip": 1.0, "grip": 0.42, "holds": 18,
 		"quick": {"wind": 0.27, "back": 0.36, "hurt": 15.0, "push": 2.4, "turn": 0.80}, "heavy": {"wind": 0.62, "back": 0.62, "hurt": 34.0, "push": 4.6, "turn": 1.1}},
 }
-const LONG := {"umbrella": 0.92, "bat": 0.56, "knife": 0.28, "bamboo": 1.55}
+const LONG := {"umbrella": 0.92, "bat": 0.56, "knife": 0.28, "revolver": 0.17, "shotgun": 0.45, "rifle": 0.62, "bamboo": 1.55}
 const FOR_EACH := 0.34                    ## things for each person
 static var _bamboo: ArrayMesh
 static var _bat: ArrayMesh
@@ -32,10 +38,12 @@ var _set := false
 
 
 static func worth(kind: String) -> float:
-	return 0.0 if kind == "" else float(KINDS[kind].heavy.hurt)
+	return 0.0 if kind == "" else 100.0 if KvGuns.is_gun(kind) else float(KINDS[kind].heavy.hurt)
 
 
 static func make(kind: String) -> MeshInstance3D:
+	if KvGuns.is_gun(kind):
+		return KvGuns.make(kind)
 	if kind == "umbrella":
 		return KvThings.make(kind)
 	if kind == "knife":                      # ours lies along x, a thing in the hand stands along y
@@ -129,11 +137,13 @@ static func _washing_bat() -> ArrayMesh:
 
 
 ## Where it is when a palm holds it and it points along `way`.
-static func in_palm(kind: String, palm: Vector3, way: Vector3) -> Transform3D:
+static func in_palm(kind: String, palm: Vector3, way: Vector3, top := Vector3.UP) -> Transform3D:
 	var k: Dictionary = KINDS[kind]
 	var y := way.normalized() * float(k.tip)
-	var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
+	var x := y.cross(top if absf(y.dot(top.normalized())) < 0.97 else Vector3.RIGHT).normalized()
 	var turn := Basis(x, y, x.cross(y))
+	if KvGuns.is_gun(kind):
+		return Transform3D(turn, palm - turn * (KvGuns.KINDS[kind].palm as Vector3))
 	return Transform3D(turn, palm - turn * Vector3(0, k.grip, 0))
 
 
@@ -153,10 +163,16 @@ func _physics_process(_dt: float) -> void:
 		var kind: String = ["bamboo", "bat", "umbrella", "bat"][n % 4]
 		put(kind, where * Transform3D(Basis(Vector3.RIGHT, -0.16), Vector3(0, 0.01, 0.17)) * Transform3D(Basis.IDENTITY, Vector3.ZERO))
 		n += 1
+	for i in 6:                              # one rifle in the whole lane, behind somebody's door
+		var s: Array = KvShelters.PLACES[rng.randi_range(2, KvShelters.PLACES.size() - 1)]
+		var where := wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU)
+		if where != Transform3D.IDENTITY:
+			put("rifle", where * Transform3D(Basis(Vector3.RIGHT, -0.14), Vector3(0, 0.01, 0.17)) * Transform3D(Basis.IDENTITY, Vector3(0, 0.348, 0.03)))
+			break
 
 
 static func wooden(kind: String) -> bool:
-	return kind not in ["", "knife"]
+	return kind not in ["", "knife"] and not KvGuns.is_gun(kind)
 
 
 ## A free piece of wall: origin at its foot, z away from it.
@@ -181,7 +197,10 @@ func put(kind: String, where: Transform3D) -> Dictionary:
 	var n := make(kind)
 	n.transform = where
 	add_child(n)
-	var d := {"id": "arm/%d" % lies.size(), "kind": kind, "at": where * Vector3(0, LONG[kind] * 0.55, 0), "node": n, "free": true, "for": ""}
+	var d := {"id": "arm/%d" % lies.size(), "kind": kind, "at": where * Vector3(0, LONG[kind] * 0.55, 0), "node": n, "free": true, "for": "", "rounds": 0, "spare": 0}
+	if KvGuns.is_gun(kind):
+		d.rounds = KvGuns.KINDS[kind].holds
+		d.spare = KvGuns.KINDS[kind].spare
 	lies.append(d)
 	return d
 
@@ -236,5 +255,5 @@ func nearest(to: Vector3) -> Dictionary:
 
 
 func options(holding: String) -> Array:
-	return lies.filter(func(d: Dictionary) -> bool: return d.free and worth(d.kind) > worth(holding)).map(func(d: Dictionary) -> Dictionary:
+	return lies.filter(func(d: Dictionary) -> bool: return d.free and (int(d.rounds) + int(d.spare) > 0 if KvGuns.is_gun(d.kind) else worth(d.kind) > worth(holding))).map(func(d: Dictionary) -> Dictionary:
 		return {"id": d.id, "at": d.at, "verb": "take", "reach": 1.9, "hold": 0.25, "first": 1, "piece": d})

@@ -22,6 +22,7 @@ func _ready() -> void:
 		n.arms.taken.connect(func(w: String, k: String) -> void: told.append("%s holds %s@%d" % [w, k, n.rules.t]))
 		n.clothes.taken.connect(func(w: String, k: String) -> void: told.append("%s wears %s@%d" % [w, k, n.rules.t]))
 		for o: KvSurvivor in n.others.values():
+			o.shot_at.connect(func(k: String) -> void: told.append("%s fires a %s@%d" % [o.id, k, n.rules.t]))
 			o.fists.broke.connect(func(k: String) -> void: told.append("%s broke@%d" % [k, n.rules.t]))
 			o.fists.landed.connect(func(_x: String, _h: float, _v: Vector3, _b: bool) -> void: fights[0] += 1)
 		var next := 0.0

@@ -1059,6 +1059,10 @@ msgstr ""
 msgid "Agree"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Aim"
+msgstr ""
+
 #: game/modes/job/job_scene.gd
 msgid "Alarm silent"
 msgstr ""
@@ -4351,6 +4355,10 @@ msgstr ""
 msgid "Listen again"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Load"
+msgstr ""
+
 #: game/ui/social/chat_screen.gd
 msgid "Load earlier messages"
 msgstr ""
@@ -6921,6 +6929,10 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Shoes"
+msgstr ""
+
+#: game/kv/face/kv_signs.gd
+msgid "Shoot"
 msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd

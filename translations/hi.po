@@ -797,6 +797,9 @@ msgstr ""
 msgid "Agree"
 msgstr ""
 
+msgid "Aim"
+msgstr "निशाना"
+
 msgid "Alarm silent"
 msgstr ""
 
@@ -3266,6 +3269,9 @@ msgstr ""
 msgid "Listen again"
 msgstr ""
 
+msgid "Load"
+msgstr "गोली भरो"
+
 msgid "Load earlier messages"
 msgstr "पुराने मैसेज देखें"
 
@@ -5194,6 +5200,9 @@ msgstr ""
 
 msgid "Shoes"
 msgstr "जूते"
+
+msgid "Shoot"
+msgstr "गोली चलाओ"
 
 msgid "Shopping list"
 msgstr ""
