@@ -1019,6 +1019,9 @@ msgstr ""
 msgid "Bald"
 msgstr "गंजा"
 
+msgid "Bandage"
+msgstr "पट्टी"
+
 msgid "Battery saver (30 FPS)"
 msgstr ""
 
@@ -3082,6 +3085,9 @@ msgstr ""
 
 msgid "Keycards photographed: none yet"
 msgstr ""
+
+msgid "Knife"
+msgstr "चाकू"
 
 msgid "Knock them down · earn respect"
 msgstr ""

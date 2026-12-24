@@ -298,3 +298,48 @@ func test_a_thing_in_the_hand() -> void:
 	assert_eq(n.fists.arm, "", "and now it's broken")
 	assert_true(n.walker.look.held == null)
 	await _end(n)
+
+
+## A crate: shut, in a house, takes work, is heard, and what's in it lies there for whoever takes it.
+func test_a_crate_is_heard() -> void:
+	var n := _night()
+	await _s(3.6)
+	assert_eq(n.crates.all.size(), ceili(12 * KvCrates.FOR_EACH))
+	for d: Dictionary in n.crates.all:
+		assert_true(absf(d.at.z) > KvLanePlan.HALF, "in a house, not on the road")
+		assert_true(absf(d.stand.z) > KvLanePlan.HALF - 0.2, "and one can stand before it")
+		for a: Dictionary in n.arms.lies:
+			assert_true(a.at.distance_to(d.at) > 0.5, "nothing leans in it")
+	var c: Dictionary = n.crates.all[0]
+	var near: KvSurvivor = n.others.p3        # a hunter
+	var good: KvSurvivor = n.others.p0        # a careful one with a coat
+	near.place(c.stand + Vector3(8, 0.1, 0), 0.0)
+	near.want = ""
+	good.place(c.stand + Vector3(9, 0.1, 0), 0.0)
+	good.wear = "wool"
+	good.want = ""
+	var coats := n.clothes.hang.size()
+	n._done({"id": c.id, "at": c.at, "piece": c})
+	assert_true(c.open)
+	assert_eq(near.want, "look", "the hunter comes")
+	assert_true(good.want != "look", "the careful one turns the head and stays away")
+	assert_eq(n.clothes.hang.size(), coats + (1 if c.coat != "" else 0))
+	assert_true(n.arms.lies.any(func(a: Dictionary) -> bool: return a.kind == "knife" and a.free))
+	n._done({"id": c.id, "at": c.at, "piece": c})
+	assert_eq(n.arms.lies.filter(func(a: Dictionary) -> bool: return a.kind == "knife").size(), 1, "it opens once")
+	n.rules.people.me.life = 40.0
+	assert_true(n.crates.options(40.0).any(func(o: Dictionary) -> bool: return str(o.id).begins_with("wrap/")))
+	n._done({"id": "wrap/0", "at": c.at, "piece": c})
+	n._done({"id": "wrap/0", "at": c.at, "piece": c})
+	assert_near(n.rules.people.me.life, 40.0 + KvCrates.HEALS, 1.5, "one bandage, once")
+	await _end(n)
+
+
+## A knife never breaks, stops nothing, and is stopped by wood.
+func test_a_knife_and_a_stick() -> void:
+	assert_true(not KvArms.wooden("knife") and not KvArms.wooden("") and KvArms.wooden("bat"))
+	assert_true(KvArms.KINDS.knife.more < KvArms.KINDS.bat.more, "short")
+	assert_true(KvArms.KINDS.knife.quick.hurt > KvArms.KINDS.bamboo.quick.hurt, "but bad")
+	for k: String in KvArms.KINDS:
+		assert_true(KvArms.KINDS[k].heavy.hurt < 50.0, "nobody falls from one blow: " + k)
+		assert_true(KvArms.KINDS[k].heavy.wind > KvFists.SLIP_S, "a heavy one can be seen in time: " + k)

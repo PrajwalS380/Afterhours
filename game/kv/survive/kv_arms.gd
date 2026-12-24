@@ -1,6 +1,6 @@
 class_name KvArms
 extends Node3D
-## Things in the hand (chapter 59, S-07): a washing bat, an umbrella, a bamboo stick. Each has a length, a weight and a number of
+## Things in the hand (chapter 59, S-07): a washing bat, an umbrella, a bamboo stick, a knife out of a crate. Each has a length, a weight and a number of
 ## blows it stands, then it breaks. They stand in houses where somebody would keep them, or people carry them. Never on the road.
 ## Its own numbers are here and nowhere else; KvFists asks for them.
 
@@ -10,10 +10,12 @@ const KINDS := {
 		"quick": {"wind": 0.20, "back": 0.30, "hurt": 11.0, "push": 1.8, "turn": 0.70}, "heavy": {"wind": 0.50, "back": 0.52, "hurt": 25.0, "push": 3.8, "turn": 1.0}},
 	"bat": {"more": 0.26, "two": 0.0, "tip": 1.0, "grip": 0.09, "holds": 14,
 		"quick": {"wind": 0.21, "back": 0.32, "hurt": 13.0, "push": 2.4, "turn": 0.75}, "heavy": {"wind": 0.52, "back": 0.56, "hurt": 30.0, "push": 4.4, "turn": 1.05}},
+	"knife": {"more": 0.10, "two": 0.0, "tip": 1.0, "grip": 0.083, "holds": 999, "stab": true,
+		"quick": {"wind": 0.16, "back": 0.30, "hurt": 17.0, "push": 0.8, "turn": 0.60}, "heavy": {"wind": 0.44, "back": 0.54, "hurt": 36.0, "push": 1.6, "turn": 0.95}},
 	"bamboo": {"more": 0.72, "two": 0.30, "tip": 1.0, "grip": 0.42, "holds": 18,
 		"quick": {"wind": 0.27, "back": 0.36, "hurt": 15.0, "push": 2.4, "turn": 0.80}, "heavy": {"wind": 0.62, "back": 0.62, "hurt": 34.0, "push": 4.6, "turn": 1.1}},
 }
-const LONG := {"umbrella": 0.92, "bat": 0.56, "bamboo": 1.55}
+const LONG := {"umbrella": 0.92, "bat": 0.56, "knife": 0.28, "bamboo": 1.55}
 const FOR_EACH := 0.34                    ## things for each person
 static var _bamboo: ArrayMesh
 static var _bat: ArrayMesh
@@ -25,6 +27,7 @@ var lies := []                           ## [{id, kind, at, node, free, for}]
 var plan: KvLanePlan
 var people := 12
 var seed_ := 1
+var busy: Array[Vector3] = []            ## where something else stands (KvCrates)
 var _set := false
 
 
@@ -35,6 +38,12 @@ static func worth(kind: String) -> float:
 static func make(kind: String) -> MeshInstance3D:
 	if kind == "umbrella":
 		return KvThings.make(kind)
+	if kind == "knife":                      # ours lies along x, a thing in the hand stands along y
+		var all := MeshInstance3D.new()
+		var k := KvThings.make(kind)
+		k.transform = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, LONG.knife / 2, 0))
+		all.add_child(k)
+		return all
 	if _bamboo == null:
 		_bamboo = _pole(0.0, LONG.bamboo, 5)
 		_bat = _washing_bat()
@@ -138,7 +147,7 @@ func _physics_process(_dt: float) -> void:
 	var n := 0
 	while n < ceili(people * FOR_EACH) and not rooms.is_empty():
 		var s: Array = rooms.pop_at(rng.randi() % rooms.size())
-		var where := _wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU)
+		var where := wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU)
 		if where == Transform3D.IDENTITY:
 			continue
 		var kind: String = ["bamboo", "bat", "umbrella", "bat"][n % 4]
@@ -146,8 +155,12 @@ func _physics_process(_dt: float) -> void:
 		n += 1
 
 
+static func wooden(kind: String) -> bool:
+	return kind not in ["", "knife"]
+
+
 ## A free piece of wall: origin at its foot, z away from it.
-func _wall_near(from: Vector3, turn: float) -> Transform3D:
+func wall_near(from: Vector3, turn: float, away := 0.6) -> Transform3D:
 	var space := get_world_3d().direct_space_state
 	for i in 8:
 		var way := Vector3.BACK.rotated(Vector3.UP, turn + TAU * i / 8.0)
@@ -159,7 +172,7 @@ func _wall_near(from: Vector3, turn: float) -> Transform3D:
 			continue
 		var z: Vector3 = (hits[0].normal * Vector3(1, 0, 1)).normalized()
 		var p := Vector3(hits[0].position.x, from.y, hits[0].position.z)
-		if z.dot(-way) > 0.5 and p.distance_to(from) > 0.6:
+		if z.dot(-way) > 0.5 and p.distance_to(from) > away and busy.all(func(b: Vector3) -> bool: return b.distance_to(p) > 0.9):
 			return Transform3D(Basis(Vector3.UP.cross(z), Vector3.UP, z), p)
 	return Transform3D.IDENTITY
 
@@ -224,4 +237,4 @@ func nearest(to: Vector3) -> Dictionary:
 
 func options(holding: String) -> Array:
 	return lies.filter(func(d: Dictionary) -> bool: return d.free and worth(d.kind) > worth(holding)).map(func(d: Dictionary) -> Dictionary:
-		return {"id": d.id, "at": d.at, "verb": "stick", "reach": 1.9, "hold": 0.25, "first": 1, "piece": d})
+		return {"id": d.id, "at": d.at, "verb": "take", "reach": 1.9, "hold": 0.25, "first": 1, "piece": d})

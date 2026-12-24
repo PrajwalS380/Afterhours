@@ -1355,6 +1355,10 @@ msgstr ""
 msgid "Bald"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Bandage"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Battery saver (30 FPS)"
 msgstr ""
@@ -4105,6 +4109,10 @@ msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
 msgid "Keycards photographed: none yet"
+msgstr ""
+
+#: game/kv/face/kv_signs.gd
+msgid "Knife"
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd

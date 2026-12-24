@@ -24,12 +24,15 @@ var angry_s := 0.0
 var fists: KvFists
 var _think_in := 0.0
 var _needs_in := 0.0
+var _hands_on := false
 var _hold := 0.0                         ## s they're busy with their hands
 var _rng := RandomNumberGenerator.new()
 var _place := Vector2.INF
 var _came := 0.0
 var _crumbs: Array[Vector3] = []         ## the way they came into this house, from the lane on
 var _no_arm := false                     ## couldn't get at one: leaves it
+var _had_crate := false                  ## one for each of them, the others stay shut for you and the rest
+var _pry_s := 0.0                        ## s of work on a lid
 var foe_near := ""                       ## the one before the fists
 var _around := 0.0
 var _step_in := 0.0
@@ -90,7 +93,7 @@ func _physics_process(dt: float) -> void:
 func _decide(p: KvSurvive.Person) -> void:
 	var rules: KvSurvive = night.rules
 	if lost:                                 # stuck: something else first
-		_no_arm = _no_arm or want == "arm"
+		_no_arm = _no_arm or want in ["arm", "crate"]
 		lost = false
 		_let_go()
 		want = ""
@@ -152,6 +155,45 @@ func _decide(p: KvSurvive.Person) -> void:
 					_go_for(who)
 			return
 		want = ""
+	if want == "crate":
+		if goal.open:
+			want = ""
+		elif _arrived() or at().distance_to(goal.stand) < 0.55:
+			trail = []
+			next = 0
+			_hold = 0.5
+			_pry_s += 0.35
+			night.crates.pry(goal, minf(_pry_s / KvCrates.OPEN_S, 1.0))
+			if _pry_s >= KvCrates.OPEN_S * 1.25:
+				_hold = 0.0
+				night.crates.open(goal, id)
+				_had_crate = true
+				want = ""
+			return
+		else:
+			return
+	if want == "look":                       # came for the noise: who opened it, and what is left?
+		if not _arrived() and at().distance_to(goal) > 1.8:
+			return
+		want = ""
+		var who := _prey()
+		if who != "" and rules.t > PEACE_S and night.where(who).distance_to(at()) < 14.0:
+			_go_for(who)
+			return
+	if p.life < 60.0 and night.others_near(id, 8.0) == 0:
+		for d: Dictionary in night.crates.all:
+			if d.bandage and d.at.distance_to(at()) < 2.4 and night.crates.bandage(d):
+				rules.heal(id, KvCrates.HEALS)
+				_hold = KvCrates.BANDAGE_S
+				return
+	if not _had_crate and (wear == "" or fists.arm == "" and kind in ["greedy", "hunter", "chaos"]) and want != "person" and not _no_arm:
+		var shut: Dictionary = night.crates.nearest(at(), 16.0)
+		if not shut.is_empty() and not (rules.t < YOURS_S and shut.at.distance_to(night.where("me")) < 12.0):
+			_let_go()
+			shut.for = id
+			_pry_s = 0.0
+			_go("crate", shut, Vector2(shut.stand.x, -shut.stand.z))
+			return
 	if want == "arm":
 		if goal.free and at().distance_to(goal.at) < 1.9:
 			night.pick_up(goal, id)
@@ -251,7 +293,7 @@ func _alive(who: String) -> bool:
 
 
 func _let_go() -> void:
-	if want in ["coat", "arm"] and goal != null and goal.for == id:
+	if want in ["coat", "arm", "crate"] and goal != null and goal.for == id:
 		goal.for = ""
 	goal = null
 
@@ -400,6 +442,20 @@ func _run_from(who: String) -> void:
 	_go("away", null, Vector2(clampf(at().x + way * 24.0, 3.0, 99.0), 0.4))
 
 
+## A lid came off somewhere. Whoever takes from others, or still has nothing, goes there.
+func hears(where_: Vector3) -> void:
+	if person().state != "up" or night.rules.bell or want in ["person", "coat", "crate"] or foe != "" and angry_s > 0.0:
+		return
+	if kind in ["careful", "helper"] and wear != "":
+		gaze = where_
+		gaze_s = 2.5
+		return
+	if at().distance_to(where_) > KvCrates.HEARD * (1.0 if kind == "hunter" else 0.75):
+		return
+	_let_go()
+	_go("look", where_, Vector2(where_.x, -where_.z))
+
+
 ## Somebody hit me.
 func hit_by(who: String) -> void:
 	foe = who
@@ -418,5 +474,14 @@ func _process(dt: float) -> void:
 	look.hands_up = move_toward(look.hands_up, 1.0 if hands > 0.0 else 0.0, dt * 3.0)
 	look.cold = move_toward(look.cold, needs.looks_cold(), dt * 0.5)
 	look.sit = move_toward(look.sit, 1.0 if p.state == "in" and (_arrived() or lost) else 0.0, dt * 2.5)
+	look.kneel = move_toward(look.kneel, 1.0 if want == "crate" and _pry_s > 0.0 else 0.0, dt * 3.0)
+	if want == "crate" and _pry_s > 0.0:
+		facing = rotate_toward(facing, atan2(goal.at.x - at().x, goal.at.z - at().z), dt * 8.0)
+		night._at_lid(look, goal)
+		look.grip = 1.0
+		_hands_on = true
+	elif _hands_on:
+		look.reach_k = [0.0, 0.0]
+		_hands_on = false
 	look.set_wet(needs.wet / 100.0)
 	super(dt)

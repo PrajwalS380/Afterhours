@@ -84,7 +84,7 @@ func blow(heavy := false) -> bool:
 	_now = (HEAVY if heavy else QUICK) if arm == "" else KvArms.KINDS[arm]["heavy" if heavy else "quick"]
 	_t = 0.0
 	_done = false
-	_hand = 1 if heavy else 1 - _hand      # with a thing in the hand: from the right, then back from the left
+	_hand = 1 if heavy or arm != "" and KvArms.KINDS[arm].has("stab") else 1 - _hand      # with a thing in the hand: from the right, then back from the left
 	blows += 1
 	swung.emit(heavy)
 	return true
@@ -143,6 +143,24 @@ func _other_hand() -> void:
 	look.other_hand = lerpf(-two, 0.62, _up)
 
 
+## With the point: from beside the hip straight on, the heavy one from further back with the whole shoulder behind it.
+func _stab(at: Vector3, way: Vector3, foe: Vector3, k: float) -> void:
+	var left_ := Vector3(way.z, 0, -way.x)
+	var pull := smoothstep(0.0, 0.45, k)
+	var hit := pow(clampf(inverse_lerp(0.45, 1.0, k), 0.0, 1.0), 1.5)
+	var home := smoothstep(0.10, 0.9, (_t - _now.wind) / float(_now.back))
+	var deep := 1.0 if _heavy else 0.45
+	var ready__ := Vector3.UP * 1.12 + way * 0.34 - left_ * 0.12
+	var back := Vector3.UP * lerpf(1.10, 1.02, deep) + way * lerpf(0.20, -0.12, deep) - left_ * lerpf(0.20, 0.30, deep)
+	var goal := Vector3.UP * 1.20 + way * 0.62 - left_ * 0.03      # the body, never the face
+	if foe.is_finite():
+		goal.y = clampf(foe.y - at.y - 0.40, 0.9, 1.5)
+	look.reach[1] = at + ready__.lerp(back, pull).lerp(goal, hit).lerp(ready__, home)
+	_dir = (way + Vector3.UP * lerpf(0.55, 0.05, hit) * (1.0 - 0.2 * home) + left_ * 0.12 * (1.0 - hit)).normalized()
+	look.held_way = _dir
+	look.reach_k[1] = 1.0
+
+
 ## One blow with a thing. A quick one comes from the side, the next one back the same way; a heavy one from over the head.
 func _swing(at: Vector3, way: Vector3, foe: Vector3, k: float) -> void:
 	var left_ := Vector3(way.z, 0, -way.x)
@@ -191,7 +209,10 @@ func step(dt: float, at: Vector3, facing: float, foe := Vector3.INF) -> void:
 	var out := smoothstep(0.45, 1.0, k) if k < 1.0 else 1.0 - smoothstep(0.15, 0.95, (_t - _now.wind) / float(_now.back))
 	var pull := smoothstep(0.0, 0.4, k) * (1.0 - smoothstep(0.45, 0.85, k))
 	if arm != "":
-		_swing(at, way, foe, k)
+		if KvArms.KINDS[arm].has("stab"):
+			_stab(at, way, foe, k)
+		else:
+			_swing(at, way, foe, k)
 	var goal := at + Vector3.UP * 1.47 + way * 0.72
 	if foe.is_finite() and ((foe - at) * Vector3(1, 0, 1)).length() < 1.5:
 		goal = foe + Vector3(0, -0.02, 0) - way * 0.13

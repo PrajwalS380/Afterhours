@@ -39,6 +39,7 @@ var clothes := KvClothes.new()
 var hall := KvLastHall.new()
 var fists := KvFists.new()
 var arms := KvArms.new()
+var crates := KvCrates.new()
 var opening: KvOpening
 var others := {}                         ## id → KvSurvivor
 var air := {"temperature": 12.0, "wind": 2.0, "rain": 0.5}
@@ -60,6 +61,10 @@ var _lift := ""
 var _foe := ""                          ## whom your eyes stay on
 var _foe_s := 0.0
 var _turns := {}                         ## whom → [who goes for them, since when]
+var _look_in := Vector2.ZERO             ## yaw and pitch to see into a crate
+var _look_at := Vector3.ZERO
+var _look_in_s := 0.0
+var _working := false                    ## your hands are at a lid or a bandage
 var _hand_s := 0.0                       ## s the hands are busy with a coat
 
 
@@ -157,6 +162,13 @@ func _world() -> void:
 	arms.people = clothes.people
 	arms.seed_ = seed_
 	arms.plan = lane.plan
+	crates.plan = lane.plan
+	crates.people = clothes.people
+	crates.seed_ = seed_
+	crates.arms = arms
+	crates.clothes = clothes
+	crates.opened.connect(_heard)
+	add_child(crates)                        # before the sticks: those keep away from them
 	add_child(arms)
 	add_child(clothes)
 	hall.plan = lane.plan
@@ -280,6 +292,7 @@ func _options() -> Array:
 		return []
 	var out := clothes.options(wear)
 	out.append_array(arms.options(fists.arm))
+	out.append_array(crates.options(p.life))
 	var me := walker.body.global_position
 	for id: String in others:
 		var o: KvSurvivor = others[id]
@@ -291,7 +304,7 @@ func _options() -> Array:
 		if (q.state == "down" or o.hands > 0.0) and KvClothes.better(o.wear, wear):
 			out.append({"id": "strip/" + id, "at": chest, "verb": "coat", "reach": 1.9, "hold": 0.8, "first": 2})
 		elif q.state == "up" and o.hands <= 0.0 and not still():      # nobody can be hurt while time stands
-			out.append({"id": "hit/" + id, "at": chest, "verb": "fight" if fists.arm == "" else "stick", "reach": 2.3 + fists.more(), "hold": 0.34, "tap": true, "flick": true, "first": 2 if o.foe == "me" and o.angry_s > 0.0 else 0})
+			out.append({"id": "hit/" + id, "at": chest, "verb": "fight" if fists.arm == "" else "stick" if KvArms.wooden(fists.arm) else "knife", "reach": 2.3 + fists.more(), "hold": 0.34, "tap": true, "flick": true, "first": 2 if o.foe == "me" and o.angry_s > 0.0 else 0})
 	return out
 
 
@@ -305,8 +318,16 @@ func _done(o: Dictionary) -> void:
 	elif id.begins_with("arm/"):
 		pick_up(o.piece, "me")
 		_hand_s = 0.4
-		feel.sound("wood", -12.0)
+		feel.sound("wood" if KvArms.wooden(fists.arm) else "whoosh", -12.0)
 		Haptics.buzz(40, 0.4)
+	elif id.begins_with("crate/"):
+		crates.open(o.piece, "me")
+		Haptics.buzz(90, 0.9)
+	elif id.begins_with("wrap/"):
+		if crates.bandage(o.piece):
+			rules.heal("me", KvCrates.HEALS)
+			feel.sound("whoosh", -10.0)
+			Haptics.buzz(40, 0.4)
 	elif id.begins_with("strip/"):
 		_wear(take_coat(id.get_slice("/", 1), "me"))
 		_hand_s = 0.7
@@ -333,6 +354,68 @@ func let_fall(who: String) -> void:
 	f.hold("")
 
 
+## A lid comes off. Everybody within some lanes hears it, and some of them come to look.
+func _heard(at: Vector3, by: String) -> void:
+	for o: KvSurvivor in others.values():
+		if o.id != by and o.at().distance_to(at) < KvCrates.HEARD:
+			o.hears(at)
+
+
+## Your hands while they work: one knee on the ground, both hands at the lid or at your own arm.
+func _work(dt: float) -> void:
+	var hand := walker.screen.hand
+	var o: Dictionary = hand.locked() if hand.progress() > 0.02 else {}
+	var id := str(o.get("id", ""))
+	var busy := id.begins_with("crate/") or id.begins_with("wrap/")
+	var look := walker.look
+	look.kneel = move_toward(look.kneel, 1.0 if busy else 0.0, dt * 4.0)
+	if id.begins_with("crate/"):
+		if _look_in_s <= 0.0:                # once, not again and again: the picture must not go round
+			var to: Vector3 = o.at - walker.body.global_position
+			_look_in = Vector2(atan2(-to.x, -to.z) + 0.30, -0.46)
+			_look_at = o.at
+		_look_in_s = 1.6                     # and a moment longer: what is in it?
+	_look_in_s -= dt
+	walker.eye.aside = 1.0 if _look_in_s > 0.0 else 0.0
+	if _look_in_s > 0.0 and (walker.body.horizontal_speed() < 0.6 or busy):
+		if walker.eye.inside > 0.5 or walker.eye.first_person:      # with your own eyes: straight into it
+			var d := _look_at - walker.eye.global_position
+			_look_in = Vector2(atan2(-d.x, -d.z), asin(d.normalized().y))
+		walker.eye.yaw = lerp_angle(walker.eye.yaw, _look_in.x, 1.0 - exp(-5.0 * dt))
+		walker.eye.pitch = lerpf(walker.eye.pitch, _look_in.y, 1.0 - exp(-5.0 * dt))
+	else:
+		_look_in_s = 0.0
+	if not busy:
+		if _working:
+			look.reach_k = [0.0, 0.0]
+			_working = false
+		return
+	_working = true
+	if id.begins_with("crate/"):
+		crates.pry(o.piece, hand.progress())
+		_at_lid(look, o.piece)
+		if randf() < dt * 5.0:
+			Haptics.buzz(15, 0.5)
+	else:                                    # round and round the left arm
+		var a := hand.progress() * TAU * 3.0
+		var way := Vector3(sin(walker.facing), 0, cos(walker.facing))
+		var c := walker.body.global_position + Vector3.UP * 0.86 + way * 0.36
+		look.reach = [c, c + Vector3.UP.cross(way) * 0.02 + Vector3(0, 0.07 * sin(a), 0) + way * 0.07 * cos(a)]
+		look.reach_k = [look.kneel, look.kneel]
+	look.grip = 1.0
+
+
+func _at_lid(look: KvBody, d: Dictionary) -> void:
+	var w: Transform3D = d.node.global_transform
+	var pull := 0.012 * sin(Time.get_ticks_msec() * 0.021)
+	for i in 2:                              # the hand on this side of the lid is the hand on this side of the body
+		var p := w * Vector3(0.17 * (1.0 if i == 0 else -1.0), KvCrates.SIZE.y + 0.03 + pull * (1.0 if i == 0 else -1.0), KvCrates.SIZE.z / 2 + 0.03)
+		var q := w * Vector3(0.17 * (-1.0 if i == 0 else 1.0), KvCrates.SIZE.y + 0.03, KvCrates.SIZE.z / 2 + 0.03)
+		var mine: Vector3 = look.to_global(Vector3(1.0 if i == 0 else -1.0, 0.8, 0.3))
+		look.reach[i] = p if p.distance_to(mine) < q.distance_to(mine) else q
+		look.reach_k[i] = look.kneel
+
+
 func _broke(kind: String, who: String) -> void:
 	var look: KvBody = walker.look if who == "me" else others[who].look
 	if look.held:
@@ -340,6 +423,11 @@ func _broke(kind: String, who: String) -> void:
 	feel.sound("crack", -clampf(where(who).distance_to(walker.eye.global_position) * 1.6 - 4.0, 0.0, 30.0))
 	if who == "me":
 		Haptics.buzz(90, 0.9)
+
+
+## How many stand within `far` metres of this one.
+func others_near(who: String, far_: float) -> int:
+	return everybody().filter(func(o: Array) -> bool: return o[0] != who and o[1].distance_to(where(who)) < far_).size()
 
 
 func fists_of(who: String) -> KvFists:
@@ -418,7 +506,7 @@ func _hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String) -> vo
 			Haptics.buzz(20, 0.3)
 		return
 	if f.guard:
-		hurt *= KvFists.GUARDED * (0.45 if f.arm != "" else 1.6 if fists_of(by).arm != "" else 1.0)      # wood stops wood; bare arms don't much
+		hurt *= KvFists.GUARDED * (0.45 if KvArms.wooden(f.arm) else 1.6 if fists_of(by).arm != "" else 1.0)      # wood stops wood; bare arms don't much
 		way *= 0.45
 	elif heavy:
 		f.stop()
@@ -432,7 +520,7 @@ func _hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String) -> vo
 		_foe_s = 4.0
 	rules.hurt(who, hurt)
 	var with := fists_of(by)
-	if with.arm != "" or f.guard and f.arm != "":
+	if KvArms.wooden(with.arm) or f.guard and KvArms.wooden(f.arm):
 		feel.sound("wood", -clampf(where(who).distance_to(walker.eye.global_position) * 1.6, 0.0, 30.0))
 	if f.guard:
 		f.wear_out()
@@ -473,7 +561,7 @@ func _went_out(who: String) -> void:
 	if who == "me":
 		_finish(false)
 	elif others.has(who) and others[who].wear != "":      # what they wore stays there
-		clothes.put(others[who].wear, others[who].at() + Vector3(0, 0.35, 0))
+		clothes.put(others[who].wear, others[who].at() + Vector3(0.35, 0.01, 0.45 * signf(-others[who].at().z)), randf() * TAU, true)
 		others[who].wear = ""
 
 
@@ -571,6 +659,7 @@ func _process(dt: float) -> void:
 	feet.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(eye) < b.distance_squared_to(eye))
 	wet.people([walker.body.global_position] + feet.slice(0, 5))
 	_lightning(dt)
+	_work(dt)
 	_feel(dt)
 
 
