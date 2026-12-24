@@ -11,7 +11,7 @@ const HEAD := 47                         ## bytes before the first other person
 const EACH := 10
 const SITS := 3                          ## in the place of a stance
 
-enum Doing { WALK, HOLD, LEAP, OVER, DOWN, SLIDE }      ## what a body does that isn't walking
+enum Doing { WALK, HOLD, LEAP, OVER, DOWN, SLIDE, AIR }      ## what a body does that isn't walking
 
 
 static func doing(b: PlayerBody) -> Doing:
@@ -21,13 +21,13 @@ static func doing(b: PlayerBody) -> Doing:
 		return Doing.LEAP if b.way_now in ["jump", "drop"] else Doing.DOWN if b.way_now == "down" else Doing.OVER
 	if b.is_sliding():
 		return Doing.SLIDE
-	return Doing.WALK
+	return Doing.WALK if b.is_on_floor() else Doing.AIR
 
 
 ## While you climb or go over something, your own packet ends with the exact way and how far along it you are (D-1824).
 ## Without it a phone that began a tick later than the server is put right again and again until it lands.
 static func put_way(b: StreamPeerBuffer, p: PlayerBody) -> void:
-	if doing(p) != Doing.WALK:
+	if doing(p) not in [Doing.WALK, Doing.AIR]:
 		var w := var_to_bytes([p._mantle_path, p._mantle_times, p._mantle_done, p._mantle_exit, p._then_ladder, p._ladder, p.way_now, p._slide_left, p._slide_dir])
 		b.put_u16(w.size())
 		b.put_data(w)
@@ -35,7 +35,7 @@ static func put_way(b: StreamPeerBuffer, p: PlayerBody) -> void:
 
 ## The rest of a packet from `from` on: [] when there is none, null when it isn't a way.
 static func way_in(data: PackedByteArray, from: int, what: int) -> Variant:
-	if what == Doing.WALK:
+	if what in [Doing.WALK, Doing.AIR]:
 		return [] if data.size() == from else null
 	if data.size() < from + 2 or data.size() != from + 2 + data.decode_u16(from):
 		return null
@@ -110,7 +110,7 @@ static func decode(data: PackedByteArray) -> Dictionary:
 	s.v = Vector3(b.get_float(), b.get_float(), b.get_float())
 	var f := b.get_u8()
 	s.stance = mini(f & 3, 2)
-	s.doing = mini(f >> 2 & 7, Doing.SLIDE)
+	s.doing = mini(f >> 2 & 7, Doing.AIR)
 	s.spent = f & 32 != 0
 	var way: Variant = way_in(data, HEAD + data[HEAD - 1] * EACH, s.doing)
 	if way == null:
@@ -126,5 +126,5 @@ static func decode(data: PackedByteArray) -> Dictionary:
 		var yaw := b.get_u8() / 256.0 * TAU
 		f = b.get_u8()
 		var n := b.get_u8()
-		s.others[seat] = {"at": at, "yaw": yaw, "stance": 0 if f & 3 == SITS else f & 3, "sits": f & 3 == SITS, "cold": (n & 15) / 15.0, "wet": (n >> 4) / 15.0, "doing": mini(f >> 2 & 7, Doing.SLIDE), "tired": (f >> 5) / 7.0}
+		s.others[seat] = {"at": at, "yaw": yaw, "stance": 0 if f & 3 == SITS else f & 3, "sits": f & 3 == SITS, "cold": (n & 15) / 15.0, "wet": (n >> 4) / 15.0, "doing": mini(f >> 2 & 7, Doing.AIR), "tired": (f >> 5) / 7.0}
 	return s

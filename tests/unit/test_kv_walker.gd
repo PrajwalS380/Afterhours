@@ -235,3 +235,56 @@ func test_the_hands_reach_the_gun_when_lying() -> void:
 		var gap := (l.global_transform * l._palm).distance_to(l.held_at)
 		assert_true(gap < 0.10, "%s: %.2f m from the hand" % [kind, gap])
 	n.free()
+
+
+## The button in the corner: always there, whatever stands before you (D-1828).
+func test_a_jump_leaves_the_ground_and_the_knees_take_the_landing() -> void:
+	await _start()
+	await _go(Vector2.ZERO, 0.6)
+	var heard := []
+	_w.limbs.touched.connect(func(what: String, _at: Vector3, _x: float) -> void: heard.append(what))
+	var floor_y := _w.body.global_position.y
+	var hips := _w.look.bone_at("root").y
+	var top := 0.0
+	var feet := 0.0
+	var sunk := 0.0
+	_w.screen.finger_down(4, _w.screen.jump_at())
+	_w.screen.finger_up(4, _w.screen.jump_at())
+	for i in 40:
+		await _tree().physics_frame
+		await _tree().process_frame
+		var up := _w.body.global_position.y - floor_y
+		if up > top:
+			top = up
+			feet = minf(_w.look.bone_at("foot_L").y, _w.look.bone_at("foot_R").y) - floor_y
+		if up < 0.02:
+			sunk = maxf(sunk, _w.look.sunk)
+	assert_between(top, 0.50, 0.75, "m up")
+	assert_true(feet > top + 0.05, "the feet come along, knees up: %.2f at %.2f" % [feet, top])
+	assert_true(sunk > 0.4, "the knees give: %.2f" % sunk)
+	assert_eq(heard, ["leap", "land"], "heard once each")
+	await _go(Vector2.ZERO, 0.8)
+	assert_near(_w.look.bone_at("root").y, hips, 0.05, "stands as before")
+	assert_true(_w.look.off_ground <= 0.0 and _w.look.reach_k == [0.0, 0.0], "hands and feet are free again")
+	_stop()
+
+
+func test_hopping_all_the_time_tires_and_stairs_are_no_jump() -> void:
+	var p := KvPace.new()
+	var first := p.jump()
+	for i in 12:
+		p.jump()
+	assert_true(p.breath <= 0.01 and p.jump() < first * 0.7, "tired legs")
+	await _start()
+	var flew := 0
+	_w.screen.move = Vector2(0, 1)
+	_w.screen.sprinting = true
+	for i in 200:
+		await _tree().physics_frame
+		flew += int(_w.limbs.aloft())
+	_w.eye.yaw += PI
+	for i in 200:
+		await _tree().physics_frame
+		flew += int(_w.limbs.aloft())
+	assert_true(flew < 8, "up and down the steps: %d of 400 pictures in the air" % flew)
+	_stop()

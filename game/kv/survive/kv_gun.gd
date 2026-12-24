@@ -104,9 +104,9 @@ func stop() -> void:
 
 
 ## Degrees around the middle. `speed` m/s, `cold` 0…1.
-func spread(speed: float, cold: float, stance := 0) -> float:
+func spread(speed: float, cold: float, stance := 0, air := false) -> float:
 	var k := numbers()
-	return (lerpf(k.hip, k.ads, ads) + (0.55 - 0.25 * ads) * speed + 0.55 * hot * (1.0 - 0.5 * ads)) * [1.0, 0.85, 0.60][stance] + 1.4 * cold
+	return (lerpf(k.hip, k.ads, ads) + (0.55 - 0.25 * ads) * speed + 0.55 * hot * (1.0 - 0.5 * ads)) * [1.0, 0.85, 0.60][stance] + 1.4 * cold + (4.5 if air else 0.0)
 
 
 ## Time goes on. `slow`: cold hands need longer.

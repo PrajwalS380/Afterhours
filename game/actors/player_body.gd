@@ -470,7 +470,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		elif stance == Stance.CROUCH:
 			_set_stance(Stance.STAND)    # jump while crouched = stand up first (common mobile-shooter habit)
 		else:
-			velocity.y = Tuning.JUMP_VELOCITY
+			velocity.y = pace.jump() if pace else Tuning.JUMP_VELOCITY
 	elif not on_floor:
 		velocity.y -= Tuning.GRAVITY * dt
 

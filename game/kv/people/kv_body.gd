@@ -79,6 +79,7 @@ var weep := 0.0                              ## 0…1, head down, the shoulders 
 var reach: Array[Vector3] = [Vector3.INF, Vector3.INF]      ## in the world: what the left and the right hand touch. INF = nothing
 var reach_k: Array[float] = [0.0, 0.0]       ## 0…1
 var grip := 0.0                              ## 0…1, the reaching hand is closed
+var sunk := 0.0                              ## 0…1, the knees give after a landing. Goes back by itself
 var off_ground := 0.0                        ## 0…1, climbing or in the air: hands go to `reach`, soles to `foot_at`
 var foot_at: Array[Vector3] = [Vector3.INF, Vector3.INF]      ## in the world
 var aim_way := Vector3.BACK                  ## in the world
@@ -342,7 +343,8 @@ func _hips(dt: float) -> void:
 	var want := centre.limit_length(0.12) * idle + left * (sway + 0.030 * shift * idle - 0.13 * peek)
 	_hips_xz = _hips_xz.lerp(want, 1.0 - exp(-(5.0 + 9.0 * (1.0 - idle)) * dt))
 	# height: as tall as this gait stands, but never higher than the planted legs reach
-	var tall := _ground_under() + hip_height - 0.003 - 0.022 * walk - 0.060 * _run - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip)
+	var tall := _ground_under() + hip_height - 0.003 - 0.022 * walk - 0.060 * _run - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk
+	sunk = move_toward(sunk, 0.0, dt / 0.34)
 	tall += (-0.026 * cos(TAU * 2.0 * (s.phase - s.down * 0.5)) * _run) if s.moving else 0.0
 	tall = lerpf(tall, _ground_under() + 0.42 * hip_height, smoothstep(0.0, 1.0, kneel))
 	tall = lerpf(tall, _ground_under() + 0.135, smoothstep(0.0, 1.0, sit))

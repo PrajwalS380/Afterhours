@@ -9,17 +9,25 @@ const RUNG := 0.28
 signal touched(what: String, at: Vector3, weight: float)
 
 var off := 0.0                           ## 0…1, how much this is shown instead of walking
+var air := false                         ## neither on the ground nor on a hold: whoever moves the body says so
 var _hands: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _soles: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _kind := ""
 var _holds := [0, 0, 0, 0]                 ## which hold each hand and foot is on
 var _from_y := 0.0
 var _heard := ""
+var _air_s := 0.0                        ## s without ground
+var _top_y := 0.0
 
 
 ## true while the body faces the way given by facing(), not the way it walks.
 func busy(b: PlayerBody) -> bool:
 	return b.is_climbing() or b.is_mantling()
+
+
+## Really in the air, not just between two stairs.
+func aloft() -> bool:
+	return air and _air_s > 0.06
 
 
 ## Where the chest points while climbing: to the wall, or along the flight. INF: as before.
@@ -38,8 +46,10 @@ func facing(b: PlayerBody) -> float:
 
 
 func update(b: PlayerBody, look: KvBody, at: Vector3, dt: float) -> void:
-	var on := busy(b)
-	off = move_toward(off, 1.0 if on else 0.0, dt * (7.0 if on else 5.0))
+	var held := busy(b)
+	_flight(b, look, at, dt, held)
+	var on := held or aloft() and look.flat < 0.2 and look.slid < 0.2 and look.lie <= 0.0
+	off = move_toward(off, 1.0 if on else 0.0, dt * ((7.0 if held else 13.0) if on else 5.0 if held or _kind != "air" else 9.0))
 	look.off_ground = off
 	_hear(b, at)
 	if not on:
@@ -58,7 +68,9 @@ func update(b: PlayerBody, look: KvBody, at: Vector3, dt: float) -> void:
 	var face := Vector3(sin(look.steps.yaw), 0, cos(look.steps.yaw))
 	var left := Vector3(cos(look.steps.yaw), 0, -sin(look.steps.yaw))
 	var closed := 0.0
-	if b.is_climbing() or b.way_now in ["down", "up"] and not (b._ladder if b.is_climbing() else b._then_ladder).is_empty():
+	if not held:
+		_fly(b, at, face, left, hands, soles)
+	elif b.is_climbing() or b.way_now in ["down", "up"] and not (b._ladder if b.is_climbing() else b._then_ladder).is_empty():
 		var l: Array = b._ladder if b.is_climbing() else b._then_ladder
 		var kind: String = l[3] if l.size() > 3 else "ladder"
 		closed = 1.0
@@ -88,7 +100,7 @@ func update(b: PlayerBody, look: KvBody, at: Vector3, dt: float) -> void:
 				var turn := smoothstep(0.15, 0.55, share) if i == 0 else smoothstep(0.45, 0.85, share)
 				soles[i] = at + left * side * 0.12 + face * lerpf(-0.18, 0.12, turn) + Vector3.UP * 0.34 * sin(PI * turn)
 	var first := _kind == ""
-	_kind = b.way_now if b.is_mantling() else "hold"
+	_kind = b.way_now if b.is_mantling() else "hold" if held else "air"
 	for i in 2:
 		_hands[i] = hands[i] if first or _hands[i] == Vector3.INF else _hands[i].lerp(hands[i], 1.0 - exp(-16.0 * dt))
 		_soles[i] = soles[i] if first or _soles[i] == Vector3.INF else _soles[i].lerp(soles[i], 1.0 - exp(-18.0 * dt))
@@ -96,6 +108,38 @@ func update(b: PlayerBody, look: KvBody, at: Vector3, dt: float) -> void:
 	look.reach_k = [off, off]
 	look.grip = move_toward(look.grip, closed, dt * 5.0)
 	look.foot_at = _soles.duplicate()
+
+
+## Off the ground and back on it: heard both times, and the knees give the more the deeper it was.
+func _flight(b: PlayerBody, look: KvBody, at: Vector3, dt: float, held: bool) -> void:
+	if air and not held:
+		if _air_s <= 0.0:
+			_top_y = at.y
+			if b.velocity.y > 1.5:
+				touched.emit("leap", at, 0.8)
+		_air_s += dt
+		_top_y = maxf(_top_y, at.y)
+	else:
+		if _air_s > 0.06 and not held:
+			var deep := _top_y - at.y
+			if deep > 0.12:
+				look.sunk = clampf(0.45 + 0.35 * deep, 0.0, 1.0)
+				touched.emit("land", at, clampf(0.75 + 0.3 * deep, 0.8, 1.5))
+		_air_s = 0.0
+
+
+## A jump without a hold: pushed off from one leg, knees up at the top, both feet looking for the ground at the end.
+func _fly(b: PlayerBody, at: Vector3, face: Vector3, left: Vector3, hands: Array[Vector3], soles: Array[Vector3]) -> void:
+	var p := clampf(0.5 - b.velocity.y / 7.2, 0.0, 1.0)                 # 0 just off the ground, 0.5 at the top, 1 coming down
+	var v := Vector3(b.velocity.x, 0, b.velocity.z)
+	var go := clampf(v.length() / 3.4, 0.0, 1.3)
+	var ahead := v.normalized() if go > 0.1 else face
+	var tuck := sin(PI * p)
+	soles[0] = at + ahead * lerpf(0.06, 0.24, p) * go + left * 0.10 - face * 0.05 * tuck + Vector3.UP * (0.02 + 0.25 * tuck)
+	soles[1] = at + ahead * lerpf(-0.42, 0.02, p) * go - left * 0.10 - face * 0.12 * tuck + Vector3.UP * (0.03 + 0.33 * tuck * (1.0 - 0.3 * p))
+	# elbows bent, close to the ribs: up with the push, a little out for balance on the way down
+	hands[0] = at + face * (0.24 + 0.10 * tuck) + left * (0.27 + 0.08 * p) + Vector3.UP * (0.82 + 0.10 * tuck)
+	hands[1] = at + face * (0.14 + 0.14 * tuck) - left * (0.28 + 0.09 * p) + Vector3.UP * (0.78 + 0.10 * tuck)
 
 
 ## Says when a limb arrives. A landing is louder the deeper it was.

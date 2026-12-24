@@ -197,6 +197,8 @@ func _process(dt: float) -> void:
 	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() and look.flat < 0.2 and look.slid < 0.2 else 0.0, dt * 5.0)
 	gaze_s -= dt
 	look.look_at_point = rival if rival.is_finite() else gaze if gaze_s > 0.0 else Vector3.INF
+	if not body.puppet:                      # of the others the server says it
+		limbs.air = KvWire.doing(body) == KvWire.Doing.AIR
 	limbs.update(body, look, here, dt)
 	look.move(dt, here, facing, v)
 

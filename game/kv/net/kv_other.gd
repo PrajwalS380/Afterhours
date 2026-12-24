@@ -102,6 +102,7 @@ func update(tick: float, dt: float) -> void:
 	if absf(now.get("wet", 0.0) - _soaked) > 0.04:
 		_soaked = now.wet
 		look.set_wet(_soaked)
+	limbs.air = now.doing == KvWire.Doing.AIR
 	limbs.update(body, look, s.at, dt)
 	look.move(dt, s.at, _facing, v)
 
@@ -118,7 +119,7 @@ static func does(body: PlayerBody, ways: KvWays, what: KvWire.Doing, at: Vector3
 	var pipe := _pipe(ways, at) if what in [KvWire.Doing.HOLD, KvWire.Doing.DOWN] else []
 	if what == KvWire.Doing.HOLD:
 		body._ladder = pipe
-	elif what != KvWire.Doing.WALK and what != KvWire.Doing.SLIDE:
+	elif what not in [KvWire.Doing.WALK, KvWire.Doing.SLIDE, KvWire.Doing.AIR]:
 		body.way_now = {KvWire.Doing.LEAP: "jump", KvWire.Doing.DOWN: "down"}.get(what, "over")
 		body._then_ladder = pipe
 		var v := Vector3(vel.x, 0, vel.z)

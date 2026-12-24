@@ -79,6 +79,7 @@ func _ready() -> void:
 	screen.hand.done.connect(func(o: Dictionary) -> void:
 		if o.id == "way":
 			leap())
+	screen.jump_pressed.connect(leap)
 	screen.crouch_pressed.connect(func() -> void: _crouch = true)
 	screen.lie_pressed.connect(func() -> void: _lie_down = true)
 	needs.sign_wanted.connect(screen.tell)
@@ -137,7 +138,8 @@ func _physics_process(dt: float) -> void:
 			c.buttons |= InputCommand.Flag.CROUCH
 	screen.lies = body.stance == PlayerBody.Stance.PRONE
 	if _leap:
-		c.buttons |= InputCommand.Flag.JUMP
+		if not rest and not fallen and stumbling <= 0.0:
+			c.buttons |= InputCommand.Flag.JUMP
 		_leap = false
 	if drive.is_valid():
 		drive.call(c)
@@ -202,6 +204,7 @@ func _process(dt: float) -> void:
 	look.cold = move_toward(look.cold, needs.looks_cold(), dt * 0.5)
 	look.sit = move_toward(look.sit, 1.0 if rest else 0.0, dt * 1.6)
 	look.out_of_breath = 1.0 - body.pace.breath
+	limbs.air = KvWire.doing(body) == KvWire.Doing.AIR
 	limbs.update(body, look, at, dt)
 	if posing.is_valid():
 		posing.call(at, dt)

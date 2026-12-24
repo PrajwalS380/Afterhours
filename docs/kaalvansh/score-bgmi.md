@@ -11,7 +11,7 @@ What BGMI does is written from general knowledge of the game, not measured on a 
 | Jumping over, climbing, pipes | 6 | 6 | Online it no longer stutters |
 | Looking around while running | 0 | 6 | An eye button, the head turns too. Others don't see your head turn yet |
 | Leaning round a corner | 0 | 6 | By itself when you aim at an edge, no button. Over a low wall is missing |
-| Jumping on the spot | 3 | 3 | The pose in the air |
+| Jumping on the spot | 0 | 6 | There was no button for it. Now always there: knees up, knees give on landing, costs breath |
 | Swimming | 0 | 0 | Comes with the harbour |
 | Carrying a friend | 0 | 0 | Comes with teams |
 | Camera at walls and windows | 4 | 6 | No longer slips into shops |
