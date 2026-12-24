@@ -56,6 +56,7 @@ func _ready() -> void:
 			NetService._set_status(NetService.Status.FAILED, "dropped for the test"))
 		link.joined.connect(func() -> void:
 			if _left_at != Vector3.INF:
+				print("BACK %.2f m from where the line broke" % walker.body.global_position.distance_to(_left_at))
 				_dropped = 2 if walker.body.global_position.distance_to(_left_at) < 1.5 else 3)
 	get_tree().create_timer(_seconds).timeout.connect(_end)
 

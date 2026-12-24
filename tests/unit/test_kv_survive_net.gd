@@ -52,6 +52,7 @@ func test_a_player_takes_the_place_of_a_computer() -> void:
 	h.rules.people[g.id].state = "out"
 	h.rules.t = 5.0
 	assert_true(h.join(81, "a") == null, "out is out")
+	assert_true(h.was_out("a") and not h.was_out("") and not h.was_out("nobody"), "and the server can say why")
 	await _end(h)
 
 

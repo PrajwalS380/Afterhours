@@ -48,6 +48,11 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef KV_HOLE
+	if (in_hole((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) {
+		discard;
+	}
+#endif
 #ifdef KV_FADE
 	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) >= share) {
 		discard;

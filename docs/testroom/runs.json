@@ -4,15 +4,25 @@
    "id": "004",
    "title": "Run 4: two phones in one night",
    "when": "24 December 2026",
-   "version": "Newest work, will be in the next build",
+   "version": "Newest work",
    "film": "run-004.mp4",
    "poster": "run-004.jpg",
    "finds": [
     {
-     "what": "Both pictures show the same night. The two players meet and fight",
+     "what": "Both pictures show the same night. The two players meet, and one is knocked out",
      "did": "The server decides who is hit. Both phones show the same fight.",
      "state": "fixed",
-     "at": 14
+     "at": 7
+    },
+    {
+     "what": "A player saw a coat on their own body that they had never found",
+     "did": "You wear only what you found. Every test checks this now.",
+     "state": "fixed"
+    },
+    {
+     "what": "Somebody who was knocked out early was put back into the same night and fell again and again",
+     "did": "One life a night. They play a night of their own at once.",
+     "state": "fixed"
     },
     {
      "what": "A phone that loads slowly found its player somewhere else",
@@ -20,9 +30,10 @@
      "state": "fixed"
     },
     {
-     "what": "Somebody who was knocked out early was put back into the same night and fell again and again",
-     "did": "One life a night. They play a night of their own at once.",
-     "state": "fixed"
+     "what": "On phone 2 the view slips through the counter of the clock shop",
+     "did": "It is next on the list, with the camera.",
+     "state": "open",
+     "at": 7
     },
     {
      "what": "This was tested on one computer, not yet on two real phones",
@@ -35,7 +46,7 @@
    "id": "003",
    "title": "Run 3: stick, revolver, shotgun, rifle",
    "when": "24 December 2026",
-   "version": "Newest work, will be in the next build",
+   "version": "In build 432",
    "film": "run-003.mp4",
    "poster": "run-003.jpg",
    "finds": [
@@ -194,9 +205,9 @@
   }
  ],
  "next": [
-  "The same night online, with real people",
   "Movement, faces and camera, compared with BGMI point by point",
-  "The big storm with better fire and people frozen in the rain",
+  "The big storm, and houses that break in five ways",
+  "The same night with 50 people",
   "Levels 1 to 25 and the first two islands that collide"
  ]
 }

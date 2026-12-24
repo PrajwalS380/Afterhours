@@ -74,6 +74,11 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef KV_HOLE
+	if (in_hole((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) {
+		discard;
+	}
+#endif
 	vec2 m = turned ? UV.yx : UV;
 	vec2 uv = m / metres;
 	vec2 gx = dFdx(uv);

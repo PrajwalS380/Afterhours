@@ -66,6 +66,8 @@ func _ready() -> void:
 	NetService.match_ticket = str(a.get("ticket", _name))
 	NetService.connect_to_server(str(a.get("host", "127.0.0.1")), int(a.get("port", 7788)), str(a.get("token", "")), NetService.cert_from_args(a))
 	NetService.event_received.connect(func(_p: int, e: Dictionary) -> void:
+		if e.get("type") == "later" and e.get("out", false) and _drop == 1:
+			_drop = 3                        # knocked out while the line was down: one life a night
 		if e.get("type") == "sv" and night.link and night.link.on:
 			for x: Dictionary in e.l:
 				if x.k == "hit" and x.how != "air":

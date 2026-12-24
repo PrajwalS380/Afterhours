@@ -14,6 +14,8 @@ var triangles := 0
 var walls: ShaderMaterial               ## painted walls: every house has its own colours
 var parts := {}                          ## house, wear, outside, far, and for each floor plain_0, middle_0, furniture_0, small_0 … A phone draws only some
 var hides: OccluderInstance3D            ## what lies behind this block isn't drawn
+var _holed := {}                         ## its own copies of materials, once it has a hole: material → copy
+static var _hole_shaders := {}
 static var _made := {}
 
 
@@ -151,15 +153,88 @@ func _in_aim(eye: Vector3, aim: Vector3) -> bool:
 	return box.intersects_ray(eye, aim) != null
 
 
-static func _fade(m: MeshInstance3D, share: float) -> void:
+func _fade(m: MeshInstance3D, share: float) -> void:
 	var fades := share < 1.0
 	if m.get_meta("fades", false) != fades:
 		m.set_meta("fades", fades)
 		if _simpler(String(m.name)):                    # while it comes, only the finer version throws shadows
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if fades else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		m.set_surface_override_material(0, KvHouseSheet.material(fades) if _simpler(String(m.name)) else KvThings.material(false, fades))
+		m.set_surface_override_material(0, _own(KvHouseSheet.material(fades) if _simpler(String(m.name)) else KvThings.material(false, fades)))
 	if fades:
 		m.set_instance_shader_parameter("share", share)
+
+
+## Prepares a hole (K-29) while the game loads: this house gets its own copies of its materials, so other houses pay nothing
+## for it. `use_hole()` draws with them, a while before `open_hole()`, which then costs nothing. `box`: in metres of the house. `up`: the axis rows follow each
+## other on, `along`: the axis a row runs on. `rows`: [from, to] on `along` for each row of `row` metres, in metres of the house.
+## `lean`: for a sloping roof, what is added to the height for each metre.
+func cut(box: AABB, up: Vector3, along: Vector3, row: float, rows: Array, lean := Vector3.ZERO) -> void:
+	var a := transform * box.position
+	var b := transform * box.end
+	var lo := a.min(b)
+	var hi := a.max(b)
+	var out := PackedVector2Array()
+	out.resize(40)
+	for i in 40:
+		var r: Array = rows[mini(i, rows.size() - 1)]
+		var p := (transform * (along * float(r[0]))).dot(along)
+		var q := (transform * (along * float(r[1]))).dot(along)
+		out[i] = Vector2(minf(p, q), maxf(p, q))
+	if (basis * up).dot(up) < 0.0:                       # a south house stands turned round
+		var turned := PackedVector2Array()
+		turned.resize(40)
+		for i in rows.size():
+			turned[i] = out[rows.size() - 1 - i]
+		out = turned
+	_hole = {"hole_lo": lo, "hole_hi": hi, "hole_up": up, "hole_along": along, "hole_row": row, "hole_rows": out, "hole_open": 0.0}
+	var l := basis * lean
+	_hole.hole_lean = Vector4(l.x, l.y, l.z, -l.dot(position))
+	for m: MeshInstance3D in parts.values():
+		for i in m.get_surface_override_material_count():
+			_copy(m.get_surface_override_material(i))
+	for fades: bool in [false, true]:
+		_copy(KvHouseSheet.material(fades))
+		_copy(KvThings.material(false, fades))
+
+
+## From now on it is drawn with its copies.
+func use_hole() -> void:
+	_uses_hole = true
+	for m: MeshInstance3D in parts.values():
+		for i in m.get_surface_override_material_count():
+			m.set_surface_override_material(i, _own(m.get_surface_override_material(i)))
+
+
+func open_hole(open := true) -> void:
+	if not _uses_hole:
+		use_hole()
+	_hole.hole_open = 1.0 if open else 0.0
+	for m: ShaderMaterial in _holed.values():
+		m.set_shader_parameter("hole_open", _hole.hole_open)
+
+
+var _hole := {}
+var _uses_hole := false
+
+
+func _own(m: ShaderMaterial) -> ShaderMaterial:
+	return m if not _uses_hole or m == null or _holed.values().has(m) else _copy(m)
+
+
+func _copy(m: ShaderMaterial) -> ShaderMaterial:
+	if not _holed.has(m):
+		if not _hole_shaders.has(m.shader):
+			var s := Shader.new()
+			s.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define KV_HOLE\n#include \"res://game/kv/world/houses/kv_hole.gdshaderinc\"")
+			_hole_shaders[m.shader] = s
+		var c: ShaderMaterial = m.duplicate()
+		c.shader = _hole_shaders[m.shader]
+		for k: String in _hole:
+			c.set_shader_parameter(k, _hole[k])
+		KvFog.join(c)
+		_all_walls.append(weakref(c))                  # so it gets wet with the others
+		_holed[m] = c
+	return _holed[m]
 
 
 ## The hiding block (chapter 46): the middle of the house, well inside its walls, so what you see through a window stays there.

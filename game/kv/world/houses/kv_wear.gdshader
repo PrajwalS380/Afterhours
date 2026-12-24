@@ -19,6 +19,11 @@ float cloud(vec2 p) {
 }
 
 void fragment() {
+#ifdef KV_HOLE
+	if (in_hole((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) {
+		discard;
+	}
+#endif
 	int form = int(floor((UV2.x + 1.5) / 4.0));
 	float side = UV2.x - float(form) * 4.0;
 	float up = UV2.y;
