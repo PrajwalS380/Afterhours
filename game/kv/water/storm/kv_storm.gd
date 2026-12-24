@@ -39,6 +39,7 @@ var _howl := AudioStreamPlayer.new()
 var _near: Array[AudioStreamPlayer3D] = []
 var _next := 0
 var _flap_in := 1.0
+var _holes: Array[Vector4] = []
 
 
 func setup(lane: KvLane, rain: KvRain, wet: KvWet, far: Node = null, flood: KvFlood = null) -> void:
@@ -187,6 +188,37 @@ func _play(what: String, at: Vector3, db: float, pitch: float) -> void:
 	p.volume_db = db + linear_to_db(maxf(strong, 0.01))
 	p.pitch_scale = pitch
 	p.play()
+
+
+## A bullet through the washing (K-33). The cloth moves, so the hole is made where it hangs in the middle of its swing.
+func shot(from: Vector3, way: Vector3, far: float) -> int:
+	if absf(way.x) < 0.02 or torn > 4.0:
+		return 0
+	var many := 0
+	for l: Array in LINES:
+		var gust_ := gust(l[0])
+		var blow := _wind * (0.35 + 0.9 * gust_ * smoothstep(3.0, 12.0, _wind))
+		var lift := atan(blow * blow / 26.0)
+		var s: float = (l[0] - from.x) / way.x
+		if s < 0.0 or s > far:
+			continue
+		var p := from + way * s
+		var foot: float = _mats[1].get_shader_parameter("foot")
+		var top: float = foot + float(_mats[1].get_shader_parameter("climb")) * l[0] + l[1] - 0.05
+		var down := (top - p.y) / maxf(cos(lift), 0.3)
+		if absf(p.z) > 1.5 or down < 0.02 or down > 0.95:
+			continue
+		_holes.append(Vector4(l[0], p.z, down, fposmod(p.z * 13.7 + down * 7.1, 1.0)))
+		many += 1
+	if many > 0:
+		if _holes.size() > 16:
+			_holes = _holes.slice(-16)
+		var all := PackedVector4Array(_holes)
+		all.resize(16)
+		_mats[1].set_shader_parameter("holes", all)
+		_mats[1].set_shader_parameter("hole_count", _holes.size())
+		_play("cloth", Vector3(from.x, from.y + 1.5, 0), -4.0 - linear_to_db(maxf(strong, 0.01)), 1.7)
+	return many
 
 
 ## Where the nth sheet of tin is: the same path as in kv_storm_things.gdshader.

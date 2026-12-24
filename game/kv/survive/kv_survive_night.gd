@@ -35,6 +35,7 @@ var wet := KvWet.new()
 var fog := KvFog.new()
 var flood := KvFlood.new()
 var stopped := KvStopped.new()           ## who was outside when time stopped (K-34)
+var cover := KvCover.new()               ## what bullets leave in walls, boards, tin and panes (K-33)
 var storm := KvStorm.new()               ## the great storm (K-31)
 var walker := KvWalker.new()
 var sound := KvSound.new()
@@ -497,6 +498,10 @@ func _world() -> void:
 	add_child(flood)
 	storm.setup(lane, rain, wet, far, flood)
 	add_child(storm)
+	cover.setup(lane, storm)
+	add_child(cover)
+	cover.rain(0.75)
+	guns.cover = cover
 	stopped.setup(lane, rain)
 	stopped.sky(_air, _moon)
 	add_child(stopped)
@@ -1323,6 +1328,7 @@ func _process(dt: float) -> void:
 	if absf(sound.rain - _wet) > 0.02:
 		_wet = move_toward(_wet, sound.rain, dt * 0.2)
 		lane.dress.rain(0.75 * _wet)
+		cover.rain(0.75 * _wet)
 	var w := {"rain": _now[0], "wind": _now[1], "wind_dir": 75.0, "fog": _now[3], "quiet_minute": still()}
 	wet.weather(w)
 	fog.weather(w)

@@ -22,6 +22,7 @@ static func make() -> void:
 			"brick": blow([[96.0, 0.42, 26.0], [610.0, 0.20, 42.0], [1240.0, 0.13, 55.0]], 0.28, 0.65, 6),
 			"tin_flap": flap(), "tin_tear": tear(), "crack": KvShelters.make_crack(), "splinter": splinter(), "grind": grind(), "burst": burst(),
 			"rattle": rattle(), "bang": bang(), "hiss": hiss(), "gust": gust(),
+			"glass": glass(), "ping": blow([[1980.0, 0.30, 16.0], [3120.0, 0.24, 20.0], [5260.0, 0.14, 26.0]], 0.35, 0.5, 21), "thud": blow([[74.0, 0.40, 40.0], [190.0, 0.18, 60.0]], 0.2, 0.7, 22),
 			"howl": howl(), "wave": wave(), "cloth": cloth()}
 		_bank = out)
 
@@ -48,6 +49,22 @@ static func blow(tones: Array, long: float, noise: float, seed_: int) -> AudioSt
 		var out := noise * r.randf_range(-1, 1) * exp(-55.0 * s)
 		for t: Array in tones:
 			out += t[1] * sin(TAU * t[0] * s) * exp(-t[2] * s)
+		return out)
+
+
+## A pane that comes down: a crack, then splinters that ring one after the other.
+static func glass() -> AudioStreamWAV:
+	var r := RandomNumberGenerator.new()
+	r.seed = 23
+	var bits := []
+	for i in 34:
+		bits.append([0.02 + 0.9 * r.randf() * r.randf(), r.randf_range(2300.0, 7800.0), r.randf_range(0.05, 0.16), r.randf_range(22.0, 60.0)])
+	return KvShelters._wav(int(RATE * 1.2), func(i: int) -> float:
+		var s := i / float(RATE)
+		var out := 0.5 * r.randf_range(-1, 1) * exp(-38.0 * s)
+		for b: Array in bits:
+			if s > b[0]:
+				out += b[2] * sin(TAU * b[1] * (s - b[0])) * exp(-b[3] * (s - b[0]))
 		return out)
 
 
