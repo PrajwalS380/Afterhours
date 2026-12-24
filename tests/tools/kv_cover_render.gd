@@ -45,8 +45,10 @@ func _ready() -> void:
 		for i in 40:
 			await get_tree().physics_frame
 		var cam := get_viewport().get_camera_3d()
-		for id: String in n.cover.skins.ready_:
-			n.cover.skins.all_of(id)
+		for i in 80:                                                 # what is near gets ready beside the game
+			n.cover.skins.look_from(cam.global_position)
+			OS.delay_msec(4)
+		n.cover.skins.finish()
 		for s in q[6].split("+", false):
 			var many := 1
 			if s.begins_with("g"):

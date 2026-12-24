@@ -208,7 +208,7 @@ void fragment() {
 		float edge = 0.55 * r * ragged(p, 7.0, 0.45, n);
 		float bowl = smoothstep(edge + blur, edge - blur, d);
 		alpha = max(bowl * 0.95, smoothstep(r, 0.0, d) * 0.4 * g.b);
-		c = mix(own * 1.6, vec3(0.42, 0.42, 0.41), 0.55) * (0.7 + 0.5 * g.b);
+		c = mix(own * 1.6, vec3(0.42, 0.42, 0.41), 0.55) * (0.7 + 0.5 * g.b) * mix(1.0, 0.25, smoothstep(edge * 0.6, edge * 0.15, d));
 		slope = -out_ * bowl * 0.9 + (fine.rg - 0.5) * near;
 		porous = 0.3;
 	} else if (kind == 9) {

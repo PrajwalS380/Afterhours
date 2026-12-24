@@ -179,7 +179,7 @@ func _process(_dt: float) -> void:
 ## Everything a bullet does on its way. `hit` says where it ends; a wall there is only a plain block, the skins know better.
 func shot(from: Vector3, way: Vector3, hit: Dictionary, weight := 1.0) -> Array:
 	var met := []
-	var far: float = hit.get("far", from.distance_to(hit.at))
+	var far := from.distance_to(hit.at)                                # hit.far counts from the eye, a bullet leaves the muzzle
 	if _storm:
 		_storm.shot(from, way, far)
 	met.append_array(panes.shot(from, way, far, weight))

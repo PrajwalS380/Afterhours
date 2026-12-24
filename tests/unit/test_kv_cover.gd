@@ -126,6 +126,30 @@ func test_what_stops_a_bullet() -> void:
 	assert_near(KvCover.stops("brick", 0.25), 0.0, 0.001, "a brick wall lets nothing through")
 
 
+func test_a_gun_held_ahead_of_the_eye_leaves_one_hole() -> void:
+	var c := await _cover()
+	c.skins.all_of("N8")
+	var y := _lane.plan.level(94.0, 0.0) + 1.5
+	var at := Vector3(94, y, -1.6)
+	var met := c.shot(at + Vector3(0, 0, 0.4), Vector3.FORWARD, {"at": at, "normal": Vector3.BACK, "wall": true, "who": "", "far": 1.1})
+	assert_eq(met.size(), 1, "not one for the wall and one for its plain block")
+	assert_eq(c.holes, 1)
+	_away(c)
+
+
+func test_nothing_that_flies_is_red_as_blood() -> void:
+	var c := await _cover()
+	for id in ["S3", "S4", "N4"]:
+		c.skins.all_of(id)
+	var y := _lane.plan.level(28.0, 0.0)
+	for i in 60:
+		var from := Vector3(26.0 + i * 0.1, y + 1.4, 0)
+		for m: Dictionary in c.skins.along(from, Vector3(0, 0.03 * (i % 9) - 0.1, 1 if i % 2 else -1).normalized(), 3.0):
+			var q: Color = m.colour
+			assert_true(q.r < 0.12 + 2.6 * maxf(q.g, q.b), "%s at x %.1f is %s" % [m.kind, from.x, q])
+	_away(c)
+
+
 func test_ready_beside_the_game() -> void:
 	var c := await _cover()
 	c.skins.load_shapes()

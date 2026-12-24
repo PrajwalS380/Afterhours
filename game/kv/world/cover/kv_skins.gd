@@ -20,6 +20,8 @@ const OF := {
 	"boards": WOOD, "teak_door": WOOD, "beam_adze": WOOD, "burnt_timber": WOOD, "shutter_slats": WOOD,
 	"tin": TIN, "rusted_tin": TIN, "painted_steel": TIN, "cast_iron": TIN, "brass": TIN, "enamel": TIN, "gun_steel": TIN,
 	"tarpaulin": CLOTH, "cotton": CLOTH, "jute": CLOTH, "slab": STONE, "kerb": STONE, "grindstone": STONE, "granite_sett": STONE, "patched_concrete": STONE, "bakelite": "glazed"}
+## The middle colour of each picture. (The corners of these surfaces carry dirt and wear, not a colour.)
+const HUES := {"lime_wash": Color(0.75, 0.72, 0.66), "blue_over_green": Color(0.29, 0.47, 0.54), "damp_stained": Color(0.62, 0.56, 0.45), "broken_edge": Color(0.57, 0.44, 0.36), "patched_cement": Color(0.51, 0.49, 0.46), "brick": Color(0.54, 0.39, 0.32), "painted_brick": Color(0.62, 0.55, 0.41), "boards": Color(0.40, 0.31, 0.23), "teak_door": Color(0.41, 0.29, 0.20), "beam_adze": Color(0.33, 0.24, 0.17), "burnt_timber": Color(0.17, 0.15, 0.15), "shutter_slats": Color(0.42, 0.45, 0.46), "tin": Color(0.56, 0.58, 0.58), "rusted_tin": Color(0.42, 0.30, 0.23), "painted_steel": Color(0.30, 0.38, 0.33), "cast_iron": Color(0.21, 0.20, 0.18), "brass": Color(0.62, 0.49, 0.27), "enamel": Color(0.82, 0.81, 0.77), "gun_steel": Color(0.23, 0.24, 0.26), "tarpaulin": Color(0.25, 0.32, 0.30), "cotton": Color(0.74, 0.72, 0.66), "jute": Color(0.55, 0.45, 0.31), "slab": Color(0.37, 0.36, 0.34), "kerb": Color(0.31, 0.29, 0.25), "grindstone": Color(0.46, 0.42, 0.35), "granite_sett": Color(0.41, 0.39, 0.38), "patched_concrete": Color(0.47, 0.46, 0.44)}
 ## The kinds of KvThings, by number.
 const THINGS := ["", WOOD, CLOTH, WOOD, TIN, "glazed", "", CLOTH, TIN, CLOTH, "", TIN]
 const NEAR := 14.0                       ## m from your eye to a house whose shape is kept ready
@@ -61,7 +63,7 @@ var lane: KvLane
 var ready_ := {}                         ## house → {part name → TriangleMesh}
 var _parts := {}                         ## house → {part name → Part}
 var _of_block: KvLaneDress
-var _task := -1
+var _thread: Thread                      ## its own: the shared ones are busy with shaders for the first minute of a night
 var _doing := []                         ## house, part name, its tree when done
 
 
@@ -94,8 +96,8 @@ func _shapes(id: String) -> Dictionary:
 
 
 func look_from(eye: Vector3) -> void:
-	if _task >= 0:
-		if not WorkerThreadPool.is_task_completed(_task):
+	if _thread:
+		if _thread.is_alive():
 			return
 		finish()
 	var by := []
@@ -113,7 +115,8 @@ func look_from(eye: Vector3) -> void:
 		for n: String in _parts[b[1]]:
 			if not (ready_.get(b[1], {}) as Dictionary).has(n):
 				_doing = [b[1], n, null]
-				_task = WorkerThreadPool.add_task(_build.bind(_doing, _parts[b[1]][n]))
+				_thread = Thread.new()
+				_thread.start(_build.bind(_doing, _parts[b[1]][n]), Thread.PRIORITY_LOW)
 				return
 
 
@@ -123,9 +126,9 @@ static func _build(into: Array, p: Part) -> void:
 
 ## Takes over what was got ready beside the game.
 func finish() -> void:
-	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
-		_task = -1
+	if _thread:
+		_thread.wait_to_finish()
+		_thread = null
 		(ready_.get_or_add(_doing[0], {}) as Dictionary)[_doing[1]] = _doing[2]
 
 
@@ -204,7 +207,9 @@ func _made_of(p: Part, face: int, h: KvHouse) -> Dictionary:
 	var normal := f.cross(e).normalized()
 	var name_ := p.names[s]
 	var colour := Color(0.5, 0.47, 0.42)
-	if a[Mesh.ARRAY_COLOR] != null:
+	if HUES.has(name_):
+		colour = HUES[name_]
+	elif a[Mesh.ARRAY_COLOR] != null:
 		colour = (a[Mesh.ARRAY_COLOR] as PackedColorArray)[i.x]
 	if name_ == "coats" and h.walls:                                 # the corner names a list of coats: the newest one is what you see
 		var coat: Variant = h.walls.get_shader_parameter("coats")
@@ -219,6 +224,8 @@ func _made_of(p: Part, face: int, h: KvHouse) -> Dictionary:
 		var k := int((a[Mesh.ARRAY_TEX_UV2] as PackedVector2Array)[i.x].x + 0.5)
 		name_ = KvHouseSheet.LAYERS[k] if k < KvHouseSheet.LAYERS.size() else "slab" if k == 16 else ""
 		kind = OF.get(name_, "")
+		if kind != PLASTER and HUES.has(name_):                      # its tint lies over the picture
+			colour = HUES[name_] * colour
 	elif name_ != "wear":
 		kind = OF.get(name_, STONE)
 	# the way U grows on this triangle
@@ -242,7 +249,7 @@ func of_body(body: Object, shape: int) -> Dictionary:
 		if shape < list.size():
 			var s := _of_block.of(list[shape])
 			var c: Color = s[1]
-			return {"kind": OF.get(s[0], STONE), "colour": Color(0.55, 0.50, 0.44) * c}
+			return {"kind": OF.get(s[0], STONE), "colour": (HUES.get(s[0], Color(0.55, 0.50, 0.44)) as Color) * c}
 	if body is AnimatableBody3D or body.get_parent() is KvCrates:
 		return {"kind": WOOD, "colour": Color(0.42, 0.30, 0.20), "crate": body.get_parent() is KvCrates}
 	return {"kind": STONE, "colour": Color(0.5, 0.48, 0.45)}
