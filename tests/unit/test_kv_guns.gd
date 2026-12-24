@@ -103,6 +103,7 @@ func test_the_circle() -> void:
 	var still := g.spread(0.0, 0.0)
 	assert_true(g.spread(3.0, 0.0) > still, "walking is worse")
 	assert_true(g.spread(0.0, 1.0) > still, "cold hands are worse")
+	assert_true(g.spread(0.0, 0.0, 2) < g.spread(0.0, 0.0, 1) and g.spread(0.0, 0.0, 1) < still, "low is calmer, lying is calmest")
 	g.pull()
 	assert_true(g.spread(0.0, 0.0) > still, "one after another is worse")
 	g.aiming = true

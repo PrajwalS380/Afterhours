@@ -784,23 +784,24 @@ func _shoot(who: String) -> void:
 	var from := head_of(who)
 	var way: Vector3
 	if who == "me":
-		var eye := walker.eye.global_position
-		way = -walker.eye.global_basis.z
+		var aims := walker.eye.aims(from)
+		var eye: Vector3 = aims[0]
+		way = aims[1]
 		if g.ads > 0.6:
 			from = eye
 		else:                                # the picture is taken from behind you: what does it point at?
 			var start := eye + way * maxf((from - eye).dot(way), 0.0)
 			way = (KvGuns.trace(space, start, way, people, "me").at - from).normalized()
-		way = KvGuns.scatter(way, g.spread(walker.body.horizontal_speed(), walker.look.cold), _dice)
+		way = KvGuns.scatter(way, g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance), _dice)
 		var k := g.numbers()
-		var up := deg_to_rad(float(k.kick)) * (1.0 - 0.35 * g.ads) * _dice.randf_range(0.85, 1.15)
+		var up: float = deg_to_rad(float(k.kick)) * [1.0, 0.85, 0.60][walker.body.stance] * (1.0 - 0.35 * g.ads) * _dice.randf_range(0.85, 1.15)
 		walker.eye.pitch += up
 		walker.eye.yaw += deg_to_rad(float(k.aside)) * _dice.randf_range(-1.0, 1.0)
 		_settle += up * 0.7
 		Haptics.buzz(55, 1.0)
 	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
 		var o: KvSurvivor = others[who]
-		way = KvGuns.scatter((o.points_at - from).normalized(), g.spread(o.body.horizontal_speed(), o.look.cold), _dice)
+		way = KvGuns.scatter((o.points_at - from).normalized(), g.spread(o.body.horizontal_speed(), o.look.cold, o.body.stance), _dice)
 	else:
 		var o: KvSurvivor = others[who]
 		from -= Vector3.UP * 0.12
@@ -835,7 +836,7 @@ func _shoot(who: String) -> void:
 
 ## Who can be hit by this one, and where they stood when the shot was fired.
 func _people_for(_who: String) -> Array:
-	return everybody().map(func(o: Array) -> Array: return [o[0], o[1], head_of(o[0])])
+	return everybody().map(func(o: Array) -> Array: return [o[0], feet_of(o[0]), head_of(o[0])])
 
 
 ## Whom does this gun point at, and for how long already?
@@ -846,7 +847,7 @@ func _threaten(who: String, eye: Vector3, way: Vector3, dt: float) -> void:
 		var best := 0.10                     # rad
 		for id: String in others:
 			var o: KvSurvivor = others[id]
-			var to := o.at() + Vector3.UP * 1.2 - eye
+			var to := feet_of(id).lerp(head_of(id), 0.76) - eye
 			if id != who and rules.people[id].state == "up" and o.at().distance_to(where(who)) < 11.0 and way.angle_to(to) < best and sees(who, id):
 				best = way.angle_to(to)
 				whom = id
@@ -918,6 +919,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 	walker.armed = g != null and up
 	if g == null or not up:
 		walker.eye.sights = false
+		walker.eye.peek = 0.0
 		walker.screen.gun = {}
 		return
 	if not still():
@@ -925,6 +927,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 	if walker.screen.sprinting and walker.body.horizontal_speed() > 4.0:
 		g.aiming = false
 	walker.eye.sights = g.aiming and g.loading == ""
+	walker.eye.peek = walker.look.peek
 	walker.eye.lens = g.numbers().lens
 	var back := _settle * (1.0 - exp(-6.0 * dt))      # the wrist comes back down, not quite all the way
 	_settle -= back
@@ -932,9 +935,9 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 	if fists._now.is_empty() and not _working and walker.look.lie <= 0.0 and not walker.limbs.busy(walker.body):
 		var down := clampf(-walker.eye.pitch, 0.0, 1.25)
 		var look := walker.look
-		var eye := at + (look.bone_at("head") - look.global_position) + Basis(Vector3.UP, walker.facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down)
+		var eye := at + (look.bone_at("head") - look.steps.pos) + Basis(Vector3.UP, walker.facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down)
 		g.pose(at, walker.facing, eye, -(Basis(Vector3.UP, walker.eye.yaw) * Basis(Vector3.RIGHT, walker.eye.pitch)).z)
-	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
+	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
 	walker.screen.gun = {"rounds": g.rounds, "holds": g.numbers().holds, "spare": g.spare, "aim": g.aiming, "up": g.up, "ads": g.ads, "spread": wide, "loading": g.loading != ""}
 
 
@@ -1029,7 +1032,39 @@ func fists_of(who: String) -> KvFists:
 
 func head_of(who: String) -> Vector3:
 	var look: KvBody = walker.look if who == "me" else others[who].look
-	return look.bone_at("head") + Vector3(0, 0.05, 0) if look.visible else where(who) + Vector3(0, 1.56, 0)      # nobody moves the head of one you can't see
+	if look.visible:
+		return look.bone_at("head") + Vector3(0, 0.05, 0)
+	var facing: float = walker.facing if who == "me" else others[who].facing
+	return where(who) + unseen_head(walker.body if who == "me" else others[who].body, facing) + (Vector3(-cos(facing), 0.0, sin(facing)) * look.peek + Vector3.DOWN * 0.18 * absf(look.peek)) * KvLean.FAR
+
+
+## Whoever aims into a wall beside its edge leans out past it.
+func _leans(dt: float) -> void:
+	for who: String in rules.people:
+		if who != "me" and not others.has(who):
+			continue
+		var g := fists_of(who).gun
+		var look: KvBody = walker.look if who == "me" else others[who].look
+		var b: PlayerBody = walker.body if who == "me" else others[who].body
+		var want := 0
+		if g and g.aiming and g.loading == "" and rules.people[who].state == "up" and b.stance != PlayerBody.Stance.PRONE and not b.is_sliding() and b.horizontal_speed() < KvLean.FAST:
+			var facing: float = walker.facing if who == "me" else others[who].facing
+			want = KvLean.side(get_world_3d().direct_space_state, where(who) + unseen_head(b, facing), facing - PI, look.peek)
+		look.peek = move_toward(look.peek, float(want), dt / KvLean.TAKES_S)
+
+
+## Nobody moves the head of one you can't see, and the server sees nobody: how they stand says where it is.
+static func unseen_head(b: PlayerBody, facing: float) -> Vector3:
+	if b.stance == PlayerBody.Stance.PRONE:
+		return Vector3(sin(facing) * 0.72, 0.34, cos(facing) * 0.72)
+	return Vector3(0, (0.80 if b.is_sliding() else 1.06) if b.stance == PlayerBody.Stance.CROUCH else 1.56, 0)
+
+
+## The other end of the body: under them, or behind them when they lie.
+func feet_of(who: String) -> Vector3:
+	var b: PlayerBody = walker.body if who == "me" else others[who].body
+	var f: float = walker.facing if who == "me" else others[who].facing
+	return where(who) + (Vector3(-sin(f), 0.0, -cos(f)) * 0.8 if b.stance == PlayerBody.Stance.PRONE else Vector3.ZERO)
 
 
 ## May this one go for that one now? In the first nights nobody is beaten by two at once.
@@ -1218,9 +1253,11 @@ func _physics_process(dt: float) -> void:
 		_guarded = fists.guard
 		link.guard(_guarded)
 	rules.step(quick)
+	_leans(dt)
 	_fights(dt)
 	if link == null:
-		_threaten("me", walker.eye.global_position, -walker.eye.global_basis.z, dt)
+		var aims := walker.eye.aims(head_of("me"))
+		_threaten("me", aims[0], aims[1], dt)
 		if not still():
 			_elbows()
 	_hand_s = maxf(_hand_s - dt, 0.0)

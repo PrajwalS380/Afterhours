@@ -194,7 +194,7 @@ func _process(dt: float) -> void:
 	var here := _was.lerp(_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
 	var v := _turn(dt, here)
 	look.out_of_breath = 1.0 - body.pace.breath
-	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() else 0.0, dt * 5.0)
+	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() and look.flat < 0.2 and look.slid < 0.2 else 0.0, dt * 5.0)
 	gaze_s -= dt
 	look.look_at_point = rival if rival.is_finite() else gaze if gaze_s > 0.0 else Vector3.INF
 	limbs.update(body, look, here, dt)

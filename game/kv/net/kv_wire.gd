@@ -11,7 +11,7 @@ const HEAD := 47                         ## bytes before the first other person
 const EACH := 10
 const SITS := 3                          ## in the place of a stance
 
-enum Doing { WALK, HOLD, LEAP, OVER, DOWN }      ## what a body does that isn't walking
+enum Doing { WALK, HOLD, LEAP, OVER, DOWN, SLIDE }      ## what a body does that isn't walking
 
 
 static func doing(b: PlayerBody) -> Doing:
@@ -19,6 +19,8 @@ static func doing(b: PlayerBody) -> Doing:
 		return Doing.HOLD
 	if b.is_mantling():
 		return Doing.LEAP if b.way_now in ["jump", "drop"] else Doing.DOWN if b.way_now == "down" else Doing.OVER
+	if b.is_sliding():
+		return Doing.SLIDE
 	return Doing.WALK
 
 
@@ -26,7 +28,7 @@ static func doing(b: PlayerBody) -> Doing:
 ## Without it a phone that began a tick later than the server is put right again and again until it lands.
 static func put_way(b: StreamPeerBuffer, p: PlayerBody) -> void:
 	if doing(p) != Doing.WALK:
-		var w := var_to_bytes([p._mantle_path, p._mantle_times, p._mantle_done, p._mantle_exit, p._then_ladder, p._ladder, p.way_now])
+		var w := var_to_bytes([p._mantle_path, p._mantle_times, p._mantle_done, p._mantle_exit, p._then_ladder, p._ladder, p.way_now, p._slide_left, p._slide_dir])
 		b.put_u16(w.size())
 		b.put_data(w)
 
@@ -38,13 +40,14 @@ static func way_in(data: PackedByteArray, from: int, what: int) -> Variant:
 	if data.size() < from + 2 or data.size() != from + 2 + data.decode_u16(from):
 		return null
 	var w: Variant = data.decode_var(from + 2)
-	if not (w is Array and w.size() == 7 and w[0] is PackedVector3Array and w[1] is PackedFloat32Array and w[2] is float and w[3] is Vector3 and w[4] is Array and w[5] is Array and w[6] is String):
+	if not (w is Array and w.size() == 9 and w[7] is float and w[8] is Vector3 and w[0] is PackedVector3Array and w[1] is PackedFloat32Array and w[2] is float and w[3] is Vector3 and w[4] is Array and w[5] is Array and w[6] is String):
 		return null
 	return w
 
 
 static func take_way(p: PlayerBody, w: Array) -> void:
 	p.stop_climbing()
+	p._slide_left = 0.0
 	if w.is_empty():
 		return
 	p._mantle_path = w[0]
@@ -54,6 +57,8 @@ static func take_way(p: PlayerBody, w: Array) -> void:
 	p._then_ladder = w[4]
 	p._ladder = w[5]
 	p.way_now = w[6]
+	p._slide_left = w[7]
+	p._slide_dir = w[8]
 
 
 ## others: [{seat, body}] and maybe needs: KvNeeds, sits: their yaw while they sit (NAN: they don't), or what person() made of it.
@@ -105,7 +110,7 @@ static func decode(data: PackedByteArray) -> Dictionary:
 	s.v = Vector3(b.get_float(), b.get_float(), b.get_float())
 	var f := b.get_u8()
 	s.stance = mini(f & 3, 2)
-	s.doing = mini(f >> 2 & 7, Doing.DOWN)
+	s.doing = mini(f >> 2 & 7, Doing.SLIDE)
 	s.spent = f & 32 != 0
 	var way: Variant = way_in(data, HEAD + data[HEAD - 1] * EACH, s.doing)
 	if way == null:
@@ -121,5 +126,5 @@ static func decode(data: PackedByteArray) -> Dictionary:
 		var yaw := b.get_u8() / 256.0 * TAU
 		f = b.get_u8()
 		var n := b.get_u8()
-		s.others[seat] = {"at": at, "yaw": yaw, "stance": 0 if f & 3 == SITS else f & 3, "sits": f & 3 == SITS, "cold": (n & 15) / 15.0, "wet": (n >> 4) / 15.0, "doing": mini(f >> 2 & 7, Doing.DOWN), "tired": (f >> 5) / 7.0}
+		s.others[seat] = {"at": at, "yaw": yaw, "stance": 0 if f & 3 == SITS else f & 3, "sits": f & 3 == SITS, "cold": (n & 15) / 15.0, "wet": (n >> 4) / 15.0, "doing": mini(f >> 2 & 7, Doing.SLIDE), "tired": (f >> 5) / 7.0}
 	return s

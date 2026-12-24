@@ -567,6 +567,9 @@ func hit_by(who: String) -> void:
 	_think_in = minf(_think_in, 0.3)
 
 
+var low_ := false                         ## slides, as the server told
+
+
 func _process(dt: float) -> void:
 	var far: float = night.walker.eye.global_position.distance_to(at())
 	var p := person()
@@ -577,6 +580,7 @@ func _process(dt: float) -> void:
 		_turn(dt, at())
 		return
 	look.lie = move_toward(look.lie, 1.0 if p.state in ["down", "out"] else 0.0, dt / 0.9)
+	KvWalker.low_as(look, body, dt, low_)
 	look.hands_up = move_toward(look.hands_up, 1.0 if hands > 0.0 else 0.0, dt * 3.0)
 	look.cold = move_toward(look.cold, needs.looks_cold(), dt * 0.5)
 	look.sit = move_toward(look.sit, 1.0 if p.state == "in" and (_arrived() or lost) else 0.0, dt * 2.5)
@@ -594,7 +598,7 @@ func _process(dt: float) -> void:
 	var g := fists.gun
 	if g and p.state == "up" and fists._now.is_empty() and want != "crate":
 		var eye := look.bone_at("head") + Vector3(0, 0.05, 0)
-		var to: Vector3 = night.where(aims_at) + Vector3.UP * 1.18 if g.up > 0.0 and aims_at != "" else eye + Vector3(sin(facing), 0, cos(facing))
+		var to: Vector3 = night.feet_of(aims_at).lerp(night.head_of(aims_at), 0.76) if g.up > 0.0 and aims_at != "" else eye + Vector3(sin(facing), 0, cos(facing))
 		g.pose(at(), facing, eye, (to - eye).normalized())
 	look.set_wet(needs.wet / 100.0)
 	super(dt)

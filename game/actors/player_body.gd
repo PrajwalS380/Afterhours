@@ -441,7 +441,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		# Sliding: keep going the way you were running; speed fades to a crouch walk.
 		_slide_left = maxf(_slide_left - dt, 0.0)
 		var k := _slide_left / Tuning.SLIDE_TIME
-		target_velocity = _slide_dir * lerpf(Tuning.CROUCH_SPEED, Tuning.SLIDE_SPEED, k)
+		target_velocity = _slide_dir * lerpf(Tuning.CROUCH_SPEED, KvPace.SLIDE if pace else Tuning.SLIDE_SPEED, k)
 		accel = 1000.0 if on_floor else Tuning.AIR_ACCEL
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target_velocity, accel * dt)
 	velocity.x = horizontal.x
@@ -1614,6 +1614,8 @@ func _start_slide() -> void:
 	_slide_left = Tuning.SLIDE_TIME
 	_slide_dir = Vector3(velocity.x, 0.0, velocity.z).normalized()
 	is_sprinting = false
+	if pace:
+		pace.breath = maxf(pace.breath - KvPace.SLIDE_BREATH, 0.0)      # it costs, so nobody goes through the night on one hip
 
 
 ## The random cone a shot leaves in right now, in degrees: hip or aimed, moving, stance (the crosshair shows it).

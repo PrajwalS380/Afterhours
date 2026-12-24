@@ -10,7 +10,9 @@ const SPRINT_S := 9.0                    ## s of full sprint
 const REST_S := 14.0                     ## s of not sprinting until all of it is back
 const AGAIN := 0.25                      ## share of breath needed to start again after running out
 const CROUCH := 1.3
-const CRAWL := 0.6
+const CRAWL := 0.75
+const SLIDE := 6.5                       ## at its start, on wet stones
+const SLIDE_BREATH := 0.12
 
 var breath := 1.0                        ## 1 rested … 0 out of breath
 var load_kg := 0.0                       ## what is carried: 0–12 free, 12–25 slower, 25–40 no sprint, more = you drag it

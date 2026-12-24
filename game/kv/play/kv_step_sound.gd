@@ -31,9 +31,10 @@ const TOUCH := {
 	"pipe": [96.0, 0.16, 38.0, 0.26, 0.10, 0.0, [[418.0, 11.0, 0.22], [967.0, 16.0, 0.16], [1530.0, 24.0, 0.09]]],
 	"rung": [122.0, 0.22, 44.0, 0.34, 0.06, 0.0, [[583.0, 17.0, 0.16], [1290.0, 24.0, 0.12], [2140.0, 34.0, 0.07]]],
 	"edge": [88.0, 0.30, 40.0, 0.30, 0.42, 0.0, []],
+	"slide": [70.0, 0.50, 22.0, 0.30, 0.0, 0.0, []],
 	"body": [58.0, 0.85, 17.0, 0.34, 0.30, 0.0, [[96.0, 20.0, 0.22]]],
 }
-const TOUCH_DB := {"pipe": 60.0, "rung": 58.0, "edge": 52.0, "body": 66.0}
+const TOUCH_DB := {"pipe": 60.0, "rung": 58.0, "edge": 52.0, "slide": 63.0, "body": 66.0}
 
 static var _bank := {}                    ## surface → [streams]. Made once for the whole app
 static var _task := -1
@@ -73,6 +74,7 @@ func _ready() -> void:
 			_boards.append(m.at.origin)
 	walker.look.steps.stepped.connect(func(_f: int, at: Vector3, weight: float) -> void: _step("", at, weight * (1.0 - 0.65 * walker.look.crouch)))
 	walker.limbs.touched.connect(_touch.bind(""))
+	walker.look.slides.connect(func() -> void: _touch("slide", walker.look.global_position, 1.0, ""))
 	folk.stepped.connect(_step)
 	if _task < 0 and _bank.is_empty():
 		_task = WorkerThreadPool.add_task(_make_all, false, "steps")
@@ -148,6 +150,7 @@ func _play(who: String, kind: String, at: Vector3, weight: float, far: float, ea
 func listen(who: String, look: KvBody, limbs: KvLimbs) -> void:
 	look.steps.stepped.connect(func(_f: int, at: Vector3, weight: float) -> void: _step(who, at, weight))
 	limbs.touched.connect(_touch.bind(who))
+	look.slides.connect(func() -> void: _touch("slide", look.global_position, 1.0, who))
 
 
 ## Climbing, leaping, landing: the hold itself, or the ground with a body's weight on it.
@@ -187,7 +190,7 @@ static func make(kind: String, take: int) -> AudioStreamWAV:
 	var ball := rng.randf_range(0.38, 0.58)
 	var f0: float = s[0] * rng.randf_range(0.93, 1.07)
 	var rings: Array = (s[6] as Array).map(func(m: Array) -> Array: return [TAU * m[0] * rng.randf_range(0.97, 1.03), m[1], m[2]])
-	var long := 0.42 if kind in ["metal_sheet", "grating", "loose_board"] else 0.30
+	var long := 0.42 if kind in ["metal_sheet", "grating", "loose_board"] else 0.80 if kind == "slide" else 0.30
 	var n := int(long * RATE)
 	var data := PackedByteArray()
 	data.resize(n * 2)
@@ -217,6 +220,9 @@ static func make(kind: String, take: int) -> AudioStreamWAV:
 			var c := t - 0.06
 			creak = fposmod(creak + (118.0 + 190.0 * c + 9.0 * sin(c * 60.0)) / RATE, 1.0)
 			v += (exp(-creak * 9.0) * sin(creak * 41.0)) * 0.26 * smoothstep(0.0, 0.03, c) * smoothstep(0.30, 0.12, c)
+		if kind == "slide":                                     # cloth and leather over wet stone, joint after joint, slower and slower
+			var joint := fposmod(t * (15.0 - 11.0 * t), 1.0)
+			v += (low * 0.55 + (noise - was) * 0.13) * smoothstep(0.0, 0.05, t) * exp(-t * 3.4) * (0.75 + 0.55 * exp(-joint * 7.0))
 		was = noise
 		v *= smoothstep(long, long - 0.03, t)
 		data.encode_s16(i * 2, int(clampf(v * 0.75, -1.0, 1.0) * 32000.0))

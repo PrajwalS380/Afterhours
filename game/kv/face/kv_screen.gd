@@ -6,6 +6,7 @@ extends Control
 ## It knows nothing about the world: KvHand decides, whoever owns this feeds it.
 
 signal crouch_pressed
+signal lie_pressed                       ## the same button, held
 signal flicked(way: Vector2)             ## from the big button, when its option says "flick": x right, y down
 signal fire_pressed
 signal fire_let_go
@@ -23,9 +24,11 @@ const HAND_AT := Vector2(0.735, 0.60)    ## the big button while a gun has its p
 const AIM_AT := Vector2(0.945, 0.42)
 const LOAD_AT := Vector2(0.765, 0.90)
 const AIM_R := 0.072
+const EYE_AT := Vector2(0.945, 0.235)    ## look around without turning
 const LOW_AT := Vector2(0.955, 0.90)
 const SLIDE_OFF := 1.7                   ## × radius: further away, the finger has changed its mind
 const FLICK := 0.62                      ## × radius: so far, and it was a flick
+const LIE_S := 0.30                      ## held so long: down on the belly, or up from it
 const TOUCH_MORE := 1.25                 ## a thumb may miss the picture by this much
 const SPRINT_PULL := 1.35
 const TELL_S := 5.0
@@ -49,7 +52,11 @@ var _look := -1
 var _look_sum := Vector2.ZERO
 var _big := -1
 var _low := -1
+var _low_s := -1.0                       ## how long it's held, −1: it has done its work
+var lies := false                        ## on the belly now
 var _fire := -1
+var _round := -1                         ## the finger on the eye
+var _round_sum := Vector2.ZERO
 var _big_from := Vector2.ZERO
 var _flick := -1                         ## a finger that flicked and is still down
 var _show := 0.0                         ## 0..1, how much of the big button is seen
@@ -97,9 +104,14 @@ func finger_down(i: int, p: Vector2) -> void:
 		aim_pressed.emit()
 	elif not gun.is_empty() and p.distance_to(_at(LOAD_AT)) <= _r(LOW_R) * TOUCH_MORE:
 		load_pressed.emit()
+	elif _round < 0 and p.distance_to(eye_at()) <= _r(LOW_R) * TOUCH_MORE:
+		_round = i
 	elif _low < 0 and p.distance_to(low_at()) <= _r(LOW_R) * TOUCH_MORE:
 		_low = i
-		crouch_pressed.emit()
+		_low_s = 0.0
+		if sprinting:                            # into the slide at once
+			_low_s = -1.0
+			crouch_pressed.emit()
 	elif _on_stick_side(p):
 		if _stick < 0:
 			_stick = i
@@ -121,6 +133,8 @@ func finger_move(i: int, p: Vector2, by: Vector2) -> void:
 			_stick_from = p - (p - _stick_from).limit_length(_r(STICK_R) * SPRINT_PULL * 1.25)
 	elif i == _look or i == _fire:
 		_look_sum += by
+	elif i == _round:
+		_round_sum += by
 	elif i == _big and hand.locked().get("flick", false):
 		if p.distance_to(_big_from) > _r(BIG_R) * FLICK:
 			_big = -1
@@ -139,11 +153,16 @@ func finger_up(i: int, _p: Vector2, broken := false) -> void:
 		sprinting = false
 	elif i == _look:
 		_look = -1
+	elif i == _round:
+		_round = -1
 	elif i == _fire:
 		_fire = -1
 		fire_let_go.emit()
 	elif i == _low:
 		_low = -1
+		if _low_s >= 0.0 and not broken:
+			crouch_pressed.emit()
+		_low_s = -1.0
 	elif i == _flick:
 		_flick = -1
 		flick_over.emit()
@@ -162,9 +181,12 @@ func let_go() -> void:
 		_fire = -1
 		fire_let_go.emit()
 	_stick = -1
+	_round = -1
+	_round_sum = Vector2.ZERO
 	_look = -1
 	_big = -1
 	_low = -1
+	_low_s = -1.0
 	_look_sum = Vector2.ZERO
 	move = Vector2.ZERO
 	sprinting = false
@@ -174,6 +196,17 @@ func take_look() -> Vector2:
 	var d := _look_sum
 	_look_sum = Vector2.ZERO
 	return d
+
+
+## The same for the finger on the eye.
+func take_round() -> Vector2:
+	var d := _round_sum
+	_round_sum = Vector2.ZERO
+	return d
+
+
+func looks_round() -> bool:
+	return _round >= 0
 
 
 ## Something is about to matter: one small sign, once, for a few seconds. Never two at the same time.
@@ -194,6 +227,11 @@ static func level_clock(n: int) -> String:
 
 
 func _process(delta: float) -> void:
+	if _low >= 0 and _low_s >= 0.0:
+		_low_s += delta
+		if _low_s >= LIE_S:
+			_low_s = -1.0
+			lie_pressed.emit()
 	if not hand.chosen.is_empty():
 		_shown = hand.chosen
 	var want := 1.0 if not hand.chosen.is_empty() else 0.0
@@ -218,6 +256,10 @@ func low_at() -> Vector2:
 	return _at(LOW_AT)
 
 
+func eye_at() -> Vector2:
+	return _at(EYE_AT)
+
+
 func _draw() -> void:
 	if not enabled:
 		return
@@ -226,7 +268,11 @@ func _draw() -> void:
 		draw_arc(_stick_from, _r(STICK_R), 0, TAU, 48, Color(INK, 0.22), 1.5, true)
 		draw_circle(_stick_from + (_stick_at - _stick_from).limit_length(_r(STICK_R)), _r(0.04), Color(GLOW if sprinting else INK, 0.35))
 	draw_arc(low_at(), _r(LOW_R), 0, TAU, 32, Color(INK, 0.14 if _low < 0 else 0.6), 1.5, true)
-	KvSigns.draw(self, "low", low_at(), _r(LOW_R) * 0.5, Color(INK, 0.3 if _low < 0 else 0.9))
+	if _low >= 0 and _low_s > 0.08:
+		draw_arc(low_at(), _r(LOW_R), -PI / 2.0, -PI / 2.0 + TAU * minf(_low_s / LIE_S, 1.0), 32, Color(GLOW, 0.95), 3.0, true)
+	KvSigns.draw(self, "flat" if lies else "low", low_at(), _r(LOW_R) * 0.5, Color(INK, 0.9 if _low >= 0 else 0.55 if lies else 0.3))
+	draw_arc(eye_at(), _r(LOW_R) * 0.9, 0, TAU, 32, Color(INK, 0.14 if _round < 0 else 0.6), 1.5, true)
+	KvSigns.draw(self, "search", eye_at(), _r(LOW_R) * 0.5, Color(INK, 0.3 if _round < 0 else 0.9))
 	if not gun.is_empty():
 		_draw_gun()
 	if _show > 0.0 and not _shown.is_empty():
@@ -254,7 +300,7 @@ func _draw_gun() -> void:
 		draw_circle(l, _r(LOW_R), Color(0.02, 0.07, 0.08, 0.36))
 		draw_arc(l, _r(LOW_R), 0, TAU, 40, Color(GLOW if on else INK, 0.8 if on else 0.4), 2.0, true)
 		KvSigns.draw(self, "reload", l, _r(LOW_R) * 0.55, Color(INK, 0.9))
-	if float(gun.ads) < 0.5 and not gun.loading:      # over the sights there are real sights
+	if float(gun.ads) < 0.5 and not gun.loading and _round < 0:      # over the sights there are real sights
 		var c := size / 2.0
 		var k := 0.35 + 0.55 * float(gun.up)
 		draw_circle(c, _r(0.0028), Color(INK, k))

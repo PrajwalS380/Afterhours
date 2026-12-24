@@ -152,3 +152,86 @@ func test_one_sign_at_a_time() -> void:
 	s._process(KvScreen.TELL_S + 0.1)
 	assert_true(s._told.is_empty(), "then an empty screen again")
 	s.free()
+
+
+## Pulled all the way and the low button: down on one hip, then up again by itself while the thumb still pulls (D-1825).
+func test_a_slide() -> void:
+	await _start()
+	await _go(Vector2(0, 1), 1.8, true)
+	assert_true(_w.body.horizontal_speed() > 5.0, "running")
+	var breath := _w.body.pace.breath
+	var from := _w.body.global_position
+	_w.screen.finger_down(3, _w.screen.low_at())
+	await _go(Vector2(0, 1), 0.3, true)
+	assert_true(_w.body.is_sliding() and _w.look.slid > 0.9, "on one hip")
+	assert_true(_w.body.pace.breath < breath - 0.08, "it costs breath")
+	_w.screen.finger_up(3, _w.screen.low_at())
+	await _go(Vector2(0, 1), 0.6, true)
+	var far := from.distance_to(_w.body.global_position)
+	assert_true(far > 2.4 and far < 5.0, "%.1f m" % far)
+	await _go(Vector2(0, 1), 1.0, true)
+	assert_eq(_w.body.stance, PlayerBody.Stance.STAND, "up again")
+	assert_true(_w.look.slid <= 0.0 and _w.body.horizontal_speed() > 4.0, "and running")
+	_stop()
+
+
+func test_lying_down_and_crawling() -> void:
+	await _start()
+	var low := _w.screen.low_at()
+	var eye := _w.eye.global_position.y
+	_w.screen.finger_down(3, low)
+	await _go(Vector2.ZERO, 0.5)
+	_w.screen.finger_up(3, low)
+	await _go(Vector2.ZERO, 0.8)
+	assert_eq(_w.body.stance, PlayerBody.Stance.PRONE, "held: on the belly")
+	assert_true(_w.look.flat >= 1.0 and _w.eye.global_position.y < eye - 0.6, "the picture comes down too")
+	var head := _w.look.bone_at("head") - _w.look.steps.pos
+	assert_true(head.y > 0.12 and head.y < 0.55, "the head just above the ground: %.2f" % head.y)
+	var from := _w.body.global_position
+	await _go(Vector2(0, 1), 2.0)
+	var far := from.distance_to(_w.body.global_position)
+	assert_true(far > 1.0 and far < 1.7, "a crawl: %.2f m in 2 s" % far)
+	for b in ["wrist_L", "wrist_R", "foot_L", "foot_R"]:
+		var y: float = _w.look.bone_at(b).y - _w.look._ground_under()
+		assert_true(y > -0.06 and y < 0.40, "%s at %.2f" % [b, y])
+	_w.screen.finger_down(3, low)
+	await _go(Vector2.ZERO, 0.1)
+	_w.screen.finger_up(3, low)
+	await _go(Vector2.ZERO, 0.8)
+	assert_eq(_w.body.stance, PlayerBody.Stance.CROUCH, "a tap: up on the knees")
+	await _go(Vector2(0, 1), 1.0, true)
+	assert_eq(_w.body.stance, PlayerBody.Stance.STAND, "whoever runs gets up")
+	_stop()
+
+
+## The server draws nobody, but knows how low you are.
+func test_a_low_head_is_low_for_the_server_too() -> void:
+	var b := PlayerBody.new()
+	var high := {}
+	for s: int in [PlayerBody.Stance.STAND, PlayerBody.Stance.CROUCH, PlayerBody.Stance.PRONE]:
+		b.stance = s as PlayerBody.Stance
+		high[s] = KvSurviveNight.unseen_head(b, 0.0).y
+	assert_true(high[0] > 1.5 and high[1] < 1.15 and high[2] < 0.4, str(high))
+	b.free()
+
+
+## Lying down, the gun is still in the hands: it was 80 cm before them once.
+func test_the_hands_reach_the_gun_when_lying() -> void:
+	KvSurviveNight.level = 1
+	var n := KvSurviveNight.new()
+	_tree().root.add_child(n)
+	for i in 5:
+		await _tree().physics_frame
+	while n._awake < KvSurviveNight.LYING_S + 0.7:      # on their feet first
+		await _tree().physics_frame
+	for kind: String in ["revolver", "rifle"]:
+		n.pick_up(n.arms.put(kind, Transform3D.IDENTITY), "me")
+		n.walker.body._set_stance(PlayerBody.Stance.PRONE)
+		n.walker.look.flat = 1.0
+		n.fists.gun.aiming = true
+		for i in 40:
+			await _tree().physics_frame
+		var l := n.walker.look
+		var gap := (l.global_transform * l._palm).distance_to(l.held_at)
+		assert_true(gap < 0.10, "%s: %.2f m from the hand" % [kind, gap])
+	n.free()

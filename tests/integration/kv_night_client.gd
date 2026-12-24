@@ -86,6 +86,10 @@ func _physics_process(dt: float) -> void:
 		walker.leap()
 	if absf(beat - 1.0) < dt * 0.5 or absf(beat - 3.0) < dt * 0.5:
 		walker._crouch = true
+	if absf(beat - 9.0) < dt * 0.5:                  # a slide out of the run
+		walker._crouch = true
+	if absf(beat - 4.2) < dt * 0.5:                  # and down on the belly until the thumb runs again
+		walker._lie_down = true
 
 
 func _end() -> void:
