@@ -4,7 +4,7 @@ The owner approved all of this on 2026-12-22 (D-1621 to D-1627; details decided 
 
 | File | What it is |
 |---|---|
-| `bible/NN-*.md` | **The full plan, 57 chapters. Edit here.** Start with 01, 37 (order of work), 38 (backlog), 39 (decisions and open questions) |
+| `bible/NN-*.md` | **The full plan, 58 chapters. Edit here.** Start with 58 (stands above the others), 01, 37 (order of work), 38 (backlog), 39 (decisions and open questions) |
 | `bible/levels_*.txt`, `detail.txt`, `guns.csv` | The 720 levels: titles, then each scene by scene, and the 56 guns |
 | `bible/make_extra.py`, `ep*.txt`, `suits*.txt` | Make chapters 41 to 43 (60 episodes, 120 suits, screen drawings) |
 | `bible/lane.py`, `make_world.py`, `make_tickets.py`, `materials.txt`, `tickets.txt` | Make chapters 46 to 53 and refuse wrong numbers |

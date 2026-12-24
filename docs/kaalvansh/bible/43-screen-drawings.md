@@ -1,5 +1,7 @@
 # 43. Drawings of the twelve main screens
 
+> **Changed on 24 December 2026:** cards, photos, signs, papers on a wall and sentences during play are cancelled. Chapter 58 stands above this one.
+
 Plain sketches of place and order, not of looks. Words inside the frames name things for us; the player sees pictures. Yellow is what the eye should find first.
 
 ## Your room, the main menu

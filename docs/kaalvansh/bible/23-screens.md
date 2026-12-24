@@ -1,5 +1,7 @@
 # 23. Screens, buttons and the first 30 minutes
 
+> **Changed on 24 December 2026:** cards, photos, signs, papers on a wall and sentences during play are cancelled. Chapter 58 stands above this one.
+
 ## Five laws of our screens
 1. **Look, not read.** If a picture, light, sound or movement can say it, no words are used. Most screens have under 12 words.
 2. **The world is the menu.** Your room is the main menu: the board is your case, the wardrobe your clothes, the door the island, the phone your friends, the window the weather, the radio the news, the safe your money.

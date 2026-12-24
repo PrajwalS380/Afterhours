@@ -1,5 +1,7 @@
 # 56. All 118 screens in their five states
 
+> **Changed on 24 December 2026:** cards, photos, signs, papers on a wall and sentences during play are cancelled. Chapter 58 stands above this one.
+
 For each: what's there on a normal day, when it's empty, while it loads, when something fails, and the very first time. "–" means that state can't happen there. The twelve most important are drawn in chapter 43.
 
 **House rules for all of them:** back is always the same gesture. Nothing important sits under a thumb by accident. A failure says what's safe, not what broke. No screen sells anything unless you walked into the shop.
