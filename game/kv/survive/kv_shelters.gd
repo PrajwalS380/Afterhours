@@ -20,6 +20,9 @@ const HIGH := 2.3                         ## m, where the lantern hangs
 const LIT := 26.0                         ## m: farther away only the glow is drawn
 const RATE := 22050
 
+## What a broken one still keeps off: [roof, walls]. None is a place to wait for the morning (D-1822).
+const LEFT := {"tin": [0.15, 0.35], "beam": [0.25, 0.35], "wall": [0.70, 0.10], "door": [0.85, 0.15], "stove": [0.95, 0.40]}
+
 static var _bank := {}
 
 var plan: KvLanePlan
@@ -170,8 +173,9 @@ func around(p: Vector3, place: Dictionary) -> Dictionary:
 		out.walls = maxf(float(place.get("walls", 0.0)), 0.8)
 		out.fire = maxf(float(place.get("fire", 0.0)), 0.16)      # a lantern, other people, no wind. A real fire does more
 	else:
-		out.roof = 0.25
-		out.walls = minf(float(place.get("walls", 0.0)), 0.35)
+		var left: Array = LEFT[KvRuins.OF[id][0] if KvRuins.OF.has(id) else "beam"]
+		out.roof = left[0]
+		out.walls = minf(float(place.get("walls", 0.0)), left[1])
 	return out
 
 

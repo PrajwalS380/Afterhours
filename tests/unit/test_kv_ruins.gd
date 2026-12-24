@@ -125,3 +125,23 @@ func test_no_piece_ever_falls_through_the_floor() -> void:
 		assert_between(p.where(i).origin.y, 0.005, 0.5, "piece %d" % i)
 	floor_.queue_free()
 	p.queue_free()
+
+
+## Each breaks in its own way, and none of them is a place to stay (D-1822).
+func test_what_is_left_of_a_shelter() -> void:
+	var lost := {}
+	for kind: String in KvShelters.LEFT:
+		var n := KvNeeds.new()
+		n.harsh = 3.0
+		n.warmth = 70.0
+		for i in 120:
+			n.step(0.5, {"rain": 1.0, "wind": 14.0, "temperature": 12.0}, {"roof": KvShelters.LEFT[kind][0], "walls": KvShelters.LEFT[kind][1], "fire": 0.0})
+		lost[kind] = 70.0 - n.warmth
+	var good := KvNeeds.new()
+	good.harsh = 3.0
+	good.warmth = 70.0
+	for i in 120:
+		good.step(0.5, {"rain": 1.0, "wind": 14.0, "temperature": 12.0}, {"roof": 1.0, "walls": 0.8, "fire": 0.16})
+	for kind: String in lost:
+		assert_true(lost[kind] > 2.0 * maxf(70.0 - good.warmth, 1.0), "%s: %s, standing %.1f" % [kind, lost, 70.0 - good.warmth])
+	assert_true(lost.stove < lost.tin, "without a stove it is drier than without a roof")
