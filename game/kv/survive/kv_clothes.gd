@@ -8,13 +8,13 @@ const KEEPS := {
 	"cotton": {"rain": 0.25, "wind": 0.30, "warm": 0.25},
 	"oilskin": {"rain": 0.92, "wind": 0.75, "warm": 0.35},
 	"wool": {"rain": 0.55, "wind": 0.65, "warm": 0.80},
-	"ferry": {"rain": 0.75, "wind": 0.65, "warm": 0.45},                # K-32: from the numbers in KvWardrobe
-	"padded": {"rain": 0.35, "wind": 0.65, "warm": 0.85},
+	"ferry": {"rain": 0.75, "wind": 0.65, "warm": 0.45},                # K-32: none keeps out more than oilskin, none is warmer than wool
+	"padded": {"rain": 0.35, "wind": 0.60, "warm": 0.75},
 	"vest": {"rain": 0.25, "wind": 0.35, "warm": 0.55},
 	"porter": {"rain": 0.15, "wind": 0.15, "warm": 0.25},
 	"apron": {"rain": 0.25, "wind": 0.25, "warm": 0.15},
-	"poncho": {"rain": 0.92, "wind": 0.45, "warm": 0.25},
-	"cape": {"rain": 0.95, "wind": 0.75, "warm": 0.35},
+	"poncho": {"rain": 0.88, "wind": 0.45, "warm": 0.25},
+	"cape": {"rain": 0.90, "wind": 0.70, "warm": 0.35},
 	"tarp": {"rain": 0.85, "wind": 0.65, "warm": 0.25},
 	"shawl": {"rain": 0.35, "wind": 0.35, "warm": 0.75},
 }

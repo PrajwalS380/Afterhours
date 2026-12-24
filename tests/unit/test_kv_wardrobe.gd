@@ -28,6 +28,32 @@ func test_there_are_24_pieces_with_five_numbers() -> void:
 			assert_true(KvClothes.KEEPS.has(k), k)
 
 
+func test_found_coats_keep_the_rules_order() -> void:
+	var seen := {}
+	for k: String in KvClothes.KEEPS:
+		var n: Dictionary = KvClothes.KEEPS[k]
+		assert_true(n.rain <= KvClothes.KEEPS.oilskin.rain and n.wind <= KvClothes.KEEPS.oilskin.wind, "%s: nothing keeps out more than oilskin" % k)
+		assert_true(n.warm <= KvClothes.KEEPS.wool.warm, "%s: nothing is warmer than wool" % k)
+		if k != "":
+			assert_true(minf(minf(n.rain, n.wind), n.warm) <= 0.55, "%s has a weakness" % k)
+		var worth := snappedf(KvClothes.worth(k), 0.001)
+		assert_false(seen.has(worth), "%s is worth as much as %s" % [k, seen.get(worth, "")])
+		seen[worth] = k
+
+
+func test_every_phone_hangs_the_same() -> void:
+	var lists := []
+	for i in 3:
+		var c := KvClothes.new()
+		c.plan = KvLanePlan.new()
+		c.seed_ = [5, 5, 6][i]
+		add_child(c)
+		lists.append(c.hang.map(func(d: Dictionary) -> String: return "%s %s" % [d.kind, d.at]))
+		c.queue_free()
+	assert_eq(lists[0], lists[1])
+	assert_true(lists[0] != lists[2], "another night, other clothes")
+
+
 func test_every_piece_hangs_and_folds() -> void:
 	for k: String in KvWardrobe.PIECES:
 		for how in ["hung", "folded"]:
