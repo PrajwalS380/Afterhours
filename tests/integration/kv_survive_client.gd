@@ -73,6 +73,8 @@ func _ready() -> void:
 	_night(float(a.get("night-speed", 1.0)))
 	if a.has("drop"):
 		get_tree().create_timer(_seconds * 0.5).timeout.connect(func() -> void:
+			if night.link == null:               # in a night of their own: there is no line to lose
+				return
 			_drop = 1
 			NetService.disconnect_from_server()
 			NetService._set_status(NetService.Status.FAILED, "dropped for the test"))

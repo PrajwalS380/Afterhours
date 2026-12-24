@@ -170,8 +170,6 @@ static func _lane(p: KvLanePlan) -> void:
 	p.mark("lane", "rope", Vector3(100.4, p.street(100.4) + 1.6, 6.6), Vector3(0, 0, -1), {"strength": 200})
 	p.mark("godown", "dry", Vector3(89.5, r.godown, 12.8), Vector3(0, 0, 1), {"width": 3.0, "depth": 2.4, "open_side": 180, "fire": true, "smoke_out": true, "people": 3})
 	p.mark("lane", "dry", Vector3(24.0, 3.0, -12.4), Vector3(0, 0, -1), {"width": 3.0, "depth": 2.4, "open_side": 90, "fire": true, "smoke_out": true, "people": 4})
-	p.mark("lane", "hide", Vector3(97.2, p.street(97.2), 2.3), Vector3(0, 0, 1), {"width": 2.0, "depth": 0.6, "height": 0.9, "people": 2, "stance": "crouch"})
-	p.mark("lane", "hide", Vector3(99.7, p.street(99.7), 7.6), Vector3(0, 0, 1), {"width": 1.6, "depth": 0.8, "height": 0.95, "people": 2, "stance": "crouch"})
 	p.mark("lane", "seat", Vector3(122.15, p.street(121), -4.2), Vector3(0, 0, 1), {"height": 0.45, "what": "seat"})
 	for s: Array in KvCourt.SEATS:                            # Farid's crates, all look at the fire (K-20)
 		var at := Vector3(s[0], KvLanePlan.COURT, s[1])

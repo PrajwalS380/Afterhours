@@ -97,7 +97,7 @@ func test_the_last_door() -> void:
 	n.rules.t = n.rules.long * KvSurvive.STILL + KvSurvive.STILL_S
 	await _s(0.3)
 	assert_eq(n.rules.people.me.state, "in")
-	assert_true((n.hall._lamps[0].material_override as StandardMaterial3D).albedo_color.r > 1.0, "a lamp for your place")
+	assert_true(n.hall.look.lit[0] > 0.9 and n.hall.look.lit[1] < 0.1, "a lamp for your place")
 	n.rules.t = n.rules.long
 	await _s(0.2)
 	assert_eq(up[0], 1)

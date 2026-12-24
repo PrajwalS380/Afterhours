@@ -651,9 +651,10 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand
 	_put("upperarm01" + e, upper)
 	_put("upperarm02" + e, upper)
 	var lower := _frame(fore, dir.cross(fore)) * _frame(rw - re, hinge).inverse()
+	lower = lower.orthonormalized()
 	_put("lowerarm01" + e, lower)
 	var rt := _rest[_id["finger2-1" + e]] - _rest[_id["finger5-1" + e]]
-	var hand := _frame(along_hand, thumb) * _frame(rw - re, rt).inverse()
+	var hand := (_frame(along_hand, thumb) * _frame(rw - re, rt).inverse()).orthonormalized()
 	_put("lowerarm02" + e, lower.slerp(hand, 0.6))
 	_put("wrist" + e, hand)
 	# fingers hang a little curled, the small one most
@@ -692,7 +693,7 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand
 				else:
 					to = along.rotated(across, -s * ([1.40, 3.05, 4.10][j - 1] + 0.04 * (f - 2)))
 				var shut := hand * Basis(Quaternion(bone.normalized(), to.normalized()))
-				_put("finger%d-%d%s" % [f, j, e], b.slerp(shut, fist))
+				_put("finger%d-%d%s" % [f, j, e], b.orthonormalized().slerp(shut.orthonormalized(), fist))
 				continue
 			_put("finger%d-%d%s" % [f, j, e], b)
 

@@ -73,7 +73,9 @@ func _event(p: int, e: Dictionary) -> void:
 	match str(e.get("type", "")):
 		"here":                                # the phone has built its picture and wants in
 			if g and (host.rules.people[g.id].state == "out" or host.rules.phase == "closed"):
-				g = null                         # that night is over for them
+				host.left(g)                     # that night is over for them
+				g = null
+				_peers[p].guest = null
 			if g == null:
 				if _peers[p].get("asks", false):
 					return

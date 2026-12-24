@@ -6,6 +6,7 @@ extends KvSurvivor
 const QUEUE := 8
 const WAITS := 12                         ## ticks without a command before the body stops
 const AWAY_S := 6.0                       ## s: then the computer looks after them
+const BUILDS_S := 25.0                     ## s a phone may take to build the lane; the body lies still until then
 const FOE_S := 4.0
 
 var peer := 0                             ## 0: the line is gone
@@ -48,6 +49,8 @@ func packet(data: PackedByteArray) -> void:
 ## A new line, perhaps a new phone: its counting starts again.
 func again_here(peer_: int) -> void:
 	peer = peer_
+	body.stop_climbing()
+	body.velocity = Vector3.ZERO           # the phone is told this place, so it stays this place
 	ready_ = false
 	ack = 0
 	queue.clear()
@@ -63,7 +66,7 @@ func again_here(peer_: int) -> void:
 
 
 func gone() -> bool:
-	return away_s > AWAY_S
+	return away_s > (AWAY_S if peer == 0 else BUILDS_S)
 
 
 func _physics_process(dt: float) -> void:
