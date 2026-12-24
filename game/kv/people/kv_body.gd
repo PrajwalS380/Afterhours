@@ -110,6 +110,8 @@ var _rng := RandomNumberGenerator.new()
 var _wet := 0.0
 var _shiver := 0.0
 var _around: KvBreath
+var worn: KvWorn                             ## found clothes, null = none
+var _parts := {}                             ## name → drawing
 var coat: KvCoat                             ## null = none
 static var wind := Vector3.ZERO              ## m/s, for all coats of the place
 static var still := false                    ## 3:17: the water on faces and coats hangs too
@@ -133,6 +135,11 @@ func become(other: String) -> void:
 	if not is_node_ready():
 		return
 	put_on(Color(0, 0, 0, 0))
+	if worn:
+		remove_child(worn)
+		worn.queue_free()
+		worn = null
+	_parts.clear()
 	skeleton.owner.queue_free()
 	for list: Array in [_rest, _parent, _turn, _at, _faces, _mats]:
 		list.clear()
@@ -156,6 +163,7 @@ func _build() -> void:
 	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		m.material_override = _material(String(m.name))
 		m.extra_cull_margin = 0.6
+		_parts[String(m.name)] = m
 		if m.mesh.get_blend_shape_count() > 0:
 			_faces.append(m)
 		if m.name == "cloth":
@@ -177,6 +185,7 @@ func put_on(dye: Color) -> void:
 		coat = null
 		_shirt.material_overlay = null
 		(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.0)
+		(_shirt.material_override as ShaderMaterial).set_shader_parameter("tuck", 0.0)
 	if dye.a == 0.0 or _shirt == null:
 		return
 	coat = KvCoat.new()
@@ -184,6 +193,82 @@ func put_on(dye: Color) -> void:
 	_shirt.material_overlay = coat.top
 	(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.30)
 	add_child(coat)
+
+
+## Clothes found on the island (K-32): pieces of KvWardrobe, one for each part of the body. Takes off what isn't named.
+func wear(kinds: Array) -> void:
+	var slots := {}
+	for k: String in kinds:
+		if KvWardrobe.PIECES.has(k):
+			slots[KvWardrobe.of(k).slot] = k
+	if slots.is_empty() and worn == null:
+		put_on(Color(0, 0, 0, 0))
+		return
+	var main: String = slots.get("body", "")
+	if worn == null or worn.on.get("body", "") != main or (main == "" and coat):
+		put_on(Color(0, 0, 0, 0))
+		if main != "":
+			var piece := KvWardrobe.of(main)
+			if piece.shape == "cape":
+				var cape := KvCape.new()
+				cape.setup_cape(who, _shirt.mesh, _rest[_id["neck01"]], [_rest[_id["upperleg01_L"]], _rest[_id["lowerleg01_L"]]], main)
+				coat = cape
+				(_shirt.material_override as ShaderMaterial).set_shader_parameter("tuck", 0.022)
+			else:
+				coat = KvCoat.new()
+				coat.setup(who, _shirt.mesh, hip_mid(), [_rest[_id["upperleg01_L"]], _rest[_id["lowerleg01_L"]]], _rest[_id["neck01"]], piece.dye, main)
+				(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.30 if piece.long > 0.3 else 0.0)
+			add_child(coat)
+	if worn == null:
+		worn = KvWorn.new()
+		worn.setup(self)
+		add_child(worn)
+	for slot: String in KvWardrobe.SLOTS:
+		worn.wear(slot, slots.get(slot, ""))
+	if coat and not coat is KvCape:
+		coat.over(0.030 if slots.has("feet") or slots.has("legs") else 0.0)
+	if slots.get("legs", "") == "lungi":
+		(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.30)
+
+
+func part(what: String) -> MeshInstance3D:
+	return _parts[what]
+
+
+func mesh_of(what: String) -> Mesh:
+	return _parts[what].mesh
+
+
+func bone_rest(bone: String) -> Vector3:
+	return _rest[_id[bone]]
+
+
+func hip_mid() -> Vector3:
+	return (_rest[_id["upperleg01_L"]] + _rest[_id["upperleg01_R"]]) * 0.5
+
+
+func hair() -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for k: String in _parts:
+		if k.begins_with("hair") or k.begins_with("edge"):
+			out.append(_parts[k].material_override)
+	return out
+
+
+## From the body's space now to the resting head.
+func head_back() -> Transform3D:
+	var h: int = _id["head"]
+	return Transform3D(Basis.IDENTITY, _rest[h]) * Transform3D(_turn[h], _at[h]).affine_inverse()
+
+
+## A point on the back, `down` m under the neck, at rest.
+func back_at(down: float) -> Vector3:
+	var y := _rest[_id["neck01"]].y - down
+	var z := 0.0
+	for v: Vector3 in _shirt.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if absf(v.y - y) < 0.10 and absf(v.x) < 0.10:
+			z = minf(z, v.z)
+	return Vector3(0, y, z)
 
 
 ## A blow from somewhere: the chest gives way that way and comes back by itself. `way` in the world.
@@ -238,17 +323,28 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		for b in ["upperleg01_L", "lowerleg01_L", "foot_L", "upperleg01_R", "lowerleg01_R", "foot_R"]:
 			legs.append(_at[_id[b]])
 		_kurta.set_shader_parameter("legs", legs)
-	if coat:
-		coat.wind = wind
+	if coat or worn:
 		var soaks := maxf(_wet, rain)
-		coat.wet = move_toward(coat.wet, soaks, dt * (0.05 if soaks > coat.wet else 0.004))
 		var legs := PackedVector3Array()
 		for b in ["upperleg01_L", "lowerleg01_L", "foot_L", "upperleg01_R", "lowerleg01_R", "foot_R"]:
 			legs.append(_at[_id[b]])
 		var neck := _id["neck01"] as int
+		var pelvis := Transform3D(_turn[0], (legs[0] + legs[3]) * 0.5)
+		var chest := Transform3D(_turn[_id["spine01"]], _at[neck] - _turn[_id["spine01"]] * _rest[neck])
 		(_shirt.material_override as ShaderMaterial).set_shader_parameter("legs", legs)
-		coat.step(dt, global_transform, Transform3D(_turn[0], (legs[0] + legs[3]) * 0.5), Transform3D(_turn[_id["spine01"]], _at[neck] - _turn[_id["spine01"]] * _rest[neck]),
-			legs, -9.0 if off_ground > 0.2 else 0.0)
+		if coat:
+			coat.wind = wind
+			coat.wet = move_toward(coat.wet, soaks, dt * (0.05 if soaks > coat.wet else 0.004))
+			var limbs := legs
+			if coat is KvCape:
+				coat.legs = legs
+				limbs = PackedVector3Array()
+				for e in ["_L", "_R"]:
+					var hand := _at[_id["wrist" + e]]
+					limbs.append_array([_at[_id["upperarm01" + e]], _at[_id["lowerarm01" + e]], hand + (hand - _at[_id["lowerarm01" + e]]).normalized() * 0.10])
+			coat.step(dt, global_transform, pelvis, chest, limbs, -9.0 if off_ground > 0.2 else 0.0)
+		if worn:
+			worn.step(dt, soaks, wind, legs, pelvis, chest)
 	if is_visible_in_tree() and DisplayServer.get_name() != "headless":
 		if _around == null:
 			_around = KvBreath.new()

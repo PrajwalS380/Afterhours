@@ -337,7 +337,7 @@ func _wears_now(id: String, kind: String) -> void:
 			feel.sound("whoosh", -4.0)
 	elif others.has(id):
 		others[id].wear = kind
-		others[id].look.put_on(KvClothes.DYE.get(kind, Color(0, 0, 0, 0)))
+		others[id].look.wear([kind])
 
 
 ## Your own numbers, 15 times a second.
@@ -484,7 +484,7 @@ func _world() -> void:
 	walker.position = WAKE
 	add_child(walker)
 	walker.ways = KvWays.of(lane.plan)
-	walker.look.put_on(Color(0, 0, 0, 0))     # you have nothing
+	KvWorn.prepare(walker.look)               # you have nothing
 	walker.air = air
 	walker.needs.coat = KvClothes.KEEPS[""]
 	walker.needs.wet = 90.0
@@ -643,7 +643,7 @@ func take_coat(from: String, _by: String) -> String:
 		var o: KvSurvivor = others[from]
 		got = o.wear
 		o.wear = ""
-		o.look.put_on(Color(0, 0, 0, 0))
+		o.look.wear([])
 		o.hands = 0.0
 		o.want = ""
 	wears.emit(from)
@@ -655,7 +655,7 @@ func take_coat(from: String, _by: String) -> String:
 func _wear(kind: String) -> void:
 	wear = kind
 	walker.needs.coat = KvClothes.KEEPS[kind]
-	walker.look.put_on(KvClothes.DYE.get(kind, Color(0, 0, 0, 0)))
+	walker.look.wear([kind])
 
 
 func _options() -> Array:
