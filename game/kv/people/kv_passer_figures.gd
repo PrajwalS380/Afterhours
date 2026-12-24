@@ -31,6 +31,11 @@ static func told() -> Dictionary:
 	return _told
 
 
+func _init() -> void:
+	add_child(people)
+	add_child(dark)
+
+
 func _ready() -> void:
 	var t := told()
 	var kinds := []
@@ -78,7 +83,6 @@ func _draw_as(node: MultiMeshInstance3D, none: PackedVector3Array, mesh: Mesh, m
 	node.material_override = m
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	add_child(node)
 
 
 func begin() -> void:
