@@ -207,7 +207,42 @@ func _house(id: String) -> void:
 		s.shape = box
 		s.position = (lo + hi) * 0.5
 		body.add_child(s)
+	for p in panes(house.told.blocks):         # and the open windows: it doesn't slip over a counter into a shop (D-1823)
+		var s := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = p.size
+		s.shape = box
+		s.position = p.get_center()
+		body.add_child(s)
 	house.add_child(body)
+
+
+## The openings of a front wall with something below them to stand behind: counters and windows, not doors.
+static func panes(blocks: Array) -> Array[AABB]:
+	var wall := blocks.filter(func(b: Array) -> bool: return b[6] == 0.0 and b[5] >= -0.35 and b[5] < 0.0 and b[4] > 0.3 and b[3] < 3.0)
+	var xs := {}
+	for b: Array in wall:
+		xs[b[1]] = true
+		xs[b[2]] = true
+	var at := xs.keys()
+	at.sort()
+	var out: Array[AABB] = []
+	for i in at.size() - 1:
+		var x: float = (at[i] + at[i + 1]) * 0.5
+		var here := wall.filter(func(b: Array) -> bool: return b[1] < x and b[2] > x)
+		var top := 0.0
+		for n in here.size():                    # how high the wall stands from the ground without a gap
+			for b: Array in here:
+				if b[3] <= top + 0.02:
+					top = maxf(top, b[4])
+		if top < 0.5 or top > 1.6:
+			continue
+		var over := 3.0
+		for b: Array in here:
+			if b[3] > top + 0.02:
+				over = minf(over, b[3])
+		out.append(AABB(Vector3(at[i], top, -0.16), Vector3(at[i + 1] - at[i], over - top, 0.06)))
+	return out
 
 
 func _process(_dt: float) -> void:
