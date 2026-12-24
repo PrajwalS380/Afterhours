@@ -157,6 +157,7 @@ void fragment() {
 	rough = mix(rough, mix(rough, rough_wet, 0.35), damp);
 	rough = mix(rough, rough_wet, film);
 	ROUGHNESS = clamp(mix(rough, 0.03, stand), 0.03, 1.0);
+	rime_on(ALBEDO, ROUGHNESS, up * (1.0 - stand), shelter, f.b, g.b, texture(grain_tex, UV * 0.19 + 0.4).b, smoothstep(0.75, 0.2, abs(place.z)) * step(place.x, 103.0));
 	METALLIC = metal * (1.0 - dirt);
 	SPECULAR = mix(0.5, 0.35, film);
 	slope *= 1.0 - 0.35 * film;             // the film fills the smallest pits
@@ -177,7 +178,7 @@ void fragment() {
 	ALPHA = max(ALPHA, 0.04 + 0.96 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0));      // from the side it's a mirror
 #endif
 #ifdef KV_WATER
-	kv_shine = max(film * up, stand);
+	kv_shine = max(film * up * (1.0 - 0.8 * rime), stand);
 	if (kv_shine > 0.01) {
 		vec3 up_view = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 		vec3 tilt = normalize((INV_VIEW_MATRIX * vec4(up_view, 0.0)).xyz + vec3(slope.x, 0.0, -slope.y) * mix(0.5, 1.0, stand));

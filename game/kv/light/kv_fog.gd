@@ -15,6 +15,7 @@ const LEFT := 2.9957                             ## −ln 0.05
 const FOOT := 4.5                                ## as in the shader
 const FALL := 8.5
 const COLOUR := Color(0.075, 0.10, 0.125)
+const LIT := Color(0.33, 0.335, 0.32)
 const NIGHT_M := 166.0                           ## the usual haze of the first night
 const FAR_HAZE := 0.00042                        ## of the far city in that haze
 
@@ -23,7 +24,7 @@ static var colour := COLOUR
 static var more := {}                                   ## what every surface has to know besides the fog: the flood's height
 static var _all: Array[WeakRef] = []
 
-var state := {"fog": NIGHT_M, "rain": 0.0, "quiet_minute": false}
+var state := {"fog": NIGHT_M, "rain": 0.0, "quiet_minute": false, "lit": 0.0}      ## lit: a night of real fog, with lamps in it that make it glow
 var smoke := 0.0                                 ## 0 to 1: more in the air than weather brings
 var air: Environment
 var far: Node
@@ -96,6 +97,7 @@ func weather(s: Dictionary) -> void:
 	var dense := clampf((LEFT / metres - 0.015) / 0.2, 0.0, 1.0)
 	var now := LEFT / metres
 	var tint := COLOUR.lerp(Color(0.165, 0.185, 0.20), dense)         # thick fog holds more of the city's light
+	tint = tint.lerp(LIT, float(state.lit))
 	if absf(now - thick) > thick * 0.004 or not tint.is_equal_approx(colour):
 		thick = now
 		colour = tint

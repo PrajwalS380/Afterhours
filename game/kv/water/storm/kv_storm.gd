@@ -26,6 +26,7 @@ var torn := 0.0                          ## s since the storm began
 var speed := 1.0
 var _wind := 2.0
 var _still := false
+var _snow := 0.0
 var _rain: KvRain
 var _wet: KvWet
 var _far: Node
@@ -91,6 +92,7 @@ func _exit_tree() -> void:
 
 func weather(s: Dictionary) -> void:
 	_still = s.get("quiet_minute", _still)
+	_snow = s.get("snow", 0.0)
 	if not _still:                           # at 3:17 the wind is gone, but what flew hangs in the air
 		_wind = s.get("wind", _wind)
 
@@ -133,10 +135,10 @@ func step(dt: float) -> void:
 		_flood.surge = Vector2(-9.0 + age * 5.2, 0.62 * strong * exp(-0.22 * maxf(age - 1.7, 0.0)))
 	_mats[1].set_shader_parameter("wind", _wind)
 	_mats[1].set_shader_parameter("torn", torn)
-	(get_child(0) as MeshInstance3D).visible = strong > 0.01
+	(get_child(0) as MeshInstance3D).visible = strong > 0.01 and _snow < 0.5      # a blizzard has no sheets of water
 	_rain.hard = strong
 	_rain.push = strong * (g - 0.35) * 7.0
-	_wet.torrent = strong
+	_wet.torrent = strong * (1.0 - _snow)
 	if _lamps:
 		_lamps.swing(clock, _wind, g)
 	for d: Dictionary in _coats:

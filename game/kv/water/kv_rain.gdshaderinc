@@ -8,6 +8,7 @@ uniform float hard : hint_range(0.0, 1.0) = 0.0;                       // the gr
 uniform float speed : hint_range(0.0, 1.0) = 1.0;                      // 0 at 3:17: drops hang in the air
 uniform float rain : hint_range(0.0, 1.0) = 1.0;
 uniform float share : hint_range(0.0, 1.0) = 1.0;                      // fewer drops on a hot phone
+uniform float snow : hint_range(0.0, 1.0) = 0.0;                       // frost nights: flakes in the place of drops
 uniform float fog_m = 200.0;
 uniform vec3 sky_light : source_color = vec3(0.03, 0.04, 0.055);
 uniform highp vec4 lamp_at[8];                                         // w: reach
