@@ -100,6 +100,7 @@ static func word(verb: String) -> String:
 		"jump": return tr_s("Jump")
 		"sit": return tr_s("Sit")
 		"pin": return tr_s("Pin")
+		"telephone": return tr_s("Answer")
 		"search": return tr_s("Search")
 		"light": return tr_s("Light")
 		"drink": return tr_s("Drink")

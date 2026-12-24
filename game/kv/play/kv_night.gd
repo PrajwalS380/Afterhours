@@ -35,6 +35,9 @@ var escape := KvEscape.new()              ## steps on the stairs, the window, th
 var fire := KvFire.new()                  ## behind the house, and Farid beside it
 var sleeper := KvSleeper.new()            ## who carries the note, at that fire
 var board := KvBoard.new()                ## your clues on real boards
+var reveal := KvReveal.new()              ## you were right: the past once more, with a face
+var ring := KvCall.new()                  ## the telephone in the stair hall
+var ticks := KvTicks.new()                ## sixty clocks to hear, one that stands
 var guide := KvGuide.new()                ## a ghost finger for who hesitates, and light at the board
 var wake := KvWake.new()                  ## the first minute, when it is asked for
 var _air: Environment
@@ -116,7 +119,7 @@ func _ready() -> void:
 	case.robbed.connect(func() -> void: chase.soon = 5.0)
 	walker.options = func() -> Array:
 		var o := case.options()
-		return o + corner.options() + fire.options() + sleeper.options() + board.options() + signs.options() if case.page == null and not case.away else o
+		return o + corner.options() + fire.options() + sleeper.options() + board.options() + ring.options() + ticks.options() + signs.options() if case.page == null and not case.away else o
 	walker.needs.coat = COAT
 	walker.air = AIR
 	walker.needs.blacked_out.connect(_faint)
@@ -154,6 +157,11 @@ func _ready() -> void:
 	past.ended.connect(func(saw: bool) -> void:
 		if saw:
 			doorway.start())
+	for k in ["room", "walker", "folk", "sound", "ground", "air", "moon", "layer"]:
+		reveal.set(k, past.get(k))
+	reveal.night = self
+	add_child(reveal)
+	case.film = reveal.play
 	doorway.night = self
 	add_child(doorway)
 	escape.night = self
@@ -164,6 +172,10 @@ func _ready() -> void:
 	add_child(sleeper)
 	board.night = self
 	add_child(board)
+	ring.night = self
+	add_child(ring)
+	ticks.night = self
+	add_child(ticks)
 	wake.night = self
 	case.layer.add_child(wake)
 	case.layer.move_child(wake, 0)           # words are read above the dark
@@ -199,13 +211,20 @@ func share() -> void:
 		escape.new_night()
 		fire.new_night()
 		sleeper.new_night()
-		board.new_night())
+		board.new_night()
+		ring.new_night()
+		ticks.new_night())
 	link.cut.connect(func() -> void: case.say.line("", tr("The line is gone. You are alone."), true, ["no_line"]))
 	link.fainted.connect(func() -> void:
 		chase.stop("stopped")
 		dark(1.0, func() -> void: pass))
 	link.came.connect(func(o: KvOther) -> void: steps.listen("player%d" % o.seat, o.look, o.limbs))
 	add_child(link)
+
+
+## The watch or the last picture shows another night just now.
+func in_past() -> bool:
+	return past.on or reveal.on
 
 
 func _in_317() -> bool:
@@ -216,12 +235,12 @@ func _in_317() -> bool:
 func _physics_process(dt: float) -> void:
 	if link and link.on:
 		minute = link.minute
-		link.visible = not past.on
+		link.visible = not in_past()
 		folk.max_near = maxi(KvFolk.MAX_NEAR - link.here().size(), 3)
 		if not had_317 and _in_317() and not moment.on:
 			chase.stop("stopped")
 			moment.start()
-	elif not moment.on and not past.on and not wake.is_on():        # that minute isn't on anybody's clock
+	elif not moment.on and not in_past() and not wake.is_on():        # that minute isn't on anybody's clock
 		var was := minute
 		minute = minf(minute + dt / 60.0 * speed * (KvCorner.FAST if corner.sitting != "" else 1.0), 40.0)
 		if not had_317 and was < THREE_17 and minute >= THREE_17:
@@ -229,7 +248,7 @@ func _physics_process(dt: float) -> void:
 			moment.start()
 	folk.minute = minute
 	lane.line.minute = minute
-	lane.line.still = moment.on or past.on
+	lane.line.still = moment.on or in_past()
 
 
 func _process(dt: float) -> void:
@@ -240,14 +259,14 @@ func _process(dt: float) -> void:
 	if absf(sound.rain - _wet) > 0.02:
 		_wet = move_toward(_wet, sound.rain, dt * (0.2 if sound.rain > _wet else 0.02))      # stone dries slowly
 		lane.dress.rain(0.75 * _wet)
-	far.visible = not past.on
-	rain.visible = not past.on
-	fog.visible = not past.on
+	far.visible = not in_past()
+	rain.visible = not in_past()
+	fog.visible = not in_past()
 	var w := {"rain": 0.7 * sound.rain, "wind": 2.0, "wind_dir": 75.0, "fog": KvFog.NIGHT_M, "quiet_minute": moment.on}
 	wet.weather(w)
 	fog.weather(w)
 	if flood:
-		flood.visible = not past.on and flood.was > KvFlood.DRY
+		flood.visible = not in_past() and flood.was > KvFlood.DRY
 		flood.weather({"wind": w.wind})
 	rain.weather(w)
 	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.8 + 0.8 * sound.rain)      # between houses little of the wind is left
@@ -286,6 +305,8 @@ func _sleep() -> void:
 			fire.new_night()
 			sleeper.new_night()
 			board.new_night()
+			ring.new_night()
+			ticks.new_night()
 		offers.director.start_night(randi())
 		var bed := corner.next_night()
 		if bed.is_empty():

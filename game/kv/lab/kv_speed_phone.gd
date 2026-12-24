@@ -28,19 +28,34 @@ func heat() -> Dictionary:
 
 
 func _battery() -> float:
+	var tenths := _told("temperature")
+	return tenths / 10.0 if tenths > 0 else -1.0
+
+
+## How full, in percent. −1: not told.
+func charge() -> int:
+	return _told("level")
+
+
+func plugged() -> bool:
+	return _told("plugged") > 0
+
+
+## A number from the system's last word about the battery.
+func _told(what: String) -> int:
 	if _activity == null:
-		return -1.0
+		return -1
 	var filter_class: Object = JavaClassWrapper.wrap("android.content.IntentFilter")
 	if filter_class == null:
-		return -1.0
+		return -1
 	var filter: Object = filter_class.call("IntentFilter", "android.intent.action.BATTERY_CHANGED")
 	if filter == null:
-		return -1.0
+		return -1
 	var intent: Variant = _activity.call("registerReceiver", null, filter)
 	if not intent is Object or intent == null:
-		return -1.0
-	var tenths: Variant = intent.call("getIntExtra", "temperature", -10)
-	return float(tenths) / 10.0 if tenths is int and tenths > 0 else -1.0
+		return -1
+	var n: Variant = intent.call("getIntExtra", what, -1)
+	return n if n is int else -1
 
 
 static func memory() -> Dictionary:

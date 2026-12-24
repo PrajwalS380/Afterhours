@@ -16,14 +16,15 @@
 *Size:* S is up to half a day of agent work, M about a day, L two to three. These are guesses until the first five are done.
 
 ## Order
-1. **K-01** Speed test on a real phone, **K-03** Reading marks
+1. **K-01** Speed test on a real phone, **K-03** Reading marks, **K-28** Faster map check
 2. **K-02** Our own stored light, **K-04** Grey lane, **K-05** First 9 surfaces, **K-06** House maker: plot to roof, **K-14** Falling rain and dry places
 3. **K-07** House maker: services, layers, **K-08** Other 28 surfaces, **K-15** Wet ground, puddles, drain, **K-17** Fog and distance, **K-19** Far city
 4. **K-09** House maker: person, changes, wear, **K-10** Things: first 120, **K-11** Three versions and blocks, **K-21** Flood, **K-23** First machines
 5. **K-12** The fourteen houses, **K-13** Your room, 3-A
 6. **K-16** Lamps, **K-18** Roofs and godown, **K-20** Back court, stall, clocks
-7. **K-22** 3:17, **K-24** Heat and long run
+7. **K-22** 3:17, **K-24** Heat and long run, **K-27** Life behind windows
 8. **K-25** Blind pictures
+9. **K-26** Passers-by
 
 K-01 and K-04 come first in any case: the first tells us what a phone can carry, the second whether the place is fun with nothing beautiful in it. **If the grey lane isn't fun, we change it.** K-05, K-06 and K-07 make tools and surfaces that fit any lane, so they may run at the same time. The fourteen real houses (K-12) wait until the Lead has signed the grey lane.
 
@@ -251,6 +252,33 @@ K-01 and K-04 come first in any case: the first tells us what a phone can carry,
 | Make | 12 places, our picture and the older one, without names |
 | Test | Ten people choose |
 | Done when | The Lead and the owner see the result, also if we lose |
+
+### K-26. Passers-by
+| Part | Order |
+|---|---|
+| Size, needs | L. After K-16, K-25 |
+| Read | 25, 44, 47 |
+| Make | 12 to 15 strangers in the lane who aren't part of any case: under umbrellas, with sacks, with a cart, in pairs, waiting in a doorway for the rain to ease. One cheap figure for all from 8 m on (walk, stand, carry, sit), stored in a picture and drawn together, with at least 12 different outlines and clothes of our own colours. Closer than 8 m the Lead's KvBody takes over. They come from tram street, the harbour steps and doors, never out of nothing. They step aside for you, look up at thunder, and stand at 3:17. File `game/kv/people/kv_passers.gd`, switched by `lane.passers`. Never children alone, nobody begging as decoration |
+| Test | At most 3 draws and 0.4 ms on Middle for all of them. Nobody appears or goes within 25 m of the eye or in sight. No twins within one picture. Nobody walks through a wall, a person, the tram or the fire. The case's four are never hidden behind them for more than 2 s. Seed gives the same night |
+| Done when | The crowd pair of K-25 again, with ten people who don't know which is ours. A 60 s film at minute 8 and at 3:17 |
+
+### K-27. Life behind windows
+| Part | Order |
+|---|---|
+| Size, needs | M. After K-16 |
+| Read | 13, 25, 47 |
+| Make | In 20 windows of the lane somebody lives: a shadow that crosses, a hand that draws a curtain, a pan on a flame, a radio's glow, a lamp that goes out at its own minute. Each window has its own evening of 40 minutes. When you look in for longer than 4 s, one of them looks back and shuts the curtain. Seen from the lane only, flat behind the glass |
+| Test | At most 2 draws for all. 0 when no window is near. Nothing in a window ever contradicts who is standing in the lane. All stand still at 3:17 |
+| Done when | A 40 s film of one front, sped up 20 times, and one window that looks back |
+
+### K-28. Faster map check
+| Part | Order |
+|---|---|
+| Size, needs | S. After none |
+| Read | none |
+| Make | The old harbour's draw check takes 8.5 minutes of every phone build. Bring it under 3 without measuring less: the same places, the same limits |
+| Test | The same numbers as before for every place, twice in a row |
+| Done when | Time before and after from two real builds |
 
 ## The 120 things of K-10
 | Group | Ten things |
