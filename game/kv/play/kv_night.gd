@@ -34,6 +34,7 @@ var doorway := KvDoorway.new()            ## somebody at your door, once a night
 var escape := KvEscape.new()              ## steps on the stairs, the window, the ledge
 var fire := KvFire.new()                  ## behind the house, and Farid beside it
 var sleeper := KvSleeper.new()            ## who carries the note, at that fire
+var board := KvBoard.new()                ## your clues on real boards
 var guide := KvGuide.new()                ## a ghost finger for who hesitates, and light at the board
 var wake := KvWake.new()                  ## the first minute, when it is asked for
 var _air: Environment
@@ -115,7 +116,7 @@ func _ready() -> void:
 	case.robbed.connect(func() -> void: chase.soon = 5.0)
 	walker.options = func() -> Array:
 		var o := case.options()
-		return o + corner.options() + fire.options() + sleeper.options() + signs.options() if case.page == null and not case.away else o
+		return o + corner.options() + fire.options() + sleeper.options() + board.options() + signs.options() if case.page == null and not case.away else o
 	walker.needs.coat = COAT
 	walker.air = AIR
 	walker.needs.blacked_out.connect(_faint)
@@ -161,6 +162,8 @@ func _ready() -> void:
 	add_child(fire)
 	sleeper.night = self
 	add_child(sleeper)
+	board.night = self
+	add_child(board)
 	wake.night = self
 	case.layer.add_child(wake)
 	case.layer.move_child(wake, 0)           # words are read above the dark
@@ -195,7 +198,8 @@ func share() -> void:
 		doorway.new_night()
 		escape.new_night()
 		fire.new_night()
-		sleeper.new_night())
+		sleeper.new_night()
+		board.new_night())
 	link.cut.connect(func() -> void: case.say.line("", tr("The line is gone. You are alone."), true, ["no_line"]))
 	link.fainted.connect(func() -> void:
 		chase.stop("stopped")
@@ -281,6 +285,7 @@ func _sleep() -> void:
 			escape.new_night()
 			fire.new_night()
 			sleeper.new_night()
+			board.new_night()
 		offers.director.start_night(randi())
 		var bed := corner.next_night()
 		if bed.is_empty():

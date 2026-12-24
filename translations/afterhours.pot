@@ -5843,6 +5843,10 @@ msgstr ""
 msgid "Picked a street name"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Pin"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Pin note"
 msgstr ""
@@ -8945,6 +8949,10 @@ msgstr ""
 
 #: game/modes/prison/prison_day.gd
 msgid "What wins an appeal?"
+msgstr ""
+
+#: game/kv/play/kv_board.gd
+msgid "What you know. Not what you think."
 msgstr ""
 
 #: game/ui/social/events_screen.gd
