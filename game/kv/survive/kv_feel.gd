@@ -13,7 +13,9 @@ var lids := 0.0                          ## 0 open … 1 shut
 var _frost := ColorRect.new()
 var _m := ShaderMaterial.new()
 var _beat := AudioStreamPlayer.new()
-var _thud := AudioStreamPlayer.new()
+var _thud: AudioStreamPlayer
+var _hands: Array[AudioStreamPlayer] = []
+var _next := 0
 var _t := 0.0
 var _beat_in := 0.0
 var _pulse := 0.0
@@ -24,7 +26,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	if _bank.is_empty():
-		_bank = {"beat": make_beat(), "thud": make_thud(), "whoosh": make_whoosh()}
+		_bank = {"beat": make_beat(), "thud": make_thud(), "whoosh": make_whoosh(), "wood": make_wood(), "crack": make_crack()}
 	_m.shader = preload("res://game/kv/survive/kv_feel.gdshader")
 	_frost.material = _m
 	_frost.mouse_filter = MOUSE_FILTER_IGNORE
@@ -32,7 +34,9 @@ func _ready() -> void:
 	add_child(_frost)
 	_beat.stream = _bank.beat
 	add_child(_beat)
-	add_child(_thud)
+	for i in 4:
+		_hands.append(AudioStreamPlayer.new())
+		add_child(_hands[i])
 
 
 func hit(from_side: Vector2, much := 0.6) -> void:
@@ -43,6 +47,8 @@ func hit(from_side: Vector2, much := 0.6) -> void:
 
 
 func sound(what: String, db := 0.0) -> void:
+	_thud = _hands[_next]                    # several at once: the stick and the body it hits
+	_next = (_next + 1) % _hands.size()
 	_thud.stream = _bank[what]
 	_thud.volume_db = db
 	_thud.pitch_scale = randf_range(0.9, 1.1)
@@ -85,6 +91,32 @@ static func make_thud() -> AudioStreamWAV:
 		var s := i / float(RATE)
 		low[0] = lerpf(low[0], rng.randf_range(-1, 1), 0.22)
 		return 0.9 * sin(TAU * (118.0 - 160.0 * s) * s) * exp(-22.0 * s) + 1.3 * low[0] * exp(-34.0 * s))
+
+
+## A cane on a body or on another cane: short, hollow, with its own note.
+static func make_wood() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	return KvShelters._wav(int(RATE * 0.22), func(i: int) -> float:
+		var s := i / float(RATE)
+		var out := rng.randf_range(-0.8, 0.8) * exp(-420.0 * s)
+		for m: Array in [[640.0, 46.0, 0.55], [1490.0, 70.0, 0.35], [2710.0, 110.0, 0.20], [318.0, 38.0, 0.30]]:
+			out += m[2] * sin(TAU * m[0] * s) * exp(-m[1] * s)
+		return 0.75 * out)
+
+
+## It breaks: many small cracks in 60 ms, then splinters.
+static func make_crack() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var last := [0.0, 0.0]
+	return KvShelters._wav(int(RATE * 0.4), func(i: int) -> float:
+		var s := i / float(RATE)
+		if rng.randf() < (0.012 if s < 0.06 else 0.0012 * exp(-9.0 * s)):
+			last[0] = rng.randf_range(0.4, 1.0) * exp(-5.0 * s)
+		last[0] *= 0.985
+		last[1] = lerpf(last[1], rng.randf_range(-1, 1), 0.7)
+		return clampf(1.2 * last[0] * last[1] + 0.5 * sin(TAU * 410.0 * s) * exp(-60.0 * s), -1, 1))
 
 
 static func make_whoosh() -> AudioStreamWAV:

@@ -38,6 +38,7 @@ var shelters := KvShelters.new()
 var clothes := KvClothes.new()
 var hall := KvLastHall.new()
 var fists := KvFists.new()
+var arms := KvArms.new()
 var opening: KvOpening
 var others := {}                         ## id → KvSurvivor
 var air := {"temperature": 12.0, "wind": 2.0, "rain": 0.5}
@@ -153,6 +154,10 @@ func _world() -> void:
 	clothes.plan = lane.plan
 	clothes.seed_ = seed_
 	clothes.people = int(KvSurvive.of_level(level).people)
+	arms.people = clothes.people
+	arms.seed_ = seed_
+	arms.plan = lane.plan
+	add_child(arms)
 	add_child(clothes)
 	hall.plan = lane.plan
 	hall.rules = rules
@@ -171,6 +176,7 @@ func _world() -> void:
 	fists.look = walker.look
 	fists.others = _targets
 	fists.landed.connect(_hit.bind("me"))
+	fists.broke.connect(_broke.bind("me"))
 	fists.swung.connect(func(_h: bool) -> void: feel.sound("whoosh", -8.0))
 	_thunder.bus = KvSound.WORLD
 	_thunder.stream = KvEdge.make_thunder()
@@ -203,6 +209,7 @@ func _somebody(i: int) -> void:
 	s.fists.look = s.look
 	s.fists.others = _targets
 	s.fists.landed.connect(_hit.bind(s.id))
+	s.fists.broke.connect(_broke.bind(s.id))
 	steps.listen(s.id, s.look, s.limbs)
 
 
@@ -272,18 +279,19 @@ func _options() -> Array:
 	if _awake < LYING_S or p.state != "up" or _hand_s > 0.0:
 		return []
 	var out := clothes.options(wear)
+	out.append_array(arms.options(fists.arm))
 	var me := walker.body.global_position
 	for id: String in others:
 		var o: KvSurvivor = others[id]
 		var q: KvSurvive.Person = rules.people[id]
 		var gap := o.at().distance_to(me)
-		if gap > 2.6 or q.state in ["out", "in"]:
+		if gap > 2.6 + fists.more() or q.state in ["out", "in"]:
 			continue
 		var chest := o.at() + Vector3.UP
 		if (q.state == "down" or o.hands > 0.0) and KvClothes.better(o.wear, wear):
 			out.append({"id": "strip/" + id, "at": chest, "verb": "coat", "reach": 1.9, "hold": 0.8, "first": 2})
 		elif q.state == "up" and o.hands <= 0.0 and not still():      # nobody can be hurt while time stands
-			out.append({"id": "hit/" + id, "at": chest, "verb": "fight", "reach": 2.3, "hold": 0.34, "tap": true, "flick": true, "first": 2 if o.foe == "me" and o.angry_s > 0.0 else 0})
+			out.append({"id": "hit/" + id, "at": chest, "verb": "fight" if fists.arm == "" else "stick", "reach": 2.3 + fists.more(), "hold": 0.34, "tap": true, "flick": true, "first": 2 if o.foe == "me" and o.angry_s > 0.0 else 0})
 	return out
 
 
@@ -294,6 +302,11 @@ func _done(o: Dictionary) -> void:
 		_hand_s = 0.7
 		feel.sound("whoosh", -4.0)
 		Haptics.buzz(40, 0.5)
+	elif id.begins_with("arm/"):
+		pick_up(o.piece, "me")
+		_hand_s = 0.4
+		feel.sound("wood", -12.0)
+		Haptics.buzz(40, 0.4)
 	elif id.begins_with("strip/"):
 		_wear(take_coat(id.get_slice("/", 1), "me"))
 		_hand_s = 0.7
@@ -303,6 +316,30 @@ func _done(o: Dictionary) -> void:
 		_foe = id.get_slice("/", 1)
 		_foe_s = 4.0
 		fists.blow(not o.get("quick", false))
+
+
+## Takes a thing up; what was in the hand before stays there.
+func pick_up(d: Dictionary, who: String) -> void:
+	let_fall(who)
+	fists_of(who).hold(arms.take(d, who))
+
+
+func let_fall(who: String) -> void:
+	var f := fists_of(who)
+	if f.arm == "":
+		return
+	var at := where(who)
+	arms.drop(f.arm, at + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4)), at.y)
+	f.hold("")
+
+
+func _broke(kind: String, who: String) -> void:
+	var look: KvBody = walker.look if who == "me" else others[who].look
+	if look.held:
+		arms.snap_(kind, look.held.global_transform, Vector3(sin(look.global_rotation.y), 0, cos(look.global_rotation.y)))
+	feel.sound("crack", -clampf(where(who).distance_to(walker.eye.global_position) * 1.6 - 4.0, 0.0, 30.0))
+	if who == "me":
+		Haptics.buzz(90, 0.9)
 
 
 func fists_of(who: String) -> KvFists:
@@ -381,7 +418,7 @@ func _hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String) -> vo
 			Haptics.buzz(20, 0.3)
 		return
 	if f.guard:
-		hurt *= KvFists.GUARDED
+		hurt *= KvFists.GUARDED * (0.45 if f.arm != "" else 1.6 if fists_of(by).arm != "" else 1.0)      # wood stops wood; bare arms don't much
 		way *= 0.45
 	elif heavy:
 		f.stop()
@@ -394,6 +431,12 @@ func _hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String) -> vo
 	elif who == "me":
 		_foe_s = 4.0
 	rules.hurt(who, hurt)
+	var with := fists_of(by)
+	if with.arm != "" or f.guard and f.arm != "":
+		feel.sound("wood", -clampf(where(who).distance_to(walker.eye.global_position) * 1.6, 0.0, 30.0))
+	if f.guard:
+		f.wear_out()
+	with.wear_out.call_deferred()
 	for id: String in others:                 # whoever is near looks
 		if id != who and id != by and others[id].at().distance_to(where(who)) < 10.0:
 			others[id].gaze = head_of(who)
@@ -421,6 +464,7 @@ func _went_down(who: String) -> void:
 
 
 func _went_out(who: String) -> void:
+	let_fall(who)
 	var look: KvBody = walker.look if who == "me" else others[who].look
 	var v: Vector3 = (walker.body if who == "me" else others[who].body).velocity
 	look.fall_way = Vector3(signf(v.x) if absf(v.x) > 0.2 else 1.0, 0, 0)      # along the lane: there is room

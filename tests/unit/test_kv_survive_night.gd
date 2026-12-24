@@ -257,3 +257,44 @@ func test_the_last_ones_sit_round_the_fire() -> void:
 	assert_true(n.walker.body.global_position.distance_to(n.hall.fire_at()) < 2.0, "you too")
 	assert_near(n.walker.look.sit, 1.0, 0.01)
 	await _end(n)
+
+
+## A stick reaches further than a fist, is slower, stops more, and breaks one day. It stands in a house, never on the road.
+func test_a_thing_in_the_hand() -> void:
+	var n := _night()
+	await _s(3.3)
+	assert_eq(n.arms.lies.size(), ceili(12 * KvArms.FOR_EACH))
+	for d: Dictionary in n.arms.lies:
+		assert_true(absf(d.at.z) > KvLanePlan.HALF, "in a house: %s" % d.at)
+		assert_true(d.at.y - n.lane.plan.level(d.at.x, d.at.z) > 0.2, "it leans")
+	var stick: Dictionary = n.arms.lies[0]
+	n._done({"id": stick.id, "at": stick.at, "piece": stick})
+	assert_eq(n.fists.arm, "bamboo")
+	assert_true(n.walker.look.held != null and not stick.free)
+	n.fists.left = 2
+	var o: KvSurvivor = n.others.p0
+	o._think_in = 99.0
+	n.rules.t = 55.0
+	n.walker.place(Vector3(45, n.lane.plan.level(45, 0) + 0.05, 0), 0.0)
+	var put := func() -> void:
+		o.place(n.walker.body.global_position + Vector3(0, 0, 1.75), PI)
+		o.trail = []
+		n._foe = "p0"
+		n._foe_s = 4.0
+	put.call()
+	await _s(0.5)
+	put.call()
+	assert_true(n.fists.blow(false))
+	await _s(0.8)
+	var after: float = n.rules.people.p0.life
+	assert_near(after, 100.0 - KvArms.KINDS.bamboo.quick.hurt, 1.0, "from 1.75 m, where no fist gets")
+	assert_eq(n.fists.left, 1)
+	put.call()
+	o.fists.guard = true
+	o._guard_s = 9.0
+	n.fists.blow(false)
+	await _s(0.8)
+	assert_true(after - n.rules.people.p0.life < 7.0, "bare arms stop some of it")
+	assert_eq(n.fists.arm, "", "and now it's broken")
+	assert_true(n.walker.look.held == null)
+	await _end(n)

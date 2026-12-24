@@ -5468,6 +5468,9 @@ msgstr ""
 msgid "Step off now!"
 msgstr ""
 
+msgid "Stick"
+msgstr "लाठी"
+
 msgid "Still 3:17. Always 3:17."
 msgstr ""
 

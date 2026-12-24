@@ -29,6 +29,7 @@ var _rng := RandomNumberGenerator.new()
 var _place := Vector2.INF
 var _came := 0.0
 var _crumbs: Array[Vector3] = []         ## the way they came into this house, from the lane on
+var _no_arm := false                     ## couldn't get at one: leaves it
 var foe_near := ""                       ## the one before the fists
 var _around := 0.0
 var _step_in := 0.0
@@ -89,6 +90,7 @@ func _physics_process(dt: float) -> void:
 func _decide(p: KvSurvive.Person) -> void:
 	var rules: KvSurvive = night.rules
 	if lost:                                 # stuck: something else first
+		_no_arm = _no_arm or want == "arm"
 		lost = false
 		_let_go()
 		want = ""
@@ -150,6 +152,22 @@ func _decide(p: KvSurvive.Person) -> void:
 					_go_for(who)
 			return
 		want = ""
+	if want == "arm":
+		if goal.free and at().distance_to(goal.at) < 1.9:
+			night.pick_up(goal, id)
+			want = ""
+		elif not goal.free or _arrived():
+			want = ""
+		else:
+			return
+	if fists.arm == "" and kind != "helper" and want != "person" and not _no_arm:      # a stick nearby is worth a few steps
+		var yours: Dictionary = night.arms.nearest(night.where("me")) if night.rules.t < YOURS_S and night.fists.arm == "" else {}
+		for d: Dictionary in night.arms.lies:
+			if d.free and d.for == "" and d.get("id") != yours.get("id") and d.at.distance_to(at()) < 14.0:
+				_let_go()
+				d.for = id
+				_go("arm", d, Vector2(d.at.x, -d.at.z))
+				return
 	if want == "" or want == "away" and _arrived() or want == "person" and not _alive(str(goal)):
 		var to := _best_shelter(rules)
 		if to != "":
@@ -233,7 +251,7 @@ func _alive(who: String) -> bool:
 
 
 func _let_go() -> void:
-	if want == "coat" and goal != null and goal.for == id:
+	if want in ["coat", "arm"] and goal != null and goal.for == id:
 		goal.for = ""
 	goal = null
 
@@ -310,7 +328,7 @@ func _fight() -> void:
 	if gap > maxf(SEES, 50.0 - 2.0 * _came) or _came > 25.0 or absf(p.y - at().y) > 2.0:
 		want = ""
 		return
-	if gap < 2.6:
+	if gap < 2.6 + fists.more():
 		foe_near = who
 		if night.gave_up(who):               # hands up: only the coat
 			var got: String = night.take_coat(who, id)
@@ -339,11 +357,11 @@ func _box(who: String, gap: float) -> void:
 		_step_in = _rng.randf_range(0.5, 1.2)
 		_around = _rng.randf_range(-0.75, 0.75)
 	var mine: bool = night.my_turn(id, who)
-	var want_m := 1.35 if mine else 2.2
+	var want_m := 1.35 + fists.more() if mine else 2.2
 	nudge = Vector2(_around, clampf((gap - want_m) * 1.6, -0.8, 1.0)).limit_length(1.0)
 	var f: KvFists = night.fists_of(who)
 	var keen := sharp(night.level) if who == "me" else 1.0
-	if f.blows != _saw and f.winding() and gap < KvFists.STEP_IN:      # that's a heavy one coming
+	if f.blows != _saw and f.winding() and gap < KvFists.STEP_IN + f.more():      # that's a heavy one coming
 		_saw = f.blows
 		var luck := _rng.randf() / maxf(keen, 0.01)
 		if luck < SKILL[kind][0]:
@@ -351,7 +369,7 @@ func _box(who: String, gap: float) -> void:
 		elif luck < SKILL[kind][1]:
 			fists.guard = true
 			_guard_s = 0.7
-	elif f.blows != _saw and f.coming() and gap < KvFists.STEP_IN:      # quick ones, one after another: the good ones see the beat
+	elif f.blows != _saw and f.coming() and gap < KvFists.STEP_IN + f.more():      # quick ones, one after another: the good ones see the beat
 		_saw = f.blows
 		if _rng.randf() < 0.5 * (keen - 0.3):
 			fists.guard = true
@@ -360,7 +378,7 @@ func _box(who: String, gap: float) -> void:
 	_guard_s -= dt
 	if _guard_s <= 0.0:
 		fists.guard = false
-	if mine and _blow_in <= 0.0 and gap < 1.75 and fists.ready_() and not fists.guard:
+	if mine and _blow_in <= 0.0 and gap < 1.75 + fists.more() and fists.ready_() and not fists.guard:
 		var open: bool = f.open_s > 0.0
 		fists.blow((open and _rng.randf() < keen) or _rng.randf() < 0.24 * keen)
 		_blow_in = _rng.randf_range(0.55, 1.5) / (float(SKILL[kind][2]) * lerpf(0.35, 1.0, keen))

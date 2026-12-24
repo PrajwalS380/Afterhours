@@ -17,6 +17,7 @@ const GUARDED := 0.22                    ## of a blow on held-up arms
 
 signal landed(who: String, hurt: float, way: Vector3, heavy: bool)
 signal swung(heavy: bool)
+signal broke(kind: String)
 
 var owner := ""
 var look: KvBody
@@ -25,12 +26,40 @@ var guard := false                       ## the arms are up
 var slip_s := 0.0                        ## slipping aside just now: nothing hits
 var open_s := 0.0                        ## hit the air: open
 var blows := 0
+var arm := ""                            ## what the hand holds (KvArms), "" = bare
+var left := 0                            ## blows it still stands
+var _heavy := false
 var _now := {}
 var _t := 0.0
 var _hand := 1
 var _done := true
 var _side := 0.0
+var _dir := Vector3.ZERO
 var _up := 0.0
+
+
+## Takes a thing in the hand, or lets it go with "".
+func hold(kind: String, stands := -1) -> void:
+	stop()
+	arm = kind
+	left = 0 if kind == "" else int(KvArms.KINDS[kind].holds) if stands < 0 else stands
+	look.hold(kind)
+
+
+## m further than with bare hands.
+func more() -> float:
+	return 0.0 if arm == "" else float(KvArms.KINDS[arm].more)
+
+
+## It hit something. In the end it breaks.
+func wear_out() -> void:
+	if arm == "":
+		return
+	left -= 1
+	if left <= 0:
+		var was := arm
+		broke.emit(was)
+		hold("")
 
 
 func ready_() -> bool:
@@ -39,7 +68,7 @@ func ready_() -> bool:
 
 ## A heavy one is on its way and hasn't arrived.
 func winding() -> bool:
-	return _now == HEAVY and not _done
+	return _heavy and not _now.is_empty() and not _done
 
 
 ## Any blow that hasn't arrived.
@@ -51,10 +80,11 @@ func blow(heavy := false) -> bool:
 	if not ready_():
 		return false
 	guard = false
-	_now = HEAVY if heavy else QUICK
+	_heavy = heavy
+	_now = (HEAVY if heavy else QUICK) if arm == "" else KvArms.KINDS[arm]["heavy" if heavy else "quick"]
 	_t = 0.0
 	_done = false
-	_hand = 1 if heavy else 1 - _hand
+	_hand = 1 if heavy else 1 - _hand      # with a thing in the hand: from the right, then back from the left
 	blows += 1
 	swung.emit(heavy)
 	return true
@@ -63,9 +93,9 @@ func blow(heavy := false) -> bool:
 ## How fast the feet go so that the hand gets there. ZERO: near enough, or nobody there.
 func step_in(at: Vector3, foe: Vector3) -> Vector3:
 	var to := (foe - at) * Vector3(1, 0, 1)
-	if _now.is_empty() or to.length() <= CLOSE or to.length() > STEP_IN:
+	if _now.is_empty() or to.length() <= CLOSE + more() or to.length() > STEP_IN + more():
 		return Vector3.ZERO
-	return to.normalized() * minf((to.length() - CLOSE) / float(_now.wind) * 1.15, 3.4)
+	return to.normalized() * minf((to.length() - CLOSE - more()) / float(_now.wind) * 1.15, 3.4)
 
 
 ## `side`: +1 to the right of the one who slips, −1 left.
@@ -91,6 +121,56 @@ func stop() -> void:
 	look.twist = 0.0
 
 
+## Between two blows: up before the chest and ready. Guarding: across, before the face. No fight: carried.
+func _hold_it(dt: float, at: Vector3, way: Vector3) -> void:
+	var left_ := Vector3(way.z, 0, -way.x)
+	if look.fight < 0.3 and _now.is_empty():
+		look.held_way = Vector3.ZERO
+		look.reach_k = [0.0, 0.0]
+		return
+	if _now.is_empty():
+		var ready__ := (way * 0.55 + Vector3.UP * 0.95 + left_ * 0.30).normalized().slerp((left_ + Vector3.UP * 0.25).normalized(), _up)
+		_dir = _dir.slerp(ready__, 1.0 - exp(-12.0 * dt)).normalized() if _dir != Vector3.ZERO else ready__
+		look.reach[1] = at + Vector3.UP * lerpf(1.12, 1.46, _up) + way * 0.36 - left_ * lerpf(0.10, 0.24, _up)
+		look.reach_k[1] = look.fight
+		look.held_way = _dir
+	_other_hand()
+
+
+## The left hand holds a long one too, nearer to its end.
+func _other_hand() -> void:
+	var two: float = KvArms.KINDS[arm].two
+	look.other_hand = lerpf(-two, 0.62, _up)
+
+
+## One blow with a thing. A quick one comes from the side, the next one back the same way; a heavy one from over the head.
+func _swing(at: Vector3, way: Vector3, foe: Vector3, k: float) -> void:
+	var left_ := Vector3(way.z, 0, -way.x)
+	var from := -1.0 if _hand == 1 else 1.0      # the side it comes from: −1 the right
+	var pull := smoothstep(0.0, 0.55, k)
+	var hit := pow(clampf(inverse_lerp(0.55, 1.0, k), 0.0, 1.0), 1.7)
+	var after := smoothstep(0.0, 0.45, (_t - _now.wind) / float(_now.back))
+	var home := smoothstep(0.45, 1.0, (_t - _now.wind) / float(_now.back))
+	var high := foe.y - at.y - 1.62 if foe.is_finite() else 0.0
+	var hand: Vector3
+	if _heavy:
+		var up := lerpf(lerpf(1.05, 2.45, pull), 0.32 + high * 0.4, hit) - 0.75 * after      # rad above straight ahead
+		_dir = (way * cos(up) + Vector3.UP * sin(up) - left_ * 0.12 * (1.0 - hit)).normalized()
+		hand = Vector3.UP * (lerpf(lerpf(1.15, 1.72, pull), 1.32, hit) - 0.34 * after) + way * lerpf(lerpf(0.34, 0.10, pull), 0.56, hit) - left_ * 0.08
+	else:
+		var round_ := lerpf(lerpf(0.5, 2.25, pull), 0.06, hit) - 1.05 * after                  # rad to the side it comes from
+		var up := lerpf(lerpf(0.95, 0.70, pull), 0.24 + high * 0.4, hit) - 0.30 * after
+		_dir = (way * cos(round_) + left_ * from * sin(round_)).normalized() * cos(up) + Vector3.UP * sin(up)
+		hand = Vector3.UP * lerpf(1.18, 1.30, hit) + way * lerpf(lerpf(0.34, 0.20, pull), 0.52, hit) + left_ * (from * 0.22 * sin(round_) - 0.06)
+	if float(KvArms.KINDS[arm].two) > 0.0:
+		hand += way * 0.10 * hit                 # both arms go forward, or the lower end is in the belly
+	look.reach[1] = (at + hand).lerp(at + Vector3.UP * 1.12 + way * 0.36 - left_ * 0.10, home)
+	look.held_way = _dir
+	look.reach_k[1] = 1.0
+	_other_hand()
+	look.other_hand = lerpf(look.other_hand, -0.17, hit * (1.0 - home))
+
+
 ## `facing`: where the chest points. `foe`: the head of the one you fight, INF = nobody.
 func step(dt: float, at: Vector3, facing: float, foe := Vector3.INF) -> void:
 	slip_s = maxf(slip_s - dt, 0.0)
@@ -98,29 +178,34 @@ func step(dt: float, at: Vector3, facing: float, foe := Vector3.INF) -> void:
 	_up = move_toward(_up, 1.0 if guard else 0.0, dt * 9.0)
 	look.guard = _up
 	look.dip = move_toward(look.dip, _side if slip_s > 0.08 else 0.0, dt * 9.0)
+	var way := Vector3(sin(facing), 0, cos(facing))
+	if arm != "":
+		_hold_it(dt, at, way)
 	if _now.is_empty():
 		look.twist = move_toward(look.twist, 0.0, dt * 4.0)
 		return
 	_t += dt
-	var way := Vector3(sin(facing), 0, cos(facing))
 	var side := Vector3(cos(facing), 0, -sin(facing)) * (0.10 if _hand == 0 else -0.10)
 	var k := _t / float(_now.wind)
-	var heavy := _now == HEAVY
+	var heavy := _heavy
 	var out := smoothstep(0.45, 1.0, k) if k < 1.0 else 1.0 - smoothstep(0.15, 0.95, (_t - _now.wind) / float(_now.back))
 	var pull := smoothstep(0.0, 0.4, k) * (1.0 - smoothstep(0.45, 0.85, k))
+	if arm != "":
+		_swing(at, way, foe, k)
 	var goal := at + Vector3.UP * 1.47 + way * 0.72
 	if foe.is_finite() and ((foe - at) * Vector3(1, 0, 1)).length() < 1.5:
 		goal = foe + Vector3(0, -0.02, 0) - way * 0.13
 	var rest := at + Vector3.UP * (1.40 - (0.22 if heavy else 0.04) * pull) + side * (1.0 + 1.6 * pull) + way * (0.26 - (0.34 if heavy else 0.10) * pull)
-	look.reach[_hand] = rest.lerp(goal, out) + side * (2.2 * sin(PI * out) if heavy else 0.0)      # a heavy one comes round
-	look.reach_k[_hand] = 1.0 if k < 1.0 else clampf((_now.wind + _now.back - _t) / 0.10, 0.0, 1.0)
-	look.reach_k[1 - _hand] = 0.0
+	if arm == "":
+		look.reach[_hand] = rest.lerp(goal, out) + side * (2.2 * sin(PI * out) if heavy else 0.0)      # a heavy one comes round
+		look.reach_k[_hand] = 1.0 if k < 1.0 else clampf((_now.wind + _now.back - _t) / 0.10, 0.0, 1.0)
+		look.reach_k[1 - _hand] = 0.0
 	look.grip = 1.0
 	look.twist = float(_now.turn) * (out - 0.75 * pull) * (1.0 if _hand == 1 else -1.0)
 	if not _done and k >= 1.0:
 		_done = true
 		var best := ""
-		var near := REACH
+		var near := REACH + more()
 		for o: Array in others.call():
 			if o[0] == owner:
 				continue

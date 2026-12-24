@@ -7287,6 +7287,10 @@ msgstr ""
 msgid "Step off now!"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Stick"
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Still 3:17. Always 3:17."
 msgstr ""
