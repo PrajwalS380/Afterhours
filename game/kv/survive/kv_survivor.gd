@@ -1,0 +1,385 @@
+class_name KvSurvivor
+extends KvRunner
+## Somebody else who wants to live (chapter 58, S-06). Same body, same cold, same rules as you. They know only what they
+## can see or hear: a coat in a lit room, a roof that cracks, the bell. Five kinds: careful, greedy, helper, hunter, chaos.
+
+const KINDS := ["careful", "greedy", "helper", "hunter", "chaos", "careful", "greedy", "helper", "careful", "chaos", "hunter"]
+const BODIES := ["p_tara", "p_ishan", "sohan", "p_dev", "meera", "gopi", "p_zoya", "farid", "rukmini", "javed", "sen"]
+const SEES := 24.0
+const SKILL := {"careful": [0.10, 0.45, 0.8], "greedy": [0.15, 0.30, 1.0], "helper": [0.15, 0.40, 0.9], "hunter": [0.35, 0.60, 1.3], "chaos": [0.20, 0.25, 1.4]}      ## slips, guards (together), how busy the fists are
+const PEACE_S := 50.0                    ## s at the beginning in which nobody has the strength to rob
+const YOURS_S := 45.0                    ## s the coat nearest to you is left alone
+static var far_m := 40.0                  ## m from the eye: no picture of them, only their way
+
+var id := ""
+var kind := "careful"
+var night: Node                          ## KvSurviveNight
+var needs := KvNeeds.new()
+var wear := ""
+var want := ""                           ## what they're after: coat, shelter, person, hall, away, ""
+var goal: Variant = null                 ## coat dictionary, shelter id or person id
+var hands := 0.0                         ## s they keep their hands up
+var foe := ""
+var angry_s := 0.0
+var fists: KvFists
+var _think_in := 0.0
+var _needs_in := 0.0
+var _hold := 0.0                         ## s they're busy with their hands
+var _rng := RandomNumberGenerator.new()
+var _place := Vector2.INF
+var _came := 0.0
+var _crumbs: Array[Vector3] = []         ## the way they came into this house, from the lane on
+var foe_near := ""                       ## the one before the fists
+var _around := 0.0
+var _step_in := 0.0
+var _blow_in := 0.4
+var _guard_s := 0.0
+var _saw := 0
+var _rest_s := 0.0                       ## s they have been sitting safe
+
+
+func begin(i: int, seed_: int, at_: Vector3) -> void:
+	_rng.seed = hash([seed_, i])
+	kind = KINDS[i % KINDS.size()]
+	_think_in = _rng.randf_range(4.0, 20.0)      # they lie on the stones as you do, some longer
+	place(at_, _rng.randf_range(-PI, PI))
+	look.put_on(Color(0, 0, 0, 0))
+	needs.wet = 80.0
+	needs.warmth = _rng.randf_range(65, 85)
+
+
+func person() -> KvSurvive.Person:
+	return night.rules.people.get(id)
+
+
+func at2() -> Vector2:
+	return Vector2(at().x, -at().z)
+
+
+func _physics_process(dt: float) -> void:
+	var p := person()
+	if p == null:
+		return
+	hurry = p.state == "up" and _hold <= 0.0 and hands <= 0.0 and not night.still()
+	super(dt)
+	if night.still():
+		return
+	_hold = maxf(_hold - dt, 0.0)
+	hands = maxf(hands - dt, 0.0)
+	angry_s = maxf(angry_s - dt, 0.0)
+	_needs_in -= dt
+	if _needs_in <= 0.0:
+		_needs_in = 0.5
+		needs.coat = KvClothes.KEEPS[wear]
+		var inside: String = KvShelters.at(at())
+		var around: Dictionary = {"roof": 1.0, "walls": 1.0, "fire": 1.0} if p.state == "in" else night.shelters.around(at(), {"roof": 0.0 if inside == "" else 1.0, "walls": 0.3, "fire": 0.0})
+		needs.step(0.5, night.air, around, clampf(body.horizontal_speed() / KvPace.SPRINT, 0.0, 1.0))
+		if p.state != "in":
+			p.warmth = needs.warmth
+	_crumb()
+	_think_in -= dt
+	if _think_in <= 0.0 and p.state == "up":
+		_think_in = 0.35
+		_decide(p)
+	if want == "person" and p.state == "up":
+		_fight()
+
+
+## One thought: what is worst for me now?
+func _decide(p: KvSurvive.Person) -> void:
+	var rules: KvSurvive = night.rules
+	if lost:                                 # stuck: something else first
+		lost = false
+		_let_go()
+		want = ""
+		_stuck = 0.0
+	if want == "coat" and (goal == null or not goal.free):
+		want = ""
+	if want == "coat" and at().distance_to(goal.at) < 1.9:
+		wear = night.clothes.take(goal, id)
+		look.put_on(KvClothes.DYE.get(wear, Color(0, 0, 0, 0)))
+		_hold = KvClothes.PUT_ON_S
+		want = ""
+		return
+	if rules.bell and _wants_the_hall(rules):
+		if want != "hall":
+			_let_go()
+			_go("hall", null, night.hall.spot(rules.phase == "storm" and rules.may_enter(id), _rng))
+		elif rules.phase == "storm":
+			if night.hall.inside(at()) and rules.may_enter(id):
+				rules.enter(id)
+				_go("hall", null, night.hall.seat(rules.taken - 1))
+			elif night.hall.inside(at()) and not rules.may_enter(id):      # full for now: out again, and wait
+				_came = 0.0
+				if _arrived():
+					_go("hall", null, night.hall.spot(false, _rng))
+			elif rules.may_enter(id) and _came != 1.0:
+				_came = 1.0
+				_go("hall", null, night.hall.spot(true, _rng))
+		return
+	if foe != "" and angry_s > 0.0 and _alive(foe):
+		if p.life < (72.0 if kind in ["careful", "helper"] else 40.0):
+			_run_from(foe)
+		elif want != "person":
+			_go_for(foe)
+		return
+	if want == "away" and not _arrived():
+		return
+	if wear == "" or wear == "cotton" and kind == "greedy":
+		if want == "coat":
+			return
+		var c := _nearest_coat()
+		if not c.is_empty():
+			_let_go()
+			c.for = id
+			_go("coat", c, Vector2(c.at.x, -c.at.z))
+			return
+		if kind in ["hunter", "chaos", "greedy"] and wear == "" and want != "person" and rules.t > PEACE_S:
+			var who := _somebody_with_a_coat()
+			if who != "":
+				_go_for(who)
+				return
+	if want == "shelter":
+		var s: KvSurvive.Shelter = rules.shelters[goal]
+		if s.stands and s.signs < (2 if kind == "careful" else 3):
+			_rest_s += 0.35 if _arrived() else 0.0
+			if _rest_s > _patience(p):       # some can't sit still, and that's what makes the night dangerous
+				_rest_s = 0.0
+				var who := _prey()
+				if who != "":
+					_go_for(who)
+			return
+		want = ""
+	if want == "" or want == "away" and _arrived() or want == "person" and not _alive(str(goal)):
+		var to := _best_shelter(rules)
+		if to != "":
+			_go("shelter", to, night.place_in(to, id))
+		else:
+			_go("away", null, Vector2(clampf(at().x + _rng.randf_range(-22, 22), 4, 98), _rng.randf_range(-0.9, 0.9)))
+
+
+## Careful ones go at the bell. The greedy wait for the storm, the hunters for you.
+func _wants_the_hall(rules: KvSurvive) -> bool:
+	if rules.phase == "storm":
+		return kind not in ["hunter", "chaos"] or rules.t > rules.long * KvSurvive.STILL + KvSurvive.STILL_S + 25.0 or rules.taken >= rules.places / 2
+	return kind in ["careful", "helper"]
+
+
+## s until somebody who is warm and safe goes out again to take from others.
+func _patience(p: KvSurvive.Person) -> float:
+	if p.life < 40.0 or needs.warmth < 45.0 or night.rules.t < PEACE_S:
+		return INF
+	return {"hunter": 12.0, "chaos": 20.0, "greedy": 34.0}.get(kind, 18.0 if wear == "" else INF)
+
+
+## The nearest one worth robbing, also along the street: a better coat than mine. Hunters don't need a reason.
+func _prey() -> String:
+	var best := ""
+	var far := 45.0
+	for o: Array in night.everybody():
+		if o[0] == id or absf(o[1].y - at().y) > 2.5 or not (KvClothes.better(o[2], wear) or kind in ["hunter", "chaos"]):
+			continue
+		var d: float = o[1].distance_to(at()) - (12.0 if o[0] == "me" else 0.0)      # you're the one who matters
+		if d < far:
+			far = d
+			best = o[0]
+	return best
+
+
+func _nearest_coat() -> Dictionary:
+	var best := {}
+	var far := 60.0
+	for c: Dictionary in night.clothes.hang:
+		if c.id == "coat/0" and night.rules.t < YOURS_S:
+			continue
+		if not c.free or c.for not in ["", id] or not KvClothes.better(c.kind, wear) or c.at.y - at().y > 3.0:
+			continue
+		var d: float = c.at.distance_to(at())
+		if d < far:
+			far = d
+			best = c
+	return best
+
+
+func _somebody_with_a_coat() -> String:
+	var best := ""
+	var far := SEES
+	for o: Array in night.everybody():
+		if o[0] == id or o[2] == "" or not _alive(o[0]) or absf(o[1].y - at().y) > 2.0:
+			continue
+		var d: float = o[1].distance_to(at())
+		if d < far:
+			far = d
+			best = o[0]
+	return best
+
+
+func _best_shelter(rules: KvSurvive) -> String:
+	var best := ""
+	var least := INF
+	for s: KvSurvive.Shelter in rules.shelters.values():
+		if not s.stands or s.signs > 0 or night.inside(s.id, id) >= s.holds:
+			continue
+		var d := at2().distance_to(KvShelters.of(s.id)[5]) + (0.0 if s.kind != "corner" else 14.0)
+		if d < least:
+			least = d
+			best = s.id
+	return best
+
+
+func _alive(who: String) -> bool:
+	var o: KvSurvive.Person = night.rules.people.get(who)
+	return o != null and o.state == "up"
+
+
+func _let_go() -> void:
+	if want == "coat" and goal != null and goal.for == id:
+		goal.for = ""
+	goal = null
+
+
+func _go(what: String, thing: Variant, to: Vector2) -> void:
+	want = what
+	goal = thing
+	_place = to
+	_route(to)
+
+
+func _route(to: Vector2) -> void:
+	trail = []
+	var from := at2()
+	if absf(from.y) > 3.4 and _crumbs.size() > 1 and not (absf(to.x - from.x) < 5.0 and signf(to.y) == signf(from.y) and absf(to.y) > 1.6 and absf(from.y) < 5.0):
+		for i in range(_crumbs.size() - 1, -1, -1):      # out of a house the way they came in
+			trail.append({"p": _crumbs[i], "yaw": 0.0, "do": ""})
+		from = Vector2(_crumbs[0].x, -_crumbs[0].z)
+	for q: Vector2 in KvResident.path(from, to, KvSurviveNight.GATES).slice(1):
+		trail.append({"p": KvShelters.world(q, night.lane.plan), "yaw": 0.0, "do": ""})
+	next = 0
+	_sure = 0
+	_best = INF
+	_stuck = 0.0
+
+
+func _crumb() -> void:
+	var p := at()
+	if absf(p.z) < 1.5 or _crumbs.is_empty():
+		_crumbs = [p]
+		return
+	if p.distance_to(_crumbs[-1]) < 0.55:
+		return
+	for i in _crumbs.size():
+		if p.distance_to(_crumbs[i]) < 0.55:      # been here: what came after was a detour
+			_crumbs.resize(i + 1)
+			return
+	_crumbs.append(p)
+
+
+func _arrived() -> bool:
+	return next >= trail.size()
+
+
+func _go_for(who: String) -> void:
+	_let_go()
+	want = "person"
+	goal = who
+	_came = 0.0
+
+
+## Runs after them, hits when close, lets go when it takes too long.
+func _fight() -> void:
+	var who := str(goal)
+	if not _alive(who):
+		if night.rules.people.has(who) and night.where(who).distance_to(at()) < 2.0:
+			var got: String = night.take_coat(who, id)
+			if KvClothes.better(got, wear):
+				wear = got
+				look.put_on(KvClothes.DYE[wear])
+				_hold = KvClothes.PUT_ON_S
+		want = ""
+		return
+	var p: Vector3 = night.where(who)
+	var gap := p.distance_to(at())
+	_came += get_physics_process_delta_time()
+	if gap > maxf(SEES, 50.0 - 2.0 * _came) or _came > 25.0 or absf(p.y - at().y) > 2.0:
+		want = ""
+		return
+	if gap < 2.6:
+		foe_near = who
+		if night.gave_up(who):               # hands up: only the coat
+			var got: String = night.take_coat(who, id)
+			if KvClothes.better(got, wear):
+				wear = got
+				look.put_on(KvClothes.DYE[wear])
+			want = ""
+			foe = ""
+		else:
+			_box(who, gap)
+	elif _arrived() or trail[-1].p.distance_to(p) > 1.5:
+		_route(Vector2(p.x, -p.z))
+
+
+## Around the other, near, away again, and a blow when it's worth one. Only one at a time goes for you in the first nights.
+func _box(who: String, gap: float) -> void:
+	var dt := get_physics_process_delta_time()
+	_step_in -= dt
+	_blow_in -= dt
+	if _step_in <= 0.0:
+		_step_in = _rng.randf_range(0.5, 1.2)
+		_around = _rng.randf_range(-0.75, 0.75)
+	var mine: bool = night.my_turn(id, who)
+	var want_m := 1.35 if mine else 2.2
+	nudge = Vector2(_around, clampf((gap - want_m) * 1.6, -0.8, 1.0)).limit_length(1.0)
+	var f: KvFists = night.fists_of(who)
+	if f.blows != _saw and f.winding() and gap < KvFists.STEP_IN:      # that's a heavy one coming
+		_saw = f.blows
+		var luck := _rng.randf()
+		if luck < SKILL[kind][0]:
+			fists.slip(1.0 if _rng.randf() < 0.5 else -1.0)
+		elif luck < SKILL[kind][1]:
+			fists.guard = true
+			_guard_s = 0.7
+	_guard_s -= dt
+	if _guard_s <= 0.0:
+		fists.guard = false
+	if mine and _blow_in <= 0.0 and gap < 1.75 and fists.ready_() and not fists.guard:
+		var open: bool = f.open_s > 0.0
+		fists.blow(open or _rng.randf() < 0.24)
+		_blow_in = _rng.randf_range(0.55, 1.5) / float(SKILL[kind][2])
+
+
+func _run_from(who: String) -> void:
+	if want == "away" and not _arrived():
+		return
+	var p: Vector3 = night.where(who)
+	if p.distance_to(at()) < 2.2 and kind != "hunter" and hands <= 0.0 and wear != "":
+		hands = 5.0                          # not worth dying for
+		return
+	var way := 1.0 if at().x > p.x else -1.0
+	if at().x > 96.0:
+		way = -1.0
+	elif at().x < 8.0:
+		way = 1.0
+	_let_go()
+	_go("away", null, Vector2(clampf(at().x + way * 24.0, 3.0, 99.0), 0.4))
+
+
+## Somebody hit me.
+func hit_by(who: String) -> void:
+	foe = who
+	angry_s = 14.0
+	held_s = 0.22
+	_think_in = minf(_think_in, 0.3)
+
+
+func _process(dt: float) -> void:
+	var far: float = night.walker.eye.global_position.distance_to(at())
+	var p := person()
+	look.visible = far < far_m and p != null
+	if not look.visible or night.still():
+		return
+	look.lie = move_toward(look.lie, 1.0 if p.state in ["down", "out"] else 0.0, dt / 0.9)
+	look.hands_up = move_toward(look.hands_up, 1.0 if hands > 0.0 else 0.0, dt * 3.0)
+	look.cold = move_toward(look.cold, needs.looks_cold(), dt * 0.5)
+	look.sit = move_toward(look.sit, 1.0 if p.state == "in" and _arrived() else 0.0, dt * 2.5)
+	look.set_wet(needs.wet / 100.0)
+	super(dt)

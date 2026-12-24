@@ -89,3 +89,7 @@ for g, xs in c.IDEAS:
 (H / "levels.md").write_text("\n".join(m))
 words = len(re.sub(r"<[^>]+>", " ", "".join(arts)).split())
 print("page", len(page.encode()) // 1024, "KB,", len(ch), "chapters,", words, "words")
+
+# what the game itself reads: the same numbers
+game = [dict(level=d["n"], land=d["land"], people=d["people"], places=d["places"], minutes=d["mins"], last=d["last"]) for d in nights]
+(H.parents[1] / "game/kv/survive/levels.json").write_text("[\n" + ",\n".join(json.dumps(g) for g in game) + "\n]\n")

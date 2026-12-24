@@ -46,6 +46,7 @@ var hip_out := 0.105                     ## half the distance between the feet w
 var heel := 0.065                        ## m behind the ankle
 var ball := 0.13                         ## m before the ankle
 var toe_out := 0.13
+var stance := 0.0                        ## 0…1: stands to fight, the left foot before the right
 
 var feet: Array[Foot] = [Foot.new(), Foot.new()]
 var pos := Vector3.ZERO
@@ -243,7 +244,8 @@ func _strike() -> float:
 ## Where this foot belongs under the standing body. Faster feet come down closer to the middle line.
 func _home(f: Foot) -> Vector3:
 	var out := hip_out * lerpf(1.0, 0.55, clampf(speed / 1.6, 0.0, 1.0)) * (1.0 - 0.5 * smoothstep(2.0, 5.0, speed))
-	return pos + Vector3(cos(yaw), 0, -sin(yaw)) * f.side * out
+	var apart := stance * f.side * (1.0 - clampf(speed / 2.2, 0.0, 1.0))
+	return pos + Vector3(cos(yaw), 0, -sin(yaw)) * f.side * (out + 0.03 * stance) + _forward() * 0.17 * apart
 
 
 func _forward() -> Vector3:

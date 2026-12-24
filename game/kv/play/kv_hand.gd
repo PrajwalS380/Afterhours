@@ -4,6 +4,7 @@ extends RefCounted
 ##
 ## An option is a Dictionary: {id, verb, at: Vector3} and maybe
 ##   reach  metres (default 1.6)      hold   seconds the finger must stay (default 0 = a tap)
+##   tap    true: letting go before the hold is full does it too, and `done` gets the option with "quick": true
 ##   first  0..3, how urgent it is. A falling friend's hand is 3 and beats everything
 ## Promises, each with a test:
 ##   • While a finger is down, the button never changes its meaning.
@@ -97,6 +98,10 @@ func release(slid := false) -> void:
 		return
 	if slid:
 		refused.emit(o, "slid")
+	elif long > 0.0 and o.get("tap", false):
+		var quick := o.duplicate()
+		quick.quick = true
+		done.emit(quick)
 	elif long > 0.0:
 		refused.emit(o, "early")                   # a full hold fires by itself in _hold
 	elif s <= 1.0:
@@ -107,6 +112,11 @@ func release(slid := false) -> void:
 func progress() -> float:
 	var long := float(_locked.get("hold", 0.0)) * slow
 	return clampf(held_s / long, 0.0, 1.0) if _down and long > 0.0 else 0.0
+
+
+## What the finger is on.
+func locked() -> Dictionary:
+	return _locked
 
 
 func is_down() -> bool:

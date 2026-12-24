@@ -1,0 +1,303 @@
+class_name KvSurvive
+extends RefCounted
+## The rules of one night (chapter 58, S-01). Only rules: no picture, no place, no sound. Phone and server run the same.
+## The weather comes in waves, shelters fail after signs, at 3:17 everything hangs still, then the great storm and one last
+## shelter with too few places. Whoever is inside when its doors close goes up a level.
+
+signal wave(name_: String)                ## "first", "second", "bell", "still", "storm", "call", "closed"
+signal sign_of(shelter: String, nth: int)  ## 1 to 3: it's going to fail
+signal failed(shelter: String)
+signal went_down(who: String)
+signal went_out(who: String)
+signal came_in(who: String, taken: int)
+
+const FILE := "res://game/kv/survive/levels.json"
+# parts of the whole night; a 20-minute night gives 4:00, 9:00, 12:00 and 14:00
+const FIRST := 0.20
+const SECOND := 0.45
+const BELL := 0.60
+const STILL := 0.70
+const STILL_S := 17.0
+const SIGNS := [60.0, 35.0, 12.0]         ## s before a shelter fails
+const FAIL_OVER := 0.10                   ## of the night: not all at the same moment
+const COLD_LOSS := 0.5                    ## life each second at warmth 0: 200 s from full to nothing
+const DOWN_S := 60.0
+const LIFT_S := 6.0
+const LIFTED_LIFE := 25.0
+const LAST_CALL_S := 20.0                 ## a last call of the bell before the doors close
+
+class Person:
+	var id := ""
+	var team := ""
+	var bot := false
+	var life := 100.0
+	var warmth := 100.0
+	var state := "up"                      ## up, down, out, in
+	var down_s := 0.0
+	var lifted := 0.0                      ## s somebody has been lifting
+	var out_at := -1.0
+	var in_at := -1.0
+
+class Shelter:
+	var id := ""
+	var kind := "room"                     ## corner, room, strong
+	var holds := 4
+	var fails_at := INF
+	var signs := 0
+	var stands := true
+
+var level := 1
+var places := 8
+var long := 480.0                         ## s
+var t := 0.0
+var phase := "search"                     ## search, first, second, still, storm, closed
+var bell := false
+var called := false
+var people := {}                          ## id → Person
+var shelters := {}                        ## id → Shelter
+var taken := 0
+var winner := ""
+var _rng := RandomNumberGenerator.new()
+static var _levels: Array = []
+
+
+static func of_level(n: int) -> Dictionary:
+	if _levels.is_empty():
+		_levels = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	return _levels[clampi(n, 1, _levels.size()) - 1]
+
+
+## `houses`: [{id, kind, holds}]
+func begin(n: int, seed_: int, houses: Array) -> void:
+	var l := of_level(n)
+	level = n
+	places = int(l.places)
+	long = float(l.minutes) * 60.0
+	t = 0.0
+	phase = "search"
+	bell = false
+	called = false
+	taken = 0
+	winner = ""
+	people = {}
+	shelters = {}
+	_rng.seed = seed_
+	for h: Dictionary in houses:
+		var s := Shelter.new()
+		s.id = h.id
+		s.kind = h.get("kind", "room")
+		s.holds = int(h.get("holds", 4))
+		shelters[s.id] = s
+	_plan()
+
+
+func add(id: String, team := "", bot := false) -> Person:
+	var p := Person.new()
+	p.id = id
+	p.team = team if team != "" else id
+	p.bot = bot
+	people[id] = p
+	return p
+
+
+## Which shelter goes when. Corners in the first wave, one in three of the rest in the second, two in three of what is
+## left in the great storm. Weak ones first, chance decides between equals.
+func _plan() -> void:
+	var weak := []
+	for s: Shelter in shelters.values():
+		if s.kind == "corner":
+			_fail(s, FIRST)
+		else:
+			weak.append([(0.0 if s.kind == "room" else 1.0) + _rng.randf() * 0.9, s.id])
+	weak.sort()
+	var second := roundi(weak.size() / 3.0)
+	var storm := roundi((weak.size() - second) * 2.0 / 3.0)
+	for i in weak.size():
+		if i < second:
+			_fail(shelters[weak[i][1]], SECOND)
+		elif i < second + storm:
+			_fail(shelters[weak[i][1]], STILL + STILL_S / long)
+
+
+func _fail(s: Shelter, wave_at: float) -> void:
+	s.fails_at = long * (wave_at + _rng.randf_range(0.02, FAIL_OVER))
+
+
+## s until the doors close.
+func left() -> float:
+	return maxf(long - t, 0.0)
+
+
+## 0…1, how bad the weather is now. While everything hangs still it's as bad as it was, only silent.
+func rage() -> float:
+	match phase:
+		"search": return 0.25
+		"first": return 0.5
+		"second", "still": return 0.72
+		"storm": return 1.0
+	return 0.0
+
+
+func open() -> bool:
+	return phase == "storm"
+
+
+func step(dt: float) -> void:
+	if phase == "closed":
+		return
+	t += dt
+	_turn()
+	for s: Shelter in shelters.values():
+		if not s.stands:
+			continue
+		while s.signs < SIGNS.size() and s.fails_at - t <= SIGNS[s.signs]:
+			s.signs += 1
+			sign_of.emit(s.id, s.signs)
+		if t >= s.fails_at:
+			s.stands = false
+			failed.emit(s.id)
+	for p: Person in people.values():
+		_body(p, dt)
+	if phase == "storm":
+		if not called and left() <= LAST_CALL_S:
+			called = true
+			wave.emit("call")
+		var out := outside()
+		if out.is_empty() or (taken >= places) or t >= long:
+			_close()
+
+
+func _turn() -> void:
+	var k := t / long
+	if not bell and k >= BELL:
+		bell = true
+		wave.emit("bell")
+	var now := phase
+	if t >= long * STILL + STILL_S:
+		now = "storm"
+	elif k >= STILL:
+		now = "still"
+	elif k >= SECOND:
+		now = "second"
+	elif k >= FIRST:
+		now = "first"
+	if now != phase:
+		phase = now
+		wave.emit(phase)
+
+
+func _body(p: Person, dt: float) -> void:
+	if p.state == "up":
+		if p.warmth <= 0.0 and phase != "still":
+			hurt(p.id, COLD_LOSS * dt)
+	elif p.state == "down":
+		p.down_s += dt
+		if p.down_s >= DOWN_S:
+			_out(p)
+
+
+func hurt(id: String, by: float) -> void:
+	var p: Person = people.get(id)
+	if p == null or p.state != "up" or not is_finite(by) or by <= 0.0:
+		return
+	p.life = maxf(p.life - by, 0.0)
+	if p.life > 0.0:
+		return
+	p.state = "down"
+	p.down_s = 0.0
+	p.lifted = 0.0
+	went_down.emit(id)
+	if _standing(p.team) == 0 and people.values().all(func(o: Person) -> bool: return o.team != p.team or o.state != "in"):
+		for o: Person in people.values():          # nobody of theirs is left to help
+			if o.team == p.team and o.state == "down":
+				_out(o)
+
+
+## Somebody kneels beside them. Whoever stops begins again.
+func lift(id: String, dt: float) -> void:
+	var p: Person = people.get(id)
+	if p == null or p.state != "down":
+		return
+	p.lifted += dt
+	if p.lifted >= LIFT_S:
+		p.state = "up"
+		p.life = LIFTED_LIFE
+		p.warmth = maxf(p.warmth, 20.0)
+
+
+func stop_lifting(id: String) -> void:
+	if people.has(id):
+		people[id].lifted = 0.0
+
+
+func _out(p: Person) -> void:
+	if p.state == "out" or p.state == "in":
+		return
+	p.state = "out"
+	p.out_at = t
+	went_out.emit(p.id)
+
+
+func _standing(team: String) -> int:
+	return people.values().filter(func(o: Person) -> bool: return o.team == team and o.state == "up").size()
+
+
+## Alive and not in the last shelter.
+func outside() -> Array:
+	return people.values().filter(func(p: Person) -> bool: return p.state in ["up", "down"])
+
+
+## One place is always kept for the last one (or the last team) that is still alive outside.
+func may_enter(id: String) -> bool:
+	var p: Person = people.get(id)
+	if p == null or phase != "storm" or p.state not in ["up", "down"] or taken >= places:
+		return false
+	var free := places - 1 - taken
+	if p.bot:                                # a bot never takes the place of somebody real who is still out there
+		free -= outside().filter(func(o: Person) -> bool: return not o.bot).size()
+	return free > 0 or outside().all(func(o: Person) -> bool: return o.team == p.team)
+
+
+func enter(id: String) -> bool:
+	if not may_enter(id):
+		return false
+	var p: Person = people[id]
+	if outside().all(func(o: Person) -> bool: return o.team == p.team):
+		winner = p.team                      # nobody else was still out there
+	p.state = "in"
+	p.in_at = t
+	taken += 1
+	came_in.emit(id, taken)
+	return true
+
+
+## Somebody leaves their place again (a bot, for somebody real).
+func give_back(id: String) -> void:
+	var p: Person = people.get(id)
+	if p != null and p.state == "in" and phase == "storm":
+		p.state = "up"
+		p.in_at = -1.0
+		taken -= 1
+
+
+func _close() -> void:
+	for p: Person in outside():
+		_out(p)
+	phase = "closed"
+	if winner == "":                         # nobody was the last one out there: who came in last was the bravest
+		var late := -1.0
+		for p: Person in people.values():
+			if p.state == "in" and p.in_at > late:
+				late = p.in_at
+				winner = p.team
+	wave.emit("closed")
+
+
+## Goes this one up a level? Half of a team inside saves the whole team.
+func goes_up(id: String) -> bool:
+	var p: Person = people.get(id)
+	if p == null or phase != "closed":
+		return false
+	var team := people.values().filter(func(o: Person) -> bool: return o.team == p.team)
+	var inside := team.filter(func(o: Person) -> bool: return o.state == "in").size()
+	return inside > 0 and inside * 2 >= team.size()

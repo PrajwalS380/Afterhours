@@ -20,7 +20,7 @@ const SMALL_WORDS := ["a", "an", "the", "in", "on", "of", "at", "to", "from", "f
 
 var book: KvCaseBook
 var bare := false                            ## only what hangs, for the real boards (KvBoard)
-var _voice := AudioStreamPlayer.new()
+var _voice: AudioStreamPlayer
 static var _bank := {}
 var reading := ""                            ## the clue held close, "" = none
 var _finger := -1
@@ -45,6 +45,7 @@ func _ready() -> void:
 		return
 	if _bank.is_empty():
 		_bank = {"nail": make_nail(), "thread": make_thread(1.0), "loose": make_thread(0.45), "paper": make_paper()}
+	_voice = AudioStreamPlayer.new()
 	add_child(_voice)
 
 
@@ -374,6 +375,8 @@ func _safe() -> Rect2:
 
 func _play(what: String) -> void:
 	if not is_inside_tree() or book.state != "open":
+		return
+	if _voice == null:
 		return
 	_voice.stream = _bank[what]
 	_voice.play()

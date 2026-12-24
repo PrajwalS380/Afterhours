@@ -6,6 +6,8 @@ extends Control
 ## It knows nothing about the world: KvHand decides, whoever owns this feeds it.
 
 signal crouch_pressed
+signal flicked(way: Vector2)             ## from the big button, when its option says "flick": x right, y down
+signal flick_over                        ## that finger is up again
 
 const STICK_ZONE := 0.45                 ## the left part of the screen
 const STICK_R := 0.11                    ## × screen height
@@ -15,6 +17,7 @@ const LOW_R := 0.062
 const BIG_AT := Vector2(0.875, 0.70)
 const LOW_AT := Vector2(0.955, 0.90)
 const SLIDE_OFF := 1.7                   ## × radius: further away, the finger has changed its mind
+const FLICK := 0.62                      ## × radius: so far, and it was a flick
 const TOUCH_MORE := 1.25                 ## a thumb may miss the picture by this much
 const SPRINT_PULL := 1.35
 const TELL_S := 5.0
@@ -37,6 +40,8 @@ var _look := -1
 var _look_sum := Vector2.ZERO
 var _big := -1
 var _low := -1
+var _big_from := Vector2.ZERO
+var _flick := -1                         ## a finger that flicked and is still down
 var _show := 0.0                         ## 0..1, how much of the big button is seen
 var _shown := {}                         ## stays while fading out
 var _shake := 0.0
@@ -73,6 +78,7 @@ func _input(e: InputEvent) -> void:
 func finger_down(i: int, p: Vector2) -> void:
 	if _big < 0 and not _shown.is_empty() and p.distance_to(big_at()) <= _r(BIG_R) * TOUCH_MORE:
 		_big = i
+		_big_from = p
 		hand.press()
 	elif _low < 0 and p.distance_to(low_at()) <= _r(LOW_R) * TOUCH_MORE:
 		_low = i
@@ -98,6 +104,12 @@ func finger_move(i: int, p: Vector2, by: Vector2) -> void:
 			_stick_from = p - (p - _stick_from).limit_length(_r(STICK_R) * SPRINT_PULL * 1.25)
 	elif i == _look:
 		_look_sum += by
+	elif i == _big and hand.locked().get("flick", false):
+		if p.distance_to(_big_from) > _r(BIG_R) * FLICK:
+			_big = -1
+			_flick = i
+			hand.release(true)
+			flicked.emit((p - _big_from).normalized())
 	elif i == _big and p.distance_to(big_at()) > _r(BIG_R) * SLIDE_OFF:
 		_big = -1
 		hand.release(true)
@@ -112,6 +124,9 @@ func finger_up(i: int, _p: Vector2, broken := false) -> void:
 		_look = -1
 	elif i == _low:
 		_low = -1
+	elif i == _flick:
+		_flick = -1
+		flick_over.emit()
 	elif i == _big:
 		_big = -1
 		hand.release(broken)
@@ -120,6 +135,9 @@ func finger_up(i: int, _p: Vector2, broken := false) -> void:
 func let_go() -> void:
 	if _big >= 0:
 		hand.release(true)
+	if _flick >= 0:
+		_flick = -1
+		flick_over.emit()
 	_stick = -1
 	_look = -1
 	_big = -1
