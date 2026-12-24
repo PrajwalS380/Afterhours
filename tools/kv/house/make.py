@@ -121,9 +121,22 @@ def things_told(b):
     return out + [dict(id="%s/trace/%d" % (b["input"]["id"], k + 1), what=t["what"], kind="trace", room=t["where"], at=[round(v, 3) for v in t["at"]], turn=round(t["turn"], 3), of=b["person"]["people"][0]["id"], why="work") for k, t in enumerate(b["traces"])]
 
 
+def doors_told(b):
+    """Where the game hangs a leaf: the middle of the opening at the floor, on the outer face, seen in the house's own metres."""
+    from draw import live
+    out, walls = [], {s["id"]: s for s in b["frame"]["solids"] if s["kind"] == "wall"}
+    for o in live(b):
+        w = walls[o["wall"]]
+        s = w["out"] or -1
+        t, u = w["at"] + s * w["thick"] / 2, (o["u0"] + o["u1"]) / 2
+        at, way = ((u, o["y0"], -t), (0, 0, -s)) if w["axis"] == "x" else ((t, o["y0"], -u), (s, 0, 0))
+        out.append(dict(at=[round(v, 3) for v in at], out=list(way), wide=round(o["u1"] - o["u0"], 3), high=round(o["y1"] - o["y0"], 3), to=o["b"]))
+    return out
+
+
 def write_told(b, blocks, path):
     """What a phone has to know beside the shape."""
-    path.write_text(json.dumps(dict(id=b["input"]["id"], size=size(b), rooms=rooms(b), walk=blocks.walk(b), blocks=[] if b.get("own") else blocks.blocks(b), marks=b["marks"], people=people_told(b), changes=[dict(what=q["what"], year=q["year"], why=q["why"]) for q in b["changes"]], things=things_told(b), lamps=pass7.lamps(b), coats=pass8.told(b["layers"]), painted=b["layers"]["of"], front=b["layers"]["of"]["front"], broken=b["layers"]["broken"]), ensure_ascii=False, indent=1) + "\n", "utf-8")
+    path.write_text(json.dumps(dict(id=b["input"]["id"], size=size(b), rooms=rooms(b), walk=blocks.walk(b), blocks=[] if b.get("own") else blocks.blocks(b), marks=b["marks"], doors=doors_told(b), people=people_told(b), changes=[dict(what=q["what"], year=q["year"], why=q["why"]) for q in b["changes"]], things=things_told(b), lamps=pass7.lamps(b), coats=pass8.told(b["layers"]), painted=b["layers"]["of"], front=b["layers"]["of"]["front"], broken=b["layers"]["broken"]), ensure_ascii=False, indent=1) + "\n", "utf-8")
 
 
 def show(b):

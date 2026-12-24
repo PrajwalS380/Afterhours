@@ -155,6 +155,7 @@ func _listen() -> void:
 			Haptics.buzz(120, 0.9))
 	shelters.ruins.knock.connect(_shake)
 	hall.look.slammed.connect(func() -> void: _shake(1.0, hall.fire_at()))
+	shelters.broke.connect(lane.doors.burst)
 	shelters.broke.connect(func(id: String) -> void:
 		if KvShelters.at(walker.body.global_position) == id:
 			if link == null:
@@ -773,7 +774,7 @@ func _pull() -> void:
 
 ## Is there nothing solid between these two?
 func sees(who: String, whom: String) -> bool:
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head_of(who), head_of(whom) - Vector3.UP * 0.25, 1)).is_empty()
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head_of(who), head_of(whom) - Vector3.UP * 0.25, 1 | KvDoors.LAYER)).is_empty()
 
 
 ## A shot is worked out in the same moment: from your eyes to what the middle of the picture shows.

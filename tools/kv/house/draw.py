@@ -30,6 +30,7 @@ class Mesh:
         self.leaves = Dice(8)                            # how far windows stand open: the same in every version
         self.x_faces = ()
         self.detail = detail
+        self.live = []                                   # doors whose leaf the game hangs
         self.element = 0                                 # corners of one stick, board or pipe carry the same number
 
     def poly(self, mat, pts, right, up, shelter=1.0, shift=(0.0, 0.0), normal=None, alpha=None):
@@ -306,6 +307,14 @@ def wall(m, w, holes, out_hidden=False, b=None):
 
 # --- doors and windows ---------------------------------------------------------------------------------------------------
 
+def live(b):
+    """Doors out of a house one can enter: their leaves aren't drawn into the house, the game hangs them (KvDoors, D-1827)."""
+    if not b["input"].get("live_doors") or b["plot"]["shut"]:
+        return []
+    walls = {s["id"]: s for s in b["frame"]["solids"] if s["kind"] == "wall"}
+    return [o for o in b["openings"] if o["kind"] == "door" and o.get("way") != "balcony" and (walls[o["wall"]]["out"] or o.get("b") == "street")]
+
+
 def opening(m, p, w, o, old):
     along_x = w["axis"] == "x"
     lo, hi, u0, u1, y0, y1 = w["at"] - w["thick"] / 2, w["at"] + w["thick"] / 2, o["u0"], o["u1"], o["y0"], o["y1"]
@@ -358,7 +367,9 @@ def opening(m, p, w, o, old):
 
     if o["kind"] == "door":
         gap = u1 - u0 - 2 * f
-        if outer or o.get("b") in ("street",):
+        if m.detail < 3 and any(o is q for q in m.live):
+            pass
+        elif outer or o.get("b") in ("street",):
             leaf(u0 + f, gap, y0 + 0.012, y1 - f - 0.004, 0.0 if o.get("way") != "balcony" else 1.35, -outer)
         else:
             leaf(u0 + f, gap, y0 + 0.012, y1 - f - 0.004, 0.0 if p["shut"] else 1.45, 1)
@@ -540,7 +551,7 @@ def balcony(m, p, u, fl, out, back, old):
 def draw(b, detail=0, closed=False):
     m = Mesh(detail, closed)
     p, h, f, r, inp = b["plot"], b["plan"], b["frame"], b["roof"], b["input"]
-    m.dice, m.leaves = Dice(inp["number"] + 1000), Dice(inp["number"] + 1100)
+    m.dice, m.leaves, m.live = Dice(inp["number"] + 1000), Dice(inp["number"] + 1100), live(b)
     W, D, t, H, n = p["w"], p["d"], p["t"], p["storey"], p["storeys"]
     old = not p["concrete"]
     top = n * H

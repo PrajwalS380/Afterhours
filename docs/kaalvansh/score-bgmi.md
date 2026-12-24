@@ -20,3 +20,4 @@ What BGMI does is written from general knowledge of the game, not measured on a 
 | Faces near by | 5 | 5 | Mouths don't move, pain and effort don't show |
 | Hair, cloth, wet clothes | 6 | 6 | |
 | Hands on things | 5 | 5 | |
+| Doors | 1 | 6 | People walked through shut ones. Now they open by themselves, away from you, and hide you when shut. The hand on the wood is missing |

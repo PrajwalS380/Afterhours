@@ -11,6 +11,7 @@ var u1 := 6.55
 var high := 2.1
 const BOARDS := 5
 
+var live: KvDoor                          ## the leaf that opens for people, until the storm shakes it
 var _wide := 0.0
 var _boards: Array[int] = []
 var _bars: Array[int] = []                ## the cross pieces, they hold the boards together
@@ -28,7 +29,6 @@ var _off := false
 func build() -> void:
 	_wide = u1 - u0 - 2.0 * FRAME
 	_hinge = Vector3(u0 + FRAME, 0.012, FACE)
-	house.cut(AABB(Vector3(u0 + FRAME, 0.013, -0.215), Vector3(_wide, high - FRAME - 0.013, 0.20)), Vector3.UP, Vector3.RIGHT, 3.0, [[u0 + FRAME, u1 - FRAME]])
 	var h := high - FRAME - 0.016
 	var w := _wide / BOARDS
 	var board := solid([[Transform3D.IDENTITY, Vector3(w - 0.004, h, 0.026)]], "teak_door")
@@ -78,8 +78,9 @@ func build() -> void:
 
 
 func ready_hole() -> void:
-	house.open_hole()
-	_leaf(0.0)
+	if live and live.leaf:
+		live.leaf.visible = false          # these boards take its place
+	_leaf(live.angle if live else 0.0)
 
 
 ## The whole leaf, turned so far round its hinge, rad. 0 = shut, more = into the room.
@@ -115,7 +116,7 @@ func move(_dt: float) -> void:
 		var gust := maxf(sin(since * 1.9) * 0.6 + sin(since * 3.7 + 1.0) * 0.5, 0.0)
 		var much: float = [0.0, 0.008, 0.022, 0.055][stage]
 		var now := much * gust * absf(sin(since * 29.0))
-		_leaf(now)
+		_leaf(live.angle if live and absf(live.angle) > now else now)
 		if stage > 1 and _was > much * 0.5 and now < much * 0.1:
 			tap("wood", -16.0 + 5.0 * stage, rng.randf_range(0.8, 1.0), _middle())
 		_was = now
