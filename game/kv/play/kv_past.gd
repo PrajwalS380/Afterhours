@@ -350,6 +350,7 @@ func _stop(saw: bool) -> void:
 	air.adjustment_enabled = _was.adjust
 	if is_instance_valid(walker) and is_instance_valid(walker.eye):
 		walker.eye.first_person = _was.own_eyes
+		walker.eye.inside = 1.0 if _was.own_eyes else 0.0      # out of a dark picture, not a glide
 	if is_instance_valid(moon):
 		moon.light_energy = _was.moon
 	if is_instance_valid(folk):
