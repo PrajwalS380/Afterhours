@@ -148,7 +148,7 @@ func step(delta: float) -> void:
 	if _over_memory() and reduced_r > full_r:
 		shrunk += 1
 		reduced_r -= 1
-	var built := false
+	var built := _in_turn and _collect(false)          # something is still loading: nothing else may load meanwhile
 	for k in cells:
 		var c: Cell = cells[k]
 		var want := CellGrid.level_for(c.cell, pos, _vel, full_r, reduced_r)
@@ -160,7 +160,7 @@ func step(delta: float) -> void:
 		elif want < c.level:
 			if c.leave_at < 0.0:
 				c.leave_at = _clock + GRACE_S
-			elif _clock >= c.leave_at:
+			elif _clock >= c.leave_at and not (_in_turn and built):
 				_build(c, want, false)
 				c.leave_at = -1.0
 		else:
@@ -181,6 +181,22 @@ func _over_memory() -> bool:
 	return free_b >= 0 and free_b < LOW_FREE_MB * 1048576
 
 
+## Without a screen Godot uses a stand-in renderer that breaks when two threads create a picture at the same moment
+## (D-1670, D-1772). There, on servers and test machines, one thing loads at a time. Phones load side by side.
+var _in_turn := DisplayServer.get_name() == "headless"
+
+
+## Takes what has finished loading. True: something still loads. `wait`: until nothing does.
+func _collect(wait: bool) -> bool:
+	for path: String in _requested.keys():
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS and not wait:
+			continue
+		_scenes[path] = ResourceLoader.load_threaded_get(path) if st == ResourceLoader.THREAD_LOAD_LOADED or st == ResourceLoader.THREAD_LOAD_IN_PROGRESS else null
+		_requested.erase(path)
+	return not _requested.is_empty()
+
+
 ## True when every model the level needs is loaded; starts background loads for the missing ones.
 func _ready_for(c: Cell, level: int) -> bool:
 	var ok := true
@@ -191,8 +207,10 @@ func _ready_for(c: Cell, level: int) -> bool:
 		if _scenes.has(path):
 			continue
 		ok = false
+		if _in_turn and not _requested.is_empty():
+			return false
 		if not _requested.has(path):
-			if ResourceLoader.load_threaded_request(path, "PackedScene", true) == OK:
+			if ResourceLoader.load_threaded_request(path, "PackedScene", not _in_turn) == OK:
 				_requested[path] = true
 		else:
 			var st := ResourceLoader.load_threaded_get_status(path)
@@ -208,6 +226,8 @@ func _ready_for(c: Cell, level: int) -> bool:
 ## Shows `level` for the cell. `now`: load what's missing right away (a jump; the screen fades meanwhile).
 func _build(c: Cell, level: int, now: bool) -> void:
 	if now:
+		if _in_turn:
+			_collect(true)
 		for p: Dictionary in c.props:
 			if not _scenes.has(p.path):
 				_scenes[p.path] = load(p.path) if ResourceLoader.exists(p.path) else null
