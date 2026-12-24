@@ -112,6 +112,7 @@ func _let_go(n: Node) -> void:
 
 func _ready() -> void:
 	name = "Survive"
+	KvShaders.warm()
 	if online:
 		_ask()
 		return
@@ -500,6 +501,9 @@ func _world() -> void:
 	walker.position = WAKE
 	add_child(walker)
 	walker.ways = KvWays.of(lane.plan)
+	var kept := ConfigFile.new()
+	walker.eye.first_person = kept.load(SAVE) == OK and bool(kept.get_value("eye", "own", false))
+	walker.view_chosen.connect(_keep_view)
 	KvWorn.prepare(walker.look)               # you have nothing
 	walker.air = air
 	walker.needs.coat = KvClothes.KEEPS[""]
@@ -941,6 +945,8 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 	if fists._now.is_empty() and not _working and walker.look.lie <= 0.0 and not walker.limbs.busy(walker.body):
 		var down := clampf(-walker.eye.pitch, 0.0, 1.25)
 		var look := walker.look
+		g.own = move_toward(g.own, 1.0 if walker.eye.own() else 0.0, 0.12)
+		g.rushed = move_toward(g.rushed, 1.0 if walker.body.horizontal_speed() > 4.2 else 0.0, 0.08)
 		var eye := at + (look.bone_at("head") - look.steps.pos) + Basis(Vector3.UP, walker.facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down)
 		g.pose(at, walker.facing, eye, -(Basis(Vector3.UP, walker.eye.yaw) * Basis(Vector3.RIGHT, walker.eye.pitch)).z)
 	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
@@ -1195,6 +1201,14 @@ func _feel_hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String, 
 		if by == "me":
 			Haptics.buzz(60 if heavy else 30, 0.9)
 			walker.eye.knock(Vector2(0.4 if fists._hand == 0 else -0.4, -0.5), 0.8 if heavy else 0.35)
+
+
+## From their own eyes or from behind: chosen once, kept for every night.
+func _keep_view(own: bool) -> void:
+	var c := ConfigFile.new()
+	c.load(SAVE)
+	c.set_value("eye", "own", own)
+	c.save(SAVE)
 
 
 func _went_down(who: String) -> void:

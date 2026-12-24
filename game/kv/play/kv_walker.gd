@@ -8,6 +8,7 @@ const FEET_LAYER := 5                    ## real steps and kerbs, for feet only.
 const TOO_CLOSE := 0.62                  ## m: nearer than this your own head would fill the picture
 const LOOK := 0.0042                     ## rad for each pixel at 720 high
 
+signal view_chosen(own: bool)
 signal commanded(c: InputCommand)       ## this was done just now (KvLink sends it)
 
 var body: PlayerBody
@@ -80,6 +81,10 @@ func _ready() -> void:
 		if o.id == "way":
 			leap())
 	screen.jump_pressed.connect(leap)
+	screen.view_pressed.connect(func() -> void:
+		if not hold_eye and not rest and not fallen:
+			eye.first_person = not eye.first_person
+			view_chosen.emit(eye.first_person))
 	screen.crouch_pressed.connect(func() -> void: _crouch = true)
 	screen.lie_pressed.connect(func() -> void: _lie_down = true)
 	needs.sign_wanted.connect(screen.tell)

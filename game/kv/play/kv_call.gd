@@ -43,7 +43,7 @@ func _ready() -> void:
 	_handset.visible = false
 	add_child(_handset)
 	if _task < 0 and _bank.is_empty():
-		_task = WorkerThreadPool.add_task(_make_all)
+		_task = WorkerThreadPool.add_task(_make_all, true)
 	night.walker.screen.hand.done.connect(func(o: Dictionary) -> void:
 		if str(o.id) == "telephone":
 			answer())

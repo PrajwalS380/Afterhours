@@ -71,6 +71,7 @@ func start(scene: String, does: String, hand: String, board: Vector3) -> void:
 	_board = board
 	_was = {"color": air.ambient_light_color, "energy": air.ambient_light_energy, "sat": air.adjustment_saturation, "adjust": air.adjustment_enabled,
 		"moon": moon.light_energy, "fog": air.fog_light_color, "folk": folk.visible, "own_eyes": walker.eye.first_person}
+	walker.eye.inside = 1.0
 	walker.eye.first_person = true            # nobody's shoulder in the way
 	folk.visible = false
 	air.adjustment_enabled = true

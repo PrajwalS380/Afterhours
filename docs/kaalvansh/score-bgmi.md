@@ -16,8 +16,8 @@ What BGMI does is written from general knowledge of the game, not measured on a 
 | Carrying a friend | 0 | 0 | Comes with teams |
 | Camera at walls and windows | 4 | 6 | No longer slips into shops |
 | Camera in a fight | 6 | 6 | |
-| First person or from behind | 4 | 4 | A button to choose, not only by itself |
-| Faces near by | 5 | 5 | Mouths don't move, pain and effort don't show |
+| First person or from behind | 4 | 7 | A tap on the eye button changes it, held it looks round. Kept for the next night |
+| Faces near by | 5 | 7 | Pain, effort, breath, rain in the eyes, knocked out. Mouths don't move with the voice yet |
 | Hair, cloth, wet clothes | 6 | 6 | |
 | Hands on things | 5 | 5 | |
 | Doors | 1 | 6 | People walked through shut ones. Now they open by themselves, away from you, and hide you when shut. The hand on the wood is missing |

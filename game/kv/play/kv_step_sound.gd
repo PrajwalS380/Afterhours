@@ -79,7 +79,7 @@ func _ready() -> void:
 	walker.look.slides.connect(func() -> void: _touch("slide", walker.look.global_position, 1.0, ""))
 	folk.stepped.connect(_step)
 	if _task < 0 and _bank.is_empty():
-		_task = WorkerThreadPool.add_task(_make_all, false, "steps")
+		_task = WorkerThreadPool.add_task(_make_all, true, "steps")
 
 
 func _exit_tree() -> void:

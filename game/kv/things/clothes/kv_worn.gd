@@ -39,7 +39,7 @@ func wear(slot: String, kind: String) -> void:
 	for n: Node in _parts.get(slot, []):
 		if is_instance_valid(n):
 			n.get_parent().remove_child(n)
-			n.free()
+			n.queue_free()
 	_parts[slot] = []
 	_mats[slot] = []
 	on.erase(slot)
@@ -247,7 +247,7 @@ func _hood() -> void:
 	for n: Node in _parts.get("hood", []):
 		if is_instance_valid(n):
 			n.get_parent().remove_child(n)
-			n.free()
+			n.queue_free()
 	_parts["hood"] = []
 	_mats["hood"] = []
 	var kind: String = on.get("body", "")

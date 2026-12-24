@@ -108,9 +108,12 @@ var _look_to := Vector2.ZERO
 var _look_in := 1.0
 var _eye := Vector2.ZERO
 var _eye_in := 0.3
+var _pain := 0.0                             ## 0…1, just struck. Goes by itself
+var strain := 0.0                            ## 0…1, all their strength: a blow, a leap. Goes by itself
 var _blink := 0.0
 var _blink_in := 2.0
 var _faces: Array[MeshInstance3D] = []
+var _teeth: KvTeeth
 var _mats: Array[ShaderMaterial] = []
 var _kurta: ShaderMaterial
 var _sign := ""
@@ -178,6 +181,13 @@ func _build() -> void:
 		if m.name == "cloth":
 			_shirt = m
 		m.visibility_range_end = FINE.get(String(m.name), 0.0)
+	var hook := BoneAttachment3D.new()
+	skeleton.add_child(hook)
+	hook.bone_name = "head"
+	_teeth = KvTeeth.new()
+	_teeth.setup(who, _parts["body"].mesh, _rest[_id["head"]])
+	_teeth.basis = skeleton.get_bone_global_rest(_id["head"]).basis.inverse()
+	hook.add_child(_teeth)
 	hip_height = _rest[_id["upperleg01_L"]].y
 	steps.hip_out = absf(_rest[_id["upperleg01_L"]].x) + 0.012
 	var toes := _rest[_id["toes_L"]] - _rest[_id["foot_L"]]
@@ -285,6 +295,7 @@ func jolt(way: Vector3) -> void:
 	var v := Basis(Vector3.UP, steps.yaw).inverse() * way
 	_lean += Vector2(v.z, v.x).limit_length(3.5) * 0.16
 	_snap += Vector2(v.z, -v.x).limit_length(3.6) * 0.17
+	_pain = minf(_pain + 0.35 + 0.30 * way.length(), 1.0)
 
 
 ## Stands here at once.
@@ -943,10 +954,28 @@ func _mind(dt: float) -> void:
 	if asleep > 0.0:
 		_blink = lerpf(_blink, 0.5, smoothstep(0.1, 0.4, asleep))      # shut
 		_look_to *= 1.0 - asleep
+	_pain = move_toward(_pain, 0.0, dt / 1.3)
+	strain = move_toward(strain, 0.0, dt / 0.45)
+	var face := feelings(_t)
+	face.blink = maxf(face.blink, sin(_blink * PI))
+	_teeth.visible = face.mouth_open > 0.06 and not from_eyes
 	for m in _faces:
-		_shape(m, "blink", maxf(0.12, sin(_blink * PI)))
-		_shape(m, "wince", 0.35 * cold)
-		_shape(m, "mouth_open", 0.28 * _run * (0.6 + 0.4 * sin(_t * 3.7)))
+		for s: String in face:
+			_shape(m, s, face[s])
+
+
+## What the face shows (D-1829): pain, effort, no breath, cold, rain in the eyes, a fight. A pure sum of what the body goes through.
+func feelings(t: float) -> Dictionary:
+	var gone := smoothstep(0.35, 0.9, lie)                       # knocked out: everything slack, the eyes shut
+	var awake := 1.0 - gone
+	var pant := clampf(maxf(0.45 * _run, smoothstep(0.25, 0.85, out_of_breath)), 0.0, 1.0)
+	var gasp := pant * (0.30 + 0.24 * sin(t * lerpf(3.7, 6.4, pant)))
+	var teeth := smoothstep(0.45, 0.9, cold) * 0.10 * maxf(sin(t * 41.0), 0.0)
+	var wet_eyes := rain * 0.22 * smoothstep(0.2, 0.9, _wet)
+	return {"blink": maxf(maxf(0.12, wet_eyes), maxf(0.70 * smoothstep(0.45, 1.0, _pain), 0.95 * gone)),
+		"wince": awake * clampf(0.35 * cold + 0.95 * _pain + 0.55 * strain + 0.28 * fight + 0.20 * out_of_breath + 0.5 * wet_eyes, 0.0, 1.0),
+		"mouth_open": clampf(awake * (gasp + 0.55 * strain + 0.60 * smoothstep(0.2, 0.7, _pain) + teeth) + 0.16 * gone, 0.0, 0.85),
+		"brow_up": awake * clampf(0.75 * hands_up - _pain, 0.0, 1.0)}
 
 
 func _shape(m: MeshInstance3D, shape: String, w: float) -> void:

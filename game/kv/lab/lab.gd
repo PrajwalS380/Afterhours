@@ -18,7 +18,7 @@ var _gone := -1.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	EventBus.back_requested.connect(func() -> void: get_tree().quit())
+	EventBus.back_requested.connect(func() -> void: KvShaders.leave(get_tree()))
 
 
 func _process(dt: float) -> void:

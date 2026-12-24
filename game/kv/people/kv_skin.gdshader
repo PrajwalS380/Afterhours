@@ -57,11 +57,16 @@ void fragment() {
 		}
 		c *= 1.0 - 0.10 * near * smoothstep(0.55, 0.25, pores);
 	}
+	vec2 deep = (UV - vec2(0.841, 0.905)) / vec2(0.090, 0.092);              // the lining of the mouth: no light gets in there
+	float hollow = 1.0 - smoothstep(0.94, 1.0, length(deep));
+	c = mix(c, c * vec3(0.10, 0.045, 0.04), hollow);
 	float lum = dot(photo, vec3(0.3, 0.6, 0.1));
 	float drops = smoothstep(0.62, 0.80, noise(UV * 210.0 + vec2(0.0, -kv_clock * 0.35))) * wet;
 	ALBEDO = c * (1.0 - 0.22 * wet);
 	ROUGHNESS = clamp(mix(0.60 - lum * 0.10 + (pores - 0.5) * 0.22, 0.22, wet * 0.7) - drops * 0.18, 0.08, 0.8);
-	SPECULAR = 0.42 + 0.15 * wet;
+	SPECULAR = (0.42 + 0.15 * wet) * (1.0 - hollow);
+	AO = 1.0 - 0.9 * hollow;
+	ROUGHNESS = mix(ROUGHNESS, 0.9, hollow);
 }
 
 void light() {

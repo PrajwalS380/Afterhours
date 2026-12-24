@@ -288,3 +288,53 @@ func test_hopping_all_the_time_tires_and_stairs_are_no_jump() -> void:
 		flew += int(_w.limbs.aloft())
 	assert_true(flew < 8, "up and down the steps: %d of 400 pictures in the air" % flew)
 	_stop()
+
+
+## A tap on the eye: your own eyes, and back. Held or moved, it only looks around (D-1829).
+func test_a_tap_on_the_eye_changes_the_view_and_a_drag_does_not() -> void:
+	await _start()
+	var eye := _w.screen.eye_at()
+	var tap := func(long: int, far: float) -> void:
+		_w.screen.finger_down(6, eye)
+		if far > 0.0:
+			_w.screen.finger_move(6, eye + Vector2(far, 0), Vector2(far, 0))
+		for i in long:
+			await _tree().process_frame
+			await _tree().physics_frame
+		_w.screen.finger_up(6, eye)
+	await tap.call(2, 0.0)
+	await _go(Vector2.ZERO, 0.6)
+	assert_true(_w.eye.own() and _w.look.from_eyes, "from your own eyes")
+	assert_true(_w.eye.global_position.distance_to(_w.look.bone_at("head")) < 0.4, "the picture is in the head")
+	await tap.call(2, 90.0)
+	await tap.call(20, 0.0)
+	assert_true(_w.eye.first_person, "looking around changes nothing")
+	await tap.call(2, 0.0)
+	await _go(Vector2.ZERO, 0.8)
+	assert_true(not _w.eye.own() and _w.eye.global_position.distance_to(_w.look.bone_at("head")) > 1.0, "behind you again")
+	_stop()
+
+
+func test_a_face_shows_what_the_body_goes_through() -> void:
+	await _tree().process_frame
+	var b := KvBody.new()
+	_tree().root.add_child(b)
+	var rests := b.feelings(0.0)
+	assert_true(rests.wince < 0.02 and rests.mouth_open < 0.02, "at rest: quiet")
+	b.jolt(Vector3(0, 0, 2.5))
+	var hurt := b.feelings(0.0)
+	assert_true(hurt.wince > 0.8 and hurt.mouth_open > 0.4 and hurt.blink > 0.4, "struck: %s" % hurt)
+	for i in 50:
+		b._mind(1.0 / 30.0)
+	assert_true(b.feelings(0.0).wince < 0.05, "and it goes by")
+	b.out_of_breath = 1.0
+	var most := 0.0
+	var least := 1.0
+	for i in 40:
+		var m: float = b.feelings(i * 0.05).mouth_open
+		most = maxf(most, m)
+		least = minf(least, m)
+	assert_true(most > 0.45 and least < 0.12, "panting: %.2f to %.2f" % [least, most])
+	b.lie = 1.0
+	assert_true(b.feelings(0.0).blink > 0.9 and b.feelings(0.0).wince == 0.0, "knocked out: slack")
+	b.free()

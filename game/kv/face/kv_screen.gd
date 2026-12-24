@@ -7,6 +7,7 @@ extends Control
 
 signal crouch_pressed
 signal jump_pressed
+signal view_pressed                      ## a tap on the eye: from your own eyes, or from behind you
 signal lie_pressed                       ## the same button, held
 signal flicked(way: Vector2)             ## from the big button, when its option says "flick": x right, y down
 signal fire_pressed
@@ -30,6 +31,7 @@ const LOW_AT := Vector2(0.955, 0.90)
 const JUMP_AT := Vector2(0.862, 0.905)
 const SLIDE_OFF := 1.7                   ## × radius: further away, the finger has changed its mind
 const FLICK := 0.62                      ## × radius: so far, and it was a flick
+const TAP_S := 0.25                      ## shorter, and without moving: a tap
 const LIE_S := 0.30                      ## held so long: down on the belly, or up from it
 const TOUCH_MORE := 1.25                 ## a thumb may miss the picture by this much
 const SPRINT_PULL := 1.35
@@ -60,6 +62,8 @@ var _fire := -1
 var _jump := -1
 var _round := -1                         ## the finger on the eye
 var _round_sum := Vector2.ZERO
+var _round_s := 0.0
+var _round_way := 0.0                    ## how far that finger went
 var _big_from := Vector2.ZERO
 var _flick := -1                         ## a finger that flicked and is still down
 var _show := 0.0                         ## 0..1, how much of the big button is seen
@@ -112,6 +116,8 @@ func finger_down(i: int, p: Vector2) -> void:
 		jump_pressed.emit()
 	elif _round < 0 and p.distance_to(eye_at()) <= _r(LOW_R) * TOUCH_MORE:
 		_round = i
+		_round_s = 0.0
+		_round_way = 0.0
 	elif _low < 0 and p.distance_to(low_at()) <= _r(LOW_R) * TOUCH_MORE:
 		_low = i
 		_low_s = 0.0
@@ -141,6 +147,7 @@ func finger_move(i: int, p: Vector2, by: Vector2) -> void:
 		_look_sum += by
 	elif i == _round:
 		_round_sum += by
+		_round_way += by.length()
 	elif i == _big and hand.locked().get("flick", false):
 		if p.distance_to(_big_from) > _r(BIG_R) * FLICK:
 			_big = -1
@@ -161,6 +168,8 @@ func finger_up(i: int, _p: Vector2, broken := false) -> void:
 		_look = -1
 	elif i == _round:
 		_round = -1
+		if not broken and _round_s < TAP_S and _round_way < _r(0.03):
+			view_pressed.emit()
 	elif i == _jump:
 		_jump = -1
 	elif i == _fire:
@@ -241,6 +250,8 @@ func _process(delta: float) -> void:
 		if _low_s >= LIE_S:
 			_low_s = -1.0
 			lie_pressed.emit()
+	if _round >= 0:
+		_round_s += delta
 	if not hand.chosen.is_empty():
 		_shown = hand.chosen
 	var want := 1.0 if not hand.chosen.is_empty() else 0.0

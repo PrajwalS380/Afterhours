@@ -116,6 +116,7 @@ func _flight(b: PlayerBody, look: KvBody, at: Vector3, dt: float, held: bool) ->
 		if _air_s <= 0.0:
 			_top_y = at.y
 			if b.velocity.y > 1.5:
+				look.strain = 0.45
 				touched.emit("leap", at, 0.8)
 		_air_s += dt
 		_top_y = maxf(_top_y, at.y)

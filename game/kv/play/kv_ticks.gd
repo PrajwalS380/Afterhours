@@ -31,7 +31,7 @@ func _ready() -> void:
 	if night.lane.clocks:
 		_voice.global_position = night.lane.clocks.position + MIDDLE
 	if _task < 0 and _loop == null:
-		_task = WorkerThreadPool.add_task(_make)
+		_task = WorkerThreadPool.add_task(_make, true)
 	night.walker.screen.hand.done.connect(func(o: Dictionary) -> void:
 		if str(o.id) == "wrong clock":
 			listen())

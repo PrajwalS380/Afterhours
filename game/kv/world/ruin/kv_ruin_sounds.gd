@@ -23,7 +23,7 @@ static func make() -> void:
 			"tin_flap": flap(), "tin_tear": tear(), "crack": KvShelters.make_crack(), "splinter": splinter(), "grind": grind(), "burst": burst(),
 			"rattle": rattle(), "bang": bang(), "hiss": hiss(), "gust": gust(),
 			"howl": howl(), "wave": wave(), "cloth": cloth()}
-		_bank = out)
+		_bank = out, true)
 
 
 ## Somebody else waits for it (tests, films).
