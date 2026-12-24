@@ -24,7 +24,7 @@ var lamps: Array[Dictionary] = []        ## {at, reach, light: Color}
 var sky_light := Color(0.12, 0.15, 0.19)
 var glass := true                        ## drops on the camera: a player's option
 var share := 1.0                         ## 1 all drops, less on a hot phone. Fog and lamps stay (fairness)
-var state := {"rain": 0.0, "wind": 0.0, "wind_dir": 0.0, "fog": 200.0, "quiet_minute": false}
+var state := {"rain": 0.0, "wind": 0.0, "wind_dir": 0.0, "fog": 200.0, "quiet_minute": false, "snow": 0.0}
 var hard := 0.0                          ## 0 to 1: the great storm (KvStorm sets it)
 var push := 0.0                          ## m/s: the gust of this moment
 var speed := 1.0                         ## 0 while the rain stands still
@@ -37,6 +37,8 @@ var edges := PackedVector3Array()        ## where it drips
 var deep := PackedFloat32Array()         ## how far down from there
 var runs: Array[Dictionary] = []         ## {a, b, down, curtain}: strips of running water
 var _moved := Vector3.ZERO
+var _snowed := Vector3.ZERO
+var _snow: ShaderMaterial                ## made in the first moment it snows
 var _all: Array[ShaderMaterial] = []
 var _falling: ShaderMaterial
 var _meshes := {}
@@ -119,6 +121,7 @@ func _process(dt: float) -> void:
 			_hung = 0.0
 	clap = smoothstep(0.1, 0.7, _falls) * smoothstep(CLAP_S, 0.9, _falls) if _hung > 1.0 else 0.0
 	clock = fmod(clock + dt * speed, 7200.0)
+	_snows(dt * speed)
 	var way := fall()
 	_moved += way * dt * speed
 	if _moved.length_squared() > 4e8:                  # after 40 minutes, before numbers get coarse
@@ -140,6 +143,9 @@ func _process(dt: float) -> void:
 		m.set_shader_parameter("drip", dripping)
 		m.set_shader_parameter("running", clampf(r * 1.6, 0.0, 1.0) if r > 0.02 else dripping * 0.4)
 	for n: String in _meshes:
+		if n == "snow":
+			_meshes[n].visible = state.snow > 0.01
+			continue
 		_meshes[n].visible = r > 0.0 if n.begins_with("falling") or n == "ground" else dripping > 0.0
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam == null or sky == null:
@@ -152,6 +158,26 @@ func _process(dt: float) -> void:
 	if _lamps_in <= 0.0:
 		_lamps_in = 0.2
 		_nearest_lamps(cam.global_position)
+
+
+## Frost nights: `snow` 0 to 1 in the state, in the place of rain.
+func _snows(dt: float) -> void:
+	var much: float = state.snow
+	if much <= 0.0 and _snow == null:
+		return
+	if _snow == null:
+		_snow = _material("kv_snow")
+		var at := PackedVector3Array()
+		var two := PackedVector2Array()
+		_add_numbers(at, two, [700, 1200, 1800][level], 51, 0)
+		_add_numbers(at, two, [2400, 4200, 6500][level], 52, 1)
+		_show("snow", _quads(at, two), _snow)
+	var a := deg_to_rad(float(state.wind_dir))
+	_snowed += (Vector3(sin(a), 0, -cos(a)) * (float(state.wind) * 0.35 + push * 0.6) + Vector3.DOWN * 1.25) * dt
+	if _snowed.length_squared() > 4e8:
+		_snowed = Vector3.ZERO
+	_snow.set_shader_parameter("moved", _snowed)
+	_snow.set_shader_parameter("snow", much)
 
 
 func _nearest_lamps(p: Vector3) -> void:

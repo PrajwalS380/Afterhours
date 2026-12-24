@@ -145,6 +145,7 @@ void fragment() {
 	rough -= tone * 0.25 + shine * 0.35;
 	rough = mix(rough, mix(rough, fe.y, 0.35), damp);
 	ROUGHNESS = clamp(mix(rough, fe.y, film), 0.03, 1.0);
+	rime_on(ALBEDO, ROUGHNESS, up, shelter, f.b, g.b, texture(grain_tex, UV * 0.19 + 0.4).b, 0.0);
 	METALLIC = metal;
 	SPECULAR = mix(0.5, 0.35, film);
 	NORMAL_MAP = vec3(slope * (1.0 - 0.35 * film) * 0.5 + 0.5, 1.0);

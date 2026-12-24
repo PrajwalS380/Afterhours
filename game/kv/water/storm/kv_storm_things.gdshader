@@ -7,6 +7,10 @@ render_mode cull_disabled, unshaded, shadows_disabled, world_vertex_coords;
 uniform float wind = 2.0;                                              // m/s, also on a still night: washing always hangs there
 uniform float torn = 0.0;                                              // seconds since the great storm began
 uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
+uniform vec4 holes[16];                                                // K-33: x of the line, along it, m below it, own number
+uniform int hole_count = 0;
+varying flat float line_x;
+varying float along_;
 varying vec3 light;
 varying vec3 dye;
 varying vec2 cloth;
@@ -35,6 +39,8 @@ void vertex() {
 	bool shown = true;
 	what = vec2(CUSTOM0.x, own);
 	cloth = UV;
+	line_x = CUSTOM0.z;
+	along_ = VERTEX.x;
 	dye = COLOR.rgb;
 	if (kind < 3) {
 		float quick = kind == 2 ? 8.5 + own * 2.0 : (kind == 0 ? 7.0 + own * 6.0 : 6.0 + 4.0 * own);
@@ -119,6 +125,16 @@ void fragment() {
 	} else if (kind == 3) {
 		int look = int(what.y * 97.0) % 4;
 		vec2 m = cloth;
+		for (int i = 0; i < hole_count; i++) {
+			if (abs(holes[i].x - line_x) < 0.1) {
+				vec2 q = (vec2(along_, m.y) - holes[i].yz) * vec2(1.0, 0.7);
+				float w = holes[i].w;                                 // torn along a thread, one thread further each time
+				float side = 0.004 * sin(q.y * 310.0 + w * 40.0) + 0.003 * sin(q.y * 730.0 + w * 9.0);
+				if (abs(q.x + side + q.y * (w - 0.5) * 0.7) < (0.007 + 0.006 * w) * (1.0 - pow(abs(q.y) / (0.018 + 0.016 * w), 2.0))) {
+					discard;
+				}
+			}
+		}
 		if (look == 1) {
 			c = mix(c, vec3(0.62, 0.60, 0.54), step(0.72, fract(m.x * 9.0)));
 		} else if (look == 2) {

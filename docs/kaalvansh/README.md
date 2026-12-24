@@ -1,10 +1,10 @@
 # KAALVANSH master plan
 
-The owner approved the world on 2026-12-22 (D-1621 to D-1627) and changed the game to **survival** on 2026-12-24 (D-1789). **Read chapters 58 to 62 first: they stand above all others.** The goal is in `docs/goal.md`.
+The owner approved the world on 2026-12-22 (D-1621 to D-1627) and changed the game to **survival** on 2026-12-24 (D-1789). **Read chapters 58 to 63 first: they stand above all others.** The goal is in `docs/goal.md`.
 
 | File | What it is |
 |---|---|
-| `bible/NN-*.md` | **The full plan, 62 chapters. Edit here.** Start with 58 (the game), 59 (fighting), 60 (BGMI list), 61 (player first), 62 (order of work and tickets) |
+| `bible/NN-*.md` | **The full plan, 63 chapters. Edit here.** Start with 58 (the game), 59 (fighting), 60 (BGMI list), 61 (player first), 62 (order of work and tickets), 63 (levels 6 to 25) |
 | `bible/survival.py`, `levels_*.txt`, `guns.csv` | The 720 levels as nights of survival (numbers, weather, dangers), their names, and the 56 guns. `detail.txt` holds the old mystery scenes and isn't used any more |
 | `bible/make_extra.py`, `ep*.txt`, `suits*.txt` | Make chapters 41 to 43 (60 episodes, 120 suits, screen drawings) |
 | `bible/lane.py`, `make_world.py`, `make_tickets.py`, `materials.txt`, `tickets.txt` | Make chapters 46 to 53 and refuse wrong numbers |

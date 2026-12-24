@@ -35,6 +35,8 @@ var wet := KvWet.new()
 var fog := KvFog.new()
 var flood := KvFlood.new()
 var stopped := KvStopped.new()           ## who was outside when time stopped (K-34)
+var solid: KvSkins                       ## what the walls are made of, for bullets that go through (D-1840)
+var cover := KvCover.new()               ## what bullets leave in walls, boards, tin and panes (K-33)
 var mind := KvStoppedMind.new()          ## and what they do in the storm (D-1833)
 var storm := KvStorm.new()               ## the great storm (K-31)
 var walker := KvWalker.new()
@@ -90,15 +92,21 @@ var _guarded := false
 var _prying := ""
 var _settle := 0.0                       ## rad of a kick that still comes back down
 var _working := false                    ## your hands are at a lid or a bandage
+var _sight := 999.0
+var _sight_of := ""
+var _rime := -1.0                        ## how white the lane is
 var _hands_in := 0.0                     ## s until you feel the cold hands again
 var _hand_s := 0.0                       ## s the hands are busy with a coat
 
 
 ## What was made and never put into the picture (a server has no sky, a phone that still waits has no lane) goes too.
 func _notification(what: int) -> void:
+	# a call comes in, the phone is put away: a night alone waits until you go on
+	if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and not rules.people.is_empty() and (link == null or not link.on) and walker.screen.enabled and _end <= 0.0:
+		_wait_for_me(true)
 	if what != NOTIFICATION_PREDELETE:
 		return
-	for n: Variant in [lane, far, rain, wet, fog, flood, storm, stopped, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, guns, _thunder, _wind]:
+	for n: Variant in [lane, far, rain, wet, fog, flood, storm, stopped, cover, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, guns, _thunder, _wind]:
 		if is_instance_valid(n) and n.get_parent() == null:
 			_let_go(n)
 
@@ -501,6 +509,11 @@ func _world() -> void:
 	add_child(flood)
 	storm.setup(lane, rain, wet, far, flood)
 	add_child(storm)
+	cover.setup(lane, storm)
+	add_child(cover)
+	cover.rain(0.75)
+	guns.cover = cover
+	cover.panes.falls.connect(func(at: Transform3D, _s: Vector2, _w: Vector3) -> void: _clatters(at.origin))
 	stopped.setup(lane, rain)
 	stopped.sky(_air, _moon)
 	add_child(stopped)
@@ -596,7 +609,10 @@ func _world() -> void:
 	_wind.volume_db = -60.0
 	add_child(_wind)
 	_wind.play()
-	EventBus.back_requested.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
+	EventBus.back_requested.connect(_back)
+	walker.screen.process_mode = Node.PROCESS_MODE_ALWAYS
+	walker.screen.arranged.connect(_wait_for_me.bind(false))
+	walker.screen.leaves.connect(_leave)
 
 
 ## How many of the Stopped stand in the lane: twelve in the first night, all twenty from the fifth on.
@@ -604,7 +620,29 @@ static func stopped_many(n: int) -> int:
 	return mini(10 + 2 * n, 20)
 
 
+## Android's own back: the night waits (a shared one can't), and every button can be moved. Once more: on it goes.
+func _back() -> void:
+	var s := walker.screen
+	if not s.arranging and (not s.enabled or _end > 0.0 or opening != null and opening.is_on()):
+		_leave()                                 # a film, or it's over: out
+	else:
+		_wait_for_me(not s.arranging)
+
+
+func _wait_for_me(on: bool) -> void:
+	walker.screen.arranging = on
+	if link == null or not link.on:
+		get_tree().paused = on
+
+
+func _leave() -> void:
+	walker.screen.arranging = false
+	get_tree().paused = false
+	get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn")
+
+
 func _exit_tree() -> void:
+	KvFog.tell({"rime": 0.0})
 	KvBody.still = false
 
 
@@ -851,7 +889,41 @@ func _pull() -> void:
 
 ## Is there nothing solid between these two?
 func sees(who: String, whom: String) -> bool:
+	if where(who).distance_to(where(whom)) > sight_m():
+		return false                             # lost in the fog, or in the dark
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head_of(who), head_of(whom) - Vector3.UP * 0.25, 1 | KvDoors.LAYER)).is_empty()
+
+
+## m: how far one makes out a person in this night.
+func sight_m() -> float:
+	if rules.phase != _sight_of:
+		_sight_of = rules.phase
+		_sight = KvNightKind.sight(rules.level, rules.phase, SKY)
+	return _sight
+
+
+## Water is cold. The lane is under it as far as its ground is lower.
+func _in_water(o: KvSurvivor, water: float) -> void:
+	var deep := water - o.at().y
+	if deep > 0.05 and o.at().x < 34.0 and rules.people[o.id].state == "up":
+		o.needs.into_water(deep / 1.4)
+
+
+## It gets whiter all night.
+func _rimes(frost: bool) -> void:
+	var r := clampf(0.38 + 0.62 * rules.t / (rules.long * KvSurvive.STILL), 0.0, 1.0) if frost else 0.0
+	if absf(r - _rime) > 0.004:
+		_rime = r
+		KvFog.tell({"rime": r})
+
+
+## The first wave takes the power: what burns without a wire burns on.
+func _power_goes() -> void:
+	if not KvNightKind.dark(rules.level, rules.phase) or mind.dark:
+		return
+	mind.dark = true
+	if lane.lights:
+		lane.lights.all_off()
 
 
 ## A shot is worked out in the same moment: from your eyes to what the middle of the picture shows.
@@ -884,33 +956,51 @@ func _shoot(who: String) -> void:
 		var o: KvSurvivor = others[who]
 		from -= Vector3.UP * 0.12
 		way = KvGuns.scatter((where(o.aims_at) + Vector3.UP * 1.18 - from).normalized(), o.off_by(), _dice)
-	var hit := KvGuns.trace(space, from, way, people, who, 200.0)
+	if solid == null:
+		solid = KvSkins.new(lane)
+	var weight := KvGuns.weight(g.kind)
+	var legs := KvThrough.trace(space, from, way, people, who, 200.0, weight, solid)
+	var hit: Dictionary = legs[0]
 	var mouth := g.muzzle()
 	guns.fire(g.kind, mouth if mouth.is_finite() else from + way * 0.55, way, hit, walker.eye.global_position if who != "me" else Vector3.INF)
 	if link:
 		link.fire(hit.at)                      # who is hit is said by the server
 	var on := {}                             ## whom it hit: [hurt, way, the best of the hits]
-	var all := [[way, hit]]
+	var all := legs.map(func(h: Dictionary) -> Array: return [way, h])
+	for h: Dictionary in legs.slice(1):
+		guns.behind(h, way)
 	for i in int(g.numbers().get("pellets", 1)) - 1:
 		var w := KvGuns.scatter(way, g.numbers().choke, _dice)
 		var h := KvGuns.trace(space, from, w, people, who, 60.0)
+		h.left = 1.0
 		all.append([w, h])
 		if i < 5:
 			guns.pellet(h)
 	for a: Array in all:
 		if a[1].who != "":
 			var o: Array = on.get(a[1].who, [0.0, a[0], a[1]])
-			o[0] += KvGuns.hurts(g.kind, a[1].part, a[1].far)
+			o[0] += KvGuns.hurts(g.kind, a[1].part, a[1].far) * float(a[1].left)
 			on[a[1].who] = o
 	fired.emit(who, g.kind, from, way, all.slice(0, 5).map(func(a: Array) -> Dictionary: return a[1]))
 	if link:
 		return
 	for id: String in on:
 		_shot(id, on[id][0], on[id][1], on[id][2], who)
+	var last: Dictionary = legs[-1]
 	mind.noise(where(who))
 	for o: KvSurvivor in others.values():
-		if o.id != who and o.id != hit.who and o.at().distance_to(where(who)) < KvGuns.HEARD:
+		if o.id != who and o.id not in [hit.who, last.who] and o.at().distance_to(where(who)) < KvGuns.HEARD:
 			o.hears_shot(where(who))
+
+
+## Something loud that isn't a shot, as a pane that comes down: whoever is near goes to see, or away from it.
+func _clatters(at: Vector3) -> void:
+	if link:
+		return
+	mind.noise(at)
+	for o: KvSurvivor in others.values():
+		if not o.real and o.at().distance_to(at) < 18.0 and o.foe == "":
+			o.hears_shot(at)
 
 
 ## Who can be hit by this one, and where they stood when the shot was fired.
@@ -1388,6 +1478,9 @@ func _physics_process(dt: float) -> void:
 		if not rules.may_enter("me"):
 			_bot_gives_way()
 		rules.enter("me")
+	if link == null and flood.level > 0.0:
+		for o: KvSurvivor in others.values():
+			_in_water(o, flood.level)
 	if link == null and flood.level > 0.0 and me.state == "up":
 		var deep := flood.deep(walker.body.global_position)
 		if deep > 0.05:
@@ -1408,12 +1501,13 @@ func _bot_gives_way() -> void:
 func _process(dt: float) -> void:
 	if rules.people.is_empty():              # the server hasn't answered yet
 		return
-	var goal: Array = SKY[rules.phase]
+	var goal := KvNightKind.sky(rules.level, rules.phase, SKY)
 	for i in 6:
 		_now[i] = lerpf(_now[i], goal[i], 1.0 - exp(-dt * speed / (0.4 if rules.phase in ["still", "storm"] else 5.0)))
 	air.rain = _now[0]
 	air.wind = _now[1]
 	air.temperature = _now[2]
+	_power_goes()
 	walker.needs.harsh = _now[4] if rules.people.me.state == "up" and _awake > LYING_S else 0.0
 	walker.needs.cosy = 2.2
 	for o: KvSurvivor in others.values():
@@ -1422,7 +1516,9 @@ func _process(dt: float) -> void:
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
-	sound.rain = _now[0]
+	var frost := KvNightKind.has(rules.level, "frost")
+	var falls: float = _now[0] * (0.0 if frost else 1.0)      # in a frost night it snows: softly, and white stays on the stones
+	sound.rain = falls
 	if opening != null and opening.is_on():
 		KvBody.still = opening.still()
 	if still():
@@ -1430,14 +1526,17 @@ func _process(dt: float) -> void:
 	if absf(sound.rain - _wet) > 0.02:
 		_wet = move_toward(_wet, sound.rain, dt * 0.2)
 		lane.dress.rain(0.75 * _wet)
-	var w := {"rain": _now[0], "wind": _now[1], "wind_dir": 75.0, "fog": _now[3], "quiet_minute": still()}
+		cover.rain(0.75 * _wet)
+	var w := {"rain": falls, "wind": _now[1], "wind_dir": 75.0, "fog": _now[3], "quiet_minute": still(), "snow": clampf(_now[0] * 6.0, 0.0, 1.0) if frost else 0.0,
+		"lit": 0.8 * smoothstep(60.0, 28.0, _now[3]) * (0.25 if mind.dark else 1.0) if KvNightKind.has(rules.level, "fog") else 0.4 * smoothstep(50.0, 25.0, _now[3]) if frost else 0.0}
+	_rimes(frost)
 	wet.weather(w)
 	fog.weather(w)
 	rain.weather(w)
 	storm.weather(w)
 	flood.weather({"wind": _now[1], "flood": _now[5]})
 	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.5 + 0.45 * _now[1])
-	KvBody.rain = 0.9 * _now[0]
+	KvBody.rain = 0.9 * falls
 	_wind.volume_db = lerpf(-44.0, -7.0, clampf(_now[1] / 15.0, 0.0, 1.0)) - 60.0 * sound.hush - 9.0 * float(place.walls)
 	_wind.pitch_scale = 0.8 + 0.03 * _now[1]
 	shelters.look_from(walker.eye.global_position)
@@ -1463,7 +1562,7 @@ func _lightning(dt: float) -> void:
 	_thunder_in -= dt * speed
 	if _bolt_in <= 0.0:
 		var bad := rules.rage()
-		_bolt_in = randf_range(5.0, 11.0) if bad >= 1.0 else randf_range(16.0, 34.0)
+		_bolt_in = (randf_range(5.0, 11.0) if bad >= 1.0 else randf_range(16.0, 34.0)) / KvNightKind.flashes(rules.level)
 		far.lightning(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), randf_range(0.6, 2.2), Settings.reduced_motion())
 		_thunder_in = randf_range(0.25, 1.6)
 		_thunder.volume_db = lerpf(-14.0, 0.0, bad)

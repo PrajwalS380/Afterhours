@@ -1,6 +1,49 @@
 {
  "runs": [
   {
+   "id": "006",
+   "title": "Run 6: the Stopped come for you",
+   "when": "24 December 2026",
+   "version": "Newest work",
+   "film": "run-006.mp4",
+   "poster": "run-006.jpg",
+   "finds": [
+    {
+     "what": "Doors opened by themselves before anybody touched them",
+     "did": "A flat hand pushes them now, and the door moves with the hand.",
+     "state": "fixed",
+     "at": 1
+    },
+    {
+     "what": "The Stopped only walked past people",
+     "did": "They hear you run or shoot, come, and hold you. Their hands take warmth, then life.",
+     "state": "fixed",
+     "at": 6
+    },
+    {
+     "what": "People could walk through the Stopped",
+     "did": "Not any more.",
+     "state": "fixed",
+     "at": 11
+    },
+    {
+     "what": "Low behind a wall you couldn't look over it",
+     "did": "Aim, and your head and gun come up over it by themselves.",
+     "state": "fixed"
+    },
+    {
+     "what": "Computer players always stood up straight",
+     "did": "They kneel to aim, lie down when shots come from far away, and slide.",
+     "state": "fixed"
+    },
+    {
+     "what": "Swimming and carrying a friend are still missing",
+     "did": "Swimming comes with the harbour, carrying with teams.",
+     "state": "open"
+    }
+   ]
+  },
+  {
    "id": "005",
    "title": "Run 5: your own eyes, a gun in your hands, and the Stopped",
    "when": "24 December 2026",

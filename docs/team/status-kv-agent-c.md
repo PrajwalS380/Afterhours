@@ -31,6 +31,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-29 Shelters that fail | in review. **Open: the time on a phone** | `renders/K-29.webp`: all five kinds at the third sign, breaking, and as they stay. A film of 49 s from real play went to the owner | The broken bricks along the wall's hole sit too evenly, like a comb |
 | K-30 The last shelter | in review. **Open: the time on a phone** | `renders/K-30.webp`: before and now. A film of 32 s from real play went to the owner | The big floor looks swept: nothing is wet or trodden where people come in from the storm |
 | K-32 Clothes as things | in review. **Open: the time on a phone** | `renders/K-32.webp`: the 24 pieces worn, hung and folded, and the lane at night on Low and Middle. A film of 23 s went to the owner: 13 s are a staged walk through 14 outfits, then the real night with a scripted player | A folded piece looks like a neat parcel, whatever it is: you know it by colour and pattern only |
+| K-33 Cover that breaks | in review. **Open: the time on a phone** | `renders/K-33.webp`: plaster, wood, brick, glass and cloth, and 200 holes in the lane, Low and Middle. A film of 38 s went to the owner: the first five shots go to places we chose and the player can't die; the rest is the real gun | Bullets still stop at plain blocks: a broken board looks open, but nothing goes through it. That is a rule |
 | K-34 The Stopped | in review. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
 | K-31 The great storm | in review. **Open: the time on a phone, and asking other people which one is dangerous** | `renders/K-31.webp`: steady rain and the storm at the same spots, Low and Middle. A film of about 35 s went to the owner: the real night, the clock moved to 3:17, the others placed in the lane and the player scripted | A flying sheet of tin goes through walls and people, and hurts nobody: it only frightens |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
@@ -330,6 +331,9 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 | D-3054 | Around each of them the rain hangs still, the whole night. When one wakes, it falls | You see that time stands there, without a word |
 | D-3055 | They are dry, crusted with salt, without breath and without a blink. The living are wet, breathe and have colour | That is the difference at 20 m and at 1 m |
 | D-3056 | In the storm they wake one after the other, from the sea on (at 6 m/s, 1 to 20 s after it lands), walk up the lane at 0.5 to 0.66 m/s and stop on both sides before the last shelter. A way of 2 m stays free | The dead come from the harbour, as the water does. Speeds in groups, hearing, light and warmth are rules, so they're not built |
+| D-3057 | The narrow windows (0.4 to 1.5 m, seven in the lane) get panes. One bullet leaves a hole and a star, the second brings the pane down. A pane has no body | The lane had no glass to break, and chapter 62 asks for it. Without a body no rule changes |
+| D-3058 | Plaster falls off after two revolver bullets close together, wood breaks after three, brick and tin after four. A rifle counts double, one ball of a shotgun a third. A broken place grows twice more | You see it answer at once, and strong things last longer than weak ones |
+| D-3059 | At most 160 (Low), 256 (Middle) or 320 (High) holes. The oldest small hole goes first, broken places stay | So a long night never gets slower |
 
 **Asks for the Lead (K-16):**
 - A player who cuts a meter: call `lane.lights.dim(mark.meter, 0.0)`, in a shared night from the server.
@@ -398,6 +402,20 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-33: how to use cover that breaks
+`game/kv/world/cover/`. `KvSurviveNight` makes it and gives it to `KvGuns` (`guns.cover`), which tells it every shot, also those of others.
+- `cover.shot(from, way, hit, weight)`: `hit` as `KvGuns.trace()` gives it. It looks at the drawn house itself, so a shutter in front of a wall gets its own hole. Signal `broke(kind, at)`.
+- `KvCover.WAYS`: how many hits each stuff bears, and how wide it breaks. `FLIES`: dust, bits, sparks. `SOUNDS`.
+- `KvSkins.along(from, way, far)`: what a line meets, with stuff, normal and grain. Useful for steps, blows and light too.
+- It has no body and decides nothing. The same shots in the same order leave the same holes. Two phones that see a gun's mouth in slightly different places may differ by a small hole.
+- The shapes are copied once while the game loads (about 26 MB of memory). The nearest five houses are got ready on another thread.
+- Pictures: `kv_cover_render.tscn`. Cost: `kv_cover_measure.tscn -- --tier 0 [--parts 1]`. Film: `kv_cover_film.tscn`. All in `tests/tools/`.
+
+**Asks for the Lead (K-33):**
+1. Shall bullets go through thin cover? `KvCover.stops(kind, thick)` says how much is left behind it (cloth all, a shutter most, brick nothing). Nobody asks it yet.
+2. Shall a broken pane be heard by hunters (chapter 59: "glass gives you away")? `broke` doesn't tell of panes; `cover.panes.falls` does.
+3. Shooting out lamps isn't built: whether a lamp may go dark is your rule.
 
 ## K-34: how to use the Stopped
 `game/kv/world/stopped/`. `KvSurviveNight` makes them and moves them on.

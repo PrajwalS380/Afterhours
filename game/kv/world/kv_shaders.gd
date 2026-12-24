@@ -18,6 +18,7 @@ const MADE := [
 	["world/houses/kv_coats.gdshader", HOLE],
 	["world/houses/kv_wear.gdshader", HOLE],
 	["world/houses/kv_house_sheet.gdshader", HOLE],
+	["world/cover/kv_cover_marks.gdshader", "#define KV_PLATE"],
 ]
 const HOLE := "#define KV_HOLE\n#include \"res://game/kv/world/houses/kv_hole.gdshaderinc\""
 
