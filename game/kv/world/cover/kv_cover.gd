@@ -86,9 +86,7 @@ func setup(lane: KvLane, storm: KvStorm = null) -> void:
 	if DisplayServer.get_name() != "headless":                       # a server draws no holes
 		skins.load_shapes()
 	skin.shader = preload("res://game/kv/world/cover/kv_cover_marks.gdshader")
-	var solid := Shader.new()
-	solid.code = skin.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define KV_PLATE")
-	plate_skin.shader = solid
+	plate_skin.shader = KvShaders.with(skin.shader, "#define KV_PLATE")
 	var many: int = MOST[clampi(Graphics.tier, 0, 2)]
 	for d: Array in [[marks, skin], [plates, plate_skin]]:
 		var m: ShaderMaterial = d[1]
