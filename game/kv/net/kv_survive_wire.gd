@@ -4,6 +4,8 @@ extends RefCounted
 ## bytes. What happens (a blow, a shot, a coat taken) goes as events beside it.
 
 const SNAP := 11
+const PALE := 12
+const PALE_EACH := 7
 const HEAD := 54
 const EACH := 12
 const STATES := ["up", "down", "out", "in"]
@@ -59,6 +61,38 @@ static func person(o: KvSurvivor) -> PackedByteArray:
 	b.put_u8(bits)
 	b.put_8(clampi(roundi(o.pitch * 80.0), -127, 127))
 	return b.data_array
+
+
+## Where the Stopped are, all in one.
+static func pale(tick: int, mind: KvStoppedMind) -> PackedByteArray:
+	var b := StreamPeerBuffer.new()
+	b.put_u8(PALE)
+	b.put_u32(tick)
+	b.put_u8(mind.all.size())
+	for m in mind.all:
+		b.put_u16(clampi(roundi(m.at.x * KvWire.CM), 0, 65535))
+		b.put_8(clampi(roundi(m.at.y * 90.0), -127, 127))
+		b.put_u8(roundi(fposmod(m.yaw, TAU) / TAU * 256.0) & 255)
+		b.put_u8(clampi(roundi(m.speed * 60.0), 0, 254) if m.awake else 255)
+		b.put_u16(roundi(m.walked * KvWire.CM) & 65535)
+	return b.data_array
+
+
+static func pale_in(data: PackedByteArray) -> Dictionary:
+	if data.size() < 6 or data[0] != PALE or data.size() != 6 + data[5] * PALE_EACH:
+		return {}
+	var b := StreamPeerBuffer.new()
+	b.data_array = data
+	b.seek(1)
+	var s := {"tick": b.get_u32(), "all": []}
+	for i in b.get_u8():
+		var o := {"at": Vector2(b.get_u16() / KvWire.CM, b.get_8() / 90.0), "yaw": b.get_u8() / 256.0 * TAU}
+		var v := b.get_u8()
+		o.awake = v != 255
+		o.speed = v / 60.0 if o.awake else 0.0
+		o.walked = b.get_u16() / KvWire.CM
+		s.all.append(o)
+	return s
 
 
 ## {} when it isn't one, or is cut short.

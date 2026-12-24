@@ -135,6 +135,9 @@ func _event(_peer: int, e: Dictionary) -> void:
 func _packet(_peer: int, data: PackedByteArray) -> void:
 	if not on:
 		return
+	if data.size() > 0 and data[0] == KvSurviveWire.PALE:
+		night.stopped.hear(KvSurviveWire.pale_in(data))
+		return
 	var s := KvSurviveWire.decode(data)
 	if s.is_empty() or s.tick <= latest:
 		return

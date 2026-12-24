@@ -39,8 +39,12 @@ class One:
 	var moved := 0
 	var shown := 1.0                     ## of the light figure
 	var last := Vector3.INF
+	var seen := Vector2.INF              ## online: where it is drawn
+	var turn := 0.0
 
 var people: Array[One] = []
+var where := Callable()                  ## (i) -> {at, yaw, walked, walks, speed}: from the brain, once they walk (D-1833)
+var _heard := {}                         ## online: the last that the server said
 var figures := KvStoppedFigures.new()
 var drops := MultiMeshInstance3D.new()
 var lane: KvLane
@@ -183,12 +187,60 @@ static func way(o: One, t: float, plan_: KvLanePlan) -> Dictionary:
 		"speed": 0.0 if done >= all or s <= 0.0 else o.pace * (1.0 - exp(-s / 0.8))}
 
 
+## They get up as `way()` says; from then on the brain has them.
+func _now(i: int, storm_s: float, dt: float) -> Dictionary:
+	var o := people[i]
+	if not where.is_valid() and _heard.is_empty():
+		return way(o, storm_s, plan)                 # nobody thinks for them: only to look at
+	if storm_s < o.wakes + RISE_S or not where.is_valid() and (i >= _heard.all.size() or not _heard.all[i].awake):
+		var w := way(o, minf(storm_s, o.wakes + RISE_S * 0.6), plan)
+		w.walks = 0.0
+		return w
+	if where.is_valid():
+		return where.call(i)
+	var h: Dictionary = _heard.all[i]
+	var to: Vector2 = h.at
+	if not h.has("seen"):
+		h.seen = o.seen if o.seen.is_finite() and o.seen.distance_to(to) < 3.0 else to
+		h.turn = o.turn
+		h.far = 0.0
+	h.far = minf(h.far + dt * h.speed, 0.6)
+	h.seen = (h.seen as Vector2).lerp(to + Vector2(sin(h.yaw), cos(h.yaw)) * h.far, 1.0 - exp(-7.0 * dt))
+	h.turn = lerp_angle(h.turn, h.yaw, 1.0 - exp(-7.0 * dt))
+	o.seen = h.seen
+	o.turn = h.turn
+	return {"at": Vector3(h.seen.x, KvPasserPlan.height(plan, h.seen.x, h.seen.y), h.seen.y), "yaw": h.turn,
+		"walked": h.walked + h.far, "walks": clampf(h.speed / 0.4, 0.0, 1.0), "speed": h.speed}
+
+
+## From the server, five times a second.
+func hear(s: Dictionary) -> void:
+	if not s.is_empty() and s.tick > int(_heard.get("tick", -1)):
+		_heard = s
+
+
+## Where the ones are that the server lets walk.
+func walking() -> Array:
+	var out := []
+	for i in _heard.get("all", []).size():
+		if _heard.all[i].awake and i < people.size() and people[i].seen.is_finite():
+			var at := people[i].seen
+			out.append(Vector3(at.x, KvPasserPlan.height(plan, at.x, at.y), at.y))
+	return out
+
+
+## A blow or a shot met this one: it is pushed, and comes again.
+func struck(i: int, push: Vector3) -> void:
+	if i < people.size() and people[i].body:
+		people[i].body.jolt(push.limit_length(2.0))
+
+
 func update(dt: float, storm_s: float, eye: Vector3) -> void:
 	if not is_inside_tree():
 		return
 	var cam := get_viewport().get_camera_3d()
 	var front := -cam.global_basis.z if cam else Vector3.ZERO
-	var now := people.map(func(o: One) -> Dictionary: return way(o, storm_s, plan))
+	var now := range(people.size()).map(func(i: int) -> Dictionary: return _now(i, storm_s, dt))
 	_choose(now, eye)
 	figures.begin()
 	var mm := drops.multimesh
