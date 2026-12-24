@@ -155,6 +155,7 @@ func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
 	if from:
 		KvThings.wet(m, 1.0)
 		KvThings.wet(lid, 1.0)
+		KvThings.outside(lid, 1.0 if float(from.at_s) <= 0.0 else 0.3)      # white with frost, less when the sea has only now left it
 	var voice := AudioStreamPlayer3D.new()
 	voice.bus = KvSound.WORLD
 	voice.unit_size = 9.0

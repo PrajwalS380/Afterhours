@@ -411,6 +411,7 @@ Your `KvCrates` still says what is in them, how long a lid takes and who hears i
 - The large one lies in the lane at 24 m from the start. The other two come up the lane with the second wave and lie at about 11 and 15 m. In a night of 8 minutes that is second 240 and 265 or so, always before the bell. In a flood night (`KvNightKind`) the sea comes earlier and higher: then they lie at 36, 24 and 26 m. `KvSeaCrates.sea(t, level, long)` is the height of the water at any second before the bell; a test holds it against `KvFlood`.
 - On the water a crate is only a picture. It gets its body when it strikes the ground: `landed(at)`, heard as far as a lid (`HEARD`, at most `COME` come).
 - `d.size`, `d.kind` and `d.sea` for each crate. `SIZE` is gone. `crates.holding(at)`: the open crate a thing still lies in.
+- In frost nights white grows on the lids of the sea's crates: `KvThings.outside(thing)`, for any of my things that lies under the open sky.
 - Taken out by hand: on one knee, the hand goes to the thing and comes back with it (`kv_survive_night.gd`, `_work`).
 
 | No. | What | Status |

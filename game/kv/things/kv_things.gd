@@ -52,6 +52,12 @@ static func wet(thing: MeshInstance3D, share: float) -> void:
 	thing.set_instance_shader_parameter("wet", clampf(share, 0.0, 1.0))
 
 
+## It lies under the open sky: in frost nights white grows on it, as on roofs and stones.
+## `share`: less for what hasn't stood there long.
+static func outside(thing: MeshInstance3D, share := 1.0) -> void:
+	thing.set_instance_shader_parameter("outside", share)
+
+
 ## Where a palm goes, in the thing's own space.
 static func grip(name: String, i := 0) -> Transform3D:
 	var g: Dictionary = table()[name].hands.grips[i]

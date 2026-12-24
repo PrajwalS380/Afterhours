@@ -1,6 +1,6 @@
 extends Node3D
 ## Pictures of crates (K-35) in the survival night:
-##   … res://tests/tools/kv_crate_render.tscn -- --out <dir> [--tier 1] [--seed 5] --shots "what,how,name;…"
+##   … res://tests/tools/kv_crate_render.tscn -- --out <dir> [--tier 1] [--seed 5] [--level 6] --shots "what,how,name;…"
 ## what: a crate's number, "sea0…2" for one from the sea, or "swim1:8" for the first one 8 s before it lands.
 ## how: "shut" or "open", then ":away:side:yaw:pitch" to stand elsewhere (metres, radians added).
 
@@ -10,7 +10,7 @@ func _ready() -> void:
 	var a: Dictionary = preload("res://game/core/cmdline.gd").current()
 	var out := str(a.get("out", "user://shots"))
 	Graphics.force_tier(int(a.get("tier", 1)))
-	KvSurviveNight.level = 1
+	KvSurviveNight.level = int(a.get("level", 1))
 	KvSurviveNight.opening_wanted = false
 	var n := KvSurviveNight.new()
 	n.seed_ = int(a.get("seed", 5))
@@ -86,4 +86,4 @@ func _sea(n: KvSurviveNight) -> void:
 	n.rules.step(0.001)
 	for i in 30:
 		n._process(0.5)
-	n.flood.stand_at(KvSeaCrates.sea(n.rules.t, 1, n.rules.long))
+	n.flood.stand_at(KvSeaCrates.sea(n.rules.t, n.rules.level, n.rules.long))
