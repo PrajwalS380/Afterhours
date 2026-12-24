@@ -327,7 +327,7 @@ func _people_for(who: String) -> Array:
 	var then: Dictionary = _past[o.shown]
 	return everybody().map(func(p: Array) -> Array:
 		var at: Vector3 = then.get(p[0], p[1])
-		return [p[0], at, head_of(p[0]) + at - p[1]])
+		return [p[0], feet_of(p[0]) + at - p[1], head_of(p[0]) + at - p[1]])
 
 
 # ---------------------------------------------------------------- the tick

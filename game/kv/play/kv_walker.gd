@@ -30,6 +30,8 @@ var _now := Vector3.ZERO
 var rest := false                        ## sitting: the thumb is read by whoever asked for it (KvCorner)
 var needs_speed := 1.0                   ## × the time for warmth and wet
 var _crouch := false
+var _lie_down := false
+var _up_in := 0.0                        ## s until a sprinting thumb is asked again to bring you on your feet
 var _leap := false
 var _way := {}                           ## what a jump would do here: offered by the big button
 var _way_in := 0.0
@@ -78,6 +80,7 @@ func _ready() -> void:
 		if o.id == "way":
 			leap())
 	screen.crouch_pressed.connect(func() -> void: _crouch = true)
+	screen.lie_pressed.connect(func() -> void: _lie_down = true)
 	needs.sign_wanted.connect(screen.tell)
 	place(global_position, 0.0)
 
@@ -122,6 +125,17 @@ func _physics_process(dt: float) -> void:
 	if _crouch:
 		c.buttons |= InputCommand.Flag.CROUCH
 		_crouch = false
+	if _lie_down:
+		c.action = InputCommand.Action.PRONE
+		_lie_down = false
+	_up_in = maxf(_up_in - dt, 0.0)
+	if screen.sprinting and not rest and body.stance != PlayerBody.Stance.STAND and not body.is_sliding() and c.action == 0 and _up_in <= 0.0:
+		_up_in = 0.5                         # whoever runs gets up
+		if body.stance == PlayerBody.Stance.PRONE:
+			c.action = InputCommand.Action.PRONE
+		else:
+			c.buttons |= InputCommand.Flag.CROUCH
+	screen.lies = body.stance == PlayerBody.Stance.PRONE
 	if _leap:
 		c.buttons |= InputCommand.Flag.JUMP
 		_leap = false
@@ -166,12 +180,18 @@ func _process(dt: float) -> void:
 	elif rival.is_finite():
 		facing = rotate_toward(facing, atan2(rival.x - at.x, rival.z - at.z), dt * 13.0)
 		_keep_in_view(dt, turn)
+	elif body.is_sliding():
+		facing = rotate_toward(facing, atan2(body._slide_dir.x, body._slide_dir.z), dt * 12.0)
+	elif look.flat > 0.3:                    # nobody spins on the belly
+		if armed or eye.own() or speed > 0.15:
+			facing = rotate_toward(facing, eye.yaw + PI if armed or eye.own() else atan2(v.x, v.z), dt * 2.6)
 	elif eye.first_person or eye.indoors or armed or body.current_weapon() != null:
 		facing = eye.yaw + PI
 	elif speed > 0.25:                       # people turn into the way they go
 		facing = rotate_toward(facing, atan2(v.x, v.z), dt * lerpf(5.0, 9.0, clampf(speed / 3.0, 0.0, 1.0)))
+	low_as(look, body, dt)
 	look.crouch = move_toward(look.crouch, 1.0 if body.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
-	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() and not fallen else 0.0, dt * 5.0)
+	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() and not fallen and look.flat < 0.2 and look.slid < 0.2 else 0.0, dt * 5.0)
 	look.look_at_point = rival
 	look.lie = move_toward(look.lie, 1.0 if fallen else 0.0, dt / 0.9)
 	_linger = 1.7 if rival.is_finite() else maxf(_linger - dt, 0.0)
@@ -189,9 +209,16 @@ func _process(dt: float) -> void:
 	var down := clampf(-eye.pitch, 0.0, 1.25)
 	if not hold_eye:
 		eye.rush = 1.0 if speed > 4.0 and not body.is_climbing() else 0.0
-		eye.follow(at, look.bone_at("head") + Basis(Vector3.UP, facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down), maxf(look.crouch, 1.4 * look.sit), 1.0 - body.pace.breath, dt, [body.get_rid()])
+		eye.follow(at, look.bone_at("head") + Basis(Vector3.UP, facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down), maxf(maxf(look.crouch * (1.0 - look.flat), 1.4 * look.sit), maxf(2.05 * look.flat, 1.45 * look.slid)), 1.0 - body.pace.breath, dt, [body.get_rid()])
 	look.from_eyes = eye.own() and eye.current
 	look.visible = not unseen and (eye.own() or eye.global_position.distance_to(look.bone_at("head")) > TOO_CLOSE)
+
+
+## The low ways of a body: how its picture follows what the body does.
+static func low_as(l: KvBody, b: PlayerBody, dt: float, sliding := false) -> void:
+	l.flat = move_toward(l.flat, 1.0 if b.stance == PlayerBody.Stance.PRONE and l.kneel < 0.1 else 0.0, dt / 0.55)
+	var s := sliding or b.is_sliding()
+	l.slid = move_toward(l.slid, 1.0 if s else 0.0, dt / (0.13 if s else 0.28))
 
 
 ## In a fight the picture comes along when the other gets to its edge. A finger that looks elsewhere wins.

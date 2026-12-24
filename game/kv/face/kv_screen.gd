@@ -6,6 +6,7 @@ extends Control
 ## It knows nothing about the world: KvHand decides, whoever owns this feeds it.
 
 signal crouch_pressed
+signal lie_pressed                       ## the same button, held
 signal flicked(way: Vector2)             ## from the big button, when its option says "flick": x right, y down
 signal fire_pressed
 signal fire_let_go
@@ -26,6 +27,7 @@ const AIM_R := 0.072
 const LOW_AT := Vector2(0.955, 0.90)
 const SLIDE_OFF := 1.7                   ## × radius: further away, the finger has changed its mind
 const FLICK := 0.62                      ## × radius: so far, and it was a flick
+const LIE_S := 0.30                      ## held so long: down on the belly, or up from it
 const TOUCH_MORE := 1.25                 ## a thumb may miss the picture by this much
 const SPRINT_PULL := 1.35
 const TELL_S := 5.0
@@ -49,6 +51,8 @@ var _look := -1
 var _look_sum := Vector2.ZERO
 var _big := -1
 var _low := -1
+var _low_s := -1.0                       ## how long it's held, −1: it has done its work
+var lies := false                        ## on the belly now
 var _fire := -1
 var _big_from := Vector2.ZERO
 var _flick := -1                         ## a finger that flicked and is still down
@@ -99,7 +103,10 @@ func finger_down(i: int, p: Vector2) -> void:
 		load_pressed.emit()
 	elif _low < 0 and p.distance_to(low_at()) <= _r(LOW_R) * TOUCH_MORE:
 		_low = i
-		crouch_pressed.emit()
+		_low_s = 0.0
+		if sprinting:                            # into the slide at once
+			_low_s = -1.0
+			crouch_pressed.emit()
 	elif _on_stick_side(p):
 		if _stick < 0:
 			_stick = i
@@ -144,6 +151,9 @@ func finger_up(i: int, _p: Vector2, broken := false) -> void:
 		fire_let_go.emit()
 	elif i == _low:
 		_low = -1
+		if _low_s >= 0.0 and not broken:
+			crouch_pressed.emit()
+		_low_s = -1.0
 	elif i == _flick:
 		_flick = -1
 		flick_over.emit()
@@ -165,6 +175,7 @@ func let_go() -> void:
 	_look = -1
 	_big = -1
 	_low = -1
+	_low_s = -1.0
 	_look_sum = Vector2.ZERO
 	move = Vector2.ZERO
 	sprinting = false
@@ -194,6 +205,11 @@ static func level_clock(n: int) -> String:
 
 
 func _process(delta: float) -> void:
+	if _low >= 0 and _low_s >= 0.0:
+		_low_s += delta
+		if _low_s >= LIE_S:
+			_low_s = -1.0
+			lie_pressed.emit()
 	if not hand.chosen.is_empty():
 		_shown = hand.chosen
 	var want := 1.0 if not hand.chosen.is_empty() else 0.0
@@ -226,7 +242,9 @@ func _draw() -> void:
 		draw_arc(_stick_from, _r(STICK_R), 0, TAU, 48, Color(INK, 0.22), 1.5, true)
 		draw_circle(_stick_from + (_stick_at - _stick_from).limit_length(_r(STICK_R)), _r(0.04), Color(GLOW if sprinting else INK, 0.35))
 	draw_arc(low_at(), _r(LOW_R), 0, TAU, 32, Color(INK, 0.14 if _low < 0 else 0.6), 1.5, true)
-	KvSigns.draw(self, "low", low_at(), _r(LOW_R) * 0.5, Color(INK, 0.3 if _low < 0 else 0.9))
+	if _low >= 0 and _low_s > 0.08:
+		draw_arc(low_at(), _r(LOW_R), -PI / 2.0, -PI / 2.0 + TAU * minf(_low_s / LIE_S, 1.0), 32, Color(GLOW, 0.95), 3.0, true)
+	KvSigns.draw(self, "flat" if lies else "low", low_at(), _r(LOW_R) * 0.5, Color(INK, 0.9 if _low >= 0 else 0.55 if lies else 0.3))
 	if not gun.is_empty():
 		_draw_gun()
 	if _show > 0.0 and not _shown.is_empty():

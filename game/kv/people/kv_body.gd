@@ -65,6 +65,13 @@ var come := 0.0                              ## 0…1, a hand in front that beck
 var aim := 0.0                               ## 0…1, both hands forward along aim_way
 var kneel := 0.0                             ## 0…1, one knee on the ground
 var knee_down := 0                           ## which: 0 the left, 1 the right
+var flat := 0.0                              ## 0…1, lies on the belly and crawls (D-1825)
+var slid := 0.0                              ## 0…1, slides on one hip, the left leg in front
+signal slides                                ## just went down on one hip
+var _spray: CPUParticles3D
+var _crawl := 0.0                            ## 0…1 through one crawl of both arms
+var _slides := false
+var _crawls := 0.0                           ## 0…1, how much of it is seen
 var sit := 0.0                               ## 0…1, on the ground, knees up, the hands on them
 var asleep := 0.0                            ## 0…1, sitting: the head sinks, the eyes are shut
 var weep := 0.0                              ## 0…1, head down, the shoulders shake
@@ -209,7 +216,20 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		crouch = smoothstep(0.0, 0.30, lie) * (1.0 - 0.86 * smoothstep(0.42, 1.0, lie))
 		_lean *= exp(-6.0 * dt)
 		velocity = Vector3.ZERO
-	steps.step(dt, at, facing, velocity)
+	_spray_step(slid > 0.5, velocity, at)
+	var low := maxf(flat, slid)
+	if flat > 0.0 and lie <= 0.0:                       # down over the knees and hands, not like a plank
+		crouch = maxf(crouch, 0.95 * sin(PI * clampf(flat, 0.0, 1.0)))
+	if low > 0.35 and lie <= 0.0:                       # the soles don't carry now
+		var part := floori(_crawl * 2.0)
+		_crawl = fposmod(_crawl + velocity.length() * dt / 0.80, 1.0)
+		_crawls = move_toward(_crawls, clampf(velocity.length() / 0.35, 0.0, 1.0), dt * 5.0)
+		steps.reset(at, facing)
+		if flat > 0.8 and floori(_crawl * 2.0) != part:
+			steps.stepped.emit(part, at + Vector3(sin(facing), 0, cos(facing)) * 0.7, 0.4)
+	else:
+		_crawls = 0.0
+		steps.step(dt, at, facing, velocity)
 	_t += dt
 	_snap *= exp(-9.0 * dt)
 	if _ticked != Engine.get_process_frames():          # one clock for all bodies
@@ -221,6 +241,10 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		var down := pow(clampf(inverse_lerp(0.10, 0.80, lie), 0.0, 1.0), 2.2) - 0.05 * sin(PI * clampf(inverse_lerp(0.80, 1.0, lie), 0.0, 1.0))
 		var over := Vector3.UP.cross((fall_way * Vector3(1, 0, 1)).normalized())
 		global_transform = Transform3D(Basis(over, down * 1.53), at + Vector3.UP * 0.11 * down) * Transform3D(Basis(Vector3.UP, facing), Vector3.ZERO)
+	elif flat > 0.0:                                    # the middle of the body stays over the place
+		var k := smoothstep(0.15, 1.0, flat)
+		var fw := Vector3(sin(facing), 0, cos(facing))
+		global_transform = Transform3D(Basis(Vector3.UP.cross(fw), k * 1.50), at + Vector3.UP * 0.125 * k - fw * 0.80 * k) * Transform3D(Basis(Vector3.UP, facing), Vector3.ZERO)
 	_signs(dt)
 	_hips(dt)
 	_mind(dt)
@@ -256,6 +280,29 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		var ahead := global_basis * _turn[_id["head"]] * Vector3.BACK
 		_around.run(dt, bone_at("head") + ahead * 0.13 + Vector3.UP * 0.005, ahead, bone_at("spine05"), velocity,
 			maxf(smoothstep(13.0, 3.0, air_temperature), 0.6 * smoothstep(0.35, 0.8, cold)), smoothstep(0.45, 0.9, _wet), maxf(_run * 0.7, out_of_breath))
+
+
+## Water that flies from under somebody who slides over wet stones.
+func _spray_step(on: bool, velocity: Vector3, at: Vector3) -> void:
+	if on and not _slides:
+		slides.emit()
+	_slides = on
+	if not on or rain < 0.1 or not is_visible_in_tree() or DisplayServer.get_name() == "headless":
+		if _spray:
+			_spray.emitting = false
+		return
+	if _spray == null:
+		_spray = KvRuin.puffs(26, 0.42, Color(0.72, 0.80, 0.86, 0.34), 0.13)
+		_spray.emission_box_extents = Vector3(0.16, 0.02, 0.35)
+		_spray.gravity = Vector3(0, -7.0, 0)
+		_spray.spread = 38.0
+		_spray.top_level = true
+		add_child(_spray)
+	_spray.global_position = at + Vector3.UP * 0.05
+	_spray.direction = (velocity.normalized() * 0.7 + Vector3.UP).normalized()
+	_spray.initial_velocity_min = velocity.length() * 0.25
+	_spray.initial_velocity_max = velocity.length() * 0.55
+	_spray.emitting = velocity.length() > 2.6
 
 
 ## A sign with the hands. It ends by itself.
@@ -392,7 +439,8 @@ func _pose() -> void:
 	# Shivering comes in waves, stops for a moment when somebody pulls himself together, and is smaller while walking.
 	_shiver = smoothstep(0.45, 0.9, cold) * smoothstep(-0.35, 0.5, sin(_t * 0.9) + 0.6 * sin(_t * 2.3)) * (1.0 - 0.6 * walk)
 	var hips := Basis(Vector3.UP, -0.10 * _swing * (1.0 + 0.6 * _run) + 0.55 * twist - 0.22 * fight) * Basis(Vector3.BACK, 0.045 * mid * walk + 0.035 * shift) \
-		* Basis(Vector3.RIGHT, _lean.x * 0.45 + 0.42 * crouch + 0.40 * kneel - 0.30 * sit)
+		* Basis(Vector3.RIGHT, _lean.x * 0.45 + 0.42 * crouch * (1.0 - flat) + 0.40 * kneel - 0.30 * sit - 0.75 * slid) \
+		* Basis(Vector3.BACK, (0.13 * sin(TAU * _crawl) * _crawls) * flat + 0.22 * slid * _right())
 	_turn[0] = hips
 	var hip_mid := (_rest[_id["upperleg01_L"]] + _rest[_id["upperleg01_R"]]) * 0.5
 	var here := home * _hips_xz
@@ -401,14 +449,22 @@ func _pose() -> void:
 		_hips_v *= 1.0 - off_ground
 		here = here.lerp(Vector3(0, 0, -0.05), off_ground)
 	_at[0] = Vector3(here.x, _hips_y - s.pos.y, here.z) + hips * (_rest[0] - hip_mid)
+	if flat > 0.0:                                                        # straight along the ground, the hips roll with each pull
+		var k := smoothstep(0.15, 1.0, flat)
+		_hips_y = lerpf(_hips_y, s.pos.y + hip_height, k)
+		_at[0] = _at[0].lerp(Vector3(0.025 * sin(TAU * _crawl) * _crawls, hip_height, 0) + hips * (_rest[0] - hip_mid), k)
+	if slid > 0.0:                                                        # on one hip, just above the stones
+		_hips_y = lerpf(_hips_y, s.pos.y + 0.19, smoothstep(0.0, 1.0, slid))
+		_hips_v = 0.0
+		_at[0] = Vector3(here.x, _hips_y - s.pos.y, here.z) + hips * (_rest[0] - hip_mid)
 	# the back: takes the hips' turn back and turns the shoulders the other way
 	var chest := Basis(Vector3.UP, 0.11 * _swing * (1.0 + 0.9 * _run) + 1.05 * twist - 0.30 * fight) * Basis(Vector3.BACK, 0.50 * dip -0.020 * mid * walk - 0.025 * shift - _lean.y * 0.5) \
-		* Basis(Vector3.RIGHT, 0.045 + 0.10 * fight + 0.10 * guard + _lean.x + 0.30 * crouch + 0.92 * kneel + 0.22 * sit + (0.20 + 0.03 * sin(_t * 1.35)) * asleep + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
+		* Basis(Vector3.RIGHT, 0.045 + 0.10 * fight + 0.10 * guard + _lean.x + 0.30 * crouch * (1.0 - flat) - 0.40 * flat - 0.38 * slid + 0.92 * kneel + 0.22 * sit + (0.20 + 0.03 * sin(_t * 1.35)) * asleep + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
 	var bones := ["spine05", "spine04", "spine03", "spine02", "spine01"]
 	for i in bones.size():
 		_put(bones[i], hips.slerp(chest, (i + 1) / 5.0))
 	# the head: level, looking where it wants
-	var look := Basis(Vector3.BACK, _snap.y + 0.25 * dip) * Basis(Vector3.RIGHT, _snap.x) * Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, 0.10 * fight + 0.16 * guard -_look.y + 0.03 + _lean.x * 0.15 + 0.55 * weep + 0.35 * kneel + 0.78 * asleep) * Basis(Vector3.BACK, 0.22 * asleep)
+	var look := Basis(Vector3.BACK, _snap.y + 0.25 * dip) * Basis(Vector3.RIGHT, _snap.x) * Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, 0.10 * fight + 0.16 * guard -_look.y + 0.03 + _lean.x * 0.15 + 0.55 * weep + 0.35 * kneel + 0.78 * asleep - 1.32 * flat + 0.12 * slid) * Basis(Vector3.BACK, 0.22 * asleep)
 	for i in 3:
 		_put("neck0%d" % (i + 1), chest.slerp(look, 0.2 + 0.2 * i))
 	_put("head", look)
@@ -427,6 +483,7 @@ func _leg_pose(i: int, home: Basis, hips: Basis) -> void:
 	var foot := home * _foot_basis(f)
 	var ankle := home * (_ankle(f) - steps.pos)
 	var bend := f.bend
+	var out_ := Vector3.ZERO                  ## where the knee goes when the foot doesn't say it
 	if kneel > 0.0:                          # one foot flat in front, the other on its toes behind, its knee on the ground
 		var k := smoothstep(0.0, 1.0, kneel)
 		var down := i == knee_down
@@ -441,6 +498,22 @@ func _leg_pose(i: int, home: Basis, hips: Basis) -> void:
 		ankle = ankle.lerp(Vector3(x * 0.15, _ground_under() - steps.pos.y + _rest[_id["foot_L"]].y, 0.50 + 0.05 * i), k)
 		foot = Basis(foot.get_rotation_quaternion().slerp(Quaternion(Vector3.UP, x * 0.15), k))
 		bend = lerpf(bend, 0.0, k)
+	if flat > 0.0:                           # toes behind; the knee of the pulling side comes up beside the body
+		var k := smoothstep(0.15, 1.0, flat)
+		var x := (1.0 if i == 0 else -1.0) * signf(_rest[_id["foot_L"]].x)
+		var u := (0.5 + 0.5 * sin(TAU * _crawl + PI * i)) * _crawls
+		ankle = ankle.lerp(Vector3(x * (0.15 + 0.13 * u), 0.10 + 0.30 * u, -0.01), k)
+		foot = Basis(foot.get_rotation_quaternion().slerp(Quaternion(Vector3.UP, x * (0.35 + 0.8 * u)) * Quaternion(Vector3.RIGHT, 1.05), k))
+		bend = lerpf(bend, 0.25, k)
+		out_ = Vector3(x, 0.0, 0.35) * k
+	if slid > 0.0:                           # the left leg long, its heel on the stones; the other one folded under
+		var k := smoothstep(0.0, 1.0, slid)
+		var x := (1.0 if i == 0 else -1.0) * signf(_rest[_id["foot_L"]].x)
+		var y := _ground_under() - steps.pos.y
+		ankle = ankle.lerp(Vector3(x * 0.10, y + 0.10, 0.80) if i == 0 else Vector3(-x * 0.06, y + 0.12, 0.26), k)
+		foot = Basis(foot.get_rotation_quaternion().slerp(Quaternion(Vector3.RIGHT, -0.55) if i == 0 else Quaternion(Vector3.UP, -x * 0.9) * Quaternion(Vector3.RIGHT, 0.95), k))
+		bend = lerpf(bend, 0.0, k)
+		out_ = Vector3(0.0, 1.0, 0.4) * k if i == 0 else Vector3(x * 1.2, 0.15, 0.6) * k
 	if off_ground > 0.0 and foot_at[i] != Vector3.INF:
 		var k := smoothstep(0.0, 1.0, off_ground)
 		ankle = ankle.lerp(global_transform.affine_inverse() * foot_at[i] + Vector3(0, _rest[_id["foot_L"]].y, 0), k)
@@ -456,6 +529,8 @@ func _leg_pose(i: int, home: Basis, hips: Basis) -> void:
 	var dir := way.normalized()
 	# knees point where the foot points, a little toward where the hips point
 	var front := (foot * Vector3.BACK * Vector3(1, 0, 1)).normalized() * 0.6 + (hips * Vector3.BACK) * 0.4
+	if out_ != Vector3.ZERO:
+		front = front.lerp(out_.normalized(), minf(out_.length(), 1.0))
 	var side := (-dir).cross(front).normalized()
 	var pole := side.cross(-dir).normalized()
 	var a := acos(clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0))
@@ -540,6 +615,27 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		var k := smoothstep(0.25, 0.9, lie)
 		a = a.slerp(body * (Vector3(0.80, -0.55, 0.10) if i == 0 else Vector3(-0.90, 0.25, 0.05)).normalized(), k)
 		f = f.slerp(body * (Vector3(0.45, -0.85, 0.25) if i == 0 else Vector3(-0.35, 0.90, 0.20)).normalized(), k)
+	if flat > 0.0 and lie <= 0.0:                                         # on the elbows, one arm after the other
+		var k := smoothstep(0.15, 1.0, flat)
+		var sh := _at[_id["upperarm01" + e]]
+		var pull := sin(TAU * _crawl + PI * (1 - i)) * _crawls
+		var there := global_transform * Vector3(side * (0.15 + 0.03 * pull), sh.y + 0.17 + 0.15 * pull, 0.0)
+		there.y = steps.pos.y + 0.05 + 0.05 * maxf(cos(TAU * _crawl + PI * (1 - i)), 0.0) * _crawls
+		var two := _two_bones(sh, global_transform.affine_inverse() * there, (_rest[_id["lowerarm01" + e]] - _rest[_id["upperarm01" + e]]).length(),
+			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), Vector3(side * 0.75, -0.45, 0.8))
+		a = a.slerp(two[0], k).normalized()
+		f = f.slerp(two[1], k).normalized()
+		thumb = thumb.lerp(Vector3(-side, 0.2, 0.0), k)
+		hand = f.slerp(Vector3(-side * 0.25, 1.0, 0.0).normalized(), k)
+	if slid > 0.0 and lie <= 0.0:                                         # one hand brakes behind, the other one keeps the balance
+		var k := smoothstep(0.0, 1.0, slid)
+		var y := _ground_under() - steps.pos.y
+		var wrist := Vector3(side * 0.40, y + 0.09, -0.26) if side == _right() else Vector3(side * 0.40, y + 0.50, 0.30)
+		var two := _two_bones(_at[_id["upperarm01" + e]], wrist, (_rest[_id["lowerarm01" + e]] - _rest[_id["upperarm01" + e]]).length(),
+			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), Vector3(side * 0.7, 0.1, -1.0))
+		a = a.slerp(two[0], k).normalized()
+		f = f.slerp(two[1], k).normalized()
+		thumb = thumb.lerp(Vector3(-side * 0.6, 0.0, 0.8), k)
 	if fight > 0.0 and lie <= 0.0:                                         # fists before the chin, elbows at the ribs
 		var k := smoothstep(0.0, 1.0, fight)
 		var bob := Vector3(0.0, 0.010 * sin(_t * 5.2 + i), 0.008 * sin(_t * 3.7 + i * 2.0))

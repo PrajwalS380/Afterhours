@@ -38,7 +38,7 @@ func packet(data: PackedByteArray) -> void:
 	for c in NetProtocol.decode_commands(data):
 		if c.tick > newest and is_finite(c.yaw) and is_finite(c.pitch) and c.tick < newest + 100000:
 			c.buttons &= InputCommand.Flag.JUMP | InputCommand.Flag.CROUCH | InputCommand.Flag.SPRINT
-			c.action = 0
+			c.action = InputCommand.Action.PRONE if c.action == InputCommand.Action.PRONE else 0      # lying down is all there is
 			queue.append(c)
 			newest = c.tick
 			_heard = true

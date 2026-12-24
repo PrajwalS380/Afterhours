@@ -94,6 +94,7 @@ func update(tick: float, dt: float) -> void:
 		v = Vector3.ZERO
 	elif v.length() > 0.25:
 		_facing = rotate_toward(_facing, atan2(v.x, v.z), dt * lerpf(5.0, 9.0, clampf(v.length() / 3.0, 0.0, 1.0)))
+	KvWalker.low_as(look, body, dt, now.doing == KvWire.Doing.SLIDE)
 	look.crouch = move_toward(look.crouch, 1.0 if now.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
 	look.out_of_breath = now.tired
 	look.sit = move_toward(look.sit, 1.0 if now.get("sits", false) else 0.0, dt * 1.6)
@@ -117,7 +118,7 @@ static func does(body: PlayerBody, ways: KvWays, what: KvWire.Doing, at: Vector3
 	var pipe := _pipe(ways, at) if what in [KvWire.Doing.HOLD, KvWire.Doing.DOWN] else []
 	if what == KvWire.Doing.HOLD:
 		body._ladder = pipe
-	elif what != KvWire.Doing.WALK:
+	elif what != KvWire.Doing.WALK and what != KvWire.Doing.SLIDE:
 		body.way_now = {KvWire.Doing.LEAP: "jump", KvWire.Doing.DOWN: "down"}.get(what, "over")
 		body._then_ladder = pipe
 		var v := Vector3(vel.x, 0, vel.z)

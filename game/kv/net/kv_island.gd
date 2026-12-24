@@ -225,7 +225,7 @@ func _packet(peer: int, data: PackedByteArray) -> void:
 	for c in NetProtocol.decode_commands(data):
 		if c.tick > newest and is_finite(c.yaw) and is_finite(c.pitch):
 			c.buttons &= InputCommand.Flag.JUMP | InputCommand.Flag.CROUCH | InputCommand.Flag.SPRINT
-			c.action = 0                        # on foot nothing else exists yet
+			c.action = InputCommand.Action.PRONE if c.action == InputCommand.Action.PRONE else 0      # lying down is all there is
 			g.queue.append(c)
 			newest = c.tick
 			g.heard = true

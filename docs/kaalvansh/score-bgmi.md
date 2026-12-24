@@ -1,0 +1,22 @@
+# Movement, faces and camera: we against BGMI
+Written from playing our own night picture by picture. 0 = missing, 5 = as good as BGMI, 7 and more = better.
+What BGMI does is written from general knowledge of the game, not measured on a phone beside ours.
+
+| Point | Ours before | Ours now | What is missing |
+|---|---|---|---|
+| Walking, running, stopping, turning | 7 | 7 | Every foot stands on a real spot. Kept |
+| Crouching | 5 | 5 | |
+| Sliding | 0 | 6 | One button out of the run, spray on wet stone, own sound |
+| Lying and crawling | 0 | 6 | On elbows, over the knees. The gun is calmer. Rolling aside is missing |
+| Jumping over, climbing, pipes | 6 | 6 | Online it no longer stutters |
+| Looking around while running | 0 | 0 | Next |
+| Leaning round a corner | 0 | 0 | Next |
+| Jumping on the spot | 3 | 3 | The pose in the air |
+| Swimming | 0 | 0 | Comes with the harbour |
+| Carrying a friend | 0 | 0 | Comes with teams |
+| Camera at walls and windows | 4 | 6 | No longer slips into shops |
+| Camera in a fight | 6 | 6 | |
+| First person or from behind | 4 | 4 | A button to choose, not only by itself |
+| Faces near by | 5 | 5 | Mouths don't move, pain and effort don't show |
+| Hair, cloth, wet clothes | 6 | 6 | |
+| Hands on things | 5 | 5 | |
