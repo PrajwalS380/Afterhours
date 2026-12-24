@@ -112,6 +112,17 @@ services:
     ports:
       - "7779:7779/udp"
 
+  # Kaalvansh: shared survival nights, one after the other (D-1817). COMPOSE_PROFILES=survive, and UDP 7780 open.
+  survive-1:
+    <<: *game_server
+    profiles: ["survive"]
+    environment:
+      <<: *game_server_env
+      SERVER_ID: kv-sv-1
+    command: ["--", "--port", "7780", "--mode", "survive", "--level", "1"]
+    ports:
+      - "7780:7780/udp"
+
   caddy:
     image: public.ecr.aws/docker/library/caddy:2.11.8-alpine
     restart: unless-stopped

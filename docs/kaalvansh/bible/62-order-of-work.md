@@ -40,6 +40,7 @@ This replaces the order in chapters 37, 38, 45 and 53. The Lead plans everything
 | S-10 | Clues and cases out of the new game | Nothing in the game calls them. Tests of what is left stay green |
 | S-11 | Clean and classic screen | Both on film |
 | S-12 | Robot player with real touches, plays level 1 every day, film to the test page | Runs by itself |
+| S-13 | The same night together: the server decides, phones play, computers fill the empty places, a lost line is found again | Three phones play a whole night over a bad line, and nobody is set right by more than half a metre |
 
 ## Step 1 for Agent C
 The same rules as in chapter 53. One branch and one pull request for each ticket.
@@ -47,7 +48,7 @@ The same rules as in chapter 53. One branch and one pull request for each ticket
 | Ticket | What | Done when |
 |---|---|---|
 | K-29 | **Shelters that fail, first five kinds:** tin roof torn off, wall pushed in by water, stove that goes out, beam that breaks, door that bursts. Each with three signs before it, pieces that fall with weight, and the broken state that stays | Each in 60 s from first sign to ruin, on Low and Middle, no picture over 33 ms on the phone |
-| K-30 | **The last shelter of the lane:** the old boat hall at the upper end. Three doors, a yard with light and no hiding place, a row of 25 lamps above the roof that can be seen from the whole lane, a fire inside, room for 25 people | Seen from every roof of the lane. Doors close in 3 s with weight |
+| K-30 | **The last shelter of the lane:** the old godown between 78 and 96 m. Three doors, a yard with light and no hiding place, a row of 25 lamps above the roof that can be seen from the whole lane, a fire inside, room for 25 people | Seen from every roof of the lane. Doors close in 3 s with weight |
 | K-31 | **The great storm:** wind that pulls at everything that hangs, tin sheets and washing that fly, water that runs down the lane, waves over the harbour wall, sight 25 m, lightning | Next to today's rain, everybody says which one is dangerous. Same rate of pictures as steady rain |
 | K-32 | **Clothes as things:** 24 pieces for Kalapur, chapter 8. On a line, in a trunk, folded in a hand, on a body. Wet and dry | You recognise each from 15 m on somebody else |
 | K-33 | **Cover that breaks:** wood, tin, brick, plaster, glass, cloth. Holes stay, pieces fall | 200 holes in the lane without a slower picture |

@@ -13,7 +13,8 @@ var id := ""
 var host := ""
 var region := ""
 var port := 0
-var island: KvIsland                      ## set: it checks in
+var state := "night"                      ## what kind of place this is: "night" (walking together) or "survive"
+var island: Node                          ## set: it checks in; here() says how many are on it
 var _next := 0.0
 var _busy := false
 
@@ -38,7 +39,7 @@ func _process(dt: float) -> void:
 		return
 	_next = EVERY_S
 	_busy = true
-	var r := await ask("server_heartbeat", {"id": id, "host": host, "port": port, "state": "night", "players": island.guests.values().filter(func(g: KvIsland.Guest) -> bool: return g.peer != 0).size(), "cert": NetService.server_cert_pem, "region": region})
+	var r := await ask("server_heartbeat", {"id": id, "host": host, "port": port, "state": state, "players": island.here(), "cert": NetService.server_cert_pem, "region": region})
 	_busy = false
 	var token := str(r.get("token", ""))
 	if token != "" and token != NetService.match_token():

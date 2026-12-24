@@ -7,6 +7,8 @@ extends Node3D
 const WAKE := Vector3(66.8, 0, 5.4)       ## the burnt house: you fell from the roof beside it
 static var GATES: Array = KvLanePeople.GATES + [[78, 96, -1, 87.0], [0, 9, -1, 6.6]]
 const LYING_S := 3.4
+const ANSWER_S := 5.0                    ## s the server has to answer
+const WAITS_S := 18.0                    ## s: a night that begins so soon is worth waiting for
 const START_M := [Vector2(4, 0.8), Vector2(14, -0.8), Vector2(22, 0.7), Vector2(27, -0.8), Vector2(34.6, 0.8), Vector2(41, -0.7), Vector2(46, 3.0), Vector2(50, 0.8), Vector2(74, -0.8), Vector2(81, 0.8), Vector2(92, -0.8), Vector2(99, 0.7)]
 ## phase → rain 0…1, wind m/s, °C, sight m, how harsh, flood m
 const SKY := {
@@ -16,9 +18,15 @@ const SAVE := "user://kv_survive.cfg"
 
 static var level := 0                    ## 0 = where you stopped
 static var tries := 0
+static var online := false               ## a shared night: ask the server first (S-13)
 static var opening_wanted := false       ## the run over the roofs before it: once, when you come from the first screen
 
 signal over(up: bool)
+signal fired(who: String, kind: String, from: Vector3, way: Vector3, hits: Array)
+signal struck(who: String, by: String, how: Dictionary)      ## {hurt, way, heavy, how: fist/wood/shot/air, guard, at, part}
+signal holds(who: String)                ## something else is in this hand now
+signal wears(who: String)
+signal afresh                            ## this picture is over, the next one comes
 
 var lane := KvLane.new()
 var far := KvFar.new()
@@ -65,16 +73,51 @@ var _turns := {}                         ## whom → [who goes for them, since w
 var _look_in := Vector2.ZERO             ## yaw and pitch to see into a crate
 var _look_at := Vector3.ZERO
 var _look_in_s := 0.0
+var link: KvSurviveLink                  ## the server decides what happens to anybody
 var _dice := RandomNumberGenerator.new()
-var _point := ""                         ## who looks into your gun
-var _point_s := 0.0
+var _points := {}                        ## who points → [whom, for how many s]
+var _wake_at := WAKE
+var _shares := false                     ## this night belongs to everybody in it
+var _dark: ColorRect
+var _asked := 0
+var _num := -1
+var _rounds_off := 0
+var _guarded := false
+var _prying := ""
 var _settle := 0.0                       ## rad of a kick that still comes back down
 var _working := false                    ## your hands are at a lid or a bandage
 var _hand_s := 0.0                       ## s the hands are busy with a coat
 
 
+## What was made and never put into the picture (a server has no sky, a phone that still waits has no lane) goes too.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	for n: Variant in [lane, far, rain, wet, fog, flood, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, guns, _thunder, _wind]:
+		if is_instance_valid(n) and n.get_parent() == null:
+			_let_go(n)
+
+
+## A part that never came into the picture, and the lamps and sounds it had made for itself.
+func _let_go(n: Node) -> void:
+	for p: Dictionary in n.get_property_list():
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE == 0:
+			continue
+		var its: Variant = n.get(p.name)
+		if is_instance_valid(its) and its is Node and its != self and its != n and its.get_parent() == null and not n.is_ancestor_of(its):
+			(its as Node).free()
+	n.free()
+
+
 func _ready() -> void:
 	name = "Survive"
+	if online:
+		_ask()
+		return
+	_ready_alone()
+
+
+func _ready_alone() -> void:
 	if level == 0:
 		var c := ConfigFile.new()
 		level = int(c.get_value("night", "level", 1)) if c.load(SAVE) == OK else 1
@@ -87,16 +130,7 @@ func _ready() -> void:
 		n -= mini(2 * maxi(tries - 2, 0), 6)      # help for those who need it, never said
 	for i in n:
 		_somebody(i)
-	rules.wave.connect(_wave)
-	rules.went_down.connect(_went_down)
-	rules.went_out.connect(_went_out)
-	rules.came_in.connect(func(who: String, _n: int) -> void:
-		if who == "me":
-			Haptics.buzz(120, 0.9))
-	shelters.broke.connect(func(id: String) -> void:
-		if KvShelters.at(walker.body.global_position) == id:
-			rules.hurt("me", 8.0)
-			feel.hit(Vector2(0, -1)))
+	_listen()
 	if opening_wanted and level == 1:
 		opening_wanted = false
 		opening = KvOpening.new()
@@ -110,6 +144,321 @@ func _ready() -> void:
 		opening.begin()
 	else:
 		_lie_down()
+
+
+func _listen() -> void:
+	rules.wave.connect(_wave)
+	rules.went_down.connect(_went_down)
+	rules.went_out.connect(_went_out)
+	rules.came_in.connect(func(who: String, _n: int) -> void:
+		if who == "me":
+			Haptics.buzz(120, 0.9))
+	shelters.broke.connect(func(id: String) -> void:
+		if KvShelters.at(walker.body.global_position) == id:
+			if link == null:
+				rules.hurt("me", 8.0)
+			feel.hit(Vector2(0, -1)))
+
+
+# ---------------------------------------------------------------- a shared night
+
+## Knocks at the server. No answer in time, or a night that is too far on: you play your own, and ask again after it. Your
+## own night is never taken away from you in the middle.
+func _ask() -> void:
+	link = KvSurviveLink.new()
+	link.night = self
+	link.walker = walker
+	link.began.connect(_shared)
+	link.later.connect(_later)
+	link.soon.connect(func() -> void:
+		if _shares:
+			again()
+		elif link:                             # you were waiting for this one
+			link.here_i_am())
+	link.lost.connect(again)
+	add_child(link)
+	_dark = ColorRect.new()                    # closed eyes, and the rain
+	_dark.color = Color.BLACK
+	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var top := CanvasLayer.new()
+	top.layer = 50
+	top.add_child(_dark)
+	add_child(top)
+	_answer_by(ANSWER_S)
+
+
+func _answer_by(seconds: float) -> void:
+	_asked += 1
+	var mine := _asked
+	get_tree().create_timer(seconds).timeout.connect(func() -> void:
+		if mine == _asked:
+			_alone_for_now())
+
+
+func _later(seconds: float) -> void:
+	if _shares:                                # you're out of this one, or it ended while the line was gone
+		again()
+	elif seconds <= WAITS_S:
+		_answer_by(seconds + ANSWER_S)
+	else:
+		_alone_for_now()
+
+
+func _alone_for_now() -> void:
+	if not rules.people.is_empty() or _shares or link == null:
+		return
+	link.alone()
+	link.queue_free()
+	link = null
+	_light()
+	_ready_alone()
+
+
+func _light() -> void:
+	if _dark:
+		_dark.get_parent().queue_free()
+		_dark = null
+
+
+func _shared(e: Dictionary) -> void:
+	if _shares:
+		if int(e.seed) == seed_ and int(e.n) == _num:
+			_catch_up(e)                         # the line was gone and is back: what changed meanwhile
+		else:
+			again()                              # another night already
+		return
+	_num = int(e.n)
+	_light()
+	_shares = true
+	level = int(e.level)
+	seed_ = int(e.seed)
+	rules.follows = true
+	rules.begin(level, seed_, KvShelters.houses())
+	clothes.told = true
+	arms._set = true
+	crates._set = true
+	_world()
+	for d: Dictionary in e.coats:
+		_put_coat(d)
+	for d: Dictionary in e.arms:
+		_put_arm(d)
+	var none := RandomNumberGenerator.new()
+	for c: Dictionary in e.crates:
+		var mine := crates.put(c.where, none)
+		mine.coat = ""                       # what is in it nobody knows before it's open
+		mine.arm = ""
+		if c.open:
+			crates.open(mine, "")
+			if not c.bandage:
+				crates.bandage(mine)
+	rules.add("me")
+	for p: Dictionary in e.people:
+		var id: String = link.id_of(int(p.n))
+		if id == "me":
+			walker.look.become(KvSurvivor.BODIES[int(p.n) % KvSurvivor.BODIES.size()])
+		else:
+			_peer(int(p.n), bool(p.real))
+		_is_so(id, p)
+	rules.t = float(e.t)
+	rules.taken = int(e.taken)
+	_listen()
+	_wake_at = e.at
+	_lie_down()
+	walker.eye.yaw = float(e.yaw)
+
+
+func _catch_up(e: Dictionary) -> void:
+	for p: Dictionary in e.people:
+		_is_so(link.id_of(int(p.n)), p)
+	for i in e.coats.size():
+		if i >= clothes.hang.size():
+			_put_coat(e.coats[i])
+		elif not e.coats[i].free:
+			clothes.take(clothes.hang[i], "")
+	for i in e.arms.size():
+		if i >= arms.lies.size():
+			_put_arm(e.arms[i])
+		elif not e.arms[i].free:
+			arms.take(arms.lies[i], "")
+	for i in e.crates.size():
+		if e.crates[i].open:
+			crates.open(crates.all[i], "")
+	rules.t = float(e.t)
+	if rules.people.me.state == "up":
+		walker.place(e.at, walker.eye.yaw)
+
+
+func _put_coat(d: Dictionary) -> void:
+	var mine := clothes.put(d.kind, d.at, d.turn, d.lying)
+	if not d.get("free", true):
+		clothes.take(mine, "")
+
+
+func _put_arm(d: Dictionary) -> void:
+	var mine := arms.put(d.kind, d.where)
+	mine.rounds = int(d.r)
+	mine.spare = int(d.s)
+	if not d.get("free", true):
+		arms.take(mine, "")
+
+
+func _peer(n: int, is_real: bool) -> void:
+	var s := KvPeer.new()
+	s.id = "p%d" % n
+	s.num = n
+	s.real = is_real
+	s.who = KvSurvivor.BODIES[n % KvSurvivor.BODIES.size()]
+	s.night = self
+	s.ways = walker.ways
+	add_child(s)
+	others[s.id] = s
+	rules.add(s.id, "", not is_real)
+	s.begin(n, seed_, Vector3(0, -90, 0))
+	s.fists = KvFists.new()
+	s.fists.owner = s.id
+	s.fists.look = s.look
+	s.fists.others = func() -> Array: return []      # their blows hit nobody here
+	steps.listen(s.id, s.look, s.limbs)
+
+
+## Everything about one person at once: clothes, hands, state.
+func _is_so(id: String, p: Dictionary) -> void:
+	_wears_now(id, str(p.wear))
+	if fists_of(id).arm != str(p.arm):
+		_take_in_hand(id, str(p.arm), int(p.r), int(p.s))
+	rules.told(id, str(p.state))
+
+
+func _wears_now(id: String, kind: String) -> void:
+	if id == "me":
+		if kind != wear:
+			_wear(kind)
+			_hand_s = 0.7
+			feel.sound("whoosh", -4.0)
+	elif others.has(id):
+		others[id].wear = kind
+		others[id].look.put_on(KvClothes.DYE.get(kind, Color(0, 0, 0, 0)))
+
+
+## Your own numbers, 15 times a second.
+func told_now(s: Dictionary) -> void:
+	var gap: float = s.t - rules.t
+	rules.t += gap if absf(gap) > 0.5 else gap * 0.1
+	var me: KvSurvive.Person = rules.people.me
+	me.life = s.life
+	me.down_s = s.down_s
+	if me.state != s.state:
+		rules.told("me", s.state)
+	walker.needs.heard(s.warmth, s.wet)
+	var g := fists.gun
+	if g and g.loading == "" and (g.rounds != s.rounds or g.spare != s.spare):
+		_rounds_off += 1
+		if _rounds_off > 9:                  # more than half a second, so it isn't just on its way
+			g.rounds = s.rounds
+			g.spare = s.spare
+	else:
+		_rounds_off = 0
+
+
+## Something happened.
+func told(x: Dictionary) -> void:
+	var id: String = link.id_of(int(x.n)) if x.has("n") else ""
+	if id != "" and id != "me" and not others.has(id):
+		return
+	match str(x.get("k", "")):
+		"state": rules.told(id, str(x.s))
+		"closed": rules.told_closed(link.id_of(int(str(x.winner).trim_prefix("p"))) if str(x.winner) != "" else "")
+		"real":
+			if id != "me":
+				others[id].real = true
+		"gone":
+			for d: Dictionary in clothes.hang + arms.lies:
+				if d.id == x.id:
+					(clothes if str(x.id).begins_with("coat") else arms).take(d, "")
+		"coat": _put_coat(x.d)
+		"arm": _put_arm(x.d)
+		"crate":
+			for c: Dictionary in crates.all:
+				if c.id == x.id:
+					crates.open(c, id)
+		"wrap":
+			for c: Dictionary in crates.all:
+				if c.id == x.id:
+					crates.bandage(c)
+		"wears": _wears_now(id, str(x.what))
+		"holds":
+			var f := fists_of(id)
+			if f.arm != "" and str(x.what) == "" and f.gun == null and id != "me" and look_near(id):
+				_broke(f.arm, id)
+			if f.arm == str(x.what) and f.gun:
+				f.gun.spare = int(x.s)
+			else:
+				_take_in_hand(id, str(x.what), int(x.r), int(x.s))
+				if id == "me":
+					Haptics.buzz(40, 0.4)
+					feel.sound("wood" if KvArms.wooden(f.arm) else "whoosh", -12.0)
+		"blow":
+			if id != "me":
+				others[id].fists.blow(bool(x.heavy))
+				if link.id_of(int(x.foe)) == "me" and _foe == "":
+					_foe = id
+					_foe_s = 4.0
+		"slip":
+			if id != "me":
+				others[id].fists.slip(float(x.side))
+		"shot": _shot_seen(id, x)
+		"hit": _hit_told(id, link.id_of(int(x.by)), x)
+
+
+func look_near(id: String) -> bool:
+	return id == "me" or others[id].look.visible
+
+
+func _shot_seen(id: String, x: Dictionary) -> void:
+	if id == "me":                           # you saw your own when your finger moved
+		return
+	var o: KvSurvivor = others[id]
+	var g := o.fists.gun
+	if g:
+		g.kick = 1.0
+		g.up = maxf(g.up, 0.7)
+		g._up_s = KvGun.RAISED_S
+		g._bolted = false
+		g._wait = float(g.numbers().every)
+		g._turned += TAU / float(g.numbers().holds)
+	var mouth := g.muzzle() if g and o.look.visible else Vector3.INF
+	var from: Vector3 = mouth if mouth.is_finite() else x.from + x.way * 0.55
+	for i in x.hits.size():
+		var h: Array = x.hits[i]
+		var hit := {"at": h[0], "normal": h[1], "wall": h[2], "who": "", "far": from.distance_to(h[0])}
+		if i == 0:
+			guns.fire(str(x.kind), from, x.way, hit, walker.eye.global_position)
+		else:
+			guns.pellet(hit)
+
+
+func _hit_told(who: String, by: String, x: Dictionary) -> void:
+	var way: Vector3 = x.way
+	if x.how == "air":
+		if by != "me":
+			fists_of(by).miss()
+		else:
+			fists.miss()
+		if who == "me" or by == "me":
+			feel.sound("whoosh", 0.0)
+			Haptics.buzz(20, 0.3)
+	elif x.how == "shot":
+		_shot(who, float(x.hurt), way, {"at": where(who) + Vector3.UP * 1.2 if others.has(who) else x.at, "part": x.part}, by)
+	else:
+		if x.heavy and not x.guard:
+			fists_of(who).stop()
+		if by == "me":
+			_foe = who
+			_foe_s = 4.0
+		elif who == "me":
+			_foe = by if _foe == "" else _foe
+			_foe_s = 4.0
+		_feel_hit(who, float(x.hurt), way, bool(x.heavy), by, x.how == "wood")
 
 
 func _world() -> void:
@@ -150,10 +499,12 @@ func _world() -> void:
 	walker.screen.fire_pressed.connect(_pull)
 	walker.screen.aim_pressed.connect(func() -> void:
 		if fists.gun:
-			fists.gun.aiming = not fists.gun.aiming)
+			fists.gun.aiming = not fists.gun.aiming
+			if link:
+				link.aim(fists.gun.aiming))
 	walker.screen.load_pressed.connect(func() -> void:
-		if fists.gun:
-			fists.gun.reload())
+		if fists.gun and fists.gun.reload() and link:
+			link.load_up())
 	walker.posing = _gun_in_hand
 	walker.screen.flick_over.connect(func() -> void: fists.guard = false)
 	add_child(sound)
@@ -248,11 +599,16 @@ func still() -> bool:
 
 ## [[id, position, wears]] of all who stand.
 func everybody() -> Array:
-	var out := [["me", walker.body.global_position, wear]] if rules.people.me.state == "up" else []
+	var out := [["me", walker.body.global_position, wear]] if rules.people.has("me") and rules.people.me.state == "up" else []
 	for id: String in others:
 		if rules.people[id].state == "up":
 			out.append([id, others[id].at(), others[id].wear])
 	return out
+
+
+## Somebody with a phone in their hand, not a computer.
+func real(id: String) -> bool:
+	return id == "me" or others.has(id) and others[id].real
 
 
 func _targets() -> Array:
@@ -290,6 +646,7 @@ func take_coat(from: String, _by: String) -> String:
 		o.look.put_on(Color(0, 0, 0, 0))
 		o.hands = 0.0
 		o.want = ""
+	wears.emit(from)
 	return got
 
 
@@ -325,6 +682,11 @@ func _options() -> Array:
 
 func _done(o: Dictionary) -> void:
 	var id := str(o.id)
+	if link and not id.begins_with("hit/"):  # a wish: it's yours when the server says so
+		link.wish(id)
+		_hand_s = 0.35
+		Haptics.buzz(40, 0.5)
+		return
 	if id.begins_with("coat/"):
 		_wear(clothes.take(o.piece, "me"))
 		_hand_s = 0.7
@@ -351,7 +713,8 @@ func _done(o: Dictionary) -> void:
 		walker.glance(o.at, 0.15)
 		_foe = id.get_slice("/", 1)
 		_foe_s = 4.0
-		fists.blow(not o.get("quick", false))
+		if fists.blow(not o.get("quick", false)) and link:
+			link.blow(_foe, fists._heavy)
 
 
 ## Takes a thing up; what was in the hand before stays there.
@@ -360,11 +723,18 @@ func pick_up(d: Dictionary, who: String) -> void:
 	if f.gun != null and f.arm == d.kind:    # the same gun once more: only its rounds
 		f.gun.spare += int(d.rounds) + int(d.spare)
 		arms.take(d, who)
+		holds.emit(who)
 		return
 	let_fall(who)
-	f.hold(arms.take(d, who))
-	if KvGuns.is_gun(f.arm):
-		f.gun = KvGun.of(f.arm, f.look, int(d.rounds), int(d.spare))
+	_take_in_hand(who, arms.take(d, who), int(d.rounds), int(d.spare))
+	holds.emit(who)
+
+
+func _take_in_hand(who: String, kind: String, rounds: int, spare: int) -> void:
+	var f := fists_of(who)
+	f.hold(kind)
+	if KvGuns.is_gun(kind):
+		f.gun = KvGun.of(kind, f.look, rounds, spare)
 		f.gun.shot.connect(_shoot.bind(who))
 		f.gun.clicked.connect(func() -> void: guns.click(where(who) + Vector3.UP * 1.3))
 		f.gun.did.connect(func(what: String) -> void: guns.hand_sound(what, where(who) + Vector3.UP * 1.2))
@@ -380,6 +750,7 @@ func let_fall(who: String) -> void:
 		d.rounds = f.gun.rounds
 		d.spare = f.gun.spare
 	f.hold("")
+	holds.emit(who)
 
 
 # ---------------------------------------------------------------- guns
@@ -398,7 +769,7 @@ func sees(who: String, whom: String) -> bool:
 func _shoot(who: String) -> void:
 	var g := fists_of(who).gun
 	var space := get_world_3d().direct_space_state
-	var people := everybody().map(func(o: Array) -> Array: return [o[0], o[1], head_of(o[0])])
+	var people := _people_for(who)
 	var from := head_of(who)
 	var way: Vector3
 	if who == "me":
@@ -416,6 +787,9 @@ func _shoot(who: String) -> void:
 		walker.eye.yaw += deg_to_rad(float(k.aside)) * _dice.randf_range(-1.0, 1.0)
 		_settle += up * 0.7
 		Haptics.buzz(55, 1.0)
+	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
+		var o: KvSurvivor = others[who]
+		way = KvGuns.scatter((o.points_at - from).normalized(), g.spread(o.body.horizontal_speed(), o.look.cold), _dice)
 	else:
 		var o: KvSurvivor = others[who]
 		from -= Vector3.UP * 0.12
@@ -423,6 +797,8 @@ func _shoot(who: String) -> void:
 	var hit := KvGuns.trace(space, from, way, people, who, 200.0)
 	var mouth := g.muzzle()
 	guns.fire(g.kind, mouth if mouth.is_finite() else from + way * 0.55, way, hit, walker.eye.global_position if who != "me" else Vector3.INF)
+	if link:
+		link.fire(hit.at)                      # who is hit is said by the server
 	var on := {}                             ## whom it hit: [hurt, way, the best of the hits]
 	var all := [[way, hit]]
 	for i in int(g.numbers().get("pellets", 1)) - 1:
@@ -436,6 +812,9 @@ func _shoot(who: String) -> void:
 			var o: Array = on.get(a[1].who, [0.0, a[0], a[1]])
 			o[0] += KvGuns.hurts(g.kind, a[1].part, a[1].far)
 			on[a[1].who] = o
+	fired.emit(who, g.kind, from, way, all.slice(0, 5).map(func(a: Array) -> Dictionary: return a[1]))
+	if link:
+		return
 	for id: String in on:
 		_shot(id, on[id][0], on[id][1], on[id][2], who)
 	for o: KvSurvivor in others.values():
@@ -443,36 +822,42 @@ func _shoot(who: String) -> void:
 			o.hears_shot(where(who))
 
 
-## Whom does your gun point at, and for how long already?
-func _threaten(dt: float) -> void:
-	var g := fists.gun
+## Who can be hit by this one, and where they stood when the shot was fired.
+func _people_for(_who: String) -> Array:
+	return everybody().map(func(o: Array) -> Array: return [o[0], o[1], head_of(o[0])])
+
+
+## Whom does this gun point at, and for how long already?
+func _threaten(who: String, eye: Vector3, way: Vector3, dt: float) -> void:
+	var g := fists_of(who).gun
 	var whom := ""
-	if g != null and g.up > 0.7 and not g.empty() and rules.people.me.state == "up" and not still():
-		var eye := walker.eye.global_position
-		var way := -walker.eye.global_basis.z
+	if g != null and g.up > 0.7 and not g.empty() and rules.people[who].state == "up" and not still():
 		var best := 0.10                     # rad
 		for id: String in others:
 			var o: KvSurvivor = others[id]
 			var to := o.at() + Vector3.UP * 1.2 - eye
-			if rules.people[id].state == "up" and o.at().distance_to(where("me")) < 11.0 and way.angle_to(to) < best and sees("me", id):
+			if id != who and rules.people[id].state == "up" and o.at().distance_to(where(who)) < 11.0 and way.angle_to(to) < best and sees(who, id):
 				best = way.angle_to(to)
 				whom = id
-	_point_s = _point_s + dt if whom == _point and whom != "" else 0.0
-	_point = whom
+	var was: Array = _points.get(who, ["", 0.0])
+	_points[who] = [whom, float(was[1]) + dt if whom == was[0] and whom != "" else 0.0]
 	if whom != "":
-		others[whom].at_gunpoint("me", _point_s)
+		others[whom].at_gunpoint(who, _points[who][1])
 		if others[whom].hands > 0.0:
 			others[whom].hands = maxf(others[whom].hands, 1.5)      # as long as it points
 
 
 ## How much room two people keep: more beside a raised gun, and hands that are up go back a step.
 func _room(a: String, b: String) -> float:
-	if a != "me" and b != "me":
+	if not real(a) and not real(b):
 		return 0.58
-	var o: KvSurvivor = others[b if a == "me" else a]
-	if o.hands > 0.0:
-		return 1.45
-	return 1.10 if fists.gun != null and fists.gun.up > 0.5 else 0.70
+	for id: String in [a, b]:
+		if id != "me" and others[id].hands > 0.0:
+			return 1.45
+	for id: String in [a, b]:
+		if real(id) and fists_of(id).gun != null and fists_of(id).gun.up > 0.5:
+			return 1.10
+	return 0.70
 
 
 ## Nobody stands in anybody: who is too near gets shoved a little.
@@ -490,11 +875,13 @@ func _elbows() -> void:
 			for k: Array in [[all[i][0], way], [all[j][0], -way]]:
 				var b: PlayerBody = walker.body if k[0] == "me" else others[k[0]].body
 				if not b.is_climbing():
-					b.velocity += (k[1] as Vector3) * much * ((0.35 if room < 0.6 else 0.0) if k[0] == "me" else 1.0)
+					b.velocity += (k[1] as Vector3) * much * ((1.0 if real(all[i][0]) and real(all[j][0]) else 0.0) if real(k[0]) else 1.0)
 
 
 func _shot(who: String, hurt: float, way: Vector3, hit: Dictionary, by: String) -> void:
-	rules.hurt(who, hurt)
+	if link == null:
+		rules.hurt(who, hurt)
+		struck.emit(who, by, {"hurt": hurt, "way": way, "heavy": false, "how": "shot", "guard": false, "at": hit.at, "part": hit.part})
 	guns.cloth(hit.at, way)
 	var push := way * Vector3(1, 0, 1) * (1.6 if hit.part != "legs" else 0.5)
 	var body: PlayerBody = walker.body if who == "me" else others[who].body
@@ -580,8 +967,12 @@ func _work(dt: float) -> void:
 		if _working:
 			look.reach_k = [0.0, 0.0]
 			_working = false
+		_prying = ""
 		return
 	_working = true
+	if link and id != _prying and id.begins_with("crate/"):
+		link.pry(id)
+	_prying = id
 	if id.begins_with("crate/"):
 		crates.pry(o.piece, hand.progress())
 		_at_lid(look, o.piece)
@@ -633,7 +1024,7 @@ func head_of(who: String) -> Vector3:
 ## May this one go for that one now? In the first nights nobody is beaten by two at once.
 func my_turn(who: String, whom: String) -> bool:
 	var t: Array = _turns.get(whom, ["", -9.0])
-	if t[0] != who and rules.t - float(t[1]) < 2.5 and (level <= 5 or whom != "me") and rules.people[t[0]].state == "up" and where(t[0]).distance_to(where(whom)) < 3.0:
+	if t[0] != who and rules.t - float(t[1]) < 2.5 and (level <= 5 or not real(whom)) and rules.people[t[0]].state == "up" and where(t[0]).distance_to(where(whom)) < 3.0:
 		return false
 	_turns[whom] = [who, rules.t]
 	return true
@@ -641,12 +1032,13 @@ func my_turn(who: String, whom: String) -> bool:
 
 ## Eyes on the other, the feet of a blow, slipping aside.
 func _fights(dt: float) -> void:
-	var me: KvSurvive.Person = rules.people.me
+	var me: KvSurvive.Person = rules.people.get("me")
 	_foe_s -= dt
-	if _foe != "" and (_foe_s <= 0.0 or me.state != "up" or rules.people[_foe].state != "up" or where(_foe).distance_to(where("me")) > 4.2 or walker.body.horizontal_speed() > 4.6):
+	if me != null and _foe != "" and (_foe_s <= 0.0 or me.state != "up" or rules.people[_foe].state != "up" or where(_foe).distance_to(where("me")) > 4.2 or walker.body.horizontal_speed() > 4.6):
 		_foe = ""
 	var my := others.duplicate()
-	my["me"] = null
+	if me != null:
+		my["me"] = null
 	for id: String in my:
 		var who := _foe if id == "me" else str(others[id].foe_near)
 		var up: bool = rules.people[id].state == "up" and not still()
@@ -655,7 +1047,7 @@ func _fights(dt: float) -> void:
 			who = ""
 		if not up:
 			who = ""
-			if f.gun:
+			if f.gun and not still():
 				f.gun.stop()
 			if not f._now.is_empty():
 				f.stop()
@@ -665,7 +1057,8 @@ func _fights(dt: float) -> void:
 			walker.rival = seen
 		else:
 			others[id].rival = seen
-			others[id].foe_near = ""             # said again each tick while it's true
+			if not others[id].real:
+				others[id].foe_near = ""         # said again each tick while it's true
 			if who == "":
 				others[id].nudge = Vector2.ZERO
 		if not up:
@@ -683,18 +1076,22 @@ func _flick(way: Vector2) -> void:
 	if absf(way.x) > absf(way.y):
 		# right in the picture is right of the one who looks that way
 		var turned := wrapf(walker.facing - PI - walker.eye.yaw, -PI, PI)
-		if fists.slip(signf(way.x) * (1.0 if absf(turned) < PI / 2 else -1.0)):
+		var side := signf(way.x) * (1.0 if absf(turned) < PI / 2 else -1.0)
+		if fists.slip(side):
 			feel.sound("whoosh", -8.0)
+			if link:
+				link.slip(side)
 	elif way.y > 0.0:
 		fists.guard = true
 
 
 ## A blow arrived.
 func _hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String) -> void:
-	if still():
+	if still() or link:
 		return
 	var f := fists_of(who)
 	if f.slip_s > 0.0:                       # the air
+		struck.emit(who, by, {"hurt": 0.0, "way": way, "heavy": heavy, "how": "air", "guard": false, "at": where(who), "part": ""})
 		fists_of(by).miss()
 		if who == "me" or by == "me":
 			feel.sound("whoosh", 0.0)
@@ -715,11 +1112,18 @@ func _hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String) -> vo
 		_foe_s = 4.0
 	rules.hurt(who, hurt)
 	var with := fists_of(by)
-	if KvArms.wooden(with.arm) or f.guard and KvArms.wooden(f.arm):
-		feel.sound("wood", -clampf(where(who).distance_to(walker.eye.global_position) * 1.6, 0.0, 30.0))
+	var wood := KvArms.wooden(with.arm) or f.guard and KvArms.wooden(f.arm)
+	struck.emit(who, by, {"hurt": hurt, "way": way, "heavy": heavy, "how": "wood" if wood else "fist", "guard": f.guard, "at": where(who), "part": ""})
 	if f.guard:
 		f.wear_out()
 	with.wear_out.call_deferred()
+	_feel_hit(who, hurt, way, heavy, by, wood)
+
+
+## What one sees, hears and feels of a blow that arrived.
+func _feel_hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String, wood: bool) -> void:
+	if wood:
+		feel.sound("wood", -clampf(where(who).distance_to(walker.eye.global_position) * 1.6, 0.0, 30.0))
 	for id: String in others:                 # whoever is near looks
 		if id != who and id != by and others[id].at().distance_to(where(who)) < 10.0:
 			others[id].gaze = head_of(who)
@@ -747,7 +1151,8 @@ func _went_down(who: String) -> void:
 
 
 func _went_out(who: String) -> void:
-	let_fall(who)
+	if link == null:
+		let_fall(who)
 	var look: KvBody = walker.look if who == "me" else others[who].look
 	var v: Vector3 = (walker.body if who == "me" else others[who].body).velocity
 	look.fall_way = Vector3(signf(v.x) if absf(v.x) > 0.2 else 1.0, 0, 0)      # along the lane: there is room
@@ -755,9 +1160,10 @@ func _went_out(who: String) -> void:
 		walker.fallen = true
 	if who == "me":
 		_finish(false)
-	elif others.has(who) and others[who].wear != "":      # what they wore stays there
+	elif link == null and others.has(who) and others[who].wear != "":      # what they wore stays there
 		clothes.put(others[who].wear, others[who].at() + Vector3(0.35, 0.01, 0.45 * signf(-others[who].at().z)), randf() * TAU, true)
 		others[who].wear = ""
+		wears.emit(who)
 
 
 # ---------------------------------------------------------------- the night
@@ -784,27 +1190,34 @@ func _wave(what: String) -> void:
 		var s := still()
 		KvBody.still = s
 		for o: KvSurvivor in others.values():
-			o.process_mode = Node.PROCESS_MODE_DISABLED if s else Node.PROCESS_MODE_INHERIT
+			if not o.real:
+				o.process_mode = Node.PROCESS_MODE_DISABLED if s else Node.PROCESS_MODE_INHERIT
 
 
 func _physics_process(dt: float) -> void:
-	dt *= speed
+	var quick := dt * speed
+	if link == null:
+		dt = quick
 	if _awake < 0.0:
 		return
 	_awake += dt
 	var me: KvSurvive.Person = rules.people.me
 	me.warmth = walker.needs.warmth
-	rules.step(dt)
+	if link and link.on and fists.guard != _guarded:
+		_guarded = fists.guard
+		link.guard(_guarded)
+	rules.step(quick)
 	_fights(dt)
-	_threaten(dt)
-	if not still():
-		_elbows()
+	if link == null:
+		_threaten("me", walker.eye.global_position, -walker.eye.global_basis.z, dt)
+		if not still():
+			_elbows()
 	_hand_s = maxf(_hand_s - dt, 0.0)
-	if rules.phase == "storm" and me.state == "up" and hall.inside(walker.body.global_position):
+	if link == null and rules.phase == "storm" and me.state == "up" and hall.inside(walker.body.global_position):
 		if not rules.may_enter("me"):
 			_bot_gives_way()
 		rules.enter("me")
-	if flood.level > 0.0 and me.state == "up":
+	if link == null and flood.level > 0.0 and me.state == "up":
 		var deep := flood.deep(walker.body.global_position)
 		if deep > 0.05:
 			walker.needs.into_water(deep / 1.4)
@@ -822,6 +1235,8 @@ func _bot_gives_way() -> void:
 
 
 func _process(dt: float) -> void:
+	if rules.people.is_empty():              # the server hasn't answered yet
+		return
 	var goal: Array = SKY[rules.phase]
 	for i in 6:
 		_now[i] = lerpf(_now[i], goal[i], 1.0 - exp(-dt * speed / (0.4 if rules.phase in ["still", "storm"] else 5.0)))
@@ -900,7 +1315,7 @@ func _others_go(yes: bool) -> void:
 
 func _lie_down() -> void:
 	_others_go(true)
-	var at := WAKE
+	var at := _wake_at
 	at.y = lane.plan.level(at.x, at.z) + 0.05
 	walker.place(at, 0.15)
 	feel.lids = 1.0
@@ -941,8 +1356,10 @@ func _finish(up: bool) -> void:
 	if up:
 		tries = 0
 		var c := ConfigFile.new()
-		c.set_value("night", "level", mini(level + 1, 720))
-		c.save(SAVE)
+		c.load(SAVE)
+		if level + 1 > int(c.get_value("night", "level", 1)):      # a shared night may be of a lower level than yours
+			c.set_value("night", "level", mini(level + 1, 720))
+			c.save(SAVE)
 	else:
 		tries += 1
 	over.emit(up)
@@ -1003,6 +1420,9 @@ func _sit_down(fire: Vector3) -> void:
 
 
 func again() -> void:
+	if _shares:
+		level = 0                                # your own, from what is saved
+	afresh.emit()
 	if is_inside_tree() and get_tree().current_scene == self:
 		get_tree().change_scene_to_file.call_deferred("res://game/kv/survive/kv_survive_night.tscn")
 

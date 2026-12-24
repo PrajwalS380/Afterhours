@@ -1,0 +1,99 @@
+class_name KvSurviveWire
+extends RefCounted
+## The packets of a shared survival night, 15 times a second. Your own body exactly, everybody else you may know of in 12
+## bytes. What happens (a blow, a shot, a coat taken) goes as events beside it.
+
+const SNAP := 11
+const HEAD := 54
+const EACH := 12
+const STATES := ["up", "down", "out", "in"]
+
+enum Flag { HANDS = 4, GUARD = 8, RAISED = 16, SIGHTS = 32, FIGHTS = 64, KNEELS = 128 }
+
+
+static func encode(tick: int, ack: int, t: float, me: KvSurvivor, others: Array) -> PackedByteArray:
+	var b := StreamPeerBuffer.new()
+	var body := me.body
+	var p := me.person()
+	b.put_u8(SNAP)
+	b.put_u32(tick)
+	b.put_u32(ack)
+	b.put_float(t)
+	for v: Vector3 in [body.global_position, body.velocity]:
+		b.put_float(v.x)
+		b.put_float(v.y)
+		b.put_float(v.z)
+	b.put_u8(body.stance | KvWire.doing(body) << 2 | (32 if body.pace._spent else 0))
+	b.put_float(body.pace.breath)
+	b.put_u16(roundi(me.needs.warmth * 655.0))
+	b.put_u16(roundi(me.needs.wet * 655.0))
+	b.put_u16(roundi(p.life * 655.0))
+	b.put_u8(STATES.find(p.state))
+	b.put_u16(int(minf(p.down_s, 60.0) * 100.0))
+	b.put_u8(me.fists.gun.rounds if me.fists.gun else 0)
+	b.put_u8(me.fists.gun.spare if me.fists.gun else 0)
+	b.put_u8(others.size())
+	for o: PackedByteArray in others:
+		b.put_data(o)
+	return b.data_array
+
+
+static func person(o: KvSurvivor) -> PackedByteArray:
+	var b := StreamPeerBuffer.new()
+	var body := o.body
+	b.put_u8(o.num)
+	for k in 3:
+		b.put_16(clampi(roundi(body.global_position[k] * KvWire.CM), -32767, 32767))
+	b.put_u8(roundi(fposmod(o.facing, TAU) / TAU * 256.0) & 255)
+	b.put_u8(body.stance | KvWire.doing(body) << 2 | clampi(roundi((1.0 - body.pace.breath) * 7.0), 0, 7) << 5)
+	b.put_u8(roundi(o.needs.looks_cold() * 15.0) | roundi(o.needs.wet * 0.15) << 4)
+	var f := o.fists
+	var bits := STATES.find(o.person().state)
+	bits |= Flag.HANDS if o.hands > 0.0 else 0
+	bits |= Flag.GUARD if f.guard else 0
+	bits |= Flag.RAISED if f.gun and f.gun.up > 0.3 else 0
+	bits |= Flag.SIGHTS if f.gun and f.gun.aiming else 0
+	bits |= Flag.FIGHTS if o.rival.is_finite() else 0
+	bits |= Flag.KNEELS if o._pries() else 0
+	b.put_u8(bits)
+	b.put_8(clampi(roundi(o.pitch * 80.0), -127, 127))
+	return b.data_array
+
+
+## {} when it isn't one, or is cut short.
+static func decode(data: PackedByteArray) -> Dictionary:
+	if data.size() < HEAD or data[0] != SNAP or data.size() != HEAD + data[HEAD - 1] * EACH:
+		return {}
+	var b := StreamPeerBuffer.new()
+	b.data_array = data
+	b.seek(1)
+	var s := {"tick": b.get_u32(), "ack": b.get_u32(), "t": b.get_float()}
+	s.at = Vector3(b.get_float(), b.get_float(), b.get_float())
+	s.v = Vector3(b.get_float(), b.get_float(), b.get_float())
+	var f := b.get_u8()
+	s.stance = mini(f & 3, 2)
+	s.doing = mini(f >> 2 & 7, KvWire.Doing.DOWN)
+	s.spent = f & 32 != 0
+	s.breath = b.get_float()
+	s.warmth = b.get_u16() / 655.0
+	s.wet = b.get_u16() / 655.0
+	s.life = b.get_u16() / 655.0
+	s.state = STATES[b.get_u8() & 3]
+	s.down_s = b.get_u16() / 100.0
+	s.rounds = b.get_u8()
+	s.spare = b.get_u8()
+	s.others = {}
+	for i in b.get_u8():
+		var n := b.get_u8()
+		var o := {"at": Vector3(b.get_16(), b.get_16(), b.get_16()) / KvWire.CM, "yaw": b.get_u8() / 256.0 * TAU}
+		f = b.get_u8()
+		o.stance = mini(f & 3, 2)
+		o.doing = mini(f >> 2 & 7, KvWire.Doing.DOWN)
+		o.tired = (f >> 5) / 7.0
+		f = b.get_u8()
+		o.cold = (f & 15) / 15.0
+		o.wet = (f >> 4) / 15.0
+		o.bits = b.get_u8()
+		o.pitch = b.get_8() / 80.0
+		s.others[n] = o
+	return s
