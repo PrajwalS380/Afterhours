@@ -10,6 +10,7 @@ const STUCK_S := 6.0
 ## May take at most / must hold at least (chapters 25 and 35).
 const FRAMES := {"weak": 30.0, "middle": 45.0, "strong": 60.0}
 const WARMEST := 41.0
+const CHARGE := {"weak": 14.0, "middle": 13.0, "strong": 14.0}     ## percent of the battery for the 40 minutes
 const GROWS_MB := 40.0                    ## less than this in half an hour is noise of the system
 const WARM_UP_MIN := 5.0
 
@@ -178,7 +179,7 @@ static func judge(all: Array, kind: String) -> Array:
 	return [["frames", fps, goal, "fits" if fps >= goal * 0.97 else "tight" if fps >= goal * 0.8 else "too heavy"],
 		["heat", warmest, WARMEST, "not told" if warmest < 0.0 else "fits" if warmest < WARMEST else "tight" if warmest < WARMEST + 1.5 else "too heavy"],
 		["memory", grown, GROWS_MB, "fits" if grown < GROWS_MB else "tight" if grown < GROWS_MB * 2.0 else "too heavy"],
-		["charge", used, 14.0, "not told" if used < 0.0 else "fits" if used <= 14.0 else "tight" if used <= 18.0 else "too heavy"]]
+		["charge", used, CHARGE[kind], "not told" if used < 0.0 else "fits" if used <= CHARGE[kind] else "tight" if used <= CHARGE[kind] * 1.25 else "too heavy"]]
 
 
 ## MB from the 5 minutes after the warm-up to the last 5 minutes.
@@ -206,7 +207,8 @@ func _finish() -> void:
 		print("LONG RUN %s: %.1f, limit %.1f: %s" % r)
 	print("LONG RUN DONE: %d rounds, bot stuck %d %s" % [_loop, _stuck.size(), _stuck.slice(0, 5)])
 	night.queue_free()
-	Engine.max_fps = 30                      # the phone may cool while the page is on the screen
+	Engine.max_fps = 10                      # the phone may cool and sleep; the page stays until somebody closes it
+	DisplayServer.screen_set_keep_on(false)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var page: Control = Report.new()
