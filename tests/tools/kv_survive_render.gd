@@ -1,5 +1,6 @@
 extends Node3D
-## Pictures of the survival night (K-30): -- --out <dir> [--tier 0..2] [--taken 7] [--level 6] --shots "x,z,height or 0 for the street,yaw,pitch,phase,name;…"
+## Pictures of the survival night (K-30): -- --out <dir> [--tier 0..2] [--taken 7] [--level 6] [--pair 20] --shots "x,z,height or 0 for the street,yaw,pitch,phase,name;…"
+## --pair: that many m ahead stand one of the Stopped (left) and one who lives (right), K-34.
 ## phase: search, first, second, bell, still, storm, call, closed. Others stay away, except those who sit at the fire ("closed").
 
 
@@ -38,6 +39,8 @@ func _ready() -> void:
 					n.hall._process(0.1)
 					n.hall.look._process(0.1)
 		n.set_physics_process(false)
+		if a.has("--pair"):
+			_pair(n, float(q[0]), float(q[3]), float(a[a.find("--pair") + 1]))
 		var at := Vector3(float(q[0]), float(q[2]) if float(q[2]) > 0.0 else n.lane.plan.level(float(q[0]), float(q[1])) + 0.05, float(q[1]))
 		n.walker.place(at, float(q[3]))
 		n.walker.eye.pitch = float(q[4])
@@ -54,6 +57,30 @@ func _ready() -> void:
 	for i in 60:                                             # see kv_night_render.gd
 		await RenderingServer.frame_post_draw
 	get_tree().quit()
+
+
+var _living: KvBody
+
+func _pair(n: KvSurviveNight, x: float, yaw: float, far: float) -> void:
+	var up := -signf(sin(yaw))                               # the way you look, along x
+	var at := x + up * far
+	var o := n.stopped.people[0]
+	n.stopped._unbody(o)
+	n.stopped.people = [o]
+	o.i = int(at) % 2 * 10                                   # looks at the sky, or hand before the mouth
+	o.at = Vector2(at, -0.55 * up)
+	o.yaw = -up * PI / 2
+	if _living == null:
+		_living = KvBody.new()
+		_living.who = "p_dev"
+		_living.steps.ground = func(p: Vector3) -> Dictionary: return {"y": KvPasserPlan.height(n.lane.plan, p.x, p.z), "n": Vector3.UP}
+		n.add_child(_living)
+		var a := OS.get_cmdline_user_args()
+		KvPasserLook.dress(_living, KvPasserLook.ALL[int(a[a.find("--lives") + 1]) if a.has("--lives") else 0])
+	var h := Vector3(at, n.lane.plan.level(at, 0.0), 0.55 * up)
+	_living.place(h, o.yaw)
+	for j in 60:
+		_living.move(1.0 / 60, h, o.yaw, Vector3.ZERO)
 
 
 func _to(n: KvSurviveNight, what: String) -> void:

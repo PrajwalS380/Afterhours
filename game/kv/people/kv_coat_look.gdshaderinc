@@ -1,4 +1,5 @@
 // Waxed cotton (the coat): dull and dusty when dry; in the rain it shines, with drops that stand and drops that run.
+#include "res://game/kv/people/kv_pale.gdshaderinc"
 global uniform float kv_clock;             // stands at 3:17
 uniform vec3 dye : source_color = vec3(0.1);
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
