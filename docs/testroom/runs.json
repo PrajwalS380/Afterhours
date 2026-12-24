@@ -1,10 +1,50 @@
 {
  "runs": [
   {
+   "id": "003",
+   "title": "Run 3: stick, revolver, shotgun, rifle",
+   "when": "24 December 2026",
+   "version": "Newest work, will be in the next build",
+   "film": "run-003.mp4",
+   "poster": "run-003.jpg",
+   "finds": [
+    {
+     "what": "After a shot everybody ran towards it, and people walked through each other",
+     "did": "Most people run away from a shot now, and nobody can stand inside another person.",
+     "state": "fixed",
+     "at": 16
+    },
+    {
+     "what": "A person with a gun pointed at them looked to the side",
+     "did": "They turn to you and put their hands up.",
+     "state": "fixed",
+     "at": 14
+    },
+    {
+     "what": "On a slow phone the flash of a gun could be missing, and close up it looked like white spikes",
+     "did": "It is always seen now, looks like fire, and lights up the wet lane.",
+     "state": "fixed",
+     "at": 22
+    },
+    {
+     "what": "On a big night up to 31 people ran to one opened crate",
+     "did": "At most four come to look. The others only turn their heads.",
+     "state": "fixed",
+     "at": 0
+    },
+    {
+     "what": "People came so close that their face covered your aim",
+     "did": "They keep an arm's length from a raised gun. A running person can still cross your view.",
+     "state": "open",
+     "at": 22
+    }
+   ]
+  },
+  {
    "id": "002",
    "title": "Run 2: one night to survive",
    "when": "24 December 2026",
-   "version": "Newest work, will be in the next build",
+   "version": "In build 431",
    "film": "run-002.mp4",
    "poster": "run-002.jpg",
    "finds": [
@@ -68,7 +108,7 @@
    "id": "001",
    "title": "Run 1: the first minute",
    "when": "24 December 2026",
-   "version": "Newest work, will be in the next build",
+   "version": "In build 431",
    "film": "run-001.mp4",
    "poster": "run-001.jpg",
    "finds": [

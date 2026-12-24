@@ -74,7 +74,7 @@ func _physics_process(dt: float) -> void:
 	if night.still():
 		return
 	_hold = maxf(_hold - dt, 0.0)
-	hands = maxf(hands - dt, 0.0)
+	hands = maxf(hands - dt, 0.0) if p.state == "up" else 0.0
 	angry_s = maxf(angry_s - dt, 0.0)
 	_needs_in -= dt
 	if _needs_in <= 0.0:
@@ -494,17 +494,18 @@ func _run_from(who: String) -> void:
 
 
 ## A lid came off somewhere. Whoever takes from others, or still has nothing, goes there.
-func hears(where_: Vector3) -> void:
+func hears(where_: Vector3, may := true) -> bool:
 	if person().state != "up" or night.rules.bell or want in ["person", "coat", "crate"] or foe != "" and angry_s > 0.0:
-		return
-	if kind in ["careful", "helper"] and wear != "":
+		return false
+	if not may or kind in ["careful", "helper"] and wear != "":
 		gaze = where_
 		gaze_s = 2.5
-		return
+		return false
 	if at().distance_to(where_) > KvCrates.HEARD * (1.0 if kind == "hunter" else 0.75):
-		return
+		return false
 	_let_go()
 	_go("look", where_, Vector2(where_.x, -where_.z))
+	return true
 
 
 ## A shot. Most run from it, away from where it came. One with a gun of their own comes nearer, to where they can see.
@@ -564,6 +565,8 @@ func _process(dt: float) -> void:
 	look.cold = move_toward(look.cold, needs.looks_cold(), dt * 0.5)
 	look.sit = move_toward(look.sit, 1.0 if p.state == "in" and (_arrived() or lost) else 0.0, dt * 2.5)
 	look.kneel = move_toward(look.kneel, 1.0 if want == "crate" and _pry_s > 0.0 else 0.0, dt * 3.0)
+	if hands > 0.0 and gaze_s > 0.0:         # turned to whoever holds the gun
+		facing = rotate_toward(facing, atan2(gaze.x - at().x, gaze.z - at().z), dt * 6.0)
 	if want == "crate" and _pry_s > 0.0:
 		facing = rotate_toward(facing, atan2(goal.at.x - at().x, goal.at.z - at().z), dt * 8.0)
 		night._at_lid(look, goal)

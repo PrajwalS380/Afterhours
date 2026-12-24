@@ -7,6 +7,7 @@ extends Node3D
 const FOR_EACH := 0.26                    ## crates for each person
 const OPEN_S := 2.2                       ## s of work on the lid
 const HEARD := 38.0                       ## m
+const COME := 4                          ## at most so many of them come to look
 const HEALS := 45.0
 const BANDAGE_S := 2.0
 const SIZE := Vector3(0.78, 0.44, 0.48)
