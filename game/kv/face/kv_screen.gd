@@ -188,13 +188,6 @@ func _draw() -> void:
 	KvSigns.draw(self, "low", low_at(), _r(LOW_R) * 0.5, Color(INK, 0.3 if _low < 0 else 0.9))
 	if _show > 0.0 and not _shown.is_empty():
 		_draw_big()
-	var c := _safe()
-	var a := 0.32 + 0.5 * minf(_clock_s, 1.0)
-	var s := int(_r(0.036))
-	draw_string(get_theme_default_font(), Vector2(c.end.x - _r(0.16), c.position.y + _r(0.065)), level_clock(level), HORIZONTAL_ALIGNMENT_RIGHT, _r(0.12), s, Color(INK, a))
-	if not _told.is_empty():
-		var seen_a := smoothstep(0.0, 0.5, _told_s) * smoothstep(TELL_S, TELL_S - 1.0, _told_s)
-		KvSigns.draw(self, _told[0], Vector2(c.end.x - _r(0.075), c.position.y + _r(0.135)), _r(0.028), Color(INK, 0.85 * seen_a))
 
 
 func _draw_big() -> void:
@@ -207,7 +200,7 @@ func _draw_big() -> void:
 		if hand.progress() > 0.0:
 			draw_arc(p, r + _r(0.012), -PI / 2, -PI / 2 + TAU * hand.progress(), 64, Color(GLOW, 0.95), _r(0.009), true)
 	KvSigns.draw(self, _shown.verb, p, r * 0.52, Color(INK, 0.95 * _show))
-	if int(seen.get(_shown.verb, 0)) < WORD_TIMES:
+	if KvSay.words_on():
 		var s := int(_r(0.034))
 		draw_string(get_theme_default_font(), p + Vector2(-r * 2, -r - _r(0.022)), KvSigns.word(_shown.verb), HORIZONTAL_ALIGNMENT_CENTER, r * 4, s, Color(INK, 0.85 * _show))
 

@@ -53,7 +53,6 @@ func _ready() -> void:
 	book.file = "user://kv_practice_case.json"
 	walker.options = options
 	walker.screen.hand.done.connect(_do)
-	say.papers_pressed.connect(open_wall)
 	round_.chosen.connect(_choose)
 	round_.ran_out.connect(func() -> void: _choose(""))
 	holdup.answered.connect(_held)

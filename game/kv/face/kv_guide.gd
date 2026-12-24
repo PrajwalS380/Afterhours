@@ -7,10 +7,10 @@ extends Control
 const WAIT_S := 3.5                       ## of doing nothing before it shows
 const ROUND_S := 2.2                      ## one movement of the ghost finger
 const BOARD_S := 5.0                      ## one breath of the light
-const STEPS := ["walk", "look", "papers"]
+const STEPS := ["walk", "look"]
 
 var night: KvNight
-var showing := ""                         ## walk, look, papers or ""
+var showing := ""                         ## walk, look or ""
 var learned := {}
 var _wait := 0.0
 var _t := 0.0
@@ -27,7 +27,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for s in str(Settings.get_value("profile", "kv_learned")).split(",", false):
 		learned[s] = true
-	night.case.say.papers_pressed.connect(func() -> void: _knows("papers"))
 	_light.light_color = Color(1.0, 0.78, 0.45)
 	_light.omni_range = 2.2
 	_light.visible = false
@@ -57,8 +56,6 @@ func _next() -> String:
 		return "walk"
 	if not learned.has("look"):
 		return "look"
-	if not learned.has("papers") and night.case.book.clues.size() >= 2 and night.chase.state == "":
-		return "papers"
 	return ""
 
 
@@ -123,10 +120,6 @@ func _draw() -> void:
 		"look":
 			var from := Vector2(size.x * (0.70 if left else 0.30), h * 0.48)
 			_finger(from, from + Vector2(h * 0.30 * (go - 0.5), 0), a)
-		"papers":
-			var at := night.case.say.papers_at()
-			draw_arc(at, h * (0.05 + 0.05 * go), 0, TAU, 48, Color(KvScreen.GLOW, 0.8 * a * (1.0 - go)), h * 0.005, true)
-			_finger(at, at + Vector2(0.012, 0.02) * h, a)
 
 
 func _finger(from: Vector2, at: Vector2, a: float) -> void:
