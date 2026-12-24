@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Builds page.html (story + the full book) and levels.md from content.py, bible/, page.src.html and machine.js."""
+"""Builds page.html (story + the full book) and levels.md from content.py, bible/, page.src.html."""
 import html, json, pathlib, re, sys
 H = pathlib.Path(__file__).parent; B = H / "bible"; sys.path.insert(0, str(B))
-import content as c, levels
-PARTS = [("World and mysteries", 1), ("Living in it", 8), ("Nights and growing", 16), ("Looks, shop, events", 18), ("Screens, sound, picture", 23), ("Building it: technology", 27), ("Money, safety, law", 31), ("Proof and work", 34), ("Written out in full", 41), ("The built world, and who builds it", 45), ("Every land, case and screen", 54)]
+import content as c, levels, survival
+PARTS = [("World", 1), ("Living in it", 8), ("Nights and growing", 16), ("Looks, shop, events", 18), ("Screens, sound, picture", 23), ("Building it: technology", 27), ("Money, safety, law", 31), ("Proof and work", 34), ("Written out in full", 41), ("The built world, and who builds it", 45), ("Every land and screen", 54), ("The approved game: start here", 58)]
 
 def inline(s):
     keep = []
@@ -51,19 +51,14 @@ def md(t):
 lands = levels.load(); at = 1
 for l in lands: assert l["start"] == at; at += len(l["m"])
 assert at == 721 and sum(len(g[1]) for g in c.IDEAS) == 110
-assert [len(set(c.PIECES[k])) for k in ("hour", "fake", "liar", "how", "why", "who")] == [5, 10, 10, 15, 12, 20] and len(c.PIECES["place"]) * len(c.PIECES["spot"]) == 60
-data = dict(lands=[{"name": l["name"], "from": l["start"], "hour": l["hour"], "m": l["m"]} for l in lands], ideas=c.IDEAS, first=c.FIRST, care=c.CARE, pieces=c.PIECES)
+data = dict(lands=[{"name": l["name"], "from": l["start"], "hour": l["hour"], "m": l["m"]} for l in lands], ideas=c.IDEAS, out=c.OUT, care=c.CARE)
 
 # chapter 5: all 720 levels in full, folded by land
 FOLD = {42, 54, 55}
-det = [x.split("|") for x in (B / "detail.txt").read_text().strip().split("\n")]; assert len(det) == 720 and all(len(d) == 5 for d in det)
-flat = [(l, m) for l in lands for m in l["m"]]
-full, lst = [], []
-for n, d in enumerate(det, 1):
-    m = flat[n-1][1]
-    full.append((n, m[0], [("Opening", d[0]), ("Special rule", d[1]), ("Big moment", d[2]), ("Different for each player", d[3]), ("What it leaves", d[4])]))
-one = lambda n, t, r, q: f"<details><summary>{n}. {html.escape(t)} <span style='color:var(--soft);font-weight:400'>{levels.clock(n)}</span></summary><p><i>{html.escape(q)}</i></p><ul>" + "".join(f"<li><b>{k}:</b> {inline(v)}</li>" for k, v in r) + "</ul></details>"
-lv = "".join(f"<details><summary>{html.escape(l['name'])}, levels {l['start']}–{l['start']+len(l['m'])-1}</summary><p>{html.escape(l['line'])}</p>" + "".join(one(*full[l['start']-1+j], q) for j, (a, q) in enumerate(l["m"])) + "</details>" for l in lands)
+nights = survival.nights(); assert len(nights) == 720
+full = [(d["n"], d["title"], survival.rows(d)) for d in nights]
+one = lambda n, t, r, q: f"<details><summary>{n}. {html.escape(t)} <span style='color:var(--soft);font-weight:400'>{levels.clock(n)}</span></summary><ul>" + "".join(f"<li><b>{k}:</b> {inline(v)}</li>" for k, v in r) + "</ul></details>"
+lv = "".join(f"<details><summary>{html.escape(l['name'])}, levels {l['start']}–{l['start']+len(l['m'])-1}</summary><p>{html.escape(l['line'])}</p>" + "".join(one(*full[l['start']-1+j], "") for j in range(len(l["m"]))) + "</details>" for l in lands)
 fold = lambda h: re.sub(r"<h4>(.*?)</h4>(.*?)(?=<h[1-4]>|\Z)", r"<details><summary>\1</summary>\2</details>", h, flags=re.S)  # long lists open one by one
 
 ch = sorted(p for p in B.glob("[0-9][0-9]-*.md")); arts, toc, opts = [], [], []
@@ -77,19 +72,19 @@ for n, p in enumerate(ch, 1):
         if first == n: toc.append(f"<b>{name}</b>")
     toc.append(f'<a href="#c{n}">{n}. {html.escape(title)}</a>'); opts.append(f'<option value="{n}">{n}. {html.escape(title)}</option>')
 page = (H / "page.src.html").read_text()
-for a, b in (("/*NCH*/", str(len(ch))), ("/*OPTS*/", "".join(opts)), ("/*TOC*/", "".join(toc)), ("/*DATA*/", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")), ("/*MACHINE*/", (H / "machine.js").read_text()), ("/*BOOK*/", "\n".join(arts))):
+for a, b in (("/*NCH*/", str(len(ch))), ("/*OPTS*/", "".join(opts)), ("/*TOC*/", "".join(toc)), ("/*DATA*/", json.dumps(data, ensure_ascii=False).replace("</", "<\\/")), ("/*BOOK*/", "\n".join(arts))):
     assert page.count(a) == 1, a; page = page.replace(a, b)
 ids = re.findall(r'\bid="([^"]+)"', page); assert len(ids) == len(set(ids)), "double id"
 for h in re.findall(r'href="#([^"$]+)"', page): assert h in ids, h
 (H / "page.html").write_text(page)
 
-m = ["# The 720 levels and the 110 ideas", "", "Made by `build.py`. The frames are shared by everyone; who, why, where and how come from the case builder.", ""]
-for l in lands: m += [f"## {l['name']} ({l['hour']}). {l['line']}", ""] + [f"{l['start']+j}. **{a}** — {b}" for j, (a, b) in enumerate(l["m"])] + [""]
+m = ["# The 720 levels and the ideas", "", "Made by `build.py` from `bible/survival.py`. One line: people / places, minutes: first wave, second wave, great storm.", ""]
+for l in lands: m += [f"## {l['name']} ({l['hour']}). {l['line']}", ""] + [f"{d['n']}. **{d['title']}** {d['people']}/{d['places']}, {d['mins']} min: {d['first']}, {d['second']}, {d['storm']}" for d in nights[l['start']-1:l['start']-1+len(l['m'])]] + [""]
 k = 0; m += ["# Ideas (all approved, 2026-12-22)", ""]
 for g, xs in c.IDEAS:
     m += [f"## {g}", ""]
     for x in xs:
-        k += 1; m.append(f"{k}. {x}" + (" **(first night)**" if k in c.FIRST else "") + (f" Rule: {c.CARE[k]}." if k in c.CARE else ""))
+        k += 1; m.append(f"{k}. {x}" + (" **(left the game with the mysteries)**" if k in c.OUT else "") + (f" Rule: {c.CARE[k]}." if k in c.CARE else ""))
     m.append("")
 (H / "levels.md").write_text("\n".join(m))
 words = len(re.sub(r"<[^>]+>", " ", "".join(arts)).split())

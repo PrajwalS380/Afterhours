@@ -14,6 +14,10 @@ More realistic and more cinematic than BGMI. Read `docs/goal.md` and the approve
 2. Never silently make an important product or technical decision. Propose it, add it to `docs/decisions.md` as **Open** or **Recommended**, and ask.
 3. Explain technical choices in simple English.
 
+## What the game is (24 December 2026, D-1789)
+Kaalvansh is a **survival game**: read `docs/kaalvansh/bible/58` to `62` first, they stand above all other chapters. Clues and
+mysteries have left the game. Don't build anything for them. The player's experience comes first (chapter 61).
+
 ## Three agents work on this repo
 **Agent C** (vehicles, guns, props, places, sky and light) follows `docs/team/agent-c-tasks.md`, works from and opens PRs to
 `core/menu-look`, and reports in `docs/team/status-agent-c.md`. Its decision IDs start at D-3001. The newest code is on `core/menu-look`, not `main`.

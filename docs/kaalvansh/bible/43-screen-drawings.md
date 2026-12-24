@@ -1,6 +1,7 @@
 # 43. Drawings of the twelve main screens
 
-> **Changed on 24 December 2026:** cards, photos, signs, papers on a wall and sentences during play are cancelled. Chapter 58 stands above this one.
+> **Changed on 24 December 2026.** Nothing explains the game with cards, photos or sentences during a night. Screens for clues, cases and accusing somebody are gone. The clean and the classic screen are in chapter 58, the rules for touch in chapter 61.
+
 
 Plain sketches of place and order, not of looks. Words inside the frames name things for us; the player sees pictures. Yellow is what the eye should find first.
 

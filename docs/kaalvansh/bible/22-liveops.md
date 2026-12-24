@@ -1,5 +1,7 @@
 # 22. Events for years
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 ## The rhythm
 | Every | What |
 |---|---|

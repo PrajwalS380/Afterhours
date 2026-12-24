@@ -1,5 +1,7 @@
 # 54. Every land: how it's built and lived in
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 Chapter 4 says what each district is for. This says what makers need to build a land: its shape, materials, light, animals, food, people, first minute and how to keep it light enough for a phone. Kalapur has its own chapters (47, 51).
 
 **Before a land is started:** two people who know the culture it borrows from read its page and its levels, are paid, and can say no. Names are checked again then.

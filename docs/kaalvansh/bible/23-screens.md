@@ -1,6 +1,7 @@
 # 23. Screens, buttons and the first 30 minutes
 
-> **Changed on 24 December 2026:** cards, photos, signs, papers on a wall and sentences during play are cancelled. Chapter 58 stands above this one.
+> **Changed on 24 December 2026.** Nothing explains the game with cards, photos or sentences during a night. Screens for clues, cases and accusing somebody are gone. The clean and the classic screen are in chapter 58, the rules for touch in chapter 61.
+
 
 ## Five laws of our screens
 1. **Look, not read.** If a picture, light, sound or movement can say it, no words are used. Most screens have under 12 words.

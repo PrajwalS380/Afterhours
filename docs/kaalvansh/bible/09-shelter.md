@@ -1,5 +1,7 @@
 # 9. Shelter and home
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 ## Five steps from a dry corner to a home
 | Step | You have | It gives | You need |
 |---|---|---|---|

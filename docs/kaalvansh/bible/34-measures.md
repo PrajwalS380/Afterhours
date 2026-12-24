@@ -1,5 +1,7 @@
 # 34. How we know that it works
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 ## One main number
 **Nights with a story**: nights in which a player did at least one of these: solved, robbed or was robbed, saved, was betrayed, built, discovered. Goal: at least 4 a week for an active player. It can't be raised by tricks.
 

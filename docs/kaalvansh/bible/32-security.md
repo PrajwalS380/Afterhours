@@ -1,5 +1,7 @@
 # 32. Security and cheating
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 ## What's worth protecting, and from whom
 | Treasure | Who wants it | Worst case |
 |---|---|---|

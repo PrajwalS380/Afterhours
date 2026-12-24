@@ -1,5 +1,7 @@
 # 26. Cinema you can play
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 **The rule:** you never lose your hands for more than 4 seconds, and nobody can hurt you in that time.
 
 ## The language of our camera

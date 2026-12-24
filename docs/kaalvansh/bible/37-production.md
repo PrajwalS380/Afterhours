@@ -1,5 +1,7 @@
 # 37. Building it: people, order, risks
 
+> **The order of work is now in chapter 62.** The way we work together stays as written here.
+
 ## The order
 | Step | What it gives | Agents | Work to finish before the next |
 |---|---|---|---|

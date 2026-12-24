@@ -1,6 +1,7 @@
 # 6. The mystery system
 
-> **Changed on 24 December 2026:** cards, photos, signs, papers on a wall and sentences during play are cancelled. Chapter 58 stands above this one.
+> **Left the game on 24 December 2026.** Clues and cases are gone (D-1789). Kept only as a memory of the first idea. The game that counts is in chapter 58.
+
 
 ## The one rule
 **A mystery is fair, personal and true.** Fair: the answer could be found by a careful person. Personal: nobody else has it. True: no clue contradicts the answer, though some people lie about it.

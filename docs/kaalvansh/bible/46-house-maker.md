@@ -1,5 +1,7 @@
 # 46. The house maker, step by step
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 One tool that makes houses the way people made them. It gets a plot and a person and gives back a house you can enter, climb, rob and hide things in. It's built so that a rule can refuse: a house that couldn't stand isn't drawn.
 
 ## What goes in

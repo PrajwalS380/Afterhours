@@ -1,5 +1,7 @@
 # 18. The suits
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 ## What makes a Vansh Suit different
 | | A usual top suit | A Vansh Suit |
 |---|---|---|

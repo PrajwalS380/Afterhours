@@ -1,5 +1,7 @@
 # 45. How the Lead and Agent C work together
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 **The owner's rule (2026-12-23): the Lead makes the whole plan. Agent C builds and tests what the plan says.** Agent C doesn't plan, and doesn't have to guess: every order is a finished ticket (chapter 53).
 
 ## Who does what

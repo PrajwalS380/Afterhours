@@ -1,5 +1,7 @@
 # 29. Detailed design (LLD)
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 ## 29.1 Case numbers that can't repeat
 **The mix.** A number `k` from one counter goes through a keyed Feistel mix that works on numbers below N. It can be reversed, so two different `k` can never meet.
 

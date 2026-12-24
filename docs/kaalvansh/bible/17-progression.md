@@ -1,5 +1,7 @@
 # 17. Growing: levels, watch, skills, standing
 
+> **Changed on 24 December 2026.** The powers of the watch have left the game. You go up by getting into the last shelter (chapter 58). Skills, standing and titles still count.
+
 ## Nothing makes your bullets stronger
 What grows is **what you can do**, **what you know** and **who knows you**. A new player with a good idea can rob a level 700.
 

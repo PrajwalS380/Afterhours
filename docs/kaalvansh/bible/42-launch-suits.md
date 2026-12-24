@@ -1,5 +1,7 @@
 # 42. All 120 suits, stage by stage
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 Enough detail to make each one without asking. The first six come at launch. Prices are planning values in coins (1 coin is about ₹1). Stage 1 is yours when you get the suit. Stages 2 to 7 open by deeds, in any order you like to do them, and none can be bought.
 
 ## 1. The Clockmaker
