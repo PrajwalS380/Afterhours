@@ -70,7 +70,7 @@ func _process(dt: float) -> void:
 	var c := night.lane.clocks
 	if c == null:
 		return
-	var gone := night.moment.on or night.past.on
+	var gone := night.moment.on or night.in_past()
 	var near := night.walker.eye.global_position.distance_to(_voice.global_position) < _voice.max_distance
 	if _loop and near and not gone and not _voice.playing:
 		_voice.stream = _loop

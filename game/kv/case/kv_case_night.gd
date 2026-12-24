@@ -29,6 +29,7 @@ var told_by := {}                         ## clue id → who knows it
 var carrier := ""
 var carried := ""                         ## clue id
 var says := {}
+var film := Callable()                    ## (who, end): shows that you were right, then calls end (KvReveal)
 var past := ""                            ## which night the watch shows
 var away := false                         ## in the past: nothing can be touched
 var _watch := {}                          ## {id, clue, does, hand}
@@ -420,8 +421,11 @@ func _table(who: String) -> KvAccuse:
 		if book.state == "open" and result != "right":
 			place_clues())
 	a.closed.connect(func() -> void:
+		var right := a.result == "right"
 		close_page()
-		if book.state != "open":
+		if right and film.is_valid():
+			film.call(who, finished.emit)
+		elif book.state != "open":
 			finished.emit())
 	return a
 

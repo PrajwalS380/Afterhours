@@ -41,7 +41,7 @@ func _exit_tree() -> void:
 func _process(dt: float) -> void:
 	_lamps(dt)
 	_guest_comes()
-	if not on or night.moment.on or night.past.on or night.case.page:
+	if not on or night.moment.on or night.in_past() or night.case.page:
 		return
 	_second += dt
 	while _second >= 1.0:

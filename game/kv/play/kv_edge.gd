@@ -60,10 +60,10 @@ func at_edge() -> bool:
 
 func _process(dt: float) -> void:
 	if not on:
-		if not done and at_edge() and not night.moment.on and not night.past.on and (night.chase.state == "" or night.chase.shaken()) and night.corner.sitting == "" and night.case.page == null:
+		if not done and at_edge() and not night.moment.on and not night.in_past() and (night.chase.state == "" or night.chase.shaken()) and night.corner.sitting == "" and night.case.page == null:
 			start()
 		return
-	if night.moment.on or night.past.on:
+	if night.moment.on or night.in_past():
 		_end()
 		return
 	_t += dt

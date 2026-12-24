@@ -7,6 +7,7 @@ signal closed
 signal answered(result: String)
 
 const HOLD_S := 1.2
+const YES_S := 1.3                           ## then the picture tells the rest
 
 var book: KvCaseBook
 var who := ""
@@ -15,6 +16,7 @@ var result := ""                             ## "" · right · wrong_person · w
 var _held := 0.0
 var _finger := -1
 var _waiting := false
+var _since := 0.0
 
 
 func _init(b: KvCaseBook = null, suspect := "") -> void:
@@ -28,7 +30,17 @@ func _ready() -> void:
 	book.changed.connect(queue_redraw)
 
 
+## 0…1: how still the world is while you say it.
+func silence() -> float:
+	return 1.0 if _waiting or result == "right" else 0.92 * _held / HOLD_S
+
+
 func _process(delta: float) -> void:
+	if result == "right":
+		_since += delta
+		if _since >= YES_S:
+			_since = -INF
+			closed.emit()
 	if _ready_to_say():
 		queue_redraw()
 	if _finger >= 0 and _ready_to_say():

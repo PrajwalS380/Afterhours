@@ -105,7 +105,7 @@ func on_wing() -> bool:
 func _process(dt: float) -> void:
 	if state == "":
 		return
-	if night.moment.on or night.past.on:
+	if night.moment.on or night.in_past():
 		_end("away")
 		return
 	var was := _t

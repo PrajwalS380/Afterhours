@@ -76,7 +76,7 @@ func _in_court() -> bool:
 
 func _free() -> bool:
 	var c := night.case
-	return c.page == null and not c.away and not c.round_.is_open() and c.holdup.deal_of("you") == 0 and not night.moment.on and not night.past.on and night.corner.sitting == ""
+	return c.page == null and not c.away and not c.round_.is_open() and c.holdup.deal_of("you") == 0 and not night.moment.on and not night.in_past() and night.corner.sitting == ""
 
 
 func _physics_process(dt: float) -> void:

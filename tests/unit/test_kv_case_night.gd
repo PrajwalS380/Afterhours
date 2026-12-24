@@ -150,6 +150,11 @@ func test_a_whole_night() -> void:
 	c.page.closed.emit()
 	for i in 3:
 		await get_tree().physics_frame
+	assert_true(c.page == null and n.reveal.on and not n.moment.on, "first the film (D-1775)")
+	assert_eq(n.reveal.figure.who, truth.who, "with the one who did it")
+	n.reveal._t = KvReveal.LASTS
+	for i in 4:
+		await get_tree().process_frame
 	assert_true(c.page == null and n.walker.screen.enabled, "back in the lane")
 	assert_true(n.moment.on, "and it is 3:17")
 	n.moment._stop()

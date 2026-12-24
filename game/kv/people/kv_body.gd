@@ -10,6 +10,7 @@ const SkinShader := preload("res://game/kv/people/kv_skin.gdshader")
 const EyeShader := preload("res://game/kv/people/kv_eye.gdshader")
 const ClothShader := preload("res://game/kv/people/kv_cloth.gdshader")
 const HairShader := preload("res://game/kv/people/kv_hair.gdshader")
+const BrowShader := preload("res://game/kv/people/kv_brow.gdshader")
 const WEAR := {
 	"arjun": {"coat": Color(0.115, 0.120, 0.085), "tone": Color(0.90, 0.80, 0.73), "dye": Color(0.13, 0.10, 0.085), "hair": "hair_short04", "lashes": "eyelashes_eyelashes02", "shirt": Color(0.36, 0.42, 0.42), "trousers": Color(0.24, 0.21, 0.19)},
 	"meera": {"tone": Color(0.90, 0.81, 0.74), "dye": Color(0.12, 0.09, 0.08), "hair": "hair_culturalibre_hair_01", "lashes": "eyelashes_eyelashes03", "shirt": Color(0.50, 0.28, 0.20), "trousers": Color(0.20, 0.21, 0.25)},
@@ -43,6 +44,7 @@ var cold := 0.0                              ## 0…1 shoulders up, arms close (
 var hands_up := 0.0                          ## 0…1, open hands beside the head
 var hush := 0.0                              ## 0…1, the right hand's first finger on the lips
 var wave := 0.0                              ## 0…1, one hand up beside the head, to and fro
+var close_up := false                        ## before it enters the tree: a lens comes near this face
 var phone := 0.0                             ## 0…1, a handset at the ear (KvCall), in the right hand
 var come := 0.0                              ## 0…1, a hand in front that beckons
 var aim := 0.0                               ## 0…1, both hands forward along aim_way
@@ -679,7 +681,7 @@ func _material(part: String) -> Material:
 			m.set_shader_parameter("thigh", w.thigh)
 			_kurta = m
 	else:
-		m.shader = HairShader
+		m.shader = BrowShader if part.begins_with("brows") or (close_up and part.begins_with("beard")) else HairShader
 		var own := part.begins_with("brows") or part.begins_with("beard") or part.begins_with("edge")      # grown by us (kv_face.py)
 		m.set_shader_parameter("strands", load(DIR + ("tufts" if own else str(w[part.get_slice("_", 0)])) + ".png"))
 		m.set_shader_parameter("grown", own)

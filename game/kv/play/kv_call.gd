@@ -85,7 +85,7 @@ func _process(dt: float) -> void:
 		_after -= dt
 		if _after <= 0.0 and "clatter" in night.offers.possible():
 			night.offers.offer("clatter")
-	var gone := night.moment.on or night.past.on
+	var gone := night.moment.on or night.in_past()
 	match state:
 		"":
 			if not gone and _would_ring():
