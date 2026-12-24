@@ -42,6 +42,11 @@ func winding() -> bool:
 	return _now == HEAVY and not _done
 
 
+## Any blow that hasn't arrived.
+func coming() -> bool:
+	return not _now.is_empty() and not _done
+
+
 func blow(heavy := false) -> bool:
 	if not ready_():
 		return false

@@ -157,6 +157,13 @@ func _world() -> void:
 	hall.plan = lane.plan
 	hall.rules = rules
 	add_child(hall)
+	var hole := OmniLight3D.new()            # the roof is gone where you fell in: a little night comes through
+	hole.position = Vector3(WAKE.x, lane.plan.level(WAKE.x, WAKE.z) + 4.4, WAKE.z - 0.6)
+	hole.light_color = Color(0.56, 0.70, 1.0)
+	hole.light_energy = 1.1
+	hole.omni_range = 7.5
+	hole.shadow_enabled = false
+	add_child(hole)
 	layer.layer = 2
 	add_child(layer)
 	layer.add_child(feel)
@@ -275,7 +282,7 @@ func _options() -> Array:
 		var chest := o.at() + Vector3.UP
 		if (q.state == "down" or o.hands > 0.0) and KvClothes.better(o.wear, wear):
 			out.append({"id": "strip/" + id, "at": chest, "verb": "coat", "reach": 1.9, "hold": 0.8, "first": 2})
-		elif q.state == "up" and o.hands <= 0.0:
+		elif q.state == "up" and o.hands <= 0.0 and not still():      # nobody can be hurt while time stands
 			out.append({"id": "hit/" + id, "at": chest, "verb": "fight", "reach": 2.3, "hold": 0.34, "tap": true, "flick": true, "first": 2 if o.foe == "me" and o.angry_s > 0.0 else 0})
 	return out
 
@@ -303,7 +310,8 @@ func fists_of(who: String) -> KvFists:
 
 
 func head_of(who: String) -> Vector3:
-	return (walker.look if who == "me" else others[who].look).bone_at("head") + Vector3(0, 0.05, 0)
+	var look: KvBody = walker.look if who == "me" else others[who].look
+	return look.bone_at("head") + Vector3(0, 0.05, 0) if look.visible else where(who) + Vector3(0, 1.56, 0)      # nobody moves the head of one you can't see
 
 
 ## May this one go for that one now? In the first nights nobody is beaten by two at once.
@@ -386,6 +394,10 @@ func _hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String) -> vo
 	elif who == "me":
 		_foe_s = 4.0
 	rules.hurt(who, hurt)
+	for id: String in others:                 # whoever is near looks
+		if id != who and id != by and others[id].at().distance_to(where(who)) < 10.0:
+			others[id].gaze = head_of(who)
+			others[id].gaze_s = 2.5
 	feel.sound("thud", -clampf(where(who).distance_to(walker.eye.global_position) * 1.6 - 4.0, 0.0, 30.0))
 	if who == "me":
 		walker.body.velocity += way
@@ -603,28 +615,57 @@ func _finish(up: bool) -> void:
 	over.emit(up)
 
 
+const GATE_SHUT_S := 4.2                 ## s: then the picture goes to the fire
+
 ## In: the doors close, you sit down at the fire with the others, and the storm stays outside. Out: your eyes close.
 ## Then the next night, without a menu.
 func _ending(dt: float) -> void:
 	_end += dt
 	if _up:
 		var fire := hall.fire_at()
-		if not walker.hold_eye and _end > 1.2:
+		if not walker.hold_eye and _end > 1.0:
 			walker.hold_eye = true
-			walker.rest = true
 			walker.eye.top_level = true
-		if walker.hold_eye:
-			var a := 0.5 + _end * 0.11
-			walker.eye.global_position = fire + Vector3(sin(a) * 5.0, 1.5 + 0.10 * _end, cos(a) * 4.2)
-			walker.eye.look_at(fire + Vector3(0, 0.75, 0))
-		feel.lids = smoothstep(8.0, 9.5, _end)
+			walker.eye.fov = 62.0
+		if _end > GATE_SHUT_S and not walker.rest:
+			_sit_down(fire)
+		if walker.hold_eye and _end <= GATE_SHUT_S:      # the gate, from inside: the last of the rain
+			var k := smoothstep(1.0, GATE_SHUT_S, _end)
+			walker.eye.global_position = fire + Vector3(1.5 - 0.5 * k, 1.15, -1.6 - 0.9 * k)
+			walker.eye.look_at(Vector3(fire.x, fire.y + 1.35, KvLanePlan.HALF + 2.0))
+		elif walker.hold_eye:                            # your face at the fire, then all who are left
+			var k := smoothstep(GATE_SHUT_S + 1.6, 11.2, _end)
+			var me := walker.body.global_position
+			var from := Vector3(-0.62, 0, 0.78).rotated(Vector3.UP, 0.18 * k)
+			walker.eye.global_position = me + from * lerpf(1.75, 5.4, k) + Vector3.UP * lerpf(0.86, 1.75, k)
+			walker.eye.look_at((me + Vector3.UP * 0.74).lerp(fire + Vector3.UP * 0.6, k * 0.75))
+		feel.lids = smoothstep(11.0, 12.4, _end)
 	else:
 		feel.lids = smoothstep(0.3, 2.6, _end)
-	if _end > (9.9 if _up else 3.4) and _end < 900.0:
+	if _end > (12.8 if _up else 3.4) and _end < 900.0:
 		_end = 1000.0
 		if _up:
 			level = mini(level + 1, 720)
 		again()
+
+
+## Everybody who got in, round the fire; you where the light falls on your face.
+func _sit_down(fire: Vector3) -> void:
+	walker.rest = true
+	walker.look.sit = 1.0
+	walker.place(Vector3(fire.x + 1.55, fire.y + 0.05, fire.z), PI / 2.0)
+	walker.look.sit = 1.0
+	var i := 0
+	for id: String in others:
+		if rules.people[id].state != "in":
+			continue
+		var a := PI / 2.0 + (0.72 + 0.62 * (i / 2)) * (1.0 if i % 2 == 0 else -1.0)
+		var o: KvSurvivor = others[id]
+		o.trail = []
+		o.next = 0
+		o.place(fire + Vector3(sin(a) * 1.75, 0.05, cos(a) * 1.75), a)
+		o.look.sit = 1.0
+		i += 1
 
 
 func again() -> void:

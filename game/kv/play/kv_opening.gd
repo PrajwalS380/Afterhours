@@ -18,7 +18,7 @@ const ARM := 0.66
 const BLACK_S := 0.45
 const RUN_MOST_S := 12.0                 ## never longer, whatever stands in the way
 const PULL_S := 0.75
-const STILL_S := 15.0                    ## then it goes on, also when nobody touches the phone
+const STILL_S := 9.0                    ## then it goes on, also when nobody touches the phone
 const STILL_LEAST_S := 3.5
 const FACE := 0.35                       ## how far before them you have to come: 1 is right before the face
 const FALL_S := 1.5
@@ -38,6 +38,7 @@ var _goal: Array[Vector3] = []
 var _other_way := 0.0
 var _coat := Vector3.ZERO
 var _look := Vector2.ZERO                 ## where your thumb turned the view while you run
+var _alone := 0.0                         ## s without a finger while time stands
 var _fall_from := Vector3.ZERO
 var _thunder := AudioStreamPlayer.new()
 var _flash := DirectionalLight3D.new()
@@ -159,6 +160,10 @@ func _process(dt: float) -> void:
 		"still":
 			var seen := _before_face()
 			_hand(smoothstep(1.4, 0.7, _t))
+			# no finger: the picture walks round the two by itself. Any finger has it at once
+			_alone = 0.0 if w.screen.move != Vector2.ZERO or w.screen._look >= 0 else _alone + dt
+			w.eye.yaw = wrapf(w.eye.yaw + 0.42 * smoothstep(0.5, 1.6, _alone) * dt, -PI, PI)
+			w.eye.fight = 0.8
 			if (_t > STILL_LEAST_S and seen > FACE) or _t > STILL_S:
 				_let_fall()
 		"fall":
@@ -205,6 +210,7 @@ func _hand(k: float) -> void:
 
 
 func _stop_time() -> void:
+	night.walker.near_view = true
 	_go("still")
 	_flash_s = 0.0
 	night.far.lightning(Vector3(1, 0, -0.35), 0.4, Settings.reduced_motion())
@@ -224,6 +230,8 @@ func _before_face() -> float:
 
 
 func _let_fall() -> void:
+	night.walker.near_view = false
+	night.walker.eye.fight = 0.0
 	_go("fall")
 	_hand(0.0)
 	night.sound.hush = 0.0

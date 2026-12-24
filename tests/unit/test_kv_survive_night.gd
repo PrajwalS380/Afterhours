@@ -188,3 +188,72 @@ func test_the_roof_comes_before_the_first_night() -> void:
 	assert_true(n.walker.body.global_position.distance_to(KvSurviveNight.WAKE) < 5.0, "you wake below")
 	assert_true(n.walker.screen.enabled and not n.still())
 	await _end(n)
+
+
+## A beginner who hits and never guards wins most fights of the first night; far up the same way of fighting loses.
+func test_the_others_fight_as_well_as_the_level() -> void:
+	assert_near(KvSurvivor.sharp(1), 0.3, 0.001)
+	assert_near(KvSurvivor.sharp(12), 1.0, 0.001)
+	assert_true(KvSurvivor.sharp(720) > 1.3)
+	var won := {1: 0, 60: 0}
+	var left := {1: 0.0, 60: 0.0}
+	for lv: int in won:
+		for round_ in 3:
+			var n := _night()
+			await _s(3.2)
+			KvSurviveNight.level = lv
+			var o: KvSurvivor = n.others.p4
+			o._rng.seed = 40 + round_
+			for id: String in n.others:
+				if id != "p4":
+					n.rules.people[id].state = "out"
+					n.others[id].process_mode = Node.PROCESS_MODE_DISABLED
+			n.rules.t = 55.0
+			n.walker.place(Vector3(45, n.lane.plan.level(45, 0) + 0.05, 0), 0.0)
+			o.place(n.walker.body.global_position + Vector3(0, 0, 1.6), PI)
+			o.hit_by("me")
+			n._foe = "p4"
+			n._foe_s = 4.0
+			var next := 0.5
+			for i in 30 * 40:
+				await get_tree().physics_frame
+				next -= 1.0 / 30.0
+				n._foe_s = 4.0
+				o._think_in = 0.5
+				o.want = "person"
+				o.goal = "me"
+				if next <= 0.0 and n.fists.ready_():
+					n.fists.blow(false)
+					next = 0.7
+				if n.rules.people.me.state != "up" or n.rules.people.p4.state != "up":
+					break
+			left[lv] += n.rules.people.me.life - n.rules.people.p4.life
+			print("level %d: you %d, the other %d" % [lv, n.rules.people.me.life, n.rules.people.p4.life])
+			if n.rules.people.me.life > n.rules.people.p4.life:
+				won[lv] += 1
+			await _end(n)
+	KvSurviveNight.level = 1
+	assert_true(won[1] >= 2 and won[60] <= won[1] and left[60] < left[1], "won %s, ahead by %s" % [won, left])
+
+
+## Who got in goes to the fire and sits down, instead of standing in the doorway; and at the end so do you.
+func test_the_last_ones_sit_round_the_fire() -> void:
+	var n := _night()
+	KvSurvivor.far_m = 40.0
+	await _s(0.5)
+	n.rules.t = n.rules.long * KvSurvive.STILL + KvSurvive.STILL_S + 1.0
+	await _s(0.3)
+	assert_eq(n.rules.phase, "storm")
+	var o: KvSurvivor = n.others.p0
+	o.place(KvShelters.world(n.hall.spot(true, o._rng), n.lane.plan), 0.0)
+	o._think_in = 0.0                        # awake
+	await _s(12.0)
+	assert_eq(n.rules.people.p0.state, "in")
+	assert_true(o.at().distance_to(n.hall.fire_at()) < 2.9, "at the fire: %.1f m" % o.at().distance_to(n.hall.fire_at()))
+	assert_true(o.look.sit > 0.9, "sits: %.2f, next %d of %d" % [o.look.sit, o.next, o.trail.size()])
+	n.rules.enter("me")
+	n._finish(true)
+	await _s(KvSurviveNight.GATE_SHUT_S + 0.5)
+	assert_true(n.walker.body.global_position.distance_to(n.hall.fire_at()) < 2.0, "you too")
+	assert_near(n.walker.look.sit, 1.0, 0.01)
+	await _end(n)

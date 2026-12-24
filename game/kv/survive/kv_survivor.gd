@@ -60,7 +60,7 @@ func _physics_process(dt: float) -> void:
 	var p := person()
 	if p == null:
 		return
-	hurry = p.state == "up" and _hold <= 0.0 and hands <= 0.0 and not night.still()
+	hurry = p.state in ["up", "in"] and _hold <= 0.0 and hands <= 0.0 and not night.still()
 	super(dt)
 	if night.still():
 		return
@@ -248,6 +248,13 @@ func _go(what: String, thing: Variant, to: Vector2) -> void:
 func _route(to: Vector2) -> void:
 	trail = []
 	var from := at2()
+	if want == "hall" and person().state == "in":      # already inside: straight to the fire
+		trail = [{"p": KvShelters.world(to, night.lane.plan), "yaw": 0.0, "do": ""}]
+		trail[0].p.y = at().y
+		next = 0
+		_best = INF
+		_stuck = 0.0
+		return
 	if absf(from.y) > 3.4 and _crumbs.size() > 1 and not (absf(to.x - from.x) < 5.0 and signf(to.y) == signf(from.y) and absf(to.y) > 1.6 and absf(from.y) < 5.0):
 		for i in range(_crumbs.size() - 1, -1, -1):      # out of a house the way they came in
 			trail.append({"p": _crumbs[i], "yaw": 0.0, "do": ""})
@@ -318,6 +325,11 @@ func _fight() -> void:
 		_route(Vector2(p.x, -p.z))
 
 
+## How good they are against you: 0.3 in your first night, as good as against each other at level 12, better only far up.
+static func sharp(level: int) -> float:
+	return lerpf(0.3, 1.0, clampf((level - 1) / 11.0, 0.0, 1.0)) + 0.35 * clampf((level - 25) / 300.0, 0.0, 1.0)
+
+
 ## Around the other, near, away again, and a blow when it's worth one. Only one at a time goes for you in the first nights.
 func _box(who: String, gap: float) -> void:
 	var dt := get_physics_process_delta_time()
@@ -330,21 +342,28 @@ func _box(who: String, gap: float) -> void:
 	var want_m := 1.35 if mine else 2.2
 	nudge = Vector2(_around, clampf((gap - want_m) * 1.6, -0.8, 1.0)).limit_length(1.0)
 	var f: KvFists = night.fists_of(who)
+	var keen := sharp(night.level) if who == "me" else 1.0
 	if f.blows != _saw and f.winding() and gap < KvFists.STEP_IN:      # that's a heavy one coming
 		_saw = f.blows
-		var luck := _rng.randf()
+		var luck := _rng.randf() / maxf(keen, 0.01)
 		if luck < SKILL[kind][0]:
 			fists.slip(1.0 if _rng.randf() < 0.5 else -1.0)
 		elif luck < SKILL[kind][1]:
 			fists.guard = true
 			_guard_s = 0.7
+	elif f.blows != _saw and f.coming() and gap < KvFists.STEP_IN:      # quick ones, one after another: the good ones see the beat
+		_saw = f.blows
+		if _rng.randf() < 0.5 * (keen - 0.3):
+			fists.guard = true
+			_guard_s = 0.45
+			_blow_in = minf(_blow_in, 0.5)
 	_guard_s -= dt
 	if _guard_s <= 0.0:
 		fists.guard = false
 	if mine and _blow_in <= 0.0 and gap < 1.75 and fists.ready_() and not fists.guard:
 		var open: bool = f.open_s > 0.0
-		fists.blow(open or _rng.randf() < 0.24)
-		_blow_in = _rng.randf_range(0.55, 1.5) / float(SKILL[kind][2])
+		fists.blow((open and _rng.randf() < keen) or _rng.randf() < 0.24 * keen)
+		_blow_in = _rng.randf_range(0.55, 1.5) / (float(SKILL[kind][2]) * lerpf(0.35, 1.0, keen))
 
 
 func _run_from(who: String) -> void:
@@ -380,6 +399,6 @@ func _process(dt: float) -> void:
 	look.lie = move_toward(look.lie, 1.0 if p.state in ["down", "out"] else 0.0, dt / 0.9)
 	look.hands_up = move_toward(look.hands_up, 1.0 if hands > 0.0 else 0.0, dt * 3.0)
 	look.cold = move_toward(look.cold, needs.looks_cold(), dt * 0.5)
-	look.sit = move_toward(look.sit, 1.0 if p.state == "in" and _arrived() else 0.0, dt * 2.5)
+	look.sit = move_toward(look.sit, 1.0 if p.state == "in" and (_arrived() or lost) else 0.0, dt * 2.5)
 	look.set_wet(needs.wet / 100.0)
 	super(dt)

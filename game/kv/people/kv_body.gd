@@ -539,7 +539,7 @@ func _arm_pose(i: int, chest: Basis) -> void:
 			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), Vector3(side * 0.35, -1.0, 0.0))
 		a = a.slerp(two[0], k).normalized()
 		f = _by_way_of(f, two[1], body * Vector3.BACK, k)
-		thumb = thumb.lerp(Vector3(-side * 0.8, 0.5, -0.2), k)
+		thumb = thumb.lerp(Vector3(-side * 0.55, 0.35, -1.0), k)      # knuckles up and out, the palms look at each other
 	var goal := reach[i]
 	var much := reach_k[i]
 	if much > 0.0 and goal != Vector3.INF:
@@ -610,6 +610,8 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand
 	var along := (_rest[_id["finger3-1" + e]] - rw).normalized()
 	var across := (rt - along * rt.dot(along)).normalized()
 	var s := 1.0 if e == "_L" else -1.0
+	var fist := smoothstep(0.0, 0.6, fight * (1.0 - lie))
+	var palm := along.rotated(across, -s * PI / 2.0)
 	for f in range(1, 6):
 		var b := hand
 		if f > 1:                          # the resting hand of the model is spread: bring the fingers together
@@ -625,11 +627,19 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand
 				c = lerpf(c, 0.04 if f == 2 else 1.35 if f > 2 else 0.35, smoothstep(0.0, 1.0, hush))      # one finger straight
 			if phone > 0.0 and f > 1 and s * _rest[_id["shoulder01_L"]].x * _right() > 0.0:
 				c = lerpf(c, 0.62, smoothstep(0.0, 1.0, phone))
-			if fight > 0.0 and f > 1:
-				c = lerpf(c, 1.32, smoothstep(0.0, 0.6, fight * (1.0 - lie)))
 			if reach_k[0 if e == "_L" else 1] > 0.0 and f > 1:
-				c = lerpf(c, lerpf(0.06, 1.25, grip), reach_k[0 if e == "_L" else 1])
+				c = lerpf(c, lerpf(0.06, 1.25, grip), reach_k[0 if e == "_L" else 1] * (1.0 - fist))
 			b = b * Basis(across, -s * c)
+			if fist > 0.0:                    # a real fist: four fingers rolled in side by side, the thumb across them
+				var bone := _rest[_id["finger%d-%d%s" % [f, mini(j + 1, 3), e]]] - _rest[_id["finger%d-%d%s" % [f, mini(j, 2), e]]]
+				var to: Vector3
+				if f == 1:
+					to = [along * 0.85 + palm * 0.60 + across * 0.05, along * 0.45 + palm * 0.45 - across * 0.75, along * 0.05 - across + palm * 0.05][j - 1]
+				else:
+					to = along.rotated(across, -s * ([1.40, 3.05, 4.10][j - 1] + 0.04 * (f - 2)))
+				var shut := hand * Basis(Quaternion(bone.normalized(), to.normalized()))
+				_put("finger%d-%d%s" % [f, j, e], b.slerp(shut, fist))
+				continue
 			_put("finger%d-%d%s" % [f, j, e], b)
 
 

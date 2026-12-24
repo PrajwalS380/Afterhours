@@ -20,6 +20,8 @@ var lost := false
 var held_s := 0.0                        ## stands still for so long (dodged)
 var facing := 0.0
 var rival := Vector3.INF                   ## the head of the one they fight
+var gaze := Vector3.INF                    ## what they turn their head to, for `gaze_s`
+var gaze_s := 0.0
 var nudge := Vector2.ZERO                ## x right, y forward: steps in a fight
 var _tick := 0
 var _was := Vector3.ZERO
@@ -203,7 +205,8 @@ func _process(dt: float) -> void:
 		facing = rotate_toward(facing, atan2(v.x, v.z), dt * 8.0)
 	look.out_of_breath = 1.0 - body.pace.breath
 	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() else 0.0, dt * 5.0)
-	look.look_at_point = rival
+	gaze_s -= dt
+	look.look_at_point = rival if rival.is_finite() else gaze if gaze_s > 0.0 else Vector3.INF
 	limbs.update(body, look, here, dt)
 	look.move(dt, here, facing, v)
 

@@ -18,7 +18,8 @@ func test_the_times_of_chapter_58() -> void:
 	var n := _night(100, 1)
 	assert_eq(n.long, 1200.0)
 	var at := {}
-	n.wave.connect(func(w: String) -> void: at[w] = n.t)
+	var me: WeakRef = weakref(n)               # a listener that holds the night would keep it for ever
+	n.wave.connect(func(w: String) -> void: at[w] = me.get_ref().t)
 	n.add("a")
 	while n.phase != "closed":
 		n.step(0.5)
@@ -35,8 +36,9 @@ func test_no_shelter_fails_without_three_signs() -> void:
 		var n := _night([1, 5, 25, 300][s % 4], s)
 		var signs := {}
 		var fell := []
-		n.sign_of.connect(func(id: String, nth: int) -> void: signs[id] = signs.get(id, []) + [[nth, n.t]])
-		n.failed.connect(func(id: String) -> void: fell.append([id, n.t]))
+		var me: WeakRef = weakref(n)
+		n.sign_of.connect(func(id: String, nth: int) -> void: signs[id] = signs.get(id, []) + [[nth, me.get_ref().t]])
+		n.failed.connect(func(id: String) -> void: fell.append([id, me.get_ref().t]))
 		n.add("a")
 		while n.phase != "closed":
 			n.step(0.5)

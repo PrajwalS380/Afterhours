@@ -49,6 +49,7 @@ var _to := Vector3.INF                   ## what the head turns to by itself
 var _to_s := 0.0
 var _free_s := 0.0
 var _linger := 0.0
+var near_view := false                   ## somebody else says how near the picture is (KvOpening)
 
 
 func _ready() -> void:
@@ -172,7 +173,8 @@ func _process(dt: float) -> void:
 	look.look_at_point = rival
 	look.lie = move_toward(look.lie, 1.0 if fallen else 0.0, dt / 0.9)
 	_linger = 1.7 if rival.is_finite() else maxf(_linger - dt, 0.0)
-	eye.fight = 1.0 if _linger > 0.0 else 0.0      # the picture stays a moment longer than the fight
+	if not near_view:
+		eye.fight = 1.0 if _linger > 0.0 else 0.0      # the picture stays a moment longer than the fight
 	look.cold = move_toward(look.cold, needs.looks_cold(), dt * 0.5)
 	look.sit = move_toward(look.sit, 1.0 if rest else 0.0, dt * 1.6)
 	look.out_of_breath = 1.0 - body.pace.breath
