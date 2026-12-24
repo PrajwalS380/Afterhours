@@ -45,7 +45,7 @@ func test_every_phone_hangs_the_same() -> void:
 	var lists := []
 	for i in 3:
 		var c := KvClothes.new()
-		c.plan = KvLanePlan.new()
+		c.plan = KvLanePlan.make()
 		c.seed_ = [5, 5, 6][i]
 		add_child(c)
 		lists.append(c.hang.map(func(d: Dictionary) -> String: return "%s %s" % [d.kind, d.at]))

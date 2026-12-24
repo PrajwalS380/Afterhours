@@ -30,6 +30,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-27 Life behind windows | not begun: left out for now, by order of the Lead (24 December) | | |
 | K-29 Shelters that fail | in review. **Open: the time on a phone** | `renders/K-29.webp`: all five kinds at the third sign, breaking, and as they stay. A film of 49 s from real play went to the owner | The broken bricks along the wall's hole sit too evenly, like a comb |
 | K-30 The last shelter | in review. **Open: the time on a phone** | `renders/K-30.webp`: before and now. A film of 32 s from real play went to the owner | The big floor looks swept: nothing is wet or trodden where people come in from the storm |
+| K-32 Clothes as things | in review. **Open: the time on a phone** | `renders/K-32.webp`: the 24 pieces worn, hung and folded, and the lane at night on Low and Middle. A film of 23 s went to the owner: 13 s are a staged walk through 14 outfits, then the real night with a scripted player | A folded piece looks like a neat parcel, whatever it is: you know it by colour and pattern only |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
 | K-18 Roofs and godown | in review. **Open: the time on a phone** | `renders/K-18.webp`: plank, dry corner and the lodging house's roof, before and after; the first look over the edge; tank, ladder, pipe | The dry corner is dark: nobody has lit the lantern yet. Aerials and wires don't move in the wind |
@@ -316,6 +317,9 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 | D-3043 | Which house fails how: tin S1, N1; wall S2 (from the slipway), S5 (from the gap uphill); beam S3, N4; door N6, S6, S4, N3; stove N7, N5 | Each house fails by what it's made of and where it stands |
 | D-3044 | When a shelter breaks, its house loses its electric light too | The broken state is seen from the lane at once, and nobody takes it for shelter |
 | D-3045 | People upstairs still stand on the floor over a broken ceiling, and nobody can climb through a hole in a wall yet | Bodies touch the lane's plan, which every path of yours counts on |
+| D-3046 | The 24 pieces: 12 for the body, 5 hats, scarf, gloves, 2 for the legs, boots, 2 for the back. Each has a colour and an outline of its own | At 15 m in the dark one sees only colour blocks and outline |
+| D-3047 | A coat place in the lane hangs one of the pieces about as good as the one that was there (`LIKE`) | A night stays as hard as it was, but looks different each time |
+| D-3048 | None keeps out more rain or wind than oilskin, none is warmer than wool, no two are worth the same | The Lead's rule of 24 December. A test holds it |
 
 **Asks for the Lead (K-16):**
 - A player who cuts a meter: call `lane.lights.dim(mark.meter, 0.0)`, in a shared night from the server.
@@ -384,6 +388,24 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-32: how to use the clothes
+
+24 pieces in `game/kv/things/clothes/kv_wardrobe.gd` (`KvWardrobe.PIECES`): name, part of the body, cloth, and five numbers (warm, dry, wind, quiet, tough).
+- `body.wear(["oilskin", "boots", "cap"])`: exactly these are on, one for each part: body, head, face, hands, legs, feet, back. `[]` takes everything off.
+- `KvWorn.prepare(body)` while the game loads. After that, putting on takes 1 to 2 ms here.
+- `KvPieceShapes.thing(kind, "hung")`: the origin is the hook. `"folded"`: the origin is on the ground. Instance values `sway` (m at the hem) and `soaked` (0 to 1).
+- `body.worn.carry(kind)`: folded over the left forearm. `""` puts it away.
+- Hoods are up unless there is a hat. Hair under a hat or a hood isn't drawn. Wet wool and cotton go dark, waxed cloth and rubber shine.
+- `tests/tools/kv_clothes_render.tscn` (worn, hung, folded), `kv_clothes_lane.tscn` (people in the lane at any distance), `kv_clothes_film.tscn`.
+
+**In play now:** the twelve pieces for the body hang in the lane, lie in crates and are worn by everybody. Which piece hangs where comes from the seed alone.
+
+**I changed in your files:** `kv_body.gd` (`wear` and small helpers), `kv_coat.gd` and its shader (cut, closed skirt), `kv_hair.gdshaderinc` and `kv_cloth.gdshader` (two values each), `kv_clothes.gd` (look, nine more rows in `KEEPS`, `LIKE`), and `put_on(DYE…)` became `wear([…])` in `kv_survive_night.gd` and `kv_survivor.gd`; the greedy one now changes any coat worth less than 1.0, not only cotton.
+
+**Asks for the Lead (K-32):**
+- Hats, scarf, gloves, legs, boots and bags are ready to wear, but no rule hangs them anywhere yet.
+- `carry` waits for a rule: taking a piece along without putting it on.
 
 ## K-29: how shelters fail
 
