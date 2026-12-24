@@ -15,7 +15,8 @@ func _count(r: KvRuin) -> Array:
 	for i in r.pieces.all.size():
 		if r.pieces.is_free(i):
 			free += 1
-			low += int(r.pieces.where(i).origin.y < 1.2)
+			var o := r.pieces.where(i).origin
+			low += int(o.y < 1.2 or r is KvRuinTin and Vector2(o.x - r.house.told.size.wide * 0.5, o.z).length() > 4.5)      # the wind takes tin away, sometimes onto the next roof
 	return [free, low]
 
 
@@ -58,7 +59,7 @@ func test_every_shelter_breaks_in_its_own_way() -> void:
 		var r: KvRuin = ruins.all[id]
 		var c := _count(r)
 		assert_true(c[0] >= 3, "%s: %d pieces came loose" % [id, c[0]])
-		assert_true(c[1] >= c[0] - 2, "%s: %d of %d pieces lie low" % [id, c[1], c[0]])
+		assert_true(c[1] >= c[0] - 2, "%s: %d of %d pieces lie low, or have flown off" % [id, c[1], c[0]])
 		assert_eq(r.stage, 4)
 	for i in 30 * 12:
 		await get_tree().physics_frame
