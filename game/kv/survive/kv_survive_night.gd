@@ -637,7 +637,7 @@ func _ending(dt: float) -> void:
 			var k := smoothstep(GATE_SHUT_S + 1.6, 11.2, _end)
 			var me := walker.body.global_position
 			var from := Vector3(-0.62, 0, 0.78).rotated(Vector3.UP, 0.18 * k)
-			walker.eye.global_position = me + from * lerpf(1.75, 5.4, k) + Vector3.UP * lerpf(0.86, 1.75, k)
+			walker.eye.global_position = me + from * lerpf(1.75, 3.9, k) + Vector3.UP * lerpf(0.86, 2.05, k)
 			walker.eye.look_at((me + Vector3.UP * 0.74).lerp(fire + Vector3.UP * 0.6, k * 0.75))
 		feel.lids = smoothstep(11.0, 12.4, _end)
 	else:
@@ -659,11 +659,12 @@ func _sit_down(fire: Vector3) -> void:
 	for id: String in others:
 		if rules.people[id].state != "in":
 			continue
-		var a := PI / 2.0 + (0.72 + 0.62 * (i / 2)) * (1.0 if i % 2 == 0 else -1.0)
+		var far := 1.75 if i < 8 else 3.2                 # more than nine: a second ring behind the first
+		var a := PI / 2.0 + (0.72 + 0.62 * (i / 2) if i < 8 else 0.2 + 0.36 * ((i - 8) / 2)) * (1.0 if i % 2 == 0 else -1.0)
 		var o: KvSurvivor = others[id]
 		o.trail = []
 		o.next = 0
-		o.place(fire + Vector3(sin(a) * 1.75, 0.05, cos(a) * 1.75), a)
+		o.place(fire + Vector3(sin(a) * far, 0.05, cos(a) * minf(far, 2.75)), a)
 		o.look.sit = 1.0
 		i += 1
 

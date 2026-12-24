@@ -129,14 +129,59 @@ func crate(where: Transform3D, wood := Color(0.21, 0.185, 0.155, 0.85)) -> void:
 		box(where * at(Vector3(0.195 * c.x, 0.135, 0.13 * c.y)), Vector3(0.03, 0.27, 0.03), wood.darkened(0.2))
 
 
-## A thing out of our 120, melted into the same drawing. Its glass is left out.
-func thing(name: String, where: Transform3D) -> void:
+## A thing out of our 120, melted into the same drawing. Its glass is left out. `most`: about as many triangles as it may
+## have: one of the simpler shapes it has for far away is taken then.
+func thing(name: String, where: Transform3D, most := 0) -> void:
 	var m := KvThings.shape(name)
 	for i in m.get_surface_count():
 		if m.surface_get_name(i) != "glass":
-			st.append_from(m, i, where)
-			_n += m.surface_get_array_len(i)
-			count += m.surface_get_array_index_len(i) / 3
+			var from := m
+			var s := i
+			if most > 0 and m.surface_get_array_index_len(i) / 3 > most:
+				from = _simpler(m, i, most)
+				s = 0
+			st.append_from(from, s, where)
+			_n += from.surface_get_array_len(s)
+			count += from.surface_get_array_index_len(s) / 3
+
+
+static func _simpler(m: ArrayMesh, surface: int, most: int) -> ArrayMesh:
+	var told: Dictionary = m.get("_surfaces")[surface]         # RenderingServer.mesh_get_surface() gives a list that contains itself (Godot 4.5.1)
+	var a := m.surface_get_arrays(surface)
+	var best: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for raw: Variant in told.get("lods", []):                  # share, triangles, share, triangles, …, from fine to coarse
+		if raw is not PackedByteArray:
+			continue
+		if best.size() / 3 <= most:
+			break
+		best = PackedInt32Array()
+		if int(told.vertex_count) <= 65536:
+			for k in raw.size() / 2:
+				best.append(raw.decode_u16(k * 2))
+		else:
+			best = raw.to_int32_array()
+	var old := {}                                              # only the points it still needs
+	var keep := PackedInt32Array()
+	for k in best.size():
+		if not old.has(best[k]):
+			old[best[k]] = keep.size()
+			keep.append(best[k])
+		best[k] = old[best[k]]
+	var many: int = a[Mesh.ARRAY_VERTEX].size()
+	for w in Mesh.ARRAY_INDEX:
+		if a[w] == null:
+			continue
+		var wide: int = a[w].size() / many
+		var out: Variant = a[w].duplicate()
+		out.resize(keep.size() * wide)
+		for k in keep.size():
+			for q in wide:
+				out[k * wide + q] = a[w][keep[k] * wide + q]
+		a[w] = out
+	a[Mesh.ARRAY_INDEX] = best
+	var r := ArrayMesh.new()
+	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return r
 
 
 ## A wire that hangs between two points.

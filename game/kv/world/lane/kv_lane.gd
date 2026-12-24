@@ -4,6 +4,7 @@ extends Node3D
 ##   var lane := KvLane.new(); add_child(lane)     lane.plan, lane.marks
 
 ## Houses you enter are warm, fronts are cool, everything else is plain.
+const OUTSIDE := 1 << 11                ## the drawing layer of street and yards: the lights in the boat hall leave it out
 const COLOURS := {"ground": Color(0.42, 0.43, 0.42), "neighbours": Color(0.25, 0.26, 0.28), "way": Color(0.95, 0.75, 0.3), "burnt": Color(0.4, 0.36, 0.34), "godown": Color(0.45, 0.5, 0.48)}
 const ENTER := Color(0.72, 0.6, 0.46)
 const FRONT := Color(0.46, 0.55, 0.62)
@@ -122,6 +123,8 @@ func _show(group: String, list: Array) -> void:
 			continue
 		var m := MeshInstance3D.new()
 		m.set_meta("group", group)
+		if group == "ground":
+			m.layers = OUTSIDE
 		m.mesh = dress.mesh(part) if dressed else _mesh(part)
 		if not dressed:
 			m.material_override = mat
@@ -291,6 +294,8 @@ func under_roof(p: Vector3) -> bool:
 			var deep := -p.z - KvLanePlan.HALF if h.side == "N" else p.z - KvLanePlan.HALF
 			if deep > 0.0 and deep < h.depth:
 				return true
+	if p.x > 78.3 and p.x < 95.7 and p.z > KvLanePlan.HALF + 2.0 and p.z < KvLanePlan.HALF + 13.7 and p.y < plan.street(87) + KvLanePlan.HALL_HIGH + 0.1:
+		return true                          # the boat hall
 	for m: Dictionary in plan.marks:         # dry corners lie outside the houses
 		if m.mark.kind == "dry":
 			var gap := p - Vector3(m.at[0], m.at[1], m.at[2])
