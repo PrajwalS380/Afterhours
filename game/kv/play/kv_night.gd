@@ -39,6 +39,7 @@ var reveal := KvReveal.new()              ## you were right: the past once more,
 var ring := KvCall.new()                  ## the telephone in the stair hall
 var ticks := KvTicks.new()                ## sixty clocks to hear, one that stands
 var home := KvHome.new()
+var calls := KvBoardCalls.new()           ## a mouse and a leak that know where to look
 var shut := KvShut.new()                  ## Baba Kale has had enough
 var guide := KvGuide.new()                ## a ghost finger for who hesitates, and light at the board
 var wake := KvWake.new()                  ## the first minute, when it is asked for
@@ -186,6 +187,8 @@ func _ready() -> void:
 	case.closing = shut.play
 	home.night = self
 	add_child(home)
+	calls.night = self
+	add_child(calls)
 	wake.night = self
 	case.layer.add_child(wake)
 	case.layer.move_child(wake, 0)           # words are read above the dark
@@ -326,6 +329,7 @@ func new_night() -> void:
 			ring.new_night()
 			ticks.new_night()
 			home.new_night()
+			calls.new_night()
 			shut.new_night()
 		offers.director.start_night(randi())
 		var bed := corner.next_night()
