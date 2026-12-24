@@ -200,6 +200,7 @@ func _thumbs(c: InputCommand) -> void:
 		_best = minf(_best, to.length())
 		var way := atan2(-to.x, to.y) + (1.0 * sin(_stuck_s * 2.0) if _stuck_s > 0.5 else 0.0)
 		c.yaw = way if _film == "" else c.yaw
+		if _stuck_s > 0.5:
 			c.buttons |= InputCommand.Flag.JUMP if int(_stuck_s * 30.0) % 25 == 0 else 0
 		c.move = Vector2(0, 1.0).rotated(wrapf(way - c.yaw, -PI, PI))
 		c.buttons |= InputCommand.Flag.SPRINT if to.length() > 3.0 else 0
