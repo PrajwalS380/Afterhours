@@ -52,9 +52,11 @@ func test_every_way_out_has_its_leaf_and_nobody_goes_through_a_shut_one() -> voi
 				await _tree().physics_frame
 				var p := d.frame.affine_inverse() * b.global_position
 				if absf(p.z) < 0.3:
-					least = minf(least, d.open)
+					var end := Basis(Vector3.UP, d.angle) * Vector3(d.wide, 0, 0)
+					var near := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2.ZERO, Vector2(end.x, end.z))
+					least = minf(least, near.distance_to(Vector2(p.x, p.z)))
 					turned = d.angle
-			assert_true(least > 0.55, "%s to %s from %d: open %.2f when somebody stands in it" % [d.house, d.to, side, least])
+			assert_true(least > 0.20, "%s to %s from %d: the leaf is %.2f m from the middle of somebody in it" % [d.house, d.to, side, least])
 			if turned != 0.0:                 # the end of the leaf goes away from them
 				assert_true((Basis(Vector3.UP, turned) * Vector3.RIGHT).z * side < 0.0, "%s to %s: it opens away" % [d.house, d.to])
 	b.global_position = Vector3(60, 60, 0)
@@ -83,4 +85,37 @@ func test_a_shut_door_hides_and_a_burst_one_does_not() -> void:
 	await _tree().physics_frame
 	await _tree().physics_frame
 	assert_true(clear.call(1 | KvDoors.LAYER), "the storm took it")
+	lane.free()
+
+
+## A flat hand on the wood, on the side one comes from, and down again behind it (D-1836).
+func test_a_hand_pushes_the_door() -> void:
+	var lane := await _lane(true)
+	var d := lane.doors.front("N6")
+	var w := KvWalker.new()
+	_tree().root.add_child(w)
+	w.set_physics_process(false)
+	w.set_process(false)
+	var way := d.frame.basis.z * d.inside
+	var near := INF
+	var held := 0
+	var at := Vector3.ZERO
+	for i in 40:                             # walks in from the street
+		at = d.frame * Vector3(d.wide * 0.5, 0.03, (-1.6 + i * 1.6 / 30.0) * d.inside)
+		if i == 0:
+			w.place(at, atan2(-way.x, -way.z))
+		w.body.global_position = at
+		w.body.velocity = way * 1.6
+		await _tree().physics_frame
+		lane.doors.hand(w.look, at, 1.0 / 30.0)
+		w.look.move(1.0 / 30.0, at, atan2(way.x, way.z), way * 1.6)
+		if w.look.push_k >= 1.0:
+			held += 1
+			near = minf(near, absf((d.frame.basis.inverse() * (w.look.bone_at("wrist_R") - w.look.push_at)).z))
+	assert_true(held >= 3, "a moment on the wood: %d pictures" % held)
+	var there := d.frame * Vector3(d.wide * 0.5, 0.03, 1.4 * d.inside)
+	for i in 12:
+		lane.doors.hand(w.look, there, 1.0 / 30.0)
+	assert_eq(w.look.push_k, 0.0, "past it")
+	w.free()
 	lane.free()

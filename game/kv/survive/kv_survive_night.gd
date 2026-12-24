@@ -1371,6 +1371,8 @@ func _physics_process(dt: float) -> void:
 	if link and link.on and fists.guard != _guarded:
 		_guarded = fists.guard
 		link.guard(_guarded)
+	if link and link.on:
+		link.look(wrapf(walker.eye.yaw + walker.eye.aside_look.x + PI - walker.facing, -PI, PI) if walker.eye.aside_look.length() > 0.05 else 0.0, dt)
 	rules.step(quick)
 	_leans(dt)
 	_fights(dt)
@@ -1444,6 +1446,11 @@ func _process(dt: float) -> void:
 	feet.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(eye) < b.distance_squared_to(eye))
 	wet.people([walker.body.global_position] + feet.slice(0, 5))
 	stopped.update(dt, rules.t - rules.long * KvSurvive.STILL - KvSurvive.STILL_S, eye)
+	if not still():
+		lane.doors.hand(walker.look, walker.body.global_position, dt)
+		for o: KvSurvivor in others.values():
+			if o.look.visible:
+				lane.doors.hand(o.look, o.at(), dt)
 	_lightning(dt)
 	_work(dt)
 	_feel(dt)

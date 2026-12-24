@@ -12,6 +12,8 @@ const LOST_S := 25.0
 
 var night: KvSurviveNight
 var num := -1
+var _look_in := 0.0
+var _looked := 0.0
 var _cut_s := -1.0
 
 
@@ -78,6 +80,16 @@ func slip(side: float) -> void:
 
 func guard(yes: bool) -> void:
 	_do({"do": "guard", "on": yes})
+
+
+## Where your head is turned while your feet run on: told when it changes, at most five times a second.
+func look(aside: float, dt: float) -> void:
+	_look_in -= dt
+	if _look_in > 0.0 or absf(aside - _looked) < 0.12 and not (aside == 0.0 and _looked != 0.0):
+		return
+	_look_in = 0.2
+	_looked = aside
+	_do({"do": "look", "a": aside})
 
 
 func aim(yes: bool) -> void:

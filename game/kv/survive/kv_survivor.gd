@@ -595,6 +595,13 @@ func at_gunpoint(who: String, seconds: float) -> void:
 		gaze_s = 4.0
 
 
+## rad, how far the head is turned from the chest: for the other phones.
+func head_turn() -> float:
+	if gaze_s <= 0.0 or not gaze.is_finite():
+		return 0.0
+	return wrapf(atan2(gaze.x - at().x, gaze.z - at().z) - facing, -PI, PI)
+
+
 func _pries() -> bool:
 	return want == "crate" and _pry_s > 0.0
 

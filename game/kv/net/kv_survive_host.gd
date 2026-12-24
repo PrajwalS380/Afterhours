@@ -254,6 +254,9 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 		"slip":
 			if not still() and g.fists.slip(signf(float(e.get("side", 1.0)))):
 				tell({"k": "slip", "n": g.num, "side": g.fists._side}, [g.num])
+		"look":
+			var a: Variant = e.get("a", 0.0)
+			g.aside = clampf(a, -PI, PI) if a is float and is_finite(a) else 0.0
 		"guard":
 			g.fists.guard = bool(e.get("on", false))
 		"aim":

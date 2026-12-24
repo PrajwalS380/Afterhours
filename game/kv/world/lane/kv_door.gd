@@ -12,6 +12,7 @@ var angle := 0.0                     ## rad, signed: which way it stands open
 var way := 1.0
 var open := 0.0                      ## 0 shut … 1
 var hold := 0.0
+var to_open := 0.0                   ## how far the one who comes has pushed it by now
 var fast := false
 var gone := false                    ## the storm took it
 var leaf: Node3D

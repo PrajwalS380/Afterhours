@@ -79,6 +79,8 @@ var asleep := 0.0                            ## 0…1, sitting: the head sinks, 
 var weep := 0.0                              ## 0…1, head down, the shoulders shake
 var reach: Array[Vector3] = [Vector3.INF, Vector3.INF]      ## in the world: what the left and the right hand touch. INF = nothing
 var reach_k: Array[float] = [0.0, 0.0]       ## 0…1
+var push_at := Vector3.INF                   ## in the world: where a flat hand pushes (a door), when it has nothing else to do
+var push_k := 0.0                            ## 0…1
 var grip := 0.0                              ## 0…1, the reaching hand is closed
 var sunk := 0.0                              ## 0…1, the knees give after a landing. Goes back by itself
 var off_ground := 0.0                        ## 0…1, climbing or in the air: hands go to `reach`, soles to `foot_at`
@@ -760,6 +762,10 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		thumb = thumb.lerp(Vector3(-side * 0.55, 0.35, -1.0), k)      # knuckles up and out, the palms look at each other
 	var goal := reach[i]
 	var much := reach_k[i]
+	var pushes := push_k > 0.0 and much <= 0.0 and i == (1 if held == null else 0) and push_at.is_finite() and fight < 0.3
+	if pushes:
+		goal = push_at
+		much = push_k
 	if held and side != _right() and KvArms.KINDS[held_kind].two > 0.0 and fight > 0.0 and _palm != Vector3.ZERO:
 		var there := _palm + _held_dir() * other_hand                       # the left one closes round the same stick
 		goal = global_transform * (there - (there - _at[_id["upperarm01" + e]]).normalized() * 0.092)
@@ -778,6 +784,8 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		f = f.slerp(two[1], k).normalized()
 		thumb = thumb.lerp(Vector3(-side, 0.0, 0.25), k)
 		hand = f.slerp(Vector3(-side * 0.15, -0.35 - 0.3 * grip, 1.0).normalized(), k * (1.0 - weep) * (1.0 - fight))
+		if pushes:                                                        # the palm on the wood, fingers up
+			hand = f.slerp(Vector3(-side * 0.10, 1.0, 0.25).normalized(), k)
 	if gun:                                                               # the hand points where it points, the thumb is on top
 		thumb = global_basis.inverse() * held_top
 		if side == _right() or much > 0.0:

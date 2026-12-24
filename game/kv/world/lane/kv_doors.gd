@@ -9,6 +9,8 @@ const FRAME := 0.055
 const FACE := 0.082                      ## m the leaf hangs behind the outer face
 const WIDE_OPEN := 1.62                  ## rad
 const REACH := 1.15                      ## m before it
+const HAND := 0.56                       ## m before the chest: there the flat hand meets the wood
+const ARM := 0.74                        ## m from the middle of the chest that a hand gets to
 const OPENS_S := 0.30
 const SHUTS_S := 0.75
 const WAITS_S := 1.4                     ## open so long after the last one
@@ -124,17 +126,49 @@ func _who_comes() -> void:
 			var by := d.frame.basis.inverse() * v
 			var reach := REACH + 0.22 * maxf(-by.z * signf(p.z), 0.0)        # whoever runs at it finds it open too
 			if p.x > -0.30 and p.x < d.wide + 0.30 and absf(p.z) < reach:
+				var fast := absf(by.z) > 3.0
+				var push := pushed(d, absf(p.z)) if signf(p.z) != d.way and not fast else 1.0
 				if d.open <= 0.0:
+					push = pushed(d, absf(p.z)) if not fast else 1.0
+					if push <= 0.0:
+						continue                 # the hand isn't there yet
 					d.way = -signf(p.z) if p.z != 0.0 else d.inside
-					d.fast = absf(by.z) > 4.0
+					d.fast = fast
+					d.to_open = 0.0
 					_say(d, true)
+				d.to_open = maxf(d.to_open, push)
 				d.hold = WAITS_S
+
+
+## Whoever comes to a door puts a flat hand on it and pushes, until it is past them.
+func hand(look: KvBody, at: Vector3, dt: float) -> void:
+	var want := 0.0
+	for d in all:
+		if d.gone or d.hold <= 0.0 or absf(at.y - d.frame.origin.y) > 1.3 or at.distance_squared_to(d.frame.origin) > 9.0:
+			continue
+		var p := d.frame.affine_inverse() * at
+		var comes := -signf(p.z) == d.way        # it opens away from them
+		if not comes or absf(p.z) > 0.95 or p.x < 0.05 or p.x > d.wide + 0.1 or d.open > 0.93:
+			continue
+		var leaf := d.frame * Transform3D(Basis(Vector3.UP, d.angle), Vector3.ZERO)
+		var on := leaf * Vector3(d.wide * 0.50, 1.18, 0.0)
+		on += (at + Vector3.UP * 1.18 - on).normalized() * 0.10      # the wrist is behind the palm
+		look.push_at = on if look.push_k <= 0.0 else look.push_at.lerp(on, 1.0 - exp(-20.0 * dt))
+		want = 1.0 if on.distance_to(at + Vector3.UP * 1.38) < ARM else 0.0
+		break
+	look.push_k = move_toward(look.push_k, want, dt / (0.10 if want > 0.0 else 0.25))
+
+
+## How far a hand has pushed the leaf when the chest is `far` before it: always an arm's length ahead.
+static func pushed(d: KvDoor, far: float) -> float:
+	var a := asin(clampf((HAND - far) / (d.wide * 0.5), 0.0, 1.0))
+	return 1.0 if far < HAND - d.wide * 0.5 else 1.0 - sqrt(1.0 - a / WIDE_OPEN)
 
 
 func _swing(d: KvDoor, dt: float) -> void:
 	d.hold -= dt
 	var was := d.open
-	d.open = move_toward(d.open, 1.0 if d.hold > 0.0 else 0.0, dt / ((OPENS_S * (0.6 if d.fast else 1.0)) if d.hold > 0.0 else SHUTS_S))
+	d.open = move_toward(d.open, maxf(d.to_open, d.open) if d.hold > 0.0 else 0.0, dt / ((OPENS_S * (0.60 if d.fast else 1.0)) if d.hold > 0.0 else SHUTS_S))
 	if d.open == was:
 		return
 	if d.open <= 0.0:

@@ -9,7 +9,7 @@ What BGMI does is written from general knowledge of the game, not measured on a 
 | Sliding | 0 | 6 | One button out of the run, spray on wet stone, own sound |
 | Lying and crawling | 0 | 6 | On elbows, over the knees. The gun is calmer. Rolling aside is missing |
 | Jumping over, climbing, pipes | 6 | 6 | Online it no longer stutters |
-| Looking around while running | 0 | 6 | An eye button, the head turns too. Others don't see your head turn yet |
+| Looking around while running | 0 | 7 | An eye button, the head turns too, and all others see it turn |
 | Leaning round a corner | 0 | 7 | By itself when you aim at an edge, no button. Low behind a wall you look and shoot over it |
 | Jumping on the spot | 0 | 6 | There was no button for it. Now always there: knees up, knees give on landing, costs breath |
 | Swimming | 0 | 0 | Comes with the harbour |
@@ -20,4 +20,4 @@ What BGMI does is written from general knowledge of the game, not measured on a 
 | Faces near by | 5 | 7 | Pain, effort, breath, rain in the eyes, knocked out. Mouths don't move with the voice yet |
 | Hair, cloth, wet clothes | 6 | 6 | |
 | Hands on things | 5 | 5 | |
-| Doors | 1 | 6 | People walked through shut ones. Now they open by themselves, away from you, and hide you when shut. The hand on the wood is missing |
+| Doors | 1 | 7 | People walked through shut ones. Now a flat hand pushes them open, away from you, a runner bursts through, and a shut one hides you |
