@@ -10,7 +10,7 @@ What BGMI does is written from general knowledge of the game, not measured on a 
 | Lying and crawling | 0 | 6 | On elbows, over the knees. The gun is calmer. Rolling aside is missing |
 | Jumping over, climbing, pipes | 6 | 6 | Online it no longer stutters |
 | Looking around while running | 0 | 6 | An eye button, the head turns too. Others don't see your head turn yet |
-| Leaning round a corner | 0 | 6 | By itself when you aim at an edge, no button. Over a low wall is missing |
+| Leaning round a corner | 0 | 7 | By itself when you aim at an edge, no button. Low behind a wall you look and shoot over it |
 | Jumping on the spot | 0 | 6 | There was no button for it. Now always there: knees up, knees give on landing, costs breath |
 | Swimming | 0 | 0 | Comes with the harbour |
 | Carrying a friend | 0 | 0 | Comes with teams |

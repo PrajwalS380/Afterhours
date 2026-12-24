@@ -81,6 +81,42 @@ func test_the_head_comes_past_the_wall_and_so_does_the_shot() -> void:
 	n.free()
 
 
+func test_low_behind_a_wall_the_head_comes_up_over_it() -> void:
+	var n := await _night()
+	n.pick_up(n.arms.put("rifle", Transform3D.IDENTITY), "me")
+	for tall: float in [1.2, 1.9]:           # one to look over, one that is too high
+		var at := Vector3(0, 300.0, 0)
+		var floor_ := _wall(at + Vector3.DOWN * 0.5, Vector3(40, 1, 40))
+		n.walker.place(at + Vector3.UP * 0.02, 0.0)
+		n.walker.eye.pitch = 0.0
+		n.walker.body._set_stance(1)
+		for i in 25:
+			await _tree().physics_frame
+		var was := n.walker.look.bone_at("head").y
+		var wall := _wall(at + Vector3(0, tall / 2.0, -0.8), Vector3(8, tall, 0.2))
+		n.fists.gun.aiming = true
+		for i in 30:
+			await _tree().physics_frame
+		var up := n.walker.look.bone_at("head").y - was
+		if tall < 1.5:
+			assert_true(up > 0.32 and up < 0.56, "%.2f m up" % up)
+			var told := n.walker.body.global_position.y + KvSurviveNight.unseen_head(n.walker.body, n.walker.facing).y + KvLean.UP
+			assert_near(told, n.walker.look.bone_at("head").y, 0.12, "the server puts it there too")
+			var r := n.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(n.walker.eye.global_position, n.walker.eye.global_position - n.walker.eye.global_basis.z * 6.0, 1))
+			assert_true(r.is_empty(), "nothing before the eyes")
+			var m := n.fists.gun.muzzle()
+			assert_true(m.y > at.y + tall, "the mouth of the gun is over the wall: %.2f" % (m.y - at.y))
+		else:
+			assert_near(up, 0.0, 0.08, "too high to look over")
+		n.fists.gun.aiming = false
+		for i in 25:
+			await _tree().physics_frame
+		assert_near(n.walker.look.bone_at("head").y, was, 0.06, "down again")
+		wall.free()
+		floor_.free()
+	n.free()
+
+
 func test_looking_round_leaves_the_feet_and_the_gun() -> void:
 	var n := await _night()
 	n.pick_up(n.arms.put("revolver", Transform3D.IDENTITY), "me")

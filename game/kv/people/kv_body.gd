@@ -66,6 +66,7 @@ var aim := 0.0                               ## 0…1, both hands forward along 
 var kneel := 0.0                             ## 0…1, one knee on the ground
 var knee_down := 0                           ## which: 0 the left, 1 the right
 var peek := 0.0                              ## −1…1, leans out past an edge (KvLean): + to the own right
+var rise := 0.0                              ## 0…1, low behind a wall, up far enough to see over it (KvLean, D-1834)
 var flat := 0.0                              ## 0…1, lies on the belly and crawls (D-1825)
 var slid := 0.0                              ## 0…1, slides on one hip, the left leg in front
 signal slides                                ## just went down on one hip

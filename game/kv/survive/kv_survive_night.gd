@@ -1120,7 +1120,7 @@ func head_of(who: String) -> Vector3:
 	if look.visible:
 		return look.bone_at("head") + Vector3(0, 0.05, 0)
 	var facing: float = walker.facing if who == "me" else others[who].facing
-	return where(who) + unseen_head(walker.body if who == "me" else others[who].body, facing) + (Vector3(-cos(facing), 0.0, sin(facing)) * look.peek + Vector3.DOWN * 0.18 * absf(look.peek)) * KvLean.FAR
+	return where(who) + unseen_head(walker.body if who == "me" else others[who].body, facing) + (Vector3(-cos(facing), 0.0, sin(facing)) * look.peek + Vector3.DOWN * 0.18 * absf(look.peek)) * KvLean.FAR + Vector3.UP * KvLean.UP * look.rise
 
 
 ## Whoever aims into a wall beside its edge leans out past it.
@@ -1132,10 +1132,17 @@ func _leans(dt: float) -> void:
 		var look: KvBody = walker.look if who == "me" else others[who].look
 		var b: PlayerBody = walker.body if who == "me" else others[who].body
 		var want := 0
+		var over := false
 		if g and g.aiming and g.loading == "" and rules.people[who].state == "up" and b.stance != PlayerBody.Stance.PRONE and not b.is_sliding() and b.horizontal_speed() < KvLean.FAST:
 			var facing: float = walker.facing if who == "me" else others[who].facing
-			want = KvLean.side(get_world_3d().direct_space_state, where(who) + unseen_head(b, facing), facing - PI, look.peek)
+			var eye := where(who) + unseen_head(b, facing)
+			var space := get_world_3d().direct_space_state
+			if b.stance == PlayerBody.Stance.CROUCH and KvLean.over(space, eye, facing - PI, look.rise):
+				over = true                      # over it before round it: both hands stay on the gun
+			else:
+				want = KvLean.side(space, eye, facing - PI, look.peek)
 		look.peek = move_toward(look.peek, float(want), dt / KvLean.TAKES_S)
+		look.rise = move_toward(look.rise, 1.0 if over else 0.0, dt / KvLean.TAKES_S)
 
 
 ## Nobody moves the head of one you can't see, and the server sees nobody: how they stand says where it is.
