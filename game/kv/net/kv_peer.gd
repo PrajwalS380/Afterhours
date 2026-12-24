@@ -10,6 +10,7 @@ var heard_at := -1000                    ## tick
 var _doing := KvWire.Doing.WALK
 var _bits := 0
 var _lid_k := 0.0
+var _head := 0.0
 
 
 func _ready() -> void:
@@ -85,9 +86,16 @@ func _process(dt: float) -> void:
 	hands = 1.0 if _bits & KvSurviveWire.Flag.HANDS else 0.0
 	needs.wet = now.wet * 100.0
 	needs.warmth = 100.0
+	gaze_s = 0.3 if absf(now.head) > 0.06 else 0.0
+	if gaze_s > 0.0:
+		_head = lerp_angle(_head, now.head, 1.0 - exp(-10.0 * dt))
+		var way := facing + _head
+		gaze = at() + Vector3(sin(way) * 8.0, 1.5, cos(way) * 8.0)
+	else:
+		_head = 0.0
 	low_ = now.doing == KvWire.Doing.SLIDE
 	limbs.air = now.doing == KvWire.Doing.AIR
-	look.crouch = move_toward(look.crouch, 1.0 if now.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
+	look.crouch = move_toward(look.crouch, 1.0 - 0.84 * look.rise if now.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
 	look.lie = move_toward(look.lie, 1.0 if p.state in ["down", "out"] else 0.0, dt / 0.9)
 	_lid(dt)
 	super(dt)

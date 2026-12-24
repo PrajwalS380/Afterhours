@@ -48,6 +48,10 @@ var _step_in := 0.0
 var _blow_in := 0.4
 var _guard_s := 0.0
 var _saw := 0
+var low_s := 0.0                         ## s they stay down on their knees behind something, or to aim
+var flat_s := 0.0                        ## s they lie on the ground: shots from far away
+var slide_now := false                   ## out of the next run
+var _stance_in := 0.0
 var _rest_s := 0.0                       ## s they have been sitting safe
 
 
@@ -103,6 +107,33 @@ func _body_feels(dt: float, p: KvSurvive.Person) -> void:
 		needs.step(0.5, night.air, around, clampf(body.horizontal_speed() / KvPace.SPRINT, 0.0, 1.0))
 		if p.state != "in":
 			p.warmth = needs.warmth
+
+
+## Up, on the knees, or flat (D-1835), with the same buttons as you.
+func _stoop(c: InputCommand, dt: float) -> void:
+	low_s = maxf(low_s - dt, 0.0)
+	flat_s = maxf(flat_s - dt, 0.0)
+	_stance_in -= dt
+	if body.is_sliding() or body.is_climbing() or body.is_mantling():
+		_stance_in = 0.25
+		return
+	if hands > 0.0 or foe != "" and angry_s > 0.0 and fists.gun == null or person().state != "up":
+		low_s = 0.0                          # fists, and hands that are up, are for standing people
+		flat_s = 0.0
+		slide_now = false
+	if slide_now and body.stance == PlayerBody.Stance.STAND and body.is_sprinting and body.horizontal_speed() >= PlayerBody.Tuning.SLIDE_MIN_SPEED and c.move.y > 0.5:
+		slide_now = false
+		c.buttons |= InputCommand.Flag.CROUCH
+		_stance_in = 0.3
+		return
+	var to := PlayerBody.Stance.PRONE if flat_s > 0.0 else PlayerBody.Stance.CROUCH if low_s > 0.0 else PlayerBody.Stance.STAND
+	if body.stance == to or _stance_in > 0.0:
+		return
+	_stance_in = 0.6
+	if to == PlayerBody.Stance.PRONE or body.stance == PlayerBody.Stance.PRONE:
+		c.action = InputCommand.Action.PRONE
+	else:
+		c.buttons |= InputCommand.Flag.CROUCH
 
 
 ## One thought: what is worst for me now?
@@ -429,6 +460,8 @@ func _with_gun(who: String, gap: float) -> bool:
 		_aim_s = 0.0
 		return true
 	g.point()
+	if gap > 7.0 and kind != "chaos":          # far enough: a knee on the ground makes the hand calm
+		low_s = 0.8
 	_aim_s += dt
 	var keen := sharp(night.level) if night.real(who) else 1.0
 	if _aim_s > lerpf(1.7, 0.75, clampf(keen, 0.0, 1.0)):
@@ -442,7 +475,7 @@ func _with_gun(who: String, gap: float) -> bool:
 func off_by() -> float:
 	var keen := sharp(night.level) if night.real(aims_at) else 0.8
 	var fast: float = (night.walker.body if aims_at == "me" else night.others[aims_at].body).horizontal_speed()
-	return lerpf(6.0, 1.8, clampf(keen, 0.0, 1.3)) + 0.55 * fast + 2.0 * look.cold
+	return lerpf(6.0, 1.8, clampf(keen, 0.0, 1.3)) * [1.0, 0.8, 0.7][body.stance] + 0.55 * fast + 2.0 * look.cold
 
 
 ## How good they are against you: 0.3 in your first night, as good as against each other at level 12, better only far up.
@@ -528,7 +561,14 @@ func hears_shot(where_: Vector3) -> void:
 		return
 	gaze = where_ + Vector3.UP * 1.4
 	gaze_s = 1.2
-	if gap < 26.0 and KvShelters.at(at()) == "":      # who sits in a house stays low
+	if KvShelters.at(at()) != "":            # who sits in a house stays low
+		low_s = _rng.randf_range(3.0, 6.0)
+		return
+	if gap > 14.0 and kind in ["careful", "helper"] and want != "away":      # far away, and nobody knows from where: down
+		flat_s = _rng.randf_range(1.6, 3.0)
+		held_s = flat_s
+	if gap < 26.0:
+		slide_now = gap < 14.0 and _rng.randf() < 0.5
 		_let_go()
 		_go("away", null, Vector2(clampf(at().x + (24.0 if at().x > where_.x else -24.0), 3.0, 99.0), _rng.randf_range(-0.8, 0.8)))
 
@@ -555,6 +595,13 @@ func at_gunpoint(who: String, seconds: float) -> void:
 		gaze_s = 4.0
 
 
+## rad, how far the head is turned from the chest: for the other phones.
+func head_turn() -> float:
+	if gaze_s <= 0.0 or not gaze.is_finite():
+		return 0.0
+	return wrapf(atan2(gaze.x - at().x, gaze.z - at().z) - facing, -PI, PI)
+
+
 func _pries() -> bool:
 	return want == "crate" and _pry_s > 0.0
 
@@ -565,6 +612,11 @@ func hit_by(who: String) -> void:
 	angry_s = 14.0
 	held_s = 0.22
 	_think_in = minf(_think_in, 0.3)
+
+
+## They move by their own head here (KvPeer: what the server said).
+func link_less() -> bool:
+	return not body.puppet
 
 
 var low_ := false                         ## slides, as the server told
@@ -581,6 +633,8 @@ func _process(dt: float) -> void:
 		return
 	look.lie = move_toward(look.lie, 1.0 if p.state in ["down", "out"] else 0.0, dt / 0.9)
 	KvWalker.low_as(look, body, dt, low_)
+	if link_less():
+		look.crouch = move_toward(look.crouch, 1.0 - 0.84 * look.rise if body.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
 	look.hands_up = move_toward(look.hands_up, 1.0 if hands > 0.0 else 0.0, dt * 3.0)
 	look.cold = move_toward(look.cold, needs.looks_cold(), dt * 0.5)
 	look.sit = move_toward(look.sit, 1.0 if p.state == "in" and (_arrived() or lost) else 0.0, dt * 2.5)

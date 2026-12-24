@@ -1,6 +1,50 @@
 {
  "runs": [
   {
+   "id": "005",
+   "title": "Run 5: your own eyes, a gun in your hands, and the Stopped",
+   "when": "24 December 2026",
+   "version": "Newest work",
+   "film": "run-005.mp4",
+   "poster": "run-005.jpg",
+   "finds": [
+    {
+     "what": "The game could freeze for ever while it loaded",
+     "did": "Found the cause deep in the engine and went round it. Forced tests that always froze now run through.",
+     "state": "fixed"
+    },
+    {
+     "what": "Seen through your own eyes, the gun was missing",
+     "did": "It is in your hands now, also when you run.",
+     "state": "fixed",
+     "at": 4
+    },
+    {
+     "what": "Changing the view took too long",
+     "did": "One tap on the eye changes it.",
+     "state": "fixed",
+     "at": 0
+    },
+    {
+     "what": "Faces stayed calm in a fight",
+     "did": "They show pain, effort and hard breathing.",
+     "state": "fixed",
+     "at": 12
+    },
+    {
+     "what": "In this film the Stopped only walk past you",
+     "did": "Since this film they also hear you, come for you, and take your warmth. The next film shows it.",
+     "state": "fixed",
+     "at": 20
+    },
+    {
+     "what": "People still can't swim well, carry a friend, or look over a low wall",
+     "did": "These are next.",
+     "state": "open"
+    }
+   ]
+  },
+  {
    "id": "004",
    "title": "Run 4: two phones in one night",
    "when": "24 December 2026",
