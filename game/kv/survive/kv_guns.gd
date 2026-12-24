@@ -24,6 +24,9 @@ static var _shapes := {}
 static var _bank := {}
 
 var _holes: Array[Node3D] = []
+var cover: KvCover                        ## what the world answers (K-33). Without it: dust and a plain hole
+var _from := Vector3.ZERO                 ## where the last shot came from, for its other balls
+var _weight := 1.0
 
 
 static func is_gun(kind: String) -> bool:
@@ -76,9 +79,14 @@ func fire(kind: String, muzzle: Vector3, way: Vector3, hit: Dictionary, eye: Vec
 	_say("shot", muzzle, 26.0, 6.0 + 2.0 * float(KINDS[kind].loud), KINDS[kind].pitch)
 	if hit.far > 4.0:
 		_streak(muzzle, hit.at)
-	if hit.wall:
+	_from = muzzle
+	_weight = 0.35 if KINDS[kind].has("pellets") else 2.0 if KINDS[kind].has("bolt") else 1.0
+	if cover:
+		cover.shot(muzzle, muzzle.direction_to(hit.at) if muzzle.distance_to(hit.at) > 0.1 else way, hit, _weight)
+	elif hit.wall:
 		_splinter(hit.at, hit.normal)
-		_say("chip", hit.at, 8.0, 0.0)
+	if hit.wall:
+		_say("chip", hit.at, 8.0, 0.0 if cover == null else -8.0)
 	# past your ear: a crack you duck from
 	var near := Geometry3D.get_closest_point_to_segment(eye, muzzle, hit.at)
 	if near.distance_to(eye) < 1.8 and near.distance_to(muzzle) > 2.5:
@@ -165,7 +173,9 @@ func _flash(at: Vector3, way: Vector3, loud := 1.0) -> void:
 
 ## A lead ball that went its own way.
 func pellet(hit: Dictionary) -> void:
-	if hit.wall:
+	if cover:
+		cover.shot(_from, _from.direction_to(hit.at), hit, _weight)
+	elif hit.wall:
 		_splinter(hit.at, hit.normal, 0.6)
 
 

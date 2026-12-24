@@ -31,6 +31,7 @@ var all: Array[Piece] = []
 var _drawn := {}                          ## mesh → MultiMeshInstance3D
 var _push := Vector3.ZERO                 ## wind on whatever flies
 var _push_s := 0.0
+var coloured := false                     ## each piece has a colour of its own: paint() (K-33). Say so before the first lay()
 var seed_ := 1                            ## the same fall every time
 var _rng := RandomNumberGenerator.new()
 
@@ -41,6 +42,7 @@ func lay(mesh: Mesh, box: Vector3, where_: Transform3D, seen := false) -> int:
 		var d := MultiMeshInstance3D.new()
 		d.multimesh = MultiMesh.new()
 		d.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		d.multimesh.use_colors = coloured
 		d.multimesh.mesh = mesh
 		d.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # _process() goes between two steps itself
 		d.custom_aabb = AABB(Vector3(-9, -3, -9), Vector3(18, 8, 18))
@@ -58,6 +60,8 @@ func lay(mesh: Mesh, box: Vector3, where_: Transform3D, seen := false) -> int:
 	d.multimesh.instance_count = list.size()               # making room forgets what was there
 	for i in list.size():
 		d.multimesh.set_instance_transform(i, list[i])
+		if coloured:
+			d.multimesh.set_instance_color(i, Color.WHITE)
 	all.append(p)
 	return all.size() - 1
 
@@ -81,6 +85,22 @@ func let_go(i: int, speed: Vector3, spin := Vector3.ZERO) -> void:
 	p.spin = global_basis * spin
 	set_physics_process(true)
 	set_process(true)
+
+
+func paint(i: int, c: Color) -> void:
+	all[i].drawn.set_instance_color(all[i].place, c)
+
+
+## Out of sight again, to be let go somewhere else later (K-33). In metres of this node.
+func take_back(i: int, where_ := NOWHERE) -> void:
+	var p := all[i]
+	p.free = false
+	p.lies = false
+	p.touched = false
+	p.over = 0.0
+	p.under = 0.0
+	p.at = where_
+	p.drawn.set_instance_transform(p.place, where_)
 
 
 func is_free(i: int) -> bool:

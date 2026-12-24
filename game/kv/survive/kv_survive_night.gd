@@ -35,6 +35,7 @@ var wet := KvWet.new()
 var fog := KvFog.new()
 var flood := KvFlood.new()
 var stopped := KvStopped.new()           ## who was outside when time stopped (K-34)
+var cover := KvCover.new()               ## what bullets leave in walls, boards, tin and panes (K-33)
 var mind := KvStoppedMind.new()          ## and what they do in the storm (D-1833)
 var storm := KvStorm.new()               ## the great storm (K-31)
 var walker := KvWalker.new()
@@ -104,7 +105,7 @@ func _notification(what: int) -> void:
 		_wait_for_me(true)
 	if what != NOTIFICATION_PREDELETE:
 		return
-	for n: Variant in [lane, far, rain, wet, fog, flood, storm, stopped, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, guns, _thunder, _wind]:
+	for n: Variant in [lane, far, rain, wet, fog, flood, storm, stopped, cover, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, guns, _thunder, _wind]:
 		if is_instance_valid(n) and n.get_parent() == null:
 			_let_go(n)
 
@@ -507,6 +508,10 @@ func _world() -> void:
 	add_child(flood)
 	storm.setup(lane, rain, wet, far, flood)
 	add_child(storm)
+	cover.setup(lane, storm)
+	add_child(cover)
+	cover.rain(0.75)
+	guns.cover = cover
 	stopped.setup(lane, rain)
 	stopped.sky(_air, _moon)
 	add_child(stopped)
@@ -1501,6 +1506,7 @@ func _process(dt: float) -> void:
 	if absf(sound.rain - _wet) > 0.02:
 		_wet = move_toward(_wet, sound.rain, dt * 0.2)
 		lane.dress.rain(0.75 * _wet)
+		cover.rain(0.75 * _wet)
 	var w := {"rain": falls, "wind": _now[1], "wind_dir": 75.0, "fog": _now[3], "quiet_minute": still(), "snow": clampf(_now[0] * 6.0, 0.0, 1.0) if frost else 0.0,
 		"lit": 0.8 * smoothstep(60.0, 28.0, _now[3]) * (0.25 if mind.dark else 1.0) if KvNightKind.has(rules.level, "fog") else 0.4 * smoothstep(50.0, 25.0, _now[3]) if frost else 0.0}
 	_rimes(frost)
