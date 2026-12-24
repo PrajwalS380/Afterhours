@@ -103,7 +103,9 @@ func guests() -> Array:
 ## A player takes the place of a computer, or their own again. null: this night is too far on.
 func join(peer: int, ticket: String) -> KvGuest:
 	for g: KvGuest in guests():
-		if ticket != "" and g.ticket == ticket and rules.people[g.id].state != "out" and rules.phase != "closed":
+		if ticket != "" and g.ticket == ticket:
+			if rules.people[g.id].state == "out" or rules.phase == "closed":
+				return null                    # one life a night
 			g.again_here(peer)
 			return g
 	if rules.t > rules.long * JOIN_UNTIL:

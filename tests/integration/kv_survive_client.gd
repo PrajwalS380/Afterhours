@@ -30,7 +30,9 @@ var _film_from := 0.0
 var _meet := false
 var _frame := 0
 var _pictures := 0
+var _drawn := false
 var _snaps := 0
+var _wrong_coat := ""                     ## what is seen on a body must be what it wears
 var _on_s := 0.0
 var _fixes := 0
 var _fixed_m := 0.0
@@ -73,6 +75,8 @@ func _ready() -> void:
 	_night(float(a.get("night-speed", 1.0)))
 	if a.has("drop"):
 		get_tree().create_timer(_seconds * 0.5).timeout.connect(func() -> void:
+			if night.link == null:               # in a night of their own: there is no line to lose
+				return
 			_drop = 1
 			NetService.disconnect_from_server()
 			NetService._set_status(NetService.Status.FAILED, "dropped for the test"))
@@ -109,10 +113,11 @@ func _process(_dt: float) -> void:
 		return
 	_frame += 1
 	RenderingServer.render_loop_enabled = _frame % 3 == 0
+	_drawn = _frame % 3 == 0
 
 
 func _picture() -> void:
-	if _t < _film_from:
+	if _t < _film_from or not _drawn:
 		return
 	_pictures += 1
 	get_viewport().get_texture().get_image().save_jpg("%s/%05d.jpg" % [_film, _pictures], 0.92)
@@ -176,6 +181,11 @@ func _thumbs(c: InputCommand) -> void:
 	var n := night
 	_t += dt
 	_on_s += dt if n.link else 0.0
+	if (n.walker.look.coat != null) != (n.wear != ""):
+		_wrong_coat = "me %s" % n.wear
+	for o: KvSurvivor in n.others.values():
+		if (o.look.coat != null) != (o.wear != ""):
+			_wrong_coat = "%s %s" % [o.id, o.wear]
 	_most = maxi(_most, n.link.here().size() if n.link else 0)
 	c.buttons = 0
 	c.move = Vector2.ZERO
@@ -279,7 +289,7 @@ func _sum() -> void:
 func _end() -> void:
 	_sum()
 	var mean := _fixed_m / maxf(_fixes, 1)
-	var ok: bool = _snaps > _on_s * 15.0 * 0.6 and _on_s > minf(_seconds * 0.2, 25.0) and _most > 0 and _did.coat > 0 and mean < 0.2 and _worst < 1.5 and _drop != 1
+	var ok: bool = _snaps > _on_s * 15.0 * 0.6 and _on_s > minf(_seconds * 0.2, 25.0) and _most > 0 and _did.coat > 0 and mean < 0.2 and _worst < 1.5 and _drop != 1 and _wrong_coat == ""
 	var me: KvSurvive.Person = night.rules.people.get("me")
-	print("KV SURVIVOR %s %s: %.0f s together, night at %.0f s %s, %s with life %.0f, wears %s, holds %s, %s, saw %d at once, %d corrections (mean %.2f m, worst %.2f m), %.1f kB/s in, pictures %d, went up %s" % [_name, "PASS" if ok else "FAIL", _on_s, night.rules.t, night.rules.phase, me.state if me else "waits", me.life if me else 0.0, night.wear, night.fists.arm, _did, _most, _fixes, mean, _worst, _bytes / 1000.0 / maxf(_t, 1.0), _nights, _went_up])
+	print("KV SURVIVOR %s %s: %.0f s together, night at %.0f s %s, %s with life %.0f, wears %s, holds %s, %s, saw %d at once, %d corrections (mean %.2f m, worst %.2f m), %.1f kB/s in, pictures %d, went up %s, wrong coat: %s" % [_name, "PASS" if ok else "FAIL", _on_s, night.rules.t, night.rules.phase, me.state if me else "waits", me.life if me else 0.0, night.wear, night.fists.arm, _did, _most, _fixes, mean, _worst, _bytes / 1000.0 / maxf(_t, 1.0), _nights, _went_up, _wrong_coat])
 	get_tree().quit(0 if ok else 1)

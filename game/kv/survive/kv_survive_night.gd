@@ -256,6 +256,7 @@ func _shared(e: Dictionary) -> void:
 		var id: String = link.id_of(int(p.n))
 		if id == "me":
 			walker.look.become(KvSurvivor.BODIES[int(p.n) % KvSurvivor.BODIES.size()])
+			walker.look.put_on(KvClothes.DYE.get(wear, Color(0, 0, 0, 0)))      # a new body brings a coat of its own
 		else:
 			_peer(int(p.n), bool(p.real))
 		_is_so(id, p)

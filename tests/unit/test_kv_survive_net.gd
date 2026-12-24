@@ -50,6 +50,7 @@ func test_a_player_takes_the_place_of_a_computer() -> void:
 	assert_true(h.join(79, "b") == null, "halfway through nobody wakes up new")
 	assert_eq(h.join(80, "a"), g, "but whoever was here may come back")
 	h.rules.people[g.id].state = "out"
+	h.rules.t = 5.0
 	assert_true(h.join(81, "a") == null, "out is out")
 	await _end(h)
 
@@ -117,6 +118,21 @@ func test_the_line_is_gone() -> void:
 	h.join(82, "a")
 	assert_false(g.gone(), "back in your own hands")
 	assert_eq(g.want, "")
+	await _end(h)
+
+
+func test_a_slow_phone_finds_its_body_where_it_was_told() -> void:
+	var h := _host()
+	var g := h.join(77, "slow")
+	var at: Vector3 = h.all_of(g).at
+	g.away_s = KvGuest.AWAY_S + 1.0          # still building the lane
+	g._think_in = 0.0
+	for i in 90:
+		h.rules.people[g.id].state = "up"
+		await get_tree().physics_frame
+	assert_true(g.at().distance_to(at) < 0.3, "moved %.2f m" % g.at().distance_to(at))
+	g.peer = 0
+	assert_true(g.gone(), "without a line it is another matter")
 	await _end(h)
 
 
