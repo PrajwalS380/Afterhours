@@ -5163,6 +5163,10 @@ msgstr ""
 msgid "Not enough tokens."
 msgstr ""
 
+#: game/kv/play/kv_fire.gd
+msgid "Not here."
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd
 msgid "Not kept."
 msgstr ""

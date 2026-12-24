@@ -5,7 +5,7 @@ extends Node3D
 ##   var fog := KvFog.new()
 ##   fog.setup(rain.lamps, environment, far)      # lamps of KvRain, the scene's Environment, KvFar or null
 ##   add_child(fog)
-##   fog.weather(state)                           # contract 3: fog, rain
+##   fog.weather(state)                           # contract 3: fog, rain, quiet_minute
 ## Surfaces of KvSurfaces take part by themselves. Other shaders: include kv_fog.gdshaderinc, write
 ## FOG = fog_on(place, CAMERA_POSITION_WORLD) and call KvFog.join(material). All other things get the engine's fog, which
 ## is as thick as the air at the eye: right for everybody who stands about as high as you.
@@ -23,12 +23,13 @@ static var colour := COLOUR
 static var more := {}                                   ## what every surface has to know besides the fog: the flood's height
 static var _all: Array[WeakRef] = []
 
-var state := {"fog": NIGHT_M, "rain": 0.0}
+var state := {"fog": NIGHT_M, "rain": 0.0, "quiet_minute": false}
 var smoke := 0.0                                 ## 0 to 1: more in the air than weather brings
 var air: Environment
 var far: Node
 var lamps: Array = []                            ## those with a cone. Their `light` is read in each picture
 var cones := MeshInstance3D.new()
+var stand := KvStandstill.new()                   ## 3:17
 var _cone: ShaderMaterial
 
 
@@ -80,6 +81,8 @@ func setup(lamps_: Array, environment: Environment = null, far_: Node = null) ->
 	cones.material_override = _cone
 	cones.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(cones)
+	stand.setup(air, far)
+	add_child(stand)
 	if far:
 		for m: ShaderMaterial in far._mats:
 			join(m)
@@ -88,6 +91,7 @@ func setup(lamps_: Array, environment: Environment = null, far_: Node = null) ->
 
 func weather(s: Dictionary) -> void:
 	state.merge(s, true)
+	stand.hold(state.quiet_minute)
 	var metres := clampf(state.fog, 12.0, 2000.0)
 	var dense := clampf((LEFT / metres - 0.015) / 0.2, 0.0, 1.0)
 	var now := LEFT / metres

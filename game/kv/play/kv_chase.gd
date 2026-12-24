@@ -3,6 +3,8 @@ extends Node3D
 ## Two people want the paper you have (piece 21, chapter 44, 9:40 to 13:00): a whistle, another one answers, then they run.
 ## They follow the way you went. Out of their sight for a while, and they've lost you. Being caught costs time and warmth,
 ## never a clue. One of the two can be talked to.
+## Took you the note at the fire, it begins there (D-1771): one whistles in Crab Alley, one in the pump court, Farid looks up
+## at the roof. The way out is the ladder. At the edge of the godown they give up when they aren't close.
 
 const FROM := 9.5                        ## minutes of the night
 const UNTIL := 22.0
@@ -11,6 +13,10 @@ const LOST_S := 9.0                      ## out of sight for so long …
 const LOST_M := 12.0                     ## … and so far away
 const LONG_S := 110.0                    ## nobody runs for longer
 const CATCH_M := 1.15
+const ALLEY := [Vector3(13.6, 0, -5.4), Vector3(13.6, 0, -12.2)]        ## out of Crab Alley: where he starts, where he can see the court
+const PUMPS := [Vector3(41.1, 0, -5.0), Vector3(41.1, 0, -11.6)]        ## out of the pump court, when you're up the ladder: it's beside it
+const CLIMBED := 3.0                     ## m above the court
+const SHAKEN_M := 7.0
 const COULD := ["javed", "sohan", "gopi", "hari", "sen", "bharucha"]
 
 signal ended(how: String)                ## lost, talked, gave, dodged_on, pushed, stopped
@@ -23,6 +29,8 @@ var done := false                        ## once a night
 var soon := -1.0                         ## s until it starts, after the paper was taken
 var talker := ""                         ## the one who listens
 var by: KvRunner                         ## who caught you
+var from_fire := false                   ## it began in the back court
+var _late := ""                          ## the one who still waits in the pump court
 var _t := 0.0
 var _unseen := 0.0
 var _touch := 0.0
@@ -53,12 +61,17 @@ func new_night() -> void:
 func who() -> Array:
 	var c := night.case
 	return COULD.filter(func(id: String) -> bool:
-		return id != c.carrier and id not in c.told_by.values() and c.book.suspect_name(id) == "" and night.folk.people.has(id))
+		return id != c.carrier and id != night.sleeper.who and id not in c.told_by.values() and c.book.suspect_name(id) == "" and night.folk.people.has(id))
 
 
 func _on_street() -> bool:
 	var p := night.walker.body.global_position
 	return absf(p.z) < 1.5 and p.x > 4.0 and p.x < 108.0 and absf(p.y - night.lane.plan.street(p.x)) < 0.4
+
+
+func _in_court() -> bool:
+	var p := night.walker.body.global_position
+	return night.link == null and p.z < -10.6 and p.x > 14.0 and p.x < 42.0 and absf(p.y - KvLanePlan.COURT) < 0.4
 
 
 func _free() -> bool:
@@ -72,7 +85,7 @@ func _physics_process(dt: float) -> void:
 			if soon > 0.0:
 				soon = maxf(soon - dt, 0.001)
 			var time := night.minute >= FROM and night.minute < UNTIL and night.case.book.clues.size() >= 2 or soon == 0.001
-			if time and not done and _on_street() and _free() and night.case.book.state == "open" and not who().is_empty():
+			if time and not done and (_on_street() or soon == 0.001 and _in_court()) and _free() and night.case.book.state == "open" and not who().is_empty():
 				start()
 		"whistle":
 			_t += dt
@@ -88,6 +101,8 @@ func _physics_process(dt: float) -> void:
 
 
 func start() -> void:
+	from_fire = _in_court()
+	_late = ""
 	state = "whistle"
 	done = true
 	_t = 0.0
@@ -98,8 +113,20 @@ func start() -> void:
 	for side: float in [1.0, -1.0]:
 		var at := Vector3(clampf(x + side * 30.0, 2.0, 116.0), 0, 0)
 		at.y = night.lane.plan.street(at.x) + 2.0
+		if from_fire:
+			at = _floor((ALLEY if side > 0.0 else PUMPS)[0]) + Vector3.UP * 1.6
 		get_tree().create_timer(0.1 if side > 0.0 else 1.3, false).timeout.connect(func() -> void: night.offers._sound("whistle", at))
-	night.case.say.line("", tr("A whistle. Another one answers."), true, ["whistle", "run"])
+	if from_fire:
+		night.fire.warn()
+	else:
+		night.case.say.line("", tr("A whistle. Another one answers."), true, ["whistle", "run"])
+
+
+## The ground below this place.
+func _floor(p: Vector3) -> Vector3:
+	var top := Vector3(p.x, night.lane.plan.street(p.x) + 1.8, p.z)
+	var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 6.0, 1))
+	return Vector3(p.x, KvLanePlan.COURT if r.is_empty() else r.position.y, p.z)
 
 
 func _run() -> void:
@@ -110,21 +137,50 @@ func _run() -> void:
 	night.case.say.line("Meera", tr("They want the paper. Up, quick!"), true, ["run", "up"])
 	var ids := who()
 	var me := night.walker.body.global_position
+	if from_fire:
+		_send(ids[0], _floor(ALLEY[0]) + Vector3.UP * 0.05, 0.0, [ALLEY[1]])
+		_late = ids[1] if ids.size() > 1 else ""
+		talker = ids[_rng.randi() % mini(ids.size(), 2)]
+		return
 	for i in mini(ids.size(), 2):
 		var side := 1.0 if i == 0 else -1.0
 		var x := me.x + side * (24.0 if i == 0 else 28.0)
 		if x < 3.0 or x > 109.0:
 			x = me.x - side * 31.0
-		var r := KvRunner.new()
-		r.who = ids[i]
-		r.ways = night.walker.ways
-		r.trail = trail
-		add_child(r)
-		night.steps.listen(r.who, r.look, r.limbs)
-		r.place(Vector3(x, night.lane.plan.street(x) + 0.05, 0.4 * side), PI / 2 if x > me.x else -PI / 2)
-		runners.append(r)
-		night.folk.elsewhere[ids[i]] = r
+		_send(ids[i], Vector3(x, night.lane.plan.street(x) + 0.05, 0.4 * side), PI / 2 if x > me.x else -PI / 2)
 	talker = ids[_rng.randi() % mini(ids.size(), 2)]
+
+
+func _send(id: String, at: Vector3, yaw: float, first := []) -> void:
+	var r := KvRunner.new()
+	r.who = id
+	r.ways = night.walker.ways
+	r.trail = trail
+	r.first = first.duplicate()
+	add_child(r)
+	night.steps.listen(r.who, r.look, r.limbs)
+	r.place(at, yaw)
+	runners.append(r)
+	night.folk.elsewhere[id] = r
+
+
+## You're up: now the other one comes round the corner and takes the ladder after you.
+func _second() -> void:
+	if _late == "" or night.walker.body.global_position.y < KvLanePlan.COURT + CLIMBED:
+		return
+	_send(_late, _floor(PUMPS[0]) + Vector3.UP * 0.05, 0.0, [PUMPS[1]])
+	_late = ""
+
+
+## At the edge of the godown's roof. True: nobody is close, they give up.
+func shaken() -> bool:
+	if state != "run" or runners.is_empty():
+		return false
+	var me := night.walker.body.global_position
+	if runners.any(func(r: KvRunner) -> bool: return not r.lost and r.at().distance_to(me) < SHAKEN_M):
+		return false
+	stop("lost")
+	return true
 
 
 ## Your way, as they'll follow it.
@@ -151,6 +207,7 @@ func _yaw_of(b: PlayerBody) -> float:
 
 
 func _hunt(dt: float) -> void:
+	_second()
 	var me := night.walker.body.global_position
 	var seen := false
 	var near := INF
@@ -232,6 +289,7 @@ func stop(how: String) -> void:
 		return
 	state = ""
 	by = null
+	_late = ""
 	for r in runners:
 		r.hurry = false
 	if how == "stopped" or how == "pushed":

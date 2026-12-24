@@ -99,9 +99,13 @@ func test_at_317_the_rain_stands_still_and_then_falls_together() -> void:
 	assert_eq(r.clock, was, "the rain's clock stands")
 	assert_eq(r._moved, at, "every drop hangs where it was")
 	r.weather({"quiet_minute": false})
-	r._process(0.2)
+	for i in 6:
+		r._process(1.0 / 30.0)
+	assert_near(at.y - r._moved.y, 0.5 * 9.8 * 0.2 * 0.2, 0.05, "they let go from rest, as things do (K-22)")
+	for i in 30:
+		r._process(1.0 / 30.0)
 	assert_eq(r.speed, 1.0)
-	assert_true(r._moved.y < at.y - 1.0, "all fall again")
+	assert_true(r._moved.y < at.y - 5.0, "all fall again")
 	r.free()
 
 

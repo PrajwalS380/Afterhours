@@ -3,6 +3,7 @@ uniform highp sampler2D sky_tex : filter_nearest, repeat_disable;      // KvSky:
 uniform sampler2D sky_kind : filter_nearest, repeat_disable;           // 0 stone, 1 mud, 2 water, 3 tin
 uniform highp vec2 sky_from;
 uniform highp float clock;                                             // seconds of rain
+uniform float clap : hint_range(0.0, 1.0) = 0.0;                       // after 3:17: all drops of the minute arrive
 uniform float speed : hint_range(0.0, 1.0) = 1.0;                      // 0 at 3:17: drops hang in the air
 uniform float rain : hint_range(0.0, 1.0) = 1.0;
 uniform float share : hint_range(0.0, 1.0) = 1.0;                      // fewer drops on a hot phone
