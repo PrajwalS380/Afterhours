@@ -186,7 +186,7 @@ func _decide(p: KvSurvive.Person) -> void:
 			c.for = id
 			_go("coat", c, Vector2(c.at.x, -c.at.z))
 			return
-		if kind in ["hunter", "chaos", "greedy"] and wear == "" and want != "person" and rules.t > PEACE_S:
+		if kind in ["hunter", "chaos", "greedy"] and wear == "" and want != "person" and rules.t > PEACE_S and rules.dares():
 			var who := _somebody_with_a_coat()
 			if who != "":
 				_go_for(who)
@@ -224,7 +224,7 @@ func _decide(p: KvSurvive.Person) -> void:
 			return
 		want = ""
 		var who := _prey()
-		if who != "" and rules.t > PEACE_S and night.where(who).distance_to(at()) < 14.0:
+		if who != "" and rules.t > PEACE_S and rules.dares() and night.where(who).distance_to(at()) < 14.0:
 			_go_for(who)
 			return
 	if p.life < 60.0 and night.others_near(id, 8.0) == 0:
@@ -276,7 +276,7 @@ func _wants_the_hall(rules: KvSurvive) -> bool:
 
 ## s until somebody who is warm and safe goes out again to take from others.
 func _patience(p: KvSurvive.Person) -> float:
-	if p.life < 40.0 or needs.warmth < 45.0 or night.rules.t < PEACE_S:
+	if p.life < 40.0 or needs.warmth < 45.0 or night.rules.t < PEACE_S or not night.rules.dares():
 		return INF
 	return {"hunter": 12.0, "chaos": 20.0, "greedy": 34.0}.get(kind, 18.0 if wear == "" else INF)
 

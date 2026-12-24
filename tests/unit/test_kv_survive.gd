@@ -45,7 +45,7 @@ func test_no_shelter_fails_without_three_signs() -> void:
 		for f: Array in fell:
 			assert_eq(signs[f[0]].size(), 3, f[0])
 			assert_true(f[1] - signs[f[0]][0][1] > 58.0, "%s: only %.0f s" % [f[0], f[1] - signs[f[0]][0][1]])
-		assert_eq(fell.size(), 6 + 6 + 9, "corners, a third, two thirds of the rest")
+		assert_eq(fell.size(), 6 + 10 + 6 if KvNightKind.has(n.level, "gale") else 6 + 6 + 9, "corners, a third (half in a gale), two thirds of the rest")
 		assert_true(n.shelters.values().any(func(x: KvSurvive.Shelter) -> bool: return x.stands and x.kind == "strong"))
 
 

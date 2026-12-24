@@ -296,7 +296,11 @@ func _sum() -> void:
 func _end() -> void:
 	_sum()
 	var mean := _fixed_m / maxf(_fixes, 1)
-	var ok: bool = _snaps > _on_s * 15.0 * 0.6 and _on_s > minf(_seconds * 0.2, 25.0) and _most > 0 and (_did.coat > 0 or _too_late) and mean < 0.2 and _worst < 1.5 and _drop != 1 and _wrong_coat == ""
+	# a blow or a shot shoves you, and over a slow line that alone is a correction of up to half a metre. So what counts is
+	# how far you're set right in a minute: hard fighters have up to 6 m, phones that really walk differently 14 (measured).
+	# The mean says something only when there are enough of them.
+	var a_minute := _fixed_m * 60.0 / maxf(_on_s, 20.0)
+	var ok: bool = _snaps > _on_s * 15.0 * 0.6 and _on_s > minf(_seconds * 0.2, 25.0) and _most > 0 and (_did.coat > 0 or _too_late) and (mean < 0.2 or _fixes < 8) and a_minute < 8.0 and _worst < 1.5 and _drop != 1 and _wrong_coat == ""
 	var me: KvSurvive.Person = night.rules.people.get("me")
-	print("KV SURVIVOR %s %s: %.0f s together, night at %.0f s %s, %s with life %.0f, wears %s, holds %s, %s, saw %d at once, %d corrections (mean %.2f m, worst %.2f m), %.1f kB/s in, pictures %d, went up %s, no coat left %s, wrong coat: %s" % [_name, "PASS" if ok else "FAIL", _on_s, night.rules.t, night.rules.phase, me.state if me else "waits", me.life if me else 0.0, night.wear, night.fists.arm, _did, _most, _fixes, mean, _worst, _bytes / 1000.0 / maxf(_t, 1.0), _nights, _went_up, _too_late, _wrong_coat])
+	print("KV SURVIVOR %s %s: %.0f s together, night at %.0f s %s, %s with life %.0f, wears %s, holds %s, %s, saw %d at once, %d corrections (mean %.2f m, worst %.2f m, %.1f m a minute), %.1f kB/s in, pictures %d, went up %s, no coat left %s, wrong coat: %s" % [_name, "PASS" if ok else "FAIL", _on_s, night.rules.t, night.rules.phase, me.state if me else "waits", me.life if me else 0.0, night.wear, night.fists.arm, _did, _most, _fixes, mean, _worst, a_minute, _bytes / 1000.0 / maxf(_t, 1.0), _nights, _went_up, _too_late, _wrong_coat])
 	get_tree().quit(0 if ok else 1)

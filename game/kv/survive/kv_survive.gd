@@ -111,7 +111,7 @@ func _plan() -> void:
 		else:
 			weak.append([(0.0 if s.kind == "room" else 1.0) + _rng.randf() * 0.9, s.id])
 	weak.sort()
-	var second := roundi(weak.size() / 3.0)
+	var second := roundi(weak.size() * KvNightKind.breaks(level))
 	var storm := roundi((weak.size() - second) * 2.0 / 3.0)
 	for i in weak.size():
 		if i < second:
@@ -240,6 +240,29 @@ func lift(id: String, dt: float) -> void:
 func stop_lifting(id: String) -> void:
 	if people.has(id):
 		people[id].lifted = 0.0
+
+
+## share of the night → share of those who won't see the storm. Until then computer players attack only while fewer are gone:
+## fifty in one lane would otherwise be ten after two minutes, and the rest of the night is empty (D-1839).
+const GONE := [[0.0, 0.0], [0.10, 0.08], [0.20, 0.22], [0.45, 0.60], [0.70, 1.0]]
+const AT_THE_DOOR := 1.4                 ## × the places: so many should still be there for the last shelter
+
+
+## Whoever is attacked defends themselves, always. This is only about starting it.
+func dares() -> bool:
+	if phase in ["still", "storm", "closed"]:
+		return true
+	var all := people.size()
+	var gone := 0
+	for p: Person in people.values():
+		if p.state in ["down", "out"]:
+			gone += 1
+	var most := maxf(all - places * AT_THE_DOOR, all * 0.34)
+	var now := t / long
+	for i in range(1, GONE.size()):
+		if now <= GONE[i][0]:
+			return gone < 1.0 + most * lerpf(GONE[i - 1][1], GONE[i][1], inverse_lerp(GONE[i - 1][0], GONE[i][0], now))
+	return gone < 1.0 + most
 
 
 func _out(p: Person) -> void:

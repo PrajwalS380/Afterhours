@@ -90,6 +90,9 @@ var _guarded := false
 var _prying := ""
 var _settle := 0.0                       ## rad of a kick that still comes back down
 var _working := false                    ## your hands are at a lid or a bandage
+var _sight := 999.0
+var _sight_of := ""
+var _rime := -1.0                        ## how white the lane is
 var _hands_in := 0.0                     ## s until you feel the cold hands again
 var _hand_s := 0.0                       ## s the hands are busy with a coat
 
@@ -632,6 +635,7 @@ func _leave() -> void:
 
 
 func _exit_tree() -> void:
+	KvFog.tell({"rime": 0.0})
 	KvBody.still = false
 
 
@@ -878,7 +882,41 @@ func _pull() -> void:
 
 ## Is there nothing solid between these two?
 func sees(who: String, whom: String) -> bool:
+	if where(who).distance_to(where(whom)) > sight_m():
+		return false                             # lost in the fog, or in the dark
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head_of(who), head_of(whom) - Vector3.UP * 0.25, 1 | KvDoors.LAYER)).is_empty()
+
+
+## m: how far one makes out a person in this night.
+func sight_m() -> float:
+	if rules.phase != _sight_of:
+		_sight_of = rules.phase
+		_sight = KvNightKind.sight(rules.level, rules.phase, SKY)
+	return _sight
+
+
+## Water is cold. The lane is under it as far as its ground is lower.
+func _in_water(o: KvSurvivor, water: float) -> void:
+	var deep := water - o.at().y
+	if deep > 0.05 and o.at().x < 34.0 and rules.people[o.id].state == "up":
+		o.needs.into_water(deep / 1.4)
+
+
+## It gets whiter all night.
+func _rimes(frost: bool) -> void:
+	var r := clampf(0.38 + 0.62 * rules.t / (rules.long * KvSurvive.STILL), 0.0, 1.0) if frost else 0.0
+	if absf(r - _rime) > 0.004:
+		_rime = r
+		KvFog.tell({"rime": r})
+
+
+## The first wave takes the power: what burns without a wire burns on.
+func _power_goes() -> void:
+	if not KvNightKind.dark(rules.level, rules.phase) or mind.dark:
+		return
+	mind.dark = true
+	if lane.lights:
+		lane.lights.all_off()
 
 
 ## A shot is worked out in the same moment: from your eyes to what the middle of the picture shows.
@@ -1415,6 +1453,9 @@ func _physics_process(dt: float) -> void:
 		if not rules.may_enter("me"):
 			_bot_gives_way()
 		rules.enter("me")
+	if link == null and flood.level > 0.0:
+		for o: KvSurvivor in others.values():
+			_in_water(o, flood.level)
 	if link == null and flood.level > 0.0 and me.state == "up":
 		var deep := flood.deep(walker.body.global_position)
 		if deep > 0.05:
@@ -1435,12 +1476,13 @@ func _bot_gives_way() -> void:
 func _process(dt: float) -> void:
 	if rules.people.is_empty():              # the server hasn't answered yet
 		return
-	var goal: Array = SKY[rules.phase]
+	var goal := KvNightKind.sky(rules.level, rules.phase, SKY)
 	for i in 6:
 		_now[i] = lerpf(_now[i], goal[i], 1.0 - exp(-dt * speed / (0.4 if rules.phase in ["still", "storm"] else 5.0)))
 	air.rain = _now[0]
 	air.wind = _now[1]
 	air.temperature = _now[2]
+	_power_goes()
 	walker.needs.harsh = _now[4] if rules.people.me.state == "up" and _awake > LYING_S else 0.0
 	walker.needs.cosy = 2.2
 	for o: KvSurvivor in others.values():
@@ -1449,7 +1491,9 @@ func _process(dt: float) -> void:
 	var place := walker.surroundings()
 	sound.roof = place.roof
 	sound.walls = place.walls
-	sound.rain = _now[0]
+	var frost := KvNightKind.has(rules.level, "frost")
+	var falls: float = _now[0] * (0.0 if frost else 1.0)      # in a frost night it snows: softly, and white stays on the stones
+	sound.rain = falls
 	if opening != null and opening.is_on():
 		KvBody.still = opening.still()
 	if still():
@@ -1457,14 +1501,16 @@ func _process(dt: float) -> void:
 	if absf(sound.rain - _wet) > 0.02:
 		_wet = move_toward(_wet, sound.rain, dt * 0.2)
 		lane.dress.rain(0.75 * _wet)
-	var w := {"rain": _now[0], "wind": _now[1], "wind_dir": 75.0, "fog": _now[3], "quiet_minute": still()}
+	var w := {"rain": falls, "wind": _now[1], "wind_dir": 75.0, "fog": _now[3], "quiet_minute": still(), "snow": clampf(_now[0] * 6.0, 0.0, 1.0) if frost else 0.0,
+		"lit": 0.8 * smoothstep(60.0, 28.0, _now[3]) * (0.25 if mind.dark else 1.0) if KvNightKind.has(rules.level, "fog") else 0.4 * smoothstep(50.0, 25.0, _now[3]) if frost else 0.0}
+	_rimes(frost)
 	wet.weather(w)
 	fog.weather(w)
 	rain.weather(w)
 	storm.weather(w)
 	flood.weather({"wind": _now[1], "flood": _now[5]})
 	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.5 + 0.45 * _now[1])
-	KvBody.rain = 0.9 * _now[0]
+	KvBody.rain = 0.9 * falls
 	_wind.volume_db = lerpf(-44.0, -7.0, clampf(_now[1] / 15.0, 0.0, 1.0)) - 60.0 * sound.hush - 9.0 * float(place.walls)
 	_wind.pitch_scale = 0.8 + 0.03 * _now[1]
 	shelters.look_from(walker.eye.global_position)
@@ -1490,7 +1536,7 @@ func _lightning(dt: float) -> void:
 	_thunder_in -= dt * speed
 	if _bolt_in <= 0.0:
 		var bad := rules.rage()
-		_bolt_in = randf_range(5.0, 11.0) if bad >= 1.0 else randf_range(16.0, 34.0)
+		_bolt_in = (randf_range(5.0, 11.0) if bad >= 1.0 else randf_range(16.0, 34.0)) / KvNightKind.flashes(rules.level)
 		far.lightning(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), randf_range(0.6, 2.2), Settings.reduced_motion())
 		_thunder_in = randf_range(0.25, 1.6)
 		_thunder.volume_db = lerpf(-14.0, 0.0, bad)

@@ -26,6 +26,7 @@ var closed_s := 0.0
 var _by_num := {}
 var _news: Array[Dictionary] = []        ## what happened in this tick: {e, near: [nums] or null}
 var _past := {}                          ## tick → {id → place}
+var _water := 0.0                        ## m, the flood here: no picture of it, only its cold
 var _told := {}                          ## num → bytes of this tick
 
 
@@ -407,7 +408,9 @@ func _process(_dt: float) -> void:
 
 
 func _weather(dt: float) -> void:
-	var goal: Array = SKY[rules.phase]
+	var goal := KvNightKind.sky(rules.level, rules.phase, SKY)
+	_power_goes()
+	_water = move_toward(_water, goal[5], KvFlood.RISE * dt)
 	for i in 6:
 		_now[i] = lerpf(_now[i], goal[i], 1.0 - exp(-dt / (0.4 if rules.phase in ["still", "storm"] else 5.0)))
 	air.rain = _now[0]
@@ -416,6 +419,7 @@ func _weather(dt: float) -> void:
 	for o: KvSurvivor in others.values():
 		o.needs.harsh = _now[4]
 		o.needs.cosy = 2.2
+		_in_water(o, _water)
 
 
 ## No picture here: only what is still.

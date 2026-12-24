@@ -11,6 +11,20 @@ float fog_along(highp vec3 at, highp vec3 eye) {
 	return fog_thick * exp(-(eye.y - FOG_FOOT) / FOG_FALL) * mean * distance(at, eye);
 }
 
+// Frost nights (D-1838): white lies on whatever looks up and has no roof, thinner where people tread, and creeps into rough walls.
+uniform float rime : hint_range(0.0, 1.0) = 0.0;
+
+void rime_on(inout vec3 c, inout float rough, float up, float shelter, float relief, float n, float wide, float trodden) {
+	if (rime < 0.005) {
+		return;
+	}
+	float lies = up * smoothstep(0.62, 0.85, rime * 0.75 + wide * 0.42 + n * 0.12 + (1.0 - relief) * 0.10 - trodden * 0.35);
+	float wall = (1.0 - up) * rime * 0.55 * smoothstep(0.50, 0.75, n * 0.5 + wide * 0.6);
+	float much = (lies * 0.94 + wall) * (1.0 - smoothstep(0.3, 0.8, shelter));
+	c = mix(c, vec3(0.60, 0.65, 0.70) * (0.86 + 0.28 * n), much);
+	rough = mix(rough, 0.85, much);
+}
+
 vec4 fog_on(highp vec3 at, highp vec3 eye) {
 	return vec4(fog_colour, 1.0 - exp(-fog_along(at, eye)));
 }
