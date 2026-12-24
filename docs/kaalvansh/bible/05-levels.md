@@ -1,5 +1,7 @@
 # 5. The 720 levels
 
+> **Changed on 24 December 2026.** The levels are now nights of survival (chapter 58). The list below has the new numbers, weather and dangers of all 720. Kalapur 1 to 25 is written by hand. The scenes of the others are written before their land is built.
+
 ## Why 720
 A clock face has 12 hours of 60 minutes: 720 minutes. **Each level gives the great clock one minute back.** The game begins at 3:17. After level 1 it is 3:18. After level 25 Kalapur is finished at 3:42. The crossing takes 18 levels, and you arrive in the fourth hour at exactly 4:00. From then on each hour is 45 levels of living in a land and 15 levels of crossing to the next one. Level 720 brings the hands back to 3:17, with everything between them now known.
 

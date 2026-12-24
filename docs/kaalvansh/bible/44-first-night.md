@@ -1,5 +1,8 @@
 # 44. The first night, line by line
 
+> **Left the game on 24 December 2026.** Clues and cases are gone (D-1789). Kept only as a memory of the first idea. The game that counts is in chapter 58.
+
+
 This is level 1 as one player would meet it, complete: truth, clues, places, words, timing. It's the pattern for writing every other level, and the thing step 1 builds. Hindi is written first and needs a native writer's check. **No voice is recorded before the owner approves the lines.**
 
 ## The truth of this one case

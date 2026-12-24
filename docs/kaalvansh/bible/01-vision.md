@@ -1,14 +1,16 @@
 # 1. What we are making, and how big
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 ## The game in one minute
-Kaalvansh is an 18+ mobile game set on islands where the sun stopped rising at 3:17. Up to 50 people share an island at night. Nothing lies on the ground: money, coats, guns and clues belong to somebody, so you rob, trade, trick, befriend or fight. Every player carries a personal mystery that nobody else in the world has. Solving it moves a clock. When the clock moves, islands collide, mountains rise, and everyone has to cross them.
+Kaalvansh is an 18+ mobile game set on islands where the sun stopped rising at 3:17. Up to 50 people share an island at night. Nothing lies on the ground: money, coats and guns belong to somebody, so you rob, trade, trick, befriend or fight. The weather takes the shelters one after the other, and the last one has too few places. Every night you come through moves a clock. When the clock moves, islands collide, mountains rise, and everyone has to cross them.
 
 ## The five promises
 Every feature is checked against these. A feature that breaks one is changed or dropped.
 
 | # | Promise | What it forbids |
 |---|---|---|
-| P1 | **It is about me.** My case, my family, my home, my enemies. | Anonymous rounds that leave nothing behind |
+| P1 | **It is about me.** My coat, my family, my home, my enemies. | Anonymous rounds that leave nothing behind |
 | P2 | **I should have seen it.** Every danger and every answer gave a sign first. | Unfair deaths, hidden rules, random punishment |
 | P3 | **It looks and feels real.** Things have weight, age and a reason. | Toy shapes, floating people, dead cities |
 | P4 | **It stays changed.** What I do marks the world for good. | Events that reset the map |
@@ -18,7 +20,7 @@ Every feature is checked against these. A feature that breaks one is changed or 
 | Player | Comes for | First hour must give | Leaves if |
 |---|---|---|---|
 | The BGMI fighter | Tense fights, skill, showing off | A robbery that turns into a fight in under 6 minutes | Fights feel slow or unfair |
-| The detective | A case that respects their brain | A clue they notice before the game points at it | The game gives the answer away |
+| The careful one | Getting through without a fight | A place nobody else has seen | Only shooting is rewarded |
 | The survivor | Weather, shelter, building | A dry corner they chose themselves | Survival becomes a chore of bars |
 | The friend group | Laughing and betraying together | Being in one city within 2 minutes | Friends get split up |
 | The storyteller | Characters and secrets | Meera's first call | Story comes as walls of text |
@@ -45,7 +47,7 @@ Every feature is checked against these. A feature that breaks one is changed or 
 **An honest limit.** Size alone is easy to fake with empty land. No kilometre ships unless every 60 m on foot offers a decision: a person, a door, a sound, a shortcut or a danger. This is tested by bots that walk every road (see chapter 35).
 
 ## What Kaalvansh is not
-- Not a last-man-standing game. Winning is getting home with what you carried and knowing more than yesterday.
+- Not only a last-man-standing game. Many can get through a night together, and one is its hero.
 - Not a horror game all the time. Fear is one of six feelings (fear, greed, curiosity, pride, warmth, relief), and the hidden director mixes them.
 - Not a gambling product. No stake, no cash-out, no trading for money.
 - Not a dating app. Partners are optional, for adults, and always mutual.

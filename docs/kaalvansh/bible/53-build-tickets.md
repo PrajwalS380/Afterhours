@@ -1,5 +1,7 @@
 # 53. The build tickets for step 1
 
+> **K-01 to K-28 were ordered here.** The next tickets, K-29 to K-35, are in chapter 62.
+
 **The Lead plans, Agent C builds and tests.** These are the finished orders for the built world of the first night. Nothing here has to be invented by the builder: sizes, numbers, files and tests are given. They start when the owner says "start".
 
 ## Rules for every ticket

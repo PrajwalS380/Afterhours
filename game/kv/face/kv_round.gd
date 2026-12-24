@@ -118,5 +118,6 @@ func _draw() -> void:
 		var r := R * h * (0.92 if _on == choices[i] else 1.0)
 		draw_circle(p, r, Color(0.02, 0.07, 0.08, 0.62 * _show))
 		draw_arc(p, r, 0, TAU, 48, Color(GLOW if _on == choices[i] else INK, 0.7 * _show), 2.0, true)
-		KvSigns.draw(self, choices[i], p + Vector2(0, -r * 0.12), r * 0.46, Color(INK, 0.95 * _show))
-		draw_string(get_theme_default_font(), p + Vector2(-r, r * 0.78), KvSigns.word(choices[i]), HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(h * 0.024), Color(INK, 0.85 * _show))
+		KvSigns.draw(self, choices[i], p, r * 0.5, Color(INK, 0.95 * _show))
+		if KvSay.words_on():
+			draw_string(get_theme_default_font(), p + Vector2(-r, r * 0.78), KvSigns.word(choices[i]), HORIZONTAL_ALIGNMENT_CENTER, r * 2, int(h * 0.024), Color(INK, 0.85 * _show))

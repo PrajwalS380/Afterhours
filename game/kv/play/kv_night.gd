@@ -268,6 +268,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
+	walker.eye.indoors = home.is_on() or doorway.in_room()
 	offers.on = corner.sitting == "" and not fire.sitting and chase.state == "" and not edge.on and not wake.is_on() and not doorway.on and not escape.is_on() and not home.is_on() and not shut.on
 	var place := walker.surroundings()
 	sound.roof = place.roof
@@ -385,6 +386,15 @@ func dark(seconds: float, then: Callable) -> void:
 func _sky() -> Node3D:
 	var all := Node3D.new()
 	var we := WorldEnvironment.new()
+	_air = night_air()
+	we.environment = _air
+	all.add_child(we)
+	_moon = night_moon()
+	all.add_child(_moon)
+	return all
+
+
+static func night_air() -> Environment:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.030, 0.045, 0.062)
@@ -396,18 +406,17 @@ func _sky() -> Node3D:
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.075, 0.10, 0.125)
 	e.fog_density = 0.018
-	we.environment = e
-	_air = e
-	all.add_child(we)
+	return e
+
+
+static func night_moon() -> DirectionalLight3D:
 	var moon := DirectionalLight3D.new()
 	moon.rotation = Vector3(-1.05, 0.65, 0)
 	moon.light_color = Color(0.58, 0.72, 1.0)
 	moon.light_energy = 0.32
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 45.0
-	all.add_child(moon)
-	_moon = moon
-	return all
+	return moon
 
 
 ## Who could stand before the tram.

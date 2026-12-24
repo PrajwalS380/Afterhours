@@ -1,5 +1,7 @@
 # 41. The episodes, night by night
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 Each episode runs for 3 to 5 nights inside one month. Everyone sees the same opening. New players can join at level 1, and those who miss it can play it later as a memory.
 
 **The shape of each:** *signs* for a week, the *first night* turns a rule of the city upside down, the *middle nights* make it personal, the *last night* is one great scene, and then the city keeps the change.

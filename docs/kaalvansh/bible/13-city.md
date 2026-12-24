@@ -1,5 +1,7 @@
 # 13. The living city
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 ## People have lives, not paths
 Each island holds up to 1,500 residents in the server's memory. About 120 near players are fully alive (they walk, talk, react). The others live as a timetable: at any minute the server knows where each would be, and gives them a body when a player comes near.
 

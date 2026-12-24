@@ -5,6 +5,7 @@ extends Node3D
 
 const PlayerScene := preload("res://game/actors/player.tscn")
 const FEET_LAYER := 5                    ## real steps and kerbs, for feet only. The body slides on a smooth ramp below them
+const TOO_CLOSE := 0.62                  ## m: nearer than this your own head would fill the picture
 const LOOK := 0.0042                     ## rad for each pixel at 720 high
 
 signal commanded(c: InputCommand)       ## this was done just now (KvLink sends it)
@@ -38,6 +39,17 @@ var stumbling := 0.0                     ## s: a foot slipped, the hands hold on
 var _slip := Vector3.ZERO                ## what the eye still has to catch up with after the server moved you
 var _place := {"roof": 0.0, "walls": 0.0}
 var _needs_in := 0.0
+var drive := Callable()                  ## somebody else moves you for a while: gets the command and fills it (KvOpening)
+var sheltered := Callable()              ## changes what is around you: a roof that broke is no roof (KvSurviveNight)
+var hold_eye := false                    ## the camera belongs to a film just now
+var unseen := false                      ## a film shows somebody else
+var rival := Vector3.INF                   ## the head of the one you fight: chest and eyes stay on them, the thumb steps around
+var fallen := false                      ## lies on the ground
+var _to := Vector3.INF                   ## what the head turns to by itself
+var _to_s := 0.0
+var _free_s := 0.0
+var _linger := 0.0
+var near_view := false                   ## somebody else says how near the picture is (KvOpening)
 
 
 func _ready() -> void:
@@ -111,6 +123,8 @@ func _physics_process(dt: float) -> void:
 	if _leap:
 		c.buttons |= InputCommand.Flag.JUMP
 		_leap = false
+	if drive.is_valid():
+		drive.call(c)
 	c.quantize()
 	_was = _now
 	body.apply_command(c, dt)
@@ -120,6 +134,8 @@ func _physics_process(dt: float) -> void:
 	if _needs_in <= 0.0:                     # twice a second is enough for warmth
 		_needs_in = 0.5
 		_place = _where()
+		if sheltered.is_valid():
+			_place = sheltered.call(_place)
 		needs.step(0.5 * needs_speed, air, _place, clampf(body.horizontal_speed() / KvPace.SPRINT, 0.0, 1.0))
 		look.set_wet(needs.wet / 100.0)
 		screen.hand.slow = needs.job_time()
@@ -129,6 +145,7 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	var turn := screen.take_look() * LOOK * 720.0 / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+	_glance(dt, turn)
 	eye.yaw = wrapf(eye.yaw - turn.x, -PI, PI)
 	eye.pitch = clampf(eye.pitch - turn.y, -1.25, 1.1)
 	var at := _was.lerp(_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)) + _slip
@@ -142,11 +159,22 @@ func _process(dt: float) -> void:
 		speed = 0.0
 	elif rest:
 		pass
-	elif eye.first_person or body.current_weapon() != null:
+	elif fallen:
+		pass
+	elif rival.is_finite():
+		facing = rotate_toward(facing, atan2(rival.x - at.x, rival.z - at.z), dt * 13.0)
+		_keep_in_view(dt, turn)
+	elif eye.first_person or eye.indoors or body.current_weapon() != null:
 		facing = eye.yaw + PI
 	elif speed > 0.25:                       # people turn into the way they go
 		facing = rotate_toward(facing, atan2(v.x, v.z), dt * lerpf(5.0, 9.0, clampf(speed / 3.0, 0.0, 1.0)))
 	look.crouch = move_toward(look.crouch, 1.0 if body.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
+	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() and not fallen else 0.0, dt * 5.0)
+	look.look_at_point = rival
+	look.lie = move_toward(look.lie, 1.0 if fallen else 0.0, dt / 0.9)
+	_linger = 1.7 if rival.is_finite() else maxf(_linger - dt, 0.0)
+	if not near_view:
+		eye.fight = 1.0 if _linger > 0.0 else 0.0      # the picture stays a moment longer than the fight
 	look.cold = move_toward(look.cold, needs.looks_cold(), dt * 0.5)
 	look.sit = move_toward(look.sit, 1.0 if rest else 0.0, dt * 1.6)
 	look.out_of_breath = 1.0 - body.pace.breath
@@ -155,7 +183,42 @@ func _process(dt: float) -> void:
 	_shown = at
 	# Looking down, the neck bends and the eyes come forward over the chest.
 	var down := clampf(-eye.pitch, 0.0, 1.25)
-	eye.follow(at, look.bone_at("head") + Basis(Vector3.UP, facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down), maxf(look.crouch, 1.4 * look.sit), 1.0 - body.pace.breath, dt, [body.get_rid()])
+	if not hold_eye:
+		eye.rush = 1.0 if speed > 4.0 and not body.is_climbing() else 0.0
+		eye.follow(at, look.bone_at("head") + Basis(Vector3.UP, facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down), maxf(look.crouch, 1.4 * look.sit), 1.0 - body.pace.breath, dt, [body.get_rid()])
+	look.from_eyes = eye.own() and eye.current
+	look.visible = not unseen and (eye.own() or eye.global_position.distance_to(look.bone_at("head")) > TOO_CLOSE)
+
+
+## In a fight the picture comes along when the other gets to its edge. A finger that looks elsewhere wins.
+func _keep_in_view(dt: float, finger: Vector2) -> void:
+	if finger.length() > 0.002:
+		_free_s = 0.8
+	_free_s -= dt
+	if _free_s > 0.0:
+		return
+	var d := rival - body.global_position
+	var off := wrapf(atan2(-d.x, -d.z) + 0.34 * eye.shoulder - eye.yaw, -PI, PI)      # from the side a little: your back doesn't hide them
+	if absf(off) > 0.10:
+		eye.yaw = wrapf(eye.yaw + signf(off) * minf((absf(off) - 0.10) * 5.0, 3.2) * dt, -PI, PI)
+
+
+## The head turns to something softly. A finger that looks elsewhere wins at once.
+func glance(at: Vector3, seconds := 0.7) -> void:
+	_to = at
+	_to_s = seconds
+
+
+func _glance(dt: float, finger: Vector2) -> void:
+	if _to_s <= 0.0:
+		return
+	_to_s = 0.0 if finger.length() > 0.004 else _to_s - dt
+	var d := _to - eye.global_position
+	if d.length() < 0.2:
+		return
+	var k := 1.0 - exp(-7.0 * dt)
+	eye.yaw = lerp_angle(eye.yaw, atan2(-d.x, -d.z), k)
+	eye.pitch = lerpf(eye.pitch, clampf(asin(d.normalized().y), -1.1, 1.0), k)
 
 
 ## The button did it: the next command jumps or climbs.

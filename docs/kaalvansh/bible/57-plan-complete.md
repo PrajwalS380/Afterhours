@@ -1,5 +1,7 @@
 # 57. Is the plan complete?
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 Checked part by part on 2026-12-23. "Full" means a maker can start without asking what to make.
 
 | Part | State | Where |

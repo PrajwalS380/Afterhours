@@ -16,6 +16,7 @@ const RISERS := 17                     ## for each floor
 const GOING := 0.25
 const FLIGHT := 0.95                   ## width of a stair
 const BURNT := 0.46
+const HALL_HIGH := 4.6                 ## m, the hall in the godown
 
 ## One block. The top may lean: `dx` and `dz` are metres of height for each metre along x and z, measured from `lo`.
 ## `flat`: the bottom stays level, otherwise it leans with the top.
@@ -115,6 +116,8 @@ func level(x: float, z: float) -> float:
 	var side := "N" if z < 0.0 else "S"
 	var deep := absf(z) - HALF
 	if deep > 0.0:
+		if side == "S" and x > 78.0 and x < 96.0 and deep < 13.6:
+			return street(87)
 		for h: Dictionary in data.plots:
 			if h.side == side and x >= h.x0 and x <= h.x1 and deep <= float(h.depth):
 				return h.floor
@@ -541,7 +544,15 @@ func _godown() -> void:
 	var top: float = data.heights.godown
 	var f := street(87)
 	_wall_x(g, "godown front", 78, 96, 2, top, 0, 2.2, [[85.4, 88.6, 2, f + 3.2]])
-	_in(g, "godown", 78, 96, 2, top, 2.2, 14)
+	# Behind the gate lies a hall: the last shelter of the lane (chapter 58). Above it the store floors, closed.
+	var c := f + HALL_HIGH
+	_in(g, "godown", 78, 96, c, top, 2.2, 14)
+	_in(g, "godown", 78, 78.46, 2, c, 2.2, 14)
+	_in(g, "godown", 95.54, 96, 2, c, 2.2, 14)
+	_in(g, "godown", 78.46, 95.54, 2, c, 13.54, 14)
+	_in(g, "godown floor", 78.46, 95.54, 2, f, 2.2, 13.54)
+	_in(g, "godown floor", 85.4, 88.6, 2, f, 0, 2.2)
+	rooms.append({"name": "godown hall", "at": Vector3(87, f, HALF + 7)})
 	_in(g, "water tank", 88, 91, top, top + 2.2, 7.6, 10)
 	_in(g, "tin cover", 88, 91, top + 2.1, top + 2.2, 10, 12.4)
 	_in(g, "side board", 87.95, 88, top, top + 2.1, 10, 12.4)

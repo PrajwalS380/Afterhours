@@ -44,6 +44,13 @@ var cold := 0.0                              ## 0…1 shoulders up, arms close (
 var hands_up := 0.0                          ## 0…1, open hands beside the head
 var hush := 0.0                              ## 0…1, the right hand's first finger on the lips
 var wave := 0.0                              ## 0…1, one hand up beside the head, to and fro
+var fight := 0.0                             ## 0…1, stands to fight: one foot before the other, fists before the chin
+var guard := 0.0                             ## 0…1, the arms are up before the face
+var twist := 0.0                             ## rad, hips and shoulders turn a blow: + brings the right one forward
+var dip := 0.0                               ## −1…1, the upper body slips aside: + to the own right
+var lie := 0.0                               ## 0…1, falls and lies. Whoever sets it takes about 0.9 s for it
+var fall_way := Vector3.BACK                 ## in the world: where to
+var from_eyes := false                       ## the lens stands where this head is: chest, hands and feet stay, the head isn't in the way
 var close_up := false                        ## before it enters the tree: a lens comes near this face
 var phone := 0.0                             ## 0…1, a handset at the ear (KvCall), in the right hand
 var come := 0.0                              ## 0…1, a hand in front that beckons
@@ -75,6 +82,7 @@ var _hips_v := 0.0
 var _hips_xz := Vector3.ZERO
 var _swing := 0.0
 var _lean := Vector2.ZERO
+var _snap := Vector2.ZERO                    ## the head, just after a blow
 var _last_vel := Vector3.ZERO
 var _t := 0.0
 var _run := 0.0
@@ -170,6 +178,13 @@ func put_on(dye: Color) -> void:
 	add_child(coat)
 
 
+## A blow from somewhere: the chest gives way that way and comes back by itself. `way` in the world.
+func jolt(way: Vector3) -> void:
+	var v := Basis(Vector3.UP, steps.yaw).inverse() * way
+	_lean += Vector2(v.z, v.x).limit_length(3.5) * 0.16
+	_snap += Vector2(v.z, -v.x).limit_length(3.6) * 0.17
+
+
 ## Stands here at once.
 func place(at: Vector3, facing: float) -> void:
 	steps.reset(at, facing)
@@ -181,13 +196,23 @@ func place(at: Vector3, facing: float) -> void:
 
 ## One tick: where the body is (on the ground), which way it faces (forward = sin, cos) and how fast it goes.
 func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
+	steps.stance = fight * (1.0 - lie)
+	if lie > 0.0:                                       # the knees go first
+		crouch = smoothstep(0.0, 0.30, lie) * (1.0 - 0.86 * smoothstep(0.42, 1.0, lie))
+		_lean *= exp(-6.0 * dt)
+		velocity = Vector3.ZERO
 	steps.step(dt, at, facing, velocity)
 	_t += dt
+	_snap *= exp(-9.0 * dt)
 	if _ticked != Engine.get_process_frames():          # one clock for all bodies
 		_ticked = Engine.get_process_frames()
 		_clock = fmod(_clock + (0.0 if still else dt), 3600.0)
 		RenderingServer.global_shader_parameter_set("kv_clock", _clock)
 	global_transform = Transform3D(Basis(Vector3.UP, facing), at)
+	if lie > 0.0:
+		var down := pow(clampf(inverse_lerp(0.10, 0.80, lie), 0.0, 1.0), 2.2) - 0.05 * sin(PI * clampf(inverse_lerp(0.80, 1.0, lie), 0.0, 1.0))
+		var over := Vector3.UP.cross((fall_way * Vector3(1, 0, 1)).normalized())
+		global_transform = Transform3D(Basis(over, down * 1.53), at + Vector3.UP * 0.11 * down) * Transform3D(Basis(Vector3.UP, facing), Vector3.ZERO)
 	_signs(dt)
 	_hips(dt)
 	_mind(dt)
@@ -197,6 +222,7 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		var up := _turn[p] if p >= 0 else Basis.IDENTITY
 		skeleton.set_bone_pose_rotation(i, (up.inverse() * _turn[i]).get_rotation_quaternion())
 	skeleton.set_bone_pose_position(0, _at[0])
+	skeleton.set_bone_pose_scale(_id["head"], Vector3.ONE * (0.01 if from_eyes else 1.0))
 	if _kurta:
 		var legs := PackedVector3Array()
 		for b in ["upperleg01_L", "lowerleg01_L", "foot_L", "upperleg01_R", "lowerleg01_R", "foot_R"]:
@@ -258,7 +284,7 @@ func _hips(dt: float) -> void:
 	var want := centre.limit_length(0.12) * idle + left * (sway + 0.030 * shift * idle)
 	_hips_xz = _hips_xz.lerp(want, 1.0 - exp(-(5.0 + 9.0 * (1.0 - idle)) * dt))
 	# height: as tall as this gait stands, but never higher than the planted legs reach
-	var tall := _ground_under() + hip_height - 0.003 - 0.022 * walk - 0.060 * _run - 0.36 * crouch * hip_height
+	var tall := _ground_under() + hip_height - 0.003 - 0.022 * walk - 0.060 * _run - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip)
 	tall += (-0.026 * cos(TAU * 2.0 * (s.phase - s.down * 0.5)) * _run) if s.moving else 0.0
 	tall = lerpf(tall, _ground_under() + 0.42 * hip_height, smoothstep(0.0, 1.0, kneel))
 	tall = lerpf(tall, _ground_under() + 0.135, smoothstep(0.0, 1.0, sit))
@@ -273,6 +299,9 @@ func _hips(dt: float) -> void:
 			lead = minf(lead, lerpf(maxf(tall, _hips_y), _reach_to(f, later), smoothstep(0.0, 0.42, f.t)))
 		if f.planted:
 			stretch = minf(stretch, _reach(f, 0.9995))
+	if fight > 0.3:                           # a step into a blow is long and quick: the knees bend, they don't reach the ground
+		lead = maxf(lead, tall - 0.11)
+		stretch = maxf(stretch, tall - 0.11)
 	var k := 300.0 + 90.0 * s.speed
 	_hips_v += ((lead - _hips_y) * k - _hips_v * 2.0 * sqrt(k)) * minf(dt, 0.02)
 	_hips_v = clampf(_hips_v, -1.2 - 0.9 * s.speed, 1.3 + 2.0 * _run)
@@ -352,7 +381,7 @@ func _pose() -> void:
 	var breath := sin(_t * (1.5 + 2.2 * _run))
 	# Shivering comes in waves, stops for a moment when somebody pulls himself together, and is smaller while walking.
 	_shiver = smoothstep(0.45, 0.9, cold) * smoothstep(-0.35, 0.5, sin(_t * 0.9) + 0.6 * sin(_t * 2.3)) * (1.0 - 0.6 * walk)
-	var hips := Basis(Vector3.UP, -0.10 * _swing * (1.0 + 0.6 * _run)) * Basis(Vector3.BACK, 0.045 * mid * walk + 0.035 * shift) \
+	var hips := Basis(Vector3.UP, -0.10 * _swing * (1.0 + 0.6 * _run) + 0.55 * twist - 0.22 * fight) * Basis(Vector3.BACK, 0.045 * mid * walk + 0.035 * shift) \
 		* Basis(Vector3.RIGHT, _lean.x * 0.45 + 0.42 * crouch + 0.40 * kneel - 0.30 * sit)
 	_turn[0] = hips
 	var hip_mid := (_rest[_id["upperleg01_L"]] + _rest[_id["upperleg01_R"]]) * 0.5
@@ -363,13 +392,13 @@ func _pose() -> void:
 		here = here.lerp(Vector3(0, 0, -0.05), off_ground)
 	_at[0] = Vector3(here.x, _hips_y - s.pos.y, here.z) + hips * (_rest[0] - hip_mid)
 	# the back: takes the hips' turn back and turns the shoulders the other way
-	var chest := Basis(Vector3.UP, 0.11 * _swing * (1.0 + 0.9 * _run)) * Basis(Vector3.BACK, -0.020 * mid * walk - 0.025 * shift - _lean.y * 0.5) \
-		* Basis(Vector3.RIGHT, 0.045 + _lean.x + 0.30 * crouch + 0.92 * kneel + 0.22 * sit + (0.20 + 0.03 * sin(_t * 1.35)) * asleep + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
+	var chest := Basis(Vector3.UP, 0.11 * _swing * (1.0 + 0.9 * _run) + 1.05 * twist - 0.30 * fight) * Basis(Vector3.BACK, 0.50 * dip -0.020 * mid * walk - 0.025 * shift - _lean.y * 0.5) \
+		* Basis(Vector3.RIGHT, 0.045 + 0.10 * fight + 0.10 * guard + _lean.x + 0.30 * crouch + 0.92 * kneel + 0.22 * sit + (0.20 + 0.03 * sin(_t * 1.35)) * asleep + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
 	var bones := ["spine05", "spine04", "spine03", "spine02", "spine01"]
 	for i in bones.size():
 		_put(bones[i], hips.slerp(chest, (i + 1) / 5.0))
 	# the head: level, looking where it wants
-	var look := Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, -_look.y + 0.03 + _lean.x * 0.15 + 0.55 * weep + 0.35 * kneel + 0.78 * asleep) * Basis(Vector3.BACK, 0.22 * asleep)
+	var look := Basis(Vector3.BACK, _snap.y + 0.25 * dip) * Basis(Vector3.RIGHT, _snap.x) * Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, 0.10 * fight + 0.16 * guard -_look.y + 0.03 + _lean.x * 0.15 + 0.55 * weep + 0.35 * kneel + 0.78 * asleep) * Basis(Vector3.BACK, 0.22 * asleep)
 	for i in 3:
 		_put("neck0%d" % (i + 1), chest.slerp(look, 0.2 + 0.2 * i))
 	_put("head", look)
@@ -497,17 +526,31 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		f = _by_way_of(f, two[1], body * Vector3.BACK, k)
 		thumb = thumb.lerp(body * Vector3(side * 0.05, 0.7, -0.7), k)      # the fingers close round it
 		hand = f.slerp(body * Vector3(-side * 0.16, 0.70, 0.70).normalized(), k)
+	if lie > 0.0:                                                         # they fall open
+		var k := smoothstep(0.25, 0.9, lie)
+		a = a.slerp(body * (Vector3(0.80, -0.55, 0.10) if i == 0 else Vector3(-0.90, 0.25, 0.05)).normalized(), k)
+		f = f.slerp(body * (Vector3(0.45, -0.85, 0.25) if i == 0 else Vector3(-0.35, 0.90, 0.20)).normalized(), k)
+	if fight > 0.0 and lie <= 0.0:                                         # fists before the chin, elbows at the ribs
+		var k := smoothstep(0.0, 1.0, fight)
+		var bob := Vector3(0.0, 0.010 * sin(_t * 5.2 + i), 0.008 * sin(_t * 3.7 + i * 2.0))
+		var face := bone_local("head")
+		var wrist := face + bob + Vector3(side * lerpf(0.125, 0.075, guard), lerpf(-0.13, -0.005, guard), (0.31 if i == 0 else 0.22) - 0.07 * guard)
+		var two := _two_bones(_at[_id["upperarm01" + e]], wrist, (_rest[_id["lowerarm01" + e]] - _rest[_id["upperarm01" + e]]).length(),
+			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), Vector3(side * 0.35, -1.0, 0.0))
+		a = a.slerp(two[0], k).normalized()
+		f = _by_way_of(f, two[1], body * Vector3.BACK, k)
+		thumb = thumb.lerp(Vector3(-side * 0.55, 0.35, -1.0), k)      # knuckles up and out, the palms look at each other
 	var goal := reach[i]
 	var much := reach_k[i]
 	if much > 0.0 and goal != Vector3.INF:
 		var k := smoothstep(0.0, 1.0, much)
 		var wrist := global_transform.affine_inverse() * goal
 		var two := _two_bones(_at[_id["upperarm01" + e]], wrist, (_rest[_id["lowerarm01" + e]] - _rest[_id["upperarm01" + e]]).length(),
-			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), Vector3(side * 0.9, 0.1, -0.5))
+			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), Vector3(side * 0.9, 0.1, -0.5).lerp(Vector3(side * 0.75, -0.6, -0.2), fight))
 		a = a.slerp(two[0], k).normalized()
 		f = f.slerp(two[1], k).normalized()
 		thumb = thumb.lerp(Vector3(-side, 0.0, 0.25), k)
-		hand = f.slerp(Vector3(-side * 0.15, -0.35 - 0.3 * grip, 1.0).normalized(), k * (1.0 - weep))
+		hand = f.slerp(Vector3(-side * 0.15, -0.35 - 0.3 * grip, 1.0).normalized(), k * (1.0 - weep) * (1.0 - fight))
 	_aim_arm(e, a, f, thumb, hand if hand != Vector3.ZERO else f)
 
 
@@ -567,6 +610,8 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand
 	var along := (_rest[_id["finger3-1" + e]] - rw).normalized()
 	var across := (rt - along * rt.dot(along)).normalized()
 	var s := 1.0 if e == "_L" else -1.0
+	var fist := smoothstep(0.0, 0.6, fight * (1.0 - lie))
+	var palm := along.rotated(across, -s * PI / 2.0)
 	for f in range(1, 6):
 		var b := hand
 		if f > 1:                          # the resting hand of the model is spread: bring the fingers together
@@ -583,8 +628,18 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand
 			if phone > 0.0 and f > 1 and s * _rest[_id["shoulder01_L"]].x * _right() > 0.0:
 				c = lerpf(c, 0.62, smoothstep(0.0, 1.0, phone))
 			if reach_k[0 if e == "_L" else 1] > 0.0 and f > 1:
-				c = lerpf(c, lerpf(0.06, 1.25, grip), reach_k[0 if e == "_L" else 1])
+				c = lerpf(c, lerpf(0.06, 1.25, grip), reach_k[0 if e == "_L" else 1] * (1.0 - fist))
 			b = b * Basis(across, -s * c)
+			if fist > 0.0:                    # a real fist: four fingers rolled in side by side, the thumb across them
+				var bone := _rest[_id["finger%d-%d%s" % [f, mini(j + 1, 3), e]]] - _rest[_id["finger%d-%d%s" % [f, mini(j, 2), e]]]
+				var to: Vector3
+				if f == 1:
+					to = [along * 0.85 + palm * 0.60 + across * 0.05, along * 0.45 + palm * 0.45 - across * 0.75, along * 0.05 - across + palm * 0.05][j - 1]
+				else:
+					to = along.rotated(across, -s * ([1.40, 3.05, 4.10][j - 1] + 0.04 * (f - 2)))
+				var shut := hand * Basis(Quaternion(bone.normalized(), to.normalized()))
+				_put("finger%d-%d%s" % [f, j, e], b.slerp(shut, fist))
+				continue
 			_put("finger%d-%d%s" % [f, j, e], b)
 
 

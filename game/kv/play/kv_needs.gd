@@ -20,6 +20,8 @@ const EFFORT := 1.8                      ## moving warms, but only up to EFFORT_
 const EFFORT_TO := 70.0
 const SHAKE_AT := 25.0
 
+var harsh := 1.0                         ## × what the air takes: a survival night bites faster than an ordinary one
+var cosy := 1.0                          ## × what fire and dry walls give back
 var warmth := 100.0
 var wet := 0.0
 ## What the clothes you found keep out, each 0…1. A bought look changes nothing here.
@@ -38,16 +40,17 @@ func step(dt: float, air: Dictionary, place := {}, effort := 0.0) -> void:
 	var fire := _share(place, "fire")
 	var rain := _share(air, "rain") * (1.0 - roof)
 	var wind := clampf(_number(air, "wind", 0.0), 0.0, 40.0) * (1.0 - walls) * (1.0 - _share(coat, "wind"))
-	wet = clampf(wet + (SOAK * rain * (1.0 - _share(coat, "rain")) - (0.0 if rain > 0.02 else DRY_ALONE + DRY_FIRE * fire)) * m, 0.0, 100.0)
+	wet = clampf(wet + (SOAK * rain * (1.0 - _share(coat, "rain")) - (0.0 if rain > 0.02 else (DRY_ALONE + DRY_FIRE * fire) * cosy)) * m, 0.0, 100.0)
 	var feels := _number(air, "temperature", COMFORT) - 0.7 * wind - 4.0 * rain * wet / 100.0 + 6.0 * walls
 	var loss := maxf(COMFORT - feels, 0.0) * LOSS * (1.0 - 0.8 * _share(coat, "warm") * (1.0 - 0.6 * wet / 100.0))
 	loss *= 1.0 + smoothstep(WET_DOUBLE_AT - 5.0, WET_DOUBLE_AT + 5.0, wet)
+	loss *= harsh
 	var gain := FIRE * fire + PERSON * _share(place, "person")
 	if warmth < EFFORT_TO:
 		gain += EFFORT * clampf(effort, 0.0, 1.0)
 	if loss < 0.01 and gain < 0.01:
-		gain = 1.0                            # a dry, mild place: slowly good again
-	warmth = clampf(warmth + (gain - loss) * m, 0.0, 100.0)
+		gain = 1.0                             # a dry, mild place: slowly good again
+	warmth = clampf(warmth + (gain * cosy - loss) * m, 0.0, 100.0)
 	_tell()
 
 

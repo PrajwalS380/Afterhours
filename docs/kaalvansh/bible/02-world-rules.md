@@ -1,5 +1,7 @@
 # 2. The rules of the world
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 A mystery is only fair if the world obeys rules. These are fixed. No level, event or suit may break them.
 
 ## The ten laws of time

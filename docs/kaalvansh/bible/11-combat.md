@@ -1,5 +1,7 @@
 # 11. Fighting
 
+> **More in chapter 59**, which stands above this one: how a shot, a hit and a fist feel, to the thousandth of a second.
+
 ## What makes our fights different
 | | Usual shooter | Kaalvansh |
 |---|---|---|

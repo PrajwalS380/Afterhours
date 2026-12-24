@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Kaalvansh test room</title>
+<meta name="claude:search" content="A page of game test runs. Each run has a video of the real game screen with the tester's finger touches drawn on it, the problems found, and whether each one is fixed. Dark, teal and lamp-yellow look, like the rainy lane of the game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Mukta:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d3b3d;--deep:#072325;--ink:#f3ead6;--soft:#b9cbc4;--lamp:#f6b344;--bad:#ff8a70;--ok:#9fe0b0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Mukta,"Noto Sans",sans-serif;overflow-x:clip}
+header,main,footer{max-width:1100px;margin:auto;padding:0 16px}
+header{padding-block:22px 14px}
+h1{font:400 clamp(32px,8vw,50px)/1.05 "Rozha One",Georgia,serif;margin:0}
+header p{margin:6px 0 0;color:var(--soft);max-width:60ch}
+.stage{background:var(--deep)}
+.stage>div{max-width:1100px;margin:auto}
+video{display:block;width:100%;aspect-ratio:1066/520;background:#000}
+.now{padding:12px 16px 18px}
+h2{font:400 25px/1.15 "Rozha One",Georgia,serif;margin:0}
+.now p{margin:4px 0 0;color:var(--soft)}
+.sum{display:flex;flex-wrap:wrap;gap:6px 26px;margin:22px 0 6px;font-weight:600}
+.sum b{font:400 34px/1 "Rozha One",Georgia,serif;margin-inline-end:7px;color:var(--lamp)}
+ul{list-style:none;margin:0;padding:0}
+#finds li{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:0 12px;padding:13px 0;border-top:1px solid #ffffff24}
+#finds .st{font-weight:600}
+.st.fixed{color:var(--ok)}.st.open{color:var(--bad)}
+#finds strong{display:block;font-weight:600}
+#finds span+div,#finds p{margin:0;color:var(--soft)}
+button{font:inherit;color:inherit;background:none;border:0;text-align:start;cursor:pointer}
+button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.jump{color:var(--lamp);padding:8px 0;min-height:44px}
+h3{font:400 23px/1.2 "Rozha One",Georgia,serif;margin:34px 0 6px}
+#runs button{display:block;width:100%;min-height:56px;padding:12px 14px;margin-bottom:6px;background:#0a2e30;border-radius:6px}
+#runs button[aria-current=true]{background:var(--lamp);color:#1d1503}
+#runs small{display:block;font-size:15px;opacity:.85}
+footer{padding-block:26px 40px;color:var(--soft)}
+</style></head><body>
+<header><h1>Kaalvansh test room</h1>
+<p>Real play of the real game. The yellow dots are the tester's fingers. The videos have no sound.</p></header>
+<div class="stage"><div><video id="film" controls playsinline muted preload="metadata"></video>
+<div class="now"><h2 id="title">Loading…</h2><p id="about"></p></div></div></div>
+<main><div class="sum" id="sum"></div><ul id="finds"></ul>
+<h3>All test runs</h3><ul id="runs"></ul>
+<h3>Still to test</h3><ul id="next"></ul></main>
+<footer>This page is updated after each run. It isn't live.</footer>
+<script>
+{
+const $=i=>document.getElementById(i),el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
+const film=$('film');let runs=[];
+const show=(r,play)=>{
+  film.src=r.film;film.poster=r.poster||'';
+  $('title').textContent=r.title;$('about').textContent=r.when+' · '+r.version;
+  const f=r.finds.filter(x=>x.state==='fixed').length;
+  $('sum').replaceChildren(...[[r.finds.length,'problems found'],[f,'fixed'],[r.finds.length-f,'still open']].map(([n,w])=>{const s=el('span');s.append(el('b','',n),w);return s}));
+  $('finds').replaceChildren(...r.finds.map(x=>{const li=el('li'),d=el('div');d.append(el('strong','',x.what),el('p','',x.did));
+    if(x.at!=null){const b=el('button','jump','Show in the video');b.onclick=()=>{film.currentTime=x.at;film.play().catch(()=>{});film.scrollIntoView({block:'start'})};d.append(b)}
+    li.append(el('span','st '+x.state,x.state==='fixed'?'Fixed':'Open'),d);return li}));
+  [...$('runs').querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-current',runs[i]===r));
+  if(play){film.play().catch(()=>{});scrollTo(0,0)}
+};
+fetch('runs.json').then(r=>r.json()).then(d=>{
+  runs=d.runs;
+  $('runs').replaceChildren(...runs.map(r=>{const li=el('li'),b=el('button','',r.title);b.append(el('small','',r.when+' · '+r.finds.length+' problems found'));b.onclick=()=>show(r,true);li.append(b);return li}));
+  $('next').replaceChildren(...d.next.map(t=>el('li','',t)));
+  show(runs[0]);
+}).catch(()=>{$('title').textContent='The list of runs could not be loaded. Open the page again.'});
+}
+</script></body></html>

@@ -1,5 +1,7 @@
 # 12. Quiet, noise, the Stopped and fear
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 ## Noise in numbers (at 1 m)
 | Sound | dB | Sound | dB |
 |---|---|---|---|

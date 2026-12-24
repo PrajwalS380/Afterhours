@@ -1,5 +1,7 @@
 # 8. Staying alive: weather, body, clothes, food
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 **Rule of design:** survival creates decisions, not chores. The body speaks through breath, hands, voice and steps. There are no five bars on the screen. One small symbol appears only when something is about to matter.
 
 ## The body

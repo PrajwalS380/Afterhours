@@ -1,0 +1,699 @@
+class_name KvSurviveNight
+extends Node3D
+## One level of Kaalvansh, from the first breath to the last door (chapter 58). KvSurvive has the rules, this puts them
+## into the lane: weather, clothes, cold, other people, fists, the hall. No texts and no pictures: what matters is seen,
+## heard and felt.
+
+const WAKE := Vector3(66.8, 0, 5.4)       ## the burnt house: you fell from the roof beside it
+static var GATES: Array = KvLanePeople.GATES + [[78, 96, -1, 87.0], [0, 9, -1, 6.6]]
+const LYING_S := 3.4
+const START_M := [Vector2(4, 0.8), Vector2(14, -0.8), Vector2(22, 0.7), Vector2(27, -0.8), Vector2(34.6, 0.8), Vector2(41, -0.7), Vector2(46, 3.0), Vector2(50, 0.8), Vector2(74, -0.8), Vector2(81, 0.8), Vector2(92, -0.8), Vector2(99, 0.7)]
+## phase → rain 0…1, wind m/s, °C, sight m, how harsh, flood m
+const SKY := {
+	"search": [0.50, 2.0, 12.0, 95.0, 3.2, 0.0], "first": [0.72, 6.0, 8.0, 70.0, 5.5, 2.8], "second": [0.88, 9.0, 6.0, 50.0, 6.5, 3.0],
+	"still": [0.88, 0.0, 6.0, 60.0, 0.0, 3.0], "storm": [1.0, 15.0, 3.0, 28.0, 9.0, 3.2], "closed": [1.0, 15.0, 3.0, 28.0, 0.0, 3.2]}
+const SAVE := "user://kv_survive.cfg"
+
+static var level := 0                    ## 0 = where you stopped
+static var tries := 0
+static var opening_wanted := false       ## the run over the roofs before it: once, when you come from the first screen
+
+signal over(up: bool)
+
+var lane := KvLane.new()
+var far := KvFar.new()
+var rain := KvRain.new()
+var wet := KvWet.new()
+var fog := KvFog.new()
+var flood := KvFlood.new()
+var walker := KvWalker.new()
+var sound := KvSound.new()
+var steps := KvStepSound.new()
+var patter := KvRainSound.new()
+var folk := KvFolk.new()                 ## nobody lives here tonight; the step sounds want one
+var layer := CanvasLayer.new()
+var feel := KvFeel.new()
+var rules := KvSurvive.new()
+var shelters := KvShelters.new()
+var clothes := KvClothes.new()
+var hall := KvLastHall.new()
+var fists := KvFists.new()
+var opening: KvOpening
+var others := {}                         ## id → KvSurvivor
+var air := {"temperature": 12.0, "wind": 2.0, "rain": 0.5}
+var wear := ""
+var speed := 1.0                         ## for tests
+var seed_ := 1
+var _air: Environment
+var _now := [0.5, 2.0, 12.0, 95.0, 1.6, 0.0]
+var _wet := 1.0
+var _awake := -1.0                       ## s since waking. < LYING_S: still on the ground
+var _bolt_in := 20.0
+var _thunder := AudioStreamPlayer.new()
+var _thunder_in := INF
+var _wind := AudioStreamPlayer.new()
+var _down_s := 0.0
+var _end := 0.0
+var _up := false
+var _lift := ""
+var _foe := ""                          ## whom your eyes stay on
+var _foe_s := 0.0
+var _turns := {}                         ## whom → [who goes for them, since when]
+var _hand_s := 0.0                       ## s the hands are busy with a coat
+
+
+func _ready() -> void:
+	name = "Survive"
+	if level == 0:
+		var c := ConfigFile.new()
+		level = int(c.get_value("night", "level", 1)) if c.load(SAVE) == OK else 1
+	seed_ = randi() if seed_ == 1 else seed_
+	rules.begin(level, seed_, KvShelters.houses())
+	_world()
+	rules.add("me")
+	var n := int(KvSurvive.of_level(level).people) - 1
+	if level == 1:
+		n -= mini(2 * maxi(tries - 2, 0), 6)      # help for those who need it, never said
+	for i in n:
+		_somebody(i)
+	rules.wave.connect(_wave)
+	rules.went_down.connect(_went_down)
+	rules.went_out.connect(_went_out)
+	rules.came_in.connect(func(who: String, _n: int) -> void:
+		if who == "me":
+			Haptics.buzz(120, 0.9))
+	shelters.broke.connect(func(id: String) -> void:
+		if KvShelters.at(walker.body.global_position) == id:
+			rules.hurt("me", 8.0)
+			feel.hit(Vector2(0, -1)))
+	if opening_wanted and level == 1:
+		opening_wanted = false
+		opening = KvOpening.new()
+		opening.night = self
+		opening.layer = layer
+		opening.back = WAKE
+		opening.tile = func(_at: Vector3) -> void: feel.sound("thud", 2.0)
+		add_child(opening)
+		opening.over.connect(_lie_down)
+		_others_go(false)                    # nobody takes a coat while you're still on the roof
+		opening.begin()
+	else:
+		_lie_down()
+
+
+func _world() -> void:
+	add_child(_sky())
+	lane.dressed = true
+	add_child(lane)
+	add_child(far)
+	rain.level = [KvRain.Level.LOW, KvRain.Level.MIDDLE, KvRain.Level.HIGH][clampi(Graphics.tier, 0, 2)]
+	rain.setup(lane.plan)
+	add_child(rain)
+	wet.setup(lane.plan, rain.lamps)
+	wet.film = 0.85
+	wet.running = 0.7
+	wet.filled = 0.45
+	add_child(wet)
+	wet.over(lane)
+	fog.setup(rain.lamps, _air, far)
+	add_child(fog)
+	lane.dress.rain(0.75)
+	flood.setup(lane.plan, wet, far, lane)
+	add_child(flood)
+	add_child(folk)
+	walker.position = WAKE
+	add_child(walker)
+	walker.ways = KvWays.of(lane.plan)
+	walker.look.put_on(Color(0, 0, 0, 0))     # you have nothing
+	walker.air = air
+	walker.needs.coat = KvClothes.KEEPS[""]
+	walker.needs.wet = 90.0
+	walker.needs.warmth = 78.0
+	walker.sheltered = func(p: Dictionary) -> Dictionary:
+		if rules.people.me.state == "in":
+			return {"roof": 1.0, "walls": 1.0, "fire": 1.0}
+		return shelters.around(walker.body.global_position, p)
+	walker.options = _options
+	walker.screen.hand.done.connect(_done)
+	walker.screen.flicked.connect(_flick)
+	walker.screen.flick_over.connect(func() -> void: fists.guard = false)
+	add_child(sound)
+	steps.wet = wet
+	steps.walker = walker
+	steps.folk = folk
+	steps.lane = lane
+	steps.sound = sound
+	add_child(steps)
+	patter.lane = lane
+	patter.sound = sound
+	patter.walker = walker
+	add_child(patter)
+	shelters.setup(lane.plan, rules)
+	add_child(shelters)
+	clothes.plan = lane.plan
+	clothes.seed_ = seed_
+	clothes.people = int(KvSurvive.of_level(level).people)
+	add_child(clothes)
+	hall.plan = lane.plan
+	hall.rules = rules
+	add_child(hall)
+	var hole := OmniLight3D.new()            # the roof is gone where you fell in: a little night comes through
+	hole.position = Vector3(WAKE.x, lane.plan.level(WAKE.x, WAKE.z) + 4.4, WAKE.z - 0.6)
+	hole.light_color = Color(0.56, 0.70, 1.0)
+	hole.light_energy = 1.1
+	hole.omni_range = 7.5
+	hole.shadow_enabled = false
+	add_child(hole)
+	layer.layer = 2
+	add_child(layer)
+	layer.add_child(feel)
+	fists.owner = "me"
+	fists.look = walker.look
+	fists.others = _targets
+	fists.landed.connect(_hit.bind("me"))
+	fists.swung.connect(func(_h: bool) -> void: feel.sound("whoosh", -8.0))
+	_thunder.bus = KvSound.WORLD
+	_thunder.stream = KvEdge.make_thunder()
+	add_child(_thunder)
+	_wind.bus = KvSound.WORLD
+	_wind.stream = make_wind()
+	_wind.volume_db = -60.0
+	add_child(_wind)
+	_wind.play()
+	EventBus.back_requested.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
+
+
+func _exit_tree() -> void:
+	KvBody.still = false
+
+
+func _somebody(i: int) -> void:
+	var s := KvSurvivor.new()
+	s.id = "p%d" % i
+	s.who = KvSurvivor.BODIES[i % KvSurvivor.BODIES.size()]
+	s.night = self
+	s.ways = walker.ways
+	add_child(s)
+	others[s.id] = s
+	rules.add(s.id, "", true)
+	var m: Vector2 = START_M[(i * 5 + absi(seed_)) % START_M.size()] + Vector2(1.3, 0.0) * float(i / START_M.size())
+	s.begin(i, seed_, KvShelters.world(m, lane.plan) + Vector3(0, 0.05, 0))
+	s.fists = KvFists.new()
+	s.fists.owner = s.id
+	s.fists.look = s.look
+	s.fists.others = _targets
+	s.fists.landed.connect(_hit.bind(s.id))
+	steps.listen(s.id, s.look, s.limbs)
+
+
+# ---------------------------------------------------------------- asked by the others
+
+func still() -> bool:
+	return rules.phase == "still" or opening != null and opening.still()
+
+
+## [[id, position, wears]] of all who stand.
+func everybody() -> Array:
+	var out := [["me", walker.body.global_position, wear]] if rules.people.me.state == "up" else []
+	for id: String in others:
+		if rules.people[id].state == "up":
+			out.append([id, others[id].at(), others[id].wear])
+	return out
+
+
+func _targets() -> Array:
+	return everybody()
+
+
+func where(id: String) -> Vector3:
+	return walker.body.global_position if id == "me" else others[id].at()
+
+
+func inside(shelter: String, but: String) -> int:
+	return others.values().filter(func(o: KvSurvivor) -> bool: return o.id != but and o.want == "shelter" and o.goal == shelter).size() + (1 if KvShelters.at(walker.body.global_position) == shelter else 0)
+
+
+## A free spot in there, for somebody.
+func place_in(shelter: String, who: String) -> Vector2:
+	var at: Vector2 = KvShelters.of(shelter)[5]
+	var i := inside(shelter, who)
+	return at + Vector2(0.55 * (i % 3 - 1), 0.5 * (i / 3) * signf(at.y))
+
+
+func gave_up(who: String) -> bool:
+	return others.has(who) and others[who].hands > 0.0
+
+
+func take_coat(from: String, _by: String) -> String:
+	var got := ""
+	if from == "me":
+		got = wear
+		_wear("")
+	else:
+		var o: KvSurvivor = others[from]
+		got = o.wear
+		o.wear = ""
+		o.look.put_on(Color(0, 0, 0, 0))
+		o.hands = 0.0
+		o.want = ""
+	return got
+
+
+# ---------------------------------------------------------------- your hands
+
+func _wear(kind: String) -> void:
+	wear = kind
+	walker.needs.coat = KvClothes.KEEPS[kind]
+	walker.look.put_on(KvClothes.DYE.get(kind, Color(0, 0, 0, 0)))
+
+
+func _options() -> Array:
+	var p: KvSurvive.Person = rules.people.me
+	if _awake < LYING_S or p.state != "up" or _hand_s > 0.0:
+		return []
+	var out := clothes.options(wear)
+	var me := walker.body.global_position
+	for id: String in others:
+		var o: KvSurvivor = others[id]
+		var q: KvSurvive.Person = rules.people[id]
+		var gap := o.at().distance_to(me)
+		if gap > 2.6 or q.state in ["out", "in"]:
+			continue
+		var chest := o.at() + Vector3.UP
+		if (q.state == "down" or o.hands > 0.0) and KvClothes.better(o.wear, wear):
+			out.append({"id": "strip/" + id, "at": chest, "verb": "coat", "reach": 1.9, "hold": 0.8, "first": 2})
+		elif q.state == "up" and o.hands <= 0.0 and not still():      # nobody can be hurt while time stands
+			out.append({"id": "hit/" + id, "at": chest, "verb": "fight", "reach": 2.3, "hold": 0.34, "tap": true, "flick": true, "first": 2 if o.foe == "me" and o.angry_s > 0.0 else 0})
+	return out
+
+
+func _done(o: Dictionary) -> void:
+	var id := str(o.id)
+	if id.begins_with("coat/"):
+		_wear(clothes.take(o.piece, "me"))
+		_hand_s = 0.7
+		feel.sound("whoosh", -4.0)
+		Haptics.buzz(40, 0.5)
+	elif id.begins_with("strip/"):
+		_wear(take_coat(id.get_slice("/", 1), "me"))
+		_hand_s = 0.7
+		feel.sound("whoosh", -4.0)
+	elif id.begins_with("hit/"):
+		walker.glance(o.at, 0.15)
+		_foe = id.get_slice("/", 1)
+		_foe_s = 4.0
+		fists.blow(not o.get("quick", false))
+
+
+func fists_of(who: String) -> KvFists:
+	return fists if who == "me" else others[who].fists
+
+
+func head_of(who: String) -> Vector3:
+	var look: KvBody = walker.look if who == "me" else others[who].look
+	return look.bone_at("head") + Vector3(0, 0.05, 0) if look.visible else where(who) + Vector3(0, 1.56, 0)      # nobody moves the head of one you can't see
+
+
+## May this one go for that one now? In the first nights nobody is beaten by two at once.
+func my_turn(who: String, whom: String) -> bool:
+	var t: Array = _turns.get(whom, ["", -9.0])
+	if t[0] != who and rules.t - float(t[1]) < 2.5 and (level <= 5 or whom != "me") and rules.people[t[0]].state == "up" and where(t[0]).distance_to(where(whom)) < 3.0:
+		return false
+	_turns[whom] = [who, rules.t]
+	return true
+
+
+## Eyes on the other, the feet of a blow, slipping aside.
+func _fights(dt: float) -> void:
+	var me: KvSurvive.Person = rules.people.me
+	_foe_s -= dt
+	if _foe != "" and (_foe_s <= 0.0 or me.state != "up" or rules.people[_foe].state != "up" or where(_foe).distance_to(where("me")) > 4.2 or walker.body.horizontal_speed() > 4.6):
+		_foe = ""
+	var my := others.duplicate()
+	my["me"] = null
+	for id: String in my:
+		var who := _foe if id == "me" else str(others[id].foe_near)
+		var up: bool = rules.people[id].state == "up" and not still()
+		var f := fists_of(id)
+		if not up:
+			who = ""
+			if not f._now.is_empty():
+				f.stop()
+		var seen := head_of(who) if who != "" and rules.people[who].state == "up" else Vector3.INF
+		var body: PlayerBody = walker.body if id == "me" else others[id].body
+		if id == "me":
+			walker.rival = seen
+		else:
+			others[id].rival = seen
+			others[id].foe_near = ""             # said again each tick while it's true
+			if who == "":
+				others[id].nudge = Vector2.ZERO
+		if not up:
+			continue
+		var facing: float = walker.facing if id == "me" else others[id].facing
+		f.step(dt, body.global_position, facing, seen)
+		var go := f.step_in(body.global_position, seen) if seen.is_finite() and not f._done else Vector3.ZERO
+		if f.slip_s > 0.10:
+			go = Vector3(-cos(facing), 0, sin(facing)) * f._side * 3.6
+		if go != Vector3.ZERO:
+			body.velocity = Vector3(go.x, body.velocity.y, go.z)
+
+
+func _flick(way: Vector2) -> void:
+	if absf(way.x) > absf(way.y):
+		# right in the picture is right of the one who looks that way
+		var turned := wrapf(walker.facing - PI - walker.eye.yaw, -PI, PI)
+		if fists.slip(signf(way.x) * (1.0 if absf(turned) < PI / 2 else -1.0)):
+			feel.sound("whoosh", -8.0)
+	elif way.y > 0.0:
+		fists.guard = true
+
+
+## A blow arrived.
+func _hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String) -> void:
+	if still():
+		return
+	var f := fists_of(who)
+	if f.slip_s > 0.0:                       # the air
+		fists_of(by).miss()
+		if who == "me" or by == "me":
+			feel.sound("whoosh", 0.0)
+			Haptics.buzz(20, 0.3)
+		return
+	if f.guard:
+		hurt *= KvFists.GUARDED
+		way *= 0.45
+	elif heavy:
+		f.stop()
+	if by == "me":
+		_foe = who
+		_foe_s = 4.0
+	elif who == "me" and _foe == "":
+		_foe = by
+		_foe_s = 4.0
+	elif who == "me":
+		_foe_s = 4.0
+	rules.hurt(who, hurt)
+	for id: String in others:                 # whoever is near looks
+		if id != who and id != by and others[id].at().distance_to(where(who)) < 10.0:
+			others[id].gaze = head_of(who)
+			others[id].gaze_s = 2.5
+	feel.sound("thud", -clampf(where(who).distance_to(walker.eye.global_position) * 1.6 - 4.0, 0.0, 30.0))
+	if who == "me":
+		walker.body.velocity += way
+		walker.look.jolt(way)
+		var side := Basis(Vector3.UP, -walker.eye.yaw) * -way
+		walker.eye.knock(Vector2(-side.x, -side.z), 1.0 if heavy else 0.6)
+		feel.hit(Vector2(side.x, side.z), hurt / 22.0)
+	else:
+		var o: KvSurvivor = others[who]
+		o.body.velocity += way
+		o.look.jolt(way)
+		o.hit_by(by)
+		if by == "me":
+			Haptics.buzz(60 if heavy else 30, 0.9)
+			walker.eye.knock(Vector2(0.4 if fists._hand == 0 else -0.4, -0.5), 0.8 if heavy else 0.35)
+
+
+func _went_down(who: String) -> void:
+	if others.has(who):
+		others[who].fists.stop()
+
+
+func _went_out(who: String) -> void:
+	var look: KvBody = walker.look if who == "me" else others[who].look
+	var v: Vector3 = (walker.body if who == "me" else others[who].body).velocity
+	look.fall_way = Vector3(signf(v.x) if absf(v.x) > 0.2 else 1.0, 0, 0)      # along the lane: there is room
+	if who == "me":
+		walker.fallen = true
+	if who == "me":
+		_finish(false)
+	elif others.has(who) and others[who].wear != "":      # what they wore stays there
+		clothes.put(others[who].wear, others[who].at() + Vector3(0, 0.35, 0))
+		others[who].wear = ""
+
+
+# ---------------------------------------------------------------- the night
+
+func _wave(what: String) -> void:
+	match what:
+		"first", "second": _bolt_in = 0.4
+		"still":
+			fists.stop()
+			sound.tick()
+			Haptics.buzz(40, 1.0)
+			far.lightning(Vector3(1, 0, -0.35), 0.5, Settings.reduced_motion())
+		"storm":
+			sound.tick()
+			sound.hush = 0.0
+			sound.land()
+			_bolt_in = 0.2
+		"closed":
+			if rules.people.me.state == "in":
+				_finish(rules.goes_up("me"))
+	if what != "bell" and what != "call":
+		var s := still()
+		KvBody.still = s
+		for o: KvSurvivor in others.values():
+			o.process_mode = Node.PROCESS_MODE_DISABLED if s else Node.PROCESS_MODE_INHERIT
+
+
+func _physics_process(dt: float) -> void:
+	dt *= speed
+	if _awake < 0.0:
+		return
+	_awake += dt
+	var me: KvSurvive.Person = rules.people.me
+	me.warmth = walker.needs.warmth
+	rules.step(dt)
+	_fights(dt)
+	_hand_s = maxf(_hand_s - dt, 0.0)
+	if rules.phase == "storm" and me.state == "up" and hall.inside(walker.body.global_position):
+		if not rules.may_enter("me"):
+			_bot_gives_way()
+		rules.enter("me")
+	if flood.level > 0.0 and me.state == "up":
+		var deep := flood.deep(walker.body.global_position)
+		if deep > 0.05:
+			walker.needs.into_water(deep / 1.4)
+
+
+## A bot leaves its place to somebody real, except in the last minute.
+func _bot_gives_way() -> void:
+	if rules.left() < 60.0:
+		return
+	for o: KvSurvivor in others.values():
+		if rules.people[o.id].state == "in":
+			rules.give_back(o.id)
+			o._go("away", null, Vector2(87.0 + randf_range(-4, 4), 0.5))
+			return
+
+
+func _process(dt: float) -> void:
+	var goal: Array = SKY[rules.phase]
+	for i in 6:
+		_now[i] = lerpf(_now[i], goal[i], 1.0 - exp(-dt * speed / (0.4 if rules.phase in ["still", "storm"] else 5.0)))
+	air.rain = _now[0]
+	air.wind = _now[1]
+	air.temperature = _now[2]
+	walker.needs.harsh = _now[4] if rules.people.me.state == "up" and _awake > LYING_S else 0.0
+	walker.needs.cosy = 2.2
+	for o: KvSurvivor in others.values():
+		o.needs.harsh = _now[4]
+		o.needs.cosy = 2.2
+	var place := walker.surroundings()
+	sound.roof = place.roof
+	sound.walls = place.walls
+	sound.rain = _now[0]
+	if opening != null and opening.is_on():
+		KvBody.still = opening.still()
+	if still():
+		sound.hush = minf(sound.hush + dt / 0.12, 1.0)
+	if absf(sound.rain - _wet) > 0.02:
+		_wet = move_toward(_wet, sound.rain, dt * 0.2)
+		lane.dress.rain(0.75 * _wet)
+	var w := {"rain": _now[0], "wind": _now[1], "wind_dir": 75.0, "fog": _now[3], "quiet_minute": still()}
+	wet.weather(w)
+	fog.weather(w)
+	rain.weather(w)
+	flood.weather({"wind": _now[1], "flood": _now[5]})
+	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.5 + 0.45 * _now[1])
+	KvBody.rain = 0.9 * _now[0]
+	_wind.volume_db = lerpf(-44.0, -7.0, clampf(_now[1] / 15.0, 0.0, 1.0)) - 60.0 * sound.hush - 9.0 * float(place.walls)
+	_wind.pitch_scale = 0.8 + 0.03 * _now[1]
+	shelters.look_from(walker.eye.global_position)
+	var eye := walker.eye.global_position
+	var feet := others.values().filter(func(o: KvSurvivor) -> bool: return o.look.visible).map(func(o: KvSurvivor) -> Vector3: return o.at())
+	feet.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(eye) < b.distance_squared_to(eye))
+	wet.people([walker.body.global_position] + feet.slice(0, 5))
+	_lightning(dt)
+	_feel(dt)
+
+
+func _lightning(dt: float) -> void:
+	if still() or rules.phase == "search" and _awake < 20.0:
+		return
+	_bolt_in -= dt * speed
+	_thunder_in -= dt * speed
+	if _bolt_in <= 0.0:
+		var bad := rules.rage()
+		_bolt_in = randf_range(5.0, 11.0) if bad >= 1.0 else randf_range(16.0, 34.0)
+		far.lightning(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), randf_range(0.6, 2.2), Settings.reduced_motion())
+		_thunder_in = randf_range(0.25, 1.6)
+		_thunder.volume_db = lerpf(-14.0, 0.0, bad)
+	if _thunder_in <= 0.0:
+		_thunder_in = INF
+		_thunder.pitch_scale = randf_range(0.8, 1.1)
+		_thunder.play()
+
+
+func _feel(dt: float) -> void:
+	var p: KvSurvive.Person = rules.people.me
+	feel.cold = move_toward(feel.cold, smoothstep(55.0, 0.0, walker.needs.warmth) if p.state == "up" else 0.0, dt * 0.4)
+	feel.life = p.life / 100.0 if p.state != "in" else 1.0
+	if _awake >= 0.0 and _awake < LYING_S + 1.2:
+		_wake_up(dt)
+	if _end > 0.0:
+		_ending(dt)
+
+
+# ---------------------------------------------------------------- waking, and the two ends
+
+func _others_go(yes: bool) -> void:
+	for o: KvSurvivor in others.values():
+		o.process_mode = Node.PROCESS_MODE_INHERIT if yes else Node.PROCESS_MODE_DISABLED
+		o.visible = yes
+
+
+func _lie_down() -> void:
+	_others_go(true)
+	var at := WAKE
+	at.y = lane.plan.level(at.x, at.z) + 0.05
+	walker.place(at, 0.15)
+	feel.lids = 1.0
+	walker.screen.enabled = false
+	walker.rest = true
+	walker.hold_eye = true
+	walker.unseen = true
+	walker.eye.top_level = true
+	_awake = 0.0
+
+
+## The eyes open twice. Then you get up: from the wet stones to your own height, without a cut.
+func _wake_up(_dt: float) -> void:
+	var t := _awake
+	feel.lids = 1.0 - smoothstep(0.5, 1.0, t) * 0.45 + smoothstep(1.1, 1.4, t) * 0.40 - smoothstep(1.5, 2.3, t) * 0.95
+	feel.lids = clampf(feel.lids, 0.0, 1.0)
+	var k := smoothstep(1.7, LYING_S, t)
+	var me := walker.body.global_position
+	var low := me + Vector3(0.0, 0.16, -0.25)
+	var high := me + Vector3(0.0, 1.62, 0.0)
+	walker.eye.global_position = low.lerp(high, k) + Vector3(0.05 * sin(t * 2.1), 0.03 * sin(PI * k) * sin(t * 6.0), 0)
+	walker.eye.rotation = Vector3(lerpf(0.55, -0.05, k), walker.eye.yaw, lerpf(1.15, 0.0, k))
+	if t >= LYING_S and walker.hold_eye:
+		feel.lids = 0.0
+		walker.hold_eye = false
+		walker.unseen = false
+		walker.rest = false
+		walker.screen.enabled = true
+
+
+func _finish(up: bool) -> void:
+	if _end > 0.0:
+		return
+	_up = up
+	_end = 0.001
+	walker.screen.let_go()
+	walker.screen.enabled = false
+	if up:
+		tries = 0
+		var c := ConfigFile.new()
+		c.set_value("night", "level", mini(level + 1, 720))
+		c.save(SAVE)
+	else:
+		tries += 1
+	over.emit(up)
+
+
+const GATE_SHUT_S := 4.2                 ## s: then the picture goes to the fire
+
+## In: the doors close, you sit down at the fire with the others, and the storm stays outside. Out: your eyes close.
+## Then the next night, without a menu.
+func _ending(dt: float) -> void:
+	_end += dt
+	if _up:
+		var fire := hall.fire_at()
+		if not walker.hold_eye and _end > 1.0:
+			walker.hold_eye = true
+			walker.eye.top_level = true
+			walker.eye.fov = 62.0
+		if _end > GATE_SHUT_S and not walker.rest:
+			_sit_down(fire)
+		if walker.hold_eye and _end <= GATE_SHUT_S:      # the gate, from inside: the last of the rain
+			var k := smoothstep(1.0, GATE_SHUT_S, _end)
+			walker.eye.global_position = fire + Vector3(1.5 - 0.5 * k, 1.15, -1.6 - 0.9 * k)
+			walker.eye.look_at(Vector3(fire.x, fire.y + 1.35, KvLanePlan.HALF + 2.0))
+		elif walker.hold_eye:                            # your face at the fire, then all who are left
+			var k := smoothstep(GATE_SHUT_S + 1.6, 11.2, _end)
+			var me := walker.body.global_position
+			var from := Vector3(-0.62, 0, 0.78).rotated(Vector3.UP, 0.18 * k)
+			walker.eye.global_position = me + from * lerpf(1.75, 5.4, k) + Vector3.UP * lerpf(0.86, 1.75, k)
+			walker.eye.look_at((me + Vector3.UP * 0.74).lerp(fire + Vector3.UP * 0.6, k * 0.75))
+		feel.lids = smoothstep(11.0, 12.4, _end)
+	else:
+		feel.lids = smoothstep(0.3, 2.6, _end)
+	if _end > (12.8 if _up else 3.4) and _end < 900.0:
+		_end = 1000.0
+		if _up:
+			level = mini(level + 1, 720)
+		again()
+
+
+## Everybody who got in, round the fire; you where the light falls on your face.
+func _sit_down(fire: Vector3) -> void:
+	walker.rest = true
+	walker.look.sit = 1.0
+	walker.place(Vector3(fire.x + 1.55, fire.y + 0.05, fire.z), PI / 2.0)
+	walker.look.sit = 1.0
+	var i := 0
+	for id: String in others:
+		if rules.people[id].state != "in":
+			continue
+		var a := PI / 2.0 + (0.72 + 0.62 * (i / 2)) * (1.0 if i % 2 == 0 else -1.0)
+		var o: KvSurvivor = others[id]
+		o.trail = []
+		o.next = 0
+		o.place(fire + Vector3(sin(a) * 1.75, 0.05, cos(a) * 1.75), a)
+		o.look.sit = 1.0
+		i += 1
+
+
+func again() -> void:
+	if is_inside_tree() and get_tree().current_scene == self:
+		get_tree().change_scene_to_file.call_deferred("res://game/kv/survive/kv_survive_night.tscn")
+
+
+func _sky() -> Node3D:
+	var all := Node3D.new()
+	var we := WorldEnvironment.new()
+	_air = KvNight.night_air()
+	we.environment = _air
+	all.add_child(we)
+	all.add_child(KvNight.night_moon())
+	return all
+
+
+## Wind between houses: slow, hollow, without a beginning.
+static func make_wind() -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	var a := [0.0, 0.0, 0.0]
+	var n := KvShelters.RATE * 6
+	return KvShelters._wav(n, func(i: int) -> float:
+		var s := i / float(KvShelters.RATE)
+		var gust := 0.55 + 0.45 * sin(TAU * s / 6.0) * sin(TAU * s / 3.0 + 1.0)
+		a[0] += (rng.randf_range(-1, 1) - a[0]) * 0.12
+		var f := 2.0 * sin(PI * (330.0 + 170.0 * gust) / KvShelters.RATE)
+		a[1] += f * a[2]
+		a[2] += f * (a[0] - a[1] - 0.18 * a[2])
+		return 0.9 * a[1] * gust * smoothstep(0.0, 0.1, s) * smoothstep(6.0, 5.9, s), true)

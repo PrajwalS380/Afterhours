@@ -1,5 +1,7 @@
 # 38. The backlog
 
+> **The order of work is now in chapter 62.** Stories about clues, cases, the case board or accusing somebody are closed.
+
 Every piece of work has a number, a sentence that says when it's done, a step, and a size (S under a day of agent work, M a few days, L weeks, XL is split before it starts).
 
 **255 pieces of work in 53 groups.**

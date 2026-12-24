@@ -3,7 +3,7 @@ extends Control
 ## first night begins. Four small signs open the other tests. One word each, nothing to read (D-1761).
 
 ## sign, word, scene, with the waking, height of the water
-const TESTS := [["door", "Play", "res://game/kv/play/kv_night.tscn", true, 0.0],
+const TESTS := [["door", "Play", "res://game/kv/survive/kv_survive_night.tscn", true, 0.0],
 	["talk", "Lane", "res://game/kv/play/kv_night.tscn", false, 0.0],
 	["ferry", "Flood", "res://game/kv/play/kv_night.tscn", false, 3.2],
 	["watch", "Speed", "res://game/kv/lab/speed.tscn", false, 0.0],
@@ -64,7 +64,9 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func start(i: int) -> void:
-	KvWake.wanted = TESTS[i][3]
+	KvSurviveNight.opening_wanted = i == 0
+	KvSurviveNight.level = 0
+	KvWake.wanted = TESTS[i][3] and i > 0
 	KvNight.water = TESTS[i][4]
 	get_tree().change_scene_to_file.call_deferred(TESTS[i][2])
 
