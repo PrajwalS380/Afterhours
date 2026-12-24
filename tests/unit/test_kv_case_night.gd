@@ -160,6 +160,11 @@ func test_a_whole_night() -> void:
 	n.moment._stop()
 	for i in 240:
 		await get_tree().physics_frame
+	assert_eq(n.home.state, "home", "at home, and the lamp burns (D-1777)")
+	assert_eq(c.judge.n, 0, "still the same night until you lie down")
+	n.home.sleep()
+	for i in 90:
+		await get_tree().physics_frame
 	assert_true(n.minute < 1.0 and n.walker.body.global_position.distance_to(KvNight.START) < 0.6 and n.walker.screen.enabled, "at home again")
 	assert_true(c.judge.n == 1 and c.book.state == "open" and c.book.clues.is_empty(), "another night")
 	n.free()

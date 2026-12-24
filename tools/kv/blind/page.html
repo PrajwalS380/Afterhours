@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Two pictures</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#111;color:#eee;font:16px/1.4 system-ui,sans-serif;height:100vh;height:100dvh;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#two{position:fixed;inset:0 0 34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px}
+#two button{border:0;padding:0;background:none;display:block;flex:0 1 auto;aspect-ratio:16/9;width:min(100%,calc((100dvh - 60px)/2*16/9));border-radius:10px;overflow:hidden;transition:opacity .2s,transform .2s;-webkit-tap-highlight-color:transparent}
+#two img{width:100%;height:100%;display:block;pointer-events:none}
+#two button.yes{transform:scale(1.02)} #two button.no{opacity:.15}
+@media (orientation:landscape){#two{flex-direction:row}#two button{width:calc(50% - 5px)}}
+#dots{position:fixed;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:9px}
+#dots i{width:8px;height:8px;border-radius:50%;background:#444} #dots i.on{background:#ddd}
+#hold{position:fixed;right:0;bottom:0;width:56px;height:56px;border:0;background:none}
+#hold::after{content:"";position:absolute;right:14px;bottom:14px;width:5px;height:5px;border-radius:50%;background:#333}
+#next{position:fixed;inset:0;display:none;place-items:center;background:#111;border:0;width:100%}
+#next svg{width:110px;height:110px}
+#told{position:fixed;inset:0;display:none;background:#111;overflow:auto;padding:22px 18px 40px}
+#told table{border-collapse:collapse;width:100%;margin:14px 0}#told td,#told th{padding:7px 6px;border-bottom:1px solid #2a2a2a;text-align:left}
+#told td+td,#told th+th{text-align:right;white-space:nowrap}
+#told button{font:inherit;color:#111;background:#ddd;border:0;border-radius:8px;padding:12px 18px;margin:6px 8px 0 0}
+</style></head><body>
+<div id="two"><button aria-label="Upper picture"><img alt=""></button><button aria-label="Lower picture"><img alt=""></button></div>
+<div id="dots"></div>
+<button id="next" aria-label="Next person"><svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></button>
+<button id="hold" aria-label="Result"></button>
+<div id="told"></div>
+<script>
+const D=/*DATA*/null, KEY="kv_blind_1", $=q=>document.querySelector(q);
+let people=[];try{people=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(people))}catch(e){}};
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const two=[...document.querySelectorAll("#two button")];
+let order,at,sides,said,busy;
+function show(){
+  sides=mix([0,1]);two.forEach((b,i)=>{b.className="";b.firstChild.src=D.pairs[order[at]].p[sides[i]]});
+  $("#dots").innerHTML=order.map((_,i)=>`<i class="${i<=at?"on":""}"></i>`).join("");busy=false}
+function begin(){order=mix(D.pairs.map((_,i)=>i));at=0;said=Array(D.pairs.length).fill(-1);$("#next").style.display="none";show()}
+two.forEach((b,i)=>b.onclick=()=>{
+  if(busy)return;busy=true;said[order[at]]=sides[i];b.className="yes";two[1-i].className="no";
+  setTimeout(()=>{at++;if(at<order.length)show();else{people.push(said);keep();$("#next").style.display="grid"}},420)});
+$("#next").onclick=begin;
+function sums(){return D.pairs.map((p,i)=>[p.t,people.filter(s=>s[i]===0).length,people.filter(s=>s[i]===1).length])}
+function text(){const n=people.length;return `Blind pictures: ${n} people\n`+sums().map(r=>`${r[0]}: new ${r[1]}, old ${r[2]}`).join("\n")+"\nNot built yet: "+D.none.join(", ")}
+function tell(){
+  const n=people.length,rows=sums(),t=$("#told");
+  t.innerHTML=`<h2>${n} ${n===1?"person":"people"}</h2><table><tr><th>Theme</th><th>New</th><th>Old</th><th></th></tr>`+
+    rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${n<10?"":r[1]/n>=D.need/10?"✓ won":"✕ lost"}</td></tr>`).join("")+
+    D.none.map(x=>`<tr><td>${x}</td><td colspan="3">not built yet</td></tr>`).join("")+
+    `</table><button id="copy">Copy</button><button id="back">Close</button><button id="wipe">Start over</button>`;
+  t.style.display="block";
+  $("#copy").onclick=async e=>{const b=e.target;let ok=false;try{await navigator.clipboard.writeText(text());ok=true}catch(_){
+    const a=document.createElement("textarea");a.value=text();t.append(a);a.select();ok=document.execCommand("copy");a.remove()}b.textContent=ok?"Copied":"Take a screenshot"};
+  $("#back").onclick=()=>t.style.display="none";
+  $("#wipe").onclick=e=>{if(e.target.dataset.sure){people=[];keep();t.style.display="none";begin()}else{e.target.dataset.sure=1;e.target.textContent="Really? All answers go"}}}
+let timer;const h=$("#hold");
+h.onpointerdown=()=>timer=setTimeout(tell,2000);h.onpointerup=h.onpointerleave=h.onpointercancel=()=>clearTimeout(timer);
+document.oncontextmenu=e=>e.preventDefault();
+begin();
+</script></body></html>

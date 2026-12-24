@@ -575,6 +575,9 @@ msgstr ""
 msgid "A foothold on the walls!"
 msgstr ""
 
+msgid "A good question. The wrong man."
+msgstr "अच्छा सवाल है। ग़लत आदमी।"
+
 msgid "A good question. The wrong person."
 msgstr "अच्छा सवाल है। ग़लत इंसान।"
 
@@ -928,6 +931,9 @@ msgstr ""
 
 msgid "Baba Kale"
 msgstr "बाबा काले"
+
+msgid "Baba's clocks are crying again."
+msgstr "बाबा की घड़ियाँ फिर रो रही हैं।"
 
 msgid "Back"
 msgstr ""
@@ -5271,7 +5277,7 @@ msgid "Skip the ride"
 msgstr ""
 
 msgid "Sleep"
-msgstr ""
+msgstr "सो जाओ"
 
 msgid "Slide until the peak locks, then hold."
 msgstr ""
@@ -5951,6 +5957,9 @@ msgstr "रात की ऑपरेटर: \"{who}? सवा तीन के
 msgid "The operator's slip from {day}: {who}, line 2, from 3:10 to 3:21"
 msgstr "ऑपरेटर की पर्ची, {day}: {who}, लाइन 2, 3:10 से 3:21 तक"
 
+msgid "The other half. It was his."
+msgstr "दूसरा आधा। ये उनका था।"
+
 msgid "The others are playing a rematch."
 msgstr ""
 
@@ -6059,8 +6068,14 @@ msgstr ""
 msgid "Theme: %s"
 msgstr ""
 
+msgid "Then ask the child I carried."
+msgstr "तो उस बच्चे से पूछो जिसे मैंने उठाया था।"
+
 msgid "There's nothing in that hand. Go home."
 msgstr "उस हाथ में कुछ नहीं है। घर जाओ।"
+
+msgid "These hands? That week?"
+msgstr "ये हाथ? उस हफ़्ते?"
 
 msgid "They can see you"
 msgstr ""
@@ -7210,6 +7225,9 @@ msgstr ""
 
 msgid "Your way out"
 msgstr ""
+
+msgid "Yours? One coin."
+msgstr "तुम्हारा? एक सिक्का।"
 
 msgid "Zoya, with a camera"
 msgstr ""

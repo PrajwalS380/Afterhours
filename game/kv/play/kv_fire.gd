@@ -108,7 +108,12 @@ func _tea() -> Dictionary:
 
 
 func _pours() -> bool:
-	return here and met and not drunk and _t > READY_S
+	return here and met and not drunk and _t > READY_S and not _hurt()
+
+
+## You named him, and it wasn't him: no anger, and no tea tonight.
+func _hurt() -> bool:
+	return night.folk.people.farid.memory.any(func(m: Dictionary) -> bool: return m.deed == "accused_wrongly" and m.who == KvCaseNight.ME)
 
 
 func drink() -> void:

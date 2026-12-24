@@ -9,6 +9,14 @@ signal answered(result: String)
 const HOLD_S := 1.2
 const YES_S := 1.3                           ## then the picture tells the rest
 
+## What the wrong one answers (chapter 44), in signs. An "x" before a sign crosses it out.
+const WRONG := {
+	"rukmini": ["dots", "look_away"],
+	"farid": ["bandage", "xdrink"],
+	"dsouza": ["cash", "home"],
+	"kale": ["clocks", "no"],
+}
+
 var book: KvCaseBook
 var who := ""
 var proofs: Array = []                       ## up to two clue ids
@@ -36,8 +44,10 @@ func silence() -> float:
 
 
 func _process(delta: float) -> void:
-	if result == "right":
+	if result != "":
 		_since += delta
+		queue_redraw()
+	if result == "right":
 		if _since >= YES_S:
 			_since = -INF
 			closed.emit()
@@ -179,20 +189,38 @@ func _draw_answer() -> void:
 			a = tr("Yes. It was me.")
 			b = KvTongue.say(str(book.truth.get("why", "")))
 		"wrong_person":
-			a = tr("A good question. The wrong person.")
+			a = {"rukmini": tr("Then ask the child I carried."), "farid": tr("These hands? That week?"), "dsouza": tr("Rent is due on Monday."),
+				"kale": tr("A good question. The wrong man.")}.get(who, tr("A good question. The wrong person."))
 			b = tr("The trail goes cold.") if book.state == "unsolved" else ""
 		"weak_proof":
 			a = tr("Is that all you have?")
 			b = tr("Someone moves the things you haven't found.")
-	var signs: Array = {"right": ["yes"] + KvPicture.of(str(book.truth.get("why", ""))).signs, "wrong_person": ["no"] + (["moon"] if book.state == "unsolved" else []), "weak_proof": ["paper", "paper"]}[result]
+	var signs: Array = {"right": ["yes"] + KvPicture.of(str(book.truth.get("why", ""))).signs, "wrong_person": WRONG.get(who, ["no"]), "weak_proof": ["paper", "paper"]}[result]
 	for k in signs.size():
 		var at := Vector2(size.x * .42 + (k - (signs.size() - 1) / 2.0) * _r(.20), size.y * .75)
 		var ink: Color = Color(.55, .85, .55) if signs[k] == "yes" else Color(.90, .35, .28) if signs[k] == "no" else KvScreen.INK
-		KvSigns.draw(self, signs[k], at, _r(.070), Color(ink, .35 if result == "weak_proof" else .95))
+		KvSigns.draw(self, signs[k].trim_prefix("x"), at, _r(.070), Color(ink, .35 if result == "weak_proof" else .95))
+		if signs[k].begins_with("x") and KvSigns.LINES.has(signs[k].substr(1)):
+			draw_line(at + Vector2(-1, 1) * _r(.075), at + Vector2(1, -1) * _r(.075), Color(.90, .35, .28), _r(.010), true)
+	if result != "right":
+		_draw_tries()
 	if not KvSay.words_on():
 		return
 	_words(Rect2(size.x * .1, size.y * .85, size.x * .8, _r(.06)), a, _r(.040), KvScreen.INK)
 	_words(Rect2(size.x * .1, size.y * .91, size.x * .8, _r(.08)), b, _r(.028), Color(KvScreen.INK, .7), HORIZONTAL_ALIGNMENT_CENTER, 3)
+
+
+## Three flames. One goes out while you look.
+func _draw_tries() -> void:
+	for k in 3:
+		var at := Vector2(size.x * .42 + (k - 1) * _r(.09), size.y * .60)
+		var burns := 1.0 if k < book.tries_left else 1.0 - smoothstep(0.4, 1.0, _since) if k == book.tries_left else 0.0
+		draw_circle(at, _r(.030), Color(KvScreen.GLOW, .14 * burns))
+		var flame := PackedVector2Array()
+		for i in 13:
+			var a := TAU * i / 12.0
+			flame.append(at + Vector2(sin(a) * _r(.011) * (1.0 - .35 * cos(a)), -cos(a) * _r(.020)))
+		draw_colored_polygon(flame, Color(KvScreen.INK, .10).lerp(Color(KvScreen.GLOW, .95), burns))
 
 
 func _words(r: Rect2, text: String, px: float, ink: Color, how := HORIZONTAL_ALIGNMENT_CENTER, lines := 1) -> void:

@@ -764,6 +764,10 @@ msgid "A foothold on the walls!"
 msgstr ""
 
 #: game/kv/case/kv_accuse.gd
+msgid "A good question. The wrong man."
+msgstr ""
+
+#: game/kv/case/kv_accuse.gd
 msgid "A good question. The wrong person."
 msgstr ""
 
@@ -1233,6 +1237,10 @@ msgstr ""
 
 #: game/kv/case/pieces.json
 msgid "Baba Kale"
+msgstr ""
+
+#: game/kv/play/kv_dev.gd
+msgid "Baba's clocks are crying again."
 msgstr ""
 
 #: game/hideout/hideout_room.gd game/scenes/dates/rooftop_date.gd game/ui/social/evidence_board_screen.gd
@@ -3895,7 +3903,7 @@ msgstr ""
 msgid "It ended in the courtyard."
 msgstr ""
 
-#: game/kv/play/kv_night.gd
+#: game/kv/play/kv_home.gd game/kv/play/kv_night.gd
 msgid "It moved one minute. … Sleep."
 msgstr ""
 
@@ -6375,7 +6383,7 @@ msgstr ""
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
 msgstr ""
 
-#: game/kv/people/kv_lane_people.gd
+#: game/kv/case/kv_accuse.gd game/kv/people/kv_lane_people.gd
 msgid "Rent is due on Monday."
 msgstr ""
 
@@ -7023,7 +7031,7 @@ msgstr ""
 msgid "Skip the ride"
 msgstr ""
 
-#: game/art/characters/emotes.gd
+#: game/art/characters/emotes.gd game/kv/face/kv_signs.gd
 msgid "Sleep"
 msgstr ""
 
@@ -7931,6 +7939,10 @@ msgstr ""
 msgid "The operator's slip from {day}: {who}, line 2, from 3:10 to 3:21"
 msgstr ""
 
+#: game/kv/play/kv_home.gd
+msgid "The other half. It was his."
+msgstr ""
+
 #: game/ui/social/afterparty_screen.gd
 msgid "The others are playing a rematch."
 msgstr ""
@@ -8075,8 +8087,16 @@ msgstr ""
 msgid "Theme: %s"
 msgstr ""
 
+#: game/kv/case/kv_accuse.gd
+msgid "Then ask the child I carried."
+msgstr ""
+
 #: game/kv/case/kv_case_night.gd
 msgid "There's nothing in that hand. Go home."
+msgstr ""
+
+#: game/kv/case/kv_accuse.gd
+msgid "These hands? That week?"
 msgstr ""
 
 #: game/tutorial/docks_night.gd
@@ -9609,6 +9629,10 @@ msgstr ""
 
 #: game/ui/social/prison_screen.gd
 msgid "Your way out"
+msgstr ""
+
+#: game/kv/play/kv_dev.gd
+msgid "Yours? One coin."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
