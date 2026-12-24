@@ -62,6 +62,11 @@ static func trace(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3,
 	return out
 
 
+## 1 a revolver, 2 a rifle, 0.35 one ball of a shotgun.
+static func weight(kind: String) -> float:
+	return 0.35 if KINDS[kind].has("pellets") else 2.0 if KINDS[kind].has("bolt") else 1.0
+
+
 static func hurts(kind: String, part: String, far: float) -> float:
 	var k: Dictionary = KINDS[kind]
 	return float(k[part]) * lerpf(1.0, k.least, clampf((far - k.full) / (k.far - k.full), 0.0, 1.0))
@@ -80,7 +85,7 @@ func fire(kind: String, muzzle: Vector3, way: Vector3, hit: Dictionary, eye: Vec
 	if hit.far > 4.0:
 		_streak(muzzle, hit.at)
 	_from = muzzle
-	_weight = 0.35 if KINDS[kind].has("pellets") else 2.0 if KINDS[kind].has("bolt") else 1.0
+	_weight = weight(kind)
 	if cover:
 		cover.shot(muzzle, muzzle.direction_to(hit.at) if muzzle.distance_to(hit.at) > 0.1 else way, hit, _weight)
 	elif hit.wall:
@@ -169,6 +174,12 @@ func _flash(at: Vector3, way: Vector3, loud := 1.0) -> void:
 	add_child(smoke)
 	smoke.global_position = at
 	smoke.emitting = true
+
+
+## Where a bullet ends that went through something first.
+func behind(hit: Dictionary, way: Vector3) -> void:
+	if cover and hit.wall:
+		cover.shot(hit.at - way * 0.05, way, hit, _weight * float(hit.left))
 
 
 ## A lead ball that went its own way.

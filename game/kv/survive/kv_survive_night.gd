@@ -35,6 +35,7 @@ var wet := KvWet.new()
 var fog := KvFog.new()
 var flood := KvFlood.new()
 var stopped := KvStopped.new()           ## who was outside when time stopped (K-34)
+var solid: KvSkins                       ## what the walls are made of, for bullets that go through (D-1840)
 var cover := KvCover.new()               ## what bullets leave in walls, boards, tin and panes (K-33)
 var mind := KvStoppedMind.new()          ## and what they do in the storm (D-1833)
 var storm := KvStorm.new()               ## the great storm (K-31)
@@ -512,6 +513,7 @@ func _world() -> void:
 	add_child(cover)
 	cover.rain(0.75)
 	guns.cover = cover
+	cover.panes.falls.connect(func(at: Transform3D, _s: Vector2, _w: Vector3) -> void: _clatters(at.origin))
 	stopped.setup(lane, rain)
 	stopped.sky(_air, _moon)
 	add_child(stopped)
@@ -954,33 +956,51 @@ func _shoot(who: String) -> void:
 		var o: KvSurvivor = others[who]
 		from -= Vector3.UP * 0.12
 		way = KvGuns.scatter((where(o.aims_at) + Vector3.UP * 1.18 - from).normalized(), o.off_by(), _dice)
-	var hit := KvGuns.trace(space, from, way, people, who, 200.0)
+	if solid == null:
+		solid = KvSkins.new(lane)
+	var weight := KvGuns.weight(g.kind)
+	var legs := KvThrough.trace(space, from, way, people, who, 200.0, weight, solid)
+	var hit: Dictionary = legs[0]
 	var mouth := g.muzzle()
 	guns.fire(g.kind, mouth if mouth.is_finite() else from + way * 0.55, way, hit, walker.eye.global_position if who != "me" else Vector3.INF)
 	if link:
 		link.fire(hit.at)                      # who is hit is said by the server
 	var on := {}                             ## whom it hit: [hurt, way, the best of the hits]
-	var all := [[way, hit]]
+	var all := legs.map(func(h: Dictionary) -> Array: return [way, h])
+	for h: Dictionary in legs.slice(1):
+		guns.behind(h, way)
 	for i in int(g.numbers().get("pellets", 1)) - 1:
 		var w := KvGuns.scatter(way, g.numbers().choke, _dice)
 		var h := KvGuns.trace(space, from, w, people, who, 60.0)
+		h.left = 1.0
 		all.append([w, h])
 		if i < 5:
 			guns.pellet(h)
 	for a: Array in all:
 		if a[1].who != "":
 			var o: Array = on.get(a[1].who, [0.0, a[0], a[1]])
-			o[0] += KvGuns.hurts(g.kind, a[1].part, a[1].far)
+			o[0] += KvGuns.hurts(g.kind, a[1].part, a[1].far) * float(a[1].left)
 			on[a[1].who] = o
 	fired.emit(who, g.kind, from, way, all.slice(0, 5).map(func(a: Array) -> Dictionary: return a[1]))
 	if link:
 		return
 	for id: String in on:
 		_shot(id, on[id][0], on[id][1], on[id][2], who)
+	var last: Dictionary = legs[-1]
 	mind.noise(where(who))
 	for o: KvSurvivor in others.values():
-		if o.id != who and o.id != hit.who and o.at().distance_to(where(who)) < KvGuns.HEARD:
+		if o.id != who and o.id not in [hit.who, last.who] and o.at().distance_to(where(who)) < KvGuns.HEARD:
 			o.hears_shot(where(who))
+
+
+## Something loud that isn't a shot, as a pane that comes down: whoever is near goes to see, or away from it.
+func _clatters(at: Vector3) -> void:
+	if link:
+		return
+	mind.noise(at)
+	for o: KvSurvivor in others.values():
+		if not o.real and o.at().distance_to(at) < 18.0 and o.foe == "":
+			o.hears_shot(at)
 
 
 ## Who can be hit by this one, and where they stood when the shot was fired.

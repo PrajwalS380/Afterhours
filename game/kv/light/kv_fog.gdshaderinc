@@ -18,11 +18,11 @@ void rime_on(inout vec3 c, inout float rough, float up, float shelter, float rel
 	if (rime < 0.005) {
 		return;
 	}
-	float lies = up * smoothstep(0.62, 0.85, rime * 0.75 + wide * 0.42 + n * 0.12 + (1.0 - relief) * 0.10 - trodden * 0.35);
-	float wall = (1.0 - up) * rime * 0.55 * smoothstep(0.50, 0.75, n * 0.5 + wide * 0.6);
-	float much = (lies * 0.94 + wall) * (1.0 - smoothstep(0.3, 0.8, shelter));
-	c = mix(c, vec3(0.60, 0.65, 0.70) * (0.86 + 0.28 * n), much);
-	rough = mix(rough, 0.85, much);
+	float rime_lies = up * smoothstep(0.62, 0.85, rime * 0.75 + wide * 0.42 + n * 0.12 + (1.0 - relief) * 0.10 - trodden * 0.35);
+	float rime_wall = (1.0 - up) * rime * 0.55 * smoothstep(0.50, 0.75, n * 0.5 + wide * 0.6);
+	float rime_k = (rime_lies * 0.94 + rime_wall) * (1.0 - smoothstep(0.3, 0.8, shelter));
+	c = mix(c, vec3(0.60, 0.65, 0.70) * (0.86 + 0.28 * n), rime_k);
+	rough = mix(rough, 0.85, rime_k);
 }
 
 vec4 fog_on(highp vec3 at, highp vec3 eye) {
