@@ -19,6 +19,7 @@ const KINDS := {
 const HEARD := 95.0                       ## m
 const MOST_HOLES := 40
 
+var _lit: Array[Dictionary] = []          ## flashes that still burn
 static var _shapes := {}
 static var _bank := {}
 
@@ -71,7 +72,7 @@ static func scatter(way: Vector3, degrees: float, rng: RandomNumberGenerator) ->
 
 ## Everything one sees and hears of it.
 func fire(kind: String, muzzle: Vector3, way: Vector3, hit: Dictionary, eye: Vector3) -> void:
-	_flash(muzzle, way)
+	_flash(muzzle, way, KINDS[kind].loud)
 	_say("shot", muzzle, 26.0, 6.0 + 2.0 * float(KINDS[kind].loud), KINDS[kind].pitch)
 	if hit.far > 4.0:
 		_streak(muzzle, hit.at)
@@ -120,11 +121,26 @@ func _say(what: String, at: Vector3, size: float, db: float, pitch := 1.0) -> vo
 	v.play()
 
 
-func _flash(at: Vector3, way: Vector3) -> void:
+## A flash is out after 0.05 s, but never before two pictures have shown it: a slow phone sees it too.
+func _process(dt: float) -> void:
+	for f: Dictionary in _lit.duplicate():
+		f.s += dt
+		f.seen += 1
+		if f.seen <= 2 or f.s < 0.05:
+			continue
+		f.flame.visible = false
+		f.light.light_energy = f.full * clampf(1.0 - (f.s - 0.05) / 0.09, 0.0, 1.0)
+		if f.light.light_energy <= 0.0:
+			f.flame.queue_free()
+			f.light.queue_free()
+			_lit.erase(f)
+
+
+func _flash(at: Vector3, way: Vector3, loud := 1.0) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.72, 0.38)
-	l.light_energy = 11.0
-	l.omni_range = 13.0
+	l.light_energy = 16.0 * loud
+	l.omni_range = 13.0 + 3.0 * loud
 	l.omni_attenuation = 1.4
 	l.shadow_enabled = false
 	add_child(l)
@@ -133,13 +149,9 @@ func _flash(at: Vector3, way: Vector3) -> void:
 	f.mesh = _flame()
 	f.material_override = _glow()
 	add_child(f)
-	f.global_transform = Transform3D(_along(way).rotated(way, randf() * TAU).scaled(Vector3.ONE * randf_range(0.85, 1.15)), at)
-	var t := create_tween()
-	t.tween_interval(0.045)
-	t.tween_callback(f.queue_free)
-	t.tween_property(l, "light_energy", 0.0, 0.07)
-	t.tween_callback(l.queue_free)
-	var smoke := _puff(9, 1.3, Color(0.62, 0.62, 0.60, 0.20), 0.09, 0.42)
+	f.global_transform = Transform3D(_along(way).rotated(way, randf() * TAU).scaled(Vector3.ONE * randf_range(1.2, 1.6) * loud), at)
+	_lit.append({"light": l, "flame": f, "full": l.light_energy, "s": 0.0, "seen": 0})
+	var smoke := _puff(int(9 * loud), 1.3, Color(0.62, 0.62, 0.60, 0.20), 0.09, 0.42)
 	smoke.direction = way
 	smoke.spread = 12.0
 	smoke.initial_velocity_min = 0.5
