@@ -197,7 +197,7 @@ func test_left_handed_and_notch() -> void:
 	assert_true(s.move.y > .9)
 	s.mirrored = false
 	SafeArea.override = {"left": 0.0, "top": 0.0, "right": 120.0, "bottom": 0.0}
-	assert_true(s.low_at().x + 720 * KvScreen.LOW_R <= 1600 - 120 + 60, "clear of the notch")
+	assert_true(s.low_at().x + s.rad("low") <= 1600 - 120 + 60, "clear of the notch")
 	SafeArea.override = {}
 	s.queue_free()
 
@@ -233,3 +233,68 @@ func test_a_tap_and_a_hold_on_the_same_thing() -> void:
 	h.press()
 	h.release(true)
 	assert_eq(got.size(), 2, "sliding off does nothing")
+
+
+## Every button can go anywhere and grow, and nothing ends up on something else (D-1837).
+func test_you_put_the_buttons_where_you_like_them() -> void:
+	var was: Variant = Settings.get_value("hud", "kv_places")
+	var s := _screen()
+	s.places.fresh()
+	s.arranging = true
+	var from := s.spot("jump")
+	var to := Vector2(s.size.x * 0.30, s.size.y * 0.75)
+	s.finger_down(0, from + Vector2(3, 2))
+	s.finger_move(0, to + Vector2(3, 2), Vector2.ZERO)
+	assert_true(s.spot("jump").distance_to(to) < 1.5, "it goes with the finger")
+	s.finger_down(1, to + Vector2(100, 0))                # the second finger: bigger
+	s.finger_move(1, to + Vector2(150, 0), Vector2.ZERO)
+	assert_true(s.places.big("jump") > 1.3, "%.2f" % s.places.big("jump"))
+	s.finger_up(1, to)
+	s.finger_up(0, to)
+	assert_true(s.spot("jump").distance_to(to) < 4.0)
+	# not on another one
+	s.finger_down(0, s.spot("eye"))
+	s.finger_move(0, s.spot("aim") + Vector2(4, 4), Vector2.ZERO)
+	s.finger_up(0, s.spot("aim"))
+	assert_true(s.places.where("eye").distance_to(KvButtons.OF.eye[0]) < 0.01, "back to where it was")
+	# never off the screen
+	s.finger_down(0, s.spot("eye"))
+	s.finger_move(0, Vector2(s.size.x + 300, -300), Vector2.ZERO)
+	s.finger_up(0, Vector2.ZERO)
+	assert_true(Rect2(Vector2.ZERO, s.size).encloses(Rect2(s.spot("eye") - Vector2.ONE * s.rad("eye"), Vector2.ONE * 2.0 * s.rad("eye"))))
+	s.arranging = false
+	# kept, and it works there
+	var next := _screen()
+	assert_true(next.spot("jump").distance_to(to) < 4.0, "the next night too")
+	var hops := [0]
+	next.jump_pressed.connect(func() -> void: hops[0] += 1)
+	next.finger_down(0, to)
+	next.finger_up(0, to)
+	next.finger_down(0, from)
+	next.finger_up(0, from)
+	assert_eq(hops[0], 1, "there, and no longer here")
+	# the signs above
+	next.arranging = true
+	next.finger_down(0, next.top_at(1))
+	next.finger_up(0, next.top_at(1))
+	assert_true(next.places.at.is_empty(), "as new")
+	next.finger_down(0, next.top_at(2))
+	next.finger_up(0, next.top_at(2))
+	assert_true(next.mirrored and next.spot("jump").x < next.size.x * 0.5, "for the left hand")
+	next.finger_down(0, next.top_at(2))
+	next.finger_up(0, next.top_at(2))
+	var ends := []
+	next.arranged.connect(func() -> void: ends.append("on"))
+	next.leaves.connect(func() -> void: ends.append("out"))
+	for k in [0, 3]:
+		next.finger_down(0, next.top_at(k))
+		next.finger_up(0, next.top_at(k))
+	assert_eq(ends, ["on", "out"])
+	next.arranging = false
+	Settings.set_value("hud", "kv_places", {"jump": ["x", 1, 2], "nothing": [1, 1, 1], "aim": [9.0, 0.5, 40.0]})
+	var p := KvButtons.saved()
+	assert_false(p.at.has("jump") or p.at.has("nothing"), "broken things are left out")
+	assert_eq([p.where("aim").x, p.big("aim")], [1.0, KvButtons.BIG])
+	Settings.set_value("hud", "kv_places", was)
+	for x: Node in [s, next]:
+		x.queue_free()

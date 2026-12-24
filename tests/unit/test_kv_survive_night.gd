@@ -408,3 +408,23 @@ func test_elbows() -> void:
 	await _s(1.0)
 	assert_true(a.at().distance_to(b.at()) > 0.40, "%.2f" % a.at().distance_to(b.at()))
 	await _end(n)
+
+
+## Back, or a call that comes in: a night alone waits, and goes on where it was (D-1837).
+func test_the_night_waits_for_you() -> void:
+	var n := _night()
+	await _s(3.8)
+	n._back()
+	assert_true(n.walker.screen.arranging and n.get_tree().paused)
+	var t := n.rules.t
+	await _s(0.5)
+	assert_near(n.rules.t, t, 0.001, "no clock runs")
+	n._back()
+	assert_false(n.walker.screen.arranging or n.get_tree().paused)
+	await _s(0.5)
+	assert_true(n.rules.t > t + 0.3, "on it goes")
+	n.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	assert_true(n.get_tree().paused, "the phone was put away")
+	n.walker.screen.arranged.emit()
+	assert_false(n.get_tree().paused)
+	await _end(n)

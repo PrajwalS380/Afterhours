@@ -96,6 +96,9 @@ var _hand_s := 0.0                       ## s the hands are busy with a coat
 
 ## What was made and never put into the picture (a server has no sky, a phone that still waits has no lane) goes too.
 func _notification(what: int) -> void:
+	# a call comes in, the phone is put away: a night alone waits until you go on
+	if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and not rules.people.is_empty() and (link == null or not link.on) and walker.screen.enabled and _end <= 0.0:
+		_wait_for_me(true)
 	if what != NOTIFICATION_PREDELETE:
 		return
 	for n: Variant in [lane, far, rain, wet, fog, flood, storm, stopped, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, guns, _thunder, _wind]:
@@ -596,12 +599,36 @@ func _world() -> void:
 	_wind.volume_db = -60.0
 	add_child(_wind)
 	_wind.play()
-	EventBus.back_requested.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
+	EventBus.back_requested.connect(_back)
+	walker.screen.process_mode = Node.PROCESS_MODE_ALWAYS
+	walker.screen.arranged.connect(_wait_for_me.bind(false))
+	walker.screen.leaves.connect(_leave)
 
 
 ## How many of the Stopped stand in the lane: twelve in the first night, all twenty from the fifth on.
 static func stopped_many(n: int) -> int:
 	return mini(10 + 2 * n, 20)
+
+
+## Android's own back: the night waits (a shared one can't), and every button can be moved. Once more: on it goes.
+func _back() -> void:
+	var s := walker.screen
+	if not s.arranging and (not s.enabled or _end > 0.0 or opening != null and opening.is_on()):
+		_leave()                                 # a film, or it's over: out
+	else:
+		_wait_for_me(not s.arranging)
+
+
+func _wait_for_me(on: bool) -> void:
+	walker.screen.arranging = on
+	if link == null or not link.on:
+		get_tree().paused = on
+
+
+func _leave() -> void:
+	walker.screen.arranging = false
+	get_tree().paused = false
+	get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn")
 
 
 func _exit_tree() -> void:
