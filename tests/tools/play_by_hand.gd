@@ -123,6 +123,13 @@ func _do(o: PackedStringArray) -> void:
 			var w2 := (get_tree().current_scene as KvSurviveNight).walker
 			w2.place(KvShelters.world(Vector2(float(o[1]), -float(o[2])), (get_tree().current_scene as KvSurviveNight).lane.plan) + Vector3(0, 0.05, 0), float(o[3]))
 			await _frames(3)
+		"crate":                                             # stands before crate <n>
+			var n3 := get_tree().current_scene as KvSurviveNight
+			var d3: Dictionary = n3.crates.all[int(o[1])]
+			n3.walker.place(d3.stand + Vector3(0, 0.05, 0), atan2(-(d3.at.x - d3.stand.x), -(d3.at.z - d3.stand.z)))
+			await _frames(3)
+		"arm":                                               # arm <me|p0…> <bamboo|bat|umbrella>
+			(get_tree().current_scene as KvSurviveNight).pick_up((get_tree().current_scene as KvSurviveNight).arms.put(o[2], Transform3D.IDENTITY), o[1])
 		"meet":                                              # one of the others stands before you
 			var n3 := get_tree().current_scene as KvSurviveNight
 			var o3: KvSurvivor = n3.others[o[1]]

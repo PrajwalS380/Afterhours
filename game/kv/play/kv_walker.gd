@@ -49,6 +49,8 @@ var _to := Vector3.INF                   ## what the head turns to by itself
 var _to_s := 0.0
 var _free_s := 0.0
 var _linger := 0.0
+var armed := false                       ## a gun in the hands: the chest turns with the eyes
+var posing := Callable()                 ## says where the hands go, just before the body moves (KvGun): gets feet and eyes
 var near_view := false                   ## somebody else says how near the picture is (KvOpening)
 
 
@@ -144,7 +146,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	var turn := screen.take_look() * LOOK * 720.0 / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+	var turn := screen.take_look() * LOOK * (eye.lens / 74.0 if eye.sights else 1.0) * 720.0 / maxf(get_viewport().get_visible_rect().size.y, 1.0)
 	_glance(dt, turn)
 	eye.yaw = wrapf(eye.yaw - turn.x, -PI, PI)
 	eye.pitch = clampf(eye.pitch - turn.y, -1.25, 1.1)
@@ -164,7 +166,7 @@ func _process(dt: float) -> void:
 	elif rival.is_finite():
 		facing = rotate_toward(facing, atan2(rival.x - at.x, rival.z - at.z), dt * 13.0)
 		_keep_in_view(dt, turn)
-	elif eye.first_person or eye.indoors or body.current_weapon() != null:
+	elif eye.first_person or eye.indoors or armed or body.current_weapon() != null:
 		facing = eye.yaw + PI
 	elif speed > 0.25:                       # people turn into the way they go
 		facing = rotate_toward(facing, atan2(v.x, v.z), dt * lerpf(5.0, 9.0, clampf(speed / 3.0, 0.0, 1.0)))
@@ -179,6 +181,8 @@ func _process(dt: float) -> void:
 	look.sit = move_toward(look.sit, 1.0 if rest else 0.0, dt * 1.6)
 	look.out_of_breath = 1.0 - body.pace.breath
 	limbs.update(body, look, at, dt)
+	if posing.is_valid():
+		posing.call(at, dt)
 	look.move(dt, at, facing, v)
 	_shown = at
 	# Looking down, the neck bends and the eyes come forward over the chest.

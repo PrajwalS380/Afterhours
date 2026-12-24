@@ -38,6 +38,9 @@ var shelters := KvShelters.new()
 var clothes := KvClothes.new()
 var hall := KvLastHall.new()
 var fists := KvFists.new()
+var arms := KvArms.new()
+var crates := KvCrates.new()
+var guns := KvGuns.new()
 var opening: KvOpening
 var others := {}                         ## id → KvSurvivor
 var air := {"temperature": 12.0, "wind": 2.0, "rain": 0.5}
@@ -59,6 +62,14 @@ var _lift := ""
 var _foe := ""                          ## whom your eyes stay on
 var _foe_s := 0.0
 var _turns := {}                         ## whom → [who goes for them, since when]
+var _look_in := Vector2.ZERO             ## yaw and pitch to see into a crate
+var _look_at := Vector3.ZERO
+var _look_in_s := 0.0
+var _dice := RandomNumberGenerator.new()
+var _point := ""                         ## who looks into your gun
+var _point_s := 0.0
+var _settle := 0.0                       ## rad of a kick that still comes back down
+var _working := false                    ## your hands are at a lid or a bandage
 var _hand_s := 0.0                       ## s the hands are busy with a coat
 
 
@@ -136,6 +147,14 @@ func _world() -> void:
 	walker.options = _options
 	walker.screen.hand.done.connect(_done)
 	walker.screen.flicked.connect(_flick)
+	walker.screen.fire_pressed.connect(_pull)
+	walker.screen.aim_pressed.connect(func() -> void:
+		if fists.gun:
+			fists.gun.aiming = not fists.gun.aiming)
+	walker.screen.load_pressed.connect(func() -> void:
+		if fists.gun:
+			fists.gun.reload())
+	walker.posing = _gun_in_hand
 	walker.screen.flick_over.connect(func() -> void: fists.guard = false)
 	add_child(sound)
 	steps.wet = wet
@@ -153,6 +172,19 @@ func _world() -> void:
 	clothes.plan = lane.plan
 	clothes.seed_ = seed_
 	clothes.people = int(KvSurvive.of_level(level).people)
+	arms.people = clothes.people
+	arms.seed_ = seed_
+	arms.plan = lane.plan
+	crates.plan = lane.plan
+	crates.people = clothes.people
+	crates.seed_ = seed_
+	crates.arms = arms
+	crates.clothes = clothes
+	crates.opened.connect(_heard)
+	add_child(guns)
+	KvGuns.warm()
+	add_child(crates)                        # before the sticks: those keep away from them
+	add_child(arms)
 	add_child(clothes)
 	hall.plan = lane.plan
 	hall.rules = rules
@@ -171,6 +203,7 @@ func _world() -> void:
 	fists.look = walker.look
 	fists.others = _targets
 	fists.landed.connect(_hit.bind("me"))
+	fists.broke.connect(_broke.bind("me"))
 	fists.swung.connect(func(_h: bool) -> void: feel.sound("whoosh", -8.0))
 	_thunder.bus = KvSound.WORLD
 	_thunder.stream = KvEdge.make_thunder()
@@ -203,6 +236,7 @@ func _somebody(i: int) -> void:
 	s.fists.look = s.look
 	s.fists.others = _targets
 	s.fists.landed.connect(_hit.bind(s.id))
+	s.fists.broke.connect(_broke.bind(s.id))
 	steps.listen(s.id, s.look, s.limbs)
 
 
@@ -272,18 +306,20 @@ func _options() -> Array:
 	if _awake < LYING_S or p.state != "up" or _hand_s > 0.0:
 		return []
 	var out := clothes.options(wear)
+	out.append_array(arms.options(fists.arm if fists.gun == null or not fists.gun.empty() else ""))
+	out.append_array(crates.options(p.life))
 	var me := walker.body.global_position
 	for id: String in others:
 		var o: KvSurvivor = others[id]
 		var q: KvSurvive.Person = rules.people[id]
 		var gap := o.at().distance_to(me)
-		if gap > 2.6 or q.state in ["out", "in"]:
+		if gap > 2.6 + fists.more() or q.state in ["out", "in"]:
 			continue
 		var chest := o.at() + Vector3.UP
 		if (q.state == "down" or o.hands > 0.0) and KvClothes.better(o.wear, wear):
 			out.append({"id": "strip/" + id, "at": chest, "verb": "coat", "reach": 1.9, "hold": 0.8, "first": 2})
 		elif q.state == "up" and o.hands <= 0.0 and not still():      # nobody can be hurt while time stands
-			out.append({"id": "hit/" + id, "at": chest, "verb": "fight", "reach": 2.3, "hold": 0.34, "tap": true, "flick": true, "first": 2 if o.foe == "me" and o.angry_s > 0.0 else 0})
+			out.append({"id": "hit/" + id, "at": chest, "verb": "fight" if fists.arm == "" or fists.gun != null else "stick" if KvArms.wooden(fists.arm) else "knife", "reach": 2.3 + fists.more(), "hold": 0.34, "tap": true, "flick": true, "first": 2 if o.foe == "me" and o.angry_s > 0.0 else 0})
 	return out
 
 
@@ -294,6 +330,19 @@ func _done(o: Dictionary) -> void:
 		_hand_s = 0.7
 		feel.sound("whoosh", -4.0)
 		Haptics.buzz(40, 0.5)
+	elif id.begins_with("arm/"):
+		pick_up(o.piece, "me")
+		_hand_s = 0.4
+		feel.sound("wood" if KvArms.wooden(fists.arm) else "whoosh", -12.0)
+		Haptics.buzz(40, 0.4)
+	elif id.begins_with("crate/"):
+		crates.open(o.piece, "me")
+		Haptics.buzz(90, 0.9)
+	elif id.begins_with("wrap/"):
+		if crates.bandage(o.piece):
+			rules.heal("me", KvCrates.HEALS)
+			feel.sound("whoosh", -10.0)
+			Haptics.buzz(40, 0.4)
 	elif id.begins_with("strip/"):
 		_wear(take_coat(id.get_slice("/", 1), "me"))
 		_hand_s = 0.7
@@ -303,6 +352,259 @@ func _done(o: Dictionary) -> void:
 		_foe = id.get_slice("/", 1)
 		_foe_s = 4.0
 		fists.blow(not o.get("quick", false))
+
+
+## Takes a thing up; what was in the hand before stays there.
+func pick_up(d: Dictionary, who: String) -> void:
+	var f := fists_of(who)
+	if f.gun != null and f.arm == d.kind:    # the same gun once more: only its rounds
+		f.gun.spare += int(d.rounds) + int(d.spare)
+		arms.take(d, who)
+		return
+	let_fall(who)
+	f.hold(arms.take(d, who))
+	if KvGuns.is_gun(f.arm):
+		f.gun = KvGun.of(f.arm, f.look, int(d.rounds), int(d.spare))
+		f.gun.shot.connect(_shoot.bind(who))
+		f.gun.clicked.connect(func() -> void: guns.click(where(who) + Vector3.UP * 1.3))
+		f.gun.did.connect(func(what: String) -> void: guns.hand_sound(what, where(who) + Vector3.UP * 1.2))
+
+
+func let_fall(who: String) -> void:
+	var f := fists_of(who)
+	if f.arm == "":
+		return
+	var at := where(who)
+	var d := arms.drop(f.arm, at + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4)), at.y)
+	if f.gun:
+		d.rounds = f.gun.rounds
+		d.spare = f.gun.spare
+	f.hold("")
+
+
+# ---------------------------------------------------------------- guns
+
+func _pull() -> void:
+	if fists.gun and rules.people.me.state == "up" and not still() and _awake >= LYING_S and fists._now.is_empty() and _hand_s <= 0.0:
+		fists.gun.pull()
+
+
+## Is there nothing solid between these two?
+func sees(who: String, whom: String) -> bool:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head_of(who), head_of(whom) - Vector3.UP * 0.25, 1)).is_empty()
+
+
+## A shot is worked out in the same moment: from your eyes to what the middle of the picture shows.
+func _shoot(who: String) -> void:
+	var g := fists_of(who).gun
+	var space := get_world_3d().direct_space_state
+	var people := everybody().map(func(o: Array) -> Array: return [o[0], o[1], head_of(o[0])])
+	var from := head_of(who)
+	var way: Vector3
+	if who == "me":
+		var eye := walker.eye.global_position
+		way = -walker.eye.global_basis.z
+		if g.ads > 0.6:
+			from = eye
+		else:                                # the picture is taken from behind you: what does it point at?
+			var start := eye + way * maxf((from - eye).dot(way), 0.0)
+			way = (KvGuns.trace(space, start, way, people, "me").at - from).normalized()
+		way = KvGuns.scatter(way, g.spread(walker.body.horizontal_speed(), walker.look.cold), _dice)
+		var k := g.numbers()
+		var up := deg_to_rad(float(k.kick)) * (1.0 - 0.35 * g.ads) * _dice.randf_range(0.85, 1.15)
+		walker.eye.pitch += up
+		walker.eye.yaw += deg_to_rad(float(k.aside)) * _dice.randf_range(-1.0, 1.0)
+		_settle += up * 0.7
+		Haptics.buzz(55, 1.0)
+	else:
+		var o: KvSurvivor = others[who]
+		from -= Vector3.UP * 0.12
+		way = KvGuns.scatter((where(o.aims_at) + Vector3.UP * 1.18 - from).normalized(), o.off_by(), _dice)
+	var hit := KvGuns.trace(space, from, way, people, who, 200.0)
+	var mouth := g.muzzle()
+	guns.fire(g.kind, mouth if mouth.is_finite() else from + way * 0.55, way, hit, walker.eye.global_position if who != "me" else Vector3.INF)
+	var on := {}                             ## whom it hit: [hurt, way, the best of the hits]
+	var all := [[way, hit]]
+	for i in int(g.numbers().get("pellets", 1)) - 1:
+		var w := KvGuns.scatter(way, g.numbers().choke, _dice)
+		var h := KvGuns.trace(space, from, w, people, who, 60.0)
+		all.append([w, h])
+		if i < 5:
+			guns.pellet(h)
+	for a: Array in all:
+		if a[1].who != "":
+			var o: Array = on.get(a[1].who, [0.0, a[0], a[1]])
+			o[0] += KvGuns.hurts(g.kind, a[1].part, a[1].far)
+			on[a[1].who] = o
+	for id: String in on:
+		_shot(id, on[id][0], on[id][1], on[id][2], who)
+	for o: KvSurvivor in others.values():
+		if o.id != who and o.id != hit.who and o.at().distance_to(where(who)) < KvGuns.HEARD:
+			o.hears_shot(where(who))
+
+
+## Whom does your gun point at, and for how long already?
+func _threaten(dt: float) -> void:
+	var g := fists.gun
+	var whom := ""
+	if g != null and g.up > 0.7 and not g.empty() and rules.people.me.state == "up" and not still():
+		var eye := walker.eye.global_position
+		var way := -walker.eye.global_basis.z
+		var best := 0.10                     # rad
+		for id: String in others:
+			var o: KvSurvivor = others[id]
+			var to := o.at() + Vector3.UP * 1.2 - eye
+			if rules.people[id].state == "up" and o.at().distance_to(where("me")) < 11.0 and way.angle_to(to) < best and sees("me", id):
+				best = way.angle_to(to)
+				whom = id
+	_point_s = _point_s + dt if whom == _point and whom != "" else 0.0
+	_point = whom
+	if whom != "":
+		others[whom].at_gunpoint("me", _point_s)
+		if others[whom].hands > 0.0:
+			others[whom].hands = maxf(others[whom].hands, 1.5)      # as long as it points
+
+
+## Nobody stands in anybody: who is too near gets shoved a little.
+func _elbows() -> void:
+	var all := everybody()
+	for i in all.size():
+		for j in range(i + 1, all.size()):
+			var d: Vector3 = (all[i][1] - all[j][1]) * Vector3(1, 0, 1)
+			var gap := d.length()
+			if gap > 0.58 or absf(all[i][1].y - all[j][1].y) > 1.0:
+				continue
+			var way := d / gap if gap > 0.01 else Vector3.RIGHT
+			var much := (0.58 - gap) * 7.0
+			for k: Array in [[all[i][0], way], [all[j][0], -way]]:
+				var b: PlayerBody = walker.body if k[0] == "me" else others[k[0]].body
+				if not b.is_climbing():
+					b.velocity += (k[1] as Vector3) * much * (0.35 if k[0] == "me" else 1.0)
+
+
+func _shot(who: String, hurt: float, way: Vector3, hit: Dictionary, by: String) -> void:
+	rules.hurt(who, hurt)
+	guns.cloth(hit.at, way)
+	var push := way * Vector3(1, 0, 1) * (1.6 if hit.part != "legs" else 0.5)
+	var body: PlayerBody = walker.body if who == "me" else others[who].body
+	body.velocity += push
+	(walker.look if who == "me" else others[who].look).jolt(push * 1.6)
+	fists_of(who).stop()
+	feel.sound("thud", -clampf(where(who).distance_to(walker.eye.global_position) * 1.2, 0.0, 26.0))
+	if who == "me":
+		var side := Basis(Vector3.UP, -walker.eye.yaw) * -way
+		walker.eye.knock(Vector2(-side.x, -side.z), 0.8)      # never more than a degree and a half: the aim stays yours
+		feel.hit(Vector2(side.x, side.z), hurt / 30.0)
+		Haptics.buzz(90, 1.0)
+	else:
+		others[who].hit_by(by)
+		if by == "me":
+			Haptics.buzz(35 if hit.part != "head" else 70, 1.0)
+
+
+## Just before your body moves: what the gun does and where the hands belong. Then the screen gets to know it.
+func _gun_in_hand(at: Vector3, dt: float) -> void:
+	var g := fists.gun
+	var up: bool = rules.people.me.state == "up" and _awake >= LYING_S
+	walker.armed = g != null and up
+	if g == null or not up:
+		walker.eye.sights = false
+		walker.screen.gun = {}
+		return
+	if not still():
+		g.step(dt, walker.needs.job_time())
+	if walker.screen.sprinting and walker.body.horizontal_speed() > 4.0:
+		g.aiming = false
+	walker.eye.sights = g.aiming and g.loading == ""
+	walker.eye.lens = g.numbers().lens
+	var back := _settle * (1.0 - exp(-6.0 * dt))      # the wrist comes back down, not quite all the way
+	_settle -= back
+	walker.eye.pitch -= back
+	if fists._now.is_empty() and not _working and walker.look.lie <= 0.0 and not walker.limbs.busy(walker.body):
+		var down := clampf(-walker.eye.pitch, 0.0, 1.25)
+		var look := walker.look
+		var eye := at + (look.bone_at("head") - look.global_position) + Basis(Vector3.UP, walker.facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down)
+		g.pose(at, walker.facing, eye, -(Basis(Vector3.UP, walker.eye.yaw) * Basis(Vector3.RIGHT, walker.eye.pitch)).z)
+	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
+	walker.screen.gun = {"rounds": g.rounds, "holds": g.numbers().holds, "spare": g.spare, "aim": g.aiming, "up": g.up, "ads": g.ads, "spread": wide, "loading": g.loading != ""}
+
+
+## A lid comes off, or a shot falls. Everybody within some lanes hears it, and some of them come to look.
+func _heard(at: Vector3, by: String) -> void:
+	for o: KvSurvivor in others.values():
+		if o.id != by and o.at().distance_to(at) < KvCrates.HEARD:
+			o.hears(at)
+
+
+## Your hands while they work: one knee on the ground, both hands at the lid or at your own arm.
+func _work(dt: float) -> void:
+	var hand := walker.screen.hand
+	var o: Dictionary = hand.locked() if hand.progress() > 0.02 else {}
+	var id := str(o.get("id", ""))
+	var busy := id.begins_with("crate/") or id.begins_with("wrap/")
+	var look := walker.look
+	look.kneel = move_toward(look.kneel, 1.0 if busy else 0.0, dt * 4.0)
+	if id.begins_with("crate/"):
+		if _look_in_s <= 0.0:                # once, not again and again: the picture must not go round
+			var to: Vector3 = o.at - walker.body.global_position
+			_look_in = Vector2(atan2(-to.x, -to.z) + 0.30, -0.46)
+			_look_at = o.at
+		_look_in_s = 1.6                     # and a moment longer: what is in it?
+	_look_in_s -= dt
+	walker.eye.aside = 1.0 if _look_in_s > 0.0 else 0.0
+	if fists.gun != null:
+		_look_in_s = 0.0 if not busy else _look_in_s
+	if _look_in_s > 0.0 and (walker.body.horizontal_speed() < 0.6 or busy):
+		if not look.visible or walker.eye.own() or walker.eye.global_position.distance_to(walker.body.global_position + Vector3.UP * 1.5) < 1.1:      # with your own eyes: straight into it
+			var d := _look_at - walker.eye.global_position
+			_look_in = Vector2(atan2(-d.x, -d.z), asin(d.normalized().y))
+		walker.eye.yaw = lerp_angle(walker.eye.yaw, _look_in.x, 1.0 - exp(-5.0 * dt))
+		walker.eye.pitch = lerpf(walker.eye.pitch, _look_in.y, 1.0 - exp(-5.0 * dt))
+	else:
+		_look_in_s = 0.0
+	if not busy:
+		if _working:
+			look.reach_k = [0.0, 0.0]
+			_working = false
+		return
+	_working = true
+	if id.begins_with("crate/"):
+		crates.pry(o.piece, hand.progress())
+		_at_lid(look, o.piece)
+		if randf() < dt * 5.0:
+			Haptics.buzz(15, 0.5)
+	else:                                    # round and round the left arm
+		var a := hand.progress() * TAU * 3.0
+		var way := Vector3(sin(walker.facing), 0, cos(walker.facing))
+		var c := walker.body.global_position + Vector3.UP * 0.86 + way * 0.36
+		look.reach = [c, c + Vector3.UP.cross(way) * 0.02 + Vector3(0, 0.07 * sin(a), 0) + way * 0.07 * cos(a)]
+		look.reach_k = [look.kneel, look.kneel]
+	look.grip = 1.0
+
+
+func _at_lid(look: KvBody, d: Dictionary) -> void:
+	var w: Transform3D = d.node.global_transform
+	var pull := 0.012 * sin(Time.get_ticks_msec() * 0.021)
+	for i in 2:                              # the hand on this side of the lid is the hand on this side of the body
+		var p := w * Vector3(0.17 * (1.0 if i == 0 else -1.0), KvCrates.SIZE.y + 0.03 + pull * (1.0 if i == 0 else -1.0), KvCrates.SIZE.z / 2 + 0.03)
+		var q := w * Vector3(0.17 * (-1.0 if i == 0 else 1.0), KvCrates.SIZE.y + 0.03, KvCrates.SIZE.z / 2 + 0.03)
+		var mine: Vector3 = look.to_global(Vector3(1.0 if i == 0 else -1.0, 0.8, 0.3))
+		look.reach[i] = p if p.distance_to(mine) < q.distance_to(mine) else q
+		look.reach_k[i] = look.kneel
+
+
+func _broke(kind: String, who: String) -> void:
+	var look: KvBody = walker.look if who == "me" else others[who].look
+	if look.held:
+		arms.snap_(kind, look.held.global_transform, Vector3(sin(look.global_rotation.y), 0, cos(look.global_rotation.y)))
+	feel.sound("crack", -clampf(where(who).distance_to(walker.eye.global_position) * 1.6 - 4.0, 0.0, 30.0))
+	if who == "me":
+		Haptics.buzz(90, 0.9)
+
+
+## How many stand within `far` metres of this one.
+func others_near(who: String, far_: float) -> int:
+	return everybody().filter(func(o: Array) -> bool: return o[0] != who and o[1].distance_to(where(who)) < far_).size()
 
 
 func fists_of(who: String) -> KvFists:
@@ -335,8 +637,12 @@ func _fights(dt: float) -> void:
 		var who := _foe if id == "me" else str(others[id].foe_near)
 		var up: bool = rules.people[id].state == "up" and not still()
 		var f := fists_of(id)
+		if f.gun != null and f._now.is_empty() and id == "me":      # your aim is yours: nobody turns it
+			who = ""
 		if not up:
 			who = ""
+			if f.gun:
+				f.gun.stop()
 			if not f._now.is_empty():
 				f.stop()
 		var seen := head_of(who) if who != "" and rules.people[who].state == "up" else Vector3.INF
@@ -381,7 +687,7 @@ func _hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String) -> vo
 			Haptics.buzz(20, 0.3)
 		return
 	if f.guard:
-		hurt *= KvFists.GUARDED
+		hurt *= KvFists.GUARDED * (0.45 if KvArms.wooden(f.arm) else 1.6 if fists_of(by).arm != "" else 1.0)      # wood stops wood; bare arms don't much
 		way *= 0.45
 	elif heavy:
 		f.stop()
@@ -394,6 +700,12 @@ func _hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String) -> vo
 	elif who == "me":
 		_foe_s = 4.0
 	rules.hurt(who, hurt)
+	var with := fists_of(by)
+	if KvArms.wooden(with.arm) or f.guard and KvArms.wooden(f.arm):
+		feel.sound("wood", -clampf(where(who).distance_to(walker.eye.global_position) * 1.6, 0.0, 30.0))
+	if f.guard:
+		f.wear_out()
+	with.wear_out.call_deferred()
 	for id: String in others:                 # whoever is near looks
 		if id != who and id != by and others[id].at().distance_to(where(who)) < 10.0:
 			others[id].gaze = head_of(who)
@@ -421,6 +733,7 @@ func _went_down(who: String) -> void:
 
 
 func _went_out(who: String) -> void:
+	let_fall(who)
 	var look: KvBody = walker.look if who == "me" else others[who].look
 	var v: Vector3 = (walker.body if who == "me" else others[who].body).velocity
 	look.fall_way = Vector3(signf(v.x) if absf(v.x) > 0.2 else 1.0, 0, 0)      # along the lane: there is room
@@ -429,7 +742,7 @@ func _went_out(who: String) -> void:
 	if who == "me":
 		_finish(false)
 	elif others.has(who) and others[who].wear != "":      # what they wore stays there
-		clothes.put(others[who].wear, others[who].at() + Vector3(0, 0.35, 0))
+		clothes.put(others[who].wear, others[who].at() + Vector3(0.35, 0.01, 0.45 * signf(-others[who].at().z)), randf() * TAU, true)
 		others[who].wear = ""
 
 
@@ -440,6 +753,8 @@ func _wave(what: String) -> void:
 		"first", "second": _bolt_in = 0.4
 		"still":
 			fists.stop()
+			if fists.gun:
+				fists.gun.stop()
 			sound.tick()
 			Haptics.buzz(40, 1.0)
 			far.lightning(Vector3(1, 0, -0.35), 0.5, Settings.reduced_motion())
@@ -467,6 +782,9 @@ func _physics_process(dt: float) -> void:
 	me.warmth = walker.needs.warmth
 	rules.step(dt)
 	_fights(dt)
+	_threaten(dt)
+	if not still():
+		_elbows()
 	_hand_s = maxf(_hand_s - dt, 0.0)
 	if rules.phase == "storm" and me.state == "up" and hall.inside(walker.body.global_position):
 		if not rules.may_enter("me"):
@@ -527,6 +845,7 @@ func _process(dt: float) -> void:
 	feet.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(eye) < b.distance_squared_to(eye))
 	wet.people([walker.body.global_position] + feet.slice(0, 5))
 	_lightning(dt)
+	_work(dt)
 	_feel(dt)
 
 

@@ -22,6 +22,7 @@ var shoulder := 1.0                      ## 1 right, −1 left
 var calm := false                        ## no hand movement (chapter 23: motion sickness)
 var rush := 0.0                          ## 0…1: you run. Low, wide, and every step is felt (chapter 58)
 var fight := 0.0                         ## 0…1: beside your shoulder, low and near
+var aside := 0.0                         ## 0…1: farther out over the shoulder and higher, to see what the hands do
 var closer := 0.0                        ## 0…1: a longer lens for a wide view
 var _at := Vector3.INF
 var _far := BACK
@@ -29,6 +30,10 @@ var _side := SIDE
 var _t := 0.0
 var _rush := 0.0
 var _fight := 0.0
+var _aside := 0.0
+var sights := false                      ## over the sights of a gun: into the eyes at once, a longer lens
+var lens := 46.0                         ## degrees over the sights
+var _sights := 0.0
 var _knock := Vector2.ZERO
 
 
@@ -47,9 +52,11 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_t += dt
 	_knock *= exp(-11.0 * dt)
 	_fight = lerpf(_fight, fight, 1.0 - exp(-3.5 * dt))
+	_aside = lerpf(_aside, aside, 1.0 - exp(-4.0 * dt))
 	var late := 1.0 - exp(-dt / LATE_S)
 	var turn := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
-	inside = move_toward(inside, 1.0 if indoors else 0.0, dt / 0.45)
+	inside = move_toward(inside, 1.0 if indoors or sights else 0.0, dt / (0.16 if sights or _sights > 0.0 else 0.45))
+	_sights = move_toward(_sights, 1.0 if sights else 0.0, dt / 0.2)
 	if first_person or inside > 0.0:         # leaning over something must not put the eyes into a wall
 		var axis := Vector3(feet.x, head.y, feet.z)
 		var lean := head - axis
@@ -58,23 +65,23 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	if first_person or inside >= 1.0:
 		_at = head
 		global_transform = Transform3D(turn * _hand(out), head)
-		fov = lerpf(fov, 68.0, 1.0 - exp(-8.0 * dt))
+		fov = lerpf(fov, lerpf(68.0, lens, _sights), 1.0 - exp(-14.0 * dt))
 		return
 	_rush = lerpf(_rush, rush, 1.0 - exp(-2.2 * dt))
-	var want := feet + Vector3.UP * (UP - 0.55 * low - 0.16 * _rush - 0.02 * _fight)
+	var want := feet + Vector3.UP * (UP - 0.55 * low + 0.42 * _aside - 0.16 * _rush - 0.02 * _fight)
 	_at = want if not _at.is_finite() or _at.distance_to(want) > 3.0 else _at.lerp(want, late)
 	var space := get_world_3d().direct_space_state
-	_side = lerpf(_side, (SIDE + 0.14 * _fight) * shoulder, 1.0 - exp(-7.0 * dt))
+	_side = lerpf(_side, (SIDE + 0.14 * _fight + 0.34 * _aside) * shoulder, 1.0 - exp(-7.0 * dt))
 	var side := _free(space, _at, turn.x * signf(_side), absf(_side), not_these)
 	var pivot := _at + turn.x * signf(_side) * side
-	var far := _free(space, pivot, turn.z, BACK - 1.05 * _fight, not_these)
+	var far := _free(space, pivot, turn.z, BACK - 1.05 * _fight - 1.05 * _aside, not_these)
 	_far = far if far < _far else lerpf(_far, far, 1.0 - exp(-4.0 * dt))      # in at once, out slowly
 	global_transform = Transform3D(turn * _hand(out), pivot + turn.z * _far)
 	fov = lerpf(fov, lerpf(lerpf(FOV, 40.0, closer), 71.0, _rush), 1.0 - exp(-2.5 * dt))
 	if inside > 0.0:
 		var k := smoothstep(0.0, 1.0, inside)
 		global_position = global_position.lerp(head, k)
-		fov = lerpf(fov, 68.0, k)
+		fov = lerpf(fov, lerpf(68.0, lens, _sights), k)
 
 
 ## You see with your own eyes: no shoulder in the picture.

@@ -44,6 +44,14 @@ var cold := 0.0                              ## 0…1 shoulders up, arms close (
 var hands_up := 0.0                          ## 0…1, open hands beside the head
 var hush := 0.0                              ## 0…1, the right hand's first finger on the lips
 var wave := 0.0                              ## 0…1, one hand up beside the head, to and fro
+var held: MeshInstance3D                     ## what the right hand holds (hold)
+var held_kind := ""
+var other_hand := -0.3                       ## m along it from the right hand to the left
+var held_way := Vector3.ZERO                 ## in the world: where it points. ZERO = carried
+var held_top := Vector3.UP                   ## in the world: what is up for it (a gun is turned to load it)
+var held_at := Vector3.INF                   ## in the world: where its handle should be
+var held_true := 0.0                         ## 0…1: exactly where it was said (over the sights a finger's width counts)
+var _palm := Vector3.ZERO                    ## the middle of the right palm, in the body's space
 var fight := 0.0                             ## 0…1, stands to fight: one foot before the other, fists before the chin
 var guard := 0.0                             ## 0…1, the arms are up before the face
 var twist := 0.0                             ## rad, hips and shoulders turn a blow: + brings the right one forward
@@ -223,6 +231,8 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		skeleton.set_bone_pose_rotation(i, (up.inverse() * _turn[i]).get_rotation_quaternion())
 	skeleton.set_bone_pose_position(0, _at[0])
 	skeleton.set_bone_pose_scale(_id["head"], Vector3.ONE * (0.01 if from_eyes else 1.0))
+	if held:
+		held.global_transform = global_transform * KvArms.in_palm(held_kind, _palm.lerp(global_transform.affine_inverse() * held_at, held_true) if held_true > 0.0 and held_at.is_finite() else _palm, _held_dir(), global_basis.inverse() * held_top)
 	if _kurta:
 		var legs := PackedVector3Array()
 		for b in ["upperleg01_L", "lowerleg01_L", "foot_L", "upperleg01_R", "lowerleg01_R", "foot_R"]:
@@ -542,16 +552,56 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		thumb = thumb.lerp(Vector3(-side * 0.55, 0.35, -1.0), k)      # knuckles up and out, the palms look at each other
 	var goal := reach[i]
 	var much := reach_k[i]
+	if held and side != _right() and KvArms.KINDS[held_kind].two > 0.0 and fight > 0.0 and _palm != Vector3.ZERO:
+		var there := _palm + _held_dir() * other_hand                       # the left one closes round the same stick
+		goal = global_transform * (there - (there - _at[_id["upperarm01" + e]]).normalized() * 0.092)
+		much = fight * (1.0 - lie)
+	var gun := held != null and KvGuns.is_gun(held_kind)
+	if gun and much > 0.0:                                                # said for the palm: the wrist is behind it
+		goal = goal - (held_way if held_way != Vector3.ZERO else global_basis.z) * 0.088
+		if side != _right():
+			goal += global_basis * Vector3(side * 0.045, -0.035, 0.0)
 	if much > 0.0 and goal != Vector3.INF:
 		var k := smoothstep(0.0, 1.0, much)
 		var wrist := global_transform.affine_inverse() * goal
 		var two := _two_bones(_at[_id["upperarm01" + e]], wrist, (_rest[_id["lowerarm01" + e]] - _rest[_id["upperarm01" + e]]).length(),
-			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), Vector3(side * 0.9, 0.1, -0.5).lerp(Vector3(side * 0.75, -0.6, -0.2), fight))
+			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), Vector3(side * 0.40, -1.0, 0.0) if gun else Vector3(side * 0.9, 0.1, -0.5).lerp(Vector3(side * 0.75, -0.6, -0.2), fight))
 		a = a.slerp(two[0], k).normalized()
 		f = f.slerp(two[1], k).normalized()
 		thumb = thumb.lerp(Vector3(-side, 0.0, 0.25), k)
 		hand = f.slerp(Vector3(-side * 0.15, -0.35 - 0.3 * grip, 1.0).normalized(), k * (1.0 - weep) * (1.0 - fight))
+	if gun:                                                               # the hand points where it points, the thumb is on top
+		thumb = global_basis.inverse() * held_top
+		if side == _right() or much > 0.0:
+			hand = _held_dir()
+			if side != _right():
+				hand = (hand + Vector3(-side * 0.75, 0.10, 0.0)).normalized()
+			thumb = (thumb - hand * thumb.dot(hand)).normalized()
+	elif held and (side == _right() or KvArms.KINDS[held_kind].two > 0.0 and fight > 0.5):
+		thumb = _held_dir()                                                # the stick goes through the fist, the wrist gives way
+		hand = (f - thumb * f.dot(thumb) * 0.75).normalized()
 	_aim_arm(e, a, f, thumb, hand if hand != Vector3.ZERO else f)
+
+
+## Puts a thing in the right hand, "" = empty.
+func hold(kind: String) -> void:
+	if held:
+		held.queue_free()
+	held = null
+	held_kind = kind
+	held_way = Vector3.ZERO
+	held_top = Vector3.UP
+	held_true = 0.0
+	held_at = Vector3.INF
+	if kind != "":
+		held = KvArms.make(kind)
+		held.top_level = true
+		add_child(held)
+
+
+## Where the thing points, in the body's own space: as somebody wants it, else forward and a little down beside the leg.
+func _held_dir() -> Vector3:
+	return (global_basis.inverse() * held_way).normalized() if held_way != Vector3.ZERO else Vector3(_right() * 0.10, -0.42 - 0.10 * _run, 0.90).normalized()
 
 
 ## A bone's place in the body's own space.
@@ -612,6 +662,10 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand
 	var s := 1.0 if e == "_L" else -1.0
 	var fist := smoothstep(0.0, 0.6, fight * (1.0 - lie))
 	var palm := along.rotated(across, -s * PI / 2.0)
+	if s * _rest[_id["shoulder01_L"]].x * _right() > 0.0:
+		_palm = _at[_id["wrist" + e]] + hand * (along * 0.088 + palm * 0.030)
+		if held:
+			fist = maxf(fist, 1.0 - lie)
 	for f in range(1, 6):
 		var b := hand
 		if f > 1:                          # the resting hand of the model is spread: bring the fingers together

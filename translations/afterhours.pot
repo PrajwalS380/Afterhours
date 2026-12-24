@@ -1059,6 +1059,10 @@ msgstr ""
 msgid "Agree"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Aim"
+msgstr ""
+
 #: game/modes/job/job_scene.gd
 msgid "Alarm silent"
 msgstr ""
@@ -1353,6 +1357,10 @@ msgstr ""
 
 #: game/art/characters/avatar_recipe.gd
 msgid "Bald"
+msgstr ""
+
+#: game/kv/face/kv_signs.gd
+msgid "Bandage"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -4107,6 +4115,10 @@ msgstr ""
 msgid "Keycards photographed: none yet"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Knife"
+msgstr ""
+
 #: game/modes/prison/prison_scene.gd
 msgid "Knock them down · earn respect"
 msgstr ""
@@ -4341,6 +4353,10 @@ msgstr ""
 
 #: game/ui/social/police_screen.gd
 msgid "Listen again"
+msgstr ""
+
+#: game/kv/face/kv_signs.gd
+msgid "Load"
 msgstr ""
 
 #: game/ui/social/chat_screen.gd
@@ -6915,6 +6931,10 @@ msgstr ""
 msgid "Shoes"
 msgstr ""
 
+#: game/kv/face/kv_signs.gd
+msgid "Shoot"
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "Shopping list"
 msgstr ""
@@ -7285,6 +7305,10 @@ msgstr ""
 
 #: game/modes/last_train/last_train_scene.gd
 msgid "Step off now!"
+msgstr ""
+
+#: game/kv/face/kv_signs.gd
+msgid "Stick"
 msgstr ""
 
 #: game/scenes/intro/intro.gd

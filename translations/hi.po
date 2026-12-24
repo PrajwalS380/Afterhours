@@ -797,6 +797,9 @@ msgstr ""
 msgid "Agree"
 msgstr ""
 
+msgid "Aim"
+msgstr "निशाना"
+
 msgid "Alarm silent"
 msgstr ""
 
@@ -1018,6 +1021,9 @@ msgstr ""
 
 msgid "Bald"
 msgstr "गंजा"
+
+msgid "Bandage"
+msgstr "पट्टी"
 
 msgid "Battery saver (30 FPS)"
 msgstr ""
@@ -3083,6 +3089,9 @@ msgstr ""
 msgid "Keycards photographed: none yet"
 msgstr ""
 
+msgid "Knife"
+msgstr "चाकू"
+
 msgid "Knock them down · earn respect"
 msgstr ""
 
@@ -3259,6 +3268,9 @@ msgstr ""
 
 msgid "Listen again"
 msgstr ""
+
+msgid "Load"
+msgstr "गोली भरो"
 
 msgid "Load earlier messages"
 msgstr "पुराने मैसेज देखें"
@@ -5189,6 +5201,9 @@ msgstr ""
 msgid "Shoes"
 msgstr "जूते"
 
+msgid "Shoot"
+msgstr "गोली चलाओ"
+
 msgid "Shopping list"
 msgstr ""
 
@@ -5467,6 +5482,9 @@ msgstr ""
 
 msgid "Step off now!"
 msgstr ""
+
+msgid "Stick"
+msgstr "लाठी"
 
 msgid "Still 3:17. Always 3:17."
 msgstr ""
