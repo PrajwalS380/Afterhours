@@ -110,7 +110,10 @@ static func place(b: KvBody, look: Dictionary, what: String) -> Transform3D:
 		"ring":
 			return Transform3D(turn, head + turn * Vector3(0, CROWN, 0.0))
 		"sheet_jute", "sheet_blue", "sheet_pale":
-			return Transform3D(chest.slerp(turn, 0.45), head + turn * Vector3(0, CROWN + 0.012, 0.0))
+			var crown := head + turn * Vector3(0, CROWN + 0.012, 0.0)
+			var sits := smoothstep(0.0, 1.0, b.sit)              # then it hangs from the head to the ground, and lies in folds
+			var falls := clampf((crown.y - 0.03) / 0.95, 0.4, 1.0)
+			return Transform3D(chest.slerp(turn, 0.45).orthonormalized().slerp(Basis(Vector3.RIGHT, -0.12), lerpf(0.7, 1.0, sits)) * Basis.from_scale(Vector3.ONE.lerp(Vector3(1.22, falls, 1.30), sits)), crown)
 		"sack_head":
 			return Transform3D(steady, head + Vector3(0, CROWN + 0.030, 0.01))
 		"trunk_head":

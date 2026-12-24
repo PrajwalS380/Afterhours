@@ -14,7 +14,6 @@ const BACK := 9.2
 const FADE := 0.30                       ## s from one to the other, dot by dot
 const BODIES := [2, 3, 4]                ## real bodies at once: weak, middle, strong phone
 const LOOK_AHEAD := 5.0
-const HIDES := 0.8                       ## s somebody may stand between you and a neighbour before they make way
 const FAR := Vector2(-999, -999)
 const HALF_BODY := 0.26
 
@@ -35,7 +34,6 @@ class One:
 	var shift := Vector2.ZERO            ## a step out of somebody's way while waiting
 	var shift_s := 0.0
 	var think := 0.0
-	var hides := 0.0
 	var hold := 0.0                      ## s they've been stopped by somebody
 	var r := HALF_BODY
 	var side := 0.4                      ## how far from the middle they like to walk
@@ -52,8 +50,6 @@ class One:
 	var shown := 1.0                     ## of the light figure
 	var near := PackedInt32Array()       ## circles near them
 	var off := 0.0                       ## m to their right of the middle of two
-	var flee := 0.0                      ## out of somebody's sight: to this line across the lane,
-	var flee_s := 0.0                    ## for so long
 	var seen := Vector2.INF              ## where they are drawn
 	var owed := 0.0                      ## s and minutes since they last thought
 	var owed_min := 0.0
@@ -73,6 +69,7 @@ var figures := KvPasserFigures.new()
 var seed_ := 1
 var most := 3                            ## real bodies at once
 var wet := 0.8
+var clear := INF                         ## x of a front where nobody stands or walks just now: a scene is filmed there. Set it behind a cut
 var minute := -1.0
 var _room := PackedVector2Array()
 var _wide := PackedVector2Array()        ## room for the cart
@@ -87,10 +84,6 @@ var _rad := PackedFloat32Array()
 var _many := 0
 var _pair := -1
 var _beat := 0
-var _others: Array[Vector3] = []         ## where the neighbours are in this picture
-var _seen := []                          ## heads you could be looking at,
-var _hid := {}                           ## which neighbour is hidden, and for how long
-var _saw := -1                           ## and in which picture that was
 var _went := {}                          ## id → [place, speed]
 
 
@@ -153,7 +146,7 @@ func update(dt: float, now: float, eye: Vector3, you: Vector3, stopped := false)
 	minute = now
 	_still = _still + dt if stopped else 0.0
 	if _still > 0.45:                                                # 3:17: every foot is down. Nothing moves
-		_draw(0.0, eye)
+		_draw(dt, eye, true)
 		return
 	if stopped:
 		gone = 0.0
@@ -164,10 +157,7 @@ func update(dt: float, now: float, eye: Vector3, you: Vector3, stopped := false)
 				o.up_s = 0.0 if fposmod(hash([o.k, roundi(minute * 10.0)]) / 991.0, 1.0) < 0.25 else 2.2 + 0.1 * (o.k % 7)
 	_beat += 1
 	_gather(you, dt)
-	if _beat % 6 == 0 and not stopped:
-		_clear_view(dt * 6.0, eye)
 	for o in people:
-		o.flee_s -= dt
 		if o.look.has("under"):
 			continue
 		o.owed += dt                                                 # who is far away thinks every third picture, and glides between
@@ -315,9 +305,10 @@ func _live(o: One, dt: float, gone: float, eye: Vector3, you: Vector3, stopped: 
 			face = s.yaw
 			if o.left <= 0.0 and o.sit <= 0.0 and not stopped and _may_leave(o, dt):
 				_on(o)
-			elif s.kind == "stand":
-				to = _make_way(o, s, dt, eye, you)
-			o.sit = move_toward(o.sit, 1.0 if s.kind == "sit" and o.left > 0.0 else 0.0, dt / 1.1)
+			else:
+				if s.kind == "stand":
+					to = _make_way(o, s, dt, you)
+				o.sit = move_toward(o.sit, 1.0 if s.kind == "sit" and o.left > 0.0 else 0.0, dt / 1.1)
 		"turn":
 			if not stopped and _clear_round(o, you):
 				o.turn += dt / 60.0 / float(s.minutes)
@@ -336,7 +327,7 @@ func _live(o: One, dt: float, gone: float, eye: Vector3, you: Vector3, stopped: 
 				else:
 					_on(o)
 			else:
-				to = _go(o, s, dt, eye)
+				to = _go(o, s, dt)
 				if to.length() < 0.3:
 					o.late += gone
 				elif o.late > 0.02:
@@ -344,8 +335,6 @@ func _live(o: One, dt: float, gone: float, eye: Vector3, you: Vector3, stopped: 
 					o.late = maxf(o.late - gone * 0.12, 0.0)
 	if o.hold > 6.0 and s.kind == "walk" and o.look.load != "cart" and (int(minute * 20.0) + o.k * 2) % 5 < 2:
 		to = (o.seg - o.at).limit_length(0.5)                        # stuck: every one of them steps back in turn
-	if o.flee_s > 0.0 and s.kind in ["walk", "stand"] and absf(o.at.y) < 1.5:
-		to = Vector2(to.x * 0.6, clampf((o.flee - o.at.y) * 4.0, -1.5, 1.5))
 	if stopped:
 		to = Vector2.ZERO
 	o.up_s = maxf(o.up_s - dt, 0.0)
@@ -384,7 +373,7 @@ func _hold(o: One, x: float, z: float) -> float:
 	return clampf(z, maxf(a.x, b.x), minf(a.y, b.y))
 
 
-func _go(o: One, s: Dictionary, dt: float, eye: Vector3) -> Vector2:
+func _go(o: One, s: Dictionary, dt: float) -> Vector2:
 	var p: Vector3 = s.way[o.next]
 	var pace: float = o.look.pace
 	var goal := Vector2(p.x, p.y)
@@ -413,10 +402,10 @@ func _go(o: One, s: Dictionary, dt: float, eye: Vector3) -> Vector2:
 	o.think -= dt
 	if o.think <= 0.0:
 		o.think = 0.18 + 0.01 * o.k
-		o.want = _choose(o, way, goal.y if absf(gap.x) < 3.0 else _like(o, way), eye)
+		o.want = _choose(o, way, goal.y if absf(gap.x) < 3.0 else _like(o, way))
 	var stop := _stopped_by(o, Vector2(way, 0))
 	o.hold = o.hold + dt if stop < 1.0 else 0.0
-	var quick := 0.65 if absf(_pos[0].x - o.at.x) > 2.6 and o.hides <= 0.0 else 1.5       # you're right there: a quick step
+	var quick := 0.65 if absf(_pos[0].x - o.at.x) > 2.6 else 1.5       # you're right there: a quick step
 	var across := clampf((o.want - o.at.y) * 2.6, -quick, quick)
 	if o.look.load == "cart":
 		across = clampf(across, -0.24, 0.24) * maxf(stop, 0.5)
@@ -438,11 +427,9 @@ func _gather(you: Vector3, dt := 0.0) -> void:
 	var f := Vector2(sin(cart.yaw), cos(cart.yaw))
 	for m in [1.15, 2.05]:
 		_circle(FAR if cart.out else cart.at + f * m, cart.v, 0.66)
-	_others.clear()
 	if folk:
 		for id: String in folk.bodies:
 			var p := folk.at(id)
-			_others.append(p)
 			v = _speed(id, Vector2(p.x, p.z), dt)
 			_circle(Vector2(p.x, p.z) + v * 0.15, v, 0.30)
 	if others.is_valid():
@@ -452,6 +439,7 @@ func _gather(you: Vector3, dt := 0.0) -> void:
 		_many = _pos.size()
 		for o in people:
 			o.think = 0.0
+			o.near.clear()
 
 
 ## How fast somebody goes who isn't ours.
@@ -482,16 +470,13 @@ func _around(o: One) -> void:
 
 
 ## The best line across the lane for the next metres.
-func _choose(o: One, way: float, like: float, eye: Vector3) -> float:
+func _choose(o: One, way: float, like: float) -> float:
 	_around(o)
 	var own := maxf(o.r, 0.62 if o.look.load == "cart" else 0.0)
 	var least := INF
 	var best := o.at.y
 	var horizon := 12.0 if o.look.load == "cart" else 4.0              # s
 	var middle := 1.1 if o.look.load == "cart" else 0.0
-	var seen := _sight(eye)
-	var hides := seen.any(func(to: Vector3) -> bool: return _covers(o.at, o, eye, to))
-	o.hides = o.hides + 0.2 if hides else 0.0
 	for i in 11:
 		var z := lerpf(-1.3, 1.1, i / 10.0)
 		if _hold(o, o.at.x + way * 1.0, z) != z or _hold(o, o.at.x + way * 0.25, z) != z:
@@ -512,10 +497,6 @@ func _choose(o: One, way: float, like: float, eye: Vector3) -> float:
 			cost += (1.5 + by * 6.0) * (1.4 - when / horizon)
 			if q == 0 and absf(dx) < 1.8 and (z - _pos[0].y) * (o.at.y - _pos[0].y) < 0.0:
 				cost += 6.0                                          # not across right before you
-		for to: Vector3 in seen:
-			var there := Vector2(o.at.x + way * 0.5, z)
-			if _covers(there, o, eye, to, 0.30 if o.look.job == "pair" else 0.16):      # wholly before a head costs more than just at its edge
-				cost += (4.0 + o.hides * 8.0) * (1.0 if _covers(there, o, eye, to, 0.05) else 0.4)
 		if cost < least:
 			least = cost
 			best = z
@@ -542,7 +523,7 @@ func _stopped_by(o: One, way: Vector2, thin := 1.0) -> float:
 
 
 ## Who waits by a wall takes a step aside for you, and doesn't stand before a neighbour you look at.
-func _make_way(o: One, s: Dictionary, dt: float, eye: Vector3, you: Vector3) -> Vector2:
+func _make_way(o: One, s: Dictionary, dt: float, you: Vector3) -> Vector2:
 	var home: Vector2 = s.at
 	if o.look.load == "cart":
 		return Vector2.ZERO
@@ -552,15 +533,6 @@ func _make_way(o: One, s: Dictionary, dt: float, eye: Vector3, you: Vector3) -> 
 		_around(o)
 		var p := Vector2(you.x, you.z)
 		var close := p.distance_to(o.at) < 0.42 + o.r + 0.25 and absf(you.y - o.y) < 2.0
-		var hidden := false
-		var aside := false
-		for to: Vector3 in _sight(eye):
-			if _covers(o.at, o, eye, to):
-				hidden = true
-				if o.hides > HIDES * 0.3 and not aside:
-					aside = true
-					_step_aside(o, home, eye)
-		o.hides = o.hides + 0.2 if hidden else 0.0
 		if close:
 			var away := (o.at - p).normalized()
 			o.shift = _inside(o, home + Vector2(signf(away.x if absf(away.x) > 0.05 else 1.0) * 0.8, 0.0), home) - home
@@ -574,80 +546,8 @@ func _make_way(o: One, s: Dictionary, dt: float, eye: Vector3, you: Vector3) -> 
 	return gap.normalized() * minf(0.95, 0.2 + gap.length() * 2.0) * _stopped_by(o, gap.normalized())
 
 
-## The nearest place from which they hide nobody, or as few as can be.
-func _step_aside(o: One, home: Vector2, eye: Vector3) -> void:
-	var seen := _sight(eye)
-	var least := 99.0
-	for far: float in [0.0, 0.45, 0.75, 1.05, 1.4, 1.8]:
-		for w in (8 if far > 0.0 else 1):
-			var p := _inside(o, home + Vector2.from_angle(w * PI / 4) * far, home)
-			var cost := far * 0.2 + float(seen.filter(func(to: Vector3) -> bool: return _covers(p, o, eye, to, 0.14)).size())
-			if cost < least:
-				least = cost
-				o.shift = p - home
-				o.shift_s = 3.0
-
-
 func _inside(o: One, p: Vector2, home: Vector2) -> Vector2:
 	return p if home.x > 120.0 or home.y < -1.6 else Vector2(p.x, minf(home.y, _hold(o, p.x, p.y)) if home.y < 0.0 and p.y < home.y else _hold(o, p.x, p.y) if absf(p.y) < absf(home.y) else home.y)
-
-
-## Neighbours you could be looking at: heads within 30 m.
-func _sight(eye: Vector3) -> Array:
-	if _saw == _beat:
-		return _seen
-	_saw = _beat
-	_seen = []
-	for p: Vector3 in _others:
-		var far := Vector2(p.x - eye.x, p.z - eye.z).length()
-		# who is indoors isn't seen along the lane, who is in the pump court is
-		if far < 30.0 and far > 2.0 and (absf(p.z) < 1.7 or absf(p.x - eye.x) < 6.0 or p.z < 0.0 and p.x > 36.0 and p.x < 52.0):
-			_seen.append(p + Vector3.UP * 1.45)
-	return _seen
-
-
-## One after the other they can hide a neighbour for long, though none of them does alone. After a second whoever is in
-## the way takes a quick step out of it.
-func _clear_view(dt: float, eye: Vector3) -> void:
-	_sight(eye)
-	for i in _others.size():
-		var head := _others[i] + Vector3.UP * 1.45
-		var who := []
-		if head in _seen:
-			for o in people:
-				if not o.out and not o.look.has("under") and _covers(o.at, o, eye, head, 0.05):
-					who.append(o)
-		_hid[i] = float(_hid.get(i, 0.0)) + dt if not who.is_empty() else 0.0
-		if _hid[i] < 0.9:
-			continue
-		for o: One in who:
-			if o.look.load == "cart":
-				continue
-			var k := (o.at.x - eye.x) / (head.x - eye.x) if absf(head.x - eye.x) > 0.5 else 0.5
-			var line := lerpf(eye.z, head.z, clampf(k, 0.0, 1.0))
-			var wide := (0.55 if o.look.job == "pair" else 0.30) + 0.12
-			var best := INF
-			for z: float in [line - wide, line + wide]:
-				if absf(_hold(o, o.at.x, z) - z) < 0.06 and absf(z - o.at.y) < absf(best - o.at.y):
-					best = z
-			if best == INF:                                          # no room for that: as far from it as there is
-				var a := _hold(o, o.at.x, -2.0)
-				var b := _hold(o, o.at.x, 2.0)
-				best = a if absf(a - line) > absf(b - line) else b
-			o.flee = best
-			o.flee_s = 0.7
-
-
-## Does somebody standing there hide that head from this eye?
-func _covers(at: Vector2, o: One, eye: Vector3, head: Vector3, more := 0.0) -> bool:
-	var line := Vector2(head.x - eye.x, head.z - eye.z)
-	var long := line.length()
-	var d := at - Vector2(eye.x, eye.z)
-	var along := d.dot(line) / long
-	if along < 0.4 or along > long - 0.3 or absf(d.cross(line) / long) > (0.55 if o.look.job == "pair" else 0.30) + more:
-		return false
-	var h := lerpf(eye.y, head.y, along / long) - o.y
-	return h > 0.0 and h < (0.95 if o.sit > 0.5 else 1.75)
 
 
 ## Nobody walks through you or through another, whatever they had in mind.
@@ -814,13 +714,12 @@ func feet() -> Array:
 
 # ---------------------------------------------------------------- the picture
 
-func _draw(dt: float, eye: Vector3) -> void:
+func _draw(dt: float, eye: Vector3, still := false) -> void:
 	if not is_inside_tree():                                         # a simulation: nobody looks
 		return
 	var cam := get_viewport().get_camera_3d()
 	var front := -cam.global_basis.z if cam else Vector3.ZERO
-	if _still <= 0.45:
-		_choose_bodies(eye)
+	_choose_bodies(eye)
 	figures.begin()
 	for o in people:
 		if o.out:
@@ -829,10 +728,13 @@ func _draw(dt: float, eye: Vector3) -> void:
 		var at := place_of(o)
 		if o.body:
 			o.shown = move_toward(o.shown, 0.0, dt / FADE)
-			if dt > 0.0:
+			if not still:
 				_move_body(o, dt, eye)
 		else:
 			o.shown = move_toward(o.shown, 1.0, dt / FADE)
+		if clear != INF and absf(at.x - clear) < 6.0:
+			_unbody(o)
+			continue
 		if o.shown <= 0.0 or (cam and (at + Vector3.UP - eye).dot(front) < -2.5):
 			continue
 		_figure(o, at)
@@ -894,7 +796,8 @@ func _embody(o: One) -> void:
 		b.add_child(t)
 		t.set_meta("what", what)
 		o.things.append(t)
-	_move_body(o, 1.0 / 60.0, Vector3.INF)
+	for i in 14 if _still > 0.45 else 1:                             # at 3:17 nobody finds their place while you look
+		_move_body(o, 1.0 / 30.0, Vector3.INF)
 
 
 func _unbody(o: One) -> void:

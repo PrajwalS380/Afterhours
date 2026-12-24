@@ -17,7 +17,7 @@ const GOES := {"harbour": [Vector2(-0.88, 0.3), Vector2(-0.88, -1.95), Vector2(-
 	"tram": [Vector2(120.7, -0.8), Vector2(121.05, -2.6), Vector2(121.05, -16.2)]}
 ## Open doors with room behind them: x, side (−1 = north), and where they stand inside, one beside the other. In the
 ## other houses neighbours work behind the door.
-const DOORS := {"N7": [62.0, -1, [Vector2(64.25, -3.25), Vector2(65.25, -3.25), Vector2(65.25, -4.0)]], "S5": [39.45, 1, [Vector2(38.1, 3.0), Vector2(38.3, 3.6), Vector2(38.0, 4.2)]]}
+const DOORS := {"N7": [62.0, -1, [Vector2(64.25, -3.25), Vector2(65.25, -3.25), Vector2(65.25, -4.0)]], "S5": [39.3, 1, [Vector2(38.1, 3.0), Vector2(38.3, 3.6), Vector2(38.0, 4.2)]]}
 const HOME := ["N7"]                     ## doors people go in by, and
 const FROM_HOME := ["S5"]                ## doors they come out of. Not both in one: two don't pass each other there
 ## Dry places by a wall, clear of doors and of where residents work: x, z, which way they look.

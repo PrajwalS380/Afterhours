@@ -84,6 +84,12 @@ func _ready() -> void:
 	folk.ground = ground
 	folk.level = func(p: Vector3) -> float: return lane.plan.level(p.x, p.z)
 	add_child(folk)
+	lane.passers.folk = folk
+	lane.passers.others = _strangers_too
+	lane.passers.ground = ground
+	lane.passers.sky(_air, _moon)
+	lane.passers.on = true
+	far.struck.connect(lane.passers.thunder)
 	walker.position = START
 	add_child(walker)
 	walker.ways = KvWays.of(lane.plan)
@@ -97,6 +103,7 @@ func _ready() -> void:
 	add_child(sound)
 	steps.walker = walker
 	steps.folk = folk
+	lane.passers.stepped.connect(steps._step)
 	steps.lane = lane
 	steps.sound = sound
 	steps.heard = heard
@@ -290,15 +297,40 @@ func _process(dt: float) -> void:
 	KvBody.rain = 0.9 * sound.rain
 	KvBody.still = moment.on
 	_stand_in_light()
+	_passers(dt)
 	folk.update(dt, shut._cam.global_position if shut.on else walker.eye.global_position, walker.body.global_position, walker.needs.wet / 100.0)
 
 
 ## You and the people nearest to you stand dark in the wet ground's light.
 func _stand_in_light() -> void:
 	var eye := walker.eye.global_position
-	var feet := folk.bodies.values().filter(func(b: Node3D) -> bool: return b.is_inside_tree() and b.visible).map(func(b: Node3D) -> Vector3: return b.global_position)
+	var feet := folk.bodies.values().filter(func(b: Node3D) -> bool: return b.is_inside_tree() and b.visible).map(func(b: Node3D) -> Vector3: return b.global_position) + lane.passers.feet()
 	feet.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(eye) < b.distance_squared_to(eye))
 	wet.people([walker.body.global_position] + feet.slice(0, 5))
+
+
+## Strangers in the lane (K-26). They aren't in the past, and not before the stall while it closes.
+func _passers(dt: float) -> void:
+	var p := lane.passers
+	p.visible = not in_past()
+	if in_past():
+		return
+	p.wet = sound.rain
+	p.clear = shut._sill.x if shut.on else INF
+	p.update(dt, minute, shut._cam.global_position if shut.on else walker.eye.global_position, walker.body.global_position, moment.on)
+
+
+## Whom the strangers walk round, besides you and the neighbours.
+func _strangers_too() -> Array:
+	var out := []
+	for r in chase.runners:
+		out.append(r.body.global_position)
+	if dev.figure and dev.state != "":
+		out.append(dev.figure.global_position)
+	if link:
+		for o: Node3D in link.here():
+			out.append(o.global_position)
+	return out
 
 
 ## The case is over and 3:17 has been: home, a lamp, and the bed when you want it (KvHome).
@@ -337,6 +369,7 @@ func new_night() -> void:
 			calls.new_night()
 			shut.new_night()
 		offers.director.start_night(randi())
+		lane.passers.new_night(randi())
 		var bed := corner.next_night()
 		if bed.is_empty():
 			_put(START, -PI / 2)

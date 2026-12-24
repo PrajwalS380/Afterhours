@@ -29,7 +29,7 @@ static func run(seed_: int, minutes: float, from := 0.0, tell := false, you_do :
 	crowd.setup(lane)
 	crowd.folk = folk
 	crowd.on = true
-	var out := {"wrong": {}, "said": [], "least": 99, "sum": 0, "ticks": 0, "track": 0, "thought_us": 0, "late": 0.0, "come": 0, "near": INF, "hid": 0.0}
+	var out := {"wrong": {}, "said": [], "least": 99, "sum": 0, "ticks": 0, "track": 0, "thought_us": 0, "late": 0.0, "come": 0, "near": INF}
 	var wrong := func(what: String, text: String) -> void:
 		out.wrong[what] = int(out.wrong.get(what, 0)) + 1
 		if out.said.size() < 40 and out.wrong[what] <= 6:
@@ -40,7 +40,6 @@ static func run(seed_: int, minutes: float, from := 0.0, tell := false, you_do :
 		if b.hi.y - b.lo.y > 0.4 and not b.name.contains("step") and not b.name.contains("strip") and b.group != "" and b.hi.z > -20.0 and b.lo.z < 20.0:
 			walls.append(b)
 	var was := {}
-	var hidden := {}
 	var dice := RandomNumberGenerator.new()
 	dice.seed = seed_ * 77
 	var you := {"at": Vector2(20.0, 0.0), "to": Vector2(20.0, 0.0), "wait": 5.0, "eye": 0.0}
@@ -105,22 +104,6 @@ static func run(seed_: int, minutes: float, from := 0.0, tell := false, you_do :
 				if Vector2(a.x, a.z).distance_to(at) < 0.34:
 					pairs[id + " " + r] = float(pairs.get(id + " " + r, 0.0)) + DT
 					wrong.call("in a neighbour", "%s and %s, minute %.2f at %s" % [id, r, now, o.at])
-		for r: String in folk.people:
-			var head := folk.at(r) + Vector3.UP * 1.45
-			var covered := ""
-			if head.distance_to(eye) < 30.0 and head.distance_to(eye) > 2.0:
-				for o: KvPassers.One in here:
-					if o.at.distance_to(you.at) > 1.0 and crowd._covers(o.at, o, eye, head):      # nearer you stand at somebody's back yourself
-						covered = o.look.id
-			if tell and covered != "" and hidden.get(r, 0.0) > 0.6 and i % 10 == 0:
-				for o: KvPassers.One in here:
-					if o.look.id == covered:
-						print("HID %.2f %s at %s behind %s at %s wants %.2f (%.1f s, %s), eye %s" % [now, r, folk.at(r), covered, o.at, o.want, o.hides, "" if o.look.has("under") else crowd.plan.stages[o.k][o.stage].kind, eye])
-			hidden[r] = float(hidden.get(r, 0.0)) + DT if covered != "" else 0.0
-			if hidden[r] > 0.0 and KvPasserPlan.open_between(lane.plan, eye, head):
-				out.hid = maxf(out.hid, hidden[r])
-			if hidden[r] > 2.0 and hidden[r] <= 2.0 + DT and KvPasserPlan.open_between(lane.plan, eye, head):
-				wrong.call("hides a neighbour", "%s behind %s, minute %.2f, you at %s" % [r, covered, now, you.at])
 	for o: KvPassers.One in crowd.people:
 		if tell and o.late > 1.0:
 			print("LATE %s %.1f min: %s, point %d, at %s, held %.1f s" % [o.look.id, o.late, crowd.plan.stages[o.k][o.stage], o.next, o.at, o.hold])
@@ -160,6 +143,6 @@ func _ready() -> void:
 	var r := run(int(args.get("seed", 1)), float(args.get("minutes", 40)), 0.0, args.has("tell"))
 	for s: String in r.said:
 		print("WRONG ", s)
-	print("PASSERS here: least %d, mean %.1f; came and went %d times; at most %.1f min behind; nearest to you %.2f m; a neighbour hidden for %.1f s at most; %.0f us each time; track %d" % [r.least, r.mean, r.come, r.late, r.near, r.hid, float(r.thought_us) / r.ticks, r.track])
+	print("PASSERS here: least %d, mean %.1f; came and went %d times; at most %.1f min behind; nearest to you %.2f m; %.0f us each time; track %d" % [r.least, r.mean, r.come, r.late, r.near, float(r.thought_us) / r.ticks, r.track])
 	print("PASSERS OK" if r.wrong.is_empty() else "PASSERS WRONG %s" % [r.wrong])
 	get_tree().quit(0 if r.wrong.is_empty() else 1)

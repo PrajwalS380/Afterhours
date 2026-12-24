@@ -73,6 +73,7 @@ func _draw_as(node: MultiMeshInstance3D, none: PackedVector3Array, mesh: Mesh, m
 	mm.instance_count = MOST
 	mm.visible_instance_count = 0
 	mm.custom_aabb = AABB(Vector3(-30, -5, -60), Vector3(190, 40, 120))
+	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF        # a number is another person in the next picture
 	node.multimesh = mm
 	node.material_override = m
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
