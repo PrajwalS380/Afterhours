@@ -22,7 +22,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-19 Far city | built by the Lead (D-1722) | | |
 | K-20 Back court, stall, clocks | in review. **Open: the time on a phone** | `renders/K-20.webp`: the court, the stall and the stair hall, before and after; Farid with his hands at the fire, the clock at 3:16 | You can walk through the crates and the fire |
 | K-21 Flood | in review. **Open: the time on a phone** | `renders/K-21.webp`: before, at 3.2 m, after, and at 3.2 m on Low | People don't know about the water yet: they walk through it as if it were a dry street, and floating things pass through your legs |
-| K-22 3:17 | in review. **Open: the time on a phone; the sound (Lead)** | `renders/K-22.webp`: rain at the fire, then the minute, then the fall. A film of 90 s with sound went to the owner | The fall itself is modest to look at. Its power has to come from the sound, which is still the everyday rain |
+| K-22 3:17 | in review. **Open: the time on a phone** | `renders/K-22.webp`: rain at the fire, then the minute, then the fall. A film of 90 s with sound went to the owner | The fall itself is modest to look at. Its power comes from the Lead's landing sound |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
 | K-18 Roofs and godown | in review. **Open: the time on a phone** | `renders/K-18.webp`: plank, dry corner and the lodging house's roof, before and after; the first look over the edge; tank, ladder, pipe | The dry corner is dark: nobody has lit the lantern yet. Aerials and wires don't move in the wind |
@@ -364,10 +364,7 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - The film: `tests/tools/kv_317_film.tscn`. It walks from the fire through the hanging rain into the lane, where the man stands.
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
-**Asks for the Lead (K-22):**
-- The loudest sound of the night, on `KvMoment.ended`. In the film the rain after 3:17 is 10 dB quieter than before it, because you stand in the narrow lane by then.
-- `kv_skin.gdshader:60` and `kv_coat_look.gdshaderinc:23` use `TIME`, so water still runs on standing people. They could take KvRain's clock.
-- A shared night: from any snapshot before 3:17, `first = tick + ceil((27 - minute) * 1800 - 0.01)`, last tick 1800 later. Tried with 12 phones that lose up to 60% of the packets: all got the same tick.
+**Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
 
 ## K-23: how to use the machines
 `KvMachine` is anything with moving parts, `KvTram` the tram, `KvTramLine` its line. The lane already owns the line and the things that stand about.
