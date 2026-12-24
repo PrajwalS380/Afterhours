@@ -5,6 +5,7 @@ extends RefCounted
 const RATE := 22050
 static var _bank := {}
 static var _task := -1
+static var _collected := false
 
 
 static func of(what: String) -> AudioStreamWAV:
@@ -27,7 +28,13 @@ static func make() -> void:
 ## Somebody else waits for it (tests, films).
 static func wait() -> void:
 	make()
-	if _bank.is_empty():
+	finish()
+
+
+## A task nobody ever collects makes the game crash when it closes.
+static func finish() -> void:
+	if _task >= 0 and not _collected:
+		_collected = true
 		WorkerThreadPool.wait_for_task_completion(_task)
 
 

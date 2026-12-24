@@ -77,3 +77,7 @@ func look_from(eye: Vector3) -> void:
 	for r: KvRuin in all.values():
 		if r is KvRuinStove:
 			r.look_from(eye)
+
+
+func _exit_tree() -> void:
+	KvRuinSounds.finish()
