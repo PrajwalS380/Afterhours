@@ -29,6 +29,7 @@ var roofs: KvRoofs                     ## aerials, pipes, ladders, the plank, yo
 var clocks: KvClocks                   ## Baba Kale's sixty, when dressed (K-20)
 var court: KvCourt                     ## Farid's tarpaulin and fire, when dressed (K-20)
 var telephone: KvTelephone             ## in the stair hall of N3, when dressed (K-20)
+var passers: KvPassers                ## strangers who come and go, when dressed (K-26). Off until somebody says passers.on = true
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
 var _house_lamps: Array[OmniLight3D] = []
 var bulb := 1.0                        ## 0…1: how much power the bulbs of the house you're in get
@@ -68,7 +69,8 @@ func _ready() -> void:
 		clocks = KvClocks.new()
 		court = KvCourt.new()
 		telephone = KvTelephone.new()
-		for n: Node in [clocks, court, telephone]:
+		passers = KvPassers.new()
+		for n: Node in [clocks, court, telephone, passers]:
 			n.setup(self)
 			add_child(n)
 	else:

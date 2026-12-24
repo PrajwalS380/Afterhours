@@ -1,4 +1,4 @@
-# Agent C: status of the KAALVANSH tickets (K-01 to K-25)
+# Agent C: status of the KAALVANSH tickets (from K-01)
 
 The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has only the new ones.
 
@@ -26,6 +26,8 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-22 3:17 | in review. **Open: the time on a phone** | `renders/K-22.webp`: rain at the fire, then the minute, then the fall. A film of 90 s with sound went to the owner | The fall itself is modest to look at. Its power comes from the Lead's landing sound |
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
+| K-26 Passers-by | in review. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
+| K-27 Life behind windows | not begun: left out for now, by order of the Lead (24 December) | | |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
 | K-18 Roofs and godown | in review. **Open: the time on a phone** | `renders/K-18.webp`: plank, dry corner and the lodging house's roof, before and after; the first look over the edge; tank, ladder, pipe | The dry corner is dark: nobody has lit the lantern yet. Aerials and wires don't move in the wind |
@@ -303,6 +305,8 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 | D-3034 | A house lamp above 700 lumen gets the softened strength of the street lamps | The tube of 2300 lumen in the hall of N3 made its walls white without any drawing on them. Seen in all four rooms with a tube |
 | D-3035 | "Memory doesn't grow" means less than 40 MB in half an hour | A phone's system moves some memory by itself, so zero can't be measured. 40 MB each half hour would still be safe for a night of three hours |
 | D-3036 | The draw check drops the painting: a small Vulkan layer (`tools/ci/no_paint/`, 90 lines of C, built in the run) throws the draw orders away before the software driver gets them | The check needs only what the engine counts, and the painting was most of the time. Fewer frames for each view, or the three levels side by side, were quicker too but counted differently |
+| D-3037 | The rule "the case's four are never hidden for more than 2 s" is left out of K-26 | Cases have left the game (chapter 58). It was built and cost time in every picture |
+| D-3038 | Strangers only go in at one house (62 m) and only come out of another (39 m, at the pump court) | In the other houses neighbours work right behind the door, and two people can't pass each other in one |
 
 **Asks for the Lead (K-16):**
 - A player who cuts a meter: call `lane.lights.dim(mark.meter, 0.0)`, in a shared night from the server.
@@ -371,6 +375,33 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-26: how to use the strangers
+```gdscript
+lane.passers.on = true                                        # off until you say so
+lane.passers.new_night(seed)                                  # the same seed is the same night
+lane.passers.update(dt, minute, eye, you, stopped)            # each picture. stopped: 3:17
+lane.passers.thunder(km)                                      # heads go up, 3 s later for each kilometre
+lane.passers.clear = x                                        # nobody within 6 m of there (a scene is filmed). Only behind a cut
+lane.passers.others = func() -> Array: return [Vector3 …]      # more people to walk round
+lane.passers.here()                                           # who is in the lane now
+```
+- Fifteen people: `KvPasserLook.ALL`. Their evening: `KvPasserPlan`. How they walk: `KvPassers`. The light figure: `KvPasserFigures`, 1,430 to 1,830 triangles each, all of them **one drawing**, and one more for the dark under their feet.
+- Nearer than 8 m they are a `KvBody` with the same clothes and load: 2, 3 or 4 at once (Low, Middle, High). The next ones stay light figures.
+- After changing somebody's look: `res://tests/tools/kv_passers_make.tscn` makes the stored figures anew (2 minutes, 460 KB in four files).
+- A long night without a picture: `godot --headless --fixed-fps 30 --path . res://tests/integration/kv_passers_sim.tscn -- --seed 1 --minutes 40` must say `PASSERS OK`.
+- A film: `res://tests/tools/kv_passers_film.tscn`, see its first lines.
+
+**How the test counts:** somebody is "in" another below 32 cm between their middles, in you below 22 cm (shoulders touch when they have the wall behind them), in a neighbour below 34 cm. My first numbers were 35 cm for all three. A thinner person has 26 cm to each side, so 32 cm means arms touch.
+
+**Lines of mine in your files:** `kv_night.gd` (switching on, `_passers`, `_strangers_too`, their feet in the wet ground, a new seed each night) and new files `kv_passer*.gd` in `people/`.
+
+**What I miss in KvBody:** a hand that closes round a handle (umbrella, bag), getting up from the ground (now the sitting value just runs back), and women's long clothes: a sari or a long skirt would change the street more than any new face.
+
+**Asks for the Lead (K-26):**
+- `sohan`, `gopi` and the others don't step aside. If they looked at `lane.passers.here()` as strangers look at them, both would give half the room.
+- At minute 8.7 a neighbour stands at about 69 m on the south side with one foot in the drain: one knee is up and the coat bulges.
+- In a shared night every phone has its own strangers now, because they come where *this* player can't see. For bots of the new game (S-06) the server must decide instead. The figures can draw them as they are: `figures.person(...)`.
 
 ## K-25: how to do the blind test
 One file, `blind.html`. It opens in the phone's browser, also without internet, and sends nothing.
