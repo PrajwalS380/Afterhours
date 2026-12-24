@@ -35,7 +35,7 @@ in `server/src/social/`, `server/src/mystery/` and `server/src/world/` from Lead
 - Docs in `docs/`, user stories in `docs/user-stories/` with IDs like `LC-012`.
 - One branch per story (`stage0/ops-001-skeleton`), one PR each (D-28). Every PR must produce an installable APK. Commit messages in imperative mood.
 - Project layout: Godot project at repo root; game code in `game/`, tests in `tests/` (runner: `tests/test_runner.tscn`, T-12). `docs/`, `infra/`, `server/`, `tools/` have `.gdignore` so Godot skips them.
-- Run tests locally: `godot --headless --path . --import` then `godot --headless --fixed-fps 30 --path . res://tests/test_runner.tscn` (tests may `await get_tree().physics_frame`).
+- Run tests locally: `tools/ci/unit_tests.sh 4` (all, in 4 parts at once), or `godot --headless --path . --import` then `godot --headless --fixed-fps 30 --path . res://tests/test_runner.tscn` (tests may `await get_tree().physics_frame`).
 - LAST CALL (D-38, T-23): tuning in `game/modes/last_call/last_call_config.gd`; full-match sim `godot --headless --fixed-fps 30 --path . res://tests/integration/last_call_sim.tscn -- --seed 11` (deterministic; CI runs seeds 11 and 7 with `--allow-wipe` and needs an extraction across both, T-30). Map check: `res://tests/tools/map_check.tscn`.
 - Online (T-26): server `GAME_SERVER_TOKEN=t godot --headless --path . -- --server --port 7792 --humans 2`; clients `res://tests/integration/net_client_sim.tscn`; whole thing `tools/ci/net_match_smoke.sh 40`. Only `authority` bodies deal damage/pick up; `predicted`/`puppet` bodies never do. Traffic is DTLS-encrypted (T-32): the server prints `SERVER CERT <base64>`, and test clients pass `--cert-b64`.
 - Compile check: `godot --headless --path . --script res://tests/tools/compile_all.gd`.
