@@ -28,6 +28,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
 | K-26 Passers-by | joined by the Lead. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
 | K-27 Life behind windows | not begun: left out for now, by order of the Lead (24 December) | | |
+| K-29 Shelters that fail | in review. **Open: the time on a phone** | `renders/K-29.webp`: all five kinds at the third sign, breaking, and as they stay. A film of 49 s from real play went to the owner | The broken bricks along the wall's hole sit too evenly, like a comb |
 | K-30 The last shelter | in review. **Open: the time on a phone** | `renders/K-30.webp`: before and now. A film of 32 s from real play went to the owner | The big floor looks swept: nothing is wet or trodden where people come in from the storm |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
@@ -312,6 +313,9 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 | D-3040 | The row of lamps climbs a boat crane that leans out over the lane, instead of lying along the roof | A row along the roof is hidden by the houses for everybody in the lane. The crane stands before the sky |
 | D-3041 | The beam goes from cold to warm as the places fill | From four low roofs (N1, N2, N4, S1) a higher house hides the lamps. The beam is seen from there too |
 | D-3042 | The cart stand at 96 to 103 m is the yard: its wall is now a kerb of 35 cm, the three carts stand close together in the corner | Chapter 62 wants no hiding place there. The two hiding marks are gone, the lane still has its 52 |
+| D-3043 | Which house fails how: tin S1, N1; wall S2 (from the slipway), S5 (from the gap uphill); beam S3, N4; door N6, S6, S4, N3; stove N7, N5 | Each house fails by what it's made of and where it stands |
+| D-3044 | When a shelter breaks, its house loses its electric light too | The broken state is seen from the lane at once, and nobody takes it for shelter |
+| D-3045 | People upstairs still stand on the floor over a broken ceiling, and nobody can climb through a hole in a wall yet | Bodies touch the lane's plan, which every path of yours counts on |
 
 **Asks for the Lead (K-16):**
 - A player who cuts a meter: call `lane.lights.dim(mark.meter, 0.0)`, in a shared night from the server.
@@ -380,6 +384,22 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-29: how shelters fail
+
+`KvShelters` calls `ruins.sign_(id, 1…3)` and `ruins.fall(id)`; your rules and times are as they were. One script for each kind in `game/kv/world/ruin/`.
+- `KvHouse.cut()`, `use_hole()`, `open_hole()`: a real ragged hole in one house. Other houses pay nothing for it.
+- `KvPieces`: pieces that tumble, slap down, pile up and lie still. No bodies of the engine. K-33 and K-35 will use it too.
+- `KvRuins.knock(how_hard, at)`: something heavy fell, 0 to 1. For the camera and the buzz.
+- `tests/tools/kv_ruin_render.tscn` makes pictures of any shelter at any moment, `tests/tools/kv_ruin_film.tscn` the film.
+
+**I changed in your files:** `kv_shelters.gd` (calls the ruins; wall, door and stove have no rain from the ceiling; thinner drops), one line in `kv_survive_night.gd` (gives it the lane).
+
+**Asks for the Lead (K-29):**
+- After a stove went out the roof still stands, but `around()` gives the same 0.25 roof as after a fallen ceiling. Should each kind count its own?
+- People walk through closed house doors everywhere in the lane (they always did). Real doors that open would be a ticket of their own.
+- `knock` waits for your camera and buzz.
+- The night draws a lot on Low: 354 at one place in S3 with nothing broken, 270 in N5. The breaks add 20 to 30. A look at what the others cost would help all phones.
 
 ## K-30: how to use the last shelter
 

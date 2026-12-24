@@ -153,11 +153,21 @@ func _listen() -> void:
 	rules.came_in.connect(func(who: String, _n: int) -> void:
 		if who == "me":
 			Haptics.buzz(120, 0.9))
+	shelters.ruins.knock.connect(_shake)
+	hall.look.slammed.connect(func() -> void: _shake(1.0, hall.fire_at()))
 	shelters.broke.connect(func(id: String) -> void:
 		if KvShelters.at(walker.body.global_position) == id:
 			if link == null:
 				rules.hurt("me", 8.0)
 			feel.hit(Vector2(0, -1)))
+
+
+## Something heavy came down or fell shut: the ground tells you, weaker with every metre.
+func _shake(hard: float, at: Vector3) -> void:
+	var near := hard * (1.0 - clampf(walker.body.global_position.distance_to(at) / 22.0, 0.0, 1.0))
+	if near > 0.08:
+		walker.eye.knock(Vector2(0.25, -1.0), near)
+		Haptics.buzz(int(25 + 90 * near), near)
 
 
 # ---------------------------------------------------------------- a shared night
@@ -519,7 +529,7 @@ func _world() -> void:
 	patter.sound = sound
 	patter.walker = walker
 	add_child(patter)
-	shelters.setup(lane.plan, rules)
+	shelters.setup(lane.plan, rules, lane)
 	add_child(shelters)
 	clothes.plan = lane.plan
 	clothes.seed_ = seed_
