@@ -150,6 +150,9 @@ void fragment() {
 	}
 	vec3 drops = coat_drops(m, wet * (1.0 - w.drinks), near);
 	float shine = wet * (0.55 + 0.45 * coat_noise(m * vec2(40.0, 7.0)));
+	if (pale > 0.0) {
+		c = paled(c, worn * 0.6 + coat_noise(m * 260.0) * 0.4, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
+	}
 	ALBEDO = c * mix(1.0, mix(0.62, 0.38, w.drinks), mix(shine, wet, w.drinks)) * mix(1.0, 0.62, hollow);
 	ROUGHNESS = mix(w.rough, mix(0.30, 0.66, w.drinks), shine) * (1.0 - 0.6 * drops.z);
 	SPECULAR = mix(0.30, 0.50, shine);

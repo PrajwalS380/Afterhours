@@ -6,6 +6,7 @@ const SEEN := 6.0                        ## m
 const LIP_UV := Vector2(0.905, 0.517)    ## the inner edge of the upper lip: the same corner in every MakeHuman face
 
 static var _made := {}
+static var _look: StandardMaterial3D
 
 
 ## `body`: the mesh of the skin, `head`: where that bone rests. Hang it on the head bone.
@@ -13,6 +14,7 @@ func setup(who: String, body: Mesh, head: Vector3) -> void:
 	if not _made.has(who):
 		_made[who] = _make(_lip(body) - head)
 	mesh = _made[who]
+	material_override = _look
 	visibility_range_end = SEEN
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visible = false
@@ -44,7 +46,7 @@ static func _make(lip: Vector3) -> ArrayMesh:
 	look.albedo_color = Color(0.56, 0.50, 0.40)
 	look.roughness = 0.28
 	look.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.surface_set_material(0, look)
+	_look = look
 	return m
 
 

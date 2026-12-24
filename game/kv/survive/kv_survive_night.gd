@@ -34,6 +34,7 @@ var rain := KvRain.new()
 var wet := KvWet.new()
 var fog := KvFog.new()
 var flood := KvFlood.new()
+var stopped := KvStopped.new()           ## who was outside when time stopped (K-34)
 var storm := KvStorm.new()               ## the great storm (K-31)
 var walker := KvWalker.new()
 var sound := KvSound.new()
@@ -57,6 +58,7 @@ var wear := ""
 var speed := 1.0                         ## for tests
 var seed_ := 1
 var _air: Environment
+var _moon: DirectionalLight3D
 var _now := [0.5, 2.0, 12.0, 95.0, 1.6, 0.0]
 var _wet := 1.0
 var _awake := -1.0                       ## s since waking. < LYING_S: still on the ground
@@ -94,7 +96,7 @@ var _hand_s := 0.0                       ## s the hands are busy with a coat
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE:
 		return
-	for n: Variant in [lane, far, rain, wet, fog, flood, storm, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, guns, _thunder, _wind]:
+	for n: Variant in [lane, far, rain, wet, fog, flood, storm, stopped, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, guns, _thunder, _wind]:
 		if is_instance_valid(n) and n.get_parent() == null:
 			_let_go(n)
 
@@ -497,6 +499,10 @@ func _world() -> void:
 	add_child(flood)
 	storm.setup(lane, rain, wet, far, flood)
 	add_child(storm)
+	stopped.setup(lane, rain)
+	stopped.sky(_air, _moon)
+	add_child(stopped)
+	stopped.new_night(seed_, stopped_many(level))
 	add_child(folk)
 	walker.position = WAKE
 	add_child(walker)
@@ -586,6 +592,11 @@ func _world() -> void:
 	add_child(_wind)
 	_wind.play()
 	EventBus.back_requested.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
+
+
+## How many of the Stopped stand in the lane: twelve in the first night, all twenty from the fifth on.
+static func stopped_many(n: int) -> int:
+	return mini(10 + 2 * n, 20)
 
 
 func _exit_tree() -> void:
@@ -1342,6 +1353,7 @@ func _process(dt: float) -> void:
 	var feet := others.values().filter(func(o: KvSurvivor) -> bool: return o.look.visible).map(func(o: KvSurvivor) -> Vector3: return o.at())
 	feet.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(eye) < b.distance_squared_to(eye))
 	wet.people([walker.body.global_position] + feet.slice(0, 5))
+	stopped.update(dt, rules.t - rules.long * KvSurvive.STILL - KvSurvive.STILL_S, eye)
 	_lightning(dt)
 	_work(dt)
 	_feel(dt)
@@ -1502,7 +1514,8 @@ func _sky() -> Node3D:
 	_air = KvNight.night_air()
 	we.environment = _air
 	all.add_child(we)
-	all.add_child(KvNight.night_moon())
+	_moon = KvNight.night_moon()
+	all.add_child(_moon)
 	return all
 
 
