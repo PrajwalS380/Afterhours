@@ -1,5 +1,7 @@
 # 47. The first lane, measured
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 Everything in step 1 happens here. The numbers live in `bible/lane.py`, which refuses to write this page if a jump is too far, a floor would drown, a drain is too small or a place has no light.
 
 ```svg

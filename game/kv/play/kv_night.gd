@@ -39,6 +39,8 @@ var reveal := KvReveal.new()              ## you were right: the past once more,
 var ring := KvCall.new()                  ## the telephone in the stair hall
 var ticks := KvTicks.new()                ## sixty clocks to hear, one that stands
 var home := KvHome.new()
+var dev := KvDev.new()                    ## sells papers, runs everywhere
+var calls := KvBoardCalls.new()           ## a mouse and a leak that know where to look
 var shut := KvShut.new()                  ## Baba Kale has had enough
 var guide := KvGuide.new()                ## a ghost finger for who hesitates, and light at the board
 var wake := KvWake.new()                  ## the first minute, when it is asked for
@@ -123,7 +125,7 @@ func _ready() -> void:
 		if home.is_on():
 			return home.options()
 		var o := case.options()
-		return o + corner.options() + fire.options() + sleeper.options() + board.options() + ring.options() + ticks.options() + signs.options() if case.page == null and not case.away else o
+		return o + corner.options() + fire.options() + sleeper.options() + board.options() + ring.options() + ticks.options() + dev.options() + signs.options() if case.page == null and not case.away else o
 	walker.needs.coat = COAT
 	walker.air = AIR
 	walker.needs.blacked_out.connect(_faint)
@@ -186,6 +188,10 @@ func _ready() -> void:
 	case.closing = shut.play
 	home.night = self
 	add_child(home)
+	dev.night = self
+	add_child(dev)
+	calls.night = self
+	add_child(calls)
 	wake.night = self
 	case.layer.add_child(wake)
 	case.layer.move_child(wake, 0)           # words are read above the dark
@@ -262,6 +268,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
+	walker.eye.indoors = home.is_on() or doorway.in_room()
 	offers.on = corner.sitting == "" and not fire.sitting and chase.state == "" and not edge.on and not wake.is_on() and not doorway.on and not escape.is_on() and not home.is_on() and not shut.on
 	var place := walker.surroundings()
 	sound.roof = place.roof
@@ -326,6 +333,8 @@ func new_night() -> void:
 			ring.new_night()
 			ticks.new_night()
 			home.new_night()
+			dev.new_night()
+			calls.new_night()
 			shut.new_night()
 		offers.director.start_night(randi())
 		var bed := corner.next_night()

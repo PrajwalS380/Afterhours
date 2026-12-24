@@ -40,3 +40,4 @@ addons/afterhours_phone/bin/
 
 # Python
 __pycache__/
+docs/testroom/*.mp4

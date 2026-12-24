@@ -1239,6 +1239,10 @@ msgstr ""
 msgid "Baba Kale"
 msgstr ""
 
+#: game/kv/play/kv_dev.gd
+msgid "Baba's clocks are crying again."
+msgstr ""
+
 #: game/hideout/hideout_room.gd game/scenes/dates/rooftop_date.gd game/ui/social/evidence_board_screen.gd
 msgid "Back"
 msgstr ""
@@ -6679,6 +6683,10 @@ msgstr ""
 msgid "Say it"
 msgstr ""
 
+#: game/kv/play/kv_wake.gd
+msgid "Say something. Or don't. Just stay."
+msgstr ""
+
 #: game/ui/social/safety_center.gd
 msgid "Scams to watch for"
 msgstr ""
@@ -8043,7 +8051,7 @@ msgstr ""
 msgid "The vote is open for 24 hours."
 msgstr ""
 
-#: game/kv/case/kv_case_night.gd
+#: game/kv/case/kv_case_night.gd game/kv/play/kv_board_calls.gd
 msgid "The watch. Hold it."
 msgstr ""
 
@@ -9625,6 +9633,10 @@ msgstr ""
 
 #: game/ui/social/prison_screen.gd
 msgid "Your way out"
+msgstr ""
+
+#: game/kv/play/kv_dev.gd
+msgid "Yours? One coin."
 msgstr ""
 
 #: game/hideout/hideout_life.gd

@@ -44,6 +44,7 @@ var cold := 0.0                              ## 0…1 shoulders up, arms close (
 var hands_up := 0.0                          ## 0…1, open hands beside the head
 var hush := 0.0                              ## 0…1, the right hand's first finger on the lips
 var wave := 0.0                              ## 0…1, one hand up beside the head, to and fro
+var from_eyes := false                       ## the lens stands where this head is: chest, hands and feet stay, the head isn't in the way
 var close_up := false                        ## before it enters the tree: a lens comes near this face
 var phone := 0.0                             ## 0…1, a handset at the ear (KvCall), in the right hand
 var come := 0.0                              ## 0…1, a hand in front that beckons
@@ -197,6 +198,7 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		var up := _turn[p] if p >= 0 else Basis.IDENTITY
 		skeleton.set_bone_pose_rotation(i, (up.inverse() * _turn[i]).get_rotation_quaternion())
 	skeleton.set_bone_pose_position(0, _at[0])
+	skeleton.set_bone_pose_scale(_id["head"], Vector3.ONE * (0.01 if from_eyes else 1.0))
 	if _kurta:
 		var legs := PackedVector3Array()
 		for b in ["upperleg01_L", "lowerleg01_L", "foot_L", "upperleg01_R", "lowerleg01_R", "foot_R"]:

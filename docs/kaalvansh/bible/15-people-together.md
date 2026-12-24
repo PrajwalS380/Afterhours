@@ -1,5 +1,7 @@
 # 15. Playing together: trust, partners, crews
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 ## Four distances between people
 | Distance | How it starts | What it opens |
 |---|---|---|

@@ -1,9 +1,10 @@
 # The goal (fixed)
 
-> **KAALVANSH will be more realistic and more cinematic than BGMI: a living world of islands where every player has a
-> mystery of their own, and has to fight, rob, survive and solve their way through it.**
+> **KAALVANSH will be more realistic and more cinematic than BGMI: a living world of islands where everybody has to
+> survive the weather, fight and rob their way through the night, and travel on from land to land. The player's experience
+> comes first.**
 
-Set by the owner on 2026-12-22 (D-1620). **It does not change with the number of agents, the budget or the time it takes.**
+Set by the owner on 2026-12-22 (D-1620) and changed by the owner on 2026-12-24: survival in the place of mysteries, and the player's experience first (D-1789). **It does not change with the number of agents, the budget or the time it takes.**
 Only the owner can change it.
 
 - **May change:** the pace, the order of work, the tools, the size of the team, the plan.

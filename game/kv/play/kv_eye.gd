@@ -15,6 +15,8 @@ const FAR := 6500.0                      ## m: the sky of KvFar
 var yaw := 0.0
 var pitch := -0.16                       ## a little down: the feet are in the picture
 var first_person := false
+var indoors := false                     ## a small room: there it always looks from the eyes, and glides out behind you outside (D-1783)
+var inside := 0.0                        ## 0…1 of the way into the eyes
 var shoulder := 1.0                      ## 1 right, −1 left
 var calm := false                        ## no hand movement (chapter 23: motion sickness)
 var closer := 0.0                        ## 0…1: a longer lens for a wide view
@@ -33,7 +35,13 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_t += dt
 	var late := 1.0 - exp(-dt / LATE_S)
 	var turn := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
-	if first_person:
+	inside = move_toward(inside, 1.0 if indoors else 0.0, dt / 0.45)
+	if first_person or inside > 0.0:         # leaning over something must not put the eyes into a wall
+		var axis := Vector3(feet.x, head.y, feet.z)
+		var lean := head - axis
+		if lean.length() > 0.02:
+			head = axis + lean.normalized() * _free(get_world_3d().direct_space_state, axis, lean.normalized(), lean.length(), not_these)
+	if first_person or inside >= 1.0:
 		_at = head
 		global_transform = Transform3D(turn * _hand(out), head)
 		fov = lerpf(fov, 68.0, 1.0 - exp(-8.0 * dt))
@@ -48,6 +56,15 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_far = far if far < _far else lerpf(_far, far, 1.0 - exp(-4.0 * dt))      # in at once, out slowly
 	global_transform = Transform3D(turn * _hand(out), pivot + turn.z * _far)
 	fov = lerpf(fov, lerpf(FOV, 40.0, closer), 1.0 - exp(-2.5 * dt))
+	if inside > 0.0:
+		var k := smoothstep(0.0, 1.0, inside)
+		global_position = global_position.lerp(head, k)
+		fov = lerpf(fov, 68.0, k)
+
+
+## You see with your own eyes: no shoulder in the picture.
+func own() -> bool:
+	return first_person or inside >= 1.0
 
 
 func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: float, not_these: Array[RID]) -> float:

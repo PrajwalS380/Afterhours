@@ -1,5 +1,7 @@
 # 3. The people
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 Faces, bodies, ages and accents are varied on purpose. Nobody is a joke because of their region, gender, body, disability, caste, religion or poverty. Every named person has a **want**, a **secret**, a **habit you can notice** and a **sound**.
 
 ## Your family

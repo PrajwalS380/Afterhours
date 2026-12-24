@@ -6,15 +6,15 @@ extends Control
 
 signal woke
 
-const THIN_LIGHT_S := 6.0                 ## untouched: a line of light at the telephone
-const LOUDER_S := 12.0                    ## then it rings louder and a ring shows where to touch
+const THIN_LIGHT_S := 0.3                 ## a line of light at the telephone: never only black, some play without sound (D-1783)
+const LOUDER_S := 6.0                     ## then it rings louder and a ring shows where to touch
 const BY_ITSELF_S := 24.0
 const RATE := 22050
 const RING_S := 2.4
 const SHAKES := [[0.0, 0.42], [0.62, 0.42]]                ## s: when, how long
-const LINES := ["Don't hang up.", "You're the last of them."]
+const LINES := ["Don't hang up.", "You're the last of them.", "Say something. Or don't. Just stay."]      ## the third only if you never touched
 const FLASHES := [[0.0, 0.16], [0.42, 0.34]]               ## never more than three a second
-const THUNDER_S := 2.0
+const THUNDER_S := 0.85                  ## close by. Longer would be only black again (D-1783)
 const OPEN_S := 2.6
 const WEAK := 0.10                        ## the lightning took the power: the bulb is almost out when you wake
 const POWER_S := 11.0                     ## and comes back slowly
@@ -26,6 +26,7 @@ var night: KvNight
 var step := ""                            ## "" off · ring · speak · flash · open
 var _t := 0.0                             ## s in this step
 var _line := 0
+var _touched := false
 var _rung := -1
 var _glow := 0.0
 var _ring := AudioStreamPlayer.new()
@@ -55,6 +56,7 @@ func _ready() -> void:
 func begin() -> void:
 	wanted = false
 	visible = true
+	_touched = false
 	_ring.stream = ring()
 	_far.stream = far_water()
 	_far.volume_db = -26.0
@@ -98,7 +100,7 @@ func _go(to: String) -> void:
 
 
 func _speak() -> void:
-	night.case.say.line("Meera", [tr("Don't hang up."), tr("You're the last of them.")][_line], true, [])      # the scene itself says it: _family()
+	night.case.say.line("Meera", [tr("Don't hang up."), tr("You're the last of them."), tr("Say something. Or don't. Just stay.")][_line], true, [])
 
 
 func _input(e: InputEvent) -> void:
@@ -108,6 +110,7 @@ func _input(e: InputEvent) -> void:
 
 
 func touch() -> void:
+	_touched = true
 	match step:
 		"ring":
 			_go("speak")
@@ -119,7 +122,7 @@ func touch() -> void:
 func _next_line() -> void:
 	_t = 0.0
 	_line += 1
-	if _line < LINES.size():
+	if _line < (2 if _touched else 3):
 		_speak()
 	else:
 		_go("flash")
@@ -145,7 +148,7 @@ func _process(dt: float) -> void:
 				_ring.volume_db = -4.0 if _t > LOUDER_S - RING_S else -11.0
 				_ring.play()
 				_shake()
-			_glow = move_toward(_glow, 1.0 if _t > THIN_LIGHT_S else 0.0, dt / 1.5)
+			_glow = move_toward(_glow, 1.0 if _t > THIN_LIGHT_S else 0.0, dt / 0.6)
 			if _t > BY_ITSELF_S:
 				_go("speak")
 		"speak":
@@ -158,7 +161,7 @@ func _process(dt: float) -> void:
 				night.lane.room.flash(1.0 - dark_at(_t))
 			if _t - dt < THUNDER_S and _t >= THUNDER_S:
 				_thunder.play()
-			if _t > THUNDER_S + 1.2:
+			if _t > THUNDER_S + 0.45:
 				_go("open")
 		"open":
 			var k := smoothstep(0.3, 1.0, _t / OPEN_S)
@@ -192,7 +195,6 @@ func _draw() -> void:
 	match step:
 		"ring", "speak":
 			draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
-			_family()
 			_phone()
 		"flash":
 			var b := dark_at(_t)
@@ -231,26 +233,6 @@ func _phone() -> void:
 	if step == "ring" and _t > LOUDER_S:
 		var k := fmod(_t, 1.4) / 1.4
 		draw_arc(at, h * (0.06 + 0.07 * k), 0, TAU, 48, Color(KvScreen.INK, 0.55 * (1.0 - k)), h * 0.004, true)
-
-
-## What the voice says, without words: five people stand there, one after the other goes out, and one is left. You.
-func _family() -> void:
-	if step != "speak":
-		return
-	var h := size.y
-	for i in 5:
-		var gone := 0.0
-		if i != 2:
-			var turn: int = [0, 2, 9, 3, 1][i]
-			gone = 1.0 if _line > 1 else smoothstep(0.0, 0.5, _t - 0.25 - turn * 0.42) if _line == 1 else 0.0
-		var up := minf(_t / 0.8, 1.0) if _line == 0 else 1.0
-		var a := up * (1.0 - gone) * (0.50 if i != 2 else 0.50 + 0.30 * (1.0 if _line > 1 else clampf((_t - 1.6), 0.0, 1.0) if _line == 1 else 0.0))
-		var tall: float = h * [0.30, 0.34, 0.25, 0.32, 0.28][i]
-		var foot := Vector2(size.x * 0.62 + (i - 2) * h * 0.17, h * 0.74)
-		var ink := Color(0.86, 0.72, 0.52, a)
-		draw_circle(foot - Vector2(0, tall * 0.88), tall * 0.115, ink)
-		var w := tall * 0.17
-		draw_colored_polygon(PackedVector2Array([foot + Vector2(-w * 0.75, 0), foot + Vector2(-w, -tall * 0.62), foot + Vector2(-w * 0.55, -tall * 0.74), foot + Vector2(w * 0.55, -tall * 0.74), foot + Vector2(w, -tall * 0.62), foot + Vector2(w * 0.75, 0)]), ink)
 
 
 ## Eyelids: two curved edges that part.

@@ -1,5 +1,7 @@
 # 10. Taking things from people and places
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 ## The loop
 **Look → choose → get close → take → get away → get home.** The last two are where the fear lives, because now you are the one worth robbing.
 

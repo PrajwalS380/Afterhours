@@ -21,27 +21,14 @@ func test_every_piece_has_a_picture() -> void:
 		assert_true(KvSigns.LINES.has("item_" + q.id), "what they lose: " + q.name)
 
 
-## Every line in the game's own code comes with its signs.
-func test_no_line_without_signs() -> void:
-	var n := 0
-	for dir: String in ["res://game/kv/case/", "res://game/kv/play/"]:
-		for f in DirAccess.get_files_at(dir):
-			if not f.ends_with(".gd"):
-				continue
-			var no := 0
-			for l in FileAccess.get_file_as_string(dir + f).split("\n"):
-				no += 1
-				if not "say.line(" in l or 'say.line("", "")' in l:
-					continue
-				n += 1
-				assert_true("[\"" in l or "book.suspects.map" in l or ".signs)" in l or "_family()" in l, "%s:%d says something without a picture" % [f, no])
-	assert_true(n > 30, "looked at %d lines" % n)
-	var find := RegEx.create_from_string("\\[(\"[a-z_/\", ]+\")\\]\\)")
-	for f in ["case/kv_case_night.gd", "play/kv_chase.gd", "play/kv_night.gd", "play/kv_wake.gd", "play/kv_doorway.gd", "play/kv_corner.gd", "play/kv_offers.gd"]:
-		for l in FileAccess.get_file_as_string("res://game/kv/" + f).split("\n"):
-			if "say.line(" in l and find.search(l):
-				for s: String in JSON.parse_string("[" + find.search(l).get_string(1) + "]"):
-					assert_true(KvSigns.LINES.has(s), "%s: no sign called %s" % [f, s])
+## D-1785 (Confirmed by the owner): during play nothing is written on the screen, unless somebody wants subtitles.
+func test_nothing_is_written_on_the_screen() -> void:
+	for f in ["kv_say", "kv_screen", "kv_round", "kv_guide"]:
+		var t := FileAccess.get_file_as_string("res://game/kv/face/%s.gd" % f)
+		assert_false("KvPicture.card" in t or "KvPicture.face" in t, f + " shows a card or a photo")
+		for part in t.split("\nfunc "):
+			if "draw_string(" in part or ".draw(get_canvas_item()" in part:
+				assert_true("words_on()" in part, "%s writes in %s" % [f, part.get_slice("(", 0)])
 
 
 func test_words_are_off_until_somebody_wants_them() -> void:

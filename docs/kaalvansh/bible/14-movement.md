@@ -1,5 +1,7 @@
 # 14. Moving: on foot, on rope, on wheels, on water
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 ## On foot
 | Move | Speed or limit | Notes |
 |---|---|---|

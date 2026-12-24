@@ -59,7 +59,7 @@ static func person(name_: String) -> String:
 	for q: Dictionary in KvLanePeople.ALL:
 		if q.name == name_:
 			return q.id
-	return ""
+	return "dev" if name_ == "Dev" else ""      # he lives nowhere in this lane
 
 
 static func person_of_item(item: String) -> String:

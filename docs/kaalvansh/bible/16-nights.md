@@ -1,5 +1,7 @@
 # 16. The night: modes, director and matchmaking
 
+> **Changed on 24 December 2026.** The timetable of a night is now in chapter 58. The director's rules here still count.
+
 ## One night, 40 minutes
 | Minute | Beat | Feeling |
 |---|---|---|

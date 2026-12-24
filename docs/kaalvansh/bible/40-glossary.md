@@ -1,5 +1,7 @@
 # 40. Words we use
 
+> **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
+
 | Word | Meaning |
 |---|---|
 | **Agent** | One Claude working on a part of the game |
