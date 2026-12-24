@@ -71,6 +71,7 @@ func _world() -> void:
 	walker.ways = KvWays.of(lane.plan)
 	shelters.setup(lane.plan, rules)
 	add_child(shelters)
+	shelters.broke.connect(lane.doors.burst)
 	clothes.plan = lane.plan
 	clothes.seed_ = seed_
 	clothes.people = int(KvSurvive.of_level(level).people)

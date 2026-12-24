@@ -25,6 +25,8 @@ var _load_t := 0.0
 var _wait := 0.0
 var _asked := 0.0
 var _up_s := 0.0
+var own := 0.0                           ## 0…1: seen from your own eyes it is carried where you see it. Only a picture: it is no nearer to a shot
+var rushed := 0.0                        ## 0…1: at a run it lies across the chest
 var _turned := 0.0                        ## rad the drum has turned
 var _swung := 0.0                         ## 0…1 the drum is out
 var _way := Vector3.BACK
@@ -104,9 +106,9 @@ func stop() -> void:
 
 
 ## Degrees around the middle. `speed` m/s, `cold` 0…1.
-func spread(speed: float, cold: float, stance := 0) -> float:
+func spread(speed: float, cold: float, stance := 0, air := false) -> float:
 	var k := numbers()
-	return (lerpf(k.hip, k.ads, ads) + (0.55 - 0.25 * ads) * speed + 0.55 * hot * (1.0 - 0.5 * ads)) * [1.0, 0.85, 0.60][stance] + 1.4 * cold
+	return (lerpf(k.hip, k.ads, ads) + (0.55 - 0.25 * ads) * speed + 0.55 * hot * (1.0 - 0.5 * ads)) * [1.0, 0.85, 0.60][stance] + 1.4 * cold + (4.5 if air else 0.0)
 
 
 ## Time goes on. `slow`: cold hands need longer.
@@ -164,6 +166,10 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	var busy := maxf(smoothstep(0.0, 1.0, _busy), look.flat)
 	var low: Vector3 = (at + Vector3.UP * 1.10 + front * 0.30 + right * 0.10).lerp(eye - Vector3.UP * 0.25 + front * 0.31 + right * 0.02, busy)
 	var low_way := (front * 0.80 - Vector3.UP * lerpf(0.60, -0.25, busy) - right * lerpf(0.10, 0.55, busy)).normalized()
+	if own > 0.0 and busy < 1.0:
+		var o := smoothstep(0.0, 1.0, own) * (1.0 - busy)
+		low = low.lerp(eye + way * lerpf(0.36, 0.33, rushed) + right * lerpf(0.13, 0.05, rushed) - Vector3.UP * lerpf(0.20, 0.25, rushed), o)
+		low_way = low_way.slerp((way - Vector3.UP * lerpf(0.10, -0.30, rushed) - right * lerpf(0.10, 0.95, rushed)).normalized(), o).normalized()
 	var top := way.cross(right).normalized() if absf(way.y) < 0.95 else Vector3.UP
 	top = top if top.y > 0.0 else -top
 	var out: Vector3 = eye + right * k.out.x + way * k.out.y + Vector3.UP * k.out.z

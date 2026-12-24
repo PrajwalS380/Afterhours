@@ -12,6 +12,8 @@ uniform float tall = 1.75;
 uniform vec3 legs[6];                                    // hip, knee, ankle, left then right, in the body's space
 uniform float thigh = 0.0;                               // m at the hip, 0 = this person wears no kurta
 uniform float slim = 0.0;                                 // under a coat the thighs are drawn so much thinner: they're hidden, and don't cut the cloth
+uniform float tuck = 0.0;                                 // under a cape the shirt lies this much closer (K-32)
+#include "res://game/kv/people/kv_pale.gdshaderinc"
 varying float near;
 varying vec3 at;
 
@@ -39,6 +41,7 @@ float out_of(vec3 p, vec3 way, vec3 a, vec3 b, float ra, float rb) {
 }
 
 void vertex() {
+	VERTEX -= NORMAL * tuck * COLOR.r;
 	if (thigh > 0.0 && COLOR.b > 0.05) {
 		vec3 way = normalize(vec3(COLOR.a * 2.0 - 1.0, 0.0, (COLOR.b - 0.1) / 0.9 * 2.0 - 1.0) + vec3(0.0, 0.0001, 0.0));
 		float m = 0.0;
@@ -73,6 +76,9 @@ void fragment() {
 	float thread = (step(0.5, fract(w.x * 0.5 + floor(w.y) * 0.5)) - 0.5) * near * 0.16 * (1.0 - smoothstep(0.35, 0.9, fwidth(w.x)));
 	float line = 1.0 - clamp(at.y / tall, 0.0, 1.0);
 	float soaked = smoothstep(line + noise(UV * 14.0) * 0.25 - 0.15, line + 0.15, wet * 1.35);
+	if (pale > 0.0) {
+		c = paled(c, old * 0.45 + noise(UV * 95.0) * 0.30 + noise(UV * 330.0) * 0.25, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
+	}
 	ALBEDO = c * (f * 1.05 + 0.06) * (1.0 + thread) * mix(1.0, 0.45, soaked);
 	NORMAL_MAP = texture(bumps, UV).rgb;
 	NORMAL_MAP_DEPTH = mix(1.1, 0.7, soaked);

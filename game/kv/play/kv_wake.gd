@@ -64,6 +64,7 @@ func begin() -> void:
 	night.walker.screen.enabled = false
 	_first = night.walker.eye.first_person
 	night.walker.eye.first_person = true
+	night.walker.eye.inside = 1.0
 	_go("ring")
 
 

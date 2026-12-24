@@ -79,6 +79,7 @@ var weep := 0.0                              ## 0…1, head down, the shoulders 
 var reach: Array[Vector3] = [Vector3.INF, Vector3.INF]      ## in the world: what the left and the right hand touch. INF = nothing
 var reach_k: Array[float] = [0.0, 0.0]       ## 0…1
 var grip := 0.0                              ## 0…1, the reaching hand is closed
+var sunk := 0.0                              ## 0…1, the knees give after a landing. Goes back by itself
 var off_ground := 0.0                        ## 0…1, climbing or in the air: hands go to `reach`, soles to `foot_at`
 var foot_at: Array[Vector3] = [Vector3.INF, Vector3.INF]      ## in the world
 var aim_way := Vector3.BACK                  ## in the world
@@ -107,9 +108,12 @@ var _look_to := Vector2.ZERO
 var _look_in := 1.0
 var _eye := Vector2.ZERO
 var _eye_in := 0.3
+var _pain := 0.0                             ## 0…1, just struck. Goes by itself
+var strain := 0.0                            ## 0…1, all their strength: a blow, a leap. Goes by itself
 var _blink := 0.0
 var _blink_in := 2.0
 var _faces: Array[MeshInstance3D] = []
+var _teeth: KvTeeth
 var _mats: Array[ShaderMaterial] = []
 var _kurta: ShaderMaterial
 var _sign := ""
@@ -118,6 +122,8 @@ var _rng := RandomNumberGenerator.new()
 var _wet := 0.0
 var _shiver := 0.0
 var _around: KvBreath
+var worn: KvWorn                             ## found clothes, null = none
+var _parts := {}                             ## name → drawing
 var coat: KvCoat                             ## null = none
 static var wind := Vector3.ZERO              ## m/s, for all coats of the place
 static var still := false                    ## 3:17: the water on faces and coats hangs too
@@ -141,6 +147,11 @@ func become(other: String) -> void:
 	if not is_node_ready():
 		return
 	put_on(Color(0, 0, 0, 0))
+	if worn:
+		remove_child(worn)
+		worn.queue_free()
+		worn = null
+	_parts.clear()
 	skeleton.owner.queue_free()
 	for list: Array in [_rest, _parent, _turn, _at, _faces, _mats]:
 		list.clear()
@@ -164,11 +175,19 @@ func _build() -> void:
 	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		m.material_override = _material(String(m.name))
 		m.extra_cull_margin = 0.6
+		_parts[String(m.name)] = m
 		if m.mesh.get_blend_shape_count() > 0:
 			_faces.append(m)
 		if m.name == "cloth":
 			_shirt = m
 		m.visibility_range_end = FINE.get(String(m.name), 0.0)
+	var hook := BoneAttachment3D.new()
+	skeleton.add_child(hook)
+	hook.bone_name = "head"
+	_teeth = KvTeeth.new()
+	_teeth.setup(who, _parts["body"].mesh, _rest[_id["head"]])
+	_teeth.basis = skeleton.get_bone_global_rest(_id["head"]).basis.inverse()
+	hook.add_child(_teeth)
 	hip_height = _rest[_id["upperleg01_L"]].y
 	steps.hip_out = absf(_rest[_id["upperleg01_L"]].x) + 0.012
 	var toes := _rest[_id["toes_L"]] - _rest[_id["foot_L"]]
@@ -185,6 +204,7 @@ func put_on(dye: Color) -> void:
 		coat = null
 		_shirt.material_overlay = null
 		(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.0)
+		(_shirt.material_override as ShaderMaterial).set_shader_parameter("tuck", 0.0)
 	if dye.a == 0.0 or _shirt == null:
 		return
 	coat = KvCoat.new()
@@ -194,11 +214,88 @@ func put_on(dye: Color) -> void:
 	add_child(coat)
 
 
+## Clothes found on the island (K-32): pieces of KvWardrobe, one for each part of the body. Takes off what isn't named.
+func wear(kinds: Array) -> void:
+	var slots := {}
+	for k: String in kinds:
+		if KvWardrobe.PIECES.has(k):
+			slots[KvWardrobe.of(k).slot] = k
+	if slots.is_empty() and worn == null:
+		put_on(Color(0, 0, 0, 0))
+		return
+	var main: String = slots.get("body", "")
+	if worn == null or worn.on.get("body", "") != main or (main == "" and coat):
+		put_on(Color(0, 0, 0, 0))
+		if main != "":
+			var piece := KvWardrobe.of(main)
+			if piece.shape == "cape":
+				var cape := KvCape.new()
+				cape.setup_cape(who, _shirt.mesh, _rest[_id["neck01"]], [_rest[_id["upperleg01_L"]], _rest[_id["lowerleg01_L"]]], main)
+				coat = cape
+				(_shirt.material_override as ShaderMaterial).set_shader_parameter("tuck", 0.022)
+			else:
+				coat = KvCoat.new()
+				coat.setup(who, _shirt.mesh, hip_mid(), [_rest[_id["upperleg01_L"]], _rest[_id["lowerleg01_L"]]], _rest[_id["neck01"]], piece.dye, main)
+				(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.30 if piece.long > 0.3 else 0.0)
+			add_child(coat)
+	if worn == null:
+		worn = KvWorn.new()
+		worn.setup(self)
+		add_child(worn)
+	for slot: String in KvWardrobe.SLOTS:
+		worn.wear(slot, slots.get(slot, ""))
+	if coat and not coat is KvCape:
+		coat.over(0.030 if slots.has("feet") or slots.has("legs") else 0.0)
+	if slots.get("legs", "") == "lungi":
+		(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.30)
+
+
+func part(what: String) -> MeshInstance3D:
+	return _parts[what]
+
+
+func mesh_of(what: String) -> Mesh:
+	return _parts[what].mesh
+
+
+func bone_rest(bone: String) -> Vector3:
+	return _rest[_id[bone]]
+
+
+func hip_mid() -> Vector3:
+	return (_rest[_id["upperleg01_L"]] + _rest[_id["upperleg01_R"]]) * 0.5
+
+
+func hair() -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for k: String in _parts:
+		if k.begins_with("hair") or k.begins_with("edge"):
+			out.append(_parts[k].material_override)
+	return out
+
+
+## From the body's space now to the resting head.
+func head_back() -> Transform3D:
+	var h: int = _id["head"]
+	return Transform3D(Basis.IDENTITY, _rest[h]) * Transform3D(_turn[h], _at[h]).affine_inverse()
+
+
+## A point on the back, `down` m under the neck, at rest.
+func back_at(down: float) -> Vector3:
+	var y := _rest[_id["neck01"]].y - down
+	var z := 0.0
+	for v: Vector3 in _shirt.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if absf(v.y - y) < 0.10 and absf(v.x) < 0.10:
+			z = minf(z, v.z)
+	return Vector3(0, y, z)
+
+
 ## A blow from somewhere: the chest gives way that way and comes back by itself. `way` in the world.
 func jolt(way: Vector3) -> void:
 	var v := Basis(Vector3.UP, steps.yaw).inverse() * way
 	_lean += Vector2(v.z, v.x).limit_length(3.5) * 0.16
 	_snap += Vector2(v.z, -v.x).limit_length(3.6) * 0.17
+	_pain = minf(_pain + 0.35 + 0.30 * way.length(), 1.0)
 
 
 ## Stands here at once.
@@ -263,17 +360,28 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		for b in ["upperleg01_L", "lowerleg01_L", "foot_L", "upperleg01_R", "lowerleg01_R", "foot_R"]:
 			legs.append(_at[_id[b]])
 		_kurta.set_shader_parameter("legs", legs)
-	if coat:
-		coat.wind = wind
+	if coat or worn:
 		var soaks := maxf(_wet, rain)
-		coat.wet = move_toward(coat.wet, soaks, dt * (0.05 if soaks > coat.wet else 0.004))
 		var legs := PackedVector3Array()
 		for b in ["upperleg01_L", "lowerleg01_L", "foot_L", "upperleg01_R", "lowerleg01_R", "foot_R"]:
 			legs.append(_at[_id[b]])
 		var neck := _id["neck01"] as int
+		var pelvis := Transform3D(_turn[0], (legs[0] + legs[3]) * 0.5)
+		var chest := Transform3D(_turn[_id["spine01"]], _at[neck] - _turn[_id["spine01"]] * _rest[neck])
 		(_shirt.material_override as ShaderMaterial).set_shader_parameter("legs", legs)
-		coat.step(dt, global_transform, Transform3D(_turn[0], (legs[0] + legs[3]) * 0.5), Transform3D(_turn[_id["spine01"]], _at[neck] - _turn[_id["spine01"]] * _rest[neck]),
-			legs, -9.0 if off_ground > 0.2 else 0.0)
+		if coat:
+			coat.wind = wind
+			coat.wet = move_toward(coat.wet, soaks, dt * (0.05 if soaks > coat.wet else 0.004))
+			var limbs := legs
+			if coat is KvCape:
+				coat.legs = legs
+				limbs = PackedVector3Array()
+				for e in ["_L", "_R"]:
+					var hand := _at[_id["wrist" + e]]
+					limbs.append_array([_at[_id["upperarm01" + e]], _at[_id["lowerarm01" + e]], hand + (hand - _at[_id["lowerarm01" + e]]).normalized() * 0.10])
+			coat.step(dt, global_transform, pelvis, chest, limbs, -9.0 if off_ground > 0.2 else 0.0)
+		if worn:
+			worn.step(dt, soaks, wind, legs, pelvis, chest)
 	if is_visible_in_tree() and DisplayServer.get_name() != "headless":
 		if _around == null:
 			_around = KvBreath.new()
@@ -342,7 +450,8 @@ func _hips(dt: float) -> void:
 	var want := centre.limit_length(0.12) * idle + left * (sway + 0.030 * shift * idle - 0.13 * peek)
 	_hips_xz = _hips_xz.lerp(want, 1.0 - exp(-(5.0 + 9.0 * (1.0 - idle)) * dt))
 	# height: as tall as this gait stands, but never higher than the planted legs reach
-	var tall := _ground_under() + hip_height - 0.003 - 0.022 * walk - 0.060 * _run - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip)
+	var tall := _ground_under() + hip_height - 0.003 - 0.022 * walk - 0.060 * _run - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk
+	sunk = move_toward(sunk, 0.0, dt / 0.34)
 	tall += (-0.026 * cos(TAU * 2.0 * (s.phase - s.down * 0.5)) * _run) if s.moving else 0.0
 	tall = lerpf(tall, _ground_under() + 0.42 * hip_height, smoothstep(0.0, 1.0, kneel))
 	tall = lerpf(tall, _ground_under() + 0.135, smoothstep(0.0, 1.0, sit))
@@ -845,10 +954,28 @@ func _mind(dt: float) -> void:
 	if asleep > 0.0:
 		_blink = lerpf(_blink, 0.5, smoothstep(0.1, 0.4, asleep))      # shut
 		_look_to *= 1.0 - asleep
+	_pain = move_toward(_pain, 0.0, dt / 1.3)
+	strain = move_toward(strain, 0.0, dt / 0.45)
+	var face := feelings(_t)
+	face.blink = maxf(face.blink, sin(_blink * PI))
+	_teeth.visible = face.mouth_open > 0.06 and not from_eyes
 	for m in _faces:
-		_shape(m, "blink", maxf(0.12, sin(_blink * PI)))
-		_shape(m, "wince", 0.35 * cold)
-		_shape(m, "mouth_open", 0.28 * _run * (0.6 + 0.4 * sin(_t * 3.7)))
+		for s: String in face:
+			_shape(m, s, face[s])
+
+
+## What the face shows (D-1829): pain, effort, no breath, cold, rain in the eyes, a fight. A pure sum of what the body goes through.
+func feelings(t: float) -> Dictionary:
+	var gone := smoothstep(0.35, 0.9, lie)                       # knocked out: everything slack, the eyes shut
+	var awake := 1.0 - gone
+	var pant := clampf(maxf(0.45 * _run, smoothstep(0.25, 0.85, out_of_breath)), 0.0, 1.0)
+	var gasp := pant * (0.30 + 0.24 * sin(t * lerpf(3.7, 6.4, pant)))
+	var teeth := smoothstep(0.45, 0.9, cold) * 0.10 * maxf(sin(t * 41.0), 0.0)
+	var wet_eyes := rain * 0.22 * smoothstep(0.2, 0.9, _wet)
+	return {"blink": maxf(maxf(0.12, wet_eyes), maxf(0.70 * smoothstep(0.45, 1.0, _pain), 0.95 * gone)),
+		"wince": awake * clampf(0.35 * cold + 0.95 * _pain + 0.55 * strain + 0.28 * fight + 0.20 * out_of_breath + 0.5 * wet_eyes, 0.0, 1.0),
+		"mouth_open": clampf(awake * (gasp + 0.55 * strain + 0.60 * smoothstep(0.2, 0.7, _pain) + teeth) + 0.16 * gone, 0.0, 0.85),
+		"brow_up": awake * clampf(0.75 * hands_up - _pain, 0.0, 1.0)}
 
 
 func _shape(m: MeshInstance3D, shape: String, w: float) -> void:

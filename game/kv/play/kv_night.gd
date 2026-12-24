@@ -55,6 +55,7 @@ var speed := 1.0                         ## 1 = a real minute for each minute
 
 func _ready() -> void:
 	name = "Night"
+	KvShaders.warm()
 	add_child(_sky())
 	lane.dressed = true
 	add_child(lane)

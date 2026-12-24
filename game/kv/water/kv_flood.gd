@@ -35,6 +35,7 @@ var level := 0.0
 var was := 0.0                               ## the highest it ever stood
 var state := {"flood": 0.0, "wind": 4.0}
 var after := false
+var surge := Vector2(-99, 0)             ## where a big wave is, and its height (KvStorm sets it). Only for the eye
 var _plan: KvLanePlan
 var _wet: KvWet
 var _far: Node3D
@@ -64,9 +65,7 @@ func _look() -> void:
 	var water := _wet.give(ShaderMaterial.new(), "res://game/kv/water/kv_flood%s.gdshader" % ("" if Graphics.tier == 0 else "_clear"))
 	water.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
 	var float_ := KvThings.material().duplicate() as ShaderMaterial
-	var code := Shader.new()
-	code.code = (load(KvThings.DIR + "kv_things.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define KV_FLOAT")
-	float_.shader = code
+	float_.shader = KvShaders.with(load(KvThings.DIR + "kv_things.gdshader"), "#define KV_FLOAT")
 	KvFog.join(float_)
 	_mats = [water, float_]
 	for i in mesh.get_surface_count():
@@ -112,6 +111,7 @@ func _tell() -> void:
 	for m in _mats:
 		m.set_shader_parameter("level", level)
 		m.set_shader_parameter("wind_waves", wind_waves())
+		m.set_shader_parameter("surge", surge)
 		m.set_shader_parameter("flood_was", was)
 		m.set_shader_parameter("after", 1.0 if after else 0.0)
 		m.set_shader_parameter("water_clock", _wet.clock)

@@ -29,7 +29,7 @@ func _ready() -> void:
 	director.start_night(randi())
 	night.case.decided.connect(director.decided)
 	if _task < 0 and _bank.is_empty():
-		_task = WorkerThreadPool.add_task(_make_all, false, "offers")
+		_task = WorkerThreadPool.add_task(_make_all, true, "offers")
 
 
 func _exit_tree() -> void:

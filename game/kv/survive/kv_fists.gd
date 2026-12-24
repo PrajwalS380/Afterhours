@@ -88,6 +88,7 @@ func blow(heavy := false) -> bool:
 	_done = false
 	_hand = 1 if heavy or arm != "" and KvArms.KINDS[arm].has("stab") else 1 - _hand      # with a thing in the hand: from the right, then back from the left
 	blows += 1
+	look.strain = 1.0 if heavy else 0.6
 	swung.emit(heavy)
 	return true
 

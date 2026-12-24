@@ -15,7 +15,6 @@ var walls: ShaderMaterial               ## painted walls: every house has its ow
 var parts := {}                          ## house, wear, outside, far, and for each floor plain_0, middle_0, furniture_0, small_0 … A phone draws only some
 var hides: OccluderInstance3D            ## what lies behind this block isn't drawn
 var _holed := {}                         ## its own copies of materials, once it has a hole: material → copy
-static var _hole_shaders := {}
 static var _made := {}
 
 
@@ -223,12 +222,8 @@ func _own(m: ShaderMaterial) -> ShaderMaterial:
 
 func _copy(m: ShaderMaterial) -> ShaderMaterial:
 	if not _holed.has(m):
-		if not _hole_shaders.has(m.shader):
-			var s := Shader.new()
-			s.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define KV_HOLE\n#include \"res://game/kv/world/houses/kv_hole.gdshaderinc\"")
-			_hole_shaders[m.shader] = s
 		var c: ShaderMaterial = m.duplicate()
-		c.shader = _hole_shaders[m.shader]
+		c.shader = KvShaders.with(m.shader, KvShaders.HOLE)
 		for k: String in _hole:
 			c.set_shader_parameter(k, _hole[k])
 		KvFog.join(c)

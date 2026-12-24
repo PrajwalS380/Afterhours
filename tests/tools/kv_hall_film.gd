@@ -39,7 +39,7 @@ func _ready() -> void:
 		var at := x + 15.0 + i * 2.3
 		o.place(Vector3(at, _n.lane.plan.street(at) + 0.05, 0.9 * (1 if i % 2 else -1)), 0.0)
 		o.wear = "wool" if i % 3 else "oilskin"
-		o.look.put_on(KvClothes.DYE[o.wear])
+		o.look.wear([o.wear])
 		o.want = ""
 		o.kind = "careful" if i < 8 else "chaos"             # who goes in early
 		i += 1

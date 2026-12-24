@@ -71,6 +71,7 @@ func start(scene: String, does: String, hand: String, board: Vector3) -> void:
 	_board = board
 	_was = {"color": air.ambient_light_color, "energy": air.ambient_light_energy, "sat": air.adjustment_saturation, "adjust": air.adjustment_enabled,
 		"moon": moon.light_energy, "fog": air.fog_light_color, "folk": folk.visible, "own_eyes": walker.eye.first_person}
+	walker.eye.inside = 1.0
 	walker.eye.first_person = true            # nobody's shoulder in the way
 	folk.visible = false
 	air.adjustment_enabled = true
@@ -349,6 +350,7 @@ func _stop(saw: bool) -> void:
 	air.adjustment_enabled = _was.adjust
 	if is_instance_valid(walker) and is_instance_valid(walker.eye):
 		walker.eye.first_person = _was.own_eyes
+		walker.eye.inside = 1.0 if _was.own_eyes else 0.0      # out of a dark picture, not a glide
 	if is_instance_valid(moon):
 		moon.light_energy = _was.moon
 	if is_instance_valid(folk):

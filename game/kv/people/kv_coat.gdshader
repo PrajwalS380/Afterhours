@@ -3,11 +3,21 @@ render_mode cull_disabled;
 // The coat below the belt, the belt and the collar (KvCoat). A smooth surface over 13 strands of 6 points. Where the
 // strands are nearer together than the cloth between them is wide, it folds.
 #include "res://game/kv/people/kv_coat_look.gdshaderinc"
+#include "res://game/kv/things/clothes/kv_weave.gdshaderinc"
+uniform float collar = 1.0;                              // how high, 0 = none (K-32)
+uniform float belt = 1.0;
+uniform float bare = 0.0;                                // an apron: this share of it, at the back, isn't there
+uniform float from_neck = 0.42;                          // m from the neck to the belt, so patterns go on
+uniform float most = 9.0;                                // m a leg or an arm can push the cloth
+uniform int style = 0;
+uniform bool trim = false;                               // the hem in the second colour
 uniform vec3 points[78];
 uniform float wide[6];
 uniform float tall = 0.6;
 uniform vec3 legs[6];                                    // hip, knee, ankle, left then right
 uniform float thigh = 0.1;
+uniform vec3 more[6];                                    // a cape is pushed by the arms above and by these legs
+uniform float more_thick = 0.0;
 uniform mat4 chest = mat4(1.0);
 uniform vec3 neck = vec3(0.0, 1.5, 0.0);
 varying float near;
@@ -58,7 +68,14 @@ vec4 cloth_at(vec2 uv) {
 	float m = 0.0;
 	for (int l = 0; l < 6; l += 3) {
 		m = max(m, out_of(p, way, legs[l], legs[l + 1], thigh * 0.92, thigh * 0.76));
-		m = max(m, out_of(p, way, legs[l + 1], legs[l + 2], thigh * 0.76, thigh * 0.62));
+		m = max(m, out_of(p, way, legs[l + 1], legs[l + 2], thigh * 0.76, thigh * 0.74));
+	}
+	m = min(m, most);
+	if (more_thick > 0.0) {
+		for (int l = 0; l < 6; l += 3) {
+			m = max(m, out_of(p, way, more[l], more[l + 1], more_thick, more_thick * 0.82));
+			m = max(m, out_of(p, way, more[l + 1], more[l + 2], more_thick * 0.82, more_thick * 0.68));
+		}
 	}
 	p += way * m * smoothstep(0.0, 0.12, uv.y);
 	return vec4(p, 0.5 - 0.5 * wave * deep / 0.034);
@@ -68,7 +85,7 @@ vec3 collar_at(vec2 uv) {
 	float a = mix(0.42, 5.863, uv.x);                                               // open at the front
 	float up = 1.0 - uv.y;
 	float r = mix(0.082, 0.098, up) + 0.016 * up * up;
-	vec3 p = neck + vec3(sin(a) * r, -0.030 + 0.074 * up - 0.030 * cos(a), cos(a) * r * 1.02 - 0.012);
+	vec3 p = neck + vec3(sin(a) * r, -0.030 + 0.074 * up * collar - 0.030 * cos(a), cos(a) * r * 1.02 - 0.012);
 	return (chest * vec4(p, 1.0)).xyz;
 }
 
@@ -101,6 +118,11 @@ void vertex() {
 		px = cloth_at(uv + vec2(s, 0.0)).xyz;
 		py = cloth_at(uv + vec2(0.0, t)).xyz;
 	}
+	if (COLOR.g > 0.5 && collar <= 0.0 || COLOR.r > 0.5 && belt <= 0.0) {
+		p = points[0];
+		px = p + vec3(0.01, 0.0, 0.0);
+		py = p + vec3(0.0, 0.01, 0.0);
+	}
 	VERTEX = p;
 	TANGENT = normalize((px - p) * sign(s));
 	NORMAL = normalize(cross((py - p) * sign(t), (px - p) * sign(s)));
@@ -109,21 +131,32 @@ void vertex() {
 }
 
 void fragment() {
+	if (bare > 0.0 && COLOR.g < 0.5 && COLOR.r < 0.5 && abs(UV.x - 0.5) < bare * 0.5) {
+		discard;
+	}
 	vec2 m = vec2(UV.x * 1.25, UV.y * tall);
 	float worn = coat_noise(m * 23.0) * 0.6 + coat_noise(m * 90.0) * 0.4;
-	vec3 c = dye * mix(0.82, 1.22, worn);
+	Weave w = weave_at(m + vec2(0.0, COLOR.g > 0.5 ? 0.0 : from_neck), near, dye);
+	vec3 c = w.colour;
+	float hem = tall - m.y;
 	if (COLOR.r > 0.5) {
 		c *= 0.62;
 	} else if (COLOR.g < 0.5) {
-		c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.002, abs(tall - m.y - 0.022)));   // the hem's stitches
-		c = mix(c, vec3(0.13, 0.11, 0.085), 0.35 * smoothstep(0.72, 1.0, UV.y + 0.25 * (worn - 0.5)));      // street mud
+		c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.002, abs(hem - 0.022)));   // the hem's stitches
+		c = trim ? mix(c, second * mix(0.8, 1.15, worn), step(hem, 0.035)) : c;
+		if (tall > 0.4) {
+			c = mix(c, vec3(0.13, 0.11, 0.085), 0.35 * smoothstep(0.72, 1.0, UV.y + 0.25 * (worn - 0.5)));      // street mud
+		}
 	}
-	vec3 drops = coat_drops(m, wet, near);
+	vec3 drops = coat_drops(m, wet * (1.0 - w.drinks), near);
 	float shine = wet * (0.55 + 0.45 * coat_noise(m * vec2(40.0, 7.0)));
-	ALBEDO = c * mix(1.0, 0.62, shine) * mix(1.0, 0.62, hollow);
-	ROUGHNESS = mix(mix(0.80, 0.68, worn), 0.30, shine) * (1.0 - 0.6 * drops.z);
+	if (pale > 0.0) {
+		c = paled(c, worn * 0.6 + coat_noise(m * 260.0) * 0.4, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
+	}
+	ALBEDO = c * mix(1.0, mix(0.62, 0.38, w.drinks), mix(shine, wet, w.drinks)) * mix(1.0, 0.62, hollow);
+	ROUGHNESS = mix(w.rough, mix(0.30, 0.66, w.drinks), shine) * (1.0 - 0.6 * drops.z);
 	SPECULAR = mix(0.30, 0.50, shine);
-	NORMAL_MAP = vec3(clamp(vec2(0.5) + drops.xy * vec2(0.5, -0.5) + (coat_noise(m * 34.0) - 0.5) * 0.14, 0.0, 1.0), 1.0);
+	NORMAL_MAP = vec3(clamp(vec2(0.5) + drops.xy * vec2(0.5, -0.5) + w.rise * 0.5, 0.0, 1.0), 1.0);
 	NORMAL_MAP_DEPTH = 0.9;
 	if (!FRONT_FACING) {
 		ALBEDO *= 0.35;

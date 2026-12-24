@@ -86,6 +86,7 @@ func _process(dt: float) -> void:
 	needs.wet = now.wet * 100.0
 	needs.warmth = 100.0
 	low_ = now.doing == KvWire.Doing.SLIDE
+	limbs.air = now.doing == KvWire.Doing.AIR
 	look.crouch = move_toward(look.crouch, 1.0 if now.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
 	look.lie = move_toward(look.lie, 1.0 if p.state in ["down", "out"] else 0.0, dt / 0.9)
 	_lid(dt)

@@ -40,7 +40,7 @@ func _ready() -> void:
 		return rng.randf_range(-1, 1) * exp(-t * 7.0) * 0.35 + sin(TAU * 40.0 * t) * exp(-t * 6.0) * 0.4, true)
 	gunshots = [gunshot]
 	gunshots_far = [gunshot_far]
-	_shots_task = WorkerThreadPool.add_task(_build_shots)
+	_shots_task = WorkerThreadPool.add_task(_build_shots, true)
 	for kind: String in ["hard", "metal", "wet"]:
 		var takes: Array[AudioStreamWAV] = []
 		for i in 4:

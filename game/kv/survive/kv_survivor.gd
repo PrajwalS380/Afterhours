@@ -56,7 +56,7 @@ func begin(i: int, seed_: int, at_: Vector3) -> void:
 	kind = KINDS[i % KINDS.size()]
 	_think_in = _rng.randf_range(4.0, 20.0)      # they lie on the stones as you do, some longer
 	place(at_, _rng.randf_range(-PI, PI))
-	look.put_on(Color(0, 0, 0, 0))
+	KvWorn.prepare(look)                     # so that putting on a coat later costs nothing
 	needs.wet = 80.0
 	needs.warmth = _rng.randf_range(65, 85)
 
@@ -118,7 +118,7 @@ func _decide(p: KvSurvive.Person) -> void:
 		want = ""
 	if want == "coat" and at().distance_to(goal.at) < 1.9:
 		wear = night.clothes.take(goal, id)
-		look.put_on(KvClothes.DYE.get(wear, Color(0, 0, 0, 0)))
+		look.wear([wear])
 		_hold = KvClothes.PUT_ON_S
 		want = ""
 		return
@@ -146,7 +146,7 @@ func _decide(p: KvSurvive.Person) -> void:
 		return
 	if want == "away" and not _arrived():
 		return
-	if wear == "" or wear == "cotton" and kind == "greedy":
+	if wear == "" or KvClothes.worth(wear) < 1.0 and kind == "greedy":
 		if want == "coat":
 			return
 		var c := _nearest_coat()
@@ -378,7 +378,7 @@ func _fight() -> void:
 			var got: String = night.take_coat(who, id)
 			if KvClothes.better(got, wear):
 				wear = got
-				look.put_on(KvClothes.DYE[wear])
+				look.wear([wear])
 				_hold = KvClothes.PUT_ON_S
 		want = ""
 		return
@@ -396,7 +396,7 @@ func _fight() -> void:
 			var got: String = night.take_coat(who, id)
 			if KvClothes.better(got, wear):
 				wear = got
-				look.put_on(KvClothes.DYE[wear])
+				look.wear([wear])
 			want = ""
 			foe = ""
 		else:

@@ -13,7 +13,7 @@ const START_M := [Vector2(4, 0.8), Vector2(14, -0.8), Vector2(22, 0.7), Vector2(
 ## phase → rain 0…1, wind m/s, °C, sight m, how harsh, flood m
 const SKY := {
 	"search": [0.50, 2.0, 12.0, 95.0, 3.2, 0.0], "first": [0.72, 6.0, 8.0, 70.0, 5.5, 2.8], "second": [0.88, 9.0, 6.0, 50.0, 6.5, 3.0],
-	"still": [0.88, 0.0, 6.0, 60.0, 0.0, 3.0], "storm": [1.0, 15.0, 3.0, 28.0, 9.0, 3.2], "closed": [1.0, 15.0, 3.0, 28.0, 0.0, 3.2]}
+	"still": [0.88, 0.0, 6.0, 60.0, 0.0, 3.0], "storm": [1.0, 15.0, 3.0, 25.0, 9.0, 3.2], "closed": [1.0, 15.0, 3.0, 25.0, 0.0, 3.2]}
 const SAVE := "user://kv_survive.cfg"
 
 static var level := 0                    ## 0 = where you stopped
@@ -34,6 +34,8 @@ var rain := KvRain.new()
 var wet := KvWet.new()
 var fog := KvFog.new()
 var flood := KvFlood.new()
+var stopped := KvStopped.new()           ## who was outside when time stopped (K-34)
+var storm := KvStorm.new()               ## the great storm (K-31)
 var walker := KvWalker.new()
 var sound := KvSound.new()
 var steps := KvStepSound.new()
@@ -56,6 +58,7 @@ var wear := ""
 var speed := 1.0                         ## for tests
 var seed_ := 1
 var _air: Environment
+var _moon: DirectionalLight3D
 var _now := [0.5, 2.0, 12.0, 95.0, 1.6, 0.0]
 var _wet := 1.0
 var _awake := -1.0                       ## s since waking. < LYING_S: still on the ground
@@ -93,7 +96,7 @@ var _hand_s := 0.0                       ## s the hands are busy with a coat
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE:
 		return
-	for n: Variant in [lane, far, rain, wet, fog, flood, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, guns, _thunder, _wind]:
+	for n: Variant in [lane, far, rain, wet, fog, flood, storm, stopped, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, guns, _thunder, _wind]:
 		if is_instance_valid(n) and n.get_parent() == null:
 			_let_go(n)
 
@@ -111,6 +114,7 @@ func _let_go(n: Node) -> void:
 
 func _ready() -> void:
 	name = "Survive"
+	KvShaders.warm()
 	if online:
 		_ask()
 		return
@@ -155,6 +159,7 @@ func _listen() -> void:
 			Haptics.buzz(120, 0.9))
 	shelters.ruins.knock.connect(_shake)
 	hall.look.slammed.connect(func() -> void: _shake(1.0, hall.fire_at()))
+	shelters.broke.connect(lane.doors.burst)
 	shelters.broke.connect(func(id: String) -> void:
 		if KvShelters.at(walker.body.global_position) == id:
 			if link == null:
@@ -266,7 +271,8 @@ func _shared(e: Dictionary) -> void:
 		var id: String = link.id_of(int(p.n))
 		if id == "me":
 			walker.look.become(KvSurvivor.BODIES[int(p.n) % KvSurvivor.BODIES.size()])
-			walker.look.put_on(KvClothes.DYE.get(wear, Color(0, 0, 0, 0)))      # a new body brings a coat of its own
+			KvWorn.prepare(walker.look)
+			walker.look.wear([wear])      # a new body brings a coat of its own
 		else:
 			_peer(int(p.n), bool(p.real))
 		_is_so(id, p)
@@ -348,7 +354,7 @@ func _wears_now(id: String, kind: String) -> void:
 			feel.sound("whoosh", -4.0)
 	elif others.has(id):
 		others[id].wear = kind
-		others[id].look.put_on(KvClothes.DYE.get(kind, Color(0, 0, 0, 0)))
+		others[id].look.wear([kind])
 
 
 ## Your own numbers, 15 times a second.
@@ -491,11 +497,20 @@ func _world() -> void:
 	lane.dress.rain(0.75)
 	flood.setup(lane.plan, wet, far, lane)
 	add_child(flood)
+	storm.setup(lane, rain, wet, far, flood)
+	add_child(storm)
+	stopped.setup(lane, rain)
+	stopped.sky(_air, _moon)
+	add_child(stopped)
+	stopped.new_night(seed_, stopped_many(level))
 	add_child(folk)
 	walker.position = WAKE
 	add_child(walker)
 	walker.ways = KvWays.of(lane.plan)
-	walker.look.put_on(Color(0, 0, 0, 0))     # you have nothing
+	var kept := ConfigFile.new()
+	walker.eye.first_person = kept.load(SAVE) == OK and bool(kept.get_value("eye", "own", false))
+	walker.view_chosen.connect(_keep_view)
+	KvWorn.prepare(walker.look)               # you have nothing
 	walker.air = air
 	walker.needs.coat = KvClothes.KEEPS[""]
 	walker.needs.wet = 90.0
@@ -548,6 +563,7 @@ func _world() -> void:
 	add_child(crates)                        # before the sticks: those keep away from them
 	add_child(arms)
 	add_child(clothes)
+	storm.pulls_at(clothes.hang)
 	hall.plan = lane.plan
 	hall.rules = rules
 	add_child(hall)
@@ -576,6 +592,11 @@ func _world() -> void:
 	add_child(_wind)
 	_wind.play()
 	EventBus.back_requested.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
+
+
+## How many of the Stopped stand in the lane: twelve in the first night, all twenty from the fifth on.
+static func stopped_many(n: int) -> int:
+	return mini(10 + 2 * n, 20)
 
 
 func _exit_tree() -> void:
@@ -654,7 +675,7 @@ func take_coat(from: String, _by: String) -> String:
 		var o: KvSurvivor = others[from]
 		got = o.wear
 		o.wear = ""
-		o.look.put_on(Color(0, 0, 0, 0))
+		o.look.wear([])
 		o.hands = 0.0
 		o.want = ""
 	wears.emit(from)
@@ -666,7 +687,7 @@ func take_coat(from: String, _by: String) -> String:
 func _wear(kind: String) -> void:
 	wear = kind
 	walker.needs.coat = KvClothes.KEEPS[kind]
-	walker.look.put_on(KvClothes.DYE.get(kind, Color(0, 0, 0, 0)))
+	walker.look.wear([kind])
 
 
 func _options() -> Array:
@@ -773,7 +794,7 @@ func _pull() -> void:
 
 ## Is there nothing solid between these two?
 func sees(who: String, whom: String) -> bool:
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head_of(who), head_of(whom) - Vector3.UP * 0.25, 1)).is_empty()
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head_of(who), head_of(whom) - Vector3.UP * 0.25, 1 | KvDoors.LAYER)).is_empty()
 
 
 ## A shot is worked out in the same moment: from your eyes to what the middle of the picture shows.
@@ -792,7 +813,7 @@ func _shoot(who: String) -> void:
 		else:                                # the picture is taken from behind you: what does it point at?
 			var start := eye + way * maxf((from - eye).dot(way), 0.0)
 			way = (KvGuns.trace(space, start, way, people, "me").at - from).normalized()
-		way = KvGuns.scatter(way, g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance), _dice)
+		way = KvGuns.scatter(way, g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR), _dice)
 		var k := g.numbers()
 		var up: float = deg_to_rad(float(k.kick)) * [1.0, 0.85, 0.60][walker.body.stance] * (1.0 - 0.35 * g.ads) * _dice.randf_range(0.85, 1.15)
 		walker.eye.pitch += up
@@ -801,7 +822,7 @@ func _shoot(who: String) -> void:
 		Haptics.buzz(55, 1.0)
 	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
 		var o: KvSurvivor = others[who]
-		way = KvGuns.scatter((o.points_at - from).normalized(), g.spread(o.body.horizontal_speed(), o.look.cold, o.body.stance), _dice)
+		way = KvGuns.scatter((o.points_at - from).normalized(), g.spread(o.body.horizontal_speed(), o.look.cold, o.body.stance, KvWire.doing(o.body) == KvWire.Doing.AIR), _dice)
 	else:
 		var o: KvSurvivor = others[who]
 		from -= Vector3.UP * 0.12
@@ -935,9 +956,11 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 	if fists._now.is_empty() and not _working and walker.look.lie <= 0.0 and not walker.limbs.busy(walker.body):
 		var down := clampf(-walker.eye.pitch, 0.0, 1.25)
 		var look := walker.look
+		g.own = move_toward(g.own, 1.0 if walker.eye.own() else 0.0, 0.12)
+		g.rushed = move_toward(g.rushed, 1.0 if walker.body.horizontal_speed() > 4.2 else 0.0, 0.08)
 		var eye := at + (look.bone_at("head") - look.steps.pos) + Basis(Vector3.UP, walker.facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down)
 		g.pose(at, walker.facing, eye, -(Basis(Vector3.UP, walker.eye.yaw) * Basis(Vector3.RIGHT, walker.eye.pitch)).z)
-	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
+	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
 	walker.screen.gun = {"rounds": g.rounds, "holds": g.numbers().holds, "spare": g.spare, "aim": g.aiming, "up": g.up, "ads": g.ads, "spread": wide, "loading": g.loading != ""}
 
 
@@ -1191,6 +1214,14 @@ func _feel_hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String, 
 			walker.eye.knock(Vector2(0.4 if fists._hand == 0 else -0.4, -0.5), 0.8 if heavy else 0.35)
 
 
+## From their own eyes or from behind: chosen once, kept for every night.
+func _keep_view(own: bool) -> void:
+	var c := ConfigFile.new()
+	c.load(SAVE)
+	c.set_value("eye", "own", own)
+	c.save(SAVE)
+
+
 func _went_down(who: String) -> void:
 	if others.has(who):
 		others[who].fists.stop()
@@ -1311,6 +1342,7 @@ func _process(dt: float) -> void:
 	wet.weather(w)
 	fog.weather(w)
 	rain.weather(w)
+	storm.weather(w)
 	flood.weather({"wind": _now[1], "flood": _now[5]})
 	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.5 + 0.45 * _now[1])
 	KvBody.rain = 0.9 * _now[0]
@@ -1321,6 +1353,7 @@ func _process(dt: float) -> void:
 	var feet := others.values().filter(func(o: KvSurvivor) -> bool: return o.look.visible).map(func(o: KvSurvivor) -> Vector3: return o.at())
 	feet.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(eye) < b.distance_squared_to(eye))
 	wet.people([walker.body.global_position] + feet.slice(0, 5))
+	stopped.update(dt, rules.t - rules.long * KvSurvive.STILL - KvSurvive.STILL_S, eye)
 	_lightning(dt)
 	_work(dt)
 	_feel(dt)
@@ -1481,7 +1514,8 @@ func _sky() -> Node3D:
 	_air = KvNight.night_air()
 	we.environment = _air
 	all.add_child(we)
-	all.add_child(KvNight.night_moon())
+	_moon = KvNight.night_moon()
+	all.add_child(_moon)
 	return all
 
 

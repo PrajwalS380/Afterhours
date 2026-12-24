@@ -4,7 +4,7 @@ extends Node3D
 ## Every person walks, stands, looks up and sits as KvBody does it, in their clothes and with their load. The turns of 20
 ## bones for each of 20 poses go into one picture, the thinned skin and cloth into two others: game/kv/people/passers/.
 
-const OUT := "res://game/kv/people/passers/"
+var out_dir := "res://game/kv/people/passers/"
 const STEPS := 16                        ## pictures of one walk over two steps
 const ROWS := 20                         ## for each person: 0…16 walking (16 = 0), 17 standing, 18 looking up, 19 sitting
 const BONES := ["root", "spine03", "spine01", "neck02", "head", "clavicle_L", "upperarm01_L", "lowerarm01_L", "lowerarm02_L", "wrist_L", "clavicle_R", "upperarm01_R", "lowerarm01_R", "lowerarm02_R", "wrist_R",
@@ -24,7 +24,7 @@ var _table := []                         ## for each figure: first index, number
 
 
 func _ready() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
 	var people: Array = KvPasserLook.ALL
 	var line := (BONES.size() + HELD) * 3
 	var poses := Image.create(line, people.size() * ROWS, false, Image.FORMAT_RGBAH)
@@ -421,7 +421,7 @@ func _at(i: Image, uv: Vector2) -> Color:
 	return i.get_pixel(int(fposmod(uv.x, 1.0) * 255.0), int(fposmod(uv.y, 1.0) * 255.0)).srgb_to_linear()
 
 
-func _save(poses: Image, strides: Array) -> void:
+func _save(poses: Image, strides: Array, rows_ := ROWS, name_ := "passers") -> void:
 	var tall := ceili(_verts.size() / float(WIDE))
 	var at := Image.create(WIDE, tall, false, Image.FORMAT_RGBAH)
 	var look := Image.create(WIDE, tall * 2, false, Image.FORMAT_RGBA8)       # above: colour and weight, below: normal
@@ -440,8 +440,8 @@ func _save(poses: Image, strides: Array) -> void:
 			var n: int = _index[i] - _table[k][2]
 			order.set_pixel(i % WIDE, i / WIDE, Color8(n % 256, n / 256, 0))
 	for q: Array in [["poses", poses], ["corners", at], ["looks", look], ["order", order]]:
-		var path: String = OUT + q[0] + ".res"
+		var path: String = out_dir + q[0] + ".res"
 		ResourceSaver.save(ImageTexture.create_from_image(q[1]), path, ResourceSaver.FLAG_COMPRESS)
 		print("SAVED %s %s %d KB" % [q[0], str(q[1].get_size()), FileAccess.get_file_as_bytes(path).size() / 1024])
-	var told := {"strides": strides, "table": _table, "bones": BONES.size(), "rows": ROWS, "steps": STEPS}
-	FileAccess.open(OUT + "passers.json", FileAccess.WRITE).store_string(JSON.stringify(told))
+	var told := {"strides": strides, "table": _table, "bones": BONES.size(), "rows": rows_, "steps": STEPS}
+	FileAccess.open(out_dir + name_ + ".json", FileAccess.WRITE).store_string(JSON.stringify(told))

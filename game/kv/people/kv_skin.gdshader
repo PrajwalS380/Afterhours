@@ -6,6 +6,7 @@ uniform sampler2D face_tex : source_color, filter_linear_mipmap_anisotropic;    
 uniform vec3 tone : source_color = vec3(1.0);
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
 uniform float cold : hint_range(0.0, 1.0) = 0.0;
+#include "res://game/kv/people/kv_pale.gdshaderinc"
 varying float near;
 const vec4 FACE = vec4(0.76, 0.355, 0.996, 0.68);
 
@@ -57,11 +58,20 @@ void fragment() {
 		}
 		c *= 1.0 - 0.10 * near * smoothstep(0.55, 0.25, pores);
 	}
+	vec2 deep = (UV - vec2(0.841, 0.905)) / vec2(0.090, 0.092);              // the lining of the mouth: no light gets in there
+	float hollow = 1.0 - smoothstep(0.94, 1.0, length(deep));
+	c = mix(c, c * vec3(0.10, 0.045, 0.04), hollow);
 	float lum = dot(photo, vec3(0.3, 0.6, 0.1));
 	float drops = smoothstep(0.62, 0.80, noise(UV * 210.0 + vec2(0.0, -kv_clock * 0.35))) * wet;
+	if (pale > 0.0) {                             // the blood is gone: grey, dark round the eyes and lips, dry
+		c = mix(c, vec3(0.40, 0.44, 0.47) * clamp(0.10 + 0.82 * pow(lum / 0.20, 1.15), 0.0, 1.45) * (0.80 + 0.40 * patches), pale);
+		c = mix(c, vec3(0.46, 0.50, 0.53), pale * 0.7 * smoothstep(0.70, 0.95, patches * 0.5 + noise(UV * 520.0) * 0.4 + 0.35 * max((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0)));
+	}
 	ALBEDO = c * (1.0 - 0.22 * wet);
 	ROUGHNESS = clamp(mix(0.60 - lum * 0.10 + (pores - 0.5) * 0.22, 0.22, wet * 0.7) - drops * 0.18, 0.08, 0.8);
-	SPECULAR = 0.42 + 0.15 * wet;
+	SPECULAR = (0.42 + 0.15 * wet) * (1.0 - hollow);
+	AO = 1.0 - 0.9 * hollow;
+	ROUGHNESS = mix(ROUGHNESS, 0.9, hollow);
 }
 
 void light() {

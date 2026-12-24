@@ -5,18 +5,33 @@ uniform float cut = 0.42;
 uniform float lively = 0.45;            // how much one strand differs from the next. Wide locks need little, or they look like a bar code
 uniform bool grown = false;            // hairs on the face: both sides of a card are lit like the skin they stand on
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
+uniform bool covered = false;           // a hat (K-32): hair above `under` isn't drawn
+uniform float under = 9.0;
+uniform float slope = 0.0;
+uniform float behind = -9.0;            // under a hood: hair farther back than this isn't drawn
+uniform mat4 head_back = mat4(1.0);     // from the body's space to the resting head
+#include "res://game/kv/people/kv_pale.gdshaderinc"
+varying float high;
+varying float back_;
 varying vec3 along;
 varying float strand;
 
 void vertex() {
+	vec3 calm = (head_back * vec4(VERTEX, 1.0)).xyz;
+	high = calm.y + calm.z * slope;                       // hats sit lower at the back
+	back_ = calm.z;
 	along = normalize((MODELVIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz);
 }
 
 void fragment() {
+	if (covered && (high > under || back_ < behind)) {
+		discard;
+	}
 	vec4 s = texture(strands, UV);
 	float l = dot(s.rgb, vec3(0.3, 0.6, 0.1));
 	float fine = fract(sin(floor(UV.x * 620.0) * 78.233) * 43758.5453);
 	ALBEDO = dye * (0.35 + 2.4 * l + 0.20 + lively * (fine - 0.5)) * (1.0 - 0.4 * wet);
+	ALBEDO = mix(ALBEDO, vec3(0.20, 0.215, 0.23) * (0.45 + 1.7 * l + 0.35 * lively * (fine - 0.5)), pale);
 	strand = 0.25 + (fine - 0.5) * lively + l * 1.2;
 #ifdef SOFT
 	ALPHA = smoothstep(0.05, 0.80, s.a);

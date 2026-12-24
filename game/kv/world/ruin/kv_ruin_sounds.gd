@@ -21,8 +21,9 @@ static func make() -> void:
 			"wood": blow([[118.0, 0.55, 17.0], [263.0, 0.30, 24.0], [540.0, 0.14, 34.0]], 0.32, 0.4, 5),
 			"brick": blow([[96.0, 0.42, 26.0], [610.0, 0.20, 42.0], [1240.0, 0.13, 55.0]], 0.28, 0.65, 6),
 			"tin_flap": flap(), "tin_tear": tear(), "crack": KvShelters.make_crack(), "splinter": splinter(), "grind": grind(), "burst": burst(),
-			"rattle": rattle(), "bang": bang(), "hiss": hiss(), "gust": gust()}
-		_bank = out)
+			"rattle": rattle(), "bang": bang(), "hiss": hiss(), "gust": gust(),
+			"howl": howl(), "wave": wave(), "cloth": cloth()}
+		_bank = out, true)
 
 
 ## Somebody else waits for it (tests, films).
@@ -153,3 +154,45 @@ static func gust() -> AudioStreamWAV:
 		low[0] += (n - low[0]) * (0.03 + 0.16 * exp(-3.0 * s))
 		return 2.0 * low[0] * smoothstep(0.0, 0.05, s) * exp(-1.6 * s) + 0.35 * sin(TAU * 71.0 * s + 2.0 * sin(TAU * 9.0 * s)) * exp(-2.4 * s)
 	return _many(2.4, [[0.02, 0.5, 240.0], [0.35, 0.5, 520.0], [0.44, 0.4, 700.0], [0.71, 0.35, 460.0]], 17, blow_)
+
+
+## The great storm between houses (K-31): two voices of the wind that never settle. A loop of 7 s.
+static func howl() -> AudioStreamWAV:
+	var r := RandomNumberGenerator.new()
+	r.seed = 31
+	var a := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var long := 7.0
+	return KvShelters._wav(int(RATE * long), func(i: int) -> float:
+		var s := i / float(RATE)
+		var n := r.randf_range(-1, 1)
+		a[0] += (n - a[0]) * 0.20
+		a[5] += (n - a[5]) * 0.018
+		var bend := 0.5 + 0.5 * sin(TAU * s * 2.0 / long + 0.9 * sin(TAU * s / long))
+		var f := 2.0 * sin(PI * (240.0 + 210.0 * bend) / RATE)
+		a[1] += f * a[2]
+		a[2] += f * (a[0] - a[1] - 0.07 * a[2])
+		var f2 := 2.0 * sin(PI * (610.0 + 330.0 * bend * bend) / RATE)
+		a[3] += f2 * a[4]
+		a[4] += f2 * (a[0] - a[3] - 0.05 * a[4])
+		return clampf((0.50 * a[1] + 0.22 * a[3] * bend + 1.6 * a[5] + 0.10 * a[0]) * smoothstep(0.0, 0.08, s) * smoothstep(long, long - 0.08, s), -1, 1), true)
+
+
+## A wave that hits the harbour's edge: the blow, the water in the air, and all of it falling on stone.
+static func wave() -> AudioStreamWAV:
+	var low := [0.0, 0.0]
+	return _many(3.4, _spread(18, 2.4, 33, Vector2(0.03, 0.12), Vector2(300, 900)), 33, func(s: float, r: RandomNumberGenerator) -> float:
+		var n := r.randf_range(-1, 1)
+		low[0] += (n - low[0]) * 0.028
+		low[1] += (n - low[1]) * 0.35
+		return 2.4 * low[0] * smoothstep(0.0, 0.05, s) * exp(-1.9 * s) + 0.8 * sin(TAU * (38.0 + 20.0 * exp(-9.0 * s)) * s) * exp(-4.5 * s) + 0.55 * low[1] * (0.4 * exp(-5.0 * s) + smoothstep(0.35, 0.95, s) * exp(-1.7 * maxf(s - 0.9, 0.0))))
+
+
+## Wet cloth beaten by the wind.
+static func cloth() -> AudioStreamWAV:
+	var hits := []
+	for k in 7:
+		hits.append([0.03 + 0.105 * k + 0.02 * sin(k * 5.0), 0.4 + 0.3 * sin(k * 2.3), 74.0 + 22.0 * (k % 3)])
+	var low := [0.0]
+	return _many(1.0, hits, 34, func(s: float, r: RandomNumberGenerator) -> float:
+		low[0] += (r.randf_range(-1, 1) - low[0]) * 0.16
+		return 0.9 * low[0] * pow(0.5 + 0.5 * sin(TAU * 9.4 * s), 4.0) * sin(PI * minf(s, 1.0)))

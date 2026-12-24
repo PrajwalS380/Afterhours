@@ -25,6 +25,8 @@ var sky_light := Color(0.12, 0.15, 0.19)
 var glass := true                        ## drops on the camera: a player's option
 var share := 1.0                         ## 1 all drops, less on a hot phone. Fog and lamps stay (fairness)
 var state := {"rain": 0.0, "wind": 0.0, "wind_dir": 0.0, "fog": 200.0, "quiet_minute": false}
+var hard := 0.0                          ## 0 to 1: the great storm (KvStorm sets it)
+var push := 0.0                          ## m/s: the gust of this moment
 var speed := 1.0                         ## 0 while the rain stands still
 var clap := 0.0                          ## 0 to 1: all drops that hung in the air arrive
 var _hung := 0.0                         ## s in the air
@@ -102,7 +104,7 @@ func draws() -> int:
 ## The way of a drop, m/s. `wind_dir` is where the wind blows to: 0 north (−z), 90 uphill (+x). Between houses half of the wind is left.
 func fall() -> Vector3:
 	var a := deg_to_rad(float(state.wind_dir))
-	return Vector3(sin(a), 0, -cos(a)) * float(state.wind) * 0.5 + Vector3.DOWN * 9.0
+	return Vector3(sin(a), 0, -cos(a)) * (float(state.wind) * 0.5 + push) + Vector3.DOWN * 9.0
 
 
 func _process(dt: float) -> void:
@@ -125,10 +127,12 @@ func _process(dt: float) -> void:
 	dripping = 1.0 if r > 0.02 else move_toward(dripping, 0.0, dt * speed / DRIP_S)
 	_falling.set_shader_parameter("moved", _moved)
 	_falling.set_shader_parameter("fall", way)
+	_falling.set_shader_parameter("far_share", clampf(float(state.fog) / 55.0, 0.45, 1.0))      # fog hides the farthest anyway
 	for m in _all:
 		m.set_shader_parameter("clock", clock)
 		m.set_shader_parameter("speed", speed)
 		m.set_shader_parameter("clap", clap)
+		m.set_shader_parameter("hard", hard)
 		m.set_shader_parameter("rain", r)
 		m.set_shader_parameter("share", share)
 		m.set_shader_parameter("fog_m", state.fog)

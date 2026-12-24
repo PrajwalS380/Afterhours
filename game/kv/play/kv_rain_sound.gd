@@ -52,7 +52,7 @@ func _ready() -> void:
 			var made := {}
 			for kind: String in SOUND:
 				made[kind] = loop(kind)
-			_bank = made)
+			_bank = made, true)
 
 
 static func finish() -> void:

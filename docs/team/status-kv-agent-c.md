@@ -30,6 +30,9 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-27 Life behind windows | not begun: left out for now, by order of the Lead (24 December) | | |
 | K-29 Shelters that fail | in review. **Open: the time on a phone** | `renders/K-29.webp`: all five kinds at the third sign, breaking, and as they stay. A film of 49 s from real play went to the owner | The broken bricks along the wall's hole sit too evenly, like a comb |
 | K-30 The last shelter | in review. **Open: the time on a phone** | `renders/K-30.webp`: before and now. A film of 32 s from real play went to the owner | The big floor looks swept: nothing is wet or trodden where people come in from the storm |
+| K-32 Clothes as things | in review. **Open: the time on a phone** | `renders/K-32.webp`: the 24 pieces worn, hung and folded, and the lane at night on Low and Middle. A film of 23 s went to the owner: 13 s are a staged walk through 14 outfits, then the real night with a scripted player | A folded piece looks like a neat parcel, whatever it is: you know it by colour and pattern only |
+| K-34 The Stopped | in review. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
+| K-31 The great storm | in review. **Open: the time on a phone, and asking other people which one is dangerous** | `renders/K-31.webp`: steady rain and the storm at the same spots, Low and Middle. A film of about 35 s went to the owner: the real night, the clock moved to 3:17, the others placed in the lane and the player scripted | A flying sheet of tin goes through walls and people, and hurts nobody: it only frightens |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
 | K-18 Roofs and godown | in review. **Open: the time on a phone** | `renders/K-18.webp`: plank, dry corner and the lodging house's roof, before and after; the first look over the edge; tank, ladder, pipe | The dry corner is dark: nobody has lit the lantern yet. Aerials and wires don't move in the wind |
@@ -316,6 +319,17 @@ Triangles: 31,584 today, 29,348 that night. No file over 200 KB.
 | D-3043 | Which house fails how: tin S1, N1; wall S2 (from the slipway), S5 (from the gap uphill); beam S3, N4; door N6, S6, S4, N3; stove N7, N5 | Each house fails by what it's made of and where it stands |
 | D-3044 | When a shelter breaks, its house loses its electric light too | The broken state is seen from the lane at once, and nobody takes it for shelter |
 | D-3045 | People upstairs still stand on the floor over a broken ceiling, and nobody can climb through a hole in a wall yet | Bodies touch the lane's plan, which every path of yours counts on |
+| D-3046 | The 24 pieces: 12 for the body, 5 hats, scarf, gloves, 2 for the legs, boots, 2 for the back. Each has a colour and an outline of its own | At 15 m in the dark one sees only colour blocks and outline |
+| D-3047 | A coat place in the lane hangs one of the pieces about as good as the one that was there (`LIKE`) | A night stays as hard as it was, but looks different each time |
+| D-3048 | None keeps out more rain or wind than oilskin, none is warmer than wool, no two are worth the same | The Lead's rule of 24 December. A test holds it |
+| D-3049 | The storm only frightens: flying tin, washing and the big wave have no body and hurt nobody | Things with a rule must be the same on every phone. A rule for them would be the Lead's |
+| D-3050 | You see 25 m in the storm, not 28 (`SKY.storm`, `SKY.closed`) | The ticket says 25 |
+| D-3051 | The washing tears off one piece after the other during the first 85 s of the storm and doesn't come back | You see that it gets worse |
+| D-3052 | A big wave comes in over the steps every 6.4 s and runs up the flooded lane. It's only seen; `KvFlood.wave()` leaves it out | Whoever wades or swims must feel the same on every phone |
+| D-3053 | Twelve of the Stopped stand in the lane in the first night, two more each night, twenty from the fifth on. Who, where and in which pose comes from the night's seed | Enough to be met every few steps, and never the same lane twice |
+| D-3054 | Around each of them the rain hangs still, the whole night. When one wakes, it falls | You see that time stands there, without a word |
+| D-3055 | They are dry, crusted with salt, without breath and without a blink. The living are wet, breathe and have colour | That is the difference at 20 m and at 1 m |
+| D-3056 | In the storm they wake one after the other, from the sea on (at 6 m/s, 1 to 20 s after it lands), walk up the lane at 0.5 to 0.66 m/s and stop on both sides before the last shelter. A way of 2 m stays free | The dead come from the harbour, as the water does. Speeds in groups, hearing, light and warmth are rules, so they're not built |
 
 **Asks for the Lead (K-16):**
 - A player who cuts a meter: call `lane.lights.dim(mark.meter, 0.0)`, in a shared night from the server.
@@ -384,6 +398,53 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-34: how to use the Stopped
+`game/kv/world/stopped/`. `KvSurviveNight` makes them and moves them on.
+- `stopped.setup(lane, rain)`, `sky(environment, moon)`, `new_night(seed, many)`, and each picture `update(dt, storm_s, eye)`. `storm_s` is below 0 until the storm begins.
+- `KvStopped.who(seed, many, plan)` and `KvStopped.way(one, storm_s, plan)` → `{at, yaw, walked, walks, speed}` are static and need no picture: a server can ask them. The same seed and time give the same answer everywhere.
+- **For your rules:** `way()` is the one place that says where somebody is. If they shall hear, follow or be held back, put your answer there (or give `One` your own place), and the pictures follow.
+- `KvStoppedLook.POSES` are the 20 poses, `ALL` the ten kinds of clothes. After changing one: `godot --headless --path . --fixed-fps 60 res://tests/tools/kv_stopped_make.tscn` makes the light figures again (4 files, 370 KB). `kv_stopped_render.tscn -- --out <dir> --from 0 [--k 0] [--light]` shows them in a row; `kv_survive_render … --pair 20` puts one beside a living person.
+- `pale` (0 to 1) in the skin, cloth, coat and hair shaders takes the colour out of any `KvBody`.
+- Cost: two draws for all far figures (the figure and the dark below it), one for the drops. Nearer than 8 m there are 2, 3 or 4 real bodies; one that stands isn't moved, only drawn.
+
+**Asks for the Lead (K-34):**
+1. Chapter 58's rules (they hear steps, slow in twos and fast in tens, light holds them back, warmth draws them): do you build them, or shall I? I built only what the ticket says.
+2. They have no body: survivors walk through them. In the lane that is seen. Shall `_elbows()` push people round them?
+
+## K-31: how to use the great storm
+
+`KvStorm` (`game/kv/water/storm/`) sits in the survival night already: `storm.setup(lane, rain, wet, far, flood)`, `storm.weather(state)` with the state the rain gets, `storm.pulls_at(clothes.hang)`. It follows the wind alone: nothing at 8 m/s, all of it from 14 m/s.
+
+- `storm.strong` 0 to 1, `storm.gust(x)` 0 to 1: how hard it blows at this place of the lane now. A gust runs up the lane at 15 m/s.
+- `storm.tin_at(i)`: where a flying sheet of tin is.
+- At `quiet_minute` all of it stands still in the air.
+- It tells the others: `rain.hard`, `rain.push`, `wet.torrent`, `flood.surge`, `lane.lights.look.swing()`.
+- Two draws, no body, no rule. Its clock is each phone's own, so two phones see different leaves. **Never use it to decide anything.**
+- New things that hang can ask `gust(x)`.
+- Film: `kv_storm_film.tscn`. Time next to steady rain: `kv_storm_time.tscn`, both in `tests/tools/`. Here the storm took 0.99 (Low) and 0.96 (Middle) of the time of steady rain.
+
+**Asks for the Lead (K-31):**
+- Should flying tin hurt? Then it needs a path from the seed and the time of the night. I can build that, the rule is yours.
+- The lamps swing, but their light on the ground stays where it is.
+
+## K-32: how to use the clothes
+
+24 pieces in `game/kv/things/clothes/kv_wardrobe.gd` (`KvWardrobe.PIECES`): name, part of the body, cloth, and five numbers (warm, dry, wind, quiet, tough).
+- `body.wear(["oilskin", "boots", "cap"])`: exactly these are on, one for each part: body, head, face, hands, legs, feet, back. `[]` takes everything off.
+- `KvWorn.prepare(body)` while the game loads. After that, putting on takes 1 to 2 ms here.
+- `KvPieceShapes.thing(kind, "hung")`: the origin is the hook. `"folded"`: the origin is on the ground. Instance values `sway` (m at the hem) and `soaked` (0 to 1).
+- `body.worn.carry(kind)`: folded over the left forearm. `""` puts it away.
+- Hoods are up unless there is a hat. Hair under a hat or a hood isn't drawn. Wet wool and cotton go dark, waxed cloth and rubber shine.
+- `tests/tools/kv_clothes_render.tscn` (worn, hung, folded), `kv_clothes_lane.tscn` (people in the lane at any distance), `kv_clothes_film.tscn`.
+
+**In play now:** the twelve pieces for the body hang in the lane, lie in crates and are worn by everybody. Which piece hangs where comes from the seed alone.
+
+**I changed in your files:** `kv_body.gd` (`wear` and small helpers), `kv_coat.gd` and its shader (cut, closed skirt), `kv_hair.gdshaderinc` and `kv_cloth.gdshader` (two values each), `kv_clothes.gd` (look, nine more rows in `KEEPS`, `LIKE`), and `put_on(DYE…)` became `wear([…])` in `kv_survive_night.gd` and `kv_survivor.gd`; the greedy one now changes any coat worth less than 1.0, not only cotton.
+
+**Asks for the Lead (K-32):**
+- Hats, scarf, gloves, legs, boots and bags are ready to wear, but no rule hangs them anywhere yet.
+- `carry` waits for a rule: taking a piece along without putting it on.
 
 ## K-29: how shelters fail
 
