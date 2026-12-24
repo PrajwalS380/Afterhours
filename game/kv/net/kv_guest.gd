@@ -23,6 +23,7 @@ var prying := ""                          ## the crate they work at
 var pry_from := 0                         ## tick
 var pried_at := Vector3.INF
 var busy_until := 0                       ## tick: hands are busy with a coat
+var aside := 0.0                         ## rad, their head beside their chest
 var _heard := false
 var _dry := 0
 var _owed := 0
@@ -63,6 +64,10 @@ func again_here(peer_: int) -> void:
 	next = 0
 	nudge = Vector2.ZERO
 	aims_at = ""
+
+
+func head_turn() -> float:
+	return super() if gone() else aside
 
 
 func gone() -> bool:

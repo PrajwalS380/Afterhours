@@ -77,6 +77,7 @@ func _physics_process(dt: float) -> void:
 		c.move = nudge
 	elif hurry and not lost and held_s <= 0.0 and not trail.is_empty():
 		_think(c, dt)
+	_stoop(c, dt)
 	c.quantize()
 	_was = _now
 	body.apply_command(c, dt)
@@ -150,6 +151,11 @@ func _think(c: InputCommand, dt: float) -> void:
 	c.move = Vector2(0, 1.0 if far > 0.9 or t.do == "" else 0.5)
 	if far > 0.9 and _ahead() > 5.0:
 		c.buttons |= InputCommand.Flag.SPRINT
+
+
+## Who goes low, says so here.
+func _stoop(_c: InputCommand, _dt: float) -> void:
+	pass
 
 
 ## After a way was taken the next place counts.

@@ -199,7 +199,7 @@ func _process(dt: float) -> void:
 	elif speed > 0.25:                       # people turn into the way they go
 		facing = rotate_toward(facing, atan2(v.x, v.z), dt * lerpf(5.0, 9.0, clampf(speed / 3.0, 0.0, 1.0)))
 	low_as(look, body, dt)
-	look.crouch = move_toward(look.crouch, 1.0 if body.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
+	look.crouch = move_toward(look.crouch, 1.0 - 0.84 * look.rise if body.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
 	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() and not fallen and look.flat < 0.2 and look.slid < 0.2 else 0.0, dt * 5.0)
 	look.look_at_point = rival if rival.is_finite() or eye.aside_look.length() < 0.05 else look.bone_at("head") - (Basis(Vector3.UP, eye.yaw + eye.aside_look.x) * Basis(Vector3.RIGHT, eye.pitch + eye.aside_look.y)).z * 8.0
 	look.lie = move_toward(look.lie, 1.0 if fallen else 0.0, dt / 0.9)

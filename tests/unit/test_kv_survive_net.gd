@@ -158,6 +158,8 @@ func test_packet() -> void:
 	o.hands = 1.0
 	o.pitch = -0.5
 	o.place(Vector3(41.23, 3.5, -1.02), 2.0)
+	o.gaze_s = 1.0
+	o.gaze = o.at() + Vector3(sin(o.facing + 1.2), 0.2, cos(o.facing + 1.2)) * 5.0
 	h.rules.people[g.id].life = 63.0
 	var data := KvSurviveWire.encode(900, 77, 123.5, g, [KvSurviveWire.person(o)])
 	assert_eq(data.size(), KvSurviveWire.HEAD + KvSurviveWire.EACH)
@@ -166,6 +168,7 @@ func test_packet() -> void:
 	assert_true(absf(s.life - 63.0) < 0.01 and absf(s.t - 123.5) < 0.01)
 	var p: Dictionary = s.others[o.num]
 	assert_true(p.at.distance_to(o.at()) < 0.02 and absf(p.pitch + 0.5) < 0.02)
+	assert_near(p.head, 1.2, 0.03, "where the head is turned")
 	assert_true(p.bits & KvSurviveWire.Flag.HANDS != 0 and p.bits & KvSurviveWire.Flag.GUARD == 0)
 	for cut in [0, 1, 20, data.size() - 1]:
 		assert_true(KvSurviveWire.decode(data.slice(0, cut)).is_empty(), "cut at %d" % cut)

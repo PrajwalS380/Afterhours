@@ -17,6 +17,7 @@ const NEXT_S := 15.0                     ## s after the doors closed
 
 signal finished
 
+const PALE_EVERY := 6                    ## ticks: where the Stopped are, five times a second
 var tick := 0
 var spent_us := 0
 var worst_us := 0
@@ -84,6 +85,7 @@ func _world() -> void:
 	crates.arms = arms
 	crates.clothes = clothes
 	crates.opened.connect(_heard)
+	mind.begin(KvStopped.who(seed_, stopped_many(level), lane.plan), lane.plan)
 	add_child(guns)
 	add_child(crates)
 	add_child(arms)
@@ -252,6 +254,9 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 		"slip":
 			if not still() and g.fists.slip(signf(float(e.get("side", 1.0)))):
 				tell({"k": "slip", "n": g.num, "side": g.fists._side}, [g.num])
+		"look":
+			var a: Variant = e.get("a", 0.0)
+			g.aside = clampf(a, -PI, PI) if a is float and is_finite(a) else 0.0
 		"guard":
 			g.fists.guard = bool(e.get("on", false))
 		"aim":
@@ -362,6 +367,14 @@ func _physics_process(dt: float) -> void:
 	_fights(dt)
 	if not still():
 		_elbows()
+		_pale_elbows()
+	_haunt(dt * speed)
+	if rules.phase == "storm" and tick % PALE_EVERY == 0:
+		var pale := KvSurviveWire.pale(tick, mind)
+		for g: KvGuest in guests():
+			if g.peer != 0 and g.ready_:
+				sent += pale.size()
+				NetService.send_packet(g.peer, pale)
 	for g: KvGuest in guests():
 		if g.fists.gun and not g.gone():
 			_threaten(g.id, head_of(g.id), -(Basis(Vector3.UP, g.last.yaw) * Basis(Vector3.RIGHT, g.last.pitch)).z, dt)
