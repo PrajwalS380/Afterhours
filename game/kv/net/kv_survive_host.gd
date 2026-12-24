@@ -101,6 +101,11 @@ func guests() -> Array:
 
 
 ## A player takes the place of a computer, or their own again. null: this night is too far on.
+## They had their one life tonight.
+func was_out(ticket: String) -> bool:
+	return ticket != "" and guests().any(func(g: KvGuest) -> bool: return g.ticket == ticket and rules.people[g.id].state == "out")
+
+
 func join(peer: int, ticket: String) -> KvGuest:
 	for g: KvGuest in guests():
 		if ticket != "" and g.ticket == ticket:
@@ -322,7 +327,7 @@ func _people_for(who: String) -> Array:
 	var then: Dictionary = _past[o.shown]
 	return everybody().map(func(p: Array) -> Array:
 		var at: Vector3 = then.get(p[0], p[1])
-		return [p[0], at, head_of(p[0]) + at - p[1]])
+		return [p[0], feet_of(p[0]) + at - p[1], head_of(p[0]) + at - p[1]])
 
 
 # ---------------------------------------------------------------- the tick

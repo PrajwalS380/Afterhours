@@ -56,6 +56,7 @@ func _ready() -> void:
 			NetService._set_status(NetService.Status.FAILED, "dropped for the test"))
 		link.joined.connect(func() -> void:
 			if _left_at != Vector3.INF:
+				print("BACK %.2f m from where the line broke" % walker.body.global_position.distance_to(_left_at))
 				_dropped = 2 if walker.body.global_position.distance_to(_left_at) < 1.5 else 3)
 	get_tree().create_timer(_seconds).timeout.connect(_end)
 
@@ -85,6 +86,10 @@ func _physics_process(dt: float) -> void:
 		walker.leap()
 	if absf(beat - 1.0) < dt * 0.5 or absf(beat - 3.0) < dt * 0.5:
 		walker._crouch = true
+	if absf(beat - 9.0) < dt * 0.5:                  # a slide out of the run
+		walker._crouch = true
+	if absf(beat - 4.2) < dt * 0.5:                  # and down on the belly until the thumb runs again
+		walker._lie_down = true
 
 
 func _end() -> void:

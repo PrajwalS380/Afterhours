@@ -104,9 +104,9 @@ func stop() -> void:
 
 
 ## Degrees around the middle. `speed` m/s, `cold` 0…1.
-func spread(speed: float, cold: float) -> float:
+func spread(speed: float, cold: float, stance := 0) -> float:
 	var k := numbers()
-	return lerpf(k.hip, k.ads, ads) + (0.55 - 0.25 * ads) * speed + 0.55 * hot * (1.0 - 0.5 * ads) + 1.4 * cold
+	return (lerpf(k.hip, k.ads, ads) + (0.55 - 0.25 * ads) * speed + 0.55 * hot * (1.0 - 0.5 * ads)) * [1.0, 0.85, 0.60][stance] + 1.4 * cold
 
 
 ## Time goes on. `slow`: cold hands need longer.
@@ -161,20 +161,21 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	var a := smoothstep(0.0, 1.0, ads)
 	# three places for the hand: low and ready, out before the shoulder, under the eye
 	_busy = move_toward(_busy, 1.0 if loading != "" else 0.0, 0.09)
-	var busy := smoothstep(0.0, 1.0, _busy)
+	var busy := maxf(smoothstep(0.0, 1.0, _busy), look.flat)
 	var low: Vector3 = (at + Vector3.UP * 1.10 + front * 0.30 + right * 0.10).lerp(eye - Vector3.UP * 0.25 + front * 0.31 + right * 0.02, busy)
 	var low_way := (front * 0.80 - Vector3.UP * lerpf(0.60, -0.25, busy) - right * lerpf(0.10, 0.55, busy)).normalized()
 	var top := way.cross(right).normalized() if absf(way.y) < 0.95 else Vector3.UP
 	top = top if top.y > 0.0 else -top
 	var out: Vector3 = eye + right * k.out.x + way * k.out.y + Vector3.UP * k.out.z
-	var sight := eye + way * float(k.ahead) - top * float(k.sight) + top * float(k.palm.z)
+	var near_by := look.flat * (0.135 if kind == "revolver" else 0.03)      # on the elbows the arms are bent
+	var sight := eye + way * (float(k.ahead) - near_by) - top * float(k.sight) + top * float(k.palm.z)
 	var hand := low.lerp(out, u).lerp(sight, a)
 	var dir := low_way.slerp(way, maxf(u, a)).normalized()
 	var turn := kick * deg_to_rad(9.0 - 4.5 * a)
 	dir = dir.rotated(dir.cross(Vector3.UP).normalized(), turn).normalized()
 	hand -= dir * 0.030 * kick * (1.0 - 0.4 * a)
 	if kind != "revolver" and look.fight < 0.5:      # side on: the left shoulder goes to the front
-		look.twist = -0.62 * maxf(u, a)
+		look.twist = -0.62 * maxf(u, a) * (1.0 - look.flat)
 	look.held_way = dir
 	look.held_top = Vector3.UP.lerp(right, 0.55 * busy * (1.0 - u))
 	look.held_at = hand
