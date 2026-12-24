@@ -88,9 +88,11 @@ static func table(plan: KvLanePlan) -> Array[Dictionary]:
 	return out
 
 
+const GOOD_BULB := 700.0                  ## lumen
+
 ## A picture can't show 12 and 6,000 lumen beside each other. An eye gets used to each, so strong lamps are only somewhat stronger here.
 static func strength(lumen: float) -> float:
-	return 2.6 * pow(lumen / 700.0, 0.32)
+	return 2.6 * pow(lumen / GOOD_BULB, 0.32)
 
 
 static func _shown(l: Dictionary, much: float) -> Color:

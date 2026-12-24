@@ -1,12 +1,13 @@
 extends Control
 ## First screen of a test build for the phone (K-01, K-04). Our own lane at night and one glowing door: touch it and the
-## first night begins. Three small signs open the other tests. One word each, nothing to read (D-1761).
+## first night begins. Four small signs open the other tests. One word each, nothing to read (D-1761).
 
 ## sign, word, scene, with the waking, height of the water
 const TESTS := [["door", "Play", "res://game/kv/play/kv_night.tscn", true, 0.0],
 	["talk", "Lane", "res://game/kv/play/kv_night.tscn", false, 0.0],
 	["ferry", "Flood", "res://game/kv/play/kv_night.tscn", false, 3.2],
-	["watch", "Speed", "res://game/kv/lab/speed.tscn", false, 0.0]]
+	["watch", "Speed", "res://game/kv/lab/speed.tscn", false, 0.0],
+	["moon", "Long", "res://game/kv/lab/long_run.tscn", false, 0.0]]
 const PICTURE := preload("res://game/ui/door.webp")
 const NAME := "KAALVANSH"
 

@@ -322,6 +322,8 @@ func lights(shadows := 1) -> Array[OmniLight3D]:
 		if not l.shadow:                                  # a lamp on a wall: an eye gets used to the bright place beside it, a picture doesn't
 			o.omni_attenuation = 1.0                      # as bright as before at 1.6 m, five times less at a hand's width
 			o.light_energy /= 1.6
+		if l.lumen > KvLamps.GOOD_BULB:                   # in a small white hall a tube left only white (D-3034)
+			o.light_energy *= KvLamps.strength(l.lumen) / KvLamps.strength(KvLamps.GOOD_BULB) * KvLamps.GOOD_BULB / l.lumen
 		o.shadow_enabled = l.shadow and out.size() < shadows
 		o.set_meta("lamp", l)
 		add_child(o)
