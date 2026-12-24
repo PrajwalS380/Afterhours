@@ -7,6 +7,7 @@ render_mode cull_disabled;
 #include "res://game/kv/things/clothes/kv_weave.gdshaderinc"
 uniform int style = 7;
 uniform float grow = 0.0;                 // m outside of what it was cut from
+uniform float waist = 9.0;                // m below the neck: here a belt or a skirt goes over it
 uniform float sleeve = 9.0;
 uniform float yoke = 0.0;                 // m of the second colour from the shoulders down
 uniform float band = 0.0;                 // m below the neck: a strip that throws light back
@@ -20,7 +21,7 @@ varying float near;
 void vertex() {
 	rest = CUSTOM0.xyz;
 	arm = CUSTOM0.w;
-	VERTEX += NORMAL * grow;
+	VERTEX += NORMAL * mix(grow, min(grow, 0.002), arm > 0.0 ? 0.0 : smoothstep(waist - 0.07, waist - 0.01, -rest.y));
 	if (sway > 0.0) {
 		float low = clamp(-rest.y, 0.0, 1.5);
 		vec3 at = MODEL_MATRIX[3].xyz;

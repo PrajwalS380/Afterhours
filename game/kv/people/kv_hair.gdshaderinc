@@ -8,19 +8,22 @@ uniform float wet : hint_range(0.0, 1.0) = 0.0;
 uniform bool covered = false;           // a hat (K-32): hair above `under` isn't drawn
 uniform float under = 9.0;
 uniform float slope = 0.0;
+uniform float behind = -9.0;            // under a hood: hair farther back than this isn't drawn
 uniform mat4 head_back = mat4(1.0);     // from the body's space to the resting head
 varying float high;
+varying float back_;
 varying vec3 along;
 varying float strand;
 
 void vertex() {
 	vec3 calm = (head_back * vec4(VERTEX, 1.0)).xyz;
 	high = calm.y + calm.z * slope;                       // hats sit lower at the back
+	back_ = calm.z;
 	along = normalize((MODELVIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz);
 }
 
 void fragment() {
-	if (covered && high > under) {
+	if (covered && (high > under || back_ < behind)) {
 		discard;
 	}
 	vec4 s = texture(strands, UV);

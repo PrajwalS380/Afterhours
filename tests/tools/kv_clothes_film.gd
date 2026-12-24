@@ -96,7 +96,7 @@ func _physics_process(_dt: float) -> void:
 	var d: Dictionary = _n.clothes.hang[0]
 	var here := w.body.global_position
 	var to := Vector2(d.at.x - here.x, d.at.z - here.z)
-	if not _got and _s > 2.0:
+	if not _got and _s > 1.0:
 		if to.length() > 1.2:
 			w.screen.move = Vector2(0, 0.6)
 		else:

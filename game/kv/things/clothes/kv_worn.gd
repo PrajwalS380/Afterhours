@@ -156,6 +156,9 @@ func _cut(slot: String, kind: String, from: String, grow: float, style: int, sle
 	m.set_shader_parameter("grow", grow + (0.016 if slot == "back" and on.has("body") else 0.0))
 	m.set_shader_parameter("style", style)
 	m.set_shader_parameter("sleeve", sleeve)
+	if slot == "body" and KvWardrobe.of(kind).has("long"):
+		var hip := body.hip_mid().y
+		m.set_shader_parameter("waist", body.bone_rest("neck01").y - hip * (1.0 + 0.115 / 0.93))
 	n.material_override = m
 	body.part(from).get_parent().add_child(n)
 	n.skeleton = body.part(from).skeleton
@@ -262,6 +265,7 @@ func _cover() -> void:
 			var line := head().line(what)
 			m.set_shader_parameter("under", line.x)
 			m.set_shader_parameter("slope", line.y)
+			m.set_shader_parameter("behind", head().back + 0.045 if what == "hood" else -9.0)
 
 
 func step(dt: float, soaks: float, wind: Vector3, legs: PackedVector3Array, hips: Transform3D, chest: Transform3D) -> void:
