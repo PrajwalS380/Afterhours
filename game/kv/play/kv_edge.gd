@@ -60,7 +60,7 @@ func at_edge() -> bool:
 
 func _process(dt: float) -> void:
 	if not on:
-		if not done and at_edge() and not night.moment.on and not night.past.on and night.chase.state == "" and night.corner.sitting == "" and night.case.page == null:
+		if not done and at_edge() and not night.moment.on and not night.past.on and (night.chase.state == "" or night.chase.shaken()) and night.corner.sitting == "" and night.case.page == null:
 			start()
 		return
 	if night.moment.on or night.past.on:
@@ -105,6 +105,7 @@ func _end() -> void:
 	on = false
 	night.walker.eye.closer = 0.0
 	seen.emit()
+	night.corner.beckon(night.walker.body.global_position)
 
 
 func _once(what: String, at: float) -> bool:

@@ -3875,6 +3875,9 @@ msgstr ""
 msgid "Not enough tokens."
 msgstr ""
 
+msgid "Not here."
+msgstr "यहाँ नहीं।"
+
 msgid "Not kept."
 msgstr ""
 

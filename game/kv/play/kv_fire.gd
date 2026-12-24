@@ -10,6 +10,8 @@ const GLASS := Vector2(23.35, -12.72)
 ## Storm lanterns from the wing's roof down to the fire: [x, z, m above the floor there, which floor, towards the wall].
 ## They glow without lighting anything: a phone lights a mesh with 8 lamps, and the house has them.
 const LANTERNS := [[22.45, -5.60, 1.75, "wing", Vector3(0, 0, 1)], [16.42, -5.60, 1.72, "second", Vector3(0, 0, 1)], [16.42, -5.60, 1.80, "court", Vector3(0, 0, 1)], [22.10, -10.72, 1.80, "court", Vector3(0, 0, 1)]]
+## And up again, over the roofs to the edge of the city: they stand where the next move begins. [x, z, whose roof]
+const ROOFS := [[37.15, -10.98, "court"], [35.62, -2.45, "N5"], [36.05, 5.0, "S4"], [46.3, 5.9, "S5"], [57.6, 3.0, "S6"]]
 const MEET := 4.6
 const NEAR := 2.4
 const LEFT := 16.0                       ## m: he goes back to his stall
@@ -142,6 +144,18 @@ func stand() -> void:
 
 func _far() -> float:
 	return night.walker.body.global_position.distance_to(global_position)
+
+
+## Whistles: he looks up at the roof, one finger on his lips. That's all he says.
+func warn() -> void:
+	stand()
+	var b: KvBody = night.folk.bodies.get("farid")
+	if not here or b == null:
+		return
+	b.gesture("hush")
+	night.folk.look["farid"] = Vector3(36.5, float(night.lane.plan.data.heights.N5) + 1.0, -10.0)
+	get_tree().create_timer(9.0, false).timeout.connect(func() -> void: night.folk.look.erase("farid"))
+	night.case.say.line("Farid", tr("Not here."), true, ["hush", "up"])
 
 
 func _hold_him() -> void:
@@ -330,8 +344,12 @@ static func lantern_places(plan: KvLanePlan) -> Array:
 	return LANTERNS.map(func(l: Array) -> Vector3: return Vector3(l[0], of[l[3]] + l[2], l[1]))
 
 
-func _lanterns() -> void:
-	var places := lantern_places(night.lane.plan)
+static func roof_places(plan: KvLanePlan) -> Array:
+	return ROOFS.map(func(l: Array) -> Vector3: return Vector3(l[0], KvLanePlan.COURT if l[2] == "court" else plan.roof_at(l[2], l[0], l[1]), l[1]))
+
+
+## A glow that lights nothing.
+static func halo(size: float) -> QuadMesh:
 	var g := GradientTexture2D.new()
 	g.width = 64
 	g.height = 64
@@ -351,10 +369,17 @@ func _lanterns() -> void:
 	m.albedo_texture = g
 	m.disable_fog = true
 	var q := QuadMesh.new()
-	q.size = Vector2(1.5, 1.5)
+	q.size = Vector2(size, size)
 	q.material = m
+	return q
+
+
+func _lanterns() -> void:
+	var places := lantern_places(night.lane.plan)
+	var q := halo(1.5)
+	places.append_array(roof_places(night.lane.plan))
 	for i in places.size():
-		var to: Vector3 = LANTERNS[i][4]
+		var to: Vector3 = LANTERNS[i][4] if i < LANTERNS.size() else Vector3.ZERO
 		var l := KvThings.make("lantern")
 		l.rotation.y = 0.7 * i
 		l.top_level = true

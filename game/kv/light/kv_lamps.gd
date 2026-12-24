@@ -46,6 +46,7 @@ var _by := {}                            ## id → lamp
 var _house: Array[Dictionary] = []       ## of the house you're in or stand before
 var _power := {}                         ## meter → 0…1
 var _choose_in := 0.0
+var _eye := Vector3.ZERO
 var _air := {}                           ## the ambient light: as it was, and as we last wrote it
 
 
@@ -220,6 +221,7 @@ func _process(dt: float) -> void:
 
 
 func step(dt: float, eye: Vector3) -> void:
+	_eye = eye
 	if lane.line:
 		minute = lane.line.minute
 		still = lane.line.still
@@ -350,7 +352,7 @@ func _places() -> int:
 	var taken := 0
 	if is_inside_tree():
 		for o: Node in get_tree().get_nodes_in_group("kv_scene_light"):
-			taken += 1 if (o as Light3D).is_visible_in_tree() else 0
+			taken += 1 if (o as Light3D).is_visible_in_tree() and (o as Light3D).global_position.distance_to(_eye) < 30.0 else 0
 	return maxi(SHARES[KvHouse.level] - taken, 2)
 
 

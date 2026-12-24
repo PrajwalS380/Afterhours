@@ -18,6 +18,7 @@ var places: Array = []                   ## the marks "dry" outside your room
 var sitting := ""                        ## id of the corner you rest in
 var mine := ""
 var nights := 0
+var _beckons := ""                       ## a corner nobody has, where somebody left a light for you
 var _used := false                       ## rested here this night
 var _still := 0.0
 var _light: Node3D
@@ -127,24 +128,38 @@ static func of_mark(m: Dictionary) -> Dictionary:
 	return {"id": m.mark.id, "at": Vector3(m.at[0], m.at[1], m.at[2]), "out": Vector3(m.out[0], m.out[1], m.out[2]), "wide": m.mark.width, "deep": m.mark.depth}
 
 
+## You've seen the city and it rains: the nearest dry corner shows itself by a small light.
+func beckon(from: Vector3) -> void:
+	if mine != "" or places.is_empty():
+		return
+	var best: Dictionary = places[0]
+	for c: Dictionary in places:
+		if from.distance_to(c.at) < from.distance_to(best.at):
+			best = c
+	_beckons = best.id
+	_shine()
+
+
 ## A candle in a tin the first night, a lantern once it's a claim.
 func _shine() -> void:
 	if _light:
 		_light.queue_free()
 		_light = null
-	var c := _place(mine)
+	var c := _place(mine if mine != "" else _beckons)
 	if c.is_empty():
 		return
 	_light = Node3D.new()
 	add_child(_light)
 	_light.global_position = candle(c)
-	_light.add_to_group("kv_fire")
-	var claim := nights >= NIGHTS
+	if mine != "":
+		_light.add_to_group("kv_fire")
+	var claim := nights >= NIGHTS or mine == ""
 	var o := OmniLight3D.new()
 	o.light_color = KvLane.WARM
 	o.light_energy = 1.6 if claim else 0.9
 	o.omni_range = 7.0 if claim else 4.5
 	o.position.y = 0.45 if claim else 0.22
+	o.add_to_group("kv_scene_light")
 	_light.add_child(o)
 	var tin := MeshInstance3D.new()
 	var m := CylinderMesh.new()
@@ -167,6 +182,12 @@ func _shine() -> void:
 	hot.albedo_color = Color(1.0, 0.78, 0.42)
 	flame.material_override = hot
 	_light.add_child(flame)
+	if mine == "":                           # seen from the edge, 15 m away
+		var glow := MeshInstance3D.new()
+		glow.mesh = KvFire.halo(2.6)
+		glow.position.y = m.height
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_light.add_child(glow)
 
 
 func _read() -> void:
