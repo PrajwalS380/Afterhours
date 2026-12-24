@@ -1,5 +1,6 @@
 shader_type spatial;
 // Skin (chapter 25): colour from below, pores, oil on top, and rain on it. The photo skin comes from MakeHuman (CC0).
+global uniform float kv_clock;             // stands at 3:17
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D face_tex : source_color, filter_linear_mipmap_anisotropic;       // brows to neck, ear to ear: kv_face.py
 uniform vec3 tone : source_color = vec3(1.0);
@@ -57,7 +58,7 @@ void fragment() {
 		c *= 1.0 - 0.10 * near * smoothstep(0.55, 0.25, pores);
 	}
 	float lum = dot(photo, vec3(0.3, 0.6, 0.1));
-	float drops = smoothstep(0.62, 0.80, noise(UV * 210.0 + vec2(0.0, -TIME * 0.35))) * wet;
+	float drops = smoothstep(0.62, 0.80, noise(UV * 210.0 + vec2(0.0, -kv_clock * 0.35))) * wet;
 	ALBEDO = c * (1.0 - 0.22 * wet);
 	ROUGHNESS = clamp(mix(0.60 - lum * 0.10 + (pores - 0.5) * 0.22, 0.22, wet * 0.7) - drops * 0.18, 0.08, 0.8);
 	SPECULAR = 0.42 + 0.15 * wet;

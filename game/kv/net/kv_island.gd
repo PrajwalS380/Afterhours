@@ -156,7 +156,7 @@ func _joined(peer: int) -> void:
 		open_case(g)
 	elif g.keeper.practice is KvPractice:
 		g.keeper.practice.another = _another.bind(g.seat)
-	NetService.send_event(peer, {"type": "night", "seat": g.seat, "at": g.body.global_position, "yaw": g.body.rotation.y, "minute": minute})
+	NetService.send_event(peer, {"type": "night", "seat": g.seat, "at": g.body.global_position, "yaw": g.body.rotation.y, "minute": minute, "tick": tick, "stands": _stands})
 	print("ISLAND seat %d taken, %d here" % [g.seat, guests.size()])
 
 

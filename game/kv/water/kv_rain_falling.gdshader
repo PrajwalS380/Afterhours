@@ -43,7 +43,9 @@ void vertex() {
 		float rim = 1.0 - smoothstep(0.75, 1.0, max(r.x, max(r.y, r.z)));
 		light = light_on(at, eye) * strength * (w / seen) * rim * smoothstep(near, near * 2.2, far) * through_fog(far) * mix(12.0, 1.0, min(speed * 2.0, 1.0));
 		half_long = max(half_long, seen * (1.0 - speed));
-		VERTEX = at + down * half_long * corner.y + across * seen * corner.x;
+		vec3 along = normalize(mix(normalize(cross(across, rel)), down, min(speed * 4.0, 1.0)));      // a round drop is round also from above
+		along *= sign(dot(along, down) + 1e-5);
+		VERTEX = at + along * half_long * corner.y + across * seen * corner.x;
 	}
 }
 
@@ -51,6 +53,6 @@ void fragment() {
 	vec2 q = UV;
 	float streak = (1.0 - q.x * q.x) * (1.0 - q.y * q.y);
 	float far_in = dot(q, q);                                         // a glass ball: a bright rim, and the lamp in it, small
-	float ball = (0.10 + 0.55 * smoothstep(0.35, 0.8, far_in)) * smoothstep(1.0, 0.82, far_in) + 1.6 * smoothstep(0.10, 0.0, dot(q - vec2(-0.3, 0.35), q - vec2(-0.3, 0.35)));
+	float ball = (0.10 + 0.55 * smoothstep(0.35, 0.8, far_in)) * smoothstep(1.0, 0.82, far_in) + 1.6 * smoothstep(0.10, 0.0, dot(q - vec2(-0.3, -0.35), q - vec2(-0.3, -0.35)));
 	ALBEDO = light * mix(ball, streak, min(speed * 3.0, 1.0));
 }

@@ -256,3 +256,47 @@ func test_who_blocked_whom_never_meets() -> void:
 	await get_tree().physics_frame
 	assert_true(i.may_know(all[0], next, i._eyes(all[0])), "the next one on that seat is somebody else")
 	i.free()
+
+
+## Twelve phones on bad lines, one of them silent for the last two seconds before it: 3:17 begins at the same tick on all.
+func test_317_begins_at_the_same_tick_for_all() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 317
+	var links: Array[KvLink] = []
+	var began := {}
+	for i in 12:
+		links.append(KvLink.new())
+		links[i].on = true
+	var minute := 26.9
+	var begins := -1
+	for tick in range(5000, 5000 + 400):
+		if minute < KvNight.THREE_17:
+			minute += 1.0 / 1800.0
+			if minute >= KvNight.THREE_17:
+				begins = tick
+		for i in 12:
+			links[i].now += 1
+			if tick % 2 == 0 and rng.randf() > 0.05 * i and not (i == 11 and minute > 26.96):
+				links[i].minute = PackedFloat32Array([minute])[0]                # as it comes over the line
+				links[i]._tell_317(tick)
+			if links[i].since_317() >= 0.0 and not began.has(i):
+				began[i] = links[i].first_317
+	assert_eq(began.size(), 12, "all have it")
+	for i: int in began:
+		assert_true(absi(began[i] - begins) <= 1, "phone %d: %d, server %d" % [i, began[i], begins])
+	for l in links:
+		l.free()
+
+
+func test_317_for_somebody_who_comes_in_the_middle() -> void:
+	var l := KvLink.new()
+	l.on = true
+	assert_true(l.since_317() < 0.0, "nobody told it yet")
+	l._event(1, {"type": "full"})
+	l.now = 9000
+	l.minute = KvNight.THREE_17
+	l.first_317 = 9000 - 600                 # as from "stands": 40.0
+	assert_near(l.since_317(), 20.0, 0.01)
+	l._tell_317(9001)
+	assert_near(l.since_317(), 20.03, 0.02, "a snapshot during it doesn't move it")
+	l.free()

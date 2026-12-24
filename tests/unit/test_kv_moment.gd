@@ -78,3 +78,56 @@ func test_leaving_in_the_middle_gives_the_sound_back() -> void:
 	assert_true(n.moment.on, "in the middle")
 	n.free()
 	assert_true(not AudioServer.is_bus_mute(AudioServer.get_bus_index(KvSound.WORLD)), "not silent for ever")
+
+
+func test_with_others_the_world_stands_the_whole_minute() -> void:
+	var n: KvNight = await _night(22.0)
+	n.moment.shared = true
+	for i in 200:
+		await get_tree().physics_frame
+		if n.moment.man:
+			break
+	assert_true(n.moment.man != null)
+	var to: Vector3 = n.moment._at - n.walker.body.global_position
+	n.walker.eye.yaw = atan2(-to.x, -to.z)
+	for i in 75:
+		await get_tree().physics_frame
+	n.walker.eye.yaw += PI
+	for i in 120:
+		await get_tree().physics_frame
+	assert_true(n.moment.man == null, "he is gone")
+	assert_true(n.moment.on and n.folk.stopped, "but for everybody it's still 3:17")
+	n.moment._t = KvMoment.LONG - 0.2
+	for i in 20:
+		await get_tree().physics_frame
+	assert_true(not n.moment.on, "after the minute it ends, for all at once")
+	n.free()
+
+
+func test_the_hanging_rain_lands_loudest() -> void:
+	var w := KvSound.land_sound()
+	var loud := func(from: float, to: float) -> float:
+		var sum := 0.0
+		for i in range(int(from * w.mix_rate), int(to * w.mix_rate)):
+			sum += absf(w.data.decode_s16(i * 2) / 32768.0)
+		return sum / ((to - from) * w.mix_rate)
+	assert_true(loud.call(0.0, 0.1) < 0.01, "first they only fall")
+	assert_true(loud.call(0.7, 0.9) > 2.0 * loud.call(1.6, 1.8), "then all at once")
+
+
+func test_water_on_faces_hangs_too() -> void:
+	await get_tree().process_frame
+	KvBody.still = true
+	var b := KvBody.new()
+	b.who = "arjun"
+	get_tree().root.add_child(b)
+	var was := KvBody._clock
+	for i in 3:
+		await get_tree().process_frame
+		b.move(0.1, Vector3.ZERO, 0.0, Vector3.ZERO)
+	assert_eq(KvBody._clock, was)
+	KvBody.still = false
+	await get_tree().process_frame
+	b.move(0.1, Vector3.ZERO, 0.0, Vector3.ZERO)
+	assert_true(KvBody._clock > was)
+	b.free()
