@@ -153,6 +153,7 @@ func _note() -> void:
 		"tier": Graphics.tier, "scale": get_viewport().scaling_3d_scale, "minute": night.minute, "x": night.walker.body.global_position.x})
 	_frames.clear()
 	log_.append(h)
+	result.plugged = result.plugged or _phone.plugged()      # at any time, not only at the start
 	if log_.size() % 12 == 1:
 		print("LONG %.0f min: %.1f ms, slow %.1f, app %d MB, engine %.1f MB, pictures %d MB, %d objects, %d nodes, %.1f °C, %d draws" % [_t / 60.0, h.frame, h.slow, h.own_mb, h.engine_mb, h.picture_mb, h.objects, h.nodes, h.battery, h.draws])
 
