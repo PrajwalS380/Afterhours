@@ -18,12 +18,14 @@ class Pane:
 	var gone := false
 
 var all: Array[Pane] = []
-var drawn := MultiMeshInstance3D.new()
-var skin := ShaderMaterial.new()
+var drawn: MultiMeshInstance3D
+var skin: ShaderMaterial
 
 
 func setup(lane: KvLane) -> void:
 	name = "Panes"
+	drawn = MultiMeshInstance3D.new()
+	skin = ShaderMaterial.new()
 	var ids := lane.houses.keys()
 	ids.sort()
 	for id: String in ids:

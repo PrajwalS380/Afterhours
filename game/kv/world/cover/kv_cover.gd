@@ -48,13 +48,13 @@ class Spot:
 	var stage := 0
 
 var skins: KvSkins
-var panes := KvPanes.new()
-var pieces := KvPieces.new()
+var panes: KvPanes                       ## these come with setup(): a night that is only calculated has none
+var pieces: KvPieces
 var holes := 0                           ## shots that left something, since the night began
-var marks := MultiMeshInstance3D.new()
-var plates := MultiMeshInstance3D.new()  ## where plaster fell off: the same places, solid
-var skin := ShaderMaterial.new()
-var plate_skin := ShaderMaterial.new()
+var marks: MultiMeshInstance3D
+var plates: MultiMeshInstance3D          ## where plaster fell off: the same places, solid
+var skin: ShaderMaterial
+var plate_skin: ShaderMaterial
 var _storm: KvStorm
 var _spots: Array[Spot] = []
 var _next := 0
@@ -81,6 +81,12 @@ static func stops(kind: String, thick: float, weight := 1.0) -> float:
 
 func setup(lane: KvLane, storm: KvStorm = null) -> void:
 	name = "Cover"
+	panes = KvPanes.new()
+	pieces = KvPieces.new()
+	marks = MultiMeshInstance3D.new()
+	plates = MultiMeshInstance3D.new()
+	skin = ShaderMaterial.new()
+	plate_skin = ShaderMaterial.new()
 	_storm = storm
 	skins = KvSkins.new(lane)
 	if DisplayServer.get_name() != "headless":                       # a server draws no holes

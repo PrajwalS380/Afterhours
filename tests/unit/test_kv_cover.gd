@@ -1,7 +1,7 @@
 extends "res://tests/test_case.gd"
 ## Cover that breaks (K-33).
 
-static var _lane: KvLane
+var _lane: KvLane
 
 
 func _root() -> Window:
