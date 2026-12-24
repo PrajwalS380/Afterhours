@@ -32,6 +32,7 @@ var _frame := 0
 var _pictures := 0
 var _drawn := false
 var _snaps := 0
+var _too_late := false                    ## there are fewer coats than people: others had taken every one
 var _wrong_coat := ""                     ## what is seen on a body must be what it wears
 var _on_s := 0.0
 var _fixes := 0
@@ -160,6 +161,10 @@ func _decide() -> void:
 	if n.wear == "" and not c.is_empty():
 		_go("coat", c, Vector2(c.at.x, -c.at.z))
 		return
+	if n.wear == "" and n.clothes.hang.size() > 0 and not n.clothes.hang.any(func(d: Dictionary) -> bool: return d.free):
+		if not _too_late:
+			print("DO no coat left of %d at %.0f s" % [n.clothes.hang.size(), n.rules.t])
+		_too_late = true
 	var k: Dictionary = near.call(n.crates.all.filter(func(d: Dictionary) -> bool: return not d.open))
 	if _did.crate == 0 and not _meet and not k.is_empty():
 		_go("crate", k, Vector2(k.stand.x, -k.stand.z))
@@ -291,7 +296,7 @@ func _sum() -> void:
 func _end() -> void:
 	_sum()
 	var mean := _fixed_m / maxf(_fixes, 1)
-	var ok: bool = _snaps > _on_s * 15.0 * 0.6 and _on_s > minf(_seconds * 0.2, 25.0) and _most > 0 and _did.coat > 0 and mean < 0.2 and _worst < 1.5 and _drop != 1 and _wrong_coat == ""
+	var ok: bool = _snaps > _on_s * 15.0 * 0.6 and _on_s > minf(_seconds * 0.2, 25.0) and _most > 0 and (_did.coat > 0 or _too_late) and mean < 0.2 and _worst < 1.5 and _drop != 1 and _wrong_coat == ""
 	var me: KvSurvive.Person = night.rules.people.get("me")
-	print("KV SURVIVOR %s %s: %.0f s together, night at %.0f s %s, %s with life %.0f, wears %s, holds %s, %s, saw %d at once, %d corrections (mean %.2f m, worst %.2f m), %.1f kB/s in, pictures %d, went up %s, wrong coat: %s" % [_name, "PASS" if ok else "FAIL", _on_s, night.rules.t, night.rules.phase, me.state if me else "waits", me.life if me else 0.0, night.wear, night.fists.arm, _did, _most, _fixes, mean, _worst, _bytes / 1000.0 / maxf(_t, 1.0), _nights, _went_up, _wrong_coat])
+	print("KV SURVIVOR %s %s: %.0f s together, night at %.0f s %s, %s with life %.0f, wears %s, holds %s, %s, saw %d at once, %d corrections (mean %.2f m, worst %.2f m), %.1f kB/s in, pictures %d, went up %s, no coat left %s, wrong coat: %s" % [_name, "PASS" if ok else "FAIL", _on_s, night.rules.t, night.rules.phase, me.state if me else "waits", me.life if me else 0.0, night.wear, night.fists.arm, _did, _most, _fixes, mean, _worst, _bytes / 1000.0 / maxf(_t, 1.0), _nights, _went_up, _too_late, _wrong_coat])
 	get_tree().quit(0 if ok else 1)

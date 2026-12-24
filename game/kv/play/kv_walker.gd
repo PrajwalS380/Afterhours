@@ -160,7 +160,9 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	var turn := screen.take_look() * LOOK * (eye.lens / 74.0 if eye.sights else 1.0) * 720.0 / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+	var each := LOOK * (eye.lens / 74.0 if eye.sights else 1.0) * 720.0 / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+	var turn := screen.take_look() * each
+	_look_round(screen.take_round() * each * 1.35, dt)
 	_glance(dt, turn)
 	eye.yaw = wrapf(eye.yaw - turn.x, -PI, PI)
 	eye.pitch = clampf(eye.pitch - turn.y, -1.25, 1.1)
@@ -192,7 +194,7 @@ func _process(dt: float) -> void:
 	low_as(look, body, dt)
 	look.crouch = move_toward(look.crouch, 1.0 if body.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
 	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() and not fallen and look.flat < 0.2 and look.slid < 0.2 else 0.0, dt * 5.0)
-	look.look_at_point = rival
+	look.look_at_point = rival if rival.is_finite() or eye.aside_look.length() < 0.05 else look.bone_at("head") - (Basis(Vector3.UP, eye.yaw + eye.aside_look.x) * Basis(Vector3.RIGHT, eye.pitch + eye.aside_look.y)).z * 8.0
 	look.lie = move_toward(look.lie, 1.0 if fallen else 0.0, dt / 0.9)
 	_linger = 1.7 if rival.is_finite() else maxf(_linger - dt, 0.0)
 	if not near_view:
@@ -212,6 +214,18 @@ func _process(dt: float) -> void:
 		eye.follow(at, look.bone_at("head") + Basis(Vector3.UP, facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down), maxf(maxf(look.crouch * (1.0 - look.flat), 1.4 * look.sit), maxf(2.05 * look.flat, 1.45 * look.slid)), 1.0 - body.pace.breath, dt, [body.get_rid()])
 	look.from_eyes = eye.own() and eye.current
 	look.visible = not unseen and (eye.own() or eye.global_position.distance_to(look.bone_at("head")) > TOO_CLOSE)
+
+
+## The finger on the eye turns the picture and the head, never the feet or the gun. Let go, and it swings back.
+func _look_round(turn: Vector2, dt: float) -> void:
+	if not screen.looks_round() or eye.sights or hold_eye:
+		eye.aside_look *= exp(-11.0 * dt)
+		if eye.aside_look.length() < 0.004:
+			eye.aside_look = Vector2.ZERO
+		return
+	var far := 1.35 if eye.own() else PI     # a neck turns so far; from behind you see all round
+	eye.aside_look.x = clampf(eye.aside_look.x - turn.x, -far, far)
+	eye.aside_look.y = clampf(eye.pitch + eye.aside_look.y - turn.y, -1.25, 1.1) - eye.pitch
 
 
 ## The low ways of a body: how its picture follows what the body does.

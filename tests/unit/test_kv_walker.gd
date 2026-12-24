@@ -222,7 +222,8 @@ func test_the_hands_reach_the_gun_when_lying() -> void:
 	_tree().root.add_child(n)
 	for i in 5:
 		await _tree().physics_frame
-	n._awake = 99.0
+	while n._awake < KvSurviveNight.LYING_S + 0.7:      # on their feet first
+		await _tree().physics_frame
 	for kind: String in ["revolver", "rifle"]:
 		n.pick_up(n.arms.put(kind, Transform3D.IDENTITY), "me")
 		n.walker.body._set_stance(PlayerBody.Stance.PRONE)
