@@ -35,6 +35,7 @@ var level := 0.0
 var was := 0.0                               ## the highest it ever stood
 var state := {"flood": 0.0, "wind": 4.0}
 var after := false
+var surge := Vector2(-99, 0)             ## where a big wave is, and its height (KvStorm sets it). Only for the eye
 var _plan: KvLanePlan
 var _wet: KvWet
 var _far: Node3D
@@ -112,6 +113,7 @@ func _tell() -> void:
 	for m in _mats:
 		m.set_shader_parameter("level", level)
 		m.set_shader_parameter("wind_waves", wind_waves())
+		m.set_shader_parameter("surge", surge)
 		m.set_shader_parameter("flood_was", was)
 		m.set_shader_parameter("after", 1.0 if after else 0.0)
 		m.set_shader_parameter("water_clock", _wet.clock)

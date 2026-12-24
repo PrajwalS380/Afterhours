@@ -4,6 +4,7 @@ uniform vec2 water_from;
 uniform vec2 water_size;                                               // metres
 uniform float filled : hint_range(0.0, 1.0) = 0.0;                     // 0 dry, 1 after ten minutes of the heaviest rain
 uniform float running : hint_range(0.0, 1.0) = 0.0;
+uniform float torrent : hint_range(0.0, 1.0) = 0.0;                    // the great storm: the whole lane is a stream (K-31)
 uniform highp float water_clock = 0.0;                                 // stands still at 3:17
 uniform highp vec4 lamp_at[8];                                         // w: reach
 uniform vec4 lamp_light[8];
@@ -72,6 +73,22 @@ vec2 waves_at(vec2 xz, vec2 way, float runs, float stand) {
 		sum += (calm + (rings_at(xz, 0.21, 1.9, 3.0) + rings_at(xz + 7.3, 0.13, 2.7, 8.0)) * smoothstep(0.0, 0.5, running)) * stand;
 	}
 	return vec2(sum.x, -sum.y);
+}
+
+// The stream over the stones: x, y its slopes, z threads of froth. It runs to the harbour, −x, quicker in the cart ruts, and
+// folds behind every joint between two stones.
+vec3 torrent_at(highp vec2 xz) {
+	highp float t = water_clock;
+	float z = xz.y;
+	float bend = sin(z * 9.0) * 0.35;
+	highp float quick = xz.x + t * 2.3 + bend;
+	highp float slow = xz.x * 1.13 + t * 1.25 - bend * 1.7;
+	float a = sin(quick * 7.0 + sin(z * 7.3) * 1.9), b = sin(slow * 12.0 + sin(z * 13.0 + 1.0) * 1.6), c = sin(quick * 23.0 + z * 11.0);
+	vec2 s = vec2(a * 0.10 + b * 0.09 + c * 0.05, sin(z * 17.0 + a * 1.5) * 0.08 + sin(z * 31.0 - b * 2.0) * 0.05);
+	float fold = sin(xz.x * 8.4 + sin(z * 4.0) * 0.8);                                 // stands still where the ground does
+	s.x += fold * 0.10;
+	float froth = sin(z * 21.0 + sin(quick * 2.1) * 2.6) * 0.5 + sin(z * 43.0 - sin(slow * 3.7 + 1.0) * 2.1) * 0.35 + c * 0.22 + fold * 0.25;
+	return vec3(s, smoothstep(0.62, 1.05, froth));
 }
 
 // What wet ground shows: for each lamp near you its own long streak, the lit walls of the lane, and the sky between them.

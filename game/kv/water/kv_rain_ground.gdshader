@@ -33,13 +33,13 @@ void vertex() {
 		highp vec3 at = vec3(xz.x, y + 0.006, xz.y);
 		if (crown) {
 			vec3 side = normalize(cross(at - eye, vec3(0.0, 1.0, 0.0)) + vec3(1e-5));
-			float big = (0.028 + 0.03 * own.y) * (1.0 + 1.7 * clap);
+			float big = (0.028 + 0.03 * own.y) * (1.0 + 1.7 * clap + 0.9 * hard);
 			VERTEX = at + side * corner.x * big + vec3(0.0, 1.0, 0.0) * (corner.y * 0.5 + 0.5) * big * 1.5;
 		} else {
 			float big = (kind == 2 ? 0.075 : 0.035) * (0.6 + 0.6 * own.y) * (1.0 + 1.0 * clap);
 			VERTEX = at + vec3(corner.x * big, dot(corner * big, s.ba), corner.y * big);
 		}
-		light = light_on(at + vec3(0.0, 0.03, 0.0), eye) * (1.0 - smoothstep(0.6, 1.0, far / reach)) * through_fog(far) * (crown ? 6.0 : 4.5) * (1.0 + 3.0 * clap);
+		light = light_on(at + vec3(0.0, 0.03, 0.0), eye) * (1.0 - smoothstep(0.6, 1.0, far / reach)) * through_fog(far) * (crown ? 6.0 : 4.5) * (1.0 + 3.0 * clap + 1.2 * hard);
 	}
 }
 

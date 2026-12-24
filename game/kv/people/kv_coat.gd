@@ -32,6 +32,8 @@ var _way := PackedVector3Array()                 ## outward, for each strand
 var _ring := PackedFloat32Array()
 var _wide := PackedFloat32Array()                ## cloth between two strands, for each row
 var _drop := 0.12                                ## m between two points of a strand
+var _flare := FLARE
+var _shut := 4                                   ## points of the front edges that are buttoned
 var _belt := 0.0                                 ## m over the hip joints
 var _neck := Vector3.ZERO
 var _t := 0.0
@@ -41,11 +43,13 @@ var _skip := randi() % 3                         ## so that not all coats are co
 
 ## `shirt`: the mesh of the person's clothes. `hip`: middle of the hip joints, `leg`: hip joint and knee of the left leg,
 ## `neck`: place of the neck, all at rest.
-func setup(who: String, shirt: Mesh, hip: Vector3, leg: Array, neck: Vector3, dye: Color) -> void:
+func setup(who: String, shirt: Mesh, hip: Vector3, leg: Array, neck: Vector3, dye: Color, kind := "") -> void:
+	var piece := KvWardrobe.of(kind)
 	name = "coat"
 	_belt = 0.115 * hip.y / 0.93
 	_neck = neck
-	_drop = (hip.y + _belt) * 0.60 / (POINTS - 1)
+	_flare = piece.get("flare", FLARE)
+	_drop = (hip.y + _belt) * piece.get("long", 0.60) / (POINTS - 1)
 	if not _rings.has(who):
 		_rings[who] = [_measure(shirt, hip + Vector3(0, _belt, 0)), _measure_thigh(shirt, leg[0], leg[1])]
 	_ring = _rings[who][0]
@@ -56,7 +60,16 @@ func setup(who: String, shirt: Mesh, hip: Vector3, leg: Array, neck: Vector3, dy
 		_way.append(Vector3(sin(a), 0, cos(a)))
 		mean += _ring[i] / STRANDS
 	for j in POINTS:
-		_wide.append(TAU * LAPS * (mean + FLARE * j / (POINTS - 1)) / (STRANDS - 1) * 1.06)
+		_wide.append(TAU * LAPS * (mean + _flare * j / (POINTS - 1)) / (STRANDS - 1) * 1.06)
+	_draws(dye, _drop * (POINTS - 1), kind)
+	top.shader = TopShader
+	top.set_shader_parameter("dye", dye)
+	top.set_shader_parameter("neck", neck)
+	_skirt.set_shader_parameter("from_neck", neck.y - hip.y - _belt)
+
+
+## The drawing of the cloth that hangs, `tall` m long.
+func _draws(dye: Color, tall: float, kind: String) -> void:
 	points.resize(STRANDS * POINTS)
 	_was.resize(STRANDS * POINTS)
 	_old.resize(STRANDS * POINTS)
@@ -65,14 +78,32 @@ func setup(who: String, shirt: Mesh, hip: Vector3, leg: Array, neck: Vector3, dy
 	mesh = _mesh
 	custom_aabb = AABB(Vector3(-0.9, -0.3, -0.9), Vector3(1.8, 2.2, 1.8))
 	_skirt.shader = SkirtShader
-	top.shader = TopShader
-	for m: ShaderMaterial in [_skirt, top]:
-		m.set_shader_parameter("dye", dye)
-		m.set_shader_parameter("neck", neck)
+	if kind != "":
+		var piece := KvWardrobe.of(kind)
+		KvWardrobe.dress(_skirt, kind)
+		_skirt.set_shader_parameter("collar", piece.get("collar", 1.0))
+		_skirt.set_shader_parameter("belt", float(piece.get("belt", true)))
+		_skirt.set_shader_parameter("bare", 0.52 if piece.get("style") == KvWardrobe.APRON else 0.0)
+	_skirt.set_shader_parameter("dye", dye)
+	_skirt.set_shader_parameter("neck", _neck)
 	_skirt.set_shader_parameter("wide", _wide)
-	_skirt.set_shader_parameter("tall", _drop * (POINTS - 1))
+	_skirt.set_shader_parameter("tall", tall)
 	_skirt.set_shader_parameter("thigh", thigh)
 	material_override = _skirt
+
+
+## Under it are rubber boots or waders (K-32): it hangs a little farther out.
+func over(more: float) -> void:
+	_skirt.set_shader_parameter("thigh", thigh + more)
+
+
+## A cloth round the hips (K-32): no belt, no collar, and the front stays shut to the hem.
+func closed() -> void:
+	_shut = POINTS
+	_skirt.set_shader_parameter("belt", 0.0)
+	_skirt.set_shader_parameter("collar", 0.0)
+	_skirt.set_shader_parameter("trim", true)
+	_belt -= 0.015
 
 
 static func _angle(i: int) -> float:
@@ -113,7 +144,7 @@ func hang(body: Transform3D, hips: Transform3D) -> void:
 	for i in STRANDS:
 		for j in POINTS:
 			var k := i * POINTS + j
-			points[k] = _on_belt(hips, i) + _way[i] * FLARE * 0.6 * j / (POINTS - 1) + Vector3.DOWN * _drop * j
+			points[k] = _on_belt(hips, i) + _way[i] * _flare * 0.6 * j / (POINTS - 1) + Vector3.DOWN * _drop * j
 			_was[k] = body * points[k]
 			_old[k] = _was[k]
 
@@ -165,12 +196,12 @@ func step(dt: float, body: Transform3D, hips: Transform3D, chest: Transform3D, l
 					continue
 				points[a] += gap
 				points[a + POINTS] -= gap
-		for j in range(1, 4):                                            # buttoned to the hip, so the edges stay near each other
+		for j in range(1, _shut):                                        # buttoned to the hip, so the edges stay near each other
 			var a := j
 			var b := (STRANDS - 1) * POINTS + j
 			var gap := points[b] - points[a]
 			var d := gap.length()
-			var most := 0.05 * j * j - 0.02
+			var most := 0.05 * j * j - 0.02 if _shut == 4 else 0.03
 			if d > most:
 				gap *= 0.5 * (1.0 - most / d)
 				points[a] += gap
@@ -181,11 +212,11 @@ func step(dt: float, body: Transform3D, hips: Transform3D, chest: Transform3D, l
 			var stiff := 0.10 if turn == 0 else 0.0
 			for j in range(1, POINTS):
 				var p := points[k + j]
-				p = p.lerp(points[k] + way * FLARE * 0.5 * j / (POINTS - 1) + Vector3.DOWN * _drop * j, stiff / j)      # waxed cloth keeps its cut a little
+				p = p.lerp(points[k] + way * _flare * 0.5 * j / (POINTS - 1) + Vector3.DOWN * _drop * j, stiff / j)      # waxed cloth keeps its cut a little
 				var out := 0.0
 				for l: int in [0, 1, 3, 4]:
 					var upper := l % 3 == 0
-					out = maxf(out, _out_of(p, way, legs[l], legs[l + 1], thigh * (0.92 if upper else 0.76), thigh * (0.76 if upper else 0.62)))
+					out = maxf(out, _out_of(p, way, legs[l], legs[l + 1], thigh * (0.92 if upper else 0.76), thigh * (0.76 if upper else 0.74)))
 				p += way * out
 				var up := points[k + j - 1]
 				p = up + (p - up).normalized() * _drop
