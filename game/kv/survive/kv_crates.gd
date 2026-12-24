@@ -44,7 +44,7 @@ func _ready() -> void:
 
 func _know() -> void:
 	if sea.is_empty() and rules and plan:
-		sea = KvSeaCrates.plan(seed_, rules.long, plan)
+		sea = KvSeaCrates.plan(rules.level, seed_, rules.long, plan)
 
 
 func _physics_process(_dt: float) -> void:
@@ -122,7 +122,7 @@ func _swim(k: int, left: float) -> void:
 		n.add_child(lid)
 		add_child(n)
 		_swims[k] = n
-	var level := _flood.level if _flood and _flood.is_inside_tree() else KvSeaCrates.sea(rules.t, rules.long)
+	var level := _flood.level if _flood and _flood.is_inside_tree() else KvSeaCrates.sea(rules.t, rules.level, rules.long)
 	var wave := _flood.wave(_swims[k].position.x, _swims[k].position.z, 0.6) if _flood and _flood.is_inside_tree() else 0.0
 	_swims[k].transform = KvSeaCrates.afloat(c, left, level, wave, plan)
 

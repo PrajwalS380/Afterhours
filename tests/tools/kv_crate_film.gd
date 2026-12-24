@@ -40,7 +40,7 @@ func _ready() -> void:
 	_n.rules.people.me.life = 40.0           # it was a hard night so far: a bandage is worth something
 	for i in 60:
 		_n._process(0.5)
-	_n.flood.stand_at(KvSeaCrates.sea(_n.rules.t, _n.rules.long))
+	_n.flood.stand_at(KvSeaCrates.sea(_n.rules.t, 1, _n.rules.long))
 	var x: float = _n.crates.sea[1].where.origin.x + 3.1
 	_n.walker.place(Vector3(x, _n.lane.plan.level(x, 0.55) + 0.05, 0.55), 1.45)
 	_n.walker.eye.pitch = -0.08

@@ -86,4 +86,4 @@ func _sea(n: KvSurviveNight) -> void:
 	n.rules.step(0.001)
 	for i in 30:
 		n._process(0.5)
-	n.flood.stand_at(KvSeaCrates.sea(n.rules.t, n.rules.long))
+	n.flood.stand_at(KvSeaCrates.sea(n.rules.t, 1, n.rules.long))

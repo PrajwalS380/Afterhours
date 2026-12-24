@@ -23,49 +23,72 @@ func _end(n: Node) -> void:
 	await _ticks(2)
 
 
+## [level, length] of a rain night, a flood night, a long one, and the last of Kalapur.
+func _nights() -> Array:
+	return [1, 2, 5, 6, 8, 11, 25].map(func(l: int) -> Array: return [l, float(KvSurvive.of_level(l).minutes) * 60.0])
+
+
 func test_three_sizes_for_every_seed() -> void:
 	var plan := KvLanePlan.make()
-	for seed_ in 60:
-		for long: float in [480.0, 900.0, 1200.0]:
-			var all := KvSeaCrates.plan(seed_, long, plan)
+	for q: Array in _nights():
+		for seed_ in 30:
+			var all := KvSeaCrates.plan(q[0], seed_, q[1], plan)
 			var sizes := all.map(func(c: Dictionary) -> int: return c.size)
 			sizes.sort()
 			assert_eq(sizes, [KvCrateShapes.SMALL, KvCrateShapes.MIDDLE, KvCrateShapes.LARGE])
-			assert_eq(str(all), str(KvSeaCrates.plan(seed_, long, plan)), "the same on every phone")
+			assert_eq(str(all), str(KvSeaCrates.plan(q[0], seed_, q[1], plan)), "the same on every phone")
 			assert_eq(all[0].at_s, 0.0, "one is there from the start")
-			assert_true(all[1].at_s > long * KvSurvive.FIRST and all[1].at_s < all[2].at_s, "then one after the other")
-			assert_true(all[2].at_s < long * KvSurvive.BELL, "and before all run to the last shelter")
+			assert_true(all[1].at_s > 60.0 and all[1].at_s < all[2].at_s, "then one after the other")
+			assert_true(all[2].at_s < q[1] * KvSurvive.BELL, "and before all run to the last shelter")
 
 
 ## The water really stands there when it comes, and nothing of the lane is in its way.
 func test_they_land_where_the_water_ends() -> void:
 	var plan := KvLanePlan.make()
-	for seed_ in 40:
-		for c: Dictionary in KvSeaCrates.plan(seed_, 480.0, plan):
-			var at: Vector3 = c.where.origin
-			if c.at_s > 0.0:
-				var deep := KvSeaCrates.sea(c.at_s, 480.0) - at.y
-				assert_between(deep, 0.08, 0.36, "it ran aground in shallow water")
-			var s := KvCrateShapes.SIZES[c.size]
-			for b in plan.blocks:
-				if b.group != "ground":
-					assert_false(b.lo.x < at.x + s.x / 2 and b.hi.x > at.x - s.x / 2 and b.hi.z > at.z - s.z / 2 and b.lo.z < at.z + s.z / 2 + 0.4 and b.lo.y < at.y + 1.0 and b.hi.y > at.y + 0.1, "free of %s" % b.name)
-			assert_true(at.z + s.z / 2 < -0.6, "and two can pass beside it")
+	for q: Array in _nights():
+		for seed_ in 20:
+			for c: Dictionary in KvSeaCrates.plan(q[0], seed_, q[1], plan):
+				var at: Vector3 = c.where.origin
+				if c.at_s > 0.0:
+					assert_between(KvSeaCrates.sea(c.at_s, q[0], q[1]) - at.y, 0.08, 0.36, "level %d: it ran aground in shallow water" % q[0])
+				var s := KvCrateShapes.SIZES[c.size]
+				for b in plan.blocks:
+					if b.group != "ground":
+						assert_false(b.lo.x < at.x + s.x / 2 and b.hi.x > at.x - s.x / 2 and b.hi.z > at.z - s.z / 2 and b.lo.z < at.z + s.z / 2 + 0.4 and b.lo.y < at.y + 1.0 and b.hi.y > at.y + 0.1, "free of %s" % b.name)
+				assert_true(at.z + s.z / 2 < -0.6, "and two can pass beside it")
+
+
+## What the plan reckons with is the sea that KvFlood really shows.
+func test_the_sea_is_the_one_you_see() -> void:
+	for q: Array in _nights():
+		var f := KvFlood.new()
+		f._wet = KvWet.new()
+		var now := 0.0
+		for i in int(q[1] * KvSurvive.BELL):
+			var t := float(i)
+			var phase := "search" if t < q[1] * KvSurvive.FIRST else "first" if t < q[1] * KvSurvive.SECOND else "second"
+			now = lerpf(now, KvNightKind.sky(q[0], phase, KvSurviveNight.SKY)[5], 1.0 - exp(-1.0 / 5.0))
+			for k in 10:
+				f.level = move_toward(f.level, now, KvFlood.RISE * 0.1)
+			assert_near(f.level, KvSeaCrates.sea(t + 1.0, q[0], q[1]), 0.13, "level %d, second %d" % [q[0], i])
+		f._wet.free()
+		f.free()
 
 
 func test_it_comes_without_a_jump() -> void:
 	var plan := KvLanePlan.make()
-	for c: Dictionary in KvSeaCrates.plan(5, 480.0, plan).slice(1):
-		var was := Vector3.INF
-		var left := KvSeaCrates.FLOATS_S
-		while left > 0.0:
-			var at := KvSeaCrates.afloat(c, left, KvSeaCrates.sea(c.at_s - left, 480.0), 0.0, plan).origin
-			assert_true(at.y > KvFlood.ground(plan, at.x, at.z) - 0.02, "never in the ground")
-			if was != Vector3.INF:
-				assert_true(at.distance_to(was) < 0.16, "%.2f m in a twentieth of a second" % at.distance_to(was))
-			was = at
-			left -= 0.05
-		assert_true(was.distance_to(c.where.origin) < 0.06, "it ends where it will lie")
+	for q: Array in _nights().slice(1, 3):
+		for c: Dictionary in KvSeaCrates.plan(q[0], 5, q[1], plan).slice(1):
+			var was := Vector3.INF
+			var left := KvSeaCrates.FLOATS_S
+			while left > 0.0:
+				var at := KvSeaCrates.afloat(c, left, KvSeaCrates.sea(c.at_s - left, q[0], q[1]), 0.0, plan).origin
+				assert_true(at.y > KvFlood.ground(plan, at.x, at.z) - 0.02, "never in the ground")
+				if was != Vector3.INF:
+					assert_true(at.distance_to(was) < 0.16, "%.2f m in a twentieth of a second" % at.distance_to(was))
+				was = at
+				left -= 0.05
+			assert_true(was.distance_to(c.where.origin) < 0.06, "it ends where it will lie")
 
 
 func test_the_sea_brings_it_and_all_hear_it() -> void:

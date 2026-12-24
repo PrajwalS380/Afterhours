@@ -407,15 +407,15 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 ## K-35: how to use the crates
 Your `KvCrates` still says what is in them, how long a lid takes and who hears it. New:
 - `KvCrateShapes`: three sizes (`SMALL MIDDLE LARGE`), each dry or from the sea. One drawing for the crate, one for the lid.
-- `KvSeaCrates.plan(seed, long, plan)`: the three crates of a night, where they lie, when they come and what is in them. Only from seed and length, so server and phones agree and nothing new goes over the line.
-- The large one lies in the lane at 24 m from the start. The other two come up the lane with the second wave and lie at about 11 and 15 m. In a night of 8 minutes that is second 240 and 265 or so, always before the bell.
+- `KvSeaCrates.plan(level, seed, long, plan)`: the three crates of a night, where they lie, when they come and what is in them. Only from level, seed and length, so server and phones agree and nothing new goes over the line.
+- The large one lies in the lane at 24 m from the start. The other two come up the lane with the second wave and lie at about 11 and 15 m. In a night of 8 minutes that is second 240 and 265 or so, always before the bell. In a flood night (`KvNightKind`) the sea comes earlier and higher: then they lie at 36, 24 and 26 m. `KvSeaCrates.sea(t, level, long)` is the height of the water at any second before the bell; a test holds it against `KvFlood`.
 - On the water a crate is only a picture. It gets its body when it strikes the ground: `landed(at)`, heard as far as a lid (`HEARD`, at most `COME` come).
 - `d.size`, `d.kind` and `d.sea` for each crate. `SIZE` is gone. `crates.holding(at)`: the open crate a thing still lies in.
 - Taken out by hand: on one knee, the hand goes to the thing and comes back with it (`kv_survive_night.gd`, `_work`).
 
 | No. | What | Status |
 |---|---|---|
-| D-3060 | Three crates come from the sea in each night: one of each size. The large one lies there from the start, two come with the second wave | Recommended |
+| D-3060 | Three crates come from the sea in each night: one of each size. The large one lies there from the start, two come with the water | Recommended |
 | D-3061 | They lie in the lane against the north wall, where no door is. Your "never on the road" stays true for the others | Recommended |
 | D-3062 | In them: large a wool coat, a bat, a bandage; middle an oilskin, a bat, a bandage; small a knife and a bandage. No gun, so D-1811 stays as it is | Recommended |
 | D-3063 | All sizes take the same time and are heard equally far. A large one only sounds deeper | Recommended |
@@ -425,6 +425,7 @@ Your `KvCrates` still says what is in them, how long a lid takes and who hears i
 - The crates in houses have three sizes now too. What is in them is what it was.
 - Shall the others also reach into a crate? They have it at once now, that is in `kv_survivor.gd`.
 - `KvCrates._ready` asks the night above it for the clock and for `_heard`, because I may not edit `game/kv/net/`. If you'd rather set it in `_world()`, it's three lines.
+- Chapter: "the low end of the lane is under water from the beginning" (flood nights). `KvFlood` starts at 0 and rises 2 cm a second, so it takes about 2:20 until the water is there. `flood.stand_at(2.85)` at the start would do it; then tell me, my crates reckon with the slow rise.
 - The paper lantern at about 22 m can fill the whole picture when the camera stands behind it.
 
 ## K-33: how to use cover that breaks
