@@ -4,7 +4,8 @@ extends Node3D
 ## the hall. The wind throws your back window open. Outside is a ledge as wide as a foot, and one foot slips. From the
 ## wing's roof you hear three knocks, a pause, one, behind you now: somebody stands on the ledge, where you just stood,
 ## and looks at you.
-## Nothing is forced. Stay, or go out by the door, and the steps stop and go down again. Nobody can fall or be hurt.
+## Nothing is forced. Stay, and the steps go down again. Open the door instead (D-1776): nobody is there. Wet prints, and
+## a light that hurries down the stairs, always one turn ahead of you, and out by the back door. Nobody can fall or be hurt.
 
 signal ended(how: String)                ## seen, away, stayed, door
 
@@ -24,19 +25,28 @@ const HALL := Vector3(16.1, 1.75, -3.25)              ## a light in a hand, seen
 const WINDOW := Vector3(18.95, 0.0, -5.45)                 ## the middle of its sill, seen from above
 const STANDS := Vector3(20.35, 0.0, -5.66)                  ## on the ledge
 const SLIP_X := 21.0
+const FLEES := 2.7                       ## m/s down the stairs …
+const AHEAD := 2.3                       ## … never nearer than this below you
+const CHASE_S := 24.0
+const LANTERN := 1.0
+const BACK_DOOR := Vector3(17.13, 1.3, -5.0)          ## y above the ground floor
 const WEAK := 0.28                       ## your bulb while they come
 const RATE := 22050
 
 static var _bank := {}
 
 var night: KvNight
-var state := ""                          ## "", steps, down, ledge, wing, dark
+var state := ""                          ## "", steps, down, stairs, ledge, wing, dark
 var figure: KvBody
 var slipped := false
 var _t := 0.0
 var _n := 0
 var _seen := 0.0
 var _bulb := 1.0
+var _low := 0.0                          ## how high the fleeing light is
+var _out := 0.0                          ## and how far on its way to the back door, 0…1
+var _prints: MeshInstance3D
+var _dark := false                       ## the house has no light
 var _top := 0.0
 var _hall := OmniLight3D.new()
 var _cold := OmniLight3D.new()
@@ -75,6 +85,9 @@ func _ready() -> void:
 
 func new_night() -> void:
 	_end("")
+	if _prints:
+		_prints.queue_free()
+		_prints = null
 
 
 func is_on() -> bool:
@@ -124,6 +137,8 @@ func _process(dt: float) -> void:
 				_end("stayed")
 			else:
 				_leaving()
+		"stairs":
+			_after_the_light(dt)
 		"ledge":
 			_hall.visible = false
 			_cold.visible = false
@@ -177,7 +192,82 @@ func _leaving() -> void:
 		state = "ledge"
 		_t = 0.0
 	elif not night.doorway.in_room() and not _by_window():
+		_nobody_there()
+
+
+## You opened the door. The landing is empty and wet, and somebody runs down.
+func _nobody_there() -> void:
+	state = "stairs"
+	_t = 0.0
+	_n = 0
+	_low = _top + 0.2
+	_out = 0.0
+	_cold.visible = false
+	_hall.visible = true
+	_hall.light_energy = LANTERN
+	night.lane.bulb = _bulb
+	_house_dark(true)
+	Haptics.buzz(50, 0.6)
+	if _prints == null:
+		_prints = MeshInstance3D.new()
+		_prints.mesh = wet_feet()
+		var wet := StandardMaterial3D.new()
+		wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		wet.albedo_color = Color(0.015, 0.018, 0.022, 0.62)
+		wet.roughness = 0.06
+		wet.cull_mode = BaseMaterial3D.CULL_DISABLED
+		wet.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS      # one puddle, not circles over circles
+		_prints.material_override = wet
+		_prints.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_prints.position = Vector3(17.42, _top + 0.006, -3.25)
+		add_child(_prints)
+
+
+## All lamps of D'Souza Building. When they come back, the tubes flash first (KvLamps).
+func _house_dark(on: bool) -> void:
+	if on != _dark and night.lane.lights:
+		_dark = on
+		night.lane.lights.dim("house/N3", 0.0 if on else 1.0, 0.12)
+
+
+func _after_the_light(dt: float) -> void:
+	var ground: float = night.lane.plan.plot("N3").floor
+	var you := night.walker.body.global_position
+	var least := ground + 0.15
+	_low = move_toward(_low, maxf(minf(_low, you.y - AHEAD), least), FLEES * dt) if _t > 0.35 else _low
+	if _low <= least + 0.01 and you.y < ground + 4.0:
+		_out = move_toward(_out, 1.0, dt / 0.7)
+	var way := HALL.lerp(BACK_DOOR, _out)
+	_hall.position = Vector3(way.x + 0.22 * sin(_t * 5.1) * (1.0 - _out), _low + 1.2, way.z + 0.18 * cos(_t * 5.1) * (1.0 - _out))      # it swings in a hand
+	_hall.light_energy = LANTERN * (1.0 + 0.14 * sin(_t * 19.0) * sin(_t * 7.0))
+	var runs := _out > 0.0 or _low > maxf(you.y - AHEAD, least) + 0.02
+	if runs and _t > 0.30 * (_n + 1):
+		_n = int(_t / 0.30)
+		night.steps._play("stairs", "wood", _hall.position + Vector3.DOWN, 1.1, _hall.position.distance_to(night.walker.eye.global_position), night.walker.eye.global_position)
+	if _out >= 1.0:
+		_play("bang", BACK_DOOR + Vector3.UP * ground, 0.0)
 		_end("door")
+	elif _t > CHASE_S or (_t > 5.0 and night.doorway.in_room()):
+		_end("stayed" if night.doorway.in_room() else "door")
+
+
+## Two bare, wet feet that turned round at your door.
+static func wet_feet() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for q: Array in [[0.10, 0.09, PI], [0.12, -0.10, PI - 0.15], [-0.22, 0.12, 0.35], [-0.46, -0.07, 0.10]]:      # to the right is your door
+		var foot := Transform3D(Basis(Vector3.UP, q[2]), Vector3(q[0], 0, q[1]))
+		var side := signf(q[1])
+		var spots := [[-0.085, 0.0, 0.034, 0.030], [0.045, 0.004 * side, 0.052, 0.042], [-0.022, -0.016 * side, 0.066, 0.021]]
+		for k in 5:
+			spots.append([0.122 - 0.011 * k, side * (0.032 - 0.018 * k), 0.017 - 0.0016 * k, 0.0125 - 0.0010 * k])
+		for j in spots.size():
+			var s: Array = spots[j]
+			for i in 10:
+				for a: float in [-1.0, float(i + 1), float(i)]:
+					st.set_normal(Vector3.UP)
+					st.add_vertex(foot * (Vector3(-s[0], -0.0004 * j, s[1]) + (Vector3.ZERO if a < 0.0 else Vector3(cos(TAU * a / 10.0) * s[2], 0, sin(TAU * a / 10.0) * s[3]))))
+	return st.commit()
 
 
 func _by_window() -> bool:
@@ -257,6 +347,8 @@ func _end(how: String) -> void:
 	night.lane.bulb = _bulb
 	state = ""
 	_hall.visible = false
+	_hall.position = HALL + Vector3.UP * _top
+	_house_dark(false)
 	_cold.visible = false
 	_away_with_him()
 	if how != "":
