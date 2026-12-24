@@ -727,6 +727,10 @@ msgstr ""
 msgid "A clip for a bandage"
 msgstr ""
 
+#: game/kv/play/kv_ticks.gd
+msgid "A clock doesn't lie. People get tired."
+msgstr ""
+
 #: game/business/raid_match.gd
 msgid "A crew that found your safehouse"
 msgstr ""
@@ -1115,7 +1119,7 @@ msgstr ""
 msgid "Amount"
 msgstr ""
 
-#: game/ui/social/police_screen.gd
+#: game/kv/face/kv_signs.gd game/ui/social/police_screen.gd
 msgid "Answer"
 msgstr ""
 
