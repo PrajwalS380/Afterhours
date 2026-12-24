@@ -66,6 +66,10 @@ textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]
 
+kv_clock={
+"type": "float",
+"value": 0.0
+}
 rain_cover={
 "type": "sampler2D",
 "value": ""
