@@ -1,10 +1,9 @@
 extends Node
 ## The guns of K-48 in your own hands, in the lane, in the rain:
-##   xvfb-run -a godot --path . --resolution 1280x576 --fixed-fps 30 --write-movie film.avi res://tests/tools/kv_guns_film.tscn -- [--tier 1] [--guns kestrel,winch] [--third 1]
-##   … -- --shots "1.0,a;2.2,b" --out <dir>        pictures at these seconds; every gun has SEG seconds
+##   xvfb-run -a godot --path . --resolution 1280x576 --fixed-fps 30 --write-movie film.avi res://tests/tools/kv_guns_film.tscn -- [--tier 1] [--guns kestrel,winch] [--third 1] [--looks clockmaker,tram_driver]
+##   … -- --shots "1.0,a;2.2,b" --out <dir>        pictures at these seconds; every gun has 3.6 seconds
 ## The bow and the Lamplighter have no rules yet: they borrow hand, aim and shot of another (LIKE), their shape is only laid over it.
 
-const SEG := 3.6
 const LIKE := {"lamplighter": "revolver", "bow": "rifle"}
 
 var _n := KvSurviveNight.new()
@@ -17,6 +16,8 @@ var _shots: Array = []
 var _snow := 0.0
 var _soot := 0.0
 var _third := false
+var _seg := 3.6
+var _looks: PackedStringArray                             ## K-49: one for each gun; each then lasts 4.6 s and is loaded first
 
 
 func _ready() -> void:
@@ -30,6 +31,9 @@ func _ready() -> void:
 	_snow = float(a.get("snow", 0.0))
 	_soot = float(a.get("soot", 0.0))
 	_third = a.has("third")
+	_looks = str(a.get("looks", "")).split(",", false)
+	if not _looks.is_empty():
+		_seg = 4.6
 	for q: String in str(a.get("shots", "")).split(";", false):
 		_shots.append([float(q.get_slice(",", 0)), str(a.get("out", "user://")).path_join(q.get_slice(",", 1) + ".png")])
 	_n.seed_ = 2
@@ -55,13 +59,17 @@ func _next(i: int) -> void:
 	var like: String = LIKE.get(_guns[i], _guns[i])
 	_n._take_in_hand("me", like, KvGuns.KINDS[like].holds, 60)
 	_shape = null
+	if i < _looks.size():
+		_n.fists.gun.rounds = 3
+		_n.fists.gun.spare = 60
+		_n.fists.gun.reload()
 
 
 func _physics_process(_dt: float) -> void:
-	var i := mini(int(_s / SEG), _guns.size() - 1)
+	var i := mini(int(_s / _seg), _guns.size() - 1)
 	if i != _at:
 		_next(i)
-	var t := _s - i * SEG
+	var t := _s - i * _seg - (_seg - 3.6)
 	_n.rules.people.me.life = 100.0
 	_n.walker.needs.warmth = 80.0
 	var w := _n.walker
@@ -93,7 +101,7 @@ func _process(dt: float) -> void:
 		if _shots.is_empty():
 			print("PICTURES DONE")
 			get_tree().quit()
-	elif _s > _guns.size() * SEG:
+	elif _s > _guns.size() * _seg:
 		print("FILM DONE")
 		get_tree().quit()
 		set_process(false)
@@ -104,6 +112,9 @@ func _dress() -> void:
 	if g == null or g.look.held == null or _at < 0:
 		return
 	var held: KvGunShape = g.look.held
+	if _at < _looks.size() and held.shape.wears == null:
+		KvGunLook.dress(held, _looks[_at])
+		KvGunLook.deed(held, 0.7)
 	if not LIKE.has(_guns[_at]):
 		held.weather(_snow, _soot)
 		return
