@@ -144,6 +144,8 @@ def main():
 
 
 def limit(name, level):
+    if name.endswith("_core") and level == "middle":
+        return 3300                                                   # a sculpted look lies over it: 10,000 together
     return ALLOWED[M[name][1] if M[name][1] in ALLOWED else name][level]
 
 
