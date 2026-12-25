@@ -55,6 +55,7 @@ var held_way := Vector3.ZERO                 ## in the world: where it points. Z
 var held_top := Vector3.UP                   ## in the world: what is up for it (a gun is turned to load it)
 var held_at := Vector3.INF                   ## in the world: where its handle should be
 var held_true := 0.0                         ## 0…1: exactly where it was said (over the sights a finger's width counts)
+var cups := 0.0                               ## 1: the left hand is a fist with the thumb up, round the right one, a handle or a magazine; 0: a long gun lies in it
 var _palm := Vector3.ZERO                    ## the middle of the right palm, in the body's space
 var fight := 0.0                             ## 0…1, stands to fight: one foot before the other, fists before the chin
 var guard := 0.0                             ## 0…1, the arms are up before the face
@@ -867,10 +868,19 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		goal = global_transform * (there - (there - _at[_id["upperarm01" + e]]).normalized() * 0.092)
 		much = fight * (1.0 - lie)
 	var gun := held != null and KvGuns.is_gun(held_kind)
-	if gun and much > 0.0:                                                # said for the palm: the wrist is behind it
-		goal = goal - (held_way if held_way != Vector3.ZERO else global_basis.z) * 0.088
+	var points := Vector3.ZERO                                            # how the hand itself lies on a gun
+	var top := Vector3.ZERO
+	if gun and (side == _right() or much > 0.0):
+		points = _held_dir()
+		top = global_basis.inverse() * held_top
+		if side == _right() and KvGuns.KINDS[held_kind].has("straight"):      # no handle: the hand comes up from below round the thin of the wood
+			points = (points + top.normalized() * 0.80).normalized()
 		if side != _right():
-			goal += global_basis * Vector3(side * 0.045, -0.035, 0.0)
+			points = (points + points.cross(top).normalized() * lerpf(0.35, 0.75, cups)).normalized()
+			top = (0.25 * top - points.cross(top).normalized()).normalized().slerp(top.normalized(), cups)      # open: the thumb on its left side
+		top = (top - points * top.dot(points)).normalized()
+	if gun and much > 0.0:                                                # said for the palm: the wrist is behind it
+		goal -= global_basis * _palm_from_wrist(e, _hand_basis(e, top, points))
 	if much > 0.0 and goal != Vector3.INF:
 		var k := smoothstep(0.0, 1.0, much)
 		var wrist := global_transform.affine_inverse() * goal
@@ -883,12 +893,11 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		if pushes:                                                        # the palm on the wood, fingers up
 			hand = f.slerp(Vector3(-side * 0.10, 1.0, 0.25).normalized(), k)
 	if gun:                                                               # the hand points where it points, the thumb is on top
-		thumb = global_basis.inverse() * held_top
-		if side == _right() or much > 0.0:
-			hand = _held_dir()
-			if side != _right():
-				hand = (hand + Vector3(-side * 0.75, 0.10, 0.0)).normalized()
-			thumb = (thumb - hand * thumb.dot(hand)).normalized()
+		if points != Vector3.ZERO:
+			hand = points
+			thumb = top
+		else:
+			thumb = global_basis.inverse() * held_top
 	elif held and (side == _right() or KvArms.KINDS[held_kind].two > 0.0 and fight > 0.5):
 		thumb = _held_dir()                                                # the stick goes through the fist, the wrist gives way
 		hand = (f - thumb * f.dot(thumb) * 0.75).normalized()
@@ -896,7 +905,7 @@ func _arm_pose(i: int, chest: Basis) -> void:
 
 
 ## Puts a thing in the right hand, "" = empty.
-func hold(kind: String) -> void:
+func hold(kind: String, x := 0) -> void:
 	if held:
 		held.queue_free()
 	held = null
@@ -906,7 +915,7 @@ func hold(kind: String) -> void:
 	held_true = 0.0
 	held_at = Vector3.INF
 	if kind != "":
-		held = KvArms.make(kind)
+		held = KvArms.make(kind, x)
 		held.top_level = true
 		add_child(held)
 
@@ -953,6 +962,24 @@ static func _by_way_of(from: Vector3, to: Vector3, over: Vector3, k: float) -> V
 	return from.slerp(over, k).slerp(over.slerp(to, k), k).normalized()
 
 
+func _hand_basis(e: String, thumb: Vector3, along_hand: Vector3) -> Basis:
+	var rt := _rest[_id["finger2-1" + e]] - _rest[_id["finger5-1" + e]]
+	return (_frame(along_hand, thumb) * _frame(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]], rt).inverse()).orthonormalized()
+
+
+## m from the shoulder to the wrist, stretched.
+func arm_long() -> float:
+	return (_rest[_id["lowerarm01_L"]] - _rest[_id["upperarm01_L"]]).length() + (_rest[_id["wrist_L"]] - _rest[_id["lowerarm01_L"]]).length()
+
+
+## From the wrist to the middle of what this hand closes round.
+func _palm_from_wrist(e: String, hand: Basis) -> Vector3:
+	var along := (_rest[_id["finger3-1" + e]] - _rest[_id["wrist" + e]]).normalized()
+	var rt := _rest[_id["finger2-1" + e]] - _rest[_id["finger5-1" + e]]
+	var across := (rt - along * rt.dot(along)).normalized()
+	return hand * (along * 0.088 + along.rotated(across, (-1.0 if e == "_L" else 1.0) * PI / 2.0) * 0.030)
+
+
 ## Upper arm and forearm along two directions; `thumb` is where the thumb's side of the hand points.
 func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand: Vector3) -> void:
 	var rs := _rest[_id["upperarm01" + e]]
@@ -966,8 +993,14 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand
 	lower = lower.orthonormalized()
 	_put("lowerarm01" + e, lower)
 	var rt := _rest[_id["finger2-1" + e]] - _rest[_id["finger5-1" + e]]
-	var hand := (_frame(along_hand, thumb) * _frame(rw - re, rt).inverse()).orthonormalized()
-	_put("lowerarm02" + e, lower.slerp(hand, 0.6))
+	var hand := _hand_basis(e, thumb, along_hand)
+	var turn := (hand * lower.inverse()).get_rotation_quaternion()      # the forearm twists with the hand, it doesn't bend: the wrist stays where it was sent
+	var along_it := (fore.normalized() * Vector3(turn.x, turn.y, turn.z).dot(fore.normalized()))
+	var twist_ := Quaternion(along_it.x, along_it.y, along_it.z, turn.w)
+	if twist_.length_squared() > 0.0001:
+		_put("lowerarm02" + e, Basis(Quaternion.IDENTITY.slerp(twist_.normalized(), 0.6)) * lower)
+	else:
+		_put("lowerarm02" + e, lower)
 	_put("wrist" + e, hand)
 	# fingers hang a little curled, the small one most
 	var along := (_rest[_id["finger3-1" + e]] - rw).normalized()

@@ -1265,6 +1265,9 @@ msgstr ""
 msgid "Break-in"
 msgstr ""
 
+msgid "Breaker"
+msgstr "ब्रेकर"
+
 msgid "Breathing sway"
 msgstr "साँस का हिलना"
 
@@ -2540,6 +2543,9 @@ msgstr "फ़ायर"
 msgid "Fire button"
 msgstr "फ़ायर बटन"
 
+msgid "Fire mode"
+msgstr "फायर मोड"
+
 msgid "Fire opens ADS"
 msgstr "फ़ायर से ADS खुले"
 
@@ -3455,6 +3461,9 @@ msgstr ""
 msgid "Kept in your Memory Books."
 msgstr ""
 
+msgid "Kestrel"
+msgstr "केस्ट्रल"
+
 msgid "Key: none"
 msgstr ""
 
@@ -3478,6 +3487,9 @@ msgstr ""
 
 msgid "Keycards photographed: none yet"
 msgstr ""
+
+msgid "Khatmal"
+msgstr "खटमल"
 
 msgid "Knife"
 msgstr "चाकू"
@@ -3758,6 +3770,9 @@ msgstr "लॉन्ग आई"
 msgid "Longest tower hold: %d/%d s"
 msgstr ""
 
+msgid "Longshot"
+msgstr "लॉन्गशॉट"
+
 msgid "Look"
 msgstr "लुक"
 
@@ -3832,6 +3847,9 @@ msgstr ""
 
 msgid "Manhunt · 4★ · 30 min · bounty"
 msgstr ""
+
+msgid "Map"
+msgstr "मैप"
 
 msgid "Mark tonight's plan (%d left this week)"
 msgstr ""
@@ -3982,6 +4000,9 @@ msgstr "मिल का एप्रन"
 
 msgid "Mind the small one. It bites."
 msgstr "छोटी वाली से बचना। काटती है।"
+
+msgid "Mini map"
+msgstr "मिनी मैप"
 
 msgid "Minimal HUD"
 msgstr "मिनिमल HUD"
@@ -5051,6 +5072,9 @@ msgstr ""
 msgid "Ponytail"
 msgstr "पोनीटेल"
 
+msgid "Port Quarter"
+msgstr "बंदरगाह मोहल्ला"
+
 msgid "Porter's shirt"
 msgstr "कुली की कमीज़"
 
@@ -5272,6 +5296,9 @@ msgstr "ऐसी बारिश में शरीफ़ लोग घर प
 
 msgid "Randomize"
 msgstr "कुछ भी चुनें"
+
+msgid "Range"
+msgstr "दूरी"
 
 msgid "Rank %d: %s"
 msgstr ""
@@ -5503,6 +5530,9 @@ msgstr ""
 
 msgid "Room codes have 6 letters and numbers."
 msgstr ""
+
+msgid "Rotate with view"
+msgstr "नज़र के साथ घूमे"
 
 msgid "Round %d"
 msgstr ""
@@ -5846,6 +5876,9 @@ msgstr ""
 msgid "Shift over. Thanks for playing!"
 msgstr ""
 
+msgid "Shikra"
+msgstr "शिकरा"
+
 msgid "Ship's rope"
 msgstr "जहाज़ की रस्सी"
 
@@ -5908,6 +5941,9 @@ msgstr ""
 
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
+
+msgid "Show sounds"
+msgstr "आवाज़ें दिखाएँ"
 
 msgid "Show up to 3:"
 msgstr ""
@@ -6562,6 +6598,9 @@ msgstr ""
 
 msgid "The Glass Towers job"
 msgstr ""
+
+msgid "The Lane"
+msgstr "गली"
 
 msgid "The Last Run"
 msgstr ""
@@ -7334,6 +7373,9 @@ msgstr ""
 msgid "Vertical sensitivity"
 msgstr "वर्टिकल सेंसिटिविटी"
 
+msgid "Vesper 9"
+msgstr "वेस्पर 9"
+
 msgid "Vest level %d"
 msgstr ""
 
@@ -7612,6 +7654,9 @@ msgstr "कौन है यहाँ"
 
 msgid "Why should we take another look?"
 msgstr "हम दोबारा क्यों देखें?"
+
+msgid "Winch"
+msgstr "विंच"
 
 msgid "With others: see People"
 msgstr ""

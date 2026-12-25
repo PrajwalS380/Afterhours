@@ -8,6 +8,9 @@ const OWED := 4                          ## shots at most that wait for their tu
 const RAMP_S := 0.12
 const RAISED_S := 2.2                     ## s it stays up after a shot
 
+const LONG_MAG := 1                       ## a longer magazine: "more" instead of "holds"
+const QUICK_MAG := 2                      ## a loop at its foot and a wider mouth: loading takes 0.7 of the time
+
 signal shot
 signal clicked
 signal did(what: String)                  ## "open", "round", "shut": what the hands do, to be heard
@@ -28,6 +31,8 @@ var hot := 0.0                            ## shots one after another: the circle
 var fired := 0
 var held := false                        ## the finger stays on it
 var _owed := 0
+var x := 0                               ## what is on it: LONG_MAG, QUICK_MAG
+var single := false                      ## one shot for each touch, for guns that can do both
 var in_row := 0                          ## shots since it came down: an automatic one climbs in a way one can learn
 var loading := ""                         ## "", "open", "each", "shut"
 var _load_t := 0.0
@@ -44,17 +49,33 @@ var _bolted := true                       ## the bolt was worked since the last 
 var _to_shut := -10.0
 
 
-static func of(kind_: String, look_: KvBody, rounds_: int, spare_: int) -> KvGun:
+static func of(kind_: String, look_: KvBody, rounds_: int, spare_: int, x_ := 0) -> KvGun:
 	var g := KvGun.new()
 	g.kind = kind_
 	g.look = look_
 	g.rounds = rounds_
 	g.spare = spare_
+	g.x = x_
 	return g
 
 
 func numbers() -> Dictionary:
 	return KvGuns.KINDS[kind]
+
+
+## How many go into it now.
+func holds() -> int:
+	return holds_of(kind, x)
+
+
+static func holds_of(kind_: String, x_: int) -> int:
+	var k: Dictionary = KvGuns.KINDS[kind_]
+	return int(k.get("more", k.holds)) if x_ & LONG_MAG else int(k.holds)
+
+
+## Does it go on by itself while the finger stays?
+func goes_on() -> bool:
+	return numbers().has("auto") and not single
 
 
 func empty() -> bool:
@@ -75,8 +96,8 @@ func pull() -> bool:
 	if _wait > 0.0:
 		_asked = QUEUE_S
 		return false
-	_asked = 0.0
 	if rounds <= 0:
+		_asked = 0.0
 		_wait = 0.25
 		clicked.emit()
 		reload()
@@ -84,10 +105,11 @@ func pull() -> bool:
 	rounds -= 1
 	fired += 1
 	_bolted = false
+	_asked = 0.0
 	_wait = float(numbers().every) + minf(_wait, 0.0)      # what a picture came late the next shot comes earlier: the beat stays
 	in_row += 1
 	knocked()                                # the shot doesn't wait for the arm, the arm hurries after it
-	_turned += TAU / float(numbers().holds)
+	_turned += TAU / float(holds())
 	shot.emit()
 	hot = minf(hot + float(numbers().get("heat", 1.0)), 4.0)
 	return true
@@ -120,7 +142,7 @@ func point() -> void:
 
 
 func reload() -> bool:
-	if loading != "" or spare <= 0 or rounds >= int(numbers().holds):
+	if loading != "" or spare <= 0 or rounds >= holds():
 		return false
 	loading = "open"
 	_load_t = 0.0
@@ -138,7 +160,7 @@ func stop() -> void:
 ## How this shot throws the picture: × kick and × aside. The first of an automatic gun is calm, then it climbs, leans to the
 ## right, comes back to the left. Always the same way, with a little chance on top: whoever practises can hold it.
 func throws() -> Vector2:
-	if not numbers().has("auto"):
+	if not goes_on():
 		return Vector2(0.0, 1.0)
 	var i := float(in_row)
 	return Vector2(1.5 * sin(maxf(i - 3.0, 0.0) * 0.36), [0.7, 1.15, 1.35, 1.25][mini(in_row - 1, 3)] if in_row < 5 else lerpf(1.05, 0.55, clampf((i - 5.0) / 9.0, 0.0, 1.0)))
@@ -147,13 +169,18 @@ func throws() -> Vector2:
 ## Degrees around the middle. `speed` m/s, `cold` 0…1.
 func spread(speed: float, cold: float, stance := 0, air := false) -> float:
 	var k := numbers()
-	return (lerpf(k.hip, k.ads, ads) + (0.55 - 0.25 * ads) * speed + 0.55 * hot * (1.0 - 0.5 * ads)) * [1.0, 0.85, 0.60][stance] + 1.4 * cold + (4.5 if air else 0.0)
+	return (lerpf(k.hip, k.ads, ads) + (0.55 - 0.25 * ads) * speed + 0.55 * hot * (1.0 - 0.5 * ads)) * [1.0, 0.85, 0.60][stance] * rests(stance) + 1.4 * cold + (4.5 if air else 0.0)
+
+
+## × for a gun that wants its legs on the ground: lying it is another gun.
+func rests(stance: int) -> float:
+	return lerpf(1.0, float(numbers().get("lies", 1.0)), [0.0, 0.35, 1.0][stance])
 
 
 ## Time goes on. `slow`: cold hands need longer.
 func step(dt: float, slow := 1.0) -> void:
-	_wait = maxf(_wait - dt, -dt if held else 0.0)
-	if held and numbers().has("auto") and _wait <= 0.0 and loading == "" and rounds > 0:
+	_wait = maxf(_wait - dt, -dt if held or _asked > 0.0 else 0.0)      # a tap that was a little early also keeps the beat
+	if held and goes_on() and _wait <= 0.0 and loading == "" and rounds > 0:
 		pull()
 	if _owed > 0 and _wait <= 0.0:
 		_owed = _owed - 1 if loading == "" and rounds > 0 else 0
@@ -165,7 +192,7 @@ func step(dt: float, slow := 1.0) -> void:
 	hot = maxf(hot - dt * 1.7, 0.0)
 	_blow *= exp(-9.0 * dt)
 	kick += (_blow * 1.25 - kick) * (1.0 - exp(-62.0 * dt))
-	if numbers().has("bolt") and not _bolted and _wait < 0.75 * float(numbers().every):
+	if (numbers().has("bolt") or numbers().has("pump")) and not _bolted and _wait < 0.75 * float(numbers().every):
 		_bolted = true
 		did.emit("open")
 		_to_shut = 0.30
@@ -182,19 +209,19 @@ func step(dt: float, slow := 1.0) -> void:
 	ads = clampf(a.x, 0.0, 1.0)
 	_ads_v = a.y
 	if loading != "":
-		_load_t += dt / slow
+		_load_t += dt / slow / (0.7 if x & QUICK_MAG else 1.0)
 		var k := numbers()
 		if loading == "open" and _load_t >= float(k.open):
 			loading = "each"
 			_load_t = 0.0
 		elif loading == "each" and _load_t >= float(k.each):
 			_load_t = 0.0
-			var n := mini(int(k.holds) - rounds, spare) if k.has("magazine") else 1
+			var n := mini(holds() - rounds, spare) if k.has("magazine") else 1
 			rounds += n
 			spare -= n
-			_turned += TAU / float(k.holds)
+			_turned += TAU / float(holds())
 			did.emit("round")
-			if spare <= 0 or rounds >= int(k.holds):
+			if spare <= 0 or rounds >= holds():
 				loading = "shut"
 		elif loading == "shut" and _load_t >= float(k.shut):
 			loading = ""
@@ -227,39 +254,65 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	var top := way.cross(right).normalized() if absf(way.y) < 0.95 else Vector3.UP
 	top = top if top.y > 0.0 else -top
 	var out: Vector3 = eye + right * k.out.x + way * k.out.y + Vector3.UP * k.out.z
-	var near_by := look.flat * (0.135 if kind == "revolver" else 0.03)      # on the elbows the arms are bent
+	var near_by := look.flat * (0.135 if short() else 0.03)      # on the elbows the arms are bent
 	var sight := eye + way * (float(k.ahead) - near_by) - top * float(k.sight) + top * float(k.palm.z)
 	var hand := low.lerp(out, u).lerp(sight, a)
 	var dir := low_way.slerp(way, maxf(u, a)).normalized()
 	var turn := kick * deg_to_rad(9.0 - 4.5 * a)
 	dir = dir.rotated(dir.cross(Vector3.UP).normalized(), turn).normalized()
 	hand -= dir * 0.030 * kick * (1.0 - 0.4 * a)
-	if kind != "revolver" and look.fight < 0.5:      # side on: the left shoulder goes to the front
+	if not short() and look.fight < 0.5:      # side on: the left shoulder goes to the front
 		look.twist = -0.62 * maxf(u, a) * (1.0 - look.flat)
 	look.held_way = dir
 	look.held_top = Vector3.UP.lerp(right, 0.55 * busy * (1.0 - u))
 	look.held_at = hand
 	look.reach[1] = hand                     # for a gun this is the palm, not the wrist
 	look.reach_k[1] = 1.0
+	look.cups = move_toward(look.cups, 1.0 if short() or k.has("fist") or loading in ["open", "each"] else 0.0, 7.0 * look.get_process_delta_time())
 	# the left hand: round the right one, or from the belt to the drum with a round
 	var side := dir.cross(look.held_top).normalized()
 	var over := side.cross(dir).normalized()
 	var cup: Vector3 = hand + side * k.fore.x + dir * k.fore.y + over * k.fore.z
-	if loading in ["open", "each"]:
-		var drum: Vector3 = hand + (dir * 0.055 + over * 0.075 - side * 0.055 if kind == "revolver" else dir * 0.10 + over * 0.06 - side * 0.02)
+	var arm := look.bone_at("upperarm01_L")
+	var most := look.arm_long() + 0.07
+	for i in 12:                             # as far forward as the arm can: carried low it holds it nearer
+		if short() or k.has("fist") or cup.distance_to(arm) < most or k.fore.y - 0.015 * i < 0.13:
+			break
+		cup -= dir * 0.015
+	var mag: Node3D = look.held.get_node_or_null("Magazine") if k.has("magazine") else null
+	var gone := Vector3.ZERO                 # how far the magazine is out of the gun
+	if loading != "":
+		var drum: Vector3 = hand + (dir * 0.055 + over * 0.075 - side * 0.055 if short() else dir * 0.10 + over * 0.06 - side * 0.02)
+		if mag:
+			var foot := (mag as MeshInstance3D).mesh.get_aabb()
+			var m := Vector3(0, foot.position.y + 0.55 * foot.size.y, foot.position.z + 0.42 * foot.size.z) - (k.palm as Vector3)
+			drum = hand + side * m.x + dir * m.y + over * m.z
 		var belt := at + Vector3.UP * 0.98 + front * 0.13 - right * 0.17
-		var t := _load_t / float(k.each)
-		cup = drum.lerp(belt, sin(PI * clampf(t * 1.25, 0.0, 1.0)) if loading == "each" else 0.0)
+		match loading:
+			"open": cup = cup.lerp(drum, smoothstep(0.0, 1.0, _load_t / float(k.open)))
+			"each":
+				var t := _load_t / float(k.each)
+				cup = drum.lerp(belt, smoothstep(0.0, 1.0, minf(t / 0.42, (1.0 - t) / 0.42)))
+				gone = cup - drum
+			"shut": cup = drum.lerp(cup, smoothstep(0.0, 1.0, _load_t / float(k.shut)))
+	if k.has("pump") and loading == "":      # back and forward again, and the hand goes with the wood
+		cup -= dir * 0.085 * KvGuns.bolt(_wait / float(k.every))
 	look.reach[0] = cup
 	look.reach_k[0] = 1.0
 	look.grip = 0.75
-	look.held_true = maxf(a, 0.0 if kind == "revolver" else 1.0)      # a long one stands on its own three points
+	look.held_true = maxf(a, 0.0 if short() else 1.0)      # a long one stands on its own three points
 	if k.has("bolt") and loading == "":      # the right hand goes to the bolt, and back to the trigger
 		var b := KvGuns.bolt(_wait / float(k.every))
 		var near_ := smoothstep(0.0, 0.25, b)
 		look.reach[1] = hand.lerp(hand + side * 0.055 + dir * (0.05 - 0.075 * b) + over * 0.045, near_)
 	_way = dir
 	KvGuns.move_parts(kind, look.held, smoothstep(0.0, 1.0, _swung), _turned, clampf(_wait / float(k.every), 0.0, 1.0), kick)
+	if mag:                                  # it goes where the hand goes, and comes back full
+		mag.position = Vector3(gone.dot(side), gone.dot(dir), gone.dot(over))
+
+
+func short() -> bool:
+	return str(numbers().get("class", "")) == "pistol"
 
 
 func muzzle() -> Vector3:

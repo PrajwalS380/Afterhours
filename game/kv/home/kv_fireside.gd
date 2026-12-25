@@ -314,7 +314,7 @@ func _process(dt: float) -> void:
 func _stance() -> void:
 	var tall := you.bone_rest("head").y / 1.60
 	var me := Transform3D(Basis(Vector3.UP, _facing), _at)
-	var long_gun: bool = you.held_kind in ["rifle", "longeye", "shotgun", "bagula"]
+	var long_gun: bool = KvGuns.is_gun(you.held_kind) and KvArms.LONG[you.held_kind] > 0.2
 	if long_gun:
 		var way := Vector3(0.80, -0.42, 0.42).normalized()
 		var palm := Vector3(-0.13, 1.06, 0.23) * tall

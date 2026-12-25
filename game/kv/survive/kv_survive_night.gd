@@ -103,6 +103,8 @@ var _settle_v := 0.0
 var _flashed := {}                       ## who → when they fired last
 var _rise := Vector2.ZERO                ## rad of a kick that is still to come: x aside, y up. Within 4 or 5 pictures, never in one
 var set_page: KvSettings                 ## open settings
+var big_map: KvMap                       ## the large map, while it's open
+var _heard_on_map := []                  ## [[metre, how sure in m, s left]]
 var _opened := false                     ## the trigger itself opened the sights
 var _picking := ""
 var _pick_s := 0.0
@@ -353,7 +355,7 @@ func _put_coat(d: Dictionary) -> void:
 
 
 func _put_arm(d: Dictionary) -> void:
-	var mine := arms.put(d.kind, d.where)
+	var mine := arms.put(d.kind, d.where, int(d.get("x", 0)))
 	mine.rounds = int(d.r)
 	mine.spare = int(d.s)
 	if not d.get("free", true):
@@ -383,7 +385,7 @@ func _peer(n: int, is_real: bool) -> void:
 func _is_so(id: String, p: Dictionary) -> void:
 	_wears_now(id, str(p.wear))
 	if fists_of(id).arm != str(p.arm):
-		_take_in_hand(id, str(p.arm), int(p.r), int(p.s))
+		_take_in_hand(id, str(p.arm), int(p.r), int(p.s), int(p.get("x", 0)))
 	rules.told(id, str(p.state))
 
 
@@ -450,8 +452,9 @@ func told(x: Dictionary) -> void:
 				_broke(f.arm, id)
 			if f.arm == str(x.what) and f.gun:
 				f.gun.spare = int(x.s)
+				_put_on(f, int(x.get("x", 0)))
 			else:
-				_take_in_hand(id, str(x.what), int(x.r), int(x.s))
+				_take_in_hand(id, str(x.what), int(x.r), int(x.s), int(x.get("x", 0)))
 				if id == "me":
 					Haptics.buzz(40, 0.4)
 					feel.sound("wood" if KvArms.wooden(f.arm) else "whoosh", -12.0)
@@ -477,6 +480,7 @@ func look_near(id: String) -> bool:
 func _shot_seen(id: String, x: Dictionary) -> void:
 	if id == "me":                           # you saw your own when your finger moved
 		return
+	_on_map(where(id), KvGuns.HEARD)
 	var o: KvSurvivor = others[id]
 	var g := o.fists.gun
 	if g:
@@ -485,7 +489,7 @@ func _shot_seen(id: String, x: Dictionary) -> void:
 		g._up_s = KvGun.RAISED_S
 		g._bolted = false
 		g._wait = float(g.numbers().every)
-		g._turned += TAU / float(g.numbers().holds)
+		g._turned += TAU / float(g.holds())
 	var mouth := g.muzzle() if g and o.look.visible else Vector3.INF
 	var from: Vector3 = mouth if mouth.is_finite() else x.from + x.way * 0.55
 	for i in x.hits.size():
@@ -592,6 +596,10 @@ func _world() -> void:
 	walker.screen.load_pressed.connect(func() -> void:
 		if fists.gun and fists.gun.reload() and link:
 			link.load_up())
+	walker.screen.mode_pressed.connect(func() -> void:      # only your finger knows: over the net every shot goes by itself
+		if fists.gun and fists.gun.numbers().has("one"):
+			fists.gun.single = not fists.gun.single
+			feel.sound("click", -14.0))
 	walker.posing = _gun_in_hand
 	walker.screen.flick_over.connect(func() -> void: fists.guard = false)
 	add_child(sound)
@@ -663,6 +671,8 @@ func _world() -> void:
 	walker.screen.process_mode = Node.PROCESS_MODE_ALWAYS
 	walker.screen.arranged.connect(_wait_for_me.bind(false))
 	walker.screen.wheel_pressed.connect(_settings.bind(true))
+	walker.screen.map_pressed.connect(_map.bind(true))
+	walker.screen.chart.use(KvChart.land_of(lane.plan.quarter))
 	KvPrefs.paint(_air)
 	walker.screen.leaves.connect(_leave)
 
@@ -675,7 +685,9 @@ static func stopped_many(n: int) -> int:
 ## Android's own back: the night waits (a shared one can't), and every button can be moved. Once more: on it goes.
 func _back() -> void:
 	var s := walker.screen
-	if set_page != null:
+	if big_map != null:
+		_map(false)
+	elif set_page != null:
 		_settings(false)
 	elif not s.arranging and (not s.enabled or _end > 0.0 or opening != null and opening.is_on()):
 		_leave()                                 # a film, or it's over: out
@@ -719,6 +731,72 @@ func _settings(on: bool) -> void:
 		walker.screen.mirrored = bool(Settings.get_value("hud", "kv_left"))
 	if link == null or not link.on:
 		get_tree().paused = on
+
+
+## The large map. The night goes on, for you too: who was running by itself runs on.
+func _map(on: bool) -> void:
+	var s := walker.screen
+	if on and big_map == null and s.enabled and _end <= 0.0:
+		var runs := s.runs_on
+		s.let_go()
+		s.enabled = false
+		if runs:
+			s.runs_on = true
+			s.move = Vector2(0, 1)
+			s.sprinting = true
+		big_map = KvMap.new()
+		big_map.chart.land = s.chart.land
+		big_map.facts = s.chart.facts
+		big_map.island = KvSigns.tr_s(str(KvSurvive.of_level(level).land))
+		big_map.closed.connect(_map.bind(false))
+		var over := CanvasLayer.new()
+		over.layer = 19
+		add_child(over)
+		over.add_child(big_map)
+	elif not on and big_map:
+		big_map.get_parent().queue_free()
+		big_map = null
+		s.enabled = _end <= 0.0 and not walker.hold_eye
+		if not s.runs_on or not s.enabled:
+			s.let_go()
+
+
+## What you know: where you are, which lamps burn, who is with you, what you heard, the weather.
+func _knows_map(dt: float) -> void:
+	var f := walker.screen.chart.facts
+	if _awake < LYING_S or not rules.people.has("me") or _end > 0.0:
+		f.erase("at")
+		return
+	f.at = walker.body.global_position
+	f.yaw = walker.eye.yaw + PI
+	f.storm = move_toward(float(f.get("storm", 0.0)), {"search": 0.12, "first": 0.45, "second": 0.65, "still": 0.0, "storm": 1.0}.get(rules.phase, 0.5), dt * 0.2)
+	var lamps := []
+	for id: String in rules.shelters:
+		var p: Vector2 = KvShelters.of(id)[5]
+		var s: KvSurvive.Shelter = rules.shelters[id]
+		lamps.append([Vector2(p.x, -p.y), 1.0 if s.stands else 0.0, s.signs > 0])
+	f.lamps = lamps
+	var team: String = rules.people.me.team
+	f.mates = others.values().filter(func(o: KvSurvivor) -> bool: return rules.people.has(o.id) and rules.people[o.id].team == team and rules.people[o.id].state in ["up", "down"]).map(func(o: KvSurvivor) -> Array: return [o.at(), o.facing])
+	for h: Array in _heard_on_map:
+		h[2] -= dt
+	_heard_on_map = _heard_on_map.filter(func(h: Array) -> bool: return h[2] > 0.0)
+	f.heard = _heard_on_map
+
+
+## Something loud: a ring on the map, wider when it was far away. `far`: how far one hears it.
+func _on_map(at: Vector3, far: float) -> void:
+	var d := at.distance_to(walker.body.global_position)
+	if d > far or d < 4.0:
+		return
+	var sure := 2.0 + d * 0.10
+	var by := Vector2.from_angle(at.x * 7.1 + at.z * 3.7) * sure * 0.6      # its middle isn't the place
+	for h: Array in _heard_on_map:
+		if h[0].distance_to(Vector2(at.x, at.z)) < sure * 1.6:
+			h[2] = KvChart.HEARD_S
+			return
+	if _heard_on_map.size() < 8:
+		_heard_on_map.append([Vector2(at.x, at.z) + by, sure, KvChart.HEARD_S])
 
 
 func _wait_for_me(on: bool) -> void:
@@ -948,20 +1026,28 @@ func _done(o: Dictionary) -> void:
 func pick_up(d: Dictionary, who: String) -> void:
 	var f := fists_of(who)
 	if f.gun != null and f.arm == d.kind:    # the same gun once more: only its rounds
-		f.gun.spare += int(d.rounds) + int(d.spare)
+		f.gun.spare = mini(f.gun.spare + int(d.rounds) + int(d.spare), MOST_SPARE)
+		_put_on(f, int(d.x))
 		arms.take(d, who)
 		holds.emit(who)
 		return
 	let_fall(who)
-	_take_in_hand(who, arms.take(d, who), int(d.rounds), int(d.spare))
+	_take_in_hand(who, arms.take(d, who), int(d.rounds), int(d.spare), int(d.x))
 	holds.emit(who)
 
 
-func _take_in_hand(who: String, kind: String, rounds: int, spare: int) -> void:
+## What the other one of the same kind had on it goes onto yours.
+func _put_on(f: KvFists, x: int) -> void:
+	if f.gun.x | x != f.gun.x:
+		f.gun.x |= x
+		f.look.hold(f.arm, f.gun.x)
+
+
+func _take_in_hand(who: String, kind: String, rounds: int, spare: int, x := 0) -> void:
 	var f := fists_of(who)
-	f.hold(kind)
+	f.hold(kind, -1, x)
 	if KvGuns.is_gun(kind):
-		f.gun = KvGun.of(kind, f.look, rounds, spare)
+		f.gun = KvGun.of(kind, f.look, rounds, spare, x)
 		f.gun.shot.connect(_shoot.bind(who))
 		f.gun.clicked.connect(func() -> void: guns.click(where(who) + Vector3.UP * 1.3))
 		f.gun.did.connect(func(what: String) -> void: guns.hand_sound(what, where(who) + Vector3.UP * 1.2))
@@ -972,7 +1058,7 @@ func let_fall(who: String) -> void:
 	if f.arm == "":
 		return
 	var at := where(who)
-	var d := arms.drop(f.arm, at + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4)), at.y)
+	var d := arms.drop(f.arm, at + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4)), at.y, f.gun.x if f.gun else 0)
 	if f.gun:
 		d.rounds = f.gun.rounds
 		d.spare = f.gun.spare
@@ -1017,6 +1103,7 @@ func sees(who: String, whom: String) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head_of(who), head_of(whom) - Vector3.UP * 0.25, 1 | KvDoors.LAYER)).is_empty()
 
 
+const MOST_SPARE := 250                  ## it goes over the net in one byte
 const AGAINST_SKY := 45.0                ## m on the open rock: lightning behind you
 const FLASH_SEEN := 60.0                 ## m: whoever fires in the dark has shown where they are
 const FLASH_S := 1.6
@@ -1083,9 +1170,9 @@ func _shoot(who: String) -> void:
 			way = (KvGuns.trace(space, start, way, people, "me").at - from).normalized()
 		way = KvGuns.scatter(way, g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR), _dice)
 		var k := g.numbers()
-		var up: float = deg_to_rad(float(k.kick)) * [1.0, 0.85, 0.60][walker.body.stance] * (1.0 - 0.35 * g.ads) * _dice.randf_range(0.85, 1.15)
+		var up: float = deg_to_rad(float(k.kick)) * [1.0, 0.85, 0.60][walker.body.stance] * (1.0 - 0.35 * g.ads) * g.rests(walker.body.stance) * _dice.randf_range(0.85, 1.15)
 		var way_ := g.throws()
-		var luck := _dice.randf_range(-1.0, 1.0) * (0.35 if k.has("auto") else 1.0)
+		var luck := _dice.randf_range(-1.0, 1.0) * (0.35 if g.goes_on() else 1.0)
 		_rise += Vector2(deg_to_rad(float(k.aside)) * (luck - way_.x), up * way_.y)
 		KvPrefs.buzz("buzz_fire", 55, 1.0)
 	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
@@ -1131,6 +1218,8 @@ func _shoot(who: String) -> void:
 		_shot(id, on[id][0], on[id][1], on[id][2], who)
 	var last: Dictionary = legs[-1]
 	mind.noise(where(who))
+	if who != "me":
+		_on_map(where(who), KvGuns.HEARD)
 	for o: KvSurvivor in others.values():
 		if o.id != who and o.id not in [hit.who, last.who] and o.at().distance_to(where(who)) < KvGuns.HEARD:
 			o.hears_shot(where(who))
@@ -1286,11 +1375,11 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		g.rushed = move_toward(g.rushed, 1.0 if walker.body.horizontal_speed() > 4.2 else 0.0, 4.8 * dt)
 		var eye := at + (look.bone_at("head") - look.steps.pos) + Basis(Vector3.UP, walker.facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down)
 		g.pose(at, walker.facing, eye, -(Basis(Vector3.UP, walker.eye.yaw) * Basis(Vector3.RIGHT, walker.eye.pitch)).z)
-	var rear := walker.look.held.global_transform * Vector3(0, -0.0905, float(g.numbers().sight)) if walker.look.held else Vector3.INF
+	var rear := walker.look.held.global_transform * Vector3(0, float(g.numbers().get("rear", 0.0)), float(g.numbers().sight)) if walker.look.held else Vector3.INF
 	glass.look(g.numbers().has("glass") and rear.is_finite(), g.ads, walker.eye.global_position.distance_to(rear) if rear.is_finite() else 1.0, walker.eye.fov, Vector2(0.05, -0.20) * g.kick, dt, _beside(rear))
 	walker.behind_glass = glass.takes()
 	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
-	walker.screen.gun = {"kind": g.kind, "rounds": g.rounds, "holds": g.numbers().holds, "spare": g.spare, "aim": g.aiming, "up": g.up, "ads": g.ads, "spread": wide, "loading": g.loading != ""}
+	walker.screen.gun = {"kind": g.kind, "rounds": g.rounds, "holds": g.holds(), "modes": g.numbers().has("one"), "single": g.single, "spare": g.spare, "aim": g.aiming, "up": g.up, "ads": g.ads, "spread": wide, "loading": g.loading != ""}
 
 
 ## Aim assist: over somebody you could really see the finger turns slower. It never moves the picture by itself.
@@ -1532,6 +1621,8 @@ func _put_beside(who: String, foot: Rect2) -> void:
 
 func _heard(at: Vector3, by: String) -> void:
 	var far := crates.heard(at)
+	if by != "me":
+		_on_map(at, far)
 	mind.noise(at, far)
 	var all := others.values().filter(func(o: KvSurvivor) -> bool: return o.id != by and o.at().distance_to(at) < far)
 	all.sort_custom(func(a: KvSurvivor, b: KvSurvivor) -> bool: return a.at().distance_squared_to(at) < b.at().distance_squared_to(at))
@@ -1984,6 +2075,7 @@ func _process(dt: float) -> void:
 		for o: KvSurvivor in others.values():
 			if o.look.visible:
 				lane.doors.hand(o.look, o.at(), dt)
+	_knows_map(dt)
 	_lightning(dt)
 	_work(dt)
 	_feel(dt)
@@ -2069,6 +2161,7 @@ func _finish(up: bool) -> void:
 		return
 	_up = up
 	_end = 0.001
+	_map(false)
 	walker.screen.let_go()
 	walker.screen.enabled = false
 	if up:

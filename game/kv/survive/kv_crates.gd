@@ -90,7 +90,7 @@ static func for_each(level: int) -> float:
 
 ## How many of the crates that would hold a knife, a bat or nothing hold a gun instead.
 static func armed(level: int) -> float:
-	return 0.55 * clampf((level - 5) / 20.0, 0.0, 1.0)
+	return 0.0 if level < 3 else 0.28 + 0.27 * clampf((level - 3) / 12.0, 0.0, 1.0)
 
 
 ## How big crate number `i` in the houses is. What lies in it fits: a coat or a shotgun never lies in a small one.
@@ -188,9 +188,10 @@ func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
 		d.arm = "knife" if i % 2 == 0 else ["bat", "revolver", "", "shotgun"][i % 4]
 		var luck := RandomNumberGenerator.new()      # its own, so that the coats stay as they were
 		luck.seed = seed_ * 13 + i * 57
-		if not KvGuns.is_gun(d.arm) and luck.randf() < armed(rules.level if rules else 1):
-			var which := luck.randf()
-			d.arm = "revolver" if kind == KvCrateShapes.SMALL or which < 0.40 else "bagula" if which < 0.72 else "shotgun"
+		var level := rules.level if rules else 1
+		if KvGuns.is_gun(d.arm) or luck.randf() < armed(level):
+			d.arm = KvArms.gun_for(level, kind, luck)
+			d.x = KvArms.extras(d.arm, level, luck)
 	arms.busy.append(where.origin)
 	all.append(d)
 	return d
@@ -248,7 +249,14 @@ func open(d: Dictionary, by: String) -> void:
 	if d.coat != "":                         # folded, in its own colour
 		clothes.put(d.coat, w * Vector3(-0.13 * wide, s.y - 0.115, -0.065), w.basis.get_euler().y + 0.06, true)
 	if d.arm != "":
-		arms.put(d.arm, w * Transform3D(Basis(Vector3.UP, Vector3.RIGHT, Vector3.FORWARD) if KvGuns.is_gun(d.arm) else Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP), Vector3({"bat": -0.28, "knife": -0.04 - (0.10 if d.kind == KvCrateShapes.SMALL else 0.0), "shotgun": -0.10, "bagula": -0.04}.get(d.arm, 0.0) * (1.0 if d.kind == KvCrateShapes.SMALL else wide), s.y - 0.082, s.z / 2 - 0.085 if not KvGuns.is_gun(d.arm) else 0.06)))
+		var x: float = {"bat": -0.28, "knife": -0.04 - (0.10 if d.kind == KvCrateShapes.SMALL else 0.0)}.get(d.arm, 0.0) * (1.0 if d.kind == KvCrateShapes.SMALL else wide)
+		var turn := Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)
+		var z := s.z / 2 - 0.085
+		if KvGuns.is_gun(d.arm):             # on its side, its middle in the middle, and what hangs under it to the front
+			turn = Basis(Vector3.UP, Vector3.RIGHT, Vector3.FORWARD)
+			x = -(KvArms.LONG[d.arm] - KvArms.BACK[d.arm]) / 2.0
+			z = 0.0 if KvGuns.KINDS[d.arm].has("magazine") else 0.06
+		arms.put(d.arm, w * Transform3D(turn, Vector3(x, s.y - 0.082, z)), int(d.get("x", 0)))
 	d.wrap = KvThings.make("bandage")
 	d.wrap.transform = Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.20 * wide, s.y - 0.105, -0.06))
 	d.node.add_child(d.wrap)

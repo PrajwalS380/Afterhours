@@ -78,7 +78,14 @@ chapter 11 that they became (Old Six, Two Doors, Ridge Rifle, Long Eye), so 56 n
 - **Rounds in the bag:** four kinds (light, middle, heavy, shells). Someone with an AR usually has 60 to 90 with them. The 15 to 40 of chapter 11 stay for pistols and snipers only.
 - **Half full:** a loaded round stays in the barrel, so 30 become 31 when loading before it's empty.
 - Loading can be broken off by a shot, a jump over something or a change of the gun. A magazine that's out stays out, and so it goes on there.
-- **Measured** by a script for each gun at 30 and 120 pictures a second: shots with the finger down, with 12 touches a second, time to load. The same numbers on every phone. The five that exist passed on 25 December; the Bagula still has 24 and gets its 30 in S-23.
+- **Measured** by a script for each gun at 30 and 120 pictures a second: shots with the finger down, with 12 touches a second, time to load. The same numbers on every phone. All twelve passed on 25 December; the Bagula has its 30.
+
+### Built on 25 December (first part of S-23, D-1886 to D-1888)
+- **Seven new guns:** Vesper 9, Khatmal, Kestrel, Shikra, Longshot, Breaker, Winch, with our own first shapes. Agent C makes the final ones (K-48).
+- **Fire mode** (Kestrel, Shikra), **extended** and **quick magazine** already sitting on some guns; whoever takes the same gun again gets what was on it. Both are seen.
+- **Where they are found:** level 1 pistols, Bagula, Two Doors, Ridge Rifle. Level 2 Khatmal. Level 3 Kestrel and Breaker. Level 4 Shikra. Level 8 Longshot and Long Eye. Level 15 Winch. Only what fits lies in a crate; long ones stand behind doors.
+- **Hands:** both palms lie on the gun (before, 4 to 7 cm below it), the magazine goes with the left hand to the belt and back.
+- **Still open in S-23:** Spring Bow, Lamplighter; magazines as things of their own in crates; four kinds of rounds; 30 + 1; the magazine that stays out; longer magazines for sniper and Breaker; sounds of their own for each class.
 
 ### The normal look (owner, 25 December: "everything should be peak detailed")
 Every gun has a normal look for everybody, free, and it must already be beautiful: this is what most people see most of the time.
@@ -263,6 +270,9 @@ One long map comes out of it: after 720 levels you can pull it small and see you
 
 ### The small map
 A torn piece of the same picture, 60 m round you, turned with you or north above. Its shape is a torn edge, not a circle or square. Size, place, how much it shines through, and how far it sees are yours. Steps and shots on it are off, and can be switched on by those who can't hear well.
+
+### Built on 25 December (S-22, D-1889 to D-1891)
+The lane and the port quarter; small map, large map, two fingers, your mark, shelters' lamps, sounds, storm clouds, the island's name. Settings: turns with you, range, sounds. Still open: roofs and cellars as corners to turn over, the world map, friends in colours online, the ship that moves, and islands that join (S-26).
 
 ### How it's made
 - The tool stands above the world without roofs of clouds, with soft daylight, and takes tiles of 64 × 64 m at 8 points for each metre. Colours for night are laid on it on the phone.

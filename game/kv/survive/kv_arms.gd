@@ -22,10 +22,29 @@ const KINDS := {
 		"quick": {"wind": 0.27, "back": 0.38, "hurt": 14.0, "push": 2.6, "turn": 0.70}, "heavy": {"wind": 0.58, "back": 0.62, "hurt": 31.0, "push": 4.4, "turn": 1.0}},
 	"longeye": {"more": 0.36, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
 		"quick": {"wind": 0.27, "back": 0.38, "hurt": 14.0, "push": 2.6, "turn": 0.70}, "heavy": {"wind": 0.58, "back": 0.62, "hurt": 31.0, "push": 4.4, "turn": 1.0}},
+	"vesper": {"more": 0.04, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
+		"quick": {"wind": 0.18, "back": 0.3, "hurt": 12.0, "push": 2.0, "turn": 0.70}, "heavy": {"wind": 0.46, "back": 0.5, "hurt": 25.0, "push": 3.6, "turn": 1.0}},
+	"khatmal": {"more": 0.12, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
+		"quick": {"wind": 0.21, "back": 0.33, "hurt": 12.0, "push": 2.2, "turn": 0.70}, "heavy": {"wind": 0.5, "back": 0.54, "hurt": 26.0, "push": 4.0, "turn": 1.0}},
+	"kestrel": {"more": 0.32, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
+		"quick": {"wind": 0.26, "back": 0.37, "hurt": 14.0, "push": 2.5, "turn": 0.70}, "heavy": {"wind": 0.56, "back": 0.6, "hurt": 30.0, "push": 4.3, "turn": 1.0}},
+	"shikra": {"more": 0.32, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
+		"quick": {"wind": 0.26, "back": 0.37, "hurt": 14.0, "push": 2.5, "turn": 0.70}, "heavy": {"wind": 0.56, "back": 0.6, "hurt": 30.0, "push": 4.3, "turn": 1.0}},
+	"breaker": {"more": 0.32, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
+		"quick": {"wind": 0.26, "back": 0.37, "hurt": 14.0, "push": 2.5, "turn": 0.70}, "heavy": {"wind": 0.56, "back": 0.6, "hurt": 30.0, "push": 4.3, "turn": 1.0}},
+	"longshot": {"more": 0.36, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
+		"quick": {"wind": 0.27, "back": 0.38, "hurt": 14.0, "push": 2.6, "turn": 0.70}, "heavy": {"wind": 0.58, "back": 0.62, "hurt": 31.0, "push": 4.4, "turn": 1.0}},
+	"winch": {"more": 0.34, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
+		"quick": {"wind": 0.34, "back": 0.46, "hurt": 16.0, "push": 3.0, "turn": 0.70}, "heavy": {"wind": 0.68, "back": 0.72, "hurt": 34.0, "push": 4.8, "turn": 1.0}},
 	"bamboo": {"more": 0.72, "two": 0.30, "tip": 1.0, "grip": 0.42, "holds": 18,
 		"quick": {"wind": 0.27, "back": 0.36, "hurt": 15.0, "push": 2.4, "turn": 0.80}, "heavy": {"wind": 0.62, "back": 0.62, "hurt": 34.0, "push": 4.6, "turn": 1.1}},
 }
-const LONG := {"umbrella": 0.92, "bat": 0.56, "knife": 0.28, "revolver": 0.17, "shotgun": 0.45, "bagula": 0.36, "rifle": 0.62, "longeye": 0.62, "bamboo": 1.55}
+const LONG := {"umbrella": 0.92, "bat": 0.56, "knife": 0.28, "revolver": 0.17, "shotgun": 0.45, "bagula": 0.36, "rifle": 0.62, "longeye": 0.62, "vesper": 0.16, "khatmal": 0.21, "kestrel": 0.51, "shikra": 0.52, "longshot": 0.66, "breaker": 0.48, "winch": 0.61, "bamboo": 1.55}
+const BACK := {"revolver": 0.04, "shotgun": 0.35, "bagula": 0.26, "rifle": 0.348, "longeye": 0.348, "vesper": 0.045, "khatmal": 0.165, "kestrel": 0.292, "shikra": 0.291, "longshot": 0.328, "breaker": 0.310, "winch": 0.309}      ## m behind the hand
+## Which gun is found how often. [from this level on, how often in a crate, the smallest crate it fits in, how often behind a door]
+const FOUND := {
+	"revolver": [1, 2.0, 0, 0.0], "vesper": [1, 2.0, 0, 0.0], "bagula": [1, 2.0, 1, 0.0], "khatmal": [2, 2.0, 1, 0.0], "shotgun": [1, 2.0, 1, 0.0], "breaker": [3, 1.5, 2, 0.8],
+	"kestrel": [3, 2.4, 2, 1.6], "shikra": [4, 2.0, 2, 1.4], "rifle": [1, 0.0, 9, 1.6], "longshot": [8, 1.2, 2, 1.2], "longeye": [8, 0.0, 9, 1.6], "winch": [15, 0.8, 2, 0.5]}
 const FOR_EACH := 0.34                    ## things for each person
 static var _bamboo: ArrayMesh
 static var _bat: ArrayMesh
@@ -48,9 +67,9 @@ static func worth(kind: String) -> float:
 	return 0.0 if kind == "" else 100.0 if KvGuns.is_gun(kind) else float(KINDS[kind].heavy.hurt)
 
 
-static func make(kind: String) -> MeshInstance3D:
+static func make(kind: String, x := 0) -> MeshInstance3D:
 	if KvGuns.is_gun(kind):
-		return KvGuns.make(kind)
+		return KvGuns.make(kind, x)
 	if kind == "umbrella":
 		return KvThings.make(kind)
 	if kind == "knife":                      # ours lies along x, a thing in the hand stands along y
@@ -178,13 +197,42 @@ func _physics_process(_dt: float) -> void:
 		var s: Array = all_[rng.randi_range(2, all_.size() - 1)]
 		var where := wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU)
 		if where != Transform3D.IDENTITY:
-			put("longeye" if level >= 8 and many % 2 == 0 else "rifle", where * Transform3D(Basis(Vector3.RIGHT, -0.14), Vector3(0, 0.01, 0.17)) * Transform3D(Basis.IDENTITY, Vector3(0, 0.348, 0.03)))
+			var kind := gun_for(level, -1, rng)
+			var turn := Basis(Vector3.UP, PI) if KvGuns.KINDS[kind].has("magazine") else Basis.IDENTITY      # what hangs under it has to look into the room
+			put(kind, where * Transform3D(Basis(Vector3.RIGHT, -0.14), Vector3(0, 0.01, 0.17)) * Transform3D(turn, Vector3(0, BACK[kind], 0.03)), extras(kind, level, rng))
 			many -= 1
 
 
-## How many rifles stand behind doors.
+## How many long guns stand behind doors.
 static func rifles(level_: int) -> int:
-	return 1 + roundi(5.0 * clampf((level_ - 5) / 20.0, 0.0, 1.0))
+	return 1 if level_ < 3 else 2 + roundi(4.0 * clampf((level_ - 3) / 22.0, 0.0, 1.0))
+
+
+## Which gun it is (D-1886). `room`: the size of the crate, -1 behind a door. The first nights know five, level 15 all of them.
+static func gun_for(level_: int, room: int, rng: RandomNumberGenerator) -> String:
+	var all_ := 0.0
+	var chances := {}
+	for kind: String in FOUND:
+		var f: Array = FOUND[kind]
+		chances[kind] = 0.0 if level_ < int(f[0]) else float(f[3]) if room < 0 else float(f[1]) if room >= int(f[2]) else 0.0
+		if room == KvCrateShapes.LARGE and int(f[2]) < 2:
+			chances[kind] *= 0.45            # a large one is worth the noise
+		all_ += chances[kind]
+	var at_ := rng.randf() * all_
+	for kind: String in chances:
+		at_ -= chances[kind]
+		if at_ < 0.0:
+			return kind
+	return "revolver"
+
+
+## A longer magazine or a quicker one is already on some of them.
+static func extras(kind: String, level_: int, rng: RandomNumberGenerator) -> int:
+	var long := rng.randf() < 0.30
+	var quick := rng.randf() < 0.22
+	if level_ < 3 or not KvGuns.KINDS[kind].has("more"):
+		return 0
+	return (KvGun.LONG_MAG if long else 0) | (KvGun.QUICK_MAG if quick else 0)
 
 
 ## × the rounds that lie beside a gun: the first nights every shot counts, on level 25 there's enough for a real fight.
@@ -214,14 +262,14 @@ func wall_near(from: Vector3, turn: float, away := 0.6) -> Transform3D:
 	return Transform3D.IDENTITY
 
 
-func put(kind: String, where: Transform3D) -> Dictionary:
-	var n := make(kind)
+func put(kind: String, where: Transform3D, x := 0) -> Dictionary:
+	var n := make(kind, x)
 	n.transform = where
 	KvShelters.only_near(n, 45.0)
 	add_child(n)
-	var d := {"id": "arm/%d" % lies.size(), "kind": kind, "at": where * Vector3(0, LONG[kind] * 0.55, 0), "node": n, "free": true, "for": "", "rounds": 0, "spare": 0}
+	var d := {"id": "arm/%d" % lies.size(), "kind": kind, "at": where * Vector3(0, LONG[kind] * 0.55, 0), "node": n, "free": true, "for": "", "rounds": 0, "spare": 0, "x": x}
 	if KvGuns.is_gun(kind):
-		d.rounds = KvGuns.KINDS[kind].holds
+		d.rounds = KvGun.holds_of(kind, x)
 		d.spare = roundi(float(KvGuns.KINDS[kind].spare) * rounds(level))
 	d.where = where
 	lies.append(d)
@@ -230,9 +278,9 @@ func put(kind: String, where: Transform3D) -> Dictionary:
 
 
 ## Falls out of a hand and stays lying there.
-func drop(kind: String, at: Vector3, floor_y: float) -> Dictionary:
+func drop(kind: String, at: Vector3, floor_y: float, x := 0) -> Dictionary:
 	var turn := randf() * TAU
-	return put(kind, Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, PI / 2.0), Vector3(at.x, floor_y + 0.03, at.z)))
+	return put(kind, Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, PI / 2.0), Vector3(at.x, floor_y + 0.03, at.z)), x)
 
 
 func take(d: Dictionary, by: String) -> String:

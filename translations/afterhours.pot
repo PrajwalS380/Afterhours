@@ -1683,6 +1683,10 @@ msgstr ""
 msgid "Break-in"
 msgstr ""
 
+#: game/kv/home/kv_home_face.gd
+msgid "Breaker"
+msgstr ""
+
 #: game/kv/face/kv_prefs.gd
 msgid "Breathing sway"
 msgstr ""
@@ -3383,6 +3387,10 @@ msgstr ""
 msgid "Fire button"
 msgstr ""
 
+#: game/kv/face/kv_buttons.gd
+msgid "Fire mode"
+msgstr ""
+
 #: game/kv/face/kv_prefs.gd
 msgid "Fire opens ADS"
 msgstr ""
@@ -4603,6 +4611,10 @@ msgstr ""
 msgid "Kept in your Memory Books."
 msgstr ""
 
+#: game/kv/home/kv_home_face.gd
+msgid "Kestrel"
+msgstr ""
+
 #: game/modes/last_run/last_run_scene.gd
 msgid "Key: none"
 msgstr ""
@@ -4633,6 +4645,10 @@ msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
 msgid "Keycards photographed: none yet"
+msgstr ""
+
+#: game/kv/home/kv_home_face.gd
+msgid "Khatmal"
 msgstr ""
 
 #: game/kv/face/kv_signs.gd game/kv/home/kv_home_face.gd
@@ -5007,6 +5023,10 @@ msgstr ""
 msgid "Longest tower hold: %d/%d s"
 msgstr ""
 
+#: game/kv/home/kv_home_face.gd
+msgid "Longshot"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Look"
 msgstr ""
@@ -5105,6 +5125,10 @@ msgstr ""
 
 #: game/modes/prison/escape_scene.gd
 msgid "Manhunt · 4★ · 30 min · bounty"
+msgstr ""
+
+#: game/kv/face/kv_buttons.gd
+msgid "Map"
 msgstr ""
 
 #: game/crew/counter_intel.gd
@@ -5305,6 +5329,10 @@ msgstr ""
 
 #: game/kv/people/kv_lane_people.gd
 msgid "Mind the small one. It bites."
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Mini map"
 msgstr ""
 
 #: game/kv/face/kv_prefs.gd
@@ -6731,6 +6759,10 @@ msgstr ""
 msgid "Ponytail"
 msgstr ""
 
+#: game/kv/map/kv_chart.gd
+msgid "Port Quarter"
+msgstr ""
+
 #: game/kv/home/kv_home_face.gd
 msgid "Porter's shirt"
 msgstr ""
@@ -7025,6 +7057,10 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Randomize"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Range"
 msgstr ""
 
 #: game/ui/social/police_screen.gd
@@ -7333,6 +7369,10 @@ msgstr ""
 
 #: game/ui/social/private_room_screen.gd
 msgid "Room codes have 6 letters and numbers."
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Rotate with view"
 msgstr ""
 
 #: game/modes/fight_club/fight_club_match.gd game/modes/fight_club/fight_club_scene.gd
@@ -7791,6 +7831,10 @@ msgstr ""
 msgid "Shift over. Thanks for playing!"
 msgstr ""
 
+#: game/kv/home/kv_home_face.gd
+msgid "Shikra"
+msgstr ""
+
 #: game/kv/home/kv_frames.gd
 msgid "Ship's rope"
 msgstr ""
@@ -7873,6 +7917,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Show sound directions (gunshots red, footsteps white)"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Show sounds"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -8745,6 +8793,10 @@ msgstr ""
 
 #: game/modes/job/job_scene.gd
 msgid "The Glass Towers job"
+msgstr ""
+
+#: game/kv/map/kv_chart.gd
+msgid "The Lane"
 msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd game/world/night_clock.gd
@@ -9775,6 +9827,10 @@ msgstr ""
 msgid "Vertical sensitivity"
 msgstr ""
 
+#: game/kv/home/kv_home_face.gd
+msgid "Vesper 9"
+msgstr ""
+
 #: game/ui/inventory_panel.gd
 msgid "Vest level %d"
 msgstr ""
@@ -10145,6 +10201,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Why should we take another look?"
+msgstr ""
+
+#: game/kv/home/kv_home_face.gd
+msgid "Winch"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
