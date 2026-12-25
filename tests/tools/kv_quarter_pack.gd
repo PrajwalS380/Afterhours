@@ -157,11 +157,12 @@ func _in_the_dark(arrays: Array, lit: Array[AABB]) -> void:
 	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var colour: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	var more: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var dark := pow(DARK, 1.0 / 2.2)                       # these colours are bent, those of the walls are not
 	for i in at.size():
 		if lit.any(func(b: AABB) -> bool: return b.has_point(at[i])):
 			more[i].y += 16.0                              # it shines with its room
 		else:
-			colour[i] = Color(colour[i].r * DARK, colour[i].g * DARK, colour[i].b * DARK, colour[i].a)
+			colour[i] = Color(colour[i].r * dark, colour[i].g * dark, colour[i].b * dark, colour[i].a)
 	arrays[Mesh.ARRAY_COLOR] = colour
 	arrays[Mesh.ARRAY_TEX_UV2] = more
 

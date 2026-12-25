@@ -1,6 +1,6 @@
 extends Node
 ## The port quarter on film (K-37): a scripted player walks up Rope Street in the snow, looks into the workshops, puts out a street
-## lamp and stands under the cranes. Staged: nobody else is there, you can't die, and the film jumps once, from the street to the quay.
+## lamp and ends in the front street. Staged: nobody else is there, you can't die, and the film jumps once, from Rope Street to the front street.
 ##   xvfb-run -a godot --path . --resolution 1280x576 --fixed-fps 30 --write-movie film.avi res://tests/tools/kv_quarter_film.tscn -- [--tier 1]
 
 const LONG_S := 75.0
@@ -26,9 +26,9 @@ const GOES := [
 	[Vector2(69.6, 78.6), Vector3(70, 1.5, 88), 0.0, ""],
 	[Vector2(70.0, 82.6), Vector3(68, 1.1, 88), 0.0, ""],
 	[Vector2(70.6, 85.0), Vector3(67, 1.1, 88.6), 2.2, ""],
-	[Vector2(-5.0, 122.0), Vector3(-9, 7.5, 140), 0.0, "jump"],
-	[Vector2(-6.5, 131.0), Vector3(-10, 11.0, 141), 3.0, ""],
-	[Vector2(-6.5, 133.0), Vector3(-30, 6.0, 150), 3.0, "end"]]
+	[Vector2(24.0, 37.6), Vector3(60, 2.6, 38.4), 0.0, "jump"],
+	[Vector2(38.0, 37.2), Vector3(62, 2.4, 38.6), 0.0, ""],
+	[Vector2(47.0, 37.6), Vector3(75, 3.2, 37.5), 2.5, "end"]]
 
 var _n := KvSurviveNight.new()
 var _s := 0.0
