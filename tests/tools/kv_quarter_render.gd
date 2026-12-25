@@ -34,6 +34,8 @@ func _ready() -> void:
 		n.rules.step(0.001)
 		for i in 30:
 			n._process(0.5)
+	for id in str(a.get("out_lamps", "")).split(",", false):
+		n.lane.lights.put_out("quarter/lamp/" + id, Vector3(1, 0, 0))
 	for text in str(a.shots).split(";"):
 		var q := text.split(",")
 		var x := float(q[0])

@@ -408,3 +408,5 @@ func shine(bulb: float, room := 0.0, colour := Color(1.0, 0.72, 0.42)) -> void:
 		if n.begins_with("house") or _simpler(n):
 			parts[n].set_instance_shader_parameter("lamps_on", bulb)
 			parts[n].set_instance_shader_parameter("room_light", Color(colour, room))
+		elif n.begins_with("things"):
+			parts[n].set_instance_shader_parameter("room_light", Color(colour, room))

@@ -83,8 +83,9 @@ def ice(s, o, d):
             x = -w / 2 + w * (k + 0.5) / n + (0.05 * d.roll() - 0.02)
             z = 0.03 + 0.05 * d.roll()
             g = d.roll()
-            s.pen((168 + int(22 * g), 196 + int(16 * g), 204 + int(14 * g)), GLAZE, 0, 0.12)
+            s.pen((158 + int(34 * g), 172 + int(28 * g), 170 + int(26 * g)), GLAZE, 0, 0.12)
             s.box(x - w / n * 0.47, x + w / n * 0.47, 0.03 + 0.42 * j, 0.42 + 0.42 * j, z, z + 0.62, 0.035, "x")
+            s.pen((206, 210, 204), MATT, 0, 0.8).box(x - w / n * 0.30, x + w / n * 0.30, 0.12 + 0.42 * j, 0.33 + 0.42 * j, z + 0.615, z + 0.622)      # its white heart, where the air froze in
         s.pen((150, 118, 74), MATT).box(-w / 2, w / 2 if j < rows - 1 or n == 1 else w / 2 - w / n, 0.42 * j, 0.03 + 0.42 * j, 0.02, 0.72)
     s.pen((118, 96, 64), CLOTH, 2).box(-w / 2 - 0.02, -w / 2 + w / n * 1.1, 0.42 * rows + 0.03, 0.42 * rows + 0.06, 0.0, 0.76, 0.01)
     s.box(-w / 2 - 0.02, -w / 2 + w / n * 0.9, 0.42 * rows - 0.34, 0.42 * rows + 0.04, 0.72, 0.76, 0.01)

@@ -31,6 +31,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-29 Shelters that fail | in review. **Open: the time on a phone** | `renders/K-29.webp`: all five kinds at the third sign, breaking, and as they stay. A film of 49 s from real play went to the owner | The broken bricks along the wall's hole sit too evenly, like a comb |
 | K-30 The last shelter | in review. **Open: the time on a phone** | `renders/K-30.webp`: before and now. A film of 32 s from real play went to the owner | The big floor looks swept: nothing is wet or trodden where people come in from the storm |
 | K-32 Clothes as things | in review. **Open: the time on a phone** | `renders/K-32.webp`: the 24 pieces worn, hung and folded, and the lane at night on Low and Middle. A film of 23 s went to the owner: 13 s are a staged walk through 14 outfits, then the real night with a scripted player | A folded piece looks like a neat parcel, whatever it is: you know it by colour and pattern only |
+| K-37 The port quarter: houses, streets, quay | in review. **Open: the time on a phone** | `renders/K-37.webp`: Rope Street, the front street, five workshops, the quay, before and after, Middle and Low. A film of about a minute went to the owner: a scripted player, nobody else there, the player can't die, one jump from the street to the quay | The lit windows throw no light on the street, and the cranes hardly stand out from the night sky. The ferry hall, the fish hall, the sheds and the tin corners are still plain blocks (K-38) |
 | K-36 Lamps that are shot out | in review. **Open: the time on a phone** | `renders/K-36.webp`: the city lamp over the court and the sign of the clinic, before, in the moment and after, and the glass on the ground; Middle, then Low. A film of 34 s went to the owner: the first shot goes to a lamp we chose, nobody else is there and the player can't die; the other shots are the real gun, and some miss. It was recorded before the glass on the ground got its glint | Lamps inside houses, the lanterns of the shelters and the lamps of the last shelter don't break. The tubes of N3 and N4 are drawn with the house, so they need a change in the house itself |
 | K-33 Cover that breaks | merged. **Open: the time on a phone** | `renders/K-33.webp`: plaster, wood, brick, glass and cloth, and 200 holes in the lane, Low and Middle. A film of 38 s went to the owner: the first five shots go to places we chose and the player can't die; the rest is the real gun | Bullets still stop at plain blocks: a broken board looks open, but nothing goes through it. That is a rule |
 | K-34 The Stopped | in review. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
@@ -403,6 +404,43 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-37: how to use the port quarter
+`KvLane` makes it when `lane.quarter` and `lane.dressed` are on. It draws, it decides nothing: every block that stops a body comes from `plan.py`.
+
+| What | How |
+|---|---|
+| Change a place | `tools/kv/quarter/plan.py`, run it, then run `tests/unit/test_kv_ground.gd` |
+| Make the houses again | `python3 tools/kv/house/quarter.py --out <dir>`, then `kv_quarter_pack.tscn -- --in <dir> --out game/kv/world/quarter/houses` (about 2 minutes) |
+| Who lives where | `tools/kv/house/quarter_houses.json` (31 houses), furniture of the six workshops in `workshops.json` |
+| All windows dark | the city's wire, as in the lane. `KvQuarterLook.shine(power)` is called by `KvLamps` |
+| Turn a crane | `lane.quarter_look.quay.cranes[i].rotation.y` |
+| Before pictures | `KvQuarterLook.off = true` before the night is made |
+| Pictures | `tests/tools/kv_quarter_render.tscn`, film `tests/tools/kv_quarter_film.tscn` |
+
+- 31 houses: 25 closed ones with rooms you see through the windows, 6 workshops you walk into (rope maker R2, rice kitchen R5, ice store R7, sail loft M2, lamp shop T2, bicycle workshop T5). No two neighbours have the same colour, wall and sign.
+- The quay: kerb, crane rails, two portal cranes, bollards, tyres, ladders, heaps of nets, nets on poles, wires over the streets, gratings, the end wall.
+- 17 MB in the app, no file over 200 KB. From 45 m on a whole row of houses is one mesh.
+- **The street lamps break like those of the lane.** `lane.lights.shot()`, `put_out("quarter/lamp/3")`, `gone()` and `KvLampGlass.hit(plan, from, to, {}, 0.6)` know them. `hit()` gives their numbers from 100; `put_out("lane/lamp/103")` means the same lamp, so code that builds the id from the number keeps working. Post and shade stay, the glass is gone, and the light painted on the ground goes with it.
+
+| No. | Recommended | Why |
+|---|---|---|
+| D-3067 | Closed houses have a plinth of 30 cm. Workshops have none, you walk in | The fronts don't grow out of the stones |
+| D-3068 | 40 of 100 rooms have light on, the same ones every night | A street where all windows are lit looks like a stage; one with none looks dead |
+| D-3069 | Furniture in workshops stops a body, and three wooden posts carry each ceiling | You can hide behind it, and a room of 10 × 13 m without posts wouldn't stand |
+
+**What the great storm lacks in the quarter (you asked):** I made the pictures at second 380 of level 6 and read the code.
+- Snow, wind sound, wet ground, white ground and mist are there. The quarter in a blizzard already looks right.
+- `KvStorm` knows only the lane: sheets of rain, spray, leaves, paper, tin and washing fly along z = 0 only. In the quarter's streets nothing flies. On nights of rain (not snow) you'd notice the missing sheets of water most.
+- Waves break only at the lane's steps, not over the quay's 250 m of kerb, and their sound comes from there.
+- A clang of tin or a flap of cloth is only heard near the lane, so the storm is quieter in the quarter.
+- Gusts run along x. For Rope Street and the front street that's right, for the quay and the two alleys it isn't.
+- It needs a list of streets in the shader instead of one line. That's work for one ticket, not a small repair, so I left it. I'd do it together with the open box yard, where the wind matters most.
+
+**Asks for the Lead (K-37):**
+- Changed in your folders: `tools/kv/quarter/plan.py` (plinth, furniture blocks, cranes, quay things), `port_quarter.json`, `kv_quarter_plan.gd` (makes those blocks), `kv_quarter_lamps.gd` (glass that bursts).
+- A ticket for the storm in the quarter, see above.
+- Your cranes: `KvYardCrane` and mine on the quay are two different ones. Mine never move by themselves.
 
 ## K-36: how to use lamps that are shot out
 All in `KvLamps` (`lane.lights`); `KvLampGlass` draws what bursts and is only made with the first one.

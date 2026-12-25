@@ -10,6 +10,8 @@ instance uniform float share : hint_range(0.0, 1.0), instance_index(2) = 1.0;   
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 
+instance uniform vec4 room_light : source_color, instance_index(3) = vec4(1.0, 0.72, 0.42, 0.0);      // of the lit room it stands in (K-37); a: how much
+
 varying vec3 place;
 varying vec3 own;                                               // in the thing itself: rust and dirt don't swim when it moves
 varying vec3 own_facing;
@@ -59,7 +61,7 @@ void fragment() {
 	}
 #endif
 	int kind = int(made.x + 0.5);
-	int pattern = int(made.y + 0.5);
+	int pattern = int(mod(made.y + 0.5, 16.0));                 // 16 more: it stands in a lit room
 	vec3 c = linear(COLOR.rgb);
 	float rough = COLOR.a;
 	float metal = 0.0;
@@ -385,7 +387,7 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.04, 1.0);
 	METALLIC = metal;
-	EMISSION = light_out;
+	EMISSION = light_out + (made.y > 15.5 ? ALBEDO * room_light.rgb * room_light.a * 0.7 : vec3(0.0));
 	NORMAL_MAP = vec3(slope * 0.5 + 0.5, 1.0);
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
 }
