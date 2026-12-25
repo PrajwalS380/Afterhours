@@ -1,7 +1,7 @@
 """The rock of level 25, made again (K-42): a broken tooth of leaning slabs with a crack right through it and a wreck stuck across.
    RAW=/tmp/rock python3 tools/kv/mountain/rock.py        writes rock_ways.json, and /tmp/rock_*.raw for tests/tools/kv_mountain_pack.gd
 Metres from the rock's middle: x towards the quay, y over its foot, z south."""
-import json, os, sys, time
+import base64, json, os, sys, time
 import numpy as np
 import carve as c
 import pits
@@ -202,6 +202,17 @@ def wet(f, legs):
     print("water: %d streams of %d drops, %d points" % (len(out), len(starts), sum(map(len, out))))
 
 
+def roofs(f):
+    """What rain and snow meet first, seen from above: one byte for each cell, its rows along z (KvToothLook.roofs)."""
+    solid = f.d < 0
+    top = np.where(solid.any(1), f.lo[1] + (f.n[1] - 1 - np.argmax(solid[:, ::-1], 1)) * f.cell, -10.0)
+    b = np.clip(np.round((top + 10.0) * 4.0), 0, 255).astype(np.uint8)
+    with open(os.path.join(GAME, "world/rock/tooth/tooth_roofs.json"), "w") as o:
+        json.dump({"about": "K-42: the top of the stone in each cell, (byte / 4 - 10) m. Written by tools/kv/mountain/rock.py", "from": [round(float(f.lo[0] - f.cell / 2), 3), round(float(f.lo[2] - f.cell / 2), 3)], "cell": f.cell,
+                   "wide": b.shape[0], "deep": b.shape[1], "tops": base64.b64encode(b.T.tobytes()).decode()}, o, separators=(",", ":"))
+    print("roofs: %d by %d" % b.shape)
+
+
 def goes(f):
     """The piece of ledge, broken out along rough faces: (what stays, the piece)."""
     lo, hi = np.array(GOES[0]), np.array(GOES[1])
@@ -300,6 +311,9 @@ def main():
     f, g = goes(f)
     no_pits(f, legs)                                # and where the ledge has gone
     wet(whole, legs)
+    roofs(f)
+    if os.environ.get("ONLY_ROOFS"):
+        return
     raw = os.environ.get("RAW", "/tmp/rock")
     for name, field, faces in (("tooth", f, int(os.environ.get("FACES", 61500))), ("piece_ledge", g, 1600)):
         pts, tri, n, mark, crumbs = skin(field, legs, faces)

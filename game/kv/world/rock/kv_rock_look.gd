@@ -44,6 +44,7 @@ var _flashed := 0
 var _was := -INF
 var _on_street := []                     ## where panes break: [x0, x1, z, out, lowest, highest]
 var _swing: Array[float] = []
+var _rain: KvRain                        ## knows by _shelter() where the rock keeps it off
 
 
 func setup(rock_: KvRock, lane_: KvLane, far_: KvFar) -> void:
@@ -95,6 +96,7 @@ func _ready() -> void:
 	_make_coast()
 	_make_quay(foot)
 	if quiet:
+		_shelter.call_deferred(KvRockPlan.RESTS + 60.0)
 		_coast_skin.set_shader_parameter("comes", 1.0)
 		set_process(false)
 		return
@@ -560,6 +562,17 @@ func _notification(what: int) -> void:
 
 func _process(dt: float) -> void:
 	_stand(rock.since(), dt)
+	if rock.since() >= KvRockPlan.COMES:
+		_shelter(rock.since())
+
+
+## No rain and no snow falls in the rock's caves nor in the ship.
+func _shelter(s: float) -> void:
+	if _rain == null:
+		_rain = get_tree().get_first_node_in_group("kv_rain") as KvRain
+	if _rain:
+		var at := Vector3(KvRockPlan.AT.x, float(lane.plan.data.foot) + KvRockPlan.rise(s), KvRockPlan.AT.y)
+		_rain.under(KvToothLook.roofs(), at, KvToothLook.hold(s) * Projection(Transform3D(Basis.IDENTITY, -at)))
 
 
 func _stand(s: float, dt: float) -> void:

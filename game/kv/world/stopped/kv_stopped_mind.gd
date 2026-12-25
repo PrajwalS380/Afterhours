@@ -35,7 +35,13 @@ class Mind:
 	var who := ""
 	var off_s := 0.0
 	var holds := ""
+	var crew := false                    ## one of a wreck (KvCrew): lives on the rock and not in the lane
+	var on := Vector3.ZERO               ## in the rock's metres, as if the ship still rested
+	var world := Vector3.ZERO
+	var along := 0.0
+	var gets_up := -1.0                  ## s since it began to, below 0: sits
 
+var crew: KvCrew
 var all: Array[Mind] = []
 var plan: KvLanePlan
 var lit := Callable()                    ## (Vector3) -> bool: does a lamp shine there?
@@ -59,6 +65,13 @@ func begin(people: Array[KvStopped.One], plan_: KvLanePlan) -> void:
 		all.append(m)
 
 
+## The crew of the wreck come after all the others.
+func board(rock: KvRock, people: Array[KvStopped.One]) -> void:
+	crew = KvCrew.new()
+	for q in crew.setup(rock, people):
+		all.append(q)
+
+
 func _by_a_lamp(at: Vector3) -> bool:
 	for l in _lamps:
 		if dark and l.meter != "" or out.has(l.id) or out.has("lane/lamp/%d" % l.n):      # a server knows only its number
@@ -70,8 +83,10 @@ func _by_a_lamp(at: Vector3) -> bool:
 
 ## A shot, a crate, a door that breaks: heard for a moment by all within `far`.
 func noise(at: Vector3, far: float = HEARS.shot) -> void:
+	if crew:
+		crew.noise(at, far)
 	for m in all:
-		if m.awake and m.off_s <= 0.0 and m.at.distance_to(Vector2(at.x, at.z)) < far:
+		if not m.crew and m.awake and m.off_s <= 0.0 and m.at.distance_to(Vector2(at.x, at.z)) < far:
 			m.goes = Vector2(at.x, at.z)
 			m.goes_s = KEEPS_S
 			m.who = ""
@@ -80,6 +95,9 @@ func noise(at: Vector3, far: float = HEARS.shot) -> void:
 ## A blow or a shot that met number `i`.
 func struck(i: int, way: Vector3) -> void:
 	var m := all[i]
+	if m.crew:
+		crew.struck(m)
+		return
 	m.off_s = OFF_S
 	m.holds = ""
 	m.goes = Vector2.INF
@@ -91,7 +109,11 @@ func struck(i: int, way: Vector3) -> void:
 ## `people`: [{id, at: Vector3, speed, low, warmth, out: is in the lane and not in a house}]. Returns {id: hands on that person}.
 func step(dt: float, storm_s: float, people: Array) -> Dictionary:
 	var hands := {}
+	if crew:
+		crew.step(dt, people, hands)
 	for m in all:
+		if m.crew:
+			continue
 		if not m.awake and storm_s >= m.one.wakes + KvStopped.RISE_S:
 			m.awake = true
 			m.yaw = KvStopped.way(m.one, m.one.wakes + KvStopped.RISE_S * 0.6, plan).yaw      # as it was drawn getting up
@@ -184,5 +206,7 @@ func _free(at: Vector2) -> bool:
 ## For KvStopped: the same shape as KvStopped.way() gives.
 func where(i: int) -> Dictionary:
 	var m := all[i]
+	if m.crew:
+		return KvCrew.where(m)
 	return {"at": Vector3(m.at.x, KvPasserPlan.height(plan, m.at.x, m.at.y), m.at.y), "yaw": m.yaw, "walked": m.walked,
 		"walks": clampf(m.speed / 0.4, 0.0, 1.0), "speed": m.speed}

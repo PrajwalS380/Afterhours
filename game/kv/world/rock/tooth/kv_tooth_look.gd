@@ -14,6 +14,7 @@ var _burst: CPUParticles3D
 var _voice := AudioStreamPlayer3D.new()
 var _wave := -1.0                        ## when the one that was heard last strikes
 static var _roar: AudioStreamWAV
+static var _roofs := {}
 
 
 static func dress(t: KvTooth) -> KvToothLook:
@@ -310,6 +311,23 @@ func _waves() -> void:
 
 
 ## `sea`: how high the water stands, in the rock's metres.
+## Where no rain and no snow falls, for KvRain.under().
+static func roofs() -> Dictionary:
+	if _roofs.is_empty():
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://game/kv/world/rock/tooth/tooth_roofs.json"))
+		var tops := Marshalls.base64_to_raw(d.tops)
+		_roofs = {"wide": int(d.wide), "deep": int(d.deep), "tops": tops, "part": Vector4(d.from[0], d.from[1], d.cell, 0),
+			"tex": ImageTexture.create_from_image(Image.create_from_data(int(d.wide), int(d.deep), false, Image.FORMAT_R8, tops))}
+	return _roofs
+
+
+## From the rock's metres to the hold, -1 to 1: under the ship's deck and between its sides.
+static func hold(s: float) -> Projection:
+	var h: Dictionary = KvTooth.plan().wreck
+	var box := Transform3D(Basis.from_scale(Vector3(float(h.beam) * 0.5, float(h.deck) * 0.5, float(h.long) * 0.5)), Vector3(0, float(h.deck) * 0.5, 0))
+	return Projection((KvTooth.wreck_at(s) * box).affine_inverse())
+
+
 func stand(s: float, sea: float, flash: float) -> void:
 	var w := KvRockWaves.now(s)
 	var t: float = s - w.when if not w.is_empty() else -1.0

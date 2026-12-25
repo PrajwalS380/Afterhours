@@ -27,6 +27,7 @@ var share := 1.0                         ## 1 all drops, less on a hot phone. Fo
 var state := {"rain": 0.0, "wind": 0.0, "wind_dir": 0.0, "fog": 200.0, "quiet_minute": false, "snow": 0.0}
 var hard := 0.0                          ## 0 to 1: the great storm (KvStorm sets it)
 var push := 0.0                          ## m/s: the gust of this moment
+var push_way := Vector3.ZERO             ## where it blows to, in the street one stands in (KvStorm sets it). Zero: as the wind does
 var speed := 1.0                         ## 0 while the rain stands still
 var clap := 0.0                          ## 0 to 1: all drops that hung in the air arrive
 var _hung := 0.0                         ## s in the air
@@ -38,6 +39,9 @@ var deep := PackedFloat32Array()         ## how far down from there
 var runs: Array[Dictionary] = []         ## {a, b, down, curtain}: strips of running water
 var _moved := Vector3.ZERO
 var _snowed := Vector3.ZERO
+var _stone := {}
+var _stone_at := Vector3.ZERO
+var _hold := Projection.IDENTITY
 var _snow: ShaderMaterial                ## made in the first moment it snows
 var _all: Array[ShaderMaterial] = []
 var _falling: ShaderMaterial
@@ -53,6 +57,7 @@ func setup(plan: KvLanePlan) -> void:
 
 
 func _ready() -> void:
+	add_to_group("kv_rain")
 	var m := _material("kv_rain_falling")
 	var sizes := PackedVector4Array()
 	var more := PackedVector4Array()
@@ -90,7 +95,40 @@ func weather(s: Dictionary) -> void:
 
 ## Stands a person at this point in the rain? For their cloth, their needs and the sound of drops.
 func falls_on(p: Vector3) -> bool:
-	return state.rain > 0.0 and not sky.dry(p)
+	return state.rain > 0.0 and not sky.dry(p) and not under_stone(p)
+
+
+## A rock that stands in the harbour (level 25): nothing falls in its caves nor in its ship.
+## `roofs`: KvToothLook.roofs(), `at` its middle, `hold` from the world to the ship's hold, -1 to 1.
+func under(roofs: Dictionary, at: Vector3, hold: Projection) -> void:
+	_stone = roofs
+	_stone_at = at
+	_hold = hold
+	for m in _all:
+		_tell(m)
+
+
+func _tell(m: ShaderMaterial) -> void:
+	if _stone.is_empty():
+		return
+	m.set_shader_parameter("stone", true)
+	m.set_shader_parameter("stone_tex", _stone.tex)
+	m.set_shader_parameter("stone_part", _stone.part)
+	m.set_shader_parameter("stone_at", _stone_at)
+	m.set_shader_parameter("hold", _hold)
+
+
+## The same question as under_stone() in kv_rain.gdshaderinc.
+func under_stone(p: Vector3) -> bool:
+	if _stone.is_empty():
+		return false
+	var h := _hold * Vector4(p.x, p.y, p.z, 1.0)
+	if maxf(absf(h.x), maxf(absf(h.y), absf(h.z))) < 1.0:
+		return true
+	var q := p - _stone_at
+	var i := floori((q.x - _stone.part.x) / _stone.part.z)
+	var j := floori((q.z - _stone.part.y) / _stone.part.z)
+	return i >= 0 and j >= 0 and i < _stone.wide and j < _stone.deep and q.y < _stone.tops[j * _stone.wide + i] / 4.0 - 10.4
 
 
 ## For everything else that asks where it's dry, such as cloth: the same height picture. See kv_rain.gdshaderinc.
@@ -105,8 +143,16 @@ func draws() -> int:
 
 ## The way of a drop, m/s. `wind_dir` is where the wind blows to: 0 north (−z), 90 uphill (+x). Between houses half of the wind is left.
 func fall() -> Vector3:
+	return _wind_way() * (float(state.wind) * 0.5) + _push() + Vector3.DOWN * 9.0
+
+
+func _wind_way() -> Vector3:
 	var a := deg_to_rad(float(state.wind_dir))
-	return Vector3(sin(a), 0, -cos(a)) * (float(state.wind) * 0.5 + push) + Vector3.DOWN * 9.0
+	return Vector3(sin(a), 0, -cos(a))
+
+
+func _push() -> Vector3:
+	return (push_way if push_way != Vector3.ZERO else _wind_way()) * push
 
 
 func _process(dt: float) -> void:
@@ -151,7 +197,7 @@ func _process(dt: float) -> void:
 	if cam == null or sky == null:
 		return
 	if _meshes.has("glass"):
-		var wet := glass and r > 0.15 and not sky.dry(cam.global_position)
+		var wet := glass and r > 0.15 and not sky.dry(cam.global_position) and not under_stone(cam.global_position)
 		_meshes.glass.visible = wet
 		_meshes.glass.material_override.set_shader_parameter("drops", r)
 	_lamps_in -= dt
@@ -172,8 +218,7 @@ func _snows(dt: float) -> void:
 		_add_numbers(at, two, [700, 1200, 1800][level], 51, 0)
 		_add_numbers(at, two, [2400, 4200, 6500][level], 52, 1)
 		_show("snow", _quads(at, two), _snow)
-	var a := deg_to_rad(float(state.wind_dir))
-	_snowed += (Vector3(sin(a), 0, -cos(a)) * (float(state.wind) * 0.35 + push * 0.6) + Vector3.DOWN * 1.25) * dt
+	_snowed += (_wind_way() * (float(state.wind) * 0.35) + _push() * 0.6 + Vector3.DOWN * 1.25) * dt
 	if _snowed.length_squared() > 4e8:
 		_snowed = Vector3.ZERO
 	_snow.set_shader_parameter("moved", _snowed)
@@ -201,6 +246,7 @@ func _material(file: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load(DIR + file + ".gdshader")
 	give_to(m)
+	_tell(m)
 	return m
 
 

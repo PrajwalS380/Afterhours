@@ -117,3 +117,29 @@ func test_everything_that_stops_a_body_can_be_seen() -> void:
 				if p.plain and p.has("things"):
 					assert_true(p.plain.visible != p.near[0].visible, "one version of it, never two and never none")
 	lane.free()
+
+
+## Level 16: the tin corners and one net shed have a roof of their own that can be moved (K-41). On all other nights they cost nothing more.
+func test_roofs_can_fly_on_level_16() -> void:
+	var was := KvSurviveNight.level
+	var corners := 0
+	for l: int in [15, 16]:
+		KvSurviveNight.level = l
+		var lane := KvLane.new()
+		lane.plan = KvLanePlan.make(true, "boat", "lies")
+		var h := KvPortHalls.new()
+		h.setup(lane)
+		corners = KvQuarterPlan.data().corners.size()
+		assert_eq(h.roofs.size(), corners + 1 if l == 16 else 0)
+		for id: String in h.roofs:
+			var r: Node3D = h.roofs[id]
+			var box := AABB()
+			for m: MeshInstance3D in r.get_children():
+				var b := m.position
+				var a := AABB(m.mesh.get_aabb().position + b, m.mesh.get_aabb().size)
+				box = a if box.size == Vector3.ZERO else box.merge(a)
+			assert_true(absf(box.get_center().x) < 0.35 and absf(box.get_center().z) < 0.35, "%s turns round its middle: %s" % [id, box])
+			assert_true(box.position.y > -0.3 and box.size.y < 1.6, "only the roof: %s" % box)
+		h.free()
+		lane.free()
+	KvSurviveNight.level = was
