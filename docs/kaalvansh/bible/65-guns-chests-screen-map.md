@@ -60,6 +60,26 @@ Five exist: Old Six, Two Doors, Ridge Rifle, Long Eye, Bagula. **Step one** adds
 The class stands in the settings, the Workshop and the bag as AR, SMG, DMR, SR. The five existing guns count in it with those of
 chapter 11 that they became (Old Six, Two Doors, Ridge Rifle, Long Eye), so 56 names become 59 rows; three of chapter 11 are dropped in S-28.
 
+### How each one fires (owner, 25 December)
+| Class | Finger held down | Rounds | With the extended magazine | Shots each minute |
+|---|---|---|---|---|
+| Pistol | One shot for each touch | 6 (Old Six), 15 (Vesper 9) | –, 20 | 175, 360 |
+| SMG | **Keeps firing** | 30 (Bagula), 32 (Khatmal) | 40 | 630, 900 |
+| AR | **Keeps firing**, or single shots | 30 (Kestrel, Shikra) | 40 | 640, 520 |
+| DMR | One shot for each touch, as fast as the finger | 10 (Longshot) | 15 | 180 |
+| Sniper (SR) | **One shot, then the bolt** has to be worked | 5 | 7 | 46 |
+| Shotgun | One shot. Breaker: then the pump | 2 (Two Doors), 6 (Breaker) | –, 8 | 140, 65 |
+| LMG | **Keeps firing**, hard to hold when standing | 60 (Winch) | 90 | 460 |
+| Bow | Hold to draw, let go to fire | 1 | – | 40 |
+| Flare | One | 1 | – | 25 |
+
+- **Fire mode:** a small sign beside the ammunition for guns with two modes: AR single or auto, some later ones three shots. Movable as all the others. It clicks, and the lever on the gun turns.
+- **Extended magazine** is a thing one finds. Two more: a **quick** one (loads 30% faster, not longer) and later one that is both. It is seen on the gun: longer. There is one for each class: SMG and pistol, AR and DMR, SR.
+- **Rounds in the bag:** four kinds (light, middle, heavy, shells). Someone with an AR usually has 60 to 90 with them. The 15 to 40 of chapter 11 stay for pistols and snipers only.
+- **Half full:** a loaded round stays in the barrel, so 30 become 31 when loading before it's empty.
+- Loading can be broken off by a shot, a jump over something or a change of the gun. A magazine that's out stays out, and so it goes on there.
+- **Measured** by a script for each gun at 30 and 120 pictures a second: shots with the finger down, with 12 touches a second, time to load. The same numbers on every phone. The five that exist passed on 25 December; the Bagula still has 24 and gets its 30 in S-23.
+
 ### The normal look (owner, 25 December: "everything should be peak detailed")
 Every gun has a normal look for everybody, free, and it must already be beautiful: this is what most people see most of the time.
 - Metal, wood and grip as different materials: worn edges where a hand or a holster rubs, oil in the corners, scratches along the bolt, a stamped number of our own.

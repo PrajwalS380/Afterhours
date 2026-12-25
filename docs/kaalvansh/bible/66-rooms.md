@@ -92,4 +92,4 @@ Codes, seats, kicking, new codes and the rule about blocked people exist since t
 | K-50 | Agent C | **The Armoury** (an old customs hall with tables and a range of 100 m) and **the deck of the ferry** | Pictures at Low and Middle, limits of chapter 48 |
 | S-32 | Lead | Watching, Duel, Snipers Only, Hardcore, The Stopped, link and square | As S-31 |
 
-They come after the map (S-22) and the eight guns (S-23): a room with five guns is no Armoury. S-29 to S-31 come before the chests.
+They come after the new guns (S-23) and the map (S-22): a room with five guns is no Armoury. S-29 to S-31 come before the chests.

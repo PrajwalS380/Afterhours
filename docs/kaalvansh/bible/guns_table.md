@@ -16,7 +16,7 @@
 | **Midori K1** | SMG | Shinrai | 18 | 820 | 30 | 1.8 | 30 | 3 | 144 | 2.0 | 0.59 | 0.88 | Folds to pistol size |
 | **Neon Stitcher** | SMG | Shinrai | 14 | 1050 | 36 | 2.4 | 18 | 5 | 146 | 2.2 | 0.63 | 0.91 | Fastest there is; empty in two seconds |
 | **Kestrel AR** | Rifle | Kalapur | 27 | 640 | 30 | 2.3 | 75 | 4 | 158 | 3.4 | 0.47 | 0.75 | The balanced one |
-| **Shikra** | Rifle | Kalapur | 34 | 520 | 25 | 2.6 | 80 | 6 | 162 | 4.0 | 0.46 | 0.69 | Hits hard and climbs |
+| **Shikra** | Rifle | Kalapur | 34 | 520 | 30 | 2.6 | 80 | 6 | 162 | 4.0 | 0.46 | 0.69 | Hits hard and climbs |
 | **Teen Taal** | Rifle | Kalapur | 29 | 700 | 24 | 2.2 | 85 | 3 | 158 | 3.5 | 0.43 | 0.60 | Three at a time only |
 | **Mill Quarter 5** | Rifle | Kalapur | 25 | 720 | 28 | 2.1 | 60 | 5 | 157 | 3.1 | 0.50 | 0.67 | Short and quick to turn |
 | **Dune Runner** | Rifle | Al Sahra | 30 | 580 | 30 | 2.5 | 90 | 4 | 160 | 3.7 | 0.52 | 0.72 | Sand can't stop it |
