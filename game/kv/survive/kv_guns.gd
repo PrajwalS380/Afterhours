@@ -27,6 +27,8 @@ var _holes: Array[Node3D] = []
 var cover: KvCover                        ## what the world answers (K-33). Without it: dust and a plain hole
 var _from := Vector3.ZERO                 ## where the last shot came from, for its other balls
 var _weight := 1.0
+var lamps: KvLamps                        ## a bullet puts them out (K-36)
+var _far := 0.0                          ## m the bullet has flown, behind each thin thing it went through
 
 
 static func is_gun(kind: String) -> bool:
@@ -85,11 +87,14 @@ func fire(kind: String, muzzle: Vector3, way: Vector3, hit: Dictionary, eye: Vec
 	if hit.far > 4.0:
 		_streak(muzzle, hit.at)
 	_from = muzzle
+	_far = hit.far
 	_weight = weight(kind)
 	if cover:
 		cover.shot(muzzle, muzzle.direction_to(hit.at) if muzzle.distance_to(hit.at) > 0.1 else way, hit, _weight)
 	elif hit.wall:
 		_splinter(hit.at, hit.normal)
+	if lamps:
+		lamps.shot(muzzle, hit.at)
 	if hit.wall:
 		_say("chip", hit.at, 8.0, 0.0 if cover == null else -8.0)
 	# past your ear: a crack you duck from
@@ -178,12 +183,17 @@ func _flash(at: Vector3, way: Vector3, loud := 1.0) -> void:
 
 ## Where a bullet ends that went through something first.
 func behind(hit: Dictionary, way: Vector3) -> void:
+	if lamps:
+		lamps.shot(hit.at - way * (float(hit.far) - _far), hit.at)
+	_far = hit.far
 	if cover and hit.wall:
 		cover.shot(hit.at - way * 0.05, way, hit, _weight * float(hit.left))
 
 
 ## A lead ball that went its own way.
 func pellet(hit: Dictionary) -> void:
+	if lamps:
+		lamps.shot(_from, hit.at)
 	if cover:
 		cover.shot(_from, _from.direction_to(hit.at), hit, _weight)
 	elif hit.wall:

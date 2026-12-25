@@ -95,6 +95,25 @@ Two halves that react to each other within 5 m. All of them work alone too. If t
 ## Hair, faces, body
 50 skin tones by real measurement, 120 hairstyles including covered hair, 40 beards, wrinkles, vitiligo, scars, freckles, glasses, hearing aids, artificial limbs with real movement, wheelchair users with full climbing alternatives and vehicles. All free. Looks that describe a body aren't sold.
 
+## Frames: how others see your name
+
+Three pieces make a set: the **face frame**, the **name plate** and the **profile card**. They can be mixed.
+
+| Set | How one gets it (face, name, card) |
+|---|---|
+| Driftwood, Tin, Ship's rope | Everybody's from the first day |
+| Rusted iron | Go out 3, 8, 15 nights |
+| Copper | Survive 2, 6, 15 nights |
+| Cold steel | Beat 10, 30, 75 people |
+| Living embers | Reach level 3, 6, 10 |
+| Black frost | Last one in: 1, 3, 8 times |
+| Clockwork | Reach level 15, 20, 25 |
+| Lantern light | Lantern Trail, lamps 11, 30, 50 of a season |
+| Gold of 3:17 | The season's hours 9, 11 and 3:17 |
+| Moonlit | Night Pass, when it opens |
+
+After that: one new set with each Night Pass, one with each monthly event (earned by playing in it), and one for every 50 levels. A set never comes from chance, is never sold as a surprise, and stays yours for good. The page shows for every piece what is still missing.
+
 ## Ideas no other game sells
 - **The city's voice:** a street singer uses your street name in a song for a night. Free for heroes only.
 - **Smell line:** a perfume your character's partner mentions.

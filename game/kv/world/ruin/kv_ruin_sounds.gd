@@ -22,7 +22,7 @@ static func make() -> void:
 			"brick": blow([[96.0, 0.42, 26.0], [610.0, 0.20, 42.0], [1240.0, 0.13, 55.0]], 0.28, 0.65, 6),
 			"tin_flap": flap(), "tin_tear": tear(), "crack": KvShelters.make_crack(), "splinter": splinter(), "grind": grind(), "burst": burst(),
 			"rattle": rattle(), "bang": bang(), "hiss": hiss(), "gust": gust(),
-			"glass": glass(), "ping": blow([[1980.0, 0.30, 16.0], [3120.0, 0.24, 20.0], [5260.0, 0.14, 26.0]], 0.35, 0.5, 21), "thud": blow([[74.0, 0.40, 40.0], [190.0, 0.18, 60.0]], 0.2, 0.7, 22),
+			"glass": glass(), "bulb": bulb(), "tinkle": tinkle(), "spit": spit(), "ping": blow([[1980.0, 0.30, 16.0], [3120.0, 0.24, 20.0], [5260.0, 0.14, 26.0]], 0.35, 0.5, 21), "thud": blow([[74.0, 0.40, 40.0], [190.0, 0.18, 60.0]], 0.2, 0.7, 22),
 			"howl": howl(), "wave": wave(), "cloth": cloth()}
 		_bank = out, true)
 
@@ -66,6 +66,47 @@ static func glass() -> AudioStreamWAV:
 			if s > b[0]:
 				out += b[2] * sin(TAU * b[1] * (s - b[0])) * exp(-b[3] * (s - b[0]))
 		return out)
+
+
+## A lamp that bursts (K-36): there was no air in it, so it claps, and its thin glass rings high and short.
+static func bulb() -> AudioStreamWAV:
+	var r := RandomNumberGenerator.new()
+	r.seed = 31
+	var bits := []
+	for i in 22:
+		bits.append([0.012 + 0.22 * r.randf() * r.randf(), r.randf_range(3400.0, 9200.0), r.randf_range(0.05, 0.14), r.randf_range(45.0, 110.0)])
+	return KvShelters._wav(int(RATE * 0.5), func(i: int) -> float:
+		var s := i / float(RATE)
+		var out := 0.75 * r.randf_range(-1, 1) * exp(-95.0 * s) + 0.7 * sin(TAU * 210.0 * s * exp(-6.0 * s)) * exp(-42.0 * s)
+		for b: Array in bits:
+			if s > b[0]:
+				out += b[2] * sin(TAU * b[1] * (s - b[0])) * exp(-b[3] * (s - b[0]))
+		return out)
+
+
+## Its pieces on wet stone.
+static func tinkle() -> AudioStreamWAV:
+	var r := RandomNumberGenerator.new()
+	r.seed = 32
+	var bits := []
+	for i in 16:
+		bits.append([0.55 * r.randf() * r.randf(), r.randf_range(4200.0, 9000.0), r.randf_range(0.08, 0.26), r.randf_range(50.0, 130.0)])
+	return KvShelters._wav(int(RATE * 0.7), func(i: int) -> float:
+		var s := i / float(RATE)
+		var out := 0.0
+		for b: Array in bits:
+			if s > b[0]:
+				out += b[2] * (sin(TAU * b[1] * (s - b[0])) + 0.4 * r.randf_range(-1, 1) * exp(-300.0 * (s - b[0]))) * exp(-b[3] * (s - b[0]))
+		return out)
+
+
+## A bare wire in the rain.
+static func spit() -> AudioStreamWAV:
+	var r := RandomNumberGenerator.new()
+	r.seed = 33
+	return KvShelters._wav(int(RATE * 0.16), func(i: int) -> float:
+		var s := i / float(RATE)
+		return 0.7 * r.randf_range(-1, 1) * (0.35 + 0.65 * maxf(sin(TAU * 100.0 * s), 0.0)) * exp(-22.0 * s))
 
 
 ## Many small blows at `times`: [s, how loud, pitch]

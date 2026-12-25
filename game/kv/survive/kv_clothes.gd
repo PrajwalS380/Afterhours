@@ -56,15 +56,16 @@ func _ready() -> void:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
-	var which := range(1, HANGS.size())      # the first hangs near where you wake; the others change from night to night
+	var hangs := HANGS + KvGround.of_plan(plan).coats
+	var which := range(1, hangs.size())      # the first hangs near where you wake; the others change from night to night
 	for i in range(which.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var x: int = which[i]
 		which[i] = which[j]
 		which[j] = x
 	which.push_front(0)
-	for i in mini(ceili(people * FOR_EACH), HANGS.size()):
-		var h: Array = HANGS[which[i]]
+	for i in mini(ceili(people * FOR_EACH), hangs.size()):
+		var h: Array = hangs[which[i]]
 		var like: Array = LIKE[h[0]]
 		var d := put(h[0] if i == 0 else like[(seed_ + i) % like.size()], KvShelters.world(Vector2(h[1], h[2]), plan) + Vector3(0, h[3] - 0.95, 0), i * 1.3)
 		var cord := MeshInstance3D.new()      # it hangs on a cord from the beam, which stays when the coat is gone

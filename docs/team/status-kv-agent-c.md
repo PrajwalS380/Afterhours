@@ -31,8 +31,10 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-29 Shelters that fail | in review. **Open: the time on a phone** | `renders/K-29.webp`: all five kinds at the third sign, breaking, and as they stay. A film of 49 s from real play went to the owner | The broken bricks along the wall's hole sit too evenly, like a comb |
 | K-30 The last shelter | in review. **Open: the time on a phone** | `renders/K-30.webp`: before and now. A film of 32 s from real play went to the owner | The big floor looks swept: nothing is wet or trodden where people come in from the storm |
 | K-32 Clothes as things | in review. **Open: the time on a phone** | `renders/K-32.webp`: the 24 pieces worn, hung and folded, and the lane at night on Low and Middle. A film of 23 s went to the owner: 13 s are a staged walk through 14 outfits, then the real night with a scripted player | A folded piece looks like a neat parcel, whatever it is: you know it by colour and pattern only |
-| K-33 Cover that breaks | in review. **Open: the time on a phone** | `renders/K-33.webp`: plaster, wood, brick, glass and cloth, and 200 holes in the lane, Low and Middle. A film of 38 s went to the owner: the first five shots go to places we chose and the player can't die; the rest is the real gun | Bullets still stop at plain blocks: a broken board looks open, but nothing goes through it. That is a rule |
-| K-34 The Stopped | in review. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
+| K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
+| K-35 Crates washed in by the sea | in review. **Open: the time on a phone** | `renders/K-35.webp`: the three sizes, dry in a house and wet from the sea, shut and open, and one on its way in, Low and Middle. A film of 30 s went to the owner: it begins 6 s before a crate lands, one of the others stands near enough to hear it, and the player can't die; the button, the lid, the noise and who comes for it are the game's | The others bend over a crate, but only you put a hand into it. And a crate that lands under your feet pushes you aside without a stumble |
+| K-36 Lamps that are shot out | in review. **Open: the time on a phone** | `renders/K-36.webp`: the city lamp over the court and the sign of the clinic, before, in the moment and after, and the glass on the ground; Middle, then Low. A film of 34 s went to the owner: the first shot goes to a lamp we chose, nobody else is there and the player can't die; the other shots are the real gun, and some miss. It was recorded before the glass on the ground got its glint | Lamps inside houses, the lanterns of the shelters and the lamps of the last shelter don't break. The tubes of N3 and N4 are drawn with the house, so they need a change in the house itself |
+| K-33 Cover that breaks | merged. **Open: the time on a phone** | `renders/K-33.webp`: plaster, wood, brick, glass and cloth, and 200 holes in the lane, Low and Middle. A film of 38 s went to the owner: the first five shots go to places we chose and the player can't die; the rest is the real gun | Bullets still stop at plain blocks: a broken board looks open, but nothing goes through it. That is a rule |
 | K-31 The great storm | in review. **Open: the time on a phone, and asking other people which one is dangerous** | `renders/K-31.webp`: steady rain and the storm at the same spots, Low and Middle. A film of about 35 s went to the owner: the real night, the clock moved to 3:17, the others placed in the lane and the player scripted | A flying sheet of tin goes through walls and people, and hurts nobody: it only frightens |
 | K-13 Your room, 3-A | in review. **Open: the sound itself and the switch to the old night in the real scenes (Lead's folders, see the asks); the time on a phone** | `renders/K-13.webp`: before; by lamp, twice; by lightning; the open board; eleven years ago, twice; by lamp on Low | The past people see is lit softly from everywhere, so the oil lamp and the candle don't rule the room yet. The walls throw no shadow in lamp light before K-16 |
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
@@ -402,6 +404,60 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-35: how to use the crates
+Your `KvCrates` still says what is in them, how long a lid takes and who hears it. New:
+- `KvCrateShapes`: three sizes (`SMALL MIDDLE LARGE`), each dry or from the sea. One drawing for the crate, one for the lid.
+- `KvSeaCrates.plan(level, seed, long, plan)`: the three crates of a night, where they lie, when they come and what is in them. Only from level, seed and length, so server and phones agree and nothing new goes over the line.
+- The large one lies in the lane at 24 m from the start. The other two come up the lane with the second wave and lie at about 11 and 15 m. In a night of 8 minutes that is second 240 and 265 or so, always before the bell. In a flood night (`KvNightKind`) the sea comes earlier and higher: then they lie at 36, 24 and 26 m. `KvSeaCrates.sea(t, level, long)` is the height of the water at any second before the bell; a test holds it against `KvFlood`.
+- On the water a crate is only a picture. It gets its body when it strikes the ground: `landed(at)`, heard as far as a lid (`HEARD`, at most `COME` come).
+- `d.size`, `d.kind` and `d.sea` for each crate. `SIZE` is gone. `crates.holding(at)`: the open crate a thing still lies in.
+- In frost nights white grows on the lids of the sea's crates: `KvThings.outside(thing)`, for any of my things that lies under the open sky.
+- Taken out by hand: on one knee, the hand goes to the thing and comes back with it (`kv_survive_night.gd`, `_work`).
+
+| No. | What | Status |
+|---|---|---|
+| D-3060 | Three crates come from the sea in each night: one of each size. The large one lies there from the start, two come with the water | Recommended |
+| D-3061 | They lie in the lane against the north wall, where no door is. Your "never on the road" stays true for the others | Recommended |
+| D-3062 | In them: large a wool coat, a bat, a bandage; middle an oilskin, a bat, a bandage; small a knife and a bandage. No gun, so D-1811 stays as it is | Recommended |
+| D-3063 | A large one takes 1.4 times as long and is heard 1.3 times as far (`KvCrates.takes()`, `heard()`), and sounds deeper | Decided by the Lead, 24 December |
+
+**Asks for the Lead (K-35):**
+- A large crate takes longer now. In `game/kv/net/` two places still count `KvCrates.OPEN_S`: `kv_survive_host.gd` (would accept a large one after 1.8 s) and `kv_peer.gd` (its lid lifts a bit too early for the others). `KvCrates.takes(crate)` is the right number.
+- The crates in houses have three sizes now too. What is in them is what it was.
+- Shall the others also reach into a crate? They have it at once now, that is in `kv_survivor.gd`.
+- `KvCrates._ready` asks the night above it for the clock and for `_heard`, because I may not edit `game/kv/net/`. If you'd rather set it in `_world()`, it's three lines.
+- Chapter: "the low end of the lane is under water from the beginning" (flood nights). `KvFlood` starts at 0 and rises 2 cm a second, so it takes about 2:20 until the water is there. `flood.stand_at(2.85)` at the start would do it; then tell me, my crates reckon with the slow rise.
+- The paper lantern at about 22 m can fill the whole picture when the camera stands behind it.
+## K-36: how to use lamps that are shot out
+All in `KvLamps` (`lane.lights`); `KvLampGlass` draws what bursts and is only made with the first one.
+
+| What | How |
+|---|---|
+| A lamp has burst | signal `shot_out(id, at)`, for example `"lane/lamp/10"` and where it hung in the wind |
+| Put one out without a shot | `lane.lights.put_out(id, way)`. Third value `true`: it was long ago, so no light, no sound, and the glass already lies there |
+| A phone that follows a server | `lane.lights.decides = false`: its shots break nothing, only `put_out()` does |
+| Who joins late | `lane.lights.gone()` gives all ids that are out; `put_out(id, Vector3.ZERO, true)` for each |
+| A server without a picture | `KvLampGlass.hit(plan, from, to, {}, 0.6)` gives the numbers of the lamps a bullet meets, from the plan alone. 0.6 m: so far the storm at most moves a hanging lamp, which a server doesn't draw |
+| A new night in the same lane | `lane.lights.mend()` |
+
+- Twelve can break: 1, 3, 4, 6, 9, 10, 12, 13, 15, 17, 18 and 20. Not the fires (14, 21), the weld (2), the tram (19) and what only glows (8, 11, 16).
+- `KvGuns` tells it every shot, also those of others, lead balls and what comes through thin cover (`guns.lamps`).
+- Its light, painted light, lit rain, fog and the glow on faces go together, because all of them already ask the lamp. `dim()`, `flicker()` and a meter that comes back don't light it again.
+- Glass, splinters in the holder, sparks while there is power, a wire that spits two to four times after it, smoke from a wick. All pieces of all lamps are one draw; their fall is worked out in the shader.
+- Repaired from K-31: in the full storm the cords of hanging lamps stretched to twice their length. Now they only swing.
+- Three new sounds in `KvRuinSounds`: `bulb`, `tinkle`, `spit`. No new file above 15 KB, no picture.
+
+| No. | Recommended | Why |
+|---|---|---|
+| D-3064 | A bullet hits a lamp when it passes within 11 to 30 cm of its middle, about as wide as its shade | Nobody hits a bulb of 3 cm with a thumb at 15 m |
+| D-3065 | A lamp without power breaks too, without sparks | After the first wave of a dark night all of them are out, and glass is still glass |
+| D-3066 | One bullet is enough for every lamp, and it flies on | It's thin glass |
+
+**Asks for the Lead (K-36):**
+- `KvStoppedMind._by_a_lamp()` asks where lamps hang, not whether they burn. Lamps you shoot out still hold the Stopped back. Each entry of its list has `out` and `level` now. The rule is yours, so I left it.
+- In a shared night each phone still decides by itself until you set `decides`.
+- Changed in your folder: `kv_guns.gd` (two variables, one line each in `fire`, `pellet` and `behind`) and one line in `kv_survive_night.gd`.
 
 ## K-33: how to use cover that breaks
 `game/kv/world/cover/`. `KvSurviveNight` makes it and gives it to `KvGuns` (`guns.cover`), which tells it every shot, also those of others.

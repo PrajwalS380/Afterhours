@@ -7,7 +7,7 @@ SECONDS_TO_PLAY="${1:-60}"; QUICK="${2:-1}"
 shift || true; shift || true
 PORT=7788
 export GAME_SERVER_TOKEN="ci-survive-$RANDOM"
-D="$(mktemp -d)"
+D="${KEEP:-$(mktemp -d)}"
 godot --headless --path . -- --server --port "$PORT" --mode survive --level "${LEVEL:-1}" --seed 5 --night-speed "$QUICK" "$@" > "$D/server" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true; echo "--- server ---"; grep SURVIVE "$D/server" | tail -n 5' EXIT

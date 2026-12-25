@@ -1,65 +1,164 @@
 class_name KvCrates
 extends Node3D
-## Crates (chapter 58, S-07): nailed shut, in houses, never on the road. A better coat, a knife, a clean bandage. To get
+## Crates (chapter 58, S-07): nailed shut, in houses. Three more come from the sea and lie in the lane (K-35, KvSeaCrates).
+## Three sizes, three kinds of things: a better coat, something for the hand, a clean bandage. To get
 ## the lid off takes time and makes a noise that goes through the whole lane, and some of the others come for it.
 ## What is in it you see lying in it: you take what you want, the rest stays for whoever comes next.
 
 const FOR_EACH := 0.26                    ## crates for each person
 const OPEN_S := 2.2                       ## s of work on the lid
 const HEARD := 38.0                       ## m
+const LARGE_TAKES := 1.4                 ## × OPEN_S: a large one is a decision
+const LARGE_HEARD := 1.3                 ## × HEARD
 const COME := 4                          ## at most so many of them come to look
 const HEALS := 45.0
 const BANDAGE_S := 2.0
-const SIZE := Vector3(0.78, 0.44, 0.48)
-const WOOD := Color(0.23, 0.155, 0.085, 0.85)
+const SOUND := [1.28, 1.0, 0.80]           ## how high each size sounds
 
 signal opened(at: Vector3, by: String)
+signal landed(at: Vector3)               ## the sea put one down: that's heard as far as a lid
 
-static var _body: ArrayMesh
-static var _lid: ArrayMesh
 static var _bank := {}
 
-var all := []                             ## [{id, at, stand, node, lid, open, for, bandage, wrap}]
+var all := []                             ## [{id, at, stand, node, lid, open, for, bandage, wrap, kind, size, sea}]
 var plan: KvLanePlan
 var arms: KvArms
 var clothes: KvClothes
 var people := 12
 var seed_ := 1
+var rules: KvSurvive                     ## whose clock the sea follows
+var sea := []                            ## what it brings tonight
 var _set := false
+var _swims := {}                         ## number in `sea` → the drawing on the water
+var _flood: KvFlood
+
+
+## Phone and server both have the night above them.
+func _ready() -> void:
+	var night := get_parent() as KvSurviveNight
+	if night == null:
+		return
+	rules = night.rules
+	_flood = night.flood
+	landed.connect(night._heard.bind(""))
+	_know()
+
+
+func _know() -> void:
+	if sea.is_empty() and rules and plan:
+		sea = KvSeaCrates.plan(rules.level, seed_, rules.long, plan)
 
 
 func _physics_process(_dt: float) -> void:
-	if _set or plan == null:
+	if plan == null:
 		return
-	_set = true                              # now the walls are there
+	if not _set:
+		_set = true                          # now the walls are there
+		_put_in_houses()
+	if rules == null:
+		return
+	for k in sea.size():
+		var c: Dictionary = sea[k]
+		if c.has("in"):
+			continue
+		var left: float = c.at_s - rules.t
+		if left <= 0.0:
+			_lands(k)
+		elif left < KvSeaCrates.FLOATS_S:
+			_swim(k, left)
+
+
+func _put_in_houses() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_ * 11 + 5
-	var rooms := KvShelters.PLACES.filter(func(s: Array) -> bool: return s[1] != "corner")
+	var all_ := KvGround.of_plan(plan).places
+	var rooms := all_.filter(func(s: Array) -> bool: return s[1] != "corner")
 	while all.size() < ceili(people * FOR_EACH) and not rooms.is_empty():
 		var s: Array = rooms.pop_at(rng.randi() % rooms.size())
 		var where := arms.wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU, 1.25)
 		if where != Transform3D.IDENTITY:
-			put(where * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)), Vector3(0, 0.004, SIZE.z / 2 + 0.07)), rng)
+			var s_ := KvCrateShapes.SIZES[kind_of(all.size())]
+			var turn := rng.randf_range(-0.12, 0.12) * 0.78 / maxf(s_.x, 0.78)
+			put(where * Transform3D(Basis(Vector3.UP, turn), Vector3(0, 0.004, s_.z / 2 + 0.05 + s_.z * 0.06 + s_.x / 2 * absf(turn))), rng)      # its lid has room to fall back
+
+
+## How big crate number `i` in the houses is. What lies in it fits: a coat or a shotgun never lies in a small one.
+func kind_of(i: int) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_ * 7 + i * 101
+	if rng.randf() < 0.45:
+		return KvCrateShapes.MIDDLE
+	return KvCrateShapes.SMALL if i % 3 == 1 and i % 4 != 3 else KvCrateShapes.LARGE
+
+
+## The water sets it down. From now on it's a crate like any other.
+func _lands(k: int) -> void:
+	var c: Dictionary = sea[k]
+	if _swims.has(k):
+		_swims[k].queue_free()
+		_swims.erase(k)
+	var d := put(c.where, null)
+	if rules.follows:                        # what is in it nobody knows before it's open
+		d.coat = ""
+		d.arm = ""
+	if c.at_s <= 0.0:
+		return
+	d.voice.stream = sound("land")
+	d.voice.pitch_scale = SOUND[d.kind]
+	d.voice.max_distance = 90.0
+	d.voice.volume_db = 5.0
+	d.voice.play()
+	landed.emit(d.at)
+
+
+## On the water it's only a picture: nothing that moves stops anybody.
+func _swim(k: int, left: float) -> void:
+	var c: Dictionary = sea[k]
+	if not _swims.has(k):
+		var n := MeshInstance3D.new()
+		n.mesh = KvCrateShapes.body(c.size, true)
+		KvThings.wet(n, 1.0)
+		var lid := MeshInstance3D.new()
+		lid.mesh = KvCrateShapes.lid(c.size, true)
+		lid.position = Vector3(0, KvCrateShapes.SIZES[c.size].y, -KvCrateShapes.SIZES[c.size].z / 2)
+		KvThings.wet(lid, 1.0)
+		n.add_child(lid)
+		add_child(n)
+		_swims[k] = n
+	var level := _flood.level if _flood and _flood.is_inside_tree() else KvSeaCrates.sea(rules.t, rules.level, rules.long)
+	var wave := _flood.wave(_swims[k].position.x, _swims[k].position.z, 0.6) if _flood and _flood.is_inside_tree() else 0.0
+	_swims[k].transform = KvSeaCrates.afloat(c, left, level, wave, plan)
 
 
 func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
-	if _body == null:
-		_make()
+	_know()
+	var i := all.size()
+	var from := {}                           # one that the sea brought lies exactly where it was going to
+	for c: Dictionary in sea:
+		if not c.has("in") and where.origin.distance_to(c.where.origin) < 0.02:
+			c["in"] = true
+			from = c
+	var kind: int = from.size if from else kind_of(i)
+	var size := KvCrateShapes.SIZES[kind]
 	var n := StaticBody3D.new()
 	n.transform = where
 	n.collision_layer = 1
 	var c := CollisionShape3D.new()
 	c.shape = BoxShape3D.new()
-	c.shape.size = SIZE
-	c.position.y = SIZE.y / 2
+	c.shape.size = size
+	c.position.y = size.y / 2
 	n.add_child(c)
 	var m := MeshInstance3D.new()
-	m.mesh = _body
+	m.mesh = KvCrateShapes.body(kind, not from.is_empty())
 	n.add_child(m)
 	var lid := MeshInstance3D.new()
-	lid.mesh = _lid
-	lid.position = Vector3(0, SIZE.y, -SIZE.z / 2)      # it turns at the back
+	lid.mesh = KvCrateShapes.lid(kind, not from.is_empty())
+	lid.position = Vector3(0, size.y, -size.z / 2)      # it turns at the back
 	n.add_child(lid)
+	if from:
+		KvThings.wet(m, 1.0)
+		KvThings.wet(lid, 1.0)
+		KvThings.outside(lid, 1.0 if float(from.at_s) <= 0.0 else 0.3)      # white with frost, less when the sea has only now left it
 	var voice := AudioStreamPlayer3D.new()
 	voice.bus = KvSound.WORLD
 	voice.unit_size = 9.0
@@ -67,12 +166,40 @@ func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
 	voice.position.y = 0.4
 	n.add_child(voice)
 	add_child(n)
-	var i := all.size()
-	var d := {"id": "crate/%d" % i, "at": where * Vector3(0, SIZE.y, 0), "where": where, "stand": where * Vector3(0, 0, SIZE.z / 2 + 0.42), "node": n, "lid": lid, "voice": voice, "open": false, "for": "", "bandage": false, "wrap": null,
-		"coat": ["wool", "oilskin"][rng.randi() % 2] if i % 3 != 1 else "", "arm": "knife" if i % 2 == 0 else ["bat", "revolver", "", "shotgun"][i % 4]}
+	var d := {"id": "crate/%d" % i, "at": where * Vector3(0, size.y, 0), "where": where, "stand": where * Vector3(0, 0, size.z / 2 + 0.42), "node": n, "lid": lid, "voice": voice, "open": false, "for": "", "bandage": false, "wrap": null,
+		"kind": kind, "size": size, "sea": not from.is_empty()}
+	if from:
+		d.coat = from.coat
+		d.arm = from.arm
+	else:
+		d.coat = ["wool", "oilskin"][rng.randi() % 2] if i % 3 != 1 else ""
+		d.arm = "knife" if i % 2 == 0 else ["bat", "revolver", "", "shotgun"][i % 4]
 	arms.busy.append(where.origin)
 	all.append(d)
 	return d
+
+
+## s of work on this lid.
+static func takes(d: Dictionary) -> float:
+	return OPEN_S * (LARGE_TAKES if d.kind == KvCrateShapes.LARGE else 1.0)
+
+
+## How far the lid is heard that came off here.
+func heard(at: Vector3) -> float:
+	for d: Dictionary in all:
+		if d.kind == KvCrateShapes.LARGE and d.at.is_equal_approx(at):
+			return HEARD * LARGE_HEARD
+	return HEARD
+
+
+## The crate this thing still lies in, or {}.
+func holding(at: Vector3) -> Dictionary:
+	for d: Dictionary in all:
+		if d.open:
+			var p: Vector3 = d.node.global_transform.affine_inverse() * at
+			if absf(p.x) < d.size.x / 2 and absf(p.z) < d.size.z / 2 and p.y > 0.0 and p.y < d.size.y + 0.75:
+				return d
+	return {}
 
 
 ## Somebody works at the lid: nails that give way, one after another. From here on it can be heard.
@@ -82,7 +209,7 @@ func pry(d: Dictionary, k: float) -> void:
 	d.lid.rotation = Vector3(-0.10 * k * k - 0.012 * absf(sin(k * 31.0)), 0, 0.015 * sin(k * 23.0))
 	if not d.voice.playing:
 		d.voice.stream = sound("creak")
-		d.voice.pitch_scale = randf_range(0.85, 1.15)
+		d.voice.pitch_scale = randf_range(0.85, 1.15) * SOUND[d.kind]
 		d.voice.volume_db = -4.0
 		d.voice.play()
 
@@ -92,19 +219,21 @@ func open(d: Dictionary, by: String) -> void:
 		return
 	d.open = true
 	d.voice.stream = sound("off")
-	d.voice.pitch_scale = 1.0
+	d.voice.pitch_scale = SOUND[d.kind]
 	d.voice.volume_db = 4.0
 	d.voice.play()
 	var t := create_tween()
 	t.tween_property(d.lid, "rotation", Vector3(-1.82, 0, 0), 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_property(d.lid, "rotation:x", -1.72, 0.10)
 	var w: Transform3D = d.node.global_transform
+	var s: Vector3 = d.size
+	var wide: float = s.x / 0.78             # the same places in each size
 	if d.coat != "":                         # folded, in its own colour
-		clothes.put(d.coat, w * Vector3(-0.13, SIZE.y - 0.115, -0.065), w.basis.get_euler().y + 0.06, true)
+		clothes.put(d.coat, w * Vector3(-0.13 * wide, s.y - 0.115, -0.065), w.basis.get_euler().y + 0.06, true)
 	if d.arm != "":
-		arms.put(d.arm, w * Transform3D(Basis(Vector3.UP, Vector3.RIGHT, Vector3.FORWARD) if KvGuns.is_gun(d.arm) else Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP), Vector3({"bat": -0.28, "knife": -0.04, "shotgun": -0.10}.get(d.arm, 0.0), SIZE.y - 0.082, 0.155 if not KvGuns.is_gun(d.arm) else 0.06)))
+		arms.put(d.arm, w * Transform3D(Basis(Vector3.UP, Vector3.RIGHT, Vector3.FORWARD) if KvGuns.is_gun(d.arm) else Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP), Vector3({"bat": -0.28, "knife": -0.04 - (0.10 if d.kind == KvCrateShapes.SMALL else 0.0), "shotgun": -0.10}.get(d.arm, 0.0) * (1.0 if d.kind == KvCrateShapes.SMALL else wide), s.y - 0.082, s.z / 2 - 0.085 if not KvGuns.is_gun(d.arm) else 0.06)))
 	d.wrap = KvThings.make("bandage")
-	d.wrap.transform = Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.20, SIZE.y - 0.105, -0.06))
+	d.wrap.transform = Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.20 * wide, s.y - 0.105, -0.06))
 	d.node.add_child(d.wrap)
 	d.bandage = true
 	opened.emit(d.at, by)
@@ -123,9 +252,9 @@ func options(life: float) -> Array:
 	var out := []
 	for d: Dictionary in all:
 		if not d.open:
-			out.append({"id": d.id, "at": d.at, "verb": "crate", "reach": 1.9, "hold": OPEN_S, "first": 1, "piece": d})
+			out.append({"id": d.id, "at": d.at, "verb": "crate", "reach": 1.9, "hold": takes(d), "first": 1, "piece": d})
 		elif d.bandage and life < 85.0:
-			out.append({"id": "wrap/" + str(d.id), "at": d.node.global_transform * Vector3(0.20, SIZE.y, -0.06), "verb": "bandage", "reach": 1.9, "hold": BANDAGE_S, "first": 1, "piece": d})
+			out.append({"id": "wrap/" + str(d.id), "at": d.node.global_transform * Vector3(0.20 * d.size.x / 0.78, d.size.y, -0.06), "verb": "bandage", "reach": 1.9, "hold": BANDAGE_S, "first": 1, "piece": d})
 	return out
 
 
@@ -141,43 +270,6 @@ func nearest(to: Vector3, far: float) -> Dictionary:
 
 # ---------------------------------------------------------------- how it's made
 
-static func _make() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4
-	var b := KvBuild.new()
-	b.uv2 = Vector2(KvBuild.WOOD, 0)
-	var s := SIZE
-	var up := s.y / 4.0
-	for side: float in [-1.0, 1.0]:
-		for k in 4:                          # four boards on each side, none quite like the next
-			var c := WOOD * rng.randf_range(0.82, 1.18)
-			c.a = 0.85
-			var y := up * (k + 0.5)
-			b.box(KvBuild.at(Vector3(0, y, side * (s.z / 2 - 0.009))) * Transform3D(Basis(Vector3.BACK, rng.randf_range(-0.006, 0.006)), Vector3.ZERO), Vector3(s.x - 0.004, up - 0.007, 0.018), c)
-			b.box(KvBuild.at(Vector3(side * (s.x / 2 - 0.009), y, 0)), Vector3(0.018, up - 0.007, s.z - 0.038), c.darkened(0.1))
-		for e: float in [-1.0, 1.0]:         # corner posts, with nails
-			b.box(KvBuild.at(Vector3(e * (s.x / 2 - 0.045), s.y / 2 - 0.002, side * (s.z / 2 + 0.008))), Vector3(0.075, s.y - 0.006, 0.017), WOOD.lightened(0.05))
-			b.uv2 = Vector2(KvBuild.METAL, 0)
-			for k in 4:
-				b.box(KvBuild.at(Vector3(e * (s.x / 2 - 0.045) + 0.016 * (k % 2 * 2 - 1), up * (k + 0.5), side * (s.z / 2 + 0.017))), Vector3(0.007, 0.007, 0.003), Color(0.10, 0.075, 0.06, 0.5))
-			b.uv2 = Vector2(KvBuild.WOOD, 0)
-	b.box(KvBuild.at(Vector3(0, 0.012, 0)), Vector3(s.x - 0.04, 0.018, s.z - 0.04), WOOD.darkened(0.45))
-	for i in 46:                             # straw, as high as the things lie
-		var a := rng.randf() * TAU
-		b.box(Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, rng.randf_range(-0.25, 0.25)), Vector3(rng.randf_range(-0.26, 0.26), s.y - 0.10 + rng.randf_range(-0.02, 0.012), rng.randf_range(-0.13, 0.13))), Vector3(0.006, 0.004, rng.randf_range(0.10, 0.22)), Color(0.42, 0.32, 0.13, 0.95) * rng.randf_range(0.7, 1.1))
-	b.box(KvBuild.at(Vector3(0, s.y - 0.125, 0)), Vector3(s.x - 0.04, 0.01, s.z - 0.04), Color(0.24, 0.175, 0.07, 1.0))
-	_body = b.mesh(KvThings.material())
-	b = KvBuild.new()
-	b.uv2 = Vector2(KvBuild.WOOD, 0)
-	for k in 4:
-		var c := WOOD * rng.randf_range(0.85, 1.2)
-		c.a = 0.85
-		b.box(KvBuild.at(Vector3(0, 0.010, s.z / 4 * (k + 0.5))), Vector3(s.x + 0.012, 0.018, s.z / 4 - 0.006), c)
-	for e: float in [-1.0, 1.0]:
-		b.box(KvBuild.at(Vector3(e * 0.27, 0.027, s.z / 2)), Vector3(0.07, 0.017, s.z - 0.03), WOOD.lightened(0.06))
-	_lid = b.mesh(KvThings.material())
-
-
 static func sound(what: String) -> AudioStreamWAV:
 	if not _bank.has(what):
 		var rng := RandomNumberGenerator.new()
@@ -192,6 +284,18 @@ static func sound(what: String) -> AudioStreamWAV:
 				v[1] += 0.36 * v[2]
 				v[2] += 0.36 * (hit * rng.randf_range(1.6, 3.0) - v[1] - 0.12 * v[2])
 				return 0.55 * v[1] * smoothstep(0.0, 0.06, s) * smoothstep(0.75, 0.6, s))
+		elif what == "land":                 # heavy wet wood on stone, twice, and then it scrapes
+			_bank[what] = KvShelters._wav(int(KvShelters.RATE * 1.5), func(i: int) -> float:
+				var s := i / float(KvShelters.RATE)
+				v[0] += 0.18 * (rng.randf_range(-1, 1) - v[0])
+				var out := 0.0
+				for at: Array in [[0.0, 1.0], [0.27, 0.6], [0.95, 0.28]]:
+					var u: float = s - at[0]
+					if u > 0.0:
+						out += at[1] * (0.9 * sin(TAU * 92.0 * u) * exp(-13.0 * u) + 0.5 * sin(TAU * 211.0 * u + 0.6) * exp(-19.0 * u) + 0.8 * v[0] * exp(-24.0 * u))
+				var drag := smoothstep(0.34, 0.45, s) * smoothstep(0.95, 0.72, s)
+				out += drag * v[0] * (0.7 + 0.6 * sin(TAU * (31.0 * s - 9.0 * s * s))) * 0.9
+				return clampf(0.85 * out, -1, 1) * smoothstep(1.5, 1.3, s))
 		else:                                # the last nails at once, then the lid against the wall
 			_bank[what] = KvShelters._wav(int(KvShelters.RATE * 0.9), func(i: int) -> float:
 				var s := i / float(KvShelters.RATE)

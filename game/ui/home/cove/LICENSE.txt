@@ -1,0 +1,7 @@
+The pictures in this folder were composed and rendered by us (tools/kv/cove).
+They show scans from Poly Haven (https://polyhaven.com/license), all CC0: free for any use, also commercial, no credit needed.
+
+Models: coast_land_rocks_02, coast_land_rocks_03, coast_land_rocks_04, coast_rocks_01, coast_rocks_02, coast_rocks_03, coast_rocks_05,
+coastal_cliff_01, coastal_cliff_04, dutch_ship_medium, modular_fort_01, stone_fire_pit, dry_branches_medium_01, dead_tree_trunk_02,
+wooden_lantern_01, grass_medium_02
+Skies: the_sky_is_on_fire, umhlanga_sunrise, qwantani_moonrise_puresky, kloppenheim_07_puresky

@@ -4,11 +4,14 @@ extends Node
 
 func _ready() -> void:
 	var t := Time.get_ticks_msec()
-	var g := KvGroundWater.of(KvLanePlan.make())
+	var quarter := "--quarter" in OS.get_cmdline_user_args()      # the port quarter's instead
+	var file := KvWet.QUARTER_PICTURE if quarter else KvWet.PICTURE
+	var g := KvGroundWater.of(KvLanePlan.make(quarter), quarter)
+	var m2 := g.cell * g.cell
 	var p := g.picture()
 	var map := KvWaterMap.new()
 	map.packed = p.save_webp_to_buffer(false)
-	ResourceSaver.save(map, KvWet.PICTURE)
+	ResourceSaver.save(map, file)
 	var wet := 0
 	var laid := 0
 	var by := PackedInt32Array()
@@ -19,8 +22,8 @@ func _ready() -> void:
 			wet += 1
 			for m in range(ceili(g.when[k]), 11):
 				by[m] += 1
-	print("WATER: %d ms, %s points, %d KB, corner %s" % [Time.get_ticks_msec() - t, g.size, FileAccess.get_file_as_bytes(KvWet.PICTURE).size() / 1024, g.from])
-	print("WATER: under water after 0 to 10 minutes, m²: %s of %d" % [Array(by).map(func(c: int) -> float: return snappedf(c * 0.015625, 0.1)), int(laid * 0.015625)])
+	print("WATER: %d ms, %s points, %d KB, corner %s" % [Time.get_ticks_msec() - t, g.size, FileAccess.get_file_as_bytes(file).size() / 1024, g.from])
+	print("WATER: under water after 0 to 10 minutes, m²: %s of %d" % [Array(by).map(func(c: int) -> float: return snappedf(c * m2, 0.1)), int(laid * m2)])
 	for x: float in [0.0, 40.0, 80.0, 100.0]:
 		print("WATER: drain at %d m: %s" % [int(x), KvGroundWater.drain(x, 1.0)])
 	var args := OS.get_cmdline_user_args()

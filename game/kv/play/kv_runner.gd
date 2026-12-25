@@ -31,6 +31,7 @@ var _best := INF
 var _jumped := 0
 var _side := 1.0
 var _see_in := 0.0
+var _not_for := 4.0                      ## s without short ways after one that was none
 var _sure := 0                           ## the last place of the trail we really stood at
 var _back_at := 0.0
 
@@ -126,7 +127,8 @@ func _think(c: InputCommand, dt: float) -> void:
 			_back_at = _stuck
 			_side = -_side
 			next = clampi(_sure, 0, next)
-			_see_in = 4.0
+			_see_in = _not_for
+			_not_for = minf(_not_for * 2.0, 16.0)      # one sees through a window, but can't walk through it
 			_best = INF
 			return
 	if t.do != "" and far < REACHED:

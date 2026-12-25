@@ -24,6 +24,7 @@ const RATE := 22050
 const LEFT := {"tin": [0.15, 0.35], "beam": [0.25, 0.35], "wall": [0.70, 0.10], "door": [0.85, 0.15], "stove": [0.95, 0.40]}
 
 static var _bank := {}
+static var _by_id := {}
 
 var plan: KvLanePlan
 var rules: KvSurvive
@@ -34,19 +35,22 @@ var _t := 0.0
 var _eye := Vector3.ZERO
 
 
-static func houses() -> Array:
-	return PLACES.map(func(p: Array) -> Dictionary: return {"id": p[0], "kind": p[1], "holds": p[2]})
+static func houses(ground: KvGround = null) -> Array:
+	return (ground.places if ground else PLACES).map(func(p: Array) -> Dictionary: return {"id": p[0], "kind": p[1], "holds": p[2]})
 
 
 static func of(id: String) -> Array:
-	for p: Array in PLACES:
-		if p[0] == id:
-			return p
-	return []
+	if _by_id.is_empty():
+		for p: Array in PLACES + KvQuarterPlan.shelters():
+			_by_id[p[0]] = p
+	return _by_id.get(id, [])
 
 
 ## Which shelter is this point in? "" = none.
 static func at(p: Vector3) -> String:
+	if p.z > KvLanePlan.SOUTH_END:
+		var h := KvQuarterPlan.inside(p.x, p.z)
+		return h.id if h.has("shelter") else ""
 	var side := 1.0 if p.z < 0.0 else -1.0
 	var deep := absf(p.z) - KvLanePlan.HALF
 	if deep < 0.1 or deep > DEEP:
@@ -74,7 +78,7 @@ func setup(plan_: KvLanePlan, rules_: KvSurvive, lane: KvLane = null) -> void:
 func _ready() -> void:
 	if _bank.is_empty():
 		_bank = {"drip": make_drip(), "crack": make_crack(), "crash": make_crash()}
-	for p: Array in PLACES:
+	for p: Array in KvGround.of_plan(plan).places:
 		_furnish(p)
 
 
@@ -165,7 +169,7 @@ func stands(id: String) -> bool:
 ## What is around somebody for warmth. A roof that came down is none.
 func around(p: Vector3, place: Dictionary) -> Dictionary:
 	var id := at(p)
-	if id == "":
+	if id == "" or not rules.shelters.has(id):
 		return place
 	var out := place.duplicate()
 	if stands(id):

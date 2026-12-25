@@ -94,7 +94,7 @@ func test_a_lid_takes_its_time() -> void:
 	h.wants(g, {"do": "take", "id": c.id})
 	assert_false(c.open, "nor after a third of a second")
 	h.wants(g, {"do": "pry", "id": c.id})
-	for i in 70:
+	for i in ceili(KvCrates.takes(c) * 0.8 * Engine.physics_ticks_per_second) + 1:
 		g.away_s = 0.0
 		h.rules.people[g.id].life = 100.0
 		h.rules.people[g.id].state = "up"

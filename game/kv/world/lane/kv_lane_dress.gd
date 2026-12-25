@@ -22,6 +22,9 @@ const THINGS := {
 	"godown front": ["brick", Color(0.75, 0.72, 0.70)], "godown": ["brick", Color(0.75, 0.72, 0.70)], "godown floor": ["slab", Color(0.70, 0.70, 0.70)], "inner wall": ["lime_wash", Color(0.92, 0.88, 0.78)], "newer wall": ["lime_wash", Color(0.98, 0.97, 0.94)],
 	"yard wall": ["brick", Color(0.85, 0.82, 0.8)], "court wall": ["lime_wash", Color(0.80, 0.80, 0.76)], "chalk wall": ["lime_wash", Color(0.62, 0.68, 0.66)], "harbour wall": ["slab", Color(0.6, 0.62, 0.6)],
 	"sill": ["boards", Color.WHITE], "sill step": ["grindstone", Color.WHITE], "furniture": ["boards", Color(0.7, 0.55, 0.42)], "drum": ["tin", Color(0.35, 0.5, 0.75)],
+	"quarter ground": ["slab", Color(0.82, 0.82, 0.80)], "quay": ["grindstone", Color(0.72, 0.72, 0.70)], "tin wall": ["rusted_tin", Color.WHITE], "tin roof": ["rusted_tin", Color(0.8, 0.8, 0.8)],
+	"iron post": ["tin", Color(0.35, 0.40, 0.36)], "hall floor": ["slab", Color(0.70, 0.74, 0.74)], "ceiling": ["boards", Color(0.55, 0.5, 0.46)], "hull": ["rusted_tin", Color(0.55, 0.40, 0.36)], "bow": ["rusted_tin", Color(0.55, 0.40, 0.36)],
+	"stern": ["rusted_tin", Color(0.55, 0.40, 0.36)], "deck": ["boards", Color(0.6, 0.6, 0.58)], "hold floor": ["rusted_tin", Color(0.4, 0.36, 0.34)], "quarter wall": ["brick", Color(0.6, 0.58, 0.56)],
 	"harbour edge": ["grindstone", Color(0.7, 0.7, 0.7)], "rail north": ["kerb", Color.WHITE], "rail south": ["kerb", Color.WHITE],
 }
 const WALLS := {
@@ -46,8 +49,10 @@ func of(b: KvLanePlan.Block) -> Array:
 		return WALLS.get(b.group, ["brick", Color.WHITE])
 	if THINGS.has(b.name):
 		return THINGS[b.name]
-	if b.name == "neighbour":                         # far houses: darker, each a little different
-		var n := absi(hash(b.lo))
+	if b.name == "steel box":
+		return ["tin", [Color(0.55, 0.26, 0.20), Color(0.20, 0.36, 0.42), Color(0.60, 0.48, 0.22), Color(0.34, 0.40, 0.34), Color(0.52, 0.52, 0.50)][absi(hash(b.lo)) % 5]]
+	if b.name in ["neighbour", "house", "house wall"]:                         # far houses: darker, each a little different
+		var n := absi(hash(b.lo if b.name == "neighbour" else b.group))
 		return [["brick", "lime_wash", "lime_wash"][n % 3], [Color(0.62, 0.60, 0.58), Color(0.56, 0.60, 0.60), Color(0.62, 0.55, 0.48)][n / 7 % 3]]
 	return ["slab", Color(0.8, 0.8, 0.8)]
 

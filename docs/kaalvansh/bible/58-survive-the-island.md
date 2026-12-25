@@ -71,7 +71,7 @@ Five parts: head, body, hands, legs, feet, plus one thing for the face. Each has
 **Doors.** You can hold a door, bar it, talk through it, or let somebody in. Whoever opens to a stranger gets warmth from two bodies, or a knife.
 
 ## Places and going up
-Everybody who gets into the last shelter goes up one level. This was the owner's choice.
+**Changed by the owner on 25 December 2026:** one survived night is not enough to go up. Every night earns Embers. A level is done when its ring of Embers is full and you have survived at least one night on it. Getting into the last shelter earns the most. Nobody ever drops a level.
 
 | Levels | People | Places | Minutes |
 |---|---|---|---|
