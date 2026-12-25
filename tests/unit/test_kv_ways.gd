@@ -140,3 +140,125 @@ func test_both_sides_of_a_connection_see_the_same() -> void:
 		_step(Vector3.RIGHT, 0.0)
 	assert_true(_b.global_position.distance_to(once) < 0.001, "in the middle of a jump, played again")
 	_stop()
+
+
+# ---------------------------------------------------------------- on a mountain (chapter 64, S-17)
+
+var _rocks: Array[Node] = []
+
+
+func _block(at: Vector3, size: Vector3) -> void:
+	var b := StaticBody3D.new()
+	b.collision_layer = 1
+	var c := CollisionShape3D.new()
+	c.shape = BoxShape3D.new()
+	c.shape.size = size
+	b.add_child(c)
+	b.position = at
+	_tree().root.add_child(b)
+	_rocks.append(b)
+
+
+## Two ledges, 20 m over the ground, `gap` m between them.
+func _ledges(gap: float, up := 0.0) -> void:
+	await _tree().process_frame
+	_block(Vector3(500, 10, 0), Vector3(4, 20, 16))
+	_block(Vector3(500, 10 + up, -(8 + gap + 5)), Vector3(4, 20, 10))
+	_b = preload("res://game/actors/player.tscn").instantiate()
+	_b.pace = KvPace.new()
+	_b.ways = KvWays.new()
+	_tree().root.add_child(_b)
+	_b.global_position = Vector3(500, 20.02, 5)
+	for i in 3:
+		await _tree().physics_frame
+
+
+func _away() -> void:
+	_b.free()
+	for r in _rocks:
+		r.free()
+	_rocks.clear()
+
+
+func test_a_wide_gap_ends_in_the_hands() -> void:
+	for gap: float in [2.9, 3.2]:
+		await _ledges(gap)
+		var hung := false
+		for i in 200:
+			_step(Vector3.FORWARD, 1.0, false, true)
+			hung = hung or _b.is_climbing() and _b._ladder[3] == "edge"
+			if hung and _b.global_position.y > 20.0 and not _b.is_climbing() and not _b.is_mantling():
+				break
+		assert_true(hung, "%.1f m: hangs" % gap)
+		assert_true(_b.global_position.y > 19.9 and _b.global_position.z < -8.0 - gap, "%.1f m: pulls themselves up, is at %s" % [gap, _b.global_position])
+		assert_true(_b.pace.breath < 0.75, "and it cost something")
+		_away()
+
+
+func test_too_wide_is_too_wide() -> void:
+	await _ledges(4.2)
+	for i in 200:
+		_step(Vector3.FORWARD, 1.0, false, true)
+	assert_true(_b.global_position.y > 19.9 and _b.global_position.z > -8.3, "stops at the edge, is at %s" % _b.global_position)
+	_away()
+
+
+func test_nobody_hangs_for_ever() -> void:
+	await _ledges(3.0)
+	for i in 170:
+		_step(Vector3.FORWARD, 1.0, false, true)
+		if _b.is_climbing():
+			break
+	assert_true(_b.is_climbing())
+	var s := 0.0
+	while _b.is_climbing() and s < 9.0:
+		_step(Vector3.FORWARD, 0.0)
+		s += 1.0 / 30.0
+	assert_true(s > 2.0 and s < KvWays.HANG_S + 0.2, "lets go after %.1f s" % s)
+	for i in 60:
+		_step(Vector3.FORWARD, 0.0)
+	assert_true(_b.global_position.y < 12.0, "and is too tired to get another edge")
+	_away()
+
+
+func test_pushed_over_the_edge_a_hand_gets_it() -> void:
+	await _ledges(6.0)
+	for tired: bool in [false, true]:
+		_b.stop_climbing()
+		_b.global_position = Vector3(500, 20.02, -7.95)
+		_b.velocity = Vector3(0, 0.5, -3.0)
+		_b.pace.breath = 0.2 if tired else 0.9
+		_b.ways = KvWays.new()
+		var hung := false
+		for i in 45:
+			var c := InputCommand.new()
+			_tick += 1
+			c.tick = _tick
+			_b.rotation.y = 0.0
+			if i < 4:
+				_b.velocity = Vector3(0, _b.velocity.y, -3.0)
+				_b.global_position.z = minf(_b.global_position.z, -8.3)
+			_b.apply_command(c, 1.0 / 30.0)
+			hung = hung or _b.is_climbing()
+		assert_eq(hung, not tired, "breath %s" % ("gone" if tired else "there"))
+	_away()
+
+
+func test_pins_take_breath_and_give_it_back() -> void:
+	await _ledges(6.0)
+	_block(Vector3(500, 30, 6), Vector3(4, 20, 2))
+	_b.ways.ladders.append([Vector3(500, 20, 5), Vector3(500, 40, 5), Vector3(0, 0, -1), "pins"])
+	_b.global_position = Vector3(500, 20.02, 4.3)
+	for i in 3:
+		await _tree().physics_frame
+	var s := 0.0
+	var low := 1.0
+	while _b.global_position.y < 39.9 and s < 70.0:
+		_step(Vector3.BACK, 0.0 if low < 0.1 and _b.pace.breath < 0.6 else 1.0)
+		if _b.pace.breath > 0.6:
+			low = 1.0
+		low = minf(low, _b.pace.breath)
+		s += 1.0 / 30.0
+	assert_true(s > 22.0 and s < 60.0, "20 m of pins: %.0f s" % s)
+	assert_true(_b.global_position.y > 39.9)
+	_away()

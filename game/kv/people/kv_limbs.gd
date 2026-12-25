@@ -78,6 +78,10 @@ func update(b: PlayerBody, look: KvBody, at: Vector3, dt: float) -> void:
 			var side := 1.0 if i == 0 else -1.0
 			var wide := 0.035 if kind == "pipe" else 0.17
 			hands[i] = _hold(l, at.y + 1.45, 0.0 if i == 0 else 0.5, kind) + left * side * wide - face * 0.075
+			if kind == "edge":                 # both hands on it, the shoes look for something on the wall
+				hands[i] = (l[1] as Vector3) + left * side * 0.21 + face * 0.03 + Vector3.UP * 0.01
+				soles[i] = Vector3(l[1].x, at.y + (0.16 if i == 0 else 0.34), l[1].z) + left * side * 0.12 - face * 0.10
+				continue
 			soles[i] = _hold(l, at.y + 0.28, 0.5 if i == 0 else 0.0, kind) + left * side * (0.10 if kind == "pipe" else 0.13) - face * 0.10
 	elif b.is_mantling():
 		var path := b._mantle_path
@@ -150,7 +154,7 @@ func _hear(b: PlayerBody, at: Vector3) -> void:
 		if now in ["jump", "drop"]:
 			_from_y = at.y
 			touched.emit("leap", at, 0.9)
-		elif now in ["over", "window", "down"]:
+		elif now in ["over", "window", "down"] or now == "hold" and b._ladder.size() > 3 and b._ladder[3] == "edge":
 			touched.emit("edge", at + Vector3.UP * 0.9, 0.7)
 		if _heard in ["jump", "drop"]:
 			touched.emit("land", at, clampf(1.1 + 0.25 * (_from_y - at.y), 0.9, 1.5))
@@ -158,6 +162,8 @@ func _hear(b: PlayerBody, at: Vector3) -> void:
 	if now != "hold":
 		return
 	var l: Array = b._ladder
+	if l.size() > 3 and l[3] == "edge":
+		return
 	var kind: String = l[3] if l.size() > 3 else "ladder"
 	var step := RUNG * 2.0 if kind == "ladder" else 0.52
 	for i in 4:
