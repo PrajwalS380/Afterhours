@@ -58,7 +58,7 @@ func _ready() -> void:
 			process_mode = Node.PROCESS_MODE_ALWAYS
 			_n.fists.arm = ""
 			var tabs: Array = KvPrefs.TABS if a.has("tabs") else ["controls", "cross"]
-			for shot: String in ["gun", "arrange"] + tabs:
+			for shot: String in ["gun", "arrange", "map", "near"] + tabs:
 				w.screen.gun = {"kind": str(a.get("gun", "rifle")), "rounds": 4, "holds": 6, "spare": 6, "aim": false, "up": 1.0, "ads": 0.0, "spread": 14.0, "loading": false}
 				_n.set_process(false)
 				w.set_process(false)
@@ -66,6 +66,21 @@ func _ready() -> void:
 				_n.set_physics_process(false)
 				w.screen.arranging = shot == "arrange"
 				w.screen.chosen = "aim" if shot == "arrange" else ""
+				if shot in ["map", "near"]:
+					w.screen.enabled = true
+					_n._map(true)
+					_n._on_map(w.body.global_position + Vector3(18, 0, 3), 90.0)
+					_n._knows_map(0.01)
+					for q in 2:
+						await get_tree().process_frame
+					_n.big_map._in = 1.0
+					if shot == "near":
+						_n.big_map.chart.px = 22.0 * w.screen.size.y / 1080.0 * 1.6
+						_n.big_map.mark(w.screen.size * Vector2(0.62, 0.35))
+						_n.big_map.chart.mid = Vector2(w.body.global_position.x, w.body.global_position.z)
+						_n.big_map._settle(1.0)
+				elif _n.big_map:
+					_n._map(false)
 				if shot in tabs:
 					_n._settings(true)
 					_n.set_page.show_tab(shot)

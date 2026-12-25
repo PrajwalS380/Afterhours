@@ -103,6 +103,8 @@ var _settle_v := 0.0
 var _flashed := {}                       ## who → when they fired last
 var _rise := Vector2.ZERO                ## rad of a kick that is still to come: x aside, y up. Within 4 or 5 pictures, never in one
 var set_page: KvSettings                 ## open settings
+var big_map: KvMap                       ## the large map, while it's open
+var _heard_on_map := []                  ## [[metre, how sure in m, s left]]
 var _opened := false                     ## the trigger itself opened the sights
 var _picking := ""
 var _pick_s := 0.0
@@ -478,6 +480,7 @@ func look_near(id: String) -> bool:
 func _shot_seen(id: String, x: Dictionary) -> void:
 	if id == "me":                           # you saw your own when your finger moved
 		return
+	_on_map(where(id), KvGuns.HEARD)
 	var o: KvSurvivor = others[id]
 	var g := o.fists.gun
 	if g:
@@ -668,6 +671,8 @@ func _world() -> void:
 	walker.screen.process_mode = Node.PROCESS_MODE_ALWAYS
 	walker.screen.arranged.connect(_wait_for_me.bind(false))
 	walker.screen.wheel_pressed.connect(_settings.bind(true))
+	walker.screen.map_pressed.connect(_map.bind(true))
+	walker.screen.chart.use(KvChart.land_of(lane.plan.quarter))
 	KvPrefs.paint(_air)
 	walker.screen.leaves.connect(_leave)
 
@@ -680,7 +685,9 @@ static func stopped_many(n: int) -> int:
 ## Android's own back: the night waits (a shared one can't), and every button can be moved. Once more: on it goes.
 func _back() -> void:
 	var s := walker.screen
-	if set_page != null:
+	if big_map != null:
+		_map(false)
+	elif set_page != null:
 		_settings(false)
 	elif not s.arranging and (not s.enabled or _end > 0.0 or opening != null and opening.is_on()):
 		_leave()                                 # a film, or it's over: out
@@ -724,6 +731,72 @@ func _settings(on: bool) -> void:
 		walker.screen.mirrored = bool(Settings.get_value("hud", "kv_left"))
 	if link == null or not link.on:
 		get_tree().paused = on
+
+
+## The large map. The night goes on, for you too: who was running by itself runs on.
+func _map(on: bool) -> void:
+	var s := walker.screen
+	if on and big_map == null and s.enabled and _end <= 0.0:
+		var runs := s.runs_on
+		s.let_go()
+		s.enabled = false
+		if runs:
+			s.runs_on = true
+			s.move = Vector2(0, 1)
+			s.sprinting = true
+		big_map = KvMap.new()
+		big_map.chart.land = s.chart.land
+		big_map.facts = s.chart.facts
+		big_map.island = KvSigns.tr_s(str(KvSurvive.of_level(level).land))
+		big_map.closed.connect(_map.bind(false))
+		var over := CanvasLayer.new()
+		over.layer = 19
+		add_child(over)
+		over.add_child(big_map)
+	elif not on and big_map:
+		big_map.get_parent().queue_free()
+		big_map = null
+		s.enabled = _end <= 0.0 and not walker.hold_eye
+		if not s.runs_on or not s.enabled:
+			s.let_go()
+
+
+## What you know: where you are, which lamps burn, who is with you, what you heard, the weather.
+func _knows_map(dt: float) -> void:
+	var f := walker.screen.chart.facts
+	if _awake < LYING_S or not rules.people.has("me") or _end > 0.0:
+		f.erase("at")
+		return
+	f.at = walker.body.global_position
+	f.yaw = walker.eye.yaw + PI
+	f.storm = move_toward(float(f.get("storm", 0.0)), {"search": 0.12, "first": 0.45, "second": 0.65, "still": 0.0, "storm": 1.0}.get(rules.phase, 0.5), dt * 0.2)
+	var lamps := []
+	for id: String in rules.shelters:
+		var p: Vector2 = KvShelters.of(id)[5]
+		var s: KvSurvive.Shelter = rules.shelters[id]
+		lamps.append([Vector2(p.x, -p.y), 1.0 if s.stands else 0.0, s.signs > 0])
+	f.lamps = lamps
+	var team: String = rules.people.me.team
+	f.mates = others.values().filter(func(o: KvSurvivor) -> bool: return rules.people.has(o.id) and rules.people[o.id].team == team and rules.people[o.id].state in ["up", "down"]).map(func(o: KvSurvivor) -> Array: return [o.at(), o.facing])
+	for h: Array in _heard_on_map:
+		h[2] -= dt
+	_heard_on_map = _heard_on_map.filter(func(h: Array) -> bool: return h[2] > 0.0)
+	f.heard = _heard_on_map
+
+
+## Something loud: a ring on the map, wider when it was far away. `far`: how far one hears it.
+func _on_map(at: Vector3, far: float) -> void:
+	var d := at.distance_to(walker.body.global_position)
+	if d > far or d < 4.0:
+		return
+	var sure := 2.0 + d * 0.10
+	var by := Vector2.from_angle(at.x * 7.1 + at.z * 3.7) * sure * 0.6      # its middle isn't the place
+	for h: Array in _heard_on_map:
+		if h[0].distance_to(Vector2(at.x, at.z)) < sure * 1.6:
+			h[2] = KvChart.HEARD_S
+			return
+	if _heard_on_map.size() < 8:
+		_heard_on_map.append([Vector2(at.x, at.z) + by, sure, KvChart.HEARD_S])
 
 
 func _wait_for_me(on: bool) -> void:
@@ -1145,6 +1218,8 @@ func _shoot(who: String) -> void:
 		_shot(id, on[id][0], on[id][1], on[id][2], who)
 	var last: Dictionary = legs[-1]
 	mind.noise(where(who))
+	if who != "me":
+		_on_map(where(who), KvGuns.HEARD)
 	for o: KvSurvivor in others.values():
 		if o.id != who and o.id not in [hit.who, last.who] and o.at().distance_to(where(who)) < KvGuns.HEARD:
 			o.hears_shot(where(who))
@@ -1546,6 +1621,8 @@ func _put_beside(who: String, foot: Rect2) -> void:
 
 func _heard(at: Vector3, by: String) -> void:
 	var far := crates.heard(at)
+	if by != "me":
+		_on_map(at, far)
 	mind.noise(at, far)
 	var all := others.values().filter(func(o: KvSurvivor) -> bool: return o.id != by and o.at().distance_to(at) < far)
 	all.sort_custom(func(a: KvSurvivor, b: KvSurvivor) -> bool: return a.at().distance_squared_to(at) < b.at().distance_squared_to(at))
@@ -1998,6 +2075,7 @@ func _process(dt: float) -> void:
 		for o: KvSurvivor in others.values():
 			if o.look.visible:
 				lane.doors.hand(o.look, o.at(), dt)
+	_knows_map(dt)
 	_lightning(dt)
 	_work(dt)
 	_feel(dt)
@@ -2083,6 +2161,7 @@ func _finish(up: bool) -> void:
 		return
 	_up = up
 	_end = 0.001
+	_map(false)
 	walker.screen.let_go()
 	walker.screen.enabled = false
 	if up:

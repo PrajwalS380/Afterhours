@@ -45,6 +45,9 @@ const ROOM_MODES: { [mode: string]: { teams: number; size: number } } = {
 };
 
 function roomShape(room: { [key: string]: any }): { teams: number; size: number } {
+  if (roomIsKv(room)) {
+    return roomKvShape(room);
+  }
   return ROOM_MODES[String(room.mode || "last_call")] || ROOM_MODES.last_call;
 }
 const ROOM_JOINS_PER_HOUR = 20;                // guessing codes is slow
@@ -128,8 +131,12 @@ function roomClose(nk: nkruntime.Nakama, room: { [key: string]: any }): void {
 function roomSplitBlocked(nk: nkruntime.Nakama, room: { [key: string]: any }): string[] {
   const keep: any[] = [];
   const out: string[] = [];
+  const blocks: { [user: string]: any } = {};   // each list is read once, not once for every pair
   for (const m of room.members || []) {
-    if (keep.some(function (k: any) { return isBlocked(nk, k.user, m.user); })) {
+    blocks[m.user] = readList(nk, m.user, "blocks");
+  }
+  for (const m of room.members || []) {
+    if (keep.some(function (k: any) { return blocks[k.user].indexOf(m.user) >= 0 || blocks[m.user].indexOf(k.user) >= 0; })) {
       out.push(m.user);
     } else {
       keep.push(m);
@@ -148,13 +155,20 @@ function roomEdit(nk: nkruntime.Nakama, id: string, edit: (room: { [key: string]
     }
     const room = r.value;
     edit(room);
-    const removed = roomSplitBlocked(nk, room);
+    // Two who blocked each other: looked through each time in small rooms, every 15 s in big ones (50 people asking all
+    // the time would be thousands of reads).
+    const big = (room.members || []).length > ROOM_MAX;
+    const removed = !big || Date.now() - Number(room.split_at || 0) > ROOM_SPLIT_MS ? roomSplitBlocked(nk, room) : [];
+    if (big && Date.now() - Number(room.split_at || 0) > ROOM_SPLIT_MS) {
+      room.split_at = Date.now();
+    }
     if ((room.members || []).length === 0) {
       roomClose(nk, room);
       return room;
     }
     if (!roomHas(room, room.owner)) {
-      room.owner = room.members[0].user;   // the owner role passes to whoever joined next
+      // The owner role passes to the oldest helper, else to whoever joined next.
+      room.owner = (room.helpers || []).filter(function (u: string) { return roomHas(room, u); })[0] || room.members[0].user;
     }
     try {
       roomWrite(nk, "r_" + id, room, SYSTEM_USER, r.version);
@@ -180,7 +194,7 @@ function roomFreeTeam(room: { [key: string]: any }): number {
   const shape = roomShape(room);
   let best = 0;
   for (let t = 0; t < shape.teams; t++) {
-    if (room.mode === "territory") {   // two big teams: the emptier one
+    if (room.mode === "territory" || room.mode === "kv_deathmatch") {   // two big teams: the emptier one
       if (roomTeamCount(room, t) < roomTeamCount(room, best)) {
         best = t;
       }
@@ -215,16 +229,19 @@ function roomView(ctx: nkruntime.Context, nk: nkruntime.Nakama, room: { [key: st
       ticket: matchTicket(ctx, nk, me, a.token), group_id: "room_" + room.id };
   }
   return JSON.stringify({ room: {
-    id: room.id, code: room.code, mine: room.owner === me, bots: room.bots !== false, max: ROOM_MAX,
+    id: room.id, code: room.code, mine: room.owner === me, bots: room.bots !== false, max: roomMax(room, now),
     mode: String(room.mode || "last_call"), teams: roomShape(room).teams, team_size: roomShape(room).size,
     members: room.members.map(function (m: any) {
       const person = socPerson(m.user, profiles[m.user]);
       person.team = m.team;
       person.owner = m.user === room.owner;
+      person.helper = roomIsHelper(room, m.user);
       person.here = now - Number(m.seen || 0) < ROOM_HERE_MS;
       return person;
     }),
     match: match,
+    kv: roomIsKv(room) ? { level: Number(room.level || 1), rules: roomRulesOf(room), changed: roomRulesChanged(roomRulesOf(room)),
+      key: roomKeyKind(room, now), key_until: Number((room.key || {}).until || 0), helper: roomIsHelper(room, me) } : null,
   } });
 }
 
@@ -261,13 +278,15 @@ function rpcRoomJoin(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
   const me = socMe(ctx, nk);
   roomCheckPlayer(nk, me);
   socRateLimit(nk, me, "room_join", ROOM_JOINS_PER_HOUR, 3600 * 1000, "Too many tries. Wait a while before joining a room.");
-  const code = roomCleanCode(parseJson(payload || "{}").code);
-  if (code.length !== ROOM_CODE_LEN) {
+  const asked = parseJson(payload || "{}");
+  const now = Date.now();
+  const invite = asked.invite !== undefined ? String(asked.invite) : "";
+  const code = roomCleanCode(asked.code);
+  if (invite === "" && code.length !== ROOM_CODE_LEN) {
     throw socError("Room codes have 6 letters and numbers.", 3);
   }
-  const now = Date.now();
-  const link = roomRead(nk, "c_" + code);
-  const target = link ? roomRead(nk, "r_" + link.value.id) : null;
+  const link = invite === "" ? roomRead(nk, "c_" + code) : null;
+  const target = invite !== "" ? roomRead(nk, "r_" + roomByInvite(nk, me, invite, now)) : link ? roomRead(nk, "r_" + link.value.id) : null;
   if (!target || roomIdle(target.value, now)) {
     throw socError("No room with that code. Check it with your friend.", 5);
   }
@@ -281,7 +300,10 @@ function rpcRoomJoin(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
         (room.members || []).some(function (m: any) { return isBlocked(nk, me, m.user); })) {
       throw socError("You can't join this room.", 7);   // never says who blocked whom (AC4)
     }
-    if ((room.members || []).length >= ROOM_MAX) {
+    if (invite === "" && !roomLetsIn(nk, room, me)) {
+      throw socError("The host invites people to this room.", 7);
+    }
+    if ((room.members || []).length >= roomMax(room, now)) {
       throw socError("This room is full.", 9);
     }
   };
@@ -292,6 +314,9 @@ function rpcRoomJoin(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
     r.members.push({ user: me, team: roomFreeTeam(r), seen: now, joined: now });
   });
   roomWrite(nk, "mine", { id: room.id }, me);
+  if (invite !== "") {
+    roomInviteDone(nk, me, invite, now);
+  }
   return roomView(ctx, nk, room, me, now);
 }
 
@@ -301,6 +326,10 @@ function rpcRoomGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   const room = roomMine(nk, me, now);
   if (!room) {
     return JSON.stringify({ room: null });
+  }
+  const mine = (room.members || []).filter(function (m: any) { return m.user === me; })[0];
+  if ((room.members || []).length > ROOM_MAX && now - Number(mine.seen || 0) < ROOM_SEEN_MS && now - Number(room.split_at || 0) < ROOM_SPLIT_MS) {
+    return roomView(ctx, nk, room, me, now);   // a big room is only read most of the time
   }
   const next = roomEdit(nk, room.id, function (r) {
     for (const m of r.members || []) {
@@ -330,6 +359,12 @@ function roomOwned(nk: nkruntime.Nakama, me: string, now: number): { [key: strin
   return room;
 }
 
+// The host, or one of the helpers.
+function roomLed(nk: nkruntime.Nakama, me: string, now: number): { [key: string]: any } {
+  const room = roomMine(nk, me, now);
+  return room && roomIsHelper(room, me) ? room : roomOwned(nk, me, now);
+}
+
 function rpcRoomSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);
   const p = parseJson(payload || "{}");
@@ -338,19 +373,24 @@ function rpcRoomSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   if (!room) {
     throw socError("You're not in a room.", 5);
   }
-  if (p.bots !== undefined && room.owner !== me) {
+  const leads = room.owner === me || roomIsHelper(room, me);
+  if (p.bots !== undefined && !leads) {
     throw socError("Only the room owner can switch bots on or off.", 7);
   }
-  if (p.mode !== undefined && room.owner !== me) {
+  if ((p.level !== undefined || p.team_size !== undefined || p.rules !== undefined) && !leads) {
+    throw socError("Only the host can change the rules.", 7);
+  }
+  if (p.mode !== undefined && !leads) {
     throw socError("Only the room owner can change the mode.", 7);
   }
-  if (p.mode !== undefined && !ROOM_MODES[String(p.mode)]) {
+  if (p.mode !== undefined && !ROOM_MODES[String(p.mode)] && !ROOM_KV_MODES[String(p.mode)]) {
     throw socError("Pick LAST CALL, TERRITORY ZERO or LAST TRAIN.", 3);
   }
+  const kv = roomKvAsked(room, p, now);
   let team = -1;
   if (p.team !== undefined) {
     team = Math.floor(Number(p.team));
-    const teams = roomShape(p.mode !== undefined ? { mode: p.mode } : room).teams;
+    const teams = roomShape({ mode: p.mode !== undefined ? p.mode : room.mode, team_size: kv.team_size || room.team_size }).teams;
     if (!(team >= 0 && team < teams)) {
       throw socError("Pick a team from 1 to " + String(teams) + ".", 3);
     }
@@ -360,13 +400,30 @@ function rpcRoomSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
       r.bots = p.bots === true;
     }
     if (p.mode !== undefined && String(p.mode) !== String(r.mode || "last_call")) {
+      const before = r.mode;
       r.mode = String(p.mode);
-      // Everyone gets a seat in the new shape, in join order (the owner's own team pick below still applies).
-      const old = (r.members || []).slice();
-      r.members = [];
-      for (const m of old) {
-        m.team = roomFreeTeam(r);
-        r.members.push(m);
+      if ((r.members || []).length > roomMax(r, now)) {
+        r.mode = before;
+        throw socError("Too many people here for that mode.", 9);
+      }
+      r.team_size = 0;
+      roomSeatAll(r);   // in join order (the owner's own team pick below still applies)
+    }
+    if (kv.level !== undefined) {
+      r.level = kv.level;
+    }
+    if (kv.team_size !== undefined && kv.team_size !== roomShape(r).size) {
+      r.team_size = kv.team_size;
+      roomSeatAll(r);
+    }
+    if (kv.rules !== undefined) {
+      const rules = r.rules || {};
+      for (const k in kv.rules) {
+        rules[k] = kv.rules[k];
+      }
+      r.rules = rules;
+      if (kv.rules.bots !== undefined) {
+        r.bots = kv.rules.bots !== "off";
       }
     }
     if (team >= 0) {
@@ -385,14 +442,15 @@ function rpcRoomSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
 function rpcRoomKick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);
   const now = Date.now();
-  const room = roomOwned(nk, me, now);
+  const room = roomLed(nk, me, now);
   const who = String(parseJson(payload || "{}").user_id || "");
-  if (who === "" || who === me || !roomHas(room, who)) {
+  if (who === "" || who === me || who === room.owner || !roomHas(room, who)) {
     throw socError("That player isn't in your room.", 5);
   }
   const next = roomEdit(nk, room.id, function (r) {
     r.members = (r.members || []).filter(function (m: any) { return m.user !== who; });
     r.kicked = (r.kicked || []).concat([who]).slice(-50);
+    r.helpers = (r.helpers || []).filter(function (u: string) { return u !== who; });
     if (r.assigned) { delete r.assigned[who]; }
   });
   roomForgetMine(nk, who, room.id);
@@ -442,6 +500,7 @@ function rpcRoomStart(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
         mode: String(r.mode || "last_call") };
     }
     r.started = Number(r.started || 0) + 1;
+    roomKeyBegins(r, now);
   });
   roomWrite(nk, "m_" + String(s.token), { room: room.id, at: now });   // AC3: match_result knows it was a room match
   logger.info("room match started: %s players, bots %s", String(here.length), String(room.bots !== false));
@@ -466,6 +525,7 @@ function roomPickServer(nk: nkruntime.Nakama, size: number, room: { [key: string
     s.caseId = "";
     s.room = true;
     s.bots = room.bots !== false;
+    s.kv = roomIsKv(room) ? { level: Number(room.level || 1), team_size: roomShape(room).size, rules: roomRulesOf(room) } : undefined;
     if (writeServerIf(nk, s, s._v || "*")) {
       return s;
     }

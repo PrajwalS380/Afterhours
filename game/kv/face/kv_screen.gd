@@ -16,6 +16,7 @@ signal fire_let_go
 signal aim_pressed
 signal load_pressed
 signal mode_pressed
+signal map_pressed                      ## the small map: open the large one
 signal changes(dt: float)                ## while it's being arranged, each picture
 signal arranged                         ## the buttons are where they shall be: go on
 signal leaves                            ## out of this night
@@ -55,6 +56,7 @@ var own_eyes := false
 var runs_on := false                     ## keeps running without a thumb
 var chosen := ""                         ## arranging: the sign whose size and shine the leaf in the middle shows
 var wheel := KvWheel.new()
+var chart := KvChart.new()              ## the small map; whoever owns the night fills its `facts`
 var _leaf := -1                          ## the finger on that leaf
 var _fire := -1
 var _jump := -1
@@ -82,6 +84,12 @@ var _shake := 0.0
 var _told := []                          ## signs of the body waiting to be seen: "cold", "wet"
 var _told_s := 0.0
 var _clock_s := 4.0                      ## the clock is seen for a while, then rests
+
+
+func _init() -> void:                    # its child from the first moment: gone with it, also when it was never shown
+	chart.torn = true
+	chart.visible = false
+	add_child(chart)
 
 
 func _ready() -> void:
@@ -129,6 +137,8 @@ func finger_down(i: int, p: Vector2) -> void:
 		_aim_was = gun.aim
 		if not (_aim_was and str(KvPrefs.v("ads")) == "hold"):
 			aim_pressed.emit()
+	elif chart.visible and _on("map", p):
+		map_pressed.emit()
 	elif gun.get("modes", false) and _on("mode", p):
 		mode_pressed.emit()
 	elif not gun.is_empty() and _on("load", p):
@@ -347,6 +357,7 @@ static func level_clock(n: int) -> String:
 func _process(delta: float) -> void:
 	if arranging:
 		changes.emit(delta)
+	_place_chart()
 	_aim_s += delta
 	_mark = maxf(_mark - delta / 0.28, 0.0)
 	_fps_s -= delta
@@ -367,6 +378,22 @@ func _process(delta: float) -> void:
 			_told_s = 0.0
 			_told.pop_front()
 	queue_redraw()
+
+
+## The small map lies where its sign was put, as big and as clear as you like it.
+func _place_chart() -> void:
+	chart.visible = enabled and places.there("map") and chart.facts.has("at")
+	if not chart.visible:
+		return
+	var r := rad("map")
+	chart.position = spot("map") - Vector2(r, r)
+	chart.size = Vector2(r, r) * 2.0
+	chart.modulate.a = places.clear("map") * _shine()
+	chart.px = r / float(KvPrefs.v("map_far"))
+	chart.small = clampf(places.big("map"), 0.7, 1.4)
+	chart.mid = Vector2(chart.facts.at.x, chart.facts.at.z)
+	chart.turn = PI - float(chart.facts.yaw) if KvPrefs.v("map_turns") else float(KvChart.LANDS[chart.land].turn)
+	chart.hears = bool(KvPrefs.v("map_heard"))
 
 
 func big_at() -> Vector2:

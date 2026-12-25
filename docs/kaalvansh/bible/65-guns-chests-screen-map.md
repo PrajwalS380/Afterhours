@@ -271,6 +271,9 @@ One long map comes out of it: after 720 levels you can pull it small and see you
 ### The small map
 A torn piece of the same picture, 60 m round you, turned with you or north above. Its shape is a torn edge, not a circle or square. Size, place, how much it shines through, and how far it sees are yours. Steps and shots on it are off, and can be switched on by those who can't hear well.
 
+### Built on 25 December (S-22, D-1889 to D-1891)
+The lane and the port quarter; small map, large map, two fingers, your mark, shelters' lamps, sounds, storm clouds, the island's name. Settings: turns with you, range, sounds. Still open: roofs and cellars as corners to turn over, the world map, friends in colours online, the ship that moves, and islands that join (S-26).
+
 ### How it's made
 - The tool stands above the world without roofs of clouds, with soft daylight, and takes tiles of 64 × 64 m at 8 points for each metre. Colours for night are laid on it on the phone.
 - One island of 250 × 200 m: at most 1.2 MB. The lane alone: 0.3 MB. Later ones come with their land.
