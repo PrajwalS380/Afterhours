@@ -146,6 +146,64 @@ for x, z, a, b, h in [(-13.4, 171.0, 1.1, 1.5, 0.62), (-12.9, 181.5, 1.4, 1.1, 0
 for z in (156.3, 159.3, 162.3, 165.0, 183.3, 186.3, 189.3, 192.0):
     quay.append(["net post", 2.42, 2.54, 0, 2.5, z - 0.06, z + 0.06])
 
-json.dump({"cranes": cranes, "quay": quay, "furniture": furniture, "about": "Made by tools/kv/quarter/plan.py. Change it there.", "far": [107, 229], "streets": streets, "plots": plots, "box": BOX, "boxes": boxes, "corners": corners,
+# --- the box yard (K-38): a ladder at one end of every stack, [x of the steel, z, side, up to how many boxes], and what lies about there
+tall = {(b[0], b[1]): 1 for b in boxes}
+tall.update({(b[0], b[1]): 2 for b in boxes if b[2] == 1})
+climbs = []
+for k, ((x, z), n) in enumerate(sorted(tall.items())):
+    west = (k * 7 + 3) % 5 < 2 if x > 30 else False
+    climbs.append([x if west else round(x + BOX[0], 2), round(z + BOX[2] / 2, 2), "-x" if west else "+x", n])
+yard = []                                               # [name, x0, x1, from and to above the ground, z0, z1]
+for k, (x, z) in enumerate(sorted(tall)):
+    long = (k * 5) % 7                                  # against the long side, out of the way between the rows
+    if long == 1:
+        yard.append(["pallets", x + 0.7, x + 1.9, 0, 0.72, z + BOX[2], z + BOX[2] + 0.55])
+    elif long == 4:
+        yard.append(["drums", x + 3.9, x + 5.1, 0, 0.88, z - 0.6, z - 0.01])
+    elif long == 6:
+        yard.append(["tyres", x + 2.4, x + 3.0, 0, 0.62, z + BOX[2], z + BOX[2] + 0.6])
+for x, z in [(25.6, 110.5), (25.6, 126.5), (25.6, 142.5), (100.3, 112.0), (100.3, 136.0)]:
+    yard.append(["concrete", x - 0.3, x + 0.3, 0, 0.82, z - 1.0, z + 1.0])
+
+# --- what stands in the halls (K-38), as in the workshops: [x0, x1, from and to above the floor, z0, z1, name]
+halls = {"fish_hall": [], "ferry_hall": [], "N3s": []}
+
+
+def clear(id, x0, x1, z0, z1, by=0.42, me=None):
+    """Computer players go straight from door to door through a hall: nothing may stand on those lines, nor where a coat hangs."""
+    p = next(q for q in plots if q["id"] == id)
+    at = {"-x": lambda d: (p["x0"] + 0.7, p["z0"] + d), "+x": lambda d: (p["x1"] - 0.7, p["z0"] + d), "-z": lambda d: (p["x0"] + d, p["z0"] + 0.7), "+z": lambda d: (p["x0"] + d, p["z1"] - 0.7)}
+    ends = [at[side](d) for side, d in p["doors"]]
+    hit = lambda x, z, by: x0 - by < x < x1 + by and z0 - by < z < z1 + by
+    for i, a in enumerate(ends):
+        for b in ends[:i]:
+            if any(hit(a[0] + (b[0] - a[0]) * k / 200, a[1] + (b[1] - a[1]) * k / 200, by) for k in range(201)):
+                return False
+    posts = [(x, p["z0"] + 0.4 + (p["z1"] - p["z0"] - 0.8) * k / 5) for x in (p["x0"] + 0.4, (p["x0"] + p["x1"]) / 2, p["x1"] - 0.4) for k in range(6)] if p["kind"] == "open_hall" else []
+    others = [((q[0] + q[1]) / 2, (q[4] + q[5]) / 2) for q in halls[id] if q is not me]
+    return not any(hit(c[1], c[2], 0.5) for c in coats) and not any(hit(x, z, 0.25) for x, z in posts) and not any(hit(x, z, 0.8) for x, z in others)
+
+
+for x in (6.6, 10.6, 18.2, 22.2):
+    for z in (36.2, 38.6, 41.0, 43.4, 49.2, 51.6, 54.0, 56.4, 64.4, 66.8, 69.2, 71.6):
+        if (int(x) + int(z * 5)) % 4 and clear("fish_hall", x - 1.5, x + 1.5, z - 0.5, z + 0.5):
+            halls["fish_hall"].append([round(x - 1.5, 2), round(x + 1.5, 2), 0, 0.88, z - 0.5, z + 0.5, "fish table"])
+for z in (37, 43, 50, 54, 66, 70, 72):
+    for x in (4.3, 24.6):
+        if clear("fish_hall", x - 0.5, x + 0.5, z - 0.75, z + 0.75) and sum(q[6] == "ice chest" for q in halls["fish_hall"]) < 7:
+            halls["fish_hall"].append([x - 0.5, x + 0.5, 0, 0.78, z - 0.75, z + 0.75, "ice chest"])
+halls["fish_hall"] += [[13.9, 15.1, 0, 0.62, 57.3, 58.5, "scale"], [16.4, 17.4, 0, 1.0, 72.2, 73.2, "baskets"], [12.0, 13.0, 0, 1.0, 35.0, 36.0, "baskets"]] 
+halls["ferry_hall"] += [[13.2, 17.0, 0, 1.08, 128.2, 128.9, "tea counter"], [13.2, 13.9, 0, 1.08, 128.9, 132.4, "tea counter"], [16.4, 17.7, 0, 1.9, 130.2, 133.6, "tea shelf"],
+                        [2.3, 2.9, 0, 0.46, 122.4, 125.4, "long bench"], [2.3, 2.9, 0, 0.46, 127.0, 130.0, "long bench"], [2.3, 2.9, 0, 0.46, 103.4, 106.4, "long bench"],
+                        [5.2, 8.2, 0, 0.86, 128.6, 129.8, "back to back"], [5.2, 8.2, 0, 0.86, 104.0, 105.2, "back to back"], [9.8, 12.4, 0, 0.86, 104.0, 105.2, "back to back"],
+                        [2.3, 7.4, 0, 2.5, 100.3, 101.6, "tickets"], [15.6, 16.8, 0, 0.75, 104.2, 106.6, "trolley"]]
+halls["N3s"] += [[4.2, 8.2, 0, 0.9, 177.6, 178.6, "net bench"], [10.6, 15.4, 0, 1.15, 169.6, 170.9, "boat"], [15.6, 16.6, 0, 1.9, 171.4, 173.6, "net shelf"], [6.2, 7.4, 0, 0.7, 169.6, 170.8, "net pile"]]
+for id in halls:
+    for q in halls[id]:
+        if q[6] in ("scale", "baskets") and not clear(id, q[0], q[1], q[4], q[5], me=q):
+            print("in the way:", id, q)
+furniture.update(halls)
+
+json.dump({"climbs": climbs, "yard": yard, "cranes": cranes, "quay": quay, "furniture": furniture, "about": "Made by tools/kv/quarter/plan.py. Change it there.", "far": [107, 229], "streets": streets, "plots": plots, "box": BOX, "boxes": boxes, "corners": corners,
            "ship": ship, "openings": [[0.6, 3.4], [33.9, 36.1], [83.9, 86.1], [101.2, 103.4]], "coats": coats, "lamps": lamps, "wakes": wakes}, open(OUT, "w"), indent=1)
 print(len(streets), "ways", len(plots), "plots", len(boxes), "boxes", len(wakes), "places to wake,", sum(1 for p in plots if "shelter" in p) + len(corners) + 1, "shelters")
