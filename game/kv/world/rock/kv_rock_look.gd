@@ -310,20 +310,26 @@ func dress_body(body: Node3D, slab: Node3D) -> void:
 	plate.set_instance_shader_parameter("wet", 0.9)
 	setts(plate)
 	_falls.name = "falls"
-	_falls.mesh = KvRockShape.sheet()
-	body.add_child(_falls)
-	# grit and small stones, thicker along the wall than where one walks
+	body.add_child(_falls)                   # its sheets were cut for the round ledge: those for the tooth come with K-42's looks
+	# grit and small stones on the three ways, thicker at their sides than where one walks
 	var r := RandomNumberGenerator.new()
 	r.seed = 7
+	var walks := []
+	for n: String in KvRockWay.all():
+		var way: Array = KvRockWay.all()[n]
+		for i in range(1, way.size()):
+			if way[i].kind == "walk" and not way[i].wreck and way[i].breaks > 900.0:
+				walks.append([way[i - 1].at if way[i - 1].kind == "walk" else way[i].at, way[i].at, way[i].half])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _pebble(Color(0.20, 0.195, 0.18, 0.9))
 	mm.instance_count = PEBBLES
 	for i in PEBBLES:
-		var b := r.randf_range(0.0, KvRockPlan.END)
-		var side := 1.0 - pow(r.randf(), 2.2) * 1.9
-		var p := KvRockShape._at(b, KvRockShape.far(b) - side * KvRockShape.wide(b) * 0.97, KvRockShape.high(b))
-		mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(r.randf(), r.randf(), r.randf()) * TAU).scaled(Vector3.ONE * (0.03 + 0.09 * pow(r.randf(), 3.0) * clampf(side + 0.4, 0.2, 1.0))), p))
+		var w: Array = walks[r.randi() % walks.size()]
+		var side := (1.0 - pow(r.randf(), 2.2)) * (1.0 if r.randf() < 0.5 else -1.0)
+		var along: Vector3 = w[1] - w[0]
+		var p: Vector3 = (w[0] as Vector3).lerp(w[1], r.randf()) + along.cross(Vector3.UP).normalized() * side * w[2] * 0.95
+		mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(r.randf(), r.randf(), r.randf()) * TAU).scaled(Vector3.ONE * (0.03 + 0.09 * pow(r.randf(), 3.0) * clampf(absf(side) + 0.2, 0.2, 1.0))), p))
 	var grit := MultiMeshInstance3D.new()
 	grit.name = "grit"
 	grit.multimesh = mm

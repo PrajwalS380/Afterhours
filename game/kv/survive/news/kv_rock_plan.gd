@@ -70,8 +70,7 @@ static func ledge(a: float) -> Vector3:
 
 ## Height over the foot of the ledge at a point, or -INF beside the rock.
 static func height(x: float, z: float) -> float:
-	var d := Vector2(x, z) - AT
-	return shape(d.length(), fposmod(d.angle(), TAU))
+	return TOP if Vector2(x, z).distance_to(AT) < FLAT else 0.0      # which of its floors, only KvTooth.floor_at() knows
 
 
 static func shape(r: float, a: float) -> float:
@@ -115,19 +114,9 @@ static func _pass(r: float, was_r: float, was_h: float, rr: float, hh: float, wi
 	return Vector2(-999, 0)
 
 
-## The way up for whoever walks it: from the quay over the slab, round and round, to the top. (x, −z) each.
+## From the quay to its foot, (x, −z) each. From there on it's KvRockWay's.
 static func way() -> PackedVector2Array:
-	var out := PackedVector2Array([Vector2(HINGE + 2.0, -AT.y), Vector2(HINGE - 7.0, -AT.y), Vector2(HINGE - 14.0, -AT.y)])
-	var a := 0.0
-	while a < END - 0.2:
-		var p := ledge(a)
-		out.append(Vector2(p.x, -p.z))
-		a += clampf(3.2 / lerpf(FAR0, FAR1, a / END), 0.12, 0.5)
-	for b: float in [0.0, 0.3]:                  # all the way round to where the ledge is as high as the top, and only then in
-		var on := Vector2.from_angle(END + b) * FAR1
-		out.append(Vector2(AT.x + on.x, -(AT.y + on.y)))
-	out.append(Vector2(AT.x - 3.0, -(AT.y - 1.6)))
-	return out
+	return PackedVector2Array([Vector2(HINGE + 2.0, -AT.y), Vector2(HINGE - 7.0, -AT.y), Vector2(HINGE - 14.5, -AT.y)])
 
 
 static func on_it(x: float, z: float) -> bool:

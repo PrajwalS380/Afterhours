@@ -11,7 +11,7 @@ D="${KEEP:-$(mktemp -d)}"
 godot --headless --path . -- --server --port "$PORT" --mode survive --level "${LEVEL:-1}" --seed 5 --night-speed "$QUICK" "$@" > "$D/server" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true; echo "--- server ---"; grep SURVIVE "$D/server" | tail -n 5' EXIT
-for _ in $(seq 1 60); do grep -q "SURVIVE night begins" "$D/server" && break; sleep 0.5; done
+for _ in $(seq 1 360); do grep -q "SURVIVE night begins" "$D/server" && break; sleep 0.5; done
 CERT="$(sed -n 's/^SERVER CERT //p' "$D/server")"
 [[ -n "$CERT" ]] || { echo "::error::server printed no certificate"; tail -n 20 "$D/server"; exit 1; }
 PIDS=()

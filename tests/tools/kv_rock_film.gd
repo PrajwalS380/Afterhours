@@ -38,7 +38,8 @@ func _ready() -> void:
 	_n.walker.rest = false
 	_n._wear("oilskin")
 	_n._others_go(false)
-	_n.stopped.new_night(0, 0)
+	if not "--crew" in OS.get_cmdline_user_args():      # the wreck's, and those of the lane
+		_n.stopped.new_night(0, 0)
 	_n.walker.eye.first_person = true
 	var r := _n.rules
 	_start = r.long * KvSurvive.STILL + KvSurvive.STILL_S
@@ -48,6 +49,8 @@ func _ready() -> void:
 		_n._process(0.5)
 	r.t = _start - 0.2 + _from
 	_way = KvRockPlan.way()
+	for step: Dictionary in KvRockWay.all()[str(a.get("way", "chimney"))]:      # its climbs need real hands: look at pictures there
+		_way.append(Vector2(KvRockPlan.AT.x + step.at.x, -KvRockPlan.AT.y - step.at.z))
 	if "--plain" in OS.get_cmdline_user_args():
 		_n.rock.get_node("RockLook").queue_free()
 	if a.has("shots"):
@@ -110,6 +113,7 @@ func _process(dt: float) -> void:
 func _pictures(text: String, out: String) -> void:
 	_shots = Array(text.split(";", false))
 	RenderingServer.render_loop_enabled = false
+	print("ROCK at ", _n.rock.body.position, " floor ", _n.rock.floor_)
 	for shot: String in _shots:
 		var q := shot.split(",")
 		_n.rules.t = _start + float(q[0]) - 1.4

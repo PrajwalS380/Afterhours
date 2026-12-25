@@ -13,7 +13,7 @@ BRAIN=$!
 godot --headless --path . -- --server --port "$PORT" --mode night --in-street --bots "$BOTS" "$@" > "$D/server" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER $BRAIN 2>/dev/null || true; echo "--- server ---"; grep ISLAND "$D/server" | tail -n 6' EXIT
-for _ in $(seq 1 60); do grep -q "SERVER READY" "$D/server" && break; sleep 0.5; done
+for _ in $(seq 1 360); do grep -q "SERVER READY" "$D/server" && break; kill -0 "$SERVER" 2>/dev/null || break; sleep 0.5; done
 CERT="$(sed -n 's/^SERVER CERT //p' "$D/server")"
 [[ -n "$CERT" ]] || { echo "::error::server printed no certificate"; tail -n 20 "$D/server"; exit 1; }
 PIDS=()

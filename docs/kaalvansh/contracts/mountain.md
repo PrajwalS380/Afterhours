@@ -19,7 +19,7 @@ It replaces the shape and the one spiral way of `rock.md`. The clock of `rock.md
 - The longest way takes a runner 60 to 75 s, the shortest climb 35 to 45 s. All three can be done before the doors close.
 - From each way one sees at least one of the others for half of the time: people must be able to shoot, warn and wave.
 - No place where one can stand and be hit by nobody.
-- Scanned rock (CC0, listed in `assets/LICENSES.md`) is allowed and wanted. No names or marks on the wreck that belong to anybody.
+- Our own rock; scans only if the owner allows them (D-1857). No names or marks on the wreck that belong to anybody.
 - At most 60 more draws on Middle, 90,000 triangles, 12 MB. Shaders are made before the night begins (D-1831).
 
 ## Done when
