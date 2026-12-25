@@ -61,7 +61,22 @@ func _ready() -> void:
 			m.look.material_override = flat
 			m.look.set_surface_override_material(0, null)
 		var i := 0
-		for v in _arg("--views", "20,12,1;200,12,1").split(";"):
+		var views: Array = Array(_arg("--views", "20,12,1;200,12,1").split(";"))
+		for look in _arg("--looks", "").split(",", false):          # every view once in each look: <gun>_<look>.png
+			views.append_array(views.slice(0, _arg("--views", "").count(";") + 1).map(func(v: String) -> String: return v + "|" + look))
+		if _arg("--looks", "") != "":
+			views = views.filter(func(v: String) -> bool: return "|" in v)
+		for w: String in views:
+			var v := w.get_slice("|", 0)
+			var look := w.get_slice("|", 1) if "|" in w else ""
+			if look != "":
+				KvGunLook.put_on(m, look.get_slice(":", 0))
+				for c in m.get_children():
+					if c is KvMachine:
+						c.free()
+				if KvGunLook.TRADES.has(look):
+					m.add_child(KvMachine.make(look, _arg("--level", "near")))
+				m.look.set_instance_shader_parameter("deed", float(look.get_slice(":", 1)) if ":" in look else 0.0)
 			var q := v.split_floats(",")
 			var mid := m.position + (box.get_center() if q.size() < 6 else Vector3(q[3], q[4], q[5]))
 			var from := Vector3(cos(deg_to_rad(q[0])) * cos(deg_to_rad(q[1])), sin(deg_to_rad(q[1])), sin(deg_to_rad(q[0])) * cos(deg_to_rad(q[1])))
@@ -74,7 +89,7 @@ func _ready() -> void:
 			for k in 90 if _arg("--shots", "") != "" else 2:
 				await get_tree().process_frame
 			RenderingServer.force_draw()
-			get_viewport().get_texture().get_image().save_png("%s/%s_%d%s.png" % [_out, n, i, _arg("--tag", "")])
+			get_viewport().get_texture().get_image().save_png("%s/%s_%d%s.png" % [_out, n, i, _arg("--tag", "")] if look == "" else "%s/%s_%s_%d.png" % [_out, n, look.replace(":", "-"), (i % (_arg("--views", "").count(";") + 1))])
 			i += 1
 			done += 1
 		m.free()

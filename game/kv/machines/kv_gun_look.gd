@@ -1,0 +1,152 @@
+class_name KvGunLook
+extends RefCounted
+## The looks for Bronze and Silver Chests (K-49, chapter 65; the sculpted ones are chapter 67): numbers for a formula, never a picture, and never anything a rule could ask for.
+##   KvGunLook.dress(gun, "night_bus")                  # any KvGunShape; "" = its normal look
+##   KvGunLook.deed(gun, 0.4)                           # the turning ones: how much was done tonight, 0 … 1
+##   KvGunLook.of("kestrel")                            # what this gun can wear, by grade
+## a, b, c: colours. on: how much on steel, on wood, on rubber. For what each number does see kv_gun_looks.gdshaderinc.
+
+const PAINTED := {
+	"night_bus": {"pattern": 1, "a": "1f4468", "b": "d8c79c", "c": "a8322a"},
+	"mango_crate": {"pattern": 2, "a": "c58a3c", "b": "8e2f1a", "c": "4a2c14"},
+	"ferry": {"pattern": 3, "a": "d9d4c4", "b": "1c6a68", "c": "c4552a"},
+	"kite": {"pattern": 4, "a": "b23a2a", "b": "e0a63a", "c": "f0e6d0"},
+	"washing_line": {"pattern": 5, "a": "2c4a5c", "b": "93b4ac", "c": "d9d2ba"},
+	"catch": {"pattern": 6, "a": "8fa2a4", "b": "243f4c", "c": "d8d2c0"},
+	"lorry": {"pattern": 7, "a": "1c5a43", "b": "e2a93a", "c": "c33b2a"},
+	"monsoon": {"pattern": 8, "a": "6d8088", "b": "22343f", "c": "b9c8c9"},
+	"tin_roof": {"pattern": 9, "a": "3f7f86", "b": "8a4526", "c": "5a2c18"},
+	"chilli": {"pattern": 11, "a": "84281c", "b": "241210", "c": "2a1210"},
+	"chart": {"pattern": 17, "a": "cdbf98", "b": "7a9c98", "c": "3c5f6a"},
+	"dusk": {"pattern": 20, "a": "3b2c4a", "b": "d07a4e", "c": "e6c27a"},
+}
+## tint: how much of colour a the steel and the wood take on. b: the cut, c: what is laid into it.
+const CARVED := {
+	"brass_waves": {"pattern": 10, "a": "23303a", "b": "0d1216", "c": "c89a4a", "tint": 0.55},
+	"tiger_grain": {"pattern": 11, "a": "8a4f20", "b": "1c0f08", "c": "1c0f08", "tint": 0.60},
+	"net": {"pattern": 12, "a": "3c4a44", "b": "12100c", "c": "b98a52", "tint": 0.45},
+	"rope": {"pattern": 13, "a": "7a6040", "b": "1e1610", "c": "1e1610", "tint": 0.45},
+	"fern": {"pattern": 14, "a": "2c3a2a", "b": "0f1610", "c": "b0a060", "tint": 0.50},
+	"cracked_ice": {"pattern": 15, "a": "5a6f7a", "b": "141c22", "c": "d5dde0", "tint": 0.60},
+	"compass_rose": {"pattern": 16, "a": "2a2420", "b": "0c0a08", "c": "cfa65a", "tint": 0.55},
+	"tide_lines": {"pattern": 17, "a": "4a3a30", "b": "15100c", "c": "b9783e", "tint": 0.50, "scale": 0.8},
+}
+## Somebody's trade: each belongs to one gun and brings small things of its own (tools/kv/machines/tales.py).
+## moves: part of it, what drives it, how many turns or how far. says: its own sound of loading (KvGunTale.sound).
+const TRADES := {
+	"clockmaker": {"gun": "kestrel", "pattern": 21, "a": "2b3440", "b": "141a22", "c": "b98f48", "tint": 0.70, "deep": 0.0002,
+		"moves": {"wheel_1": ["wound", 0.6], "wheel_2": ["wound", -1.2], "wheel_3": ["wound", -1.2], "wheel_4": ["wound", 2.9], "crown": ["wound", 1.5], "hand_1": ["age", 0.0014], "hand_2": ["age", 0.0167]},
+		"says": {"open": "tick:9,3100,0.045", "shut": "tick:3,2300,0.05 ring:2100,9"}},
+	"ferryman": {"gun": "revolver", "pattern": 10, "a": "35444a", "b": "10161a", "c": "a9b4b6", "tint": 0.55, "says": {"open": "ring:1850,3.4", "shut": "ring:1850,4.2 drop:240"}},
+	"lightkeeper": {"gun": "rifle", "as": 1, "pattern": 3, "scale": 1.9, "a": "cfc8b6", "b": "96352a", "c": "96352a", "rough": 0.55,
+		"moves": {"shutter": ["part bolt", 0.6667]}, "says": {"open": "rub:1500,0.016", "shut": "drop:520 ring:1250,8"}},
+	"tailor": {"gun": "shikra", "as": 1, "pattern": 18, "a": "3c4a5e", "b": "26303f", "c": "c9b27c", "rough": 0.85,
+		"moves": {"spool": ["left", 6.0], "thread": ["left", 6.0]}, "says": {"open": "rub:2600,0.012", "shut": "tick:2,1500,0.07"}},
+	"fisher": {"gun": "bagula", "pattern": 12, "a": "33443f", "b": "0f1412", "c": "9c8358", "tint": 0.60, "says": {"open": "drop:310 tick:3,900,0.06", "shut": "drop:260"}},
+	"lorry_driver": {"gun": "shotgun", "as": 1, "pattern": 7, "a": "174a5a", "b": "d99a38", "c": "b5382a", "rough": 0.42, "says": {"open": "tick:6,2600,0.03 ring:1450,6", "shut": "tick:4,2400,0.03"}},
+	"tea_seller": {"gun": "breaker", "pattern": 6, "a": "7c4a30", "b": "2c1610", "c": "c98a5c", "tint": 0.80, "deep": 0.0004,
+		"moves": {"lid": ["part pump", 1.0]}, "says": {"open": "ring:2650,7 ring:3010,7,0.07", "shut": "ring:2820,6"}},
+	"tram_driver": {"gun": "winch", "as": 1, "pattern": 1, "a": "2f5a3e", "b": "d2c08c", "c": "8f3426", "rough": 0.42,
+		"moves": {"wheel_1": ["left", 0.999], "clapper": ["kick", 1.0]}, "says": {"open": "ring:1120,2.6", "shut": "ring:1120,3.0 ring:1120,3.0,0.18"}},
+	"bird_watcher": {"gun": "longshot", "pattern": 14, "a": "4a5a48", "b": "161c14", "c": "a8b08a", "tint": 0.50, "says": {"open": "rub:3400,0.010", "shut": "drop:420"}},
+	"map_maker": {"gun": "longeye", "as": 1, "pattern": 17, "scale": 1.15, "a": "b9a883", "b": "8a7450", "c": "57452e", "rough": 0.75, "north": "needle", "says": {"open": "rub:2100,0.014", "shut": "tick:2,2900,0.05"}},
+	"radio_mender": {"gun": "khatmal", "as": 1, "pattern": 22, "a": "31403a", "b": "b08a4a", "c": "c9bd98", "rough": 0.5,
+		"moves": {"needle": ["kick", 0.9]}, "says": {"open": "rub:4200,0.008 ring:3150,14", "shut": "tick:1,1300,0.1 ring:3150,18"}},
+	"projectionist": {"gun": "vesper", "as": 1, "pattern": 19, "a": "3a3430", "b": "b7a478", "c": "14110f", "rough": 0.45,
+		"moves": {"reel_1": ["shots", 0.09], "reel_2": ["shots", 0.12]}, "says": {"open": "tick:14,2700,0.024", "shut": "tick:2,1800,0.05"}},
+}
+## Changes with what you do in this night. `by` is for whoever counts it.
+const TURNING := {
+	"salt_tide": {"turns": 1, "a": "4c5a5c", "tint": 0.50, "by": "falls"},
+	"moss_garden": {"turns": 2, "a": "4a3f2e", "tint": 0.45, "by": "minutes"},
+	"gold_seams": {"turns": 3, "a": "16191f", "tint": 0.85, "by": "wounds bound"},
+	"cinder": {"turns": 4, "a": "1a1614", "tint": 0.60, "by": "shots"},
+}
+const SIGHTS := 0.014                                    ## m under the line of sight nothing is painted
+const DEEP := 0.0006                                     ## m
+
+static var _made := {}
+static var _rest := {}
+
+
+static func table(id: String) -> Dictionary:
+	for t: Dictionary in [PAINTED, CARVED, TRADES, TURNING]:
+		if t.has(id):
+			return t[id]
+	return {}
+
+
+## 0 plain, 1 painted, 2 carved, 3 a trade, 4 turning.
+static func grade(id: String) -> int:
+	return 1 if PAINTED.has(id) else 2 if CARVED.has(id) else 3 if TRADES.has(id) else 4 if TURNING.has(id) else 0
+
+
+static func of(kind: String) -> Dictionary:
+	return {1: PAINTED.keys(), 2: CARVED.keys(), 3: TRADES.keys().filter(func(s: String) -> bool: return TRADES[s].gun == kind), 4: TURNING.keys()}
+
+
+static func dress(gun: KvGunShape, id: String) -> void:
+	if gun.tale:
+		gun.tale.queue_free()
+		gun.tale = null
+	put_on(gun.shape, id)
+	if TRADES.has(id):
+		gun.tale = KvGunTale.give(gun, id, TRADES[id])
+
+
+static func deed(gun: KvGunShape, much: float) -> void:
+	gun.shape.look.set_instance_shader_parameter("deed", clampf(much, 0.0, 1.0))
+
+
+static func put_on(m: KvMachine, id: String) -> void:
+	m.wears = material(id) if id != "" else null
+	m.set_level(m.level_now)
+	if id == "":
+		return
+	var mouth := KvMachine._v(m.told.marks.muzzle[0].at).z
+	m.look.set_instance_shader_parameter("reach", Vector3(mouth + float(m.told.long), mouth, KvMachine._v(m.told.marks.sight_back[0].at).y - SIGHTS))
+	m.look.set_instance_shader_parameter("deed", 0.0)
+
+
+## One for all guns that wear it.
+static func material(id: String) -> ShaderMaterial:
+	if _made.has(id):
+		return _made[id]
+	var t := table(id)
+	var g := grade(id)
+	var m := KvMachine.steel().duplicate() as ShaderMaterial
+	m.shader = KvShaders.with(m.shader, "#define KV_LOOK")
+	m.set_shader_parameter("grain_tex", KvMachine.steel().get_shader_parameter("grain_tex"))
+	KvFog.join(m)
+	m.set_shader_parameter("look_grade", int(t.get("as", 2 if t.has("tint") else 1)) if g == 3 else g)
+	m.set_shader_parameter("look_pattern", int(t.get("pattern", 0)))
+	m.set_shader_parameter("look_turns", int(t.get("turns", 0)))
+	for c: String in ["a", "b", "c"]:
+		m.set_shader_parameter("look_" + c, Color(str(t.get(c, "202020"))))
+	m.set_shader_parameter("look_scale", float(t.get("scale", 1.0)))
+	m.set_shader_parameter("look_rough", float(t.get("tint", t.get("rough", 0.5))))      # painted: how dull. The others: how much of a
+	m.set_shader_parameter("look_on", t.get("on", Vector3.ONE))
+	m.set_shader_parameter("look_deep", float(t.get("deep", DEEP)))
+	_made[id] = m
+	return m
+
+
+## The same shape, and with every corner its place at rest: a pattern must not swim when a slide moves.
+static func with_rest(path: String) -> ArrayMesh:
+	if not _rest.has(path):
+		var from: ArrayMesh = load(path)
+		var out := ArrayMesh.new()
+		for i in from.get_surface_count():
+			var a := from.surface_get_arrays(i)
+			var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var r := PackedFloat32Array()
+			r.resize(at.size() * 3)
+			for k in at.size():
+				r[k * 3] = at[k].x
+				r[k * 3 + 1] = at[k].y
+				r[k * 3 + 2] = at[k].z
+			a[Mesh.ARRAY_CUSTOM1] = r
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+			out.surface_set_name(i, from.surface_get_name(i))
+		_rest[path] = out
+	return _rest[path]

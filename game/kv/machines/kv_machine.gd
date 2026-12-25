@@ -15,6 +15,7 @@ var told := {}
 var parts := {}                                           ## name: number of its bone
 var share := {}                                           ## name: how far it is now, 0 to 1
 var level_now := ""
+var wears: ShaderMaterial                                 ## a gun's look (KvGunLook), null: its normal one
 var heat := 0.0                                           ## 1: about 20 shots
 var wetness := 0.0
 var _steam: KvSteam
@@ -65,9 +66,10 @@ func set_level_once(level: String) -> void:
 
 func set_level(level: String) -> void:
 	level_now = level
-	look.mesh = load(DIR + "shapes/%s_%s.res" % [name if told.is_empty() else table().find_key(told), level])
+	var path := DIR + "shapes/%s_%s.res" % [name if told.is_empty() else table().find_key(told), level]
+	look.mesh = KvGunLook.with_rest(path) if wears else load(path)
 	for i in look.mesh.get_surface_count():
-		look.set_surface_override_material(i, KvThings.material(true) if look.mesh.surface_get_name(i) == "glass" else steel() if told.kind == "gun" else KvThings.material())
+		look.set_surface_override_material(i, KvThings.material(true) if look.mesh.surface_get_name(i) == "glass" else wears if wears else steel() if told.kind in ["gun", "tale", "chest"] else KvThings.material())
 
 
 ## What guns are made of (K-48).

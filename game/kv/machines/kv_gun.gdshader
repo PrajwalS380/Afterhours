@@ -22,9 +22,23 @@ varying vec3 told;
 const int WOOD = 1; const int CLOTH = 2; const int PAINT = 3; const int METAL = 4; const int GLAZE = 5;
 const int LEATHER = 7; const int ENAMEL = 8; const int WOVEN = 9;
 
+#ifdef KV_LOOK
+instance uniform vec3 reach : instance_index(8) = vec3(0.3, -0.5, 0.05);      // m: its butt, its mouth, and from where up nothing is painted (the sights)
+#endif
+
+#ifdef KV_LOOK
+const float CHIPS = 0.07;      // brushed on by hand, not baked: it comes off sooner
+#else
+const float CHIPS = 0.0;
+#endif
+
 float dice(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
+
+#ifdef KV_LOOK
+#include "res://game/kv/machines/kv_gun_looks.gdshaderinc"
+#endif
 
 void vertex() {
 	own = VERTEX;
@@ -33,6 +47,9 @@ void vertex() {
 	facing = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	made = UV2;
 	told = CUSTOM0.rgb;
+#ifdef KV_LOOK
+	rest = CUSTOM1.xyz;
+#endif
 }
 
 void fragment() {
@@ -55,6 +72,35 @@ void fragment() {
 	float touch = told.g;
 	float hollow = 1.0 - told.b;
 	vec2 slope = (g.rg - 0.5) * 0.06 * near;
+	vec3 under = vec3(0.24, 0.235, 0.225);                      // what paint sits on
+	float under_metal = 0.85;
+#ifdef KV_LOOK
+	float calm = kind == METAL && pattern != 9 && max(c.r, c.b) < 0.16 ? 1.0 : 0.0;      // magazine and stock: one colour, no pattern
+	float grey = max(c.r, c.b);
+	float share = (calm > 0.0 ? look_on.z : kind == METAL && pattern == 8 && grey < 0.26 ? look_on.x : look_share(kind, pattern)) * step(rest.y, reach.z);
+	float px = max(length(fwidth(rest)) * 0.6, 1e-5);
+	vec3 side = abs(cross(dFdx(rest), dFdy(rest)));
+	vec2 p = side.x >= max(side.y, side.z) ? vec2(-rest.z, rest.y) : side.y >= side.z ? vec2(-rest.z, rest.x + 0.036) : vec2(rest.x, rest.y);
+	vec2 masks = share > 0.0 && look_grade < 4 ? look_masks(rest, p, px) * (1.0 - smoothstep(0.004, 0.014, px / look_scale)) * (1.0 - calm) : vec2(0.0);
+	if (look_grade == 1 && share > 0.5) {                       // paint, brushed on by hand over whatever is there
+		if (kind != METAL && kind != PAINT) {
+			under = c * 1.1;
+			under_metal = 0.0;
+		}
+		kind = PAINT;
+		c = mix(mix(look_a, look_b, masks.x), look_c, masks.y);
+		float brush = texture(grain_tex, p * vec2(1.3, 41.0)).b - 0.5;
+		c *= (1.0 + brush * 0.34 * near) * mix(1.0, 0.50, calm);
+		c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.84) * 0.80;         // years of sun
+		float dirt = smoothstep(0.40, 0.66, wide * 0.55 + g.b * 0.25 + fine.b * 0.20) * (0.35 + 0.65 * worn);
+		c = mix(c, c * vec3(0.50, 0.42, 0.34), dirt * 0.75);
+		c = mix(c, c * vec3(0.55, 0.45, 0.36), touch * 0.6);
+		rough = look_rough;
+	} else if (look_grade == 2 || look_grade == 4) {
+		float light = max(c.r, max(c.g, c.b));
+		c = mix(c, look_a * (kind == WOOD ? 1.0 : clamp(light * 9.0, 0.7, 1.4)), share * look_rough);
+	}
+#endif
 	if (kind == METAL) {
 		porous = 0.0;
 		float hair = texture(grain_tex, UV * vec2(2.3, 71.0) + 0.2).b;
@@ -82,6 +128,20 @@ void fragment() {
 				float brown = smoothstep(0.30, 0.62, wide * 0.55 + fine.b * 0.25 + g.b * 0.2 + (0.35 - touch) * 0.35 - edge * 0.2) * (0.35 + 0.65 * worn);
 				c = mix(c, c * vec3(0.42, 0.36, 0.30), brown);
 				rough += brown * 0.14;
+			}
+			if (pattern == 4) {                                 // bronze from the sea: green wherever it isn't rubbed, thick in corners and on edges
+				float green = smoothstep(0.40, 0.62, wide * 0.45 + g.b * 0.35 + fine.b * 0.25 + hollow * 0.5 + told.r * 0.35 - touch * 0.6);
+				c = mix(c * mix(1.0, 0.7, wide), mix(vec3(0.075, 0.190, 0.150), vec3(0.200, 0.330, 0.270), fine.b), green * 0.90);
+				metal *= 1.0 - green * 0.85;
+				rough = mix(rough, 0.88, green);
+				slope += (fine.rg - 0.5) * 0.7 * green * near;
+			}
+			if (pattern == 5) {                                 // beaten by hand: a dent beside a dent
+				vec2 q = UV / 0.014;
+				vec2 at = floor(q);
+				vec2 dent = fract(q) - 0.5 - (vec2(dice(at), dice(at + 9.0)) - 0.5) * 0.3;
+				slope += dent * 0.36 * (1.0 - smoothstep(0.35, 0.6, length(dent))) * (1.0 - smoothstep(0.004, 0.012, dot_m));
+				c = mix(c, c * vec3(0.40, 0.37, 0.36), smoothstep(0.2, 0.8, hollow) * 0.7);
 			}
 			if (pattern == 7) {
 				slope += (texture(grain_tex, own.xz * 34.0).rg - 0.5) * 1.2 * close;
@@ -118,16 +178,16 @@ void fragment() {
 		slope = vec2((fine.r - 0.5) * 0.10 * near, (f - 0.5) * 0.24 * near + (p - 0.5) * 0.24 * close) + (fine.rg - 0.5) * dent * 0.8;
 		porous = 0.65;
 	} else if (kind == PAINT) {                                 // baked on in a yard, off again on every corner
-		float chip = edge * 0.55 + touch * 0.32 + (g.b - 0.5) * 0.7 + (fine.b - 0.5) * 0.75 + (wide - 0.5) * 0.4;
+		float chip = CHIPS + edge * 0.55 + touch * 0.32 + (g.b - 0.5) * 0.7 + (fine.b - 0.5) * 0.75 + (wide - 0.5) * 0.4;
 		float off = smoothstep(0.50 - worn * 0.16, 0.54 - worn * 0.16, chip);
 		float thin = smoothstep(0.30 - worn * 0.16, 0.54 - worn * 0.16, chip);
 		float s = texture(grain_tex, UV * vec2(1.7, 37.0) + 0.6).b;
 		float scratch = smoothstep(0.72, 0.78, s) * near;
 		c *= 1.0 + (g.b - 0.5) * 0.25 + (wide - 0.5) * 0.2 + thin * 0.25;
-		c = mix(c, vec3(0.24, 0.235, 0.225), clamp(off * 0.85 + scratch * 0.4, 0.0, 1.0));
+		c = mix(c, under, clamp(off * 0.85 + scratch * 0.4, 0.0, 1.0));
 		c *= 1.0 - smoothstep(0.2, 0.8, hollow) * 0.6;
 		rough += (fine.b - 0.5) * 0.2 - touch * 0.12 - off * 0.10;
-		metal = off * 0.85;
+		metal = off * under_metal;
 		slope = (tiny.rg - 0.5) * 0.10 * close + (fine.rg - 0.5) * 0.35 * (thin - off);
 		porous = 0.05;
 	} else if (kind == LEATHER) {
@@ -150,6 +210,9 @@ void fragment() {
 		rough = max(rough, 0.8);
 		SPECULAR = 0.2;
 		porous = 0.9;
+	} else if (kind == 10) {                                    // light from inside
+		EMISSION = c * 2.4;
+		rough = 1.0;
 	} else {                                                    // hard plastic, enamel, rubber, a dark hole
 		c *= 1.0 + (g.b - 0.5) * 0.3 + (fine.b - 0.5) * 0.2 * near;
 		c = mix(c, c * 1.8 + 0.006, edge * 0.45 * (kind == GLAZE ? 1.0 : 0.3));
@@ -157,7 +220,48 @@ void fragment() {
 		slope = (tiny.rg - 0.5) * 0.22 * close;
 		c *= 1.0 - smoothstep(0.2, 0.8, hollow) * 0.4;
 		porous = kind == GLAZE || kind == ENAMEL ? 0.0 : 0.3;
+		if (kind == GLAZE && pattern == 3) {                    // ice on the chest's front: you see the lock and the boards behind it, bent
+			vec3 bumped = normalize(own_facing + (vec3(g.rg, g.b) - 0.5) * 0.22);
+			vec3 to_eye = normalize(transpose(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+			vec3 way = refract(-to_eye, bumped, 0.76);
+			float deep = max(own.z - 0.246, 0.0);
+			vec2 q = (own + way * deep / max(-way.z, 0.35)).xy;
+			float body = smoothstep(0.004, -0.004, max(abs(q.x) - 0.035, abs(q.y - 0.130) - 0.036));
+			float bow = smoothstep(0.0065, 0.0025, abs(length(q - vec2(0.0, 0.182)) - 0.019)) * step(0.160, q.y);
+			float plate = step(abs(q.x), 0.062) * step(0.168, q.y);
+			vec3 behind = mix(mix(vec3(0.050, 0.040, 0.034) * (0.7 + 0.6 * texture(grain_tex, q * vec2(1.7, 33.0)).b), vec3(0.080), plate), vec3(0.17, 0.165, 0.16), max(body, bow));
+			behind *= 1.0 - smoothstep(0.0065, 0.0040, length(q - vec2(0.0, 0.130))) * 0.9;
+			float rim = pow(1.0 - clamp(dot(own_facing, to_eye), 0.0, 1.0), 2.2);
+			float cloud = smoothstep(0.46, 0.66, texture(grain_tex, q * 2.6 + own.xy * 2.0).b) * 0.16;
+			float crack = 1.0 - smoothstep(0.0, 0.006, abs(texture(grain_tex, q * 0.55 + 0.2).b - 0.5));
+			c = mix(behind * vec3(0.42, 0.72, 0.92), vec3(0.24, 0.36, 0.44), clamp(rim * 0.9 + cloud + crack * 0.30 + deep * 2.2, 0.0, 0.92));
+			slope = (g.rg - 0.5) * 0.5 * near;
+			rough = 0.07 + cloud * 0.3;
+		}
 	}
+#ifdef KV_LOOK
+	float high = 0.0;
+	vec3 glow = vec3(0.0);
+	if (look_grade == 1 && share > 0.5) {
+		high = (masks.x * 0.4 + masks.y) * 0.00010;
+	} else if (look_grade == 2 && share > 0.0) {                // cut with a graver, metal hammered in
+		float cut = masks.x * share;
+		float laid = masks.y * share;
+		float shaken = 0.75 + 0.5 * fine.b;
+		c = mix(c, look_b * shaken, cut * 0.90);
+		rough = mix(rough, 0.72, cut);
+		metal = mix(metal, metal * 0.35, cut);
+		slope *= 1.0 - cut * 0.5;
+		c = mix(c, look_c * (0.80 + 0.35 * g.b) * (1.0 - 0.35 * hollow), laid);
+		rough = mix(rough, 0.30 + (fine.b - 0.5) * 0.25 + 0.10 * (1.0 - touch), laid);
+		metal = mix(metal, 0.92, laid);
+		porous *= 1.0 - laid;
+		high = -cut * look_deep + laid * look_deep * 0.35;
+	} else if (look_grade == 4) {
+		look_lives(c, rough, metal, porous, high, glow, slope, share, p, px, g.b, fine.b, tiny.b, wide, edge, touch, hollow, near, close);
+	}
+	NORMAL = look_bent(NORMAL, VERTEX, high * near);
+#endif
 	if (soot > 0.01) {                                          // matt black, first where the shot leaves it, wiped off where hands are
 		float k = smoothstep(0.25, 0.75, soot * 1.15 + (g.b - 0.5) * 0.8 + (wide - 0.5) * 0.5 - touch * 0.45 - edge * 0.25);
 		c = mix(c, vec3(0.006, 0.0055, 0.005), k * 0.95);
@@ -199,7 +303,10 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.05, 1.0);
 	METALLIC = metal;
-	EMISSION = ALBEDO * room_light.rgb * room_light.a * 0.7;
+	EMISSION += ALBEDO * room_light.rgb * room_light.a * 0.7;
+#ifdef KV_LOOK
+	EMISSION += glow * (1.0 - snow) * (1.0 - 0.7 * wet) * mix(1.0, 0.1, smoothstep(3.0, 6.0, length(VERTEX)));      // for you, not for your enemy (D-1895)
+#endif
 	NORMAL_MAP = vec3(slope * 0.5 + 0.5, 1.0);
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
 }

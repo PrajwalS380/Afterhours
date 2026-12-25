@@ -18,7 +18,7 @@ func _ready() -> void:
 	for n: String in told:
 		for level: String in told[n].triangles:
 			var path := DIR + "shapes/%s_%s.res" % [n, level]
-			if ResourceSaver.save(_shape("%s/%s_%s" % [from, n, level], told[n].kind == "gun"), path, ResourceSaver.FLAG_COMPRESS) != OK:
+			if ResourceSaver.save(_shape("%s/%s_%s" % [from, n, level], told[n].kind in ["gun", "tale", "chest"]), path, ResourceSaver.FLAG_COMPRESS) != OK:
 				push_error("not saved: " + path)
 			var kb := FileAccess.get_file_as_bytes(path).size() / 1024
 			sum += kb
