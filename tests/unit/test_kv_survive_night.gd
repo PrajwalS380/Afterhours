@@ -455,3 +455,34 @@ func test_guns_grow_with_the_level() -> void:
 			seen["%s/%d" % [KvGuns.KINDS[kind]["class"], level]] = true
 	assert_true(seen.has("ar/3") and not seen.has("ar/1") and seen.has("dmr/8") and not seen.has("lmg/8") and seen.has("lmg/15"), str(seen.keys()))
 	assert_eq(KvCrates.for_each(700), KvCrates.FOR_EACH_25)
+
+
+## The map (S-22): there when the eyes are open, opened while running, and a shot far away leaves a ring that isn't exact.
+func test_the_map_in_a_night() -> void:
+	var n := _night()
+	var s := n.walker.screen
+	assert_eq(s.chart.land, "lane")
+	await _s(KvSurviveNight.LYING_S + 0.4)
+	assert_true(s.chart.visible, "the small one")
+	assert_eq(s.chart.facts.lamps.size(), n.rules.shelters.size())
+	assert_eq(s.chart.facts.mates.size(), 0, "nobody else is shown: you can't know")
+	s.runs_on = true
+	s._run_on()
+	s.map_pressed.emit()
+	assert_true(n.big_map != null and not s.enabled and not get_tree().paused, "the night goes on")
+	var was := n.walker.body.global_position
+	await _s(0.8)
+	assert_true(n.walker.body.global_position.distance_to(was) > 0.5, "and so do your legs")
+	assert_eq(n.big_map.island, KvSigns.tr_s("Kalapur"))
+	var at := n.walker.body.global_position + Vector3(30, 0, 1)
+	n._on_map(at, 95.0)
+	n._on_map(n.walker.body.global_position + Vector3(120, 0, 0), 95.0)
+	assert_eq(n._heard_on_map.size(), 1, "only what one can hear")
+	var d: float = n._heard_on_map[0][0].distance_to(Vector2(at.x, at.z))
+	assert_true(d > 0.5 and d < n._heard_on_map[0][1], "somewhere in the ring: %.1f of %.1f" % [d, n._heard_on_map[0][1]])
+	n._back()
+	assert_true(n.big_map == null and s.enabled and s.runs_on)
+	s.map_pressed.emit()
+	n._finish(false)
+	assert_true(n.big_map == null and not s.enabled, "it closes when it's over")
+	await _end(n)
