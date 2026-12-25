@@ -21,6 +21,7 @@ What BGMI does is written from general knowledge of the game, not measured on a 
 | Swimming | 0 | 0 | Comes with the harbour |
 | Carrying a friend | 0 | 0 | Comes with teams |
 | Camera at walls and windows | 4 | 6 | No longer slips into shops |
+| How much you see around you | 3 | 7 | The camera was too close. Now you are a third of the picture, the rest is the place and who is in it |
 | Camera in a fight | 6 | 6 | |
 | First person or from behind | 4 | 7 | A tap on the eye button changes it, held it looks round. Kept for the next night |
 | Faces near by | 5 | 7 | Pain, effort, breath, rain in the eyes, knocked out. Mouths don't move with the voice yet |
