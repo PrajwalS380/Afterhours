@@ -27,6 +27,7 @@ var share := 1.0                         ## 1 all drops, less on a hot phone. Fo
 var state := {"rain": 0.0, "wind": 0.0, "wind_dir": 0.0, "fog": 200.0, "quiet_minute": false, "snow": 0.0}
 var hard := 0.0                          ## 0 to 1: the great storm (KvStorm sets it)
 var push := 0.0                          ## m/s: the gust of this moment
+var push_way := Vector3.ZERO             ## where it blows to, in the street one stands in (KvStorm sets it). Zero: as the wind does
 var speed := 1.0                         ## 0 while the rain stands still
 var clap := 0.0                          ## 0 to 1: all drops that hung in the air arrive
 var _hung := 0.0                         ## s in the air
@@ -105,8 +106,16 @@ func draws() -> int:
 
 ## The way of a drop, m/s. `wind_dir` is where the wind blows to: 0 north (−z), 90 uphill (+x). Between houses half of the wind is left.
 func fall() -> Vector3:
+	return _wind_way() * (float(state.wind) * 0.5) + _push() + Vector3.DOWN * 9.0
+
+
+func _wind_way() -> Vector3:
 	var a := deg_to_rad(float(state.wind_dir))
-	return Vector3(sin(a), 0, -cos(a)) * (float(state.wind) * 0.5 + push) + Vector3.DOWN * 9.0
+	return Vector3(sin(a), 0, -cos(a))
+
+
+func _push() -> Vector3:
+	return (push_way if push_way != Vector3.ZERO else _wind_way()) * push
 
 
 func _process(dt: float) -> void:
@@ -172,8 +181,7 @@ func _snows(dt: float) -> void:
 		_add_numbers(at, two, [700, 1200, 1800][level], 51, 0)
 		_add_numbers(at, two, [2400, 4200, 6500][level], 52, 1)
 		_show("snow", _quads(at, two), _snow)
-	var a := deg_to_rad(float(state.wind_dir))
-	_snowed += (Vector3(sin(a), 0, -cos(a)) * (float(state.wind) * 0.35 + push * 0.6) + Vector3.DOWN * 1.25) * dt
+	_snowed += (_wind_way() * (float(state.wind) * 0.35) + _push() * 0.6 + Vector3.DOWN * 1.25) * dt
 	if _snowed.length_squared() > 4e8:
 		_snowed = Vector3.ZERO
 	_snow.set_shader_parameter("moved", _snowed)

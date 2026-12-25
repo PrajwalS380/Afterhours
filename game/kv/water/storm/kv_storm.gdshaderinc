@@ -8,6 +8,11 @@ uniform float flash = 0.0;                                             // lightn
 uniform float foot = 2.4;                                              // the street's height at x = 0, and how it climbs
 uniform float climb = 0.025;
 const float LANE_HALF = 1.6;
+// The streets near the eye (K-41): the wind blows along each. For the first lane alone there is one, from x = 0 to 102.
+uniform int streets = 1;
+uniform highp vec4 street_line[4];                                     // x, z where it begins; the way the wind goes there
+uniform vec4 street_more[4];                                           // its length, half its width, its share so far (0 to 1), and which gust it gets
+uniform float window = 0.0;                                            // m: flying things stay this near. 0: they go up the whole lane
 
 float street_at(float x) {
 	return foot + climb * clamp(x, -1.0, 102.0) + max(x - 102.0, 0.0) * 0.26;
@@ -18,6 +23,26 @@ float gust_at(highp float x) {
 	highp float a = (x - storm_clock * 15.0) * 0.105;
 	float g = 0.5 + 0.5 * sin(a);
 	return clamp(g * g * 0.75 + 0.25 * (0.5 + 0.5 * sin(a * 0.37 + 1.3)) + 0.12 * sin(a * 3.7), 0.0, 1.0);
+}
+
+// Which street a thing with this number flies in. KvStorm._pick() is the same.
+int street_of(float own) {
+	float q = fract(own * 11.3);
+	for (int i = 0; i < streets - 1; i++) {
+		if (q < street_more[i].z) {
+			return i;
+		}
+	}
+	return streets - 1;
+}
+
+highp vec2 in_street(int i, highp float s, float across) {
+	return street_line[i].xy + street_line[i].zw * s + vec2(-street_line[i].w, street_line[i].z) * across;
+}
+
+// How far along a street the eye is.
+highp float eye_in(int i, highp vec3 eye) {
+	return dot(eye.xz - street_line[i].xy, street_line[i].zw);
 }
 
 // Light on a dull thing that turns in the air: from both sides, because it's thin.
