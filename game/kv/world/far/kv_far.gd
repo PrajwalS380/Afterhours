@@ -18,6 +18,7 @@ const PLACES := {
 }
 const KEEP_FREE := Rect2(-14, -31, 150, 62)     ## the first lane and its courts
 const QUARTER := Rect2(-70, 17, 180, 215)       ## the port quarter: true streets (chapter 63)
+const BASIN := Rect2(-330, 17, 312, 215)        ## its harbour: water up to the quay's edge, no city on it
 const CREEK := Rect2(-2300, -78, 2262, 200)      ## from the foot of the lane out to the open sea
 const WARM := Color(1.0, 0.66, 0.32)
 const COLD := Color(0.70, 0.88, 1.0)
@@ -31,6 +32,7 @@ signal struck(km: float)                 ## a bolt, that far away: thunder comes
 
 var flash := 0.0: set = _set_flash
 var sea := SEA: set = _set_sea           ## metres above low tide. In a flood the harbour rises too (K-21); a hand lower than the lane's own water
+var run_out := 0.0                       ## m that it has sunk below low tide (K-40)
 var _sea: MeshInstance3D
 var houses := 0
 var lamps := 0
@@ -96,6 +98,17 @@ func _add(what: Mesh, shader: String) -> ShaderMaterial:
 	return m
 
 
+## Something else that stands far out (K-40): a material that hears of haze, lightning and time as the city does.
+func dress(shader: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(shader)
+	m.set_shader_parameter("noise", _mats[0].get_shader_parameter("noise"))
+	m.set_shader_parameter("haze", haze)
+	KvFog.join(m)
+	_mats.append(m)
+	return m
+
+
 func _process(dt: float) -> void:
 	_t = fmod(_t + dt, 7200.0)
 	for m in _mats:
@@ -111,7 +124,7 @@ func _set_haze(v: float) -> void:
 func _set_sea(v: float) -> void:
 	sea = v
 	if _sea:
-		_sea.position.y = maxf(v - SEA - 0.12, 0.0)
+		_sea.position.y = maxf(v - SEA - 0.12, 0.0) - run_out
 
 
 func _set_flash(v: float) -> void:
@@ -187,7 +200,7 @@ func _city() -> ArrayMesh:
 		var b := on_map(Vector2(p[0] + p[2], p[1] + p[3]))
 		for part: Array in ([[a, Vector3(b.x, 0, CREEK.position.y)], [Vector3(CREEK.end.x, 0, CREEK.position.y), b], [Vector3(a.x, 0, CREEK.end.y), Vector3(minf(b.x, CREEK.end.x), 0, b.z)]] if a.x < CREEK.end.x and a.z < CREEK.end.y and b.z > CREEK.position.y else [[a, b]]):
 			if part[1].x > part[0].x and part[1].z > part[0].z:
-				_ground(part[0], part[1], LAND)
+				_dry(part[0], part[1])
 		_fill(id, a, b, rng)
 	# the rock of the Old Fort, and the clock tower on it with four dials
 	var fort := on_map(Vector2(201, 61))
@@ -236,7 +249,7 @@ func _fill(id: String, a: Vector3, b: Vector3, rng: RandomNumberGenerator) -> vo
 			var size := Vector2(step * rng.randf_range(0.68, 0.92), step * rng.randf_range(0.66, 0.90))
 			x += step
 			var here := Rect2(at.x - size.x / 2, at.z - size.y / 2, size.x, size.y)
-			if KEEP_FREE.intersects(here) or CREEK.intersects(here) or quarter and QUARTER.intersects(here):
+			if KEEP_FREE.intersects(here) or CREEK.intersects(here) or quarter and (QUARTER.intersects(here) or BASIN.intersects(here)):
 				continue
 			if rng.randf() < (0.45 if id in ["docks", "rail"] else 0.10):
 				continue
@@ -248,6 +261,23 @@ func _fill(id: String, a: Vector3, b: Vector3, rng: RandomNumberGenerator) -> vo
 				var s := rng.randf_range(1.6, 3.2)
 				_box(at + Vector3(rng.randf_range(-0.25, 0.25) * size.x, 0, rng.randf_range(-0.25, 0.25) * size.y), Vector2(s, s), h, h + rng.randf_range(1.4, 2.6), 0.0, 0.0, rng.randf(), 9.0, true)
 		z += maxf(row, 15.0)
+
+
+func _taken(at: Vector3) -> bool:
+	return quarter and (QUARTER.has_point(Vector2(at.x, at.z)) or BASIN.has_point(Vector2(at.x, at.z)))
+
+
+## Ground between two corners, but none where the quarter's harbour is.
+func _dry(a: Vector3, b: Vector3) -> void:
+	var all := Rect2(a.x, a.z, b.x - a.x, b.z - a.z)
+	var hole := all.intersection(BASIN) if quarter else Rect2()
+	if not hole.has_area():
+		_ground(a, b, LAND)
+		return
+	for r: Rect2 in [Rect2(all.position, Vector2(all.size.x, hole.position.y - all.position.y)), Rect2(all.position.x, hole.end.y, all.size.x, all.end.y - hole.end.y),
+		Rect2(all.position.x, hole.position.y, hole.position.x - all.position.x, hole.size.y), Rect2(hole.end.x, hole.position.y, all.end.x - hole.end.x, hole.size.y)]:
+		if r.has_area():
+			_ground(Vector3(r.position.x, 0, r.position.y), Vector3(r.end.x, 0, r.end.y), LAND)
 
 
 func _crane(at: Vector3) -> void:
@@ -309,7 +339,7 @@ func _lamps() -> ArrayMesh:
 			var y: float = p[1] + p[3] * (0.2 + 0.3 * line)
 			for k in 7:
 				var at := on_map(Vector2(p[0] + p[2] * (k + 0.5) / 7.0, y + rng.randf_range(-2, 2)))
-				if not KEEP_FREE.grow(40.0).has_point(Vector2(at.x, at.z)) and not (quarter and QUARTER.has_point(Vector2(at.x, at.z))):
+				if not KEEP_FREE.grow(40.0).has_point(Vector2(at.x, at.z)) and not _taken(at):
 					all.append([at + Vector3.UP * (minf(float(p[5]), 40.0) + float(p[8]) + 1.5), (COLD if rng.randf() < p[7] else WARM) * rng.randf_range(0.25, 0.7), stand])
 	for k in 34:                              # the sea road, a long string of lamps, and its cars
 		all.append([on_map(Vector2(151, 114 + k * 3.9)) + Vector3.UP * 13.0, WARM * 0.9, stand])
@@ -326,6 +356,8 @@ func _lamps() -> ArrayMesh:
 		all.append([t + Vector3((k - 4) * 105.0, [180, 142, 165, 128, 171, 118, 154, 135, 148][k] + 10.0, 0), RED, Color(0, 0, 1, 2)])
 	for k in 26:                              # both quays of the creek, and small boats at their ropes
 		var x := CREEK.end.x - 12.0 - pow(k, 1.45) * 11.0
+		if _taken(Vector3(x, 0, CREEK.end.y + 3.0)) and k % 2 == 0:
+			continue
 		all.append([Vector3(x, 6.5, CREEK.position.y - 3.0 if k % 2 else CREEK.end.y + 3.0), (WARM if k % 5 else COLD) * rng.randf_range(0.4, 0.8), stand])
 		if k % 3 == 0:
 			all.append([Vector3(x - 9.0, 3.2, rng.randf_range(CREEK.position.y + 15.0, CREEK.end.y - 15.0)), (WARM if k % 2 else GREEN) * 0.45, stand])
