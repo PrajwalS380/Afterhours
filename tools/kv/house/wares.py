@@ -24,9 +24,11 @@ def rope_big(s, o, d):
     """A coil as thick as an arm, as ships take it: it reaches to the hip."""
     r, n = o.get("r", 0.42), o.get("rows", 7)
     s.pen(o.get("colour", HEMP), CLOTH, 2)
-    for k in range(n):
+    out, high = [(0.0, r + 0.02)], 0.088 * n + 0.01
+    for k in range(n):                                   # each turn bulges, and lies a little aside of the one below
         q = r - 0.02 * (k % 2)
-        s.rod([(q * cos(pi * j / 7 + k), 0.05 + 0.088 * k, r + 0.06 + q * sin(pi * j / 7 + k)) for j in range(15)], 0.05, 6)
+        out += [(0.05 + 0.088 * k, q + 0.05), (0.088 * (k + 1) + 0.006, q + 0.012)]
+    s.turned(out[:-1] + [(high - 0.01, r + 0.03), (high, r), (high - 0.01, r - 0.03), (high * 0.6, r - 0.045), (0.0, r - 0.04)], 18, (0, 0, r + 0.06), "y", False)
     s.rod([(0.1, 0.09 * n, r), (r + 0.05, 0.09 * n + 0.03, r + 0.1), (r + 0.16, 0.3, r + 0.2), (r + 0.3, 0.05, r + 0.5)], 0.05, 6)
     s.top(-r * 0.6, r * 0.6, 0.088 * n + 0.05, r * 0.5, r * 1.5)
 
@@ -108,22 +110,22 @@ def hearth(s, o, d):
     """A long hearth of clay and brick with a cauldron in every hole, black from years of rice. pots: how many."""
     n = o.get("pots", 3)
     w = 0.95 * n
-    s.pen((132, 82, 62), MATT).box(-w / 2, w / 2, 0.0, 0.62, 0.02, 0.9, 0.02, "x")
-    s.pen((166, 144, 118), MATT).box(-w / 2 - 0.02, w / 2 + 0.02, 0.62, 0.68, 0.0, 0.93, 0.015, "x")
+    s.pen((132, 82, 62), MATT).box(-w / 2, w / 2, 0.0, 0.62, 0.02, 0.9, 0.0, "x")
+    s.pen((166, 144, 118), MATT).box(-w / 2 - 0.02, w / 2 + 0.02, 0.62, 0.68, 0.0, 0.93, 0, "x")
     for k in range(n):
         x = -w / 2 + 0.95 * (k + 0.5)
         s.pen((22, 20, 20), MATT).box(x - 0.17, x + 0.17, 0.04, 0.34, 0.899, 0.905)      # where the fire goes in
         s.pen((70, 58, 52), MATT).box(x - 0.2, x + 0.2, 0.34, 0.38, 0.88, 0.93)
         big = k != o.get("away", -1)
         if big:
-            s.pen((52, 50, 50), METAL, 0, 0.6).turned([(0.6, 0.2), (0.7, 0.33), (0.86, 0.37), (0.92, 0.35), (0.93, 0.39), (0.95, 0.39), (0.94, 0.34), (0.86, 0.33)], 16, (x, 0, 0.47), "y", False)
+            s.pen((52, 50, 50), METAL, 0, 0.6).turned([(0.6, 0.2), (0.7, 0.33), (0.86, 0.37), (0.92, 0.35), (0.93, 0.39), (0.95, 0.39), (0.94, 0.34), (0.86, 0.33)], 12, (x, 0, 0.47), "y", False)
             if k % 2:
-                s.pen(TIN, METAL, 0, 0.45).turned([(0.94, 0.37), (0.97, 0.36), (1.0, 0.1), (1.02, 0.03), (1.05, 0.03), (1.06, 0.0)], 16, (x, 0, 0.47))
+                s.pen(TIN, METAL, 0, 0.45).turned([(0.94, 0.37), (0.97, 0.36), (1.0, 0.1), (1.02, 0.03), (1.05, 0.03), (1.06, 0.0)], 12, (x, 0, 0.47))
             else:
-                s.pen((222, 214, 196), MATT).turned([(0.86, 0.33), (0.885, 0.2), (0.89, 0.0)], 14, (x, 0, 0.47), "y", False)
+                s.pen((222, 214, 196), MATT).turned([(0.86, 0.33), (0.885, 0.2), (0.89, 0.0)], 13, (x, 0, 0.47), "y", False)
                 s.pen(DEAL, WOOD).rod([(x + 0.05, 0.84, 0.5), (x + 0.3, 1.3, 0.62)], 0.014, 5)
         else:
-            s.pen((22, 20, 20), MATT).turned([(0.681, 0.3), (0.682, 0.0)], 14, (x, 0, 0.47), "y", False)
+            s.pen((22, 20, 20), MATT).turned([(0.681, 0.3), (0.682, 0.0)], 13, (x, 0, 0.47), "y", False)
     s.pen(DEAL, WOOD)
     for k in range(7):                                   # firewood beside it
         s.rod([(w / 2 + 0.1 + 0.07 * (k % 3), 0.05 + 0.08 * (k // 3), 0.1 + 0.02 * k), (w / 2 + 0.12 + 0.07 * (k % 3), 0.05 + 0.08 * (k // 3), 0.75 + 0.02 * k)], 0.035, 5)
@@ -175,19 +177,19 @@ def sail_rolls(s, o, d):
     s.pen(DARK, WOOD)
     for x in (-w / 2 + 0.1, w / 2 - 0.1):
         for z in (0.04, 0.58):
-            s.box(x - 0.04, x + 0.04, 0.0, 0.36 * rows + 0.2, z - 0.03, z + 0.03, 0.006, "y")
+            s.box(x - 0.04, x + 0.04, 0.0, 0.36 * rows + 0.2, z - 0.03, z + 0.03, 0, "y")
     for j in range(rows):
         y = 0.12 + 0.36 * j
         s.pen(DARK, WOOD)
         for x in (-w / 2 + 0.1, w / 2 - 0.1):
-            s.box(x - 0.035, x + 0.035, y - 0.05, y, 0.0, 0.64, 0.005, "z")
+            s.box(x - 0.035, x + 0.035, y - 0.05, y, 0.0, 0.64, 0, "z")
         for z in (0.16, 0.46):
             c = (CANVAS, (184, 168, 128), (132, 62, 46), (92, 104, 92), CANVAS)[int(d.roll() * 5)]
             r, e = 0.1 + 0.035 * d.roll(), 0.2 * d.roll()
             s.pen(c, CLOTH, 0).turned([(-w / 2 + e, r * 0.4), (-w / 2 + e + 0.01, r), (w / 2 - e, r), (w / 2 - e + 0.01, r * 0.4)], 9, (0, y + r, z), "x")
             s.pen(HEMP, CLOTH, 2)
             for x in (-w * 0.28, w * 0.28):
-                s.rod([(x, y + r + (r + 0.008) * cos(pi * k / 4), z + (r + 0.008) * sin(pi * k / 4)) for k in range(9)], 0.008, 3)
+                s.turned([(-0.014, r + 0.006), (0.014, r + 0.006)], 9, (x, y + r, z), "x", False)
     s.top(-w / 2, w / 2, 0.36 * rows + 0.14, 0.05, 0.6)
 
 
@@ -202,16 +204,16 @@ def lamps_hung(s, o, d):
         q = int(d.roll() * 3)
         c = ((152, 44, 36), (54, 96, 74), BRASS, (44, 78, 122), TIN)[int(d.roll() * 5)]
         if q == 0:                                       # a storm lantern
-            s.pen(c, METAL, 0, 0.45).turned([(y - 0.3, 0.075), (y - 0.22, 0.08), (y - 0.21, 0.05)], 10, (x, 0, 0.3))
-            s.pen((176, 186, 180), GLAZE, 0, 0.08).turned([(y - 0.21, 0.045), (y - 0.15, 0.062), (y - 0.08, 0.04)], 10, (x, 0, 0.3), "y", False)
-            s.pen(c, METAL, 0, 0.45).turned([(y - 0.08, 0.05), (y - 0.05, 0.06), (y - 0.02, 0.03), (y, 0.0)], 10, (x, 0, 0.3))
+            s.pen(c, METAL, 0, 0.45).turned([(y - 0.3, 0.075), (y - 0.22, 0.08), (y - 0.21, 0.05)], 7, (x, 0, 0.3))
+            s.pen((176, 186, 180), GLAZE, 0, 0.08).turned([(y - 0.21, 0.045), (y - 0.15, 0.062), (y - 0.08, 0.04)], 7, (x, 0, 0.3), "y", False)
+            s.pen(c, METAL, 0, 0.45).turned([(y - 0.08, 0.05), (y - 0.05, 0.06), (y - 0.02, 0.03), (y, 0.0)], 7, (x, 0, 0.3))
             for m in (-1, 1):
-                s.rod([(x + 0.085 * m, y - 0.26, 0.3), (x + 0.095 * m, y - 0.12, 0.3), (x + 0.04 * m, y - 0.03, 0.3)], 0.006, 4)
+                s.rod([(x + 0.085 * m, y - 0.26, 0.3), (x + 0.095 * m, y - 0.12, 0.3), (x + 0.04 * m, y - 0.03, 0.3)], 0.006, 3)
         elif q == 1:                                     # a shade of enamel
-            s.pen(c, PAINT, 0, 0.35).turned([(y - 0.02, 0.03), (y - 0.08, 0.05), (y - 0.16, 0.17), (y - 0.17, 0.175), (y - 0.155, 0.16), (y - 0.08, 0.045)], 14, (x, 0, 0.3), "y", False)
-            s.pen((214, 206, 184), GLAZE, 0, 0.15).turned([(y - 0.19, 0.0), (y - 0.17, 0.03), (y - 0.12, 0.028)], 8, (x, 0, 0.3))
+            s.pen(c, PAINT, 0, 0.35).turned([(y - 0.02, 0.03), (y - 0.08, 0.05), (y - 0.16, 0.17), (y - 0.17, 0.175), (y - 0.155, 0.16), (y - 0.08, 0.045)], 10, (x, 0, 0.3), "y", False)
+            s.pen((214, 206, 184), GLAZE, 0, 0.15).turned([(y - 0.19, 0.0), (y - 0.17, 0.03), (y - 0.12, 0.028)], 6, (x, 0, 0.3))
         else:                                            # paper on hoops
-            s.pen(c, CLOTH, 0).turned([(y - 0.34, 0.05), (y - 0.27, 0.12), (y - 0.18, 0.14), (y - 0.09, 0.12), (y - 0.02, 0.05)], 12, (x, 0, 0.3), "y", False)
+            s.pen(c, CLOTH, 0).turned([(y - 0.34, 0.05), (y - 0.27, 0.12), (y - 0.18, 0.14), (y - 0.09, 0.12), (y - 0.02, 0.05)], 9, (x, 0, 0.3), "y", False)
 
 
 def lamp_shelf(s, o, d):
@@ -219,9 +221,9 @@ def lamp_shelf(s, o, d):
     w = o.get("wide", 1.6)
     s.pen(o.get("paint", TEAK), WOOD if "paint" not in o else PAINT)
     for x in (-w / 2 + 0.02, w / 2 - 0.02):
-        s.box(x - 0.02, x + 0.02, 0.0, 1.9, 0.0, 0.36, 0.004, "y")
+        s.box(x - 0.02, x + 0.02, 0.0, 1.9, 0.0, 0.36, 0, "y")
     for y in (0.12, 0.55, 0.98, 1.41, 1.84):
-        s.pen(o.get("paint", TEAK), WOOD if "paint" not in o else PAINT).box(-w / 2, w / 2, y - 0.025, y, 0.0, 0.36, 0.004, "x")
+        s.pen(o.get("paint", TEAK), WOOD if "paint" not in o else PAINT).box(-w / 2, w / 2, y - 0.025, y, 0.0, 0.36, 0, "x")
         if y > 1.8:
             break
         x = -w / 2 + 0.13
@@ -229,30 +231,35 @@ def lamp_shelf(s, o, d):
             c = ((152, 44, 36), (54, 96, 74), BRASS, (44, 78, 122), TIN)[int(d.roll() * 5)]
             z = 0.17 + 0.05 * d.roll()
             if d.roll() < 0.55:
-                s.pen(c, METAL, 0, 0.45).turned([(y, 0.07), (y + 0.07, 0.075), (y + 0.08, 0.04)], 9, (x, 0, z))
-                s.pen((176, 186, 180), GLAZE, 0, 0.08).turned([(y + 0.08, 0.042), (y + 0.14, 0.055), (y + 0.21, 0.035)], 9, (x, 0, z), "y", False)
-                s.pen(c, METAL, 0, 0.45).turned([(y + 0.21, 0.045), (y + 0.25, 0.05), (y + 0.29, 0.0)], 9, (x, 0, z))
+                s.pen(c, METAL, 0, 0.45).turned([(y, 0.07), (y + 0.08, 0.06)], 6, (x, 0, z), "y", False)
+                s.pen((176, 186, 180), GLAZE, 0, 0.08).turned([(y + 0.08, 0.042), (y + 0.14, 0.055), (y + 0.21, 0.035)], 6, (x, 0, z), "y", False)
+                s.pen(c, METAL, 0, 0.45).turned([(y + 0.21, 0.052), (y + 0.29, 0.0)], 6, (x, 0, z), "y", False)
             else:
-                s.pen((186, 194, 188), GLAZE, 0, 0.08).turned([(y, 0.03), (y + 0.06, 0.045), (y + 0.24, 0.024), (y + 0.24, 0.018)], 9, (x, 0, z), "y", False)
-            x += 0.17 + 0.05 * d.roll()
+                s.pen((186, 194, 188), GLAZE, 0, 0.08).turned([(y, 0.03), (y + 0.06, 0.045), (y + 0.24, 0.024)], 6, (x, 0, z), "y", False)
+            x += 0.24 + 0.05 * d.roll()
 
 
-def _cycle_wheel(s, c, r, way="z", spokes=9):
+def _hoop(s, c, r, thick, way, sides=15):
+    """A ring as thick as a finger or an arm, without the ends that every piece of a rod has."""
+    s.turned([(-thick, r), (0, r + thick), (thick, r), (0, r - thick), (-thick, r)], sides, c, way, False)
+
+
+def _cycle_wheel(s, c, r, way="z", spokes=8):
     """The rim, the tyre and the spokes, round c. way: the axle."""
     P = (lambda a, q, t: (c[0] + q * cos(a), c[1] + q * sin(a), c[2] + t)) if way == "z" else (lambda a, q, t: (c[0] + t, c[1] + q * sin(a), c[2] + q * cos(a)))
-    s.pen(BLACK, MATT, 0, 0.8).rod([P(2 * pi * k / 18, r, 0) for k in range(19)], 0.017, 5)
-    s.pen(STEEL, METAL).rod([P(2 * pi * k / 18, r - 0.026, 0) for k in range(19)], 0.009, 4)
+    _hoop(s.pen(BLACK, MATT, 0, 0.8), c, r, 0.017, way)
+    s.pen(STEEL, METAL).turned([(0.011, r - 0.02), (-0.011, r - 0.02)], 15, c, way, False)
     for k in range(spokes):
         a = 2 * pi * k / spokes
         s.rod([P(a, r - 0.03, 0), P(a + 0.35, 0.02, 0.02 if k % 2 else -0.02)], 0.0022, 3)
-    s.pen(IRON, METAL).rod([P(0, 0, -0.05), P(0, 0, 0.05)], 0.018, 6)
+    s.pen(IRON, METAL).rod([P(0, 0, -0.05), P(0, 0, 0.05)], 0.018, 4)
 
 
 def cycle_wheels(s, o, d):
     """Wheels on hooks along a wall."""
     w = o.get("wide", 2.0)
     n = max(2, int(w / 0.42))
-    s.pen(TEAK, WOOD).box(-w / 2, w / 2, 0.24, 0.32, 0.0, 0.03, 0.004, "x")
+    s.pen(TEAK, WOOD).box(-w / 2, w / 2, 0.24, 0.32, 0.0, 0.03, 0, "x")
     for k in range(n):
         x = -w / 2 + w * (k + 0.5) / n
         s.pen(IRON, METAL).rod([(x, 0.28, 0.02), (x, 0.29, 0.16)], 0.009, 4)
@@ -261,7 +268,7 @@ def cycle_wheels(s, o, d):
 
 def cycle(s, o, d):
     """A black bicycle on a stand, or without its front wheel (bare). It stands along x."""
-    c, r, y = o.get("colour", (30, 32, 34)), 0.33, o.get("up", 0.33)
+    c, r, y = o.get("colour", (30, 32, 34)), 0.33, o.get("up", 0.35)
     _cycle_wheel(s, (-0.53, y, 0.3), r, "z", 12)
     if not o.get("bare"):
         _cycle_wheel(s, (0.55, y, 0.3), r, "z", 12)
@@ -281,10 +288,10 @@ def cycle(s, o, d):
     if y > 0.4:                                          # it hangs in a stand to be mended
         s.pen(DARK, WOOD)
         for x in (-0.2, 0.1):
-            s.rod([(x - 0.1, 0.0, 0.05), (x, y + 0.1, 0.3), (x - 0.1, 0.0, 0.55)], 0.025, 5)
+            s.rod([(x - 0.1, 0.012, 0.05), (x, y + 0.1, 0.3), (x - 0.1, 0.012, 0.55)], 0.025, 5)
     else:
-        s.pen(IRON, METAL).rod([(-0.6, 0.0, 0.18), (-0.53, y, 0.24)], 0.008, 4)
-        s.rod([(-0.6, 0.0, 0.42), (-0.53, y, 0.36)], 0.008, 4)
+        s.pen(IRON, METAL).rod([(-0.6, 0.008, 0.18), (-0.53, y, 0.24)], 0.008, 4)
+        s.rod([(-0.6, 0.008, 0.42), (-0.53, y, 0.36)], 0.008, 4)
 
 
 # --- furniture and tools --------------------------------------------------------------------------------------------------
