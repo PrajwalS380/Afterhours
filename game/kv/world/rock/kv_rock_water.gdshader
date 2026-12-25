@@ -9,21 +9,32 @@ uniform int what = 0;
 uniform float much = 0.0;
 uniform highp float now = 0.0;
 uniform float foot[33];
-uniform float light = 0.075;               // the night's own light on white water
+uniform float light = 0.17;               // the night's own light on white water
 uniform float flash = 0.0;
 uniform highp float since = 0.0;           // what 2: s since the wave struck
-uniform vec2 size = vec2(3.0, 6.0);        // half as wide, how high
+uniform vec3 size = vec3(3.0, 6.0, 2.0);   // half as wide, how high, how far in
 varying float age;
 varying highp vec3 on;
 varying highp vec3 place;
+
+float hash2(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float soft(highp vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 
 void vertex() {
 	if (what == 2) {                       // UV.x across, UV.y: what was thrown first … last; -z is into the rock
 		age = since - UV.y * 0.75 - COLOR.r * 0.12;
 		float u = max(age, 0.0);
 		float own = texture(grain_tex, vec2(UV.x * 0.21 + COLOR.r, UV.y * 0.3)).b;
-		float fast = sqrt(19.62 * size.y) * (1.0 - 0.42 * UV.y) * (1.0 - 0.45 * UV.x * UV.x) * (0.72 + 0.55 * own);
-		VERTEX = vec3(UV.x * size.x * (0.85 + 0.35 * u), fast * u - 4.905 * u * u, -(1.1 + 1.6 * own) * u * (1.0 - 0.5 * UV.y) + 0.5 * COLOR.r);
+		float fast = sqrt(19.62 * size.y) * (1.0 - 0.42 * UV.y) * (1.0 - 0.38 * UV.x * UV.x * UV.x * UV.x) * (0.86 + 0.28 * own);
+		VERTEX = vec3(UV.x * size.x * (0.85 + 0.35 * u), fast * u - 4.905 * u * u, -size.z * (0.8 + 0.4 * own) * u / (1.5 * sqrt(size.y / 4.905)) + 0.5 * COLOR.r);
 	}
 	on = VERTEX;
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -34,20 +45,21 @@ void fragment() {
 	if (what == 0) {
 		// one stream each: white threads that part and meet, thicker in its middle, torn where it falls freely
 		float across = COLOR.r * 2.0 - 1.0;
-		float bends = (texture(grain_tex, vec2(UV.x * 0.03, UV.y * 0.055)).b - 0.5) * 1.5;
+		float bends = (soft(vec2(floor(UV.x / 7.3 + 0.5) * 7.3, UV.y * 0.33)) - 0.5) * 1.3;
 		float body = smoothstep(1.0, 0.25, abs(across + bends * 0.7));
-		float t1 = texture(grain_tex, vec2(UV.x * 0.42 + bends * 0.25, UV.y * 0.055 - now * 0.55)).b;
-		float t2 = texture(grain_tex, vec2(UV.x * 1.15 - bends * 0.3, UV.y * 0.12 - now * 0.95)).b;
+		float t1 = soft(vec2(UV.x * 2.6 + bends * 1.6, UV.y * 0.42 - now * 4.2));
+		float t2 = soft(vec2(UV.x * 7.5 - bends * 2.0, UV.y * 0.95 - now * 7.0));
 		k = body * smoothstep(0.62 - 0.22 * much, 0.86 - 0.10 * much, t1 * 0.6 + t2 * 0.45 + 0.14 * body - 0.05 * COLOR.g);
 		k *= COLOR.a * smoothstep(0.0, 0.25, much);
 	} else if (what == 2) {
 		// thrown up in one white mass, then it tears into rags and drops
-		float t1 = texture(grain_tex, vec2(UV.x * size.x * 0.11 + COLOR.r * 0.7, UV.y * 0.45 + since * 0.10)).b;
-		float t2 = texture(grain_tex, vec2(UV.x * size.x * 0.37 - COLOR.r, UV.y * 1.5 + since * 0.22)).b;
-		float side = 1.0 - pow(abs(UV.x), 3.0);
-		float torn = 0.30 + 0.22 * age;
-		k = smoothstep(torn, torn + 0.22, t1 * 0.62 + t2 * 0.45 + 0.10 * side - 0.10) * side;
-		k *= smoothstep(0.0, 0.10, age) * smoothstep(3.0, 1.6, age) * 0.85;
+		highp vec2 q = vec2(UV.x * size.x, on.y * 0.75 - since * 2.2) + COLOR.r * 17.0;
+		float t1 = soft(q * 0.9 + 0.8 * soft(q * 2.1));
+		float t2 = soft(q * 3.1) * 0.6 + soft(q * 8.0) * 0.4;
+		float side = 1.0 - pow(abs(UV.x), 2.0);
+		float torn = 0.20 + 0.17 * age + 0.22 * (1.0 - side) + 0.10 * smoothstep(0.35, 0.0, UV.y);
+		k = smoothstep(torn, torn + 0.30, t1 * 0.60 + t2 * 0.40) * smoothstep(1.0, 0.85, abs(UV.x));
+		k *= smoothstep(0.0, 0.10, age) * (1.0 - smoothstep(1.6, 3.0, age)) * 1.1;
 	} else {
 		float a = atan(on.z, on.x) / TAU;
 		a = fract(a + 1.0) * 32.0;
@@ -60,8 +72,8 @@ void fragment() {
 		k = k * k * 0.55 + k * ring * 0.55;
 		k = smoothstep(0.40, 0.85, k + (t1 + t2 - 1.0) * 0.9) * much;
 	}
-	ALBEDO = vec3(0.86, 0.95, 1.0) * (light + flash * 0.5);
+	ALBEDO = vec3(0.46, 0.80, 1.36) * (light + flash * 0.5);
 	ALPHA = clamp(k, 0.0, 1.0) * (what == 0 ? 0.62 : 0.8);
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
-	FOG.a *= mix(1.0, 0.5, smoothstep(6.0, 24.0, distance(place, CAMERA_POSITION_WORLD)));
+	FOG.a *= mix(1.0, 0.5, smoothstep(0.0, 9.0, distance(place, CAMERA_POSITION_WORLD)));
 }

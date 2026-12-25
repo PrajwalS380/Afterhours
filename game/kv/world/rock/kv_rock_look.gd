@@ -60,7 +60,8 @@ static func still(lane_: KvLane, far_: KvFar) -> Node3D:
 	body_.position = Vector3(KvRockPlan.AT.x, float(lane_.plan.data.foot) + KvRockPlan.RIDE, KvRockPlan.AT.y)
 	var t := KvTooth.put(body_)
 	t.stand(KvRockPlan.RESTS + 60.0)
-	var skin_ := KvToothLook.dress(t).stone
+	var look := KvToothLook.dress(t)
+	var skin_ := look.stone
 	for n: Array in [["snow", 0.8], ["cracks", 1.0], ["frozen", 1.0]]:
 		skin_.set_shader_parameter(n[0], n[1])
 	all.add_child(body_)
@@ -590,6 +591,7 @@ func _stand(s: float, dt: float) -> void:
 		skin.set_shader_parameter("now", t)
 		skin.set_shader_parameter("cracks", smoothstep(56.0, 100.0, s))
 		skin.set_shader_parameter("frozen", smoothstep(50.0, 74.0, s))
+		tooth.planks.set_shader_parameter("frozen", smoothstep(50.0, 74.0, s))
 		skin.set_shader_parameter("snow", 0.80 * smoothstep(96.0, 170.0, s))
 	_falls.visible = runs > 0.02 and s >= KvRockPlan.COMES
 	_tell_water(_falls.material_override, runs, t)
@@ -630,23 +632,28 @@ func _lightning(s: float, dt: float) -> void:
 		if s < FLASHES[_flashed] + 0.5:
 			_behind = 1.0
 		_flashed += 1
-	var glow := 0.05 + 0.05 * sin(s * 0.7) * sin(s * 0.23)
+	# while it rises and people climb it the sky behind it never goes quite dark: one always sees its shape
+	var glow := 0.05 + 0.05 * sin(s * 0.7) * sin(s * 0.23) + 0.26 * smoothstep(20.0, 32.0, s) * (0.8 + 0.2 * sin(s * 0.9))
 	_behind = maxf(move_toward(_behind, 0.0, dt * lerpf(0.35, 1.5, _behind)), 0.0)
 	_glow.set_shader_parameter("behind", glow + _behind)
 
 
 ## How far out the rock reaches where the sea stands, a few directions in each picture.
 func _find_foot(h: float, many: int) -> void:
-	if _outline.is_empty():
-		_outline = outline()
-	var row := clampi(int(h + 10.0), 0, OUT_ROWS - 1) * 32
 	for n in many:
 		var i := _next_foot % 32
 		_next_foot += 1
-		var at := _outline[row + i]
+		var at := reach(TAU * i / 32.0, h)
 		_foot[i] = lerpf(_foot[i], at, 0.5) if _foot[i] > 0.0 and at > 0.0 else at
 		if i == 0:
 			_foot[32] = _foot[0]
+
+
+## How far the stone reaches in a direction, `h` metres over its foot; -50 = there's none.
+static func reach(a: float, h: float) -> float:
+	if _outline.is_empty():
+		_outline = outline()
+	return _outline[clampi(int(h + 10.0), 0, OUT_ROWS - 1) * 32 + int(roundf(fposmod(a, TAU) / TAU * 32.0)) % 32]
 
 
 ## For every metre of its height from -10 on, how far the stone reaches in 32 directions; -50 = nothing there.

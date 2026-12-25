@@ -39,15 +39,15 @@ func _skin() -> void:
 		(_tooth.get_node("tooth_%d" % i) as MeshInstance3D).material_override = stone
 	(_tooth.pieces.piece_ledge.get_node("look") as MeshInstance3D).material_override = stone
 	(_tooth.pieces.piece_wreck.get_node("look") as MeshInstance3D).material_override = planks
-	(_tooth.pieces.piece_mast.get_node("look") as MeshInstance3D).material_override = KvThings.material()
+	(_tooth.pieces.piece_mast.get_node("look") as MeshInstance3D).material_override = planks
 
 
-func _show(k: KvBuild, on: Node3D, n: String) -> void:
+func _show(k: KvBuild, on: Node3D, n: String, far := 70.0, skin: Material = KvThings.material()) -> void:
 	var m := MeshInstance3D.new()
 	m.name = n
 	m.mesh = k.mesh(null)
-	m.material_override = KvThings.material()
-	m.visibility_range_end = 70.0
+	m.material_override = skin
+	m.visibility_range_end = far
 	on.add_child(m)
 
 
@@ -81,8 +81,8 @@ func _on_board() -> void:
 	shape._half = h.beam * 0.5
 	var k := KvBuild.new()
 	k.uv2 = Vector2(KvBuild.WOOD, 0)
-	var oak := Color(0.115, 0.088, 0.064, 0.7)
-	var dark := Color(0.098, 0.080, 0.062, 0.7)
+	var oak := Color(1, 0, 0, 1)             # squared timber, as kv_wreck.gdshader reads it
+	var dark := Color(1, 0.6, 0, 1)
 	# ribs inside, a beam from each to the other side
 	var z := -18.6
 	while z < 15.0:
@@ -119,9 +119,59 @@ func _on_board() -> void:
 			if last != Vector3.INF and not gone:
 				k.rod([last, top], 0.05, oak, 4)
 			last = Vector3.INF if gone else top
+	# the foremast broke off long: splinters; and the spar before the bow
+	for i in 5:
+		var x := -0.12 + i * 0.06
+		k.rod([Vector3(x, h.deck + 4.5, 8.97 + 0.05 * sin(i * 2.0)), Vector3(x * 1.3, h.deck + 4.9 + 0.35 * absf(sin(i * 1.9)), 9.0)], 0.03, oak, 4)
+	k.rod([Vector3(0, 6.2, 17.2), Vector3(0, 7.5, 21.5), Vector3(0.1, 8.7, 25.6)], 0.15, oak, 6)
+	k.rod([Vector3(-0.6, 6.6, 19.2), Vector3(0, 6.9, 19.6), Vector3(0.6, 6.6, 19.2)], 0.09, dark, 4)
 	_ladders(k, h)
 	_rigging(k, h, shape)
-	_show(k, _tooth.pieces.piece_wreck, "things")
+	_show(k, _tooth.pieces.piece_wreck, "things", 160.0, planks)
+	_rags(h, shape)
+
+
+## What hangs: strips of a sail from the yard and the foremast, weed from the strips along the hull. It weighs down, so it only swings a little.
+func _rags(h: Dictionary, shape: KvWreckShape) -> void:
+	var k := KvBuild.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = 88
+	k.uv2 = Vector2(KvBuild.CLOTH, 0)
+	var up: float = h.deck + 8.85
+	for i in 7:
+		var x := [-3.1, -2.5, -1.7, 1.6, 2.6, 3.7, 4.9][i] as float
+		_strip(k, Vector3(x, up, -9.72), r.randf_range(1.2, 4.4), r.randf_range(0.28, 0.75), Vector3.RIGHT, _own(Color(0.30, 0.275, 0.225).darkened(r.randf() * 0.35)), r)
+	for i in 3:
+		_strip(k, Vector3(0.05 * i, h.deck + 4.2 - i * 0.5, 9.2 + i * 0.12), r.randf_range(1.6, 2.6), 0.5, Vector3.BACK, _own(Color(0.27, 0.24, 0.195)), r)
+	k.uv2 = Vector2(KvBuild.MATT, 0)
+	for i in 46:
+		var side := 1.0 if i % 3 else -1.0
+		var z := r.randf_range(-19.0, 14.0)
+		var y := 3.25 if r.randf() < 0.6 else 0.12
+		var p := Vector3(side * (shape.wide(y, z) + 0.07) if y > 1.0 else side * r.randf_range(0.0, 0.5), y, z)
+		_strip(k, p, r.randf_range(0.5, 1.9) * (1.0 if y > 1.0 else 1.5), r.randf_range(0.05, 0.22), Vector3.BACK, _own(Color(0.030, 0.046, 0.016).lightened(r.randf() * 0.05)), r)
+	_show(k, _tooth.pieces.piece_wreck, "rags", 160.0, planks)
+
+
+## Its own colour, not wood.
+static func _own(c: Color) -> Color:
+	return Color(c, 0.0)
+
+
+static func _strip(k: KvBuild, from: Vector3, long: float, wide: float, across: Vector3, c: Color, r: RandomNumberGenerator) -> void:
+	var n := maxi(int(long / 0.45), 2)
+	var last := []
+	var out := across.cross(Vector3.UP)
+	var lean := r.randf_range(-0.10, 0.10)
+	for i in n + 1:
+		var t := float(i) / n
+		var w := wide * (1.0 - 0.55 * t) * r.randf_range(0.7, 1.1) * 0.5
+		var mid := from + Vector3(0, -long * t, 0) + across * (lean * long * t * t + 0.05 * sin(t * 9.0)) + out * 0.10 * sin(t * 5.0 + long * 7.0) * t
+		var row := [mid - across * w, mid + across * w]
+		if not last.is_empty():
+			for f: float in [1.0, -1.0]:
+				k.quad([last[0], last[1], row[1], row[0]], out * f, c)
+		last = row
 
 
 func _ladders(k: KvBuild, h: Dictionary) -> void:
@@ -135,7 +185,7 @@ func _ladders(k: KvBuild, h: Dictionary) -> void:
 		var side := out.cross(Vector3.UP).normalized() * (0.17 if c.name == "main_mast" else 0.23)
 		a -= out * 0.40
 		b -= out * 0.40
-		var wood := Color(0.15, 0.115, 0.08, 0.7)
+		var wood := Color(0.17, 0.13, 0.09, 0)
 		if c.name != "main_mast":                      # the mast has pegs, the ladders have sides
 			for s: float in [-1.0, 1.0]:
 				k.rod([a + side * s, b + side * s + Vector3(0, 0.55, 0)], 0.035, wood, 4)
@@ -147,7 +197,7 @@ func _ladders(k: KvBuild, h: Dictionary) -> void:
 
 ## Ropes that hold nothing any more: from the mast to the sides, one torn and hanging, a net of them on the side to the quay.
 func _rigging(k: KvBuild, h: Dictionary, shape: KvWreckShape) -> void:
-	var tar := Color(0.045, 0.040, 0.034, 0.9)
+	var tar := Color(0.045, 0.040, 0.034, 0)
 	k.uv2 = Vector2(KvBuild.MATT, 0)
 	var up := Vector3(0, float(h.deck) + 8.7, -9.25)
 	for s: float in [-1.0, 1.0]:
@@ -203,7 +253,7 @@ static func sheets() -> ArrayMesh:
 
 ## One curtain of water that is thrown up and falls, used again for every wave; its shader does the throwing.
 func _waves() -> void:
-	const U := 18
+	const U := 22
 	const Q := 12
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -221,12 +271,12 @@ func _waves() -> void:
 	_curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_curtain.visible = false
 	add_child(_curtain)
-	_burst = KvRockLook.cloud(46, 2.0, Color(0.72, 0.80, 0.86, 0.34), Vector2(0.8, 3.2))
+	_burst = KvRockLook.cloud(80, 1.9, Color(0.80, 1.0, 1.25, 0.42), Vector2(1.2, 4.6))
 	_burst.one_shot = true
 	_burst.explosiveness = 0.8
 	_burst.gravity = Vector3(0, -8.0, 0)
 	_burst.initial_velocity_min = 4.0
-	_burst.initial_velocity_max = 11.0
+	_burst.initial_velocity_max = 9.0
 	_burst.spread = 32.0
 	add_child(_burst)
 	if _roar == null:
@@ -245,8 +295,11 @@ func stand(s: float, sea: float, flash: float) -> void:
 	_curtain.visible = t >= 0.0
 	if w.is_empty():
 		return
-	var foot: Vector3 = w.at - w.way * 1.6
-	foot.y = sea
+	# it breaks where the stone comes out of the sea, and is thrown in from there over the ledge
+	var foot: Vector3 = w.at
+	var d := Vector2(foot.x, foot.z).length()
+	d = maxf(d + 1.0, KvRockLook.reach(atan2(foot.z, foot.x), sea) + 0.5) / d
+	foot = Vector3(foot.x * d, sea, foot.z * d)
 	if w.when != _wave:
 		_wave = w.when
 		if t < 0.0:
@@ -259,10 +312,11 @@ func stand(s: float, sea: float, flash: float) -> void:
 		return
 	var high: float = w.at.y - sea + w.over if w.sweeps else minf(w.at.y - sea, 6.0)
 	_curtain.position = foot
-	_curtain.basis = Basis.looking_at(w.way)
+	var in_ := Vector3(w.at.x - foot.x, 0, w.at.z - foot.z)
+	_curtain.basis = Basis.looking_at(in_.normalized())
 	var m: ShaderMaterial = _curtain.material_override
 	m.set_shader_parameter("since", t)
-	m.set_shader_parameter("size", Vector2(w.wide, maxf(high, 2.0)))
+	m.set_shader_parameter("size", Vector3(w.wide * 1.5, maxf(high + 1.5, 3.0), in_.length() + 1.2))
 	m.set_shader_parameter("now", fmod(s, 900.0))
 	m.set_shader_parameter("much", 1.0)
 	m.set_shader_parameter("flash", flash)

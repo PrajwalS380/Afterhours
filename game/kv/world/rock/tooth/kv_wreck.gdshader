@@ -1,13 +1,14 @@
 shader_type spatial;
 // The wreck in the rock of level 25 (K-42): tarred planks that lay on the bottom of the harbour for a hundred years.
 // UV: metres along the planks and across them. COLOR: r 0 hull, 0.5 deck and inside, 1 squared timber; g how dark it is there.
+// COLOR.a 0: rope, cloth and weed on it, rgb is their own colour.
 render_mode cull_back;
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 
 uniform sampler2D grain_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet : hint_range(0.0, 1.0) = 0.75;
 uniform float frozen = 0.0;
-uniform float through = 0.55;
+uniform float through = 0.30;
 varying highp vec3 on;
 varying highp vec3 place;
 varying vec3 out_way;
@@ -46,7 +47,7 @@ void fragment() {
 	float big = texture(grain_tex, on.zy * 0.043 + on.x * 0.05).b;
 	float big2 = texture(grain_tex, on.zy * vec2(0.021, 0.09) + 0.4).b;
 	float h = g.b;
-	vec3 tar = mix(vec3(0.018, 0.016, 0.014), vec3(0.060, 0.050, 0.041), h * 0.7 + piece * 0.3);
+	vec3 tar = mix(vec3(0.024, 0.021, 0.018), vec3(0.092, 0.077, 0.062), h * 0.5 + piece * 0.5);
 	vec3 bare = mix(vec3(0.090, 0.070, 0.050), vec3(0.23, 0.195, 0.155), h * 0.6 + piece * 0.4);
 	float worn = clamp(smoothstep(0.52, 0.80, big + (piece - 0.5) * 0.30) * 0.55 + deck * 0.75 + timber * 0.65, 0.0, 1.0);
 	vec3 c = mix(tar, bare, worn);
@@ -66,8 +67,10 @@ void fragment() {
 	c = mix(c, vec3(0.33, 0.31, 0.27), shells * mix(0.16, shell, near) * 0.8);
 	c *= mix(0.78, 1.10, piece);
 	c *= 1.0 - 0.86 * seam;
-	c *= 1.0 - 0.40 * COLOR.g;
+	float thing = step(COLOR.a, 0.5);
+	c = mix(c * (1.0 - 0.40 * COLOR.g), COLOR.rgb * (0.7 + 0.6 * g2.b), thing);
 	float film = wet * (0.35 + 0.65 * smoothstep(0.40, 0.62, big2));
+	film *= 1.0 - 0.7 * thing;
 	c *= 1.0 - 0.35 * film;
 	ALBEDO = c;
 	ROUGHNESS = mix(0.86, 0.30, film);
@@ -79,12 +82,12 @@ void fragment() {
 	float up = smoothstep(0.5, 0.9, n.y);
 	vec3 iced = ALBEDO;
 	float iced_rough = ROUGHNESS;
-	rime_on(iced, iced_rough, up, COLOR.g, h, g2.b, big, 0.3);
+	rime_on(iced, iced_rough, up, max(COLOR.g, 1.0 - up), h, 0.5, big, 0.3);
 	ALBEDO = mix(ALBEDO, iced, frozen);
 	ROUGHNESS = mix(ROUGHNESS, iced_rough, frozen);
 	NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * normalize(m), 0.0)).xyz);
-	AO = (1.0 - 0.65 * COLOR.g) * (1.0 - 0.6 * seam);
+	AO = mix((1.0 - 0.65 * COLOR.g) * (1.0 - 0.6 * seam), 1.0, thing);
 	AO_LIGHT_AFFECT = 0.35;
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
-	FOG.a *= mix(1.0, through, smoothstep(6.0, 24.0, distance(place, CAMERA_POSITION_WORLD)));
+	FOG.a *= mix(1.0, through, smoothstep(0.0, 9.0, distance(place, CAMERA_POSITION_WORLD)));
 }

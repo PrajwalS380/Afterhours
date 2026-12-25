@@ -20,6 +20,14 @@ varying highp vec3 on;                     // where on the rock
 varying vec3 out_way;
 varying highp vec3 place;
 
+float soft(highp vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453);
+	return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+}
+
 void vertex() {
 	on = VERTEX;
 	out_way = NORMAL;
@@ -88,9 +96,9 @@ void fragment() {
 	float pour = 0.0;
 	if (runs > 0.01) {
 		highp float round_ = atan(on.z, on.x) / TAU;
-		float s1 = texture(grain_tex, vec2(round_ * 41.0 + bend.x * 0.05, on.y * 0.030 + now * 0.42)).b;
-		float s2 = texture(grain_tex, vec2(round_ * 26.0, on.y * 0.055 + now * 0.60)).b;
-		pour = smoothstep(0.54, 0.72, (s1 + s2) * 0.5 + runs * 0.08 + (0.5 - h) * 0.10) * runs * (1.0 - 0.7 * up);
+		float s1 = soft(vec2(round_ * 300.0 + bend.x * 0.4, on.y * 0.30 + now * 2.6));
+		float s2 = soft(vec2(round_ * 130.0, on.y * 0.16 + now * 1.7));
+		pour = smoothstep(0.52, 0.80, (s1 + s2) * 0.5 + runs * 0.08 + (0.5 - h) * 0.10) * runs * (1.0 - 0.7 * up);
 	}
 	float film = clamp(wet * 0.75 + runs * 0.4, 0.0, 1.0) * (0.45 + 0.55 * smoothstep(0.35, 0.60, wide2 + (1.0 - h) * 0.15));
 	c *= 1.0 - 0.35 * film;
@@ -105,7 +113,7 @@ void fragment() {
 	ROUGHNESS = mix(ROUGHNESS, 0.85, white);
 	vec3 iced = ALBEDO;
 	float iced_rough = ROUGHNESS;
-	rime_on(iced, iced_rough, up * smoothstep(0.45, 0.85, n.y), 0.0, h, g.b, wide, walked * (1.0 - rim) * 0.7);
+	rime_on(iced, iced_rough, up * smoothstep(0.45, 0.85, n.y), 0.62 * (1.0 - up), h, mix(g.b, wide2, 0.8 * (1.0 - up)), wide, walked * (1.0 - rim) * 0.7);
 	// snow lies first where it's flat, and longest along the edge: that's how one sees where it ends
 	ALBEDO = mix(ALBEDO, iced, frozen * mix(0.55, 1.0, up));
 	ROUGHNESS = mix(ROUGHNESS, iced_rough, frozen);
@@ -114,5 +122,5 @@ void fragment() {
 	AO = mix(0.35, 1.0, smoothstep(0.0, 0.45, h)) * (1.0 - 0.6 * COLOR.b * cave);
 	AO_LIGHT_AFFECT = 0.4;
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
-	FOG.a *= mix(1.0, through, smoothstep(6.0, 24.0, distance(place, CAMERA_POSITION_WORLD)));
+	FOG.a *= mix(1.0, through, smoothstep(0.0, 9.0, distance(place, CAMERA_POSITION_WORLD)));
 }
