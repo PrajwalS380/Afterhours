@@ -505,7 +505,8 @@ func _medal(c: Vector2, wide: float, s: String, a: float) -> void:
 func _face(r: Rect2, set_: String, a: float) -> void:
 	var inner := r.grow(-r.size.x * 0.085)
 	_painting(_pic(KvCove.DIR + KvFireside.SKIES[home.sky].file + "_card.webp"), inner, 0.012, Color(0.85, 0.85, 0.90, a), Vector2(0.30, 0.45))
-	_painting(home.portrait(), inner, 0.012, Color(1.45, 1.42, 1.38, a))
+	var k: float = {"clear": 3.4, "snow": 2.1}.get(home.sky, 1.45)      # a photographer would open the lens wider at night
+	_painting(home.portrait(), inner, 0.012, Color(k, k * 0.98, k * 0.95, a))
 	draw_texture_rect(_pic(KvFrames.file("face", set_)), Rect2(r.get_center() - r.size * 0.5 / 0.86, r.size / 0.86), false, Color(1, 1, 1, a))
 
 
