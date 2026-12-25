@@ -5,7 +5,7 @@ Asked for by the owner on 25 December 2026: the first rock and its path round an
 ## The idea in four sentences
 A mountain isn't a place with a path, it's the strongest enemy of the night. It has its own ground, its own weather, its own beast and its own Stopped. All four can be used against other players. Whoever understands the mountain wins against whoever only shoots well.
 
-## Seven rules for every mountain
+## Eight rules for every mountain
 1. **Never one way.** At least three: the long one that everybody sees, the steep one for climbers, the dark one through the inside. They cross at two or three places, and there people meet.
 2. **Never a smooth spiral.** A way is made of pieces: gully, ledge, broken bridge, chimney, cave, snow field, rope. No piece is longer than 40 m, and never two of the same kind one after the other.
 3. **A hurdle every 30 to 45 seconds.** Each has two answers at least: a brave one and a clever one.
@@ -13,6 +13,13 @@ A mountain isn't a place with a path, it's the strongest enemy of the night. It 
 5. **You're warned, always.** One sound and one sight before anything strikes, 1.5 to 4 seconds. No death out of nowhere, no text.
 6. **Everything can be turned on others.** A shot brings the slope down on them. Food in their path brings the bear to them.
 7. **You can see the goal.** The lamp of the last shelter is up there from the first minute, and few places are in it.
+
+8. **The fight never stops (owner, 25 December 2026).** A mountain is a survival ground first and a climb second. Hurdles make the shooting more interesting, they never replace it. On every way, in numbers:
+   - **Cover every 8 to 12 m** where you can stand or run: a boulder, a wall of ice, a cornice, a wreck. Each hides a kneeling person, half of them a standing one. On a wall you climb: a rest behind a rib of rock every 5 m.
+   - **Somebody can always see you.** Each way is open to at least one other from 15 to 60 m, higher or lower. Climbing is the moment of danger, so somebody of yours watches.
+   - **Never helpless.** From a ledge you hang on by one hand you can fire a pistol. Two hands on the wall: drop to the ledge below, or go on.
+   - **Reasons to stay and fight:** crates, coats and bandages at the three crossings, never on the way itself. No crate where only one way leads.
+   - **Others behave like enemies everywhere:** they shoot up and down the slope, stop only where it's safe, load while running, fight for the crossings. A mountain is ready only when a measured night has shots and falls on the mountain itself.
 
 ## Hurdles, the set to build from
 | Hurdle | Warning | Brave answer | Clever answer |

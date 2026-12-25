@@ -62,6 +62,12 @@ var twist := 0.0                             ## rad, hips and shoulders turn a b
 var dip := 0.0                               ## −1…1, the upper body slips aside: + to the own right
 var lie := 0.0                               ## 0…1, falls and lies. Whoever sets it takes about 0.9 s for it
 var fall_way := Vector3.BACK                 ## in the world: where to
+## In the same picture, not in the next one: the lens is fast.
+func see_from_eyes(yes: bool) -> void:
+	from_eyes = yes
+	skeleton.set_bone_pose_scale(_id["head"], Vector3.ONE * (0.01 if yes else 1.0))
+
+
 var from_eyes := false                       ## the lens stands where this head is: chest, hands and feet stay, the head isn't in the way
 var close_up := false                        ## before it enters the tree: a lens comes near this face
 var phone := 0.0                             ## 0…1, a handset at the ear (KvCall), in the right hand
@@ -109,6 +115,8 @@ var _hips_xz := Vector3.ZERO
 var _swing := 0.0
 var _lean := Vector2.ZERO
 var _snap := Vector2.ZERO                    ## the head, just after a blow
+var _climb := 0.0                            ## m/s the ground takes the body up or down
+var _last_y := 0.0
 var _last_vel := Vector3.ZERO
 var _t := 0.0
 var _run := 0.0
@@ -362,7 +370,7 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		var up := _turn[p] if p >= 0 else Basis.IDENTITY
 		skeleton.set_bone_pose_rotation(i, (up.inverse() * _turn[i]).get_rotation_quaternion())
 	skeleton.set_bone_pose_position(0, _at[0])
-	skeleton.set_bone_pose_scale(_id["head"], Vector3.ONE * (0.01 if from_eyes else 1.0))
+	see_from_eyes(from_eyes)
 	if held:
 		held.global_transform = global_transform * KvArms.in_palm(held_kind, _palm.lerp(global_transform.affine_inverse() * held_at, held_true) if held_true > 0.0 and held_at.is_finite() else _palm, _held_dir(), global_basis.inverse() * held_top)
 	if _kurta:
@@ -459,13 +467,20 @@ func _hips(dt: float) -> void:
 	var left := Vector3(cos(s.yaw), 0, -sin(s.yaw))
 	var want := centre.limit_length(0.12) * idle + left * (sway + 0.030 * shift * idle - 0.13 * peek)
 	_hips_xz = _hips_xz.lerp(want, 1.0 - exp(-(5.0 + 9.0 * (1.0 - idle)) * dt))
+	# Going up or down stairs the hips go with the way at once and only the rest swings. They were held to 1.3 m/s before, stairs
+	# lift a runner faster than that, and everybody ran up them in a squat (D-1868).
+	var steep := s.on_stairs
+	for f in s.feet:
+		steep = maxf(steep, smoothstep(0.999, 0.985, f.normal.y))
+	_climb = lerpf(_climb, clampf((s.pos.y - _last_y) / maxf(dt, 0.001), -3.5, 3.5) * steep if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
+	_last_y = s.pos.y
 	# height: as tall as this gait stands, but never higher than the planted legs reach
 	var tall := _ground_under() + hip_height - 0.003 - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk
 	sunk = move_toward(sunk, 0.0, dt / 0.34)
 	_goes = lerpf(_goes, smoothstep(0.15, 0.7, s.speed) * (1.0 - s.on_stairs) if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
 	_goes = minf(_goes, 1.0 - s.on_stairs)        # on stairs the treads say how far a knee bends
 	var goes := _goes if _goes > 0.01 else 0.0
-	tall -= (0.022 * walk + 0.060 * _run) * (1.0 - goes)
+	tall -= (0.022 * walk + 0.060 * _run) * (1.0 - goes) * (1.0 - 0.7 * s.on_stairs)
 	if goes > 0.0:                            # the leg that carries says how high they are, not the other way round (D-1862)
 		tall += (_carried(dt) - (_ground_under() + hip_height - 0.003)) * goes
 	tall = lerpf(tall, _ground_under() + 0.42 * hip_height, smoothstep(0.0, 1.0, kneel))
@@ -478,7 +493,7 @@ func _hips(dt: float) -> void:
 			lead = minf(lead, _reach(f, 0.988))
 		else:                                 # sink or rise with the foot that is coming down, not after it
 			var later := steps.vel * (1.0 - f.t) * f.time
-			lead = minf(lead, lerpf(maxf(tall, _hips_y), _reach_to(f, later), smoothstep(0.0, 0.42, f.t)))
+			lead = minf(lead, lerpf(maxf(tall, _hips_y), _reach_to(f, later) - _climb * (1.0 - f.t) * f.time, smoothstep(0.0, 0.42, f.t)))
 		if f.planted:
 			stretch = minf(stretch, _reach(f, 0.9995))
 	lead = lerpf(lead, minf(tall, stretch), goes)
@@ -487,7 +502,7 @@ func _hips(dt: float) -> void:
 		if not f.planted and s.moving:
 			var drop := smoothstep(0.04, 0.12, s.feet[1 - i].spot.y - f.to.y)
 			if drop > 0.0:
-				lead = lerpf(lead, minf(lead, _reach_land(f, s.vel * (1.0 - f.t) * f.time)), drop * smoothstep(0.05, 0.6, f.t))
+				lead = lerpf(lead, minf(lead, _reach_land(f, s.vel * (1.0 - f.t) * f.time) - _climb * (1.0 - f.t) * f.time), drop * smoothstep(0.05, 0.6, f.t))
 	if fight > 0.3:                           # a step into a blow is long and quick: the knees bend, they don't reach the ground
 		lead = maxf(lead, tall - 0.11)
 		stretch = maxf(stretch, tall - 0.11)
@@ -497,7 +512,7 @@ func _hips(dt: float) -> void:
 		var h := minf(dt, 0.034) / parts
 		_hips_v += ((lead - _hips_y) * k - _hips_v * 2.0 * sqrt(k)) * h
 		_hips_v = clampf(_hips_v, -1.2 - (0.25 + 0.65 * minf(s.on_stairs * 2.0, 1.0)) * s.speed, 1.3 + 0.8 * _run)
-		_hips_y += _hips_v * h
+		_hips_y += (_hips_v + _climb) * h
 	if dt > 0.034:
 		_hips_y = lerpf(_hips_y, lead, 1.0 - exp(-16.0 * (dt - 0.034)))
 	if _hips_y > stretch:                     # never a visible drop: the last centimetres take two or three pictures
@@ -599,7 +614,7 @@ func _ground_under() -> float:
 	var b := steps.feet[1]
 	var ya := a.spot.y if a.planted else lerpf(b.spot.y, a.to.y, a.t)
 	var yb := b.spot.y if b.planted else lerpf(a.spot.y, b.to.y, b.t)
-	return minf((ya + yb) * 0.5, minf(ya, yb) + 0.12)
+	return minf((ya + yb) * 0.5, minf(ya, yb) + lerpf(0.12, 0.30, steps.on_stairs * _run))
 
 
 ## The foot's own turn in the world: on the slope, pointing its way, rolled over ball or heel.
@@ -623,6 +638,7 @@ func _pose() -> void:
 	var home := Basis(Vector3.UP, -s.yaw)                                 # world → the body's own space
 	var fw := home * (s.feet[0].spot - s.feet[1].spot)
 	var half := maxf(s.stride * s.down * 0.5, 0.25)
+	fw = Basis(Vector3.UP, -s.turned) * fw
 	var apart := clampf(fw.z / half, -1.3, 1.3) * clampf(s.speed / 0.8, 0.0, 1.0)       # +1: the left foot is in front
 	_swing = lerpf(_swing, apart, 0.35)
 	var walk := clampf(s.speed / 1.4, 0.0, 1.0)
@@ -631,7 +647,7 @@ func _pose() -> void:
 	var breath := sin(_t * (1.5 + 2.2 * _run))
 	# Shivering comes in waves, stops for a moment when somebody pulls himself together, and is smaller while walking.
 	_shiver = smoothstep(0.45, 0.9, cold) * smoothstep(-0.35, 0.5, sin(_t * 0.9) + 0.6 * sin(_t * 2.3)) * (1.0 - 0.6 * walk)
-	var hips := Basis(Vector3.UP, -0.10 * _swing * (1.0 + 0.6 * _run) + 0.55 * twist - 0.22 * fight) * Basis(Vector3.BACK, 0.045 * mid * walk + 0.035 * shift) \
+	var hips := Basis(Vector3.UP, s.turned * (1.0 - maxf(flat, slid)) * (1.0 - off_ground) - 0.10 * _swing * (1.0 + 0.6 * _run) + 0.55 * twist - 0.22 * fight) * Basis(Vector3.BACK, 0.045 * mid * walk + 0.035 * shift) \
 		* Basis(Vector3.RIGHT, _lean.x * 0.45 + 0.42 * crouch * (1.0 - flat) + 0.40 * kneel - 0.30 * sit - 0.75 * slid) \
 		* Basis(Vector3.BACK, (0.13 * sin(TAU * _crawl) * _crawls) * flat + 0.22 * slid * _right())
 	_turn[0] = hips

@@ -1,7 +1,7 @@
 """The rock of level 25, made again (K-42): a broken tooth of leaning slabs with a crack right through it and a wreck stuck across.
    RAW=/tmp/rock python3 tools/kv/mountain/rock.py        writes rock_ways.json, and /tmp/rock_*.raw for tests/tools/kv_mountain_pack.gd
 Metres from the rock's middle: x towards the quay, y over its foot, z south."""
-import json, os, sys, time
+import base64, json, os, sys, time
 import numpy as np
 import carve as c
 import pits
@@ -75,7 +75,7 @@ TOP = 30.0
 # small nests the game's own test (test_no_pit_without_a_way_out) found, each closed with a stone
 PLUGS = [(4.0, -1.0, -20.5), (14.5, 7.6, 6.0), (-22.5, 8.2, -8.5), (-7.5, 9.0, -13.5), (-12.5, 11.5, -1.5), (-14.0, 11.3, 1.0), (-12.0, 8.7, 8.5), (-7.5, 23.5, -7.5),
          (-17.5, 9.0, 8.0), (8.5, 5.4, 3.0), (-3.5, 26.9, 10.5), (6.0, 22.5, -1.0), (-1.7, 4.5, -12.5),
-         (-6.5, 9.0, -13.5), (-12.5, 9.9, -1.5), (-10.0, 19.2, -16.0), (-2.0, 5.1, 19.0), (-18.5, 9.4, 8.0), (-7.0, 27.3, -7.5), (-11.0, 9.6, -4.5)]
+         (-6.5, 9.0, -13.5), (-12.5, 9.9, -1.5), (-10.0, 19.2, -16.0), (-2.0, 5.1, 19.0), (-18.5, 9.4, 8.0), (-7.0, 27.3, -7.5), (-11.0, 9.6, -4.5), (-18.5, 8.8, 7.5)]
 
 
 def stone_legs():
@@ -154,6 +154,8 @@ def rock():
         c.join(f, np.sqrt((f.x - a[0]) ** 2 + (f.y - a[1] + 0.2) ** 2 + (f.z - a[2]) ** 2) - 0.85, 0.3)
     c.floors(f, legs)
     c.box_air(f, (3.3, 1.2, -0.4), (6.0, 21.0, 1.9))
+    c.box_air(f, (3.6, 18.7, -0.4), (7.4, 21.6, 3.9))            # the lip where one comes up is broken off, no horn stands on it
+    c.floors(f, legs)
     pits.under_water(f, -1.2)
     f.d[:, 0, :] = 9                                # closed below
     no_pits(f, legs)
@@ -198,6 +200,17 @@ def wet(f, legs):
     with open(os.path.join(GAME, "world/rock/tooth/tooth_water.json"), "w") as o:
         json.dump({"about": "K-42: streams on the rock, each point [x, y, z, normal x, y, z, falls freely]. Written by tools/kv/mountain/rock.py", "streams": out}, o, separators=(",", ":"))
     print("water: %d streams of %d drops, %d points" % (len(out), len(starts), sum(map(len, out))))
+
+
+def roofs(f):
+    """What rain and snow meet first, seen from above: one byte for each cell, its rows along z (KvToothLook.roofs)."""
+    solid = f.d < 0
+    top = np.where(solid.any(1), f.lo[1] + (f.n[1] - 1 - np.argmax(solid[:, ::-1], 1)) * f.cell, -10.0)
+    b = np.clip(np.round((top + 10.0) * 4.0), 0, 255).astype(np.uint8)
+    with open(os.path.join(GAME, "world/rock/tooth/tooth_roofs.json"), "w") as o:
+        json.dump({"about": "K-42: the top of the stone in each cell, (byte / 4 - 10) m. Written by tools/kv/mountain/rock.py", "from": [round(float(f.lo[0] - f.cell / 2), 3), round(float(f.lo[2] - f.cell / 2), 3)], "cell": f.cell,
+                   "wide": b.shape[0], "deep": b.shape[1], "tops": base64.b64encode(b.T.tobytes()).decode()}, o, separators=(",", ":"))
+    print("roofs: %d by %d" % b.shape)
 
 
 def goes(f):
@@ -298,6 +311,9 @@ def main():
     f, g = goes(f)
     no_pits(f, legs)                                # and where the ledge has gone
     wet(whole, legs)
+    roofs(f)
+    if os.environ.get("ONLY_ROOFS"):
+        return
     raw = os.environ.get("RAW", "/tmp/rock")
     for name, field, faces in (("tooth", f, int(os.environ.get("FACES", 61500))), ("piece_ledge", g, 1600)):
         pts, tri, n, mark, crumbs = skin(field, legs, faces)

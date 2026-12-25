@@ -7,6 +7,7 @@ extends Node3D
 signal broke(id: String)
 
 ## [id, kind, holds, from x, to x, where people stand]
+const SMALL_M := 35.0                     ## lantern, drip and dust: nobody sees them further away, the glow stays
 const PLACES := [
 	["S1", "corner", 2, 0.0, 9.0, Vector2(6.6, -3.4)], ["N1", "corner", 2, 0.0, 7.0, Vector2(2.1, 2.9)],
 	["S2", "room", 4, 9.0, 18.0, Vector2(11.0, -2.7)], ["S3", "room", 4, 19.4, 28.0, Vector2(23.4, -2.7)],
@@ -92,7 +93,7 @@ func _furnish(p: Array) -> void:
 	var lantern := KvThings.make("lantern")
 	lantern.position = Vector3(0, HIGH - 0.25, 0)
 	n.add_child(lantern)
-	only_near(lantern, 32.0)                 # its glow is seen from everywhere
+	only_near(lantern, SMALL_M)              # its glow is seen from everywhere
 	var glow := _ball(0.05, Color(1.0, 0.72, 0.34))
 	glow.position = Vector3(0, HIGH - 0.13, 0)
 	n.add_child(glow)
@@ -111,7 +112,7 @@ func _furnish(p: Array) -> void:
 	for q: CPUParticles3D in [drip, dust]:
 		q.position = Vector3(0, HIGH, 0)
 		n.add_child(q)
-		only_near(q, 45.0)
+		only_near(q, SMALL_M)
 	var v := AudioStreamPlayer3D.new()
 	v.bus = KvSound.WORLD
 	v.unit_size = 5.0
@@ -120,6 +121,11 @@ func _furnish(p: Array) -> void:
 	n.add_child(v)
 	_voice[p[0]] = v
 	here[p[0]] = {"node": n, "lantern": lantern, "light": light, "glow": glow, "drip": drip, "dust": dust, "at": n.position, "lit": 1.0, "shake": 0.0, "stage": 0}
+
+
+## Low, Middle and High each have their own distance.
+static func by_tier(m: Array) -> float:
+	return m[clampi(Graphics.tier, 0, 2)]
 
 
 ## Small things aren't drawn from `m` metres on: fifty rooms and coats at once cost a phone more than a whole street (K-41).

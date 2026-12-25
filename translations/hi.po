@@ -1022,6 +1022,9 @@ msgstr ""
 msgid "Bags in the car: %d of %d"
 msgstr ""
 
+msgid "Bagula"
+msgstr "बगुला"
+
 msgid "Bald"
 msgstr "गंजा"
 
@@ -3475,6 +3478,9 @@ msgstr ""
 
 msgid "Long"
 msgstr "लंबे"
+
+msgid "Long Eye"
+msgstr "लॉन्ग आई"
 
 msgid "Longest tower hold: %d/%d s"
 msgstr ""

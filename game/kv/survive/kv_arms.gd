@@ -16,12 +16,16 @@ const KINDS := {
 		"quick": {"wind": 0.18, "back": 0.30, "hurt": 12.0, "push": 2.0, "turn": 0.60}, "heavy": {"wind": 0.48, "back": 0.52, "hurt": 26.0, "push": 3.8, "turn": 0.95}},
 	"shotgun": {"more": 0.22, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
 		"quick": {"wind": 0.24, "back": 0.36, "hurt": 13.0, "push": 2.4, "turn": 0.70}, "heavy": {"wind": 0.54, "back": 0.58, "hurt": 28.0, "push": 4.2, "turn": 1.0}},
+	"bagula": {"more": 0.22, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
+		"quick": {"wind": 0.24, "back": 0.36, "hurt": 13.0, "push": 2.4, "turn": 0.70}, "heavy": {"wind": 0.54, "back": 0.58, "hurt": 28.0, "push": 4.2, "turn": 1.0}},
 	"rifle": {"more": 0.36, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
+		"quick": {"wind": 0.27, "back": 0.38, "hurt": 14.0, "push": 2.6, "turn": 0.70}, "heavy": {"wind": 0.58, "back": 0.62, "hurt": 31.0, "push": 4.4, "turn": 1.0}},
+	"longeye": {"more": 0.36, "two": 0.0, "tip": 1.0, "grip": 0.0, "holds": 999, "gun": true,
 		"quick": {"wind": 0.27, "back": 0.38, "hurt": 14.0, "push": 2.6, "turn": 0.70}, "heavy": {"wind": 0.58, "back": 0.62, "hurt": 31.0, "push": 4.4, "turn": 1.0}},
 	"bamboo": {"more": 0.72, "two": 0.30, "tip": 1.0, "grip": 0.42, "holds": 18,
 		"quick": {"wind": 0.27, "back": 0.36, "hurt": 15.0, "push": 2.4, "turn": 0.80}, "heavy": {"wind": 0.62, "back": 0.62, "hurt": 34.0, "push": 4.6, "turn": 1.1}},
 }
-const LONG := {"umbrella": 0.92, "bat": 0.56, "knife": 0.28, "revolver": 0.17, "shotgun": 0.45, "rifle": 0.62, "bamboo": 1.55}
+const LONG := {"umbrella": 0.92, "bat": 0.56, "knife": 0.28, "revolver": 0.17, "shotgun": 0.45, "bagula": 0.36, "rifle": 0.62, "longeye": 0.62, "bamboo": 1.55}
 const FOR_EACH := 0.34                    ## things for each person
 static var _bamboo: ArrayMesh
 static var _bat: ArrayMesh
@@ -36,6 +40,7 @@ var plan: KvLanePlan
 var people := 12
 var seed_ := 1
 var busy: Array[Vector3] = []            ## where something else stands (KvCrates)
+var level := 1
 var _set := false                        ## true from the start: the server says what lies where
 
 
@@ -166,12 +171,25 @@ func _physics_process(_dt: float) -> void:
 		var kind: String = ["bamboo", "bat", "umbrella", "bat"][n % 4]
 		put(kind, where * Transform3D(Basis(Vector3.RIGHT, -0.16), Vector3(0, 0.01, 0.17)) * Transform3D(Basis.IDENTITY, Vector3.ZERO))
 		n += 1
-	for i in 6:                              # one rifle in the whole lane, behind somebody's door
+	var many := rifles(level)
+	for i in 6 * many:                       # one rifle in the whole lane, behind somebody's door, and more of them higher up (D-1864)
+		if many == 0:
+			break
 		var s: Array = all_[rng.randi_range(2, all_.size() - 1)]
 		var where := wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU)
 		if where != Transform3D.IDENTITY:
-			put("rifle", where * Transform3D(Basis(Vector3.RIGHT, -0.14), Vector3(0, 0.01, 0.17)) * Transform3D(Basis.IDENTITY, Vector3(0, 0.348, 0.03)))
-			break
+			put("longeye" if level >= 8 and many % 2 == 0 else "rifle", where * Transform3D(Basis(Vector3.RIGHT, -0.14), Vector3(0, 0.01, 0.17)) * Transform3D(Basis.IDENTITY, Vector3(0, 0.348, 0.03)))
+			many -= 1
+
+
+## How many rifles stand behind doors.
+static func rifles(level_: int) -> int:
+	return 1 + roundi(5.0 * clampf((level_ - 5) / 20.0, 0.0, 1.0))
+
+
+## × the rounds that lie beside a gun: the first nights every shot counts, on level 25 there's enough for a real fight.
+static func rounds(level_: int) -> float:
+	return 1.0 + 1.5 * clampf((level_ - 5) / 20.0, 0.0, 1.0)
 
 
 static func wooden(kind: String) -> bool:
@@ -204,7 +222,7 @@ func put(kind: String, where: Transform3D) -> Dictionary:
 	var d := {"id": "arm/%d" % lies.size(), "kind": kind, "at": where * Vector3(0, LONG[kind] * 0.55, 0), "node": n, "free": true, "for": "", "rounds": 0, "spare": 0}
 	if KvGuns.is_gun(kind):
 		d.rounds = KvGuns.KINDS[kind].holds
-		d.spare = KvGuns.KINDS[kind].spare
+		d.spare = roundi(float(KvGuns.KINDS[kind].spare) * rounds(level))
 	d.where = where
 	lies.append(d)
 	placed.emit(d)
