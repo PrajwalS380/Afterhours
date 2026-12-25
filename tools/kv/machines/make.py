@@ -40,6 +40,7 @@ M = {
     "vesper_9": (arms.ARMS["vesper_9"], "gun", "Vesper 9", 0.88, "metal_sheet", False, (0.208, 2)),
     "bagula": (arms.ARMS["bagula"], "gun", "Bagula", 2.9, "metal_sheet", False, (0.65, 2)),
     "khatmal": (arms.ARMS["khatmal"], "gun", "Khatmal", 2.4, "metal_sheet", False, (0.46, 2)),
+    "kestrel_core": (arms.ARMS["kestrel_core"], "gun", "", 3.3, "metal_sheet", False, (0.82, 2)),
     "kestrel": (arms.ARMS["kestrel"], "gun", "Kestrel", 3.3, "metal_sheet", False, (0.82, 2)),
     "shikra": (arms.ARMS["shikra"], "gun", "Shikra", 4.4, "metal_sheet", False, (0.925, 2)),
     "ridge_rifle": (arms.ARMS["ridge_rifle"], "gun", "Ridge Rifle", 4.0, "metal_sheet", False, (0.972, 2)),

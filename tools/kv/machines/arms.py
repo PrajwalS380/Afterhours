@@ -838,8 +838,9 @@ def _box_magazine(f, top, turn, big, deep, w, thick, many, r, case, bullet, more
     return place
 
 
-def kestrel(f):
-    """Slim and steady: a house of light metal, a fore end of layered wood with long windows, a stock one can see through."""
+def kestrel(f, core=False):
+    """Slim and steady: a house of light metal, a fore end of layered wood with long windows, a stock one can see through.
+    core: only what a sculpted look (tools/kv/sculpt) leaves open: works, barrel, sights, magazine."""
     y, line = 0.036, 0.0800
     f.pen((98, 101, 106), METAL, 9, 0.42, worn=(176, 176, 172))
     _house(f, thinned(f, [(-0.092, 0.016, 0.052, 0.0120, 0.006), (-0.084, 0.011, 0.0560, 0.0160, 0.006), (-0.020, 0.009, 0.0580, 0.0175, 0.006), (0.110, 0.009, 0.0580, 0.0178, 0.006), (0.134, 0.014, 0.0560, 0.0168, 0.007), (0.140, 0.018, 0.0540, 0.0150, 0.007)]), k=5)
@@ -854,7 +855,7 @@ def kestrel(f):
     # the rail over its back, cut across; sights that stand on it
     f.pen((90, 93, 98), METAL, 9, 0.42, worn=(176, 176, 172))
     f.box(-0.0088, 0.0088, 0.0560, 0.0610, -0.130, 0.080, 0.0012)
-    if f.small(0.45):
+    if f.small(0.45) and not core:
         for i in range(21):
             f.box(-0.0104, 0.0104, 0.0606, 0.0636, 0.0740 - 0.0100 * i, 0.0795 - 0.0100 * i, 0.0005)
     f.box(-0.0085, 0.0085, 0.0625, 0.0690, 0.052, 0.072, 0.001)
@@ -872,54 +873,62 @@ def kestrel(f):
     long(f, [(0.352, y - 0.0100, y + 0.0260, 0.0104, 0.004), (0.384, y - 0.0100, y + 0.0260, 0.0104, 0.004)], k=5)
     long(f, [(0.356, y + 0.022, y + 0.0310, 0.0060, 0.002), (0.380, y + 0.022, y + 0.0310, 0.0060, 0.002)])
     post(f, 0.368, y + 0.0300, line, True)
-    # fore end: two shells of layered wood, windows between
-    wood(f, (106, 76, 52))
-    for o in (-1, 1):
-        k = f._n(4, 1)
-        def shell_(s, g):
-            q = rc([(0.0062, y - 0.021), (0.0215, y - 0.018, 0.011), (0.0205, y + 0.0165, 0.007), (0.0085, y + 0.0195, 0.002), (0.0085, y + 0.0110), (0.0125, y - 0.0080)], k)
-            q = [(o * x * (1 + (g - 1) * 0.6), y + (b - y) * g) for x, b in q]
-            return [P(x, s, b) for x, b in q]
-        f.loft([shell_(s, g) for s, g in thinned(f, [(0.140, 0.94), (0.146, 1.0), (0.190, 1.02), (0.250, 1.01), (0.310, 0.97), (0.338, 0.93), (0.344, 0.86)])], 40)
-        if f.small(0.42):
-            dark(f)
-            for i in range(4):
-                a = 0.166 + 0.042 * i
-                f.plate(rc([(a, y - 0.0030, 0.002), (a + 0.030, y - 0.0030, 0.002), (a + 0.030, y + 0.0036, 0.002), (a, y + 0.0036, 0.002)], 2), *sorted((o * 0.0190, o * 0.0219)), 0.0)
-            wood(f, (106, 76, 52))
-    steel(f)
-    pipe(f, y, [(0.342, 0.0085), (0.342, 0.0188), (0.348, 0.0188), (0.349, 0.0085)], 24)
+    if not core:
+        # fore end: two shells of layered wood, windows between
+        wood(f, (106, 76, 52))
+        for o in (-1, 1):
+            k = f._n(4, 1)
+            def shell_(s, g):
+                q = rc([(0.0062, y - 0.021), (0.0215, y - 0.018, 0.011), (0.0205, y + 0.0165, 0.007), (0.0085, y + 0.0195, 0.002), (0.0085, y + 0.0110), (0.0125, y - 0.0080)], k)
+                q = [(o * x * (1 + (g - 1) * 0.6), y + (b - y) * g) for x, b in q]
+                return [P(x, s, b) for x, b in q]
+            f.loft([shell_(s, g) for s, g in thinned(f, [(0.140, 0.94), (0.146, 1.0), (0.190, 1.02), (0.250, 1.01), (0.310, 0.97), (0.338, 0.93), (0.344, 0.86)])], 40)
+            if f.small(0.42):
+                dark(f)
+                for i in range(4):
+                    a = 0.166 + 0.042 * i
+                    f.plate(rc([(a, y - 0.0030, 0.002), (a + 0.030, y - 0.0030, 0.002), (a + 0.030, y + 0.0036, 0.002), (a, y + 0.0036, 0.002)], 2), *sorted((o * 0.0190, o * 0.0219)), 0.0)
+                wood(f, (106, 76, 52))
+        steel(f)
+        pipe(f, y, [(0.342, 0.0085), (0.342, 0.0188), (0.348, 0.0188), (0.349, 0.0085)], 24)
     f.pen((98, 101, 106), METAL, 9, 0.42, worn=(176, 176, 172))
     long(f, [(0.050, -0.020, 0.012, 0.0142, 0.003), (0.052, -0.022, 0.012, 0.0150, 0.003), (0.118, -0.022, 0.012, 0.0150, 0.003), (0.122, -0.018, 0.012, 0.0142, 0.003)])
     trigger(f, 0.012, 0.011, 0.021)
-    steel(f)
-    guard(f, -0.022, 0.050, 0.010, 0.030, 0.0052, 0.0022)
+    if not core:
+        steel(f)
+        guard(f, -0.022, 0.050, 0.010, 0.030, 0.0052, 0.0022)
+        dark_grip = lambda: f.pen((44, 44, 46), GLAZE, 1, 0.62, worn=(88, 88, 88))
+        _grip(f, -0.034, 0.014, 20, 0.098, 0.0170, 0.0140, pen=dark_grip)
+        if f.small(0.8):
+            dark_grip()
+            for o in (-1, 1):
+                for i in range(9):
+                    u = 0.030 + 0.0056 * i
+                    s, b = -0.034 - u * sin(0.35), 0.014 - u * cos(0.35)
+                    f.tube([P(o * 0.0143, s - 0.0105, b - 0.003), P(o * 0.0143, s + 0.0105, b + 0.003)], 0.0007, 4)
     _switch(f, 0.0174, -0.030, 0.0160)
-    pins(f, [(-0.006, 0.0165), (0.020, 0.0165), (-0.076, 0.022), (0.130, 0.022)], 0.0176, 0.0026)
-    dark_grip = lambda: f.pen((44, 44, 46), GLAZE, 1, 0.62, worn=(88, 88, 88))
-    _grip(f, -0.034, 0.014, 20, 0.098, 0.0170, 0.0140, pen=dark_grip)
-    if f.small(0.8):
-        dark_grip()
-        for o in (-1, 1):
-            for i in range(9):
-                u = 0.030 + 0.0056 * i
-                s, b = -0.034 - u * sin(0.35), 0.014 - u * cos(0.35)
-                f.tube([P(o * 0.0143, s - 0.0105, b - 0.003), P(o * 0.0143, s + 0.0105, b + 0.003)], 0.0007, 4)
+    if not core:
+        pins(f, [(-0.006, 0.0165), (0.020, 0.0165), (-0.076, 0.022), (0.130, 0.022)], 0.0176, 0.0026)
     _box_magazine(f, (0.085, 0.002), 2, 0.30, 0.172, 0.0112, 0.0275, 30, 0.0048, 0.0390, 0.0130)
-    # stock: a tube, a comb of wood, an open frame
-    steel(f, 0.38)
-    pipe(f, y + 0.002, [(-0.300, 0.0118), (-0.092, 0.0118)], 20)
-    dark_grip()
-    f.plate(rc([(-0.306, y + 0.020, 0.004), (-0.306, y - 0.092, 0.006), (-0.286, y - 0.092, 0.006), (-0.200, y - 0.026, 0.016), (-0.170, y - 0.014, 0.006), (-0.170, y + 0.018, 0.005), (-0.200, y + 0.022, 0.01)], f._n(4, 1)), -0.0125, 0.0125, 0.003,
-            [rc([(-0.290, y - 0.018, 0.004), (-0.290, y - 0.070, 0.005), (-0.281, y - 0.070, 0.005), (-0.216, y - 0.020, 0.006)], f._n(3, 1))])
-    f.pen((30, 30, 31), MATT, 0, 0.85)
-    long(f, [(-0.322, y - 0.094, y + 0.020, 0.0135, 0.008), (-0.318, y - 0.097, y + 0.023, 0.0152, 0.009), (-0.305, y - 0.097, y + 0.023, 0.0152, 0.009)], k=5)
-    swivel(f, -0.268, y - 0.076)
-    swivel(f, 0.376, y - 0.009)
-    stamp(f, "5830", 0.034, 0.0290, -0.0180, -1, 0.0048)
+    if not core:
+        # stock: a tube, a comb of wood, an open frame
+        steel(f, 0.38)
+        pipe(f, y + 0.002, [(-0.300, 0.0118), (-0.092, 0.0118)], 20)
+        dark_grip()
+        f.plate(rc([(-0.306, y + 0.020, 0.004), (-0.306, y - 0.092, 0.006), (-0.286, y - 0.092, 0.006), (-0.200, y - 0.026, 0.016), (-0.170, y - 0.014, 0.006), (-0.170, y + 0.018, 0.005), (-0.200, y + 0.022, 0.01)], f._n(4, 1)), -0.0125, 0.0125, 0.003,
+                [rc([(-0.290, y - 0.018, 0.004), (-0.290, y - 0.070, 0.005), (-0.281, y - 0.070, 0.005), (-0.216, y - 0.020, 0.006)], f._n(3, 1))])
+        f.pen((30, 30, 31), MATT, 0, 0.85)
+        long(f, [(-0.322, y - 0.094, y + 0.020, 0.0135, 0.008), (-0.318, y - 0.097, y + 0.023, 0.0152, 0.009), (-0.305, y - 0.097, y + 0.023, 0.0152, 0.009)], k=5)
+        swivel(f, -0.268, y - 0.076)
+        swivel(f, 0.376, y - 0.009)
+        stamp(f, "5830", 0.034, 0.0290, -0.0180, -1, 0.0048)
     f.mark("muzzle", P(0, 0.496, y))
     f.mark("port", P(0.018, 0.076, 0.041), (1, 0.6, 0.15))
     hands(f, (-0.056, -0.024), 20, (0.225, y - 0.022))
+
+
+def kestrel_core(f):
+    kestrel(f, True)
 
 
 def k_(f, n):
@@ -1399,4 +1408,5 @@ def lamplighter(f):
     hands(f, (-0.060, -0.018), 26, (0.090, 0.020))
 
 
-ARMS = {"old_six": old_six, "vesper_9": vesper, "bagula": bagula, "khatmal": khatmal, "kestrel": kestrel, "shikra": shikra, "ridge_rifle": ridge_rifle, "longshot": longshot, "long_eye": long_eye, "two_doors": two_doors, "breaker": breaker, "winch": winch, "spring_bow": spring_bow, "lamplighter": lamplighter}
+ARMS = {"old_six": old_six, "vesper_9": vesper, "bagula": bagula, "khatmal": khatmal, "kestrel": kestrel, "shikra": shikra, "ridge_rifle": ridge_rifle, "longshot": longshot, "long_eye": long_eye, "two_doors": two_doors, "breaker": breaker, "winch": winch, "spring_bow": spring_bow, "lamplighter": lamplighter,
+        "kestrel_core": kestrel_core}

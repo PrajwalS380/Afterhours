@@ -7,6 +7,7 @@ import argparse
 import importlib
 import json
 import os
+import pickle
 import time
 
 import numpy as np
@@ -14,20 +15,24 @@ import pyfqmr
 import trimesh
 import xatlas
 from PIL import Image
+from scipy.ndimage import gaussian_filter
 
-LEVELS = {"near": (13000, 1024), "middle": (3600, 512), "far": (520, 256)}         # triangles of the right half, picture
+LEVELS = {"near": (16800, 1024), "middle": (3600, 512), "far": (520, 256)}         # triangles of the right half, picture
 RAYS = 48
 
 
 def lost(v, t, others, deep):
     """Faces that lie deep in another part can't be seen by anybody."""
-    c = v[t].mean(1)
     away = np.zeros(len(t), bool)
     for o in others:
         lo, hi = o.lo, o.lo + (np.array(o.d.shape) - 1) * o.cell
-        q = np.column_stack([np.abs(c[:, 0]), c[:, 1:]])
+        q = np.column_stack([np.abs(v[:, 0]), v[:, 1:]])
         near = ((q > lo) & (q < hi)).all(1)
-        away[near] |= o.at(q[near]) < -deep
+        sunk = np.zeros(len(v), bool)
+        sunk[near] = o.at(q[near]) < -deep
+        c = v[t].mean(1)
+        mid = o.at(np.column_stack([np.abs(c[:, 0]), c[:, 1:]])) < -deep
+        away |= sunk[t].all(1) & mid                                      # all three corners and the middle, in the same thing
     return v, t[~away]
 
 
@@ -38,12 +43,12 @@ def tidy(v, t):
     return np.asarray(m.vertices), np.asarray(m.faces)
 
 
-def reduce(v, t, n):
+def reduce(v, t, n, hard=6):
     if len(t) <= n:
         return v, t
     s = pyfqmr.Simplify()
     s.setMesh(v * 1000, t)
-    s.simplify_mesh(target_count=int(n), aggressiveness=6, preserve_border=False, verbose=False)
+    s.simplify_mesh(target_count=int(n), aggressiveness=hard, preserve_border=False, verbose=False)
     v, t, _ = s.getMesh()
     return v / 1000, t
 
@@ -113,18 +118,25 @@ def main():
     a.add_argument("--cell", type=float, default=0.6)
     a.add_argument("--out", required=True)
     a.add_argument("--levels", default="near,middle,far")
+    a.add_argument("--again", action="store_true")
     a = a.parse_args()
     who = importlib.import_module(a.who)
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
-    parts = who.make(a.cell / 1000)
-    print("clay %.0f s" % (time.time() - t0), flush=True)
-    fine, faces = {}, 0
-    for name, kind, c in parts:
-        v, t = c.whole().mesh()
-        faces += len(t)
-        fine[name] = tidy(*reduce(v, t, 0.08 * len(t)))               # closed: an open edge would hold on to its triangles
-    print("%.2f million faces, %.0f s" % (faces / 1e6, time.time() - t0), flush=True)
+    kept = os.path.join(a.out, "clay_%s_%g.pickle" % (a.who, a.cell))      # --again: only the pictures change, not the form
+    if a.again and os.path.exists(kept):
+        parts, fine, faces = pickle.load(open(kept, "rb"))
+    else:
+        parts = who.make(a.cell / 1000)
+        print("clay %.0f s" % (time.time() - t0), flush=True)
+        fine, faces = {}, 0
+        for name, kind, c in parts:
+            c.d = gaussian_filter(c.d, 0.8)                               # the steps of the cells would show in polished metal
+            v, t = c.whole().mesh()
+            faces += len(t)
+            fine[name] = tidy(*reduce(v, t, 0.08 * len(t)))               # closed: an open edge would hold on to its triangles
+        print("%.2f million faces, %.0f s" % (faces / 1e6, time.time() - t0), flush=True)
+        pickle.dump((parts, fine, faces), open(kept, "wb"), protocol=4)
     clay = {n: c for n, _, c in parts}
     seen = {n: lost(*fine[n], [clay[o] for o in clay if o != n], 0.0012)[1] for n in fine}
     share = {n: len(seen[n]) * who.SHARE.get(n, 1.0) for n in fine}
@@ -139,19 +151,25 @@ def main():
         for n in fine:
             want, ask = most * share[n] / total, 2 * most * share[n] / total * len(fine[n][1]) / max(len(seen[n]), 1)
             for _ in range(5):                                            # until as many are left as should be
-                v, t = halve(*tidy(*lost(*reduce(*fine[n], ask), [clay[o] for o in clay if o != n], 0.0012)))
+                v, t = halve(*tidy(*lost(*reduce(*fine[n], ask, 10 if level == "far" else 6), [clay[o] for o in clay if o != n], 0.0012)))
                 if 0.9 < len(t) / want < 1.05:
                     break
                 ask *= want / len(t)
             low[n] = v, t
-        atlas = xatlas.Atlas()
-        for name, kind, c in parts:
-            v, t = low[name]
-            atlas.add_mesh((v * (0.4 if kind == 2 else 1.0)).astype(np.float32), t.astype(np.uint32), c.slope(v).astype(np.float32))
         chart, pack = xatlas.ChartOptions(), xatlas.PackOptions()
         chart.max_iterations, chart.normal_deviation_weight, chart.max_cost = 4, 0.8, 8.0
-        pack.resolution, pack.padding, pack.bilinear = size, 3 if size > 600 else 2, True
-        atlas.generate(chart, pack)
+        pack.padding, pack.bilinear, pack.bruteForce, pack.texels_per_unit = 2, True, size <= 512, size * 1.7
+        for _ in range(4):                                                # until the pieces fill the square
+            atlas = xatlas.Atlas()
+            for name, kind, c in parts:
+                v, t = low[name]
+                atlas.add_mesh((v * (0.4 if kind == 2 else 1.0)).astype(np.float32), t.astype(np.uint32), c.slope(v).astype(np.float32))
+            atlas.generate(chart, pack)
+            w = max(atlas.width, atlas.height)
+            if 0.95 * size < w <= size:
+                break
+            pack.texels_per_unit *= 0.98 * size / w
+        print("pieces", atlas.chart_count, atlas.width, atlas.height)
         img, have = np.zeros((size, size, 4)), np.zeros((size, size), bool)
         scale = np.array([atlas.width, atlas.height], float)
         fit = scale.max()
@@ -190,13 +208,12 @@ def main():
             skin = onto(c, at)
             true = c.slope(skin)
             lit = light(eye, skin, true, 1.0, rng)
-            r = 0.0011
+            r = 0.0017
             hollow = np.clip(0.5 + (c.at(skin + true * r) - r) / r * 0.0 + sum(c.at(skin + r * s) for s in np.vstack([np.eye(3), -np.eye(3)])) / 6 / r * 1.6, 0, 1)
             img[ys, xs] = np.column_stack([(true * tt).sum(1) * 0.5 + 0.5, (true * bb).sum(1) * 0.5 + 0.5, hollow, lit])
             have[ys, xs] = True
             much, way = who.moves(name, v)
-            rows = np.zeros((len(v), 15), np.float32)
-            rows[:] = np.column_stack([v, n, tan, hand, uv, np.full(len(v), kind), much, np.broadcast_to(way, len(v))])
+            rows = np.column_stack([v, n, tan, hand, uv, np.full(len(v), kind), much, np.broadcast_to(way, len(v)), who.deep(name, v)]).astype(np.float32)
             (mag if name.startswith("mag") else body).append((rows, t))
         out = grow(img, have)
         Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(a.out, "%s_%s.png" % (a.who, level)))
