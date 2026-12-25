@@ -1,6 +1,6 @@
 extends Node3D
 ## Pictures of the machines (K-23), each alone under one warm lamp:
-##   xvfb-run -a godot --path . --resolution 960x540 res://tests/tools/kv_machines_render.tscn -- --out <dir> --only vesper_9 [--level strong] [--wet 1]
+##   xvfb-run -a godot --path . --resolution 960x540 res://tests/tools/kv_machines_render.tscn -- --out <dir> --only vesper_9 [--level near] [--wet 1]
 ##     [--views "turn,tilt,size[,x,y,z];…"] [--pose "slide=1,hammer=0.5"] [--rounds 15] [--black 1]
 ## turn 0 looks at its right side (guns), 180 at its left; size 1 fits it into the picture, 0.4 goes near the point x,y,z.
 
@@ -26,9 +26,20 @@ func _ready() -> void:
 		if n == "tram":
 			done += await _tram(cam)
 			continue
-		var m := KvMachine.make(n, _arg("--level", "strong"))
+		var m := KvMachine.make(n, _arg("--level", "near"))
+		if _arg("--open", "") != "" or _arg("--draw", "") != "":       # as the game moves it: how far open, how far drawn
+			m.free()
+			var held := KvGunShape.make(KvGunShape.IS.find_key(n), _arg("--level", "near"))
+			held.move_parts(float(_arg("--open", "0")), 0.0, 0.0, 0.0)
+			held.draw(float(_arg("--draw", "0")))
+			held.magazine(_arg("--magazine", ""))
+			m = held.shape
+			held.remove_child(m)
+			m.transform = Transform3D.IDENTITY
+			held.free()
 		add_child(m)
 		m.wet(float(_arg("--wet", "0")))
+		m.weather(float(_arg("--snow", "0")), float(_arg("--soot", "0")), float(_arg("--worn", "0.5")))
 		for q in _arg("--pose", "").split(",", false):
 			m.move(q.get_slice("=", 0), float(q.get_slice("=", 1)))
 		for q in _arg("--hide", "").split(",", false):

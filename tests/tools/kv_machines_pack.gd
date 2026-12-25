@@ -4,7 +4,7 @@ extends Node
 ##   godot --headless --path . res://tests/tools/kv_machines_pack.tscn -- --in /tmp/machines
 ## One file for each version. Machines that are not in the folder stay as they are.
 
-const ROW := 19
+const ROW := 22
 const DIR := "res://game/kv/machines/"
 
 
@@ -18,7 +18,7 @@ func _ready() -> void:
 	for n: String in told:
 		for level: String in told[n].triangles:
 			var path := DIR + "shapes/%s_%s.res" % [n, level]
-			if ResourceSaver.save(_shape("%s/%s_%s" % [from, n, level]), path, ResourceSaver.FLAG_COMPRESS) != OK:
+			if ResourceSaver.save(_shape("%s/%s_%s" % [from, n, level], told[n].kind == "gun"), path, ResourceSaver.FLAG_COMPRESS) != OK:
 				push_error("not saved: " + path)
 			var kb := FileAccess.get_file_as_bytes(path).size() / 1024
 			sum += kb
@@ -34,7 +34,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _shape(path: String) -> ArrayMesh:
+func _shape(path: String, gun: bool) -> ArrayMesh:
 	var rows := FileAccess.get_file_as_bytes(path + ".corners").to_float32_array()
 	var ix := FileAccess.get_file_as_bytes(path + ".triangles").to_int32_array()
 	var m := ArrayMesh.new()
@@ -48,6 +48,7 @@ func _shape(path: String) -> ArrayMesh:
 		var uv := PackedVector2Array()
 		var uv2 := PackedVector2Array()
 		var c := PackedColorArray()
+		var more := PackedByteArray()                                       # guns: bevel, hand, how open the corner is
 		var bones := PackedInt32Array()
 		var weights := PackedFloat32Array()
 		var tri := PackedInt32Array()
@@ -67,6 +68,7 @@ func _shape(path: String) -> ArrayMesh:
 					uv.append(Vector2(rows[o + 9], rows[o + 10]))
 					c.append(Color(rows[o + 11], rows[o + 12], rows[o + 13], rows[o + 14]))
 					uv2.append(Vector2(rows[o + 15], rows[o + 16]))
+					more.append_array([int(rows[o + 19] * 255.0), int(rows[o + 20] * 255.0), int(clampf(rows[o + 21], 0.0, 1.0) * 255.0), 255])
 					bones.append_array([int(rows[o + 18]), 0, 0, 0])
 					weights.append_array([1.0, 0.0, 0.0, 0.0])
 				tri.append(new[q])
@@ -81,7 +83,9 @@ func _shape(path: String) -> ArrayMesh:
 		a[Mesh.ARRAY_BONES] = bones
 		a[Mesh.ARRAY_WEIGHTS] = weights
 		a[Mesh.ARRAY_INDEX] = tri
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)                # squeezed corners and bones do not go together
+		if gun:
+			a[Mesh.ARRAY_CUSTOM0] = more
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if gun else 0)                # squeezed corners and bones do not go together
 		m.surface_set_name(m.get_surface_count() - 1, "glass" if glass else "solid")
 	m.resource_name = path.get_file()
 	return m
