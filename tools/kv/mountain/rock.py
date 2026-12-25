@@ -190,7 +190,10 @@ def wet(f, legs):
 
     def in_wreck(p):
         q = turn @ (p - WRECK["at"])
-        return abs(q[0]) < 4.0 and -0.3 < q[1] < 6.6 and abs(q[2]) < 20.5
+        if abs(q[0]) < 4.0 and -0.3 < q[1] < 6.6 and abs(q[2]) < 20.5:
+            return True
+        # and none runs over people who hang on a wall
+        return any(m["name"] in ("chimney", "pins") and abs(p[0] - m["foot"][0]) < 1.9 and abs(p[2] - m["foot"][2] - m["out"][1] * 0.9) < 2.0 and p[1] > m["foot"][1] - 0.5 for m in CLIMBS)
     out = [water.smooth(s) for s in water.streams(f, starts, -7.0, in_wreck)]
     with open(os.path.join(GAME, "world/rock/tooth/tooth_water.json"), "w") as o:
         json.dump({"about": "K-42: streams on the rock, each point [x, y, z, normal x, y, z, falls freely]. Written by tools/kv/mountain/rock.py", "streams": out}, o, separators=(",", ":"))

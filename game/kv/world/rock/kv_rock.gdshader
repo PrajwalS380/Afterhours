@@ -15,6 +15,7 @@ uniform highp float now = 0.0;
 uniform float frozen = 0.0;                // 0: just out of the sea, no frost … 1 as everything else
 uniform float cracks = 0.0;                // how far the ledge is cracked
 uniform float cave = 1.0;                  // how dark it gets in its hollows
+uniform float sparkle = 0.0;                // sea sparkle: what lives in the sea glows on the wet stone where no other light comes
 uniform float through = 0.4;               // how much of the fog it feels: so big and black a thing shows where a person doesn't
 varying highp vec3 on;                     // where on the rock
 varying vec3 out_way;
@@ -121,6 +122,16 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * m, 0.0)).xyz);
 	AO = mix(0.35, 1.0, smoothstep(0.0, 0.45, h)) * (1.0 - 0.6 * COLOR.b * cave);
 	AO_LIGHT_AFFECT = 0.4;
+	if (sparkle > 0.0) {
+		float deep = smoothstep(0.30, 0.85, COLOR.b);
+		if (deep > 0.0) {
+			float patch_ = smoothstep(0.42, 0.80, soft(fine_at * 0.55 + on.y * 0.13) * 0.65 + (1.0 - h) * 0.40);
+			float grain_ = mix(soft(fine_at * 46.0) * soft(fine_at * 19.0 + 5.0) * 2.4, 0.6, far);
+			float moves = 0.62 + 0.38 * sin(now * 0.9 + soft(fine_at * 0.3) * 9.0);
+			vec3 glow = mix(vec3(0.004, 0.030, 0.045), vec3(0.012, 0.088, 0.104), patch_) * (0.16 + patch_ * (0.28 + 1.1 * grain_ * grain_));
+			EMISSION = glow * deep * moves * sparkle * (1.0 - 0.5 * walked);
+		}
+	}
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
 	FOG.a *= mix(1.0, through, smoothstep(0.0, 9.0, distance(place, CAMERA_POSITION_WORLD)));
 }

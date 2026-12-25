@@ -50,6 +50,11 @@ void fragment() {
 		float t1 = soft(vec2(UV.x * 2.6 + bends * 1.6, UV.y * 0.42 - now * 4.2));
 		float t2 = soft(vec2(UV.x * 7.5 - bends * 2.0, UV.y * 0.95 - now * 7.0));
 		k = body * smoothstep(0.62 - 0.22 * much, 0.86 - 0.10 * much, t1 * 0.6 + t2 * 0.45 + 0.14 * body - 0.05 * COLOR.g);
+		// near by it's threads and drops, not a cloth
+		float fine = soft(vec2(UV.x * 26.0 + bends * 5.0, UV.y * 1.3 - now * 9.0)) * 0.6 + soft(vec2(UV.x * 55.0, UV.y * 4.0 - now * 21.0)) * 0.4;
+		float close = 1.0 - smoothstep(6.0, 22.0, distance(place, CAMERA_POSITION_WORLD));
+		k *= mix(1.0, smoothstep(0.22, 0.72, fine + 0.25 * (k - 0.5)), close);
+		k = mix(k, 0.18 * body, COLOR.b * 0.85);                     // on flat ground only a film
 		k *= COLOR.a * smoothstep(0.0, 0.25, much);
 	} else if (what == 2) {
 		// thrown up in one white mass, then it tears into rags and drops

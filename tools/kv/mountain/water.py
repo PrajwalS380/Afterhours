@@ -63,9 +63,10 @@ def streams(f, starts, low, stops, near=0.9, most=44):
 
 def smooth(s, every=3):
     a = np.array(s)
-    k = np.ones(5) / 5
+    k = np.ones(7) / 7
     b = a.copy()
-    for i in range(6):
-        b[2:-2, i] = np.convolve(a[:, i], k, "valid")
+    for _ in range(2):
+        for i in range(6):
+            b[3:-3, i] = np.convolve(b[:, i], k, "valid")
     b = b[::every] if (len(b) - 1) % every == 0 else np.vstack([b[::every], b[-1:]])
     return [[round(float(v), 2) for v in p] for p in b]

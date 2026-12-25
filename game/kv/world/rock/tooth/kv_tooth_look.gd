@@ -30,7 +30,8 @@ static func dress(t: KvTooth) -> KvToothLook:
 
 func _skin() -> void:
 	stone = KvRockLook.stone()
-	stone.set_shader_parameter("cave", 0.45)            # people have to find their way in there
+	stone.set_shader_parameter("cave", 0.45)            # people have to find their way in there,
+	stone.set_shader_parameter("sparkle", 1.0)          # and to see who climbs above them
 	planks = ShaderMaterial.new()
 	planks.shader = preload("res://game/kv/world/rock/tooth/kv_wreck.gdshader")
 	planks.set_shader_parameter("grain_tex", KvSurfaces._picture(KvSurfaces.DIR + "grain_stone.webp"))
@@ -238,14 +239,19 @@ static func sheets() -> ArrayMesh:
 			var side := along.cross(Vector3(s[k][3], s[k][4], s[k][5])).normalized()
 			if k > 0:
 				ran += p.distance_to(rows[-1][0])
-				side = (side + rows[-1][1]).normalized() if side.dot(rows[-1][1]) > -0.2 else rows[-1][1]
-			var wide := (0.35 + 0.5 * absf(sin(i * 2.7))) * (1.0 + 0.045 * ran)
-			rows.append([p, side, wide, ran, float(s[k][6]), minf(ran / 1.5, 1.0) * minf((s.size() - 1 - k) / 3.0, 1.0)])
+				side = side if side.dot(rows[-1][1]) >= 0.0 else -side      # or it would twist
+				side = (side + rows[-1][1] * 1.5).normalized()
+			# where it turns sharply it draws together: a broad strip would fold over itself
+			var bends := Vector3(p.x - a[0], p.y - a[1], p.z - a[2]).normalized().dot(Vector3(b[0] - p.x, b[1] - p.y, b[2] - p.z).normalized()) if k > 0 and k < s.size() - 1 else 1.0
+			var wide := lerpf(0.22, 1.0, smoothstep(0.25, 0.95, bends)) * (0.35 + 0.5 * absf(sin(i * 2.7))) * (1.0 + 0.045 * ran)
+			if k > 0:
+				wide = minf(wide, rows[-1][2] + 0.25 * p.distance_to(rows[-1][0]))
+			rows.append([p, side, wide, ran, float(s[k][6]), clampf(s[k][4] * 1.3 - 0.2, 0.0, 1.0), minf(ran / 1.5, 1.0) * minf((s.size() - 1 - k) / 3.0, 1.0)])
 		for k in rows.size() - 1:
 			for t: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
 				var r: Array = rows[k + t[0]]
 				var x: float = t[1]
-				st.set_color(Color(x, r[4], 0, r[5]))
+				st.set_color(Color(x, r[4], r[5], r[6]))
 				st.set_uv(Vector2(i * 7.3 + (x - 0.5) * 2.0 * r[2], r[3]))
 				st.add_vertex(r[0] + r[1] * (x - 0.5) * 2.0 * r[2])
 	return st.commit()
