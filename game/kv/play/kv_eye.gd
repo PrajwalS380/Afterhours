@@ -22,6 +22,15 @@ var first_person := false                ## the player wants it so
 var indoors := false                     ## a small room: there it always looks from the eyes, and glides out behind you outside (D-1783)
 var inside := 0.0                        ## 0…1 of the way into the eyes
 var shoulder := 1.0                      ## 1 right, −1 left
+var stand := 1.0                         ## × how far behind you it stands, as you like it
+var fov_behind := FOV                    ## degrees, as you like it
+var fov_own := 68.0
+var high := 0.0                          ## m
+var off_side := 1.0                      ## × how far over the shoulder
+var late_s := LATE_S
+var shakes := 1.0
+var breathes := true
+var rushes := true
 var calm := false                        ## no hand movement (chapter 23: motion sickness)
 var rush := 0.0                          ## 0…1: you run. Low, wide, and every step is felt (chapter 58)
 var fight := 0.0                         ## 0…1: beside your shoulder, low and near
@@ -42,6 +51,21 @@ var _lens := FOV                         ## degrees from behind
 var _knock := Vector2.ZERO
 var aside_look := Vector2.ZERO           ## rad: you look elsewhere while your feet keep their way (the small eye button)
 var peek := 0.0                          ## −1…1: leaning past an edge, the picture tilts a little
+
+
+## How the player wants it (KvPrefs, "Camera").
+func as_liked() -> void:
+	stand = float(KvPrefs.v("far"))
+	high = float(KvPrefs.v("high"))
+	fov_behind = float(KvPrefs.v("fov_tpp"))
+	fov_own = float(KvPrefs.v("fov_fpp"))
+	shoulder = -1.0 if str(KvPrefs.v("side")) == "left" else 1.0
+	off_side = float(KvPrefs.v("aside"))
+	late_s = LATE_S * float(KvPrefs.v("smooth"))
+	calm = bool(Settings.reduced_motion())
+	shakes = float(KvPrefs.v("shake"))
+	breathes = bool(KvPrefs.v("breath"))
+	rushes = bool(KvPrefs.v("rush"))
 
 
 ## A blow: 1.5 degrees at most, and back at once. `way`: x right, y down, in the picture.
@@ -68,7 +92,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_knock *= exp(-11.0 * dt)
 	_fight = lerpf(_fight, fight, 1.0 - exp(-3.5 * dt))
 	_aside = lerpf(_aside, aside, 1.0 - exp(-4.0 * dt))
-	var late := 1.0 - exp(-dt / LATE_S)
+	var late := 1.0 - exp(-dt / maxf(late_s, 0.001))
 	var turn := Basis(Vector3.UP, yaw + aside_look.x) * Basis(Vector3.RIGHT, clampf(pitch + aside_look.y, -1.25, 1.1))
 	inside = move_toward(inside, 1.0 if first_person or indoors else 0.0, dt / (0.28 if first_person else 0.45))
 	var k := 1.0 - (1.0 - smoothstep(0.0, 1.0, inside)) * (1.0 - aim)
@@ -79,23 +103,23 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 			head = axis + lean.normalized() * _free(get_world_3d().direct_space_state, axis, lean.normalized(), lean.length(), not_these)
 	if inside >= 1.0:
 		_at = head
-		_lens = FOV
+		_lens = fov_behind
 		global_transform = Transform3D(turn * _hand(out), head)
-		fov = zoom(68.0, lens, aim)
+		fov = zoom(fov_own, lens, aim)
 		_hear(head)
 		return
-	_rush = lerpf(_rush, rush, 1.0 - exp(-2.2 * dt))
-	var want := feet + Vector3.UP * (UP - 0.55 * low + 0.22 * _aside - 0.16 * _rush - 0.02 * _fight)
+	_rush = lerpf(_rush, rush if rushes else 0.0, 1.0 - exp(-2.2 * dt))
+	var want := feet + Vector3.UP * (UP + high - 0.55 * low + 0.22 * _aside - 0.16 * _rush - 0.02 * _fight)
 	_at = want if not _at.is_finite() or _at.distance_to(want) > 3.0 else _at.lerp(want, late)
 	var space := get_world_3d().direct_space_state
-	_side = lerpf(_side, (SIDE + 0.14 * _fight + 0.24 * _aside) * shoulder, 1.0 - exp(-7.0 * dt))
+	_side = lerpf(_side, (SIDE * off_side + 0.14 * _fight + 0.24 * _aside) * shoulder, 1.0 - exp(-7.0 * dt))
 	var side := _free(space, _at, turn.x * signf(_side), absf(_side), not_these)
 	var pivot := _at + turn.x * signf(_side) * side
-	var far := _free(space, pivot, turn.z, BACK - NEARER * _fight - OVER_IT * _aside, not_these)
+	var far := _free(space, pivot, turn.z, (BACK - NEARER * _fight) * stand - OVER_IT * _aside, not_these)
 	_far = far if far < _far else lerpf(_far, far, 1.0 - exp(-4.0 * dt))      # in at once, out slowly
 	global_transform = Transform3D(turn * _hand(out), pivot + turn.z * _far)
-	_lens = lerpf(_lens, lerpf(lerpf(FOV, 40.0, closer), 66.0, _rush), 1.0 - exp(-2.5 * dt))
-	fov = zoom(lerpf(_lens, 68.0, smoothstep(0.0, 1.0, inside)), lens, aim)
+	_lens = lerpf(_lens, lerpf(lerpf(fov_behind, 40.0, closer), maxf(66.0, fov_behind + 4.0), _rush), 1.0 - exp(-2.5 * dt))
+	fov = zoom(lerpf(_lens, fov_own, smoothstep(0.0, 1.0, inside)), lens, aim)
 	if k > 0.0:
 		global_position = global_position.lerp(head, k) + turn.x * signf(_side) * PAST * sin(PI * minf(aim, 1.0)) * (1.0 - pow(aim, 6.0)) * (1.0 - smoothstep(0.0, 1.0, inside))
 	_hear(head)
@@ -140,8 +164,8 @@ func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: f
 func _hand(out: float) -> Basis:
 	if calm:
 		return Basis.IDENTITY
-	var struck := Basis(Vector3.RIGHT, -_knock.y) * Basis(Vector3.BACK, -_knock.x)
-	var a := HAND * (1.0 + 3.0 * out)
+	var struck := Basis(Vector3.RIGHT, -_knock.y * shakes) * Basis(Vector3.BACK, -_knock.x * shakes)
+	var a := HAND * (1.0 + 3.0 * out) * (1.0 if breathes else 0.0)
 	var s := 0.011 * _rush                   # two steps in 0.7 s: down with each foot, to the side with every other
 	struck *= Basis(Vector3.BACK, -0.07 * peek)
 	return struck * Basis(Vector3.RIGHT, s * absf(sin(_t * 4.5))) * Basis(Vector3.BACK, s * 0.8 * sin(_t * 4.5)) * Basis(Vector3.RIGHT, a * (sin(_t * 1.1) * 0.6 + sin(_t * 2.7 + 1.0) * 0.3 + sin(_t * lerpf(1.6, 5.0, out)) * out)) \

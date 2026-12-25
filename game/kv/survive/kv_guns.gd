@@ -133,7 +133,7 @@ func hand_sound(what: String, at: Vector3) -> void:
 func _say(what: String, at: Vector3, size: float, db: float, pitch := 1.0) -> void:
 	var v := AudioStreamPlayer3D.new()
 	v.stream = sound(what)
-	v.bus = KvSound.WORLD
+	v.bus = KvSound.GUNS
 	v.unit_size = size
 	v.volume_db = db
 	v.max_distance = HEARD * 1.4 if what in ["shot", "rap"] else 45.0

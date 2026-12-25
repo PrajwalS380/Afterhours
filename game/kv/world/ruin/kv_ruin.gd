@@ -29,7 +29,7 @@ func _ready() -> void:
 	add_child(pieces)
 	pieces.hit.connect(_landed)
 	for v: AudioStreamPlayer3D in [voice, small]:
-		v.bus = KvSound.WORLD
+		v.bus = KvSound.REST
 		v.unit_size = 6.0
 		v.max_distance = 60.0
 		v.position = middle + Vector3(0, 1.5, 0)

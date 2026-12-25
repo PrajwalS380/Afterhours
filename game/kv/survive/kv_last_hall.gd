@@ -28,7 +28,7 @@ func _ready() -> void:
 		look = KvPortHall.new()
 		look.setup(plan, plan.last, rules.places)
 		add_child(look)
-	_bell.bus = KvSound.WORLD
+	_bell.bus = KvSound.REST
 	_bell.stream = _bank.bell
 	_bell.unit_size = 30.0
 	_bell.max_distance = 400.0

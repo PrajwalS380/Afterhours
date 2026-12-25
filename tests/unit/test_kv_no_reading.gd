@@ -28,10 +28,12 @@ func test_nothing_is_written_on_the_screen() -> void:
 		assert_false("KvPicture.card" in t or "KvPicture.face" in t, f + " shows a card or a photo")
 		for part in t.split("\nfunc "):
 			if "draw_string(" in part or ".draw(get_canvas_item()" in part:
-				assert_true("words_on()" in part, "%s writes in %s" % [f, part.get_slice("(", 0)])
+				# numbers that somebody switched on in the settings (D-1880) are off for everybody else
+				assert_true("words_on()" in part or 'KvPrefs.v("fps")' in part or 'KvPrefs.v("ammo")' in part, "%s writes in %s" % [f, part.get_slice("(", 0)])
 
 
 func test_words_are_off_until_somebody_wants_them() -> void:
+	assert_eq([KvPrefs.standard("ammo"), KvPrefs.standard("fps")], ["dots", false])
 	assert_false(bool(Settings.DEFAULTS["accessibility"]["kv_words"]))
 	assert_true(KvSay.seconds("a very long sentence that nobody will ever see on the screen") < 3.0, "a look, not a read")
 

@@ -123,7 +123,7 @@ func _ready() -> void:
 	_lamp.position.y = -5.2                  # below the box, or it would only light its lid
 	_wires.add_child(_lamp)
 	for v: AudioStreamPlayer3D in [_voice, _groan]:
-		v.bus = KvSound.WORLD
+		v.bus = KvSound.REST
 		v.unit_size = 16.0
 		v.max_distance = 150.0
 		add_child(v)

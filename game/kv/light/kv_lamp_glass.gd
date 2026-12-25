@@ -114,7 +114,7 @@ func _ready() -> void:
 	KvRuinSounds.make()
 	for i in 4:
 		var v := AudioStreamPlayer3D.new()
-		v.bus = KvSound.WORLD
+		v.bus = KvSound.REST
 		v.unit_size = 7.0
 		v.max_distance = 45.0
 		add_child(v)

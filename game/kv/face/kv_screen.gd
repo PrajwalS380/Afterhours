@@ -7,26 +7,23 @@ extends Control
 
 signal crouch_pressed
 signal jump_pressed
-signal view_pressed                      ## a tap on the eye: from your own eyes, or from behind you
-signal lie_pressed                       ## the same button, held
+signal view_pressed                      ## its own sign: from your own eyes, or from behind you. The eye never does that (D-1877)
+signal lie_pressed
+signal wheel_pressed                    ## the settings of the night
 signal flicked(way: Vector2)             ## from the big button, when its option says "flick": x right, y down
 signal fire_pressed
 signal fire_let_go
 signal aim_pressed
 signal load_pressed
+signal changes(dt: float)                ## while it's being arranged, each picture
 signal arranged                         ## the buttons are where they shall be: go on
 signal leaves                            ## out of this night
 signal flick_over                        ## that finger is up again
 
 const STICK_ZONE := 0.45                 ## the left part of the screen
-const STICK_R := 0.11                    ## × screen height
-const DEAD := 0.12
 const SLIDE_OFF := 1.7                   ## × radius: further away, the finger has changed its mind
 const FLICK := 0.62                      ## × radius: so far, and it was a flick
-const TAP_S := 0.25                      ## shorter, and without moving: a tap
-const LIE_S := 0.30                      ## held so long: down on the belly, or up from it
 const TOUCH_MORE := 1.25                 ## a thumb may miss the picture by this much
-const SPRINT_PULL := 1.35
 const TELL_S := 5.0
 const WORD_TIMES := 5                    ## the word is shown the first few times, then the sign is enough
 const INK := Color(0.96, 0.93, 0.85)
@@ -50,14 +47,26 @@ var _look := -1
 var _look_sum := Vector2.ZERO
 var _big := -1
 var _low := -1
-var _low_s := -1.0                       ## how long it's held, −1: it has done its work
+var _small := {}                         ## finger → the small sign it's on: lie, view, wheel, run
 var lies := false                        ## on the belly now
+var sits := false
+var own_eyes := false
+var runs_on := false                     ## keeps running without a thumb
+var chosen := ""                         ## arranging: the sign whose size and shine the leaf in the middle shows
+var wheel := KvWheel.new()
+var _leaf := -1                          ## the finger on that leaf
 var _fire := -1
 var _jump := -1
+var _aim := -1
+var _aim_s := 0.0
+var _aim_was := false
+var broke := false                       ## the fingers are gone because the app went away: no shot from that
+var _mark := 0.0                         ## a shot has hit: 1 → 0
+var _mark_hard := false
+var _fps_s := 0.0
+var _fps := 0
 var _round := -1                         ## the finger on the eye
 var _round_sum := Vector2.ZERO
-var _round_s := 0.0
-var _round_way := 0.0                    ## how far that finger went
 var _big_from := Vector2.ZERO
 var _flick := -1                         ## a finger that flicked and is still down
 var _held := {}                          ## arranging: finger → where it is
@@ -77,7 +86,9 @@ var _clock_s := 4.0                      ## the clock is seen for a while, then 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mirrored = bool(Settings.get_value("hud", "kv_left"))
+	wheel.screen = self
 	hand.done.connect(func(o: Dictionary) -> void: seen[o.verb] = int(seen.get(o.verb, 0)) + 1)
 	hand.refused.connect(func(_o: Dictionary, why: String) -> void: _shake = 0.25 if why == "early" else 0.0)
 
@@ -104,37 +115,102 @@ func finger_down(i: int, p: Vector2) -> void:
 	if arranging:
 		_arrange_down(i, p)
 		return
-	if _big < 0 and not _shown.is_empty() and p.distance_to(big_at()) <= big_r() * TOUCH_MORE:
+	if _big < 0 and not _shown.is_empty() and p.distance_to(big_at()) <= big_r() * float(KvPrefs.v("tap_area")):
 		_big = i
 		_big_from = p
 		hand.press()
-	elif not gun.is_empty() and _fire < 0 and p.distance_to(spot("big")) <= rad("big") * TOUCH_MORE:
+	elif not gun.is_empty() and _fire < 0 and (_on("big", p) or _left_fire() and _on("fire2", p)):
 		_fire = i                                # and the same finger may look around while it stays
 		fire_pressed.emit()
-	elif not gun.is_empty() and p.distance_to(spot("aim")) <= rad("aim") * TOUCH_MORE:
-		aim_pressed.emit()
-	elif not gun.is_empty() and p.distance_to(spot("load")) <= rad("load") * TOUCH_MORE:
+	elif not gun.is_empty() and _on("aim", p):
+		_aim = i
+		_aim_s = 0.0
+		_aim_was = gun.aim
+		if not (_aim_was and str(KvPrefs.v("ads")) == "hold"):
+			aim_pressed.emit()
+	elif not gun.is_empty() and _on("load", p):
 		load_pressed.emit()
-	elif _jump < 0 and p.distance_to(jump_at()) <= rad("jump") * TOUCH_MORE:
+	elif _jump < 0 and _on("jump", p):
 		_jump = i                                # at once, not when the finger goes up
 		jump_pressed.emit()
-	elif _round < 0 and p.distance_to(eye_at()) <= rad("eye") * TOUCH_MORE:
+	elif _round < 0 and _on("eye", p):
 		_round = i
-		_round_s = 0.0
-		_round_way = 0.0
-	elif _low < 0 and p.distance_to(low_at()) <= rad("low") * TOUCH_MORE:
-		_low = i
-		_low_s = 0.0
-		if sprinting:                            # into the slide at once
-			_low_s = -1.0
-			crouch_pressed.emit()
-	elif _on_stick_side(p):
-		if _stick < 0:
-			_stick = i
-			_stick_from = p
-			_stick_at = p
+	elif _low < 0 and _on("low", p):
+		_low = i                                 # at once, when the finger comes down
+		crouch_pressed.emit()
+	elif _small_under(p) != "":
+		_small[i] = _small_under(p)
+		match _small[i]:
+			"lie":
+				runs_on = false
+				lie_pressed.emit()
+			"view": view_pressed.emit()
+			"run":
+				runs_on = not runs_on
+				_run_on()
+	elif _stick < 0 and (p.distance_to(spot("stick")) <= stick_r() * 1.5 if fixed() else _on_stick_side(p)):
+		_stick = i
+		runs_on = false
+		move = Vector2.ZERO
+		sprinting = false
+		_stick_from = spot("stick") if fixed() else p
+		_stick_at = p
+		if fixed():
+			_pull_stick(p)
+	elif _on_stick_side(p) and not fixed():
+		pass
 	elif _look < 0:
 		_look = i
+
+
+func fixed() -> bool:
+	return str(KvPrefs.v("stick")) == "fixed"
+
+
+func stick_r() -> float:
+	return rad("stick") * float(KvPrefs.v("stick_size"))
+
+
+func _left_fire() -> bool:
+	var how := str(KvPrefs.v("fire_left"))
+	return how == "always" or how == "ads" and gun.get("aim", false)
+
+
+func _pull_stick(p: Vector2) -> void:
+	var far := float(KvPrefs.v("sprint_pull"))
+	var dead := float(KvPrefs.v("dead"))
+	_stick_at = p
+	var pull := (p - _stick_from) / stick_r()
+	var n := pull.length()
+	move = Vector2.ZERO if n < dead else (Vector2(pull.x, -pull.y) / n) * clampf((n - dead) / (1.0 - dead), 0.0, 1.0)
+	sprinting = n > far and -pull.y > absf(pull.x)
+	# The stick follows a thumb that wanders, so turning back is always near.
+	if str(KvPrefs.v("stick")) == "follow" and n > far * 1.25:
+		_stick_from = p - (p - _stick_from).limit_length(stick_r() * far * 1.25)
+
+
+## A shot of mine has hit. `hard`: the head, or it was the last one.
+func hit_mark(hard: bool) -> void:
+	_mark = 1.0
+	_mark_hard = hard
+
+
+## Is that finger on this sign, and is the sign there?
+func _on(id: String, p: Vector2) -> bool:
+	return places.there(id) and p.distance_to(spot(id)) <= rad(id) * float(KvPrefs.v("tap_area"))
+
+
+func _small_under(p: Vector2) -> String:
+	for id: String in ["lie", "view", "wheel", "run"]:
+		if _on(id, p):
+			return id
+	return ""
+
+
+func _run_on() -> void:
+	if _stick < 0:
+		move = Vector2(0, 1) if runs_on else Vector2.ZERO
+		sprinting = runs_on
 
 
 func finger_move(i: int, p: Vector2, by: Vector2) -> void:
@@ -142,19 +218,11 @@ func finger_move(i: int, p: Vector2, by: Vector2) -> void:
 		_arrange_move(i, p)
 		return
 	if i == _stick:
-		_stick_at = p
-		var pull := (p - _stick_from) / _r(STICK_R)
-		var n := pull.length()
-		move = Vector2.ZERO if n < DEAD else (Vector2(pull.x, -pull.y) / n) * clampf((n - DEAD) / (1.0 - DEAD), 0.0, 1.0)
-		sprinting = n > SPRINT_PULL and -pull.y > absf(pull.x)
-		# The stick follows a thumb that wanders, so turning back is always near.
-		if n > SPRINT_PULL * 1.25:
-			_stick_from = p - (p - _stick_from).limit_length(_r(STICK_R) * SPRINT_PULL * 1.25)
-	elif i == _look or i == _fire or i == _jump:
+		_pull_stick(p)
+	elif i == _look or i == _jump or i == _aim or i == _fire and KvPrefs.v("fire_drag"):
 		_look_sum += by
 	elif i == _round:
 		_round_sum += by
-		_round_way += by.length()
 	elif i == _big and hand.locked().get("flick", false):
 		if p.distance_to(_big_from) > big_r() * FLICK:
 			_big = -1
@@ -166,9 +234,9 @@ func finger_move(i: int, p: Vector2, by: Vector2) -> void:
 		hand.release(true)
 
 
-func finger_up(i: int, _p: Vector2, broken := false) -> void:
+func finger_up(i: int, p: Vector2, broken := false) -> void:
 	if arranging:
-		_arrange_up(i, _p, broken)
+		_arrange_up(i, p, broken)
 		return
 	if i == _stick:
 		_stick = -1
@@ -178,18 +246,27 @@ func finger_up(i: int, _p: Vector2, broken := false) -> void:
 		_look = -1
 	elif i == _round:
 		_round = -1
-		if not broken and _round_s < TAP_S and _round_way < _r(0.03):
-			view_pressed.emit()
+	elif _small.has(i):
+		var id: String = _small[i]
+		_small.erase(i)
+		if id == "lie" and lies and str(KvPrefs.v("prone")) == "hold":
+			lie_pressed.emit()
+		if id == "wheel" and not broken and p.distance_to(spot(id)) < rad(id) * SLIDE_OFF:      # when it goes up: a thumb that brushed it opens nothing
+			wheel_pressed.emit()
 	elif i == _jump:
 		_jump = -1
+	elif i == _aim:
+		_aim = -1
+		var how := str(KvPrefs.v("ads"))
+		if (how == "hold" or how == "mix" and _aim_s > 0.28 and not _aim_was) and gun.get("aim", false):
+			aim_pressed.emit()               # let go: down again
 	elif i == _fire:
 		_fire = -1
 		fire_let_go.emit()
 	elif i == _low:
 		_low = -1
-		if _low_s >= 0.0 and not broken:
+		if sits and str(KvPrefs.v("crouch")) == "hold":
 			crouch_pressed.emit()
-		_low_s = -1.0
 	elif i == _flick:
 		_flick = -1
 		flick_over.emit()
@@ -206,7 +283,10 @@ func let_go() -> void:
 		flick_over.emit()
 	if _fire >= 0:
 		_fire = -1
+		broke = true
 		fire_let_go.emit()
+		broke = false
+	_aim = -1
 	_stick = -1
 	_jump = -1
 	_round = -1
@@ -214,7 +294,9 @@ func let_go() -> void:
 	_look = -1
 	_big = -1
 	_low = -1
-	_low_s = -1.0
+	_small = {}
+	runs_on = false
+	_leaf = -1
 	_look_sum = Vector2.ZERO
 	move = Vector2.ZERO
 	sprinting = false
@@ -260,13 +342,14 @@ static func level_clock(n: int) -> String:
 
 
 func _process(delta: float) -> void:
-	if _low >= 0 and _low_s >= 0.0:
-		_low_s += delta
-		if _low_s >= LIE_S:
-			_low_s = -1.0
-			lie_pressed.emit()
-	if _round >= 0:
-		_round_s += delta
+	if arranging:
+		changes.emit(delta)
+	_aim_s += delta
+	_mark = maxf(_mark - delta / 0.28, 0.0)
+	_fps_s -= delta
+	if _fps_s <= 0.0:
+		_fps_s = 0.5
+		_fps = roundi(Engine.get_frames_per_second())
 	if not hand.chosen.is_empty():
 		_shown = hand.chosen
 	var want := 1.0 if not hand.chosen.is_empty() else 0.0
@@ -313,7 +396,8 @@ func eye_at() -> Vector2:
 
 # ---------------------------------------------------------------- putting the buttons where you like them (D-1837)
 
-const TOPS := ["go_on", "as_new", "left_hand", "leave"]      ## the signs above, from the left
+const TYPE := preload("res://game/ui/type/Khand-Medium.ttf")
+const TOPS := ["go_on", "undo", "as_new", "set", "left_hand", "leave"]      ## the signs above, from the left
 
 
 func _set_arranging(on: bool) -> void:
@@ -323,6 +407,7 @@ func _set_arranging(on: bool) -> void:
 	arranging = on
 	_held = {}
 	_moves = ""
+	chosen = ""
 	_tops = -1
 	if not on:
 		places.save()
@@ -332,10 +417,12 @@ func _set_arranging(on: bool) -> void:
 
 func top_at(k: int) -> Vector2:
 	var s := _safe()
-	return s.position + Vector2(s.size.x * (0.5 + (k - 1.5) * 0.09), s.size.y * 0.12)
+	return s.position + Vector2(s.size.x * (0.5 + (k - (TOPS.size() - 1) * 0.5) * 0.075), s.size.y * 0.12)
 
 
 func _arrange_down(i: int, p: Vector2) -> void:
+	if _leaf >= 0:
+		return
 	_held[i] = p
 	if _held.size() == 2 and _moves != "":
 		_spread = maxf((_held.values()[0] as Vector2).distance_to(_held.values()[1]), 1.0)
@@ -353,13 +440,24 @@ func _arrange_down(i: int, p: Vector2) -> void:
 		if d < TOUCH_MORE and d < near:
 			near = d
 			_moves = id
-	if _moves != "":
+	if _moves == "":
+		_held.erase(i)
+		if wheel.down(p):
+			_leaf = i
+		else:
+			chosen = ""
+	else:
+		chosen = _moves
+		places.note()
 		_off = p - spot(_moves)
 		_before = [places.where(_moves), places.big(_moves), places.big(_moves)]
 		_held = {i: p}
 
 
 func _arrange_move(i: int, p: Vector2) -> void:
+	if i == _leaf:
+		wheel.move(p)
+		return
 	if not _held.has(i):
 		return
 	_held[i] = p
@@ -381,7 +479,22 @@ func _put(id: String, p: Vector2) -> void:
 	places.at[id] = Vector2(1.0 - n.x if mirrored else n.x, n.y)
 
 
+## From the leaf in the middle: only as big as there is room.
+func resize(id: String, v: float) -> void:
+	var was := [places.at.get(id), places.size.get(id)]
+	var s := _safe()
+	places.size[id] = clampf(v, KvButtons.SMALL, KvButtons.BIG)
+	_put(id, spot(id))
+	if places.under(id, s.size.x / maxf(s.size.y, 1.0)) != "":
+		places.at[id] = was[0] if was[0] != null else places.BEGINS[places.set_][id][0] if places.BEGINS[places.set_].has(id) else KvButtons.OF[id][0]
+		places.size[id] = was[1] if was[1] != null else 1.0
+
+
 func _arrange_up(i: int, p: Vector2, broken: bool) -> void:
+	if i == _leaf:
+		_leaf = -1
+		wheel.up()
+		return
 	_held.erase(i)
 	if _tops >= 0:
 		var k := _tops
@@ -389,7 +502,16 @@ func _arrange_up(i: int, p: Vector2, broken: bool) -> void:
 		if not broken and p.distance_to(top_at(k)) < _r(0.062) * SLIDE_OFF:
 			match TOPS[k]:
 				"go_on": arranged.emit()
-				"as_new": places.fresh()
+				"as_new":
+					places.note()
+					places.fresh()
+					chosen = ""
+				"undo":
+					if places.undo():
+						Haptics.buzz(16, 0.3)
+				"set":
+					places.use(places.set_ + 1)
+					chosen = ""
 				"left_hand": mirrored = not mirrored
 				"leave": leaves.emit()
 		return
@@ -408,19 +530,66 @@ func _arrange_up(i: int, p: Vector2, broken: bool) -> void:
 
 
 func _draw_arranging() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.03, 0.04, 0.55))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.03, 0.04, 0.42))
 	var s := _safe()
+	wheel.draw()
 	for id: String in KvButtons.OF:
 		var bad := id == _moves and places.under(id, s.size.x / maxf(s.size.y, 1.0)) != ""
-		var c := Color(0.95, 0.35, 0.25) if bad else GLOW if id == _moves else INK
-		draw_circle(spot(id), rad(id), Color(0.02, 0.07, 0.08, 0.6))
-		draw_arc(spot(id), rad(id), 0, TAU, 56, Color(c, 0.9), 2.5, true)
-		KvSigns.draw(self, KvButtons.OF[id][2], spot(id), rad(id) * 0.52, Color(c, 0.95))
+		if id == "stick" and not fixed():
+			continue
+		var here := places.there(id)
+		_disc(spot(id), rad(id), (0.35 + 0.65 * places.clear(id)) if here else 0.28, id == chosen)
+		KvSigns.draw(self, KvButtons.OF[id][2], spot(id), rad(id) * 0.52, Color(Color(0.95, 0.35, 0.25) if bad else GLOW if id == chosen else INK, (0.35 + 0.6 * places.clear(id)) if here else 0.35))
+		if not here:
+			draw_line(spot(id) + Vector2(-0.6, 0.6) * rad(id), spot(id) + Vector2(0.6, -0.6) * rad(id), Color(0.95, 0.35, 0.25, 0.8), 3.0, true)
+		if id == chosen:
+			draw_arc(spot(id), rad(id) + _r(0.012), 0, TAU, 64, Color(0.95, 0.35, 0.25) if bad else GLOW, 3.0, true)
 	for k in TOPS.size():
-		var r := _r(0.062) * (0.92 if _tops == k else 1.0)
-		draw_circle(top_at(k), r, Color(0.02, 0.07, 0.08, 0.75))
-		draw_arc(top_at(k), r, 0, TAU, 40, Color(GLOW if k == 0 or TOPS[k] == "left_hand" and mirrored else INK, 0.8), 2.0, true)
-		KvSigns.draw(self, TOPS[k], top_at(k), r * 0.52, Color(INK, 0.95))
+		var r := _r(0.050) * (0.92 if _tops == k else 1.0)
+		_disc(top_at(k), r, 1.0, k == 0 or TOPS[k] == "left_hand" and mirrored)
+		if TOPS[k] == "set":                     # four small lights: which layout
+			for q in KvButtons.SETS:
+				draw_circle(top_at(k) + Vector2((q - 1.5) * r * 0.42, r * 0.02), r * (0.17 if q == places.set_ else 0.11), GLOW if q == places.set_ else Color(INK, 0.35), true, -1.0, true)
+		else:
+			KvSigns.draw(self, TOPS[k], top_at(k), r * 0.50, Color(INK, 0.95))
+
+
+## Dark wood in a brass ring, light from above on the left. `lit`: it works now.
+func _disc(p: Vector2, r: float, a: float, lit := false) -> void:
+	draw_circle(p, r, Color(0.060, 0.048, 0.038, 0.56 * a), true, -1.0, true)
+	var w := maxf(r * 0.055, 1.5)
+	draw_arc(p, r, 0, TAU, 56, Color(0.95, 0.66, 0.28, 0.95 * a) if lit else Color(0.62, 0.47, 0.26, 0.72 * a), w, true)
+	draw_arc(p, r, PI * 1.02, PI * 1.62, 20, Color(1.0, 0.90, 0.66, 0.62 * a), w * 0.75, true)
+	draw_arc(p, r - w * 1.3, 0, TAU, 48, Color(0, 0, 0, 0.32 * a), w * 0.7, true)
+
+
+## One sign: seen, and brighter when it's on. The quiet screen shows them as faint as before.
+func _sign(id: String, on: bool, picture := "", lit := false) -> void:
+	if not places.there(id):
+		return
+	var k := places.clear(id) * _shine() * (0.42 if KvPrefs.v("hud_calm") and not on and not lit else 1.0)
+	var r := rad(id) * (0.93 if on else 1.0)
+	_disc(spot(id), r, k, on or lit)
+	KvSigns.draw(self, picture if picture != "" else str(KvButtons.OF[id][2]), spot(id), r * 0.52, Color(GLOW if lit else INK, (1.0 if on or lit else 0.94) * k))
+	_label(id)
+
+
+func _shine() -> float:
+	return float(KvPrefs.v("hud_shine"))
+
+
+## The word under a sign, for whoever switched the labels on.
+func _label(id: String) -> void:
+	if not KvSay.words_on() or not places.there(id):
+		return
+	var z := int(_r(0.021))
+	var at := spot(id) + Vector2(-_r(0.08), rad(id) + z * 0.95)
+	draw_string_outline(TYPE, at, KvButtons.word(id), HORIZONTAL_ALIGNMENT_CENTER, _r(0.16), z, 4, Color(0, 0, 0, 0.6))
+	draw_string(TYPE, at, KvButtons.word(id), HORIZONTAL_ALIGNMENT_CENTER, _r(0.16), z, Color(INK, 0.9 * _shine()))
+
+
+func type() -> Font:
+	return TYPE
 
 
 func _draw() -> void:
@@ -429,18 +598,31 @@ func _draw() -> void:
 	if arranging:
 		_draw_arranging()
 		return
-	if _stick >= 0:
-		draw_circle(_stick_from, _r(STICK_R), Color(INK, 0.06))
-		draw_arc(_stick_from, _r(STICK_R), 0, TAU, 48, Color(INK, 0.22), 1.5, true)
-		draw_circle(_stick_from + (_stick_at - _stick_from).limit_length(_r(STICK_R)), _r(0.04), Color(GLOW if sprinting else INK, 0.35))
-	draw_arc(low_at(), rad("low"), 0, TAU, 32, Color(INK, 0.14 if _low < 0 else 0.6), 1.5, true)
-	if _low >= 0 and _low_s > 0.08:
-		draw_arc(low_at(), rad("low"), -PI / 2.0, -PI / 2.0 + TAU * minf(_low_s / LIE_S, 1.0), 32, Color(GLOW, 0.95), 3.0, true)
-	KvSigns.draw(self, "flat" if lies else "low", low_at(), rad("low") * 0.5, Color(INK, 0.9 if _low >= 0 else 0.55 if lies else 0.3))
-	draw_arc(jump_at(), rad("jump"), 0, TAU, 32, Color(INK, 0.14 if _jump < 0 else 0.6), 1.5, true)
-	KvSigns.draw(self, "hop", jump_at(), rad("jump") * 0.5, Color(INK, 0.3 if _jump < 0 else 0.9))
-	draw_arc(eye_at(), rad("eye") * 0.9, 0, TAU, 32, Color(INK, 0.14 if _round < 0 else 0.6), 1.5, true)
-	KvSigns.draw(self, "search", eye_at(), rad("eye") * 0.5, Color(INK, 0.3 if _round < 0 else 0.9))
+	if _stick >= 0 or fixed() and places.there("stick"):
+		var c := _stick_from if _stick >= 0 else spot("stick")
+		var k := (1.0 if _stick >= 0 else 0.7) * _shine()
+		draw_circle(c, stick_r(), Color(0.04, 0.04, 0.04, 0.22 * k), true, -1.0, true)
+		draw_arc(c, stick_r(), 0, TAU, 56, Color(INK, 0.34 * k), maxf(_r(0.0022), 1.5), true)
+		for i in 4:                              # which way is which, and that forward can go farther
+			var d := Vector2.from_angle(PI / 2.0 * i - PI / 2.0)
+			var tip := c + d * stick_r() * 0.86
+			var side := d.orthogonal() * stick_r() * 0.09
+			draw_colored_polygon(PackedVector2Array([tip, tip - d * stick_r() * 0.10 + side, tip - d * stick_r() * 0.10 - side]), Color(GLOW if sprinting and i == 0 else INK, (0.9 if sprinting and i == 0 else 0.35) * k))
+		var at := c + ((_stick_at - c).limit_length(stick_r()) if _stick >= 0 else Vector2.ZERO)
+		draw_circle(at, stick_r() * 0.40, Color(GLOW if sprinting else INK, 0.42 * k), true, -1.0, true)
+		draw_arc(at, stick_r() * 0.40, 0, TAU, 40, Color(INK, 0.55 * k), 1.5, true)
+	if _mark > 0.0:
+		KvCross.mark(self, size / 2.0, _r(1.0), _mark, _mark_hard)
+	if KvPrefs.v("fps"):
+		draw_string_outline(TYPE, _safe().position + Vector2(_r(0.02), _r(0.04)), "FPS %d" % _fps, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_r(0.028)), 4, Color(0, 0, 0, 0.6))
+		draw_string(TYPE, _safe().position + Vector2(_r(0.02), _r(0.04)), "FPS %d" % _fps, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_r(0.028)), Color(INK, 0.8))
+	_sign("low", _low >= 0, "", sits)
+	_sign("lie", "lie" in _small.values(), "", lies)
+	_sign("jump", _jump >= 0)
+	_sign("eye", _round >= 0)
+	_sign("view", "view" in _small.values())
+	_sign("run", "run" in _small.values(), "", runs_on)
+	_sign("wheel", "wheel" in _small.values())
 	if not gun.is_empty():
 		_draw_gun()
 	if _show > 0.0 and not _shown.is_empty():
@@ -449,33 +631,27 @@ func _draw() -> void:
 
 ## The trigger with a small light for every round, the eye over the sights, the drum. A dot where it points.
 func _draw_gun() -> void:
-	var p := spot("big")
-	var r := rad("big") * (0.92 if _fire >= 0 else 1.0)
-	draw_circle(p, r, Color(0.02, 0.07, 0.08, 0.42))
-	draw_arc(p, r, 0, TAU, 64, Color(INK, 0.55), 2.0, true)
-	KvSigns.draw(self, "gun", p, r * 0.52, Color(INK, 0.95))
 	var n := int(gun.holds)
-	for i in n:
-		var q := p + Vector2.from_angle(-PI / 2.0 + TAU * i / n) * (r + _r(0.020))
-		draw_circle(q, _r(0.0085 if n < 12 else 0.0055), Color(GLOW, 0.95) if i < int(gun.rounds) else Color(INK, 0.22))
-	var a := spot("aim")
-	draw_circle(a, rad("aim"), Color(0.02, 0.07, 0.08, 0.36))
-	draw_arc(a, rad("aim"), 0, TAU, 48, Color(GLOW if gun.aim else INK, 0.8 if gun.aim else 0.45), 2.0, true)
-	KvSigns.draw(self, "aim", a, rad("aim") * 0.55, Color(INK, 0.9))
+	var ammo := str(KvPrefs.v("ammo"))
+	for id: String in ["big", "fire2"]:
+		if id == "fire2" and not _left_fire():
+			continue
+		_sign(id, _fire >= 0, "fire")
+		if id == "big" and places.there(id) and ammo != "dots":
+			var z := int(rad(id) * 0.36)
+			var words := "%d / %d" % [gun.rounds, gun.spare]
+			var at := spot(id) + Vector2(-rad(id), rad(id) * 0.80)
+			draw_string_outline(TYPE, at, words, HORIZONTAL_ALIGNMENT_CENTER, rad(id) * 2.0, z, int(z * 0.30), Color(0, 0, 0, 0.7))
+			draw_string(TYPE, at, words, HORIZONTAL_ALIGNMENT_CENTER, rad(id) * 2.0, z, Color(Color(1.0, 0.42, 0.30) if int(gun.rounds) * 4 <= n else INK, _shine()))
+		if id == "big" and places.there(id) and ammo != "count":
+			for i in n:
+				var q := spot(id) + Vector2.from_angle(-PI / 2.0 + TAU * i / n) * (rad(id) + _r(0.015))
+				draw_circle(q, _r(0.0065 if n < 12 else 0.0045), Color(GLOW, 0.95) if i < int(gun.rounds) else Color(INK, 0.22))
+	_sign("aim", false, "", gun.aim)
 	if int(gun.rounds) < n and int(gun.spare) > 0:
-		var l := spot("load")
-		var on: bool = gun.loading or int(gun.rounds) == 0
-		draw_circle(l, rad("load"), Color(0.02, 0.07, 0.08, 0.36))
-		draw_arc(l, rad("load"), 0, TAU, 40, Color(GLOW if on else INK, 0.8 if on else 0.4), 2.0, true)
-		KvSigns.draw(self, "reload", l, rad("load") * 0.55, Color(INK, 0.9))
+		_sign("load", false, "", gun.loading or int(gun.rounds) == 0)
 	if float(gun.ads) < 0.5 and not gun.loading and _round < 0:      # over the sights there are real sights
-		var c := size / 2.0
-		var k := 0.35 + 0.55 * float(gun.up)
-		draw_circle(c, _r(0.0028), Color(INK, k))
-		var wide := maxf(float(gun.spread), _r(0.008))
-		for i in 4:
-			var w := Vector2.from_angle(PI / 2.0 * i)
-			draw_line(c + w * wide, c + w * (wide + _r(0.010)), Color(INK, k * 0.8), 2.0, true)
+		KvCross.draw(self, size / 2.0, _r(1.0), float(gun.spread), 0.5 + 0.5 * float(gun.up))
 
 
 func _draw_big() -> void:

@@ -55,7 +55,7 @@ func _ready() -> void:
 	if _sound == null:
 		_sound = make()
 	_bell.stream = _sound
-	_bell.bus = KvSound.WORLD
+	_bell.bus = KvSound.REST
 	_bell.unit_size = 34.0
 	_bell.max_distance = 420.0
 	add_child(_bell)

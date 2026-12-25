@@ -45,6 +45,7 @@ window/handheld/orientation=4
 
 [input_devices]
 
+sensors/enable_gyroscope=true
 pointing/emulate_touch_from_mouse=true
 
 [navigation]

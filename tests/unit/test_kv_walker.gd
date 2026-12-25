@@ -177,13 +177,13 @@ func test_a_slide() -> void:
 
 func test_lying_down_and_crawling() -> void:
 	await _start()
-	var low := _w.screen.low_at()
+	var low := _w.screen.spot("lie")
 	var eye := _w.eye.global_position.y
 	_w.screen.finger_down(3, low)
 	await _go(Vector2.ZERO, 0.5)
 	_w.screen.finger_up(3, low)
 	await _go(Vector2.ZERO, 0.8)
-	assert_eq(_w.body.stance, PlayerBody.Stance.PRONE, "held: on the belly")
+	assert_eq(_w.body.stance, PlayerBody.Stance.PRONE, "on the belly")
 	assert_true(_w.look.flat >= 1.0 and _w.eye.global_position.y < eye - 0.6, "the picture comes down too")
 	var head := _w.look.bone_at("head") - _w.look.steps.pos
 	assert_true(head.y > 0.12 and head.y < 0.55, "the head just above the ground: %.2f" % head.y)
@@ -194,11 +194,11 @@ func test_lying_down_and_crawling() -> void:
 	for b in ["wrist_L", "wrist_R", "foot_L", "foot_R"]:
 		var y: float = _w.look.bone_at(b).y - _w.look._ground_under()
 		assert_true(y > -0.06 and y < 0.40, "%s at %.2f" % [b, y])
-	_w.screen.finger_down(3, low)
+	_w.screen.finger_down(3, _w.screen.low_at())
 	await _go(Vector2.ZERO, 0.1)
-	_w.screen.finger_up(3, low)
+	_w.screen.finger_up(3, _w.screen.low_at())
 	await _go(Vector2.ZERO, 0.8)
-	assert_eq(_w.body.stance, PlayerBody.Stance.CROUCH, "a tap: up on the knees")
+	assert_eq(_w.body.stance, PlayerBody.Stance.CROUCH, "the other sign: up on the knees")
 	await _go(Vector2(0, 1), 1.0, true)
 	assert_eq(_w.body.stance, PlayerBody.Stance.STAND, "whoever runs gets up")
 	_stop()
@@ -291,10 +291,10 @@ func test_hopping_all_the_time_tires_and_stairs_are_no_jump() -> void:
 
 
 ## A tap on the eye: your own eyes, and back. Held or moved, it only looks around (D-1829).
-func test_a_tap_on_the_eye_changes_the_view_and_a_drag_does_not() -> void:
+func test_the_eye_only_looks_and_the_view_has_its_own_sign() -> void:
 	await _start()
-	var eye := _w.screen.eye_at()
-	var tap := func(long: int, far: float) -> void:
+	var tap := func(long: int, far: float, id := "view") -> void:
+		var eye := _w.screen.spot(id)
 		_w.screen.finger_down(6, eye)
 		if far > 0.0:
 			_w.screen.finger_move(6, eye + Vector2(far, 0), Vector2(far, 0))
@@ -306,9 +306,10 @@ func test_a_tap_on_the_eye_changes_the_view_and_a_drag_does_not() -> void:
 	await _go(Vector2.ZERO, 0.6)
 	assert_true(_w.eye.own() and _w.look.from_eyes, "from your own eyes")
 	assert_true(_w.eye.global_position.distance_to(_w.look.bone_at("head")) < 0.4, "the picture is in the head")
-	await tap.call(2, 90.0)
-	await tap.call(20, 0.0)
-	assert_true(_w.eye.first_person, "looking around changes nothing")
+	await tap.call(2, 90.0, "eye")
+	await tap.call(2, 0.0, "eye")
+	await tap.call(20, 0.0, "eye")
+	assert_true(_w.eye.first_person, "the eye changes nothing (D-1877)")
 	await tap.call(2, 0.0)
 	await _go(Vector2.ZERO, 0.8)
 	assert_true(not _w.eye.own() and _w.eye.global_position.distance_to(_w.look.bone_at("head")) > 1.0, "behind you again")
