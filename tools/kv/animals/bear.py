@@ -128,7 +128,7 @@ SPAN = {"hips": [(0, 1.04, -0.90), (0, 1.02, -0.50)], "loin": [(0, 1.0, -0.42), 
 THICK = {"hips": 0.34, "loin": 0.36, "back": 0.36, "chest": 0.34, "neck": 0.25, "nape": 0.17, "head": 0.11, "jaw": 0.05, "tail": 0.05, "belly": 0.15, "blade": 0.13, "arm": 0.14, "fore": 0.115, "wrist": 0.09, "claws": 0.04, "thigh": 0.19, "shin": 0.12, "heel": 0.07, "toes": 0.035, "ear": 0.03}
 
 
-def weights(p, bs):
+def weights(p, bs, faces=None):
     names = [b["name"] for b in bs]
     W = np.zeros((len(p), len(bs)))
     for i, n in enumerate(names):
@@ -148,6 +148,17 @@ def weights(p, bs):
     m = (p[:, 2] > 1.46) & (p[:, 1] < 0.926 - (p[:, 2] - 1.45) * 0.10)
     W[:, ix("jaw")] *= np.where(m, 60, 0.0)
     W[~m, ix("jaw")] = 0
+    # skin slides: the change from one bone to the next is spread over a hand's width, not at the paws and the head
+    if faces is not None:
+        W /= W.sum(1)[:, None]
+        e = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+        e = np.concatenate([e, e[:, ::-1]])
+        many = np.maximum(np.bincount(e[:, 0], minlength=len(p)), 1)[:, None]
+        soft = (np.clip((p[:, 1] - 0.30) / 0.25, 0, 1) * np.clip((1.35 - p[:, 2]) / 0.2, 0, 1))[:, None]
+        for _ in range(6):
+            near = np.zeros_like(W)
+            np.add.at(near, e[:, 0], W[e[:, 1]])
+            W += soft * 0.6 * (near / many - W)
     top = np.argsort(-W, axis=1)[:, :4]
     w = np.take_along_axis(W, top, 1)
     return top, w / w.sum(1)[:, None]
@@ -269,7 +280,7 @@ def main():
         lie[:, 2] *= 1 - 0.7 * leg
         comb = lie - n * (lie * n).sum(1)[:, None]
         comb /= np.maximum(np.linalg.norm(comb, axis=1), 1e-6)[:, None]
-        ids, w = weights(q, bs)
+        ids, w = weights(q, bs, t)
         col = tone(q, n, deep)
         col[:, 2] *= 1 - col[:, 3]                          # on bare skin: 1 is an eye
         for ep, et, bone, tn in extras(names) if name == "near" else []:
