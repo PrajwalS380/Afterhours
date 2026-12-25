@@ -168,3 +168,23 @@ func test_small_and_tall_bodies_use_the_streets_and_the_workshops() -> void:
 					goals.append(KvQuarterPlan.door(p, d, -1.0))
 			for g: Vector2 in goals:
 				assert_true(w.been(Vector3(g.x, all.level(g.x, g.y), g.y - part[0])), "%.2f m tall gets to %s" % [tall, g])
+
+
+## On every picture setting one sees from door to door through a workshop: no wall that only one version has.
+func test_every_version_of_a_workshop_is_one_room() -> void:
+	await Engine.get_main_loop().process_frame
+	for id: String in KvQuarterLook.workshops():
+		var h := KvHouse.read(KvQuarterLook.HOUSES + id)
+		var s: Dictionary = h.told.size
+		for n: String in h.parts:
+			if n.get_slice("~", 0) not in ["house", "near"]:
+				continue
+			var tm := (h.parts[n] as MeshInstance3D).mesh.generate_triangle_mesh()
+			for x: float in [0.33, 0.5]:
+				for y: float in [1.2, 2.0]:
+					var a := Vector3(s.wide * x, y, -0.5)
+					var b := Vector3(s.wide * x, y, 0.5 - s.deep)
+					var hit := tm.intersect_segment(a, b)
+					var back := tm.intersect_segment(b, a)
+					assert_true(hit.is_empty() and back.is_empty(), "%s %s: a wall in the room at %s" % [id, n, hit.get("position", back.get("position", Vector3.ZERO))])
+		h.free()

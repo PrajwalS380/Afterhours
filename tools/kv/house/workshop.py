@@ -79,7 +79,7 @@ def draw(m, b):
     from draw import X, Y, Z, mul, pieces
     p, w = b["plot"], b["input"]["workshop"]
     W, D, t, e = p["w"], p["d"], p["t"], 0.004
-    inside = lambda q: t - e < q[0] < W - t + e and t - e < -q[2] < D - t + e and -0.2 < q[1] < p["storey"] + 0.01
+    inside = lambda q: t - e < q[0] < W - t + e and t - e < -q[2] < D - t + e and -3.0 < q[1] < p["storey"] + 0.01
     low = lambda tri, vs: min(vs[i][0][1] for i in tri) < HIGH - 0.01      # what lies wholly above the ceiling stays, nobody sees it
     for name, (vs, ix) in list(m.parts.items()):
         keep = [ix[k:k + 3] for k in range(0, len(ix), 3) if not (all(inside(vs[i][0]) for i in ix[k:k + 3]) and low(ix[k:k + 3], vs))]
