@@ -61,7 +61,7 @@ func begin(people: Array[KvStopped.One], plan_: KvLanePlan) -> void:
 
 func _by_a_lamp(at: Vector3) -> bool:
 	for l in _lamps:
-		if dark and l.meter != "" or out.has(l.id):
+		if dark and l.meter != "" or out.has(l.id) or out.has("lane/lamp/%d" % l.n):      # a server knows only its number
 			continue
 		if Vector2(l.at.x - at.x, l.at.z - at.z).length() < LAMP_M:
 			return true
