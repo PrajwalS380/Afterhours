@@ -57,6 +57,9 @@ def build(inp):
     pass9.check_person(inp, b, b["person"])
     if p["shut"]:
         _only_the_front(b)
+    if inp.get("workshop"):
+        import workshop
+        workshop.clear(b)
     b["changes"] = pass10.changes(inp, b)
     pass10.check_changes(inp, b, b["changes"])
     b["wear"] = pass11.wear(inp, b) if not own else own.wear(pass11.wear(inp, b))

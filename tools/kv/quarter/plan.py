@@ -1,7 +1,7 @@
 """The plan of the port quarter (chapter 63) as one file that rules and looks both read. Run it after a change:
    python3 tools/kv/quarter/plan.py
 x runs uphill from the harbour, z south, both in metres, as in the first lane, which keeps its place."""
-import json, os
+import json, os, sys
 
 OUT = os.path.join(os.path.dirname(__file__), "../../../game/kv/world/quarter/port_quarter.json")
 streets, plots, boxes, corners = [], [], [], []
@@ -14,6 +14,8 @@ def street(id, ax, az, bx, bz, half, note=""):
 def plot(id, x0, x1, z0, z1, floors, kind="house", doors=(), shelter=None, who=""):
     """doors: [side, from the corner with the small numbers to the middle of the door]. No doors: can't be entered."""
     p = {"id": id, "kind": kind, "x0": x0, "x1": x1, "z0": z0, "z1": z1, "floors": floors, "doors": [list(d) for d in doors], "who": who}
+    if kind == "house" and not doors:
+        p["plinth"] = 0.3              # nobody goes in: its floor lies on a base of stone, as in the lane (K-37)
     if shelter:
         p["shelter"] = list(shelter)
     plots.append(p)
@@ -112,6 +114,16 @@ lamps = [["post", 6, 80.2, "-z"], ["post", 36, 75.8, "+z"], ["post", 66, 80.2, "
          ["post", 19.9, 104, "+x"], ["post", 19.9, 132, "+x"], ["post", 101.4, 124, "+x"], ["post", 101.6, 52, "+x"],
          ["post", 50, 150.6, "+z"], ["post", 86, 150.6, "+z"], ["post", 44, 187.3, "+z"], ["post", 84, 192.8, "-z"], ["post", 60, 226.2, "-z"]]
 
-json.dump({"about": "Made by tools/kv/quarter/plan.py. Change it there.", "far": [107, 229], "streets": streets, "plots": plots, "box": BOX, "boxes": boxes, "corners": corners,
+# --- what stands in the workshops and stops a body (K-37). They are in the house's own metres: x to the right seen from its street, depth into it
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../house"))
+import workshop  # noqa: E402
+shops, furniture = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../house/workshops.json"))), {}
+for p in plots:
+    if p["id"] in shops:
+        north, W, D = p["id"][0] in "MT", p["x1"] - p["x0"], p["z1"] - p["z0"]
+        mine = workshop.in_the_way(shops[p["id"]]["stands"], 700) + [[x - 0.1, x + 0.1, 0.0, 2.8, d - 0.1, d + 0.1] for x, d in workshop.posts(W, D)]
+        furniture[p["id"]] = [[round(v, 2) for v in ((p["x1"] - b, p["x1"] - a, y0, y1, p["z0"] + d0, p["z0"] + d1) if north else (p["x0"] + a, p["x0"] + b, y0, y1, p["z1"] - d1, p["z1"] - d0))] for a, b, y0, y1, d0, d1 in mine]
+
+json.dump({"furniture": furniture, "about": "Made by tools/kv/quarter/plan.py. Change it there.", "far": [107, 229], "streets": streets, "plots": plots, "box": BOX, "boxes": boxes, "corners": corners,
            "ship": ship, "openings": [[0.6, 3.4], [33.9, 36.1], [83.9, 86.1], [101.2, 103.4]], "coats": coats, "lamps": lamps, "wakes": wakes}, open(OUT, "w"), indent=1)
 print(len(streets), "ways", len(plots), "plots", len(boxes), "boxes", len(wakes), "places to wake,", sum(1 for p in plots if "shelter" in p) + len(corners) + 1, "shelters")

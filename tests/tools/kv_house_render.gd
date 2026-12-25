@@ -97,6 +97,12 @@ func _ready() -> void:
 			if v.begins_with("at:"):                       # from where to where: "at:x y z x y z"
 				var q := v.substr(3).split_floats(" ")
 				cam.look_at_from_position(Vector3(q[0], q[1], q[2]), Vector3(q[3], q[4], q[5]))
+			if v.begins_with("day:"):                      # the same with soft light and one lamp in the middle of the way
+				var q := v.substr(4).split_floats(" ")
+				cam.fov = 78
+				cam.look_at_from_position(Vector3(q[0], q[1], q[2]), Vector3(q[3], q[4], q[5]))
+				lamp.visible = true
+				lamp.position = cam.position.lerp(Vector3(q[3], q[4], q[5]), 0.5) + Vector3(0, 0.7, 0)
 			if v.begins_with("to:"):                       # the same room from the other side
 				for r: Dictionary in h.told.rooms:
 					if r.use == v.substr(3):

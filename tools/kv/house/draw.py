@@ -386,7 +386,7 @@ def opening(m, p, w, o, old):
         return
     half = (u1 - u0 - 2 * f) / 2 - 0.003
     for hinge, a in zip((u0 + f, u1 - f), turned):
-        leaf(hinge, half, y0 + f + 0.004, y1 - f - 0.004, 0.0 if o.get("shut") else 1.9 + a * 0.9, outer)
+        leaf(hinge, half, y0 + f + 0.004, y1 - f - 0.004, 0.0 if o.get("shut") else (1.9 + a * 0.9 if o["floor"] or p["narrow"] > 1 else 2.5 + a * 0.45), outer)
     a, c = (face - 0.07, face + 0.02) if outer < 0 else (face - 0.02, face + 0.07)
     b("slab" if old else "patched_concrete", u0 - 0.08, u1 + 0.08, y0 - 0.07, y0 + 0.005, a, c, None, 0.0)
     _hood(m, w, o, old, real, along_x, outer, face)
@@ -585,6 +585,9 @@ def draw(b, detail=0, closed=False):
         b["loose"] = draw_changes(m, b)
     if p["shut"]:
         _drop_what_is_shut(m, b)
+    if inp.get("workshop"):
+        import workshop
+        workshop.draw(m, b)
     return m
 
 

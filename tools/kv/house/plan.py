@@ -27,6 +27,8 @@ def plot(inp):
     p["slip"], p["slip_lean"], p["roof"] = (float(v) for v in inp.get("slipway", (0.0, 0.0, 0.0)))
     p["sealed"] = bool(inp.get("sealed"))                # a flat roof without a stair cabin: only ladders lead there
     p["floods"] = bool(inp.get("floods"))                # a slipway is meant to stand under water
+    p["low"] = bool(inp.get("low"))                      # a workshop: carts roll in, so its floor lies hardly above the street
+    p["narrow"] = float(inp.get("narrow", 9.0))          # so far things may stick out where people walk: a street that is tested against plain blocks
     p["party"] = {s: dict(inp.get("neighbours", {}).get(s) or dict(height=0.0)) for s in ("left", "right")}
     return p
 
@@ -35,8 +37,8 @@ def check_plot(p):
     refuse(3 <= p["w"] <= 40, "the plot is %.1f m wide. Allowed is 3 to 40", p["w"])
     refuse(1 <= p["storeys"] <= 9, "%d storeys. Allowed is 1 to 9", p["storeys"])
     low, high = (0.6, 0.9) if p["harbour"] else (0.45, 0.9)
-    refuse(p["floods"] or low - 1e-6 <= p["over_street"] <= high + 1e-6, "the ground floor is %.2f m above the street. Here it must be %.2f to %.2f", p["over_street"], low, high)
-    refuse(p["floods"] or p["street"] + p["up"] > p["flood"], "the living floor at %.2f m lies under the flood line at %.2f m", p["street"] + p["up"], p["flood"])
+    refuse(p["floods"] or p["low"] or low - 1e-6 <= p["over_street"] <= high + 1e-6, "the ground floor is %.2f m above the street. Here it must be %.2f to %.2f", p["over_street"], low, high)
+    refuse(p["floods"] or p["low"] or p["street"] + p["up"] > p["flood"], "the living floor at %.2f m lies under the flood line at %.2f m", p["street"] + p["up"], p["flood"])
 
 
 def closed_from(p, h):

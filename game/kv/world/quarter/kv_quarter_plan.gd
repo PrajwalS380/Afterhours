@@ -83,6 +83,8 @@ static func _plot(plan: KvLanePlan, p: Dictionary) -> void:
 	plan.block("floor", p.x0, p.x1, 0, y, p.z0, p.z1)
 	for d: Array in p.doors:
 		_steps(plan, p, d, y)
+	for b: Array in data().furniture.get(p.id, []):       # what stops a body in a workshop: [x, x, from and to above its floor, z, z] (K-37)
+		plan.block("furniture", b[0], b[1], y + b[2], y + b[3], b[4], b[5])
 	plan.block("ceiling", p.x0, p.x1, y + STOREY - 0.2 if p.kind == "house" else top - 0.2, top, p.z0, p.z1)
 	var high: float = y + STOREY - 0.2 if p.kind == "house" else top - 0.2
 	for side: String in ["-z", "+z", "-x", "+x"]:
