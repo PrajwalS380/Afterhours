@@ -410,6 +410,22 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
 
+## K-42: how to use the rock again
+
+- `KvTooth.put(body)` gives stone, ship, mast and first ledge with their bodies; `t.stand(s)` puts them where they are `s` seconds into the storm. `KvToothLook.dress(t)` dresses them. `KvRock.dress()` does both.
+- **Waves:** `KvRockWaves.all()` says when and where, `KvRockWaves.push(p, s)` how hard water pushes there (m/s, the rock's metres), `KvRockWaves.now(s)` the one that comes. Looks and sound are done, **the push isn't used yet: that's yours**. 1.6 s before each strike the sea draws back and one hears it. From 92 s on they reach no way any more.
+- **No pits:** `tools/kv/mountain/pits.py` fills every place that one gets into but not out of; `test_no_pit_without_a_way_out` walks and falls all over the rock and finds none. Both holes you named are closed.
+- **The ship** misses planks at the height of eyes, 48 cm high: bullets pass, people don't. Towards the crack one sees who climbs there.
+- `KvRockShape`, the round rock of K-40, is gone. `KvRockLook.still()` shows the new one for later nights and has its bodies in it now.
+- `KvRockPlan.rise()` starts at -56 m instead of -40, all times as before.
+- Pictures: `tests/tools/kv_rock_film.tscn -- --shots …`; a climb: `-- --climb ledges|masts|chimney|fall --from 57 --to 120`.
+
+| | New decisions | Why |
+|---|---|---|
+| D-3086 (Recommended) | Sea sparkle: what lives in the sea glows faintly blue-green on the wet stone deep in the cracks | There's no other light in there, and one has to see who climbs above. It costs no lamp, and it's real |
+| D-3087 (Recommended) | Water never runs over a wall one climbs | It hid the climber |
+| D-3088 (Recommended) | While the rock rises and people climb it, the sky behind it never goes quite dark | One always sees its shape |
+
 ## K-40: how to use the rock
 `KvRockShape.mesh()` is body and look in one, so nobody stands on air. `KvRockLook` draws everything else and only reads `KvRock`'s clock: nothing is sent, and the server makes none of it.
 
