@@ -13,7 +13,7 @@ const DEFAULTS := {
 	"fire_left": "always", "fire_drag": true, "ads": "tap", "fire_ads": false, "bolt_fire": "tap", "pump_fire": "tap", "auto_load": true,
 	"assist": true, "assist_much": 0.5, "sprint_drop": true,
 	# hud
-	"hud_shine": 1.0, "hud_calm": false, "fps": false, "ammo": "count", "words": false,
+	"hud_shine": 1.0, "hud_calm": false, "fps": false, "ammo": "dots", "words": false,
 	# camera
 	"far": 1.0, "high": 0.0, "fov_tpp": 58.0, "fov_fpp": 68.0, "side": "right", "aside": 1.0, "smooth": 1.0, "shake": 1.0, "breath": true,
 	"rush": true, "free_back": true,

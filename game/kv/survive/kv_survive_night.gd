@@ -675,13 +675,15 @@ static func stopped_many(n: int) -> int:
 ## Android's own back: the night waits (a shared one can't), and every button can be moved. Once more: on it goes.
 func _back() -> void:
 	var s := walker.screen
-	if not s.arranging and (not s.enabled or _end > 0.0 or opening != null and opening.is_on()):
+	if set_page != null:
+		_settings(false)
+	elif not s.arranging and (not s.enabled or _end > 0.0 or opening != null and opening.is_on()):
 		_leave()                                 # a film, or it's over: out
 	else:
 		if s.arranging:
 			_wait_for_me(false)
 		else:
-			_settings(set_page == null)
+			_settings(true)
 
 
 ## The settings, in the middle of a night: alone the night waits, a shared one goes on behind them.
@@ -713,7 +715,7 @@ func _settings(on: bool) -> void:
 	elif not on and set_page:
 		set_page.get_parent().queue_free()
 		set_page = null
-		walker.screen.enabled = true
+		walker.screen.enabled = _end <= 0.0         # a shared night may have ended behind them
 		walker.screen.mirrored = bool(Settings.get_value("hud", "kv_left"))
 	if link == null or not link.on:
 		get_tree().paused = on
