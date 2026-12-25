@@ -5,6 +5,12 @@ What BGMI does is written from general knowledge of the game, not measured on a 
 | Point | Ours before | Ours now | What is missing |
 |---|---|---|---|
 | Walking, running, stopping, turning | 7 | 7 | Every foot stands on a real spot. Kept |
+| Jiggling left and right in a fight | 2 | 7 | The other way at full speed after 0.30 s, hips turn into the way, gun stays on the aim. To be felt on a phone |
+| Stairs | 3 | 6 | Legs get straight, every sole on its tread. Hurrying down the knees still bend a little much |
+| Aiming and lowering | 4 | 7 | One movement, the same on slow and fast phones |
+| Scope | 0 | 6 | One real glass. Other strengths and a finger speed for each are missing |
+| Holding the trigger, recoil | 2 | 6 | One automatic gun with a climb one can learn. More guns are missing |
+| Fights on mountains | 0 | 3 | People shoot there now, but few get there. More cover and more people needed |
 | Crouching | 5 | 5 | |
 | Sliding | 0 | 6 | One button out of the run, spray on wet stone, own sound |
 | Lying and crawling | 0 | 6 | On elbows, over the knees. The gun is calmer. Rolling aside is missing |

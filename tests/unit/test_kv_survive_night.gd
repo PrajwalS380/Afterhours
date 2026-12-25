@@ -378,7 +378,7 @@ func test_a_gun_in_the_lane() -> void:
 	n._pull()
 	assert_eq(n.fists.gun.rounds, before - 1)
 	assert_true(n.rules.people.p0.life < 70.0, "life %s" % n.rules.people.p0.life)
-	assert_true(n._settle > 0.0, "it kicks")
+	assert_true(n._rise.y > 0.0 or n._settle > 0.0, "it kicks")
 	# a shot nearby sends an unarmed one away
 	var c: KvSurvivor = n.others.p2
 	c.place(Vector3(52, n.lane.plan.level(52, 0) + 0.05, 0), 0.0)
@@ -429,3 +429,12 @@ func test_the_night_waits_for_you() -> void:
 	n.walker.screen.arranged.emit()
 	assert_false(n.get_tree().paused)
 	await _end(n)
+
+
+## The first nights stay as they are, and by level 25 about every second crate more and most of them armed (D-1864).
+func test_guns_grow_with_the_level() -> void:
+	assert_eq(KvCrates.for_each(1), KvCrates.FOR_EACH)
+	assert_eq(KvCrates.armed(5), 0.0)
+	assert_true(KvCrates.for_each(15) > KvCrates.for_each(7) and KvCrates.armed(15) > KvCrates.armed(7))
+	assert_eq(KvCrates.for_each(25), KvCrates.FOR_EACH_25)
+	assert_eq(KvCrates.for_each(700), KvCrates.FOR_EACH_25)

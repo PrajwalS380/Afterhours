@@ -1359,6 +1359,10 @@ msgstr ""
 msgid "Bags in the car: %d of %d"
 msgstr ""
 
+#: game/kv/home/kv_home_face.gd
+msgid "Bagula"
+msgstr ""
+
 #: game/art/characters/avatar_recipe.gd
 msgid "Bald"
 msgstr ""
@@ -4629,6 +4633,10 @@ msgstr ""
 
 #: game/art/characters/avatar_recipe.gd
 msgid "Long"
+msgstr ""
+
+#: game/kv/home/kv_home_face.gd
+msgid "Long Eye"
 msgstr ""
 
 #: game/modes/siege/siege_scene.gd

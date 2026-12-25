@@ -17,16 +17,24 @@ func _ready() -> void:
 		var fights := [0, 0]
 		n.rules.wave.connect(func(w: String) -> void: told.append("%s@%d" % [w, n.rules.t]))
 		n.rules.went_out.connect(func(w: String) -> void: told.append("out %s(%s)@%d" % [w, n.others[w].kind if n.others.has(w) else "you", n.rules.t]))
+		var up_there := [0, 0]                # shots and blows on the rock itself (D-1864)
 		n.rules.went_down.connect(func(_w: String) -> void: fights[1] += 1)
 		n.crates.opened.connect(func(_a: Vector3, w: String) -> void: told.append("%s opens a crate@%d, %d come" % [w, n.rules.t, n.others.values().filter(func(o: KvSurvivor) -> bool: return o.want == "look").size()]))
 		n.arms.taken.connect(func(w: String, k: String) -> void: told.append("%s holds %s@%d" % [w, k, n.rules.t]))
 		n.clothes.taken.connect(func(w: String, k: String) -> void: told.append("%s wears %s@%d" % [w, k, n.rules.t]))
 		for o: KvSurvivor in n.others.values():
-			o.shot_at.connect(func(k: String) -> void: told.append("%s fires a %s@%d" % [o.id, k, n.rules.t]))
+			o.shot_at.connect(func(k: String) -> void:
+				told.append("%s fires a %s@%d" % [o.id, k, n.rules.t])
+				if n.rock and n.rock.on_board(o.at()):
+					up_there[0] += 1)
 			o.fists.broke.connect(func(k: String) -> void: told.append("%s broke@%d" % [k, n.rules.t]))
-			o.fists.landed.connect(func(_x: String, _h: float, _v: Vector3, _b: bool) -> void: fights[0] += 1)
+			o.fists.landed.connect(func(_x: String, _h: float, _v: Vector3, _b: bool) -> void:
+				fights[0] += 1
+				if n.rock and n.rock.on_board(o.at()):
+					up_there[1] += 1)
 		n.rules.t = n.rules.long * num.call("--from", 0) / 100.0      # percent of the night: only its end
 		var next := 0.0
+		var armed := {}
 		var since := {}                      # who → [place, since when, told]
 		var stuck := []
 		while n.rules.phase != "closed":
@@ -47,6 +55,8 @@ func _ready() -> void:
 				var up_ := []
 				for o: KvSurvivor in n.others.values():
 					var at := o.at() - n.rock.body.position
+					if n.rock.on_board(o.at()) and o.fists.gun != null and not o.fists.gun.empty():
+						armed[o.id] = true
 					if n.rules.people[o.id].state in ["up", "down"] and (n.rock.on_board(o.at()) or o.at().z > 40.0):
 						up_.append("%s%s %s %d/%d (%.0f,%.0f,%.0f)" % [o.id, "" if n.rules.people[o.id].state == "up" else "!", o.want, o.next, o.trail.size(), at.x, at.y, at.z])
 				print("CLIMB %3d in %d, alive %d: %s" % [n.rock.since(), n.rules.taken, n.rules.people.values().filter(func(p: KvSurvive.Person) -> bool: return p.state != "out").size(), "  ".join(up_)])
@@ -61,6 +71,7 @@ func _ready() -> void:
 			var on := []
 			for o: KvSurvivor in n.others.values():
 				on.append("%s %s %s (%.0f, %.0f, %.0f)" % [o.id, n.rules.people[o.id].state, o.want, o.at().x, o.at().y, o.at().z])
+			print("FIGHT ON THE ROCK level %d seed %d: %d shots, %d blows, %d came up with a loaded gun" % [n.rules.level, n.seed_, up_there[0], up_there[1], armed.size()])
 			print("ROCK ", ", ".join(on.filter(func(l: String) -> bool: return " out " not in l)))
 		print("STUCK level %d seed %d: %d %s" % [n.rules.level, n.seed_, stuck.size(), "; ".join(stuck)])
 		n.queue_free()

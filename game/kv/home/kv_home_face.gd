@@ -116,6 +116,8 @@ static func arm_word(k: String) -> String:
 		"revolver": return tr_s("Revolver")
 		"shotgun": return tr_s("Shotgun")
 		"rifle": return tr_s("Rifle")
+		"longeye": return tr_s("Long Eye")
+		"bagula": return tr_s("Bagula")
 		"bamboo": return tr_s("Bamboo stick")
 		"fists": return tr_s("Bare hands")
 	return ""

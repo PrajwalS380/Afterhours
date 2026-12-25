@@ -5,7 +5,8 @@ extends Node3D
 ## the lid off takes time and makes a noise that goes through the whole lane, and some of the others come for it.
 ## What is in it you see lying in it: you take what you want, the rest stays for whoever comes next.
 
-const FOR_EACH := 0.26                    ## crates for each person
+const FOR_EACH := 0.26                    ## crates for each person, in the first nights
+const FOR_EACH_25 := 0.50                ## … and from level 25 on
 const OPEN_S := 2.2                       ## s of work on the lid
 const HEARD := 38.0                       ## m
 const LARGE_TAKES := 1.4                 ## × OPEN_S: a large one is a decision
@@ -73,13 +74,23 @@ func _put_in_houses() -> void:
 	rng.seed = seed_ * 11 + 5
 	var all_ := KvGround.of_plan(plan).places
 	var rooms := all_.filter(func(s: Array) -> bool: return s[1] != "corner")
-	while all.size() < ceili(people * FOR_EACH) and not rooms.is_empty():
+	while all.size() < ceili(people * for_each(rules.level if rules else 1)) and not rooms.is_empty():
 		var s: Array = rooms.pop_at(rng.randi() % rooms.size())
 		var where := arms.wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU, 1.25)
 		if where != Transform3D.IDENTITY:
 			var s_ := KvCrateShapes.SIZES[kind_of(all.size())]
 			var turn := rng.randf_range(-0.12, 0.12) * 0.78 / maxf(s_.x, 0.78)
 			put(where * Transform3D(Basis(Vector3.UP, turn), Vector3(0, 0.004, s_.z / 2 + 0.05 + s_.z * 0.06 + s_.x / 2 * absf(turn))), rng)      # its lid has room to fall back
+
+
+## More of them, and more often a gun, the higher the level (D-1864): the first five nights are fists and sticks, level 25 is a fight.
+static func for_each(level: int) -> float:
+	return lerpf(FOR_EACH, FOR_EACH_25, clampf((level - 5) / 20.0, 0.0, 1.0))
+
+
+## How many of the crates that would hold a knife, a bat or nothing hold a gun instead.
+static func armed(level: int) -> float:
+	return 0.55 * clampf((level - 5) / 20.0, 0.0, 1.0)
 
 
 ## How big crate number `i` in the houses is. What lies in it fits: a coat or a shotgun never lies in a small one.
@@ -175,6 +186,11 @@ func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
 	else:
 		d.coat = ["wool", "oilskin"][rng.randi() % 2] if i % 3 != 1 else ""
 		d.arm = "knife" if i % 2 == 0 else ["bat", "revolver", "", "shotgun"][i % 4]
+		var luck := RandomNumberGenerator.new()      # its own, so that the coats stay as they were
+		luck.seed = seed_ * 13 + i * 57
+		if not KvGuns.is_gun(d.arm) and luck.randf() < armed(rules.level if rules else 1):
+			var which := luck.randf()
+			d.arm = "revolver" if kind == KvCrateShapes.SMALL or which < 0.40 else "bagula" if which < 0.72 else "shotgun"
 	arms.busy.append(where.origin)
 	all.append(d)
 	return d
@@ -232,7 +248,7 @@ func open(d: Dictionary, by: String) -> void:
 	if d.coat != "":                         # folded, in its own colour
 		clothes.put(d.coat, w * Vector3(-0.13 * wide, s.y - 0.115, -0.065), w.basis.get_euler().y + 0.06, true)
 	if d.arm != "":
-		arms.put(d.arm, w * Transform3D(Basis(Vector3.UP, Vector3.RIGHT, Vector3.FORWARD) if KvGuns.is_gun(d.arm) else Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP), Vector3({"bat": -0.28, "knife": -0.04 - (0.10 if d.kind == KvCrateShapes.SMALL else 0.0), "shotgun": -0.10}.get(d.arm, 0.0) * (1.0 if d.kind == KvCrateShapes.SMALL else wide), s.y - 0.082, s.z / 2 - 0.085 if not KvGuns.is_gun(d.arm) else 0.06)))
+		arms.put(d.arm, w * Transform3D(Basis(Vector3.UP, Vector3.RIGHT, Vector3.FORWARD) if KvGuns.is_gun(d.arm) else Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP), Vector3({"bat": -0.28, "knife": -0.04 - (0.10 if d.kind == KvCrateShapes.SMALL else 0.0), "shotgun": -0.10, "bagula": -0.04}.get(d.arm, 0.0) * (1.0 if d.kind == KvCrateShapes.SMALL else wide), s.y - 0.082, s.z / 2 - 0.085 if not KvGuns.is_gun(d.arm) else 0.06)))
 	d.wrap = KvThings.make("bandage")
 	d.wrap.transform = Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.20 * wide, s.y - 0.105, -0.06))
 	d.node.add_child(d.wrap)

@@ -26,6 +26,7 @@ class Foot:
 	var to := Vector3.ZERO
 	var to_normal := Vector3.UP
 	var over := -INF                     ## the highest ground on the way
+	var line := [0.0, 0.0, 0.0, 0.0]       ## the ground under its way
 	var land := 0.0                      ## the roll it comes down with: heel first, or ball first going down
 	var load := 0.5                      ## share of the body's weight, for sound and wet prints
 
@@ -36,6 +37,7 @@ const DOWN := [[0.0, 0.72], [1.1, 0.65], [1.6, 0.61], [2.2, 0.50], [3.4, 0.37], 
 const KICK := [[0.0, 0.035], [0.6, 0.075], [1.3, 0.105], [2.2, 0.15], [3.4, 0.22], [5.8, 0.33]]        ## how high a foot is carried
 const PUSH := [[0.0, 0.20], [0.6, 0.66], [1.3, 0.98], [2.2, 0.92], [3.4, 0.74], [5.8, 0.80]]           ## rad the heel is up at the end
 const MOVING := 0.12
+const LINE := [0.2, 0.4, 0.6, 0.8]       ## where on its way a foot in the air looks at the ground
 const TREAD_MISS := 0.035                ## m of difference under heel and ball that isn't the slope: an edge
 
 signal stepped(foot: int, spot: Vector3, weight: float)
@@ -59,6 +61,9 @@ var stride := 1.0
 var down := 0.6
 var moving := false
 var _turning := 0.0
+var turned := 0.0                        ## rad: hips and feet go with a way that isn't straight ahead, the shoulders stay (D-1868)
+var _way := Vector3.ZERO                 ## the way until now
+var _backs := false
 var on_stairs := 0.0                     ## 0…1
 
 
@@ -73,6 +78,8 @@ func reset(at: Vector3, facing: float) -> void:
 	vel = Vector3.ZERO
 	speed = 0.0
 	moving = false
+	turned = 0.0
+	_way = Vector3.ZERO
 	for f in feet:
 		_choose(f, _home(f), facing)
 		f.spot = f.to
@@ -96,15 +103,24 @@ func step(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	speed = vel.length()
 	var back := vel.dot(_forward()) < -0.3 * speed
 	stride = along(STRIDE, speed) * size * (0.8 if back else 1.0)
+	_turn_hips(dt)
 	on_stairs = lerpf(on_stairs, 1.0 if speed > MOVING and _on_stairs() else 0.0, 1.0 - exp(-9.0 * dt))
-	stride = lerpf(stride, minf(stride, 0.58 if speed < 1.5 else 1.14), on_stairs)      # one tread, or two when hurrying
+	stride = lerpf(stride, minf(stride, 0.58 if speed < 1.4 else 1.14), on_stairs)      # one tread, or two when hurrying
 	down = along(DOWN, speed)
+	down = lerpf(down, minf(down, 0.66 if speed < 1.4 else 0.42), on_stairs)
 	if speed > MOVING:
 		if not moving:                        # the foot that is farther behind goes first
-			var way := vel.normalized()
+			var way := vel / speed
+			var other_way := _way != Vector3.ZERO and _way.dot(way) < 0.4
+			_way = way
 			var first := 0 if (feet[0].spot - feet[1].spot).dot(way) < 0.0 else 1
 			phase = down - 0.5 * first
+			if other_way and not (feet[0].planted and feet[1].planted):
+				_again(way)
 		moving = true
+		if _way.dot(vel / speed) < 0.4:       # the other way, all of a sudden
+			_again(vel / speed)
+		_way = _way.lerp(vel / speed, 1.0 - exp(-12.0 * dt)).normalized()
 		phase = fposmod(phase + speed * dt / stride, 1.0)
 	else:
 		moving = false
@@ -127,8 +143,9 @@ func _one(i: int, dt: float) -> void:
 			var twist := absf(wrapf(f.yaw - f.side * toe_out - yaw, -PI, PI))
 			var other_off := Vector2(other.spot.x - _home(other).x, other.spot.z - _home(other).z).length() \
 				+ absf(wrapf(other.yaw - other.side * toe_out - yaw, -PI, PI)) * 0.2
-			if (off > 0.11 or twist > 0.5) and off + twist * 0.2 >= other_off:
-				_lift(f, clampf(0.30 + off * 0.35, 0.30, 0.46))
+			var quick := clampf((absf(_turning) - 1.0) / 4.0, 0.0, 1.0)      # who turns fast steps fast
+			if (off > 0.11 or twist > lerpf(0.5, 0.28, quick)) and off + twist * 0.2 >= other_off:
+				_lift(f, clampf(0.30 + off * 0.35, 0.30, 0.46) * lerpf(1.0, 0.6, quick))
 	var want := 0.0
 	if f.planted:
 		if moving and p < down:
@@ -153,15 +170,18 @@ func _one(i: int, dt: float) -> void:
 	f.spot = f.from.lerp(f.to, g)
 	var rise := f.to.y - f.from.y
 	var hy := lerpf(f.from.y, f.to.y, smoothstep(0.0, 0.55, u) if rise > 0.0 else smoothstep(0.35, 1.0, u))
-	var kick := along(KICK, speed) if moving else 0.03
+	var kick := along(KICK, speed) * (1.0 - 0.65 * on_stairs) if moving else 0.03      # on stairs the edge says how high
 	hy += kick * sin(PI * pow(u, 0.62))
-	if f.over > -INF:                        # over whatever lies between
-		var clear := f.over + 0.045
-		hy = maxf(hy, lerpf(minf(f.from.y, clear), clear, smoothstep(0.0, 0.35, u)) if u < 0.65 else lerpf(clear, minf(f.to.y, clear), smoothstep(0.65, 1.0, u)))
+	if f.over > -INF:                        # over whatever lies between, edge after edge, not straight up to the highest one
+		var x := g * (f.line.size() + 1)
+		var k := floori(x)
+		var a: float = f.from.y if k == 0 else f.line[mini(k, f.line.size()) - 1] + 0.06
+		var b_: float = f.to.y if k >= f.line.size() else f.line[k] + 0.06
+		hy = maxf(hy, lerpf(a, b_, minf(x - k, 1.0)))
 	f.lift = maxf(hy - f.spot.y, 0.0)
 	f.spot.y = minf(f.spot.y, hy)
 	f.normal = f.from_normal.slerp(f.to_normal, g) if f.from_normal.dot(f.to_normal) < 0.9999 else f.to_normal
-	f.yaw = lerp_angle(f.from_yaw, yaw + f.side * toe_out * (1.0 if speed < 2.0 else 0.5), g)
+	f.yaw = lerp_angle(f.from_yaw, yaw + (turned if moving else clampf(_turning * 0.10, -0.4, 0.4)) + f.side * toe_out * (1.0 if speed < 2.0 else 0.5), g)
 	var land := _strike() if moving else 0.0
 	if rise < -0.08:                         # down a step: the ball of the foot reaches first
 		land = 0.38
@@ -192,6 +212,42 @@ func _on_stairs() -> bool:
 			edges += 1
 		last = g
 	return edges >= 2
+
+
+## Nobody runs sideways with the hips square: they turn into the way and the shoulders stay with the gun. Backwards they turn
+## the other way round. Standing, they go along with feet that haven't stepped yet, so no leg is wrung.
+func _turn_hips(dt: float) -> void:
+	var want := 0.0
+	if speed > 0.25:
+		var off := wrapf(atan2(vel.x, vel.z) - yaw, -PI, PI)
+		_backs = absf(off) > (1.75 if _backs else 1.95)
+		stride *= 1.0 - 0.27 * absf(sin(off))
+		if _backs:
+			off = wrapf(off - PI, -PI, PI)
+		want = clampf(off * 0.60, -0.80, 0.80) * smoothstep(0.3, 1.4, speed) * (1.0 - stance)
+	else:
+		for f in feet:
+			want += 0.5 * clampf(wrapf(f.yaw - f.side * toe_out - yaw, -PI, PI), -0.8, 0.8) * 0.6
+	turned = lerpf(turned, want, 1.0 - exp(-13.0 * dt))
+
+
+## The way changed under the feet: the one that stands carries on from where it is, the one in the air starts a new step
+## from its place. Without this the old step ends far behind and pulls the body into the splits.
+func _again(way: Vector3) -> void:
+	_way = way
+	var on := 0
+	for i in 2:
+		if feet[i].planted and (not feet[on].planted or (pos - feet[i].spot).dot(way) < (pos - feet[on].spot).dot(way)):
+			on = i
+	var f := feet[on]
+	if f.planted:
+		phase = clampf(down * 0.5 + (pos - f.spot).dot(way) / maxf(stride, 0.3), 0.0, down * 0.85) - 0.5 * on
+	for i in 2:
+		if not feet[i].planted:
+			var up := feet[i].lift
+			var time := feet[i].time
+			_lift(feet[i], minf(time, 0.26))
+			feet[i].from.y += up
 
 
 func _lift(f: Foot, time: float) -> void:
@@ -233,10 +289,17 @@ func _choose(f: Foot, want: Vector3, facing: float) -> void:
 	f.to_normal = best.n
 	f.over = -INF
 	if not f.planted:
-		for u: float in [0.3, 0.5, 0.7]:
-			var g: Dictionary = _ground(f.from.lerp(f.to, u))
-			if not g.is_empty() and g.y > minf(f.from.y, f.to.y) + 0.02:
-				f.over = maxf(f.over, g.y)
+		var low := minf(f.from.y, f.to.y)
+		var toe := (f.to - f.from) * Vector3(1, 0, 1)
+		toe = toe.normalized() * minf(ball + 0.07, toe.length() * 0.25)
+		for i in LINE.size():                # under the toes, they come first; and under the heel, it leaves last
+			var here := f.from.lerp(f.to, LINE[i])
+			var g: Dictionary = _ground(here + toe)
+			var back: Dictionary = _ground(here - toe * 1.1) if on_stairs > 0.02 and f.to.y < f.from.y else {}
+			var y := maxf(low if g.is_empty() else float(g.y), low if back.is_empty() else float(back.y))
+			f.line[i] = minf(y, maxf(f.from.y, f.to.y) + 0.25)
+			if y > low + 0.02:
+				f.over = maxf(f.over, y)
 
 
 func _strike() -> float:
@@ -247,7 +310,8 @@ func _strike() -> float:
 func _home(f: Foot) -> Vector3:
 	var out := hip_out * lerpf(1.0, 0.55, clampf(speed / 1.6, 0.0, 1.0)) * (1.0 - 0.5 * smoothstep(2.0, 5.0, speed))
 	var apart := stance * f.side * (1.0 - clampf(speed / 2.2, 0.0, 1.0))
-	return pos + Vector3(cos(yaw), 0, -sin(yaw)) * f.side * (out + 0.03 * stance) + _forward() * 0.17 * apart
+	var hips := yaw + (turned if moving else 0.0)
+	return pos + Vector3(cos(hips), 0, -sin(hips)) * f.side * (out + 0.03 * stance) + _forward() * 0.17 * apart
 
 
 func _forward() -> Vector3:
