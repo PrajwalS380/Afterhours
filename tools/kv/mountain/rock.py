@@ -4,6 +4,8 @@ Metres from the rock's middle: x towards the quay, y over its foot, z south."""
 import json, os, sys, time
 import numpy as np
 import carve as c
+import pits
+import water
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.join(HERE, "../../../game/kv")
@@ -68,6 +70,12 @@ MORE = [((7.4, 23.0, -11.0), (7.4, 23.0, -2.4), 1.6, 2.9)]
 GOES = ((-1.6, 1.0, 15.6), (6.2, 8.2, 22.0))
 TALL = {"walk": 2.6, "inside": 2.5, "crawl": 0.95, "jump": 2.9, "climb": 2.4, "mast": 2.4}
 TOP = 30.0
+
+
+# small nests the game's own test (test_no_pit_without_a_way_out) found, each closed with a stone
+PLUGS = [(4.0, -1.0, -20.5), (14.5, 7.6, 6.0), (-22.5, 8.2, -8.5), (-7.5, 9.0, -13.5), (-12.5, 11.5, -1.5), (-14.0, 11.3, 1.0), (-12.0, 8.7, 8.5), (-7.5, 23.5, -7.5),
+         (-17.5, 9.0, 8.0), (8.5, 5.4, 3.0), (-3.5, 26.9, 10.5), (6.0, 22.5, -1.0), (-1.7, 4.5, -12.5),
+         (-6.5, 9.0, -13.5), (-12.5, 9.9, -1.5), (-10.0, 19.2, -16.0), (-2.0, 5.1, 19.0), (-18.5, 9.4, 8.0), (-7.0, 27.3, -7.5), (-11.0, 9.6, -4.5)]
 
 
 def stone_legs():
@@ -139,8 +147,57 @@ def rock():
     c.box_stone(f, (-1.8, 13, -12.7), (0.6, 19.4, -10.6))
     c.box_air(f, (-1.8, 14.4, -14.8), (0.6, 22.0, -12.7))
     c.box_air(f, (-1.6, 19.4, -13.2), (0.4, 22.0, -11.0))
+    # the crack ends behind the wall one climbs, and the wall goes on beside the pins
+    c.box_stone(f, (1.4, -7, -1.6), (3.45, 5.5, 2.9))
+    c.box_stone(f, (0.9, 10, -13.6), (3.2, 17.5, -10.2))
+    for a in PLUGS:
+        c.join(f, np.sqrt((f.x - a[0]) ** 2 + (f.y - a[1] + 0.2) ** 2 + (f.z - a[2]) ** 2) - 0.85, 0.3)
+    c.floors(f, legs)
+    c.box_air(f, (3.3, 1.2, -0.4), (6.0, 21.0, 1.9))
+    pits.under_water(f, -1.2)
     f.d[:, 0, :] = 9                                # closed below
+    no_pits(f, legs)
     return f, legs
+
+
+def no_pits(f, legs):
+    h, edge, _ = c.blend(f.x.ravel(), f.y.ravel(), f.z.ravel(), legs, c.ROOM)
+    way = ((edge < 0.1) & (np.abs(f.y.ravel() - h) < f.cell)).reshape(f.d.shape)
+    for _ in range(4):                              # one can make the other
+        grown = pits.corners(f)
+        filled, left = pits.fill(f, way)
+        print("pits: %d corners, %d cells filled, %d left" % (grown, filled, left))
+        if grown + filled == 0:
+            break
+
+
+def wet(f, legs):
+    """The sea that runs off it when it comes up: from its ways and its upper edge down to the sea."""
+    starts = []
+    for a, b, half, _ in legs:
+        a, b = np.array(a, float), np.array(b, float)
+        side = np.array([-(b - a)[2], 0, (b - a)[0]])
+        side /= max(np.linalg.norm(side), 1e-6)
+        n = max(int(np.linalg.norm(b - a) / 1.1), 1)
+        for i in range(n):
+            for s in (-1, 1):
+                starts.append((a + (b - a) * (i + 0.5) / n + side * s * (half + 0.1) + np.array([0, 0.25, 0]), side * s))
+    for i in range(40):
+        t = i * 2 * np.pi / 40
+        for r, y in ((5.2, TOP + 0.2), (9.0, 44.0), (13.0, 40.0)):
+            starts.append((np.array([np.cos(t) * r, y, np.sin(t) * r]), np.array([np.cos(t), 0, np.sin(t)])))
+    turn = np.array([np.subtract(on_wreck(*e), WRECK["at"]) for e in np.eye(3)])
+
+    def in_wreck(p):
+        q = turn @ (p - WRECK["at"])
+        if abs(q[0]) < 4.0 and -0.3 < q[1] < 6.6 and abs(q[2]) < 20.5:
+            return True
+        # and none runs over people who hang on a wall
+        return any(m["name"] in ("chimney", "pins") and abs(p[0] - m["foot"][0]) < 1.9 and abs(p[2] - m["foot"][2] - m["out"][1] * 0.9) < 2.0 and p[1] > m["foot"][1] - 0.5 for m in CLIMBS)
+    out = [water.smooth(s) for s in water.streams(f, starts, -7.0, in_wreck)]
+    with open(os.path.join(GAME, "world/rock/tooth/tooth_water.json"), "w") as o:
+        json.dump({"about": "K-42: streams on the rock, each point [x, y, z, normal x, y, z, falls freely]. Written by tools/kv/mountain/rock.py", "streams": out}, o, separators=(",", ":"))
+    print("water: %d streams of %d drops, %d points" % (len(out), len(starts), sum(map(len, out))))
 
 
 def goes(f):
@@ -239,8 +296,10 @@ def main():
     whole = c.Field(f.lo, f.lo + (f.n - 1) * f.cell, f.cell)
     whole.d = f.d.copy()
     f, g = goes(f)
+    no_pits(f, legs)                                # and where the ledge has gone
+    wet(whole, legs)
     raw = os.environ.get("RAW", "/tmp/rock")
-    for name, field, faces in (("tooth", f, int(os.environ.get("FACES", 60000))), ("piece_ledge", g, 1600)):
+    for name, field, faces in (("tooth", f, int(os.environ.get("FACES", 61500))), ("piece_ledge", g, 1600)):
         pts, tri, n, mark, crumbs = skin(field, legs, faces)
         deep = hollow(whole, pts, n)
         print("%s: %d points, %d faces, %d crumbs away, %.0f s; x %.1f..%.1f y %.1f..%.1f z %.1f..%.1f" % ((name, len(pts), len(tri), crumbs, time.time() - t0) + tuple(np.stack([pts.min(0), pts.max(0)], 1).ravel())))
