@@ -30,7 +30,7 @@ The first lane is right for 12 to 30 people. Fifty in it stand on each other's f
 | 6 | Frost | The quarter opens. The ship isn't there yet | Boat hall |
 | 7 | Fog, dark | The great wave: **the ship breaks through the quay in the first minute** | Ferry cellar |
 | 8 | Gale, flood | Boats that carry four, across the flooded quay | Ship's hold |
-| 9 | Frost, fog | The bell under the long pier rings by itself and draws the Stopped there | Boat hall |
+| 9 | Frost, fog | The bell under the long pier rings by itself, three strokes, and draws the Stopped there (built) | Boat hall |
 | 10 | Dark, gale | The crane swings in the wind. A box falls every minute | Ship's hold |
 | 11 | Flood, fog | Lantern boats: light that moves | Ferry cellar |
 | 12 | Frost, dark | Fires can be carried: a torch warms, shows you, and holds the Stopped off | Boat hall |
@@ -45,7 +45,7 @@ The first lane is right for 12 to 30 people. Fifty in it stand on each other's f
 | 21 | Dark, fog | The Stopped begin to walk in the second wave | Boat hall |
 | 22 | Gale, flood | The quay breaks away piece by piece | Ship's hold |
 | 23 | Frost, dark | Only four fires burn on the whole ground | Ferry cellar |
-| 24 | Flood, gale | **The ground shakes.** Cracks, first stones, a light far out that comes nearer | Boat hall |
+| 24 | Flood, gale | **The ground shakes.** Runners fall, lamps flicker, and a light far out comes nearer (built). Cracks and first stones follow | Boat hall |
 | 25 | Dark, gale, frost | **The collision.** Four get on the rising rock. The rest see the mountain | The rock |
 
 ## The collision, second by second
