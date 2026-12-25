@@ -5,6 +5,7 @@ import json, os, sys, time
 import numpy as np
 import carve as c
 import pits
+import water
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.path.join(HERE, "../../../game/kv")
@@ -162,7 +163,38 @@ def rock():
 def no_pits(f, legs):
     h, edge, _ = c.blend(f.x.ravel(), f.y.ravel(), f.z.ravel(), legs, c.ROOM)
     way = ((edge < 0.1) & (np.abs(f.y.ravel() - h) < f.cell)).reshape(f.d.shape)
-    print("pits: %d cells filled, %d left" % pits.fill(f, way))
+    for _ in range(4):                              # one can make the other
+        grown = pits.corners(f)
+        filled, left = pits.fill(f, way)
+        print("pits: %d corners, %d cells filled, %d left" % (grown, filled, left))
+        if grown + filled == 0:
+            break
+
+
+def wet(f, legs):
+    """The sea that runs off it when it comes up: from its ways and its upper edge down to the sea."""
+    starts = []
+    for a, b, half, _ in legs:
+        a, b = np.array(a, float), np.array(b, float)
+        side = np.array([-(b - a)[2], 0, (b - a)[0]])
+        side /= max(np.linalg.norm(side), 1e-6)
+        n = max(int(np.linalg.norm(b - a) / 1.1), 1)
+        for i in range(n):
+            for s in (-1, 1):
+                starts.append((a + (b - a) * (i + 0.5) / n + side * s * (half + 0.1) + np.array([0, 0.25, 0]), side * s))
+    for i in range(40):
+        t = i * 2 * np.pi / 40
+        for r, y in ((5.2, TOP + 0.2), (9.0, 44.0), (13.0, 40.0)):
+            starts.append((np.array([np.cos(t) * r, y, np.sin(t) * r]), np.array([np.cos(t), 0, np.sin(t)])))
+    turn = np.array([np.subtract(on_wreck(*e), WRECK["at"]) for e in np.eye(3)])
+
+    def in_wreck(p):
+        q = turn @ (p - WRECK["at"])
+        return abs(q[0]) < 4.0 and -0.3 < q[1] < 6.6 and abs(q[2]) < 20.5
+    out = [water.smooth(s) for s in water.streams(f, starts, -7.0, in_wreck)]
+    with open(os.path.join(GAME, "world/rock/tooth/tooth_water.json"), "w") as o:
+        json.dump({"about": "K-42: streams on the rock, each point [x, y, z, normal x, y, z, falls freely]. Written by tools/kv/mountain/rock.py", "streams": out}, o, separators=(",", ":"))
+    print("water: %d streams of %d drops, %d points" % (len(out), len(starts), sum(map(len, out))))
 
 
 def goes(f):
@@ -262,6 +294,7 @@ def main():
     whole.d = f.d.copy()
     f, g = goes(f)
     no_pits(f, legs)                                # and where the ledge has gone
+    wet(whole, legs)
     raw = os.environ.get("RAW", "/tmp/rock")
     for name, field, faces in (("tooth", f, int(os.environ.get("FACES", 61500))), ("piece_ledge", g, 1600)):
         pts, tri, n, mark, crumbs = skin(field, legs, faces)

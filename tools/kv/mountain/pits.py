@@ -73,3 +73,44 @@ def under_water(f, y):
     """Below the height y nothing hangs over: no hollow is left where nobody would ever look."""
     roofed = np.flip(np.maximum.accumulate(np.flip(f.d < 0, 1), 1), 1)
     f.d = np.where(roofed, np.minimum(f.d, f.y - y), f.d)
+
+
+def corners(f, most=30):
+    """Stones that touch only corner to corner grow together: the net can't draw such a place without folding over itself."""
+    many = 0
+    for _ in range(most):
+        s = f.d < 0
+        add = np.zeros_like(s)
+        for a, b in ((0, 1), (0, 2), (1, 2)):
+            def at(i, j):
+                q = [slice(None)] * 3
+                q[a] = slice(1, None) if i else slice(None, -1)
+                q[b] = slice(1, None) if j else slice(None, -1)
+                return tuple(q)
+            one = s[at(0, 0)] & s[at(1, 1)] & ~s[at(0, 1)] & ~s[at(1, 0)]
+            two = ~s[at(0, 0)] & ~s[at(1, 1)] & s[at(0, 1)] & s[at(1, 0)]
+            # of the two holes the one that is nearly stone already
+            for m, p, q in ((one, at(0, 1), at(1, 0)), (two, at(0, 0), at(1, 1))):
+                first = f.d[p] <= f.d[q]
+                add[p] |= m & first
+                add[q] |= m & ~first
+        # and corner to corner through the middle of a cell
+        for sx in (0, 1):
+            for sz in (0, 1):
+                def at3(i, j, k):
+                    return tuple(slice(1, None) if v else slice(None, -1) for v in (i ^ sx, j, k ^ sz))
+                rest = [(i, j, k) for i in (0, 1) for j in (0, 1) for k in (0, 1) if (i, j, k) not in ((0, 0, 0), (1, 1, 1))]
+                for sign in (True, False):
+                    m = (s[at3(0, 0, 0)] == sign) & (s[at3(1, 1, 1)] == sign)
+                    for q in rest:
+                        m &= s[at3(*q)] != sign
+                    if sign:
+                        add[at3(1, 0, 0)] |= m
+                        add[at3(1, 1, 0)] |= m
+                    else:
+                        add[at3(0, 0, 0)] |= m
+        if not add.any():
+            break
+        many += int(add.sum())
+        f.d[add] = -0.25 * f.cell
+    return many

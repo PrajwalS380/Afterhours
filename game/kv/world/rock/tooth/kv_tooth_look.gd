@@ -9,6 +9,11 @@ const PIN := 0.55                        ## m between two pins, left and right i
 var stone: ShaderMaterial
 var planks: ShaderMaterial
 var _tooth: KvTooth
+var _curtain := MeshInstance3D.new()     ## the wave that strikes now
+var _burst: CPUParticles3D
+var _voice := AudioStreamPlayer3D.new()
+var _wave := -1.0                        ## when the one that was heard last strikes
+static var _roar: AudioStreamWAV
 
 
 static func dress(t: KvTooth) -> KvToothLook:
@@ -19,6 +24,7 @@ static func dress(t: KvTooth) -> KvToothLook:
 	l._skin()
 	l._irons()
 	l._on_board()
+	l._waves()
 	return l
 
 
@@ -161,3 +167,126 @@ func _rigging(k: KvBuild, h: Dictionary, shape: KvWreckShape) -> void:
 		var at_z := -4.0 + i * 5.2
 		var p := Vector3(shape.wide(6.4, at_z) + 0.04, 6.4, at_z)
 		k.rod([p, p + Vector3(0.06, -2.6, 0.1), p + Vector3(-0.05, -4.4 - i * 0.9, 0.25)], 0.020, tar, 4)
+
+
+# ---------------------------------------------------------------- water
+
+## The streams that run off it (tooth_water.json): one mesh, UV.x across a stream in metres and its own number, UV.y along it.
+static func sheets() -> ArrayMesh:
+	var all: Array = JSON.parse_string(FileAccess.get_file_as_string("res://game/kv/world/rock/tooth/tooth_water.json")).streams
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in all.size():
+		var s: Array = all[i]
+		var ran := 0.0
+		var rows := []
+		for k in s.size():
+			var p := Vector3(s[k][0], s[k][1], s[k][2])
+			var a: Array = s[maxi(k - 1, 0)]
+			var b: Array = s[mini(k + 1, s.size() - 1)]
+			var along := Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalized()
+			var side := along.cross(Vector3(s[k][3], s[k][4], s[k][5])).normalized()
+			if k > 0:
+				ran += p.distance_to(rows[-1][0])
+				side = (side + rows[-1][1]).normalized() if side.dot(rows[-1][1]) > -0.2 else rows[-1][1]
+			var wide := (0.35 + 0.5 * absf(sin(i * 2.7))) * (1.0 + 0.045 * ran)
+			rows.append([p, side, wide, ran, float(s[k][6]), minf(ran / 1.5, 1.0) * minf((s.size() - 1 - k) / 3.0, 1.0)])
+		for k in rows.size() - 1:
+			for t: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				var r: Array = rows[k + t[0]]
+				var x: float = t[1]
+				st.set_color(Color(x, r[4], 0, r[5]))
+				st.set_uv(Vector2(i * 7.3 + (x - 0.5) * 2.0 * r[2], r[3]))
+				st.add_vertex(r[0] + r[1] * (x - 0.5) * 2.0 * r[2])
+	return st.commit()
+
+
+## One curtain of water that is thrown up and falls, used again for every wave; its shader does the throwing.
+func _waves() -> void:
+	const U := 18
+	const Q := 12
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for layer in 3:
+		for i in U:
+			for j in Q:
+				for t: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+					st.set_color(Color(layer / 3.0, 0, 0))
+					st.set_uv(Vector2(float(i + t[0]) / U * 2.0 - 1.0, float(j + t[1]) / Q))
+					st.add_vertex(Vector3.ZERO)
+	_curtain.name = "curtain"
+	_curtain.mesh = st.commit()
+	_curtain.material_override = KvRockLook.water_skin(2)
+	_curtain.custom_aabb = AABB(Vector3(-9, -8, -9), Vector3(18, 26, 18))
+	_curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_curtain.visible = false
+	add_child(_curtain)
+	_burst = KvRockLook.cloud(46, 2.0, Color(0.72, 0.80, 0.86, 0.34), Vector2(0.8, 3.2))
+	_burst.one_shot = true
+	_burst.explosiveness = 0.8
+	_burst.gravity = Vector3(0, -8.0, 0)
+	_burst.initial_velocity_min = 4.0
+	_burst.initial_velocity_max = 11.0
+	_burst.spread = 32.0
+	add_child(_burst)
+	if _roar == null:
+		_roar = make_wave()
+	_voice.stream = _roar
+	_voice.bus = KvSound.WORLD
+	_voice.unit_size = 14.0
+	_voice.max_distance = 120.0
+	add_child(_voice)
+
+
+## `sea`: how high the water stands, in the rock's metres.
+func stand(s: float, sea: float, flash: float) -> void:
+	var w := KvRockWaves.now(s)
+	var t: float = s - w.when if not w.is_empty() else -1.0
+	_curtain.visible = t >= 0.0
+	if w.is_empty():
+		return
+	var foot: Vector3 = w.at - w.way * 1.6
+	foot.y = sea
+	if w.when != _wave:
+		_wave = w.when
+		if t < 0.0:
+			_voice.position = foot
+			_voice.volume_db = 6.0 if w.sweeps else -2.0
+			_voice.pitch_scale = 0.92 + 0.12 * absf(sin(w.when))
+			if is_inside_tree():
+				_voice.play()
+	if t < 0.0:
+		return
+	var high: float = w.at.y - sea + w.over if w.sweeps else minf(w.at.y - sea, 6.0)
+	_curtain.position = foot
+	_curtain.basis = Basis.looking_at(w.way)
+	var m: ShaderMaterial = _curtain.material_override
+	m.set_shader_parameter("since", t)
+	m.set_shader_parameter("size", Vector2(w.wide, maxf(high, 2.0)))
+	m.set_shader_parameter("now", fmod(s, 900.0))
+	m.set_shader_parameter("much", 1.0)
+	m.set_shader_parameter("flash", flash)
+	if t < 0.5 and not _burst.emitting:
+		_burst.position = foot + Vector3(0, high * 0.5, 0)
+		_burst.direction = (Vector3.UP * 2.0 + w.way).normalized()
+		_burst.emission_box_extents = Vector3(w.wide * 0.8, high * 0.4, w.wide * 0.8)
+		_burst.restart()
+
+
+## It draws back over stones, a breath of nothing, then the blow, and the water that rains down and runs off.
+static func make_wave() -> AudioStreamWAV:
+	var r := RandomNumberGenerator.new()
+	r.seed = 421
+	var low := [0.0, 0.0, 0.0]
+	const HIT := KvRockWaves.DRAWS
+	return KvShelters._wav(int(KvRockLook.RATE * 5.0), func(i: int) -> float:
+		var s := i / float(KvRockLook.RATE)
+		var n := r.randf_range(-1.0, 1.0)
+		low[0] += (n - low[0]) * 0.30
+		low[1] += (low[0] - low[1]) * 0.06
+		low[2] += (low[1] - low[2]) * 0.04
+		var draws := sin(clampf(s / HIT, 0.0, 1.0) * PI) * 0.35
+		var k := s - HIT
+		if k < 0.0:
+			return (low[0] - low[1]) * draws * (0.7 + 0.3 * sin(s * 43.0 + 4.0 * sin(s * 11.0)))
+		return low[2] * 13.0 * exp(-k * 3.2) + low[1] * 3.2 * exp(-k * 2.0) + (low[0] - low[1]) * (0.9 * exp(-k * 1.6) + 0.35 * sin(minf(k * 0.9, PI)) * exp(-k * 0.5)) * minf(k * 25.0, 1.0))

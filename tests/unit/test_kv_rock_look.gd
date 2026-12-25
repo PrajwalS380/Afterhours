@@ -3,85 +3,49 @@ extends "res://tests/test_case.gd"
 ## before its time.
 
 
-## Every corner of the walked surface against the plan: 4 cm at most (docs/kaalvansh/contracts/rock.md).
+func _lumps() -> Array[ArrayMesh]:
+	var out: Array[ArrayMesh] = []
+	for i in KvTooth.LUMPS:
+		out.append(load("res://game/kv/world/rock/tooth/tooth_%d.res" % i))
+	return out
+
+
+## Every corner of the walked surface against the plan: 4 cm at most (docs/kaalvansh/contracts/mountain.md). What hangs over
+## the ways and whether a head fits is in test_kv_tooth.gd.
 func test_one_stands_where_one_sees_it() -> void:
-	var a := KvRockShape.mesh().surface_get_arrays(0)
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
 	var walked := 0
 	var worst := 0.0
-	for i in v.size():
-		if c[i].r < 0.5:
-			continue
-		walked += 1
-		var p := v[i]
-		var r := Vector2(p.x, p.z).length()
-		var best := INF
-		for d: float in [0.0, -0.01, 0.01]:          # on an edge itself the plan may already mean the face
-			for turn: float in [0.0, 0.002, -0.002]:
-				best = minf(best, absf(KvRockPlan.shape(maxf(r + d, 0.0), fposmod(Vector2(p.x, p.z).angle() + turn, TAU)) - p.y))
-		worst = maxf(worst, best)
+	for m in _lumps():
+		var a := m.surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		for i in v.size():
+			if c[i].r > 0.5:
+				walked += 1
+				worst = maxf(worst, absf(KvTooth.floor_at(v[i].x, v[i].y, v[i].z) - v[i].y))
 	assert_true(walked > 1500, "%d corners" % walked)
 	assert_true(worst <= 0.04, "%.3f m" % worst)
 
 
-## A ray straight down on the ledge hits the ledge: no face of the rock hangs over it lower than a person is tall.
-func test_nothing_hangs_over_the_ledge() -> void:
-	var shape := KvRockShape.mesh().generate_triangle_mesh()
-	var b := 0.0
-	while b < KvRockPlan.END:
-		for side: float in [-0.85, 0.0, 0.85]:
-			var on := KvRockShape._at(b, KvRockShape.far(b) + side * (KvRockShape.wide(b) if side < 0.0 else KvRockShape.reach(b)), KvRockShape.high(b))      # (outside of reach() the quay's slab is the way)
-			var hit := shape.intersect_ray(on + Vector3.UP * 1.9, Vector3.DOWN)
-			assert_true(not hit.is_empty(), "a hole at %.2f, %.1f" % [b, side])
-			if not hit.is_empty():
-				assert_near(hit.position.y, on.y, 0.05, "at %.2f, %.1f" % [b, side])
-				assert_true(hit.normal.y > 0.7, "it looks up at %.2f" % b)
-		b += 0.07
-
-
-## The faces are ours, but not more than a metre and a half in or out.
-func test_the_faces_stay_near_the_plan() -> void:
-	var a := KvRockShape.mesh().surface_get_arrays(0)
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
-	var far := 0
-	for i in range(0, v.size(), 5):
-		if c[i].r > 0.5:
-			continue
-		var r := Vector2(v[i].x, v[i].z).length()
-		var angle := fposmod(Vector2(v[i].x, v[i].z).angle(), TAU)
-		if minf(angle, TAU - angle) < 0.2 and r > KvRockPlan.FAR0 + KvRockShape.reach(0.0) - 0.1:
-			continue                                 # under the slab
-		var low := INF
-		var high := -INF
-		for d in 25:                                 # all heights that the plan has within a metre and a half, on both sides of a cut too
-			for turn: float in [-1.0, -0.5, -0.05, 0.0, 0.05, 0.5, 1.0]:
-				var h := maxf(KvRockPlan.shape(maxf(r + (d - 12) * 0.125, 0.0), fposmod(angle + turn * 1.5 / maxf(r, 1.5), TAU)), KvRockPlan.DEEP)
-				low = minf(low, h)
-				high = maxf(high, h)
-		far += 0 if v[i].y > low - 0.3 and v[i].y < high + 0.3 else 1
-	assert_eq(far, 0, "corners too far from the plan")
-
-
 ## No slit: from outside, a ray to its middle axis always meets a side that looks at it first.
 func test_it_is_closed_all_round() -> void:
-	var a := KvRockShape.mesh().surface_get_arrays(0)
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var edges := {}                                  # every edge between two faces is walked once each way; else there's a hole or a face turned over
-	for t in range(0, idx.size(), 3):
-		for e in 3:
-			var p := v[idx[t + e]].snapped(Vector3.ONE * 0.02)
-			var q := v[idx[t + (e + 1) % 3]].snapped(Vector3.ONE * 0.02)
-			if p != q:
-				edges[[p, q]] = int(edges.get([p, q], 0)) + 1
+	for m in _lumps():
+		var a := m.surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for t in range(0, idx.size(), 3):
+			for e in 3:
+				var p := v[idx[t + e]].snapped(Vector3.ONE * 0.002)
+				var q := v[idx[t + (e + 1) % 3]].snapped(Vector3.ONE * 0.002)
+				if p != q:
+					edges[[p, q]] = int(edges.get([p, q], 0)) + 1
 	var open_ := 0
 	var turned := 0
 	for e: Array in edges:
 		if edges[e] > 1:
 			turned += 1
-		elif not edges.has([e[1], e[0]]) and e[0].y > KvRockPlan.DEEP + 3.0:
+		elif not edges.has([e[1], e[0]]) and e[0].y > -8.5:
 			open_ += 1
 	print("ROCK: %d open edges of %d, %d turned over" % [open_, edges.size(), turned])
 	assert_true(turned < 60, "faces turned over at %d edges" % turned)
@@ -110,13 +74,54 @@ func test_before_the_quay_is_water() -> void:
 	await get_tree().process_frame
 
 
+## contracts/mountain.md: 90,000 triangles, 60 draws, with all that lies about on it.
 func test_it_is_light_enough() -> void:
+	var body := StaticBody3D.new()
+	add_child(body)
+	var look := KvToothLook.dress(KvTooth.put(body))
 	var n := 0
-	for m: Mesh in [KvRockShape.mesh(), KvRockShape.sheet(), KvRockLook.slab_mesh(), KvRockLook.coast()]:
-		for s in m.get_surface_count():
-			n += (m.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if m.surface_get_arrays(s)[Mesh.ARRAY_INDEX] else m.surface_get_array_len(s) / 3
-	print("ROCK: %d triangles" % n)
-	assert_true(n < 45000, "%d triangles without what lies about" % n)
+	var draws := 0
+	for m: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		draws += 1
+		n += _faces(m.mesh)
+	assert_true(look.stone != null)
+	for m: Mesh in [KvToothLook.sheets(), KvRockLook.slab_mesh(), KvRockLook.coast()]:
+		draws += 1
+		n += _faces(m)
+	print("ROCK: %d triangles, %d draws" % [n, draws])
+	assert_true(n < 90000, "%d triangles" % n)
+	assert_true(draws <= 60, "%d draws" % draws)
+	body.queue_free()
+	await get_tree().process_frame
+
+
+func _faces(m: Mesh) -> int:
+	var n := 0
+	for s in m.get_surface_count():
+		n += (m.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if m.surface_get_arrays(s)[Mesh.ARRAY_INDEX] else m.surface_get_array_len(s) / 3
+	return n
+
+
+## The waves strike the lower ledges until 30 s before the end, and push whoever stands there: always the same ones.
+func test_the_waves_have_their_time_and_place() -> void:
+	var on := 0
+	for w: Dictionary in KvRockWaves.all():
+		var t: float = w.when + KvRockWaves.WASHES + 0.1
+		var p: Vector3 = w.at + Vector3(0, 0.3, 0)
+		assert_true(KvRockWaves.push(p, w.when - 0.1) == Vector3.ZERO, "dry before it strikes")
+		assert_eq(KvRockWaves.push(p, t).length() > 2.0, w.sweeps, "at %.1f" % w.when)
+		assert_eq(w.sweeps, w.when < 92.0)
+		assert_true(KvRockWaves.push(p + Vector3.UP * 6.0, t) == Vector3.ZERO, "one is safe above it")
+		assert_eq(KvRockWaves.now(w.when - 1.0), w, "one hears it before")
+		on += int(w.sweeps)
+	assert_true(on >= 7, "%d waves" % on)
+	# one stands on a way there
+	for a: Array in KvRockWaves.SITES:
+		var near := INF
+		for n: String in ["ledges", "masts"]:
+			for q: Dictionary in KvRockWay.all()[n]:
+				near = minf(near, (q.at as Vector3).distance_to(a[0]))
+		assert_true(near < 3.0, "%.1f m from the way" % near)
 
 
 ## Second by second: nothing before the storm, then the sea, the coast, the glass, the rock.
