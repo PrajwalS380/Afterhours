@@ -248,6 +248,14 @@ func _ramp() -> void:
 	add_child(body)
 
 
+## Lamps, sounds and stones that a server never put into the world go with it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for n: Node in [_lamp, _horn, _grind, _crash, _stones]:
+			if is_instance_valid(n) and n.get_parent() == null:
+				n.free()
+
+
 func _process(_dt: float) -> void:
 	if look:
 		_stand(rules.t)
