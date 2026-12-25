@@ -84,6 +84,21 @@ func test_nobody_starts_a_fight_when_too_many_are_gone() -> void:
 	assert_true(r.dares(), "at the last door everything is allowed")
 
 
+## D-1870: where a mountain is climbed at the end, enough people are left to fight for it.
+func test_where_there_is_a_climb_more_people_come_to_it() -> void:
+	for level: int in [24, KvSurvive.CLIMB_FROM]:
+		var r := KvSurvive.new()
+		r.begin(level, 1, KvShelters.houses())
+		for i in 50:
+			r.add("p%d" % i, "", true)
+		r.t = r.long * 0.999
+		for i in 20:
+			r.people["p%d" % i].state = "out"
+		assert_eq(r.dares(), level < KvSurvive.CLIMB_FROM, "level %d with 30 left" % level)
+		r.phase = "storm"
+		assert_true(r.dares(), "on the mountain everybody fights")
+
+
 func test_in_a_frost_night_it_snows() -> void:
 	KvSurviveNight.level = 6
 	KvSurviveNight.opening_wanted = false
