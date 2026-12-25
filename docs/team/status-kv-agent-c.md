@@ -418,6 +418,7 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - **The ship** misses planks at the height of eyes, 48 cm high: bullets pass, people don't. Towards the crack one sees who climbs there.
 - `KvRockShape`, the round rock of K-40, is gone. `KvRockLook.still()` shows the new one for later nights and has its bodies in it now.
 - `KvRockPlan.rise()` starts at -56 m instead of -40, all times as before.
+- **Seen while filming, both in your files:** (1) it snows inside caves and in the ship's hold, because the weather knows no roof there. (2) From about 12 m up the cleft tired hands climb only 0.25 m/s: the 17 m take a scripted climber 36 s, so this way needs about 50 s in all, not 35 to 45. If you want it shorter, the hands are the place to turn, not the wall.
 - Pictures: `tests/tools/kv_rock_film.tscn -- --shots …`; a climb: `-- --climb ledges|masts|chimney|fall --from 57 --to 120`.
 
 | | New decisions | Why |
