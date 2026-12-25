@@ -16,6 +16,48 @@ Asked for by the owner on 25 December 2026, with pictures: premium guns with a b
 2. **Nothing covers the sights, and no number changes.** Hands sit where they sit on the plain gun.
 3. **It glows for you, not for your enemy.** Beyond 6 m its light sinks to a tenth, except for the second after a shot, when every gun gives itself away. So a beautiful gun is never a disadvantage.
 
+## How rich a Living gun has to be (owner, 25 December, second message)
+
+The owner saw Agent C's first looks (patterns, a clock on the side, tassels, a bell, rope) and said: **those are for Bronze and Silver Chests. Living has to be far above that, and above BGMI's best.** So this is the measure:
+
+| | Painted and Carved (Bronze, Silver) | Storied (Silver, Gold) | **Living (Gold, gifts, deeds)** |
+|---|---|---|---|
+| Outline | The gun's own | A third is new | **Over half is new.** Laid over the plain gun's black shape, at least 45% of the new one lies outside or is cut away |
+| Form | Flat, small things stuck on | One sculpted part | **One creature or one building from muzzle to stock,** grown together. Nothing is stuck on, nothing is a box, no straight edge longer than 6 cm except the barrel |
+| Depth | Pattern | Relief | **Three layers:** a dark core, a sculpted shell with gaps, and light or something moving seen between them |
+| Colours | Any | Two and metal | **Two strong colours and one metal, one light colour.** Bright in lamp light. Clean: no rust, no scratches, no dirt |
+| Materials | Paint, wood | Enamel, lacquer | **At least four of:** clear glass, polished gold or silver, enamel, wet skin, silk, feathers, crystal, mother-of-pearl, burning coal |
+| Light | None | A seam | **Its own light runs through it,** with the beat of your heart |
+| Moves | No | A little | **Always.** At least three pieces with a will of their own |
+| Shot, reload, takedown | The gun's | Own sign | **All its own** |
+
+### What ours can do that BGMI's can't
+
+BGMI's best have a new body, an effect when they hit, a message, a final form and a crate. In another shooter one line of guns [is a living dragon that reacts when you fire and reload](https://www.gamesradar.com/valorants-new-ultra-skin-turns-guns-into-dragons-and-torches-wallets). Ours do all of that, and eight things more:
+
+1. **The weather knows them.** Rain runs along Cloudburst and is drawn into it, sparks fly off Eelheart when it's wet, snow melts on Thousand Roots.
+2. **They wake with the night.** At 3:17, when time stands still, only a Living gun goes on moving.
+3. **They grow within the night.** Each takedown lights one more part of it, up to five. In the morning it sleeps again. Everybody sees what you've done, without a number.
+4. **Loading is a scene of its own.** The eel spits out the empty magazine and swallows the new one; the tiger is wound up. In exactly the time of the plain gun.
+5. **They have a temper.** Not used for two minutes it falls asleep, purrs, breathes slowly. Hit yourself, and it starts.
+6. **They come home with you.** At the fireside on the home page it lies beside your person and does what it wants, and the cove takes on its light and its weather.
+7. **They arrive.** At the start of a night, when everybody wakes in the wet, your gun's sign appears over the water for one second: thirteen different ones.
+8. **The last takedown of a night belongs to them.** If it was a Living gun in its sixth waking that made the last one, its creature leaves the gun for two seconds: a cloud with lightning over the lane, a moth with wings four metres wide, a tram of light that drives through. Everybody sees it, it hides nobody and hurts nobody.
+
+### How it's made: sculpted, not put together
+
+Boxes and tubes can't give such forms. So every Living gun is **sculpted as a solid field**: shapes that melt into each other (smooth union, bend, twist, along a curve), cut in cells of 0.6 mm, about 2 to 4 million faces. From this fine one the phone's version is made with fewer faces, and the fine one's detail is written into pictures: form (normal), colour, metal and roughness, light and hollows. That is how film and big games do it. All tools are free and run in the cloud.
+
+- Scales, feathers, crystal, folds and roots are **repeated along curves with small differences**, then melted in.
+- Thickness is written into a picture too, so that glass, wings and skin glow where light comes from behind.
+- Edges of gold catch light: every edge has a round of 0.8 to 1.5 mm.
+
+### The gate
+
+**One first: Cloudburst.** Nothing else is made before it passes, and the Lead looks at every step: the raw black outline, then the grey sculpture, then colour, then movement. Asked at each step: *would somebody who owns the best guns in BGMI want this one?* A "nearly" is a no. The owner sees the finished one before the second is begun, but nobody waits: the Lead decides.
+
+Refused at once: looks like the plain gun with things on it; a pattern as its main idea; brown or grey as its main colour; dull; you'd have to explain what it is.
+
 ## The seven wakings
 
 | | Name | What comes | Nights with it |
@@ -125,20 +167,20 @@ KvGunLook.sign(kind) -> Texture2D      # white outline, 512 × 160, for the take
 
 | Limit | Near | Middle | Far |
 |---|---|---|---|
-| Triangles, look and gun | 24,000 | 7,000 | 1,200 |
-| Pictures, all of one look | 0.6 MB in the app | | |
+| Triangles, look and gun | 40,000 (Low: the middle one) | 10,000 | 1,500 |
+| Pictures, all of one look | 1024 × 1024, four of them, 1.8 MB in the app | Shared | 256 |
 | Shaders | One for all of them, with switches; loaded and shown once before the night (D-1831) | | |
 
-**All thirteen with trunks: at most 9 MB in the app.** If it doesn't fit under 150 MB, the later ones come over the air (chapter 31).
+**The first three with trunks: at most 6 MB in the app.** The others come over the air when somebody owns or meets one (chapter 31); until it has arrived, others see the plain gun.
 
 ## Who builds what, in this order
 
 | | Who | What | Done when |
 |---|---|---|---|
 | S-33 | Lead | **Takedown sign and strips, online too; trunk of the fallen with real things in it,** plain look. Computer players loot it as well | The tests of every row above; a film |
-| K-51 | Agent C | **Cloudburst, Tin Tiger and Kite Cutter,** all seven wakings, with trunks. These are the three gifts at level 5 | Beside the owner's pictures: as rich as those. Black shapes told apart by eye. 30 m test, size, time |
+| K-51 | Agent C | **Cloudburst alone** through the gate; then Tin Tiger and Kite Cutter; all seven wakings, with trunks. These are the three gifts at level 5 | The gate above. Black shapes told apart by eye. 30 m test, size, time |
 | S-34 | Lead | Looks in the game: chosen at home, seen by others, wakings by nights, gifts at levels 2, 5, 10, 20, the film at home, "look at it" | Server counts, nothing twice |
 | K-52 | Agent C | 3:17, Last Tram, Eelheart, Atlas Moth, Stepwell | The same |
 | K-53 | Agent C | The other five, then the twelve Storied | The same |
 
-K-51 comes before K-50 (rooms) and replaces "4 Living" in K-49. K-49 keeps Painted, Carved and the three chests, after K-52.
+K-51 comes before K-50 (rooms). **What K-49 has already made (patterns, clock, tassels, rope, the three chests) stays and is used: as Painted and Carved in Bronze and Silver Chests.**
