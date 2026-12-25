@@ -87,7 +87,7 @@ func on(x: float, z: float, up := 0.0) -> Vector3:
 func _say(n: String, p: Vector3, db: float) -> void:
 	var s := AudioStreamPlayer3D.new()
 	s.stream = KvBeastVoice.sound(n)
-	s.volume_db = db
+	s.volume_db = db - 9.0
 	s.unit_size = 9.0
 	s.pitch_scale = randf_range(0.96, 1.04) if not n.begins_with("howl") else 1.0
 	add_child(s)

@@ -39,6 +39,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-43 The mountain maker | in review. **Open: the time on a phone** | `renders/K-43.webp`: two mountains from two plans, by day (to see the shape) and by night, Middle; last row Low | The floors of the ways are as even as a pavement: the steps, stones and ice of K-44 lie on them, drifts and rubble don't yet |
 | K-42 The rock again | in review. **Open: the time on a phone** | `renders/K-42.webp`: before (left) and after from the quay, then the three ways and the quay again, Middle; last row Low. Films went to the owner, one for each way and one of the ship that falls: a scripted climber, nobody else there but the ship's crew, and it can't die | The sky behind it is one flat grey, so the ship reads less from the quay than it could; and people who climb don't get wet from a wave yet |
 | K-41 The storm in the quarter | in review. **Open: the time on a phone** | `renders/K-41.webp`: quay, Rope Street, alley and box yard, before (left) and after. A film from real play went to the owner | The harbour itself stays flat and black; only its waves at the edge show how rough it is. Holes shot into washing show in the first lane only |
+| K-46 Wolves, then the snow leopard | all moves, in review. **Open: beside films of real ones (nothing here can fetch one), three people who don't know them, the time on a phone, somebody who listens to their voices** | `renders/K-46.webp`: the pack finds one with a lantern, goes round, leaps; the leopard on its ledge, its leap, its face, on Middle; last row Low. A film went to the owner: where each one goes is staged, no night has them yet. The mountain, the ground and their steps are the game's | From near the coat is short points, not long hair, and a wolf's coat moves with its skin only. The faces have few expressions |
 | K-45 The White Bear | all moves, in review. **Open: beside a real bear's film (nothing here can fetch one), three people who don't know it, the time on a phone, somebody who listens to its voices** | `renders/K-45.webp`: stands up, runs, smells, strikes, sleeps, by a lantern on Middle; last row Low. A film went to the owner; staged in the picture tool, the bear isn't in any night yet | Its fur is dense but short: long hair that hangs and swings on the legs and the belly is only hinted at |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
 | K-35 Crates washed in by the sea | in review. **Open: the time on a phone** | `renders/K-35.webp`: the three sizes, dry in a house and wet from the sea, shut and open, and one on its way in, Low and Middle. A film of 30 s went to the owner: it begins 6 s before a crate lands, one of the others stands near enough to hear it, and the player can't die; the button, the lid, the noise and who comes for it are the game's | The others bend over a crate, but only you put a hand into it. And a crate that lands under your feet pushes you aside without a stumble |
@@ -414,6 +415,35 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
 
+## K-46: how to use wolves and the snow leopard
+```gdscript
+var w := KvBeast.make("wolf", 3)          # 3: which one of the pack: its own coat, its own timing. "leopard": the cat
+add_child(w)
+w.ground = func(x, z): return height
+w.at(pos, yaw, speed)                     # as often as you know something new
+w.act("howl")
+w.stalks = 1.0                            # 0 to 1: low, head level, blades up: how they come closer
+w.look_at_ = somebody's head
+w.time_to_hit()                           # s until teeth or claws arrive, INF: they don't
+```
+Walks below 1.3 m/s, then trots, from 5 m/s gallops, all by itself. A paw that stands doesn't slide.
+
+| `act` | Lasts | What happens |
+|---|---|---|
+| `howl` | 4.2 s | Head back. Sounds `howl0` to `howl3`: four voices, use `which % 4` |
+| `snarl` | 1.8 s | Teeth, ears flat, its neck stands up: the warning |
+| `bite` | 0.8 s, shuts after 0.30 (`BITES_S`) | Reaches 0.9 m before its middle, at the height of a leg. `hits` in that moment |
+| `leap` | 1.45 s: 0.35 gathers itself (`CROUCH_S`), 0.70 in the air (`FLIES_S`) | You move it: `KvBeast.flight(from, to, w.did)`, the same everywhere. `hits` when it lands. From a ledge too: over the edge first, then down |
+| `sit`, `lie`, `flee` | until something else | |
+| `smell` | 3 s | Nose on the ground, on a track |
+| `hit_right`, `hit_left` | 0.6 s | A blow from that side |
+
+- **Sounds:** `KvBeastVoice.sound(…)`: `howl0` to `howl3`, `growl`, `snarl`, `snap`, `yelp`, `pant`, `step`, `run`, `yowl`, `hiss`, `thump`. A snow leopard cannot roar: it cries (`yowl`). Make them before the night. I can't hear them, somebody has to.
+- **Their tracks:** `steps(at, front)` with `KvTracks.paw(at, yaw, 0.11, 0.07)`.
+- **Cost:** one draw each and one for the shadow; fur in coats: near 26,000 / 46,000 / 67,000 faces on Low / Middle / High, from 6 m 21,000 / 31,000 / 46,000, from 18 m under 8,000. How many come at once is yours; the film has five.
+- **The White Bear walked wrongly:** its front paws came in the order of the other side. Now hind right, front right, hind left, front left, as bears walk. Nothing else about it changed.
+- Made by `RAW=/tmp/beast python3 tools/kv/animals/beast.py wolf leopard` and `kv_animal_pack.gd`, half a minute.
+
 ## K-45: how to use the White Bear
 ```gdscript
 var b := KvBear.new()
@@ -529,6 +559,7 @@ Without the lids the cracks are open from the beginning, so whoever makes a moun
 | D-3091 (Recommended) | About 2.5 MB each. Several levels of Himavat share one mountain, seen from other sides and with other ways | 18 of their own would be 45 MB of the 150 the app may have |
 | D-3093 (Recommended) | A crevasse has a way out at its bottom, down the slope | Falling costs height and time, not the night. No one sits in a hole |
 | D-3092 (Recommended) | One mesh for body and look, with three steps of faces the engine picks by distance | A hand always finds the stone that the eye sees |
+| D-3094 (Recommended) | Every leap shows itself 0.35 s before, and a wolf's teeth 0.30 s before they shut | Whoever watches can get out of the way; it is a fight, not luck |
 
 ## K-42: how to use the rock again
 
