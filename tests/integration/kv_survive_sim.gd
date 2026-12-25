@@ -42,6 +42,14 @@ func _ready() -> void:
 				elif n.rules.t - w[1] > 20.0 and not w[2]:
 					w[2] = true
 					stuck.append("%s@%d (%.1f, %.1f) wants %s, next (%.1f, %.1f)" % [o.id, n.rules.t, o.at().x, o.at().z, o.want, o.trail[o.next].p.x, o.trail[o.next].p.z])
+			if n.rock and n.rock.since() > 0.0 and n.rules.t > next:      # who is where on the rock
+				next = n.rules.t + 10.0
+				var up_ := []
+				for o: KvSurvivor in n.others.values():
+					var at := o.at() - n.rock.body.position
+					if n.rules.people[o.id].state in ["up", "down"] and (n.rock.on_board(o.at()) or o.at().z > 40.0):
+						up_.append("%s%s %s %d/%d (%.0f,%.0f,%.0f)" % [o.id, "" if n.rules.people[o.id].state == "up" else "!", o.want, o.next, o.trail.size(), at.x, at.y, at.z])
+				print("CLIMB %3d in %d, alive %d: %s" % [n.rock.since(), n.rules.taken, n.rules.people.values().filter(func(p: KvSurvive.Person) -> bool: return p.state != "out").size(), "  ".join(up_)])
 			if talk and n.rules.t > next:
 				next += 30.0
 				print("%4d %s taken %d" % [n.rules.t, n.rules.phase, n.rules.taken])

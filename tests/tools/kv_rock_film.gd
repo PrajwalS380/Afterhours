@@ -48,6 +48,8 @@ func _ready() -> void:
 		_n._process(0.5)
 	r.t = _start - 0.2 + _from
 	_way = KvRockPlan.way()
+	for step: Dictionary in KvRockWay.all()[str(a.get("way", "chimney"))]:      # its climbs need real hands: look at pictures there
+		_way.append(Vector2(KvRockPlan.AT.x + step.at.x, -KvRockPlan.AT.y - step.at.z))
 	if "--plain" in OS.get_cmdline_user_args():
 		_n.rock.get_node("RockLook").queue_free()
 	if a.has("shots"):

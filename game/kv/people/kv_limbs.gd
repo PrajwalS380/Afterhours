@@ -181,4 +181,6 @@ func _hold(l: Array, near: float, phase: float, kind: String) -> Vector3:
 	var u := (near - a.y) / step + phase
 	var n := floorf(u)
 	var y := a.y + (n + smoothstep(0.55, 1.0, u - n) - phase) * step
-	return Vector3(a.x, clampf(y, a.y + 0.1, (l[1] as Vector3).y + 0.05), a.z)
+	y = clampf(y, a.y + 0.1, (l[1] as Vector3).y + 0.05)
+	var on := KvWays.beside(l, y)
+	return Vector3(on.x, y, on.z)

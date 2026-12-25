@@ -24,7 +24,20 @@ const G := 9.81
 const LOW := 1.2                         ## m, a body with its knees drawn up in the air
 
 var ladders: Array = []                  ## [bottom, top (where feet stand), out, "pipe" or "ladder"]
+var moving: Array = []                   ## those of `ladders` that go with something
 var windows: Array = []                  ## [inside, over the sill, outside]
+
+
+## The point of a ladder at a height: some lean.
+static func beside(l: Array, y: float) -> Vector3:
+	var a: Vector3 = l[0]
+	var b: Vector3 = l[1]
+	return a.lerp(b, clampf((y - a.y) / maxf(b.y - a.y, 0.01), 0.0, 1.0))
+
+
+## Is this one of ours that somebody else moves (a climb on a rock that rises)?
+func moves(l: Array) -> bool:
+	return moving.any(func(m: Array) -> bool: return is_same(m, l))
 
 
 static func of(plan: KvLanePlan) -> KvWays:
@@ -176,11 +189,16 @@ func _arc(b: PlayerBody, from: Vector3, to: Vector3, gap: float) -> Dictionary:
 	var flat := (to - from) * Vector3(1, 0, 1)
 	var path := PackedVector3Array([from, from])
 	var times := PackedFloat32Array([0.0, 0.10])                  # knees bend first
+	var was := from
 	for i in range(1, 13):
 		var s := t * i / 12.0
 		var p := from + flat * (s / t) + Vector3(0, G * t1 * s - 0.5 * G * s * s, 0)
 		if i in [3, 5, 7, 9] and not b._capsule_fits(p, LOW):
 			return {}
+		if i % 3 == 0:                         # a rock is hollow for the engine: nobody flies in through its side
+			if not b._ray(b.get_world_3d().direct_space_state, was + Vector3(0, 0.7, 0), p - was).is_empty():
+				return {}
+			was = p
 		path.append(p)
 		times.append(0.10 + s)
 	path[13] = to
