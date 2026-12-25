@@ -213,18 +213,25 @@ def water(clay, points, up, rng, strands=4, claws=(), melt=0.0016, waves=1.0, sw
     edge = np.concatenate([[0], np.cumsum(widths)]) * 2 - 1
     for k in range(strands):
         u = np.clip((edge[k] + edge[k + 1]) * 0.5 * 0.92 + sway * np.sin(2 * pi * waves * t + phase + 0.5 * k), -0.96, 0.96)
-        r = q[:, 3] * widths[k] * 1.04
+        beat = 2 * pi * (0.9 + 0.7 * rng.random()) * t + rng.random() * 6.28
+        r = q[:, 3] * widths[k] * 1.04 * (1.0 + 0.42 * np.sin(beat)) * (0.35 + 0.65 * np.minimum(1, np.minimum(t, 1 - t) * 7))      # it swells and thins out
         v = np.sqrt(1 - u ** 2) * q[:, 4] * 0.80 - r * 0.25
         c = q[:, :3] + a * (u * q[:, 3])[:, None] + o * v[:, None]
         clay.stroke(np.column_stack([c, r, np.minimum(r, q[:, 4]) * 0.9]), melt * 0.35, up=up, n=n)
     for c in claws:
         at, side, long_, bend = c[:4]
         lift = c[4] if len(c) > 4 else 0.10
-        for off, share, turn in ((0.0, 1.0, 1.0), (-0.050, 0.60, 1.10)):
+        for off, share, turn in ((0.0, 1.0, 1.0),):
             i = int(np.clip((at + off) * (n - 1), 0, n - 1))
             r = min(q[i, 3] * 0.60, 0.0075) * (0.35 + 0.65 * share)
             root = q[i, :3] + a[i] * side * (q[i, 3] - r * 0.7)
-            clay.stroke(claw(root - w[i] * r * 1.5, w[i], a[i] * side, o[i], long_ * share, bend * turn, r, lift), melt * 1.6, up=o[i] + 1e-4)
+            path = claw(root - w[i] * r * 1.5, w[i], a[i] * side, o[i], long_ * share, bend * turn, r, lift)
+            clay.stroke(path, melt * 1.6, up=o[i] + 1e-4)
+            if len(c) > 5:                                                # it tears: drops that flew on, held by a thread
+                top = np.array(max(path, key=lambda v: np.dot(np.array(v[:3]) - root, a[i] * side))[:3])
+                for m, (far, big) in enumerate(((0.60, 0.72), (1.25, 0.48))):
+                    at_ = top + (a[i] * side * 0.8 + w[i] * (0.9 + 0.5 * m)) * r * 1.6 * far
+                    clay.ball(at_, r * big, melt)
 
 
 def scroll(clay, wire, at, r, out, way=1, start=0.0, turns=1.6, thick=0.0050, line=0.0011):
