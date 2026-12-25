@@ -32,6 +32,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-30 The last shelter | in review. **Open: the time on a phone** | `renders/K-30.webp`: before and now. A film of 32 s from real play went to the owner | The big floor looks swept: nothing is wet or trodden where people come in from the storm |
 | K-32 Clothes as things | in review. **Open: the time on a phone** | `renders/K-32.webp`: the 24 pieces worn, hung and folded, and the lane at night on Low and Middle. A film of 23 s went to the owner: 13 s are a staged walk through 14 outfits, then the real night with a scripted player | A folded piece looks like a neat parcel, whatever it is: you know it by colour and pattern only |
 | K-37 The port quarter: houses, streets, quay | in review. **Open: the time on a phone** | `renders/K-37.webp`: Rope Street, the front street, six workshops, the harbour side, before (left) and after, Middle and Low, in the third row both on Low. A film of about a minute went to the owner: a scripted player, nobody else there, the player can't die, one jump from Rope Street to the front street; the quay isn't in it, it is too dark to see much | The lit windows throw no light on the street, and the cranes hardly stand out from the night sky. The ferry hall, the fish hall, the sheds and the tin corners are still plain blocks (K-38) |
+| K-38 Box yard, ferry hall, fish hall | in review. **Open: the time on a phone** | `renders/K-38.webp`: yard, fish hall, ferry hall, warehouses, before (left) and after, Middle and Low. A film of 46 seconds went to the owner: a scripted player, nobody else there, the player can't die, three jumps from place to place | The closed net sheds are plain from nearby, and the ferry hall's glass is flat when you stand right before it |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
 | K-35 Crates washed in by the sea | in review. **Open: the time on a phone** | `renders/K-35.webp`: the three sizes, dry in a house and wet from the sea, shut and open, and one on its way in, Low and Middle. A film of 30 s went to the owner: it begins 6 s before a crate lands, one of the others stands near enough to hear it, and the player can't die; the button, the lid, the noise and who comes for it are the game's | The others bend over a crate, but only you put a hand into it. And a crate that lands under your feet pushes you aside without a stumble |
 | K-36 Lamps that are shot out | in review. **Open: the time on a phone** | `renders/K-36.webp`: the city lamp over the court and the sign of the clinic, before, in the moment and after, and the glass on the ground; Middle, then Low. A film of 34 s went to the owner: the first shot goes to a lamp we chose, nobody else is there and the player can't die; the other shots are the real gun, and some miss. It was recorded before the glass on the ground got its glint | Lamps inside houses, the lanterns of the shelters and the lamps of the last shelter don't break. The tubes of N3 and N4 are drawn with the house, so they need a change in the house itself |
@@ -405,6 +406,34 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-38: how to use the yard and the halls
+`KvQuarterLook` makes both. They draw, they decide nothing: what stops a body is in `plan.py`, so the server has it too.
+
+| What | How |
+|---|---|
+| One building as one node | `lane.quarter_look.halls.parts["fish_hall"]`, also `ferry_hall`, `N1s`–`N6s`, `W1`–`W4` and the corners by their id. The fish hall can sink (level 15) by moving its node, but its blocks are yours to move |
+| A roof that flies (level 16) | The sheets are drawn together with their building. Tell me which one goes, then it gets a mesh of its own |
+| A steel box anywhere | `KvBoxYard.steel(build, where, colour, number)`; `KvYardCrane` uses it now, so its boxes look like the others |
+| Ladders | `climbs` in `port_quarter.json`, `plan.climbs`; `KvWays.of(plan)` knows them |
+| Furniture, drums, pallets | `halls` and `yard` in `plan.py`. `clear()` keeps the ways between the doors free |
+| Lamps in a hall | `KvPortHalls.LAMPS`. Their light is worked into the colours: no lamp more for the phone, and they go out with the city's wire |
+| Film | `tests/tools/kv_yard_film.tscn` |
+
+- **Every box can be climbed:** 42 stacks, a ladder at one end of each, one or two boxes high. A test sends a real body up and down all of them.
+- **The crane:** when it drops a box on a stack, the ladder used to end underneath it. Now it grows with the box, for the server and all phones (`KvYardCrane._climb_on`).
+- The fish hall has no light of its own. The lamps there hang dead, or people would think the Stopped keep away from them.
+- The shapes are worked out by helpers while the lane is built. On my computer the lane with the quarter takes 2.2 s, it was 3.2 s before I moved that work to them.
+
+| No. | Recommended | Why |
+|---|---|---|
+| D-3070 | One ladder for each stack, always at an end, never at a long side | You learn it once, and in the rows nobody gets stuck on one |
+| D-3071 | The fish hall's lamps are dead | Light would promise a safety that isn't there |
+| D-3072 | Fish tables and benches stop a body and are cover up to the hip | The fish hall was 40 m without anything to hide behind |
+
+**Asks for the Lead (K-38):**
+- Changed in your folders: `kv_yard_crane.gd` (box, colours, the growing ladder), `kv_ways.gd` (one line), `kv_quarter_plan.gd`, `plan.py`, `port_quarter.json`.
+- Computer players don't use the ladders. They stay on the ground in the yard.
 
 ## K-37: how to use the port quarter
 `KvLane` makes it when `lane.quarter` and `lane.dressed` are on. It draws, it decides nothing: every block that stops a body comes from `plan.py`.
