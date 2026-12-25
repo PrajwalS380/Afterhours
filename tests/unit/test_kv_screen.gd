@@ -275,18 +275,18 @@ func test_you_put_the_buttons_where_you_like_them() -> void:
 	assert_eq(hops[0], 1, "there, and no longer here")
 	# the signs above
 	next.arranging = true
-	next.finger_down(0, next.top_at(1))
-	next.finger_up(0, next.top_at(1))
+	next.finger_down(0, next.top_at(KvScreen.TOPS.find("as_new")))
+	next.finger_up(0, next.top_at(KvScreen.TOPS.find("as_new")))
 	assert_true(next.places.at.is_empty(), "as new")
-	next.finger_down(0, next.top_at(2))
-	next.finger_up(0, next.top_at(2))
+	next.finger_down(0, next.top_at(KvScreen.TOPS.find("left_hand")))
+	next.finger_up(0, next.top_at(KvScreen.TOPS.find("left_hand")))
 	assert_true(next.mirrored and next.spot("jump").x < next.size.x * 0.5, "for the left hand")
-	next.finger_down(0, next.top_at(2))
-	next.finger_up(0, next.top_at(2))
+	next.finger_down(0, next.top_at(KvScreen.TOPS.find("left_hand")))
+	next.finger_up(0, next.top_at(KvScreen.TOPS.find("left_hand")))
 	var ends := []
 	next.arranged.connect(func() -> void: ends.append("on"))
 	next.leaves.connect(func() -> void: ends.append("out"))
-	for k in [0, 3]:
+	for k: int in [KvScreen.TOPS.find("go_on"), KvScreen.TOPS.find("leave")]:
 		next.finger_down(0, next.top_at(k))
 		next.finger_up(0, next.top_at(k))
 	assert_eq(ends, ["on", "out"])
@@ -298,3 +298,100 @@ func test_you_put_the_buttons_where_you_like_them() -> void:
 	Settings.set_value("hud", "kv_places", was)
 	for x: Node in [s, next]:
 		x.queue_free()
+
+
+## Every sign does its one thing, and can be made smaller, fainter, hidden, and brought back (D-1876, D-1877).
+func test_each_sign_does_its_own_thing() -> void:
+	var s := _screen()
+	s.places.fresh()
+	var did := []
+	s.view_pressed.connect(func() -> void: did.append("view"))
+	s.lie_pressed.connect(func() -> void: did.append("lie"))
+	s.crouch_pressed.connect(func() -> void: did.append("sit"))
+	s.wheel_pressed.connect(func() -> void: did.append("wheel"))
+	s.fire_pressed.connect(func() -> void: did.append("fire"))
+	s.finger_down(0, s.spot("eye"))
+	s.finger_move(0, s.spot("eye") + Vector2(40, 0), Vector2(40, 0))
+	assert_true(s.looks_round())
+	assert_eq(s.take_round(), Vector2(40, 0))
+	s.finger_up(0, s.spot("eye"))
+	assert_eq(did, [], "the eye only looks, it never changes the view")
+	for id: String in ["view", "lie", "low", "wheel", "fire2"]:
+		s.finger_down(0, s.spot(id))
+		s.finger_up(0, s.spot(id))
+	assert_eq(did, ["view", "lie", "sit", "wheel"], "no left trigger without a gun")
+	s.gun = {"rounds": 3, "holds": 6, "spare": 6, "aim": false, "up": 1.0, "ads": 0.0, "spread": 9.0, "loading": false}
+	s.finger_down(0, s.spot("fire2"))
+	assert_true(s.fire_held())
+	s.finger_move(0, s.spot("fire2"), Vector2(5, 0))
+	assert_eq(s.take_look(), Vector2(5, 0), "and that finger looks around")
+	s.finger_up(0, s.spot("fire2"))
+	assert_eq(did[-1], "fire")
+	s.finger_down(0, s.spot("run"))
+	s.finger_up(0, s.spot("run"))
+	assert_true(s.sprinting and s.move == Vector2(0, 1), "runs on without a thumb")
+	s.finger_down(0, Vector2(s.size.x * 0.2, s.size.y * 0.8))
+	assert_false(s.sprinting, "until the thumb comes back")
+	s.finger_up(0, Vector2.ZERO)
+	s.queue_free()
+
+
+func test_smaller_fainter_hidden_and_back() -> void:
+	var was := {}
+	for k: String in ["kv_places", "kv_places_1", "kv_places_2", "kv_places_3", "kv_set"]:
+		was[k] = Settings.get_value("hud", k)
+	Settings.set_value("hud", "kv_set", 0)
+	var s := _screen()
+	s.places.fresh()
+	s.arranging = true
+	s.finger_down(0, s.spot("lie"))
+	s.finger_up(0, s.spot("lie"))
+	assert_eq(s.chosen, "lie")
+	var row := func(k: int, share: float) -> void:
+		var b := s.wheel.bar(k)
+		s.finger_down(0, b.position + b.size * Vector2(share, 0.5))
+		s.finger_up(0, Vector2.ZERO)
+	row.call(0, 0.0)
+	assert_true(absf(s.places.big("lie") - KvButtons.SMALL) < 0.01, "%.2f" % s.places.big("lie"))
+	row.call(1, 0.5)
+	assert_between(s.places.clear("lie"), 0.5, 0.65)
+	row.call(2, 0.5)
+	assert_false(s.places.there("lie"))
+	s.arranging = false
+	var did := [0]
+	s.lie_pressed.connect(func() -> void: did[0] += 1)
+	s.finger_down(0, s.spot("lie"))
+	s.finger_up(0, s.spot("lie"))
+	assert_eq(did[0], 0, "what is hidden isn't there")
+	assert_false(KvButtons.saved().there("lie"), "kept")
+	s.arranging = true
+	var tap := func(what: String) -> void:
+		s.finger_down(0, s.top_at(KvScreen.TOPS.find(what)))
+		s.finger_up(0, s.top_at(KvScreen.TOPS.find(what)))
+	tap.call("undo")
+	assert_true(s.places.there("lie"), "one step back")
+	s.places.hide("wheel", true)
+	assert_true(s.places.there("wheel"), "the wheel can't be hidden")
+	tap.call("set")
+	assert_eq(s.places.set_, 1)
+	assert_true(s.places.big("lie") == 1.0, "another layout, its own places")
+	for k in 3:
+		tap.call("set")
+	assert_true(s.places.big("lie") < 0.6, "and the first is as it was")
+	s.arranging = false
+	for k: String in was:
+		Settings.set_value("hud", k, was[k])
+	s.queue_free()
+
+
+## No sign lies on another in any layout, on narrow and on long phones.
+func test_every_layout_is_clear() -> void:
+	for i in KvButtons.SETS:
+		var p := KvButtons.new()
+		p.set_ = i
+		for wide: float in [1.6, 1.78, 2.0, 2.22, 2.4]:
+			for id: String in KvButtons.OF:
+				assert_eq(p.under(id, wide), "", "layout %d, %.2f: on %s" % [i, wide, id])
+				var at := p.where(id) * Vector2(wide, 1.0)
+				var r := p.radius(id)
+				assert_true(at.x > r * 0.95 and at.x < wide - r * 0.95 and at.y > r * 0.95 and at.y < 1.0 - r * 0.95, "layout %d, %.2f: %s is cut off" % [i, wide, id])

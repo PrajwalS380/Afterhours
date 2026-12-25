@@ -158,7 +158,7 @@ A red ring turns on your microphone while it's open, always, so nobody is heard 
 Wheel, then "My screen". The world goes on behind it, a little darker, and your person can still be hit: said once. In a team the others see that you're busy.
 
 - **Every sign and every part, also the map, the team and the clock:** drag with one finger. Two fingers make it larger or smaller, 50% to 200%. A slider for how much it shines through. Hidden, or back again.
-- It never lies under a camera hole or out of reach, and two signs can't cover each other: they push each other away softly.
+- It never lies under a camera hole or out of reach, and two signs can't cover each other: the one you moved goes back to where it was.
 - **Four layouts:** two thumbs, three, four fingers, left hand. All can be your own. Back to the start with one tap, undo for the last ten steps.
 - **Try it at once:** a target and a wall appear, and what you miss turns that sign larger, if you say yes.
 - As a code for friends, and saved with your account.

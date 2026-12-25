@@ -86,10 +86,15 @@ func _ready() -> void:
 	screen.view_pressed.connect(func() -> void:
 		if not hold_eye and not rest and not fallen:
 			eye.first_person = not eye.first_person
-			view_chosen.emit(eye.first_person))
+			view_chosen.emit(eye.first_person)
+			screen.own_eyes = eye.first_person)
 	screen.crouch_pressed.connect(func() -> void: _crouch = true)
 	screen.lie_pressed.connect(func() -> void: _lie_down = true)
 	needs.sign_wanted.connect(screen.tell)
+	screen.changes.connect(func(dt: float) -> void:
+		if get_tree().paused:
+			eye.stand = float(Settings.get_value("hud", "kv_far"))
+			_picture(dt))
 	place(global_position, 0.0)
 
 
@@ -144,6 +149,9 @@ func _physics_process(dt: float) -> void:
 		else:
 			c.buttons |= InputCommand.Flag.CROUCH
 	screen.lies = body.stance == PlayerBody.Stance.PRONE
+	screen.sits = body.stance == PlayerBody.Stance.CROUCH
+	screen.own_eyes = eye.first_person
+	eye.stand = float(Settings.get_value("hud", "kv_far"))
 	if _leap:
 		if not rest and not fallen and stumbling <= 0.0:
 			c.buttons |= InputCommand.Flag.JUMP
@@ -169,7 +177,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	var each := LOOK * lerpf(1.0, eye.lens / 74.0, eye.aim) * 720.0 / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+	var each := LOOK * lerpf(1.0, eye.lens / 74.0, eye.aim) * 720.0 / maxf(get_viewport().get_visible_rect().size.y, 1.0) * float(Settings.get_value("hud", "kv_turn"))
 	var turn := screen.take_look() * each
 	pulled += turn.y
 	_look_round(screen.take_round() * each * 1.35, dt)
@@ -218,6 +226,13 @@ func _process(dt: float) -> void:
 		posing.call(at, dt)
 	look.move(dt, at, facing, v)
 	_shown = at
+	_picture(dt)
+
+
+## Where the picture is taken from. Also while the game waits, so that you see what you change (chapter 65).
+func _picture(dt: float) -> void:
+	var at := _shown
+	var speed := Vector2(body.velocity.x, body.velocity.z).length()
 	# Looking down, the neck bends and the eyes come forward over the chest.
 	var down := clampf(-eye.pitch, 0.0, 1.25)
 	if not hold_eye:

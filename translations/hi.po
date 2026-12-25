@@ -2906,6 +2906,9 @@ msgstr ""
 msgid "How do you go in?"
 msgstr ""
 
+msgid "How far you see"
+msgstr "कितनी दूर दिखे"
+
 msgid "How many knocks? … The window. Now."
 msgstr "कितनी बार खटखटाया? … खिड़की। अभी।"
 
@@ -3503,6 +3506,9 @@ msgstr "फ़र्श के नीचे देखो। जल्दी न�
 msgid "Looking for the night shift…"
 msgstr ""
 
+msgid "Looking round"
+msgstr "घूमकर देखना"
+
 msgid "Looks fine — clear it"
 msgstr "ठीक लग रहा है — हटा दें"
 
@@ -3751,9 +3757,6 @@ msgstr "मूंछ"
 
 msgid "Move (free)"
 msgstr ""
-
-msgid "Move the buttons: pause in a night"
-msgstr "बटन हटाने को: रात में रुको"
 
 msgid "Move to"
 msgstr ""
@@ -4910,6 +4913,9 @@ msgstr ""
 msgid "Quiet night so far."
 msgstr ""
 
+msgid "Quiet screen"
+msgstr "शांत स्क्रीन"
+
 msgid "Quiet: never seen"
 msgstr ""
 
@@ -5486,6 +5492,9 @@ msgstr ""
 msgid "Shift over. Thanks for playing!"
 msgstr ""
 
+msgid "Shines through"
+msgstr "आर-पार दिखे"
+
 msgid "Ship's rope"
 msgstr "जहाज़ की रस्सी"
 
@@ -5584,6 +5593,9 @@ msgstr "बैठो।"
 
 msgid "Sit. The quarter is about to strike."
 msgstr "बैठो। पंद्रह मिनट का घंटा बजने वाला है।"
+
+msgid "Size"
+msgstr "आकार"
 
 msgid "Skin tone"
 msgstr "त्वचा का रंग"
@@ -6412,6 +6424,9 @@ msgstr "घड़ी। उसे थामो।"
 
 msgid "The wax was smoothed from one side. Only a {hand} thumb fits the hollow"
 msgstr "मोम पर अँगूठे का गड्ढा, एक ही तरफ़ से। इसमें सिर्फ़ {hand} हाथ का अँगूठा बैठता है"
+
+msgid "The wheel moves the signs"
+msgstr "पहिये से निशान खिसकाएँ"
 
 msgid "The wind smells of iron."
 msgstr "हवा में लोहे की गंध है।"

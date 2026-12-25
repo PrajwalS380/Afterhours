@@ -22,6 +22,7 @@ var first_person := false                ## the player wants it so
 var indoors := false                     ## a small room: there it always looks from the eyes, and glides out behind you outside (D-1783)
 var inside := 0.0                        ## 0…1 of the way into the eyes
 var shoulder := 1.0                      ## 1 right, −1 left
+var stand := 1.0                         ## × how far behind you it stands, as you like it
 var calm := false                        ## no hand movement (chapter 23: motion sickness)
 var rush := 0.0                          ## 0…1: you run. Low, wide, and every step is felt (chapter 58)
 var fight := 0.0                         ## 0…1: beside your shoulder, low and near
@@ -91,7 +92,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_side = lerpf(_side, (SIDE + 0.14 * _fight + 0.24 * _aside) * shoulder, 1.0 - exp(-7.0 * dt))
 	var side := _free(space, _at, turn.x * signf(_side), absf(_side), not_these)
 	var pivot := _at + turn.x * signf(_side) * side
-	var far := _free(space, pivot, turn.z, BACK - NEARER * _fight - OVER_IT * _aside, not_these)
+	var far := _free(space, pivot, turn.z, (BACK - NEARER * _fight) * stand - OVER_IT * _aside, not_these)
 	_far = far if far < _far else lerpf(_far, far, 1.0 - exp(-4.0 * dt))      # in at once, out slowly
 	global_transform = Transform3D(turn * _hand(out), pivot + turn.z * _far)
 	_lens = lerpf(_lens, lerpf(lerpf(FOV, 40.0, closer), 66.0, _rush), 1.0 - exp(-2.5 * dt))

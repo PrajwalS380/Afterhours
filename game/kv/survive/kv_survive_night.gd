@@ -656,6 +656,7 @@ func _world() -> void:
 	EventBus.back_requested.connect(_back)
 	walker.screen.process_mode = Node.PROCESS_MODE_ALWAYS
 	walker.screen.arranged.connect(_wait_for_me.bind(false))
+	walker.screen.wheel_pressed.connect(_wait_for_me.bind(true))
 	walker.screen.leaves.connect(_leave)
 
 

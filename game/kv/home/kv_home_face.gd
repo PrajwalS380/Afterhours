@@ -1156,7 +1156,7 @@ func _page_set(r: Rect2, a: float) -> void:
 		var b := Rect2(r.position + Vector2(0, i * h * 0.128), Vector2(r.size.x * 0.48, h * 0.085))
 		_card(b, "speed", false, a)
 		_say(b.position + Vector2(h * 0.030, h * 0.054), tr_s("Speed test"), 0.030, Color(GLOW, a), HORIZONTAL_ALIGNMENT_LEFT, b.size.x - h * 0.05, _bold)
-	_say(Vector2(r.position.x + r.size.x * 0.52, r.position.y + i * h * 0.128 + h * 0.052), tr_s("Move the buttons: pause in a night"), 0.026, Color(INK, 0.75 * a), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.48)
+	_say(Vector2(r.position.x + r.size.x * 0.52, r.position.y + i * h * 0.128 + h * 0.052), tr_s("The wheel moves the signs"), 0.026, Color(INK, 0.75 * a), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.48)
 
 
 # ---------------------------------------------------------------- My Story

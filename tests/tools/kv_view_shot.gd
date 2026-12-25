@@ -1,6 +1,6 @@
 extends Node
 ## What you see from behind (D-1871): pictures in the lane, in a fight, over the sights, crouching, in a house, with others at 6 to 45 m.
-##   xvfb-run -a godot --path . --resolution 1200x540 --fixed-fps 30 res://tests/tools/kv_view_shot.tscn -- --out DIR [--level 1]
+##   xvfb-run -a godot --path . --resolution 1200x540 --fixed-fps 30 res://tests/tools/kv_view_shot.tscn -- --out DIR [--level 1] [--screen]
 
 ## name, x, z, look yaw (deg), what: walk, run, aim, crouch, fight, stand
 const AT := [["walk", 20.0, 0.0, -90.0], ["run", 30.0, 0.0, -90.0], ["aim", 38.0, 0.3, -90.0], ["crouch", 45.0, 0.0, -90.0], ["back", 60.0, 0.0, 90.0], ["room", 0.0, 0.0, 0.0], ["low", 30.0, 0.0, -90.0]]
@@ -50,5 +50,23 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out.path_join(s[0] + ".png"))
+		if s[0] == "walk":                       # the screen (chapter 65): with a gun, the wheel open, one sign touched
+			w.screen.move = Vector2.ZERO
+			w.screen.places.fresh()
+			w.screen.enabled = true
+			w.screen.visible = true
+			for shot: String in ["gun", "wheel", "one"]:
+				_n.set_process(shot != "gun")
+				w.screen.gun = {"rounds": 4, "holds": 6, "spare": 6, "aim": false, "up": 1.0, "ads": 0.0, "spread": 14.0, "loading": false}
+				w.screen.arranging = shot != "gun"
+				w.screen.chosen = "aim" if shot == "one" else ""
+				w.screen.queue_redraw()
+				await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(out.path_join(shot + ".png"))
+			w.screen.arranging = false
+			_n.set_process(true)
+			if "--screen" in OS.get_cmdline_user_args():
+				break
 		print("VIEW ", s[0], " far ", snappedf(w.eye.global_position.distance_to(w.look.bone_at("head")), 0.01), " fov ", snappedf(w.eye.fov, 0.1))
 	get_tree().quit()
