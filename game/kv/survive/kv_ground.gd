@@ -9,6 +9,7 @@ const QUARTER_FROM := 6
 ## The last shelter from level 6 on (chapter 63)
 const LAST := ["boat", "ferry", "ship", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "rock"]
 const LANE_WAKES := [Vector2(4, 0.8), Vector2(14, -0.8), Vector2(22, 0.7), Vector2(27, -0.8), Vector2(34.6, 0.8), Vector2(41, -0.7), Vector2(46, 3.0), Vector2(50, 0.8), Vector2(74, -0.8), Vector2(81, 0.8), Vector2(92, -0.8), Vector2(99, 0.7)]
+const FRONT := 1.3                       ## m from the middle to the house fronts
 const LEFT := 0.5                        ## m beside the middle: everyone keeps left
 
 static var GATES: Array = KvLanePeople.GATES + [[78, 96, -1, 87.0], [0, 9, -1, 6.6], [59, 78, -1, 66.8], [89, 90, 1, 96.3]]
@@ -153,7 +154,7 @@ func nearest(p: Vector2) -> Array:
 ## The way from one place to another, both ends included.
 func way(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if not quarter or _in_lane(from) and _in_lane(to):
-		return KvResident.path(from, to, GATES)
+		return _round_things(from, to)
 	var a := _onto(from)
 	var b := _onto(to)
 	if a.key == b.key and a.key != "":
@@ -187,6 +188,36 @@ func way(from: Vector2, to: Vector2) -> PackedVector2Array:
 	return _beside(raw, wide)
 
 
+## In the lane: out of a room round its things and by its door, along the street, and in again the same way.
+func _round_things(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var p := KvResident.path(from, to, GATES)
+	var a := absf(from.y) > FRONT
+	var b := absf(to.y) > FRONT
+	if not a and not b:
+		return p
+	if p.size() < 4 or a and b and signf(from.y) == signf(to.y) and from.distance_to(to) < 6.0:      # the same room, or next door
+		var short := KvRooms.way(from, to)
+		return p if short.size() < 2 else short
+	var street := range(p.size()).filter(func(i: int) -> bool: return absf(p[i].y) < FRONT)
+	if street.is_empty():
+		return p
+	var i0: int = street[0]
+	var i1: int = street[-1]
+	var out := p.slice(0, i0 + 1)
+	if a:
+		var w := KvRooms.way(from, p[i0])
+		if w.size() > 1:
+			out = w
+	out.append_array(p.slice(i0 + 1, i1 + 1))
+	var last_ := p.slice(i1 + 1)
+	if b:
+		var w := KvRooms.way(p[i1], to)
+		if w.size() > 1:
+			last_ = w.slice(1)
+	out.append_array(last_)
+	return out
+
+
 func _in_lane(p: Vector2) -> bool:
 	return p.y > -13.0
 
@@ -197,7 +228,8 @@ func _onto(p: Vector2) -> Dictionary:
 		var g := KvResident._gate(p, GATES)
 		if not g.is_empty():
 			var on := Vector2(clampf(g[3], 1.0, 102.0), 0.0)
-			return {"p": on, "next": _around(0, on), "first": [p, Vector2(g[3], KvResident.INSIDE * g[2])], "street": 0, "half": 1.6, "key": str(g[0]) + str(g[2])}
+			var out := KvRooms.way(p, on)
+			return {"p": on, "next": _around(0, on), "first": Array(out) if out.size() > 1 else [p, Vector2(g[3], KvResident.INSIDE * g[2])], "street": 0, "half": 1.6, "key": str(g[0]) + str(g[2])}
 	elif not _rock.is_empty() and p.x < KvRockPlan.HINGE + 1.0 and (KvRockPlan.on_it(p.x, -p.y) or KvRockPlan.on_slab(p.x, -p.y)):
 		var near := _rock[0]
 		for i in _rock:
