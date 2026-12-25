@@ -10,7 +10,8 @@ signal quakes(hard: float, at: Vector3)  ## some times a second while it grinds 
 signal lies
 
 const FAR := 220.0                       ## m from where it will lie: farther out it isn't drawn
-const STONES := 34
+const STONES := 56
+const BURSTS := 1.6                      ## s before it lies still its side tears open
 const BURNT := 41.0                      ## s of the night: its last lamp goes out
 const RATE := 22050
 
@@ -32,6 +33,9 @@ var _grind := AudioStreamPlayer3D.new()
 var _crash := AudioStreamPlayer3D.new()
 var _spray: Array[CPUParticles3D] = []
 var _dust: CPUParticles3D
+var _sparks: CPUParticles3D
+var _glow: MeshInstance3D
+var _puff: CPUParticles3D                 ## where its side bursts
 var _stones := MultiMeshInstance3D.new()
 var _horns := 0
 var _shake_in := 0.0
@@ -74,7 +78,41 @@ func _ready() -> void:
 		_spray[side].gravity = Vector3(0, -7.0, 0)
 		_spray[side].initial_velocity_min = 2.0
 		_spray[side].initial_velocity_max = 6.0
-	_dust = _cloud(60, 3.4, Color(0.44, 0.42, 0.38, 0.34), Vector2(1.4, 3.6))
+	look.torn = false
+	_sparks = _cloud(150, 0.9, Color(1.0, 0.62, 0.20), Vector2(0.035, 0.08))
+	_hot(_sparks.mesh.material)
+	_sparks.scale_amount_curve = null
+	_sparks.gravity = Vector3(0, -9.8, 0)
+	_sparks.particle_flag_align_y = true
+	var streak := BoxMesh.new()                  # lies along its way, so no billboard
+	streak.size = Vector3(0.4, 5.0, 0.4)
+	streak.material = _sparks.mesh.material
+	_sparks.mesh = streak
+	(streak.material as StandardMaterial3D).albedo_texture = null
+	(streak.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	_sparks.direction = Vector3(1.0, 0.9, -0.5)
+	_sparks.initial_velocity_min = 3.0
+	_sparks.initial_velocity_max = 10.0
+	_sparks.emission_box_extents = Vector3(0.3, 0.1, 1.6)
+	_glow = MeshInstance3D.new()                 # the light of so many sparks in the fog
+	_glow.mesh = QuadMesh.new()
+	(_glow.mesh as QuadMesh).size = Vector2(12, 8)
+	_glow.material_override = (_sparks.mesh.material as StandardMaterial3D).duplicate()
+	var soft := _dust_texture()
+	(_glow.material_override as StandardMaterial3D).albedo_texture = soft
+	(_glow.material_override as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_glow)
+	_puff = _cloud(26, 2.2, Color(0.50, 0.46, 0.40, 0.55), Vector2(1.0, 2.6))
+	_puff.one_shot = true
+	_puff.explosiveness = 0.9
+	_puff.gravity = Vector3(0.3, -0.5, 0)
+	_puff.direction = Vector3(1, 0.3, 0)
+	_puff.initial_velocity_min = 1.0
+	_puff.initial_velocity_max = 4.0
+	_puff.position = Vector3(-17.8, lane.plan.data.foot + 1.4, 161.5)
+	_puff.emission_box_extents = Vector3(0.3, 1.2, 1.8)
+	_dust = _cloud(80, 3.4, Color(0.62, 0.60, 0.55, 0.55), Vector2(1.4, 4.4))
 	_dust.gravity = Vector3(0.5, -0.35, 0)
 	_dust.initial_velocity_min = 0.8
 	_dust.initial_velocity_max = 3.6
@@ -91,6 +129,13 @@ func _ready() -> void:
 	_stones.visible = false
 	add_child(_stones)
 	_stand(rules.t)
+
+
+## Sparks add their light to what is behind them, and shine through the fog.
+static func _hot(m: StandardMaterial3D) -> void:
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.disable_fog = true
+	m.albedo_color = Color(1.0, 0.56, 0.16)
 
 
 ## Lamps as every ship has them: white on the mast, green to the right, red to the left. They burn until it strikes.
@@ -113,6 +158,19 @@ func _burning() -> void:
 	_lamp.omni_range = 17.0
 	_lamp.shadow_enabled = false
 	add_child(_lamp)
+
+
+static func _dust_texture() -> GradientTexture2D:
+	var g := GradientTexture2D.new()
+	g.width = 64
+	g.height = 64
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	g.gradient = Gradient.new()
+	g.gradient.set_color(0, Color(1, 1, 1, 1))
+	g.gradient.set_color(1, Color(1, 1, 1, 0))
+	return g
 
 
 func _cloud(n: int, life: float, c: Color, size: Vector2) -> CPUParticles3D:
@@ -140,17 +198,8 @@ func _cloud(n: int, life: float, c: Color, size: Vector2) -> CPUParticles3D:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.vertex_color_use_as_albedo = true
-	var g := GradientTexture2D.new()
-	g.width = 64
-	g.height = 64
-	g.fill = GradientTexture2D.FILL_RADIAL
-	g.fill_from = Vector2(0.5, 0.5)
-	g.fill_to = Vector2(1.0, 0.5)
-	g.gradient = Gradient.new()
-	g.gradient.set_color(0, Color(1, 1, 1, 1))
-	g.gradient.set_color(1, Color(1, 1, 1, 0))
-	mat.albedo_texture = g
-	mat.albedo_color = c * Color(0.32, 0.32, 0.32, 1.0)
+	mat.albedo_texture = _dust_texture()
+	mat.albedo_color = c * Color(0.62, 0.62, 0.62, 1.0)
 	q.material = mat
 	p.mesh = q
 	add_child(p)
@@ -229,8 +278,29 @@ func _stand(t: float) -> void:
 		_spray[side].emitting = wave
 		var z := 5.0 if t < KvShipPlan.STRIKES_S else 9.0
 		_spray[side].global_position = at * (KvShipPlan.side(z, -1.0, 1.0 if side == 0 else -1.0, 0.3))
+	var hard := KvShipPlan.grinds(t)
+	var burns := hard > 0.12 and sin(t * 5.3) + sin(t * 13.7) + sin(t * 2.1) > -0.6 - hard
+	_sparks.emitting = burns
+	_glow.visible = burns
+	if hard > 0.0:
+		_sparks.position = touches(at)
+		_glow.position = _sparks.position + Vector3(0.5, 0.6, 0)
+		(_glow.material_override as StandardMaterial3D).albedo_color = Color(0.46, 0.22, 0.07) * hard * (0.55 + 0.45 * sin(t * 47.0) * sin(t * 31.0))
+	if not look.torn and t > KvShipPlan.LIES_S - BURSTS:
+		look.torn = true
+		_puff.emitting = t < KvShipPlan.LIES_S + 1.0
 	_dust.emitting = hit and t < KvShipPlan.STRIKES_S + 9.0
 	_fly(t - KvShipPlan.STRIKES_S)
+
+
+## Where its side rubs hardest on the quay's edge.
+func touches(at: Transform3D) -> Vector3:
+	var best := Vector3(-INF, 0, 0)
+	for i in 26:
+		var p := at * KvShipPlan.side(2.0 + i * 3.0, 0.1, 1.0)
+		if p.x > best.x:
+			best = p
+	return Vector3(best.x + 0.1, lane.plan.data.foot + 0.15, best.z)
 
 
 func _sounds(t: float, at: Transform3D) -> void:
@@ -267,8 +337,8 @@ func _fly(s: float) -> void:
 		r.seed = 77 + i * 13
 		var from := Vector3(r.randf_range(-17.8, -16.0), foot, r.randf_range(bite.position.y + 2.0, bite.end.y - 1.0))
 		var v := Vector3(r.randf_range(0.6, 5.2), r.randf_range(2.6, 7.6), r.randf_range(-3.0, 1.5))
-		var size := r.randf_range(0.10, 0.42)
-		var up := s - i * 0.13
+		var size := pow(r.randf(), 2.0) * 0.85 + 0.12
+		var up := s - i * 0.09
 		var air := 2.0 * v.y / 9.81
 		var u := clampf(up, 0.0, air)
 		var p := from + v * u - Vector3(0, 4.905 * u * u, 0)

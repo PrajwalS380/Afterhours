@@ -23,7 +23,10 @@ var hold := Node3D.new()                 ## what lies level in it, in the world'
 var near: Array[MeshInstance3D] = []
 var plain: Array[MeshInstance3D] = []
 var things: Array[MeshInstance3D] = []
-var cabin: Array[MeshInstance3D] = []    ## with the light of its windows
+var torn := true                         ## false until its side bursts on the night it comes (KvShip)
+var tear: MeshInstance3D
+var gloom := MeshInstance3D.new()        ## from outside one sees dark in the hole: fog has no light in there. Gone when one is near
+var whole: MeshInstance3D                ## the plates that were there before
 var _b: KvSheetBuild
 var _t: KvBuild
 var _fine := true
@@ -52,6 +55,22 @@ func finish() -> void:
 	for i in PIECES.size():
 		near.append(KvSheetBuild.node(_raw["near%d" % i], hull, "near %d" % i))
 	plain.append(KvSheetBuild.node(_raw.plain, hull, "plain", false))
+	tear = KvSheetBuild.node(_raw.tear, hull, "tear", false)
+	if lane.plan.ship == "comes":
+		whole = KvSheetBuild.node(_raw.whole, hull, "whole side", false)
+	gloom.name = "gloom"
+	gloom.mesh = QuadMesh.new()
+	(gloom.mesh as QuadMesh).size = Vector2(9.0, 4.0)
+	gloom.basis = Basis(Vector3.UP, PI * 0.5)
+	gloom.position = Vector3(-0.6, TEAR.get_center().y, TEAR.get_center().x)
+	gloom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	black.disable_fog = true
+	black.albedo_color = Color(0.012, 0.010, 0.008, 0.0)
+	gloom.material_override = black
+	hull.add_child(gloom)
 	near.append(KvSheetBuild.node(_raw.ribs, hull, "ribs", false))
 	near.append(KvSheetBuild.node(_raw.hold, hold, "floor", false))
 	var gear: KvBuild = _raw.gear
@@ -63,7 +82,7 @@ func finish() -> void:
 	var broken: KvBuild = _raw.broken
 	var m := _thing(broken.mesh(), self, "broken quay")
 	things.append(m)
-	for n: MeshInstance3D in near + plain + things:
+	for n: MeshInstance3D in near + plain + things + [tear]:
 		n.set_instance_shader_parameter("room_light", Color(LIGHT, 1.45))
 	near[-1].set_instance_shader_parameter("lamps_on", 1.0)      # the flames of its lanterns burn oil, not the city's wire
 	burns(0.0)
@@ -104,12 +123,18 @@ func look_from(eye: Vector3, tier: int) -> void:
 		m.visible = fine
 	for m in plain:
 		m.visible = not fine
+	tear.visible = fine and torn
+	if whole:
+		whole.visible = fine and not torn
 	var inside := e.x < 0.6 and e.x > -14.0 and e.z > 10.0 and e.z < 84.0 and e.y < KvShipPlan.DECK - 0.1
-	var before_it := absf(e.z - 41.5) < 9.0 and e.x > -0.5 and e.x < 14.0
+	var before_it := torn and e.x > -0.5 and absf(e.z - 41.5) < 4.0 + e.x * 2.5       # one looks in through the hole
 	hold.visible = fine and (inside or before_it or _over_the_way_down(eye))
 	near[PIECES.size()].visible = hold.visible                 # the ribs
+	var hides := 0.82 * smoothstep(3.0, 13.0, Vector2(e.x, e.z - 41.5).length())
+	gloom.visible = tear.visible and e.x > 0.0 and hides > 0.01
+	(gloom.material_override as StandardMaterial3D).albedo_color.a = hides
 	things[0].visible = least < THINGS[tier] + 14.0
-	things[1].visible = hold.visible
+	things[1].visible = hold.visible and (inside or least < 12.0)
 	things[2].visible = least < 45.0
 
 
@@ -127,11 +152,18 @@ func _shape() -> void:
 		_begin(true)
 		_skin(PIECES[i][0], PIECES[i][1])
 		_deck(PIECES[i][0], PIECES[i][1])
-		if i == 1:
-			_tear()
 		if i == 2:
 			_house()
 		_raw["near%d" % i] = _b.lists()
+	_begin(true)
+	_tear()
+	_raw.tear = _b.lists()
+	_begin(true)
+	if lane.plan.ship == "comes":                                   # while it comes, its side is still whole
+		for q: Array in [[39.0, 41.0], [41.0, 43.0], [43.0, 45.0]]:
+			for v: Array in [[-0.55, 0.7], [0.7, 2.2], [2.2, 3.7]]:
+				_plate(q[0], q[1], v[0], v[1], 1.0, _paint(v[0], v[1]), 0.16 if v[0] > 0.0 else 0.34)
+	_raw.whole = _b.lists()
 	_begin(false)
 	_skin(0.0, KvShipPlan.LONG)
 	_deck(0.0, KvShipPlan.LONG)
@@ -318,7 +350,6 @@ func _tear() -> void:
 		_b.quad(tip, n, RUSTY.lightened(0.1))
 		_b.quad(tip, -n, RUSTY)
 	# the plan's sill of the hole, and boards laid over blocks that lead up to it
-	var up_to := KvQuarterPlan.SHIP_UP
 	var back := KvShipPlan.lies(lane.plan).affine_inverse()
 	for b in lane.plan.blocks:
 		if b.group == "ship" and b.name == "door step":
@@ -332,7 +363,6 @@ func _tear() -> void:
 			_b.on("beam_adze", 0.0)
 			for z: float in [b.lo.z + 0.15, b.hi.z - 0.15]:
 				_b.box(back * KvBuild.at(Vector3((x0 + b.hi.x) * 0.5, (lane.plan.data.foot + y - 0.07) * 0.5, z)), Vector3(0.24, maxf(y - 0.07 - lane.plan.data.foot, 0.02), 0.22), Color(0.45, 0.40, 0.34))
-	up_to += 0.0
 
 
 # ---------------------------------------------------------------- deck

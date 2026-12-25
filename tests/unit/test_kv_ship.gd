@@ -20,13 +20,11 @@ func _step(way: Vector3, stick := 1.0, jump := false) -> void:
 	_b.apply_command(c, 1.0 / 30.0)
 
 
-func _a_body(lane: KvLane, tall := 1.75) -> void:
+func _a_body(lane: KvLane) -> void:
 	_b = preload("res://game/actors/player.tscn").instantiate()
 	_b.pace = KvPace.new()
 	_b.ways = KvWays.of(lane.plan)
 	_root().add_child(_b)
-	if tall != 1.75 and _b.has_method("set_tall"):
-		_b.call("set_tall", tall)
 
 
 ## Straight to a point. Says whether it got there.

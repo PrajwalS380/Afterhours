@@ -33,6 +33,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-32 Clothes as things | in review. **Open: the time on a phone** | `renders/K-32.webp`: the 24 pieces worn, hung and folded, and the lane at night on Low and Middle. A film of 23 s went to the owner: 13 s are a staged walk through 14 outfits, then the real night with a scripted player | A folded piece looks like a neat parcel, whatever it is: you know it by colour and pattern only |
 | K-37 The port quarter: houses, streets, quay | in review. **Open: the time on a phone** | `renders/K-37.webp`: Rope Street, the front street, six workshops, the harbour side, before (left) and after, Middle and Low, in the third row both on Low. A film of about a minute went to the owner: a scripted player, nobody else there, the player can't die, one jump from Rope Street to the front street; the quay isn't in it, it is too dark to see much | The lit windows throw no light on the street, and the cranes hardly stand out from the night sky. The ferry hall, the fish hall, the sheds and the tin corners are still plain blocks (K-38) |
 | K-38 Box yard, ferry hall, fish hall | in review. **Open: the time on a phone** | `renders/K-38.webp`: yard, fish hall, ferry hall, warehouses, before (left) and after, Middle and Low. A film of 37 seconds went to the owner: a scripted player, nobody else there, the player can't die, two jumps from place to place. The net shed isn't in it | The closed net sheds are plain from nearby, and the ferry hall's glass is flat when you stand right before it |
+| K-39 The ship | in review. **Open: the time on a phone** | `renders/K-39.webp`: the bow out of the fog, the hit, its torn side, deck and hold. A film of about 80 seconds went to the owner: the arrival from three places (level 7), then over the ladder, the deck and down into the hold (level 18). A scripted player, nobody else there, the player can't die, four runs put together |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
 | K-35 Crates washed in by the sea | in review. **Open: the time on a phone** | `renders/K-35.webp`: the three sizes, dry in a house and wet from the sea, shut and open, and one on its way in, Low and Middle. A film of 30 s went to the owner: it begins 6 s before a crate lands, one of the others stands near enough to hear it, and the player can't die; the button, the lid, the noise and who comes for it are the game's | The others bend over a crate, but only you put a hand into it. And a crate that lands under your feet pushes you aside without a stumble |
 | K-36 Lamps that are shot out | in review. **Open: the time on a phone** | `renders/K-36.webp`: the city lamp over the court and the sign of the clinic, before, in the moment and after, and the glass on the ground; Middle, then Low. A film of 34 s went to the owner: the first shot goes to a lamp we chose, nobody else is there and the player can't die; the other shots are the real gun, and some miss. It was recorded before the glass on the ground got its glint | Lamps inside houses, the lanterns of the shelters and the lamps of the last shelter don't break. The tubes of N3 and N4 are drawn with the house, so they need a change in the house itself |
@@ -406,6 +407,36 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-39: how to use the ship
+`KvShipPlan` has its numbers (shape, lean, where it is at which second), `KvShipLook` draws it, `KvShip` brings it on level 7. Server and phones work it out from the clock of the night, so nothing is sent.
+
+| What | How |
+|---|---|
+| Is it there? | `KvShipPlan.tonight(level)`: "none" on level 6, "comes" on 7, "lies" from 8 on. `lane.ship`, `lane.plan.ship` |
+| The arrival | 6 s: its horn, three times. 30 s: it hits the quay. 47 s: it lies still, leaning 9°. 1.6 s before that its side bursts open. While it moves it stops nobody; its walls, ladders and stones are there from 47 s on |
+| What it does to people | `KvSurviveNight._ship_struck`: who stands on the 18 m of quay that break is thrown back and loses 45 life. Nobody can stand inside its steel afterwards (`_off_the_ship`) |
+| Ways in | The torn side, 3.5 m wide. The ladder leads to the deck, a hatch and a second ladder lead down |
+| Moving it (level 19) | Move `lane.quarter_look.ship.hull` as `KvShipPlan.pose` does. What lies level in the hold is in `ship.hold` |
+| Film and pictures | `tests/tools/kv_ship_film.tscn -- --place 1` to `4`. `kv_quarter_render` takes `y7.6` (stand that high) and `t33` (second of the night) now |
+
+- **Hold:** the hull leans, the floor is level, or nobody could walk or fight in there. Six lanterns, their light is worked into the colours: no lamp more for the phone.
+- **Deck:** it leans, and one walks on it. The storm finds you there: `KvShelters.at()` says "" for it.
+- On its nights as the last shelter the hatch is shut, so there is one way in.
+- On fog nights the hole in its side is darkened from outside (`gloom`), because our fog is as bright in the hold as on the quay.
+
+| No. | Recommended | Why |
+|---|---|---|
+| D-3073 | On level 7 the ship is no shelter yet, from level 8 on it is | Nobody has carried a lantern in yet, and your chapter gives the ferry hall as the last one that night |
+| D-3074 | Being hit by the ship costs 45 life and never kills | Dying in the first minute without a chance is no fun. The horn warns 24 seconds before |
+| D-3075 | The hatch is shut on nights when the ship is the last shelter | One door to hold, as in the boat hall |
+| D-3076 | The deck gives no shelter | You pay for the best view with cold |
+
+**Asks for the Lead (K-39):**
+- Changed in your folders: `kv_ground.gd` (no shelter and no coats in a ship that isn't there), `kv_shelters.gd` (the deck), `kv_last_hall.gd` (height of the hall), `kv_survive_night.gd` (`ship`, `_ship_struck`, `_off_the_ship`), `kv_quarter_plan.gd`, `kv_lane_plan.gd`, `plan.py`, `port_quarter.json`.
+- `test_kv_ground` counted a shelter in the ship on level 6. It now wants none on 6 and 7, and checks all ways with the ship there.
+- Fog nights are rather bright (`lit`, 0.8). The ship comes out of it well, but near things look pale. Would you try 0.55?
+- Computer players use the torn side, not the ladders.
 
 ## K-38: how to use the yard and the halls
 `KvQuarterLook` makes both. They draw, they decide nothing: what stops a body is in `plan.py`, so the server has it too.

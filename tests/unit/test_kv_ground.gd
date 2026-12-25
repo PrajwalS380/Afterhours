@@ -22,7 +22,11 @@ func test_the_lane_is_what_it_was() -> void:
 
 
 func test_the_quarter_has_room_for_fifty() -> void:
-	var g := KvGround.at_level(6)
+	for level: int in [6, 7]:                                    # the ship isn't there yet, or comes in this night: no shelter (chapter 63, K-39)
+		var before := KvGround.at_level(level)
+		assert_false(before.places.any(func(p: Array) -> bool: return p[0] == "ship"), "no shelter in a ship that isn't there, level %d" % level)
+		assert_eq(before.places.size(), 28 - (1 if before.last != "boat" else 0), "shelters, level %d" % level)
+	var g := KvGround.of(true, "boat", "lies")
 	assert_true(g.quarter)
 	assert_eq(g.places.size(), 29, "shelters")
 	var ids := {}
@@ -52,7 +56,7 @@ func _in_the_way(plan: KvLanePlan, p: Vector2, near: Array) -> String:
 
 func test_nothing_stands_in_any_way() -> void:
 	var plan := _quarter()
-	var g := KvGround.at_level(6)
+	var g := KvGround.of(true, "boat", "lies")                   # with the ship: every shelter there is
 	var near := plan.blocks.filter(func(b: KvLanePlan.Block) -> bool: return b.hi.z > KvLanePlan.SOUTH_END - 5.0)
 	var goals: Array = g.places.map(func(p: Array) -> Vector2: return p[5])
 	goals.append_array(g.wakes)
