@@ -86,7 +86,7 @@ func test_numbers_are_fair() -> void:
 	for kind: String in KvGuns.KINDS:
 		var k: Dictionary = KvGuns.KINDS[kind]
 		assert_true(KvArms.KINDS.has(kind), "it can be held: " + kind)
-		assert_true(int(k.holds) + int(k.spare) <= 20, "rounds are few: " + kind)
+		assert_true(int(k.holds) + int(k.spare) <= (48 if k.has("auto") else 20), "rounds are few: " + kind)
 		assert_true(KvGuns.hurts(kind, "head", 0.0) > KvGuns.hurts(kind, "body", 0.0))
 		assert_true(KvGuns.hurts(kind, "body", 0.0) > KvGuns.hurts(kind, "legs", 0.0))
 		assert_true(KvGuns.hurts(kind, "body", 500.0) > 0.0)
@@ -134,3 +134,67 @@ func test_a_slow_phone_sees_the_flash() -> void:
 		g._process(0.2)
 	assert_eq(g._lit.size(), 0)
 	g.queue_free()
+
+
+## Aim, recoil and the arm are soft at both ends, and the same with 30 pictures a second as with 120 (D-1865).
+func test_aiming_and_firing_are_smooth_at_every_frame_rate() -> void:
+	var at_ := {}
+	for hz: int in [30, 60, 120]:
+		var g := KvGun.of("revolver", null, 6, 6)
+		g.aiming = true
+		var was := 0.0
+		var v := 0.0
+		var worst := 0.0
+		for i in int(0.6 * hz):
+			g.step(1.0 / hz)
+			worst = maxf(worst, absf(g.ads - was - v) * hz * hz / 3600.0)
+			v = g.ads - was
+			was = g.ads
+			if i == int(0.2 * hz) - 1:
+				at_[hz] = g.ads
+		assert_true(g.ads > 0.99, "it arrives at %d" % hz)
+		assert_true(worst < 0.05, "no jolt at %d: %.3f" % [hz, worst])
+		assert_true(g.pull(), "and the finger never waits for it")
+		assert_eq(g.kick, 0.0, "the hand moves after the shot, not before it")
+		g.step(1.0 / hz)
+		assert_true(g.kick > 0.3, "but within one picture you see it")
+	assert_near(at_[30], at_[120], 0.10, "as fast on a slow phone")
+
+
+func test_an_automatic_gun_fires_as_long_as_the_finger_stays() -> void:
+	var counts := []
+	for fps: float in [30.0, 60.0]:
+		var g := KvGun.of("bagula", null, 24, 24)
+		g.up = 1.0
+		g.held = true
+		var n := 0
+		var way := Vector2.ZERO
+		for i in int(fps):
+			var was := g.rounds
+			g.step(1.0 / fps)
+			n += was - g.rounds
+			if was != g.rounds:
+				way += g.throws()
+		counts.append(n)
+		assert_true(way.y > 6.0 and absf(way.x) < way.y, "it climbs in a way one can learn: %s" % way)
+		g.held = false
+		g.step(0.2)
+		var left := g.rounds
+		g.step(0.2)
+		assert_eq(g.rounds, left, "the finger is gone")
+	assert_true(absi(counts[0] - counts[1]) <= 1 and counts[0] >= 10, "as fast on every phone: %s" % [counts])
+
+
+func test_a_burst_over_the_net_loses_no_shot_and_wins_no_speed() -> void:
+	var g := KvGun.of("bagula", null, 24, 0)
+	for burst in 4:                          # three at once, then nothing for a while
+		for i in 3:
+			g.owe()
+		for i in 12:
+			g.step(1.0 / 30.0)
+	assert_eq(g.fired, 12, "all of them")
+	var c := KvGun.of("bagula", null, 24, 0)
+	for i in 30:                             # somebody who sends thirty in a second
+		c.owe()
+		c.step(1.0 / 30.0)
+	assert_true(c.fired <= 12, "%d in a second" % c.fired)

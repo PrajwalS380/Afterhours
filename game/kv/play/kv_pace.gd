@@ -42,6 +42,13 @@ func speed(stick: float, wants_sprint: bool, stance: int, dt: float) -> float:
 	return v
 
 
+## Stairs and steep ground: nobody jogs up 0.6 as on the flat (D-1868), and legs that try fold up like a frog's.
+## `grade`: m up for each m of way, − is down.
+static func climbs(speed_: float, grade: float) -> float:
+	var steep := smoothstep(0.25, 0.58, absf(grade))
+	return lerpf(speed_, minf(speed_ * (0.68 if grade > 0.0 else 0.82), 3.1 if grade > 0.0 else 3.9), steep)
+
+
 ## How fast you leave the ground. Tired people hardly do.
 func jump() -> float:
 	var up := lerpf(0.62, 1.0, smoothstep(0.0, 0.35, breath)) * JUMP
@@ -49,6 +56,11 @@ func jump() -> float:
 	return up * (1.0 - 0.30 * clampf((load_kg - 12.0) / 13.0, 0.0, 1.0))
 
 
-## People need a moment to start, and less to stop.
-func accel(now: float, to: float) -> float:
-	return 5.5 if to > now + 0.05 else 8.5
+## People need a moment to start, and less to stop. Whoever changes sides in a fight pushes off hard (D-1868): the first two
+## steps are quick, the rest of the run comes as slowly as before. `turn`: 1 the same way … −1 the other way.
+func accel(now: float, to: float, turn := 1.0) -> float:
+	if to <= 0.05:
+		return 13.0
+	if turn < 0.7:
+		return lerpf(14.0, 22.0, clampf((0.7 - turn) / 1.2, 0.0, 1.0))
+	return lerpf(15.0, 5.5, smoothstep(1.8, 3.6, now)) if to > now + 0.05 else 8.5

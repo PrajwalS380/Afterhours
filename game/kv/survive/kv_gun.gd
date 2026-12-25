@@ -4,6 +4,8 @@ extends RefCounted
 ## can fire, how it kicks, and where both hands belong. Rounds go in one by one, and a shot in between is always possible.
 
 const QUEUE_S := 0.14                     ## s a finger that was a little early is remembered
+const OWED := 4                          ## shots at most that wait for their turn
+const RAMP_S := 0.12
 const RAISED_S := 2.2                     ## s it stays up after a shot
 
 signal shot
@@ -17,9 +19,16 @@ var spare := 0
 var aiming := false                       ## over the sights
 var up := 0.0                             ## 0 carried low … 1 before the chest, pointing
 var ads := 0.0                            ## 0 … 1 at the eye
-var kick := 0.0                           ## what's left of the last kick
+var kick := 0.0                           ## what's left of the last kick, as the hand shows it: up within two pictures, down like a wrist
+var _blow := 0.0                          ## the kick itself
+var _up_v := 0.0                          ## /s: nothing in this hand starts or stops at once (D-1865)
+var _ads_v := 0.0
+var _ads_to := 0.0                       ## the wish itself comes in over RAMP_S: soft at both ends, 0.2 s in all
 var hot := 0.0                            ## shots one after another: the circle gets wider
 var fired := 0
+var held := false                        ## the finger stays on it
+var _owed := 0
+var in_row := 0                          ## shots since it came down: an automatic one climbs in a way one can learn
 var loading := ""                         ## "", "open", "each", "shut"
 var _load_t := 0.0
 var _wait := 0.0
@@ -75,13 +84,34 @@ func pull() -> bool:
 	rounds -= 1
 	fired += 1
 	_bolted = false
-	_wait = float(numbers().every)
-	kick = 1.0
-	up = maxf(up, 0.7)                       # the shot doesn't wait for the arm
+	_wait = float(numbers().every) + minf(_wait, 0.0)      # what a picture came late the next shot comes earlier: the beat stays
+	in_row += 1
+	knocked()                                # the shot doesn't wait for the arm, the arm hurries after it
 	_turned += TAU / float(numbers().holds)
 	shot.emit()
-	hot = minf(hot + 1.0, 4.0)
+	hot = minf(hot + float(numbers().get("heat", 1.0)), 4.0)
 	return true
+
+
+## A shot that came over the net. Of a burst two often arrive together: none is lost, and none comes faster than the gun can.
+func owe() -> void:
+	if numbers().has("auto") and _wait > 0.0 and loading == "":
+		_owed = mini(_owed + 1, OWED)
+	else:
+		pull()
+
+
+## The hand feels a shot.
+func knocked() -> void:
+	_blow = 1.0
+
+
+## Toward `to` with a soft start and a soft end, and the same on a phone with 30 pictures a second as with 120. → [where, how fast]
+static func glide(x: float, v: float, to: float, quick: float, dt: float) -> Vector2:
+	var d := x - to
+	var k := (v + quick * d) * dt
+	var e := exp(-quick * dt)
+	return Vector2(to + (d + k) * e, (v - quick * k) * e)
 
 
 ## Up it goes, without a shot.
@@ -105,6 +135,15 @@ func stop() -> void:
 	_asked = 0.0
 
 
+## How this shot throws the picture: × kick and × aside. The first of an automatic gun is calm, then it climbs, leans to the
+## right, comes back to the left. Always the same way, with a little chance on top: whoever practises can hold it.
+func throws() -> Vector2:
+	if not numbers().has("auto"):
+		return Vector2(0.0, 1.0)
+	var i := float(in_row)
+	return Vector2(1.5 * sin(maxf(i - 3.0, 0.0) * 0.36), [0.7, 1.15, 1.35, 1.25][mini(in_row - 1, 3)] if in_row < 5 else lerpf(1.05, 0.55, clampf((i - 5.0) / 9.0, 0.0, 1.0)))
+
+
 ## Degrees around the middle. `speed` m/s, `cold` 0…1.
 func spread(speed: float, cold: float, stance := 0, air := false) -> float:
 	var k := numbers()
@@ -113,10 +152,19 @@ func spread(speed: float, cold: float, stance := 0, air := false) -> float:
 
 ## Time goes on. `slow`: cold hands need longer.
 func step(dt: float, slow := 1.0) -> void:
-	_wait = maxf(_wait - dt, 0.0)
+	_wait = maxf(_wait - dt, -dt if held else 0.0)
+	if held and numbers().has("auto") and _wait <= 0.0 and loading == "" and rounds > 0:
+		pull()
+	if _owed > 0 and _wait <= 0.0:
+		_owed = _owed - 1 if loading == "" and rounds > 0 else 0
+		if loading == "" and rounds > 0:
+			pull()
+	if not held and _wait <= 0.0:
+		in_row = 0
 	_up_s = maxf(_up_s - dt, 0.0)
 	hot = maxf(hot - dt * 1.7, 0.0)
-	kick *= exp(-9.0 * dt)
+	_blow *= exp(-9.0 * dt)
+	kick += (_blow * 1.25 - kick) * (1.0 - exp(-62.0 * dt))
 	if numbers().has("bolt") and not _bolted and _wait < 0.75 * float(numbers().every):
 		_bolted = true
 		did.emit("open")
@@ -126,8 +174,13 @@ func step(dt: float, slow := 1.0) -> void:
 		_to_shut = -10.0
 		did.emit("shut")
 	var raised := aiming or _up_s > 0.0
-	up = move_toward(up, 1.0 if raised and loading == "" else 0.0, dt / 0.13)
-	ads = move_toward(ads, 1.0 if aiming and loading == "" else 0.0, dt / 0.17)
+	var u := glide(up, _up_v, 1.0 if raised and loading == "" else 0.0, 85.0 if _blow > 0.35 else 32.0, dt)
+	up = clampf(u.x, 0.0, 1.0)
+	_up_v = u.y
+	_ads_to = move_toward(_ads_to, 1.0 if aiming and loading == "" else 0.0, dt / RAMP_S)
+	var a := glide(ads, _ads_v, _ads_to, float(numbers().get("quick", 50.0)), dt)
+	ads = clampf(a.x, 0.0, 1.0)
+	_ads_v = a.y
 	if loading != "":
 		_load_t += dt / slow
 		var k := numbers()
@@ -136,8 +189,9 @@ func step(dt: float, slow := 1.0) -> void:
 			_load_t = 0.0
 		elif loading == "each" and _load_t >= float(k.each):
 			_load_t = 0.0
-			rounds += 1
-			spare -= 1
+			var n := mini(int(k.holds) - rounds, spare) if k.has("magazine") else 1
+			rounds += n
+			spare -= n
 			_turned += TAU / float(k.holds)
 			did.emit("round")
 			if spare <= 0 or rounds >= int(k.holds):
@@ -159,10 +213,10 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	var k := numbers()
 	var front := Vector3(sin(facing), 0, cos(facing))
 	var right := front.cross(Vector3.UP)
-	var u := smoothstep(0.0, 1.0, up)
-	var a := smoothstep(0.0, 1.0, ads)
+	var u := up
+	var a := ads
 	# three places for the hand: low and ready, out before the shoulder, under the eye
-	_busy = move_toward(_busy, 1.0 if loading != "" else 0.0, 0.09)
+	_busy = move_toward(_busy, 1.0 if loading != "" else 0.0, 5.4 * look.get_process_delta_time())
 	var busy := maxf(smoothstep(0.0, 1.0, _busy), look.flat)
 	var low: Vector3 = (at + Vector3.UP * 1.10 + front * 0.30 + right * 0.10).lerp(eye - Vector3.UP * 0.25 + front * 0.31 + right * 0.02, busy)
 	var low_way := (front * 0.80 - Vector3.UP * lerpf(0.60, -0.25, busy) - right * lerpf(0.10, 0.55, busy)).normalized()

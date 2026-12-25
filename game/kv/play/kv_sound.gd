@@ -56,7 +56,7 @@ func _exit_tree() -> void:
 func _process(dt: float) -> void:
 	var inside := roof * lerpf(0.45, 1.0, walls)
 	_low.cutoff_hz = lerpf(_low.cutoff_hz, lerpf(9000.0, 900.0, inside), 1.0 - exp(-3.0 * dt))
-	var db := linear_to_db(maxf(rain * lerpf(0.55, 0.22, inside), 0.0001))
+	var db := linear_to_db(maxf(rain * lerpf(0.42, 0.16, inside), 0.0001))
 	_rain.volume_db = lerpf(_rain.volume_db, db, 1.0 - exp(-3.0 * dt))
 
 
