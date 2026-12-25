@@ -56,6 +56,30 @@ func test_a_player_takes_the_place_of_a_computer() -> void:
 	await _end(h)
 
 
+## In the port quarter a coat could be 160 m from where a player woke up (K-39).
+func test_a_coat_waits_for_each_player() -> void:
+	for level: int in [1, 7, 12]:
+		KvSurviveNight.level = level
+		var h := KvSurviveHost.new()
+		h.level = level
+		h.seed_ = 17
+		add_child(h)
+		var ids := {}
+		for i in 4:
+			var g := _in(h, "t%d" % i)
+			var mine := h.clothes.hang.filter(func(c: Dictionary) -> bool: return c.get("kept", "") == g.id)
+			assert_eq(mine.size(), 1, "level %d: one coat waits for player %d" % [level, i])
+			if mine.is_empty():
+				continue
+			ids[mine[0].id] = true
+			assert_true(mine[0].at.distance_to(g.at()) < KvSurviveHost.COAT_M, "and it's near")
+			assert_true(KvSurvivor.kept_from(mine[0], "p99", h.rules.t), "computers leave it alone")
+			assert_false(KvSurvivor.kept_from(mine[0], g.id, h.rules.t))
+			assert_false(KvSurvivor.kept_from(mine[0], "p99", h.rules.t + KvSurvivor.YOURS_S + 1.0), "but not for ever")
+		assert_eq(ids.size(), 4, "each has their own")
+		await _end(h)
+
+
 func test_nobody_takes_what_is_far_away() -> void:
 	var h := _host()
 	var g := _in(h, "a")
