@@ -1,0 +1,204 @@
+"""Cloudburst (K-51, chapter 67), the Living Kestrel: one monsoon wave that breaks from the shoulder to the mouth. Silver water winds
+round vessels of thick clear glass with a storm in them; clouds of teal enamel boil over the works.
+  python3 cloudburst.py --cell 1.2 --look out.png        clay, black shape and how much of the outline is new
+Hands stay where they are: right (s -0.034, y 0.014 down and back), left under the guard at s 0.225 with 24 mm round the bore."""
+import argparse
+import sys
+from math import cos, pi, sin
+
+import numpy as np
+
+from field import Clay, claw, scroll, side_view, water
+
+LO, HI = (-0.060, -0.215, -0.355), (0.060, 0.082, 0.530)
+BORE = 0.036
+LINE = 0.080                                                      # the line of sight: nothing comes near it
+
+
+def round_bore(turn0, turn1, s0, s1, r, wide, thick, n=9, y=BORE, squeeze=1.0):
+    """A ribbon that winds round the barrel. r, wide: numbers or functions of 0…1."""
+    f = lambda v, t: v(t) if callable(v) else v
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        a = np.radians(turn0 + (turn1 - turn0) * t)
+        q = f(r, t)
+        out.append((q * squeeze * sin(a), y + q * cos(a), s0 + (s1 - s0) * t, f(wide, t), f(thick, t)))
+    return out
+
+
+def from_bore(p):
+    v = np.array([p[0], p[1] - BORE, 0.0])
+    return v / (np.linalg.norm(v) + 1e-9)
+
+
+# the guard's vessel: how far its skin is from the bore, below and above, at s
+BELLY = np.array([(0.118, 0.020, 0.020), (0.140, 0.026, 0.022), (0.180, 0.0245, 0.0235), (0.225, 0.0235, 0.0235), (0.268, 0.027, 0.0245), (0.310, 0.040, 0.0255), (0.350, 0.048, 0.0250), (0.385, 0.040, 0.0215), (0.415, 0.022, 0.016), (0.432, 0.0125, 0.0125)])
+
+
+def belly(s):
+    return np.interp(s, BELLY[:, 0], BELLY[:, 1]), np.interp(s, BELLY[:, 0], BELLY[:, 2])
+
+
+def round_belly(turn0, turn1, s0, s1, out, wide, thick, n=12):
+    """As round_bore, but lying on the vessel."""
+    f = lambda v, t: v(t) if callable(v) else v
+    res = []
+    for i in range(n + 1):
+        t = i / n
+        s = s0 + (s1 - s0) * t
+        a = np.radians(turn0 + (turn1 - turn0) * t)
+        low, high = belly(s)
+        r = low if cos(a) < 0 else high
+        x = min(low, high, 0.0265) + f(out, t)
+        res.append((x * sin(a), BORE + (r + f(out, t)) * cos(a), s, f(wide, t), f(thick, t)))
+    return res
+
+
+def glass(cell):
+    g = Clay(LO, HI, cell)
+    p = []
+    for a in np.linspace(0.118, 0.432, 24):                         # the guard: a drop that hangs forward, heavy with rain
+        low, high = belly(a)
+        p.append((0, BORE + (high - low) / 2, a, (low + high) / 2, min(low, high, 0.0265)))
+    g.stroke(p, 0.004, up=(1, 0, 0), n=140)
+    g.stroke([(0, 0.022, -0.128, 0.010, 0.008), (0, 0.016, -0.160, 0.0165, 0.014), (0, 0.004, -0.196, 0.0250, 0.020), (0, -0.012, -0.230, 0.0275, 0.021), (0, -0.026, -0.258, 0.0190, 0.015), (0, -0.036, -0.276, 0.006, 0.006)], 0.003, up=(1, 0, 0))
+    # the magazine: a long drop, bent forward, as deep as the plain one
+    g.stroke([(0, -0.030, 0.084, 0.0215, 0.0118), (0, -0.075, 0.090, 0.0230, 0.0125), (0, -0.120, 0.104, 0.0225, 0.0125), (0, -0.160, 0.125, 0.0165, 0.0105), (0, -0.178, 0.137, 0.0070, 0.0065)], 0.003, up=(1, 0, 0))
+    return g
+
+
+# clouds over the works: s, y, radius, how far out, which way its line rolls in, where that begins
+HEADS = [(-0.096, 0.047, .0125, .0090, 1, 200), (-0.066, 0.0525, .0135, .0120, -1, 0), (-0.036, 0.0555, .0105, .0135, 1, 160), (-0.008, 0.053, .0145, .0140, -1, 20), (0.026, 0.0555, .0115, .0140, 1, 160), (0.056, 0.053, .0150, .0142, -1, 20), (0.092, 0.050, .0185, .0138, 1, 170), (0.128, 0.047, .0135, .0125, -1, 10),
+         (-0.080, 0.028, .0165, .0120, -1, 180), (-0.046, 0.032, .0195, .0135, 1, 0), (-0.006, 0.027, .0165, .0155, -1, 170), (0.030, 0.029, .0205, .0145, 1, 10), (0.066, 0.026, .0165, .0165, -1, 170), (0.120, 0.024, .0180, .0145, 1, 0), (0.096, 0.019, .0200, .0160, -1, 180),
+         (0.054, 0.006, .0125, .0145, 1, 200), (0.074, -0.004, .0190, .0148, -1, 180), (0.114, -0.002, .0215, .0140, 1, 340), (0.096, -0.021, .0165, .0150, -1, 200), (-0.054, 0.013, .0125, .0130, 1, 200), (-0.030, 0.017, .0095, .0145, -1, 340)]
+
+
+def enamel(cell, wire):
+    """Clouds over the works, heavier towards the magazine. Heads upon heads, flat enough for a hand beside them."""
+    e = Clay(LO, HI, cell)
+    e.stroke([(0, 0.034, -0.098, 0.016, 0.0125), (0, 0.033, -0.060, 0.0205, 0.0155), (0, 0.030, 0.000, 0.0225, 0.0165), (0, 0.030, 0.070, 0.0240, 0.0170), (0, 0.033, 0.120, 0.0205, 0.0165)], 0.006, up=(1, 0, 0))
+    for o in (-1, 1):                                               # one head over the other, from below up, like tiles on a roof
+        for k, (s, y, r, x, way, a) in enumerate(HEADS):
+            scroll(e, wire, (o * x, y, s), r, o, way, a, 1.35 + 0.35 * (r > .014), 0.0050 + r * 0.10)
+    # the grip: smooth where the palm lies, and the wave runs down its back
+    e.stroke([(0, 0.012, -0.036, 0.0165, 0.0135), (0, -0.020, -0.048, 0.0166, 0.0138), (0, -0.052, -0.060, 0.0172, 0.0143), (0, -0.080, -0.071, 0.0180, 0.0150)], 0.006, up=(1, 0, 0))
+    for o in (-1, 1):                                               # scales of water under the fingers
+        for i in range(8):
+            for k in range(3):
+                t = (i + 0.5 * (k % 2)) / 8.0
+                s = -0.040 - 0.030 * t + (k - 1) * 0.0098
+                y = 0.004 - 0.078 * t
+                e.ball((o * (0.0128 - 0.0012 * abs(k - 1)), y, s), (0.0030, 0.0062, 0.0058), 0.0008)
+    e.stroke([(-0.04, -0.004, 0.013, 0.019, 0.013), (0.04, -0.004, 0.013, 0.019, 0.013)], 0.002, cut=True)      # room for the finger
+    return e
+
+
+def silver(m):
+    rng = np.random.default_rng(11)
+    side = (1, 0, 0)
+    for o in (-1, 1):
+        out = (o, 0, 0)
+        d = -o                                                    # so that side 1 of a water is up on both sides
+        # ---- the great wave of the stock: up from the back of the works, over, and down into its own curl. Its face is the butt
+        great = [(o * .012, 0.043, -0.066, .006, .004), (o * .014, 0.044, -0.108, .0105, .0052), (o * .016, 0.044, -0.160, .0150, .0066), (o * .016, 0.043, -0.212, .0180, .0076), (o * .013, 0.037, -0.258, .0190, .0082), (o * .010, 0.022, -0.290, .0185, .0084),
+                 (o * .008, 0.002, -0.306, .0175, .0086), (o * .007, -0.028, -0.308, .0155, .0085), (o * .007, -0.056, -0.298, .0130, .0080), (o * .007, -0.076, -0.277, .0105, .0072), (o * .007, -0.081, -0.250, .0082, .0062), (o * .007, -0.070, -0.230, .0062, .0054), (o * .007, -0.054, -0.232, .0044, .0044), (o * .007, -0.050, -0.246, .0030, .0032)]
+        water(m, great, out, rng, 5, [(.25, d, .058, 240), (.37, d, .066, 255), (.49, d, .074, 262), (.60, d, .070, 255), (.70, d, .052, 245), (.40, -d, .040, 200)])
+        # the wave below, from the hand back into the curl
+        below = [(o * .010, 0.014, -0.058, .005, .004), (o * .015, 0.005, -0.094, .0095, .005), (o * .020, -0.010, -0.135, .0125, .0058), (o * .020, -0.031, -0.180, .0125, .0058), (o * .016, -0.048, -0.225, .0105, .0052), (o * .010, -0.054, -0.268, .0075, .005), (o * .007, -0.044, -0.302, .005, .005)]
+        water(m, below, out, rng, 4, [(.26, -d, .050, 230), (.44, -d, .062, 245), (.62, -d, .054, 245)])
+        # water that crosses the glass drop
+        water(m, [(o * .016, 0.044, -0.122, .007, .003), (o * .017, 0.030, -0.152, .0072, .0036), (o * .0215, 0.006, -0.190, .0066, .0036), (o * .0205, -0.020, -0.230, .0055, .003), (o * .012, -0.046, -0.272, .004, .003)], out, rng, 3, [(.40, d, .040, 250, .2)])
+    # ---- round the guard: waters that wind forward and break over the mouth. Smooth where the left hand lies
+    for k in range(4):
+        a0 = 45 + 90 * k
+        p = round_belly(a0, a0 + 150, 0.120, 0.418, 0.0004, lambda t: .0052 + .0055 * smoothstep(.45, .85, t), .0034)
+        low = lambda t: cos(np.radians(a0 + 150 * t)) < 0.35
+        water(m, p, from_bore, rng, 3, [(t, sd, long_, 240, .25) for t, sd, long_ in ((.66, -1, .042), (.80, 1, .050)) if low(t)])
+    # rings where the vessel begins and ends
+    m.stroke(round_belly(0, 360, 0.1210, 0.1215, 0.0005, .0048, .0034, 24), 0.002, up=from_bore)
+    m.stroke(round_belly(0, 360, 0.1290, 0.1295, 0.0005, .0022, .0030, 24), 0.001, up=from_bore)
+    # the breaking crest: it opens round the mouth like a hand, long fingers below, short ones above so that nothing meets the sights
+    for a, size, long_ in ((180, 1.30, .118), (140, 1.05, .100), (220, 1.05, .100), (100, .80, .082), (260, .80, .082), (62, .58, .062), (298, .58, .062)):
+        c, s_ = cos(np.radians(a)), sin(np.radians(a))
+        rs = [(.0165, .392), (.0225, .412), (.0225 + .0095 * size, .436), (.0225 + .0135 * size, .392 + long_ * .72), (.0225 + .0085 * size, .392 + long_ * .98), (.0165, .392 + long_ * 1.10), (.0120, .392 + long_ * 1.02), (.0125, .392 + long_ * .90)]
+        w = [.0070, .0090, .0098, .0085, .0060, .0040, .0024, .0010]
+        water(m, [(r * s_ * .84, BORE + r * c, s, q * (0.65 + 0.4 * size), q * .55) for (r, s), q in zip(rs, w)], from_bore, rng, 3, [(.42, sd, .046 * size, 235, .22) for sd in (-1, 1)] if size > .7 else [])
+    # the breaker: a wave that rises out of the vessel's belly, hangs over and rolls in below the mouth
+    for o in (-1, 1):
+        out, d = (o, 0, 0), -o
+        roll = [(o * .020, 0.026, 0.236, .003, .002), (o * .0215, 0.012, 0.262, .0062, .0032), (o * .021, -0.006, 0.296, .0095, .0045), (o * .018, -0.021, 0.334, .0130, .0065), (o * .012, -0.026, 0.378, .0150, .0080), (o * .009, -0.022, 0.420, .0150, .0085), (o * .008, -0.027, 0.456, .0130, .0080), (o * .008, -0.048, 0.474, .0105, .0072), (o * .008, -0.071, 0.464, .0082, .0062), (o * .008, -0.080, 0.440, .0062, .0054), (o * .008, -0.071, 0.420, .0046, .0044), (o * .008, -0.057, 0.426, .0032, .0034)]
+        water(m, roll, out, rng, 5, [(.46, d, .050, 250), (.60, d, .058, 262), (.72, d, .044, 250), (.34, -d, .046, 235), (.50, -d, .040, 230)])
+    # ---- over the works: waters that part at the back and meet before the guard, curls lying in the clouds
+    for o in (-1, 1):
+        x, out, d = o * .0195, (o, 0, 0), -o
+        water(m, [(o * .013, 0.042, -0.092, .005, .003), (o * .0205, 0.043, -0.066, .0058, .0034), (o * .0225, 0.026, -0.036, .0062, .0036), (o * .0215, 0.0125, -0.006, .0060, .0036), (o * .0215, 0.013, 0.026, .0058, .0036), (o * .0240, 0.030, 0.052, .0060, .0036), (o * .0230, 0.043, 0.082, .0060, .0036), (o * .0200, 0.036, 0.124, .0055, .003)], out, rng, 3,
+              [(.30, d, .036, 260, .2), (.56, d, .034, 250, .2), (.78, -d, .040, 260, .2)])
+        water(m, [(o * .012, 0.018, 0.134, .005, .003), (o * .0165, -0.004, 0.130, .0066, .0036), (o * .0165, -0.027, 0.114, .0072, .0038), (o * .0140, -0.036, 0.088, .0066, .0034), (o * .0135, -0.031, 0.060, .0052, .003), (o * .014, -0.014, 0.046, .003, .003)], out, rng, 3,
+              [(.26, d, .042, 240), (.50, d, .034, 235)])      # the mouth of the magazine
+        water(m, [(o * .011, 0.014, -0.064, .005, .003), (o * .0150, -0.010, -0.0665, .0060, .0032), (o * .0145, -0.036, -0.068, .0056, .0032), (o * .0130, -0.058, -0.072, .0050, .003), (o * .010, -0.080, -0.082, .0036, .003)], out, rng, 3)      # down the back of the grip
+    m.stroke([(0, 0.004, -0.026, .0028, .0052), (0, -0.018, -0.020, .0026, .0052), (0, -0.0275, 0.004, .0026, .0052), (0, -0.0275, 0.028, .0026, .0052), (0, -0.020, 0.046, .0028, .0052), (0, -0.010, 0.054, .0030, .005)], 0.002, up=side)
+    # the magazine: water runs down it and closes round its end
+    for o in (-1, 1):
+        out, d = (o, 0, 0), -o
+        water(m, [(o * .0125, -0.034, 0.106, .0056, .003), (o * .0130, -0.070, 0.102, .0060, .003), (o * .0130, -0.108, 0.100, .0060, .003), (o * .0120, -0.144, 0.112, .0056, .003), (o * .008, -0.174, 0.134, .0046, .003), (0, -0.198, 0.154, .0016, .0016)], out, rng, 3, [(.66, -d, .044, 245)])
+        water(m, [(o * .0125, -0.034, 0.066, .0050, .003), (o * .0132, -0.076, 0.078, .0056, .003), (o * .0132, -0.116, 0.108, .0056, .003), (o * .0114, -0.150, 0.134, .0050, .003), (o * .006, -0.178, 0.146, .003, .003)], out, rng, 3, [(.52, d, .040, 245)])
+    return m
+
+
+def smoothstep(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def clear(clays, cell):
+    """What must stay free: the line of sight, the way of the light through the rear sight, the left hand's palm, where cases fly."""
+    for c in clays:
+        c.stroke([(0, LINE + .010, -0.360, .013, .0135), (0, LINE + .010, 0.53, .013, .0135)], 0.001, cut=True)
+        c.stroke([(0.030, 0.0405, 0.048, .0085, .012), (0.030, 0.0405, 0.104, .0085, .012)], 0.001, cut=True, up=(1, 0, 0))
+
+
+COLOURS = [(110, 170, 185), (22, 122, 130), (200, 204, 210)]
+
+
+def make(cell):
+    m = Clay(LO, HI, cell)
+    clays = [glass(cell), enamel(cell, m), silver(m)]
+    clear(clays, cell)
+    return clays
+
+
+def outline(raw, cell, size):
+    """The black shape of the plain gun, from what make.py wrote: raw is .../kestrel_near."""
+    from PIL import Image, ImageDraw
+    v = np.fromfile(raw + ".corners", np.float32).reshape(-1, 22)[:, :3]
+    t = np.fromfile(raw + ".triangles", np.int32).reshape(-1, 3)
+    img = Image.new("1", size[::-1])
+    d = ImageDraw.Draw(img)
+    x, y = (HI[2] + v[:, 2]) / cell, (HI[1] - v[:, 1]) / cell       # the maker's -z is our s
+    for q in t:
+        d.polygon([(x[k], y[k]) for k in q], fill=1)
+    return np.array(img)
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("--cell", type=float, default=1.2)
+    a.add_argument("--look", default="")
+    a.add_argument("--plain", default="", help="black shape of the plain gun: npy, same frame, 1 mm")
+    a = a.parse_args()
+    clays = make(a.cell / 1000)
+    from PIL import Image
+    img, black = side_view(clays, COLOURS)
+    right, _ = side_view(clays, COLOURS, flip=True)
+    shape = np.stack([np.where(black, 235, 26)] * 3, -1).astype(np.uint8)
+    if a.plain:
+        old = outline(a.plain, a.cell / 1000, black.shape)
+        shape[old & ~black] = (170, 60, 50)
+        new = ((black & ~old).sum() + (old & ~black).sum()) / black.sum()
+        print("outline: %.0f%% of it is new or cut away (wanted: 45)" % (100 * new))
+    Image.fromarray(np.vstack([img, right, shape])).save(a.look)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
