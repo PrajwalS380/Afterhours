@@ -190,7 +190,7 @@ func put(at_: Vector3, yaw: float) -> void:
 	_high = INF
 	for n: String in _home:
 		var p := _floor(_there() * (_home[n] as Vector3))
-		_feet[n] = {"at": p, "from": p, "to": p, "yaw": yaw, "down": 1.0, "swing": -1.0, "from_yaw": yaw, "off": false}
+		_feet[n] = {"at": p, "from": p, "to": p, "yaw": yaw, "down": 1.0, "swing": -1.0, "from_yaw": yaw, "off": false, "own": -1.0}
 	go(0.0, at_, yaw)
 
 
@@ -207,8 +207,9 @@ static func stride(v: float) -> float:
 	return lerpf(0.52, 0.98, smoothstep(0.15, 1.3, v)) + 0.27 * maxf(v - 1.3, 0.0)
 
 
+## Slowly it has moments on all four, or it could never stop.
 static func stands(v: float) -> float:
-	return lerpf(lerpf(0.72, 0.60, smoothstep(0.3, 1.2, v)), lerpf(0.46, 0.24, smoothstep(4.0, 9.0, v)), smoothstep(1.2, 2.0, v))
+	return lerpf(lerpf(0.80, 0.62, smoothstep(0.3, 1.2, v)), lerpf(0.40, 0.19, smoothstep(4.0, 9.0, v)), smoothstep(1.2, 2.0, v))
 
 
 func _stride() -> float:
@@ -288,12 +289,12 @@ func go(dt: float, at_: Vector3, yaw: float) -> void:
 		var f: Dictionary = _feet[n]
 		if _fly > 0.0 or still and n.begins_with("heel"):
 			var p := _floor(_there() * (_home[n] as Vector3))
-			f.merge({"at": p, "from": p, "to": p, "yaw": yaw, "down": 0.4, "swing": -1.0, "from_yaw": yaw, "off": true}, true)
+			f.merge({"at": p, "from": p, "to": p, "yaw": yaw, "down": 0.4, "swing": -1.0, "from_yaw": yaw, "off": true, "own": -1.0}, true)
 			continue
 		if f.off:
 			f.off = false
 			steps.emit(f.at, n.begins_with("wrist"))
-		_step(n, share)
+		_step(n, share, dt)
 	_stand(dt, at_.y)
 	_pose(dt)
 	_how_far()
@@ -311,10 +312,21 @@ func _astray() -> bool:
 	return false
 
 
-func _step(n: String, share: float) -> void:
+func _step(n: String, share: float, dt: float) -> void:
 	var f: Dictionary = _feet[n]
 	var p := fposmod(round_ - _phase(n), 1.0)
 	var lasts := _stride() / maxf(speed, 0.40)
+	var left_behind: float = (_there().affine_inverse() * (f.at as Vector3)).z - (_home[n] as Vector3).z
+	if p < share and (f.own >= 0.0 or f.swing < 0.0 and absf(left_behind) > _stride() * share * 0.5 + 0.07):
+		# it goes faster or slower than this paw thought: a quick step in between
+		f.own = maxf(f.own, 0.0) + dt / 0.13
+		p = share + (1.0 - share) * minf(f.own, 0.999)
+		if f.own >= 1.0:
+			f.own = -1.0
+			p = fposmod(round_ - _phase(n), 1.0)
+		lasts = 0.13 / (1.0 - share) if f.own >= 0.0 else lasts
+	else:
+		f.own = -1.0
 	if p < share:
 		if f.swing >= 0.0:
 			f.at = f.to
@@ -354,7 +366,7 @@ func _stand(dt: float, y: float) -> void:
 	_high = want if _high == INF else lerpf(_high, want, k)
 	var tilt := Vector2(atan2(a - b, _home.heelR.z - _home.wristR.z), atan2(r, 0.3)).clampf(-0.75, 0.75)
 	_tilt = _tilt.lerp(tilt if not flies() else Vector2.ZERO, k if not flies() else 1.0 - exp(-dt * 8.0))
-	_sink = lerpf(_sink, clampf(_short * 0.9, 0.0, 0.07), 1.0 - exp(-dt * 11.0))
+	_sink = lerpf(_sink, clampf(_short * 1.1, 0.0, 0.10), 1.0 - exp(-dt * 11.0))
 	position.y = _high - (_sink if not flies() else 0.0)
 	_short = 0.0
 
@@ -421,14 +433,14 @@ func _pose(dt: float) -> void:
 	_place("loin", at.loin, _turn.loin)
 	_place("back", at.back, _turn.back, 1.0 + 0.012 * breath * (1.0 + _run))
 	_place("chest", chest, turn_c, 1.0 + 0.010 * breath * (1.0 + _run))
-	_neck(at, w, t, low, fly, sit, lie, snap, bow)
+	_neck(at, w, t, low, fly, sit, lie, snap, bow, lands)
 	_tail(at, dt, low, fly, sit, lie)
 	for s: String in LEGS:
 		_front(s, chest, v, low, fly, lands, lie, sit)
 		_hind(s, hips, v, fly, lands, maxf(sit, lie))
 
 
-func _neck(at: Dictionary, w: float, t: float, low: float, fly: float, sit: float, lie: float, snap: float, bow: float) -> void:
+func _neck(at: Dictionary, w: float, t: float, low: float, fly: float, sit: float, lie: float, snap: float, bow: float, lands: float) -> void:
 	var r := _rest
 	var cat := kind == "leopard"
 	var idle := 1.0 - minf(w + t + _run, 1.0)
@@ -440,7 +452,7 @@ func _neck(at: Dictionary, w: float, t: float, low: float, fly: float, sit: floa
 	var look := _gaze + Vector2(_flinch.x * 1.2, _flinch.y * 0.6)
 	var nod: float = (0.050 * w * _wave(_phase("wristR") + stands(speed) * 0.5 + 0.10, 2.0) + 0.012 * t * _wave(0.1, 2.0)) * _k.nod + 0.10 * bow
 	# how high it carries its neck: up when it stands and listens, level at a trot, stretched when it runs, low when it stalks or snarls
-	var drop := 0.24 * w + 0.50 * t + 0.68 * _run + 0.85 * low + 0.55 * _angry * (1.0 - fly) + 0.55 * _fear + 0.35 * fly + 0.60 * snap - 0.10 * sit
+	var drop := 0.24 * w + 0.50 * t + 0.68 * _run + 0.85 * low + 0.55 * _angry * (1.0 - fly) + 0.55 * _fear + 0.35 * fly + 0.12 * snap - 0.10 * sit - 0.55 * lands
 	if cat:
 		drop = drop * 0.75 + 0.05
 	var b := KvBear._mix(_turn.root, Basis.IDENTITY, 0.6)
@@ -548,7 +560,15 @@ func _front(s: String, chest: Vector3, v: float, low: float, fly: float, lands: 
 	var shoulder: Vector3 = top + _place_from("blade" + s, "arm" + s)
 	var la: float = (r["fore" + s] - r["arm" + s]).length()
 	var lb: float = (r["wrist" + s] - r["fore" + s]).length()
-	var give := _pull(shoulder, wrist, la + lb, 0.07 + 0.04 * _run, fly < 0.05 and lie < 0.05)
+	for i in 8:                                               # out of reach: it goes up on its toes
+		if shoulder.distance_to(wrist) < (la + lb) * 0.985 + 0.05 or bend < -1.4 or fly + lie > 0.05:
+			break
+		bend -= 0.10
+		turn = Basis(Vector3.UP, f.yaw - rotation.y - 0.06 * own) * Basis(Vector3.RIGHT, bend)
+		wrist = ball + turn * (r["wrist" + s] - r["claws" + s])
+	if f.swing >= 0.0 and fly + lie < 0.05:                   # in the air it never reaches further than it can
+		wrist -= _pull(shoulder, wrist, la + lb, 1.0, false) * 0.9
+	var give := _pull(shoulder, wrist, la + lb, 0.07 + 0.05 * _run, fly < 0.05 and lie < 0.05)
 	shoulder += give
 	top += give
 	var elbow := KvBear._joint(shoulder, wrist, la, lb, Vector3((0.05 + 0.30 * maxf(low, lie)) * own, 0.0, 1.0))
@@ -589,6 +609,8 @@ func _hind(s: String, hips: Vector3, v: float, fly: float, lands: float, rests: 
 		bend -= 0.10
 		turn = flat * Basis(Vector3.RIGHT, bend)
 		heel = ball + turn * foot
+	if f.swing >= 0.0 and fly + rests < 0.05:
+		heel -= _pull(hip, heel, la + lb, 1.0, false) * 0.9
 	hip += _pull(hip, heel, la + lb, 0.035 + 0.05 * _run, fly < 0.05 and rests < 0.05)
 	var knee := KvBear._joint(hip, heel, la, lb, Vector3((0.12 + 0.35 * rests) * own, 0.1 + 0.8 * rests, -1.0))
 	_place("thigh" + s, hip, KvBear._aim(r["shin" + s] - r["thigh" + s], knee - hip))

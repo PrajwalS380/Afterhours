@@ -103,9 +103,11 @@ func test_no_leg_is_torn() -> void:
 		var at := Vector3.ZERO
 		var yaw := 0.0
 		var worst := 0.0
+		var v := 0.0
 		for i in 700:
 			yaw += 0.5 * sin(i * 0.01) * DT
-			at += Basis(Vector3.UP, yaw) * Vector3(0, 0, -[1.0, 0.3, 2.8, 8.0][i / 175]) * DT
+			v = move_toward(v, [1.0, 0.3, 2.8, 8.0][i / 175], 10.0 * DT)            # as hard as an animal can start
+			at += Basis(Vector3.UP, yaw) * Vector3(0, 0, -v) * DT
 			b.go(DT, at, yaw)
 			worst = maxf(worst, _torn(b))
 		assert_true(worst < 0.12, "%s: no bone is stretched by more than an eighth (%.3f)" % [kind, worst])
@@ -134,7 +136,8 @@ func test_what_they_can_do() -> void:
 			for i in 160:
 				if what in ["sit", "lie", "flee"] and i == 90:
 					b.act("none")
-				b.go(DT, Vector3.ZERO, 0.0)
+				var on := Vector3(0, 0, -2.5)
+				b.go(DT, KvBeast.flight(Vector3.ZERO, on, b.did + DT if b.doing == "leap" else 9.0) if what == "leap" else Vector3.ZERO, 0.0)
 				worst = maxf(worst, _torn(b))
 				for n: String in ["head", "jaw", "neck", "chest", "back", "hips", "tail3", "foreR", "shinL", "heelR"]:
 					low = minf(low, _bone(b, n).y)
