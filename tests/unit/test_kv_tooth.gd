@@ -311,3 +311,65 @@ func test_the_crack_and_the_pins_are_closed() -> void:
 			assert_true(not _hit(Vector3(0.2, y, z), Vector3(2.2, y, z)).is_empty(), "beside the pins at y %.1f z %.1f" % [y, z])
 	w.root.queue_free()
 	await get_tree().physics_frame
+
+
+## contracts/mountain.md: from each way one sees another one for half of the time, and nowhere one stands and is hit by nobody:
+## from every step somebody on the rock or on the quay, 6 to 70 m away, has a free line to one's head or chest.
+func test_people_on_the_ways_see_each_other() -> void:
+	var w := _world()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var steps := {}
+	var low := {}                                # where one lies: eyes and back are lower there
+	for n: String in KvTooth.plan().ways:
+		steps[n] = []
+		for p: Dictionary in KvTooth.plan().ways[n]:
+			if p.kind in ["walk", "inside", "crawl", "jump", "climb"]:
+				if p.kind == "climb":             # they hang on the wall for seconds: that's part of the way
+					var foot: Vector3 = steps[n][-1]
+					for y in range(2, int(p.y - foot.y), 2):
+						steps[n].append(foot + Vector3.UP * y)
+				steps[n].append(_v(p))
+				if p.kind == "crawl":
+					low[_v(p)] = true
+	var quay: Array[Vector3] = []
+	var on := KvTooth.wreck_at(0.0)
+	for q: Vector3 in [Vector3(0, 0.7, 9), Vector3(0, 0.7, 14), Vector3(0, 0.7, -16), Vector3(0, 3.1, 9), Vector3(0, 3.1, 14), Vector3(0, 3.1, -11), Vector3(0, 5.5, 14), Vector3(0, 5.5, -16)]:
+		quay.append(on * q)                      # and whoever goes to the ends of its decks
+	for i in 13:
+		quay.append(Vector3(26.0, 0, -36.0 + i * 6.0))
+		quay.append(Vector3(38.0, 0, -36.0 + i * 6.0))
+	var sees := func(a: Vector3, b: Vector3, near: float) -> bool:
+		if a.distance_to(b) < near or a.distance_to(b) > 70.0:
+			return false
+		for h: float in ([0.55, 0.3] if low.has(b) else [1.6, 1.1]):
+			if _hit(a + Vector3.UP * (0.5 if low.has(a) else 1.55), b + Vector3.UP * h).is_empty():
+				return true
+		return false
+	var hidden: Array[String] = []
+	for n: String in steps:
+		var many := 0
+		for p: Vector3 in steps[n]:
+			var other := false
+			var any := false
+			for m: String in steps:
+				for q: Vector3 in steps[m]:
+					if m != n and not other and p.distance_to(q) > 2.0 and sees.call(p, q, 2.0):
+						other = true
+					if not any and sees.call(q, p, 6.0):
+						any = true
+			for q in quay:
+				any = any or sees.call(q, p, 6.0)
+			many += int(other)
+			if OS.has_environment("TRACE") and not other:
+				var o := KvTooth.wreck_at(0.0).affine_inverse() * p
+				print("  %s blind at (%.1f %.1f %.1f), on board (%.1f %.1f %.1f)" % [n, p.x, p.y, p.z, o.x, o.y, o.z])
+			if not any:
+				hidden.append("%s (%.1f %.1f %.1f)" % [n, p.x, p.y, p.z])
+		print("  %s sees another way from %d of %d steps" % [n, many, steps[n].size()])
+		assert_true(many * 2 >= steps[n].size(), "%s: %d of %d" % [n, many, steps[n].size()])
+	for h in hidden:
+		print("  hidden: ", h)
+	assert_eq(hidden.size(), 0, "places nobody can hit")
+	w.root.queue_free()
+	await get_tree().physics_frame
