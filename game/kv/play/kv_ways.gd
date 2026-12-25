@@ -11,7 +11,15 @@ const UP := 1.2
 const FALL := 3.0
 const EDGE := 0.45                       ## m, a deeper step than this is an edge
 const KEEP := 1.0                        ## m, walking stops at an edge deeper than this
-const CLIMB := {"ladder": 1.1, "pipe": 0.75}       ## m/s
+const CLIMB := {"ladder": 1.1, "pipe": 0.75, "pins": 0.85, "edge": 0.75}       ## m/s
+const FAR := 3.4                         ## m: a run carries your hands this far, not your feet (chapter 64)
+const FAST := 4.2                        ## m/s it takes
+const HANG := 1.25                       ## m from the feet to the edge the hands hold
+const LEAP_BREATH := 0.15
+const REACH := 1.6                       ## m from the body to an edge that a falling hand still gets
+const CATCH_BREATH := 0.30               ## whoever has less slips off
+const HANG_S := 5.0                      ## s a rested person can hang by the hands
+const PIN_BREATH := 0.055                ## each second of climbing on pins: 18 m are more than one breath
 const G := 9.81
 const LOW := 1.2                         ## m, a body with its knees drawn up in the air
 
@@ -95,7 +103,68 @@ func leap(b: PlayerBody, way: Vector3) -> Dictionary:
 					r.at = feet + way * minf(edge, 1.0) + Vector3(0, 1.0, 0)
 					return r
 		d += 0.1
+	if b.pace and b.is_sprinting and b.horizontal_speed() > FAST and b.pace.breath > LEAP_BREATH:
+		return _reach_for(b, space, way, edge, last)
 	return {}
+
+
+## Too wide for the feet, but the hands get the other edge. {} = not even they.
+func _reach_for(b: PlayerBody, space: PhysicsDirectSpaceState3D, way: Vector3, edge: float, last: float) -> Dictionary:
+	var feet := b.global_position
+	var d := edge + WIDE - 0.4
+	while d <= edge + FAR:
+		var y := _floor(b, space, feet + way * d, last + 0.6, 2.2)
+		if y != -INF:
+			var hold := _edge(b, space, feet + way * (d - 0.8), way, y)
+			if not hold.is_empty():
+				var hang: Vector3 = hold[1] + hold[2] * (b.radius() + 0.12) + Vector3(0, -HANG, 0)
+				var r := _arc(b, feet, hang, d - edge)
+				if not r.is_empty():
+					r.exit = Vector3.ZERO
+					r.ladder = hold
+					r.breath = LEAP_BREATH
+					r.at = feet + way * minf(edge, 1.0) + Vector3(0, 1.0, 0)
+					return r
+		d += 0.1
+	return {}
+
+
+## An edge as something to hold, [bottom, top, out, "edge"]: from `from` along `way` a wall, and `y` is the ground on it.
+func _edge(b: PlayerBody, space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, y: float) -> Array:
+	var hit := b._ray(space, Vector3(from.x, y - 0.25, from.z), way * (REACH + 0.3))
+	if hit.is_empty() or absf((hit.normal as Vector3).y) > 0.5:
+		return []
+	var out := ((hit.normal as Vector3) * Vector3(1, 0, 1)).normalized()
+	if out.dot(-way) < 0.5:
+		return []
+	return [Vector3(hit.position.x, y - HANG - 0.45, hit.position.z), Vector3(hit.position.x, y, hit.position.z), out, "edge"]
+
+
+## Somebody falls past an edge: a hand still gets it. Before them, or where they came from. [] = nothing there, or no strength.
+func catch_edge(b: PlayerBody) -> Array:
+	if b.pace == null or b.pace.breath < CATCH_BREATH:
+		return []
+	var space := b.get_world_3d().direct_space_state
+	var feet := b.global_position
+	if not b._ray(space, feet + Vector3(0, 0.2, 0), Vector3(0, -1.6, 0)).is_empty():
+		return []                              # the ground is near: they land
+	var fwd := -b.global_transform.basis.z * Vector3(1, 0, 1)
+	var back := Vector3(-b.velocity.x, 0, -b.velocity.z)
+	for d: Vector3 in [fwd, back, -fwd]:
+		if d.length() < 0.3:
+			continue
+		var way := d.normalized()
+		var wall := b._ray(space, feet + Vector3(0, HANG - 0.35, 0), way * REACH)
+		if wall.is_empty() or absf((wall.normal as Vector3).y) > 0.5:
+			continue
+		var on := (wall.position as Vector3) + way * 0.12
+		var y := _floor(b, space, on, feet.y + HANG + 0.75, 1.0)
+		if y == -INF or not b._ray(space, Vector3(feet.x, y + 0.2, feet.z), way * (REACH + 0.25)).is_empty():
+			continue
+		var hold := _edge(b, space, feet, way, y)
+		if not hold.is_empty() and b._capsule_fits(Vector3(on.x, y + 0.03, on.z) + way * (b.radius() + 0.1), LOW):
+			return hold
+	return []
 
 
 ## The flight itself, as a thrown body goes. {} when something stands in the way.

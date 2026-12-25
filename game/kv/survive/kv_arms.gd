@@ -199,6 +199,7 @@ func wall_near(from: Vector3, turn: float, away := 0.6) -> Transform3D:
 func put(kind: String, where: Transform3D) -> Dictionary:
 	var n := make(kind)
 	n.transform = where
+	KvShelters.only_near(n, 45.0)
 	add_child(n)
 	var d := {"id": "arm/%d" % lies.size(), "kind": kind, "at": where * Vector3(0, LONG[kind] * 0.55, 0), "node": n, "free": true, "for": "", "rounds": 0, "spare": 0}
 	if KvGuns.is_gun(kind):
