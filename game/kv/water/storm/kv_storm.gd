@@ -216,12 +216,12 @@ func _blows(eye: Vector3) -> Array:
 	return [Vector3(way.x, 0, way.y), hard]
 
 
-## Waves break at the lane's steps, or along the quay as near to you as the ship lets them.
-func _place_wave(eye: Vector3) -> void:
+## Waves break at the lane's steps, or along the quay: 7 to 15 m before you if you look along it, as near as the ship lets them.
+func _place_wave(eye: Vector3, ahead := 0.0) -> void:
 	_wave_at = Vector3(-1.4, 0.0, 3.2)
 	if not _plan.quarter or eye.z < 15.0:
 		return
-	var z := clampf(eye.z + 9.0 * sin(_turn * 2.4), 22.0, 224.0)
+	var z := clampf(eye.z + ahead * 11.0 + lerpf(9.0, 4.0, absf(ahead)) * sin(_turn * 2.4), 22.0, 224.0)
 	if _plan.ship != "none" and z > 100.0 and z < 204.0:
 		z = 100.0 if eye.z < 152.0 else 204.0
 	_wave_at = Vector3(EDGE + 0.2, z, 5.0)
@@ -255,7 +255,7 @@ func step(dt: float) -> void:
 	var comes := turn != _turn
 	if comes:
 		_turn = turn
-		_place_wave(eye)
+		_place_wave(eye, -cam.global_basis.z.z if cam else 0.0)
 	_mats[0].set_shader_parameter("wave_from", _wave_at)
 	_mats[0].set_shader_parameter("wave_turn", float(floori(clock / WAVE_S) % 512))
 	_mats[0].set_shader_parameter("wave_age", fmod(clock, WAVE_S) if _has_sea() else 9.0)

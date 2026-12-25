@@ -68,11 +68,13 @@ void fragment() {
 	float a;
 	if (how.x < 0.5) {
 		// long slanting threads, torn into rags: dense at the foot
-		float slant = where_.x * 1.15 + where_.y * 0.30 + how.y * 7.0;
-		float threads = texture(grain_tex, vec2(slant * 1.9, where_.y * 0.23 + storm_clock * 1.35 + how.y * 3.0)).b;
+		float slant = where_.x * 1.15 + where_.y * 0.62 + how.y * 7.0;
+		float threads = texture(grain_tex, vec2(slant * 1.9, where_.y * 0.42 + storm_clock * 1.35 + how.y * 3.0)).b;
 		float rags = texture(grain_tex, vec2(slant * 0.31, where_.y * 0.21 + storm_clock * 0.52 + how.y)).b;
 		float torn_ = texture(grain_tex, vec2(where_.x * 0.55 + how.y * 3.0, where_.y * 0.33 + storm_clock * 0.21)).b;      // holes in it, so it never looks like a curtain
 		a = smoothstep(0.40, 0.95, threads * 0.55 + rags * 0.62) * smoothstep(0.32, 0.66, rags * 0.5 + torn_ * 0.55);
+		float rag_end = texture(grain_tex, vec2(where_.x * 1.3 + how.y * 5.0, storm_clock * 0.45 + how.y)).b;                       // it ends in rags too, not in a line on the ground
+		a *= smoothstep(0.0, 0.05 + 0.26 * smoothstep(0.35, 0.65, rag_end), where_.y);
 		a *= smoothstep(1.0, 0.35, where_.y) * (0.45 + 0.9 * smoothstep(0.45, 0.0, where_.y)) * smoothstep(0.0, 0.18, where_.x) * smoothstep(1.0, 0.82, where_.x);
 	} else if (how.x < 1.5) {
 		float puff = texture(grain_tex, vec2(where_.x * 0.8 + how.y * 5.0, where_.y * 0.25 - storm_clock * 0.30)).b * 0.6 + texture(grain_tex, vec2(where_.x * 2.3 - how.y, where_.y * 0.6 - storm_clock * 0.7)).b * 0.5;

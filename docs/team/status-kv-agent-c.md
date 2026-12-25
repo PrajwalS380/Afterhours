@@ -35,6 +35,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-38 Box yard, ferry hall, fish hall | in review. **Open: the time on a phone** | `renders/K-38.webp`: yard, fish hall, ferry hall, warehouses, before (left) and after, Middle and Low. A film of 37 seconds went to the owner: a scripted player, nobody else there, the player can't die, two jumps from place to place. The net shed isn't in it | The closed net sheds are plain from nearby, and the ferry hall's glass is flat when you stand right before it |
 | K-39 The ship | in review. **Open: the time on a phone** | `renders/K-39.webp`: the bow out of the fog and the hit (level 7), then torn side, deck and hold (level 18), before (left) and after on Middle, last row on Low. A film of about 80 seconds went to the owner: the arrival from three places (level 7), then over the ladder, the deck and down into the hold (level 18). A scripted player, nobody else there, the player can't die, four runs put together |
 | K-40 The rock that rises | in review. **Open: the time on a phone** | `renders/K-40.webp`: from the quay and from the ledge, before (left) and after on Middle; last row: the top on Middle, the ledge on Low. A film of 130 seconds went to the owner: from the quay at 0 s to the top. A scripted player, nobody else there, the player can't die | The boats and the mud are pale shapes in the fog. In one corner by the slab the stone is stretched when you stand a metre from it |
+| K-41 The storm in the quarter | in review. **Open: the time on a phone** | `renders/K-41.webp`: quay, Rope Street, alley and box yard, before (left) and after. A film from real play went to the owner | The harbour itself stays flat and black; only its waves at the edge show how rough it is. Holes shot into washing show in the first lane only |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
 | K-35 Crates washed in by the sea | in review. **Open: the time on a phone** | `renders/K-35.webp`: the three sizes, dry in a house and wet from the sea, shut and open, and one on its way in, Low and Middle. A film of 30 s went to the owner: it begins 6 s before a crate lands, one of the others stands near enough to hear it, and the player can't die; the button, the lid, the noise and who comes for it are the game's | The others bend over a crate, but only you put a hand into it. And a crate that lands under your feet pushes you aside without a stumble |
 | K-36 Lamps that are shot out | in review. **Open: the time on a phone** | `renders/K-36.webp`: the city lamp over the court and the sign of the clinic, before, in the moment and after, and the glass on the ground; Middle, then Low. A film of 34 s went to the owner: the first shot goes to a lamp we chose, nobody else is there and the player can't die; the other shots are the real gun, and some miss. It was recorded before the glass on the ground got its glint | Lamps inside houses, the lanterns of the shelters and the lamps of the last shelter don't break. The tubes of N3 and N4 are drawn with the house, so they need a change in the house itself |
@@ -409,6 +410,38 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
 
+## K-41: how to use the storm in the quarter
+Nothing to switch on: `storm.setup(lane, rain, wet, far, flood)` as before. When the plan has a quarter, the storm knows all its streets.
+
+- **Streets:** it picks the four nearest to the eye, with a share for each (nearest most). Sheets of rain, spray, leaves, paper and tin fly along those. In streets across the hill the wind blows north, in all others up the hill. It turns with you at a corner; at most 7 of 100 flying things change their street within 20 cm of walking.
+- **`storm.gust(x)`** still means the first lane. `storm._blows(eye)` → `[way, 0…1]` is what blows where somebody stands.
+- **Rain:** `rain.push_way` is the street's way (`Vector3.ZERO`: the first lane's).
+- **Waves** break along the quay, every 6.4 s, 7 to 15 m before you if you look along it. Never where the ship lies (z 100 to 204), and none when the sea has run out (level 25).
+- **Sound:** tin that clangs and cloth that flaps are near you, wherever you are.
+- **Washing** hangs over five alleys of the quarter (`KvStorm.QUARTER_LINES`) and tears off like in the lane.
+- **Cost:** two draws, as before. Low 4,161 corners instead of 2,671, Middle 4,856 instead of 3,366. No light, no picture and no body more.
+
+**Level 16, roofs that fly (yours to move):** the halls in `lane.quarter_look` have `roofs`: id → `Node3D`, for the eight tin corners and the closed net shed `N2s`, only on level 16 (`KvPortHalls.LOOSE_LEVEL`). The origin is the roof's middle, so it turns round itself. The body stays: switch it off in your rule before the roof goes. Under the shed's roof there are boards and beams, so nobody looks into nothing.
+
+**Quarter against lane (you asked).** Level 8, nobody else there, middle value of 4 places in the lane and 9 in the quarter; shadows make a number up to 40 draws wrong:
+
+| | Lane: draws | Quarter: draws | Lane: triangles | Quarter: triangles |
+|---|---|---|---|---|
+| Low | 515 | 221 | 1.04 million | 0.76 million |
+| Middle | 420 | 223 | 1.50 million | 0.96 million |
+
+Tool: `kv_quarter_render.tscn -- --shots … --alone` (nobody else) and `--who` (whose draws). With people, shelters and coats the worst view was 673 draws, at (22, 170) on level 16 in the storm. The shelters were about 228 of them and the hanging coats about 87: they seem to be drawn as fully far away as near.
+
+| No. | What | Why |
+|---|---|---|
+| D-3080 (Recommended) | The wind goes north in the streets across the hill, up the hill in all others | One storm, one way: from the sea |
+| D-3081 (Recommended) | Roofs come loose as own nodes only on level 16 | On other nights they'd cost nine draws for nothing |
+| D-3082 (Recommended) | The big waves wet nobody and push nobody | As D-3049: a rule for it would be yours |
+
+**Asks for the Lead (K-41):**
+- Shelters and hanging coats: a limit beyond which they aren't drawn, see the numbers above. I can do it if you say so.
+- Film: `kv_port_storm_film.tscn`.
+
 ## K-40: how to use the rock
 `KvRockShape.mesh()` is body and look in one, so nobody stands on air. `KvRockLook` draws everything else and only reads `KvRock`'s clock: nothing is sent, and the server makes none of it.
 
@@ -521,17 +554,10 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 | D-3068 | 40 of 100 rooms have light on, the same ones every night | A street where all windows are lit looks like a stage; one with none looks dead |
 | D-3069 | Furniture in workshops stops a body, and three wooden posts carry each ceiling | You can hide behind it, and a room of 10 × 13 m without posts wouldn't stand |
 
-**What the great storm lacks in the quarter (you asked):** I made the pictures at second 380 of level 6 and read the code.
-- Snow, wind sound, wet ground, white ground and mist are there. The quarter in a blizzard already looks right.
-- `KvStorm` knows only the lane: sheets of rain, spray, leaves, paper, tin and washing fly along z = 0 only. In the quarter's streets nothing flies. On nights of rain (not snow) you'd notice the missing sheets of water most.
-- Waves break only at the lane's steps, not over the quay's 250 m of kerb, and their sound comes from there.
-- A clang of tin or a flap of cloth is only heard near the lane, so the storm is quieter in the quarter.
-- Gusts run along x. For Rope Street and the front street that's right, for the quay and the two alleys it isn't.
-- It needs a list of streets in the shader instead of one line. That's work for one ticket, not a small repair, so I left it. I'd do it together with the open box yard, where the wind matters most.
+**The great storm in the quarter** is K-41, see there.
 
 **Asks for the Lead (K-37):**
 - Changed in your folders: `tools/kv/quarter/plan.py` (plinth, furniture blocks, cranes, quay things), `port_quarter.json`, `kv_quarter_plan.gd` (makes those blocks), `kv_quarter_lamps.gd` (glass that bursts).
-- A ticket for the storm in the quarter, see above.
 - Your cranes: `KvYardCrane` and mine on the quay are two different ones. Mine never move by themselves.
 
 ## K-35: how to use the crates
