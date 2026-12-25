@@ -17,7 +17,7 @@ const SHOW := 0.140
 const TOP := 0.070
 const SIDE := 0.236
 const SIZE := Vector2(1.08, 0.72)
-const TYPE: Font = preload("res://game/ui/type/Khand-Medium.ttf")
+var TYPE: Font = load("res://game/ui/type/Khand-Medium.ttf")      ## not preload: the autoloads reach this file, and on a clean import no font is ready yet
 const SIGNS := {"controls": "stick_", "combat": "fire", "hud": "t_hud", "camera": "view", "sens": "t_sens", "gyro": "gyro", "cross": "aim", "pick": "bag", "gfx": "t_gfx", "sound": "ear", "access": "t_access"}
 
 var in_night := false
