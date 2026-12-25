@@ -476,6 +476,18 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 
 	var before := global_position
 	move_and_slide()
+	if ways and pace and velocity.y < -2.4 and not is_on_floor() and not downed_now:
+		var hold: Array = ways.catch_edge(self)
+		if not hold.is_empty():
+			pace.breath = maxf(pace.breath - KvWays.CATCH_BREATH * 0.6, 0.02)
+			_set_stance_forced(Stance.STAND)
+			velocity = Vector3.ZERO
+			_mantle_path = PackedVector3Array([global_position, hold[1] + hold[2] * (radius() + 0.12) + Vector3(0, -KvWays.HANG, 0)])
+			_mantle_times = PackedFloat32Array([0.0, 0.2])
+			_mantle_exit = Vector3.ZERO
+			_mantle_done = 0.0
+			_then_ladder = hold
+			way_now = "down"
 	_keep_personal_space()
 	sync_hitboxes()
 	if not replaying:
@@ -1571,6 +1583,21 @@ func _ladder_tick(cmd: InputCommand, pressed: int, dt: float, downed_now: bool) 
 	var top: Vector3 = _ladder[1]
 	var out: Vector3 = _ladder[2]
 	is_sprinting = false
+	var kind: String = _ladder[3] if _ladder.size() > 3 else ""
+	var up := clampf(cmd.move.y, -1.0, 1.0)
+	if kind == "edge" and not downed_now:      # by the hands: up, or let go, and not for long
+		if pressed & InputCommand.Flag.JUMP:
+			up = 1.0
+			pressed &= ~InputCommand.Flag.JUMP
+		if pace:
+			pace.breath = maxf(pace.breath - dt / KvWays.HANG_S, 0.0)
+			downed_now = pace.breath <= 0.0
+	elif kind == "pins" and pace:              # whoever stands still on a pin gets their breath back
+		if up > 0.0:
+			pace.breath = maxf(pace.breath - KvWays.PIN_BREATH * dt, 0.0)
+			up *= lerpf(0.3, 1.0, smoothstep(0.0, 0.2, pace.breath))
+		else:
+			pace.breath = minf(pace.breath + 0.7 * dt / KvPace.REST_S, 1.0)
 	if downed_now or (pressed & InputCommand.Flag.JUMP) != 0:
 		_ladder = []                       # let go: knocked down falls, a jump pushes off the ladder
 		velocity = Vector3.ZERO if downed_now else out * Tuning.LADDER_PUSH + Vector3(0, 1.5, 0)
@@ -1578,7 +1605,7 @@ func _ladder_tick(cmd: InputCommand, pressed: int, dt: float, downed_now: bool) 
 		return
 	var before := global_position
 	var p := before
-	p.y += clampf(cmd.move.y, -1.0, 1.0) * (KvWays.CLIMB[_ladder[3]] if _ladder.size() > 3 else Tuning.CLIMB_SPEED) * dt
+	p.y += up * (KvWays.CLIMB[_ladder[3]] if _ladder.size() > 3 else Tuning.CLIMB_SPEED) * dt
 	if p.y >= top.y - 0.05:
 		# Step off onto the ledge with the climb-over path.
 		_ladder = []
@@ -1741,6 +1768,8 @@ func _take_way(w: Dictionary, near := INF) -> bool:
 	_mantle_times = w.times
 	_mantle_exit = w.exit
 	_then_ladder = w.ladder
+	if w.has("breath") and pace:
+		pace.breath = maxf(pace.breath - float(w.breath), 0.0)
 	_mantle_done = 0.0
 	_slide_left = 0.0
 	velocity = Vector3.ZERO

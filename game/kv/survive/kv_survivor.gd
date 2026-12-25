@@ -375,7 +375,8 @@ func _route(to: Vector2) -> void:
 		_best = INF
 		_stuck = 0.0
 		return
-	if absf(from.y) > 3.4 and from.y > -13.0 and _crumbs.size() > 1 and not (absf(to.x - from.x) < 5.0 and signf(to.y) == signf(from.y) and absf(to.y) > 1.6 and absf(from.y) < 5.0):
+	var up := at().y - KvShelters.world(from, night.lane.plan).y > 1.2      # KvRooms knows the ground floor only
+	if (up or KvRooms.beside(from).x < 0) and absf(from.y) > 3.4 and from.y > -13.0 and _crumbs.size() > 1 and not (absf(to.x - from.x) < 5.0 and signf(to.y) == signf(from.y) and absf(to.y) > 1.6 and absf(from.y) < 5.0):
 		for i in range(_crumbs.size() - 1, -1, -1):      # out of a house the way they came in
 			trail.append({"p": _crumbs[i], "yaw": 0.0, "do": ""})
 		from = Vector2(_crumbs[0].x, -_crumbs[0].z)
