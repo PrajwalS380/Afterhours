@@ -256,6 +256,8 @@ func stop_lifting(id: String) -> void:
 ## share of the night → share of those who won't see the storm. Until then computer players attack only while fewer are gone:
 ## fifty in one lane would otherwise be ten after two minutes, and the rest of the night is empty (D-1839).
 const GONE := [[0.0, 0.0], [0.10, 0.08], [0.20, 0.22], [0.45, 0.60], [0.70, 1.0]]
+const CLIMB_FROM := 25                   ## where a mountain is the way to the last shelter …
+const AT_THE_FOOT := 0.64                ## … so many should still be there when it begins: the best fight is up there (D-1864)
 const AT_THE_DOOR := 1.4                 ## × the places: so many should still be there for the last shelter
 
 
@@ -269,6 +271,8 @@ func dares() -> bool:
 		if p.state in ["down", "out"]:
 			gone += 1
 	var most := maxf(all - places * AT_THE_DOOR, all * 0.34)
+	if level >= CLIMB_FROM:
+		most = minf(most, all * (1.0 - AT_THE_FOOT))
 	var now := t / long
 	for i in range(1, GONE.size()):
 		if now <= GONE[i][0]:
