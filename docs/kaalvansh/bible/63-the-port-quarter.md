@@ -46,7 +46,7 @@ The first lane is right for 12 to 30 people. Fifty in it stand on each other's f
 | 22 | Gale, flood | The quay breaks away piece by piece | Ship's hold |
 | 23 | Frost, dark | Only four fires burn on the whole ground | Ferry cellar |
 | 24 | Flood, gale | **The ground shakes.** Cracks, first stones, a light far out that comes nearer | Boat hall |
-| 25 | Dark, gale, frost | **The collision.** One team gets on the rising rock. The rest see the mountain | The rock |
+| 25 | Dark, gale, frost | **The collision.** Four get on the rising rock. The rest see the mountain | The rock |
 
 ## The collision, second by second
 Level 25, in the great storm. It's played, not shown: you keep your hands on the stick all the time.
@@ -55,11 +55,12 @@ Level 25, in the great storm. It's played, not shown: you keep your hands on the
 |---|---|
 | 0 | All water runs out of the harbour. Boats lie on the mud. No sound |
 | 6 | The horizon is black, and then you see it's not cloud: it's a coast, and it's coming |
-| 14 | The first push. Everybody falls. Every window of the quarter breaks at once |
-| 20 | The quay folds up. The box yard slides. Rock comes through the ground between the two streets |
-| 20–80 | **The rock rises 40 m in one minute,** with the last people climbing on it. Holds break, new ones come. Who falls into the water is out |
-| 80 | It stops. Above you there's snow on a mountain that wasn't there this morning |
-| 90 | One team stands on it. The night is theirs, and everybody who ever plays this quarter again finds the mountain there |
+| 16 | The first push. Everybody falls. Every window of the quarter breaks at once |
+| 16–54 | **A rock rises 40 m out of the harbour,** right before the quay |
+| 54 | The quay breaks, and a piece of it tilts up to the foot of the rock. One ledge leads round and round to the top |
+| 62–122 | It rises 7.5 m more, with the last people climbing and fighting on it. Who falls into the water is out |
+| 122 | It stops. Above you there's snow on a mountain that wasn't there this morning |
+| to the end | Four people have room on the top. The night is theirs, and everybody who ever plays this quarter again finds the mountain there |
 
 ## Who builds what
 | Ticket | Who | What | Done when |

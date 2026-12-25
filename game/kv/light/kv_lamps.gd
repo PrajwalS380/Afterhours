@@ -6,7 +6,11 @@ extends Node3D
 ##   lane.lights.flicker("lane/lamp/7", "restless", 6.0)      # or "dark"
 ##   lane.lights.colour("lane/lamp/10", 2000)
 ##   lane.lights.all_off()
+##   lane.lights.shot(from, to)                       # a bullet's way: lamps it meets burst and stay dark all night (K-36)
+##   lane.lights.put_out("lane/lamp/10")              # the same without a shot, when a server says so
 ## The lamps nearest to you are real lights, 4, 8 or 12 of them. What the others throw on walls and ground is painted there.
+
+signal shot_out(id: String, at: Vector3)          ## a lamp has just burst
 
 const SHARES := {"weak": 4, "middle": 8, "strong": 12}
 const OFF_S := 0.08
@@ -42,6 +46,8 @@ var still := false                       ## 3:17: flames stand
 var wind := 1.0                          ## m/s
 var look: KvLampLook
 var quarter: KvQuarterLamps
+var glass: KvLampGlass                   ## what bursts, once something did
+var decides := true                      ## false: shots break nothing here, only put_out() does (a phone that follows a server)
 var lane: KvLane
 var _by := {}                            ## id → lamp
 var _house: Array[Dictionary] = []       ## of the house you're in or stand before
@@ -108,6 +114,7 @@ func setup(lane_: KvLane) -> void:
 	name = "Lamps"
 	for l in table(lane.plan):
 		l.merge({"level": 1.0, "goal": 1.0, "pace": 1.0 / OFF_S, "since": 999.0, "real": 0.0, "wanted": false, "acts": [], "phase": l.n * 1.7, "of_house": false})
+		l.out = false                                          # the table is one for all who share a plan: a new night is whole
 		l.level = 0.0 if l.kind == "headlight" else 1.0
 		lamps.append(l)
 		_by[l.id] = l
@@ -158,6 +165,8 @@ func dim(who: String, share: float, seconds := OFF_S) -> void:
 
 
 func _to(l: Dictionary, share: float, seconds: float) -> void:
+	if l.get("out", false):
+		return
 	if share > 0.0 and l.goal == 0.0:
 		l.since = 0.0                                         # tubes flash, the street lamp needs four minutes
 	l.goal = share
@@ -195,6 +204,63 @@ func all_off(_district := "") -> void:
 	for m: String in _power:
 		_power[m] = 0.0
 	_show_houses()
+
+
+# ---------------------------------------------------------------- lamps that are shot out (K-36)
+
+## A bullet flew from here to there. → ids of the lamps it burst.
+func shot(from: Vector3, to: Vector3) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not decides:
+		return out
+	for n in KvLampGlass.hit(lane.plan, from, to, look.moved()):
+		if put_out("lane/lamp/%d" % n, from.direction_to(to)):
+			out.append("lane/lamp/%d" % n)
+	return out
+
+
+## Its glass is gone and it stays dark, whatever dim() says. `quiet`: it was long ago (somebody joins late). True if it was whole.
+func put_out(id: String, way := Vector3.ZERO, quiet := false) -> bool:
+	var l: Dictionary = _by.get(id, {})
+	if l.is_empty() or l.out or not KvLampGlass.TARGETS.has(int(l.n)):
+		return false
+	l.out = true
+	l.out_s = 60.0 if quiet else 0.0
+	l.was = l.level * float(l.get("dips", 1.0))
+	l.goal = 0.0
+	l.acts.clear()
+	if glass == null:
+		glass = KvLampGlass.new()
+		add_child(glass)
+	var at := KvLampGlass.middle(lane.plan, l.n) + (look.moved().get(int(l.n), Vector3.ZERO) as Vector3)
+	glass.burst(l.n, at, way, lane.plan, l.was > 0.05 and l.meter != "", quiet)
+	if not quiet:
+		shot_out.emit(id, at)
+	return true
+
+
+## Which are out: for whoever joins later.
+func gone() -> PackedStringArray:
+	return PackedStringArray(lamps.filter(func(l: Dictionary) -> bool: return l.out).map(func(l: Dictionary) -> String: return l.id))
+
+
+## All whole again, each as its meter says.
+func mend() -> void:
+	for l in lamps:
+		if l.out:
+			l.out = false
+			l.goal = power(l.meter) if l.meter != "" else 1.0
+			l.level = l.goal
+	if glass:
+		glass.sweep()
+
+
+## An arc for a blink, then nothing. A flame has none.
+static func last_light(l: Dictionary) -> float:
+	var s: float = l.out_s
+	if KvLampGlass.TARGETS[int(l.n)][2] == "flame":
+		return maxf(1.0 - s / 0.08, 0.0)
+	return 1.9 if s < 0.05 else 0.15 if s < 0.10 else 0.9 if s < 0.14 else 0.0
 
 
 # ---------------------------------------------------------------- the house you're in or stand before
@@ -297,6 +363,10 @@ func _tram() -> void:
 
 func _live(l: Dictionary, dt: float) -> void:
 	l.since += dt
+	if l.get("out", false):
+		l.level = l.was * last_light(l)
+		l.out_s += dt
+		return
 	var goal: float = l.goal
 	if l.kind == "weld":
 		goal *= 1.0 if minute >= WELDS.x and minute < WELDS.y else 0.0

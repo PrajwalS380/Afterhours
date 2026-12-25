@@ -160,8 +160,8 @@ func _decide(p: KvSurvive.Person) -> void:
 	if rules.bell and _wants_the_hall(rules):
 		if want != "hall":
 			_let_go()
-			_go("hall", null, night.hall.spot(rules.phase == "storm" and rules.may_enter(id), _rng))
-		elif rules.phase == "storm":
+			_go("hall", null, night.hall.spot(rules.phase == "storm" and night.hall.ready_() and rules.may_enter(id), _rng))
+		elif rules.phase == "storm" and night.hall.ready_():
 			if night.hall.inside(at()) and rules.may_enter(id):
 				rules.enter(id)
 				_go("hall", null, night.hall.seat(rules.taken - 1))

@@ -92,7 +92,10 @@ for id, x, z, open_ in [("crane_1", -2.6, 60, "-x"), ("crane_2", -2.6, 140, "-x"
 ship = {"x0": -32.0, "x1": -18.6, "z0": 120.0, "z1": 212.0, "deck": 8.2, "torn": [160.0, 163.0], "shelter": ["strong", 6], "stand": [-26.0, 164.0], "note": "lies against the quay. The side is torn open at `torn` (z), level with the quay"}
 
 coats = [["wool", 41, 66], ["oilskin", 69, 66], ["cotton", 91, 66], ["wool", 53, 48], ["oilskin", 40, 85], ["cotton", 71, 85], ["wool", 10, 106], ["oilskin", 10, 128], ["cotton", 10, 174],
-         ["oilskin", 8, 40], ["cotton", 14, 48], ["wool", 20, 56], ["oilskin", 14, 66], ["cotton", 21, 42], ["wool", -26, 150], ["oilskin", -24, 176], ["cotton", 9, 70], ["wool", 91, 71]]
+         ["oilskin", 8, 40], ["cotton", 14, 48], ["wool", 20, 56], ["oilskin", 14, 66], ["cotton", 21, 42], ["wool", -26, 150], ["oilskin", -24, 176], ["cotton", 9, 70], ["wool", 91, 71],
+         ["wool", 6.5, 62], ["oilskin", 22.5, 70.5], ["cotton", 5, 125], ["wool", -24, 190], ["oilskin", -28, 140], ["cotton", 43.5, 72], ["oilskin", 73.2, 91], ["wool", 42, 91.5]]
+# in the tin corners too: a nail in the back wall
+coats += [[["wool", "oilskin", "cotton"][i % 3], c["x"], c["z"]] for i, c in enumerate(corners)]
 
 wakes = []
 for s in streets[7:]:

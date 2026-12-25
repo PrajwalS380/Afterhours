@@ -4,6 +4,8 @@ extends Node3D
 ## farther ones throw on walls and ground in another. KvLamps makes it.
 
 const MOST := 22
+const GLASS := 0.5                        ## alpha of what bursts
+const TEETH := 0.25                      ## alpha of what is left of it: only there when it has
 const IRON := Color(0.10, 0.105, 0.11)
 const ENAMEL := Color(0.75, 0.76, 0.72)
 const BRASS := Color(0.42, 0.30, 0.12)
@@ -22,6 +24,7 @@ var routes := {}                         ## lamp number → points of its wire, 
 var _b := KvBuild.new()
 var _n := 0                              ## the lamp that glows in what is being made
 var _was := PackedFloat32Array()
+var _swing := Vector3.ZERO
 
 
 func setup(l: KvLamps) -> void:
@@ -62,7 +65,20 @@ func _mine() -> Array[Dictionary]:
 ## The wind takes whatever hangs on a cord or a chain (K-31). Its light stays where it is.
 func swing(clock: float, wind: float, gust: float) -> void:
 	var a := clampf(wind * (0.4 + 0.8 * gust) / 15.0, 0.0, 1.2)
-	things.material_override.set_shader_parameter("swing", Vector3(a * a * 0.75, a * a * -0.15, clock))
+	_swing = Vector3(a * a * 0.75, a * a * -0.15, clock)
+	things.material_override.set_shader_parameter("swing", _swing)
+
+
+## Lamp → how far the wind has it now: the same sum as in kv_lamp_look.gdshader.
+func moved() -> Dictionary:
+	var out := {}
+	for n: int in HANGS:
+		var x: float = lamps.lamps[n - 1].at.x
+		var s := Vector2(_swing.x, _swing.y)
+		var a := s * (0.8 + 0.45 * sin(_swing.z * 5.1 + x)) + Vector2(sin(_swing.z * 3.7 + x * 2.0), cos(_swing.z * 4.3 + x)) * 0.35 * s.length()
+		var leans := 1.0 / sqrt(1.0 + a.length_squared())
+		out[n] = Vector3(a.x * leans, 1.0 - leans, a.y * leans) * HANGS[n]
+	return out
 
 
 static func _material(file: String) -> ShaderMaterial:
@@ -80,7 +96,7 @@ func follow() -> void:
 	paint.resize(MOST)
 	for l in _mine():
 		var k: float = l.get("shown", l.level)
-		glow[l.n] = k
+		glow[l.n] = -1.0 if l.out else k                      # below 0 its glass isn't drawn, and the teeth in the holder are
 		var far: float = k * l.strength * (1.0 - l.real) if l.real_one and l.kind != "headlight" else 0.0
 		paint[l.n] = Vector4(l.colour.r, l.colour.g, l.colour.b, far)
 	if glow == _was:
@@ -107,9 +123,29 @@ func _rod(points: Array, r: float, c: Color, sides := 4, shine := 0.0) -> void:
 	_b.rod(points, r, c, sides)
 
 
+static func _brittle(r: float, g: float, b: float) -> Color:
+	return Color(r, g, b, GLASS)
+
+
+## Splinters that stay in the holder when the glass is gone: round `p`, hanging down.
+func _teeth(p: Vector3, r: float, long: float, many := 6, way := Vector3.DOWN) -> void:
+	_b.uv2 = Vector2(_n, 0.0)
+	var c := Color(0.36, 0.40, 0.38, TEETH)
+	for k in many:
+		var a := TAU * k / many + 0.4 * sin(k * 5.1 + p.x)
+		var q := Quaternion(Vector3.DOWN, way) if way != Vector3.UP else Quaternion(Vector3.RIGHT, PI)
+		var out := q * Vector3(cos(a), 0, sin(a))
+		var side := q * Vector3(-sin(a), 0, cos(a)) * r * 2.2 / many
+		var tip := p + out * r * 1.12 + way * long * (0.45 + 0.55 * absf(sin(k * 2.7 + p.x * 3.0))) + side * 0.4
+		for v: Array in [[p + out * r - side, out], [tip, out], [p + out * r + side, out], [p + out * r - side, -out], [p + out * r + side, -out], [tip, -out]]:
+			_b.corner(v[0], v[1], c)
+		_b.count += 2
+
+
 ## A bulb whose middle is the lamp, with its holder above.
 func _bulb(p: Vector3, r := 0.030) -> void:
-	_turned(KvBuild.at(p), [[0.012, r * 1.5], [r * 0.6, r * 0.85], [r, 0.0], [r * 0.75, -r * 0.7], [0.002, -r]], Color(0.95, 0.9, 0.8), 1.0)
+	_turned(KvBuild.at(p), [[0.012, r * 1.5], [r * 0.6, r * 0.85], [r, 0.0], [r * 0.75, -r * 0.7], [0.002, -r]], _brittle(0.95, 0.9, 0.8), 1.0)
+	_teeth(p + Vector3(0, r * 1.5, 0), 0.013, r * 1.1)
 	_turned(KvBuild.at(p), [[0.004, r * 1.5 + 0.055], [0.017, r * 1.5 + 0.045], [0.019, r * 1.5], [0.012, r * 1.5 - 0.002]], Color(0.05, 0.035, 0.025))
 
 
@@ -136,7 +172,10 @@ func _make(l: Dictionary) -> void:
 			routes[2] = [p + Vector3(0.14, 0.16, 0.20), p + Vector3(0.45, 0.10, 0.30), Vector3(p.x + 0.45, roof, p.z + 0.3), Vector3(p.x + 0.45, roof, box.z), Vector3(box.x, roof, box.z), box]
 			_rod(routes[2], 0.007, WIRE, 4)
 		3:                                                    # the harbour's lantern: glass in a cage on an iron arm
-			_turned(KvBuild.at(p), [[0.085, 0.13], [0.10, 0.10], [0.10, -0.10], [0.085, -0.13]], Color(0.3, 0.9, 0.55), 1.1, 12)
+			_turned(KvBuild.at(p), [[0.085, 0.13], [0.10, 0.10], [0.10, -0.10], [0.085, -0.13]], _brittle(0.3, 0.9, 0.55), 1.1, 12)
+			_teeth(p + Vector3(0, 0.125, 0), 0.088, 0.09, 9)
+			_teeth(p - Vector3(0, 0.125, 0), 0.088, 0.06, 7, Vector3.UP)
+			_turned(KvBuild.at(p), [[0.004, 0.125], [0.02, 0.115], [0.02, 0.05], [0.013, 0.048]], Color(0.05, 0.035, 0.025))      # the bare holder in it
 			_turned(KvBuild.at(p), [[0.015, 0.27], [0.05, 0.22], [0.15, 0.14], [0.15, 0.125], [0.09, 0.12]], IRON, 0.0, 12)
 			_turned(KvBuild.at(p), [[0.12, -0.12], [0.13, -0.15], [0.06, -0.19], [0.002, -0.19]], IRON, 0.0, 12)
 			for k in 6:
@@ -147,8 +186,9 @@ func _make(l: Dictionary) -> void:
 			_box(KvBuild.at(wall + Vector3(0, 0.22, -s * 0.01)), Vector3(0.10, 0.55, 0.02), IRON)
 			routes[3] = [wall + Vector3(0, 0.42, -s * 0.03)]
 		4:                                                    # Farid's oil lamp on a chain
-			_turned(KvBuild.at(p), [[0.016, 0.13], [0.022, 0.09], [0.040, 0.02], [0.034, -0.045], [0.028, -0.06]], Color(0.9, 0.62, 0.3), 0.28, 12)
-			_turned(KvBuild.at(p - Vector3(0, 0.02, 0)), [[0.002, 0.045], [0.009, 0.012], [0.010, 0.0], [0.003, -0.02]], Color(1.0, 0.85, 0.5), 3.0, 6)
+			_turned(KvBuild.at(p), [[0.016, 0.13], [0.022, 0.09], [0.040, 0.02], [0.034, -0.045], [0.028, -0.06]], _brittle(0.9, 0.62, 0.3), 0.28, 12)
+			_teeth(p - Vector3(0, 0.06, 0), 0.029, 0.045, 7, Vector3.UP)
+			_turned(KvBuild.at(p - Vector3(0, 0.02, 0)), [[0.002, 0.045], [0.009, 0.012], [0.010, 0.0], [0.003, -0.02]], _brittle(1.0, 0.85, 0.5), 3.0, 6)
 			_turned(KvBuild.at(p), [[0.030, -0.06], [0.036, -0.075], [0.075, -0.10], [0.080, -0.13], [0.055, -0.155], [0.002, -0.158]], BRASS, 0.0, 14)
 			_turned(KvBuild.at(p + Vector3(0, 0.17, 0)), [[0.004, 0.035], [0.10, 0.0], [0.102, -0.006]], BRASS, 0.0, 14)
 			for k in 3:
@@ -163,7 +203,10 @@ func _make(l: Dictionary) -> void:
 		9:                                                    # a green tube round the clinic's sign
 			var a := Vector3(0.44, 0.44, 0)
 			var o := Vector3(p.x, lamps.lane.plan.plot("N5").floor + 2.5, s * (FACE - 0.07))
-			_rod([o + a, o + a * Vector3(-1, 1, 1), o - a, o + a * Vector3(1, -1, 1), o + a], 0.011, Color(0.4, 1.0, 0.65), 6, 1.6)
+			_rod([o + a, o + a * Vector3(-1, 1, 1), o - a, o + a * Vector3(1, -1, 1), o + a], 0.011, _brittle(0.4, 1.0, 0.65), 6, 1.6)
+			for q: Vector3 in [o + a, o - a, o + a * Vector3(-1, 1, 1), o + a * Vector3(1, -1, 1)]:      # its clips at the corners hold what is left
+				_teeth(q, 0.010, 0.05, 4, Vector3(-signf(q.x - o.x), 0, 0))
+				_box(KvBuild.at(q + Vector3(0, 0, s * 0.012)), Vector3(0.035, 0.035, 0.02), IRON)
 			_box(KvBuild.at(o + Vector3(0.44, -0.53, s * 0.02)), Vector3(0.16, 0.10, 0.09), IRON)
 			routes[9] = [o + Vector3(0.44, -0.53, s * 0.056)]
 		10:                                                   # the city's lamp on a span wire over the court
@@ -176,7 +219,9 @@ func _make(l: Dictionary) -> void:
 			_rod([p + Vector3(0, 0.55, 0), p + Vector3(0, 0.30, 0)], 0.012, IRON, 6)
 			_turned(KvBuild.at(p), [[0.03, 0.34], [0.09, 0.31], [0.10, 0.16], [0.13, 0.13]], IRON, 0.0, 14)
 			_hood(p + Vector3(0, 0.0, 0), 0.27, 0.14)
-			_turned(KvBuild.at(p), [[0.05, 0.10], [0.055, 0.0], [0.045, -0.05], [0.002, -0.07]], Color(1.0, 0.75, 0.4), 1.5, 10)
+			_turned(KvBuild.at(p), [[0.05, 0.10], [0.055, 0.0], [0.045, -0.05], [0.002, -0.07]], _brittle(1.0, 0.75, 0.4), 1.5, 10)
+			_teeth(p + Vector3(0, 0.10, 0), 0.05, 0.10, 8)
+			_rod([p + Vector3(0, 0.12, 0), p - Vector3(0, 0.035, 0)], 0.007, Color(0.30, 0.27, 0.24), 5)      # the burner in it
 			routes[10] = KvBuild.hang(p + Vector3(0, 0.42, 0), Vector3(x1 - 0.03, high - 0.12, p.z), 0.10, 8)
 		11:                                                   # sixty watches on threads: radium paint, invented
 			for k in 60:
@@ -200,7 +245,9 @@ func _make(l: Dictionary) -> void:
 			_hood(p + Vector3(0, 0.0, 0), 0.085, 0.08)
 			routes[12] = [foot, Vector3(56.56, foot.y, s * (FACE + 0.02)), Vector3(56.56, foot.y, s * (FACE - 0.02))]
 		13:                                                   # a blue tube behind the window upstairs, below it a dial that somebody turns
-			_rod([p - Vector3(0.45, 0, 0), p + Vector3(0.45, 0, 0)], 0.014, Color(0.5, 0.65, 1.0), 8, 1.6)
+			_rod([p - Vector3(0.45, 0, 0), p + Vector3(0.45, 0, 0)], 0.014, _brittle(0.5, 0.65, 1.0), 8, 1.6)
+			_teeth(p - Vector3(0.45, 0, 0), 0.013, 0.07, 5, Vector3.RIGHT)
+			_teeth(p + Vector3(0.45, 0, 0), 0.013, 0.10, 5, Vector3.LEFT)
 			for x: float in [-0.47, 0.47]:
 				_box(KvBuild.at(p + Vector3(x, 0, 0)), Vector3(0.04, 0.05, 0.05), CHINA)
 			_box(KvBuild.at(p + Vector3(0, 0.05, 0.02 * s)), Vector3(1.0, 0.05, 0.06), ENAMEL)
@@ -224,7 +271,7 @@ func _make(l: Dictionary) -> void:
 		15:                                                   # a candle on the burnt sill
 			var foot := Vector3(p.x, p.y - 0.13, p.z)
 			_turned(KvBuild.at(foot), [[0.004, 0.092], [0.013, 0.09], [0.014, 0.012], [0.05, 0.008], [0.052, 0.0]], Color(0.72, 0.66, 0.52), 0.10, 10)
-			_turned(KvBuild.at(foot + Vector3(0, 0.095, 0)), [[0.001, 0.045], [0.006, 0.020], [0.006, 0.010], [0.001, 0.0]], Color(1.0, 0.8, 0.42), 3.0, 6)
+			_turned(KvBuild.at(foot + Vector3(0, 0.095, 0)), [[0.001, 0.045], [0.006, 0.020], [0.006, 0.010], [0.001, 0.0]], _brittle(1.0, 0.8, 0.42), 3.0, 6)
 		17:                                                   # four on the gallery: two are broken, one gives no light worth counting
 			for q: Array in [[91.6, 0.0, 0.0], [94.9, 1.0, 1.0], [98.4, 0.22, 0.6], [101.3, 0.0, 0.0]]:
 				var b := Vector3(q[0], p.y, p.z)
@@ -233,13 +280,16 @@ func _make(l: Dictionary) -> void:
 				_turned(Transform3D(Basis(Vector3.RIGHT, -s * PI / 2), w), [[0.002, 0.02], [0.035, 0.018], [0.045, 0.0]], CHINA, 0.0, 10)
 				_turned(KvBuild.at(b), [[0.004, 0.10], [0.017, 0.09], [0.019, 0.045], [0.012, 0.043]], Color(0.05, 0.035, 0.025))
 				if q[2] > 0.0:
-					_turned(KvBuild.at(b), [[0.012, 0.045], [0.018, 0.026], [0.03, 0.0], [0.022, -0.021], [0.002, -0.03]], Color(0.95, 0.9, 0.8), q[1])
+					_turned(KvBuild.at(b), [[0.012, 0.045], [0.018, 0.026], [0.03, 0.0], [0.022, -0.021], [0.002, -0.03]], _brittle(0.95, 0.9, 0.8) if q[1] == 1.0 else Color(0.95, 0.9, 0.8), q[1])
+					if q[1] == 1.0:
+						_teeth(b + Vector3(0, 0.045, 0), 0.013, 0.032)
 				elif q[0] < 95.0:                                  # its neck still sits in the holder
 					_turned(KvBuild.at(b), [[0.012, 0.045], [0.014, 0.03], [0.019, 0.018]], Color(0.4, 0.4, 0.38), 0.0, 7)
 			routes[17] = [Vector3(101.3, p.y + 0.19, s * (FACE - 0.02)), Vector3(94.9, p.y + 0.19, s * (FACE - 0.02)), Vector3(91.6, p.y + 0.19, s * (FACE - 0.02))]
 		18:                                                   # the tram company's lamp on the wall of the steps
 			_hood(p, 0.19, 0.12)
-			_turned(KvBuild.at(p), [[0.03, 0.08], [0.05, 0.02], [0.05, -0.03], [0.002, -0.06]], Color(0.95, 0.95, 0.9), 1.3, 10)
+			_turned(KvBuild.at(p), [[0.03, 0.08], [0.05, 0.02], [0.05, -0.03], [0.002, -0.06]], _brittle(0.95, 0.95, 0.9), 1.3, 10)
+			_teeth(p + Vector3(0, 0.08, 0), 0.034, 0.08, 7)
 			_rod([p + Vector3(0, 0.16, 0), p + Vector3(0, 0.30, 0), p + Vector3(0, 0.34, s * 0.12), wall + Vector3(0, 0.34, 0)], 0.015, IRON, 6)
 			_rod([p + Vector3(0, 0.33, s * 0.15), wall + Vector3(0, 0.05, 0)], 0.009, IRON)
 			_box(KvBuild.at(wall + Vector3(0, 0.2, -s * 0.01)), Vector3(0.12, 0.42, 0.02), IRON)
