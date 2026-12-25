@@ -196,3 +196,38 @@ func test_both_people_are_whole() -> void:
 		assert_true(tris > 15000 and tris <= 45000, "%s: %d triangles (chapter 25 allows 45,000)" % [who, tris])
 		assert_true(b.bone_at("head").y > 1.35 and b.bone_at("head").y < 1.75)
 		b.free()
+
+
+## The owner's word of 25 December: "Avatar is bending his knee while walking and running" (D-1862).
+func test_people_walk_on_straight_legs() -> void:
+	for who: String in KvBody.WEAR:
+		for v: float in [1.3, 1.7, 3.4, 5.8]:
+			var b := KvBody.new()
+			b.who = who
+			add_child(b)
+			b.place(Vector3.ZERO, 0.0)
+			var stands := []                 # the knee in the middle of standing on it
+			var lands := []
+			var swings := 0.0
+			var spins := 0.0
+			var last := -1.0
+			for i in 240:
+				b.move(1.0 / 60.0, Vector3(0, 0, v * i / 60.0), 0.0, Vector3(0, 0, v))
+				var up := b.bone_at("lowerleg01_L") - b.bone_at("upperleg01_L")
+				var knee := rad_to_deg(up.angle_to(b.bone_at("foot_L") - b.bone_at("lowerleg01_L")))
+				if i > 100:
+					var q := b.steps.phase / b.steps.down
+					if q > 0.45 and q < 0.62:
+						stands.append(knee)
+					elif q < 0.10:
+						lands.append(knee)
+					swings = maxf(swings, knee)
+					spins = maxf(spins, absf(knee - last) * 60.0)
+				last = knee
+			var stand: float = stands.max()
+			var word := "%s at %.1f m/s: stands %.0f, lands %.0f, swings %.0f, %.0f a second" % [who, v, stand, lands.max(), swings, spins]
+			assert_true(stand < (14.0 if v < 2.0 else 48.0), word)
+			assert_true(lands.max() < (26.0 if v < 2.0 else 43.0), word)
+			assert_true(swings > (50.0 if v < 2.0 else 80.0) and swings < 125.0, word)
+			assert_true(spins < (950.0 if v < 2.0 else 1900.0), "a jerk — " + word)
+			b.free()

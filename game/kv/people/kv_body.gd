@@ -5,6 +5,10 @@ extends Node3D
 ## the chest turns against the hips, the arms swing against the legs, the head stays level and the eyes wander.
 ## Put the node anywhere: every tick call move(). It draws; PlayerBody decides where the person is.
 
+## The knee of the leg that carries, in degrees, over the share of its time on the ground: as measured on people.
+const KNEE_WALK := [[0.0, 6.0], [0.20, 16.0], [0.45, 9.0], [0.68, 5.0], [0.85, 16.0], [1.0, 38.0]]
+const KNEE_JOG := [[0.0, 17.0], [0.25, 34.0], [0.45, 40.0], [0.70, 30.0], [1.0, 20.0]]
+const KNEE_SPRINT := [[0.0, 24.0], [0.35, 36.0], [0.60, 32.0], [1.0, 22.0]]
 const DIR := "res://game/kv/people/models/"
 const SkinShader := preload("res://game/kv/people/kv_skin.gdshader")
 const EyeShader := preload("res://game/kv/people/kv_eye.gdshader")
@@ -98,6 +102,8 @@ var _parent: PackedInt32Array = []
 var _turn: Array[Basis] = []                 ## how every bone is turned from its rest, in the body's space
 var _at: Array[Vector3] = []
 var _hips_y := 0.0
+var _carry := 0.9
+var _goes := 0.0                             ## 0…1, on their way: the legs carry as in walking
 var _hips_v := 0.0
 var _hips_xz := Vector3.ZERO
 var _swing := 0.0
@@ -192,6 +198,7 @@ func _build() -> void:
 	_teeth.basis = skeleton.get_bone_global_rest(_id["head"]).basis.inverse()
 	hook.add_child(_teeth)
 	hip_height = _rest[_id["upperleg01_L"]].y
+	steps.size = sqrt(_leg() / 0.83)
 	steps.hip_out = absf(_rest[_id["upperleg01_L"]].x) + 0.012
 	var toes := _rest[_id["toes_L"]] - _rest[_id["foot_L"]]
 	steps.ball = Vector2(toes.x, toes.z).length()
@@ -453,9 +460,14 @@ func _hips(dt: float) -> void:
 	var want := centre.limit_length(0.12) * idle + left * (sway + 0.030 * shift * idle - 0.13 * peek)
 	_hips_xz = _hips_xz.lerp(want, 1.0 - exp(-(5.0 + 9.0 * (1.0 - idle)) * dt))
 	# height: as tall as this gait stands, but never higher than the planted legs reach
-	var tall := _ground_under() + hip_height - 0.003 - 0.022 * walk - 0.060 * _run - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk
+	var tall := _ground_under() + hip_height - 0.003 - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk
 	sunk = move_toward(sunk, 0.0, dt / 0.34)
-	tall += (-0.026 * cos(TAU * 2.0 * (s.phase - s.down * 0.5)) * _run) if s.moving else 0.0
+	_goes = lerpf(_goes, smoothstep(0.15, 0.7, s.speed) * (1.0 - s.on_stairs) if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
+	_goes = minf(_goes, 1.0 - s.on_stairs)        # on stairs the treads say how far a knee bends
+	var goes := _goes if _goes > 0.01 else 0.0
+	tall -= (0.022 * walk + 0.060 * _run) * (1.0 - goes)
+	if goes > 0.0:                            # the leg that carries says how high they are, not the other way round (D-1862)
+		tall += (_carried(dt) - (_ground_under() + hip_height - 0.003)) * goes
 	tall = lerpf(tall, _ground_under() + 0.42 * hip_height, smoothstep(0.0, 1.0, kneel))
 	tall = lerpf(tall, _ground_under() + 0.135, smoothstep(0.0, 1.0, sit))
 	var lead := tall
@@ -469,15 +481,25 @@ func _hips(dt: float) -> void:
 			lead = minf(lead, lerpf(maxf(tall, _hips_y), _reach_to(f, later), smoothstep(0.0, 0.42, f.t)))
 		if f.planted:
 			stretch = minf(stretch, _reach(f, 0.9995))
+	lead = lerpf(lead, minf(tall, stretch), goes)
+	for i in 2:                               # down a step: the body goes down with the foot, not after it
+		var f := s.feet[i]
+		if not f.planted and s.moving:
+			var drop := smoothstep(0.04, 0.12, s.feet[1 - i].spot.y - f.to.y)
+			if drop > 0.0:
+				lead = lerpf(lead, minf(lead, _reach_land(f, s.vel * (1.0 - f.t) * f.time)), drop * smoothstep(0.05, 0.6, f.t))
 	if fight > 0.3:                           # a step into a blow is long and quick: the knees bend, they don't reach the ground
 		lead = maxf(lead, tall - 0.11)
 		stretch = maxf(stretch, tall - 0.11)
-	var k := 300.0 + 90.0 * s.speed
-	_hips_v += ((lead - _hips_y) * k - _hips_v * 2.0 * sqrt(k)) * minf(dt, 0.02)
-	_hips_v = clampf(_hips_v, -1.2 - 0.9 * s.speed, 1.3 + 2.0 * _run)
-	_hips_y += _hips_v * minf(dt, 0.02)
-	if dt > 0.02:
-		_hips_y = lerpf(_hips_y, lead, 1.0 - exp(-16.0 * (dt - 0.02)))
+	var k := 300.0 + 90.0 * s.speed + (800.0 + 1600.0 * _run) * goes + 500.0 * s.on_stairs
+	var parts := ceili(minf(dt, 0.034) / 0.009)
+	for _i in parts:                          # small parts: a slow phone walks like a fast one
+		var h := minf(dt, 0.034) / parts
+		_hips_v += ((lead - _hips_y) * k - _hips_v * 2.0 * sqrt(k)) * h
+		_hips_v = clampf(_hips_v, -1.2 - (0.25 + 0.65 * minf(s.on_stairs * 2.0, 1.0)) * s.speed, 1.3 + 0.8 * _run)
+		_hips_y += _hips_v * h
+	if dt > 0.034:
+		_hips_y = lerpf(_hips_y, lead, 1.0 - exp(-16.0 * (dt - 0.034)))
 	if _hips_y > stretch:                     # never a visible drop: the last centimetres take two or three pictures
 		_hips_y = maxf(stretch, _hips_y - (0.4 + 0.9 * s.speed) * dt)
 		_hips_v = minf(_hips_v, -0.8)
@@ -487,6 +509,64 @@ func _hips(dt: float) -> void:
 	var into := Vector2(s.vel.dot(Vector3(sin(s.yaw), 0, cos(s.yaw))), s.vel.dot(left))
 	var push := Vector2(acc.dot(Vector3(sin(s.yaw), 0, cos(s.yaw))), acc.dot(left)).limit_length(8.0)
 	_lean = _lean.lerp(into * 0.024 + into.normalized() * 0.16 * _run + push * 0.018, 1.0 - exp(-5.0 * dt))
+
+
+## How high the hips are when the leg under them bends as people's do: nearly straight in the middle of a walking step, a
+## spring when they run. While both feet are down the weight goes over from one to the other.
+func _carried(dt: float) -> float:
+	var s := steps
+	var high: Array[float] = [NAN, NAN]
+	for i in 2:
+		var f := s.feet[i]
+		if f.planted:
+			var q := clampf(fposmod(s.phase + 0.5 * i, 1.0) / s.down, 0.0, 1.0)
+			high[i] = _reach(f, _long(bend_at(q, s.speed)) / _leg())
+	if is_nan(high[0]) and is_nan(high[1]):    # both in the air: a flat bow to where the next one lands
+		var f := s.feet[0] if s.feet[0].t > s.feet[1].t else s.feet[1]
+		_carry = lerpf(_carry, _reach_to(f, s.vel * (1.0 - f.t) * f.time) - 0.01, 1.0 - exp(-9.0 * dt))
+	elif is_nan(high[0]) or is_nan(high[1]):
+		_carry = high[1] if is_nan(high[0]) else high[0]
+	else:
+		var p := fposmod(s.phase, 1.0)
+		var both := maxf(s.down - 0.5, 0.02)
+		var w := smoothstep(0.0, both, p) if p < 0.5 else 1.0 - smoothstep(0.5, 0.5 + both, p)      # +1: the left one has it
+		_carry = lerpf(high[1], high[0], w)
+	# Down to where the coming foot will stand and the leaving one can still touch, before it happens and not at that moment.
+	var out := _carry
+	for i in 2:
+		var f := s.feet[i]
+		if f.planted:
+			out = minf(out, _reach(f, 0.9985))
+		elif f.t > 0.45 and s.feet[1 - i].planted:
+			out = lerpf(out, minf(out, _reach_land(f, s.vel * (1.0 - f.t) * f.time)), smoothstep(0.45, 0.95, f.t))
+	return out
+
+
+## The height of the hip at the moment this foot comes down, with the knee as it is then.
+func _reach_land(f: KvSteps.Foot, later: Vector3) -> float:
+	var on := (Basis(Quaternion(Vector3.UP, f.to_normal)) if f.to_normal.y < 0.9999 else Basis.IDENTITY) * Basis(Vector3.UP, f.yaw)
+	var pivot := Vector3(0, 0, steps.ball if f.land > 0.0 else -steps.heel)
+	var a := f.to + on * (pivot + Basis(Vector3.RIGHT, f.land) * (Vector3(0, _rest[_id["foot_L"]].y, 0) - pivot))
+	var hip := steps.pos + later + _hips_xz + Vector3(cos(steps.yaw), 0, -sin(steps.yaw)) * f.side * (steps.hip_out - 0.012)
+	var l := _long(bend_at(0.0, steps.speed))
+	return a.y + sqrt(maxf(l * l - Vector2(a.x - hip.x, a.z - hip.z).length_squared(), 0.09))
+
+
+## The knee of the leg that stands, in radians, `q` of its time on the ground.
+static func bend_at(q: float, speed: float) -> float:
+	var walk := KvSteps.along(KNEE_WALK, q)
+	var jog := KvSteps.along(KNEE_JOG, q)
+	var out := lerpf(walk * clampf(speed / 1.3, 0.4, 1.0), jog, smoothstep(1.9, 2.9, speed))
+	return deg_to_rad(lerpf(out, KvSteps.along(KNEE_SPRINT, q), smoothstep(3.6, 5.6, speed)))
+
+
+## From hip to ankle with the knee bent so far.
+func _long(knee: float) -> float:
+	var h := _rest[_id["upperleg01_L"]]
+	var k := _rest[_id["lowerleg01_L"]]
+	var l1 := h.distance_to(k)
+	var l2 := k.distance_to(_rest[_id["foot_L"]])
+	return sqrt(l1 * l1 + l2 * l2 + 2.0 * l1 * l2 * cos(knee))
 
 
 ## The height of the hip joint at which this leg would be `share` of its length.
@@ -531,7 +611,7 @@ func _foot_basis(f: KvSteps.Foot) -> Basis:
 func _ankle(f: KvSteps.Foot) -> Vector3:
 	var on := Basis(Quaternion(Vector3.UP, f.normal)) if f.normal.y < 0.9999 else Basis.IDENTITY
 	on = on * Basis(Vector3.UP, f.yaw)
-	var pivot := Vector3(0, 0, steps.ball if f.roll > 0.0 else -steps.heel)
+	var pivot := Vector3(0, 0, steps.ball + KvSteps.tip(f.roll) if f.roll > 0.0 else -steps.heel)
 	var up := Vector3(0, _rest[_id["foot_L"]].y, 0)
 	return f.spot + Vector3.UP * f.lift + on * (pivot + Basis(Vector3.RIGHT, f.roll) * (up - pivot))
 
