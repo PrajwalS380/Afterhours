@@ -6,7 +6,7 @@ Asked for by the owner on 25 December 2026, with pictures: premium guns with a b
 
 | BGMI | Here |
 |---|---|
-| Upgradable skins grow in seven levels. Kill effect, kill message, on-hit effect, final form and loot crate come one after another ([M416 Glacier](https://www.sportsdunia.com/gaming/bgmi-m416-glacier-returns), [on-hit effect](https://afkgaming.com/mobileesports/guide/top-5-best-gun-skins-in-bgmi-for-september-2021)) | Nine **wakings**, each with something of its own. The new body is there from the first one; it doesn't start as paint |
+| Upgradable skins grow in seven levels. Kill effect, kill message, on-hit effect, final form and loot crate come one after another ([M416 Glacier](https://www.sportsdunia.com/gaming/bgmi-m416-glacier-returns), [on-hit effect](https://afkgaming.com/mobileesports/guide/top-5-best-gun-skins-in-bgmi-for-september-2021)) | Nine **wakings** on a road with forks: at each you choose which power wakes. The new body is there from the first one; it doesn't start as paint |
 | To grow one takes hundreds of Paints and Materials ([costs](https://www.sportsdunia.com/gaming/bgmi-m416-glacier-returns)) | Grown **only by playing with it.** No material to collect, no money, no luck. The ninth after about 40 nights with this gun, sooner with Moti you have earned |
 | Only one of them is known as free to get ([list](https://sportskeeda.com/bgmi/3-upgradable-bgmi-gun-skins-rare-m416-glacier-2022)) | **Your first Living gun is a gift at level 5.** You choose one of three. By day 30 a daily player has three or four |
 | Themes: ice, clowns, dragons, skeletons | None of these. Ours come from this world: rain, a night tram, kites, tin toys, moths, a stepwell |
@@ -58,31 +58,32 @@ Boxes and tubes can't give such forms. So every Living gun is **sculpted as a so
 
 Refused at once: looks like the plain gun with things on it; a pattern as its main idea; brown or grey as its main colour; dull; you'd have to explain what it is.
 
-## The nine wakings: every upgrade level brings something of its own
+## The nine wakings: you choose the road
 
-Asked for by the owner: level 1 more design, level 2 the takedown popup in the same theme, level 3 the crate of the fallen in the same theme, and so on, but not like BGMI. BGMI has seven levels. Ours have nine, and from the fourth on they do what no other gun does.
+The owner wants upgrade levels, each with its own function, and said twice that it must not be BGMI's way. BGMI has one fixed ladder that is the same for everybody. **Ours is a road with forks.** The first waking and the last are fixed. At each one between, **two powers show themselves, moving, and you choose which one wakes now.** The other one comes back later. So two people with the same gun have a different gun for weeks, and in the end both have everything.
 
-| Level | Name | What it brings | Nights with it |
-|---|---|---|---|
-| 1 | **Body** | Its own sculpted shape, and **three designs** of it to choose from: colours and light. Cloudburst: *Monsoon* (teal and silver), *Red Sky* (crimson and gold), *Moonwater* (white and violet) | at once |
-| 2 | **Name** | **The takedown popup in its theme:** your large one, and the strip that everybody sees | 2 |
-| 3 | **Rest** | **The trunk of the fallen in its theme.** Who falls to it leaves their things in it | 4 |
-| 4 | **Breath** | It comes alive in the hand: something moves always, quicker with your heart; it falls asleep when you rest, and knows rain, snow and frost | 7 |
-| 5 | **Voice** | Its own fire at the muzzle, line in the air, and sound over the gun's own. Class and distance stay readable by ear | 11 |
-| 6 | **Touch** | What people see where your round lands: on a coat, on stone, in water. No blood | 16 |
-| 7 | **Hands** | Loading becomes a scene, and looking at it too: the eel swallows the magazine, the tiger is wound up. Exactly as long as on the plain gun | 22 |
-| 8 | **Rising** | **Its final form.** It opens when you aim, and every takedown of the night lights one more part of it, up to five. In the morning it sleeps again | 30 |
-| 9 | **Soul** | It leaves the gun. It arrives over the water when the night begins, it makes the last takedown of a night its own for everybody to see, it lives at your fireside, and it moves on when time stands still at 3:17 | 40 |
+| | Power | Its own function |
+|---|---|---|
+| **First, always** | **Body** | Its sculpted shape, in **three designs**. Cloudburst: *Monsoon* (teal, silver), *Red Sky* (crimson, gold), *Moonwater* (white, violet) |
+| Choose | **Flame** | The takedown sign in its theme: how the flame leaves the lantern (below) |
+| Choose | **Nest** | What the fallen leave behind is no crate: it's something its creature makes, and it opens in its own way |
+| Choose | **Breath** | It lives in the hand: quicker with your heart, asleep when you rest, awake in rain, snow and frost |
+| Choose | **Voice** | Its own fire at the muzzle, line in the air and sound over the gun's own. Class and distance stay readable by ear |
+| Choose | **Touch** | What people see where your round lands: on a coat, on stone, in water. No blood |
+| Choose | **Hands** | Loading becomes a scene: the eel swallows the magazine, the tiger is wound up. Exactly as long as on the plain gun |
+| Choose | **Rising** | It opens when you aim, and each takedown of a night lights one more part of it, up to five. In the morning it sleeps again |
+| **Last, always** | **Soul** | It leaves the gun: it arrives over the water when the night begins, makes the last takedown of a night its own, lives at your fireside, and moves on when time stands still at 3:17 |
 
-**How a level is reached:** by nights played with it, or sooner with Moti you have **earned**: 20 for each level. Never with money, never by luck. The page of the gun shows all nine in a row, each as a small moving picture, so that you see what's coming; the next one has a ring that fills.
-**Every level can be switched off** on that page, for whoever likes the plain trunk better.
-A gun at level 5 has all five. Others see your level only by what it does; there is no number on it.
+**Nights with it for each next waking:** 2, 4, 7, 11, 16, 22, 30, 40. Or sooner: 20 Moti you have **earned** for each. Never with money, never by luck.
+**The page of the gun is no row of numbers.** The gun lies in the dark on wet stone, with an unlit wick for each power around it. Two of them glimmer: those you can choose from. Touch one and it shows what it does, on the gun itself. Hold it, and it burns.
+**The gun asks you.** The two that offer themselves come from how you play: many long shots offer *Voice* and *Touch* first, looting *Nest*, much rain *Breath*. All come in the end.
+Every power can be switched off there. Others see your powers only by what they do; there is no number on the gun.
 
 Each waking plays once as a short film of 4 to 6 seconds, at home: dark, one light, the camera travels along the gun and what's new happens for the first time. One tap ends it. **Look at it** in a night: hold the gun sign, and your person turns it in the hands for 3 seconds. Any shot or step breaks it off.
 
 ## The first thirteen: one for each gun
 
-| Gun | Living look | Body | Breath and rising | Shot, touch | Trunk |
+| Gun | Living look | Body | Breath and rising | Shot, touch | Nest |
 |---|---|---|---|---|---|
 | Kestrel | **Cloudburst** | Barrel guard and stock of thick clear glass in a black iron frame. Inside, a storm | It rains inside, water runs to where you tilt it. Aiming: a cloud climbs out of the guard | A thin white bolt; small puddle light | A glass tank with rain in it, lightning when it opens |
 | Shikra | **Eelheart** | A deep-sea eel wound round the steel, wet black skin with electric blue seams, its jaw round the muzzle | Skin slides, gills open. Aiming: the jaw opens | Blue sparks crawl over what they hit | A drift net with something that still glows in it |
@@ -90,12 +91,12 @@ Each waking plays once as a short film of 4 to 6 seconds, at home: dark, one lig
 | Long Eye | **Night Heron** | Long neck of blued steel, feathers of slate, the glass is its eye | The eye blinks and finds. Aiming: the crest stands up | One grey feather, falling slowly | A nest of reeds on stilts |
 | Ridge Rifle | **Stepwell** | Carved green sandstone, stairs that go down into the stock, water at the bottom | Water rises with each shot. Aiming: the stairs shift | Ring of water on what it hits | A small stepwell, water runs off, there lie the things |
 | Winch | **Thousand Roots** | Banyan roots hold the steel, coal glows in the cracks | Roots grip tighter. Long bursts: the coal goes white | Sparks and grey leaves | A stump that opens like a hand |
-| Khatmal | **Brass Peacock** | Fan of hammered brass feathers at the back, enamel eyes in teal and violet | Eyes turn after what moves. Aiming: the fan opens low, out of the sight | Enamel splinters, bright and quick | A dance chest, the feathers fold away |
+| Khatmal | **Brass Peacock** | Fan of hammered brass feathers at the back, enamel eyes in teal and violet | Eyes turn after what moves. Aiming: the fan opens low, out of the sight | Enamel splinters, bright and quick | A peacock that sits; its fan is the lid and folds away feather by feather |
 | Bagula | **Crackle** | White and cobalt glazed ware, cracks filled with gold, a heron painted on it | The painted heron walks along the gun. Rising: it flies off the glaze | White shards | A huge jar that falls apart in four |
 | Vesper 9 | **Kite Cutter** | Tissue paper and bamboo, hot pink, lime, turquoise; glass-coated string round the slide | Paper flutters as you run. Aiming: the string pulls tight and sings | A strip of coloured paper spins away | A bundle of kites, one flies up when it opens |
-| Old Six | **3:17** | Open clockwork, brass and ruby, the drum is a watch that runs backwards | Wheels turn. After the sixth shot all stand still | Hands of a clock for a blink | A tall clock lying on its back |
+| Old Six | **3:17** | Open clockwork, brass and ruby, the drum is a watch that runs backwards | Wheels turn. After the sixth shot all stand still | Hands of a clock for a blink | A tall clock lying on its back; its hands run back to when they fell, then the door opens |
 | Two Doors | **Last Tram** | Cream and red tram plates with rivets, a headlamp between the barrels | The lamp warms up. Loading: its doors fold open | Sparks as from the overhead wire | The front of a tram, the lamp goes out when it's empty |
-| Breaker | **Tin Tiger** | A wind-up toy: printed tin, orange, green, candy red, a big key at the side | The key turns, the tail beats. Pump: the jaws snap | Small tin stars | A toy box, the lid jumps, music for two seconds |
+| Breaker | **Tin Tiger** | A wind-up toy: printed tin, orange, green, candy red, a big key at the side | The key turns, the tail beats. Pump: the jaws snap | Small tin stars | A big tin tiger lying down; touch its nose, it yawns, and the things lie in its mouth. Empty, it rolls over |
 | Lamplighter | **Lighthouse** | White and red tower, the light turns in the glass | The beam goes round slowly | It stays longer in the air, that's the only place it shows | A lamp room |
 
 No skulls, no gods, no holy signs, no flag, no living person, no brand. Tin Tiger is a toy, not a cartoon of somebody else's. **No picture from the internet and none of another game is copied.** The owner's pictures only say how rich it has to be.
@@ -104,7 +105,7 @@ No skulls, no gods, no holy signs, no flag, no living person, no brand. Tin Tige
 
 ### Storied guns come close behind
 
-For many more guns, more quickly: an own body for a third of the gun (stock, guard or magazine) and rich painting on the rest. Three levels only: Body, Name, Rest. Twelve to begin with: *Monsoon Poster, Neon Bazaar, Mirror Work, Truck Art, Night Market, Rust and Roses, Coral Garden, Paper Tiger, Ink and Rain, Festival Tin, Circuit Loom, Frozen Lake.* Loud colours are welcome.
+For many more guns, more quickly: an own body for a third of the gun (stock, guard or magazine) and rich painting on the rest. Three levels only: Body, Flame, Nest. Twelve to begin with: *Monsoon Poster, Neon Bazaar, Mirror Work, Truck Art, Night Market, Rust and Roses, Coral Garden, Paper Tiger, Ink and Rain, Festival Tin, Circuit Loom, Frozen Lake.* Loud colours are welcome.
 
 ## How people get them, easily
 
@@ -120,20 +121,24 @@ For many more guns, more quickly: an own body for a third of the gun (stock, gua
 
 Everybody has their first Living gun by the fifth day. A daily player (four nights) has three or four after 30 days and nine or ten after a year, played 2,000 times by a script (`checks_chests.py`). Chests never cost money (D-93). The nine wakings can't be bought with money, so that somebody with a ninth has really played.
 
-## The takedown sign: who felled whom
+## The takedown sign: the flame passes
 
-**Seen by everybody, small, at the upper left under the small map:** a strip of dark wood with brass ends. Left the face of who shot, right the face of who fell, and between them **the gun's own outline, pointing at who fell.** The face on the right loses its lamp light within half a second and turns to blue. Names under the faces, in small letters. A headshot: the outline has a spark at the muzzle. Fists, stick and knife have their own outlines. The storm, water, cold, a fall and animals have a sign instead of the left face. Three strips at most, each for 5 seconds; yours and your team's have a warm edge.
+BGMI and nearly every shooter show a line: name, gun, name. We don't. Everybody in the night carries a **lantern**. When somebody falls, **their flame leaves their lantern and goes to who felled them.** You understand it without reading.
 
-**Your own, large, in the lower middle over the ammunition, for 1.8 seconds:** the gun lies across, its outline is drawn by a running spark, the face of who fell lights up behind it and goes out. Below, one small flame for each one you've felled tonight. With a Living gun from the second waking on, the sign belongs to the gun: *Cloudburst* draws it with a bolt and rain runs down the wood, *Tin Tiger* snaps at it, *Kite Cutter* cuts a string and the name flies away, *3:17* stops the clock hands on it.
-Knocked down first and gone later: the first gives an outline with half the light, the second fills it.
+**Seen by everybody, small, beside the small map:** two lanterns on one sagging wire, faces in their glass. The right one's flame jumps out and runs along the wire to the left one, which burns brighter. The right one is dark and swings. **What it was done with hangs under the wire** as a small outline. A headshot: the glass of the right one is cracked. Fists, stick and knife have their own outlines. The storm, water, cold, a fall: there is no left lantern, only the sign of what it was, and the flame blows out. Three wires at most, each for 5 seconds. Yours and your team's glow warm. Names small under the lanterns, can be switched off.
+
+**Your own, large, in the lower middle, for 1.8 seconds:** their lantern swings in, their face in the glass. The flame leaps out and **draws your gun in the air with its trail**, then it settles in the row of small flames you've gathered tonight. The lantern goes dark. No frame and no board behind it.
+
+**With the power Flame the flame is no longer a flame.** *Cloudburst:* a small cloud rains into the lantern, and a bolt draws the gun. *Eelheart:* it swims out and round the wire. *Atlas Moth:* a moth carries the light over. *Tin Tiger:* it bites the lantern off the wire. *Kite Cutter:* the wire is a kite string, it's cut, and the lantern flies away. *3:17:* the lantern stops in the middle of its swing. *Last Tram:* it runs along the wire like a tram. Everybody sees these small ones too.
+Knocked down first and gone later: first the flame only shrinks, then it leaves.
 
 | Rule | Why |
 |---|---|
 | Never covers the middle third of the screen | That's where people aim |
-| Two within 1.8 s: the first shrinks into the strip, the second begins | Nothing waits in a line |
-| Eight fall at once in the storm | At most three strips; yours first, then your team's, then the newest |
+| Two within 1.8 s: the first flame lands at once, the second begins | Nothing waits in a line |
+| Eight fall at once in the storm | At most three wires; yours first, then your team's, then the newest |
 | Somebody you've blocked, or who hides their name | "Somebody" and the grey face |
-| Settings: strips on or off, faces or names only, large sign on or off, others' effects simple | Chapter 65, tab Screen. Both can be moved and resized |
+| Settings: wires on or off, faces or names only, large sign on or off, others' effects simple | Chapter 65, tab Screen. Both can be moved and resized |
 | Reduced motion | It fades in and out, nothing flies |
 
 ## The trunk of the fallen
@@ -141,7 +146,8 @@ Knocked down first and gone later: the first gives an outline with half the ligh
 Who goes out leaves a **trunk** where they fell, 2.2 s after the fall, when they lie still. The body sinks into the wet and is gone; nobody stands on a pile of people.
 
 - **In it:** all they had. Coat, gun with exactly the rounds that were left, its magazine parts, and bandages they had with them.
-- **The look:** a plain one is an old tin trunk with a lantern on it. If the gun that felled them was a Living gun from its third waking on, or a Storied one at its third level, it's that gun's trunk.
+- **The look:** a plain one is an old tin trunk, and **their dark lantern stands on it**, the same one that you saw on the wire. If the gun that felled them has the power Nest, or is a Storied one at its third level, it's no trunk at all but that gun's own nest (last column of the table above). **A nest is never a painted box:** it has its own outline, its own way to open, and it goes in its own way when it's empty.
+- **Whose it was matters.** Whoever opens it first can light their own lantern on it: it warms them for 20 s, once. The same for all, with every gun and none, so nobody buys warmth.
 - **Open for all.** The first can take what they want, the rest stays. You open it with the same hand sign as a crate, but it isn't nailed shut: 0.6 s, and it makes hardly a sound.
 - **Inside you see the things themselves,** no list and no words. With a tap beside them you take what's better than yours, or with **Take the best** all at once.
 - A thin line of lantern light stands over it and is seen from 25 m, for 60 s, then it's only the lantern. That's an invitation and a trap.
@@ -164,13 +170,14 @@ Who goes out leaves a **trunk** where they fell, 2.2 s after the fall, when they
 A Living gun is **a shape over the shape**: `KvGunShape` stays below, with its hands, magazine and sights. The look says which parts of it are hidden (stock, guard, magazine) and brings its own in three distances, a shader and up to six moving pieces.
 
 ```gdscript
-KvGunLook.on(gun: KvGunShape, "cloudburst", waking := 9, design := 0) -> KvGunLook
+KvGunLook.on(gun: KvGunShape, "cloudburst", powers := ALL, design := 0) -> KvGunLook
 look.lives(dt, heart, tilt)      # breath
 look.rises(k)                    # 0 shut … 1 open
 look.fired()                     # its fire, 0.12 s
 KvGunLook.touch(kind, at, normal)      # where the round lands
-KvGunLook.trunk(kind) -> KvTrunk       # shut, opens(k), empty()
-KvGunLook.sign(kind) -> Texture2D      # white outline, 512 × 160, for the takedown sign
+KvGunLook.nest(kind) -> KvNest         # shut, opens(k), empty()
+KvGunLook.sign(kind) -> Texture2D      # white outline, 512 × 160: what hangs under the wire
+KvGunLook.flame(kind, canvas, from, to, k)   # how the light goes over, k 0…1, drawn on the screen
 ```
 
 | Limit | Near | Middle | Far |
@@ -185,7 +192,7 @@ KvGunLook.sign(kind) -> Texture2D      # white outline, 512 × 160, for the take
 
 | | Who | What | Done when |
 |---|---|---|---|
-| S-33 | Lead | **Takedown sign and strips, online too; trunk of the fallen with real things in it,** plain look. Computer players loot it as well | The tests of every row above; a film |
+| S-33 | Lead | **Takedown sign (lanterns, the flame passes), online too; trunk of the fallen with real things in it,** plain look. Computer players loot it as well | The tests of every row above; a film |
 | K-51 | Agent C | **Cloudburst alone** through the gate; then Tin Tiger and Kite Cutter; all nine wakings, with trunks. These are the three gifts at level 5 | The gate above. Black shapes told apart by eye. 30 m test, size, time |
 | S-34 | Lead | Looks in the game: chosen at home, seen by others, wakings by nights, gifts at levels 2, 5, 10, 20, the film at home, "look at it" | Server counts, nothing twice |
 | K-52 | Agent C | 3:17, Last Tram, Eelheart, Atlas Moth, Stepwell | The same |
