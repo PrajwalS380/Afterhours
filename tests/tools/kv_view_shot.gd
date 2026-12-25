@@ -85,8 +85,11 @@ func _ready() -> void:
 				if shot in ["fell", "trunk", "open"]:
 					w.set_process(true)
 					w.set_physics_process(true)
-					for q in 14:
+					for q in (30 if shot == "fell" else 14):
 						await get_tree().process_frame
+						if shot == "fell" and q in [4, 9]:
+							await RenderingServer.frame_post_draw
+							get_viewport().get_texture().get_image().save_png(out.path_join("fell%d.png" % q))
 				if shot in ["map", "near"]:
 					w.screen.enabled = true
 					_n._map(true)

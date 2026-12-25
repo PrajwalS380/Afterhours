@@ -407,8 +407,8 @@ func _place_takedown() -> void:
 	t.calm = Settings.reduced_motion()
 	t.names = bool(KvPrefs.v("fell_names"))
 	var r := rad("feed")
-	t.row = r * 0.80
-	t.feed = Rect2(spot("feed") - Vector2(r, r), Vector2(r * 5.4, r * 2.0))
+	t.row = r * 0.92
+	t.feed = Rect2(spot("feed") - Vector2(r, r), Vector2(r * 5.6, r * 2.0))
 	t.at = spot("fell")
 	t.tall = rad("fell") * 1.75
 
