@@ -75,7 +75,7 @@ func _on_board() -> void:
 	var k := KvBuild.new()
 	k.uv2 = Vector2(KvBuild.WOOD, 0)
 	var oak := Color(0.115, 0.088, 0.064, 0.7)
-	var dark := Color(0.055, 0.044, 0.035, 0.7)
+	var dark := Color(0.098, 0.080, 0.062, 0.7)
 	# ribs inside, a beam from each to the other side
 	var z := -18.6
 	while z < 15.0:
