@@ -1,6 +1,44 @@
 {
  "runs": [
   {
+   "id": "007",
+   "title": "Run 7: the new home page and frames",
+   "when": "25 December 2026",
+   "version": "Newest work, phone build 439",
+   "film": "run-007.mp4",
+   "poster": "run-007.jpg",
+   "finds": [
+    {
+     "what": "The texts and player details looked simple",
+     "did": "All rebuilt: your own face in a frame, brass, real objects from the luggage. The background and the person stayed.",
+     "state": "fixed",
+     "at": 1
+    },
+    {
+     "what": "The face in the frame was black under a dark sky",
+     "did": "The portrait has its own soft light now.",
+     "state": "fixed",
+     "at": 1
+    },
+    {
+     "what": "On narrow phones the person stood behind the cards",
+     "did": "The person steps into the free space.",
+     "state": "fixed"
+    },
+    {
+     "what": "The hats in the Trunk are tiny, and names on the Bench lie over the pictures",
+     "did": "Repaired after this film. It comes with the next phone build.",
+     "state": "fixed",
+     "at": 10
+    },
+    {
+     "what": "Your clothes and frames are kept on this phone only",
+     "did": "They move to the server together with accounts.",
+     "state": "open"
+    }
+   ]
+  },
+  {
    "id": "006",
    "title": "Run 6: the Stopped come for you",
    "when": "24 December 2026",
@@ -292,9 +330,8 @@
   }
  ],
  "next": [
+  "More news in every level from 7 to 25",
   "Movement, faces and camera, compared with BGMI point by point",
-  "The big storm, and houses that break in five ways",
-  "The same night with 50 people",
-  "Levels 1 to 25 and the first two islands that collide"
+  "Rolling aside, swimming, carrying a friend"
  ]
 }

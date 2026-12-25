@@ -1024,9 +1024,9 @@ func _page_bench(r: Rect2, a: float) -> void:
 		var c := Rect2(r.position + Vector2((i % 2) * (box.x + gap), (i / 2) * (box.y + gap)), box)
 		var on := s.carry == k
 		_card(c, "carry:" + k, on, a)
-		var mid := Vector2(c.get_center().x + h * 0.02, c.get_center().y - h * 0.010)
+		var mid := Vector2(c.position.x + c.size.x * 0.66, c.get_center().y - h * 0.012)
 		_glow(mid, 0.13, Color(1.0, 0.66, 0.34, 0.24 * a))
-		_thing(THINGS + "arm_" + k + ".webp", mid, minf(box.x / h * 0.62, 0.30), Color(1.35, 1.32, 1.28, a))
+		_thing(THINGS + "arm_" + k + ".webp", mid, minf(box.x / h * 0.52, 0.25), Color(1.35, 1.32, 1.28, a))
 		_say(Vector2(c.position.x + h * 0.020, c.end.y - h * 0.020), arm_word(k), 0.034, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, c.size.x * 0.66, _bold)
 		var n := int(s.arms.get(k, 0))
 		KvSigns.draw(self, "fight", Vector2(c.end.x - h * 0.070, c.end.y - h * 0.032), h * 0.013, Color(GLOW, (0.95 if n > 0 else 0.35) * a))
