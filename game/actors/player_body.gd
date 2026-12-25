@@ -117,6 +117,8 @@ var _trail_of: PlayerBody = null
 const SURRENDER_SPEED := 0.4         ## × walk speed with your hands up
 const TRAIL_STEP := 0.6             ## m between two remembered footsteps of the officer who leads
 const TRAIL_MAX := 500
+const CAUGHT_S := 0.7               ## s a led person may push against a thing before the officer helps them past it
+var _caught := 0.0
 const ESCORT_GAP := 1.8              ## m: a cuffed suspect walks after the officer leading them, this far behind
 const MAX_CLUES := 5
 var _step_distance := 0.0
@@ -662,6 +664,13 @@ func _restrained_tick(cmd: InputCommand, dt: float) -> void:
 			to.y = 0.0
 			wish = to.normalized()
 			rotation.y = atan2(-to.x, -to.z)
+			if _caught > CAUGHT_S and to.length() < ESCORT_GAP + 1.0:      # a box or a corner lies between them and that footstep
+				global_position = global_position.move_toward(_trail[0], Tuning.WALK_SPEED * dt)
+				velocity = Vector3.ZERO
+				if to.length() < TRAIL_STEP * 0.5:
+					_caught = 0.0
+				sync_hitboxes()
+				return
 	var target_velocity := wish * Tuning.WALK_SPEED * 0.95
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target_velocity, Tuning.GROUND_ACCEL * dt)
 	velocity.x = horizontal.x
@@ -669,6 +678,8 @@ func _restrained_tick(cmd: InputCommand, dt: float) -> void:
 	if not is_on_floor():
 		velocity.y -= Tuning.GRAVITY * dt
 	move_and_slide()
+	var gets := Vector2(get_real_velocity().x, get_real_velocity().z).length()
+	_caught = _caught + dt if wish != Vector3.ZERO and gets < 0.25 else 0.0
 	sync_hitboxes()
 
 

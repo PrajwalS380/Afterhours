@@ -32,7 +32,7 @@ void vertex() {
 	light = vec3(0.0);
 	float shows = step(number, rain * share * mix(1.4, 1.0, speed) * (layer == 2 ? far_share : 1.0));
 	// dry when its top, middle or foot is below something
-	if (shows == 0.0 || a.y < sky_at(a.xz).r || b.y < sky_at(b.xz).r || at.y < sky_at(at.xz).r) {
+	if (shows == 0.0 || a.y < sky_at(a.xz).r || b.y < sky_at(b.xz).r || at.y < sky_at(at.xz).r || under_stone(at)) {
 		VERTEX = eye - vec3(0.0, 1000.0, 0.0);
 	} else {
 		float far = length(rel);

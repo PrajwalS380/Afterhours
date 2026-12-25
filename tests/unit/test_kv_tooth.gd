@@ -373,3 +373,27 @@ func test_people_on_the_ways_see_each_other() -> void:
 	assert_eq(hidden.size(), 0, "places nobody can hit")
 	w.root.queue_free()
 	await get_tree().physics_frame
+
+
+## Hands hold something one sees: iron sticks out of the stone wherever one climbs it.
+func test_pins_stick_out_of_the_stone() -> void:
+	var w := _world()
+	var look := KvToothLook.dress(w.tooth)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var v: PackedVector3Array = (w.tooth.get_node("pins") as MeshInstance3D).mesh.get_faces()
+	for c: Dictionary in KvTooth.plan().climbs:
+		if not c.name in ["chimney", "pins"]:
+			continue
+		var out := Vector3(c.out[0], 0, c.out[1])
+		var seen := 0
+		for y in int(c.head[1] - c.foot[1]):
+			var at := Vector3(c.foot[0], c.foot[1] + y + 0.5, c.foot[2])
+			for p in v:                              # its tip is free, before the wall
+				if absf(p.y - at.y) < 0.5 and Vector2(p.x - at.x, p.z - at.z).length() < 0.45 and (p - at).dot(out) > 0.12 and not _hit(p + out * 0.8, p + out * 0.01):
+					seen += 1
+					break
+		assert_true(seen >= int(c.head[1] - c.foot[1]) - 1, "%s: iron at %d of %d m" % [c.name, seen, int(c.head[1] - c.foot[1])])
+	assert_true(look != null)
+	w.root.queue_free()
+	await get_tree().physics_frame

@@ -103,3 +103,49 @@ func test_climbing_and_landing_are_heard() -> void:
 	assert_eq(heard.get("leap", [0])[0], 1, "one push: %s" % heard)
 	assert_eq(heard.get("land", [0])[0], 1, "one landing: %s" % heard)
 	n.free()
+
+
+## The owner heard "a string, like a guitar" while running: boards and iron rang on clean tones (D-1869). How alike is a sound to
+## itself 15 to 30 ms later, without its deep thud? A plucked string stays the same, noise doesn't.
+func test_nothing_rings_like_a_string() -> void:
+	var tone := PackedFloat32Array()
+	for i in 6000:
+		var t := i / 22050.0
+		tone.append(sin(TAU * 312.0 * t) * exp(-t * 9.0))
+	assert_true(_rings(tone, 1500) > 0.8, "a string is found: %.2f" % _rings(tone, 1500))
+	for kind: String in KvStepSound.SOUND.keys() + KvStepSound.TOUCH.keys():
+		var w := KvStepSound.make(kind, 0)
+		var worst := 0.0
+		for from: int in [200, 700, 2200]:
+			worst += _rings(_floats(w), from) / 3.0
+		assert_true(worst < 0.5, "%s rings: %.2f" % [kind, worst])
+	for kind: String in KvRainSound.SOUND:
+		var f := _floats(KvRainSound.loop(kind))
+		var sum := 0.0
+		for i in 12:
+			sum += _rings(f, 3000 + i * 7000) / 12.0
+		assert_true(sum < 0.5, "rain on %s rings: %.2f" % [kind, sum])
+
+
+func _floats(w: AudioStreamWAV) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for i in w.data.size() >> 1:
+		out.append(w.data.decode_s16(i * 2) / 32768.0)
+	return out
+
+
+func _rings(f: PackedFloat32Array, from: int) -> float:
+	var x := PackedFloat32Array()
+	for i in 1800:
+		x.append(f[from + i + 2] - 1.9 * f[from + i + 1] + 0.9 * f[from + i] if from + i + 2 < f.size() else 0.0)
+	var best := 0.0
+	for lag in range(330, 660):
+		var a := 0.0
+		var b := 0.0
+		var c := 0.0
+		for i in range(0, 1100):
+			a += x[i] * x[i + lag]
+			b += x[i] * x[i]
+			c += x[i + lag] * x[i + lag]
+		best = maxf(best, a / sqrt(maxf(b * c, 1e-12)))
+	return best

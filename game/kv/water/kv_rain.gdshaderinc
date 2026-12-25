@@ -15,7 +15,27 @@ uniform highp vec4 lamp_at[8];                                         // w: rea
 uniform vec4 lamp_light[8];
 uniform int lamps = 0;
 
+uniform bool stone = false;                                            // a rock stands in the harbour: see KvRain.under()
+uniform sampler2D stone_tex : filter_nearest, repeat_disable;          // the top of it, (byte / 4 - 10) m
+uniform highp vec3 stone_at;                                           // its middle
+uniform highp vec4 stone_part;                                         // corner x, corner z, size of a cell
+uniform highp mat4 hold;                                               // from the world to a ship's hold, -1 to 1
+
 const float CELL = 0.25;
+
+// Inside a cave, or in the ship that hangs in it?
+bool under_stone(highp vec3 at) {
+	if (!stone) {
+		return false;
+	}
+	highp vec3 h = abs((hold * vec4(at, 1.0)).xyz);
+	highp vec3 p = at - stone_at;
+	ivec2 c = ivec2(floor((p.xz - stone_part.xy) / stone_part.z));
+	if (max(h.x, max(h.y, h.z)) < 1.0) {
+		return true;
+	}
+	return all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, textureSize(stone_tex, 0))) && p.y < texelFetch(stone_tex, c, 0).r * 63.75 - 10.4;
+}
 
 highp vec4 sky_at(highp vec2 xz) {
 	ivec2 c = ivec2(floor((xz - sky_from) / CELL));

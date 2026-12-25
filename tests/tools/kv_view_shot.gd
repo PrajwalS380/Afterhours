@@ -1,0 +1,54 @@
+extends Node
+## What you see from behind (D-1871): pictures in the lane, in a fight, over the sights, crouching, in a house, with others at 6 to 45 m.
+##   xvfb-run -a godot --path . --resolution 1200x540 --fixed-fps 30 res://tests/tools/kv_view_shot.tscn -- --out DIR [--level 1]
+
+## name, x, z, look yaw (deg), what: walk, run, aim, crouch, fight, stand
+const AT := [["walk", 20.0, 0.0, -90.0], ["run", 30.0, 0.0, -90.0], ["aim", 38.0, 0.3, -90.0], ["crouch", 45.0, 0.0, -90.0], ["back", 60.0, 0.0, 90.0], ["room", 0.0, 0.0, 0.0], ["low", 30.0, 0.0, -90.0]]
+
+var _n := KvSurviveNight.new()
+
+
+func _ready() -> void:
+	var a: Dictionary = preload("res://game/core/cmdline.gd").current()
+	var out := str(a.get("out", "user://"))
+	DirAccess.make_dir_recursive_absolute(out)
+	Graphics.force_tier(1)
+	KvSurfaces.unpack = true
+	KvSurviveNight.level = int(a.get("level", 1))
+	KvSurviveNight.opening_wanted = false
+	KvRuinSounds.wait()
+	_n.seed_ = 5
+	add_child(_n)
+	Graphics.set_process(false)
+	_n._awake = 20.0
+	_n.feel.lids = 0.0
+	var w := _n.walker
+	w.hold_eye = false
+	w.unseen = false
+	w.rest = false
+	w.eye.first_person = false
+	_n._others_go(false)
+	for s: Array in AT:
+		w.place(Vector3(s[1], _n.lane.plan.level(s[1], s[2]) + 0.05, s[2]), deg_to_rad(s[3]) + PI)
+		if s[0] == "room":
+			var q := _n.lane.plan.plot("S1")
+			w.place(Vector3((q.x0 + q.x1) * 0.5, q.floor + 0.05, 4.2), 0.0)
+		w.eye.yaw = deg_to_rad(s[3])
+		w.eye.pitch = -0.10 if s[0] != "low" else 0.25
+		var ahead := Vector3(-sin(w.eye.yaw), 0, -cos(w.eye.yaw))
+		var i := 0
+		for o: KvSurvivor in _n.others.values():
+			if i > 6:
+				break
+			var p: Vector3 = w.body.global_position + ahead * [6.0, 10.0, 15.0, 21.0, 28.0, 36.0, 45.0][i] + ahead.cross(Vector3.UP) * [0.8, -0.7, 0.3, -0.5, 0.6, 0.0, 0.4][i]
+			p.y = _n.lane.plan.level(p.x, p.z) + 0.05
+			o.place(p, 0.0)
+			i += 1
+		for f in 75:
+			w.screen.move = Vector2(0, 1.0 if s[0] == "run" else 0.45) if s[0] in ["walk", "run", "back"] else Vector2.ZERO
+			w.body.stance = PlayerBody.Stance.CROUCH if s[0] == "crouch" else PlayerBody.Stance.STAND
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(out.path_join(s[0] + ".png"))
+		print("VIEW ", s[0], " far ", snappedf(w.eye.global_position.distance_to(w.look.bone_at("head")), 0.01), " fov ", snappedf(w.eye.fov, 0.1))
+	get_tree().quit()

@@ -18,7 +18,7 @@ void vertex() {
 	highp vec3 rel = mod(at - eye, box) - box * 0.5;
 	at = eye + rel;
 	light = vec4(0.0);
-	if (number > snow * share || at.y < sky_at(at.xz).r) {
+	if (number > snow * share || at.y < sky_at(at.xz).r || under_stone(at)) {
 		VERTEX = eye - vec3(0.0, 1000.0, 0.0);
 	} else {
 		float far = length(rel);

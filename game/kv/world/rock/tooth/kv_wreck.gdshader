@@ -8,6 +8,8 @@ render_mode cull_back;
 uniform sampler2D grain_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet : hint_range(0.0, 1.0) = 0.75;
 uniform float frozen = 0.0;
+uniform float sparkle = 0.0;                // as on the stone: sea life that glows on wet wood where it's dark
+uniform highp float now = 0.0;
 uniform float through = 0.30;
 varying highp vec3 on;
 varying highp vec3 place;
@@ -15,6 +17,14 @@ varying vec3 out_way;
 
 float hash(float n) {
 	return fract(sin(n * 127.1) * 43758.5453);
+}
+
+float soft(highp vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453);
+	return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
 }
 
 void vertex() {
@@ -88,6 +98,14 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * normalize(m), 0.0)).xyz);
 	AO = mix((1.0 - 0.65 * COLOR.g) * (1.0 - 0.6 * seam), 1.0, thing);
 	AO_LIGHT_AFFECT = 0.35;
+	float deep = smoothstep(0.35, 0.75, COLOR.g) * (1.0 - thing) * sparkle;
+	if (deep > 0.0) {
+		float patch_ = smoothstep(0.45, 0.78, soft(vec2(at.x * 0.45, at.y * 1.1 + own)) * 0.75 + seam * 0.12);
+		float fine = mix(soft(at * 44.0) * soft(at * 17.0 + 5.0) * 2.4, 0.6, 1.0 - near);
+		float moves = 0.62 + 0.38 * sin(now * 0.9 + soft(at * 0.3) * 9.0);
+		EMISSION = mix(vec3(0.005, 0.030, 0.042), vec3(0.012, 0.088, 0.104), patch_) * (0.22 + patch_ * (0.28 + 1.1 * fine * fine)) * deep * moves * 0.5;
+		EMISSION += (vec3(0.0070, 0.0110, 0.0135) * (0.5 + 0.8 * h) + vec3(0.050, 0.064, 0.078) * seam * hash(row * 3.1 + floor(at.x * 0.7)) * near) * deep;      // and the sky comes in between the planks
+	}
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
 	FOG.a *= mix(1.0, through, smoothstep(0.0, 9.0, distance(place, CAMERA_POSITION_WORLD)));
 }
