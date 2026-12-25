@@ -81,3 +81,16 @@ func test_designs_are_colours_only() -> void:
 		for d in [1, 2]:
 			assert_true(KvLiving.material(kind, d, "near").shader == one.shader, "one shader for all")
 			assert_true(KvLiving.material(kind, d, "near").get_shader_parameter("shape_tex") == one.get_shader_parameter("shape_tex"), "one picture for all")
+
+
+## The owner's rule: no file over 200 KB without a yes. Only the near ones have asked. All of one look: 1.8 MB.
+func test_files_are_small() -> void:
+	for kind: String in KvLiving.KINDS:
+		var sum := 0
+		for level: String in LIMIT:
+			for end: String in [".res", "_shape.webp"]:
+				var bytes := FileAccess.get_file_as_bytes(KvLiving.DIR + "%s_%s%s" % [kind, level, end]).size()
+				sum += bytes
+				if level != "near":
+					assert_true(bytes <= 204800, "%s_%s%s: %d bytes of 204800" % [kind, level, end, bytes])
+		assert_true(sum <= 1800 * 1024, "%s: %d KB of 1800" % [kind, sum / 1024])
