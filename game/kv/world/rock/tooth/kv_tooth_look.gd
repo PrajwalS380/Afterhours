@@ -62,13 +62,13 @@ func _irons() -> void:
 			continue
 		var out := Vector3(c.out[0], 0, c.out[1])
 		var side := out.cross(Vector3.UP)
-		var wall := Vector3(c.foot[0], 0, c.foot[2]) - out * 0.45
+		var wall := Vector3(c.foot[0], 0, c.foot[2])
 		var y: float = c.foot[1] + 0.35
 		var i := 0
 		while y < c.head[1] + 0.2:
 			var p := Vector3(wall.x, y, wall.z) + side * (0.19 if i % 2 else -0.19)
 			var bent := 0.03 * sin(i * 2.4)
-			k.rod([p - out * 0.25, p + out * 0.20 + Vector3(0, bent, 0), p + out * 0.215 + Vector3(0, 0.05 + bent, 0)], 0.014, iron, 5)
+			k.rod([p - out * 0.25, p + out * 0.21 + Vector3(0, bent, 0), p + out * 0.225 + Vector3(0, 0.06 + bent, 0)], 0.019, iron, 5)
 			y += PIN
 			i += 1
 	_show(k, _tooth, "pins")
@@ -183,9 +183,9 @@ func _ladders(k: KvBuild, h: Dictionary) -> void:
 		var a := to * Vector3(c.foot[0], c.foot[1], c.foot[2])
 		var b := to * Vector3(c.head[0], c.head[1], c.head[2])
 		var out := (to.basis * Vector3(c.out[0], 0, c.out[1])).normalized()
-		var side := out.cross(Vector3.UP).normalized() * (0.17 if c.name == "main_mast" else 0.23)
-		a -= out * 0.40
-		b -= out * 0.40
+		var side := out.cross(Vector3.UP).normalized() * (0.27 if c.name == "main_mast" else 0.23)
+		a -= out * 0.03
+		b -= out * 0.03
 		var wood := Color(0.17, 0.13, 0.09, 0)
 		if c.name != "main_mast":                      # the mast has pegs, the ladders have sides
 			for s: float in [-1.0, 1.0]:
