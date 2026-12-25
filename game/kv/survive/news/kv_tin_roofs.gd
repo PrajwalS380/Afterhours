@@ -129,7 +129,7 @@ func _ready() -> void:
 	name = "TinRoofs"
 	for f in flights:
 		var v := AudioStreamPlayer3D.new()
-		v.bus = KvSound.WORLD
+		v.bus = KvSound.REST
 		v.unit_size = 14.0 if f.id != SHED else 40.0
 		v.max_distance = 130.0 if f.id != SHED else 320.0
 		add_child(v)

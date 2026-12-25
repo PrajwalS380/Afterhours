@@ -40,13 +40,13 @@ func _ready() -> void:
 			places.append({"kind": MADE_OF[b.name], "block": b})
 	for i in VOICES:
 		var p := AudioStreamPlayer3D.new()
-		p.bus = KvSound.WORLD
+		p.bus = KvSound.RAIN
 		p.unit_size = 2.2
 		p.max_distance = FAR + 4.0
 		p.volume_db = -60.0
 		add_child(p)
 		_voices.append({"player": p, "place": {}, "db": -60.0})
-	_hood.bus = KvSound.WORLD
+	_hood.bus = KvSound.RAIN
 	_hood.volume_db = -60.0
 	add_child(_hood)
 	if _task < 0 and _bank.is_empty():

@@ -149,7 +149,7 @@ BGMI players must find everything at once, and it mustn't look like BGMI. Our si
 | **Speaker** | Off, team, everybody near. And each single person can be made silent | Beside it |
 | Call, mark | A quick call, or a mark where you look | Left |
 | Small map | A tap opens the large one | Left above |
-| **Settings** | A small ship's wheel | Right above |
+| **Settings** | A gear | Right above |
 | Body and warmth, team, storm clock, who is left, direction | To look at only | Edges |
 
 A red ring turns on your microphone while it's open, always, so nobody is heard without knowing. A small wave at the name shows who speaks.
@@ -164,8 +164,33 @@ Wheel, then "My screen". The world goes on behind it, a little darker, and your 
 - As a code for friends, and saved with your account.
 - **Quiet screen:** the old empty one, for those who like the film. Everything only when it's needed.
 
-### Settings within the night
-Six leaves of a ship's book, with pictures more than words: **My screen · Hands** (speed of looking, for each glass, tilting) **· View** (from behind or own eyes, how far the camera stands: near, normal, far) **· Sound and voices · Picture · Help** (colours, large signs, sounds as pictures). Every change is seen at once behind the leaf.
+### The settings, at home and within a night (D-1880)
+
+One small panel (never wider than 1.1 × or higher than 0.76 × the screen's height), compact rows, a thumb scrolls. The words are
+the ones players know from shooters: ADS, TPP, FPP, sensitivity, gyroscope, crosshair. Every change is seen or heard at once,
+each section has its own Reset, and a tap on a number puts that one value back.
+
+| Section | What it holds |
+|---|---|
+| Controls | Joystick fixed, dynamic or following, its size, dead zone, sprint distance; crouch and prone as toggle or hold; left hand; touch area; vibration |
+| Combat | Left fire button always, only in ADS, or off; dragging the fire button; fire opens ADS; bolt guns and shotguns on tap or release; ADS tap, hold, mixed; aim assist; auto reload |
+| HUD Layout | Customize HUD (also from home), four layouts, opacity, minimal HUD, labels, ammo, FPS |
+| Camera | TPP or FPP; distance, height, field of view for both, shoulder and offset, smoothing, shake, breathing, sprint camera, free look return |
+| Sensitivity | Preset, overall; camera and firing apart, each for no scope TPP, no scope FPP, iron sights, scope; free look; vertical; swipe acceleration; invert |
+| Gyroscope | Off, ADS only, always; four values, while firing, vertical, both directions inverted |
+| Crosshair | Live picture on dark and light; five shapes, eight colours, length, thickness, gap, opacity, outline, dot, spread; hit marker |
+| Pickup | Weapons (off, empty hands, better only), warmer clothes, bandages |
+| Graphics | Quality, frame rate, resolution, shadows, anti-aliasing, textures; five colour styles, brightness, contrast, saturation; battery saver |
+| Audio | Master, gunshots, footsteps, rain and wind, ambience; headphones or speaker |
+| Accessibility | Language, less motion and flashes |
+
+Later sections come with their parts: Voice (S-27), Map (S-22), more scopes in both sensitivity lists (S-28). Nothing is shown that
+doesn't work yet.
+
+### The signs (D-1881)
+
+People on the signs are pictures of our own models (`tests/tools/kv_icons.gd`), the rest are solid shapes. No thin lines. The fire
+button has one sign, a bullet, for every gun (owner, 25 Dec). It is there only while you hold a gun; guns are found in the night.
 
 ## The living map
 ### It's the island itself

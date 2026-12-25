@@ -87,7 +87,7 @@ func _ready() -> void:
 	c.shape = wedge
 	slab.add_child(c)
 	_summit()
-	_roar.bus = KvSound.WORLD
+	_roar.bus = KvSound.REST
 	_roar.stream = KvEdge.make_thunder()
 	_roar.unit_size = 60.0
 	_roar.max_distance = 500.0

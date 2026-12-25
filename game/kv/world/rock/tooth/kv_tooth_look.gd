@@ -304,7 +304,7 @@ func _waves() -> void:
 	if _roar == null:
 		_roar = make_wave()
 	_voice.stream = _roar
-	_voice.bus = KvSound.WORLD
+	_voice.bus = KvSound.REST
 	_voice.unit_size = 14.0
 	_voice.max_distance = 120.0
 	add_child(_voice)

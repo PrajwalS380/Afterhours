@@ -1,8 +1,10 @@
 class_name KvSigns
 extends RefCounted
-## The small drawn signs on the buttons, and their words. Lines only, in a square from -1 to 1. Our own.
+## The signs on the buttons, and their words. Our own.
 
 const LINES := {
+	"stick_": [[0, -.95, 0, -.45], [-.25, -.7, 0, -.95, .25, -.7], [0, .95, 0, .45], [-.25, .7, 0, .95, .25, .7], [-.95, 0, -.45, 0], [-.7, -.25, -.95, 0, -.7, .25], [.95, 0, .45, 0], [.7, -.25, .95, 0, .7, .25]],
+	"gyro": [[-.4, -.8, .4, -.8, .4, .8, -.4, .8, -.4, -.8], [-.95, -.4, -.7, 0, -.95, .4], [.95, -.4, .7, 0, .95, .4]],
 	"wheel": [[0.62, 0.0, 0.59, 0.19, 0.5, 0.36, 0.36, 0.5, 0.19, 0.59, 0.0, 0.62, -0.19, 0.59, -0.36, 0.5, -0.5, 0.36, -0.59, 0.19, -0.62, 0.0, -0.59, -0.19, -0.5, -0.36, -0.36, -0.5, -0.19, -0.59, -0.0, -0.62, 0.19, -0.59, 0.36, -0.5, 0.5, -0.36, 0.59, -0.19, 0.62, -0.0], [0.18, 0.0, 0.15, 0.11, 0.06, 0.17, -0.06, 0.17, -0.15, 0.11, -0.18, 0.0, -0.15, -0.11, -0.06, -0.17, 0.06, -0.17, 0.15, -0.11, 0.18, -0.0], [0.18, 0.0, 0.95, 0.0], [0.13, 0.13, 0.67, 0.67], [0.0, 0.18, 0.0, 0.95], [-0.13, 0.13, -0.67, 0.67], [-0.18, 0.0, -0.95, 0.0], [-0.13, -0.13, -0.67, -0.67], [-0.0, -0.18, -0.0, -0.95], [0.13, -0.13, 0.67, -0.67]],
 	"view": [[-0.16, -0.42, -0.19, -0.31, -0.26, -0.22, -0.36, -0.17, -0.48, -0.17, -0.58, -0.22, -0.65, -0.31, -0.68, -0.42, -0.65, -0.53, -0.58, -0.62, -0.48, -0.67, -0.36, -0.67, -0.26, -0.62, -0.19, -0.53, -0.16, -0.42], [-0.88, 0.85, -0.8, 0.25, -0.42, 0.05, -0.04, 0.25, 0.04, 0.85], [0.25, -0.15, 0.95, -0.15, 0.95, 0.45, 0.25, 0.45, 0.25, -0.15], [0.25, 0.05, 0.05, -0.12, 0.05, 0.42, 0.25, 0.25]],
 	"undo": [[-0.56, 0.02, -0.51, -0.15, -0.41, -0.3, -0.26, -0.41, -0.09, -0.48, 0.09, -0.5, 0.26, -0.46, 0.42, -0.37, 0.55, -0.24, 0.64, -0.08, 0.67, 0.1, 0.65, 0.28, 0.58, 0.44, 0.46, 0.58, 0.31, 0.68, 0.13, 0.73, -0.05, 0.73], [-0.95, -0.32, -0.56, 0.0, -0.25, -0.42]],
@@ -103,7 +105,25 @@ const LINES := {
 }
 
 
+## Solid pictures (tests/tools/kv_icons.gd makes them); what has none is still drawn with lines.
+const DIR := "res://game/ui/signs/"
+const SAME := {"gun": "arm_revolver", "knife": "arm_knife", "stick": "arm_bat"}
+static var _pics := {}
+
+
+static func picture(sign_name: String) -> Texture2D:
+	if not _pics.has(sign_name):
+		var f: String = DIR + str(SAME.get(sign_name, sign_name)) + ".png"
+		_pics[sign_name] = load(f) if ResourceLoader.exists(f) else null
+	return _pics[sign_name]
+
+
 static func draw(on: CanvasItem, sign_name: String, at: Vector2, r: float, ink: Color) -> void:
+	var pic := picture(sign_name)
+	if pic:
+		var k := r * (1.42 if sign_name.begins_with("arm_") or SAME.has(sign_name) else 1.22)
+		on.draw_texture_rect(pic, Rect2(at - Vector2(k, k), Vector2(k, k) * 2.0), false, ink)
+		return
 	var wide := maxf(r * 0.11, 1.5)
 	for line: Array in LINES.get(sign_name, []):
 		var p := PackedVector2Array()

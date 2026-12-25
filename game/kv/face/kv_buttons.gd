@@ -11,10 +11,11 @@ const SETS := 4
 const MOST_BACK := 10
 ## id → where (of the safe screen), radius (× screen height), sign
 const OF := {
-	"big": [Vector2(0.875, 0.70), 0.105, "gun"], "hand": [Vector2(0.735, 0.60), 0.105, "take"], "aim": [Vector2(0.945, 0.42), 0.072, "aim"],
+	"big": [Vector2(0.875, 0.70), 0.105, "fire"], "hand": [Vector2(0.735, 0.60), 0.105, "take"], "aim": [Vector2(0.945, 0.42), 0.072, "aim"],
 	"load": [Vector2(0.765, 0.90), 0.062, "reload"], "eye": [Vector2(0.945, 0.235), 0.062, "search"], "low": [Vector2(0.955, 0.90), 0.062, "low"],
-	"jump": [Vector2(0.862, 0.905), 0.062, "hop"], "lie": [Vector2(0.968, 0.755), 0.046, "flat"], "view": [Vector2(0.868, 0.215), 0.046, "view"],
-	"wheel": [Vector2(0.965, 0.075), 0.046, "wheel"], "fire2": [Vector2(0.095, 0.30), 0.088, "gun"], "run": [Vector2(0.055, 0.52), 0.050, "run"]}
+	"jump": [Vector2(0.862, 0.905), 0.062, "hop"], "lie": [Vector2(0.968, 0.755), 0.046, "flat"], "view": [Vector2(0.868, 0.215), 0.050, "view"],
+	"wheel": [Vector2(0.965, 0.075), 0.046, "wheel"], "fire2": [Vector2(0.095, 0.30), 0.088, "fire"], "run": [Vector2(0.055, 0.50), 0.050, "run"],
+	"stick": [Vector2(0.150, 0.745), 0.110, "stick_"]}
 const ALWAYS := ["wheel"]                ## can't be hidden
 ## What the other layouts begin with: three fingers, four fingers, the fourth is a second one of the first
 const BEGINS := [{},
@@ -135,4 +136,21 @@ func under(id: String, wide: float) -> String:
 			var d := (where(o) - where(id)) * Vector2(wide, 1.0)
 			if d.length() < (radius(o) + radius(id)) * 0.97:
 				return o
+	return ""
+
+
+static func word(id: String) -> String:
+	match id:
+		"big", "fire2": return KvSigns.tr_s("Fire")
+		"hand": return KvSigns.tr_s("Interact")
+		"aim": return KvSigns.tr_s("Scope")
+		"load": return KvSigns.tr_s("Reload")
+		"eye": return KvSigns.tr_s("Free look")
+		"low": return KvSigns.tr_s("Crouch")
+		"jump": return KvSigns.tr_s("Jump")
+		"lie": return KvSigns.tr_s("Prone")
+		"view": return KvSigns.tr_s("TPP / FPP")
+		"wheel": return KvSigns.tr_s("Settings")
+		"run": return KvSigns.tr_s("Sprint")
+		"stick": return KvSigns.tr_s("Joystick")
 	return ""

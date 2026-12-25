@@ -102,6 +102,11 @@ var _settle := 0.0                       ## rad of a kick that still comes back 
 var _settle_v := 0.0
 var _flashed := {}                       ## who → when they fired last
 var _rise := Vector2.ZERO                ## rad of a kick that is still to come: x aside, y up. Within 4 or 5 pictures, never in one
+var set_page: KvSettings                 ## open settings
+var _opened := false                     ## the trigger itself opened the sights
+var _picking := ""
+var _pick_s := 0.0
+var _pick_in := 0.0
 var _working := false                    ## your hands are at a lid or a bandage
 var _sight := 999.0
 var _sight_of := ""
@@ -577,7 +582,8 @@ func _world() -> void:
 	walker.options = _options
 	walker.screen.hand.done.connect(_done)
 	walker.screen.flicked.connect(_flick)
-	walker.screen.fire_pressed.connect(_pull)
+	walker.screen.fire_pressed.connect(_trigger)
+	walker.screen.fire_let_go.connect(_trigger_up)
 	walker.screen.aim_pressed.connect(func() -> void:
 		if fists.gun:
 			fists.gun.aiming = not fists.gun.aiming
@@ -645,10 +651,10 @@ func _world() -> void:
 	fists.landed.connect(_hit.bind("me"))
 	fists.broke.connect(_broke.bind("me"))
 	fists.swung.connect(func(_h: bool) -> void: feel.sound("whoosh", -8.0))
-	_thunder.bus = KvSound.WORLD
+	_thunder.bus = KvSound.RAIN
 	_thunder.stream = KvEdge.make_thunder()
 	add_child(_thunder)
-	_wind.bus = KvSound.WORLD
+	_wind.bus = KvSound.RAIN
 	_wind.stream = make_wind()
 	_wind.volume_db = -60.0
 	add_child(_wind)
@@ -656,7 +662,8 @@ func _world() -> void:
 	EventBus.back_requested.connect(_back)
 	walker.screen.process_mode = Node.PROCESS_MODE_ALWAYS
 	walker.screen.arranged.connect(_wait_for_me.bind(false))
-	walker.screen.wheel_pressed.connect(_wait_for_me.bind(true))
+	walker.screen.wheel_pressed.connect(_settings.bind(true))
+	KvPrefs.paint(_air)
 	walker.screen.leaves.connect(_leave)
 
 
@@ -671,7 +678,45 @@ func _back() -> void:
 	if not s.arranging and (not s.enabled or _end > 0.0 or opening != null and opening.is_on()):
 		_leave()                                 # a film, or it's over: out
 	else:
-		_wait_for_me(not s.arranging)
+		if s.arranging:
+			_wait_for_me(false)
+		else:
+			_settings(set_page == null)
+
+
+## The settings, in the middle of a night: alone the night waits, a shared one goes on behind them.
+func _settings(on: bool) -> void:
+	if on and set_page == null:
+		walker.screen.let_go()
+		walker.screen.enabled = false
+		set_page = KvSettings.new()
+		set_page.in_night = true
+		set_page.own_eyes = walker.eye.first_person
+		set_page.places = walker.screen.places
+		set_page.closed.connect(_settings.bind(false))
+		set_page.leaves.connect(_leave)
+		set_page.changed.connect(func() -> void:
+			KvPrefs.paint(_air)
+			walker.eye.as_liked()
+			walker.screen.changes.emit(1.0))
+		set_page.view_wanted.connect(func() -> void:
+			walker.screen.view_pressed.emit()
+			set_page.own_eyes = walker.eye.first_person)
+		set_page.arrange.connect(func() -> void:
+			_settings(false)
+			_wait_for_me(true))
+		var over := CanvasLayer.new()
+		over.layer = 20
+		over.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(over)
+		over.add_child(set_page)
+	elif not on and set_page:
+		set_page.get_parent().queue_free()
+		set_page = null
+		walker.screen.enabled = true
+		walker.screen.mirrored = bool(Settings.get_value("hud", "kv_left"))
+	if link == null or not link.on:
+		get_tree().paused = on
 
 
 func _wait_for_me(on: bool) -> void:
@@ -935,6 +980,29 @@ func let_fall(who: String) -> void:
 
 # ---------------------------------------------------------------- guns
 
+## The finger comes down on the trigger. Bolt guns and shotguns can wait until it goes up (KvPrefs, "Combat").
+func _trigger() -> void:
+	var g := fists.gun
+	if g and KvPrefs.v("fire_ads") and not g.aiming:
+		_opened = true
+		walker.screen.aim_pressed.emit()
+	if not _on_release(g):
+		_pull()
+
+
+func _trigger_up() -> void:
+	var g := fists.gun
+	if _on_release(g) and not walker.screen.broke:
+		_pull()
+	if _opened and g and g.aiming:
+		walker.screen.aim_pressed.emit()
+	_opened = false
+
+
+static func _on_release(g: KvGun) -> bool:
+	return g != null and (g.numbers().has("bolt") and str(KvPrefs.v("bolt_fire")) == "release" or g.numbers().has("pellets") and str(KvPrefs.v("pump_fire")) == "release")
+
+
 func _pull() -> void:
 	if fists.gun and rules.people.me.state == "up" and not still() and _awake >= LYING_S and fists._now.is_empty() and _hand_s <= 0.0:
 		fists.gun.pull()
@@ -1017,7 +1085,7 @@ func _shoot(who: String) -> void:
 		var way_ := g.throws()
 		var luck := _dice.randf_range(-1.0, 1.0) * (0.35 if k.has("auto") else 1.0)
 		_rise += Vector2(deg_to_rad(float(k.aside)) * (luck - way_.x), up * way_.y)
-		Haptics.buzz(55, 1.0)
+		KvPrefs.buzz("buzz_fire", 55, 1.0)
 	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
 		var o: KvSurvivor = others[who]
 		way = KvGuns.scatter((o.points_at - from).normalized(), g.spread(o.body.horizontal_speed(), o.look.cold, o.body.stance, KvWire.doing(o.body) == KvWire.Doing.AIR), _dice)
@@ -1154,7 +1222,8 @@ func _shot(who: String, hurt: float, way: Vector3, hit: Dictionary, by: String) 
 	else:
 		others[who].hit_by(by)
 		if by == "me":
-			Haptics.buzz(35 if hit.part != "head" else 70, 1.0)
+			KvPrefs.buzz("buzz_hit", 35 if hit.part != "head" else 70, 1.0)
+			walker.screen.hit_mark(hit.part == "head" or rules.people[who].life <= 0.0)
 
 
 ## Where a place is in the picture, from the middle, 1 = half its height.
@@ -1171,6 +1240,8 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 	var up: bool = rules.people.me.state == "up" and _awake >= LYING_S
 	walker.armed = g != null and up
 	if g == null or not up:
+		walker.friction = 0.0
+		walker.through_glass = false
 		walker.eye.sights = false
 		walker.eye.aim = move_toward(walker.eye.aim, 0.0, dt / 0.15)
 		walker.eye.peek = 0.0
@@ -1183,8 +1254,14 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		return
 	if not still():
 		g.held = walker.screen.fire_held() and fists._now.is_empty() and _hand_s <= 0.0 and _awake >= LYING_S
+		if g.held and _on_release(g):
+			g.point()
 		g.step(dt, walker.needs.job_time())
-	if walker.screen.sprinting and walker.body.horizontal_speed() > 4.0:
+		if KvPrefs.v("auto_load") and g.rounds <= 0 and g.spare > 0 and g.loading == "" and not g.held and g._wait <= 0.0 and g.reload() and link:
+			link.load_up()
+	walker.through_glass = g.numbers().has("glass")
+	_assist(g)
+	if walker.screen.sprinting and KvPrefs.v("sprint_drop") and walker.body.horizontal_speed() > 4.0:
 		g.aiming = false
 	walker.eye.sights = g.aiming and g.loading == ""
 	walker.eye.aim = g.ads
@@ -1211,7 +1288,63 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 	glass.look(g.numbers().has("glass") and rear.is_finite(), g.ads, walker.eye.global_position.distance_to(rear) if rear.is_finite() else 1.0, walker.eye.fov, Vector2(0.05, -0.20) * g.kick, dt, _beside(rear))
 	walker.behind_glass = glass.takes()
 	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
-	walker.screen.gun = {"rounds": g.rounds, "holds": g.numbers().holds, "spare": g.spare, "aim": g.aiming, "up": g.up, "ads": g.ads, "spread": wide, "loading": g.loading != ""}
+	walker.screen.gun = {"kind": g.kind, "rounds": g.rounds, "holds": g.numbers().holds, "spare": g.spare, "aim": g.aiming, "up": g.up, "ads": g.ads, "spread": wide, "loading": g.loading != ""}
+
+
+## Aim assist: over somebody you could really see the finger turns slower. It never moves the picture by itself.
+func _assist(g: KvGun) -> void:
+	walker.friction = 0.0
+	if not KvPrefs.v("assist") or g.loading != "":
+		return
+	var eye := walker.eye.global_position
+	var way := -walker.eye.global_basis.z
+	var best := 0.0
+	var whom := ""
+	for id: String in others:
+		if rules.people[id].state != "up":
+			continue
+		var to := where(id) + Vector3.UP * 1.1 - eye
+		var far := to.length()
+		if far < 2.0 or far > float(g.numbers().far) or way.dot(to) <= 0.0:
+			continue
+		var miss := (to - way * way.dot(to)).length()      # m beside the chest
+		var k := 1.0 - smoothstep(0.35, 0.95, miss)
+		if k > best:
+			best = k
+			whom = id
+	if whom != "" and sees("me", whom):
+		walker.friction = best * float(KvPrefs.v("assist_much"))
+
+
+## Auto pickup: what lies in reach long enough is taken as if the finger had done it, and it takes no less time.
+func _picks_up(dt: float) -> void:
+	_pick_in -= dt
+	if _pick_in > 0.0:
+		return
+	_pick_in = 0.2
+	var hand := walker.screen.hand
+	if hand.is_down() or still() or _working or walker.body.horizontal_speed() > 4.0:
+		_picking = ""
+		return
+	var how := str(KvPrefs.v("pick_gun"))
+	if how == "off" and not KvPrefs.v("pick_coat") and not KvPrefs.v("pick_wrap"):
+		return
+	for o: Dictionary in _options():
+		var id := str(o.id)
+		var wants: bool = id.begins_with("arm/") and (how == "empty" and fists.arm == "" and fists.gun == null or how == "better" and (fists.gun == null or fists.gun.empty())) \
+			or id.begins_with("coat/") and KvPrefs.v("pick_coat") or id.begins_with("wrap/") and KvPrefs.v("pick_wrap")
+		if not wants or walker.body.global_position.distance_to(o.at) > float(o.reach):
+			continue
+		if id != _picking:
+			_picking = id
+			_pick_s = 0.0
+		else:
+			_pick_s += 0.2
+			if _pick_s >= float(o.get("hold", 0.0)) + 0.15:
+				_picking = ""
+				_done(o)
+		return
+	_picking = ""
 
 
 ## A lid comes off, or a shot falls. Everybody within some lanes hears it, and some of them come to look.
@@ -1679,7 +1812,8 @@ func _feel_hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String, 
 		o.look.jolt(way)
 		o.hit_by(by)
 		if by == "me":
-			Haptics.buzz(60 if heavy else 30, 0.9)
+			KvPrefs.buzz("buzz_hit", 60 if heavy else 30, 0.9)
+			walker.screen.hit_mark(heavy)
 			walker.eye.knock(Vector2(0.4 if fists._hand == 0 else -0.4, -0.5), 0.8 if heavy else 0.35)
 
 
@@ -1749,6 +1883,7 @@ func _physics_process(dt: float) -> void:
 	_awake += dt
 	var me: KvSurvive.Person = rules.people.me
 	me.warmth = walker.needs.warmth
+	_picks_up(dt)
 	if link and link.on and fists.guard != _guarded:
 		_guarded = fists.guard
 		link.guard(_guarded)
@@ -1800,6 +1935,7 @@ func _process(dt: float) -> void:
 	air.rain = _now[0]
 	air.wind = _now[1] + KvWhiteOut.WIND * snow
 	air.temperature = _now[2]
+	KvPrefs.paint(_air)
 	_power_goes()
 	walker.needs.harsh = _now[4] if rules.people.me.state == "up" and _awake > LYING_S else 0.0
 	walker.needs.cosy = 2.2

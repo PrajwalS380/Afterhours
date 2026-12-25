@@ -114,7 +114,7 @@ func _furnish(p: Array) -> void:
 		n.add_child(q)
 		only_near(q, SMALL_M)
 	var v := AudioStreamPlayer3D.new()
-	v.bus = KvSound.WORLD
+	v.bus = KvSound.REST
 	v.unit_size = 5.0
 	v.max_distance = 60.0
 	v.position = Vector3(0, HIGH, 0)

@@ -54,6 +54,8 @@ var _free_s := 0.0
 var _linger := 0.0
 var armed := false                       ## a gun in the hands: the chest turns with the eyes
 var behind_glass := false                ## the picture comes through a rifle's glass: no hands in it (KvGlass)
+var through_glass := false               ## the gun in the hand has a scope
+var friction := 0.0                      ## 0…1 aim assist: the finger turns slower over somebody
 var pulled := 0.0                        ## rad the finger went down since somebody asked: against a kick
 var posing := Callable()                 ## says where the hands go, just before the body moves (KvGun): gets feet and eyes
 var near_view := false                   ## somebody else says how near the picture is (KvOpening)
@@ -93,7 +95,7 @@ func _ready() -> void:
 	needs.sign_wanted.connect(screen.tell)
 	screen.changes.connect(func(dt: float) -> void:
 		if get_tree().paused:
-			eye.stand = float(Settings.get_value("hud", "kv_far"))
+			eye.as_liked()
 			_picture(dt))
 	place(global_position, 0.0)
 
@@ -151,7 +153,6 @@ func _physics_process(dt: float) -> void:
 	screen.lies = body.stance == PlayerBody.Stance.PRONE
 	screen.sits = body.stance == PlayerBody.Stance.CROUCH
 	screen.own_eyes = eye.first_person
-	eye.stand = float(Settings.get_value("hud", "kv_far"))
 	if _leap:
 		if not rest and not fallen and stumbling <= 0.0:
 			c.buttons |= InputCommand.Flag.JUMP
@@ -177,10 +178,16 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	var each := LOOK * lerpf(1.0, eye.lens / 74.0, eye.aim) * 720.0 / maxf(get_viewport().get_visible_rect().size.y, 1.0) * float(Settings.get_value("hud", "kv_turn"))
-	var turn := screen.take_look() * each
+	var each := LOOK * lerpf(1.0, eye.lens / 74.0, eye.aim) * 720.0 / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+	eye.as_liked()
+	var fires := screen.fire_held()
+	var turn := screen.take_look() * each * KvPrefs.turn(eye.aim, through_glass, eye.own(), fires) * lerpf(1.0, 0.45, friction)
+	turn *= 1.0 + float(KvPrefs.v("accel")) * clampf(turn.length() / maxf(dt, 0.001) / 6.0 - 0.3, 0.0, 1.5)      # a quick swipe goes farther
+	turn.y *= float(KvPrefs.v("sens_up")) * (-1.0 if KvPrefs.v("flip_y") else 1.0)
+	var tilt := KvPrefs.tilt(Input.get_gyroscope(), dt, eye.aim, through_glass, eye.own(), fires) if screen.enabled else Vector2.ZERO
+	turn -= tilt
 	pulled += turn.y
-	_look_round(screen.take_round() * each * 1.35, dt)
+	_look_round(screen.take_round() * each * 1.35 * float(KvPrefs.v("sens")) * float(KvPrefs.v("cam_free")), dt)
 	_glance(dt, turn)
 	eye.yaw = wrapf(eye.yaw - turn.x, -PI, PI)
 	eye.pitch = clampf(eye.pitch - turn.y, -1.25, 1.1)
@@ -246,6 +253,8 @@ func _picture(dt: float) -> void:
 
 ## The finger on the eye turns the picture and the head, never the feet or the gun. Let go, and it swings back.
 func _look_round(turn: Vector2, dt: float) -> void:
+	if not screen.looks_round() and not KvPrefs.v("free_back") and not eye.sights and not hold_eye and screen.move == Vector2.ZERO and not screen.fire_held():
+		return                               # it stays where you looked until you go on
 	if not screen.looks_round() or eye.sights or hold_eye:
 		eye.aside_look *= exp(-11.0 * dt)
 		if eye.aside_look.length() < 0.004:

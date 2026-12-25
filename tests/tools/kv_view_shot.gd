@@ -1,6 +1,6 @@
 extends Node
 ## What you see from behind (D-1871): pictures in the lane, in a fight, over the sights, crouching, in a house, with others at 6 to 45 m.
-##   xvfb-run -a godot --path . --resolution 1200x540 --fixed-fps 30 res://tests/tools/kv_view_shot.tscn -- --out DIR [--level 1] [--screen]
+##   xvfb-run -a godot --path . --resolution 1200x540 --fixed-fps 30 res://tests/tools/kv_view_shot.tscn -- --out DIR [--level 1] [--screen] [--tabs 1]
 
 ## name, x, z, look yaw (deg), what: walk, run, aim, crouch, fight, stand
 const AT := [["walk", 20.0, 0.0, -90.0], ["run", 30.0, 0.0, -90.0], ["aim", 38.0, 0.3, -90.0], ["crouch", 45.0, 0.0, -90.0], ["back", 60.0, 0.0, 90.0], ["room", 0.0, 0.0, 0.0], ["low", 30.0, 0.0, -90.0]]
@@ -55,17 +55,28 @@ func _ready() -> void:
 			w.screen.places.fresh()
 			w.screen.enabled = true
 			w.screen.visible = true
-			for shot: String in ["gun", "wheel", "one"]:
-				_n.set_process(shot != "gun")
-				w.screen.gun = {"rounds": 4, "holds": 6, "spare": 6, "aim": false, "up": 1.0, "ads": 0.0, "spread": 14.0, "loading": false}
-				w.screen.arranging = shot != "gun"
-				w.screen.chosen = "aim" if shot == "one" else ""
+			process_mode = Node.PROCESS_MODE_ALWAYS
+			_n.fists.arm = ""
+			var tabs: Array = KvPrefs.TABS if a.has("tabs") else ["controls", "cross"]
+			for shot: String in ["gun", "arrange"] + tabs:
+				w.screen.gun = {"kind": str(a.get("gun", "rifle")), "rounds": 4, "holds": 6, "spare": 6, "aim": false, "up": 1.0, "ads": 0.0, "spread": 14.0, "loading": false}
+				_n.set_process(false)
+				w.set_process(false)
+				w.set_physics_process(false)
+				_n.set_physics_process(false)
+				w.screen.arranging = shot == "arrange"
+				w.screen.chosen = "aim" if shot == "arrange" else ""
+				if shot in tabs:
+					_n._settings(true)
+					_n.set_page.show_tab(shot)
+					_n.set_page._in = 1.0
 				w.screen.queue_redraw()
-				await get_tree().process_frame
+				for q in 3:
+					await get_tree().process_frame
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(out.path_join(shot + ".png"))
 			w.screen.arranging = false
-			_n.set_process(true)
+			_n._settings(false)
 			if "--screen" in OS.get_cmdline_user_args():
 				break
 		print("VIEW ", s[0], " far ", snappedf(w.eye.global_position.distance_to(w.look.bone_at("head")), 0.01), " fov ", snappedf(w.eye.fov, 0.1))

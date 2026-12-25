@@ -686,6 +686,12 @@ msgstr "एक सीटी। दूसरी सीटी का जवाब�
 msgid "ACCESS GRANTED"
 msgstr ""
 
+msgid "ADS mode"
+msgstr "ADS मोड"
+
+msgid "ADS only"
+msgstr "सिर्फ़ ADS"
+
 msgid "AFTERHOURS"
 msgstr ""
 
@@ -758,6 +764,9 @@ msgstr "स्वीकार करें"
 msgid "Access granted in %.1f s."
 msgstr ""
 
+msgid "Accessibility"
+msgstr "सुगमता"
+
 msgid "Accessory"
 msgstr "एक्सेसरी"
 
@@ -782,6 +791,9 @@ msgstr ""
 msgid "Adults only"
 msgstr "सिर्फ़ वयस्क"
 
+msgid "Advanced"
+msgstr "एडवांस्ड"
+
 msgid "After the Drift — the crossing is open."
 msgstr ""
 
@@ -802,6 +814,9 @@ msgstr ""
 
 msgid "Aim"
 msgstr "निशाना"
+
+msgid "Aim assist"
+msgstr "एम असिस्ट"
 
 msgid "Alarm silent"
 msgstr ""
@@ -845,8 +860,17 @@ msgstr ""
 msgid "Also block them"
 msgstr "उन्हें ब्लॉक भी करें"
 
+msgid "Always"
+msgstr "हमेशा"
+
+msgid "Ambience"
+msgstr "आसपास की आवाज़"
+
 msgid "Ambulance at the gate · 2 min"
 msgstr ""
+
+msgid "Ammo display"
+msgstr "गोलियों की गिनती"
 
 msgid "Amount"
 msgstr ""
@@ -859,6 +883,9 @@ msgstr ""
 
 msgid "Answering the call…"
 msgstr ""
+
+msgid "Anti-aliasing"
+msgstr "एंटी-एलियासिंग"
 
 msgid "Anything else we should know? (optional)"
 msgstr "कुछ और बताना चाहें? (वैकल्पिक)"
@@ -877,6 +904,9 @@ msgstr ""
 
 msgid "Approve %s's plan"
 msgstr ""
+
+msgid "Arc"
+msgstr "आर्क"
 
 msgid "Are you hurt? Then come tomorrow."
 msgstr "चोट लगी है? तो कल आना।"
@@ -902,6 +932,9 @@ msgstr ""
 msgid "Ask to swap numbers"
 msgstr "नंबर बदलने के लिए पूछें"
 
+msgid "Assist strength"
+msgstr "असिस्ट की ताक़त"
+
 msgid "At least 3 characters."
 msgstr "कम से कम 3 अक्षर।"
 
@@ -917,8 +950,23 @@ msgstr ""
 msgid "Attacking crews"
 msgstr ""
 
+msgid "Audio"
+msgstr "ऑडियो"
+
 msgid "Auto"
 msgstr "ऑटो"
+
+msgid "Auto pickup weapons"
+msgstr "हथियार ऑटो पिकअप"
+
+msgid "Auto reload"
+msgstr "ऑटो रीलोड"
+
+msgid "Auto use bandages"
+msgstr "पट्टी अपने-आप"
+
+msgid "Auto wear warmer clothes"
+msgstr "गर्म कपड़े अपने-आप"
 
 msgid "BACKPACK"
 msgstr ""
@@ -1037,6 +1085,12 @@ msgstr "पट्टी"
 msgid "Bare hands"
 msgstr "ख़ाली हाथ"
 
+msgid "Battery"
+msgstr "बैटरी"
+
+msgid "Battery saver"
+msgstr "बैटरी सेवर"
+
 msgid "Battery saver (30 FPS)"
 msgstr ""
 
@@ -1090,6 +1144,9 @@ msgstr ""
 
 msgid "Best: %s"
 msgstr ""
+
+msgid "Better only"
+msgstr "सिर्फ़ बेहतर"
 
 msgid "Between rounds"
 msgstr ""
@@ -1151,6 +1208,9 @@ msgstr "चढ़ रहे हैं… %.1f s"
 msgid "Body"
 msgstr "शरीर"
 
+msgid "Bolt-action firing"
+msgstr "बोल्ट-एक्शन फ़ायर"
+
 msgid "Book: %s"
 msgstr ""
 
@@ -1171,6 +1231,9 @@ msgstr ""
 
 msgid "Bot teams: on"
 msgstr ""
+
+msgid "Both"
+msgstr "दोनों"
 
 msgid "Bots and spawn kills: 0"
 msgstr ""
@@ -1202,6 +1265,9 @@ msgstr ""
 msgid "Break-in"
 msgstr ""
 
+msgid "Breathing sway"
+msgstr "साँस का हिलना"
+
 msgid "Bribe a worker (%d) · staff uniform"
 msgstr ""
 
@@ -1215,7 +1281,7 @@ msgid "Bridge! Duck on the roof."
 msgstr ""
 
 msgid "Brightness"
-msgstr ""
+msgstr "ब्राइटनेस"
 
 msgid "Bring them back to the owner"
 msgstr ""
@@ -1252,6 +1318,12 @@ msgstr ""
 
 msgid "Business"
 msgstr ""
+
+msgid "Button labels"
+msgstr "बटन के नाम"
+
+msgid "Button touch area"
+msgstr "बटन का टच एरिया"
 
 msgid "Buy"
 msgstr ""
@@ -1346,14 +1418,29 @@ msgstr ""
 msgid "Calls from them are off. They won't be told."
 msgstr ""
 
-msgid "Calm picture"
-msgstr "शांत तस्वीर"
+msgid "Camera"
+msgstr "कैमरा"
 
 msgid "Camera cycle logged."
 msgstr ""
 
+msgid "Camera distance"
+msgstr "कैमरा दूरी"
+
 msgid "Camera feed looped from the security office."
 msgstr ""
+
+msgid "Camera height"
+msgstr "कैमरा ऊँचाई"
+
+msgid "Camera sensitivity"
+msgstr "कैमरा सेंसिटिविटी"
+
+msgid "Camera shake"
+msgstr "कैमरा शेक"
+
+msgid "Camera smoothing"
+msgstr "कैमरा स्मूदिंग"
 
 msgid "Cameras %d/%d"
 msgstr ""
@@ -1423,6 +1510,12 @@ msgstr ""
 
 msgid "Caught · back to your cell"
 msgstr ""
+
+msgid "Centre dot"
+msgstr "बीच का डॉट"
+
+msgid "Centre gap"
+msgstr "बीच की जगह"
 
 msgid "Chain"
 msgstr "चेन"
@@ -1502,6 +1595,9 @@ msgstr ""
 msgid "Chosen"
 msgstr ""
 
+msgid "Circle"
+msgstr "गोला"
+
 msgid "Claim"
 msgstr "लें"
 
@@ -1540,6 +1636,9 @@ msgstr "घड़ी के पुर्ज़े"
 
 msgid "Close"
 msgstr ""
+
+msgid "Close ADS when sprinting"
+msgstr "दौड़ने पर ADS बंद"
 
 msgid "Close preview"
 msgstr ""
@@ -1595,11 +1694,17 @@ msgstr "ठंडा पत्थर। दो मिनट निकल गए�
 msgid "Collar or hem?"
 msgstr "कॉलर या किनारी?"
 
+msgid "Colour"
+msgstr "रंग"
+
 msgid "Colour mode"
 msgstr ""
 
+msgid "Colour style"
+msgstr "कलर स्टाइल"
+
 msgid "Combat"
-msgstr ""
+msgstr "कॉम्बैट"
 
 msgid "Combination vault"
 msgstr ""
@@ -1681,6 +1786,12 @@ msgstr ""
 
 msgid "Contracts"
 msgstr ""
+
+msgid "Contrast"
+msgstr "कॉन्ट्रास्ट"
+
+msgid "Controls"
+msgstr "कंट्रोल"
 
 msgid "Cooling down: %d d %d h"
 msgstr ""
@@ -1775,6 +1886,18 @@ msgstr ""
 msgid "Crime scene. Gloves on, photograph, then bag."
 msgstr ""
 
+msgid "Cross"
+msgstr "क्रॉस"
+
+msgid "Crosshair"
+msgstr "क्रॉसहेयर"
+
+msgid "Crouch"
+msgstr "झुकना"
+
+msgid "Crouch mode"
+msgstr "झुकने का मोड"
+
 msgid "Cuff: down, stunned or hands up"
 msgstr ""
 
@@ -1792,6 +1915,9 @@ msgstr ""
 
 msgid "Customer %d of %d wants: %s, %s, %s."
 msgstr ""
+
+msgid "Customize HUD"
+msgstr "HUD बदलें"
 
 msgid "Customize buttons (move, size, opacity, 3 layouts)"
 msgstr "बटन बदलें (जगह, आकार, पारदर्शिता, 3 लेआउट)"
@@ -1868,6 +1994,9 @@ msgstr ""
 msgid "Days left"
 msgstr "दिन बाक़ी"
 
+msgid "Dead zone"
+msgstr "डेड ज़ोन"
+
 msgid "Decline"
 msgstr "मना करें"
 
@@ -1928,6 +2057,9 @@ msgstr ""
 msgid "Device check"
 msgstr ""
 
+msgid "Direction"
+msgstr "दिशा"
+
 msgid "Dirty cash (in-game): %d"
 msgstr ""
 
@@ -1939,6 +2071,9 @@ msgstr "खोजें"
 
 msgid "Disguised · avoid restricted rooms"
 msgstr ""
+
+msgid "Display"
+msgstr "डिस्प्ले"
 
 msgid "Disturbance"
 msgstr ""
@@ -2009,6 +2144,12 @@ msgstr ""
 msgid "Doors open"
 msgstr ""
 
+msgid "Dot"
+msgstr "डॉट"
+
+msgid "Dots"
+msgstr "डॉट"
+
 msgid "Down"
 msgstr ""
 
@@ -2035,6 +2176,9 @@ msgstr "डॉ सेन"
 
 msgid "Drafts"
 msgstr ""
+
+msgid "Drag fire button to aim"
+msgstr "फ़ायर बटन खींचकर एम"
 
 msgid "Drag to move · tap to resize"
 msgstr ""
@@ -2068,6 +2212,12 @@ msgstr ""
 
 msgid "Dusk"
 msgstr "साँझ"
+
+msgid "Dynamic"
+msgstr "डायनामिक"
+
+msgid "Dynamic spread"
+msgstr "डायनामिक स्प्रेड"
 
 msgid "ELIMINATED"
 msgstr ""
@@ -2131,6 +2281,9 @@ msgstr ""
 
 msgid "Empty"
 msgstr ""
+
+msgid "Empty hands"
+msgstr "ख़ाली हाथ"
 
 msgid "End & block"
 msgstr "खत्म करें और ब्लॉक करें"
@@ -2216,6 +2369,9 @@ msgstr ""
 msgid "Evidence: %d · voted %d of %d · two-thirds needed"
 msgstr ""
 
+msgid "Exit match"
+msgstr "मैच छोड़ें"
+
 msgid "Exit sealed · find another"
 msgstr ""
 
@@ -2233,6 +2389,12 @@ msgstr ""
 
 msgid "FIX"
 msgstr ""
+
+msgid "FPP no scope"
+msgstr "FPP बिना स्कोप"
+
+msgid "FPS counter"
+msgstr "FPS काउंटर"
 
 msgid "FREE"
 msgstr ""
@@ -2279,6 +2441,9 @@ msgstr "नाव वाली जैकेट"
 msgid "Few players: percentages are hidden under 20 and only counts are shown."
 msgstr ""
 
+msgid "Field of view"
+msgstr "फ़ील्ड ऑफ़ व्यू"
+
 msgid "Fifth match"
 msgstr ""
 
@@ -2324,6 +2489,9 @@ msgstr ""
 msgid "Fill in the username and reason, and type DELETE."
 msgstr ""
 
+msgid "Film"
+msgstr "फ़िल्म"
+
 msgid "Final"
 msgstr ""
 
@@ -2366,6 +2534,18 @@ msgstr ""
 msgid "Finished the lane"
 msgstr ""
 
+msgid "Fire"
+msgstr "फ़ायर"
+
+msgid "Fire button"
+msgstr "फ़ायर बटन"
+
+msgid "Fire opens ADS"
+msgstr "फ़ायर से ADS खुले"
+
+msgid "Firing sensitivity"
+msgstr "फ़ायरिंग सेंसिटिविटी"
+
 msgid "First cup's mine. The second's yours."
 msgstr "पहला कप मेरा। दूसरा तुम्हारा।"
 
@@ -2377,6 +2557,12 @@ msgstr ""
 
 msgid "First night (onboarding)"
 msgstr ""
+
+msgid "First person (FPP)"
+msgstr "फ़र्स्ट पर्सन (FPP)"
+
+msgid "Fixed"
+msgstr "फ़िक्स्ड"
 
 msgid "Fixed. It runs like new."
 msgstr ""
@@ -2396,6 +2582,9 @@ msgstr "बाढ़"
 msgid "Fog"
 msgstr "कोहरा"
 
+msgid "Follow"
+msgstr "फ़ॉलो"
+
 msgid "Follow the courier"
 msgstr ""
 
@@ -2404,6 +2593,9 @@ msgstr ""
 
 msgid "Foothold %d/%d s"
 msgstr ""
+
+msgid "Footsteps"
+msgstr "क़दमों की आवाज़"
 
 msgid "For partners"
 msgstr ""
@@ -2435,11 +2627,23 @@ msgstr "चार लोग। इन्हीं में से किसी 
 msgid "Fox"
 msgstr "लोमड़ी"
 
+msgid "Frame rate"
+msgstr "फ़्रेम रेट"
+
 msgid "Frame: %s"
 msgstr ""
 
 msgid "Frames"
 msgstr "फ़्रेम"
+
+msgid "Free look"
+msgstr "फ़्री लुक"
+
+msgid "Free look (Eye)"
+msgstr "फ़्री लुक (आँख)"
+
+msgid "Free look auto-return"
+msgstr "फ़्री लुक अपने-आप लौटे"
 
 msgid "Free walk"
 msgstr "खुली सैर"
@@ -2449,9 +2653,6 @@ msgstr ""
 
 msgid "Freeze a member's withdrawals"
 msgstr ""
-
-msgid "From behind"
-msgstr "पीछे से"
 
 msgid "Frost"
 msgstr "पाला"
@@ -2642,6 +2843,12 @@ msgstr ""
 msgid "Grab the jacket"
 msgstr ""
 
+msgid "Graphics"
+msgstr "ग्राफ़िक्स"
+
+msgid "Graphics quality"
+msgstr "ग्राफ़िक्स क्वालिटी"
+
 msgid "Greatcoat"
 msgstr "लंबा कोट"
 
@@ -2666,11 +2873,23 @@ msgstr ""
 msgid "Guards %d/%d"
 msgstr ""
 
+msgid "Gunshots"
+msgstr "गोलियों की आवाज़"
+
+msgid "Gyroscope"
+msgstr "जायरोस्कोप"
+
+msgid "Gyroscope sensitivity"
+msgstr "जायरो सेंसिटिविटी"
+
 msgid "HACK"
 msgstr ""
 
 msgid "HANDBRAKE"
 msgstr ""
+
+msgid "HD"
+msgstr "HD"
 
 msgid "HIDE"
 msgstr ""
@@ -2701,6 +2920,12 @@ msgstr ""
 
 msgid "HQ upgrades · the HQ is level %d"
 msgstr ""
+
+msgid "HUD Layout"
+msgstr "HUD लेआउट"
+
+msgid "HUD opacity"
+msgstr "HUD ओपेसिटी"
 
 msgid "Hack %d%%"
 msgstr ""
@@ -2771,6 +2996,9 @@ msgstr "सिर पर वार"
 msgid "Headband"
 msgstr "हेडबैंड"
 
+msgid "Headphones"
+msgstr "हेडफ़ोन"
+
 msgid "Headwear"
 msgstr "सिर पर"
 
@@ -2831,6 +3059,9 @@ msgstr "छिपाएँ"
 msgid "Hide!"
 msgstr ""
 
+msgid "High"
+msgstr "ज़्यादा"
+
 msgid "High alert · %d min"
 msgstr ""
 
@@ -2851,6 +3082,12 @@ msgstr ""
 
 msgid "History"
 msgstr "इतिहास"
+
+msgid "Hit marker"
+msgstr "हिट मार्कर"
+
+msgid "Hold"
+msgstr "होल्ड"
 
 msgid "Hold %s"
 msgstr ""
@@ -2905,9 +3142,6 @@ msgstr ""
 
 msgid "How do you go in?"
 msgstr ""
-
-msgid "How far you see"
-msgstr "कितनी दूर दिखे"
 
 msgid "How many knocks? … The window. Now."
 msgstr "कितनी बार खटखटाया? … खिड़की। अभी।"
@@ -3011,6 +3245,9 @@ msgstr ""
 msgid "Installed"
 msgstr ""
 
+msgid "Interact"
+msgstr "इस्तेमाल"
+
 msgid "Internet needed for the age check"
 msgstr ""
 
@@ -3022,6 +3259,12 @@ msgstr ""
 
 msgid "Invert gyro up/down"
 msgstr "जाइरो ऊपर/नीचे उल्टा करें"
+
+msgid "Invert horizontal"
+msgstr "दाएँ-बाएँ उलटा"
+
+msgid "Invert vertical"
+msgstr "ऊपर-नीचे उलटा"
 
 msgid "Investment tips"
 msgstr ""
@@ -3055,6 +3298,9 @@ msgstr "इनवाइट"
 
 msgid "Invites and your dates"
 msgstr ""
+
+msgid "Iron sights"
+msgstr "आयरन साइट"
 
 msgid "Is that all you have?"
 msgstr "बस इतना ही है तुम्हारे पास?"
@@ -3139,6 +3385,15 @@ msgstr ""
 
 msgid "Joining…"
 msgstr "जुड़ रहे हैं…"
+
+msgid "Joystick"
+msgstr "जॉयस्टिक"
+
+msgid "Joystick mode"
+msgstr "जॉयस्टिक मोड"
+
+msgid "Joystick size"
+msgstr "जॉयस्टिक साइज़"
 
 msgid "Jump"
 msgstr "कूदो"
@@ -3281,6 +3536,9 @@ msgstr ""
 msgid "LOST AT 4:00 AM"
 msgstr ""
 
+msgid "Language"
+msgstr "भाषा"
+
 msgid "Lantern Trail"
 msgstr "लालटेन की राह"
 
@@ -3325,6 +3583,9 @@ msgstr ""
 
 msgid "Layers: %d · best: %s"
 msgstr ""
+
+msgid "Layout"
+msgstr "लेआउट"
 
 msgid "Leaderboard"
 msgstr ""
@@ -3374,14 +3635,23 @@ msgstr ""
 msgid "Ledgers hidden · nothing found"
 msgstr ""
 
+msgid "Left"
+msgstr "बायाँ"
+
+msgid "Left fire button"
+msgstr "बायाँ फ़ायर बटन"
+
 msgid "Left hand"
 msgstr "बायाँ हाथ"
 
-msgid "Left-handed"
-msgstr "बायाँ हाथ"
+msgid "Left-handed mode"
+msgstr "लेफ़्ट-हैंड मोड"
 
 msgid "Legs"
 msgstr "टाँगें"
+
+msgid "Length"
+msgstr "लंबाई"
 
 msgid "Lesson %d of %d"
 msgstr ""
@@ -3506,9 +3776,6 @@ msgstr "फ़र्श के नीचे देखो। जल्दी न�
 msgid "Looking for the night shift…"
 msgstr ""
 
-msgid "Looking round"
-msgstr "घूमकर देखना"
-
 msgid "Looks fine — clear it"
 msgstr "ठीक लग रहा है — हटा दें"
 
@@ -3526,6 +3793,9 @@ msgstr ""
 
 msgid "Loud: force it"
 msgstr ""
+
+msgid "Low"
+msgstr "कम"
 
 msgid "Low risk"
 msgstr ""
@@ -3572,6 +3842,9 @@ msgstr ""
 msgid "Mask (what people see until you connect)"
 msgstr "मास्क (जुड़ने से पहले लोग यही देखते हैं)"
 
+msgid "Master volume"
+msgstr "मास्टर वॉल्यूम"
+
 msgid "Match history"
 msgstr "मैच इतिहास"
 
@@ -3586,6 +3859,9 @@ msgstr ""
 
 msgid "Measuring: %s…"
 msgstr ""
+
+msgid "Medium"
+msgstr "मीडियम"
 
 msgid "Medium risk"
 msgstr ""
@@ -3707,8 +3983,14 @@ msgstr "मिल का एप्रन"
 msgid "Mind the small one. It bites."
 msgstr "छोटी वाली से बचना। काटती है।"
 
+msgid "Minimal HUD"
+msgstr "मिनिमल HUD"
+
 msgid "Mistakes %d"
 msgstr ""
+
+msgid "Mixed"
+msgstr "मिक्स्ड"
 
 msgid "Mobile data used this match: %s"
 msgstr ""
@@ -3730,6 +4012,9 @@ msgstr ""
 
 msgid "Money: %s"
 msgstr ""
+
+msgid "Mono"
+msgstr "मोनो"
 
 msgid "Month"
 msgstr ""
@@ -3769,6 +4054,9 @@ msgstr ""
 
 msgid "Moved in."
 msgstr ""
+
+msgid "Movement"
+msgstr "मूवमेंट"
 
 msgid "Moves %d · bright = you, dark = %s"
 msgstr ""
@@ -4187,6 +4475,9 @@ msgstr ""
 msgid "Now tap the second card."
 msgstr ""
 
+msgid "Number"
+msgstr "नंबर"
+
 msgid "OCT"
 msgstr ""
 
@@ -4328,6 +4619,9 @@ msgstr ""
 msgid "Only you can see this. It grows as you play fairly and people vouch for you."
 msgstr "इसे सिर्फ़ आप देख सकते हैं। ये ईमानदारी से खेलने और लोगों के वाउच करने से बढ़ता है।"
 
+msgid "Opacity"
+msgstr "ओपेसिटी"
+
 msgid "Open"
 msgstr "खोलें"
 
@@ -4430,11 +4724,17 @@ msgstr ""
 msgid "Outlasted"
 msgstr "पीछे छोड़े"
 
+msgid "Outline"
+msgstr "आउटलाइन"
+
+msgid "Output"
+msgstr "आउटपुट"
+
 msgid "Over the wall"
 msgstr ""
 
-msgid "Own eyes"
-msgstr "अपनी आँखें"
+msgid "Overall"
+msgstr "कुल"
 
 msgid "Owned ✓"
 msgstr "आपके पास है ✓"
@@ -4550,6 +4850,9 @@ msgstr ""
 msgid "Person"
 msgstr "किरदार"
 
+msgid "Perspective"
+msgstr "व्यू"
+
 msgid "Phone"
 msgstr ""
 
@@ -4643,6 +4946,9 @@ msgstr "अपना नाम चुनें"
 msgid "Picked a street name"
 msgstr ""
 
+msgid "Pickup"
+msgstr "पिकअप"
+
 msgid "Pin"
 msgstr "टाँगो"
 
@@ -4693,6 +4999,9 @@ msgstr ""
 
 msgid "Play something together"
 msgstr ""
+
+msgid "Play through"
+msgstr "कहाँ बजे"
 
 msgid "Play with your crew"
 msgstr ""
@@ -4829,6 +5138,9 @@ msgstr ""
 msgid "Preparation day · siege in %s"
 msgstr ""
 
+msgid "Preset"
+msgstr "प्रीसेट"
+
 msgid "Press back again to exit"
 msgstr "बाहर जाने के लिए फिर से बैक दबाएँ"
 
@@ -4864,6 +5176,12 @@ msgstr ""
 
 msgid "Profile card"
 msgstr "प्रोफ़ाइल कार्ड"
+
+msgid "Prone"
+msgstr "लेटना"
+
+msgid "Prone mode"
+msgstr "लेटने का मोड"
 
 msgid "Propose accusation"
 msgstr ""
@@ -4913,9 +5231,6 @@ msgstr ""
 msgid "Quiet night so far."
 msgstr ""
 
-msgid "Quiet screen"
-msgstr "शांत स्क्रीन"
-
 msgid "Quiet: never seen"
 msgstr ""
 
@@ -4948,6 +5263,9 @@ msgstr ""
 
 msgid "Rain"
 msgstr "बारिश"
+
+msgid "Rain and wind"
+msgstr "बारिश और हवा"
 
 msgid "Rain like this keeps honest people in."
 msgstr "ऐसी बारिश में शरीफ़ लोग घर पर रहते हैं।"
@@ -5018,6 +5336,9 @@ msgstr ""
 msgid "Real name? A street name is safer."
 msgstr ""
 
+msgid "Realistic"
+msgstr "असली"
+
 msgid "Reason, e.g. email request of 3 Dec, confirmed"
 msgstr ""
 
@@ -5033,6 +5354,9 @@ msgstr ""
 msgid "Recover stolen goods"
 msgstr ""
 
+msgid "Reduce motion and flashes"
+msgstr "हिलना और चमक कम"
+
 msgid "Reduced blood"
 msgstr ""
 
@@ -5044,6 +5368,12 @@ msgstr ""
 
 msgid "Regular"
 msgstr ""
+
+msgid "Release"
+msgstr "छोड़ने पर"
+
+msgid "Reload"
+msgstr "रीलोड"
 
 msgid "Rematch"
 msgstr ""
@@ -5099,8 +5429,17 @@ msgstr ""
 msgid "Reporter"
 msgstr ""
 
+msgid "Reset"
+msgstr "रीसेट"
+
 msgid "Reset aim to defaults"
 msgstr ""
+
+msgid "Reset this layout"
+msgstr "यह लेआउट रीसेट"
+
+msgid "Resolution"
+msgstr "रिज़ॉल्यूशन"
 
 msgid "Respect people: no hate, no harassment, no cheating. Block and report any time."
 msgstr ""
@@ -5131,6 +5470,9 @@ msgstr ""
 
 msgid "Rifle"
 msgstr "राइफ़ल"
+
+msgid "Right"
+msgstr "दायाँ"
 
 msgid "Rival %d"
 msgstr ""
@@ -5267,6 +5609,9 @@ msgstr ""
 msgid "Sandstorm"
 msgstr ""
 
+msgid "Saturation"
+msgstr "सैचुरेशन"
+
 msgid "Save"
 msgstr "सेव करें"
 
@@ -5323,6 +5668,9 @@ msgstr ""
 
 msgid "Scarf"
 msgstr "मफ़लर"
+
+msgid "Scope"
+msgstr "स्कोप"
 
 msgid "Score settled with %s."
 msgstr ""
@@ -5432,6 +5780,9 @@ msgstr ""
 msgid "Send to the grievance officer"
 msgstr "शिकायत अधिकारी को भेजें"
 
+msgid "Sensitivity"
+msgstr "सेंसिटिविटी"
+
 msgid "Sent for a check."
 msgstr ""
 
@@ -5468,6 +5819,9 @@ msgstr "सेटिंग"
 msgid "Shades"
 msgstr "धूप का चश्मा"
 
+msgid "Shadows"
+msgstr "परछाईं"
+
 msgid "Shake them"
 msgstr ""
 
@@ -5491,9 +5845,6 @@ msgstr ""
 
 msgid "Shift over. Thanks for playing!"
 msgstr ""
-
-msgid "Shines through"
-msgstr "आर-पार दिखे"
 
 msgid "Ship's rope"
 msgstr "जहाज़ की रस्सी"
@@ -5528,11 +5879,20 @@ msgstr ""
 msgid "Shotgun"
 msgstr "बंदूक"
 
+msgid "Shotgun firing"
+msgstr "शॉटगन फ़ायर"
+
 msgid "Shots fired!"
 msgstr ""
 
 msgid "Shots that hit"
 msgstr "लगी गोलियाँ"
+
+msgid "Shoulder"
+msgstr "कंधा"
+
+msgid "Shoulder offset"
+msgstr "कंधे से दूरी"
 
 msgid "Shouting"
 msgstr ""
@@ -5630,6 +5990,9 @@ msgstr ""
 msgid "Smoke, then cross"
 msgstr ""
 
+msgid "Smooth"
+msgstr "स्मूद"
+
 msgid "Smooth: no evidence left behind."
 msgstr ""
 
@@ -5647,6 +6010,9 @@ msgstr ""
 
 msgid "Sodium Bay · next train in %s"
 msgstr ""
+
+msgid "Soft"
+msgstr "सॉफ़्ट"
 
 msgid "Sohan"
 msgstr "सोहन"
@@ -5696,9 +6062,6 @@ msgstr ""
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr "कोई ऐसी गड़बड़ जो रिपोर्ट में नहीं आती? हमारे शिकायत अधिकारी को बताएँ। आपको रेफ़रेंस नंबर और दिखाई गई तारीख तक जवाब मिलेगा।"
 
-msgid "Sound"
-msgstr "आवाज़"
-
 msgid "South wall"
 msgstr ""
 
@@ -5708,11 +6071,11 @@ msgstr ""
 msgid "Spawn protection: %d s (firing ends it)"
 msgstr ""
 
+msgid "Speaker"
+msgstr "स्पीकर"
+
 msgid "Speaking: %s"
 msgstr ""
-
-msgid "Speed test"
-msgstr "रफ़्तार की जाँच"
 
 msgid "Split rule (leader)"
 msgstr ""
@@ -5728,6 +6091,15 @@ msgstr ""
 
 msgid "Spray it"
 msgstr ""
+
+msgid "Sprint"
+msgstr "दौड़"
+
+msgid "Sprint camera"
+msgstr "दौड़ का कैमरा"
+
+msgid "Sprint trigger distance"
+msgstr "दौड़ शुरू की दूरी"
 
 msgid "Squad voice in matches"
 msgstr ""
@@ -5752,6 +6124,9 @@ msgstr ""
 
 msgid "Staff uniform on its way"
 msgstr ""
+
+msgid "Stance"
+msgstr "मुद्रा"
 
 msgid "Stand in the ring"
 msgstr ""
@@ -5864,6 +6239,9 @@ msgstr ""
 msgid "Stubble"
 msgstr "हल्की दाढ़ी"
 
+msgid "Style"
+msgstr "स्टाइल"
+
 msgid "Style:"
 msgstr ""
 
@@ -5906,6 +6284,9 @@ msgstr ""
 msgid "Swap"
 msgstr "बदलें"
 
+msgid "Swipe acceleration"
+msgstr "स्वाइप एक्सेलरेशन"
+
 msgid "Swipe sideways to drop"
 msgstr ""
 
@@ -5920,6 +6301,9 @@ msgstr ""
 
 msgid "Switch to police to go on duty"
 msgstr ""
+
+msgid "T-shape"
+msgstr "T आकार"
 
 msgid "TAKE"
 msgstr ""
@@ -5980,6 +6364,12 @@ msgstr ""
 
 msgid "TILT"
 msgstr ""
+
+msgid "TPP / FPP"
+msgstr "TPP / FPP"
+
+msgid "TPP no scope"
+msgstr "TPP बिना स्कोप"
 
 msgid "TRADE"
 msgstr ""
@@ -6050,6 +6440,9 @@ msgstr ""
 msgid "Talk"
 msgstr "बात करो"
 
+msgid "Tap"
+msgstr "टैप"
+
 msgid "Tap Mute on their card, in the Afterparty or in your party. You stop seeing their chat; they're not told."
 msgstr ""
 
@@ -6118,6 +6511,9 @@ msgstr ""
 
 msgid "Text and button size"
 msgstr ""
+
+msgid "Texture detail"
+msgstr "टेक्सचर डिटेल"
 
 msgid "Thanks for being honest. You can't use the app with this account."
 msgstr "सच बताने के लिए धन्यवाद। आप इस अकाउंट से ऐप इस्तेमाल नहीं कर सकते।"
@@ -6425,9 +6821,6 @@ msgstr "घड़ी। उसे थामो।"
 msgid "The wax was smoothed from one side. Only a {hand} thumb fits the hollow"
 msgstr "मोम पर अँगूठे का गड्ढा, एक ही तरफ़ से। इसमें सिर्फ़ {hand} हाथ का अँगूठा बैठता है"
 
-msgid "The wheel moves the signs"
-msgstr "पहिये से निशान खिसकाएँ"
-
 msgid "The wind smells of iron."
 msgstr "हवा में लोहे की गंध है।"
 
@@ -6520,6 +6913,12 @@ msgstr "अब तुम उनकी नज़र से बाहर हो।
 
 msgid "They've secured the back room."
 msgstr ""
+
+msgid "Thickness"
+msgstr "मोटाई"
+
+msgid "Third person (TPP)"
+msgstr "थर्ड पर्सन (TPP)"
 
 msgid "This call couldn't be loaded."
 msgstr ""
@@ -6668,6 +7067,9 @@ msgstr "आज के चैलेंज"
 msgid "Today's work"
 msgstr ""
 
+msgid "Toggle"
+msgstr "टॉगल"
+
 msgid "Tokens %d · Respect %d"
 msgstr ""
 
@@ -6709,6 +7111,9 @@ msgstr "ऊपर का कपड़ा"
 
 msgid "Top style"
 msgstr "ऊपर का स्टाइल"
+
+msgid "Touch"
+msgstr "टच"
 
 msgid "Town coat"
 msgstr "शहरी कोट"
@@ -6808,6 +7213,9 @@ msgstr ""
 
 msgid "USE: today's work"
 msgstr ""
+
+msgid "Ultra"
+msgstr "अल्ट्रा"
 
 msgid "Umbrella"
 msgstr "छाता"
@@ -6923,11 +7331,20 @@ msgstr ""
 msgid "Verify to use Dates"
 msgstr ""
 
+msgid "Vertical sensitivity"
+msgstr "वर्टिकल सेंसिटिविटी"
+
 msgid "Vest level %d"
 msgstr ""
 
 msgid "Vibe: "
 msgstr "वाइब: "
+
+msgid "Vibrate on firing"
+msgstr "फ़ायर पर वाइब्रेशन"
+
+msgid "Vibrate on hit"
+msgstr "हिट पर वाइब्रेशन"
 
 msgid "Vibrate when you hit or get hit"
 msgstr "लगने या मारने पर वाइब्रेट करें"
@@ -6935,11 +7352,20 @@ msgstr "लगने या मारने पर वाइब्रेट क�
 msgid "Vibration"
 msgstr "कंपन"
 
+msgid "Vibration strength"
+msgstr "वाइब्रेशन की ताक़त"
+
 msgid "View"
 msgstr "नज़ारा"
 
 msgid "Violations on your record: %d"
 msgstr ""
+
+msgid "Visible"
+msgstr "दिखे"
+
+msgid "Vivid"
+msgstr "चटख"
 
 msgid "Voice call %s"
 msgstr ""
@@ -7165,6 +7591,9 @@ msgstr ""
 
 msgid "Which guard"
 msgstr ""
+
+msgid "While firing"
+msgstr "फ़ायर करते समय"
 
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
 msgstr "चालू रहने पर अलर्ट चुपचाप आते हैं और डेट इनवाइट रुके रहते हैं। ये किसी और को नहीं दिखता।"

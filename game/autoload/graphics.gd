@@ -182,7 +182,18 @@ func tier_name(t: Tier = tier) -> String:
 
 ## The current tier's settings with the fallback's cuts applied (ladder order: most costly, least visible first).
 func profile() -> Dictionary:
-	return cut_profile(tier, cuts())
+	return as_wished(cut_profile(tier, cuts()), str(Settings.get_value("graphics", "shadows")), str(Settings.get_value("graphics", "aa")),
+		str(Settings.get_value("graphics", "texture")), float(Settings.get_value("graphics", "render_scale")))
+
+
+## What the player set by hand on the Graphics page stands above the tier ("auto" = the tier's own).
+static func as_wished(p: Dictionary, shadows: String, aa: String, texture: String, render: float) -> Dictionary:
+	if shadows != "auto":
+		p["shadows"] = shadows == "on"
+	p["msaa"] = {"off": Viewport.MSAA_DISABLED, "2x": Viewport.MSAA_2X, "4x": Viewport.MSAA_4X}.get(aa, p.msaa)
+	p["texture_bias"] = {"low": 1.0, "high": -0.3}.get(texture, p.texture_bias)
+	p["scale"] = clampf(float(p.scale) * clampf(render, 0.5, 1.0), 0.35, 1.0)
+	return p
 
 
 func cuts() -> int:

@@ -12,7 +12,7 @@ const AROUND := ["trunk", "bench", "tide", "sky", "bazaar", "story"]
 const LOOKS := "res://game/ui/home/looks/"
 const THINGS := "res://game/ui/home/things/"
 const PICTURE := {"story": "pocket"}
-const SIGN := {"nights": "moon", "trunk": "coat", "bench": "gun", "bazaar": "cash", "tide": "clocks", "trail": "light", "sky": "window", "story": "watch", "set": "signs", "frames": "watch"}
+const SIGN := {"nights": "moon", "trunk": "coat", "bench": "gun", "bazaar": "cash", "tide": "clocks", "trail": "light", "sky": "window", "story": "watch", "set": "wheel", "frames": "watch"}
 const KINDS := {"rain": "drink", "fog": "wet", "dark": "light", "gale": "whistle", "flood": "ferry", "frost": "cold"}
 const SPEED := "res://game/kv/lab/speed.tscn"
 const SLIDE := 0.16                      ## × screen height, a finger has to go for the next page
@@ -22,6 +22,8 @@ var home: KvFireside
 var page := ""
 var mode := "climb"                      ## what Step Out begins
 var title := KvTitle.new()
+var set_page: KvSettings
+var arranges: KvScreen                   ## the signs of a night, being moved
 var _was := ""
 var _in := 1.0                           ## 0…1, how much of this page is there
 var _t := 0.0
@@ -172,6 +174,9 @@ static func hour_word(hour: int) -> String:
 # ---------------------------------------------------------------- fingers
 
 func show_page(p: String) -> void:
+	if p == "set":
+		_settings()
+		return
 	if p == page:
 		return
 	_stop_pen()
@@ -186,7 +191,54 @@ func show_page(p: String) -> void:
 	Haptics.buzz(12, 0.3)
 
 
+## The settings lie over whatever page is open. "Customize HUD" shows the signs of a night here at home too.
+func _settings() -> void:
+	if set_page:
+		return
+	_stop_pen()
+	var c := ConfigFile.new()
+	c.load(KvStory.FILE)
+	set_page = KvSettings.new()
+	set_page.own_eyes = bool(c.get_value("eye", "own", false))
+	add_child(set_page)
+	set_page.closed.connect(_end_settings)
+	set_page.view_wanted.connect(func() -> void:
+		c.load(KvStory.FILE)
+		c.set_value("eye", "own", set_page.own_eyes)
+		c.save(KvStory.FILE))
+	set_page.arrange.connect(func() -> void:
+		_end_settings()
+		var s := KvScreen.new()
+		var over := CanvasLayer.new()
+		over.layer = 20
+		add_child(over)
+		over.add_child(s)
+		s.arranging = true
+		arranges = s
+		s.arranged.connect(_end_arranging)
+		s.leaves.connect(_end_arranging))
+
+
+func _end_settings() -> void:
+	if set_page:
+		set_page.queue_free()
+		set_page = null
+
+
+func _end_arranging() -> void:
+	if arranges:
+		arranges.arranging = false
+		arranges.get_parent().queue_free()
+		arranges = null
+
+
 func back() -> void:
+	if arranges:
+		_end_arranging()
+		return
+	if set_page:
+		_end_settings()
+		return
 	if page != "":
 		show_page("story" if page == "frames" else "")
 	else:
@@ -202,7 +254,7 @@ func _at(p: Vector2) -> String:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if _gone >= 0.0:
+	if _gone >= 0.0 or arranges:
 		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
@@ -270,17 +322,6 @@ func choose(id: String) -> void:
 				home.under(p[1])
 				s.save()
 				Haptics.buzz(20, 0.4)
-		"eyes":
-			var c := ConfigFile.new()
-			c.load(KvStory.FILE)
-			c.set_value("eye", "own", not bool(c.get_value("eye", "own", false)))
-			c.save(KvStory.FILE)
-		"sound":
-			Settings.set_value("audio", "master_volume", fposmod(snappedf(float(Settings.get_value("audio", "master_volume")), 0.25) + 0.25, 1.25))
-			Settings.apply_audio()
-		"calm": Settings.set_value("accessibility", "reduced_motion", not Settings.reduced_motion())
-		"left": Settings.set_value("hud", "kv_left", not bool(Settings.get_value("hud", "kv_left")))
-		"buzz": Settings.set_value("controls", "haptics", not bool(Settings.get_value("controls", "haptics")))
 
 
 ## Puts a thing on this part of you, or takes it off again. What isn't yours yet stays in the trunk.
@@ -633,7 +674,7 @@ func _top(a: float) -> void:
 	var g := Vector2(_r - h * 0.032, h * 0.080)
 	_glass(Rect2(g - Vector2.ONE * h * 0.034, Vector2.ONE * h * 0.068), 0.014, a, _down == "page:set")
 	_framed("slot", Rect2(g - Vector2.ONE * h * 0.036, Vector2.ONE * h * 0.072), 0.020, a)
-	KvSigns.draw(self, "signs", g, h * 0.019, Color(INK, 0.95 * a))
+	KvSigns.draw(self, "wheel", g, h * 0.019, Color(INK, 0.95 * a))
 	_hit(Rect2(g - Vector2.ONE * h * 0.055, Vector2.ONE * h * 0.110), "page:set")
 	var x := g.x - h * 0.052
 	for q: Array in [["flame", str(s.tide_embers), "", 0.165], ["tide", tr_s("Season %d") % s.tide, tr_s("%d days") % KvEmbers.tide_left_days(Time.get_unix_time_from_system()), 0.300]]:
@@ -857,9 +898,9 @@ func _side(a: float) -> void:
 	_fade(Rect2(x - h * 0.16, 0, h * 0.16, h), Color(COAL, 0), Color(COAL, 0.88 * a), Color(COAL, 0.88 * a), Color(COAL, 0))
 	_fade(Rect2(x, 0, size.x - x, h), Color(0.050, 0.060, 0.076, 0.90 * a), Color(0.050, 0.060, 0.076, 0.90 * a), Color(0.012, 0.015, 0.021, 0.95 * a), Color(0.012, 0.015, 0.021, 0.95 * a))
 	_back(a)
-	var id := "trunk" if page == "set" else page
+	var id := page
 	_glow(Vector2(x + h * 0.075, h * 0.085), 0.11, Color(1.0, 0.60, 0.22, 0.30 * a))
-	_thing(KvFrames.file("face", home.story.frame.face) if page == "frames" else LOOKS + id + ".webp" if page != "set" else LOOKS + "pocket.webp", Vector2(x + h * 0.072, h * 0.082), 0.140 if id != "bench" else 0.170, Color(1.1, 1.1, 1.1, a))
+	_thing(KvFrames.file("face", home.story.frame.face) if page == "frames" else LOOKS + id + ".webp", Vector2(x + h * 0.072, h * 0.082), 0.140 if id != "bench" else 0.170, Color(1.1, 1.1, 1.1, a))
 	_say(Vector2(x + h * 0.165, h * 0.112), page_word(page), 0.078, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, -1, _wide)
 	draw_line(Vector2(x, h * 0.160), Vector2(_r, h * 0.160), Color(GLOW, 0.25 * a), h * 0.0022, true)
 	draw_line(Vector2(x, h * 0.160), Vector2(x + h * 0.36, h * 0.160), Color(GLOW, a), h * 0.0045, true)
@@ -1135,28 +1176,6 @@ func _page_sky(r: Rect2, a: float) -> void:
 			_lamp_tag(c.get_center(), KvTrail.lamp_of(k), a)
 		_hit(c, "sky:" + k)
 		i += 1
-
-
-func _page_set(r: Rect2, a: float) -> void:
-	var h := size.y
-	var c := ConfigFile.new()
-	c.load(KvStory.FILE)
-	var yes := tr_s("On")
-	var no := tr_s("Off")
-	var i := 0
-	for q: Array in [["sound", "clatter", tr_s("Sound"), "%d%%" % roundi(float(Settings.get_value("audio", "master_volume")) * 100.0)], ["eyes", "search", tr_s("View"), tr_s("Own eyes") if bool(c.get_value("eye", "own", false)) else tr_s("From behind")],
-			["left", "left_hand", tr_s("Left-handed"), yes if bool(Settings.get_value("hud", "kv_left")) else no], ["buzz", "telephone", tr_s("Vibration"), yes if bool(Settings.get_value("controls", "haptics")) else no], ["calm", "hush", tr_s("Calm picture"), yes if Settings.reduced_motion() else no]]:
-		var b := Rect2(r.position + Vector2(0, i * h * 0.128), Vector2(r.size.x, h * 0.112))
-		_card(b, q[0], false, a)
-		KvSigns.draw(self, q[1], b.position + Vector2(h * 0.055, h * 0.056), h * 0.024, Color(INK, a))
-		_say(b.position + Vector2(h * 0.115, h * 0.068), q[2], 0.034, Color(INK, a), HORIZONTAL_ALIGNMENT_LEFT, b.size.x * 0.5, _bold)
-		_say(b.position + Vector2(b.size.x * 0.55, h * 0.068), q[3], 0.032, Color(GLOW, a), HORIZONTAL_ALIGNMENT_RIGHT, b.size.x * 0.45 - h * 0.03)
-		i += 1
-	if OS.is_debug_build():         # only in test builds
-		var b := Rect2(r.position + Vector2(0, i * h * 0.128), Vector2(r.size.x * 0.48, h * 0.085))
-		_card(b, "speed", false, a)
-		_say(b.position + Vector2(h * 0.030, h * 0.054), tr_s("Speed test"), 0.030, Color(GLOW, a), HORIZONTAL_ALIGNMENT_LEFT, b.size.x - h * 0.05, _bold)
-	_say(Vector2(r.position.x + r.size.x * 0.52, r.position.y + i * h * 0.128 + h * 0.052), tr_s("The wheel moves the signs"), 0.026, Color(INK, 0.75 * a), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.48)
 
 
 # ---------------------------------------------------------------- My Story

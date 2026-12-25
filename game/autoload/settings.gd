@@ -8,7 +8,8 @@ const UI_SCALE_LABELS := ["Normal", "Large", "Extra large"]
 
 ## Every setting must have a default here, so a missing or broken file never crashes the game.
 const DEFAULTS := {
-	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false, "brightness": 50},
+	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false, "brightness": 50,
+		"render_scale": 1.0, "shadows": "auto", "aa": "auto", "texture": "auto"},
 	"ui": {"scale": 1.0},   ## UX-005: 1.0 / 1.15 / 1.3 (never smaller, so touch targets stay ≥ 48 dp)
 	"audio": {"master_volume": 1.0, "ambience_volume": 1.0, "sound_indicators": false,
 		"squad_voice": true, "voice_strangers": false, "voice_ptt": true},   ## FUT-009: strangers off by default (AC3)   ## UX-002 AC3: ambience has its own volume
@@ -20,7 +21,7 @@ const DEFAULTS := {
 	"social": {"hub_hidden": false},
 	"network": {"low_data": false},   ## UX-008: low-data mode   ## HUB-003 AC3: hide from approaches in the Night Market
 	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}, "night_clock_min": false, "kv_places": {}, "kv_places_1": {}, "kv_places_2": {}, "kv_places_3": {}, "kv_set": 0,
-		"kv_left": false, "kv_far": 1.0, "kv_turn": 1.0, "kv_quiet": false},   ## CBT-010, see HudLayouts
+		"kv_left": false},   ## CBT-010, see HudLayouts
 	"controls": {
 		"look_sensitivity": 1.0, "ads_look_sensitivity": 0.7, "camera_view": "tpp",
 		"gyro_mode": "off", "gyro_sensitivity": 1.0, "gyro_ads_sensitivity": 1.0, "gyro_invert_y": false, "gyro_invert_x": false,

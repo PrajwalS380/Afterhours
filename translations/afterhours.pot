@@ -911,6 +911,14 @@ msgstr ""
 msgid "ACCESS GRANTED"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "ADS mode"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "ADS only"
+msgstr ""
+
 #: game/scenes/boot/lobby_backdrop.gd game/ui/night_report_card.gd
 msgid "AFTERHOURS"
 msgstr ""
@@ -1007,6 +1015,10 @@ msgstr ""
 msgid "Access granted in %.1f s."
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Accessibility"
+msgstr ""
+
 #: game/ui/social/avatar_creator.gd
 msgid "Accessory"
 msgstr ""
@@ -1039,6 +1051,10 @@ msgstr ""
 msgid "Adults only"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Advanced"
+msgstr ""
+
 #: game/world/drift/drift_look.gd
 msgid "After the Drift — the crossing is open."
 msgstr ""
@@ -1065,6 +1081,10 @@ msgstr ""
 
 #: game/kv/face/kv_signs.gd
 msgid "Aim"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Aim assist"
 msgstr ""
 
 #: game/modes/job/job_scene.gd
@@ -1123,8 +1143,20 @@ msgstr ""
 msgid "Also block them"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Always"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Ambience"
+msgstr ""
+
 #: game/modes/prison/escape_match.gd
 msgid "Ambulance at the gate · 2 min"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Ammo display"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
@@ -1141,6 +1173,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "Answering the call…"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Anti-aliasing"
 msgstr ""
 
 #: game/ui/social/report_dialog.gd
@@ -1165,6 +1201,10 @@ msgstr ""
 
 #: game/crew/planning_table.gd
 msgid "Approve %s's plan"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Arc"
 msgstr ""
 
 #: game/kv/people/kv_lane_people.gd
@@ -1199,6 +1239,10 @@ msgstr ""
 msgid "Ask to swap numbers"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Assist strength"
+msgstr ""
+
 #: game/onboarding/enter_night.gd game/ui/social/username_picker.gd
 msgid "At least 3 characters."
 msgstr ""
@@ -1219,8 +1263,28 @@ msgstr ""
 msgid "Attacking crews"
 msgstr ""
 
-#: game/ui/social/avatar_creator.gd
+#: game/kv/face/kv_prefs.gd
+msgid "Audio"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd game/ui/social/avatar_creator.gd
 msgid "Auto"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Auto pickup weapons"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Auto reload"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Auto use bandages"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Auto wear warmer clothes"
 msgstr ""
 
 #: game/ui/inventory_panel.gd
@@ -1379,6 +1443,14 @@ msgstr ""
 msgid "Bare hands"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Battery"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Battery saver"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Battery saver (30 FPS)"
 msgstr ""
@@ -1449,6 +1521,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Best: %s"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Better only"
 msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd
@@ -1531,6 +1607,10 @@ msgstr ""
 msgid "Body"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Bolt-action firing"
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "Book: %s"
 msgstr ""
@@ -1557,6 +1637,10 @@ msgstr ""
 
 #: game/ui/social/private_room_screen.gd
 msgid "Bot teams: on"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Both"
 msgstr ""
 
 #: game/modes/siege/siege_scene.gd
@@ -1599,6 +1683,10 @@ msgstr ""
 msgid "Break-in"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Breathing sway"
+msgstr ""
+
 #: game/ui/social/heist_plan_screen.gd
 msgid "Bribe a worker (%d) · staff uniform"
 msgstr ""
@@ -1615,7 +1703,7 @@ msgstr ""
 msgid "Bridge! Duck on the roof."
 msgstr ""
 
-#: game/ui/settings_panel.gd
+#: game/kv/face/kv_prefs.gd game/ui/settings_panel.gd
 msgid "Brightness"
 msgstr ""
 
@@ -1665,6 +1753,14 @@ msgstr ""
 
 #: game/ui/social/business_screen.gd
 msgid "Business"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Button labels"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Button touch area"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
@@ -1791,16 +1887,36 @@ msgstr ""
 msgid "Calls from them are off. They won't be told."
 msgstr ""
 
-#: game/kv/face/kv_wheel.gd game/kv/home/kv_home_face.gd
-msgid "Calm picture"
+#: game/kv/face/kv_prefs.gd
+msgid "Camera"
 msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
 msgid "Camera cycle logged."
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Camera distance"
+msgstr ""
+
 #: game/modes/heist/heist_rules.gd
 msgid "Camera feed looped from the security office."
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Camera height"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Camera sensitivity"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Camera shake"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Camera smoothing"
 msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
@@ -1893,6 +2009,14 @@ msgstr ""
 
 #: game/modes/prison/escape_match.gd
 msgid "Caught · back to your cell"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Centre dot"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Centre gap"
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd
@@ -1999,6 +2123,10 @@ msgstr ""
 msgid "Chosen"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Circle"
+msgstr ""
+
 #: game/ui/social/challenges_screen.gd game/ui/social/events_screen.gd game/ui/social/night_pass_screen.gd
 msgid "Claim"
 msgstr ""
@@ -2049,6 +2177,10 @@ msgstr ""
 
 #: game/business/business_scene.gd game/modes/last_call/best_moment.gd game/modes/prison/prison_scene.gd
 msgid "Close"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Close ADS when sprinting"
 msgstr ""
 
 #: game/ui/social/store_screen.gd
@@ -2123,11 +2255,19 @@ msgstr ""
 msgid "Collar or hem?"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Colour"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Colour mode"
 msgstr ""
 
-#: game/ui/social/avatar_creator.gd
+#: game/kv/face/kv_prefs.gd
+msgid "Colour style"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd game/ui/social/avatar_creator.gd
 msgid "Combat"
 msgstr ""
 
@@ -2237,6 +2377,14 @@ msgstr ""
 
 #: game/ui/social/contracts_screen.gd
 msgid "Contracts"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Contrast"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Controls"
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd
@@ -2363,6 +2511,22 @@ msgstr ""
 msgid "Crime scene. Gloves on, photograph, then bag."
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Cross"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Crosshair"
+msgstr ""
+
+#: game/kv/face/kv_buttons.gd
+msgid "Crouch"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Crouch mode"
+msgstr ""
+
 #: game/ui/social/police_screen.gd
 msgid "Cuff: down, stunned or hands up"
 msgstr ""
@@ -2385,6 +2549,10 @@ msgstr ""
 
 #: game/business/business_loop.gd
 msgid "Customer %d of %d wants: %s, %s, %s."
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Customize HUD"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -2487,6 +2655,10 @@ msgstr ""
 msgid "Days left"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Dead zone"
+msgstr ""
+
 #: game/scenes/intro/intro.gd game/ui/social/crew_screen.gd
 msgid "Decline"
 msgstr ""
@@ -2567,6 +2739,10 @@ msgstr ""
 msgid "Device check"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Direction"
+msgstr ""
+
 #: game/modes/job/job_scene.gd
 msgid "Dirty cash (in-game): %d"
 msgstr ""
@@ -2581,6 +2757,10 @@ msgstr ""
 
 #: game/modes/heist/heist_rules.gd
 msgid "Disguised · avoid restricted rooms"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Display"
 msgstr ""
 
 #: game/ui/social/police_screen.gd
@@ -2675,6 +2855,14 @@ msgstr ""
 msgid "Doors open"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Dot"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Dots"
+msgstr ""
+
 #: game/onboarding/flip_wheel.gd
 msgid "Down"
 msgstr ""
@@ -2709,6 +2897,10 @@ msgstr ""
 
 #: game/ui/social/notes_app.gd
 msgid "Drafts"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Drag fire button to aim"
 msgstr ""
 
 #: game/ui/hud_editor.gd
@@ -2753,6 +2945,14 @@ msgstr ""
 
 #: game/kv/home/kv_home_face.gd game/world/night_clock.gd
 msgid "Dusk"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Dynamic"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Dynamic spread"
 msgstr ""
 
 #: game/ui/results_screen.gd
@@ -2837,6 +3037,10 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Empty"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Empty hands"
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd game/ui/social/dates_screen.gd
@@ -2951,6 +3155,10 @@ msgstr ""
 msgid "Evidence: %d · voted %d of %d · two-thirds needed"
 msgstr ""
 
+#: game/kv/face/kv_settings.gd
+msgid "Exit match"
+msgstr ""
+
 #: game/modes/heist/heist_rules.gd
 msgid "Exit sealed · find another"
 msgstr ""
@@ -2973,6 +3181,14 @@ msgstr ""
 
 #: game/business/business_loop.gd
 msgid "FIX"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "FPP no scope"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "FPS counter"
 msgstr ""
 
 #: game/modes/prison/escape_scene.gd
@@ -3035,6 +3251,10 @@ msgstr ""
 msgid "Few players: percentages are hidden under 20 and only counts are shown."
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Field of view"
+msgstr ""
+
 #: game/ui/social/retention_screen.gd
 msgid "Fifth match"
 msgstr ""
@@ -3095,6 +3315,10 @@ msgstr ""
 msgid "Fill in the username and reason, and type DELETE."
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Film"
+msgstr ""
+
 #: game/modes/fight_club/fight_club_match.gd
 msgid "Final"
 msgstr ""
@@ -3151,6 +3375,22 @@ msgstr ""
 msgid "Finished the lane"
 msgstr ""
 
+#: game/kv/face/kv_buttons.gd
+msgid "Fire"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Fire button"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Fire opens ADS"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Firing sensitivity"
+msgstr ""
+
 #: game/kv/people/kv_lane_people.gd
 msgid "First cup's mine. The second's yours."
 msgstr ""
@@ -3165,6 +3405,14 @@ msgstr ""
 
 #: game/ui/social/retention_screen.gd
 msgid "First night (onboarding)"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "First person (FPP)"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Fixed"
 msgstr ""
 
 #: game/business/business_loop.gd
@@ -3191,6 +3439,10 @@ msgstr ""
 msgid "Fog"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Follow"
+msgstr ""
+
 #: game/modes/contracts/contract_config.gd
 msgid "Follow the courier"
 msgstr ""
@@ -3201,6 +3453,10 @@ msgstr ""
 
 #: game/modes/siege/siege_scene.gd
 msgid "Foothold %d/%d s"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Footsteps"
 msgstr ""
 
 #: game/ui/social/safehouse_screen.gd
@@ -3243,12 +3499,28 @@ msgstr ""
 msgid "Fox"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Frame rate"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Frame: %s"
 msgstr ""
 
 #: game/kv/home/kv_home_face.gd
 msgid "Frames"
+msgstr ""
+
+#: game/kv/face/kv_buttons.gd
+msgid "Free look"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Free look (Eye)"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Free look auto-return"
 msgstr ""
 
 #: game/kv/home/kv_home_face.gd
@@ -3261,10 +3533,6 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "Freeze a member's withdrawals"
-msgstr ""
-
-#: game/kv/face/kv_wheel.gd game/kv/home/kv_home_face.gd
-msgid "From behind"
 msgstr ""
 
 #: game/kv/home/kv_home_face.gd
@@ -3519,6 +3787,14 @@ msgstr ""
 msgid "Grab the jacket"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Graphics"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Graphics quality"
+msgstr ""
+
 #: game/kv/home/kv_home_face.gd
 msgid "Greatcoat"
 msgstr ""
@@ -3551,12 +3827,28 @@ msgstr ""
 msgid "Guards %d/%d"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Gunshots"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Gyroscope"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Gyroscope sensitivity"
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "HACK"
 msgstr ""
 
 #: game/player/local_input.gd
 msgid "HANDBRAKE"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "HD"
 msgstr ""
 
 #: game/business/raid_match.gd
@@ -3597,6 +3889,14 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "HQ upgrades · the HQ is level %d"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "HUD Layout"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "HUD opacity"
 msgstr ""
 
 #: game/modes/contracts/contract_scene.gd game/modes/job/job_scene.gd
@@ -3691,6 +3991,10 @@ msgstr ""
 msgid "Headband"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Headphones"
+msgstr ""
+
 #: game/ui/social/avatar_creator.gd
 msgid "Headwear"
 msgstr ""
@@ -3771,6 +4075,10 @@ msgstr ""
 msgid "Hide!"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "High"
+msgstr ""
+
 #: game/ui/social/prison_screen.gd
 msgid "High alert · %d min"
 msgstr ""
@@ -3797,6 +4105,14 @@ msgstr ""
 
 #: game/ui/social/player_card.gd
 msgid "History"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Hit marker"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Hold"
 msgstr ""
 
 #: game/business/raid_scene.gd
@@ -3869,10 +4185,6 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "How do you go in?"
-msgstr ""
-
-#: game/kv/face/kv_wheel.gd
-msgid "How far you see"
 msgstr ""
 
 #: game/kv/play/kv_doorway.gd
@@ -4011,6 +4323,10 @@ msgstr ""
 msgid "Installed"
 msgstr ""
 
+#: game/kv/face/kv_buttons.gd
+msgid "Interact"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Internet needed for the age check"
 msgstr ""
@@ -4025,6 +4341,14 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Invert gyro up/down"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Invert horizontal"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Invert vertical"
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -4069,6 +4393,10 @@ msgstr ""
 
 #: game/ui/social/phone_shell.gd
 msgid "Invites and your dates"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Iron sights"
 msgstr ""
 
 #: game/kv/case/kv_accuse.gd
@@ -4183,7 +4511,19 @@ msgstr ""
 msgid "Joining…"
 msgstr ""
 
-#: game/kv/face/kv_signs.gd
+#: game/kv/face/kv_buttons.gd game/kv/face/kv_prefs.gd
+msgid "Joystick"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Joystick mode"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Joystick size"
+msgstr ""
+
+#: game/kv/face/kv_buttons.gd game/kv/face/kv_signs.gd
 msgid "Jump"
 msgstr ""
 
@@ -4371,6 +4711,10 @@ msgstr ""
 msgid "LOST AT 4:00 AM"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Language"
+msgstr ""
+
 #: game/kv/home/kv_home_face.gd
 msgid "Lantern Trail"
 msgstr ""
@@ -4429,6 +4773,10 @@ msgstr ""
 
 #: game/ui/social/hack_practice_screen.gd
 msgid "Layers: %d · best: %s"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Layout"
 msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd game/ui/social/profile_screen.gd
@@ -4495,16 +4843,28 @@ msgstr ""
 msgid "Ledgers hidden · nothing found"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Left"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Left fire button"
+msgstr ""
+
 #: game/kv/face/kv_signs.gd
 msgid "Left hand"
 msgstr ""
 
-#: game/kv/home/kv_home_face.gd
-msgid "Left-handed"
+#: game/kv/face/kv_prefs.gd
+msgid "Left-handed mode"
 msgstr ""
 
 #: game/kv/home/kv_home_face.gd
 msgid "Legs"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Length"
 msgstr ""
 
 #: game/police/police_academy.gd
@@ -4671,10 +5031,6 @@ msgstr ""
 msgid "Looking for the night shift…"
 msgstr ""
 
-#: game/kv/face/kv_wheel.gd
-msgid "Looking round"
-msgstr ""
-
 #: game/ui/social/mod_tools_screen.gd
 msgid "Looks fine — clear it"
 msgstr ""
@@ -4697,6 +5053,10 @@ msgstr ""
 
 #: game/modes/heist/heist_scene.gd
 msgid "Loud: force it"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Low"
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
@@ -4759,6 +5119,10 @@ msgstr ""
 msgid "Mask (what people see until you connect)"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Master volume"
+msgstr ""
+
 #: game/ui/social/match_history_screen.gd game/ui/social/profile_screen.gd
 msgid "Match history"
 msgstr ""
@@ -4777,6 +5141,10 @@ msgstr ""
 
 #: game/scenes/device_check/device_check.gd
 msgid "Measuring: %s…"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Medium"
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
@@ -4939,8 +5307,16 @@ msgstr ""
 msgid "Mind the small one. It bites."
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Minimal HUD"
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "Mistakes %d"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Mixed"
 msgstr ""
 
 #: game/net/data_meter.gd
@@ -4969,6 +5345,10 @@ msgstr ""
 
 #: game/ui/night_report_card.gd
 msgid "Money: %s"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Mono"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -5021,6 +5401,10 @@ msgstr ""
 
 #: game/ui/social/safehouse_screen.gd
 msgid "Moved in."
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Movement"
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
@@ -5579,6 +5963,10 @@ msgstr ""
 msgid "Now tap the second card."
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Number"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "OCT"
 msgstr ""
@@ -5599,7 +5987,7 @@ msgstr ""
 msgid "OUT"
 msgstr ""
 
-#: game/kv/home/kv_home_face.gd
+#: game/kv/face/kv_prefs.gd
 msgid "Off"
 msgstr ""
 
@@ -5659,7 +6047,7 @@ msgstr ""
 msgid "Older matches"
 msgstr ""
 
-#: game/kv/home/kv_home_face.gd
+#: game/kv/face/kv_prefs.gd
 msgid "On"
 msgstr ""
 
@@ -5767,7 +6155,11 @@ msgstr ""
 msgid "Only you can see this. It grows as you play fairly and people vouch for you."
 msgstr ""
 
-#: game/kv/face/kv_signs.gd game/ui/social/dates_screen.gd game/ui/social/notifications_screen.gd
+#: game/kv/face/kv_prefs.gd game/kv/face/kv_wheel.gd
+msgid "Opacity"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd game/kv/face/kv_signs.gd game/ui/social/dates_screen.gd
 msgid "Open"
 msgstr ""
 
@@ -5903,12 +6295,20 @@ msgstr ""
 msgid "Outlasted"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Outline"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Output"
+msgstr ""
+
 #: game/modes/prison/escape_scene.gd
 msgid "Over the wall"
 msgstr ""
 
-#: game/kv/face/kv_wheel.gd game/kv/home/kv_home_face.gd
-msgid "Own eyes"
+#: game/kv/face/kv_prefs.gd
+msgid "Overall"
 msgstr ""
 
 #: game/ui/social/store_screen.gd
@@ -6063,6 +6463,10 @@ msgstr ""
 msgid "Person"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Perspective"
+msgstr ""
+
 #: game/ui/phone/phone_kit.gd
 msgid "Phone"
 msgstr ""
@@ -6187,6 +6591,10 @@ msgstr ""
 msgid "Picked a street name"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Pickup"
+msgstr ""
+
 #: game/kv/face/kv_signs.gd
 msgid "Pin"
 msgstr ""
@@ -6253,6 +6661,10 @@ msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Play something together"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Play through"
 msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
@@ -6435,6 +6847,10 @@ msgstr ""
 msgid "Preparation day · siege in %s"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Preset"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Press back again to exit"
 msgstr ""
@@ -6481,6 +6897,14 @@ msgstr ""
 
 #: game/kv/home/kv_frames.gd
 msgid "Profile card"
+msgstr ""
+
+#: game/kv/face/kv_buttons.gd
+msgid "Prone"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Prone mode"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -6547,10 +6971,6 @@ msgstr ""
 msgid "Quiet night so far."
 msgstr ""
 
-#: game/kv/face/kv_wheel.gd
-msgid "Quiet screen"
-msgstr ""
-
 #: game/modes/heist/heist_scene.gd
 msgid "Quiet: never seen"
 msgstr ""
@@ -6593,6 +7013,10 @@ msgstr ""
 
 #: game/kv/home/kv_home_face.gd game/ui/night_clock_widget.gd
 msgid "Rain"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Rain and wind"
 msgstr ""
 
 #: game/kv/people/kv_lane_people.gd
@@ -6687,6 +7111,10 @@ msgstr ""
 msgid "Real name? A street name is safer."
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Realistic"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Reason, e.g. email request of 3 Dec, confirmed"
 msgstr ""
@@ -6707,6 +7135,10 @@ msgstr ""
 msgid "Recover stolen goods"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Reduce motion and flashes"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Reduced blood"
 msgstr ""
@@ -6721,6 +7153,14 @@ msgstr ""
 
 #: game/art/characters/avatar_recipe.gd game/business/business_scene.gd
 msgid "Regular"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Release"
+msgstr ""
+
+#: game/kv/face/kv_buttons.gd game/kv/face/kv_prefs.gd
+msgid "Reload"
 msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
@@ -6795,8 +7235,20 @@ msgstr ""
 msgid "Reporter"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd game/kv/face/kv_settings.gd
+msgid "Reset"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Reset aim to defaults"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Reset this layout"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Resolution"
 msgstr ""
 
 #: game/data/legal_texts.gd
@@ -6837,6 +7289,10 @@ msgstr ""
 
 #: game/kv/home/kv_home_face.gd
 msgid "Rifle"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Right"
 msgstr ""
 
 #: game/business/raid_match.gd
@@ -7019,6 +7475,10 @@ msgstr ""
 msgid "Sandstorm"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Saturation"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
 msgid "Save"
 msgstr ""
@@ -7093,6 +7553,10 @@ msgstr ""
 
 #: game/kv/home/kv_home_face.gd
 msgid "Scarf"
+msgstr ""
+
+#: game/kv/face/kv_buttons.gd game/kv/face/kv_prefs.gd
+msgid "Scope"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd game/modes/last_call/rivals.gd
@@ -7179,7 +7643,7 @@ msgstr ""
 msgid "See %s's photo"
 msgstr ""
 
-#: game/kv/face/kv_wheel.gd game/ui/social/chat_screen.gd
+#: game/ui/social/chat_screen.gd
 msgid "Seen"
 msgstr ""
 
@@ -7239,6 +7703,10 @@ msgstr ""
 msgid "Send to the grievance officer"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Sensitivity"
+msgstr ""
+
 #: game/ui/social/my_photo_screen.gd
 msgid "Sent for a check."
 msgstr ""
@@ -7279,12 +7747,16 @@ msgstr ""
 msgid "Set your date of birth"
 msgstr ""
 
-#: game/kv/home/kv_home_face.gd game/ui/social/phone_shell.gd
+#: game/kv/face/kv_buttons.gd game/kv/face/kv_settings.gd game/kv/home/kv_home_face.gd
 msgid "Settings"
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Shades"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Shadows"
 msgstr ""
 
 #: game/modes/prison/prison_day.gd
@@ -7317,10 +7789,6 @@ msgstr ""
 
 #: game/ui/social/night_shift_screen.gd
 msgid "Shift over. Thanks for playing!"
-msgstr ""
-
-#: game/kv/face/kv_wheel.gd
-msgid "Shines through"
 msgstr ""
 
 #: game/kv/home/kv_frames.gd
@@ -7367,12 +7835,24 @@ msgstr ""
 msgid "Shotgun"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Shotgun firing"
+msgstr ""
+
 #: game/modes/heist/heist_rules.gd
 msgid "Shots fired!"
 msgstr ""
 
 #: game/kv/home/kv_home_face.gd
 msgid "Shots that hit"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Shoulder"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Shoulder offset"
 msgstr ""
 
 #: game/modes/prison/prison_day.gd
@@ -7455,7 +7935,7 @@ msgstr ""
 msgid "Sit. The quarter is about to strike."
 msgstr ""
 
-#: game/kv/face/kv_wheel.gd
+#: game/kv/face/kv_prefs.gd game/kv/face/kv_wheel.gd
 msgid "Size"
 msgstr ""
 
@@ -7503,6 +7983,10 @@ msgstr ""
 msgid "Smoke, then cross"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Smooth"
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "Smooth: no evidence left behind."
 msgstr ""
@@ -7525,6 +8009,10 @@ msgstr ""
 
 #: game/scenes/hub/hub.gd
 msgid "Sodium Bay · next train in %s"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Soft"
 msgstr ""
 
 #: game/kv/case/pieces.json
@@ -7591,10 +8079,6 @@ msgstr ""
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr ""
 
-#: game/kv/face/kv_wheel.gd game/kv/home/kv_home_face.gd
-msgid "Sound"
-msgstr ""
-
 #: game/modes/siege/siege_scene.gd
 msgid "South wall"
 msgstr ""
@@ -7607,12 +8091,12 @@ msgstr ""
 msgid "Spawn protection: %d s (firing ends it)"
 msgstr ""
 
-#: game/audio/squad_voice.gd
-msgid "Speaking: %s"
+#: game/kv/face/kv_prefs.gd
+msgid "Speaker"
 msgstr ""
 
-#: game/kv/home/kv_home_face.gd
-msgid "Speed test"
+#: game/audio/squad_voice.gd
+msgid "Speaking: %s"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
@@ -7633,6 +8117,18 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Spray it"
+msgstr ""
+
+#: game/kv/face/kv_buttons.gd
+msgid "Sprint"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Sprint camera"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Sprint trigger distance"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -7665,6 +8161,10 @@ msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
 msgid "Staff uniform on its way"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Stance"
 msgstr ""
 
 #: game/modes/territory/territory_scene.gd
@@ -7815,6 +8315,10 @@ msgstr ""
 msgid "Stubble"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Style"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Style:"
 msgstr ""
@@ -7871,6 +8375,10 @@ msgstr ""
 msgid "Swap"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Swipe acceleration"
+msgstr ""
+
 #: game/ui/inventory_panel.gd
 msgid "Swipe sideways to drop"
 msgstr ""
@@ -7889,6 +8397,10 @@ msgstr ""
 
 #: game/ui/social/police_screen.gd
 msgid "Switch to police to go on duty"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "T-shape"
 msgstr ""
 
 #: game/business/business_loop.gd
@@ -7969,6 +8481,14 @@ msgstr ""
 
 #: game/hacking/hack_screen.gd
 msgid "TILT"
+msgstr ""
+
+#: game/kv/face/kv_buttons.gd
+msgid "TPP / FPP"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "TPP no scope"
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -8063,6 +8583,10 @@ msgstr ""
 msgid "Talk"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Tap"
+msgstr ""
+
 #: game/ui/social/safety_center.gd
 msgid "Tap Mute on their card, in the Afterparty or in your party. You stop seeing their chat; they're not told."
 msgstr ""
@@ -8153,6 +8677,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Text and button size"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Texture detail"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -8563,10 +9091,6 @@ msgstr ""
 msgid "The wax was smoothed from one side. Only a {hand} thumb fits the hollow"
 msgstr ""
 
-#: game/kv/home/kv_home_face.gd
-msgid "The wheel moves the signs"
-msgstr ""
-
 #: game/kv/people/kv_lane_people.gd
 msgid "The wind smells of iron."
 msgstr ""
@@ -8689,6 +9213,14 @@ msgstr ""
 
 #: game/business/raid_match.gd
 msgid "They've secured the back room."
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Thickness"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Third person (TPP)"
 msgstr ""
 
 #: game/net/police_client_match.gd
@@ -8887,6 +9419,10 @@ msgstr ""
 msgid "Today's work"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Toggle"
+msgstr ""
+
 #: game/modes/prison/prison_scene.gd
 msgid "Tokens %d · Respect %d"
 msgstr ""
@@ -8941,6 +9477,10 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Top style"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Touch"
 msgstr ""
 
 #: game/kv/home/kv_home_face.gd
@@ -9073,6 +9613,10 @@ msgstr ""
 
 #: game/business/business_scene.gd
 msgid "USE: today's work"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Ultra"
 msgstr ""
 
 #: game/kv/home/kv_home_face.gd
@@ -9227,6 +9771,10 @@ msgstr ""
 msgid "Verify to use Dates"
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Vertical sensitivity"
+msgstr ""
+
 #: game/ui/inventory_panel.gd
 msgid "Vest level %d"
 msgstr ""
@@ -9235,20 +9783,40 @@ msgstr ""
 msgid "Vibe: "
 msgstr ""
 
+#: game/kv/face/kv_prefs.gd
+msgid "Vibrate on firing"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Vibrate on hit"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Vibrate when you hit or get hit"
 msgstr ""
 
-#: game/kv/face/kv_wheel.gd game/kv/home/kv_home_face.gd
+#: game/kv/face/kv_prefs.gd
 msgid "Vibration"
 msgstr ""
 
-#: game/kv/face/kv_wheel.gd game/kv/home/kv_home_face.gd game/ui/social/memory_book_screen.gd
+#: game/kv/face/kv_prefs.gd
+msgid "Vibration strength"
+msgstr ""
+
+#: game/ui/social/memory_book_screen.gd
 msgid "View"
 msgstr ""
 
 #: game/police/police_scene.gd
 msgid "Violations on your record: %d"
+msgstr ""
+
+#: game/kv/face/kv_wheel.gd
+msgid "Visible"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "Vivid"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -9549,6 +10117,10 @@ msgstr ""
 
 #: game/ui/social/prison_screen.gd
 msgid "Which guard"
+msgstr ""
+
+#: game/kv/face/kv_prefs.gd
+msgid "While firing"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
