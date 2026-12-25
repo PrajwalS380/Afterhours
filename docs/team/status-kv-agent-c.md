@@ -421,6 +421,7 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - `KvRockPlan.rise()` starts at -56 m instead of -40, all times as before.
 - **No snow or rain in caves and in the hold:** `KvRain.under(roofs, at, hold)`; `KvRockLook` does it by itself, for the group `kv_rain`. `rain.under_stone(p)` answers for a person (coats, warmth), and `falls_on()` asks it now.
 - **Your crew** is seen by the faint light between the planks and by the sea sparkle, from about 6 m. No lamp was added.
+- **Draw limits you asked for:** hanging coats 40 / 55 / 70 m (`KvClothes.SEEN_M`), lantern, drip and dust of a shelter 35 m (`KvShelters.SMALL_M`), the glow stays. Worst view at (22, 170), level 16 in the storm: Low 420 → 410 draws, Middle 422 → 424 (coats are seen 7 m further there). The big step, from 673, was already in what you merged.
 - **Seen while filming, in your files:** from about 12 m up the cleft tired hands climb only 0.25 m/s. The 17 m take a scripted climber 36 s, so this way needs about 50 s in all, not 35 to 45. If you want it shorter, the hands are the place to turn, not the wall.
 - Pictures: `tests/tools/kv_rock_film.tscn -- --shots …`; a climb: `-- --climb ledges|masts|chimney|fall --from 57 --to 120`.
 
