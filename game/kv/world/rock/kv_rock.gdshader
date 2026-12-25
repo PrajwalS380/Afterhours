@@ -14,6 +14,7 @@ uniform float snow = 0.0;                  // on its top
 uniform highp float now = 0.0;
 uniform float frozen = 0.0;                // 0: just out of the sea, no frost … 1 as everything else
 uniform float cracks = 0.0;                // how far the ledge is cracked
+uniform float cave = 1.0;                  // how dark it gets in its hollows
 uniform float through = 0.4;               // how much of the fog it feels: so big and black a thing shows where a person doesn't
 varying highp vec3 on;                     // where on the rock
 varying vec3 out_way;
@@ -81,7 +82,7 @@ void fragment() {
 	c = mix(c, vec3(0.40, 0.39, 0.37) * (0.75 + 0.5 * h), rim * mix(0.45, 0.80, walked));
 	float gap = smoothstep(0.10, 0.02, h) * walked * cracks;
 	c *= 1.0 - 0.8 * gap;
-	c *= 1.0 - 0.55 * COLOR.b;
+	c *= 1.0 - 0.55 * COLOR.b * cave;
 
 	// water: wet all over, and it runs down in streaks
 	float pour = 0.0;
@@ -110,7 +111,7 @@ void fragment() {
 	ROUGHNESS = mix(ROUGHNESS, iced_rough, frozen);
 	ALBEDO = mix(ALBEDO, vec3(0.74, 0.79, 0.84), smoothstep(0.35, 0.60, COLOR.g + (g.b - 0.5) * 0.35) * walked * frozen * 0.75);
 	NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * m, 0.0)).xyz);
-	AO = mix(0.35, 1.0, smoothstep(0.0, 0.45, h)) * (1.0 - 0.6 * COLOR.b);
+	AO = mix(0.35, 1.0, smoothstep(0.0, 0.45, h)) * (1.0 - 0.6 * COLOR.b * cave);
 	AO_LIGHT_AFFECT = 0.4;
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
 	FOG.a *= mix(1.0, through, smoothstep(6.0, 24.0, distance(place, CAMERA_POSITION_WORLD)));

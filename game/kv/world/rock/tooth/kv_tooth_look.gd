@@ -24,6 +24,7 @@ static func dress(t: KvTooth) -> KvToothLook:
 
 func _skin() -> void:
 	stone = KvRockLook.stone()
+	stone.set_shader_parameter("cave", 0.45)            # people have to find their way in there
 	planks = ShaderMaterial.new()
 	planks.shader = preload("res://game/kv/world/rock/tooth/kv_wreck.gdshader")
 	planks.set_shader_parameter("grain_tex", KvSurfaces._picture(KvSurfaces.DIR + "grain_stone.webp"))
