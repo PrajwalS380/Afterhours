@@ -91,3 +91,8 @@ locale/translations=PackedStringArray("res://translations/hi.po")
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/afterhours_phone/plugin.cfg")
+
+[compression]
+
+formats/zstd/long_distance_matching=true
+formats/zstd/compression_level=19
