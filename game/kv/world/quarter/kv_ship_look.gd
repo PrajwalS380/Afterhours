@@ -158,12 +158,12 @@ func _shape() -> void:
 	_begin(true)
 	_tear()
 	_raw.tear = _b.lists()
-	_begin(true)
 	if lane.plan.ship == "comes":                                   # while it comes, its side is still whole
+		_begin(true)
 		for q: Array in [[39.0, 41.0], [41.0, 43.0], [43.0, 45.0]]:
 			for v: Array in [[-0.55, 0.7], [0.7, 2.2], [2.2, 3.7]]:
 				_plate(q[0], q[1], v[0], v[1], 1.0, _paint(v[0], v[1]), 0.16 if v[0] > 0.0 else 0.34)
-	_raw.whole = _b.lists()
+		_raw.whole = _b.lists()
 	_begin(false)
 	_skin(0.0, KvShipPlan.LONG)
 	_deck(0.0, KvShipPlan.LONG)
