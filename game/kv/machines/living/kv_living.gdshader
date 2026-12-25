@@ -193,6 +193,13 @@ void fragment() {
 	} else {
 		glow += light_c * lit * (1.3 * smoothstep(0.50, 0.26, s.b) + 0.12 * smoothstep(0.55, 0.95, edge_on)) * open_;
 	}
+	// the lane at night is shown brighter than a dark room: colours stay deep there only if they start deep
+	if (glass > 0.5) {
+		glow *= 0.62;
+		c *= 0.6;
+	} else if (enamel > 0.5) {
+		c *= 0.50;
+	}
 	if (snow > 0.01) {
 		float lies = smoothstep(0.25, 0.65, nw.y + (texture(grain_tex, own.xy * 19.0).b - 0.5) * 0.5) * smoothstep(0.0, 0.4, snow) * (1.0 - glass);
 		c = mix(c, vec3(0.50, 0.54, 0.59), lies);
