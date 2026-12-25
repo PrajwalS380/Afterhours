@@ -35,8 +35,11 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-38 Box yard, ferry hall, fish hall | in review. **Open: the time on a phone** | `renders/K-38.webp`: yard, fish hall, ferry hall, warehouses, before (left) and after, Middle and Low. A film of 37 seconds went to the owner: a scripted player, nobody else there, the player can't die, two jumps from place to place. The net shed isn't in it | The closed net sheds are plain from nearby, and the ferry hall's glass is flat when you stand right before it |
 | K-39 The ship | in review. **Open: the time on a phone** | `renders/K-39.webp`: the bow out of the fog and the hit (level 7), then torn side, deck and hold (level 18), before (left) and after on Middle, last row on Low. A film of about 80 seconds went to the owner: the arrival from three places (level 7), then over the ladder, the deck and down into the hold (level 18). A scripted player, nobody else there, the player can't die, four runs put together |
 | K-40 The rock that rises | in review. **Open: the time on a phone** | `renders/K-40.webp`: from the quay and from the ledge, before (left) and after on Middle; last row: the top on Middle, the ledge on Low. A film of 130 seconds went to the owner: from the quay at 0 s to the top. A scripted player, nobody else there, the player can't die | The boats and the mud are pale shapes in the fog. In one corner by the slab the stone is stretched when you stand a metre from it |
+| K-44 Snow, ice, loose stones | in review. **Open: the time on a phone; somebody listening** | `renders/K-44.webp`: tracks, avalanche, crevasse, ice, stones on Middle; last row Low. One film of all five went to the owner: the moments are staged, the body, its walk and the mountain are the game's | The snow is one even blue in the moonlight: no sparkle, no crust, and all fields look alike |
+| K-43 The mountain maker | in review. **Open: the time on a phone** | `renders/K-43.webp`: two mountains from two plans, by day (to see the shape) and by night, Middle; last row Low | The floors of the ways are as even as a pavement: the steps, stones and ice of K-44 lie on them, drifts and rubble don't yet |
 | K-42 The rock again | in review. **Open: the time on a phone** | `renders/K-42.webp`: before (left) and after from the quay, then the three ways and the quay again, Middle; last row Low. Films went to the owner, one for each way and one of the ship that falls: a scripted climber, nobody else there but the ship's crew, and it can't die | The sky behind it is one flat grey, so the ship reads less from the quay than it could; and people who climb don't get wet from a wave yet |
 | K-41 The storm in the quarter | in review. **Open: the time on a phone** | `renders/K-41.webp`: quay, Rope Street, alley and box yard, before (left) and after. A film from real play went to the owner | The harbour itself stays flat and black; only its waves at the edge show how rough it is. Holes shot into washing show in the first lane only |
+| K-46 Wolves, then the snow leopard | all moves, in review. **Open: beside films of real ones (nothing here can fetch one), three people who don't know them, the time on a phone, somebody who listens to their voices** | `renders/K-46.webp`: the pack finds one with a lantern, goes round, leaps; the leopard on its ledge, its leap, its face, on Middle; last row Low. A film went to the owner: where each one goes is staged, no night has them yet. The mountain, the ground and their steps are the game's | From near the coat is short points, not long hair, and a wolf's coat moves with its skin only. The faces have few expressions |
 | K-45 The White Bear | all moves, in review. **Open: beside a real bear's film (nothing here can fetch one), three people who don't know it, the time on a phone, somebody who listens to its voices** | `renders/K-45.webp`: stands up, runs, smells, strikes, sleeps, by a lantern on Middle; last row Low. A film went to the owner; staged in the picture tool, the bear isn't in any night yet | Its fur is dense but short: long hair that hangs and swings on the legs and the belly is only hinted at |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
 | K-35 Crates washed in by the sea | in review. **Open: the time on a phone** | `renders/K-35.webp`: the three sizes, dry in a house and wet from the sea, shut and open, and one on its way in, Low and Middle. A film of 30 s went to the owner: it begins 6 s before a crate lands, one of the others stands near enough to hear it, and the player can't die; the button, the lid, the noise and who comes for it are the game's | The others bend over a crate, but only you put a hand into it. And a crate that lands under your feet pushes you aside without a stumble |
@@ -412,25 +415,35 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
 
-## K-42: how to use the rock again
+## K-46: how to use wolves and the snow leopard
+```gdscript
+var w := KvBeast.make("wolf", 3)          # 3: which one of the pack: its own coat, its own timing. "leopard": the cat
+add_child(w)
+w.ground = func(x, z): return height
+w.at(pos, yaw, speed)                     # as often as you know something new
+w.act("howl")
+w.stalks = 1.0                            # 0 to 1: low, head level, blades up: how they come closer
+w.look_at_ = somebody's head
+w.time_to_hit()                           # s until teeth or claws arrive, INF: they don't
+```
+Walks below 1.3 m/s, then trots, from 5 m/s gallops, all by itself. A paw that stands doesn't slide.
 
-- `KvTooth.put(body)` gives stone, ship, mast and first ledge with their bodies; `t.stand(s)` puts them where they are `s` seconds into the storm. `KvToothLook.dress(t)` dresses them. `KvRock.dress()` does both.
-- **Waves:** `KvRockWaves.all()` says when and where, `KvRockWaves.push(p, s)` how hard water pushes there (m/s, the rock's metres), `KvRockWaves.now(s)` the one that comes. Looks and sound are done, **the push isn't used yet: that's yours**. 1.6 s before each strike the sea draws back and one hears it. From 92 s on they reach no way any more.
-- **No pits:** `tools/kv/mountain/pits.py` fills every place that one gets into but not out of; `test_no_pit_without_a_way_out` walks and falls all over the rock and finds none. Both holes you named are closed.
-- **The ship** misses planks at the height of eyes, 48 cm high: bullets pass, people don't. Towards the crack one sees who climbs there.
-- `KvRockShape`, the round rock of K-40, is gone. `KvRockLook.still()` shows the new one for later nights and has its bodies in it now.
-- `KvRockPlan.rise()` starts at -56 m instead of -40, all times as before.
-- **No snow or rain in caves and in the hold:** `KvRain.under(roofs, at, hold)`; `KvRockLook` does it by itself, for the group `kv_rain`. `rain.under_stone(p)` answers for a person (coats, warmth), and `falls_on()` asks it now.
-- **Your crew** is seen by the faint light between the planks and by the sea sparkle, from about 6 m. No lamp was added.
-- **Draw limits you asked for:** hanging coats 40 / 55 / 70 m (`KvClothes.SEEN_M`), lantern, drip and dust of a shelter 35 m (`KvShelters.SMALL_M`), the glow stays. Worst view at (22, 170), level 16 in the storm: Low 420 → 410 draws, Middle 422 → 424 (coats are seen 7 m further there). The big step, from 673, was already in what you merged.
-- **Seen while filming, in your files:** from about 12 m up the cleft tired hands climb only 0.25 m/s. The 17 m take a scripted climber 36 s, so this way needs about 50 s in all, not 35 to 45. If you want it shorter, the hands are the place to turn, not the wall.
-- Pictures: `tests/tools/kv_rock_film.tscn -- --shots …`; a climb: `-- --climb ledges|masts|chimney|fall --from 57 --to 120`.
-
-| | New decisions | Why |
+| `act` | Lasts | What happens |
 |---|---|---|
-| D-3086 (Recommended) | Sea sparkle: what lives in the sea glows faintly blue-green on the wet stone deep in the cracks | There's no other light in there, and one has to see who climbs above. It costs no lamp, and it's real |
-| D-3087 (Recommended) | Water never runs over a wall one climbs | It hid the climber |
-| D-3088 (Recommended) | While the rock rises and people climb it, the sky behind it never goes quite dark | One always sees its shape |
+| `howl` | 4.2 s | Head back. Sounds `howl0` to `howl3`: four voices, use `which % 4` |
+| `snarl` | 1.8 s | Teeth, ears flat, its neck stands up: the warning |
+| `bite` | 0.8 s, shuts after 0.30 (`BITES_S`) | Reaches 0.9 m before its middle, at the height of a leg. `hits` in that moment |
+| `leap` | 1.45 s: 0.35 gathers itself (`CROUCH_S`), 0.70 in the air (`FLIES_S`) | You move it: `KvBeast.flight(from, to, w.did)`, the same everywhere. `hits` when it lands. From a ledge too: over the edge first, then down |
+| `sit`, `lie`, `flee` | until something else | |
+| `smell` | 3 s | Nose on the ground, on a track |
+| `hit_right`, `hit_left` | 0.6 s | A blow from that side |
+
+- **Sounds:** `KvBeastVoice.sound(…)`: `howl0` to `howl3`, `growl`, `snarl`, `snap`, `yelp`, `pant`, `step`, `run`, `yowl`, `hiss`, `thump`. A snow leopard cannot roar: it cries (`yowl`). Make them before the night. I can't hear them, somebody has to.
+- **Their tracks:** `steps(at, front)` with `KvTracks.paw(at, yaw, 0.11, 0.07)`.
+- **Cost:** one draw each and one for the shadow; fur in coats: near 26,000 / 46,000 / 67,000 faces on Low / Middle / High, from 6 m 21,000 / 31,000 / 46,000, from 18 m under 8,000. How many come at once is yours; the film has five.
+- **The White Bear walked wrongly:** its front paws came in the order of the other side. Now hind right, front right, hind left, front left, as bears walk. Nothing else about it changed.
+- Made by `RAW=/tmp/beast python3 tools/kv/animals/beast.py wolf leopard` and `kv_animal_pack.gd`, half a minute.
+
 ## K-45: how to use the White Bear
 ```gdscript
 var b := KvBear.new()
@@ -469,6 +482,104 @@ b.weather(soaked, snowed)                 # 0 to 1: wet legs and belly, snow on 
 | D-3084 (Recommended) | Fur is thin coats in one mesh with its own light rule | One draw. The engine's shine turned everything dark beside cut-away hairs |
 | D-3085 (Recommended) | Its shadow is thrown by the simple body | Coats of hair would shade themselves and cost the same again |
 | D-3089 (Recommended) | Its mouth is dark blue-grey inside, with ivory teeth | Real white bears have that, and nothing looks like blood |
+
+
+
+## K-44: how to use snow, ice and loose stones
+All in `game/kv/world/mountain/moves/`. Each follows from place, seed and time only, so every phone and the server have the same; `stand(s)` only draws. **When, where and what it does to people is S-20's.** Heights: give a `ground` function `func(x, z) -> float` (a ray at the mountain's body).
+
+| What | Words | It warns for |
+|---|---|---|
+| Steps | `KvTracks`: `t.boot(at, yaw, left, deep)`, `t.paw(at, yaw, wide, deep)`; one draw for all, the oldest goes. `t.spots`: who hunts can follow them. `t.wipe(where)` when the snow there falls in or is run over | – |
+| Avalanche | `KvAvalanche`: `a.on(line, half, seed, ground)`, `a.stand(s)`. `KvAvalanche.down(from, m, ground)` finds the way snow would take, `front(line, s)`, `push(line, half, p, s)` in m/s | 2.4 s: a crack across the slope, seen and heard |
+| Stones | `KvStones`: `f.on(line, half, seed, ground, many)`, `f.stand(s)`, `f.hits(p, s)`, `f.lands` = when and where each one strikes (sound, shaking) | 2.2 s: small ones that click |
+| Ice | `KvIceHole`: `h.on(at, seed, m)`, `h.stand(s)`, `KvIceHole.open(at, m, p, s)` | 2.0 s: white cracks run away from one's feet, the ice sings |
+| Crevasse | `KvCrevasse`, see K-43 | 1.5 s: the snow sinks along a blue line |
+
+- **The ice under a hole stays solid** for bodies: the stone isn't cut on the phone. Whoever `open()` says stands over water is S-20's to put into it.
+- **Steps are not sent:** each phone draws those of the bodies it sees. Only make them where `KvMountain.snow_at()` is above about 0.2; `deep` 0.05 on hard snow, 0.30 in deep.
+- Sounds: each class has `sound(name)`, computed; one place, one player each. I can't hear them: somebody has to.
+- Stones and lumps have no collision while they move (shared night's rule).
+
+## K-43: how to use the mountain maker
+**Make one:** write `tools/kv/mountain/plans/<name>.json`, then
+```
+SEE=/tmp/a.png python3 tools/kv/mountain/mountain.py <name>       # half a minute: its shape and ways from above, and what breaks chapter 64's rules
+RAW=/tmp/mt python3 tools/kv/mountain/mountain.py <name>          # about 5 minutes, 4 GB of memory
+godot --headless --path . --script res://tests/tools/kv_mountain_tiles.gd -- /tmp/mt_<name>.raw <name>
+```
+and add the name to `KvMountain.names()`: the test checks every one there. The same plan gives the same mountain, to the byte.
+
+| In the plan | What it says |
+|---|---|
+| `ridges` | Lines of its crests, `[x, y, z]`. The biggest decision: this is what one sees from far. Smaller ridges and gullies grow from them by `seed` |
+| `face` | `[how steep far down, how steep near the crest, for how many m]`. 0.60, 4.6, 17: a tower. 0.60, 0.95, 26: a broad mountain |
+| `stone` | How its layers lie (`dip`, `to`), how thick they are (`bed`), how far they stand out (`step`), `warm` 0 grey … 1 rust |
+| `snow` | 0 to 1. It lies thick in hollows, thin on slopes, never under what hangs over |
+| `lakes` | Frozen ones |
+| `ways` | Points `[x, y, z, half as wide, kind]`. `kind` is the piece that **ends** there |
+
+| `kind` | What the mountain does there |
+|---|---|
+| `path`, `snow` | Runs evenly into the slope; `snow` is a broad white field |
+| `ledge` | A wall above it, a drop below it |
+| `gully` | Walls on both sides |
+| `ridge` | A drop on both sides |
+| `cave` | A rough hollow inside, with stone over it |
+| `climb` | A wall straight up, 6 to 15 m; the point is its head, 2.4 m further in than its foot |
+| `jump` | A gap, 0.6 m narrower than the two points are apart, broken out 9 m deep |
+| `ice` | Over a lake |
+
+`crevasses`: `{"way": "long", "to": [x, y, z]}` cuts one across the leg that ends at this point: 2.6 m wide, 5.5 m deep, and from its end a trench leads down the slope into the open. The leg should be almost flat and 6 m long.
+
+**In the game:**
+```gdscript
+var m := KvMountain.make("bear")              # body and look, on the server too; second argument: collision layers
+KvMountain.plan("bear")                       # ways (a point every 2 m), climbs {foot, head, out}, edges {a, b}, gaps, goal, lakes
+KvMountain.snow_at("bear", x, y, z)           # 0 none … 1 deep: who sinks in, who leaves tracks
+KvMountain.floor_at("bear", x, y, z)          # height of the way's floor, INF: none, also over a gap
+```
+Same words as `rock_ways.json`, only that a way's point is a short list, not a dictionary: `[x, y, z, half, kind]`.
+
+**The snow over a crevasse** (`KvCrevasse`, look and body; when it breaks is S-20's):
+```gdscript
+var c := KvCrevasse.make("bear", 0); mountain.add_child(c)   # number in KvCrevasse.all("bear")
+KvCrevasse.along("bear", 0, feet)             # how far along it they stand, INF: not on it
+c.stand(s, where)                             # s since the first step, below 0: whole. It sinks along a blue line for 1.5 s, then it's open
+```
+Without the lids the cracks are open from the beginning, so whoever makes a mountain makes them too. Sounds: `"whump"`, `"falls"`.
+
+- **Nobody gets stuck:** from every place one can fall to, one comes to a way again or to the foot (the tool checks some 650,000 places and fills what fails).
+- **Cost:** 2.2 MB each, 64 files under 175 KB. 148,000 to 150,000 faces near, 40,000 further off, 23,000 to 26,000 far away; the engine picks per tile. The mountain alone takes 20 to 125 draws on Middle, shadows included, 40 to 106 on Low. Building it: about 0.5 s on my machine, before the night starts
+- **Not in it:** what breaks, avalanches, stones, breaking ice (K-44), rope bridges, who lives there. Cave mouths and goals have no light yet: say where you want one. The goal's lamp isn't seen from every side of the foot.
+
+| ID | What | Why |
+|---|---|---|
+| D-3090 (Recommended) | Mountains are computed beforehand and shipped, not made on the phone | It takes minutes and 4 GB, and server and phones must have the same stone |
+| D-3091 (Recommended) | About 2.5 MB each. Several levels of Himavat share one mountain, seen from other sides and with other ways | 18 of their own would be 45 MB of the 150 the app may have |
+| D-3093 (Recommended) | A crevasse has a way out at its bottom, down the slope | Falling costs height and time, not the night. No one sits in a hole |
+| D-3092 (Recommended) | One mesh for body and look, with three steps of faces the engine picks by distance | A hand always finds the stone that the eye sees |
+| D-3094 (Recommended) | Every leap shows itself 0.35 s before, and a wolf's teeth 0.30 s before they shut | Whoever watches can get out of the way; it is a fight, not luck |
+
+## K-42: how to use the rock again
+
+- `KvTooth.put(body)` gives stone, ship, mast and first ledge with their bodies; `t.stand(s)` puts them where they are `s` seconds into the storm. `KvToothLook.dress(t)` dresses them. `KvRock.dress()` does both.
+- **Waves:** `KvRockWaves.all()` says when and where, `KvRockWaves.push(p, s)` how hard water pushes there (m/s, the rock's metres), `KvRockWaves.now(s)` the one that comes. Looks and sound are done, **the push isn't used yet: that's yours**. 1.6 s before each strike the sea draws back and one hears it. From 92 s on they reach no way any more.
+- **No pits:** `tools/kv/mountain/pits.py` fills every place that one gets into but not out of; `test_no_pit_without_a_way_out` walks and falls all over the rock and finds none. Both holes you named are closed.
+- **The ship** misses planks at the height of eyes, 48 cm high: bullets pass, people don't. Towards the crack one sees who climbs there.
+- `KvRockShape`, the round rock of K-40, is gone. `KvRockLook.still()` shows the new one for later nights and has its bodies in it now.
+- `KvRockPlan.rise()` starts at -56 m instead of -40, all times as before.
+- **No snow or rain in caves and in the hold:** `KvRain.under(roofs, at, hold)`; `KvRockLook` does it by itself, for the group `kv_rain`. `rain.under_stone(p)` answers for a person (coats, warmth), and `falls_on()` asks it now.
+- **Your crew** is seen by the faint light between the planks and by the sea sparkle, from about 6 m. No lamp was added.
+- **Draw limits you asked for:** hanging coats 40 / 55 / 70 m (`KvClothes.SEEN_M`), lantern, drip and dust of a shelter 35 m (`KvShelters.SMALL_M`), the glow stays. Worst view at (22, 170), level 16 in the storm: Low 420 → 410 draws, Middle 422 → 424 (coats are seen 7 m further there). The big step, from 673, was already in what you merged.
+- **Seen while filming, in your files:** from about 12 m up the cleft tired hands climb only 0.25 m/s. The 17 m take a scripted climber 36 s, so this way needs about 50 s in all, not 35 to 45. If you want it shorter, the hands are the place to turn, not the wall.
+- Pictures: `tests/tools/kv_rock_film.tscn -- --shots …`; a climb: `-- --climb ledges|masts|chimney|fall --from 57 --to 120`.
+
+| | New decisions | Why |
+|---|---|---|
+| D-3086 (Recommended) | Sea sparkle: what lives in the sea glows faintly blue-green on the wet stone deep in the cracks | There's no other light in there, and one has to see who climbs above. It costs no lamp, and it's real |
+| D-3087 (Recommended) | Water never runs over a wall one climbs | It hid the climber |
+| D-3088 (Recommended) | While the rock rises and people climb it, the sky behind it never goes quite dark | One always sees its shape |
 
 ## K-41: how to use the storm in the quarter
 Nothing to switch on: `storm.setup(lane, rain, wet, far, flood)` as before. When the plan has a quarter, the storm knows all its streets.
