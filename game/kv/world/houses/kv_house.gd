@@ -19,7 +19,7 @@ static var _made := {}
 
 
 static func read(path: String) -> KvHouse:
-	var packed := ResourceLoader.exists(path + "/far.res")
+	var packed := FileAccess.file_exists(path + "/house.json")
 	var scene := _packed(path) if packed else _gltf(path + ".glb")
 	if scene == null:
 		return null
@@ -71,7 +71,7 @@ static func _packed(path: String) -> Node:
 
 
 static func _simpler(n: String) -> bool:
-	return n == "far" or n.begins_with("plain_") or n.begins_with("middle_")
+	return n == "far" or n.begins_with("plain_") or n.begins_with("middle") or n.begins_with("near")       # near: the port quarter's (K-37)
 
 
 ## Which versions a phone draws, from near to far: chapter 46's three, and for weak phones a plainer one beside you.
@@ -407,4 +407,6 @@ func shine(bulb: float, room := 0.0, colour := Color(1.0, 0.72, 0.42)) -> void:
 	for n: String in parts:
 		if n.begins_with("house") or _simpler(n):
 			parts[n].set_instance_shader_parameter("lamps_on", bulb)
+			parts[n].set_instance_shader_parameter("room_light", Color(colour, room))
+		elif n.begins_with("things"):
 			parts[n].set_instance_shader_parameter("room_light", Color(colour, room))

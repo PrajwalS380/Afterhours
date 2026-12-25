@@ -72,9 +72,9 @@ func _process(_dt: float) -> void:
 		if int(l.n) < FROM:
 			continue
 		var k: float = l.get("shown", l.level)
-		glow[_i(l)] = k
+		glow[_i(l)] = -1.0 if l.get("out", false) else k          # below 0 its glass isn't drawn (K-36)
 		paint[_i(l)] = Vector4(l.colour.r, l.colour.g, l.colour.b, k * l.strength * (1.0 - l.real))
-		sum.append(k)
+		sum.append(glow[_i(l)])
 		sum.append(l.real)
 	if sum == _was:
 		return
@@ -97,8 +97,11 @@ func _post(l: Dictionary) -> void:
 	_b.turned(KvBuild.at(top), [[0.004, 0.16], [0.04, 0.08], [0.062, 0.0], [0.055, -0.05]], iron, 8)
 	if l.kind == "harbour":
 		_b.uv2 = Vector2(_i(l), 1.1)
-		_b.turned(KvBuild.at(p), [[0.10, 0.17], [0.125, 0.12], [0.125, -0.12], [0.10, -0.17]], Color(0.3, 0.9, 0.55), 12)
+		_b.turned(KvBuild.at(p), [[0.10, 0.17], [0.125, 0.12], [0.125, -0.12], [0.10, -0.17]], KvLampLook.brittle(0.3, 0.9, 0.55), 12)
 		_b.uv2 = Vector2(_i(l), 0.0)
+		KvLampLook.teeth(_b, p + Vector3(0, 0.165, 0), 0.104, 0.11, 9)
+		KvLampLook.teeth(_b, p - Vector3(0, 0.165, 0), 0.104, 0.07, 7, Vector3.UP)
+		_b.turned(KvBuild.at(p), [[0.004, 0.16], [0.02, 0.15], [0.02, 0.07], [0.013, 0.068]], Color(0.05, 0.035, 0.025), 8)
 		_b.turned(KvBuild.at(p), [[0.02, 0.36], [0.07, 0.28], [0.19, 0.18], [0.19, 0.16], [0.11, 0.15]], iron, 12)
 		for k in 6:
 			var a := Vector3(cos(TAU * k / 6.0), 0, sin(TAU * k / 6.0)) * 0.145
@@ -108,7 +111,10 @@ func _post(l: Dictionary) -> void:
 	_b.uv2 = Vector2(_i(l), 0.45)
 	_b.turned(KvBuild.at(p), [[0.30, 0.0], [0.11, 0.18], [0.03, 0.20]], Color(0.75, 0.76, 0.72), 14)
 	_b.uv2 = Vector2(_i(l), 1.5)
-	_b.turned(KvBuild.at(p), [[0.05, 0.14], [0.065, 0.02], [0.05, -0.05], [0.002, -0.08]], Color(1.0, 0.75, 0.4), 10)
+	_b.turned(KvBuild.at(p), [[0.05, 0.14], [0.065, 0.02], [0.05, -0.05], [0.002, -0.08]], KvLampLook.brittle(1.0, 0.75, 0.4), 10)
+	_b.uv2 = Vector2(_i(l), 0.0)
+	KvLampLook.teeth(_b, p + Vector3(0, 0.14, 0), 0.05, 0.12, 8)
+	_b.rod([p + Vector3(0, 0.15, 0), p - Vector3(0, 0.03, 0)], 0.007, Color(0.30, 0.27, 0.24), 5)      # the burner in it
 
 
 ## The ground below it, in squares of 2 m, as far as no house stands there.

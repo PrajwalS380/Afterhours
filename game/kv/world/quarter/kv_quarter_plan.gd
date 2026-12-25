@@ -52,15 +52,48 @@ static func add(plan: KvLanePlan) -> void:
 	for b: Array in d.boxes:
 		var y := height(plan, b[0] + d.box[0]) - 0.02
 		plan.block("steel box", b[0], b[0] + d.box[0], y - 0.3 if b[2] == 0 else y + d.box[1], y + d.box[1] * (b[2] + 1), b[1], b[1] + d.box[2])
+	for c: Array in d.climbs:                 # a ladder at the end of every stack (K-38)
+		var out: Vector2 = OUT[c[2]]
+		var y := height(plan, c[0])
+		var top: float = height(plan, c[0] + (0.0 if out.x > 0.0 else float(d.box[0]))) - 0.02 + float(d.box[1]) * c[3]
+		plan.climbs.append([Vector3(c[0], y, c[1]), Vector3(c[0], top, c[1]), Vector3(out.x, 0, out.y), "ladder"])
+	plan._group = "yard things"
+	for b: Array in d.yard:
+		plan.block(b[0], b[1], b[2], height(plan, b[1]) + b[3] - 0.2, height(plan, b[2]) + b[4], b[5], b[6])
 	plan._group = "corners"
 	for c: Dictionary in d.corners:
 		_corner(plan, c)
+	plan._group = "quay things"                                               # cranes, bollards, nets (K-37)
+	for b: Array in d.quay:
+		plan.block(b[0], b[1], b[2], foot + b[3] - (0.2 if b[3] == 0 else 0.0), foot + b[4], b[5], b[6])
 	plan._group = "ship"
 	_ship(plan, d.ship)
 
 
 static func floor_of(plan: KvLanePlan, p: Dictionary) -> float:
 	return height(plan, p.x1) + 0.02 + float(p.get("plinth", 0.0))
+
+
+## What stops a body in a workshop or a hall: [x, x, from and to above its floor, z, z, its name in a hall] (K-37, K-38).
+static func _furnish(plan: KvLanePlan, p: Dictionary, y: float) -> void:
+	for b: Array in data().furniture.get(p.id, []):
+		plan.block("furniture" if b.size() < 7 else b[6], b[0], b[1], y + b[2], y + b[3], b[4], b[5])
+
+
+## The doors and open windows in this wall of a house one can enter: [from, to, sill, lintel], along x or z, the last two above the floor.
+static func gaps(p: Dictionary, side: String) -> Array:
+	var along_x := side.ends_with("z")
+	var from: float = p.x0 if along_x else p.z0
+	var to: float = p.x1 if along_x else p.z1
+	var holes := []
+	for d: Array in p.doors:
+		if d[0] == side:
+			holes.append([from + d[1] - DOOR.x * 0.5, from + d[1] + DOOR.x * 0.5, 0.0, DOOR.y])
+	if holes and to - from > 8.0:                                 # a window beside the door
+		var w: float = holes[0][1] + 1.0 if holes[0][1] + 2.6 < to - 0.4 else holes[0][0] - 2.6
+		holes.append([w, w + 1.6, 0.9, 2.1])
+	holes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return holes
 
 
 static func _plot(plan: KvLanePlan, p: Dictionary) -> void:
@@ -76,6 +109,7 @@ static func _plot(plan: KvLanePlan, p: Dictionary) -> void:
 				var z := lerpf(p.z0 + 0.4, p.z1 - 0.4, i / 5.0)
 				plan.block("iron post", x - 0.13, x + 0.13, y, top, z - 0.13, z + 0.13)
 		plan.block("tin roof", p.x0 - 0.6, p.x1 + 0.6, top, top + 0.15, p.z0 - 0.6, p.z1 + 0.6)
+		_furnish(plan, p, y)
 		return
 	if p.doors.is_empty():
 		plan.block("house", p.x0, p.x1, 0, top, p.z0, p.z1)
@@ -83,6 +117,7 @@ static func _plot(plan: KvLanePlan, p: Dictionary) -> void:
 	plan.block("floor", p.x0, p.x1, 0, y, p.z0, p.z1)
 	for d: Array in p.doors:
 		_steps(plan, p, d, y)
+	_furnish(plan, p, y)
 	plan.block("ceiling", p.x0, p.x1, y + STOREY - 0.2 if p.kind == "house" else top - 0.2, top, p.z0, p.z1)
 	var high: float = y + STOREY - 0.2 if p.kind == "house" else top - 0.2
 	for side: String in ["-z", "+z", "-x", "+x"]:
@@ -90,14 +125,7 @@ static func _plot(plan: KvLanePlan, p: Dictionary) -> void:
 		var from: float = p.x0 if along_x else p.z0
 		var to: float = p.x1 if along_x else p.z1
 		var at: float = {"-z": p.z0, "+z": p.z1 - WALL, "-x": p.x0, "+x": p.x1 - WALL}[side]
-		var holes := []
-		for d: Array in p.doors:
-			if d[0] == side:
-				holes.append([from + d[1] - DOOR.x * 0.5, from + d[1] + DOOR.x * 0.5, 0.0, DOOR.y])
-		if side in p.doors.map(func(d: Array) -> String: return d[0]) and to - from > 8.0:      # a window beside the door
-			var w: float = holes[0][1] + 1.0 if holes[0][1] + 2.6 < to - 0.4 else holes[0][0] - 2.6
-			holes.append([w, w + 1.6, 0.9, 2.1])
-		holes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		var holes := gaps(p, side)
 		var u := from
 		for h: Array in holes + [[to, to, 0.0, 0.0]]:
 			_piece(plan, along_x, at, u, h[0], y, high)

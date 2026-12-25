@@ -78,6 +78,7 @@ var data: Dictionary = {}
 var told := {}                         ## house → what the house maker says of it: blocks, marks, rooms. Empty blocks: this plan's own
 var blocks: Array[Block] = []
 var holds: Array[Dictionary] = []      ## things to climb that aren't blocks: {name, a, b, wide}: pipe or ladder from a up to b
+var climbs: Array = []                 ## ladders of the port quarter (K-38): [bottom, top where feet stand, out, "ladder"]
 var marks: Array[Dictionary] = []      ## {at, out, mark}, as KvMarks.from_json reads them
 var route: Array[Dictionary] = []      ## the way over the roofs: {name, how, from, to, a, b}: standing places and the hold between
 var rooms: Array[Dictionary] = []      ## places that must be reachable on foot: {name, at}

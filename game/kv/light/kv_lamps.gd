@@ -118,6 +118,7 @@ func setup(lane_: KvLane) -> void:
 		l.level = 0.0 if l.kind == "headlight" else 1.0
 		lamps.append(l)
 		_by[l.id] = l
+		_by["lane/lamp/%d" % l.n] = l                         # a server that knows only numbers means the same lamp
 		if l.real_one and l.kind != "headlight":              # the tram brings its own (K-23)
 			l.node = _node(l)
 			lane.lamp_nodes.append(l.node)
@@ -157,6 +158,7 @@ func dim(who: String, share: float, seconds := OFF_S) -> void:
 	if who.begins_with("line/"):
 		_power[who] = share
 	if who == "house":
+		_power.house = share
 		for m: String in _power:
 			_power[m] = share
 	elif who.begins_with("house/") and who.count("/") == 1:
@@ -201,6 +203,7 @@ func all_off(_district := "") -> void:
 	for l in lamps + _house:
 		if l.meter != "":
 			_to(l, 0.0, OFF_S)
+	_power["line/city"] = 0.0
 	for m: String in _power:
 		_power[m] = 0.0
 	_show_houses()
@@ -214,16 +217,18 @@ func shot(from: Vector3, to: Vector3) -> PackedStringArray:
 	if not decides:
 		return out
 	for n in KvLampGlass.hit(lane.plan, from, to, look.moved()):
-		if put_out("lane/lamp/%d" % n, from.direction_to(to)):
-			out.append("lane/lamp/%d" % n)
+		var id: String = _by["lane/lamp/%d" % n].id
+		if put_out(id, from.direction_to(to)):
+			out.append(id)
 	return out
 
 
 ## Its glass is gone and it stays dark, whatever dim() says. `quiet`: it was long ago (somebody joins late). True if it was whole.
 func put_out(id: String, way := Vector3.ZERO, quiet := false) -> bool:
 	var l: Dictionary = _by.get(id, {})
-	if l.is_empty() or l.out or not KvLampGlass.TARGETS.has(int(l.n)):
+	if l.is_empty() or l.out or KvLampGlass.target(l).is_empty():
 		return false
+	id = l.id
 	l.out = true
 	l.out_s = 60.0 if quiet else 0.0
 	l.was = l.level * float(l.get("dips", 1.0))
@@ -231,6 +236,7 @@ func put_out(id: String, way := Vector3.ZERO, quiet := false) -> bool:
 	l.acts.clear()
 	if glass == null:
 		glass = KvLampGlass.new()
+		glass.room_for(KvLampGlass.all(lane.plan).size())
 		add_child(glass)
 	var at := KvLampGlass.middle(lane.plan, l.n) + (look.moved().get(int(l.n), Vector3.ZERO) as Vector3)
 	glass.burst(l.n, at, way, lane.plan, l.was > 0.05 and l.meter != "", quiet)
@@ -258,7 +264,7 @@ func mend() -> void:
 ## An arc for a blink, then nothing. A flame has none.
 static func last_light(l: Dictionary) -> float:
 	var s: float = l.out_s
-	if KvLampGlass.TARGETS[int(l.n)][2] == "flame":
+	if KvLampGlass.target(l)[2] == "flame":
 		return maxf(1.0 - s / 0.08, 0.0)
 	return 1.9 if s < 0.05 else 0.15 if s < 0.10 else 0.9 if s < 0.14 else 0.0
 
@@ -285,6 +291,8 @@ func _show_houses() -> void:
 	for id: String in lane.houses:
 		var p := power("house/" + id)
 		(lane.houses[id] as KvHouse).shine(p, 0.5 * p)
+	if lane.quarter_look:
+		lane.quarter_look.shine(power("line/city") * power("house"))
 
 
 # ---------------------------------------------------------------- each picture
