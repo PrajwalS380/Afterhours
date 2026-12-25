@@ -165,3 +165,28 @@ func test_each_thing_has_its_time() -> void:
 	assert_true(not after.get_child(1).is_processing(), "later nights: it stands still")
 	root.queue_free()
 	await get_tree().physics_frame
+
+
+## Nothing falls in its caves and in its ship, and everywhere else it does.
+func test_no_snow_falls_under_the_stone() -> void:
+	var rain := KvRain.new()
+	for s: float in [70.0, 110.0]:
+		var at := Vector3(KvRockPlan.AT.x, 2.0 + KvRockPlan.rise(s), KvRockPlan.AT.y)
+		rain.under(KvToothLook.roofs(), at, KvToothLook.hold(s) * Projection(Transform3D(Basis.IDENTITY, -at)))
+		var ship := KvTooth.wreck_at(s)
+		for p: Array in KvTooth.plan().sleepers:
+			assert_true(rain.under_stone(at + ship * (KvTooth.wreck_at(0.0).affine_inverse() * Vector3(p[0], p[1] + 0.8, p[2]))), "dry where the crew sits, %d s" % s)
+		assert_false(rain.under_stone(at + ship * Vector3(0, 6.6, -4.0)), "open on deck, %d s" % s)
+		assert_false(rain.under_stone(at + Vector3(0, KvRockPlan.TOP + 0.4, 0)), "open on the top")
+		assert_false(rain.under_stone(at + Vector3(30, 4, 0)), "open on the quay")
+	var at := Vector3(KvRockPlan.AT.x, 2.0, KvRockPlan.AT.y)
+	rain.under(KvToothLook.roofs(), at, KvToothLook.hold(110.0) * Projection(Transform3D(Basis.IDENTITY, -at)))
+	var dry := 0
+	var all := 0
+	for n: String in KvRockWay.all():
+		for p: Dictionary in KvRockWay.all()[n]:
+			if p.kind in ["inside", "crawl"] and not p.wreck:
+				all += 1
+				dry += int(rain.under_stone(at + p.at + Vector3(0, 0.6, 0)))
+	assert_true(all > 4 and dry >= all * 0.8, "%d of %d places in caves are dry" % [dry, all])
+	rain.free()

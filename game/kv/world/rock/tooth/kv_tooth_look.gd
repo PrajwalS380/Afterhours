@@ -14,6 +14,7 @@ var _burst: CPUParticles3D
 var _voice := AudioStreamPlayer3D.new()
 var _wave := -1.0                        ## when the one that was heard last strikes
 static var _roar: AudioStreamWAV
+static var _roofs := {}
 
 
 static func dress(t: KvTooth) -> KvToothLook:
@@ -35,6 +36,7 @@ func _skin() -> void:
 	planks = ShaderMaterial.new()
 	planks.shader = preload("res://game/kv/world/rock/tooth/kv_wreck.gdshader")
 	planks.set_shader_parameter("grain_tex", KvSurfaces._picture(KvSurfaces.DIR + "grain_stone.webp"))
+	planks.set_shader_parameter("sparkle", 1.0)
 	KvFog.join(planks)
 	for i in KvTooth.LUMPS:
 		(_tooth.get_node("tooth_%d" % i) as MeshInstance3D).material_override = stone
@@ -62,16 +64,30 @@ func _irons() -> void:
 			continue
 		var out := Vector3(c.out[0], 0, c.out[1])
 		var side := out.cross(Vector3.UP)
-		var wall := Vector3(c.foot[0], 0, c.foot[2]) - out * 0.45
+		var wall := Vector3(c.foot[0], 0, c.foot[2])
 		var y: float = c.foot[1] + 0.35
 		var i := 0
 		while y < c.head[1] + 0.2:
 			var p := Vector3(wall.x, y, wall.z) + side * (0.19 if i % 2 else -0.19)
 			var bent := 0.03 * sin(i * 2.4)
-			k.rod([p - out * 0.25, p + out * 0.20 + Vector3(0, bent, 0), p + out * 0.215 + Vector3(0, 0.05 + bent, 0)], 0.014, iron, 5)
+			k.rod([p - out * 0.25, p + out * 0.21 + Vector3(0, bent, 0), p + out * 0.225 + Vector3(0, 0.06 + bent, 0)], 0.019, iron, 5)
 			y += PIN
 			i += 1
 	_show(k, _tooth, "pins")
+	# the leaning mast: wooden pegs right through it, as sailors put them
+	k = KvBuild.new()
+	k.uv2 = Vector2(KvBuild.WOOD, 0)
+	var m := KvTooth.climb("fallen_mast")
+	var a := Vector3(m.foot[0], m.foot[1], m.foot[2])
+	var b := Vector3(m.head[0], m.head[1], m.head[2])
+	var to := Vector3(m.out[0], 0, m.out[1])
+	var across := to.cross(Vector3.UP)
+	var n := int(a.distance_to(b) / 0.42)
+	for i in n:
+		var p := a.lerp(b, (i + 0.5) / n) + to * 0.16
+		var x := across * (0.20 if i % 2 else -0.20)
+		k.rod([p - to * 0.25 + Vector3(0, -0.20, 0), p + x * 0.5, p + x * 1.3], 0.026, Color(0.17, 0.13, 0.09, 0), 5)
+	_show(k, _tooth.pieces.piece_mast, "pegs", 70.0, planks)
 
 
 ## Everything on the wreck, in its own metres.
@@ -183,9 +199,9 @@ func _ladders(k: KvBuild, h: Dictionary) -> void:
 		var a := to * Vector3(c.foot[0], c.foot[1], c.foot[2])
 		var b := to * Vector3(c.head[0], c.head[1], c.head[2])
 		var out := (to.basis * Vector3(c.out[0], 0, c.out[1])).normalized()
-		var side := out.cross(Vector3.UP).normalized() * (0.17 if c.name == "main_mast" else 0.23)
-		a -= out * 0.40
-		b -= out * 0.40
+		var side := out.cross(Vector3.UP).normalized() * (0.27 if c.name == "main_mast" else 0.23)
+		a -= out * 0.03
+		b -= out * 0.03
 		var wood := Color(0.17, 0.13, 0.09, 0)
 		if c.name != "main_mast":                      # the mast has pegs, the ladders have sides
 			for s: float in [-1.0, 1.0]:
@@ -295,6 +311,23 @@ func _waves() -> void:
 
 
 ## `sea`: how high the water stands, in the rock's metres.
+## Where no rain and no snow falls, for KvRain.under().
+static func roofs() -> Dictionary:
+	if _roofs.is_empty():
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://game/kv/world/rock/tooth/tooth_roofs.json"))
+		var tops := Marshalls.base64_to_raw(d.tops)
+		_roofs = {"wide": int(d.wide), "deep": int(d.deep), "tops": tops, "part": Vector4(d.from[0], d.from[1], d.cell, 0),
+			"tex": ImageTexture.create_from_image(Image.create_from_data(int(d.wide), int(d.deep), false, Image.FORMAT_R8, tops))}
+	return _roofs
+
+
+## From the rock's metres to the hold, -1 to 1: under the ship's deck and between its sides.
+static func hold(s: float) -> Projection:
+	var h: Dictionary = KvTooth.plan().wreck
+	var box := Transform3D(Basis.from_scale(Vector3(float(h.beam) * 0.5, float(h.deck) * 0.5, float(h.long) * 0.5)), Vector3(0, float(h.deck) * 0.5, 0))
+	return Projection((KvTooth.wreck_at(s) * box).affine_inverse())
+
+
 func stand(s: float, sea: float, flash: float) -> void:
 	var w := KvRockWaves.now(s)
 	var t: float = s - w.when if not w.is_empty() else -1.0

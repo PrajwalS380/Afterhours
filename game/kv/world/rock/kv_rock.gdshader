@@ -129,7 +129,7 @@ void fragment() {
 			float grain_ = mix(soft(fine_at * 46.0) * soft(fine_at * 19.0 + 5.0) * 2.4, 0.6, far);
 			float moves = 0.62 + 0.38 * sin(now * 0.9 + soft(fine_at * 0.3) * 9.0);
 			vec3 glow = mix(vec3(0.004, 0.030, 0.045), vec3(0.012, 0.088, 0.104), patch_) * (0.16 + patch_ * (0.28 + 1.1 * grain_ * grain_));
-			EMISSION = glow * deep * moves * sparkle * (1.0 - 0.5 * walked);
+			EMISSION = glow * deep * moves * sparkle * 0.55 * (1.0 - 0.5 * walked);
 		}
 	}
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
