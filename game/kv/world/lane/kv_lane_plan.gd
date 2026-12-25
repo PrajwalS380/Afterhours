@@ -73,6 +73,7 @@ const STAIR_SIDE := {"N4": 1, "N6": 1, "S3": 0, "S4": 0, "S6": 0}
 
 var quarter := false                   ## with the port quarter south of it (KvQuarterPlan)
 var last := "boat"                      ## tonight's last shelter, shut until the storm
+var ship := "lies"                       ## the stranded ship (K-39): "none", "comes" in this night, or "lies"
 var rock := -INF                         ## m: how far the rock of level 25 is up now (KvRock sets it)
 var data: Dictionary = {}
 var told := {}                         ## house → what the house maker says of it: blocks, marks, rooms. Empty blocks: this plan's own
@@ -86,10 +87,11 @@ var _group := ""
 var _count := {}
 
 
-static func make(quarter_ := false, last_ := "boat") -> KvLanePlan:
+static func make(quarter_ := false, last_ := "boat", ship_ := "lies") -> KvLanePlan:
 	var p := KvLanePlan.new()
 	p.quarter = quarter_
 	p.last = last_
+	p.ship = ship_
 	p.data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	p._ground()
 	for h: Dictionary in p.data.plots:

@@ -50,6 +50,8 @@ static func of(id: String) -> Array:
 static func at(p: Vector3) -> String:
 	if p.z > KvLanePlan.SOUTH_END:
 		var h := KvQuarterPlan.inside(p.x, p.z)
+		if h.has("shelter") and h.id == "ship" and p.y > KvShipPlan.OVER_IT:
+			return ""                            # on its deck the storm still finds you
 		return h.id if h.has("shelter") else ""
 	var side := 1.0 if p.z < 0.0 else -1.0
 	var deep := absf(p.z) - KvLanePlan.HALF

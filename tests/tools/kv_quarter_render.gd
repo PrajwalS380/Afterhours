@@ -1,6 +1,6 @@
 extends Node3D
 ## Pictures of the port quarter (K-37) in the survival night, and what they cost:
-##   … res://tests/tools/kv_quarter_render.tscn -- --out <dir> [--tier 1] [--seed 5] [--level 6] [--t 60] [--plain] --shots "x,z,yaw,pitch,name[,third];…"
+##   … res://tests/tools/kv_quarter_render.tscn -- --out <dir> [--tier 1] [--seed 5] [--level 6] [--t 60] [--plain] --shots "x,z,yaw,pitch,name[,third][,y7.6][,t33];…"
 ## --plain: without KvQuarterLook, as it was before. Prints draws, and draws with the quarter's looks hidden.
 
 
@@ -41,8 +41,16 @@ func _ready() -> void:
 		var x := float(q[0])
 		var z := float(q[1])
 		var high := float(q[5].substr(1)) if q.size() > 5 and q[5].begins_with("y") else n.lane.plan.level(x, z)      # "y7.6": on a deck or a roof
-		n.walker.eye.first_person = q.size() < 6 or q[5].begins_with("y")
-		n.walker.place(Vector3(x, high + 0.05, z), float(q[2]))
+		n.walker.eye.first_person = true
+		var y: float = n.lane.plan.level(x, z)
+		for more: String in q.slice(5):          # "y7.6": stand that high, "t33": so many seconds into the night, "third": see yourself
+			if more == "third":
+				n.walker.eye.first_person = false
+			elif more[0] == "y":
+				y = float(more.substr(1))
+			elif more[0] == "t":
+				n.rules.t = float(more.substr(1)) - 1.4
+		n.walker.place(Vector3(x, y + 0.05, z), float(q[2]))
 		n.walker.eye.yaw = float(q[2])
 		n.walker.eye.pitch = float(q[3])
 		for i in 40:

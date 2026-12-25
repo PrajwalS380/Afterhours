@@ -29,6 +29,8 @@ func corner(p: Vector3, out: Vector3, c: Color, uv := Vector2.ZERO) -> void:
 		c = Color(c.r * k, c.g * k, c.b * k, c.a)
 	if c.a == 1.0:                                           # whole paint, unless somebody says how broken it is
 		c.a = 0.0
+	if absf(out.x) > 0.9999:                                 # a side that looks exactly along x leaves the picture's grain without a direction: in a leaning thing it burns white
+		out = Vector3(out.x, 0.0, 0.004).normalized()
 	uv = (uv + shift) / grow
 	super.corner(p, out, c, Vector2(uv.y, uv.x) if turn else uv)
 

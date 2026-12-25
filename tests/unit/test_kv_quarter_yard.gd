@@ -32,8 +32,10 @@ func test_every_stack_can_be_climbed_up_and_down() -> void:
 	var stacks := {}
 	for b: Array in KvQuarterPlan.data().boxes:
 		stacks[Vector2(b[0], b[1])] = maxi(stacks.get(Vector2(b[0], b[1]), 0), int(b[2]) + 1)
-	assert_eq(_lane.plan.climbs.size(), stacks.size(), "a ladder at every stack")
-	for l: Array in _lane.plan.climbs:
+	var ladders: Array = _lane.plan.climbs.filter(func(l: Array) -> bool: return l[0].x > 0.0)
+	assert_eq(_lane.plan.climbs.size() - ladders.size(), 2, "the ship's own two, which test_kv_ship climbs")
+	assert_eq(ladders.size(), stacks.size(), "a ladder at every stack")
+	for l: Array in ladders:
 		var foot: Vector3 = l[0]
 		var out: Vector3 = l[2]
 		var top: float = l[1].y

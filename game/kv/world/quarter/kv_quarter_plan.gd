@@ -66,8 +66,8 @@ static func add(plan: KvLanePlan) -> void:
 	plan._group = "quay things"                                               # cranes, bollards, nets (K-37)
 	for b: Array in d.quay:
 		plan.block(b[0], b[1], b[2], foot + b[3] - (0.2 if b[3] == 0 else 0.0), foot + b[4], b[5], b[6])
-	plan._group = "ship"
-	_ship(plan, d.ship)
+	if plan.ship != "none":
+		_ship(plan, d.ship)
 
 
 static func floor_of(plan: KvLanePlan, p: Dictionary) -> float:
@@ -195,7 +195,7 @@ static func insides() -> Array:
 		for c: Dictionary in d.corners:
 			_insides.append({"id": c.id, "kind": "corner", "x0": c.x - 1.2, "x1": c.x + 1.2, "z0": c.z - 1.2, "z1": c.z + 1.2, "doors": [[c.open, 1.2]], "shelter": ["corner", c.holds]})
 		var s: Dictionary = d.ship
-		_insides.append({"id": "ship", "kind": "ship", "x0": s.x0, "x1": -18.3, "z0": s.z0 + 10.0, "z1": s.z1 - 10.0, "doors": [["+x", (s.torn[0] + s.torn[1]) * 0.5 - s.z0 - 10.0]], "shelter": s.shelter, "stand": s.stand})
+		_insides.append({"id": "ship", "kind": "ship", "x0": s.x0, "x1": -18.3, "z0": s.hold[0], "z1": s.hold[1], "doors": [["+x", (s.torn[0] + s.torn[1]) * 0.5 - s.hold[0]]], "shelter": s.shelter, "stand": s.stand})
 	return _insides
 
 
@@ -206,7 +206,7 @@ static func level(plan: KvLanePlan, x: float, z: float) -> float:
 		if KvRockPlan.on_slab(x, z):
 			return plan.data.foot + maxf(plan.rock, 0.0) * (KvRockPlan.HINGE - x) / KvRockPlan.SLAB.x
 	var p := inside(x, z)
-	if p.is_empty() or p.kind == "corner":
+	if p.is_empty() or p.kind == "corner" or p.kind == "ship" and plan.ship == "none":
 		return height(plan, x)
 	return plan.data.foot + SHIP_UP if p.kind == "ship" else floor_of(plan, p)
 
@@ -241,16 +241,68 @@ static func _corner(plan: KvLanePlan, c: Dictionary) -> void:
 	plan.block("tin cover", c.x - r - 0.2, c.x + r + 0.2, y + 2.3, y + 2.36, c.z - r - 0.2, c.z + r + 0.2)
 
 
+## The opening in the ship's deck, where the ladder into the hold ends.
+static func way_down(_plan: KvLanePlan) -> Dictionary:
+	var w := KvShipPlan.WAY_DOWN
+	return {"x0": w.x - 0.02, "x1": w.x + 1.06, "z0": w.y - 0.55, "z1": w.y + 0.55}
+
+
+## The stranded ship (K-39). It leans 9° onto the quay: its deck slopes, the boards of its hold lie level.
 static func _ship(plan: KvLanePlan, s: Dictionary) -> void:
+	plan._group = "ship"
 	var y: float = plan.data.foot + SHIP_UP
 	var t: Array = s.torn
+	var ho: Array = s.hold
 	var hold: Dictionary = insides()[-1]
+	var falls := -tan(KvShipPlan.LEAN)
+	var x_of := func(u: float) -> float: return KvShipPlan.deck_x(plan, u)
+	# a piece of deck from u to u (m from its middle line, + to the quay), `up` over the main deck at its top, `thick`
+	var slab := func(n: String, u0: float, u1: float, up: float, thick: float, z0: float, z1: float) -> void:
+		var x: float = x_of.call(u0)
+		var top := KvShipPlan.deck(plan, x) + up
+		plan.block(n, x, x_of.call(u1), top - thick, top, z0, z1, falls, 0.0, false)
 	_steps(plan, hold, hold.doors[0], y, 1.4)
-	plan.block("hold floor", s.x0, -18.3, -1, y, s.z0 + 10, s.z1 - 10)
-	plan.block("hull", s.x0, s.x0 + 0.3, -1, s.deck, s.z0, s.z1)
-	plan.block("hull", s.x1 - 0.3, s.x1, -1, s.deck, s.z0, t[0])
-	plan.block("hull", s.x1 - 0.3, s.x1, -1, s.deck, t[1], s.z1)
-	plan.block("hull", s.x1 - 0.3, s.x1, y + 2.4, s.deck, t[0], t[1])
-	plan.block("bow", s.x0, s.x1, -1, s.deck, s.z0, s.z0 + 10)
-	plan.block("stern", s.x0, s.x1, -1, s.deck + 6.0, s.z1 - 10, s.z1)
-	plan.block("deck", s.x0, s.x1, s.deck - 0.2, s.deck, s.z0 + 10, s.z1 - 10)
+	plan.block("hold floor", s.x0, -18.3, -1, y, ho[0], ho[1])
+	var low := KvShipPlan.deck(plan, x_of.call(KvShipPlan.HALF)) - 0.15
+	plan.block("hull", s.x0, s.x0 + 0.3, -1, KvShipPlan.deck(plan, s.x0 + 0.3), ho[0], ho[1])
+	plan.block("hull", s.x1 - 0.3, s.x1, -1, low, ho[0], t[0])
+	plan.block("hull", s.x1 - 0.3, s.x1, -1, low, t[1], ho[1])
+	plan.block("hull", s.x1 - 0.3, s.x1, y + 2.4, low, t[0], t[1])
+	var z: float = s.z0
+	while z < ho[0] - 0.01:                                      # the bow in slices
+		var h := KvShipPlan.half(z - s.z0 + 0.75, KvShipPlan.DECK)
+		var end := minf(z + 1.5, ho[0])
+		if z - s.z0 < KvShipPlan.FORE - 0.01 and end - s.z0 > KvShipPlan.FORE:
+			end = s.z0 + KvShipPlan.FORE
+		var fore: bool = end - s.z0 < KvShipPlan.FORE + 0.01
+		plan.block("bow", x_of.call(-h), minf(x_of.call(h), s.x1), -1, low, z, end)
+		slab.call("deck", -h, h, KvShipPlan.FORE_HIGH if fore else 0.0, 0.2 + (KvShipPlan.FORE_HIGH if fore else 0.0), z, end)
+		z = end
+	var w := way_down(plan)
+	var u_of := func(x: float) -> float: return (x - KvShipPlan.deck_edge(plan)) / cos(KvShipPlan.LEAN) + KvShipPlan.HALF
+	var house: float = s.z0 + KvShipPlan.HOUSE
+	var side := KvShipPlan.HALF
+	slab.call("deck", -side, side, 0.0, 0.2, ho[0], w.z0)
+	slab.call("deck", -side, u_of.call(w.x0), 0.0, 0.2, w.z0, w.z1)
+	slab.call("deck", u_of.call(w.x1), side, 0.0, 0.2, w.z0, w.z1)
+	slab.call("deck", -side, side, 0.0, 0.2, w.z1, house + 5.0)
+	if plan.last == "ship":                                      # its hold is tonight's last shelter: one way in, no other
+		slab.call("hatch lid", u_of.call(w.x0) - 0.1, u_of.call(w.x1) + 0.1, 0.2, 0.4, w.z0 - 0.1, w.z1 + 0.1)
+	plan.block("stern", s.x0, s.x1, -1, low, ho[1], s.z1)
+	slab.call("ship house", -5.7, 5.7, 7.6, 7.8, house, house + 8.0)
+	slab.call("ship house", -side, side, 2.6, 2.8, house + 5.0, s.z1)
+	var ladder: float = KvShipPlan.LADDER
+	for q: Array in [[-1.0, s.z0 + KvShipPlan.FORE, house + 5.0], [1.0, s.z0 + KvShipPlan.FORE, ladder - 0.55], [1.0, ladder + 0.55, house + 5.0]]:
+		slab.call("bulwark", q[0] * side - 0.08, q[0] * side + 0.08, KvShipPlan.BULWARK, KvShipPlan.BULWARK + 0.2, q[1], q[2])
+	for b: Array in s.deck_things:
+		slab.call(b[0], b[1], b[2], b[3], b[3] + 0.1, b[4], b[5])
+	for b: Array in s.things:
+		plan.block(b[6], b[0], b[1], y + b[2], y + b[3], b[4], b[5])
+	var edge := KvShipPlan.deck_edge(plan)
+	plan.climbs.append([Vector3(edge + 0.12, plan.data.foot, ladder), Vector3(edge + 0.12, KvShipPlan.deck(plan, edge), ladder), Vector3(1, 0, 0), "ladder"])
+	if plan.last != "ship":
+		var d := KvShipPlan.WAY_DOWN
+		plan.climbs.append([Vector3(d.x, y, d.y), Vector3(d.x, KvShipPlan.deck(plan, d.x), d.y), Vector3(1, 0, 0), "ladder"])
+	plan._group = "ship rubble"                                  # what it did to the quay
+	for b: Array in s.rubble:
+		plan.block("rubble", b[0], b[1], plan.data.foot - 0.1, plan.data.foot + b[2], b[3], b[4])

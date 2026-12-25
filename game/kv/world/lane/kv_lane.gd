@@ -17,6 +17,7 @@ const PIECE := 24                      ## metres of ground in one mesh: the engi
 var plan: KvLanePlan
 var marks: KvMarks
 var quarter := false                   ## with the port quarter (chapter 63), from level 6 on
+var ship := ""                          ## the stranded ship: "none", "comes", "lies". "": as it is on this level (KvShipPlan)
 var last := "boat"                      ## which shelter is tonight's last: "boat", "ferry" or "ship"
 var solid := true                      ## with bodies to walk on
 var lamps := true
@@ -46,7 +47,7 @@ const STILL_BLOCKS := ["tarpaulin", "bamboo", "mat"]       ## of a house's block
 
 func _ready() -> void:
 	name = "Lane"
-	plan = KvLanePlan.make(quarter, last)
+	plan = KvLanePlan.make(quarter, last, ship if ship != "" else KvShipPlan.tonight(KvSurviveNight.level))
 	marks = KvMarks.from_json(plan.marks)
 	for p in marks.problems:
 		push_error(p)
@@ -385,6 +386,8 @@ func _ramps() -> void:
 	var body := StaticBody3D.new()
 	body.name = "ramps"
 	for points in KvRamps.of(plan):
+		if plan.ship == "comes" and points[0].x > -19.0 and points[0].x < -16.0 and points[0].z > 158.0 and points[0].z < 165.0:
+			continue                                             # KvShip brings it with the ship
 		var s := CollisionShape3D.new()
 		var hull := ConvexPolygonShape3D.new()
 		hull.points = points
