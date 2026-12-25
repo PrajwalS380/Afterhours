@@ -80,6 +80,22 @@ static func _furnish(plan: KvLanePlan, p: Dictionary, y: float) -> void:
 		plan.block("furniture" if b.size() < 7 else b[6], b[0], b[1], y + b[2], y + b[3], b[4], b[5])
 
 
+## The doors and open windows in this wall of a house one can enter: [from, to, sill, lintel], along x or z, the last two above the floor.
+static func gaps(p: Dictionary, side: String) -> Array:
+	var along_x := side.ends_with("z")
+	var from: float = p.x0 if along_x else p.z0
+	var to: float = p.x1 if along_x else p.z1
+	var holes := []
+	for d: Array in p.doors:
+		if d[0] == side:
+			holes.append([from + d[1] - DOOR.x * 0.5, from + d[1] + DOOR.x * 0.5, 0.0, DOOR.y])
+	if holes and to - from > 8.0:                                 # a window beside the door
+		var w: float = holes[0][1] + 1.0 if holes[0][1] + 2.6 < to - 0.4 else holes[0][0] - 2.6
+		holes.append([w, w + 1.6, 0.9, 2.1])
+	holes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return holes
+
+
 static func _plot(plan: KvLanePlan, p: Dictionary) -> void:
 	var y := floor_of(plan, p)
 	var top: float = y + p.floors * STOREY
@@ -109,14 +125,7 @@ static func _plot(plan: KvLanePlan, p: Dictionary) -> void:
 		var from: float = p.x0 if along_x else p.z0
 		var to: float = p.x1 if along_x else p.z1
 		var at: float = {"-z": p.z0, "+z": p.z1 - WALL, "-x": p.x0, "+x": p.x1 - WALL}[side]
-		var holes := []
-		for d: Array in p.doors:
-			if d[0] == side:
-				holes.append([from + d[1] - DOOR.x * 0.5, from + d[1] + DOOR.x * 0.5, 0.0, DOOR.y])
-		if side in p.doors.map(func(d: Array) -> String: return d[0]) and to - from > 8.0:      # a window beside the door
-			var w: float = holes[0][1] + 1.0 if holes[0][1] + 2.6 < to - 0.4 else holes[0][0] - 2.6
-			holes.append([w, w + 1.6, 0.9, 2.1])
-		holes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		var holes := gaps(p, side)
 		var u := from
 		for h: Array in holes + [[to, to, 0.0, 0.0]]:
 			_piece(plan, along_x, at, u, h[0], y, high)

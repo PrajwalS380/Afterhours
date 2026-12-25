@@ -6,7 +6,7 @@ extends Node3D
 
 const EDGE := -18.0
 const IRON := Color(0.10, 0.115, 0.12, 0.55)
-const PAINTED := Color(0.27, 0.40, 0.40, 0.5)            ## the blue-green of the port, half gone
+const PAINTED := Color(0.36, 0.50, 0.48, 0.6)            ## the blue-green of the port, half gone
 const RUSTY := Color(0.30, 0.15, 0.09, 0.9)
 const TYRE := Color(0.028, 0.028, 0.03, 0.85)
 const STONE := Color(0.27, 0.265, 0.25, 0.8)
@@ -213,11 +213,11 @@ func _portal(x0: float, x1: float, z: float) -> void:
 			_b.box(KvBuild.at(Vector3(x, y + 0.56, z + s)), Vector3(0.46, 0.5, 1.7), IRON)
 			for k: float in [-0.5, 0.5]:
 				_b.turned(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(x, y + 0.27, z + s + k)), [[0.0, 0.10], [0.27, 0.10], [0.27, 0.05], [0.23, 0.05], [0.23, -0.05], [0.27, -0.05], [0.27, -0.10], [0.0, -0.10]], RUSTY, 14)
-			_b.uv2 = Vector2(KvBuild.RUST, 0)
+			_b.uv2 = Vector2(KvBuild.RUST, 1)
 			var foot := Vector3(x, y + 0.8, z + s)
 			var head := Vector3(x, y + TOP - 0.7, z + s * 0.62)
 			_beam(foot, head, 0.42, PAINTED)
-	_b.uv2 = Vector2(KvBuild.RUST, 0)
+	_b.uv2 = Vector2(KvBuild.RUST, 1)
 	for s: float in [-2.8, 2.8]:
 		_beam(Vector3(x0 - 0.3, y + TOP - 0.4, z + s), Vector3(x1 + 0.3, y + TOP - 0.4, z + s), 0.62, PAINTED)
 	for x: float in [x0, x1]:
@@ -257,7 +257,7 @@ func _upper(at: Vector3, turn: float) -> Node3D:
 	n.rotation.y = turn
 	add_child(n)
 	_b = KvBuild.new()
-	_b.uv2 = Vector2(KvBuild.RUST, 0)
+	_b.uv2 = Vector2(KvBuild.RUST, 1)
 	_b.box(KvBuild.at(Vector3(0.9, 0.52, 0)), Vector3(6.2, 0.36, 2.7), IRON)
 	_b.box(KvBuild.at(Vector3(1.6, 1.95, 0)), Vector3(4.2, 2.5, 2.5), PAINTED.lightened(0.08))
 	for k in 9:                                               # sheets with standing seams
@@ -266,12 +266,12 @@ func _upper(at: Vector3, turn: float) -> Node3D:
 	_b.box(Transform3D(Basis(Vector3.FORWARD, 0.05), Vector3(1.6, 3.26, 0)), Vector3(4.6, 0.08, 2.9), RUSTY)
 	_b.uv2 = Vector2(KvBuild.MATT, 0)
 	_b.box(KvBuild.at(Vector3(4.2, 1.1, 0)), Vector3(1.0, 1.6, 2.5), STONE.darkened(0.25))      # concrete against the load
-	_b.uv2 = Vector2(KvBuild.RUST, 0)
+	_b.uv2 = Vector2(KvBuild.RUST, 1)
 	_b.box(KvBuild.at(Vector3(-1.25, 1.75, -0.85)), Vector3(1.4, 2.1, 1.3), PAINTED.lightened(0.14))      # the driver sits here
 	_b.uv2 = Vector2(KvBuild.PAINT, 0)
 	_b.box(KvBuild.at(Vector3(-1.96, 2.05, -0.85)), Vector3(0.03, 1.1, 1.1), Color(0.03, 0.045, 0.05, 0.12))
 	_b.box(KvBuild.at(Vector3(-1.25, 2.05, -1.51)), Vector3(1.1, 0.9, 0.03), Color(0.03, 0.045, 0.05, 0.12))
-	_b.uv2 = Vector2(KvBuild.RUST, 0)
+	_b.uv2 = Vector2(KvBuild.RUST, 1)
 	var foot := Vector3(-1.5, 0.9, 0.45)
 	var way := Vector3(-cos(LEAN), sin(LEAN), 0)
 	var up := Vector3(sin(LEAN), cos(LEAN), 0)
@@ -297,7 +297,7 @@ func _upper(at: Vector3, turn: float) -> Node3D:
 		_b.uv2 = Vector2(KvBuild.METAL, 0)
 		_b.rod([mast + Vector3(0, 0, s * 0.25), chord.call(signf(s), 0.93, 1.0)], 0.014, IRON, 3)
 		_b.rod([Vector3(3.4, 3.2, s * 0.4), mast + Vector3(0, 0, s * 0.25)], 0.014, IRON, 3)
-		_b.uv2 = Vector2(KvBuild.RUST, 0)
+		_b.uv2 = Vector2(KvBuild.RUST, 1)
 	_b.turned(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), tip), [[0.0, 0.09], [0.36, 0.09], [0.31, 0.0], [0.36, -0.09], [0.0, -0.09]], IRON, 14)
 	var hook := tip + Vector3(-0.3, -15.0, 0)
 	_b.uv2 = Vector2(KvBuild.METAL, 0)

@@ -50,6 +50,9 @@ func _ready() -> void:
 	marks = KvMarks.from_json(plan.marks)
 	for p in marks.problems:
 		push_error(p)
+	if dressed and quarter and not KvQuarterLook.off:
+		quarter_look = KvQuarterLook.new()
+		quarter_look.begin(self)
 	if dressed:
 		dress = KvLaneDress.new(self)
 	var groups := {}
@@ -68,8 +71,7 @@ func _ready() -> void:
 		_picture_level(Graphics.tier)
 		Graphics.tier_changed.connect(_picture_level)
 		look_from(Vector3(0, 4, 0))
-	if dressed and quarter and not KvQuarterLook.off:
-		quarter_look = KvQuarterLook.new()
+	if quarter_look:
 		quarter_look.setup(self)
 		add_child(quarter_look)
 	if dressed:
@@ -290,7 +292,7 @@ func look_from(eye: Vector3) -> void:
 		if out < least - (0.0 if id == _lit else 0.4):     # it doesn't go to and fro between two houses
 			least = out
 			near = id
-	if quarter_look:
+	if quarter_look and quarter_look.quay:      # built already
 		quarter_look.look_from(eye)
 	if roofs:
 		roofs.look_from(eye)

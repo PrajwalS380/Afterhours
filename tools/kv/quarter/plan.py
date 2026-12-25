@@ -185,14 +185,18 @@ def clear(id, x0, x1, z0, z1, by=0.42, me=None):
 
 
 for x in (6.6, 10.6, 18.2, 22.2):
-    for z in (36.2, 38.6, 41.0, 43.4, 49.2, 51.6, 54.0, 56.4, 64.4, 66.8, 69.2, 71.6):
-        if (int(x) + int(z * 5)) % 4 and clear("fish_hall", x - 1.5, x + 1.5, z - 0.5, z + 0.5):
+    for z in (36.2, 38.6, 41.0, 43.4, 49.4, 53.2, 57.0, 64.8, 67.4, 70.0, 72.4):
+        if (z > 45 or (int(x) + int(z * 5)) % 4) and clear("fish_hall", x - 1.5, x + 1.5, z - 0.5, z + 0.5):
             halls["fish_hall"].append([round(x - 1.5, 2), round(x + 1.5, 2), 0, 0.88, z - 0.5, z + 0.5, "fish table"])
 for z in (37, 43, 50, 54, 66, 70, 72):
     for x in (4.3, 24.6):
         if clear("fish_hall", x - 0.5, x + 0.5, z - 0.75, z + 0.75) and sum(q[6] == "ice chest" for q in halls["fish_hall"]) < 7:
             halls["fish_hall"].append([x - 0.5, x + 0.5, 0, 0.78, z - 0.75, z + 0.75, "ice chest"])
-halls["fish_hall"] += [[13.9, 15.1, 0, 0.62, 57.3, 58.5, "scale"], [16.4, 17.4, 0, 1.0, 72.2, 73.2, "baskets"], [12.0, 13.0, 0, 1.0, 35.0, 36.0, "baskets"]] 
+for x, z in [(x / 10, z / 10) for z in range(490, 640, 5) for x in range(125, 165, 5)]:
+    if clear("fish_hall", x - 0.6, x + 0.6, z - 0.6, z + 0.6):
+        halls["fish_hall"].append([x - 0.6, x + 0.6, 0, 0.62, z - 0.6, z + 0.6, "scale"])
+        break
+halls["fish_hall"] += [[16.4, 17.4, 0, 1.0, 72.2, 73.2, "baskets"], [12.0, 13.0, 0, 1.0, 35.0, 36.0, "baskets"]] 
 halls["ferry_hall"] += [[13.2, 17.0, 0, 1.08, 128.2, 128.9, "tea counter"], [13.2, 13.9, 0, 1.08, 128.9, 132.4, "tea counter"], [16.4, 17.7, 0, 1.9, 130.2, 133.6, "tea shelf"],
                         [2.3, 2.9, 0, 0.46, 122.4, 125.4, "long bench"], [2.3, 2.9, 0, 0.46, 127.0, 130.0, "long bench"], [2.3, 2.9, 0, 0.46, 103.4, 106.4, "long bench"],
                         [5.2, 8.2, 0, 0.86, 128.6, 129.8, "back to back"], [5.2, 8.2, 0, 0.86, 104.0, 105.2, "back to back"], [9.8, 12.4, 0, 0.86, 104.0, 105.2, "back to back"],

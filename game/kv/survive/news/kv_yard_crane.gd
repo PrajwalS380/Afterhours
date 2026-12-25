@@ -17,7 +17,7 @@ const HANGS := 11.0                        ## m over the ground: the underside o
 const G := 9.81
 const IRON := Color(0.10, 0.11, 0.115, 0.55)
 const YELLOW := Color(0.42, 0.27, 0.045, 0.7)
-const PAINT := [Color(0.27, 0.10, 0.06, 0.75), Color(0.07, 0.17, 0.22, 0.7), Color(0.11, 0.20, 0.12, 0.72)]
+const PAINT := [Color(0.52, 0.25, 0.18, 0.72), Color(0.23, 0.38, 0.46, 0.68), Color(0.29, 0.40, 0.31, 0.72)]
 
 var plan: KvLanePlan
 var rules: KvSurvive
@@ -130,27 +130,10 @@ func _ready() -> void:
 	_groan.stream = KvCrates.sound("creak")
 
 
-## 6.1 m of folded steel, with the frames and the doors' bars.
+## The same steel box as those that stand in the yard (KvBoxYard, K-38).
 static func _box(c: Color) -> ArrayMesh:
-	var d := KvQuarterPlan.data()
-	var s := Vector3(d.box[0], d.box[1], d.box[2])
 	var b := KvBuild.new()
-	b.uv2 = Vector2(KvBuild.RUST, 0)
-	b.box(KvBuild.at(Vector3(0, s.y * 0.5, 0)), s - Vector3(0.12, 0.10, 0.12), c)
-	for i in 26:                             # the folds
-		var x := (i - 12.5) * (s.x - 0.35) / 26.0
-		for z: float in [-1.0, 1.0]:
-			b.box(KvBuild.at(Vector3(x, s.y * 0.5, z * (s.z * 0.5 - 0.045))), Vector3(0.10, s.y - 0.24, 0.05), c.darkened(0.08))
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.0, 1.0]:
-			b.box(KvBuild.at(Vector3(x * (s.x * 0.5 - 0.06), s.y * 0.5, z * (s.z * 0.5 - 0.06))), Vector3(0.12, s.y, 0.12), c.darkened(0.2))
-	for y: float in [0.06, s.y - 0.06]:
-		for z: float in [-1.0, 1.0]:
-			b.box(KvBuild.at(Vector3(0, y, z * (s.z * 0.5 - 0.05))), Vector3(s.x, 0.12, 0.10), c.darkened(0.2))
-		for x: float in [-1.0, 1.0]:
-			b.box(KvBuild.at(Vector3(x * (s.x * 0.5 - 0.05), y, 0)), Vector3(0.10, 0.12, s.z), c.darkened(0.2))
-	for z: float in [-0.75, -0.25, 0.25, 0.75]:
-		b.rod([Vector3(s.x * 0.5 - 0.02, 0.1, z), Vector3(s.x * 0.5 - 0.02, s.y - 0.1, z)], 0.018, IRON, 5)
+	KvBoxYard.steel(b, Transform3D.IDENTITY, c, int(c.r * 100.0))
 	return b.mesh(KvThings.material())
 
 
@@ -285,6 +268,7 @@ func _lie(s: Dictionary, now: bool) -> void:
 	m.mesh = _box(PAINT[s.c])
 	body.add_child(m)
 	add_child(body)
+	_climb_on(s, float(d.box[1]))
 	if not now:
 		return
 	_voice.stream = KvBoatHall.sound("shut")
@@ -293,3 +277,15 @@ func _lie(s: Dictionary, now: bool) -> void:
 	_voice.volume_db = 12.0
 	_voice.play()
 	landed.emit(body.position, Rect2(s.at - Vector2(d.box[0], d.box[2]) * 0.5, Vector2(d.box[0], d.box[2])), s.y + float(d.box[1]))
+
+
+## The ladder of this stack goes on up the new box, for everybody who climbs (K-38): without that it would end inside it.
+func _climb_on(s: Dictionary, high: float) -> void:
+	for l: Array in plan.climbs:
+		if absf(l[0].z - s.at.y) < 0.1 and absf(l[0].x - s.at.x) < 3.2:
+			var b := KvBuild.new()
+			KvBoxYard.ladder(b, Vector3(l[0].x, s.y - 0.2, l[0].z), s.y + high, l[2])
+			l[1].y = s.y - 0.02 + high
+			var m := MeshInstance3D.new()
+			m.mesh = b.mesh(KvThings.material())
+			add_child(m)

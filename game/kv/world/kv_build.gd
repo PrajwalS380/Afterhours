@@ -30,6 +30,19 @@ func mesh(material: Material = null) -> ArrayMesh:
 	return st.commit()
 
 
+## The same as bare lists, for a helper thread: a mesh itself is only made where the picture is drawn. mesh_of() ends it.
+func lists() -> Array:
+	st.deindex()
+	st.index()
+	return st.commit_to_arrays()
+
+
+static func mesh_of(a: Array) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+
 static func at(p: Vector3) -> Transform3D:
 	return Transform3D(Basis.IDENTITY, p)
 

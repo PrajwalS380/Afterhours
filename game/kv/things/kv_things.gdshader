@@ -386,7 +386,7 @@ void fragment() {
 		SPECULAR = 0.5;
 	}
 	if (outside > 0.0) {
-		rime_on(c, rough, smoothstep(0.35, 0.85, facing.y), 1.0 - outside, g.b, fine.b, texture(grain_tex, place.xz * 0.23 + place.y * 0.31).b, 0.0);
+		rime_on(c, rough, smoothstep(0.35, 0.85, facing.y), 1.0 - outside, g.b, fine.b, texture(grain_tex, (facing.y > 0.6 ? place.xz : vec2(place.x + place.z, place.y)) * 0.23).b, 0.0);
 	}
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.04, 1.0);

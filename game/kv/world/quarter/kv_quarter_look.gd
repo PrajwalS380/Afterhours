@@ -23,6 +23,8 @@ var lane: KvLane
 var houses := {}                         ## id → KvHouse
 var rows := {}                           ## name → {ids, meshes, far}
 var quay: KvQuay
+var yard: KvBoxYard
+var halls: KvPortHalls
 var _eye := Vector3(INF, 0, 0)
 var _tier := -1
 
@@ -62,11 +64,21 @@ static func stands(plan: KvLanePlan, id: String) -> Transform3D:
 
 ## Is this block drawn by us?
 static func covers(b: KvLanePlan.Block) -> bool:
-	return not off and (b.name in NOT_DRAWN and plot(b.group).get("kind", "") == "house" or b.name == "quarter wall" or b.group == "quay things")
+	return not off and (b.name in NOT_DRAWN and plot(b.group).get("kind", "") == "house" or b.name == "quarter wall" or b.group == "quay things" or KvBoxYard.covers(b) or KvPortHalls.covers(b))
+
+
+## As early as the plan is there: helpers begin with the shapes of the yard and the halls. setup() must follow.
+func begin(lane_: KvLane) -> void:
+	lane = lane_
+	yard = KvBoxYard.new()
+	yard.begin(lane)
+	halls = KvPortHalls.new()
+	halls.begin(lane)
 
 
 func setup(lane_: KvLane) -> void:
-	lane = lane_
+	if lane == null:
+		begin(lane_)
 	name = "Quarter"
 	var shops := workshops()
 	for id: String in ids():
@@ -99,6 +111,10 @@ func setup(lane_: KvLane) -> void:
 	quay = KvQuay.new()
 	quay.setup(lane)
 	add_child(quay)
+	yard.finish()
+	add_child(yard)
+	halls.finish()
+	add_child(halls)
 	shine(1.0)
 	look_from(Vector3(0, 4, 40))
 
@@ -111,6 +127,7 @@ func shine(power: float) -> void:
 		for m: MeshInstance3D in r.meshes:
 			m.set_instance_shader_parameter("room_light", Color(BULB, GLOW * power))
 	quay.shine(power)
+	halls.shine(power)
 
 
 ## Each house shows what somebody at `eye` can see of it.
@@ -120,6 +137,8 @@ func look_from(eye: Vector3) -> void:
 		return
 	_eye = eye
 	_tier = tier
+	yard.look_from(eye, tier)
+	halls.look_from(eye, tier)
 	for r: Dictionary in rows.values():
 		var gaps := {}
 		var least := INF

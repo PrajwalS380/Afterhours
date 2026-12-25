@@ -64,3 +64,54 @@ func test_every_stack_can_be_climbed_up_and_down() -> void:
 		assert_true(down, "down again at %s: %s" % [foot, _b.global_position])
 	_b.free()
 	_lane.free()
+
+
+func test_the_ladder_grows_with_a_fallen_box() -> void:
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var plan := KvLanePlan.make(true)
+	var crane := KvYardCrane.new()
+	crane.plan = plan
+	var site: Dictionary = KvYardCrane.drops(plan, 480.0, 5)[0]
+	var before := plan.climbs.map(func(l: Array) -> float: return l[1].y)
+	crane._climb_on(site, 2.6)
+	var grown := 0
+	for i in before.size():
+		if plan.climbs[i][1].y > before[i] + 0.1:
+			grown += 1
+			assert_near(plan.climbs[i][1].y, site.y + 2.6, 0.12, "it ends on the new box")
+	assert_eq(grown, 1, "one ladder, the one of this stack")
+	for n: Node in [crane._jib, crane._load, crane._wires, crane._voice, crane._groan, crane._lamp, crane]:
+		n.free()
+
+
+## Whatever stops a body in the halls and in the yard has a shape: nobody runs against air.
+func test_everything_that_stops_a_body_can_be_seen() -> void:
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var lane := KvLane.new()
+	lane.quarter = true
+	lane.dressed = true
+	lane.solid = false
+	(Engine.get_main_loop() as SceneTree).root.add_child(lane)
+	var look := lane.quarter_look
+	var all := {}
+	for q: Array in [[look.yard, "near"], [look.halls, "near"], [look.halls, "things"]]:
+		for p: Dictionary in q[0].pieces:
+			for m: MeshInstance3D in p[q[1]] if p[q[1]] is Array else [p[q[1]]]:
+				for v: Vector3 in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+					all[Vector3i(v.floor())] = true
+	for b in lane.plan.blocks:
+		if (KvBoxYard.covers(b) or KvPortHalls.covers(b)) and b.group not in ["corners"] and b.hi.y > 2.0:
+			var seen := false
+			for x in range(floori(b.lo.x - 0.1), floori(b.hi.x + 0.1) + 1):
+				for y in range(floori(b.lo.y), floori(b.hi.y + 0.1) + 1):
+					for z in range(floori(b.lo.z - 0.1), floori(b.hi.z + 0.1) + 1):
+						seen = seen or all.has(Vector3i(x, y, z))
+			assert_true(seen, "%s at %s is drawn" % [b.name, b.lo])
+	for p: Dictionary in look.halls.pieces + look.yard.pieces:
+		var box: AABB = p.box
+		for x: float in [0.0, 30.0, 70.0]:
+			for tier in 3:
+				look.halls.look_from(box.end + Vector3(x, 0, 0), tier)
+				if p.plain and p.has("things"):
+					assert_true(p.plain.visible != p.near[0].visible, "one version of it, never two and never none")
+	lane.free()
