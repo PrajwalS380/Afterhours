@@ -15,6 +15,8 @@ var floor_ := 0.0
 var fire := OmniLight3D.new()
 var body := AnimatableBody3D.new()
 var slab := AnimatableBody3D.new()
+var tooth: KvTooth
+var ways: KvWays: set = _climbs           ## where its climbs are added
 var riders := Callable()                 ## () → [PlayerBody]: who has to go up with it
 var _lit: Array[float] = []
 var _goal: Array[float] = []
@@ -27,6 +29,8 @@ var _t := 0.0
 var _shake_in := 0.0
 var _was_pushed := false
 var _burns := 0.0
+var _was_s := -1.0
+var _hands := []                         ## [{l: the ladder in KvWays, foot, head, wreck, breaks, name}]
 
 
 func setup(plan_: KvLanePlan, rules_: KvSurvive, places_: int) -> void:
@@ -57,19 +61,12 @@ func _ready() -> void:
 	_goal.fill(0.0)
 	_glows.shader = preload("res://game/kv/world/hall/kv_hall_light.gdshader")
 	_glows.set_shader_parameter("lit", _lit)
-	var m := KvRockShape.mesh()               # what one sees is what one stands on
 	for b: AnimatableBody3D in [body, slab]:
 		b.sync_to_physics = false
 		b.collision_layer = 1 | 1 << (KvWalker.FEET_LAYER - 1)
 		add_child(b)
-	var look := MeshInstance3D.new()
-	look.name = "look"
-	look.mesh = m
-	body.add_child(look)
-	var c := CollisionShape3D.new()
-	c.shape = m.create_trimesh_shape()
-	(c.shape as ConcavePolygonShape3D).backface_collision = true
-	body.add_child(c)
+	tooth = KvTooth.put(body)
+	var c: CollisionShape3D
 	var s := KvRockPlan.SLAB
 	var plate := MeshInstance3D.new()
 	plate.name = "plate"
@@ -184,27 +181,89 @@ func _stand() -> void:
 	plan.rock = KvRockPlan.rise(s) if ready_() else -INF
 	body.position = Vector3(KvRockPlan.AT.x, floor_ + KvRockPlan.rise(s), KvRockPlan.AT.y)
 	body.visible = s >= KvRockPlan.COMES
+	tooth.stand(s)
 	slab.position = Vector3(KvRockPlan.HINGE, floor_ + 0.03, KvRockPlan.AT.y)
 	slab.rotation.z = -KvRockPlan.tilt(s)
 	slab.visible = s >= KvRockPlan.FOOT
 
 
-## A body on ground that comes up goes up with it: the engine would let it sink in.
-func _carry() -> void:
-	if not ready_() or not riders.is_valid():
+## The climbs of its three ways, for everybody's hands. They move with it, and with the wreck.
+func _climbs(w: KvWays) -> void:
+	ways = w
+	for c: Dictionary in KvTooth.plan().climbs:
+		var l := [Vector3.ZERO, Vector3.ZERO, Vector3(c.out[0], 0, c.out[1]), "ladder" if str(c.name).ends_with("ladder") or c.name == "main_mast" else "pins"]
+		_hands.append({"l": l, "foot": Vector3(c.foot[0], c.foot[1], c.foot[2]), "head": Vector3(c.head[0], c.head[1], c.head[2]), "wreck": c.way == "masts", "breaks": float(c.breaks_at), "name": c.name})
+		if c.name == "fallen_mast":            # through the hole in the stern, not past it
+			l.append(Vector3.ZERO)
+			_hands[-1].end = KvRockWay.all().masts.filter(func(p: Dictionary) -> bool: return p.kind == "mast")[0].at
+	_hold()
+
+
+func _hold() -> void:
+	var s := since()
+	var to := KvTooth.wreck_at(s) * KvTooth.wreck_at(0.0).affine_inverse()
+	for h: Dictionary in _hands:
+		h.l[0] = body.position + (to * h.foot if h.wreck else h.foot)
+		h.l[1] = body.position + (to * h.head if h.wreck else h.head)
+		if h.has("end"):
+			h.l[4] = body.position + to * (h.end as Vector3) + Vector3(0, 0.02, 0)
+		var there: bool = ready_() and s < h.breaks
+		if there and not ways.moves(h.l):
+			ways.ladders.append(h.l)
+			ways.moving.append(h.l)
+		elif not there and ways.moves(h.l):
+			for list: Array in [ways.ladders, ways.moving]:
+				for i in range(list.size() - 1, -1, -1):
+					if is_same(list[i], h.l):
+						list.remove_at(i)
+			if riders.is_valid():
+				for b: PlayerBody in riders.call():
+					if b.is_climbing() and (b._ladder[0] as Vector3).distance_to(h.l[0]) < 0.5:
+						b.stop_climbing()
+
+
+## Is somebody on it, or on something that belongs to it?
+func on_board(p: Vector3) -> bool:
+	return ready_() and p.y > body.position.y - 2.0 and (KvRockPlan.on_it(p.x, p.z) or aboard(p - body.position, since()))
+
+
+## Is a place (in the rock's metres) on board, or on the masts?
+static func aboard(p: Vector3, s: float) -> bool:
+	if KvTooth.state("piece_wreck", s) not in ["rest", "warns"]:
+		return false
+	var q := KvTooth.wreck_at(s).affine_inverse() * p
+	var h: Dictionary = KvTooth.plan().wreck
+	return absf(q.x) < float(h.beam) * 0.5 + 0.7 and absf(q.z) < float(h.long) * 0.5 + 0.7 and q.y > float(h.hold) - 0.5 and q.y < 19.0
+
+
+## Who is on ground that moves goes with it: up with the rock, along with the wreck.
+func _carry(was_s: float, was_at: Vector3) -> void:
+	if not ready_() or not riders.is_valid() or was_s < KvRockPlan.FOOT:
 		return
-	for b: Node3D in riders.call():
+	var s := since()
+	var turn := KvTooth.wreck_at(s) * KvTooth.wreck_at(was_s).affine_inverse()
+	for b: PlayerBody in riders.call():
+		b.platform_floor_layers = 0            # we carry them, all of them the same way; the engine does it only for who stands
 		var p := b.global_position
-		if KvRockPlan.on_it(p.x, p.z) or KvRockPlan.on_slab(p.x, p.z):
+		if KvRockPlan.on_slab(p.x, p.z):
 			var y := KvQuarterPlan.level(plan, p.x, p.z)
 			if p.y < y and p.y > y - 1.0:
 				b.global_position.y = y + 0.005
+		else:
+			var on := p - was_at
+			var ship := aboard(on, was_s)
+			if ship or KvRockPlan.on_it(p.x, p.z) and on.y > -2.0:
+				b.carried(body.position - was_at + (turn * on - on if ship else Vector3.ZERO))
 
 
 func _physics_process(dt: float) -> void:
+	var was_at := body.position
 	_stand()
-	_carry()
+	if ways:
+		_hold()
 	var s := since()
+	_carry(_was_s, was_at)
+	_was_s = s
 	if s >= KvRockPlan.COMES and not _was_pushed:
 		_was_pushed = true
 		if s < KvRockPlan.COMES + 2.0:

@@ -32,9 +32,9 @@ class Foot:
 ## Speed m/s → length of two steps in m, and the share of it a foot stays down. People walk like this; 1.6 m/s is
 ## 2.1 steps a second.
 const STRIDE := [[0.0, 0.50], [0.6, 0.86], [1.1, 1.22], [1.6, 1.52], [2.2, 1.80], [3.4, 2.45], [5.8, 3.90], [7.0, 4.40]]
-const DOWN := [[0.0, 0.72], [1.1, 0.65], [1.6, 0.61], [2.2, 0.55], [3.4, 0.38], [5.8, 0.27]]
-const KICK := [[0.0, 0.035], [1.6, 0.050], [2.2, 0.09], [3.4, 0.24], [5.8, 0.42]]        ## how high a foot is carried
-const PUSH := [[0.0, 0.20], [1.1, 0.50], [1.6, 0.68], [3.4, 0.85], [5.8, 1.0]]           ## rad the heel is up at the end
+const DOWN := [[0.0, 0.72], [1.1, 0.65], [1.6, 0.61], [2.2, 0.50], [3.4, 0.37], [4.6, 0.28], [5.8, 0.225]]
+const KICK := [[0.0, 0.035], [0.6, 0.075], [1.3, 0.105], [2.2, 0.15], [3.4, 0.22], [5.8, 0.33]]        ## how high a foot is carried
+const PUSH := [[0.0, 0.20], [0.6, 0.66], [1.3, 0.98], [2.2, 0.92], [3.4, 0.74], [5.8, 0.80]]           ## rad the heel is up at the end
 const MOVING := 0.12
 const TREAD_MISS := 0.035                ## m of difference under heel and ball that isn't the slope: an edge
 
@@ -42,6 +42,7 @@ signal stepped(foot: int, spot: Vector3, weight: float)
 
 ## (point near the ground) → {"y": height, "n": normal} or {} where there is no ground within reach.
 var ground := Callable()                 ## none: level ground at the height of the body
+var size := 1.0                          ## shorter legs take shorter steps, and more of them
 var hip_out := 0.105                     ## half the distance between the feet when standing
 var heel := 0.065                        ## m behind the ankle
 var ball := 0.13                         ## m before the ankle
@@ -58,7 +59,7 @@ var stride := 1.0
 var down := 0.6
 var moving := false
 var _turning := 0.0
-var _stairs := 0.0
+var on_stairs := 0.0                     ## 0…1
 
 
 func _init() -> void:
@@ -94,9 +95,9 @@ func step(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	vel = Vector3(velocity.x, 0, velocity.z)
 	speed = vel.length()
 	var back := vel.dot(_forward()) < -0.3 * speed
-	stride = along(STRIDE, speed) * (0.8 if back else 1.0)
-	_stairs = lerpf(_stairs, 1.0 if speed > MOVING and _on_stairs() else 0.0, 1.0 - exp(-9.0 * dt))
-	stride = lerpf(stride, minf(stride, 0.58 if speed < 1.5 else 1.14), _stairs)      # one tread, or two when hurrying
+	stride = along(STRIDE, speed) * size * (0.8 if back else 1.0)
+	on_stairs = lerpf(on_stairs, 1.0 if speed > MOVING and _on_stairs() else 0.0, 1.0 - exp(-9.0 * dt))
+	stride = lerpf(stride, minf(stride, 0.58 if speed < 1.5 else 1.14), on_stairs)      # one tread, or two when hurrying
 	down = along(DOWN, speed)
 	if speed > MOVING:
 		if not moving:                        # the foot that is farther behind goes first
@@ -132,9 +133,9 @@ func _one(i: int, dt: float) -> void:
 	if f.planted:
 		if moving and p < down:
 			var s := p / down
-			want = lerpf(f.land, 0.0, smoothstep(0.0, 0.16, s)) + along(PUSH, speed) * smoothstep(0.52, 1.0, s)
-		f.roll = move_toward(f.roll, want, dt * 9.0)
-		f.bend = maxf(f.roll, 0.0)
+			want = lerpf(f.land, 0.0, smoothstep(0.0, 0.16, s)) + along(PUSH, speed) * smoothstep(0.60, 1.0, s)
+		f.roll = move_toward(f.roll, want, dt * maxf(9.0, 4.0 * speed))
+		f.bend = maxf(f.roll, 0.0) - 4.0 * tip(f.roll)
 		f.lift = 0.0
 		f.load = 0.5 if other.planted else 1.0
 		return
@@ -144,15 +145,16 @@ func _one(i: int, dt: float) -> void:
 	f.t = minf(f.t + dt / f.time, 1.0)
 	var lead := Vector3.ZERO
 	if moving:
-		lead = vel * ((1.0 - f.t) * f.time) + vel / speed * minf(stride * down * 0.40, 0.42)
+		lead = vel * ((1.0 - f.t) * f.time) + vel / speed * minf(stride * down * 0.37, 0.36 * size)
 	_choose(f, _home(f) + lead, yaw + _turning * (1.0 - f.t) * f.time)
 	var u := f.t
-	var g := u * u * (3.0 - 2.0 * u)
+	var g := smoothstep(0.0, lerpf(0.95, 1.0, smoothstep(2.2, 4.0, speed)), u)      # the shin swings out before the heel comes down
+	g = lerpf(g, u * u * (2.2 - 1.2 * u), 0.55 * smoothstep(2.0, 4.0, speed))       # a runner's foot is still on its way when it lands
 	f.spot = f.from.lerp(f.to, g)
 	var rise := f.to.y - f.from.y
 	var hy := lerpf(f.from.y, f.to.y, smoothstep(0.0, 0.55, u) if rise > 0.0 else smoothstep(0.35, 1.0, u))
 	var kick := along(KICK, speed) if moving else 0.03
-	hy += kick * sin(PI * pow(u, 0.8))
+	hy += kick * sin(PI * pow(u, 0.62))
 	if f.over > -INF:                        # over whatever lies between
 		var clear := f.over + 0.045
 		hy = maxf(hy, lerpf(minf(f.from.y, clear), clear, smoothstep(0.0, 0.35, u)) if u < 0.65 else lerpf(clear, minf(f.to.y, clear), smoothstep(0.65, 1.0, u)))
@@ -167,7 +169,7 @@ func _one(i: int, dt: float) -> void:
 		land = 0.0
 	f.land = land
 	f.roll = lerpf(f.from_roll, 0.12 if speed > 2.5 else 0.0, smoothstep(0.0, 0.5, u)) if u < 0.5 else lerpf(0.12 if speed > 2.5 else 0.0, land, smoothstep(0.5, 0.95, u))
-	f.bend = maxf(f.roll, 0.0) * (1.0 - smoothstep(0.0, 0.25, u))
+	f.bend = (maxf(f.roll, 0.0) - 4.0 * tip(f.roll)) * (1.0 - smoothstep(0.0, 0.25, u))
 	f.load = 0.0
 	if f.t >= 1.0:
 		f.planted = true
@@ -250,6 +252,11 @@ func _home(f: Foot) -> Vector3:
 
 func _forward() -> Vector3:
 	return Vector3(sin(yaw), 0, cos(yaw))
+
+
+## Over the ball first, then over the tips of the toes: how far before the ball the shoe turns, in m.
+static func tip(roll: float) -> float:
+	return 0.055 * smoothstep(0.55, 1.05, roll)
 
 
 static func along(table: Array, x: float) -> float:

@@ -12,12 +12,16 @@ const COAST_S := 6.0                     ## it shows on the horizon
 const FLASHES := [6.4, 9.3, 12.1, 14.6, 16.0, 21.0, 29.5, 38.0, 47.0, 55.0, 76.0, 101.0, 121.0]      ## s: lightning behind the coast
 const RATE := 22050
 
+const OUT_ROWS := 56
+
 static var _bank := {}
+static var _outline := PackedFloat32Array()
 
 var rock: KvRock
 var lane: KvLane
 var far: KvFar
 var skin: ShaderMaterial                 ## of the rock
+var tooth: KvToothLook
 var quiet := false                       ## a later night
 var _coast: MeshInstance3D
 var _coast_skin: ShaderMaterial
@@ -48,17 +52,18 @@ func setup(rock_: KvRock, lane_: KvLane, far_: KvFar) -> void:
 	far = far_
 
 
-## The rock and the mountain as they stay. Its bodies are the caller's: KvRockShape.mesh().create_trimesh_shape().
+## The rock and the mountain as they stay: the wreck has fallen, the first ledge is gone. Bodies included.
 static func still(lane_: KvLane, far_: KvFar) -> Node3D:
 	var all := Node3D.new()
 	all.name = "Rock"
-	var body_ := MeshInstance3D.new()
-	body_.mesh = KvRockShape.mesh()
-	body_.material_override = stone()
-	(body_.material_override as ShaderMaterial).set_shader_parameter("snow", 0.8)
-	(body_.material_override as ShaderMaterial).set_shader_parameter("cracks", 1.0)
-	(body_.material_override as ShaderMaterial).set_shader_parameter("frozen", 1.0)
+	var body_ := StaticBody3D.new()
 	body_.position = Vector3(KvRockPlan.AT.x, float(lane_.plan.data.foot) + KvRockPlan.RIDE, KvRockPlan.AT.y)
+	var t := KvTooth.put(body_)
+	t.stand(KvRockPlan.RESTS + 60.0)
+	var look := KvToothLook.dress(t)
+	var skin_ := look.stone
+	for n: Array in [["snow", 0.8], ["cracks", 1.0], ["frozen", 1.0]]:
+		skin_.set_shader_parameter(n[0], n[1])
 	all.add_child(body_)
 	var l := KvRockLook.new()
 	l.quiet = true
@@ -301,8 +306,8 @@ func _thing(m: ArrayMesh, n: String) -> MeshInstance3D:
 
 ## Called by KvRock when there is somebody to see it.
 func dress_body(body: Node3D, slab: Node3D) -> void:
-	skin = stone()
-	(body.get_node("look") as MeshInstance3D).material_override = skin
+	tooth = KvToothLook.dress(body.get_node("Tooth") as KvTooth)
+	skin = tooth.stone
 	var plate := slab.get_node("plate") as MeshInstance3D
 	plate.mesh = slab_mesh()
 	plate.position = Vector3.ZERO
@@ -310,20 +315,27 @@ func dress_body(body: Node3D, slab: Node3D) -> void:
 	plate.set_instance_shader_parameter("wet", 0.9)
 	setts(plate)
 	_falls.name = "falls"
-	_falls.mesh = KvRockShape.sheet()
+	_falls.mesh = KvToothLook.sheets()
 	body.add_child(_falls)
-	# grit and small stones, thicker along the wall than where one walks
+	# grit and small stones on the three ways, thicker at their sides than where one walks
 	var r := RandomNumberGenerator.new()
 	r.seed = 7
+	var walks := []
+	for n: String in KvRockWay.all():
+		var way: Array = KvRockWay.all()[n]
+		for i in range(1, way.size()):
+			if way[i].kind == "walk" and not way[i].wreck and way[i].breaks > 900.0:
+				walks.append([way[i - 1].at if way[i - 1].kind == "walk" else way[i].at, way[i].at, way[i].half])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _pebble(Color(0.20, 0.195, 0.18, 0.9))
 	mm.instance_count = PEBBLES
 	for i in PEBBLES:
-		var b := r.randf_range(0.0, KvRockPlan.END)
-		var side := 1.0 - pow(r.randf(), 2.2) * 1.9
-		var p := KvRockShape._at(b, KvRockShape.far(b) - side * KvRockShape.wide(b) * 0.97, KvRockShape.high(b))
-		mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(r.randf(), r.randf(), r.randf()) * TAU).scaled(Vector3.ONE * (0.03 + 0.09 * pow(r.randf(), 3.0) * clampf(side + 0.4, 0.2, 1.0))), p))
+		var w: Array = walks[r.randi() % walks.size()]
+		var side := (1.0 - pow(r.randf(), 2.2)) * (1.0 if r.randf() < 0.5 else -1.0)
+		var along: Vector3 = w[1] - w[0]
+		var p: Vector3 = (w[0] as Vector3).lerp(w[1], r.randf()) + along.cross(Vector3.UP).normalized() * side * w[2] * 0.95
+		mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(r.randf(), r.randf(), r.randf()) * TAU).scaled(Vector3.ONE * (0.03 + 0.09 * pow(r.randf(), 3.0) * clampf(absf(side) + 0.2, 0.2, 1.0))), p))
 	var grit := MultiMeshInstance3D.new()
 	grit.name = "grit"
 	grit.multimesh = mm
@@ -338,7 +350,7 @@ static func _pebble(c: Color) -> ArrayMesh:
 	return b.mesh(KvThings.material())
 
 
-func _water_skin(what: int) -> ShaderMaterial:
+static func water_skin(what: int) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://game/kv/world/rock/kv_rock_water.gdshader")
 	m.set_shader_parameter("what", what)
@@ -348,7 +360,7 @@ func _water_skin(what: int) -> ShaderMaterial:
 
 
 func _make_water() -> void:
-	_falls.material_override = _water_skin(0)
+	_falls.material_override = water_skin(0)
 	_falls.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -359,7 +371,7 @@ func _make_water() -> void:
 			st.add_vertex(Vector3(cos(t[0]) * t[1], 0, sin(t[0]) * t[1]))
 	_foam.name = "foam"
 	_foam.mesh = st.commit()
-	_foam.material_override = _water_skin(1)
+	_foam.material_override = water_skin(1)
 	_foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_foam)
 	_foot.resize(33)
@@ -495,6 +507,12 @@ func _make_glass(foot: float) -> void:
 
 
 func _cloud(n: int, life: float, c: Color, size: Vector2) -> CPUParticles3D:
+	var p := cloud(n, life, c, size)
+	add_child(p)
+	return p
+
+
+static func cloud(n: int, life: float, c: Color, size: Vector2) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.amount = n
 	p.lifetime = life
@@ -527,7 +545,6 @@ func _cloud(n: int, life: float, c: Color, size: Vector2) -> CPUParticles3D:
 	mat.distance_fade_max_distance = 7.0
 	q.material = mat
 	p.mesh = q
-	add_child(p)
 	return p
 
 
@@ -574,12 +591,15 @@ func _stand(s: float, dt: float) -> void:
 		skin.set_shader_parameter("now", t)
 		skin.set_shader_parameter("cracks", smoothstep(56.0, 100.0, s))
 		skin.set_shader_parameter("frozen", smoothstep(50.0, 74.0, s))
+		tooth.planks.set_shader_parameter("frozen", smoothstep(50.0, 74.0, s))
 		skin.set_shader_parameter("snow", 0.80 * smoothstep(96.0, 170.0, s))
 	_falls.visible = runs > 0.02 and s >= KvRockPlan.COMES
 	_tell_water(_falls.material_override, runs, t)
 	var sea := KvRockPlan.sea(s, 0.0)
 	_foam.visible = s > 24.0
 	_foam.position = Vector3(KvRockPlan.AT.x, 1.0 + maxf(sea - 1.12, 0.0) + 0.06 - far.run_out, KvRockPlan.AT.y)
+	if tooth:
+		tooth.stand(s, _foam.position.y - foot - risen, far.flash + _behind * 0.4)
 	_find_foot(_foam.position.y - foot - risen, 33 if dt == 0.0 or _was < 24.0 else 4)
 	_tell_water(_foam.material_override, smoothstep(24.0, 30.0, s) * lerpf(1.0, 0.55, smoothstep(54.0, 130.0, s)), t)
 	(_foam.material_override as ShaderMaterial).set_shader_parameter("foot", _foot)
@@ -612,7 +632,8 @@ func _lightning(s: float, dt: float) -> void:
 		if s < FLASHES[_flashed] + 0.5:
 			_behind = 1.0
 		_flashed += 1
-	var glow := 0.05 + 0.05 * sin(s * 0.7) * sin(s * 0.23)
+	# while it rises and people climb it the sky behind it never goes quite dark: one always sees its shape
+	var glow := 0.05 + 0.05 * sin(s * 0.7) * sin(s * 0.23) + 0.26 * smoothstep(20.0, 32.0, s) * (0.8 + 0.2 * sin(s * 0.9))
 	_behind = maxf(move_toward(_behind, 0.0, dt * lerpf(0.35, 1.5, _behind)), 0.0)
 	_glow.set_shader_parameter("behind", glow + _behind)
 
@@ -622,16 +643,30 @@ func _find_foot(h: float, many: int) -> void:
 	for n in many:
 		var i := _next_foot % 32
 		_next_foot += 1
-		var r := 34.0
-		var at := -50.0
-		while r > 5.0:
-			if KvRockPlan.shape(r, fposmod(TAU * i / 32.0, TAU)) >= h:
-				at = r
-				break
-			r -= 1.0
+		var at := reach(TAU * i / 32.0, h)
 		_foot[i] = lerpf(_foot[i], at, 0.5) if _foot[i] > 0.0 and at > 0.0 else at
 		if i == 0:
 			_foot[32] = _foot[0]
+
+
+## How far the stone reaches in a direction, `h` metres over its foot; -50 = there's none.
+static func reach(a: float, h: float) -> float:
+	if _outline.is_empty():
+		_outline = outline()
+	return _outline[clampi(int(h + 10.0), 0, OUT_ROWS - 1) * 32 + int(roundf(fposmod(a, TAU) / TAU * 32.0)) % 32]
+
+
+## For every metre of its height from -10 on, how far the stone reaches in 32 directions; -50 = nothing there.
+static func outline() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(OUT_ROWS * 32)
+	out.fill(-50.0)
+	for i in KvTooth.LUMPS:
+		var m: ArrayMesh = load("res://game/kv/world/rock/tooth/tooth_%d.res" % i)
+		for p: Vector3 in m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var at := clampi(int(p.y + 10.0), 0, OUT_ROWS - 1) * 32 + int(roundf(fposmod(atan2(p.z, p.x), TAU) / TAU * 32.0)) % 32
+			out[at] = maxf(out[at], Vector2(p.x, p.z).length())
+	return out
 
 
 ## Every pane at once: they fall, and then they lie there and glitter.

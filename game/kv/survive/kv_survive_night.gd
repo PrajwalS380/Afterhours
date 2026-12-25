@@ -649,7 +649,7 @@ func _world() -> void:
 
 ## How many of the Stopped stand in the lane: twelve in the first night, all twenty from the fifth on.
 static func stopped_many(n: int) -> int:
-	return mini(10 + 2 * n, 20)
+	return 14 if n == 25 else mini(10 + 2 * n, 20)      # there six more sit in the wreck
 
 
 ## Android's own back: the night waits (a shared one can't), and every button can be moved. Once more: on it goes.
@@ -769,7 +769,8 @@ func _haunt(dt: float) -> void:
 		var b: PlayerBody = walker.body if p[0] == "me" else others[p[0]].body
 		var needs: KvNeeds = walker.needs if p[0] == "me" else others[p[0]].needs
 		list.append({"id": p[0], "at": p[1], "speed": b.horizontal_speed(), "low": b.stance > 0, "warmth": needs.warmth,
-			"out": absf(p[1].z) < 1.6 and p[1].x < 100.0 and rules.people[p[0]].state == "up" and not hall.inside(p[1])})
+			"out": absf(p[1].z) < 1.6 and p[1].x < 100.0 and rules.people[p[0]].state == "up" and not hall.inside(p[1]),
+			"aboard": rock != null and rock.ready_() and rules.people[p[0]].state == "up" and KvRock.aboard(p[1] - rock.body.position, rock.since())})
 	var hands := mind.step(dt, rules.walk_s(), list)
 	for id: String in hands:
 		var needs: KvNeeds = walker.needs if id == "me" else others[id].needs
@@ -1161,6 +1162,14 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 func _new_here() -> void:
 	if hall.look is KvRock:
 		rock = hall.look
+		rock.ways = walker.ways
+		var crew := KvCrew.who(seed_)            # the wreck isn't empty
+		if stopped.lane != null:
+			stopped.people.append_array(crew)
+			stopped.crew = KvCrew.new()
+			stopped.crew.rock = rock
+		if link == null:
+			mind.board(rock, crew)
 		rock.riders = func() -> Array:
 			var all := others.values().filter(func(o: KvSurvivor) -> bool: return o.body != null and rules.people[o.id].state in ["up", "down"]).map(func(o: KvSurvivor) -> Node3D: return o.body)
 			if walker.can_process():

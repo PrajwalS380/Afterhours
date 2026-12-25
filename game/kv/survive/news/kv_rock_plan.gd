@@ -13,6 +13,7 @@ const FLAT := 5.4                        ## m, half as wide as the top is
 const LEDGE := 1.9                       ## m, half as wide as the ledge is
 const SHELF := 3.6                       ## the same at its foot
 const DEEP := -46.0                      ## its lowest edge
+const UNDER := -56.0                      ## where it waits: its highest tooth is 45 m over its foot
 const RIDE := 7.5                        ## m that it still rises with people on it
 # s after the great storm begins
 const DRAINS := 4.0                      ## the water runs out
@@ -29,9 +30,9 @@ const END := TAU * TURNS
 ## How far the foot of its ledge is above the quay, `s` seconds into the storm.
 static func rise(s: float) -> float:
 	if s < COMES:
-		return -40.0
+		return UNDER
 	if s < RIDES:
-		return lerpf(-40.0, 0.0, smoothstep(0.0, 1.0, clampf((s - COMES) / (FOOT - COMES), 0.0, 1.0)))
+		return lerpf(UNDER, 0.0, smoothstep(0.0, 1.0, clampf((s - COMES) / (FOOT - COMES), 0.0, 1.0)))
 	var k := clampf((s - RIDES) / (RESTS - RIDES), 0.0, 1.0)
 	return RIDE * (k + 0.018 * sin(k * TAU * 9.0))      # in jolts
 
@@ -70,8 +71,7 @@ static func ledge(a: float) -> Vector3:
 
 ## Height over the foot of the ledge at a point, or -INF beside the rock.
 static func height(x: float, z: float) -> float:
-	var d := Vector2(x, z) - AT
-	return shape(d.length(), fposmod(d.angle(), TAU))
+	return TOP if Vector2(x, z).distance_to(AT) < FLAT else 0.0      # which of its floors, only KvTooth.floor_at() knows
 
 
 static func shape(r: float, a: float) -> float:
@@ -115,19 +115,9 @@ static func _pass(r: float, was_r: float, was_h: float, rr: float, hh: float, wi
 	return Vector2(-999, 0)
 
 
-## The way up for whoever walks it: from the quay over the slab, round and round, to the top. (x, −z) each.
+## From the quay to its foot, (x, −z) each. From there on it's KvRockWay's.
 static func way() -> PackedVector2Array:
-	var out := PackedVector2Array([Vector2(HINGE + 2.0, -AT.y), Vector2(HINGE - 7.0, -AT.y), Vector2(HINGE - 14.0, -AT.y)])
-	var a := 0.0
-	while a < END - 0.2:
-		var p := ledge(a)
-		out.append(Vector2(p.x, -p.z))
-		a += clampf(3.2 / lerpf(FAR0, FAR1, a / END), 0.12, 0.5)
-	for b: float in [0.0, 0.3]:                  # all the way round to where the ledge is as high as the top, and only then in
-		var on := Vector2.from_angle(END + b) * FAR1
-		out.append(Vector2(AT.x + on.x, -(AT.y + on.y)))
-	out.append(Vector2(AT.x - 3.0, -(AT.y - 1.6)))
-	return out
+	return PackedVector2Array([Vector2(HINGE + 2.0, -AT.y), Vector2(HINGE - 7.0, -AT.y), Vector2(HINGE - 14.5, -AT.y)])
 
 
 static func on_it(x: float, z: float) -> bool:

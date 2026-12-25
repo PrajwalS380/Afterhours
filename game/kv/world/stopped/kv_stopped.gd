@@ -41,7 +41,10 @@ class One:
 	var last := Vector3.INF
 	var seen := Vector2.INF              ## online: where it is drawn
 	var turn := 0.0
+	var berth := Vector3.INF             ## one of a wreck's crew: where it sits, in the rock's metres
+	var here := Vector3.INF              ## where it is drawn
 
+var crew: KvCrew                         ## for where the ship is
 var people: Array[One] = []
 var where := Callable()                  ## (i) -> {at, yaw, walked, walks, speed}: from the brain, once they walk (D-1833)
 var _heard := {}                         ## online: the last that the server said
@@ -190,6 +193,8 @@ static func way(o: One, t: float, plan_: KvLanePlan) -> Dictionary:
 ## They get up as `way()` says; from then on the brain has them.
 func _now(i: int, storm_s: float, dt: float) -> Dictionary:
 	var o := people[i]
+	if o.berth.is_finite():
+		return _aboard(i, o, dt)
 	if not where.is_valid() and _heard.is_empty():
 		return way(o, storm_s, plan)                 # nobody thinks for them: only to look at
 	if storm_s < o.wakes + RISE_S or not where.is_valid() and (i >= _heard.all.size() or not _heard.all[i].awake):
@@ -213,6 +218,24 @@ func _now(i: int, storm_s: float, dt: float) -> Dictionary:
 		"walked": h.walked + h.far, "walks": clampf(h.speed / 0.4, 0.0, 1.0), "speed": h.speed}
 
 
+## One of the crew: it goes with its ship.
+func _aboard(i: int, o: One, dt: float) -> Dictionary:
+	var to := crew._now()
+	if where.is_valid():
+		o.here = where.call(i).at
+		return where.call(i)
+	var h: Dictionary = _heard.all[i] if i < _heard.get("all", []).size() else {}
+	if h.is_empty() or not h.has("on"):
+		o.here = to * o.berth
+		return {"at": o.here, "yaw": o.yaw, "walked": 0.0, "walks": 0.0, "speed": 0.0}
+	var on: Vector3 = o.get_meta("on", h.on)
+	on = h.on if on.distance_to(h.on) > 3.0 else on.lerp(h.on, 1.0 - exp(-6.0 * dt))
+	o.set_meta("on", on)
+	o.turn = lerp_angle(o.turn, h.yaw, 1.0 - exp(-7.0 * dt))
+	o.here = to * on
+	return {"at": o.here, "yaw": o.turn, "walked": h.walked, "walks": clampf(h.speed / 0.4, 0.0, 1.0), "speed": h.speed}
+
+
 ## From the server, five times a second.
 func hear(s: Dictionary) -> void:
 	if not s.is_empty() and s.tick > int(_heard.get("tick", -1)):
@@ -223,7 +246,9 @@ func hear(s: Dictionary) -> void:
 func walking() -> Array:
 	var out := []
 	for i in _heard.get("all", []).size():
-		if _heard.all[i].awake and i < people.size() and people[i].seen.is_finite():
+		if _heard.all[i].awake and i < people.size() and people[i].berth.is_finite():
+			out.append(people[i].here)
+		elif _heard.all[i].awake and i < people.size() and people[i].seen.is_finite():
 			var at := people[i].seen
 			out.append(Vector3(at.x, KvPasserPlan.height(plan, at.x, at.y), at.y))
 	return out
@@ -298,7 +323,9 @@ func _embody(o: One, w: Dictionary) -> void:
 	var b := KvBody.new()
 	var look := KvStoppedLook.look_of(o.i)
 	b.who = look.body
-	if ground.is_valid():
+	if o.berth.is_finite():
+		b.steps.ground = func(_p: Vector3) -> Dictionary: return {"y": o.here.y, "n": Vector3.UP}
+	elif ground.is_valid():
 		b.steps.ground = ground
 	else:
 		b.steps.ground = func(p: Vector3) -> Dictionary: return {"y": KvPasserPlan.height(plan, p.x, p.z), "n": Vector3.UP}

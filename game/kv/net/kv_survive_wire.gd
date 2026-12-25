@@ -6,6 +6,7 @@ extends RefCounted
 const SNAP := 11
 const PALE := 12
 const PALE_EACH := 7
+const CREW_EACH := 10
 const HEAD := 54
 const EACH := 13
 const STATES := ["up", "down", "out", "in"]
@@ -69,10 +70,18 @@ static func pale(tick: int, mind: KvStoppedMind) -> PackedByteArray:
 	var b := StreamPeerBuffer.new()
 	b.put_u8(PALE)
 	b.put_u32(tick)
-	b.put_u8(mind.all.size())
-	for m in mind.all:
+	var lane := mind.all.filter(func(m: KvStoppedMind.Mind) -> bool: return not m.crew)
+	b.put_u8(lane.size())
+	b.put_u8(mind.all.size() - lane.size())
+	for m: KvStoppedMind.Mind in lane:
 		b.put_u16(clampi(roundi(m.at.x * KvWire.CM), 0, 65535))
 		b.put_8(clampi(roundi(m.at.y * 90.0), -127, 127))
+		b.put_u8(roundi(fposmod(m.yaw, TAU) / TAU * 256.0) & 255)
+		b.put_u8(clampi(roundi(m.speed * 60.0), 0, 254) if m.awake else 255)
+		b.put_u16(roundi(m.walked * KvWire.CM) & 65535)
+	for m: KvStoppedMind.Mind in mind.all.slice(lane.size()):
+		for k in 3:
+			b.put_16(clampi(roundi(m.on[k] * KvWire.CM), -32767, 32767))
 		b.put_u8(roundi(fposmod(m.yaw, TAU) / TAU * 256.0) & 255)
 		b.put_u8(clampi(roundi(m.speed * 60.0), 0, 254) if m.awake else 255)
 		b.put_u16(roundi(m.walked * KvWire.CM) & 65535)
@@ -80,14 +89,16 @@ static func pale(tick: int, mind: KvStoppedMind) -> PackedByteArray:
 
 
 static func pale_in(data: PackedByteArray) -> Dictionary:
-	if data.size() < 6 or data[0] != PALE or data.size() != 6 + data[5] * PALE_EACH:
+	if data.size() < 7 or data[0] != PALE or data.size() != 7 + data[5] * PALE_EACH + data[6] * CREW_EACH:
 		return {}
 	var b := StreamPeerBuffer.new()
 	b.data_array = data
 	b.seek(1)
 	var s := {"tick": b.get_u32(), "all": []}
-	for i in b.get_u8():
-		var o := {"at": Vector2(b.get_u16() / KvWire.CM, b.get_8() / 90.0), "yaw": b.get_u8() / 256.0 * TAU}
+	var many := b.get_u8()
+	var crew := b.get_u8()
+	for i in many + crew:
+		var o := {"on": Vector3(b.get_16(), b.get_16(), b.get_16()) / KvWire.CM, "yaw": b.get_u8() / 256.0 * TAU} if i >= many else {"at": Vector2(b.get_u16() / KvWire.CM, b.get_8() / 90.0), "yaw": b.get_u8() / 256.0 * TAU}
 		var v := b.get_u8()
 		o.awake = v != 255
 		o.speed = v / 60.0 if o.awake else 0.0
