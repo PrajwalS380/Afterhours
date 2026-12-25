@@ -157,6 +157,7 @@ func _physics_process(_dt: float) -> void:
 		var low: bool = _who.next < _who.trail.size() and _who.trail[_who.next].rock.kind == "crawl"
 		if low != (_who.body.stance == PlayerBody.Stance.PRONE) and not _who.body.is_climbing():
 			_who.body._set_stance(PlayerBody.Stance.PRONE if low else PlayerBody.Stance.STAND)
+		_who.look.flat = move_toward(_who.look.flat, 1.0 if _who.body.stance == PlayerBody.Stance.PRONE else 0.0, _dt * 1.6)
 		_follow(_dt)
 		if int(s_ / 5.0) > _told:
 			_told = int(s_ / 5.0)
