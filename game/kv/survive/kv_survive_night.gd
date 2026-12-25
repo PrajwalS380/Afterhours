@@ -517,6 +517,7 @@ func _world() -> void:
 	add_child(cover)
 	cover.rain(0.75)
 	guns.cover = cover
+	guns.lamps = lane.lights                 # a bullet puts them out (K-36)
 	cover.panes.falls.connect(func(at: Transform3D, _s: Vector2, _w: Vector3) -> void: _clatters(at.origin))
 	stopped.setup(lane, rain)
 	stopped.sky(_air, _moon)
