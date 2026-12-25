@@ -156,10 +156,7 @@ func test_the_phone_app_has_what_it_uses() -> void:
 		for name_: String in KvSurfaces.LIST:
 			assert_eq(left_out.contains("pictures/%s_*" % name_), name_ in KvSurfaces.WAITING, name_ + ": the list and the preset agree")
 	assert_eq(phones, 2)
-	var plan := KvLanePlan.make()
-	for b in plan.blocks:
-		var used: Array = KvLaneDress.THINGS.get(b.name, [])
-		if not used.is_empty():
-			assert_true(used[0] not in KvSurfaces.WAITING, "%s uses %s, which the phone doesn't have" % [b.name, used[0]])
+	for block: String in KvLaneDress.THINGS:      # all of them: the port quarter, the ship and the last halls too
+		assert_true(KvLaneDress.THINGS[block][0] not in KvSurfaces.WAITING, "%s uses %s, which the phone doesn't have" % [block, KvLaneDress.THINGS[block][0]])
 	for house: String in KvLaneDress.WALLS:
 		assert_true(KvLaneDress.WALLS[house][0] not in KvSurfaces.WAITING, house)

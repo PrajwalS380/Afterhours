@@ -9,6 +9,7 @@ const QUARTER_FROM := 6
 ## The last shelter from level 6 on (chapter 63)
 const LAST := ["boat", "ferry", "ship", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "rock"]
 const LANE_WAKES := [Vector2(4, 0.8), Vector2(14, -0.8), Vector2(22, 0.7), Vector2(27, -0.8), Vector2(34.6, 0.8), Vector2(41, -0.7), Vector2(46, 3.0), Vector2(50, 0.8), Vector2(74, -0.8), Vector2(81, 0.8), Vector2(92, -0.8), Vector2(99, 0.7)]
+const FRONT := 1.3                       ## m from the middle to the house fronts
 const LEFT := 0.5                        ## m beside the middle: everyone keeps left
 
 static var GATES: Array = KvLanePeople.GATES + [[78, 96, -1, 87.0], [0, 9, -1, 6.6], [59, 78, -1, 66.8], [89, 90, 1, 96.3]]
@@ -27,23 +28,23 @@ var _doors := {}                         ## id of a house → points of the net 
 
 
 static func at_level(level: int) -> KvGround:
-	return of(level >= QUARTER_FROM, LAST[(level - QUARTER_FROM) % LAST.size()] if level >= QUARTER_FROM else "boat")
+	return of(level >= QUARTER_FROM, LAST[(level - QUARTER_FROM) % LAST.size()] if level >= QUARTER_FROM else "boat", KvShipPlan.tonight(level) if level >= QUARTER_FROM else "lies")
 
 
 static func of_plan(plan: KvLanePlan) -> KvGround:
-	return of(plan.quarter, plan.last)
+	return of(plan.quarter, plan.last, plan.ship)
 
 
-static func of(quarter_: bool, last_ := "boat") -> KvGround:
-	var key := [quarter_, last_]
+static func of(quarter_: bool, last_ := "boat", ship_ := "lies") -> KvGround:
+	var key := [quarter_, last_, ship_ == "lies"]
 	if not _kept.has(key):
 		var g := KvGround.new()
-		g._make(quarter_, last_)
+		g._make(quarter_, last_, ship_ == "lies")
 		_kept[key] = g
 	return _kept[key]
 
 
-func _make(quarter_: bool, last_: String) -> void:
+func _make(quarter_: bool, last_: String, ship := true) -> void:
 	quarter = quarter_
 	last = last_
 	places = KvShelters.PLACES.duplicate()
@@ -51,13 +52,14 @@ func _make(quarter_: bool, last_: String) -> void:
 	if not quarter:
 		return
 	var shut_: String = KvPortHall.SITES[last].house if KvPortHall.SITES.has(last) else ""      # nobody is in there before the storm
-	places.append_array(KvQuarterPlan.shelters().filter(func(p: Array) -> bool: return p[0] != shut_))
+	var open := func(id: String) -> bool: return id != shut_ and (ship or id != "ship")          # before level 8 the ship is no shelter (K-39)
+	places.append_array(KvQuarterPlan.shelters().filter(func(p: Array) -> bool: return open.call(p[0])))
 	var d := KvQuarterPlan.data()
 	var more: Array = d.wakes.map(func(p: Array) -> Vector2: return Vector2(p[0], -p[1]))
 	for i in LANE_WAKES.size():                   # one of the lane after five of the quarter: whoever is first is spread too
 		more.insert(mini(i * 6, more.size()), wakes[i])
 	wakes = more
-	coats = d.coats.filter(func(c: Array) -> bool: return KvQuarterPlan.inside(c[1], c[2]).get("id", "") != shut_ or shut_ == "").map(func(c: Array) -> Array: return [c[0], float(c[1]), -float(c[2]), 1.5])
+	coats = d.coats.filter(func(c: Array) -> bool: return KvQuarterPlan.inside(c[1], c[2]).get("id", "") == "" or open.call(KvQuarterPlan.inside(c[1], c[2]).id)).map(func(c: Array) -> Array: return [c[0], float(c[1]), -float(c[2]), 1.5])
 	for s: Dictionary in d.streets:
 		streets.append([Vector2(s.a[0], -s.a[1]), Vector2(s.b[0], -s.b[1]), float(s.half)])
 	_weave(shut_)
@@ -152,7 +154,7 @@ func nearest(p: Vector2) -> Array:
 ## The way from one place to another, both ends included.
 func way(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if not quarter or _in_lane(from) and _in_lane(to):
-		return KvResident.path(from, to, GATES)
+		return _round_things(from, to)
 	var a := _onto(from)
 	var b := _onto(to)
 	if a.key == b.key and a.key != "":
@@ -186,6 +188,36 @@ func way(from: Vector2, to: Vector2) -> PackedVector2Array:
 	return _beside(raw, wide)
 
 
+## In the lane: out of a room round its things and by its door, along the street, and in again the same way.
+func _round_things(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var p := KvResident.path(from, to, GATES)
+	var a := absf(from.y) > FRONT
+	var b := absf(to.y) > FRONT
+	if not a and not b:
+		return p
+	if p.size() < 4 or a and b and signf(from.y) == signf(to.y) and from.distance_to(to) < 6.0:      # the same room, or next door
+		var short := KvRooms.way(from, to)
+		return p if short.size() < 2 else short
+	var street := range(p.size()).filter(func(i: int) -> bool: return absf(p[i].y) < FRONT)
+	if street.is_empty():
+		return p
+	var i0: int = street[0]
+	var i1: int = street[-1]
+	var out := p.slice(0, i0 + 1)
+	if a:
+		var w := KvRooms.way(from, p[i0])
+		if w.size() > 1:
+			out = w
+	out.append_array(p.slice(i0 + 1, i1 + 1))
+	var last_ := p.slice(i1 + 1)
+	if b:
+		var w := KvRooms.way(p[i1], to)
+		if w.size() > 1:
+			last_ = w.slice(1)
+	out.append_array(last_)
+	return out
+
+
 func _in_lane(p: Vector2) -> bool:
 	return p.y > -13.0
 
@@ -196,7 +228,8 @@ func _onto(p: Vector2) -> Dictionary:
 		var g := KvResident._gate(p, GATES)
 		if not g.is_empty():
 			var on := Vector2(clampf(g[3], 1.0, 102.0), 0.0)
-			return {"p": on, "next": _around(0, on), "first": [p, Vector2(g[3], KvResident.INSIDE * g[2])], "street": 0, "half": 1.6, "key": str(g[0]) + str(g[2])}
+			var out := KvRooms.way(p, on)
+			return {"p": on, "next": _around(0, on), "first": Array(out) if out.size() > 1 else [p, Vector2(g[3], KvResident.INSIDE * g[2])], "street": 0, "half": 1.6, "key": str(g[0]) + str(g[2])}
 	elif not _rock.is_empty() and p.x < KvRockPlan.HINGE + 1.0 and (KvRockPlan.on_it(p.x, -p.y) or KvRockPlan.on_slab(p.x, -p.y)):
 		var near := _rock[0]
 		for i in _rock:

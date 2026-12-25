@@ -32,6 +32,7 @@ static func of(plan: KvLanePlan) -> KvWays:
 		elif m.how == "climb over":
 			var sill := Vector3(m.from.x, m.from.y + m.sill + 0.05, (m.from.z + m.to.z) * 0.5)
 			w.windows.append([m.from, sill, m.to])
+	w.ladders.append_array(plan.climbs)
 	return w
 
 

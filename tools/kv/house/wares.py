@@ -15,6 +15,285 @@ def _flat(s, pts, z):
     s.face([(x, y, z) for x, y in pts], X)
 
 
+# --- the workshops of the port quarter (K-37) ------------------------------------------------------------------------------
+
+HEMP, CANVAS = (164, 134, 88), (206, 194, 160)
+
+
+def rope_big(s, o, d):
+    """A coil as thick as an arm, as ships take it: it reaches to the hip."""
+    r, n = o.get("r", 0.42), o.get("rows", 7)
+    s.pen(o.get("colour", HEMP), CLOTH, 2)
+    out, high = [(0.0, r + 0.02)], 0.088 * n + 0.01
+    for k in range(n):                                   # each turn bulges, and lies a little aside of the one below
+        q = r - 0.02 * (k % 2)
+        out += [(0.05 + 0.088 * k, q + 0.05), (0.088 * (k + 1) + 0.006, q + 0.012)]
+    s.turned(out[:-1] + [(high - 0.01, r + 0.03), (high, r), (high - 0.01, r - 0.03), (high * 0.6, r - 0.045), (0.0, r - 0.04)], 18, (0, 0, r + 0.06), "y", False)
+    s.rod([(0.1, 0.09 * n, r), (r + 0.05, 0.09 * n + 0.03, r + 0.1), (r + 0.16, 0.3, r + 0.2), (r + 0.3, 0.05, r + 0.5)], 0.05, 6)
+    s.top(-r * 0.6, r * 0.6, 0.088 * n + 0.05, r * 0.5, r * 1.5)
+
+
+def rope_walk(s, o, d):
+    """What twists the rope: a wheel with a handle on a frame, and four strands that run to a post far away. long: how far."""
+    n = o.get("long", 6.0)
+    s.pen(DARK, WOOD)
+    for x in (-0.55, 0.55):
+        s.box(x - 0.05, x + 0.05, 0.0, 1.5, 0.2, 0.32, 0.008, "y")
+        s.box(x - 0.07, x + 0.07, 0.0, 0.1, 0.02, 0.62, 0.008, "z")
+    s.box(-0.6, 0.6, 1.4, 1.52, 0.21, 0.31, 0.008, "x")
+    s.box(-0.6, 0.6, 0.55, 0.63, 0.22, 0.30, 0.008, "x")
+    s.pen(TEAK, WOOD)
+    for k in range(12):                                  # the wheel, lying in the plane across
+        a, b = pi * k / 6, pi * (k + 1) / 6
+        s.rod([(0.52 * cos(a), 1.0 + 0.52 * sin(a) * 0.8, 0.38), (0.52 * cos(b), 1.0 + 0.52 * sin(b) * 0.8, 0.38)], 0.022, 5)
+    for k in range(3):
+        a = pi * k / 3 + 0.2
+        s.rod([(0.5 * cos(a), 1.0 + 0.4 * sin(a), 0.38), (-0.5 * cos(a), 1.0 - 0.4 * sin(a), 0.38)], 0.016, 5)
+    s.pen(IRON, METAL).rod([(0, 1.0, 0.1), (0, 1.0, 0.46), (0.22, 1.0, 0.46), (0.22, 1.0, 0.6)], 0.014, 5)
+    for k in range(4):
+        x = -0.36 + 0.24 * k
+        s.pen(IRON, METAL).rod([(x, 1.44, 0.3), (x, 1.44, 0.42)], 0.012, 4)
+        s.pen(HEMP, CLOTH, 2).rod([(x, 1.44, 0.42), (x * 0.6, 1.33, n * 0.5), (x * 0.2, 1.40, n - 0.1)], 0.013, 4)
+    s.pen(DARK, WOOD).box(-0.07, 0.07, 0.0, 1.55, n - 0.12, n + 0.02, 0.01, "y")
+    s.box(-0.35, 0.35, 0.0, 0.08, n - 0.16, n + 0.06, 0.01, "x")
+
+
+def hanks(s, o, d):
+    """Rope in hanks on pegs."""
+    w = o.get("wide", 1.6)
+    s.pen(TEAK, WOOD).box(-w / 2, w / 2, -0.05, 0.05, 0.0, 0.03, 0.004, "x")
+    n = max(2, int(w / 0.34))
+    for k in range(n):
+        x = -w / 2 + w * (k + 0.5) / n
+        s.pen(IRON, METAL).rod([(x, 0, 0.02), (x, 0.02, 0.14)], 0.009, 4)
+        c = (HEMP, (186, 160, 112), (120, 104, 78), (74, 92, 96))[int(d.roll() * 4)]
+        long = 0.45 + 0.35 * d.roll()
+        s.pen(c, CLOTH, 2)
+        for j in range(3):
+            q = 0.05 + 0.03 * j
+            s.rod([(x - 0.01, 0.0, 0.05 + 0.03 * j), (x - q, -long * 0.5, 0.05 + 0.02 * j), (x, -long, 0.06 + 0.02 * j), (x + q, -long * 0.5, 0.05 + 0.02 * j), (x + 0.01, 0.0, 0.05 + 0.03 * j)], 0.014, 4)
+        s.rod([(x - 0.07, -0.16, 0.08), (x, -0.17, 0.13), (x + 0.07, -0.16, 0.08)], 0.018, 4)
+
+
+def ice(s, o, d):
+    """Blocks of ice in rows, sawdust between them, sacking over a corner. wide, rows."""
+    w, rows = o.get("wide", 2.4), o.get("rows", 3)
+    n = max(1, round(w / 0.8))
+    for j in range(rows):
+        m = n if j < rows - 1 else max(1, n - 1)
+        for k in range(m):
+            x = -w / 2 + w * (k + 0.5) / n + (0.05 * d.roll() - 0.02)
+            z = 0.03 + 0.05 * d.roll()
+            g = d.roll()
+            s.pen((158 + int(34 * g), 172 + int(28 * g), 170 + int(26 * g)), GLAZE, 0, 0.12)
+            s.box(x - w / n * 0.47, x + w / n * 0.47, 0.03 + 0.42 * j, 0.42 + 0.42 * j, z, z + 0.62, 0.035, "x")
+            s.pen((206, 210, 204), MATT, 0, 0.8).box(x - w / n * 0.30, x + w / n * 0.30, 0.12 + 0.42 * j, 0.33 + 0.42 * j, z + 0.615, z + 0.622)      # its white heart, where the air froze in
+        s.pen((150, 118, 74), MATT).box(-w / 2, w / 2 if j < rows - 1 or n == 1 else w / 2 - w / n, 0.42 * j, 0.03 + 0.42 * j, 0.02, 0.72)
+    s.pen((118, 96, 64), CLOTH, 2).box(-w / 2 - 0.02, -w / 2 + w / n * 1.1, 0.42 * rows + 0.03, 0.42 * rows + 0.06, 0.0, 0.76, 0.01)
+    s.box(-w / 2 - 0.02, -w / 2 + w / n * 0.9, 0.42 * rows - 0.34, 0.42 * rows + 0.04, 0.72, 0.76, 0.01)
+    s.top(-w / 2, 0, 0.42 * rows + 0.06, 0.1, 0.7)
+
+
+def ice_tools(s, o, d):
+    """Tongs, a saw as long as a leg, a hook."""
+    s.pen(DARK, WOOD).box(-0.6, 0.6, -0.04, 0.04, 0.0, 0.03, 0.004, "x")
+    s.pen(IRON, METAL)
+    for m in (1, -1):
+        s.rod([(-0.42 + 0.1 * m, 0.0, 0.05), (-0.42 - 0.04 * m, -0.3, 0.06), (-0.42 + 0.2 * m, -0.55, 0.05), (-0.42 + 0.1 * m, -0.68, 0.05)], 0.011, 5)
+    s.pen(STEEL, METAL, 0, 0.45).box(-0.03, 0.09, -1.05, -0.15, 0.03, 0.036)
+    s.pen(DEAL, WOOD).rod([(-0.1, -0.1, 0.04), (0.16, -0.1, 0.04)], 0.018, 6)
+    s.rod([(0.42, -0.95, 0.05), (0.42, 0.0, 0.05)], 0.016, 6)
+    s.pen(IRON, METAL).rod([(0.42, -0.95, 0.05), (0.42, -1.08, 0.05), (0.5, -1.1, 0.05), (0.54, -1.02, 0.05)], 0.011, 5)
+
+
+def hearth(s, o, d):
+    """A long hearth of clay and brick with a cauldron in every hole, black from years of rice. pots: how many."""
+    n = o.get("pots", 3)
+    w = 0.95 * n
+    s.pen((132, 82, 62), MATT).box(-w / 2, w / 2, 0.0, 0.62, 0.02, 0.9, 0.0, "x")
+    s.pen((166, 144, 118), MATT).box(-w / 2 - 0.02, w / 2 + 0.02, 0.62, 0.68, 0.0, 0.93, 0, "x")
+    for k in range(n):
+        x = -w / 2 + 0.95 * (k + 0.5)
+        s.pen((22, 20, 20), MATT).box(x - 0.17, x + 0.17, 0.04, 0.34, 0.899, 0.905)      # where the fire goes in
+        s.pen((70, 58, 52), MATT).box(x - 0.2, x + 0.2, 0.34, 0.38, 0.88, 0.93)
+        big = k != o.get("away", -1)
+        if big:
+            s.pen((52, 50, 50), METAL, 0, 0.6).turned([(0.6, 0.2), (0.7, 0.33), (0.86, 0.37), (0.92, 0.35), (0.93, 0.39), (0.95, 0.39), (0.94, 0.34), (0.86, 0.33)], 12, (x, 0, 0.47), "y", False)
+            if k % 2:
+                s.pen(TIN, METAL, 0, 0.45).turned([(0.94, 0.37), (0.97, 0.36), (1.0, 0.1), (1.02, 0.03), (1.05, 0.03), (1.06, 0.0)], 12, (x, 0, 0.47))
+            else:
+                s.pen((222, 214, 196), MATT).turned([(0.86, 0.33), (0.885, 0.2), (0.89, 0.0)], 13, (x, 0, 0.47), "y", False)
+                s.pen(DEAL, WOOD).rod([(x + 0.05, 0.84, 0.5), (x + 0.3, 1.3, 0.62)], 0.014, 5)
+        else:
+            s.pen((22, 20, 20), MATT).turned([(0.681, 0.3), (0.682, 0.0)], 13, (x, 0, 0.47), "y", False)
+    s.pen(DEAL, WOOD)
+    for k in range(7):                                   # firewood beside it
+        s.rod([(w / 2 + 0.1 + 0.07 * (k % 3), 0.05 + 0.08 * (k // 3), 0.1 + 0.02 * k), (w / 2 + 0.12 + 0.07 * (k % 3), 0.05 + 0.08 * (k // 3), 0.75 + 0.02 * k)], 0.035, 5)
+
+
+def plates(s, o, d):
+    """Steel plates in piles on a bench: enough for a street."""
+    w = o.get("wide", 1.5)
+    s.pen(TEAK, WOOD).box(-w / 2, w / 2, 0.72, 0.76, 0.0, 0.5, 0.006, "x")
+    for x in (-w / 2 + 0.08, w / 2 - 0.08):
+        for z in (0.06, 0.44):
+            s.box(x - 0.025, x + 0.025, 0.0, 0.72, z - 0.025, z + 0.025, 0.004, "y")
+    n = int(w / 0.3)
+    for k in range(n):
+        x, h = -w / 2 + 0.17 + 0.3 * k, 0.05 + 0.16 * d.roll()
+        s.pen(STEEL, METAL, 0, 0.3).turned([(0.76, 0.09), (0.76 + h, 0.1), (0.768 + h, 0.125), (0.762 + h, 0.1), (0.758 + h, 0.0)], 12, (x, 0, 0.25))
+    s.top(-w / 2, w / 2, 0.76, 0.0, 0.5)
+
+
+def sail(s, o, d):
+    """A sail that hangs from the beams to be sewn: seams from top to bottom, patches, its foot in folds. wide, high."""
+    w, h = o.get("wide", 3.2), o.get("high", 2.5)
+    c = o.get("colour", CANVAS)
+    n = max(3, round(w / 0.55))
+    for k in range(n):                                   # cloth by cloth, each a shade of its own
+        a, b = -w / 2 + w * k / n, -w / 2 + w * (k + 1) / n
+        g = 0.88 + 0.16 * d.roll()
+        s.pen(tuple(min(255, int(v * g)) for v in c), CLOTH, 0)
+        z = lambda x, y: 0.16 + 0.05 * sin(x * 3.1 + 0.6) * (1.2 - y / h) + 0.12 * (1 - y / h) ** 3
+        for j in range(4):
+            y0, y1 = h * j / 4, h * (j + 1) / 4
+            for q in ([(a, y0, z(a, y0)), (b, y0, z(b, y0)), (b, y1, z(b, y1)), (a, y1, z(a, y1))],):
+                s.face(q, X)
+                s.face([(x, y, u - 0.004) for x, y, u in q[::-1]], X)
+        s.pen(tuple(int(v * 0.62) for v in c), CLOTH, 0).rod([(a, 0.02, z(a, 0) + 0.004), (a, h, z(a, h) + 0.004)], 0.005, 3)
+    s.pen(HEMP, CLOTH, 2).rod([(-w / 2, h, 0.17), (w / 2, h, 0.17)], 0.016, 5)
+    for k in range(n + 1):
+        x = -w / 2 + w * k / n
+        s.rod([(x, h, 0.17), (x, h + 0.18, 0.16)], 0.006, 3)
+    g = tuple(int(v * 0.8) for v in c)
+    s.pen(g, CLOTH, 0).face([(w * 0.1, h * 0.35, 0.225), (w * 0.24, h * 0.33, 0.23), (w * 0.25, h * 0.5, 0.225), (w * 0.11, h * 0.52, 0.22)], X)
+    s.pen(c, CLOTH, 0).turned([(0.0, 0.3), (0.1, 0.28), (0.2, 0.14), (0.24, 0.0)], 9, (-w * 0.3, 0, 0.42))      # its foot lies in a heap
+    s.turned([(0.0, 0.34), (0.09, 0.3), (0.16, 0.12), (0.18, 0.0)], 9, (w * 0.12, 0, 0.46))
+
+
+def sail_rolls(s, o, d):
+    """Canvas and sails rolled up on a rack of poles. rows."""
+    w, rows = o.get("wide", 2.4), o.get("rows", 4)
+    s.pen(DARK, WOOD)
+    for x in (-w / 2 + 0.1, w / 2 - 0.1):
+        for z in (0.04, 0.58):
+            s.box(x - 0.04, x + 0.04, 0.0, 0.36 * rows + 0.2, z - 0.03, z + 0.03, 0, "y")
+    for j in range(rows):
+        y = 0.12 + 0.36 * j
+        s.pen(DARK, WOOD)
+        for x in (-w / 2 + 0.1, w / 2 - 0.1):
+            s.box(x - 0.035, x + 0.035, y - 0.05, y, 0.0, 0.64, 0, "z")
+        for z in (0.16, 0.46):
+            c = (CANVAS, (184, 168, 128), (132, 62, 46), (92, 104, 92), CANVAS)[int(d.roll() * 5)]
+            r, e = 0.1 + 0.035 * d.roll(), 0.2 * d.roll()
+            s.pen(c, CLOTH, 0).turned([(-w / 2 + e, r * 0.4), (-w / 2 + e + 0.01, r), (w / 2 - e, r), (w / 2 - e + 0.01, r * 0.4)], 9, (0, y + r, z), "x")
+            s.pen(HEMP, CLOTH, 2)
+            for x in (-w * 0.28, w * 0.28):
+                s.turned([(-0.014, r + 0.006), (0.014, r + 0.006)], 9, (x, y + r, z), "x", False)
+    s.top(-w / 2, w / 2, 0.36 * rows + 0.14, 0.05, 0.6)
+
+
+def lamps_hung(s, o, d):
+    """Lanterns, tin lamps and paper ones on a pole under the ceiling. None of them burns."""
+    w = o.get("wide", 2.4)
+    s.pen(DARK, WOOD).rod([(-w / 2, 0, 0.3), (w / 2, 0, 0.3)], 0.022, 6)
+    n = max(3, int(w / 0.34))
+    for k in range(n):
+        x, y = -w / 2 + w * (k + 0.5) / n, -0.14 - 0.22 * d.roll()
+        s.pen(IRON, METAL).rod([(x, 0, 0.3), (x, y, 0.3)], 0.004, 3)
+        q = int(d.roll() * 3)
+        c = ((152, 44, 36), (54, 96, 74), BRASS, (44, 78, 122), TIN)[int(d.roll() * 5)]
+        if q == 0:                                       # a storm lantern
+            s.pen(c, METAL, 0, 0.45).turned([(y - 0.3, 0.075), (y - 0.22, 0.08), (y - 0.21, 0.05)], 7, (x, 0, 0.3))
+            s.pen((176, 186, 180), GLAZE, 0, 0.08).turned([(y - 0.21, 0.045), (y - 0.15, 0.062), (y - 0.08, 0.04)], 7, (x, 0, 0.3), "y", False)
+            s.pen(c, METAL, 0, 0.45).turned([(y - 0.08, 0.05), (y - 0.05, 0.06), (y - 0.02, 0.03), (y, 0.0)], 7, (x, 0, 0.3))
+            for m in (-1, 1):
+                s.rod([(x + 0.085 * m, y - 0.26, 0.3), (x + 0.095 * m, y - 0.12, 0.3), (x + 0.04 * m, y - 0.03, 0.3)], 0.006, 3)
+        elif q == 1:                                     # a shade of enamel
+            s.pen(c, PAINT, 0, 0.35).turned([(y - 0.02, 0.03), (y - 0.08, 0.05), (y - 0.16, 0.17), (y - 0.17, 0.175), (y - 0.155, 0.16), (y - 0.08, 0.045)], 10, (x, 0, 0.3), "y", False)
+            s.pen((214, 206, 184), GLAZE, 0, 0.15).turned([(y - 0.19, 0.0), (y - 0.17, 0.03), (y - 0.12, 0.028)], 6, (x, 0, 0.3))
+        else:                                            # paper on hoops
+            s.pen(c, CLOTH, 0).turned([(y - 0.34, 0.05), (y - 0.27, 0.12), (y - 0.18, 0.14), (y - 0.09, 0.12), (y - 0.02, 0.05)], 9, (x, 0, 0.3), "y", False)
+
+
+def lamp_shelf(s, o, d):
+    """Shelves full of lanterns and glass chimneys."""
+    w = o.get("wide", 1.6)
+    s.pen(o.get("paint", TEAK), WOOD if "paint" not in o else PAINT)
+    for x in (-w / 2 + 0.02, w / 2 - 0.02):
+        s.box(x - 0.02, x + 0.02, 0.0, 1.9, 0.0, 0.36, 0, "y")
+    for y in (0.12, 0.55, 0.98, 1.41, 1.84):
+        s.pen(o.get("paint", TEAK), WOOD if "paint" not in o else PAINT).box(-w / 2, w / 2, y - 0.025, y, 0.0, 0.36, 0, "x")
+        if y > 1.8:
+            break
+        x = -w / 2 + 0.13
+        while x < w / 2 - 0.1:
+            c = ((152, 44, 36), (54, 96, 74), BRASS, (44, 78, 122), TIN)[int(d.roll() * 5)]
+            z = 0.17 + 0.05 * d.roll()
+            if d.roll() < 0.55:
+                s.pen(c, METAL, 0, 0.45).turned([(y, 0.07), (y + 0.08, 0.06)], 6, (x, 0, z), "y", False)
+                s.pen((176, 186, 180), GLAZE, 0, 0.08).turned([(y + 0.08, 0.042), (y + 0.14, 0.055), (y + 0.21, 0.035)], 6, (x, 0, z), "y", False)
+                s.pen(c, METAL, 0, 0.45).turned([(y + 0.21, 0.052), (y + 0.29, 0.0)], 5, (x, 0, z), "y", False)
+            else:
+                s.pen((186, 194, 188), GLAZE, 0, 0.08).turned([(y, 0.03), (y + 0.06, 0.045), (y + 0.24, 0.024)], 5, (x, 0, z), "y", False)
+            x += 0.24 + 0.05 * d.roll()
+
+
+def _hoop(s, c, r, thick, way, sides=15):
+    """A ring as thick as a finger or an arm, without the ends that every piece of a rod has."""
+    s.turned([(-thick, r), (0, r + thick), (thick, r), (0, r - thick), (-thick, r)], sides, c, way, False)
+
+
+def _cycle_wheel(s, c, r, way="z", spokes=8):
+    """The rim, the tyre and the spokes, round c. way: the axle."""
+    P = (lambda a, q, t: (c[0] + q * cos(a), c[1] + q * sin(a), c[2] + t)) if way == "z" else (lambda a, q, t: (c[0] + t, c[1] + q * sin(a), c[2] + q * cos(a)))
+    _hoop(s.pen(BLACK, MATT, 0, 0.8), c, r, 0.017, way)
+    s.pen(STEEL, METAL).turned([(0.011, r - 0.02), (-0.011, r - 0.02)], 15, c, way, False)
+    for k in range(spokes):
+        a = 2 * pi * k / spokes
+        s.rod([P(a, r - 0.03, 0), P(a + 0.35, 0.02, 0.02 if k % 2 else -0.02)], 0.0022, 3)
+    s.pen(IRON, METAL).rod([P(0, 0, -0.05), P(0, 0, 0.05)], 0.018, 4)
+
+
+def cycle_wheels(s, o, d):
+    """Wheels on hooks along a wall."""
+    w = o.get("wide", 2.0)
+    n = max(2, int(w / 0.42))
+    s.pen(TEAK, WOOD).box(-w / 2, w / 2, 0.24, 0.32, 0.0, 0.03, 0, "x")
+    for k in range(n):
+        x = -w / 2 + w * (k + 0.5) / n
+        s.pen(IRON, METAL).rod([(x, 0.28, 0.02), (x, 0.29, 0.16)], 0.009, 4)
+        _cycle_wheel(s, (x, -0.02 + 0.02 * d.roll(), 0.07 + 0.05 * (k % 2)), 0.30)
+
+
+def cycle(s, o, d):
+    """A black bicycle on a stand, or without its front wheel (bare). It stands along x."""
+    c, r, y = o.get("colour", (30, 32, 34)), 0.33, o.get("up", 0.35)
+    _cycle_wheel(s, (-0.53, y, 0.3), r, "z", 12)
+    if not o.get("bare"):
+        _cycle_wheel(s, (0.55, y, 0.3), r, "z", 12)
+    s.pen(c, PAINT, 0, 0.4)
+    seat, head, foot = (-0.18, y + 0.5, 0.3), (0.34, y + 0.52, 0.3), (-0.06, y - 0.04, 0.3)
+    for a, b in ((seat, head), (head, foot), (foot, seat), (head, (0.36, y + 0.62, 0.3))):
+        s.rod([a, b], 0.015, 6)
+    for m in (-0.05, 0.05):
+        s.rod([(-0.53, y, 0.3 + m), (seat[0], seat[1] - 0.04, 0.3 + m * 0.3)], 0.009, 4)
+        s.rod([(-0.53, y, 0.3 + m), (foot[0], foot[1], 0.3 + m * 0.3)], 0.009, 4)
+        s.rod([(0.55, y, 0.3 + m), (0.44, y + 0.34, 0.3 + m), (0.35, y + 0.46, 0.3)], 0.010, 4)
+    s.pen(STEEL, METAL).rod([(0.24, y + 0.70, 0.02), (0.38, y + 0.66, 0.14), (0.36, y + 0.62, 0.3), (0.38, y + 0.66, 0.46), (0.24, y + 0.70, 0.58)], 0.011, 5)
+    s.pen(DARK, CLOTH, 0, 0.6).box(-0.32, -0.06, y + 0.58, y + 0.63, 0.22, 0.38, 0.02, "x")
+    s.pen(STEEL, METAL).rod([(-0.2, y + 0.5, 0.3), (-0.2, y + 0.59, 0.3)], 0.012, 5)
+    s.pen(IRON, METAL).turned([(-0.006, 0.09), (0.006, 0.09)], 14, (foot[0], foot[1], 0.35), "z")
+    s.rod([(foot[0] - 0.12, foot[1] - 0.12, 0.36), (foot[0], foot[1], 0.36), (foot[0], foot[1], 0.24), (foot[0] + 0.12, foot[1] + 0.12, 0.24)], 0.009, 4)
+    if y > 0.4:                                          # it hangs in a stand to be mended
+        s.pen(DARK, WOOD)
+        for x in (-0.2, 0.1):
+            s.rod([(x - 0.1, 0.012, 0.05), (x, y + 0.1, 0.3), (x - 0.1, 0.012, 0.55)], 0.025, 5)
+    else:
+        s.pen(IRON, METAL).rod([(-0.6, 0.008, 0.18), (-0.53, y, 0.24)], 0.008, 4)
+        s.rod([(-0.6, 0.008, 0.42), (-0.53, y, 0.36)], 0.008, 4)
+
+
 # --- furniture and tools --------------------------------------------------------------------------------------------------
 
 def vat(s, o, d):
@@ -406,6 +685,51 @@ def sign(s, o, d):
         for x in (-0.9, 0.9):
             P([(x - 0.02, 0.0), (x + 0.02, 0.0), (x + 0.02, 0.62), (x - 0.02, 0.62)])
             P([(x - 0.18, -0.2), (x + 0.18, -0.2), (x + 0.36, 0.0), (x - 0.36, 0.0)])
+    elif what == "rope":                                 # a coil and its end
+        for r_, pen in ((0.92, c), (0.76, g), (0.62, c), (0.46, g), (0.32, c), (0.16, g)):
+            s.pen(pen, PAINT, 0, 0.5)
+            ring(-0.25, 0.0, r_, z + 0.002 * (0.92 - r_) * 6)
+        s.pen(c, PAINT, 0, 0.5)
+        P([(-0.25, -0.92), (1.2, -0.72), (1.2, -0.56), (-0.1, -0.76)])
+    elif what == "anchor":
+        ring(0, 0.78, 0.22)
+        P([(-0.07, -0.85), (0.07, -0.85), (0.07, 0.6), (-0.07, 0.6)])
+        P([(-0.45, 0.32), (0.45, 0.32), (0.45, 0.44), (-0.45, 0.44)])
+        for m in (1, -1):
+            for q in ([(0.0, -0.95), (0.62 * m, -0.55), (0.56 * m, -0.38), (0.0, -0.75)], [(0.42 * m, -0.38), (0.80 * m, -0.52), (0.74 * m, -0.10)]):
+                P(q if m > 0 else q[::-1])
+        s.pen(g, PAINT)
+        ring(0, 0.78, 0.11, z + 0.002)
+    elif what == "lamp":                                 # a lantern that shines
+        P([(-0.34, -0.8), (0.34, -0.8), (0.34, -0.6), (-0.34, -0.6)])
+        P([(-0.28, -0.6), (0.28, -0.6), (0.36, 0.2), (-0.36, 0.2)])
+        P([(-0.2, 0.2), (0.2, 0.2), (0.1, 0.5), (-0.1, 0.5)])
+        for j in range(5):
+            a = pi * (0.1 + 0.2 * j)
+            for m in (1,):
+                x, y = cos(a), sin(a)
+                P([(0.66 * x - 0.04 * y, 0.66 * y - 0.2 + 0.04 * x), (0.66 * x + 0.04 * y, 0.66 * y - 0.2 - 0.04 * x), (1.1 * x + 0.03 * y, 1.1 * y - 0.2 - 0.03 * x), (1.1 * x - 0.03 * y, 1.1 * y - 0.2 + 0.03 * x)])
+        s.pen(g, PAINT)
+        P2 = lambda pts: s.face([(a * k, b * k, z + 0.002) for a, b in pts], X)
+        P2([(-0.06, -0.45), (0.06, -0.45), (0.1, -0.2), (0.0, 0.05), (-0.1, -0.2)])
+    elif what == "wheel":
+        ring(0, 0, 0.95, z, 24)
+        s.pen(g, PAINT)
+        ring(0, 0, 0.78, z + 0.002, 24)
+        s.pen(c, PAINT)
+        ring(0, 0, 0.14, z + 0.006, 10)
+        for j in range(8):
+            a = pi * j / 8
+            x, y = 0.8 * cos(a), 0.8 * sin(a)
+            u, v = 0.03 * sin(a), -0.03 * cos(a)
+            s.face([((x + u) * k, (y + v) * k, z + 0.004), ((x - u) * k, (y - v) * k, z + 0.004), ((-x - u) * k, (-y - v) * k, z + 0.004), ((-x + u) * k, (-y + v) * k, z + 0.004)][::-1], X)
+    elif what == "key":
+        ring(-0.85, 0, 0.42)
+        P([(-0.5, -0.08), (1.2, -0.08), (1.2, 0.08), (-0.5, 0.08)])
+        for x in (0.72, 1.0):
+            P([(x, -0.42), (x + 0.16, -0.42), (x + 0.16, -0.08), (x, -0.08)])
+        s.pen(g, PAINT)
+        ring(-0.85, 0, 0.2, z + 0.002)
     elif what == "radio":
         P([(-0.9, -0.75), (0.9, -0.75), (0.9, 0.3), (-0.9, 0.3)])
         s.pen(g, PAINT)
@@ -417,6 +741,6 @@ def sign(s, o, d):
         P([(0.5, 0.3), (0.56, 0.3), (0.96, 1.0), (0.9, 1.0)])
 
 
-ON_WALL = ("garlands", "fish_rail", "telephone", "blackboard", "floats", "great_scale", "cloth_rack", "sign", "oars")
-FURNITURE = ("vat", "flower_bucket", "mill", "grille", "bench_long", "flour", "boat", "rope", "drawers", "tarp")
+ON_WALL = ("garlands", "fish_rail", "telephone", "blackboard", "floats", "great_scale", "cloth_rack", "sign", "oars", "hanks", "ice_tools", "lamps_hung", "cycle_wheels")
+FURNITURE = ("vat", "flower_bucket", "mill", "grille", "bench_long", "flour", "boat", "rope", "drawers", "tarp", "rope_big", "rope_walk", "ice", "hearth", "plates", "sail", "sail_rolls", "lamp_shelf", "cycle")
 SMALL = ("urn", "glasses", "valve_set", "horn", "typewriter", "violin", "engine")

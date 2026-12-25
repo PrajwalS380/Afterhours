@@ -11,7 +11,7 @@ def outside_steps(p, d):
     back = d["b"] != "street"
     x, w, high = d["mid"], min(d["w"] + 0.4, 1.8), -street_at(p, d["mid"])
     n = max(1, ceil(high / 0.19))
-    g = min(0.29, 1.1 / max(1, n - 1))
+    g = min(0.29, min(1.1, p["narrow"] - 0.02) / max(1, n - 1))
     out = []
     for k in range(1, n):
         y, far = -high + k * high / n, g * (n - k)

@@ -134,3 +134,42 @@ func test_a_bullet_of_the_guns_does_it() -> void:
 	guns.fire("revolver", from, way, {"at": from + way * 12.0, "normal": -way, "wall": false, "who": "", "far": 12.0}, Vector3.INF)
 	assert_eq(_lane.lights.gone(), PackedStringArray(["lane/lamp/18"]))
 	_lane.free()
+
+
+func test_the_street_lamps_of_the_port_quarter_break_too() -> void:
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	KvLanePlan.make(true)
+	_lane = KvLane.new()
+	_lane.quarter = true
+	_lane.dressed = true
+	_lane.solid = false
+	(Engine.get_main_loop() as SceneTree).root.add_child(_lane)
+	var lights := _lane.lights
+	lights.set_process(false)
+	var plan := _lane.plan
+	var bare := KvLanePlan.make(true)
+	var all := KvLampGlass.all(plan)
+	assert_eq(all.size(), KvLampGlass.TARGETS.size() + KvQuarterPlan.data().lamps.size())
+	assert_true(all.size() <= KvLampGlass.MOST, "the shader has room for them")
+	for n: int in all:
+		if n < KvQuarterLamps.FROM:
+			continue
+		var id := "quarter/lamp/%d" % (n - KvQuarterLamps.FROM)
+		var at := KvLampGlass.middle(plan, n)
+		var from := Vector3(at.x + 4.0, at.y - 3.0, at.z + 1.0)
+		var way := from.direction_to(at)
+		assert_eq(KvLampGlass.hit(bare, from, at + way), [n], "a server with the plan alone knows " + id)
+		assert_false(n in KvLampGlass.hit(plan, from + Vector3(0, 0, 0.6), at + way + Vector3(0, 0, 0.6)), "60 cm beside " + id)
+		assert_eq(lights.shot(from, at + way), PackedStringArray([id]))
+		assert_false(lights.put_out("lane/lamp/%d" % n), "the same lamp under its number")
+		for f: Array in lights.glass.falls[n]:
+			var end: Vector3 = f[0] + f[1] * f[2] - Vector3(0, 4.9 * f[2] * f[2], 0)
+			assert_near(end.y, plan.level(end.x, end.z) + 0.006, 0.05, "a piece of %s lies on the stones" % id)
+			assert_false(KvQuarterPlan.closed(end.x, end.z), "and not in a house")
+	_run(Vector3(36, 5, 78), 0.5)
+	lights.quarter._process(0.0)
+	var glow: PackedFloat32Array = lights.quarter.things.material_override.get_shader_parameter("glow")
+	assert_eq(glow[0], -1.0, "its glass isn't drawn any more")
+	var paint: PackedVector4Array = lights.quarter.pools.material_override.get_shader_parameter("lamps")
+	assert_true(paint[0].w == 0.0 and paint[5].w == 0.0, "and the light on the ground is gone")
+	_lane.free()

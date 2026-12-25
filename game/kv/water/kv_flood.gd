@@ -194,7 +194,7 @@ func deep(p: Vector3) -> float:
 ## The ground below the water: streets, courts, steps, the slipway, and the floors of houses.
 static func ground(plan: KvLanePlan, x: float, z: float) -> float:
 	if plan.quarter and z > KvLanePlan.SOUTH_END:
-		return plan.level(x, z) if x >= -18.0 or not KvQuarterPlan.inside(x, z).is_empty() else 0.0
+		return plan.level(x, z) if x >= -18.0 or plan.ship != "none" and not KvQuarterPlan.inside(x, z).is_empty() else 0.0
 	var y := plan.level(x, z) if absf(z) > KvLanePlan.HALF and x >= 0.0 else -1.0
 	for b in plan.blocks:
 		if b.group == "ground" and x >= b.lo.x and x <= b.hi.x and z >= b.lo.z and z <= b.hi.z:

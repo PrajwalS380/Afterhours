@@ -149,7 +149,7 @@ func _decide(p: KvSurvive.Person) -> void:
 		_let_go()
 		want = ""
 		_stuck = 0.0
-	if want == "coat" and (goal == null or not goal.free):
+	if want == "coat" and (goal == null or not goal.free or kept_from(goal, id, rules.t)):
 		want = ""
 	if want == "coat" and at().distance_to(goal.at) < 1.9:
 		wear = night.clothes.take(goal, id)
@@ -299,11 +299,18 @@ func _prey() -> String:
 	return best
 
 
+## Is this coat left alone for a player who just woke up near it?
+static func kept_from(c: Dictionary, who: String, t: float) -> bool:
+	return c.get("kept", who) != who and t < float(c.get("kept_till", 0.0))
+
+
 func _nearest_coat() -> Dictionary:
 	var best := {}
 	var far := 60.0
 	for c: Dictionary in night.clothes.hang:
 		if c.id == "coat/0" and night.rules.t < YOURS_S:
+			continue
+		if kept_from(c, id, night.rules.t):
 			continue
 		if not c.free or c.for not in ["", id] or not KvClothes.better(c.kind, wear) or c.at.y - at().y > 3.0:
 			continue
@@ -368,7 +375,8 @@ func _route(to: Vector2) -> void:
 		_best = INF
 		_stuck = 0.0
 		return
-	if absf(from.y) > 3.4 and from.y > -13.0 and _crumbs.size() > 1 and not (absf(to.x - from.x) < 5.0 and signf(to.y) == signf(from.y) and absf(to.y) > 1.6 and absf(from.y) < 5.0):
+	var up := at().y - KvShelters.world(from, night.lane.plan).y > 1.2      # KvRooms knows the ground floor only
+	if (up or KvRooms.beside(from).x < 0) and absf(from.y) > 3.4 and from.y > -13.0 and _crumbs.size() > 1 and not (absf(to.x - from.x) < 5.0 and signf(to.y) == signf(from.y) and absf(to.y) > 1.6 and absf(from.y) < 5.0):
 		for i in range(_crumbs.size() - 1, -1, -1):      # out of a house the way they came in
 			trail.append({"p": _crumbs[i], "yaw": 0.0, "do": ""})
 		from = Vector2(_crumbs[0].x, -_crumbs[0].z)

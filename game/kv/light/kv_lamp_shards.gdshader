@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode cull_disabled, skip_vertex_transform;
 #include "kv_fog.gdshaderinc"
 uniform highp float clock = 0.0;
-uniform highp float began[22];
+uniform highp float began[32];
 varying highp vec3 place;
 varying flat float own;
 

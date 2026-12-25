@@ -54,7 +54,7 @@ def layers(inp, p, h):
         reach = 2.1 if inp["income"] <= 2 and len(ys) > 1 else 99.0           # the last coat only as high as an arm goes
         out["of"]["front"] = coats(ys, pick(("white", "ochre", "pale blue", "green", "blue", "cream", "yellow", "turquoise", "pink"), ys), reach)
     ys = years(1.7)
-    out["of"]["back"] = coats(ys, ["white" if dice.roll() < 0.7 else "pale blue" for _ in ys])
+    out["of"]["back"] = coats(ys, pick(inp["rear"], ys) if "rear" in inp else ["white" if dice.roll() < 0.7 else "pale blue" for _ in ys])
     for s in h.get("faces", ()):                         # walls that only a house by hand has
         out["of"][s] = out["of"]["back"]
     ys = years(1.3)

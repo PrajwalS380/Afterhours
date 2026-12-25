@@ -103,3 +103,19 @@ func test_phones_hear_where_they_are() -> void:
 		assert_eq(s.all[i].awake, m.all[i].awake)
 	assert_true(KvSurviveWire.pale_in(PackedByteArray([12, 1, 2])).is_empty(), "cut short")
 	assert_true(KvSurviveWire.pale(1, m).size() < 200, "small")
+
+
+## A server names a lamp by its number, a phone by its id: whichever it is, a street lamp that is out holds nobody back (K-37).
+func test_a_street_lamp_of_the_quarter_that_is_out_holds_nobody_back() -> void:
+	var plan := KvLanePlan.make(true)
+	var m := KvStoppedMind.new()
+	var nobody: Array[KvStopped.One] = []
+	m.begin(nobody, plan)
+	for l in KvLamps.table(plan):
+		if int(l.n) < KvQuarterLamps.FROM:
+			continue
+		for id: String in [l.id, "lane/lamp/%d" % l.n]:
+			m.out = {}
+			assert_true(m._by_a_lamp(l.at), "%s shines" % l.id)
+			m.out[id] = true
+			assert_false(m._by_a_lamp(l.at), "%s is out, told as %s" % [l.id, id])

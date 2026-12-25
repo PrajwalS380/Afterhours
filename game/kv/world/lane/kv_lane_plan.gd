@@ -73,11 +73,13 @@ const STAIR_SIDE := {"N4": 1, "N6": 1, "S3": 0, "S4": 0, "S6": 0}
 
 var quarter := false                   ## with the port quarter south of it (KvQuarterPlan)
 var last := "boat"                      ## tonight's last shelter, shut until the storm
+var ship := "lies"                       ## the stranded ship (K-39): "none", "comes" in this night, or "lies"
 var rock := -INF                         ## m: how far the rock of level 25 is up now (KvRock sets it)
 var data: Dictionary = {}
 var told := {}                         ## house → what the house maker says of it: blocks, marks, rooms. Empty blocks: this plan's own
 var blocks: Array[Block] = []
 var holds: Array[Dictionary] = []      ## things to climb that aren't blocks: {name, a, b, wide}: pipe or ladder from a up to b
+var climbs: Array = []                 ## ladders of the port quarter (K-38): [bottom, top where feet stand, out, "ladder"]
 var marks: Array[Dictionary] = []      ## {at, out, mark}, as KvMarks.from_json reads them
 var route: Array[Dictionary] = []      ## the way over the roofs: {name, how, from, to, a, b}: standing places and the hold between
 var rooms: Array[Dictionary] = []      ## places that must be reachable on foot: {name, at}
@@ -85,10 +87,11 @@ var _group := ""
 var _count := {}
 
 
-static func make(quarter_ := false, last_ := "boat") -> KvLanePlan:
+static func make(quarter_ := false, last_ := "boat", ship_ := "lies") -> KvLanePlan:
 	var p := KvLanePlan.new()
 	p.quarter = quarter_
 	p.last = last_
+	p.ship = ship_
 	p.data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	p._ground()
 	for h: Dictionary in p.data.plots:

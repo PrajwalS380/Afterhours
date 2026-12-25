@@ -17,12 +17,41 @@ func test_the_lane_is_what_it_was() -> void:
 	assert_false(g.quarter)
 	assert_eq(g.places, KvShelters.PLACES)
 	var from := Vector2(4, 0.8)
-	for p: Array in g.places:
-		assert_eq(g.way(from, p[5]), KvResident.path(from, p[5], KvGround.GATES))
+	assert_eq(g.way(from, Vector2(80, 0.8)), KvResident.path(from, Vector2(80, 0.8), KvGround.GATES), "along the street")
+
+
+## Computers walked straight through shelves and stood there (S-15).
+func test_ways_go_round_things() -> void:
+	for quarter: bool in [false, true]:
+		var g := KvGround.of(quarter)
+		var from := Vector2(4, 0.8)
+		var far := Vector2(20, -60) if quarter else Vector2(98, 0.8)
+		for p: Array in KvShelters.PLACES:
+			for w: PackedVector2Array in [g.way(from, p[5]), g.way(p[5], from), g.way(p[5], far)]:
+				for i in range(1, w.size()):
+					if maxf(absf(w[i].y), absf(w[i - 1].y)) < 1.3 or minf(w[i].y, w[i - 1].y) < -12.5:
+						continue
+					var a := w[i - 1] if i > 1 else Vector2(KvRooms.beside(w[0])) * KvRooms.STEP + KvRooms.FROM
+					assert_true(KvRooms.straight(a, w[i]) or i == w.size() - 1 and w[i].distance_to(a) < 1.2, "%s: %s to %s is free" % [p[0], a, w[i]])
+
+
+## rooms.json is what the lane really is. After a change of the lane: res://tests/tools/kv_rooms_bake.tscn
+func test_rooms_are_measured_anew() -> void:
+	var now: PackedByteArray = await preload("res://tests/tools/kv_rooms_bake.gd").measure(self)
+	var kept := Marshalls.base64_to_raw(str(JSON.parse_string(FileAccess.get_file_as_string(KvRooms.FILE)).free))
+	var off := 0
+	for i in kept.size():
+		for k in 8:
+			off += ((now[i] ^ kept[i]) >> k) & 1
+	assert_true(off < 60, "%d places of 52576 are others now: bake again" % off)
 
 
 func test_the_quarter_has_room_for_fifty() -> void:
-	var g := KvGround.at_level(6)
+	for level: int in [6, 7]:                                    # the ship isn't there yet, or comes in this night: no shelter (chapter 63, K-39)
+		var before := KvGround.at_level(level)
+		assert_false(before.places.any(func(p: Array) -> bool: return p[0] == "ship"), "no shelter in a ship that isn't there, level %d" % level)
+		assert_eq(before.places.size(), 28 - (1 if before.last != "boat" else 0), "shelters, level %d" % level)
+	var g := KvGround.of(true, "boat", "lies")
 	assert_true(g.quarter)
 	assert_eq(g.places.size(), 29, "shelters")
 	var ids := {}
@@ -52,7 +81,7 @@ func _in_the_way(plan: KvLanePlan, p: Vector2, near: Array) -> String:
 
 func test_nothing_stands_in_any_way() -> void:
 	var plan := _quarter()
-	var g := KvGround.at_level(6)
+	var g := KvGround.of(true, "boat", "lies")                   # with the ship: every shelter there is
 	var near := plan.blocks.filter(func(b: KvLanePlan.Block) -> bool: return b.hi.z > KvLanePlan.SOUTH_END - 5.0)
 	var goals: Array = g.places.map(func(p: Array) -> Vector2: return p[5])
 	goals.append_array(g.wakes)

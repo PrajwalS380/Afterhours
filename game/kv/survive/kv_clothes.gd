@@ -75,6 +75,7 @@ func _ready() -> void:
 		rod.height = 1.0
 		cord.mesh = rod
 		cord.position = d.at + Vector3(0, HOOK + 0.44, 0)
+		KvShelters.only_near(cord, 25.0)
 		add_child(cord)
 
 
@@ -91,6 +92,7 @@ func put(kind: String, at: Vector3, turn := 0.0, lying := false) -> Dictionary:
 	mark.position = Vector3(0.06, 0.112, 0.05) if lying else Vector3(0, -0.12, 0.08)
 	mark.scale = Vector3.ONE * (0.4 if lying else 1.0)
 	n.add_child(mark)
+	KvShelters.only_near(n, 48.0)
 	var d := {"id": "coat/%d" % hang.size(), "kind": kind, "at": at, "node": n, "free": true, "for": ""}
 	d.turn = turn
 	d.lying = lying

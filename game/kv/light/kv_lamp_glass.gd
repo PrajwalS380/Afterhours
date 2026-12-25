@@ -7,7 +7,9 @@ extends Node3D
 ## Lamp → [how near a bullet must come (m), half as long as it is along the lane, what it is]. A thumb can't aim at a bulb of 3 cm, so its shade counts.
 const TARGETS := {1: [0.16, 0.0, "wire"], 3: [0.17, 0.0, "wire"], 4: [0.15, 0.0, "flame"], 6: [0.18, 0.0, "wire"], 9: [0.30, 0.22, "tube"], 10: [0.28, 0.0, "wire"],
 	12: [0.13, 0.0, "wire"], 13: [0.11, 0.46, "tube"], 15: [0.11, 0.0, "flame"], 17: [0.13, 0.0, "wire"], 18: [0.20, 0.0, "wire"], 20: [0.18, 0.0, "wire"]}
+const QUARTER := {"sodium": [0.33, 0.0, "wire"], "harbour": [0.21, 0.0, "wire"]}      ## the street lamps of the port quarter, by their kind (K-37)
 const PIECES: Array[int] = [12, 20, 32]           ## Low, Middle, High
+const MOST := 32                         ## lamps that can break in one night: 12 in the lane, 20 in the quarter. As in kv_lamp_shards.gdshader
 const FALL := 9.8
 const SPITS := [0.35, 0.9, 1.25, 2.4]             ## s after it: the bare wire still spits
 
@@ -26,9 +28,29 @@ var _voices: Array[AudioStreamPlayer3D] = []
 var _voice := 0
 
 
+## How a lamp can be hit. Empty: not at all.
+static func target(l: Dictionary) -> Array:
+	return QUARTER[l.kind] if int(l.n) >= KvQuarterLamps.FROM else TARGETS.get(int(l.n), [])
+
+
+## Numbers of all lamps of this night that can be hit.
+static func all(plan: KvLanePlan) -> Array[int]:
+	var out: Array[int] = []
+	for l in KvLamps.table(plan):
+		if not target(l).is_empty():
+			out.append(int(l.n))
+	return out
+
+
+## The lamp with this number.
+static func lamp(plan: KvLanePlan, n: int) -> Dictionary:
+	var list := KvLamps.table(plan)
+	return list[n - 1] if n < KvQuarterLamps.FROM else list[list.size() - KvQuarterPlan.data().lamps.size() + n - KvQuarterLamps.FROM]
+
+
 ## Where the glass is.
 static func middle(plan: KvLanePlan, n: int) -> Vector3:
-	var at: Vector3 = KvLamps.table(plan)[n - 1].at
+	var at: Vector3 = lamp(plan, n).at
 	if n == 9:                                                        # a ring of tube round a sign: the light is before it
 		return Vector3(at.x, plan.plot("N5").floor + 2.5, signf(at.z) * (KvLanePlan.HALF - 0.07))
 	return at
@@ -39,8 +61,12 @@ static func middle(plan: KvLanePlan, n: int) -> Vector3:
 static func hit(plan: KvLanePlan, from: Vector3, to: Vector3, moved := {}, loose := 0.0) -> Array[int]:
 	var out: Array[int] = []
 	var far := {}
-	for n: int in TARGETS:
-		var t: Array = TARGETS[n]
+	var way := to - from
+	for l in KvLamps.table(plan):
+		var n: int = l.n
+		var t := target(l)
+		if t.is_empty() or n >= KvQuarterLamps.FROM and _beside(l.at, from, way) > 1.0:
+			continue
 		var p: Vector3 = middle(plan, n) + moved.get(n, Vector3.ZERO)
 		var c := Geometry3D.get_closest_points_between_segments(from, to, p - Vector3(t[1] + 0.001, 0, 0), p + Vector3(t[1] + 0.001, 0, 0))
 		if c[0].distance_to(c[1]) <= t[0] + (loose if KvLampLook.HANGS.has(n) else 0.0):
@@ -50,10 +76,15 @@ static func hit(plan: KvLanePlan, from: Vector3, to: Vector3, moved := {}, loose
 	return out
 
 
+## m from a point to a line, cheap.
+static func _beside(p: Vector3, from: Vector3, way: Vector3) -> float:
+	return (p - from).cross(way).length() / maxf(way.length(), 0.001)
+
+
 func _init() -> void:
 	name = "Glass"
 	_each = PIECES[clampi(Graphics.tier, 0, 2)]
-	_began.resize(KvLampLook.MOST)
+	_began.resize(MOST)
 	_began.fill(-99.0)
 	shards = MultiMeshInstance3D.new()
 	var mm := MultiMesh.new()
@@ -63,7 +94,7 @@ func _init() -> void:
 	mm.mesh = _shard()
 	mm.instance_count = _each * TARGETS.size()
 	mm.visible_instance_count = 0
-	mm.custom_aabb = AABB(Vector3(-30, -5, -30), Vector3(180, 50, 60))
+	mm.custom_aabb = AABB(Vector3(-40, -5, -30), Vector3(190, 50, 270))
 	shards.multimesh = mm
 	var m := ShaderMaterial.new()
 	m.shader = load("res://game/kv/light/kv_lamp_shards.gdshader")
@@ -72,6 +103,11 @@ func _init() -> void:
 	shards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shards.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(shards)
+
+
+## With the port quarter there are more lamps that can break.
+func room_for(many: int) -> void:
+	shards.multimesh.instance_count = _each * mini(many, MOST)
 
 
 func _ready() -> void:
@@ -92,10 +128,10 @@ func _ready() -> void:
 func burst(n: int, at: Vector3, way: Vector3, plan: KvLanePlan, live: bool, quiet: bool) -> void:
 	if not _n.has(n):
 		_n[n] = _n.size()
-	_began[n] = clock - (60.0 if quiet else 0.0)
+	_began[_n[n]] = clock - (60.0 if quiet else 0.0)
 	var r := RandomNumberGenerator.new()
 	r.seed = 77 + n
-	var t: Array = TARGETS[n]
+	var t := target(lamp(plan, n))
 	var mm := shards.multimesh
 	mm.visible_instance_count = _n.size() * _each
 	var last := 0.0
@@ -105,10 +141,10 @@ func burst(n: int, at: Vector3, way: Vector3, plan: KvLanePlan, live: bool, quie
 		var v := way * r.randf_range(0.3, 2.4) + Vector3(r.randf_range(-1.0, 1.0), r.randf_range(-0.4, 1.3), r.randf_range(-1.0, 1.0)) * 0.9
 		var end := _land(plan, from, v)
 		falls[n].append([from, end[0], end[1]])
-		var s := r.randf_range(0.012, 0.030) * (1.5 if n in [3, 10, 18] else 1.0)
+		var s := r.randf_range(0.012, 0.030) * (1.5 if n in [3, 10, 18] or n >= KvQuarterLamps.FROM else 1.0)
 		var lies := Basis(Vector3.UP, r.randf() * TAU) * Basis.from_scale(Vector3(s, s, s * r.randf_range(0.5, 1.0)))
 		mm.set_instance_transform(_n[n] * _each + i, Transform3D(lies, from))
-		mm.set_instance_color(_n[n] * _each + i, Color(end[0].x, end[0].y, end[0].z, n))
+		mm.set_instance_color(_n[n] * _each + i, Color(end[0].x, end[0].y, end[0].z, _n[n]))
 		mm.set_instance_custom_data(_n[n] * _each + i, Color(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(9.0, 26.0), end[1]))
 		last = maxf(last, end[1])
 	var m: ShaderMaterial = shards.material_override
@@ -119,7 +155,7 @@ func burst(n: int, at: Vector3, way: Vector3, plan: KvLanePlan, live: bool, quie
 	_quiet_at = maxf(_quiet_at, clock + last + 0.1)
 	set_process(true)
 	_lands.append([clock + last * 0.72, at - Vector3.UP * 0.5 * FALL * last * last * 0.5])
-	_say("bulb", at, 2.0, 1.0 if n != 10 else 0.72)
+	_say("bulb", at, 2.0, 1.0 if n != 10 and n < KvQuarterLamps.FROM else 0.72)
 	if live:
 		_blow(_sparks[n % _sparks.size()], at, (way + Vector3.UP * 0.4).normalized(), Color(1.0, 0.80, 0.48), 14)
 		for s: float in SPITS.slice(0, 2 + n % 3):
@@ -131,6 +167,8 @@ func burst(n: int, at: Vector3, way: Vector3, plan: KvLanePlan, live: bool, quie
 
 ## [its speed at the start, when it lands]: it stays between the walls and lies on the stones, not in them.
 static func _land(plan: KvLanePlan, from: Vector3, v: Vector3) -> Array:
+	if from.z > KvLanePlan.SOUTH_END:
+		return _land_quarter(plan, from, v)
 	var wide := KvLanePlan.HALF - 0.05
 	var s := 0.8
 	for k in 3:
@@ -144,6 +182,21 @@ static func _land(plan: KvLanePlan, from: Vector3, v: Vector3) -> Array:
 	if from.x < 41.0 or from.x > 52.0 or from.z > -KvLanePlan.HALF:
 		v.z = (clampf(end.z, -wide, wide) - from.z) / s
 	v.y = (plan.level(end.x, from.z + v.z * s) + 0.006 - from.y) / s + 0.5 * FALL * s
+	return [v, s]
+
+
+## In the port quarter: whatever would fly into a house falls before it.
+static func _land_quarter(plan: KvLanePlan, from: Vector3, v: Vector3) -> Array:
+	var s := 1.0
+	for k in 4:
+		var p := from + v * s
+		if not KvQuarterPlan.inside(p.x, p.z).is_empty() or KvQuarterPlan.closed(p.x, p.z):
+			v.x *= 0.3
+			v.z *= 0.3
+			p = from + v * s
+		s = (v.y + sqrt(v.y * v.y + 2.0 * FALL * maxf(from.y - plan.level(p.x, p.z) - 0.006, 0.05))) / FALL
+	var end := from + v * s
+	v.y = (plan.level(end.x, end.z) + 0.006 - from.y) / s + 0.5 * FALL * s
 	return [v, s]
 
 

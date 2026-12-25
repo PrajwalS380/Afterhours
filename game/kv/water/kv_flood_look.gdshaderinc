@@ -9,6 +9,7 @@ varying float ground;
 void vertex() {
 	ground = UV2.x;
 	VERTEX.y = level + wave_at(VERTEX.xz, level - ground).x + surge_at(VERTEX.xz, level - ground);
+	VERTEX.y -= 0.04 * smoothstep(0.02, 0.006, level - ground);       // a film of millimetres is a wet floor, not a surface: where nobody can see through the water it would paint the whole floor
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

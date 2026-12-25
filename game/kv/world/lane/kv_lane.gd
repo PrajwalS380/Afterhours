@@ -17,6 +17,7 @@ const PIECE := 24                      ## metres of ground in one mesh: the engi
 var plan: KvLanePlan
 var marks: KvMarks
 var quarter := false                   ## with the port quarter (chapter 63), from level 6 on
+var ship := ""                          ## the stranded ship: "none", "comes", "lies". "": as it is on this level (KvShipPlan)
 var last := "boat"                      ## which shelter is tonight's last: "boat", "ferry" or "ship"
 var solid := true                      ## with bodies to walk on
 var lamps := true
@@ -34,6 +35,7 @@ var roofs: KvRoofs                     ## aerials, pipes, ladders, the plank, yo
 var clocks: KvClocks                   ## Baba Kale's sixty, when dressed (K-20)
 var court: KvCourt                     ## Farid's tarpaulin and fire, when dressed (K-20)
 var telephone: KvTelephone             ## in the stair hall of N3, when dressed (K-20)
+var quarter_look: KvQuarterLook          ## houses, quay and cranes of the port quarter, when dressed (K-37)
 var passers: KvPassers                ## strangers who come and go, when dressed (K-26). Off until somebody says passers.on = true
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
 var _house_lamps: Array[OmniLight3D] = []
@@ -45,10 +47,13 @@ const STILL_BLOCKS := ["tarpaulin", "bamboo", "mat"]       ## of a house's block
 
 func _ready() -> void:
 	name = "Lane"
-	plan = KvLanePlan.make(quarter, last)
+	plan = KvLanePlan.make(quarter, last, ship if ship != "" else KvShipPlan.tonight(KvSurviveNight.level))
 	marks = KvMarks.from_json(plan.marks)
 	for p in marks.problems:
 		push_error(p)
+	if dressed and quarter and not KvQuarterLook.off:
+		quarter_look = KvQuarterLook.new()
+		quarter_look.begin(self)
 	if dressed:
 		dress = KvLaneDress.new(self)
 	var groups := {}
@@ -67,6 +72,9 @@ func _ready() -> void:
 		_picture_level(Graphics.tier)
 		Graphics.tier_changed.connect(_picture_level)
 		look_from(Vector3(0, 4, 0))
+	if quarter_look:
+		quarter_look.setup(self)
+		add_child(quarter_look)
 	if dressed:
 		roofs = KvRoofs.new()
 		roofs.setup(self)
@@ -134,6 +142,8 @@ func _show(group: String, list: Array) -> void:
 			part = part.map(func(b: KvLanePlan.Block) -> KvLanePlan.Block: return _cut_z(b, t.y, t.y + PIECE)).filter(func(b: KvLanePlan.Block) -> bool: return b != null)
 		if dressed:
 			part = _made(part)
+		if dressed and quarter:
+			part = part.filter(func(b: KvLanePlan.Block) -> bool: return not KvQuarterLook.covers(b))
 		if part.is_empty():
 			continue
 		var m := MeshInstance3D.new()
@@ -283,6 +293,8 @@ func look_from(eye: Vector3) -> void:
 		if out < least - (0.0 if id == _lit else 0.4):     # it doesn't go to and fro between two houses
 			least = out
 			near = id
+	if quarter_look and quarter_look.quay:      # built already
+		quarter_look.look_from(eye)
 	if roofs:
 		roofs.look_from(eye)
 	if clocks:
@@ -374,6 +386,8 @@ func _ramps() -> void:
 	var body := StaticBody3D.new()
 	body.name = "ramps"
 	for points in KvRamps.of(plan):
+		if plan.ship == "comes" and points[0].x > -19.0 and points[0].x < -16.0 and points[0].z > 158.0 and points[0].z < 165.0:
+			continue                                             # KvShip brings it with the ship
 		var s := CollisionShape3D.new()
 		var hull := ConvexPolygonShape3D.new()
 		hull.points = points
