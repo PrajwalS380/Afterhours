@@ -9,6 +9,7 @@ uniform float torn = 0.0;                                              // second
 uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
 uniform vec4 holes[16];                                                // K-33: x of the line, along it, m below it, own number
 uniform int hole_count = 0;
+uniform highp vec4 more_lines[8];                                      // K-41: lines over the alleys of the quarter: x, z, 1 if the alley goes along z, half as long as it is
 varying flat float line_x;
 varying float along_;
 varying vec3 light;
@@ -20,14 +21,32 @@ varying highp vec3 place;
 const float WAY = 134.0;                                               // m a flying thing goes before it begins again
 
 // Where a flying thing is after `u` metres. Also in KvStorm.tin_at().
-highp vec3 flies(int kind, float own, highp float u, out float low) {
-	float x = u - 12.0;
+highp vec3 flies(int kind, float own, highp float u, highp vec3 eye) {
+	int way_ = street_of(own);
+	vec4 more = street_more[way_];
+	highp float s = mod(u, WAY) - 12.0;
+	if (window > 0.0) {                                                  // only near the eye: there are 34 streets
+		highp float eye_s = eye_in(way_, eye);
+		s = eye_s + mod(u - eye_s, window) - window * 0.5;
+	} else {
+		u = mod(u, WAY);
+	}
 	float hop = 7.0 + 5.0 * own;
 	float h = abs(sin(PI * u / hop + own * 9.0));
-	low = h;
 	float y = kind == 2 ? 0.10 + (0.5 + 1.5 * own) * h : (kind == 0 ? 0.15 + 3.6 * fract(own * 13.7) * (0.55 + 0.45 * sin(u * 0.7 + own * 30.0)) : 0.4 + 2.2 * (0.5 + 0.5 * sin(u * 0.33 + own * 20.0)));
 	float z = kind == 2 ? 0.75 * sin(u * 0.19 + own * 17.0) : 1.35 * sin(u * (0.21 + 0.2 * own) + own * 50.0);
-	return vec3(x, street_at(x) + y, z);
+	float broad = min(more.y, 3.0);
+	highp vec2 on = in_street(way_, s, z * broad / LANE_HALF + (fract(own * 23.0) * 2.0 - 1.0) * (more.y - broad));
+	if (window > 0.0 && (s < 0.0 || s > more.x)) {
+		return vec3(0.0, -1000.0, 0.0);
+	}
+	return vec3(on.x, street_at(on.x) + y, on.y);
+}
+
+// A thing's shape is made for wind that goes to +x.
+vec3 turned(int i, vec3 p) {
+	vec2 w = street_line[i].zw;
+	return vec3(w.x * p.x - w.y * p.z, p.y, w.y * p.x + w.x * p.z);
 }
 
 void vertex() {
@@ -44,9 +63,10 @@ void vertex() {
 	dye = COLOR.rgb;
 	if (kind < 3) {
 		float quick = kind == 2 ? 8.5 + own * 2.0 : (kind == 0 ? 7.0 + own * 6.0 : 6.0 + 4.0 * own);
-		highp float u = mod(own * WAY * 7.0 + storm_clock * quick, WAY);
-		float low;
-		at = flies(kind, own, u, low);
+		highp float u = own * WAY * 7.0 + storm_clock * quick;
+		at = flies(kind, own, u, CAMERA_POSITION_WORLD);
+		u = window > 0.0 ? u : mod(u, WAY);
+		int way_ = street_of(own);
 		vec3 axis = normalize(vec3(sin(own * 40.0) * 0.5, sin(own * 71.0) * 0.4, kind == 2 ? 1.6 : cos(own * 90.0)));
 		float hop = 7.0 + 5.0 * own;
 		float a = kind == 2 ? -PI * u / hop - own * 9.0 : -u * (1.1 + 2.0 * own);
@@ -56,19 +76,24 @@ void vertex() {
 		mat3 r = turn_about(axis, a);
 		p = r * p;
 		n = r * n;
-		shown = storm * (kind == 0 ? 1.0 : 0.9) > fract(own * 5.77) * 0.8 + 0.08;
+		p = turned(way_, p);
+		n = turned(way_, n);
+		shown = at.y > -500.0 && storm * (kind == 0 ? 1.0 : 0.9) > fract(own * 5.77) * 0.8 + 0.08;
 	} else {
 		float x0 = CUSTOM0.z;
 		float along = VERTEX.x;                                          // −1.6 to 1.6 across the lane
+		bool in_quarter = x0 > 999.0;
+		highp vec4 there = in_quarter ? more_lines[int(x0 - 999.5)] : vec4(x0, 0.0, 0.0, LANE_HALF);
+		x0 = in_quarter ? (there.z > 0.5 ? there.y : there.x) : x0;       // where it hangs along its street
 		float g = gust_at(x0);
 		float blow = wind * (0.35 + 0.9 * g * smoothstep(3.0, 12.0, wind));      // m/s here and now
 		float sag = 0.16 * (1.0 - along * along / (LANE_HALF * LANE_HALF));
 		float pull = clamp(blow * blow / 160.0, 0.0, 1.0);
 		float hum = 0.035 * pull * sin(storm_clock * 17.0 + x0) * (1.0 - along * along / (LANE_HALF * LANE_HALF));
-		highp vec3 line = vec3(x0 + 0.28 * along + sag * pull * 1.6 + hum, street_at(x0) + CUSTOM0.w - sag * (1.0 - 0.5 * pull) + hum, along);
+		highp vec3 line = vec3(0.28 * along + sag * pull * 1.6 + hum, street_at(there.x) + CUSTOM0.w - sag * (1.0 - 0.5 * pull) + hum, along * there.w / LANE_HALF);      // from the middle of the line
 		at = line;
 		if (kind == 4) {
-			p = NORMAL * 0.004 * max(1.0, distance(line, CAMERA_POSITION_WORLD) * 0.16);
+			p = NORMAL * 0.004 * max(1.0, distance(vec3(there.x, line.y, there.y), CAMERA_POSITION_WORLD) * 0.16);
 		} else {
 			float tears = 4.0 + 80.0 * fract(own * 7.13);
 			float gone = torn - tears;
@@ -102,6 +127,15 @@ void vertex() {
 				shown = u < 16.0;
 			}
 		}
+	}
+	if (kind > 2) {
+		highp vec4 there = CUSTOM0.z > 999.0 ? more_lines[int(CUSTOM0.z - 999.5)] : vec4(CUSTOM0.z, 0.0, 0.0, LANE_HALF);
+		if (there.z > 0.5) {                                             // over an alley: there the wind goes north
+			at = vec3(at.z, at.y, -at.x);
+			p = vec3(p.z, p.y, -p.x);
+			n = vec3(n.z, n.y, -n.x);
+		}
+		at += vec3(there.x, 0.0, there.y);
 	}
 	if (kind < 4) {                                                      // it goes over your head, never across your eyes
 		highp vec3 off = at - CAMERA_POSITION_WORLD;

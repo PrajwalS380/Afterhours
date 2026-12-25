@@ -13,6 +13,7 @@ const FLAT := 5.4                        ## m, half as wide as the top is
 const LEDGE := 1.9                       ## m, half as wide as the ledge is
 const SHELF := 3.6                       ## the same at its foot
 const DEEP := -46.0                      ## its lowest edge
+const UNDER := -56.0                      ## where it waits: its highest tooth is 45 m over its foot
 const RIDE := 7.5                        ## m that it still rises with people on it
 # s after the great storm begins
 const DRAINS := 4.0                      ## the water runs out
@@ -29,9 +30,9 @@ const END := TAU * TURNS
 ## How far the foot of its ledge is above the quay, `s` seconds into the storm.
 static func rise(s: float) -> float:
 	if s < COMES:
-		return -40.0
+		return UNDER
 	if s < RIDES:
-		return lerpf(-40.0, 0.0, smoothstep(0.0, 1.0, clampf((s - COMES) / (FOOT - COMES), 0.0, 1.0)))
+		return lerpf(UNDER, 0.0, smoothstep(0.0, 1.0, clampf((s - COMES) / (FOOT - COMES), 0.0, 1.0)))
 	var k := clampf((s - RIDES) / (RESTS - RIDES), 0.0, 1.0)
 	return RIDE * (k + 0.018 * sin(k * TAU * 9.0))      # in jolts
 

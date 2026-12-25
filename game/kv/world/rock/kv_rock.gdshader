@@ -14,10 +14,20 @@ uniform float snow = 0.0;                  // on its top
 uniform highp float now = 0.0;
 uniform float frozen = 0.0;                // 0: just out of the sea, no frost … 1 as everything else
 uniform float cracks = 0.0;                // how far the ledge is cracked
+uniform float cave = 1.0;                  // how dark it gets in its hollows
+uniform float sparkle = 0.0;                // sea sparkle: what lives in the sea glows on the wet stone where no other light comes
 uniform float through = 0.4;               // how much of the fog it feels: so big and black a thing shows where a person doesn't
 varying highp vec3 on;                     // where on the rock
 varying vec3 out_way;
 varying highp vec3 place;
+
+float soft(highp vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453);
+	return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+}
 
 void vertex() {
 	on = VERTEX;
@@ -81,15 +91,15 @@ void fragment() {
 	c = mix(c, vec3(0.40, 0.39, 0.37) * (0.75 + 0.5 * h), rim * mix(0.45, 0.80, walked));
 	float gap = smoothstep(0.10, 0.02, h) * walked * cracks;
 	c *= 1.0 - 0.8 * gap;
-	c *= 1.0 - 0.55 * COLOR.b;
+	c *= 1.0 - 0.55 * COLOR.b * cave;
 
 	// water: wet all over, and it runs down in streaks
 	float pour = 0.0;
 	if (runs > 0.01) {
 		highp float round_ = atan(on.z, on.x) / TAU;
-		float s1 = texture(grain_tex, vec2(round_ * 41.0 + bend.x * 0.05, on.y * 0.030 + now * 0.42)).b;
-		float s2 = texture(grain_tex, vec2(round_ * 26.0, on.y * 0.055 + now * 0.60)).b;
-		pour = smoothstep(0.54, 0.72, (s1 + s2) * 0.5 + runs * 0.08 + (0.5 - h) * 0.10) * runs * (1.0 - 0.7 * up);
+		float s1 = soft(vec2(round_ * 300.0 + bend.x * 0.4, on.y * 0.30 + now * 2.6));
+		float s2 = soft(vec2(round_ * 130.0, on.y * 0.16 + now * 1.7));
+		pour = smoothstep(0.52, 0.80, (s1 + s2) * 0.5 + runs * 0.08 + (0.5 - h) * 0.10) * runs * (1.0 - 0.7 * up);
 	}
 	float film = clamp(wet * 0.75 + runs * 0.4, 0.0, 1.0) * (0.45 + 0.55 * smoothstep(0.35, 0.60, wide2 + (1.0 - h) * 0.15));
 	c *= 1.0 - 0.35 * film;
@@ -104,14 +114,24 @@ void fragment() {
 	ROUGHNESS = mix(ROUGHNESS, 0.85, white);
 	vec3 iced = ALBEDO;
 	float iced_rough = ROUGHNESS;
-	rime_on(iced, iced_rough, up * smoothstep(0.45, 0.85, n.y), 0.0, h, g.b, wide, walked * (1.0 - rim) * 0.7);
+	rime_on(iced, iced_rough, up * smoothstep(0.45, 0.85, n.y), 0.62 * (1.0 - up), h, mix(g.b, wide2, 0.8 * (1.0 - up)), wide, walked * (1.0 - rim) * 0.7);
 	// snow lies first where it's flat, and longest along the edge: that's how one sees where it ends
 	ALBEDO = mix(ALBEDO, iced, frozen * mix(0.55, 1.0, up));
 	ROUGHNESS = mix(ROUGHNESS, iced_rough, frozen);
 	ALBEDO = mix(ALBEDO, vec3(0.74, 0.79, 0.84), smoothstep(0.35, 0.60, COLOR.g + (g.b - 0.5) * 0.35) * walked * frozen * 0.75);
 	NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * m, 0.0)).xyz);
-	AO = mix(0.35, 1.0, smoothstep(0.0, 0.45, h)) * (1.0 - 0.6 * COLOR.b);
+	AO = mix(0.35, 1.0, smoothstep(0.0, 0.45, h)) * (1.0 - 0.6 * COLOR.b * cave);
 	AO_LIGHT_AFFECT = 0.4;
+	if (sparkle > 0.0) {
+		float deep = smoothstep(0.30, 0.85, COLOR.b);
+		if (deep > 0.0) {
+			float patch_ = smoothstep(0.42, 0.80, soft(fine_at * 0.55 + on.y * 0.13) * 0.65 + (1.0 - h) * 0.40);
+			float grain_ = mix(soft(fine_at * 46.0) * soft(fine_at * 19.0 + 5.0) * 2.4, 0.6, far);
+			float moves = 0.62 + 0.38 * sin(now * 0.9 + soft(fine_at * 0.3) * 9.0);
+			vec3 glow = mix(vec3(0.004, 0.030, 0.045), vec3(0.012, 0.088, 0.104), patch_) * (0.16 + patch_ * (0.28 + 1.1 * grain_ * grain_));
+			EMISSION = glow * deep * moves * sparkle * (1.0 - 0.5 * walked);
+		}
+	}
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
-	FOG.a *= mix(1.0, through, smoothstep(6.0, 24.0, distance(place, CAMERA_POSITION_WORLD)));
+	FOG.a *= mix(1.0, through, smoothstep(0.0, 9.0, distance(place, CAMERA_POSITION_WORLD)));
 }

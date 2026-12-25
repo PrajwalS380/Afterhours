@@ -65,9 +65,6 @@ func _ready() -> void:
 		b.sync_to_physics = false
 		b.collision_layer = 1 | 1 << (KvWalker.FEET_LAYER - 1)
 		add_child(b)
-	var look := MeshInstance3D.new()
-	look.name = "look"
-	body.add_child(look)                     # only the skin of the tooth hangs on it
 	tooth = KvTooth.put(body)
 	var c: CollisionShape3D
 	var s := KvRockPlan.SLAB
@@ -104,9 +101,6 @@ func dress(lane: KvLane, far: KvFar) -> KvRockLook:
 	var l := KvRockLook.new()
 	l.setup(self, lane, far)
 	l.dress_body(body, slab)
-	var skin: Material = (body.get_node("look") as MeshInstance3D).material_override
-	for m: MeshInstance3D in tooth.find_children("*", "MeshInstance3D", true, false):
-		m.material_override = skin
 	add_child(l)
 	return l
 

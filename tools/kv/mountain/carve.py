@@ -287,6 +287,19 @@ def thinner(pts, tri, goal, keep=None):
         for a, b in ((0, 1), (1, 2), (2, 0)):
             np.minimum.at(ring, tri[:, a], low[tri[:, b]]); np.minimum.at(ring, tri[:, b], low[tri[:, a]])
         go = (best <= ring[e[:, 0]]) & (best <= ring[e[:, 1]]) & (best <= limit)
+        # and only when its ends have exactly two neighbours in common: else the skin folds over itself
+        cand = np.flatnonzero(go)
+        both = np.concatenate([e, e[:, ::-1]])
+        both = both[np.lexsort((both[:, 1], both[:, 0]))]
+        code = both[:, 0].astype(np.int64) * n + both[:, 1]
+        first = np.searchsorted(both[:, 0], e[cand, 0], "left")
+        many_ = np.searchsorted(both[:, 0], e[cand, 0], "right") - first
+        whose = np.repeat(np.arange(len(cand)), many_)
+        nb = both[np.repeat(first - np.concatenate([[0], np.cumsum(many_)[:-1]]), many_) + np.arange(many_.sum()), 1]
+        ask = nb.astype(np.int64) * n + e[cand, 1][whose]
+        at_ = np.minimum(np.searchsorted(code, ask), len(code) - 1)
+        common = np.bincount(whose, code[at_] == ask, len(cand))
+        go[cand[common != 2]] = False
         a, b, p = e[go, 0], e[go, 1], at[go]
         new = pts.copy()
         new[a], new[b] = p, p
