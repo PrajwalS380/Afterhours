@@ -42,6 +42,9 @@ const SHAPES := {
 	"open": '<path d="M20 6h52c3 0 5 2 5 5v80H63V20H34v71H20Z" fill-opacity=".55"/><path d="M34 20 60 30v70L34 91Z"/><circle cx="53" cy="62" r="4" fill="#000" fill-opacity=".6"/>',
 	"talk": '<path d="M12 10h52c5 0 8 3 8 8v28c0 5-3 8-8 8H38L22 68V54H12c-5 0-8-3-8-8V18c0-5 3-8 8-8Z"/><path d="M80 34h8c5 0 8 3 8 8v26c0 5-3 8-8 8h-8v14L64 76H46c-4 0-6-2-7-5l5-7h26c6 0 10-4 10-10Z" fill-opacity=".6"/>',
 	"climb": '<path d="M8 92V52h42V22h42v16H66v30H24v24Z"/><path d="m22 42V22H10L31 2l21 20H40v20Z" fill-opacity=".8"/>',
+	"storm_": '<path d="M27 58C12 58 5 50 5 40c0-9 7-16 16-17C24 11 34 4 46 4c13 0 24 8 27 20 12 0 21 7 21 17s-8 17-20 17Z"/><path d="M52 44 34 72h14l-6 25 27-34H54l10-19Z" stroke="#000" stroke-opacity=".5" stroke-width="3"/>',
+	"feed_": '<rect x="4" y="12" width="92" height="20" rx="5"/><rect x="4" y="40" width="92" height="20" rx="5" fill-opacity=".7"/><rect x="4" y="68" width="92" height="20" rx="5" fill-opacity=".45"/><g fill="#000" fill-opacity=".6"><circle cx="16" cy="22" r="6"/><circle cx="84" cy="22" r="6"/><circle cx="16" cy="50" r="6"/><circle cx="84" cy="50" r="6"/></g>',
+	"fell_": '<path d="M4 44h50l8-8h34v12H70l-6 8H46l-6 22H26l4-22H4Z"/><circle cx="80" cy="66" r="15" fill-opacity=".6"/><path d="M40 6c5 7 7 10 7 14a7 7 0 0 1-14 0c0-4 2-7 7-14Z"/><path d="M60 6c5 7 7 10 7 14a7 7 0 0 1-14 0c0-4 2-7 7-14Z" fill-opacity=".6"/>',
 	"hand_x": ""}
 const FLAT := "shader_type spatial;\nrender_mode unshaded, cull_disabled;\nvoid fragment() {\n\tfloat l = dot(normalize(NORMAL), normalize(vec3(-0.45, 0.65, 0.62)));\n\tALBEDO = vec3(mix(0.50, 1.0, smoothstep(-0.25, 0.75, l)));\n}\n"
 

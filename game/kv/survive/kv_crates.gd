@@ -90,7 +90,7 @@ static func for_each(level: int) -> float:
 
 ## How many of the crates that would hold a knife, a bat or nothing hold a gun instead.
 static func armed(level: int) -> float:
-	return 0.0 if level < 3 else 0.28 + 0.27 * clampf((level - 3) / 12.0, 0.0, 1.0)
+	return 0.0 if level < 3 else 0.45 + 0.25 * clampf((level - 3) / 12.0, 0.0, 1.0)
 
 
 ## How big crate number `i` in the houses is. What lies in it fits: a coat or a shotgun never lies in a small one.

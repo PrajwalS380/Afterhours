@@ -13,7 +13,7 @@ const DEFAULTS := {
 	"fire_left": "always", "fire_drag": true, "ads": "tap", "fire_ads": false, "bolt_fire": "tap", "pump_fire": "tap", "auto_load": true,
 	"assist": true, "assist_much": 0.5, "sprint_drop": true,
 	# hud
-	"hud_shine": 1.0, "hud_calm": false, "fps": false, "ammo": "dots", "words": false, "map_turns": true, "map_far": 32.0, "map_heard": false,
+	"hud_shine": 1.0, "hud_calm": false, "fps": false, "ammo": "dots", "words": false, "map_turns": true, "map_far": 32.0, "map_heard": false, "fell_names": true,
 	# camera
 	"far": 1.0, "high": 0.0, "fov_tpp": 58.0, "fov_fpp": 68.0, "side": "right", "aside": 1.0, "smooth": 1.0, "shake": 1.0, "breath": true,
 	"rush": true, "free_back": true,
@@ -204,6 +204,7 @@ static func rows(tab: String) -> Array:
 			_slide("hud_shine", tr_s("HUD opacity"), 0.2, 1.0), _switch("hud_calm", tr_s("Minimal HUD")), _switch("words", tr_s("Button labels")),
 			_pick("ammo", tr_s("Ammo display"), [["dots", tr_s("Dots")], ["count", tr_s("Number")], ["both", tr_s("Both")]]),
 			_switch("fps", tr_s("FPS counter")),
+			_switch("fell_names", tr_s("Names in kill feed")),
 			_head(tr_s("Mini map")),
 			_switch("map_turns", tr_s("Rotate with view")), _slide("map_far", tr_s("Range"), 16.0, 70.0, 2.0, "m"), _switch("map_heard", tr_s("Show sounds"))]
 		"camera": return [

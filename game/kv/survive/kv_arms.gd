@@ -205,7 +205,7 @@ func _physics_process(_dt: float) -> void:
 
 ## How many long guns stand behind doors.
 static func rifles(level_: int) -> int:
-	return 1 if level_ < 3 else 2 + roundi(4.0 * clampf((level_ - 3) / 22.0, 0.0, 1.0))
+	return 1 if level_ < 3 else 3 + roundi(7.0 * clampf((level_ - 3) / 22.0, 0.0, 1.0))
 
 
 ## Which gun it is (D-1886). `room`: the size of the crate, -1 behind a door. The first nights know five, level 15 all of them.
