@@ -38,6 +38,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-43 The mountain maker | in review. **Open: the time on a phone** | `renders/K-43.webp`: two mountains from two plans, by day (to see the shape) and by night, Middle; last row Low | The floors of the ways are as even as a pavement: real steps, stones and drifts on them come with K-44 |
 | K-42 The rock again | in review. **Open: the time on a phone** | `renders/K-42.webp`: before (left) and after from the quay, then the three ways and the quay again, Middle; last row Low. Films went to the owner, one for each way and one of the ship that falls: a scripted climber, nobody else there but the ship's crew, and it can't die | The sky behind it is one flat grey, so the ship reads less from the quay than it could; and people who climb don't get wet from a wave yet |
 | K-41 The storm in the quarter | in review. **Open: the time on a phone** | `renders/K-41.webp`: quay, Rope Street, alley and box yard, before (left) and after. A film from real play went to the owner | The harbour itself stays flat and black; only its waves at the edge show how rough it is. Holes shot into washing show in the first lane only |
+| K-45 The White Bear | all moves, in review. **Open: beside a real bear's film (nothing here can fetch one), three people who don't know it, the time on a phone, somebody who listens to its voices** | `renders/K-45.webp`: stands up, runs, smells, strikes, sleeps, by a lantern on Middle; last row Low. A film went to the owner; staged in the picture tool, the bear isn't in any night yet | Its fur is dense but short: long hair that hangs and swings on the legs and the belly is only hinted at |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
 | K-35 Crates washed in by the sea | in review. **Open: the time on a phone** | `renders/K-35.webp`: the three sizes, dry in a house and wet from the sea, shut and open, and one on its way in, Low and Middle. A film of 30 s went to the owner: it begins 6 s before a crate lands, one of the others stands near enough to hear it, and the player can't die; the button, the lid, the noise and who comes for it are the game's | The others bend over a crate, but only you put a hand into it. And a crate that lands under your feet pushes you aside without a stumble |
 | K-36 Lamps that are shot out | in review. **Open: the time on a phone** | `renders/K-36.webp`: the city lamp over the court and the sign of the clinic, before, in the moment and after, and the glass on the ground; Middle, then Low. A film of 34 s went to the owner: the first shot goes to a lamp we chose, nobody else is there and the player can't die; the other shots are the real gun, and some miss. It was recorded before the glass on the ground got its glint | Lamps inside houses, the lanterns of the shelters and the lamps of the last shelter don't break. The tubes of N3 and N4 are drawn with the house, so they need a change in the house itself |
@@ -481,6 +482,7 @@ Without the lids the cracks are open from the beginning, so whoever makes a moun
 - `KvRockPlan.rise()` starts at -56 m instead of -40, all times as before.
 - **No snow or rain in caves and in the hold:** `KvRain.under(roofs, at, hold)`; `KvRockLook` does it by itself, for the group `kv_rain`. `rain.under_stone(p)` answers for a person (coats, warmth), and `falls_on()` asks it now.
 - **Your crew** is seen by the faint light between the planks and by the sea sparkle, from about 6 m. No lamp was added.
+- **Draw limits you asked for:** hanging coats 40 / 55 / 70 m (`KvClothes.SEEN_M`), lantern, drip and dust of a shelter 35 m (`KvShelters.SMALL_M`), the glow stays. Worst view at (22, 170), level 16 in the storm: Low 420 → 410 draws, Middle 422 → 424 (coats are seen 7 m further there). The big step, from 673, was already in what you merged.
 - **Seen while filming, in your files:** from about 12 m up the cleft tired hands climb only 0.25 m/s. The 17 m take a scripted climber 36 s, so this way needs about 50 s in all, not 35 to 45. If you want it shorter, the hands are the place to turn, not the wall.
 - Pictures: `tests/tools/kv_rock_film.tscn -- --shots …`; a climb: `-- --climb ledges|masts|chimney|fall --from 57 --to 120`.
 
@@ -489,6 +491,45 @@ Without the lids the cracks are open from the beginning, so whoever makes a moun
 | D-3086 (Recommended) | Sea sparkle: what lives in the sea glows faintly blue-green on the wet stone deep in the cracks | There's no other light in there, and one has to see who climbs above. It costs no lamp, and it's real |
 | D-3087 (Recommended) | Water never runs over a wall one climbs | It hid the climber |
 | D-3088 (Recommended) | While the rock rises and people climb it, the sky behind it never goes quite dark | One always sees its shape |
+## K-45: how to use the White Bear
+```gdscript
+var b := KvBear.new()
+add_child(b)
+b.ground = func(x, z): return height      # without it: 0
+b.at(pos, yaw, speed)                     # as often as you know something new; it walks or gallops there by itself
+b.act("stand")                            # see the table
+b.time_to_hit()                           # s until its paw strikes, INF: none is on its way
+b.look_at_ = somebody's head              # Vector3.INF: ahead. For "smell": the face it smells
+b.weather(soaked, snowed)                 # 0 to 1: wet legs and belly, snow on its back
+```
+(`b.put(pos, yaw)` and `b.go(dt, pos, yaw)` are for who wants to say every moment himself.)
+
+| `act` | Lasts | What happens |
+|---|---|---|
+| `stand` | 3.5 s: up in 0.8, 2 s up there, down in 0.6 | 2.6 m tall, sways, nose in the wind, mouth open. When it comes down, `steps` says so twice |
+| `strike_right`, `strike_left` | 1.15 s, hits after 0.45 (`KvBear.HIT_S`) | Winds up, one paw comes across, all its weight goes with it. `hits(paw)` in that moment, 1.5 m before it |
+| `smell` | 4 s | Nose a hand's width from `look_at_`; put the bear so that this is 0.5 to 1 m before its chest, about 1.6 m from its middle |
+| `sleep` / `wake` | until something else / 1.8 s | Lies on its belly, chin on its paws, eyes shut, breathes every 6 s |
+| `growl` | 1.6 s | Mouth open, ears back |
+| `hit_right`, `hit_left` | 0.7 s | A blow from that side. Also while it runs |
+| `flee` | until something else | Ears flat, head low. Where to is yours |
+
+- **Running needs no word:** from 2.4 m/s on it changes into the gallop, at 4.4 it's all gallop, good to 9 m/s. `b.busy()` says when your rules shouldn't move it.
+- **Sounds:** `KvBearVoice.sound("breath" | "sniff" | "growl" | "roar" | "huff" | "step" | "run" | "claws")`. When they sound is yours: `steps(at, front)`, `breathes(out)`, `hits(paw)`, `ended(what)`. Make them before the night, not in it. I can't hear them: their shape was measured only, so somebody has to listen.
+- It only looks. No collision, no chance that matters, nothing to send but place, direction and act. The server needn't make it; `HIT_S` is all it has to know.
+- Front is -z. 1.36 m high at the shoulder, 2.8 m long. One draw, one for its shadow, one for its breath; from 25 m on one draw in all.
+- `KvFur` and `kv_fur.gdshader` are for the wolves and the leopard too, `KvFur.breath()` as well.
+- Grown by `tools/kv/animals/bear.py`, packed by `tests/tools/kv_animal_pack.gd`. Film: `tests/tools/kv_bear_film.tscn -- --night 1 --story 1`; single moments: `--moves "stand:1.5;strike_right:0.45" --out <dir>`.
+
+**Your four corrections:** no groove any more (loose skin and fat behind the shoulder; the skin goes only part of the way with the blade); elbow, forearm and wrist, with long hair behind the leg; wet clumps low down, yellower neck and flanks, snow in patches on its back; breath in the cold, and the eye shines only by lamps and fires, never by the sky. **And D-1862's idea:** a leg that stands is almost straight, and its shoulders roll more.
+
+| ID | What | Why |
+|---|---|---|
+| D-3083 (Recommended) | Animals aren't played back from recordings. Paws stand on the real ground and the body follows from them | No recordings are allowed, and on a mountain no two steps are alike |
+| D-3084 (Recommended) | Fur is thin coats in one mesh with its own light rule | One draw. The engine's shine turned everything dark beside cut-away hairs |
+| D-3085 (Recommended) | Its shadow is thrown by the simple body | Coats of hair would shade themselves and cost the same again |
+| D-3089 (Recommended) | Its mouth is dark blue-grey inside, with ivory teeth | Real white bears have that, and nothing looks like blood |
+
 ## K-41: how to use the storm in the quarter
 Nothing to switch on: `storm.setup(lane, rain, wet, far, flood)` as before. When the plan has a quarter, the storm knows all its streets.
 

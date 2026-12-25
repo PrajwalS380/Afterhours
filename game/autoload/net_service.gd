@@ -353,8 +353,8 @@ func _s_pong(sent_ms: int) -> void:
 
 ## Fast, unreliable, ordered: commands and snapshots (late packets are useless, so never resend them).
 func send_packet(peer_id: int, data: PackedByteArray) -> void:
-	if not multiplayer.has_multiplayer_peer():
-		return
+	if not multiplayer.has_multiplayer_peer() or multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return                             # the line is gone: whoever plays hears of it from the lost connection, not from here
 	if sim_latency_ms > 0.0 or sim_loss > 0.0:
 		if _sim_rng.randf() < sim_loss:
 			return   # dropped on purpose
