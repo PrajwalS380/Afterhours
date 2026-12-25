@@ -35,6 +35,8 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-38 Box yard, ferry hall, fish hall | in review. **Open: the time on a phone** | `renders/K-38.webp`: yard, fish hall, ferry hall, warehouses, before (left) and after, Middle and Low. A film of 37 seconds went to the owner: a scripted player, nobody else there, the player can't die, two jumps from place to place. The net shed isn't in it | The closed net sheds are plain from nearby, and the ferry hall's glass is flat when you stand right before it |
 | K-39 The ship | in review. **Open: the time on a phone** | `renders/K-39.webp`: the bow out of the fog and the hit (level 7), then torn side, deck and hold (level 18), before (left) and after on Middle, last row on Low. A film of about 80 seconds went to the owner: the arrival from three places (level 7), then over the ladder, the deck and down into the hold (level 18). A scripted player, nobody else there, the player can't die, four runs put together |
 | K-40 The rock that rises | in review. **Open: the time on a phone** | `renders/K-40.webp`: from the quay and from the ledge, before (left) and after on Middle; last row: the top on Middle, the ledge on Low. A film of 130 seconds went to the owner: from the quay at 0 s to the top. A scripted player, nobody else there, the player can't die | The boats and the mud are pale shapes in the fog. In one corner by the slab the stone is stretched when you stand a metre from it |
+| K-42 The rock again | plain bodies ready for S-17, not dressed, not switched on | none yet | It is bare stone without wreck planks, pins or waves |
+| K-45 The White Bear: body and walk | first hand-in, to look at before the other movements. **Open: beside a real bear's film (nothing here can fetch one), three people who don't know it, the time on a phone** | `renders/K-45.webp`: daylight study, then snow and lantern on Middle, then on Low. A film of 30 s went to the owner; both scenes are staged in the picture tool, the bear isn't in any night yet | The skin over its shoulder folds a little sharply when the front leg reaches far, and it has no breath and leaves no prints yet |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
 | K-35 Crates washed in by the sea | in review. **Open: the time on a phone** | `renders/K-35.webp`: the three sizes, dry in a house and wet from the sea, shut and open, and one on its way in, Low and Middle. A film of 30 s went to the owner: it begins 6 s before a crate lands, one of the others stands near enough to hear it, and the player can't die; the button, the lid, the noise and who comes for it are the game's | The others bend over a crate, but only you put a hand into it. And a crate that lands under your feet pushes you aside without a stumble |
 | K-36 Lamps that are shot out | in review. **Open: the time on a phone** | `renders/K-36.webp`: the city lamp over the court and the sign of the clinic, before, in the moment and after, and the glass on the ground; Middle, then Low. A film of 34 s went to the owner: the first shot goes to a lamp we chose, nobody else is there and the player can't die; the other shots are the real gun, and some miss. It was recorded before the glass on the ground got its glint | Lamps inside houses, the lanterns of the shelters and the lamps of the last shelter don't break. The tubes of N3 and N4 are drawn with the house, so they need a change in the house itself |
@@ -408,6 +410,28 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-45: how to use the White Bear (body and walk)
+```gdscript
+var b := KvBear.new()
+add_child(b)
+b.ground = func(x, z): return height      # without it: 0
+b.put(at, yaw)                            # stands there on four paws
+b.go(dt, at, yaw)                         # every moment: where your rules say it is. The legs look after themselves
+b.look_at_ = somebody's head              # Vector3.INF: ahead
+b.steps.connect(func(at, front): …)       # a paw comes down: sound, print, shaking
+```
+- It only looks. No collision, nothing random that matters, nothing to send: place and direction are enough. The server needn't make it.
+- Front is -z. 1.36 m high at the shoulder, 2.8 m long. Good from standing to about 1.8 m/s; run, standing up, strike, smell, sleep and flight come after you have looked at this.
+- One draw and one for its shadow. Faces beside you / from 9 m / from 25 m: Low 33,900 / 22,776 / 7,336, Middle 61,710 / 39,462 / 11,004, High 95,082 / 61,710 / 12,838. Two files, 0.2 MB.
+- `KvFur` and `kv_fur.gdshader` are for the wolves and the leopard too: `wet` 0 to 1, `wind` in metres.
+- Grown by `tools/kv/animals/bear.py` (bones, muscles, fur), packed by `tests/tools/kv_animal_pack.gd`. Film and pictures: `tests/tools/kv_bear_film.tscn` (`--night 1`, `--tier 0`).
+
+| ID | What | Why |
+|---|---|---|
+| D-3083 (Recommended) | Animals aren't played back from recordings. Paws stand on the real ground and the body follows from them | No recordings are allowed, and on a mountain no two steps are alike |
+| D-3084 (Recommended) | Fur is thin coats in one mesh with its own light rule | One draw. The engine's shine turned everything dark beside cut-away hairs |
+| D-3085 (Recommended) | Its shadow is thrown by the simple body | Coats of hair would shade themselves and cost the same again |
 
 ## K-40: how to use the rock
 `KvRockShape.mesh()` is body and look in one, so nobody stands on air. `KvRockLook` draws everything else and only reads `KvRock`'s clock: nothing is sent, and the server makes none of it.

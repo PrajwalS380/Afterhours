@@ -10,7 +10,11 @@ const BONES := "res://game/kv/world/animals/bear_bones.json"
 const LEGS := ["R", "L"]
 ## When in its round each paw comes down: hind, then the front one on the same side soon after, as heavy bears walk
 const PHASE := {"heelR": 0.0, "wristR": 0.79, "heelL": 0.5, "wristL": 0.29}
-const HOME := {"heelR": Vector3(0.155, 0, 0.53), "heelL": Vector3(-0.155, 0, 0.53), "wristR": Vector3(0.150, 0, -0.735), "wristL": Vector3(-0.150, 0, -0.735)}
+const HOME := {"heelR": Vector3(0.165, 0, 0.44), "heelL": Vector3(-0.165, 0, 0.44), "wristR": Vector3(0.150, 0, -0.700), "wristL": Vector3(-0.150, 0, -0.700)}
+
+## Coats of hair on Low, Middle and High
+const COATS := [[5, 10, 16], [3, 6, 10], [3, 5, 6]]
+const FAR := [9.0, 25.0]
 
 static var _bones: Array
 static var _rest := {}
@@ -26,6 +30,7 @@ var stepped := 0                         ## how many paws have come down so far
 
 signal steps(at: Vector3, front: bool)
 
+var _far := -1
 var _id := {}
 var _feet := {}                          ## name → {at: where the paw's ball stands or is (world), from, to, yaw, down: 0 … 1, up}
 var _turn := {}                          ## name → rotation of this bone, in the bear's own space
@@ -37,7 +42,8 @@ var _tilt := Vector2.ZERO                ## of the ground below it: forward, asi
 var _high := INF
 var _t := 0.0
 var _gaze := Vector2.ZERO
-var _hip_y := 0.0
+var _short := 0.0                         ## m that a leg is too short for where its paw stands: it steps sooner, and sinks
+var _sink := 0.0
 
 
 static func rest() -> Dictionary:
@@ -61,8 +67,8 @@ func _init() -> void:
 		skeleton.set_bone_pose_position(i, local)
 		s.add_bind(i, Transform3D(Basis.IDENTITY, -_rest[b.name]))
 	add_child(skeleton)
-	skin.mesh = KvFur.coat("res://game/kv/world/animals/bear_near.res", [5, 10, 16][clampi(Graphics.tier, 0, 2)])
 	skin.material_override = KvFur.material()
+	_dress(0)
 	skin.skin = s
 	skeleton.add_child(skin)
 	skin.skeleton = NodePath("..")
@@ -78,6 +84,29 @@ func _init() -> void:
 	shade.skeleton = NodePath("..")
 	shade.custom_aabb = AABB(Vector3(-1.2, -0.4, -2.2), Vector3(2.4, 3.4, 3.8))
 	skin.custom_aabb = AABB(Vector3(-1.2, -0.4, -2.2), Vector3(2.4, 3.4, 3.8))
+
+
+## The nearer, the more coats of hair: 0 beside you, 1 from 9 m, 2 from 25 m.
+func _dress(far: int) -> void:
+	if far == _far:
+		return
+	_far = far
+	var t := clampi(Graphics.tier, 0, 2)
+	skin.mesh = KvFur.coat("res://game/kv/world/animals/bear_%s.res" % ("far" if far == 2 else "near"), COATS[far][t])
+	(skin.material_override as ShaderMaterial).set_shader_parameter("locks", clampf((COATS[far][t] - 2) * 0.035, 0.0, 0.30))
+
+
+func _how_far() -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return
+	var d := cam.global_position.distance_to(global_position) * cam.fov / 70.0
+	for i in 2:                                       # half a metre of give, so that it never flickers between two
+		var line: float = FAR[i] + (-0.5 if _far > i else 0.5)
+		if d < line:
+			_dress(i)
+			return
+	_dress(2)
 
 
 func put(at: Vector3, yaw: float) -> void:
@@ -101,6 +130,11 @@ static func stride(v: float) -> float:
 	return lerpf(1.05, 1.95, smoothstep(0.2, 1.8, v))
 
 
+## On a slope it takes shorter ones.
+func _stride() -> float:
+	return stride(speed) * (1.0 - clampf(absf(_tilt.x) * 1.1 + absf(_tilt.y) * 0.4, 0.0, 0.45))
+
+
 static func stands(v: float) -> float:
 	return lerpf(0.76, 0.62, smoothstep(0.3, 1.8, v))
 
@@ -122,11 +156,12 @@ func go(dt: float, at: Vector3, yaw: float) -> void:
 			all_down = false
 	# it stops with all four on the ground, never with one in the air
 	if busy > 0.06 or not all_down or _astray():
-		round_ = fposmod(round_ + dt * maxf(busy, 0.45) / stride(speed), 1.0)
+		round_ = fposmod(round_ + dt * maxf(busy, 0.45) / _stride() * (1.0 + clampf(_short * 9.0, 0.0, 1.4)), 1.0)
 	for n: String in _feet:
 		_step(n, share, dt)
 	_stand(dt)
 	_pose()
+	_how_far()
 
 
 ## Has a paw been left behind, so that it has to be put right even when the bear stands?
@@ -141,7 +176,7 @@ func _astray() -> bool:
 func _step(n: String, share: float, _dt: float) -> void:
 	var f: Dictionary = _feet[n]
 	var p := fposmod(round_ - PHASE[n], 1.0)                 # 0: it comes down here
-	var lasts := stride(speed) / maxf(speed, 0.45)           # s for one round
+	var lasts := _stride() / maxf(speed, 0.45)           # s for one round
 	if p < share:
 		if f.swing >= 0.0:                                   # down
 			f.at = f.to
@@ -185,7 +220,9 @@ func _stand(dt: float) -> void:
 		_high = (a + b) * 0.5
 	_high = lerpf(_high, (a + b) * 0.5, k)
 	_tilt = _tilt.lerp(Vector2(atan2(a - b, HOME.heelR.z - HOME.wristR.z), atan2(r, 0.6)), k)
-	global_position.y = _high
+	_sink = lerpf(_sink, clampf(_short * 0.9, 0.0, 0.10), 1.0 - exp(-dt * 9.0))
+	global_position.y = _high - _sink
+	_short = 0.0
 
 
 # ---------------------------------------------------------------- the pose, in the bear's own space
@@ -236,7 +273,7 @@ func _pose() -> void:
 	_place("chest", at.chest, _turn.chest, 1.0 + 0.010 * breath)
 	_swing_belly(at.loin, breath)
 	_neck(at, v, share)
-	_place("tail", at.hips + _turn.hips * (r.tail - r.hips), _turn.hips * Basis(Vector3.UP, 0.12 * v * _wave(0.2)))
+	_place("tail", at.hips + _turn.hips * (r.tail - r.hips), _turn.hips * Basis(Vector3.RIGHT, 0.75) * Basis(Vector3.UP, 0.12 * v * _wave(0.2)))
 	for s: String in LEGS:
 		_front(s, at.chest, v)
 		_hind(s, at.hips, v)
@@ -303,6 +340,9 @@ func _front(s: String, chest: Vector3, v: float) -> void:
 	top += Vector3(0, 0.030 * loaded * v, -reach * 0.10)
 	_turn["blade" + s] = _turn.chest * Basis(Vector3.RIGHT, reach)
 	var shoulder: Vector3 = top + _turn["blade" + s] * (r["arm" + s] - r["blade" + s])
+	var give := _pull(shoulder, wrist, (r["fore" + s] - r["arm" + s]).length() + (r["wrist" + s] - r["fore" + s]).length(), 0.13)
+	shoulder += give
+	top += give
 	var elbow := _joint(shoulder, wrist, (r["fore" + s] - r["arm" + s]).length(), (r["wrist" + s] - r["fore" + s]).length(), Vector3(0.10 if s == "R" else -0.10, -0.1, 1.0))
 	_place("blade" + s, top, _turn["blade" + s])
 	_place("arm" + s, shoulder, _aim(r["fore" + s] - r["arm" + s], elbow - shoulder))
@@ -325,14 +365,31 @@ func _hind(s: String, hips: Vector3, v: float) -> void:
 		bend = lerpf(-0.75 * v, -0.55 * v, k / 0.4) if k < 0.4 else lerpf(-0.55 * v, 0.14 * v, smoothstep(0.4, 0.95, k))
 	if f.swing < 0.0 and f.down < 0.12:
 		bend = 0.14 * v * (1.0 - f.down / 0.12)
-	turn = turn * Basis(Vector3.RIGHT, bend)
-	var heel: Vector3 = ball + turn * (r["heel" + s] - r["toes" + s])
 	var hip: Vector3 = hips + _turn.hips * (r["thigh" + s] - r.hips)
+	var long: float = (r["shin" + s] - r["thigh" + s]).length() + (r["heel" + s] - r["shin" + s]).length()
+	var foot: Vector3 = r["heel" + s] - r["toes" + s]
+	var flat := turn
+	turn = flat * Basis(Vector3.RIGHT, bend)
+	var heel: Vector3 = ball + turn * foot
+	for i in 6:
+		if hip.distance_to(heel) < long * 0.985 or bend < -1.2:
+			break
+		bend -= 0.12
+		turn = flat * Basis(Vector3.RIGHT, bend)
+		heel = ball + turn * foot
+	hip += _pull(hip, heel, long, 0.07)
 	var knee := _joint(hip, heel, (r["shin" + s] - r["thigh" + s]).length(), (r["heel" + s] - r["shin" + s]).length(), Vector3(0.28 if s == "R" else -0.28, 0.1, -1.0))
 	_place("thigh" + s, hip, _aim(r["shin" + s] - r["thigh" + s], knee - hip))
 	_place("shin" + s, knee, _aim(r["heel" + s] - r["shin" + s], heel - knee))
 	_place("heel" + s, heel, turn)
 	_place("toes" + s, heel + turn * (r["toes" + s] - r["heel" + s]), turn * Basis(Vector3.RIGHT, maxf(-bend, 0.0) * (0.9 if f.swing < 0.0 else 0.3)))
+
+
+## A shoulder and a hip give way a little towards a paw that is far off. What is still missing goes to `_short`.
+func _pull(a: Vector3, b: Vector3, long: float, most: float) -> Vector3:
+	var over := a.distance_to(b) - long * 0.985
+	_short = maxf(_short, over - most * 0.5)
+	return (b - a).normalized() * clampf(over, 0.0, most)
 
 
 ## Where the joint between two bones is, when it bends towards `pole`. Too far away: the leg is straight, and a little longer.
