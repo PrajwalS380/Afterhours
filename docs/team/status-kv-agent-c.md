@@ -411,27 +411,44 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
 
-## K-45: how to use the White Bear (body and walk)
+## K-45: how to use the White Bear
 ```gdscript
 var b := KvBear.new()
 add_child(b)
 b.ground = func(x, z): return height      # without it: 0
-b.put(at, yaw)                            # stands there on four paws
-b.go(dt, at, yaw)                         # every moment: where your rules say it is. The legs look after themselves
-b.look_at_ = somebody's head              # Vector3.INF: ahead
-b.steps.connect(func(at, front): …)       # a paw comes down: sound, print, shaking
+b.at(pos, yaw, speed)                     # as often as you know something new; it walks or gallops there by itself
+b.act("stand")                            # see the table
+b.time_to_hit()                           # s until its paw strikes, INF: none is on its way
+b.look_at_ = somebody's head              # Vector3.INF: ahead. For "smell": the face it smells
+b.weather(soaked, snowed)                 # 0 to 1: wet legs and belly, snow on its back
 ```
-- It only looks. No collision, nothing random that matters, nothing to send: place and direction are enough. The server needn't make it.
-- Front is -z. 1.36 m high at the shoulder, 2.8 m long. Good from standing to about 1.8 m/s; run, standing up, strike, smell, sleep and flight come after you have looked at this.
-- One draw and one for its shadow. Faces beside you / from 9 m / from 25 m: Low 33,900 / 22,776 / 7,336, Middle 61,710 / 39,462 / 11,004, High 95,082 / 61,710 / 12,838. Two files, 0.2 MB.
-- `KvFur` and `kv_fur.gdshader` are for the wolves and the leopard too: `wet` 0 to 1, `wind` in metres.
-- Grown by `tools/kv/animals/bear.py` (bones, muscles, fur), packed by `tests/tools/kv_animal_pack.gd`. Film and pictures: `tests/tools/kv_bear_film.tscn` (`--night 1`, `--tier 0`).
+(`b.put(pos, yaw)` and `b.go(dt, pos, yaw)` are for who wants to say every moment himself.)
+
+| `act` | Lasts | What happens |
+|---|---|---|
+| `stand` | 3.5 s: up in 0.8, 2 s up there, down in 0.6 | 2.6 m tall, sways, nose in the wind, mouth open. When it comes down, `steps` says so twice |
+| `strike_right`, `strike_left` | 1.15 s, hits after 0.45 (`KvBear.HIT_S`) | Winds up, one paw comes across, all its weight goes with it. `hits(paw)` in that moment, 1.5 m before it |
+| `smell` | 4 s | Nose a hand's width from `look_at_`; put the bear so that this is 0.5 to 1 m before its chest, about 1.6 m from its middle |
+| `sleep` / `wake` | until something else / 1.8 s | Lies on its belly, chin on its paws, eyes shut, breathes every 6 s |
+| `growl` | 1.6 s | Mouth open, ears back |
+| `hit_right`, `hit_left` | 0.7 s | A blow from that side. Also while it runs |
+| `flee` | until something else | Ears flat, head low. Where to is yours |
+
+- **Running needs no word:** from 2.4 m/s on it changes into the gallop, at 4.4 it's all gallop, good to 9 m/s. `b.busy()` says when your rules shouldn't move it.
+- **Sounds:** `KvBearVoice.sound("breath" | "sniff" | "growl" | "roar" | "huff" | "step" | "run" | "claws")`. When they sound is yours: `steps(at, front)`, `breathes(out)`, `hits(paw)`, `ended(what)`. Make them before the night, not in it. I can't hear them: their shape was measured only, so somebody has to listen.
+- It only looks. No collision, no chance that matters, nothing to send but place, direction and act. The server needn't make it; `HIT_S` is all it has to know.
+- Front is -z. 1.36 m high at the shoulder, 2.8 m long. One draw, one for its shadow, one for its breath; from 25 m on one draw in all.
+- `KvFur` and `kv_fur.gdshader` are for the wolves and the leopard too, `KvFur.breath()` as well.
+- Grown by `tools/kv/animals/bear.py`, packed by `tests/tools/kv_animal_pack.gd`. Film: `tests/tools/kv_bear_film.tscn -- --night 1 --story 1`; single moments: `--moves "stand:1.5;strike_right:0.45" --out <dir>`.
+
+**Your four corrections:** no groove any more (loose skin and fat behind the shoulder; the skin goes only part of the way with the blade); elbow, forearm and wrist, with long hair behind the leg; wet clumps low down, yellower neck and flanks, snow in patches on its back; breath in the cold, and the eye shines only by lamps and fires, never by the sky. **And D-1862's idea:** a leg that stands is almost straight, and its shoulders roll more.
 
 | ID | What | Why |
 |---|---|---|
 | D-3083 (Recommended) | Animals aren't played back from recordings. Paws stand on the real ground and the body follows from them | No recordings are allowed, and on a mountain no two steps are alike |
 | D-3084 (Recommended) | Fur is thin coats in one mesh with its own light rule | One draw. The engine's shine turned everything dark beside cut-away hairs |
 | D-3085 (Recommended) | Its shadow is thrown by the simple body | Coats of hair would shade themselves and cost the same again |
+| D-3089 (Recommended) | Its mouth is dark blue-grey inside, with ivory teeth | Real white bears have that, and nothing looks like blood |
 
 ## K-40: how to use the rock
 `KvRockShape.mesh()` is body and look in one, so nobody stands on air. `KvRockLook` draws everything else and only reads `KvRock`'s clock: nothing is sent, and the server makes none of it.
