@@ -1559,7 +1559,8 @@ func _try_ladder() -> bool:
 		var bottom: Vector3 = d[0]
 		var top: Vector3 = d[1]
 		var out: Vector3 = d[2]
-		var rel := Vector3(feet.x - bottom.x, 0.0, feet.z - bottom.z)
+		var on := KvWays.beside(d, feet.y)      # a mast leans
+		var rel := Vector3(feet.x - on.x, 0.0, feet.z - on.z)
 		var ahead := rel.dot(out)
 		if ahead < 0.0 or ahead > Tuning.RADIUS + Tuning.LADDER_REACH or absf(rel.dot(out.cross(Vector3.UP))) > Ladder.WIDTH:
 			continue
@@ -1572,7 +1573,7 @@ func _try_ladder() -> bool:
 		is_ads = false
 		ads_amount = 0.0
 		velocity = Vector3.ZERO
-		var snap := bottom + out * (radius() + Tuning.LADDER_GAP)
+		var snap := KvWays.beside(d, maxf(feet.y, bottom.y)) + out * (radius() + Tuning.LADDER_GAP)
 		global_position = Vector3(snap.x, maxf(feet.y, bottom.y), snap.z)
 		return true
 	return false
@@ -1607,9 +1608,10 @@ func _ladder_tick(cmd: InputCommand, pressed: int, dt: float, downed_now: bool) 
 	var p := before
 	p.y += up * (KvWays.CLIMB[_ladder[3]] if _ladder.size() > 3 else Tuning.CLIMB_SPEED) * dt
 	if p.y >= top.y - 0.05:
-		# Step off onto the ledge with the climb-over path.
+		# Step off onto the ledge with the climb-over path. A leaning one says itself where that is.
+		var _ladder_end: Vector3 = _ladder[4] if _ladder.size() > 4 else Vector3.INF
 		_ladder = []
-		var onto := top - out * (radius() + 0.35)
+		var onto: Vector3 = _ladder_end if _ladder_end.is_finite() else top - out * (radius() + 0.35)
 		_mantle_path = PackedVector3Array([before, Vector3(before.x, top.y + 0.08, before.z), onto + Vector3(0, 0.02, 0)])
 		_mantle_done = 0.0
 		_mantle_exit = Vector3.ZERO
@@ -1622,6 +1624,9 @@ func _ladder_tick(cmd: InputCommand, pressed: int, dt: float, downed_now: bool) 
 	if p.y <= bottom.y and cmd.move.y < 0.0:
 		p.y = bottom.y
 		_ladder = []                       # feet on the ground: off the ladder
+	if top.x != bottom.x or top.z != bottom.z:
+		var lean := KvWays.beside([bottom, top], p.y) - KvWays.beside([bottom, top], before.y)
+		p += Vector3(lean.x, 0, lean.z)
 	global_position = p
 	velocity = Vector3.ZERO
 	if not replaying:
@@ -1775,6 +1780,21 @@ func _take_way(w: Dictionary, near := INF) -> bool:
 	velocity = Vector3.ZERO
 	way_now = w.what
 	return true
+
+
+## The ground moves with everybody on it, also with whoever climbs, hangs or flies.
+func carried(by: Vector3) -> void:
+	if by == Vector3.ZERO:
+		return
+	global_position += by
+	for i in _mantle_path.size():
+		_mantle_path[i] += by
+	for l: Array in [_ladder, _then_ladder]:
+		if not l.is_empty() and not (ways and ways.moves(l)):
+			l[0] += by
+			l[1] += by
+			if l.size() > 4:
+				l[4] += by
 
 
 ## Lets go of everything (before the body is put somewhere else).

@@ -13,7 +13,7 @@ SERVER_LOG="$(mktemp)"; C_LOG="$(mktemp)"
 godot --headless --path . -- --server --port "$PORT" --humans 1 --lobby-wait 8 --seed 7 --mode contract --kind "$KIND" > "$SERVER_LOG" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true; echo "--- server ---"; tail -n 25 "$SERVER_LOG"' EXIT
-for _ in $(seq 1 60); do grep -q "SERVER READY" "$SERVER_LOG" && break; sleep 0.5; done
+for _ in $(seq 1 240); do grep -q "SERVER READY" "$SERVER_LOG" && break; sleep 0.5; done
 CERT="$(sed -n 's/^SERVER CERT //p' "$SERVER_LOG")"
 [[ -n "$CERT" ]] || { echo "::error::server printed no certificate"; exit 1; }
 

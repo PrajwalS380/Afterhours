@@ -94,7 +94,7 @@ func _think(c: InputCommand, dt: float) -> void:
 		var to_y: float = trail[mini(next, trail.size() - 1)].p.y
 		var out: Vector3 = body._ladder[2]
 		c.yaw = atan2(out.x, out.z)
-		c.move = Vector2(0, 1.0 if to_y > me.y + 0.1 else -1.0)
+		c.move = Vector2(0, 1.0 if to_y > me.y - 0.3 else -1.0)
 		_best = INF
 		_stuck = 0.0
 		return
@@ -144,6 +144,8 @@ func _think(c: InputCommand, dt: float) -> void:
 			c.move = Vector2(0.3 * sin(_stuck * 7.0), 0.5)
 		return
 	var way := gap.normalized()
+	if t.get("slow", false):                 # hands are full above: they wait their turn, right before it
+		_back_at = _stuck
 	if _stuck > _back_at + 0.4:              # something stands there: around it, or over it
 		way = way.rotated(Vector3.UP, _side * minf(_stuck - _back_at, 1.2))
 		if _stuck > _back_at + 1.0 and _tick - _jumped > 20:
@@ -151,7 +153,7 @@ func _think(c: InputCommand, dt: float) -> void:
 			c.buttons |= InputCommand.Flag.JUMP
 	c.yaw = atan2(-way.x, -way.z)
 	c.move = Vector2(0, 1.0 if far > 0.9 or t.do == "" else 0.5)
-	if far > 0.9 and _ahead() > 5.0:
+	if far > 0.9 and _ahead() > 5.0 and not t.get("slow", false):
 		c.buttons |= InputCommand.Flag.SPRINT
 
 

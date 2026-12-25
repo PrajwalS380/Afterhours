@@ -7,6 +7,7 @@ const KINDS := ["careful", "greedy", "helper", "hunter", "chaos", "careful", "gr
 const BODIES := ["p_tara", "p_ishan", "sohan", "p_dev", "meera", "gopi", "p_zoya", "farid", "rukmini", "javed", "sen"]
 const SEES := 24.0
 const SKILL := {"careful": [0.10, 0.45, 0.8], "greedy": [0.15, 0.30, 1.0], "helper": [0.15, 0.40, 0.9], "hunter": [0.35, 0.60, 1.3], "chaos": [0.20, 0.25, 1.4]}      ## slips, guards (together), how busy the fists are
+const SLOW := ["foot", "climb", "mast", "crawl"]
 const PEACE_S := 50.0                    ## s at the beginning in which nobody has the strength to rob
 const YOURS_S := 45.0                    ## s the coat nearest to you is left alone
 const GUNS_FROM := 3                      ## in the first two nights only you use one
@@ -78,6 +79,7 @@ func _physics_process(dt: float) -> void:
 	var p := person()
 	if p == null:
 		return
+	_on_the_rock()
 	hurry = p.state in ["up", "in"] and _hold <= 0.0 and hands <= 0.0 and not night.still()
 	super(dt)
 	if night.still():
@@ -375,6 +377,9 @@ func _route(to: Vector2) -> void:
 		_best = INF
 		_stuck = 0.0
 		return
+	if night.rock != null and night.rock.ready_() and (night.rock.on_board(at()) or to.distance_to(Vector2(KvRockPlan.AT.x, -KvRockPlan.AT.y)) < KvRockPlan.FLAT):
+		_up_the_rock(from, to)
+		return
 	var up := at().y - KvShelters.world(from, night.lane.plan).y > 1.2      # KvRooms knows the ground floor only
 	if (up or KvRooms.beside(from).x < 0) and absf(from.y) > 3.4 and from.y > -13.0 and _crumbs.size() > 1 and not (absf(to.x - from.x) < 5.0 and signf(to.y) == signf(from.y) and absf(to.y) > 1.6 and absf(from.y) < 5.0):
 		for i in range(_crumbs.size() - 1, -1, -1):      # out of a house the way they came in
@@ -386,6 +391,55 @@ func _route(to: Vector2) -> void:
 	_sure = 0
 	_best = INF
 	_stuck = 0.0
+
+
+## Level 25: to the quay's edge, and then up one of the three ways, whichever still holds.
+func _up_the_rock(from: Vector2, to: Vector2) -> void:
+	var rock: KvRock = night.rock
+	var me := at() - rock.body.position
+	var taste := absi(hash(id)) % 3
+	var steps := KvRockWay.from_here(me, taste, rock.since()) if rock.on_board(at()) else []
+	var end := Vector3(to.x - rock.body.position.x, KvRockPlan.TOP, -to.y - rock.body.position.z)
+	if want != "hall" and Vector2(end.x - me.x, end.z - me.z).length() < 3.0:      # somebody right beside them
+		steps = [{"at": Vector3(end.x, me.y, end.z), "kind": "walk", "wreck": false, "breaks": 999.0}]
+		end = steps[0].at
+	elif Vector2(end.x, end.z).length() > KvRockPlan.FLAT:      # nobody goes down again: they wait just below the top
+		if not steps.is_empty():
+			steps = steps.slice(0, maxi(steps.size() - 2, 1))
+			end = steps[-1].at
+	if steps.is_empty() and not rock.on_board(at()):
+		var quay := KvRockPlan.way()
+		var walk: PackedVector2Array = night.ground.way(from, quay[0]).slice(1) if from.x > KvRockPlan.HINGE else PackedVector2Array()
+		walk.append_array(quay.slice(1))
+		for q in walk:
+			trail.append({"p": KvShelters.world(q, night.lane.plan), "yaw": 0.0, "do": ""})
+		steps = KvRockWay.from_foot(taste, rock.since() + from.distance_to(quay[2]) / KvRockWay.RUN)
+		if steps.is_empty():                   # too late for them
+			trail.clear()
+	for step: Dictionary in steps:
+		trail.append({"p": rock.body.position + KvRockWay.now_at(step, rock.since()), "yaw": 0.0, "do": "", "rock": step, "slow": step.kind in SLOW})
+	if not steps.is_empty():
+		trail.append({"p": rock.body.position + end, "yaw": 0.0, "do": "", "rock": {"at": end, "kind": "walk", "wreck": false, "breaks": 999.0}})
+	next = 0
+	_sure = 0
+	_best = INF
+	_stuck = 0.0
+
+
+## The rock moves under their feet, and what they were going to step on may be gone.
+func _on_the_rock() -> void:
+	if night.rock == null or next >= trail.size() or not trail[next].has("rock"):
+		return
+	var s: float = night.rock.since()
+	_see_in = 1.0                            # no short ways here
+	for i in range(maxi(next - 1, 0), mini(next + 3, trail.size())):
+		if trail[i].has("rock"):
+			trail[i].p = night.rock.body.position + KvRockWay.now_at(trail[i].rock, s)
+	var step: Dictionary = trail[next].rock
+	if step.kind == "crawl":
+		flat_s = 0.3
+	if step.breaks < s + 1.0 and not body.is_climbing() and not body.is_mantling():
+		_route(_place)
 
 
 func _crumb() -> void:

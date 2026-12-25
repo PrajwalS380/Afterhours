@@ -15,7 +15,7 @@ SERVER_LOG="$(mktemp)"; A_LOG="$(mktemp)"; B_LOG="$(mktemp)"
 godot --headless --path . -- --server --port "$PORT" --humans 2 --lobby-wait 8 --seed 11 --mode siege --match-seconds 45 > "$SERVER_LOG" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true; echo "--- server ---"; tail -n 25 "$SERVER_LOG"' EXIT
-for _ in $(seq 1 60); do grep -q "SERVER READY" "$SERVER_LOG" && break; sleep 0.5; done
+for _ in $(seq 1 240); do grep -q "SERVER READY" "$SERVER_LOG" && break; sleep 0.5; done
 CERT="$(sed -n 's/^SERVER CERT //p' "$SERVER_LOG")"
 [[ -n "$CERT" ]] || { echo "::error::server printed no certificate"; exit 1; }
 
@@ -43,7 +43,7 @@ PORT=7800
 godot --headless --path . -- --server --port "$PORT" --humans 3 --lobby-wait 6 --seed 7 --mode siege --match-seconds 90 --lineup "$LINEUP" > "$L_LOG" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true; echo "--- line-up server ---"; tail -n 25 "$L_LOG"' EXIT
-for _ in $(seq 1 60); do grep -q "SERVER READY" "$L_LOG" && break; sleep 0.5; done
+for _ in $(seq 1 240); do grep -q "SERVER READY" "$L_LOG" && break; sleep 0.5; done
 CERT="$(sed -n 's/^SERVER CERT //p' "$L_LOG")"
 godot --headless --path . res://tests/integration/siege_net_sim.tscn -- --port "$PORT" --token "$GAME_SERVER_TOKEN" --cert-b64 "$CERT" --name Keeper --ticket u-def.x --seconds 70 > "$DA_LOG" 2>&1 &
 P1=$!

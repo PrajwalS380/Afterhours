@@ -1161,6 +1161,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 func _new_here() -> void:
 	if hall.look is KvRock:
 		rock = hall.look
+		rock.ways = walker.ways
 		rock.riders = func() -> Array:
 			var all := others.values().filter(func(o: KvSurvivor) -> bool: return o.body != null and rules.people[o.id].state in ["up", "down"]).map(func(o: KvSurvivor) -> Node3D: return o.body)
 			if walker.can_process():
