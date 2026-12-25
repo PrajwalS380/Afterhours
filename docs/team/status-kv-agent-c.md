@@ -38,7 +38,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-42 The rock again | in review. **Open: the time on a phone** | `renders/K-42.webp`: before (left) and after from the quay, then the three ways and the quay again, Middle; last row Low. Films went to the owner, one for each way and one of the ship that falls: a scripted climber, nobody else there but the ship's crew, and it can't die | The sky behind it is one flat grey, so the ship reads less from the quay than it could; and people who climb don't get wet from a wave yet |
 | K-41 The storm in the quarter | in review. **Open: the time on a phone** | `renders/K-41.webp`: quay, Rope Street, alley and box yard, before (left) and after. A film from real play went to the owner | The harbour itself stays flat and black; only its waves at the edge show how rough it is. Holes shot into washing show in the first lane only |
 | K-45 The White Bear | all moves, in review. **Open: beside a real bear's film (nothing here can fetch one), three people who don't know it, the time on a phone, somebody who listens to its voices** | `renders/K-45.webp`: stands up, runs, smells, strikes, sleeps, by a lantern on Middle; last row Low. A film went to the owner; staged in the picture tool, the bear isn't in any night yet | Its fur is dense but short: long hair that hangs and swings on the legs and the belly is only hinted at |
-| K-48 The 14 guns in their normal look | shapes and look ready, in review. **Open: beside a photo of real worn metal and wood (nothing here can fetch one), somebody who knows guns and can name none of them, the time on a phone, hands and rules (S-23)** | `renders/K-48.webp`: first row before, second row now, then all 14, wet, snow, soot, over the sights in rain. `renders/K-48-sides.webp`: each from six sides | From very near, big flat steel is one even tone; its scratches are fine lines, there are no deep dents. The bow has not been in a hand yet |
+| K-48 The 14 guns in their normal look | all in the game except the bow and the Lamplighter, which have no rules yet; in review. **Open: beside a photo of real worn metal and wood (nothing here can fetch one), somebody who knows guns and can name none of them, the time on a phone** | `renders/K-48.webp`: first row before, second row now, then all 14, wet, snow, soot, over the sights in rain, loading, Low. `renders/K-48-sides.webp`: each from six sides | From very near, big flat steel is one even tone; its scratches are fine lines, there are no deep dents. The bow has not been in a hand yet |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
 | K-35 Crates washed in by the sea | in review. **Open: the time on a phone** | `renders/K-35.webp`: the three sizes, dry in a house and wet from the sea, shut and open, and one on its way in, Low and Middle. A film of 30 s went to the owner: it begins 6 s before a crate lands, one of the others stands near enough to hear it, and the player can't die; the button, the lid, the noise and who comes for it are the game's | The others bend over a crate, but only you put a hand into it. And a crate that lands under your feet pushes you aside without a stumble |
 | K-36 Lamps that are shot out | in review. **Open: the time on a phone** | `renders/K-36.webp`: the city lamp over the court and the sign of the clinic, before, in the moment and after, and the glass on the ground; Middle, then Low. A film of 34 s went to the owner: the first shot goes to a lamp we chose, nobody else is there and the player can't die; the other shots are the real gun, and some miss. It was recorded before the glass on the ground got its glint | Lamps inside houses, the lanterns of the shelters and the lamps of the last shelter don't break. The tubes of N3 and N4 are drawn with the house, so they need a change in the house itself |
@@ -433,23 +433,25 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 | D-3087 (Recommended) | Water never runs over a wall one climbs | It hid the climber |
 | D-3088 (Recommended) | While the rock rises and people climb it, the sky behind it never goes quite dark | One always sees its shape |
 ## K-48: how to use the guns
+They are in the game: `KvGuns.make()` gives them to hands, floors and crates, with your hands and rules of S-23.
 ```gdscript
-var gun := KvGunShape.make("kestrel", "near")     # near: your own eye, middle: in a hand, far: from 15 m
-hand.add_child(gun)                                # the web of the hand is its zero, y to the muzzle, z up, as in KvGuns
-gun.move_parts(open, turned, wait, kick)           # the same four numbers as KvGuns.move_parts
-gun.load_with(12, true)                            # 12 in the magazine, one ready
-gun.magazine("long")                               # "", "long", "quick": the found one is seen on the gun
-gun.wet(0.9); gun.weather(snow, soot, worn)        # 0 to 1 each
-gun.switch_to(true); gun.legs(1.0); gun.draw(0.7)  # one or many; the Winch's legs; the bow (gives the place of the fingers)
-KvGunShape.numbers("kestrel")                      # muzzle, sight, palm, fore, port, long, kg: for KvGuns.KINDS
+var gun := KvGunShape.held("kestrel", KvGun.LONG_MAG)      # what KvGuns.make gives: chooses its level and its wetness by itself
+gun.move_parts(open, turned, wait, kick)           # the four numbers of KvGuns.move_parts
+gun.shows(rounds, spare)                           # what is in it can be seen (KvGun.pose says it)
+gun.get_node("Magazine").position = gone           # as before: the magazine goes where the left hand goes
+gun.weather(snow, soot, worn)                      # 0 to 1 each. Nobody calls it in a night yet
+gun.switch_to(true); gun.legs(1.0); gun.draw(0.7)  # one or many; the Winch's legs; the bow (gives the place of the fingers). Nobody calls them yet
+KvGunShape.numbers("bow")                          # muzzle, sight, palm, fore, port, long, kg: for KvGuns.KINDS
 ```
-- **Kinds:** your five (`revolver`, `shotgun`, `rifle`, `longeye`, `bagula`) and nine new: `vesper`, `khatmal`, `kestrel`, `shikra`, `longshot`, `breaker`, `winch`, `bow`, `lamplighter`. Chapter 65 says 13 in its table and names 14; all 14 are made.
-- **No rule changes for your five:** muzzles are where `KINDS` has them (2 mm), lines of sight too (the revolver 5 mm lower, the others 1 mm). To see them in the game, `KvGuns.make()` gives a `KvGunShape` and `KvGuns.move_parts()` hands its numbers on. I didn't touch your files: S-23 works in them.
-- **Moves:** slide, bolt, pump, trigger, hammer, drum, magazine, lid, barrels, legs, switch; the bow bends in nine pieces, its wire stays as long as it is, and the arrow goes back with it (`round_1` hides it when it flies).
-- **Breaker:** `round_1` to `round_6` are the six shells on its side.
-- **Cost:** one draw and one for the shadow. Triangles at most 12,000 / 6,000 / 1,200. No picture of its own: the shader draws wear from the shape, finer at 30 cm than a 2,048 picture. On disk 3.8 MB for all 42 files, 2.9 MB more than before; the largest 193 KB.
-- **The two guns of K-23** are now these: `old_havildar` is `old_six`; levels are called near, middle, far. Nobody but my tests used them.
-- Made by `python3 tools/kv/machines/make.py --out /tmp/guns --only kestrel,…` (`arms.py` has the shapes) and `kv_machines_pack.tscn`. Pictures: `kv_machines_render.tscn`; in your own hands in the lane: `kv_guns_film.tscn` (staged: new guns borrow hand and shot of an old one).
+- **Changed in your files, all small:** `kv_guns.gd`: `make` and `move_parts` hand over to the shape; in `KINDS` only places on the new guns (`sight`, `muzzle`; the Old Six's sight 5 mm lower; Longshot's and Breaker's `palm`; the Breaker is `straight` like the rifle, since it has no handle; `ahead` of Khatmal and Breaker). No damage, speed, spread or time was touched. `kv_gun.gd`: one line, `shows`. `kv_arms.gd`: `LONG` and `BACK` are the true lengths, so a gun that leans on a wall stands on the floor.
+- **No longer used:** `kv_gun_shapes.gd` and `_revolver` to `_longeye` in `kv_guns.gd`. I left them for you to remove.
+- **For the Lead:** the signs and home pictures `arm_*.png` and `arm_*.webp` still show the first shapes: `kv_icons.tscn` and `kv_things_shot.tscn` make them again. `spring bow` and `Lamplighter` have shapes but no rules.
+- **Levels:** near (12,000 triangles) under 0.9 m from the eye, far (1,200) from 15 m, middle (6,000) between. All three are loaded when a kind is first made, so nothing waits for the disk later.
+- **Moves:** slide, bolt, pump, trigger, hammer, drum, magazine, lid, barrels, legs, switch; the bow bends in nine pieces, its wire stays as long as it is.
+- **Breaker:** `round_1` to `round_6` are the shells on its side: what is left in your pocket.
+- **Cost:** one draw and one for the shadow, where a gun had three. No picture of its own: the shader draws wear from the shape, finer at 30 cm than a 2,048 picture. On disk 3.8 MB for all 42 files, 2.9 MB more than before; the largest 193 KB.
+- **The two guns of K-23** are now these: `old_havildar` is `old_six`; levels are called near, middle, far.
+- Made by `python3 tools/kv/machines/make.py --out /tmp/guns --only kestrel,…` (`arms.py` has the shapes) and `kv_machines_pack.tscn`. Pictures: `kv_machines_render.tscn`; in your own hands in the lane: `kv_guns_film.tscn`; from outside, loading and aiming: your `kv_gun_in_hand.tscn`.
 
 ## K-45: how to use the White Bear
 ```gdscript

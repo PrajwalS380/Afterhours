@@ -1,5 +1,5 @@
 class_name KvGunShape
-extends Node3D
+extends MeshInstance3D
 ## One of the 14 guns, as a hand of this game holds it (K-48): the origin lies in the web of the hand, y runs to the muzzle and z
 ## looks up, as in KvGuns.KINDS. Everything that moves in truth moves.
 ##   var gun := KvGunShape.make("kestrel", "near")      # near: your own eye, middle: in a hand, far: from 15 m
@@ -14,8 +14,37 @@ const TURN := Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0))      
 const FAR := 15.0                                        ## m
 const LEAVES := 9                                        ## pieces of each half of the bow
 
+const NEAR := 0.9                                        ## m from the eye: it's your own
+const LOOKS := 0.25                                      ## s between two looks at how far the eye is
+static var _kept := {}                                   ## all three levels of what was once made: no waiting for the disk while people play
+
 var kind := ""
 var shape: KvMachine
+var by_itself := false                                   ## it chooses near, middle and far by where the camera is
+var _loose: Loose
+var _next := 0.0
+var _shown := Vector2i(-1, -1)
+
+
+## What the left hand takes hold of: KvGun puts "Magazine" where the hand is, and the magazine in the skeleton goes there.
+class Loose extends MeshInstance3D:
+	var of: KvMachine
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_LOCAL_TRANSFORM_CHANGED and of:
+			var b: int = of.parts.magazine
+			of.skeleton.set_bone_pose_position(b, of.skeleton.get_bone_rest(b).origin + TURN.inverse() * position)
+			var p: Dictionary = of.told.parts[b]
+			of.share.magazine = (TURN.inverse() * position).dot(KvMachine._v(p.axis)) / float(p.hi)      # 1: all the way out
+
+
+## The one KvGuns.make gives to hands, floors and crates. `x`: KvGun.LONG_MAG, KvGun.QUICK_MAG.
+static func held(kind_: String, x := 0) -> KvGunShape:
+	if not _kept.has(kind_):
+		_kept[kind_] = ["near", "middle", "far"].map(func(l: String) -> Mesh: return load(KvMachine.DIR + "shapes/%s_%s.res" % [IS[kind_], l]))
+	var g := make(kind_, "middle")
+	g.by_itself = true
+	g.magazine("", bool(x & KvGun.LONG_MAG), bool(x & KvGun.QUICK_MAG))
+	return g
 
 
 static func make(kind_: String, level := "middle") -> KvGunShape:
@@ -25,8 +54,56 @@ static func make(kind_: String, level := "middle") -> KvGunShape:
 	g.shape = KvMachine.make(IS[kind_], level)
 	g.shape.transform.basis = TURN
 	g.add_child(g.shape)
+	if g.shape.parts.has("magazine"):
+		g._loose = Loose.new()
+		g._loose.name = "Magazine"
+		var b := _magazine_box(g.shape)
+		var line := []                                     # never drawn: a line from corner to corner says how big it is, for the hand
+		line.resize(Mesh.ARRAY_MAX)
+		line[Mesh.ARRAY_VERTEX] = PackedVector3Array([b.position, b.end])
+		var box := ArrayMesh.new()
+		box.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, line)
+		g._loose.mesh = box
+		g._loose.visible = false
+		g._loose.of = g.shape
+		g._loose.set_notify_local_transform(true)
+		g.add_child(g._loose)
 	g.magazine("")
 	return g
+
+
+## Where the cartridges lie, there the magazine is.
+static func _magazine_box(m: KvMachine) -> AABB:
+	var home := KvMachine._v(m.told.parts[m.parts.magazine].at)
+	var b := AABB(TURN * home, Vector3.ZERO)
+	for i in range(1, m.capacity() + 1):
+		b = b.expand(TURN * KvMachine._v(m.told.parts[m.parts["round_%d" % i]].at))
+	return b.grow(0.055 if m.told == KvMachine.table().winch else 0.012)
+
+
+func _process(dt: float) -> void:
+	if not by_itself:
+		set_process(false)
+		return
+	_next -= dt
+	if _next > 0.0 or not is_inside_tree():
+		return
+	_next = LOOKS
+	var eye := get_viewport().get_camera_3d()
+	if eye:
+		var m := eye.global_position.distance_to(global_position)
+		set_level(level_for(m < NEAR, m, shape.level_now))
+	var body := get_parent() as KvBody
+	if body and absf(body._wet - shape.wetness) > 0.02:      # as wet as who carries it
+		wet(body._wet)
+
+
+## A gun shows what is in it. The six on the Breaker's side are what is left in the pocket.
+func shows(rounds: int, spare: int) -> void:
+	var now := Vector2i(spare if kind == "breaker" else rounds, rounds)
+	if now != _shown:
+		_shown = now
+		load_with(now.x, rounds > 0)
 
 
 static func level_for(own_eye: bool, metres: float, now := "") -> String:
@@ -64,10 +141,18 @@ func weather(snow := 0.0, soot := 0.0, worn := 0.5) -> void:
 	shape.weather(snow, soot, worn)
 
 
-func magazine(which: String) -> void:
-	for p: String in ["long", "quick"]:
+func magazine(which: String, long_ := false, quick := false) -> void:
+	var on := {"long": which == "long" or long_, "quick": which == "quick" or quick}
+	for p: String in on:
 		if shape.parts.has("magazine_%s_off" % p):
-			shape.show_part("magazine_%s_off" % p, p == which)
+			shape.show_part("magazine_%s_off" % p, on[p])
+	if _loose and on.quick != _loose.has_node("Loop"):       # KvGun and its tests ask for it by this name
+		if on.quick:
+			var l := Node3D.new()
+			l.name = "Loop"
+			_loose.add_child(l)
+		else:
+			_loose.get_node("Loop").free()
 
 
 func _to(part: String, much: float) -> void:
@@ -97,7 +182,7 @@ func move_parts(open: float, turned: float, wait: float, kick: float, pull := -1
 			_to("lever", clampf(open * 5.0, 0.0, 1.0) * (1.0 - smoothstep(0.5, 0.9, open)))
 			_to("barrels", smoothstep(0.1, 1.0, open))
 		"breaker":
-			var k := smoothstep(0.82, 0.55, wait) * smoothstep(0.08, 0.42, wait)      # the hand pumps after the shot
+			var k := KvGuns.bolt(wait)                         # the hand pumps after the shot, as KvGun moves it
 			_to("pump", k)
 			_to("slide", clampf(k * 1.15 - 0.15, 0.0, 1.0))
 		"winch":
@@ -116,7 +201,9 @@ func move_parts(open: float, turned: float, wait: float, kick: float, pull := -1
 
 
 func _magazine_out(open: float) -> void:
-	_to("magazine", smoothstep(0.0, 1.0, open) * 0.7)
+	if _loose:
+		var p: Dictionary = shape.told.parts[shape.parts.magazine]
+		_loose.position = TURN * KvMachine._v(p.axis) * float(p.hi) * smoothstep(0.0, 1.0, open) * 0.7
 
 
 ## Shikra, Kestrel, Khatmal: 0 one shot, 1 many.

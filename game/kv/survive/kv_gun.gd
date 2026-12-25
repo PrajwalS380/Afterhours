@@ -307,6 +307,7 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 		look.reach[1] = hand.lerp(hand + side * 0.055 + dir * (0.05 - 0.075 * b) + over * 0.045, near_)
 	_way = dir
 	KvGuns.move_parts(kind, look.held, smoothstep(0.0, 1.0, _swung), _turned, clampf(_wait / float(k.every), 0.0, 1.0), kick)
+	(look.held as KvGunShape).shows(rounds, spare)      # one sees how many are left
 	if mag:                                  # it goes where the hand goes, and comes back full
 		mag.position = Vector3(gone.dot(side), gone.dot(dir), gone.dot(over))
 

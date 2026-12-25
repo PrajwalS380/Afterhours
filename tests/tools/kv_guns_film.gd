@@ -1,12 +1,11 @@
 extends Node
 ## The guns of K-48 in your own hands, in the lane, in the rain:
-##   xvfb-run -a godot --path . --resolution 1280x576 --fixed-fps 30 --write-movie film.avi res://tests/tools/kv_guns_film.tscn -- [--tier 1] [--guns kestrel,winch] [--third 1] [--old 1]
+##   xvfb-run -a godot --path . --resolution 1280x576 --fixed-fps 30 --write-movie film.avi res://tests/tools/kv_guns_film.tscn -- [--tier 1] [--guns kestrel,winch] [--third 1]
 ##   … -- --shots "1.0,a;2.2,b" --out <dir>        pictures at these seconds; every gun has SEG seconds
-## Staged: S-23 has no rules for the new ones yet, so each borrows hand, aim and shot of the nearest old one (LIKE), and this tool
-## puts its shape in the place of the old shape. Walking, rain, light, arms and spread are the game's.
+## The bow and the Lamplighter have no rules yet: they borrow hand, aim and shot of another (LIKE), their shape is only laid over it.
 
 const SEG := 3.6
-const LIKE := {"vesper": "revolver", "lamplighter": "revolver", "khatmal": "bagula", "kestrel": "bagula", "shikra": "bagula", "winch": "bagula", "longshot": "rifle", "longeye": "rifle", "breaker": "shotgun"}
+const LIKE := {"lamplighter": "revolver", "bow": "rifle"}
 
 var _n := KvSurviveNight.new()
 var _guns: PackedStringArray
@@ -18,7 +17,6 @@ var _shots: Array = []
 var _snow := 0.0
 var _soot := 0.0
 var _third := false
-var _old := false
 
 
 func _ready() -> void:
@@ -32,7 +30,6 @@ func _ready() -> void:
 	_snow = float(a.get("snow", 0.0))
 	_soot = float(a.get("soot", 0.0))
 	_third = a.has("third")
-	_old = a.has("old")                                       # as it was before K-48
 	for q: String in str(a.get("shots", "")).split(";", false):
 		_shots.append([float(q.get_slice(",", 0)), str(a.get("out", "user://")).path_join(q.get_slice(",", 1) + ".png")])
 	_n.seed_ = 2
@@ -104,20 +101,18 @@ func _process(dt: float) -> void:
 
 func _dress() -> void:
 	var g := _n.fists.gun
-	if g == null or g.look.held == null or _at < 0 or _old:
+	if g == null or g.look.held == null or _at < 0:
 		return
-	var held: Node3D = g.look.held
+	var held: KvGunShape = g.look.held
+	if not LIKE.has(_guns[_at]):
+		held.weather(_snow, _soot)
+		return
 	if _shape == null or not is_instance_valid(_shape) or _shape.get_parent() != held:
-		for c in held.find_children("*", "GeometryInstance3D", true, false):
-			(c as GeometryInstance3D).transparency = 1.0
-			(c as Node3D).scale = Vector3.ONE * 0.0001
-		if held is MeshInstance3D:
-			(held as MeshInstance3D).mesh = null
-		_shape = KvGunShape.make(_guns[_at], KvGunShape.level_for(true, 0.0))
+		held.shape.visible = false
+		_shape = KvGunShape.make(_guns[_at], "near")
 		held.add_child(_shape)
-		_shape.position.z = float(KvGuns.KINDS[g.kind].sight) - KvGunShape.numbers(_guns[_at]).sight      # its line of sight where the old one's was
+		_shape.position.z = float(KvGuns.KINDS[g.kind].sight) - KvGunShape.numbers(_guns[_at]).sight      # its line of sight where the other one's was
 		_shape.wet(0.9)
 		_shape.weather(_snow, _soot)
-	var k := g.numbers()
-	_shape.move_parts(smoothstep(0.0, 1.0, g._swung), g._turned, clampf(g._wait / float(k.every), 0.0, 1.0), g.kick)
+	_shape.move_parts(smoothstep(0.0, 1.0, g._swung), g._turned, clampf(g._wait / float(g.numbers().every), 0.0, 1.0), g.kick)
 	_shape.load_with(mini(g.rounds, _shape.shape.capacity()), g.rounds > 0)

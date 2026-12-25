@@ -103,3 +103,50 @@ func test_the_bow_bends_and_its_wire_does_not_get_longer() -> void:
 		assert_near(arrow, -hand.y, 0.002, "the arrow lies on the wire")
 	assert_between(before, 0.50, 0.75, "drawn to the cheek")
 	g.free()
+
+
+## KvGuns gives these shapes out, and what the rules say about a gun is where one sees it.
+func test_the_rules_and_the_shapes_agree() -> void:
+	for k: String in KvGuns.KINDS:
+		var r: Dictionary = KvGuns.KINDS[k]
+		var n := KvGunShape.numbers(k)
+		assert_true((n.muzzle as Vector3).distance_to(r.muzzle) < 0.003, "%s: shoots from %s, its mouth is at %s" % [k, r.muzzle, n.muzzle])
+		assert_near(n.sight, r.sight, 0.001, "%s: over the sights" % k)
+		assert_near(KvArms.LONG[k], n.muzzle.y, 0.013, k)
+		assert_near(KvArms.BACK[k], n.long - n.muzzle.y, 0.013, k)
+		var g := KvGuns.make(k, 3)
+		assert_true(g is KvGunShape, k)
+		if r.has("more"):
+			for p: String in ["long", "quick"]:
+				assert_true((g as KvGunShape).shape.skeleton.get_bone_pose_scale((g as KvGunShape).shape.parts["magazine_%s_off" % p]).x > 0.5, "%s %s: both at once" % [k, p])
+		g.free()
+
+
+func test_the_magazine_goes_where_the_hand_goes() -> void:
+	for k: String in KvGuns.KINDS:
+		var g := KvGuns.make(k) as KvGunShape
+		assert_eq(g.has_node("Magazine"), KvGuns.KINDS[k].has("magazine"), k)
+		if g.has_node("Magazine"):
+			var m: MeshInstance3D = g.get_node("Magazine")
+			var box := m.mesh.get_aabb()
+			assert_between(box.size.length(), 0.05, 0.30, "%s: %s" % [k, box])
+			var b: int = g.shape.parts.magazine
+			var home := g.shape.skeleton.get_bone_pose_position(b)
+			m.position = Vector3(-0.10, 0.05, -0.20)
+			assert_true((KvGunShape.TURN * (g.shape.skeleton.get_bone_pose_position(b) - home)).distance_to(m.position) < 0.0001, k)
+		g.free()
+
+
+func test_one_sees_how_many_are_left() -> void:
+	for k: String in ["kestrel", "breaker", "shotgun"]:
+		var g := KvGuns.make(k) as KvGunShape
+		var seen := func() -> int:
+			var n := 0
+			for i in range(1, g.shape.capacity() + 1):
+				n += int(g.shape.skeleton.get_bone_pose_scale(g.shape.parts["round_%d" % i]).x > 0.5)
+			return n
+		g.shows(1, 4)
+		assert_eq(seen.call(), 4 if k == "breaker" else 1, k)
+		g.shows(99, 99)
+		assert_eq(seen.call(), g.shape.capacity(), k)
+		g.free()
