@@ -81,3 +81,16 @@ func test_only_on_their_level() -> void:
 	for n in range(1, 30):
 		assert_eq(KvPierBell.tonight(n), n == 9)
 		assert_eq(KvTremors.tonight(n), n == 24)
+
+
+func test_on_level_21_the_stopped_do_not_wait_for_the_storm() -> void:
+	for n in [20, 21, 22]:
+		var r := _rules(n)
+		r.t = r.long * KvSurvive.SECOND + 60.0
+		r.phase = "second"
+		assert_eq(r.haunted(), n == 21, "level %d" % n)
+		assert_eq(r.walk_s() > 0.0, n == 21)
+		r.t = r.long * KvSurvive.STILL + KvSurvive.STILL_S + 5.0
+		r.phase = "storm"
+		assert_true(r.haunted())
+		assert_true(r.walk_s() > 4.9)

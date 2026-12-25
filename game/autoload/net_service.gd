@@ -16,6 +16,7 @@ const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 36          # 12 players + spare slots for reconnects; the hub takes 30 (HUB-003)
 const AUTH_TIMEOUT_S := 5.0
 const CONNECT_TIMEOUT_S := 8.0
+const AGAIN_S := [2.5, 4.0]          ## after a lost line: one lost packet of the handshake must not cost 8 s; then with patience
 ## Game traffic is encrypted with DTLS (T-32). Each server process makes its own certificate; phones get it
 ## from find_match over HTTPS and accept only that exact one, so nobody can read or fake the traffic.
 const CERT_NAME := "afterhours-gs"
@@ -55,6 +56,7 @@ signal event_received(peer_id: int, event: Dictionary)
 signal peer_joined(peer_id: int)
 signal peer_left(peer_id: int)
 var _ping_timer: Timer
+var _again := 0                  ## so many tries since the line was lost
 var _last_server: Array = []
 var _connect_timer: Timer
 
@@ -260,7 +262,18 @@ func connect_to_server(host: String, port: int, token: String, cert_pem := "") -
 
 ## The same server once more, after the line was lost.
 func connect_again() -> Error:
-	return callv("connect_to_server", _last_server) if not _last_server.is_empty() else ERR_UNCONFIGURED
+	if _last_server.is_empty():
+		return ERR_UNCONFIGURED
+	var err: Error = callv("connect_to_server", _last_server)
+	if err == OK and _again < AGAIN_S.size():
+		_connect_timer.start(AGAIN_S[_again])
+	_again += 1
+	return err
+
+
+## s to wait after a try that failed: the first ones follow at once.
+func again_in(usual: float) -> float:
+	return 0.3 if _again <= AGAIN_S.size() else usual
 
 
 func disconnect_from_server() -> void:
@@ -312,6 +325,7 @@ func _on_connect_timeout() -> void:
 @rpc("authority", "call_remote", "reliable")
 func _s_welcome(server_match_id: String, server_version: String) -> void:
 	_connect_timer.stop()
+	_again = 0
 	match_id = server_match_id
 	_set_status(Status.CONNECTED, "Match %s · server %s" % [match_id, server_version])
 	_ping_timer.start()

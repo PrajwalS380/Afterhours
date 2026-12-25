@@ -13,6 +13,7 @@ const LEAD := 0.35                       ## s
 const NEAR_M := 2.7                      ## m from the body to a thing it takes
 const BACK_T := 14                       ## ticks a shot is looked back at the most
 const JOIN_UNTIL := 0.16                 ## of the night: later you'd wake among people who have everything
+const COAT_M := 45.0                     ## m from where a player wakes to a coat that waits for them
 const NEXT_S := 15.0                     ## s after the doors closed
 
 signal finished
@@ -137,6 +138,9 @@ func join(peer: int, ticket: String) -> KvGuest:
 				near = minf(near, o.at().distance_to(p[1]))
 		return near
 	free.sort_custom(func(a: KvSurvivor, b: KvSurvivor) -> bool: return alone.call(a) > alone.call(b))
+	var dressed := free.filter(func(o: KvSurvivor) -> bool: return o.wear != "" or not coat_near(o.at()).is_empty())      # alone, but with something to find
+	if not dressed.is_empty():
+		free = dressed
 	var was: KvSurvivor = free[0]
 	let_fall(was.id)
 	var g := KvGuest.new()
@@ -147,6 +151,11 @@ func join(peer: int, ticket: String) -> KvGuest:
 	g.ways = walker.ways
 	g.ticket = ticket
 	var at := was.at()
+	if was.wear == "":
+		var c := coat_near(at)
+		if not c.is_empty():
+			c.kept = g.id
+			c.kept_till = rules.t + KvSurvivor.YOURS_S
 	others.erase(was.id)
 	remove_child(was)
 	was.queue_free()
@@ -171,6 +180,20 @@ func join(peer: int, ticket: String) -> KvGuest:
 	tell({"k": "real", "n": g.num})
 	wears.emit(g.id)
 	return g
+
+
+## The nearest free coat that a player who wakes here can find, and that isn't kept for another player.
+func coat_near(at: Vector3) -> Dictionary:
+	var best := {}
+	var far := COAT_M
+	for c: Dictionary in clothes.hang:
+		if not c.free or c.for != "" or KvSurvivor.kept_from(c, "", rules.t) or absf(c.at.y - at.y) > 3.0:
+			continue
+		var d: float = c.at.distance_to(at)
+		if d < far:
+			far = d
+			best = c
+	return best
 
 
 func left(g: KvGuest) -> void:
@@ -382,7 +405,7 @@ func _physics_process(dt: float) -> void:
 		_elbows()
 		_pale_elbows()
 	_haunt(dt * speed)
-	if rules.phase == "storm" and tick % PALE_EVERY == 0:
+	if rules.haunted() and tick % PALE_EVERY == 0:
 		var pale := KvSurviveWire.pale(tick, mind)
 		for g: KvGuest in guests():
 			if g.peer != 0 and g.ready_:

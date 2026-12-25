@@ -149,7 +149,7 @@ func _decide(p: KvSurvive.Person) -> void:
 		_let_go()
 		want = ""
 		_stuck = 0.0
-	if want == "coat" and (goal == null or not goal.free):
+	if want == "coat" and (goal == null or not goal.free or kept_from(goal, id, rules.t)):
 		want = ""
 	if want == "coat" and at().distance_to(goal.at) < 1.9:
 		wear = night.clothes.take(goal, id)
@@ -299,11 +299,18 @@ func _prey() -> String:
 	return best
 
 
+## Is this coat left alone for a player who just woke up near it?
+static func kept_from(c: Dictionary, who: String, t: float) -> bool:
+	return c.get("kept", who) != who and t < float(c.get("kept_till", 0.0))
+
+
 func _nearest_coat() -> Dictionary:
 	var best := {}
 	var far := 60.0
 	for c: Dictionary in night.clothes.hang:
 		if c.id == "coat/0" and night.rules.t < YOURS_S:
+			continue
+		if kept_from(c, id, night.rules.t):
 			continue
 		if not c.free or c.for not in ["", id] or not KvClothes.better(c.kind, wear) or c.at.y - at().y > 3.0:
 			continue
