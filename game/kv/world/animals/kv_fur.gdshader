@@ -13,6 +13,8 @@ uniform float locks : hint_range(0.0, 1.0) = 0.30;      // how much it lies in l
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
 uniform float soaked : hint_range(0.0, 1.0) = 0.0;     // belly and legs, from walking in snow: up to `soaked_to` metres
 uniform float soaked_to = 0.62;
+uniform float shut : hint_range(0.0, 1.0) = 0.0;       // its eyes
+uniform float eye_at = 1.051;            // m, how high they are at rest
 uniform float snowed : hint_range(0.0, 1.0) = 0.0;     // what lies on its back
 
 varying vec3 at_rest;
@@ -61,12 +63,15 @@ void fragment() {
 	c = mix(c, vec3(0.88, 0.91, 0.95), snow);
 	vec3 skin = mix(vec3(0.030, 0.027, 0.028), vec3(0.010, 0.006, 0.004), COLOR.b);
 	skin = mix(skin, mix(vec3(0.055, 0.046, 0.055), vec3(0.56, 0.50, 0.38), smoothstep(0.7, 0.95, COLOR.g)), smoothstep(0.3, 0.45, COLOR.g) * (1.0 - COLOR.b));
+	float is_eye = step(0.9, COLOR.a) * step(0.9, COLOR.b);
+	float lid = is_eye * smoothstep(0.0, 0.004, p.y - eye_at + 0.012 - 0.026 * (1.0 - shut));      // comes down from above
+	skin = mix(skin, vec3(0.20, 0.185, 0.165), lid);
 	ALBEDO = mix(skin, c, fur);
 	LIGHT_VERTEX = VERTEX + NORMAL * 0.14;                          // its own shadow body is right below: look for shadows further out
 	ROUGHNESS = 0.9;
 	hair = fur;
 	thin = fur * coat;
-	eye = step(0.9, COLOR.a) * step(0.9, COLOR.b);
+	eye = is_eye * (1.0 - lid);
 }
 
 // The engine's own shine breaks beside cut-away hairs (everything turns dark), and hair does not shine like that:

@@ -491,6 +491,8 @@ func _neck(at: Dictionary, v: float, share: float, bow: float, up: float, low: f
 	_place("nape", at.nape, _turn.nape)
 	_place("head", at.head, _turn.head)
 	_nose = at.head + _turn.head * (Vector3(0, 0.95, -1.74) - r.head)
+	var blink := smoothstep(0.985, 0.995, sin(_t * 1.31) * sin(_t * 0.47 + 1.0) + 0.02)
+	(skin.material_override as ShaderMaterial).set_shader_parameter("shut", maxf(maxf(low, blink), 0.6 * _mouth * float(doing.begins_with("hit"))))
 	_place("jaw", at.head + _turn.head * (r.jaw - r.head), _turn.head * Basis(Vector3.RIGHT, 0.03 - 0.02 * maxf(sin(_t * 1.3), 0.0) - _mouth * (0.42 + 0.05 * sin(_t * 23.0))))
 	var back := maxf(_fear, maxf(0.7 * _run, _mouth))               # its ears lie back
 	for s: String in LEGS:

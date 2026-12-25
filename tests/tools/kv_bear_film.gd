@@ -187,7 +187,7 @@ func _say(n: String, p: Vector3, db: float) -> void:
 
 
 ## [from second, what]: each begins as if one had blinked.
-const SCENES := [0.0, 8.6, 13.0, 21.0, 25.5, 31.5]
+const SCENES := [0.0, 7.6, 11.0, 18.6, 23.0, 27.6]
 
 
 func _tell(dt: float) -> void:
@@ -236,15 +236,15 @@ func _tell(dt: float) -> void:
 				_yaw = 0.0
 				_bear.put(_at, 0.0)
 			eye = Vector3(0.0, hill(0, -1.2) + 0.22, -1.2)
-			var stop := 0.52
+			var stop := 0.72
 			_v = 1.0 if _at.z > stop and t < 5.0 else 0.0
-			_bear.look_at_ = eye + Vector3(0.0, 0.10, 0.0)
+			_bear.look_at_ = eye + Vector3(0.06, 0.13, 0.40)
 			if now.call(3.0):
 				_bear.act("smell")
 			for s: float in [3.8, 5.0, 6.0]:
 				if now.call(s):
 					_say("sniff", eye + Vector3(0, 0.2, 0.4), 0.0)
-			to = Vector3(0.10, 0.72, 1.4)
+			to = Vector3(0.10, lerpf(0.72, 0.62, smoothstep(3.0, 4.0, t)), 0.4)
 			_cam.fov = 66
 		3:                                   # it strikes
 			if new:
