@@ -410,6 +410,7 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 
 ## K-39: how to use the ship
 `KvShipPlan` has its numbers (shape, lean, where it is at which second), `KvShipLook` draws it, `KvShip` brings it on level 7. Server and phones work it out from the clock of the night, so nothing is sent.
+- The quay's stones are the surface `granite_sett`. It was on the list of pictures that the phone build leaves out; it's in the phone build now (2.8 MB), and the test looks at every block's surface, no longer only at the first lane's.
 
 | What | How |
 |---|---|
