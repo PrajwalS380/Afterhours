@@ -1,11 +1,11 @@
 class_name KvCove
 extends Node3D
 ## The shore where home is (D-1852): after the storm, a wreck in the last light, a fort on the cliff, a fire of driftwood.
-## The rocks, the fort and the skies are free scans of real ones (CC0, game/kv/home/cove/LICENSE.txt), put together and lit by
+## The rocks, the fort and the skies are free scans of real ones (CC0, game/ui/home/cove/LICENSE.txt), put together and lit by
 ## us with a film renderer: tools/kv/cove. Here the pictures lie on their own shape and come to life, and the fire, the light
 ## on the person and the shadow are real.
 
-const DIR := "res://game/kv/home/cove/"
+const DIR := "res://game/ui/home/cove/"
 const REACH := 400.0
 const SMALL := [1.0, 0.55]
 

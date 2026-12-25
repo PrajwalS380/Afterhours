@@ -2,23 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6o4jcplngwqj"
-path.bptc="res://.godot/imported/snow_low.webp-589e36fc4b331f07227ff7719e26995b.bptc.ctex"
-path.astc="res://.godot/imported/snow_low.webp-589e36fc4b331f07227ff7719e26995b.astc.ctex"
+uid="uid://bgvi0h1bddnhx"
+path="res://.godot/imported/map.webp-3db06a3784996f28f2c8ec104c9e1d91.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://game/kv/home/cove/snow_low.webp"
-dest_files=["res://.godot/imported/snow_low.webp-589e36fc4b331f07227ff7719e26995b.bptc.ctex", "res://.godot/imported/snow_low.webp-589e36fc4b331f07227ff7719e26995b.astc.ctex"]
+source_file="res://game/ui/home/cove/map.webp"
+dest_files=["res://.godot/imported/map.webp-3db06a3784996f28f2c8ec104c9e1d91.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -39,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1
