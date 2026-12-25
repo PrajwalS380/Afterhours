@@ -40,8 +40,9 @@ func _ready() -> void:
 		var q := text.split(",")
 		var x := float(q[0])
 		var z := float(q[1])
-		n.walker.eye.first_person = q.size() < 6
-		n.walker.place(Vector3(x, n.lane.plan.level(x, z) + 0.05, z), float(q[2]))
+		var high := float(q[5].substr(1)) if q.size() > 5 and q[5].begins_with("y") else n.lane.plan.level(x, z)      # "y7.6": on a deck or a roof
+		n.walker.eye.first_person = q.size() < 6 or q[5].begins_with("y")
+		n.walker.place(Vector3(x, high + 0.05, z), float(q[2]))
 		n.walker.eye.yaw = float(q[2])
 		n.walker.eye.pitch = float(q[3])
 		for i in 40:

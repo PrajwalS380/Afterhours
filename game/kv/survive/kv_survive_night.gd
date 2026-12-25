@@ -63,6 +63,7 @@ var seed_ := 1
 var _air: Environment
 var _moon: DirectionalLight3D
 var rock: KvRock                         ## level 25: what rises out of the harbour
+var ship: KvShip                         ## level 7: the ship that breaks through the quay
 var crane: KvYardCrane                   ## the crane over the box yard, on its nights
 var _now := [0.5, 2.0, 12.0, 95.0, 1.6, 0.0]
 var _wet := 1.0
@@ -1153,6 +1154,15 @@ func _new_here() -> void:
 				walker.eye.knock(Vector2(randf_range(-1, 1), randf_range(-1, 1)), hard)
 				Haptics.buzz(int(30 + 60 * hard), hard * 0.7))
 		rock.pushed.connect(_all_fall)
+	if lane.plan.ship == "comes" and ground.quarter:
+		ship = KvShip.new()
+		ship.setup(lane, rules)
+		ship.struck.connect(_ship_struck)
+		ship.quakes.connect(func(hard: float, at: Vector3) -> void:
+			if walker.is_inside_tree() and walker.can_process():
+				_shake(hard, at))
+		ship.lies.connect(func() -> void: _off_the_ship(KvShipPlan.BITE))
+		add_child(ship)
 	if KvYardCrane.tonight(level) and ground.quarter:
 		crane = KvYardCrane.new()
 		crane.setup(lane.plan, rules, seed_)
@@ -1192,6 +1202,32 @@ func _box_fell(at: Vector3, foot: Rect2, top: float) -> void:
 		if foot.grow(0.25).has_point(Vector2(q.x, q.z)) and q.y > at.y - 0.4 and q.y < top + 0.1:
 			_put_beside(p[0], foot)
 			rules.hurt(p[0], 200.0)
+
+
+## The ship runs into the quay. Who stands there is thrown back and hurt, but nobody dies of it in the first minute.
+func _ship_struck(at: Vector3) -> void:
+	mind.noise(at, 60.0)
+	for o: KvSurvivor in others.values():
+		if not o.real and rules.people[o.id].state == "up" and o.at().distance_to(at) < 16.0:
+			o.flat_s = randf_range(1.6, 3.0)
+	if walker.is_inside_tree() and walker.can_process() and walker.body.global_position.distance_to(at) < 16.0:
+		feel.hit(Vector2(-1, 0))
+	if link != null:
+		return                                   # the server says who was hit
+	for p: Array in everybody():
+		if KvShipPlan.BITE.has_point(Vector2(p[1].x, p[1].z)):
+			rules.hurt(p[0], 45.0)
+	_off_the_ship(KvShipPlan.BITE)
+
+
+## Nobody stands where its side and the broken stones are now.
+func _off_the_ship(from: Rect2) -> void:
+	if link != null:
+		return
+	for p: Array in everybody():
+		if from.has_point(Vector2(p[1].x, p[1].z)):
+			var b: Node3D = walker.body if p[0] == "me" else others[p[0]].body
+			b.global_position.x = from.end.x + 0.5
 
 
 ## Nobody lies inside of steel: off the stack, on the side that is nearer.

@@ -27,23 +27,23 @@ var _doors := {}                         ## id of a house → points of the net 
 
 
 static func at_level(level: int) -> KvGround:
-	return of(level >= QUARTER_FROM, LAST[(level - QUARTER_FROM) % LAST.size()] if level >= QUARTER_FROM else "boat")
+	return of(level >= QUARTER_FROM, LAST[(level - QUARTER_FROM) % LAST.size()] if level >= QUARTER_FROM else "boat", KvShipPlan.tonight(level) if level >= QUARTER_FROM else "lies")
 
 
 static func of_plan(plan: KvLanePlan) -> KvGround:
-	return of(plan.quarter, plan.last)
+	return of(plan.quarter, plan.last, plan.ship)
 
 
-static func of(quarter_: bool, last_ := "boat") -> KvGround:
-	var key := [quarter_, last_]
+static func of(quarter_: bool, last_ := "boat", ship_ := "lies") -> KvGround:
+	var key := [quarter_, last_, ship_ == "lies"]
 	if not _kept.has(key):
 		var g := KvGround.new()
-		g._make(quarter_, last_)
+		g._make(quarter_, last_, ship_ == "lies")
 		_kept[key] = g
 	return _kept[key]
 
 
-func _make(quarter_: bool, last_: String) -> void:
+func _make(quarter_: bool, last_: String, ship := true) -> void:
 	quarter = quarter_
 	last = last_
 	places = KvShelters.PLACES.duplicate()
@@ -51,13 +51,14 @@ func _make(quarter_: bool, last_: String) -> void:
 	if not quarter:
 		return
 	var shut_: String = KvPortHall.SITES[last].house if KvPortHall.SITES.has(last) else ""      # nobody is in there before the storm
-	places.append_array(KvQuarterPlan.shelters().filter(func(p: Array) -> bool: return p[0] != shut_))
+	var open := func(id: String) -> bool: return id != shut_ and (ship or id != "ship")          # before level 8 the ship is no shelter (K-39)
+	places.append_array(KvQuarterPlan.shelters().filter(func(p: Array) -> bool: return open.call(p[0])))
 	var d := KvQuarterPlan.data()
 	var more: Array = d.wakes.map(func(p: Array) -> Vector2: return Vector2(p[0], -p[1]))
 	for i in LANE_WAKES.size():                   # one of the lane after five of the quarter: whoever is first is spread too
 		more.insert(mini(i * 6, more.size()), wakes[i])
 	wakes = more
-	coats = d.coats.filter(func(c: Array) -> bool: return KvQuarterPlan.inside(c[1], c[2]).get("id", "") != shut_ or shut_ == "").map(func(c: Array) -> Array: return [c[0], float(c[1]), -float(c[2]), 1.5])
+	coats = d.coats.filter(func(c: Array) -> bool: return KvQuarterPlan.inside(c[1], c[2]).get("id", "") == "" or open.call(KvQuarterPlan.inside(c[1], c[2]).id)).map(func(c: Array) -> Array: return [c[0], float(c[1]), -float(c[2]), 1.5])
 	for s: Dictionary in d.streets:
 		streets.append([Vector2(s.a[0], -s.a[1]), Vector2(s.b[0], -s.b[1]), float(s.half)])
 	_weave(shut_)

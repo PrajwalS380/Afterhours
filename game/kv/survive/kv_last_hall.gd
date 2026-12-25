@@ -67,7 +67,7 @@ func inside(p: Vector3) -> bool:
 		return look.ready_() and Vector2(p.x, p.z).distance_to(KvRockPlan.AT) < KvRockPlan.FLAT - 0.2 and p.y > look.top() - 0.8
 	if away():
 		var h: Dictionary = look.house
-		return p.x > h.x0 + 0.7 and p.x < h.x1 - 0.7 and p.z > h.z0 + 0.7 and p.z < h.z1 - 0.7 and p.y > look.floor_ - 0.6 and p.y < look.floor_ + 4.0
+		return p.x > h.x0 + 0.7 and p.x < h.x1 - 0.7 and p.z > h.z0 + 0.7 and p.z < h.z1 - 0.7 and p.y > look.floor_ - 0.6 and p.y < look.floor_ + 3.4
 	return p.x > 78.6 and p.x < 95.4 and p.z > KvLanePlan.HALF + 2.3 and p.z < KvLanePlan.HALF + 13.6 and p.y < look.floor_ + 7.0
 
 

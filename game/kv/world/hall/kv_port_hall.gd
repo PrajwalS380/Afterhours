@@ -49,7 +49,7 @@ func setup(plan_: KvLanePlan, site_: String, places_: int) -> void:
 			house = h
 	var f: Vector2 = SITES[site].fire
 	floor_ = plan.level(f.x, f.y)
-	top = floor_ + float(house.floors) * KvQuarterPlan.STOREY if house.has("floors") else float(KvQuarterPlan.data().ship.deck)
+	top = floor_ + float(house.floors) * KvQuarterPlan.STOREY if house.has("floors") else KvShipPlan.deck(plan, SITES[site].mast.x) - 0.05
 
 
 func _ready() -> void:
@@ -257,7 +257,7 @@ func _hearth() -> void:
 	for q in _lanterns():
 		b.thing("lantern", KvBuild.at(q), 700)
 		b.uv2 = Vector2(KvBuild.RUST, 0)
-		b.rod([q + Vector3(0, 0.25, 0), Vector3(q.x, top - 0.2, q.z)], 0.006, IRON, 3)
+		b.rod([q + Vector3(0, 0.25, 0), Vector3(q.x, (top if site != "ship" else KvShipPlan.deck(plan, q.x)) - 0.2, q.z)], 0.006, IRON, 3)
 	var m := MeshInstance3D.new()
 	m.mesh = b.mesh(KvThings.material())
 	m.visibility_range_end = 60.0

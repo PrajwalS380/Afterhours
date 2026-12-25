@@ -91,7 +91,7 @@ for id, x, z, open_ in [("crane_1", -2.6, 60, "-x"), ("crane_2", -2.6, 140, "-x"
     corners.append({"id": id, "x": x, "z": z, "open": open_, "holds": 2})
 
 # openings: from x to x, where the wall behind the south side is gone
-ship = {"x0": -32.0, "x1": -18.6, "z0": 120.0, "z1": 212.0, "deck": 8.2, "torn": [160.0, 163.0], "shelter": ["strong", 6], "stand": [-26.0, 164.0], "note": "lies against the quay. The side is torn open at `torn` (z), level with the quay"}
+ship = {"x0": -32.0, "x1": -18.6, "z0": 120.0, "z1": 212.0, "deck": 8.2, "hold": [134.5, 199.5], "torn": [160.0, 163.0], "shelter": ["strong", 6], "stand": [-26.0, 164.0], "note": "lies against the quay. The side is torn open at `torn` (z), level with the quay"}
 
 coats = [["wool", 41, 66], ["oilskin", 69, 66], ["cotton", 91, 66], ["wool", 53, 48], ["oilskin", 40, 85], ["cotton", 71, 85], ["wool", 10, 106], ["oilskin", 10, 128], ["cotton", 10, 174],
          ["oilskin", 8, 40], ["cotton", 14, 48], ["wool", 20, 56], ["oilskin", 14, 66], ["cotton", 21, 42], ["wool", -26, 150], ["oilskin", -24, 176], ["cotton", 9, 70], ["wool", 91, 71],
@@ -207,6 +207,43 @@ for id in halls:
         if q[6] in ("scale", "baskets") and not clear(id, q[0], q[1], q[4], q[5], me=q):
             print("in the way:", id, q)
 furniture.update(halls)
+
+# --- the ship (K-39): cargo in its hold [x0, x1, from and to above its floor, z0, z1, name], on its deck [name, m from the middle line
+# (+ to the quay) from, to, height, z0, z1], and the quay it broke [x0, x1, height, z0, z1]
+def hold_free(x0, x1, z0, z1, by=0.42):
+    """The straight ways between the hole, the coats, the ladder and the place to stand stay free, and the room round the fire."""
+    ends = [(-19.0, sum(ship["torn"]) / 2), tuple(ship["stand"]), (-27.4, 178.6)] + [(c[1], c[2]) for c in coats if c[1] < -18]
+    for i, a in enumerate(ends):
+        for b in ends[:i]:
+            if any(x0 - by < a[0] + (b[0] - a[0]) * k / 200 < x1 + by and z0 - by < a[1] + (b[1] - a[1]) * k / 200 < z1 + by for k in range(201)):
+                return False
+    nx, nz = min(max(-25.0, x0), x1), min(max(170.0, z0), z1)
+    return (nx + 25.0) ** 2 + (nz - 170.0) ** 2 > 6.3 ** 2
+
+
+ship["things"] = []
+for x in (-21.3, -27.9):
+    for z in range(138, 199, 8):
+        for dz in (0, 1.2, -1.2, 2.4):
+            if hold_free(x - 0.09, x + 0.09, z + dz - 0.09, z + dz + 0.09, 0.36):
+                ship["things"].append([round(x - 0.09, 2), round(x + 0.09, 2), 0, 3.0, z + dz - 0.09, z + dz + 0.09, "pillar"])
+                break
+for q in [[-31.4, -27.9, 0, 2.55, 134.7, 137.0, "cases"], [-26.8, -23.6, 0, 1.47, 134.8, 136.8, "sacks"], [-22.6, -19.2, 0, 1.7, 134.7, 135.9, "cases"],
+          [-31.3, -29.3, 0, 1.25, 193.4, 199.2, "timber"], [-27.4, -23.9, 0, 2.55, 197.0, 199.3, "cases"], [-22.8, -19.6, 0, 1.68, 197.0, 199.2, "sacks"],
+          [-31.4, -30.78, 0, 0.88, 152.8, 155.3, "drums"], [-31.4, -29.8, 0, 1.05, 143.2, 145.7, "sacks"], [-20.5, -19.35, 0, 1.7, 147.2, 150.7, "cases"], [-31.4, -30.25, 0, 1.7, 182.8, 186.3, "cases"],
+          [-20.0, -19.38, 0, 0.88, 175.0, 177.5, "drums"], [-21.0, -19.4, 0, 0.84, 185.2, 187.2, "sacks"], [-22.6, -21.45, 0, 0.85, 142.4, 143.55, "cases"],
+          [-31.4, -30.25, 0, 0.85, 160.6, 161.75, "cases"], [-20.4, -19.3, 0, 0.84, 154.6, 156.2, "sacks"], [-22.4, -21.25, 0, 0.85, 190.6, 191.75, "cases"],
+          [-31.4, -29.1, 0, 1.7, 147.6, 149.9, "cases"], [-31.4, -30.25, 0, 2.55, 188.0, 191.5, "cases"], [-20.6, -19.4, 0, 1.05, 139.0, 142.2, "sacks"],
+          [-20.5, -19.35, 0, 1.7, 189.6, 193.0, "cases"], [-25.6, -23.3, 0, 0.85, 138.6, 139.75, "cases"], [-26.6, -25.3, 0, 0.63, 193.2, 194.6, "sacks"], [-31.4, -30.25, 0, 1.7, 156.6, 158.9, "cases"]]:
+    if hold_free(q[0], q[1], q[4], q[5]):
+        ship["things"].append(q)
+    else:
+        print("in the way in the hold:", q)
+ship["deck_things"] = [["hatch", -3.6, 3.6, 1.1, 135.0, 148.5], ["hatch", -3.6, 3.6, 1.1, 160.5, 174.0], ["hatch", -3.6, 3.6, 1.1, 182.5, 196.0],
+                       ["derrick", -0.25, 0.25, 6.0, 152.6, 153.1], ["derrick", -0.25, 0.25, 6.0, 177.6, 178.1],
+                       ["winch", -2.3, -1.2, 0.9, 152.2, 153.5], ["winch", 1.2, 2.3, 0.9, 152.2, 153.5], ["winch", -2.3, -1.2, 0.9, 177.2, 178.5], ["winch", 1.2, 2.3, 0.9, 177.2, 178.5],
+                       ["vent", -4.8, -4.2, 1.6, 157.0, 157.6], ["vent", 2.2, 2.8, 1.6, 149.9, 150.5], ["vent", -1.3, -0.7, 1.6, 180.8, 181.4], ["companion", 0.0, 0.01, 0.01, 178.6, 178.61]]
+ship["rubble"] = [[-17.7, -16.3, 0.95, 128.6, 130.9], [-16.2, -14.9, 0.62, 124.9, 126.7], [-17.8, -15.9, 1.15, 120.4, 122.9], [-15.6, -14.4, 0.5, 118.3, 119.7]]
 
 json.dump({"climbs": climbs, "yard": yard, "cranes": cranes, "quay": quay, "furniture": furniture, "about": "Made by tools/kv/quarter/plan.py. Change it there.", "far": [107, 229], "streets": streets, "plots": plots, "box": BOX, "boxes": boxes, "corners": corners,
            "ship": ship, "openings": [[0.6, 3.4], [33.9, 36.1], [83.9, 86.1], [101.2, 103.4]], "coats": coats, "lamps": lamps, "wakes": wakes}, open(OUT, "w"), indent=1)
