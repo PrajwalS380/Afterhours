@@ -71,6 +71,9 @@ def front(h, wide, floors):
     return [[0, *o] if len(o) == 4 else o for o in g]
 
 
+REAR = (("ochre", "white", "cream"), ("white", "pale blue", "blue"), ("white", "green", "sea green"), ("ochre", "rose", "pink"), ("white", "grey", "white"))      # no wall without a colour, no neighbour with the same
+
+
 def inputs():
     out = []
     for k, (id_, h) in enumerate(HOUSES.items()):
@@ -105,7 +108,7 @@ def inputs():
         out.append(dict(id=id_, number=700 + 7 * k, wide=wide, deep=deep, slope=SLOPE if turned else -SLOPE, storeys=p["floors"], storey=STOREY, street=round(street, 4), flood=0.0, shut=True, enter=False, low=True, narrow=0.35,
                         floor_above_street=round(floor - street, 4), given=given, neighbours=dict(left=beside(left), right=beside(right)), rooms=[], units=1, live_doors=True,
                         built=h["built"], income=2 + (h["upkeep"] > 2), upkeep=h["upkeep"], front_deep=2.6, shop=not work and h["look"] != "home", roof=h["roof"], balcony=h.get("balcony", 0.0), stands_there=[[round(shop[1] + shop[2] / 2, 2), 0.9]],
-                        people=people, paint=h["paint"], changes=[dict(what=c) for c in h["changes"]], hand=hand, **({"pitch": h["pitch"]} if "pitch" in h else {}), **({"concrete": False} if h["built"] < 1930 and p["floors"] < 4 else {}),
+                        people=people, rear=REAR[k % len(REAR)], paint=h["paint"], changes=[dict(what=c) for c in h["changes"]], hand=hand, **({"pitch": h["pitch"]} if "pitch" in h else {}), **({"concrete": False} if h["built"] < 1930 and p["floors"] < 4 else {}),
                         **({"workshop": dict(SHOPS.get(id_, {}), back=holes(p, "+z" if turned else "-z", turned), paint=h["inside"])} if work else {})))
     return out
 

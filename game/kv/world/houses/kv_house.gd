@@ -19,7 +19,7 @@ static var _made := {}
 
 
 static func read(path: String) -> KvHouse:
-	var packed := ResourceLoader.exists(path + "/far.res")
+	var packed := FileAccess.file_exists(path + "/house.json")
 	var scene := _packed(path) if packed else _gltf(path + ".glb")
 	if scene == null:
 		return null
@@ -71,7 +71,7 @@ static func _packed(path: String) -> Node:
 
 
 static func _simpler(n: String) -> bool:
-	return n == "far" or n.begins_with("plain_") or n.begins_with("middle_")
+	return n == "far" or n.begins_with("plain_") or n.begins_with("middle") or n.begins_with("near")       # near: the port quarter's (K-37)
 
 
 ## Which versions a phone draws, from near to far: chapter 46's three, and for weak phones a plainer one beside you.

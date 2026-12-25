@@ -150,6 +150,7 @@ func dim(who: String, share: float, seconds := OFF_S) -> void:
 	if who.begins_with("line/"):
 		_power[who] = share
 	if who == "house":
+		_power.house = share
 		for m: String in _power:
 			_power[m] = share
 	elif who.begins_with("house/") and who.count("/") == 1:
@@ -192,6 +193,7 @@ func all_off(_district := "") -> void:
 	for l in lamps + _house:
 		if l.meter != "":
 			_to(l, 0.0, OFF_S)
+	_power["line/city"] = 0.0
 	for m: String in _power:
 		_power[m] = 0.0
 	_show_houses()
@@ -219,6 +221,8 @@ func _show_houses() -> void:
 	for id: String in lane.houses:
 		var p := power("house/" + id)
 		(lane.houses[id] as KvHouse).shine(p, 0.5 * p)
+	if lane.quarter_look:
+		lane.quarter_look.shine(power("line/city") * power("house"))
 
 
 # ---------------------------------------------------------------- each picture

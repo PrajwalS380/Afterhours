@@ -55,6 +55,9 @@ static func add(plan: KvLanePlan) -> void:
 	plan._group = "corners"
 	for c: Dictionary in d.corners:
 		_corner(plan, c)
+	plan._group = "quay things"                                               # cranes, bollards, nets (K-37)
+	for b: Array in d.quay:
+		plan.block(b[0], b[1], b[2], foot + b[3] - (0.2 if b[3] == 0 else 0.0), foot + b[4], b[5], b[6])
 	plan._group = "ship"
 	_ship(plan, d.ship)
 

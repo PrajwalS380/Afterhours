@@ -124,6 +124,25 @@ for p in plots:
         mine = workshop.in_the_way(shops[p["id"]]["stands"], 700) + [[x - 0.1, x + 0.1, 0.0, 2.8, d - 0.1, d + 0.1] for x, d in workshop.posts(W, D)]
         furniture[p["id"]] = [[round(v, 2) for v in ((p["x1"] - b, p["x1"] - a, y0, y1, p["z0"] + d0, p["z0"] + d1) if north else (p["x0"] + a, p["x0"] + b, y0, y1, p["z1"] - d1, p["z1"] - d0))] for a, b, y0, y1, d0, d1 in mine]
 
-json.dump({"furniture": furniture, "about": "Made by tools/kv/quarter/plan.py. Change it there.", "far": [107, 229], "streets": streets, "plots": plots, "box": BOX, "boxes": boxes, "corners": corners,
+# --- what stands on the quay (K-37): cranes [x of both rails, z, how far the jib is turned], and blocks [name, x0, x1, from and to above the quay, z0, z1]
+cranes = [[-16.6, -0.9, 60, 0.35], [-16.6, -0.9, 140, -0.45]]
+quay = []
+for x0, x1, z, _ in cranes:
+    for x in (x0, x1):
+        for s in (-4.5, 4.5):
+            quay.append(["crane leg", x - 0.25, x + 0.25, 0, 0.85, z + s - 0.85, z + s + 0.85])
+            for k in range(3):                           # it leans towards the middle
+                t = lambda h: s - s * 0.38 * (h - 0.8) / 6.1
+                a, b = t(0.8 + 2.05 * k), t(2.85 + 2.05 * k)
+                quay.append(["crane leg", x - 0.21, x + 0.21, round(0.8 + 2.05 * k, 2), round(2.85 + 2.05 * k, 2), round(z + min(a, b) - 0.21, 2), round(z + max(a, b) + 0.21, 2)])
+for z in range(23, 228, 13):
+    if all(abs(z - c[2]) > 7 for c in cranes):
+        quay.append(["bollard", -17.7, -17.3, 0, 0.55, z - 0.5, z + 0.5])
+for x, z, a, b, h in [(-13.4, 171.0, 1.1, 1.5, 0.62), (-12.9, 181.5, 1.4, 1.1, 0.75), (-14.0, 201.0, 1.2, 1.6, 0.66), (1.9, 194.3, 0.9, 1.2, 0.7), (-13.6, 88.0, 1.0, 1.4, 0.6)]:
+    quay.append(["net heap", x - a, x + a, 0, h, z - b, z + b])
+for z in (156.3, 159.3, 162.3, 165.0, 183.3, 186.3, 189.3, 192.0):
+    quay.append(["net post", 2.42, 2.54, 0, 2.5, z - 0.06, z + 0.06])
+
+json.dump({"cranes": cranes, "quay": quay, "furniture": furniture, "about": "Made by tools/kv/quarter/plan.py. Change it there.", "far": [107, 229], "streets": streets, "plots": plots, "box": BOX, "boxes": boxes, "corners": corners,
            "ship": ship, "openings": [[0.6, 3.4], [33.9, 36.1], [83.9, 86.1], [101.2, 103.4]], "coats": coats, "lamps": lamps, "wakes": wakes}, open(OUT, "w"), indent=1)
 print(len(streets), "ways", len(plots), "plots", len(boxes), "boxes", len(wakes), "places to wake,", sum(1 for p in plots if "shelter" in p) + len(corners) + 1, "shelters")

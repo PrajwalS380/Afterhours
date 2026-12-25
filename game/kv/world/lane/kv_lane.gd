@@ -34,6 +34,7 @@ var roofs: KvRoofs                     ## aerials, pipes, ladders, the plank, yo
 var clocks: KvClocks                   ## Baba Kale's sixty, when dressed (K-20)
 var court: KvCourt                     ## Farid's tarpaulin and fire, when dressed (K-20)
 var telephone: KvTelephone             ## in the stair hall of N3, when dressed (K-20)
+var quarter_look: KvQuarterLook          ## houses, quay and cranes of the port quarter, when dressed (K-37)
 var passers: KvPassers                ## strangers who come and go, when dressed (K-26). Off until somebody says passers.on = true
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
 var _house_lamps: Array[OmniLight3D] = []
@@ -67,6 +68,10 @@ func _ready() -> void:
 		_picture_level(Graphics.tier)
 		Graphics.tier_changed.connect(_picture_level)
 		look_from(Vector3(0, 4, 0))
+	if dressed and quarter and not KvQuarterLook.off:
+		quarter_look = KvQuarterLook.new()
+		quarter_look.setup(self)
+		add_child(quarter_look)
 	if dressed:
 		roofs = KvRoofs.new()
 		roofs.setup(self)
@@ -134,6 +139,8 @@ func _show(group: String, list: Array) -> void:
 			part = part.map(func(b: KvLanePlan.Block) -> KvLanePlan.Block: return _cut_z(b, t.y, t.y + PIECE)).filter(func(b: KvLanePlan.Block) -> bool: return b != null)
 		if dressed:
 			part = _made(part)
+		if dressed and quarter:
+			part = part.filter(func(b: KvLanePlan.Block) -> bool: return not KvQuarterLook.covers(b))
 		if part.is_empty():
 			continue
 		var m := MeshInstance3D.new()
@@ -283,6 +290,8 @@ func look_from(eye: Vector3) -> void:
 		if out < least - (0.0 if id == _lit else 0.4):     # it doesn't go to and fro between two houses
 			least = out
 			near = id
+	if quarter_look:
+		quarter_look.look_from(eye)
 	if roofs:
 		roofs.look_from(eye)
 	if clocks:

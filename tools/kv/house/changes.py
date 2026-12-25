@@ -69,7 +69,7 @@ def changes(inp, b):
             bal = b["plan"]["balcony"] if p["storeys"] > 1 else 0
             shop = next((o for o in b["openings"] if o["wall"].startswith("front/0") and o["kind"] in ("shutter", "door")), None)
             x = min(W - 0.25, shop["u1"] + 0.35) if shop else W * 0.8
-            q["at"] = (x, p["storey"] - 0.2, -bal * 0.55) if bal else (x, 2.25, -0.3)
+            q["at"] = (x, p["storey"] - 0.2, -bal * 0.55) if bal else (x, 2.6 if inp.get("narrow") else 2.25, -0.3)
             q["bal"] = bool(bal)
         elif w == "aerial":
             x = W - 0.12 if q.get("of") else dice.between(0.3, W - 0.3)
