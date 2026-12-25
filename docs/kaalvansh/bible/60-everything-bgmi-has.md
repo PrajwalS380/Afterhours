@@ -44,7 +44,7 @@ The owner's order: all kinds of features BGMI has, and more. This is the list. "
 | Zombie modes | **The Stopped**: hold a house together, wave after wave | Partly | 4 |
 | Maps made by players | **Build your island**: later, checked before others see it | New | after launch |
 | Training ground | A harbour for trying everything: guns, bikes, buttons, robbing | Exists | 2 |
-| Private rooms, tournaments, watching live | Rooms with own rules, tables, a camera for commentators | Partly | 4 |
+| Private rooms, tournaments, watching live | Rooms with own rules, tables, a camera for commentators: chapter 66 | Partly | 4 |
 
 ## Around the match
 | BGMI has | We have it as | Today | Step |

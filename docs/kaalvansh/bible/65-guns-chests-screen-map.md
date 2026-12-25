@@ -44,13 +44,38 @@ Five exist: Old Six, Two Doors, Ridge Rifle, Long Eye, Bagula. **Step one** adds
 
 **Step two** (levels 7 to 25): twelve more of Kalapur. **Step three:** each new land brings its own, until there are 56.
 
+### All 56, by the names players know
+| Class | Now | After S-23 | At the end |
+|---|---|---|---|
+| Pistol | 1 | 2 | 8 |
+| SMG | 1 | 2 | 7 |
+| AR | 0 | 2 | 13 |
+| DMR | 0 | 1 | 6 |
+| SR (sniper) | 2 | 2 | 7 |
+| Shotgun | 1 | 2 | 6 |
+| LMG | 0 | 1 | 3 |
+| Bow | 0 | 1 | 2 |
+| Special | 0 | 1 | 7 |
+
+The class stands in the settings, the Workshop and the bag as AR, SMG, DMR, SR. The five existing guns count in it with those of
+chapter 11 that they became (Old Six, Two Doors, Ridge Rifle, Long Eye), so 56 names become 59 rows; three of chapter 11 are dropped in S-28.
+
+### The normal look (owner, 25 December: "everything should be peak detailed")
+Every gun has a normal look for everybody, free, and it must already be beautiful: this is what most people see most of the time.
+- Metal, wood and grip as different materials: worn edges where a hand or a holster rubs, oil in the corners, scratches along the bolt, a stamped number of our own.
+- Screws, springs, pins and the inside of the barrel are there. The magazine shows its cartridges, and as many as are in it.
+- What moves in truth, moves: slide, bolt, trigger, hammer, shells that fly out and stay lying.
+- Wet in rain, white with snow, dark with soot after many shots.
+- Near the eye: up to 12,000 triangles and a picture of 2,048 points. In a hand 6,000, from 15 m on 1,200. Checked at 30 cm, not from afar.
+- Two pictures decide: our gun beside a photo of real worn metal and wood in the same light, and over the sights in the rain at night.
+
 ### What makes a gun finished
 1. Its own shape, made by us. Nobody must be able to say which real gun it is.
 2. Its own hand: how it's held, loaded, carried on the back, and how it jumps. Loading can be broken off and goes on where it stopped.
 3. Its own sound near, far and indoors, without any clean tone (D-1869).
 4. A learnable climb, as with the Bagula. No gun is better than another of its kind in everything: `checks_guns.py` must say "dominated 0".
 5. Pictures of it at the hip, over the sights, loading, lying, and on another person's back.
-6. Measured on a weak phone: at most 6,000 triangles near, 1,200 in the hands of others.
+6. Measured on a weak phone: at most 12,000 triangles at the own eye, 6,000 in the hand, 1,200 far away.
 
 ### More parts and things
 Glasses of 2, 3, 4 and 6 times; a longer magazine; a quieter end; a calmer grip; a softer butt. To throw: smoke tin, flash powder, fire tin, bang tin. They come with step two. Everything is seen on the gun.
