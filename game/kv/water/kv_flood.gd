@@ -42,6 +42,7 @@ var _far: Node3D
 var _lane: KvLane
 var _mats: Array[ShaderMaterial] = []
 var _ways: StaticBody3D
+var _more: MeshInstance3D                    ## the port quarter's water
 
 
 func setup(plan: KvLanePlan, wet: KvWet, far: Node3D = null, lane: KvLane = null) -> void:
@@ -53,6 +54,8 @@ func setup(plan: KvLanePlan, wet: KvWet, far: Node3D = null, lane: KvLane = null
 	mesh = load(MESH)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3(-21, 0, -18), Vector3(65, 5, 36))
+	if plan.quarter:
+		_quarter()
 	_look()
 	Graphics.tier_changed.connect(func(_t: int) -> void: _look())
 	_tell()
@@ -71,7 +74,46 @@ func _look() -> void:
 	for i in mesh.get_surface_count():
 		set_surface_override_material(i, water if mesh.surface_get_name(i) == "water" else float_)
 	set_instance_shader_parameter("wet", 0.9)
+	if _more:
+		_more.material_override = water
 	_tell()
+
+
+## The same water over the quay and the low streets of the port quarter, and the harbour before them.
+func _quarter() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var known := {}
+	var add := func(x: float, z: float, y: float) -> int:
+		var k := Vector3(x, y, z)
+		if not known.has(k):
+			known[k] = known.size()
+			st.set_uv2(Vector2(y, 0))
+			st.add_vertex(Vector3(x, 0, z))
+		return known[k]
+	for part: Array in [[-58.0, -18.0, 5.0], [-18.0, 36.0, 1.5]]:
+		var d: float = part[2]
+		var i0 := 0
+		while part[0] + i0 * d < part[1]:
+			var x: float = part[0] + i0 * d
+			i0 += 1
+			for j in ceili(211.0 / d):
+				var z := KvLanePlan.SOUTH_END + j * d
+				var mid := KvQuarterPlan.closed(x + d * 0.5, z + d * 0.5)
+				if mid or KvQuarterPlan.height(_plan, x) > HIGHEST + 0.06:
+					continue
+				var ix: Array[int] = []
+				for q: Vector2 in [Vector2(0, 0), Vector2(d, 0), Vector2(d, d), Vector2(0, d)]:
+					var g := ground(_plan, clampf(x + q.x, x + 0.05, x + d - 0.05), clampf(z + q.y, z + 0.05, z + d - 0.05))
+					ix.append(add.call(x + q.x, z + q.y, g))
+				for k: int in [0, 1, 2, 0, 2, 3]:
+					st.add_index(ix[k])
+	_more = MeshInstance3D.new()
+	_more.name = "quarter water"
+	_more.mesh = st.commit()
+	_more.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_more.custom_aabb = AABB(Vector3(-58, 0, 17), Vector3(96, 5, 215))
+	add_child(_more)
 
 
 func weather(s: Dictionary) -> void:
@@ -151,6 +193,8 @@ func deep(p: Vector3) -> float:
 
 ## The ground below the water: streets, courts, steps, the slipway, and the floors of houses.
 static func ground(plan: KvLanePlan, x: float, z: float) -> float:
+	if plan.quarter and z > KvLanePlan.SOUTH_END:
+		return plan.level(x, z) if x >= -18.0 or not KvQuarterPlan.inside(x, z).is_empty() else 0.0
 	var y := plan.level(x, z) if absf(z) > KvLanePlan.HALF and x >= 0.0 else -1.0
 	for b in plan.blocks:
 		if b.group == "ground" and x >= b.lo.x and x <= b.hi.x and z >= b.lo.z and z <= b.hi.z:

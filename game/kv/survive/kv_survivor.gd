@@ -32,6 +32,7 @@ var _hold := 0.0                         ## s they're busy with their hands
 var _rng := RandomNumberGenerator.new()
 var _place := Vector2.INF
 var _came := 0.0
+var _lost_at := Vector3.INF
 var _crumbs: Array[Vector3] = []         ## the way they came into this house, from the lane on
 var _no_arm := false                     ## couldn't get at one: leaves it
 var num := 0                             ## the same number on every phone of a shared night
@@ -142,6 +143,9 @@ func _decide(p: KvSurvive.Person) -> void:
 	if lost:                                 # stuck: something else first
 		_no_arm = _no_arm or want in ["arm", "crate"]
 		lost = false
+		if _lost_at.distance_to(at()) < 2.5:      # a second time at the same spot: not the way I came, but by the door
+			_crumbs = [at()]
+		_lost_at = at()
 		_let_go()
 		want = ""
 		_stuck = 0.0
@@ -264,7 +268,7 @@ func _decide(p: KvSurvive.Person) -> void:
 		if to != "":
 			_go("shelter", to, night.place_in(to, id))
 		else:
-			_go("away", null, Vector2(clampf(at().x + _rng.randf_range(-22, 22), 4, 98), _rng.randf_range(-0.9, 0.9)))
+			_go("away", null, night.ground.stray(at2(), _rng))
 
 
 ## Careful ones go at the bell. The greedy wait for the storm, the hunters for you.
@@ -364,11 +368,11 @@ func _route(to: Vector2) -> void:
 		_best = INF
 		_stuck = 0.0
 		return
-	if absf(from.y) > 3.4 and _crumbs.size() > 1 and not (absf(to.x - from.x) < 5.0 and signf(to.y) == signf(from.y) and absf(to.y) > 1.6 and absf(from.y) < 5.0):
+	if absf(from.y) > 3.4 and from.y > -13.0 and _crumbs.size() > 1 and not (absf(to.x - from.x) < 5.0 and signf(to.y) == signf(from.y) and absf(to.y) > 1.6 and absf(from.y) < 5.0):
 		for i in range(_crumbs.size() - 1, -1, -1):      # out of a house the way they came in
 			trail.append({"p": _crumbs[i], "yaw": 0.0, "do": ""})
 		from = Vector2(_crumbs[0].x, -_crumbs[0].z)
-	for q: Vector2 in KvResident.path(from, to, KvSurviveNight.GATES).slice(1):
+	for q: Vector2 in night.ground.way(from, to).slice(1):
 		trail.append({"p": KvShelters.world(q, night.lane.plan), "yaw": 0.0, "do": ""})
 	next = 0
 	_sure = 0
@@ -378,7 +382,7 @@ func _route(to: Vector2) -> void:
 
 func _crumb() -> void:
 	var p := at()
-	if absf(p.z) < 1.5 or _crumbs.is_empty():
+	if absf(p.z) < 1.5 or p.z > 13.0 or _crumbs.is_empty():
 		_crumbs = [p]
 		return
 	if p.distance_to(_crumbs[-1]) < 0.55:

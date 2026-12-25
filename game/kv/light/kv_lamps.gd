@@ -41,6 +41,7 @@ var clock := 0.0
 var still := false                       ## 3:17: flames stand
 var wind := 1.0                          ## m/s
 var look: KvLampLook
+var quarter: KvQuarterLamps
 var lane: KvLane
 var _by := {}                            ## id → lamp
 var _house: Array[Dictionary] = []       ## of the house you're in or stand before
@@ -84,6 +85,8 @@ static func table(plan: KvLanePlan) -> Array[Dictionary]:
 		out.append({"id": "lane/lamp/%d" % m.n, "line": m.n, "kind": m.kind, "what": m.what, "reason": m.why, "kelvin": k[0], "lumen": k[1], "shadow": k[2], "group": "story", "meter": "",
 			"at": m.at, "reach": m.reach, "colour": Color(c.r, c.g, c.b) / maxf(c.r, maxf(c.g, c.b)), "strength": m.strength, "real_one": true, "cone": false, "n": m.n, "light": Color.BLACK})
 		out[-1].light = _shown(out[-1], 1.0)
+	if plan.quarter:
+		out.append_array(KvQuarterLamps.table(plan))
 	plan.set_meta("lamps", out)
 	return out
 
@@ -118,6 +121,10 @@ func setup(lane_: KvLane) -> void:
 	look = KvLampLook.new()
 	look.setup(self)
 	add_child(look)
+	if lane.plan.quarter:
+		quarter = KvQuarterLamps.new()
+		quarter.setup(self)
+		add_child(quarter)
 
 
 func _node(l: Dictionary) -> OmniLight3D:

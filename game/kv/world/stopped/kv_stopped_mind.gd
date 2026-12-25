@@ -47,7 +47,7 @@ var _lamps: Array[Dictionary] = []
 func begin(people: Array[KvStopped.One], plan_: KvLanePlan) -> void:
 	plan = plan_
 	_near = KvStopped._near(plan)
-	_lamps = KvLamps.table(plan).filter(func(l: Dictionary) -> bool: return l.n in KvLamps.OUTSIDE)
+	_lamps = KvLamps.table(plan).filter(func(l: Dictionary) -> bool: return l.n in KvLamps.OUTSIDE or l.n >= KvQuarterLamps.FROM)
 	lit = _by_a_lamp
 	all.clear()
 	for o in people:

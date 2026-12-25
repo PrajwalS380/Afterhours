@@ -5,11 +5,9 @@ extends Node3D
 ## heard and felt.
 
 const WAKE := Vector3(66.8, 0, 5.4)       ## the burnt house: you fell from the roof beside it
-static var GATES: Array = KvLanePeople.GATES + [[78, 96, -1, 87.0], [0, 9, -1, 6.6]]
 const LYING_S := 3.4
 const ANSWER_S := 5.0                    ## s the server has to answer
 const WAITS_S := 18.0                    ## s: a night that begins so soon is worth waiting for
-const START_M := [Vector2(4, 0.8), Vector2(14, -0.8), Vector2(22, 0.7), Vector2(27, -0.8), Vector2(34.6, 0.8), Vector2(41, -0.7), Vector2(46, 3.0), Vector2(50, 0.8), Vector2(74, -0.8), Vector2(81, 0.8), Vector2(92, -0.8), Vector2(99, 0.7)]
 ## phase → rain 0…1, wind m/s, °C, sight m, how harsh, flood m
 const SKY := {
 	"search": [0.50, 2.0, 12.0, 95.0, 3.2, 0.0], "first": [0.72, 6.0, 8.0, 70.0, 5.5, 2.8], "second": [0.88, 9.0, 6.0, 50.0, 6.5, 3.0],
@@ -28,6 +26,7 @@ signal holds(who: String)                ## something else is in this hand now
 signal wears(who: String)
 signal afresh                            ## this picture is over, the next one comes
 
+var ground := KvGround.of(false)          ## the lane, or the lane and the port quarter (S-14)
 var lane := KvLane.new()
 var far := KvFar.new()
 var rain := KvRain.new()
@@ -136,7 +135,8 @@ func _ready_alone() -> void:
 		var c := ConfigFile.new()
 		level = int(c.get_value("night", "level", 1)) if c.load(SAVE) == OK else 1
 	seed_ = randi() if seed_ == 1 else seed_
-	rules.begin(level, seed_, KvShelters.houses())
+	ground = KvGround.at_level(level)
+	rules.begin(level, seed_, KvShelters.houses(ground))
 	_world()
 	rules.add("me")
 	var n := int(KvSurvive.of_level(level).people) - 1
@@ -258,7 +258,8 @@ func _shared(e: Dictionary) -> void:
 	level = int(e.level)
 	seed_ = int(e.seed)
 	rules.follows = true
-	rules.begin(level, seed_, KvShelters.houses())
+	ground = KvGround.at_level(level)
+	rules.begin(level, seed_, KvShelters.houses(ground))
 	clothes.told = true
 	arms._set = true
 	crates._set = true
@@ -491,7 +492,10 @@ func _hit_told(who: String, by: String, x: Dictionary) -> void:
 func _world() -> void:
 	add_child(_sky())
 	lane.dressed = true
+	lane.quarter = ground.quarter
+	lane.last = ground.last
 	add_child(lane)
+	far.quarter = ground.quarter
 	add_child(far)
 	rain.level = [KvRain.Level.LOW, KvRain.Level.MIDDLE, KvRain.Level.HIGH][clampi(Graphics.tier, 0, 2)]
 	rain.setup(lane.plan)
@@ -655,7 +659,7 @@ func _somebody(i: int) -> void:
 	add_child(s)
 	others[s.id] = s
 	rules.add(s.id, "", true)
-	var m: Vector2 = START_M[(i * 5 + absi(seed_)) % START_M.size()] + Vector2(1.3, 0.0) * float(i / START_M.size())
+	var m: Vector2 = ground.wakes[(i * 5 + absi(seed_)) % ground.wakes.size()] + Vector2(1.3, 0.0) * float(i / ground.wakes.size())
 	s.begin(i, seed_, KvShelters.world(m, lane.plan) + Vector3(0, 0.05, 0))
 	s.fists = KvFists.new()
 	s.fists.owner = s.id
@@ -1494,7 +1498,7 @@ func _bot_gives_way() -> void:
 	for o: KvSurvivor in others.values():
 		if rules.people[o.id].state == "in":
 			rules.give_back(o.id)
-			o._go("away", null, Vector2(87.0 + randf_range(-4, 4), 0.5))
+			o._go("away", null, hall.spot(false, o._rng))
 			return
 
 
@@ -1666,7 +1670,7 @@ func _ending(dt: float) -> void:
 		if walker.hold_eye and _end <= GATE_SHUT_S:      # the gate, from inside: the last of the rain
 			var k := smoothstep(1.0, GATE_SHUT_S, _end)
 			walker.eye.global_position = fire + Vector3(1.5 - 0.5 * k, 1.15, -1.6 - 0.9 * k)
-			walker.eye.look_at(Vector3(fire.x, fire.y + 1.35, KvLanePlan.HALF + 2.0))
+			walker.eye.look_at(hall.gate_at())
 		elif walker.hold_eye:                            # your face at the fire, then all who are left
 			var k := smoothstep(GATE_SHUT_S + 1.6, 11.2, _end)
 			var me := walker.body.global_position

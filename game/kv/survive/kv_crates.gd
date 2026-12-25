@@ -34,7 +34,8 @@ func _physics_process(_dt: float) -> void:
 	_set = true                              # now the walls are there
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_ * 11 + 5
-	var rooms := KvShelters.PLACES.filter(func(s: Array) -> bool: return s[1] != "corner")
+	var all_ := KvGround.of_plan(plan).places
+	var rooms := all_.filter(func(s: Array) -> bool: return s[1] != "corner")
 	while all.size() < ceili(people * FOR_EACH) and not rooms.is_empty():
 		var s: Array = rooms.pop_at(rng.randi() % rooms.size())
 		var where := arms.wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU, 1.25)

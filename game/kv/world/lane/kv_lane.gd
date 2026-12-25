@@ -11,10 +11,13 @@ const FRONT := Color(0.46, 0.55, 0.62)
 ## 0–7 are the corners of a block, each bottom and top.
 const FACES := [[1, 3, 5, 7], [6, 4, 2, 0], [0, 2, 3, 1], [2, 4, 5, 3], [4, 6, 7, 5], [6, 0, 1, 7]]
 const WARM := Color(1.0, 0.8, 0.5)
+const GROUNDS := ["ground", "quarter ground"]
 const PIECE := 24                      ## metres of ground in one mesh: the engine gives each mesh only 8 lamps
 
 var plan: KvLanePlan
 var marks: KvMarks
+var quarter := false                   ## with the port quarter (chapter 63), from level 6 on
+var last := "boat"                      ## which shelter is tonight's last: "boat", "ferry" or "ship"
 var solid := true                      ## with bodies to walk on
 var lamps := true
 var dressed := false                   ## with real surfaces instead of grey
@@ -42,7 +45,7 @@ const STILL_BLOCKS := ["tarpaulin", "bamboo", "mat"]       ## of a house's block
 
 func _ready() -> void:
 	name = "Lane"
-	plan = KvLanePlan.make()
+	plan = KvLanePlan.make(quarter, last)
 	marks = KvMarks.from_json(plan.marks)
 	for p in marks.problems:
 		push_error(p)
@@ -115,19 +118,27 @@ func _show(group: String, list: Array) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://game/kv/world/lane/kv_lane_grey.gdshader")
 	mat.set_shader_parameter("colour", COLOURS.get(group, ENTER if plan.plot(group).get("enter", false) else FRONT))
-	for x in range(-24, 144, PIECE) if group == "ground" else [0]:
+	var tiles: Array[Vector2i] = [Vector2i.ZERO]
+	if group in GROUNDS:
+		tiles.clear()
+		for x in range(-24 if group == "ground" else -72, 144, PIECE):
+			for z in [0] if group == "ground" else range(0, 240, PIECE):
+				tiles.append(Vector2i(x, z))
+	for t in tiles:
 		var part := list
 		if dressed and plan.told.has(group):
 			part = list.filter(func(b: KvLanePlan.Block) -> bool: return b.name in STILL_BLOCKS)
-		if group == "ground":
-			part = list.map(func(b: KvLanePlan.Block) -> KvLanePlan.Block: return _cut(b, x, x + PIECE)).filter(func(b: KvLanePlan.Block) -> bool: return b != null)
+		if group in GROUNDS:
+			part = list.map(func(b: KvLanePlan.Block) -> KvLanePlan.Block: return _cut(b, t.x, t.x + PIECE)).filter(func(b: KvLanePlan.Block) -> bool: return b != null)
+		if group == GROUNDS[1]:
+			part = part.map(func(b: KvLanePlan.Block) -> KvLanePlan.Block: return _cut_z(b, t.y, t.y + PIECE)).filter(func(b: KvLanePlan.Block) -> bool: return b != null)
 		if dressed:
 			part = _made(part)
 		if part.is_empty():
 			continue
 		var m := MeshInstance3D.new()
 		m.set_meta("group", group)
-		if group == "ground":
+		if group in GROUNDS:
 			m.layers = OUTSIDE
 		m.mesh = dress.mesh(part) if dressed else _mesh(part)
 		if not dressed:
@@ -307,6 +318,20 @@ static func _mesh(list: Array) -> ArrayMesh:
 				st.add_vertex(c[f[i]])
 	st.generate_normals()
 	return st.commit()
+
+
+## The part of a block between two z. Only for blocks that don't lean along z.
+static func _cut_z(b: KvLanePlan.Block, z0: float, z1: float) -> KvLanePlan.Block:
+	if b.hi.z <= z0 or b.lo.z >= z1:
+		return null
+	var c := KvLanePlan.Block.new()
+	c.name = b.name
+	c.group = b.group
+	c.lo = Vector3(b.lo.x, b.lo.y, maxf(b.lo.z, z0))
+	c.hi = Vector3(b.hi.x, b.hi.y, minf(b.hi.z, z1))
+	c.dx = b.dx
+	c.flat = b.flat
+	return c
 
 
 ## The part of a block between two x. Null: nothing of it lies there.

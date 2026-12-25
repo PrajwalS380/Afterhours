@@ -13,6 +13,8 @@ extends Node3D
 
 const PICTURE := "res://game/kv/water/first_lane_water.res"
 const FROM := Vector2(-0.5, -18.1)               ## corner of the picture, as KvGroundWater makes it
+const QUARTER_PICTURE := "res://game/kv/water/port_quarter_water.res"      ## the port quarter's, 25 cm a point
+const QUARTER_FROM := Vector2(-18.5, 17.1)
 const FULL_S := 600.0                            ## the heaviest rain fills the hollows in ten minutes
 const DRY_S := 2100.0                            ## and 35 minutes without rain empty them, from the edges
 const FILM_S := 150.0                            ## stone gets wet in 2 to 5 minutes
@@ -32,12 +34,17 @@ var _drain: MeshInstance3D
 var _map: Image
 var _lamps_in := 0.0
 var _tex: Texture2D
+var _map_q: Image
+var _tex_q: Texture2D
 
 
 func setup(plan: KvLanePlan, lamps_: Array) -> void:
 	lamps = lamps_
 	_map = (load(PICTURE) as KvWaterMap).image()
 	_tex = ImageTexture.create_from_image(_map)
+	if plan.quarter:
+		_map_q = (load(QUARTER_PICTURE) as KvWaterMap).image()
+		_tex_q = ImageTexture.create_from_image(_map_q)
 	_drain = MeshInstance3D.new()
 	_drain.name = "drain"
 	_drain.mesh = _drain_mesh(plan)
@@ -60,24 +67,26 @@ func ground(name_: String, lit := false) -> ShaderMaterial:
 ## Puts water on all the ground of a dressed lane. Everything else about its materials stays.
 func over(lane: KvLane) -> void:
 	for i: MeshInstance3D in lane.find_children("*", "MeshInstance3D", true, false):
-		if i.get_meta("group", "") != "ground":
+		var group: String = i.get_meta("group", "")
+		if group not in KvLane.GROUNDS:
 			continue
 		for n in i.mesh.get_surface_count():
 			var was: ShaderMaterial = i.mesh.surface_get_material(n)
 			if was == null:
 				continue
-			if not _grounds.has(was):
-				_grounds[was] = give(was.duplicate(), "res://game/kv/world/surfaces/kv_surface_water.gdshader")
-			i.mesh.surface_set_material(n, _grounds[was])
+			var key := [was, group]
+			if not _grounds.has(key):
+				_grounds[key] = give(was.duplicate(), "res://game/kv/world/surfaces/kv_surface_water.gdshader", group == KvLane.GROUNDS[1])
+			i.mesh.surface_set_material(n, _grounds[key])
 	_tell()
 
 
 ## The water's picture, its lamps and the people in its mirror for one more material. The flood asks for it too (K-21).
-func give(m: ShaderMaterial, shader: String) -> ShaderMaterial:
+func give(m: ShaderMaterial, shader: String, quarter := false) -> ShaderMaterial:
 	m.shader = load(shader)
-	m.set_shader_parameter("water_tex", _tex)
-	m.set_shader_parameter("water_from", FROM)
-	m.set_shader_parameter("water_size", Vector2(_tex.get_size()) * KvGroundWater.CELL)
+	m.set_shader_parameter("water_tex", _tex_q if quarter else _tex)
+	m.set_shader_parameter("water_from", QUARTER_FROM if quarter else FROM)
+	m.set_shader_parameter("water_size", Vector2(_tex_q.get_size()) * KvGroundWater.CELL * 2.0 if quarter else Vector2(_tex.get_size()) * KvGroundWater.CELL)
 	_all.append(m)
 	KvFog.join(m)
 	return m
@@ -161,10 +170,12 @@ func people(feet: Array, tall := 1.7) -> void:
 func deep(p: Vector3) -> float:
 	if p.x >= 0.0 and p.x <= 103.0 and p.z > KvLanePlan.HALF - 0.35 and p.z < KvLanePlan.HALF:
 		return KvGroundWater.drain(p.x, running).high if running > 0.0 else 0.0
-	var c := Vector2i(((Vector2(p.x, p.z) - FROM) / KvGroundWater.CELL).floor())
-	if c.x < 0 or c.y < 0 or c.x >= _map.get_width() or c.y >= _map.get_height():
+	var far_ := _map_q != null and p.z > KvLanePlan.SOUTH_END
+	var map := _map_q if far_ else _map
+	var c := Vector2i(((Vector2(p.x, p.z) - (QUARTER_FROM if far_ else FROM)) / (KvGroundWater.CELL * (2.0 if far_ else 1.0))).floor())
+	if c.x < 0 or c.y < 0 or c.x >= map.get_width() or c.y >= map.get_height():
 		return 0.0
-	return maxf(filled - _map.get_pixelv(c).r / KvGroundWater.TEN, 0.0) * 0.05
+	return maxf(filled - map.get_pixelv(c).r / KvGroundWater.TEN, 0.0) * 0.05
 
 
 func _drain_mesh(plan: KvLanePlan) -> ArrayMesh:

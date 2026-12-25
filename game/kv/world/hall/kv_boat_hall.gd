@@ -64,8 +64,7 @@ func setup(plan_: KvLanePlan, places_: int) -> void:
 func _ready() -> void:
 	name = "BoatHall"
 	floor_ = plan.street(87)
-	if _bank.is_empty():
-		_bank = {"shut": make_shut(), "open": make_open()}
+	sound("open")
 	lit.resize(MOST)
 	lit.fill(0.0)
 	_goal.resize(MOST)
@@ -84,6 +83,12 @@ func _ready() -> void:
 	_voice.position = at(87, 1.6, 1.8)
 	add_child(_voice)
 	_place_doors()
+
+
+static func sound(what: String) -> AudioStreamWAV:
+	if _bank.is_empty():
+		_bank = {"shut": make_shut(), "open": make_open()}
+	return _bank[what]
 
 
 ## x, metres above the hall's floor, metres behind the front → the world.

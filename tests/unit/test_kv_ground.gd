@@ -1,0 +1,134 @@
+extends "res://tests/test_case.gd"
+## The ground of a night (S-14): the lane stays as it was, and in the port quarter every way really is one.
+
+static var _plan: KvLanePlan
+
+
+func _quarter() -> KvLanePlan:
+	if _plan == null:
+		var t := Time.get_ticks_msec()
+		_plan = KvLanePlan.make(true)
+		print("QUARTER: %d blocks in %d ms" % [_plan.blocks.size(), Time.get_ticks_msec() - t])
+	return _plan
+
+
+func test_the_lane_is_what_it_was() -> void:
+	var g := KvGround.at_level(5)
+	assert_false(g.quarter)
+	assert_eq(g.places, KvShelters.PLACES)
+	var from := Vector2(4, 0.8)
+	for p: Array in g.places:
+		assert_eq(g.way(from, p[5]), KvResident.path(from, p[5], KvGround.GATES))
+
+
+func test_the_quarter_has_room_for_fifty() -> void:
+	var g := KvGround.at_level(6)
+	assert_true(g.quarter)
+	assert_eq(g.places.size(), 29, "shelters")
+	var ids := {}
+	for p: Array in g.places:
+		ids[p[0]] = true
+		assert_eq(KvShelters.of(p[0]), p)
+		assert_eq(KvShelters.at(KvShelters.world(p[5], _quarter()) + Vector3(0, 0.1, 0)), p[0])
+	assert_eq(ids.size(), 29, "no name twice")
+	assert_true(g.wakes.size() >= 50)
+	for i in g.wakes.size():
+		for j in i:
+			assert_true(g.wakes[i].distance_to(g.wakes[j]) > 3.5, "%s and %s wake apart" % [g.wakes[i], g.wakes[j]])
+	assert_true(KvClothes.HANGS.size() + g.coats.size() >= ceili(50 * KvClothes.FOR_EACH), "coats")
+
+
+## What stands in the way at `p`: higher than a step, lower than a head.
+func _in_the_way(plan: KvLanePlan, p: Vector2, near: Array) -> String:
+	var x := p.x
+	var z := -p.y
+	var y := plan.level(x, z)
+	for b: KvLanePlan.Block in near:
+		if x > b.lo.x - 0.22 and x < b.hi.x + 0.22 and z > b.lo.z - 0.22 and z < b.hi.z + 0.22 and not b.name.ends_with("step") and b.name != "floor" and b.name != "hall floor" \
+				and b.top(x, z) > y + 0.32 and b.bottom(x, z) < y + 1.8:
+			return b.name
+	return ""
+
+
+func test_nothing_stands_in_any_way() -> void:
+	var plan := _quarter()
+	var g := KvGround.at_level(6)
+	var near := plan.blocks.filter(func(b: KvLanePlan.Block) -> bool: return b.hi.z > KvLanePlan.SOUTH_END - 5.0)
+	var goals: Array = g.places.map(func(p: Array) -> Vector2: return p[5])
+	goals.append_array(g.wakes)
+	goals.append(Vector2(87, -5.6))
+	var seen := {}
+	var longest := 0.0
+	var took := 0
+	for i in goals.size():
+		for j in goals.size():
+			if i == j or (i + j) % 3:
+				continue
+			var t := Time.get_ticks_usec()
+			var w := g.way(goals[i], goals[j])
+			took = maxi(took, Time.get_ticks_usec() - t)
+			assert_true(w[0].distance_to(goals[i]) < 0.1)
+			assert_true(w[-1].distance_to(goals[j]) < 0.1)
+			var long := 0.0
+			for k in range(1, w.size()):
+				long += w[k - 1].distance_to(w[k])
+				var key := [w[k - 1].snapped(Vector2.ONE * 0.1), w[k].snapped(Vector2.ONE * 0.1)]
+				if seen.has(key):
+					continue
+				seen[key] = true
+				var n := ceili(w[k - 1].distance_to(w[k]) / 0.4)
+				for q in n + 1:
+					var p := w[k - 1].lerp(w[k], float(q) / maxi(n, 1))
+					if p.y > -KvLanePlan.SOUTH_END + 4.0:
+						continue                                 # the lane has its own tests
+					var what := _in_the_way(plan, p, near)
+					if what != "":
+						assert_true(false, "%s at %s on the way %s to %s" % [what, p.snapped(Vector2.ONE * 0.1), goals[i], goals[j]])
+						break
+			longest = maxf(longest, long)
+			assert_true(long < goals[i].distance_to(goals[j]) * 1.5 + 75.0, "%s to %s: %.0f m" % [goals[i], goals[j], long])
+	print("QUARTER: %d pieces of way, the longest way %.0f m, one takes at most %.1f ms" % [seen.size(), longest, took / 1000.0])
+
+
+func test_doors_are_doors() -> void:
+	var plan := _quarter()
+	for h: Dictionary in KvQuarterPlan.insides():
+		if h.kind in ["ship", "open_hall"]:
+			continue
+		for d: Array in h.doors:
+			for out: float in [0.5, 0.2, 0.0, -0.2, -0.5]:
+				var a := KvQuarterPlan.door(h, d, out)
+				assert_eq(_in_the_way(plan, Vector2(a.x, -a.y), plan.blocks), "", "%s %s" % [h.id, d])
+
+
+func test_a_body_walks_through_every_door() -> void:
+	var lane := KvLane.new()
+	lane.quarter = true
+	lane.lamps = false
+	add_child(lane)
+	var w := KvWalker.new()
+	add_child(w)
+	w.set_physics_process(false)
+	w.set_process(false)
+	for i in 3:
+		await (Engine.get_main_loop() as SceneTree).physics_frame
+	for h: Dictionary in KvQuarterPlan.insides():
+		for d: Array in h.doors:
+			for way: int in [1, -1]:
+				var a := KvQuarterPlan.door(h, d, 2.2 * way)
+				var b := KvQuarterPlan.door(h, d, -0.9 * way)
+				w.place(Vector3(a.x, lane.plan.level(a.x, a.y) + 0.1, a.y), 0.0)
+				var there := false
+				for i in 110:
+					var to := Vector2(b.x - w.body.global_position.x, b.y - w.body.global_position.z)
+					there = to.length() < 0.35
+					if there:
+						break
+					var c := InputCommand.new()
+					c.move = Vector2(0, 1)
+					c.yaw = atan2(-to.x, -to.y)
+					w.body.apply_command(c, 1.0 / 30.0)
+					await (Engine.get_main_loop() as SceneTree).physics_frame
+				assert_true(there, "%s %s %s: stands at %s" % [h.id, d, "in" if way == 1 else "out", w.body.global_position])
+	w.queue_free()
+	lane.queue_free()

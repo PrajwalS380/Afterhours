@@ -26,11 +26,21 @@ func _ready() -> void:
 			o.fists.broke.connect(func(k: String) -> void: told.append("%s broke@%d" % [k, n.rules.t]))
 			o.fists.landed.connect(func(_x: String, _h: float, _v: Vector3, _b: bool) -> void: fights[0] += 1)
 		var next := 0.0
+		var since := {}                      # who → [place, since when, told]
+		var stuck := []
 		while n.rules.phase != "closed":
 			await get_tree().physics_frame
 			if n.rules.people.me.state != "in":
 				n.rules.people.me.life = 100.0
 				n.walker.needs.warmth = 100.0
+			for o: KvSurvivor in n.others.values():      # on the way somewhere, and in 20 s not two steps farther
+				var goes: bool = n.rules.people[o.id].state == "up" and o.next < o.trail.size() and o.want not in ["", "person"]
+				var w: Array = since.get(o.id, [Vector3.INF, 0.0, false])
+				if not goes or w[0].distance_to(o.at()) > 1.4:
+					since[o.id] = [o.at(), n.rules.t, false]
+				elif n.rules.t - w[1] > 20.0 and not w[2]:
+					w[2] = true
+					stuck.append("%s@%d (%.1f, %.1f) wants %s, next (%.1f, %.1f)" % [o.id, n.rules.t, o.at().x, o.at().z, o.want, o.trail[o.next].p.x, o.trail[o.next].p.z])
 			if talk and n.rules.t > next:
 				next += 30.0
 				print("%4d %s taken %d" % [n.rules.t, n.rules.phase, n.rules.taken])
@@ -38,6 +48,7 @@ func _ready() -> void:
 					var p: KvSurvive.Person = n.rules.people[o.id]
 					print("     %s %-7s %-4s life %3d warm %3d wears %-8s wants %-8s at (%.0f, %.1f) lost %s" % [o.id, o.kind, p.state, p.life, o.needs.warmth, o.wear, o.want, o.at().x, -o.at().z, o.lost])
 		print("NIGHT level %d seed %d: %d in, winner %s, blows %d, downs %d | %s" % [n.rules.level, n.seed_, n.rules.taken, n.rules.winner, fights[0], fights[1], ", ".join(told)])
+		print("STUCK level %d seed %d: %d %s" % [n.rules.level, n.seed_, stuck.size(), "; ".join(stuck)])
 		n.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()

@@ -1,0 +1,117 @@
+"""The plan of the port quarter (chapter 63) as one file that rules and looks both read. Run it after a change:
+   python3 tools/kv/quarter/plan.py
+x runs uphill from the harbour, z south, both in metres, as in the first lane, which keeps its place."""
+import json, os
+
+OUT = os.path.join(os.path.dirname(__file__), "../../../game/kv/world/quarter/port_quarter.json")
+streets, plots, boxes, corners = [], [], [], []
+
+
+def street(id, ax, az, bx, bz, half, note=""):
+    streets.append({"id": id, "a": [ax, az], "b": [bx, bz], "half": half, "note": note})
+
+
+def plot(id, x0, x1, z0, z1, floors, kind="house", doors=(), shelter=None, who=""):
+    """doors: [side, from the corner with the small numbers to the middle of the door]. No doors: can't be entered."""
+    p = {"id": id, "kind": kind, "x0": x0, "x1": x1, "z0": z0, "z1": z1, "floors": floors, "doors": [list(d) for d in doors], "who": who}
+    if shelter:
+        p["shelter"] = list(shelter)
+    plots.append(p)
+
+
+# --- ways. The first five are there already, behind the south side of the lane
+street("lane", 1, 0, 102, 0, 1.6)
+street("needle_alley", 18.7, 0, 18.7, 14.5, 0.6)
+street("drain_alley", 47.8, 0, 47.8, 14.5, 0.7)
+street("fish_road", 2, 14.5, 58.5, 14.5, 1.4)
+street("back_slit", 58.5, 16.7, 102.3, 16.7, 0.7, "behind the burnt house and the boat hall")
+street("cart_way", 99.6, 0, 99.6, 16.7, 1.2, "over the cart stand")
+street("slit_end", 58.0, 14.5, 58.0, 16.7, 0.6)
+street("quay_way", 2, 14.5, 2, 32, 1.4)
+street("quay_mouth", -9, 31, 2, 31, 2.0)
+street("quay", -9, 22, -9, 226, 7.0, "bollards, nets, two cranes")
+street("net_alley", 35, 14.5, 35, 78, 1.0)
+street("tar_alley", 85, 16.7, 85, 78, 1.0)
+street("court_street", 35, 38, 104, 38, 3.0)
+street("mid_lane", 35, 60.5, 104, 60.5, 1.3, "behind the court houses")
+street("rope_street", -9, 78, 110, 78, 2.5, "open shop fronts")
+street("yard_road", 22, 78, 22, 226, 2.4)
+street("yard_way", 102.3, 16.7, 102.3, 38, 1.1)
+street("wall_road", 104, 38, 104, 226, 2.4)
+for r in range(6):
+    street("yard_lane_%d" % r, 22, 99.4 + 8 * r, 104, 99.4 + 8 * r, 2.0, "between the rows of boxes")
+for c in range(6):
+    street("yard_gap_%d" % c, 38.05 + 10 * c, 99.4, 38.05 + 10 * c, 153, 1.4)
+street("store_road", 22, 153, 104, 153, 2.6)
+street("store_gap", 62, 153, 62, 224, 2.0)
+street("tar_road", 22, 190, 104, 190, 3.0)
+street("end_road", -9, 224, 104, 224, 2.4)
+
+# --- houses
+i = 0
+for x0, x1 in [(4, 12), (12, 20.5), (20.5, 27), (27, 33.7), (36.3, 45), (45, 53), (53, 62), (62, 72), (72, 83.7), (86.3, 93), (93, 101)]:
+    plot("B%d" % (i := i + 1), x0, x1, 18.2, 33.6 if x0 >= 36 else 29.0, 2 + (i * 7) % 3)
+i = 0
+for x0, x1 in [(36.3, 48), (48, 58), (58, 70), (70, 83.7), (86.3, 101)]:
+    i += 1
+    plot("M%d" % i, x0, x1, 41.4, 59.0, 2 + (i * 5) % 3, doors=[("-z", 5.0), ("+z", 7.0)] if i == 2 else (), shelter=("room", 4) if i == 2 else None, who="Sail loft" if i == 2 else "")
+i = 0
+for x0, x1 in [(27, 33.7), (36.3, 46), (46, 55), (55, 64), (64, 74), (74, 83.7), (86.3, 95), (95, 101)]:
+    i += 1
+    inside = {2: ("room", 4, "Rope maker"), 5: ("room", 4, "Rice kitchen"), 7: ("strong", 6, "Ice store with a cellar")}.get(i)
+    plot("R%d" % i, x0, x1, 62.0, 75.4, 2 + (i * 3) % 3, doors=[("+z", 3.5), ("-z", 5.5)] if inside else (), shelter=inside[:2] if inside else None, who=inside[2] if inside else "")
+i = 0
+for x0, x1 in [(25, 35), (35, 45), (45, 56), (56, 66), (66, 76), (76, 86), (86, 101)]:
+    i += 1
+    inside = {2: "Lamp shop", 5: "Bicycle workshop"}.get(i)
+    plot("T%d" % i, x0, x1, 80.6, 94.0, 2 + (i * 4) % 3, doors=[("-z", 4.0), ("+z", 6.0)] if inside else (), shelter=("room", 4) if inside else None, who=inside or "")
+plot("fish_hall", 3, 26, 34, 74, 2, "open_hall", [("-x", 12.0), ("-x", 28.0), ("+x", 12.0), ("+x", 25.5), ("+z", 6.0)], who="Fish hall: iron posts, a roof, no walls")
+plot("ferry_hall", 2, 18, 100, 134, 2, "hall", [("-x", 17.0), ("+x", 10.0)], ("strong", 6), "Ferry hall: glass front, tea counter")
+plots[-1]["plinth"] = 0.5      # its floor stays above the flood
+for i in range(6):
+    z = 142 + i * 13.5
+    plot("N%d" % (i + 1) + "s", 3, 17, z, z + 10, 1, "shed", [("-x", 3.0), ("+x", 7.0)] if i == 2 else (), ("room", 4) if i == 2 else None, "Net shed")
+for i, (x0, x1, z0, z1) in enumerate([(26, 59.5, 156.5, 186), (64.5, 101, 156.5, 186), (26, 59.5, 194, 221), (64.5, 101, 194, 221)]):
+    plot("W%d" % (i + 1), x0, x1, z0, z1, 3, "store", who="Warehouse")
+
+# --- 60 steel boxes, 42 below and 18 on top
+for r in range(6):
+    for c in range(7):
+        x, z = 30 + 10 * c, 102.2 + 8 * r
+        boxes.append([x, z, 0])
+        if (r * 5 + c * 3) % 7 < 3 and sum(b[2] for b in boxes) < 18:
+            boxes.append([x, z, 1])
+BOX = [6.1, 2.6, 2.44]
+
+# --- corners: three walls and a roof of tin, 2.4 m each way. [id, x, z, open side]
+for id, x, z, open_ in [("crane_1", -2.6, 60, "-x"), ("crane_2", -2.6, 140, "-x"), ("nets", -2.6, 176, "-x"), ("bollards", -2.6, 208, "-x"), ("yard_shed", 26.4, 97.4, "-x"),
+                        ("scale", 98.6, 149.2, "+x"), ("stair", 98.4, 187.4, "+x"), ("pump", 27.6, 187.4, "-x")]:
+    corners.append({"id": id, "x": x, "z": z, "open": open_, "holds": 2})
+
+# openings: from x to x, where the wall behind the south side is gone
+ship = {"x0": -32.0, "x1": -18.6, "z0": 120.0, "z1": 212.0, "deck": 8.2, "torn": [160.0, 163.0], "shelter": ["strong", 6], "stand": [-26.0, 164.0], "note": "lies against the quay. The side is torn open at `torn` (z), level with the quay"}
+
+coats = [["wool", 41, 66], ["oilskin", 69, 66], ["cotton", 91, 66], ["wool", 53, 48], ["oilskin", 40, 85], ["cotton", 71, 85], ["wool", 10, 106], ["oilskin", 10, 128], ["cotton", 10, 174],
+         ["oilskin", 8, 40], ["cotton", 14, 48], ["wool", 20, 56], ["oilskin", 14, 66], ["cotton", 21, 42], ["wool", -26, 150], ["oilskin", -24, 176], ["cotton", 9, 70], ["wool", 91, 71]]
+
+wakes = []
+for s in streets[7:]:
+    (ax, az), (bx, bz) = s["a"], s["b"]
+    long = abs(bx - ax) + abs(bz - az)
+    n = int(long // 11)
+    for k in range(n + 1):
+        t = (k + 0.5) / (n + 1)
+        p = [round(ax + (bx - ax) * t, 1), round(az + (bz - az) * t, 1)]
+        if all((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 > 13 ** 2 for q in wakes):
+            wakes.append(p)
+
+# --- street lamps, at most 20: what isn't below one is dark on purpose. kind, x, z, towards which side the arm goes
+lamps = [["post", 6, 80.2, "-z"], ["post", 36, 75.8, "+z"], ["post", 66, 80.2, "-z"], ["post", 97, 75.8, "+z"],
+         ["post", 48, 40.7, "-z"], ["post", 80, 35.3, "+z"], ["post", 11, 31.6, "+z"],
+         ["harbour", -15.2, 48, "+x"], ["harbour", -15.2, 98, "+x"], ["harbour", -15.2, 166, "+x"], ["harbour", -15.2, 214, "+x"],
+         ["post", 19.9, 104, "+x"], ["post", 19.9, 132, "+x"], ["post", 101.4, 124, "+x"], ["post", 101.6, 52, "+x"],
+         ["post", 50, 150.6, "+z"], ["post", 86, 150.6, "+z"], ["post", 44, 187.3, "+z"], ["post", 84, 192.8, "-z"], ["post", 60, 226.2, "-z"]]
+
+json.dump({"about": "Made by tools/kv/quarter/plan.py. Change it there.", "far": [107, 229], "streets": streets, "plots": plots, "box": BOX, "boxes": boxes, "corners": corners,
+           "ship": ship, "openings": [[0.6, 3.4], [33.9, 36.1], [83.9, 86.1], [101.2, 103.4]], "coats": coats, "lamps": lamps, "wakes": wakes}, open(OUT, "w"), indent=1)
+print(len(streets), "ways", len(plots), "plots", len(boxes), "boxes", len(wakes), "places to wake,", sum(1 for p in plots if "shelter" in p) + len(corners) + 1, "shelters")

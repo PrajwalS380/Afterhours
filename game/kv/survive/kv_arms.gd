@@ -155,7 +155,8 @@ func _physics_process(_dt: float) -> void:
 	_set = true                              # now the walls are there
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_ * 7 + 3
-	var rooms := KvShelters.PLACES.filter(func(s: Array) -> bool: return s[1] != "corner")
+	var all_ := KvGround.of_plan(plan).places
+	var rooms := all_.filter(func(s: Array) -> bool: return s[1] != "corner")
 	var n := 0
 	while n < ceili(people * FOR_EACH) and not rooms.is_empty():
 		var s: Array = rooms.pop_at(rng.randi() % rooms.size())
@@ -166,7 +167,7 @@ func _physics_process(_dt: float) -> void:
 		put(kind, where * Transform3D(Basis(Vector3.RIGHT, -0.16), Vector3(0, 0.01, 0.17)) * Transform3D(Basis.IDENTITY, Vector3.ZERO))
 		n += 1
 	for i in 6:                              # one rifle in the whole lane, behind somebody's door
-		var s: Array = KvShelters.PLACES[rng.randi_range(2, KvShelters.PLACES.size() - 1)]
+		var s: Array = all_[rng.randi_range(2, all_.size() - 1)]
 		var where := wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU)
 		if where != Transform3D.IDENTITY:
 			put("rifle", where * Transform3D(Basis(Vector3.RIGHT, -0.14), Vector3(0, 0.01, 0.17)) * Transform3D(Basis.IDENTITY, Vector3(0, 0.348, 0.03)))
