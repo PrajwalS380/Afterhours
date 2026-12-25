@@ -127,7 +127,7 @@ BGMI and nearly every shooter show a line: name, gun, name. We don't. Everybody 
 
 **Seen by everybody, small, beside the small map:** two lanterns on one sagging wire, faces in their glass. The right one's flame jumps out and runs along the wire to the left one, which burns brighter. The right one is dark and swings. **What it was done with hangs under the wire** as a small outline. A headshot: the glass of the right one is cracked. Fists, stick and knife have their own outlines. The storm, water, cold, a fall: there is no left lantern, only the sign of what it was, and the flame blows out. Three wires at most, each for 5 seconds. Yours and your team's glow warm. Names small under the lanterns, can be switched off.
 
-**Your own, large, in the lower middle, for 1.8 seconds:** their lantern swings in, their face in the glass. The flame leaps out and **draws your gun in the air with its trail**, then it settles in the row of small flames you've gathered tonight. The lantern goes dark. No frame and no board behind it.
+**Your own, large, in the lower middle, for 1.8 seconds:** their lantern swings in, their face in the glass. The flame leaps out and **draws your gun in the air with its trail**, then it settles in the row of small flames you've gathered tonight. The lantern goes dark. All of it stands inside **a card cut like an old tram ticket**, with a bite out of each short side (asked for by the owner: a message without a card looked unfinished).
 
 **With the power Flame the flame is no longer a flame.** *Cloudburst:* a small cloud rains into the lantern, and a bolt draws the gun. *Eelheart:* it swims out and round the wire. *Atlas Moth:* a moth carries the light over. *Tin Tiger:* it bites the lantern off the wire. *Kite Cutter:* the wire is a kite string, it's cut, and the lantern flies away. *3:17:* the lantern stops in the middle of its swing. *Last Tram:* it runs along the wire like a tram. Everybody sees these small ones too.
 Knocked down first and gone later: first the flame only shrinks, then it leaves.
@@ -192,7 +192,7 @@ KvGunLook.flame(kind, canvas, from, to, k)   # how the light goes over, k 0…1,
 
 | | Who | What | Done when |
 |---|---|---|---|
-| S-33 | Lead | **Takedown sign (lanterns, the flame passes), online too; trunk of the fallen with real things in it,** plain look. Computer players loot it as well | The tests of every row above; a film |
+| S-33, built | Lead | **Takedown sign (lanterns, the flame passes), online too; trunk of the fallen with real things in it,** plain look. Computer players loot it as well | The tests of every row above; a film |
 | K-51 | Agent C | **Cloudburst alone** through the gate; then Tin Tiger and Kite Cutter; all nine wakings, with trunks. These are the three gifts at level 5 | The gate above. Black shapes told apart by eye. 30 m test, size, time |
 | S-34 | Lead | Looks in the game: chosen at home, seen by others, wakings by nights, gifts at levels 2, 5, 10, 20, the film at home, "look at it" | Server counts, nothing twice |
 | K-52 | Agent C | 3:17, Last Tram, Eelheart, Atlas Moth, Stepwell | The same |

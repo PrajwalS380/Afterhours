@@ -486,7 +486,7 @@ func _draw_guns() -> void:
 	var what := bag.thrown()
 	if what != "":
 		_sign("toss", _toss >= 0, what + "_", _toss >= 0)
-		_number(spot("toss") + Vector2(rad("toss"), rad("toss")) * 0.72, str(bag.many(what)), rad("toss") * 0.72)
+		_number(spot("toss") + Vector2(rad("toss"), rad("toss")) * 0.72, bag.many(what), rad("toss") * 0.72)
 	for i in toss_path.size():
 		draw_circle(toss_path[i], _r(0.0045 if i < toss_path.size() - 1 else 0.012), Color(GLOW, 0.9 - 0.5 * i / 40.0), i < toss_path.size() - 1, -1.0 if i < toss_path.size() - 1 else 2.5, true)
 	if not places.there("guns"):
@@ -524,9 +524,9 @@ func _card(k: int, a: float) -> void:
 		KvSigns.draw(self, "one" if d.get("single", false) else "many", m.get_center(), h * 0.125, Color(GLOW if on else INK, a * (1.0 if on else 0.45)))
 
 
-func _number(p: Vector2, words: String, z: float) -> void:
-	draw_string_outline(TYPE, p - Vector2(z, -z * 0.35), words, HORIZONTAL_ALIGNMENT_CENTER, z * 2.0, int(z), int(z * 0.3), Color(0, 0, 0, 0.75))
-	draw_string(TYPE, p - Vector2(z, -z * 0.35), words, HORIZONTAL_ALIGNMENT_CENTER, z * 2.0, int(z), Color(INK, _shine()))
+func _number(p: Vector2, n: int, z: float) -> void:
+	draw_string_outline(TYPE, p - Vector2(z, -z * 0.35), str(n), HORIZONTAL_ALIGNMENT_CENTER, z * 2.0, int(z), int(z * 0.3), Color(0, 0, 0, 0.75))
+	draw_string(TYPE, p - Vector2(z, -z * 0.35), str(n), HORIZONTAL_ALIGNMENT_CENTER, z * 2.0, int(z), Color(INK, _shine()))
 
 
 func _leather(r: Rect2, a: float, lit := false) -> void:
