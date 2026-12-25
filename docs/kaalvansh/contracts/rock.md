@@ -1,5 +1,7 @@
 # Contract: the rock of level 25 (K-40)
 
+**The shape and the way up are replaced by `mountain.md` (K-42). The clock, the sea and the coast stay.**
+
 The first collision (chapter 63). The Lead built shape, time, bodies, the way up, the sea, the shaking, bots and server. **Agent C builds how it looks and sounds.**
 
 ## What is there

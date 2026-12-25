@@ -49,6 +49,8 @@ The first lane is right for 12 to 30 people. Fifty in it stand on each other's f
 | 25 | Dark, gale, frost | **The collision.** Four get on the rising rock. The rest see the mountain | The rock |
 
 ## The collision, second by second
+**Shape and ways of the rock are new: chapter 64 stands above this part.** The clock below stays.
+
 Level 25, in the great storm. It's played, not shown: you keep your hands on the stick all the time.
 
 | s | What happens |
