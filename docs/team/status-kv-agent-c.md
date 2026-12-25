@@ -424,6 +424,7 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - **The crane:** when it drops a box on a stack, the ladder used to end underneath it. Now it grows with the box, for the server and all phones (`KvYardCrane._climb_on`).
 - The fish hall has no light of its own. The lamps there hang dead, or people would think the Stopped keep away from them.
 - The mud of a flood (`kv_mud.gdshaderinc`) thins out on floors now. The dark line it leaves is only on walls: a floor at exactly that height was all blotches.
+- Flood water of a few millimetres is only a wet floor now (`kv_flood_look.gdshaderinc`). On Low it painted the whole net shed blue.
 - The shapes are worked out by helpers while the lane is built. On my computer the lane with the quarter takes 2.2 s, it was 3.2 s before I moved that work to them.
 
 | No. | Recommended | Why |
