@@ -24,8 +24,20 @@ func _ready() -> void:
 		var to := DIR + "%s_%s.res" % [who, level]
 		if ResourceSaver.save(m, to, ResourceSaver.FLAG_COMPRESS) != OK:
 			push_error("not saved: " + to)
+		# four greys side by side: a colour picture would be stored with half its sharpness, and the graphics chip's own packing puts teeth
+		# into polished grooves (measured). "keep": the app carries exactly this file, KvLiving.picture() unfolds it.
 		var picture := Image.load_from_file("%s/%s_%s.png" % [from, who, level])
-		picture.save_webp(DIR + "%s_%s_shape.webp" % [who, level], true, 0.78 if level == "near" else 0.45)      # no file but the near ones may pass 200 KB
+		var wide := picture.get_width()
+		var flat := Image.create(wide * 2, wide * 2, false, Image.FORMAT_L8)
+		var rgba := picture.get_data()
+		for c in 4:
+			var one := PackedByteArray()
+			one.resize(wide * wide)
+			for k in wide * wide:
+				one[k] = rgba[k * 4 + c]
+			flat.blit_rect(Image.create_from_data(wide, wide, false, Image.FORMAT_L8, one), Rect2i(0, 0, wide, wide), Vector2i(c % 2, c / 2) * wide)
+		flat.save_webp(DIR + "%s_%s_shape.webp" % [who, level], true, 0.75)
+		FileAccess.open(DIR + "%s_%s_shape.webp.import" % [who, level], FileAccess.WRITE).store_string("[remap]\n\nimporter=\"keep\"\n")
 		var kb := [FileAccess.get_file_as_bytes(to).size() / 1024, FileAccess.get_file_as_bytes(DIR + "%s_%s_shape.webp" % [who, level]).size() / 1024]
 		sum += kb[0] + kb[1]
 		print("%s: shape %d KB, picture %d KB" % [level, kb[0], kb[1]])

@@ -2,7 +2,7 @@ shader_type spatial;
 // The Living guns (K-51, chapter 67): one program for all of them, `who` says whose life it is. The maker (tools/kv/sculpt/bake.py) says with
 // CUSTOM0 what each place is made of (r: 0 metal, 1 enamel, 2 glass), how far it moves (g), how (b), and how thick the glass is (a).
 // shape_tex: r g the fine slope, b how the skin bends there (under 0.5 a groove, over it a ridge), a how much light finds its way in.
-uniform sampler2D shape_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2DArray shape_tex : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 metal_c : source_color = vec3(0.86, 0.88, 0.92);
 uniform vec3 metal_low : source_color = vec3(0.05, 0.07, 0.10);
@@ -79,10 +79,14 @@ void fragment() {
 	if (wakes.w > 0.0 && texture(grain_tex, own.xy * 9.0 + own.z * 5.0).b < smoothstep(0.25, 1.0, wakes.w) * 1.05) {
 		discard;
 	}
-	vec4 s = texture(shape_tex, UV);
+	vec4 s = vec4(texture(shape_tex, vec3(UV, 0.0)).r, texture(shape_tex, vec3(UV, 1.0)).r, texture(shape_tex, vec3(UV, 2.0)).r, texture(shape_tex, vec3(UV, 3.0)).r);
 	vec2 k = s.rg * 2.0 - 1.0;
 	vec3 flat_n = normalize(NORMAL);
-	NORMAL = normalize(TANGENT * k.x + BINORMAL * k.y + flat_n * sqrt(max(1.0 - dot(k, k), 0.03)));
+	k *= mix(smoothstep(0.015, 0.06, length(k)), smoothstep(0.05, 0.18, length(k)), smoothstep(0.4, 0.6, told.x));                       // what is nearly flat is flat: the picture's own noise would break every reflection into blocks
+	vec3 along = normalize(TANGENT - flat_n * dot(TANGENT, flat_n));      // as the maker built it, or grooves get teeth
+	vec3 aside = cross(flat_n, along);
+	aside *= sign(dot(BINORMAL, aside));
+	NORMAL = normalize(along * k.x + aside * k.y + flat_n * sqrt(max(1.0 - dot(k, k), 0.03)));
 	float groove = smoothstep(0.52, 0.30, s.b);
 	float ridge = smoothstep(0.55, 0.78, s.b);
 	float open_ = s.a;

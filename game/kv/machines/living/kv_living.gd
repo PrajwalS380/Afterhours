@@ -76,7 +76,7 @@ static func material(kind_: String, design: int, at: String) -> ShaderMaterial:
 	if not _made.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load(DIR + "kv_living.gdshader")
-		m.set_shader_parameter("shape_tex", load(DIR + "%s_%s_shape.webp" % [kind_, at]))
+		m.set_shader_parameter("shape_tex", picture("%s_%s" % [kind_, at]))
 		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
 		m.set_shader_parameter("steps", {"near": 8, "middle": 4, "far": 2}[at])
 		var d: Dictionary = KINDS[kind_].designs[design]
@@ -86,6 +86,27 @@ static func material(kind_: String, design: int, at: String) -> ShaderMaterial:
 		KvFog.join(m)
 		_made[key] = m
 	return _made[key]
+
+
+static var _pictures := {}
+
+
+## The maker's four pictures (slope right, slope up, hollow, light), unfolded from the one grey file the app carries.
+static func picture(name_: String) -> Texture2DArray:
+	if not _pictures.has(name_):
+		var all := Image.new()
+		all.load_webp_from_buffer(FileAccess.get_file_as_bytes(DIR + name_ + "_shape.webp"))
+		all.convert(Image.FORMAT_L8)
+		var wide := all.get_width() / 2
+		var four: Array[Image] = []
+		for c in 4:
+			var one := all.get_region(Rect2i(Vector2i(c % 2, c / 2) * wide, Vector2i(wide, wide)))
+			one.generate_mipmaps()
+			four.append(one)
+		var t := Texture2DArray.new()
+		t.create_from_images(four)
+		_pictures[name_] = t
+	return _pictures[name_]
 
 
 static func air_material(kind_: String, design: int) -> ShaderMaterial:

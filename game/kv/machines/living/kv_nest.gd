@@ -63,7 +63,7 @@ static func material(kind_: String, design_: int, level: String) -> ShaderMateri
 	var key := "%s %d %s" % [kind_, design_, level]
 	if not _made.has(key):
 		var m := KvLiving.material(kind_, design_, "middle").duplicate() as ShaderMaterial
-		m.set_shader_parameter("shape_tex", load(KvLiving.DIR + "%s_%s_shape.webp" % [KINDS[kind_], level]))
+		m.set_shader_parameter("shape_tex", KvLiving.picture("%s_%s" % [KINDS[kind_], level]))
 		m.set_shader_parameter("steps", 6 if level == "middle" else 2)
 		m.set_shader_parameter("tank", 1.0)
 		KvFog.join(m)

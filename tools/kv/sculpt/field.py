@@ -223,7 +223,7 @@ def water(clay, points, up, rng, strands=4, claws=(), melt=0.0016, waves=1.0, sw
         lift = c[4] if len(c) > 4 else 0.10
         for off, share, turn in ((0.0, 1.0, 1.0),):
             i = int(np.clip((at + off) * (n - 1), 0, n - 1))
-            r = min(q[i, 3] * 0.60, 0.0075) * (0.35 + 0.65 * share)
+            r = min(q[i, 3] * 0.60, 0.0075) * float(np.clip(long_ / 0.055, 0.40, 1.35))      # a long one is a thick one: big breakers, small spray
             root = q[i, :3] + a[i] * side * (q[i, 3] - r * 0.7)
             path = claw(root - w[i] * r * 1.5, w[i], a[i] * side, o[i], long_ * share, bend * turn, r, lift)
             clay.stroke(path, melt * 1.6, up=o[i] + 1e-4)
