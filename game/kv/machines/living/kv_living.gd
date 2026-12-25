@@ -31,6 +31,13 @@ var level := ""
 var _since := 0.0
 var _rate := 1.15
 var _wait := 0.0
+var _air := 0.0                                          ## s: its cloud and bolt move, also without Breath
+var _strike := 0.0
+var _grown := 0.0
+var _out := 0.0                                          ## how far the magazine is out of the gun
+var _going := false
+var _full := 1.0
+var _voice: AudioStreamPlayer3D
 var _life := Vector4()
 var _down := Vector4(0, 0, -1, 1)
 
@@ -57,6 +64,8 @@ static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) 
 	gun_.shape.look.set_instance_shader_parameter("reach", Vector3(1.0, -1.0, 1.0))      # all of it, the sights too
 	gun_.shape.show_part("magazine", false)
 	gun_.living = l
+	if l.has("voice") or l.has("hands"):
+		KvLivingVoice.warm(kind_)
 	l.set_level(gun_.shape.level_now)
 	return l
 
@@ -177,6 +186,7 @@ func clay(yes: bool) -> void:
 
 func pose(seconds: float, heart: float, open: float, fire: float, full := 1.0) -> void:
 	set_process(false)
+	_air = seconds
 	_life = Vector4(seconds, heart, open, fire)
 	_down.w = full
 	_tell()
@@ -187,12 +197,19 @@ func weather(snow: float) -> void:
 		m.set_instance_shader_parameter("snow", snow)
 
 
+func has(power: String) -> bool:
+	return power in powers
+
+
 func lives(dt: float, heart: float, tilt: Vector3) -> void:
-	_life.x = fmod(_life.x + dt, 600.0)
-	_life.y = heart
+	_air = fmod(_air + dt, 600.0)
 	_life.w = maxf(_life.w - dt / FIRE, 0.0)
-	var to := Vector3(_down.x, _down.y, _down.z).lerp(tilt.normalized(), 1.0 - exp(-dt * 5.0)).normalized()      # water needs a moment
-	_down = Vector4(to.x, to.y, to.z, _down.w)
+	_strike = maxf(_strike - dt / 0.30, 0.0)
+	if has("breath"):
+		_life.x = fmod(_life.x + dt, 600.0)
+		_life.y = heart
+		var to := Vector3(_down.x, _down.y, _down.z).lerp(tilt.normalized(), 1.0 - exp(-dt * 5.0)).normalized()      # water needs a moment
+		_down = Vector4(to.x, to.y, to.z, _down.w)
 	_tell()
 
 
@@ -206,6 +223,25 @@ func _process(dt: float) -> void:
 		var b: int = gun.shape.parts.magazine
 		var from := gun.shape.skeleton.get_bone_pose_position(b) - gun.shape.skeleton.get_bone_rest(b).origin
 		mag.position = KvGunShape.TURN * from
+		loads(clampf(from.length() / float(gun.shape.told.parts[b].hi), 0.0, 1.0))
+
+
+## Loading, 0 in the gun … 1 out: its water runs out while it leaves, the new one comes dark, a bolt inside fills it as it clicks home.
+func loads(out_: float) -> void:
+	if not has("hands"):
+		return
+	if out_ > 0.05 and _out <= 0.05:
+		_going = true
+		_say("out")
+	if _going and out_ < _out - 0.001:
+		_going = false
+	if out_ <= 0.05 and _out > 0.05:
+		_strike = 1.0
+		_going = false
+		_say("in")
+	_out = out_
+	_down.w = _full * (1.0 - smoothstep(0.05, 0.75, out_)) if _going else _full * smoothstep(0.35, 0.0, out_)
+	_tell()
 
 
 func beats(per_minute: float) -> void:
@@ -213,6 +249,7 @@ func beats(per_minute: float) -> void:
 
 
 func left(share: float) -> void:
+	_full = share
 	_down.w = share
 
 
@@ -223,19 +260,45 @@ func gun_moved(_open: float, wait: float, _kick: float) -> void:
 
 
 func rises(k: float) -> void:
-	_life.z = clampf(k, 0.0, 1.0)
+	_life.z = clampf(k, 0.0, 1.0) if has("rising") else 0.0
+	_tell()
+
+
+## Takedowns of this night: each lights one more part of it, up to five. 0 in the morning.
+func grown(takedowns: int) -> void:
+	_grown = clampf(takedowns / 5.0, 0.0, 1.0) if has("rising") else 0.0
 	_tell()
 
 
 func fired() -> void:
+	if not has("voice"):
+		return
 	_life.w = 1.0
+	_say("fire")
 	_tell()
+
+
+func _say(what: String) -> void:
+	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	if _voice == null:
+		_voice = AudioStreamPlayer3D.new()
+		_voice.bus = KvSound.GUNS
+		_voice.max_polyphony = 3
+		add_child(_voice)
+	_voice.unit_size = 14.0 if what == "fire" else 1.6
+	_voice.max_distance = KvGuns.HEARD if what == "fire" else 12.0
+	_voice.volume_db = -3.0 if what == "fire" else -8.0
+	_voice.stream = KvLivingVoice.sound(kind, what)
+	_voice.pitch_scale = randf_range(0.95, 1.06)
+	_voice.play()
 
 
 func _tell() -> void:
 	for m: MeshInstance3D in [body, mag]:
 		m.set_instance_shader_parameter("life", _life)
 		m.set_instance_shader_parameter("down", _down)
+		m.set_instance_shader_parameter("wakes", Vector4(_grown, _strike, 1.0 if has("breath") else 0.0, 0.0))
 	air.visible = _life.z > 0.02 or _life.w > 0.02
 	if air.visible:
-		air.set_instance_shader_parameter("life", _life)
+		air.set_instance_shader_parameter("life", Vector4(_air, _life.y, _life.z, _life.w))

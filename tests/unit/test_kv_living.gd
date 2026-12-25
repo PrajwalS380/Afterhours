@@ -94,3 +94,52 @@ func test_files_are_small() -> void:
 				if level != "near":
 					assert_true(bytes <= 204800, "%s_%s%s: %d bytes of 204800" % [kind, level, end, bytes])
 		assert_true(sum <= 1800 * 1024, "%s: %d KB of 1800" % [kind, sum / 1024])
+
+
+## People choose the order, so every power works alone and leaves the others asleep.
+func test_every_power_alone() -> void:
+	for power: String in KvLiving.POWERS + [""]:
+		var g := KvGunShape.make("kestrel", "near")
+		var l := KvGunLook.on(g, "cloudburst", [power] if power else [])
+		l.lives(1.0, 0.7, Vector3(1, 0, 0))
+		assert_eq(l._life.x > 0.0, power == "breath", power + ": it breathes")
+		assert_eq(l._down.x > 0.5, power == "breath", power + ": water runs")
+		l.fired()
+		assert_eq(l._life.w > 0.0, power == "voice", power + ": its own fire")
+		l.rises(1.0)
+		assert_eq(l._life.z > 0.0, power == "rising", power + ": it opens")
+		l.grown(3)
+		assert_eq(l._grown > 0.0, power == "rising", power + ": deeds light it")
+		l.left(0.5)
+		l.loads(0.2)
+		l.loads(0.9)
+		assert_eq(l._down.w < 0.01, power == "hands", power + ": water runs out")
+		l.loads(0.5)
+		l.loads(0.0)
+		assert_eq(l._strike > 0.0, power == "hands", power + ": a bolt fills it")
+		assert_near(l._down.w, 0.5, 0.001, power + ": as full as it is")
+		g.free()
+
+
+func test_deeds_light_five_parts() -> void:
+	var g := _worn("cloudburst")
+	for n in 8:
+		g.living.grown(n)
+		assert_near(g.living._grown, minf(n, 5) / 5.0, 0.001)
+	g.living.grown(0)
+	assert_near(g.living._grown, 0.0, 0.001, "in the morning it sleeps again")
+	g.free()
+
+
+func test_what_leaves_the_gun() -> void:
+	for kind: String in KvLiving.KINDS:
+		assert_eq(KvGunLook.sign(kind).get_size(), Vector2(512, 160))
+		var t := KvGunLook.touch(kind, Vector3(1, 2, 3), Vector3.UP)
+		assert_true(t.basis.z.dot(Vector3.UP) > 0.99, "it lies on what was hit")
+		add_child(t)
+		for i in 40:
+			await get_tree().physics_frame
+		assert_true(not is_instance_valid(t), "and goes by itself")
+		for what: String in KvLivingVoice.SAYS[kind]:
+			var w := KvLivingVoice.sound(kind, what)
+			assert_between(w.data.size() / 2.0 / w.mix_rate, 0.2, 0.7, what)

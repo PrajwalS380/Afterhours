@@ -155,3 +155,18 @@ static func with_rest(path: String) -> ArrayMesh:
 			out.surface_set_name(i, from.surface_get_name(i))
 		_rest[path] = out
 	return _rest[path]
+
+
+## Where a round of a Living gun lands. Add it to the world; it goes by itself.
+static func touch(kind: String, at: Vector3, normal: Vector3, design := 0) -> Node3D:
+	return KvLivingTouch.make(kind, at, normal, design)
+
+
+## Its white outline, 512 × 160, the muzzle to the right: what hangs under the wire.
+static func sign(kind: String) -> Texture2D:
+	return load(KvLiving.DIR + kind + "_sign.webp")
+
+
+## How the light goes over from lantern to lantern, drawn on the screen. k 0 … 1.
+static func flame(kind: String, canvas: CanvasItem, from: Vector2, to: Vector2, k: float, a := 1.0, design := 0) -> void:
+	KvLivingFlame.draw(kind, canvas, from, to, k, a, design)

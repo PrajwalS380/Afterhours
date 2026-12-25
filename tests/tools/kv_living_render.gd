@@ -1,7 +1,7 @@
 extends Node3D
 ## Pictures of a Living gun (K-51):
 ##   xvfb-run -a godot --path . --resolution 960x540 res://tests/tools/kv_living_render.tscn -- --who cloudburst --out DIR [--level near] [--grey 1]
-##     [--design 0] [--views "turn,tilt,size[,x,y,z];…"] [--life "seconds,heart,open,fire"] [--full 0.8] [--lamp 1] [--snow 0]
+##     [--design 0] [--views "turn,tilt,size[,x,y,z];…"] [--life "seconds,heart,open,fire"] [--full 0.8] [--lamp 1] [--snow 0] [--grown 0 … 5]
 ## turn 180 looks at its left side, 0 at its right one, 90 from the shoulder. x, y, z in the hand's frame: right, to the muzzle, up.
 
 
@@ -26,6 +26,7 @@ func _ready() -> void:
 	var l := _arg("--life", "2.0,0.4,0,0").split_floats(",")
 	look.pose(l[0], l[1], l[2], l[3], float(_arg("--full", "0.8")))
 	look.weather(float(_arg("--snow", "0")))
+	look.grown(int(_arg("--grown", "0")))
 	var cam := Camera3D.new()
 	cam.fov = 26
 	cam.near = 0.005

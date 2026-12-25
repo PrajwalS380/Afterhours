@@ -18,6 +18,8 @@ instance uniform vec4 life : instance_index(2) = vec4(0.0, 0.0, 0.0, 0.0);      
 instance uniform float wet : hint_range(0.0, 1.0), instance_index(3) = 0.0;
 instance uniform float snow : hint_range(0.0, 1.0), instance_index(4) = 0.0;
 
+instance uniform vec4 wakes : instance_index(5) = vec4(0.0, 0.0, 1.0, 0.0);      // how much of it tonight's deeds have lit, a strike inside, how much it lives, -
+
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 
 const float BORE = 0.036;
@@ -33,7 +35,7 @@ void vertex() {
 	float much = told.y;
 	vec3 r = vec3(VERTEX.x, 0.0, VERTEX.z - BORE);
 	r /= max(length(r), 0.001);
-	float sway = sin(life.x * 1.7 + VERTEX.y * 34.0) * 0.6 + sin(life.x * 2.9 + VERTEX.y * 71.0) * 0.4;
+	float sway = (sin(life.x * 1.7 + VERTEX.y * 34.0) * 0.6 + sin(life.x * 2.9 + VERTEX.y * 71.0) * 0.4) * wakes.z;
 	if (way > 2.5) {                                            // the breaker rolls
 		VERTEX += vec3(0.0, sway * 0.0022 + life.w * -0.004, -0.0018 * sway - 0.010 * life.z) * much;
 	} else if (way > 1.5) {                                     // foam breathes
@@ -103,8 +105,8 @@ void fragment() {
 		vec3 dn = normalize(down.xyz);
 		float mag = step(half_, 0.0135);
 		float level = mix(0.25, mix(1.05, -1.05, down.w), mag);   // the guard is a third full, the magazine as full as it is
-		float flash = life.w * 2.0 + pow(max(sin(life.x * 1.31) * sin(life.x * 2.17 + 1.0), 0.0), 22.0) * 0.8 + 0.05;
-		vec3 bolt_at = vec3(sin(life.x * 5.0) * 0.006, 0.31 + 0.05 * sin(floor(life.x * 0.7) * 2.4), BORE - 0.004);
+		float flash = (life.w + wakes.y) * 2.0 + pow(max(sin(life.x * 1.31) * sin(life.x * 2.17 + 1.0), 0.0), 22.0) * 0.8 * wakes.z + 0.05;
+		vec3 bolt_at = mag > 0.5 ? vec3(sin(life.x * 5.0) * 0.004, 0.105, -0.12) : vec3(sin(life.x * 5.0) * 0.006, 0.31 + 0.05 * sin(floor(life.x * 0.7) * 2.4), BORE - 0.004);
 		for (int i = 0; i < steps; i++) {
 			vec3 q = own + way * (float(i) + dither) * step_;
 			float in_wall = smoothstep(wall, wall * 2.5, (float(i) + dither) * step_) ;
@@ -163,6 +165,16 @@ void fragment() {
 		// light runs in the grooves, from the shoulder to the mouth, with your heart
 		float run = pow(0.5 + 0.5 * sin(own.y * 11.0 - life.x * 4.2), 5.0);
 		glow += light_c * smoothstep(0.45, 0.25, s.b) * (0.02 + 0.45 * run * (0.4 + 0.6 * life.y) + life.w * 1.5) * open_;
+	}
+	// five parts of it, from the shoulder to the mouth: each takedown of a night lights the next one, until the morning
+	float at_ = (own.y + 0.35) / 0.86 * 5.0;
+	float lit = smoothstep(0.0, 0.06, wakes.x * 5.0 - floor(clamp(at_, 0.0, 4.99)) - 0.5) * (0.75 + 0.25 * life.y);
+	if (glass > 0.5) {
+		glow += glow * lit * 0.9;                              // the storm in it wakes, its colours stay
+	} else if (enamel > 0.5) {
+		glow += (mix(c, storm_c * 0.35, 0.35) * 0.6 + light_c * (ridge * 0.30 + groove * 0.45)) * lit * open_;
+	} else {
+		glow += light_c * lit * (1.3 * smoothstep(0.50, 0.26, s.b) + 0.12 * smoothstep(0.55, 0.95, edge_on)) * open_;
 	}
 	if (snow > 0.01) {
 		float lies = smoothstep(0.25, 0.65, nw.y + (texture(grain_tex, own.xy * 19.0).b - 0.5) * 0.5) * smoothstep(0.0, 0.4, snow) * (1.0 - glass);
