@@ -739,7 +739,7 @@ func _pale() -> Array:
 ## The nearest of the Stopped that walk, or INF. A phone in a shared night knows it from the server.
 func _pale_near(at: Vector3, far_: float) -> Vector3:
 	var best := Vector3.INF
-	if rules.phase != "storm":
+	if not rules.haunted():
 		return best
 	for p: Vector3 in (_pale().map(func(o: Array) -> Vector3: return o[1]) if link == null else stopped.walking()):
 		if p.distance_to(at) < far_:
@@ -762,7 +762,7 @@ func _pale_elbows() -> void:
 
 ## The great storm: they hear, they come, and their hands take warmth first and life then. Only where the night is decided.
 func _haunt(dt: float) -> void:
-	if rules.phase != "storm":
+	if not rules.haunted():
 		return
 	var list := []
 	for p: Array in everybody():
@@ -770,7 +770,7 @@ func _haunt(dt: float) -> void:
 		var needs: KvNeeds = walker.needs if p[0] == "me" else others[p[0]].needs
 		list.append({"id": p[0], "at": p[1], "speed": b.horizontal_speed(), "low": b.stance > 0, "warmth": needs.warmth,
 			"out": absf(p[1].z) < 1.6 and p[1].x < 100.0 and rules.people[p[0]].state == "up" and not hall.inside(p[1])})
-	var hands := mind.step(dt, rules.t - rules.long * KvSurvive.STILL - KvSurvive.STILL_S, list)
+	var hands := mind.step(dt, rules.walk_s(), list)
 	for id: String in hands:
 		var needs: KvNeeds = walker.needs if id == "me" else others[id].needs
 		if needs.warmth > 0.0:
@@ -1727,7 +1727,7 @@ func _process(dt: float) -> void:
 	var feet := others.values().filter(func(o: KvSurvivor) -> bool: return o.look.visible).map(func(o: KvSurvivor) -> Vector3: return o.at())
 	feet.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(eye) < b.distance_squared_to(eye))
 	wet.people([walker.body.global_position] + feet.slice(0, 5))
-	stopped.update(dt, rules.t - rules.long * KvSurvive.STILL - KvSurvive.STILL_S, eye)
+	stopped.update(dt, rules.walk_s(), eye)
 	if not still():
 		lane.doors.hand(walker.look, walker.body.global_position, dt)
 		for o: KvSurvivor in others.values():
