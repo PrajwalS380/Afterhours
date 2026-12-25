@@ -16,12 +16,13 @@ const OF := {
 	"jump": [Vector2(0.862, 0.905), 0.062, "hop"], "lie": [Vector2(0.968, 0.755), 0.046, "flat"], "view": [Vector2(0.868, 0.215), 0.050, "view"],
 	"wheel": [Vector2(0.965, 0.075), 0.046, "wheel"], "fire2": [Vector2(0.105, 0.372), 0.088, "fire"], "run": [Vector2(0.055, 0.50), 0.050, "run"],
 	"stick": [Vector2(0.150, 0.745), 0.110, "stick_"],
-	"map": [Vector2(0.084, 0.140), 0.126, "map_"]}
+	"map": [Vector2(0.084, 0.140), 0.126, "map_"],
+	"feed": [Vector2(0.235, 0.105), 0.075, "feed_"], "fell": [Vector2(0.5, 0.80), 0.085, "fell_"]}
 const ALWAYS := ["wheel"]                ## can't be hidden
 ## What the other layouts begin with: three fingers, four fingers, the fourth is a second one of the first
 const BEGINS := [{},
-	{"map": [Vector2(0.300, 0.140), 1.0], "fire2": [Vector2(0.115, 0.20), 1.25], "aim": [Vector2(0.855, 0.33), 1.0], "view": [Vector2(0.79, 0.12), 1.0]},
-	{"map": [Vector2(0.385, 0.140), 1.0], "fire2": [Vector2(0.115, 0.17), 1.35], "aim": [Vector2(0.86, 0.17), 1.25], "view": [Vector2(0.75, 0.08), 1.0], "eye": [Vector2(0.95, 0.40), 1.0], "low": [Vector2(0.235, 0.12), 1.2], "lie": [Vector2(0.955, 0.90), 1.1]},
+	{"map": [Vector2(0.300, 0.140), 1.0], "feed": [Vector2(0.445, 0.105), 1.0], "fire2": [Vector2(0.115, 0.20), 1.25], "aim": [Vector2(0.855, 0.33), 1.0], "view": [Vector2(0.79, 0.12), 1.0]},
+	{"map": [Vector2(0.385, 0.140), 1.0], "feed": [Vector2(0.530, 0.105), 1.0], "fire2": [Vector2(0.115, 0.17), 1.35], "aim": [Vector2(0.86, 0.17), 1.25], "view": [Vector2(0.75, 0.08), 1.0], "eye": [Vector2(0.95, 0.40), 1.0], "low": [Vector2(0.235, 0.12), 1.2], "lie": [Vector2(0.955, 0.90), 1.1]},
 	{}]
 
 var set_ := 0
@@ -156,4 +157,6 @@ static func word(id: String) -> String:
 		"run": return KvSigns.tr_s("Sprint")
 		"stick": return KvSigns.tr_s("Joystick")
 		"map": return KvSigns.tr_s("Map")
+		"feed": return KvSigns.tr_s("Kill feed")
+		"fell": return KvSigns.tr_s("Kill message")
 	return ""

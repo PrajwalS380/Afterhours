@@ -3491,6 +3491,12 @@ msgstr ""
 msgid "Khatmal"
 msgstr "खटमल"
 
+msgid "Kill feed"
+msgstr "किल फ़ीड"
+
+msgid "Kill message"
+msgstr "किल संदेश"
+
 msgid "Knife"
 msgstr "चाकू"
 
@@ -4150,6 +4156,9 @@ msgstr "नाम पट्टी"
 
 msgid "Name: 3–20 letters or numbers"
 msgstr ""
+
+msgid "Names in kill feed"
+msgstr "किल फ़ीड में नाम"
 
 msgid "Neck"
 msgstr "गला"
@@ -5029,6 +5038,9 @@ msgstr ""
 
 msgid "Player"
 msgstr "खिलाड़ी"
+
+msgid "Player %d"
+msgstr "खिलाड़ी %d"
 
 msgid "Players"
 msgstr ""

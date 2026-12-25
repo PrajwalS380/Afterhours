@@ -58,7 +58,7 @@ func _ready() -> void:
 			process_mode = Node.PROCESS_MODE_ALWAYS
 			_n.fists.arm = ""
 			var tabs: Array = KvPrefs.TABS if a.has("tabs") else ["controls", "cross"]
-			for shot: String in ["gun", "arrange", "map", "near"] + tabs:
+			for shot: String in ["gun", "fell", "trunk", "open", "arrange", "map", "near"] + tabs:
 				w.screen.gun = {"kind": str(a.get("gun", "rifle")), "rounds": 4, "holds": 6, "spare": 6, "aim": false, "up": 1.0, "ads": 0.0, "spread": 14.0, "loading": false}
 				_n.set_process(false)
 				w.set_process(false)
@@ -66,6 +66,27 @@ func _ready() -> void:
 				_n.set_physics_process(false)
 				w.screen.arranging = shot == "arrange"
 				w.screen.chosen = "aim" if shot == "arrange" else ""
+				if shot == "fell":
+					var ids: Array = _n.others.keys()
+					for e: Array in [[ids[0], ids[1], "shotgun", false], [ids[2], "", "cold", false], [ids[3], "me", "kestrel", true]]:
+						var who: KvSurvive.Person = _n.rules.people[e[0]]
+						who.by = e[1]
+						who.with = e[2]
+						who.head = e[3]
+						_n._say_fall(e[0], true)
+					w.screen.takedown.mine = 3
+				elif shot == "trunk":
+					var p: Vector3 = w.body.global_position + ahead * 1.5 + ahead.cross(Vector3.UP) * 0.95
+					p.y = _n.lane.plan.level(p.x, p.z)
+					_n.trunks.put(p, w.eye.yaw + 0.3, {"coat": "wool", "arm": "kestrel", "rounds": 9, "spare": 20})
+					w.eye.pitch = -0.35
+				elif shot == "open":
+					_n.trunks.open(_n.trunks.all[-1], "")
+				if shot in ["fell", "trunk", "open"]:
+					w.set_process(true)
+					w.set_physics_process(true)
+					for q in 14:
+						await get_tree().process_frame
 				if shot in ["map", "near"]:
 					w.screen.enabled = true
 					_n._map(true)

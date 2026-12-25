@@ -57,6 +57,7 @@ var runs_on := false                     ## keeps running without a thumb
 var chosen := ""                         ## arranging: the sign whose size and shine the leaf in the middle shows
 var wheel := KvWheel.new()
 var chart := KvChart.new()              ## the small map; whoever owns the night fills its `facts`
+var takedown := KvTakedown.new()       ## who felled whom
 var _leaf := -1                          ## the finger on that leaf
 var _fire := -1
 var _jump := -1
@@ -90,6 +91,7 @@ func _init() -> void:                    # its child from the first moment: gone
 	chart.torn = true
 	chart.visible = false
 	add_child(chart)
+	add_child(takedown)
 
 
 func _ready() -> void:
@@ -358,6 +360,7 @@ func _process(delta: float) -> void:
 	if arranging:
 		changes.emit(delta)
 	_place_chart()
+	_place_takedown()
 	_aim_s += delta
 	_mark = maxf(_mark - delta / 0.28, 0.0)
 	_fps_s -= delta
@@ -394,6 +397,20 @@ func _place_chart() -> void:
 	chart.mid = Vector2(chart.facts.at.x, chart.facts.at.z)
 	chart.turn = PI - float(chart.facts.yaw) if KvPrefs.v("map_turns") else float(KvChart.LANDS[chart.land].turn)
 	chart.hears = bool(KvPrefs.v("map_heard"))
+
+
+func _place_takedown() -> void:
+	var t := takedown
+	t.visible = enabled and not arranging
+	t.shows = [places.there("feed"), places.there("fell")]
+	t.shine = [places.clear("feed") * _shine(), places.clear("fell") * _shine()]
+	t.calm = Settings.reduced_motion()
+	t.names = bool(KvPrefs.v("fell_names"))
+	var r := rad("feed")
+	t.row = r * 0.80
+	t.feed = Rect2(spot("feed") - Vector2(r, r), Vector2(r * 5.4, r * 2.0))
+	t.at = spot("fell")
+	t.tall = rad("fell") * 1.75
 
 
 func big_at() -> Vector2:

@@ -38,6 +38,9 @@ class Person:
 	var lifted := 0.0                      ## s somebody has been lifting
 	var out_at := -1.0
 	var in_at := -1.0
+	var by := ""                           ## who felled them, "": nobody did
+	var with := ""                         ## … and with what: a KvArms kind, "fist", "cold", "sea", "wreck", "pale"
+	var head := false
 
 class Shelter:
 	var id := ""
@@ -206,14 +209,14 @@ func _turn() -> void:
 func _body(p: Person, dt: float) -> void:
 	if p.state == "up":
 		if p.warmth <= 0.0 and phase != "still":
-			hurt(p.id, COLD_LOSS * dt)
+			hurt(p.id, COLD_LOSS * dt, "", "cold")
 	elif p.state == "down":
 		p.down_s += dt
 		if p.down_s >= DOWN_S:
 			_out(p)
 
 
-func hurt(id: String, by: float) -> void:
+func hurt(id: String, by: float, who := "", with := "", head := false) -> void:
 	var p: Person = people.get(id)
 	if p == null or p.state != "up" or not is_finite(by) or by <= 0.0:
 		return
@@ -223,6 +226,9 @@ func hurt(id: String, by: float) -> void:
 	p.state = "down"
 	p.down_s = 0.0
 	p.lifted = 0.0
+	p.by = who
+	p.with = with
+	p.head = head
 	went_down.emit(id)
 	if _standing(p.team) == 0 and people.values().all(func(o: Person) -> bool: return o.team != p.team or o.state != "in"):
 		for o: Person in people.values():          # nobody of theirs is left to help
