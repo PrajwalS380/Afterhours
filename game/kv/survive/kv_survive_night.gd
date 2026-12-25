@@ -13,7 +13,7 @@ const SKY := {
 	"search": [0.50, 2.0, 12.0, 95.0, 3.2, 0.0], "first": [0.72, 6.0, 8.0, 70.0, 5.5, 2.8], "second": [0.88, 9.0, 6.0, 50.0, 6.5, 3.0],
 	"still": [0.88, 0.0, 6.0, 60.0, 0.0, 3.0], "storm": [1.0, 15.0, 3.0, 25.0, 9.0, 3.2], "closed": [1.0, 15.0, 3.0, 25.0, 0.0, 3.2]}
 const GRAB_S := 0.8                       ## s a hand needs to come out of a crate
-const SAVE := "user://kv_survive.cfg"
+const SAVE := KvStory.FILE
 
 static var level := 0                    ## 0 = where you stopped
 static var tries := 0
@@ -36,6 +36,8 @@ var fog := KvFog.new()
 var flood := KvFlood.new()
 var stopped := KvStopped.new()           ## who was outside when time stopped (K-34)
 var solid: KvSkins                       ## what the walls are made of, for bullets that go through (D-1840)
+var deeds := KvDeeds.new()
+var _written := false                       ## this night is written down in your story
 var cover := KvCover.new()               ## what bullets leave in walls, boards, tin and panes (K-33)
 var mind := KvStoppedMind.new()          ## and what they do in the storm (D-1833)
 var storm := KvStorm.new()               ## the great storm (K-31)
@@ -138,12 +140,14 @@ func _ready() -> void:
 
 func _ready_alone() -> void:
 	if level == 0:
-		var c := ConfigFile.new()
-		level = int(c.get_value("night", "level", 1)) if c.load(SAVE) == OK else 1
+		level = KvStory.kept().level
 	seed_ = randi() if seed_ == 1 else seed_
 	ground = KvGround.at_level(level)
 	rules.begin(level, seed_, KvShelters.houses(ground))
 	_world()
+	walker.look.become(KvStory.kept().who)   # the one you chose at home (D-1851)
+	KvWorn.prepare(walker.look)
+	walker.look.wear([wear])
 	rules.add("me")
 	var n := int(KvSurvive.of_level(level).people) - 1
 	if level == 1:
@@ -168,6 +172,9 @@ func _ready_alone() -> void:
 
 func _listen() -> void:
 	rules.wave.connect(_wave)
+	rules.went_down.connect(func(who: String) -> void: deeds.went_down(rules.t, who))      # before the night ends because of it
+	rules.went_out.connect(func(who: String) -> void: deeds.went_out(rules.t, who))
+	struck.connect(func(who: String, by: String, how: Dictionary) -> void: deeds.hit(rules.t, who, by, how, _with(by)))
 	rules.went_down.connect(_went_down)
 	rules.went_out.connect(_went_out)
 	rules.came_in.connect(func(who: String, _n: int) -> void:
@@ -480,6 +487,7 @@ func _shot_seen(id: String, x: Dictionary) -> void:
 
 
 func _hit_told(who: String, by: String, x: Dictionary) -> void:
+	struck.emit(who, by, x)
 	var way: Vector3 = x.way
 	if x.how == "air":
 		if by != "me":
@@ -659,10 +667,15 @@ func _wait_for_me(on: bool) -> void:
 		get_tree().paused = on
 
 
+const EARLY_S := 20.0                    ## s: who leaves before that has not begun
+
+
 func _leave() -> void:
+	if rules.people.has("me") and rules.t > EARLY_S:
+		write_down(rules.people.me.state == "in")
 	walker.screen.arranging = false
 	get_tree().paused = false
-	get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn")
+	get_tree().change_scene_to_file.call_deferred(KvFireside.SCENE)
 
 
 func _exit_tree() -> void:
@@ -864,8 +877,10 @@ func _done(o: Dictionary) -> void:
 		walker.glance(o.at, 0.15)
 		_foe = id.get_slice("/", 1)
 		_foe_s = 4.0
-		if fists.blow(not o.get("quick", false)) and link:
-			link.blow(_foe, fists._heavy)
+		if fists.blow(not o.get("quick", false)):
+			deeds.blows += 1
+			if link:
+				link.blow(_foe, fists._heavy)
 
 
 ## Takes a thing up; what was in the hand before stays there.
@@ -1005,6 +1020,8 @@ func _shoot(who: String) -> void:
 			var o: Array = on.get(a[1].who, [0.0, a[0], a[1]])
 			o[0] += KvGuns.hurts(g.kind, a[1].part, a[1].far) * float(a[1].left)
 			on[a[1].who] = o
+	if who == "me":
+		deeds.shots += 1
 	fired.emit(who, g.kind, from, way, all.slice(0, 5).map(func(a: Array) -> Dictionary: return a[1]))
 	if link:
 		return
@@ -1775,13 +1792,9 @@ func _finish(up: bool) -> void:
 	walker.screen.enabled = false
 	if up:
 		tries = 0
-		var c := ConfigFile.new()
-		c.load(SAVE)
-		if level + 1 > int(c.get_value("night", "level", 1)):      # a shared night may be of a lower level than yours
-			c.set_value("night", "level", mini(level + 1, 720))
-			c.save(SAVE)
 	else:
 		tries += 1
+	write_down(up)
 	over.emit(up)
 
 
@@ -1814,8 +1827,7 @@ func _ending(dt: float) -> void:
 		feel.lids = smoothstep(0.3, 2.6, _end)
 	if _end > (12.8 if _up else 3.4) and _end < 900.0:
 		_end = 1000.0
-		if _up:
-			level = mini(level + 1, 720)
+		level = KvStory.kept().level
 		again()
 
 
@@ -1839,12 +1851,30 @@ func _sit_down(fire: Vector3) -> void:
 		i += 1
 
 
+## Your night goes into your story, once: Embers, the level, the numbers (D-1849).
+func write_down(up: bool) -> void:
+	if _written or not rules.people.has("me"):
+		return
+	_written = true
+	var story := KvStory.kept()
+	story.night(deeds.night(rules, up))
+	story.save()
+	KvStory.news = story.last
+
+
+## What somebody hits with: "" = bare hands.
+func _with(who: String) -> String:
+	return fists.arm if who == "me" else str(others[who].fists.arm) if others.has(who) else ""
+
+
 func again() -> void:
+	if _shares and rules.people.has("me") and rules.t > EARLY_S:
+		write_down(rules.people.me.state == "in")      # the line was gone when it ended
 	if _shares:
 		level = 0                                # your own, from what is saved
 	afresh.emit()
 	if is_inside_tree() and get_tree().current_scene == self:
-		get_tree().change_scene_to_file.call_deferred("res://game/kv/survive/kv_survive_night.tscn")
+		get_tree().change_scene_to_file.call_deferred(KvFireside.SCENE if _written else "res://game/kv/survive/kv_survive_night.tscn")
 
 
 func _sky() -> Node3D:
