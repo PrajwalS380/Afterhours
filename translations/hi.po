@@ -1265,6 +1265,9 @@ msgstr ""
 msgid "Break-in"
 msgstr ""
 
+msgid "Breaker"
+msgstr "ब्रेकर"
+
 msgid "Breathing sway"
 msgstr "साँस का हिलना"
 
@@ -2540,6 +2543,9 @@ msgstr "फ़ायर"
 msgid "Fire button"
 msgstr "फ़ायर बटन"
 
+msgid "Fire mode"
+msgstr "फायर मोड"
+
 msgid "Fire opens ADS"
 msgstr "फ़ायर से ADS खुले"
 
@@ -3455,6 +3461,9 @@ msgstr ""
 msgid "Kept in your Memory Books."
 msgstr ""
 
+msgid "Kestrel"
+msgstr "केस्ट्रल"
+
 msgid "Key: none"
 msgstr ""
 
@@ -3478,6 +3487,9 @@ msgstr ""
 
 msgid "Keycards photographed: none yet"
 msgstr ""
+
+msgid "Khatmal"
+msgstr "खटमल"
 
 msgid "Knife"
 msgstr "चाकू"
@@ -3757,6 +3769,9 @@ msgstr "लॉन्ग आई"
 
 msgid "Longest tower hold: %d/%d s"
 msgstr ""
+
+msgid "Longshot"
+msgstr "लॉन्गशॉट"
 
 msgid "Look"
 msgstr "लुक"
@@ -5846,6 +5861,9 @@ msgstr ""
 msgid "Shift over. Thanks for playing!"
 msgstr ""
 
+msgid "Shikra"
+msgstr "शिकरा"
+
 msgid "Ship's rope"
 msgstr "जहाज़ की रस्सी"
 
@@ -7334,6 +7352,9 @@ msgstr ""
 msgid "Vertical sensitivity"
 msgstr "वर्टिकल सेंसिटिविटी"
 
+msgid "Vesper 9"
+msgstr "वेस्पर 9"
+
 msgid "Vest level %d"
 msgstr ""
 
@@ -7612,6 +7633,9 @@ msgstr "कौन है यहाँ"
 
 msgid "Why should we take another look?"
 msgstr "हम दोबारा क्यों देखें?"
+
+msgid "Winch"
+msgstr "विंच"
 
 msgid "With others: see People"
 msgstr ""

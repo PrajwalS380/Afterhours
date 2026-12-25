@@ -517,7 +517,7 @@ func _fight() -> void:
 
 ## m at which this gun is worth a round. Every gun as far as in the first nights, a rifle across a valley.
 func _reaches() -> float:
-	return {"rifle": 60.0, "longeye": 75.0, "shotgun": 14.0}.get(fists.gun.kind, SEES) if night.level >= 10 and fists.gun != null else SEES
+	return {"sr": 60.0, "dmr": 60.0, "ar": 45.0, "lmg": 45.0, "shotgun": 14.0}.get(str(fists.gun.numbers()["class"]), SEES) + (15.0 if fists.gun.numbers().has("glass") else 0.0) if night.level >= 10 and fists.gun != null else SEES
 
 
 func _can_shoot(who: String, gap: float) -> bool:
@@ -631,7 +631,7 @@ func _with_gun(who: String, gap: float) -> bool:
 	if _aim_s > lerpf(1.7, 0.75, clampf(keen, 0.0, 1.0)):
 		if g.pull():
 			shot_at.emit(g.kind)
-			_burst_s = _rng.randf_range(0.25, 0.60)      # with an automatic one: a few, not the whole magazine
+			_burst_s = 0.0 if gap > 32.0 and g.numbers().has("one") else _rng.randf_range(0.25, 0.60)      # with an automatic one: a few, not the whole magazine
 		_aim_s = lerpf(1.7, 0.75, clampf(keen, 0.0, 1.0)) - _rng.randf_range(0.5, 1.4)
 	return true
 
@@ -640,7 +640,7 @@ func _with_gun(who: String, gap: float) -> bool:
 func off_by() -> float:
 	var keen := sharp(night.level) if night.real(aims_at) else 0.8
 	var fast: float = (night.walker.body if aims_at == "me" else night.others[aims_at].body).horizontal_speed()
-	return lerpf(6.0, 1.8, clampf(keen, 0.0, 1.3)) * [1.0, 0.8, 0.7][body.stance] * (0.55 if fists.gun != null and fists.gun.numbers().has("bolt") and at().distance_to(night.where(aims_at)) > SEES else 1.0) + 0.55 * fast + 2.0 * look.cold
+	return lerpf(6.0, 1.8, clampf(keen, 0.0, 1.3)) * [1.0, 0.8, 0.7][body.stance] * (0.55 if fists.gun != null and fists.gun.numbers()["class"] in ["sr", "dmr"] and at().distance_to(night.where(aims_at)) > SEES else 1.0) + 0.55 * fast + 2.0 * look.cold
 
 
 ## How good they are against you: 0.3 in your first night, as good as against each other at level 12, better only far up.

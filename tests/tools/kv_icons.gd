@@ -12,6 +12,8 @@ const SHAPES := {
 	"reload": '<g id="r"><path d="M21 88V44c0-13 5-23 10-30 5 7 10 17 10 30v44Z" fill-opacity=".95"/><path d="M46 88V44c0-13 5-23 10-30 5 7 10 17 10 30v44Z" fill-opacity=".75"/></g><rect x="19" y="79" width="24" height="7" fill="#000" fill-opacity=".45"/><rect x="44" y="79" width="24" height="7" fill="#000" fill-opacity=".45"/><path d="M84 12 97 31H89V60H79V31H71Z"/><rect x="79" y="66" width="10" height="8"/><rect x="79" y="79" width="10" height="8"/>',
 	"wheel": "@gear",
 	"fire": '<g transform="rotate(45 50 50)"><path d="M36 42C36 22 43 6 50-4c7 10 14 26 14 46Z"/><path d="M36 46h28v32H36Z" fill-opacity=".78"/><path d="M33 81h34v9H33Z"/><g fill-opacity=".6"><rect x="14" y="50" width="8" height="40" rx="4"/><rect x="78" y="50" width="8" height="40" rx="4"/></g></g>',
+	"one": '<path d="M41 40c0-15 4-25 9-33 5 8 9 18 9 33Z"/><path d="M41 44h18v36H41Z" fill-opacity=".8"/><path d="M39 83h22v8H39Z"/>',
+	"many": '<path d="M10 40c0-15 4-25 9-33 5 8 9 18 9 33Z"/><path d="M10 44h18v36H10Z" fill-opacity=".8"/><path d="M8 83h22v8H8Z"/><path d="M41 40c0-15 4-25 9-33 5 8 9 18 9 33Z"/><path d="M41 44h18v36H41Z" fill-opacity=".8"/><path d="M39 83h22v8H39Z"/><path d="M72 40c0-15 4-25 9-33 5 8 9 18 9 33Z"/><path d="M72 44h18v36H72Z" fill-opacity=".8"/><path d="M70 83h22v8H70Z"/>',
 	"take": '<g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="12.5"><path d="M34 52V21"/><path d="M48.500 50V12"/><path d="M63 50V17"/><path d="M77 55V29"/></g><path d="M27.500 47h56V66c0 17-11 28-27 28-13 0-21-6-28-17L10.500 55c-3-5 3-11 8-8l12 9Z"/>',
 	"fight": '<rect x="13" y="25" width="17" height="34" rx="8"/><rect x="32" y="19" width="17" height="38" rx="8"/><rect x="51" y="19" width="17" height="38" rx="8"/><rect x="70" y="25" width="17" height="33" rx="8"/><path d="M13 60c10 4 16 0 24 0h50v8c0 11-7 16-12 19v8H29v-9C19 81 13 74 13 60Z"/><path d="M22 47h30c8 0 9 13 0 13H37c-6 0-8 7-8 10" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="4.500" stroke-linecap="round"/>',
 	"go_on": '<path d="M25 13c0-6 6-8 11-5l46 35c5 4 5 10 0 14L36 92c-5 3-11 1-11-5Z"/>',
@@ -137,7 +139,7 @@ func _thing(k: String, out: String) -> void:
 	_dress(m)
 	var gun := KvGuns.is_gun(k)
 	# the barrel is +y, up is +z: seen from its left side, the barrel points to the right, a little upward
-	var up := (Vector3(0, 0.30 if k == "revolver" else 0.62, 1.0) if gun else Vector3(0, 0.75, 1.0) if k != "umbrella" else Vector3(0, 0.75, 1.0)).normalized()
+	var up := (Vector3(0, 0.30 if k in ["revolver", "vesper"] else 0.62, 1.0) if gun else Vector3(0, 0.75, 1.0) if k != "umbrella" else Vector3(0, 0.75, 1.0)).normalized()
 	var i := await _shoot(Vector3(0, 0.25, 0), Vector3(1, 0, 0), up, 2.4)
 	var r := i.get_used_rect()
 	if r.size.x < 4:

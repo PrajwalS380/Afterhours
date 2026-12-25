@@ -15,6 +15,7 @@ signal fire_pressed
 signal fire_let_go
 signal aim_pressed
 signal load_pressed
+signal mode_pressed
 signal changes(dt: float)                ## while it's being arranged, each picture
 signal arranged                         ## the buttons are where they shall be: go on
 signal leaves                            ## out of this night
@@ -128,6 +129,8 @@ func finger_down(i: int, p: Vector2) -> void:
 		_aim_was = gun.aim
 		if not (_aim_was and str(KvPrefs.v("ads")) == "hold"):
 			aim_pressed.emit()
+	elif gun.get("modes", false) and _on("mode", p):
+		mode_pressed.emit()
 	elif not gun.is_empty() and _on("load", p):
 		load_pressed.emit()
 	elif _jump < 0 and _on("jump", p):
@@ -646,8 +649,10 @@ func _draw_gun() -> void:
 		if id == "big" and places.there(id) and ammo != "count":
 			for i in n:
 				var q := spot(id) + Vector2.from_angle(-PI / 2.0 + TAU * i / n) * (rad(id) + _r(0.015))
-				draw_circle(q, _r(0.0065 if n < 12 else 0.0045), Color(GLOW, 0.95) if i < int(gun.rounds) else Color(INK, 0.22))
+				draw_circle(q, _r(0.0065 if n < 12 else 0.0045 if n <= 45 else 0.0030), Color(GLOW, 0.95) if i < int(gun.rounds) else Color(INK, 0.22))
 	_sign("aim", false, "", gun.aim)
+	if gun.get("modes", false):
+		_sign("mode", false, "one" if gun.get("single", false) else "many")
 	if int(gun.rounds) < n and int(gun.spare) > 0:
 		_sign("load", false, "", gun.loading or int(gun.rounds) == 0)
 	if float(gun.ads) < 0.5 and not gun.loading and _round < 0:      # over the sights there are real sights
