@@ -185,3 +185,129 @@ func test_pieces_break_by_the_clock_alone() -> void:
 	assert_near(a.distance_to(KvTooth.wreck_at(104.0).origin), 6.0, 0.1, "it slides 6 m")
 	assert_eq(KvTooth.wreck_at(110.0), KvTooth.wreck_at(110.0))
 	assert_true(KvTooth.wreck_at(121.0).origin.y < a.y - 30.0, "and falls into the sea")
+
+
+func _roll(ball: PhysicsShapeQueryParameters3D, from: Vector3, way: Vector3) -> float:
+	ball.transform.origin = from
+	ball.motion = way
+	return get_viewport().world_3d.direct_space_state.cast_motion(ball)[0]
+
+
+func _gets_out(ball: PhysicsShapeQueryParameters3D, b: Vector3, at: Dictionary, out: Dictionary) -> bool:
+	for high: float in [0.25, 0.6, 1.0, 1.4]:
+		var from := b + Vector3.UP * high
+		if _roll(ball, b + Vector3.UP * 0.22, Vector3.UP * (high - 0.22)) < 1.0:
+			return false
+		for i in 16:
+			for far: float in [0.35, 0.7, 1.0]:
+				var d := Vector3(cos(i * TAU / 16.0), 0, sin(i * TAU / 16.0)) * far
+				if _roll(ball, from, d) < 1.0:
+					break
+				var to := from + d
+				to.y -= 40.0 * _roll(ball, to, Vector3.DOWN * 40.0) + 0.17
+				for k: Vector3i in out:
+					if at.has(k) and (at[k] as Vector3).distance_squared_to(to) < 0.16:
+						return true
+	return false
+
+
+## Nobody ends up inside the stone: from every place one can walk or fall to from a way, one comes to a way again or into the open sea.
+## Felt out on the stone itself with a ball as thick as a body, every half metre.
+func test_no_pit_without_a_way_out() -> void:
+	var w := _world()
+	w.tooth.stand(130.0)                       # the wreck and the ledge are gone: nothing covers a hole
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	const G := 0.5
+	const R := 0.24
+	var ball := PhysicsShapeQueryParameters3D.new()
+	ball.shape = SphereShape3D.new()
+	ball.shape.radius = R
+	ball.collision_mask = 1
+	var key := func(p: Vector3) -> Vector3i: return Vector3i(roundi(p.x / G), roundi(p.y / 0.4), roundi(p.z / G))
+	var at := {}
+	var back := {}
+	var good: Array[Vector3i] = []
+	var todo: Array[Vector3i] = []
+	for l: Array in KvTooth._stone():
+		var n := ceili(l[0].distance_to(l[1]) / G) + 1
+		for i in n:
+			var m: Vector3 = (l[0] as Vector3).lerp(l[1], float(i) / n)
+			m.x = roundf(m.x / G) * G
+			m.z = roundf(m.z / G) * G
+			var r := _hit(m + Vector3.UP * 0.8, m + Vector3.DOWN * 1.2)
+			if not r.is_empty() and not at.has(key.call(r.position)):
+				at[key.call(r.position)] = r.position
+				todo.append(key.call(r.position))
+				good.append(key.call(r.position))
+	while not todo.is_empty():
+		var k: Vector3i = todo.pop_back()
+		var p: Vector3 = at[k]
+		# the open sea: KvSurviveNight._sea_takes() from 1 m under its foot; under a roof of stone that would be a dry hole
+		if absf(p.x) > 25.0 or absf(p.z) > 29.0 or p.y < -12.0 or p.y < -1.0 and _hit(p + Vector3.UP * 0.1, p + Vector3.UP * 60.0).is_empty():
+			good.append(k)
+			continue
+		for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD, Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)]:
+			for high: float in [1.35, 0.95, 0.35]:       # onto a rock, over a step, or below a low roof
+				var from := p + Vector3.UP * high
+				ball.shape.radius = R - 0.05          # it lies between two walls and must still come out
+				var low := p + Vector3.UP * (R + 0.03)
+				if _roll(ball, low, from - low) < 1.0 or _roll(ball, from, d * G) < 1.0:
+					continue
+				ball.shape.radius = R
+				var to := from + d * G
+				to.y -= 40.0 * _roll(ball, to, Vector3.DOWN * 40.0) + R
+				if to.y - p.y > 1.2 and to.y > -1.0:         # one pulls oneself up 1.35 m; in the water one floats
+					continue
+				var q: Vector3i = key.call(to)
+				if not back.has(q):
+					back[q] = []
+				back[q].append(k)
+				if not at.has(q):
+					at[q] = to
+					todo.append(q)
+				break
+	var out := {}
+	for k in good:
+		out[k] = true
+	while not good.is_empty():
+		for k: Vector3i in back.get(good.pop_back(), []):
+			if not out.has(k):
+				out[k] = true
+				good.append(k)
+	var bad: Array[Vector3] = []
+	for k: Vector3i in at:
+		if not out.has(k):
+			bad.append(at[k])
+	# a second, closer look at each: does somebody who tries every side get out of there?
+	ball.shape.radius = 0.17
+	var changed := true
+	while changed:
+		changed = false
+		for b: Vector3 in bad.duplicate():
+			if _gets_out(ball, b, at, out):
+				bad.erase(b)
+				out[key.call(b)] = true
+				changed = true
+	print("  %d places, %d without a way out" % [at.size(), bad.size()])
+	for b in bad.slice(0, 60):
+		print("  (%.1f %.1f %.1f)" % [b.x, b.y, b.z])
+	assert_true(at.size() > 2000, "it went far")
+	assert_eq(bad.size(), 0, "places inside the stone")
+	w.root.queue_free()
+	await get_tree().physics_frame
+
+
+## The two holes the Lead's people fell into: the crack goes on behind the wall one climbs, and the wall beside the pins had an end.
+func test_the_crack_and_the_pins_are_closed() -> void:
+	var w := _world()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for y: float in [1.6, 2.4, 3.6, 5.0]:
+		for z: float in [0.0, 0.6, 1.2]:
+			assert_true(not _hit(Vector3(4.6, y, z), Vector3(2.4, y, z)).is_empty(), "the crack is open at y %.1f z %.1f" % [y, z])
+	for y: float in [14.8, 15.6, 16.6]:
+		for z: float in [-12.8, -13.2]:
+			assert_true(not _hit(Vector3(0.2, y, z), Vector3(2.2, y, z)).is_empty(), "beside the pins at y %.1f z %.1f" % [y, z])
+	w.root.queue_free()
+	await get_tree().physics_frame
