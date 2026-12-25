@@ -7,7 +7,7 @@ extends Node3D
 ## m from the origin (where the web of the hand sits) along y, z up. `every` s between shots, `hip`/`ads` degrees of spread.
 const KINDS := {
 	"revolver": {"class": "pistol", "name": "Old Six", "holds": 6, "spare": 6, "every": 0.34, "body": 34.0, "head": 72.0, "legs": 22.0, "far": 70.0, "full": 14.0, "least": 0.45,
-		"hip": 2.6, "ads": 0.22, "kick": 2.5, "aside": 0.7, "sight": 0.0665, "muzzle": Vector3(0, 0.168, 0.044), "palm": Vector3(0, -0.026, -0.036),
+		"hip": 2.6, "ads": 0.22, "kick": 2.5, "aside": 0.7, "sight": 0.0618, "muzzle": Vector3(0, 0.168, 0.044), "palm": Vector3(0, -0.026, -0.036),
 		"open": 0.42, "each": 0.46, "shut": 0.30, "loud": 1.0, "pitch": 1.0, "ahead": 0.42, "out": Vector3(0.21, 0.44, -0.15), "fore": Vector3(-0.030, 0.022, -0.022), "lens": 46.0},
 	"shotgun": {"class": "shotgun", "name": "Two Doors", "holds": 2, "spare": 6, "every": 0.42, "pellets": 9, "choke": 2.6, "body": 9.5, "head": 13.0, "legs": 6.0, "far": 24.0, "full": 6.0, "least": 0.20,
 		"hip": 1.8, "ads": 0.5, "kick": 5.5, "aside": 1.4, "sight": 0.0560, "muzzle": Vector3(0, 0.445, 0.040), "palm": Vector3(0, -0.072, -0.004),
@@ -22,25 +22,25 @@ const KINDS := {
 		"hip": 2.9, "ads": 0.30, "kick": 0.62, "aside": 0.34, "sight": 0.0735, "muzzle": Vector3(0, 0.352, 0.034), "palm": Vector3(0, -0.030, -0.040),
 		"open": 0.55, "each": 0.62, "shut": 0.42, "loud": 0.75, "pitch": 1.18, "ahead": 0.30, "out": Vector3(0.15, 0.26, -0.17), "fore": Vector3(0.0, 0.165, 0.052), "lens": 44.0, "quick": 52.0},
 	"vesper": {"name": "Vesper 9", "class": "pistol", "holds": 15, "more": 20, "spare": 15, "every": 0.165, "magazine": true, "heat": 0.70, "body": 21.0, "head": 44.0, "legs": 14.0, "far": 55.0, "full": 14.0, "least": 0.45,
-		"hip": 2.2, "ads": 0.25, "kick": 1.5, "aside": 0.5, "sight": 0.0600, "muzzle": Vector3(0, 0.154, 0.042), "palm": Vector3(0, -0.024, -0.034),
+		"hip": 2.2, "ads": 0.25, "kick": 1.5, "aside": 0.5, "sight": 0.0530, "muzzle": Vector3(0, 0.154, 0.033), "palm": Vector3(0, -0.024, -0.034),
 		"open": 0.38, "each": 0.50, "shut": 0.28, "loud": 0.85, "pitch": 1.16, "ahead": 0.42, "out": Vector3(0.21, 0.44, -0.15), "fore": Vector3(-0.030, 0.020, -0.020), "lens": 46.0, "quick": 62.0},
 	"khatmal": {"name": "Khatmal", "class": "smg", "holds": 32, "more": 40, "spare": 32, "every": 0.0667, "auto": true, "magazine": true, "heat": 0.27, "body": 11.5, "head": 20.0, "legs": 8.0, "far": 40.0, "full": 9.0, "least": 0.35,
-		"hip": 2.7, "ads": 0.55, "kick": 0.50, "aside": 0.42, "sight": 0.0900, "muzzle": Vector3(0, 0.209, 0.046), "palm": Vector3(0, -0.020, -0.036),
-		"open": 0.48, "each": 0.60, "shut": 0.36, "loud": 0.65, "pitch": 1.34, "ahead": 0.34, "out": Vector3(0.16, 0.30, -0.16), "fore": Vector3(0.0, 0.128, 0.021), "fist": true, "lens": 46.0, "quick": 60.0},
+		"hip": 2.7, "ads": 0.55, "kick": 0.50, "aside": 0.42, "sight": 0.0660, "muzzle": Vector3(0, 0.196, 0.030), "palm": Vector3(0, -0.020, -0.036),
+		"open": 0.48, "each": 0.60, "shut": 0.36, "loud": 0.65, "pitch": 1.34, "ahead": 0.31, "out": Vector3(0.16, 0.30, -0.16), "fore": Vector3(0.0, 0.128, 0.021), "fist": true, "lens": 46.0, "quick": 60.0},
 	"kestrel": {"name": "Kestrel", "class": "ar", "holds": 30, "more": 40, "spare": 60, "every": 0.094, "auto": true, "one": true, "magazine": true, "heat": 0.32, "body": 18.0, "head": 38.0, "legs": 12.0, "far": 120.0, "full": 40.0, "least": 0.60,
-		"hip": 3.4, "ads": 0.14, "kick": 0.72, "aside": 0.30, "sight": 0.0920, "muzzle": Vector3(0, 0.509, 0.044), "palm": Vector3(0, -0.026, -0.036),
+		"hip": 3.4, "ads": 0.14, "kick": 0.72, "aside": 0.30, "sight": 0.0800, "muzzle": Vector3(0, 0.496, 0.036), "palm": Vector3(0, -0.026, -0.036),
 		"open": 0.60, "each": 0.70, "shut": 0.50, "loud": 1.15, "pitch": 1.02, "ahead": 0.25, "out": Vector3(0.15, 0.22, -0.17), "fore": Vector3(0.0, 0.265, 0.073), "lens": 40.0, "quick": 47.0},
 	"shikra": {"name": "Shikra", "class": "ar", "holds": 30, "more": 40, "spare": 60, "every": 0.115, "auto": true, "one": true, "magazine": true, "heat": 0.42, "body": 23.0, "head": 48.0, "legs": 15.0, "far": 125.0, "full": 40.0, "least": 0.60,
-		"hip": 3.8, "ads": 0.18, "kick": 1.12, "aside": 0.48, "sight": 0.0860, "muzzle": Vector3(0, 0.523, 0.040), "palm": Vector3(0, -0.026, -0.036), "through": 1.5,
+		"hip": 3.8, "ads": 0.18, "kick": 1.12, "aside": 0.48, "sight": 0.0830, "muzzle": Vector3(0, 0.557, 0.034), "palm": Vector3(0, -0.026, -0.036), "through": 1.5,
 		"open": 0.66, "each": 0.78, "shut": 0.52, "loud": 1.35, "pitch": 0.86, "ahead": 0.24, "out": Vector3(0.15, 0.20, -0.17), "fore": Vector3(0.0, 0.255, 0.061), "lens": 40.0, "quick": 43.0},
 	"longshot": {"rear": -0.0785, "name": "Longshot", "class": "dmr", "holds": 10, "more": 15, "spare": 20, "every": 0.333, "magazine": true, "heat": 0.80, "body": 44.0, "head": 96.0, "legs": 27.0, "far": 165.0, "full": 55.0, "least": 0.65,
-		"hip": 4.6, "ads": 0.04, "kick": 2.1, "aside": 0.6, "sight": 0.0860, "muzzle": Vector3(0, 0.655, 0.040), "palm": Vector3(0, -0.026, -0.036), "through": 1.7,
+		"hip": 4.6, "ads": 0.04, "kick": 2.1, "aside": 0.6, "sight": 0.0820, "muzzle": Vector3(0, 0.676, 0.036), "palm": Vector3(0, -0.060, -0.036), "through": 1.7,
 		"open": 0.62, "each": 0.74, "shut": 0.52, "loud": 1.6, "pitch": 1.06, "ahead": 0.23, "out": Vector3(0.15, 0.18, -0.17), "fore": Vector3(0.0, 0.265, 0.040), "lens": 16.5, "glass": true, "quick": 41.0},
 	"breaker": {"name": "Breaker", "class": "shotgun", "holds": 6, "spare": 6, "every": 0.92, "pump": true, "pellets": 9, "choke": 2.2, "body": 9.0, "head": 12.5, "legs": 6.0, "far": 28.0, "full": 7.0, "least": 0.20,
-		"hip": 2.0, "ads": 0.5, "kick": 5.0, "aside": 1.2, "sight": 0.0705, "muzzle": Vector3(0, 0.475, 0.044), "palm": Vector3(0, -0.030, -0.032),
-		"open": 0.40, "each": 0.52, "shut": 0.44, "loud": 1.6, "pitch": 0.74, "ahead": 0.26, "out": Vector3(0.16, 0.22, -0.18), "fore": Vector3(0.0, 0.290, 0.046), "lens": 50.0, "quick": 43.0},
+		"hip": 2.0, "ads": 0.5, "kick": 5.0, "aside": 1.2, "sight": 0.0650, "muzzle": Vector3(0, 0.440, 0.040), "palm": Vector3(0, -0.105, -0.002),
+		"open": 0.40, "each": 0.52, "shut": 0.44, "loud": 1.6, "pitch": 0.74, "ahead": 0.22, "out": Vector3(0.16, 0.20, -0.18), "straight": true, "fore": Vector3(0.0, 0.290, 0.046), "lens": 50.0, "quick": 43.0},
 	"winch": {"name": "Winch", "class": "lmg", "holds": 60, "more": 90, "spare": 60, "every": 0.130, "auto": true, "magazine": true, "heat": 0.30, "body": 21.0, "head": 43.0, "legs": 14.0, "far": 130.0, "full": 45.0, "least": 0.60,
-		"hip": 5.2, "ads": 0.30, "kick": 1.30, "aside": 0.62, "lies": 0.35, "sight": 0.1040, "muzzle": Vector3(0, 0.605, 0.046), "palm": Vector3(0, -0.024, -0.036), "through": 1.5,
+		"hip": 5.2, "ads": 0.30, "kick": 1.30, "aside": 0.62, "lies": 0.35, "sight": 0.0900, "muzzle": Vector3(0, 0.644, 0.038), "palm": Vector3(0, -0.024, -0.036), "through": 1.5,
 		"open": 1.50, "each": 2.00, "shut": 1.50, "loud": 1.7, "pitch": 0.74, "ahead": 0.25, "out": Vector3(0.16, 0.18, -0.20), "fore": Vector3(0.0, 0.265, 0.052), "lens": 42.0, "quick": 30.0},
 }
 const HEARD := 95.0                       ## m
@@ -448,27 +448,7 @@ const GRIP := Color(0.225, 0.118, 0.060, 0.45)
 
 ## The gun, with "Drum" (what turns) and "Hammer" as children of their own. `x`: what is on it (KvGun.LONG_MAG, QUICK_MAG).
 static func make(kind: String, x := 0) -> MeshInstance3D:
-	if not KINDS[kind].has("more"):
-		x = 0
-	var key := "%s/%d" % [kind, x]
-	if not _shapes.has(key):
-		_shapes[key] = {"revolver": _revolver, "shotgun": _shotgun, "rifle": _rifle, "longeye": _longeye, "bagula": _bagula}[kind].call() if kind in ["revolver", "shotgun", "rifle", "longeye", "bagula"] else KvGunShapes.make(kind, x & KvGun.LONG_MAG != 0)
-		if kind == "bagula" and x & KvGun.LONG_MAG:
-			_shapes[key][1] = ["Magazine", KvGunShapes.make("bagula", true)[0], Vector3.ZERO]
-		if x & KvGun.QUICK_MAG:
-			_shapes[key].append(["Loop", KvGunShapes.loop(_shapes[key][1][1]), Vector3.ZERO])
-	var parts: Array = _shapes[key]
-	var n := MeshInstance3D.new()
-	n.mesh = parts[0]
-	n.lod_bias = 6.0
-	for i in range(1, parts.size()):
-		var c := MeshInstance3D.new()
-		c.name = parts[i][0]
-		c.mesh = parts[i][1]
-		c.position = parts[i][2]
-		c.lod_bias = 6.0
-		(n.get_node("Magazine") if parts[i][0] == "Loop" else n).add_child(c)
-	return n
+	return KvGunShape.held(kind, x if KINDS[kind].has("more") else 0)
 
 
 ## A body along a line of points: [place, half width x, half width across, colour].
@@ -754,24 +734,8 @@ static func _longeye() -> Array:
 
 
 ## Where its moving parts are. `open`: 0…1 for loading, `turned`: rad of the drum, `wait`: 1…0 since the last shot.
-static func move_parts(kind: String, gun: Node3D, open: float, turned: float, wait: float, kick: float) -> void:
-	match kind:
-		"revolver":
-			var drum: Node3D = gun.get_node("Drum")
-			drum.position = Vector3(-0.030 * open, 0.0320, 0.0285 - 0.012 * open)
-			drum.rotation.y = lerp_angle(drum.rotation.y, turned, 0.45)
-			gun.get_node("Hammer").rotation.x = 0.75 * wait * (1.0 - clampf(kick * 1.2 - 0.6, 0.0, 1.0))
-		"shotgun":
-			gun.get_node("Barrels").rotation.x = -0.62 * open
-		"vesper", "bagula", "khatmal", "kestrel", "shikra", "longshot", "winch":
-			gun.get_node("Slide").position = Vector3(0, -(0.036 if kind == "vesper" else 0.052) * maxf(sin(PI * clampf(wait * 1.6, 0.0, 1.0)), open), 0)
-		"breaker":
-			gun.get_node("Pump").position = Vector3(0, -0.085 * bolt(wait), 0)
-		"rifle", "longeye":
-			var k := maxf(open, bolt(wait))
-			var lift := clampf(k * 4.0, 0.0, 1.0)
-			var back := clampf((k - 0.25) / 0.75, 0.0, 1.0)
-			gun.get_node("Bolt").transform = Transform3D(Basis(Vector3.UP, -1.05 * lift), Vector3(0, -0.075 * back, 0.036))
+static func move_parts(_kind: String, gun: KvGunShape, open: float, turned: float, wait: float, kick: float) -> void:
+	gun.move_parts(open, turned, wait, kick)
 
 
 ## 0 shut … 1 pulled back, while `wait` goes from 1 (the shot) to 0 (ready again).

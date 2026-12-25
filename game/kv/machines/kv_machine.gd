@@ -1,7 +1,7 @@
 class_name KvMachine
 extends Node3D
 ## A thing with moving parts (K-23, chapter 50): guns, carts, bicycles.
-##   var gun := KvMachine.make("vesper_9", "strong")     # guns: strong, middle, weak in your own hand, other, far
+##   var gun := KvMachine.make("vesper_9", "near")       # near: before your own eye, middle: in a hand, far: from 15 m
 ##   gun.move("slide", 1.0)                              # 0 at rest … 1 as far as it goes
 ##   gun.load_with(12, true)                             # rounds in the magazine, one in the chamber
 ##   gun.grip(0)                                         # Transform3D for a palm, as KvThings.grip
@@ -9,11 +9,13 @@ extends Node3D
 
 const DIR := "res://game/kv/machines/"
 static var _table := {}
+static var _steel: ShaderMaterial
 
 var told := {}
 var parts := {}                                           ## name: number of its bone
 var share := {}                                           ## name: how far it is now, 0 to 1
 var level_now := ""
+var wears: ShaderMaterial                                 ## a gun's look (KvGunLook), null: its normal one
 var heat := 0.0                                           ## 1: about 20 shots
 var wetness := 0.0
 var _steam: KvSteam
@@ -64,9 +66,20 @@ func set_level_once(level: String) -> void:
 
 func set_level(level: String) -> void:
 	level_now = level
-	look.mesh = load(DIR + "shapes/%s_%s.res" % [name if told.is_empty() else table().find_key(told), level])
+	var path := DIR + "shapes/%s_%s.res" % [name if told.is_empty() else table().find_key(told), level]
+	look.mesh = KvGunLook.with_rest(path) if wears else load(path)
 	for i in look.mesh.get_surface_count():
-		look.set_surface_override_material(i, KvThings.material(look.mesh.surface_get_name(i) == "glass"))
+		look.set_surface_override_material(i, KvThings.material(true) if look.mesh.surface_get_name(i) == "glass" else wears if wears else steel() if told.kind in ["gun", "tale", "chest"] else KvThings.material())
+
+
+## What guns are made of (K-48).
+static func steel() -> ShaderMaterial:
+	if _steel == null:
+		_steel = ShaderMaterial.new()
+		_steel.shader = load(DIR + "kv_gun.gdshader")
+		_steel.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
+		KvFog.join(_steel)
+	return _steel
 
 
 ## `to`: 0 at rest … 1 at its end. Values outside that are cut off, except for wheels, which may turn on and on.
@@ -115,6 +128,13 @@ func capacity() -> int:
 func wet(much: float) -> void:
 	wetness = clampf(much, 0.0, 1.0)
 	look.set_instance_shader_parameter("wet", clampf(much, 0.0, 1.0))
+
+
+## Guns: snow on it, soot from a fire or many shots, how many years it has seen. 0 … 1 each.
+func weather(snow := 0.0, soot := 0.0, worn := 0.5) -> void:
+	look.set_instance_shader_parameter("snow", snow)
+	look.set_instance_shader_parameter("soot", soot)
+	look.set_instance_shader_parameter("worn", worn)
 
 
 ## Guns: one shot more. After about 20 in the rain the barrel steams, for as long as it is hot (chapter 50).

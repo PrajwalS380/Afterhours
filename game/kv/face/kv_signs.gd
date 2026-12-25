@@ -107,7 +107,7 @@ const LINES := {
 
 ## Solid pictures (tests/tools/kv_icons.gd makes them); what has none is still drawn with lines.
 const DIR := "res://game/ui/signs/"
-const SAME := {"gun": "arm_revolver", "knife": "arm_knife", "stick": "arm_bat"}
+const SAME := {"gun": "arm_revolver", "knife": "arm_knife", "stick": "arm_bat", "trunk": "crate"}
 static var _pics := {}
 
 
@@ -160,7 +160,7 @@ static func word(verb: String) -> String:
 		"aim": return tr_s("Aim")
 		"reload": return tr_s("Load")
 		"knife": return tr_s("Knife")
-		"crate": return tr_s("Open")
+		"crate", "trunk": return tr_s("Open")
 		"bandage": return tr_s("Bandage")
 		"run": return tr_s("Run")
 		"signs": return tr_s("Sign")

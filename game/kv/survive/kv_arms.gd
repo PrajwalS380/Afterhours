@@ -39,8 +39,8 @@ const KINDS := {
 	"bamboo": {"more": 0.72, "two": 0.30, "tip": 1.0, "grip": 0.42, "holds": 18,
 		"quick": {"wind": 0.27, "back": 0.36, "hurt": 15.0, "push": 2.4, "turn": 0.80}, "heavy": {"wind": 0.62, "back": 0.62, "hurt": 34.0, "push": 4.6, "turn": 1.1}},
 }
-const LONG := {"umbrella": 0.92, "bat": 0.56, "knife": 0.28, "revolver": 0.17, "shotgun": 0.45, "bagula": 0.36, "rifle": 0.62, "longeye": 0.62, "vesper": 0.16, "khatmal": 0.21, "kestrel": 0.51, "shikra": 0.52, "longshot": 0.66, "breaker": 0.48, "winch": 0.61, "bamboo": 1.55}
-const BACK := {"revolver": 0.04, "shotgun": 0.35, "bagula": 0.26, "rifle": 0.348, "longeye": 0.348, "vesper": 0.045, "khatmal": 0.165, "kestrel": 0.292, "shikra": 0.291, "longshot": 0.328, "breaker": 0.310, "winch": 0.309}      ## m behind the hand
+const LONG := {"umbrella": 0.92, "bat": 0.56, "knife": 0.28, "revolver": 0.17, "shotgun": 0.45, "bagula": 0.36, "rifle": 0.62, "longeye": 0.62, "vesper": 0.16, "khatmal": 0.196, "kestrel": 0.496, "shikra": 0.557, "longshot": 0.676, "breaker": 0.440, "winch": 0.644, "bamboo": 1.55}
+const BACK := {"revolver": 0.077, "shotgun": 0.141, "bagula": 0.297, "rifle": 0.348, "longeye": 0.348, "vesper": 0.045, "khatmal": 0.263, "kestrel": 0.322, "shikra": 0.378, "longshot": 0.350, "breaker": 0.386, "winch": 0.342}      ## m behind the hand
 ## Which gun is found how often. [from this level on, how often in a crate, the smallest crate it fits in, how often behind a door]
 const FOUND := {
 	"revolver": [1, 2.0, 0, 0.0], "vesper": [1, 2.0, 0, 0.0], "bagula": [1, 2.0, 1, 0.0], "khatmal": [2, 2.0, 1, 0.0], "shotgun": [1, 2.0, 1, 0.0], "breaker": [3, 1.5, 2, 0.8],
@@ -205,7 +205,7 @@ func _physics_process(_dt: float) -> void:
 
 ## How many long guns stand behind doors.
 static func rifles(level_: int) -> int:
-	return 1 if level_ < 3 else 2 + roundi(4.0 * clampf((level_ - 3) / 22.0, 0.0, 1.0))
+	return 1 if level_ < 3 else 3 + roundi(7.0 * clampf((level_ - 3) / 22.0, 0.0, 1.0))
 
 
 ## Which gun it is (D-1886). `room`: the size of the crate, -1 behind a door. The first nights know five, level 15 all of them.

@@ -5,6 +5,7 @@ extends RefCounted
 
 static var _coats := {}
 static var _hairs: ImageTexture
+static var _spots: ImageTexture
 
 
 ## The mesh again and again, each time one coat further out. Kept, so that five wolves share it.
@@ -47,11 +48,78 @@ static func coat(path: String, coats: int) -> ArrayMesh:
 	return m
 
 
-static func material() -> ShaderMaterial:
+## "bear", "wolf" or "leopard". `which`: no two of a pack have quite the same coat.
+static func material(kind := "bear", which := 0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://game/kv/world/animals/kv_fur.gdshader")
 	m.set_shader_parameter("hairs", hairs())
+	if kind == "bear":
+		return m
+	var r := RandomNumberGenerator.new()
+	r.seed = 91 + which
+	var own := r.randf_range(0.82, 1.12) if which > 0 else 1.0
+	var warm := r.randf_range(-0.5, 0.5) if which > 0 else 0.0
+	var set_ := func(n: String, c: Color) -> void: m.set_shader_parameter(n, Color(c.r * own * (1.0 + 0.08 * warm), c.g * own, c.b * own * (1.0 - 0.12 * warm)))
+	m.set_shader_parameter("tones", 1.0)
+	m.set_shader_parameter("longest", 0.080 if kind == "wolf" else 0.052)
+	if kind == "wolf":
+		set_.call("pale", Color(0.80, 0.76, 0.69))
+		set_.call("tips", Color(0.56, 0.52, 0.46))
+		set_.call("old_tone", Color(0.17, 0.155, 0.15))
+		set_.call("roots", Color(0.42, 0.38, 0.34))
+		m.set_shader_parameter("iris", Color(0.78, 0.52, 0.16))
+		m.set_shader_parameter("eye_at", 0.903)
+		m.set_shader_parameter("soaked_to", 0.40)
+	else:
+		set_.call("pale", Color(0.86, 0.84, 0.79))
+		set_.call("tips", Color(0.52, 0.49, 0.44))
+		set_.call("old_tone", Color(0.13, 0.12, 0.115))
+		set_.call("roots", Color(0.40, 0.37, 0.33))
+		m.set_shader_parameter("iris", Color(0.62, 0.68, 0.52))
+		m.set_shader_parameter("eye_at", 0.655)
+		m.set_shader_parameter("soaked_to", 0.30)
+		m.set_shader_parameter("spotted", 1.0)
+		m.set_shader_parameter("spots", spots())
+	m.set_shader_parameter("eye_big", 0.0205)
 	return m
+
+
+## 256 × 256 for 0.6 m of a snow leopard: r broken rings with a grey middle, g full spots for its legs, neck and head.
+static func spots() -> ImageTexture:
+	if _spots:
+		return _spots
+	var size := 256
+	var r := RandomNumberGenerator.new()
+	r.seed = 46
+	var img := Image.create(size, size, false, Image.FORMAT_RG8)
+	for kind: int in [0, 1]:
+		var many := 6 if kind == 0 else 12
+		var cell := float(size) / many
+		for i in many:
+			for k in many:
+				var at := Vector2((i + 0.5 * (k % 2) + r.randf_range(0.30, 0.70)) * cell, (k + r.randf_range(0.30, 0.70)) * cell)
+				var big := cell * (r.randf_range(0.34, 0.43) if kind == 0 else r.randf_range(0.20, 0.32))
+				var gaps := r.randi_range(2, 4)
+				var turn := r.randf() * TAU
+				var long := r.randf_range(0.78, 1.0)
+				var tip := r.randf() * PI
+				var reach := ceili(big * 1.35)
+				for x in range(-reach, reach + 1):
+					for y in range(-reach, reach + 1):
+						var q := Vector2(x, y).rotated(tip) / Vector2(big, big * long)
+						var a := q.angle()
+						var d := q.length() + 0.10 * sin(a * 3.0 + turn) + 0.06 * sin(a * 7.0 + tip)
+						var ink := 1.0 - smoothstep(0.86, 1.10, d)
+						if kind == 0:
+							ink *= maxf(smoothstep(0.50, 0.72, d) * smoothstep(-0.80, -0.35, sin(a * gaps + turn)), 0.24)
+						if ink > 0.0:
+							var u := posmod(int(at.x) + x, size)
+							var v := posmod(int(at.y) + y, size)
+							var c := img.get_pixel(u, v)
+							img.set_pixel(u, v, Color(maxf(c.r, ink), c.g, 0) if kind == 0 else Color(c.r, maxf(c.g, ink), 0))
+	img.generate_mipmaps()
+	_spots = ImageTexture.create_from_image(img)
+	return _spots
 
 
 ## 256 × 256: r how far each hair grows, g the locks they lie in. Made by numbers, the same each time.

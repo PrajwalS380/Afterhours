@@ -2,6 +2,7 @@
 and floors that lie exactly where the plan says. It works on a field of distances: below 0 is stone, above 0 is air."""
 import numpy as np
 
+FADE = False                      # mountains (K-43): a stretch loses its say softly towards its reach, so no step stays where a wide floor meets a narrow one
 ROOM = 0.5                        # m of floor more on each side than the plan says, so its edge isn't the plan's edge
 
 
@@ -116,6 +117,8 @@ def blend(x, y, z, legs, reach, up=1.7):
         h = a[1] + ab[1] * t
         m = (side < half + reach) & (y - h < tall + 0.6) & (y - h > -up)
         w = m / (side ** 2 + 0.02) ** 2
+        if FADE:
+            w = w * np.clip(1 - side / (half + reach), 0, 1) ** 2
         sh += w * h
         sw += w
         edge = np.where(m, side - half, 99.0)
@@ -158,7 +161,7 @@ def box_stone(f, lo, hi):
     f.d[s] = np.minimum(f.d[s], q)
 
 
-def net(f):
+def net(f, cells_too=False):
     """The skin of the stone: one point in each cell that it goes through (surface nets). → points, faces (clockwise from outside, as Godot wants)."""
     d = f.d
     inside = d < 0
@@ -202,7 +205,8 @@ def net(f):
     p = pts
     s = np.linalg.norm(p[quads[:, 0]] - p[quads[:, 2]], axis=1) > np.linalg.norm(p[quads[:, 1]] - p[quads[:, 3]], axis=1)
     quads = np.where(s[:, None], np.roll(quads, -1, axis=1), quads)
-    return pts, np.concatenate([quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]])
+    tri = np.concatenate([quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]])
+    return (pts, tri, cells) if cells_too else (pts, tri)
 
 
 def sample(f, p):
@@ -247,9 +251,10 @@ def normals(pts, tri):
     return out / np.maximum(np.linalg.norm(out, axis=1), 1e-9)[:, None], n
 
 
-def thinner(pts, tri, goal, keep=None):
+def thinner(pts, tri, goal, keep=None, hold=None, same=False, dear=None):
     """Fewer faces where the stone is flat: edges that matter least go first (error quadrics), many at once that don't touch each other.
-    keep: how much more a point weighs (floors that must stay exact)."""
+    keep: how much more a point weighs (floors that must stay exact). hold: points that never move or go. dear: stops where a step costs more.
+    same: points stay where they are and keep their numbers, only the faces get fewer (for the coarser steps of one mesh)."""
     pts, tri = pts.copy(), tri.copy()
     n = len(pts)
     _, fn = normals(pts, tri)
@@ -263,30 +268,44 @@ def thinner(pts, tri, goal, keep=None):
     if keep is not None:
         Q *= (1 + 30 * keep)[:, None, None]
     luck = np.random.default_rng(7)
+    tries = 0
+    sore = np.ones(n)                               # where a step would fold the skin, others are asked first
     for turn_ in range(300):
         if len(tri) <= goal:
             break
         e = np.sort(np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), axis=1)
-        e, many = np.unique(e, axis=0, return_counts=True)
+        e, many = np.unique(e[:, 0].astype(np.int64) * n + e[:, 1], return_counts=True)
+        e = np.stack([e // n, e % n], 1)
         q_ = Q[e[:, 0]] + Q[e[:, 1]]
         best, at = np.full(len(e), np.inf), np.zeros((len(e), 3))
-        for w in (0.0, 0.5, 1.0):
+        which = np.zeros(len(e), bool)
+        for w in ((0.0, 1.0) if same else (0.0, 0.5, 1.0)):
             p = pts[e[:, 0]] * (1 - w) + pts[e[:, 1]] * w
             h = np.concatenate([p, np.ones((len(p), 1))], 1)
             c = np.einsum("ni,nij,nj->n", h, q_, h)
             m = c < best
-            best[m], at[m] = c[m], p[m]
+            if hold is not None and w < 1.0:
+                m &= ~hold[e[:, 1]]
+            if hold is not None and w > 0.0:
+                m &= ~hold[e[:, 0]]
+            best[m], at[m], which[m] = c[m], p[m], w == 1.0
+        true = best.copy()
+        best = best * np.maximum(sore[e[:, 0]], sore[e[:, 1]])
         best = best + 1e-5 * np.linalg.norm(pts[e[:, 0]] - pts[e[:, 1]], axis=1) ** 2 
         best = best * np.exp(luck.normal(size=len(e)) * 0.9)      # or whole rows wait for one cheap neighbour
-        best[many != 2] = np.inf
+        best[(many < 2) if same else (many != 2)] = np.inf
+        if dear is not None:
+            best[true > dear] = np.inf
         limit = np.partition(best, len(e) // 5)[len(e) // 5]
+        if not np.isfinite(best).any():
+            break
         # an edge goes when nothing in its neighbourhood is cheaper
         low = np.full(n, np.inf)
         np.minimum.at(low, e[:, 0], best); np.minimum.at(low, e[:, 1], best)
         ring = low.copy()
         for a, b in ((0, 1), (1, 2), (2, 0)):
             np.minimum.at(ring, tri[:, a], low[tri[:, b]]); np.minimum.at(ring, tri[:, b], low[tri[:, a]])
-        go = (best <= ring[e[:, 0]]) & (best <= ring[e[:, 1]]) & (best <= limit)
+        go = np.isfinite(best) & (best <= ring[e[:, 0]]) & (best <= ring[e[:, 1]]) & (best <= limit)
         # and only when its ends have exactly two neighbours in common: else the skin folds over itself
         cand = np.flatnonzero(go)
         both = np.concatenate([e, e[:, ::-1]])
@@ -299,8 +318,11 @@ def thinner(pts, tri, goal, keep=None):
         ask = nb.astype(np.int64) * n + e[cand, 1][whose]
         at_ = np.minimum(np.searchsorted(code, ask), len(code) - 1)
         common = np.bincount(whose, code[at_] == ask, len(cand))
-        go[cand[common != 2]] = False
+        if not same:                                # far away nobody sees a fold
+            go[cand[common != 2]] = False
         a, b, p = e[go, 0], e[go, 1], at[go]
+        if same or hold is not None:                # what is left is one of the two, not the first with a new place
+            a, b = np.where(which[go], b, a), np.where(which[go], a, b)
         new = pts.copy()
         new[a], new[b] = p, p
         to = np.arange(n)
@@ -314,9 +336,14 @@ def thinner(pts, tri, goal, keep=None):
         spoilt = np.zeros(n, bool)
         spoilt[tri[bad].ravel()] = True
         ok = ~(spoilt[a] | spoilt[b])
+        sore[b[~ok]] = np.minimum(sore[b[~ok]] * 5, 1e12)
         a, b, p = a[ok], b[ok], p[ok]
-        if len(a) == 0:
-            break
+        if len(a) == 0:                             # all of them would fold: the dice fall another way next time
+            tries += 1
+            if tries > 25:
+                break
+            continue
+        tries = 0
         pts[a] = p
         Q[a] += Q[b]
         to = np.arange(n)
@@ -326,8 +353,14 @@ def thinner(pts, tri, goal, keep=None):
         # a pair of faces back to back is nothing
         s = np.sort(tri, axis=1)
         _, inv, cnt = np.unique(s, axis=0, return_inverse=True, return_counts=True)
-        tri = tri[cnt[inv.ravel()] == 1]
+        if same:
+            _, one = np.unique(s, axis=0, return_index=True)
+            tri = tri[np.sort(one)]
+        else:
+            tri = tri[cnt[inv.ravel()] == 1]
+    if same:
+        return pts, tri
     used = np.unique(tri)
     to = -np.ones(n, np.int64)
     to[used] = np.arange(len(used))
-    return pts[used], to[tri]
+    return (pts[used], to[tri]) if hold is None else (pts[used], to[tri], used)

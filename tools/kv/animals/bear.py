@@ -299,12 +299,12 @@ def mouth(names):
     return out
 
 
-def open_mouth(p, t, ids, w, names):
+def open_mouth(p, t, ids, w, names, front=None):
     """Cuts the skin along the line between its lips, or it would stretch like rubber: each side gets its own edge there.
     Gives (points, faces, bones, weights, which old point each one was)."""
     jaw, head = names.index("jaw"), names.index("head")
     low = p[:, 1] < LINE(p[:, 2])
-    front = p[:, 2] > 1.475
+    front = p[:, 2] > 1.475 if front is None else front
     across = low[t].any(1) & ~low[t].all(1) & front[t].all(1)
     ids, w = ids.copy(), w.copy()
     ids[front] = [head, jaw, 0, 0]
@@ -382,4 +382,5 @@ def main():
         json.dump({"about": "Written by tools/kv/animals/bear.py. Joints in metres: x right, y up, z = back", "bones": [dict(name=b["name"], parent=b["parent"], at=[b["at"][0], b["at"][1], -b["at"][2]]) for b in bs]}, o, separators=(",", ":"))
 
 
-main()
+if __name__ == "__main__":
+    main()

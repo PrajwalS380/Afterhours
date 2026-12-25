@@ -39,6 +39,19 @@ func _ready() -> void:
 		c.size = 0.62
 		await _take(v, c, Vector3(0, 1.60, 0), a.out + "/who_" + who + ".png", 24)
 		b.queue_free()
+	for who: String in KvSurvivor.BODIES if a.has("faces") else []:      # for the takedown sign (chapter 67)
+		var b := _body(v, who)
+		c.size = 0.31
+		await _take(v, c, Vector3(0, b.bone_at("head").y + 0.045, 0), a.out + "/face_" + who + ".png", 24, 0.32)
+		b.queue_free()
+	for k: String in KvSupplies.KINDS if a.has("supplies") else {}:      # for the pockets of the roll (chapter 68)
+		var n := KvSupplies.make(k)
+		v.add_child(n)
+		c.size = 0.30
+		await _take(v, c, n.get_aabb().get_center(), a.out + "/bag_" + k + ".png", 12, 0.45)
+		n.queue_free()
+	if a.has("faces") or a.has("supplies"):
+		OS.kill(OS.get_process_id())
 	for k: String in KvWardrobe.PIECES if a.get("only", "") != "arms" else {}:
 		if a.has("just") and k not in str(a.just).split(","):
 			continue
