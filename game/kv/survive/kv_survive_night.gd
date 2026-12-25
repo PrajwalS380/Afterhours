@@ -1187,6 +1187,34 @@ func _new_here() -> void:
 		crane.setup(lane.plan, rules, seed_)
 		crane.landed.connect(_box_fell)
 		add_child(crane)
+	if KvPierBell.tonight(level):
+		var bell := KvPierBell.new()
+		bell.setup(lane.plan, rules, seed_)
+		bell.rang.connect(func(at: Vector3) -> void: mind.noise(at, KvPierBell.FAR))
+		add_child(bell)
+	if KvTremors.tonight(level):
+		var ground_ := KvTremors.new()
+		ground_.setup(rules, seed_)
+		ground_.begins.connect(_quake)
+		ground_.jolts.connect(func(hard: float) -> void:
+			if walker.is_inside_tree() and walker.can_process():
+				walker.eye.knock(Vector2(randf_range(-1, 1), randf_range(-1, 1)), hard * 0.55)
+				Haptics.buzz(int(20 + 50 * hard), hard * 0.6))
+		add_child(ground_)
+
+
+## The ground shakes: lamps lose their contact, and when it's hard, runners fall.
+func _quake(hard: float) -> void:
+	if lane.lights:
+		lane.lights.flicker("street", "restless", KvTremors.LONG_S)
+	if hard < KvTremors.FALLS:
+		return
+	for o: KvSurvivor in others.values():
+		if not o.real and rules.people[o.id].state == "up" and o.body and o.body.horizontal_speed() > 3.4:
+			o.flat_s = randf_range(1.4, 2.4)
+	if walker.is_inside_tree() and walker.can_process() and walker.body.horizontal_speed() > 3.4:
+		_shake(0.8, walker.body.global_position)
+		feel.hit(Vector2(randf_range(-1, 1), -0.4))
 
 
 ## The coast strikes: nobody stays on their feet, and every pane of the quarter breaks.
