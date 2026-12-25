@@ -4,6 +4,7 @@ shader_type spatial;
 uniform sampler2D grain_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 instance uniform float dust : hint_range(0.0, 1.0), instance_index(0) = 0.08;      // what stands in a house for years has 0.35
 instance uniform float wet : hint_range(0.0, 1.0), instance_index(1) = 0.0;
+instance uniform float outside : hint_range(0.0, 1.0), instance_index(3) = 0.0;       // 1: no roof above it, so frost lies on it (D-1838)
 #ifdef KV_FADE
 instance uniform float share : hint_range(0.0, 1.0), instance_index(2) = 1.0;         // things come dot by dot (K-11)
 #endif
@@ -381,6 +382,9 @@ void fragment() {
 		rough = mix(rough, 0.03, drop);
 		c *= 1.0 - drop * 0.12;
 		SPECULAR = 0.5;
+	}
+	if (outside > 0.0) {
+		rime_on(c, rough, smoothstep(0.35, 0.85, facing.y), 1.0 - outside, g.b, fine.b, texture(grain_tex, place.xz * 0.23 + place.y * 0.31).b, 0.0);
 	}
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.04, 1.0);

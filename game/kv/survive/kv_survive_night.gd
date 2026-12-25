@@ -12,6 +12,7 @@ const WAITS_S := 18.0                    ## s: a night that begins so soon is wo
 const SKY := {
 	"search": [0.50, 2.0, 12.0, 95.0, 3.2, 0.0], "first": [0.72, 6.0, 8.0, 70.0, 5.5, 2.8], "second": [0.88, 9.0, 6.0, 50.0, 6.5, 3.0],
 	"still": [0.88, 0.0, 6.0, 60.0, 0.0, 3.0], "storm": [1.0, 15.0, 3.0, 25.0, 9.0, 3.2], "closed": [1.0, 15.0, 3.0, 25.0, 0.0, 3.2]}
+const GRAB_S := 0.8                       ## s a hand needs to come out of a crate
 const SAVE := "user://kv_survive.cfg"
 
 static var level := 0                    ## 0 = where you stopped
@@ -95,6 +96,8 @@ var _sight := 999.0
 var _sight_of := ""
 var _rime := -1.0                        ## how white the lane is
 var _hands_in := 0.0                     ## s until you feel the cold hands again
+var _grab_at := Vector3.ZERO
+var _grab_s := 0.0
 var _hand_s := 0.0                       ## s the hands are busy with a coat
 
 
@@ -309,6 +312,10 @@ func _catch_up(e: Dictionary) -> void:
 		elif not e.arms[i].free:
 			arms.take(arms.lies[i], "")
 	for i in e.crates.size():
+		if i >= crates.all.size():           # one the sea brought meanwhile
+			var late := crates.put(e.crates[i].where, RandomNumberGenerator.new())
+			late.coat = ""
+			late.arm = ""
 		if e.crates[i].open:
 			crates.open(crates.all[i], "")
 	rules.t = float(e.t)
@@ -1121,8 +1128,9 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 
 ## A lid comes off, or a shot falls. Everybody within some lanes hears it, and some of them come to look.
 func _heard(at: Vector3, by: String) -> void:
-	mind.noise(at, KvCrates.HEARD)
-	var all := others.values().filter(func(o: KvSurvivor) -> bool: return o.id != by and o.at().distance_to(at) < KvCrates.HEARD)
+	var far := crates.heard(at)
+	mind.noise(at, far)
+	var all := others.values().filter(func(o: KvSurvivor) -> bool: return o.id != by and o.at().distance_to(at) < far)
 	all.sort_custom(func(a: KvSurvivor, b: KvSurvivor) -> bool: return a.at().distance_squared_to(at) < b.at().distance_squared_to(at))
 	var come := 0
 	for o: KvSurvivor in all:
@@ -1135,7 +1143,11 @@ func _work(dt: float) -> void:
 	var hand := walker.screen.hand
 	var o: Dictionary = hand.locked() if hand.progress() > 0.02 else {}
 	var id := str(o.get("id", ""))
-	var busy := id.begins_with("crate/") or id.begins_with("wrap/")
+	if (id.begins_with("coat/") or id.begins_with("arm/")) and walker.body.horizontal_speed() < 0.6 and not crates.holding(o.at).is_empty():
+		_grab_at = o.at                      # out of a crate: down on one knee, a hand goes in and comes back with it
+		_grab_s = GRAB_S
+	_grab_s = maxf(_grab_s - dt, 0.0)
+	var busy := id.begins_with("crate/") or id.begins_with("wrap/") or _grab_s > 0.0
 	var look := walker.look
 	look.kneel = move_toward(look.kneel, 1.0 if busy else 0.0, dt * 4.0)
 	if id.begins_with("crate/"):
@@ -1163,6 +1175,13 @@ func _work(dt: float) -> void:
 		_prying = ""
 		return
 	_working = true
+	if not id.begins_with("crate/") and not id.begins_with("wrap/"):
+		var out := smoothstep(GRAB_S * 0.6, 0.0, _grab_s)
+		var chest := walker.body.global_position + Vector3.UP * 0.95 + Vector3(sin(walker.facing), 0, cos(walker.facing)) * 0.25
+		look.reach = [_grab_at.lerp(chest, out), _grab_at.lerp(chest, out)]
+		look.reach_k = [0.0, 1.0 - smoothstep(0.18, 0.0, _grab_s)]
+		look.grip = out
+		return
 	if link and id != _prying and id.begins_with("crate/"):
 		link.pry(id)
 	_prying = id
@@ -1184,8 +1203,8 @@ func _at_lid(look: KvBody, d: Dictionary) -> void:
 	var w: Transform3D = d.node.global_transform
 	var pull := 0.012 * sin(Time.get_ticks_msec() * 0.021)
 	for i in 2:                              # the hand on this side of the lid is the hand on this side of the body
-		var p := w * Vector3(0.17 * (1.0 if i == 0 else -1.0), KvCrates.SIZE.y + 0.03 + pull * (1.0 if i == 0 else -1.0), KvCrates.SIZE.z / 2 + 0.03)
-		var q := w * Vector3(0.17 * (-1.0 if i == 0 else 1.0), KvCrates.SIZE.y + 0.03, KvCrates.SIZE.z / 2 + 0.03)
+		var p := w * Vector3(0.17 * (1.0 if i == 0 else -1.0), d.size.y + 0.03 + pull * (1.0 if i == 0 else -1.0), d.size.z / 2 + 0.03)
+		var q := w * Vector3(0.17 * (-1.0 if i == 0 else 1.0), d.size.y + 0.03, d.size.z / 2 + 0.03)
 		var mine: Vector3 = look.to_global(Vector3(1.0 if i == 0 else -1.0, 0.8, 0.3))
 		look.reach[i] = p if p.distance_to(mine) < q.distance_to(mine) else q
 		look.reach_k[i] = look.kneel
