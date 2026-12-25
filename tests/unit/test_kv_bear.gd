@@ -96,3 +96,97 @@ func test_it_is_one_draw_and_light_enough() -> void:
 	for t in 3:
 		var many: int = KvFur.coat("res://game/kv/world/animals/bear_near.res", KvBear.COATS[0][t]).surface_get_array_index_len(0) / 3
 		assert_true(many <= [40000, 72000, 110000][t], "%d faces on level %d" % [many, t])
+
+
+## At 9 m/s both hind paws come down in front of where the front ones stood, and paws that stand still don't slide.
+func test_it_gallops() -> void:
+	var b := _bear()
+	var z := 0.0
+	var prints := []
+	b.steps.connect(func(p: Vector3, front: bool) -> void: prints.append([p.z, front]))
+	var slid := 0.0
+	var stood := {}
+	var straight := 0.0
+	for i in 60 * 5:
+		z -= 9.0 / 60.0
+		b.go(1.0 / 60.0, Vector3(0, 0, z), 0.0)
+		if i < 90:
+			prints.clear()
+			continue
+		for n: String in KvBear.HOME:
+			var p: Vector3 = b._feet[n].at
+			if b._feet[n].swing < 0.0:
+				if stood.has(n):
+					slid = maxf(slid, p.distance_to(stood[n]))
+				stood[n] = p
+			else:
+				stood.erase(n)
+		for s in ["R", "L"]:
+			var long: float = (KvBear.rest()["fore" + s] as Vector3).distance_to(KvBear.rest()["arm" + s]) + (KvBear.rest()["fore" + s] as Vector3).distance_to(KvBear.rest()["wrist" + s])
+			straight = maxf(straight, _bone(b, "arm" + s).distance_to(_bone(b, "wrist" + s)) / long)
+	assert_true(slid < 0.001, "no paw slides: %.4f m" % slid)
+	assert_true(straight < 1.06, "no front leg is pulled longer: %.2f" % straight)
+	var over := 0
+	var rounds := 0
+	for i in prints.size() - 3:
+		if prints[i][1] and prints[i + 1][1] and not prints[i + 2][1] and not prints[i + 3][1]:
+			rounds += 1
+			over += int(minf(prints[i][0], prints[i + 1][0]) > maxf(prints[i + 2][0], prints[i + 3][0]))
+	assert_true(rounds >= 6, "%d bounds in 3.5 s" % rounds)
+	assert_eq(over, rounds, "hind paws land before the front ones' prints")
+	b.queue_free()
+
+
+func test_its_moves() -> void:
+	var b := _bear()
+	var top := func() -> float:
+		return _bone(b, "head").y + 0.17
+	var wait := func(s: float) -> void:
+		for i in int(s * 60.0):
+			b.go(1.0 / 60.0, Vector3.ZERO, 0.0)
+	b.act("stand")
+	wait.call(1.5)
+	assert_between(top.call(), 2.35, 2.85, "it stands 2.6 m tall")
+	wait.call(2.6)
+	assert_eq(b.doing, "none")
+	assert_between(top.call(), 1.0, 1.5, "and comes down again")
+	for side in ["left", "right"]:
+		var at := []
+		var once := func(p: Vector3) -> void: at.append(p)
+		b.hits.connect(once)
+		b.act("strike_" + side)
+		assert_near(b.time_to_hit(), KvBear.HIT_S, 0.001)
+		wait.call(0.40)
+		assert_true(at.is_empty() and b.time_to_hit() < 0.06)
+		wait.call(0.10)
+		assert_eq(at.size(), 1, "it strikes once")
+		assert_between(-at[0].z, 1.2, 1.9, "in front of it")
+		assert_true(b.time_to_hit() == INF)
+		wait.call(1.0)
+		b.hits.disconnect(once)
+		for n: String in KvBear.HOME:
+			assert_near(b._feet[n].at.y, 0.0, 0.001, n + " is back on the ground")
+	b.look_at_ = Vector3(0.05, 0.18, -1.70)
+	b.act("smell")
+	wait.call(2.0)
+	assert_true(b._nose.distance_to(b.look_at_) < 0.30, "its nose is at the face: %.2f m" % b._nose.distance_to(b.look_at_))
+	wait.call(3.5)
+	b.act("sleep")
+	wait.call(6.0)
+	assert_eq(b.doing, "sleep")
+	assert_true(top.call() < 0.65, "it lies: %.2f" % top.call())
+	b.act("wake")
+	wait.call(3.0)
+	assert_between(top.call(), 1.0, 1.5, "it's up")
+	b.queue_free()
+
+
+func test_its_voice() -> void:
+	for n: String in KvBearVoice.ALL:
+		var w := KvBearVoice.sound(n)
+		assert_between(w.get_length(), 0.25, 2.6, n)
+		assert_true(is_same(w, KvBearVoice.sound(n)), "made once")
+		var sum := 0.0
+		for i in range(0, w.data.size() - 1, 2):
+			sum += absf(w.data.decode_s16(i) / 32768.0)
+		assert_between(sum / w.data.size() * 2.0, 0.01, 0.6, n + " can be heard and isn't one block")

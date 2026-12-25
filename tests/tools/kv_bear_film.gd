@@ -3,9 +3,11 @@ extends Node3D
 ##   … --fixed-fps 30 --write-movie film.avi res://tests/tools/kv_bear_film.tscn
 ##   --night 1: over a snow field at night, by the light of a lantern on the ground and a pale sky
 ##   or pictures: -- --out <dir> [--from side|front|back|top]
+##   --night 1 --story 1: all its moves, one after the other, as somebody there would see and hear them
+##   its moves as pictures: --out <dir> --moves "stand:0.4,1.5;run:0,0.1;strike_right:0.24,0.45" [--from side]
 ## What stands beside it is a post of 1 m with a mark each 25 cm.
 
-const FROM := {"side": Vector3(5.2, 1.3, 0.2), "front": Vector3(2.2, 1.2, -4.4), "back": Vector3(-2.6, 1.7, 4.2), "head": Vector3(1.7, 1.25, -2.6), "top": Vector3(3.0, 4.2, 1.0)}
+const FROM := {"side": Vector3(5.2, 1.3, 0.2), "front": Vector3(2.2, 1.2, -4.4), "back": Vector3(-2.6, 1.7, 4.2), "head": Vector3(1.7, 1.25, -2.6), "top": Vector3(3.0, 4.2, 1.0), "mouth": Vector3(0.95, 0.98, -2.6)}
 const V := 1.15
 
 var _bear: KvBear
@@ -14,6 +16,12 @@ var _s := 0.0
 var _dark := false
 var _out := ""
 var _pics: Array = []
+var _story := false
+var _scene := -1
+var _at := Vector3.ZERO
+var _yaw := 0.0
+var _v := 0.0
+var _shake := 0.0
 
 
 func _ready() -> void:
@@ -57,12 +65,26 @@ func _ready() -> void:
 	print("tier %d, %d faces in one draw, and %d for its shadow" % [Graphics.tier, _bear.skin.mesh.surface_get_array_index_len(0) / 3, _bear.shade.mesh.surface_get_array_index_len(0) / 3])
 	_cam.fov = 38
 	add_child(_cam)
+	if a.has("story"):
+		_story = true
+		_bear.steps.connect(func(p: Vector3, _front: bool) -> void:
+			_say("run" if _v > 3.0 else "step", p, -4.0 if _v > 3.0 else -12.0)
+			_shake = maxf(_shake, (0.030 if _v > 3.0 else 0.006) * clampf(5.0 / p.distance_to(_cam.global_position), 0.0, 1.5)))
+		_bear.breathes.connect(func(out: bool) -> void:
+			if out:
+				_say("breath", _bear.to_global(_bear._nose), -12.0))
+	if a.has("moves"):
+		_moves(str(a.moves), str(a.get("from", "front")))
+		return
 	if _out != "":
 		_pictures(str(a.get("from", "side,front,back,head")).split(","))
 
 
 func _process(dt: float) -> void:
 	if _out != "":
+		return
+	if _story:
+		_tell(dt)
 		return
 	_s += dt
 	var z := 4.0 - V * maxf(_s - 0.6, 0.0)
@@ -89,6 +111,9 @@ func _by_the_lantern() -> void:
 
 func _view(n: String) -> void:
 	var at := _bear.global_position
+	if n == "mouth":
+		_cam.look_at_from_position(at + FROM[n], at + Vector3(0, 0.92, -1.55))
+		return
 	_cam.look_at_from_position(at + FROM[n], at + Vector3(0, 0.75 if n != "head" else 0.95, -0.15 if n != "head" else -1.2))
 
 
@@ -109,6 +134,170 @@ func _pictures(from: PackedStringArray) -> void:
 				await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(_out.path_join("%s%d.png" % [n, k]))
 	get_tree().quit()
+
+
+## Each move at these seconds. "run" is at 9 m/s, "trot" at 4: the seconds then are a part of one round of steps.
+func _moves(what: String, from: String) -> void:
+	set_process(false)
+	var post := MeshInstance3D.new()                 # 2.6 m high
+	post.mesh = BoxMesh.new()
+	post.mesh.size = Vector3(0.05, 2.6, 0.05)
+	post.position = Vector3(-1.3, 1.3, 0.3)
+	add_child(post)
+	for one in what.split(";"):
+		var n := one.get_slice(":", 0)
+		_bear.act("none")
+		_bear.put(Vector3.ZERO, 0.0)
+		for i in 90:
+			_bear.go(1.0 / 30.0, Vector3.ZERO, 0.0)
+		var v: float = {"run": 9.0, "trot": 4.0, "flee": 9.0}.get(n, 0.0)
+		var z := 0.0
+		for i in 60 if v > 0.0 else 0:
+			z -= v / 30.0
+			_bear.go(1.0 / 30.0, Vector3(0, 0, z), 0.0)
+		if KvBear.ACTS.has(n):
+			_bear.look_at_ = Vector3(0.1, 0.18, z - 1.75) if n == "smell" else Vector3.INF
+			_bear.act(n)
+		var t := 0.0
+		for s in one.get_slice(":", 1).split(","):
+			while t < float(s) - 0.001:
+				t += 1.0 / 60.0
+				z -= v / 60.0
+				_bear.go(1.0 / 60.0, Vector3(0, 0, z), 0.0)
+			post.position.z = z + 0.3
+			_view(from)
+			if n == "stand":
+				_cam.look_at_from_position(_bear.global_position + FROM[from] * 1.25 + Vector3(0, 0.4, 0), _bear.global_position + Vector3(0, 1.25, 0))
+			for i in 2:
+				await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(_out.path_join("%s_%s_%s.png" % [n, from, s]))
+	get_tree().quit()
+
+
+func _say(n: String, p: Vector3, db: float) -> void:
+	var s := AudioStreamPlayer3D.new()
+	s.stream = KvBearVoice.sound(n)
+	s.volume_db = db
+	s.unit_size = 6.0
+	s.pitch_scale = randf_range(0.94, 1.06)
+	add_child(s)
+	s.global_position = p
+	s.play()
+	s.finished.connect(s.queue_free)
+
+
+## [from second, what]: each begins as if one had blinked.
+const SCENES := [0.0, 8.6, 13.0, 21.0, 25.5, 31.5]
+
+
+func _tell(dt: float) -> void:
+	_s += dt
+	var n := SCENES.size() - 1
+	while _s < SCENES[n]:
+		n -= 1
+	var t: float = _s - SCENES[n]
+	var new := n != _scene
+	var was := t - dt
+	var now := func(s: float) -> bool: return was < s and t >= s
+	_scene = n
+	var eye := _cam.global_position
+	var to := Vector3.ZERO
+	_cam.fov = 50
+	_v = 0.0
+	match n:
+		0:                                   # out of the dark, up on its hind legs, and it shouts
+			if new:
+				_at = Vector3(0.4, 0, 6.6)
+				_yaw = 0.0
+				_bear.put(_at, _yaw)
+			_v = 1.5 * (1.0 - smoothstep(2.9, 3.5, t))
+			if now.call(3.7):
+				_bear.act("stand")
+				_say("huff", _at + Vector3(0, 1, -1), 0.0)
+			if now.call(4.7):
+				_say("roar", _at + Vector3(0, 2.4, 0), 6.0)
+			eye = Vector3(1.9, hill(1.9, -3.4) + 1.35, -3.4)
+			to = _at + Vector3(0, lerpf(1.0, 1.75, smoothstep(3.8, 4.8, t) - smoothstep(6.6, 7.3, t)), -0.6)
+			_bear.look_at_ = eye if t > 2.0 else Vector3.INF
+		1:                                   # it runs, one stands beside its way
+			if new:
+				_at = Vector3(0, 0, 17.0)
+				_bear.put(_at, 0.0)
+				_bear.look_at_ = Vector3.INF
+				for i in 30:
+					_at.z -= 9.0 / 30.0 * 0.4
+					_bear.go(1.0 / 30.0, _at, 0.0)
+			_v = 9.0
+			eye = Vector3(2.8, hill(2.8, -1.5) + 1.3, -1.5)
+			to = _at + Vector3(0, 0.75, -0.4)
+		2:                                   # one lies still: it comes, smells one's face, and goes on
+			if new:
+				_at = Vector3(0.15, 0, 3.4)
+				_yaw = 0.0
+				_bear.put(_at, 0.0)
+			eye = Vector3(0.0, hill(0, -1.2) + 0.22, -1.2)
+			var stop := 0.52
+			_v = 1.0 if _at.z > stop and t < 5.0 else 0.0
+			_bear.look_at_ = eye + Vector3(0.0, 0.10, 0.0)
+			if now.call(3.0):
+				_bear.act("smell")
+			for s: float in [3.8, 5.0, 6.0]:
+				if now.call(s):
+					_say("sniff", eye + Vector3(0, 0.2, 0.4), 0.0)
+			to = Vector3(0.10, 0.72, 1.4)
+			_cam.fov = 66
+		3:                                   # it strikes
+			if new:
+				_at = Vector3(0.1, 0, 0.2)
+				_bear.act("none")
+				_bear.put(_at, 0.0)
+			if now.call(0.2):
+				_say("growl", _at + Vector3(0, 1, -1.2), 2.0)
+				_bear.act("growl")
+			if now.call(1.9):
+				_bear.act("strike_right")
+				_say("roar", _at + Vector3(0, 1, -1.2), 4.0)
+			if now.call(3.05):
+				_bear.act("strike_left")
+			eye = Vector3(1.6, hill(1.6, -3.1) + 1.25, -3.1)
+			_bear.look_at_ = eye
+			to = _at + Vector3(0, 0.95, -0.8)
+		4:                                   # hit, it turns and runs
+			if new:
+				_at = Vector3(0, 0, -1.0)
+				_yaw = 0.0
+				_bear.act("none")
+				_bear.put(_at, 0.0)
+				_bear.look_at_ = Vector3.INF
+			if now.call(0.5):
+				_bear.act("hit_right")
+				_say("huff", _at + Vector3(0, 1, -1), 4.0)
+			if now.call(1.2):
+				_bear.act("flee")
+			_yaw = PI * 0.93 * smoothstep(1.1, 2.7, t)
+			_v = 8.5 * smoothstep(1.7, 3.2, t) + 1.4 * smoothstep(1.1, 1.4, t) * (1.0 - smoothstep(1.7, 3.2, t))
+			eye = Vector3(3.0, hill(3.0, -3.0) + 1.35, -3.0)
+			to = _at + Vector3(0, 0.8, 0)
+		5:                                   # it sleeps
+			if new:
+				_at = Vector3(0, 0, 0)
+				_bear.put(_at, 0.35)
+				_yaw = 0.35
+				_bear.act("sleep")
+				for i in 120:
+					_bear.go(1.0 / 30.0, _at, _yaw)
+			eye = Vector3(lerpf(2.1, 1.2, t / 6.0), 0, -2.9)
+			eye.y = hill(eye.x, eye.z) + 1.0
+			to = _at + Vector3(0, 0.42, -0.5)
+			if t > 6.0:
+				get_tree().quit()
+	if _v > 0.0:
+		_at += Basis(Vector3.UP, _yaw) * Vector3(0, 0, -_v) * dt
+	_bear.go(dt, _at, _yaw)
+	_shake *= exp(-dt * 7.0)
+	eye += Vector3(sin(_s * 0.9) * 0.012, sin(_s * 1.3) * 0.010, 0) + Vector3(sin(_s * 61.0), sin(_s * 73.0), 0) * _shake
+	to.y += hill(to.x, to.z)
+	_cam.look_at_from_position(eye, to if new or _s < 0.1 else to)
 
 
 static func hill(x: float, z: float) -> float:

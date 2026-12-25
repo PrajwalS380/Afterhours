@@ -11,18 +11,26 @@ uniform vec3 old_tone : source_color = vec3(0.72, 0.62, 0.42);
 uniform vec3 wind = vec3(0.0);           // m that the tips are blown aside
 uniform float locks : hint_range(0.0, 1.0) = 0.30;      // how much it lies in locks. Few coats: less, or it looks spotted
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
+uniform float soaked : hint_range(0.0, 1.0) = 0.0;     // belly and legs, from walking in snow: up to `soaked_to` metres
+uniform float soaked_to = 0.62;
+uniform float snowed : hint_range(0.0, 1.0) = 0.0;     // what lies on its back
 
 varying vec3 at_rest;
 varying vec3 faces;
 varying float coat;
 varying float hair;
 varying float thin;
+varying float up;
+varying float drenched;
+varying float eye;
 
 void vertex() {
 	coat = UV.x;
 	at_rest = CUSTOM0.xyz;
 	faces = abs(NORMAL);
-	float l = longest * COLOR.r * (1.0 - 0.45 * wet);
+	up = clamp((MODEL_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, 1.0);
+	drenched = max(wet, soaked * smoothstep(soaked_to, soaked_to * 0.55, at_rest.y));
+	float l = longest * COLOR.r * (1.0 - 0.45 * drenched);
 	vec3 blow = wind * coat * coat * COLOR.r;
 	vec3 lies = normalize(TANGENT - NORMAL * dot(TANGENT, NORMAL) + 1e-4);
 	vec3 grown = NORMAL * (0.62 * coat) + lies * (0.25 * coat + 0.75 * coat * coat);
@@ -39,20 +47,26 @@ void fragment() {
 	float lock = texture(hairs, p.zy * vec2(0.55, 0.8)).g * w.x + texture(hairs, p.xz * vec2(0.8, 0.55)).g * w.y + texture(hairs, p.xy * 0.7).g * w.z;
 	lock = smoothstep(0.25, 0.75, lock);
 	float soft = clamp((strand - 0.5) * 1.35 + 0.5, 0.0, 1.0);
-	float grows = mix(soft, 0.30 + 0.70 * lock, locks + 0.35 * wet);               // wet fur stands in points
+	float grows = mix(soft, 0.30 + 0.70 * lock, locks + 0.42 * drenched);               // wet fur stands in points
 	float fur = 1.0 - COLOR.a;
 	if (coat > 0.01 && (grows < coat * 0.80 + 0.04 || COLOR.r < 0.03)) {
 		discard;
 	}
 	float depth = mix(0.80, 1.0, smoothstep(0.0, 0.8, coat));       // a little darker between the hairs
 	vec3 c = mix(roots, mix(tips, old_tone, COLOR.b * 0.55), 0.25 + 0.75 * smoothstep(0.0, 0.6, coat));
-	c *= mix(0.84, 1.06, soft) * mix(0.96, 1.02, lock) * depth * (1.0 - 0.35 * COLOR.g) * (1.0 - 0.45 * wet);
+	c *= mix(0.84, 1.06, soft) * mix(0.96, 1.02, lock) * depth * (1.0 - 0.35 * COLOR.g) * (1.0 - 0.38 * drenched * (1.3 - 0.6 * lock));
+	// snow keeps in the hair where it lies flat, in patches
+	float patch_ = texture(hairs, p.xz * vec2(0.9, 0.6) + 0.3).g;
+	float snow = snowed * smoothstep(0.55, 0.90, up) * smoothstep(0.42, 0.62, patch_ + 0.18 * (soft - 0.5)) * smoothstep(0.35, 0.8, coat) * (1.0 - smoothstep(0.35, 0.8, drenched));
+	c = mix(c, vec3(0.88, 0.91, 0.95), snow);
 	vec3 skin = mix(vec3(0.030, 0.027, 0.028), vec3(0.010, 0.006, 0.004), COLOR.b);
+	skin = mix(skin, mix(vec3(0.055, 0.046, 0.055), vec3(0.56, 0.50, 0.38), smoothstep(0.7, 0.95, COLOR.g)), smoothstep(0.3, 0.45, COLOR.g) * (1.0 - COLOR.b));
 	ALBEDO = mix(skin, c, fur);
 	LIGHT_VERTEX = VERTEX + NORMAL * 0.14;                          // its own shadow body is right below: look for shadows further out
 	ROUGHNESS = 0.9;
 	hair = fur;
 	thin = fur * coat;
+	eye = step(0.9, COLOR.a) * step(0.9, COLOR.b);
 }
 
 // The engine's own shine breaks beside cut-away hairs (everything turns dark), and hair does not shine like that:
@@ -63,5 +77,8 @@ void light() {
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * clamp(0.6 - dot(VIEW, LIGHT), 0.0, 1.0);
 	vec3 l = LIGHT_COLOR * ATTENUATION / PI;
 	DIFFUSE_LIGHT += l * mix(clamp(n, 0.0, 1.0), round_it, hair) + l * edge * thin * 0.9;
-	SPECULAR_LIGHT += l * pow(clamp(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0, 1.0), 90.0) * (1.0 - hair) * 1.6;
+	// nose, claws and eye have a glint, the eye only from a lamp or a fire, and it throws light straight back at who carries it
+	float lamp = LIGHT_IS_DIRECTIONAL ? 1.0 - eye : 1.0;
+	SPECULAR_LIGHT += l * pow(clamp(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0, 1.0), 90.0) * (1.0 - hair) * 1.6 * lamp;
+	SPECULAR_LIGHT += l * vec3(1.0, 0.72, 0.34) * pow(clamp(dot(LIGHT, VIEW), 0.0, 1.0), 260.0) * eye * lamp * 5.0;
 }

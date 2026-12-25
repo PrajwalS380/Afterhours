@@ -82,3 +82,53 @@ static func hairs() -> ImageTexture:
 	img.generate_mipmaps()
 	_hairs = ImageTexture.create_from_image(img)
 	return _hairs
+
+
+## A cloud of breath, as animals have it in the cold. Set where, which way and when (`emitting`).
+static func breath() -> CPUParticles3D:
+	var c := CPUParticles3D.new()
+	c.name = "breath"
+	c.emitting = false
+	c.amount = 16
+	c.lifetime = 1.3
+	c.local_coords = false
+	c.spread = 14.0
+	c.initial_velocity_min = 0.5
+	c.initial_velocity_max = 1.0
+	c.damping_min = 0.9
+	c.damping_max = 1.3
+	c.gravity = Vector3(0.05, 0.16, 0)
+	c.scale_amount_min = 0.7
+	c.scale_amount_max = 1.2
+	c.scale_amount_curve = Curve.new()
+	c.scale_amount_curve.add_point(Vector2(0, 0.16))
+	c.scale_amount_curve.add_point(Vector2(1, 1.0))
+	c.color_ramp = Gradient.new()
+	c.color_ramp.set_color(0, Color(1, 1, 1, 0.20))
+	c.color_ramp.set_color(1, Color(1, 1, 1, 0.0))
+	c.mesh = QuadMesh.new()
+	c.mesh.size = Vector2(0.55, 0.55)
+	c.mesh.material = _steam()
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return c
+
+
+static func _steam() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	m.albedo_color = Color(0.80, 0.86, 0.95)
+	m.roughness = 1.0
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	g.width = 48
+	g.height = 48
+	g.gradient = Gradient.new()
+	g.gradient.set_color(0, Color(1, 1, 1, 1))
+	g.gradient.set_color(1, Color(1, 1, 1, 0))
+	m.albedo_texture = g
+	return m

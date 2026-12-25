@@ -87,9 +87,13 @@ def flesh():
         # shoulder: the blade under the skin, a thick arm, a paw like a plate
         b.limb((0.13 * s, 1.235, 0.50), (0.225 * s, 0.96, 0.70), 0.080, 0.150, 0.12)
         b.ball((0.225 * s, 0.93, 0.66), (0.130, 0.200, 0.175), 0.10)
-        b.limb((0.235 * s, 0.92, 0.71), (0.268 * s, 0.67, 0.52), 0.175, 0.146, 0.10)
-        b.limb((0.262 * s, 0.70, 0.49), (0.258 * s, 0.42, 0.55), 0.146, 0.124, 0.08)
-        b.limb((0.258 * s, 0.42, 0.55), (0.254 * s, 0.17, 0.585), 0.132, 0.126, 0.07)
+        b.ball((0.185 * s, 1.02, 0.36), (0.165, 0.270, 0.330), 0.16)                    # loose skin and fat behind it: no groove
+        b.ball((0.080 * s, 1.200, 0.34), (0.120, 0.110, 0.360), 0.14)
+        b.limb((0.235 * s, 0.92, 0.71), (0.268 * s, 0.67, 0.52), 0.175, 0.138, 0.10)
+        b.ball((0.264 * s, 0.655, 0.445), (0.075, 0.085, 0.085), 0.05)                     # the point of its elbow
+        b.limb((0.264 * s, 0.68, 0.505), (0.260 * s, 0.50, 0.545), 0.132, 0.138, 0.07)         # the forearm swells below the elbow …
+        b.limb((0.260 * s, 0.50, 0.545), (0.254 * s, 0.215, 0.580), 0.136, 0.086, 0.06)        # … and is narrow at the wrist
+        b.ball((0.254 * s, 0.185, 0.560), (0.085, 0.060, 0.080), 0.05)
         b.limb((0.254 * s, 0.13, 0.600), (0.250 * s, 0.075, 0.730), 0.110, 0.074, 0.06, 1.28)
         for k in range(5):
             u = (k - 2) / 2.0
@@ -141,6 +145,8 @@ def weights(p, bs, faces=None):
         t = np.clip((p - a) @ ab / (ab @ ab), 0, 1)
         d = np.linalg.norm(p - a - t[:, None] * ab, axis=1) / THICK[key]
         W[:, i] = 1.0 / (d ** 4 + 0.02)
+        if key == "blade":                            # it moves under the skin; the skin goes only half of the way
+            W[:, i] *= 0.45
         if key != n:                                  # a limb never pulls at the other side
             W[:, i] *= np.clip((p[:, 0] * side + 0.02) / 0.07, 0, 1)
     ix = lambda n: names.index(n)
@@ -155,10 +161,11 @@ def weights(p, bs, faces=None):
         e = np.concatenate([e, e[:, ::-1]])
         many = np.maximum(np.bincount(e[:, 0], minlength=len(p)), 1)[:, None]
         soft = (np.clip((p[:, 1] - 0.30) / 0.25, 0, 1) * np.clip((1.35 - p[:, 2]) / 0.2, 0, 1))[:, None]
-        for _ in range(6):
+        flank = (np.clip((p[:, 1] - 0.62) / 0.15, 0, 1) * np.clip((p[:, 2] + 0.45) / 0.2, 0, 1) * np.clip((0.95 - p[:, 2]) / 0.2, 0, 1))[:, None]
+        for k in range(24):
             near = np.zeros_like(W)
             np.add.at(near, e[:, 0], W[e[:, 1]])
-            W += soft * 0.6 * (near / many - W)
+            W += (soft if k < 6 else flank) * 0.6 * (near / many - W)
     top = np.argsort(-W, axis=1)[:, :4]
     w = np.take_along_axis(W, top, 1)
     return top, w / w.sum(1)[:, None]
@@ -170,6 +177,7 @@ def tone(p, n, deep):
     s = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))
     long = 0.46 + 0.40 * s(-n[:, 1], -0.2, 0.7) * s(y, 0.35, 0.6) + 0.42 * s(0.95 - y, 0, 0.3) * s(x, 0.12, 0.28) + 0.22 * s(-f, 0.35, 0.75)
     long += 0.25 * s(f, 0.45, 0.75) * s(1.05 - y, 0, 0.25)                             # its throat and chest
+    long += 0.55 * s(-n[:, 2], 0.1, 0.8) * s(y, 0.16, 0.30) * s(0.80 - y, 0, 0.15) * s(f, 0.25, 0.35)      # feathers behind the front legs
     long *= 1 - 0.62 * s(f, 1.10, 1.45)
     long *= 1 - 0.75 * s(f, 1.50, 1.66)
     long *= 1 - 0.55 * s(0.20 - y, 0, 0.14)
@@ -184,7 +192,8 @@ def tone(p, n, deep):
     bare = np.maximum(bare, 0.85 * (1 - s(lip, 0.004, 0.013)))
     bare = np.maximum(bare, 1 - s(y, 0.008, 0.020))
     long = long * (1 - bare)
-    old = 0.25 + 0.35 * s(0.55 - y, 0, 0.5) + 0.25 * s(-f, 0.75, 1.05) + 0.2 * s(f, 1.35, 1.6)
+    old = 0.18 + 0.40 * s(0.60 - y, 0, 0.5) + 0.30 * s(-f, 0.70, 1.05) + 0.2 * s(f, 1.35, 1.6)
+    old += 0.45 * s(f, 0.62, 0.85) * s(1.25 - f, 0, 0.2) * s(1.10 - y, 0, 0.25) + 0.30 * s(0.88 - y, 0, 0.25) * s(x, 0.20, 0.34)      # neck and flanks
     return np.stack([np.clip(long, 0, 1), deep, np.clip(old, 0, 1), bare], 1)
 
 
@@ -248,6 +257,76 @@ def extras(names):
     return out
 
 
+def sheet(pts, up):
+    """A strip over pairs of points (left, right), its face up or down."""
+    p = np.array([q for pair in pts for q in pair])
+    t = []
+    for i in range(len(pts) - 1):
+        a = i * 2
+        t += [(a, a + 1, a + 2), (a + 1, a + 3, a + 2)]
+    t = np.array(t)
+    n, _ = c.normals(p, t)
+    return (p, t) if (n[:, 1].mean() > 0) == up else (p, t[:, ::-1])
+
+
+LINE = lambda f: 0.927 - (f - 1.45) * 0.10            # where its lips meet
+IVORY, GUM = (0, 1.0, 0, 1), (0, 0.5, 0, 1)
+
+
+def mouth(names):
+    """What one sees when it opens: a dark palate, a tongue, teeth. On its head and on its jaw."""
+    head, jaw = names.index("head"), names.index("jaw")
+    row = [(1.40, 0.050), (1.50, 0.050), (1.58, 0.044), (1.64, 0.037), (1.675, 0.022)]
+    out = [sheet([((-w, LINE(f) + 0.010, f), (w, LINE(f) + 0.010, f)) for f, w in row], False) + (head, GUM),
+           sheet([((-w * 0.92, LINE(f) - 0.012, f), (w * 0.92, LINE(f) - 0.012, f)) for f, w in row[:-1]], True) + (jaw, GUM)]
+    p, t = ball((0, 0, 0), 1.0, 5, 8)
+    out.append((p * [0.027, 0.013, 0.105] + [0, LINE(1.52) - 0.012, 1.52], t, jaw, GUM))
+    for s in (1, -1):
+        # the four long ones, then small ones between them and the row at the side
+        f = 1.632
+        out.append(cone((0.031 * s, LINE(f) + 0.014, f), (0.030 * s, LINE(f) - 0.026, f - 0.004), 0.0115) + (head, IVORY))
+        f = 1.648
+        out.append(cone((0.024 * s, LINE(f) - 0.016, f - 0.012), (0.025 * s, LINE(f) + 0.018, f - 0.006), 0.0105) + (jaw, IVORY))
+        for i in range(3):
+            x = (0.004 + 0.0075 * i) * s
+            f = 1.668 - 0.004 * i
+            out.append(cone((x, LINE(f) + 0.012, f), (x, LINE(f) - 0.004, f), 0.0045, 4) + (head, IVORY))
+            out.append(cone((x * 0.8, LINE(f) - 0.016, f - 0.018), (x * 0.8, LINE(f) - 0.001, f - 0.018), 0.004, 4) + (jaw, IVORY))
+        for i in range(4):
+            f = 1.57 - 0.030 * i
+            out.append(cone((0.040 * s, LINE(f) + 0.012, f), (0.039 * s, LINE(f) - 0.006, f), 0.0105, 4) + (head, IVORY))
+            out.append(cone((0.036 * s, LINE(f) - 0.014, f - 0.012), (0.036 * s, LINE(f) + 0.003, f - 0.012), 0.0095, 4) + (jaw, IVORY))
+    return out
+
+
+def open_mouth(p, t, ids, w, names):
+    """Cuts the skin along the line between its lips, or it would stretch like rubber: each side gets its own edge there.
+    Gives (points, faces, bones, weights, which old point each one was)."""
+    jaw, head = names.index("jaw"), names.index("head")
+    low = p[:, 1] < LINE(p[:, 2])
+    front = p[:, 2] > 1.475
+    across = low[t].any(1) & ~low[t].all(1) & front[t].all(1)
+    ids, w = ids.copy(), w.copy()
+    ids[front] = [head, jaw, 0, 0]
+    w[front] = np.stack([~low, low, low * 0, low * 0], 1)[front]
+    was, more, faces = list(range(len(p))), {}, [t[~across]]
+    P, I, W = list(p), list(ids), list(w)
+    for part, bone in ((~low, [1, 0, 0, 0]), (low, [0, 1, 0, 0])):
+        for tri in t[across]:
+            out = []
+            for v in tri:
+                if part[v]:
+                    out.append(v)
+                    continue
+                key = (v, bone[0])
+                if key not in more:
+                    more[key] = len(P)
+                    P.append(np.array([p[v][0], LINE(p[v][2]), p[v][2]])); I.append(np.array([head, jaw, 0, 0])); W.append(np.array(bone, float)); was.append(v)
+                out.append(more[key])
+            faces.append(np.array([out]))
+    return np.array(P), np.concatenate(faces), np.array(I), np.array(W), np.array(was)
+
+
 def write(raw, p, n, comb, col, ids, w, tri):
     with open(raw, "wb") as o:
         o.write(np.array([len(p), len(tri)], "<i4").tobytes())
@@ -281,11 +360,15 @@ def main():
         comb = lie - n * (lie * n).sum(1)[:, None]
         comb /= np.maximum(np.linalg.norm(comb, axis=1), 1e-6)[:, None]
         ids, w = weights(q, bs, t)
+        if name == "near":
+            q, t, ids, w, was = open_mouth(q, t, ids, w, names)
+            n, comb, deep = n[was], comb[was], deep[was]
         col = tone(q, n, deep)
+        col[:, 1] *= 1 - np.clip(col[:, 3] * 2, 0, 1)         # on bare skin that says: gums and teeth
         col[:, 2] *= 1 - col[:, 3]                          # on bare skin: 1 is an eye
-        for ep, et, bone, tn in extras(names) if name == "near" else []:
+        for ep, et, bone, tn in extras(names) + mouth(names) if name == "near" else []:
             en, _ = c.normals(ep, et)
-            if (en * (ep - ep.mean(0))).sum() < 0:
+            if len(ep) != 10 and len(ep) != 8 and (en * (ep - ep.mean(0))).sum() < 0:
                 et, en = et[:, ::-1], -en
             t = np.concatenate([t, et + len(q)])
             q, n = np.concatenate([q, ep]), np.concatenate([n, en])
