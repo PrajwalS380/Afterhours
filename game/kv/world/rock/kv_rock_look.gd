@@ -591,6 +591,7 @@ func _stand(s: float, dt: float) -> void:
 		skin.set_shader_parameter("now", t)
 		skin.set_shader_parameter("cracks", smoothstep(56.0, 100.0, s))
 		skin.set_shader_parameter("frozen", smoothstep(50.0, 74.0, s))
+		tooth.planks.set_shader_parameter("now", t)
 		tooth.planks.set_shader_parameter("frozen", smoothstep(50.0, 74.0, s))
 		skin.set_shader_parameter("snow", 0.80 * smoothstep(96.0, 170.0, s))
 	_falls.visible = runs > 0.02 and s >= KvRockPlan.COMES

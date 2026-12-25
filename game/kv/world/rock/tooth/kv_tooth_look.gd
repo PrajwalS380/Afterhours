@@ -35,6 +35,7 @@ func _skin() -> void:
 	planks = ShaderMaterial.new()
 	planks.shader = preload("res://game/kv/world/rock/tooth/kv_wreck.gdshader")
 	planks.set_shader_parameter("grain_tex", KvSurfaces._picture(KvSurfaces.DIR + "grain_stone.webp"))
+	planks.set_shader_parameter("sparkle", 1.0)
 	KvFog.join(planks)
 	for i in KvTooth.LUMPS:
 		(_tooth.get_node("tooth_%d" % i) as MeshInstance3D).material_override = stone
@@ -72,6 +73,20 @@ func _irons() -> void:
 			y += PIN
 			i += 1
 	_show(k, _tooth, "pins")
+	# the leaning mast: wooden pegs right through it, as sailors put them
+	k = KvBuild.new()
+	k.uv2 = Vector2(KvBuild.WOOD, 0)
+	var m := KvTooth.climb("fallen_mast")
+	var a := Vector3(m.foot[0], m.foot[1], m.foot[2])
+	var b := Vector3(m.head[0], m.head[1], m.head[2])
+	var to := Vector3(m.out[0], 0, m.out[1])
+	var across := to.cross(Vector3.UP)
+	var n := int(a.distance_to(b) / 0.42)
+	for i in n:
+		var p := a.lerp(b, (i + 0.5) / n) + to * 0.16
+		var x := across * (0.20 if i % 2 else -0.20)
+		k.rod([p - to * 0.25 + Vector3(0, -0.20, 0), p + x * 0.5, p + x * 1.3], 0.026, Color(0.17, 0.13, 0.09, 0), 5)
+	_show(k, _tooth.pieces.piece_mast, "pegs", 70.0, planks)
 
 
 ## Everything on the wreck, in its own metres.
