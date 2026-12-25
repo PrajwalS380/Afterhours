@@ -40,6 +40,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("room_kick", rpcRoomKick);
   initializer.registerRpc("room_new_code", rpcRoomNewCode);
   initializer.registerRpc("room_start", rpcRoomStart);
+  initializer.registerRpc("room_helper", rpcRoomHelper);      // S-29 rooms of KAALVANSH (rooms_kv.ts)
+  initializer.registerRpc("room_invite", rpcRoomInvite);
+  initializer.registerRpc("room_invites", rpcRoomInvites);
+  initializer.registerRpc("room_keys", rpcRoomKeys);
+  initializer.registerRpc("room_use_key", rpcRoomUseKey);
   initializer.registerRpc("hub_find", rpcHubFind);            // HUB-003 Night Market hub (hub.ts)
   initializer.registerRpc("hub_blocks", rpcHubBlocks);        // game servers only
   initializer.registerRpc("hub_report", rpcHubReport);        // game servers only
@@ -912,6 +917,7 @@ interface GameServer {
   mmrCount?: number;
   _v?: string;     // storage version when read (not stored): lets find_match write only if unchanged   // seats handed out by find_match for the current token (T-38)
   cert?: string;   // the server's DTLS certificate (public); phones accept only this one (T-32)
+  kv?: { [key: string]: any };  // a room of KAALVANSH: level, team size and rules (S-29)
   room?: boolean;  // a private room's match (MM-007): only the room's players, no MMR
   region?: string; // MM-006: where this game server runs (heartbeat, default "in-west")
   weather?: string; // SYS-C4 (D-1188): the weather this match starts with ("" = the default)
@@ -972,12 +978,12 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     // A fresh process (state idle, 0 players) forgets any old assignment.
     if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
       s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected; s.reserved = prev.reserved;
-      s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby; s.room = prev.room; s.ranked = prev.ranked; s.bots = prev.bots; s.handed = prev.handed;
+      s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby; s.room = prev.room; s.ranked = prev.ranked; s.bots = prev.bots; s.kv = prev.kv; s.handed = prev.handed;
       s.mmrSum = prev.mmrSum; s.mmrCount = prev.mmrCount; s.weather = prev.weather;
     }
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
-        case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true, weather: s.weather || "",
+        case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true, weather: s.weather || "", kv: s.kv || null,
         bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START),
         team_chat: (socConfig(nk).values || {}).team_chat === true,   // PHN-003: free team chat, off by default
         squad_voice: (socConfig(nk).values || {}).squad_voice === true } : {});   // FUT-009: squad voice, off by default

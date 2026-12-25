@@ -29,6 +29,8 @@ def problems_for(rel_path, text):
     if p.get("importer") != "texture":
         return []
     out = []
+    if rel_path.replace(os.sep, "/").startswith("game/kv/map/"):   # flat pictures of the island: one at a time, small in the APK
+        return out if p.get("mipmaps/generate") == "true" else [f"{rel_path}: no mipmaps"]
     if p.get("compress/mode") != "2":
         out.append(f"{rel_path}: not VRAM-compressed (compress/mode={p.get('compress/mode', '?')}, want 2)")
     if p.get("mipmaps/generate") != "true":

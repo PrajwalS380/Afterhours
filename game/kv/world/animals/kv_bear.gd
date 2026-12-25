@@ -10,8 +10,8 @@ extends Node3D
 
 const BONES := "res://game/kv/world/animals/bear_bones.json"
 const LEGS := ["R", "L"]
-## When in its round each paw comes down: hind, then the front one on the same side soon after, as heavy bears walk
-const PHASE := {"heelR": 0.0, "wristR": 0.79, "heelL": 0.5, "wristL": 0.29}
+## When in its round each paw comes down: hind, then the front one on the same side soon after, as bears walk
+const PHASE := {"heelR": 0.0, "wristR": 0.21, "heelL": 0.5, "wristL": 0.71}
 const HOME := {"heelR": Vector3(0.165, 0, 0.44), "heelL": Vector3(-0.165, 0, 0.44), "wristR": Vector3(0.150, 0, -0.700), "wristL": Vector3(-0.150, 0, -0.700)}
 
 ## The same at a gallop: the hind paws together, then the front ones

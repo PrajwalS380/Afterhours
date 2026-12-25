@@ -3848,6 +3848,9 @@ msgstr ""
 msgid "Manhunt · 4★ · 30 min · bounty"
 msgstr ""
 
+msgid "Map"
+msgstr "मैप"
+
 msgid "Mark tonight's plan (%d left this week)"
 msgstr ""
 
@@ -3997,6 +4000,9 @@ msgstr "मिल का एप्रन"
 
 msgid "Mind the small one. It bites."
 msgstr "छोटी वाली से बचना। काटती है।"
+
+msgid "Mini map"
+msgstr "मिनी मैप"
 
 msgid "Minimal HUD"
 msgstr "मिनिमल HUD"
@@ -5066,6 +5072,9 @@ msgstr ""
 msgid "Ponytail"
 msgstr "पोनीटेल"
 
+msgid "Port Quarter"
+msgstr "बंदरगाह मोहल्ला"
+
 msgid "Porter's shirt"
 msgstr "कुली की कमीज़"
 
@@ -5287,6 +5296,9 @@ msgstr "ऐसी बारिश में शरीफ़ लोग घर प
 
 msgid "Randomize"
 msgstr "कुछ भी चुनें"
+
+msgid "Range"
+msgstr "दूरी"
 
 msgid "Rank %d: %s"
 msgstr ""
@@ -5518,6 +5530,9 @@ msgstr ""
 
 msgid "Room codes have 6 letters and numbers."
 msgstr ""
+
+msgid "Rotate with view"
+msgstr "नज़र के साथ घूमे"
 
 msgid "Round %d"
 msgstr ""
@@ -5926,6 +5941,9 @@ msgstr ""
 
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
+
+msgid "Show sounds"
+msgstr "आवाज़ें दिखाएँ"
 
 msgid "Show up to 3:"
 msgstr ""
@@ -6580,6 +6598,9 @@ msgstr ""
 
 msgid "The Glass Towers job"
 msgstr ""
+
+msgid "The Lane"
+msgstr "गली"
 
 msgid "The Last Run"
 msgstr ""

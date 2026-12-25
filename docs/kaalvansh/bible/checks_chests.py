@@ -1,16 +1,17 @@
 """Coins and chests of chapter 65, played 2,000 times: how long does a player need, and is every promise kept?  python3 checks_chests.py"""
 import random, statistics as st
 GRADES = ["Painted", "Carved", "Storied", "Living"]
-POOL = {"Painted": 96, "Carved": 60, "Storied": 30, "Living": 8}       # at the start: 24 guns and hand weapons
+POOL = {"Painted": 96, "Carved": 60, "Storied": 30, "Living": 13}      # at the start: 24 guns and hand weapons (chapter 67)
 NEW = {"Painted": 8, "Carved": 5, "Storied": 3, "Living": 1}            # and more each month
 # chest: price in (shells, pearls), chance of each grade in %, promise: (at least this grade, at the latest every n-th)
 CHEST = {"Bronze": ((600, 0), [80, 18, 2, 0], ("Carved", 5)),
          "Silver": ((2000, 0), [0, 76, 22, 2], ("Storied", 5)),
-         "Gold":   ((0, 60), [0, 0, 86, 14], ("Living", 8))}
+         "Gold":   ((0, 60), [0, 0, 87, 13], ("Living", 5))}
 SHELLS_NIGHT = (60, 140)        # out early … last one in
 NIGHTS_DAY = 4                  # about 50 minutes
 PEARLS_WEEK = 12                # weekly tasks
 PEARLS_FIRST = {3: 20, 7: 20, 14: 20}      # the first levels: everybody gets a Gold chest within two weeks
+GIFTS = {2: "Storied", 5: "Living", 7: "Storied", 14: "Living", 30: "Living"}      # chapter 67: by level, or on this day at the latest
 PEARLS_MILE = 3                 # each milestone, about one in 6 nights
 
 def open_(name, own, dry, r, pool):
@@ -31,6 +32,8 @@ def life(days, r):
         for _ in range(NIGHTS_DAY):
             shells += r.randint(*SHELLS_NIGHT); pearls += PEARLS_MILE if r.random() < 1 / 6 else 0
         pearls += PEARLS_FIRST.get(d, 0) + (PEARLS_WEEK if d % 7 == 0 else 0)
+        if d in GIFTS and own[GIFTS[d]] < pool[GIFTS[d]]:
+            own[GIFTS[d]] += 1; first.setdefault(GIFTS[d], d)
         while pearls >= 60 and sum(own.values()) < sum(pool.values()):
             pearls -= 60; opened["Gold"] += 1; first.setdefault("Gold chest", d); first.setdefault(GRADES[open_("Gold", own, dry, r, pool)], d)
         while True:                                  # three of bronze, then saves for one of silver
