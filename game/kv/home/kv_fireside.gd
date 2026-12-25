@@ -214,6 +214,15 @@ func _build_booth() -> void:
 	_lens.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_lens.fov = 15.0
 	_lens.cull_mask = BOOTH                  # only you: what lies behind is your profile card's own picture
+	var soft := Environment.new()            # its own soft light, so your face can be seen under every sky
+	soft.background_mode = Environment.BG_COLOR
+	soft.background_color = Color.BLACK
+	soft.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	soft.ambient_light_color = Color(1.0, 0.93, 0.88)
+	soft.ambient_light_energy = 0.85
+	soft.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	soft.tonemap_exposure = 1.25
+	_lens.environment = soft
 	_booth.add_child(_lens)
 	_lens.current = true
 
