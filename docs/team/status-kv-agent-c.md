@@ -35,7 +35,8 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-38 Box yard, ferry hall, fish hall | in review. **Open: the time on a phone** | `renders/K-38.webp`: yard, fish hall, ferry hall, warehouses, before (left) and after, Middle and Low. A film of 37 seconds went to the owner: a scripted player, nobody else there, the player can't die, two jumps from place to place. The net shed isn't in it | The closed net sheds are plain from nearby, and the ferry hall's glass is flat when you stand right before it |
 | K-39 The ship | in review. **Open: the time on a phone** | `renders/K-39.webp`: the bow out of the fog and the hit (level 7), then torn side, deck and hold (level 18), before (left) and after on Middle, last row on Low. A film of about 80 seconds went to the owner: the arrival from three places (level 7), then over the ladder, the deck and down into the hold (level 18). A scripted player, nobody else there, the player can't die, four runs put together |
 | K-40 The rock that rises | in review. **Open: the time on a phone** | `renders/K-40.webp`: from the quay and from the ledge, before (left) and after on Middle; last row: the top on Middle, the ledge on Low. A film of 130 seconds went to the owner: from the quay at 0 s to the top. A scripted player, nobody else there, the player can't die | The boats and the mud are pale shapes in the fog. In one corner by the slab the stone is stretched when you stand a metre from it |
-| K-43 The mountain maker | in review. **Open: the time on a phone** | `renders/K-43.webp`: two mountains from two plans, by day (to see the shape) and by night, Middle; last row Low | The floors of the ways are as even as a pavement: real steps, stones and drifts on them come with K-44 |
+| K-44 Snow, ice, loose stones | in review. **Open: the time on a phone; somebody listening** | `renders/K-44.webp`: tracks, avalanche, crevasse, ice, stones on Middle; last row Low. One film of all five went to the owner: the moments are staged, the body, its walk and the mountain are the game's | The snow is one even blue in the moonlight: no sparkle, no crust, and all fields look alike |
+| K-43 The mountain maker | in review. **Open: the time on a phone** | `renders/K-43.webp`: two mountains from two plans, by day (to see the shape) and by night, Middle; last row Low | The floors of the ways are as even as a pavement: the steps, stones and ice of K-44 lie on them, drifts and rubble don't yet |
 | K-42 The rock again | in review. **Open: the time on a phone** | `renders/K-42.webp`: before (left) and after from the quay, then the three ways and the quay again, Middle; last row Low. Films went to the owner, one for each way and one of the ship that falls: a scripted climber, nobody else there but the ship's crew, and it can't die | The sky behind it is one flat grey, so the ship reads less from the quay than it could; and people who climb don't get wet from a wave yet |
 | K-41 The storm in the quarter | in review. **Open: the time on a phone** | `renders/K-41.webp`: quay, Rope Street, alley and box yard, before (left) and after. A film from real play went to the owner | The harbour itself stays flat and black; only its waves at the edge show how rough it is. Holes shot into washing show in the first lane only |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
@@ -411,6 +412,22 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-44: how to use snow, ice and loose stones
+All in `game/kv/world/mountain/moves/`. Each follows from place, seed and time only, so every phone and the server have the same; `stand(s)` only draws. **When, where and what it does to people is S-20's.** Heights: give a `ground` function `func(x, z) -> float` (a ray at the mountain's body).
+
+| What | Words | It warns for |
+|---|---|---|
+| Steps | `KvTracks`: `t.boot(at, yaw, left, deep)`, `t.paw(at, yaw, wide, deep)`; one draw for all, the oldest goes. `t.spots`: who hunts can follow them. `t.wipe(where)` when the snow there falls in or is run over | – |
+| Avalanche | `KvAvalanche`: `a.on(line, half, seed, ground)`, `a.stand(s)`. `KvAvalanche.down(from, m, ground)` finds the way snow would take, `front(line, s)`, `push(line, half, p, s)` in m/s | 2.4 s: a crack across the slope, seen and heard |
+| Stones | `KvStones`: `f.on(line, half, seed, ground, many)`, `f.stand(s)`, `f.hits(p, s)`, `f.lands` = when and where each one strikes (sound, shaking) | 2.2 s: small ones that click |
+| Ice | `KvIceHole`: `h.on(at, seed, m)`, `h.stand(s)`, `KvIceHole.open(at, m, p, s)` | 2.0 s: white cracks run away from one's feet, the ice sings |
+| Crevasse | `KvCrevasse`, see K-43 | 1.5 s: the snow sinks along a blue line |
+
+- **The ice under a hole stays solid** for bodies: the stone isn't cut on the phone. Whoever `open()` says stands over water is S-20's to put into it.
+- **Steps are not sent:** each phone draws those of the bodies it sees. Only make them where `KvMountain.snow_at()` is above about 0.2; `deep` 0.05 on hard snow, 0.30 in deep.
+- Sounds: each class has `sound(name)`, computed; one place, one player each. I can't hear them: somebody has to.
+- Stones and lumps have no collision while they move (shared night's rule).
 
 ## K-43: how to use the mountain maker
 **Make one:** write `tools/kv/mountain/plans/<name>.json`, then

@@ -42,7 +42,7 @@ static func along(mountain: String, i: int, p: Vector3) -> float:
 	var v := d.dot(on)
 	if absf(p.y - q.mid[1]) > 2.5 or v < q.rim[0][0] or v > q.rim[-1][0]:
 		return INF
-	var m: Array = q.rim[clampi(roundi(v - q.rim[0][0]), 0, q.rim.size() - 1)]
+	var m: Array = q.rim[clampi(roundi((v - q.rim[0][0]) / 0.8), 0, q.rim.size() - 1)]
 	var u := d.dot(on.orthogonal() * -1.0)
 	return v if u > -float(m[1]) and u < float(m[2]) else INF
 
