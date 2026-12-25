@@ -42,6 +42,7 @@ var real := false                        ## a player with a phone
 var points_at := Vector3.ZERO            ## where a real one aims
 var aims_at := ""                        ## whom the gun is for
 var _aim_s := 0.0
+var _crates := 0
 var _had_crate := false                  ## one for each of them, the others stay shut for you and the rest
 var _pry_s := 0.0                        ## s of work on a lid
 var foe_near := ""                       ## the one before the fists
@@ -54,6 +55,11 @@ var low_s := 0.0                         ## s they stay down on their knees behi
 var flat_s := 0.0                        ## s they lie on the ground: shots from far away
 var slide_now := false                   ## out of the next run
 var _stance_in := 0.0
+var _burst_s := 0.0
+var _stop_s := 0.0                       ## s they still stand and shoot on the way up
+var _stop_in := 0.0
+var _look_in := 0.0
+var _sees_foe := ""
 var _rest_s := 0.0                       ## s they have been sitting safe
 
 
@@ -89,6 +95,8 @@ func _physics_process(dt: float) -> void:
 	angry_s = maxf(angry_s - dt, 0.0)
 	_body_feels(dt, p)
 	if fists.gun:
+		if aims_at == "" or p.state != "up":
+			fists.gun.held = false
 		fists.gun.step(dt)
 	_crumb()
 	_think_in -= dt
@@ -97,6 +105,8 @@ func _physics_process(dt: float) -> void:
 		_decide(p)
 	if want == "person" and p.state == "up":
 		_fight()
+	elif want == "hall" and p.state == "up":
+		_under_way(dt)
 
 
 ## Twice a second: how warm and how wet.
@@ -220,7 +230,8 @@ func _decide(p: KvSurvive.Person) -> void:
 			if _pry_s >= KvCrates.takes(goal) * 1.25:
 				_hold = 0.0
 				night.crates.open(goal, id)
-				_had_crate = true
+				_crates += 1
+				_had_crate = night.level < 10 or _crates >= 3      # higher up they look on, until they have a gun
 				want = ""
 			return
 		else:
@@ -239,8 +250,8 @@ func _decide(p: KvSurvive.Person) -> void:
 				rules.heal(id, KvCrates.HEALS)
 				_hold = KvCrates.BANDAGE_S
 				return
-	if not _had_crate and (wear == "" or fists.arm == "" and kind in ["greedy", "hunter", "chaos"]) and want != "person" and not _no_arm:
-		var shut: Dictionary = night.crates.nearest(at(), 16.0)
+	if not _had_crate and (wear == "" or (fists.arm == "" or fists.gun == null and night.level >= GUNS_FROM) and kind in ["greedy", "hunter", "chaos"]) and want != "person" and not _no_arm:
+		var shut: Dictionary = night.crates.nearest(at(), lerpf(16.0, 28.0, clampf((night.level - 5) / 20.0, 0.0, 1.0)))
 		if not shut.is_empty() and not (rules.t < YOURS_S and shut.at.distance_to(night.where("me")) < 12.0):
 			_let_go()
 			shut.for = id
@@ -255,11 +266,13 @@ func _decide(p: KvSurvive.Person) -> void:
 			want = ""
 		else:
 			return
-	if fists.arm == "" and kind != "helper" and want != "person" and not _no_arm:      # a stick nearby is worth a few steps
+	if (fists.arm == "" or fists.gun == null and night.level >= GUNS_FROM) and kind != "helper" and want != "person" and not _no_arm:      # a stick nearby is worth a few steps
 		var yours: Dictionary = night.arms.nearest(night.where("me")) if night.rules.t < YOURS_S and night.fists.arm == "" else {}
 		for d: Dictionary in night.arms.lies:
 			if KvGuns.is_gun(d.kind) and (night.level < GUNS_FROM or int(d.rounds) + int(d.spare) <= 0):
 				continue
+			if fists.arm != "" and not KvGuns.is_gun(d.kind):
+				continue                     # a stick is put down for a gun only
 			if d.free and d.for == "" and d.get("id") != yours.get("id") and d.at.distance_to(at()) < 14.0:
 				_let_go()
 				d.for = id
@@ -482,7 +495,7 @@ func _fight() -> void:
 	var p: Vector3 = night.where(who)
 	var gap := p.distance_to(at())
 	_came += get_physics_process_delta_time()
-	if gap > maxf(SEES, 50.0 - 2.0 * _came) or _came > 25.0 or absf(p.y - at().y) > 2.0:
+	if gap > maxf(_reaches(), 50.0 - 2.0 * _came) or _came > 25.0 or absf(p.y - at().y) > 2.0 and not _can_shoot(who, gap):
 		want = ""
 		return
 	if fists.gun != null and _with_gun(who, gap):
@@ -502,20 +515,103 @@ func _fight() -> void:
 		_route(Vector2(p.x, -p.z))
 
 
+## m at which this gun is worth a round. Every gun as far as in the first nights, a rifle across a valley.
+func _reaches() -> float:
+	return {"rifle": 60.0, "longeye": 75.0, "shotgun": 14.0}.get(fists.gun.kind, SEES) if night.level >= 10 and fists.gun != null else SEES
+
+
+func _can_shoot(who: String, gap: float) -> bool:
+	return fists.gun != null and not fists.gun.empty() and gap < _reaches() and night.sees(id, who)
+
+
+## On the way to the last shelter, through streets and up the mountain, the fight goes on (D-1864): who has a gun stops where
+## the feet are safe, shoots for a few seconds, runs on, loads while running. Who has none hits back at arm's length, no more.
+func _under_way(dt: float) -> void:
+	_stop_in -= dt
+	_look_in -= dt
+	var rules: KvSurvive = night.rules
+	if hands > 0.0 or body.is_climbing() or body.is_mantling() or body.is_sliding() or not body.is_on_floor() or not _safe_here():
+		_stop_s = 0.0
+		aims_at = ""
+		return
+	if _look_in <= 0.0:
+		_look_in = 0.4
+		_sees_foe = foe if foe != "" and angry_s > 0.0 and _alive(foe) else ""
+		if _sees_foe == "" and kind not in ["careful", "helper"] and fists.gun != null and rules.t > PEACE_S and rules.dares():
+			_sees_foe = _in_sight()
+		if _sees_foe != "" and not night.sees(id, _sees_foe):
+			_sees_foe = ""
+	if _sees_foe == "" or not _alive(_sees_foe):
+		_stop_s = 0.0
+		aims_at = ""
+		return
+	var p: Vector3 = night.where(_sees_foe)
+	var gap := p.distance_to(at())
+	if fists.gun != null and not fists.gun.empty():
+		if fists.gun.rounds == 0 or fists.gun.loading != "":      # loads while running, that's safer than standing
+			_stop_s = 0.0
+			aims_at = ""
+			fists.gun.reload()
+			return
+		if _stop_s <= 0.0 and _stop_in <= 0.0:
+			_stop_s = _rng.randf_range(2.2, 4.0)
+			_stop_in = _stop_s + _rng.randf_range(3.0, 6.0)
+		_stop_s -= dt
+		if _stop_s > 0.0 and gap < _reaches() and _with_gun(_sees_foe, gap):
+			return
+		aims_at = ""
+	if gap < 2.0 and absf(p.y - at().y) < 1.0 and _sees_foe == foe:
+		foe_near = foe
+		_box(foe, gap)
+		held_s = maxf(held_s, 0.1)
+		nudge = Vector2.ZERO                 # nobody dances on a ledge
+
+
+## Is this a place to stop for some seconds? Not on what breaks soon, nor in the middle of a gap or a crawl.
+func _safe_here() -> bool:
+	if night.rules.long - night.rules.t < 25.0:
+		return false
+	if night.rock == null or not night.rock.on_board(at()):
+		return true
+	if next >= trail.size() or not trail[next].has("rock"):
+		return true
+	var step: Dictionary = trail[next].rock
+	return step.kind not in ["climb", "mast", "crawl", "jump"] and step.breaks > night.rock.since() + 9.0
+
+
+## The nearest one to shoot at, higher or lower doesn't matter.
+func _in_sight() -> String:
+	var best := ""
+	var far := _reaches()
+	for o: Array in night.everybody():
+		if o[0] == id or not _alive(o[0]):
+			continue
+		var d: float = o[1].distance_to(at())
+		if d < far and d > 1.5 and night.sees(id, o[0]):
+			far = d
+			best = o[0]
+	return best
+
+
 ## Stands, raises it, takes a breath you can see, fires. Who is behind a wall is safe.
 func _with_gun(who: String, gap: float) -> bool:
 	var g := fists.gun
 	var dt := get_physics_process_delta_time()
 	if g.empty():
 		night.let_fall(id)
+		aims_at = ""
 		return false
-	if gap < 1.5 or gap > 24.0 or not night.sees(id, who):
+	if gap < 1.5 or gap > _reaches() or not night.sees(id, who):
 		_aim_s = 0.0
 		return false
 	foe_near = who
-	trail = []
-	next = 0
-	nudge = Vector2(0.35 * _around, 0.0)
+	if want == "hall":                       # on the way: stands still, the way isn't forgotten
+		held_s = maxf(held_s, 0.1)
+		nudge = Vector2.ZERO
+	else:
+		trail = []
+		next = 0
+		nudge = Vector2(0.35 * _around, 0.0)
 	if night.gave_up(who):
 		return false
 	if aims_at != who:
@@ -526,6 +622,8 @@ func _with_gun(who: String, gap: float) -> bool:
 		_aim_s = 0.0
 		return true
 	g.point()
+	_burst_s -= dt
+	g.held = _burst_s > 0.0
 	if gap > 7.0 and kind != "chaos":          # far enough: a knee on the ground makes the hand calm
 		low_s = 0.8
 	_aim_s += dt
@@ -533,6 +631,7 @@ func _with_gun(who: String, gap: float) -> bool:
 	if _aim_s > lerpf(1.7, 0.75, clampf(keen, 0.0, 1.0)):
 		if g.pull():
 			shot_at.emit(g.kind)
+			_burst_s = _rng.randf_range(0.25, 0.60)      # with an automatic one: a few, not the whole magazine
 		_aim_s = lerpf(1.7, 0.75, clampf(keen, 0.0, 1.0)) - _rng.randf_range(0.5, 1.4)
 	return true
 
@@ -541,7 +640,7 @@ func _with_gun(who: String, gap: float) -> bool:
 func off_by() -> float:
 	var keen := sharp(night.level) if night.real(aims_at) else 0.8
 	var fast: float = (night.walker.body if aims_at == "me" else night.others[aims_at].body).horizontal_speed()
-	return lerpf(6.0, 1.8, clampf(keen, 0.0, 1.3)) * [1.0, 0.8, 0.7][body.stance] + 0.55 * fast + 2.0 * look.cold
+	return lerpf(6.0, 1.8, clampf(keen, 0.0, 1.3)) * [1.0, 0.8, 0.7][body.stance] * (0.55 if fists.gun != null and fists.gun.numbers().has("bolt") and at().distance_to(night.where(aims_at)) > SEES else 1.0) + 0.55 * fast + 2.0 * look.cold
 
 
 ## How good they are against you: 0.3 in your first night, as good as against each other at level 12, better only far up.
@@ -691,7 +790,7 @@ var low_ := false                         ## slides, as the server told
 func _process(dt: float) -> void:
 	var far: float = night.walker.eye.global_position.distance_to(at())
 	var p := person()
-	look.visible = far < far_m and p != null
+	look.visible = far * night.walker.eye.nearer() < far_m and p != null      # a glass brings them near
 	if night.still() and not real:
 		return
 	if not look.visible:                     # nobody sees the picture, but a blow goes where the chest points

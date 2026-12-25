@@ -11,10 +11,16 @@ const KINDS := {
 		"open": 0.42, "each": 0.46, "shut": 0.30, "loud": 1.0, "pitch": 1.0, "ahead": 0.42, "out": Vector3(0.21, 0.44, -0.15), "fore": Vector3(-0.030, 0.022, -0.022), "lens": 46.0},
 	"shotgun": {"name": "Two Doors", "holds": 2, "spare": 6, "every": 0.42, "pellets": 9, "choke": 2.6, "body": 9.5, "head": 13.0, "legs": 6.0, "far": 24.0, "full": 6.0, "least": 0.20,
 		"hip": 1.8, "ads": 0.5, "kick": 5.5, "aside": 1.4, "sight": 0.0560, "muzzle": Vector3(0, 0.445, 0.040), "palm": Vector3(0, -0.072, -0.004),
-		"open": 0.50, "each": 0.50, "shut": 0.34, "loud": 1.6, "pitch": 0.80, "ahead": 0.30, "out": Vector3(0.16, 0.24, -0.20), "fore": Vector3(-0.004, 0.225, 0.040), "lens": 52.0},
+		"open": 0.50, "each": 0.50, "shut": 0.34, "loud": 1.6, "pitch": 0.80, "ahead": 0.30, "out": Vector3(0.16, 0.24, -0.20), "fore": Vector3(-0.004, 0.225, 0.040), "lens": 52.0, "quick": 45.0},
 	"rifle": {"name": "Ridge Rifle", "holds": 5, "spare": 5, "every": 1.30, "bolt": true, "body": 62.0, "head": 125.0, "legs": 38.0, "far": 170.0, "full": 60.0, "least": 0.70,
 		"hip": 4.2, "ads": 0.05, "kick": 3.4, "aside": 0.8, "sight": 0.0650, "muzzle": Vector3(0, 0.622, 0.036), "palm": Vector3(0, -0.105, 0.002),
-		"open": 0.45, "each": 0.48, "shut": 0.36, "loud": 1.8, "pitch": 1.12, "ahead": 0.22, "out": Vector3(0.15, 0.18, -0.17), "fore": Vector3(-0.004, 0.290, 0.042), "lens": 30.0},
+		"open": 0.45, "each": 0.48, "shut": 0.36, "loud": 1.8, "pitch": 1.12, "ahead": 0.22, "out": Vector3(0.15, 0.18, -0.17), "fore": Vector3(-0.004, 0.290, 0.042), "lens": 30.0, "quick": 40.0},
+	"longeye": {"name": "Long Eye", "holds": 5, "spare": 5, "every": 1.30, "bolt": true, "body": 62.0, "head": 125.0, "legs": 38.0, "far": 170.0, "full": 60.0, "least": 0.70,
+		"hip": 4.8, "ads": 0.02, "kick": 3.4, "aside": 0.8, "sight": 0.0790, "muzzle": Vector3(0, 0.622, 0.036), "palm": Vector3(0, -0.105, 0.002),
+		"open": 0.45, "each": 0.48, "shut": 0.36, "loud": 1.8, "pitch": 1.12, "ahead": 0.22, "out": Vector3(0.15, 0.18, -0.17), "fore": Vector3(-0.004, 0.290, 0.042), "lens": 12.5, "glass": true, "quick": 40.0},
+	"bagula": {"name": "Bagula", "holds": 24, "spare": 24, "every": 0.095, "auto": true, "magazine": true, "heat": 0.34, "body": 15.0, "head": 27.0, "legs": 10.0, "far": 60.0, "full": 12.0, "least": 0.45,
+		"hip": 2.9, "ads": 0.30, "kick": 0.62, "aside": 0.34, "sight": 0.0735, "muzzle": Vector3(0, 0.352, 0.034), "palm": Vector3(0, -0.030, -0.040),
+		"open": 0.55, "each": 0.62, "shut": 0.42, "loud": 0.75, "pitch": 1.18, "ahead": 0.30, "out": Vector3(0.15, 0.26, -0.17), "fore": Vector3(-0.004, 0.165, 0.052), "lens": 44.0, "quick": 52.0},
 }
 const HEARD := 95.0                       ## m
 const MOST_HOLES := 40
@@ -83,7 +89,7 @@ static func scatter(way: Vector3, degrees: float, rng: RandomNumberGenerator) ->
 ## Everything one sees and hears of it.
 func fire(kind: String, muzzle: Vector3, way: Vector3, hit: Dictionary, eye: Vector3) -> void:
 	_flash(muzzle, way, KINDS[kind].loud)
-	_say("shot", muzzle, 26.0, 6.0 + 2.0 * float(KINDS[kind].loud), KINDS[kind].pitch)
+	_say("rap" if KINDS[kind].has("auto") else "shot", muzzle, 26.0, 6.0 + 2.0 * float(KINDS[kind].loud), KINDS[kind].pitch)
 	if hit.far > 4.0:
 		_streak(muzzle, hit.at)
 	_from = muzzle
@@ -130,7 +136,7 @@ func _say(what: String, at: Vector3, size: float, db: float, pitch := 1.0) -> vo
 	v.bus = KvSound.WORLD
 	v.unit_size = size
 	v.volume_db = db
-	v.max_distance = HEARD * 1.4 if what == "shot" else 45.0
+	v.max_distance = HEARD * 1.4 if what in ["shot", "rap"] else 45.0
 	v.attenuation_filter_cutoff_hz = 4200.0
 	v.pitch_scale = pitch * randf_range(0.97, 1.04)
 	add_child(v)
@@ -422,7 +428,7 @@ const GRIP := Color(0.16, 0.082, 0.040, 0.45)
 ## The gun, with "Drum" (what turns) and "Hammer" as children of their own.
 static func make(kind: String) -> MeshInstance3D:
 	if not _shapes.has(kind):
-		_shapes[kind] = {"revolver": _revolver, "shotgun": _shotgun, "rifle": _rifle}[kind].call()
+		_shapes[kind] = {"revolver": _revolver, "shotgun": _shotgun, "rifle": _rifle, "longeye": _longeye, "bagula": _bagula}[kind].call()
 	var parts: Array = _shapes[kind]
 	var n := MeshInstance3D.new()
 	n.mesh = parts[0]
@@ -642,6 +648,83 @@ static func _rifle() -> Array:
 	return [body, ["Bolt", b.mesh(KvThings.material()), Vector3(0, 0, z)]]
 
 
+## Pressed steel from a harbour workshop: a tube in a sleeve with holes, a straight magazine, a stock of bent wire. It fires as
+## long as the finger stays (D-1867). Nobody else has made one like it.
+static func _bagula() -> Array:
+	var b := KvBuild.new()
+	b.uv2 = Vector2(KvBuild.METAL, 8)
+	var z := 0.034
+	# the housing, and the barrel in its sleeve
+	_loft(b, [[Vector3(0, -0.090, z), 0.0150, 0.0165, STEEL], [Vector3(0, -0.086, z), 0.0168, 0.0182, STEEL], [Vector3(0, 0.150, z), 0.0168, 0.0182, STEEL], [Vector3(0, 0.156, z), 0.0150, 0.0165, STEEL]], 24, 0.62)
+	_loft(b, [[Vector3(0, 0.150, z), 0.0142, 0.0142, STEEL], [Vector3(0, 0.318, z), 0.0138, 0.0138, STEEL], [Vector3(0, 0.324, z), 0.0112, 0.0112, STEEL]], 22, 1.0)
+	_loft(b, [[Vector3(0, 0.318, z), 0.0076, 0.0076, WORN], [Vector3(0, 0.352, z), 0.0074, 0.0074, WORN]], 18, 1.0)
+	_tube(b, Vector3(0, 0.3516, z), Vector3(0, 0.3526, z), 0.0046, 0.0046, Color(0.004, 0.004, 0.004, 1.0))
+	for i in 6:                              # holes that let the heat out
+		for a: float in [0.0, 1.0, 2.0, 3.0]:
+			var w := Vector3(cos(a * PI / 2.0 + PI / 4.0), 0, sin(a * PI / 2.0 + PI / 4.0))
+			var p := Vector3(0, 0.176 + 0.023 * i, z) + w * 0.0134
+			_tube(b, p, p + w * 0.0009, 0.0052, 0.0052, Color(0.006, 0.006, 0.007, 1.0), 12)
+	# sights: a ring behind, a post between two ears in front
+	for s_: float in [-1.0, 1.0]:
+		b.box(KvBuild.at(Vector3(0.0088 * s_, -0.060, z + 0.0290)), Vector3(0.0030, 0.0080, 0.0260), STEEL)
+		b.box(Transform3D(Basis(Vector3.UP, -0.25 * s_), Vector3(0.0078 * s_, 0.302, z + 0.0270)), Vector3(0.0020, 0.0110, 0.0280), STEEL)
+	b.box(KvBuild.at(Vector3(0, -0.060, z + 0.0240)), Vector3(0.0180, 0.0080, 0.0090), STEEL)
+	b.box(KvBuild.at(Vector3(0, 0.302, z + 0.0265)), Vector3(0.0020, 0.0060, 0.0260), WORN)
+	# the shaft of the magazine, trigger and bow
+	b.box(KvBuild.at(Vector3(0, 0.088, -0.0020)), Vector3(0.0290, 0.0440, 0.0460), STEEL)
+	_loft(b, [[Vector3(0, 0.014, 0.014), 0.0030, 0.0030, WORN], [Vector3(0, 0.018, 0.000), 0.0028, 0.0020, WORN], [Vector3(0, 0.014, -0.010), 0.0024, 0.0014, WORN]], 8, 0.7)
+	var bow := []
+	for i in 15:
+		var a := lerpf(-0.05, PI + 0.10, i / 14.0)
+		bow.append([Vector3(0, 0.022 + 0.0360 * cos(a), 0.0120 - 0.0280 * sin(a)), 0.0050, 0.0014, STEEL])
+	_loft(b, bow, 8, 0.6)
+	# the stock: one long wire, bent twice, a plate for the shoulder
+	for s_: float in [-1.0, 1.0]:
+		_loft(b, [[Vector3(0.0130 * s_, -0.080, z), 0.0034, 0.0034, WORN], [Vector3(0.0130 * s_, -0.200, z - 0.006), 0.0034, 0.0034, WORN], [Vector3(0.0125 * s_, -0.286, z - 0.012), 0.0034, 0.0034, WORN]], 10, 1.0)
+	_loft(b, [[Vector3(0, -0.284, z + 0.012), 0.0165, 0.0050, STEEL], [Vector3(0, -0.290, z - 0.012), 0.0175, 0.0050, STEEL], [Vector3(0, -0.284, z - 0.075), 0.0150, 0.0050, STEEL]], 14, 0.6)
+	b.uv2 = Vector2(KvBuild.WOOD, 0)
+	_loft(b, [[Vector3(0, -0.012, 0.022), 0.0135, 0.0200, GRIP], [Vector3(0, -0.020, -0.004), 0.0140, 0.0185, GRIP * 1.05], [Vector3(0, -0.032, -0.040), 0.0148, 0.0190, GRIP], [Vector3(0, -0.044, -0.078), 0.0150, 0.0205, GRIP * 0.92], [Vector3(0, -0.047, -0.086), 0.0135, 0.0190, GRIP * 0.8]], 20, 0.8)
+	_loft(b, [[Vector3(0, 0.150, 0.016), 0.0150, 0.0120, GRIP], [Vector3(0, 0.156, 0.012), 0.0178, 0.0150, GRIP], [Vector3(0, 0.225, 0.012), 0.0172, 0.0145, GRIP * 1.06], [Vector3(0, 0.232, 0.016), 0.0140, 0.0110, GRIP * 0.85]], 20, 0.8)
+	var body := b.mesh(KvThings.material())
+	b = KvBuild.new()
+	b.uv2 = Vector2(KvBuild.METAL, 8)
+	b.box(KvBuild.at(Vector3(0, 0.088, -0.0820)), Vector3(0.0200, 0.0330, 0.1700), STEEL * 1.15)
+	b.box(KvBuild.at(Vector3(0, 0.088, -0.1690)), Vector3(0.0240, 0.0370, 0.0060), WORN)
+	for i in 3:
+		b.box(KvBuild.at(Vector3(0, 0.088, -0.0480 - 0.036 * i)), Vector3(0.0212, 0.0270, 0.0040), STEEL)
+	var mag := b.mesh(KvThings.material())
+	b = KvBuild.new()
+	b.uv2 = Vector2(KvBuild.METAL, 8)
+	_loft(b, [[Vector3(0.0160, 0.118, z + 0.004), 0.0040, 0.0040, WORN], [Vector3(0.0300, 0.118, z + 0.004), 0.0040, 0.0040, WORN]], 12, 1.0)
+	b.box(KvBuild.at(Vector3(0.0170, 0.105, z + 0.004)), Vector3(0.0012, 0.0560, 0.0110), WORN)
+	return [body, ["Magazine", mag, Vector3.ZERO], ["Slide", b.mesh(KvThings.material()), Vector3.ZERO]]
+
+
+## The same rifle with a glass on it: a tube in two rings, two small wheels, dark blue at both ends (D-1866).
+static func _longeye() -> Array:
+	var parts: Array = _rifle().duplicate()
+	var b := KvBuild.new()
+	b.uv2 = Vector2(KvBuild.METAL, 8)
+	var z := float(KINDS.longeye.sight)
+	var dark := STEEL * 0.55
+	dark.a = 0.42
+	_loft(b, [[Vector3(0, -0.092, z), 0.0190, 0.0190, dark], [Vector3(0, -0.090, z), 0.0205, 0.0205, dark], [Vector3(0, -0.066, z), 0.0205, 0.0205, dark], [Vector3(0, -0.060, z), 0.0192, 0.0192, dark], [Vector3(0, -0.030, z), 0.0130, 0.0130, dark],
+		[Vector3(0, 0.110, z), 0.0130, 0.0130, dark], [Vector3(0, 0.165, z), 0.0222, 0.0222, dark], [Vector3(0, 0.214, z), 0.0228, 0.0228, dark], [Vector3(0, 0.217, z), 0.0212, 0.0212, dark]], 28, 1.0)
+	for i in 9:                              # the ring one turns to make it sharp
+		_loft(b, [[Vector3(0, -0.088 + 0.0024 * i, z), 0.0208 + 0.0006 * (i % 2), 0.0208 + 0.0006 * (i % 2), dark], [Vector3(0, -0.0864 + 0.0024 * i, z), 0.0208 + 0.0006 * (i % 2), 0.0208 + 0.0006 * (i % 2), dark]], 28, 1.0)
+	for y: float in [-0.012, 0.082]:
+		_loft(b, [[Vector3(0, y, z), 0.0152, 0.0152, STEEL], [Vector3(0, y + 0.014, z), 0.0152, 0.0152, STEEL]], 22, 1.0)
+		b.box(KvBuild.at(Vector3(0, y + 0.007, (z + 0.044) / 2.0)), Vector3(0.0120, 0.0140, z - 0.044), STEEL)
+	b.turned(Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 0.040, z + 0.012)), [[0.0100, 0.0], [0.0100, 0.0110], [0.0088, 0.0125], [0.0, 0.0125]], dark, 20)
+	b.turned(Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(0.012, 0.040, z)), [[0.0092, 0.0], [0.0092, 0.0100], [0.0080, 0.0115], [0.0, 0.0115]], dark, 20)
+	b.uv2 = Vector2(KvBuild.METAL, 0)
+	var glass := Color(0.018, 0.030, 0.055, 0.06)
+	_loft(b, [[Vector3(0, -0.0905, z), 0.0178, 0.0178, glass], [Vector3(0, -0.0895, z), 0.0178, 0.0178, glass]], 28, 1.0)
+	_loft(b, [[Vector3(0, 0.2145, z), 0.0200, 0.0200, glass], [Vector3(0, 0.2155, z), 0.0200, 0.0200, glass]], 28, 1.0)
+	parts.append(["Glass", b.mesh(KvThings.material()), Vector3.ZERO])
+	return parts
+
+
 ## Where its moving parts are. `open`: 0…1 for loading, `turned`: rad of the drum, `wait`: 1…0 since the last shot.
 static func move_parts(kind: String, gun: Node3D, open: float, turned: float, wait: float, kick: float) -> void:
 	match kind:
@@ -652,7 +735,10 @@ static func move_parts(kind: String, gun: Node3D, open: float, turned: float, wa
 			gun.get_node("Hammer").rotation.x = 0.75 * wait * (1.0 - clampf(kick * 1.2 - 0.6, 0.0, 1.0))
 		"shotgun":
 			gun.get_node("Barrels").rotation.x = -0.62 * open
-		"rifle":
+		"bagula":
+			gun.get_node("Magazine").position = Vector3(0, 0.03, -0.24) * smoothstep(0.0, 1.0, open)
+			gun.get_node("Slide").position = Vector3(0, -0.052 * maxf(sin(PI * clampf(wait * 1.6, 0.0, 1.0)), open), 0)
+		"rifle", "longeye":
 			var k := maxf(open, bolt(wait))
 			var lift := clampf(k * 4.0, 0.0, 1.0)
 			var back := clampf((k - 0.25) / 0.75, 0.0, 1.0)
@@ -668,7 +754,7 @@ static func bolt(wait: float) -> float:
 
 static func warm() -> void:
 	_flame()
-	for w: String in ["shot", "chip", "past", "click", "open", "round", "shut"]:
+	for w: String in ["shot", "rap", "chip", "past", "click", "open", "round", "shut"]:
 		sound(w)
 
 
@@ -696,6 +782,13 @@ static func sound(what: String) -> AudioStreamWAV:
 				v[0] += (rng.randf_range(-1, 1) - v[0]) * soft
 				v[1] += (v[0] - v[1]) * soft
 				return clampf(out + 1.5 * v[1] * v[2] + 0.30 * v[1] * exp(-2.4 * s), -1, 1) * smoothstep(1.9, 1.5, s))
+		"rap":                               # one of many: a dry crack and one short answer, the next comes before the lane has gone quiet
+			_bank[what] = KvShelters._wav(int(rate * 0.55), func(i: int) -> float:
+				var s := i / rate
+				var out := clampf(3.0 * rng.randf_range(-1, 1) * exp(-75.0 * s), -1, 1) * 0.85 + 0.80 * sin(TAU * (84.0 + 90.0 * exp(-38.0 * s)) * s) * exp(-19.0 * s)
+				v[0] += (rng.randf_range(-1, 1) - v[0]) * (0.34 * exp(-3.0 * s) + 0.04)
+				var u := s - 0.052
+				return clampf(out + v[0] * (0.9 * exp(-9.0 * s) + (0.55 * exp(-12.0 * u) if u > 0.0 else 0.0)), -1, 1) * smoothstep(0.55, 0.34, s))
 		"chip":
 			_bank[what] = KvShelters._wav(int(rate * 0.4), func(i: int) -> float:
 				var s := i / rate

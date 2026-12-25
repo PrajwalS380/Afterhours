@@ -432,7 +432,11 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	if pace:
 		speed = pace.speed(cmd.move.length(), is_sprinting, stance, dt)      # a replay starts from the server's breath (KvLink)
 		wish = wish.normalized()
-		accel = pace.accel(horizontal_speed(), speed) if on_floor else Tuning.AIR_ACCEL
+		if on_floor and speed > 0.0:
+			var n := get_floor_normal()
+			speed = KvPace.climbs(speed, -n.dot(wish) / maxf(n.y, 0.5))
+		var goes := Vector3(velocity.x, 0.0, velocity.z)
+		accel = pace.accel(goes.length(), speed, goes.normalized().dot(wish) if goes.length() > 0.3 else 1.0) if on_floor else Tuning.AIR_ACCEL
 	var target_velocity := wish * speed
 	if push != Vector3.ZERO:
 		target_velocity = push

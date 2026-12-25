@@ -83,6 +83,7 @@ func _world() -> void:
 	clothes.people = int(KvSurvive.of_level(level).people)
 	arms.people = clothes.people
 	arms.seed_ = seed_
+	arms.level = rules.level
 	arms.plan = lane.plan
 	crates.plan = lane.plan
 	crates.people = clothes.people
@@ -306,7 +307,7 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 			if g.fists.gun and at is Vector3 and at.is_finite() and not still() and g.fists._now.is_empty() and tick >= g.busy_until:
 				g.points_at = at
 				g.shown = clampi(int(e.get("t", tick)), tick - BACK_T, tick)
-				g.fists.gun.pull()
+				g.fists.gun.owe()
 
 
 func _name(n: Variant) -> String:

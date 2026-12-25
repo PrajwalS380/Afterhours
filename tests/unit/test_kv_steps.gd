@@ -231,3 +231,43 @@ func test_people_walk_on_straight_legs() -> void:
 			assert_true(swings > (50.0 if v < 2.0 else 80.0) and swings < 125.0, word)
 			assert_true(spins < (950.0 if v < 2.0 else 1900.0), "a jerk — " + word)
 			b.free()
+
+
+## Left, right, left with a gun up (D-1868): nobody does the splits, no foot slides, the hips turn into the way.
+func test_changing_sides_in_a_fight() -> void:
+	_start("flat")
+	var stand := body.bone_at("root").y
+	var pace := KvPace.new()
+	var v := [Vector3.ZERO]
+	var low := [INF]
+	var turned := [0.0, 0.0]
+	var go := func(t: float) -> Vector3:
+		var side := 1.0 if int(t / 0.5) % 2 == 0 else -1.0
+		var now: Vector3 = v[0]
+		v[0] = now.move_toward(Vector3(side * 3.4, 0, 0), pace.accel(now.length(), 3.4, now.normalized().dot(Vector3(side, 0, 0))) / 60.0)
+		low[0] = minf(low[0], body.bone_at("root").y)
+		turned[0] = maxf(turned[0], body.steps.turned)
+		turned[1] = minf(turned[1], body.steps.turned)
+		return v[0]
+	var r := _go(4.0, go, _none)
+	assert_true(r.slip < 0.0005, "a foot slides %.4f" % r.slip)
+	assert_true(r.gap < 0.03, "a leg misses its foot by %.3f" % r.gap)
+	assert_true(stand - float(low[0]) < 0.17, "the body sinks %.2f m" % (stand - float(low[0])))
+	assert_true(turned[0] > 0.5 and turned[1] < -0.5, "the hips turn into the way: %s" % [turned])
+	body.free()
+
+
+## Up the stairs the leg that carries gets straight; before, everybody ran up in a squat.
+func test_legs_get_straight_on_stairs() -> void:
+	for v: float in [1.1, 2.3]:
+		_start("stairs", -0.5)
+		var best := [0.0]
+		var see := func(_t: float) -> Vector3:
+			if body.global_position.y > 0.5:
+				var hip := body.bone_at("upperleg01_L")
+				var foot := body.bone_at("foot_L")
+				best[0] = maxf(best[0], hip.distance_to(foot) / body._leg())
+			return Vector3(0, 0, v)
+		_go(4.5 / v, see, _none)
+		assert_true(best[0] > 0.98, "at %.1f m/s the leg reaches %.3f of its length" % [v, best[0]])
+		body.free()

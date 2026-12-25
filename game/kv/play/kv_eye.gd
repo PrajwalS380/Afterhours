@@ -11,6 +11,7 @@ const THICK := 0.16                      ## m the camera keeps from walls
 const LAYER := 1 << 19                   ## things only the camera feels
 const HAND := 0.0035                     ## rad of a steady hand's movement
 const FOV := 58.0
+const PAST := 0.24                       ## m it goes round your own head on the way to the sights
 const FAR := 6500.0                      ## m: the sky of KvFar
 
 var yaw := 0.0
@@ -33,7 +34,8 @@ var _fight := 0.0
 var _aside := 0.0
 var sights := false                      ## over the sights of a gun: into the eyes at once, a longer lens
 var lens := 46.0                         ## degrees over the sights
-var _sights := 0.0
+var aim := 0.0                           ## 0…1 over the sights: the gun says it, so hand, picture and lens move as one (D-1865)
+var _lens := FOV                         ## degrees from behind
 var _knock := Vector2.ZERO
 var aside_look := Vector2.ZERO           ## rad: you look elsewhere while your feet keep their way (the small eye button)
 var peek := 0.0                          ## −1…1: leaning past an edge, the picture tilts a little
@@ -57,17 +59,18 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_aside = lerpf(_aside, aside, 1.0 - exp(-4.0 * dt))
 	var late := 1.0 - exp(-dt / LATE_S)
 	var turn := Basis(Vector3.UP, yaw + aside_look.x) * Basis(Vector3.RIGHT, clampf(pitch + aside_look.y, -1.25, 1.1))
-	inside = move_toward(inside, 1.0 if first_person or indoors or sights else 0.0, dt / (0.16 if sights or _sights > 0.0 else 0.28 if first_person else 0.45))
-	_sights = move_toward(_sights, 1.0 if sights else 0.0, dt / 0.2)
-	if inside > 0.0:         # leaning over something must not put the eyes into a wall
+	inside = move_toward(inside, 1.0 if first_person or indoors else 0.0, dt / (0.28 if first_person else 0.45))
+	var k := 1.0 - (1.0 - smoothstep(0.0, 1.0, inside)) * (1.0 - aim)
+	if k > 0.0:         # leaning over something must not put the eyes into a wall
 		var axis := Vector3(feet.x, head.y, feet.z)
 		var lean := head - axis
 		if lean.length() > 0.02:
 			head = axis + lean.normalized() * _free(get_world_3d().direct_space_state, axis, lean.normalized(), lean.length(), not_these)
 	if inside >= 1.0:
 		_at = head
+		_lens = FOV
 		global_transform = Transform3D(turn * _hand(out), head)
-		fov = lerpf(fov, lerpf(68.0, lens, _sights), 1.0 - exp(-14.0 * dt))
+		fov = zoom(68.0, lens, aim)
 		return
 	_rush = lerpf(_rush, rush, 1.0 - exp(-2.2 * dt))
 	var want := feet + Vector3.UP * (UP - 0.55 * low + 0.42 * _aside - 0.16 * _rush - 0.02 * _fight)
@@ -79,11 +82,21 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	var far := _free(space, pivot, turn.z, BACK - 1.05 * _fight - 1.05 * _aside, not_these)
 	_far = far if far < _far else lerpf(_far, far, 1.0 - exp(-4.0 * dt))      # in at once, out slowly
 	global_transform = Transform3D(turn * _hand(out), pivot + turn.z * _far)
-	fov = lerpf(fov, lerpf(lerpf(FOV, 40.0, closer), 71.0, _rush), 1.0 - exp(-2.5 * dt))
-	if inside > 0.0:
-		var k := smoothstep(0.0, 1.0, inside)
-		global_position = global_position.lerp(head, k)
-		fov = lerpf(fov, lerpf(68.0, lens, _sights), k)
+	_lens = lerpf(_lens, lerpf(lerpf(FOV, 40.0, closer), 71.0, _rush), 1.0 - exp(-2.5 * dt))
+	fov = zoom(lerpf(_lens, 68.0, smoothstep(0.0, 1.0, inside)), lens, aim)
+	if k > 0.0:
+		global_position = global_position.lerp(head, k) + turn.x * signf(_side) * PAST * sin(PI * minf(aim, 1.0)) * (1.0 - pow(aim, 6.0)) * (1.0 - smoothstep(0.0, 1.0, inside))
+
+
+## × how much smaller things are than without a glass: 1, and 0.2 through it.
+func nearer() -> float:
+	return minf(tan(deg_to_rad(fov) / 2.0) / 0.55, 1.0) if aim > 0.5 else 1.0
+
+
+## Between two lenses so that things grow evenly: halfway is half as much nearer, not half the degrees.
+static func zoom(from: float, to: float, k: float) -> float:
+	k = pow(k, 1.6) if to < 20.0 else k       # a strong one comes in late: first the hand, then the lens
+	return rad_to_deg(2.0 * atan(exp(lerpf(log(tan(deg_to_rad(from) / 2.0)), log(tan(deg_to_rad(to) / 2.0)), k))))
 
 
 ## Where a gun or a hand goes: the middle of the picture, or, while you only look aside, straight ahead of you. [from, way]
@@ -95,7 +108,7 @@ func aims(head: Vector3) -> Array:
 
 ## You see with your own eyes: no shoulder in the picture.
 func own() -> bool:
-	return inside >= 1.0
+	return inside >= 1.0 or aim > 0.97
 
 
 func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: float, not_these: Array[RID]) -> float:

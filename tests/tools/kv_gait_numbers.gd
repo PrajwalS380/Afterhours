@@ -16,6 +16,10 @@ func _ready() -> void:
 	var b := KvBody.new()
 	b.who = str(a.get("who", "gopi"))
 	add_child(b)
+	# --stairs up|down: endless treads of 0.17 × 0.28 m. Going up, people's knees: 65° when the foot comes down, 10–15° when it leaves, 95° in the air
+	var rise := {"up": 0.17, "down": -0.17}.get(str(a.get("stairs", "")), 0.0) as float
+	if rise != 0.0:
+		b.steps.ground = func(p: Vector3) -> Dictionary: return {"y": floorf(p.z / 0.28) * rise, "n": Vector3.UP}
 	for t: String in str(a.get("speeds", "0.8,1.3,1.7,2.4,3.4,4.6,5.8")).split(","):
 		var v := float(t)
 		var at := Vector3.ZERO
@@ -26,6 +30,7 @@ func _ready() -> void:
 		var cycles := 0
 		for i in 60 * 12:
 			at.z += v / 60.0
+			at.y = at.z / 0.28 * rise + maxf(-rise, 0.0)      # the smooth ramp over the edges that bodies stand on (KvRamps)
 			b.move(1.0 / 60.0, at, 0.0, Vector3(0, 0, v))
 			var p := b.steps.phase
 			if p < last:

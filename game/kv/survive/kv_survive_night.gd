@@ -56,6 +56,7 @@ var fists := KvFists.new()
 var arms := KvArms.new()
 var crates := KvCrates.new()
 var guns := KvGuns.new()
+var glass: KvGlass                       ## only a night with a picture has one
 var opening: KvOpening
 var others := {}                         ## id → KvSurvivor
 var air := {"temperature": 12.0, "wind": 2.0, "rain": 0.5}
@@ -67,6 +68,8 @@ var _moon: DirectionalLight3D
 var rock: KvRock                         ## level 25: what rises out of the harbour
 var ship: KvShip                         ## level 7: the ship that breaks through the quay
 var crane: KvYardCrane                   ## the crane over the box yard, on its nights
+var tin: KvTinRoofs                      ## level 16: the gale takes the roofs
+var white: KvWhiteOut                    ## level 20: snow so thick that one sees 6 m
 var _now := [0.5, 2.0, 12.0, 95.0, 1.6, 0.0]
 var _wet := 1.0
 var _awake := -1.0                       ## s since waking. < LYING_S: still on the ground
@@ -96,6 +99,9 @@ var _rounds_off := 0
 var _guarded := false
 var _prying := ""
 var _settle := 0.0                       ## rad of a kick that still comes back down
+var _settle_v := 0.0
+var _flashed := {}                       ## who → when they fired last
+var _rise := Vector2.ZERO                ## rad of a kick that is still to come: x aside, y up. Within 4 or 5 pictures, never in one
 var _working := false                    ## your hands are at a lid or a bandage
 var _sight := 999.0
 var _sight_of := ""
@@ -469,7 +475,7 @@ func _shot_seen(id: String, x: Dictionary) -> void:
 	var o: KvSurvivor = others[id]
 	var g := o.fists.gun
 	if g:
-		g.kick = 1.0
+		g.knocked()
 		g.up = maxf(g.up, 0.7)
 		g._up_s = KvGun.RAISED_S
 		g._bolted = false
@@ -600,6 +606,7 @@ func _world() -> void:
 	clothes.people = int(KvSurvive.of_level(level).people)
 	arms.people = clothes.people
 	arms.seed_ = seed_
+	arms.level = level
 	arms.plan = lane.plan
 	crates.plan = lane.plan
 	crates.people = clothes.people
@@ -627,6 +634,11 @@ func _world() -> void:
 	layer.layer = 2
 	add_child(layer)
 	layer.add_child(feel)
+	var before := CanvasLayer.new()          # under the buttons and signs
+	before.layer = 0
+	add_child(before)
+	glass = KvGlass.new()
+	before.add_child(glass)
 	fists.owner = "me"
 	fists.look = walker.look
 	fists.others = _targets
@@ -929,9 +941,24 @@ func _pull() -> void:
 
 ## Is there nothing solid between these two?
 func sees(who: String, whom: String) -> bool:
-	if where(who).distance_to(where(whom)) > sight_m():
+	if where(who).distance_to(where(whom)) > _seen_from(whom):
 		return false                             # lost in the fog, or in the dark
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head_of(who), head_of(whom) - Vector3.UP * 0.25, 1 | KvDoors.LAYER)).is_empty()
+
+
+const AGAINST_SKY := 45.0                ## m on the open rock: lightning behind you
+const FLASH_SEEN := 60.0                 ## m: whoever fires in the dark has shown where they are
+const FLASH_S := 1.6
+
+
+## m from which this one can be made out now: in the dark a flash gives you away, and so does the sky behind you (D-1864).
+func _seen_from(whom: String) -> float:
+	var m := sight_m()
+	if rock and rock.on_board(where(whom)):
+		m = maxf(m, AGAINST_SKY)
+	if rules.t - float(_flashed.get(whom, -99.0)) < FLASH_S:
+		m = maxf(m, FLASH_SEEN)
+	return minf(m, white.sees(m)) if white else m
 
 
 ## m: how far one makes out a person in this night.
@@ -939,7 +966,7 @@ func sight_m() -> float:
 	if rules.phase != _sight_of:
 		_sight_of = rules.phase
 		_sight = KvNightKind.sight(rules.level, rules.phase, SKY)
-	return _sight
+	return white.sees(_sight) if white else _sight
 
 
 ## Water is cold. The lane is under it as far as its ground is lower.
@@ -968,6 +995,7 @@ func _power_goes() -> void:
 
 ## A shot is worked out in the same moment: from your eyes to what the middle of the picture shows.
 func _shoot(who: String) -> void:
+	_flashed[who] = rules.t
 	var g := fists_of(who).gun
 	var space := get_world_3d().direct_space_state
 	var people := _people_for(who)
@@ -985,9 +1013,9 @@ func _shoot(who: String) -> void:
 		way = KvGuns.scatter(way, g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR), _dice)
 		var k := g.numbers()
 		var up: float = deg_to_rad(float(k.kick)) * [1.0, 0.85, 0.60][walker.body.stance] * (1.0 - 0.35 * g.ads) * _dice.randf_range(0.85, 1.15)
-		walker.eye.pitch += up
-		walker.eye.yaw += deg_to_rad(float(k.aside)) * _dice.randf_range(-1.0, 1.0)
-		_settle += up * 0.7
+		var way_ := g.throws()
+		var luck := _dice.randf_range(-1.0, 1.0) * (0.35 if k.has("auto") else 1.0)
+		_rise += Vector2(deg_to_rad(float(k.aside)) * (luck - way_.x), up * way_.y)
 		Haptics.buzz(55, 1.0)
 	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
 		var o: KvSurvivor = others[who]
@@ -1002,6 +1030,8 @@ func _shoot(who: String) -> void:
 	var legs := KvThrough.trace(space, from, way, people, who, 200.0, weight, solid)
 	var hit: Dictionary = legs[0]
 	var mouth := g.muzzle()
+	if who == "me" and glass and glass.takes():        # it lights the picture from below, and doesn't cover it
+		mouth = from + way * 1.1 - Vector3.UP * 0.17
 	guns.fire(g.kind, mouth if mouth.is_finite() else from + way * 0.55, way, hit, walker.eye.global_position if who != "me" else Vector3.INF)
 	if link:
 		link.fire(hit.at)                      # who is hit is said by the server
@@ -1126,6 +1156,14 @@ func _shot(who: String, hurt: float, way: Vector3, hit: Dictionary, by: String) 
 			Haptics.buzz(35 if hit.part != "head" else 70, 1.0)
 
 
+## Where a place is in the picture, from the middle, 1 = half its height.
+func _beside(p: Vector3) -> Vector2:
+	if not p.is_finite() or walker.eye.is_position_behind(p):
+		return Vector2.ZERO
+	var s := walker.eye.get_viewport().get_visible_rect().size
+	return (walker.eye.unproject_position(p) - s / 2.0) / (s.y / 2.0)
+
+
 ## Just before your body moves: what the gun does and where the hands belong. Then the screen gets to know it.
 func _gun_in_hand(at: Vector3, dt: float) -> void:
 	var g := fists.gun
@@ -1133,26 +1171,44 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 	walker.armed = g != null and up
 	if g == null or not up:
 		walker.eye.sights = false
+		walker.eye.aim = move_toward(walker.eye.aim, 0.0, dt / 0.15)
 		walker.eye.peek = 0.0
+		_rise = Vector2.ZERO
+		_settle = 0.0
+		_settle_v = 0.0
 		walker.screen.gun = {}
+		glass.look(false, 0.0, 1.0, 60.0, Vector2.ZERO, dt)
+		walker.behind_glass = false
 		return
 	if not still():
+		g.held = walker.screen.fire_held() and fists._now.is_empty() and _hand_s <= 0.0 and _awake >= LYING_S
 		g.step(dt, walker.needs.job_time())
 	if walker.screen.sprinting and walker.body.horizontal_speed() > 4.0:
 		g.aiming = false
 	walker.eye.sights = g.aiming and g.loading == ""
+	walker.eye.aim = g.ads
 	walker.eye.peek = walker.look.peek
 	walker.eye.lens = g.numbers().lens
-	var back := _settle * (1.0 - exp(-6.0 * dt))      # the wrist comes back down, not quite all the way
-	_settle -= back
-	walker.eye.pitch -= back
+	var now_ := _rise * (1.0 - exp(-dt / 0.026))
+	_rise -= now_
+	walker.eye.yaw += now_.x
+	walker.eye.pitch += now_.y
+	_settle = maxf(_settle + 0.7 * now_.y - maxf(walker.pulled, 0.0), 0.0)      # what the finger has brought back already doesn't come back twice
+	walker.pulled = 0.0
+	var back := KvGun.glide(_settle, _settle_v, 0.0, 11.0, dt)      # the wrist comes back down, not quite all the way
+	walker.eye.pitch -= _settle - maxf(back.x, 0.0)
+	_settle = maxf(back.x, 0.0)
+	_settle_v = back.y if _settle > 0.0 else 0.0
 	if fists._now.is_empty() and not _working and walker.look.lie <= 0.0 and not walker.limbs.busy(walker.body):
 		var down := clampf(-walker.eye.pitch, 0.0, 1.25)
 		var look := walker.look
-		g.own = move_toward(g.own, 1.0 if walker.eye.own() else 0.0, 0.12)
-		g.rushed = move_toward(g.rushed, 1.0 if walker.body.horizontal_speed() > 4.2 else 0.0, 0.08)
+		g.own = move_toward(g.own, 1.0 if walker.eye.own() else 0.0, 7.2 * dt)
+		g.rushed = move_toward(g.rushed, 1.0 if walker.body.horizontal_speed() > 4.2 else 0.0, 4.8 * dt)
 		var eye := at + (look.bone_at("head") - look.steps.pos) + Basis(Vector3.UP, walker.facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down)
 		g.pose(at, walker.facing, eye, -(Basis(Vector3.UP, walker.eye.yaw) * Basis(Vector3.RIGHT, walker.eye.pitch)).z)
+	var rear := walker.look.held.global_transform * Vector3(0, -0.0905, float(g.numbers().sight)) if walker.look.held else Vector3.INF
+	glass.look(g.numbers().has("glass") and rear.is_finite(), g.ads, walker.eye.global_position.distance_to(rear) if rear.is_finite() else 1.0, walker.eye.fov, Vector2(0.05, -0.20) * g.kick, dt, _beside(rear))
+	walker.behind_glass = glass.takes()
 	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
 	walker.screen.gun = {"rounds": g.rounds, "holds": g.numbers().holds, "spare": g.spare, "aim": g.aiming, "up": g.up, "ads": g.ads, "spread": wide, "loading": g.loading != ""}
 
@@ -1196,6 +1252,20 @@ func _new_here() -> void:
 		crane.setup(lane.plan, rules, seed_)
 		crane.landed.connect(_box_fell)
 		add_child(crane)
+	if KvTinRoofs.tonight(level) and ground.quarter:
+		tin = KvTinRoofs.new()
+		tin.setup(lane.plan, rules, seed_)
+		tin.tore.connect(_roof_goes)
+		tin.landed.connect(_roof_fell)
+		add_child(tin)
+		if lane.quarter_look:
+			tin.show_them(lane.quarter_look.halls.roofs)
+	if KvWhiteOut.tonight(level) and ground.quarter:
+		white = KvWhiteOut.new()
+		white.setup(lane.plan, rules, seed_)
+		add_child(white)
+		if lane.quarter_look:
+			white.dress()
 	if KvPierBell.tonight(level):
 		var bell := KvPierBell.new()
 		bell.setup(lane.plan, rules, seed_)
@@ -1244,6 +1314,37 @@ func _sea_takes(dt: float) -> void:
 		var q: Vector3 = p[1]
 		if q.x < -18.0 and q.z > KvLanePlan.SOUTH_END and q.y < rock.floor_ - 1.0 and KvQuarterPlan.inside(q.x, q.z).is_empty():
 			rules.hurt(p[0], 45.0 * dt)
+
+
+## Whoever stands where it comes down hears it go. Most computers throw themselves flat, as people do.
+func _roof_goes(at: Vector3) -> void:
+	mind.noise(at, 30.0)
+	for f in tin.flights:
+		if f.from != at:
+			continue
+		for o: KvSurvivor in others.values():
+			if not o.real and rules.people[o.id].state == "up" and Vector2(o.at().x - f.to.x, o.at().z - f.to.z).length() < f.wide + 2.5 and randf() < 0.7:
+				o.flat_s = f.long + 0.6
+
+
+## Tin sheets are light, but their edge isn't kind: it throws people down and hurts, who lies flat only half as much.
+func _roof_fell(at: Vector3, wide: float) -> void:
+	mind.noise(at, 38.0)
+	var me := walker.is_inside_tree() and walker.can_process()
+	if me and walker.body.global_position.distance_to(at) < 9.0 + wide:
+		_shake(0.35, at)
+	for p: Array in everybody():
+		var q: Vector3 = p[1]
+		if Vector2(q.x - at.x, q.z - at.z).length() > wide + 0.35 or absf(q.y - at.y) > 1.7:
+			continue
+		var body_: PlayerBody = walker.body if p[0] == "me" else others[p[0]].body
+		var flat: bool = body_ != null and body_.stance == PlayerBody.Stance.PRONE
+		if p[0] == "me":
+			feel.hit(Vector2(randf_range(-1, 1), -0.5))
+		elif not others[p[0]].real:
+			others[p[0]].flat_s = randf_range(1.2, 2.2)
+		if link == null:                         # else the server says who was hit
+			rules.hurt(p[0], KvTinRoofs.HURTS * (0.5 if flat else 1.0))
 
 
 ## Who is under it is out of the fight. The Stopped come to the noise.
@@ -1693,8 +1794,10 @@ func _process(dt: float) -> void:
 	var goal := KvNightKind.sky(rules.level, rules.phase, SKY)
 	for i in 6:
 		_now[i] = lerpf(_now[i], goal[i], 1.0 - exp(-dt * speed / (0.4 if rules.phase in ["still", "storm"] else 5.0)))
+	var snow := white.now() if white else 0.0
+	var sees: float = white.sees(_now[3]) if white else _now[3]
 	air.rain = _now[0]
-	air.wind = _now[1]
+	air.wind = _now[1] + KvWhiteOut.WIND * snow
 	air.temperature = _now[2]
 	_power_goes()
 	walker.needs.harsh = _now[4] if rules.people.me.state == "up" and _awake > LYING_S else 0.0
@@ -1716,8 +1819,8 @@ func _process(dt: float) -> void:
 		_wet = move_toward(_wet, sound.rain, dt * 0.2)
 		lane.dress.rain(0.75 * _wet)
 		cover.rain(0.75 * _wet)
-	var w := {"rain": falls, "wind": _now[1], "wind_dir": 75.0, "fog": _now[3], "quiet_minute": still(), "snow": clampf(_now[0] * 6.0, 0.0, 1.0) if frost else 0.0,
-		"lit": 0.8 * smoothstep(60.0, 28.0, _now[3]) * (0.25 if mind.dark else 1.0) if KvNightKind.has(rules.level, "fog") else 0.4 * smoothstep(50.0, 25.0, _now[3]) if frost else 0.0}
+	var w := {"rain": falls, "wind": air.wind, "wind_dir": 75.0, "fog": sees, "quiet_minute": still(), "snow": clampf(_now[0] * 6.0 + snow, 0.0, 1.0) if frost else 0.0,
+		"lit": 0.8 * smoothstep(60.0, 28.0, _now[3]) * (0.25 if mind.dark else 1.0) if KvNightKind.has(rules.level, "fog") else 0.4 * smoothstep(50.0, 25.0, sees) + 0.55 * snow if frost else 0.0}
 	_rimes(frost)
 	wet.weather(w)
 	fog.weather(w)
@@ -1729,7 +1832,7 @@ func _process(dt: float) -> void:
 		_sea_takes(dt)
 	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.5 + 0.45 * _now[1])
 	KvBody.rain = 0.9 * falls
-	_wind.volume_db = lerpf(-44.0, -7.0, clampf(_now[1] / 15.0, 0.0, 1.0)) - 60.0 * sound.hush - 9.0 * float(place.walls)
+	_wind.volume_db = lerpf(-44.0, -7.0, clampf(air.wind / 15.0, 0.0, 1.0)) - 60.0 * sound.hush - 9.0 * float(place.walls)
 	_wind.pitch_scale = 0.8 + 0.03 * _now[1]
 	shelters.look_from(walker.eye.global_position)
 	var eye := walker.eye.global_position

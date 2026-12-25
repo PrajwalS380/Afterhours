@@ -226,6 +226,11 @@ func take_look() -> Vector2:
 	return d
 
 
+## Is the finger still on the trigger? An automatic gun asks.
+func fire_held() -> bool:
+	return _fire >= 0 and not arranging
+
+
 ## The same for the finger on the eye.
 func take_round() -> Vector2:
 	var d := _round_sum
@@ -452,7 +457,7 @@ func _draw_gun() -> void:
 	var n := int(gun.holds)
 	for i in n:
 		var q := p + Vector2.from_angle(-PI / 2.0 + TAU * i / n) * (r + _r(0.020))
-		draw_circle(q, _r(0.0085), Color(GLOW, 0.95) if i < int(gun.rounds) else Color(INK, 0.22))
+		draw_circle(q, _r(0.0085 if n < 12 else 0.0055), Color(GLOW, 0.95) if i < int(gun.rounds) else Color(INK, 0.22))
 	var a := spot("aim")
 	draw_circle(a, rad("aim"), Color(0.02, 0.07, 0.08, 0.36))
 	draw_arc(a, rad("aim"), 0, TAU, 48, Color(GLOW if gun.aim else INK, 0.8 if gun.aim else 0.45), 2.0, true)
