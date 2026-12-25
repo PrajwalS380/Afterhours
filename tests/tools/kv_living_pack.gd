@@ -13,6 +13,8 @@ func _ready() -> void:
 	var who: String = args[args.find("--who") + 1]
 	var sum := 0
 	for level: String in ["near", "middle", "far"]:
+		if not FileAccess.file_exists("%s/%s_%s.png" % [from, who, level]):
+			continue
 		var m := ArrayMesh.new()
 		for what: String in ["body", "mag"]:
 			var path := "%s/%s_%s_%s" % [from, who, what, level]

@@ -12,13 +12,14 @@ uniform vec3 storm_c : source_color = vec3(0.10, 0.38, 0.46);
 uniform vec3 storm_low : source_color = vec3(0.005, 0.03, 0.06);
 uniform vec3 light_c : source_color = vec3(0.55, 0.92, 1.0);
 uniform int steps = 7;                                          // how often the eye stops inside the glass
+uniform float tank = 0.0;                                       // 1: it is a nest, four times as large, and down.w is how much rain stands in it
 uniform float grey = 0.0;                                       // 1: clay only, to look at the form
 instance uniform vec4 down : instance_index(1) = vec4(0.0, 0.0, -1.0, 0.8);      // where water runs, in the gun's own frame; w: how full the magazine is
 instance uniform vec4 life : instance_index(2) = vec4(0.0, 0.0, 0.0, 0.0);       // seconds, heart 0…1, open 0…1, fire 0…1
 instance uniform float wet : hint_range(0.0, 1.0), instance_index(3) = 0.0;
 instance uniform float snow : hint_range(0.0, 1.0), instance_index(4) = 0.0;
 
-instance uniform vec4 wakes : instance_index(5) = vec4(0.0, 0.0, 1.0, 0.0);      // how much of it tonight's deeds have lit, a strike inside, how much it lives, -
+instance uniform vec4 wakes : instance_index(5) = vec4(0.0, 0.0, 1.0, 0.0);      // how much of it tonight's deeds have lit, a strike inside, how much it lives, how much of it has rained away
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 
@@ -44,6 +45,10 @@ void vertex() {
 		r.z = min(r.z, 0.25);
 		VERTEX += (r * (0.0010 * sway + 0.0022 * life.y + 0.017 * life.z + 0.009 * life.w) - vec3(0.0, 0.012 * life.z * much, 0.0)) * much;
 	}
+	if (wakes.w > 0.0) {                                        // empty: it goes as it came, as water
+		VERTEX.xy *= 1.0 + 0.25 * wakes.w;
+		VERTEX.z *= 1.0 - 0.93 * wakes.w * wakes.w;
+	}
 	own = VERTEX;
 	own_facing = NORMAL;
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -51,6 +56,7 @@ void vertex() {
 
 // Billows: soft round heaps, three sizes. Taken from the small copies of the picture, the big one looks like cloth.
 float cloud_at(vec3 p) {
+	p = mix(p, p.yxz * vec3(0.45, 0.75, 0.75), tank);           // its clouds lie along its longest side
 	float a = textureLod(grain_tex, p.yz * vec2(2.6, 3.4) + p.x * vec2(2.1, 1.3), 4.5).b;
 	float b = textureLod(grain_tex, p.yz * vec2(6.0, 7.0) + p.x * vec2(5.7, 4.1) + 0.37, 4.0).b;
 	float d = textureLod(grain_tex, p.zy * 13.0 + p.x * vec2(9.0, 7.0) + 0.71, 3.0).b;
@@ -70,6 +76,9 @@ vec3 around(vec3 r, float rough) {
 }
 
 void fragment() {
+	if (wakes.w > 0.0 && texture(grain_tex, own.xy * 9.0 + own.z * 5.0).b < smoothstep(0.25, 1.0, wakes.w) * 1.05) {
+		discard;
+	}
 	vec4 s = texture(shape_tex, UV);
 	vec2 k = s.rg * 2.0 - 1.0;
 	vec3 flat_n = normalize(NORMAL);
@@ -78,7 +87,7 @@ void fragment() {
 	float ridge = smoothstep(0.55, 0.78, s.b);
 	float open_ = s.a;
 	float metres = length(VERTEX);
-	float mine = mix(1.0, 0.1, smoothstep(3.0, 6.0, metres) * (1.0 - life.w));      // its light is for you, not for your enemy (D-1895)
+	float mine = mix(1.0, 0.1, smoothstep(3.0, 6.0, metres) * (1.0 - life.w) * (1.0 - tank));      // its light is for you, not for your enemy (D-1895)
 	float glass = smoothstep(1.4, 1.6, told.x);
 	float enamel = smoothstep(0.4, 0.6, told.x) * (1.0 - glass);
 	mat3 to_world = mat3(INV_VIEW_MATRIX);
@@ -103,15 +112,18 @@ void fragment() {
 		vec3 seen = vec3(0.0);
 		float left = 1.0;
 		vec3 dn = normalize(down.xyz);
-		float mag = step(half_, 0.0135);
-		float level = mix(0.25, mix(1.05, -1.05, down.w), mag);   // the guard is a third full, the magazine as full as it is
+		float mag = step(half_, 0.0135) * (1.0 - tank);
+		float level = mix(0.25, mix(1.05, -1.05, down.w), mag);
+		level = mix(level, mix(1.1, 0.30, down.w), tank);   // the guard is a third full, the magazine as full as it is
 		float flash = (life.w + wakes.y) * 2.0 + pow(max(sin(life.x * 1.31) * sin(life.x * 2.17 + 1.0), 0.0), 22.0) * 0.8 * wakes.z + 0.05;
 		vec3 bolt_at = mag > 0.5 ? vec3(sin(life.x * 5.0) * 0.004, 0.105, -0.12) : vec3(sin(life.x * 5.0) * 0.006, 0.31 + 0.05 * sin(floor(life.x * 0.7) * 2.4), BORE - 0.004);
+		bolt_at = mix(bolt_at, vec3(0.055 * sin(floor(life.x * 0.7) * 2.4) + 0.004 * sin(life.x * 5.0), 0.0, 0.066), tank);
 		for (int i = 0; i < steps; i++) {
 			vec3 q = own + way * (float(i) + dither) * step_;
 			float in_wall = smoothstep(wall, wall * 2.5, (float(i) + dither) * step_) ;
 			vec3 mid = mag > 0.5 ? vec3(0.0, 0.10, -0.10) : vec3(0.0, own.y > 0.0 ? 0.30 : -0.21, own.y > 0.0 ? 0.030 : -0.002);
-			float h = dot(q - mid, dn) / (mag > 0.5 ? 0.085 : 0.034) + sin(q.y * 190.0 + life.x * 3.0) * 0.04;
+			mid = mix(mid, vec3(0.0, 0.0, 0.050), tank);
+			float h = dot(q - mid, dn) / mix(mag > 0.5 ? 0.085 : 0.034, 0.050, tank) + sin(q.y * 190.0 + life.x * 3.0) * 0.04;
 			float water = smoothstep(level - 0.05, level + 0.05, h);
 			float line = 1.0 - smoothstep(0.0, 0.09, abs(h - level));
 			vec3 drift = q + vec3(0.0, life.x * 0.0012, life.x * 0.0004);
@@ -119,11 +131,12 @@ void fragment() {
 			float bright = clamp((cl - cloud_at(drift - dn * 0.006 - way * 0.003)) * 3.2 + 0.30, 0.0, 1.0);      // the side of each cloud that looks up
 			cl = smoothstep(0.42, 0.62, cl + (0.10 - 0.16 * h) * (1.0 - water));
 			vec3 across = q - dn * dot(q, dn);
-			float rain = smoothstep(0.70, 0.84, texture(grain_tex, vec2(across.y * 31.0 + across.x * 13.0 + across.z * 5.0, dot(q, dn) * 1.1 - life.x * 0.40)).b);
+			across = mix(across, across.yxz * vec3(1.0, 1.9, 1.0), tank);
+			float rain = smoothstep(0.70, 0.84, texture(grain_tex, vec2(across.y * 31.0 + across.x * 13.0 + across.z * 5.0, dot(q, dn) * mix(1.1, 2.4, tank) - life.x * 0.40)).b) * mix(1.0, smoothstep(0.05, 0.6, down.w), tank);
 			vec3 here = mix(storm_low, storm_c, bright * bright * bright * 0.9 + 0.02) * cl;
 			here = mix(here, mix(storm_low * 1.5, storm_c, 0.04 + 0.45 * exp(-max(h - level, 0.0) * 4.5)), water);
 			vec3 to_bolt = q - bolt_at;
-			here += light_c * flash * 0.00022 / (dot(to_bolt, to_bolt) + 0.00010) * (0.2 + cl);
+			here += light_c * flash * mix(0.00022, 0.00075, tank) / (dot(to_bolt, to_bolt) + 0.00010) * (0.2 + cl);
 			here += light_c * rain * (1.0 - water) * (1.0 - cl * 0.7) * smoothstep(-0.9, 0.2, h) * (0.35 + 0.65 * life.y);
 			here += light_c * line * (0.45 + 0.4 * life.y);
 			float dens = clamp((mix(cl * 0.55, 0.34, water) + rain * 0.3 * (1.0 - water) + line * 0.5) * in_wall, 0.0, 1.0);
@@ -163,11 +176,11 @@ void fragment() {
 		metal = 0.97;
 		glow = around(rw, max(rough, 0.22)) * mix(c, vec3(1.0), fres * 0.6) * (0.15 + 0.85 * open_) * 0.95;
 		// light runs in the grooves, from the shoulder to the mouth, with your heart
-		float run = pow(0.5 + 0.5 * sin(own.y * 11.0 - life.x * 4.2), 5.0);
+		float run = pow(0.5 + 0.5 * sin(mix(own.y * 11.0, own.z * 40.0 + abs(own.x) * 14.0, tank) - life.x * 4.2), 5.0);
 		glow += light_c * smoothstep(0.45, 0.25, s.b) * (0.02 + 0.45 * run * (0.4 + 0.6 * life.y) + life.w * 1.5) * open_;
 	}
 	// five parts of it, from the shoulder to the mouth: each takedown of a night lights the next one, until the morning
-	float at_ = (own.y + 0.35) / 0.86 * 5.0;
+	float at_ = (own.y + 0.35) / 0.86 * 5.0 * (1.0 - tank);
 	float lit = smoothstep(0.0, 0.06, wakes.x * 5.0 - floor(clamp(at_, 0.0, 4.99)) - 0.5) * (0.75 + 0.25 * life.y);
 	if (glass > 0.5) {
 		glow += glow * lit * 0.9;                              // the storm in it wakes, its colours stay

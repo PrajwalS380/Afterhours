@@ -129,10 +129,11 @@ def main():
     a.add_argument("who")
     a.add_argument("--cell", type=float, default=0.6)
     a.add_argument("--out", required=True)
-    a.add_argument("--levels", default="near,middle,far")
+    a.add_argument("--levels", default="")
     a.add_argument("--again", action="store_true")
     a = a.parse_args()
     who = importlib.import_module(a.who)
+    levels = getattr(who, "LEVELS", LEVELS)
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
     kept = os.path.join(a.out, "clay_%s_%g.pickle" % (a.who, a.cell))      # --again: only the pictures change, not the form
@@ -158,8 +159,8 @@ def main():
     rng = np.random.default_rng(5)
     blunt = {n: coarse(c) for n, _, c in parts}
     told = {}
-    for level in a.levels.split(","):
-        most, size = LEVELS[level]
+    for level in a.levels.split(",") if a.levels else levels:
+        most, size = levels[level]
         low = {}
         for n in fine:
             want, ask = most * share[n] / total, 2 * most * share[n] / total * len(fine[n][1]) / max(len(seen[n]), 1)

@@ -170,3 +170,8 @@ static func sign(kind: String) -> Texture2D:
 ## How the light goes over from lantern to lantern, drawn on the screen. k 0 … 1.
 static func flame(kind: String, canvas: CanvasItem, from: Vector2, to: Vector2, k: float, a := 1.0, design := 0) -> void:
 	KvLivingFlame.draw(kind, canvas, from, to, k, a, design)
+
+
+## What the fallen leave when it was this gun: opens(k), empty().
+static func nest(kind: String, design := 0) -> KvNest:
+	return KvNest.make(kind, design)

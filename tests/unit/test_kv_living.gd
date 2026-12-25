@@ -143,3 +143,37 @@ func test_what_leaves_the_gun() -> void:
 		for what: String in KvLivingVoice.SAYS[kind]:
 			var w := KvLivingVoice.sound(kind, what)
 			assert_between(w.data.size() / 2.0 / w.mix_rate, 0.2, 0.7, what)
+
+
+## A nest: as large as the tin trunk, nothing solid in it, opens to the hands, goes by itself.
+func test_nests() -> void:
+	for kind: String in KvNest.KINDS:
+		var n := KvGunLook.nest(kind)
+		add_child(n)
+		var box := AABB()
+		var many := {"middle": 0, "far": 0}
+		for m in n._all:
+			var b := (n.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
+			box = b if box.size == Vector3.ZERO else box.merge(b)
+			many["middle" if m.visibility_range_begin == 0.0 else "far"] += _triangles(m.mesh)
+		assert_between(box.size.x, 0.75, 1.25, kind + " wide")
+		assert_between(box.size.z, 0.35, 0.70, kind + " deep")
+		assert_between(box.size.y, 0.30, 0.70, kind + " high")
+		assert_between(box.position.y, -0.03, 0.01, kind + " stands on the ground")
+		assert_true(many.middle <= 9000 and many.far <= 1000, "%s: %s triangles" % [kind, many])
+		assert_eq(n.find_children("*", "CollisionObject3D", true, false).size(), 0)
+		var edge := func() -> Vector3: return n.global_transform.affine_inverse() * n._lid.global_transform * Vector3(0, -0.055, 0)      # the lid's front edge
+		assert_true(edge.call().z > 0.15, "shut: its edge lies in front")
+		n.opens(1.0)
+		assert_true(edge.call().z < 0.10 and edge.call().y > 0.35, "open: it went up and back, %s" % edge.call())
+		var sum := 0
+		for level: String in ["middle", "far"]:
+			for end: String in [".res", "_shape.webp"]:
+				var bytes := FileAccess.get_file_as_bytes(KvLiving.DIR + KvNest.KINDS[kind] + "_" + level + end).size()
+				assert_true(bytes <= 204800, "%s%s: %d bytes" % [level, end, bytes])
+				sum += bytes
+		assert_true(sum < 400 * 1024)
+		n.empty()
+		for i in 60:
+			await get_tree().physics_frame
+		assert_true(not is_instance_valid(n), "it has rained away")
