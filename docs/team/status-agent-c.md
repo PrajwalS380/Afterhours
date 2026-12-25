@@ -2,17 +2,101 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** not started.
+**Now:** C-01 to C-03 in review, C-04 in progress.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
-| C-01 | todo | | | |
+| C-01 | in review | #296 | no change (docs and pictures only) | baseline below; pictures `renders/C-01-vehicles.webp`, `C-01-guns.webp`, `C-01-places.webp` |
+| C-02 | in review | on top of #296 | driver's view 22 → 23, looking down 19 → 20, from outside 28 → 29 | `renders/C-02.webp` (left before, right after) |
+| C-03 | in review | on top of C-02 | rider's view 23 → 24, looking down 25 → 26, from outside 25 → 26 | Tez only (see Asks). `renders/C-03.webp` (left before, right after; the outside picture on the right has the bar turned) |
+
+## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
+| Check | Result |
+|---|---|
+| 1 compile | 741 scripts, 0 failed |
+| 2 imports, LODs, words, i18n | 0 problems (116 textures, 16 models, 152 long sentences, 2359 strings) |
+| 3 unit tests | 1258 passed, 0 failed, no script errors |
+| 4 draw calls | PASS on Low, Medium and High |
+
+**How checks 3 and 4 are run here:** the same tests, split over processes side by side, each with its own settings folder.
+Unit tests: all 256 files, each run once, in 4 blocks that keep the normal file order (100 s instead of ~6 min). Draw calls: one process per tier, never more than two at once (memory).
+
+Worst view per place (limits 150 / 350 / 450):
+
+| Place | Low | Medium | High |
+|---|---|---|---|
+| warehouses | 13 | 108 | 108 |
+| metro | 25 | 180 | 180 |
+| rooftops | 26 | 194 | 183 |
+| apartments | 14 | 164 | 173 |
+| market | 12 | 150 | 248 |
+| nightclub | 64 | 283 | 298 |
+| containers | 41 | 138 | 161 |
+| fish_market | 52 | 298 | 354 |
+| docks | 67 | 321 | 381 |
+| road_ns_east | 39 | 189 | 189 |
+| road_ns_west | 46 | 231 | 231 |
+| road_ew_north | 49 | 176 | 176 |
+| road_crossing | 45 | 187 | 221 |
+| date:rooftop | 59 | 98 | 98 |
+| date:night_market | 38 | 84 | 84 |
+| date:bonfire | 118 | 162 | 162 |
+| date:ferris_wheel | 27 | 41 | 31 |
+| hub | 146 | 337 | 375 |
+| glass_towers | 125 | 217 | 217 |
+| last_train | 32 | 39 | 39 |
+| prison | 149 | 149 | 149 |
+| heist:0 | 84 | 186 | 186 |
+| heist:9 | 66 | 181 | 181 |
+| heist:12 | 79 | 160 | 160 |
+| fight_club | 78 | 78 | 78 |
+| fort | 94 | 178 | 178 |
+| pier_zero | 103 | 186 | 186 |
+
+Closest to its limit: prison on Low (149 of 150), the Night Market on Low (146) and Medium (337), the docks on Medium (321).
+
+## Top 20 that look worst today
+Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`.
+
+| # | What is wrong | File | Picture | Ticket |
+|---|---|---|---|---|
+| 1 | **Dabba van:** from the driver's seat the dashboard fills the view; the wheel, the dials and your hands are out of sight | `car_look.gd`, `car_dash.gd` | V row 3, right | **not in a ticket: proposed below** |
+| 2 | **Tez bike:** looking ahead there is no bike at all; looking down the grips are cut off | `bike_look.gd`, seat eye (Lead) | V row 1, right | C-03 |
+| 3 | **Mamba:** when you aim, the back of the red-dot sight is a solid block, so you aim at plastic | `gun_look.gd` | G row 2, 3rd | C-04 |
+| 4 | **Auto:** the meter is a blank grey rectangle, the dash an empty strip | `auto_look.gd` | V row 1, left | C-02 |
+| 5 | **Breaker:** the aimed view is one flat grey block and one flat green one | `gun_look.gd` | G row 2, 1st | C-04 |
+| 6 | **Night Market:** the stalls and the ground between them are nearly black | `hub_district.gd`, `market_lights.gd` | P row 2, last | C-06 |
+| 7 | **Glass Towers lobby:** a huge empty hall, small counters, a pattern of hard white squares above | `glass_towers_map.gd` | P row 3 | C-15 |
+| 8 | **Prison yard:** a plain grey block with rows of the same window | `prison_venue.gd` | P row 3, last | C-14 |
+| 9 | **Metro building:** 100 m of blank blue wall with one door | `harbour_map.gd`, `metro_front.gd` | P row 1 | C-08 |
+| 10 | **Bijli boat:** the helm is an empty panel with no dials; the hands do not touch the wheel | `boat_look.gd` | V row 4, left | C-16 |
+| 11 | **Skyline from the market:** lit windows hang in the air because the houses behind them can't be told from the ground | `game/world/` (far city) | P row 1, last | C-10 |
+| 12 | **Shop walls:** the same torn poster sheet again and again, looks like cut paper | `shop_rows.gd`, `wall_wear.gd` | P row 1, 3rd | C-07 |
+| 13 | **Doonga:** rowing, your own hair hangs in the picture and nobody holds the oars | `boat_look.gd`; hair is the Lead's | V row 4, right | C-16, Asks |
+| 14 | **Fort courtyard:** a very large empty stone floor, a flat dark lawn outside | `fort_map.gd` | P row 5 | C-17 |
+| 15 | **Kestrel:** the rear sight is thick and covers what you aim at; smooth toy-like stock | `gun_look.gd` | G row 2, 2nd | C-04 |
+| 16 | **Businesses:** all seven share one shell with the same stains in the same places; bare floors | `business_venue.gd` | P last rows | C-09, C-17 |
+| 17 | **Cell block:** a rain streak indoors, a long bare wall | `prison_venue.gd` | P row 4, 1st | C-09, C-14 |
+| 18 | **Cars from outside:** paint has no depth, body looks like one plastic piece | `car_look.gd` | V rows 2 and 3 | C-16 |
+| 19 | **Containers:** flat colours, no dents, rust or dirt, on three maps | `harbour_map.gd`, `territory_map.gd` | P row 2 | C-08, C-13 |
+| 20 | **Longshot, Vesper, Volt:** large smooth faces with no marks or wear | `gun_look.gd` | G rows 1 and 2 | C-04 |
 
 ## Decisions (D-3001 and up; the Lead copies them to `docs/decisions.md`)
 | ID | What | Why | Status |
 |---|---|---|---|
+| D-3001 | **The auto-rickshaw has a real cockpit** (`auto_dash_look.gd`). A padded dash with a meter pod: round speedometer, fuel gauge, odometer and four warning lamps, all live; a fare meter with its flag showing a fixed 28.50; switches, key with ring, choke; ribbed grips, levers and cables; a windscreen you can see, dusty outside the arc its wiper cleans; round-backed mirrors; a ribbed mat, brake pedal and tool box. A driver's own things: marigolds, a clip-on fan, a checked cloth, a drawn landscape card. | The auto is the vehicle of the city and its meter was a blank rectangle | Recommended |
+| D-3002 | **One small roof lamp in an auto that a person drives** (range 1.5 m, no shadow, Medium and High only, never in passing traffic) | The footwell was black at night | Recommended |
+| D-3003 | **The Tez has a real handlebar** (`bike_dash_look.gd`): a live phone-sized meter (speed, gear, revs, fuel, odometer, arrows) angled at the rider, switch pods with small symbols, blade levers with pivots, a brake reservoir, key, curved cables and round-backed mirrors. The meter is about a third bigger than a real one so its figures can be read on a phone. | Looking ahead you saw no bike at all, and the old meter was a thin blue strip | Recommended |
+| D-3004 | **The Tez rider sits up** instead of leaning far forward, as on a commuter bike. Only the pose changed (`seating()` in `bike_look.gd`), not the camera, the speed or the hit shapes. | From the old pose the eyes were past the handlebar, so no camera angle could show it | Recommended |
 
 ## Asks for the Lead
-Things in files Agent C may not edit, product questions, failing checks on an untouched branch.
+- **The brief calls the Garuda a motorbike; in the game it is an SUV** (`garuda.tres`, `car_look.gd`, D-1369). So C-03 will do the Tez only, and its two-round-dial idea is left out unless you want a second bike.
+- **A test that depends on its neighbours:** `test_weather_rules.gd :: test_a_car_stops_sooner_on_a_dry_road` failed once ("dry road 1 ticks < snow 1 ticks") when it ran straight after `test_weapons.gd` instead of in the normal order. Alone and in the normal order it passes. My guess, not proven: something left at the map's origin by the test before stops the car at once. Not caused by any change here.
+- **Low tier, driving:** the driver's hands stay open and hover over the grips (seen in the auto); on Medium they close.
+- **Doonga, first person:** the driver's own hair is drawn in front of the camera.
 
 ## Noticed, not fixed
+- `sector_renders`: the standard Fish Market view now stands inside a parked vehicle.
+
+## Proposed ticket
+- **C-18 · The Dabba van's driving position (S).** Worse than most tickets above: you can't see the wheel, the dials or your hands. Lower the dash or bring it forward for this model so all three are in view, as in the other cars. I will do it together with C-16 unless the Lead wants it earlier.
