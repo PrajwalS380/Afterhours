@@ -117,7 +117,7 @@ func test_it_fits_every_phone() -> void:
 			for i in p._rows.size():
 				var r: Dictionary = p._rows[i]
 				if r.has("label") and r.k != "head":
-					var px := KvSettings.TYPE.get_string_size(r.label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(0.0285 * 720)).x
+					var px := p.TYPE.get_string_size(r.label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(0.0285 * 720)).x
 					assert_true(px < p.row_at(i).size.x * 0.46, "%s is too long" % r.label)
 		p.queue_free()
 
@@ -228,3 +228,13 @@ func test_no_shot_from_a_lost_finger() -> void:
 	s.finger_up(0, s.spot("big"))
 	assert_eq(seen, [true, false])
 	s.queue_free()
+
+
+## The autoloads reach the face of the game, and on a clean copy they are read before any font or picture is ready (build 446).
+func test_the_face_waits_for_fonts_and_pictures() -> void:
+	for f: String in DirAccess.get_files_at("res://game/kv/face"):
+		if f.ends_with(".gd"):
+			var t := FileAccess.get_file_as_string("res://game/kv/face/" + f)
+			for e: String in [".ttf\")", ".png\")", ".webp\")", ".wav\")", ".ogg\")"]:
+				for line: String in t.split("\n"):
+					assert_false("preload(" in line and e in line, "%s: %s" % [f, line])

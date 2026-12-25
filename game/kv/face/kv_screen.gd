@@ -396,7 +396,7 @@ func eye_at() -> Vector2:
 
 # ---------------------------------------------------------------- putting the buttons where you like them (D-1837)
 
-const TYPE := preload("res://game/ui/type/Khand-Medium.ttf")
+var TYPE: Font = load("res://game/ui/type/Khand-Medium.ttf")      ## not preload, see KvSettings
 const TOPS := ["go_on", "undo", "as_new", "set", "left_hand", "leave"]      ## the signs above, from the left
 
 
