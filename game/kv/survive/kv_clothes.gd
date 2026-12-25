@@ -27,6 +27,7 @@ const HANGS := [
 ]
 const FOR_EACH := 0.55                    ## coats for each person: about half have to share, beg, rob or be quick
 const PUT_ON_S := 1.6
+const SEEN_M := [40.0, 55.0, 70.0]        ## how far off a hanging coat is still drawn: Low, Middle, High
 const HOOK := 1.08                         ## m from where a piece counts to the hook it hangs on
 
 signal taken(by: String, kind: String)
@@ -92,7 +93,7 @@ func put(kind: String, at: Vector3, turn := 0.0, lying := false) -> Dictionary:
 	mark.position = Vector3(0.06, 0.112, 0.05) if lying else Vector3(0, -0.12, 0.08)
 	mark.scale = Vector3.ONE * (0.4 if lying else 1.0)
 	n.add_child(mark)
-	KvShelters.only_near(n, 48.0)
+	KvShelters.only_near(n, KvShelters.by_tier(SEEN_M))
 	var d := {"id": "coat/%d" % hang.size(), "kind": kind, "at": at, "node": n, "free": true, "for": ""}
 	d.turn = turn
 	d.lying = lying
