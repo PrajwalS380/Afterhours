@@ -104,7 +104,7 @@ func _ready() -> void:
 		_bank = {"rush": make_rush(), "grind": make_grind(), "glass": make_glass(), "crack": make_crack(), "rumble": make_rumble()}
 	for n: String in _bank:
 		var v := AudioStreamPlayer3D.new()
-		v.bus = KvSound.WORLD
+		v.bus = KvSound.REST
 		v.stream = _bank[n]
 		v.unit_size = 30.0
 		v.max_distance = 600.0

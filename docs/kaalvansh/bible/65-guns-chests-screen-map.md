@@ -44,13 +44,58 @@ Five exist: Old Six, Two Doors, Ridge Rifle, Long Eye, Bagula. **Step one** adds
 
 **Step two** (levels 7 to 25): twelve more of Kalapur. **Step three:** each new land brings its own, until there are 56.
 
+### All 56, by the names players know
+| Class | Now | After S-23 | At the end |
+|---|---|---|---|
+| Pistol | 1 | 2 | 8 |
+| SMG | 1 | 2 | 7 |
+| AR | 0 | 2 | 13 |
+| DMR | 0 | 1 | 6 |
+| SR (sniper) | 2 | 2 | 7 |
+| Shotgun | 1 | 2 | 6 |
+| LMG | 0 | 1 | 3 |
+| Bow | 0 | 1 | 2 |
+| Special | 0 | 1 | 7 |
+
+The class stands in the settings, the Workshop and the bag as AR, SMG, DMR, SR. The five existing guns count in it with those of
+chapter 11 that they became (Old Six, Two Doors, Ridge Rifle, Long Eye), so 56 names become 59 rows; three of chapter 11 are dropped in S-28.
+
+### How each one fires (owner, 25 December)
+| Class | Finger held down | Rounds | With the extended magazine | Shots each minute |
+|---|---|---|---|---|
+| Pistol | One shot for each touch | 6 (Old Six), 15 (Vesper 9) | –, 20 | 175, 360 |
+| SMG | **Keeps firing** | 30 (Bagula), 32 (Khatmal) | 40 | 630, 900 |
+| AR | **Keeps firing**, or single shots | 30 (Kestrel, Shikra) | 40 | 640, 520 |
+| DMR | One shot for each touch, as fast as the finger | 10 (Longshot) | 15 | 180 |
+| Sniper (SR) | **One shot, then the bolt** has to be worked | 5 | 7 | 46 |
+| Shotgun | One shot. Breaker: then the pump | 2 (Two Doors), 6 (Breaker) | –, 8 | 140, 65 |
+| LMG | **Keeps firing**, hard to hold when standing | 60 (Winch) | 90 | 460 |
+| Bow | Hold to draw, let go to fire | 1 | – | 40 |
+| Flare | One | 1 | – | 25 |
+
+- **Fire mode:** a small sign beside the ammunition for guns with two modes: AR single or auto, some later ones three shots. Movable as all the others. It clicks, and the lever on the gun turns.
+- **Extended magazine** is a thing one finds. Two more: a **quick** one (loads 30% faster, not longer) and later one that is both. It is seen on the gun: longer. There is one for each class: SMG and pistol, AR and DMR, SR.
+- **Rounds in the bag:** four kinds (light, middle, heavy, shells). Someone with an AR usually has 60 to 90 with them. The 15 to 40 of chapter 11 stay for pistols and snipers only.
+- **Half full:** a loaded round stays in the barrel, so 30 become 31 when loading before it's empty.
+- Loading can be broken off by a shot, a jump over something or a change of the gun. A magazine that's out stays out, and so it goes on there.
+- **Measured** by a script for each gun at 30 and 120 pictures a second: shots with the finger down, with 12 touches a second, time to load. The same numbers on every phone. The five that exist passed on 25 December; the Bagula still has 24 and gets its 30 in S-23.
+
+### The normal look (owner, 25 December: "everything should be peak detailed")
+Every gun has a normal look for everybody, free, and it must already be beautiful: this is what most people see most of the time.
+- Metal, wood and grip as different materials: worn edges where a hand or a holster rubs, oil in the corners, scratches along the bolt, a stamped number of our own.
+- Screws, springs, pins and the inside of the barrel are there. The magazine shows its cartridges, and as many as are in it.
+- What moves in truth, moves: slide, bolt, trigger, hammer, shells that fly out and stay lying.
+- Wet in rain, white with snow, dark with soot after many shots.
+- Near the eye: up to 12,000 triangles and a picture of 2,048 points. In a hand 6,000, from 15 m on 1,200. Checked at 30 cm, not from afar.
+- Two pictures decide: our gun beside a photo of real worn metal and wood in the same light, and over the sights in the rain at night.
+
 ### What makes a gun finished
 1. Its own shape, made by us. Nobody must be able to say which real gun it is.
 2. Its own hand: how it's held, loaded, carried on the back, and how it jumps. Loading can be broken off and goes on where it stopped.
 3. Its own sound near, far and indoors, without any clean tone (D-1869).
 4. A learnable climb, as with the Bagula. No gun is better than another of its kind in everything: `checks_guns.py` must say "dominated 0".
 5. Pictures of it at the hip, over the sights, loading, lying, and on another person's back.
-6. Measured on a weak phone: at most 6,000 triangles near, 1,200 in the hands of others.
+6. Measured on a weak phone: at most 12,000 triangles at the own eye, 6,000 in the hand, 1,200 far away.
 
 ### More parts and things
 Glasses of 2, 3, 4 and 6 times; a longer magazine; a quieter end; a calmer grip; a softer butt. To throw: smoke tin, flash powder, fire tin, bang tin. They come with step two. Everything is seen on the gun.
@@ -149,7 +194,7 @@ BGMI players must find everything at once, and it mustn't look like BGMI. Our si
 | **Speaker** | Off, team, everybody near. And each single person can be made silent | Beside it |
 | Call, mark | A quick call, or a mark where you look | Left |
 | Small map | A tap opens the large one | Left above |
-| **Settings** | A small ship's wheel | Right above |
+| **Settings** | A gear | Right above |
 | Body and warmth, team, storm clock, who is left, direction | To look at only | Edges |
 
 A red ring turns on your microphone while it's open, always, so nobody is heard without knowing. A small wave at the name shows who speaks.
@@ -158,14 +203,39 @@ A red ring turns on your microphone while it's open, always, so nobody is heard 
 Wheel, then "My screen". The world goes on behind it, a little darker, and your person can still be hit: said once. In a team the others see that you're busy.
 
 - **Every sign and every part, also the map, the team and the clock:** drag with one finger. Two fingers make it larger or smaller, 50% to 200%. A slider for how much it shines through. Hidden, or back again.
-- It never lies under a camera hole or out of reach, and two signs can't cover each other: they push each other away softly.
+- It never lies under a camera hole or out of reach, and two signs can't cover each other: the one you moved goes back to where it was.
 - **Four layouts:** two thumbs, three, four fingers, left hand. All can be your own. Back to the start with one tap, undo for the last ten steps.
 - **Try it at once:** a target and a wall appear, and what you miss turns that sign larger, if you say yes.
 - As a code for friends, and saved with your account.
 - **Quiet screen:** the old empty one, for those who like the film. Everything only when it's needed.
 
-### Settings within the night
-Six leaves of a ship's book, with pictures more than words: **My screen · Hands** (speed of looking, for each glass, tilting) **· View** (from behind or own eyes, how far the camera stands: near, normal, far) **· Sound and voices · Picture · Help** (colours, large signs, sounds as pictures). Every change is seen at once behind the leaf.
+### The settings, at home and within a night (D-1880)
+
+One small panel (never wider than 1.1 × or higher than 0.76 × the screen's height), compact rows, a thumb scrolls. The words are
+the ones players know from shooters: ADS, TPP, FPP, sensitivity, gyroscope, crosshair. Every change is seen or heard at once,
+each section has its own Reset, and a tap on a number puts that one value back.
+
+| Section | What it holds |
+|---|---|
+| Controls | Joystick fixed, dynamic or following, its size, dead zone, sprint distance; crouch and prone as toggle or hold; left hand; touch area; vibration |
+| Combat | Left fire button always, only in ADS, or off; dragging the fire button; fire opens ADS; bolt guns and shotguns on tap or release; ADS tap, hold, mixed; aim assist; auto reload |
+| HUD Layout | Customize HUD (also from home), four layouts, opacity, minimal HUD, labels, ammo, FPS |
+| Camera | TPP or FPP; distance, height, field of view for both, shoulder and offset, smoothing, shake, breathing, sprint camera, free look return |
+| Sensitivity | Preset, overall; camera and firing apart, each for no scope TPP, no scope FPP, iron sights, scope; free look; vertical; swipe acceleration; invert |
+| Gyroscope | Off, ADS only, always; four values, while firing, vertical, both directions inverted |
+| Crosshair | Live picture on dark and light; five shapes, eight colours, length, thickness, gap, opacity, outline, dot, spread; hit marker |
+| Pickup | Weapons (off, empty hands, better only), warmer clothes, bandages |
+| Graphics | Quality, frame rate, resolution, shadows, anti-aliasing, textures; five colour styles, brightness, contrast, saturation; battery saver |
+| Audio | Master, gunshots, footsteps, rain and wind, ambience; headphones or speaker |
+| Accessibility | Language, less motion and flashes |
+
+Later sections come with their parts: Voice (S-27), Map (S-22), more scopes in both sensitivity lists (S-28). Nothing is shown that
+doesn't work yet.
+
+### The signs (D-1881)
+
+People on the signs are pictures of our own models (`tests/tools/kv_icons.gd`), the rest are solid shapes. No thin lines. The fire
+button has one sign, a bullet, for every gun (owner, 25 Dec). It is there only while you hold a gun; guns are found in the night.
 
 ## The living map
 ### It's the island itself

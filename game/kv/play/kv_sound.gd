@@ -4,6 +4,10 @@ extends Node
 ## All sounds of the world go through the bus KvWorld, so 3:17 can silence them together.
 
 const WORLD := "KvWorld"
+const GUNS := "KvGuns"                    ## parts of the world, each with its own loudness (KvPrefs)
+const RAIN := "KvRain"
+const REST := "KvRest"
+const PARTS := [GUNS, RAIN, REST]
 
 var walls := 0.0                          ## 0…1 around you
 var roof := 0.0                           ## 0…1 above you
@@ -18,10 +22,12 @@ var _low: AudioEffectLowPassFilter
 static func bus(name_: String) -> int:
 	var i := AudioServer.get_bus_index(name_)
 	if i < 0:
+		if name_ in PARTS:
+			bus(WORLD)                       # first: a bus can only speak into one before it
 		AudioServer.add_bus()
 		i = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(i, name_)
-		AudioServer.set_bus_send(i, "Master")
+		AudioServer.set_bus_send(i, WORLD if name_ in PARTS else "Master")
 	return i
 
 
@@ -35,16 +41,18 @@ func _ready() -> void:
 	_low = AudioServer.get_bus_effect(world, 0)
 	_low.cutoff_hz = 9000.0
 	_rain.stream = SoundBank.rain_loop
-	_rain.bus = WORLD
+	bus(RAIN)
+	_rain.bus = RAIN
 	_rain.volume_db = -60.0
 	add_child(_rain)
 	_rain.play()
 	_tick.stream = tick_sound()
 	add_child(_tick)
 	_land.stream = land_sound()
-	_land.bus = WORLD
+	_land.bus = RAIN
 	add_child(_land)
 	hush = 0.0
+	KvPrefs.sound()
 
 
 func _exit_tree() -> void:

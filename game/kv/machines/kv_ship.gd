@@ -65,7 +65,7 @@ func _ready() -> void:
 	if _bank.is_empty():
 		_bank = {"horn": make_horn(), "grind": make_grind()}
 	for v: AudioStreamPlayer3D in [_horn, _grind, _crash]:
-		v.bus = KvSound.WORLD
+		v.bus = KvSound.REST
 		v.unit_size = 24.0
 		v.max_distance = 260.0
 		add_child(v)
