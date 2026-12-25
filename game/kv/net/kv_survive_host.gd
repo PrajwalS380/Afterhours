@@ -382,7 +382,7 @@ func _physics_process(dt: float) -> void:
 		_elbows()
 		_pale_elbows()
 	_haunt(dt * speed)
-	if rules.phase == "storm" and tick % PALE_EVERY == 0:
+	if rules.haunted() and tick % PALE_EVERY == 0:
 		var pale := KvSurviveWire.pale(tick, mind)
 		for g: KvGuest in guests():
 			if g.peer != 0 and g.ready_:

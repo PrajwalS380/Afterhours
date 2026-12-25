@@ -242,7 +242,7 @@ func _process(dt: float) -> void:
 	if _try_in > 0.0 and NetService.status != NetService.Status.CONNECTING:
 		_try_in -= dt
 		if _try_in <= 0.0:
-			_try_in = TRIES_S
 			NetService.connect_again()
+			_try_in = NetService.again_in(TRIES_S)
 	for o: KvOther in here():
 		o.update(_show + Engine.get_physics_interpolation_fraction(), dt)

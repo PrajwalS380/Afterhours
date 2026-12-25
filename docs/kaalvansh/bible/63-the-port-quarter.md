@@ -42,7 +42,7 @@ The first lane is right for 12 to 30 people. Fifty in it stand on each other's f
 | 18 | Dark | One switch gives the whole quarter light for a minute, once | Boat hall |
 | 19 | Fog, flood | The ship moves. It isn't where it was at the start | Ship's hold |
 | 20 | Frost, gale | White-out: 6 m of sight, ropes to hold on to | Ferry cellar |
-| 21 | Dark, fog | The Stopped begin to walk in the second wave | Boat hall |
+| 21 | Dark, fog | The Stopped begin to walk in the second wave, and also while time stands (built) | Boat hall |
 | 22 | Gale, flood | The quay breaks away piece by piece | Ship's hold |
 | 23 | Frost, dark | Only four fires burn on the whole ground | Ferry cellar |
 | 24 | Flood, gale | **The ground shakes.** Runners fall, lamps flicker, and a light far out comes nearer (built). Cracks and first stones follow | Boat hall |
