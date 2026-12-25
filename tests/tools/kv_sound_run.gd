@@ -1,6 +1,6 @@
 extends Node
 ## What you hear when you run through the rain (D-1869): records the game's own sound, all of it or one part alone.
-##   xvfb-run -a godot --path . --resolution 160x90 --fixed-fps 30 --write-movie DIR/x.png res://tests/tools/kv_sound_run.tscn -- [--level 4] [--only steps,patter,rain,wind,…] [--seconds 14] [--stand]
+##   xvfb-run -a godot --path . --resolution 160x90 --fixed-fps 30 --write-movie DIR/x.png res://tests/tools/kv_sound_run.tscn -- [--level 4] [--only steps,patter,rain,wind,…] [--seconds 14] [--stand] [--storm]
 ##   godot --headless --path . res://tests/tools/kv_sound_run.tscn -- --bank DIR      every made step and rain sound as a file
 ## Then tools/kv/listen.py DIR/*.wav says where something rings.
 
@@ -31,6 +31,10 @@ func _ready() -> void:
 	_n.walker.unseen = false
 	_n.walker.rest = false
 	_n._others_go(false)
+	if "--storm" in OS.get_cmdline_user_args():      # the night says how much it rains, then we, then the sounds hear it
+		process_priority = 100
+		_n.sound.process_priority = 200
+		_n.patter.process_priority = 200
 	_n.walker.place(Vector3(20.0, _n.lane.plan.level(20.0, 0.0) + 0.05, 0.0), -PI / 2.0)
 	if a.has("only"):
 		var keep := str(a.only).split(",")
@@ -63,6 +67,8 @@ func _process(dt: float) -> void:
 		if (p is AudioStreamPlayer or p is AudioStreamPlayer3D) and p.playing and p.volume_db > -45.0 and p.bus != "KvOff":
 			var name_ := "%s of %s" % [_part(p), p.get_parent().get_script().get_global_name() if p.get_parent().get_script() else p.get_parent().name]
 			_told[name_] = maxf(_told.get(name_, -99.0), p.volume_db)
+	if "--storm" in OS.get_cmdline_user_args():
+		_n.sound.rain = 1.0
 	var w := _n.walker
 	w.screen.move = Vector2.ZERO if "--stand" in OS.get_cmdline_user_args() else Vector2(0, 1)
 	w.body.pace.breath = 1.0

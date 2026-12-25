@@ -105,9 +105,9 @@ func _process(dt: float) -> void:
 	var k := 1.0 - exp(-5.0 * dt)
 	for v: Dictionary in _voices:
 		var p: AudioStreamPlayer3D = v.player
-		p.volume_db = lerpf(p.volume_db, v.db + linear_to_db(maxf(sound.rain, 0.001)), k)
+		p.volume_db = lerpf(p.volume_db, v.db + linear_to_db(maxf(KvSound.loud(sound.rain), 0.001)), k)
 	var open := 1.0 - sound.roof
-	_hood.volume_db = lerpf(_hood.volume_db, DB.hood + linear_to_db(maxf(sound.rain * open, 0.001)), k)
+	_hood.volume_db = lerpf(_hood.volume_db, DB.hood + linear_to_db(maxf(KvSound.loud(sound.rain) * open, 0.001)), k)
 
 
 func _look() -> void:

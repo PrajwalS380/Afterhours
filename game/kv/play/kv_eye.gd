@@ -3,9 +3,11 @@ extends Camera3D
 ## The camera of Kaalvansh (chapter 25): a person holds it. Behind one shoulder, or from the eyes; it has weight, comes
 ## a little late, breathes, and never goes into a wall. Nothing shakes without a cause.
 
-const BACK := 2.75
-const SIDE := 0.46
-const UP := 1.45
+const BACK := 4.3                        ## m behind you: you take up a third of the picture's height, the rest is the place and who is in it (D-1871)
+const SIDE := 0.56
+const UP := 1.84
+const NEARER := 0.9                      ## m it comes nearer in a fight
+const OVER_IT := 2.6                     ## m, to see what the hands do
 const LATE_S := 0.06
 const THICK := 0.16                      ## m the camera keeps from walls
 const LAYER := 1 << 19                   ## things only the camera feels
@@ -26,6 +28,7 @@ var fight := 0.0                         ## 0…1: beside your shoulder, low and
 var aside := 0.0                         ## 0…1: farther out over the shoulder and higher, to see what the hands do
 var closer := 0.0                        ## 0…1: a longer lens for a wide view
 var _at := Vector3.INF
+var _ears := AudioListener3D.new()       ## you hear from where you stand, not from where the picture is taken
 var _far := BACK
 var _side := SIDE
 var _t := 0.0
@@ -49,6 +52,14 @@ func knock(way: Vector2, much := 1.0) -> void:
 
 func _init() -> void:
 	far = FAR
+	add_child(_ears)
+
+
+## `head` stays the place your ears are at, however far back the picture is taken.
+func _hear(head: Vector3) -> void:
+	if current and not _ears.is_current():
+		_ears.make_current()
+	_ears.position = to_local(head)
 
 
 ## `feet`: where the person stands; `head`: the eyes in the world; `out` 0…1 out of breath.
@@ -71,21 +82,23 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		_lens = FOV
 		global_transform = Transform3D(turn * _hand(out), head)
 		fov = zoom(68.0, lens, aim)
+		_hear(head)
 		return
 	_rush = lerpf(_rush, rush, 1.0 - exp(-2.2 * dt))
-	var want := feet + Vector3.UP * (UP - 0.55 * low + 0.42 * _aside - 0.16 * _rush - 0.02 * _fight)
+	var want := feet + Vector3.UP * (UP - 0.55 * low + 0.22 * _aside - 0.16 * _rush - 0.02 * _fight)
 	_at = want if not _at.is_finite() or _at.distance_to(want) > 3.0 else _at.lerp(want, late)
 	var space := get_world_3d().direct_space_state
-	_side = lerpf(_side, (SIDE + 0.14 * _fight + 0.34 * _aside) * shoulder, 1.0 - exp(-7.0 * dt))
+	_side = lerpf(_side, (SIDE + 0.14 * _fight + 0.24 * _aside) * shoulder, 1.0 - exp(-7.0 * dt))
 	var side := _free(space, _at, turn.x * signf(_side), absf(_side), not_these)
 	var pivot := _at + turn.x * signf(_side) * side
-	var far := _free(space, pivot, turn.z, BACK - 1.05 * _fight - 1.05 * _aside, not_these)
+	var far := _free(space, pivot, turn.z, BACK - NEARER * _fight - OVER_IT * _aside, not_these)
 	_far = far if far < _far else lerpf(_far, far, 1.0 - exp(-4.0 * dt))      # in at once, out slowly
 	global_transform = Transform3D(turn * _hand(out), pivot + turn.z * _far)
-	_lens = lerpf(_lens, lerpf(lerpf(FOV, 40.0, closer), 71.0, _rush), 1.0 - exp(-2.5 * dt))
+	_lens = lerpf(_lens, lerpf(lerpf(FOV, 40.0, closer), 66.0, _rush), 1.0 - exp(-2.5 * dt))
 	fov = zoom(lerpf(_lens, 68.0, smoothstep(0.0, 1.0, inside)), lens, aim)
 	if k > 0.0:
 		global_position = global_position.lerp(head, k) + turn.x * signf(_side) * PAST * sin(PI * minf(aim, 1.0)) * (1.0 - pow(aim, 6.0)) * (1.0 - smoothstep(0.0, 1.0, inside))
+	_hear(head)
 
 
 ## × how much smaller things are than without a glass: 1, and 0.2 through it.

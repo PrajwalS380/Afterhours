@@ -273,3 +273,29 @@ func test_a_cuffed_suspect_goes_round_the_corner_like_the_officer() -> void:
 	for n: Node in [o, s, house, g]:
 		n.queue_free()
 	await get_tree().process_frame
+
+
+## Build 444: a box stood between the two when the cuffs clicked, and the suspect pushed against it for ever.
+func test_a_box_between_them_doesnt_hold_a_cuffed_suspect() -> void:
+	var g := _ground()
+	var thing := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(3.0, 1.0, 0.3)
+	c.shape = box
+	thing.add_child(c)
+	add_child(thing)
+	thing.position = Vector3(0, 0.5, 0)
+	var o := _body(1, Vector3(0, 0.1, 0.7))
+	var s := _body(2, Vector3(0, 0.1, -0.7))
+	await get_tree().physics_frame
+	s.set_surrender(true)
+	s.cuff(o)
+	for i in 300:
+		o.global_position = Vector3(0, 0.1, minf(0.7 + 0.06 * i, 12.0))
+		s.apply_command(_cmd(), 1.0 / 30.0)
+		await get_tree().physics_frame
+	assert_true(s.global_position.distance_to(o.global_position) < PlayerBody.ESCORT_GAP + 0.4, "arrived behind the officer: %s" % s.global_position)
+	for n: Node in [o, s, thing, g]:
+		n.queue_free()
+	await get_tree().process_frame
