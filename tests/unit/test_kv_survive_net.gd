@@ -231,3 +231,53 @@ func test_shots_are_looked_back_at() -> void:
 	then = h._people_for(g.id).filter(func(p: Array) -> bool: return p[0] == o.id)[0]
 	assert_true(then[1].distance_to(o.at()) < 0.01, "too long ago: where they are now")
 	await _end(h)
+
+
+## Two guns, pockets and tins: the phone asks, the server decides (chapter 68).
+func test_the_server_rules_the_bag() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	await _ticks(3)
+	var free := func() -> void: g.busy_until = 0
+	var c: Dictionary = h.crates.all[0]
+	c.holds = ["kit", "boom"]
+	h.wants(g, {"do": "take", "id": "pick/%s/kit" % c.id})
+	assert_eq(g.fists.many("kit"), 0, "nothing out of a shut crate")
+	h.crates.open(c, g.id)
+	g.place(c.stand + Vector3(9, 0, 0), 0.0)
+	h.wants(g, {"do": "take", "id": "pick/%s/kit" % c.id})
+	assert_eq(g.fists.many("kit"), 0, "nor from nine metres")
+	g.place(c.stand, 0.0)
+	for k: String in ["kit", "boom", "kit", "gold", ""]:
+		free.call()
+		h.wants(g, {"do": "take", "id": "pick/%s/%s" % [c.id, k]})
+	assert_eq(g.fists.pockets, {"kit": 1, "boom": 1}, "each once, and nothing invented")
+	h.rules.people[g.id].life = 30.0
+	free.call()
+	h.wants(g, {"do": "take", "id": "mend/on"})
+	h.wants(g, {"do": "take", "id": "mend/do/kit"})
+	assert_near(h.rules.people[g.id].life, 30.0, 1.0, "a medkit takes its time")
+	g.mend_from = h.tick - 60 * 6
+	free.call()
+	h.wants(g, {"do": "take", "id": "mend/do/kit"})
+	assert_near(h.rules.people[g.id].life, 100.0, 1.0)
+	assert_eq(g.fists.many("kit"), 0)
+	h._take_in_hand(g.id, "kestrel", 9, 20)
+	g.fists.sling(1 - g.fists.place, {"kind": "rifle", "rounds": 2, "spare": 3, "x": 0, "left": 0, "single": false})
+	free.call()
+	h.wants(g, {"do": "take", "id": "slot/%d" % (1 - g.fists.place)})
+	assert_eq([g.fists.arm, g.fists.gun.rounds], ["rifle", 2])
+	free.call()
+	h.wants(g, {"do": "take", "id": "lay/%d" % g.fists.place})
+	assert_eq(g.fists.arm, "", "laid down")
+	free.call()
+	for way: Variant in [Vector3.ZERO, "x", Vector3(NAN, 0, 0), null]:
+		h.wants(g, {"do": "toss", "what": "boom", "way": way})
+	h.wants(g, {"do": "toss", "what": "wrap", "way": Vector3.FORWARD})
+	assert_eq(h.tosses.air.size(), 0, "only what flies, only a real way")
+	h.wants(g, {"do": "toss", "what": "boom", "way": Vector3(0, 5, 0)})
+	free.call()
+	h.wants(g, {"do": "toss", "what": "boom", "way": Vector3(0, 1, 0)})
+	assert_eq(h.tosses.air.size(), 1, "one tin, one throw")
+	assert_near(h.tosses.air[0].v.length(), KvSupplies.SPEED, 0.5, "and not faster than an arm")
+	await _end(h)

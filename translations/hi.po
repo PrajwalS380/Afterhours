@@ -2543,9 +2543,6 @@ msgstr "फ़ायर"
 msgid "Fire button"
 msgstr "फ़ायर बटन"
 
-msgid "Fire mode"
-msgstr "फायर मोड"
-
 msgid "Fire opens ADS"
 msgstr "फ़ायर से ADS खुले"
 
@@ -3007,6 +3004,9 @@ msgstr "हेडफ़ोन"
 
 msgid "Headwear"
 msgstr "सिर पर"
+
+msgid "Heal"
+msgstr "इलाज"
 
 msgid "Heal yourself"
 msgstr ""
@@ -3490,6 +3490,12 @@ msgstr ""
 
 msgid "Khatmal"
 msgstr "खटमल"
+
+msgid "Kill feed"
+msgstr "किल फ़ीड"
+
+msgid "Kill message"
+msgstr "किल संदेश"
 
 msgid "Knife"
 msgstr "चाकू"
@@ -4150,6 +4156,9 @@ msgstr "नाम पट्टी"
 
 msgid "Name: 3–20 letters or numbers"
 msgstr ""
+
+msgid "Names in kill feed"
+msgstr "किल फ़ीड में नाम"
 
 msgid "Neck"
 msgstr "गला"
@@ -5029,6 +5038,9 @@ msgstr ""
 
 msgid "Player"
 msgstr "खिलाड़ी"
+
+msgid "Player %d"
+msgstr "खिलाड़ी %d"
 
 msgid "Players"
 msgstr ""
@@ -7025,6 +7037,9 @@ msgstr "यह? पड़ा मिला। तुम्हें क्यो�
 msgid "Three violations and your badge is taken."
 msgstr ""
 
+msgid "Throw"
+msgstr "फेंकें"
+
 msgid "Thrown out"
 msgstr ""
 
@@ -7576,6 +7591,9 @@ msgstr "हम किसी भीड़भाड़ वाली सार्�
 
 msgid "We've had a video call, so I know they're the person in their photos."
 msgstr "हमारी वीडियो कॉल हो चुकी है, इसलिए मुझे पता है कि वे वही हैं जो उनकी फ़ोटो में हैं।"
+
+msgid "Weapons"
+msgstr "हथियार"
 
 msgid "Wear"
 msgstr ""

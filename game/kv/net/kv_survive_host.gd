@@ -45,8 +45,8 @@ func _ready() -> void:
 	rules.wave.connect(_wave)
 	rules.went_down.connect(_went_down)
 	rules.went_out.connect(_went_out)
-	rules.went_down.connect(func(who: String) -> void: tell({"k": "state", "n": others[who].num, "s": "down"}))
-	rules.went_out.connect(func(who: String) -> void: tell({"k": "state", "n": others[who].num, "s": "out"}))
+	rules.went_down.connect(func(who: String) -> void: tell(_fell(who, "down")))
+	rules.went_out.connect(func(who: String) -> void: tell(_fell(who, "out")))
 	rules.came_in.connect(func(who: String, _n: int) -> void: tell({"k": "state", "n": others[who].num, "s": "in"}))
 	rules.wave.connect(func(what: String) -> void:
 		if what == "closed":
@@ -55,7 +55,11 @@ func _ready() -> void:
 	arms.gone.connect(func(id: String) -> void: tell({"k": "gone", "id": id}))
 	clothes.placed.connect(func(d: Dictionary) -> void: tell({"k": "coat", "d": d}))
 	arms.placed.connect(func(d: Dictionary) -> void: tell({"k": "arm", "d": d}))
-	crates.opened.connect(func(_at: Vector3, by: String) -> void: tell({"k": "crate", "id": crates.all.filter(func(c: Dictionary) -> bool: return c.at == _at)[0].id, "n": others[by].num if others.has(by) else -1}))
+	crates.opened.connect(func(_at: Vector3, by: String) -> void: tell({"k": "crate", "id": crates.all.filter(func(c: Dictionary) -> bool: return c.at == _at)[0].id, "h": crates.all.filter(func(c: Dictionary) -> bool: return c.at == _at)[0].holds, "n": others[by].num if others.has(by) else -1}))
+	tossed.connect(func(who: String, kind: String, from: Vector3, v: Vector3) -> void: tell({"k": "toss", "n": others[who].num, "what": kind, "from": from, "v": v}))
+	burst.connect(func(_who: String, kind: String, at: Vector3) -> void: tell({"k": "burst", "what": kind, "at": at}))
+	trunks.placed.connect(func(d: Dictionary) -> void: tell({"k": "trunk", "d": d}))
+	trunks.opened.connect(func(d: Dictionary, by: String) -> void: tell({"k": "opened", "id": d.id, "h": d.holds, "n": others[by].num if others.has(by) else -1}))
 	holds.connect(func(who: String) -> void: tell({"k": "holds", "who": who}))
 	wears.connect(func(who: String) -> void: tell({"k": "wears", "who": who}))
 	fired.connect(_tell_shot)
@@ -92,6 +96,11 @@ func _world() -> void:
 	crates.clothes = clothes
 	crates.opened.connect(_heard)
 	mind.begin(KvStopped.who(seed_, stopped_many(level), lane.plan), lane.plan)
+	tosses.over.connect(_bursts)
+	add_child(tosses)
+	trunks.arms = arms
+	trunks.clothes = clothes
+	add_child(trunks)
 	add_child(guns)
 	add_child(crates)
 	add_child(arms)
@@ -144,6 +153,9 @@ func join(peer: int, ticket: String) -> KvGuest:
 		free = dressed
 	var was: KvSurvivor = free[0]
 	let_fall(was.id)
+	place_falls(was.id, 0)
+	place_falls(was.id, 1)
+	was.fists.pockets = {}
 	var g := KvGuest.new()
 	g.id = was.id
 	g.num = was.num
@@ -205,10 +217,29 @@ func left(g: KvGuest) -> void:
 ## All a phone needs to build this night.
 func all_of(g: KvGuest) -> Dictionary:
 	return {"type": "survive", "level": level, "seed": seed_, "t": rules.t, "tick": tick, "n": g.num, "at": g.at(), "yaw": g.last.yaw, "taken": rules.taken,
-		"people": others.values().map(func(o: KvSurvivor) -> Dictionary: return {"n": o.num, "real": o.real, "wear": o.wear, "arm": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "x": o.fists.gun.x if o.fists.gun else 0, "state": rules.people[o.id].state}),
+		"people": others.values().map(func(o: KvSurvivor) -> Dictionary: return {"n": o.num, "real": o.real, "wear": o.wear, "arm": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "x": o.fists.gun.x if o.fists.gun else 0, "slung": o.fists.slung, "place": o.fists.place, "pockets": o.fists.pockets, "state": rules.people[o.id].state}),
 		"coats": clothes.hang.map(KvSurviveHost.coat_out), "arms": arms.lies.map(KvSurviveHost.arm_out),
-		"crates": crates.all.map(func(c: Dictionary) -> Dictionary: return {"where": c.where, "open": c.open, "bandage": c.bandage}),
-		"dark": mind.out.keys()}
+		"crates": crates.all.map(func(c: Dictionary) -> Dictionary: return {"where": c.where, "open": c.open, "bandage": c.bandage, "holds": _left_in(c)}),
+		"trunks": trunks.all.map(_trunk_out), "dark": mind.out.keys()}
+
+
+## What still lies in an open one. What is in a shut one nobody is told.
+func _left_in(d: Dictionary) -> Array:
+	return d.more.map(func(m: Dictionary) -> String: return m.kind) if d.open else []
+
+
+func _trunk_out(d: Dictionary) -> Dictionary:
+	return {"at": d.at, "turn": d.turn, "look": d.look, "open": d.open, "bandage": d.bandage, "holds": _left_in(d), "n": others[d.n].num}
+
+
+## Who fell, by whom and with what: everybody may know.
+func _fell(who: String, s: String) -> Dictionary:
+	var p: KvSurvive.Person = rules.people[who]
+	return {"k": "state", "n": others[who].num, "s": s, "by": others[p.by].num if others.has(p.by) else -1, "with": p.with, "head": p.head}
+
+
+func _say_fall(_who: String, _out: bool) -> void:
+	pass
 
 
 static func coat_out(d: Dictionary) -> Dictionary:
@@ -245,13 +276,14 @@ func _send_news() -> void:
 		match e.k:
 			"coat": e.d = coat_out(e.d)
 			"arm": e.d = arm_out(e.d)
+			"trunk": e.d = _trunk_out(e.d)
 			"holds", "wears":
 				var o: KvSurvivor = others[e.who]
 				e.n = o.num
 				if e.k == "wears":
 					e.what = o.wear
 				else:
-					e.merge({"what": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "x": o.fists.gun.x if o.fists.gun else 0})
+					e.merge({"what": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "x": o.fists.gun.x if o.fists.gun else 0, "slung": o.fists.slung.duplicate(true), "place": o.fists.place, "pockets": o.fists.pockets.duplicate()})
 				e.erase("who")
 	for g: KvGuest in guests():
 		if g.peer == 0 or not g.ready_:
@@ -299,6 +331,12 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 		"aim":
 			if g.fists.gun:
 				g.fists.gun.aiming = bool(e.get("on", false))
+		"toss":
+			var way: Variant = e.get("way")
+			var what := str(e.get("what", ""))
+			if way is Vector3 and way.is_finite() and way.length() > 0.5 and KvSupplies.throws(what) and not still() and tick >= g.busy_until:
+				g.busy_until = tick + 24
+				toss(g.id, what, way.normalized())
 		"load":
 			if g.fists.gun and not still():
 				g.fists.gun.reload()
@@ -352,6 +390,39 @@ func _takes(g: KvGuest, id: String) -> void:
 				rules.heal(g.id, KvCrates.HEALS)
 				g.busy_until = tick + 18
 				tell({"k": "wrap", "id": c.id})
+		"trunk":
+			var c := trunks.of(id)
+			if not c.is_empty() and not c.open and _reach(g, c.at):
+				trunks.open(c, g.id)
+				g.busy_until = tick + 8
+		"roll":
+			var c := trunks.of(id.trim_prefix("roll/"))
+			if not c.is_empty() and _reach(g, c.at) and trunks.bandage(c):
+				rules.heal(g.id, KvCrates.HEALS)
+				g.busy_until = tick + 18
+				tell({"k": "roll", "id": c.id})
+		"pick":
+			var its := id.trim_prefix("pick/").get_base_dir()
+			var c := trunks.of(its) if its.begins_with("trunk/") else _crate(its)
+			var what := id.get_file()
+			if not c.is_empty() and c.open and KvSupplies.KINDS.has(what) and _reach(g, c.at) and keep(c, what, g.id):
+				g.busy_until = tick + 8
+				tell({"k": "picked", "id": c.id, "what": what})
+		"slot":
+			if not still() and g.fists._now.is_empty():
+				select(g.id, clampi(int(id.get_slice("/", 1)), 0, 1))
+				g.busy_until = tick + 12
+		"lay":
+			if id.get_slice("/", 1) in ["0", "1", "coat"]:
+				lay(g.id, id.get_slice("/", 1))
+				g.busy_until = tick + 10
+		"mend":
+			var what := id.get_slice("/", 2)
+			if id == "mend/on":
+				g.mend_from = tick
+			elif helps(g.id, what) and tick - g.mend_from >= int(float(KvSupplies.KINDS[what].takes) * 0.8 * Engine.physics_ticks_per_second):
+				g.mend_from = tick
+				mend(g.id, what)
 		"strip":
 			var from: String = _name(int(id.get_slice("/", 1)))
 			if from == "" or from == g.id or where(from).distance_to(g.at()) > NEAR_M:
