@@ -17,6 +17,7 @@ var _what := ""
 var _goal: Dictionary = {}
 var _work_s := 0.0
 var _stuck_s := 0.0
+var _touch_s := 0.0                       ## it touched a wall or a body less than this long ago
 var _best := INF
 var _not := {}
 var _did := {"coat": 0, "crate": 0, "arm": 0, "blows": 0, "shots": 0, "hit": 0, "hurt": 0}
@@ -216,9 +217,12 @@ func _thumbs(c: InputCommand) -> void:
 		var to: Vector2 = _path[0] - _at()
 		_stuck_s = 0.0 if to.length() < _best - 0.05 else _stuck_s + dt
 		_best = minf(_best, to.length())
-		var way := atan2(-to.x, to.y) + (1.0 * sin(_stuck_s * 2.0) if _stuck_s > 0.5 else 0.0)
+		# only who touches something wriggles and hops. On the wide quay it once hopped round its own next point for ever: in the air nobody steers
+		_touch_s = 1.5 if (n.walker.body as CharacterBody3D).is_on_wall() else _touch_s - dt
+		var caught := _stuck_s > 0.5 and _touch_s > 0.0
+		var way := atan2(-to.x, to.y) + (1.0 * sin(_stuck_s * 2.0) if caught else 0.0)
 		c.yaw = way if _film == "" else c.yaw
-		if _stuck_s > 0.5:
+		if caught:
 			c.buttons |= InputCommand.Flag.JUMP if int(_stuck_s * 30.0) % 25 == 0 else 0
 		c.move = Vector2(0, 1.0).rotated(wrapf(way - c.yaw, -PI, PI))
 		c.buttons |= InputCommand.Flag.SPRINT if to.length() > 3.0 else 0
