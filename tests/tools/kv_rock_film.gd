@@ -132,6 +132,8 @@ func _follow(dt: float) -> void:
 		up = -0.30 if int(b.global_position.y / 5.0) % 2 else 0.30
 	elif Vector2(b.velocity.x, b.velocity.z).length() > 0.8:
 		goal = -Vector3(b.velocity.x, 0, b.velocity.z)
+	if not b.is_climbing() and _n.rain.under_stone(on + Vector3.UP):      # below the beams
+		up = 0.02
 	_back = _back.lerp(goal.normalized(), 1.0 - exp(-dt * 2.2)).normalized()
 	var aim := (_back + Vector3.UP * up).normalized() * (3.0 if not _fall else 3.6)
 	var q := PhysicsRayQueryParameters3D.create(head, head + aim * 1.12, 1)
