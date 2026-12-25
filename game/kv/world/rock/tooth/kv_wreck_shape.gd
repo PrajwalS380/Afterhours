@@ -11,6 +11,11 @@ const HATCH_D := Rect2(0.3, -5.9, 1.4, 1.05)         ## in the upper one
 
 var _v := PackedVector3Array()
 var _n := PackedVector3Array()
+var _uv := PackedVector2Array()          ## m along the planks, m across them
+var _c := PackedColorArray()             ## r: 0 hull outside, 0.5 deck and inside, 1 squared timber. g: how dark it is there
+var _kind := 0.0
+var _along := Vector3.BACK
+var _dark := 0.0
 var _half := 3.7
 var _h: Dictionary
 
@@ -41,12 +46,18 @@ func wide(y: float, z: float) -> float:
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	var n := (c - a).cross(b - a).normalized()
+	var across := n.cross(_along).normalized() if absf(n.dot(_along)) < 0.9 else Vector3.UP
 	for p: Vector3 in [a, b, c, a, c, d]:
 		_v.append(p)
 		_n.append(n)
+		_uv.append(Vector2(p.dot(_along), p.dot(across)))
+		_c.append(Color(_kind, _dark, 0, 1))
 
 
 func box(lo: Vector3, hi: Vector3) -> void:
+	var size := hi - lo
+	_along = [Vector3.RIGHT, Vector3.UP, Vector3.BACK][size.max_axis_index()]
+	_kind = 1.0
 	var p := func(x: int, y: int, z: int) -> Vector3: return Vector3([lo.x, hi.x][x], [lo.y, hi.y][y], [lo.z, hi.z][z])
 	quad(p.call(0, 1, 0), p.call(1, 1, 0), p.call(1, 1, 1), p.call(0, 1, 1))
 	quad(p.call(0, 0, 1), p.call(1, 0, 1), p.call(1, 0, 0), p.call(0, 0, 0))
@@ -93,6 +104,9 @@ func _hull() -> void:
 				var a := -20.0 + k * 2.0
 				var b := a + 2.0
 				for inner: float in [0.0, T]:
+					_kind = 0.0 if inner == 0.0 else 0.5
+					_dark = 0.0 if inner == 0.0 or y0 > 5.0 else 0.8
+					_along = Vector3.BACK
 					var p := [Vector3(side * maxf(wide(y0, a) - inner, 0.0), y0 + (inner if i == 0 else 0.0), a), Vector3(side * maxf(wide(y1, a) - inner, 0.0), y1, a),
 						Vector3(side * maxf(wide(y1, b) - inner, 0.0), y1, b), Vector3(side * maxf(wide(y0, b) - inner, 0.0), y0 + (inner if i == 0 else 0.0), b)]
 					if (side > 0.0) == (inner == 0.0):
@@ -118,6 +132,9 @@ func _hull() -> void:
 			for c: Array in cuts:
 				for inner: float in [0.0, T]:
 					var z := -20.0 + inner
+					_kind = 0.0 if inner == 0.0 else 0.5
+					_dark = 0.0 if inner == 0.0 or y0 > 5.0 else 0.8
+					_along = Vector3.RIGHT
 					var p := [Vector3(c[0], ys[k], z), Vector3(c[1], ys[k + 1], z), Vector3(c[3], ys[k + 1], z), Vector3(c[2], ys[k], z)]
 					if inner == 0.0:
 						quad(p[0], p[3], p[2], p[1])
@@ -127,11 +144,18 @@ func _hull() -> void:
 
 func _build() -> ArrayMesh:
 	_hull()
+	_kind = 0.5
+	_along = Vector3.BACK
+	_dark = 0.9
 	deck(_h.hold, -19.9, 16.0)
+	_dark = 0.7
 	deck(_h.tween, -13.0, 17.0, HATCH_T)
+	_dark = 0.0
 	deck(_h.deck, -19.9, 19.0, HATCH_D)
+	_dark = 0.8
 	# a wall that came down in the hold: one crawls below it
 	box(Vector3(-3.3, _h.hold + 0.98, -3.9), Vector3(3.3, _h.tween - T, -2.7))
+	_dark = 0.0
 	# the mast, a place to stand up there, and its yard towards the rock
 	var up: float = _h.deck + 9.0
 	box(Vector3(-0.15, _h.deck, -9.40), Vector3(0.15, up - 0.06, -9.10))
@@ -143,6 +167,8 @@ func _build() -> ArrayMesh:
 	ar.resize(Mesh.ARRAY_MAX)
 	ar[Mesh.ARRAY_VERTEX] = _v
 	ar[Mesh.ARRAY_NORMAL] = _n
+	ar[Mesh.ARRAY_TEX_UV] = _uv
+	ar[Mesh.ARRAY_COLOR] = _c
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
 	return m

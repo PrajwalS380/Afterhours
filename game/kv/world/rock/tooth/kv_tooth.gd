@@ -78,7 +78,8 @@ static func _pole() -> ArrayMesh:
 	b += (b - a).normalized() * 1.2
 	var k := KvBuild.new()
 	var down := Vector3(0, -0.24, 0)         # hands and feet are on top of it
-	k.rod([a + down, b + down], 0.22, Color(0.2, 0.13, 0.08), 7)
+	k.uv2 = Vector2(KvBuild.WOOD, 0)
+	k.rod([a + down, b + down], 0.22, Color(0.105, 0.083, 0.060, 0.65), 7)
 	return k.mesh(null)
 
 

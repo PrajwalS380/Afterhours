@@ -34,14 +34,8 @@ func _ready() -> void:
 	add_child(body)
 	var t := KvTooth.put(body)
 	t.stand(float(a.get("s", 20.0)))
-	var stone := StandardMaterial3D.new()
-	stone.vertex_color_use_as_albedo = false
-	stone.albedo_color = Color(0.40, 0.41, 0.43)
-	var rust := StandardMaterial3D.new()
-	rust.albedo_color = Color(0.42, 0.24, 0.16)
-	for i: MeshInstance3D in t.find_children("*", "MeshInstance3D", true, false):
-		if i.get_surface_override_material_count() and i.mesh.surface_get_material(0) == null:
-			i.material_override = rust if i.get_parent().name in ["piece_wreck", "piece_mast"] else stone
+	if not a.has("bare"):
+		KvToothLook.dress(t)
 	var cam := Camera3D.new()
 	cam.fov = 62
 	add_child(cam)

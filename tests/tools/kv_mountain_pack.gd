@@ -1,7 +1,7 @@
 extends SceneTree
 ## Packs what tools/kv/mountain/rock.py carved into meshes the game reads, in lumps under 200 KB each:
 ##   godot --headless --path . --script res://tests/tools/kv_mountain_pack.gd -- <raw file> <res://…/name> [lumps]
-## Colours: r walked on, g hollow (0 sees the sky, 1 deep).
+## Colours: r walked on, b hollow (0 sees the sky, 1 deep), as kv_rock.gdshader reads them.
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -34,7 +34,7 @@ func _init() -> void:
 					to[i] = pv.size()
 					pv.append(Vector3(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]))
 					pn.append(Vector3(nn[i * 3], nn[i * 3 + 1], nn[i * 3 + 2]))
-					pc.append(Color(c[i * 2], c[i * 2 + 1], 0, 1))
+					pc.append(Color(c[i * 2], 0, c[i * 2 + 1], 1))
 				pi.append(to[i])
 		var ar := []
 		ar.resize(Mesh.ARRAY_MAX)
