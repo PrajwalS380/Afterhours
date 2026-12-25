@@ -2,12 +2,38 @@
 # All game unit tests in several parts at the same time (each its own process and its own user:// folder), then the
 # log check on each part. Every test file is in exactly one part: the runner takes each n-th file of the sorted list.
 # Usage: unit_tests.sh [parts]   (default 2: the build machine has few processors)
+# A part that writes nothing for QUIET_S is frozen: it's stopped, its last lines say where, and it runs once more (engine
+# freezes come from outside a test: the runner's own watchdog can't see them). Frozen twice is an error.
 set -euo pipefail
+QUIET_S="${QUIET_S:-240}"
 PARTS="${1:-2}"
 OUT="$(mktemp -d)"
+part() {
+  local i="$1" log="$OUT/$1.log" try pid
+  for try in 1 2; do
+    XDG_DATA_HOME="$OUT/data$i.$try" godot --headless --fixed-fps 30 --path . res://tests/test_runner.tscn -- --part "$i/$PARTS" > "$log" 2>&1 &
+    pid="$!"
+    while kill -0 "$pid" 2>/dev/null; do
+      sleep 2
+      if (( $(date +%s) - $(stat -c %Y "$log") > QUIET_S )) && kill -0 "$pid" 2>/dev/null; then
+        echo "::warning::unit tests, part $i of $PARTS froze after: $(grep '^ok' "$log" | tail -n 1)"
+        kill -ABRT "$pid" 2>/dev/null || true
+        sleep 3
+        kill -KILL "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+        tail -n 25 "$log"
+        continue 2
+      fi
+    done
+    wait "$pid"
+    return
+  done
+  echo "::error::unit tests, part $i of $PARTS froze twice"
+  return 1
+}
 pids=()
 for i in $(seq 1 "$PARTS"); do
-  XDG_DATA_HOME="$OUT/data$i" godot --headless --fixed-fps 30 --path . res://tests/test_runner.tscn -- --part "$i/$PARTS" > "$OUT/$i.log" 2>&1 &
+  part "$i" &
   pids+=("$!")
 done
 bad=0

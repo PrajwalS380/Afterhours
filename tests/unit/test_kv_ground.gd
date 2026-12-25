@@ -17,8 +17,33 @@ func test_the_lane_is_what_it_was() -> void:
 	assert_false(g.quarter)
 	assert_eq(g.places, KvShelters.PLACES)
 	var from := Vector2(4, 0.8)
-	for p: Array in g.places:
-		assert_eq(g.way(from, p[5]), KvResident.path(from, p[5], KvGround.GATES))
+	assert_eq(g.way(from, Vector2(80, 0.8)), KvResident.path(from, Vector2(80, 0.8), KvGround.GATES), "along the street")
+
+
+## Computers walked straight through shelves and stood there (S-15).
+func test_ways_go_round_things() -> void:
+	for quarter: bool in [false, true]:
+		var g := KvGround.of(quarter)
+		var from := Vector2(4, 0.8)
+		var far := Vector2(20, -60) if quarter else Vector2(98, 0.8)
+		for p: Array in KvShelters.PLACES:
+			for w: PackedVector2Array in [g.way(from, p[5]), g.way(p[5], from), g.way(p[5], far)]:
+				for i in range(1, w.size()):
+					if maxf(absf(w[i].y), absf(w[i - 1].y)) < 1.3 or minf(w[i].y, w[i - 1].y) < -12.5:
+						continue
+					var a := w[i - 1] if i > 1 else Vector2(KvRooms.beside(w[0])) * KvRooms.STEP + KvRooms.FROM
+					assert_true(KvRooms.straight(a, w[i]) or i == w.size() - 1 and w[i].distance_to(a) < 1.2, "%s: %s to %s is free" % [p[0], a, w[i]])
+
+
+## rooms.json is what the lane really is. After a change of the lane: res://tests/tools/kv_rooms_bake.tscn
+func test_rooms_are_measured_anew() -> void:
+	var now: PackedByteArray = await preload("res://tests/tools/kv_rooms_bake.gd").measure(self)
+	var kept := Marshalls.base64_to_raw(str(JSON.parse_string(FileAccess.get_file_as_string(KvRooms.FILE)).free))
+	var off := 0
+	for i in kept.size():
+		for k in 8:
+			off += ((now[i] ^ kept[i]) >> k) & 1
+	assert_true(off < 60, "%d places of 52576 are others now: bake again" % off)
 
 
 func test_the_quarter_has_room_for_fifty() -> void:

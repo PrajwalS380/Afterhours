@@ -118,6 +118,10 @@ static func does(body: PlayerBody, ways: KvWays, what: KvWire.Doing, at: Vector3
 	body.way_now = ""
 	var pipe := _pipe(ways, at) if what in [KvWire.Doing.HOLD, KvWire.Doing.DOWN] else []
 	if what == KvWire.Doing.HOLD:
+		if pipe.is_empty():                    # nothing one knows of: they hang from an edge
+			var to_wall := Vector3(sin(facing), 0, cos(facing))
+			var top := at + to_wall * (KvPace.RADIUS + 0.12) + Vector3(0, KvWays.HANG, 0)
+			pipe = [top - Vector3(0, KvWays.HANG + 0.45, 0), top, -to_wall, "edge"]
 		body._ladder = pipe
 	elif what not in [KvWire.Doing.WALK, KvWire.Doing.SLIDE, KvWire.Doing.AIR]:
 		body.way_now = {KvWire.Doing.LEAP: "jump", KvWire.Doing.DOWN: "down"}.get(what, "over")

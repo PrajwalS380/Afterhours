@@ -112,7 +112,7 @@ Something new on each, like in the port quarter.
 | 43 | **All at once,** and the peak breaks | True peak, first sight of the sand |
 
 ## How it must look
-- Rock, snow, ice, bark and stones may come from free scans (CC0), as on the home page. What we draw by code alone looks soft from near, and mountains are seen from near.
+- Mountains are seen from near, so rock needs sharp edges, cracks and grain at 30 cm. Made by our own tools; free scans (CC0) only if the owner allows them (D-1857).
 - Snow isn't white paint: it lies thick on top, thin on slopes, never on overhangs, blows off edges, and keeps every step.
 - From the foot one sees the lamp, two of the three ways and a climber as a dot. That view is the picture of the level.
 - An animal is shown to nobody before it holds up beside a photo of a real one: walk, weight, fur in wind, breath, eyes in torch light. A bad bear is worse than none.
@@ -121,7 +121,7 @@ Something new on each, like in the port quarter.
 ## Who builds what
 | Ticket | Who | What | Done when |
 |---|---|---|---|
-| K-42 | Agent C | **The rock again:** broken tooth, wreck, three ways, what breaks and when, with scanned rock | Film: all three ways climbed from inside. No smooth dome in any picture |
+| K-42 | Agent C | **The rock again:** broken tooth, wreck, three ways, what breaks and when | Film: all three ways climbed from inside. No smooth dome in any picture |
 | K-43 | Agent C | **Mountain maker:** from a plan of ways to cliffs, gullies, caves, snow fields and far shape, 500 × 500 m, 220 m high | Two mountains from two plans that nobody takes for one |
 | K-44 | Agent C | **Snow, ice, loose stones:** deep steps, avalanche, crevasse, breaking ice, falling stones, as looks for the Lead's rules | Film of each, Low and Middle |
 | K-45 | Agent C | **The White Bear:** body, bones, fur, walk, run, stand, strike, smell, sleep, run away, sounds | 20 s beside a real bear's film; three people who don't know it are asked |
