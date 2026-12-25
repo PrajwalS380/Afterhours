@@ -156,8 +156,8 @@ Leaving early on purpose gives nothing, so nobody runs into the sea for shells. 
 | Painted | 80% | – | – |
 | Carved | 18% | 76% | – |
 | Storied | 2% | 22% | 86% |
-| Living | – | 2% | 14% |
-| Promise | At least Carved in every 5th | At least Storied in every 5th | Living in every 8th at the latest |
+| Living | – | 2% | 13% |
+| Promise | At least Carved in every 5th | At least Storied in every 5th | Living in every 5th at the latest |
 
 **Always:** no look comes twice; an empty grade gives the next better one; chances and promise are on the lid, before you open; how many are left until the promise is counted beside it; no "nearly won", no timer, no "open ten" button; no trade and no cash.
 
@@ -168,12 +168,12 @@ Leaving early on purpose gives nothing, so nobody runs into the sea for shells. 
 
 | After | Chests opened (Bronze, Silver, Gold) | Looks you own |
 |---|---|---|
-| 7 days | 3, 0, 1 | 4 |
-| 30 days | 9, 3, 2 | 15 |
-| 90 days | 29, 9, 6 | 44 |
-| 1 year | 116, 38, 23 | 177 of about 400 |
+| 7 days | 3, 0, 1 | 7 |
+| 30 days | 9, 3, 2 | 20 |
+| 90 days | 29, 9, 6 | 49 |
+| 1 year | 116, 38, 23 | 182 of about 400 |
 
-Everybody has a Gold Chest by day 14. The first Living look comes from chests by day 56 for half of all players, and by day 133 for the unluckiest.
+Everybody has a Gold Chest by day 14. The first Living look is a gift by day 5 (chapter 67); with those from chests a daily player has three or four after a month.
 
 ### Opening one
 Early morning at your cove. The tide has left the chest in the sand. You break the lock yourself: hold, and it gives. Water runs out, light falls on what lies in it, your person takes it and turns it in the hands. Four seconds, or one tap to have it at once. **Bronze** has green edges and shells on it, **Silver** a frozen lock, **Gold** is warm and lights the sand.
@@ -306,7 +306,7 @@ Works through our own server; no company needed at the start. Small packets, 16 
 | S-23 | Lead | **Eight guns** as rules, hand, loading, sound, computers that use them | "Dominated 0", two full nights, online with three |
 | K-48 | Agent C | **Their shapes,** and the normal look of all 13 | Pictures from six sides, triangle limits |
 | S-24 | Lead | **Coins on the server:** Kauri, Moti, a book of every change, milestones for each gun | Nothing can be made twice, tried with cut lines |
-| K-49 | Agent C | **Looks:** the formulas for Painted and Carved, 12 Storied, 4 Living to begin with. The three chests | The dark test, size limit |
+| K-49 | Agent C | **Looks:** the formulas for Painted and Carved, the three chests. Storied and Living are in chapter 67 | The dark test, size limit |
 | S-25 | Lead | **Chests:** opening, promise, page of the gun's looks, direct buying switched off until the owner opens accounts | The script's numbers come out of the real server too |
 | S-26 | Lead | **The map when islands join,** and the world map | Level 25 filmed with the map open |
 | S-27 | Lead | **Voices:** team, near, silent, report | Three phones, a bad line, off means off |
