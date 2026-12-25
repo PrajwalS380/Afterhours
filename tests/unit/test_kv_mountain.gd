@@ -135,15 +135,32 @@ func test_floors_walls_and_gaps_are_where_the_plan_says() -> void:
 
 
 ## A body walks each way as a player would. Where it climbs it is set to the next place: climbing is the Lead's (S-17).
-func test_a_body_goes_up_the_bears_mountain() -> void:
-	await _goes_up("bear")
+## One test for each way: a mountain takes minutes, more so since nobody runs uphill as on the flat (D-1868).
+func test_a_body_goes_up_the_bears_mountain_long() -> void:
+	await _goes_up("bear", "long")
 
 
-func test_a_body_goes_up_the_needle() -> void:
-	await _goes_up("needle")
+func test_a_body_goes_up_the_bears_mountain_steep() -> void:
+	await _goes_up("bear", "steep")
 
 
-func _goes_up(name_: String) -> void:
+func test_a_body_goes_up_the_bears_mountain_inside() -> void:
+	await _goes_up("bear", "inside")
+
+
+func test_a_body_goes_up_the_needle_long() -> void:
+	await _goes_up("needle", "long")
+
+
+func test_a_body_goes_up_the_needle_steep() -> void:
+	await _goes_up("needle", "steep")
+
+
+func test_a_body_goes_up_the_needle_inside() -> void:
+	await _goes_up("needle", "inside")
+
+
+func _goes_up(name_: String, only: String) -> void:
 	for n: String in [name_]:
 		var m := KvMountain.make(n, 1 | 1 << (KvWalker.FEET_LAYER - 1))
 		add_child(m)
@@ -152,7 +169,8 @@ func _goes_up(name_: String) -> void:
 		add_child(walker)
 		walker.set_physics_process(false)
 		walker.set_process(false)
-		for w: String in KvMountain.plan(n).ways:
+		assert_eq(KvMountain.plan(n).ways.size(), 3, n + " has three ways, and each has its test")
+		for w: String in [only]:
 			var way: Array = KvMountain.plan(n).ways[w]
 			await get_tree().physics_frame
 			walker.place(_v(way[0]) + Vector3.UP * 0.05, 0.0)

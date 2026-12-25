@@ -461,7 +461,7 @@ c.stand(s, where)                             # s since the first step, below 0:
 Without the lids the cracks are open from the beginning, so whoever makes a mountain makes them too. Sounds: `"whump"`, `"falls"`.
 
 - **Nobody gets stuck:** from every place one can fall to, one comes to a way again or to the foot (the tool checks some 650,000 places and fills what fails).
-- **Cost:** 2.1 to 2.2 MB each, 64 files under 165 KB. 144,000 to 148,000 faces near, 36,000 to 40,000 further off, 19,000 to 25,000 far away; the engine picks per tile. The mountain alone takes 20 to 125 draws on Middle, shadows included, 40 to 106 on Low. Building it: about 0.5 s on my machine, before the night starts
+- **Cost:** 2.2 MB each, 64 files under 175 KB. 148,000 to 150,000 faces near, 40,000 further off, 23,000 to 26,000 far away; the engine picks per tile. The mountain alone takes 20 to 125 draws on Middle, shadows included, 40 to 106 on Low. Building it: about 0.5 s on my machine, before the night starts
 - **Not in it:** what breaks, avalanches, stones, breaking ice (K-44), rope bridges, who lives there. Cave mouths and goals have no light yet: say where you want one. The goal's lamp isn't seen from every side of the foot.
 
 | ID | What | Why |

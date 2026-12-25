@@ -576,7 +576,7 @@ def skin(f, land, faces):
     mark = snap(pts, land)
     pts, tri = c.thinner(pts, tri, faces, np.maximum(weight(pts, land.floors), mark * 40))
     mark = snap(pts, land)
-    for _ in range(4):
+    for _ in range(7):
         pts, tri, mark, more = finer(pts, tri, mark, land)
     print("  floors: %d edges are still more than 2.5 cm off" % more)
     nn, _ = c.normals(pts, tri)
@@ -588,10 +588,24 @@ def finer(pts, tri, mark, land):
     e = np.sort(np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), axis=1)
     e, inv = np.unique(e, axis=0, return_inverse=True)
     mid = (pts[e[:, 0]] + pts[e[:, 1]]) / 2
-    at = np.flatnonzero((mark[e] > 0.5).all(1))
+    at = np.flatnonzero((mark[e] > 0.5).any(1))              # one end is enough: at a rim the others lie on the slope
     q = mid[at].copy()
     h, edge, _ = c.blend(q[:, 0], q[:, 1], q[:, 2], land.floors, REACH)
-    bad = (edge < 0.34) & (np.abs(q[:, 1] - h) > 0.025) & (np.abs(q[:, 1] - h) < 0.45)
+    off = lambda x, lim: (lambda f: (f[1] < lim) & (np.abs(x[:, 1] - f[0]) > 0.025) & (np.abs(x[:, 1] - f[0]) < 0.45))(
+        c.blend(x[:, 0], x[:, 1], x[:, 2], land.floors, REACH))
+    both = (mark[e[at]] > 0.5).all(1)
+    lim = np.where(both, 0.34, -0.15)                          # beside the way it may fall away as it likes
+    bad = off(q, lim)
+    a, b = pts[e[at, 0]], pts[e[at, 1]]
+    bad |= off(a * 0.75 + b * 0.25, lim) | off(a * 0.25 + b * 0.75, lim)
+    # a wide face can be off in its middle while all its edges are right: then its longest edge goes
+    t = np.flatnonzero((mark[tri] > 0.5).any(1))
+    t = t[off(pts[tri[t]].mean(1), np.where((mark[tri[t]] > 0.5).all(1), 0.34, -0.15))]
+    m = inv.reshape(3, -1).T[t]
+    long_ = np.linalg.norm(pts[e[m, 0]] - pts[e[m, 1]], axis=2)
+    bad |= np.isin(at, m[np.arange(len(t)), long_.argmax(1)])
+    bad &= edge < 0.34
+    bad &= np.linalg.norm(a - b, axis=1) > 0.3
     if not bad.any():
         return pts, tri, mark, 0
     new = np.full(len(e), -1)
