@@ -17,6 +17,8 @@ const ROUGH := 0.015
 const LAID := ["street", "back court", "pump court", "Crab Alley", "behind the court", "court step", "behind N6 to N8", "behind the south side", "tram street"]
 const TEN := 200.0 / 255.0               ## red at ten minutes
 
+var quarter := false                     ## the port quarter's ground instead of the lane's, with coarser points
+var cell := CELL
 var from := Vector2.ZERO
 var size := Vector2i.ZERO
 var ground := PackedFloat32Array()       ## height with hollows, or NAN where no rain runs
@@ -26,8 +28,10 @@ var when := PackedFloat32Array()         ## minutes of the heaviest rain until t
 var next := PackedInt32Array()           ## the cell the water goes on to, −1 at a drain
 
 
-static func of(plan: KvLanePlan) -> KvGroundWater:
+static func of(plan: KvLanePlan, quarter_ := false) -> KvGroundWater:
 	var g := KvGroundWater.new()
+	g.quarter = quarter_
+	g.cell = CELL * 2.0 if quarter_ else CELL
 	g._shape(plan)
 	g._fill()
 	g._puddles()
@@ -47,7 +51,10 @@ static func hollow(noise: FastNoiseLite, x: float, z: float) -> float:
 func _shape(plan: KvLanePlan) -> void:
 	var sky := KvSky.of(plan)
 	from = Vector2(-0.5, KvLanePlan.NORTH_END - 0.5)
-	size = Vector2i(ceili(130.5 / CELL), ceili((KvLanePlan.SOUTH_END - KvLanePlan.NORTH_END + 1.0) / CELL))
+	size = Vector2i(ceili(130.5 / cell), ceili((KvLanePlan.SOUTH_END - KvLanePlan.NORTH_END + 1.0) / cell))
+	if quarter:
+		from = KvWet.QUARTER_FROM
+		size = Vector2i(504, 852)
 	ground.resize(size.x * size.y)
 	ground.fill(NAN)
 	var noise := FastNoiseLite.new()
@@ -55,12 +62,12 @@ func _shape(plan: KvLanePlan) -> void:
 	noise.frequency = 0.5
 	noise.fractal_octaves = 2
 	for b in plan.blocks:
-		if b.group != "ground" or b.name not in LAID:
+		if (b.group != "ground" or b.name not in LAID) if not quarter else b.name not in ["quarter ground", "quay"]:
 			continue
 		for j in range(_j(b.lo.z), _j(b.hi.z - 0.001) + 1):
 			for i in range(_i(b.lo.x), _i(b.hi.x - 0.001) + 1):
-				var x := from.x + (i + 0.5) * CELL
-				var z := from.y + (j + 0.5) * CELL
+				var x := from.x + (i + 0.5) * cell
+				var z := from.y + (j + 0.5) * cell
 				if x < b.lo.x or x > b.hi.x or z < b.lo.z or z > b.hi.z:
 					continue
 				var y := b.top(x, z)
@@ -69,11 +76,11 @@ func _shape(plan: KvLanePlan) -> void:
 
 
 func _i(x: float) -> int:
-	return clampi(floori((x - from.x) / CELL), 0, size.x - 1)
+	return clampi(floori((x - from.x) / cell), 0, size.x - 1)
 
 
 func _j(z: float) -> int:
-	return clampi(floori((z - from.y) / CELL), 0, size.y - 1)
+	return clampi(floori((z - from.y) / cell), 0, size.y - 1)
 
 
 ## Rises from every drain and edge at once, lowest first: so each cell learns how high water must stand before it can leave.
@@ -118,17 +125,19 @@ func _fill() -> void:
 	area.fill(0.0)
 	for x in range(order.size() - 1, -1, -1):
 		var k := order[x]
-		area[k] += CELL * CELL
+		area[k] += cell * cell
 		if next[k] >= 0:
 			area[next[k]] += area[k]
 
 
 ## Water leaves into the drain along the street, over the water steps, through the grates and at the foot of the tram steps.
 func _leaves(k: int, i: int, j: int) -> bool:
-	var x := from.x + (i + 0.5) * CELL
-	var z := from.y + (j + 0.5) * CELL
+	var x := from.x + (i + 0.5) * cell
+	var z := from.y + (j + 0.5) * cell
+	if quarter:                                        # over the quay's edge, and through a grate every 14 m of street
+		return x < -17.6 or Vector2(fposmod(x, 14.0) - 7.0, fposmod(z, 14.0) - 7.0).length() < 0.3
 	if absf(z) < KvLanePlan.HALF and x < 103.0:
-		return z > KvLanePlan.HALF - 0.35 - CELL * 1.01 or x < CELL * 1.01
+		return z > KvLanePlan.HALF - 0.35 - cell * 1.01 or x < cell * 1.01
 	for g: Vector2 in GRATES:
 		if Vector2(x, z).distance_to(g) < 0.3:
 			return true
@@ -169,7 +178,7 @@ func _puddles() -> void:
 		var per_minute := most * RAIN_MM_H / 60000.0 * RUNS
 		for x in list.size():
 			if x > 0:
-				volume += (ground[list[x]] - ground[list[x - 1]]) * x * CELL * CELL
+				volume += (ground[list[x]] - ground[list[x - 1]]) * x * cell * cell
 			var t := SOAK + volume / (per_minute * KEPT)
 			when[list[x]] = t if t <= MINUTES else INF
 

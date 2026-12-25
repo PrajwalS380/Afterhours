@@ -26,7 +26,7 @@ var _was := PackedFloat32Array()
 
 func setup(l: KvLamps) -> void:
 	lamps = l
-	for q in lamps.lamps:
+	for q in _mine():
 		_n = q.n
 		_make(q)
 	_n = 0
@@ -39,7 +39,7 @@ func setup(l: KvLamps) -> void:
 	pools.material_override = _material("kv_lamp_pools")
 	var at := PackedVector4Array()
 	at.resize(MOST)
-	for q in lamps.lamps:
+	for q in _mine():
 		at[q.n] = Vector4(q.at.x, q.at.y, q.at.z, q.reach)
 	pools.material_override.set_shader_parameter("lamp_at", at)
 	for m: MeshInstance3D in [things, pools]:
@@ -47,11 +47,16 @@ func setup(l: KvLamps) -> void:
 		add_child(m)
 	var from := PackedVector4Array()
 	from.resize(MOST)
-	for q in lamps.lamps:
+	for q in _mine():
 		if HANGS.has(int(q.n)):
 			from[q.n] = Vector4(q.at.x, q.at.y + HANGS[int(q.n)], q.at.z, 1.0)
 	things.material_override.set_shader_parameter("hangs", from)
 	follow()
+
+
+## Those of the quarter have a look of their own.
+func _mine() -> Array[Dictionary]:
+	return lamps.lamps.filter(func(l: Dictionary) -> bool: return int(l.n) < MOST)
 
 
 ## The wind takes whatever hangs on a cord or a chain (K-31). Its light stays where it is.
@@ -73,7 +78,7 @@ func follow() -> void:
 	var paint := PackedVector4Array()
 	glow.resize(MOST)
 	paint.resize(MOST)
-	for l in lamps.lamps:
+	for l in _mine():
 		var k: float = l.get("shown", l.level)
 		glow[l.n] = k
 		var far: float = k * l.strength * (1.0 - l.real) if l.real_one and l.kind != "headlight" else 0.0
@@ -259,7 +264,7 @@ func meter_at(meter: String) -> Vector3:
 
 ## Along the strip of wall between two storeys, then straight down to the meter. The three lines have a box of their own.
 func _wires() -> void:
-	for l in lamps.lamps:
+	for l in _mine():
 		if not routes.has(l.n) or l.meter == "" or l.n == 2:
 			continue
 		var line: Array = routes[l.n]
@@ -278,7 +283,7 @@ func _wires() -> void:
 		_rod(line, 0.006, WIRE, 4)
 		_clips(line)
 	var plan := lamps.lane.plan
-	for l in lamps.lamps:
+	for l in _mine():
 		if l.n == 18:                                          # one box feeds both lamps of the tram line: up the wall, along its top, over the steps
 			var box := meter_at("line/tram")
 			var z := FACE - 0.014
@@ -315,7 +320,7 @@ func _clips(line: Array) -> void:
 func _pools() -> ArrayMesh:
 	var plan := lamps.lane.plan
 	_b = KvBuild.new()
-	for l in lamps.lamps:
+	for l in _mine():
 		if not l.has("node") or l.kind == "weld" or absf(l.at.z) > 9.0:      # the court has no painted light
 			continue
 		_n = l.n

@@ -139,7 +139,7 @@ func _at() -> Vector2:
 func _go(what: String, goal: Dictionary, to: Vector2) -> void:
 	_what = what
 	_goal = goal
-	_path = KvResident.path(_at(), to, KvSurviveNight.GATES).slice(1)
+	_path = KvGround.at_level(KvSurviveNight.level).way(_at(), to).slice(1)
 	_best = INF
 	_stuck_s = 0.0
 	_work_s = 0.0

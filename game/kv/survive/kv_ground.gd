@@ -1,0 +1,246 @@
+class_name KvGround
+extends RefCounted
+## What a night is played on (S-14): the lane alone (levels 1 to 5), or the lane with the port quarter (6 to 25). It knows
+## the shelters, where people wake, where coats hang, and how to walk from one place to another.
+##   var g := KvGround.at_level(6)
+##   g.way(from, to)                 # points (x, −z), as everywhere in the survival game
+
+const QUARTER_FROM := 6
+## The last shelter from level 6 on (chapter 63)
+const LAST := ["boat", "ferry", "ship", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "boat"]
+const LANE_WAKES := [Vector2(4, 0.8), Vector2(14, -0.8), Vector2(22, 0.7), Vector2(27, -0.8), Vector2(34.6, 0.8), Vector2(41, -0.7), Vector2(46, 3.0), Vector2(50, 0.8), Vector2(74, -0.8), Vector2(81, 0.8), Vector2(92, -0.8), Vector2(99, 0.7)]
+const LEFT := 0.5                        ## m beside the middle: everyone keeps left
+
+static var GATES: Array = KvLanePeople.GATES + [[78, 96, -1, 87.0], [0, 9, -1, 6.6], [59, 78, -1, 66.8]]
+static var _kept := {}
+
+var quarter := false
+var last := "boat"                      ## tonight's last shelter
+var places: Array = []                   ## as KvShelters.PLACES
+var wakes: Array = []
+var coats: Array = []                    ## more than KvClothes.HANGS
+var streets: Array = []                  ## [a, b, half]
+var _net := AStar2D.new()
+var _half := {}                          ## point of the net → how wide the way is there. 0: a door, go through its middle
+var _doors := {}                         ## id of a house → points of the net inside its doors
+
+
+static func at_level(level: int) -> KvGround:
+	return of(level >= QUARTER_FROM, LAST[(level - QUARTER_FROM) % LAST.size()] if level >= QUARTER_FROM else "boat")
+
+
+static func of_plan(plan: KvLanePlan) -> KvGround:
+	return of(plan.quarter, plan.last)
+
+
+static func of(quarter_: bool, last_ := "boat") -> KvGround:
+	var key := [quarter_, last_]
+	if not _kept.has(key):
+		var g := KvGround.new()
+		g._make(quarter_, last_)
+		_kept[key] = g
+	return _kept[key]
+
+
+func _make(quarter_: bool, last_: String) -> void:
+	quarter = quarter_
+	last = last_
+	places = KvShelters.PLACES.duplicate()
+	wakes = LANE_WAKES.duplicate()
+	if not quarter:
+		return
+	var shut_: String = KvPortHall.SITES[last].house if last != "boat" else ""      # nobody is in there before the storm
+	places.append_array(KvQuarterPlan.shelters().filter(func(p: Array) -> bool: return p[0] != shut_))
+	var d := KvQuarterPlan.data()
+	var more: Array = d.wakes.map(func(p: Array) -> Vector2: return Vector2(p[0], -p[1]))
+	for i in LANE_WAKES.size():                   # one of the lane after five of the quarter: whoever is first is spread too
+		more.insert(mini(i * 6, more.size()), wakes[i])
+	wakes = more
+	coats = d.coats.filter(func(c: Array) -> bool: return KvQuarterPlan.inside(c[1], c[2]).get("id", "") != shut_ or shut_ == "").map(func(c: Array) -> Array: return [c[0], float(c[1]), -float(c[2]), 1.5])
+	for s: Dictionary in d.streets:
+		streets.append([Vector2(s.a[0], -s.a[1]), Vector2(s.b[0], -s.b[1]), float(s.half)])
+	_weave(shut_)
+
+
+## Every crossing and every door becomes a point.
+func _weave(shut_: String) -> void:
+	var on := []
+	for s: Array in streets:
+		on.append([s[0], s[1]])
+	for i in streets.size():
+		for j in range(i + 1, streets.size()):
+			var x: Variant = _meet(streets[i], streets[j])
+			if x != null:
+				on[i].append(x)
+				on[j].append(x)
+	for h: Dictionary in KvQuarterPlan.insides():
+		_doors[h.id] = []
+		for q: Array in h.doors:
+			var a := KvQuarterPlan.door(h, q, -0.7)
+			var b := KvQuarterPlan.door(h, q, 0.9)
+			var within := _point(Vector2(a.x, -a.y), 0.0)
+			var before := _point(Vector2(b.x, -b.y), 0.0)
+			_net.connect_points(within, before)
+			_doors[h.id].append(within)
+			var n := nearest(Vector2(b.x, -b.y))
+			on[n[0]].append(n[1])
+			_net.connect_points(before, _point(n[1], streets[n[0]][2]))
+		for i: int in _doors[h.id]:
+			for j: int in _doors[h.id]:
+				if i < j and h.id != shut_:
+					_net.connect_points(i, j)
+	for i in streets.size():
+		var a: Vector2 = streets[i][0]
+		on[i].sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.distance_squared_to(a) < q.distance_squared_to(a))
+		for k in range(1, on[i].size()):
+			var p := _point(on[i][k - 1], streets[i][2])
+			var q := _point(on[i][k], streets[i][2])
+			if p != q:
+				_net.connect_points(p, q)
+
+
+func _point(p: Vector2, half: float) -> int:
+	for i: int in _half:
+		if _net.get_point_position(i).distance_squared_to(p) < 0.01:
+			_half[i] = minf(_half[i], half)
+			return i
+	var n := _half.size()
+	_net.add_point(n, p)
+	_half[n] = half
+	return n
+
+
+## Where two streets cross, or null. They run along x or along z.
+static func _meet(s: Array, t: Array) -> Variant:
+	var flat := absf(s[0].y - s[1].y) < 0.01
+	if flat == (absf(t[0].y - t[1].y) < 0.01):
+		return null
+	var h := s if flat else t
+	var v := t if flat else s
+	var p := Vector2(v[0].x, h[0].y)
+	var in_h: bool = p.x >= minf(h[0].x, h[1].x) - 0.1 and p.x <= maxf(h[0].x, h[1].x) + 0.1
+	var in_v: bool = p.y >= minf(v[0].y, v[1].y) - 0.1 and p.y <= maxf(v[0].y, v[1].y) + 0.1
+	return p if in_h and in_v else null
+
+
+## [number of the nearest street, the point on it]
+func nearest(p: Vector2) -> Array:
+	var best := [0, Vector2.ZERO]
+	var least := INF
+	for i in streets.size():
+		var on := Geometry2D.get_closest_point_to_segment(p, streets[i][0], streets[i][1])
+		var d := on.distance_to(p) - float(streets[i][2]) * 0.5
+		if d < least:
+			least = d
+			best = [i, on]
+	return best
+
+
+## The way from one place to another, both ends included.
+func way(from: Vector2, to: Vector2) -> PackedVector2Array:
+	if not quarter or _in_lane(from) and _in_lane(to):
+		return KvResident.path(from, to, GATES)
+	var a := _onto(from)
+	var b := _onto(to)
+	if a.key == b.key and a.key != "":
+		return PackedVector2Array([from, to])
+	var start := 1000
+	var end := 1001
+	_net.add_point(start, a.p)
+	_net.add_point(end, b.p)
+	for i: int in a.next:
+		_net.connect_points(start, i)
+	for i: int in b.next:
+		_net.connect_points(end, i)
+	if a.street >= 0 and a.street == b.street:
+		_net.connect_points(start, end)
+	var ids := _net.get_id_path(start, end)
+	var raw := PackedVector2Array(a.first)
+	var wide := PackedFloat32Array()
+	for q: Vector2 in a.first:
+		wide.append(0.0)
+	for i in ids:
+		raw.append(_net.get_point_position(i))
+		wide.append(float(_half.get(i, a.half if i == start else b.half)))
+	_net.remove_point(start)
+	_net.remove_point(end)
+	b.first.reverse()
+	for q: Vector2 in b.first:
+		raw.append(q)
+		wide.append(0.0)
+	if ids.is_empty():
+		return PackedVector2Array([from, to])
+	return _beside(raw, wide)
+
+
+func _in_lane(p: Vector2) -> bool:
+	return p.y > -13.0
+
+
+## How a place joins the net: {p: point on it, next: points of the net it touches, first: steps before that, street, half, key}
+func _onto(p: Vector2) -> Dictionary:
+	if _in_lane(p):
+		var g := KvResident._gate(p, GATES)
+		if not g.is_empty():
+			var on := Vector2(clampf(g[3], 1.0, 102.0), 0.0)
+			return {"p": on, "next": _around(0, on), "first": [p, Vector2(g[3], KvResident.INSIDE * g[2])], "street": 0, "half": 1.6, "key": str(g[0]) + str(g[2])}
+	else:
+		for h: Dictionary in KvQuarterPlan.insides():
+			if p.x > h.x0 and p.x < h.x1 and -p.y > h.z0 and -p.y < h.z1:
+				return {"p": p, "next": _doors[h.id], "first": [], "street": -1, "half": 0.0, "key": h.id}
+	var n := nearest(p)
+	return {"p": n[1], "next": _around(n[0], n[1]), "first": [p], "street": n[0], "half": streets[n[0]][2], "key": ""}
+
+
+## The points of the net before and after this one on its street.
+func _around(street: int, on: Vector2) -> Array:
+	var a: Vector2 = streets[street][0]
+	var way_ := (streets[street][1] - a).normalized() as Vector2
+	var t := (on - a).dot(way_)
+	var before := -1
+	var after := -1
+	var tb := -INF
+	var ta := INF
+	for i: int in _half:
+		var q := _net.get_point_position(i) - a
+		if absf(q.cross(way_)) > 0.12 or q.dot(way_) < -0.1 or q.dot(way_) > a.distance_to(streets[street][1]) + 0.1 or _half[i] == 0.0:
+			continue
+		var s := q.dot(way_)
+		if s <= t and s > tb:
+			tb = s
+			before = i
+		if s >= t and s < ta:
+			ta = s
+			after = i
+	return [before, after].filter(func(i: int) -> bool: return i >= 0)
+
+
+## The same way, a little left of the middle where there is room, without needless points.
+static func _beside(raw: PackedVector2Array, wide: PackedFloat32Array) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	var w := PackedFloat32Array()
+	for i in raw.size():
+		if p.is_empty() or raw[i].distance_to(p[-1]) > 0.05:
+			p.append(raw[i])
+			w.append(wide[i])
+	var out := PackedVector2Array([p[0]])
+	for i in range(1, p.size() - 1):
+		var a := (p[i] - p[i - 1]).normalized()
+		var b := (p[i + 1] - p[i]).normalized()
+		if a.dot(b) > 0.999 and w[i] > 0.0 and i + 1 < p.size() - 1:
+			continue
+		var side := minf(LEFT, maxf(w[i] - 0.45, 0.0) * 0.5)
+		var la := Vector2(-a.y, a.x)
+		var lb := Vector2(-b.y, b.x)
+		out.append(p[i] + (la if a.dot(b) > 0.9 or a.dot(b) < -0.9 else la + lb) * side)
+	if p.size() > 1:
+		out.append(p[-1])
+	return out
+
+
+## Somewhere else to go when there is no shelter: along the ways, not too far.
+func stray(from: Vector2, rng: RandomNumberGenerator) -> Vector2:
+	if not quarter:
+		return Vector2(clampf(from.x + rng.randf_range(-22, 22), 4, 98), rng.randf_range(-0.9, 0.9))
+	var near := wakes.filter(func(p: Vector2) -> bool: return p.distance_to(from) < 45.0 and p.distance_to(from) > 8.0)
+	return near[rng.randi() % near.size()] if not near.is_empty() else wakes[rng.randi() % wakes.size()]

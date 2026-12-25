@@ -17,6 +17,7 @@ void vertex() {
 	way = VERTEX;
 	VERTEX = (VIEW_MATRIX * vec4(CAMERA_POSITION_WORLD + VERTEX * 5200.0, 1.0)).xyz;
 	POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+	POSITION.z = POSITION.w * 1e-6;                    // as far as a camera sees, however far that is: none cuts a hole into it
 }
 
 void fragment() {

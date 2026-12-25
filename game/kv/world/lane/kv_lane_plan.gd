@@ -71,6 +71,8 @@ const FRONTS := {
 ## Houses you enter have their stair in the back corner on this side: 0 = small x, 1 = large x.
 const STAIR_SIDE := {"N4": 1, "N6": 1, "S3": 0, "S4": 0, "S6": 0}
 
+var quarter := false                   ## with the port quarter south of it (KvQuarterPlan)
+var last := "boat"                      ## tonight's last shelter, shut until the storm
 var data: Dictionary = {}
 var told := {}                         ## house → what the house maker says of it: blocks, marks, rooms. Empty blocks: this plan's own
 var blocks: Array[Block] = []
@@ -82,8 +84,10 @@ var _group := ""
 var _count := {}
 
 
-static func make() -> KvLanePlan:
+static func make(quarter_ := false, last_ := "boat") -> KvLanePlan:
 	var p := KvLanePlan.new()
+	p.quarter = quarter_
+	p.last = last_
 	p.data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	p._ground()
 	for h: Dictionary in p.data.plots:
@@ -97,6 +101,8 @@ static func make() -> KvLanePlan:
 	p._rest()
 	p._roof_way()
 	KvLaneMarks.add_all(p)
+	if quarter_:
+		KvQuarterPlan.add(p)
 	return p
 
 
@@ -114,6 +120,8 @@ func street(x: float) -> float:
 
 ## About how high the floor is: ground floors, alley, back court, street.
 func level(x: float, z: float) -> float:
+	if quarter and z > SOUTH_END:
+		return KvQuarterPlan.level(self, x, z)
 	var side := "N" if z < 0.0 else "S"
 	var deep := absf(z) - HALF
 	if deep > 0.0:

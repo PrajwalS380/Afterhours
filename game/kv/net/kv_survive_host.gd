@@ -34,7 +34,8 @@ func _ready() -> void:
 	name = "Host"
 	KvSurvivor.far_m = -1.0                  # nobody looks
 	level = maxi(level, 1)
-	rules.begin(level, seed_, KvShelters.houses())
+	ground = KvGround.at_level(level)
+	rules.begin(level, seed_, KvShelters.houses(ground))
 	_world()
 	for i in int(KvSurvive.of_level(level).people):
 		_somebody(i)
@@ -66,6 +67,8 @@ func _ready() -> void:
 ## The lane, its walls, and what lies in it. No weather to look at, no sound.
 func _world() -> void:
 	lane.lamps = false
+	lane.quarter = ground.quarter
+	lane.last = ground.last
 	add_child(lane)
 	walker.position = Vector3(0, -80, 0)     # nobody; only so that "where do they look from" has an answer
 	add_child(walker)
