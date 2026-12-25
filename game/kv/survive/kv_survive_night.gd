@@ -1171,6 +1171,8 @@ func _new_here() -> void:
 				walker.eye.knock(Vector2(randf_range(-1, 1), randf_range(-1, 1)), hard)
 				Haptics.buzz(int(30 + 60 * hard), hard * 0.7))
 		rock.pushed.connect(_all_fall)
+		if lane.quarter_look:                    # a server has nobody who looks
+			rock.dress(lane, far)
 	if lane.plan.ship == "comes" and ground.quarter:
 		ship = KvShip.new()
 		ship.setup(lane, rules)

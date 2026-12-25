@@ -34,6 +34,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-37 The port quarter: houses, streets, quay | in review. **Open: the time on a phone** | `renders/K-37.webp`: Rope Street, the front street, six workshops, the harbour side, before (left) and after, Middle and Low, in the third row both on Low. A film of about a minute went to the owner: a scripted player, nobody else there, the player can't die, one jump from Rope Street to the front street; the quay isn't in it, it is too dark to see much | The lit windows throw no light on the street, and the cranes hardly stand out from the night sky. The ferry hall, the fish hall, the sheds and the tin corners are still plain blocks (K-38) |
 | K-38 Box yard, ferry hall, fish hall | in review. **Open: the time on a phone** | `renders/K-38.webp`: yard, fish hall, ferry hall, warehouses, before (left) and after, Middle and Low. A film of 37 seconds went to the owner: a scripted player, nobody else there, the player can't die, two jumps from place to place. The net shed isn't in it | The closed net sheds are plain from nearby, and the ferry hall's glass is flat when you stand right before it |
 | K-39 The ship | in review. **Open: the time on a phone** | `renders/K-39.webp`: the bow out of the fog and the hit (level 7), then torn side, deck and hold (level 18), before (left) and after on Middle, last row on Low. A film of about 80 seconds went to the owner: the arrival from three places (level 7), then over the ladder, the deck and down into the hold (level 18). A scripted player, nobody else there, the player can't die, four runs put together |
+| K-40 The rock that rises | in review. **Open: the time on a phone** | `renders/K-40.webp`: from the quay and from the ledge, before (left) and after on Middle; last row: the top on Middle, the ledge on Low. A film of 130 seconds went to the owner: from the quay at 0 s to the top. A scripted player, nobody else there, the player can't die | The boats and the mud are pale shapes in the fog. In one corner by the slab the stone is stretched when you stand a metre from it |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
 | K-35 Crates washed in by the sea | in review. **Open: the time on a phone** | `renders/K-35.webp`: the three sizes, dry in a house and wet from the sea, shut and open, and one on its way in, Low and Middle. A film of 30 s went to the owner: it begins 6 s before a crate lands, one of the others stands near enough to hear it, and the player can't die; the button, the lid, the noise and who comes for it are the game's | The others bend over a crate, but only you put a hand into it. And a crate that lands under your feet pushes you aside without a stumble |
 | K-36 Lamps that are shot out | in review. **Open: the time on a phone** | `renders/K-36.webp`: the city lamp over the court and the sign of the clinic, before, in the moment and after, and the glass on the ground; Middle, then Low. A film of 34 s went to the owner: the first shot goes to a lamp we chose, nobody else is there and the player can't die; the other shots are the real gun, and some miss. It was recorded before the glass on the ground got its glint | Lamps inside houses, the lanterns of the shelters and the lamps of the last shelter don't break. The tubes of N3 and N4 are drawn with the house, so they need a change in the house itself |
@@ -407,6 +408,33 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## K-40: how to use the rock
+`KvRockShape.mesh()` is body and look in one, so nobody stands on air. `KvRockLook` draws everything else and only reads `KvRock`'s clock: nothing is sent, and the server makes none of it.
+
+| What | How |
+|---|---|
+| On the night it rises | `rock.dress(lane, far)`. `kv_survive_night.gd` calls it when the quarter has its looks |
+| On every later night | `KvRockLook.still(lane, far)`: the rock, the coast, the broken quay, the snow, and nothing moves. For the collision take `KvRockShape.mesh().create_trimesh_shape()` |
+| When what happens | The table in `contracts/rock.md`, second by second. `KvRockLook._stand(s, dt)` draws any second at once, so somebody who comes in late sees the same |
+| Film and pictures | `tests/tools/kv_rock_film.tscn`, `--from`, `--to`, `--shots`, `--plain` |
+
+- **The way up:** the ledge is lighter than the cliff, and its edge is lighter still, with snow on it.
+- **The slab:** a broken piece of the quay lies on the start of the ledge. The ledge ends under it, or people would meet a step of 65 cm there.
+- **The harbour:** the far city's flat ground lay over the water right in front of the quay, on every night of the quarter. `KvFar.BASIN` keeps it free now, so you see water there, and mud when the sea runs out.
+
+| No. | Recommended | Why |
+|---|---|---|
+| D-3077 | Rock, coast, mud and foam feel only 40 to 75 % of the fog | In the great storm one sees 25 m. Nobody would see the mountain come. People and things still vanish at 25 m as before |
+| D-3078 | One mesh is the body and the look | What you see is what you stand on, to the centimetre |
+| D-3079 | The ledge ends under the slab, and a wedge without corners lies below it | Walkers got stuck at the step |
+
+**Asks for the Lead (K-40):**
+- Changed in your folders: `news/kv_rock.gd` (its own plain mesh is gone, `dress()`, the slab's wedge) and one line in `kv_survive_night.gd`.
+- Later nights: call `still` where you want the rock to stay. I haven't wired it.
+- Wind and snow are as loud and thick as ever while the sea runs out. Your chapter says "silence": would you let the weather hold its breath from 0 to 4 s?
+- Only the quarter's panes break. The first lane's panes (`KvPanes`) stay whole.
+- On level 25 a look into the fish hall costs 488 to 558 draws on Middle, with or without this ticket. That is more than I like, and I'd look at it next if you want.
 
 ## K-39: how to use the ship
 `KvShipPlan` has its numbers (shape, lean, where it is at which second), `KvShipLook` draws it, `KvShip` brings it on level 7. Server and phones work it out from the clock of the night, so nothing is sent.

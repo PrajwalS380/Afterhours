@@ -155,6 +155,7 @@ func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
 	lid.mesh = KvCrateShapes.lid(kind, not from.is_empty())
 	lid.position = Vector3(0, size.y, -size.z / 2)      # it turns at the back
 	n.add_child(lid)
+	KvShelters.only_near(n, 55.0)
 	if from:
 		KvThings.wet(m, 1.0)
 		KvThings.wet(lid, 1.0)

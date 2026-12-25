@@ -92,6 +92,7 @@ func _furnish(p: Array) -> void:
 	var lantern := KvThings.make("lantern")
 	lantern.position = Vector3(0, HIGH - 0.25, 0)
 	n.add_child(lantern)
+	only_near(lantern, 32.0)                 # its glow is seen from everywhere
 	var glow := _ball(0.05, Color(1.0, 0.72, 0.34))
 	glow.position = Vector3(0, HIGH - 0.13, 0)
 	n.add_child(glow)
@@ -110,6 +111,7 @@ func _furnish(p: Array) -> void:
 	for q: CPUParticles3D in [drip, dust]:
 		q.position = Vector3(0, HIGH, 0)
 		n.add_child(q)
+		only_near(q, 45.0)
 	var v := AudioStreamPlayer3D.new()
 	v.bus = KvSound.WORLD
 	v.unit_size = 5.0
@@ -118,6 +120,15 @@ func _furnish(p: Array) -> void:
 	n.add_child(v)
 	_voice[p[0]] = v
 	here[p[0]] = {"node": n, "lantern": lantern, "light": light, "glow": glow, "drip": drip, "dust": dust, "at": n.position, "lit": 1.0, "shake": 0.0, "stage": 0}
+
+
+## Small things aren't drawn from `m` metres on: fifty rooms and coats at once cost a phone more than a whole street (K-41).
+static func only_near(n: Node, m: float) -> void:
+	if n is GeometryInstance3D:
+		n.visibility_range_end = m
+		n.visibility_range_end_margin = m * 0.08
+	for c in n.get_children():
+		only_near(c, m)
 
 
 static func _ball(r: float, c: Color) -> MeshInstance3D:
@@ -263,6 +274,7 @@ func _debris(at_: Vector3) -> void:
 		b.position = at_ + Vector3(rng.randf_range(-1.2, 0.8), HIGH - 0.1, rng.randf_range(-0.7, 0.7))
 		b.rotation = Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(0, TAU), rng.randf_range(-0.4, 0.4))
 		b.angular_velocity = Vector3(rng.randf_range(-3, 3), 0, rng.randf_range(-3, 3))
+		only_near(b, 50.0)
 		add_child(b)
 
 

@@ -1,14 +1,12 @@
 class_name KvRock
 extends Node3D
-## The rock of level 25 as bodies and plain looks; Agent C covers it (K-40). It has the words of the other last shelters
+## The rock of level 25 as bodies; KvRockLook shows it (K-40). It has the words of the other last shelters
 ## (KvPortHall): open, light_up, call_out, door, tip, fire_at. Its top is inside.
 ##   rock.setup(plan, rules, places); rock.quakes → (how hard, 0 to 1), four times a second while the ground moves
 
 signal slammed                           ## it has no doors: it never does. Kept so that all last shelters speak alike
 signal quakes(hard: float)
 signal pushed                            ## the first blow: everybody falls
-
-const AROUND := 128
 
 var plan: KvLanePlan
 var rules: KvSurvive
@@ -59,7 +57,7 @@ func _ready() -> void:
 	_goal.fill(0.0)
 	_glows.shader = preload("res://game/kv/world/hall/kv_hall_light.gdshader")
 	_glows.set_shader_parameter("lit", _lit)
-	var m := make()
+	var m := KvRockShape.mesh()               # what one sees is what one stands on
 	for b: AnimatableBody3D in [body, slab]:
 		b.sync_to_physics = false
 		b.collision_layer = 1 | 1 << (KvWalker.FEET_LAYER - 1)
@@ -67,7 +65,6 @@ func _ready() -> void:
 	var look := MeshInstance3D.new()
 	look.name = "look"
 	look.mesh = m
-	look.material_override = KvSurfaces.material("broken_edge", true, true)
 	body.add_child(look)
 	var c := CollisionShape3D.new()
 	c.shape = m.create_trimesh_shape()
@@ -75,6 +72,7 @@ func _ready() -> void:
 	body.add_child(c)
 	var s := KvRockPlan.SLAB
 	var plate := MeshInstance3D.new()
+	plate.name = "plate"
 	plate.mesh = BoxMesh.new()
 	plate.mesh.size = s
 	plate.material_override = KvSurfaces.material("slab", true, true)
@@ -84,6 +82,12 @@ func _ready() -> void:
 	c.shape = BoxShape3D.new()
 	c.shape.size = s
 	c.position = plate.position
+	slab.add_child(c)
+	c = CollisionShape3D.new()                # and what is under it is stone too: nobody walks in there
+	var wedge := ConvexPolygonShape3D.new()
+	var half := s.z * 0.5 - 0.12
+	wedge.points = PackedVector3Array([Vector3(-0.2, -0.2, half), Vector3(-0.2, -0.2, -half), Vector3(-s.x, -0.2, half), Vector3(-s.x, -0.2, -half), Vector3(-s.x, -9.0, half), Vector3(-s.x, -9.0, -half)])
+	c.shape = wedge
 	slab.add_child(c)
 	_summit()
 	_roar.bus = KvSound.WORLD
@@ -95,47 +99,13 @@ func _ready() -> void:
 	_stand()
 
 
-## Rings from the middle outwards, closer where it bends. Built once; it only moves.
-static func make() -> ArrayMesh:
-	var rs := PackedFloat32Array([0.0, 2.6])
-	var r := KvRockPlan.FLAT
-	while r < KvRockPlan.FAR0 + KvRockPlan.SHELF + 9.0:
-		rs.append(r)
-		r += 0.55 if r < KvRockPlan.FAR0 + KvRockPlan.SHELF + 1.0 else 1.6
-	var noise := FastNoiseLite.new()
-	noise.seed = 5
-	noise.frequency = 0.16
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var known := []
-	for i in rs.size():
-		var ring := []
-		for j in AROUND:
-			var a := TAU * j / AROUND
-			var h := KvRockPlan.shape(rs[i], a)
-			if h == -INF:
-				h = KvRockPlan.DEEP
-			var near := absf(h - KvRockPlan.shape(maxf(rs[i] - 0.5, 0.0), a)) + absf(h - KvRockPlan.shape(rs[i] + 0.5, a))
-			var rough := clampf(near * 0.8, 0.0, 1.0) if is_finite(near) else 1.0      # the ledge is walked on, the face isn't
-			var p := Vector3(cos(a) * rs[i], h, sin(a) * rs[i])
-			var n := noise.get_noise_3dv(p)
-			p += Vector3(cos(a), 0, sin(a)) * n * 1.5 * rough + Vector3.UP * noise.get_noise_2d(p.x * 3.0 + 40.0, p.z * 3.0) * lerpf(0.04, 0.9, rough)
-			ring.append(p)
-		known.append(ring)
-	for i in rs.size() - 1:
-		for j in AROUND:
-			var k := (j + 1) % AROUND
-			var q := [known[i][j], known[i][k], known[i + 1][k], known[i + 1][j]]
-			for t: Array in [[0, 2, 1], [0, 3, 2]]:
-				if (q[t[0]] as Vector3).is_equal_approx(q[t[1]]):
-					continue
-				for v: int in t:
-					st.set_uv(Vector2((q[v] as Vector3).x + q[v].z * 0.3, q[v].y + q[v].z) * 0.25)
-					st.add_vertex(q[v])
-	st.index()
-	st.generate_normals()
-	st.generate_tangents()
-	return st.commit()
+## Who sees it gets the looks of K-40; a server only has the bodies.
+func dress(lane: KvLane, far: KvFar) -> KvRockLook:
+	var l := KvRockLook.new()
+	l.setup(self, lane, far)
+	l.dress_body(body, slab)
+	add_child(l)
+	return l
 
 
 ## On the top: a fire basket, and the mast of a ship that the rock took with it, with one lamp for each place.
