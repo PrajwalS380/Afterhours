@@ -353,7 +353,7 @@ func _put_coat(d: Dictionary) -> void:
 
 
 func _put_arm(d: Dictionary) -> void:
-	var mine := arms.put(d.kind, d.where)
+	var mine := arms.put(d.kind, d.where, int(d.get("x", 0)))
 	mine.rounds = int(d.r)
 	mine.spare = int(d.s)
 	if not d.get("free", true):
@@ -383,7 +383,7 @@ func _peer(n: int, is_real: bool) -> void:
 func _is_so(id: String, p: Dictionary) -> void:
 	_wears_now(id, str(p.wear))
 	if fists_of(id).arm != str(p.arm):
-		_take_in_hand(id, str(p.arm), int(p.r), int(p.s))
+		_take_in_hand(id, str(p.arm), int(p.r), int(p.s), int(p.get("x", 0)))
 	rules.told(id, str(p.state))
 
 
@@ -450,8 +450,9 @@ func told(x: Dictionary) -> void:
 				_broke(f.arm, id)
 			if f.arm == str(x.what) and f.gun:
 				f.gun.spare = int(x.s)
+				_put_on(f, int(x.get("x", 0)))
 			else:
-				_take_in_hand(id, str(x.what), int(x.r), int(x.s))
+				_take_in_hand(id, str(x.what), int(x.r), int(x.s), int(x.get("x", 0)))
 				if id == "me":
 					Haptics.buzz(40, 0.4)
 					feel.sound("wood" if KvArms.wooden(f.arm) else "whoosh", -12.0)
@@ -485,7 +486,7 @@ func _shot_seen(id: String, x: Dictionary) -> void:
 		g._up_s = KvGun.RAISED_S
 		g._bolted = false
 		g._wait = float(g.numbers().every)
-		g._turned += TAU / float(g.numbers().holds)
+		g._turned += TAU / float(g.holds())
 	var mouth := g.muzzle() if g and o.look.visible else Vector3.INF
 	var from: Vector3 = mouth if mouth.is_finite() else x.from + x.way * 0.55
 	for i in x.hits.size():
@@ -592,6 +593,10 @@ func _world() -> void:
 	walker.screen.load_pressed.connect(func() -> void:
 		if fists.gun and fists.gun.reload() and link:
 			link.load_up())
+	walker.screen.mode_pressed.connect(func() -> void:      # only your finger knows: over the net every shot goes by itself
+		if fists.gun and fists.gun.numbers().has("one"):
+			fists.gun.single = not fists.gun.single
+			feel.sound("click", -14.0))
 	walker.posing = _gun_in_hand
 	walker.screen.flick_over.connect(func() -> void: fists.guard = false)
 	add_child(sound)
@@ -948,20 +953,28 @@ func _done(o: Dictionary) -> void:
 func pick_up(d: Dictionary, who: String) -> void:
 	var f := fists_of(who)
 	if f.gun != null and f.arm == d.kind:    # the same gun once more: only its rounds
-		f.gun.spare += int(d.rounds) + int(d.spare)
+		f.gun.spare = mini(f.gun.spare + int(d.rounds) + int(d.spare), MOST_SPARE)
+		_put_on(f, int(d.x))
 		arms.take(d, who)
 		holds.emit(who)
 		return
 	let_fall(who)
-	_take_in_hand(who, arms.take(d, who), int(d.rounds), int(d.spare))
+	_take_in_hand(who, arms.take(d, who), int(d.rounds), int(d.spare), int(d.x))
 	holds.emit(who)
 
 
-func _take_in_hand(who: String, kind: String, rounds: int, spare: int) -> void:
+## What the other one of the same kind had on it goes onto yours.
+func _put_on(f: KvFists, x: int) -> void:
+	if f.gun.x | x != f.gun.x:
+		f.gun.x |= x
+		f.look.hold(f.arm, f.gun.x)
+
+
+func _take_in_hand(who: String, kind: String, rounds: int, spare: int, x := 0) -> void:
 	var f := fists_of(who)
-	f.hold(kind)
+	f.hold(kind, -1, x)
 	if KvGuns.is_gun(kind):
-		f.gun = KvGun.of(kind, f.look, rounds, spare)
+		f.gun = KvGun.of(kind, f.look, rounds, spare, x)
 		f.gun.shot.connect(_shoot.bind(who))
 		f.gun.clicked.connect(func() -> void: guns.click(where(who) + Vector3.UP * 1.3))
 		f.gun.did.connect(func(what: String) -> void: guns.hand_sound(what, where(who) + Vector3.UP * 1.2))
@@ -972,7 +985,7 @@ func let_fall(who: String) -> void:
 	if f.arm == "":
 		return
 	var at := where(who)
-	var d := arms.drop(f.arm, at + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4)), at.y)
+	var d := arms.drop(f.arm, at + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.4, 0.4)), at.y, f.gun.x if f.gun else 0)
 	if f.gun:
 		d.rounds = f.gun.rounds
 		d.spare = f.gun.spare
@@ -1017,6 +1030,7 @@ func sees(who: String, whom: String) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(head_of(who), head_of(whom) - Vector3.UP * 0.25, 1 | KvDoors.LAYER)).is_empty()
 
 
+const MOST_SPARE := 250                  ## it goes over the net in one byte
 const AGAINST_SKY := 45.0                ## m on the open rock: lightning behind you
 const FLASH_SEEN := 60.0                 ## m: whoever fires in the dark has shown where they are
 const FLASH_S := 1.6
@@ -1083,9 +1097,9 @@ func _shoot(who: String) -> void:
 			way = (KvGuns.trace(space, start, way, people, "me").at - from).normalized()
 		way = KvGuns.scatter(way, g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR), _dice)
 		var k := g.numbers()
-		var up: float = deg_to_rad(float(k.kick)) * [1.0, 0.85, 0.60][walker.body.stance] * (1.0 - 0.35 * g.ads) * _dice.randf_range(0.85, 1.15)
+		var up: float = deg_to_rad(float(k.kick)) * [1.0, 0.85, 0.60][walker.body.stance] * (1.0 - 0.35 * g.ads) * g.rests(walker.body.stance) * _dice.randf_range(0.85, 1.15)
 		var way_ := g.throws()
-		var luck := _dice.randf_range(-1.0, 1.0) * (0.35 if k.has("auto") else 1.0)
+		var luck := _dice.randf_range(-1.0, 1.0) * (0.35 if g.goes_on() else 1.0)
 		_rise += Vector2(deg_to_rad(float(k.aside)) * (luck - way_.x), up * way_.y)
 		KvPrefs.buzz("buzz_fire", 55, 1.0)
 	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
@@ -1286,11 +1300,11 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		g.rushed = move_toward(g.rushed, 1.0 if walker.body.horizontal_speed() > 4.2 else 0.0, 4.8 * dt)
 		var eye := at + (look.bone_at("head") - look.steps.pos) + Basis(Vector3.UP, walker.facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down)
 		g.pose(at, walker.facing, eye, -(Basis(Vector3.UP, walker.eye.yaw) * Basis(Vector3.RIGHT, walker.eye.pitch)).z)
-	var rear := walker.look.held.global_transform * Vector3(0, -0.0905, float(g.numbers().sight)) if walker.look.held else Vector3.INF
+	var rear := walker.look.held.global_transform * Vector3(0, float(g.numbers().get("rear", 0.0)), float(g.numbers().sight)) if walker.look.held else Vector3.INF
 	glass.look(g.numbers().has("glass") and rear.is_finite(), g.ads, walker.eye.global_position.distance_to(rear) if rear.is_finite() else 1.0, walker.eye.fov, Vector2(0.05, -0.20) * g.kick, dt, _beside(rear))
 	walker.behind_glass = glass.takes()
 	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
-	walker.screen.gun = {"kind": g.kind, "rounds": g.rounds, "holds": g.numbers().holds, "spare": g.spare, "aim": g.aiming, "up": g.up, "ads": g.ads, "spread": wide, "loading": g.loading != ""}
+	walker.screen.gun = {"kind": g.kind, "rounds": g.rounds, "holds": g.holds(), "modes": g.numbers().has("one"), "single": g.single, "spare": g.spare, "aim": g.aiming, "up": g.up, "ads": g.ads, "spread": wide, "loading": g.loading != ""}
 
 
 ## Aim assist: over somebody you could really see the finger turns slower. It never moves the picture by itself.

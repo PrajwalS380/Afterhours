@@ -70,9 +70,11 @@ func _ready() -> void:
 		var s := box.size
 		var long := s.max_axis_index()
 		m.basis = Basis(Vector3(0, 0, 1), -PI / 2) if long == 1 else Basis(Vector3.UP, PI / 2) if long == 2 else Basis()
+		if KvGuns.is_gun(k):                 # from its right side: barrel to the right, sights up
+			m.basis = Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0))
 		m.position = -(m.basis * box.get_center())
-		turn.rotation = Vector3(0.12, 0.0, 0.0)
-		c.size = s[long] * 1.15
+		turn.rotation = Vector3(0.30, -0.22, 0.0) if KvGuns.is_gun(k) else Vector3(0.12, 0.0, 0.0)
+		c.size = (s[long] + (0.10 if KvGuns.is_gun(k) else 0.0)) * 1.15
 		await _take(v, c, Vector3.ZERO, a.out + "/arm_" + k + ".png", 6)
 		turn.queue_free()
 	print("DONE")

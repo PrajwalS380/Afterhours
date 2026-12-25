@@ -40,12 +40,12 @@ var _up := 0.0
 
 
 ## Takes a thing in the hand, or lets it go with "".
-func hold(kind: String, stands := -1) -> void:
+func hold(kind: String, stands := -1, x := 0) -> void:
 	stop()
 	arm = kind
 	gun = null
 	left = 0 if kind == "" else int(KvArms.KINDS[kind].holds) if stands < 0 else stands
-	look.hold(kind)
+	look.hold(kind, x)
 
 
 ## m further than with bare hands.

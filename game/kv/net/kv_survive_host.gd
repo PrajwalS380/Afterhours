@@ -205,7 +205,7 @@ func left(g: KvGuest) -> void:
 ## All a phone needs to build this night.
 func all_of(g: KvGuest) -> Dictionary:
 	return {"type": "survive", "level": level, "seed": seed_, "t": rules.t, "tick": tick, "n": g.num, "at": g.at(), "yaw": g.last.yaw, "taken": rules.taken,
-		"people": others.values().map(func(o: KvSurvivor) -> Dictionary: return {"n": o.num, "real": o.real, "wear": o.wear, "arm": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "state": rules.people[o.id].state}),
+		"people": others.values().map(func(o: KvSurvivor) -> Dictionary: return {"n": o.num, "real": o.real, "wear": o.wear, "arm": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "x": o.fists.gun.x if o.fists.gun else 0, "state": rules.people[o.id].state}),
 		"coats": clothes.hang.map(KvSurviveHost.coat_out), "arms": arms.lies.map(KvSurviveHost.arm_out),
 		"crates": crates.all.map(func(c: Dictionary) -> Dictionary: return {"where": c.where, "open": c.open, "bandage": c.bandage}),
 		"dark": mind.out.keys()}
@@ -216,7 +216,7 @@ static func coat_out(d: Dictionary) -> Dictionary:
 
 
 static func arm_out(d: Dictionary) -> Dictionary:
-	return {"kind": d.kind, "where": d.where, "free": d.free, "r": d.rounds, "s": d.spare}
+	return {"kind": d.kind, "where": d.where, "free": d.free, "r": d.rounds, "s": d.spare, "x": d.x}
 
 
 # ---------------------------------------------------------------- telling
@@ -251,7 +251,7 @@ func _send_news() -> void:
 				if e.k == "wears":
 					e.what = o.wear
 				else:
-					e.merge({"what": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0})
+					e.merge({"what": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "x": o.fists.gun.x if o.fists.gun else 0})
 				e.erase("who")
 	for g: KvGuest in guests():
 		if g.peer == 0 or not g.ready_:

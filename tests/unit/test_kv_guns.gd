@@ -86,7 +86,7 @@ func test_numbers_are_fair() -> void:
 	for kind: String in KvGuns.KINDS:
 		var k: Dictionary = KvGuns.KINDS[kind]
 		assert_true(KvArms.KINDS.has(kind), "it can be held: " + kind)
-		assert_true(int(k.holds) + int(k.spare) <= (48 if k.has("auto") else 20), "rounds are few: " + kind)
+		assert_true(int(k.holds) + int(k.spare) <= {"pistol": 30, "smg": 64, "ar": 90, "dmr": 30, "lmg": 120}.get(k["class"], 20), "rounds are few: " + kind)
 		assert_true(KvGuns.hurts(kind, "head", 0.0) > KvGuns.hurts(kind, "body", 0.0))
 		assert_true(KvGuns.hurts(kind, "body", 0.0) > KvGuns.hurts(kind, "legs", 0.0))
 		assert_true(KvGuns.hurts(kind, "body", 500.0) > 0.0)
@@ -198,3 +198,78 @@ func test_a_burst_over_the_net_loses_no_shot_and_wins_no_speed() -> void:
 		c.owe()
 		c.step(1.0 / 30.0)
 	assert_true(c.fired <= 12, "%d in a second" % c.fired)
+
+
+## Quick taps are as fast on a slow phone as on a fast one (measured before: 7 % slower with 30 pictures a second).
+func test_taps_are_as_fast_on_every_phone() -> void:
+	for kind: String in ["revolver", "vesper", "longshot"]:
+		var n := {}
+		for fps: int in [30, 120]:
+			var g := KvGun.of(kind, null, KvGun.holds_of(kind, 0), 0)
+			var t := 0.0
+			while g.rounds > 0 and t < 9.0:
+				if int(t * fps + 0.5) % maxi(fps / 30, 1) == 0:
+					g.pull()
+				g.step(1.0 / fps)
+				t += 1.0 / fps
+			n[fps] = t
+		assert_near(n[30], n[120], 0.035 * n[120], "%s %s" % [kind, n])
+
+
+func test_one_or_many() -> void:
+	var g := KvGun.of("kestrel", null, 30, 60)
+	g.single = true
+	g.pull()
+	g.held = true
+	_run(g, 1.0)
+	assert_eq(g.rounds, 29, "one for each touch")
+	g.single = false
+	_run(g, 1.0)
+	assert_true(g.rounds <= 20, "and now it goes on")
+	for kind: String in KvGuns.KINDS:
+		assert_true(not KvGuns.KINDS[kind].has("one") or KvGuns.KINDS[kind].has("auto"), kind)
+		assert_true(KvGuns.KINDS[kind]["class"] in ["pistol", "smg", "ar", "dmr", "sr", "lmg", "shotgun"], kind)
+
+
+func test_a_longer_and_a_quicker_magazine() -> void:
+	var g := KvGun.of("kestrel", null, 0, 90, KvGun.LONG_MAG)
+	g.reload()
+	_run(g, 3.0)
+	assert_eq([g.rounds, g.spare], [40, 50])
+	var s := {}
+	for x: int in [0, KvGun.QUICK_MAG]:
+		g = KvGun.of("kestrel", null, 0, 90, x)
+		g.reload()
+		s[x] = 0.0
+		while g.loading != "":
+			g.step(0.01)
+			s[x] += 0.01
+	assert_near(s[KvGun.QUICK_MAG] / s[0], 0.7, 0.03)
+	assert_eq(KvGun.holds_of("rifle", KvGun.LONG_MAG), 5, "nothing hangs under a rifle with a bolt")
+	var n := KvGuns.make("kestrel", 3)
+	assert_true(n.has_node("Magazine/Loop"), "one sees it")
+	n.free()
+
+
+## Both hands are where they belong, on every gun: carried, aimed; and while it's loaded the magazine is in the left one.
+func test_hands_hold_every_gun() -> void:
+	var b := _body()
+	var at := Vector3.ZERO
+	for kind: String in KvGuns.KINDS:
+		b.hold(kind)
+		var g := KvGun.of(kind, b, 3, 30)
+		for how: String in ["low", "aimed", "loaded"]:
+			g.aiming = how == "aimed"
+			if how == "loaded":
+				g.rounds = 1
+				g.reload()
+			var worst := 0.0
+			for i in 40:
+				g.step(1.0 / 60.0)
+				g.pose(at, 0.0, at + Vector3(0, 1.62, 0.10), Vector3(0, 0, 1))
+				b.move(1.0 / 60.0, at, 0.0, Vector3.ZERO)
+				if i > 25:
+					worst = maxf(worst, (b.global_transform * b._palm).distance_to(b.held_at))
+			assert_true(worst < 0.03, "%s %s: the right hand is %.3f m beside it" % [kind, how, worst])
+			g.stop()
+	b.free()

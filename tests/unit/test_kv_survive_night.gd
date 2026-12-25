@@ -439,7 +439,19 @@ func test_the_night_waits_for_you() -> void:
 ## The first nights stay as they are, and by level 25 about every second crate more and most of them armed (D-1864).
 func test_guns_grow_with_the_level() -> void:
 	assert_eq(KvCrates.for_each(1), KvCrates.FOR_EACH)
-	assert_eq(KvCrates.armed(5), 0.0)
+	assert_eq(KvCrates.armed(2), 0.0)
 	assert_true(KvCrates.for_each(15) > KvCrates.for_each(7) and KvCrates.armed(15) > KvCrates.armed(7))
 	assert_eq(KvCrates.for_each(25), KvCrates.FOR_EACH_25)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var seen := {}
+	for level: int in [1, 3, 8, 15]:         # every class turns up when its time has come, not before, and lies only where it fits
+		for i in 900:
+			var room := i % 4 - 1
+			var kind := KvArms.gun_for(level, room, rng)
+			assert_true(level >= int(KvArms.FOUND[kind][0]), "%s on level %d" % [kind, level])
+			if room >= 0:
+				assert_true(KvArms.LONG[kind] + KvArms.BACK[kind] < KvCrateShapes.SIZES[room].x + 0.03, "%s in crate %d" % [kind, room])
+			seen["%s/%d" % [KvGuns.KINDS[kind]["class"], level]] = true
+	assert_true(seen.has("ar/3") and not seen.has("ar/1") and seen.has("dmr/8") and not seen.has("lmg/8") and seen.has("lmg/15"), str(seen.keys()))
 	assert_eq(KvCrates.for_each(700), KvCrates.FOR_EACH_25)
