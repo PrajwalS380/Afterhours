@@ -209,7 +209,7 @@ func _ready() -> void:
 		share()
 	elif KvWake.wanted:
 		wake.begin()
-	EventBus.back_requested.connect(func() -> void: case.close_page() if case.page else get_tree().change_scene_to_file.call_deferred("res://game/kv/lab/lab.tscn"))
+	EventBus.back_requested.connect(func() -> void: case.close_page() if case.page else get_tree().change_scene_to_file.call_deferred("res://game/kv/home/kv_fireside.tscn"))
 
 
 ## From now on this night is shared with everybody on the server.

@@ -111,7 +111,7 @@ msgid "%d crew offers waiting"
 msgstr ""
 
 msgid "%d days"
-msgstr ""
+msgstr "%d दिन"
 
 msgid "%d defenders · crews of %s · everyone else is a bot"
 msgstr ""
@@ -160,6 +160,9 @@ msgstr ""
 
 msgid "%d of %d clues"
 msgstr ""
+
+msgid "%d of %d lamps"
+msgstr "%d / %d लालटेन"
 
 msgid "%d of %d players"
 msgstr ""
@@ -939,7 +942,7 @@ msgid "Baba's clocks are crying again."
 msgstr "बाबा की घड़ियाँ फिर रो रही हैं।"
 
 msgid "Back"
-msgstr ""
+msgstr "पीठ"
 
 msgid "Back at the Night Market."
 msgstr ""
@@ -1022,11 +1025,20 @@ msgstr ""
 msgid "Bald"
 msgstr "गंजा"
 
+msgid "Bamboo stick"
+msgstr "बाँस की लाठी"
+
 msgid "Bandage"
 msgstr "पट्टी"
 
+msgid "Bare hands"
+msgstr "ख़ाली हाथ"
+
 msgid "Battery saver (30 FPS)"
 msgstr ""
+
+msgid "Bazaar"
+msgstr "बाज़ार"
 
 msgid "Be at your trial. Keep your bail."
 msgstr ""
@@ -1037,6 +1049,15 @@ msgstr "ऊनी टोपी"
 msgid "Beard"
 msgstr "दाढ़ी"
 
+msgid "Beat %d people"
+msgstr "%d लोगों को हराओ"
+
+msgid "Beaten"
+msgstr "हराए"
+
+msgid "Beaten per loss"
+msgstr "हर हार पर जीत"
+
 msgid "Before you meet"
 msgstr "मिलने से पहले"
 
@@ -1045,6 +1066,18 @@ msgstr "खेलने से पहले"
 
 msgid "Before you turn on Open to dating, please read the rules again."
 msgstr ""
+
+msgid "Bench"
+msgstr "कारख़ाना"
+
+msgid "Best"
+msgstr "सबसे अच्छा"
+
+msgid "Best place"
+msgstr "सबसे अच्छा स्थान"
+
+msgid "Best with"
+msgstr "सबसे अच्छा हथियार"
 
 msgid "Best yet"
 msgstr ""
@@ -1066,6 +1099,9 @@ msgstr ""
 
 msgid "Bigger group? Private room"
 msgstr ""
+
+msgid "Black frost"
+msgstr "काला पाला"
 
 msgid "Bled out — downed by %s"
 msgstr ""
@@ -1307,6 +1343,9 @@ msgstr ""
 msgid "Calls from them are off. They won't be told."
 msgstr ""
 
+msgid "Calm picture"
+msgstr "शांत तस्वीर"
+
 msgid "Camera cycle logged."
 msgstr ""
 
@@ -1487,8 +1526,14 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
+msgid "Clear night"
+msgstr "साफ़ रात"
+
 msgid "Climb"
 msgstr "चढ़ो"
+
+msgid "Clockwork"
+msgstr "घड़ी के पुर्ज़े"
 
 msgid "Close"
 msgstr ""
@@ -1504,6 +1549,9 @@ msgstr "पीछे आँगन का दरवाज़ा बंद कर 
 
 msgid "Closed: no attempts left"
 msgstr ""
+
+msgid "Cloth bundle"
+msgstr "पोटली"
 
 msgid "Clues %d / 5 · stolen %d"
 msgstr ""
@@ -1534,6 +1582,9 @@ msgstr ""
 
 msgid "Coins today %d / %d (%d left) · resets %d h"
 msgstr ""
+
+msgid "Cold steel"
+msgstr "ठंडा फ़ौलाद"
 
 msgid "Cold stone. Two minutes are gone."
 msgstr "ठंडा पत्थर। दो मिनट निकल गए।"
@@ -1636,6 +1687,9 @@ msgstr "कॉपी हो गया ✓"
 
 msgid "Copied. Send it to one friend."
 msgstr "कॉपी हो गया। इसे एक दोस्त को भेजें।"
+
+msgid "Copper"
+msgstr "ताँबा"
 
 msgid "Copy"
 msgstr "कॉपी करें"
@@ -1769,6 +1823,9 @@ msgstr "रोज़ के कॉइन"
 msgid "Damage to repair: %d%%"
 msgstr ""
 
+msgid "Dark"
+msgstr "अँधेरा"
+
 msgid "Data used this session: %s"
 msgstr ""
 
@@ -1804,6 +1861,9 @@ msgstr ""
 
 msgid "Day"
 msgstr ""
+
+msgid "Days left"
+msgstr "दिन बाक़ी"
 
 msgid "Decline"
 msgstr "मना करें"
@@ -1979,6 +2039,9 @@ msgstr ""
 msgid "Drift"
 msgstr ""
 
+msgid "Driftwood"
+msgstr "बहती लकड़ी"
+
 msgid "Drill %d%% · %s"
 msgstr ""
 
@@ -2001,7 +2064,7 @@ msgid "Duo badges"
 msgstr ""
 
 msgid "Dusk"
-msgstr ""
+msgstr "साँझ"
 
 msgid "ELIMINATED"
 msgstr ""
@@ -2108,6 +2171,9 @@ msgstr ""
 msgid "Every match adds up · 600 a day each"
 msgstr ""
 
+msgid "Every night's Embers move the hand"
+msgstr "हर रात के अंगारे सुई बढ़ाते हैं"
+
 msgid "Everyone fights · seeded by rating"
 msgstr ""
 
@@ -2168,6 +2234,9 @@ msgstr ""
 msgid "FREE"
 msgstr ""
 
+msgid "Face frame"
+msgstr "चेहरे का फ़्रेम"
+
 msgid "Facial hair"
 msgstr "दाढ़ी-मूंछ"
 
@@ -2195,8 +2264,14 @@ msgstr "आज ख़ास"
 msgid "Feeling targeted? Ask for a safe cell"
 msgstr ""
 
+msgid "Feet"
+msgstr "पैर"
+
 msgid "Female"
 msgstr "महिला"
+
+msgid "Ferry jacket"
+msgstr "नाव वाली जैकेट"
 
 msgid "Few players: percentages are hidden under 20 and only counts are shown."
 msgstr ""
@@ -2291,6 +2366,9 @@ msgstr ""
 msgid "First cup's mine. The second's yours."
 msgstr "पहला कप मेरा। दूसरा तुम्हारा।"
 
+msgid "First light"
+msgstr "पहली किरण"
+
 msgid "First match"
 msgstr ""
 
@@ -2303,11 +2381,17 @@ msgstr ""
 msgid "Fixed. Next fault."
 msgstr ""
 
+msgid "Flat cap"
+msgstr "चपटी टोपी"
+
 msgid "Flickering power · cameras drop out"
 msgstr ""
 
+msgid "Flood"
+msgstr "बाढ़"
+
 msgid "Fog"
-msgstr ""
+msgstr "कोहरा"
 
 msgid "Follow the courier"
 msgstr ""
@@ -2351,11 +2435,23 @@ msgstr "लोमड़ी"
 msgid "Frame: %s"
 msgstr ""
 
+msgid "Frames"
+msgstr "फ़्रेम"
+
+msgid "Free walk"
+msgstr "खुली सैर"
+
 msgid "Free. Spray it."
 msgstr ""
 
 msgid "Freeze a member's withdrawals"
 msgstr ""
+
+msgid "From behind"
+msgstr "पीछे से"
+
+msgid "Frost"
+msgstr "पाला"
 
 msgid "Full · finding another…"
 msgstr ""
@@ -2380,6 +2476,9 @@ msgstr ""
 
 msgid "GLOVES: ON"
 msgstr ""
+
+msgid "Gale"
+msgstr "आँधी"
 
 msgid "Gate · USE · walk out"
 msgstr ""
@@ -2465,6 +2564,9 @@ msgstr ""
 msgid "Go out"
 msgstr "बाहर चलें"
 
+msgid "Go out %d nights"
+msgstr "%d रातें बाहर निकलो"
+
 msgid "Go through the safety checklist first."
 msgstr "पहले सेफ़्टी चेकलिस्ट पूरी करें।"
 
@@ -2482,6 +2584,9 @@ msgstr ""
 
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
 msgstr "आगे बढ़ने के लिए दोनों की हाँ चाहिए। पीछे हटना तुरंत होता है, और उन्हें बताया नहीं जाता।"
+
+msgid "Gold of 3:17"
+msgstr "3:17 का सोना"
 
 msgid "Good for: %s"
 msgstr ""
@@ -2533,6 +2638,9 @@ msgstr ""
 
 msgid "Grab the jacket"
 msgstr ""
+
+msgid "Greatcoat"
+msgstr "लंबा कोट"
 
 msgid "Guard"
 msgstr ""
@@ -2612,6 +2720,9 @@ msgstr "गिरवी की आधी पर्ची"
 msgid "Handled with care: %d%%"
 msgstr ""
 
+msgid "Hands"
+msgstr "हाथ"
+
 msgid "Hands up"
 msgstr "हाथ ऊपर"
 
@@ -2641,6 +2752,18 @@ msgstr ""
 
 msgid "Harbour · against bots"
 msgstr ""
+
+msgid "Hard hat"
+msgstr "हेलमेट"
+
+msgid "Head"
+msgstr "सिर"
+
+msgid "Head cloth"
+msgstr "साफ़ा"
+
+msgid "Head hits"
+msgstr "सिर पर वार"
 
 msgid "Headband"
 msgstr "हेडबैंड"
@@ -2714,6 +2837,9 @@ msgstr ""
 msgid "High risk"
 msgstr ""
 
+msgid "High water"
+msgstr "ऊँचा पानी"
+
 msgid "Highlight"
 msgstr ""
 
@@ -2767,6 +2893,9 @@ msgstr ""
 
 msgid "Hoodie"
 msgstr "हुडी"
+
+msgid "Hour %d"
+msgstr "पहर %d"
 
 msgid "House rules"
 msgstr ""
@@ -3119,6 +3248,9 @@ msgstr ""
 msgid "LAST TRAIN"
 msgstr ""
 
+msgid "LEVEL %d"
+msgstr "लेवल %d"
+
 msgid "LINE 1 · %s"
 msgstr ""
 
@@ -3143,6 +3275,12 @@ msgstr ""
 msgid "LOST AT 4:00 AM"
 msgstr ""
 
+msgid "Lantern Trail"
+msgstr "लालटेन की राह"
+
+msgid "Lantern light"
+msgstr "लालटेन की रोशनी"
+
 msgid "Large"
 msgstr ""
 
@@ -3155,8 +3293,20 @@ msgstr ""
 msgid "Last line: in code"
 msgstr ""
 
+msgid "Last nights"
+msgstr "पिछली रातें"
+
+msgid "Last one in"
+msgstr "आख़िरी अंदर"
+
+msgid "Last one in: %d"
+msgstr "आख़िरी अंदर: %d बार"
+
 msgid "Last season's rewards added (%d)"
 msgstr ""
+
+msgid "Last shelter"
+msgstr "आख़िरी ठिकाना"
 
 msgid "Last time %d"
 msgstr ""
@@ -3181,6 +3331,9 @@ msgstr ""
 
 msgid "Leaks left this week: %d"
 msgstr ""
+
+msgid "Learn"
+msgstr "सीखो"
 
 msgid "Learned: "
 msgstr ""
@@ -3218,6 +3371,12 @@ msgstr ""
 msgid "Left hand"
 msgstr "बायाँ हाथ"
 
+msgid "Left-handed"
+msgstr "बायाँ हाथ"
+
+msgid "Legs"
+msgstr "टाँगें"
+
 msgid "Lesson %d of %d"
 msgstr ""
 
@@ -3231,7 +3390,7 @@ msgid "Let them come close"
 msgstr ""
 
 msgid "Level %d"
-msgstr ""
+msgstr "लेवल %d"
 
 msgid "Library · USE · learn a skill"
 msgstr ""
@@ -3244,6 +3403,9 @@ msgstr "हटा दें"
 
 msgid "Light"
 msgstr "जलाओ"
+
+msgid "Light lamp %d"
+msgstr "लालटेन %d जलाओ"
 
 msgid "Light:"
 msgstr ""
@@ -3268,6 +3430,9 @@ msgstr ""
 
 msgid "Listen again"
 msgstr ""
+
+msgid "Living embers"
+msgstr "जलते अंगारे"
 
 msgid "Load"
 msgstr "गोली भरो"
@@ -3355,6 +3520,9 @@ msgstr ""
 
 msgid "Low-data mode (nothing downloads without asking)"
 msgstr ""
+
+msgid "Lungi"
+msgstr "लुंगी"
 
 msgid "MAR"
 msgstr ""
@@ -3521,6 +3689,9 @@ msgstr ""
 msgid "Midnight event: listen at 11:58."
 msgstr ""
 
+msgid "Mill apron"
+msgstr "मिल का एप्रन"
+
 msgid "Mind the small one. It bites."
 msgstr "छोटी वाली से बचना। काटती है।"
 
@@ -3551,6 +3722,9 @@ msgstr ""
 msgid "Month"
 msgstr ""
 
+msgid "Moonlit"
+msgstr "चाँदनी"
+
 msgid "More"
 msgstr "और"
 
@@ -3560,6 +3734,9 @@ msgstr ""
 msgid "Morning count · caught"
 msgstr ""
 
+msgid "Most in a night"
+msgstr "एक रात में सबसे ज़्यादा"
+
 msgid "Most players out: %s (%d)"
 msgstr ""
 
@@ -3568,6 +3745,9 @@ msgstr "मूंछ"
 
 msgid "Move (free)"
 msgstr ""
+
+msgid "Move the buttons: pause in a night"
+msgstr "बटन हटाने को: रात में रुको"
 
 msgid "Move to"
 msgstr ""
@@ -3608,6 +3788,9 @@ msgstr ""
 msgid "Muted. You won't see their messages. They aren't told."
 msgstr ""
 
+msgid "My Story"
+msgstr "मेरी कहानी"
+
 msgid "My bio"
 msgstr ""
 
@@ -3644,8 +3827,14 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
+msgid "Name plate"
+msgstr "नाम पट्टी"
+
 msgid "Name: 3–20 letters or numbers"
 msgstr ""
+
+msgid "Neck"
+msgstr "गला"
 
 msgid "Needs tonight's key (from contracts)"
 msgstr ""
@@ -3707,6 +3896,9 @@ msgstr ""
 msgid "Next: %s"
 msgstr ""
 
+msgid "Next: %s at lamp %d"
+msgstr "अगला: %s, लालटेन %d पर"
+
 msgid "Next: %s, %d m"
 msgstr ""
 
@@ -3716,11 +3908,17 @@ msgstr ""
 msgid "Night Pass"
 msgstr ""
 
+msgid "Night Pass, later"
+msgstr "नाइट पास, बाद में"
+
 msgid "Night Shift"
 msgstr ""
 
 msgid "Night run"
 msgstr ""
+
+msgid "Nights"
+msgstr "रातें"
 
 msgid "Nineteen, twenty … don't talk to me now."
 msgstr "उन्नीस, बीस … अभी मुझसे बात मत करो।"
@@ -3995,6 +4193,9 @@ msgstr ""
 msgid "OUT"
 msgstr ""
 
+msgid "Off"
+msgstr "बंद"
+
 msgid "Off duty."
 msgstr ""
 
@@ -4025,6 +4226,9 @@ msgstr ""
 msgid "Offline · saved cases only"
 msgstr ""
 
+msgid "Oilskin"
+msgstr "बरसाती"
+
 msgid "Old Hari"
 msgstr "हरि काका"
 
@@ -4033,6 +4237,9 @@ msgstr ""
 
 msgid "Older matches"
 msgstr "पुराने मैच"
+
+msgid "On"
+msgstr "चालू"
 
 msgid "On a date with %s"
 msgstr "%s के साथ डेट पर"
@@ -4091,6 +4298,9 @@ msgstr ""
 msgid "Only after you replied from the same email and the sender confirmed. This deletes the account for good, with the same clean-up as deleting it in the app."
 msgstr ""
 
+msgid "Only looks. Never strength."
+msgstr "सिर्फ़ रूप। ताक़त कभी नहीं।"
+
 msgid "Only people with the code can join. Anyone you've blocked, or who blocked you, can't be in your room."
 msgstr ""
 
@@ -4139,6 +4349,9 @@ msgstr ""
 msgid "Opening the cage… %d%%"
 msgstr ""
 
+msgid "Opens later"
+msgstr "बाद में खुलेगा"
+
 msgid "Opens next season"
 msgstr ""
 
@@ -4168,6 +4381,9 @@ msgstr "दूसरे कान में बोलो।"
 
 msgid "Our reply: "
 msgstr "हमारा जवाब: "
+
+msgid "Out early"
+msgstr "जल्दी बाहर"
 
 msgid "Out of Kalapur Central"
 msgstr ""
@@ -4202,8 +4418,14 @@ msgstr ""
 msgid "Out."
 msgstr ""
 
+msgid "Outlasted"
+msgstr "पीछे छोड़े"
+
 msgid "Over the wall"
 msgstr ""
+
+msgid "Own eyes"
+msgstr "अपनी आँखें"
 
 msgid "Owned ✓"
 msgstr "आपके पास है ✓"
@@ -4225,6 +4447,9 @@ msgstr ""
 
 msgid "PRACTICE SHIFT"
 msgstr ""
+
+msgid "Padded jacket"
+msgstr "रूई की जैकेट"
 
 msgid "Paid to your crew's bank"
 msgstr ""
@@ -4312,6 +4537,9 @@ msgstr "मिलने के लिए तैयार लोग"
 
 msgid "People your crew played with in the last 14 days, and players open to any crew. "
 msgstr ""
+
+msgid "Person"
+msgstr "किरदार"
 
 msgid "Phone"
 msgstr ""
@@ -4421,6 +4649,9 @@ msgstr ""
 msgid "Ping %d ms · %s"
 msgstr ""
 
+msgid "Place %d of %d"
+msgstr "%d वाँ स्थान, कुल %d"
+
 msgid "Plain"
 msgstr "सादा"
 
@@ -4432,6 +4663,9 @@ msgstr "%s से मिलने का प्लान"
 
 msgid "Planning to meet?"
 msgstr "मिलने का प्लान?"
+
+msgid "Plastic poncho"
+msgstr "प्लास्टिक पोंचो"
 
 msgid "Play"
 msgstr ""
@@ -4498,6 +4732,9 @@ msgstr ""
 
 msgid "Ponytail"
 msgstr "पोनीटेल"
+
+msgid "Porter's shirt"
+msgstr "कुली की कमीज़"
 
 msgid "Power cut"
 msgstr ""
@@ -4616,6 +4853,9 @@ msgstr ""
 msgid "Profile and privacy"
 msgstr ""
 
+msgid "Profile card"
+msgstr "प्रोफ़ाइल कार्ड"
+
 msgid "Propose accusation"
 msgstr ""
 
@@ -4667,6 +4907,9 @@ msgstr ""
 msgid "Quiet: never seen"
 msgstr ""
 
+msgid "Quilted vest"
+msgstr "रूई की सदरी"
+
 msgid "Quit"
 msgstr ""
 
@@ -4692,7 +4935,7 @@ msgid "Raid: %s"
 msgstr ""
 
 msgid "Rain"
-msgstr ""
+msgstr "बारिश"
 
 msgid "Rain like this keeps honest people in."
 msgstr "ऐसी बारिश में शरीफ़ लोग घर पर रहते हैं।"
@@ -4705,6 +4948,15 @@ msgstr ""
 
 msgid "Rating %d · %d nights · %d bouts won of %d"
 msgstr ""
+
+msgid "Reach 3:17"
+msgstr "3:17 तक पहुँचो"
+
+msgid "Reach hour %d"
+msgstr "पहर %d तक पहुँचो"
+
+msgid "Reach level %d"
+msgstr "लेवल %d तक पहुँचो"
 
 msgid "Reach the vault unseen"
 msgstr ""
@@ -4859,8 +5111,14 @@ msgstr "रिवील · "
 msgid "Reviving %s… %d%%"
 msgstr "%s को उठा रहे हैं… %d%%"
 
+msgid "Revolver"
+msgstr "रिवॉल्वर"
+
 msgid "Reward: %s crew banner · %d of you helped"
 msgstr ""
+
+msgid "Rifle"
+msgstr "राइफ़ल"
 
 msgid "Rival %d"
 msgstr ""
@@ -4910,6 +5168,18 @@ msgstr ""
 msgid "Round of %d"
 msgstr ""
 
+msgid "Rubber boots"
+msgstr "रबर के जूते"
+
+msgid "Rubber cape"
+msgstr "रबर का लबादा"
+
+msgid "Rubber gloves"
+msgstr "रबर के दस्ताने"
+
+msgid "Rucksack"
+msgstr "पिट्ठू बैग"
+
 msgid "Rukmini"
 msgstr "रुक्मिणी"
 
@@ -4924,6 +5194,9 @@ msgstr ""
 
 msgid "Run through the %d checkpoints in order."
 msgstr ""
+
+msgid "Rusted iron"
+msgstr "ज़ंग लगा लोहा"
 
 msgid "SAFEHOUSE RAID"
 msgstr ""
@@ -4960,6 +5233,9 @@ msgstr ""
 
 msgid "START"
 msgstr "शुरू करें"
+
+msgid "STEP OUT"
+msgstr "बाहर निकलो"
 
 msgid "STOPPED"
 msgstr ""
@@ -5033,6 +5309,9 @@ msgstr "कुछ बोलो। या मत बोलो। बस रहो
 msgid "Scams to watch for"
 msgstr ""
 
+msgid "Scarf"
+msgstr "मफ़लर"
+
 msgid "Score settled with %s."
 msgstr ""
 
@@ -5065,6 +5344,12 @@ msgstr ""
 
 msgid "Searched · all clear"
 msgstr ""
+
+msgid "Season"
+msgstr "मौसम"
+
+msgid "Season %d"
+msgstr "मौसम %d"
 
 msgid "Season over · rewards added (%d)"
 msgstr ""
@@ -5166,7 +5451,7 @@ msgid "Set your date of birth"
 msgstr ""
 
 msgid "Settings"
-msgstr ""
+msgstr "सेटिंग"
 
 msgid "Shades"
 msgstr "धूप का चश्मा"
@@ -5195,6 +5480,9 @@ msgstr ""
 msgid "Shift over. Thanks for playing!"
 msgstr ""
 
+msgid "Ship's rope"
+msgstr "जहाज़ की रस्सी"
+
 msgid "Shipping manifest, painted on the container door"
 msgstr ""
 
@@ -5222,8 +5510,14 @@ msgstr ""
 msgid "Short sentences, never a waiting room"
 msgstr ""
 
+msgid "Shotgun"
+msgstr "बंदूक"
+
 msgid "Shots fired!"
 msgstr ""
+
+msgid "Shots that hit"
+msgstr "लगी गोलियाँ"
 
 msgid "Shouting"
 msgstr ""
@@ -5294,6 +5588,9 @@ msgstr "छोड़ें"
 msgid "Skip the ride"
 msgstr ""
 
+msgid "Sky"
+msgstr "आसमान"
+
 msgid "Sleep"
 msgstr "सो जाओ"
 
@@ -5320,6 +5617,9 @@ msgstr ""
 
 msgid "Snow"
 msgstr ""
+
+msgid "Snowfall"
+msgstr "बर्फ़बारी"
 
 msgid "So close: %s %d / %d"
 msgstr ""
@@ -5378,6 +5678,9 @@ msgstr ""
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr "कोई ऐसी गड़बड़ जो रिपोर्ट में नहीं आती? हमारे शिकायत अधिकारी को बताएँ। आपको रेफ़रेंस नंबर और दिखाई गई तारीख तक जवाब मिलेगा।"
 
+msgid "Sound"
+msgstr "आवाज़"
+
 msgid "South wall"
 msgstr ""
 
@@ -5389,6 +5692,9 @@ msgstr ""
 
 msgid "Speaking: %s"
 msgstr ""
+
+msgid "Speed test"
+msgstr "रफ़्तार की जाँच"
 
 msgid "Split rule (leader)"
 msgstr ""
@@ -5507,6 +5813,12 @@ msgstr "स्टोर"
 msgid "Store · %d"
 msgstr "स्टोर · %d"
 
+msgid "Storm light"
+msgstr "तूफ़ान की रोशनी"
+
+msgid "Straw hat"
+msgstr "पुआल की टोपी"
+
 msgid "Street race"
 msgstr ""
 
@@ -5543,8 +5855,26 @@ msgstr ""
 msgid "Surprises: %s"
 msgstr ""
 
+msgid "Survival"
+msgstr "बचने की दर"
+
+msgid "Survive %d nights"
+msgstr "%d रातें ज़िंदा रहो"
+
+msgid "Survive one night"
+msgstr "एक रात ज़िंदा रहो"
+
+msgid "Survive the night, reach the last shelter"
+msgstr "रात काटो, आख़िरी ठिकाने पहुँचो"
+
 msgid "Survive until the siren"
 msgstr ""
+
+msgid "Survived"
+msgstr "ज़िंदा रहे"
+
+msgid "Survivor %d"
+msgstr "मुसाफ़िर %d"
 
 msgid "Suspect booked. Good work, officer."
 msgstr ""
@@ -5720,6 +6050,9 @@ msgstr ""
 msgid "Targets %d / %d · %d s"
 msgstr ""
 
+msgid "Tarpaulin wrap"
+msgstr "तिरपाल"
+
 msgid "Taser the suspect · 10 m"
 msgstr ""
 
@@ -5797,6 +6130,9 @@ msgstr "यह तो पिछले हफ़्ते की बात है
 
 msgid "That week I couldn't even hold a cup."
 msgstr "उस हफ़्ते मैं कप भी नहीं पकड़ सकता था।"
+
+msgid "The Climb"
+msgstr "चढ़ाई"
 
 msgid "The Drift, as Kalapur saw it."
 msgstr ""
@@ -5950,6 +6286,12 @@ msgstr ""
 
 msgid "The key"
 msgstr ""
+
+msgid "The lane under water"
+msgstr "पानी में डूबी गली"
+
+msgid "The lane without enemies, to learn"
+msgstr "बिना दुश्मन की गली, सीखने को"
 
 msgid "The ledgers are in the hidden room."
 msgstr ""
@@ -6233,14 +6575,23 @@ msgstr ""
 msgid "Tick the box first: once shared, your number can't be taken back."
 msgstr "पहले बॉक्स टिक करें: शेयर करने के बाद आपका नंबर वापस नहीं लिया जा सकता।"
 
+msgid "Tide"
+msgstr "ज्वार"
+
 msgid "Tier %d / %d"
 msgstr ""
+
+msgid "Time"
+msgstr "समय"
 
 msgid "Time isn't lost. Only put down somewhere."
 msgstr "समय खोता नहीं। बस कहीं रखा रह जाता है।"
 
 msgid "Time left %s"
 msgstr ""
+
+msgid "Time outside"
+msgstr "बाहर बिताया समय"
 
 msgid "Time served"
 msgstr ""
@@ -6259,6 +6610,9 @@ msgstr ""
 
 msgid "Timing the lobby…"
 msgstr ""
+
+msgid "Tin"
+msgstr "टीन"
 
 msgid "Tips"
 msgstr ""
@@ -6297,7 +6651,7 @@ msgid "Tokens %d · Respect %d"
 msgstr ""
 
 msgid "Tonight"
-msgstr ""
+msgstr "आज रात"
 
 msgid "Tonight in the city"
 msgstr ""
@@ -6335,6 +6689,9 @@ msgstr "ऊपर का कपड़ा"
 msgid "Top style"
 msgstr "ऊपर का स्टाइल"
 
+msgid "Town coat"
+msgstr "शहरी कोट"
+
 msgid "Trainers"
 msgstr "स्पोर्ट्स शूज़"
 
@@ -6355,6 +6712,9 @@ msgstr ""
 
 msgid "Trousers"
 msgstr "पैंट"
+
+msgid "Trunk"
+msgstr "संदूक"
 
 msgid "Trust"
 msgstr ""
@@ -6427,6 +6787,9 @@ msgstr ""
 
 msgid "USE: today's work"
 msgstr ""
+
+msgid "Umbrella"
+msgstr "छाता"
 
 msgid "Under board {n}: {holds}. Someone climbed three floors to put it there at 3:16, with bare fingers, humming"
 msgstr "तख़्ता {n} के नीचे: {holds}। किसी ने 3:16 पर तीन मंज़िल चढ़कर इसे यहाँ रखा, नंगी उँगलियों से, गुनगुनाते हुए"
@@ -6548,8 +6911,11 @@ msgstr "वाइब: "
 msgid "Vibrate when you hit or get hit"
 msgstr "लगने या मारने पर वाइब्रेट करें"
 
+msgid "Vibration"
+msgstr "कंपन"
+
 msgid "View"
-msgstr ""
+msgstr "नज़ारा"
 
 msgid "Violations on your record: %d"
 msgstr ""
@@ -6595,6 +6961,9 @@ msgstr ""
 
 msgid "WORK"
 msgstr ""
+
+msgid "Waders"
+msgstr "पानी की पतलून"
 
 msgid "Waiting for %s to join…"
 msgstr ""
@@ -6676,6 +7045,9 @@ msgstr ""
 
 msgid "Wash your hands."
 msgstr "हाथ धो लो।"
+
+msgid "Washing bat"
+msgstr "धोने का डंडा"
 
 msgid "Watch"
 msgstr "घड़ी"
@@ -6805,6 +7177,12 @@ msgstr ""
 
 msgid "Won %d / %d · KO %d"
 msgstr ""
+
+msgid "Wool cap"
+msgstr "ऊनी टोपी"
+
+msgid "Wool shawl"
+msgstr "ऊनी शॉल"
 
 msgid "Words in the story"
 msgstr "कहानी में शब्द"
