@@ -42,8 +42,8 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	var bad := 0
-	for gun_name in _arg("--only", "vesper_9,old_havildar").split(","):
-		var gun := KvMachine.make(gun_name, "strong")
+	for gun_name in _arg("--only", "vesper_9,old_six").split(","):
+		var gun := KvMachine.make(gun_name, "near")
 		add_child(gun)
 		var grip := gun.grip(0)
 		_triangles(load(KvMachine.DIR + "shapes/%s_other.res" % gun_name), grip.origin)

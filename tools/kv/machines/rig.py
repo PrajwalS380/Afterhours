@@ -17,6 +17,7 @@ class Rig(Form):
         self.fine = fine
         self.parts = [dict(name="body", parent=-1, at=(0, 0, 0), axis=(0, 0, 0), slide=False, lo=0.0, hi=0.0)]
         self.who, self.part_now = [], [0]
+        self.edges, self.lofting, self.gun = [], False, False     # gun: its own drawing knows how to wear a bevel, so it only says where one is
         self.kept, self.keeping = set(), False           # what must stay, however few triangles there are
         self.of, self.piece, self.deep = [], 0, 0        # which corners were drawn by one order
         self.marks = {}                                  # places: muzzle, sights, seats, lamps, where things can be hidden
@@ -48,6 +49,9 @@ class Rig(Form):
             self.kept.add(self.piece)
         self.who.append(self.part_now[-1])
         self.of.append(self.piece)
+        if self.gun:
+            self.worn = None
+        self.edges.append(1.0 if (k.get("edge") or (len(a) > 4 and a[4])) and not self.lofting else 0.0)
         return super().corner(*a, **k)
 
     def mark(self, name, at, look=(0, 0, -1), **more):
@@ -75,7 +79,7 @@ class Rig(Form):
         self.ix = [i for t in tri if self.of[t[0]] not in gone for i in t]
         used = sorted(set(self.ix))
         new = {o: n for n, o in enumerate(used)}
-        self.vs, self.who, self.of = [[q[o] for o in used] for q in (self.vs, self.who, self.of)]
+        self.vs, self.who, self.of, self.edges = [[q[o] for o in used] for q in (self.vs, self.who, self.of, self.edges)]
         self.ix = [new[i] for i in self.ix]
 
     def small(self, least):
@@ -164,6 +168,7 @@ class Rig(Form):
         """rings: outlines (lists of places, all with as many points), one behind the other. Bends under `soft` degrees look
         round. The outlines run so that the outside is on the right of the way when one looks from the first ring to the last;
         if not, it is turned round by itself."""
+        self.lofting = True                              # its corners are told by how it bends, not by a bevel
         m, k = len(rings[0]), len(rings)
         mid = [mul((sum(p[0] for p in r), sum(p[1] for p in r), sum(p[2] for p in r)), 1 / m) for r in rings]
         fn = {}
@@ -211,6 +216,7 @@ class Rig(Form):
                 for i in range(m):
                     g = add(g, cross(r[i], r[(i + 1) % m]))
                 self.face(r if dot(g, sub(b, a)) > 0 else r[::-1])
+        self.lofting = False
 
 
 def _inset(o, e):

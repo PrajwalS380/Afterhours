@@ -35,12 +35,14 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-38 Box yard, ferry hall, fish hall | in review. **Open: the time on a phone** | `renders/K-38.webp`: yard, fish hall, ferry hall, warehouses, before (left) and after, Middle and Low. A film of 37 seconds went to the owner: a scripted player, nobody else there, the player can't die, two jumps from place to place. The net shed isn't in it | The closed net sheds are plain from nearby, and the ferry hall's glass is flat when you stand right before it |
 | K-39 The ship | in review. **Open: the time on a phone** | `renders/K-39.webp`: the bow out of the fog and the hit (level 7), then torn side, deck and hold (level 18), before (left) and after on Middle, last row on Low. A film of about 80 seconds went to the owner: the arrival from three places (level 7), then over the ladder, the deck and down into the hold (level 18). A scripted player, nobody else there, the player can't die, four runs put together |
 | K-40 The rock that rises | in review. **Open: the time on a phone** | `renders/K-40.webp`: from the quay and from the ledge, before (left) and after on Middle; last row: the top on Middle, the ledge on Low. A film of 130 seconds went to the owner: from the quay at 0 s to the top. A scripted player, nobody else there, the player can't die | The boats and the mud are pale shapes in the fog. In one corner by the slab the stone is stretched when you stand a metre from it |
-| K-44 Snow, ice, loose stones | in review. **Open: the time on a phone; somebody listening** | `renders/K-44.webp`: tracks, avalanche, crevasse, ice, stones on Middle; last row Low. One film of all five went to the owner: the moments are staged, the body, its walk and the mountain are the game's | The snow is one even blue in the moonlight: no sparkle, no crust, and all fields look alike |
-| K-43 The mountain maker | in review. **Open: the time on a phone** | `renders/K-43.webp`: two mountains from two plans, by day (to see the shape) and by night, Middle; last row Low | The floors of the ways are as even as a pavement: the steps, stones and ice of K-44 lie on them, drifts and rubble don't yet |
+| K-44 Snow, ice, loose stones | merged. **Open: the time on a phone; somebody listening** | `renders/K-44.webp`: tracks, avalanche, crevasse, ice, stones on Middle; last row Low. One film of all five went to the owner: the moments are staged, the body, its walk and the mountain are the game's | The snow is one even blue in the moonlight: no sparkle, no crust, and all fields look alike |
+| K-43 The mountain maker | merged. **Open: the time on a phone** | `renders/K-43.webp`: two mountains from two plans, by day (to see the shape) and by night, Middle; last row Low | The floors of the ways are as even as a pavement: the steps, stones and ice of K-44 lie on them, drifts and rubble don't yet |
 | K-42 The rock again | in review. **Open: the time on a phone** | `renders/K-42.webp`: before (left) and after from the quay, then the three ways and the quay again, Middle; last row Low. Films went to the owner, one for each way and one of the ship that falls: a scripted climber, nobody else there but the ship's crew, and it can't die | The sky behind it is one flat grey, so the ship reads less from the quay than it could; and people who climb don't get wet from a wave yet |
 | K-41 The storm in the quarter | in review. **Open: the time on a phone** | `renders/K-41.webp`: quay, Rope Street, alley and box yard, before (left) and after. A film from real play went to the owner | The harbour itself stays flat and black; only its waves at the edge show how rough it is. Holes shot into washing show in the first lane only |
-| K-46 Wolves, then the snow leopard | all moves, in review. **Open: beside films of real ones (nothing here can fetch one), three people who don't know them, the time on a phone, somebody who listens to their voices** | `renders/K-46.webp`: the pack finds one with a lantern, goes round, leaps; the leopard on its ledge, its leap, its face, on Middle; last row Low. A film went to the owner: where each one goes is staged, no night has them yet. The mountain, the ground and their steps are the game's | From near the coat is short points, not long hair, and a wolf's coat moves with its skin only. The faces have few expressions |
+| K-46 Wolves, then the snow leopard | all moves, merged. **Open: beside films of real ones (nothing here can fetch one), three people who don't know them, the time on a phone, somebody who listens to their voices** | `renders/K-46.webp`: the pack finds one with a lantern, goes round, leaps; the leopard on its ledge, its leap, its face, on Middle; last row Low. A film went to the owner: where each one goes is staged, no night has them yet. The mountain, the ground and their steps are the game's | From near the coat is short points, not long hair, and a wolf's coat moves with its skin only. The faces have few expressions |
 | K-45 The White Bear | all moves, in review. **Open: beside a real bear's film (nothing here can fetch one), three people who don't know it, the time on a phone, somebody who listens to its voices** | `renders/K-45.webp`: stands up, runs, smells, strikes, sleeps, by a lantern on Middle; last row Low. A film went to the owner; staged in the picture tool, the bear isn't in any night yet | Its fur is dense but short: long hair that hangs and swings on the legs and the belly is only hinted at |
+| K-49 Looks for Bronze and Silver Chests, the three chests | all made, in review. The sculpted Living and Storied ones are K-51 to K-53. **Open: the time on a phone** | `renders/K-49.webp`: the chests in your cove, some of the 36 looks |
+| K-48 The 14 guns in their normal look | all in the game except the bow and the Lamplighter, which have no rules yet; in review. **Open: beside a photo of real worn metal and wood (nothing here can fetch one), somebody who knows guns and can name none of them, the time on a phone** | `renders/K-48.webp`: first row before, second row now, then all 14, wet, snow, soot, over the sights in rain, loading, Low. `renders/K-48-sides.webp`: each from six sides | From very near, big flat steel is one even tone; its scratches are fine lines, there are no deep dents. The bow has not been in a hand yet |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
 | K-35 Crates washed in by the sea | in review. **Open: the time on a phone** | `renders/K-35.webp`: the three sizes, dry in a house and wet from the sea, shut and open, and one on its way in, Low and Middle. A film of 30 s went to the owner: it begins 6 s before a crate lands, one of the others stands near enough to hear it, and the player can't die; the button, the lid, the noise and who comes for it are the game's | The others bend over a crate, but only you put a hand into it. And a crate that lands under your feet pushes you aside without a stumble |
 | K-36 Lamps that are shot out | in review. **Open: the time on a phone** | `renders/K-36.webp`: the city lamp over the court and the sign of the clinic, before, in the moment and after, and the glass on the ground; Middle, then Low. A film of 34 s went to the owner: the first shot goes to a lamp we chose, nobody else is there and the player can't die; the other shots are the real gun, and some miss. It was recorded before the glass on the ground got its glint | Lamps inside houses, the lanterns of the shelters and the lamps of the last shelter don't break. The tubes of N3 and N4 are drawn with the house, so they need a change in the house itself |
@@ -444,6 +446,59 @@ Walks below 1.3 m/s, then trots, from 5 m/s gallops, all by itself. A paw that s
 - **The White Bear walked wrongly:** its front paws came in the order of the other side. Now hind right, front right, hind left, front left, as bears walk. Nothing else about it changed.
 - Made by `RAW=/tmp/beast python3 tools/kv/animals/beast.py wolf leopard` and `kv_animal_pack.gd`, half a minute.
 
+## K-49: how to use looks and chests
+**Looks** (chapter 67: for Bronze and Silver Chests; the sculpted ones come with K-51):
+```gdscript
+KvGunLook.dress(gun, "clockmaker")                 # any KvGunShape, "" = its normal look. In hands: walker.look.held
+KvGunLook.of("kestrel")                            # {1: painted, 2: carved, 3: a trade's, 4: turning}: ids this gun can wear
+KvGunLook.deed(gun, 0.4)                           # the four turning ones: how much was done tonight. TURNING[id].by says what to count
+KvGunTale.sound(KvGunLook.TRADES.clockmaker.says.open)      # already played by itself when the gun opens and shuts
+```
+- **12 painted, 8 carved:** any gun. **12 of a trade:** one gun each, with small things that move: a clockmaker's wheels turn while you load, a tram driver's wheel turns as the drum empties, a map maker's needle finds north, bells, tassels and feathers hang and swing. **4 turning:** salt, moss, gold seams, cinder.
+- No picture is stored: a formula in the gun's shader. The things of a trade are one more draw up to 15 m, 850 to 3,000 triangles. **All looks 0.5 MB, the chests 0.8 MB.**
+- **A look changes no number,** the sights stay dark and free (tested).
+- **Dark test:** `tests/tools/kv_looks_dark.tscn` measures every look at 30 m by moonlight and under a lamp. Allowed: between the darkest plain gun times 0.6 and the brightest times 1.6. All 36 are inside. Glow sinks to a tenth beyond 6 m (D-1895).
+
+**Chests:**
+```gdscript
+var c := KvChest.make("gold")                      # bronze, silver, gold. Origin: the sand
+add_child(c); c.lay(gun)                           # a KvGunShape lies down by itself; for anything else c.bed is the middle of the cloth
+c.hold(dt)                                         # while the finger is down; let_go() before HOLD (1.2 s): the lock settles again
+c.gave; c.opened                                   # signals: the lock, and the light on what lies in it (4 s in all)
+c.show_at(2.4)                                     # any moment, for a film
+```
+- The lock works, what grew over it breaks off in five pieces, it falls, the lid jerks and swings up, water runs out and darkens the sand, light falls in. Sounds are its own.
+- Five draws with its shadows and one lamp, gold two: for home, not for a night.
+- **A place that works in your cove:** (-0.75, -4.0), left of the fire, with the lens as in `tests/tools/kv_chest_film.gd`. Lower than that your picture of the shore ends.
+- Made by `tools/kv/machines/make.py --only chest_gold,clockmaker,…` (`chests.py`, `tales.py`) and `kv_machines_pack.tscn`.
+- **For the Lead:** one line in `kv_shaders.gd` (`MADE`) warms the looks' shader before a night.
+
+| ID | What | Why |
+|---|---|---|
+| D-3096 (Recommended) | A trade's things come on top of the gun's 12,000 triangles, up to 3,000 near and 1,200 further off | They are seen only by who holds it and whoever stands close |
+| D-3097 (Recommended) | The four turning looks stay, though Living now means something else: as rare finds in Silver Chests | They are made, cost nothing, and others see what you did in this night |
+
+## K-48: how to use the guns
+They are in the game: `KvGuns.make()` gives them to hands, floors and crates, with your hands and rules of S-23.
+```gdscript
+var gun := KvGunShape.held("kestrel", KvGun.LONG_MAG)      # what KvGuns.make gives: chooses its level and its wetness by itself
+gun.move_parts(open, turned, wait, kick)           # the four numbers of KvGuns.move_parts
+gun.shows(rounds, spare)                           # what is in it can be seen (KvGun.pose says it)
+gun.get_node("Magazine").position = gone           # as before: the magazine goes where the left hand goes
+gun.weather(snow, soot, worn)                      # 0 to 1 each. Nobody calls it in a night yet
+gun.switch_to(true); gun.legs(1.0); gun.draw(0.7)  # one or many; the Winch's legs; the bow (gives the place of the fingers). Nobody calls them yet
+KvGunShape.numbers("bow")                          # muzzle, sight, palm, fore, port, long, kg: for KvGuns.KINDS
+```
+- **Changed in your files, all small:** `kv_guns.gd`: `make` and `move_parts` hand over to the shape; in `KINDS` only places on the new guns (`sight`, `muzzle`; the Old Six's sight 5 mm lower; Longshot's and Breaker's `palm`; the Breaker is `straight` like the rifle, since it has no handle; `ahead` of Khatmal and Breaker). No damage, speed, spread or time was touched. `kv_gun.gd`: one line, `shows`. `kv_arms.gd`: `LONG` and `BACK` are the true lengths, so a gun that leans on a wall stands on the floor.
+- **No longer used:** `kv_gun_shapes.gd` and `_revolver` to `_longeye` in `kv_guns.gd`. I left them for you to remove.
+- **For the Lead:** the signs and home pictures `arm_*.png` and `arm_*.webp` still show the first shapes: `kv_icons.tscn` and `kv_things_shot.tscn` make them again. `spring bow` and `Lamplighter` have shapes but no rules.
+- **Levels:** near (12,000 triangles) under 0.9 m from the eye, far (1,200) from 15 m, middle (6,000) between. All three are loaded when a kind is first made, so nothing waits for the disk later.
+- **Moves:** slide, bolt, pump, trigger, hammer, drum, magazine, lid, barrels, legs, switch; the bow bends in nine pieces, its wire stays as long as it is.
+- **Breaker:** `round_1` to `round_6` are the shells on its side: what is left in your pocket.
+- **Cost:** one draw and one for the shadow, where a gun had three. No picture of its own: the shader draws wear from the shape, finer at 30 cm than a 2,048 picture. On disk 3.8 MB for all 42 files, 2.9 MB more than before; the largest 193 KB.
+- **The two guns of K-23** are now these: `old_havildar` is `old_six`; levels are called near, middle, far.
+- Made by `python3 tools/kv/machines/make.py --out /tmp/guns --only kestrel,…` (`arms.py` has the shapes) and `kv_machines_pack.tscn`. Pictures: `kv_machines_render.tscn`; in your own hands in the lane: `kv_guns_film.tscn`; from outside, loading and aiming: your `kv_gun_in_hand.tscn`.
+
 ## K-45: how to use the White Bear
 ```gdscript
 var b := KvBear.new()
@@ -482,6 +537,7 @@ b.weather(soaked, snowed)                 # 0 to 1: wet legs and belly, snow on 
 | D-3084 (Recommended) | Fur is thin coats in one mesh with its own light rule | One draw. The engine's shine turned everything dark beside cut-away hairs |
 | D-3085 (Recommended) | Its shadow is thrown by the simple body | Coats of hair would shade themselves and cost the same again |
 | D-3089 (Recommended) | Its mouth is dark blue-grey inside, with ivory teeth | Real white bears have that, and nothing looks like blood |
+| D-3095 (Recommended) | Every magazine has a slit in its side in which the brass is seen, on automatic guns too, where real ones often have none | A player sees how many are left by looking at the gun, without a number (D-1761) |
 
 
 

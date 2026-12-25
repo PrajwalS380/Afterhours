@@ -1,10 +1,10 @@
 extends "res://tests/test_case.gd"
 ## K-23: the first machines of chapter 50, and the tram that passes.
 
-const LIMIT := {"gun": {"strong": 28000, "middle": 18000, "weak": 9000, "other": 4000, "far": 600},
+const LIMIT := {"gun": {"near": 12000, "middle": 6000, "far": 1200},
 	"bicycle": {"near": 14000, "middle": 5000, "far": 800}, "hand_cart": {"near": 10000, "middle": 4000, "far": 600}}
 const TRAM := {"near": 60000, "middle": 20000, "far": 3000}
-const SIZE := {"vesper_9": 0.190, "old_havildar": 0.245, "bicycle": 1.80, "hand_cart": 2.20}      # metres, longest side
+const SIZE := {"vesper_9": 0.208, "old_six": 0.245, "bicycle": 1.80, "hand_cart": 2.20}      # metres, longest side
 
 
 func _triangles(what: String, level: String) -> int:
@@ -47,7 +47,7 @@ func test_every_version_has_the_same_parts() -> void:
 
 
 func test_you_see_how_many_rounds_are_left() -> void:
-	for q: Array in [["vesper_9", 15], ["old_havildar", 6]]:
+	for q: Array in [["vesper_9", 15], ["old_six", 6]]:
 		var gun := KvMachine.make(q[0], "middle")
 		assert_eq(gun.capacity(), q[1])
 		for left: int in [q[1], 3, 0]:
@@ -60,7 +60,7 @@ func test_you_see_how_many_rounds_are_left() -> void:
 
 
 func test_the_sights_look_where_the_barrel_points() -> void:
-	for n: String in ["vesper_9", "old_havildar"]:
+	for n: String in ["vesper_9", "old_six"]:
 		var gun := KvMachine.make(n, "middle")
 		var line := gun.place("sight_front").origin - gun.place("sight_back").origin
 		assert_true(rad_to_deg(line.angle_to(Vector3.FORWARD)) < 0.6, "%s: %.2f degrees off" % [n, rad_to_deg(line.angle_to(Vector3.FORWARD))])

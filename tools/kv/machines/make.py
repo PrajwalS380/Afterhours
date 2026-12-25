@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the machines (K-23): python3 tools/kv/machines/make.py --out <folder> [--only vesper_9]. Then, for the game's files:
+"""Makes the machines (K-23): python3 tools/kv/machines/make.py --out <folder> [--only vesper_9,winch]. Then, for the game's files:
 godot --headless --path . res://tests/tools/kv_machines_pack.tscn -- --in <folder>"""
 import argparse
 import json
@@ -17,24 +17,39 @@ from rig import GLASS, GLOW, WRITTEN, Rig                                       
 from dark import corners_dark                                                                     # noqa: E402
 import tram                                                                                       # noqa: E402
 import wheels                                                                                     # noqa: E402
-import guns                                                                                       # noqa: E402
+import arms                                                                                       # noqa: E402
+import chests                                                                                     # noqa: E402
+import tales                                                                                      # noqa: E402
 import importlib.util                                                                             # noqa: E402
 
 _s = importlib.util.spec_from_file_location("things_make", os.path.join(HERE, "..", "things", "make.py"))
 things_make = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(things_make)
 
-GRID = {"gun": 65536.0, "vehicle": 8192.0}
+GRID = {"gun": 65536.0, "tale": 65536.0, "chest": 8192.0, "vehicle": 8192.0}
 VEHICLE = {"near": (0.92, 0.7), "middle": (0.6, 0.38), "far": (0.2, 0.1)}                                  # from … at least: as fine as the budget allows
-GUN = {"strong": 0.92, "middle": 0.7, "weak": 0.45, "other": 0.38, "far": 0.08}                     # how fine; other: in somebody else's hand
-ALLOWED = {"gun": {"strong": 28000, "middle": 18000, "weak": 9000, "other": 4000, "far": 600},
+GUN = {"near": (1.0, 0.72), "middle": (0.72, 0.44), "far": (0.12, 0.08)}                             # near: before your own eye; middle: in a hand; far: from 15 m (chapter 65)
+TALE = {"near": (1.0, 0.6), "middle": (0.6, 0.35)}                                                   # what a look of a trade brings; from 15 m on nobody sees it
+ALLOWED = {"gun": {"near": 12000, "middle": 6000, "far": 1200}, "tale": {"near": 3000, "middle": 1200}, "chest": {"near": 11500, "middle": 6000},
            "bicycle": {"near": 13000, "middle": 5000, "far": 800}, "hand_cart": {"near": 10000, "middle": 4000, "far": 600},
            "tram_half": {"near": 9950, "middle": 7800, "far": 1140}, "tram_inside": {"near": 11000}, "tram_bogie": {"near": 5000, "middle": 1800, "far": 340},
            "tram_pole": {"near": 1500, "middle": 700, "far": 120}, "tram_way": {"near": 5000, "far": 1800}}     # chapter 50; a tram is two halves, two bogies, one pole: 60,000, 20,000, 3,000
 # name: maker, kind, words, kilos, what it sounds like, does wet change it, its length in metres and along what
 M = {
-    "vesper_9": (guns.vesper_9, "gun", "Vesper 9", 0.88, "metal_sheet", False, (0.190, 2)),
-    "old_havildar": (guns.old_havildar, "gun", "Old Havildar", 1.05, "metal_sheet", False, (0.245, 2)),
+    "old_six": (arms.ARMS["old_six"], "gun", "Old Six", 1.05, "metal_sheet", False, (0.245, 2)),
+    "vesper_9": (arms.ARMS["vesper_9"], "gun", "Vesper 9", 0.88, "metal_sheet", False, (0.208, 2)),
+    "bagula": (arms.ARMS["bagula"], "gun", "Bagula", 2.9, "metal_sheet", False, (0.65, 2)),
+    "khatmal": (arms.ARMS["khatmal"], "gun", "Khatmal", 2.4, "metal_sheet", False, (0.46, 2)),
+    "kestrel": (arms.ARMS["kestrel"], "gun", "Kestrel", 3.3, "metal_sheet", False, (0.82, 2)),
+    "shikra": (arms.ARMS["shikra"], "gun", "Shikra", 4.4, "metal_sheet", False, (0.925, 2)),
+    "ridge_rifle": (arms.ARMS["ridge_rifle"], "gun", "Ridge Rifle", 4.0, "metal_sheet", False, (0.972, 2)),
+    "longshot": (arms.ARMS["longshot"], "gun", "Longshot", 4.6, "metal_sheet", False, (1.026, 2)),
+    "long_eye": (arms.ARMS["long_eye"], "gun", "Long Eye", 4.6, "metal_sheet", False, (0.972, 2)),
+    "two_doors": (arms.ARMS["two_doors"], "gun", "Two Doors", 2.6, "metal_sheet", False, (0.586, 2)),
+    "breaker": (arms.ARMS["breaker"], "gun", "Breaker", 3.4, "metal_sheet", False, (0.826, 2)),
+    "winch": (arms.ARMS["winch"], "gun", "Winch", 8.6, "metal_sheet", False, (0.986, 2)),
+    "spring_bow": (arms.ARMS["spring_bow"], "gun", "Spring Bow", 1.9, "metal_sheet", False, (1.231, 1)),
+    "lamplighter": (arms.ARMS["lamplighter"], "gun", "Lamplighter", 1.1, "metal_sheet", False, (0.28, 2)),
     "bicycle": (wheels.bicycle, "vehicle", "Bicycle", 17.0, "metal_sheet", False, (1.80, 2)),
     "tram_half": (tram.tram_half, "vehicle", "Tram, one half", 5600.0, "metal_sheet", False, (6.86, 2)),
     "tram_inside": (tram.tram_inside, "vehicle", "Tram, inside of one half", 900.0, "wood", False, (6.4, 2)),
@@ -43,6 +58,8 @@ M = {
     "tram_way": (tram.tram_way, "vehicle", "Rails, wire and gates", 4000.0, "metal_sheet", False, (68.0, 2)),
     "hand_cart": (wheels.hand_cart, "vehicle", "Hand cart", 85.0, "wood", True, (2.20, 2)),
 }
+M.update({n: (t, "tale", n, 0.1, "metal_sheet", False, (0, 2)) for n, t in tales.TALES.items()})
+M.update({n: (t, "chest", n, 38.0, "wood", False, (1.16, 0)) for n, t in chests.CHESTS.items()})
 
 
 def one(job):
@@ -52,21 +69,23 @@ def one(job):
     fine, least = fine if isinstance(fine, tuple) else (fine, fine)
     while True:
         f = Rig(fine)
+        f.gun = kind in ("gun", "tale", "chest")
         maker(f)
         if len(f.ix) // 3 <= most or fine <= least:
             break
         fine = max(least, fine - 0.04)
     if len(f.ix) // 3 > most:
         f.thin_to(most)
-    dark = corners_dark(f, 20 if fine > 0.3 else 12, 0.014 if kind == "gun" else 0.0)
-    rows = np.zeros((len(f.vs), 19), np.float32)
+    dark = corners_dark(f, 20 if fine > 0.3 else 12, 0.014 if f.gun else 0.0)
+    rows = np.zeros((len(f.vs), 22), np.float32)
+    hand = touched(f) if kind == "gun" else np.zeros(len(f.vs))
     for i, (p, n, t, uv, c, rough, k_, pattern) in enumerate(f.vs):
-        k = 1.0 if k_ in (GLASS, GLOW) else (0.82 + 0.18 * dark[i]) if k_ == WRITTEN else 0.3 + 0.7 * dark[i]
-        rows[i] = (*p, *n, *t, *uv, *(x / 255 * k for x in c), rough, k_, pattern, dark[i], f.who[i])
+        k = 1.0 if k_ in (GLASS, GLOW) else (0.82 + 0.18 * dark[i]) if k_ == WRITTEN else (0.62 + 0.38 * dark[i]) if f.gun else 0.3 + 0.7 * dark[i]
+        rows[i] = (*p, *n, *t, *uv, *(x / 255 * k for x in c), rough, k_, pattern, dark[i], f.who[i], f.edges[i], hand[i], dark[i])
     rows[:, 0:3] = np.round(rows[:, 0:3] * GRID[kind]) / GRID[kind]                               # round numbers pack smaller
     rows[:, 9:11] = np.round(rows[:, 9:11] * 8192) / 8192
     ix = np.array(f.ix, np.int64)
-    key = np.round(rows * np.array([2e5] * 3 + [90] * 3 + [30] * 3 + [2e4] * 2 + [255] * 4 + [1, 1, 0, 1])).astype(np.int64)
+    key = np.round(rows * np.array([2e5] * 3 + [90] * 3 + [30] * 3 + [2e4] * 2 + [255] * 4 + [1, 1, 0, 1] + [15, 31, 31])).astype(np.int64)
     _, first, new = np.unique(key, axis=0, return_index=True, return_inverse=True)                # corners that are the same are one
     order = np.argsort(first)
     rank = np.empty_like(order)
@@ -74,7 +93,18 @@ def one(job):
     rows, ix = rows[first[order]], rank[new.reshape(-1)[ix]]
     rows.tofile(os.path.join(out, "%s_%s.corners" % (name, level)))
     ix.astype(np.int32).tofile(os.path.join(out, "%s_%s.triangles" % (name, level)))
-    return name, level, len(f.ix) // 3, f if level in ("strong", "near") else None
+    return name, level, len(f.ix) // 3, f if level == "near" else None
+
+
+def touched(f):
+    """How often a hand, a sling or a holster has been there: 0 … 1 for each corner."""
+    at = np.array([v[0] for v in f.vs])
+    spots = [(g[0], 0.052, 1.0) for g in f.grips] + [(q["at"], r, k) for n, r, k in (("muzzle", 0.030, 0.75), ("trigger", 0.020, 1.0), ("port", 0.034, 0.7), ("sight_back", 0.018, 0.5), ("sight_front", 0.018, 0.6), ("touch", 0.030, 0.9)) for q in f.marks.get(n, [])]
+    out = np.zeros(len(at))
+    for p, r, k in spots:
+        d = np.linalg.norm(at - np.array(p), axis=1)
+        out = np.maximum(out, k * np.exp(-(d / r) ** 2 * 0.7))
+    return out
 
 
 def entry(name, f, counts):
@@ -117,7 +147,7 @@ def limit(name, level):
 
 
 def LEVELS(name):
-    return GUN if M[name][1] == "gun" else {l: q for l, q in VEHICLE.items() if l in ALLOWED[name]}
+    return GUN if M[name][1] == "gun" else TALE if M[name][1] in ("tale", "chest") else {l: q for l, q in VEHICLE.items() if l in ALLOWED[name]}
 
 
 if __name__ == "__main__":

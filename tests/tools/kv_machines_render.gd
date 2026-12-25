@@ -1,6 +1,6 @@
 extends Node3D
 ## Pictures of the machines (K-23), each alone under one warm lamp:
-##   xvfb-run -a godot --path . --resolution 960x540 res://tests/tools/kv_machines_render.tscn -- --out <dir> --only vesper_9 [--level strong] [--wet 1]
+##   xvfb-run -a godot --path . --resolution 960x540 res://tests/tools/kv_machines_render.tscn -- --out <dir> --only vesper_9 [--level near] [--wet 1]
 ##     [--views "turn,tilt,size[,x,y,z];…"] [--pose "slide=1,hammer=0.5"] [--rounds 15] [--black 1]
 ## turn 0 looks at its right side (guns), 180 at its left; size 1 fits it into the picture, 0.4 goes near the point x,y,z.
 
@@ -26,9 +26,20 @@ func _ready() -> void:
 		if n == "tram":
 			done += await _tram(cam)
 			continue
-		var m := KvMachine.make(n, _arg("--level", "strong"))
+		var m := KvMachine.make(n, _arg("--level", "near"))
+		if _arg("--open", "") != "" or _arg("--draw", "") != "":       # as the game moves it: how far open, how far drawn
+			m.free()
+			var held := KvGunShape.make(KvGunShape.IS.find_key(n), _arg("--level", "near"))
+			held.move_parts(float(_arg("--open", "0")), 0.0, 0.0, 0.0)
+			held.draw(float(_arg("--draw", "0")))
+			held.magazine(_arg("--magazine", ""))
+			m = held.shape
+			held.remove_child(m)
+			m.transform = Transform3D.IDENTITY
+			held.free()
 		add_child(m)
 		m.wet(float(_arg("--wet", "0")))
+		m.weather(float(_arg("--snow", "0")), float(_arg("--soot", "0")), float(_arg("--worn", "0.5")))
 		for q in _arg("--pose", "").split(",", false):
 			m.move(q.get_slice("=", 0), float(q.get_slice("=", 1)))
 		for q in _arg("--hide", "").split(",", false):
@@ -50,7 +61,22 @@ func _ready() -> void:
 			m.look.material_override = flat
 			m.look.set_surface_override_material(0, null)
 		var i := 0
-		for v in _arg("--views", "20,12,1;200,12,1").split(";"):
+		var views: Array = Array(_arg("--views", "20,12,1;200,12,1").split(";"))
+		for look in _arg("--looks", "").split(",", false):          # every view once in each look: <gun>_<look>.png
+			views.append_array(views.slice(0, _arg("--views", "").count(";") + 1).map(func(v: String) -> String: return v + "|" + look))
+		if _arg("--looks", "") != "":
+			views = views.filter(func(v: String) -> bool: return "|" in v)
+		for w: String in views:
+			var v := w.get_slice("|", 0)
+			var look := w.get_slice("|", 1) if "|" in w else ""
+			if look != "":
+				KvGunLook.put_on(m, look.get_slice(":", 0))
+				for c in m.get_children():
+					if c is KvMachine:
+						c.free()
+				if KvGunLook.TRADES.has(look):
+					m.add_child(KvMachine.make(look, _arg("--level", "near")))
+				m.look.set_instance_shader_parameter("deed", float(look.get_slice(":", 1)) if ":" in look else 0.0)
 			var q := v.split_floats(",")
 			var mid := m.position + (box.get_center() if q.size() < 6 else Vector3(q[3], q[4], q[5]))
 			var from := Vector3(cos(deg_to_rad(q[0])) * cos(deg_to_rad(q[1])), sin(deg_to_rad(q[1])), sin(deg_to_rad(q[0])) * cos(deg_to_rad(q[1])))
@@ -63,7 +89,7 @@ func _ready() -> void:
 			for k in 90 if _arg("--shots", "") != "" else 2:
 				await get_tree().process_frame
 			RenderingServer.force_draw()
-			get_viewport().get_texture().get_image().save_png("%s/%s_%d%s.png" % [_out, n, i, _arg("--tag", "")])
+			get_viewport().get_texture().get_image().save_png("%s/%s_%d%s.png" % [_out, n, i, _arg("--tag", "")] if look == "" else "%s/%s_%s_%d.png" % [_out, n, look.replace(":", "-"), (i % (_arg("--views", "").count(";") + 1))])
 			i += 1
 			done += 1
 		m.free()
