@@ -416,7 +416,7 @@ Nothing to switch on: `storm.setup(lane, rain, wet, far, flood)` as before. When
 - **Streets:** it picks the four nearest to the eye, with a share for each (nearest most). Sheets of rain, spray, leaves, paper and tin fly along those. In streets across the hill the wind blows north, in all others up the hill. It turns with you at a corner; at most 7 of 100 flying things change their street within 20 cm of walking.
 - **`storm.gust(x)`** still means the first lane. `storm._blows(eye)` → `[way, 0…1]` is what blows where somebody stands.
 - **Rain:** `rain.push_way` is the street's way (`Vector3.ZERO`: the first lane's).
-- **Waves** break along the quay, every 6.4 s, 7 to 15 m before you if you look along it. Never where the ship lies (z 100 to 204), and none when the sea has run out (level 25).
+- **Waves** break along the quay, every 6.4 s, 5 to 9 m before you if you look along it. Never where the ship lies (z 100 to 204), and none when the sea has run out (level 25).
 - **Sound:** tin that clangs and cloth that flaps are near you, wherever you are.
 - **Washing** hangs over five alleys of the quarter (`KvStorm.QUARTER_LINES`) and tears off like in the lane.
 - **Cost:** two draws, as before. Low 4,161 corners instead of 2,671, Middle 4,856 instead of 3,366. No light, no picture and no body more.

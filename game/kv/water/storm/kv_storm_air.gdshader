@@ -70,6 +70,7 @@ void fragment() {
 		// long slanting threads, torn into rags: dense at the foot
 		float slant = where_.x * 1.15 + where_.y * 0.62 + how.y * 7.0;
 		float threads = texture(grain_tex, vec2(slant * 1.9, where_.y * 0.42 + storm_clock * 1.35 + how.y * 3.0)).b;
+		threads = mix(threads, 0.5, smoothstep(0.0010, 0.0032, fwidth(where_.x)));      // from far one sees a veil, not single threads
 		float rags = texture(grain_tex, vec2(slant * 0.31, where_.y * 0.21 + storm_clock * 0.52 + how.y)).b;
 		float torn_ = texture(grain_tex, vec2(where_.x * 0.55 + how.y * 3.0, where_.y * 0.33 + storm_clock * 0.21)).b;      // holes in it, so it never looks like a curtain
 		a = smoothstep(0.40, 0.95, threads * 0.55 + rags * 0.62) * smoothstep(0.32, 0.66, rags * 0.5 + torn_ * 0.55);

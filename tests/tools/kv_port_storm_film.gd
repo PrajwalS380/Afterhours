@@ -37,6 +37,7 @@ func _ready() -> void:
 	_n.stopped.new_night(0, 0)
 	_n.walker.eye.first_person = true
 	_n.rules.t = _n.rules.long * 0.86
+	_n.storm.clock = KvStorm.WAVE_S * 5.0 - 2.0          # the first wave comes after 2 s
 	_next()
 
 
