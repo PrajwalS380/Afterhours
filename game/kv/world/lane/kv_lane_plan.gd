@@ -73,6 +73,7 @@ const STAIR_SIDE := {"N4": 1, "N6": 1, "S3": 0, "S4": 0, "S6": 0}
 
 var quarter := false                   ## with the port quarter south of it (KvQuarterPlan)
 var last := "boat"                      ## tonight's last shelter, shut until the storm
+var rock := -INF                         ## m: how far the rock of level 25 is up now (KvRock sets it)
 var data: Dictionary = {}
 var told := {}                         ## house → what the house maker says of it: blocks, marks, rooms. Empty blocks: this plan's own
 var blocks: Array[Block] = []

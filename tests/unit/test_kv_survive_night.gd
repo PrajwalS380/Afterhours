@@ -305,8 +305,9 @@ func test_a_thing_in_the_hand() -> void:
 func test_a_crate_is_heard() -> void:
 	var n := _night()
 	await _s(3.6)
-	assert_eq(n.crates.all.size(), ceili(12 * KvCrates.FOR_EACH))
-	for d: Dictionary in n.crates.all:
+	var inside := n.crates.all.filter(func(d: Dictionary) -> bool: return not d.sea)      # the others are the sea's: test_kv_sea_crates
+	assert_eq(inside.size(), ceili(12 * KvCrates.FOR_EACH))
+	for d: Dictionary in inside:
 		assert_true(absf(d.at.z) > KvLanePlan.HALF, "in a house, not on the road")
 		assert_true(absf(d.stand.z) > KvLanePlan.HALF - 0.2, "and one can stand before it")
 		for a: Dictionary in n.arms.lies:

@@ -97,6 +97,8 @@ func _world() -> void:
 	hall.plan = lane.plan
 	hall.rules = rules
 	add_child(hall)
+	_water = KvNightKind.sky(level, "search", SKY)[5]
+	_new_here()
 	layer.add_child(feel)
 	add_child(layer)
 
@@ -181,7 +183,8 @@ func all_of(g: KvGuest) -> Dictionary:
 	return {"type": "survive", "level": level, "seed": seed_, "t": rules.t, "tick": tick, "n": g.num, "at": g.at(), "yaw": g.last.yaw, "taken": rules.taken,
 		"people": others.values().map(func(o: KvSurvivor) -> Dictionary: return {"n": o.num, "real": o.real, "wear": o.wear, "arm": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "state": rules.people[o.id].state}),
 		"coats": clothes.hang.map(KvSurviveHost.coat_out), "arms": arms.lies.map(KvSurviveHost.arm_out),
-		"crates": crates.all.map(func(c: Dictionary) -> Dictionary: return {"where": c.where, "open": c.open, "bandage": c.bandage})}
+		"crates": crates.all.map(func(c: Dictionary) -> Dictionary: return {"where": c.where, "open": c.open, "bandage": c.bandage}),
+		"dark": mind.out.keys()}
 
 
 static func coat_out(d: Dictionary) -> Dictionary:
@@ -202,6 +205,12 @@ func tell(e: Dictionary, about := []) -> void:
 func _tell_shot(who: String, kind: String, from: Vector3, way: Vector3, hits: Array) -> void:
 	var e := {"k": "shot", "n": others[who].num, "kind": kind, "from": from, "way": way, "hits": hits.map(func(h: Dictionary) -> Array: return [h.at, h.get("normal", Vector3.UP), h.wall])}
 	_news.append({"e": e, "about": [others[who].num], "near": from})
+	for h: Dictionary in hits:
+		for n in KvLampGlass.hit(lane.plan, from, h.at, {}, 0.6):
+			var id := "lane/lamp/%d" % n
+			if not mind.out.has(id):
+				mind.out[id] = true
+				tell({"k": "lamp", "id": id, "way": way})
 
 
 func _send_news() -> void:
@@ -310,7 +319,7 @@ func _takes(g: KvGuest, id: String) -> void:
 					g.busy_until = tick + 10
 		"crate":
 			var c := _crate(id)
-			if g.prying == id and tick - g.pry_from >= int(KvCrates.OPEN_S * 0.8 * Engine.physics_ticks_per_second) and _reach(g, c.at):
+			if g.prying == id and tick - g.pry_from >= int(KvCrates.takes(c) * 0.8 * Engine.physics_ticks_per_second) and _reach(g, c.at):
 				crates.open(c, g.id)
 			g.prying = ""
 		"wrap":
@@ -414,6 +423,9 @@ func _weather(dt: float) -> void:
 	var goal := KvNightKind.sky(rules.level, rules.phase, SKY)
 	_power_goes()
 	_water = move_toward(_water, goal[5], KvFlood.RISE * dt)
+	if rock and rock.since() >= 0.0:
+		_water = KvRockPlan.sea(rock.since(), goal[5])
+		_sea_takes(dt)
 	for i in 6:
 		_now[i] = lerpf(_now[i], goal[i], 1.0 - exp(-dt / (0.4 if rules.phase in ["still", "storm"] else 5.0)))
 	air.rain = _now[0]

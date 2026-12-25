@@ -12,6 +12,7 @@ const WAITS_S := 18.0                    ## s: a night that begins so soon is wo
 const SKY := {
 	"search": [0.50, 2.0, 12.0, 95.0, 3.2, 0.0], "first": [0.72, 6.0, 8.0, 70.0, 5.5, 2.8], "second": [0.88, 9.0, 6.0, 50.0, 6.5, 3.0],
 	"still": [0.88, 0.0, 6.0, 60.0, 0.0, 3.0], "storm": [1.0, 15.0, 3.0, 25.0, 9.0, 3.2], "closed": [1.0, 15.0, 3.0, 25.0, 0.0, 3.2]}
+const GRAB_S := 0.8                       ## s a hand needs to come out of a crate
 const SAVE := "user://kv_survive.cfg"
 
 static var level := 0                    ## 0 = where you stopped
@@ -61,6 +62,8 @@ var speed := 1.0                         ## for tests
 var seed_ := 1
 var _air: Environment
 var _moon: DirectionalLight3D
+var rock: KvRock                         ## level 25: what rises out of the harbour
+var crane: KvYardCrane                   ## the crane over the box yard, on its nights
 var _now := [0.5, 2.0, 12.0, 95.0, 1.6, 0.0]
 var _wet := 1.0
 var _awake := -1.0                       ## s since waking. < LYING_S: still on the ground
@@ -95,6 +98,8 @@ var _sight := 999.0
 var _sight_of := ""
 var _rime := -1.0                        ## how white the lane is
 var _hands_in := 0.0                     ## s until you feel the cold hands again
+var _grab_at := Vector3.ZERO
+var _grab_s := 0.0
 var _hand_s := 0.0                       ## s the hands are busy with a coat
 
 
@@ -308,7 +313,13 @@ func _catch_up(e: Dictionary) -> void:
 			_put_arm(e.arms[i])
 		elif not e.arms[i].free:
 			arms.take(arms.lies[i], "")
+	for id_: String in e.get("dark", []):
+		lane.lights.put_out(id_, Vector3.ZERO, true)
 	for i in e.crates.size():
+		if i >= crates.all.size():           # one the sea brought meanwhile
+			var late := crates.put(e.crates[i].where, RandomNumberGenerator.new())
+			late.coat = ""
+			late.arm = ""
 		if e.crates[i].open:
 			crates.open(crates.all[i], "")
 	rules.t = float(e.t)
@@ -435,6 +446,8 @@ func told(x: Dictionary) -> void:
 			if id != "me":
 				others[id].fists.slip(float(x.side))
 		"shot": _shot_seen(id, x)
+		"lamp":
+			lane.lights.put_out(str(x.id), x.way)
 		"hit": _hit_told(id, link.id_of(int(x.by)), x)
 
 
@@ -511,6 +524,8 @@ func _world() -> void:
 	lane.dress.rain(0.75)
 	flood.setup(lane.plan, wet, far, lane)
 	add_child(flood)
+	flood.stand_at(KvNightKind.sky(level, "search", SKY)[5])      # a flood night begins in the water
+	_now[5] = flood.level
 	storm.setup(lane, rain, wet, far, flood)
 	add_child(storm)
 	cover.setup(lane, storm)
@@ -518,6 +533,8 @@ func _world() -> void:
 	cover.rain(0.75)
 	guns.cover = cover
 	guns.lamps = lane.lights                 # a bullet puts them out (K-36)
+	lane.lights.decides = link == null       # in a shared night the server says which
+	lane.lights.shot_out.connect(func(id: String, _at: Vector3) -> void: mind.out[id] = true)
 	cover.panes.falls.connect(func(at: Transform3D, _s: Vector2, _w: Vector3) -> void: _clatters(at.origin))
 	stopped.setup(lane, rain)
 	stopped.sky(_air, _moon)
@@ -590,6 +607,7 @@ func _world() -> void:
 	hall.plan = lane.plan
 	hall.rules = rules
 	add_child(hall)
+	_new_here()
 	var hole := OmniLight3D.new()            # the roof is gone where you fell in: a little night comes through
 	hole.position = Vector3(WAKE.x, lane.plan.level(WAKE.x, WAKE.z) + 4.4, WAKE.z - 0.6)
 	hole.light_color = Color(0.56, 0.70, 1.0)
@@ -1121,9 +1139,72 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 
 
 ## A lid comes off, or a shot falls. Everybody within some lanes hears it, and some of them come to look.
+## What this level has that none before it had (chapter 63, S-16). The server has it too.
+func _new_here() -> void:
+	if hall.look is KvRock:
+		rock = hall.look
+		rock.riders = func() -> Array:
+			var all := others.values().filter(func(o: KvSurvivor) -> bool: return o.body != null and rules.people[o.id].state in ["up", "down"]).map(func(o: KvSurvivor) -> Node3D: return o.body)
+			if walker.can_process():
+				all.append(walker.body)
+			return all
+		rock.quakes.connect(func(hard: float) -> void:
+			if walker.is_inside_tree() and walker.can_process():
+				walker.eye.knock(Vector2(randf_range(-1, 1), randf_range(-1, 1)), hard)
+				Haptics.buzz(int(30 + 60 * hard), hard * 0.7))
+		rock.pushed.connect(_all_fall)
+	if KvYardCrane.tonight(level) and ground.quarter:
+		crane = KvYardCrane.new()
+		crane.setup(lane.plan, rules, seed_)
+		crane.landed.connect(_box_fell)
+		add_child(crane)
+
+
+## The coast strikes: nobody stays on their feet, and every pane of the quarter breaks.
+func _all_fall() -> void:
+	for o: KvSurvivor in others.values():
+		if not o.real and rules.people[o.id].state == "up":
+			o.flat_s = randf_range(2.2, 4.0)
+	if walker.is_inside_tree() and walker.can_process():
+		_shake(1.0, walker.body.global_position)
+		feel.hit(Vector2(-1, 0))
+
+
+## Beside the rock and the quay there's only the sea now, and it takes whoever falls in.
+func _sea_takes(dt: float) -> void:
+	if rock == null or link != null or rock.since() < KvRockPlan.FOOT:
+		return
+	for p: Array in everybody():
+		var q: Vector3 = p[1]
+		if q.x < -18.0 and q.z > KvLanePlan.SOUTH_END and q.y < rock.floor_ - 1.0 and KvQuarterPlan.inside(q.x, q.z).is_empty():
+			rules.hurt(p[0], 45.0 * dt)
+
+
+## Who is under it is out of the fight. The Stopped come to the noise.
+func _box_fell(at: Vector3, foot: Rect2, top: float) -> void:
+	mind.noise(at, 45.0)
+	if walker.is_inside_tree() and walker.can_process():
+		_shake(1.0, at)
+	if link != null:
+		return                                   # the server says who was hit
+	for p: Array in everybody():
+		var q: Vector3 = p[1]
+		if foot.grow(0.25).has_point(Vector2(q.x, q.z)) and q.y > at.y - 0.4 and q.y < top + 0.1:
+			_put_beside(p[0], foot)
+			rules.hurt(p[0], 200.0)
+
+
+## Nobody lies inside of steel: off the stack, on the side that is nearer.
+func _put_beside(who: String, foot: Rect2) -> void:
+	var b: Node3D = walker.body if who == "me" else others[who].body
+	var south := b.global_position.z > foot.get_center().y
+	b.global_position.z = foot.end.y + 0.45 if south else foot.position.y - 0.45
+
+
 func _heard(at: Vector3, by: String) -> void:
-	mind.noise(at, KvCrates.HEARD)
-	var all := others.values().filter(func(o: KvSurvivor) -> bool: return o.id != by and o.at().distance_to(at) < KvCrates.HEARD)
+	var far := crates.heard(at)
+	mind.noise(at, far)
+	var all := others.values().filter(func(o: KvSurvivor) -> bool: return o.id != by and o.at().distance_to(at) < far)
 	all.sort_custom(func(a: KvSurvivor, b: KvSurvivor) -> bool: return a.at().distance_squared_to(at) < b.at().distance_squared_to(at))
 	var come := 0
 	for o: KvSurvivor in all:
@@ -1136,7 +1217,11 @@ func _work(dt: float) -> void:
 	var hand := walker.screen.hand
 	var o: Dictionary = hand.locked() if hand.progress() > 0.02 else {}
 	var id := str(o.get("id", ""))
-	var busy := id.begins_with("crate/") or id.begins_with("wrap/")
+	if (id.begins_with("coat/") or id.begins_with("arm/")) and walker.body.horizontal_speed() < 0.6 and not crates.holding(o.at).is_empty():
+		_grab_at = o.at                      # out of a crate: down on one knee, a hand goes in and comes back with it
+		_grab_s = GRAB_S
+	_grab_s = maxf(_grab_s - dt, 0.0)
+	var busy := id.begins_with("crate/") or id.begins_with("wrap/") or _grab_s > 0.0
 	var look := walker.look
 	look.kneel = move_toward(look.kneel, 1.0 if busy else 0.0, dt * 4.0)
 	if id.begins_with("crate/"):
@@ -1164,6 +1249,13 @@ func _work(dt: float) -> void:
 		_prying = ""
 		return
 	_working = true
+	if not id.begins_with("crate/") and not id.begins_with("wrap/"):
+		var out := smoothstep(GRAB_S * 0.6, 0.0, _grab_s)
+		var chest := walker.body.global_position + Vector3.UP * 0.95 + Vector3(sin(walker.facing), 0, cos(walker.facing)) * 0.25
+		look.reach = [_grab_at.lerp(chest, out), _grab_at.lerp(chest, out)]
+		look.reach_k = [0.0, 1.0 - smoothstep(0.18, 0.0, _grab_s)]
+		look.grip = out
+		return
 	if link and id != _prying and id.begins_with("crate/"):
 		link.pry(id)
 	_prying = id
@@ -1185,8 +1277,8 @@ func _at_lid(look: KvBody, d: Dictionary) -> void:
 	var w: Transform3D = d.node.global_transform
 	var pull := 0.012 * sin(Time.get_ticks_msec() * 0.021)
 	for i in 2:                              # the hand on this side of the lid is the hand on this side of the body
-		var p := w * Vector3(0.17 * (1.0 if i == 0 else -1.0), KvCrates.SIZE.y + 0.03 + pull * (1.0 if i == 0 else -1.0), KvCrates.SIZE.z / 2 + 0.03)
-		var q := w * Vector3(0.17 * (-1.0 if i == 0 else 1.0), KvCrates.SIZE.y + 0.03, KvCrates.SIZE.z / 2 + 0.03)
+		var p := w * Vector3(0.17 * (1.0 if i == 0 else -1.0), d.size.y + 0.03 + pull * (1.0 if i == 0 else -1.0), d.size.z / 2 + 0.03)
+		var q := w * Vector3(0.17 * (-1.0 if i == 0 else 1.0), d.size.y + 0.03, d.size.z / 2 + 0.03)
 		var mine: Vector3 = look.to_global(Vector3(1.0 if i == 0 else -1.0, 0.8, 0.3))
 		look.reach[i] = p if p.distance_to(mine) < q.distance_to(mine) else q
 		look.reach_k[i] = look.kneel
@@ -1540,6 +1632,9 @@ func _process(dt: float) -> void:
 	rain.weather(w)
 	storm.weather(w)
 	flood.weather({"wind": _now[1], "flood": _now[5]})
+	if rock and rock.since() >= 0.0:             # the sea runs out, and comes back in one wave
+		flood.stand_at(KvRockPlan.sea(rock.since(), KvNightKind.sky(level, "storm", SKY)[5]))
+		_sea_takes(dt)
 	KvBody.wind = Vector3(sin(deg_to_rad(75.0)), 0, -cos(deg_to_rad(75.0))) * (0.5 + 0.45 * _now[1])
 	KvBody.rain = 0.9 * falls
 	_wind.volume_db = lerpf(-44.0, -7.0, clampf(_now[1] / 15.0, 0.0, 1.0)) - 60.0 * sound.hush - 9.0 * float(place.walls)

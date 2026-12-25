@@ -7,17 +7,18 @@ extends RefCounted
 
 const QUARTER_FROM := 6
 ## The last shelter from level 6 on (chapter 63)
-const LAST := ["boat", "ferry", "ship", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "boat"]
+const LAST := ["boat", "ferry", "ship", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "ship", "ferry", "boat", "rock"]
 const LANE_WAKES := [Vector2(4, 0.8), Vector2(14, -0.8), Vector2(22, 0.7), Vector2(27, -0.8), Vector2(34.6, 0.8), Vector2(41, -0.7), Vector2(46, 3.0), Vector2(50, 0.8), Vector2(74, -0.8), Vector2(81, 0.8), Vector2(92, -0.8), Vector2(99, 0.7)]
 const LEFT := 0.5                        ## m beside the middle: everyone keeps left
 
-static var GATES: Array = KvLanePeople.GATES + [[78, 96, -1, 87.0], [0, 9, -1, 6.6], [59, 78, -1, 66.8]]
+static var GATES: Array = KvLanePeople.GATES + [[78, 96, -1, 87.0], [0, 9, -1, 6.6], [59, 78, -1, 66.8], [89, 90, 1, 96.3]]
 static var _kept := {}
 
 var quarter := false
 var last := "boat"                      ## tonight's last shelter
 var places: Array = []                   ## as KvShelters.PLACES
 var wakes: Array = []
+var _rock: Array[int] = []               ## the way up at level 25, from the quay to the top
 var coats: Array = []                    ## more than KvClothes.HANGS
 var streets: Array = []                  ## [a, b, half]
 var _net := AStar2D.new()
@@ -49,7 +50,7 @@ func _make(quarter_: bool, last_: String) -> void:
 	wakes = LANE_WAKES.duplicate()
 	if not quarter:
 		return
-	var shut_: String = KvPortHall.SITES[last].house if last != "boat" else ""      # nobody is in there before the storm
+	var shut_: String = KvPortHall.SITES[last].house if KvPortHall.SITES.has(last) else ""      # nobody is in there before the storm
 	places.append_array(KvQuarterPlan.shelters().filter(func(p: Array) -> bool: return p[0] != shut_))
 	var d := KvQuarterPlan.data()
 	var more: Array = d.wakes.map(func(p: Array) -> Vector2: return Vector2(p[0], -p[1]))
@@ -97,6 +98,18 @@ func _weave(shut_: String) -> void:
 			var q := _point(on[i][k], streets[i][2])
 			if p != q:
 				_net.connect_points(p, q)
+	if last == "rock":                           # level 25: up over the broken quay, and round and round
+		var up := KvRockPlan.way()
+		var quay := nearest(up[0])
+		var beside := _around(quay[0], quay[1])
+		var before := _point(quay[1], 1.0)
+		for q: int in beside:
+			_net.connect_points(before, q)
+		for p in up:
+			var i := _point(p, 0.0)
+			_rock.append(i)
+			_net.connect_points(before, i)
+			before = i
 
 
 func _point(p: Vector2, half: float) -> int:
@@ -184,6 +197,12 @@ func _onto(p: Vector2) -> Dictionary:
 		if not g.is_empty():
 			var on := Vector2(clampf(g[3], 1.0, 102.0), 0.0)
 			return {"p": on, "next": _around(0, on), "first": [p, Vector2(g[3], KvResident.INSIDE * g[2])], "street": 0, "half": 1.6, "key": str(g[0]) + str(g[2])}
+	elif not _rock.is_empty() and p.x < KvRockPlan.HINGE + 1.0 and (KvRockPlan.on_it(p.x, -p.y) or KvRockPlan.on_slab(p.x, -p.y)):
+		var near := _rock[0]
+		for i in _rock:
+			if _net.get_point_position(i).distance_to(p) < _net.get_point_position(near).distance_to(p):
+				near = i
+		return {"p": _net.get_point_position(near), "next": [near], "first": [p], "street": -1, "half": 0.0, "key": ""}
 	else:
 		for h: Dictionary in KvQuarterPlan.insides():
 			if p.x > h.x0 and p.x < h.x1 and -p.y > h.z0 and -p.y < h.z1:

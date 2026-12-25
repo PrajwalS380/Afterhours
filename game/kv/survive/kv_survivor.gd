@@ -160,8 +160,8 @@ func _decide(p: KvSurvive.Person) -> void:
 	if rules.bell and _wants_the_hall(rules):
 		if want != "hall":
 			_let_go()
-			_go("hall", null, night.hall.spot(rules.phase == "storm" and rules.may_enter(id), _rng))
-		elif rules.phase == "storm":
+			_go("hall", null, night.hall.spot(rules.phase == "storm" and night.hall.ready_() and rules.may_enter(id), _rng))
+		elif rules.phase == "storm" and night.hall.ready_():
 			if night.hall.inside(at()) and rules.may_enter(id):
 				rules.enter(id)
 				_go("hall", null, night.hall.seat(rules.taken - 1))
@@ -214,8 +214,8 @@ func _decide(p: KvSurvive.Person) -> void:
 			next = 0
 			_hold = 0.5
 			_pry_s += 0.35
-			night.crates.pry(goal, minf(_pry_s / KvCrates.OPEN_S, 1.0))
-			if _pry_s >= KvCrates.OPEN_S * 1.25:
+			night.crates.pry(goal, minf(_pry_s / KvCrates.takes(goal), 1.0))
+			if _pry_s >= KvCrates.takes(goal) * 1.25:
 				_hold = 0.0
 				night.crates.open(goal, id)
 				_had_crate = true
@@ -547,7 +547,7 @@ func hears(where_: Vector3, may := true) -> bool:
 		gaze = where_
 		gaze_s = 2.5
 		return false
-	if at().distance_to(where_) > KvCrates.HEARD * (1.0 if kind == "hunter" else 0.75):
+	if at().distance_to(where_) > night.crates.heard(where_) * (1.0 if kind == "hunter" else 0.75):
 		return false
 	_let_go()
 	_go("look", where_, Vector2(where_.x, -where_.z))

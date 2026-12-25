@@ -177,6 +177,11 @@ static func insides() -> Array:
 
 
 static func level(plan: KvLanePlan, x: float, z: float) -> float:
+	if plan.rock > -1.0:
+		if KvRockPlan.on_it(x, z):
+			return plan.data.foot + plan.rock + KvRockPlan.height(x, z)
+		if KvRockPlan.on_slab(x, z):
+			return plan.data.foot + maxf(plan.rock, 0.0) * (KvRockPlan.HINGE - x) / KvRockPlan.SLAB.x
 	var p := inside(x, z)
 	if p.is_empty() or p.kind == "corner":
 		return height(plan, x)

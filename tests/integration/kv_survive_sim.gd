@@ -25,6 +25,7 @@ func _ready() -> void:
 			o.shot_at.connect(func(k: String) -> void: told.append("%s fires a %s@%d" % [o.id, k, n.rules.t]))
 			o.fists.broke.connect(func(k: String) -> void: told.append("%s broke@%d" % [k, n.rules.t]))
 			o.fists.landed.connect(func(_x: String, _h: float, _v: Vector3, _b: bool) -> void: fights[0] += 1)
+		n.rules.t = n.rules.long * num.call("--from", 0) / 100.0      # percent of the night: only its end
 		var next := 0.0
 		var since := {}                      # who → [place, since when, told]
 		var stuck := []
@@ -48,6 +49,11 @@ func _ready() -> void:
 					var p: KvSurvive.Person = n.rules.people[o.id]
 					print("     %s %-7s %-4s life %3d warm %3d wears %-8s wants %-8s at (%.0f, %.1f) lost %s" % [o.id, o.kind, p.state, p.life, o.needs.warmth, o.wear, o.want, o.at().x, -o.at().z, o.lost])
 		print("NIGHT level %d seed %d: %d in, winner %s, blows %d, downs %d | %s" % [n.rules.level, n.seed_, n.rules.taken, n.rules.winner, fights[0], fights[1], ", ".join(told)])
+		if n.rock:
+			var on := []
+			for o: KvSurvivor in n.others.values():
+				on.append("%s %s %s (%.0f, %.0f, %.0f)" % [o.id, n.rules.people[o.id].state, o.want, o.at().x, o.at().y, o.at().z])
+			print("ROCK ", ", ".join(on.filter(func(l: String) -> bool: return " out " not in l)))
 		print("STUCK level %d seed %d: %d %s" % [n.rules.level, n.seed_, stuck.size(), "; ".join(stuck)])
 		n.queue_free()
 		await get_tree().process_frame

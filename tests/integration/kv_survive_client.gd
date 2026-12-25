@@ -137,6 +137,7 @@ func _at() -> Vector2:
 
 
 func _go(what: String, goal: Dictionary, to: Vector2) -> void:
+	print("DO %s to %s from %s at %.0f s" % [what, to.snapped(Vector2.ONE * 0.1), _at().snapped(Vector2.ONE * 0.1), _t])
 	_what = what
 	_goal = goal
 	_path = KvGround.at_level(KvSurviveNight.level).way(_at(), to).slice(1)
@@ -230,7 +231,7 @@ func _thumbs(c: InputCommand) -> void:
 		if _work_s == 0.0 and _what == "crate":
 			n.link.pry(_goal.id)
 		_work_s += dt
-		if _work_s > (KvCrates.OPEN_S if _what == "crate" else 0.4):
+		if _work_s > (KvCrates.takes(_goal) if _what == "crate" else 0.4):
 			n._done({"id": _goal.id, "at": _goal.at, "piece": _goal})
 			_not[_goal.id] = true
 			print("DO %s %s at %.0f s" % [_what, _goal.id, n.rules.t])

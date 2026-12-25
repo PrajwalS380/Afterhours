@@ -41,6 +41,7 @@ var plan: KvLanePlan
 var lit := Callable()                    ## (Vector3) -> bool: does a lamp shine there?
 var _near: Array
 var dark := false                        ## the power is gone: only what burns by itself holds them back
+var out := {}                            ## lamps that were shot: their light holds nobody back any more
 var _lamps: Array[Dictionary] = []
 
 
@@ -60,7 +61,7 @@ func begin(people: Array[KvStopped.One], plan_: KvLanePlan) -> void:
 
 func _by_a_lamp(at: Vector3) -> bool:
 	for l in _lamps:
-		if dark and l.meter != "":
+		if dark and l.meter != "" or out.has(l.id):
 			continue
 		if Vector2(l.at.x - at.x, l.at.z - at.z).length() < LAMP_M:
 			return true

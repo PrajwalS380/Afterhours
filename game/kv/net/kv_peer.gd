@@ -114,7 +114,7 @@ func _lid(dt: float) -> void:
 		return
 	if _lid_k == 0.0:
 		goal = night.crates.nearest(at(), 3.0)
-	_lid_k = minf(_lid_k + dt / KvCrates.OPEN_S, 1.0)
+	_lid_k = minf(_lid_k + dt / (KvCrates.takes(goal) if goal is Dictionary and goal.has("kind") else KvCrates.OPEN_S), 1.0)
 	if goal is Dictionary and not goal.is_empty():
 		night.crates.pry(goal, _lid_k)
 	else:

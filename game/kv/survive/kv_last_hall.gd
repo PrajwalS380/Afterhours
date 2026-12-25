@@ -20,7 +20,11 @@ func _ready() -> void:
 		_bank = {"bell": make_bell()}
 	boat.setup(plan, rules.places)
 	add_child(boat)
-	if away():
+	if plan.last == "rock":
+		look = KvRock.new()
+		look.setup(plan, rules, rules.places)
+		add_child(look)
+	elif away():
 		look = KvPortHall.new()
 		look.setup(plan, plan.last, rules.places)
 		add_child(look)
@@ -53,7 +57,14 @@ func away() -> bool:
 	return plan.last != "boat"
 
 
+## Can one get in at all by now? The rock has to be up first.
+func ready_() -> bool:
+	return plan.last != "rock" or look.ready_()
+
+
 func inside(p: Vector3) -> bool:
+	if plan.last == "rock":
+		return look.ready_() and Vector2(p.x, p.z).distance_to(KvRockPlan.AT) < KvRockPlan.FLAT - 0.2 and p.y > look.top() - 0.8
 	if away():
 		var h: Dictionary = look.house
 		return p.x > h.x0 + 0.7 and p.x < h.x1 - 0.7 and p.z > h.z0 + 0.7 and p.z < h.z1 - 0.7 and p.y > look.floor_ - 0.6 and p.y < look.floor_ + 4.0
@@ -62,6 +73,10 @@ func inside(p: Vector3) -> bool:
 
 ## A place to go to: before the gate, or through it.
 func spot(may_go_in: bool, rng: RandomNumberGenerator) -> Vector2:
+	if plan.last == "rock":
+		if may_go_in:
+			return Vector2(KvRockPlan.AT.x + rng.randf_range(-1.5, -3.0), -KvRockPlan.AT.y + rng.randf_range(-2.0, 2.0))
+		return Vector2(rng.randf_range(-14.0, -2.0), -KvRockPlan.AT.y + (rng.randf_range(6.0, 20.0)) * (1.0 if rng.randf() < 0.5 else -1.0))
 	if away():
 		var out := -1.8 if may_go_in else rng.randf_range(2.2, 6.0)
 		var d: Vector3 = look.door(rng.randi(), out)
