@@ -18,6 +18,7 @@ const SECOND := 0.45
 const BELL := 0.60
 const STILL := 0.70
 const STILL_S := 17.0
+const EARLY := 21                        ## the level on which the Stopped walk before their time
 const SIGNS := [60.0, 35.0, 12.0]         ## s before a shelter fails
 const FAIL_OVER := 0.10                   ## of the night: not all at the same moment
 const COLD_LOSS := 0.5                    ## life each second at warmth 0: 200 s from full to nothing
@@ -171,6 +172,16 @@ func step(dt: float) -> void:
 		var out := outside()
 		if out.is_empty() or (taken >= places) or t >= long:
 			_close()
+
+
+## Since when the Stopped walk, in s (below 0: not yet). On level 21 they don't wait for the great storm.
+func walk_s() -> float:
+	return t - (long * SECOND + 12.0 if level == EARLY else long * STILL + STILL_S)
+
+
+## Do they hear and hold people now?
+func haunted() -> bool:
+	return phase == "storm" or level == EARLY and phase in ["second", "still"] and walk_s() > 0.0
 
 
 func _turn() -> void:

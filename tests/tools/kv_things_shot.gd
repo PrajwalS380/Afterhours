@@ -30,6 +30,7 @@ func _ready() -> void:
 		l.light_energy = q[2]
 	var c := Camera3D.new()
 	c.projection = Camera3D.PROJECTION_ORTHOGONAL
+	c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	v.add_child(c)
 	c.current = true
 	for who: String in KvBody.PLAYERS if a.has("who") else []:
@@ -48,7 +49,14 @@ func _ready() -> void:
 			(m as GeometryInstance3D).layers = 0
 		b.wear([k])
 		c.size = 2.1
-		await _take(v, c, Vector3(0, 0.95, 0), a.out + "/" + k + ".png", 26, PI - 0.5 if KvWardrobe.of(k).slot == "back" else 0.42)
+		await _take(v, c, Vector3(0, 0.95, 0), a.out + "/" + k + ".png", 60, PI - 0.5 if KvWardrobe.of(k).slot == "back" else 0.42)
+		var seen := v.get_texture().get_image().get_used_rect()      # once more, as near as it fits
+		if seen.size.x > 0 and maxi(seen.size.x, seen.size.y) < 700:
+			var one := c.size / float(v.size.y)
+			var off := (Vector2(seen.get_center()) - Vector2(v.size) * 0.5) * one
+			var mid := Vector3(0, 0.95, 0) + c.global_basis.x * off.x - c.global_basis.y * off.y
+			c.size = maxi(seen.size.x, seen.size.y) * one * 1.3
+			await _take(v, c, mid, a.out + "/" + k + ".png", 12, PI - 0.5 if KvWardrobe.of(k).slot == "back" else 0.42)
 		b.queue_free()
 	for k: String in KvArms.KINDS if not a.has("just") else {}:
 		var m := KvArms.make(k)

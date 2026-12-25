@@ -38,6 +38,8 @@ func _ready() -> void:
 		for k: String in KvFrames.KINDS:
 			h.story.frame[k] = str(a.frame).split(",")[mini(KvFrames.KINDS.find(k), str(a.frame).split(",").size() - 1)]
 	h.face._kind = a.get("kind", "face")
+	if a.has("slot"):
+		h.face._slot = a.slot
 	for i in int(a.get("frames", 60)):
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

@@ -67,6 +67,8 @@ func _ready() -> void:
 	NetService.match_ticket = str(a.get("ticket", _name))
 	NetService.connect_to_server(str(a.get("host", "127.0.0.1")), int(a.get("port", 7788)), str(a.get("token", "")), NetService.cert_from_args(a))
 	NetService.event_received.connect(func(_p: int, e: Dictionary) -> void:
+		if e.get("type") == "later":
+			print("LATER at %.1f s: %s" % [_t, e])
 		if e.get("type") == "later" and e.get("out", false) and _drop == 1:
 			_drop = 3                        # knocked out while the line was down: one life a night
 		if e.get("type") == "sv" and night.link and night.link.on:
@@ -74,6 +76,7 @@ func _ready() -> void:
 				if x.k == "hit" and x.how != "air":
 					_did.hit += 1 if x.by == night.link.num else 0
 					_did.hurt += 1 if x.n == night.link.num else 0)
+	EventBus.net_status_changed.connect(func(st: int, why: String) -> void: print("LINE %d at %.1f s: %s" % [st, _t, why]))
 	KvSurviveNight.online = true
 	_night(float(a.get("night-speed", 1.0)))
 	if a.has("drop"):
@@ -98,11 +101,14 @@ func _night(quick: float) -> void:
 			return
 		print("PICTURE %d over at %.0f s, up %s" % [_nights, _t, mine._up])
 		_went_up = str(mine._up)
+		if _drop == 1 and mine.rules.people.has("me") and mine.rules.people.me.state == "out":
+			_drop = 3                        # the same, and the phone saw it by its own clock
 		_sum()
 		mine.queue_free()
 		_what = ""
 		_night.call_deferred(quick), CONNECT_ONE_SHOT)
 	night.link.began.connect(func(_e: Dictionary) -> void:
+		print("BEGAN at %.1f s" % _t)
 		_drop = 2 if _drop == 1 else _drop
 		if not night.rules.wave.is_connected(_wave):
 			night.rules.wave.connect(_wave)
@@ -303,5 +309,5 @@ func _end() -> void:
 	var a_minute := _fixed_m * 60.0 / maxf(_on_s, 20.0)
 	var ok: bool = _snaps > _on_s * 15.0 * 0.6 and _on_s > minf(_seconds * 0.2, 25.0) and _most > 0 and (_did.coat > 0 or _too_late) and (mean < 0.2 or _fixes < 8) and a_minute < 8.0 and _worst < 1.5 and _drop != 1 and _wrong_coat == ""
 	var me: KvSurvive.Person = night.rules.people.get("me")
-	print("KV SURVIVOR %s %s: %.0f s together, night at %.0f s %s, %s with life %.0f, wears %s, holds %s, %s, saw %d at once, %d corrections (mean %.2f m, worst %.2f m, %.1f m a minute), %.1f kB/s in, pictures %d, went up %s, no coat left %s, wrong coat: %s" % [_name, "PASS" if ok else "FAIL", _on_s, night.rules.t, night.rules.phase, me.state if me else "waits", me.life if me else 0.0, night.wear, night.fists.arm, _did, _most, _fixes, mean, _worst, a_minute, _bytes / 1000.0 / maxf(_t, 1.0), _nights, _went_up, _too_late, _wrong_coat])
+	print("KV SURVIVOR %s %s: %.0f s together, night at %.0f s %s, %s with life %.0f, wears %s, holds %s, %s, saw %d at once, %d corrections (mean %.2f m, worst %.2f m, %.1f m a minute), %.1f kB/s in, pictures %d, went up %s, no coat left %s, line %d, wrong coat: %s" % [_name, "PASS" if ok else "FAIL", _on_s, night.rules.t, night.rules.phase, me.state if me else "waits", me.life if me else 0.0, night.wear, night.fists.arm, _did, _most, _fixes, mean, _worst, a_minute, _bytes / 1000.0 / maxf(_t, 1.0), _nights, _went_up, _too_late, _drop, _wrong_coat])
 	get_tree().quit(0 if ok else 1)
