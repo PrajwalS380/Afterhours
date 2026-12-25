@@ -2,6 +2,7 @@ class_name KvPortHalls
 extends Node3D
 ## Fish hall, ferry hall, net sheds, warehouses and the tin corners of the port quarter (K-38). Only looks: walls, posts,
 ## tables and benches are blocks in tools/kv/quarter/plan.py.
+##   halls.roofs["N2s"]: only on level 16, the roofs that can fly (K-41): Node3D whose origin is the roof's middle
 ##   halls.parts["fish_hall"]: one Node3D for each, so that the fish hall can sink (level 15) and a roof can fly (level 16)
 
 const SIDES := ["-z", "+z", "-x", "+x"]
@@ -11,10 +12,14 @@ const LIGHT := Color(1.0, 0.74, 0.48)
 const THINGS := [9.0, 14.0, 22.0]
 const FAR := 60.0
 const IRON := Color(0.62, 0.66, 0.62)    ## tints of a picture, not colours
+const LOOSE_LEVEL := 16                  ## the tin roofs fly on this one (chapter 63)
+const LOOSE_SHED := "N2s"                ## a closed one: nobody shelters in it
 const LAMPS := {"ferry_hall": [Vector3(10, 4.1, 108.5), Vector3(10, 4.1, 128.0), Vector3(15.0, 2.7, 130.6)], "N3s": [Vector3(9.4, 2.35, 174.4)]}      ## x, above the floor, z
 
 var lane: KvLane
 var parts := {}
+var roofs := {}
+var _loose := false
 var pieces: Array[Dictionary] = []       ## {box, near: nodes, things: nodes, plain: node}
 var _b: KvSheetBuild
 var _t: KvBuild
@@ -43,6 +48,7 @@ func setup(lane_: KvLane) -> void:
 func begin(lane_: KvLane) -> void:
 	lane = lane_
 	name = "PortHalls"
+	_loose = KvSurviveNight.level == LOOSE_LEVEL
 	_job = WorkerThreadPool.add_task(_shape, true, "port halls")
 
 
@@ -66,6 +72,10 @@ func _shape() -> void:
 				"shed": _shed(p, y, top)
 				"store": _store(p, y, top)
 			raw["near" if fine else "plain"] = _b.lists()
+			if _loose and p.id == LOOSE_SHED:
+				_b = KvSheetBuild.new()
+				_shed_roof(p, top)
+				raw["near roof" if fine else "plain roof"] = _b.lists()
 		raw.things = _t
 		raw.shapes = _shapes
 		raw.lit = _b.lit
@@ -73,7 +83,14 @@ func _shape() -> void:
 	for c: Dictionary in KvQuarterPlan.data().corners:
 		_t = KvBuild.new()
 		_corner(c)
-		_raw.append({"c": c, "things": _t})
+		var raw := {"c": c, "things": _t}
+		if not _loose:
+			_corner_roof(c)
+		else:
+			_t = KvBuild.new()
+			_corner_roof(c)
+			raw.roof = _t
+		_raw.append(raw)
 
 
 func finish() -> void:
@@ -87,8 +104,14 @@ func finish() -> void:
 			parts[c.id] = n
 			var m := _thing_node(n, raw.things.mesh())
 			m.name = "corner"
-			m.set_instance_shader_parameter("wet", 0.8)
-			KvThings.outside(m, 0.6)
+			var all: Array[MeshInstance3D] = [m]
+			if raw.has("roof"):
+				var y := KvQuarterPlan.height(lane.plan, c.x - 1.2) - 0.1
+				all.append(_thing_node(_loose_roof(n, c.id, Vector3(c.x, y + 2.33, c.z)), raw.roof.mesh()))
+				all[1].position = -Vector3(c.x, y + 2.33, c.z)
+			for q in all:
+				q.set_instance_shader_parameter("wet", 0.8)
+				KvThings.outside(q, 0.6)
 			pieces.append({"box": AABB(Vector3(c.x - 1.2, KvQuarterPlan.height(lane.plan, c.x), c.z - 1.2), Vector3(2.4, 2.4, 2.4)), "near": [], "things": [], "plain": null})
 			continue
 		var p: Dictionary = raw.p
@@ -97,6 +120,12 @@ func finish() -> void:
 		var piece := {"box": AABB(Vector3(p.x0, raw.y - 0.8, p.z0), Vector3(p.x1 - p.x0, raw.top - raw.y + 1.6, p.z1 - p.z0)), "things": []}
 		piece.near = [KvSheetBuild.node(raw.near, n, "near")]
 		piece.plain = KvSheetBuild.node(raw.plain, n, "plain", false)
+		if raw.has("near roof"):
+			var mid := Vector3((p.x0 + p.x1) * 0.5, raw.top, (p.z0 + p.z1) * 0.5)
+			var r := _loose_roof(n, p.id, mid)
+			piece.roof = [KvSheetBuild.node(raw["near roof"], r, "near"), KvSheetBuild.node(raw["plain roof"], r, "plain", false)]
+			for m: MeshInstance3D in piece.roof:
+				m.position = -mid
 		for q: Array in raw.shapes:                            # things of the first 120: their shapes come from the graphics chip, so not in the helper
 			raw.things.thing(q[0], q[1], q[2])
 		if raw.things.count:
@@ -113,6 +142,16 @@ func finish() -> void:
 	_raw.clear()
 	_b = null
 	_t = null
+
+
+## A roof that can fly: move, turn or hide this node. Its origin is where the roof lies on its walls, in the middle.
+func _loose_roof(to: Node3D, id: String, mid: Vector3) -> Node3D:
+	var r := Node3D.new()
+	r.name = "roof"
+	r.position = mid
+	to.add_child(r)
+	roofs[id] = r
+	return r
 
 
 ## Does a lamp of the room reach this point? 0…1
@@ -178,6 +217,9 @@ func look_from(eye: Vector3, tier: int) -> void:
 			m.visible = fine
 		for m: MeshInstance3D in p.things:
 			m.visible = gap < THINGS[tier]
+		if p.has("roof"):
+			p.roof[0].visible = fine
+			p.roof[1].visible = not fine
 
 
 # ---------------------------------------------------------------- walls
@@ -890,9 +932,22 @@ func _shed(p: Dictionary, y: float, top: float) -> void:
 		if _fine and side in ["-z", "+z"] and (k + int(side == "+z")) % 2 == 0:
 			_hung_net(s, 1.2, 5.8, 2.75, k)
 			_oars(s, 8.6 + k * 0.3)
-	_tin_roof(p.z0 - 0.42, p.z1 + 0.42, p.x0 - 0.38, p.x1 + 0.38, top + 0.0, top + 1.0, (p.z0 + p.z1) * 0.5, 400 + k, true)
+	if _loose and p.id == LOOSE_SHED:                           # what one sees when it's gone: boards over the room, and the beams that held it
+		_b.on("boards", 0.0)
+		_b.sheet(Vector3(p.x0, top - 0.02, p.z1), Vector3(p.x1 - p.x0, 0, 0), Vector3(0, 0, p.z0 - p.z1), Vector3.UP, Color(0.42, 0.38, 0.34), 9.0)
+		_b.on("teak_door", 0.0)
+		for i in 6:
+			var x := lerpf(p.x0 + 0.1, p.x1 - 0.1, i / 5.0)
+			for e: float in [p.z0, p.z1]:
+				_b.rod([Vector3(x, top, e), Vector3(x, top + 0.88, (p.z0 + p.z1) * 0.5)], 0.05, Color(0.5, 0.45, 0.4), 4)
+	else:
+		_shed_roof(p, top)
 	if open_ and _fine:
 		_net_room(p, y, top)
+
+
+func _shed_roof(p: Dictionary, top: float) -> void:
+	_tin_roof(p.z0 - 0.42, p.z1 + 0.42, p.x0 - 0.38, p.x1 + 0.38, top + 0.0, top + 1.0, (p.z0 + p.z1) * 0.5, 400 + int(p.id.substr(1, 1)), true)
 
 
 func _big_door(s: Dictionary, u: float, wide: float, high: float, c: Color, what: String) -> void:
@@ -1157,6 +1212,8 @@ func _store(p: Dictionary, y: float, top: float) -> void:
 
 # ---------------------------------------------------------------- tin corners
 
+const CORNER_PAINTS := [Color(0.50, 0.52, 0.52, 0.55), Color(0.46, 0.27, 0.18, 0.9), Color(0.30, 0.44, 0.48, 0.65), Color(0.42, 0.24, 0.16, 0.9), Color(0.56, 0.50, 0.36, 0.75)]
+
 ## Four crooked posts, sheets nailed over each other, a roof with stones on it.
 func _corner(c: Dictionary) -> void:
 	var y := KvQuarterPlan.height(lane.plan, c.x - 1.2) - 0.1
@@ -1167,7 +1224,7 @@ func _corner(c: Dictionary) -> void:
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
 			_t.rod([Vector3(c.x + x * (R - 0.07), y, c.z + z * (R - 0.07)), Vector3(c.x + x * (R - 0.09), y + 2.3, c.z + z * (R - 0.08))], 0.045, Color(0.40, 0.33, 0.25, 0.9), 7)
-	var paints := [Color(0.50, 0.52, 0.52, 0.55), Color(0.46, 0.27, 0.18, 0.9), Color(0.30, 0.44, 0.48, 0.65), Color(0.42, 0.24, 0.16, 0.9), Color(0.56, 0.50, 0.36, 0.75)]
+	var paints := CORNER_PAINTS
 	for side: String in SIDES:
 		if side == c.open:
 			continue
@@ -1183,6 +1240,14 @@ func _corner(c: Dictionary) -> void:
 		_t.uv2 = Vector2(KvBuild.WOOD, 0)
 		for v: float in [0.35, 1.75]:                             # laths inside, where the sheets are nailed on
 			_t.box(Transform3D(Basis(way, Vector3.UP, -out) if way.cross(Vector3.UP).dot(-out) > 0.0 else Basis(-way, Vector3.UP, -out), a + way * R - out * 0.05 + Vector3(0, v, 0)), Vector3(2.34, 0.07, 0.03), Color(0.44, 0.36, 0.27, 0.9))
+
+
+func _corner_roof(c: Dictionary) -> void:
+	var y := KvQuarterPlan.height(lane.plan, c.x - 1.2) - 0.1
+	const R := 1.2
+	var paints := CORNER_PAINTS
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(c.id) + 1
 	_t.uv2 = Vector2(KvBuild.PAINT, 0)
 	for k in 3:
 		_t.tin(Vector3(c.x - R - 0.2 + 0.86 * k, y + 2.335 + 0.01 * (k % 2), c.z - R - 0.2), Vector3(0, 0, 2 * R + 0.4), Vector3(0.96, 0, 0), paints[(k * 3 + 1 + rng.randi() % 2) % 5], 0.12, 0.014)

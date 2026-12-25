@@ -1,6 +1,6 @@
 extends Node3D
 ## Pictures of the port quarter (K-37) in the survival night, and what they cost:
-##   … res://tests/tools/kv_quarter_render.tscn -- --out <dir> [--tier 1] [--seed 5] [--level 6] [--t 60] [--plain] --shots "x,z,yaw,pitch,name[,third][,y7.6][,t33];…"
+##   … res://tests/tools/kv_quarter_render.tscn -- --out <dir> [--tier 1] [--seed 5] [--level 6] [--t 60] [--plain] [--who] [--alone] --shots "x,z,yaw,pitch,name[,third][,y7.6][,t33];…"
 ## --plain: without KvQuarterLook, as it was before. Prints draws, and draws with the quarter's looks hidden.
 
 
@@ -55,23 +55,59 @@ func _ready() -> void:
 		n.walker.eye.pitch = float(q[3])
 		for i in 40:
 			await get_tree().physics_frame
+		if "--alone" in OS.get_cmdline_user_args():
+			n.process_mode = Node.PROCESS_MODE_DISABLED      # or the night shows them again
+			for o: KvSurvivor in n.others.values():
+				o.visible = false
 		RenderingServer.render_loop_enabled = true
 		for i in 3:
 			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out.path_join(q[4] + ".png"))
 		var all := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		var corners := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		var look: Node3D = n.lane.quarter_look
 		if look:
 			look.visible = false
 			for i in 3:
 				await RenderingServer.frame_post_draw
 			look.visible = true
-			print("%s draws %d, of them the quarter's %d" % [q[4], all, all - RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+			print("%s draws %d, of them the quarter's %d; triangles %d, the quarter's %d" % [q[4], all, all - RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), corners, corners - RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		else:
 			print("%s draws %d" % [q[4], all])
+		n.process_mode = Node.PROCESS_MODE_INHERIT
+		if a.has("who") or "--who" in OS.get_cmdline_user_args():
+			await _who(n, q[4])
 		RenderingServer.render_loop_enabled = false
 	RenderingServer.render_loop_enabled = true
 	get_window().size = Vector2i(160, 72)
 	for i in 60:
 		await RenderingServer.frame_post_draw
 	get_tree().quit()
+
+
+## Whose draws and triangles they are: each part of the night is hidden once.
+func _who(n: KvSurviveNight, what: String) -> void:
+	var count := func() -> Vector2i:
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		return Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	n.process_mode = Node.PROCESS_MODE_DISABLED
+	await count.call()                       # with nothing moving any more, shadows are drawn less often
+	var all: Vector2i = await count.call()
+	print("WHO %s all: %d draws, %d triangles" % [what, all.x, all.y])
+	var sums := {}
+	for from: Node in [n, n.lane]:
+		for c in from.get_children():
+			if not c is Node3D or not c.visible or c == n.lane:
+				continue
+			c.visible = false
+			var less: Vector2i = await count.call()
+			c.visible = true
+			if all.x - less.x > 0:
+				var k: String = "somebody" if n.others.values().has(c) else (str(c.get_script().resource_path).get_file() if c.get_script() else str(c.name)).rstrip("0123456789")
+				sums[k] = sums.get(k, Vector3i.ZERO) + Vector3i(1, all.x - less.x, all.y - less.y)
+	var names := sums.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return sums[a].y > sums[b].y)
+	for k: String in names.slice(0, 14):
+		print("WHO %s   %s ×%d: %d draws, %d triangles" % [what, k, sums[k].x, sums[k].y, sums[k].z])
+	n.process_mode = Node.PROCESS_MODE_INHERIT
