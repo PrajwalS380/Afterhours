@@ -11,7 +11,8 @@ const POWERS := ["flame", "nest", "breath", "voice", "touch", "hands", "rising",
 const FIRE := 0.12                                       ## s
 ## gun: what it is made for. core: what is left of that gun below it. designs: colours only.
 const KINDS := {
-	"cloudburst": {"gun": "kestrel", "core": "kestrel_core", "designs": [
+	"cloudburst": {"gun": "kestrel", "core": "kestrel_core",
+		"air": {"from": Vector3(0, 0.135, 0.030), "to": Vector3(0, 0.40, 0.022), "wide": 0.037, "mouth": Vector3(0, 0.498, 0.036)}, "designs": [
 		{"metal_c": "dfe6ee", "metal_low": "101c26", "enamel_c": "0c9dbb", "enamel_low": "02164a", "storm_c": "4fb3c4", "storm_low": "04161f", "light_c": "b9f4ff"},      # Monsoon
 		{"metal_c": "ffc561", "metal_low": "3a1208", "enamel_c": "d3172a", "enamel_low": "3d0418", "storm_c": "e0522c", "storm_low": "1f0409", "light_c": "ffd98a"},      # Red Sky
 		{"metal_c": "f3f2fa", "metal_low": "241c4a", "enamel_c": "e9e6ff", "enamel_low": "5a3cc0", "storm_c": "9a7cf0", "storm_low": "120a34", "light_c": "e6d9ff"},      # Moonwater
@@ -25,6 +26,7 @@ var powers := []
 var gun: KvGunShape
 var body := MeshInstance3D.new()
 var mag := MeshInstance3D.new()
+var air := MeshInstance3D.new()
 var level := ""
 var _since := 0.0
 var _rate := 1.15
@@ -43,6 +45,11 @@ static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) 
 	l.add_child(l.body)
 	l.mag.material_override = l.body.material_override
 	l.add_child(l.mag)
+	l.air.mesh = breath(KINDS[kind_].air)
+	l.air.material_override = air_material(kind_, design)
+	l.air.visible = false
+	l.air.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	l.add_child(l.air)
 	gun_.add_child(l)
 	gun_.shape.told = KvMachine.table()[KINDS[kind_].core]
 	gun_.shape.wears = works(design, kind_)
@@ -70,6 +77,55 @@ static func material(kind_: String, design: int, at: String) -> ShaderMaterial:
 		KvFog.join(m)
 		_made[key] = m
 	return _made[key]
+
+
+static func air_material(kind_: String, design: int) -> ShaderMaterial:
+	var key := "%s %d air" % [kind_, design]
+	if not _made.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load(DIR + "kv_living_air.gdshader")
+		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
+		for c: String in ["storm_c", "light_c"]:
+			m.set_shader_parameter(c, Color(str(KINDS[kind_].designs[design][c])))
+		_made[key] = m
+	return _made[key]
+
+
+## Cards: twelve puffs along the guard's sides, never over the line of sight, and four bolts out of the mouth.
+static func breath(d: Dictionary) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	var p := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var size := PackedFloat32Array()
+	var ix := PackedInt32Array()
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	for i in 16:
+		var bolt := i >= 12
+		var side := -1.0 if i % 2 else 1.0
+		var at: Vector3 = d.mouth if bolt else (d.from as Vector3).lerp(d.to, (i + 0.5) / 12.0) + Vector3(side * d.wide, 0, -0.004 * (i % 3))
+		var way := Vector3(dice.randf_range(-0.5, 0.5), 1.0, dice.randf_range(-0.5, 0.25)).normalized() if bolt and i > 12 else Vector3(0, 1, 0) if bolt else Vector3(side, 0.0, 0.15).normalized()
+		var big := (0.34 if i == 12 else dice.randf_range(0.12, 0.20)) if bolt else dice.randf_range(0.050, 0.080)
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			p.append(at)
+			n.append(way)
+			uv.append(c)
+			uv2.append(Vector2(1.0 if bolt else 0.0, i / 16.0))
+			size.append(big)
+		ix.append_array([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3])
+	a[Mesh.ARRAY_VERTEX] = p
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = uv2
+	a[Mesh.ARRAY_CUSTOM0] = size
+	a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.custom_aabb = AABB(Vector3(-0.2, -0.1, -0.2), Vector3(0.4, 1.0, 0.4))
+	return m
 
 
 ## What is left of the gun itself: dark, blued and clean.
@@ -180,3 +236,6 @@ func _tell() -> void:
 	for m: MeshInstance3D in [body, mag]:
 		m.set_instance_shader_parameter("life", _life)
 		m.set_instance_shader_parameter("down", _down)
+	air.visible = _life.z > 0.02 or _life.w > 0.02
+	if air.visible:
+		air.set_instance_shader_parameter("life", _life)

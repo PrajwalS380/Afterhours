@@ -17,7 +17,9 @@ import xatlas
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 
-LEVELS = {"near": (16800, 1024), "middle": (2900, 512), "far": (420, 256)}         # triangles of the right half, picture
+from field import Clay
+
+LEVELS = {"near": (16800, 1024), "middle": (2400, 512), "far": (640, 256)}         # triangles of the right half, picture
 RAYS = 48
 
 
@@ -51,6 +53,16 @@ def reduce(v, t, n, hard=6):
     s.simplify_mesh(target_count=int(n), aggressiveness=hard, preserve_border=False, verbose=False)
     v, t, _ = s.getMesh()
     return v / 1000, t
+
+
+def coarse(c, step=4):
+    """For far away: the same clay in bigger cells, so small curls are simply not there and nothing tears."""
+    w = c.whole()
+    mid = (w.d.shape[0] - 1) // 2
+    b = Clay.__new__(Clay)
+    b.cell, b.lo = w.cell * step, w.lo + np.array([mid % step * w.cell, 0, 0])
+    b.d = (gaussian_filter(w.d, 1.6) - 0.0006)[mid % step::step, ::step, ::step]
+    return tidy(*b.mesh())
 
 
 def halve(v, t):
@@ -144,6 +156,7 @@ def main():
     print({n: len(fine[n][1]) for n in fine}, flush=True)
     eye = scene([fine[n] for n in fine])
     rng = np.random.default_rng(5)
+    blunt = {n: coarse(c) for n, _, c in parts}
     told = {}
     for level in a.levels.split(","):
         most, size = LEVELS[level]
@@ -151,7 +164,7 @@ def main():
         for n in fine:
             want, ask = most * share[n] / total, 2 * most * share[n] / total * len(fine[n][1]) / max(len(seen[n]), 1)
             for _ in range(5):                                            # until as many are left as should be
-                v, t = halve(*tidy(*lost(*reduce(*fine[n], ask, 10 if level == "far" else 6), [clay[o] for o in clay if o != n], 0.0012)))
+                v, t = halve(*tidy(*lost(*reduce(*(blunt[n] if level == "far" else fine[n]), ask, 8 if level == "far" else 6), [clay[o] for o in clay if o != n], 0.0012)))
                 if 0.9 < len(t) / want < 1.05:
                     break
                 ask *= want / len(t)

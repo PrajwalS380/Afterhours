@@ -1,0 +1,83 @@
+extends "res://tests/test_case.gd"
+## Living guns (K-51, chapter 67): what they may cost, that they change nothing, and that nothing hangs in the line of sight.
+
+const LIMIT := {"near": 40000, "middle": 10000, "far": 1500}
+
+
+func _triangles(m: Mesh) -> int:
+	var n := 0
+	for i in m.get_surface_count():
+		n += (m as ArrayMesh).surface_get_array_index_len(i) / 3
+	return n
+
+
+func _worn(kind: String, design := 0) -> KvGunShape:
+	var g := KvGunShape.make(KvLiving.KINDS[kind].gun, "near")
+	KvGunLook.on(g, kind, KvLiving.POWERS, design)
+	return g
+
+
+func test_limits() -> void:
+	for kind: String in KvLiving.KINDS:
+		var g := _worn(kind)
+		for level: String in LIMIT:
+			g.set_level(level)
+			var n := _triangles(g.living.body.mesh) + _triangles(g.living.mag.mesh) + (_triangles(g.shape.look.mesh) if g.shape.visible else 0)
+			assert_true(n <= LIMIT[level], "%s %s: %d triangles of %d" % [kind, level, n, LIMIT[level]])
+		g.free()
+
+
+func test_same_gun_below() -> void:
+	for kind: String in KvLiving.KINDS:
+		var plain := KvGunShape.make(KvLiving.KINDS[kind].gun, "near")
+		var g := _worn(kind)
+		for mark: String in ["muzzle", "port", "trigger", "sight_front", "sight_back"]:
+			assert_true(plain.place(mark).distance_to(g.place(mark)) < 0.0001, "%s: %s moved" % [kind, mark])
+		for i in 2:
+			assert_true(plain.shape.grip(i).origin.distance_to(g.shape.grip(i).origin) < 0.0001, "%s: hand %d moved" % [kind, i])
+		assert_eq(plain.shape.parts.keys(), g.shape.parts.keys())
+		plain.free()
+		g.free()
+
+
+## From the rear sight to the front one, and to the target, nothing stands in the way. The gun's own sights are not part of the look.
+func test_sights_are_free() -> void:
+	for kind: String in KvLiving.KINDS:
+		var g := _worn(kind)
+		var back := g.place("sight_back")
+		for level: String in LIMIT:
+			g.set_level(level)
+			for v: Vector3 in g.living.body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				if v.y > back.y and absf(v.x) < 0.010:
+					if v.z > back.z - 0.006:
+						assert_true(false, "%s %s: something at %s stands in the sights" % [kind, level, v])
+						break
+		g.free()
+
+
+func test_it_lives_and_stops() -> void:
+	var g := _worn("cloudburst")
+	var l := g.living
+	assert_true(not l.air.visible, "nothing in the air at rest")
+	g.move_parts(0.0, 0.0, 1.0, 1.0)
+	assert_true(l._life.w == 1.0, "a shot lights it")
+	assert_true(l.air.visible)
+	l.lives(0.2, 0.0, Vector3(0, 0, -1))
+	assert_true(l._life.w == 0.0, "its fire is over after 0.12 s")
+	assert_true(not l.air.visible)
+	l.rises(1.0)
+	assert_true(l.air.visible, "aiming: a cloud climbs out")
+	g.shows(15, 30)
+	assert_near(l._down.w, 15.0 / float(KvGuns.KINDS.kestrel.holds), 0.001)
+	l.lives(3.0, 0.0, Vector3(1, 0, 0))
+	assert_true(l._down.x > 0.9, "water runs to where down is")
+	g.free()
+
+
+func test_designs_are_colours_only() -> void:
+	for kind: String in KvLiving.KINDS:
+		assert_eq(KvLiving.KINDS[kind].designs.size(), 3)
+		var one := KvLiving.material(kind, 0, "near")
+		for d in [1, 2]:
+			assert_true(KvLiving.material(kind, d, "near").shader == one.shader, "one shader for all")
+			assert_true(KvLiving.material(kind, d, "near").get_shader_parameter("shape_tex") == one.get_shader_parameter("shape_tex"), "one picture for all")

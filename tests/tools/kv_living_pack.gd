@@ -23,7 +23,7 @@ func _ready() -> void:
 		if ResourceSaver.save(m, to, ResourceSaver.FLAG_COMPRESS) != OK:
 			push_error("not saved: " + to)
 		var picture := Image.load_from_file("%s/%s_%s.png" % [from, who, level])
-		picture.save_webp(DIR + "%s_%s_shape.webp" % [who, level], true, 0.84)
+		picture.save_webp(DIR + "%s_%s_shape.webp" % [who, level], true, 0.78)
 		var kb := [FileAccess.get_file_as_bytes(to).size() / 1024, FileAccess.get_file_as_bytes(DIR + "%s_%s_shape.webp" % [who, level]).size() / 1024]
 		sum += kb[0] + kb[1]
 		print("%s: shape %d KB, picture %d KB" % [level, kb[0], kb[1]])
