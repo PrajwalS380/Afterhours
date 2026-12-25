@@ -17,7 +17,7 @@ import xatlas
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 
-LEVELS = {"near": (16800, 1024), "middle": (3600, 512), "far": (520, 256)}         # triangles of the right half, picture
+LEVELS = {"near": (16800, 1024), "middle": (2900, 512), "far": (420, 256)}         # triangles of the right half, picture
 RAYS = 48
 
 

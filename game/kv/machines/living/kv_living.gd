@@ -26,6 +26,9 @@ var gun: KvGunShape
 var body := MeshInstance3D.new()
 var mag := MeshInstance3D.new()
 var level := ""
+var _since := 0.0
+var _rate := 1.15
+var _wait := 0.0
 var _life := Vector4()
 var _down := Vector4(0, 0, -1, 1)
 
@@ -46,6 +49,7 @@ static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) 
 	gun_.shape.set_level(gun_.shape.level_now)
 	gun_.shape.look.set_instance_shader_parameter("reach", Vector3(1.0, -1.0, 1.0))      # all of it, the sights too
 	gun_.shape.show_part("magazine", false)
+	gun_.living = l
 	l.set_level(gun_.shape.level_now)
 	return l
 
@@ -116,6 +120,7 @@ func clay(yes: bool) -> void:
 
 
 func pose(seconds: float, heart: float, open: float, fire: float, full := 1.0) -> void:
+	set_process(false)
 	_life = Vector4(seconds, heart, open, fire)
 	_down.w = full
 	_tell()
@@ -133,6 +138,32 @@ func lives(dt: float, heart: float, tilt: Vector3) -> void:
 	var to := Vector3(_down.x, _down.y, _down.z).lerp(tilt.normalized(), 1.0 - exp(-dt * 5.0)).normalized()      # water needs a moment
 	_down = Vector4(to.x, to.y, to.z, _down.w)
 	_tell()
+
+
+## By itself it lives with a calm heart. Whoever knows the real one calls beats() with it.
+func _process(dt: float) -> void:
+	_since += dt * _rate
+	var beat := fposmod(_since, 1.0)
+	var heart := exp(-beat * 9.0) + 0.6 * exp(-absf(beat - 0.28) * 14.0)      # lub-dub
+	lives(dt, clampf(heart, 0.0, 1.0), global_basis.inverse() * Vector3.DOWN)
+	if gun.shape.parts.has("magazine"):                                       # it hangs on the gun's own magazine, so hands can take it out
+		var b: int = gun.shape.parts.magazine
+		var from := gun.shape.skeleton.get_bone_pose_position(b) - gun.shape.skeleton.get_bone_rest(b).origin
+		mag.position = KvGunShape.TURN * from
+
+
+func beats(per_minute: float) -> void:
+	_rate = per_minute / 60.0
+
+
+func left(share: float) -> void:
+	_down.w = share
+
+
+func gun_moved(_open: float, wait: float, _kick: float) -> void:
+	if wait > _wait + 0.25:                                                   # it jumps up with every shot
+		fired()
+	_wait = wait
 
 
 func rises(k: float) -> void:

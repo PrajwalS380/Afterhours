@@ -94,6 +94,11 @@ static func dress(gun: KvGunShape, id: String) -> void:
 		gun.tale = KvGunTale.give(gun, id, TRADES[id])
 
 
+## A Living gun (chapter 67): sculpted, over the shape of its own gun. powers: which of the nine woke. design 0, 1, 2: its colours.
+static func on(gun: KvGunShape, kind: String, powers := KvLiving.POWERS, design := 0) -> KvLiving:
+	return KvLiving.on(gun, kind, powers, design)
+
+
 static func deed(gun: KvGunShape, much: float) -> void:
 	gun.shape.look.set_instance_shader_parameter("deed", clampf(much, 0.0, 1.0))
 

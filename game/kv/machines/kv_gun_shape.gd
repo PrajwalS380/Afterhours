@@ -21,6 +21,7 @@ static var _kept := {}                                   ## all three levels of 
 var kind := ""
 var shape: KvMachine
 var tale: KvGunTale                                      ## what a look of a trade brought with it
+var living: KvLiving                                     ## the sculpted body of a Living gun (K-51)
 var by_itself := false                                   ## it chooses near, middle and far by where the camera is
 var _loose: Loose
 var _next := 0.0
@@ -107,6 +108,8 @@ func shows(rounds: int, spare: int) -> void:
 		load_with(now.x, rounds > 0)
 	if tale:
 		tale.left(rounds / maxf(float(KvGuns.KINDS[kind].holds), 1.0))
+	if living:
+		living.left(rounds / maxf(float(KvGuns.KINDS[kind].holds), 1.0))
 
 
 static func level_for(own_eye: bool, metres: float, now := "") -> String:
@@ -132,6 +135,8 @@ func set_level(level: String) -> void:
 	shape.set_level_once(level)
 	if tale:
 		tale.level(level)
+	if living:
+		living.set_level(level)
 
 
 func load_with(rounds: int, chamber := true, spent := 0) -> void:
@@ -148,6 +153,8 @@ func weather(snow := 0.0, soot := 0.0, worn := 0.5) -> void:
 	shape.weather(snow, soot, worn)
 	if tale:
 		tale.it.weather(snow, soot, worn)
+	if living:
+		living.weather(snow)
 
 
 func magazine(which: String, long_ := false, quick := false) -> void:
@@ -173,6 +180,8 @@ func _to(part: String, much: float) -> void:
 func move_parts(open: float, turned: float, wait: float, kick: float, pull := -1.0) -> void:
 	if tale:
 		tale.gun_moved(open, wait, kick)
+	if living:
+		living.gun_moved(open, wait, kick)
 	var cycle := maxf(sin(PI * clampf((1.0 - wait) * 3.0, 0.0, 1.0)), 0.0) if wait > 0.0 else 0.0      # back and home in a third of the time
 	_to("trigger", pull if pull >= 0.0 else clampf(kick * 1.4, 0.0, 1.0))
 	match kind:
