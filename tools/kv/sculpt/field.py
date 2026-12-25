@@ -81,7 +81,7 @@ def smooth(points, n):
 
 class Clay:
     def __init__(self, lo, hi, cell):
-        self.lo, self.cell = np.asarray(lo, float), float(cell)
+        self.lo, self.cell = np.round(np.asarray(lo, float) / cell) * cell, float(cell)      # all fields share one raster
         self.d = np.full(tuple(int(np.ceil((h - l) / cell)) + 1 for l, h in zip(lo, hi)), FAR, np.float32)
 
     def _lay(self, p, side, r, melt, cut):
@@ -126,24 +126,51 @@ class Clay:
 
     def _join(self, where, e, melt, cut):
         d = -self.d[where] if cut else self.d[where]
-        if cut:
-            pass
         h = np.maximum(melt - np.abs(d - e), 0) / max(melt, 1e-9)
         out = np.minimum(d, e) - h ** 3 * melt / 6
         self.d[where] = -out if cut else out
 
-    def both(self, f):
-        """f(o) for o = 1 and -1: the right and the left side."""
-        f(1)
-        f(-1)
+    def mirror(self, melt=0.0):
+        """What lies left melts into what lies right: from here on both sides are the same, and only the right one is kept (and three cells)."""
+        i = int(round(-self.lo[0] / self.cell))
+        n = min(i, self.d.shape[0] - 1 - i)
+        a, b = self.d[i:i + n + 1], self.d[i - n:i + 1][::-1]
+        h = np.maximum(melt - np.abs(a - b), 0) / max(melt, 1e-9)
+        a[:] = np.minimum(a, b) - h ** 3 * melt / 6
+        self.d = np.concatenate([self.d[i + 1:i + 4][::-1], self.d[i:]]).copy()
+        self.lo = self.lo + np.array([(i - 3) * self.cell, 0, 0])
+        return self
 
-    def less(self, other, gap=0.0):
-        """Takes away where another material is."""
-        self.d = np.maximum(self.d, gap - other.d)
+    def whole(self):
+        """Both sides again, for reducing and for looking."""
+        i = int(round(-self.lo[0] / self.cell))
+        c = Clay.__new__(Clay)
+        c.cell, c.lo = self.cell, self.lo.copy()
+        c.d = np.concatenate([self.d[i + 1:][::-1], self.d[i:]])
+        c.lo[0] = -(self.d.shape[0] - 1 - i) * self.cell
+        return c
+
+    def slope(self, p):
+        e = self.cell * 0.75
+        g = np.stack([self.at(p + e * v) - self.at(p - e * v) for v in np.eye(3)], 1)
+        return g / (np.linalg.norm(g, axis=1)[:, None] + 1e-12)
+
+    def spread(self, lo, hi):
+        """The same, in a larger field."""
+        c = Clay(lo, hi, self.cell)
+        i = np.round((self.lo - c.lo) / self.cell).astype(int)
+        a, b = np.maximum(i, 0), np.minimum(i + self.d.shape, c.d.shape)
+        c.d[tuple(slice(p, q) for p, q in zip(a, b))] = self.d[tuple(slice(p, q) for p, q in zip(a - i, b - i))]
+        return c
+
+    def at(self, p, order=1):
+        """How far from the skin (below 0: inside) at places n x 3."""
+        from scipy.ndimage import map_coordinates
+        return map_coordinates(self.d, ((np.asarray(p) - self.lo) / self.cell).T, order=order, mode="nearest")
 
     def mesh(self):
         from skimage.measure import marching_cubes
-        v, t, n, _ = marching_cubes(np.pad(self.d, 1, constant_values=FAR), 0.0, spacing=(self.cell,) * 3)
+        v, t, _, _ = marching_cubes(np.pad(self.d, 1, constant_values=FAR), 0.0, spacing=(self.cell,) * 3)
         return v + self.lo - self.cell, t[:, ::-1]
 
 
@@ -257,7 +284,6 @@ def side_view(clays, colours, flip=False, back=(26, 28, 32)):
         who = np.where(nearer, k, who)
         exact = np.where(nearer, z, exact)
     gy, gs = np.gradient(exact)
-    nrm = np.stack([-np.ones_like(gy) * -1.0, gy, gs], -1)
     nrm = np.stack([np.ones_like(gy), gy, gs], -1)
     nrm /= np.linalg.norm(nrm, axis=-1)[..., None]
     light = np.array([0.55, 0.72, 0.42]); light /= np.linalg.norm(light)
