@@ -94,7 +94,7 @@ func put(at: Vector3, turn: float, has := {}, look := "") -> Dictionary:
 	KvShelters.only_near(lamp, 60.0)
 	add_child(n)
 	var d := {"id": "trunk/%d" % all.size(), "at": at, "turn": turn, "look": look, "node": n, "lid": lid, "line": line, "size": SIZE, "for": "", "n": "", "open": false, "bandage": false, "wrap": null, "since": 0.0,
-		"coat": str(has.get("coat", "")), "arm": str(has.get("arm", "")), "rounds": int(has.get("rounds", 0)), "spare": int(has.get("spare", 0)), "x": int(has.get("x", 0))}
+		"coat": str(has.get("coat", "")), "arm": str(has.get("arm", "")), "rounds": int(has.get("rounds", 0)), "spare": int(has.get("spare", 0)), "x": int(has.get("x", 0)), "back": has.get("back", {}), "holds": has.get("holds", [])}
 	all.append(d)
 	placed.emit(d)
 	return d
@@ -121,11 +121,19 @@ func open(d: Dictionary, by: String) -> void:
 		if KvGuns.is_gun(d.arm):
 			mine.rounds = d.rounds
 			mine.spare = d.spare
+	if not d.back.is_empty():                # the second one lies behind the first
+		var b: Dictionary = d.back
+		var two := Transform3D(Basis(Vector3.UP, Vector3.RIGHT, Vector3.FORWARD) if KvGuns.is_gun(b.kind) else Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP), Vector3(-(KvArms.LONG[b.kind] - KvArms.BACK.get(b.kind, 0.0)) / 2.0, 0.03, SIZE.z / 2 + 0.36))
+		var its := arms.put(b.kind, w * two, int(b.x))
+		if KvGuns.is_gun(b.kind):
+			its.rounds = b.rounds
+			its.spare = b.spare
 	d.wrap = KvThings.make("bandage")
 	d.wrap.transform = Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.24, 0.12, 0.0))
 	if d.node:
 		d.node.add_child(d.wrap)
 	d.bandage = true
+	KvSupplies.lay(d, d.holds, func(i: int) -> Vector3: return Vector3(-0.30 + 0.115 * (i % 5), 0.045 if d.coat == "" else 0.13, -0.09 + 0.15 * (i / 5)))
 	opened.emit(d, by)
 
 
@@ -145,13 +153,17 @@ func of(id: String) -> Dictionary:
 	return {}
 
 
-func options(life: float) -> Array:
+func options(life: float, room := func(_k: String) -> bool: return false) -> Array:
 	var out := []
 	for d: Dictionary in all:
 		if not d.open:
 			out.append({"id": d.id, "at": d.at + Vector3.UP * 0.25, "verb": "trunk", "reach": 1.9, "hold": HOLD_S, "first": 1, "piece": d})
 		elif d.bandage and life < 85.0:
 			out.append({"id": "roll/" + str(d.id), "at": Transform3D(Basis(Vector3.UP, d.turn), d.at) * Vector3(0.24, 0.2, 0), "verb": "bandage", "reach": 1.9, "hold": KvCrates.BANDAGE_S, "first": 1, "piece": d})
+		elif d.bandage and room.call("wrap"):
+			out.append({"id": "pick/%s/wrap" % d.id, "at": Transform3D(Basis(Vector3.UP, d.turn), d.at) * Vector3(0.24, 0.2, 0), "verb": "bandage", "reach": 1.9, "hold": 0.22, "first": 1, "piece": d, "kind": "wrap"})
+		if d.open:
+			out.append_array(KvSupplies.options(d, room))
 	return out
 
 

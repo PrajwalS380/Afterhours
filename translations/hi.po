@@ -2543,9 +2543,6 @@ msgstr "फ़ायर"
 msgid "Fire button"
 msgstr "फ़ायर बटन"
 
-msgid "Fire mode"
-msgstr "फायर मोड"
-
 msgid "Fire opens ADS"
 msgstr "फ़ायर से ADS खुले"
 
@@ -3007,6 +3004,9 @@ msgstr "हेडफ़ोन"
 
 msgid "Headwear"
 msgstr "सिर पर"
+
+msgid "Heal"
+msgstr "इलाज"
 
 msgid "Heal yourself"
 msgstr ""
@@ -7037,6 +7037,9 @@ msgstr "यह? पड़ा मिला। तुम्हें क्यो�
 msgid "Three violations and your badge is taken."
 msgstr ""
 
+msgid "Throw"
+msgstr "फेंकें"
+
 msgid "Thrown out"
 msgstr ""
 
@@ -7588,6 +7591,9 @@ msgstr "हम किसी भीड़भाड़ वाली सार्�
 
 msgid "We've had a video call, so I know they're the person in their photos."
 msgstr "हमारी वीडियो कॉल हो चुकी है, इसलिए मुझे पता है कि वे वही हैं जो उनकी फ़ोटो में हैं।"
+
+msgid "Weapons"
+msgstr "हथियार"
 
 msgid "Wear"
 msgstr ""

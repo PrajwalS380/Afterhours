@@ -29,6 +29,9 @@ var blows := 0
 var arm := ""                            ## what the hand holds (KvArms), "" = bare
 var gun: KvGun                           ## when it is a gun
 var left := 0                            ## blows it still stands
+var slung := [{}, {}]                    ## the two places on the strap (chapter 68): {kind, rounds, spare, x, left, single}; the hand's own place is empty meanwhile
+var place := 0                           ## which of the two the thing in the hand belongs to
+var pockets := {}                        ## KvSupplies kind → how many
 var _heavy := false
 var _now := {}
 var _t := 0.0
@@ -46,6 +49,39 @@ func hold(kind: String, stands := -1, x := 0) -> void:
 	gun = null
 	left = 0 if kind == "" else int(KvArms.KINDS[kind].holds) if stands < 0 else stands
 	look.hold(kind, x)
+
+
+## What is in the hand, as it would hang on the strap. {} = nothing.
+func packed() -> Dictionary:
+	return {} if arm == "" else {"kind": arm, "rounds": gun.rounds if gun else 0, "spare": gun.spare if gun else 0, "x": gun.x if gun else 0, "left": left, "single": gun.single if gun else false}
+
+
+## What belongs to place 0 or 1, in the hand or not.
+func of(i: int) -> Dictionary:
+	return packed() if i == place and arm != "" else slung[i]
+
+
+func free_place() -> int:
+	return -1 if not of(0).is_empty() and not of(1).is_empty() else 0 if of(0).is_empty() else 1
+
+
+func sling(i: int, d: Dictionary) -> void:
+	slung[i] = d
+	look.sling(i, str(d.get("kind", "")), int(d.get("x", 0)))
+
+
+func many(kind: String) -> int:
+	return int(pockets.get(kind, 0))
+
+
+func room(kind: String) -> bool:
+	return many(kind) < int(KvSupplies.KINDS[kind].most)
+
+
+func put_in(kind: String, n := 1) -> void:
+	pockets[kind] = many(kind) + n
+	if pockets[kind] <= 0:
+		pockets.erase(kind)
 
 
 ## m further than with bare hands.

@@ -1371,7 +1371,7 @@ msgstr ""
 msgid "Badges: %s"
 msgstr ""
 
-#: game/kv/face/kv_signs.gd
+#: game/kv/face/kv_buttons.gd game/kv/face/kv_signs.gd
 msgid "Bag"
 msgstr ""
 
@@ -3387,10 +3387,6 @@ msgstr ""
 msgid "Fire button"
 msgstr ""
 
-#: game/kv/face/kv_buttons.gd
-msgid "Fire mode"
-msgstr ""
-
 #: game/kv/face/kv_prefs.gd
 msgid "Fire opens ADS"
 msgstr ""
@@ -4005,6 +4001,10 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Headwear"
+msgstr ""
+
+#: game/kv/face/kv_buttons.gd
+msgid "Heal"
 msgstr ""
 
 #: game/tutorial/docks_night.gd
@@ -9379,6 +9379,10 @@ msgstr ""
 msgid "Three violations and your badge is taken."
 msgstr ""
 
+#: game/kv/face/kv_buttons.gd
+msgid "Throw"
+msgstr ""
+
 #: game/modes/fight_club/fight_club_scene.gd
 msgid "Thrown out"
 msgstr ""
@@ -10113,6 +10117,10 @@ msgstr ""
 
 #: game/ui/social/meet_checklist.gd
 msgid "We've had a video call, so I know they're the person in their photos."
+msgstr ""
+
+#: game/kv/face/kv_buttons.gd
+msgid "Weapons"
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd

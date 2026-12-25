@@ -48,6 +48,7 @@ var cold := 0.0                              ## 0…1 shoulders up, arms close (
 var hands_up := 0.0                          ## 0…1, open hands beside the head
 var hush := 0.0                              ## 0…1, the right hand's first finger on the lips
 var wave := 0.0                              ## 0…1, one hand up beside the head, to and fro
+var _slung := [null, null]                   ## what hangs on the back (sling)
 var held: MeshInstance3D                     ## what the right hand holds (hold)
 var held_kind := ""
 var other_hand := -0.3                       ## m along it from the right hand to the left
@@ -918,6 +919,25 @@ func hold(kind: String, x := 0) -> void:
 		held = KvArms.make(kind, x)
 		held.top_level = true
 		add_child(held)
+
+
+## What hangs on the strap over the back, one to the left, one to the right. "" = none. Everybody can see it.
+func sling(i: int, kind: String, x := 0) -> void:
+	if _slung[i]:
+		_slung[i].queue_free()
+		_slung[i] = null
+	if kind == "":
+		return
+	var hook := BoneAttachment3D.new()
+	hook.bone_name = "spine02"
+	skeleton.add_child(hook)
+	_slung[i] = hook
+	var up := Vector3(0.50 if i == 0 else -0.50, 0.86, 0.0).normalized()
+	var out := Vector3(0, 0, -1)
+	var n := KvArms.make(kind, x)
+	var mid := back_at(0.27) + out * ((0.055 if worn == null else 0.085) + 0.055 * i)
+	n.transform = skeleton.get_bone_global_rest(skeleton.find_bone("spine02")).affine_inverse() * Transform3D(Basis(out, up, out.cross(up)), mid - up * (KvArms.LONG[kind] - KvArms.BACK.get(kind, 0.1)) / 2.0)
+	hook.add_child(n)
 
 
 ## Where the thing points, in the body's own space: as somebody wants it, else forward and a little down beside the leg.

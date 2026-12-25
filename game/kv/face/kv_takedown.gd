@@ -98,6 +98,29 @@ func _draw() -> void:
 		_large(big)
 
 
+## The card it stands on: like a ferry ticket, dark, with a bite in each short side, brass round it and a thin line within.
+func _card(r: Rect2, a: float, warm: bool) -> void:
+	var n := r.size.y * 0.13
+	var pts := PackedVector2Array()
+	for c: Array in [[r.position + Vector2(n, n), PI], [Vector2(r.end.x - n, r.position.y + n), -PI / 2.0], [Vector2(r.end.x, r.get_center().y), INF], [r.end - Vector2(n, n), 0.0], [Vector2(r.position.x + n, r.end.y - n), PI / 2.0], [Vector2(r.position.x, r.get_center().y), -INF]]:
+		if is_inf(c[1]):
+			for i in 9:
+				pts.append(c[0] + Vector2.from_angle((-PI / 2.0 - PI * i / 8.0) if c[1] > 0.0 else (PI / 2.0 - PI * i / 8.0)) * n * 0.9)
+		else:
+			for i in 6:
+				pts.append(c[0] + Vector2.from_angle(c[1] + PI / 2.0 * i / 5.0) * n)
+	var inks := PackedColorArray()
+	for p: Vector2 in pts:
+		var y := (p.y - r.position.y) / r.size.y
+		inks.append(Color((Color(0.150, 0.082, 0.040) if warm else Color(0.085, 0.078, 0.080)).lerp(Color(0.026, 0.022, 0.024), y), 0.86 * a))
+	draw_polygon(pts, inks)
+	pts.append(pts[0])
+	draw_polyline(pts, Color(Color(1.0, 0.70, 0.30) if warm else Color(0.62, 0.48, 0.29), a), maxf(r.size.y * 0.028, 1.2), true)
+	var in_ := r.grow(-r.size.y * 0.085)
+	for y: float in [in_.position.y, in_.end.y]:
+		draw_line(Vector2(in_.position.x + n * 1.2, y), Vector2(in_.end.x - n * 1.2, y), Color(0.95, 0.78, 0.50, 0.28 * a), 1.0, true)
+
+
 ## How far the flame is: 0 still in its lantern … 1 there.
 func _gone(e: Dictionary) -> float:
 	if not e.out:
@@ -114,13 +137,15 @@ func _strip(e: Dictionary, i: int) -> void:
 	var a: float = smoothstep(0.0, 0.16, e.s) * smoothstep(STAYS, STAYS - 0.6, e.s) * float(shine[0])
 	var h := row
 	var st := style(str(e.get("look", "")))
-	var top := feed.position.y + i * h * 1.30 + h * 0.06
-	var near := Vector2(feed.position.x + h * 0.48, top)
-	var far := Vector2(feed.end.x - h * 0.48, top)
+	var plate := Rect2(feed.position + Vector2(0.0 if calm else -h * 0.7 * (1.0 - ease(clampf(e.s / 0.2, 0.0, 1.0), 0.3)), i * h * 1.30), Vector2(feed.size.x, h * 1.22))
+	var top := plate.position.y + h * 0.13
+	var near := Vector2(plate.position.x + h * 0.62, top)
+	var far := Vector2(plate.end.x - h * 0.62, top)
 	var sag := h * 0.16
 	var k := _gone(e)
 	var alone: bool = str(e.face_by) == ""
 	var warm: bool = e.mine or e.get("ours", false)
+	_card(plate, a, warm)
 	var wire := PackedVector2Array()
 	for q in 17:
 		wire.append(_on_wire(near - Vector2(h * 0.4, 0), far + Vector2(h * 0.4, 0), sag, q / 16.0))
@@ -159,9 +184,10 @@ func _large(e: Dictionary) -> void:
 	var st := style(str(e.get("look", "")))
 	var h := tall
 	var k := _gone(e)
-	var lamp := at + Vector2(h * 1.35, -h * 0.62)
+	_card(Rect2(at - Vector2(h * 1.98, h * 0.86), Vector2(h * 4.05, h * 1.72)), a, true)
+	var lamp := at + Vector2(h * 1.32, -h * 0.74)
 	var swing: float = 0.0 if calm else 0.34 * sin(e.s * 7.0 + 0.6) * exp(-1.3 * e.s)
-	draw_line(lamp - Vector2(0, h * 0.30), lamp, Color(0.62, 0.55, 0.46, a), maxf(h * 0.02, 1.0), true)
+	draw_line(lamp - Vector2(0, h * 0.10), lamp, Color(0.62, 0.55, 0.46, a), maxf(h * 0.02, 1.0), true)
 	_lantern(lamp, h * 1.12, e.face, 1.0 - smoothstep(0.0, 0.35, k) if e.out else 0.45, a, swing, e.head)
 	var gun := at + Vector2(-h * 0.35, -h * 0.02)
 	var wide := h * 0.80 * 3.0
@@ -238,6 +264,7 @@ func _thing(e: Dictionary, p: Vector2, size_: float, drawn: float, c: Color, bac
 		return
 	var t := face(with)
 	if t == null:
+		KvSigns.draw(self, with + "_", p, size_ * 0.40, Color(c, c.a * drawn))
 		return
 	var s := Vector2(3.0, 1.0) * size_ * 0.80
 	var r := Rect2(p - s / 2, s)

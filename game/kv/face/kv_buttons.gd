@@ -12,12 +12,13 @@ const MOST_BACK := 10
 ## id → where (of the safe screen), radius (× screen height), sign
 const OF := {
 	"big": [Vector2(0.875, 0.70), 0.105, "fire"], "hand": [Vector2(0.735, 0.60), 0.105, "take"], "aim": [Vector2(0.945, 0.42), 0.072, "aim"],
-	"mode": [Vector2(0.868, 0.500), 0.044, "many"], "load": [Vector2(0.765, 0.90), 0.062, "reload"], "eye": [Vector2(0.945, 0.235), 0.062, "search"], "low": [Vector2(0.955, 0.90), 0.062, "low"],
+	"toss": [Vector2(0.868, 0.500), 0.050, "boom_"], "load": [Vector2(0.765, 0.90), 0.062, "reload"], "eye": [Vector2(0.945, 0.235), 0.062, "search"], "low": [Vector2(0.955, 0.90), 0.062, "low"],
 	"jump": [Vector2(0.862, 0.905), 0.062, "hop"], "lie": [Vector2(0.968, 0.755), 0.046, "flat"], "view": [Vector2(0.868, 0.215), 0.050, "view"],
 	"wheel": [Vector2(0.965, 0.075), 0.046, "wheel"], "fire2": [Vector2(0.105, 0.372), 0.088, "fire"], "run": [Vector2(0.055, 0.50), 0.050, "run"],
 	"stick": [Vector2(0.150, 0.745), 0.110, "stick_"],
 	"map": [Vector2(0.084, 0.140), 0.126, "map_"],
-	"feed": [Vector2(0.235, 0.105), 0.075, "feed_"], "fell": [Vector2(0.5, 0.80), 0.085, "fell_"]}
+	"feed": [Vector2(0.235, 0.105), 0.075, "feed_"], "fell": [Vector2(0.5, 0.765), 0.085, "fell_"],
+	"bag": [Vector2(0.355, 0.935), 0.048, "bag"], "guns": [Vector2(0.530, 0.935), 0.048, "arm_kestrel"], "care": [Vector2(0.285, 0.935), 0.044, "bandage"]}
 const ALWAYS := ["wheel"]                ## can't be hidden
 ## What the other layouts begin with: three fingers, four fingers, the fourth is a second one of the first
 const BEGINS := [{},
@@ -130,12 +131,19 @@ func undo() -> bool:
 
 
 ## Which sign would lie on this one? `wide` = width : height of the safe screen. "" = none.
+## The two cards are long, all others round: how far they reach to each side, in their own height. Shorter on a tablet.
+static func reach(wide: float) -> float:
+	return 4.45 * clampf(wide / 2.0, 0.60, 1.0)
+
+
 func under(id: String, wide: float) -> String:
 	if off.has(id):
 		return ""
 	for o: String in OF:
 		if o != id and not off.has(o):
 			var d := (where(o) - where(id)) * Vector2(wide, 1.0)
+			if "guns" in [o, id]:
+				d.x = maxf(absf(d.x) - (reach(wide) - 1.0) * radius("guns"), 0.0)
 			if d.length() < (radius(o) + radius(id)) * 0.97:
 				return o
 	return ""
@@ -147,7 +155,8 @@ static func word(id: String) -> String:
 		"hand": return KvSigns.tr_s("Interact")
 		"aim": return KvSigns.tr_s("Scope")
 		"load": return KvSigns.tr_s("Reload")
-		"mode": return KvSigns.tr_s("Fire mode")
+		"toss": return KvSigns.tr_s("Throw")
+		"care": return KvSigns.tr_s("Heal")
 		"eye": return KvSigns.tr_s("Free look")
 		"low": return KvSigns.tr_s("Crouch")
 		"jump": return KvSigns.tr_s("Jump")
@@ -159,4 +168,6 @@ static func word(id: String) -> String:
 		"map": return KvSigns.tr_s("Map")
 		"feed": return KvSigns.tr_s("Kill feed")
 		"fell": return KvSigns.tr_s("Kill message")
+		"bag": return KvSigns.tr_s("Bag")
+		"guns": return KvSigns.tr_s("Weapons")
 	return ""

@@ -11,6 +11,7 @@ const SLOW := ["foot", "climb", "mast", "crawl"]
 const PEACE_S := 50.0                    ## s at the beginning in which nobody has the strength to rob
 const YOURS_S := 45.0                    ## s the coat nearest to you is left alone
 const GUNS_FROM := 3                      ## in the first two nights only you use one
+var _toss_in := 6.0
 var gone_away := false                    ## their trunk stands where they fell
 var _warns := false                      ## shoots to keep others away, not to take them out
 static var far_m := 40.0                  ## m from the eye: no picture of them, only their way
@@ -252,6 +253,18 @@ func _decide(p: KvSurvive.Person) -> void:
 				rules.heal(id, KvCrates.HEALS)
 				_hold = KvCrates.BANDAGE_S
 				return
+		if night.mend(id) or night.mend(id, "kit"):
+			_hold = KvCrates.BANDAGE_S
+			return
+	else:                                    # something for later
+		for d: Dictionary in night.crates.all + night.trunks.all:
+			if d.open and d.at.distance_to(at()) < 2.0:
+				for k: String in KvSupplies.KINDS:
+					if fists.many(k) == 0:
+						night.keep(d, k, id)
+	if needs.warmth < 35.0 and night.mend(id, "tea"):
+		_hold = 1.5
+		return
 	if want == "trunk":                      # what somebody else won't need any more
 		if goal.open:
 			want = ""
@@ -623,14 +636,36 @@ func _in_sight(only_armed := false) -> String:
 	return best
 
 
+func rules_dares() -> bool:
+	return night.rules.dares()
+
+
+## Which way to throw so that it comes down there. A little beside it: nobody is perfect.
+func _lob(to: Vector3) -> Vector3:
+	to += Vector3(randf_range(-1.6, 1.6), 0, randf_range(-1.6, 1.6))
+	var flat := Vector2(to.x, to.z).length()
+	var up := 0.5 * asin(clampf(flat * KvSupplies.DOWN / (KvSupplies.SPEED * KvSupplies.SPEED), 0.0, 1.0)) - 0.20 - 0.10
+	return (Vector3(to.x, 0, to.z).normalized() * cos(up) + Vector3.UP * sin(up)).normalized()
+
+
 ## Stands, raises it, takes a breath you can see, fires. Who is behind a wall is safe.
 func _with_gun(who: String, gap: float) -> bool:
 	var g := fists.gun
 	var dt := get_physics_process_delta_time()
 	if g.empty():
-		night.let_fall(id)
+		var two: Dictionary = fists.slung[1 - fists.place]
+		if int(two.get("rounds", 0)) + int(two.get("spare", 0)) > 0:
+			night.select(id, 1 - fists.place)      # the other one
+		else:
+			night.let_fall(id)
 		aims_at = ""
 		return false
+	_toss_in -= dt
+	if _toss_in <= 0.0 and gap > 9.0 and gap < 20.0 and fists.many("boom") > 0 and rules_dares() and night.sees(id, who):
+		_toss_in = randf_range(9.0, 16.0)
+		if randf() < (0.75 if kind in ["hunter", "chaos"] else 0.35):
+			night.toss(id, "boom", _lob(night.where(who) - at()))
+			return true
 	if gap < 1.5 or gap > _reaches() or not night.sees(id, who):
 		_aim_s = 0.0
 		return false

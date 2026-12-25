@@ -20,6 +20,7 @@ var away_s := 0.0
 var foe_s := 0.0
 var shown := 0                            ## the tick their picture showed when they fired
 var prying := ""                          ## the crate they work at
+var mend_from := 1 << 40                 ## the tick their hands began at a bandage
 var pry_from := 0                         ## tick
 var pried_at := Vector3.INF
 var busy_until := 0                       ## tick: hands are busy with a coat

@@ -96,6 +96,10 @@ func aim(yes: bool) -> void:
 	_do({"do": "aim", "on": yes})
 
 
+func toss(kind: String, way: Vector3) -> void:
+	_do({"do": "toss", "what": kind, "way": way})
+
+
 func load_up() -> void:
 	_do({"do": "load"})
 

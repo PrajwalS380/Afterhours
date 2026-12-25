@@ -15,7 +15,8 @@ signal fire_pressed
 signal fire_let_go
 signal aim_pressed
 signal load_pressed
-signal mode_pressed
+signal mode_pressed                      ## single or automatic: on the card of the gun in the hand
+signal toss_wanted(kind: String)
 signal map_pressed                      ## the small map: open the large one
 signal changes(dt: float)                ## while it's being arranged, each picture
 signal arranged                         ## the buttons are where they shall be: go on
@@ -58,6 +59,10 @@ var chosen := ""                         ## arranging: the sign whose size and s
 var wheel := KvWheel.new()
 var chart := KvChart.new()              ## the small map; whoever owns the night fills its `facts`
 var takedown := KvTakedown.new()       ## who felled whom
+var toss_path := PackedVector2Array()   ## while the finger is on the sign: where it would go
+var _toss := -1
+var _care := -1
+var bag := KvBag.new()                 ## what you carry: the card at the lower edge and the roll
 var _leaf := -1                          ## the finger on that leaf
 var _fire := -1
 var _jump := -1
@@ -92,6 +97,7 @@ func _init() -> void:                    # its child from the first moment: gone
 	chart.visible = false
 	add_child(chart)
 	add_child(takedown)
+	add_child(bag)
 
 
 func _ready() -> void:
@@ -126,12 +132,34 @@ func finger_down(i: int, p: Vector2) -> void:
 	if arranging:
 		_arrange_down(i, p)
 		return
+	if bag.finger_down(i, p):
+		return
+	if _on("bag", p):
+		bag.open = not bag.open
+		return
+	for k in 2:
+		if places.there("guns") and guns_card(k).grow(_r(0.004)).has_point(p):
+			if bag.slot(k).is_empty():
+				bag.open = not bag.open
+			elif k == int(bag.has.get("hand", -1)) and gun.get("modes", false) and mode_chip(k).has_point(p):
+				mode_pressed.emit()
+			else:
+				bag.asks.emit("slot/%d" % k, {})
+			return
+	if _toss < 0 and bag.thrown() != "" and _on("toss", p):
+		_toss = i                                # hold it and look where it shall go; let go, and it flies; slide off, and it stays
+		return
+	if _care < 0 and bag.best_help() != "" and _on("care", p):
+		_care = i
+		bag.mend(bag.best_help())
+		return
 	if _big < 0 and not _shown.is_empty() and p.distance_to(big_at()) <= big_r() * float(KvPrefs.v("tap_area")):
 		_big = i
 		_big_from = p
 		hand.press()
 	elif not gun.is_empty() and _fire < 0 and (_on("big", p) or _left_fire() and _on("fire2", p)):
 		_fire = i                                # and the same finger may look around while it stays
+		bag.open = false
 		fire_pressed.emit()
 	elif not gun.is_empty() and _on("aim", p):
 		_aim = i
@@ -141,8 +169,6 @@ func finger_down(i: int, p: Vector2) -> void:
 			aim_pressed.emit()
 	elif chart.visible and _on("map", p):
 		map_pressed.emit()
-	elif gun.get("modes", false) and _on("mode", p):
-		mode_pressed.emit()
 	elif not gun.is_empty() and _on("load", p):
 		load_pressed.emit()
 	elif _jump < 0 and _on("jump", p):
@@ -232,6 +258,13 @@ func finger_move(i: int, p: Vector2, by: Vector2) -> void:
 	if arranging:
 		_arrange_move(i, p)
 		return
+	if bag.finger_move(i, p):
+		return
+	if i == _toss:
+		_look_sum += by
+		return
+	if i == _care:
+		return
 	if i == _stick:
 		_pull_stick(p)
 	elif i == _look or i == _jump or i == _aim or i == _fire and KvPrefs.v("fire_drag"):
@@ -252,6 +285,17 @@ func finger_move(i: int, p: Vector2, by: Vector2) -> void:
 func finger_up(i: int, p: Vector2, broken := false) -> void:
 	if arranging:
 		_arrange_up(i, p, broken)
+		return
+	if bag.finger_up(i, p, broken):
+		return
+	if i == _toss:
+		_toss = -1
+		if not broken and not _on("low", p) and not _on("bag", p):
+			toss_wanted.emit(bag.thrown())
+		return
+	if i == _care:
+		_care = -1
+		bag.mend("")
 		return
 	if i == _stick:
 		_stick = -1
@@ -291,6 +335,9 @@ func finger_up(i: int, p: Vector2, broken := false) -> void:
 
 
 func let_go() -> void:
+	bag._let_go()
+	_toss = -1
+	_care = -1
 	if _big >= 0:
 		hand.release(true)
 	if _flick >= 0:
@@ -361,6 +408,7 @@ func _process(delta: float) -> void:
 		changes.emit(delta)
 	_place_chart()
 	_place_takedown()
+	_place_bag()
 	_aim_s += delta
 	_mark = maxf(_mark - delta / 0.28, 0.0)
 	_fps_s -= delta
@@ -399,6 +447,103 @@ func _place_chart() -> void:
 	chart.hears = bool(KvPrefs.v("map_heard"))
 
 
+func _place_bag() -> void:
+	var s := _safe()
+	bag.visible = enabled and not arranging
+	bag.shine = _shine()
+	bag.calm = Settings.reduced_motion()
+	var w := minf(_r(1.16), s.size.x * 0.53)
+	bag.cloth = Rect2(s.get_center().x - w / 2.0, s.position.y + s.size.y * 0.475, w, s.size.y * 0.375)
+
+
+func tosses_now() -> bool:
+	return _toss >= 0
+
+
+## Two cards on one strap. The one in the hand hangs higher and in the light.
+func guns_card(k: int) -> Rect2:
+	var r := rad("guns")
+	var up := r * 0.16 if k == int(bag.has.get("hand", -1)) else 0.0
+	var left := 1 - k if mirrored else k
+	var s := _safe().size
+	var long := KvButtons.reach(s.x / maxf(s.y, 1.0)) * r
+	return Rect2(spot("guns") + Vector2((left - 1) * long + r * 0.10, -r - up), Vector2(long - r * 0.20, r * 1.92))
+
+
+## Single or automatic: its own corner of the card.
+func mode_chip(k: int) -> Rect2:
+	var c := guns_card(k)
+	return Rect2(c.end.x - c.size.y * 0.80, c.position.y, c.size.y * 0.80, c.size.y)
+
+
+func _draw_guns() -> void:
+	_sign("bag", false, "", bag.open)
+	var best := bag.best_help()
+	if best != "":
+		_sign("care", _care >= 0, bag.sign_of(best))
+		if bag.mending() > 0.0 and places.there("care"):
+			draw_arc(spot("care"), rad("care") * 1.12, -PI / 2.0, -PI / 2.0 + TAU * bag.mending(), 40, GLOW, _r(0.007), true)
+	var what := bag.thrown()
+	if what != "":
+		_sign("toss", _toss >= 0, what + "_", _toss >= 0)
+		_number(spot("toss") + Vector2(rad("toss"), rad("toss")) * 0.72, str(bag.many(what)), rad("toss") * 0.72)
+	for i in toss_path.size():
+		draw_circle(toss_path[i], _r(0.0045 if i < toss_path.size() - 1 else 0.012), Color(GLOW, 0.9 - 0.5 * i / 40.0), i < toss_path.size() - 1, -1.0 if i < toss_path.size() - 1 else 2.5, true)
+	if not places.there("guns"):
+		return
+	var a := places.clear("guns") * _shine()
+	var y := guns_card(0).position.y + rad("guns") * 0.10
+	for q: float in [0.0, _r(0.007)]:        # the strap they hang on
+		draw_line(Vector2(minf(guns_card(0).position.x, guns_card(1).position.x) - _r(0.012), y + q), Vector2(maxf(guns_card(0).end.x, guns_card(1).end.x) + _r(0.012), y + q), Color(0.33, 0.20, 0.10, 0.9 * a), _r(0.006), true)
+	for k in 2:
+		_card(k, a)
+
+
+func _card(k: int, a: float) -> void:
+	var c := guns_card(k)
+	var h := c.size.y
+	var d := bag.slot(k)
+	var on := k == int(bag.has.get("hand", -1))
+	_leather(c, a * (1.0 if on else 0.72 if not d.is_empty() else 0.45), on)
+	if d.is_empty():
+		KvSigns.draw(self, "arm_rifle", c.get_center(), h * 0.26, Color(INK, 0.16 * a))
+		return
+	var armed: bool = KvGuns.is_gun(d.kind)
+	_side(str(d.kind), Rect2(c.position + Vector2(h * 0.08, h * 0.10), Vector2(c.size.x - h * (0.86 if armed else 0.16), h * 0.80)), Color(1.0, 0.96, 0.88, a) if on else Color(INK, 0.55 * a))
+	if not armed:
+		return
+	var holds := int(KvGuns.KINDS[d.kind].get("more" if int(d.get("x", 0)) & KvGun.LONG_MAG else "holds", KvGuns.KINDS[d.kind].holds))
+	var ink := Color(Color(1.0, 0.42, 0.30) if int(d.rounds) * 4 <= holds else INK, a * (1.0 if on else 0.6))
+	var x := c.end.x - h * 0.84
+	var modes: bool = KvGuns.KINDS[d.kind].has("one")
+	draw_string(TYPE, Vector2(x, c.position.y + h * 0.48), str(d.rounds), HORIZONTAL_ALIGNMENT_CENTER, h * 0.46 if modes else h * 0.8, int(h * 0.46), ink)
+	draw_string(TYPE, Vector2(x, c.position.y + h * 0.82), str(d.spare), HORIZONTAL_ALIGNMENT_CENTER, h * 0.46 if modes else h * 0.8, int(h * 0.29), Color(INK, 0.6 * a))
+	if modes:
+		var m := Rect2(c.end.x - h * 0.38, c.position.y + h * 0.16, h * 0.30, h * 0.68)
+		draw_rect(m, Color(1.0, 0.70, 0.30, (0.22 if on else 0.08) * a))
+		KvSigns.draw(self, "one" if d.get("single", false) else "many", m.get_center(), h * 0.125, Color(GLOW if on else INK, a * (1.0 if on else 0.45)))
+
+
+func _number(p: Vector2, words: String, z: float) -> void:
+	draw_string_outline(TYPE, p - Vector2(z, -z * 0.35), words, HORIZONTAL_ALIGNMENT_CENTER, z * 2.0, int(z), int(z * 0.3), Color(0, 0, 0, 0.75))
+	draw_string(TYPE, p - Vector2(z, -z * 0.35), words, HORIZONTAL_ALIGNMENT_CENTER, z * 2.0, int(z), Color(INK, _shine()))
+
+
+func _leather(r: Rect2, a: float, lit := false) -> void:
+	var e := r.size.y * 0.16
+	var p := PackedVector2Array([r.position + Vector2(e, 0), Vector2(r.end.x - e, r.position.y), Vector2(r.end.x, r.position.y + e), Vector2(r.end.x, r.end.y - e), r.end - Vector2(e, 0), Vector2(r.position.x + e, r.end.y), Vector2(r.position.x, r.end.y - e), r.position + Vector2(0, e)])
+	draw_polygon(p, PackedColorArray([Color(0.13, 0.095, 0.065, 0.80 * a), Color(0.13, 0.095, 0.065, 0.80 * a), Color(0.10, 0.07, 0.05, 0.80 * a), Color(0.05, 0.036, 0.026, 0.84 * a), Color(0.05, 0.036, 0.026, 0.84 * a), Color(0.05, 0.036, 0.026, 0.84 * a), Color(0.05, 0.036, 0.026, 0.84 * a), Color(0.10, 0.07, 0.05, 0.80 * a)]))
+	p.append(p[0])
+	draw_polyline(p, Color(Color(1.0, 0.72, 0.32) if lit else Color(0.66, 0.50, 0.28), 0.9 * a), maxf(r.size.y * (0.045 if lit else 0.03), 1.2), true)
+
+
+func _side(kind: String, r: Rect2, c: Color) -> void:
+	var t := KvTakedown.face(kind)
+	if t:
+		var s := t.get_size() * minf(r.size.x / t.get_size().x, r.size.y / t.get_size().y)
+		draw_texture_rect(t, Rect2(r.get_center() - s / 2.0, s), false, c)
+
+
 func _place_takedown() -> void:
 	var t := takedown
 	t.visible = enabled and not arranging
@@ -408,9 +553,9 @@ func _place_takedown() -> void:
 	t.names = bool(KvPrefs.v("fell_names"))
 	var r := rad("feed")
 	t.row = r * 0.92
-	t.feed = Rect2(spot("feed") - Vector2(r, r), Vector2(r * 5.6, r * 2.0))
+	t.feed = Rect2(spot("feed") - Vector2(r, r), Vector2(r * 5.9, r * 2.0))
 	t.at = spot("fell")
-	t.tall = rad("fell") * 1.75
+	t.tall = rad("fell") * 1.30
 
 
 func big_at() -> Vector2:
@@ -670,6 +815,7 @@ func _draw() -> void:
 	_sign("view", "view" in _small.values())
 	_sign("run", "run" in _small.values(), "", runs_on)
 	_sign("wheel", "wheel" in _small.values())
+	_draw_guns()
 	if not gun.is_empty():
 		_draw_gun()
 	if _show > 0.0 and not _shown.is_empty():
@@ -695,8 +841,6 @@ func _draw_gun() -> void:
 				var q := spot(id) + Vector2.from_angle(-PI / 2.0 + TAU * i / n) * (rad(id) + _r(0.015))
 				draw_circle(q, _r(0.0065 if n < 12 else 0.0045 if n <= 45 else 0.0030), Color(GLOW, 0.95) if i < int(gun.rounds) else Color(INK, 0.22))
 	_sign("aim", false, "", gun.aim)
-	if gun.get("modes", false):
-		_sign("mode", false, "one" if gun.get("single", false) else "many")
 	if int(gun.rounds) < n and int(gun.spare) > 0:
 		_sign("load", false, "", gun.loading or int(gun.rounds) == 0)
 	if float(gun.ads) < 0.5 and not gun.loading and _round < 0:      # over the sights there are real sights

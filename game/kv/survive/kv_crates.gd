@@ -192,6 +192,9 @@ func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
 		if KvGuns.is_gun(d.arm) or luck.randf() < armed(level):
 			d.arm = KvArms.gun_for(level, kind, luck)
 			d.x = KvArms.extras(d.arm, level, luck)
+	var pockets := RandomNumberGenerator.new()      # its own again
+	pockets.seed = seed_ * 17 + i * 91
+	d.holds = [] if rules and rules.follows else KvSupplies.in_crate(rules.level if rules else 1, pockets)
 	arms.busy.append(where.origin)
 	all.append(d)
 	return d
@@ -261,6 +264,7 @@ func open(d: Dictionary, by: String) -> void:
 	d.wrap.transform = Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.20 * wide, s.y - 0.105, -0.06))
 	d.node.add_child(d.wrap)
 	d.bandage = true
+	KvSupplies.lay(d, d.get("holds", []), func(i: int) -> Vector3: return Vector3((0.05 + 0.13 * i) * wide, s.y - 0.12, 0.075))
 	opened.emit(d.at, by)
 
 
@@ -273,13 +277,17 @@ func bandage(d: Dictionary) -> bool:
 	return true
 
 
-func options(life: float) -> Array:
+func options(life: float, room := func(_k: String) -> bool: return false) -> Array:
 	var out := []
 	for d: Dictionary in all:
 		if not d.open:
 			out.append({"id": d.id, "at": d.at, "verb": "crate", "reach": 1.9, "hold": takes(d), "first": 1, "piece": d})
 		elif d.bandage and life < 85.0:
 			out.append({"id": "wrap/" + str(d.id), "at": d.node.global_transform * Vector3(0.20 * d.size.x / 0.78, d.size.y, -0.06), "verb": "bandage", "reach": 1.9, "hold": BANDAGE_S, "first": 1, "piece": d})
+		elif d.bandage and room.call("wrap"):
+			out.append({"id": "pick/%s/wrap" % d.id, "at": d.node.global_transform * Vector3(0.20 * d.size.x / 0.78, d.size.y, -0.06), "verb": "bandage", "reach": 1.9, "hold": 0.22, "first": 1, "piece": d, "kind": "wrap"})
+		if d.open:
+			out.append_array(KvSupplies.options(d, room))
 	return out
 
 
