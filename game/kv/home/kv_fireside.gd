@@ -362,6 +362,14 @@ func _stance() -> void:
 		you.reach_k[1] = 1.0
 		you.grip = 1.0
 		return
+	if KvGuns.is_gun(you.held_kind) and face and face.page in ["bench", "wakes"]:      # a small one is held up before the coat, where you see it
+		you.held_way = me.basis * Vector3(0.80, 0.42, 0.42).normalized()
+		you.held_top = me.basis * Vector3(-0.42, 0.88, 0.20).normalized()
+		you.reach[1] = me * (Vector3(-0.17, 1.22, 0.30) * tall)
+		you.reach_k[0] = 0.0
+		you.reach_k[1] = 1.0
+		you.grip = 1.0
+		return
 	you.reach_k[0] = 0.0
 	you.held_way = Vector3.ZERO
 	you.reach_k[1] = 0.0

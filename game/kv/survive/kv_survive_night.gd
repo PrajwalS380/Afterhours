@@ -445,10 +445,28 @@ func _peer(n: int, is_real: bool) -> void:
 ## Everything about one person at once: clothes, hands, state.
 func _is_so(id: String, p: Dictionary) -> void:
 	_wears_now(id, str(p.wear))
-	if fists_of(id).arm != str(p.arm):
+	if _dresses(id, p) or fists_of(id).arm != str(p.arm):
 		_take_in_hand(id, str(p.arm), int(p.r), int(p.s), int(p.get("x", 0)))
 	_carries(id, p)
 	rules.told(id, str(p.state))
+
+
+## Before they take it: how it looks in their hands. True: another look than the one they hold now.
+func _dresses(id: String, p: Dictionary) -> bool:
+	if id == "me" or not p.get("l") is Array or p.l.size() < 3:      # your own you know best
+		return false
+	return dress_from(others[id].look.looks, p)
+
+
+static func dress_from(looks: Dictionary, p: Dictionary) -> bool:
+	var hand := str(p.get("arm", p.get("what", "")))
+	var was := str(looks.get(hand, ""))
+	var two: Array = p.get("slung", [{}, {}])
+	for q: Array in [[str(two[0].get("kind", "")), p.l[1]], [str(two[1].get("kind", "")), p.l[2]], [hand, p.l[0]]]:
+		looks.erase(q[0])
+		if str(q[1]) != "":
+			looks[q[0]] = str(q[1])
+	return was != str(looks.get(hand, ""))
 
 
 func _carries(id: String, p: Dictionary) -> void:
@@ -546,7 +564,8 @@ func told(x: Dictionary) -> void:
 			var f := fists_of(id)
 			if f.arm != "" and str(x.what) == "" and f.gun == null and id != "me" and look_near(id):
 				_broke(f.arm, id)
-			if f.arm == str(x.what) and f.gun:
+			var other := _dresses(id, x)
+			if f.arm == str(x.what) and f.gun and not other:
 				f.gun.spare = int(x.s)
 				_put_on(f, int(x.get("x", 0)))
 			else:
@@ -599,9 +618,13 @@ func _shot_seen(id: String, x: Dictionary) -> void:
 		var h: Array = x.hits[i]
 		var hit := {"at": h[0], "normal": h[1], "wall": h[2], "who": "", "far": from.distance_to(h[0])}
 		if i == 0:
-			guns.fire(str(x.kind), from, x.way, hit, walker.eye.global_position, o.look.living())
+			guns.fire(str(x.kind), from, x.way, hit, walker.eye.global_position, o.look.living(), id, 0.0, _mouth_of.bind(g) if g else Callable())
+			if g:
+				_after_shot(id, g)
 		else:
 			guns.pellet(hit)
+	if room and room.visit:
+		room.visit.seen(str(x.kind), x.from, x.way, x.hits.map(func(h: Array) -> Dictionary: return {"at": h[0], "wall": h[2], "far": x.from.distance_to(h[0])}))
 
 
 func _hit_told(who: String, by: String, x: Dictionary) -> void:
@@ -682,6 +705,7 @@ func _world() -> void:
 	var kept := ConfigFile.new()
 	walker.eye.first_person = kept.load(SAVE) == OK and bool(kept.get_value("eye", "own", false))
 	walker.view_chosen.connect(_keep_view)
+	walker.body.came_down.connect(_came_down)
 	KvWorn.prepare(walker.look)               # you have nothing
 	walker.air = air
 	walker.needs.coat = KvClothes.KEEPS[""]
@@ -883,6 +907,8 @@ func _map(on: bool) -> void:
 
 ## What you know: where you are, which lamps burn, who is with you, what you heard, the weather.
 func _knows_map(dt: float) -> void:
+	if room and room.visit:                  # a map of one hall helps nobody
+		return
 	var f := walker.screen.chart.facts
 	if _awake < LYING_S or not rules.people.has("me") or _end > 0.0:
 		f.erase("at")
@@ -1101,6 +1127,8 @@ func _options() -> Array:
 	var p: KvSurvive.Person = rules.people.me
 	if _awake < LYING_S or p.state != "up" or _hand_s > 0.0:
 		return []
+	if room and room.visit:
+		return room.visit.options()
 	var out := clothes.options(wear)
 	out.append_array(arms.options(fists.arm if fists.gun == null or not fists.gun.empty() else ""))
 	out.append_array(crates.options(p.life, fists.room))
@@ -1127,6 +1155,12 @@ func _options() -> Array:
 
 func _done(o: Dictionary) -> void:
 	var id := str(o.id)
+	if id.begins_with("hall/"):
+		room.visit.take("me", id)
+		if link == null:
+			_hand_s = 0.4
+			feel.sound("whoosh", -12.0)
+			Haptics.buzz(40, 0.4)
 	if link and not id.begins_with("hit/"):  # a wish: it's yours when the server says so
 		link.wish(id)
 		_hand_s = 0.35
@@ -1438,8 +1472,44 @@ func _take_in_hand(who: String, kind: String, rounds: int, spare: int, x := 0) -
 	if KvGuns.is_gun(kind):
 		f.gun = KvGun.of(kind, f.look, rounds, spare, x)
 		f.gun.shot.connect(_shoot.bind(who))
-		f.gun.clicked.connect(func() -> void: guns.click(where(who) + Vector3.UP * 1.3))
-		f.gun.did.connect(func(what: String) -> void: guns.hand_sound(what, where(who) + Vector3.UP * 1.2))
+		f.gun.clicked.connect(func() -> void: guns.click(where(who) + Vector3.UP * 1.3, who == "me"))
+		f.gun.did.connect(_gun_did.bind(who, f.gun))
+
+
+## What the hands do with it: one hears it, and where a gun keeps its empty cases they fall out now.
+func _gun_did(what: String, who: String, g: KvGun) -> void:
+	guns.shots.hands(g.kind, what, where(who) + Vector3.UP * 1.2, who == "me")
+	if what != "open" or g.throws_out():
+		return
+	var n := 1 if g.loading == "" else g.holds() - g.rounds if g.kind in ["revolver", "shotgun"] else 0
+	var out := g.lets_out()
+	if out.is_empty():
+		return
+	for i in n:
+		var down: bool = g.loading != ""
+		guns.shots.case(g.kind, out[0] + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.012, Vector3.DOWN if down else out[1], out[2], _speed_of(who))
+
+
+## [where the barrel ends now, where it points], [] when it can't be seen.
+func _mouth_of(g: KvGun) -> Array:
+	if not is_instance_valid(g.look) or g.look.held == null or g.look.held_kind != g.kind or not g.look.visible or (walker.look == g.look and glass and glass.takes()):
+		return []
+	return [g.muzzle(), g.look.held.global_basis.y.normalized()]
+
+
+func _speed_of(who: String) -> Vector3:
+	var b: PlayerBody = walker.body if who == "me" else others[who].body if others.has(who) else null
+	return b.velocity if b else Vector3.ZERO
+
+
+## A shot that is out: its case flies, the barrel gets hot.
+func _after_shot(who: String, g: KvGun) -> void:
+	var f := fists_of(who)
+	if g.throws_out():
+		var out := g.lets_out()
+		if not out.is_empty():
+			guns.shots.case(g.kind, out[0], out[1], out[2], _speed_of(who))
+	guns.shots.heat(who, 0.10 + 0.09 * float(g.numbers().loud) if g.goes_on() else 0.26 * float(g.numbers().loud), func() -> Vector3: return g.muzzle() if is_instance_valid(f) and f.gun == g and is_instance_valid(g.look) else Vector3.INF)
 
 
 func let_fall(who: String) -> void:
@@ -1571,7 +1641,8 @@ func _shoot(who: String) -> void:
 		var way_ := g.throws()
 		var luck := _dice.randf_range(-1.0, 1.0) * (0.35 if g.goes_on() else 1.0)
 		_rise += Vector2(deg_to_rad(float(k.aside)) * (luck - way_.x), up * way_.y)
-		KvPrefs.buzz("buzz_fire", 55, 1.0)
+		walker.eye.knock(Vector2(randf_range(-0.6, 0.6), -1.0), clampf(float(k.kick) * 0.09, 0.05, 0.42))
+		KvPrefs.buzz("buzz_fire", int(clampf(22.0 + 14.0 * float(k.kick), 24.0, 95.0)), clampf(0.45 + 0.14 * float(k.kick), 0.5, 1.0))
 	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
 		var o: KvSurvivor = others[who]
 		way = KvGuns.scatter((o.points_at - from).normalized(), g.spread(o.body.horizontal_speed(), o.look.cold, o.body.stance, KvWire.doing(o.body) == KvWire.Doing.AIR), _dice)
@@ -1589,7 +1660,8 @@ func _shoot(who: String) -> void:
 	var mouth := g.muzzle()
 	if who == "me" and glass and glass.takes():        # it lights the picture from below, and doesn't cover it
 		mouth = from + way * 1.1 - Vector3.UP * 0.17
-	guns.fire(g.kind, mouth if mouth.is_finite() else from + way * 0.55, way, hit, walker.eye.global_position if who != "me" else Vector3.INF, _look_of(who).living())
+	guns.fire(g.kind, mouth if mouth.is_finite() else from + way * 0.55, way, hit, walker.eye.global_position if who != "me" else Vector3.INF, _look_of(who).living(), who, g.ads if who == "me" and walker.eye.first_person else 0.0, _mouth_of.bind(g))
+	_after_shot(who, g)
 	if link:
 		link.fire(hit.at)                      # who is hit is said by the server
 	var on := {}                             ## whom it hit: [hurt, way, the best of the hits]
@@ -1636,7 +1708,7 @@ func _clatters(at: Vector3) -> void:
 
 ## Who can be hit by this one, and where they stood when the shot was fired.
 func _people_for(_who: String) -> Array:
-	return everybody().map(func(o: Array) -> Array: return [o[0], feet_of(o[0]), head_of(o[0])]) + _pale().map(func(o: Array) -> Array: return [o[0], o[1], o[1] + Vector3.UP * 1.55])
+	return everybody().map(func(o: Array) -> Array: return [o[0], feet_of(o[0]), head_of(o[0])]) + (room.visit.people() if room and room.visit else _pale().map(func(o: Array) -> Array: return [o[0], o[1], o[1] + Vector3.UP * 1.55]))
 
 
 ## Whom does this gun point at, and for how long already?
@@ -1693,6 +1765,8 @@ func _elbows() -> void:
 func _shot(who: String, hurt: float, way: Vector3, hit: Dictionary, by: String) -> void:
 	if who.begins_with("s/"):
 		_pale_struck(int(who.substr(2)), way)
+		return
+	if who.begins_with("straw/"):            # KvVisit hears of it by itself
 		return
 	if link == null and not rules.may_hurt(by, who):
 		return
@@ -1940,6 +2014,19 @@ func _all_fall() -> void:
 	if walker.is_inside_tree() and walker.can_process():
 		_shake(1.0, walker.body.global_position)
 		feel.hit(Vector2(-1, 0))
+
+
+## You leapt from a roof. High ones hurt, and you need a moment on your knees. In a shared night the server hurts, not the phone.
+func _came_down(deep: float) -> void:
+	var hurt := KvWays.hurts(deep)
+	feel.sound("thud", clampf(deep * 1.5 - 12.0, -10.0, 3.0))
+	if hurt <= 0.0:
+		return
+	walker.stumble(clampf(deep * 0.07, 0.3, 0.9))
+	Haptics.buzz(60, 0.8)
+	feel.hit(Vector2(0, 0.6))
+	if link == null:
+		rules.hurt("me", hurt, "", "wreck")
 
 
 ## Beside the rock and the quay there's only the sea now, and it takes whoever falls in.
@@ -2396,6 +2483,11 @@ func _say_fall(who: String, out: bool) -> void:
 			add_child(KvGunLook.soul(l.kind, where(who), 1.0, l.design))
 
 
+## The look of a gun in somebody's hands.
+func look_on(who: String, gun: String) -> String:
+	return str(_look_of(who).looks.get(gun, ""))
+
+
 func _look_of(who: String) -> KvBody:
 	return walker.look if who == "me" else others[who].look
 
@@ -2432,7 +2524,7 @@ func _packs(who: String) -> void:
 	var has := {"coat": wear if who == "me" else others[who].wear}
 	var by: String = rules.people[who].by
 	if by == "me" or others.has(by):
-		has.look = str(_look_of(by).looks.get(rules.people[who].with, ""))      # a Living gun makes its own nest (chapter 67)
+		has.look = look_on(by, rules.people[who].with)      # a Living gun makes its own nest (chapter 67)
 	var things := [f.of(0), f.of(1)].filter(func(d: Dictionary) -> bool: return not d.is_empty())
 	if not things.is_empty():
 		var one: Dictionary = things[0]

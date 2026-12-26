@@ -16,7 +16,7 @@ func _ready() -> void:
 		var told := []
 		var fights := [0, 0]
 		n.rules.wave.connect(func(w: String) -> void: told.append("%s@%d" % [w, n.rules.t]))
-		n.rules.went_out.connect(func(w: String) -> void: told.append("out %s(%s)@%d" % [w, n.others[w].kind if n.others.has(w) else "you", n.rules.t]))
+		n.rules.went_out.connect(func(w: String) -> void: told.append("out %s(%s)@%d by %s with %s%s, %.0f m%s" % [w, n.others[w].kind if n.others.has(w) else "you", n.rules.t, n.rules.people[w].by, n.rules.people[w].with, " in the head" if n.rules.people[w].head else "", n.where(w).distance_to(n.where(n.rules.people[w].by)) if n.rules.people.has(n.rules.people[w].by) else 0.0, "" if n.rules.dares() else ", enough"]))
 		var up_there := [0, 0]                # shots and blows on the rock itself (D-1864)
 		n.rules.went_down.connect(func(_w: String) -> void: fights[1] += 1)
 		n.crates.opened.connect(func(_a: Vector3, w: String) -> void: told.append("%s opens a crate@%d, %d come" % [w, n.rules.t, n.others.values().filter(func(o: KvSurvivor) -> bool: return o.want == "look").size()]))
@@ -52,11 +52,11 @@ func _ready() -> void:
 		var armed := {}
 		var since := {}                      # who → [place, since when, told]
 		var stuck := []
-		var guns := {"up": 0.0, "gun": 0.0, "sees": 0.0, "aims": 0.0, "shots": 0, "why": {}}      # s, all together (task 52)
+		var guns := {"up": 0.0, "gun": 0.0, "sees": 0.0, "aims": 0.0, "shots": 0, "why": {}, "no": {}}      # s, all together (task 52)
 		for o: KvSurvivor in n.others.values():
 			o.shot_at.connect(func(_k: String) -> void: guns.shots += 1)
 		var tick := 0
-		while n.rules.phase != "closed":
+		while n.rules.phase != "closed" and n.rules.t < n.rules.long * num.call("--until", 200) / 100.0:
 			await get_tree().physics_frame
 			tick += 1
 			if tick % 15 == 0:
@@ -75,6 +75,8 @@ func _ready() -> void:
 					else:
 						var why := "%s/%s" % [o.kind, o.want]
 						guns.why[why] = float(guns.why.get(why, 0.0)) + 0.5
+						var no := "held" if o._hold > 0.0 or o.hands > 0.0 else "peace" if not o._no_peace() else "loading" if o.fists.gun.loading != "" or o.fists.gun.rounds == 0 else "blind" if o._sees_foe == "" else "pause" if o._stop_s <= 0.0 else "unsafe" if not o._safe_here() else "far" if n.where(o._sees_foe).distance_to(o.at()) > o._reaches() else "other"
+						guns.no[no] = float(guns.no.get(no, 0.0)) + 0.5
 			if n.rules.people.me.state != "in":
 				n.rules.people.me.life = 100.0
 				n.walker.needs.warmth = 100.0

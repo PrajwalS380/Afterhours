@@ -47,6 +47,7 @@ M = {
     "longshot": (arms.ARMS["longshot"], "gun", "Longshot", 4.6, "metal_sheet", False, (1.026, 2)),
     "long_eye": (arms.ARMS["long_eye"], "gun", "Long Eye", 4.6, "metal_sheet", False, (0.972, 2)),
     "two_doors": (arms.ARMS["two_doors"], "gun", "Two Doors", 2.6, "metal_sheet", False, (0.586, 2)),
+    "breaker_core": (arms.ARMS["breaker_core"], "gun", "", 3.4, "metal_sheet", False, (0.826, 2)),
     "breaker": (arms.ARMS["breaker"], "gun", "Breaker", 3.4, "metal_sheet", False, (0.826, 2)),
     "winch": (arms.ARMS["winch"], "gun", "Winch", 8.6, "metal_sheet", False, (0.986, 2)),
     "spring_bow": (arms.ARMS["spring_bow"], "gun", "Spring Bow", 1.9, "metal_sheet", False, (1.231, 1)),

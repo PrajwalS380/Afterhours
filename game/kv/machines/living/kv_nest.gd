@@ -6,24 +6,29 @@ extends Node3D
 ##   n.empty()                                   # it goes in its own way, then frees itself
 ## It has no collision: whoever puts it down knows where people may stand. It is as wide and deep as the tin trunk (KvTrunks.SIZE).
 
-const SCALE := 4.0                                       ## the sculptor made it a quarter as large
 const TURN := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))      ## the sculptor's front looks to +z, where the hands come from
-const HINGE := Vector3(0, 0, 0.050)
-const WIDE := deg_to_rad(108.0)
 const FAR_M := 11.0
 const GOES_S := 1.5
-const KINDS := {"cloudburst": "cloudburst_nest"}
+## scale: the sculptor made it that much smaller. hinge: where the lid turns, right, back, up. wide: how far, degrees. edge: from there to the lid's front edge.
+const KINDS := {
+	"cloudburst": {"file": "cloudburst_nest", "hinge": Vector3(0, 0, 0.050), "wide": 108.0, "edge": 0.055, "scale": 4.0},
+	"tin_tiger": {"file": "tin_tiger_nest", "hinge": Vector3(0, 0.034, 0.046), "wide": 60.0, "edge": 0.118, "scale": 3.4},      # it yawns
+	"kite_cutter": {"file": "kite_cutter_nest", "hinge": Vector3(0, 0.0, 0.044), "wide": 24.0, "edge": 0.078, "scale": 3.6, "flies": 2.3},      # the upper one takes off and stands in the air
+}
 
 static var _made := {}
 
 var kind := ""
 var design := 0
 var _body := []                                          ## [near, far] of what stands
+var _small: Node3D
 var _lid := Node3D.new()
 var _all: Array[MeshInstance3D] = []
 var _s := 0.0
 var _k := 0.0
 var _flash := 0.0
+var soars := false                                       ## only its kite, and somebody else moves it (Soul)
+var _u := 0.0
 var _gone := -1.0
 var _voice: AudioStreamPlayer3D
 
@@ -33,12 +38,13 @@ static func make(kind_: String, design_ := 0) -> KvNest:
 	n.kind = kind_
 	n.design = design_
 	var small := Node3D.new()
-	small.transform = Transform3D(TURN.scaled(Vector3.ONE * SCALE), Vector3.ZERO)
+	n._small = small
+	small.transform = Transform3D(TURN.scaled(Vector3.ONE * float(KINDS[kind_].scale)), Vector3.ZERO)
 	n.add_child(small)
-	n._lid.position = HINGE
+	n._lid.position = KINDS[kind_].hinge
 	small.add_child(n._lid)
 	for level: String in ["middle", "far"]:
-		var all: ArrayMesh = load(KvLiving.DIR + "%s_%s.res" % [KINDS[kind_], level])
+		var all: ArrayMesh = load(KvLiving.DIR + "%s_%s.res" % [KINDS[kind_].file, level])
 		for i in 2:
 			var m := MeshInstance3D.new()
 			m.mesh = KvLiving.part(all, i)
@@ -49,7 +55,9 @@ static func make(kind_: String, design_ := 0) -> KvNest:
 				m.visibility_range_begin = FAR_M
 				m.visibility_range_end = 60.0
 			if i == 1:
-				m.position = -HINGE
+				if KINDS[kind_].has("flies"):
+					m.material_override = _lid_material(m.material_override)
+				m.position = -KINDS[kind_].hinge
 				n._lid.add_child(m)
 			else:
 				small.add_child(m)
@@ -59,11 +67,21 @@ static func make(kind_: String, design_ := 0) -> KvNest:
 	return n
 
 
+## Only what flies out of it.
+func alone() -> void:
+	soars = true
+	for m in _all:
+		if m.get_parent() != _lid:
+			m.visible = false
+	_lid.position = Vector3.ZERO
+	_lid.rotation = Vector3.ZERO
+
+
 static func material(kind_: String, design_: int, level: String) -> ShaderMaterial:
 	var key := "%s %d %s" % [kind_, design_, level]
 	if not _made.has(key):
 		var m := KvLiving.material(kind_, design_, "middle").duplicate() as ShaderMaterial
-		m.set_shader_parameter("shape_tex", KvLiving.picture("%s_%s" % [KINDS[kind_], level]))
+		m.set_shader_parameter("shape_tex", KvLiving.picture("%s_%s" % [KINDS[kind_].file, level]))
 		m.set_shader_parameter("steps", 6 if level == "middle" else 2)
 		m.set_shader_parameter("tank", 1.0)
 		KvFog.join(m)
@@ -71,7 +89,24 @@ static func material(kind_: String, design_: int, level: String) -> ShaderMateri
 	return _made[key]
 
 
-## The rain stops, a bolt goes down in it, the upper half turns away like an eyelid.
+static func _lid_material(m: ShaderMaterial) -> ShaderMaterial:
+	if not m.has_meta("lid"):
+		var l := m.duplicate() as ShaderMaterial
+		l.set_shader_parameter("lid", 1.0)
+		KvFog.join(l)
+		m.set_meta("lid", l)
+	return m.get_meta("lid")
+
+
+## Its kite: up out of the hands' way, then it stands over the bundle and swings on its string.
+func _fly() -> void:
+	var one := 1.0 / float(KINDS[kind].scale)
+	var up := float(KINDS[kind].flies) * one * (_u + 3.0 * maxf(_gone, 0.0))
+	_lid.position = (KINDS[kind].hinge as Vector3) + Vector3(0.10 * one * _u * sin(_s * 1.3), 0.30 * one * _u, up)
+	_lid.rotation = Vector3(-deg_to_rad(KINDS[kind].wide) * _u, 0.10 * _u * sin(_s * 1.3 + 0.8), 0.14 * _u * sin(_s * 0.9))
+
+
+## Cloudburst: the rain stops, a bolt goes down in it, the upper half turns away like an eyelid. Tin Tiger: it yawns.
 func opens(k: float) -> void:
 	k = clampf(k, 0.0, 1.0)
 	if k > 0.0 and _k <= 0.0:
@@ -79,11 +114,12 @@ func opens(k: float) -> void:
 		_say("in")
 	_k = k
 	var u := smoothstep(0.12, 1.0, k)
-	_lid.rotation.x = -WIDE * (u + 0.05 * sin(PI * u))
+	_u = u
+	_lid.rotation.x = -deg_to_rad(KINDS[kind].wide) * (u + 0.05 * sin(PI * u))
 	_tell()
 
 
-## Nothing left in it: it rains away.
+## Nothing left in it. Cloudburst rains away; the Tin Tiger rolls over, and is flat tin before it is nothing.
 func empty() -> void:
 	if _gone < 0.0:
 		_gone = 0.0
@@ -95,12 +131,20 @@ func _process(dt: float) -> void:
 	_flash = maxf(_flash - dt / 0.35, 0.0)
 	if _gone >= 0.0:
 		_gone += dt / GOES_S
+		if kind == "tin_tiger":
+			var over := smoothstep(0.0, 0.62, _gone)
+			var flat := smoothstep(0.66, 1.0, _gone)
+			_small.transform = Transform3D((Basis(Vector3.BACK, PI * over) * TURN).scaled(Vector3(1.0, 1.0 - 0.97 * flat, 1.0) * float(KINDS[kind].scale)), Vector3(0, 0.42 * over * (1.0 - flat) + 0.10 * sin(PI * over), 0))
 		if _gone >= 1.0:
 			queue_free()
+		if KINDS[kind].has("flies"):                                          # the sheets fold up, the kite is gone over the roofs
+			_small.transform = Transform3D(TURN.scaled(Vector3.ONE * float(KINDS[kind].scale) * (1.0 - 0.98 * smoothstep(0.45, 1.0, _gone))), Vector3.ZERO)
 	_tell()
 
 
 func _tell() -> void:
+	if KINDS[kind].has("flies") and not soars:
+		_fly()
 	var heart := 0.35 + 0.25 * sin(_s * 1.9)
 	for m in _all:
 		m.set_instance_shader_parameter("life", Vector4(_s, heart, 0.0, _flash))

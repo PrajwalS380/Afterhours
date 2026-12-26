@@ -125,6 +125,8 @@ func _think(c: InputCommand, dt: float) -> void:
 			return
 		if t.do == "" and _stuck > _back_at + 1.8:      # the short way is no way: back to where we were, then step by step
 			_back_at = _stuck
+			if _plans_again():
+				return
 			_side = -_side
 			next = clampi(_sure, 0, next)
 			_see_in = _not_for
@@ -206,6 +208,11 @@ func _shortcut(dt: float) -> void:
 			next = j
 			_best = INF
 			return
+
+
+## Stuck: does whoever plans the way know a new one from right here?
+func _plans_again() -> bool:
+	return false
 
 
 func _process(dt: float) -> void:

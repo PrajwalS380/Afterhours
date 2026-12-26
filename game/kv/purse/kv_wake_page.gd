@@ -31,7 +31,7 @@ func living() -> KvLiving:
 
 
 func design() -> int:
-	return KvWakings.colours(p, id)
+	return KvWakings.shape_of(p, id)
 
 
 func choose(q: PackedStringArray) -> void:
@@ -47,11 +47,6 @@ func choose(q: PackedStringArray) -> void:
 				show(chosen)
 				Haptics.buzz(60, 0.9)
 				return
-		"colour":
-			stop()
-			p.design[id] = clampi(int(q[2]), 0, 2)
-			p.save()
-			f.home.hold()
 	Haptics.buzz(16, 0.35)
 
 
@@ -73,7 +68,8 @@ func show(power: String) -> void:
 			_nest.global_position = you + Vector3(0.10, 0.0, -1.10)
 			_nest.global_position.y = f.home.land.ground(_nest.global_position.x, _nest.global_position.z)
 		"soul":
-			f.home.add_child(KvGunLook.soul(id.get_slice("/", 1), you + Vector3(0.4, -1.2, -1.6), 0.8, design()))
+			var kind := id.get_slice("/", 1)       # a cloud hangs over you; a creature runs past you, small enough to stay in the picture
+			f.home.add_child(KvGunLook.soul(kind, you + (Vector3(0.4, -1.2, -1.6) if kind == "cloudburst" else Vector3(0.05, 0.05, -0.75)), 0.8 if kind == "cloudburst" else 0.26, design()))
 
 
 func stop() -> void:
@@ -135,7 +131,7 @@ func draw(r: Rect2, a: float) -> void:
 	var has := KvWakings.woken(p, id)
 	var two := KvWakings.offered(p, id)
 	var light := Color(str(KvLiving.KINDS[id.get_slice("/", 1)].designs[design()].light_c))
-	var foot := h * 0.190
+	var foot := h * 0.150
 	var mid := Vector2(r.get_center().x, r.position.y + (r.size.y - foot) * 0.5)
 	var out := Vector2(minf(r.size.x * 0.5 - h * 0.075, h * 0.36), (r.size.y - foot) * 0.5 - h * 0.062)
 	f._glow(mid, 0.26, Color(light, (0.22 + 0.30 * exp(-2.0 * _woke_s)) * a))
@@ -167,24 +163,13 @@ func draw(r: Rect2, a: float) -> void:
 
 func _foot(r: Rect2, two: Array, a: float) -> void:
 	var h := f.size.y
-	for i in 3:                              # its three colours
-		var d: Dictionary = KvLiving.KINDS[id.get_slice("/", 1)].designs[i]
-		var c := Vector2(r.position.x + h * (0.045 + 0.082 * i), r.position.y + h * 0.048)
-		var q := PackedVector2Array()
-		for j in 25:
-			q.append(c + Vector2.from_angle(PI * j / 24.0 + PI * 0.75) * h * 0.027)
-		f.draw_circle(c, h * 0.027, Color(Color(str(d.metal_c)), a), true, -1.0, true)
-		f.draw_colored_polygon(q, Color(Color(str(d.enamel_c)), a))
-		if i == design():
-			f.draw_arc(c, h * 0.036, 0, TAU, 40, Color(KvHomeFace.GLOW, a), h * 0.0042, true)
-		f._hit(Rect2(c - Vector2.ONE * h * 0.040, Vector2.ONE * h * 0.080), "wakes:colour:%d" % i)
 	var n := KvWakings.woken(p, id).size()
 	if n >= KvWakings.NIGHTS.size():
 		return
 	var due := KvWakings.due(p, id) > 0
 	var left := KvWakings.nights_left(p, id)
 	var need: int = KvWakings.NIGHTS[n]
-	var y := r.position.y + h * 0.100
+	var y := r.position.y + h * 0.060
 	if not due:                              # the way to the next one, by playing
 		KvSigns.draw(f, "moon", Vector2(r.position.x + h * 0.030, y + h * 0.042), h * 0.020, Color(1, 1, 1, a))
 		f._bar(Rect2(r.position.x + h * 0.066, y + h * 0.036, r.size.x * 0.34, h * 0.012), 1.0 - float(left) / need, a)

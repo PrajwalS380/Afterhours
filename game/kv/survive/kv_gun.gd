@@ -24,6 +24,7 @@ var up := 0.0                             ## 0 carried low … 1 before the ches
 var ads := 0.0                            ## 0 … 1 at the eye
 var kick := 0.0                           ## what's left of the last kick, as the hand shows it: up within two pictures, down like a wrist
 var _blow := 0.0                          ## the kick itself
+var _lean := 0.0                         ## −1…1: to which side this shot rolls it. Only a picture
 var _up_v := 0.0                          ## /s: nothing in this hand starts or stops at once (D-1865)
 var _ads_v := 0.0
 var _ads_to := 0.0                       ## the wish itself comes in over RAMP_S: soft at both ends, 0.2 s in all
@@ -131,6 +132,7 @@ func owe() -> void:
 ## The hand feels a shot.
 func knocked() -> void:
 	_blow = 1.0
+	_lean = randf_range(-1.0, 1.0)
 
 
 ## Toward `to` with a soft start and a soft end, and the same on a phone with 30 pictures a second as with 120. → [where, how fast]
@@ -195,7 +197,7 @@ func step(dt: float, slow := 1.0) -> void:
 		in_row = 0
 	_up_s = maxf(_up_s - dt, 0.0)
 	hot = maxf(hot - dt * 1.7, 0.0)
-	_blow *= exp(-9.0 * dt)
+	_blow *= exp(-(30.0 if goes_on() else 9.0) * dt)      # in a burst each shot is a jolt of its own
 	kick += (_blow * 1.25 - kick) * (1.0 - exp(-62.0 * dt))
 	if (numbers().has("bolt") or numbers().has("pump")) and not _bolted and _wait < 0.75 * float(numbers().every):
 		_bolted = true
@@ -263,13 +265,15 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	var sight := eye + way * (float(k.ahead) - near_by) - top * float(k.sight) + top * float(k.palm.z)
 	var hand := low.lerp(out, u).lerp(sight, a)
 	var dir := low_way.slerp(way, maxf(u, a)).normalized()
-	var turn := kick * deg_to_rad(9.0 - 4.5 * a)
-	dir = dir.rotated(dir.cross(Vector3.UP).normalized(), turn).normalized()
-	hand -= dir * 0.030 * kick * (1.0 - 0.4 * a)
+	# how hard it jumps in the hand is how hard it kicks: a Khatmal shivers, Two Doors throws both arms up
+	var heft := clampf((float(k.kick) - 0.5) / 4.5, 0.0, 1.0) * rests(2 if look.flat > 0.5 else 0)
+	dir = dir.rotated(dir.cross(Vector3.UP).normalized(), kick * deg_to_rad(lerpf(lerpf(3.2, 15.0, heft), lerpf(1.5, 7.5, heft), a))).normalized()
+	dir = dir.rotated(Vector3.UP, kick * _lean * deg_to_rad(lerpf(1.6, 3.0, heft) * (1.0 - 0.75 * a))).normalized()
+	hand -= dir * lerpf(0.024, 0.060, heft) * kick * (1.0 - 0.15 * a)
 	if not short() and look.fight < 0.5:      # side on: the left shoulder goes to the front
 		look.twist = -0.62 * maxf(u, a) * (1.0 - look.flat)
 	look.held_way = dir
-	look.held_top = Vector3.UP.lerp(right, 0.55 * busy * (1.0 - u))
+	look.held_top = Vector3.UP.lerp(right, 0.55 * busy * (1.0 - u) + kick * _lean * lerpf(0.05, 0.12, heft) * (1.0 - 0.6 * a))
 	look.held_at = hand
 	look.reach[1] = hand                     # for a gun this is the palm, not the wrist
 	look.reach_k[1] = 1.0
@@ -319,6 +323,20 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 
 func short() -> bool:
 	return str(numbers().get("class", "")) == "pistol"
+
+
+## Where an empty case comes out now, in the world: [where, to the right, up]. [] without a picture.
+func lets_out() -> Array:
+	if look.held == null or not look.visible or not look.held.is_inside_tree() or not look.held is KvGunShape:
+		return []
+	var g := look.held as KvGunShape
+	var t := g.global_transform
+	return [t * (g.place("port") if g.shape.told.marks.has("port") else (numbers().palm as Vector3) + Vector3(0, 0.09, 0.05)), t.basis.x.normalized(), t.basis.z.normalized()]
+
+
+## Does the lock throw the case out by itself?
+func throws_out() -> bool:
+	return not (numbers().has("bolt") or numbers().has("pump") or kind in ["revolver", "shotgun"])
 
 
 func muzzle() -> Vector3:

@@ -17,6 +17,16 @@ const KINDS := {
 		{"metal_c": "ffc561", "metal_low": "3a1208", "enamel_c": "d3172a", "enamel_low": "3d0418", "storm_c": "e0522c", "storm_low": "1f0409", "light_c": "ffd98a"},      # Red Sky
 		{"metal_c": "f3f2fa", "metal_low": "241c4a", "enamel_c": "e9e6ff", "enamel_low": "5a3cc0", "storm_c": "9a7cf0", "storm_low": "120a34", "light_c": "e6d9ff"},      # Moonwater
 	]},
+	"tin_tiger": {"gun": "breaker", "core": "breaker_core", "who": 1, "air": {"pop": Vector3(0, 0.475, 0.036)}, "designs": [
+		{"metal_c": "dfe2e8", "metal_low": "14151a", "enamel_c": "ff7a08", "enamel_low": "140b06", "storm_c": "07973f", "pale_c": "f6dfa6", "paint_c": "d90a22", "light_c": "ffcf6a"},      # as it came out of the box
+		{"metal_c": "e6e9f2", "metal_low": "10141f", "enamel_c": "e8ecf2", "enamel_low": "0a1c5a", "storm_c": "e0207a", "pale_c": "ffffff", "paint_c": "0a9fd0", "light_c": "9fe4ff"},      # snow
+		{"metal_c": "ffc861", "metal_low": "2a1406", "enamel_c": "3a1478", "enamel_low": "f0b428", "storm_c": "0a9a90", "pale_c": "ffd9e8", "paint_c": "e8246a", "light_c": "ffb060"},      # night
+	]},
+	"kite_cutter": {"gun": "vesper", "core": "vesper_9", "who": 2, "air": {"paper": Vector3(0, 0.172, 0.033)}, "designs": [
+		{"metal_c": "ffcf5a", "metal_low": "2a0d1c", "enamel_c": "ff1f86", "enamel_low": "22040f", "storm_c": "a6e80c", "paint_c": "00b8c4", "pale_c": "e6c88c", "light_c": "ffd9a0"},      # the day of the kites
+		{"metal_c": "e4ebf6", "metal_low": "0b1026", "enamel_c": "3a2ad0", "enamel_low": "06041c", "storm_c": "ff8a12", "paint_c": "ff3f5e", "pale_c": "c9b08a", "light_c": "ffc890"},      # dusk
+		{"metal_c": "ffcf5a", "metal_low": "2c0a08", "enamel_c": "fff0d8", "enamel_low": "2a0806", "storm_c": "ee1c24", "paint_c": "ff9a0a", "pale_c": "8a5a34", "light_c": "ffe2b0"},      # white, red and marigold
+	]},
 }
 
 static var mine: KvLiving                                ## the one in your own hand, see is_mine()
@@ -43,7 +53,13 @@ var _going := false
 var _full := 1.0
 var _voice: AudioStreamPlayer3D
 var _life := Vector4()
+var _wind := 0.0                                         ## rad its key still has to be wound
+var _runs := Vector2()                                   ## Tin Tiger: the pump, the key. Kite Cutter: the slide, aiming and running
 var _down := Vector4(0, 0, -1, 1)
+var _fast := 0.0                                         ## Kite Cutter: how fast it is carried, 0 … 1
+var _was := Vector3.INF
+var _aims := 0.0
+var _key := 0.0                                          ## rad, Tin Tiger: how far its key has turned
 
 
 static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) -> KvLiving:
@@ -56,8 +72,9 @@ static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) 
 	l.add_child(l.body)
 	l.mag.material_override = l.body.material_override
 	l.add_child(l.mag)
-	l.air.mesh = breath(KINDS[kind_].air)
-	l.air.material_override = air_material(kind_, design)
+	if KINDS[kind_].has("air"):
+		l.air.mesh = breath(KINDS[kind_].air)
+		l.air.material_override = air_material(kind_, design)
 	l.air.visible = false
 	l.air.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	l.add_child(l.air)
@@ -66,16 +83,24 @@ static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) 
 	gun_.shape.wears = works(design, kind_)
 	gun_.shape.set_level(gun_.shape.level_now)
 	gun_.shape.look.set_instance_shader_parameter("reach", Vector3(1.0, -1.0, 1.0))      # all of it, the sights too
-	gun_.shape.show_part("magazine", false)
+	if gun_.shape.parts.has("magazine"):
+		gun_.shape.show_part("magazine", false)
 	gun_.living = l
-	if l.has("voice") or l.has("hands"):
+	gun_.weather()
+	if (l.has("voice") or l.has("hands")) and KvLivingVoice.SAYS.has(kind_):
 		KvLivingVoice.warm(kind_)
 	l.set_level(gun_.shape.level_now)
 	return l
 
 
+## The middle look where the near one isn't made yet.
+static func there(kind_: String, level_: String) -> String:
+	return "middle" if level_ == "near" and not ResourceLoader.exists(DIR + kind_ + "_near.res") else level_
+
+
 ## One for all who wear it. Each distance has its own picture.
-static func material(kind_: String, design: int, at: String) -> ShaderMaterial:
+static func material(kind_: String, design: int, at_: String) -> ShaderMaterial:
+	var at := there(kind_, at_)
 	var key := "%s %d %s" % [kind_, design, at]
 	if not _made.has(key):
 		var m := ShaderMaterial.new()
@@ -84,6 +109,7 @@ static func material(kind_: String, design: int, at: String) -> ShaderMaterial:
 		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
 		m.set_shader_parameter("steps", {"near": 8, "middle": 4, "far": 2}[at])
 		var d: Dictionary = KINDS[kind_].designs[design]
+		m.set_shader_parameter("who", int(KINDS[kind_].get("who", 0)))
 		for c: String in d:
 			m.set_shader_parameter(c, Color(str(d[c])))
 		m.set_meta("design", design)
@@ -123,14 +149,20 @@ static func air_material(kind_: String, design: int) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = load(DIR + "kv_living_air.gdshader")
 		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
-		for c: String in ["storm_c", "light_c"]:
-			m.set_shader_parameter(c, Color(str(KINDS[kind_].designs[design][c])))
+		m.set_shader_parameter("who", int(KINDS[kind_].get("who", 0)))
+		for c: String in ["storm_c", "light_c", "enamel_c", "paint_c"]:
+			if KINDS[kind_].designs[design].has(c):
+				m.set_shader_parameter(c, Color(str(KINDS[kind_].designs[design][c])))
 		_made[key] = m
 	return _made[key]
 
 
 ## Cards: twelve puffs along the guard's sides, never over the line of sight, and four bolts out of the mouth.
 static func breath(d: Dictionary) -> ArrayMesh:
+	if d.has("paper"):                                                        # Kite Cutter: a paper windmill
+		return cards([[d.paper, Vector3.UP, 0.34, 3.0]], AABB(Vector3(-0.3, -0.1, -0.3), Vector3(0.6, 0.6, 0.6)))
+	if d.has("pop"):                                                          # Tin Tiger: one star before its jaws
+		return cards([[d.pop, Vector3.UP, 0.46, 3.0]], AABB(Vector3(-0.35, 0.1, -0.35), Vector3(0.7, 0.7, 0.7)))
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 5
 	var all := []
@@ -143,7 +175,7 @@ static func breath(d: Dictionary) -> ArrayMesh:
 	return cards(all, AABB(Vector3(-0.2, -0.1, -0.2), Vector3(0.4, 1.0, 0.4)))
 
 
-## all: [root, which way, how large, 0 a puff, 1 a bolt, 2 a long thin one]
+## all: [root, which way, how large, 0 a puff, 1 a bolt, 2 a long thin one, 3 a star]
 static func cards(all: Array, box: AABB) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
@@ -201,7 +233,7 @@ static func look_for(to: String, is_mine: bool, tier: int) -> String:
 
 func set_level(to: String) -> void:
 	_asked = to
-	to = look_for(to, mine == self, Graphics.tier)
+	to = there(kind, look_for(to, mine == self, Graphics.tier))
 	_waits = false
 	if to == "near" and is_inside_tree() and not KvSurfaces.unpack and not _unfolds("%s_near" % kind):
 		_waits = true                                                         # the middle one until the near one is unfolded, so nothing stops
@@ -213,7 +245,7 @@ func set_level(to: String) -> void:
 		_one_near(kind)
 	var all: ArrayMesh = load(DIR + "%s_%s.res" % [kind, to])
 	body.mesh = part(all, 0)
-	mag.mesh = part(all, 1)
+	mag.mesh = part(all, 1) if all.get_surface_count() > 1 else null
 	var m := material(kind, int(body.material_override.get_meta("design")), to)
 	body.material_override = m
 	mag.material_override = m
@@ -301,6 +333,13 @@ func lives(dt: float, heart: float, tilt: Vector3) -> void:
 	_air = fmod(_air + dt, 600.0)
 	_life.w = maxf(_life.w - dt / FIRE, 0.0)
 	_strike = maxf(_strike - dt / 0.30, 0.0)
+	var winds := minf(_wind, dt * TAU)
+	_wind -= winds
+	if kind == "kite_cutter":
+		_runs.y = floorf(_aims * 100.0) + 0.9 * _fast * (1.0 if has("breath") else 0.0)
+	else:
+		_key = fposmod(_key - winds + (dt * 0.7 if has("breath") and _wind <= 0.0 else 0.0), TAU)      # it runs down slowly, hands wind it up again
+		_runs.y = _key + 10.0 * floorf(_aims * 100.0)
 	if has("breath"):
 		_life.x = fmod(_life.x + dt, 600.0)
 		_life.y = heart
@@ -319,11 +358,22 @@ func _process(dt: float) -> void:
 	var beat := fposmod(_since, 1.0)
 	var heart := exp(-beat * 9.0) + 0.6 * exp(-absf(beat - 0.28) * 14.0)      # lub-dub
 	lives(dt, clampf(heart, 0.0, 1.0), global_basis.inverse() * Vector3.DOWN)
+	if kind == "kite_cutter":                                                 # its paper feels the wind of your running
+		var go := 0.0 if _was == Vector3.INF else clampf(_was.distance_to(global_position) / maxf(dt, 0.001) / 5.0, 0.0, 1.0)
+		_was = global_position
+		_fast = lerpf(_fast, go, 1.0 - exp(-dt * 6.0))
+		_runs.x = _slide()
 	if gun.shape.parts.has("magazine"):                                       # it hangs on the gun's own magazine, so hands can take it out
 		var b: int = gun.shape.parts.magazine
 		var from := gun.shape.skeleton.get_bone_pose_position(b) - gun.shape.skeleton.get_bone_rest(b).origin
 		mag.position = KvGunShape.TURN * from
 		loads(clampf(from.length() / float(gun.shape.told.parts[b].hi), 0.0, 1.0))
+
+
+## How far the gun's own slide is back, 0 … 1: string and paper on it go with it.
+func _slide() -> float:
+	var b: int = gun.shape.parts.slide
+	return clampf(gun.shape.skeleton.get_bone_pose_position(b).distance_to(gun.shape.skeleton.get_bone_rest(b).origin) / float(gun.shape.told.parts[b].hi), 0.0, 1.0)
 
 
 ## Loading, 0 in the gun … 1 out: its water runs out while it leaves, the new one comes dark, a bolt inside fills it as it clicks home.
@@ -349,6 +399,9 @@ func beats(per_minute: float) -> void:
 
 
 func left(share: float) -> void:
+	if kind == "tin_tiger" and share > _full + 0.01 and has("hands"):         # a shell went in: one more turn of the key
+		_wind += PI
+		_say("in")
 	_full = share
 	_down.w = share
 
@@ -357,10 +410,19 @@ func gun_moved(_open: float, wait: float, _kick: float) -> void:
 	if wait > _wait + 0.25:                                                   # it jumps up with every shot
 		fired()
 	_wait = wait
+	if kind == "tin_tiger":
+		var was := _runs.x
+		_runs.x = KvGuns.bolt(wait)                                           # its drum goes with the gun's own pump
+		if was < 0.8 and _runs.x >= 0.8 and has("breath"):                    # the jaws snap
+			_say("out")
 
 
 func rises(k: float) -> void:
 	_life.z = clampf(k, 0.0, 1.0) if has("rising") else 0.0
+	if kind == "kite_cutter" and has("breath"):                               # its string is pulled tight, and is heard
+		if k > 0.5 and _aims <= 0.5:
+			_say("aim")
+	_aims = clampf(k, 0.0, 1.0)
 	_tell()
 
 
@@ -379,7 +441,7 @@ func fired() -> void:
 
 
 func _say(what: String) -> void:
-	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+	if not KvLivingVoice.SAYS.has(kind) or not is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
 	if _voice == null:
 		_voice = AudioStreamPlayer3D.new()
@@ -398,7 +460,8 @@ func _tell() -> void:
 	for m: MeshInstance3D in [body, mag]:
 		m.set_instance_shader_parameter("life", _life)
 		m.set_instance_shader_parameter("down", _down)
+		m.set_instance_shader_parameter("runs", _runs)
 		m.set_instance_shader_parameter("wakes", Vector4(_grown, _strike, 1.0 if has("breath") else 0.0, 0.0))
-	air.visible = _life.z > 0.02 or _life.w > 0.02
+	air.visible = air.mesh != null and (_life.z > 0.02 or _life.w > 0.02)
 	if air.visible:
 		air.set_instance_shader_parameter("life", Vector4(_air, _life.y, _life.z, _life.w))

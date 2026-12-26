@@ -16,6 +16,8 @@ var _shots: Array = []
 var _snow := 0.0
 var _soot := 0.0
 var _third := false
+var _both := false                         ## --both 1: a first burst from the hip
+var _hip := false                          ## --hip 1: never over the sights
 var _seg := 3.6
 var _looks: PackedStringArray                             ## K-49: one for each gun; each then lasts 4.6 s and is loaded first
 
@@ -31,6 +33,8 @@ func _ready() -> void:
 	_snow = float(a.get("snow", 0.0))
 	_soot = float(a.get("soot", 0.0))
 	_third = a.has("third")
+	_hip = a.has("hip")
+	_both = a.has("both")
 	_looks = str(a.get("looks", "")).split(",", false)
 	if not _looks.is_empty():
 		_seg = 4.6
@@ -77,7 +81,7 @@ func _physics_process(_dt: float) -> void:
 	var g := _n.fists.gun
 	if g == null:
 		return
-	g.aiming = t > 1.35 and t < 3.3
+	g.aiming = t > 1.35 and t < 3.3 and not _hip
 	g.spare = 60
 	var here := w.body.global_position
 	var to := Vector3(38.0 + 3.0 * sin(_s * 0.21), _n.lane.plan.level(38.0, 0.0) + 2.2 + 0.5 * sin(_s * 0.6), 0.5 + 0.8 * sin(_s * 0.43))
@@ -86,7 +90,7 @@ func _physics_process(_dt: float) -> void:
 	w.eye.pitch = lerpf(w.eye.pitch, atan2(d.y, Vector2(d.x, d.z).length()), 0.08)
 	w.screen.move = Vector2(0, 0.45) if t < 1.2 and here.x < 30.0 else Vector2.ZERO
 	_wait -= _dt
-	if t > 2.15 and t < 2.9 and _wait <= 0.0 and g.loading == "":
+	if (t > 2.15 and t < 2.9 or _both and t > 0.45 and t < 1.15) and _wait <= 0.0 and g.loading == "":
 		_wait = maxf(float(g.numbers().every), 0.05)
 		_n._pull()
 
