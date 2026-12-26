@@ -37,6 +37,7 @@ var wet := KvWet.new()
 var fog := KvFog.new()
 var flood := KvFlood.new()
 var shore := KvShoreLook.new()            ## the sea round the island (O-3)
+var ashore := KvCoverThings.new()         ## boats, nets, carts to hide behind (O-4)
 var stopped := KvStopped.new()           ## who was outside when time stopped (K-34)
 var solid: KvSkins                       ## what the walls are made of, for bullets that go through (D-1840)
 var deeds := KvDeeds.new()
@@ -137,7 +138,7 @@ func _notification(what: int) -> void:
 		_wait_for_me(true)
 	if what != NOTIFICATION_PREDELETE:
 		return
-	for n: Variant in [lane, far, rain, wet, fog, flood, shore, storm, stopped, cover, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, trunks, tosses, guns, _thunder, _wind]:
+	for n: Variant in [lane, far, rain, wet, fog, flood, shore, ashore, storm, stopped, cover, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, trunks, tosses, guns, _thunder, _wind]:
 		if is_instance_valid(n) and n.get_parent() == null:
 			_let_go(n)
 
@@ -648,6 +649,8 @@ func _world() -> void:
 	wet.setup(lane.plan, rain.lamps)
 	shore.setup(lane, far)
 	add_child(shore)
+	ashore.setup(lane.quarter)
+	add_child(ashore)
 	wet.film = 0.85
 	wet.running = 0.7
 	wet.filled = 0.45
@@ -665,6 +668,7 @@ func _world() -> void:
 	cover.setup(lane, storm)
 	add_child(cover)
 	cover.rain(0.75)
+	ashore.rain(0.75)
 	guns.cover = cover
 	guns.lamps = lane.lights                 # a bullet puts them out (K-36)
 	lane.lights.decides = link == null       # in a shared night the server says which
@@ -2666,6 +2670,7 @@ func _process(dt: float) -> void:
 		_wet = move_toward(_wet, sound.rain, dt * 0.2)
 		lane.dress.rain(0.75 * _wet)
 		cover.rain(0.75 * _wet)
+		ashore.rain(0.75 * _wet)
 	var w := {"rain": falls, "wind": air.wind, "wind_dir": 75.0, "fog": sees, "quiet_minute": still(), "snow": clampf(_now[0] * 6.0 + snow, 0.0, 1.0) if frost else 0.0,
 		"lit": 0.8 * smoothstep(60.0, 28.0, _now[3]) * (0.25 if mind.dark else 1.0) if KvNightKind.has(rules.level, "fog") else 0.4 * smoothstep(50.0, 25.0, sees) + 0.55 * snow if frost else 0.0}
 	_rimes(frost)
@@ -2676,6 +2681,7 @@ func _process(dt: float) -> void:
 	flood.weather({"wind": _now[1], "flood": _now[5]})
 	shore.weather(_now[1])
 	shore.hear(walker.eye.global_position)
+	ashore.look_from(walker.eye.global_position)
 	if rock and rock.since() >= 0.0:             # the sea runs out, and comes back in one wave
 		flood.stand_at(KvRockPlan.sea(rock.since(), KvNightKind.sky(level, "storm", SKY)[5]))
 		_sea_takes(dt)

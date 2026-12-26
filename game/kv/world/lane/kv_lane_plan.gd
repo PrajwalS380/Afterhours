@@ -108,6 +108,7 @@ static func make(quarter_ := false, last_ := "boat", ship_ := "lies") -> KvLaneP
 	if quarter_:
 		KvQuarterPlan.add(p)
 	KvShorePlan.add(p)
+	KvCoverPlan.add(p)
 	return p
 
 

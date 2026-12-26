@@ -23,7 +23,8 @@ func test_no_walls_at_the_edge() -> void:
 
 func test_every_way_out_ends_in_the_sea() -> void:
 	for quarter: bool in [false, true]:
-		var p := _plan(quarter)
+		var p := KvLanePlan.make(quarter, "boat", "none")
+		p.blocks = p.blocks.filter(func(b: KvLanePlan.Block) -> bool: return b.group != "cover")      # the ground: one walks round a boat that stands on it
 		var land := KvShorePlan.land(p)
 		var lines := [[Vector2(125, 0), Vector2(1, 0)], [Vector2(125, -14), Vector2(0, -1)]]
 		if quarter:

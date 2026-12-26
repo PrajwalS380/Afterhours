@@ -6,7 +6,7 @@ extends Node
 const AT := [["lane_west", Vector3(2, 1.6, 0), Vector3(-40, 1, 2)], ["lane_east", Vector3(108, 1.6, 0), Vector3(140, 2, 0)], ["port_east", Vector3(98, 1.6, 120), Vector3(130, 3, 120)], ["port_south", Vector3(20, 1.6, 215), Vector3(20, 3, 260)],
 	["quay", Vector3(-8, 1.6, 120), Vector3(-60, 1, 140)], ["roof_east", Vector3(90, 14, 156), Vector3(160, 6, 170)], ["air_se", Vector3(-90, 95, -70), Vector3(60, 0, 110)], ["air_nw", Vector3(190, 95, 290), Vector3(40, 0, 90)],
 	["steps_east", Vector3(107.8, 6.8, 118), Vector3(119, 1.5, 126), true], ["steps_low", Vector3(116, 3.6, 150), Vector3(117.5, 2.0, 160), true], ["wading", Vector3(127, 1.75, 150), Vector3(108, 4.0, 142), true],
-	["tram_end", Vector3(125, 11.0, 14), Vector3(134, 8.5, 40), true], ["shed", Vector3(128, 10.6, -41), Vector3(141, 9.5, -34), true], ["terrace", Vector3(112, 7.0, 46), Vector3(150, 7.0, 30), true], ["north", Vector3(110, 9.5, -40), Vector3(60, 1.5, -58), true], ["stairs", Vector3(-26, 2.6, 76), Vector3(-18, 1.6, 84), true]]
+	["tram_end", Vector3(125, 11.0, 14), Vector3(134, 8.5, 40), true], ["shed", Vector3(128, 10.6, -41), Vector3(141, 9.5, -34), true], ["terrace", Vector3(112, 7.0, 46), Vector3(150, 7.0, 30), true], ["north", Vector3(110, 9.5, -40), Vector3(60, 1.5, -58), true], ["lit_cart", Vector3(55.5, 1.5, 152.6), Vector3(51.5, 0.6, 150.4)], ["lit_nets", Vector3(-8.6, 1.5, 44.4), Vector3(-12.2, 0.9, 48.4)], ["lit_boat", Vector3(-8.0, 1.6, 211.6), Vector3(-12.2, 0.7, 216.0)], ["lit_trough", Vector3(49.6, 1.5, 190.4), Vector3(46.4, 0.4, 187.3)], ["lit_crates", Vector3(12.9, 1.5, 138.6), Vector3(17.0, 0.6, 135.4)], ["cover_quay", Vector3(-8, 1.6, 44), Vector3(-11, 0.6, 60)], ["cover_shore", Vector3(110, 1.6, 100), Vector3(106.5, 0.6, 118)], ["cover_north", Vector3(60, 9.6, -40), Vector3(74, 7.0, -36), true], ["stairs", Vector3(-26, 2.6, 76), Vector3(-18, 1.6, 84), true]]
 
 
 func _ready() -> void:
@@ -43,7 +43,8 @@ func _ready() -> void:
 			n.walker.body.global_position.y -= 30.0
 		elif p.y < 60.0:
 			p.y += g
-			n.walker.place(Vector3(p.x, g + 0.05, p.z), 0.0)
+			var behind: Vector3 = p - ((s[2] - p) * Vector3(1, 0, 1)).normalized() * 3.5
+			n.walker.place(Vector3(behind.x, g + 0.3, behind.z), 0.0)
 		c.make_current()
 		for i in 40:
 			c.look_at_from_position(p, s[2] + Vector3(0, g, 0))

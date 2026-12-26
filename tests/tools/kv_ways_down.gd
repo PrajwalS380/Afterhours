@@ -29,10 +29,10 @@ func _ready() -> void:
 	var b := w.body
 	b.set_physics_process(false)
 	var ways := KvWays.of(lane.plan)
-	var lo := Vector2(-18, -22)
-	var hi := Vector2(122, 22)
+	var lo := Vector2(-18, -58)
+	var hi := Vector2(155, 58)
 	if lane.quarter:
-		hi = Vector2(KvQuarterPlan.data().far[0], KvQuarterPlan.data().far[1])
+		hi = Vector2(155, 236)
 	var at := {}                                          # cell → height of the uppermost thing one can stand on
 	for x in range(int(lo.x), int(hi.x)):
 		for z in range(int(lo.y), int(hi.y)):
@@ -95,6 +95,10 @@ func _ready() -> void:
 		print("  STUCK %-34s %4d m2, up to %.1f m, e.g. %s" % [id, bad[id][0], bad[id][1], bad[id][2]])
 	# where one lands: can one walk on from there to the lane?
 	var walk := _walk(b, Vector3(20.5, lane.plan.level(20.5, 0.0) + 0.05, 0.0), lo, hi)
+	var reach := AABB(Vector3(20, 3, 0), Vector3.ZERO)
+	for q: Vector3i in walk:
+		reach = reach.expand(Vector3(q.x * 0.5, q.y * 1.4, q.z * 0.5))
+	print("WALK from the lane: %d spots, %s" % [walk.size(), reach])
 	var pits := {}
 	var lands := 0
 	for c: Vector2i in at:
@@ -115,9 +119,13 @@ func _ready() -> void:
 					out = out or walk.has(_key(to + Vector3(dx, 0, dz) * 0.5))
 			if not out:
 				var id := Vector2i(roundi(to.x / 4.0) * 4, roundi(to.z / 4.0) * 4)
-				pits[id] = pits.get(id, 0) + 1
-				if pits[id] == 1:
+				if pits.has(id):
+					pits[id] += 1
+				else:
 					var r_ := _walk(b, to, lo, hi)
+					if r_.size() > walk.size() / 2:                 # only the heights were rounded differently
+						continue
+					pits[id] = 1
 					var a_ := AABB(to, Vector3.ZERO)
 					for q: Vector3i in r_:
 						a_ = a_.expand(Vector3(q.x * 0.5, q.y * 1.4, q.z * 0.5))
@@ -127,7 +135,7 @@ func _ready() -> void:
 	var far := {}
 	var open := 0
 	for c: Vector2i in at:
-		if at[c] > street.call(c) + 0.9 or at[c] < 0.3 and lane.quarter and c.x < -17:
+		if at[c] > street.call(c) + 0.9 or at[c] < 1.3:                      # houses, and the sea
 			continue
 		open += 1
 		var near := 99.0
@@ -169,7 +177,7 @@ func _walk(b: PlayerBody, from: Vector3, lo: Vector2, hi: Vector2) -> Dictionary
 			q.y = (h.position as Vector3).y + 0.04
 			for y: int in [roundi(q.y / 1.4)]:
 				var k := _key(q)
-				if not seen.has(k) and b._capsule_fits(q, 1.2):
+				if not seen.has(k) and b._capsule_fits(q + Vector3(0, 0.3, 0), 1.0):              # on steps the next one is that much higher
 					seen[k] = true
 					line.append(q)
 	return seen

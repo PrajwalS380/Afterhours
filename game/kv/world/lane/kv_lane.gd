@@ -161,7 +161,7 @@ func _made(list: Array) -> Array:
 	var out := []
 	var gap := KvTramLine.opening()
 	for b: KvLanePlan.Block in list:
-		if b.name == "hand cart" or b.name in KvRoofs.STANDS_IN or b.name in KvCourt.STANDS_IN:
+		if b.name == "hand cart" or b.name in KvRoofs.STANDS_IN or b.name in KvCourt.STANDS_IN or KvCoverThings.covers(b):
 			continue
 		if b.name == "tram street end":
 			out.append(_cut(b, -INF, gap.x))
