@@ -472,7 +472,7 @@ deck.moor()                                        # back at the quay
 - The ship never moves, sea, quay and city do: nobody's feet slip. Nothing on the deck is solid, it is a stage, not a level.
 - **Light:** traced once by our own small program (`tools/kv/baked/bake.sh armoury 300`, needs gcc, 1.5 to 4 minutes) and stored per corner. **After any change to a shape bake again:** `test_kv_room_places` says so.
 - **In the repo, all of it: 296 KB** (light 176 KB). No picture is new, all surfaces are the houses' own.
-- **Cost, worst picture:** hall on Middle 81 draws, 294,000 triangles; on Low 48 draws, 173,000. Deck with 12 people: Middle 130 draws, 319,000; Low 108 draws, 217,000 in the picture from above.
+- **Cost, worst picture:** hall on Middle 81 draws, 294,000 triangles; on Low 48 draws, 173,000. Deck with 12 people: Middle 130 draws, 319,000; Low 130 draws, 259,000.
 - The plate's clank and the horn have no clean tone (12.5 and 7.8 dB, allowed 16). **The big ship's horn (K-39) had one, 56 dB: it now has this new one too.** Nobody has listened to them.
 
 **Asks for the Lead (K-50):**
