@@ -16,6 +16,7 @@ var asks := false                        ## the list of friends instead of the s
 var _says := ""
 var _good := true
 var _says_s := 0.0
+var deck: KvDeckWait                     ## where the room waits, while there is one
 var _sure := false                       ## one more touch: leave
 
 
@@ -33,6 +34,9 @@ static func of(face: KvHomeFace) -> KvRoomPage:
 func gone() -> void:
 	r.said.disconnect(say)
 	r.starts.disconnect(_goes)
+	if is_instance_valid(deck):
+		deck.goes = true
+	deck = null
 
 
 func say(words: String, good: bool) -> void:
@@ -44,6 +48,11 @@ func say(words: String, good: bool) -> void:
 func step(dt: float) -> void:
 	_says_s = maxf(_says_s - dt, 0.0)
 	r.poll(dt)
+	if r.inside() and deck == null and KvDeckWait.wanted:
+		deck = KvDeckWait.of(f.home, r)
+	elif not r.inside() and is_instance_valid(deck):
+		deck.goes = true
+		deck = null
 
 
 static func mode_word(m: String) -> String:
@@ -171,7 +180,8 @@ func _goes(m: Dictionary) -> void:
 
 func draw(a: float) -> void:
 	var h := f.size.y
-	f._fade(Rect2(0, 0, f.size.x, h), Color(0.015, 0.018, 0.026, 0.55 * a), Color(0.015, 0.018, 0.026, 0.55 * a), Color(0.010, 0.012, 0.018, 0.80 * a), Color(0.010, 0.012, 0.018, 0.80 * a))
+	var dark := 1.0 - 0.75 * (deck.shine if is_instance_valid(deck) else 0.0)      # the deck is dark enough by itself
+	f._fade(Rect2(0, 0, f.size.x, h), Color(0.015, 0.018, 0.026, 0.55 * a * dark), Color(0.015, 0.018, 0.026, 0.55 * a * dark), Color(0.010, 0.012, 0.018, 0.80 * a * dark), Color(0.010, 0.012, 0.018, 0.80 * a * dark))
 	f._back(a)
 	f._say(Vector2(f._l + h * 0.115, h * 0.122), KvHomeFace.tr_s("Room"), 0.088, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.40, f._wide)
 	if r.inside():
