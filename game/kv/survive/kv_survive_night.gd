@@ -599,7 +599,9 @@ func _shot_seen(id: String, x: Dictionary) -> void:
 		var h: Array = x.hits[i]
 		var hit := {"at": h[0], "normal": h[1], "wall": h[2], "who": "", "far": from.distance_to(h[0])}
 		if i == 0:
-			guns.fire(str(x.kind), from, x.way, hit, walker.eye.global_position, o.look.living())
+			guns.fire(str(x.kind), from, x.way, hit, walker.eye.global_position, o.look.living(), id, 0.0, _mouth_of.bind(g) if g else Callable())
+			if g:
+				_after_shot(id, g)
 		else:
 			guns.pellet(hit)
 
@@ -682,6 +684,7 @@ func _world() -> void:
 	var kept := ConfigFile.new()
 	walker.eye.first_person = kept.load(SAVE) == OK and bool(kept.get_value("eye", "own", false))
 	walker.view_chosen.connect(_keep_view)
+	walker.body.came_down.connect(_came_down)
 	KvWorn.prepare(walker.look)               # you have nothing
 	walker.air = air
 	walker.needs.coat = KvClothes.KEEPS[""]
@@ -1438,8 +1441,44 @@ func _take_in_hand(who: String, kind: String, rounds: int, spare: int, x := 0) -
 	if KvGuns.is_gun(kind):
 		f.gun = KvGun.of(kind, f.look, rounds, spare, x)
 		f.gun.shot.connect(_shoot.bind(who))
-		f.gun.clicked.connect(func() -> void: guns.click(where(who) + Vector3.UP * 1.3))
-		f.gun.did.connect(func(what: String) -> void: guns.hand_sound(what, where(who) + Vector3.UP * 1.2))
+		f.gun.clicked.connect(func() -> void: guns.click(where(who) + Vector3.UP * 1.3, who == "me"))
+		f.gun.did.connect(_gun_did.bind(who, f.gun))
+
+
+## What the hands do with it: one hears it, and where a gun keeps its empty cases they fall out now.
+func _gun_did(what: String, who: String, g: KvGun) -> void:
+	guns.shots.hands(g.kind, what, where(who) + Vector3.UP * 1.2, who == "me")
+	if what != "open" or g.throws_out():
+		return
+	var n := 1 if g.loading == "" else g.holds() - g.rounds if g.kind in ["revolver", "shotgun"] else 0
+	var out := g.lets_out()
+	if out.is_empty():
+		return
+	for i in n:
+		var down: bool = g.loading != ""
+		guns.shots.case(g.kind, out[0] + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.012, Vector3.DOWN if down else out[1], out[2], _speed_of(who))
+
+
+## [where the barrel ends now, where it points], [] when it can't be seen.
+func _mouth_of(g: KvGun) -> Array:
+	if not is_instance_valid(g.look) or g.look.held == null or g.look.held_kind != g.kind or not g.look.visible or (walker.look == g.look and glass and glass.takes()):
+		return []
+	return [g.muzzle(), g.look.held.global_basis.y.normalized()]
+
+
+func _speed_of(who: String) -> Vector3:
+	var b: PlayerBody = walker.body if who == "me" else others[who].body if others.has(who) else null
+	return b.velocity if b else Vector3.ZERO
+
+
+## A shot that is out: its case flies, the barrel gets hot.
+func _after_shot(who: String, g: KvGun) -> void:
+	var f := fists_of(who)
+	if g.throws_out():
+		var out := g.lets_out()
+		if not out.is_empty():
+			guns.shots.case(g.kind, out[0], out[1], out[2], _speed_of(who))
+	guns.shots.heat(who, 0.10 + 0.09 * float(g.numbers().loud) if g.goes_on() else 0.26 * float(g.numbers().loud), func() -> Vector3: return g.muzzle() if is_instance_valid(f) and f.gun == g and is_instance_valid(g.look) else Vector3.INF)
 
 
 func let_fall(who: String) -> void:
@@ -1571,7 +1610,8 @@ func _shoot(who: String) -> void:
 		var way_ := g.throws()
 		var luck := _dice.randf_range(-1.0, 1.0) * (0.35 if g.goes_on() else 1.0)
 		_rise += Vector2(deg_to_rad(float(k.aside)) * (luck - way_.x), up * way_.y)
-		KvPrefs.buzz("buzz_fire", 55, 1.0)
+		walker.eye.knock(Vector2(randf_range(-0.6, 0.6), -1.0), clampf(float(k.kick) * 0.09, 0.05, 0.42))
+		KvPrefs.buzz("buzz_fire", int(clampf(22.0 + 14.0 * float(k.kick), 24.0, 95.0)), clampf(0.45 + 0.14 * float(k.kick), 0.5, 1.0))
 	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
 		var o: KvSurvivor = others[who]
 		way = KvGuns.scatter((o.points_at - from).normalized(), g.spread(o.body.horizontal_speed(), o.look.cold, o.body.stance, KvWire.doing(o.body) == KvWire.Doing.AIR), _dice)
@@ -1589,7 +1629,8 @@ func _shoot(who: String) -> void:
 	var mouth := g.muzzle()
 	if who == "me" and glass and glass.takes():        # it lights the picture from below, and doesn't cover it
 		mouth = from + way * 1.1 - Vector3.UP * 0.17
-	guns.fire(g.kind, mouth if mouth.is_finite() else from + way * 0.55, way, hit, walker.eye.global_position if who != "me" else Vector3.INF, _look_of(who).living())
+	guns.fire(g.kind, mouth if mouth.is_finite() else from + way * 0.55, way, hit, walker.eye.global_position if who != "me" else Vector3.INF, _look_of(who).living(), who, g.ads if who == "me" and walker.eye.first_person else 0.0, _mouth_of.bind(g))
+	_after_shot(who, g)
 	if link:
 		link.fire(hit.at)                      # who is hit is said by the server
 	var on := {}                             ## whom it hit: [hurt, way, the best of the hits]
@@ -1940,6 +1981,19 @@ func _all_fall() -> void:
 	if walker.is_inside_tree() and walker.can_process():
 		_shake(1.0, walker.body.global_position)
 		feel.hit(Vector2(-1, 0))
+
+
+## You leapt from a roof. High ones hurt, and you need a moment on your knees. In a shared night the server hurts, not the phone.
+func _came_down(deep: float) -> void:
+	var hurt := KvWays.hurts(deep)
+	feel.sound("thud", clampf(deep * 1.5 - 12.0, -10.0, 3.0))
+	if hurt <= 0.0:
+		return
+	walker.stumble(clampf(deep * 0.07, 0.3, 0.9))
+	Haptics.buzz(60, 0.8)
+	feel.hit(Vector2(0, 0.6))
+	if link == null:
+		rules.hurt("me", hurt, "", "wreck")
 
 
 ## Beside the rock and the quay there's only the sea now, and it takes whoever falls in.

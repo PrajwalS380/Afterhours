@@ -9,6 +9,8 @@ extends RefCounted
 const WIDE := 2.5                        ## m, the widest gap (chapter 47: 1.6 at most on the first roofs)
 const UP := 1.2
 const FALL := 3.0
+const DEEP := 16.0                       ## m: with the jump button one leaps down from any roof (the owner, 26 December)
+const SAFE := 3.6                        ## m: from higher it hurts
 const EDGE := 0.45                       ## m, a deeper step than this is an edge
 const KEEP := 1.0                        ## m, walking stops at an edge deeper than this
 const CLIMB := {"ladder": 1.1, "pipe": 0.75, "pins": 0.85, "edge": 0.75}       ## m/s
@@ -27,6 +29,7 @@ var ladders: Array = []                  ## [bottom, top (where feet stand), out
 var moving: Array = []                   ## those of `ladders` that go with something
 var shore: Array = []                    ## the dry island (KvShorePlan.land): further out the swell carries one back
 var ebb := false                         ## the sea has run out (level 6)
+const SHUT := [Rect2(-6.0, -24.0, 6.0, 40.0)]      ## x, z: beside the first lane's end, nobody would come out of there again
 var windows: Array = []                  ## [inside, over the sill, outside]
 
 
@@ -79,7 +82,8 @@ func find(b: PlayerBody, way: Vector3) -> Dictionary:
 			var r := _timed("down", [feet, top - l[2] * 0.2 + Vector3(0, 0.05, 0), top + l[2] * (b.radius() + 0.12) + Vector3(0, 0.05, 0), hang], 1.3, top)
 			r.ladder = l
 			return r
-	return leap(b, way)
+	var r := leap(b, way)
+	return r if not r.is_empty() else down(b, way)
 
 
 func _timed(what: String, points: Array, speed: float, at: Vector3) -> Dictionary:
@@ -122,6 +126,71 @@ func leap(b: PlayerBody, way: Vector3) -> Dictionary:
 	if b.pace and b.is_sprinting and b.horizontal_speed() > FAST and b.pace.breath > LEAP_BREATH:
 		return _reach_for(b, space, way, edge, last)
 	return {}
+
+
+## What a fall of so many metres costs. From the highest roof of the port 65 of 100: nobody healthy dies of a leap.
+static func hurts(deep: float) -> float:
+	return 0.0 if deep <= SAFE else minf(6.0 + (deep - SAFE) * 6.5, 80.0)
+
+
+## Down from an edge, however deep: out over it, past the wall, and onto the ground. A low wall at the edge is stepped over.
+func down(b: PlayerBody, way: Vector3) -> Dictionary:
+	var space := b.get_world_3d().direct_space_state
+	var feet := b.global_position
+	var edge := -1.0
+	var top := feet.y                          # the highest thing on the way out: a parapet or a rail
+	for i in range(1, 17):
+		var p := feet + way * 0.1 * i
+		var h := b._ray(space, Vector3(p.x, feet.y + 1.5, p.z), Vector3(0, -1.5 - KEEP, 0))
+		if h.is_empty():
+			edge = 0.1 * i
+			break
+		if h.position.y > feet.y + 1.15:
+			return {}
+		top = maxf(top, h.position.y)
+	if edge < 0.0:
+		return {}
+	for far: float in [0.55, 0.8, 1.1, 1.5, 2.0]:
+		var out: float = edge + far
+		var over := feet + way * out
+		var h := b._ray(space, Vector3(over.x, feet.y + 1.0, over.z), Vector3(0, -1.0 - DEEP, 0))
+		if h.is_empty() or (h.normal as Vector3).y < 0.7 or h.position.y > feet.y - EDGE:
+			continue
+		if SHUT.any(func(r: Rect2) -> bool: return r.has_point(Vector2(over.x, over.z))):
+			continue
+		var to := Vector3(over.x, h.position.y + 0.03, over.z)
+		var r := _fall(b, space, feet, to, way * out, top - feet.y)
+		if not r.is_empty():
+			r.at = feet + way * minf(edge, 1.0) + Vector3(0, 1.0, 0)
+			return r
+	return {}
+
+
+## First over the edge, then straight down along the wall.
+func _fall(b: PlayerBody, space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, flat: Vector3, wall: float) -> Dictionary:
+	var rise := 0.24 + wall * 0.75
+	var t1 := sqrt(2.0 * rise / G)
+	var t := t1 + sqrt(2.0 * (rise + from.y - to.y) / G)
+	var clear := minf(t1 * 2.0, t)             # by then the feet are back at the height of the roof, and past its edge
+	var path := PackedVector3Array([from, from])
+	var times := PackedFloat32Array([0.0, 0.14])
+	var n := maxi(int(t / 0.08), 10)
+	var was := from
+	for i in range(1, n + 1):
+		var s := t * i / n
+		var p := from + flat * minf(s / clear, 1.0) + Vector3(0, G * t1 * s - 0.5 * G * s * s, 0)
+		if i == n:
+			p = to
+		if s > clear * 0.55 and not b._capsule_fits(p if i < n else to, LOW):
+			return {}
+		if not b._ray(space, was + Vector3(0, 1.05, 0), p - was).is_empty():
+			return {}
+		was = p
+		path.append(p)
+		times.append(0.14 + s)
+	path.append(to)
+	times.append(times[-1] + 0.14 + 0.05 * clampf(from.y - to.y - 2.0, 0.0, 9.0))      # the knees take it, the hands the rest
+	return {"what": "drop", "path": path, "times": times, "exit": Vector3.ZERO, "ladder": [], "at": to}
 
 
 ## Too wide for the feet, but the hands get the other edge. {} = not even they.
