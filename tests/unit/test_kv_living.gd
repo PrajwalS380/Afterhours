@@ -211,6 +211,8 @@ func test_time_stands() -> void:
 
 
 func test_one_near_look() -> void:
+	var was: int = Graphics.tier
+	Graphics.tier = Graphics.Tier.MEDIUM                                      # whatever an earlier test left
 	for tier: int in [Graphics.Tier.LOW, Graphics.Tier.MEDIUM]:
 		assert_eq(KvLiving.look_for("near", false, tier), "near", "nobody said whose it is")
 	var a := _worn("cloudburst")
@@ -237,5 +239,6 @@ func test_one_near_look() -> void:
 		a.living._process(0.01)
 	assert_eq(a.living.level, "near")
 	KvGunLook.mine(null)
+	Graphics.tier = was
 	a.queue_free()
 	b.free()
