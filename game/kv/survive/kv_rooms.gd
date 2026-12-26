@@ -9,6 +9,8 @@ const STEP := 0.25                       ## m
 const FROM := Vector2(-1.0, -13.0)
 const SIZE := Vector2i(424, 124)
 
+const BESIDE := 0.12                     ## m, half a cell: along a wall is fine
+
 static var _grid: AStarGrid2D
 
 
@@ -72,7 +74,7 @@ static func way(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var i := 0
 	while i < raw.size() - 1:
 		var j := mini(i + 24, raw.size() - 1)
-		while j > i + 1 and not straight(raw[i], raw[j]):
+		while j > i + 1 and not straight(raw[i], raw[j], BESIDE):
 			j -= 1
 		out.append(raw[j])
 		i = j
@@ -81,10 +83,13 @@ static func way(from: Vector2, to: Vector2) -> PackedVector2Array:
 	return out
 
 
-## Can one walk straight from one place to the other?
-static func straight(a: Vector2, b: Vector2) -> bool:
+## Can one walk straight from one place to the other? `wide`: m that must be free on both sides too, or a corner is cut and
+## somebody walks into the side of a stair.
+static func straight(a: Vector2, b: Vector2, wide := 0.0) -> bool:
 	var n := ceili(a.distance_to(b) / (STEP * 0.5))
+	var side := (b - a).normalized().orthogonal() * wide
 	for i in range(n + 1):
-		if not open(a.lerp(b, float(i) / maxi(n, 1))):
+		var p := a.lerp(b, float(i) / maxi(n, 1))
+		if not open(p) or wide > 0.0 and i > 0 and i < n and not (open(p + side) and open(p - side)):
 			return false
 	return true
