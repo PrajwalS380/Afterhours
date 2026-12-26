@@ -5,13 +5,12 @@ extends VehicleLook
 ##   • a windscreen in a tube frame with a wiper; a canvas hood stretched over four hoops, closed at the back
 ##     with a small rear window, open at the sides, with stitched seams and a two-tone band;
 ##   • a floor tub with rubber matting, lower side panels with a rubbing strip, grab rails at the doorways;
-##   • the driver's seat up front and a handlebar with grips, levers, a meter and a mirror;
+##   • the driver's seat up front, facing the cockpit (AutoDash, D-3001);
 ##   • a three-seat passenger bench (cushion, backrest), the rear body over the engine with louvres, a spare wheel
 ##     on the back, tail lamps, a rear plate, an exhaust;
 ##   • a front wheel on a single-sided fork with its mudguard (it steers), two rear wheels in their fenders;
-##   • (D-1298) a visor over the headlamp and a fictional badge, mirrors both sides, side curtains rolled up under the
-##     hood's edge and strapped, a dash shelf with key and switches, a fare meter on its stalk with a flag, the
-##     pull-start lever by the driver's seat, a grab rail behind the driver, mud flaps with reflectors;
+##   • (D-1298) a visor over the headlamp and a fictional badge, side curtains rolled up under the
+##     hood's edge and strapped, the pull-start lever by the driver's seat, a grab rail behind the driver, mud flaps with reflectors;
 ##   • (D-1353) the face wraps back along both sides to the driver's doorway as cheek panels, trimmed at the edge;
 ##     split-rim wheels with a rolled flange, rim bolts, a domed hub cap, a moulded tyre ring and a valve;
 ##   • (D-1354) the spare wheel gets tread blocks, a rim flange, nuts, a wing nut and its bracket.
@@ -25,6 +24,9 @@ const STEEL := Color(0.3, 0.31, 0.33)
 
 var paint: Color
 var _amber_mat: StandardMaterial3D
+var _dials: MeshInstance3D
+var _cabin_light: OmniLight3D
+var _km := 0.0
 
 
 static func V(f: float, y: float, s := 0.0) -> Vector3:
@@ -40,7 +42,7 @@ func _build() -> void:
 	_amber_mat.emission_energy_multiplier = 0.05
 	var with_fine := Greybox.use_realism() or OS.get_name() != "Android"
 	var k := PartKit.new(with_fine)
-	k.custom_mats = {"head": _head_mat, "tail": _tail_mat, "amber": _amber_mat}
+	k.custom_mats = {"head": _head_mat, "tail": _tail_mat, "amber": _amber_mat, "screen": AutoDash.screen_material()}
 	var key := "auto:%s:%s:body" % [data.id, paint.to_html()]
 	if not PartKit.cached(key):
 		_face(k)
@@ -49,6 +51,7 @@ func _build() -> void:
 		_inside(k)
 		_rear(k)
 		_details(k)
+		AutoDash.build(k)
 	k.commit(self, "Body", 140.0, key)
 	_wheels_auto(with_fine)
 	if Greybox.use_realism():
@@ -62,7 +65,32 @@ func _build() -> void:
 		b.rotation.x = deg_to_rad(-6.0)
 		add_child(b)
 		_beams.append(b)
+		_cabin_light = OmniLight3D.new()
+		_cabin_light.light_color = Color(1.0, 0.82, 0.6)
+		_cabin_light.omni_range = 1.5
+		_cabin_light.light_energy = 0.32
+		_cabin_light.shadow_enabled = false
+		_cabin_light.distance_fade_enabled = true
+		_cabin_light.distance_fade_begin = AutoDash.NEAR_M
+		_cabin_light.position = V(0.82, 1.5, 0.12)
+		_cabin_light.visible = false
+		add_child(_cabin_light)
+	_dials = AutoDash.instruments()
+	add_child(_dials)
 	set_engine(false)
+
+
+## The dials follow the speed; the small roof lamp is on only while a person drives, never in passing traffic.
+func animate(v: Vehicle, delta: float) -> void:
+	super.animate(v, delta)
+	_km += absf(v.speed) * delta * 0.001
+	_dials.set_instance_shader_parameter("kmh", absf(v.speed) * 3.6)
+	_dials.set_instance_shader_parameter("lit", 1.0 if _engine_on else 0.0)
+	_dials.set_instance_shader_parameter("turn", signf(v.steer) if absf(v.steer) > 0.2 else 0.0)
+	_dials.set_instance_shader_parameter("odo", AutoDash.ODO_KM + _km)
+	_dials.set_instance_shader_parameter("hurt", 1.0 if v.health < data.health * 0.34 else 0.0)
+	if _cabin_light:
+		_cabin_light.visible = _engine_on and not v.ambient
 
 
 ## The front panel: rows up its height, each an arc in plan that bulges forward; narrow at the foot, wide at the top.
@@ -142,14 +170,13 @@ func _face(k: PartKit) -> void:
 		k.box("polymer", BLACK, V(1.336, 0.45, -0.09 + i * 0.026), Vector3(0.014, 0.04, 0.003))
 	k.fine = false
 	k.blob("rubber", BLACK, V(1.28, 0.3), Vector3(0.24, 0.03, 0.04), Basis(), 0.35)
-	# windscreen in its tube frame, and a wiper
+	# windscreen in its tube frame (its wiper: AutoDash)
 	var g0 := 1.05
 	var g1 := 1.58
 	var pts := PackedVector3Array([V(1.17, g0, -0.52), V(1.0, g1, -0.5), V(1.0, g1, 0.5), V(1.17, g0, 0.52)])
-	k.fan("glass", Color(0.1, 0.13, 0.15, 0.35), pts, V(0.5, 1.3))
+	k.fan("screen", Color.WHITE, pts, V(0.5, 1.3))
 	pts.append(pts[0])
 	k.tube("metal_dark", BLACK, pts, 0.012, 8, false)
-	k.tube("metal_dark", BLACK, PackedVector3Array([V(1.13, 1.1, 0.25), V(1.06, 1.42, 0.0)]), 0.005, 6)
 
 
 ## The floor tub, lower side panels, sills and grab rails.
@@ -250,23 +277,10 @@ func seating(seat: int, _v: Vehicle) -> Dictionary:
 	return out
 
 
-## Driver's seat, handlebar, meter, mirror; the passenger bench.
+## The driver's seat and the passenger bench. Everything in front of the driver is AutoDash (D-3001).
 func _inside(k: PartKit) -> void:
 	k.blob("leather", SEAT_COL, V(0.55, 0.62), Vector3(0.2, 0.05, 0.16), Basis(), 0.35)
 	k.blob("leather", SEAT_COL, V(0.38, 0.8), Vector3(0.18, 0.12, 0.04), Basis(Vector3.RIGHT, -0.2), 0.35)
-	k.cyl("metal_dark", STEEL, V(0.55, 0.47), V(0.55, 0.58), 0.03, -1.0, 8)
-	# handlebar on its column
-	var col_top := V(1.02, 1.0)
-	k.cyl("metal_dark", BLACK, V(1.16, 0.45), col_top, 0.022, -1.0, 10)
-	k.tube("metal_bright", CHROME, PackedVector3Array([V(0.95, 1.02, -0.36), V(1.0, 1.03, -0.15), col_top + Vector3(0, 0.03, 0),
-		V(1.0, 1.03, 0.15), V(0.95, 1.02, 0.36)]), 0.011, 8)
-	for s: float in [-1.0, 1.0]:
-		k.cyl("rubber", BLACK, V(0.95, 1.02, s * 0.3), V(0.93, 1.02, s * 0.42), 0.017, -1.0, 10)
-		k.tube("metal", Color(0.5, 0.5, 0.52), PackedVector3Array([V(0.97, 1.03, s * 0.24), V(0.88, 1.0, s * 0.33)]), 0.006, 6)
-	k.blob("polymer", BLACK, col_top + Vector3(0, 0.07, 0.02), Vector3(0.1, 0.05, 0.04), Basis(Vector3.RIGHT, -0.4), 0.3)
-	k.blob("plastic_gloss", Color(0.5, 0.6, 0.65), col_top + Vector3(0, 0.08, 0.06), Vector3(0.07, 0.035, 0.004), Basis(Vector3.RIGHT, -0.4), 0.3)
-	k.tube("metal_dark", BLACK, PackedVector3Array([V(1.05, 1.1, 0.55), V(1.08, 1.22, 0.68)]), 0.008, 6)        # mirror arm
-	k.blob("polymer", BLACK, V(1.08, 1.27, 0.71), Vector3(0.06, 0.04, 0.02), Basis(), 0.5)
 	# passenger bench: cushion, backrest
 	k.blob("leather", SEAT_COL, V(-0.55, 0.62), Vector3(0.58, 0.07, 0.22), Basis(), 0.25)
 	k.blob("leather", SEAT_COL, V(-0.86, 0.95), Vector3(0.58, 0.26, 0.06), Basis(Vector3.RIGHT, 0.15), 0.25)
@@ -327,11 +341,6 @@ func _details(k: PartKit) -> void:
 	# a fictional badge on the face, above the lamp
 	for s: float in [-1.0, 1.0]:                     # a chevron, its arms meeting at the bottom
 		k.box("chrome", CHROME, V(1.19, 0.99, s * 0.03), Vector3(0.07, 0.014, 0.006), Basis(Vector3.RIGHT, -0.55) * Basis(Vector3.BACK, s * 0.5))
-	# mirrors both sides, with glass facing the driver
-	k.tube("metal_dark", BLACK, PackedVector3Array([V(1.05, 1.1, -0.55), V(1.08, 1.22, -0.68)]), 0.008, 6)
-	k.blob("polymer", BLACK, V(1.08, 1.27, -0.71), Vector3(0.06, 0.04, 0.02), Basis(), 0.5)
-	for s: float in [-1.0, 1.0]:
-		k.blob("metal_bright", Color(0.7, 0.75, 0.8), V(1.058, 1.27, s * 0.71), Vector3(0.052, 0.033, 0.003), Basis(), 0.5)
 	# side curtains rolled up under the hood's edge, tied with three straps a side
 	for s: float in [-1.0, 1.0]:
 		k.cyl("fabric", CANVAS.lightened(0.06), V(-1.22, 1.255, s * 0.63), V(0.92, 1.255, s * 0.63), 0.032, -1.0, 10)
@@ -340,20 +349,6 @@ func _details(k: PartKit) -> void:
 			k.torus("fabric", Color(0.12, 0.1, 0.08), V(f, 1.255, s * 0.63), Vector3.FORWARD, 0.034, 0.004, 14, 4)
 			k.box("metal_bright", Color(0.6, 0.6, 0.6), V(f, 1.222, s * 0.655), Vector3(0.012, 0.016, 0.022))     # buckle
 		k.fine = false
-	# dash shelf inside the face: ignition key, switches, the horn button
-	k.box("paint_matte", Color(0.08, 0.08, 0.08), V(1.08, 1.02), Vector3(0.7, 0.018, 0.12))
-	k.fine = true
-	k.cyl("metal_bright", CHROME, V(1.06, 1.03, 0.22), V(1.06, 1.05, 0.22), 0.012, -1.0, 10)                    # key barrel
-	k.box("metal_bright", CHROME, V(1.06, 1.065, 0.22), Vector3(0.004, 0.03, 0.018))                             # key
-	for i in 3:
-		k.box("polymer", BLACK, V(1.06, 1.035, -0.12 - i * 0.05), Vector3(0.016, 0.014, 0.02))                  # switches
-	k.cyl("polymer", Color(0.6, 0.08, 0.06), V(1.06, 1.03, -0.28), V(1.06, 1.04, -0.28), 0.012, -1.0, 10)       # horn button
-	k.fine = false
-	# the fare meter on a stalk left of the handlebar, with its flag and a lit readout facing back
-	k.tube("metal_dark", BLACK, PackedVector3Array([V(0.92, 0.98, -0.42), V(0.95, 1.12, -0.45)]), 0.01, 6)
-	k.blob("paint_matte", Color(0.12, 0.12, 0.12), V(0.95, 1.18, -0.45), Vector3(0.06, 0.06, 0.045), Basis(), 0.25)
-	k.box("paint", Color(0.75, 0.08, 0.05), V(0.95, 1.27, -0.45), Vector3(0.006, 0.03, 0.08))                   # the flag
-	k.blob("amber", Color(1, 0.6, 0.1), V(0.903, 1.19, -0.45), Vector3(0.035, 0.014, 0.003), Basis(), 0.3)
 	# pull-start lever beside the driver's seat, a grab rail behind it for the passengers
 	k.tube("metal_dark", BLACK, PackedVector3Array([V(0.5, 0.48, 0.3), V(0.47, 0.62, 0.32), V(0.44, 0.74, 0.32)]), 0.011, 6)
 	k.cyl("rubber", BLACK, V(0.44, 0.73, 0.32), V(0.43, 0.8, 0.32), 0.016, -1.0, 8)
