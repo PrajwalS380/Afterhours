@@ -564,7 +564,16 @@ Same calls as K-51. No colour versions (D-1931). Everything is sculpted by our o
 | `atlas_moth` | Longshot | a moth holds the rifle, a cocoon is the magazine | wings open to the sides, never into the glass | dust of its wings | a cocoon |
 | `stepwell` | Ridge Rifle | a well of green sandstone: stairs in the stock, a hall with lamps under the barrel, a water tower round it | its stairs shift | the water in the stock rises with every shot; rings of water on the wall | a small stepwell, the water runs off |
 
-@@SIZES@@
+| Gun | Near files (shape + picture) | Whole gun: look, nest, sign (allowed: 1.6 MB) | Its bare gun |
+|---|---|---|---|
+| three_seventeen | 501 + 438 KB | 1.58 MB | 0.20 MB |
+| last_tram | 505 + 346 KB | 1.48 MB | 0.13 MB |
+| eelheart | 429 + 379 KB | 1.54 MB | 0.17 MB |
+| atlas_moth | 497 + 451 KB | 1.59 MB | 0.18 MB |
+| stepwell | 441 + 382 KB | 1.42 MB | 0.16 MB |
+
+- **Dark test**: eight Living guns, none outside what a plain gun is allowed. Sounds: 7.6 to 10.4 dB of ring, the limit is 16. Nobody has listened to them.
+- **Ships** (chapter 69): `wrecks.json` got five, because every Living look must lie in one: The Stopped Hour, The Night Depot, The Black Current, The Silk Lantern, The Sunken Court. Names, order and their nine smaller things are my proposal, please change them freely. The smaller things reuse looks whose pictures are there; only five pictures are new (0.21 MB).
 
 - Near looks are only in your own hand, Middle and High, never two at once.
 - `kv_chest_page.gd` (yours): five names. `test_kv_wakings.gd` (yours): the guns that exist now. Both are small.
@@ -572,6 +581,7 @@ Same calls as K-51. No colour versions (D-1931). Everything is sculpted by our o
 
 | ID | What | Why |
 |---|---|---|
+| D-3109 (Recommended) | Five more ships, March to July 2027: Eelheart, Atlas Moth, Stepwell after 3:17 and Last Tram | Chapter 69 asks for one Living gun each month; these exist |
 | D-3108 (Recommended) | A nest may open without a lid: Stepwell's water runs off, and the things lie on its floor | It is how a stepwell opens |
 
 ## K-49: how to use looks and chests
