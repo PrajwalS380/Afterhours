@@ -894,6 +894,33 @@ func room_start() -> Dictionary:
 	return await _rpc("room_start")
 
 
+# KAALVANSH rooms (chapter 66, server/src/rooms_kv.ts)
+
+func room_join_invite(id: String) -> Dictionary:
+	return await _rpc("room_join", {"invite": id})
+
+
+func room_invite(user_id: String) -> Dictionary:
+	return await _rpc("room_invite", {"user_id": user_id})
+
+
+func room_invites() -> Dictionary:
+	return await _rpc("room_invites")
+
+
+func room_helper(user_id: String, on: bool) -> Dictionary:
+	return await _rpc("room_helper", {"user_id": user_id, "on": on})
+
+
+func room_keys() -> Dictionary:
+	return await _rpc("room_keys")
+
+
+## The same `order` twice uses one key only.
+func room_use_key(kind: String, order: String) -> Dictionary:
+	return await _rpc("room_use_key", {"kind": kind, "order": order})
+
+
 ## Both partners tap within 2 minutes → a party. Nothing is sent to the other player.
 func play_again(target: String) -> Dictionary:
 	return await _rpc("play_again", {"target": target})

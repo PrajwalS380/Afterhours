@@ -47,6 +47,7 @@ var sheltered := Callable()              ## changes what is around you: a roof t
 var hold_eye := false                    ## the camera belongs to a film just now
 var unseen := false                      ## a film shows somebody else
 var rival := Vector3.INF                   ## the head of the one you fight: chest and eyes stay on them, the thumb steps around
+var view_locked := false                 ## a room chose for everybody: own eyes, or from behind
 var fallen := false                      ## lies on the ground
 var _to := Vector3.INF                   ## what the head turns to by itself
 var _to_s := 0.0
@@ -86,7 +87,7 @@ func _ready() -> void:
 			leap())
 	screen.jump_pressed.connect(leap)
 	screen.view_pressed.connect(func() -> void:
-		if not hold_eye and not rest and not fallen:
+		if not hold_eye and not rest and not fallen and not view_locked:
 			eye.first_person = not eye.first_person
 			view_chosen.emit(eye.first_person)
 			screen.own_eyes = eye.first_person)

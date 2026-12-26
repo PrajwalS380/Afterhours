@@ -69,6 +69,7 @@ var _jump := -1
 var _aim := -1
 var _aim_s := 0.0
 var _aim_was := false
+var no_cross := false                    ## a room without the point in the middle
 var broke := false                       ## the fingers are gone because the app went away: no shot from that
 var _mark := 0.0                         ## a shot has hit: 1 → 0
 var _mark_hard := false
@@ -843,7 +844,7 @@ func _draw_gun() -> void:
 	_sign("aim", false, "", gun.aim)
 	if int(gun.rounds) < n and int(gun.spare) > 0:
 		_sign("load", false, "", gun.loading or int(gun.rounds) == 0)
-	if float(gun.ads) < 0.5 and not gun.loading and _round < 0:      # over the sights there are real sights
+	if float(gun.ads) < 0.5 and not gun.loading and _round < 0 and not no_cross:      # over the sights there are real sights
 		KvCross.draw(self, size / 2.0, _r(1.0), float(gun.spread), 0.5 + 0.5 * float(gun.up))
 
 

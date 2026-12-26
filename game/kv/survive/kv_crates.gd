@@ -29,6 +29,7 @@ var people := 12
 var seed_ := 1
 var rules: KvSurvive                     ## whose clock the sea follows
 var sea := []                            ## what it brings tonight
+var more := 1.0                          ## × how many: a room may say so
 var _set := false
 var _swims := {}                         ## number in `sea` → the drawing on the water
 var _flood: KvFlood
@@ -74,7 +75,7 @@ func _put_in_houses() -> void:
 	rng.seed = seed_ * 11 + 5
 	var all_ := KvGround.of_plan(plan).places
 	var rooms := all_.filter(func(s: Array) -> bool: return s[1] != "corner")
-	while all.size() < ceili(people * for_each(rules.level if rules else 1)) and not rooms.is_empty():
+	while all.size() < ceili(people * more * for_each(rules.level if rules else 1)) and not rooms.is_empty():
 		var s: Array = rooms.pop_at(rng.randi() % rooms.size())
 		var where := arms.wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU, 1.25)
 		if where != Transform3D.IDENTITY:

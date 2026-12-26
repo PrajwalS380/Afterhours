@@ -12,7 +12,7 @@ const AROUND := ["trunk", "bench", "tide", "sky", "bazaar", "story"]
 const LOOKS := "res://game/ui/home/looks/"
 const THINGS := "res://game/ui/home/things/"
 const PICTURE := {"story": "pocket"}
-const SIGN := {"nights": "moon", "trunk": "coat", "bench": "gun", "bazaar": "cash", "tide": "clocks", "trail": "light", "sky": "window", "story": "watch", "set": "wheel", "frames": "watch"}
+const SIGN := {"nights": "moon", "trunk": "coat", "bench": "gun", "bazaar": "cash", "tide": "clocks", "trail": "light", "sky": "window", "story": "watch", "set": "wheel", "frames": "watch", "room": "door"}
 const KINDS := {"rain": "drink", "fog": "wet", "dark": "light", "gale": "whistle", "flood": "ferry", "frost": "cold"}
 const SPEED := "res://game/kv/lab/speed.tscn"
 const SLIDE := 0.16                      ## × screen height, a finger has to go for the next page
@@ -23,6 +23,7 @@ var page := ""
 var mode := "climb"                      ## what Step Out begins
 var title := KvTitle.new()
 var set_page: KvSettings
+var room: KvRoomPage                     ## the page of rooms (chapter 66)
 var arranges: KvScreen                   ## the signs of a night, being moved
 var _was := ""
 var _in := 1.0                           ## 0…1, how much of this page is there
@@ -66,9 +67,13 @@ func _ready() -> void:
 	elif not _shown_once:
 		title.play()
 	_shown_once = true
+	if opens != "":
+		show_page.call_deferred(opens)
+		opens = ""
 
 
 static var _shown_once := false
+static var opens := ""                   ## the page that is open when you come from somewhere
 
 
 static func tr_s(s: String) -> String:
@@ -96,6 +101,7 @@ static func page_word(p: String) -> String:
 		"story": return tr_s("My Story")
 		"frames": return tr_s("Frames")
 		"set": return tr_s("Settings")
+		"room": return tr_s("Room")
 	return ""
 
 
@@ -189,6 +195,11 @@ func show_page(p: String) -> void:
 	_stop_pen()
 	_was = page
 	page = p
+	if room:
+		room.gone()
+		room = null
+	if p == "room":
+		room = KvRoomPage.of(self)
 	if p in ["trunk", "trail", "frames"]:      # seen
 		home.fresh = home.fresh.filter(func(k: String) -> bool: return k.begins_with("frame_") != (p == "frames"))
 	_in = 0.0
@@ -293,6 +304,9 @@ func choose(id: String) -> void:
 	var s := home.story
 	var p := id.split(":")
 	match p[0]:
+		"room":
+			if room:
+				room.choose(p)
 		"go":
 			_gone = 0.0
 			Haptics.buzz(40, 0.8)
@@ -377,6 +391,25 @@ func choices(slot: String) -> Array:
 	return [""] + KvWardrobe.in_slot(slot).filter(func(k: String) -> bool: return home.story.has(k))
 
 
+## Out of a room into its match.
+func go_room() -> void:
+	mode = "climb"
+	_gone = 0.0
+
+
+## The server has given this room a game server: everybody goes there.
+func go_online(m: Dictionary) -> void:
+	if _gone >= 0.0:
+		return
+	var problem: String = await (load("res://game/core/dev_connect.gd") as GDScript).join(m)
+	if problem != "":
+		if room:
+			room.say(problem, false)
+		return
+	KvSurviveNight.online = true
+	_gone = 0.0
+
+
 func start() -> void:
 	KvSurviveNight.opening_wanted = mode == "climb" and home.story.n.nights == 0
 	KvSurviveNight.level = 0
@@ -388,6 +421,8 @@ func start() -> void:
 func _process(dt: float) -> void:
 	_t += dt
 	_in = minf(_in + dt / 0.38, 1.0)
+	if room:
+		room.step(dt)
 	if _tells >= 0.0:
 		_tells += dt
 		if _tells > TELLS_S:
@@ -415,6 +450,7 @@ func _draw() -> void:
 	match page:
 		"": _home(a)
 		"story": _story(a)
+		"room": room.draw(a)
 		_: _side(a)
 	if _gone >= 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, smoothstep(0.1, 0.85, _gone)))
@@ -652,6 +688,7 @@ func _home(a: float) -> void:
 		_gift(a)
 		_shelf(a)
 	_night(a)
+	_door(a)
 	_go(a)
 
 
@@ -816,13 +853,39 @@ func _night(a: float) -> void:
 	_hit(r, "page:nights")
 
 
+func room_at() -> Rect2:
+	var h := size.y
+	return Rect2(_r - h * 0.290, h * 0.398, h * 0.290, h * 0.088)
+
+
+## The way to a room of your own, and a light on it when somebody has invited you.
+func _door(a: float) -> void:
+	var h := size.y
+	var r := room_at()
+	r.position.x += h * 0.08 * (1.0 - a)
+	_card(r, "page:room", false, a)
+	draw_line(Vector2(r.position.x + h * 0.014, r.end.y), Vector2(r.end.x - h * 0.014, r.end.y), Color(GLOW, 0.8 * a), h * 0.0025, true)
+	KvSigns.draw(self, "key", r.position + Vector2(h * 0.052, h * 0.044), h * 0.025, Color(GLOW, a))
+	_say(r.position + Vector2(h * 0.094, h * 0.060), page_word("room"), 0.048, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.18, _bold)
+	if not KvLobby.kept().invites.is_empty():
+		_new(Vector2(r.end.x - h * 0.012, r.position.y + h * 0.010), a)
+
+
 func _go(a: float) -> void:
 	var h := size.y
 	var r := go_at()
 	r.position.x += h * 0.12 * (1.0 - a)
-	var down := _down == "go"
+	_enamel(r, tr_s("STEP OUT"), "go", a)
+	_hit(Rect2(r.position - Vector2(h * 0.03, h * 0.012), r.size + Vector2(h * 0.03, h * 0.05)), "go")
+
+
+## The large yellow plate with the watch: STEP OUT, or START in a room.
+func _enamel(r: Rect2, word: String, id: String, a: float) -> void:
+	var h := size.y
+	var k := r.size.y / (h * 0.170)
+	var down := _down == id
 	var c := r.get_center()
-	_glow(c, 0.36, Color(1.0, 0.52, 0.12, (0.20 + 0.08 * sin(_t * 2.2)) * a))
+	_glow(c, 0.36 * k, Color(1.0, 0.52, 0.12, (0.20 + 0.08 * sin(_t * 2.2)) * a))
 	if down:
 		r = Rect2(c - r.size * 0.485, r.size * 0.97)
 	draw_texture_rect(_pic(LOOKS + "go.webp"), r, false, Color(1.12, 1.08, 1.0, a) if not down else Color(0.86, 0.80, 0.74, a))
@@ -837,14 +900,18 @@ func _go(a: float) -> void:
 			var x2 := x if way == 0 else x + h * 0.060
 			draw_polygon(PackedVector2Array([Vector2(x1 + h * 0.03, top), Vector2(x2 + h * 0.03, top), Vector2(x2, low), Vector2(x1, low)]), PackedColorArray([white, Color(white, 0), Color(white, 0), white]))
 	var font := _wide
-	var at := Vector2(r.position.x + h * 0.196, r.position.y + r.size.y * 0.675)
-	var px := int(h * 0.112)
-	while px > 12 and font.get_string_size(tr_s("STEP OUT"), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > h * 0.365:
+	var from := h * 0.196 * k
+	var wide := r.size.x - from - h * 0.039 * k
+	var at := Vector2(r.position.x + from, r.position.y + r.size.y * 0.675)
+	var px := int(h * 0.112 * k)
+	while px > 12 and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > wide:
 		px -= 1
-	draw_string(font, at + Vector2(0, h * 0.0025), tr_s("STEP OUT"), HORIZONTAL_ALIGNMENT_CENTER, h * 0.365, px, Color(1.0, 0.84, 0.52, 0.75 * a))
-	draw_string(font, at, tr_s("STEP OUT"), HORIZONTAL_ALIGNMENT_CENTER, h * 0.365, px, Color(0.085, 0.045, 0.015, a))
-	_watch(Vector2(r.position.x + h * 0.090, r.get_center().y - h * 0.014), 0.262, a)
-	_hit(Rect2(r.position - Vector2(h * 0.03, h * 0.012), r.size + Vector2(h * 0.03, h * 0.05)), "go")
+	at.y -= (h * 0.112 * k - px) * 0.34      # a smaller word stays in the middle
+	draw_string(font, at + Vector2(0, h * 0.0025), word, HORIZONTAL_ALIGNMENT_CENTER, wide, px, Color(1.0, 0.84, 0.52, 0.75 * a))
+	draw_string(font, at, word, HORIZONTAL_ALIGNMENT_CENTER, wide, px, Color(0.085, 0.045, 0.015, a))
+	_watch(Vector2(r.position.x + h * 0.090 * k, r.get_center().y - h * 0.014 * k), 0.262 * k, a)
+	if id != "go":
+		_hit(r, id)
 
 
 ## The watch itself: it goes, and stands at 3:17 the moment you step out.

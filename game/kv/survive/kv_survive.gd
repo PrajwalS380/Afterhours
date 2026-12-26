@@ -61,6 +61,11 @@ var people := {}                          ## id → Person
 var shelters := {}                        ## id → Shelter
 var taken := 0
 var winner := ""
+var endless := false                      ## a match of a room that isn't a night: no waves, no shelter, who falls comes back
+var stretch := 1.0                        ## × how long this night is
+var hard := 1.0                           ## × what people do to each other
+var friendly := true                      ## can one hurt one's own team?
+var _safe := {}                           ## id → until when nobody can hurt them
 var follows := false                      ## a phone in a shared night: the clock goes on here, what happens to people is told
 var _rng := RandomNumberGenerator.new()
 static var _levels: Array = []
@@ -77,7 +82,7 @@ func begin(n: int, seed_: int, houses: Array) -> void:
 	var l := of_level(n)
 	level = n
 	places = int(l.places)
-	long = float(l.minutes) * 60.0
+	long = float(l.minutes) * 60.0 * stretch
 	t = 0.0
 	phase = "search"
 	bell = false
@@ -151,6 +156,8 @@ func step(dt: float) -> void:
 	if phase == "closed":
 		return
 	t += dt
+	if endless:
+		return
 	_turn()
 	for s: Shelter in shelters.values():
 		if not s.stands:
@@ -218,8 +225,10 @@ func _body(p: Person, dt: float) -> void:
 
 func hurt(id: String, by: float, who := "", with := "", head := false) -> void:
 	var p: Person = people.get(id)
-	if p == null or p.state != "up" or not is_finite(by) or by <= 0.0:
+	if p == null or p.state != "up" or not is_finite(by) or by <= 0.0 or not may_hurt(who, id):
 		return
+	if who != "":
+		by *= hard
 	p.life = maxf(p.life - by, 0.0)
 	if p.life > 0.0:
 		return
@@ -229,11 +238,46 @@ func hurt(id: String, by: float, who := "", with := "", head := false) -> void:
 	p.by = who
 	p.with = with
 	p.head = head
+	if endless:                              # nobody lies there waiting: back in a moment
+		_out(p)
+		return
 	went_down.emit(id)
 	if _standing(p.team) == 0 and people.values().all(func(o: Person) -> bool: return o.team != p.team or o.state != "in"):
 		for o: Person in people.values():          # nobody of theirs is left to help
 			if o.team == p.team and o.state == "down":
 				_out(o)
+
+
+## Their own team (unless the room allows it), and who has only just come back.
+func may_hurt(who: String, id: String) -> bool:
+	if t < float(_safe.get(id, -1.0)):
+		return false
+	return who == id or friendly or not people.has(who) or people[who].team != people[id].team
+
+
+## A room's match: up again, whole.
+func back(id: String, safe_s := 0.0) -> void:
+	var p: Person = people.get(id)
+	if p == null:
+		return
+	p.state = "up"
+	p.life = 100.0
+	p.warmth = 100.0
+	p.down_s = 0.0
+	p.by = ""
+	p.with = ""
+	p.head = false
+	p.out_at = -1.0
+	_safe[id] = t + safe_s
+
+
+## Whoever shoots needs no peace any more.
+func brave(id: String) -> void:
+	_safe.erase(id)
+
+
+func safe(id: String) -> bool:
+	return t < float(_safe.get(id, -1.0))
 
 
 func heal(id: String, by: float) -> void:
@@ -269,7 +313,7 @@ const AT_THE_DOOR := 1.4                 ## × the places: so many should still 
 
 ## Whoever is attacked defends themselves, always. This is only about starting it.
 func dares() -> bool:
-	if phase in ["still", "storm", "closed"]:
+	if endless or phase in ["still", "storm", "closed"]:
 		return true
 	var all := people.size()
 	var gone := 0

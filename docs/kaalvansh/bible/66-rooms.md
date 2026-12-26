@@ -93,3 +93,9 @@ Codes, seats, kicking, new codes and the rule about blocked people exist since t
 | S-32 | Lead | Watching, Duel, Snipers Only, Hardcore, The Stopped, link and square | As S-31 |
 
 They come after the new guns (S-23) and the map (S-22): a room with five guns is no Armoury. S-29 to S-31 come before the chests.
+
+## Where it stands (26 December)
+- **S-29 is built** (D-1892): codes, keys, helpers, invitations and rules on the server, with tests.
+- **S-30 is built:** the room page, from the plate "Room" on the home page. Without a server the room is on this phone alone (D-1908).
+- **S-31, on the phone:** Survival with rules, Team Deathmatch and Gun Ladder are playable against computer players, with the table and the way back into the room (D-1909, D-1910).
+- **Still open:** the same matches online (the game server must read the room's rules and run `KvMatch`), the Armoury with its hall (K-50), and all of S-32. Friends' codes need the internet server.

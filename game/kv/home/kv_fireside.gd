@@ -305,7 +305,8 @@ func _process(dt: float) -> void:
 	_key.position = _at + Vector3(1.75 if shot != "story" else -1.75, 1.50, 0.75)
 	_key.light_energy = SKIES[sky].key * (1.0 + 0.10 * sin(_t * 7.3) + 0.06 * sin(_t * 12.7 + 1.0))
 	_stance()
-	_pose(dt)
+	if go == Vector3.ZERO:                   # nobody can be painted while walking
+		_pose(dt)
 	you.move(dt, _at, _facing, go)
 	you.look_at_point = eye.global_position if fmod(_t, 14.0) < 9.0 else Vector3(3.0, 1.9, -4.0)
 
