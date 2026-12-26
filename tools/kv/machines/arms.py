@@ -947,6 +947,16 @@ def k_(f, n):
     return f._n(n, 1)
 
 
+def _unseen(f, make):
+    """The bare gun has the same parts in the same order as the whole one: a look must never change what a round is. But what hangs under a
+    sculpted look is the look's own, so nothing of it is drawn."""
+    lists = [f.vs, f.ix, f.who, f.edges, f.of]
+    was = [len(l) for l in lists]
+    make()
+    for l, n in zip(lists, was):
+        del l[n:]
+
+
 def shikra(f, core=False):
     """Heavy: a deep steel house with a lid, dark wood, a thick barrel and a brake with teeth."""
     y, line = 0.034, 0.0830
@@ -1001,7 +1011,9 @@ def shikra(f, core=False):
     pins(f, [(-0.010, 0.014), (0.014, 0.014), (0.030, 0.020), (0.134, 0.014), (0.146, 0.026), (-0.080, 0.018)], 0.0190, 0.0030)
     if not core:
         _grip(f, -0.036, 0.008, 19, 0.100, 0.0184, 0.0150, (78, 48, 36))
-        _box_magazine(f, (0.083, 0.000), 9, 0, 0.168, 0.0130, 0.0330, 30, 0.0060, 0.0500, 0.0170, 0.056, (78, 80, 84))
+    make = lambda: _box_magazine(f, (0.083, 0.000), 9, 0, 0.168, 0.0130, 0.0330, 30, 0.0060, 0.0500, 0.0170, 0.056, (78, 80, 84))
+    _unseen(f, make) if core else make()
+    if not core:
         steel(f, 0.38)                                                                         # a yoke of flat iron, wood between its arms
         for o in (-1, 1):
             f.plate(rc([(-0.090, 0.034, 0.002), (-0.090, 0.008, 0.002), (-0.150, 0.000, 0.012), (-0.352, -0.012, 0.004), (-0.352, 0.012, 0.004), (-0.150, 0.0240, 0.012)], k_(f, 3)), *sorted((o * 0.0145, o * 0.0185)), 0.0008)
@@ -1019,11 +1031,6 @@ def shikra(f, core=False):
         swivel(f, -0.206, -0.036)
         swivel(f, 0.380, y - 0.011)
         stamp(f, "7762", 0.030, 0.0100, -0.0191, -1, 0.0054)
-    if core:                                                                              # what hangs there is an egg (K-52); this is its steel neck
-        f.joint("magazine", P(0, 0.083, 0.000), P(0, sin(9 * pi / 180) * 0.4, -1), 0.0, 0.26, True)
-        with f.part("magazine"):
-            sheet(f, (78, 80, 84), 0.42)
-            long(f, [(0.052, -0.010, 0.010, 0.0112, 0.003), (0.114, -0.010, 0.010, 0.0112, 0.003)])
     f.mark("muzzle", P(0, 0.557, y))
     f.mark("port", P(0.019, 0.076, 0.037), (1, 0.7, 0.1))
     hands(f, (-0.060, -0.030), 19, (0.245, -0.010))
@@ -1033,8 +1040,9 @@ def shikra_core(f):
     shikra(f, True)
 
 
-def longshot(f):
-    """A long pale stock with a hole for the thumb, a barrel with grooves, a glass of three times."""
+def longshot(f, core=False):
+    """A long pale stock with a hole for the thumb, a barrel with grooves, a glass of three times.
+    core: only what a sculpted look (tools/kv/sculpt) leaves open: works, barrel, glass."""
     y, line = 0.036, 0.0820
     steel(f, 0.32)
     _house(f, thinned(f, [(-0.088, 0.018, 0.046, 0.0130, 0.008), (-0.080, 0.014, 0.0510, 0.0162, 0.010), (0.140, 0.014, 0.0520, 0.0170, 0.010), (0.148, 0.018, 0.0490, 0.0145, 0.009)]), k=5)
@@ -1065,30 +1073,37 @@ def longshot(f):
     trigger(f, 0.006, 0.014, 0.022)
     steel(f)
     guard(f, -0.026, 0.044, 0.012, 0.030, 0.0056, 0.0024)
-    c = (134, 106, 76)
-    wood(f, c)
-    long(f, thinned(f, [(-0.060, 0.008, 0.0270, 0.0165, 0.007), (-0.050, 0.006, 0.0290, 0.0188, 0.007), (0.148, 0.004, 0.0330, 0.0205, 0.009), (0.200, 0.001, 0.0345, 0.0212, 0.011), (0.290, 0.004, 0.0350, 0.0200, 0.011), (0.352, 0.010, 0.0350, 0.0172, 0.010), (0.362, 0.017, 0.0340, 0.0130, 0.007)]), k=6)
-    # stock and grip are one board, sawn out, all edges round
-    k = f._n(6, 1)
-    o = [(-0.054, 0.0290, 0.007), (-0.110, 0.0250, 0.016), (-0.146, 0.0390, 0.010), (-0.184, 0.0385, 0.008), (-0.184, -0.0430, 0.008), (-0.146, -0.0370, 0.016), (-0.112, -0.0840, 0.010), (-0.066, -0.0800, 0.010), (-0.034, 0.0080, 0.014)]
-    h = [(-0.082, 0.0040, 0.010), (-0.126, 0.0060, 0.010), (-0.142, -0.0140, 0.010), (-0.112, -0.0380, 0.010)]
-    f.plate(rc(o, k), -0.0172, 0.0172, 0.0050, [rc(h, k)])
-    long(f, thinned(f, [(-0.334, -0.0880, 0.0390, 0.0172, 0.013), (-0.326, -0.0890, 0.0400, 0.0186, 0.014), (-0.280, -0.0780, 0.0400, 0.0192, 0.014), (-0.220, -0.0560, 0.0400, 0.0188, 0.013), (-0.170, -0.0410, 0.0395, 0.0176, 0.010), (-0.166, -0.0390, 0.0375, 0.0150, 0.008)]), k=6)
-    f.pen((40, 36, 34), LEATHER, 0, 0.6)                                                   # a cheek of leather over it
-    long(f, [(-0.286, 0.0060, 0.0430, 0.0186, 0.010), (-0.282, 0.0050, 0.0480, 0.0204, 0.011), (-0.176, 0.0050, 0.0480, 0.0204, 0.011), (-0.172, 0.0060, 0.0430, 0.0186, 0.010)], k=5)
-    f.pen((32, 32, 33), MATT, 0, 0.85)
-    long(f, [(-0.350, -0.0880, 0.0380, 0.0150, 0.009), (-0.346, -0.0905, 0.0410, 0.0170, 0.010), (-0.332, -0.0905, 0.0410, 0.0170, 0.010)], k=5)
-    _box_magazine(f, (0.082, 0.004), 0, 0, 0.082, 0.0130, 0.0345, 10, 0.0058, 0.0460, 0.0180, 0.040)
-    screws(f, [(-0.040, 0.0170), (0.136, 0.0180)], 0.0192, 0.0040)
-    swivel(f, -0.292, -0.084)
-    swivel(f, 0.330, 0.009)
-    f.pen(BRASS, METAL, 1, 0.36, worn=(214, 184, 116))
-    knob(f, P(0.0172, -0.240, -0.030), 1, [(0, 0.0110), (0.0006, 0.0106), (0.0006, 0)], 18)
-    knob(f, P(-0.0172, -0.240, -0.030), -1, [(0, 0.0110), (0.0006, 0.0106), (0.0006, 0)], 18)
-    stamp(f, "0310", 0.034, 0.0360, -0.0171, -1, 0.0050)
+    if not core:
+        c = (134, 106, 76)
+        wood(f, c)
+        long(f, thinned(f, [(-0.060, 0.008, 0.0270, 0.0165, 0.007), (-0.050, 0.006, 0.0290, 0.0188, 0.007), (0.148, 0.004, 0.0330, 0.0205, 0.009), (0.200, 0.001, 0.0345, 0.0212, 0.011), (0.290, 0.004, 0.0350, 0.0200, 0.011), (0.352, 0.010, 0.0350, 0.0172, 0.010), (0.362, 0.017, 0.0340, 0.0130, 0.007)]), k=6)
+        # stock and grip are one board, sawn out, all edges round
+        k = f._n(6, 1)
+        o = [(-0.054, 0.0290, 0.007), (-0.110, 0.0250, 0.016), (-0.146, 0.0390, 0.010), (-0.184, 0.0385, 0.008), (-0.184, -0.0430, 0.008), (-0.146, -0.0370, 0.016), (-0.112, -0.0840, 0.010), (-0.066, -0.0800, 0.010), (-0.034, 0.0080, 0.014)]
+        h = [(-0.082, 0.0040, 0.010), (-0.126, 0.0060, 0.010), (-0.142, -0.0140, 0.010), (-0.112, -0.0380, 0.010)]
+        f.plate(rc(o, k), -0.0172, 0.0172, 0.0050, [rc(h, k)])
+        long(f, thinned(f, [(-0.334, -0.0880, 0.0390, 0.0172, 0.013), (-0.326, -0.0890, 0.0400, 0.0186, 0.014), (-0.280, -0.0780, 0.0400, 0.0192, 0.014), (-0.220, -0.0560, 0.0400, 0.0188, 0.013), (-0.170, -0.0410, 0.0395, 0.0176, 0.010), (-0.166, -0.0390, 0.0375, 0.0150, 0.008)]), k=6)
+        f.pen((40, 36, 34), LEATHER, 0, 0.6)                                                   # a cheek of leather over it
+        long(f, [(-0.286, 0.0060, 0.0430, 0.0186, 0.010), (-0.282, 0.0050, 0.0480, 0.0204, 0.011), (-0.176, 0.0050, 0.0480, 0.0204, 0.011), (-0.172, 0.0060, 0.0430, 0.0186, 0.010)], k=5)
+        f.pen((32, 32, 33), MATT, 0, 0.85)
+        long(f, [(-0.350, -0.0880, 0.0380, 0.0150, 0.009), (-0.346, -0.0905, 0.0410, 0.0170, 0.010), (-0.332, -0.0905, 0.0410, 0.0170, 0.010)], k=5)
+    make = lambda: _box_magazine(f, (0.082, 0.004), 0, 0, 0.082, 0.0130, 0.0345, 10, 0.0058, 0.0460, 0.0180, 0.040)
+    _unseen(f, make) if core else make()
+    if not core:
+        screws(f, [(-0.040, 0.0170), (0.136, 0.0180)], 0.0192, 0.0040)
+        swivel(f, -0.292, -0.084)
+        swivel(f, 0.330, 0.009)
+        f.pen(BRASS, METAL, 1, 0.36, worn=(214, 184, 116))
+        knob(f, P(0.0172, -0.240, -0.030), 1, [(0, 0.0110), (0.0006, 0.0106), (0.0006, 0)], 18)
+        knob(f, P(-0.0172, -0.240, -0.030), -1, [(0, 0.0110), (0.0006, 0.0106), (0.0006, 0)], 18)
+        stamp(f, "0310", 0.034, 0.0360, -0.0171, -1, 0.0050)
     f.mark("muzzle", P(0, 0.676, y))
     f.mark("port", P(0.017, 0.080, 0.038), (1, 0.7, 0.15))
     hands(f, (-0.084, -0.036), 16, (0.262, 0.002))
+
+
+def longshot_core(f):
+    longshot(f, True)
 
 
 def breaker(f, core=False):
@@ -1439,4 +1454,4 @@ def lamplighter(f):
 
 
 ARMS = {"old_six": old_six, "vesper_9": vesper, "bagula": bagula, "khatmal": khatmal, "kestrel": kestrel, "shikra": shikra, "ridge_rifle": ridge_rifle, "longshot": longshot, "long_eye": long_eye, "two_doors": two_doors, "breaker": breaker, "winch": winch, "spring_bow": spring_bow, "lamplighter": lamplighter,
-        "kestrel_core": kestrel_core, "breaker_core": breaker_core, "old_six_core": old_six_core, "two_doors_core": two_doors_core, "shikra_core": shikra_core}
+        "kestrel_core": kestrel_core, "breaker_core": breaker_core, "old_six_core": old_six_core, "two_doors_core": two_doors_core, "shikra_core": shikra_core, "longshot_core": longshot_core}

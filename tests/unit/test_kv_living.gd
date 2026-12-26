@@ -152,6 +152,14 @@ func test_what_leaves_the_gun() -> void:
 			assert_between(sqrt(sum / (w.data.size() / 2.0)), 0.01, 0.40, kind + " " + what + ": heard, and nothing that runs away")
 
 
+## The bare gun under a look has the parts of the whole gun, in the same order: a look changes nothing about rounds, slides or triggers.
+func test_bare_guns() -> void:
+	for kind: String in KvLiving.KINDS:
+		var whole: Array = KvMachine.table()[KvGunShape.IS[str(KvLiving.KINDS[kind].gun)]].parts
+		var bare: Array = KvMachine.table()[KvLiving.KINDS[kind].core].parts
+		assert_eq(bare.map(func(p: Dictionary) -> String: return p.name), whole.map(func(p: Dictionary) -> String: return p.name), kind)
+
+
 ## A nest: as large as the tin trunk, nothing solid in it, opens to the hands, goes by itself.
 func test_nests() -> void:
 	for kind: String in KvNest.KINDS:
