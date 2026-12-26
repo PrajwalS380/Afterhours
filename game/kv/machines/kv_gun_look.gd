@@ -185,3 +185,8 @@ static func soul(kind: String, at: Vector3, size := 1.0, design := 0) -> Node3D:
 ## The power Voice: a thin bolt from its mouth to where the round went, 0.1 s.
 static func line(kind: String, from: Vector3, to: Vector3, design := 0) -> Node3D:
 	return KvLivingLoose.line(kind, from, to, design)
+
+
+## The gun in your own hand (null when the night ends): only this one is ever drawn from near, and there is never more than one.
+static func mine(g: KvGunShape) -> void:
+	KvLiving.is_mine(g.living if g else null)

@@ -19,6 +19,7 @@ const KINDS := {
 	]},
 }
 
+static var mine: KvLiving                                ## the one in your own hand, see is_mine()
 static var stands := false                                ## 3:17, time stands still: only what has a Soul goes on
 static var _made := {}
 
@@ -29,6 +30,8 @@ var body := MeshInstance3D.new()
 var mag := MeshInstance3D.new()
 var air := MeshInstance3D.new()
 var level := ""
+var _asked := ""
+var _waits := false                                      ## its near picture is being unfolded
 var _since := 0.0
 var _rate := 1.15
 var _wait := 0.0
@@ -95,19 +98,23 @@ static var _pictures := {}
 ## The maker's four pictures (slope right, slope up, hollow, light), unfolded from the one grey file the app carries.
 static func picture(name_: String) -> Texture2DArray:
 	if not _pictures.has(name_):
-		var all := Image.new()
-		all.load_webp_from_buffer(FileAccess.get_file_as_bytes(DIR + name_ + "_shape.webp"))
-		all.convert(Image.FORMAT_L8)
-		var wide := all.get_width() / 2
-		var four: Array[Image] = []
-		for c in 4:
-			var one := all.get_region(Rect2i(Vector2i(c % 2, c / 2) * wide, Vector2i(wide, wide)))
-			one.generate_mipmaps()
-			four.append(one)
 		var t := Texture2DArray.new()
-		t.create_from_images(four)
+		t.create_from_images(_greys(name_))
 		_pictures[name_] = t
 	return _pictures[name_]
+
+
+static func _greys(name_: String) -> Array[Image]:
+	var all := Image.new()
+	all.load_webp_from_buffer(FileAccess.get_file_as_bytes(DIR + name_ + "_shape.webp"))
+	all.convert(Image.FORMAT_L8)
+	var wide := all.get_width() / 2
+	var four: Array[Image] = []
+	for c in 4:
+		var one := all.get_region(Rect2i(Vector2i(c % 2, c / 2) * wide, Vector2i(wide, wide)))
+		one.generate_mipmaps()
+		four.append(one)
+	return four
 
 
 static func air_material(kind_: String, design: int) -> ShaderMaterial:
@@ -182,10 +189,28 @@ static func works(design: int, kind_: String) -> ShaderMaterial:
 	return _made[key]
 
 
+## Which look for whom (the Lead, K-51): the near one only for the gun in your own hand and never on Low; other people's guns are the far one.
+## Until somebody says which gun is yours, all of them are as fine as they are near.
+static func look_for(to: String, is_mine: bool, tier: int) -> String:
+	if not is_instance_valid(mine):
+		return to
+	if not is_mine:
+		return "far"
+	return "middle" if to == "near" and tier == Graphics.Tier.LOW else to
+
+
 func set_level(to: String) -> void:
+	_asked = to
+	to = look_for(to, mine == self, Graphics.tier)
+	_waits = false
+	if to == "near" and is_inside_tree() and not KvSurfaces.unpack and not _unfolds("%s_near" % kind):
+		_waits = true                                                         # the middle one until the near one is unfolded, so nothing stops
+		to = "middle"
 	if to == level:
 		return
 	level = to
+	if to == "near":
+		_one_near(kind)
 	var all: ArrayMesh = load(DIR + "%s_%s.res" % [kind, to])
 	body.mesh = part(all, 0)
 	mag.mesh = part(all, 1)
@@ -193,6 +218,44 @@ func set_level(to: String) -> void:
 	body.material_override = m
 	mag.material_override = m
 	gun.shape.visible = to != "far"
+
+
+## The gun in your own hand. null: the night is over, and what the near look took is given back.
+static func is_mine(l: KvLiving) -> void:
+	mine = l
+	if l:
+		l.set_level(l._asked)
+	else:
+		_one_near("")
+
+
+static var _work := {}                                    ## name: [task, the images]
+
+
+## True when its picture is there. Else a helper unfolds it (about 50 ms), and somebody asks again.
+static func _unfolds(name_: String) -> bool:
+	if _pictures.has(name_):
+		return true
+	if not _work.has(name_):
+		var out: Array[Image] = []
+		_work[name_] = [WorkerThreadPool.add_task(func() -> void: out.assign(_greys(name_)), true), out]
+		return false
+	if not WorkerThreadPool.is_task_completed(_work[name_][0]):
+		return false
+	WorkerThreadPool.wait_for_task_completion(_work[name_][0])
+	var t := Texture2DArray.new()
+	t.create_from_images(_work[name_][1])
+	_pictures[name_] = t
+	_work.erase(name_)
+	return true
+
+
+## Never more than one near look in the memory (5.6 MB each).
+static func _one_near(kind_: String) -> void:
+	for d: Dictionary in [_pictures, _made, _parts]:
+		for key: String in d.keys():
+			if "near" in key and not (kind_ != "" and kind_ in key):
+				d.erase(key)
 
 
 static var _parts := {}
@@ -244,6 +307,8 @@ func lives(dt: float, heart: float, tilt: Vector3) -> void:
 
 ## By itself it lives with a calm heart. Whoever knows the real one calls beats() with it.
 func _process(dt: float) -> void:
+	if _waits and _unfolds("%s_near" % kind):
+		set_level(_asked)
 	if stands and not has("soul"):
 		return
 	_since += dt * _rate
