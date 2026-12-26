@@ -45,6 +45,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | O-1 Down from every roof (the owner, 26 December) | built. A leap by the jump button, up to 16 m. **Open: the shared night applies the hurt in the Lead's server code** | `tests/tools/kv_ways_down.tscn` walks the whole map: no way down from 8,361 of 13,800 m² of roofs before, from 0 now | The body has no landing pose of its own for a deep fall: it bends its knees as for a small one |
 | O-2 Firing (the owner, 26 December) | built. **Open: somebody who listens on a phone; beside real sound (nothing here can fetch one)** | `renders/O-2.webp`: before and now. A film with sound went to the owner: hands, gun, fire, brass and sound are the game's own; a script pulls the trigger, and spare rounds never run out in it | The voices are computed and only measured. No ear has judged them yet |
 | K-51 Cloudburst, the first Living gun | made, in review: all ten powers and its nest. Its waking film of 4 to 6 s isn't made. Tin Tiger and Kite Cutter follow in their own PRs. **Open: the time and graphics memory on a phone, somebody listening, the black outlines shown to others** | `renders/K-51-lane.webp` (own eye, Middle), `-powers-lane` (3 m, nest, storm), `-near`, `-designs`, `-powers`, `-nest`, `-outlines`. A film went to the owner: the gun, its hands and shots are the real ones; flame, line, nest and storm are called by the film | The storm over the lane is still a soft round puff, not a heavy cloud |
+| K-51 Tin Tiger and Kite Cutter | joined without their fine near views; those come now | `renders/K-51-own-eye.webp`: held, aimed, shot, a moment later. 1.41 MB and 1.52 MB in the repo, each whole gun with nest and sign (allowed: 1.6 MB) | The Kite Cutter's two green tail ends stand out beside the sights. They hide nothing of the target. **Open: the time on a phone, and how they feel in a hand** |
 | K-49 Looks for Bronze and Silver Chests, the three chests | all made, in review. The sculpted Living and Storied ones are K-51 to K-53. **Open: the time on a phone** | `renders/K-49.webp`: the chests in your cove, some of the 36 looks |
 | K-48 The 14 guns in their normal look | all in the game except the bow and the Lamplighter, which have no rules yet; in review. **Open: beside a photo of real worn metal and wood (nothing here can fetch one), somebody who knows guns and can name none of them, the time on a phone** | `renders/K-48.webp`: first row before, second row now, then all 14, wet, snow, soot, over the sights in rain, loading, Low. `renders/K-48-sides.webp`: each from six sides | From very near, big flat steel is one even tone; its scratches are fine lines, there are no deep dents. The bow has not been in a hand yet |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
@@ -541,6 +542,15 @@ KvLiving.stands = true                             # at 3:17: only a gun with a 
 |---|---|---|
 | D-3098 (Recommended) | The storm of the Soul hangs 3.4 m above the ground or higher | Under it nobody is hidden |
 | D-3099 (Recommended) | Beyond 6 m a Living gun loses its polish as well as its light | Mirrors of silver gave it away more than its glow did |
+
+### Tin Tiger and Kite Cutter
+Same calls as above. Tin Tiger: `"tin_tiger"`, on the Breaker. Kite Cutter: `"kite_cutter"`, on the Vesper.
+- **Tin Tiger:** a wind-up toy of printed tin. Its tail winds, its ears turn, the jaw opens while aiming, a spark wheel turns in its flank. Flame: it bites. Nest: its toy box.
+- **Kite Cutter:** paper kites, bamboo and a reel of string that turns. Aiming: a kite unfolds over the slide. Flame: the string is cut and the lantern flies away. Nest: a pile of kites.
+- Fine near views (only in your own hand, Middle and High, never two at once): 470 + 350 KB and 485 + 423 KB. The Lead said yes on 26 December.
+- In the repo: Tin Tiger 1.41 MB, Kite Cutter 1.52 MB, each with its nest and sign.
+- Triangles of the Kite Cutter: near 39,250, middle 9,849, far 1,362, gun and look together.
+- The white signs lie with yours in `game/ui/signs`.
 
 ## K-49: how to use looks and chests
 **Looks** (chapter 67: for Bronze and Silver Chests; the sculpted ones come with K-51):
