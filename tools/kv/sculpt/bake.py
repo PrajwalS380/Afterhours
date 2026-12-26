@@ -148,6 +148,8 @@ def main():
     global SINGLE
     SINGLE = getattr(who, "SINGLE", False)                                 # it isn't its own mirror: all of it is kept
     levels = getattr(who, "LEVELS", LEVELS)
+    all_even = getattr(who, "EVEN", False)
+    even = lambda n: n in all_even if isinstance(all_even, tuple) else all_even
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
     kept = os.path.join(a.out, "clay_%s_%g.pickle" % (a.who, a.cell))      # --again: only the pictures change, not the form
@@ -163,7 +165,7 @@ def main():
                 c.d = np.where(np.abs(soft) < 1.2 * c.cell, soft, c.d)
             else:
                 c.d = gaussian_filter(c.d, 0.8)                           # the steps of the cells would show in polished metal
-            v, t = coarse(c, 2, more=0.0) if getattr(who, "EVEN", False) else c.whole().mesh()      # EVEN: for hollow things, whose thin walls hold on to their triangles
+            v, t = coarse(c, 2, more=0.0) if even(name) else c.whole().mesh()      # EVEN: True, or the names, for hollow and flat things, whose thin walls hold on to their triangles
             faces += len(t)
             fine[name] = tidy(*reduce(v, t, getattr(who, "FINER", {}).get(name, getattr(who, "FINE", 0.08)) * len(t)))               # closed: an open edge would hold on to its triangles
         print("%.2f million faces, %.0f s" % (faces / 1e6, time.time() - t0), flush=True)
@@ -190,14 +192,14 @@ def main():
             if exact:
                 want = exact[list(levels).index(level)]
                 ask = (1 if SINGLE else 2) * want * len(fine[n][1]) / max(len(seen[n]), 1)
-            hard, best = 8 if level == "far" else 7 if getattr(who, "EVEN", False) else 6, None
+            hard, best = 8 if level == "far" else 7 if even(n) else 6, None
             for _ in range(7):                                            # until as many are left as should be
                 v, t = halve(*tidy(*lost(*reduce(*(blunt[n] if level == "far" and n not in getattr(who, "THIN", ()) else fine[n]), ask, hard), [clay[o] for o in clay if o != n and n not in getattr(who, "KEEP", ())], 0.0012)))
                 if len(t) >= (2 if exact else 10 if best is None or len(best[1]) >= 10 else 2) and (best is None or abs(len(t) - want) < abs(len(best[1]) - want)):
                     best = v, t
                 if 0.9 < len(t) / want < 1.05:
                     break
-                if level != "near" and len(t) > 1.3 * want:                # it holds on to its edges: be rougher
+                if (level != "near" or getattr(who, "ROUGH", False)) and len(t) > 1.3 * want:                # it holds on to its edges: be rougher
                     hard += 1
                 ask *= want / max(len(t), want * 0.5)
             if level == "middle" and best and len(best[1]) > 1.25 * want and len(best[1]) > 150:      # thin things hold on to their triangles: from evener cells it goes

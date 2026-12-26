@@ -18,7 +18,7 @@ func _ready() -> void:
 		var m := ArrayMesh.new()
 		for file in DirAccess.get_files_at(from):
 			if file.begins_with(who + "_") and file.ends_with("_%s.corners" % level):
-				_add(m, from + "/" + file.get_basename())
+				_add(m, from + "/" + file.get_basename(), 20.0 if fit.has("seats") else 80.0)
 				m.surface_set_name(m.get_surface_count() - 1, file.trim_prefix(who + "_").trim_suffix("_%s.corners" % level))
 		m.set_meta("fit", fit)
 		var to := KvSet.DIR + "%s/%s_%s.res" % [who, who, level]
@@ -45,7 +45,7 @@ func _ready() -> void:
 
 
 ## The sculptor's places are the body's own at rest, so nothing is turned.
-func _add(m: ArrayMesh, path: String) -> void:
+func _add(m: ArrayMesh, path: String, kinds: float) -> void:
 	var rows := FileAccess.get_file_as_bytes(path + ".corners").to_float32_array()
 	var ix := FileAccess.get_file_as_bytes(path + ".triangles").to_int32_array()
 	var a := []
@@ -60,7 +60,7 @@ func _add(m: ArrayMesh, path: String) -> void:
 		n.append(Vector3(rows[o + 3], rows[o + 4], rows[o + 5]).normalized())
 		t.append_array([rows[o + 6], rows[o + 7], rows[o + 8], rows[o + 9]])
 		uv.append(Vector2(rows[o + 10], rows[o + 11]))
-		more.append_array([int(rows[o + 12] * 80.0), 0, 0, int(clampf(rows[o + 15] / 0.0765 * 255.0, 0.0, 255.0))])
+		more.append_array([int(rows[o + 12] * kinds), 0, 0, int(clampf(rows[o + 15] / 0.0765 * 255.0, 0.0, 255.0))])
 	var out := PackedInt32Array()
 	for k in range(0, ix.size(), 3):
 		var i := ix[k]
