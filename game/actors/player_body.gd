@@ -43,6 +43,7 @@ signal stunned(by: Node)
 signal cuffed_by(by: Node)
 ## A footstep (UX-001): surface "hard"/"metal", loudness 0–1 (sprint loud, crouch quiet).
 signal footstep(surface: String, loudness: float)
+signal came_down(deep: float)          ## leapt from an edge: so many metres (KvWays.hurts)
 
 ## Hit zones while standing: zone, box size, centre (feet at origin). Scaled down for crouch/downed.
 const HITBOXES := [
@@ -1830,11 +1831,14 @@ func _mantle_tick(dt: float) -> void:
 				global_position = _mantle_path[i - 1].lerp(_mantle_path[i], inverse_lerp(_mantle_times[i - 1], _mantle_times[i], _mantle_done))
 				return
 		global_position = _mantle_path[n - 1]
+		var deep := _mantle_path[0].y - _mantle_path[n - 1].y if way_now == "drop" else 0.0
 		velocity = _mantle_exit
 		_ladder = _then_ladder
 		_then_ladder = []
 		_mantle_path = PackedVector3Array()
 		_mantle_times = PackedFloat32Array()
+		if deep > 0.0 and not replaying:
+			came_down.emit(deep)
 		return
 	_mantle_done += Tuning.MANTLE_SPEED * dt
 	var left := _mantle_done
