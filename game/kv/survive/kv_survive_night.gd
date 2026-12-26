@@ -2315,6 +2315,7 @@ func _voices() -> void:
 	add_child(voice)
 	walker.screen.voice = voice
 	walker.screen.name_of_num = func(n: int) -> String: return name_of("p%d" % n) if others.has("p%d" % n) else ""
+	walker.screen.face_of_num = func(n: int) -> String: return others["p%d" % n].look.who if others.has("p%d" % n) else ""
 	walker.screen.mic_pressed.connect(func() -> void:
 		voice.mates = _have_mates()
 		voice.next_mic()
