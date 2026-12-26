@@ -27,6 +27,8 @@ const LOW := 1.2                         ## m, a body with its knees drawn up in
 
 var ladders: Array = []                  ## [bottom, top (where feet stand), out, "pipe" or "ladder"]
 var moving: Array = []                   ## those of `ladders` that go with something
+var shore: Array = []                    ## the dry island (KvShorePlan.land): further out the swell carries one back
+var ebb := false                         ## the sea has run out (level 6)
 const SHUT := [Rect2(-6.0, -24.0, 6.0, 40.0)]      ## x, z: beside the first lane's end, nobody would come out of there again
 var windows: Array = []                  ## [inside, over the sill, outside]
 
@@ -57,6 +59,7 @@ static func of(plan: KvLanePlan) -> KvWays:
 			var sill := Vector3(m.from.x, m.from.y + m.sill + 0.05, (m.from.z + m.to.z) * 0.5)
 			w.windows.append([m.from, sill, m.to])
 	w.ladders.append_array(plan.climbs)
+	w.shore = KvShorePlan.land(plan)
 	return w
 
 
@@ -283,6 +286,19 @@ func _arc(b: PlayerBody, from: Vector3, to: Vector3, gap: float) -> Dictionary:
 func _floor(b: PlayerBody, space: PhysicsDirectSpaceState3D, p: Vector3, from_y: float, deep: float) -> float:
 	var h := b._ray(space, Vector3(p.x, from_y, p.z), Vector3(0, -deep, 0))
 	return h.position.y if not h.is_empty() and (h.normal as Vector3).y > 0.7 else -INF
+
+
+## The sea round the island: [m/s it carries this body, × for its legs].
+func sea(b: PlayerBody) -> Array:
+	var at := b.global_position
+	if ebb or shore.is_empty() or at.y > KvShorePlan.SEA - 0.1:
+		return [Vector3.ZERO, 1.0]
+	return [KvShorePlan.carries(shore, at), KvShorePlan.wades(KvShorePlan.SEA - at.y)]
+
+
+## Would its head be under the sea if it sat down here?
+func under(b: PlayerBody) -> bool:
+	return not ebb and not shore.is_empty() and b.global_position.y < KvShorePlan.SEA - 0.75
 
 
 ## Nobody walks over a deep edge by accident: the way bends along it, or stops.
