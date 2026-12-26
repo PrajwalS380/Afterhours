@@ -53,6 +53,8 @@ func wear(slot: String, kind: String) -> void:
 		_make(slot, kind)
 	if slot in ["body", "head"]:
 		_hood()
+	if slot == "feet" and body.part("shoes"):
+		body.part("shoes").visible = not KvWardrobe.of(kind).has("set")      # a sculpted boot is a whole shoe, and stiffer
 	_cover()
 
 

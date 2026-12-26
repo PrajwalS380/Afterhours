@@ -136,7 +136,8 @@ void fragment() {
 		c = mix(c, c * vec3(0.62, 0.70, 0.78), smoothstep(0.45, 0.70, texture(grain_tex, own.xy * 3.0 + own.z * 2.0).b) * 0.7 * (1.0 - ridge));      // it has hung in the rain for years
 		rough = mix(0.46, 0.20 + 0.10 * fine, dark) - 0.04 * ridge;
 		metal = 0.97;
-		glow = around(rw, max(rough, 0.24)) * mix(c, vec3(1.0), fres * 0.6) * (0.15 + 0.85 * open_) * 0.80 + c * 0.05 * open_ * (0.4 + 0.6 * clamp(nw.y + 0.6, 0.0, 1.0));
+		vec3 seen = around(rw, max(rough, 0.24)) + vec3(0.20, 0.23, 0.28) * smoothstep(0.35, 0.02, abs(rw.y - 0.06)) * (0.45 + 0.55 * sin(atan(rw.z, rw.x) * 3.0 + own.y * 40.0));      // upright silver sees walls and people pass
+		glow = seen * mix(c, vec3(1.0), fres * 0.6) * (0.15 + 0.85 * open_) * 0.80 + c * 0.05 * open_ * (0.4 + 0.6 * clamp(nw.y + 0.6, 0.0, 1.0));
 	}
 	rough = mix(rough, 0.05, run * 0.8);
 	glow += light_c * run * (0.03 + 0.10 * groove) * open_;
