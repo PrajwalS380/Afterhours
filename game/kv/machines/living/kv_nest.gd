@@ -17,6 +17,7 @@ const KINDS := {
 	"three_seventeen": {"file": "three_seventeen_nest", "hinge": Vector3(0, 0.0440, 0.075), "wide": 108.0, "edge": 0.0880, "scale": 3.5, "hands": 7.0},      # its hands run back that far, then its door opens
 	"last_tram": {"file": "last_tram_nest", "hinge": Vector3(0, 0.0720, 0.066), "wide": 104.0, "edge": 0.1460, "scale": 3.5},      # its roof lifts off; empty, its lamp goes out
 	"atlas_moth": {"file": "atlas_moth_nest", "hinge": Vector3(0, 0.0560, 0.046), "wide": 108.0, "edge": 0.1300, "scale": 3.5},      # a cocoon on a twig, split along its back
+	"stepwell": {"file": "stepwell_nest", "hinge": Vector3(0, 0, 0.052), "wide": 0.0, "sinks": 0.047, "edge": 0.1100, "scale": 3.5},      # it stands full to its rim: the water runs off
 	"eelheart": {"file": "eelheart_nest", "hinge": Vector3(0, 0.0560, 0.050), "wide": 112.0, "edge": 0.1200, "scale": 3.5},      # a drift net somebody pulled up
 }
 
@@ -119,6 +120,8 @@ func opens(k: float) -> void:
 	_k = k
 	var u := smoothstep(0.55 if KINDS[kind].has("hands") else 0.12, 1.0, k)
 	_u = u
+	if KINDS[kind].has("sinks"):
+		_lid.position = (KINDS[kind].hinge as Vector3) - Vector3(0, 0, float(KINDS[kind].sinks) * u)
 	_lid.rotation.x = -deg_to_rad(KINDS[kind].wide) * (u + 0.05 * sin(PI * u))
 	_tell()
 
@@ -152,6 +155,8 @@ func _process(dt: float) -> void:
 			var flat := smoothstep(0.10, 0.60, _gone)
 			_small.transform = Transform3D(TURN.scaled(Vector3(1.0 + 0.10 * flat, 1.0 - 0.94 * flat, 1.0 + 0.10 * flat) * float(KINDS[kind].scale) * (1.0 - 0.9 * smoothstep(0.70, 1.0, _gone))), Vector3.ZERO)
 			opens(1.0 - 0.8 * flat)
+		elif kind == "stepwell":                                              # the street closes over it, step after step
+			_small.position.y = -0.42 * (floorf(_gone * 5.0) + smoothstep(0.35, 0.9, fmod(_gone * 5.0, 1.0))) / 5.0
 		elif kind == "atlas_moth":                                            # nobody is left in it: the light goes out, it dries and falls together
 			var thin := smoothstep(0.15, 0.85, _gone)
 			_small.transform = Transform3D((Basis(Vector3.UP, 0.5 * thin) * TURN).scaled(Vector3(1.0 - 0.35 * thin, 1.0 - 0.90 * thin, 1.0 - 0.35 * thin) * float(KINDS[kind].scale)), Vector3.ZERO)

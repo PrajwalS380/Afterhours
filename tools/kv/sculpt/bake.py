@@ -158,7 +158,11 @@ def main():
         print("clay %.0f s" % (time.time() - t0), flush=True)
         fine, faces = {}, 0
         for name, kind, c in parts:
-            c.d = gaussian_filter(c.d, 0.8)                               # the steps of the cells would show in polished metal
+            if name in getattr(who, "HARD", ()):                          # cut stone: where a step ends the distance jumps, and jumps make splinters
+                soft = gaussian_filter(np.clip(c.d, -1.5 * c.cell, 1.5 * c.cell), 1.0)
+                c.d = np.where(np.abs(soft) < 1.2 * c.cell, soft, c.d)
+            else:
+                c.d = gaussian_filter(c.d, 0.8)                           # the steps of the cells would show in polished metal
             v, t = coarse(c, 2, more=0.0) if getattr(who, "EVEN", False) else c.whole().mesh()      # EVEN: for hollow things, whose thin walls hold on to their triangles
             faces += len(t)
             fine[name] = tidy(*reduce(v, t, getattr(who, "FINER", {}).get(name, getattr(who, "FINE", 0.08)) * len(t)))               # closed: an open edge would hold on to its triangles
@@ -184,7 +188,7 @@ def main():
             want, ask = most * share[n] / total, (1 if SINGLE else 2) * most * share[n] / total * len(fine[n][1]) / max(len(seen[n]), 1)
             hard, best = 8 if level == "far" else 7 if getattr(who, "EVEN", False) else 6, None
             for _ in range(7):                                            # until as many are left as should be
-                v, t = halve(*tidy(*lost(*reduce(*(blunt[n] if level == "far" else fine[n]), ask, hard), [clay[o] for o in clay if o != n], 0.0012)))
+                v, t = halve(*tidy(*lost(*reduce(*(blunt[n] if level == "far" else fine[n]), ask, hard), [clay[o] for o in clay if o != n and n not in getattr(who, "KEEP", ())], 0.0012)))
                 if len(t) >= (10 if best is None or len(best[1]) >= 10 else 2) and (best is None or abs(len(t) - want) < abs(len(best[1]) - want)):
                     best = v, t
                 if 0.9 < len(t) / want < 1.05:

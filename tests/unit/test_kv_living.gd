@@ -180,7 +180,10 @@ func test_nests() -> void:
 		var edge := func() -> Vector3: return n.global_transform.affine_inverse() * n._lid.global_transform * Vector3(0, -KvNest.KINDS[kind].edge, 0)      # the lid's front edge
 		assert_true(edge.call().z > 0.15, "shut: its edge lies in front")
 		n.opens(1.0)
-		assert_true(edge.call().z < 0.10 and edge.call().y > 0.35, "open: it went up and back, %s" % edge.call())
+		if KvNest.KINDS[kind].has("sinks"):                         # no lid: water, which must be below the floor on which the things lie
+			assert_true(edge.call().y < 0.03, "open: the water ran off, %s" % edge.call())
+		else:
+			assert_true(edge.call().z < 0.10 and edge.call().y > 0.35, "open: it went up and back, %s" % edge.call())
 		var sum := 0
 		for level: String in ["middle", "far"]:
 			for end: String in [".res", "_shape.webp"]:

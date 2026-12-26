@@ -103,6 +103,12 @@ func _tell() -> void:
 		_toy.basis = (Basis(Vector3.UP, -PI / 2.0 + 0.35 * sin(_s * 1.1)) * Basis(Vector3.RIGHT, PI / 2.0) * Basis(Vector3.UP, -PI / 2.0)).scaled(Vector3.ONE * 1.7 * maxf(there, 0.01))
 		_toy.opens(0.5 * smoothstep(0.10, 0.60, u) + 0.4 * smoothstep(0.66, 0.84, u))
 		return
+	if _toy and _toy.kind == "stepwell":                                   # it hangs over the lane upside down, full, and not a drop falls; then it drains upwards
+		var there := smoothstep(0.0, 0.10, u) * smoothstep(1.0, 0.94, u)
+		_toy.position = Vector3(0, HIGH + 1.35 + 0.05 * sin(_s * 2.0), 0)
+		_toy.basis = (Basis(Vector3.UP, 0.6 + _s * 0.5) * Basis(Vector3.RIGHT, PI - 0.30)).scaled(Vector3.ONE * 2.0 * maxf(there, 0.01))
+		_toy.opens(smoothstep(0.45, 0.95, u))
+		return
 	if _toy and _toy.kind == "last_tram":                                  # the last one of the night: it comes out of the dark over the lane, its lamp first, and drives on
 		var there := smoothstep(0.0, 0.10, u) * smoothstep(1.0, 0.94, u)
 		_faces_you()

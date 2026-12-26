@@ -81,6 +81,7 @@ static func look_word(id: String) -> String:
 		"last_tram": return KvHomeFace.tr_s("Last Tram")
 		"eelheart": return KvHomeFace.tr_s("Eelheart")
 		"atlas_moth": return KvHomeFace.tr_s("Atlas Moth")
+		"stepwell": return KvHomeFace.tr_s("Stepwell")
 	return id
 
 

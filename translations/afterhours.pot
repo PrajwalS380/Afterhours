@@ -8627,6 +8627,10 @@ msgstr ""
 msgid "Step off now!"
 msgstr ""
 
+#: game/kv/purse/kv_chest_page.gd
+msgid "Stepwell"
+msgstr ""
+
 #: game/kv/face/kv_signs.gd
 msgid "Stick"
 msgstr ""

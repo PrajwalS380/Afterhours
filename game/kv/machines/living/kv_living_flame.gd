@@ -23,6 +23,9 @@ static func draw(kind: String, on: CanvasItem, from: Vector2, to: Vector2, k: fl
 	if kind == "atlas_moth":
 		_moth(on, from, to, k, a, d)
 		return
+	if kind == "stepwell":
+		_drop(on, from, to, k, a, d)
+		return
 	if kind == "eelheart":
 		_eel(on, from, to, k, a, d)
 		return
@@ -371,3 +374,49 @@ static func _moth(on: CanvasItem, from: Vector2, to: Vector2, k: float, a: float
 		on.draw_line(at + y * u * 0.34, at + y * u * 0.68 + x * side * u * 0.22, Color(pale, there), maxf(u * 0.04, 1.0), true)
 	on.draw_line(at + y * u * 0.30, at - y * u * 0.48, Color(dark.lerp(pale, 0.35), there), maxf(u * 0.20, 2.0), true)
 	on.draw_circle(at + y * u * 0.32, u * 0.12, Color(pale, there), true, -1.0, true)
+
+
+## Stepwell: a drop swallows the flame, hangs from the wire, runs along it with the light in its belly, falls into the other lantern, and rings go out.
+static func _drop(on: CanvasItem, from: Vector2, to: Vector2, k: float, a: float, d: Dictionary) -> void:
+	var u := clampf(from.distance_to(to) * 0.085, 7.0, 42.0)
+	var teal := Color(str(d.storm_c))
+	var light := Color(str(d.light_c))
+	var warm := Color(str(d.paint_c)).lightened(0.30)
+	var way := (to - from).normalized()
+	var up := way.orthogonal()
+	if up.y > 0.0:
+		up = -up
+	var climbs := smoothstep(0.04, 0.18, k)
+	var falls := clampf((k - 0.80) / 0.10, 0.0, 1.0)
+	var go := smoothstep(0.16, 0.80, k)
+	var hangs := up * u * 0.62 * climbs * (1.0 - falls * falls)
+	var at := from.lerp(to, go) + hangs - up * u * 0.18 * climbs * (1.0 - falls)
+	if climbs > 0.0 and falls < 1.0:                                     # the wire is wet where it was
+		on.draw_line(from + up * u * 0.62, from.lerp(to, go) + up * u * 0.62, Color(light, 0.55 * a * (1.0 - falls)), maxf(u * 0.06, 1.0), true)
+	for i in 5:                                                          # small ones that stay behind, and drip
+		var born := 0.24 + i * 0.11
+		var age := (k - born) / 0.22
+		if age > 0.0 and age < 1.0:
+			var p := from.lerp(to, smoothstep(0.16, 0.80, born)) + up * u * (0.55 - 2.2 * maxf(age - 0.4, 0.0) * maxf(age - 0.4, 0.0) * 4.0)
+			on.draw_circle(p, u * 0.09, Color(light, 0.8 * (1.0 - age) * a), true, -1.0, true)
+	if falls < 1.0:
+		var fast := sin(clampf((k - 0.16) / 0.64, 0.0, 1.0) * PI) * climbs
+		var body := PackedVector2Array()
+		for i in 25:                                                     # a drop: round below, pulled long behind while it runs
+			var t := TAU * i / 24.0
+			var r := u * 0.46 * (1.0 + 0.04 * sin(t * 3.0 + k * 60.0))
+			var high := maxf(sin(t), 0.0)
+			body.append(at + way * (cos(t) * r * (1.0 - 0.45 * high) - high * fast * u * 0.35) + up * (sin(t) * r + high * high * u * 0.22 * climbs))
+		on.draw_colored_polygon(body, Color(teal, 0.55 * a))
+		on.draw_circle(at, u * 0.85, Color(warm, 0.20 * a), true, -1.0, true)
+		on.draw_circle(at - up * u * 0.04, u * 0.24, Color(warm, 0.95 * a), true, -1.0, true)
+		on.draw_polyline(body, Color(light, 0.9 * a), maxf(u * 0.05, 1.0), true)
+		on.draw_arc(at, u * 0.32, up.angle() - 0.2, up.angle() + 0.8, 10, Color(1, 1, 1, 0.85 * a), maxf(u * 0.07, 1.0), true)
+	else:
+		var age := (k - 0.90) / 0.10
+		on.draw_circle(to, u * 0.95, Color(warm, 0.26 * a), true, -1.0, true)
+		on.draw_circle(to, u * 0.36, Color(warm, 0.95 * a), true, -1.0, true)
+		for i in 3:
+			var r := u * (0.45 + 0.9 * age - 0.28 * i)
+			if r > u * 0.3:
+				on.draw_arc(to, r, 0.0, TAU, 40, Color(light, 0.85 * (1.0 - age) * a), maxf(u * 0.06, 1.0), true)

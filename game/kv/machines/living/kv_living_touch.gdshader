@@ -4,7 +4,7 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 uniform vec3 light_c : source_color = vec3(0.55, 0.92, 1.0);
 uniform vec3 paint_c : source_color = vec3(0.7, 0.02, 0.05);
 uniform vec3 drum_c : source_color = vec3(0.02, 0.4, 0.08);
-uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter, 3 3:17, 4 Last Tram, 5 Eelheart, 6 Atlas Moth
+uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter, 3 3:17, 4 Last Tram, 5 Eelheart, 6 Atlas Moth, 7 Stepwell
 uniform vec3 one_c : source_color = vec3(1.0, 0.02, 0.25);
 uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
 instance uniform vec2 told : instance_index(0) = vec2(0.0);      // how old 0 … 1, its own number
@@ -64,6 +64,36 @@ vec3 strips(vec2 q, float age) {
 		c += ink_ * in_ * (twist > 0.0 ? 1.5 : 0.55);
 	}
 	return c * smoothstep(1.0, 0.65, age) + light_c * exp(-dot(q, q) * 60.0) * smoothstep(0.18, 0.0, age) * 1.6;
+}
+
+// As if every wall were water: rings go out, each a little step lower than the last, light runs over them, drops jump and fall.
+vec3 ripples(vec2 q, float age) {
+	float r = length(q);
+	float a = atan(q.y, q.x);
+	float far_ = 0.86 * (1.0 - exp(-age * 2.6));
+	vec3 c = vec3(0.0);
+	for (int i = 0; i < 4; i++) {
+		float f = float(i);
+		float at = far_ * (1.0 - 0.235 * f) + 0.010 * sin(a * (5.0 + f) + told.y * 20.0 + f) + 0.006 * sin(a * 13.0 - age * 9.0);
+		if (at < 0.05) {
+			continue;
+		}
+		float d = r - at;
+		float crest = smoothstep(0.020, 0.0, abs(d)) + 0.45 * smoothstep(0.09, 0.0, abs(d + 0.035));
+		float shines = 0.35 + 0.65 * pow(0.5 + 0.5 * cos(a - 2.1 + 0.4 * f), 2.0) + 0.35 * pow(0.5 + 0.5 * cos(a + 1.0), 6.0);      // light comes from one side
+		c += (drum_c * crest * 0.9 + light_c * smoothstep(0.010, 0.0, abs(d - 0.004)) * 1.2) * shines * (1.0 - 0.18 * f);
+	}
+	float w = pow(1.0 - abs(sin(q.x * 21.0 + 2.0 * sin(q.y * 17.0 + age * 9.0)) + sin(q.y * 24.0 + 2.0 * sin(q.x * 15.0 - age * 8.0))) * 0.5, 6.0);
+	c += mix(drum_c, light_c, 0.4) * w * smoothstep(far_, far_ * 0.55, r) * 0.55;      // the light under it
+	for (int i = 0; i < 10; i++) {
+		float f = float(i);
+		float way = f * 0.628 + 0.5 * some(f);
+		float fast = 0.35 + 0.55 * some(f + 9.0);
+		vec2 p = vec2(cos(way), sin(way)) * fast * (1.0 - exp(-age * 5.0)) - vec2(0.0, -0.75) * age * age;
+		vec2 d = q - p;
+		c += light_c * smoothstep(0.024, 0.008, length(d * vec2(1.0, 0.7))) * smoothstep(0.75, 0.4, age) * 1.5;
+	}
+	return c * smoothstep(1.0, 0.45, age) + mix(drum_c, light_c, 0.7) * exp(-r * r * 60.0) * smoothstep(0.20, 0.0, age) * 2.2;
 }
 
 // As when a moth has flown against a pane: its print in gold dust, which hangs a moment, comes loose from below and drifts away.
@@ -185,7 +215,9 @@ vec3 dial(vec2 q, float age) {
 
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0;
-	if (who == 6) {
+	if (who == 7) {
+		ALBEDO = ripples(q, told.x) * (1.0 - fog_on(place, CAMERA_POSITION_WORLD).a);
+	} else if (who == 6) {
 		ALBEDO = powder(q, told.x) * (1.0 - fog_on(place, CAMERA_POSITION_WORLD).a);
 	} else if (who == 5) {
 		ALBEDO = crawls(q, told.x) * (1.0 - fog_on(place, CAMERA_POSITION_WORLD).a);

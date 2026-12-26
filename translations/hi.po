@@ -6473,6 +6473,9 @@ msgstr ""
 msgid "Step off now!"
 msgstr ""
 
+msgid "Stepwell"
+msgstr "बावड़ी"
+
 msgid "Stick"
 msgstr "लाठी"
 
