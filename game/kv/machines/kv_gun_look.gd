@@ -171,7 +171,7 @@ static func touch(kind: String, at: Vector3, normal: Vector3, design := 0) -> No
 ## Its white outline, 512 × 160, the muzzle to the right: what hangs under the wire.
 static func sign(kind: String) -> Texture2D:
 	if not _signs.has(kind):                 # held here: a picture nobody holds is gone before it is drawn
-		_signs[kind] = load(KvLiving.DIR + kind + "_sign.webp")
+		_signs[kind] = load(KvSigns.DIR + kind + "_sign.webp")
 	return _signs[kind]
 
 
