@@ -24,7 +24,10 @@ func setup(lane_: KvLane, far_: KvFar) -> void:
 	water.material_override = _mat
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_lands = KvShorePlan.land(lane.plan)
-	surf.stream = load("res://game/kv/world/shore/surf.wav")
+	var sea: AudioStreamWAV = load("res://game/kv/world/shore/surf.wav")
+	sea.loop_mode = AudioStreamWAV.LOOP_FORWARD                              # import settings of sounds aren't in the repo
+	sea.loop_end = int(sea.get_length() * sea.mix_rate)
+	surf.stream = sea
 	surf.bus = KvSound.WORLD
 	surf.unit_size = 9.0
 	surf.max_distance = 75.0

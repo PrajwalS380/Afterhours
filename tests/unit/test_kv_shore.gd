@@ -121,3 +121,21 @@ func test_the_surf_is_where_the_sea_is_nearest() -> void:
 	look.hear(Vector3(98, 6, 150))
 	assert_true(look.surf.position.x > 107.0 and absf(look.surf.position.z - 150.0) < 0.1, "beside you: %s" % look.surf.position)
 	look.free()
+
+
+func test_the_surf_never_ends() -> void:
+	await get_tree().process_frame
+	var lane := KvLane.new()
+	get_tree().root.add_child(lane)
+	var far := KvFar.new()
+	get_tree().root.add_child(far)
+	var look := KvShoreLook.new()
+	look.setup(lane, far)
+	var w: AudioStreamWAV = look.surf.stream
+	assert_eq(w.loop_mode, AudioStreamWAV.LOOP_FORWARD)
+	assert_near(w.loop_end / float(w.mix_rate), 6.5, 0.02)
+	look.weather(20.0)
+	assert_true(look.water.mesh.get_faces().size() / 3 < 12000, "a light sheet: %d" % (look.water.mesh.get_faces().size() / 3))
+	look.free()
+	far.free()
+	lane.free()
