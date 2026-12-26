@@ -605,9 +605,11 @@ Same calls as K-51. No colour versions (D-1931). Everything is sculpted by our o
 | atlas_moth | 497 + 451 KB | 1.59 MB | 0.18 MB |
 | stepwell | 441 + 382 KB | 1.42 MB | 0.16 MB |
 
-- **Dark test**: eight Living guns, none outside what a plain gun is allowed. Sounds: 7.6 to 10.4 dB of ring, the limit is 16. Nobody has listened to them.
+- **Dark test**: eight Living guns, none outside what a plain gun is allowed. Sounds: at most 11.1 dB of ring, the limit is 16. Nobody has listened to them.
 - **Ships** (chapter 69): `wrecks.json` got five, because every Living look must lie in one: The Stopped Hour, The Night Depot, The Black Current, The Silk Lantern, The Sunken Court. Names, order and their nine smaller things are my proposal, please change them freely. The smaller things reuse looks whose pictures are there; only five pictures are new (0.21 MB).
 
+- **Outlines measured:** 3:17 79 %, Last Tram 65 %, Eelheart 57 %, Atlas Moth 69 %, Stepwell 50 % new (asked for: 45 %).
+- **Full check on 8e9dd026:** all 384 test files, 2,085 passed, 0 failed. Part 0 ran a second time, alone: my own tools had taken its memory. Draw calls low 64, medium 314, high 383. Nights 3 and 4, the online night and the chases passed.
 - Near looks are only in your own hand, Middle and High, never two at once.
 - `kv_chest_page.gd` (yours): five names. `test_kv_wakings.gd` (yours): the guns that exist now. Both are small.
 - New in the check: every voice has a fair loudness, and a bare gun keeps all parts of the whole one (Eelheart's had lost its rounds).
