@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, depth_draw_
 uniform sampler2D sky : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform highp float now = 0.0;
+uniform float all_lights = 1.0;
 uniform float goes = 0.10;                                           // how fast
 uniform vec2 from = vec2(0.42, 0.56);                                // where they come from
 uniform float flash = 0.0;
@@ -18,6 +19,6 @@ void fragment() {
 	float thick = texture(noise, UV * vec2(1.6, 2.4)).r;
 	float near = exp(-dot((UV - flash_at) * vec2(2.0, 1.0), (UV - flash_at) * vec2(2.0, 1.0)) * 22.0);
 	c += flash * near * vec3(0.52, 0.60, 0.95) * smoothstep(0.25, 0.75, thick) + c * flash * 0.25;
-	ALBEDO = c;
+	ALBEDO = c * all_lights;
 	ALPHA = 1.0;
 }

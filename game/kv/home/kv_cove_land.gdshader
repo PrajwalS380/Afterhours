@@ -7,6 +7,7 @@ uniform sampler2D low : filter_linear_mipmap, repeat_disable;         // how muc
 uniform sampler2D map : filter_linear_mipmap, repeat_disable;         // red: water, green: far away
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform highp float now = 0.0;
+uniform float all_lights = 1.0;                                          // 0 all dark, for the film of a great find
 uniform float sinks = 0.0;                                           // 0 the fire is high … 1 low
 uniform vec3 mist : source_color = vec3(0.6, 0.45, 0.45);
 uniform float mist_k = 0.35;
@@ -39,6 +40,6 @@ void fragment() {
 	float cloud = texture(noise, at * vec2(1.1, 3.0) + vec2(now * 0.0045, 0.0)).r * 0.6 + texture(noise, at * vec2(2.7, 6.0) + vec2(now * 0.0085, now * 0.001)).r * 0.4;
 	float band = exp(-pow((at.y - horizon + 0.012) / 0.075, 2.0));
 	c.rgb = mix(c.rgb, mist, mist_k * m.g * band * smoothstep(0.30, 0.72, cloud));
-	ALBEDO = c.rgb;
+	ALBEDO = c.rgb * all_lights;
 	ALPHA = c.a;
 }
