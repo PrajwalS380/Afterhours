@@ -1,6 +1,45 @@
 {
  "runs": [
   {
+   "id": "008",
+   "title": "Run 8: the stranded ship",
+   "when": "26 December 2026",
+   "version": "Newest work, phone build 456",
+   "film": "run-008.mp4",
+   "poster": "run-008.jpg",
+   "finds": [
+    {
+     "what": "Ultra-premium guns came out of the Gold Chest",
+     "did": "They are only in this monthly event now, paid with Mohar. Test builds have free test Mohar.",
+     "state": "fixed",
+     "at": 3
+    },
+    {
+     "what": "After the first hatch the button said Carry it, so the next hatch couldn't be opened",
+     "did": "Found with this film. Choose a hatch and the button says Open again.",
+     "state": "fixed",
+     "at": 15
+    },
+    {
+     "what": "Finding the great gun was over in a second",
+     "did": "A film of six seconds: the fire goes out, the rain hangs still, the gun wakes and speaks.",
+     "state": "fixed",
+     "at": 22
+    },
+    {
+     "what": "Pistols were held down beside the leg and couldn't be seen",
+     "did": "They are held up now.",
+     "state": "fixed",
+     "at": 13
+    },
+    {
+     "what": "Real payment",
+     "did": "Needs your Play or Razorpay account, a server on the internet and a lawyer's answer.",
+     "state": "open"
+    }
+   ]
+  },
+  {
    "id": "007",
    "title": "Run 7: the new home page and frames",
    "when": "25 December 2026",

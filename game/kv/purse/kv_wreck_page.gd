@@ -228,7 +228,7 @@ func _foot(c: Rect2, a: float) -> void:
 		f._card(q, "wreck:next", false, a)
 		KvSigns.draw(f, "go_on", q.get_center(), h * 0.018, Color(1, 1, 1, 0.8 * a))
 		c = Rect2(c.position + Vector2(h * 0.080, 0), c.size - Vector2(h * 0.080, 0))
-	var mine := p.owned.has(shown)
+	var mine := p.owned.has(shown) and chosen < 0      # with a hatch under the finger one wants to open it
 	var words := Rect2(c.position, Vector2(c.size.x - (wide + h * 0.012) * (1.0 if mine or n <= 1 else 2.0), c.size.y))
 	if words.size.x < h * 0.19:              # no room between the buttons: over the great one
 		words = Rect2(_big.position + Vector2(h * 0.006, h * 0.008), Vector2(_big.size.x - h * 0.012, h * 0.080))

@@ -202,6 +202,14 @@ func test_the_page() -> void:
 	h.face.choose("wreck:open")
 	h.face.choose("wreck:open")
 	assert_eq([p.owned.size(), p.mohar], [1, KvWreck.price() * 9])
+	var there := func(what: String) -> bool:
+		h.face.queue_redraw()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		return h.face._hits.any(func(q: Array) -> bool: return q[1] == what)
+	assert_true(await there.call("wreck:carry"), "what you found can be carried")
+	h.face.choose("wreck:hatch:%d" % KvWreck.shut(id, p)[0])
+	assert_true(await there.call("wreck:open"), "and the next hatch can be opened")
 	h.face.choose("wreck:all")
 	assert_eq(p.owned.size(), 1, "so much is never one touch")
 	h.face.choose("wreck:all")

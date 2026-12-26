@@ -465,7 +465,7 @@ func _process(dt: float) -> void:
 			_key.position = _at + Vector3(0.10, 1.30, 0.62)
 			_key.light_color = _own_light()
 			_key.light_energy = own * (1.5 + 0.5 * sin(_t * 9.0))
-	at_ease(you, Transform3D(Basis(Vector3.UP, _facing), _at), face.page in ["bench", "wakes"], _shows())
+	at_ease(you, Transform3D(Basis(Vector3.UP, _facing), _at), face.page in ["bench", "wakes", "wreck"], _shows())
 	if go == Vector3.ZERO:                   # nobody can be painted while walking
 		_pose(dt)
 	you.move(dt, _at, _facing, go)
