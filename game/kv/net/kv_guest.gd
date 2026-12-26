@@ -104,7 +104,7 @@ func _physics_process(dt: float) -> void:
 		if fists.gun:
 			fists.gun.step(dt, needs.job_time())
 	foe_s -= dt
-	if foe_s <= 0.0 or foe_near != "" and (not _alive(foe_near) or night.where(foe_near).distance_to(at()) > 4.2 or body.horizontal_speed() > 4.6):
+	if foe_s <= 0.0 or foe_near != "" and (not _alive(foe_near) or night.where(foe_near).distance_to(at()) > 4.2 or body.horizontal_speed() > KvPace.RUNS):
 		foe_near = ""
 
 
@@ -141,9 +141,9 @@ func _do(c: InputCommand, dt: float) -> void:
 	body.apply_command(c, dt)
 
 
-## With a gun the chest goes where they look, as on their own phone.
+## The chest goes where they look, as on their own phone.
 func _turn(dt: float, here: Vector3) -> Vector3:
-	if not gone() and fists.gun != null and not rival.is_finite() and limbs.facing(body) == INF and look.lie <= 0.0:
+	if not gone() and not rival.is_finite() and limbs.facing(body) == INF and look.lie <= 0.0:
 		facing = last.yaw + PI
 		return Vector3(body.velocity.x, 0, body.velocity.z)
 	return super(dt, here)

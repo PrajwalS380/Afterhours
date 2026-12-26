@@ -1470,7 +1470,7 @@ func _bag_knows() -> void:
 	var helps_ := KvSupplies.KINDS.keys().filter(func(k: String) -> bool: return helps("me", k))
 	s.bag.has = {"slots": [fists.of(0), fists.of(1)], "hand": fists.place if fists.arm != "" else -1, "pockets": fists.pockets, "coat": wear, "near": near, "helps": helps_}
 	_toss_way(s)
-	s.bag.runs = walker.body.horizontal_speed() > 4.3
+	s.bag.runs = walker.body.horizontal_speed() > KvPace.RUNS
 	if rules.people.me.state != "up":
 		s.bag.open = false
 
@@ -1851,7 +1851,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		its.left(g.rounds / maxf(float(g.holds()), 1.0))
 	walker.through_glass = g.numbers().has("glass")
 	_assist(g)
-	if walker.screen.sprinting and KvPrefs.v("sprint_drop") and walker.body.horizontal_speed() > 4.0:
+	if walker.screen.sprinting and KvPrefs.v("sprint_drop") and walker.body.horizontal_speed() > KvPace.RUNS:
 		g.aiming = false
 	walker.eye.sights = g.aiming and g.loading == ""
 	walker.eye.aim = g.ads
@@ -1871,7 +1871,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		var down := clampf(-walker.eye.pitch, 0.0, 1.25)
 		var look := walker.look
 		g.own = move_toward(g.own, 1.0 if walker.eye.own() else 0.0, 7.2 * dt)
-		g.rushed = move_toward(g.rushed, 1.0 if walker.body.horizontal_speed() > 4.2 else 0.0, 4.8 * dt)
+		g.rushed = move_toward(g.rushed, 1.0 if walker.body.horizontal_speed() > KvPace.RUNS else 0.0, 4.8 * dt)
 		var eye := at + (look.bone_at("head") - look.steps.pos) + Basis(Vector3.UP, walker.facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down)
 		g.pose(at, walker.facing, eye, -(Basis(Vector3.UP, walker.eye.yaw) * Basis(Vector3.RIGHT, walker.eye.pitch)).z)
 	var rear := walker.look.held.global_transform * Vector3(0, float(g.numbers().get("rear", 0.0)), float(g.numbers().sight)) if walker.look.held else Vector3.INF
@@ -1915,7 +1915,7 @@ func _picks_up(dt: float) -> void:
 		return
 	_pick_in = 0.2
 	var hand := walker.screen.hand
-	if hand.is_down() or still() or _working or walker.body.horizontal_speed() > 4.0:
+	if hand.is_down() or still() or _working or walker.body.horizontal_speed() > KvPace.RUNS:
 		_picking = ""
 		return
 	var how := str(KvPrefs.v("pick_gun"))
@@ -2015,9 +2015,9 @@ func _quake(hard: float) -> void:
 	if hard < KvTremors.FALLS:
 		return
 	for o: KvSurvivor in others.values():
-		if not o.real and rules.people[o.id].state == "up" and o.body and o.body.horizontal_speed() > 3.4:
+		if not o.real and rules.people[o.id].state == "up" and o.body and o.body.horizontal_speed() > KvPace.RUNS:
 			o.flat_s = randf_range(1.4, 2.4)
-	if walker.is_inside_tree() and walker.can_process() and walker.body.horizontal_speed() > 3.4:
+	if walker.is_inside_tree() and walker.can_process() and walker.body.horizontal_speed() > KvPace.RUNS:
 		_shake(0.8, walker.body.global_position)
 		feel.hit(Vector2(randf_range(-1, 1), -0.4))
 

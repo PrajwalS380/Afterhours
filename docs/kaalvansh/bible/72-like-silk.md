@@ -8,7 +8,7 @@ The owner, 26 December: movement isn't good, the player turns back while moving,
 | You pull the stick back, and your person turns round and runs at you | Without a gun in the hands the body turns into the way the stick points | `kv_walker.gd`: "people turn into the way they go" |
 | Steps look made up | Every step is worked out by formulas. There's no movement of a real person in the game | `kv_steps.gd`: "No animation files" |
 | Starting, stopping and turning look alike | One rule for all of them | The same |
-| It isn't as quick as it should be | Full stick is 3.4 m/s, running 5.8 m/s. PUBG's list says 4.7 and 6.3 ([source](https://pubg.wiki.gg/wiki/Movement_Speed)) | `kv_pace.gd` |
+| It wasn't as quick as it should be | Full stick was 3.4 m/s, running 5.8 m/s. Now 4.5 and 6.3. PUBG's list says 4.7 and 6.3 ([source](https://pubg.wiki.gg/wiki/Movement_Speed)) | `kv_pace.gd` |
 | Never measured on a real phone | Pictures a second, finger to picture, finger to shot | We need a phone for this |
 
 ## Rule 1: the body looks where you look
@@ -20,7 +20,7 @@ The owner, 26 December: movement isn't good, the player turns back while moving,
 | The view turns while standing | Head and chest first, feet follow after 50° |
 | Eye button held | Only head and camera turn, the way stays |
 
-It's the same with and without a gun. Backwards is 0.75 of forward speed, sideways 0.9. One can't sprint backwards. Whoever likes the old way finds it in the settings, switched off.
+It's the same with and without a gun. Backwards is 0.75 of forward speed, sideways 0.9. One can't sprint backwards.
 
 ## Rule 2: movements of real people
 Our formulas stay for what they do well: feet that don't slide, stairs, slopes. The movement itself comes from recordings.

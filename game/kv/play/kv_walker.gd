@@ -211,12 +211,9 @@ func _process(dt: float) -> void:
 	elif body.is_sliding():
 		facing = rotate_toward(facing, atan2(body._slide_dir.x, body._slide_dir.z), dt * 12.0)
 	elif look.flat > 0.3:                    # nobody spins on the belly
-		if armed or eye.own() or speed > 0.15:
-			facing = rotate_toward(facing, eye.yaw + PI if armed or eye.own() else atan2(v.x, v.z), dt * 2.6)
-	elif eye.first_person or eye.indoors or armed or body.current_weapon() != null:
+		facing = rotate_toward(facing, eye.yaw + PI, dt * 2.6)
+	else:                                    # the body looks where you look: pulled back, you walk backwards (chapter 72)
 		facing = eye.yaw + PI
-	elif speed > 0.25:                       # people turn into the way they go
-		facing = rotate_toward(facing, atan2(v.x, v.z), dt * lerpf(6.0, 12.0, clampf(speed / 3.0, 0.0, 1.0)))
 	low_as(look, body, dt)
 	look.crouch = move_toward(look.crouch, 1.0 - 0.84 * look.rise if body.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
 	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() and not fallen and look.flat < 0.2 and look.slid < 0.2 else 0.0, dt * 5.0)
@@ -244,7 +241,7 @@ func _picture(dt: float) -> void:
 	# Looking down, the neck bends and the eyes come forward over the chest.
 	var down := clampf(-eye.pitch, 0.0, 1.25)
 	if not hold_eye:
-		eye.rush = 1.0 if speed > 4.0 and not body.is_climbing() else 0.0
+		eye.rush = 1.0 if speed > KvPace.RUNS and not body.is_climbing() else 0.0
 		eye.follow(at, look.bone_at("head") + Basis(Vector3.UP, facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down), maxf(maxf(look.crouch * (1.0 - look.flat), 1.4 * look.sit), maxf(2.05 * look.flat, 1.45 * look.slid)), 1.0 - body.pace.breath, dt, [body.get_rid()])
 	var near_ := eye.global_position.distance_to(look.bone_at("head")) <= TOO_CLOSE
 	var goes_in := eye.aim > 0.02 and near_      # on the way to the sights only the head goes, never the hands with the gun
