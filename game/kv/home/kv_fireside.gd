@@ -65,6 +65,8 @@ func _ready() -> void:
 	if story.newborn:                        # its number is drawn once
 		story.save()
 	KvShaders.warm()
+	if OS.is_debug_build() and DisplayServer.get_name() != "headless":
+		purse.for_testers()
 	var we := WorldEnvironment.new()
 	_air.background_mode = Environment.BG_COLOR              # the pictures bring their own colours: nothing is bent afterwards
 	_air.background_color = Color(0.02, 0.02, 0.03)
@@ -247,7 +249,7 @@ func _pose(dt: float) -> void:
 
 ## What stands beside you at home, in the look you have chosen for it.
 func hold() -> void:
-	you.looks = purse.on
+	you.looks = purse.worn()
 	you.hold(story.carry)
 
 

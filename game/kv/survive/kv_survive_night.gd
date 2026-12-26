@@ -41,6 +41,7 @@ var solid: KvSkins                       ## what the walls are made of, for bull
 var deeds := KvDeeds.new()
 var room: KvMatchNight                    ## this night is a room's match (chapter 66)
 var _walked_out := false                    ## left while it went on: no Kauri
+var _used := {}                          ## gun → s in your hand tonight
 var _written := false                       ## this night is written down in your story
 var cover := KvCover.new()               ## what bullets leave in walls, boards, tin and panes (K-33)
 var mind := KvStoppedMind.new()          ## and what they do in the storm (D-1833)
@@ -173,7 +174,8 @@ func _ready_alone() -> void:
 	_world()
 	walker.look.become(KvStory.kept().who)   # the one you chose at home (D-1851)
 	KvWorn.prepare(walker.look)
-	walker.look.looks = KvPurse.kept().on      # and what your guns wear
+	walker.look.looks = KvPurse.kept().worn()      # and what your guns wear
+	KvTakedown.worn = walker.look.looks
 	walker.look.wear([wear])
 	if room:
 		room.dress()
@@ -569,7 +571,7 @@ func _shot_seen(id: String, x: Dictionary) -> void:
 		var h: Array = x.hits[i]
 		var hit := {"at": h[0], "normal": h[1], "wall": h[2], "who": "", "far": from.distance_to(h[0])}
 		if i == 0:
-			guns.fire(str(x.kind), from, x.way, hit, walker.eye.global_position)
+			guns.fire(str(x.kind), from, x.way, hit, walker.eye.global_position, o.look.living())
 		else:
 			guns.pellet(hit)
 
@@ -708,6 +710,7 @@ func _world() -> void:
 	crates.opened.connect(_heard)
 	add_child(guns)
 	KvGuns.warm()
+	_warm_looks()
 	trunks.arms = arms
 	trunks.clothes = clothes
 	add_child(trunks)
@@ -1550,7 +1553,7 @@ func _shoot(who: String) -> void:
 	var mouth := g.muzzle()
 	if who == "me" and glass and glass.takes():        # it lights the picture from below, and doesn't cover it
 		mouth = from + way * 1.1 - Vector3.UP * 0.17
-	guns.fire(g.kind, mouth if mouth.is_finite() else from + way * 0.55, way, hit, walker.eye.global_position if who != "me" else Vector3.INF)
+	guns.fire(g.kind, mouth if mouth.is_finite() else from + way * 0.55, way, hit, walker.eye.global_position if who != "me" else Vector3.INF, _look_of(who).living())
 	if link:
 		link.fire(hit.at)                      # who is hit is said by the server
 	var on := {}                             ## whom it hit: [hurt, way, the best of the hits]
@@ -1713,6 +1716,13 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		g.step(dt, walker.needs.job_time())
 		if KvPrefs.v("auto_load") and g.rounds <= 0 and g.spare > 0 and g.loading == "" and not g.held and g._wait <= 0.0 and g.reload() and link:
 			link.load_up()
+	_used[g.kind] = float(_used.get(g.kind, 0.0)) + dt + (KvWakings.USED_S if g.in_row > 0 else 0.0)
+	var its := walker.look.living()
+	if its:
+		its.beats(66.0 + 60.0 * walker.body.horizontal_speed() / 6.0 + 40.0 * (1.0 - rules.people.me.life / 100.0))
+		its.rises(g.ads)
+		its.grown(walker.screen.takedown.mine)
+		its.left(g.rounds / maxf(float(g.holds()), 1.0))
 	walker.through_glass = g.numbers().has("glass")
 	_assist(g)
 	if walker.screen.sprinting and KvPrefs.v("sprint_drop") and walker.body.horizontal_speed() > 4.0:
@@ -2305,7 +2315,11 @@ func _say_fall(who: String, out: bool) -> void:
 	if who != "me" and not others.has(who):
 		return
 	walker.screen.takedown.add({"who": who, "by": by, "with": p.with, "head": p.head, "out": out, "mine": by == "me", "ours": who == "me" or by != "" and by != "me" and rules.people[by].team == rules.people.me.team,
-		"face": _look_of(who).who, "face_by": _look_of(by).who if by != "" else "", "name": name_of(who), "name_by": name_of(by) if by != "" else "", "look": ""})
+		"face": _look_of(who).who, "face_by": _look_of(by).who if by != "" else "", "name": name_of(who), "name_by": name_of(by) if by != "" else "", "look": str(_look_of(by).looks.get(p.with, "")) if by != "" else ""})
+	if out and by != "" and rules.people.values().filter(func(q: KvSurvive.Person) -> bool: return q.state == "up" and q.team != rules.people[by].team).is_empty():
+		var l := KvWakings.read(str(_look_of(by).looks.get(p.with, "")))
+		if l and "soul" in l.powers:         # the last one of the night belongs to it
+			add_child(KvGunLook.soul(l.kind, where(who), 1.0, l.design))
 
 
 func _look_of(who: String) -> KvBody:
@@ -2342,6 +2356,9 @@ func _went_out(who: String) -> void:
 func _packs(who: String) -> void:
 	var f := fists_of(who)
 	var has := {"coat": wear if who == "me" else others[who].wear}
+	var by: String = rules.people[who].by
+	if by == "me" or others.has(by):
+		has.look = str(_look_of(by).looks.get(rules.people[who].with, ""))      # a Living gun makes its own nest (chapter 67)
 	var things := [f.of(0), f.of(1)].filter(func(d: Dictionary) -> bool: return not d.is_empty())
 	if not things.is_empty():
 		var one: Dictionary = things[0]
@@ -2378,8 +2395,28 @@ func _trunks_come(dt: float) -> void:
 		if b == null or not b.is_on_floor():     # into the water or a gap: up to where somebody can get it
 			from = _stood.get(l[1], from)
 		var turn := _dice.randf() * TAU
-		trunks.put(trunks.spot(from, lane.doors.all.map(func(d: KvDoor) -> Vector3: return d.frame * Vector3(d.wide * 0.5, 0, 0))), turn, l[2]).n = l[1]
+		trunks.put(trunks.spot(from, lane.doors.all.map(func(d: KvDoor) -> Vector3: return d.frame * Vector3(d.wide * 0.5, 0, 0))), turn, l[2], str(l[2].get("look", ""))).n = l[1]
 		_is_gone(l[1])
+
+
+## What your guns wear is unpacked while the night loads, and seen once under the ground: nothing halts when you pick one up.
+func _warm_looks() -> void:
+	for gun: String in walker.look.looks:
+		if not KvGuns.is_gun(gun):
+			continue
+		var g := KvGunShape.held(gun)
+		var word: String = walker.look.looks[gun]
+		KvGunLook.dress(g, word)
+		var l := KvWakings.read(word)
+		if l:
+			for at: String in ["near", "middle", "far"]:
+				KvLiving.picture("%s_%s" % [l.kind, at])
+			if "nest" in l.powers:
+				var n := KvGunLook.nest(l.kind, l.design)
+				g.add_child(n)
+		walker.eye.add_child(g)
+		g.position = Vector3(0, -0.6, -1.2)
+		get_tree().create_timer(0.3).timeout.connect(g.queue_free)
 
 
 ## The rain has taken them; only the trunk is there.
@@ -2411,6 +2448,7 @@ func _wave(what: String) -> void:
 	if what != "bell" and what != "call":
 		var s := still()
 		KvBody.still = s
+		KvLiving.stands = s
 		for o: KvSurvivor in others.values():
 			if not o.real:
 				o.process_mode = Node.PROCESS_MODE_DISABLED if s else Node.PROCESS_MODE_INHERIT
@@ -2694,7 +2732,7 @@ func write_down(up: bool) -> void:
 	story.night(d)
 	story.save()
 	var purse := KvPurse.kept()
-	var paid := purse.night("night:%d:%d" % [seed_, int(Time.get_unix_time_from_system() / 60.0)], d, story)
+	var paid := purse.night("night:%d:%d" % [seed_, int(Time.get_unix_time_from_system() / 60.0)], d, story, -1.0, _used.keys().filter(func(k: String) -> bool: return _used[k] >= KvWakings.USED_S))
 	purse.save()
 	story.last.kauri = paid.kauri
 	story.last.moti = paid.moti

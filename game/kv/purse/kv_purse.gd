@@ -11,6 +11,7 @@ const TASKS_NEED := 4
 const TASK_MOTI := 12
 const STONE_MOTI := 3
 const LEVEL_MOTI := {3: 20, 5: 20, 10: 20}
+const GIFTS := [[2, "gift_2", 2], [5, "gift_5", 3], [10, "gift_10", 3], [20, "gift_20", 3]]      ## level, its name, grade: a Storied look, then Living ones (chapter 67)
 const BOOK := 120                        ## changes remembered
 const ORDERS := 400
 
@@ -27,6 +28,10 @@ var owned := {}                          ## "gun/look" → 1
 var on := {}                             ## gun → look it wears
 var dry := {}                            ## chest → opened since its promise was kept
 var opened := {}                         ## chest → how many
+var used := {}                           ## "gun/look" → nights with it (Living, chapter 67)
+var woken := {}                          ## "gun/look" → "voice,flame": what is awake
+var design := {}                         ## "gun/look" → its colours, 0 … 2
+var gifts: Array = []                    ## what the tide will bring to your feet when you are home
 var fresh := {}                          ## "gun/look" → 1: not looked at yet
 var stones := {}                         ## milestones and gifts already paid
 var book: Array = []                     ## [unix, why, kauri, moti, id], the newest first
@@ -52,7 +57,7 @@ static func kept(from := FILE) -> KvPurse:
 	p.moti = maxi(KvStory._int(c, "purse", "moti", 0), 0)
 	for k: String in ["day", "day_nights", "week"]:
 		p.set(k, maxi(KvStory._int(c, "purse", k, 0), 0))
-	for k: String in ["owned", "dry", "opened", "fresh", "stones", "week_from"]:
+	for k: String in ["owned", "dry", "opened", "fresh", "stones", "week_from", "used", "design"]:
 		p.set(k, KvStory._numbers(c.get_value("purse", k, {})))
 	p.week_paid = c.get_value("purse", "week_paid", false) == true
 	for k: String in p.owned.keys():
@@ -63,9 +68,15 @@ static func kept(from := FILE) -> KvPurse:
 		for g: Variant in w:
 			if p.owned.has("%s/%s" % [g, w[g]]):
 				p.on[str(g)] = str(w[g])
-	for k: String in ["book", "orders"]:
+	var awake: Variant = c.get_value("purse", "woken", {})
+	if awake is Dictionary:
+		for id: Variant in awake:
+			if p.owned.has(str(id)):
+				p.woken[str(id)] = str(awake[id])
+	for k: String in ["book", "orders", "gifts"]:
 		var v: Variant = c.get_value("purse", k, [])
 		p.set(k, v if v is Array else [])
+	p.gifts = p.gifts.filter(func(id: Variant) -> bool: return p.owned.has(str(id)))
 	if from == FILE:
 		_one = p
 	return p
@@ -74,7 +85,7 @@ static func kept(from := FILE) -> KvPurse:
 ## First beside it, then in its place: a phone that dies while writing loses nothing.
 func save() -> bool:
 	var c := ConfigFile.new()
-	for k: String in ["kauri", "moti", "day", "day_nights", "week", "week_paid", "week_from", "owned", "on", "dry", "opened", "fresh", "stones", "book", "orders"]:
+	for k: String in ["kauri", "moti", "day", "day_nights", "week", "week_paid", "week_from", "owned", "on", "dry", "opened", "fresh", "stones", "used", "woken", "design", "gifts", "book", "orders"]:
 		c.set_value("purse", k, get(k))
 	if c.save(file + ".new") != OK:
 		return false
@@ -99,8 +110,8 @@ static func day_of(unix: float) -> int:
 
 
 ## `d` as KvEmbers.night wants it, `story` with this night already counted. → {kauri, moti, first, tired, stones: [ids], task (finished ones), week}
-func night(order: String, d: Dictionary, story: KvStory, now := -1.0) -> Dictionary:
-	var out := {"kauri": 0, "moti": 0, "first": false, "tired": false, "stones": [], "week": false}
+func night(order: String, d: Dictionary, story: KvStory, now := -1.0, with := []) -> Dictionary:
+	var out := {"gifts": [], "kauri": 0, "moti": 0, "first": false, "tired": false, "stones": [], "week": false}
 	if order in orders:
 		return out
 	var unix := now if now >= 0.0 else Time.get_unix_time_from_system()
@@ -117,6 +128,10 @@ func night(order: String, d: Dictionary, story: KvStory, now := -1.0) -> Diction
 		out.first = day_nights == 1
 		out.tired = day_nights > FULL_NIGHTS
 		much *= 2.0 if out.first else 0.5 if out.tired else 1.0
+		for gun: String in with:             # guns you really held tonight
+			var id := "%s/%s" % [gun, on.get(gun, "")]
+			if KvWakings.is_living(id):
+				used[id] = int(used.get(id, 0)) + 1
 	out.kauri = roundi(much)
 	change(order, "night", out.kauri, 0, unix)
 	for id: String in _due(story):
@@ -125,6 +140,17 @@ func night(order: String, d: Dictionary, story: KvStory, now := -1.0) -> Diction
 		var m := int(LEVEL_MOTI[int(id.get_slice("_", 1))]) if id.begins_with("level_") else STONE_MOTI
 		change("stone:" + id, id, 0, m, unix)
 		out.moti += m
+	for q: Array in GIFTS:
+		if story.level >= q[0] and not stones.has(q[1]):
+			var there: Array = KvSeaChests.left(self)[q[2]]
+			if there.is_empty():             # it comes when there is a new one
+				continue
+			var id: String = there[absi(hash("%s %d" % [q[1], int(unix)])) % there.size()]
+			stones[q[1]] = 1
+			give(id.get_slice("/", 0), id.get_slice("/", 1))
+			gifts.append(id)
+			out.gifts.append(id)
+			change("gift:" + str(q[1]), "gift:" + id, 0, 0, unix)
 	if not week_paid and tasks(story).filter(func(t: Dictionary) -> bool: return t.done).size() >= TASKS_NEED:
 		week_paid = true
 		change("week:%d" % week, "week", 0, TASK_MOTI, unix)
@@ -192,6 +218,22 @@ func wear(gun: String, look: String) -> bool:
 		on[gun] = look
 		fresh.erase(gun + "/" + look)
 	return true
+
+
+## What each gun in your hands wears, as KvGunLook.dress wants it.
+func worn() -> Dictionary:
+	var out := {}
+	for gun: String in on:
+		out[gun] = KvWakings.word(self, "%s/%s" % [gun, on[gun]])
+	return out
+
+
+## In a test build there is enough to try everything, once (D-1918).
+func for_testers() -> void:
+	if not stones.has("tester"):
+		stones.tester = 1
+		change("tester", "tester", 8000, 400)
+		save()
 
 
 func give(gun: String, look: String) -> void:

@@ -86,8 +86,20 @@ static func face(who: String) -> Texture2D:
 	return _pics[who]
 
 
+static var worn := {}                    ## gun → what yours wears (KvPurse.worn): set by the night
+
+
+## The gun as it looks in your own hands: a Living one has its own outline.
+static func own_face(kind: String) -> Texture2D:
+	var l := KvWakings.read(str(worn.get(kind, "")))
+	return KvGunLook.sign(l.kind) if l else face(kind)
+
+
 static func style(look: String) -> Dictionary:
-	return PLAIN if look == "" else PLAIN    # KvGunLook brings the others (K-51)
+	var l := KvWakings.read(look)
+	if l.is_empty() or "flame" not in l.powers:
+		return PLAIN
+	return {"spark": Color(str(KvLiving.KINDS[l.kind].designs[l.design].light_c)), "living": l.kind, "design": l.design}
 
 
 func _draw() -> void:
@@ -166,6 +178,8 @@ func _strip(e: Dictionary, i: int) -> void:
 	if k > 0.0 and k < 1.0 and not calm:
 		if alone:                                # nobody gets it: the wind blows it out
 			_flame(far + Vector2(-h * 0.5 * k, h * 0.3 - h * 0.5 * k), h * 0.13 * (1.0 - k), a * (1.0 - k), st)
+		elif st.has("living"):               # its own way over
+			KvGunLook.flame(st.living, self, far + Vector2(0, h * 0.35), near + Vector2(0, h * 0.35), k, a, st.design)
 		else:
 			for q in 9:                          # it runs along the wire, its trail behind it
 				var back := clampf(k - q * 0.022, 0.0, 1.0)
@@ -198,7 +212,9 @@ func _large(e: Dictionary) -> void:
 	var y := at.y + h * 0.46
 	var many := mini(mine, FLAMES + 1)
 	var seat := at + Vector2(-h * 0.35 + (many - 1) * h * 0.10, h * 0.46)
-	if k > 0.0 and k < 1.0 and not calm:
+	if k > 0.0 and k < 1.0 and not calm and st.has("living"):
+		KvGunLook.flame(st.living, self, lamp + Vector2(0, h * 0.45), seat, k, a, st.design)
+	elif k > 0.0 and k < 1.0 and not calm:
 		for q in 12:
 			var b := clampf(k - q * 0.018, 0.0, 1.0)
 			draw_circle(_leap(lamp + Vector2(0, h * 0.5), gun, wide, seat, b), h * 0.085 * (1.0 - q / 12.0), Color(st.spark, 0.75 * a * (1.0 - q / 12.0)), true, -1.0, true)
@@ -262,11 +278,12 @@ func _thing(e: Dictionary, p: Vector2, size_: float, drawn: float, c: Color, bac
 	if with == "fist":
 		KvSigns.draw(self, "fight", p, size_ * 0.40, Color(c, c.a * drawn))
 		return
-	var t := face(with)
+	var l := KvWakings.read(str(e.get("look", "")))
+	var t := KvGunLook.sign(l.kind) if l else face(with)
 	if t == null:
 		KvSigns.draw(self, with + "_", p, size_ * 0.40, Color(c, c.a * drawn))
 		return
-	var s := Vector2(3.0, 1.0) * size_ * 0.80
+	var s := Vector2(3.0, 1.0 if l.is_empty() else 0.94) * size_ * 0.80
 	var r := Rect2(p - s / 2, s)
 	var skip := 1.0 - drawn if back else 0.0     # from its muzzle backwards
 	var all := t.get_size()

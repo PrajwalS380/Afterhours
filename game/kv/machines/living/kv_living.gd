@@ -289,6 +289,10 @@ func weather(snow: float) -> void:
 		m.set_instance_shader_parameter("snow", snow)
 
 
+func design() -> int:
+	return int(body.material_override.get_meta("design"))
+
+
 func has(power: String) -> bool:
 	return power in powers
 

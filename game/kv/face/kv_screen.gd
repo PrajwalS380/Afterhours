@@ -539,7 +539,7 @@ func _leather(r: Rect2, a: float, lit := false) -> void:
 
 
 func _side(kind: String, r: Rect2, c: Color) -> void:
-	var t := KvTakedown.face(kind)
+	var t := KvTakedown.own_face(kind)
 	if t:
 		var s := t.get_size() * minf(r.size.x / t.get_size().x, r.size.y / t.get_size().y)
 		draw_texture_rect(t, Rect2(r.get_center() - s / 2.0, s), false, c)

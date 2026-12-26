@@ -74,6 +74,7 @@ static func look_word(id: String) -> String:
 		"moss_garden": return KvHomeFace.tr_s("Moss Garden")
 		"gold_seams": return KvHomeFace.tr_s("Gold Seams")
 		"cinder": return KvHomeFace.tr_s("Cinder")
+		"cloudburst": return KvHomeFace.tr_s("Cloudburst")
 	return id
 
 
@@ -121,6 +122,16 @@ func _open(k: String) -> void:
 	f.home.land_chest(k, id)
 
 
+## A gift needs no key of yours: it stands there, and the lock is the same.
+func gift() -> void:
+	if got == "" and not p.gifts.is_empty():
+		got = str(p.gifts.pop_front())
+		p.save()
+		kind = "gold" if KvSeaChests.grade(got) == 3 else "silver"
+		_done_s = 0.0
+		f.home.land_chest(kind, got)
+
+
 func _close() -> void:
 	got = ""
 	f.home.chest_away()
@@ -151,7 +162,7 @@ static func coin(face: KvHomeFace, which: String, c: Vector2, wide: float, a: fl
 	face._thing(DIR + which + ".webp", c, wide, Color(1, 1, 1, a))
 
 
-func purse(at: Vector2, a: float) -> void:
+static func purse(f: KvHomeFace, p: KvPurse, at: Vector2, a: float) -> void:
 	var h := f.size.y
 	var x := at.x
 	for q: Array in [["moti", p.moti, 0.130], ["kauri", p.kauri, 0.175]]:
@@ -165,7 +176,7 @@ func purse(at: Vector2, a: float) -> void:
 
 func draw(r: Rect2, a: float) -> void:
 	var h := f.size.y
-	purse(Vector2(r.end.x, h * 0.065), a)
+	purse(f, p, Vector2(r.end.x, h * 0.065), a)
 	if tasks_open:
 		_tasks(Rect2(r.position, Vector2(r.size.x, r.size.y - h * 0.105)), a)
 	else:

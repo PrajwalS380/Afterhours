@@ -13,7 +13,7 @@ const KINDS := {
 static var _pool: Array = []
 
 
-## Every look there is, by grade: [["gun/look", …], …]. The Living ones join when they are in the game (K-51).
+## Every look there is, by grade: [["gun/look", …], …].
 static func pool() -> Array:
 	if _pool.is_empty():
 		_pool = [[], [], [], []]
@@ -21,7 +21,7 @@ static func pool() -> Array:
 			var of := KvGunLook.of(gun)
 			for g: int in of:
 				for look: String in of[g]:
-					_pool[mini(g - 1, 2)].append(gun + "/" + look)      # what turns with your deeds counts as Storied
+					_pool[3 if g == 5 else mini(g - 1, 2)].append(gun + "/" + look)      # what turns with your deeds counts as Storied
 	return _pool
 
 

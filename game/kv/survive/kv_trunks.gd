@@ -73,13 +73,20 @@ func put(at: Vector3, turn: float, has := {}, look := "") -> Dictionary:
 	var n := Node3D.new()
 	n.position = at
 	n.rotation.y = turn
-	var two := halves()
-	var trunk := _of_tin(two[0])
-	n.add_child(trunk)
-	var lid := _of_tin(two[1])
-	lid.position = HINGE
-	n.add_child(lid)
-	KvShelters.only_near(lid, 60.0)
+	var own := KvWakings.read(look)
+	var lid: Node3D
+	if own and "nest" in own.powers:         # its creature made it: no tin
+		lid = KvGunLook.nest(own.kind, own.design)
+		n.add_child(lid)
+	else:
+		var two := halves()
+		var trunk := _of_tin(two[0])
+		n.add_child(trunk)
+		lid = _of_tin(two[1])
+		lid.position = HINGE
+		n.add_child(lid)
+		KvShelters.only_near(lid, 60.0)
+		KvShelters.only_near(trunk, 60.0)
 	var lamp := KvThings.make("lantern")
 	lamp.position = Vector3(SIZE.x / 2 + 0.16, 0.0, 0.06)      # beside it, so that the lid is free
 	n.add_child(lamp)
@@ -90,7 +97,6 @@ func put(at: Vector3, turn: float, has := {}, look := "") -> Dictionary:
 	line.visibility_range_end = SEEN_M
 	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(line)
-	KvShelters.only_near(trunk, 60.0)
 	KvShelters.only_near(lamp, 60.0)
 	add_child(n)
 	var d := {"id": "trunk/%d" % all.size(), "at": at, "turn": turn, "look": look, "node": n, "lid": lid, "line": line, "size": SIZE, "for": "", "n": "", "open": false, "bandage": false, "wrap": null, "since": 0.0,
@@ -110,8 +116,11 @@ func open(d: Dictionary, by: String) -> void:
 	var w := Transform3D(Basis(Vector3.UP, d.turn), d.at)
 	if d.node:
 		var t := create_tween()
-		t.tween_property(d.lid, "rotation:x", -1.85, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		t.tween_property(d.lid, "rotation:x", -1.74, 0.12)
+		if d.lid is KvNest:
+			t.tween_method((d.lid as KvNest).opens, 0.0, 1.0, 0.9)
+		else:
+			t.tween_property(d.lid, "rotation:x", -1.85, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			t.tween_property(d.lid, "rotation:x", -1.74, 0.12)
 	if d.coat != "":
 		clothes.put(d.coat, w * Vector3(-0.18, 0.10, 0.02), d.turn + 0.06, true)
 	if d.arm != "":

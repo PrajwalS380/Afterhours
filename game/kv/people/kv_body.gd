@@ -915,6 +915,12 @@ func _dressed(kind: String, x: int) -> Node3D:
 	return n
 
 
+## The Living gun in these hands, or null.
+func living() -> KvLiving:
+	var g := held as KvGunShape
+	return g.living if g else null
+
+
 func hold(kind: String, x := 0) -> void:
 	if held:
 		held.queue_free()

@@ -1295,6 +1295,9 @@ msgstr ""
 msgid "Breaker"
 msgstr "ब्रेकर"
 
+msgid "Breath"
+msgstr "साँस"
+
 msgid "Breathing sway"
 msgstr "साँस का हिलना"
 
@@ -1696,6 +1699,9 @@ msgstr ""
 
 msgid "Cloth bundle"
 msgstr "पोटली"
+
+msgid "Cloudburst"
+msgstr "बादल फटा"
 
 msgid "Clues %d / 5 · stolen %d"
 msgstr ""
@@ -2647,6 +2653,9 @@ msgstr ""
 
 msgid "Fixed. Next fault."
 msgstr ""
+
+msgid "Flame"
+msgstr "लौ"
 
 msgid "Flat cap"
 msgstr "चपटी टोपी"
@@ -4313,6 +4322,9 @@ msgstr ""
 msgid "Neon"
 msgstr "नियॉन"
 
+msgid "Nest"
+msgstr "घोंसला"
+
 msgid "Never share your live location or home address in the app or with someone you've just met. AFTERHOURS never asks for it."
 msgstr "अपनी लाइव लोकेशन या घर का पता ऐप में या किसी नए मिले व्यक्ति के साथ कभी शेयर न करें। AFTERHOURS इसे कभी नहीं माँगता।"
 
@@ -5687,6 +5699,9 @@ msgstr "राइफ़ल"
 msgid "Right"
 msgstr "दायाँ"
 
+msgid "Rising"
+msgstr "उभार"
+
 msgid "Rival %d"
 msgstr ""
 
@@ -6307,6 +6322,9 @@ msgstr ""
 
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr "कोई ऐसी गड़बड़ जो रिपोर्ट में नहीं आती? हमारे शिकायत अधिकारी को बताएँ। आपको रेफ़रेंस नंबर और दिखाई गई तारीख तक जवाब मिलेगा।"
+
+msgid "Soul"
+msgstr "आत्मा"
 
 msgid "South wall"
 msgstr ""
@@ -7694,6 +7712,9 @@ msgstr "दिखे"
 msgid "Vivid"
 msgstr "चटख"
 
+msgid "Voice"
+msgstr "आवाज़"
+
 msgid "Voice call %s"
 msgstr ""
 
@@ -7780,6 +7801,9 @@ msgstr ""
 
 msgid "Waiting for your partner's run…"
 msgstr ""
+
+msgid "Wake"
+msgstr "जगाओ"
 
 msgid "Walk away"
 msgstr ""

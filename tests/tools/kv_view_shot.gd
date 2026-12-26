@@ -57,8 +57,11 @@ func _ready() -> void:
 			w.screen.visible = true
 			process_mode = Node.PROCESS_MODE_ALWAYS
 			_n.fists.arm = ""
+			if a.has("look"):
+				w.look.looks = {"kestrel": str(a.look)}
+				KvTakedown.worn = w.look.looks
 			var tabs: Array = KvPrefs.TABS if a.has("tabs") else ["controls", "cross"]
-			for shot: String in ["gun", "bag", "fell", "trunk", "open", "arrange", "map", "near"] + tabs:
+			for shot: String in ["gun", "bag", "fell", "trunk", "open", "arrange", "map", "near"] + (["living", "living_aim"] if a.has("look") else []) + tabs:      # --look "cloudburst|voice,flame,nest,rising|0"
 				w.screen.gun = {"kind": str(a.get("gun", "rifle")), "rounds": 4, "holds": 6, "spare": 6, "aim": false, "up": 1.0, "ads": 0.0, "spread": 14.0, "loading": false}
 				_n.set_process(false)
 				w.set_process(false)
@@ -87,7 +90,7 @@ func _ready() -> void:
 				elif shot == "trunk":
 					var p: Vector3 = w.body.global_position + ahead * 1.5 + ahead.cross(Vector3.UP) * 0.95
 					p.y = _n.lane.plan.level(p.x, p.z)
-					_n.trunks.put(p, w.eye.yaw + 0.3, {"coat": "wool", "arm": "kestrel", "rounds": 9, "spare": 20})
+					_n.trunks.put(p, w.eye.yaw + 0.3, {"coat": "wool", "arm": "kestrel", "rounds": 9, "spare": 20}, str(a.get("look", "")))
 					w.eye.pitch = -0.35
 				elif shot == "open":
 					_n.trunks.open(_n.trunks.all[-1], "")
@@ -99,6 +102,22 @@ func _ready() -> void:
 						if shot == "fell" and q in [4, 9]:
 							await RenderingServer.frame_post_draw
 							get_viewport().get_texture().get_image().save_png(out.path_join("fell%d.png" % q))
+				if shot.begins_with("living"):
+					w.eye.pitch = -0.02
+					w.screen.takedown.big = {}
+					w.eye.first_person = shot == "living_aim"
+					_n._take_in_hand("me", "kestrel", 24, 60)
+					w.set_process(true)
+					w.set_physics_process(true)
+					_n.set_process(true)
+					_n.set_physics_process(true)
+					_n.fists.gun.aiming = shot == "living_aim"
+					for q in 22:
+						await get_tree().process_frame
+					_n.fists.gun.pull()
+					for q in 2:
+						await get_tree().process_frame
+					_n.set_process(false)
 				if shot in ["map", "near"]:
 					w.screen.enabled = true
 					_n._map(true)

@@ -23,6 +23,7 @@ var page := ""
 var mode := "climb"                      ## what Step Out begins
 var title := KvTitle.new()
 var set_page: KvSettings
+var wakes: KvWakePage
 var bazaar: KvChestPage
 var _look_from := 0                      ## first look on the strip of the bench
 var room: KvRoomPage                     ## the page of rooms (chapter 66)
@@ -96,6 +97,7 @@ static func page_word(p: String) -> String:
 		"nights": return tr_s("Nights")
 		"trunk": return tr_s("Trunk")
 		"bench": return tr_s("Bench")
+		"wakes": return tr_s("Cloudburst")
 		"bazaar": return tr_s("Bazaar")
 		"tide": return tr_s("Tide")
 		"trail": return tr_s("Lantern Trail")
@@ -203,12 +205,17 @@ func show_page(p: String) -> void:
 	if p == "room":
 		room = KvRoomPage.of(self)
 	bazaar = KvChestPage.of(self) if p == "bazaar" else null
+	if bazaar:
+		bazaar.gift()
+	if wakes:
+		wakes.stop()
+	wakes = KvWakePage.of(self) if p == "wakes" else null
 	if p in ["trunk", "trail", "frames"]:      # seen
 		home.fresh = home.fresh.filter(func(k: String) -> bool: return k.begins_with("frame_") != (p == "frames"))
 	_in = 0.0
 	_tells = -1.0
 	home.turn = PI * 0.92 if p == "trunk" and _slot == "back" else 0.0
-	home.look({"": "home", "story": "story", "frames": "near", "trunk": "near", "bench": "near", "sky": "home"}.get(p, "home"))
+	home.look({"": "home", "story": "story", "frames": "near", "trunk": "near", "bench": "near", "wakes": "near", "sky": "home"}.get(p, "home"))
 	Haptics.buzz(12, 0.3)
 
 
@@ -262,6 +269,9 @@ func back() -> void:
 		return
 	if home.chest:                           # what lay in it is yours already
 		bazaar._close()
+		return
+	if page == "wakes":
+		show_page("bench")
 		return
 	if page != "":
 		show_page("story" if page == "frames" else "")
@@ -320,7 +330,13 @@ func choose(id: String) -> void:
 		"chest":
 			if bazaar:
 				bazaar.choose(p)
+		"wakes":
+			if wakes:
+				wakes.choose(p)
 		"look":
+			if KvWakings.is_living(p[1] + "/" + p[2]) and str(home.purse.on.get(p[1], "")) == p[2]:
+				show_page("wakes")
+				return
 			if home.purse.wear(p[1], p[2]):
 				home.purse.save()
 				home.hold()
@@ -446,10 +462,14 @@ func _process(dt: float) -> void:
 		room.step(dt)
 	if bazaar:
 		bazaar.step(dt)
+	if wakes:
+		wakes.step(dt)
 	if _tells >= 0.0:
 		_tells += dt
 		if _tells > TELLS_S:
 			_tells = -1.0
+			if page == "" and not home.purse.gifts.is_empty() and _gone < 0.0:
+				show_page("bazaar")          # the tide has brought you something
 	if _gone >= 0.0:
 		_gone += dt
 		if _gone > 0.9:
@@ -1019,8 +1039,8 @@ func _side(a: float) -> void:
 	_back(a)
 	var id := page
 	_glow(Vector2(x + h * 0.075, h * 0.085), 0.11, Color(1.0, 0.60, 0.22, 0.30 * a))
-	_thing(KvFrames.file("face", home.story.frame.face) if page == "frames" else LOOKS + id + ".webp", Vector2(x + h * 0.072, h * 0.082), 0.140 if id != "bench" else 0.170, Color(1.1, 1.1, 1.1, a))
-	_say(Vector2(x + h * 0.165, h * 0.112), page_word(page), 0.078, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, _r - x - h * (0.505 if page == "bazaar" else 0.170), _wide)
+	_thing(KvFrames.file("face", home.story.frame.face) if page == "frames" else LOOKS + ("bench" if id == "wakes" else id) + ".webp", Vector2(x + h * 0.072, h * 0.082), 0.140 if id not in ["bench", "wakes"] else 0.170, Color(1.1, 1.1, 1.1, a))
+	_say(Vector2(x + h * 0.165, h * 0.112), page_word(page), 0.078, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, _r - x - h * (0.505 if page in ["bazaar", "wakes"] else 0.170), _wide)
 	draw_line(Vector2(x, h * 0.160), Vector2(_r, h * 0.160), Color(GLOW, 0.25 * a), h * 0.0022, true)
 	draw_line(Vector2(x, h * 0.160), Vector2(x + h * 0.36, h * 0.160), Color(GLOW, a), h * 0.0045, true)
 	call("_page_" + page, Rect2(x, h * 0.19, _r - x, h * 0.77), a)
@@ -1217,6 +1237,9 @@ func _looks(r: Rect2, gun: String, a: float) -> void:
 		var g := KvSeaChests.grade(gun + "/" + look)
 		_card(c, "look:%s:%s" % [gun, look], on, a)
 		var t := KvGunLook.table(look)
+		if g == 3:
+			var d: Dictionary = KvLiving.KINDS[look].designs[KvWakings.colours(home.purse, gun + "/" + look)]
+			t = {"a": d.metal_c, "b": d.enamel_c, "c": d.light_c}
 		var q := Rect2(c.position + Vector2(h * 0.012, h * 0.012), Vector2(c.size.x - h * 0.024, c.size.y * 0.42))
 		for j in 3:                          # its three colours, brushed on beside each other
 			var tint := Color(str(t.get(["a", "b", "c"][j], ["5a5d64", "33261c", "20242a"][j])))
@@ -1224,7 +1247,9 @@ func _looks(r: Rect2, gun: String, a: float) -> void:
 			var lean := h * 0.012
 			draw_colored_polygon(PackedVector2Array([Vector2(x + lean * float(j > 0), q.position.y), Vector2(x + q.size.x / 3.0 + lean * float(j < 2), q.position.y), Vector2(x + q.size.x / 3.0 - lean * float(j < 2), q.end.y), Vector2(x - lean * float(j > 0), q.end.y)]), Color(tint.lightened(0.10), a))
 		_say(Vector2(c.position.x + h * 0.008, c.end.y - h * 0.018), KvChestPage.look_word(look), 0.028, Color(Color.WHITE if g < 0 else KvChestPage.TINT[g].lerp(Color.WHITE, 0.5), a), HORIZONTAL_ALIGNMENT_CENTER, c.size.x - h * 0.016, _bold)
-		if home.purse.fresh.has(gun + "/" + look):
+		if on and g == 3:                    # touch it again: its powers
+			_flame(Vector2(c.end.x - h * 0.020, c.end.y - h * 0.026), h * 0.012, a)
+		if home.purse.fresh.has(gun + "/" + look) or KvWakings.due(home.purse, gun + "/" + look) > 0:
 			_new(Vector2(c.end.x - h * 0.012, c.position.y + h * 0.012), a)
 	if side > 0.0:
 		for way: int in [-1, 1]:
@@ -1232,6 +1257,10 @@ func _looks(r: Rect2, gun: String, a: float) -> void:
 			var can := _look_from > 0 if way < 0 else _look_from < mine.size() - many
 			draw_polyline(PackedVector2Array([c + Vector2(-h * 0.008 * way, -h * 0.018), c + Vector2(h * 0.008 * way, 0), c + Vector2(-h * 0.008 * way, h * 0.018)]), Color(GLOW, a if can else 0.25 * a), h * 0.0045, true)
 			_hit(Rect2(c.x - h * 0.032, r.position.y, h * 0.064, r.size.y), "looks:%d" % way)
+
+
+func _page_wakes(r: Rect2, a: float) -> void:
+	wakes.draw(r, a)
 
 
 func _page_bazaar(r: Rect2, a: float) -> void:
