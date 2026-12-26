@@ -165,6 +165,9 @@ for k, (x, z) in enumerate(sorted(tall)):
 for x, z in [(25.6, 110.5), (25.6, 126.5), (25.6, 142.5), (100.3, 112.0), (100.3, 136.0)]:
     yard.append(["concrete", x - 0.3, x + 0.3, 0, 0.82, z - 1.0, z + 1.0])
 
+# --- cover along the ways (O-4, D-1936): set down by tools/kv/quarter/cover.py --place, the same form as `yard`
+street_things = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "street_things.json")))
+
 # --- what stands in the halls (K-38), as in the workshops: [x0, x1, from and to above the floor, z0, z1, name]
 halls = {"fish_hall": [], "ferry_hall": [], "N3s": []}
 
@@ -245,6 +248,6 @@ ship["deck_things"] = [["hatch", -3.6, 3.6, 1.1, 135.0, 148.5], ["hatch", -3.6, 
                        ["vent", -4.8, -4.2, 1.6, 157.0, 157.6], ["vent", 2.2, 2.8, 1.6, 149.9, 150.5], ["vent", -1.3, -0.7, 1.6, 180.8, 181.4], ["companion", 0.0, 0.01, 0.01, 178.6, 178.61]]
 ship["rubble"] = [[-17.7, -16.3, 0.95, 128.6, 130.9], [-16.2, -14.9, 0.62, 124.9, 126.7], [-17.8, -15.9, 1.15, 120.4, 122.9], [-15.6, -14.4, 0.5, 118.3, 119.7]]
 
-json.dump({"climbs": climbs, "yard": yard, "cranes": cranes, "quay": quay, "furniture": furniture, "about": "Made by tools/kv/quarter/plan.py. Change it there.", "far": [107, 229], "streets": streets, "plots": plots, "box": BOX, "boxes": boxes, "corners": corners,
+json.dump({"climbs": climbs, "yard": yard, "street_things": street_things, "cranes": cranes, "quay": quay, "furniture": furniture, "about": "Made by tools/kv/quarter/plan.py. Change it there.", "far": [107, 229], "streets": streets, "plots": plots, "box": BOX, "boxes": boxes, "corners": corners,
            "ship": ship, "openings": [[0.6, 3.4], [33.9, 36.1], [83.9, 86.1], [101.2, 103.4]], "coats": coats, "lamps": lamps, "wakes": wakes}, open(OUT, "w"), indent=1)
 print(len(streets), "ways", len(plots), "plots", len(boxes), "boxes", len(wakes), "places to wake,", sum(1 for p in plots if "shelter" in p) + len(corners) + 1, "shelters")
