@@ -71,8 +71,9 @@ func hit(at: Vector3, way: Vector3, part: String) -> void:
 	_pace += Vector2(-way.x, -way.z).limit_length(1.0) * 2.6 * k + Vector2(1.6 * (at.x - position.x), 0.0)
 	var p := _bits[_next]
 	_next = 1 - _next
-	p.global_position = at
-	p.look_at(at + way + Vector3(0, 0.001, 0), Vector3.UP)
+	var from: Vector3 = get_parent_node_3d().to_global(at)      # the hall may stand anywhere
+	p.global_position = from
+	p.look_at(from + way + Vector3(0, 0.001, 0), Vector3.UP)
 	p.restart()
 
 

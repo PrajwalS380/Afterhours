@@ -13,6 +13,7 @@ var m: KvMatch
 var night: KvSurviveNight
 var lives := {}                          ## who → how many times they came back
 var tally := KvTally.new()
+var visit: KvVisit                       ## the Armoury, when that is where the room goes
 var out_first: Array = []                ## survival: who went out, the first one first
 var _comes := {}                         ## who → s until they're back
 var _end_s := -1.0
@@ -42,7 +43,7 @@ func before() -> void:
 	var r := night.rules
 	r.stretch = 1.0 if m.fights() else float(m.rule("length"))
 	r.hard = float(m.rule("damage"))
-	r.friendly = bool(m.rule("friendly_fire"))
+	r.friendly = bool(m.rule("friendly_fire")) and not m.visits()
 	r.endless = m.fights()
 
 
@@ -72,6 +73,9 @@ func waits() -> bool:
 ## After the world stands.
 func dress() -> void:
 	m.ended.connect(func(_t: String) -> void: _end_s = 0.0)
+	if m.visits():
+		visit = KvVisit.of(night, not serves)
+		add_child(visit)
 	if not serves:
 		_shows()
 	if not follows:
@@ -203,6 +207,8 @@ func _stand(who: String) -> void:
 	var at := place_for(who)
 	var mid := 50.0
 	var yaw := -PI / 2.0 if at.x < mid else PI / 2.0      # towards the middle of the lane
+	if visit:
+		yaw = 0.0
 	night.rules.back(who, KvMatch.SAFE_S)
 	if serves:
 		(night as KvSurviveHost).stands(who, at, yaw)
@@ -253,7 +259,7 @@ func _give(who: String) -> void:
 		f.sling(1, _full(kit[1]))
 	var one := _full(kit[0])
 	night._take_in_hand(who, one.kind, int(one.rounds), int(one.spare), 0)
-	if m.mode == "kv_deathmatch":
+	if m.mode in ["kv_deathmatch", "kv_armoury"]:
 		f.pockets = {"wrap": 1, "boom": 1}
 	night.holds.emit(who)
 
@@ -265,6 +271,8 @@ static func _full(kind: String) -> Dictionary:
 
 ## Where to stand up: far from everybody who would shoot, on the own side while that's safe.
 func place_for(who: String) -> Vector3:
+	if visit:
+		return KvVisit.start(m.all.keys().find(who))
 	var best := Vector3.ZERO
 	var most := -INF
 	var side := -1.0 if m.teams[who] == "team0" else 1.0 if m.teams[who] == "team1" else 0.0

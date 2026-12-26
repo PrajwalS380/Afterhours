@@ -601,6 +601,8 @@ func _shot_seen(id: String, x: Dictionary) -> void:
 			guns.fire(str(x.kind), from, x.way, hit, walker.eye.global_position, o.look.living())
 		else:
 			guns.pellet(hit)
+	if room and room.visit:
+		room.visit.seen(str(x.kind), x.from, x.way, x.hits.map(func(h: Array) -> Dictionary: return {"at": h[0], "wall": h[2], "far": x.from.distance_to(h[0])}))
 
 
 func _hit_told(who: String, by: String, x: Dictionary) -> void:
@@ -881,6 +883,8 @@ func _map(on: bool) -> void:
 
 ## What you know: where you are, which lamps burn, who is with you, what you heard, the weather.
 func _knows_map(dt: float) -> void:
+	if room and room.visit:                  # a map of one hall helps nobody
+		return
 	var f := walker.screen.chart.facts
 	if _awake < LYING_S or not rules.people.has("me") or _end > 0.0:
 		f.erase("at")
@@ -1099,6 +1103,8 @@ func _options() -> Array:
 	var p: KvSurvive.Person = rules.people.me
 	if _awake < LYING_S or p.state != "up" or _hand_s > 0.0:
 		return []
+	if room and room.visit:
+		return room.visit.options()
 	var out := clothes.options(wear)
 	out.append_array(arms.options(fists.arm if fists.gun == null or not fists.gun.empty() else ""))
 	out.append_array(crates.options(p.life, fists.room))
@@ -1125,6 +1131,12 @@ func _options() -> Array:
 
 func _done(o: Dictionary) -> void:
 	var id := str(o.id)
+	if id.begins_with("hall/"):
+		room.visit.take("me", id)
+		if link == null:
+			_hand_s = 0.4
+			feel.sound("whoosh", -12.0)
+			Haptics.buzz(40, 0.4)
 	if link and not id.begins_with("hit/"):  # a wish: it's yours when the server says so
 		link.wish(id)
 		_hand_s = 0.35
@@ -1629,7 +1641,7 @@ func _clatters(at: Vector3) -> void:
 
 ## Who can be hit by this one, and where they stood when the shot was fired.
 func _people_for(_who: String) -> Array:
-	return everybody().map(func(o: Array) -> Array: return [o[0], feet_of(o[0]), head_of(o[0])]) + _pale().map(func(o: Array) -> Array: return [o[0], o[1], o[1] + Vector3.UP * 1.55])
+	return everybody().map(func(o: Array) -> Array: return [o[0], feet_of(o[0]), head_of(o[0])]) + (room.visit.people() if room and room.visit else _pale().map(func(o: Array) -> Array: return [o[0], o[1], o[1] + Vector3.UP * 1.55]))
 
 
 ## Whom does this gun point at, and for how long already?
@@ -1686,6 +1698,8 @@ func _elbows() -> void:
 func _shot(who: String, hurt: float, way: Vector3, hit: Dictionary, by: String) -> void:
 	if who.begins_with("s/"):
 		_pale_struck(int(who.substr(2)), way)
+		return
+	if who.begins_with("straw/"):            # KvVisit hears of it by itself
 		return
 	if link == null and not rules.may_hurt(by, who):
 		return

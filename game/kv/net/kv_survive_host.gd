@@ -440,6 +440,10 @@ func _takes(g: KvGuest, id: String) -> void:
 		return
 	var part := id.get_slice("/", 0)
 	match part:
+		"hall":
+			if room and room.visit and room.visit.guns.has(id.trim_prefix("hall/")) and _reach(g, room.visit.spot(id.trim_prefix("hall/"))):
+				room.visit.take(g.id, id)
+				g.busy_until = tick + 10
 		"coat":
 			for d: Dictionary in clothes.hang:
 				if d.id == id and d.free and _reach(g, d.at):

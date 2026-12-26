@@ -4,8 +4,8 @@ extends RefCounted
 ## pictures, the rules as small plates (gold when they aren't as usual), everybody as a lamp in their team, and START.
 ## It draws with the brush of the home page (KvHomeFace) and says what was touched as "room:…".
 
-const SIGN := {"kv_survive": "m_climb", "kv_deathmatch": "m_walk", "kv_ladder": "m_water"}
-const MODES := ["kv_survive", "kv_deathmatch", "kv_ladder"]      ## the Armoury comes with its hall (K-50)
+const SIGN := {"kv_survive": "m_climb", "kv_deathmatch": "m_walk", "kv_ladder": "m_water", "kv_armoury": "m_armoury"}
+const MODES := ["kv_survive", "kv_deathmatch", "kv_ladder", "kv_armoury"]
 const KEYS := ["ABCDEFGH", "JKMNPQRS", "TUVWXYZ2", "3456789"]
 const SAYS_S := 3.0
 
@@ -314,7 +314,7 @@ func _code(a: float) -> void:
 
 func _modes(c: Rect2, a: float) -> void:
 	var h := f.size.y
-	var w := (c.size.x - h * 0.024) / 3.0
+	var w := (c.size.x - h * 0.012 * (MODES.size() - 1)) / MODES.size()
 	for i in MODES.size():
 		var m: String = MODES[i]
 		var on := str(r.room.mode) == m

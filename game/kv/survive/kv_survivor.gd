@@ -10,6 +10,7 @@ const SKILL := {"careful": [0.10, 0.45, 0.8], "greedy": [0.15, 0.30, 1.0], "help
 const SLOW := ["foot", "climb", "mast", "crawl"]
 const PEACE_S := 50.0                    ## s at the beginning in which nobody has the strength to rob
 const YOURS_S := 45.0                    ## s the coat nearest to you is left alone
+const NOSE_M := 5.5
 const GUNS_FROM := 3                      ## in the first two nights only you use one
 var _toss_in := 6.0
 var _flees := false                      ## from a tin with a burning fuse
@@ -88,7 +89,7 @@ func _came_down(deep: float) -> void:
 
 ## In a room's fight nobody waits.
 func _no_peace() -> bool:
-	return night.rules.t > PEACE_S or night.rules.endless
+	return night.rules.t > (PEACE_S if night.level < 10 else PEACE_S * 0.5) or night.rules.endless
 
 
 ## Back on their feet, somewhere else, with nothing in their head.
@@ -242,7 +243,7 @@ func _decide(p: KvSurvive.Person) -> void:
 	if foe != "" and angry_s > 0.0 and _alive(foe):
 		if p.life < (72.0 if kind in ["careful", "helper"] else 40.0):
 			_run_from(foe)
-		elif want != "person":
+		elif want != "person" and not _parts(foe):
 			_go_for(foe)
 		return
 	if want == "away" and not _arrived():
@@ -571,6 +572,18 @@ func _route(to: Vector2) -> void:
 	_stuck = 0.0
 
 
+var _planned_t := -100.0
+
+
+## A fight or a shove has put them into a house, and their way still leads along the street outside.
+func _plans_again() -> bool:
+	if want == "" or night.rules.t - _planned_t < 12.0 or absf(at2().y) < KvGround.FRONT or trail.is_empty() or _may(at(), trail[clampi(_sure, 0, trail.size() - 1)].p):
+		return false
+	_planned_t = night.rules.t
+	_route(_place)
+	return true
+
+
 ## In a room of the lane the eyes see over a chair and past a stair: KvRooms knows where feet can go.
 func _may(from: Vector3, to: Vector3) -> bool:
 	var a := Vector2(from.x, -from.z)
@@ -665,6 +678,8 @@ func _fight() -> void:
 				_hold = KvClothes.PUT_ON_S
 		want = ""
 		return
+	if _parts(who):
+		return
 	var p: Vector3 = night.where(who)
 	var gap := p.distance_to(at())
 	_came += get_physics_process_delta_time()
@@ -726,6 +741,8 @@ func _under_way(dt: float) -> void:
 		_stop_s = 0.0
 		aims_at = ""
 		return
+	if want != "hall" and _parts(_sees_foe):
+		return
 	var p: Vector3 = night.where(_sees_foe)
 	var gap := p.distance_to(at())
 	if fists.gun != null and not fists.gun.empty():
@@ -736,8 +753,8 @@ func _under_way(dt: float) -> void:
 			return
 		if _stop_s <= 0.0 and _stop_in <= 0.0:
 			var stays := want == "shelter" and _arrived()      # who isn't going anywhere has nothing to lose by standing
-			_stop_s = _rng.randf_range(2.2, 4.0) * (2.0 if stays else 1.0)
-			_stop_in = _stop_s + (_rng.randf_range(0.4, 1.4) if stays else _rng.randf_range(1.0, 2.8))
+			_stop_s = _rng.randf_range(2.2, 4.0) * (2.0 if stays else 1.0 if want == "hall" else 1.5)
+			_stop_in = _stop_s + (_rng.randf_range(0.3, 1.2) if stays or want != "hall" else _rng.randf_range(1.0, 2.8))
 		_stop_s -= dt
 		if _stop_s > 0.0 and gap < _reaches() and _with_gun(_sees_foe, gap):
 			return
@@ -900,7 +917,9 @@ func _with_gun(who: String, gap: float) -> bool:
 func off_by() -> float:
 	var keen := sharp(night.level) if night.real(aims_at) else 0.8
 	var fast: float = (night.walker.body if aims_at == "me" else night.others[aims_at].body).horizontal_speed()
-	var wide := 9.0 if _warns and not night.real(aims_at) else 0.0      # enough have fallen for now: rounds that keep heads down (D-1893)
+	var gap := at().distance_to(night.where(aims_at))
+	var spares: bool = not night.real(aims_at) and gap > 4.0 and (_warns or not night.rules.dares())
+	var wide := clampf(rad_to_deg(atan(2.4 / maxf(gap, 1.0))), 11.0, 24.0) if spares else 0.0      # enough have fallen for now: rounds that keep heads down, also in anger (D-1893, D-1929)
 	return wide + lerpf(6.0, 1.8, clampf(keen, 0.0, 1.3)) * [1.0, 0.8, 0.7][body.stance] * (0.55 if fists.gun != null and fists.gun.numbers()["class"] in ["sr", "dmr"] and at().distance_to(night.where(aims_at)) > SEES else 1.0) + 0.55 * fast + 2.0 * look.cold
 
 
@@ -944,6 +963,31 @@ func _box(who: String, gap: float) -> void:
 		var open: bool = f.open_s > 0.0
 		fists.blow((open and _rng.randf() < keen) or _rng.randf() < 0.24 * keen)
 		_blow_in = _rng.randf_range(0.55, 1.5) / (float(SKILL[kind][2]) * lerpf(0.35, 1.0, keen))
+
+
+## Enough have fallen for now, and these two stand nose to nose: both get away, and go on from a distance (D-1929). Nobody does
+## that with a player.
+func _parts(who: String) -> bool:
+	if night.real(who) or night.rules.dares():
+		return false
+	if want == "away" and not _arrived():
+		return true if night.where(who).distance_to(at()) < NOSE_M else false
+	if night.where(who).distance_to(at()) > NOSE_M:
+		return false
+	_let_go()
+	aims_at = ""
+	var p: Vector3 = night.where(who)
+	var from := at2()
+	var best := from
+	var most := -INF
+	for i in 5:                              # of some places the one farthest from them, but not a journey
+		var q: Vector2 = night.ground.stray(from, _rng)
+		var good := minf(q.distance_to(Vector2(p.x, -p.z)), 22.0) - from.distance_to(q) * 0.3
+		if good > most:
+			most = good
+			best = q
+	_go("away", null, best)
+	return true
 
 
 func _run_from(who: String) -> void:

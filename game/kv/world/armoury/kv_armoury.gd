@@ -157,7 +157,7 @@ func look_from(eye: Vector3, tier: int) -> void:
 		o.visible = i < REAL[tier]
 		if o.visible:
 			o.position = at.call(near[i]) - Vector3(0, 0.05, 0)
-			glow.append(Vector4(o.position.x, o.position.y, o.position.z, float(LAMPS[near[i]][3]) * 0.10 * clampf((REAL[tier] - i) * 0.5, 0.3, 1.0)))
+			glow.append(Vector4(o.global_position.x, o.global_position.y, o.global_position.z, float(LAMPS[near[i]][3]) * 0.10 * clampf((REAL[tier] - i) * 0.5, 0.3, 1.0)))
 			o.light_energy = float(LAMPS[near[i]][3]) * 0.055 * clampf((REAL[tier] - i) * 0.5, 0.3, 1.0)
 	var c := get_viewport().get_camera_3d()                  # shadows matter where one looks, not where one is
 	var mid := eye - c.global_basis.z * 2.2 if c else eye
