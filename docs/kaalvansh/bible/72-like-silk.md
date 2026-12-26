@@ -72,6 +72,14 @@ Sources, each checked before use: the university of Santa Catarina's walking dat
 
 A robot plays the same 60 s every build and draws the curve of speed, turning and camera. A jump in the curve fails the build.
 
+## Where we are (26 December)
+| No. | Done | Measured |
+|---|---|---|
+| M-1 | Body looks where you look, backwards and sideways, new speeds, computers and online too | No computer got stuck in whole nights on levels 3 and 18 |
+| M-2 | The robot (`tests/tools/kv_silk.tscn`) runs in every build. The camera sees walls 0.7 s ahead | Biggest change of the camera's speed between two pictures: 262 cm before, 8 cm now |
+| M-3 | Times to the sights checked, nothing to change | Pistol 0.17 s, rifle 0.22 s, strong scope 0.25 s |
+| M-4 | Arms, shoulders and hands of walking, jogging, running, walking back. Starts, stops and turns still to come | Knees stay as smooth as before |
+
 ## Order of work
 | No. | Who | What | Needs |
 |---|---|---|---|
