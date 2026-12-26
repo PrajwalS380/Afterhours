@@ -28,6 +28,21 @@ func _ready() -> void:
 				h.face.room.r.room.members.append({"user_id": "u%d" % i, "username": ["Ravi", "Meera", "nova", "Kabir", "Zoya"][i % 5], "team": i % 2, "owner": false, "here": i != 2})
 			h.face.room.r.room.kv.key = "none"
 			h.face.room.r.room.kv.rules.damage = 1.25
+	if a.has("kauri"):                       # --kauri 2350 --moti 64 --own kestrel/lorry,kestrel/clockmaker
+		h.purse.kauri = int(a.kauri)
+		h.purse.moti = int(a.get("moti", 0))
+		for id: String in str(a.get("own", "")).split(",", false):
+			h.purse.give(id.get_slice("/", 0), id.get_slice("/", 1))
+			h.purse.wear(id.get_slice("/", 0), id.get_slice("/", 1))
+		h.story.carry = "kestrel"; h.hold()
+	if a.has("chest"):                       # --page bazaar --chest gold --at 3.2 --own kestrel/clockmaker
+		h.face.bazaar.kind = a.chest
+		h.face.bazaar.got = str(a.own).split(",")[0]
+		h.land_chest(a.chest, h.face.bazaar.got)
+		h._to = 1.0
+		h.chest.set_process(false)
+		h.chest.show_at(float(a.get("at", 0.0)))
+		h.face.bazaar._done_s = 1.0 if h.chest.done else 0.0
 	if a.has("shot"):
 		h.look(a.shot, 0.01)
 	if a.has("sky"):

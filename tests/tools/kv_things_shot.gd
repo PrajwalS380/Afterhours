@@ -50,7 +50,16 @@ func _ready() -> void:
 		c.size = 0.30
 		await _take(v, c, n.get_aabb().get_center(), a.out + "/bag_" + k + ".png", 12, 0.45)
 		n.queue_free()
-	if a.has("faces") or a.has("supplies"):
+	for k: String in KvChest.KINDS if a.has("chests") else []:           # for the Bazaar (chapter 65), without the sand
+		var n := KvChest.make(k)
+		v.add_child(n)
+		for o in n.get_children():
+			if o != n.box and o is Node3D:
+				o.visible = false
+		c.size = 1.35
+		await _take(v, c, Vector3(0, 0.18, 0), a.out + "/chest_" + k + ".png", 12, 0.48)
+		n.queue_free()
+	if a.has("faces") or a.has("supplies") or a.has("chests"):
 		OS.kill(OS.get_process_id())
 	for k: String in KvWardrobe.PIECES if a.get("only", "") != "arms" else {}:
 		if a.has("just") and k not in str(a.just).split(","):

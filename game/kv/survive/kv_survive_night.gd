@@ -40,6 +40,7 @@ var stopped := KvStopped.new()           ## who was outside when time stopped (K
 var solid: KvSkins                       ## what the walls are made of, for bullets that go through (D-1840)
 var deeds := KvDeeds.new()
 var room: KvMatchNight                    ## this night is a room's match (chapter 66)
+var _walked_out := false                    ## left while it went on: no Kauri
 var _written := false                       ## this night is written down in your story
 var cover := KvCover.new()               ## what bullets leave in walls, boards, tin and panes (K-33)
 var mind := KvStoppedMind.new()          ## and what they do in the storm (D-1833)
@@ -172,6 +173,7 @@ func _ready_alone() -> void:
 	_world()
 	walker.look.become(KvStory.kept().who)   # the one you chose at home (D-1851)
 	KvWorn.prepare(walker.look)
+	walker.look.looks = KvPurse.kept().on      # and what your guns wear
 	walker.look.wear([wear])
 	if room:
 		room.dress()
@@ -897,6 +899,7 @@ func _leave() -> void:
 		room.leave()
 		return
 	if rules.people.has("me") and rules.t > EARLY_S:
+		_walked_out = rules.people.me.state == "up"
 		write_down(rules.people.me.state == "in")
 	walker.screen.arranging = false
 	get_tree().paused = false
@@ -2686,8 +2689,15 @@ func write_down(up: bool) -> void:
 		return
 	_written = true
 	var story := KvStory.kept()
-	story.night(deeds.night(rules, up))
+	var d := deeds.night(rules, up)
+	d.quit = _walked_out
+	story.night(d)
 	story.save()
+	var purse := KvPurse.kept()
+	var paid := purse.night("night:%d:%d" % [seed_, int(Time.get_unix_time_from_system() / 60.0)], d, story)
+	purse.save()
+	story.last.kauri = paid.kauri
+	story.last.moti = paid.moti
 	KvStory.news = story.last
 
 

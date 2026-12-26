@@ -12,6 +12,7 @@ const STAND_STORY := Vector2(1.12, -3.25)
 const SHOTS := {
 	"home": [Vector3(0.0, 2.75, 0.0), Vector3(0.0, 3.01, -10.0), 37.0],
 	"near": [Vector3(-0.10, 2.70, -0.42), Vector3(0.0, 2.86, -10.0), 35.0],
+	"chest": [Vector3(0.10, 2.72, -0.42), Vector3(0.22, 2.10, -3.70), 31.0],
 	"story": [Vector3(0.10, 2.70, -0.25), Vector3(0.10, 2.90, -10.0), 36.0],
 	"far": [Vector3(0.0, 2.75, 0.0), Vector3(0.55, 3.75, -10.0), 20.0],
 }
@@ -31,6 +32,8 @@ var land := KvCove.new()
 var you := KvBody.new()
 var eye := Camera3D.new()
 var story := KvStory.kept()
+var purse := KvPurse.kept()
+var chest: KvChest                       ## the one the tide has left, while you open it
 var sky := "storm"
 var shot := "home"
 var turn := 0.0                          ## rad, you turned by a finger
@@ -195,7 +198,7 @@ func dress() -> void:
 	KvWorn.prepare(you)
 	you.wear(story.wear.values().filter(func(k: String) -> bool: return k != ""))
 	you.set_wet(0.0)
-	you.hold(story.carry)
+	hold()
 	_pose_s = 0.6
 
 
@@ -240,6 +243,36 @@ func _pose(dt: float) -> void:
 	var way := Vector3.BACK.rotated(Vector3.UP, _facing - 0.30)
 	_lens.look_at_from_position(head + way * 1.55 + Vector3(0, 0.02, 0), head)
 	_booth.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## What stands beside you at home, in the look you have chosen for it.
+func hold() -> void:
+	you.looks = purse.on
+	you.hold(story.carry)
+
+
+const CHEST_AT := Vector2(0.26, -3.62)
+
+func land_chest(kind: String, id: String) -> void:
+	chest_away(false)
+	chest = KvChest.make(kind)
+	var gun := KvGunShape.held(id.get_slice("/", 0))
+	KvGunLook.dress(gun, id.get_slice("/", 1))
+	add_child(chest)
+	chest.position = Vector3(CHEST_AT.x, land.ground(CHEST_AT.x, CHEST_AT.y), CHEST_AT.y)
+	chest.rotation.y = -0.10
+	chest.lay(gun)
+	chest.gave.connect(func() -> void: Haptics.buzz(45, 0.9))
+	chest.opened.connect(func() -> void: Haptics.buzz(30, 0.6))
+	look("chest", 1.0)
+
+
+func chest_away(back := true) -> void:
+	if chest:
+		chest.queue_free()
+		chest = null
+	if back:
+		look("home", 0.9)
 
 
 func under(which: String) -> void:

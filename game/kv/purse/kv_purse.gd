@@ -1,0 +1,199 @@
+class_name KvPurse
+extends RefCounted
+## Kauri and Moti (chapter 65): what a night, a task and a milestone bring, a book of every change, and what you own for
+## your guns. Everything here is earned by playing; nothing can be bought into it. On this phone until the server keeps it.
+
+const FILE := "user://kv_purse.cfg"
+const NIGHT := Vector2(60.0, 140.0)      ## Kauri: out at once … lasted, helped and beat
+const FULL_NIGHTS := 12                  ## of a day; after them half
+const TASKS := 7                         ## of a week
+const TASKS_NEED := 4
+const TASK_MOTI := 12
+const STONE_MOTI := 3
+const LEVEL_MOTI := {3: 20, 5: 20, 10: 20}
+const BOOK := 120                        ## changes remembered
+const ORDERS := 400
+
+## task → [what of KvStory.n, how many in the week]
+const WEEK := {"nights": ["nights", 10], "in": ["survived", 4], "beaten": ["beaten", 8], "heads": ["heads", 5], "hits": ["shots_hit", 40], "blows": ["blows", 30], "coats": ["coats", 6], "won": ["won", 1], "long": ["seconds", 3600]}
+## milestones over a whole life
+const STONES := {"nights": [5, 25, 100, 250, 500], "survived": [1, 10, 25, 50, 100, 250], "beaten": [5, 25, 100, 250, 1000], "heads": [5, 25, 100, 500], "won": [1, 5, 25, 100], "best_beaten": [3, 5, 8, 12]}
+const GUN_STONES := [5, 25, 50, 100, 250]      ## beaten with one gun
+
+var file := FILE
+var kauri := 0
+var moti := 0
+var owned := {}                          ## "gun/look" → 1
+var on := {}                             ## gun → look it wears
+var dry := {}                            ## chest → opened since its promise was kept
+var opened := {}                         ## chest → how many
+var fresh := {}                          ## "gun/look" → 1: not looked at yet
+var stones := {}                         ## milestones and gifts already paid
+var book: Array = []                     ## [unix, why, kauri, moti, id], the newest first
+var orders: Array = []
+var day := 0
+var day_nights := 0
+var week := 0
+var week_from := {}                      ## counts of the story when the week began
+var week_paid := false
+
+static var _one: KvPurse
+
+
+static func kept(from := FILE) -> KvPurse:
+	if from == FILE and _one:
+		return _one
+	var p := KvPurse.new()
+	p.file = from
+	var c := ConfigFile.new()
+	if c.load(from) != OK:
+		c.load(from + ".new")                # the phone died between writing and renaming
+	p.kauri = maxi(KvStory._int(c, "purse", "kauri", 0), 0)
+	p.moti = maxi(KvStory._int(c, "purse", "moti", 0), 0)
+	for k: String in ["day", "day_nights", "week"]:
+		p.set(k, maxi(KvStory._int(c, "purse", k, 0), 0))
+	for k: String in ["owned", "dry", "opened", "fresh", "stones", "week_from"]:
+		p.set(k, KvStory._numbers(c.get_value("purse", k, {})))
+	p.week_paid = c.get_value("purse", "week_paid", false) == true
+	for k: String in p.owned.keys():
+		if not KvSeaChests.is_look(k):
+			p.owned.erase(k)
+	var w: Variant = c.get_value("purse", "on", {})
+	if w is Dictionary:
+		for g: Variant in w:
+			if p.owned.has("%s/%s" % [g, w[g]]):
+				p.on[str(g)] = str(w[g])
+	for k: String in ["book", "orders"]:
+		var v: Variant = c.get_value("purse", k, [])
+		p.set(k, v if v is Array else [])
+	if from == FILE:
+		_one = p
+	return p
+
+
+## First beside it, then in its place: a phone that dies while writing loses nothing.
+func save() -> bool:
+	var c := ConfigFile.new()
+	for k: String in ["kauri", "moti", "day", "day_nights", "week", "week_paid", "week_from", "owned", "on", "dry", "opened", "fresh", "stones", "book", "orders"]:
+		c.set_value("purse", k, get(k))
+	if c.save(file + ".new") != OK:
+		return false
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(file + ".new"), ProjectSettings.globalize_path(file)) == OK
+
+
+## Every change goes through here, once for each order.
+func change(order: String, why: String, k: int, m: int, now := -1.0) -> bool:
+	if order in orders or kauri + k < 0 or moti + m < 0:
+		return false
+	kauri += k
+	moti += m
+	orders.push_front(order)
+	orders = orders.slice(0, ORDERS)
+	book.push_front([int(now if now >= 0.0 else Time.get_unix_time_from_system()), why, k, m, order])
+	book = book.slice(0, BOOK)
+	return true
+
+
+static func day_of(unix: float) -> int:
+	return int((unix + Time.get_time_zone_from_system().bias * 60) / 86400.0)
+
+
+## `d` as KvEmbers.night wants it, `story` with this night already counted. → {kauri, moti, first, tired, stones: [ids], task (finished ones), week}
+func night(order: String, d: Dictionary, story: KvStory, now := -1.0) -> Dictionary:
+	var out := {"kauri": 0, "moti": 0, "first": false, "tired": false, "stones": [], "week": false}
+	if order in orders:
+		return out
+	var unix := now if now >= 0.0 else Time.get_unix_time_from_system()
+	var today := day_of(unix)
+	if today > day:                          # a clock that was set back brings no second morning
+		day = today
+		day_nights = 0
+	turn_week(unix, story, int(d.get("counted", 1)))
+	day_nights += 1
+	var much := 0.0
+	if not d.get("quit", false):
+		var share := 0.60 * clampf(float(d.get("lasted", 0.0)), 0.0, 1.0) + 0.30 * clampf(float(d.get("beaten", 0)) / 4.0, 0.0, 1.0) + 0.10 * clampf(float(d.get("helped", 0)) / 2.0, 0.0, 1.0)
+		much = lerpf(NIGHT.x, NIGHT.y, share)
+		out.first = day_nights == 1
+		out.tired = day_nights > FULL_NIGHTS
+		much *= 2.0 if out.first else 0.5 if out.tired else 1.0
+	out.kauri = roundi(much)
+	change(order, "night", out.kauri, 0, unix)
+	for id: String in _due(story):
+		stones[id] = 1
+		out.stones.append(id)
+		var m := int(LEVEL_MOTI[int(id.get_slice("_", 1))]) if id.begins_with("level_") else STONE_MOTI
+		change("stone:" + id, id, 0, m, unix)
+		out.moti += m
+	if not week_paid and tasks(story).filter(func(t: Dictionary) -> bool: return t.done).size() >= TASKS_NEED:
+		week_paid = true
+		change("week:%d" % week, "week", 0, TASK_MOTI, unix)
+		out.moti += TASK_MOTI
+		out.week = true
+	return out
+
+
+## Milestones reached and not paid.
+func _due(story: KvStory) -> Array:
+	var all := []
+	for k: String in STONES:
+		for n: int in STONES[k]:
+			if int(story.n.get(k, 0)) >= n:
+				all.append("%s_%d" % [k, n])
+	for g: String in story.arms:
+		if KvGuns.is_gun(g):
+			for n: int in GUN_STONES:
+				if int(story.arms[g]) >= n:
+					all.append("gun:%s_%d" % [g, n])
+	for l: int in LEVEL_MOTI:
+		if story.level >= l:
+			all.append("level_%d" % l)
+	return all.filter(func(id: String) -> bool: return not stones.has(id))
+
+
+## Seven tasks from Monday to Sunday, the same for everybody.
+func turn_week(unix: float, story: KvStory, counted := 0) -> void:
+	var now := int((unix + Time.get_time_zone_from_system().bias * 60 + 3 * 86400) / (7 * 86400.0))      # 1 January 1970 was a Thursday
+	if now <= week:
+		return
+	week = now
+	week_paid = false
+	week_from = {}
+	for t: String in WEEK:
+		var k: String = WEEK[t][0]
+		week_from[k] = maxi(int(story.n.get(k, 0)) - (counted if k == "nights" else 0), 0)
+
+
+func tasks(story: KvStory) -> Array:
+	var ids := WEEK.keys()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("week %d" % week)
+	while ids.size() > TASKS:
+		ids.remove_at(rng.randi() % ids.size())
+	return ids.map(func(t: String) -> Dictionary:
+		var k: String = WEEK[t][0]
+		var need: int = WEEK[t][1]
+		var got := clampi(int(story.n.get(k, 0)) - int(week_from.get(k, 0)), 0, need)
+		return {"id": t, "got": got, "need": need, "done": got >= need})
+
+
+# ---------------------------------------------------------------- what your guns wear
+
+func has(gun: String, look: String) -> bool:
+	return look == "" or owned.has(gun + "/" + look)
+
+
+func wear(gun: String, look: String) -> bool:
+	if not has(gun, look):
+		return false
+	if look == "":
+		on.erase(gun)
+	else:
+		on[gun] = look
+		fresh.erase(gun + "/" + look)
+	return true
+
+
+func give(gun: String, look: String) -> void:
+	owned[gun + "/" + look] = 1
+	fresh[gun + "/" + look] = 1

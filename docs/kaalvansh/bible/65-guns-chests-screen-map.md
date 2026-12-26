@@ -313,3 +313,7 @@ Works through our own server; no company needed at the start. Small packets, 16 
 | S-28 | Lead | Twelve more guns, parts, things to throw | As S-23 |
 
 S-21 comes first, because it's touched in every second of every night. Each step ends with a phone build.
+
+## Where coins and chests stand (26 December)
+- **On the phone:** Kauri and Moti for nights, milestones, levels and the tasks of a week; three chests with true chances and promise; opening at the shore; looks chosen at the Bench and seen in the hand and on the back at night (D-1912 to D-1916).
+- **Still open:** the same on the server, others seeing your look online, buying looks directly, looks by deeds with one gun, gifts at levels 2, 5, 10 and 20, helped people counting for Kauri.
