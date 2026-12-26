@@ -30,7 +30,7 @@ const DEFAULTS := {
 	# graphics
 	"bright": 1.0, "contrast": 1.0, "colour": 1.0, "style": "real",
 	# audio
-	"db_guns": 1.0, "db_steps": 1.0, "db_rain": 1.0, "db_world": 1.0, "through": "phones",
+	"db_guns": 1.0, "db_steps": 1.0, "db_rain": 1.0, "db_world": 1.0, "db_voice": 1.0, "hear": "near", "through": "phones",
 }
 ## What lived somewhere else before these pages did.
 const ELSEWHERE := {
@@ -255,6 +255,7 @@ static func rows(tab: String) -> Array:
 			_head(tr_s("Battery")), _switch("saver", tr_s("Battery saver"))]
 		"sound": return [_slide("master", tr_s("Master volume"), 0.0, 1.0),
 			_slide("db_guns", tr_s("Gunshots"), 0.0, 1.5), _slide("db_steps", tr_s("Footsteps"), 0.0, 1.5), _slide("db_rain", tr_s("Rain and wind"), 0.0, 1.5), _slide("db_world", tr_s("Ambience"), 0.0, 1.5),
+			_head(tr_s("Voice chat")), _pick("hear", tr_s("Hear"), [["near", tr_s("Everybody near")], ["team", tr_s("Team")], ["off", tr_s("Off")]]), _slide("db_voice", tr_s("Voice volume"), 0.0, 1.5),
 			_head(tr_s("Output")), _pick("through", tr_s("Play through"), [["phones", tr_s("Headphones")], ["phone", tr_s("Speaker")]])]
 		"access": return [
 			_pick("language", tr_s("Language"), [["en", "English"], ["hi", "हिन्दी"]]), _switch("calm", tr_s("Reduce motion and flashes"))]

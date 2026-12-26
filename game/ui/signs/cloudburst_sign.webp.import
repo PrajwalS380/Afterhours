@@ -3,23 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dcccqnnnkvftc"
-path.s3tc="res://.godot/imported/cloudburst_sign.webp-2437d39e6f8da816f620c68045307142.s3tc.ctex"
-path.etc2="res://.godot/imported/cloudburst_sign.webp-2437d39e6f8da816f620c68045307142.etc2.ctex"
+path="res://.godot/imported/cloudburst_sign.webp-5772f135dac31046280eccd971cb368a.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://game/kv/machines/living/cloudburst_sign.webp"
-dest_files=["res://.godot/imported/cloudburst_sign.webp-2437d39e6f8da816f620c68045307142.s3tc.ctex", "res://.godot/imported/cloudburst_sign.webp-2437d39e6f8da816f620c68045307142.etc2.ctex"]
+source_file="res://game/ui/signs/cloudburst_sign.webp"
+dest_files=["res://.godot/imported/cloudburst_sign.webp-5772f135dac31046280eccd971cb368a.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -39,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

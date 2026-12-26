@@ -32,6 +32,14 @@ func hear(tick: int, s: Dictionary) -> void:
 		spots.pop_front()
 
 
+## They came back at another place: nobody glides through the lane.
+func stands_elsewhere() -> void:
+	look.lie = 0.0
+	gone_away = false
+	spots.clear()
+	heard_at = -1000
+
+
 func known() -> bool:
 	return not spots.is_empty() and night.link.latest - heard_at < GONE
 

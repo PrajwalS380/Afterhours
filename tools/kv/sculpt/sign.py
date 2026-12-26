@@ -1,5 +1,5 @@
 """What hangs under the wire when a Living gun did it (K-51): its white outline, 512 x 160, its muzzle to the right.
-  python3 sign.py cloudburst --baked DIR --core RAW/kestrel_core_near --to ../../../game/kv/machines/living
+  python3 sign.py cloudburst --baked DIR --core RAW/kestrel_core_near --to ../../../game/ui/signs
 Metal and enamel are full white, glass lets half through: so one sees at once that this gun is hollow."""
 import argparse
 import os

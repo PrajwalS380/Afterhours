@@ -46,6 +46,7 @@ const BOTS := {"easy": 2, "normal": 8, "hard": 22}      ## in a fight without le
 const WEATHER := {"clear": ["clear"], "rain": ["rain"], "fog": ["fog"], "snow": ["frost"], "storm": ["gale"]}
 
 static var wanted := {}                  ## the next night belongs to a room: {mode, level, team_size, rules, seats: [{id, name, team, bot}]}. The first one is you
+static var together := false            ## the night that begins is a room's match on the server
 static var last := {}                    ## what came out of it, for the table in the room
 
 var mode := "kv_survive"
@@ -63,6 +64,13 @@ var all := {}                            ## who → {downs, falls, hurt}
 var t := 0.0
 var over := false
 var winner := ""
+
+
+## The way back from a match on the server: the line isn't needed any more, and the next night is your own.
+static func go_home() -> void:
+	together = false
+	KvSurviveNight.online = false
+	NetService.disconnect_from_server()
 
 
 static func of(d: Dictionary, seed__: int) -> KvMatch:

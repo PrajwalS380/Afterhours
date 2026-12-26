@@ -43,7 +43,7 @@ func _press(p: KvSettings, at: Vector2, to := Vector2.INF) -> void:
 func test_every_row_stands_for_something() -> void:
 	var many := 0
 	var all := ""
-	for f: String in ["face/kv_prefs", "face/kv_screen", "face/kv_cross", "play/kv_eye", "play/kv_walker", "survive/kv_survive_night", "face/kv_say"]:
+	for f: String in ["face/kv_prefs", "face/kv_screen", "face/kv_cross", "play/kv_eye", "play/kv_walker", "survive/kv_survive_night", "face/kv_say", "net/kv_voice"]:
 		all += FileAccess.get_file_as_string("res://game/kv/%s.gd" % f)
 	var used := all.substr(all.find("# ----"))
 	for tab: String in KvPrefs.TABS:

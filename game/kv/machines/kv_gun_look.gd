@@ -67,6 +67,7 @@ const DEEP := 0.0006                                     ## m
 
 static var _made := {}
 static var _rest := {}
+static var _signs := {}
 
 
 static func table(id: String) -> Dictionary:
@@ -78,17 +79,22 @@ static func table(id: String) -> Dictionary:
 
 ## 0 plain, 1 painted, 2 carved, 3 a trade, 4 turning.
 static func grade(id: String) -> int:
-	return 1 if PAINTED.has(id) else 2 if CARVED.has(id) else 3 if TRADES.has(id) else 4 if TURNING.has(id) else 0
+	return 1 if PAINTED.has(id) else 2 if CARVED.has(id) else 3 if TRADES.has(id) else 4 if TURNING.has(id) else 5 if KvLiving.KINDS.has(id) else 0
 
 
 static func of(kind: String) -> Dictionary:
-	return {1: PAINTED.keys(), 2: CARVED.keys(), 3: TRADES.keys().filter(func(s: String) -> bool: return TRADES[s].gun == kind), 4: TURNING.keys()}
+	return {1: PAINTED.keys(), 2: CARVED.keys(), 3: TRADES.keys().filter(func(s: String) -> bool: return TRADES[s].gun == kind), 4: TURNING.keys(), 5: KvLiving.KINDS.keys().filter(func(s: String) -> bool: return KvLiving.KINDS[s].gun == kind)}
 
 
 static func dress(gun: KvGunShape, id: String) -> void:
 	if gun.tale:
 		gun.tale.queue_free()
 		gun.tale = null
+	var l := KvWakings.read(id)
+	if l:                                    # a Living one: its powers and colours are in the word
+		if KvLiving.KINDS[l.kind].gun == gun.kind and gun.living == null:
+			KvLiving.on(gun, l.kind, l.powers, l.design)
+		return
 	put_on(gun.shape, id)
 	if TRADES.has(id):
 		gun.tale = KvGunTale.give(gun, id, TRADES[id])
@@ -164,7 +170,9 @@ static func touch(kind: String, at: Vector3, normal: Vector3, design := 0) -> No
 
 ## Its white outline, 512 × 160, the muzzle to the right: what hangs under the wire.
 static func sign(kind: String) -> Texture2D:
-	return load(KvLiving.DIR + kind + "_sign.webp")
+	if not _signs.has(kind):                 # held here: a picture nobody holds is gone before it is drawn
+		_signs[kind] = load(KvSigns.DIR + kind + "_sign.webp")
+	return _signs[kind]
 
 
 ## How the light goes over from lantern to lantern, drawn on the screen. k 0 … 1.

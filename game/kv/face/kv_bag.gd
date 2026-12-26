@@ -308,7 +308,7 @@ func _picture(kind: String, r: Rect2, a: float) -> void:
 
 ## From its side, steel in warm light.
 func _arm(kind: String, r: Rect2, a: float) -> void:
-	var t := KvTakedown.face(kind)
+	var t := KvTakedown.own_face(kind)
 	if t:
 		var s := t.get_size() * minf(r.size.x / t.get_size().x, r.size.y / t.get_size().y)
 		draw_texture_rect(t, Rect2(r.get_center() - s / 2.0 + Vector2(1.5, 2.5), s), false, Color(0, 0, 0, 0.5 * a))

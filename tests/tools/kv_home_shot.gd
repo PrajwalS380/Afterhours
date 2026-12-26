@@ -28,6 +28,34 @@ func _ready() -> void:
 				h.face.room.r.room.members.append({"user_id": "u%d" % i, "username": ["Ravi", "Meera", "nova", "Kabir", "Zoya"][i % 5], "team": i % 2, "owner": false, "here": i != 2})
 			h.face.room.r.room.kv.key = "none"
 			h.face.room.r.room.kv.rules.damage = 1.25
+	if a.has("kauri"):                       # --kauri 2350 --moti 64 --own kestrel/lorry,kestrel/clockmaker
+		h.purse.kauri = int(a.kauri)
+		h.purse.moti = int(a.get("moti", 0))
+		for id: String in str(a.get("own", "")).split(",", false):
+			h.purse.give(id.get_slice("/", 0), id.get_slice("/", 1))
+			h.purse.wear(id.get_slice("/", 0), id.get_slice("/", 1))
+		h.story.carry = "kestrel"; h.hold()
+	if a.has("nights"):                      # --page wakes --own kestrel/cloudburst --nights 12 --awake voice,breath --power rising --at 1.6 --colour 1
+		h.purse.used["kestrel/cloudburst"] = int(a.nights)
+		h.purse.woken["kestrel/cloudburst"] = str(a.get("awake", ""))
+		h.purse.design["kestrel/cloudburst"] = int(a.get("colour", 0))
+		h.hold()
+		if a.get("page", "") == "wakes":
+			h.face.page = ""
+			h.face.show_page("wakes")
+			if a.has("power"):
+				h.face.wakes.show(a.power)
+				for i in int(float(a.get("at", 1.6)) * 30.0):
+					h.face.wakes.step(1.0 / 30.0)
+				h.face.wakes.runs = 0.0
+	if a.has("chest"):                       # --page bazaar --chest gold --at 3.2 --own kestrel/clockmaker
+		h.face.bazaar.kind = a.chest
+		h.face.bazaar.got = str(a.own).split(",")[0]
+		h.land_chest(a.chest, h.face.bazaar.got)
+		h._to = 1.0
+		h.chest.set_process(false)
+		h.chest.show_at(float(a.get("at", 0.0)))
+		h.face.bazaar._done_s = 1.0 if h.chest.done else 0.0
 	if a.has("shot"):
 		h.look(a.shot, 0.01)
 	if a.has("sky"):
@@ -40,7 +68,8 @@ func _ready() -> void:
 		h.dress()
 		h.you.wear(Array(str(a.wear).split(",")))
 	h.you.set_wet(float(a.get("wet", 0.0)))
-	h.you.hold(a.get("carry", h.story.carry))
+	if a.has("carry"):
+		h.you.hold(a.carry)
 	h.face.visible = not a.has("bare")
 	if a.has("tell"):
 		h.face._tells = float(a.tell)
