@@ -135,7 +135,7 @@ func _own_bus() -> String:
 		AudioServer.set_bus_name(i, OWN)
 		AudioServer.set_bus_send(i, "Master")
 		var limit := AudioEffectHardLimiter.new()
-		limit.ceiling_db = -1.0
+		limit.ceiling_db = -4.0             # the rain comes on top of it
 		AudioServer.add_bus_effect(i, limit)
 	AudioServer.set_bus_volume_db(i, AudioServer.get_bus_volume_db(guns) + AudioServer.get_bus_volume_db(world))
 	AudioServer.set_bus_mute(i, AudioServer.is_bus_mute(guns) or AudioServer.is_bus_mute(world))
@@ -222,7 +222,7 @@ static func _fire() -> ArrayMesh:
 func smoke(at: Vector3, way: Vector3, loud: float, aimed := 0.0, mouth := Callable()) -> void:
 	if _flames.is_empty():
 		return
-	var p := cloud(int(lerpf(9.0, 5.0, aimed) * loud) + 2, 1.5, Color(0.78, 0.78, 0.77, lerpf(0.34, 0.16, aimed)), 0.10, 0.50 * sqrt(loud))
+	var p := cloud(int(lerpf(9.0, 3.0, aimed) * loud) + 2, 1.5, Color(0.78, 0.78, 0.77, lerpf(0.34, 0.09, aimed)), 0.10, 0.50 * sqrt(loud))
 	p.direction = way
 	p.spread = 13.0
 	p.initial_velocity_min = 0.4
