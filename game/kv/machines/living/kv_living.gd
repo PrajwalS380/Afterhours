@@ -19,6 +19,7 @@ const KINDS := {
 	]},
 }
 
+static var stands := false                                ## 3:17, time stands still: only what has a Soul goes on
 static var _made := {}
 
 var kind := ""
@@ -123,6 +124,20 @@ static func air_material(kind_: String, design: int) -> ShaderMaterial:
 
 ## Cards: twelve puffs along the guard's sides, never over the line of sight, and four bolts out of the mouth.
 static func breath(d: Dictionary) -> ArrayMesh:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var all := []
+	for i in 16:
+		var bolt := i >= 12
+		var side := -1.0 if i % 2 else 1.0
+		var at: Vector3 = d.mouth if bolt else (d.from as Vector3).lerp(d.to, (i + 0.5) / 12.0) + Vector3(side * d.wide, 0, -0.004 * (i % 3))
+		var way := Vector3(dice.randf_range(-0.5, 0.5), 1.0, dice.randf_range(-0.5, 0.25)).normalized() if bolt and i > 12 else Vector3(0, 1, 0) if bolt else Vector3(side, 0.0, 0.15).normalized()
+		all.append([at, way, (0.34 if i == 12 else dice.randf_range(0.12, 0.20)) if bolt else dice.randf_range(0.050, 0.080), 1.0 if bolt else 0.0])
+	return cards(all, AABB(Vector3(-0.2, -0.1, -0.2), Vector3(0.4, 1.0, 0.4)))
+
+
+## all: [root, which way, how large, 0 a puff, 1 a bolt, 2 a long thin one]
+static func cards(all: Array, box: AABB) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	var p := PackedVector3Array()
@@ -131,20 +146,13 @@ static func breath(d: Dictionary) -> ArrayMesh:
 	var uv2 := PackedVector2Array()
 	var size := PackedFloat32Array()
 	var ix := PackedInt32Array()
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 5
-	for i in 16:
-		var bolt := i >= 12
-		var side := -1.0 if i % 2 else 1.0
-		var at: Vector3 = d.mouth if bolt else (d.from as Vector3).lerp(d.to, (i + 0.5) / 12.0) + Vector3(side * d.wide, 0, -0.004 * (i % 3))
-		var way := Vector3(dice.randf_range(-0.5, 0.5), 1.0, dice.randf_range(-0.5, 0.25)).normalized() if bolt and i > 12 else Vector3(0, 1, 0) if bolt else Vector3(side, 0.0, 0.15).normalized()
-		var big := (0.34 if i == 12 else dice.randf_range(0.12, 0.20)) if bolt else dice.randf_range(0.050, 0.080)
+	for i in all.size():
 		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
-			p.append(at)
-			n.append(way)
+			p.append(all[i][0])
+			n.append(all[i][1])
 			uv.append(c)
-			uv2.append(Vector2(1.0 if bolt else 0.0, i / 16.0))
-			size.append(big)
+			uv2.append(Vector2(all[i][3], float(i) / all.size()))
+			size.append(all[i][2])
 		ix.append_array([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3])
 	a[Mesh.ARRAY_VERTEX] = p
 	a[Mesh.ARRAY_NORMAL] = n
@@ -154,7 +162,7 @@ static func breath(d: Dictionary) -> ArrayMesh:
 	a[Mesh.ARRAY_INDEX] = ix
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	m.custom_aabb = AABB(Vector3(-0.2, -0.1, -0.2), Vector3(0.4, 1.0, 0.4))
+	m.custom_aabb = box
 	return m
 
 
@@ -236,6 +244,8 @@ func lives(dt: float, heart: float, tilt: Vector3) -> void:
 
 ## By itself it lives with a calm heart. Whoever knows the real one calls beats() with it.
 func _process(dt: float) -> void:
+	if stands and not has("soul"):
+		return
 	_since += dt * _rate
 	var beat := fposmod(_since, 1.0)
 	var heart := exp(-beat * 9.0) + 0.6 * exp(-absf(beat - 0.28) * 14.0)      # lub-dub

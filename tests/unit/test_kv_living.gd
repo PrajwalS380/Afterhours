@@ -177,3 +177,34 @@ func test_nests() -> void:
 		for i in 60:
 			await get_tree().physics_frame
 		assert_true(not is_instance_valid(n), "it has rained away")
+
+
+func test_soul_and_line() -> void:
+	for kind: String in KvLiving.KINDS:
+		var soul := KvGunLook.soul(kind, Vector3(3, 0, 1))
+		for v: Vector3 in (soul as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			assert_true(v.y > 3.3, "it hides nobody")
+		add_child(soul)
+		var line := KvGunLook.line(kind, Vector3.ZERO, Vector3(0, 0, -40))
+		add_child(line)
+		for i in 10:
+			await get_tree().physics_frame
+		assert_true(not is_instance_valid(line), "the line is over")
+		assert_true(is_instance_valid(soul), "the creature still there")
+		for i in 60:
+			await get_tree().physics_frame
+		assert_true(not is_instance_valid(soul), "gone after 2 s")
+
+
+## When time stands still only a gun with a Soul goes on.
+func test_time_stands() -> void:
+	KvLiving.stands = true
+	for power: String in ["soul", "voice"]:
+		var g := KvGunShape.make("kestrel", "near")
+		var l := KvGunLook.on(g, "cloudburst", ["breath", power])
+		add_child(g)
+		var was := l._life.x
+		l._process(0.5)
+		assert_eq(l._life.x > was, power == "soul", power)
+		g.queue_free()
+	KvLiving.stands = false

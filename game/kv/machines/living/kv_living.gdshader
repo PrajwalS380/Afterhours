@@ -207,6 +207,12 @@ void fragment() {
 		metal *= 1.0 - lies;
 		glow *= 1.0 - lies;
 	}
+	// for whoever stands further away it is no brighter than a plain gun: its polish is for you (measured at 30 m, kv_looks_dark)
+	float away = smoothstep(3.0, 6.0, metres) * (1.0 - tank);
+	c *= mix(1.0, 0.36, away);
+	metal *= mix(1.0, 0.45, away);
+	rough = mix(rough, max(rough, 0.62), away);
+	SPECULAR = mix(SPECULAR, 0.25, away);
 	if (grey > 0.5) {
 		c = vec3(0.42) * (0.25 + 0.75 * open_);
 		rough = 0.55;

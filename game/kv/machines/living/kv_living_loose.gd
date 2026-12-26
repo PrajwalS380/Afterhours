@@ -1,0 +1,79 @@
+class_name KvLivingLoose
+extends MeshInstance3D
+## What leaves a Living gun for a moment (K-51). Whoever calls adds it to the world; it goes by itself. No lamp, no collision.
+##   soul: its creature over the lane for 2 s, high enough that it hides nobody. size 1: a cloud 4 m wide; 6: over the water, when a night begins.
+##   line: the thin bolt from its mouth to where the round went (the power Voice).
+
+const SOUL_S := 2.0
+const HIGH := 3.4                                        ## m over the ground: under it nobody is hidden
+const LINE_S := 0.10
+const LINE_M := 16.0
+
+static var _cloud: ArrayMesh
+
+var lasts := SOUL_S
+var _s := 0.0
+var _seed := 0.0
+
+
+static func soul(kind: String, at: Vector3, size := 1.0, design := 0) -> KvLivingLoose:
+	var n := KvLivingLoose.new()
+	if _cloud == null:
+		_cloud = _storm()
+	n.mesh = _cloud
+	n.material_override = KvLiving.air_material(kind, design)
+	n.position = at
+	n.scale = Vector3.ONE * size
+	n._seed = fposmod(at.x * 3.7 + at.z * 1.3, 50.0)
+	n._start()
+	return n
+
+
+static func line(kind: String, from: Vector3, to: Vector3, design := 0) -> KvLivingLoose:
+	var n := KvLivingLoose.new()
+	var way := from.direction_to(to)
+	n.mesh = KvLiving.cards([[Vector3.ZERO, way if way != Vector3.ZERO else Vector3.FORWARD, minf(from.distance_to(to), LINE_M), 2.0]], AABB(Vector3.ONE * -LINE_M, Vector3.ONE * LINE_M * 2.0))
+	n.material_override = KvLiving.air_material(kind, design)
+	n.position = from
+	n.lasts = LINE_S
+	n._seed = fposmod(to.x * 3.7 + to.z * 1.3, 50.0)
+	n._start()
+	return n
+
+
+func _start() -> void:
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tell()
+
+
+func _process(dt: float) -> void:
+	_s += dt
+	if _s >= lasts:
+		queue_free()
+	_tell()
+
+
+func _tell() -> void:
+	var u := clampf(_s / lasts, 0.0, 1.0)
+	if lasts == LINE_S:
+		set_instance_shader_parameter("life", Vector4(_seed + _s, 1.0, 0.0, 1.0 - u))
+		return
+	var there := smoothstep(0.0, 0.18, u) * smoothstep(1.0, 0.70, u)
+	var strikes := 0.0                                                    # three bolts, the second the brightest
+	for q: Array in [[0.24, 0.7], [0.44, 1.0], [0.62, 0.8]]:
+		strikes = maxf(strikes, q[1] * exp(-maxf(u - q[0], 0.0) * 22.0) * float(u >= q[0]))
+	set_instance_shader_parameter("life", Vector4(_seed + _s, 0.8, there, strikes if strikes > 0.03 else 0.0))
+
+
+static func _storm() -> ArrayMesh:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 8
+	var all := []
+	for i in 64:                                                          # flat below, heaped above
+		var a := dice.randf() * TAU
+		var r := sqrt(dice.randf())
+		var p := Vector3(cos(a) * r * 1.7, HIGH + 0.60 + dice.randf() * 0.75 * (1.0 - r * r), sin(a) * r * 1.0)
+		all.append([p, Vector3(p.x, 0.2, p.z).normalized(), dice.randf_range(1.0, 1.9) * (1.15 - 0.4 * r), 0.0])
+	for i in 6:
+		all.append([Vector3(dice.randf_range(-0.9, 0.9), HIGH + 0.45, dice.randf_range(-0.4, 0.4)), Vector3(dice.randf_range(-0.35, 0.35), -1.0, dice.randf_range(-0.2, 0.2)).normalized(), dice.randf_range(1.4, 2.4), 1.0])
+	return KvLiving.cards(all, AABB(Vector3(-3, 0, -3), Vector3(6, 6, 6)))

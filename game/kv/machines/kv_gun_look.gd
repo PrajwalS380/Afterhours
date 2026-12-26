@@ -175,3 +175,13 @@ static func flame(kind: String, canvas: CanvasItem, from: Vector2, to: Vector2, 
 ## What the fallen leave when it was this gun: opens(k), empty().
 static func nest(kind: String, design := 0) -> KvNest:
 	return KvNest.make(kind, design)
+
+
+## The power Soul: its creature over the lane for 2 s (`at` on the ground), or with size 6 over the water when a night begins.
+static func soul(kind: String, at: Vector3, size := 1.0, design := 0) -> Node3D:
+	return KvLivingLoose.soul(kind, at, size, design)
+
+
+## The power Voice: a thin bolt from its mouth to where the round went, 0.1 s.
+static func line(kind: String, from: Vector3, to: Vector3, design := 0) -> Node3D:
+	return KvLivingLoose.line(kind, from, to, design)

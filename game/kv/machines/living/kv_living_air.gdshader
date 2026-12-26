@@ -21,7 +21,7 @@ void vertex() {
 	vec2 q = UV - 0.5;
 	if (kind < 0.5) {
 		float age = fract(life.x * 0.42 + seed);
-		float size = CUSTOM0.x * (0.55 + 0.75 * age);
+		float size = CUSTOM0.x * (0.55 + 0.75 * age) * length(MODEL_MATRIX[0].xyz);
 		at += NORMAL * (0.004 + 0.030 * age) + vec3(0.0, -0.030 * age, 0.0);
 		strong = smoothstep(0.0, 0.25, age) * smoothstep(1.0, 0.45, age) * life.z;
 		vec3 mid = (MODELVIEW_MATRIX * vec4(at, 1.0)).xyz;
@@ -34,7 +34,7 @@ void vertex() {
 		vec3 way = normalize(mat3(MODELVIEW_MATRIX) * NORMAL);
 		vec3 side = normalize(cross(way, normalize(a)) + vec3(1e-4));
 		strong = life.w;
-		VERTEX = a + (way * UV.y * CUSTOM0.x + side * q.x * CUSTOM0.x * 0.34) * step(0.02, life.w);
+		VERTEX = a + (way * UV.y + side * q.x * (kind > 1.5 ? 0.010 : 0.34)) * CUSTOM0.x * length(MODEL_MATRIX[0].xyz) * step(0.02, life.w);
 		place = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	}
 	POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
@@ -53,7 +53,7 @@ void fragment() {
 		ALPHA = a;
 	} else {
 		float cut = floor(life.x * 60.0) * 0.37 + seed * 9.0;      // another zigzag each time
-		float y = UV.y * 7.0;
+		float y = UV.y * (kind > 1.5 ? 26.0 : 7.0);
 		float i = floor(y);
 		float a0 = fract(sin((i + cut) * 12.9898) * 43758.5453) - 0.5;
 		float a1 = fract(sin((i + 1.0 + cut) * 12.9898) * 43758.5453) - 0.5;
@@ -61,7 +61,7 @@ void fragment() {
 		float d = abs(q.x - line);
 		float thin = (0.030 + 0.018 * life.w) * (1.15 - UV.y);
 		float core = smoothstep(thin, thin * 0.3, d);
-		float halo = exp(-d * 16.0) * 0.30;
+		float halo = exp(-d * 16.0) * (kind > 1.5 ? 0.12 : 0.30);
 		float a = (core + halo) * strong * smoothstep(1.0, 0.7, UV.y);
 		ALBEDO = mix(light_c, vec3(1.0), core) * a * 2.4;
 		ALPHA = core * strong * 0.6;
