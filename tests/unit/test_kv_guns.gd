@@ -126,13 +126,13 @@ func test_sounds_are_there() -> void:
 func test_a_slow_phone_sees_the_flash() -> void:
 	var g := KvGuns.new()
 	add_child(g)
-	g.set_process(false)
+	g.shots.set_process(false)
 	g._flash(Vector3.ZERO, Vector3.FORWARD, 1.0)
-	g._process(0.2)
-	assert_true(g._lit.size() == 1 and g._lit[0].flame.visible, "one long picture must not put it out")
+	g.shots._process(0.2)
+	assert_true(g.shots._flames[0].flame.visible and g.shots._flames[0].light.visible, "one long picture must not put it out")
 	for i in 4:
-		g._process(0.2)
-	assert_eq(g._lit.size(), 0)
+		g.shots._process(0.2)
+	assert_true(g.shots._flames.all(func(f: Dictionary) -> bool: return not f.flame.visible and not f.light.visible), "and then it is out")
 	g.queue_free()
 
 

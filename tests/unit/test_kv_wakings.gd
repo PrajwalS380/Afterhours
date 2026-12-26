@@ -144,7 +144,7 @@ func test_in_a_night_it_does_what_is_awake() -> void:
 	var made := n.guns.get_children().slice(before)
 	assert_true(made.any(func(q: Node) -> bool: return q is KvLivingLoose), "its bolt")
 	assert_true(made.any(func(q: Node) -> bool: return q is KvLivingTouch), "where it lands")
-	assert_true(n.guns._lit[-1].flame.mesh == null, "no orange flame")
+	assert_true(n.guns.shots._flames[0].light.visible and not n.guns.shots._flames[0].flame.visible, "no orange flame")
 	var d := n.trunks.put(Vector3(0, 0, 3), 0.0, {}, n.walker.look.looks.kestrel)
 	assert_true(d.lid is KvNest)
 	n.trunks.open(d, "me")
