@@ -176,6 +176,24 @@ const PEER_TIMEOUT_MIN_MS := 15000      ## D-1460: survive a long freeze while a
 const PEER_TIMEOUT_MAX_MS := 40000      ## (ENet default 30000)
 
 
+const BUILDING_MS := 60000              ## D-1939: a phone that just joined builds the whole night and answers nothing meanwhile
+var _building := {}                     ## server: peer id → true until its first game packet
+
+
+## Patient with who has just joined, as strict as always once they play.
+func _wait_for(peer_id: int, builds: bool) -> void:
+	if builds:
+		_building[peer_id] = true
+	else:
+		_building.erase(peer_id)
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		var line := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer_id)
+		if line and builds:
+			line.set_timeout(PEER_TIMEOUT_LIMIT, BUILDING_MS, BUILDING_MS)
+		elif line:
+			line.set_timeout(PEER_TIMEOUT_LIMIT, PEER_TIMEOUT_MIN_MS, PEER_TIMEOUT_MAX_MS)
+
+
 static func steady_throttle(packet_peer: ENetPacketPeer) -> void:
 	if packet_peer:
 		packet_peer.throttle_configure(THROTTLE_INTERVAL_MS, ENetPacketPeer.PACKET_THROTTLE_SCALE, THROTTLE_DECELERATION)
@@ -188,6 +206,7 @@ func _on_server_peer_connected(peer_id: int) -> void:
 	print("NET peer joined id=%d" % peer_id)
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 		steady_throttle((multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer_id))
+	_wait_for(peer_id, true)
 	_s_welcome.rpc_id(peer_id, match_id, BuildInfo.VERSION)
 	peer_joined.emit(peer_id)
 
@@ -195,6 +214,7 @@ func _on_server_peer_connected(peer_id: int) -> void:
 func _on_server_peer_disconnected(peer_id: int) -> void:
 	print("NET peer left id=%d" % peer_id)
 	peer_hello.erase(peer_id)
+	_building.erase(peer_id)
 	peer_left.emit(peer_id)
 
 
@@ -413,6 +433,8 @@ func _c_event(data: PackedByteArray) -> void:
 
 
 func _on_peer_packet(peer_id: int, data: PackedByteArray) -> void:
+	if _building.has(peer_id):
+		_wait_for(peer_id, false)
 	packet_received.emit(peer_id, data)
 
 
