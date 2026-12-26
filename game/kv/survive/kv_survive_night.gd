@@ -1020,6 +1020,16 @@ func foes_of(who: String) -> Array:
 	return everybody().filter(func(o: Array) -> bool: return not mates(who, o[0]))
 
 
+var _hiding: KvHiding
+
+
+## Low things to get behind in a fight.
+func hiding() -> KvHiding:
+	if _hiding == null:
+		_hiding = KvHiding.new(lane.plan)
+	return _hiding
+
+
 func mates(a: String, b: String) -> bool:
 	return room != null and room.m.mates(a, b)
 

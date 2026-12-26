@@ -52,7 +52,7 @@ func _ready() -> void:
 		var armed := {}
 		var since := {}                      # who → [place, since when, told]
 		var stuck := []
-		var guns := {"up": 0.0, "gun": 0.0, "sees": 0.0, "aims": 0.0, "shots": 0, "why": {}, "no": {}}      # s, all together (task 52)
+		var guns := {"up": 0.0, "gun": 0.0, "sees": 0.0, "aims": 0.0, "shots": 0, "hides": 0.0, "hides_from": {}, "why": {}, "no": {}}      # s, all together (task 52)
 		for o: KvSurvivor in n.others.values():
 			o.shot_at.connect(func(_k: String) -> void: guns.shots += 1)
 		var tick := 0
@@ -67,6 +67,9 @@ func _ready() -> void:
 					if o.fists.gun == null or o.fists.gun.empty():
 						continue
 					guns.gun += 0.5
+					if o._cover != Vector3.INF:             # behind something, up or down, or on the way there
+						guns.hides += 0.5
+						guns.hides_from[o.want] = float(guns.hides_from.get(o.want, 0.0)) + 0.5
 					if o._in_sight() == "":
 						continue
 					guns.sees += 0.5

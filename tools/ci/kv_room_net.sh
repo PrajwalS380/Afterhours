@@ -15,6 +15,9 @@ D="${KEEP:-$(mktemp -d)}"
 WAY=(--mode "${MODE:-kv_deathmatch}" --humans 3 --teams "${TEAMS:-2}" --rules "$RULES" --level "${LEVEL:-1}" --seed 5)
 BRAIN_PID=""
 if [[ -n "${BRAIN:-}" ]]; then
+  if [[ ! -f server/build/index.js || -n "$(find server/src -newer server/build/index.js -print -quit)" ]]; then
+    (cd server && { [[ -d node_modules ]] || npm ci --no-audit --no-fund; } && npm run build) >&2      # a clean checkout has none
+  fi
   export NAKAMA_HTTP_KEY="ci-key-$RANDOM" SERVER_ID="gs-room" GAME_SERVER_PUBLIC_HOST="127.0.0.1" NAKAMA_URL="http://127.0.0.1:7796"
   MODE="${MODE:-kv_deathmatch}" RULES="$RULES" LEVEL="${LEVEL:-1}" node server/test/room_brain.js 7796 "$D/room.json" > "$D/brain" 2>&1 &
   BRAIN_PID=$!

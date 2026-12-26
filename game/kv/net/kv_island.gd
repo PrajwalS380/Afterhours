@@ -86,6 +86,7 @@ var _stands := 0.0                        ## s left of the minute 3:17, which is
 func _ready() -> void:
 	name = "Island"
 	lane.lamps = false
+	lane.bare = true
 	add_child(lane)
 	ways = KvWays.of(lane.plan)
 	for m: Dictionary in lane.plan.marks:

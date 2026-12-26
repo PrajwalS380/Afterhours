@@ -104,6 +104,7 @@ static func make(quarter_ := false, last_ := "boat", ship_ := "lies") -> KvLaneP
 	p._godown()
 	p._rest()
 	p._roof_way()
+	p._cover()
 	KvLaneMarks.add_all(p)
 	if quarter_:
 		KvQuarterPlan.add(p)
@@ -604,6 +605,22 @@ func _rest() -> void:
 			["Crab Alley", 13.6, -6.0], ["Needle Alley", 18.7, 6.0], ["pump court", 46.0, -6.0], ["Drain Alley", 47.8, 6.0], ["fish hall road", 30.0, 14.5], ["cart stand", 99.6, 4.0]]:
 		var y := COURT if p[0] == "back court" else lerpf(street(13.6), COURT, 4.4 / 9.0) if p[0] == "Crab Alley" else street(p[1])
 		rooms.append({"name": p[0], "at": Vector3(p[1], y, p[2])})
+
+
+const COVER := "res://game/kv/world/lane/lane_things.json"      ## by tools/kv/quarter/cover.py --lane
+
+
+## What one hides behind in the lane itself (O-4, D-1938).
+func _cover() -> void:
+	_group = "street things"
+	for b: Array in JSON.parse_string(FileAccess.get_file_as_string(COVER)):
+		block(b[0], b[1], b[2], street((b[1] + b[2]) * 0.5) - 0.2, street((b[1] + b[2]) * 0.5) + b[4], b[5], b[6])
+
+
+## For the older nights of the lane, where strangers walk close to the walls.
+func without_cover() -> KvLanePlan:
+	blocks.assign(blocks.filter(func(b: Block) -> bool: return b.group != "street things"))
+	return self
 
 
 ## The way over the roofs (chapter 47): where you stand before and after each move, and what your hands and feet use.
