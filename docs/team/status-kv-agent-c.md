@@ -41,6 +41,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-41 The storm in the quarter | in review. **Open: the time on a phone** | `renders/K-41.webp`: quay, Rope Street, alley and box yard, before (left) and after. A film from real play went to the owner | The harbour itself stays flat and black; only its waves at the edge show how rough it is. Holes shot into washing show in the first lane only |
 | K-46 Wolves, then the snow leopard | all moves, merged. **Open: beside films of real ones (nothing here can fetch one), three people who don't know them, the time on a phone, somebody who listens to their voices** | `renders/K-46.webp`: the pack finds one with a lantern, goes round, leaps; the leopard on its ledge, its leap, its face, on Middle; last row Low. A film went to the owner: where each one goes is staged, no night has them yet. The mountain, the ground and their steps are the game's | From near the coat is short points, not long hair, and a wolf's coat moves with its skin only. The faces have few expressions |
 | K-45 The White Bear | all moves, in review. **Open: beside a real bear's film (nothing here can fetch one), three people who don't know it, the time on a phone, somebody who listens to its voices** | `renders/K-45.webp`: stands up, runs, smells, strikes, sleeps, by a lantern on Middle; last row Low. A film went to the owner; staged in the picture tool, the bear isn't in any night yet | Its fur is dense but short: long hair that hangs and swings on the legs and the belly is only hinted at |
+| K-50 The Armoury and the deck of the ferry | both made, in review. **Open: the time on a phone; somebody listening; your mode that uses them (S-30, S-31)** | `renders/K-50.webp`: deck, sailing, hall, table, wall of looks, range on Middle; last row Low. A film of 33 seconds went to the owner: walks, camera and aim are scripted; places, light, targets and numbers are the real ones | On Low nobody throws a shadow in either place. Fifty real bodies on the deck are too many triangles (814,000): see ask 2 |
 | K-51 Cloudburst, the first Living gun | made, in review: all ten powers and its nest. Its waking film of 4 to 6 s isn't made. Tin Tiger and Kite Cutter follow in their own PRs. **Open: the time and graphics memory on a phone, somebody listening, the black outlines shown to others** | `renders/K-51-lane.webp` (own eye, Middle), `-powers-lane` (3 m, nest, storm), `-near`, `-designs`, `-powers`, `-nest`, `-outlines`. A film went to the owner: the gun, its hands and shots are the real ones; flame, line, nest and storm are called by the film | The storm over the lane is still a soft round puff, not a heavy cloud |
 | K-49 Looks for Bronze and Silver Chests, the three chests | all made, in review. The sculpted Living and Storied ones are K-51 to K-53. **Open: the time on a phone** | `renders/K-49.webp`: the chests in your cove, some of the 36 looks |
 | K-48 The 14 guns in their normal look | all in the game except the bow and the Lamplighter, which have no rules yet; in review. **Open: beside a photo of real worn metal and wood (nothing here can fetch one), somebody who knows guns and can name none of them, the time on a phone** | `renders/K-48.webp`: first row before, second row now, then all 14, wet, snow, soot, over the sights in rain, loading, Low. `renders/K-48-sides.webp`: each from six sides | From very near, big flat steel is one even tone; its scratches are fine lines, there are no deep dents. The bow has not been in a hand yet |
@@ -446,6 +447,44 @@ Walks below 1.3 m/s, then trots, from 5 m/s gallops, all by itself. A paw that s
 - **Cost:** one draw each and one for the shadow; fur in coats: near 26,000 / 46,000 / 67,000 faces on Low / Middle / High, from 6 m 21,000 / 31,000 / 46,000, from 18 m under 8,000. How many come at once is yours; the film has five.
 - **The White Bear walked wrongly:** its front paws came in the order of the other side. Now hind right, front right, hind left, front left, as bears walk. Nothing else about it changed.
 - Made by `RAW=/tmp/beast python3 tools/kv/animals/beast.py wolf leopard` and `kv_animal_pack.gd`, half a minute.
+
+## K-50: how to use the Armoury and the ferry
+```gdscript
+var hall := KvArmoury.new()
+hall.begin()                                       # a helper makes the shapes while you load (0.6 to 1.0 s on our slow machine)
+add_child(hall); hall.lay_all()                    # 12 guns, their trades, 24 looks, 8 parts
+hall.lay("living/0", node)                         # 8 stones; also "gun/kestrel", "trade/kestrel", "look/0–23", "part/0–7"; null takes it away
+hall.go(seconds)                                   # the straw people, from the room's clock: the same on every phone and the server
+hall.look_from(eye, tier)                          # every frame: lamps near you, what is far isn't drawn
+KvGuns.trace(space, from, way, hall.people(), "")  # → who "straw/3", part, at …
+hall.hit(who, at, way, part, hurt)                 # it sways, straw flies, the tin board turns to the number (ochre: the head)
+hall.plate(from, to)                               # steel plate in the way, −1 none; hit("plate/4", …) swings it
+KvArmouryPlan.start(i)  .booth(i)  .spot(id, gun)  # ten places at the door, ten to shoot from, where a thing lies
+KvArmoury.environment()  KvArmoury.surface(p)      # its air; what a sole or a bullet meets
+KvArmouryPlan.blocks()                             # all that is solid: the server needs only this and straw_at(i, t)
+
+var deck := KvFerryDeck.new(); deck.begin(); add_child(deck)
+body.place(deck.stand(i).origin, deck.facing(i))   # 0 is you, before all others; up to 49 behind you
+deck.see("room")                                   # its own lens: "room", "you" (near, for clothes and guns), "away" (forward over the bow)
+deck.cast_off(); await deck.gone                   # ropes, horn, the quay goes: 7 s. It goes on sailing as long as you still load
+deck.moor()                                        # back at the quay
+```
+- The ship never moves, sea, quay and city do: nobody's feet slip. Nothing on the deck is solid, it is a stage, not a level.
+- **Light:** traced once by our own small program (`tools/kv/baked/bake.sh armoury 300`, needs gcc, 1.5 to 4 minutes) and stored per corner. **After any change to a shape bake again:** `test_kv_room_places` says so.
+- **In the repo, all of it: 296 KB** (light 176 KB). No picture is new, all surfaces are the houses' own.
+- **Cost, worst picture:** hall on Middle 81 draws, 294,000 triangles; on Low 48 draws, 173,000. Deck with 12 people: Middle 130 draws, 319,000; Low 130 draws, 259,000.
+- The plate's clank and the horn have no clean tone (12.5 and 7.8 dB, allowed 16). **The big ship's horn (K-39) had one, 56 dB: it now has this new one too.** Nobody has listened to them.
+
+**Asks for the Lead (K-50):**
+1. `kv_lobby.gd:143` leaves `kv_armoury` out. When S-31 stands, take that away.
+2. **Fifty on the deck:** with 50 real bodies it is 426 draws and 814,000 triangles. About twelve fit. Give the first two rows (`stand(0)` to `stand(13)` at most) a `KvBody`, the rows behind them a figure of `KvPasserFigures` (one draw for all).
+3. The small panel left and the seats right: in "room" the middle third is people, left and right are only bench and rail.
+
+| ID | What | Why |
+|---|---|---|
+| D-3100 (Recommended) | Light of these two places is computed on our machine and stored per corner, not per picture | No picture to load, sharp enough, 0.2 MB for both |
+| D-3101 (Recommended) | The number of a hit turns on a tin board over the range, not on the glass of the screen | It is a thing of the place, everybody sees it, and nothing is written over the game |
+| D-3102 (Recommended) | The deck looks back at the city, and the city falls away when she sails | You see what you leave, and the panels have quiet sides |
 
 ## K-51: how to use a Living gun
 ```gdscript
