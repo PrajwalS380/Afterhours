@@ -19,6 +19,8 @@ const PLACES := {
 const KEEP_FREE := Rect2(-14, -31, 150, 62)     ## the first lane and its courts
 const QUARTER := Rect2(-70, 17, 180, 215)       ## the port quarter: true streets (chapter 63)
 const BASIN := Rect2(-330, 17, 312, 215)        ## its harbour: water up to the quay's edge, no city on it
+const MOAT := Rect2(-340, -350, 860, 960)       ## open water round our island (O-3): the city stands on other islands
+const SHORE := 42.0                       ## m that each district is smaller than its place on the map: water between them all
 const CREEK := Rect2(-2300, -78, 2262, 200)      ## from the foot of the lane out to the open sea
 const WARM := Color(1.0, 0.66, 0.32)
 const COLD := Color(0.70, 0.88, 1.0)
@@ -196,8 +198,8 @@ func _city() -> ArrayMesh:
 	rng.seed = 1947
 	for id: String in PLACES:
 		var p: Array = PLACES[id]
-		var a := on_map(Vector2(p[0], p[1]))
-		var b := on_map(Vector2(p[0] + p[2], p[1] + p[3]))
+		var a := on_map(Vector2(p[0], p[1])) + Vector3(SHORE, 0, SHORE)
+		var b := on_map(Vector2(p[0] + p[2], p[1] + p[3])) - Vector3(SHORE, 0, SHORE)
 		for part: Array in ([[a, Vector3(b.x, 0, CREEK.position.y)], [Vector3(CREEK.end.x, 0, CREEK.position.y), b], [Vector3(a.x, 0, CREEK.end.y), Vector3(minf(b.x, CREEK.end.x), 0, b.z)]] if a.x < CREEK.end.x and a.z < CREEK.end.y and b.z > CREEK.position.y else [[a, b]]):
 			if part[1].x > part[0].x and part[1].z > part[0].z:
 				_dry(part[0], part[1])
@@ -249,7 +251,7 @@ func _fill(id: String, a: Vector3, b: Vector3, rng: RandomNumberGenerator) -> vo
 			var size := Vector2(step * rng.randf_range(0.68, 0.92), step * rng.randf_range(0.66, 0.90))
 			x += step
 			var here := Rect2(at.x - size.x / 2, at.z - size.y / 2, size.x, size.y)
-			if KEEP_FREE.intersects(here) or CREEK.intersects(here) or quarter and (QUARTER.intersects(here) or BASIN.intersects(here)):
+			if CREEK.intersects(here) or MOAT.intersects(here):
 				continue
 			if rng.randf() < (0.45 if id in ["docks", "rail"] else 0.10):
 				continue
@@ -264,13 +266,13 @@ func _fill(id: String, a: Vector3, b: Vector3, rng: RandomNumberGenerator) -> vo
 
 
 func _taken(at: Vector3) -> bool:
-	return quarter and (QUARTER.has_point(Vector2(at.x, at.z)) or BASIN.has_point(Vector2(at.x, at.z)))
+	return MOAT.has_point(Vector2(at.x, at.z))
 
 
-## Ground between two corners, but none where the quarter's harbour is.
+## Ground between two corners, but none where the sea lies round our island.
 func _dry(a: Vector3, b: Vector3) -> void:
 	var all := Rect2(a.x, a.z, b.x - a.x, b.z - a.z)
-	var hole := all.intersection(BASIN) if quarter else Rect2()
+	var hole := all.intersection(MOAT)
 	if not hole.has_area():
 		_ground(a, b, LAND)
 		return
@@ -339,7 +341,7 @@ func _lamps() -> ArrayMesh:
 			var y: float = p[1] + p[3] * (0.2 + 0.3 * line)
 			for k in 7:
 				var at := on_map(Vector2(p[0] + p[2] * (k + 0.5) / 7.0, y + rng.randf_range(-2, 2)))
-				if not KEEP_FREE.grow(40.0).has_point(Vector2(at.x, at.z)) and not _taken(at):
+				if not _taken(at):
 					all.append([at + Vector3.UP * (minf(float(p[5]), 40.0) + float(p[8]) + 1.5), (COLD if rng.randf() < p[7] else WARM) * rng.randf_range(0.25, 0.7), stand])
 	for k in 34:                              # the sea road, a long string of lamps, and its cars
 		all.append([on_map(Vector2(151, 114 + k * 3.9)) + Vector3.UP * 13.0, WARM * 0.9, stand])
@@ -356,7 +358,7 @@ func _lamps() -> ArrayMesh:
 		all.append([t + Vector3((k - 4) * 105.0, [180, 142, 165, 128, 171, 118, 154, 135, 148][k] + 10.0, 0), RED, Color(0, 0, 1, 2)])
 	for k in 26:                              # both quays of the creek, and small boats at their ropes
 		var x := CREEK.end.x - 12.0 - pow(k, 1.45) * 11.0
-		if _taken(Vector3(x, 0, CREEK.end.y + 3.0)) and k % 2 == 0:
+		if _taken(Vector3(x, 0, 0)):
 			continue
 		all.append([Vector3(x, 6.5, CREEK.position.y - 3.0 if k % 2 else CREEK.end.y + 3.0), (WARM if k % 5 else COLD) * rng.randf_range(0.4, 0.8), stand])
 		if k % 3 == 0:

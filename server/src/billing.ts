@@ -5,6 +5,7 @@
 //   1. Buys Play Console near Stage 2 and creates the coin products (prices from Play's country templates, G4).
 //   2. Gives Nakama the Play service account (config iap.google.client_email / private_key) so receipts can be checked.
 //   3. Lists the packs in remote config: coin_packs = [{"product_id": "coins_100", "coins": 100}, ...].
+//      With "coin": "mohar" a pack gives Mohar instead (KAALVANSH, chapter 69): bought coins that nobody gets for free.
 // With no packs listed, coin_packs_get says enabled:false and the app shows no "Get coins" section.
 //
 //   coin_packs_get                          → {enabled, packs: [{product_id, coins}]}
@@ -25,16 +26,16 @@ const BILLING_PRODUCT_RE = /^[a-z0-9_.]{3,64}$/;
 const BILLING_MAX_PACKS = 6;
 const BILLING_MAX_COINS = 20000;
 
-function billingPacks(nk: nkruntime.Nakama): { product_id: string; coins: number }[] {
+function billingPacks(nk: nkruntime.Nakama): { product_id: string; coins: number; coin?: string }[] {
   const cfg = (socConfig(nk).values || {}).coin_packs;
-  const out: { product_id: string; coins: number }[] = [];
+  const out: { product_id: string; coins: number; coin?: string }[] = [];
   if (socIsArray(cfg)) {
     for (const p of cfg as any[]) {
       const id = String((p && p.product_id) || "");
       const coins = Math.floor(Number(p && p.coins));
       if (BILLING_PRODUCT_RE.test(id) && coins >= 1 && coins <= BILLING_MAX_COINS && out.length < BILLING_MAX_PACKS
           && !out.some(function (o) { return o.product_id === id; })) {
-        out.push({ product_id: id, coins: coins });
+        out.push(p.coin === KV_MOHAR ? { product_id: id, coins: coins, coin: KV_MOHAR } : { product_id: id, coins: coins });
       }
     }
   }
@@ -103,23 +104,25 @@ function rpcCoinPackVerify(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
   if (!pack) {
     throw socError("That coin pack isn't sold any more.", 9);
   }
+  const coin = pack.coin || COIN;
+  const owes = coin === COIN ? "owed" : "owed_" + coin;
   const orderId = String(vp.transactionId || "");
-  if (orderId === "" || !billingClaim(nk, orderId, { user: me, product: productId, coins: pack.coins, at: socNow(), refunded: false })) {
-    const bal = Number(((nk.accountGetId(me).wallet || {}) as any)[COIN] || 0);
+  if (orderId === "" || !billingClaim(nk, orderId, { user: me, product: productId, coins: pack.coins, coin: coin, at: socNow(), refunded: false })) {
+    const bal = Number(((nk.accountGetId(me).wallet || {}) as any)[coin] || 0);
     return JSON.stringify({ ok: true, added: 0, balance: bal, already: true });   // AC3: never twice
   }
   const micros = Math.max(0, Math.floor(Number(req.price_micros || 0)));
   const currency = /^[A-Z]{3}$/.test(String(req.currency || "")) ? String(req.currency) : "INR";
   // Coins owed after an earlier refund are paid off first (ECO-004).
-  const debt = Number(socRead(nk, me, "coin_debt").owed || 0);
+  const debt = Number(socRead(nk, me, "coin_debt")[owes] || 0);
   const repay = Math.min(debt, pack.coins);
   if (repay > 0) {
-    socUpdate(nk, [{ userId: me, key: "coin_debt", edit: function (v) { v.owed = Math.max(0, Number(v.owed || 0) - repay); } }]);
+    socUpdate(nk, [{ userId: me, key: "coin_debt", edit: function (v) { v[owes] = Math.max(0, Number(v[owes] || 0) - repay); } }]);
   }
-  const res = nk.walletUpdate(me, { [COIN]: pack.coins - repay },
+  const res = nk.walletUpdate(me, { [coin]: pack.coins - repay },
     { reason: "coin_pack", source: productId, amount: Math.round(micros / 10000), currency: currency, repaid: repay }, true);
   logger.info("coin_pack_verify: one coin pack credited");
-  return JSON.stringify({ ok: true, added: pack.coins - repay, repaid: repay, balance: Number((res.updated || {})[COIN] || 0) });
+  return JSON.stringify({ ok: true, added: pack.coins - repay, repaid: repay, balance: Number((res.updated || {})[coin] || 0) });
 }
 
 // Google tells us a purchase was refunded or charged back: take the coins back (ECO-004 AC1, AC2).
@@ -142,17 +145,18 @@ function billingOnGoogleNotice(ctx: nkruntime.Context, logger: nkruntime.Logger,
   } catch (e) {
     return;   // another notice for the same order is handling it
   }
-  billingReverse(nk, logger, String(rec.user), String(rec.product), Number(rec.coins || 0));
+  billingReverse(nk, logger, String(rec.user), String(rec.product), Number(rec.coins || 0), String(rec.coin || COIN));
 }
 
 // Takes `coins` back from a user's wallet; whatever was already spent becomes a debt.
-function billingReverse(nk: nkruntime.Nakama, logger: nkruntime.Logger, user: string, product: string, coins: number): { taken: number; owed: number } {
-  const bal = Number(((nk.accountGetId(user).wallet || {}) as any)[COIN] || 0);
+function billingReverse(nk: nkruntime.Nakama, logger: nkruntime.Logger, user: string, product: string, coins: number, coin: string): { taken: number; owed: number } {
+  const owes = coin === COIN ? "owed" : "owed_" + coin;
+  const bal = Number(((nk.accountGetId(user).wallet || {}) as any)[coin] || 0);
   const take = Math.max(0, Math.min(bal, coins));
   const owed = coins - take;
-  nk.walletUpdate(user, { [COIN]: -take }, { reason: "coin_reversal", source: product, owed: owed }, true);
+  nk.walletUpdate(user, { [coin]: -take }, { reason: "coin_reversal", source: product, owed: owed }, true);
   if (owed > 0) {
-    socUpdate(nk, [{ userId: user, key: "coin_debt", edit: function (v) { v.owed = Number(v.owed || 0) + owed; } }]);
+    socUpdate(nk, [{ userId: user, key: "coin_debt", edit: function (v) { v[owes] = Number(v[owes] || 0) + owed; } }]);
   }
   logger.info("coin reversal: " + take + " coins taken back, " + owed + " owed");   // AC4, no ids
   return { taken: take, owed: owed };

@@ -43,7 +43,7 @@ India's gaming law of 2025 forbids games where people pay hoping to win somethin
 | `ordered` | The hatches open in a fixed order that is shown, the great one last. No chance at all. Planned for India |
 | `drawn` | As above. Test builds have this, with 3,000 test Mohar that cost nothing |
 
-Real money also needs the owner's Google Play or Razorpay account, the server that keeps the purse (S-24), and the monthly limit on that server.
+Real money also needs the owner's Google Play or Razorpay account and a server on the internet. The server's part exists: a pack of coins is checked with Google, gives Mohar once, and a refund takes them back.
 
 ## Coins, chests and gifts now
 | | |
@@ -71,6 +71,6 @@ Clothes in the chests are those of the Lantern Trail. A chest only brings them s
 | Row | Who | What |
 |---|---|---|
 | S-36 | Lead | The page, the poster at home, chests and gifts without Living (done on the phone, 26 December) |
-| S-37 | Lead | On the server: month, contents, order numbers, running total, monthly limit |
+| S-37 | Lead | On the server: month, contents, order numbers, running total, monthly limit (done and tested, 26 December; `server/src/kv/wreck.ts`). Still to do: the page asks the server as soon as there is one on the internet |
 | S-38 | Lead | Payment by setting: Play, Razorpay, Apple; needs the owner's accounts |
 | K-54 | Agent C | One Living gun with its nest for each month; then sculpted clothes for each ship; then the ship herself as a model you can walk up to |

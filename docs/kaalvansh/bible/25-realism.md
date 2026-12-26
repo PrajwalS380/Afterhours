@@ -91,7 +91,7 @@ One moon, or none. Lamps: sodium 2,000 K, tube 5,500 K, bulb 2,700 K, fire 1,900
 | Triangles seen | 250,000 | 700,000 | 1.8 million |
 | Draw calls | 180 | 350 | 700 |
 | Memory for game | 1.1 GB | 1.8 GB | 2.6 GB |
-| First download | 150 MB | 150 MB | 150 MB |
+| First download | 190 MB | 190 MB | 190 MB |
 | A land | 450 MB | 800 MB | 1.4 GB |
 | Heat | Stays under 41 °C for 40 minutes | same | same |
 | Battery | Under 14% per night | 13% | 14% |

@@ -799,5 +799,11 @@ Like B-53, for mode `last_train` (private rooms only for now): add it to `ROSTER
 and a `last_train` block (`{winner_team, reason, falls, seconds}`). No MMR; room XP as D-1068. Test: a `last_train`
 `match_result` gives room XP and changes no MMR.
 
+### B-55 — `multiUpdate` needs five arguments (found by the Lead, 26 December)
+Nakama 3.42 (our image) wants `multiUpdate(accounts, storageWrites, storageDeletes, wallets, updateLedger)`: see `index.d.ts` of
+nakama-common v1.42. `server/src/social/partners.ts` (type at line 35, call at line 463) passes four, so the wallets land in the
+place of the deletes: ending a partnership would fail on a real server. The unit test's stand-in has the same mistake. Pass
+`null` for the deletes, correct the type and the stand-in, and run the stack test for it.
+
 ---
 *More tasks will be added here by the Lead.*

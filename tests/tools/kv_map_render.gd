@@ -1,7 +1,7 @@
 extends Node
 ## The living map (S-22, chapter 65): the real world from straight above, taken from the game's own models. Soft light, no
 ## rain, nobody there. One picture for the lane (levels 1 to 5), one for lane and port quarter.
-##   xvfb-run -a godot --path . --resolution 512x512 res://tests/tools/kv_map_render.tscn -- --level 1 --out FILE.png [--px 8] [--from X,Z,X,Z]
+##   xvfb-run -a godot --path . --resolution 512x512 res://tests/tools/kv_map_render.tscn -- --level 1 --out FILE.png [--px 8, for the port quarter 5.5] [--from=X,Z,X,Z]
 ## Prints MAP {x0, z0, x1, z1, px}: where the picture lies in the world. +x is up the hill, z to the south. Clear = sea.
 
 const TILE := 32.0                       ## m
@@ -109,7 +109,4 @@ func _ready() -> void:
 
 ## All of the ground that belongs to tonight, with a rim of sea.
 static func box(plan: KvLanePlan) -> Rect2:
-	if not plan.quarter:
-		return Rect2(-26, -24, 152, 48)
-	var far: Array = KvQuarterPlan.data().far
-	return Rect2(-60, -24, float(far[0]) + 66.0, float(far[1]) + 30.0)
+	return KvChart.box_of(KvChart.land_of(plan.quarter))
