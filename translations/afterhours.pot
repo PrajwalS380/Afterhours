@@ -9175,6 +9175,10 @@ msgstr ""
 msgid "The Bird Watcher"
 msgstr ""
 
+#: game/kv/purse/kv_wreck.gd
+msgid "The Black Current"
+msgstr ""
+
 #: game/kv/home/kv_home_face.gd
 msgid "The Climb"
 msgstr ""
@@ -9232,6 +9236,10 @@ msgid "The Map Maker"
 msgstr ""
 
 #: game/kv/purse/kv_wreck.gd
+msgid "The Night Depot"
+msgstr ""
+
+#: game/kv/purse/kv_wreck.gd
 msgid "The Paper Sail"
 msgstr ""
 
@@ -9245,6 +9253,18 @@ msgstr ""
 
 #: game/kv/purse/kv_wreck.gd
 msgid "The Rainkeeper"
+msgstr ""
+
+#: game/kv/purse/kv_wreck.gd
+msgid "The Silk Lantern"
+msgstr ""
+
+#: game/kv/purse/kv_wreck.gd
+msgid "The Stopped Hour"
+msgstr ""
+
+#: game/kv/purse/kv_wreck.gd
+msgid "The Sunken Court"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd

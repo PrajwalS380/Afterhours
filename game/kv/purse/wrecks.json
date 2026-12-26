@@ -5,6 +5,11 @@
  "wrecks": [
   {"id": "rainkeeper", "top": "kestrel/cloudburst", "with": ["kestrel/clockmaker", "revolver/ferryman", "longshot/bird_watcher", "winch/tram_driver", "vesper/gold_seams", "khatmal/salt_tide", "shikra/moss_garden", "breaker/cinder", "rifle/gold_seams"]},
   {"id": "tin_circus", "top": "breaker/tin_tiger", "with": ["breaker/tea_seller", "shotgun/lorry_driver", "khatmal/radio_mender", "shikra/tailor", "kestrel/cinder", "vesper/moss_garden", "winch/gold_seams", "revolver/salt_tide", "longshot/cinder"]},
-  {"id": "paper_sail", "top": "vesper/kite_cutter", "with": ["vesper/projectionist", "rifle/lightkeeper", "longeye/map_maker", "bagula/fisher", "shikra/gold_seams", "kestrel/moss_garden", "revolver/cinder", "shotgun/gold_seams", "breaker/salt_tide"]}
+  {"id": "paper_sail", "top": "vesper/kite_cutter", "with": ["vesper/projectionist", "rifle/lightkeeper", "longeye/map_maker", "bagula/fisher", "shikra/gold_seams", "kestrel/moss_garden", "revolver/cinder", "shotgun/gold_seams", "breaker/salt_tide"]},
+  {"id": "stopped_hour", "top": "revolver/three_seventeen", "with": ["kestrel/clockmaker", "khatmal/radio_mender", "vesper/projectionist", "revolver/salt_tide", "shikra/gold_seams", "breaker/cinder", "longshot/cinder", "winch/gold_seams", "rifle/gold_seams"]},
+  {"id": "night_depot", "top": "shotgun/last_tram", "with": ["winch/tram_driver", "shotgun/lorry_driver", "breaker/tea_seller", "shotgun/gold_seams", "kestrel/cinder", "vesper/moss_garden", "revolver/cinder", "khatmal/salt_tide", "shikra/moss_garden"]},
+  {"id": "black_current", "top": "shikra/eelheart", "with": ["bagula/fisher", "revolver/ferryman", "rifle/lightkeeper", "breaker/salt_tide", "khatmal/salt_tide", "vesper/gold_seams", "kestrel/moss_garden", "longshot/cinder", "shotgun/gold_seams"]},
+  {"id": "silk_lantern", "top": "longshot/atlas_moth", "with": ["longshot/bird_watcher", "shikra/tailor", "longeye/map_maker", "shikra/moss_garden", "kestrel/moss_garden", "revolver/cinder", "rifle/gold_seams", "breaker/cinder", "vesper/gold_seams"]},
+  {"id": "sunken_court", "top": "rifle/stepwell", "with": ["rifle/lightkeeper", "longeye/map_maker", "revolver/ferryman", "vesper/moss_garden", "shikra/moss_garden", "breaker/salt_tide", "winch/gold_seams", "kestrel/cinder", "revolver/salt_tide"]}
  ]
 }

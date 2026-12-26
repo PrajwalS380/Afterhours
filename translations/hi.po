@@ -6884,6 +6884,9 @@ msgstr "उस हफ़्ते मैं कप भी नहीं पकड
 msgid "The Bird Watcher"
 msgstr "पक्षी प्रेमी"
 
+msgid "The Black Current"
+msgstr "काली धारा"
+
 msgid "The Climb"
 msgstr "चढ़ाई"
 
@@ -6926,6 +6929,9 @@ msgstr "ट्रक चालक"
 msgid "The Map Maker"
 msgstr "नक़्शानवीस"
 
+msgid "The Night Depot"
+msgstr "रात का डिपो"
+
 msgid "The Paper Sail"
 msgstr "काग़ज़ी पाल"
 
@@ -6937,6 +6943,15 @@ msgstr "रेडियो मिस्त्री"
 
 msgid "The Rainkeeper"
 msgstr "बारिश का रखवाला"
+
+msgid "The Silk Lantern"
+msgstr "रेशमी लालटेन"
+
+msgid "The Stopped Hour"
+msgstr "ठहरी घड़ी"
+
+msgid "The Sunken Court"
+msgstr "डूबा आँगन"
 
 msgid "The Syndicate warehouse"
 msgstr ""
