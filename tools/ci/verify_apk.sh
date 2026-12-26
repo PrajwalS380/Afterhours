@@ -5,8 +5,8 @@ set -euo pipefail
 APK="$1"; SDK="$2"; KEYSTORE="$3"
 
 [[ -s "$APK" ]] || { echo "::error::APK was not produced: $APK"; exit 1; }
-# GFX-006 AC3: the base APK stays under 150 MB (bigger content goes to download packs, OPS-012).
-MAX_MB="${MAX_APK_MB:-150}"
+# GFX-006 AC3, D-1944: the first download stays under 190 MB; Google Play allows 200 for the base (bigger content goes to packs, OPS-012).
+MAX_MB="${MAX_APK_MB:-190}"
 BYTES="$(stat -c %s "$APK")"
 MB="$(awk -v b="$BYTES" 'BEGIN { printf "%.1f", b / 1048576 }')"
 echo "APK size: ${MB} MB (limit ${MAX_MB} MB)"
