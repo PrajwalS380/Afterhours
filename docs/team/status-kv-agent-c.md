@@ -615,6 +615,30 @@ KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low
 | D-3110 (Recommended) | A look lies over the found piece and has no numbers at all | Nobody can buy warmth or dryness, and the night stays the same for all |
 | D-3111 (Recommended) | A set is seen at 20 m no better and no worse than coats people find, measured by a tool | The same rule as for guns (D-1895) |
 
+## K-54, part three: no gun look differs by colour only any more
+The twelve painted looks (D-1931, the owner's word of 26 December). Each now has three things of its own: a drawing, a relief of 0.4 to 0.9 mm, and one small thing that hangs beside the barrel and swings.
+
+| Look | Drawing | Hangs |
+|---|---|---|
+| `night_bus` | new: lit windows with heads in them | the conductor's rack of tickets |
+| `mango_crate` | stamps, now pressed in | two mangoes on a twig |
+| `ferry` | new: portholes over the sea | a lifebuoy |
+| `kite` | kites, raised | a paper kite; its tail follows late |
+| `washing_line` | checked cloth, raised | a small shirt on two pegs |
+| `catch` | new: a shoal, one golden fish turned round | a tin fish in three joints |
+| `lorry` | new: rising suns over a scalloped edge | an old shoe and a black tassel |
+| `monsoon` | running rain, raised | an umbrella |
+| `tin_roof` | paint that came off, sunk | a weathercock, every shot turns it |
+| `chilli` | new: chillies spread to dry | a string of them |
+| `chart` | new: roses, lines and a coast | dividers and a lead |
+| `dusk` | splashes, thick | a pot of paint that ran over, with its brush |
+
+- **Nothing to change in your code:** `KvGunLook.dress(gun, "kite")` as before. It fits all 14 guns (`KvGunLook.TIES`). On guns that tip open it goes with the barrels.
+- **No drawing is used twice now.** Also new, because they shared one: `brass_waves`, `net`, `fern`, `tide_lines`. A test keeps it so (`test_no_two_looks_differ_by_colour_only`).
+- **Size:** 26 to 30 KB for each look, near and middle together; 330 KB for all twelve. From 15 m nobody sees what hangs.
+- **No numbers**, nothing over the line of sight.
+- Made by `tools/kv/machines/hung.py`. Sheet of any looks on any guns: `tests/tools/kv_guns_sheet.tscn -- --only kestrel/kite,rifle/lorry --view left`.
+
 ## K-54, part two: five pieces of clothing for the Gold Chest (Storied)
 ```gdscript
 "copper_helmet", "tiffin_rack", "tyre_boots", "band_coat", "net_cape"      # in KvSet.LOOKS, with "grade": "storied"
