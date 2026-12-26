@@ -3623,6 +3623,9 @@ msgstr "किल फ़ीड"
 msgid "Kill message"
 msgstr "किल संदेश"
 
+msgid "Kite Cutter"
+msgstr "पतंगबाज़"
+
 msgid "Knife"
 msgstr "चाकू"
 
@@ -7384,6 +7387,9 @@ msgstr "टीन"
 
 msgid "Tin Roof"
 msgstr "टीन की छत"
+
+msgid "Tin Tiger"
+msgstr "टीन का बाघ"
 
 msgid "Tips"
 msgstr ""

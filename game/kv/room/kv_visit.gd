@@ -7,7 +7,7 @@ extends Node3D
 const P := preload("res://game/kv/world/armoury/kv_armoury_plan.gd")
 const AT := Vector3(50, 150, 0)          ## m: nothing of the lane is near here, and it still fits a message (± 327 m)
 const REACH := 1.7
-const LIVING := ["cloudburst"]           ## on the stones, one after the other
+static var LIVING: Array = KvLiving.KINDS.keys().slice(0, 8)      ## on the eight stones, one after the other
 const NEAR_HIT := 0.9                    ## m: somebody else's ball belongs to the straw it lands beside
 
 var night: KvSurviveNight
