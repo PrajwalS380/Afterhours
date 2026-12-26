@@ -55,3 +55,37 @@ func test_you_hear_from_where_you_stand() -> void:
 	assert_true(l.is_current(), "it listens")
 	assert_true(l.global_position.distance_to(Vector3(0, 1.62, 0)) < 0.02, "at your head: %s" % l.global_position)
 	e.queue_free()
+
+
+## Running past a wall: the picture comes in before the wall is there, not at once when it is (D-1952).
+func test_it_comes_in_softly_beside_a_wall() -> void:
+	var e := KvEye.new()
+	add_child(e)
+	e.calm = true
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(6, 4, 0.4)
+	wall.add_child(shape)
+	add_child(wall)
+	wall.global_position = Vector3(5.0, 1.5, 1.6)
+	for i in 3:
+		await (Engine.get_main_loop() as SceneTree).physics_frame
+	var last := 0.0
+	var v := 0.0
+	var jerk := 0.0
+	var nearest := 9.0
+	for i in 150:
+		var at := Vector3(-3.0 + 4.5 * i / 60.0, 0, 0)
+		e.follow(at, at + Vector3.UP * 1.6, 0.0, 0.0, 1.0 / 60.0)
+		var far := e.global_position.z
+		if i > 2:
+			jerk = maxf(jerk, absf(far - last - v))
+		v = far - last if i > 1 else 0.0
+		last = far
+		if at.x > 3.0:
+			nearest = minf(nearest, far)
+	assert_true(jerk < 0.09, "%.2f m change of its speed in one picture" % jerk)
+	assert_true(nearest < 1.5, "in the end it stands before the wall: %.2f m" % nearest)
+	wall.free()
+	e.free()

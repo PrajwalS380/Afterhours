@@ -2818,6 +2818,12 @@ func _lie_down() -> void:
 	_awake = 0.0
 
 
+## The server says where this body stands before the first step.
+func wakes_at(at: Vector3) -> void:
+	_wake_at = at
+	walker.place(at, walker.eye.yaw)
+
+
 ## The eyes open twice. Then you get up: from the wet stones to your own height, without a cut.
 func _wake_up(_dt: float) -> void:
 	var t := _awake
