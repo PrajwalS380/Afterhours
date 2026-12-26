@@ -243,6 +243,8 @@ func _wears(who: String, coat: String) -> void:
 
 ## A player sits down where the computer sat: as everybody begins.
 func came(who: String) -> void:
+	if m.sits_out(who):                      # out in this round of a duel: they stand up with everybody
+		return
 	if m.fights():
 		lives[who] = maxi(int(lives.get(who, 0)) - 1, -1)
 		_comes.erase(who)

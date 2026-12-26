@@ -76,7 +76,12 @@ function roomMax(room: { [key: string]: any }, now: number): number {
 
 function roomKvShape(room: { [key: string]: any }): { teams: number; size: number } {
   const m = ROOM_KV_MODES[String(room.mode)];
-  const size = m.sizes.indexOf(Number(room.team_size)) >= 0 ? Number(room.team_size) : m.sizes[0];
+  let size = m.sizes.indexOf(Number(room.team_size)) >= 0 ? Number(room.team_size) : m.sizes[0];
+  for (const s of m.sizes) {                   // a third friend in a duel: two against two
+    if (m.teams > 0 && s > size && (room.members || []).length > m.teams * size) {
+      size = s;
+    }
+  }
   return { teams: m.teams > 0 ? m.teams : Math.ceil(m.max / size), size: size };
 }
 

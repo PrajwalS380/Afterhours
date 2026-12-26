@@ -134,6 +134,22 @@ test("invitations: friends only, ten minutes, once, also when the room is for fr
   assert.throws(() => call("room_join", R, { invite: late }), /can't join/);
 });
 
+test("a duel: one against one, a third friend makes it two against two, a fifth finds no place", () => {
+  const P = u(81);
+  const c = call("room_create", P).room.code;
+  call("room_set", P, { mode: "kv_duel" });
+  call("room_join", u(82), { code: c });
+  let r = room(P);
+  assert.deepStrictEqual([r.team_size, r.max, r.members.map((m) => m.team)], [1, 4, [0, 1]]);
+  call("room_join", u(83), { code: c });
+  call("room_join", u(84), { code: c });
+  r = room(P);
+  assert.deepStrictEqual([r.team_size, r.teams, r.members.map((m) => m.team)], [2, 2, [0, 1, 0, 1]]);
+  assert.throws(() => call("room_join", u(85), { code: c }), /full/i);
+  call("room_set", P, { mode: "kv_snipers" });
+  assert.deepStrictEqual(room(P).members.map((m) => m.team), [0, 1, 0, 1]);
+});
+
 test("the old modes are as before", () => {
   const P = u(71);
   const r = call("room_create", P).room;

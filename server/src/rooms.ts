@@ -194,7 +194,7 @@ function roomFreeTeam(room: { [key: string]: any }): number {
   const shape = roomShape(room);
   let best = 0;
   for (let t = 0; t < shape.teams; t++) {
-    if (room.mode === "territory" || room.mode === "kv_deathmatch") {   // two big teams: the emptier one
+    if (room.mode === "territory" || roomIsKv(room) && shape.teams === 2) {   // two big teams: the emptier one
       if (roomTeamCount(room, t) < roomTeamCount(room, best)) {
         best = t;
       }

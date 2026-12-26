@@ -199,6 +199,8 @@ func _friends() -> void:
 		if eye.is_position_behind(at):
 			continue
 		var p := eye.unproject_position(at)
+		if not Rect2(Vector2.ZERO, size).grow(h * 0.1).has_point(p):      # just beside the eye it is far, far away
+			continue
 		var far := eye.global_position.distance_to(at)
 		var down: bool = night.rules.people[who].state == "down"
 		var ink: Color = Color(1.0, 0.36, 0.26) if down else SIDES.get(match_.teams.me, Color(0.62, 0.90, 0.55)) if match_.two_sides() else Color(0.62, 0.90, 0.55)

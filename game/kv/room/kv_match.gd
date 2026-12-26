@@ -90,9 +90,22 @@ static func of(d: Dictionary, seed__: int) -> KvMatch:
 	var sizes: Array = MODES[m.mode].sizes
 	m.team_size = int(d.get("team_size", 0)) if int(d.get("team_size", 0)) in sizes else int(sizes[0])
 	m.rules = checked(d.get("rules", {}))
-	m.seats = d.get("seats", [])
+	m.seats = _two_sides(d.get("seats", [])) if m.two_sides() and str(m.rule("bots")) == "off" else d.get("seats", [])
+	if m.mode == "kv_duel":                  # as many on the other side as the fuller one has
+		for side in 2:
+			m.team_size = clampi(m.seats.filter(func(s: Dictionary) -> bool: return int(s.get("team", 0)) == side).size(), m.team_size, 2)
 	m.seed_ = seed__
 	return m
+
+
+## Two or more friends who all sit on one side have nobody to fight when no computer comes: the last one goes over.
+static func _two_sides(seats_: Array) -> Array:
+	var here := seats_.map(func(s: Dictionary) -> int: return clampi(int(s.get("team", 0)), 0, 1))
+	if seats_.size() < 2 or here.min() != here.max():
+		return seats_
+	var out := seats_.duplicate(true)
+	out[-1].team = 1 - here[0]
+	return out
 
 
 ## Every rule with a value it may have.
@@ -262,6 +275,11 @@ func felled(who: String, by: String, with := "") -> void:
 		_:
 			if counts:
 				points[teams[by]] += 1
+
+
+## Out in this round of a duel, also while the next one is about to begin?
+func sits_out(who: String) -> bool:
+	return mode == "kv_duel" and (_out.has(who) or _rests > 0.0)
 
 
 static func _other(side: String) -> String:
