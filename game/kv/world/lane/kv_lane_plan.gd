@@ -617,6 +617,12 @@ func _cover() -> void:
 		block(b[0], b[1], b[2], street((b[1] + b[2]) * 0.5) - 0.2, street((b[1] + b[2]) * 0.5) + b[4], b[5], b[6])
 
 
+## For the older nights of the lane, where strangers walk close to the walls.
+func without_cover() -> KvLanePlan:
+	blocks.assign(blocks.filter(func(b: Block) -> bool: return b.group != "street things"))
+	return self
+
+
 ## The way over the roofs (chapter 47): where you stand before and after each move, and what your hands and feet use.
 func _roof_way() -> void:
 	_group = "way"

@@ -35,6 +35,7 @@ var roofs: KvRoofs                     ## aerials, pipes, ladders, the plank, yo
 var clocks: KvClocks                   ## Baba Kale's sixty, when dressed (K-20)
 var court: KvCourt                     ## Farid's tarpaulin and fire, when dressed (K-20)
 var telephone: KvTelephone             ## in the stair hall of N3, when dressed (K-20)
+var bare := false                       ## without the cover of O-4: the older nights, where strangers walk close to the walls
 var street_things: KvStreetThings        ## what one hides behind, in the lane and in the port (O-4)
 var quarter_look: KvQuarterLook          ## houses, quay and cranes of the port quarter, when dressed (K-37)
 var passers: KvPassers                ## strangers who come and go, when dressed (K-26). Off until somebody says passers.on = true
@@ -49,6 +50,8 @@ const STILL_BLOCKS := ["tarpaulin", "bamboo", "mat"]       ## of a house's block
 func _ready() -> void:
 	name = "Lane"
 	plan = KvLanePlan.make(quarter, last, ship if ship != "" else KvShipPlan.tonight(KvSurviveNight.level))
+	if bare:
+		plan.without_cover()
 	marks = KvMarks.from_json(plan.marks)
 	for p in marks.problems:
 		push_error(p)

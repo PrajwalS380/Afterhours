@@ -19,7 +19,7 @@ const SCRAPE_S := 0.7                    ## and it slides on where it comes down
 const HURTS := 38.0
 const WIDE := 1.4                        ## m from the middle of a corner's roof to its edge
 const CLEAR := 0.7                       ## m over everything on its way
-const ANGLES := [0.0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.3, -1.3, 1.75, -1.75]      ## from the wind's way: it comes from the sea
+const ANGLES := [0.0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.3, -1.3, 1.75, -1.75, 0.15, -0.15, 0.45, -0.45, 0.8, -0.8, 1.1, -1.1, 1.5, -1.5]      ## from the wind's way: it comes from the sea
 
 var plan: KvLanePlan
 var rules: KvSurvive
