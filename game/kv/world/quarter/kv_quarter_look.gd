@@ -24,6 +24,7 @@ var houses := {}                         ## id → KvHouse
 var rows := {}                           ## name → {ids, meshes, far}
 var quay: KvQuay
 var yard: KvBoxYard
+var things: KvStreetThings
 var halls: KvPortHalls
 var ship: KvShipLook                     ## null on level 6: it isn't there yet
 var _eye := Vector3(INF, 0, 0)
@@ -65,7 +66,7 @@ static func stands(plan: KvLanePlan, id: String) -> Transform3D:
 
 ## Is this block drawn by us?
 static func covers(b: KvLanePlan.Block) -> bool:
-	return not off and (b.name in NOT_DRAWN and plot(b.group).get("kind", "") == "house" or b.name == "quarter wall" or b.group == "quay things" or KvBoxYard.covers(b) or KvPortHalls.covers(b) or KvShipLook.covers(b))
+	return not off and (b.name in NOT_DRAWN and plot(b.group).get("kind", "") == "house" or b.name == "quarter wall" or b.group == "quay things" or KvBoxYard.covers(b) or KvStreetThings.covers(b) or KvPortHalls.covers(b) or KvShipLook.covers(b))
 
 
 ## As early as the plan is there: helpers begin with the shapes of the yard and the halls. setup() must follow.
@@ -73,6 +74,8 @@ func begin(lane_: KvLane) -> void:
 	lane = lane_
 	yard = KvBoxYard.new()
 	yard.begin(lane)
+	things = KvStreetThings.new()
+	things.begin(lane)
 	halls = KvPortHalls.new()
 	halls.begin(lane)
 	if lane.plan.ship != "none":
@@ -117,6 +120,8 @@ func setup(lane_: KvLane) -> void:
 	add_child(quay)
 	yard.finish()
 	add_child(yard)
+	things.finish()
+	add_child(things)
 	halls.finish()
 	add_child(halls)
 	if ship:
@@ -145,6 +150,7 @@ func look_from(eye: Vector3) -> void:
 	_eye = eye
 	_tier = tier
 	yard.look_from(eye, tier)
+	things.look_from(eye, tier)
 	halls.look_from(eye, tier)
 	if ship:
 		ship.look_from(eye, tier)
