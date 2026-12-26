@@ -4,12 +4,13 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 uniform vec3 light_c : source_color = vec3(0.55, 0.92, 1.0);
 uniform vec3 paint_c : source_color = vec3(0.7, 0.02, 0.05);
 uniform vec3 drum_c : source_color = vec3(0.02, 0.4, 0.08);
-uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter, 3 3:17, 4 Last Tram, 5 Eelheart
+uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter, 3 3:17, 4 Last Tram, 5 Eelheart, 6 Atlas Moth
 uniform vec3 one_c : source_color = vec3(1.0, 0.02, 0.25);
 uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
 instance uniform vec2 told : instance_index(0) = vec2(0.0);      // how old 0 … 1, its own number
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
+#include "res://game/kv/machines/living/kv_moth.gdshaderinc"
 
 varying highp vec3 place;
 
@@ -63,6 +64,35 @@ vec3 strips(vec2 q, float age) {
 		c += ink_ * in_ * (twist > 0.0 ? 1.5 : 0.55);
 	}
 	return c * smoothstep(1.0, 0.65, age) + light_c * exp(-dot(q, q) * 60.0) * smoothstep(0.18, 0.0, age) * 1.6;
+}
+
+// As when a moth has flown against a pane: its print in gold dust, which hangs a moment, comes loose from below and drifts away.
+vec3 powder(vec2 q, float age) {
+	float turn = (some(3.0) - 0.5) * 1.4;
+	q = vec2(q.x * cos(turn) + q.y * sin(turn), -q.x * sin(turn) + q.y * cos(turn));
+	float loose = smoothstep(0.25, 1.0, age);
+	vec2 drift = vec2(0.10 * sin(q.y * 9.0 + age * 5.0), 0.30) * loose * loose;
+	vec2 p = (q + drift) / (0.62 + 0.30 * (1.0 - exp(-age * 9.0)));
+	vec3 w = moth_wings(p);
+	float in_ = smoothstep(1.0 + 0.25 * loose, 0.97 - 0.2 * loose, w.x);
+	float drawn = 0.22 + 1.0 * smoothstep(0.07, 0.02, abs(w.x - 0.76)) + 0.7 * smoothstep(0.06, 0.02, abs(w.x - 0.42)) + 0.9 * smoothstep(0.88, 0.96, w.x) + 1.3 * w.z;
+	float body = smoothstep(1.0, 0.5, length(vec2(p.x / 0.07, (p.y + 0.08) / 0.40)));
+	float here = drawn * in_ + body * 1.2;
+	vec3 c = paint_c * here * 0.16 * (1.0 - loose);
+	float r = length(q);
+	for (int i = 0; i < 3; i++) {                               // grains of three sizes, each lets go when it likes
+		float much = 34.0 + 21.0 * float(i);
+		vec2 g = (q + drift * (0.6 + 0.4 * float(i))) * much + told.y * 7.0;
+		vec2 cell = floor(g);
+		float own_ = fract(sin(dot(cell, vec2(127.1, 311.7)) + float(i) * 9.1) * 43758.5453);
+		float other = fract(own_ * 57.31);
+		vec2 d = fract(g) - 0.5 - 0.30 * vec2(cos(own_ * 40.0), sin(own_ * 40.0));
+		float stays = smoothstep(0.0, 0.15, own_ * 1.15 - loose);
+		float shines = 0.45 + 0.9 * pow(0.5 + 0.5 * sin(age * 26.0 + other * 40.0), 4.0);
+		c += mix(paint_c, light_c, other) * smoothstep(0.24, 0.06, length(d)) * stays * shines * (here * step(other, 0.20 + 0.45 * here) + 0.5 * exp(-r * 2.6) * step(other, 0.12) * smoothstep(0.0, 0.2, age)) * 1.25;
+	}
+	c *= smoothstep(1.0, 0.75, age);
+	return c + light_c * exp(-r * r * 60.0) * smoothstep(0.22, 0.0, age) * 2.2;
 }
 
 // Blue sparks that crawl: they look for a way over the wall like small eels, each with a bright head, slower and slower, and go out one by one.
@@ -155,7 +185,9 @@ vec3 dial(vec2 q, float age) {
 
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0;
-	if (who == 5) {
+	if (who == 6) {
+		ALBEDO = powder(q, told.x) * (1.0 - fog_on(place, CAMERA_POSITION_WORLD).a);
+	} else if (who == 5) {
 		ALBEDO = crawls(q, told.x) * (1.0 - fog_on(place, CAMERA_POSITION_WORLD).a);
 	} else if (who == 4) {
 		ALBEDO = short_cut(q, told.x) * (1.0 - fog_on(place, CAMERA_POSITION_WORLD).a);

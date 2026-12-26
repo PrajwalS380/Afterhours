@@ -953,6 +953,9 @@ msgstr "असिस्ट की ताक़त"
 msgid "At least 3 characters."
 msgstr "कम से कम 3 अक्षर।"
 
+msgid "Atlas Moth"
+msgstr "एटलस पतंगा"
+
 msgid "Attack with your crew"
 msgstr ""
 

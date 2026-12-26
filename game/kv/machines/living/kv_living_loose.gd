@@ -11,6 +11,7 @@ const LINE_M := 16.0
 
 static var _cloud: ArrayMesh
 static var _eel: ArrayMesh
+static var _flat: PlaneMesh
 static var _lights := {}
 
 const HOPS := 3.0
@@ -26,10 +27,10 @@ var _swims := false
 
 static func soul(kind: String, at: Vector3, size := 1.0, design := 0) -> KvLivingLoose:
 	var n := KvLivingLoose.new()
-	if kind == "eelheart":                                                 # it swims, as nothing but light
-		if _eel == null:
+	if kind in ["eelheart", "atlas_moth"]:                                                 # it swims, or flies, as nothing but light
+		if _eel == null and kind == "eelheart":
 			_eel = _ghost()
-		n.mesh = _eel
+		n.mesh = _eel if kind == "eelheart" else _square()
 		n.material_override = _light(kind, design)
 		n.position = at + Vector3(0, (HIGH + 0.75) * size, 0)
 		n.scale = Vector3.ONE * size
@@ -146,9 +147,9 @@ func _faces_you() -> void:
 static func _light(kind: String, design: int) -> ShaderMaterial:
 	if not _lights.has(kind):
 		var m := ShaderMaterial.new()
-		m.shader = load(KvLiving.DIR + "kv_living_ghost.gdshader")
+		m.shader = load(KvLiving.DIR + ("kv_living_ghost.gdshader" if kind == "eelheart" else "kv_living_moths.gdshader"))
 		var d: Dictionary = KvLiving.KINDS[kind].designs[mini(design, KvLiving.KINDS[kind].designs.size() - 1)]
-		for word: String in ["light_c", "storm_c"]:
+		for word: String in ["light_c", "storm_c", "paint_c", "enamel_c"]:
 			m.set_shader_parameter(word, Color(str(d[word])))
 		m.set_shader_parameter("grain_tex", KvLiving.material(kind, design, "middle").get_shader_parameter("grain_tex"))
 		KvFog.join(m)
@@ -194,3 +195,14 @@ static func _ghost() -> ArrayMesh:
 	var m := st.commit()
 	m.custom_aabb = AABB(Vector3(-5, -1.5, -1.5), Vector3(10, 3, 3))
 	return m
+
+
+## A flat square of 2 m: the shader folds it into a moth.
+static func _square() -> PlaneMesh:
+	if _flat == null:
+		_flat = PlaneMesh.new()
+		_flat.size = Vector2(2, 2)
+		_flat.subdivide_width = 1
+		_flat.subdivide_depth = 13
+		_flat.custom_aabb = AABB(Vector3(-5, -2, -2), Vector3(10, 4, 4))
+	return _flat

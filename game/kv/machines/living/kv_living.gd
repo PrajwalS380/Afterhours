@@ -36,6 +36,9 @@ const KINDS := {
 	"eelheart": {"gun": "shikra", "core": "shikra_core", "who": 5, "air": {"wire": Vector3(0, 0.600, 0.034)}, "designs": [
 		{"metal_c": "dfe4ee", "metal_low": "0c0e14", "enamel_c": "1c2230", "enamel_low": "05060a", "storm_c": "1f7dff", "paint_c": "ff9a2a", "pale_c": "e9ecd2", "light_c": "a9ecff"},
 	]},
+	"atlas_moth": {"gun": "longshot", "core": "longshot_core", "who": 6, "air": {"wire": Vector3(0, 0.690, 0.036)}, "designs": [
+		{"metal_c": "b9793c", "metal_low": "2c1a10", "enamel_c": "a8481c", "enamel_low": "2a0f0a", "storm_c": "c9808a", "paint_c": "ff9c2a", "pale_c": "efe0c0", "light_c": "ffd98a"},
+	]},
 }
 const SWINGS := {"three_seventeen": ["cylinder", "crane"], "last_tram": ["barrels", "barrels"]}      ## what its loose part hangs on, and what opens for loading
 const TICK := 0.2                                        ## s, 3:17: a watch goes five times a second
@@ -359,7 +362,7 @@ func lives(dt: float, heart: float, tilt: Vector3) -> void:
 	elif kind == "last_tram":
 		_key = fposmod(_key + dt * ((0.5 if has("breath") else 0.0) + 5.0 * _aims) + 6.0 * _life.w * dt, TAU)      # its wheels want to go
 		_runs = Vector2(_key, floorf(_aims * 100.0) + 0.9 * smoothstep(0.0, 0.30, _swung()) * (1.0 if has("hands") else 0.0))
-	elif kind == "eelheart":
+	elif kind in ["eelheart", "atlas_moth"]:
 		_runs.y = floorf(_aims * 100.0)
 	elif kind == "kite_cutter":
 		_runs.y = floorf(_aims * 100.0) + 0.9 * _fast * (1.0 if has("breath") else 0.0)

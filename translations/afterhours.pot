@@ -1267,6 +1267,10 @@ msgstr ""
 msgid "At least 3 characters."
 msgstr ""
 
+#: game/kv/purse/kv_chest_page.gd
+msgid "Atlas Moth"
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "Attack with your crew"
 msgstr ""

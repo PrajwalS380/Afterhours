@@ -66,7 +66,7 @@ vec3 eel_skin(vec3 p, vec3 looks, vec4 told_, float fine, float speck, float bro
 	if (what == 1) {                                            // thin skin: one sees through it where nothing is behind it
 		dull = 0.22;
 		vec3 c = mix(skin_low, blue * 0.22, ridge * 0.5 + 0.2);
-		glows = blue * (0.035 + 0.22 * run + 0.25 * aims + 0.4 * lit_) * (0.35 + 0.65 * pow(1.0 - edge_on, 0.7)) * (0.55 + 0.9 * ridge);
+		glows = blue * (0.035 + 0.22 * run + 0.4 * lit_) * (1.0 - 0.6 * aims) * (0.35 + 0.65 * pow(1.0 - edge_on, 0.7)) * (0.55 + 0.9 * ridge);
 		return c;
 	}
 	if (what == 2) {

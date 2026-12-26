@@ -7,7 +7,7 @@ uniform vec3 storm_c : source_color = vec3(0.10, 0.38, 0.46);
 uniform vec3 light_c : source_color = vec3(0.55, 0.92, 1.0);
 uniform vec3 paint_c : source_color = vec3(0.7, 0.02, 0.05);
 uniform vec3 enamel_c : source_color = vec3(1.0, 0.3, 0.02);
-uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter, 3 3:17, 4 Last Tram, 5 Eelheart
+uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter, 3 3:17, 4 Last Tram, 5 Eelheart, 6 Atlas Moth
 instance uniform vec4 life : instance_index(1) = vec4(0.0);      // as in kv_living: seconds, heart, open, fire
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
@@ -93,6 +93,18 @@ void fragment() {
 		on_ *= smoothstep(0.0, 0.5, strong) * smoothstep(1.0, 0.96, r) * mix(1.0, smoothstep(0.55, 0.75, r), hole);
 		ALBEDO = mix(light_c, paint_c * 1.6, smoothstep(0.050, 0.030, hd) * 0.8) * on_ * 2.2 * strong;
 		ALPHA = 0.0;
+	} else if (kind > 2.5 && who == 6) {                        // a breath of gold: four soft lobes like wings, dust that flies out of them
+		float r = length(q) * 2.0;
+		float a = atan(q.y, q.x);
+		float age = 1.0 - strong;
+		float lobe = 0.40 + 0.55 * pow(abs(cos(a * 2.0 + 0.4)), 0.7) * sqrt(0.25 + age);
+		float g = texture(grain_tex, q * (2.6 - 1.2 * age) + seed).b;
+		float grains = smoothstep(0.60, 0.80, g);
+		float on_ = exp(-r * r * 26.0) * 2.0 * strong + smoothstep(lobe, lobe * 0.35, r) * (0.10 + 1.3 * grains) * (0.4 + 0.6 * strong);
+		on_ += smoothstep(0.06, 0.0, abs(r - lobe)) * 0.35 * strong + grains * smoothstep(1.0, 0.6, r) * 0.5 * age;
+		on_ *= smoothstep(0.0, 0.4, strong) * smoothstep(1.0, 0.92, r) * mix(1.0, smoothstep(0.40, 0.60, r), hole);
+		ALBEDO = mix(paint_c * 1.1, light_c * 1.6, smoothstep(0.4, 1.5, on_)) * on_ * (0.5 + 1.0 * strong);
+		ALPHA = 0.0;
 	} else if (kind > 2.5 && who == 5) {                        // it spits: a blue ring that opens, and sparks that swim off in curls
 		float r = length(q) * 2.0;
 		float a = atan(q.y, q.x);
@@ -150,6 +162,12 @@ void fragment() {
 		float glint = smoothstep(0.90, 1.0, sin(UV.y * 140.0 + life.w * 9.0) * sin(UV.y * 47.0));
 		float a = smoothstep(0.5, 0.15, abs(q.x)) * strong * smoothstep(1.0, 0.7, UV.y);
 		ALBEDO = (enamel_c * 0.9 + light_c * glint * 2.5) * a;
+		ALPHA = 0.0;
+	} else if (who == 6) {                                      // where it flew: dust that hangs
+		float g = texture(grain_tex, vec2(q.x * 0.8, UV.y * 5.0) + seed).b;
+		float a = smoothstep(0.62, 0.82, g) * smoothstep(0.45, 0.10, abs(q.x + 0.12 * sin(UV.y * 17.0))) * strong * smoothstep(1.0, 0.7, UV.y);
+		a += smoothstep(0.05, 0.0, abs(q.x)) * strong * strong * 0.5 * smoothstep(1.0, 0.7, UV.y);
+		ALBEDO = mix(paint_c, light_c, g) * a * 1.6;
 		ALPHA = 0.0;
 	} else if (who == 5) {                                      // where it swam: a thread that still waves
 		float bow = 0.26 * sin(UV.y * 38.0 - strong * 9.0) * smoothstep(0.0, 0.15, UV.y);

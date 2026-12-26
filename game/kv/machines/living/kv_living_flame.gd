@@ -20,6 +20,9 @@ static func draw(kind: String, on: CanvasItem, from: Vector2, to: Vector2, k: fl
 	if kind == "three_seventeen":
 		_clock(on, from, to, k, a, d)
 		return
+	if kind == "atlas_moth":
+		_moth(on, from, to, k, a, d)
+		return
 	if kind == "eelheart":
 		_eel(on, from, to, k, a, d)
 		return
@@ -316,3 +319,55 @@ static func _eel(on: CanvasItem, from: Vector2, to: Vector2, k: float, a: float,
 		var b := pts[mini(13, pts.size() - 1)]
 		on.draw_circle(b, u * 0.70, Color(warm, 0.28 * a), true, -1.0, true)
 		on.draw_circle(b, u * 0.24, Color(warm, 0.95 * a), true, -1.0, true)
+
+
+## Atlas Moth: it lands on the lantern, takes the light under its wings, flutters over, never straight, and settles where it wants to burn.
+static func _moth(on: CanvasItem, from: Vector2, to: Vector2, k: float, a: float, d: Dictionary) -> void:
+	var u := clampf(from.distance_to(to) * 0.085, 7.0, 42.0)
+	var rust := Color(str(d.enamel_c))
+	var dark := Color(str(d.enamel_low))
+	var pale := Color(str(d.pale_c))
+	var amber := Color(str(d.paint_c))
+	var light := Color(str(d.light_c))
+	var way := (to - from).normalized()
+	var up := way.orthogonal()
+	if up.y > 0.0:
+		up = -up
+	var go := smoothstep(0.16, 0.80, k)
+	var lifts := smoothstep(0.10, 0.24, k) * smoothstep(0.92, 0.74, k)
+	var at := from.lerp(to, go) + up * u * (0.62 * lifts + (0.42 * sin(k * 29.0) + 0.20 * sin(k * 53.0)) * lifts)
+	var there := smoothstep(0.0, 0.10, k) * smoothstep(1.0, 0.90, k) * a
+	for i in 12:                                                          # gold falls from its wings all the way
+		var born := 0.18 + i * 0.05
+		var age := (k - born) / 0.30
+		if age <= 0.0 or age >= 1.0:
+			continue
+		var p := from.lerp(to, smoothstep(0.16, 0.80, born)) + up * u * (0.62 + 0.42 * sin(born * 29.0)) - up * u * age * 1.5 + way * u * 0.3 * sin(i * 2.4 + age * 4.0)
+		on.draw_circle(p, u * 0.055 * (1.0 - 0.5 * age), Color(light, (1.0 - age) * 0.9 * a), true, -1.0, true)
+	var glow := 1.0 if k < 0.90 else 1.0 + 0.6 * sin((k - 0.90) * 31.0)
+	on.draw_circle(at - up * u * 0.10, u * 0.95 * glow, Color(amber, 0.22 * a), true, -1.0, true)
+	on.draw_circle(at - up * u * 0.10, u * 0.36, Color(light, 0.95 * a), true, -1.0, true)
+	if there <= 0.0:
+		return
+	var beat := 0.45 + 0.55 * absf(cos(k * 46.0)) if lifts > 0.05 else 0.9 + 0.1 * sin(k * 40.0)
+	var lean := 0.30 * sin(k * 21.0)
+	var x := Vector2.RIGHT.rotated(lean)
+	var y := Vector2.UP.rotated(lean)
+	for side: float in [-1.0, 1.0]:
+		var w := x * side * beat * u
+		var lower := PackedVector2Array()
+		var upper := PackedVector2Array()
+		for q: Vector2 in [Vector2(0.05, -0.02), Vector2(0.62, -0.10), Vector2(0.74, -0.42), Vector2(0.56, -0.74), Vector2(0.34, -0.80), Vector2(0.12, -0.42)]:
+			lower.append(at + w * q.x + y * u * q.y)
+		for q: Vector2 in [Vector2(0.04, 0.16), Vector2(0.50, 0.56), Vector2(0.98, 0.72), Vector2(1.18, 0.56), Vector2(1.12, 0.38), Vector2(0.98, 0.34), Vector2(0.92, 0.02), Vector2(0.62, -0.14), Vector2(0.05, -0.06)]:
+			upper.append(at + w * q.x + y * u * q.y)
+		for wing: PackedVector2Array in [lower, upper]:
+			on.draw_colored_polygon(wing, Color(rust, 0.92 * there))
+			wing.append(wing[0])
+			on.draw_polyline(wing, Color(amber, there), maxf(u * 0.05, 1.0), true)
+		on.draw_polyline(PackedVector2Array([at + w * 0.60 + y * u * 0.58, at + w * 0.70 + y * u * 0.30, at + w * 0.62 - y * u * 0.10]), Color(pale, 0.9 * there), maxf(u * 0.06, 1.0), true)
+		on.draw_circle(at + w * 0.46 + y * u * 0.26, u * 0.10, Color(light, there), true, -1.0, true)
+		on.draw_circle(at + w * 0.42 - y * u * 0.46, u * 0.08, Color(light, there), true, -1.0, true)
+		on.draw_line(at + y * u * 0.34, at + y * u * 0.68 + x * side * u * 0.22, Color(pale, there), maxf(u * 0.04, 1.0), true)
+	on.draw_line(at + y * u * 0.30, at - y * u * 0.48, Color(dark.lerp(pale, 0.35), there), maxf(u * 0.20, 2.0), true)
+	on.draw_circle(at + y * u * 0.32, u * 0.12, Color(pale, there), true, -1.0, true)

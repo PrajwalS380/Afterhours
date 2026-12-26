@@ -16,6 +16,7 @@ const KINDS := {
 	"kite_cutter": {"file": "kite_cutter_nest", "hinge": Vector3(0, 0.0, 0.044), "wide": 24.0, "edge": 0.078, "scale": 3.6, "flies": 2.3},      # the upper one takes off and stands in the air
 	"three_seventeen": {"file": "three_seventeen_nest", "hinge": Vector3(0, 0.0440, 0.075), "wide": 108.0, "edge": 0.0880, "scale": 3.5, "hands": 7.0},      # its hands run back that far, then its door opens
 	"last_tram": {"file": "last_tram_nest", "hinge": Vector3(0, 0.0720, 0.066), "wide": 104.0, "edge": 0.1460, "scale": 3.5},      # its roof lifts off; empty, its lamp goes out
+	"atlas_moth": {"file": "atlas_moth_nest", "hinge": Vector3(0, 0.0560, 0.046), "wide": 108.0, "edge": 0.1300, "scale": 3.5},      # a cocoon on a twig, split along its back
 	"eelheart": {"file": "eelheart_nest", "hinge": Vector3(0, 0.0560, 0.050), "wide": 112.0, "edge": 0.1200, "scale": 3.5},      # a drift net somebody pulled up
 }
 
@@ -151,6 +152,10 @@ func _process(dt: float) -> void:
 			var flat := smoothstep(0.10, 0.60, _gone)
 			_small.transform = Transform3D(TURN.scaled(Vector3(1.0 + 0.10 * flat, 1.0 - 0.94 * flat, 1.0 + 0.10 * flat) * float(KINDS[kind].scale) * (1.0 - 0.9 * smoothstep(0.70, 1.0, _gone))), Vector3.ZERO)
 			opens(1.0 - 0.8 * flat)
+		elif kind == "atlas_moth":                                            # nobody is left in it: the light goes out, it dries and falls together
+			var thin := smoothstep(0.15, 0.85, _gone)
+			_small.transform = Transform3D((Basis(Vector3.UP, 0.5 * thin) * TURN).scaled(Vector3(1.0 - 0.35 * thin, 1.0 - 0.90 * thin, 1.0 - 0.35 * thin) * float(KINDS[kind].scale)), Vector3.ZERO)
+			opens(1.0 - 0.6 * thin)
 		if _gone >= 1.0:
 			queue_free()
 		if KINDS[kind].has("flies"):                                          # the sheets fold up, the kite is gone over the roofs
