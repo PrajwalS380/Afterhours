@@ -221,6 +221,22 @@ func join(peer: int, ticket: String, seat := "") -> KvGuest:
 	return g
 
 
+## What a player's guns wear, for all who see them.
+func dresses(g: KvGuest, looks: Dictionary) -> void:
+	if g.looks != looks and not (room and room.visit):      # in the Armoury it's what they took last
+		g.looks = looks
+		holds.emit(g.id)
+
+
+func look_on(who: String, gun: String) -> String:
+	return str((others[who] as KvGuest).looks.get(gun, "")) if others.get(who) is KvGuest else ""
+
+
+## The looks of what they carry now, the one in the hand first, then the strap.
+func _looks_of(o: KvSurvivor) -> Array:
+	return [look_on(o.id, o.fists.arm), look_on(o.id, str(o.fists.slung[0].get("kind", ""))), look_on(o.id, str(o.fists.slung[1].get("kind", "")))]
+
+
 ## The nearest free coat that a player who wakes here can find, and that isn't kept for another player.
 func coat_near(at: Vector3) -> Dictionary:
 	var best := {}
@@ -266,7 +282,7 @@ func all_of(g: KvGuest) -> Dictionary:
 
 func _all_of(g: KvGuest) -> Dictionary:
 	return {"type": "survive", "level": level, "seed": seed_, "t": rules.t, "tick": tick, "n": g.num, "at": g.at(), "yaw": g.last.yaw, "taken": rules.taken,
-		"people": others.values().map(func(o: KvSurvivor) -> Dictionary: return {"n": o.num, "real": o.real, "wear": o.wear, "arm": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "x": o.fists.gun.x if o.fists.gun else 0, "slung": o.fists.slung, "place": o.fists.place, "pockets": o.fists.pockets, "state": rules.people[o.id].state}),
+		"people": others.values().map(func(o: KvSurvivor) -> Dictionary: return {"n": o.num, "real": o.real, "wear": o.wear, "arm": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "x": o.fists.gun.x if o.fists.gun else 0, "slung": o.fists.slung, "place": o.fists.place, "pockets": o.fists.pockets, "l": _looks_of(o), "state": rules.people[o.id].state}),
 		"coats": clothes.hang.map(KvSurviveHost.coat_out), "arms": arms.lies.map(KvSurviveHost.arm_out),
 		"crates": crates.all.map(func(c: Dictionary) -> Dictionary: return {"where": c.where, "open": c.open, "bandage": c.bandage, "holds": _left_in(c)}),
 		"trunks": trunks.all.map(_trunk_out), "dark": mind.out.keys(), "near_voice": near_voice}
@@ -332,7 +348,7 @@ func _send_news() -> void:
 				if e.k == "wears":
 					e.what = o.wear
 				else:
-					e.merge({"what": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "x": o.fists.gun.x if o.fists.gun else 0, "slung": o.fists.slung.duplicate(true), "place": o.fists.place, "pockets": o.fists.pockets.duplicate()})
+					e.merge({"what": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "x": o.fists.gun.x if o.fists.gun else 0, "slung": o.fists.slung.duplicate(true), "place": o.fists.place, "pockets": o.fists.pockets.duplicate(), "l": _looks_of(o)})
 				e.erase("who")
 	for g: KvGuest in guests():
 		if g.peer == 0 or not g.ready_:

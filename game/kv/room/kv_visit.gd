@@ -151,6 +151,8 @@ func take(who: String, id: String) -> bool:
 		night.walker.look.looks[gun] = looks[place]
 		if night.link and night.fists.arm != gun:
 			return true
+	elif night.others[who] is KvGuest:
+		(night.others[who] as KvGuest).looks[gun] = looks[place]
 	var f := night.fists_of(who)
 	f.stop()
 	night._take_in_hand(who, gun, KvGun.holds_of(gun, guns[place][1]), 60, guns[place][1])

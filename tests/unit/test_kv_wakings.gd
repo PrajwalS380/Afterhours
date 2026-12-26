@@ -159,3 +159,9 @@ func test_in_a_night_it_does_what_is_awake() -> void:
 	KvLiving.stands = false
 	KvBody.still = false
 	KvPurse._one = null
+
+
+func test_only_real_looks_go_over_the_line() -> void:
+	assert_eq(KvWakings.clean({"kestrel": "cloudburst|voice,rubbish|7", "vesper": "cloudburst|voice|0", "tank": "x", "shikra": KvGunLook.PAINTED.keys()[0], "winch": "../../x", 5: 6, "rifle": 9}),
+		{"kestrel": "cloudburst|voice|2", "shikra": KvGunLook.PAINTED.keys()[0]})
+	assert_eq([KvWakings.clean(null), KvWakings.clean("x"), KvWakings.clean({"kestrel": "a".repeat(500)})], [{}, {}, {}])

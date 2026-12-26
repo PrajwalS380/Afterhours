@@ -75,6 +75,25 @@ static func read(word_: String) -> Dictionary:
 		"design": clampi(int(parts[2]), 0, 2) if parts.size() > 2 else 0}
 
 
+## The looks a phone says it wears, gun → word, with everything thrown out that isn't one. The server passes them on; whether
+## they are owned it can say only when the purse lies there too (S-24, D-1932).
+static func clean(asked: Variant) -> Dictionary:
+	var out := {}
+	if not asked is Dictionary:
+		return out
+	for gun: Variant in (asked as Dictionary).keys().slice(0, 32):
+		var w: Variant = asked[gun]
+		if not gun is String or not w is String or not KvGuns.is_gun(gun) or (w as String).length() > 120:
+			continue
+		var l := read(w)
+		if l:
+			if KvLiving.KINDS[l.kind].gun == gun:
+				out[gun] = "%s|%s|%d" % [l.kind, ",".join(l.powers), l.design]
+		elif not KvGunLook.table(w).is_empty() and str(KvGunLook.table(w).get("gun", gun)) == gun:
+			out[gun] = w
+	return out
+
+
 static func has(word_: String, power: String) -> bool:
 	return power in read(word_).get("powers", [])
 

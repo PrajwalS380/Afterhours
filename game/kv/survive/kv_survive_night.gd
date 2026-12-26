@@ -444,10 +444,28 @@ func _peer(n: int, is_real: bool) -> void:
 ## Everything about one person at once: clothes, hands, state.
 func _is_so(id: String, p: Dictionary) -> void:
 	_wears_now(id, str(p.wear))
-	if fists_of(id).arm != str(p.arm):
+	if _dresses(id, p) or fists_of(id).arm != str(p.arm):
 		_take_in_hand(id, str(p.arm), int(p.r), int(p.s), int(p.get("x", 0)))
 	_carries(id, p)
 	rules.told(id, str(p.state))
+
+
+## Before they take it: how it looks in their hands. True: another look than the one they hold now.
+func _dresses(id: String, p: Dictionary) -> bool:
+	if id == "me" or not p.get("l") is Array or p.l.size() < 3:      # your own you know best
+		return false
+	return dress_from(others[id].look.looks, p)
+
+
+static func dress_from(looks: Dictionary, p: Dictionary) -> bool:
+	var hand := str(p.get("arm", p.get("what", "")))
+	var was := str(looks.get(hand, ""))
+	var two: Array = p.get("slung", [{}, {}])
+	for q: Array in [[str(two[0].get("kind", "")), p.l[1]], [str(two[1].get("kind", "")), p.l[2]], [hand, p.l[0]]]:
+		looks.erase(q[0])
+		if str(q[1]) != "":
+			looks[q[0]] = str(q[1])
+	return was != str(looks.get(hand, ""))
 
 
 func _carries(id: String, p: Dictionary) -> void:
@@ -545,7 +563,8 @@ func told(x: Dictionary) -> void:
 			var f := fists_of(id)
 			if f.arm != "" and str(x.what) == "" and f.gun == null and id != "me" and look_near(id):
 				_broke(f.arm, id)
-			if f.arm == str(x.what) and f.gun:
+			var other := _dresses(id, x)
+			if f.arm == str(x.what) and f.gun and not other:
 				f.gun.spare = int(x.s)
 				_put_on(f, int(x.get("x", 0)))
 			else:
@@ -2455,6 +2474,11 @@ func _say_fall(who: String, out: bool) -> void:
 			add_child(KvGunLook.soul(l.kind, where(who), 1.0, l.design))
 
 
+## The look of a gun in somebody's hands.
+func look_on(who: String, gun: String) -> String:
+	return str(_look_of(who).looks.get(gun, ""))
+
+
 func _look_of(who: String) -> KvBody:
 	return walker.look if who == "me" else others[who].look
 
@@ -2491,7 +2515,7 @@ func _packs(who: String) -> void:
 	var has := {"coat": wear if who == "me" else others[who].wear}
 	var by: String = rules.people[who].by
 	if by == "me" or others.has(by):
-		has.look = str(_look_of(by).looks.get(rules.people[who].with, ""))      # a Living gun makes its own nest (chapter 67)
+		has.look = look_on(by, rules.people[who].with)      # a Living gun makes its own nest (chapter 67)
 	var things := [f.of(0), f.of(1)].filter(func(d: Dictionary) -> bool: return not d.is_empty())
 	if not things.is_empty():
 		var one: Dictionary = things[0]
