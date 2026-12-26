@@ -6,9 +6,12 @@ extends KvLink
 signal began(e: Dictionary)              ## everything about the night, to build it
 signal later(seconds: float)             ## it's too far on: play your own until then
 signal soon                              ## a new one begins
+signal spoken(data: PackedByteArray)     ## somebody's voice
 signal lost                              ## the line didn't come back
 
 const LOST_S := 25.0
+
+var near_voice := false                  ## may strangers talk to each other here?
 
 var night: KvSurviveNight
 var num := -1
@@ -100,6 +103,11 @@ func toss(kind: String, way: Vector3) -> void:
 	_do({"do": "toss", "what": kind, "way": way})
 
 
+func voice(b: PackedByteArray) -> void:
+	if on:
+		NetService.send_packet(1, b)
+
+
 func load_up() -> void:
 	_do({"do": "load"})
 
@@ -133,6 +141,7 @@ func _event(_peer: int, e: Dictionary) -> void:
 			_cut_s = -1.0
 			latest = 0
 			now = int(e.tick)
+			near_voice = e.get("near_voice", false) == true
 			on = true
 			_past.clear()
 			began.emit(e)
@@ -150,6 +159,9 @@ func _event(_peer: int, e: Dictionary) -> void:
 
 func _packet(_peer: int, data: PackedByteArray) -> void:
 	if not on:
+		return
+	if data.size() > 0 and data[0] == KvVoice.KIND:
+		spoken.emit(data)
 		return
 	if data.size() > 0 and data[0] == KvSurviveWire.PALE:
 		night.stopped.hear(KvSurviveWire.pale_in(data))

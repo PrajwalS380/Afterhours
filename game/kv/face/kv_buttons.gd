@@ -18,12 +18,13 @@ const OF := {
 	"stick": [Vector2(0.150, 0.745), 0.110, "stick_"],
 	"map": [Vector2(0.084, 0.140), 0.126, "map_"],
 	"feed": [Vector2(0.235, 0.105), 0.075, "feed_"], "fell": [Vector2(0.5, 0.765), 0.085, "fell_"],
-	"bag": [Vector2(0.355, 0.935), 0.048, "bag"], "guns": [Vector2(0.530, 0.935), 0.048, "arm_kestrel"], "care": [Vector2(0.285, 0.935), 0.044, "bandage"]}
+	"bag": [Vector2(0.355, 0.935), 0.048, "bag"], "guns": [Vector2(0.530, 0.935), 0.048, "arm_kestrel"], "care": [Vector2(0.285, 0.935), 0.044, "bandage"],
+	"mic": [Vector2(0.800, 0.075), 0.040, "mic"], "ear": [Vector2(0.882, 0.075), 0.040, "ear"]}
 const ALWAYS := ["wheel"]                ## can't be hidden
 ## What the other layouts begin with: three fingers, four fingers, the fourth is a second one of the first
 const BEGINS := [{},
-	{"map": [Vector2(0.300, 0.140), 1.0], "feed": [Vector2(0.445, 0.105), 1.0], "fire2": [Vector2(0.115, 0.20), 1.25], "aim": [Vector2(0.855, 0.33), 1.0], "view": [Vector2(0.79, 0.12), 1.0]},
-	{"map": [Vector2(0.385, 0.140), 1.0], "feed": [Vector2(0.530, 0.105), 1.0], "fire2": [Vector2(0.115, 0.17), 1.35], "aim": [Vector2(0.86, 0.17), 1.25], "view": [Vector2(0.75, 0.08), 1.0], "eye": [Vector2(0.95, 0.40), 1.0], "low": [Vector2(0.235, 0.12), 1.2], "lie": [Vector2(0.955, 0.90), 1.1]},
+	{"map": [Vector2(0.300, 0.140), 1.0], "feed": [Vector2(0.445, 0.105), 1.0], "fire2": [Vector2(0.115, 0.20), 1.25], "aim": [Vector2(0.855, 0.33), 1.0], "view": [Vector2(0.79, 0.12), 1.0], "mic": [Vector2(0.700, 0.360), 1.0], "ear": [Vector2(0.700, 0.255), 1.0]},
+	{"map": [Vector2(0.385, 0.140), 1.0], "feed": [Vector2(0.530, 0.105), 1.0], "fire2": [Vector2(0.115, 0.17), 1.35], "aim": [Vector2(0.86, 0.17), 1.25], "view": [Vector2(0.75, 0.08), 1.0], "mic": [Vector2(0.955, 0.240), 1.0], "ear": [Vector2(0.870, 0.330), 1.0], "eye": [Vector2(0.95, 0.40), 1.0], "low": [Vector2(0.235, 0.12), 1.2], "lie": [Vector2(0.955, 0.90), 1.1]},
 	{}]
 
 var set_ := 0
@@ -162,6 +163,8 @@ static func word(id: String) -> String:
 		"jump": return KvSigns.tr_s("Jump")
 		"lie": return KvSigns.tr_s("Prone")
 		"view": return KvSigns.tr_s("TPP / FPP")
+		"mic": return KvSigns.tr_s("Mic")
+		"ear": return KvSigns.tr_s("Speaker")
 		"wheel": return KvSigns.tr_s("Settings")
 		"run": return KvSigns.tr_s("Sprint")
 		"stick": return KvSigns.tr_s("Joystick")

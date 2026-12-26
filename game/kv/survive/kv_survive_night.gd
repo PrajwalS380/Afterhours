@@ -96,6 +96,7 @@ var _turns := {}                         ## whom → [who goes for them, since w
 var _look_in := Vector2.ZERO             ## yaw and pitch to see into a crate
 var _look_at := Vector3.ZERO
 var _look_in_s := 0.0
+var voice: KvVoice                       ## what you say and hear
 var link: KvSurviveLink                  ## the server decides what happens to anybody
 var _dice := RandomNumberGenerator.new()
 var _points := {}                        ## who points → [whom, for how many s]
@@ -269,7 +270,7 @@ func _answer_by(seconds: float) -> void:
 func _later(seconds: float) -> void:
 	if _shares:                                # you're out of this one, or it ended while the line was gone
 		again()
-	elif seconds <= WAITS_S:
+	elif seconds <= WAITS_S or KvMatch.together and seconds < 120.0:
 		_answer_by(seconds + ANSWER_S)
 	else:
 		_alone_for_now()
@@ -281,6 +282,11 @@ func _alone_for_now() -> void:
 	link.alone()
 	link.queue_free()
 	link = null
+	if KvMatch.together:                     # no night of your own instead of the friends': back into the room
+		KvMatch.go_home()
+		KvHomeFace.opens = "room"
+		get_tree().change_scene_to_file.call_deferred(KvFireside.SCENE)
+		return
 	_light()
 	_ready_alone()
 
@@ -303,6 +309,11 @@ func _shared(e: Dictionary) -> void:
 	_shares = true
 	level = int(e.level)
 	seed_ = int(e.seed)
+	if e.get("room") is Dictionary:
+		room = KvMatchNight.following(self, e.room)
+		room.before()
+		level = int(e.level)
+		add_child(room)
 	rules.follows = true
 	ground = KvGround.at_level(level)
 	rules.begin(level, seed_, KvShelters.houses(ground))
@@ -333,18 +344,28 @@ func _shared(e: Dictionary) -> void:
 			walker.look.wear([wear])      # a new body brings a coat of its own
 		else:
 			_peer(int(p.n), bool(p.real))
-		_is_so(id, p)
+	if room:
+		room.hear_all(e.room, link.id_of)
+		room.dress()
+	for p: Dictionary in e.people:
+		_is_so(link.id_of(int(p.n)), p)
 	rules.t = float(e.t)
 	rules.taken = int(e.taken)
 	for d: Dictionary in e.trunks:
 		_put_trunk(d)
 	_listen()
+	if room:
+		room.hear(e.room.score, link.id_of)
 	_wake_at = e.at
 	_lie_down()
 	walker.eye.yaw = float(e.yaw)
+	if room and room.m.fights():
+		walker.place(e.at, float(e.yaw))
 
 
 func _catch_up(e: Dictionary) -> void:
+	if room and e.get("room") is Dictionary:
+		room.hear(e.room.score, link.id_of)
 	for p: Dictionary in e.people:
 		_is_so(link.id_of(int(p.n)), p)
 	for i in e.coats.size():
@@ -545,6 +566,12 @@ func told(x: Dictionary) -> void:
 		"shot": _shot_seen(id, x)
 		"lamp":
 			lane.lights.put_out(str(x.id), x.way)
+		"score":
+			if room:
+				room.hear(x, link.id_of)
+		"stand":
+			if room:
+				room.stood(id, x.get("at", Vector3.ZERO), float(x.get("yaw", 0.0)))
 		"hit": _hit_told(id, link.id_of(int(x.by)), x)
 
 
@@ -759,6 +786,7 @@ func _world() -> void:
 	walker.screen.arranged.connect(_wait_for_me.bind(false))
 	walker.screen.wheel_pressed.connect(_settings.bind(true))
 	walker.screen.map_pressed.connect(_map.bind(true))
+	_voices()
 	walker.screen.chart.use(KvChart.land_of(lane.plan.quarter))
 	KvPrefs.paint(_air)
 	walker.screen.leaves.connect(_leave)
@@ -923,7 +951,7 @@ func _somebody(i: int) -> void:
 	add_child(s)
 	others[s.id] = s
 	if room:
-		room.add(s.id, i + 1, true)
+		room.add(s.id, i if room.serves else i + 1, true)
 	else:
 		rules.add(s.id, "", true)
 	var m: Vector2 = ground.wakes[(i * 5 + absi(seed_)) % ground.wakes.size()] + Vector2(1.3, 0.0) * float(i / ground.wakes.size())
@@ -2292,6 +2320,43 @@ func _feel_hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String, 
 			walker.eye.knock(Vector2(0.4 if fists._hand == 0 else -0.4, -0.5), 0.8 if heavy else 0.35)
 
 
+# ---------------------------------------------------------------- voices (S-27)
+
+const EARS := ["off", "team", "near"]
+
+func _voices() -> void:
+	voice = KvVoice.new()
+	voice.ear = maxi(EARS.find(str(KvPrefs.v("hear"))), 0)
+	voice.where = func(n: int) -> Vector3:
+		var id := "p%d" % n
+		return head_of(id) if others.has(id) and others[id].look.visible else Vector3.INF
+	voice.walls = func(at: Vector3) -> bool:
+		return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(walker.eye.global_position, at, 1)).is_empty()
+	if link:
+		voice.send = link.voice
+		voice.tell = link._do
+		voice.open = link.near_voice
+		link.spoken.connect(voice.hear)
+		link._do({"do": "ears", "v": voice.ear})
+	add_child(voice)
+	walker.screen.voice = voice
+	walker.screen.name_of_num = func(n: int) -> String: return name_of("p%d" % n) if others.has("p%d" % n) else ""
+	walker.screen.face_of_num = func(n: int) -> String: return others["p%d" % n].look.who if others.has("p%d" % n) else ""
+	walker.screen.mic_pressed.connect(func() -> void:
+		voice.mates = _have_mates()
+		voice.next_mic()
+		Haptics.buzz(16, 0.4))
+	walker.screen.ear_pressed.connect(func() -> void:
+		voice.mates = _have_mates()
+		voice.next_ear()
+		KvPrefs.put("hear", EARS[voice.ear])
+		Haptics.buzz(16, 0.4))
+
+
+func _have_mates() -> bool:
+	return rules.people.values().any(func(p: KvSurvive.Person) -> bool: return p != rules.people.me and p.team == rules.people.me.team)
+
+
 ## From their own eyes or from behind: chosen once, kept for every night.
 func _keep_view(own: bool) -> void:
 	var c := ConfigFile.new()
@@ -2745,6 +2810,15 @@ func _with(who: String) -> String:
 
 
 func again() -> void:
+	if KvMatch.together and link:            # the line is gone, or the match is: what you see is the table, or the room
+		if room == null or not room.tally.shows_table():
+			if room:
+				room.leave()
+			else:
+				KvMatch.go_home()
+				KvHomeFace.opens = "room"
+				get_tree().change_scene_to_file.call_deferred(KvFireside.SCENE)
+		return
 	if _shares and rules.people.has("me") and rules.t > EARLY_S:
 		write_down(rules.people.me.state == "in")      # the line was gone when it ended
 	if _shares:

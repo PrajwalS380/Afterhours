@@ -444,6 +444,7 @@ func go_online(m: Dictionary) -> void:
 			room.say(problem, false)
 		return
 	KvSurviveNight.online = true
+	KvMatch.together = true
 	_gone = 0.0
 
 

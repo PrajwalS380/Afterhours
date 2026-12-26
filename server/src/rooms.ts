@@ -482,7 +482,7 @@ function rpcRoomStart(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
       throw socError("Someone in the room can't play right now.", 9);
     }
   }
-  const s = roomPickServer(nk, here.length, room, now);
+  const s = roomPickServer(nk, here, room, now);
   if (!s) {
     throw socError("No game server is free right now. Try again in a moment.", 14);
   }
@@ -509,8 +509,10 @@ function rpcRoomStart(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
 
 // An idle game server, given a brand-new token for this room only (lobby "room_<id>": find_match never adds
 // strangers to it). Expected humans = the players starting, so the match begins once they've all connected.
-function roomPickServer(nk: nkruntime.Nakama, size: number, room: { [key: string]: any }, now: number): GameServer | null {
+function roomPickServer(nk: nkruntime.Nakama, here: any[], room: { [key: string]: any }, now: number): GameServer | null {
+  const size = here.length;
   const servers = mmServers(nk, now);
+  const seats = roomIsKv(room) ? roomKvSeats(nk, here) : [];
   for (const s of servers) {
     if (s.token || s.state !== "idle") {
       continue;
@@ -525,7 +527,7 @@ function roomPickServer(nk: nkruntime.Nakama, size: number, room: { [key: string
     s.caseId = "";
     s.room = true;
     s.bots = room.bots !== false;
-    s.kv = roomIsKv(room) ? { level: Number(room.level || 1), team_size: roomShape(room).size, rules: roomRulesOf(room) } : undefined;
+    s.kv = roomIsKv(room) ? { level: Number(room.level || 1), team_size: roomShape(room).size, rules: roomRulesOf(room), seats } : undefined;
     if (writeServerIf(nk, s, s._v || "*")) {
       return s;
     }

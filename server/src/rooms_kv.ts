@@ -319,3 +319,19 @@ function roomKeyBegins(room: { [key: string]: any }, now: number): void {
     room.key.until = now + ROOM_KEYS[String(room.key.kind)].ms;
   }
 }
+
+// Who sits where in the match: the game server seats each of them in their own team (S-31).
+function roomKvSeats(nk: nkruntime.Nakama, here: any[]): any[] {
+  const profiles = socProfiles(nk, here.map(function (m: any) { return m.user; }));
+  return here.map(function (m: any) { return { id: m.user, team: Number(m.team || 0), name: String(socPerson(m.user, profiles[m.user]).username || "") }; });
+}
+
+// Game servers only: {token, tickets} → whose tickets those are ("" for a forged one or one of another match).
+function rpcRoomKvWho(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  if (ctx.userId) {
+    throw Error("Servers only.");
+  }
+  const p = parseJson(payload || "{}");
+  const tickets = Array.isArray(p.tickets) ? p.tickets.slice(0, 50) : [];
+  return JSON.stringify({ users: tickets.map(function (t: any) { return matchTicketUser(ctx, nk, String(t || ""), String(p.token || "")); }) });
+}

@@ -2402,6 +2402,9 @@ msgstr ""
 msgid "Every night's Embers move the hand"
 msgstr "हर रात के अंगारे सुई बढ़ाते हैं"
 
+msgid "Everybody near"
+msgstr "पास के सब लोग"
+
 msgid "Everyone fights · seeded by rating"
 msgstr ""
 
@@ -3121,6 +3124,9 @@ msgstr "इलाज"
 
 msgid "Heal yourself"
 msgstr ""
+
+msgid "Hear"
+msgstr "किसे सुनें"
 
 msgid "Heavy rain"
 msgstr ""
@@ -4126,6 +4132,9 @@ msgstr ""
 
 msgid "Met Meera"
 msgstr ""
+
+msgid "Mic"
+msgstr "माइक"
 
 msgid "Midnight"
 msgstr ""
@@ -7721,8 +7730,14 @@ msgstr ""
 msgid "Voice calls"
 msgstr ""
 
+msgid "Voice chat"
+msgstr "वॉइस चैट"
+
 msgid "Voice on. You'll hear each other when they switch theirs on too."
 msgstr ""
+
+msgid "Voice volume"
+msgstr "आवाज़ का वॉल्यूम"
 
 msgid "Voice with players not in my party"
 msgstr ""
