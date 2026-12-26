@@ -9175,10 +9175,6 @@ msgstr ""
 msgid "The Bird Watcher"
 msgstr ""
 
-#: game/kv/purse/kv_wreck.gd
-msgid "The Black Current"
-msgstr ""
-
 #: game/kv/home/kv_home_face.gd
 msgid "The Climb"
 msgstr ""
@@ -9187,8 +9183,16 @@ msgstr ""
 msgid "The Clockmaker"
 msgstr ""
 
+#: game/kv/purse/kv_wreck.gd
+msgid "The Deep Well"
+msgstr ""
+
 #: game/scenes/drift/drift_memory.gd
 msgid "The Drift, as Kalapur saw it."
+msgstr ""
+
+#: game/kv/purse/kv_wreck.gd
+msgid "The Eel"
 msgstr ""
 
 #: game/kv/purse/kv_chest_page.gd
@@ -9223,6 +9227,10 @@ msgstr ""
 msgid "The Last Run"
 msgstr ""
 
+#: game/kv/purse/kv_wreck.gd
+msgid "The Last Tram"
+msgstr ""
+
 #: game/kv/purse/kv_chest_page.gd
 msgid "The Lightkeeper"
 msgstr ""
@@ -9236,7 +9244,7 @@ msgid "The Map Maker"
 msgstr ""
 
 #: game/kv/purse/kv_wreck.gd
-msgid "The Night Depot"
+msgid "The Moth Lantern"
 msgstr ""
 
 #: game/kv/purse/kv_wreck.gd
@@ -9256,15 +9264,7 @@ msgid "The Rainkeeper"
 msgstr ""
 
 #: game/kv/purse/kv_wreck.gd
-msgid "The Silk Lantern"
-msgstr ""
-
-#: game/kv/purse/kv_wreck.gd
-msgid "The Stopped Hour"
-msgstr ""
-
-#: game/kv/purse/kv_wreck.gd
-msgid "The Sunken Court"
+msgid "The Stopped Clock"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
