@@ -45,7 +45,7 @@ void vertex() {
 	float sway = (sin(life.x * 1.7 + VERTEX.y * 34.0) * 0.6 + sin(life.x * 2.9 + VERTEX.y * 71.0) * 0.4) * wakes.z;
 	own = VERTEX;                                               // what is printed on tin moves with it
 	if (who == 1) {
-		tin_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z);
+		tin_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank);
 	} else if (way > 2.5) {                                            // the breaker rolls
 		VERTEX += vec3(0.0, sway * 0.0022 + life.w * -0.004, -0.0018 * sway - 0.010 * life.z) * much;
 	} else if (way > 1.5) {                                     // foam breathes
@@ -54,7 +54,7 @@ void vertex() {
 		r.z = min(r.z, 0.25);
 		VERTEX += (r * (0.0010 * sway + 0.0022 * life.y + 0.017 * life.z + 0.009 * life.w) - vec3(0.0, 0.012 * life.z * much, 0.0)) * much;
 	}
-	if (wakes.w > 0.0) {                                        // empty: it goes as it came, as water
+	if (wakes.w > 0.0 && who == 0) {                            // empty: it goes as it came, as water
 		VERTEX.xy *= 1.0 + 0.25 * wakes.w;
 		VERTEX.z *= 1.0 - 0.93 * wakes.w * wakes.w;
 	}
@@ -87,7 +87,7 @@ vec3 around(vec3 r, float rough) {
 }
 
 void fragment() {
-	if (wakes.w > 0.0 && texture(grain_tex, own.xy * 9.0 + own.z * 5.0).b < smoothstep(0.25, 1.0, wakes.w) * 1.05) {
+	if (wakes.w > 0.0 && who == 0 && texture(grain_tex, own.xy * 9.0 + own.z * 5.0).b < smoothstep(0.25, 1.0, wakes.w) * 1.05) {
 		discard;
 	}
 	vec4 s = vec4(texture(shape_tex, vec3(UV, 0.0)).r, texture(shape_tex, vec3(UV, 1.0)).r, texture(shape_tex, vec3(UV, 2.0)).r, texture(shape_tex, vec3(UV, 3.0)).r);
@@ -118,7 +118,7 @@ void fragment() {
 	if (tin) {
 		vec3 glowing;
 		float bare;
-		c = printed(own, told, texture(grain_tex, own.yz * 5.0 + own.x * 3.0).b, texture(grain_tex, vec2(own.y * 9.0 + own.x * 4.0, own.z * 70.0)).b, ridge, groove, open_, metres, life, enamel_c, enamel_low, storm_c, pale_c, paint_c, light_c, glowing, bare);
+		c = printed(own, told, texture(grain_tex, own.yz * 5.0 + own.x * 3.0).b, texture(grain_tex, vec2(own.y * 9.0 + own.x * 4.0, own.z * 70.0)).b, ridge, groove, open_, metres, life, enamel_c, enamel_low, storm_c, pale_c, paint_c, light_c, tank, glowing, bare);
 		c = mix(c, metal_c * 0.8, bare);
 		metal = bare * 0.95;
 		rough = mix(0.16, 0.30, bare);

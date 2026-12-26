@@ -17,7 +17,7 @@ const KINDS := {
 		{"metal_c": "ffc561", "metal_low": "3a1208", "enamel_c": "d3172a", "enamel_low": "3d0418", "storm_c": "e0522c", "storm_low": "1f0409", "light_c": "ffd98a"},      # Red Sky
 		{"metal_c": "f3f2fa", "metal_low": "241c4a", "enamel_c": "e9e6ff", "enamel_low": "5a3cc0", "storm_c": "9a7cf0", "storm_low": "120a34", "light_c": "e6d9ff"},      # Moonwater
 	]},
-	"tin_tiger": {"gun": "breaker", "core": "breaker_core", "who": 1, "designs": [
+	"tin_tiger": {"gun": "breaker", "core": "breaker_core", "who": 1, "air": {"pop": Vector3(0, 0.475, 0.036)}, "designs": [
 		{"metal_c": "dfe2e8", "metal_low": "14151a", "enamel_c": "ff7a08", "enamel_low": "140b06", "storm_c": "07973f", "pale_c": "f6dfa6", "paint_c": "d90a22", "light_c": "ffcf6a"},      # as it came out of the box
 		{"metal_c": "e6e9f2", "metal_low": "10141f", "enamel_c": "e8ecf2", "enamel_low": "0a1c5a", "storm_c": "e0207a", "pale_c": "ffffff", "paint_c": "0a9fd0", "light_c": "9fe4ff"},      # snow
 		{"metal_c": "ffc861", "metal_low": "2a1406", "enamel_c": "3a1478", "enamel_low": "f0b428", "storm_c": "0a9a90", "pale_c": "ffd9e8", "paint_c": "e8246a", "light_c": "ffb060"},      # night
@@ -45,6 +45,7 @@ var _going := false
 var _full := 1.0
 var _voice: AudioStreamPlayer3D
 var _life := Vector4()
+var _wind := 0.0                                         ## rad its key still has to be wound
 var _runs := Vector2()                                   ## Tin Tiger: the pump, the key
 var _down := Vector4(0, 0, -1, 1)
 
@@ -125,14 +126,18 @@ static func air_material(kind_: String, design: int) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = load(DIR + "kv_living_air.gdshader")
 		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
-		for c: String in ["storm_c", "light_c"]:
-			m.set_shader_parameter(c, Color(str(KINDS[kind_].designs[design][c])))
+		m.set_shader_parameter("who", int(KINDS[kind_].get("who", 0)))
+		for c: String in ["storm_c", "light_c", "enamel_c", "paint_c"]:
+			if KINDS[kind_].designs[design].has(c):
+				m.set_shader_parameter(c, Color(str(KINDS[kind_].designs[design][c])))
 		_made[key] = m
 	return _made[key]
 
 
 ## Cards: twelve puffs along the guard's sides, never over the line of sight, and four bolts out of the mouth.
 static func breath(d: Dictionary) -> ArrayMesh:
+	if d.has("pop"):                                                          # Tin Tiger: one star before its jaws
+		return cards([[d.pop, Vector3.UP, 0.46, 3.0]], AABB(Vector3(-0.35, 0.1, -0.35), Vector3(0.7, 0.7, 0.7)))
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 5
 	var all := []
@@ -145,7 +150,7 @@ static func breath(d: Dictionary) -> ArrayMesh:
 	return cards(all, AABB(Vector3(-0.2, -0.1, -0.2), Vector3(0.4, 1.0, 0.4)))
 
 
-## all: [root, which way, how large, 0 a puff, 1 a bolt, 2 a long thin one]
+## all: [root, which way, how large, 0 a puff, 1 a bolt, 2 a long thin one, 3 a star]
 static func cards(all: Array, box: AABB) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
@@ -243,6 +248,9 @@ func lives(dt: float, heart: float, tilt: Vector3) -> void:
 	_air = fmod(_air + dt, 600.0)
 	_life.w = maxf(_life.w - dt / FIRE, 0.0)
 	_strike = maxf(_strike - dt / 0.30, 0.0)
+	var winds := minf(_wind, dt * TAU)
+	_wind -= winds
+	_runs.y = fmod(_runs.y - winds + (dt * 0.7 if has("breath") and _wind <= 0.0 else 0.0), TAU)      # it runs down slowly, hands wind it up again
 	if has("breath"):
 		_life.x = fmod(_life.x + dt, 600.0)
 		_life.y = heart
@@ -289,6 +297,9 @@ func beats(per_minute: float) -> void:
 
 
 func left(share: float) -> void:
+	if kind == "tin_tiger" and share > _full + 0.01 and has("hands"):         # a shell went in: one more turn of the key
+		_wind += PI
+		_say("in")
 	_full = share
 	_down.w = share
 
@@ -298,7 +309,10 @@ func gun_moved(_open: float, wait: float, _kick: float) -> void:
 		fired()
 	_wait = wait
 	if kind == "tin_tiger":
+		var was := _runs.x
 		_runs.x = KvGuns.bolt(wait)                                           # its drum goes with the gun's own pump
+		if was < 0.8 and _runs.x >= 0.8 and has("breath"):                    # the jaws snap
+			_say("out")
 
 
 func rises(k: float) -> void:

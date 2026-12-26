@@ -11,6 +11,9 @@ static func draw(kind: String, on: CanvasItem, from: Vector2, to: Vector2, k: fl
 	if k <= 0.0 or k >= 1.0:
 		return
 	var d: Dictionary = KvLiving.KINDS[kind].designs[design]
+	if kind == "tin_tiger":
+		_tiger(on, from, to, k, a, d)
+		return
 	var light := Color(str(d.light_c))
 	var storm := Color(str(d.storm_c))
 	var u := clampf(from.distance_to(to) * 0.085, 7.0, 42.0)
@@ -50,3 +53,42 @@ static func draw(kind: String, on: CanvasItem, from: Vector2, to: Vector2, k: fl
 			on.draw_polyline(pts, Color(1, 1, 1, fade), maxf(u * 0.07, 1.2), true)
 			on.draw_circle(pts[-1], u * 0.22, Color(1, 1, 1, 0.9 * fade), true, -1.0, true)
 			on.draw_circle(pts[-1], u * 0.55, Color(light, 0.25 * fade), true, -1.0, true)
+
+
+## The Tin Tiger comes along the wire, bites the lantern off, carries the light over between its teeth and spits it into the other one.
+static func _tiger(on: CanvasItem, from: Vector2, to: Vector2, k: float, a: float, d: Dictionary) -> void:
+	var u := clampf(from.distance_to(to) * 0.085, 7.0, 42.0)
+	var side := signf(to.x - from.x) if absf(to.x - from.x) > 0.01 else 1.0
+	var skin := Color(str(d.enamel_c))
+	var dark := Color(str(d.enamel_low))
+	var pale := Color(str(d.pale_c))
+	var red := Color(str(d.paint_c))
+	var light := Color(str(d.light_c))
+	var there := smoothstep(0.0, 0.10, k) * smoothstep(1.0, 0.92, k) * a
+	var bites := smoothstep(0.24, 0.32, k)
+	var carries := smoothstep(0.36, 0.84, k)
+	var spits := smoothstep(0.86, 0.94, k)
+	var at := from.lerp(to, carries) + Vector2(-side * u * (1.5 - 0.9 * bites * (1.0 - spits)), -u * 0.15 - absf(sin(carries * PI * 4.0)) * u * 0.35)      # it hops
+	var open := (1.0 - bites) * smoothstep(0.04, 0.2, k) + spits
+	var f := func(x: float, y: float) -> Vector2: return at + Vector2(x * side, y) * u
+	if bites > 0.5 and spits < 1.0:                                      # the light shines out between the teeth
+		on.draw_circle(f.call(0.85, 0.25), u * 1.0, Color(light, 0.28 * there), true, -1.0, true)
+		on.draw_circle(f.call(0.80, 0.25), u * 0.42, Color(light, 0.95 * there), true, -1.0, true)
+	var jaw := 0.55 * open
+	on.draw_colored_polygon(PackedVector2Array([f.call(-0.45, 0.30), f.call(0.80, 0.42 + jaw), f.call(0.72, 0.72 + jaw), f.call(-0.10, 0.86 + jaw * 0.5)]), Color(pale, there))
+	on.draw_circle(f.call(-0.62, -0.72), u * 0.34, Color(dark, there), true, -1.0, true)                      # ear
+	on.draw_circle(f.call(-0.62, -0.70), u * 0.20, Color(pale, there), true, -1.0, true)
+	on.draw_circle(f.call(0, 0), u * 0.86, Color(skin, there), true, -1.0, true)
+	for i in 4:                                                          # stripes from behind
+		var w := PI * (0.80 + 0.20 * i)
+		var out := Vector2(cos(w), sin(w))
+		on.draw_colored_polygon(PackedVector2Array([f.call(out.x * 0.86 - out.y * 0.12, out.y * 0.86 + out.x * 0.12), f.call(out.x * 0.86 + out.y * 0.12, out.y * 0.86 - out.x * 0.12), f.call(out.x * 0.34, out.y * 0.34)]), Color(dark, there))
+	on.draw_circle(f.call(0.62, 0.08), u * 0.40, Color(pale, there), true, -1.0, true)
+	on.draw_circle(f.call(0.94, -0.18), u * 0.16, Color(red, there), true, -1.0, true)
+	on.draw_circle(f.call(0.30, -0.36), u * 0.24, Color(1, 1, 1, there), true, -1.0, true)
+	on.draw_circle(f.call(0.38, -0.36), u * 0.13, Color(dark, there), true, -1.0, true)
+	for x: float in [0.46, 0.80]:                                        # teeth
+		on.draw_colored_polygon(PackedVector2Array([f.call(x - 0.11, 0.38), f.call(x + 0.11, 0.38), f.call(x, 0.72)]), Color(1, 1, 1, there))
+		on.draw_colored_polygon(PackedVector2Array([f.call(x - 0.10, 0.50 + jaw), f.call(x + 0.10, 0.50 + jaw), f.call(x, 0.24 + jaw)]), Color(1, 1, 1, there))
+	if spits > 0.0:
+		on.draw_circle(to, u * 0.55 * spits, Color(light, 0.35 * a), true, -1.0, true)

@@ -35,7 +35,12 @@ static func material(kind: String, design: int) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = load(KvLiving.DIR + "kv_living_touch.gdshader")
 		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
-		m.set_shader_parameter("light_c", Color(str(KvLiving.KINDS[kind].designs[design].light_c)))
+		var d: Dictionary = KvLiving.KINDS[kind].designs[design]
+		m.set_shader_parameter("light_c", Color(str(d.light_c)))
+		m.set_shader_parameter("who", int(KvLiving.KINDS[kind].get("who", 0)))
+		if d.has("paint_c"):
+			m.set_shader_parameter("paint_c", Color(str(d.paint_c)))
+			m.set_shader_parameter("drum_c", Color(str(d.storm_c)))
 		KvFog.join(m)
 		_made[key] = m
 	return _made[key]

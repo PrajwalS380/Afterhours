@@ -11,13 +11,24 @@ const LINE_M := 16.0
 
 static var _cloud: ArrayMesh
 
+const HOPS := 3.0
+const FAR := 3.6                                         ## m the Tin Tiger comes along the lane
+
 var lasts := SOUL_S
+var _toy: KvNest
 var _s := 0.0
 var _seed := 0.0
 
 
 static func soul(kind: String, at: Vector3, size := 1.0, design := 0) -> KvLivingLoose:
 	var n := KvLivingLoose.new()
+	if kind == "tin_tiger":                                               # it hops along over the heads, as a wound-up toy hops over a table
+		n._toy = KvNest.make(kind, design)
+		n.add_child(n._toy)
+		n.position = at
+		n.scale = Vector3.ONE * size
+		n._start()
+		return n
 	if _cloud == null:
 		_cloud = _storm()
 	n.mesh = _cloud
@@ -57,6 +68,14 @@ func _tell() -> void:
 	var u := clampf(_s / lasts, 0.0, 1.0)
 	if lasts == LINE_S:
 		set_instance_shader_parameter("life", Vector4(_seed + _s, 1.0, 0.0, 1.0 - u))
+		return
+	if _toy:
+		var hop := fposmod(u * HOPS, 1.0)
+		var large := smoothstep(0.0, 0.10, u) * smoothstep(1.0, 0.92, u)
+		var up := sin(PI * hop)
+		_toy.position = Vector3((u - 0.5) * FAR, HIGH + 0.05 + 0.75 * up, 0)
+		_toy.basis = (Basis(Vector3.UP, PI / 2.0) * Basis(Vector3.RIGHT, -0.35 * cos(PI * hop))).scaled(Vector3(1.0, 1.0 - 0.16 * exp(-up * 8.0), 1.0) * 1.7 * maxf(large, 0.01))
+		_toy.opens(smoothstep(0.35, 0.8, up) * 0.6)                       # it snaps in the air
 		return
 	var there := smoothstep(0.0, 0.18, u) * smoothstep(1.0, 0.70, u)
 	var strikes := 0.0                                                    # three bolts, the second the brightest
