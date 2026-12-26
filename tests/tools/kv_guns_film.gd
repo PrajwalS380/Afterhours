@@ -113,7 +113,10 @@ func _dress() -> void:
 		return
 	var held: KvGunShape = g.look.held
 	if _at < _looks.size() and held.shape.wears == null:
-		KvGunLook.dress(held, _looks[_at])
+		if KvLiving.KINDS.has(_looks[_at].get_slice(":", 0)):              # cloudburst:2 = its third design
+			KvGunLook.on(held, _looks[_at].get_slice(":", 0), KvLiving.POWERS, int(_looks[_at].get_slice(":", 1)) if ":" in _looks[_at] else 0)
+		else:
+			KvGunLook.dress(held, _looks[_at])
 		KvGunLook.deed(held, 0.7)
 	if not LIKE.has(_guns[_at]):
 		held.weather(_snow, _soot)

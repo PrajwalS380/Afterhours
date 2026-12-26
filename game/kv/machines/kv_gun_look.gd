@@ -94,6 +94,11 @@ static func dress(gun: KvGunShape, id: String) -> void:
 		gun.tale = KvGunTale.give(gun, id, TRADES[id])
 
 
+## A Living gun (chapter 67): sculpted, over the shape of its own gun. powers: which of the nine woke. design 0, 1, 2: its colours.
+static func on(gun: KvGunShape, kind: String, powers := KvLiving.POWERS, design := 0) -> KvLiving:
+	return KvLiving.on(gun, kind, powers, design)
+
+
 static func deed(gun: KvGunShape, much: float) -> void:
 	gun.shape.look.set_instance_shader_parameter("deed", clampf(much, 0.0, 1.0))
 
@@ -150,3 +155,38 @@ static func with_rest(path: String) -> ArrayMesh:
 			out.surface_set_name(i, from.surface_get_name(i))
 		_rest[path] = out
 	return _rest[path]
+
+
+## Where a round of a Living gun lands. Add it to the world; it goes by itself.
+static func touch(kind: String, at: Vector3, normal: Vector3, design := 0) -> Node3D:
+	return KvLivingTouch.make(kind, at, normal, design)
+
+
+## Its white outline, 512 × 160, the muzzle to the right: what hangs under the wire.
+static func sign(kind: String) -> Texture2D:
+	return load(KvLiving.DIR + kind + "_sign.webp")
+
+
+## How the light goes over from lantern to lantern, drawn on the screen. k 0 … 1.
+static func flame(kind: String, canvas: CanvasItem, from: Vector2, to: Vector2, k: float, a := 1.0, design := 0) -> void:
+	KvLivingFlame.draw(kind, canvas, from, to, k, a, design)
+
+
+## What the fallen leave when it was this gun: opens(k), empty().
+static func nest(kind: String, design := 0) -> KvNest:
+	return KvNest.make(kind, design)
+
+
+## The power Soul: its creature over the lane for 2 s (`at` on the ground), or with size 6 over the water when a night begins.
+static func soul(kind: String, at: Vector3, size := 1.0, design := 0) -> Node3D:
+	return KvLivingLoose.soul(kind, at, size, design)
+
+
+## The power Voice: a thin bolt from its mouth to where the round went, 0.1 s.
+static func line(kind: String, from: Vector3, to: Vector3, design := 0) -> Node3D:
+	return KvLivingLoose.line(kind, from, to, design)
+
+
+## The gun in your own hand (null when the night ends): only this one is ever drawn from near, and there is never more than one.
+static func mine(g: KvGunShape) -> void:
+	KvLiving.is_mine(g.living if g else null)

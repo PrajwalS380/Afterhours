@@ -1,7 +1,7 @@
 extends Node
 ## The dark test of chapter 65: no look hides its gun, none shines. Each one at 30 m in the hand's height, by moonlight and under a street
 ## lamp, against dark stone and against a coat; a lens with a long glass gives enough points to count.
-##   xvfb-run -a godot --path . --resolution 960x540 res://tests/tools/kv_looks_dark.tscn -- [--gun kestrel] [--out dir]
+##   xvfb-run -a godot --path . --resolution 960x540 res://tests/tools/kv_looks_dark.tscn -- [--gun kestrel] [--out dir] [--living 1]
 ## Measured: how bright the gun is on the mean and at its brightest hundredth. Allowed: between the darkest plain gun times 0.6 and the
 ## brightest plain gun times 1.6. A look outside of that is easier or harder to see than somebody without one.
 const FAR := 30.0
@@ -55,7 +55,11 @@ func _ready() -> void:
 	var bad := 0
 	var n := 0
 	var kind := str(a.get("gun", "kestrel"))
-	for t: Dictionary in [KvGunLook.PAINTED, KvGunLook.CARVED, KvGunLook.TRADES, KvGunLook.TURNING]:
+	var living := {}                                                       # the Living ones: awake, five parts lit, the heart at its loudest
+	for id: String in KvLiving.KINDS:
+		for d in 3:
+			living["%s:%d" % [id, d]] = {"gun": KvLiving.KINDS[id].gun}
+	for t: Dictionary in [living] if a.has("living") else [KvGunLook.PAINTED, KvGunLook.CARVED, KvGunLook.TRADES, KvGunLook.TURNING, living]:
 		for id: String in t:
 			n += 1
 			var line := "%-14s" % id
@@ -75,7 +79,11 @@ func _ready() -> void:
 ## Mean and brightest hundredth of what the gun covers, as the eye takes it (sRGB). Its shape is known from a second picture in white light.
 func _measure(kind: String, id: String, lamp: String) -> Array:
 	var g := KvGunShape.make(kind, "far")
-	if id != "":
+	if KvLiving.KINDS.has(id.get_slice(":", 0)):
+		var l := KvGunLook.on(g, id.get_slice(":", 0), KvLiving.POWERS, int(id.get_slice(":", 1)))
+		l.grown(5)
+		l.pose(2.0, 1.0, 0.0, 0.0)
+	elif id != "":
 		KvGunLook.dress(g, id)
 		KvGunLook.deed(g, 1.0)
 	add_child(g)
@@ -90,7 +98,7 @@ func _measure(kind: String, id: String, lamp: String) -> Array:
 	var b := await _picture()
 	_eye.environment = null
 	if _out != "":
-		a.save_png(_out.path_join("%s_%s_%s.png" % [kind, id if id != "" else "plain", lamp]))
+		a.save_png(_out.path_join("%s_%s_%s.png" % [kind, id.replace(":", "_") if id != "" else "plain", lamp]))
 	g.queue_free()
 	await get_tree().process_frame
 	var all := PackedFloat32Array()
