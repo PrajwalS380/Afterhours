@@ -10,6 +10,8 @@ uniform vec3 enamel_c : source_color = vec3(1.0, 0.3, 0.02);
 uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter
 instance uniform vec4 life : instance_index(1) = vec4(0.0);      // as in kv_living: seconds, heart, open, fire
 
+instance uniform float eye : instance_index(2) = 0.0;           // 1: you look along it yourself
+
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 
 varying float strong;
@@ -38,7 +40,7 @@ void vertex() {
 		vec3 mid = (MODELVIEW_MATRIX * vec4(at, 1.0)).xyz;
 		strong = life.w;
 		hole = smoothstep(1.4, 1.1, -mid.z);                    // from your own eye it is smaller and open in the middle, so what you aim at stays seen
-		float size = CUSTOM0.x * (1.25 - 0.55 * life.w) * step(0.02, life.w) * (1.0 - 0.35 * hole);
+		float size = CUSTOM0.x * (1.25 - 0.55 * life.w) * step(0.02, life.w) * (1.0 - 0.35 * hole) * (1.0 - 0.5 * eye);
 		float turn = floor(life.x * 9.0) * 1.7;
 		VERTEX = mid + vec3(mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * q * size, 0.0);
 		place = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;

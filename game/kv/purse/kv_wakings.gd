@@ -54,8 +54,12 @@ static func wake(p: KvPurse, id: String, power: String, order: String) -> String
 	return ""
 
 
+## Every Living gun has one look of its own (the owner, 26 December: no skins that differ by colour). An older choice becomes 0.
+const LOOKS := 0
+
+
 static func colours(p: KvPurse, id: String) -> int:
-	return clampi(int(p.design.get(id, 0)), 0, 2)
+	return clampi(int(p.design.get(id, 0)), 0, LOOKS)
 
 
 ## What hands need to know, in one word that also goes over the net: "cloudburst|voice,flame|1".
@@ -71,7 +75,7 @@ static func read(word_: String) -> Dictionary:
 		return {}
 	var parts := word_.split("|")
 	return {"kind": kind, "powers": Array(parts[1].split(",", false)).filter(func(w: String) -> bool: return w in KvLiving.POWERS) if parts.size() > 1 else [],
-		"design": clampi(int(parts[2]), 0, 2) if parts.size() > 2 else 0}
+		"design": clampi(int(parts[2]), 0, LOOKS) if parts.size() > 2 else 0}
 
 
 static func has(word_: String, power: String) -> bool:

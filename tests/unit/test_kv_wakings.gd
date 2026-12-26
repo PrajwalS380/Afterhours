@@ -44,16 +44,16 @@ func test_forty_nights_wake_all_and_the_soul_is_last() -> void:
 		order.append(w)
 	assert_eq(order[-1], "soul")
 	assert_eq([KvWakings.offered(p, ID), KvWakings.due(p, ID), KvWakings.nights_left(p, ID)], [[], 0, 0])
-	p.design[ID] = 2
+	p.design[ID] = 2                         # from before there was one look for each
 	assert_true(p.save())
 	var q := KvPurse.kept(F)
-	assert_eq([KvWakings.woken(q, ID), q.used, KvWakings.colours(q, ID)], [order, {ID: 40}, 2])
+	assert_eq([KvWakings.woken(q, ID), q.used, KvWakings.colours(q, ID)], [order, {ID: 40}, 0])
 
 
 func test_a_word_from_outside_breaks_nothing() -> void:
-	assert_eq(KvWakings.read("cloudburst|voice,flame|1"), {"kind": "cloudburst", "powers": ["voice", "flame"], "design": 1})
+	assert_eq(KvWakings.read("cloudburst|voice,flame|1"), {"kind": "cloudburst", "powers": ["voice", "flame"], "design": 0})
 	assert_eq(KvWakings.read("cloudburst"), {"kind": "cloudburst", "powers": [], "design": 0})
-	assert_eq(KvWakings.read("cloudburst|x,,voice|99|7"), {"kind": "cloudburst", "powers": ["voice"], "design": 2})
+	assert_eq(KvWakings.read("cloudburst|x,,voice|99|7"), {"kind": "cloudburst", "powers": ["voice"], "design": 0})
 	for s: String in ["", "|", "lorry", "../x|voice|0"]:
 		assert_eq(KvWakings.read(s), {})
 
@@ -61,12 +61,14 @@ func test_a_word_from_outside_breaks_nothing() -> void:
 func test_a_night_with_it_counts_and_gifts_come() -> void:
 	var p := _purse()
 	p.wear("kestrel", "cloudburst")
+	for kind: String in KvLiving.KINDS:      # all that there are
+		p.give(KvLiving.KINDS[kind].gun, kind)
 	var s := KvStory.new()
 	s.level = 5
 	var d := {"quit": false, "lasted": 1.0, "beaten": 0}
 	var out := p.night("n1", d, s, 1.8e9, ["kestrel"])
 	assert_eq(p.used[ID], 1)
-	assert_eq(out.gifts.size(), 1, "a Storied one; there is no second Living one yet")
+	assert_eq(out.gifts.size(), 1, "a Storied one; there is no other Living one left")
 	assert_eq(p.gifts, out.gifts)
 	assert_false(p.stones.has("gift_5"), "it comes when there is a new one")
 	p.night("n2", d, s, 1.8e9 + 600, [])
@@ -76,7 +78,7 @@ func test_a_night_with_it_counts_and_gifts_come() -> void:
 	p.owned.erase(ID)
 	p.on.clear()
 	d.quit = false
-	assert_eq(p.night("n4", d, s, 1.8e9 + 1800).gifts, [ID], "at level 5 the first Living gun is a gift")
+	assert_eq(p.night("n4", d, s, 1.8e9 + 1800).gifts, [ID], "at level 5 a Living gun you don't have is a gift")
 
 
 func test_the_page_shows_every_power_and_leaves_the_gun_as_it_was() -> void:
@@ -120,8 +122,7 @@ func test_the_page_shows_every_power_and_leaves_the_gun_as_it_was() -> void:
 	h.face.choose("wakes:show:" + w)
 	h.face.choose("wakes:wake")
 	assert_eq([KvWakings.woken(p, ID), p.moti], [[w], 400], "the nights were enough")
-	h.face.choose("wakes:colour:1")
-	assert_eq(h.you.living().design(), 1)
+	assert_false(h.face._hits.any(func(q: Array) -> bool: return str(q[1]).begins_with("wakes:colour")), "no colours to choose")
 	h.free()
 	KvPurse._one = null
 

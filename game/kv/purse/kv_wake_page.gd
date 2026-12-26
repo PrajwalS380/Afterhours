@@ -47,11 +47,6 @@ func choose(q: PackedStringArray) -> void:
 				show(chosen)
 				Haptics.buzz(60, 0.9)
 				return
-		"colour":
-			stop()
-			p.design[id] = clampi(int(q[2]), 0, 2)
-			p.save()
-			f.home.hold()
 	Haptics.buzz(16, 0.35)
 
 
@@ -167,17 +162,6 @@ func draw(r: Rect2, a: float) -> void:
 
 func _foot(r: Rect2, two: Array, a: float) -> void:
 	var h := f.size.y
-	for i in 3:                              # its three colours
-		var d: Dictionary = KvLiving.KINDS[id.get_slice("/", 1)].designs[i]
-		var c := Vector2(r.position.x + h * (0.045 + 0.082 * i), r.position.y + h * 0.048)
-		var q := PackedVector2Array()
-		for j in 25:
-			q.append(c + Vector2.from_angle(PI * j / 24.0 + PI * 0.75) * h * 0.027)
-		f.draw_circle(c, h * 0.027, Color(Color(str(d.metal_c)), a), true, -1.0, true)
-		f.draw_colored_polygon(q, Color(Color(str(d.enamel_c)), a))
-		if i == design():
-			f.draw_arc(c, h * 0.036, 0, TAU, 40, Color(KvHomeFace.GLOW, a), h * 0.0042, true)
-		f._hit(Rect2(c - Vector2.ONE * h * 0.040, Vector2.ONE * h * 0.080), "wakes:colour:%d" % i)
 	var n := KvWakings.woken(p, id).size()
 	if n >= KvWakings.NIGHTS.size():
 		return

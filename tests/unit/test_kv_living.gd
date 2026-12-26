@@ -76,13 +76,35 @@ func test_it_lives_and_stops() -> void:
 	g.free()
 
 
-func test_designs_are_colours_only() -> void:
+## The owner, 26 December: skins don't differ by colour. Each has one look and a shape of its own.
+func test_each_has_one_look_of_its_own() -> void:
+	var shapes := {}
 	for kind: String in KvLiving.KINDS:
-		assert_eq(KvLiving.KINDS[kind].designs.size(), 3)
-		var one := KvLiving.material(kind, 0, "near")
-		for d in [1, 2]:
-			assert_true(KvLiving.material(kind, d, "near").shader == one.shader, "one shader for all")
-			assert_true(KvLiving.material(kind, d, "near").get_shader_parameter("shape_tex") == one.get_shader_parameter("shape_tex"), "one picture for all")
+		assert_eq(KvLiving.KINDS[kind].designs.size(), 1)
+		var h := FileAccess.get_md5(KvLiving.DIR + kind + "_middle.res")
+		assert_false(shapes.has(h), "%s has the shape of %s" % [kind, shapes.get(h, "")])
+		shapes[h] = kind
+
+
+## In your own sights its flame is half as large and gone after 60 ms, and the tiger's key slips away.
+func test_nothing_hides_what_you_aim_at() -> void:
+	for kind: String in ["tin_tiger", "kite_cutter"]:
+		var g := _worn(kind)
+		var l := g.living
+		KvLiving.mine = l
+		l.rises(1.0)
+		l.fired()
+		assert_near(l._eye, 1.0, 0.001)
+		l.lives(0.03, 0.0, Vector3.DOWN)
+		assert_true(l._pop > 0.4, "one sees it")
+		l.lives(0.031, 0.0, Vector3.DOWN)
+		assert_eq(l._pop, 0.0, "gone after 60 ms")
+		l.rises(0.0)
+		l.fired()
+		l.lives(0.061, 0.0, Vector3.DOWN)
+		assert_true(l._pop > 0.3, "from the hip it stays its own time")
+		KvLiving.mine = null
+		g.free()
 
 
 ## The owner's rule: no file over 200 KB without a yes. Only the near ones have asked. All of one look: 1.8 MB.
@@ -100,27 +122,32 @@ func test_files_are_small() -> void:
 
 ## People choose the order, so every power works alone and leaves the others asleep.
 func test_every_power_alone() -> void:
-	for power: String in KvLiving.POWERS + [""]:
-		var g := KvGunShape.make("kestrel", "near")
-		var l := KvGunLook.on(g, "cloudburst", [power] if power else [])
-		l.lives(1.0, 0.7, Vector3(1, 0, 0))
-		assert_eq(l._life.x > 0.0, power == "breath", power + ": it breathes")
-		assert_eq(l._down.x > 0.5, power == "breath", power + ": water runs")
-		l.fired()
-		assert_eq(l._life.w > 0.0, power == "voice", power + ": its own fire")
-		l.rises(1.0)
-		assert_eq(l._life.z > 0.0, power == "rising", power + ": it opens")
-		l.grown(3)
-		assert_eq(l._grown > 0.0, power == "rising", power + ": deeds light it")
-		l.left(0.5)
-		l.loads(0.2)
-		l.loads(0.9)
-		assert_eq(l._down.w < 0.01, power == "hands", power + ": water runs out")
-		l.loads(0.5)
-		l.loads(0.0)
-		assert_eq(l._strike > 0.0, power == "hands", power + ": a bolt fills it")
-		assert_near(l._down.w, 0.5, 0.001, power + ": as full as it is")
-		g.free()
+	for kind: String in KvLiving.KINDS:
+		for power: String in KvLiving.POWERS + [""]:
+			_alone(kind, power)
+
+
+func _alone(kind: String, power: String) -> void:
+	var g := KvGunShape.make(KvLiving.KINDS[kind].gun, "near")
+	var l := KvGunLook.on(g, kind, [power] if power else [])
+	l.lives(1.0, 0.7, Vector3(1, 0, 0))
+	assert_eq(l._life.x > 0.0, power == "breath", kind + " " + power + ": it breathes")
+	assert_eq(l._down.x > 0.5, power == "breath", kind + " " + power + ": water runs")
+	l.fired()
+	assert_eq(l._life.w > 0.0, power == "voice", kind + " " + power + ": its own fire")
+	l.rises(1.0)
+	assert_eq(l._life.z > 0.0, power == "rising", kind + " " + power + ": it opens")
+	l.grown(3)
+	assert_eq(l._grown > 0.0, power == "rising", kind + " " + power + ": deeds light it")
+	l.left(0.5)
+	l.loads(0.2)
+	l.loads(0.9)
+	assert_eq(l._down.w < 0.01, power == "hands", kind + " " + power + ": water runs out")
+	l.loads(0.5)
+	l.loads(0.0)
+	assert_eq(l._strike > 0.0, power == "hands", kind + " " + power + ": a bolt fills it")
+	assert_near(l._down.w, 0.5, 0.001, kind + " " + power + ": as full as it is")
+	g.free()
 
 
 func test_deeds_light_five_parts() -> void:
@@ -207,14 +234,15 @@ func test_soul_and_line() -> void:
 ## When time stands still only a gun with a Soul goes on.
 func test_time_stands() -> void:
 	KvLiving.stands = true
-	for power: String in ["soul", "voice"]:
-		var g := KvGunShape.make("kestrel", "near")
-		var l := KvGunLook.on(g, "cloudburst", ["breath", power])
-		add_child(g)
-		var was := l._life.x
-		l._process(0.5)
-		assert_eq(l._life.x > was, power == "soul", power)
-		g.queue_free()
+	for kind: String in KvLiving.KINDS:
+		for power: String in ["soul", "voice"]:
+			var g := KvGunShape.make(KvLiving.KINDS[kind].gun, "near")
+			var l := KvGunLook.on(g, kind, ["breath", power])
+			add_child(g)
+			var was := l._life.x
+			l._process(0.5)
+			assert_eq(l._life.x > was, power == "soul", kind + " " + power)
+			g.queue_free()
 	KvLiving.stands = false
 
 

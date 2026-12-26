@@ -47,7 +47,7 @@ void vertex() {
 	float sway = (sin(life.x * 1.7 + VERTEX.y * 34.0) * 0.6 + sin(life.x * 2.9 + VERTEX.y * 71.0) * 0.4) * wakes.z;
 	own = VERTEX;                                               // what is printed on tin moves with it
 	if (who == 1) {
-		tin_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank);
+		tin_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank, tank > 0.5 ? 0.0 : wakes.w);
 	} else if (who == 2) {
 		kite_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank);
 	} else if (way > 2.5) {                                            // the breaker rolls
