@@ -53,11 +53,11 @@ void fragment() {
 	float bub = texture(noise, q * 0.33).r * 0.6 + texture(noise, q * 0.9 + 0.3).r * 0.4;
 	float along = o.z + 13.0;
 	float skin = smoothstep(0.75 + 0.03 * max(along, 0.0) * fast, 0.0, off) * step(-13.5, o.z) * step(o.z, 24.0) * (0.25 + 0.75 * fast);
-	float arm = smoothstep(1.1, 0.0, abs(off - 0.34 * along)) * smoothstep(0.0, 3.0, along) * smoothstep(46.0, 8.0, along) * fast * 0.8;
+	float arm = smoothstep(1.1, 0.0, abs(off - 0.34 * along)) * smoothstep(0.0, 3.0, along) * smoothstep(46.0, 8.0, along) * fast;
 	float tail = smoothstep(6.0, 3.0, abs(o.x)) * smoothstep(20.0, 24.0, o.z) * smoothstep(75.0, 30.0, o.z) * fast;
 	float much = clamp(max(skin, max(arm, tail)), 0.0, 1.0);
-	float foam = smoothstep(0.62, 0.40, bub + 0.32 * (1.0 - much)) * smoothstep(0.02, 0.35, much);
-	c = mix(c, vec3(0.085, 0.095, 0.10) + vec3(0.16, 0.10, 0.045) * smoothstep(14.0, 2.0, length(o.xz - vec2(0.0, 5.0)) - 6.0), foam * 0.85);
+	float foam = smoothstep(0.68, 0.42, bub + 0.30 * (1.0 - much)) * smoothstep(0.02, 0.35, much);
+	c = mix(c, vec3(0.20, 0.23, 0.25) + vec3(0.22, 0.14, 0.06) * smoothstep(14.0, 2.0, length(o.xz - vec2(0.0, 5.0)) - 6.0), foam * 0.85);
 	float rim = smoothstep(45.0, 74.0, length(o.xz));
 	ALBEDO = mix(c, vec3(0.021, 0.024, 0.028) * (0.6 + 0.5 * a), rim * 0.8);
 }

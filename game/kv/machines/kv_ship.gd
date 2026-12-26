@@ -358,13 +358,36 @@ func _fly(s: float) -> void:
 
 ## A steam horn, two pipes a little out of tune.
 static func make_horn() -> AudioStreamWAV:
-	return KvShelters._wav(int(RATE * 3.4), func(i: int) -> float:
+	const LONG := 3.4
+	var r := RandomNumberGenerator.new()
+	r.seed = 40
+	var n := int(RATE * LONG)
+	var raw := PackedFloat32Array()
+	raw.resize(n)
+	for p: Array in [[87.0, 0.5], [104.0, 0.4], [174.0, 0.2]]:   # three reeds. No two of their beats are equally long: steam, no organ (D-1869)
+		var t := 0.0
+		while t < LONG:
+			var from := int(t * RATE)
+			var one := (1.0 + r.randf_range(-0.12, 0.12)) / float(p[0])
+			var much: float = p[1] * r.randf_range(0.7, 1.1)
+			for i in mini(int(one * RATE * 1.6), n - from):
+				var k := i / (one * RATE)
+				var e := (k - 0.8) / 0.25
+				var up := sin(PI * minf(k * 1.6, 1.0))
+				raw[from + i] += much * (up * up * exp(-k * 1.5) - 0.35 * exp(-e * e))
+			t += one
+	var a := exp(-PI * 300.0 / RATE)
+	var c := 2.0 * a * cos(TAU * 420.0 / RATE)
+	var y1 := 0.0
+	var y2 := 0.0
+	for i in n:                                              # and the air that rushes through them
+		var y := r.randf_range(-1.0, 1.0) * (1.0 - a) + c * y1 - a * a * y2
+		y2 = y1
+		y1 = y
+		raw[i] += y * 0.9 - 0.12
+	return KvShelters._wav(n, func(i: int) -> float:
 		var s := i / float(RATE)
-		var out := 0.0
-		for p: Array in [[87.0, 0.34], [103.8, 0.26], [174.6, 0.12], [261.0, 0.06]]:
-			var w: float = TAU * p[0] * (1.0 - 0.02 * exp(-s * 5.0)) * s
-			out += p[1] * (sin(w) + 0.35 * sin(2.0 * w) + 0.22 * sin(3.0 * w))
-		return out * smoothstep(0.0, 0.22, s) * smoothstep(3.4, 2.6, s) * 0.8)
+		return raw[i] * smoothstep(0.0, 0.25, s) * smoothstep(LONG, LONG - 0.7, s) * 0.62)
 
 
 ## Steel over stone: a groan that slides, and a rattle of plates.

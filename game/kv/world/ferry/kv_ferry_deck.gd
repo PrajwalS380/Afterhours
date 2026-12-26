@@ -62,7 +62,9 @@ static var _beat: AudioStreamWAV
 
 func begin() -> void:
 	if _job < 0:
-		_job = WorkerThreadPool.add_task(func() -> void: _raw = make(), true, "the ferry")
+		_job = WorkerThreadPool.add_task(func() -> void:
+			_raw = make()
+			_horn.stream = KvShip.make_horn(), true, "the ferry")
 
 
 func _notification(what: int) -> void:
@@ -141,7 +143,8 @@ func _ready() -> void:
 	m2.set_shader_parameter("glint_at", glow)
 	for v: Array in [[_horn, null, Vector3(0, 6.5, 12.6), 30.0], [_engine, beat(), Vector3(0, -1.0, 12.0), 9.0]]:
 		v[0].bus = KvSound.WORLD
-		v[0].stream = v[1]
+		if v[1]:
+			v[0].stream = v[1]
 		v[0].position = v[2]
 		v[0].unit_size = v[3]
 		add_child(v[0])
@@ -184,7 +187,6 @@ func cast_off() -> void:
 	if left >= 0.0:
 		return
 	left = 0.0
-	_horn.stream = KvShip.make_horn()
 	_horn.pitch_scale = 1.35
 	_horn.play()
 

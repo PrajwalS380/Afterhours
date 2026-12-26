@@ -91,27 +91,35 @@ static func _shape() -> ArrayMesh:
 	return b.mesh(KvThings.material())
 
 
-## A ball on a thick plate that hangs: a hard knock, then many tones that belong to no scale and die at once.
+## A ball on a thick plate that hangs: a hard knock, then a clatter that dies at once. No clean tone in it (D-1869).
 static func clank() -> AudioStreamWAV:
 	if _clank == null:
 		const RATE := 22050
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 50
-		var tones := []
-		for i in 26:
-			tones.append([rng.randf_range(420.0, 5200.0), rng.randf() * TAU, rng.randf_range(0.4, 1.0) / (1.0 + i * 0.03), rng.randf_range(9.0, 26.0)])
-		var n := int(RATE * 0.7)
+		var n := int(RATE * 0.6)
+		var raw := PackedFloat32Array()
+		raw.resize(n)
+		var hiss := PackedFloat32Array()
+		hiss.resize(n)
+		for i in n:
+			hiss[i] = rng.randf_range(-1.0, 1.0)
+			raw[i] = hiss[i] * exp(-i * 170.0 / RATE) * 0.8
+		for b: Array in [[620.0, 90.0, 0.9, 13.0], [1130.0, 130.0, 1.0, 12.0], [1810.0, 190.0, 1.0, 15.0], [2650.0, 260.0, 0.9, 19.0], [3900.0, 380.0, 0.8, 25.0]]:
+			var a := exp(-PI * b[1] / RATE)                      # noise through a band as wide as a plate that hangs badly: it never sings
+			var c := 2.0 * a * cos(TAU * b[0] / RATE)
+			var much: float = b[2] * 1.95 * sqrt(100.0 / b[1]) * (1.0 - a)
+			var y1 := 0.0
+			var y2 := 0.0
+			for i in n:
+				var y := hiss[i] * much + c * y1 - a * a * y2
+				y2 = y1
+				y1 = y
+				raw[i] += y * exp(-i * b[3] / RATE)
 		var d := PackedByteArray()
 		d.resize(n * 2)
-		var low := 0.0
 		for i in n:
-			var s := float(i) / RATE
-			var noise := rng.randf_range(-1.0, 1.0)
-			low += (noise - low) * 0.35
-			var v := noise * exp(-s * 160.0) * 0.8 + low * exp(-s * 24.0) * 0.55
-			for t: Array in tones:
-				v += sin(TAU * t[0] * s + t[1]) * t[2] * exp(-s * t[3]) * 0.075
-			d.encode_s16(i * 2, int(clampf(v * 0.8, -1.0, 1.0) * 32000.0))
+			d.encode_s16(i * 2, int(clampf(raw[i] * 0.84, -1.0, 1.0) * 32000.0))
 		_clank = AudioStreamWAV.new()
 		_clank.format = AudioStreamWAV.FORMAT_16_BITS
 		_clank.mix_rate = RATE

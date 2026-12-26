@@ -98,16 +98,16 @@ func _sail(dt: float) -> void:
 		var v := (at - was) / maxf(dt, 0.001)
 		_crowd[i].visible = i < 5 or at.distance_to(Vector3(4.3, 0, -0.4)) > 0.05
 		_crowd[i].move(dt, at, atan2(v.x, v.z) if v.length() > 0.2 else KvFerryDeck.facing(i), v)
-	if _s > 5.0 and _deck.left < 0.0:
+	if _s > 3.4 and _deck.left < 0.0:
 		_deck.cast_off()
-	if _s < 8.2:
+	if _s < 7.4:
 		_deck.see("room")
 		_deck.lens.position += Vector3(sin(_s * 0.3) * 0.25, 0.0, minf(_s, 8.0) * 0.07)
-	elif _s < 10.2:
+	elif _s < 9.6:
 		_deck.see("away")
 	else:
 		_deck.lens.fov = 52.0
-		_deck.lens.look_at_from_position(Vector3(-12.0 - (_s - 10.2) * 0.6, 1.2, -15.0), Vector3(0, 2.4, 3.0))
+		_deck.lens.look_at_from_position(Vector3(-12.0 - (_s - 9.6) * 0.6, 1.2, -15.0), Vector3(0, 2.4, 3.0))
 
 
 func _enter() -> void:
@@ -135,7 +135,7 @@ func _stand(dt: float) -> void:
 	_hall.go(_s)
 	for c: Array in CUTS:
 		if _s >= c[0] and _s < c[1]:
-			var k := smoothstep(0.0, 1.0, (_s - c[0]) / (c[1] - c[0])) * 0.5 + (_s - c[0]) / (c[1] - c[0]) * 0.5
+			var k: float = smoothstep(0.0, 1.0, (_s - c[0]) / (c[1] - c[0])) * 0.5 + (_s - c[0]) / (c[1] - c[0]) * 0.5
 			_cam.fov = lerpf(c[4], c[7], k)
 			_cam.look_at_from_position((c[2] as Vector3).lerp(c[5], k), (c[3] as Vector3).lerp(c[6], k))
 	_hall.look_from(_cam.position, _tier)
