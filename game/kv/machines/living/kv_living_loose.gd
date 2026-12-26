@@ -78,6 +78,12 @@ func _tell() -> void:
 		var big := 3.2 * smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.90, u)
 		_toy.basis = (Basis(Vector3(0, 0, -1), Vector3(0.85, -0.53, 0), Vector3(-0.53, -0.85, 0)) * Basis(Vector3.UP, w + 0.25 * sin(_s * 9.0))).scaled(Vector3.ONE * maxf(big, 0.01))
 		return
+	if _toy and _toy.kind == "three_seventeen":                           # the tall clock stands in the air, its hands run back, then it is an hour ago
+		var there := smoothstep(0.0, 0.14, u) * smoothstep(1.0, 0.90, u)
+		_toy.position = Vector3(0, HIGH + 0.55 + 0.06 * sin(_s * 2.2), 0)
+		_toy.basis = (Basis(Vector3.UP, -PI / 2.0 + 0.35 * sin(_s * 1.1)) * Basis(Vector3.RIGHT, PI / 2.0) * Basis(Vector3.UP, -PI / 2.0)).scaled(Vector3.ONE * 1.7 * maxf(there, 0.01))
+		_toy.opens(0.5 * smoothstep(0.10, 0.60, u) + 0.4 * smoothstep(0.66, 0.84, u))
+		return
 	if _toy:
 		var hop := fposmod(u * HOPS, 1.0)
 		var large := smoothstep(0.0, 0.10, u) * smoothstep(1.0, 0.92, u)

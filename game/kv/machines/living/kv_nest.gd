@@ -14,6 +14,7 @@ const KINDS := {
 	"cloudburst": {"file": "cloudburst_nest", "hinge": Vector3(0, 0, 0.050), "wide": 108.0, "edge": 0.055, "scale": 4.0},
 	"tin_tiger": {"file": "tin_tiger_nest", "hinge": Vector3(0, 0.034, 0.046), "wide": 60.0, "edge": 0.118, "scale": 3.4},      # it yawns
 	"kite_cutter": {"file": "kite_cutter_nest", "hinge": Vector3(0, 0.0, 0.044), "wide": 24.0, "edge": 0.078, "scale": 3.6, "flies": 2.3},      # the upper one takes off and stands in the air
+	"three_seventeen": {"file": "three_seventeen_nest", "hinge": Vector3(0, 0.0440, 0.075), "wide": 108.0, "edge": 0.0880, "scale": 3.5, "hands": 7.0},      # its hands run back that far, then its door opens
 }
 
 static var _made := {}
@@ -113,7 +114,7 @@ func opens(k: float) -> void:
 		_flash = 1.0
 		_say("in")
 	_k = k
-	var u := smoothstep(0.12, 1.0, k)
+	var u := smoothstep(0.55 if KINDS[kind].has("hands") else 0.12, 1.0, k)
 	_u = u
 	_lid.rotation.x = -deg_to_rad(KINDS[kind].wide) * (u + 0.05 * sin(PI * u))
 	_tell()
@@ -135,6 +136,12 @@ func _process(dt: float) -> void:
 			var over := smoothstep(0.0, 0.62, _gone)
 			var flat := smoothstep(0.66, 1.0, _gone)
 			_small.transform = Transform3D((Basis(Vector3.BACK, PI * over) * TURN).scaled(Vector3(1.0, 1.0 - 0.97 * flat, 1.0) * float(KINDS[kind].scale)), Vector3(0, 0.42 * over * (1.0 - flat) + 0.10 * sin(PI * over), 0))
+		if KINDS[kind].has("hands"):                                          # it gets up, and is gone with the hour
+			var foot := Vector3(0.110 * float(KINDS[kind].scale), 0, 0)
+			var up := Basis(Vector3.BACK, -PI / 2.0 * smoothstep(0.0, 0.55, _gone))
+			var thin := 1.0 - 0.98 * smoothstep(0.66, 1.0, _gone)
+			_small.transform = Transform3D(up, foot - up * foot) * Transform3D(TURN.scaled(Vector3(1.0, 1.0, thin) * float(KINDS[kind].scale)), Vector3.ZERO)
+			opens(1.0 - smoothstep(0.0, 0.4, _gone))
 		if _gone >= 1.0:
 			queue_free()
 		if KINDS[kind].has("flies"):                                          # the sheets fold up, the kite is gone over the roofs
@@ -149,6 +156,8 @@ func _tell() -> void:
 	for m in _all:
 		m.set_instance_shader_parameter("life", Vector4(_s, heart, 0.0, _flash))
 		m.set_instance_shader_parameter("down", Vector4(0, 0, -1, (1.0 - smoothstep(0.1, 0.7, _k)) * 0.85))
+		if KINDS[kind].has("hands"):
+			m.set_instance_shader_parameter("runs", Vector2(float(KINDS[kind].hands) * (1.0 - smoothstep(0.0, 0.5, _k)) + 0.03 * (floorf(_s * 5.0) if _k <= 0.0 else 0.0), 0.0))
 		m.set_instance_shader_parameter("wakes", Vector4(0.0, 0.0, 1.0, clampf(_gone, 0.0, 1.0)))
 
 

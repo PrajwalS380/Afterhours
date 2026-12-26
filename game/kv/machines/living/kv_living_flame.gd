@@ -17,6 +17,9 @@ static func draw(kind: String, on: CanvasItem, from: Vector2, to: Vector2, k: fl
 	if kind == "kite_cutter":
 		_kite(on, from, to, k, a, d)
 		return
+	if kind == "three_seventeen":
+		_clock(on, from, to, k, a, d)
+		return
 	var light := Color(str(d.light_c))
 	var storm := Color(str(d.storm_c))
 	var u := clampf(from.distance_to(to) * 0.085, 7.0, 42.0)
@@ -148,3 +151,50 @@ static func _kite(on: CanvasItem, from: Vector2, to: Vector2, k: float, a: float
 	on.draw_circle(f.call(0, -0.08), u * 0.26, Color(light, there), true, -1.0, true)
 	on.draw_line(f.call(0, -1.12), f.call(0, 1.0), Color(wood, there), maxf(u * 0.07, 1.0), true)
 	on.draw_polyline(PackedVector2Array([f.call(-0.92, -0.10), f.call(-0.5, -0.32), f.call(0, -0.40), f.call(0.5, -0.32), f.call(0.92, -0.10)]), Color(wood, there), maxf(u * 0.07, 1.0), true)
+
+
+## 3:17: the lantern stops in the middle of its swing. A dial opens round it, its hands run back, and when they stand the light is over there.
+static func _clock(on: CanvasItem, from: Vector2, to: Vector2, k: float, a: float, d: Dictionary) -> void:
+	var u := clampf(from.distance_to(to) * 0.085, 7.0, 42.0)
+	var gold := Color(str(d.metal_c))
+	var blue := Color(str(d.enamel_c))
+	var red := Color(str(d.paint_c))
+	var light := Color(str(d.light_c))
+	var stands := smoothstep(0.10, 0.18, k)                              # it swings, and then it doesn't
+	var swing := 0.55 * sin(minf(k, 0.16) * 24.0)
+	var gone := smoothstep(0.52, 0.60, k)
+	for side: Array in [[from, 1.0 - smoothstep(0.55, 0.68, k)], [to, smoothstep(0.50, 0.60, k) * (1.0 - smoothstep(0.90, 1.0, k))]]:
+		var open_: float = side[1] * stands * a
+		if open_ <= 0.0:
+			continue
+		var at: Vector2 = side[0]
+		var r := u * 1.75 * (0.75 + 0.25 * open_)
+		on.draw_circle(at, r, Color(0.02, 0.03, 0.08, 0.55 * open_), true, -1.0, true)
+		on.draw_arc(at, r, 0.0, TAU, 48, Color(gold, open_), maxf(u * 0.16, 1.5), true)
+		on.draw_arc(at, r * 0.80, 0.0, TAU, 48, Color(gold, 0.5 * open_), maxf(u * 0.04, 1.0), true)
+		for i in 12:
+			var ray := Vector2.from_angle(TAU * i / 12.0)
+			on.draw_line(at + ray * r * 0.82, at + ray * r * 0.94, Color(light, open_), maxf(u * (0.12 if i % 3 == 0 else 0.06), 1.0), true)
+		for i in 24:                                                     # its rim has teeth
+			var ray := Vector2.from_angle(TAU * i / 24.0)
+			on.draw_line(at + ray * r * 1.03, at + ray * r * 1.13, Color(gold, open_), maxf(u * 0.10, 1.0), true)
+		var run := (1.0 - smoothstep(0.14, 0.52, k)) * TAU * 1.5 if side[0] == from else 0.0
+		for hand: Array in [[0.148 + run / 12.0, 0.50, 0.17], [0.209 + run, 0.76, 0.10]]:
+			var way := Vector2.from_angle(hand[0])                          # 3:17
+			on.draw_line(at - way * r * 0.14, at + way * r * hand[1], Color(blue.lightened(0.35), open_), maxf(u * hand[2], 1.2), true)
+		on.draw_circle(at, u * 0.16, Color(red, open_), true, -1.0, true)
+	if gone < 1.0:                                                       # the flame, held
+		var at := from + Vector2(swing * u * (1.0 - stands), 0)
+		on.draw_circle(at, u * 0.95, Color(light, 0.22 * (1.0 - gone) * a), true, -1.0, true)
+		on.draw_circle(at, u * 0.36, Color(light, 0.90 * (1.0 - gone) * a), true, -1.0, true)
+	if gone > 0.0:
+		on.draw_circle(to, u * 0.95, Color(light, 0.26 * gone * a), true, -1.0, true)
+		on.draw_circle(to, u * 0.36, Color(light, 0.95 * gone * a), true, -1.0, true)
+	var strokes := smoothstep(0.30, 0.52, k)                             # sixty seconds run over between them
+	for i in 30:
+		var t := (i + 1) / 31.0
+		var on_ := smoothstep(0.0, 0.05, strokes - t) * (1.0 - smoothstep(0.56, 0.80, k)) * a
+		if on_ > 0.0:
+			var p := from.lerp(to, t)
+			var aside := (to - from).orthogonal().normalized() * u * (0.34 if i % 5 == 2 else 0.18)
+			on.draw_line(p - aside, p + aside, Color(light, on_), maxf(u * 0.07, 1.0), true)

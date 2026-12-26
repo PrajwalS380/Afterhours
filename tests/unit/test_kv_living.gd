@@ -33,7 +33,7 @@ func test_same_gun_below() -> void:
 	for kind: String in KvLiving.KINDS:
 		var plain := KvGunShape.make(KvLiving.KINDS[kind].gun, "near")
 		var g := _worn(kind)
-		for mark: String in ["muzzle", "port", "trigger", "sight_front", "sight_back"]:
+		for mark: String in ["muzzle", "port", "trigger", "sight_front", "sight_back"].filter(func(m: String) -> bool: return plain.shape.told.marks.has(m)):      # a revolver has no window
 			assert_true(plain.place(mark).distance_to(g.place(mark)) < 0.0001, "%s: %s moved" % [kind, mark])
 		for i in 2:
 			assert_true(plain.shape.grip(i).origin.distance_to(g.shape.grip(i).origin) < 0.0001, "%s: hand %d moved" % [kind, i])
@@ -78,9 +78,10 @@ func test_it_lives_and_stops() -> void:
 
 func test_designs_are_colours_only() -> void:
 	for kind: String in KvLiving.KINDS:
-		assert_eq(KvLiving.KINDS[kind].designs.size(), 3)
+		var many: int = KvLiving.KINDS[kind].designs.size()
+		assert_eq(many, 3 if kind in ["cloudburst", "tin_tiger", "kite_cutter"] else 1, "one shape, one dress (D-1931); the first three were made before that")
 		var one := KvLiving.material(kind, 0, "near")
-		for d in [1, 2]:
+		for d in range(1, many):
 			assert_true(KvLiving.material(kind, d, "near").shader == one.shader, "one shader for all")
 			assert_true(KvLiving.material(kind, d, "near").get_shader_parameter("shape_tex") == one.get_shader_parameter("shape_tex"), "one picture for all")
 

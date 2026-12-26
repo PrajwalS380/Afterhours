@@ -82,8 +82,10 @@ func test_a_night_with_it_counts_and_gifts_come() -> void:
 	var q := KvPurse.new()                   # and somebody who begins: three different ones on the way to level 20
 	s.level = 20
 	var got: Array = q.night("m1", d, s, 1.8e9).gifts.filter(KvWakings.is_living)
-	got.sort()
-	assert_eq(got, ["breaker/tin_tiger", "kestrel/cloudburst", "vesper/kite_cutter"])
+	var differ := {}
+	for id: String in got:                   # which ones is decided by the dice, and there are more of them with every ticket
+		differ[id.get_slice("/", 1)] = true
+	assert_eq([got.size(), differ.size()], [3, 3], str(got))
 
 
 func test_the_page_shows_every_power_and_leaves_the_gun_as_it_was() -> void:

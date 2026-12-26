@@ -80,6 +80,8 @@ def smooth(points, n):
 
 
 class Clay:
+    single = False                               # True: it isn't its own mirror, all of it is kept
+
     def __init__(self, lo, hi, cell):
         self.lo, self.cell = np.round(np.asarray(lo, float) / cell) * cell, float(cell)      # all fields share one raster
         self.d = np.full(tuple(int(np.ceil((h - l) / cell)) + 1 for l, h in zip(lo, hi)), FAR, np.float32)
@@ -143,6 +145,8 @@ class Clay:
 
     def whole(self):
         """Both sides again, for reducing and for looking."""
+        if self.single:
+            return self.spread(self.lo, self.lo + (np.array(self.d.shape) - 1) * self.cell)
         i = int(round(-self.lo[0] / self.cell))
         c = Clay.__new__(Clay)
         c.cell, c.lo = self.cell, self.lo.copy()

@@ -689,9 +689,13 @@ def vesper(f):
             longer(f, place, 0.092, w, 0.0155, 0.026)
 
 
-def old_six(f):
+def old_six(f, core=False):
     with f.at(*P(0, -0.0940, 0.0440)):
-        old_havildar(f)
+        old_havildar(f, core)
+
+
+def old_six_core(f):
+    old_six(f, True)
 
 
 def _switch(f, x, s, y, name="switch", on=-1):
@@ -1415,4 +1419,4 @@ def lamplighter(f):
 
 
 ARMS = {"old_six": old_six, "vesper_9": vesper, "bagula": bagula, "khatmal": khatmal, "kestrel": kestrel, "shikra": shikra, "ridge_rifle": ridge_rifle, "longshot": longshot, "long_eye": long_eye, "two_doors": two_doors, "breaker": breaker, "winch": winch, "spring_bow": spring_bow, "lamplighter": lamplighter,
-        "kestrel_core": kestrel_core, "breaker_core": breaker_core}
+        "kestrel_core": kestrel_core, "breaker_core": breaker_core, "old_six_core": old_six_core}

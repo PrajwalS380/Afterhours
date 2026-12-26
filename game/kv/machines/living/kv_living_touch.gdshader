@@ -4,7 +4,7 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 uniform vec3 light_c : source_color = vec3(0.55, 0.92, 1.0);
 uniform vec3 paint_c : source_color = vec3(0.7, 0.02, 0.05);
 uniform vec3 drum_c : source_color = vec3(0.02, 0.4, 0.08);
-uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter
+uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter, 3 3:17
 uniform vec3 one_c : source_color = vec3(1.0, 0.02, 0.25);
 uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
 instance uniform vec2 told : instance_index(0) = vec2(0.0);      // how old 0 … 1, its own number
@@ -65,8 +65,45 @@ vec3 strips(vec2 q, float age) {
 	return c * smoothstep(1.0, 0.65, age) + light_c * exp(-dot(q, q) * 60.0) * smoothstep(0.18, 0.0, age) * 1.6;
 }
 
+// A dial for a blink: rim, twelve strokes, two hands that run back and stop at 3:17, and small wheels that jump out and roll away.
+vec3 dial(vec2 q, float age) {
+	float r = length(q);
+	float there = smoothstep(0.0, 0.06, age) * smoothstep(1.0, 0.55, age);
+	float R = 0.52 * (0.7 + 0.3 * smoothstep(0.0, 0.12, age));
+	float a = atan(-q.y, q.x);
+	float w = 0.014;
+	float ring = smoothstep(w, w * 0.3, abs(r - R)) + 0.5 * smoothstep(w * 0.6, 0.0, abs(r - R * 0.78));
+	float stroke = abs(fract(a / 6.28318 * 12.0 + 0.5) - 0.5) / 12.0 * 6.28318 * r;
+	ring += smoothstep(0.014, 0.004, stroke) * step(R * 0.82, r) * step(r, R * 0.95);
+	float run = pow(max(1.0 - age * 2.2, 0.0), 2.0) * 9.0;
+	vec2 u = vec2(q.x, -q.y);
+	vec2 h = vec2(cos(-0.148 + run / 12.0), sin(-0.148 + run / 12.0));
+	vec2 m = vec2(cos(-0.209 + run), sin(-0.209 + run));
+	float hd = abs(u.x * h.y - u.y * h.x) + step(dot(u, h), -0.04) + step(R * 0.50, dot(u, h));
+	float md = abs(u.x * m.y - u.y * m.x) + step(dot(u, m), -0.04) + step(R * 0.76, dot(u, m));
+	float hands = max(smoothstep(0.026, 0.012, hd), smoothstep(0.016, 0.006, md));
+	vec3 c = light_c * ring * 0.9 * there + mix(light_c, one_c * 2.0, 0.6) * hands * 1.6 * there;
+	for (int i = 0; i < 6; i++) {                               // wheels
+		float f = float(i);
+		float b = (f + 0.8 * some(f)) * 1.0472;
+		vec2 at = vec2(cos(b), sin(b)) * (0.30 + 0.55 * some(f + 20.0)) * (1.0 - exp(-age * 4.5)) + vec2(0.0, 0.35 * age * age);
+		vec2 d = q - at;
+		float size = 0.045 + 0.035 * some(f + 60.0);
+		d.x /= max(abs(cos(age * 11.0 + f * 2.0)), 0.25);
+		float t = atan(d.y, d.x) + age * 14.0;
+		float l = length(d);
+		float edge = size * (1.0 + 0.16 * step(0.0, sin(t * 10.0)));
+		float in_ = smoothstep(edge, edge * 0.86, l) * (smoothstep(size * 0.55, size * 0.68, l) + smoothstep(size * 0.26, size * 0.18, l) + step(0.93, abs(cos(t * 2.0))));
+		c += (i % 2 == 0 ? light_c : drum_c) * min(in_, 1.0) * smoothstep(1.0, 0.6, age);
+	}
+	return c + light_c * exp(-r * r * 60.0) * smoothstep(0.16, 0.0, age) * 1.6;
+}
+
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0;
+	if (who == 3) {
+		ALBEDO = dial(q, told.x) * (1.0 - fog_on(place, CAMERA_POSITION_WORLD).a);
+	} else
 	if (who == 2) {
 		ALBEDO = strips(q, told.x) * (1.0 - fog_on(place, CAMERA_POSITION_WORLD).a);
 	} else
