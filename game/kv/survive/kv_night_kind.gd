@@ -14,10 +14,15 @@ const OF := [["rain"], ["fog"], ["dark"], ["gale"], ["flood"], ["frost"],
 	["gale", "dark"], ["frost", "flood"], ["dark"], ["fog", "flood"], ["frost", "gale"], ["dark", "fog"], ["gale", "flood"], ["frost", "dark"], ["flood", "gale"], ["dark", "gale", "frost"]]
 const COMFORT := 20.0
 ## How hard the cold bites against the rain night: never so much that the right coat isn't enough.
-const BITES := {"rain": 1.0, "fog": 0.85, "dark": 1.0, "gale": 1.08, "flood": 1.0, "frost": 1.12}
+const BITES := {"rain": 1.0, "fog": 0.85, "dark": 1.0, "gale": 1.08, "flood": 1.0, "frost": 1.12, "clear": 0.6}
+
+
+static var tonight: Array = []           ## a room chose its own weather (KvMatch.WEATHER); [] = as the level says
 
 
 static func of(level: int) -> Array:
+	if not tonight.is_empty():
+		return tonight
 	return OF[(maxi(level, 1) - 1) % OF.size()]
 
 
@@ -33,6 +38,10 @@ static func sky(level: int, phase: String, plain: Dictionary) -> Array:
 	for k: String in of(level):
 		bites *= BITES[k]
 		match k:
+			"clear":
+				s[0] = 0.0 if phase != "storm" else 0.4
+				s[1] *= 0.5
+				s[3] = maxf(s[3], 110.0)
 			"fog":
 				s[0] *= 0.35 if phase != "storm" else 0.7
 				s[1] *= 0.4

@@ -46,6 +46,7 @@ const FOUND := {
 	"revolver": [1, 2.0, 0, 0.0], "vesper": [1, 2.0, 0, 0.0], "bagula": [1, 2.0, 1, 0.0], "khatmal": [2, 2.0, 1, 0.0], "shotgun": [1, 2.0, 1, 0.0], "breaker": [3, 1.5, 2, 0.8],
 	"kestrel": [3, 2.4, 2, 1.6], "shikra": [4, 2.0, 2, 1.4], "rifle": [1, 0.0, 9, 1.6], "longshot": [8, 1.2, 2, 1.2], "longeye": [8, 0.0, 9, 1.6], "winch": [15, 0.8, 2, 0.5]}
 const FOR_EACH := 0.34                    ## things for each person
+static var only: Array = []               ## a room may allow some guns only (KvMatch); ["-"] = none at all
 static var _bamboo: ArrayMesh
 static var _bat: ArrayMesh
 static var _halves: Array = []
@@ -205,7 +206,7 @@ func _physics_process(_dt: float) -> void:
 
 ## How many long guns stand behind doors.
 static func rifles(level_: int) -> int:
-	return 1 if level_ < 3 else 3 + roundi(7.0 * clampf((level_ - 3) / 22.0, 0.0, 1.0))
+	return 0 if only == ["-"] else 1 if level_ < 3 else 3 + roundi(7.0 * clampf((level_ - 3) / 22.0, 0.0, 1.0))
 
 
 ## Which gun it is (D-1886). `room`: the size of the crate, -1 behind a door. The first nights know five, level 15 all of them.
@@ -217,20 +218,22 @@ static func gun_for(level_: int, room: int, rng: RandomNumberGenerator) -> Strin
 		chances[kind] = 0.0 if level_ < int(f[0]) else float(f[3]) if room < 0 else float(f[1]) if room >= int(f[2]) else 0.0
 		if room == KvCrateShapes.LARGE and int(f[2]) < 2:
 			chances[kind] *= 0.45            # a large one is worth the noise
+		if not only.is_empty() and kind not in only:
+			chances[kind] = 0.0
 		all_ += chances[kind]
 	var at_ := rng.randf() * all_
 	for kind: String in chances:
 		at_ -= chances[kind]
 		if at_ < 0.0:
 			return kind
-	return "revolver"
+	return "revolver" if only.is_empty() else "bat" if only == ["-"] else only[rng.randi() % only.size()]
 
 
 ## A longer magazine or a quicker one is already on some of them.
 static func extras(kind: String, level_: int, rng: RandomNumberGenerator) -> int:
 	var long := rng.randf() < 0.30
 	var quick := rng.randf() < 0.22
-	if level_ < 3 or not KvGuns.KINDS[kind].has("more"):
+	if level_ < 3 or not KvGuns.is_gun(kind) or not KvGuns.KINDS[kind].has("more"):
 		return 0
 	return (KvGun.LONG_MAG if long else 0) | (KvGun.QUICK_MAG if quick else 0)
 
