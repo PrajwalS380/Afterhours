@@ -403,10 +403,11 @@ func _team(q: Rect2, people: Array, each: int, tint: Color, a: float, bots: int)
 	var across := 1 if each == 8 else each
 	var down := ceili(each / float(across))
 	var cell := Vector2(q.size.x / across, (q.size.y - h * 0.012) / down)
-	var z := minf(cell.y * 0.40, h * 0.036)
+	var close := across > 4                  # many beside each other: the name stands under the face
+	var z := minf(cell.y * 0.40, h * 0.036) if not close else minf(cell.x * 0.42, h * 0.032)
 	for i in each:
 		var at := q.position + Vector2(cell.x * (i % across), h * 0.010 + cell.y * (i / across))
-		var p := at + Vector2(z + h * 0.012, cell.y * 0.5)
+		var p := at + (Vector2(cell.x * 0.5, z + h * 0.012) if close else Vector2(z + h * 0.012, cell.y * 0.5))
 		if i >= people.size():
 			f.draw_circle(p, z, Color(0, 0, 0, 0.45 * a), true, -1.0, true)
 			f.draw_arc(p, z, 0, TAU, 32, Color(tint, (0.55 if bots > 0 else 0.28) * a), h * 0.0022, true)
@@ -429,6 +430,12 @@ func _team(q: Rect2, people: Array, each: int, tint: Color, a: float, bots: int)
 			KvSigns.draw(f, "light", p + Vector2(z * 0.75, -z * 0.75), h * 0.011, Color(1.0, 0.82, 0.42, a))
 		var name_: String = f.home.story.shown() if me else str(who.get("username", "?"))
 		var kicks := r.leads() and not me and not bool(who.get("owner", false))
+		if close:
+			f._say(Vector2(at.x + h * 0.003, p.y + z + h * 0.030), name_, 0.024, Color(Color.WHITE if here else KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_CENTER, cell.x - h * 0.006, f._bold)
+			if kicks:
+				KvSigns.draw(f, "no", p + Vector2(z * 0.8, -z * 0.7), h * 0.010, Color(1.0, 0.56, 0.42, a))
+				f._hit(Rect2(at.x + h * 0.003, q.position.y + h * 0.004, cell.x - h * 0.006, q.size.y - h * 0.008), "room:kick:" + str(who.user_id))
+			continue
 		f._say(p + Vector2(z + h * 0.012, h * 0.011), name_, 0.030, Color(Color.WHITE if here else KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_LEFT, cell.x - z * 2.0 - h * (0.070 if kicks else 0.034), f._bold)
 		if kicks:
 			var k := Vector2(at.x + cell.x - h * 0.028, p.y)

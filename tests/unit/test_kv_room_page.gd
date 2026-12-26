@@ -173,11 +173,14 @@ func test_without_a_line_the_room_is_on_this_phone() -> void:
 		assert_true(q == "level" or q == "team_size" or r.as_usual(q), q + " comes round")
 	for m: String in KvRoomPage.MODES:
 		await r.set_mode(m)
-		assert_true(r.many() > 1, m)
+		assert_true(r.many() == 1 if m == "kv_armoury" else r.many() > 1, m)      # there you're alone with the guns
+		assert_true(FileAccess.file_exists(KvHomeFace.LOOKS + KvRoomPage.SIGN[m] + ".webp"), "a picture of its own")
+	assert_eq(r.rules_here(), [])
+	await r.set_mode("kv_ladder")
 	r.sit(3)
 	assert_eq(r.room.members[0].team, 3)
 	assert_true(await r.start())
-	assert_eq(KvMatch.wanted.mode, KvRoomPage.MODES[-1])
+	assert_eq(KvMatch.wanted.mode, "kv_ladder")
 	KvMatch.wanted = {}
 	r.leave()
 	assert_false(r.inside())
