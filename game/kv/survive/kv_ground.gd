@@ -153,6 +153,11 @@ func nearest(p: Vector2) -> Array:
 
 ## The way from one place to another, both ends included.
 func way(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var before := _before_hall(from)
+	if before != from and not (to.x > 78.0 and to.x < 96.0 and to.y < -3.8 and to.y > -15.6):
+		var on := way(before, to)
+		on.insert(0, from)
+		return on
 	if not quarter or _in_lane(from) and _in_lane(to):
 		return _round_things(from, to)
 	var a := _onto(from)
@@ -186,6 +191,16 @@ func way(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if ids.is_empty():
 		return PackedVector2Array([from, to])
 	return _beside(raw, wide)
+
+
+## In a doorway at the side of the boat hall one is outside: those doors are shut before the storm. Gives a place in front of it.
+static func _before_hall(p: Vector2) -> Vector2:
+	if p.y < -5.9 and p.y > -8.5:
+		if p.x > 95.4 and p.x <= 96.3:
+			return Vector2(97.2, -7.2)
+		if p.x >= 77.7 and p.x < 78.6:
+			return Vector2(76.9, -7.2)
+	return p
 
 
 ## In the lane: out of a room round its things and by its door, along the street, and in again the same way.
