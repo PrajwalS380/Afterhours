@@ -1271,6 +1271,10 @@ msgstr ""
 msgid "At least 3 characters."
 msgstr ""
 
+#: game/kv/purse/kv_chest_page.gd
+msgid "Atlas Moth"
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "Attack with your crew"
 msgstr ""
@@ -3123,6 +3127,10 @@ msgstr ""
 msgid "Easy"
 msgstr ""
 
+#: game/kv/purse/kv_chest_page.gd
+msgid "Eelheart"
+msgstr ""
+
 #: game/autoload/graphics.gd
 msgid "Effects lowered to stay smooth"
 msgstr ""
@@ -4945,6 +4953,10 @@ msgstr ""
 
 #: game/modes/last_run/last_run_rules.gd game/modes/last_run/last_run_scene.gd
 msgid "Last Run. Caches are out."
+msgstr ""
+
+#: game/kv/purse/kv_chest_page.gd
+msgid "Last Tram"
 msgstr ""
 
 #: game/tutorial/docks_night.gd
@@ -8643,6 +8655,10 @@ msgstr ""
 msgid "Step off now!"
 msgstr ""
 
+#: game/kv/purse/kv_chest_page.gd
+msgid "Stepwell"
+msgstr ""
+
 #: game/kv/face/kv_signs.gd
 msgid "Stick"
 msgstr ""
@@ -9167,8 +9183,16 @@ msgstr ""
 msgid "The Clockmaker"
 msgstr ""
 
+#: game/kv/purse/kv_wreck.gd
+msgid "The Deep Well"
+msgstr ""
+
 #: game/scenes/drift/drift_memory.gd
 msgid "The Drift, as Kalapur saw it."
+msgstr ""
+
+#: game/kv/purse/kv_wreck.gd
+msgid "The Eel"
 msgstr ""
 
 #: game/kv/purse/kv_chest_page.gd
@@ -9203,6 +9227,10 @@ msgstr ""
 msgid "The Last Run"
 msgstr ""
 
+#: game/kv/purse/kv_wreck.gd
+msgid "The Last Tram"
+msgstr ""
+
 #: game/kv/purse/kv_chest_page.gd
 msgid "The Lightkeeper"
 msgstr ""
@@ -9213,6 +9241,10 @@ msgstr ""
 
 #: game/kv/purse/kv_chest_page.gd
 msgid "The Map Maker"
+msgstr ""
+
+#: game/kv/purse/kv_wreck.gd
+msgid "The Moth Lantern"
 msgstr ""
 
 #: game/kv/purse/kv_wreck.gd
@@ -9229,6 +9261,10 @@ msgstr ""
 
 #: game/kv/purse/kv_wreck.gd
 msgid "The Rainkeeper"
+msgstr ""
+
+#: game/kv/purse/kv_wreck.gd
+msgid "The Stopped Clock"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd

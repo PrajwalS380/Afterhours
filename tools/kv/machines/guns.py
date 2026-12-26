@@ -282,7 +282,7 @@ def _sheet(f, grid, side):
 
 
 # ---- Old Havildar -------------------------------------------------------------------------------------------------------------
-def old_havildar(f):
+def old_havildar(f, core=False):
     """245 mm. The police's revolver of forty years ago: blue worn to silver where hands and holster rub, a ring for the cord."""
     AX, R, RC = -0.0115, 0.0186, 0.0113                                                  # the cylinder's middle, its radius, the circle of the six
     f.joint("crane", P(-0.006, 0.137, -0.034), (0, 0, 1), 0.0, 100.0)                    # swings the cylinder out to the left
@@ -308,6 +308,8 @@ def old_havildar(f):
     blue()
     o = [(0.0790, 0.0128, 0.003), (0.1440, 0.0128, 0.002), (0.1440, -0.0375, 0.005), (0.0980, -0.0375)]
     o = rc(o, k) + [(q[0], q[1]) for q in fr[1:]] + [(0.0480, -0.1135), (0.0190, -0.1118)] + [(q[0], q[1]) for q in bk[::-1]] + [(0.0680, -0.0040), (0.0715, -0.0005), (0.0780, 0.0030)]
+    if core:                                                                             # its frame only: the sculptor gives it another grip (K-52)
+        o = rc([(0.0790, 0.0128, 0.003), (0.1440, 0.0128, 0.002), (0.1440, -0.0375, 0.005), (0.0860, -0.0375, 0.008), (0.0740, -0.0240, 0.008), (0.0730, 0.0000, 0.003), (0.0780, 0.0030)], k)
     window = rc([(0.0945, 0.0078, 0.0015), (0.1365, 0.0078, 0.0015), (0.1365, -0.0310, 0.003), (0.0945, -0.0310, 0.003)], k)
     f.plate(o, -0.0086, 0.0086, 0.0018, [window])
     with f.at(0, 0, 0, ("y", 90)):                                                       # what follows is cut across: x is now the way to the muzzle
@@ -391,7 +393,8 @@ def old_havildar(f):
     blue(0.32)
     outer = rc([(0.0880, -0.0365), (0.1330, -0.0365), (0.1335, -0.0440, 0.012), (0.1290, -0.0640, 0.017), (0.0960, -0.0650, 0.018), (0.0820, -0.0450, 0.006)], k)
     inner = rc([(0.0920, -0.0385, 0.003), (0.1290, -0.0385, 0.004), (0.1300, -0.0445, 0.010), (0.1258, -0.0610, 0.015), (0.0980, -0.0618, 0.015), (0.0865, -0.0450, 0.005)], k)
-    f.plate(outer, -0.0046, 0.0046, 0.0014, [inner])
+    if not core:
+        f.plate(outer, -0.0046, 0.0046, 0.0014, [inner])
     with f.part("trigger"):
         f.pen(DARKER, METAL, 8, 0.32, worn=BRIGHT)
         f.plate(rc([(0.1000, -0.0290), (0.1080, -0.0290), (0.1085, -0.0400, 0.012), (0.1140, -0.0560, 0.004), (0.1110, -0.0582, 0.0012), (0.1050, -0.0520, 0.012), (0.1020, -0.0400, 0.01)], k), -0.0040, 0.0040, 0.0014)
@@ -410,7 +413,7 @@ def old_havildar(f):
     # walnut on both sides, oiled by hands, one brass disc
     rows = f._n(18, 3)
     at_ = lambda pts, t: pts[min(len(pts) - 1, int(t * (len(pts) - 1)))] if t >= 1 else tuple(pts[int(t * (len(pts) - 1))][c] * (1 - (t * (len(pts) - 1)) % 1) + pts[int(t * (len(pts) - 1)) + 1][c] * ((t * (len(pts) - 1)) % 1) for c in range(3))
-    for side in (-1, 1):
+    for side in (-1, 1) if not core else ():
         f.pen(WALNUT, WOOD, 0, 0.42, worn=(150, 100, 62))
         grid = []
         for j in range(rows + 1):
@@ -433,11 +436,12 @@ def old_havildar(f):
         for s, y, r_ in ((0.0890, -0.0330, 0.0028), (0.1400, -0.0330, 0.0024), (0.0740, -0.0170, 0.0022)):
             screw(f, P(side * 0.0084, s, y), r_, side, s * 2900)
     # the ring for the cord
-    f.pen(STEEL, METAL, 8, 0.35, worn=BRIGHT)
-    with f.at(*P(0, 0.0340, -0.1110)):
-        f.turned([(-0.0050, 0), (-0.0050, 0.0030), (-0.0040, 0.0036), (0.0, 0.0040)], 12, "y", 30)
-    with f.part("ring"):
-        f.ring(P(0, 0.0340, -0.1210), 0.0072, 0.0013, 22, 8, "x")
+    if not core:
+        f.pen(STEEL, METAL, 8, 0.35, worn=BRIGHT)
+        with f.at(*P(0, 0.0340, -0.1110)):
+            f.turned([(-0.0050, 0), (-0.0050, 0.0030), (-0.0040, 0.0036), (0.0, 0.0040)], 12, "y", 30)
+        with f.part("ring"):
+            f.ring(P(0, 0.0340, -0.1210), 0.0072, 0.0013, 22, 8, "x")
     f.grip(P(0, 0.0590 - 0.0050, -0.0600 + 0.0022), P(0, 0.40, 0.917), P(0, 0.917, -0.40))
     f.grip(P(0, 0.0860, -0.0640), P(0, 1, 0), P(0, 0.25, 0.97))
     f.mark("trigger", P(0, 0.1085, -0.0470), P(0, -1, 0))
