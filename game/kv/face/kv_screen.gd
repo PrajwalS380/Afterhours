@@ -77,6 +77,7 @@ var _jump := -1
 var _aim := -1
 var _aim_s := 0.0
 var _aim_was := false
+var no_names := false                    ## … and without anybody's name
 var no_cross := false                    ## a room without the point in the middle
 var broke := false                       ## the fingers are gone because the app went away: no shot from that
 var _mark := 0.0                         ## a shot has hit: 1 → 0
@@ -572,7 +573,7 @@ func _place_takedown() -> void:
 	t.shows = [places.there("feed"), places.there("fell")]
 	t.shine = [places.clear("feed") * _shine(), places.clear("fell") * _shine()]
 	t.calm = Settings.reduced_motion()
-	t.names = bool(KvPrefs.v("fell_names"))
+	t.names = bool(KvPrefs.v("fell_names")) and not no_names
 	var r := rad("feed")
 	t.row = r * 0.92
 	t.feed = Rect2(spot("feed") - Vector2(r, r), Vector2(r * 5.9, r * 2.0))
