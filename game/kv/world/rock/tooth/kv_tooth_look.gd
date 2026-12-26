@@ -40,6 +40,8 @@ func _skin() -> void:
 	KvFog.join(planks)
 	for i in KvTooth.LUMPS:
 		(_tooth.get_node("tooth_%d" % i) as MeshInstance3D).material_override = stone
+	for i in KvTooth.BOULDERS.size():
+		(_tooth.get_node("boulder_%d" % i) as MeshInstance3D).material_override = stone
 	(_tooth.pieces.piece_ledge.get_node("look") as MeshInstance3D).material_override = stone
 	(_tooth.pieces.piece_wreck.get_node("look") as MeshInstance3D).material_override = planks
 	(_tooth.pieces.piece_mast.get_node("look") as MeshInstance3D).material_override = planks
