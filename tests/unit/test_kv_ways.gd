@@ -262,3 +262,62 @@ func test_pins_take_breath_and_give_it_back() -> void:
 	assert_true(s > 22.0 and s < 60.0, "20 m of pins: %.0f s" % s)
 	assert_true(_b.global_position.y > 39.9)
 	_away()
+
+
+## The owner, 26 December: "if I climb on any house, I cannot jump to the ground again". From every house, by the button alone.
+func test_from_every_roof_down_to_the_ground() -> void:
+	await _start()
+	_lane.free()
+	_lane = KvLane.new()
+	_lane.lamps = false
+	_lane.quarter = true
+	_tree().root.add_child(_lane)
+	_b.ways = KvWays.of(_lane.plan)
+	for i in 3:
+		await _tree().physics_frame
+	var space := _b.get_world_3d().direct_space_state
+	var deeps := []
+	_b.came_down.connect(func(deep: float) -> void: deeps.append(deep))
+	var tried := 0
+	var from_high := 0
+	for h: Dictionary in _lane.plan.data.plots + KvQuarterPlan.data().plots:
+		var side := -1.0 if h.get("side", "") == "N" else 1.0
+		var box := Rect2(h.x0, minf(side * KvLanePlan.HALF, side * (KvLanePlan.HALF + float(h.depth))), h.x1 - h.x0, h.depth) if h.has("depth") else Rect2(h.x0, h.z0, h.x1 - h.x0, h.z1 - h.z0)
+		var c := box.get_center()
+		var down := false
+		for way: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+			var reach := (box.size.x if absf(way.x) > 0.5 else box.size.y) * 0.5 - 0.5
+			var p := Vector3(c.x, 0, c.y) + way * reach
+			var top := _b._ray(space, Vector3(p.x, 40, p.z), Vector3(0, -40, 0))
+			if top.is_empty() or (top.position as Vector3).y < KvQuarterPlan.height(_lane.plan, p.x) + 2.0:
+				continue
+			_b.stop_climbing()
+			_b.global_position = (top.position as Vector3) + Vector3(0, 0.05, 0)
+			_b.velocity = Vector3.ZERO
+			for i in 6:
+				_step(way, 0.0)
+			var was := _b.global_position.y
+			for go in 5:                             # a low roof beside it is a way too
+				_step(way, 0.0, true)
+				for i in 100:
+					_step(way, 0.0)
+				for i in 30:
+					_step(way, 0.6)
+				if _b.global_position.y < KvQuarterPlan.height(_lane.plan, _b.global_position.x) + 1.0:
+					break
+			if _b.global_position.y < KvQuarterPlan.height(_lane.plan, _b.global_position.x) + 1.0:
+				down = true
+				from_high = maxi(from_high, int(was))
+				break
+		tried += 1
+		assert_true(down, "nobody comes down from %s" % h.id)
+	assert_true(tried >= 30, "%d houses" % tried)
+	assert_true(deeps.size() >= 20 and deeps.max() > 8.0, "high ones too: %s" % [deeps])
+	_stop()
+
+
+func test_a_leap_costs_by_its_height() -> void:
+	assert_eq(KvWays.hurts(3.0), 0.0, "one storey is free")
+	assert_between(KvWays.hurts(6.5), 15.0, 35.0, "two storeys")
+	assert_between(KvWays.hurts(12.7), 50.0, 80.0, "the highest roof of the port")
+	assert_true(KvWays.hurts(30.0) < 100.0, "nobody whole dies of it")
