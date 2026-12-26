@@ -41,13 +41,30 @@ def pearl(p):
     return np.linalg.norm(p, axis=-1) - 0.80 + 0.006 * np.sin(p[..., 1] * 7 + p[..., 0] * 3), 0, 0
 
 
+def gold(p):
+    """An old gold piece, a little tilted: a rim of beads, and the hour when everything stopped, 3:17."""
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    r = np.hypot(x, y); a = np.arctan2(x, y)
+    worn = 0.010 * np.sin(a * 3 + 1) + 0.006 * np.sin(a * 7)
+    d = np.maximum(r - 0.86 - worn, np.abs(z) - 0.075) * 0.7
+    up = 0.055 * np.exp(-((r - 0.80) / 0.035) ** 2)                                     # the rim
+    up = up + 0.045 * np.exp(-((r - 0.685) / 0.030) ** 2) * (0.5 + 0.5 * np.cos(a * 36))      # beads
+    up = up + 0.050 * np.exp(-((r - 0.52) / 0.060) ** 2) * np.clip(np.cos(a * 12) * 6 - 4.6, 0, 1)      # twelve hours
+    for at, long, wide in ((np.radians(98.5), 0.30, 0.050), (np.radians(102), 0.47, 0.030)):
+        ux, uy = np.sin(at), np.cos(at); s = np.clip(x * ux + y * uy, 0, long); off = np.hypot(x - ux * s, y - uy * s)
+        up = up + 0.055 * np.exp(-(off / wide) ** 4)
+    up = up + 0.05 * np.exp(-(r / 0.085) ** 4)
+    return d - up * (np.abs(z) > 0.02) * 0.8, up, 0
+
+
 def march(body):
     n = N * SS
     g = (np.arange(n) + 0.5) / n * 2 - 1
     x, y = np.meshgrid(g, -g)
-    tilt = 0.42 if body is shell else 0.0
+    tilt = 0.42 if body is shell else 0.0; lean = 0.42 if body is gold else 0.0
     c, s = np.cos(tilt), np.sin(tilt)
-    turn = lambda q: np.stack([q[..., 0] * c + q[..., 1] * s, -q[..., 0] * s + q[..., 1] * c, q[..., 2]], -1)
+    cl, sl = np.cos(lean), np.sin(lean)
+    turn = lambda q: (lambda a, b, z: np.stack([a * cl + z * sl, b, -a * sl + z * cl], -1))(q[..., 0] * c + q[..., 1] * s, -q[..., 0] * s + q[..., 1] * c, q[..., 2])
     p = np.stack([x, y, np.full_like(x, 1.1)], -1); lost = np.zeros_like(x, bool)
     for _ in range(90):
         d = body(turn(p))[0]
@@ -96,3 +113,9 @@ face = np.clip(n[..., 2], 0, 1); hue = (1 - face) * 5.2 + n[..., 1] * 0.9
 base = np.array([0.88, 0.86, 0.84]) + np.stack([0.10 * np.sin(hue), 0.07 * np.sin(hue + 2.3), 0.12 * np.sin(hue + 4.2)], -1) * (0.35 + 0.65 * (1 - face))[..., None]
 rgb = lit(n, base * 0.80, occ, 130, 1.1) + (np.array([0.40, 0.34, 0.46]) * ((1 - face) ** 2.6)[..., None])
 save(rgb, hit, "moti")
+
+q, n, hit, occ, (_, up, _) = march(gold)
+low = np.clip(1 - np.asarray(up) / 0.03, 0, 1); grime = noise(q * 5 + 3, 4)
+base = np.array([0.95, 0.62, 0.16]) * (1 - (0.62 * low * (0.45 + 0.55 * grime))[..., None])
+sky = np.clip(n[..., 1] * 0.5 + 0.5, 0, 1)[..., None] * np.array([1.0, 0.72, 0.30]) * 0.30 + np.clip(-n[..., 0], 0, 1)[..., None] ** 2 * np.array([1.0, 0.75, 0.40]) * 0.6
+save(lit(n, base * 0.72, occ, 38, 0.95) + sky * base * occ[..., None], hit, "mohar")

@@ -99,6 +99,16 @@ func choose(q: PackedStringArray) -> void:
 		"open": _open(q[2])
 		"wear":
 			var at := got.split("/")
+			if at[0] == "wear":              # clothes: you have them on at once
+				var slot: String = KvWardrobe.of(at[1]).slot
+				p.fresh.erase(got)
+				p.save()
+				_close()
+				f.home.story.wear[slot] = ""
+				f.put(slot, at[1])
+				f._slot = slot
+				f.show_page("trunk")
+				return
 			p.wear(at[0], at[1])
 			p.save()
 			f.home.story.carry = at[0]
@@ -164,14 +174,14 @@ static func coin(face: KvHomeFace, which: String, c: Vector2, wide: float, a: fl
 	face._thing(DIR + which + ".webp", c, wide, Color(1, 1, 1, a))
 
 
-static func purse(f: KvHomeFace, p: KvPurse, at: Vector2, a: float) -> void:
+static func purse(f: KvHomeFace, p: KvPurse, at: Vector2, a: float, gold := false) -> void:
 	var h := f.size.y
 	var x := at.x
-	for q: Array in [["moti", p.moti, 0.130], ["kauri", p.kauri, 0.175]]:
+	for q: Array in ([["moti", p.moti, 0.130], ["kauri", p.kauri, 0.175]] if not gold else [["mohar", p.mohar, 0.165]]):
 		x -= h * q[2]
 		var r := Rect2(x, at.y, h * q[2], h * 0.056)
 		f._glass(r, 0.013, a)
-		coin(f, q[0], r.position + Vector2(h * 0.028, h * 0.028), 0.050 if q[0] == "kauri" else 0.040, a)
+		coin(f, q[0], r.position + Vector2(h * 0.028, h * 0.028), 0.040 if q[0] == "moti" else 0.050, a)
 		f._say(r.position + Vector2(h * 0.054, h * 0.041), str(q[1]), 0.034, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - h * 0.068, f._bold)
 		x -= h * 0.010
 
@@ -218,6 +228,12 @@ func _chest(c: Rect2, k: String, a: float) -> void:
 		f._say(Vector2(x + h * 0.018, y), str(snappedf(odds[g], 0.1)).trim_suffix(".0") + "%", 0.028, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_RIGHT, h * 0.062, f._bold)
 		f._say(Vector2(x + h * 0.090, y), grade_word(g), 0.026, Color(TINT[g].lerp(Color.WHITE, 0.45), a), HORIZONTAL_ALIGNMENT_LEFT, wide - h * 0.280)
 		row += 1
+	var dress := KvSeaChests.dresses(k, p)
+	if dress > 0.0:                          # …of which clothes
+		var y := c.position.y + h * (0.081 + 0.030 * row)
+		KvSigns.draw(f, "coat", Vector2(x + h * 0.008, y - h * 0.009), h * 0.0125, Color(1, 1, 1, 0.85 * a))
+		f._say(Vector2(x + h * 0.018, y), str(snappedf(dress, 0.1)).trim_suffix(".0") + "%", 0.028, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_RIGHT, h * 0.062, f._bold)
+		f._say(Vector2(x + h * 0.090, y), KvHomeFace.tr_s("Clothes"), 0.026, Color(1, 1, 1, 0.8 * a), HORIZONTAL_ALIGNMENT_LEFT, wide - h * 0.280)
 	var b := Rect2(c.end.x - h * 0.200, c.end.y - h * 0.094, h * 0.184, h * 0.078)
 	if no == "all":                          # nothing is taken from who has everything
 		f._tick(b.get_center(), a)
@@ -226,7 +242,7 @@ func _chest(c: Rect2, k: String, a: float) -> void:
 	var with := "kauri" if of.kauri > 0 else "moti"
 	coin(f, with, b.position + Vector2(h * 0.034, h * 0.039), 0.050 if with == "kauri" else 0.040, a if no == "" else 0.55 * a)
 	f._say(b.position + Vector2(h * 0.062, h * 0.054), str(maxi(of.kauri, of.moti)), 0.042, Color(1.0, 0.90, 0.66, a) if no == "" else Color(1.0, 0.62, 0.52, 0.8 * a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.076, f._bold)
-	if KvSeaChests.promised(k, p):           # five lamps: the last one is the promise
+	if of.every > 1 and KvSeaChests.promised(k, p):           # five lamps: the last one is the promise
 		var until := KvSeaChests.until(k, p)
 		var every: int = of.every
 		var right := c.end.x - h * 0.030
@@ -282,11 +298,11 @@ func draw_open(a: float) -> void:
 	var g := KvSeaChests.grade(got)
 	f._fade(Rect2(0, h * 0.60, f.size.x, h * 0.40), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.01, 0.012, 0.018, 0.94 * k), Color(0.01, 0.012, 0.018, 0.94 * k))
 	f._glow(Vector2(f.size.x * 0.5, h * 0.78), 0.30, Color(TINT[g], 0.24 * k))
-	f._say(Vector2(f._l, h * (0.775 + 0.02 * (1.0 - k))), look_word(at[1]), 0.105, Color(1, 1, 1, k), HORIZONTAL_ALIGNMENT_CENTER, f._r - f._l, f._wide)
-	f._say(Vector2(f._l, h * 0.825), "%s · %s" % [KvHomeFace.arm_word(at[0]), grade_word(g)], 0.040, Color(TINT[g].lerp(Color.WHITE, 0.3), k), HORIZONTAL_ALIGNMENT_CENTER, f._r - f._l, f._bold)
+	f._say(Vector2(f._l, h * (0.775 + 0.02 * (1.0 - k))), KvHomeFace.piece_word(at[1]) if at[0] == "wear" else look_word(at[1]), 0.105, Color(1, 1, 1, k), HORIZONTAL_ALIGNMENT_CENTER, f._r - f._l, f._wide)
+	f._say(Vector2(f._l, h * 0.825), "%s · %s" % [KvHomeFace.slot_word(KvWardrobe.of(at[1]).slot) if at[0] == "wear" else KvHomeFace.arm_word(at[0]), grade_word(g)], 0.040, Color(TINT[g].lerp(Color.WHITE, 0.3), k), HORIZONTAL_ALIGNMENT_CENTER, f._r - f._l, f._bold)
 	if k > 0.9:
 		var w := Vector2(h * 0.300, h * 0.092)
-		for q: Array in [[-1, KvHomeFace.tr_s("Keep"), "chest:away", false], [1, KvHomeFace.tr_s("Carry it"), "chest:wear", true]]:
+		for q: Array in [[-1, KvHomeFace.tr_s("Keep"), "chest:away", false], [1, KvHomeFace.tr_s("Put it on") if at[0] == "wear" else KvHomeFace.tr_s("Carry it"), "chest:wear", true]]:
 			var b := Rect2(Vector2(f.size.x * 0.5 + int(q[0]) * (w.x * 0.5 + h * 0.010) - w.x * 0.5, h * 0.865), w)
 			f._card(b, q[2], q[3], k)
 			f._say(b.position + Vector2(h * 0.014, h * 0.062), q[1], 0.046, Color(1.0, 0.90, 0.66, k) if q[3] else Color(1, 1, 1, k), HORIZONTAL_ALIGNMENT_CENTER, w.x - h * 0.028, f._bold)

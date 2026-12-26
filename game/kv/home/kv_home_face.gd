@@ -25,6 +25,7 @@ var title := KvTitle.new()
 var set_page: KvSettings
 var wakes: KvWakePage
 var bazaar: KvChestPage
+var wreck: KvWreckPage                   ## the wreck of the month (chapter 69)
 var _look_from := 0                      ## first look on the strip of the bench
 var room: KvRoomPage                     ## the page of rooms (chapter 66)
 var arranges: KvScreen                   ## the signs of a night, being moved
@@ -209,12 +210,15 @@ func show_page(p: String) -> void:
 	if wakes:
 		wakes.stop()
 	wakes = KvWakePage.of(self) if p == "wakes" else null
+	if wreck:
+		wreck.gone()
+	wreck = KvWreckPage.of(self) if p == "wreck" else null
 	if p in ["trunk", "trail", "frames"]:      # seen
 		home.fresh = home.fresh.filter(func(k: String) -> bool: return k.begins_with("frame_") != (p == "frames"))
 	_in = 0.0
 	_tells = -1.0
 	home.turn = PI * 0.92 if p == "trunk" and _slot == "back" else 0.0
-	home.look({"": "home", "story": "story", "frames": "near", "trunk": "near", "bench": "near", "wakes": "near", "sky": "home"}.get(p, "home"))
+	home.look({"": "home", "story": "story", "frames": "near", "trunk": "near", "bench": "near", "wakes": "near", "wreck": "near", "sky": "home"}.get(p, "home"))
 	Haptics.buzz(12, 0.3)
 
 
@@ -332,6 +336,9 @@ func choose(id: String) -> void:
 		"wakes":
 			if wakes:
 				wakes.choose(p)
+		"wreck":
+			if wreck:
+				wreck.choose(p)
 		"look":
 			if KvWakings.is_living(p[1] + "/" + p[2]) and str(home.purse.on.get(p[1], "")) == p[2]:
 				show_page("wakes")
@@ -472,6 +479,8 @@ func _process(dt: float) -> void:
 		bazaar.step(dt)
 	if wakes:
 		wakes.step(dt)
+	if wreck:
+		wreck.step(dt)
 	if _tells >= 0.0:
 		_tells += dt
 		if _tells > TELLS_S:
@@ -744,6 +753,7 @@ func _home(a: float) -> void:
 		_gift(a)
 		_shelf(a)
 	_night(a)
+	_ship(a)
 	_door(a)
 	_go(a)
 
@@ -923,6 +933,33 @@ func room_at() -> Rect2:
 	return Rect2(_r - h * 0.290, h * 0.398, h * 0.290, h * 0.088)
 
 
+func ship_at() -> Rect2:
+	var h := size.y
+	return Rect2(_r - h * 0.600, h * 0.212, h * 0.600, h * 0.162)
+
+
+## The ship of the month: her picture, her name, how long she stays.
+func _ship(a: float) -> void:
+	if KvWreck.mode() == "off":
+		return
+	var h := size.y
+	var r := ship_at()
+	r.position.x += h * 0.08 * (1.0 - a)
+	var down := _down == "page:wreck"
+	var now := Time.get_unix_time_from_system()
+	var w := KvWreck.tonight(now)
+	_painting(_pic(KvWreckPage.DIR + "ship.webp"), r, 0.020, Color(1.15, 1.15, 1.15, a) if down else Color(1, 1, 1, a), Vector2(0.5 + 0.03 * sin(_t * 0.17), 0.5))
+	_fade(Rect2(r.position + Vector2(h * 0.003, h * 0.020), Vector2(h * 0.34, r.size.y - h * 0.040)), Color(0.01, 0.012, 0.018, 0.90 * a), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.01, 0.012, 0.018, 0.90 * a))
+	var c := r.position + Vector2(h * 0.455, r.size.y * 0.5)
+	_glow(c, 0.13, Color(KvChestPage.TINT[3], (0.50 + 0.08 * sin(_t * 1.6)) * a))
+	_thing(KvWreckPage.DIR + str(w.top).replace("/", "_") + ".webp", c + Vector2(0, h * 0.003 * sin(_t * 1.3)), 0.250, Color(1.15, 1.15, 1.15, a))
+	_framed("card", r.grow(h * 0.003), 0.050, a, Color(1.25, 1.2, 1.1) if down else Color.WHITE)
+	_say(r.position + Vector2(h * 0.026, h * 0.060), KvWreck.word(w.id), 0.044, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.300, _wide)
+	_say(r.position + Vector2(h * 0.026, h * 0.096), KvChestPage.look_word(str(w.top).get_slice("/", 1)), 0.030, Color(KvChestPage.TINT[3].lerp(Color.WHITE, 0.35), a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.26)
+	_say(r.position + Vector2(h * 0.026, h * 0.134), tr_s("%d days") % KvWreck.days_left(now), 0.027, Color(COLD, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.2, _bold)
+	_hit(r, "page:wreck")
+
+
 ## The way to a room of your own, and a light on it when somebody has invited you.
 func _door(a: float) -> void:
 	var h := size.y
@@ -1048,7 +1085,7 @@ func _side(a: float) -> void:
 	var id := page
 	_glow(Vector2(x + h * 0.075, h * 0.085), 0.11, Color(1.0, 0.60, 0.22, 0.30 * a))
 	_thing(KvFrames.file("face", home.story.frame.face) if page == "frames" else LOOKS + ("bench" if id == "wakes" else id) + ".webp", Vector2(x + h * 0.072, h * 0.082), 0.140 if id not in ["bench", "wakes"] else 0.170, Color(1.1, 1.1, 1.1, a))
-	_say(Vector2(x + h * 0.165, h * 0.112), KvChestPage.look_word(str(home.purse.on.get(home.story.carry, ""))) if page == "wakes" else page_word(page), 0.078, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, _r - x - h * (0.505 if page in ["bazaar", "wakes"] else 0.170), _wide)
+	_say(Vector2(x + h * 0.165, h * 0.112), KvChestPage.look_word(str(home.purse.on.get(home.story.carry, ""))) if page == "wakes" else KvWreck.word(wreck.id) if page == "wreck" else page_word(page), 0.078, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, _r - x - h * (0.505 if page in ["bazaar", "wakes"] else 0.345 if page == "wreck" else 0.170), _wide)
 	draw_line(Vector2(x, h * 0.160), Vector2(_r, h * 0.160), Color(GLOW, 0.25 * a), h * 0.0022, true)
 	draw_line(Vector2(x, h * 0.160), Vector2(x + h * 0.36, h * 0.160), Color(GLOW, a), h * 0.0045, true)
 	call("_page_" + page, Rect2(x, h * 0.19, _r - x, h * 0.77), a)
@@ -1269,6 +1306,10 @@ func _looks(r: Rect2, gun: String, a: float) -> void:
 
 func _page_wakes(r: Rect2, a: float) -> void:
 	wakes.draw(r, a)
+
+
+func _page_wreck(r: Rect2, a: float) -> void:
+	wreck.draw(r, a)
 
 
 func _page_bazaar(r: Rect2, a: float) -> void:
