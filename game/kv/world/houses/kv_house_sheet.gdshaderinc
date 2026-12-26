@@ -27,6 +27,11 @@ varying vec3 place;
 varying vec3 facing;
 varying flat int layer;
 varying vec3 tint;
+#ifdef KV_BAKED
+varying vec3 stored;                       // the light that reaches a corner (KvBakedBuild)
+uniform int glints = 0;                    // so many lamps mirror themselves in floors and tables: a stored light can't do that
+uniform vec4 glint_at[6];                  // where they are, a: how strong
+#endif
 
 float chance(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);
@@ -50,6 +55,9 @@ void vertex() {
 	facing = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	layer = int(UV2.x + 0.5);
 	tint = pow(COLOR.rgb, vec3(2.2));
+#ifdef KV_BAKED
+	stored = pow(CUSTOM0.rgb, vec3(2.2)) * room_light.a;
+#endif
 #ifdef KV_FADE
 	// it lies over the finer version while that one goes, so it comes a little towards the eye
 	vec3 eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
@@ -160,7 +168,25 @@ void fragment() {
 		ROUGHNESS = 0.6;
 		EMISSION = tint * room_light.rgb * room_light.a * 0.8;
 	} else if (room > 0.5) {
+#ifdef KV_BAKED
+		EMISSION = ALBEDO * stored * room_light.rgb * mix(0.55, 1.0, smoothstep(0.0, 0.5, f.b)) * (1.0 + 0.55 * slope.y * (1.0 - abs(facing.y)));      // most of it comes from above
+		if (glints > 0 && shine > 0.05) {
+			vec3 bent = normalize(facing + vec3(slope.x, 0.0, slope.y) * 0.20 * step(0.5, abs(facing.y)));
+			vec3 seen = normalize(place - CAMERA_POSITION_WORLD);
+			vec3 back = reflect(seen, bent);
+			float edge = 0.05 + 0.6 * pow(1.0 - max(dot(-seen, bent), 0.0), 5.0);
+			float r = clamp(ROUGHNESS * 0.62, 0.16, 1.0);        // worn by feet and hands
+			float sharp = 2.0 / (r * r * r * r);
+			for (int i = 0; i < glints; i++) {
+				vec3 to = glint_at[i].xyz - place;
+				float far2 = dot(to, to);
+				float k = max(dot(back, to / sqrt(far2)), 0.0);
+				EMISSION += vec3(1.0, 0.72, 0.44) * glint_at[i].a * edge * (sharp + 2.0) * 0.14 * pow(k, sharp) / (far2 + 1.0);
+			}
+		}
+#else
 		EMISSION = ALBEDO * room_light.rgb * room_light.a;
+#endif
 	}
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
 }
