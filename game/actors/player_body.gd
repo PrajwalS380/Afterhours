@@ -440,6 +440,9 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		var goes := Vector3(velocity.x, 0.0, velocity.z)
 		accel = pace.accel(goes.length(), speed, goes.normalized().dot(wish) if goes.length() > 0.3 else 1.0) if on_floor else Tuning.AIR_ACCEL
 	var target_velocity := wish * speed
+	if ways:                                                         # the sea slows legs and carries one back to the steps (O-3)
+		var sea := ways.sea(self)
+		target_velocity = target_velocity * float(sea[1]) + (sea[0] as Vector3)
 	if push != Vector3.ZERO:
 		target_velocity = push
 		accel = 1000.0 if on_floor else Tuning.AIR_ACCEL

@@ -36,6 +36,7 @@ var rain := KvRain.new()
 var wet := KvWet.new()
 var fog := KvFog.new()
 var flood := KvFlood.new()
+var shore := KvShoreLook.new()            ## the sea round the island (O-3)
 var stopped := KvStopped.new()           ## who was outside when time stopped (K-34)
 var solid: KvSkins                       ## what the walls are made of, for bullets that go through (D-1840)
 var deeds := KvDeeds.new()
@@ -136,7 +137,7 @@ func _notification(what: int) -> void:
 		_wait_for_me(true)
 	if what != NOTIFICATION_PREDELETE:
 		return
-	for n: Variant in [lane, far, rain, wet, fog, flood, storm, stopped, cover, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, trunks, tosses, guns, _thunder, _wind]:
+	for n: Variant in [lane, far, rain, wet, fog, flood, shore, storm, stopped, cover, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, trunks, tosses, guns, _thunder, _wind]:
 		if is_instance_valid(n) and n.get_parent() == null:
 			_let_go(n)
 
@@ -643,6 +644,8 @@ func _world() -> void:
 	rain.setup(lane.plan)
 	add_child(rain)
 	wet.setup(lane.plan, rain.lamps)
+	shore.setup(lane, far)
+	add_child(shore)
 	wet.film = 0.85
 	wet.running = 0.7
 	wet.filled = 0.45
@@ -1515,10 +1518,15 @@ func sight_m() -> float:
 	return white.sees(_sight) if white else _sight
 
 
+## Has the sea run out, before the rock comes?
+func sea_out() -> bool:
+	return rock != null and rock.since() >= 0.0 and rock.since() < KvRockPlan.COMES + 6.0
+
+
 ## Water is cold. The lane is under it as far as its ground is lower.
 func _in_water(o: KvSurvivor, water: float) -> void:
-	var deep := water - o.at().y
-	if deep > 0.05 and o.at().x < 34.0 and rules.people[o.id].state == "up":
+	var deep := KvShorePlan.deep(o.at(), water if o.at().x < 34.0 else 0.0, sea_out())
+	if deep > 0.05 and rules.people[o.id].state == "up":
 		o.needs.into_water(deep / 1.4)
 
 
@@ -1936,6 +1944,7 @@ func _all_fall() -> void:
 
 ## Beside the rock and the quay there's only the sea now, and it takes whoever falls in.
 func _sea_takes(dt: float) -> void:
+	walker.ways.ebb = sea_out()
 	if rock == null or link != null or rock.since() < KvRockPlan.FOOT:
 		return
 	for p: Array in everybody():
@@ -2551,11 +2560,11 @@ func _physics_process(dt: float) -> void:
 		if not rules.may_enter("me"):
 			_bot_gives_way()
 		rules.enter("me")
-	if link == null and flood.level > 0.0:
+	if link == null:
 		for o: KvSurvivor in others.values():
 			_in_water(o, flood.level)
-	if link == null and flood.level > 0.0 and me.state == "up":
-		var deep := flood.deep(walker.body.global_position)
+	if link == null and me.state == "up":
+		var deep := maxf(flood.deep(walker.body.global_position), KvShorePlan.deep(walker.body.global_position, 0.0, sea_out()))
 		if deep > 0.05:
 			walker.needs.into_water(deep / 1.4)
 
@@ -2611,6 +2620,7 @@ func _process(dt: float) -> void:
 	rain.weather(w)
 	storm.weather(w)
 	flood.weather({"wind": _now[1], "flood": _now[5]})
+	shore.weather(_now[1])
 	if rock and rock.since() >= 0.0:             # the sea runs out, and comes back in one wave
 		flood.stand_at(KvRockPlan.sea(rock.since(), KvNightKind.sky(level, "storm", SKY)[5]))
 		_sea_takes(dt)

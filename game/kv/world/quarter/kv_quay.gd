@@ -51,7 +51,6 @@ func setup(lane_: KvLane) -> void:
 		_b = KvBuild.new()
 		_over_the_streets(half)
 		_put("wires %d" % half).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_wall()
 
 
 ## The red lamps on the cranes and the light in their cabins hang on the city's wire.
@@ -369,42 +368,3 @@ func _house_at(row: String, x: float) -> Dictionary:
 		if p.kind == "house" and p.id[0] == row and p.x0 + 0.4 < x and p.x1 - 0.4 > x:
 			return p
 	return {}
-
-
-## The backs of the godowns that close the ground: piers, a ledge, windows bricked up long ago.
-func _wall() -> void:
-	var walls := lane.plan.blocks.filter(func(b: KvLanePlan.Block) -> bool: return b.name == "quarter wall")
-	for w: KvLanePlan.Block in walls:
-		var along_x := w.hi.x - w.lo.x > w.hi.z - w.lo.z
-		var from := w.lo.x if along_x else w.lo.z
-		var to := w.hi.x if along_x else w.hi.z
-		var face := w.lo.z if along_x else w.lo.x                 # both look towards the small numbers
-		var parts := ceili((to - from) / 72.0)
-		for k in parts:
-			var a := lerpf(from, to, float(k) / parts)
-			var b := lerpf(from, to, float(k + 1) / parts)
-			var list := []
-			var add := func(n: String, u0: float, u1: float, y0: float, y1: float, out: float, deep := 0.0) -> void:
-				var q := KvLanePlan.Block.new()
-				q.name = n
-				q.group = "quarter wall"
-				q.lo = Vector3(u0, y0, face - out) if along_x else Vector3(face - out, y0, u0)
-				q.hi = Vector3(u1, y1, face + deep) if along_x else Vector3(face + deep, y1, u1)
-				list.append(q)
-			var step := (b - a) / roundf((b - a) / 6.0)
-			add.call("quarter wall", a, b, w.lo.y, w.hi.y, 0.0, 0.4)
-			add.call("ledge", a, b, w.hi.y, w.hi.y + 0.16, 0.22, 0.6)
-			add.call("ledge", a, b, 7.3, 7.42, 0.10)
-			for i in roundi((b - a) / step):
-				var u := a + step * i
-				add.call("quarter wall", u, u + 0.8, w.lo.y, w.hi.y - 0.3, 0.20)
-				for h: float in [4.3, 8.6]:
-					if (i * 5 + int(h) + k) % 7 == 0:
-						continue
-					add.call("closed", u + 2.5, u + 3.9, h, h + 1.9, 0.03)
-					add.call("ledge", u + 2.35, u + 4.05, h - 0.12, h, 0.12)
-					add.call("ledge", u + 2.35, u + 4.05, h + 1.9, h + 2.12, 0.05)
-			var m := MeshInstance3D.new()
-			m.name = "wall"
-			m.mesh = lane.dress.mesh(list)
-			add_child(m)

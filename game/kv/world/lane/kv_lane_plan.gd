@@ -107,6 +107,7 @@ static func make(quarter_ := false, last_ := "boat", ship_ := "lies") -> KvLaneP
 	KvLaneMarks.add_all(p)
 	if quarter_:
 		KvQuarterPlan.add(p)
+	KvShorePlan.add(p)
 	return p
 
 
