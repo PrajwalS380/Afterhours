@@ -18,7 +18,7 @@ class Neighbours:
 
 static func run(seed_: int, minutes: float, from := 0.0, tell := false, you_do := Callable()) -> Dictionary:
 	var lane := KvLane.new()
-	lane.plan = KvLanePlan.make()
+	lane.plan = KvLanePlan.make().without_cover()
 	var folk := Neighbours.new()
 	folk.people = KvLanePeople.all()
 	folk.level = func(p: Vector3) -> float: return KvPasserPlan.height(lane.plan, p.x, p.z)

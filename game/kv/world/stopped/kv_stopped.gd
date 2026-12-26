@@ -23,6 +23,7 @@ const END := [66.0, 85.0]                ## there they stop, along both walls, a
 const DROPS := [22, 40, 60]
 const SIDE := 0.62                       ## m from the middle they walk, beside the steps of the doors
 const WALL := 1.18                       ## and stand, at both ends
+const APART := 0.85                      ## between two of them beside each other
 const OFF_M := 2.2                       ## of way from the wall to the line they walk
 
 class One:
@@ -110,6 +111,7 @@ static func who(seed_: int, many: int, plan_: KvLanePlan) -> Array[One]:
 		which[j] = which[q]
 		which[q] = was
 	var near := _near(plan_)
+	var last := [Vector2(-9, -9), Vector2(-9, -9)]                    # x and goal of the one before, on each side
 	for n in many:
 		var o := One.new()
 		o.i = which[n]
@@ -117,12 +119,18 @@ static func who(seed_: int, many: int, plan_: KvLanePlan) -> Array[One]:
 		o.side = 1.0 if n % 2 else -1.0
 		var x := FROM + (TO - FROM) * (n + 0.2 + 0.6 * rng.randf()) / many
 		o.goal = lerpf(END[0], END[1], float(n / 2) / maxf(many / 2.0 - 1.0, 1.0))
-		for j in 40:                                                 # not before a door, and with a way out that is free
+		var first := maxf(x, last[n % 2].x + 2.0)
+		for j in 80:                                                 # not before a door or in a thing, and with a way out that is free
+			x = first + ceili(j * 0.5) * (0.3 if j % 2 else -0.3)
 			o.at = Vector2(x, WALL * o.side)
-			if _free(x, o.side) and _way_is_clear(near, plan_, o):
+			if x >= last[n % 2].x + 2.0 and _free(x, o.side) and _way_is_clear(near, plan_, o):
 				break
-			x += 0.3
-		o.goal = maxf(o.goal, x + 3.0)
+		o.goal = maxf(maxf(o.goal, x + 3.0), last[n % 2].y + APART)
+		for j in 60:
+			if _end_is_clear(near, plan_, o):
+				break
+			o.goal += 0.1
+		last[n % 2] = Vector2(x, o.goal)
 		var p: Dictionary = KvStoppedLook.POSES[o.i]
 		if p.has("wall"):
 			o.yaw = 0.0 if o.side > 0.0 else PI
@@ -135,6 +143,7 @@ static func who(seed_: int, many: int, plan_: KvLanePlan) -> Array[One]:
 		out.append(o)
 	for n in range(out.size() - 3, -1, -1):                          # nobody walks through whoever is before them
 		out[n].pace = minf(out[n].pace, out[n + 2].pace)
+		out[n].wakes = maxf(out[n].wakes, out[n + 2].wakes - (out[n + 2].at.x - out[n].at.x - 1.4) / out[n].pace)
 	return out
 
 
@@ -157,6 +166,14 @@ static func _way_is_clear(near: Array, plan_: KvLanePlan, o: One) -> bool:
 	for j in 10:
 		var x := o.at.x + j * OFF_M / 9.0
 		if not _clear(near, plan_, x, _z(o, x), 0.20):
+			return false
+	return true
+
+
+static func _end_is_clear(near: Array, plan_: KvLanePlan, o: One) -> bool:
+	for j in 10:
+		var x := o.goal - j * OFF_M / 9.0
+		if not _clear(near, plan_, x, _z(o, x), 0.24):
 			return false
 	return true
 

@@ -180,7 +180,7 @@ def place(blocks, seed=7):
 LANE_KINDS = {"crates": (1.25, 0.58, 1.15), "sandbags": (1.7, 0.58, 0.95), "bales": (1.4, 0.58, 1.2), "cable reel": (1.25, 0.56, 1.25), "hand cart": (1.6, 0.58, 1.1), "barrier": (1.8, 0.58, 0.82)}
 
 
-def lane(blocks, holds):
+def lane(blocks, holds, keep):
     """One about every 5 m, by turns on both sides, so that whoever is shot at along the lane has something near on either hand."""
     out, last = [], []
     solid_ = [b for b in blocks if b[1] != "street things"]
@@ -190,6 +190,8 @@ def lane(blocks, holds):
         for name, _, a, b, c, d, lo, hi in solid_:
             if b > x0 - 0.5 and a < x1 + 0.5 and c < 1.56 and d > -1.56 and (c + d) * side > 0 and hi > 0.12 and lo < 1.9 and name not in ("street", "ground", "drain"):
                 return False                          # a step, a post, a thing
+        if any(x1 > k[0] and x0 < k[1] and k[2] in (0, side) for k in keep):
+            return False
         t = np.arange(x0 - 0.35, x1 + 0.35, 0.05)          # a wall behind all of it: solid at the height of a hip, so no door
         ok = np.zeros(len(t), bool)
         for name, _, a, b, c, d, lo, hi in solid_:
@@ -226,7 +228,7 @@ def hash_(k):
 
 if __name__ == "__main__" and "--lane" in sys.argv:
     q = json.load(open(sys.argv[1]))
-    things = lane(q, json.load(open(sys.argv[1] + ".holds")))
+    things = lane(q, json.load(open(sys.argv[1] + ".holds")), json.load(open(sys.argv[1] + ".keep")))
     json_to = os.path.join(here, "../../../game/kv/world/lane/lane_things.json")
     with open(json_to, "w") as f:
         f.write("[" + ",\n ".join(json.dumps(t) for t in things) + "]\n")
