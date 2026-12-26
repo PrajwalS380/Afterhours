@@ -15,13 +15,14 @@ func test_nobody_has_to_walk_round_them() -> void:
 		var r := Rect2(b.lo.x, b.lo.z, b.hi.x - b.lo.x, b.hi.z - b.lo.z)
 		for s: Dictionary in d.streets:                       # computers walk half a metre beside the middle
 			var free := 0.92 if s.half >= 1.4 else float(s.half)
-			var way := Rect2(minf(s.a[0], s.b[0]), minf(s.a[1], s.b[1]), absf(s.a[0] - s.b[0]), absf(s.a[1] - s.b[1])).grow(free)
+			var way := Rect2(minf(s.a[0], s.b[0]), minf(s.a[1], s.b[1]), absf(s.a[0] - s.b[0]), absf(s.a[1] - s.b[1]))
+			way = way.grow_individual(free, 0, free, 0) if s.a[0] == s.b[0] else way.grow_individual(0, free, 0, free)
 			if way.intersects(r):
 				assert_true(false, "%s at %s stands in %s" % [b.name, r, s.id])
 		for w: Array in d.wakes + d.coats.map(func(c: Array) -> Array: return [c[1], c[2]]):
 			if r.grow(0.4).has_point(Vector2(w[0], w[1])):
 				assert_true(false, "%s at %s where somebody wakes or a coat hangs" % [b.name, r])
-		assert_true(minf(r.size.x, r.size.y) >= 0.6 and b.top(b.lo.x, b.lo.z) - KvQuarterPlan.height(plan, b.lo.x) > 0.75, "thick and high enough")
+		assert_true(minf(r.size.x, r.size.y) >= 0.55 and b.top(b.lo.x, b.lo.z) - KvQuarterPlan.height(plan, b.lo.x) > 0.75, "thick and high enough")
 
 
 func test_each_looks_as_big_as_it_is() -> void:

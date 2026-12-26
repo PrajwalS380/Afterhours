@@ -15,4 +15,7 @@ func _ready() -> void:
 	var f := FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.WRITE)
 	f.store_string(JSON.stringify(out))
 	f.close()
+	f = FileAccess.open(OS.get_cmdline_user_args()[0] + ".holds", FileAccess.WRITE)      # pipes and ladders of the lane
+	f.store_string(JSON.stringify(p.holds.map(func(h: Dictionary) -> Array: return [h.a.x, h.a.z])))
+	f.close()
 	get_tree().quit()

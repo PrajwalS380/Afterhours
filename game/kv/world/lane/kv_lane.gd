@@ -35,6 +35,7 @@ var roofs: KvRoofs                     ## aerials, pipes, ladders, the plank, yo
 var clocks: KvClocks                   ## Baba Kale's sixty, when dressed (K-20)
 var court: KvCourt                     ## Farid's tarpaulin and fire, when dressed (K-20)
 var telephone: KvTelephone             ## in the stair hall of N3, when dressed (K-20)
+var street_things: KvStreetThings        ## what one hides behind, in the lane and in the port (O-4)
 var quarter_look: KvQuarterLook          ## houses, quay and cranes of the port quarter, when dressed (K-37)
 var passers: KvPassers                ## strangers who come and go, when dressed (K-26). Off until somebody says passers.on = true
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
@@ -56,6 +57,8 @@ func _ready() -> void:
 		quarter_look.begin(self)
 	if dressed:
 		dress = KvLaneDress.new(self)
+		street_things = KvStreetThings.new()
+		street_things.begin(self)
 	var groups := {}
 	for b in plan.blocks:
 		if not groups.has(b.group):
@@ -72,6 +75,9 @@ func _ready() -> void:
 		_picture_level(Graphics.tier)
 		Graphics.tier_changed.connect(_picture_level)
 		look_from(Vector3(0, 4, 0))
+	if street_things:
+		street_things.finish()
+		add_child(street_things)
 	if quarter_look:
 		quarter_look.setup(self)
 		add_child(quarter_look)
@@ -144,6 +150,8 @@ func _show(group: String, list: Array) -> void:
 			part = _made(part)
 		if dressed and quarter:
 			part = part.filter(func(b: KvLanePlan.Block) -> bool: return not KvQuarterLook.covers(b))
+		if dressed and group == "street things":
+			continue
 		if part.is_empty():
 			continue
 		var m := MeshInstance3D.new()
@@ -293,6 +301,8 @@ func look_from(eye: Vector3) -> void:
 		if out < least - (0.0 if id == _lit else 0.4):     # it doesn't go to and fro between two houses
 			least = out
 			near = id
+	if street_things and not street_things.pieces.is_empty():
+		street_things.look_from(eye, clampi(Graphics.tier, 0, 2))
 	if quarter_look and quarter_look.quay:      # built already
 		quarter_look.look_from(eye)
 	if roofs:

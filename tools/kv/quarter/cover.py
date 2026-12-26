@@ -2,6 +2,7 @@
 the way (round corners, m) to a spot where a crouched body is hidden from there. O-4: 8 m at most.
    godot --headless --path . res://tests/tools/kv_plan_blocks.tscn -- /tmp/b.json
    python3 tools/kv/quarter/cover.py /tmp/b.json [picture.png]
+With --lane it writes what stands in the first lane itself (game/kv/world/lane/lane_things.json).
 With --place it sets things down where cover is missing (street_things.json, which plan.py reads; run that afterwards)."""
 import json, os, sys
 import numpy as np
@@ -174,6 +175,63 @@ def place(blocks, seed=7):
             break
     return things
 
+
+# --- the lane itself (every level): 3.2 m between its houses. Along the walls, never before a door, a step, a passage or a pipe
+LANE_KINDS = {"crates": (1.25, 0.58, 1.15), "sandbags": (1.7, 0.58, 0.95), "bales": (1.4, 0.58, 1.2), "cable reel": (1.25, 0.56, 1.25), "hand cart": (1.6, 0.58, 1.1), "barrier": (1.8, 0.58, 0.82)}
+
+
+def lane(blocks, holds):
+    """One about every 5 m, by turns on both sides, so that whoever is shot at along the lane has something near on either hand."""
+    out, last = [], []
+    solid_ = [b for b in blocks if b[1] != "street things"]
+
+    def free(x0, x1, side):
+        z = 1.6 * side
+        for name, _, a, b, c, d, lo, hi in solid_:
+            if b > x0 - 0.5 and a < x1 + 0.5 and c < 1.56 and d > -1.56 and (c + d) * side > 0 and hi > 0.12 and lo < 1.9 and name not in ("street", "ground", "drain"):
+                return False                          # a step, a post, a thing
+        t = np.arange(x0 - 0.35, x1 + 0.35, 0.05)          # a wall behind all of it: solid at the height of a hip, so no door
+        ok = np.zeros(len(t), bool)
+        for name, _, a, b, c, d, lo, hi in solid_:
+            if c - 0.02 <= z + 0.06 * side <= d + 0.02 and lo < 0.65 < hi:
+                ok |= (t >= a - 0.03) & (t <= b + 0.03)
+        return bool(ok.all()) and not any(x0 - 0.7 < h[0] < x1 + 0.7 and h[1] * side > 0 and abs(h[1]) < 3 for h in holds)
+
+    x, side = 3.5, 1
+    while x < 100:
+        done = False
+        for du in np.arange(0, 4.0, 0.2):
+            for s in (side, -side):
+                for k in sorted(LANE_KINDS, key=lambda k: (k in last[-3:], (len(out) * 7 + hash_(k)) % 11)):
+                    long, deep, high = LANE_KINDS[k]
+                    x0 = x + du
+                    if x0 + long < 101 and free(x0, x0 + long, s):
+                        z = sorted((s * 1.58, s * (1.58 - deep)))
+                        out.append([k, round(float(x0), 2), round(float(x0 + long), 2), 0, high, *[round(float(v), 2) for v in z]])
+                        last.append(k)
+                        x, side, done = x0 + long + 3.4, -s, True
+                        break
+                if done:
+                    break
+            if done:
+                break
+        if not done:
+            x += 4.0
+    return out
+
+
+def hash_(k):
+    return sum(map(ord, k))
+
+
+if __name__ == "__main__" and "--lane" in sys.argv:
+    q = json.load(open(sys.argv[1]))
+    things = lane(q, json.load(open(sys.argv[1] + ".holds")))
+    json_to = os.path.join(here, "../../../game/kv/world/lane/lane_things.json")
+    with open(json_to, "w") as f:
+        f.write("[" + ",\n ".join(json.dumps(t) for t in things) + "]\n")
+    print(len(things), "things in the lane, at", [t[1] for t in things])
+    sys.exit()
 
 if __name__ == "__main__" and "--place" in sys.argv:
     things = place(json.load(open(sys.argv[1])))

@@ -1,0 +1,126 @@
+class_name KvHiding
+extends RefCounted
+## Where somebody who fights with a gun gets behind something (O-4, D-1937): low things that hide a crouched person, and over
+## which one shoots standing; and edges of walls, from which one steps out to shoot and back again.
+## Made once a night from the plan; the eyes of the real world have the last word.
+
+const LOW := 0.75                        ## m a thing must be high, and
+const HIGH := 1.42                       ## not higher, or nobody shoots over it
+const OFF := 0.48                        ## m from it to the middle of who hides
+const CELL := 8.0
+
+const BACK := 0.38                       ## m behind the edge of a wall, and
+const OUT := 0.42                        ## beside it, to shoot
+
+var _by_cell := {}                       ## Vector2i → [[Rect2, y]]
+var _edges := {}                         ## Vector2i → [[at, out, y]]: a corner of something high, and one of the two ways out
+
+
+func _init(plan: KvLanePlan) -> void:
+	for b: KvLanePlan.Block in plan.blocks:
+		var r := Rect2(b.lo.x, b.lo.z, b.hi.x - b.lo.x, b.hi.z - b.lo.z)
+		if b.lo.y - plan.level(r.get_center().x, r.get_center().y) < 0.35 or r.size.x > 3.0 or r.size.y > 3.0:
+			_edges_of(plan, b, r)
+		if r.size.x > 12.0 or r.size.y > 12.0 or maxf(r.size.x, r.size.y) < 0.7:
+			continue
+		var y := plan.level(r.get_center().x, r.get_center().y)
+		var high := b.hi.y - y
+		if high < LOW or high > HIGH or b.lo.y - y > 0.35:
+			continue
+		var key := Vector2i((r.get_center() / CELL).floor())
+		if not _by_cell.has(key):
+			_by_cell[key] = []
+		_by_cell[key].append([r, y])
+
+
+func _edges_of(plan: KvLanePlan, b: KvLanePlan.Block, r: Rect2) -> void:
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			var c := r.get_center() + r.size * 0.5 * Vector2(x, z)
+			var y := plan.level(c.x + x * 0.4, c.y + z * 0.4)
+			if b.lo.y - y > 0.35 or b.hi.y - y < 1.7:
+				continue
+			var key := Vector2i((c / CELL).floor())
+			if not _edges.has(key):
+				_edges[key] = []
+			_edges[key].append([c, Vector2(x, 0), Vector2(0, z), y])
+			_edges[key].append([c, Vector2(0, z), Vector2(x, 0), y])
+
+
+## The best place to hide from a head at `eye`, not more than `most` m from `me`: [where, from where to shoot, by way of]. []: none.
+func near(space: PhysicsDirectSpaceState3D, me: Vector3, eye: Vector3, most: float) -> Array:
+	var list := []
+	var mid := Vector2i((Vector2(me.x, me.z) / CELL).floor())
+	var reach := ceili((most + 2.0) / CELL)
+	for cx in range(mid.x - reach, mid.x + reach + 1):
+		for cz in range(mid.y - reach, mid.y + reach + 1):
+			for t: Array in _by_cell.get(Vector2i(cx, cz), []):
+				if absf(t[1] - me.y) > 0.8:
+					continue
+				var r: Rect2 = t[0]
+				var c := r.get_center()
+				for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+					var p := c + side * (r.size * 0.5 + Vector2.ONE * OFF)
+					if side.dot(Vector2(eye.x, eye.z) - p) > -0.3 * p.distance_to(Vector2(eye.x, eye.z)):
+						continue                     # it isn't between them
+					var at := Vector3(p.x, t[1], p.y)
+					var far := at.distance_to(me)
+					if far < most:
+						list.append([far + maxf(me.distance_to(eye) - at.distance_to(eye), 0.0) * 0.8, at])      # rather not towards the gun
+			for e: Array in _edges.get(Vector2i(cx, cz), []):
+				if absf(e[3] - me.y) > 0.8:
+					continue
+				var out: Vector2 = e[1]                      # out of the wall's shadow
+				var off: Vector2 = e[2]                      # away from its face: the wall is between them and the gun
+				var p: Vector2 = e[0] - out * BACK + off * OFF
+				if off.dot((Vector2(eye.x, eye.z) - p).normalized()) > -0.25:
+					continue
+				var at := Vector3(p.x, e[3], p.y)
+				var far := at.distance_to(me)
+				if far < most:
+					list.append([far + 0.7 + maxf(me.distance_to(eye) - at.distance_to(eye), 0.0) * 0.8, at, at + Vector3(out.x, 0, out.y) * (BACK + OUT)])
+	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for o: Array in list.slice(0, 8):
+		var tall: bool = o.size() > 2
+		var peek: Vector3 = o[-1]
+		if not hides(space, o[1], eye, tall) or not _over(space, peek, eye) or tall and not _free(space, o[1], peek):
+			continue
+		if _free(space, me, o[1]):
+			return [o[1], peek, me]
+		for via: Vector3 in [Vector3(o[1].x, o[1].y, me.z), Vector3(me.x, me.y, o[1].z)]:      # round the corner of the thing
+			if _free(space, me, via) and _free(space, via, o[1]):
+				return [o[1], peek, via]
+	return []
+
+
+## Is somebody who crouches (or stands) at `at` out of sight from there, with both shoulders?
+static func hides(space: PhysicsDirectSpaceState3D, at: Vector3, eye: Vector3, stands := false) -> bool:
+	var side := (at - eye).cross(Vector3.UP).normalized() * 0.2
+	for s: float in [-1.0, 0.0, 1.0]:
+		var p := at + Vector3.UP * (1.45 if stands else 0.65) + side * s
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, p, 1)).is_empty():
+			return false
+	return true
+
+
+static func _over(space: PhysicsDirectSpaceState3D, at: Vector3, eye: Vector3) -> bool:
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.5, eye, 1)).is_empty()
+
+
+## A straight way there, with a floor.
+static func _free(space: PhysicsDirectSpaceState3D, me: Vector3, at: Vector3) -> bool:
+	var way := at - me
+	if way.length() < 0.3:
+		return true
+	var wide := way.cross(Vector3.UP).normalized() * 0.30
+	for h: float in [0.4, 1.2]:
+		for s: float in [-1.0, 1.0]:
+			var ray := PhysicsRayQueryParameters3D.create(me + Vector3.UP * h + wide * s, at + Vector3.UP * h + wide * s, 1)
+			ray.hit_from_inside = true
+			if not space.intersect_ray(ray).is_empty():
+				return false
+	for k in 4:
+		var q := me.lerp(at, (k + 1) / 4.0) + Vector3.UP * 0.6
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + Vector3.DOWN * 1.2, 1)).is_empty():
+			return false
+	return true
