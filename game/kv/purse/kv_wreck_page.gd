@@ -48,6 +48,7 @@ func hold(it: String) -> void:
 
 
 func gone() -> void:
+	f.home.film_off()
 	f.home.hold()
 
 
@@ -104,6 +105,8 @@ func _open() -> void:
 	_open_s[i] = 0.0
 	Haptics.buzz(45, 0.9)
 	hold(it)
+	if it == KvWreck.of(id).top:
+		f.home.find(it, 1.3)
 
 
 func _all() -> void:
@@ -118,6 +121,7 @@ func _all() -> void:
 	_got_s = -0.18 * there.size()
 	Haptics.buzz(60, 1.0)
 	hold(got)
+	f.home.find(got, 0.18 * there.size() + 1.1)
 
 
 func step(dt: float) -> void:

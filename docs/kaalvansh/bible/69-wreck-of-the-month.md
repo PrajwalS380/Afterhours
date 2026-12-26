@@ -70,6 +70,7 @@ Clothes in the chests are those of the Lantern Trail. A chest only brings them s
 ## Work
 | Row | Who | What |
 |---|---|---|
+| S-36b | Lead | The film of the great find: dark, still rain, the gun wakes and speaks (done on the phone, 26 December, D-1946) |
 | S-36 | Lead | The page, the poster at home, chests and gifts without Living (done on the phone, 26 December) |
 | S-37 | Lead | On the server: month, contents, order numbers, running total, monthly limit (done and tested, 26 December; `server/src/kv/wreck.ts`). Still to do: the page asks the server as soon as there is one on the internet |
 | S-38 | Lead | Payment by setting: Play, Razorpay, Apple; needs the owner's accounts |

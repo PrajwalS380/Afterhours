@@ -21,6 +21,8 @@ var _flash := 0.0
 var _next := 4.0
 var _stormy := false
 var _low := 0.0
+var bright := 1.0                        ## 0…1, all lights here together
+var _burns: MeshInstance3D
 
 signal struck(after: float)
 
@@ -156,6 +158,7 @@ func _fire() -> void:
 	var i := _put(KvBoatHall._fire_mesh(1.0), _flames)
 	i.position = f + Vector3(0, 0.10, 0)
 	i.scale = Vector3.ONE * 1.15
+	_burns = i
 	fire.light_color = Color(1.0, 0.47, 0.17)
 	fire.omni_range = 7.0
 	fire.shadow_enabled = Graphics.tier > 0
@@ -218,16 +221,26 @@ static func dot() -> GradientTexture2D:
 	return t
 
 
+## One bolt now.
+func strike() -> void:
+	_next = 9.0
+	_flash = 1.0
+	_sky.set_shader_parameter("flash_at", Vector2(0.62, 0.20))
+
+
 func _process(dt: float) -> void:
 	_t = fmod(_t + dt, 3500.0)
 	for m: ShaderMaterial in [_land, _sky, _torch]:
 		m.set_shader_parameter("now", _t)
+		m.set_shader_parameter("all_lights", bright)
+	_burns.visible = bright > 0.35
+	_burns.scale = Vector3.ONE * 1.15 * clampf(bright, 0.05, 1.0)
 	_flames.set_shader_parameter("t", fmod(_t, 600.0))
 	_low = 0.42 + 0.20 * sin(_t * 7.3) + 0.14 * sin(_t * 12.7 + 1.0) + 0.12 * sin(_t * 21.0 + 2.0)
 	_land.set_shader_parameter("sinks", clampf(_low, 0.0, 1.0))
-	fire.light_energy = 7.0 * (1.10 - 0.36 * clampf(_low, 0.0, 1.0))
+	fire.light_energy = 7.0 * bright * (1.10 - 0.36 * clampf(_low, 0.0, 1.0))
 	_next -= dt
-	if _stormy and _next < 0.0 and not Settings.reduced_motion():
+	if _stormy and _next < 0.0 and bright > 0.9 and not Settings.reduced_motion():
 		_next = randf_range(7.0, 17.0)
 		_flash = 1.0
 		_sky.set_shader_parameter("flash_at", Vector2(randf_range(0.05, 0.95), randf_range(0.08, 0.32)))

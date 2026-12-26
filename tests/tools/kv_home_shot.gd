@@ -57,6 +57,26 @@ func _ready() -> void:
 		h.chest.set_process(false)
 		h.chest.show_at(float(a.get("at", 0.0)))
 		h.face.bazaar._done_s = 1.0 if h.chest.done else 0.0
+	if a.has("film"):                        # --page wreck --film kestrel/cloudburst --films 1.2,2.6,3.5,3.9,5.0: pictures at these moments
+		h.find(a.film, 0.0)
+		for i in 5:
+			await get_tree().process_frame
+		h.set_process(false)
+		h.land.set_process(false)
+		h._film = 0.0
+		h.try_on(a.film)
+		h._wakes(true)
+		var n := 0
+		for at: String in str(a.films).split(","):
+			while h._film >= 0.0 and h._film < float(at):
+				h._process(1.0 / 30.0)
+				h.land._process(1.0 / 30.0)
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(str(a.out).replace(".png", "_%d.png" % n))
+			n += 1
+		OS.kill(OS.get_process_id())
+		return
 	if a.has("shot"):
 		h.look(a.shot, 0.01)
 	if a.has("sky"):
