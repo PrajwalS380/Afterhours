@@ -305,6 +305,7 @@ jobs:
           first=$!
           tools/ci/kv_survive.sh > survive.log 2>&1 &
           survive=$!
+          godot --headless --fixed-fps 60 --path . res://tests/tools/kv_silk.tscn -- --hz 60 | grep "SILK"; [ "${PIPESTATUS[0]}" = 0 ]      # moving, turning, aiming, firing: soft in every picture (D-1952)
           tools/ci/kv_night_smoke.sh 25 17
           tools/ci/kv_night_smoke.sh 25 17 --net-latency 75 --net-jitter 10 --net-loss 0.02
           tools/ci/kv_survive_net.sh 60 1 --net-latency 75 --net-jitter 10 --net-loss 0.02      # three phones in one survival night (D-1817)

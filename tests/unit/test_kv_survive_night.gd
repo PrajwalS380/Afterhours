@@ -276,7 +276,7 @@ func test_a_thing_in_the_hand() -> void:
 	var o: KvSurvivor = n.others.p0
 	o._think_in = 99.0
 	n.rules.t = 55.0
-	n.walker.place(Vector3(45, n.lane.plan.level(45, 0) + 0.05, 0), 0.0)
+	n.walker.place(Vector3(30, n.lane.plan.level(30, 0) + 0.05, 0), PI)      # looks at them, on open ground
 	var put := func() -> void:
 		o.place(n.walker.body.global_position + Vector3(0, 0, 1.75), PI)
 		o.trail = []
