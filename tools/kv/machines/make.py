@@ -36,6 +36,7 @@ ALLOWED = {"gun": {"near": 12000, "middle": 6000, "far": 1200}, "tale": {"near":
            "tram_pole": {"near": 1500, "middle": 700, "far": 120}, "tram_way": {"near": 5000, "far": 1800}}     # chapter 50; a tram is two halves, two bogies, one pole: 60,000, 20,000, 3,000
 # name: maker, kind, words, kilos, what it sounds like, does wet change it, its length in metres and along what
 M = {
+    "old_six_core": (arms.ARMS["old_six_core"], "gun", "", 1.05, "metal_sheet", False, (0.245, 2)),
     "old_six": (arms.ARMS["old_six"], "gun", "Old Six", 1.05, "metal_sheet", False, (0.245, 2)),
     "vesper_9": (arms.ARMS["vesper_9"], "gun", "Vesper 9", 0.88, "metal_sheet", False, (0.208, 2)),
     "bagula": (arms.ARMS["bagula"], "gun", "Bagula", 2.9, "metal_sheet", False, (0.65, 2)),
@@ -46,6 +47,10 @@ M = {
     "ridge_rifle": (arms.ARMS["ridge_rifle"], "gun", "Ridge Rifle", 4.0, "metal_sheet", False, (0.972, 2)),
     "longshot": (arms.ARMS["longshot"], "gun", "Longshot", 4.6, "metal_sheet", False, (1.026, 2)),
     "long_eye": (arms.ARMS["long_eye"], "gun", "Long Eye", 4.6, "metal_sheet", False, (0.972, 2)),
+    "two_doors_core": (arms.ARMS["two_doors_core"], "gun", "", 2.6, "metal_sheet", False, (0.586, 2)),
+    "shikra_core": (arms.ARMS["shikra_core"], "gun", "", 4.4, "metal_sheet", False, (0.935, 2)),
+    "longshot_core": (arms.ARMS["longshot_core"], "gun", "", 4.6, "metal_sheet", False, (1.026, 2)),
+    "ridge_core": (arms.ARMS["ridge_core"], "gun", "", 4.0, "metal_sheet", False, (0.972, 2)),
     "two_doors": (arms.ARMS["two_doors"], "gun", "Two Doors", 2.6, "metal_sheet", False, (0.586, 2)),
     "breaker_core": (arms.ARMS["breaker_core"], "gun", "", 3.4, "metal_sheet", False, (0.826, 2)),
     "breaker": (arms.ARMS["breaker"], "gun", "Breaker", 3.4, "metal_sheet", False, (0.826, 2)),

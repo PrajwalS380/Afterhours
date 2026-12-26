@@ -13,7 +13,7 @@ uniform vec3 storm_low : source_color = vec3(0.005, 0.03, 0.06);
 uniform vec3 light_c : source_color = vec3(0.55, 0.92, 1.0);
 uniform vec3 paint_c : source_color = vec3(0.70, 0.02, 0.05);
 uniform vec3 pale_c : source_color = vec3(0.90, 0.80, 0.58);
-uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter
+uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter, 3 3:17, 4 Last Tram, 5 Eelheart, 6 Atlas Moth, 7 Stepwell
 uniform int steps = 7;                                          // how often the eye stops inside the glass
 uniform float tank = 0.0;                                       // 1: it is a nest, four times as large, and down.w is how much rain stands in it
 uniform float lid = 0.0;                                        // 1: that part of a nest which opens
@@ -25,11 +25,16 @@ instance uniform float snow : hint_range(0.0, 1.0), instance_index(4) = 0.0;
 
 instance uniform vec4 wakes : instance_index(5) = vec4(0.0, 0.0, 1.0, 0.0);      // how much of it tonight's deeds have lit, a strike inside, how much it lives, how much of it has rained away
 
-instance uniform vec2 runs : instance_index(6) = vec2(0.0);      // Tin Tiger: how far the pump is back, whole thousandths of ten how much you aim, below ten how far its key has turned. Kite Cutter: see kite_moves
+instance uniform vec2 runs : instance_index(6) = vec2(0.0);      // Tin Tiger: how far the pump is back, whole thousandths of ten how much you aim, below ten how far its key has turned. Kite Cutter, 3:17, Last Tram: see kite_moves, clock_moves, tram_moves, eel_moves, moth_moves, well_moves
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 #include "res://game/kv/machines/living/kv_living_tin.gdshaderinc"
 #include "res://game/kv/machines/living/kv_living_kite.gdshaderinc"
+#include "res://game/kv/machines/living/kv_living_clock.gdshaderinc"
+#include "res://game/kv/machines/living/kv_living_tram.gdshaderinc"
+#include "res://game/kv/machines/living/kv_living_eel.gdshaderinc"
+#include "res://game/kv/machines/living/kv_living_moth.gdshaderinc"
+#include "res://game/kv/machines/living/kv_living_well.gdshaderinc"
 
 const float BORE = 0.036;
 
@@ -50,6 +55,16 @@ void vertex() {
 		tin_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank);
 	} else if (who == 2) {
 		kite_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank);
+	} else if (who == 3) {
+		clock_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank);
+	} else if (who == 4) {
+		tram_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank);
+	} else if (who == 5) {
+		eel_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank);
+	} else if (who == 6) {
+		moth_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank);
+	} else if (who == 7) {
+		well_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank, down.w);
 	} else if (way > 2.5) {                                            // the breaker rolls
 		VERTEX += vec3(0.0, sway * 0.0022 + life.w * -0.004, -0.0018 * sway - 0.010 * life.z) * much;
 	} else if (way > 1.5) {                                     // foam breathes
@@ -102,6 +117,11 @@ void fragment() {
 	vec3 aside = cross(flat_n, along);
 	aside *= sign(dot(BINORMAL, aside));
 	NORMAL = normalize(along * k.x + aside * k.y + flat_n * sqrt(max(1.0 - dot(k, k), 0.03)));
+	if (who == 3 && told.x > 2.5 && abs(told.w - 0.02) < 0.004) {      // 3:17: its rubies are cut
+		vec3 f = own_facing * 1.7;
+		NORMAL = normalize(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * normalize(floor(f + 0.5) + 0.12 * own_facing + vec3(0.0001)));
+		NORMAL = dot(NORMAL, VIEW) < 0.05 ? flat_n : NORMAL;
+	}
 	float groove = smoothstep(0.52, 0.30, s.b);
 	float ridge = smoothstep(0.55, 0.78, s.b);
 	float open_ = s.a;
@@ -129,6 +149,66 @@ void fragment() {
 		rough = mix(dull, 0.24, bare);
 		SPECULAR = 0.4;
 		glow = around(rw, rough) * mix(vec3(0.03 + 0.5 * fres) * (1.0 - dull), c, bare) * (0.2 + 0.8 * open_) + glowing;
+	} else if (tin && who == 3) {
+		vec3 glowing;
+		float bare;
+		float dull;
+		float part_ = (own.y + 0.11) / 0.28 * 5.0;               // its five parts, from the spring to the crown
+		float woke = smoothstep(0.0, 0.06, wakes.x * 5.0 - floor(clamp(part_, 0.0, 4.99)) - 0.5) * (0.75 + 0.25 * life.y);
+		c = clock_skin(own, told, texture(grain_tex, vec2(own.y * 23.0 + own.x * 9.0, own.z * 61.0)).b, texture(grain_tex, own.yz * 95.0 + own.x * 61.0).b, ridge, groove, open_, metres, edge_on, life, runs, metal_c, metal_low, enamel_c, enamel_low, paint_c, pale_c, light_c, woke, tank, glowing, bare, dull);
+		metal = bare * 0.96;
+		rough = dull;
+		SPECULAR = 0.7;
+		vec3 mirrored = around(rw, max(rough, 0.05));
+		glow = mirrored * mix(vec3(0.06 + 0.94 * fres), mix(c, vec3(1.0), fres * 0.5), bare) * (0.2 + 0.8 * open_) + glowing;
+	} else if (tin && who == 4) {
+		vec3 glowing;
+		float bare;
+		float dull;
+		float part_ = (own.y + 0.13) / 0.60 * 5.0;               // its five parts, from the bell to the lamp
+		float woke = smoothstep(0.0, 0.06, wakes.x * 5.0 - floor(clamp(part_, 0.0, 4.99)) - 0.5) * (0.75 + 0.25 * life.y) * (1.0 - tank);
+		c = tram_skin(own, normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz * mat3(MODEL_MATRIX)), told, texture(grain_tex, vec2(own.y * 13.0 + own.x * 9.0, own.z * 5.0)).b, texture(grain_tex, own.yz * 95.0 + own.x * 61.0).b, ridge, groove, open_, edge_on, life, runs, metal_c, metal_low, enamel_c, enamel_low, paint_c, pale_c, light_c, woke, tank > 0.5 ? 1.0 : down.w, wakes.w, tank, glowing, bare, dull);
+		metal = bare * 0.96;
+		rough = dull;
+		SPECULAR = 0.7;
+		vec3 mirrored = around(rw, max(rough, 0.05));
+		glow = mirrored * mix(vec3(0.05 + 0.95 * fres), mix(c, vec3(1.0), fres * 0.5), bare) * (0.2 + 0.8 * open_) * smoothstep(0.8, 0.3, rough) + glowing;
+	} else if (tin && who == 5) {
+		vec3 glowing;
+		float bare;
+		float dull;
+		float part_ = (own.y + 0.40) / 1.02 * 5.0;               // its five parts, from the tail to the jaw
+		float woke = smoothstep(0.0, 0.06, wakes.x * 5.0 - floor(clamp(part_, 0.0, 4.99)) - 0.5) * (0.75 + 0.25 * life.y) * (1.0 - tank);
+		c = eel_skin(own, normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz * mat3(MODEL_MATRIX)), told, texture(grain_tex, vec2(own.y * 23.0 + own.x * 9.0, own.z * 23.0)).b, texture(grain_tex, own.yz * 95.0 + own.x * 61.0).b, texture(grain_tex, own.yz * 6.0 + own.x * 5.0).b, ridge, groove, open_, edge_on, life, runs, metal_c, enamel_c, enamel_low, storm_c, paint_c, pale_c, light_c, woke, tank > 0.5 ? 1.0 : down.w, wakes.w, tank, glowing, bare, dull);
+		metal = bare * 0.96;
+		rough = dull;
+		SPECULAR = 0.75;
+		vec3 mirrored = around(rw, max(rough, 0.05));
+		glow = mirrored * mix(vec3(0.05 + 0.95 * fres), mix(c, vec3(1.0), fres * 0.5), bare) * (0.2 + 0.8 * open_) * smoothstep(0.8, 0.2, rough) + glowing;
+	} else if (tin && who == 6) {
+		vec3 glowing;
+		float bare;
+		float dull;
+		float part_ = (own.y + 0.40) / 1.02 * 5.0;               // its five parts, from the tail to the jaw
+		float woke = smoothstep(0.0, 0.06, wakes.x * 5.0 - floor(clamp(part_, 0.0, 4.99)) - 0.5) * (0.75 + 0.25 * life.y) * (1.0 - tank);
+		c = moth_skin(own, normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz * mat3(MODEL_MATRIX)), told, texture(grain_tex, vec2(own.y * 23.0 + own.x * 9.0, own.z * 23.0)).b, texture(grain_tex, own.yz * 95.0 + own.x * 61.0).b, texture(grain_tex, own.yz * 6.0 + own.x * 5.0).b, ridge, groove, open_, edge_on, life, runs, metal_c, metal_low, enamel_c, enamel_low, storm_c, paint_c, pale_c, light_c, woke, tank > 0.5 ? 1.0 : down.w, wakes.w, tank, glowing, bare, dull);
+		metal = bare * 0.96;
+		rough = dull;
+		SPECULAR = 0.5;
+		vec3 mirrored = around(rw, max(rough, 0.05));
+		glow = mirrored * mix(vec3(0.05 + 0.95 * fres), mix(c, vec3(1.0), fres * 0.5), bare) * (0.2 + 0.8 * open_) * smoothstep(0.8, 0.2, rough) + glowing;
+	} else if (tin && who == 7) {
+		vec3 glowing;
+		float bare;
+		float dull;
+		float part_ = (own.y + 0.40) / 1.02 * 5.0;               // its five parts, from the tail to the jaw
+		float woke = smoothstep(0.0, 0.06, wakes.x * 5.0 - floor(clamp(part_, 0.0, 4.99)) - 0.5) * (0.75 + 0.25 * life.y) * (1.0 - tank);
+		c = well_skin(own, normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz * mat3(MODEL_MATRIX)), told, texture(grain_tex, vec2(own.y * 23.0 + own.x * 9.0, own.z * 23.0)).b, texture(grain_tex, own.yz * 95.0 + own.x * 61.0).b, texture(grain_tex, own.yz * 6.0 + own.x * 5.0).b, ridge, groove, open_, edge_on, life, runs, metal_c, metal_low, enamel_c, enamel_low, storm_c, paint_c, pale_c, light_c, woke, down.w, wakes.w, tank, glowing, bare, dull);
+		metal = bare * 0.96;
+		rough = dull;
+		SPECULAR = 0.5;
+		vec3 mirrored = around(rw, max(rough, 0.05));
+		glow = mirrored * mix(vec3(0.05 + 0.95 * fres), mix(c, vec3(1.0), fres * 0.5), bare) * (0.2 + 0.8 * open_) * smoothstep(0.8, 0.2, rough) + glowing;
 	} else if (tin) {
 		vec3 glowing;
 		float bare;
@@ -220,7 +300,7 @@ void fragment() {
 	}
 	// five parts of it, from the shoulder to the mouth: each takedown of a night lights the next one, until the morning
 	float at_ = (own.y + 0.35) / 0.86 * 5.0 * (1.0 - tank);
-	float lit = smoothstep(0.0, 0.06, wakes.x * 5.0 - floor(clamp(at_, 0.0, 4.99)) - 0.5) * (0.75 + 0.25 * life.y);
+	float lit = who > 2 ? 0.0 : smoothstep(0.0, 0.06, wakes.x * 5.0 - floor(clamp(at_, 0.0, 4.99)) - 0.5) * (0.75 + 0.25 * life.y);
 	if (tin) {
 		glow += (c * 0.55 + light_c * (ridge * 0.12 + groove * 0.5)) * lit * open_;
 	} else if (glass > 0.5) {

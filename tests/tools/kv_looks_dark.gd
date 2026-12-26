@@ -57,7 +57,7 @@ func _ready() -> void:
 	var kind := str(a.get("gun", "kestrel"))
 	var living := {}                                                       # the Living ones: awake, five parts lit, the heart at its loudest
 	for id: String in KvLiving.KINDS:
-		for d in 3:
+		for d in 1:                                                         # the one shape people can have; the old colour versions can no longer be chosen (D-1931)
 			living["%s:%d" % [id, d]] = {"gun": KvLiving.KINDS[id].gun}
 	for t: Dictionary in [living] if a.has("living") else [KvGunLook.PAINTED, KvGunLook.CARVED, KvGunLook.TRADES, KvGunLook.TURNING, living]:
 		for id: String in t:

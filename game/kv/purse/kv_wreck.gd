@@ -130,4 +130,9 @@ static func word(id: String) -> String:
 		"rainkeeper": return KvHomeFace.tr_s("The Rainkeeper")
 		"tin_circus": return KvHomeFace.tr_s("The Tin Circus")
 		"paper_sail": return KvHomeFace.tr_s("The Paper Sail")
+		"stopped_clock": return KvHomeFace.tr_s("The Stopped Clock")
+		"last_tram": return KvHomeFace.tr_s("The Last Tram")
+		"eelheart": return KvHomeFace.tr_s("The Eel")
+		"moth_lantern": return KvHomeFace.tr_s("The Moth Lantern")
+		"deep_well": return KvHomeFace.tr_s("The Deep Well")
 	return id
