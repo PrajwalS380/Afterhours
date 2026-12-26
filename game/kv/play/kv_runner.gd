@@ -173,6 +173,11 @@ func _ahead() -> float:
 	return body.global_position.distance_to(trail[-1].p)
 
 
+## Who knows the place better than the eyes, says no here.
+func _may(_from: Vector3, _to: Vector3) -> bool:
+	return true
+
+
 ## Who sees the later part of the trail on the same floor goes there directly.
 func _shortcut(dt: float) -> void:
 	_see_in -= dt
@@ -186,11 +191,14 @@ func _shortcut(dt: float) -> void:
 		last += 1
 	for j in range(last, next, -4):
 		var p: Vector3 = trail[j].p
-		var free := true
+		var free := _may(me, p)
 		var wide := (p - me).cross(Vector3.UP).normalized() * 0.33
 		for h: float in [0.35, 1.2]:
 			for s: float in [-1.0, 1.0]:
-				free = free and space.intersect_ray(PhysicsRayQueryParameters3D.create(me + Vector3.UP * h + wide * s, p + Vector3.UP * h + wide * s, 1)).is_empty()
+				if free:
+					var ray := PhysicsRayQueryParameters3D.create(me + Vector3.UP * h + wide * s, p + Vector3.UP * h + wide * s, 1)
+					ray.hit_from_inside = true       # a shoulder in the wall sees no way through it
+					free = space.intersect_ray(ray).is_empty()
 		for k in 5:                          # and there's a floor all the way
 			var q := me.lerp(p, (k + 1) / 6.0) + Vector3.UP * 0.5
 			free = free and not space.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + Vector3.DOWN * 1.1, 1)).is_empty()
