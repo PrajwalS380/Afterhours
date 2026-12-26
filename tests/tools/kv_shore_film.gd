@@ -27,6 +27,9 @@ func _ready() -> void:
 	n._awake = 20.0
 	n.feel.lids = 0.0
 	n._others_go(false)
+	n.walker.hold_eye = false
+	n.walker.unseen = false
+	n.walker.rest = false
 	n.walker.place(Vector3(98, KvQuarterPlan.height(n.lane.plan, 98) + 0.05, 150.3), -PI / 2)
 	n.walker.eye.first_person = true
 	n.walker.drive = _steer
