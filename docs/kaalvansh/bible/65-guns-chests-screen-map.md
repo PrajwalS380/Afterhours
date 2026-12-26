@@ -18,7 +18,7 @@ Read on 25 December 2026. BGMI changes often, so this is checked again before ea
 |---|---|---|
 | Money earned every night | **Kauri** (a small shell) | Shells were money by the Indian Ocean for centuries. The sea washes them up |
 | Rare, earned by deeds | **Moti** (a pearl) | One shell in a thousand has one |
-| Bought with money | **Mohar** (a gold piece) | Buys looks directly, with the price in rupees beside it. Never a chest, never anything that helps in a fight |
+| Bought with money | **Mohar** (a gold piece) | Opens the wreck of the month (chapter 69) and buys looks directly, with the price in rupees beside it. Never one of the three chests, never anything that helps in a fight |
 | The crates of the shop | **Bronze Chest, Silver Chest, Gold Chest** | Sea chests that the tide leaves at your cove. Not to be mixed up with the wooden crates in a night |
 | Grades of looks | **Plain, Painted, Carved, Storied, Living** | Said in handwork, not in "epic" or "mythic" |
 | Points for ranking | **Embers** (exist) | Stay apart from money |
@@ -130,7 +130,7 @@ With more kinds there must be more guns, and still not on roads. In crates and w
 | Living | **Changes with what you do**, and others see it | "Salt Tide": rises along the gun with every fall in this night, and is dry again in the morning |
 
 ### Four ways to get one
-1. **By deeds, with this gun.** 10 nights with it: first Painted. 50 falls: Carved. 25 nights survived with it in the hand: Storied. All these together and level 25: its Living look. No luck, no money. A line on the gun's page shows how far you are.
+1. **By deeds, with this gun.** 10 nights with it: first Painted. 50 falls: Carved. 25 nights survived with it in the hand: Storied. Living looks come only from the wreck of the month (chapter 69). No luck, no money. A line on the gun's page shows how far you are.
 2. **From chests,** with Kauri and Moti.
 3. **Bought directly** with Mohar or, after a month, with Kauri. The price is seen before, without tricks.
 4. **From the Lantern Trail and the Night Pass.**
@@ -154,26 +154,27 @@ Leaving early on purpose gives nothing, so nobody runs into the sea for shells. 
 |---|---|---|---|
 | Costs | 600 Kauri | 2,000 Kauri | 60 Moti |
 | Painted | 80% | – | – |
-| Carved | 18% | 76% | – |
-| Storied | 2% | 22% | 86% |
-| Living | – | 2% | 13% |
-| Promise | At least Carved in every 5th | At least Storied in every 5th | Living in every 5th at the latest |
+| Carved | 18% | 77% | – |
+| Storied | 2% | 23% | 100% |
+| Living | – | – | – |
+| Clothes among them | 30% | 30% | 30% |
+| Promise | At least Carved in every 5th | At least Storied in every 5th | Storied every time |
 
 **Always:** no look comes twice; an empty grade gives the next better one; chances and promise are on the lid, before you open; how many are left until the promise is counted beside it; no "nearly won", no timer, no "open ten" button; no trade and no cash.
 
-**Why no money for chests:** India's gaming law of 2025 forbids games where people pay hoping to win something, and the owner's rule is no gambling (D-93). What is free to earn is outside of it as far as I can judge. A lawyer still has to look at it. The Vault that costs Mohar (chapter 20) stays in its fixed order and without chance.
+**Why no money for chests:** India's gaming law of 2025 forbids games where people pay hoping to win something, and the owner's rule is no gambling (D-93). What is free to earn is outside of it as far as I can judge. A lawyer still has to look at it. What costs Mohar is in chapter 69, with its own settings for the law.
 
 ### Played by a script, 2,000 times
 `checks_chests.py`: four nights a day, three Bronze and then one Silver.
 
 | After | Chests opened (Bronze, Silver, Gold) | Looks you own |
 |---|---|---|
-| 7 days | 3, 0, 1 | 7 |
-| 30 days | 9, 3, 2 | 20 |
-| 90 days | 29, 9, 6 | 49 |
-| 1 year | 116, 38, 23 | 182 of about 400 |
+| 7 days | 3, 0, 1 | 6 |
+| 30 days | 9, 3, 2 | 19 |
+| 90 days | 29, 9, 6 | 48 |
+| 1 year | 116, 38, 23 | 181 of about 400 |
 
-Everybody has a Gold Chest by day 14. The first Living look is a gift by day 5 (chapter 67); with those from chests a daily player has three or four after a month.
+Everybody has a Gold Chest by day 14. Clothes are counted with the looks. Living looks are in no chest (chapter 69).
 
 ### Opening one
 Early morning at your cove. The tide has left the chest in the sand. You break the lock yourself: hold, and it gives. Water runs out, light falls on what lies in it, your person takes it and turns it in the hands. Four seconds, or one tap to have it at once. **Bronze** has green edges and shells on it, **Silver** a frozen lock, **Gold** is warm and lights the sand.

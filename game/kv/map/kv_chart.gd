@@ -7,8 +7,8 @@ extends Control
 const DIR := "res://game/kv/map/"
 ## file, the metres it shows (x0, z0, wide, deep), the island itself in it, and how it lies: the sea below, so that it fills the screen. Written by tests/tools/kv_map_render.gd
 const LANDS := {
-	"lane": {"file": "lane.webp", "box": Rect2(-26, -24, 152, 48), "whole": Rect2(-9, -22, 134, 44), "turn": 0.0},
-	"quarter": {"file": "quarter.webp", "box": Rect2(-60, -24, 173, 259), "whole": Rect2(-26, -20, 136, 252), "turn": PI / 2}}
+	"lane": {"file": "lane.webp", "box": Rect2(-26, -68, 210, 136), "whole": Rect2(-9, -30, 160, 60), "turn": 0.0},
+	"quarter": {"file": "quarter.webp", "box": Rect2(-60, -68, 244, 324), "whole": Rect2(-26, -26, 150, 270), "turn": PI / 2}}
 const LAMPS := 36
 const HEARD_S := 6.0                     ## a sound stays on it for so long
 const YOU := Color(1.0, 0.95, 0.80)

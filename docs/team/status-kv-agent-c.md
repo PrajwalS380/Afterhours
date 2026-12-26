@@ -45,6 +45,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | O-1 Down from every roof (the owner, 26 December) | built. A leap by the jump button, up to 16 m. **Open: the shared night applies the hurt in the Lead's server code** | `tests/tools/kv_ways_down.tscn` walks the whole map: no way down from 8,361 of 13,800 m² of roofs before, from 0 now | The body has no landing pose of its own for a deep fall: it bends its knees as for a small one |
 | O-2 Firing (the owner, 26 December) | built. **Open: somebody who listens on a phone; beside real sound (nothing here can fetch one)** | `renders/O-2.webp`: before and now. A film with sound went to the owner: hands, gun, fire, brass and sound are the game's own; a script pulls the trigger, and spare rounds never run out in it | The voices are computed and only measured. No ear has judged them yet |
 | K-51 Cloudburst, the first Living gun | made, in review: all ten powers and its nest. Its waking film of 4 to 6 s isn't made. Tin Tiger and Kite Cutter follow in their own PRs. **Open: the time and graphics memory on a phone, somebody listening, the black outlines shown to others** | `renders/K-51-lane.webp` (own eye, Middle), `-powers-lane` (3 m, nest, storm), `-near`, `-designs`, `-powers`, `-nest`, `-outlines`. A film went to the owner: the gun, its hands and shots are the real ones; flame, line, nest and storm are called by the film | The storm over the lane is still a soft round puff, not a heavy cloud |
+| K-51 Tin Tiger and Kite Cutter | joined without their fine near views; those come now | `renders/K-51-own-eye.webp`: held, aimed, shot, a moment later. 1.41 MB and 1.52 MB in the repo, each whole gun with nest and sign (allowed: 1.6 MB) | The Kite Cutter's two green tail ends stand out beside the sights. They hide nothing of the target. **Open: the time on a phone, and how they feel in a hand** |
 | K-49 Looks for Bronze and Silver Chests, the three chests | all made, in review. The sculpted Living and Storied ones are K-51 to K-53. **Open: the time on a phone** | `renders/K-49.webp`: the chests in your cove, some of the 36 looks |
 | K-48 The 14 guns in their normal look | all in the game except the bow and the Lamplighter, which have no rules yet; in review. **Open: beside a photo of real worn metal and wood (nothing here can fetch one), somebody who knows guns and can name none of them, the time on a phone** | `renders/K-48.webp`: first row before, second row now, then all 14, wet, snow, soot, over the sights in rain, loading, Low. `renders/K-48-sides.webp`: each from six sides | From very near, big flat steel is one even tone; its scratches are fine lines, there are no deep dents. The bow has not been in a hand yet |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
@@ -56,6 +57,8 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
 | K-18 Roofs and godown | in review. **Open: the time on a phone** | `renders/K-18.webp`: plank, dry corner and the lodging house's roof, before and after; the first look over the edge; tank, ladder, pipe | The dry corner is dark: nobody has lit the lantern yet. Aerials and wires don't move in the wind |
 | K-23 First machines | in review. **Open: time on a phone, black shapes shown to 10 players, a real driver, sitting inside (needs the Lead's seated body)** | `renders/K-23.webp`: tram at the stop from two sides and from the steps, both guns wet and hot, a real hand, bicycle, hand cart, inside the tram, carts in the lane, two black shapes | Nobody drives or rides the tram. The thumbs of most hands stay about 1 cm off the steel. Houses across the tram street are plain walls |
+| O-3 The sea at every edge | in review | `renders/O-3.webp`: before and after. 0 walls at the edge of any map; every way out ends in the sea. One more draw | The new ground behind the last houses and round the tram sheds is still bare. O-4 puts things there |
+| O-4 Cover everywhere | in review | `renders/O-4.webp`. Open ground more than 8 m from something to kneel behind: port 9,344 m² before, 13 m² now; lane alone 7,861 before, 16 now. From all 19,578 m² of roofs there is a way down | One shape per kind (two for boats), so on an empty shore one sees the same net frame three times |
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -421,6 +424,37 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
 
+## O-4: something to hide behind, everywhere
+
+- **What stands there is ours:** fishing boats on trestles (some turned over to be tarred), wet nets over frames, tea carts, stone troughs, stacked fish crates. 200 with the port, 120 in the lane's map.
+- **Found by the full check, and mended:** two carts stood where strangers come up from the harbour (they walked through them); `cover.py` now keeps their ways, waiting places and seats free. The rain water and the rooms are worked out again with these things in them.
+- **Measured strictly:** a long flat wall higher than a man hides nobody, so of tall things only the corners count. Low walls count all along.
+- **How it is made:** `tests/tools/kv_plan_dump.tscn -- DIR` writes the plan as numbers. `tools/kv/cover.py DIR --write game/kv/world/shore/cover.json` measures it and puts things where it is too far, never on a street's middle, a door, a ladder, a place where people wake, the cranes' rails, the way into the ship, the slab that tilts up to the rock, or a mast.
+- `KvCoverPlan` makes them solid for phones and server alike. `KvCoverThings` draws them: at most two draws a kind, fine within 17 m, simple beyond.
+- **If streets, houses or places where people wake change:** run both tools again, then `kv_rooms_bake.tscn` and `kv_water_make.tscn` (also with `-- --quarter`).
+- `tests/tools/kv_ways_down.tscn` now walks the whole island, also the shore.
+
+**Decision (Recommended):** D-3107: cover is made of things of a fishing town, never of blocks without a reason to be there.
+
+**Files of the Lead that changed:** `kv_survive_night.gd` (five lines: the node, its rain, its eye), `kv_lane_plan.gd` (one line), `kv_lane.gd` (one word), `rooms.json` (baked again).
+
+## O-3: how to use the sea round the island
+
+`KvShorePlan` (`game/kv/world/shore/`) puts the shore into every `KvLanePlan`, so phones and server have the same. `KvShoreLook` draws it and sounds.
+- **No walls any more:** "quarter wall", "harbour wall", "harbour edge" and "tram street end" are gone. Long stone steps go down on every side, below a low wall with gaps (cover, 0.9 m).
+- **The sea brings you back.** `KvWays.sea(body)`: water to the chest leaves 0.42 of your speed. From 5 m out the swell carries you home, at 15 m with 5.2 m/s. It depends only on the place, so phone and server never differ. Nobody sits or lies where the water would close over them.
+- **It is cold** as a flood is: `KvShorePlan.deep(at, flood, ebb)`. On level 6, while the sea has run out, it neither pulls nor cools (`KvWays.ebb`).
+- Four stairs lead from the harbour up to the quay (`STAIRS`).
+- **The city stands on other islands:** `KvFar.MOAT` keeps 860 x 960 m free.
+- **The tram** goes into a shed at each end of its line. Its gates stay open, so on levels 1 to 5 one gets to the sea there too.
+- The two maps are drawn again with the shore. `rooms.json` and the two water pictures are made again.
+- The sound: `python3 tools/kv/surf.py game/kv/world/shore/surf.wav`, computed.
+
+**Decisions (Recommended):**
+- D-3105: no wall ends a map. The sea does, and its swell carries people back instead of hurting them.
+- D-3106: the city across the water is other islands, on every level.
+
+**Files of the Lead that changed:** `kv_ways.gd`, `player_body.gd` (speed in water, nobody sits below it), `kv_survive_night.gd`, `kv_lane_plan.gd` (one line), `kv_chart.gd` (what the maps show), `lane.webp`, `quarter.webp`, `rooms.json`.
 ## O-1, O-2: how to use the way down and the firing
 
 **Down.** `KvWays.find` also looks for a deep edge: 0 to 1.6 m in front, a low wall is stepped over. It goes at most 16 m down, and only by the jump button (running alone never throws you off).
@@ -541,6 +575,15 @@ KvLiving.stands = true                             # at 3:17: only a gun with a 
 |---|---|---|
 | D-3098 (Recommended) | The storm of the Soul hangs 3.4 m above the ground or higher | Under it nobody is hidden |
 | D-3099 (Recommended) | Beyond 6 m a Living gun loses its polish as well as its light | Mirrors of silver gave it away more than its glow did |
+
+### Tin Tiger and Kite Cutter
+Same calls as above. Tin Tiger: `"tin_tiger"`, on the Breaker. Kite Cutter: `"kite_cutter"`, on the Vesper.
+- **Tin Tiger:** a wind-up toy of printed tin. Its tail winds, its ears turn, the jaw opens while aiming, a spark wheel turns in its flank. Flame: it bites. Nest: its toy box.
+- **Kite Cutter:** paper kites, bamboo and a reel of string that turns. Aiming: a kite unfolds over the slide. Flame: the string is cut and the lantern flies away. Nest: a pile of kites.
+- Fine near views (only in your own hand, Middle and High, never two at once): 470 + 350 KB and 485 + 423 KB. The Lead said yes on 26 December.
+- In the repo: Tin Tiger 1.41 MB, Kite Cutter 1.52 MB, each with its nest and sign.
+- Triangles of the Kite Cutter: near 39,250, middle 9,849, far 1,362, gun and look together.
+- The white signs lie with yours in `game/ui/signs`.
 
 ## K-49: how to use looks and chests
 **Looks** (chapter 67: for Bronze and Silver Chests; the sculpted ones come with K-51):

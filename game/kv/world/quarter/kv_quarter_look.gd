@@ -65,7 +65,7 @@ static func stands(plan: KvLanePlan, id: String) -> Transform3D:
 
 ## Is this block drawn by us?
 static func covers(b: KvLanePlan.Block) -> bool:
-	return not off and (b.name in NOT_DRAWN and plot(b.group).get("kind", "") == "house" or b.name == "quarter wall" or b.group == "quay things" or KvBoxYard.covers(b) or KvPortHalls.covers(b) or KvShipLook.covers(b))
+	return not off and (b.name in NOT_DRAWN and plot(b.group).get("kind", "") == "house" or b.group == "quay things" or KvBoxYard.covers(b) or KvPortHalls.covers(b) or KvShipLook.covers(b))
 
 
 ## As early as the plan is there: helpers begin with the shapes of the yard and the halls. setup() must follow.

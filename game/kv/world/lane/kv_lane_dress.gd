@@ -27,6 +27,8 @@ const THINGS := {
 	"quarter ground": ["slab", Color(0.82, 0.82, 0.80)], "quay": ["granite_sett", Color(0.86, 0.86, 0.84)], "tin wall": ["rusted_tin", Color.WHITE], "tin roof": ["rusted_tin", Color(0.8, 0.8, 0.8)],
 	"iron post": ["tin", Color(0.35, 0.40, 0.36)], "hall floor": ["slab", Color(0.70, 0.74, 0.74)], "ceiling": ["boards", Color(0.55, 0.5, 0.46)], "hull": ["rusted_tin", Color(0.55, 0.40, 0.36)], "bow": ["rusted_tin", Color(0.55, 0.40, 0.36)],
 	"stern": ["rusted_tin", Color(0.55, 0.40, 0.36)], "deck": ["boards", Color(0.6, 0.6, 0.58)], "hold floor": ["rusted_tin", Color(0.4, 0.36, 0.34)], "quarter wall": ["brick", Color(0.6, 0.58, 0.56)],
+	"ghat": ["slab", Color(0.74, 0.73, 0.70)], "shed wall": ["brick", Color(0.70, 0.62, 0.56)], "shed roof": ["rusted_tin", Color(0.8, 0.8, 0.8)], "wet ghat": ["slab", Color(0.27, 0.36, 0.27)], "sea wall": ["slab", Color(0.62, 0.62, 0.60)], "sea bed": ["grindstone", Color(0.30, 0.28, 0.22)],
+	"beached boat": ["boards", Color(0.6, 0.62, 0.6)], "net frame": ["boards", Color(0.25, 0.36, 0.35)], "tea cart": ["boards", Color(0.45, 0.6, 0.55)], "stone trough": ["slab", Color(0.8, 0.8, 0.76)], "fish crates": ["boards", Color(0.8, 0.75, 0.66)],
 	"harbour edge": ["grindstone", Color(0.7, 0.7, 0.7)], "rail north": ["kerb", Color.WHITE], "rail south": ["kerb", Color.WHITE],
 }
 const WALLS := {

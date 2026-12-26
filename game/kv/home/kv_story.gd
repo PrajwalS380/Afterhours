@@ -26,6 +26,7 @@ var newborn := false                     ## nothing written yet
 var number := 0                          ## …and its number, drawn once
 var carry := "rifle"                       ## what stands beside you at home
 var sky := "storm"
+var chests := {}                         ## what the chests gave (KvPurse.owned): clothes among it as "wear/oilskin"
 var owned := {}                          ## what the Lantern Trail gave, for good
 var last := {}                           ## the last night, as the home page shows it: once
 var today := []                          ## the last 20 nights: [level, up, beaten, embers]
@@ -34,6 +35,10 @@ var today := []                          ## the last 20 nights: [level, up, beat
 static func kept(from := FILE, now := -1.0) -> KvStory:
 	var s := KvStory.new()
 	s.file = from
+	if from == FILE:
+		var p := KvPurse.kept()
+		s.chests = p.owned
+		p.trail = s.owned
 	var c := ConfigFile.new()
 	c.load(from)                             # none yet: a new story
 	s.level = clampi(_int(c, "night", "level", 1), 1, 720)
@@ -136,7 +141,7 @@ func shown() -> String:
 
 ## May you wear it, or live under it?
 func has(what: String) -> bool:
-	return what in KvTrail.FREE or owned.has(what)
+	return what in KvTrail.FREE or owned.has(what) or chests.has("wear/" + what)
 
 
 func _hour() -> int:

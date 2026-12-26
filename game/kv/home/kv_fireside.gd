@@ -258,15 +258,31 @@ const CHEST_AT := Vector2(0.26, -3.62)
 func land_chest(kind: String, id: String) -> void:
 	chest_away(false)
 	chest = KvChest.make(kind)
-	var gun := KvGunShape.held(id.get_slice("/", 0))
-	KvGunLook.dress(gun, id.get_slice("/", 1))
+	var it: Node3D
+	if KvSeaChests.is_dress(id):
+		it = Node3D.new()
+		it.add_child(KvPieceShapes.thing(id.get_slice("/", 1), "folded"))
+	else:
+		it = KvGunShape.held(id.get_slice("/", 0))
+		KvGunLook.dress(it, id.get_slice("/", 1))
 	add_child(chest)
 	chest.position = Vector3(CHEST_AT.x, land.ground(CHEST_AT.x, CHEST_AT.y), CHEST_AT.y)
 	chest.rotation.y = -0.10
-	chest.lay(gun)
+	chest.lay(it)
 	chest.gave.connect(func() -> void: Haptics.buzz(45, 0.9))
 	chest.opened.connect(func() -> void: Haptics.buzz(30, 0.6))
 	look("chest", 1.0)
+
+
+## Somebody holds a thing out to you before it's yours: a gun in a look, with everything awake that can wake.
+func try_on(id: String) -> void:
+	var gun := id.get_slice("/", 0)
+	var look := id.get_slice("/", 1)
+	you.looks = {gun: "%s|%s|0" % [look, ",".join(KvLiving.POWERS)] if KvWakings.is_living(id) else look}
+	you.hold("")
+	you.hold(gun)
+	if you.held is KvGunShape and KvGunLook.grade(look) == 4:
+		KvGunLook.deed(you.held, 1.0)          # as it looks after a great night
 
 
 func chest_away(back := true) -> void:

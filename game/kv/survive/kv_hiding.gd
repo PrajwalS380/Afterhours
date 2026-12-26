@@ -16,6 +16,9 @@ var _by_cell := {}                       ## Vector2i → [[Rect2, y]]
 var _edges := {}                         ## Vector2i → [[at, out, y]]: a corner of something high, and one of the two ways out
 
 
+var moving := Callable()                 ## → [[Rect2, y]] of low things on ground that moves (the rock of level 25)
+
+
 func _init(plan: KvLanePlan) -> void:
 	for b: KvLanePlan.Block in plan.blocks:
 		var r := Rect2(b.lo.x, b.lo.z, b.hi.x - b.lo.x, b.hi.z - b.lo.z)
@@ -55,18 +58,7 @@ func near(space: PhysicsDirectSpaceState3D, me: Vector3, eye: Vector3, most: flo
 	for cx in range(mid.x - reach, mid.x + reach + 1):
 		for cz in range(mid.y - reach, mid.y + reach + 1):
 			for t: Array in _by_cell.get(Vector2i(cx, cz), []):
-				if absf(t[1] - me.y) > 0.8:
-					continue
-				var r: Rect2 = t[0]
-				var c := r.get_center()
-				for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-					var p := c + side * (r.size * 0.5 + Vector2.ONE * OFF)
-					if side.dot(Vector2(eye.x, eye.z) - p) > -0.3 * p.distance_to(Vector2(eye.x, eye.z)):
-						continue                     # it isn't between them
-					var at := Vector3(p.x, t[1], p.y)
-					var far := at.distance_to(me)
-					if far < most:
-						list.append([far + maxf(me.distance_to(eye) - at.distance_to(eye), 0.0) * 0.8, at])      # rather not towards the gun
+				_beside(list, t, me, eye, most)
 			for e: Array in _edges.get(Vector2i(cx, cz), []):
 				if absf(e[3] - me.y) > 0.8:
 					continue
@@ -79,6 +71,9 @@ func near(space: PhysicsDirectSpaceState3D, me: Vector3, eye: Vector3, most: flo
 				var far := at.distance_to(me)
 				if far < most:
 					list.append([far + 0.7 + maxf(me.distance_to(eye) - at.distance_to(eye), 0.0) * 0.8, at, at + Vector3(out.x, 0, out.y) * (BACK + OUT)])
+	if moving.is_valid():
+		for t: Array in moving.call():
+			_beside(list, t, me, eye, most)
 	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for o: Array in list.slice(0, 8):
 		var tall: bool = o.size() > 2
@@ -91,6 +86,22 @@ func near(space: PhysicsDirectSpaceState3D, me: Vector3, eye: Vector3, most: flo
 			if _free(space, me, via) and _free(space, via, o[1]):
 				return [o[1], peek, via]
 	return []
+
+
+## The sides of a low thing that lie away from the gun.
+func _beside(list: Array, t: Array, me: Vector3, eye: Vector3, most: float) -> void:
+	if absf(t[1] - me.y) > 0.8:
+		return
+	var r: Rect2 = t[0]
+	var c := r.get_center()
+	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var p := c + side * (r.size * 0.5 + Vector2.ONE * OFF)
+		if side.dot(Vector2(eye.x, eye.z) - p) > -0.3 * p.distance_to(Vector2(eye.x, eye.z)):
+			continue                             # it isn't between them
+		var at := Vector3(p.x, t[1], p.y)
+		var far := at.distance_to(me)
+		if far < most:
+			list.append([far + maxf(me.distance_to(eye) - at.distance_to(eye), 0.0) * 0.8, at])      # rather not towards the gun
 
 
 ## Is somebody who crouches (or stands) at `at` out of sight from there, with both shoulders?

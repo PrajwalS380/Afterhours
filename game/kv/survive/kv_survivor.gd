@@ -288,7 +288,7 @@ func _decide(p: KvSurvive.Person) -> void:
 	if want == "crate":
 		if goal.open:
 			want = ""
-		elif _arrived() or at().distance_to(goal.stand) < 0.55:
+		elif _arrived() or at().distance_to(goal.stand) < 0.55 or _stuck > 0.8 and at().distance_to(goal.at) < 1.15 or _pry_s > 0.0 and at().distance_to(goal.at) < 1.3:      # some stand with their front to a cupboard: from the side then
 			trail = []
 			next = 0
 			_hold = 0.5

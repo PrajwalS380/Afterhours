@@ -143,7 +143,7 @@ msgstr ""
 msgid "%d crew offers waiting"
 msgstr ""
 
-#: game/kv/home/kv_home_face.gd game/ui/social/events_screen.gd
+#: game/kv/home/kv_home_face.gd game/kv/purse/kv_wreck_page.gd game/ui/social/events_screen.gd
 msgid "%d days"
 msgstr ""
 
@@ -655,6 +655,10 @@ msgstr ""
 msgid "1 hour"
 msgstr ""
 
+#: game/kv/purse/kv_wreck_page.gd
+msgid "1 in %d"
+msgstr ""
+
 #: game/ui/social/heist_plan_screen.gd
 msgid "1 more guard round"
 msgstr ""
@@ -1131,7 +1135,7 @@ msgstr ""
 msgid "Align every wave on its dashed trace."
 msgstr ""
 
-#: game/kv/room/kv_room_page.gd
+#: game/kv/purse/kv_wreck_page.gd game/kv/room/kv_room_page.gd
 msgid "All"
 msgstr ""
 
@@ -2019,7 +2023,7 @@ msgstr ""
 msgid "Careful: there's a price on your head tonight."
 msgstr ""
 
-#: game/kv/purse/kv_chest_page.gd
+#: game/kv/purse/kv_chest_page.gd game/kv/purse/kv_wreck_page.gd
 msgid "Carry it"
 msgstr ""
 
@@ -2261,6 +2265,10 @@ msgstr ""
 
 #: game/kv/home/kv_home_face.gd
 msgid "Cloth bundle"
+msgstr ""
+
+#: game/kv/purse/kv_chest_page.gd
+msgid "Clothes"
 msgstr ""
 
 #: game/kv/purse/kv_chest_page.gd
@@ -4133,6 +4141,10 @@ msgstr ""
 
 #: game/kv/room/kv_room_page.gd
 msgid "Hardcore"
+msgstr ""
+
+#: game/kv/purse/kv_wreck_page.gd
+msgid "Hatch %d"
 msgstr ""
 
 #: game/kv/home/kv_home_face.gd
@@ -6447,7 +6459,7 @@ msgstr ""
 msgid "Opacity"
 msgstr ""
 
-#: game/kv/face/kv_prefs.gd game/kv/face/kv_signs.gd game/ui/social/dates_screen.gd
+#: game/kv/face/kv_prefs.gd game/kv/face/kv_signs.gd game/kv/purse/kv_wreck_page.gd
 msgid "Open"
 msgstr ""
 
@@ -7241,6 +7253,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Push to talk (hold the mic button)"
+msgstr ""
+
+#: game/kv/purse/kv_chest_page.gd
+msgid "Put it on"
 msgstr ""
 
 #: game/crew/counter_intel.gd
@@ -8727,6 +8743,10 @@ msgstr ""
 msgid "Suno… don't hang up. The clock stopped at 3:17. They're looking for you. Look outside."
 msgstr ""
 
+#: game/kv/purse/kv_wreck_page.gd
+msgid "Sure?"
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "Surprises: %s"
 msgstr ""
@@ -9195,12 +9215,20 @@ msgstr ""
 msgid "The Map Maker"
 msgstr ""
 
+#: game/kv/purse/kv_wreck.gd
+msgid "The Paper Sail"
+msgstr ""
+
 #: game/kv/purse/kv_chest_page.gd
 msgid "The Projectionist"
 msgstr ""
 
 #: game/kv/purse/kv_chest_page.gd
 msgid "The Radio Mender"
+msgstr ""
+
+#: game/kv/purse/kv_wreck.gd
+msgid "The Rainkeeper"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -9213,6 +9241,10 @@ msgstr ""
 
 #: game/kv/purse/kv_chest_page.gd
 msgid "The Tea Seller"
+msgstr ""
+
+#: game/kv/purse/kv_wreck.gd
+msgid "The Tin Circus"
 msgstr ""
 
 #: game/kv/purse/kv_chest_page.gd

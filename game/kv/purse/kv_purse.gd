@@ -1,7 +1,8 @@
 class_name KvPurse
 extends RefCounted
-## Kauri and Moti (chapter 65): what a night, a task and a milestone bring, a book of every change, and what you own for
-## your guns. Everything here is earned by playing; nothing can be bought into it. On this phone until the server keeps it.
+## Kauri and Moti (chapter 65): what a night, a task and a milestone bring, a book of every change, and what you own. These two
+## are earned by playing and can't be bought. Mohar is the bought one: only the wreck of the month takes it (chapter 69), and
+## until the server sells it there is none but what a test build gives. On this phone until the server keeps it.
 
 const FILE := "user://kv_purse.cfg"
 const NIGHT := Vector2(60.0, 140.0)      ## Kauri: out at once … lasted, helped and beat
@@ -10,8 +11,9 @@ const TASKS := 7                         ## of a week
 const TASKS_NEED := 4
 const TASK_MOTI := 12
 const STONE_MOTI := 3
+const TWICE_MOTI := 10
 const LEVEL_MOTI := {3: 20, 5: 20, 10: 20}
-const GIFTS := [[2, "gift_2", 2], [5, "gift_5", 3], [10, "gift_10", 3], [20, "gift_20", 3]]      ## level, its name, grade: a Storied look, then Living ones (chapter 67)
+const GIFTS := [[2, "gift_2", 2], [5, "gift_5", 2], [10, "gift_10", 2], [20, "gift_20", 2]]      ## level, its name, grade: Storied. Living ones come only from the wreck of the month (D-1940)
 const BOOK := 120                        ## changes remembered
 const ORDERS := 400
 
@@ -24,6 +26,9 @@ const GUN_STONES := [5, 25, 50, 100, 250]      ## beaten with one gun
 var file := FILE
 var kauri := 0
 var moti := 0
+var trail := {}                           ## what the Lantern Trail gave (KvStory.owned): no chest brings it again
+var mohar := 0
+var wrecks := {}                          ## wreck → what lies behind its ten hatches, "gun/look,…"
 var owned := {}                          ## "gun/look" → 1
 var on := {}                             ## gun → look it wears
 var dry := {}                            ## chest → opened since its promise was kept
@@ -55,6 +60,7 @@ static func kept(from := FILE) -> KvPurse:
 		c.load(from + ".new")                # the phone died between writing and renaming
 	p.kauri = maxi(KvStory._int(c, "purse", "kauri", 0), 0)
 	p.moti = maxi(KvStory._int(c, "purse", "moti", 0), 0)
+	p.mohar = maxi(KvStory._int(c, "purse", "mohar", 0), 0)
 	for k: String in ["day", "day_nights", "week"]:
 		p.set(k, maxi(KvStory._int(c, "purse", k, 0), 0))
 	for k: String in ["owned", "dry", "opened", "fresh", "stones", "week_from", "used", "design"]:
@@ -73,6 +79,10 @@ static func kept(from := FILE) -> KvPurse:
 		for id: Variant in awake:
 			if p.owned.has(str(id)):
 				p.woken[str(id)] = str(awake[id])
+	var ships: Variant = c.get_value("purse", "wrecks", {})
+	if ships is Dictionary:
+		for id: Variant in ships:
+			p.wrecks[str(id)] = str(ships[id])
 	for k: String in ["book", "orders", "gifts"]:
 		var v: Variant = c.get_value("purse", k, [])
 		p.set(k, v if v is Array else [])
@@ -85,7 +95,7 @@ static func kept(from := FILE) -> KvPurse:
 ## First beside it, then in its place: a phone that dies while writing loses nothing.
 func save() -> bool:
 	var c := ConfigFile.new()
-	for k: String in ["kauri", "moti", "day", "day_nights", "week", "week_paid", "week_from", "owned", "on", "dry", "opened", "fresh", "stones", "used", "woken", "design", "gifts", "book", "orders"]:
+	for k: String in ["kauri", "moti", "mohar", "wrecks", "day", "day_nights", "week", "week_paid", "week_from", "owned", "on", "dry", "opened", "fresh", "stones", "used", "woken", "design", "gifts", "book", "orders"]:
 		c.set_value("purse", k, get(k))
 	if c.save(file + ".new") != OK:
 		return false
@@ -93,16 +103,34 @@ func save() -> bool:
 
 
 ## Every change goes through here, once for each order.
-func change(order: String, why: String, k: int, m: int, now := -1.0) -> bool:
-	if order in orders or kauri + k < 0 or moti + m < 0:
+func change(order: String, why: String, k: int, m: int, now := -1.0, gold := 0) -> bool:
+	if order in orders or kauri + k < 0 or moti + m < 0 or mohar + gold < 0:
 		return false
 	kauri += k
 	moti += m
+	mohar += gold
 	orders.push_front(order)
 	orders = orders.slice(0, ORDERS)
-	book.push_front([int(now if now >= 0.0 else Time.get_unix_time_from_system()), why, k, m, order])
+	book.push_front([int(now if now >= 0.0 else Time.get_unix_time_from_system()), why, k, m, order, gold])
 	book = book.slice(0, BOOK)
 	return true
+
+
+## All of it as it is now, for when it can't be written down.
+func remember() -> Dictionary:
+	var out := {}
+	for k: String in ["kauri", "moti", "mohar", "owned", "fresh", "dry", "opened", "book", "orders"]:
+		var v: Variant = get(k)
+		out[k] = v.duplicate() if v is Array or v is Dictionary else v
+	return out
+
+
+func go_back(was: Dictionary) -> void:
+	for k: String in was:
+		if was[k] is Dictionary:
+			(get(k) as Dictionary).assign(was[k])      # others hold on to it (KvStory.chests)
+		else:
+			set(k, was[k])
 
 
 static func day_of(unix: float) -> int:
@@ -134,6 +162,11 @@ func night(order: String, d: Dictionary, story: KvStory, now := -1.0, with := []
 				used[id] = int(used.get(id, 0)) + 1
 	out.kauri = roundi(much)
 	change(order, "night", out.kauri, 0, unix)
+	for w: String in story.owned:            # the trail came to something that a chest had brought before
+		if owned.has("wear/" + w) and not stones.has("twice_" + w):
+			stones["twice_" + w] = 1
+			change("twice:" + w, "twice_" + w, 0, TWICE_MOTI, unix)
+			out.moti += TWICE_MOTI
 	for id: String in _due(story):
 		stones[id] = 1
 		out.stones.append(id)
@@ -233,6 +266,10 @@ func for_testers() -> void:
 	if not stones.has("tester"):
 		stones.tester = 1
 		change("tester", "tester", 8000, 400)
+		save()
+	if not stones.has("tester_mohar"):       # not real money: a test build has no shop
+		stones.tester_mohar = 1
+		change("tester_mohar", "tester", 0, 0, -1.0, 3000)
 		save()
 
 

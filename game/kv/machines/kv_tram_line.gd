@@ -14,7 +14,7 @@ signal power(share: float)                                ## 1 = the lamp at 104
 const EVERY := 6.0                                        ## minutes, chapters 47 and 51
 const FIRST := 2.0                                        ## the first one of the night
 const X := 126.0
-const END := 46.0                                         ## m from the middle of the street to where nobody sees it
+const END := 50.0                                         ## m from the middle of the street to deep inside its shed (KvShorePlan.SHED)
 const BEND := 22.2
 const RADIUS := 14.0
 const GATE := 17.75
@@ -40,7 +40,7 @@ var side := 1.0                                           ## 1: from the south t
 var at := -END                                            ## m along the way, before `side` is applied
 var speed := 0.0
 var doors := 0.0
-var gates := 0.0
+var gates := 1.0                                          ## open since the snow came: they lead to the sea
 var _wait := 0.0
 var _rung := false
 var _held := 0.0                                          ## how long somebody has been in its way
@@ -59,7 +59,7 @@ func setup(lane: KvLane) -> void:
 	position = Vector3(X, level_, 0)
 	way = KvMachine.make("tram_way", "near")
 	add_child(way)
-	_beyond(lane)
+	_gates()
 	tram = KvTram.make("middle")
 	body.add_child(tram)
 	var shape := CollisionShape3D.new()
@@ -76,29 +76,6 @@ func setup(lane: KvLane) -> void:
 	for what: String in ["tram_half", "tram_bogie", "tram_pole"]:
 		for l: String in ["middle", "far"] + (["near"] if Graphics.tier > 0 else []):
 			_kept.append(load(KvMachine.DIR + "shapes/%s_%s.res" % [what, l]))
-
-
-## Behind the gates: ground and the backs of houses, so nobody looks into nothing.
-func _beyond(lane: KvLane) -> void:
-	if not lane.dressed:
-		return
-	var list := []
-	for s: float in [-1.0, 1.0]:
-		for q: Array in [["tram street", 118, 156, -1.0, 0.0, 17.6, 40], ["neighbour", 112, 122.2, -1, 7.5, 18, 32], ["neighbour", 116, 124, -1, 9.4, 39.8, 46], ["neighbour", 124, 134, -1, 6.6, 39.8, 46], ["neighbour", 134, 146, -1, 10.2, 39.8, 46]]:
-			var b := KvLanePlan.Block.new()
-			b.name = q[0]
-			b.group = "neighbours"
-			var z0: float = q[5] * s
-			var z1: float = q[6] * s
-			b.lo = Vector3(q[1], level_ + q[3], minf(z0, z1))
-			b.hi = Vector3(q[2], level_ + q[4], maxf(z0, z1))
-			list.append(b)
-	var m := MeshInstance3D.new()
-	m.name = "beyond"
-	m.mesh = lane.dress.mesh(list)
-	m.top_level = true
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(m)
 
 
 ## Where the middle of the rails is, `d` metres north of the middle of the street, and which way they go there.
@@ -124,8 +101,6 @@ func step(dt: float) -> void:
 		return
 	_clock += dt
 	if state == AWAY:
-		gates = move_toward(gates, 0.0, dt * 0.35)
-		_gates()
 		_power(1.0, dt)
 		var n := int(floorf((minute - FIRST) / EVERY))
 		if n < gone:                                      # a new night
