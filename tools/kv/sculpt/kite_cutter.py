@@ -121,14 +121,14 @@ def make(cell, clay=False):
     ribbon(lime, [(0.0725, 0.0255, 0.080), (0.0700, 0.0130, 0.058), (0.0660, 0.0100, 0.032), (0.0680, 0.0020, 0.006), (0.0640, -0.0040, -0.018)], 0.0062, up=(0.2, 1, 0))
     # ---- the grip: slats of bamboo under string, slim for the hand
     down = lambda d, a: (0.024 - d * cos(LEAN) + a * sin(LEAN) * -1, 0.006 - d * sin(LEAN) + a * cos(LEAN))
-    for a in (-0.0180, -0.0092, 0.0000, 0.0092, 0.0180):
-        x = 0.0142 - 0.0016 * (a / 0.0165) ** 2 * 2
+    for a in (-0.0190, -0.0105, -0.0020, 0.0065, 0.0150, 0.0235):
+        x = 0.0150 - 0.0060 * abs((a - 0.002) / 0.0215) ** 3
         y0, s0 = down(0.026, a)
         y1, s1 = down(0.108, a)
-        bone(bamboo, [(x, y0, s0), (x + .0006, (y0 + y1) / 2, (s0 + s1) / 2), (x, y1, s1)], 0.0040)
+        bone(bamboo, [(x, y0, s0), (x + .0006, (y0 + y1) / 2, (s0 + s1) / 2), (x, y1, s1)], 0.0044)
     for d, col in ((0.032, string), (0.0355, string), (0.100, string), (0.1035, string), (0.107, string)):
-        y, s = down(d, 0)
-        col.stroke([(0.0170 * sin(t), y + 0.0215 * cos(t) * -sin(LEAN), s + 0.0215 * cos(t) * cos(LEAN), .0014, .0014) for t in np.linspace(0, 2 * pi, 40)], 0.0004, up=(0, 1, 0), n=100)
+        y, s = down(d, 0.002)
+        col.stroke([(0.0190 * np.sign(sin(t)) * abs(sin(t)) ** .7, y + 0.0265 * cos(t) * -sin(LEAN), s + 0.0265 * cos(t) * cos(LEAN), .0014, .0014) for t in np.linspace(0, 2 * pi, 40)], 0.0004, up=(0, 1, 0), n=100)
     for o in (0, 1):                                              # two long strips fly back from its heel
         y, s = down(0.104, -0.018)
         ribbon((turq, pink)[o], [(0.010, y, s), (0.014 + .006 * o, y - .012 - .010 * o, s - .026), (0.010, y - .010 - .022 * o, s - .054), (0.018, y - .022 - .020 * o, s - .080 + .012 * o)], 0.0085, turns=0.8 + .3 * o)
@@ -157,6 +157,8 @@ def make(cell, clay=False):
     for c in clays:                                               # the line of sight, the way of the round, the finger, the window
         c.stroke([(0, LINE + .0125, -0.18, .0165, .0190), (0, LINE + .0125, 0.24, .0165, .0190)], 0.0005, cut=True)
         c.stroke([(0, BORE, 0.150, .0085, .0085), (0, BORE, 0.24, .0100, .0100)], 0.0005, cut=True)
+    for c in (slide, skin):                                       # what is wound round the slide leaves its back free
+        c.stroke([(0, LINE + .0125, -0.18, .0600, .0192), (0, LINE + .0125, 0.24, .0600, .0192)], 0.0003, cut=True)
     for c in (pink, bamboo, turq, lime):
         c.stroke([(-0.05, -0.004, 0.018, .0230, .0190), (0.05, -0.004, 0.018, .0230, .0190)], 0.0005, cut=True, up=(0, 1, 0)) if c is not bamboo else None
     return [(n, KIND[n] if clay else 3, c.mirror(0.0006)) for n, c in zip(PARTS, clays)]
@@ -165,8 +167,9 @@ def make(cell, clay=False):
 COLOURS = [(236, 40, 130), (150, 214, 30), (20, 180, 190), (214, 178, 110), (240, 90, 160)]
 PARTS = ["pink", "lime", "turq", "bamboo", "string", "slide", "skin", "mag_string", "mag_bones"]
 KIND = dict(pink=0, lime=1, turq=2, bamboo=3, string=4, slide=4, skin=2, mag_string=4, mag_bones=3)
-SHARE = dict(bamboo=0.8)
-LEVELS = {"near": (14200, 1024), "middle": (2600, 512), "far": (600, 256)}
+PRINT = KIND
+SHARE = dict(bamboo=0.8, slide=0.5, skin=0.4)
+LEVELS = {"near": (13400, 1024), "middle": (1880, 512), "far": (290, 256)}
 
 
 def deep(name, p):
@@ -175,14 +178,26 @@ def deep(name, p):
 
 
 def moves(name, p):
-    """1: paper that flutters, the more the further out. 2: the tail and the strips. 4: what runs with the slide."""
+    """0: tied fast. 1: the great sheets, the more the further out. 2: the tail and the strips. 3: the wings, their streamers late. 4: what
+    runs with the slide."""
+    x, y, s = np.abs(p[:, 0]), p[:, 1], p[:, 2]
     if name in ("slide", "skin"):
         return np.ones(len(p)), 4
-    if name.startswith("mag") or name == "bamboo":
-        return np.zeros(len(p)), 0
-    tail = (p[:, 1] < -0.095) | (p[:, 2] < 0.050)
-    much = np.where(tail, np.clip(np.maximum((-0.095 - p[:, 1]) / 0.07, (0.055 - p[:, 2]) / 0.10), 0, 1), np.clip(np.abs(p[:, 1] - 0.006) / 0.05, 0, 1) * 0.35)
-    return much, np.where(tail, 2, 1)
+    much, way = np.zeros(len(p)), np.zeros(len(p))
+    if name.startswith("mag"):
+        return much, way
+    if name in ("pink", "lime", "turq"):
+        way[:] = 1
+        much[:] = np.clip(np.hypot(y - 0.006, (s - 0.118) * 0.6) / 0.055, 0, 1)
+    low = (y < -0.098) & (s > -0.030)                             # below the small kite
+    way[low], much[low] = 2, np.clip((-0.098 - y[low]) / 0.070, 0, 1)
+    if name in ("pink", "turq"):
+        heel = s < -0.022
+        way[heel], much[heel] = 2, np.clip((-0.032 - s[heel]) / 0.060, 0, 1)
+    wing = (name == "turq") & (s > 0.050) & (y > 0) | (name == "bamboo") & (x > 0.0225) & (s > 0.05) | (name == "lime") & (x > 0.045)
+    way[wing] = 3
+    much[wing] = np.clip((0.080 - s[wing]) / 0.095, 0, 1) if name == "lime" else 0
+    return much, way
 
 
 if __name__ == "__main__":

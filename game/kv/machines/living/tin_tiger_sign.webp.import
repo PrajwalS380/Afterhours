@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://47jaov8de4ek"
-path="res://.godot/imported/tin_tiger_sign.webp-2f9b9f0ba7fe79a97ca986f819ffc938.ctex"
+path.s3tc="res://.godot/imported/tin_tiger_sign.webp-2f9b9f0ba7fe79a97ca986f819ffc938.s3tc.ctex"
+path.etc2="res://.godot/imported/tin_tiger_sign.webp-2f9b9f0ba7fe79a97ca986f819ffc938.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://game/kv/machines/living/tin_tiger_sign.webp"
-dest_files=["res://.godot/imported/tin_tiger_sign.webp-2f9b9f0ba7fe79a97ca986f819ffc938.ctex"]
+dest_files=["res://.godot/imported/tin_tiger_sign.webp-2f9b9f0ba7fe79a97ca986f819ffc938.s3tc.ctex", "res://.godot/imported/tin_tiger_sign.webp-2f9b9f0ba7fe79a97ca986f819ffc938.etc2.ctex"]
 
 [params]
 

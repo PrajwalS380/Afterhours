@@ -22,6 +22,11 @@ const KINDS := {
 		{"metal_c": "e6e9f2", "metal_low": "10141f", "enamel_c": "e8ecf2", "enamel_low": "0a1c5a", "storm_c": "e0207a", "pale_c": "ffffff", "paint_c": "0a9fd0", "light_c": "9fe4ff"},      # snow
 		{"metal_c": "ffc861", "metal_low": "2a1406", "enamel_c": "3a1478", "enamel_low": "f0b428", "storm_c": "0a9a90", "pale_c": "ffd9e8", "paint_c": "e8246a", "light_c": "ffb060"},      # night
 	]},
+	"kite_cutter": {"gun": "vesper", "core": "vesper_9", "who": 2, "air": {"paper": Vector3(0, 0.172, 0.033)}, "designs": [
+		{"metal_c": "ffcf5a", "metal_low": "2a0d1c", "enamel_c": "ff1f86", "enamel_low": "22040f", "storm_c": "a6e80c", "paint_c": "00b8c4", "pale_c": "e6c88c", "light_c": "ffd9a0"},      # the day of the kites
+		{"metal_c": "e4ebf6", "metal_low": "0b1026", "enamel_c": "3a2ad0", "enamel_low": "06041c", "storm_c": "ff8a12", "paint_c": "ff3f5e", "pale_c": "c9b08a", "light_c": "ffc890"},      # dusk
+		{"metal_c": "ffcf5a", "metal_low": "2c0a08", "enamel_c": "fff0d8", "enamel_low": "2a0806", "storm_c": "ee1c24", "paint_c": "ff9a0a", "pale_c": "8a5a34", "light_c": "ffe2b0"},      # white, red and marigold
+	]},
 }
 
 static var mine: KvLiving                                ## the one in your own hand, see is_mine()
@@ -49,8 +54,11 @@ var _full := 1.0
 var _voice: AudioStreamPlayer3D
 var _life := Vector4()
 var _wind := 0.0                                         ## rad its key still has to be wound
-var _runs := Vector2()                                   ## Tin Tiger: the pump, the key
+var _runs := Vector2()                                   ## Tin Tiger: the pump, the key. Kite Cutter: the slide, aiming and running
 var _down := Vector4(0, 0, -1, 1)
+var _fast := 0.0                                         ## Kite Cutter: how fast it is carried, 0 … 1
+var _was := Vector3.INF
+var _aims := 0.0
 
 
 static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) -> KvLiving:
@@ -77,6 +85,7 @@ static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) 
 	if gun_.shape.parts.has("magazine"):
 		gun_.shape.show_part("magazine", false)
 	gun_.living = l
+	gun_.weather()
 	if (l.has("voice") or l.has("hands")) and KvLivingVoice.SAYS.has(kind_):
 		KvLivingVoice.warm(kind_)
 	l.set_level(gun_.shape.level_now)
@@ -143,6 +152,8 @@ static func air_material(kind_: String, design: int) -> ShaderMaterial:
 
 ## Cards: twelve puffs along the guard's sides, never over the line of sight, and four bolts out of the mouth.
 static func breath(d: Dictionary) -> ArrayMesh:
+	if d.has("paper"):                                                        # Kite Cutter: a paper windmill
+		return cards([[d.paper, Vector3.UP, 0.34, 3.0]], AABB(Vector3(-0.3, -0.1, -0.3), Vector3(0.6, 0.6, 0.6)))
 	if d.has("pop"):                                                          # Tin Tiger: one star before its jaws
 		return cards([[d.pop, Vector3.UP, 0.46, 3.0]], AABB(Vector3(-0.35, 0.1, -0.35), Vector3(0.7, 0.7, 0.7)))
 	var dice := RandomNumberGenerator.new()
@@ -313,7 +324,10 @@ func lives(dt: float, heart: float, tilt: Vector3) -> void:
 	_strike = maxf(_strike - dt / 0.30, 0.0)
 	var winds := minf(_wind, dt * TAU)
 	_wind -= winds
-	_runs.y = fmod(_runs.y - winds + (dt * 0.7 if has("breath") and _wind <= 0.0 else 0.0), TAU)      # it runs down slowly, hands wind it up again
+	if kind == "kite_cutter":
+		_runs.y = floorf(_aims * 100.0) + 0.9 * _fast * (1.0 if has("breath") else 0.0)
+	else:
+		_runs.y = fmod(_runs.y - winds + (dt * 0.7 if has("breath") and _wind <= 0.0 else 0.0), TAU)      # it runs down slowly, hands wind it up again
 	if has("breath"):
 		_life.x = fmod(_life.x + dt, 600.0)
 		_life.y = heart
@@ -332,11 +346,22 @@ func _process(dt: float) -> void:
 	var beat := fposmod(_since, 1.0)
 	var heart := exp(-beat * 9.0) + 0.6 * exp(-absf(beat - 0.28) * 14.0)      # lub-dub
 	lives(dt, clampf(heart, 0.0, 1.0), global_basis.inverse() * Vector3.DOWN)
+	if kind == "kite_cutter":                                                 # its paper feels the wind of your running
+		var go := 0.0 if _was == Vector3.INF else clampf(_was.distance_to(global_position) / maxf(dt, 0.001) / 5.0, 0.0, 1.0)
+		_was = global_position
+		_fast = lerpf(_fast, go, 1.0 - exp(-dt * 6.0))
+		_runs.x = _slide()
 	if gun.shape.parts.has("magazine"):                                       # it hangs on the gun's own magazine, so hands can take it out
 		var b: int = gun.shape.parts.magazine
 		var from := gun.shape.skeleton.get_bone_pose_position(b) - gun.shape.skeleton.get_bone_rest(b).origin
 		mag.position = KvGunShape.TURN * from
 		loads(clampf(from.length() / float(gun.shape.told.parts[b].hi), 0.0, 1.0))
+
+
+## How far the gun's own slide is back, 0 … 1: string and paper on it go with it.
+func _slide() -> float:
+	var b: int = gun.shape.parts.slide
+	return clampf(gun.shape.skeleton.get_bone_pose_position(b).distance_to(gun.shape.skeleton.get_bone_rest(b).origin) / float(gun.shape.told.parts[b].hi), 0.0, 1.0)
 
 
 ## Loading, 0 in the gun … 1 out: its water runs out while it leaves, the new one comes dark, a bolt inside fills it as it clicks home.
@@ -382,6 +407,10 @@ func gun_moved(_open: float, wait: float, _kick: float) -> void:
 
 func rises(k: float) -> void:
 	_life.z = clampf(k, 0.0, 1.0) if has("rising") else 0.0
+	if kind == "kite_cutter" and has("breath"):                               # its string is pulled tight, and is heard
+		if k > 0.5 and _aims <= 0.5:
+			_say("aim")
+		_aims = clampf(k, 0.0, 1.0)
 	_tell()
 
 

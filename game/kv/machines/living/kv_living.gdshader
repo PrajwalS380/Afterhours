@@ -13,9 +13,10 @@ uniform vec3 storm_low : source_color = vec3(0.005, 0.03, 0.06);
 uniform vec3 light_c : source_color = vec3(0.55, 0.92, 1.0);
 uniform vec3 paint_c : source_color = vec3(0.70, 0.02, 0.05);
 uniform vec3 pale_c : source_color = vec3(0.90, 0.80, 0.58);
-uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger
+uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter
 uniform int steps = 7;                                          // how often the eye stops inside the glass
 uniform float tank = 0.0;                                       // 1: it is a nest, four times as large, and down.w is how much rain stands in it
+uniform float lid = 0.0;                                        // 1: that part of a nest which opens
 uniform float grey = 0.0;                                       // 1: clay only, to look at the form
 instance uniform vec4 down : instance_index(1) = vec4(0.0, 0.0, -1.0, 0.8);      // where water runs, in the gun's own frame; w: how full the magazine is
 instance uniform vec4 life : instance_index(2) = vec4(0.0, 0.0, 0.0, 0.0);       // seconds, heart 0…1, open 0…1, fire 0…1
@@ -24,10 +25,11 @@ instance uniform float snow : hint_range(0.0, 1.0), instance_index(4) = 0.0;
 
 instance uniform vec4 wakes : instance_index(5) = vec4(0.0, 0.0, 1.0, 0.0);      // how much of it tonight's deeds have lit, a strike inside, how much it lives, how much of it has rained away
 
-instance uniform vec2 runs : instance_index(6) = vec2(0.0);      // Tin Tiger: how far the pump is back, how far its key has turned
+instance uniform vec2 runs : instance_index(6) = vec2(0.0);      // Tin Tiger: how far the pump is back, how far its key has turned. Kite Cutter: see kite_moves
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 #include "res://game/kv/machines/living/kv_living_tin.gdshaderinc"
+#include "res://game/kv/machines/living/kv_living_kite.gdshaderinc"
 
 const float BORE = 0.036;
 
@@ -46,6 +48,8 @@ void vertex() {
 	own = VERTEX;                                               // what is printed on tin moves with it
 	if (who == 1) {
 		tin_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank);
+	} else if (who == 2) {
+		kite_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z, tank);
 	} else if (way > 2.5) {                                            // the breaker rolls
 		VERTEX += vec3(0.0, sway * 0.0022 + life.w * -0.004, -0.0018 * sway - 0.010 * life.z) * much;
 	} else if (way > 1.5) {                                     // foam breathes
@@ -115,7 +119,17 @@ void fragment() {
 	float metal = 0.0;
 	vec3 glow = vec3(0.0);
 	bool tin = told.x > 2.5;
-	if (tin) {
+	if (tin && who == 2) {
+		vec3 glowing;
+		float bare;
+		float dull;
+		c = kite_skin(own, told, texture(grain_tex, vec2(own.y * 7.0 + own.x * 5.0, own.z * 31.0)).b, texture(grain_tex, own.yz * 95.0 + own.x * 61.0).b, ridge, groove, open_, metres, edge_on, life, runs, enamel_c, storm_c, paint_c, enamel_low, pale_c, light_c, tank, lid, glowing, bare, dull);
+		c = mix(c, metal_c, bare);
+		metal = bare * 0.95;
+		rough = mix(dull, 0.24, bare);
+		SPECULAR = 0.4;
+		glow = around(rw, rough) * mix(vec3(0.03 + 0.5 * fres) * (1.0 - dull), c, bare) * (0.2 + 0.8 * open_) + glowing;
+	} else if (tin) {
 		vec3 glowing;
 		float bare;
 		c = printed(own, told, texture(grain_tex, own.yz * 5.0 + own.x * 3.0).b, texture(grain_tex, vec2(own.y * 9.0 + own.x * 4.0, own.z * 70.0)).b, ridge, groove, open_, metres, life, enamel_c, enamel_low, storm_c, pale_c, paint_c, light_c, tank, glowing, bare);
@@ -235,6 +249,7 @@ void fragment() {
 	// for whoever stands further away it is no brighter than a plain gun: its polish is for you (measured at 30 m, kv_looks_dark)
 	float away = smoothstep(3.0, 6.0, metres) * (1.0 - tank);
 	c *= mix(1.0, 0.36, away);
+	c *= mix(1.0, min(1.0, 0.150 / max(dot(c, vec3(0.3, 0.6, 0.1)), 0.001)), away);      // white tin too
 	metal *= mix(1.0, 0.45, away);
 	rough = mix(rough, max(rough, 0.62), away);
 	SPECULAR = mix(SPECULAR, 0.25, away);

@@ -39,6 +39,7 @@ static func material(kind: String, design: int) -> ShaderMaterial:
 		m.set_shader_parameter("light_c", Color(str(d.light_c)))
 		m.set_shader_parameter("who", int(KvLiving.KINDS[kind].get("who", 0)))
 		if d.has("paint_c"):
+			m.set_shader_parameter("one_c", Color(str(d.enamel_c)))
 			m.set_shader_parameter("paint_c", Color(str(d.paint_c)))
 			m.set_shader_parameter("drum_c", Color(str(d.storm_c)))
 		KvFog.join(m)

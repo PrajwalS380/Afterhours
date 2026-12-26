@@ -14,6 +14,9 @@ static func draw(kind: String, on: CanvasItem, from: Vector2, to: Vector2, k: fl
 	if kind == "tin_tiger":
 		_tiger(on, from, to, k, a, d)
 		return
+	if kind == "kite_cutter":
+		_kite(on, from, to, k, a, d)
+		return
 	var light := Color(str(d.light_c))
 	var storm := Color(str(d.storm_c))
 	var u := clampf(from.distance_to(to) * 0.085, 7.0, 42.0)
@@ -92,3 +95,56 @@ static func _tiger(on: CanvasItem, from: Vector2, to: Vector2, k: float, a: floa
 		on.draw_colored_polygon(PackedVector2Array([f.call(x - 0.10, 0.50 + jaw), f.call(x + 0.10, 0.50 + jaw), f.call(x, 0.24 + jaw)]), Color(1, 1, 1, there))
 	if spits > 0.0:
 		on.draw_circle(to, u * 0.55 * spits, Color(light, 0.35 * a), true, -1.0, true)
+
+
+## The wire was a kite string: a kite dives in and cuts it, both ends fall, and the lantern sails over on the kite.
+static func _kite(on: CanvasItem, from: Vector2, to: Vector2, k: float, a: float, d: Dictionary) -> void:
+	var u := clampf(from.distance_to(to) * 0.085, 7.0, 42.0)
+	var pink := Color(str(d.enamel_c))
+	var lime := Color(str(d.storm_c))
+	var blue := Color(str(d.paint_c))
+	var light := Color(str(d.light_c))
+	var wood := Color(str(d.pale_c))
+	var cut := smoothstep(0.24, 0.30, k)
+	var sails := smoothstep(0.30, 0.88, k)
+	var there := smoothstep(0.0, 0.08, k) * smoothstep(1.0, 0.93, k) * a
+	var up := (from - to).orthogonal().normalized()
+	if up.y > 0.0:
+		up = -up
+	var lamp := from.lerp(to, sails) + up * u * 2.2 * sin(PI * sails)
+	var kite := lamp + Vector2(0, -u * 2.0) + Vector2(sin(k * 26.0), cos(k * 19.0)) * u * 0.14
+	kite = (from + Vector2(0, -u * 5.0)).lerp(kite, smoothstep(0.0, 0.24, k)) + Vector2(0, -u * 3.0 * smoothstep(0.90, 1.0, k))
+	if cut < 1.0 or sails < 0.5:                                         # the two loose ends curl away
+		for end: Array in [[from, to], [to, from]]:
+			var line := PackedVector2Array()
+			for i in 13:
+				var t := i / 12.0
+				var p: Vector2 = (end[0] as Vector2).lerp(end[1], t * (0.5 - 0.30 * cut))
+				line.append(p + Vector2(0, -u * 0.55) + Vector2(sin(t * 9.0 + k * 20.0) * 0.25, t * t * 3.4) * u * cut)
+			on.draw_polyline(line, Color(pink, there * (1.0 - smoothstep(0.42, 0.62, k))), maxf(u * 0.075, 1.0), true)
+	if cut > 0.0 and k < 0.40:                                           # the cut: one bright cross
+		var flash := smoothstep(0.40, 0.27, k) * a
+		for w: float in [0.6, 2.2]:
+			var ray := Vector2(cos(w), sin(w)) * u * 0.9 * flash
+			on.draw_line(from + Vector2(0, -u * 0.55) - ray, from + Vector2(0, -u * 0.55) + ray, Color(light, flash), maxf(u * 0.10, 1.0), true)
+	if cut > 0.0 and k < 0.93:                                           # the light hangs on its string
+		on.draw_line(kite, lamp, Color(wood, there), maxf(u * 0.05, 1.0), true)
+		on.draw_circle(lamp, u * 0.95, Color(light, 0.26 * there), true, -1.0, true)
+		on.draw_circle(lamp, u * 0.40, Color(light, 0.95 * there), true, -1.0, true)
+	var lean := 0.35 * signf(to.x - from.x) * (0.4 + 0.6 * sin(PI * sails)) + 0.14 * sin(k * 31.0)
+	var f := func(x: float, y: float) -> Vector2: return kite + Vector2(x, y).rotated(lean) * u
+	var tail := PackedVector2Array()
+	for i in 9:
+		tail.append(f.call(0.16 * sin(i * 0.9 - k * 34.0) * i * 0.25, 0.95 + i * 0.16))
+	on.draw_polyline(tail, Color(wood, there), maxf(u * 0.05, 1.0), true)
+	for i: int in [3, 5, 7]:
+		var p := tail[i]
+		var c: Color = [lime, pink, blue][i / 2 - 1]
+		on.draw_colored_polygon(PackedVector2Array([p, p + Vector2(-0.24, -0.13) * u, p + Vector2(-0.24, 0.13) * u]), Color(c, there))
+		on.draw_colored_polygon(PackedVector2Array([p, p + Vector2(0.24, 0.13) * u, p + Vector2(0.24, -0.13) * u]), Color(c, there))
+	on.draw_colored_polygon(PackedVector2Array([f.call(0, -1.05), f.call(0.92, -0.10), f.call(0, 0.95), f.call(-0.92, -0.10)]), Color(pink, there))
+	on.draw_colored_polygon(PackedVector2Array([f.call(0, -1.05), f.call(0.44, -0.60), f.call(-0.44, -0.60)]), Color(lime, there))
+	on.draw_colored_polygon(PackedVector2Array([f.call(0, 0.95), f.call(0.40, 0.49), f.call(-0.40, 0.49)]), Color(blue, there))
+	on.draw_circle(f.call(0, -0.08), u * 0.26, Color(light, there), true, -1.0, true)
+	on.draw_line(f.call(0, -1.12), f.call(0, 1.0), Color(wood, there), maxf(u * 0.07, 1.0), true)
+	on.draw_polyline(PackedVector2Array([f.call(-0.92, -0.10), f.call(-0.5, -0.32), f.call(0, -0.40), f.call(0.5, -0.32), f.call(0.92, -0.10)]), Color(wood, there), maxf(u * 0.07, 1.0), true)

@@ -15,7 +15,7 @@ import pyfqmr
 import trimesh
 import xatlas
 from PIL import Image
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import binary_fill_holes, gaussian_filter
 
 from field import Clay
 
@@ -55,9 +55,14 @@ def reduce(v, t, n, hard=6):
     return v / 1000, t
 
 
-def coarse(c, step=4):
-    """For far away: the same clay in bigger cells, so small curls are simply not there and nothing tears."""
+def coarse(c, step=4, full=False):
+    """For far away: the same clay in bigger cells, so small curls are simply not there and nothing tears. full: tubes become rods."""
     w = c.whole()
+    if full:
+        for i in range(w.d.shape[2]):
+            inside = w.d[:, :, i] < 0
+            hole = binary_fill_holes(inside) & ~inside
+            w.d[:, :, i][hole] = -0.002
     mid = (w.d.shape[0] - 1) // 2
     b = Clay.__new__(Clay)
     b.cell, b.lo = w.cell * step, w.lo + np.array([mid % step * w.cell, 0, 0])
@@ -157,18 +162,24 @@ def main():
     print({n: len(fine[n][1]) for n in fine}, flush=True)
     eye = scene([fine[n] for n in fine])
     rng = np.random.default_rng(5)
-    blunt = {n: coarse(c) for n, _, c in parts}
+    blunt = {n: coarse(c, full=n in getattr(who, "RODS", ())) for n, _, c in parts}
     told = {}
     for level in a.levels.split(",") if a.levels else levels:
         most, size = levels[level]
         low = {}
         for n in fine:
             want, ask = most * share[n] / total, 2 * most * share[n] / total * len(fine[n][1]) / max(len(seen[n]), 1)
-            for _ in range(5):                                            # until as many are left as should be
-                v, t = halve(*tidy(*lost(*reduce(*(blunt[n] if level == "far" else fine[n]), ask, 8 if level == "far" else 6), [clay[o] for o in clay if o != n], 0.0012)))
+            hard, best = 8 if level == "far" else 6, None
+            for _ in range(7):                                            # until as many are left as should be
+                v, t = halve(*tidy(*lost(*reduce(*(blunt[n] if level == "far" else fine[n]), ask, hard), [clay[o] for o in clay if o != n], 0.0012)))
+                if len(t) >= 10 and (best is None or abs(len(t) - want) < abs(len(best[1]) - want)):
+                    best = v, t
                 if 0.9 < len(t) / want < 1.05:
                     break
-                ask *= want / len(t)
+                if level == "far" and len(t) > 1.3 * want:                # it holds on to its edges: be rougher
+                    hard += 1
+                ask *= want / max(len(t), want * 0.5)
+            v, t = best
             low[n] = v, t
         chart, pack = xatlas.ChartOptions(), xatlas.PackOptions()
         chart.max_iterations, chart.normal_deviation_weight, chart.max_cost = 4, 0.8, 8.0

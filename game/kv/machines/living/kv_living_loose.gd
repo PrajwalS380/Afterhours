@@ -22,9 +22,11 @@ var _seed := 0.0
 
 static func soul(kind: String, at: Vector3, size := 1.0, design := 0) -> KvLivingLoose:
 	var n := KvLivingLoose.new()
-	if kind == "tin_tiger":                                               # it hops along over the heads, as a wound-up toy hops over a table
+	if kind != "cloudburst":                                               # it hops along over the heads, as a wound-up toy hops over a table
 		n._toy = KvNest.make(kind, design)
 		n.add_child(n._toy)
+		if kind == "kite_cutter":
+			n._toy.alone()
 		n.position = at
 		n.scale = Vector3.ONE * size
 		n._start()
@@ -68,6 +70,13 @@ func _tell() -> void:
 	var u := clampf(_s / lasts, 0.0, 1.0)
 	if lasts == LINE_S:
 		set_instance_shader_parameter("life", Vector4(_seed + _s, 1.0, 0.0, 1.0 - u))
+		return
+	if _toy and _toy.soars:                                               # the kite: up steeply, one tight loop, and away over the roofs
+		var w := TAU * smoothstep(0.30, 0.72, u)
+		var at := Vector3((u - 0.5) * FAR + 0.75 * sin(w), HIGH + 1.0 + 1.3 * smoothstep(0.0, 0.3, u) + 0.75 * (1.0 - cos(w)) - 0.9 * smoothstep(0.24, 0.36, u) + 1.4 * smoothstep(0.75, 1.0, u), 0)
+		_toy.position = at
+		var big := 3.2 * smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.90, u)
+		_toy.basis = (Basis(Vector3(0, 0, -1), Vector3(0.85, -0.53, 0), Vector3(-0.53, -0.85, 0)) * Basis(Vector3.UP, w + 0.25 * sin(_s * 9.0))).scaled(Vector3.ONE * maxf(big, 0.01))
 		return
 	if _toy:
 		var hop := fposmod(u * HOPS, 1.0)
