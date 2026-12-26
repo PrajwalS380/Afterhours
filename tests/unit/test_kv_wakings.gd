@@ -47,7 +47,7 @@ func test_forty_nights_wake_all_and_the_soul_is_last() -> void:
 	p.design[ID] = 2
 	assert_true(p.save())
 	var q := KvPurse.kept(F)
-	assert_eq([KvWakings.woken(q, ID), q.used, KvWakings.colours(q, ID)], [order, {ID: 40}, 2])
+	assert_eq([KvWakings.woken(q, ID), q.used, KvWakings.shape_of(q, ID)], [order, {ID: 40}, 0])
 
 
 func test_a_word_from_outside_breaks_nothing() -> void:
@@ -121,7 +121,7 @@ func test_the_page_shows_every_power_and_leaves_the_gun_as_it_was() -> void:
 	h.face.choose("wakes:wake")
 	assert_eq([KvWakings.woken(p, ID), p.moti], [[w], 400], "the nights were enough")
 	h.face.choose("wakes:colour:1")
-	assert_eq(h.you.living().design(), 1)
+	assert_eq(h.you.living().design(), 0, "no versions by colour (D-1931)")
 	h.free()
 	KvPurse._one = null
 

@@ -64,7 +64,7 @@ The owner wants upgrade levels, each with its own function, and said twice that 
 
 | | Power | Its own function |
 |---|---|---|
-| **First, always** | **Body** | Its sculpted shape, in **three designs**. Cloudburst: *Monsoon* (teal, silver), *Red Sky* (crimson, gold), *Moonwater* (white, violet) |
+| **First, always** | **Body** | Its sculpted shape, **one own shape for each gun, never a second version that differs only by colour** (D-1931). Cloudburst: *Monsoon* (teal, silver) |
 | Choose | **Flame** | The takedown sign in its theme: how the flame leaves the lantern (below) |
 | Choose | **Nest** | What the fallen leave behind is no crate: it's something its creature makes, and it opens in its own way |
 | Choose | **Breath** | It lives in the hand: quicker with your heart, asleep when you rest, awake in rain, snow and frost |
@@ -201,5 +201,5 @@ KvGunLook.flame(kind, canvas, from, to, k)   # how the light goes over, k 0…1,
 K-51 comes before K-50 (rooms). **What K-49 has already made (patterns, clock, tassels, rope, the three chests) stays and is used: as Painted and Carved in Bronze and Silver Chests.**
 
 ## Where the Living guns stand (26 December)
-- **In the game:** Cloudburst in three colours, its page with the eight powers around its sign, wakings by nights or Moti, gifts, its shot, touch, nest, takedown sign and the storm at the last takedown (D-1918 to D-1921).
+- **In the game:** Cloudburst, its page with the eight powers around its sign, wakings by nights or Moti, gifts, its shot, touch, nest, takedown sign and the storm at the last takedown (D-1918 to D-1921).
 - **Still open:** others seeing it online, its arrival over the water, its life at the fireside, its temper, the waking film, switching a power off, offers that follow how you play, the other twelve.

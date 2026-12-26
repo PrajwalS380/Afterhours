@@ -1239,7 +1239,7 @@ func _looks(r: Rect2, gun: String, a: float) -> void:
 		_card(c, "look:%s:%s" % [gun, look], on, a)
 		var t := KvGunLook.table(look)
 		if g == 3:
-			var d: Dictionary = KvLiving.KINDS[look].designs[KvWakings.colours(home.purse, gun + "/" + look)]
+			var d: Dictionary = KvLiving.KINDS[look].designs[KvWakings.shape_of(home.purse, gun + "/" + look)]
 			t = {"a": d.metal_c, "b": d.enamel_c, "c": d.light_c}
 		var q := Rect2(c.position + Vector2(h * 0.012, h * 0.012), Vector2(c.size.x - h * 0.024, c.size.y * 0.42))
 		for j in 3:                          # its three colours, brushed on beside each other

@@ -54,14 +54,15 @@ static func wake(p: KvPurse, id: String, power: String, order: String) -> String
 	return ""
 
 
-static func colours(p: KvPurse, id: String) -> int:
-	return clampi(int(p.design.get(id, 0)), 0, 2)
+## Which of its shapes it wears. One gun, one shape for now: a version that differs only by colour is none (D-1931).
+static func shape_of(_p: KvPurse, _id: String) -> int:
+	return 0
 
 
 ## What hands need to know, in one word that also goes over the net: "cloudburst|voice,flame|1".
 static func word(p: KvPurse, id: String) -> String:
 	var look := id.get_slice("/", 1)
-	return "%s|%s|%d" % [look, ",".join(woken(p, id)), colours(p, id)] if is_living(id) else look
+	return "%s|%s|%d" % [look, ",".join(woken(p, id)), shape_of(p, id)] if is_living(id) else look
 
 
 ## {kind, powers, design} of such a word, or {} when it isn't a Living one. A word from outside can't break anything.
