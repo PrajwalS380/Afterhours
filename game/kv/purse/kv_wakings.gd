@@ -54,14 +54,15 @@ static func wake(p: KvPurse, id: String, power: String, order: String) -> String
 	return ""
 
 
-static func colours(p: KvPurse, id: String) -> int:
-	return clampi(int(p.design.get(id, 0)), 0, 2)
+## Which of its shapes it wears. One gun, one shape for now: a version that differs only by colour is none (D-1931).
+static func shape_of(_p: KvPurse, _id: String) -> int:
+	return 0
 
 
 ## What hands need to know, in one word that also goes over the net: "cloudburst|voice,flame|1".
 static func word(p: KvPurse, id: String) -> String:
 	var look := id.get_slice("/", 1)
-	return "%s|%s|%d" % [look, ",".join(woken(p, id)), colours(p, id)] if is_living(id) else look
+	return "%s|%s|%d" % [look, ",".join(woken(p, id)), shape_of(p, id)] if is_living(id) else look
 
 
 ## {kind, powers, design} of such a word, or {} when it isn't a Living one. A word from outside can't break anything.
@@ -72,6 +73,25 @@ static func read(word_: String) -> Dictionary:
 	var parts := word_.split("|")
 	return {"kind": kind, "powers": Array(parts[1].split(",", false)).filter(func(w: String) -> bool: return w in KvLiving.POWERS) if parts.size() > 1 else [],
 		"design": clampi(int(parts[2]), 0, 2) if parts.size() > 2 else 0}
+
+
+## The looks a phone says it wears, gun → word, with everything thrown out that isn't one. The server passes them on; whether
+## they are owned it can say only when the purse lies there too (S-24, D-1932).
+static func clean(asked: Variant) -> Dictionary:
+	var out := {}
+	if not asked is Dictionary:
+		return out
+	for gun: Variant in (asked as Dictionary).keys().slice(0, 32):
+		var w: Variant = asked[gun]
+		if not gun is String or not w is String or not KvGuns.is_gun(gun) or (w as String).length() > 120:
+			continue
+		var l := read(w)
+		if l:
+			if KvLiving.KINDS[l.kind].gun == gun:
+				out[gun] = "%s|%s|%d" % [l.kind, ",".join(l.powers), l.design]
+		elif not KvGunLook.table(w).is_empty() and str(KvGunLook.table(w).get("gun", gun)) == gun:
+			out[gun] = w
+	return out
 
 
 static func has(word_: String, power: String) -> bool:

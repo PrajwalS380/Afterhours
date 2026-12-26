@@ -12,10 +12,12 @@ static var side := 512                   ## dots of one picture. 256 is enough w
 static var _made := {}
 
 
-static func material(fading := false) -> ShaderMaterial:
-	if not _made.has(fading):
+## `kind`: "", "_baked" for places whose light is stored in their corners (KvBakedBuild).
+static func material(fading := false, kind := "") -> ShaderMaterial:
+	var key: Variant = fading if kind == "" else kind
+	if not _made.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = load("res://game/kv/world/houses/kv_house_sheet%s.gdshader" % ("_fade" if fading else ""))
+		m.shader = load("res://game/kv/world/houses/kv_house_sheet%s.gdshader" % ("_fade" if fading else kind))
 		m.set_shader_parameter("colour_stack", stack("_colour"))
 		m.set_shader_parameter("form_stack", stack("_form"))
 		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
@@ -28,13 +30,13 @@ static func material(fading := false) -> ShaderMaterial:
 		m.set_shader_parameter("form_of", form)
 		m.set_shader_parameter("feel_of", feel)
 		KvFog.join(m)
-		_made[fading] = m
-	return _made[fading]
+		_made[key] = m
+	return _made[key]
 
 
 static func rain(wet: float) -> void:
 	for k: Variant in _made:
-		if k is bool:
+		if _made[k] is ShaderMaterial:
 			_made[k].set_shader_parameter("wet", wet)
 
 

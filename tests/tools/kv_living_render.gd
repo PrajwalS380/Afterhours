@@ -14,10 +14,10 @@ func _ready() -> void:
 	var out := _arg("--out", "/tmp")
 	var lamp := float(_arg("--lamp", "1"))
 	_room(lamp)
-	var gun := KvGunShape.make("kestrel", _arg("--level", "near"))
+	var gun := KvGunShape.make(KvLiving.KINDS[_arg("--who", "cloudburst")].gun, _arg("--level", "near"))
 	gun.basis = Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))      # y to the muzzle becomes -z, z becomes up
 	add_child(gun)
-	gun.load_with(30, true)
+	gun.load_with(30 if _arg("--who", "cloudburst") == "cloudburst" else 6, true)
 	var look := KvLiving.on(gun, _arg("--who", "cloudburst"), KvLiving.POWERS, int(_arg("--design", "0")))
 	look.set_level(_arg("--level", "near"))
 	if _arg("--grey", "") != "":
@@ -25,6 +25,9 @@ func _ready() -> void:
 		gun.shape.visible = false
 	var l := _arg("--life", "2.0,0.4,0,0").split_floats(",")
 	look.pose(l[0], l[1], l[2], l[3], float(_arg("--full", "0.8")))
+	var r := _arg("--runs", "0,0.6").split_floats(",")                      # Tin Tiger: the pump, the key
+	look._runs = Vector2(r[0], r[1])
+	look._tell()
 	look.weather(float(_arg("--snow", "0")))
 	look.grown(int(_arg("--grown", "0")))
 	var cam := Camera3D.new()

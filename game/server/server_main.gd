@@ -43,6 +43,11 @@ func _ready() -> void:
 			line.island = place
 		add_child(place)
 		return
+	if str(args.get("mode", "")).begins_with("kv_"):      # tests: a room's match without an allocator
+		var seats := range(int(args.get("humans", 2))).map(func(i: int) -> Dictionary: return {"id": "u%d" % i, "name": "Friend %d" % (i + 1), "team": i % int(args.get("teams", 1))})
+		_room({"mode": args.mode, "level": int(args.get("level", 1)), "team_size": int(args.get("team-size", 0)), "rules": JSON.parse_string(str(args.get("rules", "{}"))), "seats": seats},
+			port, int(args.get("seed", 0)), float(args.get("night-speed", 1.0)))
+		return
 	if str(args.get("mode", "")) == "night":      # Kaalvansh: a shared night, no match and no allocator yet
 		var island := KvIsland.new()
 		island.bots = int(args.get("bots", 0))
@@ -78,6 +83,12 @@ func _ready() -> void:
 	add_child(host)
 	var heartbeat := ServerHeartbeat.from_environment(host, port)
 	add_child(heartbeat)
+	heartbeat.kv_match.connect(func(reply: Dictionary) -> void:
+		host.queue_free()
+		heartbeat.queue_free()
+		var kv: Dictionary = reply.kv if reply.get("kv") is Dictionary else {}
+		kv.mode = reply.mode
+		_room(kv, port, int(reply.get("seed", 0)), float(args.get("night-speed", 1.0))))
 	if heartbeat.active():
 		host.report_sink = heartbeat.send_report
 		host.team_text_check = heartbeat.check_team_text   # PHN-003
@@ -86,3 +97,24 @@ func _ready() -> void:
 		host.hub_report_sink = heartbeat.hub_report
 		host.cheat_sink = heartbeat.send_cheat_flags
 		print("SERVER using the match allocator as %s" % heartbeat.server_id)
+
+
+## A room's match; after it this process ends, and a fresh one takes its place.
+func _room(match_: Dictionary, port: int, seed_: int, quick: float) -> void:
+	match_.seats = match_.seats.filter(func(s: Variant) -> bool: return s is Dictionary) if match_.get("seats") is Array else []
+	match_.rules = match_.rules if match_.get("rules") is Dictionary else {}
+	var place := KvRoomIsland.new()
+	place.match_ = match_
+	place.seed_ = seed_
+	place.speed = quick
+	var line := KvBrain.from_environment()
+	add_child(line)
+	if line.active():
+		place.brain = line.ask
+		line.port = port
+		line.state = "in_match"
+		line.island = place
+	place.done.connect(func() -> void:
+		line.state = "ended"
+		get_tree().create_timer(4.0).timeout.connect(func() -> void: get_tree().quit(0)))
+	add_child(place)

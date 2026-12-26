@@ -98,4 +98,6 @@ They come after the new guns (S-23) and the map (S-22): a room with five guns is
 - **S-29 is built** (D-1892): codes, keys, helpers, invitations and rules on the server, with tests.
 - **S-30 is built:** the room page, from the plate "Room" on the home page. Without a server the room is on this phone alone (D-1908).
 - **S-31, on the phone:** Survival with rules, Team Deathmatch and Gun Ladder are playable against computer players, with the table and the way back into the room (D-1909, D-1910).
-- **Still open:** the same matches online (the game server must read the room's rules and run `KvMatch`), the Armoury with its hall (K-50), and all of S-32. Friends' codes need the internet server.
+- **S-31, online:** the same three modes run on a game server (D-1926, D-1927). Everybody of the room has their own seat in their own team, the server counts, and after the table all go back into the room. Tested from the room to the table with three phones, one of which loses its line.
+- **The Armoury** is the fourth mode, alone or together: every gun, look and part on its tables, people of straw that move, and how much each shot would hurt (D-1930).
+- **Still open:** friends on real phones (needs the internet server), the ferry deck as the waiting place, and all of S-32.

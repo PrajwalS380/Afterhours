@@ -48,6 +48,11 @@ func _next() -> void:
 		NetService.send_event(p, {"type": "night_soon"})
 
 
+## A room's match: whose place is theirs. A night for everybody: any.
+func _seat(_p: int) -> String:
+	return ""
+
+
 func here() -> int:
 	return _peers.size()
 
@@ -76,7 +81,7 @@ func _event(p: int, e: Dictionary) -> void:
 	var g: KvGuest = _peers[p].guest
 	match str(e.get("type", "")):
 		"here":                                # the phone has built its picture and wants in
-			if g and (host.rules.people[g.id].state == "out" or host.rules.phase == "closed"):
+			if g and (host.rules.people[g.id].state == "out" and not host.rules.endless or host.rules.phase == "closed"):
 				host.left(g)                     # that night is over for them
 				g = null
 				_peers[p].guest = null
@@ -91,11 +96,12 @@ func _event(p: int, e: Dictionary) -> void:
 				if not may:
 					NetService.send_event(p, {"type": "later", "s": 600.0})
 					return
-				g = host.join(p, _peers[p].ticket)
+				g = host.join(p, _peers[p].ticket, _seat(p))
 				_peers[p].guest = g
 			if g == null:
 				NetService.send_event(p, {"type": "later", "s": maxf(host.rules.left(), 0.0) + KvSurviveHost.NEXT_S, "out": host.was_out(_peers[p].ticket)})
 				return
+			host.dresses(g, KvWakings.clean(e.get("looks")))
 			NetService.send_event(p, host.all_of(g))
 			g.ready_ = true
 		"alone":

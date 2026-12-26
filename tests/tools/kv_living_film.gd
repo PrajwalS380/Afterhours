@@ -63,9 +63,9 @@ func _process(dt: float) -> void:
 	if g and g.look.held and g.look.held.living:
 		g.look.held.living.rises(g.ads if _s < NEAR else smoothstep(9.6, 10.0, _s) * smoothstep(11.8, 11.4, _s))
 		g.look.held.living.grown(int(_s / 2.2))
-	for f: Dictionary in _n.guns._lit:
+	for f: Dictionary in _n.guns.shots._flames:
 		f.flame.visible = false
-		f.light.light_color = Color(0.62, 0.88, 1.0)
+		f.light.light_color = Color(str(KvLiving.KINDS[_look.get_slice(":", 0)].designs[int(_look.get_slice(":", 1))].light_c))
 	var here := _n.walker.body.global_position
 	var level := _n.lane.plan.level(here.x + 2.6, 0.0) + 0.05
 	if _s > NEAR:

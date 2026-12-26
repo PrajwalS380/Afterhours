@@ -75,6 +75,8 @@ static func look_word(id: String) -> String:
 		"gold_seams": return KvHomeFace.tr_s("Gold Seams")
 		"cinder": return KvHomeFace.tr_s("Cinder")
 		"cloudburst": return KvHomeFace.tr_s("Cloudburst")
+		"tin_tiger": return KvHomeFace.tr_s("Tin Tiger")
+		"kite_cutter": return KvHomeFace.tr_s("Kite Cutter")
 	return id
 
 

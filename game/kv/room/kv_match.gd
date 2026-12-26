@@ -46,6 +46,7 @@ const BOTS := {"easy": 2, "normal": 8, "hard": 22}      ## in a fight without le
 const WEATHER := {"clear": ["clear"], "rain": ["rain"], "fog": ["fog"], "snow": ["frost"], "storm": ["gale"]}
 
 static var wanted := {}                  ## the next night belongs to a room: {mode, level, team_size, rules, seats: [{id, name, team, bot}]}. The first one is you
+static var together := false            ## the night that begins is a room's match on the server
 static var last := {}                    ## what came out of it, for the table in the room
 
 var mode := "kv_survive"
@@ -63,6 +64,13 @@ var all := {}                            ## who → {downs, falls, hurt}
 var t := 0.0
 var over := false
 var winner := ""
+
+
+## The way back from a match on the server: the line isn't needed any more, and the next night is your own.
+static func go_home() -> void:
+	together = false
+	KvSurviveNight.online = false
+	NetService.disconnect_from_server()
 
 
 static func of(d: Dictionary, seed__: int) -> KvMatch:
@@ -98,7 +106,12 @@ static func same(a: Variant, b: Variant) -> bool:
 
 ## Back after a moment, and no night that comes to its end?
 func fights() -> bool:
-	return mode in ["kv_deathmatch", "kv_ladder"]
+	return mode in ["kv_deathmatch", "kv_ladder", "kv_armoury"]
+
+
+## Nobody to fight, no clock: only to try things.
+func visits() -> bool:
+	return mode == "kv_armoury"
 
 
 func rule(r: String) -> Variant:
@@ -108,7 +121,7 @@ func rule(r: String) -> Variant:
 ## How many people there are, those with a phone and the computer's.
 func people(of_level: int) -> int:
 	var n := maxi(seats.size(), 1)
-	if str(rule("bots")) == "off":
+	if visits() or str(rule("bots")) == "off":
 		return n
 	return maxi(n, {"kv_survive": of_level, "kv_deathmatch": 12, "kv_ladder": 10}.get(mode, 1))
 
@@ -157,7 +170,7 @@ func mates(a: String, b: String) -> bool:
 
 
 func may_hurt(by: String, who: String) -> bool:
-	return by == who or not mates(by, who) or bool(rule("friendly_fire"))
+	return not visits() and (by == who or not mates(by, who) or bool(rule("friendly_fire")))
 
 
 ## The guns this match may have.
@@ -168,6 +181,8 @@ func guns() -> Array:
 
 ## What is on your strap when you come back: the same lot for both sides, another one with each life.
 func kit(who: String, life: int) -> Array:
+	if visits():
+		return ["kestrel", "vesper"]
 	if mode == "kv_ladder":
 		return [LADDER[clampi(int(rungs.get(who, 0)), 0, LADDER.size() - 1)]]
 	var may := guns()
@@ -239,7 +254,7 @@ func step(dt: float) -> void:
 	if over or not fights():
 		return
 	t += dt
-	if left() <= 0.0:
+	if left() <= 0.0 and not visits():
 		_end(leader())
 
 

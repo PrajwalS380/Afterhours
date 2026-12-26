@@ -2,13 +2,12 @@
 round vessels of thick clear glass with a storm in them; clouds of teal enamel boil over the works.
   python3 cloudburst.py --cell 1.2 --look out.png        clay, black shape and how much of the outline is new
 Hands stay where they are: right (s -0.034, y 0.014 down and back), left under the guard at s 0.225 with 24 mm round the bore."""
-import argparse
 import sys
 from math import cos, pi, sin
 
 import numpy as np
 
-from field import Clay, claw, scroll, side_view, water
+from field import Clay, claw, scroll, water
 
 LO, HI = (-0.024, -0.215, -0.355), (0.060, 0.082, 0.530)
 BORE = 0.036
@@ -214,40 +213,6 @@ def moves(name, p):
     return np.maximum(back, front), np.where(front > back, 3, 2)
 
 
-def outline(raw, cell, size):
-    """The black shape of the plain gun, from what make.py wrote: raw is .../kestrel_near."""
-    from PIL import Image, ImageDraw
-    v = np.fromfile(raw + ".corners", np.float32).reshape(-1, 22)[:, :3]
-    t = np.fromfile(raw + ".triangles", np.int32).reshape(-1, 3)
-    img = Image.new("1", size[::-1])
-    d = ImageDraw.Draw(img)
-    x, y = (HI[2] + v[:, 2]) / cell, (HI[1] - v[:, 1]) / cell       # the maker's -z is our s
-    for q in t:
-        d.polygon([(x[k], y[k]) for k in q], fill=1)
-    return np.array(img)
-
-
-def main():
-    a = argparse.ArgumentParser()
-    a.add_argument("--cell", type=float, default=1.2)
-    a.add_argument("--look", default="")
-    a.add_argument("--plain", default="", help="black shape of the plain gun: npy, same frame, 1 mm")
-    a = a.parse_args()
-    parts = make(a.cell / 1000)
-    full = (-HI[0],) + LO[1:]
-    clays = [p[2].whole().spread(full, HI) for p in parts]
-    tints = [COLOURS[p[1]] for p in parts]
-    from PIL import Image
-    img, black = side_view(clays, tints)
-    right, _ = side_view(clays, tints, flip=True)
-    shape = np.stack([np.where(black, 235, 26)] * 3, -1).astype(np.uint8)
-    if a.plain:
-        old = outline(a.plain, a.cell / 1000, black.shape)
-        shape[old & ~black] = (170, 60, 50)
-        new = ((black & ~old).sum() + (old & ~black).sum()) / black.sum()
-        print("outline: %.0f%% of it is new or cut away (wanted: 45)" % (100 * new))
-    Image.fromarray(np.vstack([img, right, shape])).save(a.look)
-
-
 if __name__ == "__main__":
-    sys.exit(main())
+    from sheet import run
+    sys.exit(run(sys.modules[__name__]))

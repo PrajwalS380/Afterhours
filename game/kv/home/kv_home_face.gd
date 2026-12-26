@@ -97,7 +97,6 @@ static func page_word(p: String) -> String:
 		"nights": return tr_s("Nights")
 		"trunk": return tr_s("Trunk")
 		"bench": return tr_s("Bench")
-		"wakes": return tr_s("Cloudburst")
 		"bazaar": return tr_s("Bazaar")
 		"tide": return tr_s("Tide")
 		"trail": return tr_s("Lantern Trail")
@@ -444,6 +443,7 @@ func go_online(m: Dictionary) -> void:
 			room.say(problem, false)
 		return
 	KvSurviveNight.online = true
+	KvMatch.together = true
 	_gone = 0.0
 
 
@@ -1040,7 +1040,7 @@ func _side(a: float) -> void:
 	var id := page
 	_glow(Vector2(x + h * 0.075, h * 0.085), 0.11, Color(1.0, 0.60, 0.22, 0.30 * a))
 	_thing(KvFrames.file("face", home.story.frame.face) if page == "frames" else LOOKS + ("bench" if id == "wakes" else id) + ".webp", Vector2(x + h * 0.072, h * 0.082), 0.140 if id not in ["bench", "wakes"] else 0.170, Color(1.1, 1.1, 1.1, a))
-	_say(Vector2(x + h * 0.165, h * 0.112), page_word(page), 0.078, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, _r - x - h * (0.505 if page in ["bazaar", "wakes"] else 0.170), _wide)
+	_say(Vector2(x + h * 0.165, h * 0.112), KvChestPage.look_word(str(home.purse.on.get(home.story.carry, ""))) if page == "wakes" else page_word(page), 0.078, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, _r - x - h * (0.505 if page in ["bazaar", "wakes"] else 0.170), _wide)
 	draw_line(Vector2(x, h * 0.160), Vector2(_r, h * 0.160), Color(GLOW, 0.25 * a), h * 0.0022, true)
 	draw_line(Vector2(x, h * 0.160), Vector2(x + h * 0.36, h * 0.160), Color(GLOW, a), h * 0.0045, true)
 	call("_page_" + page, Rect2(x, h * 0.19, _r - x, h * 0.77), a)
@@ -1238,7 +1238,7 @@ func _looks(r: Rect2, gun: String, a: float) -> void:
 		_card(c, "look:%s:%s" % [gun, look], on, a)
 		var t := KvGunLook.table(look)
 		if g == 3:
-			var d: Dictionary = KvLiving.KINDS[look].designs[KvWakings.colours(home.purse, gun + "/" + look)]
+			var d: Dictionary = KvLiving.KINDS[look].designs[KvWakings.shape_of(home.purse, gun + "/" + look)]
 			t = {"a": d.metal_c, "b": d.enamel_c, "c": d.light_c}
 		var q := Rect2(c.position + Vector2(h * 0.012, h * 0.012), Vector2(c.size.x - h * 0.024, c.size.y * 0.42))
 		for j in 3:                          # its three colours, brushed on beside each other

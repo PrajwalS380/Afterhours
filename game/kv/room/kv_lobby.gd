@@ -140,7 +140,7 @@ func _make_here(mode: String) -> void:
 	var c := ConfigFile.new()
 	if c.load(FILE) == OK:                   # as you left it
 		room.mode = mode if mode != "kv_survive" else str(c.get_value("room", "mode", mode))
-		if not KvMatch.MODES.has(room.mode) or room.mode == "kv_armoury":
+		if not KvMatch.MODES.has(room.mode):
 			room.mode = "kv_survive"
 		room.kv.rules = KvMatch.checked(c.get_value("room", "rules", {}))
 		room.kv.level = clampi(int(c.get_value("room", "level", level_most)), 1, level_most)

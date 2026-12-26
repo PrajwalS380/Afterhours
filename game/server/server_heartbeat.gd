@@ -10,6 +10,8 @@ const MAX_LIFETIME := 25.0 * 60.0     ## OPS-008: a server process never outlive
 const FIGHT_LOBBY_S := 60.0          ## a fight night waits this long after the first fighter for the rest
 const SIEGE_LIFETIME := 65.0 * 60.0   ## the weekly siege (D-1110): its 50-minute slot plus the lobby and the report
 
+signal kv_match(reply: Dictionary)
+
 var host_match: ServerMatch
 var url := ""
 var http_key := ""
@@ -95,6 +97,10 @@ func _beat() -> void:
 			host_match.match_seed = int(reply.get("seed", host_match.match_seed))
 			host_match.humans_expected = int(reply.get("humans", host_match.humans_expected))
 			var m := str(reply.get("mode", ""))
+			if m.begins_with("kv_"):             # a room of KAALVANSH: another kind of host takes over (S-31)
+				set_process(false)
+				kv_match.emit(reply)
+				return
 			host_match.mode = m if m in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist", "police", "siege", "fight_club", "territory", "last_train"] else "last_call"
 			host_match.case_id = str(reply.get("case_id", ""))
 			host_match.weather = str(reply.get("weather", ""))   # SYS-C4: the region's weather now, when the allocator knows it
