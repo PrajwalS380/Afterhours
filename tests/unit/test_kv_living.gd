@@ -5,6 +5,8 @@ const LIMIT := {"near": 40000, "middle": 10000, "far": 1500}
 
 
 func _triangles(m: Mesh) -> int:
+	if m == null:                                                              # a gun without a magazine
+		return 0
 	var n := 0
 	for i in m.get_surface_count():
 		n += (m as ArrayMesh).surface_get_array_index_len(i) / 3
@@ -162,33 +164,39 @@ func test_nests() -> void:
 		assert_between(box.position.y, -0.03, 0.01, kind + " stands on the ground")
 		assert_true(many.middle <= 9000 and many.far <= 1000, "%s: %s triangles" % [kind, many])
 		assert_eq(n.find_children("*", "CollisionObject3D", true, false).size(), 0)
-		var edge := func() -> Vector3: return n.global_transform.affine_inverse() * n._lid.global_transform * Vector3(0, -0.055, 0)      # the lid's front edge
+		var edge := func() -> Vector3: return n.global_transform.affine_inverse() * n._lid.global_transform * Vector3(0, -KvNest.KINDS[kind].edge, 0)      # the lid's front edge
 		assert_true(edge.call().z > 0.15, "shut: its edge lies in front")
 		n.opens(1.0)
 		assert_true(edge.call().z < 0.10 and edge.call().y > 0.35, "open: it went up and back, %s" % edge.call())
 		var sum := 0
 		for level: String in ["middle", "far"]:
 			for end: String in [".res", "_shape.webp"]:
-				var bytes := FileAccess.get_file_as_bytes(KvLiving.DIR + KvNest.KINDS[kind] + "_" + level + end).size()
+				var bytes := FileAccess.get_file_as_bytes(KvLiving.DIR + KvNest.KINDS[kind].file + "_" + level + end).size()
 				assert_true(bytes <= 204800, "%s%s: %d bytes" % [level, end, bytes])
 				sum += bytes
 		assert_true(sum < 400 * 1024)
 		n.empty()
 		for i in 60:
 			await get_tree().physics_frame
-		assert_true(not is_instance_valid(n), "it has rained away")
+		assert_true(not is_instance_valid(n), "it is gone")
 
 
 func test_soul_and_line() -> void:
 	for kind: String in KvLiving.KINDS:
 		var soul := KvGunLook.soul(kind, Vector3(3, 0, 1))
-		for v: Vector3 in (soul as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-			assert_true(v.y > 3.3, "it hides nobody")
 		add_child(soul)
+		var low := func() -> float:                                          # the lowest point of all that is drawn
+			var y := INF
+			for m: MeshInstance3D in soul.find_children("*", "MeshInstance3D", true, false) + [soul]:
+				if m.mesh:
+					for v: Vector3 in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+						y = minf(y, (m.global_transform * v).y)
+			return y
 		var line := KvGunLook.line(kind, Vector3.ZERO, Vector3(0, 0, -40))
 		add_child(line)
 		for i in 10:
 			await get_tree().physics_frame
+			assert_true(low.call() > 3.25, "%s: it hides nobody, %.2f m" % [kind, low.call()])
 		assert_true(not is_instance_valid(line), "the line is over")
 		assert_true(is_instance_valid(soul), "the creature still there")
 		for i in 60:

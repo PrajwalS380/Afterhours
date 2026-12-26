@@ -446,10 +446,28 @@ func _peer(n: int, is_real: bool) -> void:
 ## Everything about one person at once: clothes, hands, state.
 func _is_so(id: String, p: Dictionary) -> void:
 	_wears_now(id, str(p.wear))
-	if fists_of(id).arm != str(p.arm):
+	if _dresses(id, p) or fists_of(id).arm != str(p.arm):
 		_take_in_hand(id, str(p.arm), int(p.r), int(p.s), int(p.get("x", 0)))
 	_carries(id, p)
 	rules.told(id, str(p.state))
+
+
+## Before they take it: how it looks in their hands. True: another look than the one they hold now.
+func _dresses(id: String, p: Dictionary) -> bool:
+	if id == "me" or not p.get("l") is Array or p.l.size() < 3:      # your own you know best
+		return false
+	return dress_from(others[id].look.looks, p)
+
+
+static func dress_from(looks: Dictionary, p: Dictionary) -> bool:
+	var hand := str(p.get("arm", p.get("what", "")))
+	var was := str(looks.get(hand, ""))
+	var two: Array = p.get("slung", [{}, {}])
+	for q: Array in [[str(two[0].get("kind", "")), p.l[1]], [str(two[1].get("kind", "")), p.l[2]], [hand, p.l[0]]]:
+		looks.erase(q[0])
+		if str(q[1]) != "":
+			looks[q[0]] = str(q[1])
+	return was != str(looks.get(hand, ""))
 
 
 func _carries(id: String, p: Dictionary) -> void:
@@ -547,7 +565,8 @@ func told(x: Dictionary) -> void:
 			var f := fists_of(id)
 			if f.arm != "" and str(x.what) == "" and f.gun == null and id != "me" and look_near(id):
 				_broke(f.arm, id)
-			if f.arm == str(x.what) and f.gun:
+			var other := _dresses(id, x)
+			if f.arm == str(x.what) and f.gun and not other:
 				f.gun.spare = int(x.s)
 				_put_on(f, int(x.get("x", 0)))
 			else:
@@ -605,6 +624,8 @@ func _shot_seen(id: String, x: Dictionary) -> void:
 				_after_shot(id, g)
 		else:
 			guns.pellet(hit)
+	if room and room.visit:
+		room.visit.seen(str(x.kind), x.from, x.way, x.hits.map(func(h: Array) -> Dictionary: return {"at": h[0], "wall": h[2], "far": x.from.distance_to(h[0])}))
 
 
 func _hit_told(who: String, by: String, x: Dictionary) -> void:
@@ -890,6 +911,8 @@ func _map(on: bool) -> void:
 
 ## What you know: where you are, which lamps burn, who is with you, what you heard, the weather.
 func _knows_map(dt: float) -> void:
+	if room and room.visit:                  # a map of one hall helps nobody
+		return
 	var f := walker.screen.chart.facts
 	if _awake < LYING_S or not rules.people.has("me") or _end > 0.0:
 		f.erase("at")
@@ -1108,6 +1131,8 @@ func _options() -> Array:
 	var p: KvSurvive.Person = rules.people.me
 	if _awake < LYING_S or p.state != "up" or _hand_s > 0.0:
 		return []
+	if room and room.visit:
+		return room.visit.options()
 	var out := clothes.options(wear)
 	out.append_array(arms.options(fists.arm if fists.gun == null or not fists.gun.empty() else ""))
 	out.append_array(crates.options(p.life, fists.room))
@@ -1134,6 +1159,12 @@ func _options() -> Array:
 
 func _done(o: Dictionary) -> void:
 	var id := str(o.id)
+	if id.begins_with("hall/"):
+		room.visit.take("me", id)
+		if link == null:
+			_hand_s = 0.4
+			feel.sound("whoosh", -12.0)
+			Haptics.buzz(40, 0.4)
 	if link and not id.begins_with("hit/"):  # a wish: it's yours when the server says so
 		link.wish(id)
 		_hand_s = 0.35
@@ -1681,7 +1712,7 @@ func _clatters(at: Vector3) -> void:
 
 ## Who can be hit by this one, and where they stood when the shot was fired.
 func _people_for(_who: String) -> Array:
-	return everybody().map(func(o: Array) -> Array: return [o[0], feet_of(o[0]), head_of(o[0])]) + _pale().map(func(o: Array) -> Array: return [o[0], o[1], o[1] + Vector3.UP * 1.55])
+	return everybody().map(func(o: Array) -> Array: return [o[0], feet_of(o[0]), head_of(o[0])]) + (room.visit.people() if room and room.visit else _pale().map(func(o: Array) -> Array: return [o[0], o[1], o[1] + Vector3.UP * 1.55]))
 
 
 ## Whom does this gun point at, and for how long already?
@@ -1738,6 +1769,8 @@ func _elbows() -> void:
 func _shot(who: String, hurt: float, way: Vector3, hit: Dictionary, by: String) -> void:
 	if who.begins_with("s/"):
 		_pale_struck(int(who.substr(2)), way)
+		return
+	if who.begins_with("straw/"):            # KvVisit hears of it by itself
 		return
 	if link == null and not rules.may_hurt(by, who):
 		return
@@ -2454,6 +2487,11 @@ func _say_fall(who: String, out: bool) -> void:
 			add_child(KvGunLook.soul(l.kind, where(who), 1.0, l.design))
 
 
+## The look of a gun in somebody's hands.
+func look_on(who: String, gun: String) -> String:
+	return str(_look_of(who).looks.get(gun, ""))
+
+
 func _look_of(who: String) -> KvBody:
 	return walker.look if who == "me" else others[who].look
 
@@ -2490,7 +2528,7 @@ func _packs(who: String) -> void:
 	var has := {"coat": wear if who == "me" else others[who].wear}
 	var by: String = rules.people[who].by
 	if by == "me" or others.has(by):
-		has.look = str(_look_of(by).looks.get(rules.people[who].with, ""))      # a Living gun makes its own nest (chapter 67)
+		has.look = look_on(by, rules.people[who].with)      # a Living gun makes its own nest (chapter 67)
 	var things := [f.of(0), f.of(1)].filter(func(d: Dictionary) -> bool: return not d.is_empty())
 	if not things.is_empty():
 		var one: Dictionary = things[0]

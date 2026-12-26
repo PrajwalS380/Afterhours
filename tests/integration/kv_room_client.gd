@@ -35,6 +35,47 @@ func _process(dt: float) -> void:
 		_end()
 
 
+## The Armoury: to a table, takes what lies there, back to the bench, and shoots at the straw.
+const TAKES := ["gun/khatmal", "trade/shikra", "gun/longshot"]
+var _took := 0
+var _hit := 0
+
+
+func _visits(c: InputCommand) -> bool:
+	var v := night.room.visit
+	var gun: String = v.guns[TAKES[night.link.num % 3]][0]
+	var here := v.to_local(night.walker.body.global_position)
+	if _took == 0:
+		_took = 1
+		night.fired.connect(func(_w: String, _k: String, _f: Vector3, _y: Vector3, hits: Array) -> void: _hit += int(str(hits[0].who).begins_with("straw/")))
+	var goal := v.to_local(v.spot(TAKES[night.link.num % 3])) if night.fists.arm != gun else Vector3((night.link.num % 3 - 1) * 1.4 + 0.7, 0, 0.3)
+	goal.x -= signf(goal.x) * 1.0 if night.fists.arm != gun else 0.0
+	var to := (goal - here) * Vector3(1, 0, 1)
+	if absf(to.x) > 0.25 and absf(to.z) > 0.6 and here.z > 3.0:      # the aisle first, then along it, then aside
+		to = Vector3(-here.x, 0, 0) if absf(here.x) > 0.8 and night.fists.arm == gun else Vector3(0, 0, to.z)
+	if to.length() > 0.3:
+		c.yaw = atan2(-to.x, -to.z)
+		c.move = Vector2(0, 1)
+	elif night.fists.arm != gun:
+		night._done({"id": "hall/" + TAKES[night.link.num % 3]})
+	else:
+		var s: Array = v.people()[1]
+		var eye := night.head_of("me")
+		var at: Vector3 = s[1] + Vector3.UP * 1.2 - eye
+		c.yaw = atan2(-at.x, -at.z)
+		c.pitch = asin(at.normalized().y)
+		night.walker.eye.pitch = c.pitch
+		if night.fists.gun.rounds == 0:
+			if night.fists.gun.reload():
+				night.link.load_up()
+		elif _blow_in <= 0.0:
+			_blow_in = 0.5
+			night._pull()
+			_did.shots += 1
+	night.walker.eye.yaw = c.yaw
+	return true
+
+
 func _decide() -> void:
 	if not night.room.m.fights():
 		super()
@@ -47,6 +88,8 @@ func _decide() -> void:
 
 
 func _fight(c: InputCommand) -> bool:
+	if night.room.m.visits():
+		return _visits(c)
 	if not night.room.m.fights():
 		return super(c)
 	var n := night
@@ -97,7 +140,9 @@ func _end() -> void:
 			downs += int(r.m.all[w].downs)
 		var table := r.tally.shows_table()
 		ok = r.follows and r.m.teams.has("me") and _drop != 1 and _worst < 2.0 and _snaps > _on_s * 8.0 and (not r.m.fights() or downs > 0 and table and r.m.winner != "" and (_fell == 0 or _stood > 0))
-		words = "%s, %d people, team %s with %d friends, name of the next %s; %d takedowns seen, fell %d, stood %d, %s; points %s, winner %s, table %s with %d rows; %d corrections, worst %.2f m, %.1f kB/s in" % [r.m.mode, r.m.all.size(), r.m.teams.get("me"), r.m.all.keys().filter(func(w: String) -> bool: return r.m.mates("me", w)).size(),
-			night.name_of("p1" if night.link.num != 1 else "p0"), downs, _fell, _stood, _did, r.m.points if r.m.mode != "kv_ladder" else r.m.rungs, r.m.winner, table, r.tally.rows.size(), _fixes, _worst, _bytes / 1000.0 / maxf(_t, 1.0)]
+		if r.m.visits():                     # nothing ends there: the right gun, and straw that was hit
+			ok = r.follows and _drop != 1 and _worst < 2.0 and _snaps > _on_s * 8.0 and night.fists.arm == r.visit.guns[TAKES[night.link.num % 3]][0] and _hit > 0
+		words = "%s, %d people, team %s with %d friends, name of the next %s; %d takedowns seen, fell %d, stood %d, %s; points %s, winner %s, table %s with %d rows; %d straw hit, holds %s; %d corrections, worst %.2f m, %.1f kB/s in" % [r.m.mode, r.m.all.size(), r.m.teams.get("me"), r.m.all.keys().filter(func(w: String) -> bool: return r.m.mates("me", w)).size(),
+			night.name_of("p1" if night.link.num != 1 else "p0"), downs, _fell, _stood, _did, r.m.points if r.m.mode != "kv_ladder" else r.m.rungs, r.m.winner, table, r.tally.rows.size(), _hit, night.fists.arm, _fixes, _worst, _bytes / 1000.0 / maxf(_t, 1.0)]
 	print("KV ROOM %s %s: %s, line %d" % [_name, "PASS" if ok else "FAIL", words, _drop])
 	get_tree().quit(0 if ok else 1)

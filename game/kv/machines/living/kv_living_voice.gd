@@ -11,6 +11,17 @@ const SAYS := {
 		"out": {"long": 0.50, "seed": 7, "drops": 60, "bands": [[1500.0, 1.2, 0.0, 0.06, 7.0, 0.16], [520.0, 1.2, 0.0, 0.05, 8.0, 0.15]]},                                                                                 # water runs out of the glass
 		"in": {"long": 0.46, "seed": 9, "tears": 40.0, "bands": [[2600.0, 1.1, 0.0, 0.002, 26.0, 0.30], [240.0, 1.3, 0.01, 0.01, 11.0, 0.42]]},                                                                              # a small bolt fills the new one
 	},
+	"tin_tiger": {
+		"fire": {"long": 0.55, "seed": 21, "tears": 34.0, "bands": [[2500.0, 1.0, 0.0, 0.001, 30.0, 0.40], [1150.0, 1.1, 0.012, 0.004, 17.0, 0.34], [420.0, 1.2, 0.02, 0.02, 10.0, 0.42], [170.0, 1.3, 0.03, 0.05, 7.0, 0.50]]},       # tin that bangs, and a short growl behind it
+		"out": {"long": 0.30, "seed": 23, "ticks": [0.0, 0.055, 0.150], "bands": [[1900.0, 1.1, 0.0, 0.001, 40.0, 0.30], [600.0, 1.2, 0.0, 0.002, 30.0, 0.30]]},                                                     # the jaws snap
+		"in": {"long": 0.62, "seed": 27, "ticks": [0.0, 0.09, 0.18, 0.27, 0.36, 0.45], "bands": [[2800.0, 1.2, 0.0, 0.001, 90.0, 0.26], [900.0, 1.2, 0.0, 0.002, 60.0, 0.26]]},                                            # it is wound up, six teeth
+	},
+	"kite_cutter": {
+		"fire": {"long": 0.42, "seed": 31, "tears": 60.0, "bands": [[4200.0, 1.2, 0.0, 0.001, 30.0, 0.36], [2100.0, 1.1, 0.006, 0.004, 16.0, 0.34], [700.0, 1.2, 0.010, 0.010, 13.0, 0.36], [260.0, 1.3, 0.02, 0.02, 12.0, 0.40]]},      # paper that tears, and a kite that goes round
+		"out": {"long": 0.44, "seed": 33, "ticks": [0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30], "bands": [[2300.0, 1.1, 0.0, 0.001, 70.0, 0.26], [980.0, 1.2, 0.0, 0.002, 60.0, 0.22]]},                                                  # the reel runs
+		"in": {"long": 0.40, "seed": 35, "tears": 50.0, "bands": [[3000.0, 1.2, 0.0, 0.03, 14.0, 0.26], [1200.0, 1.1, 0.10, 0.002, 45.0, 0.34], [420.0, 1.2, 0.10, 0.003, 30.0, 0.34]]},                                                 # paper rubs, wood clicks
+		"aim": {"long": 0.60, "seed": 37, "bands": [[1500.0, 0.9, 0.0, 0.16, 6.0, 0.20], [3100.0, 1.0, 0.02, 0.20, 6.5, 0.15], [5200.0, 1.2, 0.04, 0.20, 8.0, 0.10]]},                                                                  # wind on a tight string
+	},
 }
 
 static var _made := {}
@@ -52,6 +63,9 @@ static func _make(d: Dictionary) -> AudioStreamWAV:
 			m[3] += m[0] * m[4]
 			m[4] += m[0] * (noise - m[3] - m[1] * m[4])
 			var s: float = t - b[2]
+			for at: float in d.get("ticks", []):                               # the same again at each tooth of the wheel
+				if t >= at:
+					s = t - at - b[2]
 			if s > 0.0:
 				v += m[4] * m[2] * minf(s / b[3], 1.0) * exp(-s * b[4]) * b[5] * (0.45 + 0.75 * tear if d.has("tears") else 1.0)
 		out[i] = v

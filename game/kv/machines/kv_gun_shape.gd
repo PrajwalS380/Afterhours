@@ -150,7 +150,7 @@ func wet(much: float) -> void:
 
 
 func weather(snow := 0.0, soot := 0.0, worn := 0.5) -> void:
-	shape.weather(snow, soot, worn)
+	shape.weather(snow, soot, 0.0 if living else worn)                        # a Living gun is always clean
 	if tale:
 		tale.it.weather(snow, soot, worn)
 	if living:

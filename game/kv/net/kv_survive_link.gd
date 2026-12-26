@@ -32,7 +32,7 @@ func _ready() -> void:
 
 func here_i_am() -> void:
 	_try_in = 0.0
-	NetService.send_event_to_server({"type": "here"})
+	NetService.send_event_to_server({"type": "here", "looks": KvPurse.kept().worn()})
 
 
 ## You play your own night now: the body there is a computer's again.
