@@ -20,6 +20,7 @@ var _got_s := 0.0
 var _open_s := {}                        ## hatch → s since its lid went up here
 var _sure := 0.0                         ## "all of it" was touched once
 var _order := 0
+var _big := Rect2()
 
 
 static func of(face: KvHomeFace) -> KvWreckPage:
@@ -171,6 +172,7 @@ func _things(c: Rect2, a: float) -> void:
 	var h := f.size.y
 	var w := KvWreck.of(id)
 	var big := Rect2(c.position, Vector2(c.size.x * 0.32, c.size.y))
+	_big = big
 	_thing(big, w.top, a, true)
 	var from := big.end.x + h * 0.010
 	var box := Vector2((c.end.x - from - h * 0.016) / 3.0, (c.size.y - h * 0.016) / 3.0)
@@ -193,6 +195,12 @@ func _thing(q: Rect2, it: String, a: float, big: bool) -> void:
 		f._say(Vector2(q.position.x + h * 0.014, q.end.y - h * 0.048), look, 0.040, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.028, f._bold)
 		f._say(Vector2(q.position.x + h * 0.014, q.end.y - h * 0.018), "%s · %s" % [KvHomeFace.arm_word(it.get_slice("/", 0)), KvChestPage.grade_word(g)], 0.024, Color(tint.lerp(Color.WHITE, 0.4), a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.028)
 	else:
+		if q.size.x < h * 0.20:              # a narrow screen: the name stands under it
+			f._thing(gun, q.get_center() - Vector2(0, h * 0.020), minf(q.size.x / h * 0.84, 0.13), Color(1.15, 1.15, 1.15, a))
+			f._say(Vector2(q.position.x + h * 0.006, q.end.y - h * 0.013), look, 0.024, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, q.size.x - h * 0.012, f._bold)
+			if mine:
+				f._tick(Vector2(q.end.x - h * 0.020, q.position.y + h * 0.020), a)
+			return
 		f._thing(gun, Vector2(q.position.x + h * 0.046, q.get_center().y), 0.074, Color(1.15, 1.15, 1.15, a))
 		f._say(Vector2(q.position.x + h * 0.086, q.get_center().y + h * 0.009), look, 0.026, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.092, f._bold)
 	if mine:
@@ -210,6 +218,8 @@ func _foot(c: Rect2, a: float) -> void:
 		c = Rect2(c.position + Vector2(h * 0.080, 0), c.size - Vector2(h * 0.080, 0))
 	var mine := p.owned.has(shown)
 	var words := Rect2(c.position, Vector2(c.size.x - (wide + h * 0.012) * (1.0 if mine or n <= 1 else 2.0), c.size.y))
+	if words.size.x < h * 0.19:              # no room between the buttons: over the great one
+		words = Rect2(_big.position + Vector2(h * 0.006, h * 0.008), Vector2(_big.size.x - h * 0.012, h * 0.080))
 	if n > 0 and not p.owned.has(KvWreck.of(id).top):      # every shut hatch is the same try
 		f.draw_circle(words.position + Vector2(h * 0.020, h * 0.029), h * 0.0085, Color(KvChestPage.TINT[3], a), true, -1.0, true)
 		f._say(words.position + Vector2(h * 0.036, h * 0.041), KvHomeFace.tr_s("1 in %d") % n if KvWreck.mode() == "drawn" else KvHomeFace.tr_s("Hatch %d") % KvWreck.HOLDS, 0.036, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, words.size.x - h * 0.040, f._bold)
