@@ -59,6 +59,7 @@ var _down := Vector4(0, 0, -1, 1)
 var _fast := 0.0                                         ## Kite Cutter: how fast it is carried, 0 … 1
 var _was := Vector3.INF
 var _aims := 0.0
+var _key := 0.0                                          ## rad, Tin Tiger: how far its key has turned
 
 
 static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) -> KvLiving:
@@ -92,8 +93,14 @@ static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) 
 	return l
 
 
+## The middle look where the near one isn't made yet.
+static func there(kind_: String, level_: String) -> String:
+	return "middle" if level_ == "near" and not ResourceLoader.exists(DIR + kind_ + "_near.res") else level_
+
+
 ## One for all who wear it. Each distance has its own picture.
-static func material(kind_: String, design: int, at: String) -> ShaderMaterial:
+static func material(kind_: String, design: int, at_: String) -> ShaderMaterial:
+	var at := there(kind_, at_)
 	var key := "%s %d %s" % [kind_, design, at]
 	if not _made.has(key):
 		var m := ShaderMaterial.new()
@@ -226,7 +233,7 @@ static func look_for(to: String, is_mine: bool, tier: int) -> String:
 
 func set_level(to: String) -> void:
 	_asked = to
-	to = look_for(to, mine == self, Graphics.tier)
+	to = there(kind, look_for(to, mine == self, Graphics.tier))
 	_waits = false
 	if to == "near" and is_inside_tree() and not KvSurfaces.unpack and not _unfolds("%s_near" % kind):
 		_waits = true                                                         # the middle one until the near one is unfolded, so nothing stops
@@ -331,7 +338,8 @@ func lives(dt: float, heart: float, tilt: Vector3) -> void:
 	if kind == "kite_cutter":
 		_runs.y = floorf(_aims * 100.0) + 0.9 * _fast * (1.0 if has("breath") else 0.0)
 	else:
-		_runs.y = fmod(_runs.y - winds + (dt * 0.7 if has("breath") and _wind <= 0.0 else 0.0), TAU)      # it runs down slowly, hands wind it up again
+		_key = fposmod(_key - winds + (dt * 0.7 if has("breath") and _wind <= 0.0 else 0.0), TAU)      # it runs down slowly, hands wind it up again
+		_runs.y = _key + 10.0 * floorf(_aims * 100.0)
 	if has("breath"):
 		_life.x = fmod(_life.x + dt, 600.0)
 		_life.y = heart
@@ -414,7 +422,7 @@ func rises(k: float) -> void:
 	if kind == "kite_cutter" and has("breath"):                               # its string is pulled tight, and is heard
 		if k > 0.5 and _aims <= 0.5:
 			_say("aim")
-		_aims = clampf(k, 0.0, 1.0)
+	_aims = clampf(k, 0.0, 1.0)
 	_tell()
 
 

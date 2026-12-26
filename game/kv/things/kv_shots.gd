@@ -222,7 +222,7 @@ static func _fire() -> ArrayMesh:
 func smoke(at: Vector3, way: Vector3, loud: float, aimed := 0.0, mouth := Callable()) -> void:
 	if _flames.is_empty():
 		return
-	var p := cloud(int(lerpf(9.0, 3.0, aimed) * loud) + 2, 1.5, Color(0.78, 0.78, 0.77, lerpf(0.34, 0.09, aimed)), 0.10, 0.50 * sqrt(loud))
+	var p := cloud(int(lerpf(9.0, 3.0, aimed) * loud) + 2, 1.5, Color(0.78, 0.78, 0.77, lerpf(0.34, 0.045, aimed)), lerpf(0.10, 0.07, aimed), 0.50 * sqrt(loud))
 	p.direction = way
 	p.spread = 13.0
 	p.initial_velocity_min = 0.4

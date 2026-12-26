@@ -25,7 +25,7 @@ instance uniform float snow : hint_range(0.0, 1.0), instance_index(4) = 0.0;
 
 instance uniform vec4 wakes : instance_index(5) = vec4(0.0, 0.0, 1.0, 0.0);      // how much of it tonight's deeds have lit, a strike inside, how much it lives, how much of it has rained away
 
-instance uniform vec2 runs : instance_index(6) = vec2(0.0);      // Tin Tiger: how far the pump is back, how far its key has turned. Kite Cutter: see kite_moves
+instance uniform vec2 runs : instance_index(6) = vec2(0.0);      // Tin Tiger: how far the pump is back, whole thousandths of ten how much you aim, below ten how far its key has turned. Kite Cutter: see kite_moves
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 #include "res://game/kv/machines/living/kv_living_tin.gdshaderinc"

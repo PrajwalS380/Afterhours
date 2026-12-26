@@ -30,6 +30,8 @@ func _ready() -> void:
 	_n.walker.rest = false
 	_n.walker.eye.calm = true                # the breath isn't measured here
 	var kind := str(a.get("kind", "revolver"))
+	if a.has("look"):                        # --look tin_tiger: with all its powers
+		_n.walker.look.looks[kind] = "%s|%s|0" % [a.look, ",".join(KvLiving.POWERS)]
 	_n._take_in_hand("me", kind, 5, 5)
 	var x := float(a.get("x", 20))
 	_n.walker.place(Vector3(x, _n.lane.plan.level(x, 0.0) + 0.05, 0.0), -PI / 2.0)
