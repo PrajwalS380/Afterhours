@@ -33,7 +33,7 @@ static func of(home_: KvFireside, lobby_: KvLobby) -> KvDeckWait:
 
 func _ready() -> void:
 	name = "Deck"
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	modulate.a = 0.0

@@ -31,6 +31,9 @@ const ROOM_KV_MODES: { [mode: string]: { max: number; teams: number; sizes: numb
   kv_armoury: { max: 10, teams: 1, sizes: [10] },
   kv_deathmatch: { max: 16, teams: 2, sizes: [8] },
   kv_ladder: { max: 16, teams: 0, sizes: [1] },
+  kv_duel: { max: 4, teams: 2, sizes: [1, 2] },
+  kv_snipers: { max: 16, teams: 2, sizes: [8] },
+  kv_hardcore: { max: 50, teams: 0, sizes: [1, 2, 4] },
 };
 // rule → what it may be; the first one is how it comes. `all`: only with a Master Key
 const ROOM_RULES: { [rule: string]: { of: (string | number | boolean)[]; all: boolean } } = {

@@ -26,7 +26,7 @@ func _ready() -> void:
 	for i in 25:
 		await get_tree().physics_frame
 	await _save(dir + "/m2.png")
-	night.room.m._end("team0" if mode == "kv_deathmatch" else "me")
+	night.room.m._end("team0" if night.room.m.two_sides() else "me")
 	for i in 30:
 		await get_tree().physics_frame
 	await _save(dir + "/m3.png")

@@ -73,6 +73,7 @@ func waits() -> bool:
 ## After the world stands.
 func dress() -> void:
 	m.ended.connect(func(_t: String) -> void: _end_s = 0.0)
+	m.round_over.connect(func(_t: String) -> void: _all_come())
 	if m.visits():
 		visit = KvVisit.of(night, not serves)
 		add_child(visit)
@@ -91,7 +92,8 @@ func _shows() -> void:
 	if view != "free":
 		w.eye.first_person = view == "fpp"
 		w.view_locked = true
-	w.screen.no_cross = not bool(m.rule("crosshair"))
+	w.screen.no_cross = not bool(m.rule("crosshair")) or m.hard()
+	w.screen.no_names = m.hard()
 	night.layer.add_child(tally)
 	tally.night = night
 	tally.goes.connect(leave)
@@ -165,6 +167,7 @@ func _physics_process(dt: float) -> void:
 	if follows:                              # only the clock, and how long until you're back
 		if m.fights() and not m.over:
 			m.t += dt * night.speed
+			m.round_t += dt * night.speed
 		for who: String in _comes:
 			_comes[who] = maxf(_comes[who] - dt * night.speed, 0.05)
 		return
@@ -192,13 +195,19 @@ func fell(who: String) -> bool:
 	if not m.fights():
 		out_first.append(who)
 		return false
-	if not m.over:
+	if not m.over and m.mode != "kv_duel":      # in a duel all stand up together, when the round is over
 		_comes[who] = KvMatch.BACK_S
 	night.fists_of(who).stop()
 	if who == "me":
 		night.walker.fallen = true
 		night.walker.screen.let_go()
 	return true
+
+
+## A round of a duel is over: a breath, then everybody stands at their end with the same guns.
+func _all_come() -> void:
+	for w: String in m.all:
+		_comes[w] = KvMatch.BACK_S
 
 
 ## Up again, somewhere they aren't seen, with another lot on the strap.
@@ -220,7 +229,7 @@ func _stand(who: String) -> void:
 		night.walker.needs.wet = 0.0
 	else:
 		night.others[who].stand_again(at, yaw)
-	_wears(who, str(WEARS.get(m.teams[who], "")) if m.mode == "kv_deathmatch" else COATS[m.all.keys().find(who) % COATS.size()])
+	_wears(who, str(WEARS.get(m.teams[who], "")) if m.two_sides() else COATS[m.all.keys().find(who) % COATS.size()])
 	_give(who)
 
 
@@ -259,7 +268,7 @@ func _give(who: String) -> void:
 		f.sling(1, _full(kit[1]))
 	var one := _full(kit[0])
 	night._take_in_hand(who, one.kind, int(one.rounds), int(one.spare), 0)
-	if m.mode in ["kv_deathmatch", "kv_armoury"]:
+	if m.two_sides() or m.visits():
 		f.pockets = {"wrap": 1, "boom": 1}
 	night.holds.emit(who)
 
@@ -317,7 +326,7 @@ func score() -> Dictionary:
 	var each := []
 	for w: String in m.all:
 		each.append([_num(w), int(m.all[w].downs), int(m.all[w].falls), roundi(m.all[w].hurt), int(m.rungs.get(w, 0)), int(m.halves.get(w, 0))])
-	return {"k": "score", "t": m.t, "each": each, "points": m.points.duplicate(), "over": m.over, "winner": m.winner}
+	return {"k": "score", "t": m.t, "each": each, "points": m.points.duplicate(), "over": m.over, "winner": m.winner, "rounds": m.rounds, "rt": m.round_t}
 
 
 ## All a phone needs to know of this match.
@@ -368,6 +377,11 @@ func hear(s: Dictionary, id_of: Callable) -> void:
 				tally.rose(id)
 			m.rungs[id] = int(e[4])
 			m.halves[id] = int(e[5])
+	m.round_t = float(s.get("rt", 0.0))
+	if int(s.get("rounds", 0)) != m.rounds:
+		m.rounds = int(s.rounds)
+		if not bool(s.over):
+			_all_come()
 	for k: String in s.points:
 		m.points[_here(k, id_of)] = int(s.points[k])
 	if bool(s.over) and not m.over:

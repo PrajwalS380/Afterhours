@@ -3028,6 +3028,10 @@ msgid "Dry. Nobody comes here. Yours tonight."
 msgstr ""
 
 #: game/kv/room/kv_room_page.gd
+msgid "Duel"
+msgstr ""
+
+#: game/kv/room/kv_room_page.gd
 msgid "Duo"
 msgstr ""
 
@@ -4125,6 +4129,10 @@ msgstr ""
 
 #: game/kv/home/kv_home_face.gd
 msgid "Hard hat"
+msgstr ""
+
+#: game/kv/room/kv_room_page.gd
+msgid "Hardcore"
 msgstr ""
 
 #: game/kv/home/kv_home_face.gd
@@ -8349,6 +8357,10 @@ msgstr ""
 
 #: game/kv/room/kv_room_page.gd
 msgid "Snipers"
+msgstr ""
+
+#: game/kv/room/kv_room_page.gd
+msgid "Snipers Only"
 msgstr ""
 
 #: game/ui/night_clock_widget.gd

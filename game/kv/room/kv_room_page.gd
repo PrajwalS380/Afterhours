@@ -4,8 +4,8 @@ extends RefCounted
 ## pictures, the rules as small plates (gold when they aren't as usual), everybody as a lamp in their team, and START.
 ## It draws with the brush of the home page (KvHomeFace) and says what was touched as "room:…".
 
-const SIGN := {"kv_survive": "m_climb", "kv_deathmatch": "m_walk", "kv_ladder": "m_water", "kv_armoury": "m_armoury"}
-const MODES := ["kv_survive", "kv_deathmatch", "kv_ladder", "kv_armoury"]
+const SIGN := {"kv_survive": "m_climb", "kv_deathmatch": "m_walk", "kv_ladder": "m_water", "kv_armoury": "m_armoury", "kv_duel": "m_duel", "kv_snipers": "m_snipers", "kv_hardcore": "m_hardcore"}
+const MODES := ["kv_survive", "kv_deathmatch", "kv_ladder", "kv_armoury", "kv_duel", "kv_snipers", "kv_hardcore"]
 const KEYS := ["ABCDEFGH", "JKMNPQRS", "TUVWXYZ2", "3456789"]
 const SAYS_S := 3.0
 
@@ -59,6 +59,9 @@ static func mode_word(m: String) -> String:
 	match m:
 		"kv_survive": return KvHomeFace.tr_s("Survive")
 		"kv_deathmatch": return KvHomeFace.tr_s("Team Deathmatch")
+		"kv_duel": return KvHomeFace.tr_s("Duel")
+		"kv_snipers": return KvHomeFace.tr_s("Snipers Only")
+		"kv_hardcore": return KvHomeFace.tr_s("Hardcore")
 		"kv_ladder": return KvHomeFace.tr_s("Gun Ladder")
 	return KvHomeFace.tr_s("Armoury")
 
@@ -278,7 +281,7 @@ func _inside(a: float) -> void:
 	var c := columns()
 	_code(a)
 	_modes(c[0], a)
-	_rules(Rect2(c[0].position + Vector2(0, h * 0.180), c[0].size - Vector2(0, h * 0.180)), a)
+	_rules(Rect2(c[0].position + Vector2(0, h * 0.232), c[0].size - Vector2(0, h * 0.232)), a)
 	var right: Rect2 = c[1]
 	var low := h * 0.200
 	if asks:
@@ -324,16 +327,17 @@ func _code(a: float) -> void:
 
 func _modes(c: Rect2, a: float) -> void:
 	var h := f.size.y
-	var w := (c.size.x - h * 0.012 * (MODES.size() - 1)) / MODES.size()
+	var across := 4                          # two rows
+	var w := (c.size.x - h * 0.012 * (across - 1)) / across
 	for i in MODES.size():
 		var m: String = MODES[i]
 		var on := str(r.room.mode) == m
-		var q := Rect2(c.position + Vector2(i * (w + h * 0.012), 0), Vector2(w, h * 0.160))
+		var q := Rect2(c.position + Vector2((i % across) * (w + h * 0.012), (i / across) * h * 0.112), Vector2(w, h * 0.102))
 		var dim := 1.05 if on or f._down == "room:mode:" + m else 0.55
 		f._painting(f._pic(KvHomeFace.LOOKS + SIGN[m] + ".webp"), q, 0.018, Color(dim, dim, dim, a), Vector2(0.5, 0.45))
-		f._fade(Rect2(q.position + Vector2(h * 0.003, h * 0.070), Vector2(w - h * 0.006, h * 0.072)), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.85 * a), Color(0, 0, 0, 0.85 * a))
+		f._fade(Rect2(q.position + Vector2(h * 0.003, h * 0.030), Vector2(w - h * 0.006, h * 0.069)), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.85 * a), Color(0, 0, 0, 0.85 * a))
 		f._framed("slot_on" if on else "slot", q.grow(h * 0.003), 0.032, a)
-		f._say(Vector2(q.position.x + h * 0.012, q.end.y - h * 0.026), mode_word(m), 0.036, Color(Color(1.0, 0.90, 0.68) if on else KvHomeFace.INK, a), HORIZONTAL_ALIGNMENT_CENTER, w - h * 0.024, f._bold)
+		f._say(Vector2(q.position.x + h * 0.012, q.end.y - h * 0.018), mode_word(m), 0.034, Color(Color(1.0, 0.90, 0.68) if on else KvHomeFace.INK, a), HORIZONTAL_ALIGNMENT_CENTER, w - h * 0.024, f._bold)
 		if r.leads():
 			f._hit(q, "room:mode:" + m)
 
@@ -381,28 +385,29 @@ func _seats(c: Rect2, a: float) -> void:
 	var mode := str(r.room.mode)
 	var bots: int = r.many() - r.room.members.size()
 	var teams: Array = [0, 1]
-	if mode != "kv_deathmatch":              # those with people, and one more to sit down in
+	var sides := KvMatch.sides_of(mode)
+	if not sides:              # those with people, and one more to sit down in
 		teams = by.keys()
 		teams.sort()
 		for t in int(r.room.teams):
 			if not by.has(t):
 				teams.append(t)
 				break
-	var each := 8 if mode == "kv_deathmatch" else size
-	var cols := 2 if mode == "kv_deathmatch" or each <= 2 else 1
+	var each := size
+	var cols := 2 if sides or each <= 2 else 1
 	var w := (c.size.x - h * 0.012 * (cols - 1)) / cols
 	var rows := ceili(teams.size() / float(cols))
-	var tall := minf(c.size.y if mode == "kv_deathmatch" else h * 0.150, (c.size.y - h * 0.05) / rows) if rows > 0 else c.size.y
+	var tall := minf(c.size.y if sides else h * 0.150, (c.size.y - h * 0.05) / rows) if rows > 0 else c.size.y
 	for i in teams.size():
 		var t: int = teams[i]
 		var q := Rect2(c.position + Vector2((i % cols) * (w + h * 0.012), (i / cols) * tall), Vector2(w, tall - h * 0.012))
 		if q.end.y > c.end.y + h * 0.01:
 			break
-		var tint: Color = KvTally.SIDES["team%d" % t] if mode == "kv_deathmatch" else Color(0.80, 0.60, 0.32)
+		var tint: Color = KvTally.SIDES["team%d" % t] if sides else Color(0.80, 0.60, 0.32)
 		f._card(q, "room:sit:%d" % t if t != mine and by.get(t, []).size() < each else "", false, a)
 		f.draw_line(q.position + Vector2(h * 0.012, 0), Vector2(q.end.x - h * 0.012, q.position.y), Color(tint, a), h * 0.0044, true)
-		_team(q, by.get(t, []), each, tint, a, bots if mode == "kv_deathmatch" else 0)
-	if bots > 0 and mode != "kv_deathmatch":
+		_team(q, by.get(t, []), each, tint, a, bots if sides else 0)
+	if bots > 0 and not sides:
 		var p := Vector2(c.position.x + h * 0.03, c.end.y - h * 0.020)
 		KvSigns.draw(f, "people", p, h * 0.015, Color(KvHomeFace.COLD, a))
 		f._say(p + Vector2(h * 0.028, h * 0.011), KvHomeFace.tr_s("+ %d bots") % bots, 0.030, Color(KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.3)

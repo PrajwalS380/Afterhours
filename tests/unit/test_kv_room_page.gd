@@ -175,7 +175,13 @@ func test_without_a_line_the_room_is_on_this_phone() -> void:
 		await r.set_mode(m)
 		assert_true(r.many() == 1 if m == "kv_armoury" else r.many() > 1, m)      # there you're alone with the guns
 		assert_true(FileAccess.file_exists(KvHomeFace.LOOKS + KvRoomPage.SIGN[m] + ".webp"), "a picture of its own")
+	await r.set_mode("kv_armoury")
 	assert_eq(r.rules_here(), [])
+	await r.set_mode("kv_duel")
+	await r.turn("team_size")
+	assert_eq(int(r.value("team_size")), 2)
+	await r.turn("team_size")
+	assert_eq(int(r.value("team_size")), 1, "no squads in a duel")
 	await r.set_mode("kv_ladder")
 	r.sit(3)
 	assert_eq(r.room.members[0].team, 3)
@@ -277,6 +283,7 @@ func test_the_room_waits_on_the_ferry() -> void:
 		if d.shine >= 1.0 and d.there.size() == 2:
 			break
 	assert_eq(d.there.keys(), ["me", "friend"])
+	assert_true(d.size.x > 100.0 and d.size.y > 100.0, "its picture fills the page")
 	assert_true(get_viewport().disable_3d, "the shore isn't drawn behind it")
 	h.face.go_room()
 	h.face.set_process(false)

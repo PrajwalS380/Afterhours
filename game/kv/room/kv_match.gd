@@ -5,6 +5,7 @@ extends RefCounted
 
 signal scored(who: String, team: String)
 signal rung(who: String, to: int)        ## Gun Ladder: another gun for this one
+signal round_over(team: String)          ## Duel: this side has won the round, "" = nobody; everybody stands up again
 signal ended(team: String)               ## the team, or on the ladder the one person, that won
 
 ## mode → most people, teams (0: everybody for themselves, or as many teams as needed), team sizes. As in server/src/rooms_kv.ts
@@ -13,25 +14,29 @@ const MODES := {
 	"kv_deathmatch": {"most": 16, "teams": 2, "sizes": [8]},
 	"kv_ladder": {"most": 16, "teams": 0, "sizes": [1]},
 	"kv_armoury": {"most": 10, "teams": 1, "sizes": [10]},
+	"kv_duel": {"most": 4, "teams": 2, "sizes": [1, 2]},
+	"kv_snipers": {"most": 16, "teams": 2, "sizes": [8]},
+	"kv_hardcore": {"most": 50, "teams": 0, "sizes": [1, 2, 4]},
 }
 ## rule → what it may be, the first one is as usual. `for`: the modes it means something in. `all`: only with a Master Key. As in server/src/rooms_kv.ts
 const RULES := {
-	"level": {"of": [1], "for": ["kv_survive"]},
-	"team_size": {"of": [1, 2, 4], "for": ["kv_survive"]},
-	"bots": {"of": ["fill", "off", "only"], "for": ["kv_survive", "kv_deathmatch", "kv_ladder"]},
-	"bots_skill": {"of": ["normal", "easy", "hard"], "for": ["kv_survive", "kv_deathmatch", "kv_ladder"]},
-	"view": {"of": ["free", "tpp", "fpp"], "for": ["kv_survive", "kv_deathmatch", "kv_ladder"]},
-	"friendly_fire": {"of": [false, true], "for": ["kv_survive", "kv_deathmatch"]},
-	"length": {"of": [1, 0.5, 0.75, 1.5], "for": ["kv_survive", "kv_deathmatch"]},
-	"guns": {"of": ["all", "pistol", "smg", "ar", "shotgun", "sniper", "none"], "for": ["kv_survive", "kv_deathmatch"], "all": true},
-	"crates": {"of": [1, 0, 0.5, 2, 3], "for": ["kv_survive"], "all": true},
-	"damage": {"of": [1, 0.5, 0.75, 1.5, 2], "for": ["kv_survive", "kv_deathmatch", "kv_ladder"], "all": true},
-	"weather": {"of": ["level", "clear", "rain", "fog", "snow", "storm"], "for": ["kv_survive", "kv_deathmatch", "kv_ladder"], "all": true},
-	"start": {"of": ["empty", "dressed", "armed"], "for": ["kv_survive"], "all": true},
-	"assist": {"of": [true, false], "for": ["kv_survive", "kv_deathmatch", "kv_ladder"], "all": true},
-	"crosshair": {"of": [true, false], "for": ["kv_survive", "kv_deathmatch", "kv_ladder"], "all": true},
+	"level": {"of": [1], "for": ["kv_survive", "kv_hardcore"]},
+	"team_size": {"of": [1, 2, 4], "for": ["kv_survive", "kv_hardcore", "kv_duel"]},
+	"bots": {"of": ["fill", "off", "only"], "for": ["kv_survive", "kv_hardcore", "kv_deathmatch", "kv_snipers", "kv_duel", "kv_ladder"]},
+	"bots_skill": {"of": ["normal", "easy", "hard"], "for": ["kv_survive", "kv_hardcore", "kv_deathmatch", "kv_snipers", "kv_duel", "kv_ladder"]},
+	"view": {"of": ["free", "tpp", "fpp"], "for": ["kv_survive", "kv_hardcore", "kv_deathmatch", "kv_snipers", "kv_duel", "kv_ladder"]},
+	"friendly_fire": {"of": [false, true], "for": ["kv_survive", "kv_hardcore", "kv_deathmatch", "kv_snipers", "kv_duel"]},
+	"length": {"of": [1, 0.5, 0.75, 1.5], "for": ["kv_survive", "kv_hardcore", "kv_deathmatch", "kv_snipers", "kv_duel"]},
+	"guns": {"of": ["all", "pistol", "smg", "ar", "shotgun", "sniper", "none"], "for": ["kv_survive", "kv_hardcore", "kv_deathmatch", "kv_duel"], "all": true},
+	"crates": {"of": [1, 0, 0.5, 2, 3], "for": ["kv_survive", "kv_hardcore"], "all": true},
+	"damage": {"of": [1, 0.5, 0.75, 1.5, 2], "for": ["kv_survive", "kv_hardcore", "kv_deathmatch", "kv_snipers", "kv_duel", "kv_ladder"], "all": true},
+	"weather": {"of": ["level", "clear", "rain", "fog", "snow", "storm"], "for": ["kv_survive", "kv_hardcore", "kv_deathmatch", "kv_snipers", "kv_duel", "kv_ladder"], "all": true},
+	"start": {"of": ["empty", "dressed", "armed"], "for": ["kv_survive", "kv_hardcore"], "all": true},
+	"assist": {"of": [true, false], "for": ["kv_survive", "kv_hardcore", "kv_deathmatch", "kv_snipers", "kv_duel", "kv_ladder"], "all": true},
+	"crosshair": {"of": [true, false], "for": ["kv_survive", "kv_deathmatch", "kv_snipers", "kv_duel", "kv_ladder"], "all": true},
 }
-const TO := 40                           ## takedowns of a team
+const TO := {"kv_snipers": 30, "kv_duel": 4}      ## what a team needs, 40 takedowns where nothing stands here; the duel counts rounds: best of 7
+const ROUND_S := 90.0                    ## of a duel, then whoever stands better has it
 const LONG_S := 600.0                    ## and then it ends anyway
 const BACK_S := 3.0                      ## s on the ground
 const SAFE_S := 2.5                      ## s after it in which nobody can hurt you, unless you shoot first
@@ -63,6 +68,11 @@ var halves := {}                         ## who → takedowns on this rung
 var all := {}                            ## who → {downs, falls, hurt}
 var t := 0.0
 var over := false
+var round_t := 0.0                       ## s of this round
+var rounds := 0                          ## of the duel, those that are over
+var _out := {}                           ## who is out in this round
+var _harm := {}                          ## who → harm done in this round
+var _rests := 0.0                        ## s until the next round
 var winner := ""
 
 
@@ -106,7 +116,21 @@ static func same(a: Variant, b: Variant) -> bool:
 
 ## Back after a moment, and no night that comes to its end?
 func fights() -> bool:
-	return mode in ["kv_deathmatch", "kv_ladder", "kv_armoury"]
+	return mode in ["kv_deathmatch", "kv_ladder", "kv_armoury", "kv_duel", "kv_snipers"]
+
+
+## Two sides against each other, yellow and black?
+func two_sides() -> bool:
+	return sides_of(mode)
+
+
+static func sides_of(mode_: String) -> bool:
+	return int(MODES[mode_].teams) == 2
+
+
+## Without a point in the middle, a map and names.
+func hard() -> bool:
+	return mode == "kv_hardcore"
 
 
 ## Nobody to fight, no clock: only to try things.
@@ -123,7 +147,7 @@ func people(of_level: int) -> int:
 	var n := maxi(seats.size(), 1)
 	if visits() or str(rule("bots")) == "off":
 		return n
-	return maxi(n, {"kv_survive": of_level, "kv_deathmatch": 12, "kv_ladder": 10}.get(mode, 1))
+	return maxi(n, {"kv_survive": of_level, "kv_hardcore": of_level, "kv_deathmatch": 12, "kv_snipers": 12, "kv_ladder": 10, "kv_duel": team_size * 2}.get(mode, 1))
 
 
 ## Everybody gets a seat: who sat down in the room keeps it, the others fill the teams that have fewest.
@@ -175,7 +199,7 @@ func may_hurt(by: String, who: String) -> bool:
 
 ## The guns this match may have.
 func guns() -> Array:
-	var k := str(rule("guns"))
+	var k := str(rule("guns")) if mode != "kv_snipers" else "sniper"
 	return SHORT + LONG if k == "all" else KINDS[k]
 
 
@@ -200,6 +224,7 @@ func kit(who: String, life: int) -> Array:
 func hurt(who: String, by: String, much: float) -> void:
 	if by != who and all.has(by) and not mates(by, who):
 		all[by].hurt += much
+		_harm[by] = float(_harm.get(by, 0.0)) + much
 
 
 ## Somebody is out. "" = the cold, the sea, their own tin.
@@ -211,7 +236,13 @@ func felled(who: String, by: String, with := "") -> void:
 	if counts:
 		all[by].downs += 1
 	match mode:
-		"kv_deathmatch":
+		"kv_duel":
+			if _rests <= 0.0:
+				_out[who] = true
+				var side: String = teams[who]
+				if teams.keys().all(func(w: String) -> bool: return teams[w] != side or _out.has(w)):
+					_round(_other(side))
+		"kv_deathmatch", "kv_snipers":
 			if counts:
 				points[teams[by]] += 1
 				scored.emit(by, teams[by])
@@ -233,6 +264,35 @@ func felled(who: String, by: String, with := "") -> void:
 				points[teams[by]] += 1
 
 
+static func _other(side: String) -> String:
+	return "team1" if side == "team0" else "team0"
+
+
+func _round(side: String) -> void:
+	rounds += 1
+	round_t = 0.0
+	_rests = BACK_S
+	_out = {}
+	_harm = {}
+	if side != "":
+		points[side] = int(points.get(side, 0)) + 1
+		scored.emit("", side)
+		if points[side] >= to():
+			_end(side)
+			return
+	round_over.emit(side)
+
+
+## The time of a round is over: more people standing, then more harm done; the same of both: nobody has it.
+func _better() -> String:
+	var n := {"team0": [0, 0.0], "team1": [0, 0.0]}
+	for w: String in teams:
+		if n.has(teams[w]):
+			n[teams[w]][0] += int(not _out.has(w))
+			n[teams[w]][1] += float(_harm.get(w, 0.0))
+	return "" if n.team0 == n.team1 else "team0" if n.team0 > n.team1 else "team1"
+
+
 func _step(who: String, by: int) -> void:
 	halves[who] = 0
 	var now := clampi(int(rungs[who]) + by, 0, LADDER.size() - 1)
@@ -243,17 +303,27 @@ func _step(who: String, by: int) -> void:
 
 ## How many takedowns a team needs.
 func to() -> int:
-	return maxi(roundi(TO * float(rule("length"))), 1)
+	return maxi(roundi(float(TO.get(mode, 40)) * float(rule("length"))), 1)
 
 
 func left() -> float:
-	return maxf(LONG_S * float(rule("length")) - t, 0.0)
+	return maxf(ROUND_S - round_t if mode == "kv_duel" else LONG_S * float(rule("length")) - t, 0.0)
 
 
 func step(dt: float) -> void:
 	if over or not fights():
 		return
 	t += dt
+	if mode == "kv_duel":
+		_rests = maxf(_rests - dt, 0.0)
+		if _rests > 0.0:
+			return
+		round_t += dt
+		if left() <= 0.0:
+			_round(_better())
+		if not over and rounds >= to() * 4:  # two who only hide
+			_end(leader())
+		return
 	if left() <= 0.0 and not visits():
 		_end(leader())
 
