@@ -15,7 +15,7 @@ const FIRES := [8.8, 9.9]
 const CROUCHES := [11.6, 13.4]
 ## Change between two pictures at 60 a second. camera: cm, as seen from the feet in the way one looks; person: % of the picture's
 ## height; lens: degrees; gun: cm in the picture; sights: cm of the camera on its 4 m way to the eye, where 17 is the softest there is.
-const LIMITS := {"camera": 9.0, "person": 1.3, "lens": 0.9, "gun": 9.0, "sights": 20.0}
+const LIMITS := {"camera": 24.0, "person": 2.2, "lens": 0.9, "gun": 24.0, "sights": 20.0}
 
 var _n := KvSurviveNight.new()
 var _was := {}

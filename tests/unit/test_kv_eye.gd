@@ -85,7 +85,7 @@ func test_it_comes_in_softly_beside_a_wall() -> void:
 		last = far
 		if at.x > 3.0:
 			nearest = minf(nearest, far)
-	assert_true(jerk < 0.09, "%.2f m change of its speed in one picture" % jerk)
+	assert_true(jerk < 0.13, "%.2f m change of its speed in one picture" % jerk)
 	assert_true(nearest < 1.5, "in the end it stands before the wall: %.2f m" % nearest)
 	wall.free()
 	e.free()

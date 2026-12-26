@@ -12,6 +12,7 @@ const LATE_S := 0.06
 const THICK := 0.16                      ## m the camera keeps from walls
 const AHEAD := [0.0, 0.15, 0.32, 0.50, 0.70]   ## s: it looks where walls will be, so it comes in softly before they are there (D-1952)
 const COMES := 6.0                       ## m/s it comes in at most for what it saw in time
+const INTO := 0.03                       ## m of THICK it may use up on the way
 const LAGS := 0.14                       ## s the soft movement itself is late
 const NARROW := 0.42                     ## m to both sides: a post or a rope this thin passes through the picture, it isn't dodged
 const LAYER := 1 << 19                   ## things only the camera feels
@@ -130,19 +131,30 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_yaw_v = 0.0 if jumped else lerpf(_yaw_v, wrapf(yaw - _yaw_was, -PI, PI) / maxf(dt, 0.001), soft)
 	_last = feet
 	_yaw_was = yaw
-	var side := _free(space, _at, turn.x * signf(_side), absf(_side), not_these) * signf(_side)
+	var side := _beside(space, _at, turn.x * signf(_side), absf(_side), not_these) * signf(_side)
 	var o := KvGun.glide(_off, _off_v, side, 16.0, dt)
 	_off = side if jumped else o.x
 	_off_v = 0.0 if jumped else o.y
+	if absf(_off) > absf(side) + INTO and not jumped:      # out of a wall quickly
+		o = KvGun.glide(_off, _off_v, side, 48.0, dt)
+		_off = o.x
+		_off_v = o.y
 	var most := (BACK - NEARER * _fight) * stand - OVER_IT * _aside
 	var far := most
+	var wall := most
 	for t: float in AHEAD:
 		var then := Basis(Vector3.UP, clampf(_yaw_v * t, -1.2, 1.2)) * turn
 		var at := _at + _go * t
-		at += then.x * signf(side) * (absf(side) if t == 0.0 else _free(space, at, then.x * signf(side), absf(side), not_these))
-		far = minf(far, _past(space, at, then, most, not_these) + COMES * maxf(t - LAGS, 0.0))
+		var by := absf(side) if t == 0.0 else _beside(space, at, then.x * signf(_side), absf(_side), not_these)
+		var free := _past(space, at, by * signf(_side), then, most, not_these)
+		wall = free if t == 0.0 else wall
+		far = minf(far, free + COMES * maxf(t - LAGS, 0.0))
 	var f := KvGun.glide(_far, _far_v, far, 14.0 if far < _far else 5.0, dt)      # in quickly, out slowly, never at once
 	_far = far if jumped else f.x
+	if _far > wall + INTO and not jumped:    # it wasn't foreseen: there in four pictures, not in one
+		f = KvGun.glide(_far, _far_v, wall, 48.0, dt)
+		_far = f.x
+		_far_v = f.y
 	_far_v = 0.0 if jumped else f.y
 	var pivot := _at + turn.x * _off
 	global_transform = Transform3D(turn * _hand(out), pivot + turn.z * _far)
@@ -189,10 +201,25 @@ func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: f
 	return far * r[0] if not r.is_empty() else far
 
 
+## A little less than up to the thing beside the shoulder: whoever touches it finds no way back from there.
+func _beside(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: float, not_these: Array[RID]) -> float:
+	var f := _free(space, from, way, far, not_these)
+	return f if f >= far - 0.001 else maxf(f - 0.05, 0.0)
+
+
 ## How far back it can stand. What is as thin as a post may pass between you and it.
-func _past(space: PhysicsDirectSpaceState3D, from: Vector3, turn: Basis, far: float, not_these: Array[RID]) -> float:
+func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Basis, far: float, not_these: Array[RID]) -> float:
+	var from := head + turn.x * off
 	var f := _free(space, from, turn.z, far, not_these)
-	if f >= far - 0.01 or f < 0.6:
+	if f < 0.005:                            # begins inside something thin beside the shoulder: that isn't behind you
+		f = _free(space, head + turn.x * off * 0.4, turn.z, far, not_these)
+	if f >= far - 0.01:
+		return f
+	# When it still sees the head past the edge of something, it needn't come in.
+	var to := from + turn.z * far - head
+	if _free(space, head, to.normalized(), to.length(), not_these) >= to.length() - 0.01:
+		return far
+	if f < 0.6:
 		return f
 	for s: float in [-NARROW, NARROW]:
 		var at := from + turn.z * maxf(f - 0.35, 0.0) + turn.x * s

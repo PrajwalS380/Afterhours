@@ -213,7 +213,7 @@ func _process(dt: float) -> void:
 	elif look.flat > 0.3:                    # nobody spins on the belly
 		facing = rotate_toward(facing, eye.yaw + PI, dt * 2.6)
 	else:                                    # the body looks where you look: pulled back, you walk backwards (chapter 72)
-		facing = eye.yaw + PI
+		facing = rotate_toward(facing, eye.yaw + PI, dt * 18.0)      # as fast as any thumb; soft when it comes back from a fight or a climb
 	low_as(look, body, dt)
 	look.crouch = move_toward(look.crouch, 1.0 - 0.84 * look.rise if body.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
 	look.fight = move_toward(look.fight, 1.0 if rival.is_finite() and not fallen and look.flat < 0.2 and look.slid < 0.2 else 0.0, dt * 5.0)
