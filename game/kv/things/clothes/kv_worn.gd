@@ -17,6 +17,8 @@ var _parts := {}                                 ## slot → nodes
 var _mats := {}                                  ## slot → materials
 var _lungi: KvCoat
 var _hair: Array[ShaderMaterial] = []
+var _sets := {}                                  ## slot → [the drawing, its level, the drops or null]
+var _look_in := 0
 
 
 func setup(of: KvBody) -> void:
@@ -42,6 +44,7 @@ func wear(slot: String, kind: String) -> void:
 			n.queue_free()
 	_parts[slot] = []
 	_mats[slot] = []
+	_sets.erase(slot)
 	on.erase(slot)
 	if slot == "legs" and _lungi:
 		_lungi = null
@@ -50,11 +53,17 @@ func wear(slot: String, kind: String) -> void:
 		_make(slot, kind)
 	if slot in ["body", "head"]:
 		_hood()
+	if slot == "feet" and body.part("shoes"):
+		body.part("shoes").visible = not KvWardrobe.of(kind).has("set")      # a sculpted boot is a whole shoe, and stiffer
 	_cover()
 
 
 func _make(slot: String, kind: String) -> void:
 	var p := KvWardrobe.of(kind)
+	if p.has("set"):
+		_sculpted(slot, kind)
+		if p.shape != "coat":
+			return
 	match str(p.shape):
 		"coat":
 			_cut(slot, kind, "cloth", p.get("grow", 0.016), p.get("style"), p.get("sleeve", 9.0), func(_v: Vector3, c: Color, _a: float) -> bool: return c.r > 0.5 and c.b < 0.06)
@@ -81,6 +90,56 @@ func _make(slot: String, kind: String) -> void:
 			_on_bone(slot, kind, "spine01", KvPieceShapes.hung(kind), _back() + Vector3(0, 0, -0.030))
 		_:
 			_on_bone(slot, kind, "neck02" if kind == "scarf" else "head", _hat(kind), Vector3.ZERO)
+
+
+## A part of a set (K-54). It is there at once as it looks from afar, and finer as soon as a helper has cut it.
+func _sculpted(slot: String, kind: String) -> void:
+	var n := MeshInstance3D.new()
+	n.skin = body.part("body").skin
+	n.extra_cull_margin = 0.10                 # no more: whatever lamp touches this box is one of the eight it can have
+	var waits := DisplayServer.get_name() == "headless" or KvSurfaces.unpack
+	var level := 0 if waits else 2
+	KvSet.ready(body, kind, level, true)
+	n.mesh = KvSet.mesh(body, kind, level)
+	n.material_override = KvSet.material(kind, level)
+	body.part("body").get_parent().add_child(n)
+	n.skeleton = body.part("body").skeleton
+	_parts[slot].append(n)
+	var drops: MeshInstance3D = null
+	if slot == "head":
+		drops = MeshInstance3D.new()
+		drops.mesh = KvSet.drops(body)
+		drops.material_override = KvSet.drops_material()
+		drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		drops.visible = false
+		var hook := BoneAttachment3D.new()
+		hook.bone_name = "head"
+		body.skeleton.add_child(hook)
+		drops.position = -body.bone_rest("head")
+		hook.add_child(drops)
+		_parts[slot].append(hook)
+	_sets[slot] = [n, level, drops]
+
+
+## Finer or coarser with the distance, and wet with the rest.
+func _sets_look() -> void:
+	_look_in -= 1
+	if _look_in > 0:
+		return
+	_look_in = 8
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var far := cam.global_position.distance_to(body.global_position + Vector3.UP) if cam else 99.0
+	for slot: String in _sets:
+		var s: Array = _sets[slot]
+		var want := KvSet.level_at(far, Graphics.tier)
+		if want != s[1] and KvSet.ready(body, on[slot], want):
+			s[1] = want
+			s[0].mesh = KvSet.mesh(body, on[slot], want)
+			s[0].material_override = KvSet.material(on[slot], want)
+		s[0].set_instance_shader_parameter("wet", snappedf(wet, 0.02))
+		if s[2]:
+			s[2].visible = wet > 0.06 and far < 9.0
+			s[2].set_instance_shader_parameter("wet", snappedf(wet, 0.02))
 
 
 ## A folded piece over the left forearm, or "" for nothing.
@@ -151,11 +210,13 @@ func _cut(slot: String, kind: String, from: String, grow: float, style: int, sle
 	var n := MeshInstance3D.new()
 	n.mesh = _cuts[key]
 	n.skin = body.part(from).skin
-	n.extra_cull_margin = 0.6
+	n.extra_cull_margin = 0.10                 # no more: whatever lamp touches this box is one of the eight it can have
 	var m := _material(kind)
 	m.set_shader_parameter("grow", grow + (0.016 if slot == "back" and on.has("body") else 0.0))
 	m.set_shader_parameter("style", style)
 	m.set_shader_parameter("sleeve", sleeve)
+	if KvWardrobe.of(kind).has("cuff"):
+		m.set_shader_parameter("cuff", KvWardrobe.of(kind).cuff * KvSet.arm(body))
 	if slot == "body" and KvWardrobe.of(kind).has("long"):
 		var hip := body.hip_mid().y
 		m.set_shader_parameter("waist", body.bone_rest("neck01").y - hip * (1.0 + 0.115 / 0.93))
@@ -277,6 +338,8 @@ func step(dt: float, soaks: float, wind: Vector3, legs: PackedVector3Array, hips
 	for slot: String in _mats:
 		for m: ShaderMaterial in _mats[slot]:
 			m.set_shader_parameter("wet", wet)
+	if not _sets.is_empty():
+		_sets_look()
 	if _lungi:
 		_lungi.wind = wind
 		_lungi.wet = wet

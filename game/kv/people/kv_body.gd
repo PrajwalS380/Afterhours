@@ -241,7 +241,7 @@ func put_on(dye: Color) -> void:
 func wear(kinds: Array) -> void:
 	var slots := {}
 	for k: String in kinds:
-		if KvWardrobe.PIECES.has(k):
+		if not KvWardrobe.of(k).is_empty():
 			slots[KvWardrobe.of(k).slot] = k
 	if slots.is_empty() and worn == null:
 		put_on(Color(0, 0, 0, 0))
@@ -261,6 +261,7 @@ func wear(kinds: Array) -> void:
 				coat = KvCoat.new()
 				coat.setup(who, _shirt.mesh, hip_mid(), [_rest[_id["upperleg01_L"]], _rest[_id["lowerleg01_L"]]], _rest[_id["neck01"]], piece.dye, main)
 				(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.30 if piece.long > 0.3 else 0.0)
+				(coat.material_override as ShaderMaterial).set_shader_parameter("trim", piece.get("trim", false))
 			add_child(coat)
 	if worn == null:
 		worn = KvWorn.new()

@@ -46,6 +46,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | O-2 Firing (the owner, 26 December) | built. **Open: somebody who listens on a phone; beside real sound (nothing here can fetch one)** | `renders/O-2.webp`: before and now. A film with sound went to the owner: hands, gun, fire, brass and sound are the game's own; a script pulls the trigger, and spare rounds never run out in it | The voices are computed and only measured. No ear has judged them yet |
 | K-51 Cloudburst, the first Living gun | made, in review: all ten powers and its nest. Its waking film of 4 to 6 s isn't made. Tin Tiger and Kite Cutter follow in their own PRs. **Open: the time and graphics memory on a phone, somebody listening, the black outlines shown to others** | `renders/K-51-lane.webp` (own eye, Middle), `-powers-lane` (3 m, nest, storm), `-near`, `-designs`, `-powers`, `-nest`, `-outlines`. A film went to the owner: the gun, its hands and shots are the real ones; flame, line, nest and storm are called by the film | The storm over the lane is still a soft round puff, not a heavy cloud |
 | K-51 Tin Tiger and Kite Cutter | joined without their fine near views; those come now | `renders/K-51-own-eye.webp`: held, aimed, shot, a moment later. 1.41 MB and 1.52 MB in the repo, each whole gun with nest and sign (allowed: 1.6 MB) | The Kite Cutter's two green tail ends stand out beside the sights. They hide nothing of the target. **Open: the time on a phone, and how they feel in a hand** |
+| K-54 Clothes of the Rainkeeper: coat, hat, boots, cistern | made and worn, in review. **Open: the time on a phone; the Lead's code that lets a player own and wear them** | `renders/K-54-six.webp`: all six people in grey, a gun at the shoulder. `renders/K-54.webp`: in the lane, beside Cloudburst | The knots and rain of the coat's silver thread are drawn on flat cloth: from 1 m one sees that they have no height |
 | K-52 3:17, Last Tram, Eelheart, Atlas Moth, Stepwell | all five made, in review, each with its own sculpted shape, every power and a nest | `renders/K-52-five.webp`: each from the side, held in the lane, its nest | From 3 m the small carving melts together: one sees the outline and the light, not the work in it. **Open: the time on a phone, somebody listening, how they feel in a hand** |
 | K-49 Looks for Bronze and Silver Chests, the three chests | all made, in review. The sculpted Living and Storied ones are K-51 to K-53. **Open: the time on a phone** | `renders/K-49.webp`: the chests in your cove, some of the 36 looks |
 | K-48 The 14 guns in their normal look | all in the game except the bow and the Lamplighter, which have no rules yet; in review. **Open: beside a photo of real worn metal and wood (nothing here can fetch one), somebody who knows guns and can name none of them, the time on a phone** | `renders/K-48.webp`: first row before, second row now, then all 14, wet, snow, soot, over the sights in rain, loading, Low. `renders/K-48-sides.webp`: each from six sides | From very near, big flat steel is one even tone; its scratches are fine lines, there are no deep dents. The bow has not been in a hand yet |
@@ -585,6 +586,34 @@ Same calls as above. Tin Tiger: `"tin_tiger"`, on the Breaker. Kite Cutter: `"ki
 - In the repo: Tin Tiger 1.41 MB, Kite Cutter 1.52 MB, each with its nest and sign.
 - Triangles of the Kite Cutter: near 39,250, middle 9,849, far 1,362, gun and look together.
 - The white signs lie with yours in `game/ui/signs`.
+
+## K-54: how to use a set of clothes from a wreck
+```gdscript
+KvSet.LOOKS                                        # rain_coat, rain_hat, rain_boots, rain_cistern; words, part of the body, what they're made of
+body.wear(KvSet.over(found, looks))                # found = what the person wears by the rules, looks = what they own and put on
+KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low), middle to 15 m (Low 9 m), far
+```
+- **One idea:** a house in the rain. The shoulders are a tiled roof of enamel with silver edges, the hat has a gutter that drips and a breaking wave as its crest, silver water runs up the boots, and on the back hangs a glass cistern with a small storm in it. When it rains the cistern fills, the gutter runs, water finds its way over the silver.
+- **Two layers, as you asked:** the cloth is the coat that `KvWorn` cuts from the body, with a weave of its own (rain and rolling waves in silver thread). The sculpted parts sit on bones or on the nearest point of this person's own shirt.
+- **Fits all six people** from one sculpture: every part measures the person's arms, legs, head and shoulders when it is put on (tested).
+- **No numbers.** They aren't in `KvWardrobe.PIECES`: nobody finds them, no chest holds them, and the night's rules don't know them. What was found under a look still keeps out rain and cold (tested).
+- **Size:** 835 KB for all four pieces with all three distances. The largest file is the near picture, 402 KB (over the 200 KB line, asked on 26 December).
+- **Faces:** near 17,894 for the whole set, middle about 6,840, far about 2,200. One drawing for each piece.
+- **Seen from 20 m at night:** the set gives 3,579, what people find lies between 2,783 (cape) and 9,489 (poncho). It is near the dark end, but not outside. From 4 to 9 m on it loses its polish.
+- From your own eyes: hat, collar and tiles aren't in the picture, the silver cuffs are. The sights stay free.
+- **For all clothes people find:** the box round a coat was drawn 60 cm too wide, so it took in lamps far away, used up its eight, and stayed dark when a gun flashed beside it. It is 10 cm now, and coats light up with every shot (`kv_worn.gd`).
+- Made by `tools/kv/sculpt/rainkeeper.py`, `bake.py`, `tests/tools/kv_set_pack.tscn`. Pictures `kv_set_shot.tscn`, films `kv_set_film.tscn` and `kv_living_film.tscn -- --wear …`.
+
+**Small edits in your files:** `game/kv/people/kv_body.gd`, `wear()`: it asks `KvWardrobe.of(k)` in place of `PIECES.has(k)`, so a look can be worn, and it tells the coat about its silver hem.
+
+**Asks for the Lead (K-54):**
+1. Owning and wearing: ids such as `wear/rain_coat` in the purse, a place to choose them, and `KvSet.over()` where a person is dressed, also for the others in the shared night (looks only, the rules keep the found piece).
+2. Which four of The Rainkeeper's nine smaller things they replace in `wrecks.json` and `wreck.ts`. My proposal: the five that differ by their pattern only are the weakest, so Gold Seams, Salt Tide, Moss Garden, Cinder.
+
+| ID | What | Why |
+|---|---|---|
+| D-3110 (Recommended) | A look lies over the found piece and has no numbers at all | Nobody can buy warmth or dryness, and the night stays the same for all |
+| D-3111 (Recommended) | A set is seen at 20 m no better and no worse than coats people find, measured by a tool | The same rule as for guns (D-1895) |
 
 ## K-52: five more Living guns
 Same calls as K-51. No colour versions (D-1931). Everything is sculpted by our own code in `tools/kv/sculpt/`, nothing comes from outside.

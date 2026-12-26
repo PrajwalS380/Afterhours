@@ -3,7 +3,7 @@ extends RefCounted
 ## The 24 pieces of clothing of Kalapur (K-32, chapter 8). One row says what a piece is made of and how it's cut; the same
 ## row makes it on a body (KvWorn), on a hook or line and folded (KvPiece). The numbers are 0 to 10, as in chapter 8.
 
-enum {WAXED, PLASTIC, WOOL, QUILT, TARP, COTTON, RUBBER, KNIT, STRAW, HARD}          ## what it's made of (kv_weave.gdshaderinc)
+enum {WAXED, PLASTIC, WOOL, QUILT, TARP, COTTON, RUBBER, KNIT, STRAW, HARD, STORM}          ## what it's made of (kv_weave.gdshaderinc)
 enum {FLY, DOUBLE, ZIP, SHIRT, BIB, STRAPS, SLING, PLAIN, APRON}                     ## how it closes and hangs (kv_piece.gdshader)
 
 ## slot: what part of you. shape: who makes it: coat = top and hanging cloth, cape = from the shoulders, or a shape of its own.
@@ -38,7 +38,7 @@ const SLOTS := ["body", "head", "face", "hands", "legs", "feet", "back"]
 
 
 static func of(kind: String) -> Dictionary:
-	return PIECES.get(kind, {})
+	return PIECES[kind] if PIECES.has(kind) else KvSet.of(kind)      # a look of a set isn't found on the island
 
 
 static func in_slot(slot: String) -> Array:
@@ -47,7 +47,7 @@ static func in_slot(slot: String) -> Array:
 
 ## What makes a piece look as it does, for any of its drawings.
 static func dress(m: ShaderMaterial, kind: String) -> void:
-	var p: Dictionary = PIECES[kind]
+	var p := of(kind)
 	m.set_shader_parameter("weave", p.weave)
 	m.set_shader_parameter("dye", p.dye)
 	m.set_shader_parameter("second", p.second)
