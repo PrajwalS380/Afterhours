@@ -17,7 +17,7 @@ The first lane is right for 12 to 30 people. Fifty in it stand on each other's f
 | **The fish hall** | 40 × 24 m, open sides, iron roof | Coats on hooks, ice, no walls against the wind |
 
 ## Rules of the ground
-- **From anywhere to the nearest cover: 12 m at most.** From anywhere to another way out: 25 m at most. The quay is the exception, that's what it's for.
+- **From anywhere to the nearest cover: 8 m at most** (D-1936; `tools/kv/quarter/cover.py` measures it and sets things down). From anywhere to another way out: 25 m at most.
 - **Three heights everywhere:** below (cellars, the ship's hold), the street, the roofs. Who is above sees more and is seen against the sky.
 - **30 shelters:** 10 corners, 13 rooms, 6 strong houses, 1 last one. Together 108 places at the start for 50 people, about 64 after the second wave, about 24 weak ones and the last shelter in the storm.
 - **The last shelter isn't always the same.** Boat hall, ship's hold, ferry cellar or fort gate. Its lamp row and its bell show it, never a sign on a map.

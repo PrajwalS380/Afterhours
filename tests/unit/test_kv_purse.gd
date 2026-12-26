@@ -96,7 +96,7 @@ func test_promises_are_kept_and_nothing_comes_twice_until_everything_is_yours() 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 317
 	var all := 0
-	for g: Array in KvSeaChests.pool():
+	for g: Array in KvSeaChests.pool().slice(0, KvSeaChests.BEST + 1):
 		all += g.size()
 	var since := {"bronze": 0, "silver": 0, "gold": 0}
 	for i in all:
@@ -175,6 +175,8 @@ func _touch(h: KvFireside, down: bool) -> void:
 
 func test_from_the_shell_to_the_gun_in_your_hand() -> void:
 	var p := _purse()
+	for id: String in KvSeaChests.CLOTHES[2]:    # only guns are left
+		p.give("wear", id)
 	p.moti = 60
 	var h := _home(p)
 	await _frames(h)
@@ -183,7 +185,7 @@ func test_from_the_shell_to_the_gun_in_your_hand() -> void:
 	assert_false("chest:open:bronze" in ids, "not enough shells: nothing to touch")
 	h.face.choose("chest:open:gold")
 	h.face.choose("chest:open:gold")
-	assert_eq([p.moti, p.owned.size()], [0, 1], "yours before the lid moves, and only once")
+	assert_eq([p.moti, p.owned.size()], [0, 1 + KvSeaChests.CLOTHES[2].size()], "yours before the lid moves, and only once")
 	assert_eq(KvPurse.kept(F).owned, p.owned, "written down already")
 	assert_true(h.chest != null)
 	await _frames(h)
@@ -216,6 +218,31 @@ func test_from_the_shell_to_the_gun_in_your_hand() -> void:
 	assert_true((h.you.held as KvGunShape).shape.wears == null, "as it was made")
 	h.face.choose("look:%s:nonsense" % gun)
 	assert_false(p.on.has(gun))
+	h.free()
+	KvPurse._one = null
+
+
+func test_clothes_out_of_the_gold_chest_go_to_the_wardrobe() -> void:
+	var p := _purse()
+	p.moti = 60
+	for id: String in KvSeaChests.pool()[2]:
+		if not KvSeaChests.is_dress(id):
+			p.owned[id] = 1
+	var h := _home(p)
+	await _frames(h)
+	h.face.choose("chest:open:gold")
+	var id: String = h.face.bazaar.got
+	assert_true(KvSeaChests.is_dress(id) and p.owned.has(id), id)
+	_touch(h, true)
+	for i in 30:
+		h.face.bazaar.step(0.05)
+	_touch(h, false)
+	h.face.bazaar.step(4.0)
+	h.face.bazaar.step(4.0)
+	await _frames(h)
+	h.face.choose("chest:wear")
+	assert_eq(h.face.page, "trunk")
+	assert_true(p.on.is_empty(), "clothes are not a look of a gun")
 	h.free()
 	KvPurse._one = null
 

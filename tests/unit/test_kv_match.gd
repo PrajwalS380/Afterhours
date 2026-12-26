@@ -110,3 +110,73 @@ func test_teams_of_two_fill_up() -> void:
 	assert_eq(m.teams.w2, "team0", "nobody alone who needn't be")
 	for k: String in m.points:
 		assert_true(m.teams.values().count(k) <= 2, k)
+
+
+func _duel(size: int) -> KvMatch:
+	var m := KvMatch.of({"mode": "kv_duel", "team_size": size, "seats": [{"id": "x", "name": "", "team": 0}]}, 3)
+	assert_eq(m.people(1), size * 2)
+	for i in size * 2:
+		m.seat("p%d" % i, i)
+	return m
+
+
+func test_a_duel_is_the_best_of_seven_rounds() -> void:
+	var m := _duel(2)
+	var ends: Array = []
+	m.round_over.connect(func(side: String) -> void: ends.append(side))
+	var a: Array = m.all.keys().filter(func(w: String) -> bool: return m.teams[w] == "team0")
+	var b: Array = m.all.keys().filter(func(w: String) -> bool: return m.teams[w] == "team1")
+	assert_eq([a.size(), b.size(), m.to()], [2, 2, 4])
+	m.felled(b[0], a[0])
+	assert_eq(ends, [], "one of two still stands")
+	assert_true(m.sits_out(b[0]) and not m.sits_out(b[1]))
+	m.felled(b[1], a[0])
+	assert_eq([ends, m.points.team0], [["team0"], 1])
+	m.felled(a[0], b[0])
+	m.felled(a[1], b[0])
+	assert_eq(m.points.team1, 0, "between two rounds nothing counts")
+	m.step(KvMatch.BACK_S + 0.1)
+	assert_eq(m.kit(a[0], 2), m.kit(b[0], 2), "the same guns for both")
+	m.hurt(a[0], b[1], 30.0)
+	m.step(KvMatch.ROUND_S + 0.1)
+	assert_eq([m.points.team1, ends[-1]], [1, "team1"], "nobody fell: who did more harm has it")
+	m.step(KvMatch.BACK_S + 0.1)
+	m.step(KvMatch.ROUND_S + 0.1)
+	assert_eq([m.points.team0 + m.points.team1, ends[-1], m.over], [2, "", false], "two who only hide: nobody has it")
+	for i in 3:
+		m.step(KvMatch.BACK_S + 0.1)
+		m.felled(b[0], a[0])
+		m.felled(b[1], "")
+	assert_true(m.over and m.won(a[1]) and not m.won(b[1]))
+
+
+func test_friends_who_sit_on_one_side_get_somebody_to_fight() -> void:
+	var seat := func(t: int) -> Dictionary: return {"id": "x", "name": "", "team": t}
+	var m := KvMatch.of({"mode": "kv_duel", "team_size": 1, "rules": {"bots": "off"}, "seats": [seat.call(0), seat.call(0)]}, 3)
+	assert_eq([m.seats[0].team, m.seats[1].team, m.team_size], [0, 1, 1])
+	m = KvMatch.of({"mode": "kv_duel", "team_size": 1, "seats": [seat.call(0), seat.call(1), seat.call(0)]}, 3)
+	assert_eq([m.team_size, m.people(1)], [2, 4], "the computer fills the other side")
+	m = KvMatch.of({"mode": "kv_duel", "team_size": 1, "seats": [seat.call(0), seat.call(0)]}, 3)
+	assert_eq([m.seats[1].team, m.team_size, m.people(1)], [0, 2, 4], "together against two computers")
+	for bots: String in ["off", "fill"]:
+		m = KvMatch.of({"mode": "kv_deathmatch", "rules": {"bots": bots}, "seats": [seat.call(1), seat.call(1), seat.call(1)]}, 3)
+		assert_eq(m.seats.map(func(s: Dictionary) -> int: return s.team), [1, 1, 0] if bots == "off" else [1, 1, 1])
+
+
+func test_two_who_hide_for_ever_end_too() -> void:
+	var m := _duel(1)
+	for i in 4000:
+		m.step(1.0)
+		if m.over:
+			break
+	assert_true(m.over)
+
+
+func test_snipers_and_hardcore() -> void:
+	var m := KvMatch.of({"mode": "kv_snipers", "rules": {"guns": "pistol"}}, 3)
+	assert_true(m.guns().all(func(g: String) -> bool: return g in KvMatch.KINDS.sniper), "whatever else is asked")
+	assert_eq([m.to(), m.two_sides(), m.fights()], [30, true, true])
+	var h := KvMatch.of({"mode": "kv_hardcore", "team_size": 4}, 3)
+	assert_eq([h.hard(), h.fights(), h.people(12), h.team_size], [true, false, 12, 4])
+	for mode: String in KvMatch.MODES:
+		assert_true(KvRoomPage.SIGN.has(mode) and mode in KvRoomPage.MODES, mode)

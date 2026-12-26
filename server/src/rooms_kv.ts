@@ -31,6 +31,9 @@ const ROOM_KV_MODES: { [mode: string]: { max: number; teams: number; sizes: numb
   kv_armoury: { max: 10, teams: 1, sizes: [10] },
   kv_deathmatch: { max: 16, teams: 2, sizes: [8] },
   kv_ladder: { max: 16, teams: 0, sizes: [1] },
+  kv_duel: { max: 4, teams: 2, sizes: [1, 2] },
+  kv_snipers: { max: 16, teams: 2, sizes: [8] },
+  kv_hardcore: { max: 50, teams: 0, sizes: [1, 2, 4] },
 };
 // rule → what it may be; the first one is how it comes. `all`: only with a Master Key
 const ROOM_RULES: { [rule: string]: { of: (string | number | boolean)[]; all: boolean } } = {
@@ -73,7 +76,12 @@ function roomMax(room: { [key: string]: any }, now: number): number {
 
 function roomKvShape(room: { [key: string]: any }): { teams: number; size: number } {
   const m = ROOM_KV_MODES[String(room.mode)];
-  const size = m.sizes.indexOf(Number(room.team_size)) >= 0 ? Number(room.team_size) : m.sizes[0];
+  let size = m.sizes.indexOf(Number(room.team_size)) >= 0 ? Number(room.team_size) : m.sizes[0];
+  for (const s of m.sizes) {                   // a third friend in a duel: two against two
+    if (m.teams > 0 && s > size && (room.members || []).length > m.teams * size) {
+      size = s;
+    }
+  }
   return { teams: m.teams > 0 ? m.teams : Math.ceil(m.max / size), size: size };
 }
 

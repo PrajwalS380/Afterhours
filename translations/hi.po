@@ -494,6 +494,9 @@ msgstr ""
 msgid "1 hour"
 msgstr ""
 
+msgid "1 in %d"
+msgstr "%d में 1"
+
 msgid "1 more guard round"
 msgstr ""
 
@@ -1703,6 +1706,9 @@ msgstr ""
 msgid "Cloth bundle"
 msgstr "पोटली"
 
+msgid "Clothes"
+msgstr "कपड़े"
+
 msgid "Cloudburst"
 msgstr "बादल फटा"
 
@@ -2275,6 +2281,9 @@ msgstr ""
 
 msgid "Dry. Nobody comes here. Yours tonight."
 msgstr "सूखी जगह। यहाँ कोई नहीं आता। आज रात तुम्हारी।"
+
+msgid "Duel"
+msgstr "द्वंद्व"
 
 msgid "Duo"
 msgstr "जोड़ी"
@@ -3103,6 +3112,12 @@ msgstr "कठिन"
 
 msgid "Hard hat"
 msgstr "हेलमेट"
+
+msgid "Hardcore"
+msgstr "हार्डकोर"
+
+msgid "Hatch %d"
+msgstr "खिड़की %d"
 
 msgid "Head"
 msgstr "सिर"
@@ -5438,6 +5453,9 @@ msgstr ""
 msgid "Push to talk (hold the mic button)"
 msgstr ""
 
+msgid "Put it on"
+msgstr "पहनो"
+
 msgid "Put it to a vote"
 msgstr ""
 
@@ -6275,6 +6293,9 @@ msgstr ""
 msgid "Snipers"
 msgstr "स्नाइपर"
 
+msgid "Snipers Only"
+msgstr "सिर्फ़ स्नाइपर"
+
 msgid "Snow"
 msgstr ""
 
@@ -6550,6 +6571,9 @@ msgstr ""
 
 msgid "Suno… don't hang up. The clock stopped at 3:17. They're looking for you. Look outside."
 msgstr ""
+
+msgid "Sure?"
+msgstr "पक्का?"
 
 msgid "Surprises: %s"
 msgstr ""
@@ -6902,11 +6926,17 @@ msgstr "ट्रक चालक"
 msgid "The Map Maker"
 msgstr "नक़्शानवीस"
 
+msgid "The Paper Sail"
+msgstr "काग़ज़ी पाल"
+
 msgid "The Projectionist"
 msgstr "सिनेमा वाला"
 
 msgid "The Radio Mender"
 msgstr "रेडियो मिस्त्री"
+
+msgid "The Rainkeeper"
+msgstr "बारिश का रखवाला"
 
 msgid "The Syndicate warehouse"
 msgstr ""
@@ -6916,6 +6946,9 @@ msgstr "दर्ज़ी"
 
 msgid "The Tea Seller"
 msgstr "चायवाला"
+
+msgid "The Tin Circus"
+msgstr "टिन का सर्कस"
 
 msgid "The Tram Driver"
 msgstr "ट्राम चालक"

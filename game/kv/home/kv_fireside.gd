@@ -258,15 +258,31 @@ const CHEST_AT := Vector2(0.26, -3.62)
 func land_chest(kind: String, id: String) -> void:
 	chest_away(false)
 	chest = KvChest.make(kind)
-	var gun := KvGunShape.held(id.get_slice("/", 0))
-	KvGunLook.dress(gun, id.get_slice("/", 1))
+	var it: Node3D
+	if KvSeaChests.is_dress(id):
+		it = Node3D.new()
+		it.add_child(KvPieceShapes.thing(id.get_slice("/", 1), "folded"))
+	else:
+		it = KvGunShape.held(id.get_slice("/", 0))
+		KvGunLook.dress(it, id.get_slice("/", 1))
 	add_child(chest)
 	chest.position = Vector3(CHEST_AT.x, land.ground(CHEST_AT.x, CHEST_AT.y), CHEST_AT.y)
 	chest.rotation.y = -0.10
-	chest.lay(gun)
+	chest.lay(it)
 	chest.gave.connect(func() -> void: Haptics.buzz(45, 0.9))
 	chest.opened.connect(func() -> void: Haptics.buzz(30, 0.6))
 	look("chest", 1.0)
+
+
+## Somebody holds a thing out to you before it's yours: a gun in a look, with everything awake that can wake.
+func try_on(id: String) -> void:
+	var gun := id.get_slice("/", 0)
+	var look := id.get_slice("/", 1)
+	you.looks = {gun: "%s|%s|0" % [look, ",".join(KvLiving.POWERS)] if KvWakings.is_living(id) else look}
+	you.hold("")
+	you.hold(gun)
+	if you.held is KvGunShape and KvGunLook.grade(look) == 4:
+		KvGunLook.deed(you.held, 1.0)          # as it looks after a great night
 
 
 func chest_away(back := true) -> void:
@@ -339,17 +355,16 @@ func _process(dt: float) -> void:
 	_facing = lerp_angle(_facing, want, 1.0 - exp(-dt * 7.0))
 	_key.position = _at + Vector3(1.75 if shot != "story" else -1.75, 1.50, 0.75)
 	_key.light_energy = SKIES[sky].key * (1.0 + 0.10 * sin(_t * 7.3) + 0.06 * sin(_t * 12.7 + 1.0))
-	_stance()
+	at_ease(you, Transform3D(Basis(Vector3.UP, _facing), _at), face.page in ["bench", "wakes"])
 	if go == Vector3.ZERO:                   # nobody can be painted while walking
 		_pose(dt)
 	you.move(dt, _at, _facing, go)
 	you.look_at_point = eye.global_position if fmod(_t, 14.0) < 9.0 else Vector3(3.0, 1.9, -4.0)
 
 
-## How you stand when nothing hunts you: a long gun low across the body, or just arms.
-func _stance() -> void:
+## `shows`: a small one is held up, where it can be seen. How you stand when nothing hunts you: a long gun low across the body, or just arms.
+static func at_ease(you: KvBody, me: Transform3D, shows: bool) -> void:
 	var tall := you.bone_rest("head").y / 1.60
-	var me := Transform3D(Basis(Vector3.UP, _facing), _at)
 	var long_gun: bool = KvGuns.is_gun(you.held_kind) and KvArms.LONG[you.held_kind] > 0.2
 	if long_gun:
 		var way := Vector3(0.80, -0.42, 0.42).normalized()
@@ -362,7 +377,7 @@ func _stance() -> void:
 		you.reach_k[1] = 1.0
 		you.grip = 1.0
 		return
-	if KvGuns.is_gun(you.held_kind) and face and face.page in ["bench", "wakes"]:      # a small one is held up before the coat, where you see it
+	if KvGuns.is_gun(you.held_kind) and shows:      # before the coat
 		you.held_way = me.basis * Vector3(0.80, 0.42, 0.42).normalized()
 		you.held_top = me.basis * Vector3(-0.42, 0.88, 0.20).normalized()
 		you.reach[1] = me * (Vector3(-0.17, 1.22, 0.30) * tall)

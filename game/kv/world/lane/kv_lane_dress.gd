@@ -22,6 +22,8 @@ const THINGS := {
 	"godown front": ["brick", Color(0.75, 0.72, 0.70)], "godown": ["brick", Color(0.75, 0.72, 0.70)], "godown floor": ["slab", Color(0.70, 0.70, 0.70)], "inner wall": ["lime_wash", Color(0.92, 0.88, 0.78)], "newer wall": ["lime_wash", Color(0.98, 0.97, 0.94)],
 	"yard wall": ["brick", Color(0.85, 0.82, 0.8)], "court wall": ["lime_wash", Color(0.80, 0.80, 0.76)], "chalk wall": ["lime_wash", Color(0.62, 0.68, 0.66)], "harbour wall": ["slab", Color(0.6, 0.62, 0.6)],
 	"sill": ["boards", Color.WHITE], "sill step": ["grindstone", Color.WHITE], "furniture": ["boards", Color(0.7, 0.55, 0.42)], "drum": ["tin", Color(0.35, 0.5, 0.75)],
+	"crates": ["boards", Color(0.85, 0.75, 0.62)], "cable reel": ["boards", Color(0.95, 0.88, 0.78)], "sandbags": ["jute", Color.WHITE], "bales": ["jute", Color(1.0, 0.98, 0.95)], "engine": ["cast_iron", Color(0.9, 1.0, 0.95)],
+	"barrier": ["patched_concrete", Color.WHITE], "boiler": ["rusted_tin", Color(0.8, 0.7, 0.65)], "anchor stones": ["slab", Color(1.1, 1.08, 1.0)],      # cover on the ways of the port (O-4)
 	"quarter ground": ["slab", Color(0.82, 0.82, 0.80)], "quay": ["granite_sett", Color(0.86, 0.86, 0.84)], "tin wall": ["rusted_tin", Color.WHITE], "tin roof": ["rusted_tin", Color(0.8, 0.8, 0.8)],
 	"iron post": ["tin", Color(0.35, 0.40, 0.36)], "hall floor": ["slab", Color(0.70, 0.74, 0.74)], "ceiling": ["boards", Color(0.55, 0.5, 0.46)], "hull": ["rusted_tin", Color(0.55, 0.40, 0.36)], "bow": ["rusted_tin", Color(0.55, 0.40, 0.36)],
 	"stern": ["rusted_tin", Color(0.55, 0.40, 0.36)], "deck": ["boards", Color(0.6, 0.6, 0.58)], "hold floor": ["rusted_tin", Color(0.4, 0.36, 0.34)], "quarter wall": ["brick", Color(0.6, 0.58, 0.56)],

@@ -1,0 +1,254 @@
+class_name KvWreckPage
+extends RefCounted
+## The wreck of the month (chapter 69) beside you: her side with ten hatches, what lies behind them, and how many tries are
+## left at most. You hold what you touch, before it's yours. The pictures of her side are rendered (tools/kv/cove/wreck.py).
+
+const DIR := "res://game/ui/home/wreck/"
+const OPENS_S := 1.5
+## Where the ten hatches lie in the picture, 0…1 (wreck.py writes them).
+const HATCH := [Rect2(0.0547, 0.0797, 0.1390, 0.3661), Rect2(0.2405, 0.0771, 0.1414, 0.3677), Rect2(0.4279, 0.0745, 0.1439, 0.3693), Rect2(0.6169, 0.0719, 0.1464, 0.3709), Rect2(0.8076, 0.0692, 0.1490, 0.3725),
+	Rect2(0.0511, 0.5299, 0.1400, 0.3735), Rect2(0.2384, 0.5292, 0.1425, 0.3752), Rect2(0.4273, 0.5286, 0.1451, 0.3768), Rect2(0.6178, 0.5279, 0.1476, 0.3785), Rect2(0.8101, 0.5273, 0.1502, 0.3802)]
+const SURE_S := 5.0
+
+var f: KvHomeFace
+var p := KvPurse.kept()
+var id := ""
+var chosen := -1                         ## the hatch under your finger
+var shown := ""                          ## what you hold
+var got := ""                            ## what the last hatch gave
+var _got_s := 0.0
+var _open_s := {}                        ## hatch → s since its lid went up here
+var _sure := 0.0                         ## "all of it" was touched once
+var _order := 0
+var _big := Rect2()
+
+
+static func of(face: KvHomeFace) -> KvWreckPage:
+	var q := KvWreckPage.new()
+	q.f = face
+	q.id = str(KvWreck.tonight(Time.get_unix_time_from_system()).id)
+	q._settle()
+	return q
+
+
+func _settle() -> void:
+	var had := p.wrecks.has(id)
+	KvWreck.holds(id, p)
+	if not had:
+		p.save()
+	chosen = -1
+	got = ""
+	_open_s = {}
+	hold(KvWreck.of(id).top)
+
+
+func hold(it: String) -> void:
+	shown = it
+	f.home.try_on(it)
+
+
+func gone() -> void:
+	f.home.hold()
+
+
+func choose(q: PackedStringArray) -> void:
+	Haptics.buzz(16, 0.35)
+	match q[1]:
+		"hatch":
+			var i := int(q[2])
+			var it: String = KvWreck.holds(id, p)[i]
+			if p.owned.has(it):
+				chosen = -1
+				hold(it)
+			else:
+				chosen = i if KvWreck.mode() != "ordered" or i == KvWreck.shut(id, p)[0] else -1
+				got = ""
+		"see":
+			hold("%s/%s" % [q[2], q[3]])
+		"open":
+			_open()
+		"all":
+			if _sure > 0.0:
+				_all()
+			else:
+				_sure = SURE_S           # so much is never one touch
+		"next":                              # test builds see all ships, not only this month's
+			var all: Array = KvWreck.told().wrecks
+			var at := 0
+			for i in all.size():
+				if all[i].id == id:
+					at = i
+			id = all[(at + 1) % all.size()].id
+			_settle()
+		"carry":
+			p.wear(shown.get_slice("/", 0), shown.get_slice("/", 1))
+			p.save()
+			f.home.story.carry = shown.get_slice("/", 0)
+			f.home.story.save()
+			f.show_page("bench")
+
+
+func _word() -> String:
+	_order += 1
+	return "wreck:%d:%d:%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec(), _order]
+
+
+func _open() -> void:
+	var i := chosen
+	var it := KvWreck.open(id, i, p, _word()) if i >= 0 else ""
+	if it == "":
+		return
+	chosen = -1
+	got = it
+	_got_s = 0.0
+	_open_s[i] = 0.0
+	Haptics.buzz(45, 0.9)
+	hold(it)
+
+
+func _all() -> void:
+	_sure = 0.0
+	var there := KvWreck.shut(id, p)
+	var them := KvWreck.open_all(id, p, _word())
+	if them.is_empty():
+		return
+	for k in there.size():
+		_open_s[there[k]] = -0.18 * k        # one lid after the other
+	got = KvWreck.of(id).top
+	_got_s = -0.18 * there.size()
+	Haptics.buzz(60, 1.0)
+	hold(got)
+
+
+func step(dt: float) -> void:
+	_sure = maxf(_sure - dt, 0.0)
+	_got_s += dt
+	for i: int in _open_s:
+		_open_s[i] += dt
+
+
+func draw(r: Rect2, a: float) -> void:
+	var h := f.size.y
+	KvChestPage.purse(f, p, Vector2(r.end.x, h * 0.065), a, true)
+	var side := Rect2(r.position, Vector2(r.size.x, minf(r.size.x / 2.8, h * 0.400)))
+	_hull(side, a)
+	var foot := h * 0.088
+	_things(Rect2(r.position.x, side.end.y + h * 0.012, r.size.x, r.end.y - foot - h * 0.024 - side.end.y), a)
+	_foot(Rect2(r.position.x, r.end.y - foot, r.size.x, foot), a)
+
+
+func _hull(c: Rect2, a: float) -> void:
+	var h := f.size.y
+	var shut: Texture2D = f._pic(DIR + "hatches.webp")
+	var open: Texture2D = f._pic(DIR + "hatches_open.webp")
+	if shut:
+		f.draw_texture_rect(shut, c, false, Color(1, 1, 1, a))
+	var all := KvWreck.holds(id, p)
+	var rows := HATCH.size()
+	for i in rows:
+		var u: Rect2 = HATCH[i]
+		var q := Rect2(c.position + u.position * c.size, u.size * c.size)
+		var it: String = all[i]
+		var is_open: bool = p.owned.has(it)
+		if is_open:
+			var k := smoothstep(0.0, 0.45, float(_open_s.get(i, 9.0)))
+			if open:                         # the lid stands up over the hatch
+				var o := Rect2(u.position - Vector2(0.028, 0.115), u.size + Vector2(0.056, 0.115)).intersection(Rect2(0, 0, 1, 1))
+				f.draw_texture_rect_region(open, Rect2(c.position + o.position * c.size, o.size * c.size), Rect2(o.position * open.get_size(), o.size * open.get_size()), Color(1, 1, 1, a * k))
+			var on := smoothstep(0.35, 1.1, float(_open_s.get(i, 9.0))) * a
+			var g := KvSeaChests.grade(it)
+			f._glow(q.get_center() + Vector2(0, q.size.y * 0.12), 0.080, Color(KvChestPage.TINT[g], (0.75 if g == 3 else 0.42) * on))
+			f._thing(DIR + it.replace("/", "_") + ".webp", q.get_center() + Vector2(0, q.size.y * 0.12), _wide(it, q.size.x / h * 1.02, q.size.y / h * 0.66), Color(1.2, 1.2, 1.2, on))
+		elif i == chosen:
+			var beat := 0.5 + 0.5 * sin(f._t * 5.0)
+			f._glow(q.get_center(), 0.115, Color(1.0, 0.70, 0.28, (0.34 + 0.16 * beat) * a))
+			f.draw_polyline(f._shut(f._cut(q.grow(-q.size.x * 0.03), 0.008)), Color(1.0, 0.80, 0.42, a), h * 0.0036, true)
+		f._hit(q, "wreck:hatch:%d" % i)
+	f.draw_polyline(f._shut(f._cut(c, 0.0)), Color(1, 1, 1, 0.14 * a), h * 0.0018, true)
+
+
+## All ten, the great one large: touch one and you hold it.
+func _things(c: Rect2, a: float) -> void:
+	var h := f.size.y
+	var w := KvWreck.of(id)
+	var big := Rect2(c.position, Vector2(c.size.x * 0.32, c.size.y))
+	_big = big
+	_thing(big, w.top, a, true)
+	var from := big.end.x + h * 0.010
+	var box := Vector2((c.end.x - from - h * 0.016) / 3.0, (c.size.y - h * 0.016) / 3.0)
+	for i in 9:
+		_thing(Rect2(Vector2(from + (i % 3) * (box.x + h * 0.008), c.position.y + (i / 3) * (box.y + h * 0.008)), box), w.with[i], a, false)
+
+
+func _thing(q: Rect2, it: String, a: float, big: bool) -> void:
+	var h := f.size.y
+	var g := KvSeaChests.grade(it)
+	var mine := p.owned.has(it)
+	var tint: Color = KvChestPage.TINT[g]
+	f._card(q, "wreck:see:%s:%s" % [it.get_slice("/", 0), it.get_slice("/", 1)], shown == it, a)
+	f.draw_line(q.position + Vector2(h * 0.012, 0), Vector2(q.end.x - h * 0.012, q.position.y), Color(tint, 0.9 * a), h * 0.0028, true)
+	var gun := DIR + it.replace("/", "_") + ".webp"
+	var look := KvChestPage.look_word(it.get_slice("/", 1))
+	if big:
+		f._glow(q.get_center() - Vector2(0, h * 0.02), 0.15, Color(tint, 0.42 * a))
+		f._thing(gun, q.get_center() - Vector2(0, q.size.y * 0.12), q.size.x / h * 0.86, Color(1.15, 1.15, 1.15, a))
+		f._say(Vector2(q.position.x + h * 0.014, q.end.y - h * 0.048), look, 0.040, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.028, f._bold)
+		f._say(Vector2(q.position.x + h * 0.014, q.end.y - h * 0.018), "%s · %s" % [KvHomeFace.arm_word(it.get_slice("/", 0)), KvChestPage.grade_word(g)], 0.024, Color(tint.lerp(Color.WHITE, 0.4), a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.028)
+	else:
+		if q.size.x < h * 0.20:              # a narrow screen: the name stands under it
+			f._thing(gun, q.get_center() - Vector2(0, h * 0.020), _wide(it, minf(q.size.x / h * 0.84, 0.13), 0.072), Color(1.15, 1.15, 1.15, a))
+			f._say(Vector2(q.position.x + h * 0.006, q.end.y - h * 0.013), look, 0.024, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, q.size.x - h * 0.012, f._bold)
+			if mine:
+				f._tick(Vector2(q.end.x - h * 0.020, q.position.y + h * 0.020), a)
+			return
+		f._thing(gun, Vector2(q.position.x + h * 0.046, q.get_center().y), _wide(it, 0.074, q.size.y / h * 0.80), Color(1.15, 1.15, 1.15, a))
+		f._say(Vector2(q.position.x + h * 0.086, q.get_center().y + h * 0.009), look, 0.026, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.092, f._bold)
+	if KvWreck.mode() == "ordered" and not mine and not big:      # which hatch it lies behind
+		f._say(q.position + Vector2(h * 0.006, h * 0.024), str(KvWreck.holds(id, p).find(it) + 1), 0.022, Color(KvHomeFace.COLD, a))
+	if mine:
+		f._tick(Vector2(q.end.x - h * 0.020, q.position.y + h * 0.020) if big else q.position + Vector2(h * 0.018, h * 0.019), a)
+
+
+## As wide as asked, or less for a pistol, which is nearly as tall as it's wide.
+func _wide(it: String, most: float, tall: float) -> float:
+	var t: Texture2D = f._pic(DIR + it.replace("/", "_") + ".webp")
+	return minf(most, tall * t.get_width() / t.get_height()) if t else most
+
+
+func _foot(c: Rect2, a: float) -> void:
+	var h := f.size.y
+	var n := KvWreck.shut(id, p).size()
+	var wide := h * 0.250
+	if KvWreck.test_build() and KvWreck.told().wrecks.size() > 1:
+		var q := Rect2(c.position, Vector2(h * 0.070, c.size.y))
+		f._card(q, "wreck:next", false, a)
+		KvSigns.draw(f, "go_on", q.get_center(), h * 0.018, Color(1, 1, 1, 0.8 * a))
+		c = Rect2(c.position + Vector2(h * 0.080, 0), c.size - Vector2(h * 0.080, 0))
+	var mine := p.owned.has(shown)
+	var words := Rect2(c.position, Vector2(c.size.x - (wide + h * 0.012) * (1.0 if mine or n <= 1 else 2.0), c.size.y))
+	if words.size.x < h * 0.19:              # no room between the buttons: over the great one
+		words = Rect2(_big.position + Vector2(h * 0.006, h * 0.008), Vector2(_big.size.x - h * 0.012, h * 0.080))
+	if n > 0 and not p.owned.has(KvWreck.of(id).top):      # every shut hatch is the same try
+		f.draw_circle(words.position + Vector2(h * 0.020, h * 0.029), h * 0.0085, Color(KvChestPage.TINT[3], a), true, -1.0, true)
+		f._say(words.position + Vector2(h * 0.036, h * 0.041), KvHomeFace.tr_s("1 in %d") % n if KvWreck.mode() == "drawn" else KvHomeFace.tr_s("Hatch %d") % KvWreck.HOLDS, 0.036, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, words.size.x - h * 0.040, f._bold)
+	f._say(words.position + Vector2(h * 0.010, h * 0.076), KvHomeFace.tr_s("%d days") % KvWreck.days_left(Time.get_unix_time_from_system()), 0.026, Color(KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_LEFT, words.size.x - h * 0.010)
+	var b := Rect2(c.end.x - wide, c.position.y, wide, c.size.y)
+	if mine:
+		f._card(b, "wreck:carry", true, a)
+		f._say(b.position + Vector2(h * 0.010, h * 0.058), KvHomeFace.tr_s("Carry it"), 0.042, Color(1.0, 0.90, 0.66, a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.020, f._bold)
+		return
+	if n == 0:
+		return
+	_pay(b, "wreck:open", KvHomeFace.tr_s("Open"), KvWreck.price(), chosen >= 0 and p.mohar >= KvWreck.price(), a)
+	if n > 1:
+		var all := KvWreck.rest(id, p)
+		_pay(Rect2(b.position - Vector2(wide + h * 0.012, 0), b.size), "wreck:all", KvHomeFace.tr_s("Sure?") if _sure > 0.0 else KvHomeFace.tr_s("All"), all, p.mohar >= all, a, _sure > 0.0)
+
+
+func _pay(b: Rect2, what: String, word: String, much: int, can: bool, a: float, on := false) -> void:
+	var h := f.size.y
+	f._card(b, what if can else "", can and (on or what == "wreck:open"), a)
+	var k := a if can else 0.45 * a
+	f._say(b.position + Vector2(h * 0.016, h * 0.057), word, 0.036, Color(1, 1, 1, k), HORIZONTAL_ALIGNMENT_LEFT, h * 0.090, f._bold)
+	KvChestPage.coin(f, "mohar", Vector2(b.end.x - h * 0.115, b.get_center().y), 0.046, k)
+	f._say(b.position + Vector2(b.size.x - h * 0.092, h * 0.058), str(much), 0.040, Color(1.0, 0.90, 0.66, k), HORIZONTAL_ALIGNMENT_LEFT, h * 0.086, f._bold)

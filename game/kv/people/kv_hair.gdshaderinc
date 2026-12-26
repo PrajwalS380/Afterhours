@@ -9,10 +9,12 @@ uniform bool covered = false;           // a hat (K-32): hair above `under` isn'
 uniform float under = 9.0;
 uniform float slope = 0.0;
 uniform float behind = -9.0;            // under a hood: hair farther back than this isn't drawn
+uniform vec4 hood = vec4(0.0);          // height of the eyes, from there to its top, its rim, how deep: what stands out of it isn't drawn
 uniform mat4 head_back = mat4(1.0);     // from the body's space to the resting head
 #include "res://game/kv/people/kv_pale.gdshaderinc"
 varying float high;
 varying float back_;
+varying vec2 in_hood;                   // across and up, 1 is the cloth
 varying vec3 along;
 varying float strand;
 
@@ -20,11 +22,17 @@ void vertex() {
 	vec3 calm = (head_back * vec4(VERTEX, 1.0)).xyz;
 	high = calm.y + calm.z * slope;                       // hats sit lower at the back
 	back_ = calm.z;
+	in_hood = vec2(0.0);
+	if (hood.w > 0.0) {                                   // the same line as KvPieceShapes' hood
+		float shut = pow(clamp(((hood.z - calm.z) / hood.w - 0.30) / 0.70, 0.0, 1.0), 2.3);
+		float k = max(sqrt(1.0 - shut), 0.05);
+		in_hood = vec2(calm.x / 0.100, max(calm.y - hood.x, 0.0) / hood.y) / k;
+	}
 	along = normalize((MODELVIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz);
 }
 
 void fragment() {
-	if (covered && (high > under || back_ < behind)) {
+	if (covered && (high > under || back_ < behind || dot(in_hood, in_hood) > 0.86)) {
 		discard;
 	}
 	vec4 s = texture(strands, UV);

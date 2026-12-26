@@ -1,17 +1,17 @@
 """Coins and chests of chapter 65, played 2,000 times: how long does a player need, and is every promise kept?  python3 checks_chests.py"""
 import random, statistics as st
 GRADES = ["Painted", "Carved", "Storied", "Living"]
-POOL = {"Painted": 96, "Carved": 60, "Storied": 30, "Living": 13}      # at the start: 24 guns and hand weapons (chapter 67)
-NEW = {"Painted": 8, "Carved": 5, "Storied": 3, "Living": 1}            # and more each month
+POOL = {"Painted": 102, "Carved": 67, "Storied": 36, "Living": 0}      # looks and clothes at the start; Living ones are in no chest (chapter 69)
+NEW = {"Painted": 8, "Carved": 5, "Storied": 3, "Living": 0}            # and more each month
 # chest: price in (shells, pearls), chance of each grade in %, promise: (at least this grade, at the latest every n-th)
 CHEST = {"Bronze": ((600, 0), [80, 18, 2, 0], ("Carved", 5)),
-         "Silver": ((2000, 0), [0, 76, 22, 2], ("Storied", 5)),
-         "Gold":   ((0, 60), [0, 0, 87, 13], ("Living", 5))}
+         "Silver": ((2000, 0), [0, 77, 23, 0], ("Storied", 5)),
+         "Gold":   ((0, 60), [0, 0, 100, 0], ("Storied", 1))}
 SHELLS_NIGHT = (60, 140)        # out early … last one in
 NIGHTS_DAY = 4                  # about 50 minutes
 PEARLS_WEEK = 12                # weekly tasks
 PEARLS_FIRST = {3: 20, 7: 20, 14: 20}      # the first levels: everybody gets a Gold chest within two weeks
-GIFTS = {2: "Storied", 5: "Living", 7: "Storied", 14: "Living", 30: "Living"}      # chapter 67: by level, or on this day at the latest
+GIFTS = {2: "Storied", 5: "Storied", 14: "Storied", 30: "Storied"}      # chapter 67: by level, or on this day at the latest
 PEARLS_MILE = 3                 # each milestone, about one in 6 nights
 
 def open_(name, own, dry, r, pool):
@@ -47,8 +47,11 @@ r = random.Random(317)
 for days in (7, 30, 90, 365):
     runs = [life(days, r) for _ in range(2000 if days < 365 else 300)]
     print(f"{days:3} days: " + ", ".join(f"{g} {st.mean(x[0][g] for x in runs):.1f}" for g in GRADES) + " | opened " + ", ".join(f"{c} {st.mean(x[2][c] for x in runs):.1f}" for c in CHEST)
-          + f" | has a Living one: {sum('Living' in x[1] for x in runs) / len(runs):.0%}")
+          + f" | all {st.mean(sum(x[0].values()) for x in runs):.0f}")
 more = [life(300, r)[1] for _ in range(500)]
 print("first Gold chest: by day", max(x["Gold chest"] for x in more))
-f = [x.get("Living", 999) for x in more]
-print("first Living one: half of all players by day", st.median(f), ", nine of ten by day", sorted(f)[450], ", the last by day", max(f))
+assert not any("Living" in x for x in more)
+
+# the wreck of the month: ten hatches, one great thing, 149 each
+at = [r.randint(1, 10) for _ in range(20000)]
+print("wreck: hatches until the great one", round(st.mean(at), 1), ", Mohar", round(st.mean(at) * 149), ", at most", 1490)
