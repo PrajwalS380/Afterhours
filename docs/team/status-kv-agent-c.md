@@ -41,6 +41,8 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-41 The storm in the quarter | in review. **Open: the time on a phone** | `renders/K-41.webp`: quay, Rope Street, alley and box yard, before (left) and after. A film from real play went to the owner | The harbour itself stays flat and black; only its waves at the edge show how rough it is. Holes shot into washing show in the first lane only |
 | K-46 Wolves, then the snow leopard | all moves, merged. **Open: beside films of real ones (nothing here can fetch one), three people who don't know them, the time on a phone, somebody who listens to their voices** | `renders/K-46.webp`: the pack finds one with a lantern, goes round, leaps; the leopard on its ledge, its leap, its face, on Middle; last row Low. A film went to the owner: where each one goes is staged, no night has them yet. The mountain, the ground and their steps are the game's | From near the coat is short points, not long hair, and a wolf's coat moves with its skin only. The faces have few expressions |
 | K-45 The White Bear | all moves, in review. **Open: beside a real bear's film (nothing here can fetch one), three people who don't know it, the time on a phone, somebody who listens to its voices** | `renders/K-45.webp`: stands up, runs, smells, strikes, sleeps, by a lantern on Middle; last row Low. A film went to the owner; staged in the picture tool, the bear isn't in any night yet | Its fur is dense but short: long hair that hangs and swings on the legs and the belly is only hinted at |
+| O-1 Down from every roof (the owner, 26 December) | built. A leap by the jump button, up to 16 m. **Open: the shared night applies the hurt in the Lead's server code** | `tests/tools/kv_ways_down.tscn` walks the whole map: no way down from 8,361 of 13,800 m² of roofs before, from 0 now | The body has no landing pose of its own for a deep fall: it bends its knees as for a small one |
+| O-2 Firing (the owner, 26 December) | built. **Open: somebody who listens on a phone; beside real sound (nothing here can fetch one)** | `renders/O-2.webp`: before and now. A film with sound went to the owner: hands, gun, fire, brass and sound are the game's own; a script pulls the trigger, and spare rounds never run out in it | The voices are computed and only measured. No ear has judged them yet |
 | K-51 Cloudburst, the first Living gun | made, in review: all ten powers and its nest. Its waking film of 4 to 6 s isn't made. Tin Tiger and Kite Cutter follow in their own PRs. **Open: the time and graphics memory on a phone, somebody listening, the black outlines shown to others** | `renders/K-51-lane.webp` (own eye, Middle), `-powers-lane` (3 m, nest, storm), `-near`, `-designs`, `-powers`, `-nest`, `-outlines`. A film went to the owner: the gun, its hands and shots are the real ones; flame, line, nest and storm are called by the film | The storm over the lane is still a soft round puff, not a heavy cloud |
 | K-49 Looks for Bronze and Silver Chests, the three chests | all made, in review. The sculpted Living and Storied ones are K-51 to K-53. **Open: the time on a phone** | `renders/K-49.webp`: the chests in your cove, some of the 36 looks |
 | K-48 The 14 guns in their normal look | all in the game except the bow and the Lamplighter, which have no rules yet; in review. **Open: beside a photo of real worn metal and wood (nothing here can fetch one), somebody who knows guns and can name none of them, the time on a phone** | `renders/K-48.webp`: first row before, second row now, then all 14, wet, snow, soot, over the sights in rain, loading, Low. `renders/K-48-sides.webp`: each from six sides | From very near, big flat steel is one even tone; its scratches are fine lines, there are no deep dents. The bow has not been in a hand yet |
@@ -417,6 +419,26 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## O-1, O-2: how to use the way down and the firing
+
+**Down.** `KvWays.find` also looks for a deep edge: 0 to 1.6 m in front, a low wall is stepped over. It goes at most 16 m down, and only by the jump button (running alone never throws you off).
+- `PlayerBody.came_down(deep)` says how many metres. `KvWays.hurts(deep)`: nothing up to 3.6 m, 25 at 6.5 m, 65 at 12.7 m, never more than 80.
+- `KvWays.SHUT` is the one corner where nobody would come out again (behind the first lane's west end). Take it out if that corner opens.
+
+**Firing.** `KvShots` (`game/kv/things/kv_shots.gd`) is one node inside `KvGuns`. `KvGuns.fire(...)` calls it, nothing else needs to.
+- Sounds: `python3 tools/kv/shots.py game/kv/things/shots`, all computed. 352 KB in the app. Each gun has 2 or 3 heads, five families of tail and of far sound. Import mode 2 (small).
+- Your own gun goes through its own bus (`KvOwnGun`): the roof above you no longer muffles it. It follows the loudness of `KvGuns` and the hush of 3:17.
+- Far away: sound needs its time (343 m/s), from 16 to 60 m the near sound gives way to the far one: crack first, then the boom.
+- Brass: the lock throws it out, or the bolt, the pump or the opened drum does. 26 pieces at most, used again. They hit nothing but the ground.
+- The fire is drawn where the barrel is at the end of each picture. Over the sights it is 0.62 as large.
+- How far a gun jumps in the hand follows its `kick`. No number in `KINDS` has changed.
+
+**Decisions (Recommended):**
+- D-3103: a leap from a roof hurts by its height and never kills somebody healthy.
+- D-3104: every gun has a voice of its own; nothing of a shot is shared but the answer of the lane.
+
+**Files of the Lead that changed:** `kv_ways.gd`, `kv_gun.gd`, `kv_guns.gd`, `kv_survive_night.gd`, `player_body.gd` (one signal). Two old tests (`test_kv_guns`, `test_kv_wakings`) asked for the flash in the list `_lit`; the same questions now go to `shots._flames`.
 
 ## K-46: how to use wolves and the snow leopard
 ```gdscript
