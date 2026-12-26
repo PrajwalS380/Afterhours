@@ -200,3 +200,36 @@ func test_a_helmet_over_a_sculpted_coat_leaves_its_breast_plate() -> void:
 	assert_eq(b.worn.on.back, "tiffin_rack")
 	assert_eq(b.worn._sets["head"][2], null, "only the hat with the gutter drips")
 	b.free()
+
+
+func test_helpers_never_wait_for_the_main_thread() -> void:
+	var code := FileAccess.get_file_as_string("res://game/kv/things/clothes/kv_set.gd")
+	for f: String in ["_cut", "_add", "_net", "_seat", "_seats", "_ring", "_deeper", "_known", "_keep", "_of_shirt"]:
+		var from := code.find("static func %s(" % f)
+		if from < 0:
+			continue
+		var body := code.substr(from, code.find("\n\n\n", from) - from)
+		for word: String in ["load(", "surface_get", "ArrayMesh", "RenderingServer", "bone_rest", "mesh_of"]:
+			assert_false(body.contains(word), "%s runs beside the game and asks for %s: that froze it once (K-54)" % [f, word])
+	var all := SIX.map(_body)
+	for b: KvBody in all:
+		b.wear(RAIN)
+	KvSet._meshes.clear()                                             # six people come nearer at the same moment
+	KvSet._files.clear()
+	KvSet._found.clear()
+	var left := 0
+	for turn in 1200:
+		left = 0
+		for b: KvBody in all:
+			for k: String in RAIN:
+				if not KvSet._meshes.has("%s %s 1" % [b.who, k]):
+					KvSet.ready(b, k, 1)
+					left += 1
+		if left == 0:
+			break
+		await get_tree().process_frame
+		OS.delay_msec(5)
+	assert_eq(left, 0, "all of them are drawn at last")
+	assert_eq(KvSet._work.size(), 0, "and nobody still works on it")
+	for b: KvBody in all:
+		b.free()

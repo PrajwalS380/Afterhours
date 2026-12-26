@@ -65,27 +65,41 @@ static func level_at(metres: float, tier: int) -> int:
 	return 0 if metres < REACH[0] and tier > 0 else 1 if metres < REACH[1] * (0.6 if tier == 0 else 1.0) else 2
 
 
-## True when that level can be drawn now. Else helpers read and cut it, and somebody asks again.
+## True when that level can be drawn now. Else its file is being read or helpers cut it, and somebody asks again.
+## Only the main thread opens files and touches meshes; helpers get plain numbers and give plain numbers back. A helper that asks the
+## graphics server for something waits for the main thread, and if that waits for the helper the game stands still for ever.
 static func ready(b: KvBody, kind: String, level: int, wait := false) -> bool:
 	var key := "%s %s %d" % [b.who, kind, level]
 	var picture := _picture(kind, level)
-	if wait:
-		if not _meshes.has(key):
-			_meshes[key] = _cut(_about(b), kind, level)
-		KvLiving.picture(picture)
-		return true
 	if not _meshes.has(key):
 		if not _work.has(key):
+			if not wait and not _read(of(kind).set, level):
+				return false
 			var about := _about(b)
-			var out := []
-			_work[key] = [WorkerThreadPool.add_task(func() -> void: out.append(_cut(about, kind, level)), true), out]
-			return false
-		if not WorkerThreadPool.is_task_completed(_work[key][0]):
-			return false
-		WorkerThreadPool.wait_for_task_completion(_work[key][0])
-		_meshes[key] = _work[key][1][0]
-		_work.erase(key)
+			about.file = _file(of(kind).set, level)
+			about.fit = _fits[of(kind).set]
+			if wait:
+				_meshes[key] = _made(_cut(about, kind, level))
+			else:
+				var out := []
+				_work[key] = [WorkerThreadPool.add_task(func() -> void: out.append(_cut(about, kind, level)), true), out]
+				return false
+		if _work.has(key):
+			if not wait and not WorkerThreadPool.is_task_completed(_work[key][0]):
+				return false
+			WorkerThreadPool.wait_for_task_completion(_work[key][0])
+			_meshes[key] = _made(_work[key][1][0])
+			_work.erase(key)
+	if wait:
+		KvLiving.picture(picture)
+		return true
 	return KvLiving.unfolds(picture)
+
+
+static func _made(out: Array) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	return m
 
 
 static func mesh(b: KvBody, kind: String, level: int) -> ArrayMesh:
@@ -178,18 +192,31 @@ static func _about(b: KvBody) -> Dictionary:
 static var _lock := Mutex.new()
 
 
+static func _path(set_: String, level: int) -> String:
+	return DIR + "%s/%s_%s.res" % [set_, set_, LEVELS[level]]
+
+
+## The engine reads the file beside the game; true when it's there.
+static func _read(set_: String, level: int) -> bool:
+	if _files.has("%s %d" % [set_, level]):
+		return true
+	if ResourceLoader.load_threaded_get_status(_path(set_, level)) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(_path(set_, level))
+	return ResourceLoader.load_threaded_get_status(_path(set_, level)) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
 static func _file(set_: String, level: int) -> Dictionary:
 	var key := "%s %d" % [set_, level]
-	_lock.lock()
 	if not _files.has(key):
-		var m: ArrayMesh = load(DIR + "%s/%s_%s.res" % [set_, set_, LEVELS[level]])
+		var path := _path(set_, level)
+		var there := ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+		var m: ArrayMesh = ResourceLoader.load_threaded_get(path) if there else load(path)
 		_fits[set_] = m.get_meta("fit")
 		var out := {}
 		for i in m.get_surface_count():
 			var a := m.surface_get_arrays(i)
 			out[m.surface_get_name(i)] = [a, _flipped(a)]
 		_files[key] = out
-	_lock.unlock()
 	return _files[key]
 
 
@@ -209,10 +236,10 @@ static func _flipped(a: Array) -> Array:
 	return out
 
 
-static func _cut(who: Dictionary, kind: String, level: int) -> ArrayMesh:
+static func _cut(who: Dictionary, kind: String, level: int) -> Array:
 	var look := of(kind)
-	var file := _file(look.set, level)
-	var fit: Dictionary = _fits[look.set]
+	var file: Dictionary = who.file
+	var fit: Dictionary = who.fit
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
 	for k: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
@@ -293,9 +320,7 @@ static func _cut(who: Dictionary, kind: String, level: int) -> ArrayMesh:
 				_add(out, file[full][side], mid.basis, size, mid.origin, [who.binds[place.bone]])
 	if "net" in look.parts:
 		_net(out, who, fit, look.set, level)
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
-	return m
+	return out
 
 
 ## One piece more. bones: one bind for all of it, or four binds and four weights.
@@ -389,15 +414,27 @@ static var _found := {}
 ## Where every tile (or cork, or braid) lies on this person, left and right: [the place, the point of the shirt it hangs on].
 static func _seats(who: Dictionary, fit: Dictionary, set_: String, part: String, rows: Array) -> Array:
 	var key := "%s %s %s" % [who.name, set_, part]
-	_lock.lock()
-	if not _found.has(key):
-		var all := []
+	var all: Array = _known(key)
+	if all.is_empty():
 		for row: Array in rows:
 			for side in 2:
 				all.append(_seat(who, fit, _v(row), Vector3(row[6], row[7], row[8]), float(row[10]), side))
-		_found[key] = all
+		_keep(key, all)
+	return all
+
+
+## The lock is held for a look into the drawer only, never while somebody calculates.
+static func _known(key: String) -> Array:
+	_lock.lock()
+	var all: Array = _found.get(key, [])
 	_lock.unlock()
-	return _found[key]
+	return all
+
+
+static func _keep(key: String, all: Array) -> void:
+	_lock.lock()
+	_found[key] = all
+	_lock.unlock()
 
 
 const NET := 255                                           ## kv_stuff.gdshader's thirteenth stuff
@@ -406,18 +443,15 @@ const CORD := 0.0034                                       ## m, half as thick a
 ## A net thrown over the shoulders: every cord lies on this person's own shirt and bends with it.
 static func _net(out: Array, who: Dictionary, fit: Dictionary, set_: String, level: int) -> void:
 	var key := "%s %s net" % [who.name, set_]
-	_lock.lock()
-	if not _found.has(key):
-		var all := []
+	var lines := _known(key)
+	if lines.is_empty():
 		for line: Array in fit.net:
 			for side in 2:
 				var on := []
 				for row: Array in line:
 					on.append(_seat(who, fit, _v(row), _v(row.slice(3)), float(row[6]), side) + [_v(row.slice(3)) * (Vector3(-1, 1, 1) if side else Vector3.ONE)])
-				all.append(on)
-		_found[key] = all
-	var lines: Array = _found[key]
-	_lock.unlock()
+				lines.append(on)
+		_keep(key, lines)
 	var round_: int = [3, 2, 2][level]                                      # corners round a cord; far away it is a ribbon
 	var step: int = [1, 2, 4][level]
 	for k in lines.size():

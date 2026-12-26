@@ -615,6 +615,28 @@ KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low
 | D-3110 (Recommended) | A look lies over the found piece and has no numbers at all | Nobody can buy warmth or dryness, and the night stays the same for all |
 | D-3111 (Recommended) | A set is seen at 20 m no better and no worse than coats people find, measured by a tool | The same rule as for guns (D-1895) |
 
+## K-54, part two: five pieces of clothing for the Gold Chest (Storied)
+```gdscript
+"copper_helmet", "tiffin_rack", "tyre_boots", "band_coat", "net_cape"      # in KvSet.LOOKS, with "grade": "storied"
+body.wear(KvSet.over(found, ["band_coat", "tyre_boots"]))                  # as the Rainkeeper; any of them goes with any other
+```
+| Piece | Where | What it is | Size |
+|---|---|---|---|
+| Diver's helmet | head | Beaten copper with green in its dents, brass windows, the front one folded up so the face is free, a cut air hose behind, the breast plate on chest and back | 229 KB |
+| Lunch carrier's rack | back | A ladder of wood lashed with rope, three stacks of dented tin lunch boxes with clamps, a rolled mat | 221 KB |
+| Tyre boots | feet | Cut from a lorry tyre: its tread is the sole and stands before the shin, red inner tube as cuff and straps, the valve still on it, a patch | 233 KB |
+| Bandmaster's coat | body | The bells of two horns on the shoulders with a fringe, braid with buttons, cuffs laced like a side drum, gold hem | 231 KB |
+| Net-mender's cape | body | A net over the shoulders with corks and glass floats, thick rope round the neck, held by the mending needle | 238 KB |
+
+- **None differs by colour only:** five shapes, five ideas. All of them have been used: dust, green, scratches.
+- **They fit all six people** (tested). New: chest and back are measured, so the breast plate and the rope lie on everybody; the net is laid cord by cord on the person's own shirt and bends with it.
+- **They go together:** over a sculpted coat the helmet leaves its breast plate at home, over a cape the rack stands farther out. The code does this by itself (`copper_helmet_alone`, `tiffin_rack_out`; both have `"hidden": true`, don't list them in a shop).
+- **No numbers**, as D-3110. From 20 m at night they stand out no more and no less than what people find (three outfits measured: 3,315 to 3,683, found clothes 2,809 to 9,452).
+- Every file is under 200 KB. Made by `tools/kv/sculpt/{copper_helmet,tiffin_rack,tyre_boots,band_coat,net_cape}.py` with `storied.py`, then `bake.py` and `kv_set_pack.tscn`. One shader for all their stuff, `kv_stuff.gdshader`.
+- **Weakest:** hair is not drawn under the helmet, so long hair is gone while it's on. A lifted arm can push a cork into the cape. On Low the boots' laces are only a few lines.
+
+**Asks for the Lead:** put them into the Gold Chest with the odds you want; words are in `KvSet.LOOKS`, Hindi names are yours to check.
+
 ## K-52: five more Living guns
 Same calls as K-51. No colour versions (D-1931). Everything is sculpted by our own code in `tools/kv/sculpt/`, nothing comes from outside.
 
