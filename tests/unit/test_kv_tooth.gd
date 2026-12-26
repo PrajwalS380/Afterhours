@@ -60,6 +60,7 @@ func test_floors_are_where_the_plan_says() -> void:
 	await get_tree().physics_frame
 	var worst := 0.0
 	var bad: Array[String] = []
+	var stones := KvTooth.low_things(Vector3.ZERO)
 	for n: String in KvTooth.plan().ways:
 		var way: Array = KvTooth.plan().ways[n]
 		for i in range(1, way.size()):
@@ -70,6 +71,8 @@ func test_floors_are_where_the_plan_says() -> void:
 			var side := Vector3(-(b - a).z, 0, (b - a).x).normalized() * maxf(minf(way[i].half, way[i - 1].half) - 0.25, 0.0)
 			for k: float in [-0.9, 0.0, 0.9]:
 				var p := a.lerp(b, 0.5) + side * k
+				if k != 0.0 and stones.any(func(o: Array) -> bool: return absf(o[1] - p.y) < 1.0 and (o[0] as Rect2).has_point(Vector2(p.x, p.z))):
+					continue                         # a boulder stands beside the way there
 				var r := _hit(p + Vector3.UP * 0.7, p + Vector3.DOWN * 1.5)
 				var off := INF if r.is_empty() else _off(r.position)
 				worst = maxf(worst, off if off < 9.0 else 0.0)
@@ -397,3 +400,36 @@ func test_pins_stick_out_of_the_stone() -> void:
 	assert_true(look != null)
 	w.root.queue_free()
 	await get_tree().physics_frame
+
+
+## Boulders to kneel behind at its foot and on its top (O-4): they stand on the floor, hide a crouched person, let a standing one
+## shoot over them, and leave every way up free.
+func test_boulders_hide_people_and_leave_the_ways_free() -> void:
+	var w := _world()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := get_viewport().world_3d.direct_space_state
+	var things := KvTooth.low_things(Vector3.ZERO)
+	for i in 2:                              # at the foot: from somebody who shoots from the quay
+		var r: Rect2 = things[i][0]
+		assert_true(KvHiding.hides(space, Vector3(r.position.x - KvHiding.OFF, 0, r.get_center().y), Vector3(34, 1.5, r.get_center().y)), "boulder %d hides from the quay" % i)
+	assert_eq(things.size(), KvTooth.BOULDERS.size())
+	for i in things.size():
+		var r: Rect2 = things[i][0]
+		var c := r.get_center()
+		var up: float = things[i][1]
+		var hidden := 0
+		for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			var p := c + side * (r.size * 0.5 + Vector2.ONE * KvHiding.OFF)
+			var eye := Vector3(c.x - side.x * 12.0, up + 1.5, c.y - side.y * 12.0)
+			var at := Vector3(p.x, up, p.y)
+			if KvHiding.hides(space, at, eye) and KvHiding._over(space, at, eye) and not _hit(at + Vector3.UP * 0.5, at + Vector3.DOWN * 0.3).is_empty():
+				hidden += 1
+		assert_true(hidden >= 1, "boulder %d hides from %d sides" % [i, hidden])
+		var way := 9.0
+		for l: Array in KvTooth._stone():
+			if absf(l[0].y - up) < 1.2 or absf(l[1].y - up) < 1.2:
+				var on := Geometry2D.get_closest_point_to_segment(c, Vector2(l[0].x, l[0].z), Vector2(l[1].x, l[1].z))
+				way = minf(way, maxf(maxf(r.position.x - on.x, on.x - r.end.x), maxf(r.position.y - on.y, on.y - r.end.y)))
+		assert_true(way > 0.55, "boulder %d leaves %.2f m beside the way" % [i, way])
+	w.root.queue_free()

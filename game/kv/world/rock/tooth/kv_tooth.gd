@@ -10,6 +10,13 @@ const LUMPS := 8
 const SLIDE_S := 3.0
 const TIPS := 4.0                        ## degrees that the wreck leans over more while it warns
 
+## Broken boulders where there is room (O-4), to kneel behind: which one, where on its floor, turned (°). Off every way up, off the
+## fire, and off the side of the top where the last people stand (KvLastHall.place).
+const BOULDERS := [
+	[0, Vector3(20.2, 0, 2.6), 82.0], [1, Vector3(19.8, 0, -2.4), 97.0],
+	[1, Vector3(3.2, 30, 2.2), -20.0], [0, Vector3(2.8, 30, -2.4), 195.0], [0, Vector3(-2.3, 30, 3.7), 12.0]]
+const WIDE := [Rect2(-1.46, -0.62, 2.84, 1.34), Rect2(-1.18, -0.62, 1.92, 1.38)]      ## what each covers before it's turned
+
 static var _plan: Dictionary
 static var _legs: Array = []
 
@@ -38,11 +45,33 @@ static func put(body: PhysicsBody3D) -> KvTooth:
 		var m: ArrayMesh = load("res://game/kv/world/rock/tooth/tooth_%d.res" % i)
 		body.add_child(t._shape(m))
 		t.add_child(t._look(m, "tooth_%d" % i))
+	for i in BOULDERS.size():
+		var m: ArrayMesh = load("res://game/kv/world/rock/tooth/boulder%d_0.res" % BOULDERS[i][0])
+		var c := t._shape(m)
+		var l := t._look(m, "boulder_%d" % i)
+		c.transform = _lies(i)
+		l.transform = c.transform
+		body.add_child(c)
+		t.add_child(l)
 	t._piece("piece_ledge", load("res://game/kv/world/rock/tooth/ledge_0.res"), body.collision_layer)
 	t._piece("piece_wreck", KvWreckShape.mesh(plan().wreck), body.collision_layer)
 	t._piece("piece_mast", _pole(), body.collision_layer)
 	t.stand(-1.0)
 	return t
+
+
+static func _lies(i: int) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(BOULDERS[i][2])), BOULDERS[i][1])
+
+
+## For KvHiding: [what it covers (x, z), its floor] of each boulder, with the rock's middle and foot at `at`.
+static func low_things(at: Vector3) -> Array:
+	var out := []
+	for i in BOULDERS.size():
+		var w: Rect2 = WIDE[BOULDERS[i][0]]
+		var box := _lies(i) * AABB(Vector3(w.position.x, 0, w.position.y), Vector3(w.size.x, 1, w.size.y))
+		out.append([Rect2(at.x + box.position.x, at.z + box.position.z, box.size.x, box.size.z), at.y + BOULDERS[i][1].y])
+	return out
 
 
 func _shape(m: ArrayMesh) -> CollisionShape3D:

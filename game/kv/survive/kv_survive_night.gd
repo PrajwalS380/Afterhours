@@ -1034,6 +1034,8 @@ var _hiding: KvHiding
 func hiding() -> KvHiding:
 	if _hiding == null:
 		_hiding = KvHiding.new(lane.plan)
+		if rock != null:
+			_hiding.moving = func() -> Array: return KvTooth.low_things(rock.body.global_position) if rock.ready_() else []
 	return _hiding
 
 
