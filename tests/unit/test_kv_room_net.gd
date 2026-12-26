@@ -79,10 +79,10 @@ func test_a_phone_shows_what_the_server_counted() -> void:
 	_in(h, "tb", "p1")
 	h.room.m.felled("p1", "p0", "vesper")
 	var told: Dictionary = bytes_to_var(var_to_bytes(h.room.told_all()))
+	await _end(h)
 	var n := KvSurviveNight.new()
-	n.rules = KvSurvive.new()
-	n.rules.add("me", "x", false)
-	n.rules.add("p1", "x", false)
+	n.seed_ = 5
+	add_child(n)
 	var f := KvMatchNight.following(n, told)
 	var id_of := func(i: int) -> String: return "me" if i == 0 else "p%d" % i
 	f.hear_all(told, id_of)
@@ -95,9 +95,9 @@ func test_a_phone_shows_what_the_server_counted() -> void:
 	end.winner = "team0"
 	f.hear(end, id_of)
 	assert_true(f.m.over and f.m.winner == "team0")
+	f.tally.free()
 	f.free()
-	n.free()
-	await _end(h)
+	await _end(n)
 
 
 func test_the_ladder_calls_you_by_your_own_name() -> void:
