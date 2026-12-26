@@ -130,3 +130,14 @@ func test_from_your_own_eyes_nothing_is_in_the_way() -> void:
 			break
 	assert_true(b.skeleton.get_bone_global_pose(b.skeleton.find_bone("head")).basis.get_scale().x < 0.05 or not b.worn._sets.head[0].visible, "the hat isn't in the picture")
 	b.free()
+
+
+func test_a_flash_beside_you_finds_your_coat() -> void:
+	var b := _body()
+	for kinds: Array in [["oilskin", "gloves"], RAIN]:
+		b.wear(kinds)
+		for slot: String in b.worn._parts:
+			for n: Node in b.worn._parts[slot]:
+				if n is MeshInstance3D and n.skin:
+					assert_true(n.extra_cull_margin <= 0.2, "%s: a wide box takes in lamps far away, and only eight count" % slot)
+	b.free()

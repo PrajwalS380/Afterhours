@@ -1,7 +1,7 @@
 extends Node3D
 ## A sculpted set of clothes (K-54) on a player, under a lane's lamp at night, from as many sides as asked for, side by side:
 ##   xvfb-run -a godot --path . --resolution 720x960 res://tests/tools/kv_set_shot.tscn -- --out DIR [--who arjun] [--wear rain_coat,rain_hat,...]
-##     [--views "turn,height,metres[,look at];…"] [--pose stand|walk|run|fight|kneel|aim] [--wet 0.6] [--tier 2] [--level 0, else by distance] [--day 1]
+##     [--views "turn,height,metres[,look at height[,to its left]];…"] [--pose stand|walk|run|fight|kneel|aim|lie] [--wet 0.6] [--tier 2] [--level 0, else by distance] [--day 1]
 ##     [--hold rifle] [--grey 1 (its own light): only the shape] [--who all: all six in a line]
 ##     [--dark 20: no picture, but how much they stand out from the night at so many metres, beside what people find]
 
@@ -81,6 +81,8 @@ func _ready() -> void:
 		one.fight = float(pose == "fight")
 		one.kneel = float(pose == "kneel")
 		one.aim = float(pose == "aim")
+		one.lie = float(pose == "lie")
+		one.fall_way = Vector3.RIGHT
 		one.aim_way = Vector3(0.1, 0.0, 1.0).normalized()
 		if args.has("hold"):
 			one.hold(str(args.hold))
@@ -101,7 +103,7 @@ func _ready() -> void:
 				one.move(1.0 / 30, Vector3(one.position.x, 0, z), 0.0, Vector3(0, 0, v))
 				if one.worn:
 					one.worn.wet = wet
-			var mid := Vector3(0, p[3] if p.size() > 3 else 0.95, z)
+			var mid := Vector3(p[4] if p.size() > 4 else 0.0, p[3] if p.size() > 3 else 0.95, z)
 			cam.global_position = Vector3(mid.x, p[1], mid.z) + Vector3(sin(turn), 0, cos(turn)) * p[2]
 			cam.look_at(mid)
 			await get_tree().process_frame

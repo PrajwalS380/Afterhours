@@ -170,7 +170,7 @@ def main():
         pickle.dump((parts, fine, faces), open(kept, "wb"), protocol=4)
     clay = {n: c for n, _, c in parts}
     seen = {n: lost(*fine[n], [clay[o] for o in clay if o != n], 0.0012)[1] for n in fine}
-    share = {n: len(seen[n]) * who.SHARE.get(n, 1.0) / max(getattr(who, "FINER", {}).get(n, 1.0), 1e-9) * (0.0 if n in getattr(who, "EXACT", {}) else 1.0) for n in fine}
+    share = {n: len(seen[n]) * who.SHARE.get(n, 1.0) / (max(getattr(who, "FINER", {}).get(n, 1.0), 1e-9) if getattr(who, "APART", False) else 1.0) * (0.0 if n in getattr(who, "EXACT", {}) else 1.0) for n in fine}
     total = sum(share.values())
     print({n: len(fine[n][1]) for n in fine}, flush=True)
     eye = scene([fine[n] for n in fine])

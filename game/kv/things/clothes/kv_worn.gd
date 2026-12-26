@@ -96,7 +96,7 @@ func _make(slot: String, kind: String) -> void:
 func _sculpted(slot: String, kind: String) -> void:
 	var n := MeshInstance3D.new()
 	n.skin = body.part("body").skin
-	n.extra_cull_margin = 0.6
+	n.extra_cull_margin = 0.10                 # no more: whatever lamp touches this box is one of the eight it can have
 	var waits := DisplayServer.get_name() == "headless" or KvSurfaces.unpack
 	var level := 0 if waits else 2
 	KvSet.ready(body, kind, level, true)
@@ -210,7 +210,7 @@ func _cut(slot: String, kind: String, from: String, grow: float, style: int, sle
 	var n := MeshInstance3D.new()
 	n.mesh = _cuts[key]
 	n.skin = body.part(from).skin
-	n.extra_cull_margin = 0.6
+	n.extra_cull_margin = 0.10                 # no more: whatever lamp touches this box is one of the eight it can have
 	var m := _material(kind)
 	m.set_shader_parameter("grow", grow + (0.016 if slot == "back" and on.has("body") else 0.0))
 	m.set_shader_parameter("style", style)

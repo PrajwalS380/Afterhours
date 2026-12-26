@@ -598,9 +598,10 @@ KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low
 - **Fits all six people** from one sculpture: every part measures the person's arms, legs, head and shoulders when it is put on (tested).
 - **No numbers.** They aren't in `KvWardrobe.PIECES`: nobody finds them, no chest holds them, and the night's rules don't know them. What was found under a look still keeps out rain and cold (tested).
 - **Size:** 835 KB for all four pieces with all three distances. The largest file is the near picture, 402 KB (over the 200 KB line, asked on 26 December).
-- **Faces:** near 17,8xx for the whole set, middle about 6,800, far about 2,200. One drawing for each piece.
+- **Faces:** near 17,894 for the whole set, middle about 6,840, far about 2,200. One drawing for each piece.
 - **Seen from 20 m at night:** the set gives 3,579, what people find lies between 2,783 (cape) and 9,489 (poncho). It is near the dark end, but not outside. From 4 to 9 m on it loses its polish.
 - From your own eyes: hat, collar and tiles aren't in the picture, the silver cuffs are. The sights stay free.
+- **For all clothes people find:** the box round a coat was drawn 60 cm too wide, so it took in lamps far away, used up its eight, and stayed dark when a gun flashed beside it. It is 10 cm now, and coats light up with every shot (`kv_worn.gd`).
 - Made by `tools/kv/sculpt/rainkeeper.py`, `bake.py`, `tests/tools/kv_set_pack.tscn`. Pictures `kv_set_shot.tscn`, films `kv_set_film.tscn` and `kv_living_film.tscn -- --wear …`.
 
 **Small edits in your files:** `game/kv/people/kv_body.gd`, `wear()`: it asks `KvWardrobe.of(k)` in place of `PIECES.has(k)`, so a look can be worn, and it tells the coat about its silver hem.
