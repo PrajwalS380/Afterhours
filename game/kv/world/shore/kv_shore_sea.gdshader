@@ -30,6 +30,21 @@ float lift(vec2 p, float d) {
 	return wash * (0.13 + 0.16 * rough) + (crest * (0.22 + 0.75 * rough) * grows + chop * (0.5 + rough)) * smoothstep(62.0, 45.0, d);
 }
 
+// Bubbles right before the eye: 0 in the middle of one, near 0.7 where three meet
+float bubble(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 in_ = p - cell;
+	float best = 4.0;
+	for (int i = 0; i < 9; i++) {
+		vec2 o = vec2(float(i % 3), float(i / 3)) - 1.0;
+		vec2 k = fract((cell + o) * vec2(0.1031, 0.1030));
+		k += dot(k, k.yx + 33.33);
+		vec2 d = o + fract((k.xx + k.yx) * k.xy * vec2(1.0, 1.7)) - in_;
+		best = min(best, dot(d, d));
+	}
+	return sqrt(best);
+}
+
 void vertex() {
 	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	off = UV2.x;
@@ -50,7 +65,18 @@ void fragment() {
 	float ax = texture(noise, (q + e) * 0.10 + s1).r + texture(noise, (q + e) * 0.27 + s2).r * 0.55 * fine;
 	float az = texture(noise, (q + e.yx) * 0.10 + s1).r + texture(noise, (q + e.yx) * 0.27 + s2).r * 0.55 * fine;
 	float h = lift(q, off);
-	vec3 n = normalize(vec3((a - ax) * 2.4, 1.0, (a - az) * 2.4));
+	vec2 ripple = vec2(0.0);
+	float near = exp(-far * 0.10);
+	if (near > 0.05) {                                                        // close by: the small ripples the wind makes, two trains that cross
+		vec2 u = q * vec2(1.15, 0.85) + now * vec2(0.10, 0.06);
+		vec2 v = q * vec2(2.6, 3.4) + now * vec2(-0.13, 0.17);
+		float ru = texture(noise, u).r;
+		float rv = texture(noise, v).r;
+		ripple = vec2(ru - texture(noise, u + vec2(0.030, 0.0)).r, ru - texture(noise, u + vec2(0.0, 0.030)).r) * 1.5;
+		ripple += vec2(rv - texture(noise, v + vec2(0.035, 0.0)).r, rv - texture(noise, v + vec2(0.0, 0.035)).r) * 1.1;
+		ripple *= near;
+	}
+	vec3 n = normalize(vec3((a - ax) * 2.4 + ripple.x, 1.0, (a - az) * 2.4 + ripple.y));
 	float side = 1.0 - max(dot(-way, n), 0.0);
 	float mirror = 0.03 + 0.97 * pow(side, 5.0);
 	vec3 up = reflect(way, n);
@@ -81,6 +107,15 @@ void fragment() {
 		float skin = smoothstep(0.50 - 0.22 * much, 0.60 - 0.18 * much, holes) * smoothstep(0.05, 0.4, much);
 		float thread = smoothstep(0.085, 0.0, abs(mid * 0.55 + tiny * 0.30 + wide * 0.15 - 0.5)) * left * smoothstep(0.42, 0.58, wide);
 		foam = max(foam, max(skin * (0.62 + 0.9 * (grain - 0.42) + 0.5 * (tiny - 0.5)), thread * 0.55));
+		float close = smoothstep(7.0, 2.5, far) * smoothstep(0.03, 0.12, foam);
+		if (close > 0.0) {                                                     // from near it is bubbles: walls where it is thin, froth where it is thick
+			vec2 swim = q + s1 * 1.5 + (vec2(tiny, grain) - 0.5) * 0.10;
+			float big = bubble(swim * 17.0);
+			float small = bubble(swim * 41.0 + 7.0);
+			float thin = clamp(foam * 1.15, 0.0, 1.0);
+			float walls = max(smoothstep(0.80 - 0.75 * thin, 1.02 - 0.72 * thin, big), 0.8 * smoothstep(0.86 - 0.66 * thin, 1.04 - 0.62 * thin, small));
+			foam = mix(foam, clamp(walls * (0.55 + 0.6 * foam), 0.0, 1.0), close);
+		}
 		c *= 1.0 - 0.35 * smoothstep(0.0, 0.5, much) * (1.0 - skin);           // the holes are deep
 	}
 	c = mix(c, vec3(0.105, 0.120, 0.130) * (1.0 + 6.0 * flash), clamp(foam, 0.0, 0.92));
