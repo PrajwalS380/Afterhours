@@ -89,8 +89,8 @@ vec3 well_skin(vec3 p, vec3 looks, vec4 told_, float fine, float speck, float br
 			float bay = abs(fract((p.y - 0.149) / 0.030) - 0.5) * 0.030;
 			float in_ = smoothstep(0.0175, 0.0100, abs(p.x));
 			float d = length(vec2(bay, max(p.z - 0.014, 0.0)));
-			glows += fire * in_ * exp(-d * 95.0) * lamp * (0.55 + 0.5 * life_.y + 0.8 * lit_);
-			glows += fire * (1.0 - in_) * exp(-length(vec2(bay, p.z - 0.013)) * 190.0) * lamp * 0.10;
+			glows += fire * in_ * exp(-d * 70.0) * lamp * (1.15 + 0.6 * life_.y + 0.8 * lit_);
+			glows += fire * (1.0 - in_) * exp(-length(vec2(bay, p.z - 0.013)) * 120.0) * lamp * (0.32 + 0.2 * life_.y);
 		}
 		if (p.y > 0.445) {                                      // from its tower comes the light of the water
 			float r = length(vec2(p.x, p.z - WELL_AXIS));
