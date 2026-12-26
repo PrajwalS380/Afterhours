@@ -132,6 +132,38 @@ class Clay:
         out = np.minimum(d, e) - h ** 3 * melt / 6
         self.d[where] = -out if cut else out
 
+    def lay(self, f, lo, hi, melt=0.001, cut=False):
+        """Any form: f(x, y, s) says how far from its skin a place is (below 0: inside). Only between lo and hi."""
+        i0 = np.maximum(0, ((np.asarray(lo, float) - self.lo) / self.cell).astype(int))
+        i1 = np.minimum(self.d.shape, ((np.asarray(hi, float) - self.lo) / self.cell).astype(int) + 2)
+        if (i1 <= i0).any():
+            return
+        g = np.meshgrid(*[(self.lo[k] + np.arange(i0[k], i1[k]) * self.cell).astype(np.float32) for k in range(3)], indexing="ij")
+        self._join(tuple(slice(a, b) for a, b in zip(i0, i1)), f(*g).astype(np.float32), melt, cut)
+
+    def bend(self, up):
+        """Pushes everything up or down: up(y, s) says by how much what is at (y, s) has moved, in m. For small, smooth moves."""
+        y = self.lo[1] + np.arange(self.d.shape[1]) * self.cell
+        for j in range(self.d.shape[2]):
+            at = (y - up(y, self.lo[2] + j * self.cell) - self.lo[1]) / self.cell
+            i = np.clip(np.floor(at).astype(int), 0, len(y) - 2)
+            u = np.clip(at - i, 0, 1).astype(np.float32)[None, :]
+            self.d[:, :, j] = self.d[:, i, j] * (1 - u) + self.d[:, i + 1, j] * u
+        return self
+
+    def block(self, mid, half, r=0.002, melt=0.001, cut=False, turn=0.0):
+        """A block with round edges. turn: degrees, its nose up."""
+        mid, half = np.asarray(mid, float), np.asarray(half, float)
+        c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+
+        def f(x, y, z):
+            y, z = y - mid[1], z - mid[2]
+            y, z = y * c - z * s, y * s + z * c
+            q = [np.abs(a) - h + r for a, h in ((x - mid[0], half[0]), (y, half[1]), (z, half[2]))]
+            return np.sqrt(sum(np.maximum(a, 0) ** 2 for a in q)) + np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]), 0) - r
+        w = np.array([half[0], np.hypot(half[1], half[2]), np.hypot(half[1], half[2])] if turn else half) + melt + 0.003
+        self.lay(f, mid - w, mid + w, melt, cut)
+
     def mirror(self, melt=0.0):
         """What lies left melts into what lies right: from here on both sides are the same, and only the right one is kept (and three cells)."""
         i = int(round(-self.lo[0] / self.cell))

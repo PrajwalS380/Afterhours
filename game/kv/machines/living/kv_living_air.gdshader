@@ -7,7 +7,7 @@ uniform vec3 storm_c : source_color = vec3(0.10, 0.38, 0.46);
 uniform vec3 light_c : source_color = vec3(0.55, 0.92, 1.0);
 uniform vec3 paint_c : source_color = vec3(0.7, 0.02, 0.05);
 uniform vec3 enamel_c : source_color = vec3(1.0, 0.3, 0.02);
-uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter, 3 3:17
+uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter, 3 3:17, 4 Last Tram, 5 Eelheart
 instance uniform vec4 life : instance_index(1) = vec4(0.0);      // as in kv_living: seconds, heart, open, fire
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
@@ -93,6 +93,45 @@ void fragment() {
 		on_ *= smoothstep(0.0, 0.5, strong) * smoothstep(1.0, 0.96, r) * mix(1.0, smoothstep(0.55, 0.75, r), hole);
 		ALBEDO = mix(light_c, paint_c * 1.6, smoothstep(0.050, 0.030, hd) * 0.8) * on_ * 2.2 * strong;
 		ALPHA = 0.0;
+	} else if (kind > 2.5 && who == 5) {                        // it spits: a blue ring that opens, and sparks that swim off in curls
+		float r = length(q) * 2.0;
+		float a = atan(q.y, q.x);
+		float age = 1.0 - strong;
+		float on_ = exp(-r * r * 34.0) * 2.2 * strong + exp(-r * 5.0) * 0.25;
+		float ring = 0.25 + 0.62 * sqrt(age);
+		on_ += smoothstep(0.075, 0.0, abs(r - ring - 0.030 * sin(a * 9.0 + life.x * 20.0))) * 0.85 * strong;
+		for (int i = 0; i < 8; i++) {
+			float f = float(i);
+			float way = f * 0.785 + 0.5 * sin(f * 5.1) + 0.55 * sin(r * 8.0 - age * 9.0 + f) * r;
+			float d = abs(sin((a - way) * 0.5)) * 2.0 * r;
+			float far_ = 0.30 + 0.62 * sqrt(age);
+			on_ += (smoothstep(0.034, 0.004, d) + 0.25 * smoothstep(0.12, 0.0, d)) * smoothstep(far_, far_ - 0.04, r) * smoothstep(far_ - 0.45, far_ - 0.10, r);
+		}
+		on_ *= smoothstep(0.0, 0.4, strong) * smoothstep(1.0, 0.92, r) * mix(1.0, smoothstep(0.40, 0.60, r), hole);
+		ALBEDO = mix(storm_c * 1.5, light_c * 1.6, smoothstep(0.5, 1.6, on_)) * on_ * (0.6 + 1.0 * strong);
+		ALPHA = 0.0;
+	} else if (kind > 2.5 && who == 4) {                        // sparks of the wire: a white heart, thin arcs that break off, drops that fall
+		float r = length(q) * 2.0;
+		float a = atan(q.y, q.x);
+		float age = 1.0 - strong;
+		float on_ = exp(-r * r * 40.0) * 2.4 + exp(-r * 5.0) * 0.30;
+		for (int i = 0; i < 9; i++) {
+			float f = float(i);
+			float way = f * 0.698 + 0.5 * sin(f * 7.3) + 0.12 * sin(r * 21.0 + f * 5.0) * r + 0.10 * sin(r * 47.0 + f * 3.0 + floor(age * 9.0) * 2.4);
+			float d = abs(sin((a - way) * 0.5)) * 2.0 * r;
+			float far_ = 0.50 + 0.46 * fract(sin(f * 12.9) * 43.7);
+			on_ += smoothstep(0.030, 0.004, d) * smoothstep(far_, far_ - 0.15, r) * step(cos(a - way), 1.1) * (0.5 + 0.7 * step(0.35, fract(f * 0.37 + age * 6.0)));
+		}
+		vec3 c = mix(storm_c * 1.3, vec3(1.6), smoothstep(0.5, 1.4, on_));
+		for (int i = 0; i < 10; i++) {
+			float f = float(i);
+			vec2 at = vec2(cos(f * 2.4), sin(f * 2.4)) * (0.10 + 0.40 * fract(f * 0.618)) * (0.35 + 0.65 * sqrt(age)) + vec2(0.0, 0.26 * age * age);
+			c += light_c * 2.4 * smoothstep(0.014, 0.004, length((q - at) * vec2(1.0, 0.7)));
+			on_ += smoothstep(0.014, 0.004, length((q - at) * vec2(1.0, 0.7)));
+		}
+		on_ *= smoothstep(0.0, 0.4, strong) * smoothstep(1.0, 0.9, r) * mix(1.0, smoothstep(0.40, 0.60, r), hole);
+		ALBEDO = c * on_ * (0.6 + 1.2 * strong);
+		ALPHA = 0.0;
 	} else if (kind > 2.5) {                                    // as printed on the box: a jagged star in four inks, the middle burnt out
 		float r = length(q) * 2.0;
 		float a = atan(q.y, q.x) / 6.28318;
@@ -111,6 +150,19 @@ void fragment() {
 		float glint = smoothstep(0.90, 1.0, sin(UV.y * 140.0 + life.w * 9.0) * sin(UV.y * 47.0));
 		float a = smoothstep(0.5, 0.15, abs(q.x)) * strong * smoothstep(1.0, 0.7, UV.y);
 		ALBEDO = (enamel_c * 0.9 + light_c * glint * 2.5) * a;
+		ALPHA = 0.0;
+	} else if (who == 5) {                                      // where it swam: a thread that still waves
+		float bow = 0.26 * sin(UV.y * 38.0 - strong * 9.0) * smoothstep(0.0, 0.15, UV.y);
+		float d = abs(q.x - bow);
+		float a = (smoothstep(0.12, 0.02, d) + 0.35 * smoothstep(0.32, 0.0, d)) * strong * smoothstep(1.0, 0.7, UV.y);
+		ALBEDO = mix(storm_c * 1.4, light_c, smoothstep(0.08, 0.0, d)) * a * 1.7;
+		ALPHA = 0.0;
+	} else if (who == 4) {                                      // the wire it ran along: thin, and small arcs jump on it
+		float y = UV.y * 26.0;
+		float jump = step(0.72, fract(sin(floor(y) * 12.9 + floor(strong * 7.0) * 4.1) * 43.7));
+		float bow = 0.34 * sin(fract(y) * 3.1416) * jump;
+		float a = (smoothstep(0.09, 0.02, abs(q.x)) + jump * smoothstep(0.10, 0.02, abs(q.x - bow)) * 1.6) * strong * smoothstep(1.0, 0.7, UV.y);
+		ALBEDO = mix(storm_c, vec3(1.3), jump * 0.5) * a * 1.7;
 		ALPHA = 0.0;
 	} else if (who == 3) {                                      // seconds: short strokes across, one line through them
 		float y = fract(UV.y * 40.0);

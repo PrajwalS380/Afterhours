@@ -20,6 +20,12 @@ static func draw(kind: String, on: CanvasItem, from: Vector2, to: Vector2, k: fl
 	if kind == "three_seventeen":
 		_clock(on, from, to, k, a, d)
 		return
+	if kind == "eelheart":
+		_eel(on, from, to, k, a, d)
+		return
+	if kind == "last_tram":
+		_tram(on, from, to, k, a, d)
+		return
 	var light := Color(str(d.light_c))
 	var storm := Color(str(d.storm_c))
 	var u := clampf(from.distance_to(to) * 0.085, 7.0, 42.0)
@@ -198,3 +204,115 @@ static func _clock(on: CanvasItem, from: Vector2, to: Vector2, k: float, a: floa
 			var p := from.lerp(to, t)
 			var aside := (to - from).orthogonal().normalized() * u * (0.34 if i % 5 == 2 else 0.18)
 			on.draw_line(p - aside, p + aside, Color(light, on_), maxf(u * 0.07, 1.0), true)
+
+
+## Last Tram: the flame gets in, and a small tram takes it along the wire. Its windows are lit by it, its arm sparks, at the other lantern it gets out.
+static func _tram(on: CanvasItem, from: Vector2, to: Vector2, k: float, a: float, d: Dictionary) -> void:
+	var u := clampf(from.distance_to(to) * 0.085, 7.0, 42.0)
+	var cream := Color(str(d.pale_c))
+	var red := Color(str(d.enamel_c))
+	var gold := Color(str(d.metal_c))
+	var light := Color(str(d.light_c))
+	var spark := Color(str(d.storm_c))
+	var way := (to - from).normalized()
+	var up := way.orthogonal()
+	if up.y > 0.0:
+		up = -up
+	var there := smoothstep(0.0, 0.12, k) * smoothstep(1.0, 0.90, k) * a
+	var goes := smoothstep(0.20, 0.84, k)
+	var on_board := smoothstep(0.12, 0.20, k) * (1.0 - smoothstep(0.84, 0.92, k))
+	var at := (from - way * u * 1.2 * (1.0 - smoothstep(0.0, 0.14, k))).lerp(to, goes) - up * u * (0.55 + 0.05 * sin(goes * 40.0))
+	var p := func(x: float, y: float) -> Vector2: return at + way * x * u + up * y * u
+	var box := func(x0: float, y0: float, x1: float, y1: float, c: Color) -> void:
+		on.draw_colored_polygon(PackedVector2Array([p.call(x0, y0), p.call(x1, y0), p.call(x1, y1), p.call(x0, y1)]), c)
+	if on_board < 1.0 and k < 0.5:                                       # the flame, still in its lantern
+		on.draw_circle(from, u * 0.36, Color(light, 0.9 * (1.0 - on_board) * a), true, -1.0, true)
+	if there <= 0.0:
+		return
+	var beam := PackedVector2Array([p.call(1.42, 0.02), p.call(3.6, 0.55), p.call(3.6, -0.75)])      # its lamp goes ahead
+	on.draw_polygon(beam, PackedColorArray([Color(light, 0.55 * there), Color(light, 0.0), Color(light, 0.0)]))
+	for x: float in [-0.80, 0.80]:
+		on.draw_circle(p.call(x, -0.52), u * 0.26, Color(0.05, 0.05, 0.07, there), true, -1.0, true)
+		on.draw_arc(p.call(x, -0.52), u * 0.20, 0.0, TAU, 20, Color(gold, there), maxf(u * 0.06, 1.0), true)
+		var w := goes * from.distance_to(to) / (u * 0.26)
+		on.draw_line(p.call(x, -0.52) - Vector2.from_angle(w) * u * 0.18, p.call(x, -0.52) + Vector2.from_angle(w) * u * 0.18, Color(gold, there), maxf(u * 0.05, 1.0), true)
+	on.draw_colored_polygon(PackedVector2Array([p.call(-1.38, -0.38), p.call(1.30, -0.38), p.call(1.46, -0.20), p.call(1.46, 0.10), p.call(-1.46, 0.10), p.call(-1.46, -0.24)]), Color(red, there))
+	on.draw_colored_polygon(PackedVector2Array([p.call(-1.44, 0.10), p.call(1.44, 0.10), p.call(1.34, 0.66), p.call(1.05, 0.86), p.call(0.0, 0.94), p.call(-1.05, 0.86), p.call(-1.34, 0.66)]), Color(cream, there))
+	on.draw_line(p.call(-1.48, 0.10), p.call(1.48, 0.10), Color(gold, there), maxf(u * 0.08, 1.0), true)
+	for i in 5:                                                          # one window after the other gets light
+		var x := -1.10 + 0.46 * i
+		var lit := on_board * (0.75 + 0.25 * sin(k * 60.0 + i * 2.0))
+		box.call(x, 0.22, x + 0.34, 0.60, Color(Color(0.10, 0.07, 0.06).lerp(light, lit), there))
+	on.draw_circle(p.call(1.46, -0.02), u * 0.16, Color(Color(0.2, 0.18, 0.15).lerp(light.lightened(0.5), on_board), there), true, -1.0, true)
+	var arm: Vector2 = p.call(-0.85, 1.50)
+	on.draw_line(p.call(0.05, 0.92), arm, Color(0.12, 0.12, 0.15, there), maxf(u * 0.08, 1.2), true)
+	var cut := floorf(k * 34.0)
+	for i in 5:
+		var q := fposmod(sin((i + cut * 5.0) * 12.9898) * 43758.5453, 1.0)
+		if q > 0.35 and goes > 0.02 and goes < 0.98:
+			on.draw_line(arm, arm + (up * (q - 0.45) - way * (0.3 + 0.5 * fposmod(q * 7.0, 1.0))) * u * 0.9, Color(spark.lightened(0.4), 0.95 * there), maxf(u * 0.05, 1.0), true)
+	if k > 0.84:
+		on.draw_circle(to, u * 0.95, Color(light, 0.26 * (1.0 - on_board) * a), true, -1.0, true)
+		on.draw_circle(to, u * 0.36, Color(light, 0.95 * (1.0 - on_board) * a), true, -1.0, true)
+
+
+## Eelheart: it rises out of the flame, winds round the wire all the way over, the light in its belly, and goes down into the other lantern.
+static func _eel(on: CanvasItem, from: Vector2, to: Vector2, k: float, a: float, d: Dictionary) -> void:
+	var u := clampf(from.distance_to(to) * 0.085, 7.0, 42.0)
+	var blue := Color(str(d.storm_c))
+	var light := Color(str(d.light_c))
+	var warm := Color(str(d.paint_c)).lightened(0.35)
+	var way := (to - from).normalized()
+	var up := way.orthogonal()
+	if up.y > 0.0:
+		up = -up
+	var far := from.distance_to(to)
+	var long_ := far * 0.62
+	var head := lerpf(-0.05 * far, far + long_, smoothstep(0.02, 0.98, k))      # m along its way: out of one, into the other
+	var left_ := 1.0 - smoothstep(0.10, 0.30, k)
+	if left_ > 0.0:
+		on.draw_circle(from, u * 0.36, Color(warm, 0.9 * left_ * a), true, -1.0, true)
+	var there := smoothstep(0.70, 0.90, k)
+	if there > 0.0:
+		on.draw_circle(to, u * 0.95, Color(warm, 0.26 * there * a), true, -1.0, true)
+		on.draw_circle(to, u * 0.36, Color(warm, 0.95 * there * a), true, -1.0, true)
+	var wire := up * u * 0.62                                             # the wire hangs over the lanterns
+	var n := 46
+	var pts: Array[Vector2] = []
+	var over: Array[bool] = []
+	var wide := PackedFloat32Array()
+	for i in n + 1:
+		var t := float(i) / n                                            # 0 its head
+		var s := head - long_ * t
+		if s < 0.0 or s > far:
+			continue
+		var out_ := smoothstep(0.0, 0.14 * far, s) * smoothstep(far, far - 0.14 * far, s)
+		var w := s / far * TAU * 4.5 - k * 5.0
+		pts.append(from + way * s + wire * out_ + up * sin(w) * u * 0.34 * out_)
+		over.append(cos(w) > 0.0)
+		wide.append(u * (0.30 * smoothstep(1.0, 0.45, t) * (0.72 + 0.28 * smoothstep(0.0, 0.05, t)) + 0.05))
+	for turn in 2:                                                       # what is behind the wire first, then the wire, then the rest of it
+		for i in pts.size() - 1:
+			if over[i] != (turn == 1):
+				continue
+			on.draw_line(pts[i], pts[i + 1], Color(0.02, 0.03, 0.06, a), wide[i] * 2.0, true)
+			on.draw_circle(pts[i], wide[i], Color(0.02, 0.03, 0.06, a), true, -1.0, true)
+			on.draw_line(pts[i] + up * wide[i] * 0.55, pts[i + 1] + up * wide[i + 1] * 0.55, Color(blue.lightened(0.25), 0.85 * a), maxf(u * 0.045, 1.0), true)
+			var run := pow(0.5 + 0.5 * sin(i * 0.55 + k * 40.0), 4.0)
+			on.draw_line(pts[i], pts[i + 1], Color(blue.lerp(light, run), (0.25 + 0.75 * run) * a), maxf(wide[i] * 0.45, 1.0), true)
+		if turn == 0 and pts.size() > 1:
+			on.draw_line(from + wire, to + wire, Color(0.10, 0.10, 0.13, 0.8 * a), maxf(u * 0.05, 1.0), true)
+	if pts.size() > 6 and head < far:                                    # its head: eye, open jaw
+		var p := pts[0]
+		var to_ := (pts[0] - pts[2]).normalized()
+		var side := to_.orthogonal()
+		if side.dot(up) < 0.0:
+			side = -side
+		for q: float in [0.35, -0.55]:
+			on.draw_colored_polygon(PackedVector2Array([p + side * u * 0.26 * signf(q), p + to_ * u * 0.62 + side * u * q * 0.50, p - to_ * u * 0.05]), Color(0.03, 0.05, 0.10, a))
+			on.draw_line(p + side * u * 0.26 * signf(q), p + to_ * u * 0.62 + side * u * q * 0.50, Color(blue.lightened(0.3), a), maxf(u * 0.05, 1.0), true)
+		on.draw_circle(p + side * u * 0.10, u * 0.10, Color(light, a), true, -1.0, true)
+	if pts.size() > 14:                                                  # the flame it carries, seen through its skin
+		var b := pts[mini(13, pts.size() - 1)]
+		on.draw_circle(b, u * 0.70, Color(warm, 0.28 * a), true, -1.0, true)
+		on.draw_circle(b, u * 0.24, Color(warm, 0.95 * a), true, -1.0, true)

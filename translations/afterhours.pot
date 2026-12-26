@@ -3111,6 +3111,10 @@ msgstr ""
 msgid "Easy"
 msgstr ""
 
+#: game/kv/purse/kv_chest_page.gd
+msgid "Eelheart"
+msgstr ""
+
 #: game/autoload/graphics.gd
 msgid "Effects lowered to stay smooth"
 msgstr ""
@@ -4925,6 +4929,10 @@ msgstr ""
 
 #: game/modes/last_run/last_run_rules.gd game/modes/last_run/last_run_scene.gd
 msgid "Last Run. Caches are out."
+msgstr ""
+
+#: game/kv/purse/kv_chest_page.gd
+msgid "Last Tram"
 msgstr ""
 
 #: game/tutorial/docks_night.gd

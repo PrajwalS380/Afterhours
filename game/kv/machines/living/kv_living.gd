@@ -30,7 +30,14 @@ const KINDS := {
 	"three_seventeen": {"gun": "revolver", "core": "old_six_core", "who": 3, "air": {"dial": Vector3(0, 0.200, 0.044)}, "designs": [
 		{"metal_c": "ffc766", "metal_low": "2a1206", "enamel_c": "1440e0", "enamel_low": "030a3a", "storm_c": "ffb347", "paint_c": "e0082c", "pale_c": "f4ead2", "light_c": "ffdf9e"},      # one shape, one dress (D-1931)
 	]},
+	"last_tram": {"gun": "shotgun", "core": "two_doors_core", "who": 4, "air": {"wire": Vector3(0, 0.470, 0.040)}, "designs": [
+		{"metal_c": "f2b552", "metal_low": "15141a", "enamel_c": "c40c16", "enamel_low": "1c0204", "storm_c": "9cc4ff", "paint_c": "5a0a10", "pale_c": "f4e6c0", "light_c": "ffce84"},
+	]},
+	"eelheart": {"gun": "shikra", "core": "shikra_core", "who": 5, "air": {"wire": Vector3(0, 0.600, 0.034)}, "designs": [
+		{"metal_c": "dfe4ee", "metal_low": "0c0e14", "enamel_c": "1c2230", "enamel_low": "05060a", "storm_c": "1f7dff", "paint_c": "ff9a2a", "pale_c": "e9ecd2", "light_c": "a9ecff"},
+	]},
 }
+const SWINGS := {"three_seventeen": ["cylinder", "crane"], "last_tram": ["barrels", "barrels"]}      ## what its loose part hangs on, and what opens for loading
 const TICK := 0.2                                        ## s, 3:17: a watch goes five times a second
 const ROUND := TAU * 6.0                                 ## rad after which all its wheels and hands stand as they stood
 
@@ -169,6 +176,8 @@ static func air_material(kind_: String, design: int) -> ShaderMaterial:
 static func breath(d: Dictionary) -> ArrayMesh:
 	if d.has("paper"):                                                        # Kite Cutter: a paper windmill
 		return cards([[d.paper, Vector3.UP, 0.34, 3.0]], AABB(Vector3(-0.3, -0.1, -0.3), Vector3(0.6, 0.6, 0.6)))
+	if d.has("wire"):                                                         # Last Tram: sparks of the wire over the street
+		return cards([[d.wire, Vector3.UP, 0.42, 3.0]], AABB(Vector3(-0.4, 0.0, -0.4), Vector3(0.8, 0.9, 0.8)))
 	if d.has("dial"):                                                         # 3:17: a clock's hands
 		return cards([[d.dial, Vector3.UP, 0.30, 3.0]], AABB(Vector3(-0.3, -0.1, -0.3), Vector3(0.6, 0.6, 0.6)))
 	if d.has("pop"):                                                          # Tin Tiger: one star before its jaws
@@ -347,6 +356,11 @@ func lives(dt: float, heart: float, tilt: Vector3) -> void:
 	_wind -= winds
 	if kind == "three_seventeen":
 		_clock(dt)
+	elif kind == "last_tram":
+		_key = fposmod(_key + dt * ((0.5 if has("breath") else 0.0) + 5.0 * _aims) + 6.0 * _life.w * dt, TAU)      # its wheels want to go
+		_runs = Vector2(_key, floorf(_aims * 100.0) + 0.9 * smoothstep(0.0, 0.30, _swung()) * (1.0 if has("hands") else 0.0))
+	elif kind == "eelheart":
+		_runs.y = floorf(_aims * 100.0)
 	elif kind == "kite_cutter":
 		_runs.y = floorf(_aims * 100.0) + 0.9 * _fast * (1.0 if has("breath") else 0.0)
 	else:
@@ -375,9 +389,9 @@ func _process(dt: float) -> void:
 		_was = global_position
 		_fast = lerpf(_fast, go, 1.0 - exp(-dt * 6.0))
 		_runs.x = _slide()
-	if kind == "three_seventeen":                                             # its drum is the gun's own
+	if SWINGS.has(kind):                                                      # its drum, its barrels are the gun's own
 		var sk := gun.shape.skeleton
-		var b: int = gun.shape.parts.cylinder
+		var b: int = gun.shape.parts[SWINGS[kind][0]]
 		var x := Transform3D(KvGunShape.TURN, Vector3.ZERO)
 		mag.transform = x * sk.get_bone_global_pose(b) * sk.get_bone_global_rest(b).affine_inverse() * x.affine_inverse()
 		loads(_swung())
@@ -407,10 +421,10 @@ func _clock(dt: float) -> void:
 	_runs = Vector2(_key, floorf(_aims * 100.0) + 0.9 * smoothstep(0.0, 0.25, _swung()))
 
 
-## How far the drum is out of the revolver, 0 … 1.
+## How far the drum is out of the revolver, how far the barrels have fallen open, 0 … 1.
 func _swung() -> float:
 	var sk := gun.shape.skeleton
-	var b: int = gun.shape.parts.crane
+	var b: int = gun.shape.parts[SWINGS[kind][1]]
 	return clampf(rad_to_deg(sk.get_bone_pose_rotation(b).angle_to(sk.get_bone_rest(b).basis.get_rotation_quaternion())) / float(gun.shape.told.parts[b].hi), 0.0, 1.0)
 
 

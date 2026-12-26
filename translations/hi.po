@@ -2336,6 +2336,9 @@ msgstr ""
 msgid "Easy"
 msgstr "आसान"
 
+msgid "Eelheart"
+msgstr "बाम का दिल"
+
 msgid "Effects lowered to stay smooth"
 msgstr ""
 
@@ -3697,6 +3700,9 @@ msgstr ""
 
 msgid "Last Run. Caches are out."
 msgstr ""
+
+msgid "Last Tram"
+msgstr "आख़िरी ट्राम"
 
 msgid "Last boat"
 msgstr ""

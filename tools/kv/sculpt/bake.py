@@ -55,7 +55,7 @@ def reduce(v, t, n, hard=6):
     return v / 1000, t
 
 
-def coarse(c, step=4, full=False):
+def coarse(c, step=4, full=False, more=0.0006):
     """For far away: the same clay in bigger cells, so small curls are simply not there and nothing tears. full: tubes become rods."""
     w = c.whole()
     if full:
@@ -66,7 +66,7 @@ def coarse(c, step=4, full=False):
     mid = (w.d.shape[0] - 1) // 2
     b = Clay.__new__(Clay)
     b.cell, b.lo = w.cell * step, w.lo + np.array([mid % step * w.cell, 0, 0])
-    b.d = (gaussian_filter(w.d, 1.6) - 0.0006)[mid % step::step, ::step, ::step]
+    b.d = (gaussian_filter(w.d, 1.6 if more else 0.7) - more)[mid % step::step, ::step, ::step]
     if not (b.d < 0).any():                                                # thinner than those cells (the hand of a clock): as it is
         return tidy(*reduce(*w.mesh(), 4000)) if step <= 2 else coarse(c, step // 2, full)
     return tidy(*b.mesh())
@@ -159,9 +159,9 @@ def main():
         fine, faces = {}, 0
         for name, kind, c in parts:
             c.d = gaussian_filter(c.d, 0.8)                               # the steps of the cells would show in polished metal
-            v, t = c.whole().mesh()
+            v, t = coarse(c, 2, more=0.0) if getattr(who, "EVEN", False) else c.whole().mesh()      # EVEN: for hollow things, whose thin walls hold on to their triangles
             faces += len(t)
-            fine[name] = tidy(*reduce(v, t, getattr(who, "FINE", 0.08) * len(t)))               # closed: an open edge would hold on to its triangles
+            fine[name] = tidy(*reduce(v, t, getattr(who, "FINER", {}).get(name, getattr(who, "FINE", 0.08)) * len(t)))               # closed: an open edge would hold on to its triangles
         print("%.2f million faces, %.0f s" % (faces / 1e6, time.time() - t0), flush=True)
         pickle.dump((parts, fine, faces), open(kept, "wb"), protocol=4)
     clay = {n: c for n, _, c in parts}
@@ -182,16 +182,19 @@ def main():
         low = {}
         for n in fine:
             want, ask = most * share[n] / total, (1 if SINGLE else 2) * most * share[n] / total * len(fine[n][1]) / max(len(seen[n]), 1)
-            hard, best = 8 if level == "far" else 6, None
+            hard, best = 8 if level == "far" else 7 if getattr(who, "EVEN", False) else 6, None
             for _ in range(7):                                            # until as many are left as should be
                 v, t = halve(*tidy(*lost(*reduce(*(blunt[n] if level == "far" else fine[n]), ask, hard), [clay[o] for o in clay if o != n], 0.0012)))
                 if len(t) >= (10 if best is None or len(best[1]) >= 10 else 2) and (best is None or abs(len(t) - want) < abs(len(best[1]) - want)):
                     best = v, t
                 if 0.9 < len(t) / want < 1.05:
                     break
-                if level == "far" and len(t) > 1.3 * want:                # it holds on to its edges: be rougher
+                if level != "near" and len(t) > 1.3 * want:                # it holds on to its edges: be rougher
                     hard += 1
                 ask *= want / max(len(t), want * 0.5)
+            if level == "middle" and best and len(best[1]) > 1.25 * want and len(best[1]) > 150:      # thin things hold on to their triangles: from evener cells it goes
+                v, t = halve(*tidy(*lost(*reduce(*coarse(clay[n], 2, more=0.0), want * (1 if SINGLE else 2) * 1.15, 7), [clay[o] for o in clay if o != n], 0.0012)))
+                best = (v, t) if len(t) < len(best[1]) else best
             v, t = best if best else halve(*blunt[n])      # so little that it is as it is
             low[n] = v, t
         chart, pack = xatlas.ChartOptions(), xatlas.PackOptions()

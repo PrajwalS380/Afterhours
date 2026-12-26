@@ -146,6 +146,10 @@ func test_what_leaves_the_gun() -> void:
 		for what: String in KvLivingVoice.SAYS[kind]:
 			var w := KvLivingVoice.sound(kind, what)
 			assert_between(w.data.size() / 2.0 / w.mix_rate, 0.2, 0.7, what)
+			var sum := 0.0
+			for i in range(0, w.data.size(), 2):
+				sum += pow(w.data.decode_s16(i) / 32768.0, 2.0)
+			assert_between(sqrt(sum / (w.data.size() / 2.0)), 0.01, 0.40, kind + " " + what + ": heard, and nothing that runs away")
 
 
 ## A nest: as large as the tin trunk, nothing solid in it, opens to the hands, goes by itself.

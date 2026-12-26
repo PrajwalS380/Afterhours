@@ -15,6 +15,8 @@ const KINDS := {
 	"tin_tiger": {"file": "tin_tiger_nest", "hinge": Vector3(0, 0.034, 0.046), "wide": 60.0, "edge": 0.118, "scale": 3.4},      # it yawns
 	"kite_cutter": {"file": "kite_cutter_nest", "hinge": Vector3(0, 0.0, 0.044), "wide": 24.0, "edge": 0.078, "scale": 3.6, "flies": 2.3},      # the upper one takes off and stands in the air
 	"three_seventeen": {"file": "three_seventeen_nest", "hinge": Vector3(0, 0.0440, 0.075), "wide": 108.0, "edge": 0.0880, "scale": 3.5, "hands": 7.0},      # its hands run back that far, then its door opens
+	"last_tram": {"file": "last_tram_nest", "hinge": Vector3(0, 0.0720, 0.066), "wide": 104.0, "edge": 0.1460, "scale": 3.5},      # its roof lifts off; empty, its lamp goes out
+	"eelheart": {"file": "eelheart_nest", "hinge": Vector3(0, 0.0560, 0.050), "wide": 112.0, "edge": 0.1200, "scale": 3.5},      # a drift net somebody pulled up
 }
 
 static var _made := {}
@@ -142,6 +144,13 @@ func _process(dt: float) -> void:
 			var thin := 1.0 - 0.98 * smoothstep(0.66, 1.0, _gone)
 			_small.transform = Transform3D(up, foot - up * foot) * Transform3D(TURN.scaled(Vector3(1.0, 1.0, thin) * float(KINDS[kind].scale)), Vector3.ZERO)
 			opens(1.0 - smoothstep(0.0, 0.4, _gone))
+		if kind == "last_tram":                                               # its lamp goes out, its roof shuts, and the stones close over it
+			opens(1.0 - smoothstep(0.0, 0.45, _gone))
+			_small.position.y = -0.46 * smoothstep(0.50, 1.0, _gone)
+		elif kind == "eelheart":                                              # the net falls flat, and something pulls it away
+			var flat := smoothstep(0.10, 0.60, _gone)
+			_small.transform = Transform3D(TURN.scaled(Vector3(1.0 + 0.10 * flat, 1.0 - 0.94 * flat, 1.0 + 0.10 * flat) * float(KINDS[kind].scale) * (1.0 - 0.9 * smoothstep(0.70, 1.0, _gone))), Vector3.ZERO)
+			opens(1.0 - 0.8 * flat)
 		if _gone >= 1.0:
 			queue_free()
 		if KINDS[kind].has("flies"):                                          # the sheets fold up, the kite is gone over the roofs

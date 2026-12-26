@@ -4,7 +4,7 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 uniform vec3 light_c : source_color = vec3(0.55, 0.92, 1.0);
 uniform vec3 paint_c : source_color = vec3(0.7, 0.02, 0.05);
 uniform vec3 drum_c : source_color = vec3(0.02, 0.4, 0.08);
-uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter, 3 3:17
+uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger, 2 Kite Cutter, 3 3:17, 4 Last Tram, 5 Eelheart
 uniform vec3 one_c : source_color = vec3(1.0, 0.02, 0.25);
 uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
 instance uniform vec2 told : instance_index(0) = vec2(0.0);      // how old 0 … 1, its own number
@@ -65,6 +65,60 @@ vec3 strips(vec2 q, float age) {
 	return c * smoothstep(1.0, 0.65, age) + light_c * exp(-dot(q, q) * 60.0) * smoothstep(0.18, 0.0, age) * 1.6;
 }
 
+// Blue sparks that crawl: they look for a way over the wall like small eels, each with a bright head, slower and slower, and go out one by one.
+vec3 crawls(vec2 q, float age) {
+	float r = length(q);
+	vec3 c = vec3(0.0);
+	float grown = 1.0 - exp(-age * 3.4);
+	for (int i = 0; i < 9; i++) {
+		float f = float(i);
+		float way = f * 0.698 + 0.6 * some(f);
+		float far_ = (0.36 + 0.56 * some(f + 11.0)) * grown;
+		vec2 d = vec2(q.x * cos(way) + q.y * sin(way), -q.x * sin(way) + q.y * cos(way));
+		float bend = 0.085 * sin(d.x * (11.0 + 7.0 * some(f + 5.0)) - age * 13.0 + f * 2.0) * smoothstep(0.0, 0.22, d.x) + 0.05 * sin(d.x * 5.0 + f);
+		float off = abs(d.y - bend);
+		float tail = max(far_ - (0.20 + 0.34 * (1.0 - age)), 0.0);
+		float on_ = smoothstep(tail, tail + 0.10, d.x) * smoothstep(far_ + 0.004, far_ - 0.012, d.x);
+		float lives = smoothstep(1.0, 0.72, age + 0.28 * some(f + 31.0)) * (0.75 + 0.25 * step(0.3, some(f + floor(age * 22.0))));
+		c += (drum_c * (smoothstep(0.030, 0.006, off) * 1.3 + 0.35 * exp(-off * 26.0)) + light_c * smoothstep(0.010, 0.002, off) * 1.3) * on_ * lives;
+		float hd = length(vec2(d.x - far_, d.y - (0.085 * sin(far_ * (11.0 + 7.0 * some(f + 5.0)) - age * 13.0 + f * 2.0) * smoothstep(0.0, 0.22, far_) + 0.05 * sin(far_ * 5.0 + f))));
+		c += (light_c * smoothstep(0.026, 0.010, hd) * 2.0 + drum_c * exp(-hd * 34.0) * 0.8) * lives;
+	}
+	c += drum_c * smoothstep(0.05, 0.0, abs(r - 0.75 * grown)) * smoothstep(0.35, 0.0, age) * 0.8;
+	return c + mix(drum_c, light_c, 0.6) * exp(-r * r * 40.0) * smoothstep(0.30, 0.0, age) * 2.4;
+}
+
+// As when the arm jumps off the wire: a white heart, arcs that look for a way over the wall and break, hot drops that fall and go from white to red.
+vec3 short_cut(vec2 q, float age) {
+	float r = length(q);
+	float a = atan(q.y, q.x);
+	float step_ = floor(age * 16.0);
+	float live = smoothstep(0.62, 0.30, age);
+	float arcs = 0.0;
+	for (int i = 0; i < 7; i++) {
+		float f = float(i);
+		float way = f * 0.8976 + 0.7 * some(f) + (some(f + step_ * 3.0) - 0.5) * 0.5 + 0.22 * sin(r * 19.0 + f * 5.0 + step_) + 0.14 * sin(r * 43.0 + f * 2.0 - step_ * 1.7);
+		float d = abs(sin((a - way) * 0.5)) * 2.0 * r;
+		float far_ = (0.28 + 0.52 * some(f + step_ + 9.0)) * smoothstep(0.0, 0.10, age);
+		arcs += (smoothstep(0.016, 0.003, d) + 0.16 * smoothstep(0.075, 0.0, d)) * smoothstep(far_, far_ * 0.7, r) * step(0.30, some(f * 1.7 + step_ * 2.3));
+	}
+	vec3 c = mix(drum_c, vec3(1.5), clamp(arcs - 0.55, 0.0, 1.0)) * arcs * live * 1.5;
+	for (int i = 0; i < 14; i++) {                              // drops
+		float f = float(i);
+		float b = f * 2.399 + some(f);
+		float fast = 0.25 + 0.60 * some(f + 20.0);
+		float t = age * (0.8 + 0.4 * some(f + 33.0));
+		vec2 at = vec2(cos(b), sin(b)) * fast * (1.0 - exp(-t * 4.0)) + vec2(0.0, 0.95 * t * t);
+		vec2 v = normalize(vec2(cos(b), sin(b)) * fast * 4.0 * exp(-t * 4.0) + vec2(0.0, 1.9 * t + 0.01));
+		vec2 d = q - at;
+		d = vec2(dot(d, v), d.x * v.y - d.y * v.x);
+		float in_ = smoothstep(0.020, 0.006, length(d * vec2(0.35, 1.0)));
+		c += mix(vec3(1.0, 0.26, 0.05), light_c * 1.8, smoothstep(0.7, 0.1, t)) * in_ * smoothstep(1.0, 0.75, t);
+	}
+	c += mix(drum_c, vec3(1.0), 0.6) * exp(-r * r * 46.0) * smoothstep(0.22, 0.0, age) * 2.2;
+	return c + light_c * exp(-r * r * 90.0) * smoothstep(0.9, 0.2, age) * 0.5;      // the spot stays hot a moment
+}
+
 // A dial for a blink: rim, twelve strokes, two hands that run back and stop at 3:17, and small wheels that jump out and roll away.
 vec3 dial(vec2 q, float age) {
 	float r = length(q);
@@ -101,7 +155,11 @@ vec3 dial(vec2 q, float age) {
 
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0;
-	if (who == 3) {
+	if (who == 5) {
+		ALBEDO = crawls(q, told.x) * (1.0 - fog_on(place, CAMERA_POSITION_WORLD).a);
+	} else if (who == 4) {
+		ALBEDO = short_cut(q, told.x) * (1.0 - fog_on(place, CAMERA_POSITION_WORLD).a);
+	} else if (who == 3) {
 		ALBEDO = dial(q, told.x) * (1.0 - fog_on(place, CAMERA_POSITION_WORLD).a);
 	} else
 	if (who == 2) {

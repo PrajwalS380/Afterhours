@@ -47,6 +47,8 @@ M = {
     "ridge_rifle": (arms.ARMS["ridge_rifle"], "gun", "Ridge Rifle", 4.0, "metal_sheet", False, (0.972, 2)),
     "longshot": (arms.ARMS["longshot"], "gun", "Longshot", 4.6, "metal_sheet", False, (1.026, 2)),
     "long_eye": (arms.ARMS["long_eye"], "gun", "Long Eye", 4.6, "metal_sheet", False, (0.972, 2)),
+    "two_doors_core": (arms.ARMS["two_doors_core"], "gun", "", 2.6, "metal_sheet", False, (0.586, 2)),
+    "shikra_core": (arms.ARMS["shikra_core"], "gun", "", 4.4, "metal_sheet", False, (0.935, 2)),
     "two_doors": (arms.ARMS["two_doors"], "gun", "Two Doors", 2.6, "metal_sheet", False, (0.586, 2)),
     "breaker_core": (arms.ARMS["breaker_core"], "gun", "", 3.4, "metal_sheet", False, (0.826, 2)),
     "breaker": (arms.ARMS["breaker"], "gun", "Breaker", 3.4, "metal_sheet", False, (0.826, 2)),
