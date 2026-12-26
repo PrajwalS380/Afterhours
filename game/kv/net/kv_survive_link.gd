@@ -186,10 +186,21 @@ func _physics_process(_dt: float) -> void:
 	now += 1
 	if not _news.is_empty():
 		if night.rules.people.me.state == "up":
-			_right(_news)
+			if _news.ack == 0:                # the server hasn't heard a step from here yet
+				_stands(_news.at)
+			else:
+				_right(_news)
 		_news = {}
 	var to := latest - LATE
 	_show = to if absf(to - _show) > 10.0 else _show + 1.0 + clampf((to - _show) * 0.1, -0.3, 0.3)
+
+
+## A slow phone builds the world longer than KvGuest.BUILDS_S, and the computer has walked for you meanwhile: you wake where
+## your body is, not where it was, and aren't thrown there after the first step (D-1951).
+func _stands(at: Vector3) -> void:
+	if walker.body.global_position.distance_to(at) > 1.0:
+		_past.clear()
+		night.wakes_at(at)
 
 
 func _process(dt: float) -> void:

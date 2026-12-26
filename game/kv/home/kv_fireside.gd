@@ -58,6 +58,16 @@ var _facing := 0.0
 var _wind := AudioStreamPlayer.new()
 var face := KvHomeFace.new()
 var _t := 0.0
+# The film of a great find (chapter 69), s. It waits below 0. The fire goes out and all is still; what you hold wakes by its own light;
+# it speaks, the sky answers, and the fire is back.
+const NO_FILM := -100.0
+const FILM_DARK := 0.8
+const FILM_WAKES := 1.7
+const FILM_SPEAKS := 3.7
+const FILM_BACK := 5.3
+const FILM_ENDS := 6.1
+var _film := NO_FILM
+var _found := ""
 
 
 func _ready() -> void:
@@ -285,6 +295,93 @@ func try_on(id: String) -> void:
 		KvGunLook.deed(you.held, 1.0)          # as it looks after a great night
 
 
+## The great one: `wait` s until its hatch is open.
+func find(id: String, wait: float) -> void:
+	if Settings.reduced_motion():
+		return
+	_found = id
+	_film = -wait
+
+
+func filming() -> bool:
+	return _film >= 0.0
+
+
+## A touch goes on.
+func film_skip() -> void:
+	if _film > 0.4 and _film < FILM_BACK:
+		if _film < FILM_SPEAKS:
+			_wakes(false)
+		_film = FILM_BACK
+
+
+func film_off() -> void:
+	if filming():
+		_wakes(false)
+	_film = NO_FILM
+	_lit(1.0)
+
+
+## How much of the page is there while the film runs.
+func film_page() -> float:
+	return 1.0 if _film < 0.0 else maxf(1.0 - smoothstep(0.0, 0.5, _film), smoothstep(FILM_BACK, FILM_ENDS, _film))
+
+
+func _wakes(asleep: bool) -> void:
+	if you.held is KvGunShape and you.held.living:
+		you.held.living.set_process(not asleep)
+
+
+func _lit(k: float) -> void:
+	land.bright = k
+	_sun.light_energy = SKIES[sky].sun_k * k
+	_fill.light_energy = SKIES[sky].fill_k * k
+	_air.ambient_light_energy = maxf(k, 0.10)
+	var own := smoothstep(FILM_WAKES, FILM_SPEAKS, _film) if _film > 0.0 else 1.0
+	_air.background_energy_multiplier = maxf(k, 0.12 + 0.75 * own)      # what shines back from its metal
+	for q: CPUParticles3D in [_drops, _snow]:
+		q.speed_scale = maxf(k, 0.02)        # the rain hangs still in the air
+	_wind.volume_db = lerpf(-60.0, -20.0, sqrt(k))
+	_crackle.volume_db = lerpf(-60.0, -14.0, sqrt(k))
+
+
+func _run_film(dt: float) -> void:
+	if _film == NO_FILM:
+		return
+	var was := _film
+	_film += dt
+	if _film < 0.0:
+		return
+	if was < 0.0:
+		try_on(_found)
+		_wakes(true)
+		turn = 0.0
+	var k := 1.0 - smoothstep(0.0, FILM_DARK, _film)
+	if _film >= FILM_SPEAKS:
+		k = smoothstep(FILM_SPEAKS, FILM_SPEAKS + 0.35, _film)
+	_lit(k)
+	var gun: KvLiving = you.held.living if you.held is KvGunShape else null
+	if was < FILM_WAKES and _film >= FILM_WAKES:
+		_wakes(false)
+		Haptics.buzz(25, 0.5)
+	if gun and _film < FILM_BACK + 0.5:
+		gun.rises(smoothstep(FILM_WAKES, FILM_SPEAKS, _film) * (1.0 - smoothstep(FILM_BACK, FILM_BACK + 0.5, _film)))
+	if was < FILM_SPEAKS and _film >= FILM_SPEAKS:
+		if gun:
+			gun.fired()
+		land.strike()
+		_thunder.play()
+		Haptics.buzz(90, 1.0)
+	if _film >= FILM_ENDS:
+		_film = NO_FILM
+		_lit(1.0)
+
+
+## 0…1: how high you hold it up, and how near the lens is.
+func _shows() -> float:
+	return 0.0 if _film < 0.0 else smoothstep(0.1, FILM_WAKES, _film) * (1.0 - smoothstep(FILM_BACK - 0.3, FILM_ENDS, _film))
+
+
 func chest_away(back := true) -> void:
 	if chest:
 		chest.queue_free()
@@ -335,6 +432,11 @@ func _now() -> Array:
 func _see(dt: float) -> void:
 	_to = minf(_to + dt / _to_s, 1.0)
 	var a := _now()
+	var near := _shows()
+	if near > 0.0:                           # close to what you hold, slowly closer. The lens stays: the land is a picture taken from there
+		var on := _at + Vector3(0.0, 1.37, 0.20)
+		var from := (a[0] as Vector3).lerp(on, 0.06)
+		a = [(a[0] as Vector3).lerp(from, near), ((a[0] as Vector3) + ((a[1] as Vector3) - a[0]).normalized() * 3.0).lerp(on, near), lerpf(a[2], 21.0 - 2.5 * smoothstep(0.0, FILM_BACK, _film), near)]
 	var sway := Vector3.ZERO if Settings.reduced_motion() else Vector3.RIGHT * sin(_t * 0.31) * 0.045 + Vector3.UP * sin(_t * 0.23) * 0.02
 	eye.global_position = a[0] + sway
 	eye.look_at(a[1] + sway * 0.3)
@@ -343,6 +445,7 @@ func _see(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	_run_film(dt)
 	_see(dt)
 	var to := _spot() - _at
 	to.y = 0.0
@@ -354,21 +457,34 @@ func _process(dt: float) -> void:
 	var want := atan2(go.x, go.z) * 0.72 if go.length() > 0.5 else FACING + (0.22 if shot != "story" else -0.35) + turn
 	_facing = lerp_angle(_facing, want, 1.0 - exp(-dt * 7.0))
 	_key.position = _at + Vector3(1.75 if shot != "story" else -1.75, 1.50, 0.75)
-	_key.light_energy = SKIES[sky].key * (1.0 + 0.10 * sin(_t * 7.3) + 0.06 * sin(_t * 12.7 + 1.0))
-	at_ease(you, Transform3D(Basis(Vector3.UP, _facing), _at), face.page in ["bench", "wakes"])
+	_key.light_energy = SKIES[sky].key * (1.0 + 0.10 * sin(_t * 7.3) + 0.06 * sin(_t * 12.7 + 1.0)) * land.bright
+	_key.light_color = Color(1.0, 0.66, 0.42)
+	if _film >= 0.0 and _film < FILM_SPEAKS:          # the same lamp, now as the light that comes out of the gun
+		var own := smoothstep(FILM_WAKES, FILM_SPEAKS, _film)
+		if own > 0.0:
+			_key.position = _at + Vector3(0.10, 1.30, 0.62)
+			_key.light_color = _own_light()
+			_key.light_energy = own * (1.5 + 0.5 * sin(_t * 9.0))
+	at_ease(you, Transform3D(Basis(Vector3.UP, _facing), _at), face.page in ["bench", "wakes", "wreck"], _shows())
 	if go == Vector3.ZERO:                   # nobody can be painted while walking
 		_pose(dt)
 	you.move(dt, _at, _facing, go)
 	you.look_at_point = eye.global_position if fmod(_t, 14.0) < 9.0 else Vector3(3.0, 1.9, -4.0)
 
 
-## `shows`: a small one is held up, where it can be seen. How you stand when nothing hunts you: a long gun low across the body, or just arms.
-static func at_ease(you: KvBody, me: Transform3D, shows: bool) -> void:
+func _own_light() -> Color:
+	if you.held is KvGunShape and you.held.living:
+		return Color(str(KvLiving.KINDS[you.held.living.kind].designs[you.held.living.design()].light_c))
+	return Color(0.85, 0.80, 1.0)
+
+
+## `up`: 0…1, held up before the lens. `shows`: a small one is held up, where it can be seen. How you stand when nothing hunts you: a long gun low across the body, or just arms.
+static func at_ease(you: KvBody, me: Transform3D, shows: bool, up := 0.0) -> void:
 	var tall := you.bone_rest("head").y / 1.60
 	var long_gun: bool = KvGuns.is_gun(you.held_kind) and KvArms.LONG[you.held_kind] > 0.2
 	if long_gun:
-		var way := Vector3(0.80, -0.42, 0.42).normalized()
-		var palm := Vector3(-0.13, 1.06, 0.23) * tall
+		var way := Vector3(0.80, -0.42, 0.42).lerp(Vector3(0.90, 0.24, 0.20), up).normalized()
+		var palm := Vector3(-0.13, 1.06, 0.23).lerp(Vector3(-0.19, 1.27, 0.32), up) * tall
 		you.held_way = me.basis * way
 		you.held_top = me.basis * Vector3(0.35, 0.90, 0.25).normalized()
 		you.reach[1] = me * palm
@@ -377,12 +493,12 @@ static func at_ease(you: KvBody, me: Transform3D, shows: bool) -> void:
 		you.reach_k[1] = 1.0
 		you.grip = 1.0
 		return
-	if KvGuns.is_gun(you.held_kind) and shows:      # before the coat
+	if KvGuns.is_gun(you.held_kind) and (shows or up > 0.0):      # before the coat
 		you.held_way = me.basis * Vector3(0.80, 0.42, 0.42).normalized()
 		you.held_top = me.basis * Vector3(-0.42, 0.88, 0.20).normalized()
-		you.reach[1] = me * (Vector3(-0.17, 1.22, 0.30) * tall)
+		you.reach[1] = me * (Vector3(-0.17, 1.22, 0.30).lerp(Vector3(-0.20, 1.22, 0.38), up) * tall)
 		you.reach_k[0] = 0.0
-		you.reach_k[1] = 1.0
+		you.reach_k[1] = 1.0 if shows else smoothstep(0.0, 0.6, up)
 		you.grip = 1.0
 		return
 	you.reach_k[0] = 0.0

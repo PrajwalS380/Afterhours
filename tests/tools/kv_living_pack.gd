@@ -1,6 +1,6 @@
 extends Node
 ## Packs a sculpted gun (K-51) for the game: python3 tools/kv/sculpt/bake.py cloudburst --out DIR, then
-##   godot --headless --path . res://tests/tools/kv_living_pack.tscn -- --in DIR --who cloudburst
+##   godot --headless --path . res://tests/tools/kv_living_pack.tscn -- --in DIR --who cloudburst [--q 0.66, how good the pictures are stored]
 ## One file for each distance: surface 0 is the body, surface 1 what hangs on the magazine. The pictures are copied beside them.
 
 const ROW := 16
@@ -36,7 +36,7 @@ func _ready() -> void:
 			for k in wide * wide:
 				one[k] = rgba[k * 4 + c]
 			flat.blit_rect(Image.create_from_data(wide, wide, false, Image.FORMAT_L8, one), Rect2i(0, 0, wide, wide), Vector2i(c % 2, c / 2) * wide)
-		flat.save_webp(DIR + "%s_%s_shape.webp" % [who, level], true, 0.75)
+		flat.save_webp(DIR + "%s_%s_shape.webp" % [who, level], true, 0.75 if not "--q" in args else float(args[args.find("--q") + 1]))
 		FileAccess.open(DIR + "%s_%s_shape.webp.import" % [who, level], FileAccess.WRITE).store_string("[remap]\n\nimporter=\"keep\"\n")
 		var kb := [FileAccess.get_file_as_bytes(to).size() / 1024, FileAccess.get_file_as_bytes(DIR + "%s_%s_shape.webp" % [who, level]).size() / 1024]
 		sum += kb[0] + kb[1]

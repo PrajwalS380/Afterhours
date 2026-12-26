@@ -10,6 +10,11 @@ const NEARER := 0.9                      ## m it comes nearer in a fight
 const OVER_IT := 2.6                     ## m, to see what the hands do
 const LATE_S := 0.06
 const THICK := 0.16                      ## m the camera keeps from walls
+const AHEAD := [0.0, 0.15, 0.32, 0.50, 0.70]   ## s: it looks where walls will be, so it comes in softly before they are there (D-1952)
+const COMES := 6.0                       ## m/s it comes in at most for what it saw in time
+const INTO := 0.03                       ## m of THICK it may use up on the way
+const LAGS := 0.14                       ## s the soft movement itself is late
+const NARROW := 0.42                     ## m to both sides: a post or a rope this thin passes through the picture, it isn't dodged
 const LAYER := 1 << 19                   ## things only the camera feels
 const HAND := 0.0035                     ## rad of a steady hand's movement
 const FOV := 58.0
@@ -39,6 +44,13 @@ var closer := 0.0                        ## 0…1: a longer lens for a wide view
 var _at := Vector3.INF
 var _ears := AudioListener3D.new()       ## you hear from where you stand, not from where the picture is taken
 var _far := BACK
+var _far_v := 0.0
+var _off := 0.0                          ## m to the side, now
+var _off_v := 0.0
+var _last := Vector3.INF                 ## the feet in the last picture
+var _go := Vector3.ZERO                  ## m/s of the feet, softly
+var _yaw_was := 0.0
+var _yaw_v := 0.0                        ## rad/s the view turns, softly
 var _side := SIDE
 var _t := 0.0
 var _rush := 0.0
@@ -113,10 +125,38 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_at = want if not _at.is_finite() or _at.distance_to(want) > 3.0 else _at.lerp(want, late)
 	var space := get_world_3d().direct_space_state
 	_side = lerpf(_side, (SIDE * off_side + 0.14 * _fight + 0.24 * _aside) * shoulder, 1.0 - exp(-7.0 * dt))
-	var side := _free(space, _at, turn.x * signf(_side), absf(_side), not_these)
-	var pivot := _at + turn.x * signf(_side) * side
-	var far := _free(space, pivot, turn.z, (BACK - NEARER * _fight) * stand - OVER_IT * _aside, not_these)
-	_far = far if far < _far else lerpf(_far, far, 1.0 - exp(-4.0 * dt))      # in at once, out slowly
+	var jumped := not _last.is_finite() or _last.distance_to(feet) > 3.0
+	var soft := 1.0 - exp(-14.0 * dt)
+	_go = Vector3.ZERO if jumped else _go.lerp((feet - _last) / maxf(dt, 0.001), soft)
+	_yaw_v = 0.0 if jumped else lerpf(_yaw_v, wrapf(yaw - _yaw_was, -PI, PI) / maxf(dt, 0.001), soft)
+	_last = feet
+	_yaw_was = yaw
+	var side := _beside(space, _at, turn.x * signf(_side), absf(_side), not_these) * signf(_side)
+	var o := KvGun.glide(_off, _off_v, side, 16.0, dt)
+	_off = side if jumped else o.x
+	_off_v = 0.0 if jumped else o.y
+	if absf(_off) > absf(side) + INTO and not jumped:      # out of a wall quickly
+		o = KvGun.glide(_off, _off_v, side, 48.0, dt)
+		_off = o.x
+		_off_v = o.y
+	var most := (BACK - NEARER * _fight) * stand - OVER_IT * _aside
+	var far := most
+	var wall := most
+	for t: float in AHEAD:
+		var then := Basis(Vector3.UP, clampf(_yaw_v * t, -1.2, 1.2)) * turn
+		var at := _at + _go * t
+		var by := absf(side) if t == 0.0 else _beside(space, at, then.x * signf(_side), absf(_side), not_these)
+		var free := _past(space, at, by * signf(_side), then, most, not_these)
+		wall = free if t == 0.0 else wall
+		far = minf(far, free + COMES * maxf(t - LAGS, 0.0))
+	var f := KvGun.glide(_far, _far_v, far, 14.0 if far < _far else 5.0, dt)      # in quickly, out slowly, never at once
+	_far = far if jumped else f.x
+	if _far > wall + INTO and not jumped:    # it wasn't foreseen: there in four pictures, not in one
+		f = KvGun.glide(_far, _far_v, wall, 48.0, dt)
+		_far = f.x
+		_far_v = f.y
+	_far_v = 0.0 if jumped else f.y
+	var pivot := _at + turn.x * _off
 	global_transform = Transform3D(turn * _hand(out), pivot + turn.z * _far)
 	_lens = lerpf(_lens, lerpf(lerpf(fov_behind, 40.0, closer), maxf(66.0, fov_behind + 4.0), _rush), 1.0 - exp(-2.5 * dt))
 	fov = zoom(lerpf(_lens, fov_own, smoothstep(0.0, 1.0, inside)), lens, aim)
@@ -159,6 +199,35 @@ func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: f
 	q.exclude = not_these
 	var r := space.cast_motion(q)
 	return far * r[0] if not r.is_empty() else far
+
+
+## A little less than up to the thing beside the shoulder: whoever touches it finds no way back from there.
+func _beside(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: float, not_these: Array[RID]) -> float:
+	var f := _free(space, from, way, far, not_these)
+	return f if f >= far - 0.001 else maxf(f - 0.05, 0.0)
+
+
+## How far back it can stand. What is as thin as a post may pass between you and it.
+func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Basis, far: float, not_these: Array[RID]) -> float:
+	var from := head + turn.x * off
+	var f := _free(space, from, turn.z, far, not_these)
+	if f < 0.005:                            # begins inside something thin beside the shoulder: that isn't behind you
+		f = _free(space, head + turn.x * off * 0.4, turn.z, far, not_these)
+	if f >= far - 0.01:
+		return f
+	# When it still sees the head past the edge of something, it needn't come in.
+	var to := from + turn.z * far - head
+	if _free(space, head, to.normalized(), to.length(), not_these) >= to.length() - 0.01:
+		return far
+	if f < 0.6:
+		return f
+	for s: float in [-NARROW, NARROW]:
+		var at := from + turn.z * maxf(f - 0.35, 0.0) + turn.x * s
+		if _free(space, at, turn.z, minf(1.2, far - f + 0.35), not_these) < minf(1.2, far - f + 0.35) - 0.01:
+			return f                         # wide: a wall
+	var behind := from + turn.z * far        # and is there room behind it?
+	var back := _free(space, behind, -turn.z, far - f, not_these)
+	return far if back > 0.3 else f
 
 
 func _hand(out: float) -> Basis:

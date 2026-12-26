@@ -293,6 +293,10 @@ func _at(p: Vector2) -> String:
 func _gui_input(e: InputEvent) -> void:
 	if _gone >= 0.0 or arranges:
 		return
+	if home.filming():
+		if e is InputEventMouseButton and e.pressed:
+			home.film_skip()
+		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			_from = e.position
@@ -506,7 +510,9 @@ func _draw() -> void:
 	_r = size.x - k.right - h * 0.055
 	_hits = []
 	_shade()
-	var a := smoothstep(0.0, 1.0, _in)
+	var a := smoothstep(0.0, 1.0, _in) * home.film_page()
+	if a <= 0.0:
+		return
 	match page:
 		"": _home(a)
 		"story": _story(a)

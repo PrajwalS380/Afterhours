@@ -101,12 +101,13 @@ void fragment() {
 		float left = smoothstep(0.75, 0.0, fract(1.0 - r)) * breaks;
 		float runs = 1.0 + 1.6 * (0.5 + 0.5 * sin(6.2832 * (now / 6.5) + texture(noise, q * 0.012).r * 16.0));
 		float edge = smoothstep(runs, runs * 0.25, off);
-		float much = max(crest, edge * (0.30 + 0.45 * wide));
+		float much = max(crest, edge * (0.20 + 0.42 * wide));
 		// bubbles: where there is much of it a skin with small holes, where it dissolves only threads between them
 		float holes = wide * 0.30 + mid * 0.34 + tiny * 0.22 + grain * 0.14;
-		float skin = smoothstep(0.50 - 0.22 * much, 0.60 - 0.18 * much, holes) * smoothstep(0.05, 0.4, much);
+		float skin = smoothstep(0.50 - 0.20 * much, 0.76 - 0.20 * much, holes) * smoothstep(0.05, 0.6, much);      // it thins out, it isn't cut off
+		skin *= 0.62 + 0.38 * smoothstep(0.36, 0.62, tiny * 0.6 + grain * 0.4);
 		float thread = smoothstep(0.085, 0.0, abs(mid * 0.55 + tiny * 0.30 + wide * 0.15 - 0.5)) * left * smoothstep(0.42, 0.58, wide);
-		foam = max(foam, max(skin * (0.62 + 0.9 * (grain - 0.42) + 0.5 * (tiny - 0.5)), thread * 0.55));
+		foam = max(foam, max(skin * (0.62 + 0.9 * (grain - 0.42) + 0.5 * (tiny - 0.5)), thread * 0.42));
 		float close = smoothstep(7.0, 2.5, far) * smoothstep(0.03, 0.12, foam);
 		if (close > 0.0) {                                                     // from near it is bubbles: walls where it is thin, froth where it is thick
 			vec2 swim = q + s1 * 1.5 + (vec2(tiny, grain) - 0.5) * 0.10;

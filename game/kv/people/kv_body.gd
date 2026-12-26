@@ -109,6 +109,9 @@ var _rest: Array[Vector3] = []
 var _parent: PackedInt32Array = []
 var _turn: Array[Basis] = []                 ## how every bone is turned from its rest, in the body's space
 var _at: Array[Vector3] = []
+var recorded := true                         ## moves as real people were recorded (KvGait). false: worked out, as before
+var _real := 0.0                             ## 0…1, how much of that is seen
+var _gait := {}
 var _hips_y := 0.0
 var _carry := 0.9
 var _goes := 0.0                             ## 0…1, on their way: the legs carry as in walking
@@ -467,7 +470,12 @@ func _hips(dt: float) -> void:
 	centre.y = 0.0
 	var idle := 1.0 - clampf(s.speed / 0.5, 0.0, 1.0)
 	var shift := sin(_t * 0.31) * smoothstep(0.2, 0.9, absf(sin(_t * 0.31)))          # weight on one leg, then on the other
+	var upright := 1.0 - clampf(maxf(maxf(maxf(crouch, flat), maxf(slid, sit)), maxf(maxf(lie, kneel), off_ground)), 0.0, 1.0)
+	_real = lerpf(_real, clampf(s.speed / 0.7, 0.0, 1.0) * upright * (1.0 - 0.6 * s.on_stairs) * (1.0 - fight) if s.moving and recorded else 0.0, 1.0 - exp(-10.0 * dt))
+	_gait = KvGait.at(s.phase, s.speed, s._backs) if _real > 0.01 else {}
 	var left := Vector3(cos(s.yaw), 0, -sin(s.yaw))
+	if _gait:
+		sway = lerpf(sway, clampf(_gait.sway.x * hip_height, -0.05, 0.05), _real)
 	var want := centre.limit_length(0.12) * idle + left * (sway + 0.030 * shift * idle - 0.13 * peek)
 	_hips_xz = _hips_xz.lerp(want, 1.0 - exp(-(5.0 + 9.0 * (1.0 - idle)) * dt))
 	# Going up or down stairs the hips go with the way at once and only the rest swings. They were held to 1.3 m/s before, stairs
@@ -650,9 +658,13 @@ func _pose() -> void:
 	var breath := sin(_t * (1.5 + 2.2 * _run))
 	# Shivering comes in waves, stops for a moment when somebody pulls himself together, and is smaller while walking.
 	_shiver = smoothstep(0.45, 0.9, cold) * smoothstep(-0.35, 0.5, sin(_t * 0.9) + 0.6 * sin(_t * 2.3)) * (1.0 - 0.6 * walk)
-	var hips := Basis(Vector3.UP, s.turned * (1.0 - maxf(flat, slid)) * (1.0 - off_ground) - 0.10 * _swing * (1.0 + 0.6 * _run) + 0.55 * twist - 0.22 * fight) * Basis(Vector3.BACK, 0.045 * mid * walk + 0.035 * shift) \
+	var made := 1.0 - _real                                                # what is worked out makes room for what was recorded
+	var hips := Basis(Vector3.UP, s.turned * (1.0 - maxf(flat, slid)) * (1.0 - off_ground) - 0.10 * _swing * (1.0 + 0.6 * _run) + 0.55 * twist - 0.22 * fight) * Basis(Vector3.BACK, 0.045 * mid * walk * made + 0.035 * shift) \
 		* Basis(Vector3.RIGHT, _lean.x * 0.45 + 0.42 * crouch * (1.0 - flat) + 0.40 * kneel - 0.30 * sit - 0.75 * slid) \
 		* Basis(Vector3.BACK, (0.13 * sin(TAU * _crawl) * _crawls) * flat + 0.22 * slid * _right())
+	if _gait:
+		var own: Vector3 = (_gait.hips as Basis).get_euler() * _real      # only a little of the tilt: the turn belongs to where the feet are, or the knees jerk
+		hips = hips * Basis.from_euler(Vector3(own.x * 0.15, 0.0, own.z * 0.1))
 	_turn[0] = hips
 	var hip_mid := (_rest[_id["upperleg01_L"]] + _rest[_id["upperleg01_R"]]) * 0.5
 	var here := home * _hips_xz
@@ -671,8 +683,10 @@ func _pose() -> void:
 		_at[0] = Vector3(here.x, _hips_y - s.pos.y, here.z) + hips * (_rest[0] - hip_mid)
 	# the back: takes the hips' turn back and turns the shoulders the other way
 	var out := 0.64 * peek + absf(peek) * twist * (0.09 + 0.24 * crouch)      # side on to a long gun, the bent back is already to the right
-	var chest := Basis(Vector3.BACK, out) * Basis(Vector3.UP, 0.11 * _swing * (1.0 + 0.9 * _run) + 1.05 * twist - 0.30 * fight) * Basis(Vector3.BACK, 0.50 * dip -0.020 * mid * walk - 0.025 * shift - _lean.y * 0.5) \
+	var chest := Basis(Vector3.BACK, out) * Basis(Vector3.UP, 0.11 * _swing * made * (1.0 + 0.9 * _run) + 1.05 * twist - 0.30 * fight) * Basis(Vector3.BACK, 0.50 * dip -0.020 * mid * walk * made - 0.025 * shift - _lean.y * 0.5) \
 		* Basis(Vector3.RIGHT, 0.045 + 0.10 * fight + 0.10 * guard + _lean.x + 0.30 * crouch * (1.0 - flat) - 0.40 * flat - 0.38 * slid + 0.92 * kneel + 0.22 * sit + (0.20 + 0.03 * sin(_t * 1.35)) * asleep + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
+	if _gait:                                                             # a gun or a stick in both hands keeps the shoulders quieter
+		chest = chest * Basis.IDENTITY.slerp(_gait.chest, _real * (0.45 if held else 1.0) * (1.0 - 0.8 * aim))
 	var bones := ["spine05", "spine04", "spine03", "spine02", "spine01"]
 	for i in bones.size():
 		_put(bones[i], hips.slerp(chest, (i + 1) / 5.0))
@@ -769,11 +783,18 @@ func _arm_pose(i: int, chest: Basis) -> void:
 	var bend := lerpf(0.22 + 0.16 * walk * maxf(go, 0.0), 1.75 + 0.35 * go, _run) + 0.5 * cold + 0.45 * crouch
 	bend += 0.022 * _shiver * sin(_t * 61.0 + i * 1.7)
 	var out := lerpf(0.15, 0.20, _run) - 0.08 * cold
+	if _gait:
+		swing *= 1.0 - 0.5 * _real
 	_put("clavicle" + e, chest * Basis(Vector3.BACK, side * (0.012 * sin(_t * 1.5) + 0.12 * cold)) * Basis(Vector3.UP, -side * 0.10 * swing))
 	_put("shoulder01" + e, _turn[_id["clavicle" + e]])
 	var body := chest
 	var dir := Vector3(side * out, -cos(swing + 0.25 * crouch), sin(swing + 0.25 * crouch)).normalized()
 	var fore := (dir.rotated(Vector3.RIGHT, -bend) + Vector3(-side * (0.05 + 0.20 * _run + 0.25 * cold), 0, 0)).normalized()
+	if _gait:
+		var mine: Array = [_gait.armL, _gait.foreL] if i == 0 else [_gait.armR, _gait.foreR]
+		var k := _real * (1.0 - 0.7 * cold)
+		dir = dir.slerp(mine[0], k).normalized()
+		fore = fore.slerp(mine[1], k).normalized()
 	var a := body * dir
 	var f := body * fore
 	var thumb := body * Vector3(-side * 0.35, 0.0, 1.0)
@@ -1043,6 +1064,8 @@ func _aim_arm(e: String, dir: Vector3, fore: Vector3, thumb: Vector3, along_hand
 	var across := (rt - along * rt.dot(along)).normalized()
 	var s := 1.0 if e == "_L" else -1.0
 	var fist := smoothstep(0.0, 0.6, fight * (1.0 - lie))
+	if recorded:                           # runners close their hands loosely
+		fist = maxf(fist, 0.62 * _run * (1.0 - lie) * (1.0 - reach_k[0 if e == "_L" else 1]))
 	var palm := along.rotated(across, -s * PI / 2.0)
 	if s * _rest[_id["shoulder01_L"]].x * _right() > 0.0:
 		_palm = _at[_id["wrist" + e]] + hand * (along * 0.088 + palm * 0.030)

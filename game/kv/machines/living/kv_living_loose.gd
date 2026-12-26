@@ -10,6 +10,9 @@ const LINE_S := 0.10
 const LINE_M := 16.0
 
 static var _cloud: ArrayMesh
+static var _eel: ArrayMesh
+static var _flat: PlaneMesh
+static var _lights := {}
 
 const HOPS := 3.0
 const FAR := 3.6                                         ## m the Tin Tiger comes along the lane
@@ -17,11 +20,23 @@ const FAR := 3.6                                         ## m the Tin Tiger come
 var lasts := SOUL_S
 var _toy: KvNest
 var _s := 0.0
+var _turned := 0.0                                       ## which way it goes: 1, -1. So that its face comes towards you
 var _seed := 0.0
+var _swims := false
 
 
 static func soul(kind: String, at: Vector3, size := 1.0, design := 0) -> KvLivingLoose:
 	var n := KvLivingLoose.new()
+	if kind in ["eelheart", "atlas_moth"]:                                                 # it swims, or flies, as nothing but light
+		if _eel == null and kind == "eelheart":
+			_eel = _ghost()
+		n.mesh = _eel if kind == "eelheart" else _square()
+		n.material_override = _light(kind, design)
+		n.position = at + Vector3(0, (HIGH + 0.75) * size, 0)
+		n.scale = Vector3.ONE * size
+		n._swims = true
+		n._start()
+		return n
 	if kind != "cloudburst":                                               # it hops along over the heads, as a wound-up toy hops over a table
 		n._toy = KvNest.make(kind, design)
 		n.add_child(n._toy)
@@ -71,12 +86,34 @@ func _tell() -> void:
 	if lasts == LINE_S:
 		set_instance_shader_parameter("life", Vector4(_seed + _s, 1.0, 0.0, 1.0 - u))
 		return
+	if _swims:
+		_faces_you()
+		set_instance_shader_parameter("life", Vector4(_s, smoothstep(0.0, 0.16, u) * smoothstep(1.0, 0.72, u), (u - 0.5) * FAR * 1.4, _turned if _turned != 0.0 else 1.0))
+		return
 	if _toy and _toy.soars:                                               # the kite: up steeply, one tight loop, and away over the roofs
 		var w := TAU * smoothstep(0.30, 0.72, u)
 		var at := Vector3((u - 0.5) * FAR + 0.75 * sin(w), HIGH + 1.0 + 1.3 * smoothstep(0.0, 0.3, u) + 0.75 * (1.0 - cos(w)) - 0.9 * smoothstep(0.24, 0.36, u) + 1.4 * smoothstep(0.75, 1.0, u), 0)
 		_toy.position = at
 		var big := 3.2 * smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.90, u)
 		_toy.basis = (Basis(Vector3(0, 0, -1), Vector3(0.85, -0.53, 0), Vector3(-0.53, -0.85, 0)) * Basis(Vector3.UP, w + 0.25 * sin(_s * 9.0))).scaled(Vector3.ONE * maxf(big, 0.01))
+		return
+	if _toy and _toy.kind == "three_seventeen":                           # the tall clock stands in the air, its hands run back, then it is an hour ago
+		var there := smoothstep(0.0, 0.14, u) * smoothstep(1.0, 0.90, u)
+		_toy.position = Vector3(0, HIGH + 0.55 + 0.06 * sin(_s * 2.2), 0)
+		_toy.basis = (Basis(Vector3.UP, -PI / 2.0 + 0.35 * sin(_s * 1.1)) * Basis(Vector3.RIGHT, PI / 2.0) * Basis(Vector3.UP, -PI / 2.0)).scaled(Vector3.ONE * 1.7 * maxf(there, 0.01))
+		_toy.opens(0.5 * smoothstep(0.10, 0.60, u) + 0.4 * smoothstep(0.66, 0.84, u))
+		return
+	if _toy and _toy.kind == "stepwell":                                   # it hangs over the lane upside down, full, and not a drop falls; then it drains upwards
+		var there := smoothstep(0.0, 0.10, u) * smoothstep(1.0, 0.94, u)
+		_toy.position = Vector3(0, HIGH + 1.35 + 0.05 * sin(_s * 2.0), 0)
+		_toy.basis = (Basis(Vector3.UP, 0.6 + _s * 0.5) * Basis(Vector3.RIGHT, PI - 0.30)).scaled(Vector3.ONE * 2.0 * maxf(there, 0.01))
+		_toy.opens(smoothstep(0.45, 0.95, u))
+		return
+	if _toy and _toy.kind == "last_tram":                                  # the last one of the night: it comes out of the dark over the lane, its lamp first, and drives on
+		var there := smoothstep(0.0, 0.10, u) * smoothstep(1.0, 0.94, u)
+		_faces_you()
+		_toy.position = Vector3((u - 0.5) * FAR * 1.5 * _turned, HIGH + 0.10 + 0.05 * absf(sin(_s * 9.0)), 0)
+		_toy.basis = (Basis(Vector3.UP, PI / 2.0 * (_turned if _turned != 0.0 else 1.0)) * Basis(Vector3.BACK, 0.03 * sin(_s * 9.0))).scaled(Vector3.ONE * 2.2 * maxf(there, 0.01))
 		return
 	if _toy:
 		var hop := fposmod(u * HOPS, 1.0)
@@ -105,3 +142,73 @@ static func _storm() -> ArrayMesh:
 	for i in 6:
 		all.append([Vector3(dice.randf_range(-0.9, 0.9), HIGH + 0.45, dice.randf_range(-0.4, 0.4)), Vector3(dice.randf_range(-0.35, 0.35), -1.0, dice.randf_range(-0.2, 0.2)).normalized(), dice.randf_range(1.4, 2.4), 1.0])
 	return KvLiving.cards(all, AABB(Vector3(-3, 0, -3), Vector3(6, 6, 6)))
+
+
+func _faces_you() -> void:
+	if _turned == 0.0 and is_inside_tree():
+		var cam := get_viewport().get_camera_3d()
+		_turned = -1.0 if cam and to_local(cam.global_position).x < 0.0 else 1.0
+
+
+static func _light(kind: String, design: int) -> ShaderMaterial:
+	if not _lights.has(kind):
+		var m := ShaderMaterial.new()
+		m.shader = load(KvLiving.DIR + ("kv_living_ghost.gdshader" if kind == "eelheart" else "kv_living_moths.gdshader"))
+		var d: Dictionary = KvLiving.KINDS[kind].designs[mini(design, KvLiving.KINDS[kind].designs.size() - 1)]
+		for word: String in ["light_c", "storm_c", "paint_c", "enamel_c"]:
+			m.set_shader_parameter(word, Color(str(d[word])))
+		m.set_shader_parameter("grain_tex", KvLiving.material(kind, design, "middle").get_shader_parameter("grain_tex"))
+		KvFog.join(m)
+		_lights[kind] = m
+	return _lights[kind]
+
+
+## A straight eel of 3.4 m along x with a fin on its back: the shader bends it. UV: along, round. UV2.x: 1 is fin.
+static func _ghost() -> ArrayMesh:
+	const RINGS := 56
+	const ROUND := 10
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in RINGS + 1:
+		var k := float(i) / RINGS
+		var x := (k - 0.5) * 3.4
+		var r := 0.135 * smoothstep(0.0, 0.42, k) * (1.0 - 0.18 * smoothstep(0.80, 0.90, k)) * sqrt(maxf(1.0 - pow(maxf(k - 0.90, 0.0) / 0.10, 2.0), 0.0)) + 0.004
+		for j in ROUND + 1:
+			var a := TAU * j / ROUND
+			st.set_uv(Vector2(k, float(j) / ROUND))
+			st.set_uv2(Vector2.ZERO)
+			st.set_normal(Vector3(0, -cos(a), sin(a)))
+			st.add_vertex(Vector3(x, -cos(a) * r * 1.12, sin(a) * r * 0.85))
+	for i in RINGS:
+		for j in ROUND:
+			var q := i * (ROUND + 1) + j
+			for w: int in [q, q + 1, q + ROUND + 1, q + 1, q + ROUND + 2, q + ROUND + 1]:
+				st.add_index(w)
+	var first := (RINGS + 1) * (ROUND + 1)
+	for i in RINGS + 1:
+		var k := float(i) / RINGS
+		var tall := 0.17 * smoothstep(0.0, 0.10, k) * smoothstep(0.86, 0.60, k)
+		var r := 0.135 * smoothstep(0.0, 0.42, k)
+		for j in 2:
+			st.set_uv(Vector2(k, float(j)))
+			st.set_uv2(Vector2.ONE)
+			st.set_normal(Vector3(0, 0, 1))
+			st.add_vertex(Vector3((k - 0.5) * 3.4, r + tall * j, 0))
+	for i in RINGS:
+		var q := first + i * 2
+		for w: int in [q, q + 1, q + 2, q + 1, q + 3, q + 2]:
+			st.add_index(w)
+	var m := st.commit()
+	m.custom_aabb = AABB(Vector3(-5, -1.5, -1.5), Vector3(10, 3, 3))
+	return m
+
+
+## A flat square of 2 m: the shader folds it into a moth.
+static func _square() -> PlaneMesh:
+	if _flat == null:
+		_flat = PlaneMesh.new()
+		_flat.size = Vector2(2, 2)
+		_flat.subdivide_width = 1
+		_flat.subdivide_depth = 13
+		_flat.custom_aabb = AABB(Vector3(-5, -2, -2), Vector3(10, 4, 4))
+	return _flat

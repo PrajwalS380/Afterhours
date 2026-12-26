@@ -13,7 +13,7 @@ WIDE, HIGH, FINE = 512, 160, 4
 def read(path, row, mirror):
     v = np.fromfile(path + ".corners", np.float32).reshape(-1, row)
     t = np.fromfile(path + ".triangles", np.int32).reshape(-1, 3)
-    return np.stack([-v[:, 2] if mirror else v[:, 2], v[:, 1]], 1), t, (np.where((v[:, 15] > 0.025) & ("tin_tiger" in path), 9, v[:, 12] % 3) * (v[:, 12] > 2.5) + v[:, 12] * (v[:, 12] < 2.5) if row == 16 else np.zeros(len(v)))      # 9: an eye
+    return np.stack([-v[:, 2] if mirror else v[:, 2], v[:, 1]], 1), t, (np.where(((v[:, 15] > 0.025) & ("tin_tiger" in path)) | ((abs(v[:, 15] - 0.028) < 0.002) & ("last_tram" in path)) | ((abs(v[:, 15] - 0.024) < 0.002) & (("eelheart" in path) | ("atlas_moth" in path))) | ((abs(v[:, 15] - 0.006) < 0.002) & ("stepwell" in path)) | ((abs(v[:, 15] - 0.012) < 0.002) & ("atlas_moth" in path)), 9, v[:, 12] % 3) * (v[:, 12] > 2.5) + v[:, 12] * (v[:, 12] < 2.5) if row == 16 else np.zeros(len(v)))      # 9: an eye, a window
 
 
 def main():

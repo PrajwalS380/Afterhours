@@ -27,7 +27,25 @@ const KINDS := {
 		{"metal_c": "e4ebf6", "metal_low": "0b1026", "enamel_c": "3a2ad0", "enamel_low": "06041c", "storm_c": "ff8a12", "paint_c": "ff3f5e", "pale_c": "c9b08a", "light_c": "ffc890"},      # dusk
 		{"metal_c": "ffcf5a", "metal_low": "2c0a08", "enamel_c": "fff0d8", "enamel_low": "2a0806", "storm_c": "ee1c24", "paint_c": "ff9a0a", "pale_c": "8a5a34", "light_c": "ffe2b0"},      # white, red and marigold
 	]},
+	"three_seventeen": {"gun": "revolver", "core": "old_six_core", "who": 3, "air": {"dial": Vector3(0, 0.200, 0.044)}, "designs": [
+		{"metal_c": "ffc766", "metal_low": "2a1206", "enamel_c": "1440e0", "enamel_low": "030a3a", "storm_c": "ffb347", "paint_c": "e0082c", "pale_c": "f4ead2", "light_c": "ffdf9e"},      # one shape, one dress (D-1931)
+	]},
+	"last_tram": {"gun": "shotgun", "core": "two_doors_core", "who": 4, "air": {"wire": Vector3(0, 0.470, 0.040)}, "designs": [
+		{"metal_c": "f2b552", "metal_low": "15141a", "enamel_c": "c40c16", "enamel_low": "1c0204", "storm_c": "9cc4ff", "paint_c": "5a0a10", "pale_c": "f4e6c0", "light_c": "ffce84"},
+	]},
+	"eelheart": {"gun": "shikra", "core": "shikra_core", "who": 5, "air": {"wire": Vector3(0, 0.600, 0.034)}, "designs": [
+		{"metal_c": "dfe4ee", "metal_low": "0c0e14", "enamel_c": "1c2230", "enamel_low": "05060a", "storm_c": "1f7dff", "paint_c": "ff9a2a", "pale_c": "e9ecd2", "light_c": "a9ecff"},
+	]},
+	"atlas_moth": {"gun": "longshot", "core": "longshot_core", "who": 6, "air": {"wire": Vector3(0, 0.690, 0.036)}, "designs": [
+		{"metal_c": "b9793c", "metal_low": "2c1a10", "enamel_c": "a8481c", "enamel_low": "2a0f0a", "storm_c": "c9808a", "paint_c": "ff9c2a", "pale_c": "efe0c0", "light_c": "ffd98a"},
+	]},
+	"stepwell": {"gun": "rifle", "core": "ridge_core", "who": 7, "air": {"wire": Vector3(0, 0.640, 0.036)}, "designs": [
+		{"metal_c": "d2a452", "metal_low": "3a2612", "enamel_c": "74987c", "enamel_low": "15231d", "storm_c": "12a3a0", "paint_c": "ff8a2c", "pale_c": "cfd8b8", "light_c": "b6fff0"},
+	]},
 }
+const SWINGS := {"three_seventeen": ["cylinder", "crane"], "last_tram": ["barrels", "barrels"]}      ## what its loose part hangs on, and what opens for loading
+const TICK := 0.2                                        ## s, 3:17: a watch goes five times a second
+const ROUND := TAU * 6.0                                 ## rad after which all its wheels and hands stand as they stood
 
 static var mine: KvLiving                                ## the one in your own hand, see is_mine()
 static var stands := false                                ## 3:17, time stands still: only what has a Soul goes on
@@ -59,7 +77,9 @@ var _down := Vector4(0, 0, -1, 1)
 var _fast := 0.0                                         ## Kite Cutter: how fast it is carried, 0 … 1
 var _was := Vector3.INF
 var _aims := 0.0
-var _key := 0.0                                          ## rad, Tin Tiger: how far its key has turned
+var _key := 0.0                                          ## rad, Tin Tiger: how far its key has turned. 3:17: how far its great wheel has
+var _to_key := 0.0                                       ## 3:17: where the wheel is going to stand
+var _tick := 0.0
 
 
 static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) -> KvLiving:
@@ -100,6 +120,7 @@ static func there(kind_: String, level_: String) -> String:
 
 ## One for all who wear it. Each distance has its own picture.
 static func material(kind_: String, design: int, at_: String) -> ShaderMaterial:
+	design = mini(design, KINDS[kind_].designs.size() - 1)
 	var at := there(kind_, at_)
 	var key := "%s %d %s" % [kind_, design, at]
 	if not _made.has(key):
@@ -161,6 +182,10 @@ static func air_material(kind_: String, design: int) -> ShaderMaterial:
 static func breath(d: Dictionary) -> ArrayMesh:
 	if d.has("paper"):                                                        # Kite Cutter: a paper windmill
 		return cards([[d.paper, Vector3.UP, 0.34, 3.0]], AABB(Vector3(-0.3, -0.1, -0.3), Vector3(0.6, 0.6, 0.6)))
+	if d.has("wire"):                                                         # Last Tram: sparks of the wire over the street
+		return cards([[d.wire, Vector3.UP, 0.42, 3.0]], AABB(Vector3(-0.4, 0.0, -0.4), Vector3(0.8, 0.9, 0.8)))
+	if d.has("dial"):                                                         # 3:17: a clock's hands
+		return cards([[d.dial, Vector3.UP, 0.30, 3.0]], AABB(Vector3(-0.3, -0.1, -0.3), Vector3(0.6, 0.6, 0.6)))
 	if d.has("pop"):                                                          # Tin Tiger: one star before its jaws
 		return cards([[d.pop, Vector3.UP, 0.46, 3.0]], AABB(Vector3(-0.35, 0.1, -0.35), Vector3(0.7, 0.7, 0.7)))
 	var dice := RandomNumberGenerator.new()
@@ -335,7 +360,14 @@ func lives(dt: float, heart: float, tilt: Vector3) -> void:
 	_strike = maxf(_strike - dt / 0.30, 0.0)
 	var winds := minf(_wind, dt * TAU)
 	_wind -= winds
-	if kind == "kite_cutter":
+	if kind == "three_seventeen":
+		_clock(dt)
+	elif kind == "last_tram":
+		_key = fposmod(_key + dt * ((0.5 if has("breath") else 0.0) + 5.0 * _aims) + 6.0 * _life.w * dt, TAU)      # its wheels want to go
+		_runs = Vector2(_key, floorf(_aims * 100.0) + 0.9 * smoothstep(0.0, 0.30, _swung()) * (1.0 if has("hands") else 0.0))
+	elif kind in ["eelheart", "atlas_moth", "stepwell"]:
+		_runs.y = floorf(_aims * 100.0)
+	elif kind == "kite_cutter":
 		_runs.y = floorf(_aims * 100.0) + 0.9 * _fast * (1.0 if has("breath") else 0.0)
 	else:
 		_key = fposmod(_key - winds + (dt * 0.7 if has("breath") and _wind <= 0.0 else 0.0), TAU)      # it runs down slowly, hands wind it up again
@@ -363,11 +395,43 @@ func _process(dt: float) -> void:
 		_was = global_position
 		_fast = lerpf(_fast, go, 1.0 - exp(-dt * 6.0))
 		_runs.x = _slide()
+	if SWINGS.has(kind):                                                      # its drum, its barrels are the gun's own
+		var sk := gun.shape.skeleton
+		var b: int = gun.shape.parts[SWINGS[kind][0]]
+		var x := Transform3D(KvGunShape.TURN, Vector3.ZERO)
+		mag.transform = x * sk.get_bone_global_pose(b) * sk.get_bone_global_rest(b).affine_inverse() * x.affine_inverse()
+		loads(_swung())
 	if gun.shape.parts.has("magazine"):                                       # it hangs on the gun's own magazine, so hands can take it out
 		var b: int = gun.shape.parts.magazine
 		var from := gun.shape.skeleton.get_bone_pose_position(b) - gun.shape.skeleton.get_bone_rest(b).origin
 		mag.position = KvGunShape.TURN * from
 		loads(clampf(from.length() / float(gun.shape.told.parts[b].hi), 0.0, 1.0))
+
+
+## 3:17. It ticks five times a second and runs backwards; aiming makes the hands run, a shot throws them on, loading winds it up again.
+## After the sixth shot all of it stands still.
+func _clock(dt: float) -> void:
+	if has("breath") and _full > 0.0:
+		_tick += dt
+		while _tick >= TICK:
+			_tick -= TICK
+			_to_key += TAU / 150.0
+		_to_key += dt * 2.4 * _aims
+	_key = lerpf(_key, _to_key, 1.0 - exp(-dt * 32.0))
+	if _key > ROUND and _to_key > ROUND:
+		_key -= ROUND
+		_to_key -= ROUND
+	elif _key < 0.0 and _to_key < 0.0:
+		_key += ROUND
+		_to_key += ROUND
+	_runs = Vector2(_key, floorf(_aims * 100.0) + 0.9 * smoothstep(0.0, 0.25, _swung()))
+
+
+## How far the drum is out of the revolver, how far the barrels have fallen open, 0 … 1.
+func _swung() -> float:
+	var sk := gun.shape.skeleton
+	var b: int = gun.shape.parts[SWINGS[kind][1]]
+	return clampf(rad_to_deg(sk.get_bone_pose_rotation(b).angle_to(sk.get_bone_rest(b).basis.get_rotation_quaternion())) / float(gun.shape.told.parts[b].hi), 0.0, 1.0)
 
 
 ## How far the gun's own slide is back, 0 … 1: string and paper on it go with it.
@@ -402,6 +466,11 @@ func left(share: float) -> void:
 	if kind == "tin_tiger" and share > _full + 0.01 and has("hands"):         # a shell went in: one more turn of the key
 		_wind += PI
 		_say("in")
+	if kind == "three_seventeen":
+		if share > _full + 0.01 and has("hands"):                             # wound up: the hands run forward to where they were
+			_to_key -= TAU * (share - _full)
+		elif share < _full and has("voice"):
+			_to_key += TAU / 12.0
 	_full = share
 	_down.w = share
 

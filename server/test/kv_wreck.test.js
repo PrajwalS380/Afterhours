@@ -61,8 +61,9 @@ const start = (mode, mohar) => {
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log("ok   ", name); };
 
+const game = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "game", "kv", "purse", "wrecks.json"), "utf8"));
+
 test("the same ships as in the game", () => {
-  const game = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "game", "kv", "purse", "wrecks.json"), "utf8"));
   assert.deepStrictEqual(copy(vm.runInContext("KV_WRECKS", sandbox)), game.wrecks);
   assert.strictEqual(vm.runInContext("KV_WRECK_PRICE", sandbox), game.price);
   assert.strictEqual(vm.runInContext("KV_WRECK_FIRST", sandbox), game.first[0] * 12 + game.first[1] - 1);
@@ -158,7 +159,11 @@ test("another month, another ship, a new limit; what is yours stays", () => {
   assert.strictEqual(jan.spent, 0);
   assert.strictEqual(jan.owned.length, 10);
   assert.strictEqual(call("kv_wreck_all", { order: "order-jan0" }).owned.length, 20);
-  now = Date.UTC(2027, 2, 3);
+  for (let i = 1; i < game.wrecks.length; i++) {
+    now = Date.UTC(2026, 11 + i, 3);
+    assert.strictEqual(call("kv_wreck_get").id, game.wrecks[i].id, "each ship has her month");
+  }
+  now = Date.UTC(2026, 11 + game.wrecks.length, 3);
   const back = call("kv_wreck_get");
   assert.strictEqual(back.id, "rainkeeper");
   assert.strictEqual(Object.keys(back.open).length, 10, "she comes back, and is empty for you");

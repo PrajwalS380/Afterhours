@@ -956,6 +956,9 @@ msgstr "असिस्ट की ताक़त"
 msgid "At least 3 characters."
 msgstr "कम से कम 3 अक्षर।"
 
+msgid "Atlas Moth"
+msgstr "एटलस पतंगा"
+
 msgid "Attack with your crew"
 msgstr ""
 
@@ -2345,6 +2348,9 @@ msgstr ""
 msgid "Easy"
 msgstr "आसान"
 
+msgid "Eelheart"
+msgstr "बाम का दिल"
+
 msgid "Effects lowered to stay smooth"
 msgstr ""
 
@@ -3712,6 +3718,9 @@ msgstr ""
 
 msgid "Last Run. Caches are out."
 msgstr ""
+
+msgid "Last Tram"
+msgstr "आख़िरी ट्राम"
 
 msgid "Last boat"
 msgstr ""
@@ -6485,6 +6494,9 @@ msgstr ""
 msgid "Step off now!"
 msgstr ""
 
+msgid "Stepwell"
+msgstr "बावड़ी"
+
 msgid "Stick"
 msgstr "लाठी"
 
@@ -6878,8 +6890,14 @@ msgstr "चढ़ाई"
 msgid "The Clockmaker"
 msgstr "घड़ीसाज़"
 
+msgid "The Deep Well"
+msgstr "गहरा कुआँ"
+
 msgid "The Drift, as Kalapur saw it."
 msgstr ""
+
+msgid "The Eel"
+msgstr "बाम मछली"
 
 msgid "The Ferryman"
 msgstr "नाविक"
@@ -6905,6 +6923,9 @@ msgstr "गली"
 msgid "The Last Run"
 msgstr ""
 
+msgid "The Last Tram"
+msgstr "आख़िरी ट्राम"
+
 msgid "The Lightkeeper"
 msgstr "दीपघर रखवाला"
 
@@ -6913,6 +6934,9 @@ msgstr "ट्रक चालक"
 
 msgid "The Map Maker"
 msgstr "नक़्शानवीस"
+
+msgid "The Moth Lantern"
+msgstr "पतंगा लालटेन"
 
 msgid "The Paper Sail"
 msgstr "काग़ज़ी पाल"
@@ -6925,6 +6949,9 @@ msgstr "रेडियो मिस्त्री"
 
 msgid "The Rainkeeper"
 msgstr "बारिश का रखवाला"
+
+msgid "The Stopped Clock"
+msgstr "रुकी घड़ी"
 
 msgid "The Syndicate warehouse"
 msgstr ""

@@ -46,6 +46,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | O-2 Firing (the owner, 26 December) | built. **Open: somebody who listens on a phone; beside real sound (nothing here can fetch one)** | `renders/O-2.webp`: before and now. A film with sound went to the owner: hands, gun, fire, brass and sound are the game's own; a script pulls the trigger, and spare rounds never run out in it | The voices are computed and only measured. No ear has judged them yet |
 | K-51 Cloudburst, the first Living gun | made, in review: all ten powers and its nest. Its waking film of 4 to 6 s isn't made. Tin Tiger and Kite Cutter follow in their own PRs. **Open: the time and graphics memory on a phone, somebody listening, the black outlines shown to others** | `renders/K-51-lane.webp` (own eye, Middle), `-powers-lane` (3 m, nest, storm), `-near`, `-designs`, `-powers`, `-nest`, `-outlines`. A film went to the owner: the gun, its hands and shots are the real ones; flame, line, nest and storm are called by the film | The storm over the lane is still a soft round puff, not a heavy cloud |
 | K-51 Tin Tiger and Kite Cutter | joined without their fine near views; those come now | `renders/K-51-own-eye.webp`: held, aimed, shot, a moment later. 1.41 MB and 1.52 MB in the repo, each whole gun with nest and sign (allowed: 1.6 MB) | The Kite Cutter's two green tail ends stand out beside the sights. They hide nothing of the target. **Open: the time on a phone, and how they feel in a hand** |
+| K-52 3:17, Last Tram, Eelheart, Atlas Moth, Stepwell | all five made, in review, each with its own sculpted shape, every power and a nest | `renders/K-52-five.webp`: each from the side, held in the lane, its nest | From 3 m the small carving melts together: one sees the outline and the light, not the work in it. **Open: the time on a phone, somebody listening, how they feel in a hand** |
 | K-49 Looks for Bronze and Silver Chests, the three chests | all made, in review. The sculpted Living and Storied ones are K-51 to K-53. **Open: the time on a phone** | `renders/K-49.webp`: the chests in your cove, some of the 36 looks |
 | K-48 The 14 guns in their normal look | all in the game except the bow and the Lamplighter, which have no rules yet; in review. **Open: beside a photo of real worn metal and wood (nothing here can fetch one), somebody who knows guns and can name none of them, the time on a phone** | `renders/K-48.webp`: first row before, second row now, then all 14, wet, snow, soot, over the sights in rain, loading, Low. `renders/K-48-sides.webp`: each from six sides | From very near, big flat steel is one even tone; its scratches are fine lines, there are no deep dents. The bow has not been in a hand yet |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
@@ -584,6 +585,39 @@ Same calls as above. Tin Tiger: `"tin_tiger"`, on the Breaker. Kite Cutter: `"ki
 - In the repo: Tin Tiger 1.41 MB, Kite Cutter 1.52 MB, each with its nest and sign.
 - Triangles of the Kite Cutter: near 39,250, middle 9,849, far 1,362, gun and look together.
 - The white signs lie with yours in `game/ui/signs`.
+
+## K-52: five more Living guns
+Same calls as K-51. No colour versions (D-1931). Everything is sculpted by our own code in `tools/kv/sculpt/`, nothing comes from outside.
+
+| Key | Gun | What it is | Aiming | A shot, a hit | Its nest |
+|---|---|---|---|---|---|
+| `three_seventeen` | Old Six | an open clockwork | its hands run to 3:17 | the works jump on | a clock |
+| `last_tram` | Two Doors | a small old tram, its lamps lit | its doors open | its lamp flares | a tram that sinks into the street |
+| `eelheart` | Shikra | an electric eel round the rifle | fins rise, the skin runs with light | sparks crawl over the wall | a drift net |
+| `atlas_moth` | Longshot | a moth holds the rifle, a cocoon is the magazine | wings open to the sides, never into the glass | dust of its wings | a cocoon |
+| `stepwell` | Ridge Rifle | a well of green sandstone: stairs in the stock, a hall with lamps under the barrel, a water tower round it | its stairs shift | the water in the stock rises with every shot; rings of water on the wall | a small stepwell, the water runs off |
+
+| Gun | Near files (shape + picture) | Whole gun: look, nest, sign (allowed: 1.6 MB) | Its bare gun |
+|---|---|---|---|
+| three_seventeen | 501 + 438 KB | 1.58 MB | 0.20 MB |
+| last_tram | 505 + 346 KB | 1.48 MB | 0.13 MB |
+| eelheart | 429 + 379 KB | 1.54 MB | 0.17 MB |
+| atlas_moth | 497 + 451 KB | 1.59 MB | 0.18 MB |
+| stepwell | 441 + 382 KB | 1.42 MB | 0.16 MB |
+
+- **Dark test**: eight Living guns, none outside what a plain gun is allowed. Sounds: at most 11.1 dB of ring, the limit is 16. Nobody has listened to them.
+- **Ships** (chapter 69): `wrecks.json` got five, because every Living look must lie in one: The Stopped Clock, The Last Tram, The Eel, The Moth Lantern, The Deep Well (names and order from the Lead), the same list on the server (`wreck.ts`). Their nine smaller things are my proposal. The smaller things reuse looks whose pictures are there; only five pictures are new (0.21 MB).
+
+- **Outlines measured:** 3:17 79 %, Last Tram 65 %, Eelheart 57 %, Atlas Moth 69 %, Stepwell 50 % new (asked for: 45 %).
+- **Full check on 8e9dd026:** all 384 test files, 2,085 passed, 0 failed. Part 0 ran a second time, alone: my own tools had taken its memory. Draw calls low 64, medium 314, high 383. Nights 3 and 4, the online night and the chases passed.
+- Near looks are only in your own hand, Middle and High, never two at once.
+- `kv_chest_page.gd` (yours): five names. `test_kv_wakings.gd` (yours): the guns that exist now. Both are small.
+- New in the check: every voice has a fair loudness, and a bare gun keeps all parts of the whole one (Eelheart's had lost its rounds).
+
+| ID | What | Why |
+|---|---|---|
+| D-3109 (Recommended) | Five more ships, March to July 2027: Eelheart, Atlas Moth, Stepwell after 3:17 and Last Tram | Chapter 69 asks for one Living gun each month; these exist |
+| D-3108 (Recommended) | A nest may open without a lid: Stepwell's water runs off, and the things lie on its floor | It is how a stepwell opens |
 
 ## K-49: how to use looks and chests
 **Looks** (chapter 67: for Bronze and Silver Chests; the sculpted ones come with K-51):

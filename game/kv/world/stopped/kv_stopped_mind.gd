@@ -130,7 +130,7 @@ func step(dt: float, storm_s: float, people: Array) -> Dictionary:
 			if not p.out:
 				continue
 			var far := m.at.distance_to(Vector2(p.at.x, p.at.z))
-			var ear: float = HEARS.still if p.speed < 0.3 else HEARS.low if p.low else HEARS.run if p.speed > 3.4 else HEARS.walk
+			var ear: float = HEARS.still if p.speed < 0.3 else HEARS.low if p.low else HEARS.run if p.speed > KvPace.RUNS else HEARS.walk
 			if m.who == p.id:
 				ear += 2.0                    # not lost at once
 			if far > ear:
