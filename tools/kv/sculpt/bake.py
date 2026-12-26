@@ -232,6 +232,8 @@ def main():
         out = grow(img, have)
         Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(a.out, "%s_%s.png" % (a.who, level)))
         for what, list_ in (("body", body), ("mag", mag)):
+            if not list_:
+                continue
             k, vs, ts = 0, [], []
             for rows, t in list_:
                 vs.append(rows)

@@ -26,7 +26,7 @@ def run(mod):
     a.add_argument("--look", default="")
     a.add_argument("--plain", default="", help="the plain gun as machines/make.py wrote it: RAW/breaker_near")
     a = a.parse_args()
-    parts = mod.make(a.cell / 1000)
+    parts = mod.make(a.cell / 1000, True) if hasattr(mod, "PRINT") else mod.make(a.cell / 1000)
     clays = [p[2].whole().spread((-mod.HI[0],) + mod.LO[1:], mod.HI) for p in parts]
     tints = [mod.COLOURS[p[1]] for p in parts]
     img, black = side_view(clays, tints)

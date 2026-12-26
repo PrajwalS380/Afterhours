@@ -11,6 +11,9 @@ uniform vec3 enamel_low : source_color = vec3(0.00, 0.08, 0.16);
 uniform vec3 storm_c : source_color = vec3(0.10, 0.38, 0.46);
 uniform vec3 storm_low : source_color = vec3(0.005, 0.03, 0.06);
 uniform vec3 light_c : source_color = vec3(0.55, 0.92, 1.0);
+uniform vec3 paint_c : source_color = vec3(0.70, 0.02, 0.05);
+uniform vec3 pale_c : source_color = vec3(0.90, 0.80, 0.58);
+uniform int who = 0;                                            // 0 Cloudburst, 1 Tin Tiger
 uniform int steps = 7;                                          // how often the eye stops inside the glass
 uniform float tank = 0.0;                                       // 1: it is a nest, four times as large, and down.w is how much rain stands in it
 uniform float grey = 0.0;                                       // 1: clay only, to look at the form
@@ -21,7 +24,10 @@ instance uniform float snow : hint_range(0.0, 1.0), instance_index(4) = 0.0;
 
 instance uniform vec4 wakes : instance_index(5) = vec4(0.0, 0.0, 1.0, 0.0);      // how much of it tonight's deeds have lit, a strike inside, how much it lives, how much of it has rained away
 
+instance uniform vec2 runs : instance_index(6) = vec2(0.0);      // Tin Tiger: how far the pump is back, how far its key has turned
+
 #include "res://game/kv/light/kv_fog.gdshaderinc"
+#include "res://game/kv/machines/living/kv_living_tin.gdshaderinc"
 
 const float BORE = 0.036;
 
@@ -37,7 +43,10 @@ void vertex() {
 	vec3 r = vec3(VERTEX.x, 0.0, VERTEX.z - BORE);
 	r /= max(length(r), 0.001);
 	float sway = (sin(life.x * 1.7 + VERTEX.y * 34.0) * 0.6 + sin(life.x * 2.9 + VERTEX.y * 71.0) * 0.4) * wakes.z;
-	if (way > 2.5) {                                            // the breaker rolls
+	own = VERTEX;                                               // what is printed on tin moves with it
+	if (who == 1) {
+		tin_moves(VERTEX, NORMAL, TANGENT, BINORMAL, way, much, life, runs, wakes.z);
+	} else if (way > 2.5) {                                            // the breaker rolls
 		VERTEX += vec3(0.0, sway * 0.0022 + life.w * -0.004, -0.0018 * sway - 0.010 * life.z) * much;
 	} else if (way > 1.5) {                                     // foam breathes
 		VERTEX += vec3(0.0, sway * 0.0014, sway * 0.0009 + 0.0022 * life.y) * much;
@@ -49,7 +58,9 @@ void vertex() {
 		VERTEX.xy *= 1.0 + 0.25 * wakes.w;
 		VERTEX.z *= 1.0 - 0.93 * wakes.w * wakes.w;
 	}
-	own = VERTEX;
+	if (who == 0) {
+		own = VERTEX;
+	}
 	own_facing = NORMAL;
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -92,8 +103,8 @@ void fragment() {
 	float open_ = s.a;
 	float metres = length(VERTEX);
 	float mine = mix(1.0, 0.1, smoothstep(3.0, 6.0, metres) * (1.0 - life.w) * (1.0 - tank));      // its light is for you, not for your enemy (D-1895)
-	float glass = smoothstep(1.4, 1.6, told.x);
-	float enamel = smoothstep(0.4, 0.6, told.x) * (1.0 - glass);
+	float glass = smoothstep(1.4, 1.6, told.x) * step(told.x, 2.5);
+	float enamel = smoothstep(0.4, 0.6, told.x) * (1.0 - glass) * step(told.x, 2.5);
 	mat3 to_world = mat3(INV_VIEW_MATRIX);
 	vec3 nw = to_world * NORMAL;
 	vec3 rw = to_world * reflect(-VIEW, NORMAL);
@@ -103,7 +114,17 @@ void fragment() {
 	float rough;
 	float metal = 0.0;
 	vec3 glow = vec3(0.0);
-	if (glass > 0.5) {
+	bool tin = told.x > 2.5;
+	if (tin) {
+		vec3 glowing;
+		float bare;
+		c = printed(own, told, texture(grain_tex, own.yz * 5.0 + own.x * 3.0).b, texture(grain_tex, vec2(own.y * 9.0 + own.x * 4.0, own.z * 70.0)).b, ridge, groove, open_, metres, life, enamel_c, enamel_low, storm_c, pale_c, paint_c, light_c, glowing, bare);
+		c = mix(c, metal_c * 0.8, bare);
+		metal = bare * 0.95;
+		rough = mix(0.16, 0.30, bare);
+		SPECULAR = 0.7;
+		glow = around(rw, 0.05) * mix(vec3(0.045 + 0.95 * fres), c, bare) * (0.2 + 0.8 * open_) + glowing;
+	} else if (glass > 0.5) {
 		// into the glass: bent at the skin, then through cloud, rain and light to the other side
 		mat3 to_own = transpose(mat3(MODEL_MATRIX)) * to_world;
 		vec3 n = normalize(to_own * NORMAL);
@@ -186,7 +207,9 @@ void fragment() {
 	// five parts of it, from the shoulder to the mouth: each takedown of a night lights the next one, until the morning
 	float at_ = (own.y + 0.35) / 0.86 * 5.0 * (1.0 - tank);
 	float lit = smoothstep(0.0, 0.06, wakes.x * 5.0 - floor(clamp(at_, 0.0, 4.99)) - 0.5) * (0.75 + 0.25 * life.y);
-	if (glass > 0.5) {
+	if (tin) {
+		glow += (c * 0.55 + light_c * (ridge * 0.12 + groove * 0.5)) * lit * open_;
+	} else if (glass > 0.5) {
 		glow += glow * lit * 0.9;                              // the storm in it wakes, its colours stay
 	} else if (enamel > 0.5) {
 		glow += (mix(c, storm_c * 0.35, 0.35) * 0.6 + light_c * (ridge * 0.30 + groove * 0.45)) * lit * open_;
@@ -194,7 +217,9 @@ void fragment() {
 		glow += light_c * lit * (1.3 * smoothstep(0.50, 0.26, s.b) + 0.12 * smoothstep(0.55, 0.95, edge_on)) * open_;
 	}
 	// the lane at night is shown brighter than a dark room: colours stay deep there only if they start deep
-	if (glass > 0.5) {
+	if (tin) {
+		c *= 0.62;
+	} else if (glass > 0.5) {
 		glow *= 0.62;
 		c *= 0.6;
 	} else if (enamel > 0.5) {

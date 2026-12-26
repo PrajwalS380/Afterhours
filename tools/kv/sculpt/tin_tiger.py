@@ -18,7 +18,7 @@ RUN = 0.084                                                       # how far the 
 
 
 # the shell's middle line: x, y, s, half height, half width
-BACK = [(0, -0.044, -0.374, .0400, .0150), (0, -0.044, -0.340, .0530, .0210), (0, -0.036, -0.290, .0540, .0225), (0, -0.014, -0.230, .0420, .0205), (0, 0.006, -0.170, .0290, .0180), (0, 0.022, -0.120, .0260, .0190), (0, 0.0270, -0.070, .0310, .0215), (0, 0.0270, -0.015, .0285, .0228), (0, 0.0265, 0.050, .0300, .0232), (0, 0.0265, 0.096, .0350, .0235), (0, 0.027, 0.122, .0230, .0185)]
+BACK = [(0, -0.044, -0.374, .0400, .0150), (0, -0.044, -0.340, .0530, .0210), (0, -0.036, -0.290, .0540, .0225), (0, -0.014, -0.230, .0420, .0205), (0, 0.006, -0.170, .0290, .0180), (0, 0.022, -0.120, .0260, .0190), (0, 0.0270, -0.070, .0310, .0215), (0, 0.0270, -0.015, .0285, .0228), (0, 0.0260, 0.050, .0300, .0232), (0, 0.0235, 0.096, .0330, .0238), (0, 0.027, 0.122, .0230, .0185)]
 
 
 def on_back(s0, s1, side, n=12):
@@ -106,7 +106,7 @@ def head(cell):
         y0, s0 = 0.000 + d * .026, 0.380 + c * .024
         h.stroke([(0.0300, y0, s0, .0135, .0085), (0.0370, y0 + d * l * .4, s0 + c * l * .4, .0115, .0060), (0.0400, y0 + d * l * .8, s0 + c * l * .8, .0060, .0040), (0.0400, y0 + d * l, s0 + c * l, .0020, .0020)], 0.003, up=SIDE)
     # bridge and nose
-    h.stroke([(0, 0.0500, 0.396, .0210, .0100), (0, 0.0515, 0.424, .0175, .0090), (0, 0.0510, 0.444, .0150, .0085)], 0.004)
+    h.stroke([(0, 0.0470, 0.396, .0210, .0095), (0, 0.0480, 0.424, .0175, .0085), (0, 0.0475, 0.444, .0150, .0085)], 0.004)
     h.ball((0.0170, 0.0290, 0.4360), (0.0165, 0.0200, 0.0200), 0.004)                                   # pads
     for y, s in ((0.036, 0.447), (0.027, 0.4515), (0.0335, 0.4385), (0.0235, 0.4430)):                  # where whiskers are set in
         h.ball((0.0275 - (s - .4385) * .5, y, s), (0.0040, 0.0016, 0.0016), 0.0006, cut=True)
@@ -182,11 +182,11 @@ def trims(cell):
     seam(r, on_back(-0.366, -0.150, -1))
     r.stroke([(0, 0.000, -0.3840, .0140, .0050), (0, -0.044, -0.3880, .0165, .0050), (0, -0.088, -0.3820, .0140, .0050)], 0.002, up=(0, 0, 1))
     ring(r, 0.1230, 0.0265, 0.0232, .0036, .0030, squeeze=0.84)
-    ring(r, 0.3440, 0.0230, 0.0300, .0050, .0044, squeeze=1.0)                                        # collar
+    ring(r, 0.3440, 0.0190, 0.0300, .0050, .0044, squeeze=1.0)                                        # collar
     for i in range(9):                                                                            # studs on it
         a = np.radians(20 * i + 10)
-        r.ball((0.0335 * sin(a), 0.0230 + 0.0335 * cos(a), 0.3440), (.0030, .0030, .0030), 0.0008)
-    r.stroke([(0, 0.0560, 0.4490, .0105, .0060), (0, 0.0500, 0.4560, .0060, .0045)], 0.002)            # nose
+        r.ball((0.0335 * sin(a), 0.0190 + 0.0335 * cos(a), 0.3440), (.0030, .0030, .0030), 0.0008)
+    r.stroke([(0, 0.0515, 0.4490, .0105, .0055), (0, 0.0460, 0.4560, .0060, .0045)], 0.002)            # nose
     for y, s, q in ((0.022, 0.092, .0275), (-0.038, -0.258, .0365)):                                # a nut with a washer where legs would turn
         r.stroke([(q - .0016, y, s, .0090, .0090), (q + .0004, y, s, .0084, .0084)], 0.0005)
         r.stroke([(q, y, s, .0050, .0050), (q + .0034, y, s, .0044, .0044)], 0.0005)
@@ -201,20 +201,35 @@ def eyes(cell):
 
 def clear(clays):
     for c in clays:
-        c.stroke([(0, LINE + .0120, -0.430, .0150, .0128), (0, LINE + .0120, 0.50, .0150, .0128)], 0.001, cut=True)
+        c.stroke([(0, LINE + .0135, -0.430, .0165, .0190), (0, LINE + .0135, 0.50, .0165, .0190)], 0.001, cut=True)
         c.stroke([(0, BORE, 0.436, .0100, .0100), (0, BORE, 0.50, .0120, .0120)], 0.001, cut=True)
 
 
 COLOURS = [(190, 192, 196), (226, 112, 20), (30, 110, 50), (200, 24, 40), (240, 214, 150)]
 PARTS = ["tin", "head", "jaw", "paws", "key", "pump", "tail", "spring", "red", "tongue", "eyes"]
-KIND = dict(paws=1, key=0, tin=1, head=1, jaw=1, pump=2, tail=1, spring=0, red=3, tongue=3, eyes=4)
+LEVELS = {"near": (14200, 1024), "middle": (2400, 512), "far": (560, 256)}      # flat print needs fewer triangles than water
+KIND = dict(paws=1, key=0, tin=1, head=1, jaw=1, pump=2, tail=1, spring=0, red=3, tongue=3, eyes=4)      # for the clay's own colours
+PRINT = dict(tin=0.0, head=0.0, jaw=0.0, paws=0.0, tail=0.0, pump=0.01, red=0.02, tongue=0.02, eyes=0.03)      # which sheet it was printed on
+WAY = dict(jaw=1, tongue=1, tail=2, key=3, pump=4, paws=4)
 SHARE = dict(spring=0.6)
 
 
-def make(cell):
+def make(cell, clay=False):
     clays = [trunk(cell), head(cell), jaw(cell), paws(cell), key(cell), pump(cell), tail(cell), spring(cell), trims(cell), tongue(cell), eyes(cell)]
     clear(clays)
-    return [(n, KIND[n], c.mirror(0.002)) for n, c in zip(PARTS, clays)]
+    return [(n, KIND[n] if clay else 0 if n not in PRINT else 3, c.mirror(0.002)) for n, c in zip(PARTS, clays)]
+
+
+def deep(name, p):
+    return np.full(len(p), PRINT.get(name, 0.0))
+
+
+def moves(name, p):
+    """1 jaw, 2 tail, 3 key, 4 what runs with the pump."""
+    much = np.ones(len(p))
+    if name == "tail":
+        much = np.clip(np.linalg.norm(p[:, 1:] - np.array([-0.070, -0.352]), axis=1) / 0.20, 0, 1)
+    return much, WAY.get(name, 0)
 
 
 if __name__ == "__main__":

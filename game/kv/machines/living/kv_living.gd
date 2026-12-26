@@ -17,6 +17,11 @@ const KINDS := {
 		{"metal_c": "ffc561", "metal_low": "3a1208", "enamel_c": "d3172a", "enamel_low": "3d0418", "storm_c": "e0522c", "storm_low": "1f0409", "light_c": "ffd98a"},      # Red Sky
 		{"metal_c": "f3f2fa", "metal_low": "241c4a", "enamel_c": "e9e6ff", "enamel_low": "5a3cc0", "storm_c": "9a7cf0", "storm_low": "120a34", "light_c": "e6d9ff"},      # Moonwater
 	]},
+	"tin_tiger": {"gun": "breaker", "core": "breaker_core", "who": 1, "designs": [
+		{"metal_c": "dfe2e8", "metal_low": "14151a", "enamel_c": "ff7a08", "enamel_low": "140b06", "storm_c": "07973f", "pale_c": "f6dfa6", "paint_c": "d90a22", "light_c": "ffcf6a"},      # as it came out of the box
+		{"metal_c": "e6e9f2", "metal_low": "10141f", "enamel_c": "e8ecf2", "enamel_low": "0a1c5a", "storm_c": "e0207a", "pale_c": "ffffff", "paint_c": "0a9fd0", "light_c": "9fe4ff"},      # snow
+		{"metal_c": "ffc861", "metal_low": "2a1406", "enamel_c": "3a1478", "enamel_low": "f0b428", "storm_c": "0a9a90", "pale_c": "ffd9e8", "paint_c": "e8246a", "light_c": "ffb060"},      # night
+	]},
 }
 
 static var stands := false                                ## 3:17, time stands still: only what has a Soul goes on
@@ -40,6 +45,7 @@ var _going := false
 var _full := 1.0
 var _voice: AudioStreamPlayer3D
 var _life := Vector4()
+var _runs := Vector2()                                   ## Tin Tiger: the pump, the key
 var _down := Vector4(0, 0, -1, 1)
 
 
@@ -53,8 +59,9 @@ static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) 
 	l.add_child(l.body)
 	l.mag.material_override = l.body.material_override
 	l.add_child(l.mag)
-	l.air.mesh = breath(KINDS[kind_].air)
-	l.air.material_override = air_material(kind_, design)
+	if KINDS[kind_].has("air"):
+		l.air.mesh = breath(KINDS[kind_].air)
+		l.air.material_override = air_material(kind_, design)
 	l.air.visible = false
 	l.air.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	l.add_child(l.air)
@@ -63,9 +70,10 @@ static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) 
 	gun_.shape.wears = works(design, kind_)
 	gun_.shape.set_level(gun_.shape.level_now)
 	gun_.shape.look.set_instance_shader_parameter("reach", Vector3(1.0, -1.0, 1.0))      # all of it, the sights too
-	gun_.shape.show_part("magazine", false)
+	if gun_.shape.parts.has("magazine"):
+		gun_.shape.show_part("magazine", false)
 	gun_.living = l
-	if l.has("voice") or l.has("hands"):
+	if (l.has("voice") or l.has("hands")) and KvLivingVoice.SAYS.has(kind_):
 		KvLivingVoice.warm(kind_)
 	l.set_level(gun_.shape.level_now)
 	return l
@@ -81,6 +89,7 @@ static func material(kind_: String, design: int, at: String) -> ShaderMaterial:
 		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
 		m.set_shader_parameter("steps", {"near": 8, "middle": 4, "far": 2}[at])
 		var d: Dictionary = KINDS[kind_].designs[design]
+		m.set_shader_parameter("who", int(KINDS[kind_].get("who", 0)))
 		for c: String in d:
 			m.set_shader_parameter(c, Color(str(d[c])))
 		m.set_meta("design", design)
@@ -188,7 +197,7 @@ func set_level(to: String) -> void:
 	level = to
 	var all: ArrayMesh = load(DIR + "%s_%s.res" % [kind, to])
 	body.mesh = part(all, 0)
-	mag.mesh = part(all, 1)
+	mag.mesh = part(all, 1) if all.get_surface_count() > 1 else null
 	var m := material(kind, int(body.material_override.get_meta("design")), to)
 	body.material_override = m
 	mag.material_override = m
@@ -288,6 +297,8 @@ func gun_moved(_open: float, wait: float, _kick: float) -> void:
 	if wait > _wait + 0.25:                                                   # it jumps up with every shot
 		fired()
 	_wait = wait
+	if kind == "tin_tiger":
+		_runs.x = KvGuns.bolt(wait)                                           # its drum goes with the gun's own pump
 
 
 func rises(k: float) -> void:
@@ -310,7 +321,7 @@ func fired() -> void:
 
 
 func _say(what: String) -> void:
-	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+	if not KvLivingVoice.SAYS.has(kind) or not is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
 	if _voice == null:
 		_voice = AudioStreamPlayer3D.new()
@@ -329,7 +340,8 @@ func _tell() -> void:
 	for m: MeshInstance3D in [body, mag]:
 		m.set_instance_shader_parameter("life", _life)
 		m.set_instance_shader_parameter("down", _down)
+		m.set_instance_shader_parameter("runs", _runs)
 		m.set_instance_shader_parameter("wakes", Vector4(_grown, _strike, 1.0 if has("breath") else 0.0, 0.0))
-	air.visible = _life.z > 0.02 or _life.w > 0.02
+	air.visible = air.mesh != null and (_life.z > 0.02 or _life.w > 0.02)
 	if air.visible:
 		air.set_instance_shader_parameter("life", Vector4(_air, _life.y, _life.z, _life.w))

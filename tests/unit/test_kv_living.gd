@@ -5,6 +5,8 @@ const LIMIT := {"near": 40000, "middle": 10000, "far": 1500}
 
 
 func _triangles(m: Mesh) -> int:
+	if m == null:                                                              # a gun without a magazine
+		return 0
 	var n := 0
 	for i in m.get_surface_count():
 		n += (m as ArrayMesh).surface_get_array_index_len(i) / 3
