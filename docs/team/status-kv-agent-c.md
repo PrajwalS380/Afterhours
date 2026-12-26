@@ -430,7 +430,7 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - **Measured strictly:** a long flat wall higher than a man hides nobody, so of tall things only the corners count. Low walls count all along.
 - **How it is made:** `tests/tools/kv_plan_dump.tscn -- DIR` writes the plan as numbers. `tools/kv/cover.py DIR --write game/kv/world/shore/cover.json` measures it and puts things where it is too far, never on a street's middle, a door, a ladder, a place where people wake, the cranes' rails, the way into the ship, the slab that tilts up to the rock, or a mast.
 - `KvCoverPlan` makes them solid for phones and server alike. `KvCoverThings` draws them: at most two draws a kind, fine within 17 m, simple beyond.
-- **If streets, houses or places where people wake change:** run both tools again, then `kv_rooms_bake.tscn`.
+- **If streets, houses or places where people wake change:** run both tools again, then `kv_rooms_bake.tscn` and `kv_water_make.tscn` (also with `-- --quarter`).
 - `tests/tools/kv_ways_down.tscn` now walks the whole island, also the shore.
 
 **Decision (Recommended):** D-3107: cover is made of things of a fishing town, never of blocks without a reason to be there.
