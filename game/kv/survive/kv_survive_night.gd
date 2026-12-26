@@ -679,6 +679,7 @@ func _world() -> void:
 	var kept := ConfigFile.new()
 	walker.eye.first_person = kept.load(SAVE) == OK and bool(kept.get_value("eye", "own", false))
 	walker.view_chosen.connect(_keep_view)
+	walker.body.came_down.connect(_came_down)
 	KvWorn.prepare(walker.look)               # you have nothing
 	walker.air = air
 	walker.needs.coat = KvClothes.KEEPS[""]
@@ -1932,6 +1933,19 @@ func _all_fall() -> void:
 	if walker.is_inside_tree() and walker.can_process():
 		_shake(1.0, walker.body.global_position)
 		feel.hit(Vector2(-1, 0))
+
+
+## You leapt from a roof. High ones hurt, and you need a moment on your knees. In a shared night the server hurts, not the phone.
+func _came_down(deep: float) -> void:
+	var hurt := KvWays.hurts(deep)
+	feel.sound("thud", clampf(deep * 1.5 - 12.0, -10.0, 3.0))
+	if hurt <= 0.0:
+		return
+	walker.stumble(clampf(deep * 0.07, 0.3, 0.9))
+	Haptics.buzz(60, 0.8)
+	feel.hit(Vector2(0, 0.6))
+	if link == null:
+		rules.hurt("me", hurt, "", "wreck")
 
 
 ## Beside the rock and the quay there's only the sea now, and it takes whoever falls in.
