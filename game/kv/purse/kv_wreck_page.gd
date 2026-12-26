@@ -158,7 +158,7 @@ func _hull(c: Rect2, a: float) -> void:
 			var on := smoothstep(0.35, 1.1, float(_open_s.get(i, 9.0))) * a
 			var g := KvSeaChests.grade(it)
 			f._glow(q.get_center() + Vector2(0, q.size.y * 0.12), 0.080, Color(KvChestPage.TINT[g], (0.75 if g == 3 else 0.42) * on))
-			f._thing(DIR + it.replace("/", "_") + ".webp", q.get_center() + Vector2(0, q.size.y * 0.12), q.size.x / h * 1.02, Color(1.2, 1.2, 1.2, on))
+			f._thing(DIR + it.replace("/", "_") + ".webp", q.get_center() + Vector2(0, q.size.y * 0.12), _wide(it, q.size.x / h * 1.02, q.size.y / h * 0.66), Color(1.2, 1.2, 1.2, on))
 		elif i == chosen:
 			var beat := 0.5 + 0.5 * sin(f._t * 5.0)
 			f._glow(q.get_center(), 0.115, Color(1.0, 0.70, 0.28, (0.34 + 0.16 * beat) * a))
@@ -196,15 +196,21 @@ func _thing(q: Rect2, it: String, a: float, big: bool) -> void:
 		f._say(Vector2(q.position.x + h * 0.014, q.end.y - h * 0.018), "%s · %s" % [KvHomeFace.arm_word(it.get_slice("/", 0)), KvChestPage.grade_word(g)], 0.024, Color(tint.lerp(Color.WHITE, 0.4), a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.028)
 	else:
 		if q.size.x < h * 0.20:              # a narrow screen: the name stands under it
-			f._thing(gun, q.get_center() - Vector2(0, h * 0.020), minf(q.size.x / h * 0.84, 0.13), Color(1.15, 1.15, 1.15, a))
+			f._thing(gun, q.get_center() - Vector2(0, h * 0.020), _wide(it, minf(q.size.x / h * 0.84, 0.13), 0.072), Color(1.15, 1.15, 1.15, a))
 			f._say(Vector2(q.position.x + h * 0.006, q.end.y - h * 0.013), look, 0.024, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, q.size.x - h * 0.012, f._bold)
 			if mine:
 				f._tick(Vector2(q.end.x - h * 0.020, q.position.y + h * 0.020), a)
 			return
-		f._thing(gun, Vector2(q.position.x + h * 0.046, q.get_center().y), 0.074, Color(1.15, 1.15, 1.15, a))
+		f._thing(gun, Vector2(q.position.x + h * 0.046, q.get_center().y), _wide(it, 0.074, q.size.y / h * 0.80), Color(1.15, 1.15, 1.15, a))
 		f._say(Vector2(q.position.x + h * 0.086, q.get_center().y + h * 0.009), look, 0.026, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.092, f._bold)
 	if mine:
-		f._tick(Vector2(q.end.x - h * 0.020, q.position.y + h * 0.020), a)
+		f._tick(Vector2(q.end.x - h * 0.020, q.position.y + h * 0.020) if big else q.position + Vector2(h * 0.018, h * 0.019), a)
+
+
+## As wide as asked, or less for a pistol, which is nearly as tall as it's wide.
+func _wide(it: String, most: float, tall: float) -> float:
+	var t: Texture2D = f._pic(DIR + it.replace("/", "_") + ".webp")
+	return minf(most, tall * t.get_width() / t.get_height()) if t else most
 
 
 func _foot(c: Rect2, a: float) -> void:

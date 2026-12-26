@@ -9,12 +9,14 @@
 | 2 | **Night Pass** (every 8 weeks) | ₹249 | 60 steps of looks, a free track with 24, all shown before buying | Expiry of what you earned. An unfinished pass can be finished later |
 | 3 | **Kaalvansh Plus** (subscription) | ₹99 a month | 300 coins across the month, 1 exclusive set, 5 extra outfit slots, photo studio, 2 more homes to visit | Any power, faster growth, better places in a queue |
 | 4 | **Story albums** | ₹99–199 | Art, music and the making of a land | Story itself |
-| 5 | **The 3:17 Vault** | 149 coins a turn | See below | – |
+| 5 | **The wreck of the month** (chapter 69; the older name here is Vault) | 149 coins a hatch | See chapter 69 | – |
 | 6 | **Gifts to friends** | Same prices | After 14 days of friendship, daily limit | Resale |
 
 1 coin is planned as about ₹1. Packs: 99, 249, 499, 999, 1,999, with a small bonus on larger ones. Prices are always shown in both rupees and coins, never only in coins.
 
 ## The Vault: a crate that keeps its promises
+**Chapter 69 replaces the show and the weights below: every closed hatch has the same chance. The promise and the rules for India stay.**
+
 You turn a great dial, the clock stops, a door opens.
 
 | Turn | Coins so far | Chance that you already have the top item |

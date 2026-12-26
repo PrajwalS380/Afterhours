@@ -8,7 +8,7 @@ Asked for by the owner on 25 December 2026, with pictures: premium guns with a b
 |---|---|
 | Upgradable skins grow in seven levels. Kill effect, kill message, on-hit effect, final form and loot crate come one after another ([M416 Glacier](https://www.sportsdunia.com/gaming/bgmi-m416-glacier-returns), [on-hit effect](https://afkgaming.com/mobileesports/guide/top-5-best-gun-skins-in-bgmi-for-september-2021)) | Nine **wakings** on a road with forks: at each you choose which power wakes. The new body is there from the first one; it doesn't start as paint |
 | To grow one takes hundreds of Paints and Materials ([costs](https://www.sportsdunia.com/gaming/bgmi-m416-glacier-returns)) | Grown **only by playing with it.** No material to collect, no money, no luck. The ninth after about 40 nights with this gun, sooner with Moti you have earned |
-| Only one of them is known as free to get ([list](https://sportskeeda.com/bgmi/3-upgradable-bgmi-gun-skins-rare-m416-glacier-2022)) | **Your first Living gun is a gift at level 5.** You choose one of three. By day 30 a daily player has three or four |
+| Only one of them is known as free to get ([list](https://sportskeeda.com/bgmi/3-upgradable-bgmi-gun-skins-rare-m416-glacier-2022)) | **One each month from the wreck of the month** (chapter 69): ten hatches at most, nothing twice, everything shown before |
 | Themes: ice, clowns, dragons, skeletons | None of these. Ours come from this world: rain, a night tram, kites, tin toys, moths, a stepwell |
 
 **Three rules for every one:**
@@ -20,7 +20,7 @@ Asked for by the owner on 25 December 2026, with pictures: premium guns with a b
 
 The owner saw Agent C's first looks (patterns, a clock on the side, tassels, a bell, rope) and said: **those are for Bronze and Silver Chests. Living has to be far above that, and above BGMI's best.** So this is the measure:
 
-| | Painted and Carved (Bronze, Silver) | Storied (Silver, Gold) | **Living (Gold, gifts, deeds)** |
+| | Painted and Carved (Bronze, Silver) | Storied (Silver, Gold) | **Living (only the wreck of the month)** |
 |---|---|---|---|
 | Outline | The gun's own | A third is new | **Over half is new.** Laid over the plain gun's black shape, at least 45% of the new one lies outside or is cut away |
 | Form | Flat, small things stuck on | One sculpted part | **One creature or one building from muzzle to stock,** grown together. Nothing is stuck on, nothing is a box, no straight edge longer than 6 cm except the barrel |
@@ -107,19 +107,8 @@ No skulls, no gods, no holy signs, no flag, no living person, no brand. Tin Tige
 
 For many more guns, more quickly: an own body for a third of the gun (stock, guard or magazine) and rich painting on the rest. Three levels only: Body, Flame, Nest. Twelve to begin with: *Monsoon Poster, Neon Bazaar, Mirror Work, Truck Art, Night Market, Rust and Roses, Coral Garden, Paper Tiger, Ink and Rain, Festival Tin, Circuit Loom, Frozen Lake.* Loud colours are welcome.
 
-## How people get them, easily
-
-| When | What | How |
-|---|---|---|
-| Level 2, or the 2nd day | One Storied gun | Gift |
-| **Level 5, or the 5th day played** | **One Living gun, you choose between three** | Gift, with its film |
-| 7 days played, not in a row | One Storied | Gift |
-| Level 10 and 20, or the 14th and 30th day | One Living each | Gift, choose between three |
-| Every night | Kauri for Bronze and Silver Chests | Playing, also when you fall early |
-| Gold Chest | Storied always, Living: 1 in 8, sure at the fifth | Earned Moti only |
-| Any time | The Living gun you want | 1,200 Moti earned, or Mohar with the price in rupees beside it |
-
-Everybody has their first Living gun by the fifth day. A daily player (four nights) has three or four after 30 days and nine or ten after a year, played 2,000 times by a script (`checks_chests.py`). Chests never cost money (D-93). The nine wakings can't be bought with money, so that somebody with a ninth has really played.
+## How people get them
+**Only from the wreck of the month, with bought Mohar (the owner, 26 December; chapter 69).** They're in no chest and no gift. The nine wakings can't be bought with money, so that somebody with a ninth has really played.
 
 ## The takedown sign: the flame passes
 

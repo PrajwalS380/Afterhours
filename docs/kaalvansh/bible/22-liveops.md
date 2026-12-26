@@ -1,4 +1,5 @@
 # 22. Events for years
+**Each month also has its wreck: the ultra-premium look of the month, opened with bought coins (chapter 69).**
 
 > **Chapters 58 to 62 stand above this one.** Where it speaks of clues, cases or solving, that part has left the game.
 
