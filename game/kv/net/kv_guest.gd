@@ -9,6 +9,7 @@ const AWAY_S := 6.0                       ## s: then the computer looks after th
 const BUILDS_S := 25.0                     ## s a phone may take to build the lane; the body lies still until then
 const FOE_S := 4.0
 
+var looks := {}                         ## gun → its look (KvWakings.clean). Not in the body: nobody looks at a server
 var peer := 0                             ## 0: the line is gone
 var ticket := ""
 var ready_ := false                       ## the phone has its night built

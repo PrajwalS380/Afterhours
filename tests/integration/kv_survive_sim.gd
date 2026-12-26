@@ -16,7 +16,7 @@ func _ready() -> void:
 		var told := []
 		var fights := [0, 0]
 		n.rules.wave.connect(func(w: String) -> void: told.append("%s@%d" % [w, n.rules.t]))
-		n.rules.went_out.connect(func(w: String) -> void: told.append("out %s(%s)@%d" % [w, n.others[w].kind if n.others.has(w) else "you", n.rules.t]))
+		n.rules.went_out.connect(func(w: String) -> void: told.append("out %s(%s)@%d by %s with %s%s, %.0f m%s" % [w, n.others[w].kind if n.others.has(w) else "you", n.rules.t, n.rules.people[w].by, n.rules.people[w].with, " in the head" if n.rules.people[w].head else "", n.where(w).distance_to(n.where(n.rules.people[w].by)) if n.rules.people.has(n.rules.people[w].by) else 0.0, "" if n.rules.dares() else ", enough"]))
 		var up_there := [0, 0]                # shots and blows on the rock itself (D-1864)
 		n.rules.went_down.connect(func(_w: String) -> void: fights[1] += 1)
 		n.crates.opened.connect(func(_a: Vector3, w: String) -> void: told.append("%s opens a crate@%d, %d come" % [w, n.rules.t, n.others.values().filter(func(o: KvSurvivor) -> bool: return o.want == "look").size()]))
@@ -52,19 +52,44 @@ func _ready() -> void:
 		var armed := {}
 		var since := {}                      # who → [place, since when, told]
 		var stuck := []
-		while n.rules.phase != "closed":
+		var guns := {"up": 0.0, "gun": 0.0, "sees": 0.0, "aims": 0.0, "shots": 0, "why": {}, "no": {}}      # s, all together (task 52)
+		for o: KvSurvivor in n.others.values():
+			o.shot_at.connect(func(_k: String) -> void: guns.shots += 1)
+		var tick := 0
+		while n.rules.phase != "closed" and n.rules.t < n.rules.long * num.call("--until", 200) / 100.0:
 			await get_tree().physics_frame
+			tick += 1
+			if tick % 15 == 0:
+				for o: KvSurvivor in n.others.values():
+					if n.rules.people[o.id].state != "up":
+						continue
+					guns.up += 0.5
+					if o.fists.gun == null or o.fists.gun.empty():
+						continue
+					guns.gun += 0.5
+					if o._in_sight() == "":
+						continue
+					guns.sees += 0.5
+					if o.aims_at != "":
+						guns.aims += 0.5
+					else:
+						var why := "%s/%s" % [o.kind, o.want]
+						guns.why[why] = float(guns.why.get(why, 0.0)) + 0.5
+						var no := "held" if o._hold > 0.0 or o.hands > 0.0 else "peace" if not o._no_peace() else "loading" if o.fists.gun.loading != "" or o.fists.gun.rounds == 0 else "blind" if o._sees_foe == "" else "pause" if o._stop_s <= 0.0 else "unsafe" if not o._safe_here() else "far" if n.where(o._sees_foe).distance_to(o.at()) > o._reaches() else "other"
+						guns.no[no] = float(guns.no.get(no, 0.0)) + 0.5
 			if n.rules.people.me.state != "in":
 				n.rules.people.me.life = 100.0
 				n.walker.needs.warmth = 100.0
 			for o: KvSurvivor in n.others.values():      # on the way somewhere, and in 20 s not two steps farther
-				var goes: bool = n.rules.people[o.id].state == "up" and o.next < o.trail.size() and o.want not in ["", "person"]
+				var goes: bool = n.rules.people[o.id].state == "up" and o.next < o.trail.size() and o.want not in ["", "person"] and o.held_s <= 0.0      # who lies flat under fire isn't stuck
 				var w: Array = since.get(o.id, [Vector3.INF, 0.0, false])
 				if not goes or w[0].distance_to(o.at()) > 1.4:
 					since[o.id] = [o.at(), n.rules.t, false]
 				elif n.rules.t - w[1] > 20.0 and not w[2]:
 					w[2] = true
-					stuck.append("%s@%d (%.1f, %.1f) wants %s, next (%.1f, %.1f)" % [o.id, n.rules.t, o.at().x, o.at().z, o.want, o.trail[o.next].p.x, o.trail[o.next].p.z])
+					stuck.append("%s@%d (%.1f, %.1f, %.1f) wants %s, next (%.1f, %.1f, %.1f)" % [o.id, n.rules.t, o.at().x, o.at().y, o.at().z, o.want, o.trail[o.next].p.x, o.trail[o.next].p.y, o.trail[o.next].p.z])
+					if talk:
+						print("STUCK ", stuck[-1], " held %.1f hold %.1f hands %.1f lost %s stuck %.1f floor %s vel %s wall %s first %s still %s " % [o.held_s, o._hold, o.hands, o.lost, o._stuck, o.body.is_on_floor(), o.body.velocity.snappedf(0.1), o.body.is_on_wall(), o.first, n.still()], " crumbs ", o._crumbs.slice(-8).map(func(v: Vector3) -> Vector3: return v.snappedf(0.05)), " trail ", o.trail.slice(o.next, o.next + 4).map(func(d: Dictionary) -> Vector3: return d.p.snappedf(0.05)))
 			if n.rock and n.rock.since() > 0.0 and n.rules.t > next:      # who is where on the rock
 				next = n.rules.t + 10.0
 				var up_ := []
@@ -88,6 +113,7 @@ func _ready() -> void:
 				on.append("%s %s %s (%.0f, %.0f, %.0f)" % [o.id, n.rules.people[o.id].state, o.want, o.at().x, o.at().y, o.at().z])
 			print("FIGHT ON THE ROCK level %d seed %d: %d shots, %d blows, %d came up with a loaded gun" % [n.rules.level, n.seed_, up_there[0], up_there[1], armed.size()])
 			print("ROCK ", ", ".join(on.filter(func(l: String) -> bool: return " out " not in l)))
+		print("GUNS level %d seed %d: %s" % [n.rules.level, n.seed_, guns])
 		print("BAG level %d seed %d: %s, two guns %d" % [n.rules.level, n.seed_, bag, n.others.values().filter(func(o: KvSurvivor) -> bool: return not o.fists.of(0).is_empty() and not o.fists.of(1).is_empty()).size()])
 		print("STUCK level %d seed %d: %d %s" % [n.rules.level, n.seed_, stuck.size(), "; ".join(stuck)])
 		n.queue_free()

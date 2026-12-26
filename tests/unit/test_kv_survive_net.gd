@@ -281,3 +281,35 @@ func test_the_server_rules_the_bag() -> void:
 	assert_eq(h.tosses.air.size(), 1, "one tin, one throw")
 	assert_near(h.tosses.air[0].v.length(), KvSupplies.SPEED, 0.5, "and not faster than an arm")
 	await _end(h)
+
+
+func test_the_server_lets_a_deep_leap_hurt() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	await _ticks(2)
+	h.rules._safe.clear()
+	h.rules.people[g.id].life = 100.0
+	g.body.came_down.emit(3.0)
+	assert_near(h.rules.people[g.id].life, 100.0, 0.01, "one storey is free")
+	g.body.came_down.emit(8.0)
+	assert_near(h.rules.people[g.id].life, 100.0 - KvWays.hurts(8.0), 0.5)
+	await _end(h)
+
+
+func test_others_see_how_your_gun_looks() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	h.dresses(g, KvWakings.clean({"kestrel": "cloudburst|voice,nest|0", "vesper": "rubbish"}))
+	h._take_in_hand(g.id, "kestrel", 30, 60)
+	var me: Dictionary = h._all_of(g).people.filter(func(p: Dictionary) -> bool: return p.n == g.num)[0]
+	assert_eq(me.l, ["cloudburst|voice,nest|0", "", ""])
+	assert_true(g.look.living() == null, "the server dresses nothing")
+	assert_eq(h.look_on(g.id, "kestrel"), "cloudburst|voice,nest|0", "but the nest of who falls by it is right")
+	assert_eq(h.look_on("p99", "kestrel"), "")
+	var seen := {}                           # what a phone makes of it
+	assert_true(KvSurviveNight.dress_from(seen, me), "another look: take it in the hand again")
+	assert_false(KvSurviveNight.dress_from(seen, me))
+	assert_eq(seen, {"kestrel": "cloudburst|voice,nest|0"})
+	assert_true(KvSurviveNight.dress_from(seen, {"what": "kestrel", "slung": [{}, {}], "l": ["", "", ""]}), "and plain again")
+	assert_eq(seen, {})
+	await _end(h)

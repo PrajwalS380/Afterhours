@@ -7,7 +7,7 @@ vec2 turned(vec2 v, float a) {
 	return vec2(v.x * cos(a) - v.y * sin(a), v.x * sin(a) + v.y * cos(a));
 }
 
-void tin_moves(inout vec3 v, inout vec3 n, inout vec3 t, inout vec3 b, float way, float much, vec4 life_, vec2 runs_, float lives, float tank_, float eye_) {
+void tin_moves(inout vec3 v, inout vec3 n, inout vec3 t, inout vec3 b, float way, float much, vec4 life_, vec2 runs_, float lives, float tank_) {
 	if (tank_ > 0.5) {                                          // the nest: places are (right, to the back, up)
 		if (way > 2.5) {
 			vec2 mid = vec2(0.0, 0.074);
@@ -24,11 +24,13 @@ void tin_moves(inout vec3 v, inout vec3 n, inout vec3 t, inout vec3 b, float way
 		if (v.x > 0.0) {
 			v = vec3(0.0, KEY);
 		} else {
-			v.yz = KEY + turned(v.yz - KEY, runs_.y) * (1.0 - 0.8 * eye_);      // aimed, it slips into the side: nothing beside the sights
-			v.x *= 1.0 - 0.75 * eye_;
-			n.yz = turned(n.yz, runs_.y);
-			t.yz = turned(t.yz, runs_.y);
-			b.yz = turned(b.yz, runs_.y);
+			float aims = floor(runs_.y * 0.1) * 0.01;             // aiming, it slips into the gun's side: nothing stands beside the sights
+			float turns = mod(runs_.y, 10.0);
+			v.yz = KEY + turned(v.yz - KEY, turns) * (1.0 - 0.80 * aims);
+			v.x *= 1.0 - 0.55 * aims;
+			n.yz = turned(n.yz, turns);
+			t.yz = turned(t.yz, turns);
+			b.yz = turned(b.yz, turns);
 		}
 	} else if (way > 1.5) {                                     // the tail beats, its end the furthest
 		v.x += much * much * 0.045 * sin(life_.x * 2.6 - much * 1.3) * lives;

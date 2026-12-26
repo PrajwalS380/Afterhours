@@ -31,7 +31,7 @@ func living() -> KvLiving:
 
 
 func design() -> int:
-	return KvWakings.colours(p, id)
+	return KvWakings.shape_of(p, id)
 
 
 func choose(q: PackedStringArray) -> void:
@@ -68,7 +68,8 @@ func show(power: String) -> void:
 			_nest.global_position = you + Vector3(0.10, 0.0, -1.10)
 			_nest.global_position.y = f.home.land.ground(_nest.global_position.x, _nest.global_position.z)
 		"soul":
-			f.home.add_child(KvGunLook.soul(id.get_slice("/", 1), you + Vector3(0.4, -1.2, -1.6), 0.8, design()))
+			var kind := id.get_slice("/", 1)       # a cloud hangs over you; a creature runs past you, small enough to stay in the picture
+			f.home.add_child(KvGunLook.soul(kind, you + (Vector3(0.4, -1.2, -1.6) if kind == "cloudburst" else Vector3(0.05, 0.05, -0.75)), 0.8 if kind == "cloudburst" else 0.26, design()))
 
 
 func stop() -> void:
@@ -130,7 +131,7 @@ func draw(r: Rect2, a: float) -> void:
 	var has := KvWakings.woken(p, id)
 	var two := KvWakings.offered(p, id)
 	var light := Color(str(KvLiving.KINDS[id.get_slice("/", 1)].designs[design()].light_c))
-	var foot := h * 0.190
+	var foot := h * 0.150
 	var mid := Vector2(r.get_center().x, r.position.y + (r.size.y - foot) * 0.5)
 	var out := Vector2(minf(r.size.x * 0.5 - h * 0.075, h * 0.36), (r.size.y - foot) * 0.5 - h * 0.062)
 	f._glow(mid, 0.26, Color(light, (0.22 + 0.30 * exp(-2.0 * _woke_s)) * a))
@@ -168,7 +169,7 @@ func _foot(r: Rect2, two: Array, a: float) -> void:
 	var due := KvWakings.due(p, id) > 0
 	var left := KvWakings.nights_left(p, id)
 	var need: int = KvWakings.NIGHTS[n]
-	var y := r.position.y + h * 0.100
+	var y := r.position.y + h * 0.060
 	if not due:                              # the way to the next one, by playing
 		KvSigns.draw(f, "moon", Vector2(r.position.x + h * 0.030, y + h * 0.042), h * 0.020, Color(1, 1, 1, a))
 		f._bar(Rect2(r.position.x + h * 0.066, y + h * 0.036, r.size.x * 0.34, h * 0.012), 1.0 - float(left) / need, a)

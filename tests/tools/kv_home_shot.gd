@@ -34,11 +34,12 @@ func _ready() -> void:
 		for id: String in str(a.get("own", "")).split(",", false):
 			h.purse.give(id.get_slice("/", 0), id.get_slice("/", 1))
 			h.purse.wear(id.get_slice("/", 0), id.get_slice("/", 1))
-		h.story.carry = "kestrel"; h.hold()
+		h.story.carry = str(a.get("own", "kestrel")).get_slice("/", 0); h.hold()
 	if a.has("nights"):                      # --page wakes --own kestrel/cloudburst --nights 12 --awake voice,breath --power rising --at 1.6 --colour 1
-		h.purse.used["kestrel/cloudburst"] = int(a.nights)
-		h.purse.woken["kestrel/cloudburst"] = str(a.get("awake", ""))
-		h.purse.design["kestrel/cloudburst"] = int(a.get("colour", 0))
+		var living := str(a.own).split(",")[0]
+		h.purse.used[living] = int(a.nights)
+		h.purse.woken[living] = str(a.get("awake", ""))
+		h.purse.design[living] = int(a.get("colour", 0))
 		h.hold()
 		if a.get("page", "") == "wakes":
 			h.face.page = ""
