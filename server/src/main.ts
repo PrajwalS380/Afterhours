@@ -40,6 +40,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("room_kick", rpcRoomKick);
   initializer.registerRpc("room_new_code", rpcRoomNewCode);
   initializer.registerRpc("room_start", rpcRoomStart);
+  initializer.registerRpc("room_kv_who", rpcRoomKvWho);     // servers only: whose tickets are these (S-31)
   initializer.registerRpc("room_helper", rpcRoomHelper);      // S-29 rooms of KAALVANSH (rooms_kv.ts)
   initializer.registerRpc("room_invite", rpcRoomInvite);
   initializer.registerRpc("room_invites", rpcRoomInvites);

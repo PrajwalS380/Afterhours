@@ -6,6 +6,7 @@ extends Node
 const WEARS := {"team0": "oilskin", "team1": "wool"}      ## yellow against black: seen from far away
 const COATS := ["oilskin", "wool", "ferry", "cotton", "padded", "cape", "poncho"]
 const END_S := 3.5                       ## s from the last takedown to the table
+const HOLD_S := 20.0                     ## s a slow phone may take
 const LEVEL := 4                         ## a fight without levels plays in the lane alone
 
 var m: KvMatch
@@ -16,6 +17,9 @@ var out_first: Array = []                ## survival: who went out, the first on
 var _comes := {}                         ## who → s until they're back
 var _end_s := -1.0
 var _left := false
+var serves := false                      ## on the server: nobody looks, and what happens is told to the phones
+var follows := false                     ## on a phone: the server counts, this one only shows it
+var _held_s := 0.0
 
 
 static func of(night_: KvSurviveNight, d: Dictionary) -> KvMatchNight:
@@ -60,8 +64,24 @@ func add(who: String, i: int, bot: bool) -> void:
 	night.rules.add(who, team, bot)
 
 
+## Until every player's phone has built the place, but not for ever. Nobody can be hurt meanwhile: the clock stands still.
+func waits() -> bool:
+	return serves and _held_s < HOLD_S and night.others.values().any(func(o: KvSurvivor) -> bool: return int(o.id.trim_prefix("p")) < m.seats.size() and not (o is KvGuest and (o as KvGuest)._heard))
+
+
 ## After the world stands.
 func dress() -> void:
+	m.ended.connect(func(_t: String) -> void: _end_s = 0.0)
+	if not serves:
+		_shows()
+	if not follows:
+		_lays_out()
+	elif m.fights():
+		night.crates.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## What you see of a room's match.
+func _shows() -> void:
 	var w := night.walker
 	var view := str(m.rule("view"))
 	if view != "free":
@@ -71,11 +91,15 @@ func dress() -> void:
 	night.layer.add_child(tally)
 	tally.night = night
 	tally.goes.connect(leave)
-	m.ended.connect(func(_t: String) -> void: _end_s = 0.0)
+
+
+## What lies about, who gets what, and who is counted.
+func _lays_out() -> void:
 	m.rung.connect(func(who: String, _to: int) -> void:
 		if night.rules.people[who].state == "up":
 			_give(who)
-			tally.rose(who))
+			if not serves:
+				tally.rose(who))
 	night.struck.connect(func(who: String, by: String, how: Dictionary) -> void:
 		if night.rules.people.has(who):
 			m.hurt(who, by, float(how.hurt) * night.rules.hard))
@@ -95,6 +119,8 @@ func dress() -> void:
 
 ## Everybody is there: into the fight without waking first, or with what the host put into the bags.
 func begin() -> void:
+	if follows:
+		return
 	if m.fights():
 		for who: String in m.all:
 			lives[who] = 0
@@ -114,12 +140,29 @@ func begin() -> void:
 
 
 func _physics_process(dt: float) -> void:
-	if night == null or night._awake < 0.0:
+	if night == null or night._awake < 0.0 and not serves:
 		return
+	if serves:
+		if waits():
+			_held_s += dt
+			return
+		_held_s = HOLD_S
+		_tells(dt)
 	if _end_s >= 0.0:
 		_end_s += dt
+		if serves:
+			if _end_s > KvSurviveHost.NEXT_S:
+				_end_s = -1000.0
+				(night as KvSurviveHost).finished.emit()
+			return
 		if _end_s > END_S and not tally.shows_table():
 			finish()
+		return
+	if follows:                              # only the clock, and how long until you're back
+		if m.fights() and not m.over:
+			m.t += dt * night.speed
+		for who: String in _comes:
+			_comes[who] = maxf(_comes[who] - dt * night.speed, 0.05)
 		return
 	m.step(dt * night.speed)
 	if night.walker.fallen and night.rules.people.me.state == "up":      # somebody has helped you up
@@ -139,7 +182,9 @@ func back_in(who: String) -> float:
 ## Somebody is out. True: they come back, the night needn't do anything about it.
 func fell(who: String) -> bool:
 	var p: KvSurvive.Person = night.rules.people[who]
-	m.felled(who, p.by, p.with)
+	if not follows:
+		m.felled(who, p.by, p.with)
+		_score_in = 0.0
 	if not m.fights():
 		out_first.append(who)
 		return false
@@ -159,7 +204,9 @@ func _stand(who: String) -> void:
 	var mid := 50.0
 	var yaw := -PI / 2.0 if at.x < mid else PI / 2.0      # towards the middle of the lane
 	night.rules.back(who, KvMatch.SAFE_S)
-	if who == "me":
+	if serves:
+		(night as KvSurviveHost).stands(who, at, yaw)
+	elif who == "me":
 		night.walker.fallen = false
 		night.walker.look.lie = 0.0
 		night.walker.place(at, yaw)
@@ -177,6 +224,20 @@ func _wears(who: String, coat: String) -> void:
 	else:
 		night.others[who].wear = coat
 		night.others[who].look.wear([coat])
+
+
+## A player sits down where the computer sat: as everybody begins.
+func came(who: String) -> void:
+	if m.fights():
+		lives[who] = maxi(int(lives.get(who, 0)) - 1, -1)
+		_comes.erase(who)
+		_stand(who)
+		return
+	var start := str(m.rule("start"))
+	if start != "empty":
+		_wears(who, COATS[_num(who) % COATS.size()])
+		if start == "armed":
+			_give(who)
 
 
 ## What this life has on the strap: the first one is in the hand.
@@ -227,6 +288,99 @@ func place_for(who: String) -> Vector3:
 	return best
 
 
+# ---------------------------------------------------------------- over the net
+
+const SCORE_S := 5.0                     ## s: also when nothing happened, so a lost line knows again
+var _score_in := SCORE_S
+
+## The server: how it stands, right after somebody fell and now and then.
+func _tells(dt: float) -> void:
+	_score_in -= dt
+	if _score_in <= 0.0:
+		_score_in = SCORE_S
+		(night as KvSurviveHost).tell(score())
+
+
+static func _num(who: String) -> int:
+	return int(who.trim_prefix("p"))
+
+
+func score() -> Dictionary:
+	var each := []
+	for w: String in m.all:
+		each.append([_num(w), int(m.all[w].downs), int(m.all[w].falls), roundi(m.all[w].hurt), int(m.rungs.get(w, 0)), int(m.halves.get(w, 0))])
+	return {"k": "score", "t": m.t, "each": each, "points": m.points.duplicate(), "over": m.over, "winner": m.winner}
+
+
+## All a phone needs to know of this match.
+func told_all() -> Dictionary:
+	var who := []
+	for w: String in m.all:
+		who.append([_num(w), m.teams[w], str(m.names.get(w, ""))])
+	return {"mode": m.mode, "level": m.level, "team_size": m.team_size, "rules": m.rules, "who": who, "places": night.rules.places, "score": score()}
+
+
+## The phone's end of it, from told_all().
+static func following(night_: KvSurviveNight, d: Dictionary) -> KvMatchNight:
+	var n := KvMatchNight.of(night_, d)
+	n.follows = true
+	return n
+
+
+## The ids here: "me" and the numbers of the others. A team that is a person (the ladder) is called as they are.
+func hear_all(d: Dictionary, id_of: Callable) -> void:
+	for e: Array in d.who:
+		var id: String = id_of.call(int(e[0]))
+		var team := _here(str(e[1]), id_of)
+		m.teams[id] = team
+		m.names[id] = "" if id == "me" else str(e[2])
+		m.points[team] = 0
+		m.all[id] = {"downs": 0, "falls": 0, "hurt": 0.0}
+		if m.mode == "kv_ladder":
+			m.rungs[id] = 0
+		if night.rules.people.has(id):
+			night.rules.people[id].team = team
+	night.rules.places = int(d.places)
+
+
+static func _here(team: String, id_of: Callable) -> String:
+	return str(id_of.call(int(team.trim_prefix("p")))) if team.begins_with("p") else team
+
+
+func hear(s: Dictionary, id_of: Callable) -> void:
+	if absf(m.t - float(s.t)) > 0.5:
+		m.t = float(s.t)
+	for e: Array in s.each:
+		var id: String = id_of.call(int(e[0]))
+		if not m.all.has(id):
+			continue
+		m.all[id] = {"downs": int(e[1]), "falls": int(e[2]), "hurt": float(e[3])}
+		if m.mode == "kv_ladder":
+			if int(e[4]) > int(m.rungs.get(id, 0)):
+				tally.rose(id)
+			m.rungs[id] = int(e[4])
+			m.halves[id] = int(e[5])
+	for k: String in s.points:
+		m.points[_here(k, id_of)] = int(s.points[k])
+	if bool(s.over) and not m.over:
+		m._end(_here(str(s.winner), id_of))
+
+
+## Up again, where the server says.
+func stood(who: String, at: Vector3, yaw: float) -> void:
+	_comes.erase(who)
+	night.rules.back(who, KvMatch.SAFE_S)
+	if who == "me":
+		night.walker.fallen = false
+		night.walker.look.lie = 0.0
+		night.walker.place(at, yaw)
+		night.link._past.clear()
+		night.walker.needs.warmth = 100.0
+		night.walker.needs.wet = 0.0
+	elif night.others.has(who):
+		(night.others[who] as KvPeer).stands_elsewhere()
+
+
 # ---------------------------------------------------------------- the end
 
 ## The table, and what the room keeps of it.
@@ -256,6 +410,8 @@ func leave() -> void:
 	if _left:
 		return
 	_left = true
+	if follows:
+		KvMatch.go_home()
 	KvHomeFace.opens = "room"
 	night.get_tree().paused = false
 	night.get_tree().change_scene_to_file.call_deferred(KvFireside.SCENE)

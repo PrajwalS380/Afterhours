@@ -147,6 +147,14 @@ test("the start: all of it reaches the game server, and the key's time begins", 
   assert.ok(r.match.token && r.kv.key_until > sandbox.__now);
   const told = hb("gs-9");
   assert.deepStrictEqual([told.mode, told.humans, told.bots, told.kv.level, told.kv.team_size, told.kv.rules.damage, told.kv.rules.view], ["kv_survive", 48, false, 12, 4, 2, "fpp"]);
+  assert.strictEqual(told.kv.seats.length, 48);
+  assert.deepStrictEqual(told.kv.seats[0], { id: A, team: 0, name: room(A).members[0].username || "" }, "everybody has their seat, under their own name");
+  const mine = room(B).match;
+  mine.ticket = sandbox.matchTicket({ env: { GAME_SERVER_TOKEN: "s" } }, nk, B, mine.token);
+  const who = (tickets, token) => JSON.parse(rpc.room_kv_who({ env: { GAME_SERVER_TOKEN: "s" } }, logger, nk, JSON.stringify({ token, tickets }))).users;
+  assert.deepStrictEqual(who([mine.ticket, "x.y", B + ".wrong", 5], mine.token), [B, "", "", ""], "only a real ticket is somebody");
+  assert.deepStrictEqual(who([mine.ticket], "another"), [""], "and only for this match");
+  assert.throws(() => rpc.room_kv_who({ userId: A, env: {} }, logger, nk, "{}"), /Servers only/);
   const team = (i) => room(u(i)).match.duo;
   assert.ok(team(1) !== "" && team(1) === team(2) && team(1) !== team(5), "teams stay together");
 });

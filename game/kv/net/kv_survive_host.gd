@@ -24,6 +24,8 @@ var spent_us := 0
 var worst_us := 0
 var sent := 0
 var closed_s := 0.0
+var _held := false
+var match_ := {}                         ## a room's match (KvMatch.of), {} = a night for whoever comes
 var near_voice := false                  ## may strangers hear each other?
 var voices := 0                          ## packets that went on
 var deliver := NetService.send_packet    ## a test listens here
@@ -38,13 +40,26 @@ func _ready() -> void:
 	name = "Host"
 	KvSurvivor.far_m = -1.0                  # nobody looks
 	level = maxi(level, 1)
+	if not match_.is_empty():
+		room = KvMatchNight.of(self, match_)
+		room.serves = true
+		room.before()
+		add_child(room)
 	ground = KvGround.at_level(level)
 	rules.begin(level, seed_, KvShelters.houses(ground))
 	_world()
-	for i in int(KvSurvive.of_level(level).people):
+	for i in (room.many() if room else int(KvSurvive.of_level(level).people)):
 		_somebody(i)
 		others["p%d" % i].num = i
 		_by_num[i] = others["p%d" % i]
+	if room:
+		room.dress()
+		if not room.m.fights():
+			clothes.people = room.many()
+			arms.people = clothes.people
+			crates.people = clothes.people
+		room.begin()
+		_news.clear()
 	rules.wave.connect(_wave)
 	rules.went_down.connect(_went_down)
 	rules.went_out.connect(_went_out)
@@ -129,18 +144,23 @@ func was_out(ticket: String) -> bool:
 	return ticket != "" and guests().any(func(g: KvGuest) -> bool: return g.ticket == ticket and rules.people[g.id].state == "out")
 
 
-func join(peer: int, ticket: String) -> KvGuest:
+## `seat`: in a room's match everybody has their own.
+func join(peer: int, ticket: String, seat := "") -> KvGuest:
 	for g: KvGuest in guests():
 		if ticket != "" and g.ticket == ticket:
-			if rules.people[g.id].state == "out" or rules.phase == "closed":
+			if rules.people[g.id].state == "out" and not rules.endless or rules.phase == "closed":
 				return null                    # one life a night
 			g.again_here(peer)
 			return g
-	if rules.t > rules.long * JOIN_UNTIL:
+	if room == null and rules.t > rules.long * JOIN_UNTIL:
 		return null
 	var free := others.values().filter(func(o: KvSurvivor) -> bool: return not o.real and rules.people[o.id].state == "up" and o.fists.arm == "" and o.wear == "")
 	if free.is_empty():
 		free = others.values().filter(func(o: KvSurvivor) -> bool: return not o.real and rules.people[o.id].state == "up")
+	if seat != "":
+		if not others.has(seat) or others[seat].real or not rules.endless and rules.people[seat].state != "up":
+			return null
+		free = [others[seat]]
 	if free.is_empty():
 		return null
 	var all := everybody()
@@ -155,9 +175,10 @@ func join(peer: int, ticket: String) -> KvGuest:
 	if not dressed.is_empty():
 		free = dressed
 	var was: KvSurvivor = free[0]
-	let_fall(was.id)
-	place_falls(was.id, 0)
-	place_falls(was.id, 1)
+	if room == null:
+		let_fall(was.id)
+		place_falls(was.id, 0)
+		place_falls(was.id, 1)
 	was.fists.pockets = {}
 	var g := KvGuest.new()
 	g.id = was.id
@@ -193,6 +214,8 @@ func join(peer: int, ticket: String) -> KvGuest:
 	p.warmth = 100.0
 	g.needs.warmth = 78.0
 	g.again_here(peer)
+	if room:
+		room.came(g.id)
 	tell({"k": "real", "n": g.num})
 	wears.emit(g.id)
 	return g
@@ -212,6 +235,22 @@ func coat_near(at: Vector3) -> Dictionary:
 	return best
 
 
+## Back on their feet somewhere: only their own phone is told where, the others see it when they may.
+func stands(who: String, at: Vector3, yaw: float) -> void:
+	var o: KvSurvivor = others[who]
+	o.stand_again(at, yaw + PI)
+	if not o.real:
+		tell({"k": "stand", "n": o.num})
+	if o is KvGuest:
+		var g := o as KvGuest
+		g.queue.clear()
+		g.last.yaw = yaw
+		g.knows.clear()
+		_news.append({"e": {"k": "stand", "n": o.num}, "about": [], "not": g.num})
+		if g.peer != 0 and g.ready_:
+			NetService.send_event(g.peer, {"type": "sv", "l": [{"k": "stand", "n": g.num, "at": at, "yaw": yaw}]})
+
+
 func left(g: KvGuest) -> void:
 	g.peer = 0
 	g.ready_ = false
@@ -219,6 +258,13 @@ func left(g: KvGuest) -> void:
 
 ## All a phone needs to build this night.
 func all_of(g: KvGuest) -> Dictionary:
+	var all := _all_of(g)
+	if room:
+		all.room = room.told_all()
+	return all
+
+
+func _all_of(g: KvGuest) -> Dictionary:
 	return {"type": "survive", "level": level, "seed": seed_, "t": rules.t, "tick": tick, "n": g.num, "at": g.at(), "yaw": g.last.yaw, "taken": rules.taken,
 		"people": others.values().map(func(o: KvSurvivor) -> Dictionary: return {"n": o.num, "real": o.real, "wear": o.wear, "arm": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "x": o.fists.gun.x if o.fists.gun else 0, "slung": o.fists.slung, "place": o.fists.place, "pockets": o.fists.pockets, "state": rules.people[o.id].state}),
 		"coats": clothes.hang.map(KvSurviveHost.coat_out), "arms": arms.lies.map(KvSurviveHost.arm_out),
@@ -293,6 +339,8 @@ func _send_news() -> void:
 			continue
 		var list := []
 		for n: Dictionary in _news:
+			if n.get("not", -1) == g.num:
+				continue
 			if n.about.is_empty() or n.about.any(func(x: int) -> bool: return x == g.num or g.knows.has(x)) or n.has("near") and g.at().distance_to(n.near) < KvGuns.HEARD:
 				list.append(n.e)
 		if not list.is_empty():
@@ -494,7 +542,14 @@ func _physics_process(dt: float) -> void:
 	_past.erase(tick - BACK_T - 1)
 	tick += 1
 	_weather(dt * speed)
-	rules.step(dt * speed)
+	var held := room != null and room.waits()
+	if room and held != _held:
+		_held = held
+		for o: KvSurvivor in others.values():
+			if not o.real:
+				o.process_mode = Node.PROCESS_MODE_DISABLED if held else Node.PROCESS_MODE_INHERIT
+	if not held:
+		rules.step(dt * speed)
 	_leans(dt)
 	_fights(dt)
 	if not still():
@@ -582,6 +637,8 @@ func _look_around(g: KvGuest) -> void:
 
 
 func _may_know(g: KvGuest, o: KvSurvivor, from: PackedVector3Array) -> bool:
+	if room and room.m.mates(g.id, o.id):    # a small lamp over everybody of your team, wherever they are
+		return true
 	var far_ := g.at().distance_to(o.at())
 	if far_ < HEARS:
 		return true
