@@ -1,6 +1,6 @@
 # 70. The big island
 
-The owner, 26 December: the map is small, even on the first island, and the game looks simple. Both are right. Today the island of levels 1 to 5 is about 160 × 85 m, and from level 6 the port makes it about 175 × 270 m. This chapter makes one island of **640 × 640 m** out of them, and keeps every house that stands there now.
+The owner, 26 December: the map is small, even on the first island, and the game looks simple. Both are right. Today the island of levels 1 to 5 is about 160 × 85 m, and from level 6 the port makes it about 175 × 270 m. This chapter makes one island of **640 × 640 m** out of them, and keeps the lane and the port as places. Which of their houses change is in chapter 71.
 
 ## Why 640 m and not 2 km at once
 | Question | 640 × 640 m |
@@ -46,10 +46,10 @@ Other games draw a circle. Here the ground itself decides:
 | Part | Decision |
 |---|---|
 | Ground | One height picture, a point each 2 m, made by a script from the plan. Phones and server read the same file. About 200 KB |
-| Today's lane and port | Stay as they are, block for block. The height picture has exactly their slope below them and joins it over 6 m |
+| Today's lane and port | Stay where they are. Only the houses one can enter are opened up (chapter 71). The height picture has exactly their slope below them and joins it over 6 m |
 | Squares | 10 × 10 of 64 m. Each has a plan (blocks, doors, climbs, finds, cover) and a look. The server has all plans, a phone draws near looks within 80 m, middle ones to 200 m and outlines beyond |
 | Loading | At most 2 ms of a frame. The loading happens on a second thread |
-| Houses | The house maker builds the new rows. Four of six things must differ from each house within 200 m |
+| Houses | 41 large ones to fight in, of six kinds (chapter 71), and between them houses with a front and a roof. The house maker builds the rows. Four of six things must differ from each house within 200 m |
 | Ways for computer players | A net for each square, and doors between the squares. A way is looked for first from square to square, then inside |
 | Online | A phone gets people within 200 m often, others seldom, so 50 people don't cost more than today |
 | Size of the app | At most 30 MB more. The limit stays 190 MB |
@@ -57,21 +57,26 @@ Other games draw a circle. Here the ground itself decides:
 ## Budget of one picture
 Chapter 46 stays: middle phones 400,000 triangles and 400 draws. The ground may use 25,000 triangles and 8 draws of that, outlines of far houses 20,000 and 10.
 
-## Order of work
+## Order of work, with chapters 71 and 72
+Moving and aiming come first, because every place feels bad with bad movement.
+
 | No. | Who | What | Done when |
 |---|---|---|---|
-| W-1 | Lead | Height picture, ground for bodies and server, shore round the new outline, today's places joined | One walks from the quay to Signal Hill without a jump in the ground, and all tests of today's places pass |
-| W-2 | Lead | Look of the ground: stone, earth, salt, sand, mud, wet and snow by height and slope | Pictures from six places, each could be a postcard |
-| W-3 | Lead | Squares, loading on a second thread, nets for computer players, 50 people without anybody stuck | Three nights with 0 stuck |
-| W-4 | Agent C | Signal Hill and the Salt Pans | Pictures, then the gate of the Lead |
-| W-5 | Agent C | Three more rows of the Lanes from the house maker | As W-4 |
-| W-6 | Agent C | Breakers' Beach, the Stepwell | As W-4 |
-| W-7 | Agent C | Cotton Mill, Mangroves, tunnel | As W-4 |
-| W-8 | Lead | Waves by height, tram, crates, wakes, shelters for the whole island, map picture | A night of 50 with fights in at least five places |
-| W-9 | Lead | Measured on real phones | 30 pictures a second on a weak one |
+| 1 | Lead | M-1 to M-3: moving, aiming, firing (chapter 72) | The curves have no jump |
+| 2 | Agent C | One street of 40 m with **one merchant's house and one workshop to fight in** (chapter 71), as beautiful as we can | The owner has seen pictures and film |
+| 3 | Lead | M-4, M-5: recorded movements | Side by side with a film of real people |
+| 4 | Lead | W-1, W-2: ground of the island and its look, the shore round it | One walks from the quay to Signal Hill without a jump in the ground |
+| 5 | Lead | W-3: squares, loading on a second thread, nets for 50 computer players, indoors too | Three nights with nobody stuck |
+| 6 | Agent C | W-4: the six kinds of buildings, checked by the machine | Each passes `fight_check.py` |
+| 7 | Agent C | W-5: Signal Hill, Salt Pans, new rows of the Lanes | Pictures, then the gate of the Lead |
+| 8 | Agent C | W-6: Breakers' Beach, Stepwell, Mill, Mangroves, tunnel | The same |
+| 9 | Lead | W-7: water by height, tram, crates, wakes, shelters, map picture | A night of 50 with fights in at least five places, a third of them indoors |
+| 10 | Lead, owner | W-8: measured on real phones | 30 pictures a second on a weak one, 60 on a middle one |
+
+The owner gets a phone build after 1, 3, 5, 7 and 9.
 
 ## The street that proves the look
-Before W-4 one street of 40 m gets the best we can do: worn edges, real dirt, wet stone, cloth in the wind, light from windows. The owner sees it in pictures and film. What it's made of depends on D-1857, the owner's answer about free scans and recorded movements. Until then only our own tools.
+Worn edges, real dirt, wet stone, cloth in the wind, light from windows. What it's made of depends on D-1857, the owner's answer about free scans and recorded movements. Until then only our own tools. If the owner doesn't like the street, the look changes there and not on the whole island.
 
 ## Edge cases
 | Case | What happens |
