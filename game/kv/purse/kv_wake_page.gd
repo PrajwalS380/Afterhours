@@ -68,7 +68,8 @@ func show(power: String) -> void:
 			_nest.global_position = you + Vector3(0.10, 0.0, -1.10)
 			_nest.global_position.y = f.home.land.ground(_nest.global_position.x, _nest.global_position.z)
 		"soul":
-			f.home.add_child(KvGunLook.soul(id.get_slice("/", 1), you + Vector3(0.4, -1.2, -1.6), 0.8, design()))
+			var kind := id.get_slice("/", 1)       # a cloud hangs over you; a creature runs past you, small enough to stay in the picture
+			f.home.add_child(KvGunLook.soul(kind, you + (Vector3(0.4, -1.2, -1.6) if kind == "cloudburst" else Vector3(0.05, 0.05, -0.75)), 0.8 if kind == "cloudburst" else 0.26, design()))
 
 
 func stop() -> void:
