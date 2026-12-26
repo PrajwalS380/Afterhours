@@ -43,8 +43,8 @@ const LONG := {"umbrella": 0.92, "bat": 0.56, "knife": 0.28, "revolver": 0.17, "
 const BACK := {"revolver": 0.077, "shotgun": 0.141, "bagula": 0.297, "rifle": 0.348, "longeye": 0.348, "vesper": 0.045, "khatmal": 0.263, "kestrel": 0.322, "shikra": 0.378, "longshot": 0.350, "breaker": 0.386, "winch": 0.342}      ## m behind the hand
 ## Which gun is found how often. [from this level on, how often in a crate, the smallest crate it fits in, how often behind a door]
 const FOUND := {
-	"revolver": [1, 2.0, 0, 0.0], "vesper": [1, 2.0, 0, 0.0], "bagula": [1, 2.0, 1, 0.0], "khatmal": [2, 2.0, 1, 0.0], "shotgun": [1, 2.0, 1, 0.0], "breaker": [3, 1.5, 2, 0.8],
-	"kestrel": [3, 2.4, 2, 1.6], "shikra": [4, 2.0, 2, 1.4], "rifle": [1, 0.0, 9, 1.6], "longshot": [8, 1.2, 2, 1.2], "longeye": [8, 0.0, 9, 1.6], "winch": [15, 0.8, 2, 0.5]}
+	"revolver": [1, 2.0, 0, 0.0], "vesper": [1, 2.0, 0, 0.0], "bagula": [1, 2.0, 1, 0.0], "khatmal": [2, 2.0, 1, 1.0], "shotgun": [1, 2.0, 1, 0.0], "breaker": [3, 1.5, 2, 1.0],
+	"kestrel": [3, 2.4, 2, 2.4], "shikra": [4, 2.0, 2, 2.0], "rifle": [1, 0.0, 9, 0.9], "longshot": [8, 1.2, 2, 0.8], "longeye": [8, 0.0, 9, 0.8], "winch": [15, 0.8, 2, 0.5]}
 const FOR_EACH := 0.34                    ## things for each person
 static var only: Array = []               ## a room may allow some guns only (KvMatch); ["-"] = none at all
 static var _bamboo: ArrayMesh
@@ -191,7 +191,7 @@ func _physics_process(_dt: float) -> void:
 		var kind: String = ["bamboo", "bat", "umbrella", "bat"][n % 4]
 		put(kind, where * Transform3D(Basis(Vector3.RIGHT, -0.16), Vector3(0, 0.01, 0.17)) * Transform3D(Basis.IDENTITY, Vector3.ZERO))
 		n += 1
-	var many := rifles(level)
+	var many := rifles(level, people)
 	for i in 6 * many:                       # one rifle in the whole lane, behind somebody's door, and more of them higher up (D-1864)
 		if many == 0:
 			break
@@ -204,9 +204,10 @@ func _physics_process(_dt: float) -> void:
 			many -= 1
 
 
-## How many long guns stand behind doors.
-static func rifles(level_: int) -> int:
-	return 0 if only == ["-"] else 1 if level_ < 3 else 3 + roundi(7.0 * clampf((level_ - 3) / 22.0, 0.0, 1.0))
+## How many long guns stand behind doors: one for every tenth person at level 3, almost for every second one at level 25.
+static func rifles(level_: int, people_ := 12) -> int:
+	var up := clampf((level_ - 3) / 22.0, 0.0, 1.0)
+	return 0 if only == ["-"] else 1 if level_ < 3 else maxi(3 + roundi(7.0 * up), roundi(people_ * lerpf(0.10, 0.45, up)))
 
 
 ## Which gun it is (D-1886). `room`: the size of the crate, -1 behind a door. The first nights know five, level 15 all of them.

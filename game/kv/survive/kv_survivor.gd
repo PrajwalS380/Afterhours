@@ -564,6 +564,14 @@ func _route(to: Vector2) -> void:
 	_stuck = 0.0
 
 
+## In a room of the lane the eyes see over a chair and past a stair: KvRooms knows where feet can go.
+func _may(from: Vector3, to: Vector3) -> bool:
+	var a := Vector2(from.x, -from.z)
+	if absf(a.y) < KvGround.FRONT or a.y < -13.0 or a.y > 13.0 or from.y - KvShelters.world(a, night.lane.plan).y > 1.2:
+		return true
+	return KvRooms.open(a) and KvRooms.straight(a, Vector2(to.x, -to.z), KvRooms.BESIDE)
+
+
 ## Level 25: to the quay's edge, and then up one of the three ways, whichever still holds.
 func _up_the_rock(from: Vector2, to: Vector2) -> void:
 	var rock: KvRock = night.rock
@@ -720,8 +728,9 @@ func _under_way(dt: float) -> void:
 			fists.gun.reload()
 			return
 		if _stop_s <= 0.0 and _stop_in <= 0.0:
-			_stop_s = _rng.randf_range(2.2, 4.0)
-			_stop_in = _stop_s + _rng.randf_range(1.5, 4.0)
+			var stays := want == "shelter" and _arrived()      # who isn't going anywhere has nothing to lose by standing
+			_stop_s = _rng.randf_range(2.2, 4.0) * (2.0 if stays else 1.0)
+			_stop_in = _stop_s + (_rng.randf_range(0.4, 1.4) if stays else _rng.randf_range(1.0, 2.8))
 		_stop_s -= dt
 		if _stop_s > 0.0 and gap < _reaches() and _with_gun(_sees_foe, gap):
 			return
@@ -762,7 +771,7 @@ func _in_sight(only_armed := false) -> String:
 		if o[0] == id or not _alive(o[0]) :
 			continue
 		var d: float = o[1].distance_to(at())
-		if only_armed and d > 11.0 and (night.fists_of(o[0]).gun == null or night.fists_of(o[0]).gun.empty()):
+		if only_armed and d > (18.0 if night.level >= 10 else 11.0) and (night.fists_of(o[0]).gun == null or night.fists_of(o[0]).gun.empty()):
 			continue                             # who comes this near is a danger, with or without
 		if d < far and d > 1.5 and _my_shot(o[0]) and night.sees(id, o[0]):
 			far = d
