@@ -161,3 +161,16 @@ func test_a_body_walks_through_every_door() -> void:
 				assert_true(there, "%s %s %s: stands at %s" % [h.id, d, "in" if way == 1 else "out", w.body.global_position])
 	w.queue_free()
 	lane.queue_free()
+
+
+## Somebody who stands in a doorway goes straight out, not through the house: the hall's side doors are shut before the storm.
+func test_from_a_doorway_the_way_leads_out() -> void:
+	var g := KvGround.at_level(18)
+	var way := g.way(Vector2(95.8, -6.5), Vector2(104.0, -40.0))
+	assert_true(way[1].x > 96.4, "goes out first: %s" % way.slice(0, 3))
+	way = g.way(Vector2(95.8, -6.5), Vector2(60.0, 0.0))
+	assert_true(way[1].x > 96.4 and way[-1].is_equal_approx(Vector2(60, 0)), "along the lane too: %s" % way)
+	way = g.way(Vector2(78.3, -7.0), Vector2(60.0, 0.0))
+	assert_true(way[1].x < 77.6, "on the other side: %s" % way)
+	way = g.way(Vector2(95.8, -6.5), Vector2(88.0, -8.0))
+	assert_true(way[1].x < 95.6, "but in to the fire: %s" % way)
