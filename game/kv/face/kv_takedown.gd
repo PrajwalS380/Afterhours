@@ -291,7 +291,8 @@ func _thing(e: Dictionary, p: Vector2, size_: float, drawn: float, c: Color, bac
 
 
 func _flame(p: Vector2, r: float, a: float, st: Dictionary) -> void:
-	if r < 0.8:                              # smaller than a dot
+	if r < 3.0:                              # a dot has no shape
+		draw_circle(p, maxf(r, 0.0), Color(st.spark, a), true, -1.0, true)
 		return
 	var out := PackedVector2Array()
 	for i in 18:

@@ -88,7 +88,7 @@ func _ready() -> void:
 		heartbeat.queue_free()
 		var kv: Dictionary = reply.kv if reply.get("kv") is Dictionary else {}
 		kv.mode = reply.mode
-		_room(kv, port, int(reply.get("seed", 0)), 1.0))
+		_room(kv, port, int(reply.get("seed", 0)), float(args.get("night-speed", 1.0))))
 	if heartbeat.active():
 		host.report_sink = heartbeat.send_report
 		host.team_text_check = heartbeat.check_team_text   # PHN-003

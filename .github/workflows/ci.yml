@@ -308,6 +308,7 @@ jobs:
           tools/ci/kv_night_smoke.sh 25 17
           tools/ci/kv_night_smoke.sh 25 17 --net-latency 75 --net-jitter 10 --net-loss 0.02
           tools/ci/kv_survive_net.sh 60 1 --net-latency 75 --net-jitter 10 --net-loss 0.02      # three phones in one survival night (D-1817)
+          BRAIN=1 tools/ci/kv_room_net.sh 130 3                                              # three friends' room match, from the room to the table (S-31)
           wait $first && ok=0 || ok=1        # a scripted player walks the whole first night meanwhile (D-1782)
           cat first_night.log
           wait $survive || ok=1              # a whole survival night with bots (D-1796)
