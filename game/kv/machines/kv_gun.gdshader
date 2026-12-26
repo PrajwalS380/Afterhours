@@ -243,7 +243,10 @@ void fragment() {
 	float high = 0.0;
 	vec3 glow = vec3(0.0);
 	if (look_grade == 1 && share > 0.5) {
-		high = (masks.x * 0.4 + masks.y) * 0.00010;
+		float worked = max(masks.x * 0.6, masks.y);              // laid on thick, or (below 0) stamped in
+		high = worked * look_deep;
+		hollow = max(hollow, clamp(-look_deep * 1200.0, 0.0, 1.0) * worked);
+		rough = mix(rough, rough * 0.72, worked * step(0.00015, look_deep));      // thick paint shines a little
 	} else if (look_grade == 2 && share > 0.0) {                // cut with a graver, metal hammered in
 		float cut = masks.x * share;
 		float laid = masks.y * share;

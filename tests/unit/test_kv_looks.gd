@@ -20,6 +20,56 @@ func test_every_look_is_there_once_and_has_its_formula() -> void:
 	assert_eq(guns.size(), 12, "each trade has a gun of its own")
 
 
+## The owner, 26 December: no looks that differ by colour only. Each has a drawing of its own, a painted one also a relief and a thing that hangs.
+func test_no_two_looks_differ_by_colour_only() -> void:
+	var seen := {}
+	for t: Dictionary in [KvGunLook.PAINTED, KvGunLook.CARVED, KvGunLook.TRADES]:
+		for id: String in t:
+			var p: int = t[id].pattern
+			assert_false(seen.has(p), "%s has the drawing of %s" % [id, seen.get(p, "")])
+			seen[p] = id
+	var sizes := {}
+	for id: String in KvGunLook.PAINTED:
+		assert_true(absf(float(KvGunLook.PAINTED[id].get("deep", 0.0))) >= 0.0003, "%s: a relief" % id)
+		var kb := _kb(id, "near") + _kb(id, "middle")
+		assert_between(kb, 8.0, 30.0, "%s: %.1f KB" % [id, kb])
+		var b: AABB = (load("%sshapes/%s_near.res" % [KvMachine.DIR, id]) as ArrayMesh).get_aabb()
+		assert_false(sizes.has(b.size), "%s: a shape of its own" % id)
+		sizes[b.size] = id
+
+
+func test_what_hangs_fits_every_gun() -> void:
+	for kind: String in KvGunShape.IS:
+		assert_true(KvGunLook.TIES.has(kind), kind)
+		for id: String in KvGunLook.PAINTED:
+			var g := KvGunShape.make(kind, "near")
+			KvGunLook.dress(g, id)
+			g.tale.step(0.03)
+			var s := g.tale.it.skeleton
+			var at := g.tale.it.transform * s.get_bone_rest(g.tale.it.parts.hang_1).origin
+			assert_true(at.x < -0.008, "%s on %s hangs on the left" % [id, kind])
+			var top := g.tale.it.transform * Vector3(0, 0.0136 * s.get_bone_pose_scale(g.tale.it.parts.ring).y, 0)
+			assert_true(top.y < g.shape.place("sight_front").origin.y - 0.0015 or kind == "vesper", "%s on %s: the cord stands before the sights: %s, %s" % [id, kind, top, g.shape.place("sight_front").origin])
+			g.free()
+
+
+func test_the_second_thing_hangs_from_the_first_and_all_goes_with_the_barrels() -> void:
+	var g := KvGunShape.make("shotgun", "near")
+	KvGunLook.dress(g, "kite")
+	add_child(g)
+	g.rotation.x = 0.8
+	for i in 400:
+		g.tale.step(1.0 / 60.0)
+	for p: String in ["hang_1", "hang_2", "hang_3"]:
+		var way := (g.tale.it.global_basis * g.tale._pose(g.tale.it.parts[p]).basis * Vector3.DOWN).normalized()
+		assert_true(way.dot(Vector3.DOWN) > 0.97, "%s hangs %s" % [p, way])
+	var was := g.tale.it.position
+	g.move_parts(1.0, 0.0, 0.0, 0.0)
+	g.tale.step(1.0 / 60.0)
+	assert_true(g.tale.it.position.y < was.y - 0.03, "open barrels take it down: %s, %s" % [was, g.tale.it.position])
+	g.queue_free()
+
+
 ## No white and no black: what a hand mixes. White would shine at night, black would hide.
 func test_colours_are_neither_white_nor_black() -> void:
 	for t: Dictionary in ALL:
@@ -99,7 +149,7 @@ func test_a_string_hangs_down_however_the_gun_is_held() -> void:
 
 func test_all_looks_together_are_small() -> void:
 	var kb := 0.0
-	for id: String in KvGunLook.TRADES:
+	for id: String in KvGunLook.TRADES.keys() + KvGunLook.PAINTED.keys():
 		for l: String in ["near", "middle"]:
 			kb += _kb(id, l)
 	assert_true(kb < 1024.0, "%d KB" % kb)

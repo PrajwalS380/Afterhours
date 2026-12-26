@@ -6,30 +6,31 @@ extends RefCounted
 ##   KvGunLook.of("kestrel")                            # what this gun can wear, by grade
 ## a, b, c: colours. on: how much on steel, on wood, on rubber. For what each number does see kv_gun_looks.gdshaderinc.
 
+## Each has a pattern, a relief (deep, m) and one thing that hangs beside the barrel (off: how far from it): no look differs by colour only (D-1931).
 const PAINTED := {
-	"night_bus": {"pattern": 1, "a": "1f4468", "b": "d8c79c", "c": "a8322a"},
-	"mango_crate": {"pattern": 2, "a": "c58a3c", "b": "8e2f1a", "c": "4a2c14"},
-	"ferry": {"pattern": 3, "a": "d9d4c4", "b": "1c6a68", "c": "c4552a"},
-	"kite": {"pattern": 4, "a": "b23a2a", "b": "e0a63a", "c": "f0e6d0"},
-	"washing_line": {"pattern": 5, "a": "2c4a5c", "b": "93b4ac", "c": "d9d2ba"},
-	"catch": {"pattern": 6, "a": "8fa2a4", "b": "243f4c", "c": "d8d2c0"},
-	"lorry": {"pattern": 7, "a": "1c5a43", "b": "e2a93a", "c": "c33b2a"},
-	"monsoon": {"pattern": 8, "a": "6d8088", "b": "22343f", "c": "b9c8c9"},
-	"tin_roof": {"pattern": 9, "a": "3f7f86", "b": "8a4526", "c": "5a2c18"},
-	"chilli": {"pattern": 11, "a": "84281c", "b": "241210", "c": "2a1210"},
-	"chart": {"pattern": 17, "a": "cdbf98", "b": "7a9c98", "c": "3c5f6a"},
-	"dusk": {"pattern": 20, "a": "3b2c4a", "b": "d07a4e", "c": "e6c27a"},
+	"night_bus": {"pattern": 23, "a": "1f4468", "b": "d8c79c", "c": "a8322a", "deep": 0.0005},
+	"mango_crate": {"pattern": 2, "a": "c58a3c", "b": "8e2f1a", "c": "4a2c14", "deep": -0.0006},
+	"ferry": {"pattern": 24, "a": "d9d4c4", "b": "1c6a68", "c": "c4552a", "deep": 0.0006},
+	"kite": {"pattern": 4, "a": "b23a2a", "b": "e0a63a", "c": "f0e6d0", "deep": 0.0005},
+	"washing_line": {"pattern": 5, "a": "2c4a5c", "b": "93b4ac", "c": "d9d2ba", "deep": 0.0004},
+	"catch": {"pattern": 25, "a": "2b4a56", "b": "9fb2b2", "c": "d8a04a", "deep": 0.0007},
+	"lorry": {"pattern": 26, "a": "1c5a43", "b": "e2a93a", "c": "c33b2a", "deep": 0.0006},
+	"monsoon": {"pattern": 8, "a": "6d8088", "b": "22343f", "c": "b9c8c9", "deep": 0.0008, "off": 0.0130},
+	"tin_roof": {"pattern": 9, "a": "3f7f86", "b": "8a4526", "c": "5a2c18", "deep": -0.0004, "off": 0.0110, "moves": {"cock": ["kick", 1.0]}},
+	"chilli": {"pattern": 27, "a": "2a1a14", "b": "a8301c", "c": "5f7a30", "deep": 0.0008},
+	"chart": {"pattern": 28, "a": "cdbf98", "b": "6f8f8c", "c": "3c5f6a", "deep": -0.0004},
+	"dusk": {"pattern": 20, "a": "3b2c4a", "b": "d07a4e", "c": "e6c27a", "deep": 0.0009, "off": 0.0130},
 }
 ## tint: how much of colour a the steel and the wood take on. b: the cut, c: what is laid into it.
 const CARVED := {
-	"brass_waves": {"pattern": 10, "a": "23303a", "b": "0d1216", "c": "c89a4a", "tint": 0.55},
+	"brass_waves": {"pattern": 29, "a": "23303a", "b": "0d1216", "c": "c89a4a", "tint": 0.55},
 	"tiger_grain": {"pattern": 11, "a": "8a4f20", "b": "1c0f08", "c": "1c0f08", "tint": 0.60},
-	"net": {"pattern": 12, "a": "3c4a44", "b": "12100c", "c": "b98a52", "tint": 0.45},
+	"net": {"pattern": 30, "a": "3c4a44", "b": "12100c", "c": "b98a52", "tint": 0.45},
 	"rope": {"pattern": 13, "a": "7a6040", "b": "1e1610", "c": "1e1610", "tint": 0.45},
-	"fern": {"pattern": 14, "a": "2c3a2a", "b": "0f1610", "c": "b0a060", "tint": 0.50},
+	"fern": {"pattern": 31, "a": "2c3a2a", "b": "0f1610", "c": "b0a060", "tint": 0.50},
 	"cracked_ice": {"pattern": 15, "a": "5a6f7a", "b": "141c22", "c": "d5dde0", "tint": 0.60},
 	"compass_rose": {"pattern": 16, "a": "2a2420", "b": "0c0a08", "c": "cfa65a", "tint": 0.55},
-	"tide_lines": {"pattern": 17, "a": "4a3a30", "b": "15100c", "c": "b9783e", "tint": 0.50, "scale": 0.8},
+	"tide_lines": {"pattern": 32, "a": "4a3a30", "b": "15100c", "c": "b9783e", "tint": 0.50},
 }
 ## Somebody's trade: each belongs to one gun and brings small things of its own (tools/kv/machines/tales.py).
 ## moves: part of it, what drives it, how many turns or how far. says: its own sound of loading (KvGunTale.sound).
@@ -62,6 +63,12 @@ const TURNING := {
 	"gold_seams": {"turns": 3, "a": "16191f", "tint": 0.85, "by": "wounds bound"},
 	"cinder": {"turns": 4, "a": "1a1614", "tint": 0.60, "by": "shots"},
 }
+## Where a painted look ties its thing: m to the muzzle, up, half as wide and half as high as the barrel is there (0: no cord), how large, what it moves with.
+const TIES := {
+	"revolver": [0.125, 0.0455, 0.0084, 0.0100, 0.95], "vesper": [0.060, -0.0190, 0.0, 0.0, 0.95], "bagula": [0.334, 0.034, 0.0086, 0.0086, 1.20], "khatmal": [0.166, 0.030, 0.0104, 0.0104, 1.05],
+	"kestrel": [0.405, 0.036, 0.0086, 0.0086, 1.40], "shikra": [0.405, 0.034, 0.0106, 0.0106, 1.40], "rifle": [0.480, 0.036, 0.0086, 0.0086, 1.55], "longeye": [0.480, 0.036, 0.0086, 0.0086, 1.55],
+	"longshot": [0.400, 0.036, 0.0108, 0.0112, 1.50], "shotgun": [0.350, 0.0398, 0.0216, 0.0102, 1.35, "barrels"], "breaker": [0.372, 0.0265, 0.0126, 0.0262, 1.35], "winch": [0.505, 0.038, 0.0114, 0.0114, 1.55],
+	"bow": [-0.005, -0.110, 0.0, 0.0, 1.35], "lamplighter": [0.130, 0.040, 0.0134, 0.0134, 0.95, "barrels"]}
 const SIGHTS := 0.014                                    ## m under the line of sight nothing is painted
 const DEEP := 0.0006                                     ## m
 
@@ -96,8 +103,8 @@ static func dress(gun: KvGunShape, id: String) -> void:
 			KvLiving.on(gun, l.kind, l.powers, l.design)
 		return
 	put_on(gun.shape, id)
-	if TRADES.has(id):
-		gun.tale = KvGunTale.give(gun, id, TRADES[id])
+	if TRADES.has(id) or PAINTED.has(id):
+		gun.tale = KvGunTale.give(gun, id, table(id))
 
 
 ## A Living gun (chapter 67): sculpted, over the shape of its own gun. powers: which of the nine woke. design 0, 1, 2: its colours.
@@ -137,7 +144,7 @@ static func material(id: String) -> ShaderMaterial:
 	m.set_shader_parameter("look_scale", float(t.get("scale", 1.0)))
 	m.set_shader_parameter("look_rough", float(t.get("tint", t.get("rough", 0.5))))      # painted: how dull. The others: how much of a
 	m.set_shader_parameter("look_on", t.get("on", Vector3.ONE))
-	m.set_shader_parameter("look_deep", float(t.get("deep", DEEP)))
+	m.set_shader_parameter("look_deep", float(t.get("deep", 0.0001 if g == 3 and int(t.get("as", 2)) == 1 else DEEP)))
 	_made[id] = m
 	return m
 

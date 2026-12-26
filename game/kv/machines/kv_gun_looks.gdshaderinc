@@ -73,6 +73,150 @@ vec2 broken(vec2 p) {
 	return vec2(edge, fract(sin(dot(who, vec2(12.9, 78.2))) * 43758.5));
 }
 
+// to the arm of a snail's line, `pitch` from turn to turn
+float snail(vec2 c, float pitch) {
+	return near_zero(length(c) - atan(c.y, c.x) / 6.2832 * pitch, pitch);
+}
+
+// 23 and on (K-54): since then no two looks share a pattern
+vec2 look_masks_more(vec2 q, float hand, float px) {
+	float l1 = 0.0;
+	float l2 = 0.0;
+	if (look_pattern == 23) {                    // a night bus: lit windows, somebody's head in some of them, lamps along the edge
+		float y = (fract((q.y - 0.038) / 0.050 + 0.5) - 0.5) * 0.050 + hand * 0.0008;
+		float no = floor(q.x / 0.030);
+		vec2 c = vec2((fract(q.x / 0.030) - 0.5) * 0.030, y);
+		vec2 w = abs(c) - vec2(0.0118, 0.0078) + 0.0028;
+		l1 = inside(length(max(w, 0.0)) + min(max(w.x, w.y), 0.0) - 0.0028, px);
+		vec2 h = c - vec2((dice(vec2(no, 2.0)) - 0.5) * 0.011, -0.0004 - 0.002 * dice(vec2(no, 6.0)));
+		float who = min(length(h * vec2(1.12, 1.0)) - 0.0031, length((h + vec2(0.0, 0.0082)) * vec2(0.72, 1.0)) - 0.0046);
+		l1 *= 1.0 - inside(who, px) * step(0.42, dice(vec2(no, 11.0)));
+		l1 *= 1.0 - line(c.x - 0.0004, 0.0004, px) * step(dice(vec2(no, 11.0)), 0.42);
+		l2 = max(line(y + 0.0128, 0.0013, px), line(y + 0.0158, 0.0004, px));
+		l2 = max(l2, inside(length(vec2(near_zero(q.x, 0.0100), y - 0.0128)) - 0.0014, px));
+	} else if (look_pattern == 24) {             // a ferry's side: portholes and rivets, below them the sea with its crests
+		float sea = q.y - 0.0290 - 0.0022 * sin(q.x * 210.0) - 0.0010 * sin(q.x * 93.0 + 1.0) + hand * 0.0015;
+		l1 = inside(sea, px);
+		l1 *= 1.0 - line(near_zero(sea + 0.0065, 0.0130), 0.0008, px) * step(sea, -0.003);
+		vec2 c = vec2(near_zero(q.x, 0.0300), q.y - 0.0440);
+		float n = length(c);
+		l2 = inside(abs(n - 0.0058) - 0.0013, px);
+		l1 = max(l1, inside(n - 0.0045, px));
+		l2 = max(l2, inside(length(vec2(near_zero(q.x + 0.0050, 0.0100), q.y - 0.0345)) - 0.0009, px) * step(0.004, sea));
+		l2 = max(l2, line(q.y - 0.0545, 0.0012, px));
+	} else if (look_pattern == 25) {             // a shoal: all swim one way, only a golden one turned round
+		vec2 k = q / vec2(0.0270, 0.0116);
+		float row = floor(k.y);
+		k.x += mod(row, 2.0) * 0.5 + 0.18 * dice(vec2(row, 1.0));
+		vec2 at = vec2(floor(k.x), row);
+		vec2 c = (fract(k) - 0.5) * vec2(0.0270, 0.0116);
+		float gold = step(0.86, dice(at + 5.0));
+		c.x *= gold > 0.5 ? -1.0 : 1.0;
+		c.y += 0.0012 * sin(c.x * 260.0) + (dice(at + 2.0) - 0.5) * 0.0016;
+		float u = clamp((c.x + 0.0060) / 0.0165, 0.0, 1.0);              // 0 where the tail begins, 1 at the mouth
+		float body = max(abs(c.y) - 0.0044 * sqrt(max(u * (1.0 - u * u * 0.96), 0.0)) * 1.30, abs(c.x - 0.00225) - 0.00825);
+		float tail = max(abs(abs(c.y) - (-0.0052 - c.x) * 0.62) - 0.0011, abs(c.x + 0.0078) - 0.0030);
+		float fish = max(inside(body, px), inside(tail, px));
+		fish *= 1.0 - line(length(c - vec2(0.0092, 0.0)) - 0.0040, 0.0003, px) * step(c.x, 0.0092);
+		fish *= 1.0 - inside(length(c - vec2(0.0075, 0.0010)) - 0.0007, px);
+		l1 = fish * (1.0 - gold);
+		l2 = fish * gold;
+	} else if (look_pattern == 26) {             // a sun that rises again and again over a scalloped edge
+		float y = (fract((q.y - 0.040) / 0.046 + 0.5) - 0.5) * 0.046;
+		vec2 c = vec2(q.x - floor(q.x / 0.052 + 0.5) * 0.052, y + 0.0165);
+		float n = length(c);
+		float a = atan(c.x, c.y);
+		float ray = abs(fract(a / 0.2618 + 0.5) - 0.5) * 0.2618 * n;               // twenty-four, every second one long
+		float long_ = mod(floor(a / 0.2618 + 0.5), 2.0) < 0.5 ? 0.0310 : 0.0245;
+		l1 = inside(ray - 0.0022 * (long_ - n) / 0.020, px) * inside(0.0098 - n, px) * step(0.0, c.y);
+		l2 = inside(n - 0.0078, px) * step(0.0, c.y);
+		l1 = max(l1, line(n - 0.0050, 0.0006, px) * step(0.0, c.y));
+		vec2 b = vec2(near_zero(q.x, 0.0104), c.y + 0.0004);
+		float edge = length(b) - 0.0048;
+		l1 = max(l1 * step(0.0, c.y), inside(edge, px) * step(c.y, 0.0));
+		l2 = max(l2 * (1.0 - line(n - 0.0050, 0.0006, px)), inside(length(b + vec2(0.0, 0.0016)) - 0.0014, px) * step(c.y, 0.0));
+	} else if (look_pattern == 27) {             // chillies spread out to dry
+		for (int i = 0; i < 2; i++) {
+			vec2 k = q / 0.0170 + float(i) * vec2(0.5, 0.47);
+			vec2 at = floor(k);
+			vec2 c = (fract(k) - 0.5) * 0.0170;
+			float way = (dice(at + float(i) * 17.0) - 0.5) * 2.4 + 0.5 + 3.1416 * step(0.5, dice(at + 3.0 + float(i)));
+			c = vec2(c.x * cos(way) + c.y * sin(way), c.y * cos(way) - c.x * sin(way));
+			float u = (c.x + 0.0070) / 0.0145;
+			float bend = c.y - 0.0052 * (u - 0.45) * (u - 0.45) * 2.0 + 0.0008;
+			float w = 0.0025 * sqrt(clamp(1.0 - u, 0.0, 1.0)) * smoothstep(-0.02, 0.10, u);
+			float pod = inside(max(abs(bend) - w, abs(u - 0.5) * 0.0145 - 0.00725), px);
+			float stem = inside(max(abs(bend - 0.0004) - 0.0007, abs(u + 0.10) * 0.0145 - 0.0020), px);
+			float shine = line(bend - w * 0.35, 0.0002, px) * step(0.15, u) * step(u, 0.6);
+			l1 = max(l1 * (1.0 - stem), pod * (1.0 - shine * 0.6));
+			l2 = max(l2 * (1.0 - pod), stem);
+		}
+	} else if (look_pattern == 28) {             // a sailor's chart: roses with their lines, and a coast
+		vec2 c = vec2(q.x - floor(q.x / 0.105 + 0.5) * 0.105, q.y - 0.036);
+		vec2 o = vec2(q.x - (floor(q.x / 0.105) + 0.5) * 0.105, q.y - 0.018);
+		float n = length(c);
+		float a = atan(c.y, c.x);
+		float lines = min(near_zero(a, 0.3927) * n, near_zero(atan(o.y, o.x) + 0.1, 0.3927) * length(o));
+		float land = soft(q * vec2(21.0, 30.0) + 11.0) * 0.75 + soft(q * vec2(75.0, 90.0)) * 0.25 - 0.60;
+		float steep = max(length(vec2(dFdx(land), dFdy(land))), 1e-5);
+		float coast = 1.0 - smoothstep(1.0, 2.4, abs(land) / steep);
+		l1 = line(lines, 0.00028, px) * step(0.0075, n) * step(land, 0.0) * 0.8;
+		l1 = max(l1, line(near_zero(q.x + q.y, 0.0024), 0.0003, px) * step(0.0, land) * step(land, 0.05));
+		float four = min(abs(c.x) + abs(c.y) * 4.0, abs(c.y) + abs(c.x) * 4.0) - 0.0095;
+		l2 = max(coast, max(inside(four, px) * (0.35 + 0.65 * step(c.x * c.y, 0.0)), line(n - 0.0072, 0.0004, px)));
+	} else if (look_pattern == 29) {             // breakers that roll in, one behind the other
+		vec2 c = vec2((fract(q.x / 0.0235) - 0.5) * 0.0235, (fract((q.y - 0.037) / 0.0300 + 0.5) - 0.5) * 0.0300);
+		float n = length(c);
+		float d = snail(c, 0.0044);
+		l1 = inside(d - 0.0010, px) * inside(n - 0.0098, px);
+		l2 = line(d, 0.0005, px) * inside(n - 0.0094, px);
+		float swell = c.y + 0.0125 - 0.0125 * pow(clamp((c.x + 0.0118) / 0.0215, 0.0, 1.0), 3.0);      // its back rises to the next crest
+		l1 = max(l1, line(swell / 1.35, 0.0010, px) * step(0.0098, n));
+		l2 = max(l2, line(swell / 1.35, 0.0005, px) * step(0.0098, n));
+		l1 = max(l1, line(near_zero(c.y + 0.0132, 0.0300), 0.0008, px));
+		l2 = max(l2, line(near_zero(c.y + 0.0132, 0.0300), 0.0004, px));
+	} else if (look_pattern == 30) {             // a net of six corners, a knot in each
+		vec2 k = (q + vec2(0.0, 0.0014 * cos(q.x * 175.0))) / 0.0150;
+		vec2 s = vec2(1.0, 1.7320508);
+		vec2 h1 = k - (floor(k / s) + 0.5) * s;
+		vec2 k2 = k - s * 0.5;
+		vec2 h2 = k2 - (floor(k2 / s) + 0.5) * s;
+		vec2 h = abs(dot(h1, h1) < dot(h2, h2) ? h1 : h2);
+		float edge = (0.5 - max(dot(h, s * 0.5), h.x)) * 0.0150;
+		l1 = line(edge, 0.0010, px);
+		float knot = min(length(h - vec2(0.5, 0.28868)), length(h - vec2(0.0, 0.57735))) * 0.0150;
+		l2 = inside(knot - 0.0021, px);
+	} else if (look_pattern == 31) {             // young ferns, still rolled up
+		float no = floor(q.x / 0.0250);
+		float turn = mod(no, 2.0) * 2.0 - 1.0;
+		vec2 c = vec2((fract(q.x / 0.0250) - 0.5) * 0.0250, (fract((q.y - 0.036) / 0.0500 + 0.5) - 0.5) * 0.0500);
+		c *= turn;
+		vec2 e = c - vec2(-0.0010, 0.0065);
+		float n = length(e);
+		float a = atan(e.y, e.x);
+		float d = snail(e, 0.0047);
+		float leaf = 0.5 + 0.5 * cos(a * 14.0 + n * 600.0);
+		l1 = inside(d - 0.0007 - 0.0010 * leaf, px) * inside(n - 0.0096, px);
+		l2 = line(d, 0.0003, px) * inside(n - 0.0090, px);
+		float sx = c.x + 0.0104 - 0.0060 * smoothstep(0.004, -0.024, c.y) ;                       // its stem, with short leaves to both sides
+		float down = step(c.y, 0.0070);
+		float out_ = abs(sx) / 0.0056;
+		float twig = near_zero(c.y - abs(sx) * 0.75, 0.0040);
+		l1 = max(l1, inside(twig - 0.0011 * sqrt(max(out_ * (1.0 - out_), 0.0)) * 2.0, px) * step(out_, 1.0) * down * step(0.0100, n));
+		l1 = max(l1, line(sx, 0.0007, px) * down * step(0.0096, n));
+		l2 = max(l2, line(sx, 0.0004, px) * down * step(0.0096, n));
+	} else if (look_pattern == 32) {             // what the tide leaves on the sand: one edge over the other, each with its foam
+		float y = q.y + 0.0040 * sin(q.x * 74.0) + 0.0022 * sin(q.x * 171.0 + 2.0);
+		float no = floor(y / 0.0125);
+		float edge = (fract(y / 0.0125) - 0.35 - 0.22 * sin(q.x * (52.0 + 21.0 * dice(vec2(no, 1.0))) + no * 2.3)) * 0.0125;
+		l1 = line(edge, 0.0008, px);
+		l1 = max(l1, line(edge - 0.0024, 0.0003, px));
+		vec2 f = vec2(near_zero(q.x + no * 0.0017, 0.0046), edge + 0.0024);
+		l2 = inside(length(f) - 0.0005 - 0.0007 * dice(vec2(floor((q.x + no * 0.0017) / 0.0046 + 0.5), no)), px);
+	}
+	return vec2(l1, l2);
+}
+
 // r: metres, x right, y up, z back. p: metres on the side one looks at, x to the muzzle
 vec2 look_masks(vec3 r, vec2 p, float px) {
 	float s = look_scale;
@@ -267,6 +411,9 @@ vec2 look_masks(vec3 r, vec2 p, float px) {
 		float d = way < 0.34 ? abs(f.y) : way < 0.52 ? abs(f.x) : way < 0.76 ? abs(length(f - vec2(0.5, 0.5)) - 0.5) : abs(length(f + vec2(0.5, 0.5)) - 0.5);
 		l1 = line(d * 0.0085, 0.00045, px);
 		l2 = step(0.80, dice(at + 31.0)) * inside((length(f) - 0.17) * 0.0085, px);
+	}
+	else if (look_pattern >= 23) {
+		return clamp(look_masks_more(q, hand, px), vec2(0.0), vec2(1.0));
 	}
 	return clamp(vec2(l1, l2), vec2(0.0), vec2(1.0));
 }
