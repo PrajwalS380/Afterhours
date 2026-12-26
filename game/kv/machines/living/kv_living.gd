@@ -153,7 +153,7 @@ static func picture(name_: String) -> Texture2DArray:
 
 static func _greys(name_: String) -> Array[Image]:
 	var all := Image.new()
-	all.load_webp_from_buffer(FileAccess.get_file_as_bytes(DIR + name_ + "_shape.webp"))
+	all.load_webp_from_buffer(FileAccess.get_file_as_bytes((name_ if name_.begins_with("res://") else DIR + name_) + "_shape.webp"))
 	all.convert(Image.FORMAT_L8)
 	var wide := all.get_width() / 2
 	var four: Array[Image] = []
@@ -260,7 +260,7 @@ func set_level(to: String) -> void:
 	_asked = to
 	to = there(kind, look_for(to, mine == self, Graphics.tier))
 	_waits = false
-	if to == "near" and is_inside_tree() and not KvSurfaces.unpack and not _unfolds("%s_near" % kind):
+	if to == "near" and is_inside_tree() and not KvSurfaces.unpack and not unfolds("%s_near" % kind):
 		_waits = true                                                         # the middle one until the near one is unfolded, so nothing stops
 		to = "middle"
 	if to == level:
@@ -289,8 +289,8 @@ static func is_mine(l: KvLiving) -> void:
 static var _work := {}                                    ## name: [task, the images]
 
 
-## True when its picture is there. Else a helper unfolds it (about 50 ms), and somebody asks again.
-static func _unfolds(name_: String) -> bool:
+## True when its picture is there (a gun's name and distance, or the beginning of a path: clothes, KvSet). Else a helper unfolds it (about 50 ms), and somebody asks again.
+static func unfolds(name_: String) -> bool:
 	if _pictures.has(name_):
 		return true
 	if not _work.has(name_):
@@ -311,7 +311,7 @@ static func _unfolds(name_: String) -> bool:
 static func _one_near(kind_: String) -> void:
 	for d: Dictionary in [_pictures, _made, _parts]:
 		for key: String in d.keys():
-			if "near" in key and not (kind_ != "" and kind_ in key):
+			if "near" in key and not key.begins_with("res://") and not (kind_ != "" and kind_ in key):
 				d.erase(key)
 
 
@@ -382,7 +382,7 @@ func lives(dt: float, heart: float, tilt: Vector3) -> void:
 
 ## By itself it lives with a calm heart. Whoever knows the real one calls beats() with it.
 func _process(dt: float) -> void:
-	if _waits and _unfolds("%s_near" % kind):
+	if _waits and unfolds("%s_near" % kind):
 		set_level(_asked)
 	if stands and not has("soul"):
 		return
