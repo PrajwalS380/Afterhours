@@ -254,6 +254,7 @@ func wear(kinds: Array) -> void:
 				coat = cape
 				(_shirt.material_override as ShaderMaterial).set_shader_parameter("tuck", 0.022)
 			else:
+				(_shirt.material_override as ShaderMaterial).set_shader_parameter("tuck", 0.014)      # else it looks out under a lifted arm
 				coat = KvCoat.new()
 				coat.setup(who, _shirt.mesh, hip_mid(), [_rest[_id["upperleg01_L"]], _rest[_id["lowerleg01_L"]]], _rest[_id["neck01"]], piece.dye, main)
 				(_shirt.material_override as ShaderMaterial).set_shader_parameter("slim", 0.30 if piece.long > 0.3 else 0.0)

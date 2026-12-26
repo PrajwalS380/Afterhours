@@ -99,5 +99,7 @@ They come after the new guns (S-23) and the map (S-22): a room with five guns is
 - **S-30 is built:** the room page, from the plate "Room" on the home page. Without a server the room is on this phone alone (D-1908).
 - **S-31, on the phone:** Survival with rules, Team Deathmatch and Gun Ladder are playable against computer players, with the table and the way back into the room (D-1909, D-1910).
 - **S-31, online:** the same three modes run on a game server (D-1926, D-1927). Everybody of the room has their own seat in their own team, the server counts, and after the table all go back into the room. Tested from the room to the table with three phones, one of which loses its line.
+- **Duel, Snipers Only and Hardcore** are playable (D-1934).
+- **The ferry deck** is where a room waits; she leaves when the room starts (D-1933).
 - **The Armoury** is the fourth mode, alone or together: every gun, look and part on its tables, people of straw that move, and how much each shot would hurt (D-1930).
-- **Still open:** friends on real phones (needs the internet server), the ferry deck as the waiting place, and all of S-32.
+- **Still open:** friends on real phones (needs the internet server), the real clothes of the others on the ferry deck, and the rest of S-32: watching, The Stopped, link and square.
