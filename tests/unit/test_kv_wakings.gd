@@ -60,13 +60,15 @@ func test_a_word_from_outside_breaks_nothing() -> void:
 
 func test_a_night_with_it_counts_and_gifts_come() -> void:
 	var p := _purse()
+	for k: String in KvLiving.KINDS:         # one who has them all
+		p.give(KvLiving.KINDS[k].gun, k)
 	p.wear("kestrel", "cloudburst")
 	var s := KvStory.new()
 	s.level = 5
 	var d := {"quit": false, "lasted": 1.0, "beaten": 0}
 	var out := p.night("n1", d, s, 1.8e9, ["kestrel"])
 	assert_eq(p.used[ID], 1)
-	assert_eq(out.gifts.size(), 1, "a Storied one; there is no second Living one yet")
+	assert_eq(out.gifts.size(), 1, "a Storied one; there is no Living one left")
 	assert_eq(p.gifts, out.gifts)
 	assert_false(p.stones.has("gift_5"), "it comes when there is a new one")
 	p.night("n2", d, s, 1.8e9 + 600, [])
@@ -77,6 +79,11 @@ func test_a_night_with_it_counts_and_gifts_come() -> void:
 	p.on.clear()
 	d.quit = false
 	assert_eq(p.night("n4", d, s, 1.8e9 + 1800).gifts, [ID], "at level 5 the first Living gun is a gift")
+	var q := KvPurse.new()                   # and somebody who begins: three different ones on the way to level 20
+	s.level = 20
+	var got: Array = q.night("m1", d, s, 1.8e9).gifts.filter(KvWakings.is_living)
+	got.sort()
+	assert_eq(got, ["breaker/tin_tiger", "kestrel/cloudburst", "vesper/kite_cutter"])
 
 
 func test_the_page_shows_every_power_and_leaves_the_gun_as_it_was() -> void:
