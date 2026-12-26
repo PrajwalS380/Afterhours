@@ -635,7 +635,11 @@ body.wear(KvSet.over(found, ["band_coat", "tyre_boots"]))                  # as 
 - Every file is under 200 KB. Made by `tools/kv/sculpt/{copper_helmet,tiffin_rack,tyre_boots,band_coat,net_cape}.py` with `storied.py`, then `bake.py` and `kv_set_pack.tscn`. One shader for all their stuff, `kv_stuff.gdshader`.
 - **Weakest:** hair is not drawn under the helmet, so long hair is gone while it's on. A lifted arm can push a cork into the cape. On Low the boots' laces are only a few lines.
 
-**Asks for the Lead:** put them into the Gold Chest with the odds you want; words are in `KvSet.LOOKS`, Hindi names are yours to check.
+- **A freeze found and mended:** a helper read a mesh while it held a lock the main thread wanted. Six people in sculpted clothes coming nearer at once made the game stand still. Only the main thread opens files and touches meshes now; `test_helpers_never_wait_for_the_main_thread` guards it. The film with six people runs through. Tests without a screen can't see such a freeze.
+
+**Asks for the Lead**
+- Put them into the Gold Chest as you want; words are in `KvSet.LOOKS`, Hindi names are yours to check.
+- `KvCoat` (yours): from behind, the skirt of every coat clings to the seat and the thighs, most on Ishan and Tara (last picture of the top row in `K-54-gold.webp`, a found oilskin). A coat should bridge between the legs. My idea: push the cloth out of the outline around both thighs together, not out of each leg alone. May I do it, or do you?
 
 ## K-52: five more Living guns
 Same calls as K-51. No colour versions (D-1931). Everything is sculpted by our own code in `tools/kv/sculpt/`, nothing comes from outside.
