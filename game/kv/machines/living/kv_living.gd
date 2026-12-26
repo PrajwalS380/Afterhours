@@ -1,0 +1,404 @@
+class_name KvLiving
+extends Node3D
+## A Living gun's sculpted body (K-51, chapter 67): a shape over the shape. KvGunShape stays below with its hands, sights and numbers.
+##   var look := KvLiving.on(gun, "cloudburst", KvLiving.POWERS, 0)
+##   look.lives(dt, heart, tilt)      # breath: heart 0 … 1, tilt = where down is, in the gun's own frame
+##   look.rises(k)                    # 0 shut … 1 open
+##   look.fired()                     # its fire
+
+const DIR := "res://game/kv/machines/living/"
+const POWERS := ["flame", "nest", "breath", "voice", "touch", "hands", "rising", "soul"]
+const FIRE := 0.12                                       ## s
+## gun: what it is made for. core: what is left of that gun below it. designs: colours only.
+const KINDS := {
+	"cloudburst": {"gun": "kestrel", "core": "kestrel_core",
+		"air": {"from": Vector3(0, 0.135, 0.030), "to": Vector3(0, 0.40, 0.022), "wide": 0.037, "mouth": Vector3(0, 0.498, 0.036)}, "designs": [
+		{"metal_c": "dfe6ee", "metal_low": "101c26", "enamel_c": "0c9dbb", "enamel_low": "02164a", "storm_c": "4fb3c4", "storm_low": "04161f", "light_c": "b9f4ff"},      # Monsoon
+		{"metal_c": "ffc561", "metal_low": "3a1208", "enamel_c": "d3172a", "enamel_low": "3d0418", "storm_c": "e0522c", "storm_low": "1f0409", "light_c": "ffd98a"},      # Red Sky
+		{"metal_c": "f3f2fa", "metal_low": "241c4a", "enamel_c": "e9e6ff", "enamel_low": "5a3cc0", "storm_c": "9a7cf0", "storm_low": "120a34", "light_c": "e6d9ff"},      # Moonwater
+	]},
+}
+
+static var mine: KvLiving                                ## the one in your own hand, see is_mine()
+static var stands := false                                ## 3:17, time stands still: only what has a Soul goes on
+static var _made := {}
+
+var kind := ""
+var powers := []
+var gun: KvGunShape
+var body := MeshInstance3D.new()
+var mag := MeshInstance3D.new()
+var air := MeshInstance3D.new()
+var level := ""
+var _asked := ""
+var _waits := false                                      ## its near picture is being unfolded
+var _since := 0.0
+var _rate := 1.15
+var _wait := 0.0
+var _air := 0.0                                          ## s: its cloud and bolt move, also without Breath
+var _strike := 0.0
+var _grown := 0.0
+var _out := 0.0                                          ## how far the magazine is out of the gun
+var _going := false
+var _full := 1.0
+var _voice: AudioStreamPlayer3D
+var _life := Vector4()
+var _down := Vector4(0, 0, -1, 1)
+
+
+static func on(gun_: KvGunShape, kind_: String, powers_ := POWERS, design := 0) -> KvLiving:
+	var l := KvLiving.new()
+	l.kind = kind_
+	l.name = kind_
+	l.powers = powers_
+	l.gun = gun_
+	l.body.material_override = material(kind_, design, "near")
+	l.add_child(l.body)
+	l.mag.material_override = l.body.material_override
+	l.add_child(l.mag)
+	l.air.mesh = breath(KINDS[kind_].air)
+	l.air.material_override = air_material(kind_, design)
+	l.air.visible = false
+	l.air.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	l.add_child(l.air)
+	gun_.add_child(l)
+	gun_.shape.told = KvMachine.table()[KINDS[kind_].core]
+	gun_.shape.wears = works(design, kind_)
+	gun_.shape.set_level(gun_.shape.level_now)
+	gun_.shape.look.set_instance_shader_parameter("reach", Vector3(1.0, -1.0, 1.0))      # all of it, the sights too
+	gun_.shape.show_part("magazine", false)
+	gun_.living = l
+	if l.has("voice") or l.has("hands"):
+		KvLivingVoice.warm(kind_)
+	l.set_level(gun_.shape.level_now)
+	return l
+
+
+## One for all who wear it. Each distance has its own picture.
+static func material(kind_: String, design: int, at: String) -> ShaderMaterial:
+	var key := "%s %d %s" % [kind_, design, at]
+	if not _made.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load(DIR + "kv_living.gdshader")
+		m.set_shader_parameter("shape_tex", picture("%s_%s" % [kind_, at]))
+		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
+		m.set_shader_parameter("steps", {"near": 8, "middle": 4, "far": 2}[at])
+		var d: Dictionary = KINDS[kind_].designs[design]
+		for c: String in d:
+			m.set_shader_parameter(c, Color(str(d[c])))
+		m.set_meta("design", design)
+		KvFog.join(m)
+		_made[key] = m
+	return _made[key]
+
+
+static var _pictures := {}
+
+
+## The maker's four pictures (slope right, slope up, hollow, light), unfolded from the one grey file the app carries.
+static func picture(name_: String) -> Texture2DArray:
+	if not _pictures.has(name_):
+		var t := Texture2DArray.new()
+		t.create_from_images(_greys(name_))
+		_pictures[name_] = t
+	return _pictures[name_]
+
+
+static func _greys(name_: String) -> Array[Image]:
+	var all := Image.new()
+	all.load_webp_from_buffer(FileAccess.get_file_as_bytes(DIR + name_ + "_shape.webp"))
+	all.convert(Image.FORMAT_L8)
+	var wide := all.get_width() / 2
+	var four: Array[Image] = []
+	for c in 4:
+		var one := all.get_region(Rect2i(Vector2i(c % 2, c / 2) * wide, Vector2i(wide, wide)))
+		one.generate_mipmaps()
+		four.append(one)
+	return four
+
+
+static func air_material(kind_: String, design: int) -> ShaderMaterial:
+	var key := "%s %d air" % [kind_, design]
+	if not _made.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load(DIR + "kv_living_air.gdshader")
+		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
+		for c: String in ["storm_c", "light_c"]:
+			m.set_shader_parameter(c, Color(str(KINDS[kind_].designs[design][c])))
+		_made[key] = m
+	return _made[key]
+
+
+## Cards: twelve puffs along the guard's sides, never over the line of sight, and four bolts out of the mouth.
+static func breath(d: Dictionary) -> ArrayMesh:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var all := []
+	for i in 16:
+		var bolt := i >= 12
+		var side := -1.0 if i % 2 else 1.0
+		var at: Vector3 = d.mouth if bolt else (d.from as Vector3).lerp(d.to, (i + 0.5) / 12.0) + Vector3(side * d.wide, 0, -0.004 * (i % 3))
+		var way := Vector3(dice.randf_range(-0.5, 0.5), 1.0, dice.randf_range(-0.5, 0.25)).normalized() if bolt and i > 12 else Vector3(0, 1, 0) if bolt else Vector3(side, 0.0, 0.15).normalized()
+		all.append([at, way, (0.34 if i == 12 else dice.randf_range(0.12, 0.20)) if bolt else dice.randf_range(0.050, 0.080), 1.0 if bolt else 0.0])
+	return cards(all, AABB(Vector3(-0.2, -0.1, -0.2), Vector3(0.4, 1.0, 0.4)))
+
+
+## all: [root, which way, how large, 0 a puff, 1 a bolt, 2 a long thin one]
+static func cards(all: Array, box: AABB) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	var p := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var size := PackedFloat32Array()
+	var ix := PackedInt32Array()
+	for i in all.size():
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			p.append(all[i][0])
+			n.append(all[i][1])
+			uv.append(c)
+			uv2.append(Vector2(all[i][3], float(i) / all.size()))
+			size.append(all[i][2])
+		ix.append_array([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3])
+	a[Mesh.ARRAY_VERTEX] = p
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = uv2
+	a[Mesh.ARRAY_CUSTOM0] = size
+	a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.custom_aabb = box
+	return m
+
+
+## What is left of the gun itself: dark, blued and clean.
+static func works(design: int, kind_: String) -> ShaderMaterial:
+	var key := "%s %d works" % [kind_, design]
+	if not _made.has(key):
+		var m := KvMachine.steel().duplicate() as ShaderMaterial
+		m.shader = KvShaders.with(m.shader, "#define KV_LOOK")
+		KvFog.join(m)
+		m.set_shader_parameter("look_grade", 2)
+		m.set_shader_parameter("look_pattern", 0)
+		m.set_shader_parameter("look_a", Color(str(KINDS[kind_].designs[design].metal_low)))
+		m.set_shader_parameter("look_rough", 0.95)
+		m.set_shader_parameter("look_on", Vector3.ONE)
+		_made[key] = m
+	return _made[key]
+
+
+## Which look for whom (the Lead, K-51): the near one only for the gun in your own hand and never on Low; other people's guns are the far one.
+## Until somebody says which gun is yours, all of them are as fine as they are near.
+static func look_for(to: String, is_mine: bool, tier: int) -> String:
+	if not is_instance_valid(mine):
+		return to
+	if not is_mine:
+		return "far"
+	return "middle" if to == "near" and tier == Graphics.Tier.LOW else to
+
+
+func set_level(to: String) -> void:
+	_asked = to
+	to = look_for(to, mine == self, Graphics.tier)
+	_waits = false
+	if to == "near" and is_inside_tree() and not KvSurfaces.unpack and not _unfolds("%s_near" % kind):
+		_waits = true                                                         # the middle one until the near one is unfolded, so nothing stops
+		to = "middle"
+	if to == level:
+		return
+	level = to
+	if to == "near":
+		_one_near(kind)
+	var all: ArrayMesh = load(DIR + "%s_%s.res" % [kind, to])
+	body.mesh = part(all, 0)
+	mag.mesh = part(all, 1)
+	var m := material(kind, int(body.material_override.get_meta("design")), to)
+	body.material_override = m
+	mag.material_override = m
+	gun.shape.visible = to != "far"
+
+
+## The gun in your own hand. null: the night is over, and what the near look took is given back.
+static func is_mine(l: KvLiving) -> void:
+	mine = l
+	if l:
+		l.set_level(l._asked)
+	else:
+		_one_near("")
+
+
+static var _work := {}                                    ## name: [task, the images]
+
+
+## True when its picture is there. Else a helper unfolds it (about 50 ms), and somebody asks again.
+static func _unfolds(name_: String) -> bool:
+	if _pictures.has(name_):
+		return true
+	if not _work.has(name_):
+		var out: Array[Image] = []
+		_work[name_] = [WorkerThreadPool.add_task(func() -> void: out.assign(_greys(name_)), true), out]
+		return false
+	if not WorkerThreadPool.is_task_completed(_work[name_][0]):
+		return false
+	WorkerThreadPool.wait_for_task_completion(_work[name_][0])
+	var t := Texture2DArray.new()
+	t.create_from_images(_work[name_][1])
+	_pictures[name_] = t
+	_work.erase(name_)
+	return true
+
+
+## Never more than one near look in the memory (5.6 MB each).
+static func _one_near(kind_: String) -> void:
+	for d: Dictionary in [_pictures, _made, _parts]:
+		for key: String in d.keys():
+			if "near" in key and not (kind_ != "" and kind_ in key):
+				d.erase(key)
+
+
+static var _parts := {}
+
+
+static func part(all: ArrayMesh, i: int) -> ArrayMesh:
+	var key := "%s %d" % [all.resource_path, i]
+	if not _parts.has(key):
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all.surface_get_arrays(i), [], {}, all.surface_get_format(i))
+		_parts[key] = m
+	return _parts[key]
+
+
+func clay(yes: bool) -> void:
+	body.material_override = body.material_override.duplicate()
+	(body.material_override as ShaderMaterial).set_shader_parameter("grey", 1.0 if yes else 0.0)
+	mag.material_override = body.material_override
+
+
+func pose(seconds: float, heart: float, open: float, fire: float, full := 1.0) -> void:
+	set_process(false)
+	_air = seconds
+	_life = Vector4(seconds, heart, open, fire)
+	_down.w = full
+	_tell()
+
+
+func weather(snow: float) -> void:
+	for m: MeshInstance3D in [body, mag]:
+		m.set_instance_shader_parameter("snow", snow)
+
+
+func design() -> int:
+	return int(body.material_override.get_meta("design"))
+
+
+func has(power: String) -> bool:
+	return power in powers
+
+
+func lives(dt: float, heart: float, tilt: Vector3) -> void:
+	_air = fmod(_air + dt, 600.0)
+	_life.w = maxf(_life.w - dt / FIRE, 0.0)
+	_strike = maxf(_strike - dt / 0.30, 0.0)
+	if has("breath"):
+		_life.x = fmod(_life.x + dt, 600.0)
+		_life.y = heart
+		var to := Vector3(_down.x, _down.y, _down.z).lerp(tilt.normalized(), 1.0 - exp(-dt * 5.0)).normalized()      # water needs a moment
+		_down = Vector4(to.x, to.y, to.z, _down.w)
+	_tell()
+
+
+## By itself it lives with a calm heart. Whoever knows the real one calls beats() with it.
+func _process(dt: float) -> void:
+	if _waits and _unfolds("%s_near" % kind):
+		set_level(_asked)
+	if stands and not has("soul"):
+		return
+	_since += dt * _rate
+	var beat := fposmod(_since, 1.0)
+	var heart := exp(-beat * 9.0) + 0.6 * exp(-absf(beat - 0.28) * 14.0)      # lub-dub
+	lives(dt, clampf(heart, 0.0, 1.0), global_basis.inverse() * Vector3.DOWN)
+	if gun.shape.parts.has("magazine"):                                       # it hangs on the gun's own magazine, so hands can take it out
+		var b: int = gun.shape.parts.magazine
+		var from := gun.shape.skeleton.get_bone_pose_position(b) - gun.shape.skeleton.get_bone_rest(b).origin
+		mag.position = KvGunShape.TURN * from
+		loads(clampf(from.length() / float(gun.shape.told.parts[b].hi), 0.0, 1.0))
+
+
+## Loading, 0 in the gun … 1 out: its water runs out while it leaves, the new one comes dark, a bolt inside fills it as it clicks home.
+func loads(out_: float) -> void:
+	if not has("hands"):
+		return
+	if out_ > 0.05 and _out <= 0.05:
+		_going = true
+		_say("out")
+	if _going and out_ < _out - 0.001:
+		_going = false
+	if out_ <= 0.05 and _out > 0.05:
+		_strike = 1.0
+		_going = false
+		_say("in")
+	_out = out_
+	_down.w = _full * (1.0 - smoothstep(0.05, 0.75, out_)) if _going else _full * smoothstep(0.35, 0.0, out_)
+	_tell()
+
+
+func beats(per_minute: float) -> void:
+	_rate = per_minute / 60.0
+
+
+func left(share: float) -> void:
+	_full = share
+	_down.w = share
+
+
+func gun_moved(_open: float, wait: float, _kick: float) -> void:
+	if wait > _wait + 0.25:                                                   # it jumps up with every shot
+		fired()
+	_wait = wait
+
+
+func rises(k: float) -> void:
+	_life.z = clampf(k, 0.0, 1.0) if has("rising") else 0.0
+	_tell()
+
+
+## Takedowns of this night: each lights one more part of it, up to five. 0 in the morning.
+func grown(takedowns: int) -> void:
+	_grown = clampf(takedowns / 5.0, 0.0, 1.0) if has("rising") else 0.0
+	_tell()
+
+
+func fired() -> void:
+	if not has("voice"):
+		return
+	_life.w = 1.0
+	_say("fire")
+	_tell()
+
+
+func _say(what: String) -> void:
+	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	if _voice == null:
+		_voice = AudioStreamPlayer3D.new()
+		_voice.bus = KvSound.GUNS
+		_voice.max_polyphony = 3
+		add_child(_voice)
+	_voice.unit_size = 14.0 if what == "fire" else 1.6
+	_voice.max_distance = KvGuns.HEARD if what == "fire" else 12.0
+	_voice.volume_db = -3.0 if what == "fire" else -8.0
+	_voice.stream = KvLivingVoice.sound(kind, what)
+	_voice.pitch_scale = randf_range(0.95, 1.06)
+	_voice.play()
+
+
+func _tell() -> void:
+	for m: MeshInstance3D in [body, mag]:
+		m.set_instance_shader_parameter("life", _life)
+		m.set_instance_shader_parameter("down", _down)
+		m.set_instance_shader_parameter("wakes", Vector4(_grown, _strike, 1.0 if has("breath") else 0.0, 0.0))
+	air.visible = _life.z > 0.02 or _life.w > 0.02
+	if air.visible:
+		air.set_instance_shader_parameter("life", Vector4(_air, _life.y, _life.z, _life.w))

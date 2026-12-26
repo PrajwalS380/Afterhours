@@ -1,0 +1,74 @@
+class_name KvLivingVoice
+extends RefCounted
+## What a Living gun says over the gun's own sound (K-51, the powers Voice and Hands). All of it is noise in bands: nothing may ring (D-1869).
+## The gun's own shot stays underneath, so its class and how far away it is are still heard.
+
+const RATE := 22050
+## [Hz, how wide, starts at s, rises in s, dies per s, how loud]
+const SAYS := {
+	"cloudburst": {
+		"fire": {"long": 0.62, "seed": 3, "tears": 26.0, "bands": [[3400.0, 1.1, 0.0, 0.001, 34.0, 0.42], [900.0, 1.2, 0.004, 0.003, 15.0, 0.34], [160.0, 1.3, 0.02, 0.03, 6.5, 0.55], [90.0, 1.4, 0.05, 0.08, 5.0, 0.42]]},       # a crack, and thunder that rolls off
+		"out": {"long": 0.50, "seed": 7, "drops": 60, "bands": [[1500.0, 1.2, 0.0, 0.06, 7.0, 0.16], [520.0, 1.2, 0.0, 0.05, 8.0, 0.15]]},                                                                                 # water runs out of the glass
+		"in": {"long": 0.46, "seed": 9, "tears": 40.0, "bands": [[2600.0, 1.1, 0.0, 0.002, 26.0, 0.30], [240.0, 1.3, 0.01, 0.01, 11.0, 0.42]]},                                                                              # a small bolt fills the new one
+	},
+}
+
+static var _made := {}
+
+
+static func sound(kind: String, what: String) -> AudioStreamWAV:
+	var key := kind + "/" + what
+	if not _made.has(key):
+		_made[key] = _make(SAYS[kind][what])
+	return _made[key]
+
+
+## Before the night, not at the first shot.
+static func warm(kind: String) -> void:
+	for what: String in SAYS[kind]:
+		sound(kind, what)
+
+
+static func _make(d: Dictionary) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(d.seed)
+	var n := int(float(d.long) * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var bands := []
+	for b: Array in d.bands:
+		bands.append(KvStepSound.band(b[0], b[1], RATE) + [0.0, 0.0])
+	var tear := 1.0
+	for i in n:
+		var t := float(i) / RATE
+		var noise := rng.randf_range(-1.0, 1.0)
+		if d.has("tears") and rng.randf() < float(d.tears) * 4.0 / RATE:      # lightning tears the air more than once
+			tear = 1.0
+		tear *= 0.9985
+		var v := 0.0
+		for k in bands.size():
+			var m: Array = bands[k]
+			var b: Array = d.bands[k]
+			m[3] += m[0] * m[4]
+			m[4] += m[0] * (noise - m[3] - m[1] * m[4])
+			var s: float = t - b[2]
+			if s > 0.0:
+				v += m[4] * m[2] * minf(s / b[3], 1.0) * exp(-s * b[4]) * b[5] * (0.45 + 0.75 * tear if d.has("tears") else 1.0)
+		out[i] = v
+	for q in int(d.get("drops", 0)):                                       # single drops on stone
+		var from := int(rng.randf() * rng.randf() * n * 0.85)
+		var last := 0.0
+		var much := rng.randf_range(0.05, 0.16)
+		var soft := rng.randf_range(0.2, 0.7)
+		for i in range(from, mini(n, from + 260)):
+			last += (rng.randf_range(-1.0, 1.0) - last) * soft
+			out[i] += last * much * exp(-float(i - from) / 55.0)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in n:
+		data.encode_s16(i * 2, int(clampf(out[i] * minf((n - i) / 900.0, 1.0), -1.0, 1.0) * 32000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.data = data
+	return w

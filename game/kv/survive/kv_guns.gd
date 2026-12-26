@@ -108,8 +108,13 @@ static func scatter(way: Vector3, degrees: float, rng: RandomNumberGenerator) ->
 
 
 ## Everything one sees and hears of it.
-func fire(kind: String, muzzle: Vector3, way: Vector3, hit: Dictionary, eye: Vector3) -> void:
-	_flash(muzzle, way, KINDS[kind].loud)
+## `own`: the Living gun that fired, when it was one (chapter 67). Its fire is another; how loud and how far is the same.
+func fire(kind: String, muzzle: Vector3, way: Vector3, hit: Dictionary, eye: Vector3, own: KvLiving = null) -> void:
+	_flash(muzzle, way, KINDS[kind].loud, own if own and own.has("voice") else null)
+	if own and own.has("voice") and hit.far > 1.0:
+		add_child(KvGunLook.line(own.kind, muzzle, hit.at, own.design()))
+	if own and own.has("touch") and (hit.wall or str(hit.get("who", "")) != "") and hit.normal != Vector3.ZERO:
+		add_child(KvGunLook.touch(own.kind, hit.at, hit.normal, own.design()))
 	_say("rap" if KINDS[kind].has("auto") else "shot", muzzle, 26.0, 6.0 + 2.0 * float(KINDS[kind].loud), KINDS[kind].pitch)
 	if hit.far > 4.0:
 		_streak(muzzle, hit.at)
@@ -181,9 +186,9 @@ func _process(dt: float) -> void:
 			_lit.erase(f)
 
 
-func _flash(at: Vector3, way: Vector3, loud := 1.0) -> void:
+func _flash(at: Vector3, way: Vector3, loud := 1.0, own: KvLiving = null) -> void:
 	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.72, 0.38)
+	l.light_color = Color(1.0, 0.72, 0.38) if own == null else Color(str(KvLiving.KINDS[own.kind].designs[own.design()].light_c))
 	l.light_energy = 16.0 * loud
 	l.omni_range = 13.0 + 3.0 * loud
 	l.omni_attenuation = 1.4
@@ -191,7 +196,7 @@ func _flash(at: Vector3, way: Vector3, loud := 1.0) -> void:
 	add_child(l)
 	l.global_position = at + way * 0.15
 	var f := MeshInstance3D.new()
-	f.mesh = _flame()
+	f.mesh = _flame() if own == null else null
 	add_child(f)
 	f.global_transform = Transform3D(_along(way).rotated(way, randf() * TAU).scaled(Vector3.ONE * randf_range(0.95, 1.2) * sqrt(loud)), at)
 	_lit.append({"light": l, "flame": f, "full": l.light_energy, "s": 0.0, "seen": 0})

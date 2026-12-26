@@ -24,6 +24,9 @@ var spent_us := 0
 var worst_us := 0
 var sent := 0
 var closed_s := 0.0
+var near_voice := false                  ## may strangers hear each other?
+var voices := 0                          ## packets that went on
+var deliver := NetService.send_packet    ## a test listens here
 var _by_num := {}
 var _news: Array[Dictionary] = []        ## what happened in this tick: {e, near: [nums] or null}
 var _past := {}                          ## tick → {id → place}
@@ -220,7 +223,7 @@ func all_of(g: KvGuest) -> Dictionary:
 		"people": others.values().map(func(o: KvSurvivor) -> Dictionary: return {"n": o.num, "real": o.real, "wear": o.wear, "arm": o.fists.arm, "r": o.fists.gun.rounds if o.fists.gun else 0, "s": o.fists.gun.spare if o.fists.gun else 0, "x": o.fists.gun.x if o.fists.gun else 0, "slung": o.fists.slung, "place": o.fists.place, "pockets": o.fists.pockets, "state": rules.people[o.id].state}),
 		"coats": clothes.hang.map(KvSurviveHost.coat_out), "arms": arms.lies.map(KvSurviveHost.arm_out),
 		"crates": crates.all.map(func(c: Dictionary) -> Dictionary: return {"where": c.where, "open": c.open, "bandage": c.bandage, "holds": _left_in(c)}),
-		"trunks": trunks.all.map(_trunk_out), "dark": mind.out.keys()}
+		"trunks": trunks.all.map(_trunk_out), "dark": mind.out.keys(), "near_voice": near_voice}
 
 
 ## What still lies in an open one. What is in a shut one nobody is told.
@@ -300,6 +303,10 @@ func _send_news() -> void:
 # ---------------------------------------------------------------- what phones want
 
 func wants(g: KvGuest, e: Dictionary) -> void:
+	if str(e.get("do", "")) == "ears":       # who is out may still choose what they hear
+		var v: Variant = e.get("v", KvVoice.NEAR)
+		g.ears = clampi(int(v), 0, 2) if v is int or v is float and is_finite(v) else KvVoice.OFF
+		return
 	if g.gone() or rules.people[g.id].state != "up":
 		return
 	match str(e.get("do", "")):
@@ -346,6 +353,23 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 				g.points_at = at
 				g.shown = clampi(int(e.get("t", tick)), tick - BACK_T, tick)
 				g.fists.gun.owe()
+
+
+## A voice goes on to who may hear it, unopened. Too large, too many: it is dropped. Who is out talks only to their own.
+func pass_voice(g: KvGuest, data: PackedByteArray) -> void:
+	if g.gone() or data.size() < 3 or data.size() > KvVoice.MOST + 2 or data[1] not in [KvVoice.TEAM, KvVoice.NEAR] or not KvVoice.counts(g.spoken, tick):
+		return
+	var me: KvSurvive.Person = rules.people[g.id]
+	var how := data[1] if near_voice else KvVoice.TEAM
+	for o: KvGuest in guests():
+		if o == g or o.gone():
+			continue
+		var as_ := KvVoice.passes(how, rules.people[o.id].team == me.team, o.at().distance_to(g.at()), o.ears, me.state == "up")
+		if as_ != KvVoice.OFF:
+			var b := PackedByteArray([KvVoice.KIND, as_, g.num])
+			b.append_array(data.slice(2))
+			voices += 1
+			deliver.call(o.peer, b)
 
 
 func _name(n: Variant) -> String:

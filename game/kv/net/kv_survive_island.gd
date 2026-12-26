@@ -18,7 +18,10 @@ func _ready() -> void:
 	NetService.peer_left.connect(_left)
 	NetService.packet_received.connect(func(p: int, d: PackedByteArray) -> void:
 		if _peers.has(p) and _peers[p].guest:
-			_peers[p].guest.packet(d))
+			if d.size() > 0 and d[0] == KvVoice.KIND:
+				host.pass_voice(_peers[p].guest, d)
+			else:
+				_peers[p].guest.packet(d))
 	NetService.event_received.connect(_event)
 	_begin()
 
@@ -28,6 +31,7 @@ func _begin() -> void:
 	KvSurviveNight.level = level
 	host.seed_ = seed_ if seed_ != 0 else randi_range(2, 1 << 30)
 	host.speed = speed
+	host.near_voice = "--near-voice" in OS.get_cmdline_user_args()      # not before a voice can be reported (D-1923)
 	host.finished.connect(_next)
 	add_child(host)
 	print("SURVIVE night begins: level %d, %d people" % [level, host.others.size()])

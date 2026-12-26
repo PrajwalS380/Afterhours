@@ -41,6 +41,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-41 The storm in the quarter | in review. **Open: the time on a phone** | `renders/K-41.webp`: quay, Rope Street, alley and box yard, before (left) and after. A film from real play went to the owner | The harbour itself stays flat and black; only its waves at the edge show how rough it is. Holes shot into washing show in the first lane only |
 | K-46 Wolves, then the snow leopard | all moves, merged. **Open: beside films of real ones (nothing here can fetch one), three people who don't know them, the time on a phone, somebody who listens to their voices** | `renders/K-46.webp`: the pack finds one with a lantern, goes round, leaps; the leopard on its ledge, its leap, its face, on Middle; last row Low. A film went to the owner: where each one goes is staged, no night has them yet. The mountain, the ground and their steps are the game's | From near the coat is short points, not long hair, and a wolf's coat moves with its skin only. The faces have few expressions |
 | K-45 The White Bear | all moves, in review. **Open: beside a real bear's film (nothing here can fetch one), three people who don't know it, the time on a phone, somebody who listens to its voices** | `renders/K-45.webp`: stands up, runs, smells, strikes, sleeps, by a lantern on Middle; last row Low. A film went to the owner; staged in the picture tool, the bear isn't in any night yet | Its fur is dense but short: long hair that hangs and swings on the legs and the belly is only hinted at |
+| K-51 Cloudburst, the first Living gun | made, in review: all ten powers and its nest. Its waking film of 4 to 6 s isn't made. Tin Tiger and Kite Cutter follow in their own PRs. **Open: the time and graphics memory on a phone, somebody listening, the black outlines shown to others** | `renders/K-51-lane.webp` (own eye, Middle), `-powers-lane` (3 m, nest, storm), `-near`, `-designs`, `-powers`, `-nest`, `-outlines`. A film went to the owner: the gun, its hands and shots are the real ones; flame, line, nest and storm are called by the film | The storm over the lane is still a soft round puff, not a heavy cloud |
 | K-49 Looks for Bronze and Silver Chests, the three chests | all made, in review. The sculpted Living and Storied ones are K-51 to K-53. **Open: the time on a phone** | `renders/K-49.webp`: the chests in your cove, some of the 36 looks |
 | K-48 The 14 guns in their normal look | all in the game except the bow and the Lamplighter, which have no rules yet; in review. **Open: beside a photo of real worn metal and wood (nothing here can fetch one), somebody who knows guns and can name none of them, the time on a phone** | `renders/K-48.webp`: first row before, second row now, then all 14, wet, snow, soot, over the sights in rain, loading, Low. `renders/K-48-sides.webp`: each from six sides | From very near, big flat steel is one even tone; its scratches are fine lines, there are no deep dents. The bow has not been in a hand yet |
 | K-34 The Stopped | merged. **Open: the time on a phone, other people looking at 20 m, and the rules of chapter 58 (yours)** | `renders/K-34.webp`: near, asleep and awake, and one of them beside a living person at 20 m in the dark, Low and Middle. A film of about 40 s went to the owner: the real night, the clock moved once to 3:17, the others placed in the lane and the player scripted | In the storm nobody can be told apart at 20 m: there you hardly see anybody. They walk through living people, because they have no body |
@@ -445,6 +446,40 @@ Walks below 1.3 m/s, then trots, from 5 m/s gallops, all by itself. A paw that s
 - **Cost:** one draw each and one for the shadow; fur in coats: near 26,000 / 46,000 / 67,000 faces on Low / Middle / High, from 6 m 21,000 / 31,000 / 46,000, from 18 m under 8,000. How many come at once is yours; the film has five.
 - **The White Bear walked wrongly:** its front paws came in the order of the other side. Now hind right, front right, hind left, front left, as bears walk. Nothing else about it changed.
 - Made by `RAW=/tmp/beast python3 tools/kv/animals/beast.py wolf leopard` and `kv_animal_pack.gd`, half a minute.
+
+## K-51: how to use a Living gun
+```gdscript
+var l := KvGunLook.on(gun, "cloudburst", ["breath", "voice"], 0)   # which powers its owner has, which of 3 designs
+l.rises(k)                                         # 0…1 while aiming: the works open
+l.beats(per_minute)                                # your heart: its light goes with it
+l.grown(n)                                         # takedowns of this night, 0…5; 0 again in the morning
+l.left(share)                                      # what is in the magazine: its water level. loads(), fired(), gun_moved() come by themselves
+add_child(KvGunLook.line(kind, mouth, hit, design))        # Voice: a thin bolt, 0.1 s
+add_child(KvGunLook.touch(kind, hit, normal, design))      # Touch: where the round lands, 0.55 s
+add_child(KvGunLook.soul(kind, ground, 1.0, design))       # Soul: 2 s over the lane, from 3.4 m up. Size 6 for the arrival over the water
+KvGunLook.nest(kind, design)                       # the trunk: opens(k), empty(); opens to +z, no collision
+KvGunLook.flame(…); KvGunLook.sign(kind)           # Flame: colours for your fire; the sign as a picture
+KvGunLook.mine(gun)                                 # the gun in your own hand, null when the night ends: only one near look in the memory
+KvLiving.stands = true                             # at 3:17: only a gun with a Soul goes on
+```
+- **Every power works alone and in any combination** (tested). No number changes, sights and hands stay as they are (tested).
+- Triangles: look near 33,244, middle 6,194 (with the gun under it 9,327), far 1,390. One shader for all.
+- **In the app: 1.90 MB with nest, sign and code,** measured in a real `--export-pack`.
+- **Dark test:** at 30 m, by moonlight and under a lamp, all three designs are inside what a plain gun is allowed, awake and with five parts lit. Before this it was twice as bright as allowed: silver mirrors. Beyond 6 m it loses its polish.
+- Sounds are noise bands, no clean tones (`tools/kv/listen.py`: 8.5 to 8.8 dB, the limit is 16). Nobody has listened to them.
+- Sculpted by our own code: `tools/kv/sculpt/`. Python libraries, only on the building machine, nothing of them is in the app: numpy, scipy, scikit-image, numba (BSD), xatlas, pyfqmr, trimesh (MIT), Pillow (MIT-CMU), embreex (BSD).
+- Film and pictures: `tests/tools/kv_living_film.tscn`. Dark: `tests/tools/kv_looks_dark.tscn -- --living 1`.
+
+**Asks for the Lead (K-51):**
+1. `KvGuns.fire`: with `gun.living` and the power Voice, leave out the orange flame, tint its light and call `line`. With Touch, call `touch` at the hit.
+2. Call `rises`, `beats`, `grown` from the night; `soul` at the last takedown of a night and, size 6, when it begins; `stands` at 3:17.
+3. Call `KvGunLook.mine(gun)` whenever the gun in the own hand changes. From then on other people's guns are the far look, yours is near (middle on Low: the far one has no sights), and the near picture is unfolded by a helper (53 ms) while the middle one is shown. Before the first call every gun is as fine as it is near. `KvLiving.picture("cloudburst_middle")` and `_far` while the night loads.
+4. The temper (asleep after two unused minutes, starts when you're hit) needs to know both moments. Say which signal, then I build it.
+
+| ID | What | Why |
+|---|---|---|
+| D-3098 (Recommended) | The storm of the Soul hangs 3.4 m above the ground or higher | Under it nobody is hidden |
+| D-3099 (Recommended) | Beyond 6 m a Living gun loses its polish as well as its light | Mirrors of silver gave it away more than its glow did |
 
 ## K-49: how to use looks and chests
 **Looks** (chapter 67: for Bronze and Silver Chests; the sculpted ones come with K-51):

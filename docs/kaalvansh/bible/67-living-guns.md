@@ -199,3 +199,7 @@ KvGunLook.flame(kind, canvas, from, to, k)   # how the light goes over, k 0…1,
 | K-53 | Agent C | The other five, then the twelve Storied | The same |
 
 K-51 comes before K-50 (rooms). **What K-49 has already made (patterns, clock, tassels, rope, the three chests) stays and is used: as Painted and Carved in Bronze and Silver Chests.**
+
+## Where the Living guns stand (26 December)
+- **In the game:** Cloudburst in three colours, its page with the eight powers around its sign, wakings by nights or Moti, gifts, its shot, touch, nest, takedown sign and the storm at the last takedown (D-1918 to D-1921).
+- **Still open:** others seeing it online, its arrival over the water, its life at the fireside, its temper, the waking film, switching a power off, offers that follow how you play, the other twelve.

@@ -906,6 +906,21 @@ func _arm_pose(i: int, chest: Basis) -> void:
 
 
 ## Puts a thing in the right hand, "" = empty.
+var looks := {}                          ## gun → the look it has in these hands (KvGunLook)
+
+func _dressed(kind: String, x: int) -> Node3D:
+	var n := KvArms.make(kind, x)
+	if looks.has(kind) and n is KvGunShape:
+		KvGunLook.dress(n, looks[kind])
+	return n
+
+
+## The Living gun in these hands, or null.
+func living() -> KvLiving:
+	var g := held as KvGunShape
+	return g.living if g else null
+
+
 func hold(kind: String, x := 0) -> void:
 	if held:
 		held.queue_free()
@@ -916,7 +931,7 @@ func hold(kind: String, x := 0) -> void:
 	held_true = 0.0
 	held_at = Vector3.INF
 	if kind != "":
-		held = KvArms.make(kind, x)
+		held = _dressed(kind, x)
 		held.top_level = true
 		add_child(held)
 
@@ -934,7 +949,7 @@ func sling(i: int, kind: String, x := 0) -> void:
 	_slung[i] = hook
 	var up := Vector3(0.50 if i == 0 else -0.50, 0.86, 0.0).normalized()
 	var out := Vector3(0, 0, -1)
-	var n := KvArms.make(kind, x)
+	var n := _dressed(kind, x)
 	var mid := back_at(0.27) + out * ((0.055 if worn == null else 0.085) + 0.055 * i)
 	n.transform = skeleton.get_bone_global_rest(skeleton.find_bone("spine02")).affine_inverse() * Transform3D(Basis(out, up, out.cross(up)), mid - up * (KvArms.LONG[kind] - KvArms.BACK.get(kind, 0.1)) / 2.0)
 	hook.add_child(n)

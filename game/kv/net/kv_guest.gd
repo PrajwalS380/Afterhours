@@ -27,6 +27,8 @@ var busy_until := 0                       ## tick: hands are busy with a coat
 var aside := 0.0                         ## rad, their head beside their chest
 var _heard := false
 var _dry := 0
+var ears := 2                            ## what they want to hear (KvVoice)
+var spoken: Array = []                   ## this second: [tick, packets]
 var _owed := 0
 var _least := 0
 

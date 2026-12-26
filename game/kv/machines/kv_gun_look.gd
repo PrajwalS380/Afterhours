@@ -67,6 +67,7 @@ const DEEP := 0.0006                                     ## m
 
 static var _made := {}
 static var _rest := {}
+static var _signs := {}
 
 
 static func table(id: String) -> Dictionary:
@@ -78,20 +79,30 @@ static func table(id: String) -> Dictionary:
 
 ## 0 plain, 1 painted, 2 carved, 3 a trade, 4 turning.
 static func grade(id: String) -> int:
-	return 1 if PAINTED.has(id) else 2 if CARVED.has(id) else 3 if TRADES.has(id) else 4 if TURNING.has(id) else 0
+	return 1 if PAINTED.has(id) else 2 if CARVED.has(id) else 3 if TRADES.has(id) else 4 if TURNING.has(id) else 5 if KvLiving.KINDS.has(id) else 0
 
 
 static func of(kind: String) -> Dictionary:
-	return {1: PAINTED.keys(), 2: CARVED.keys(), 3: TRADES.keys().filter(func(s: String) -> bool: return TRADES[s].gun == kind), 4: TURNING.keys()}
+	return {1: PAINTED.keys(), 2: CARVED.keys(), 3: TRADES.keys().filter(func(s: String) -> bool: return TRADES[s].gun == kind), 4: TURNING.keys(), 5: KvLiving.KINDS.keys().filter(func(s: String) -> bool: return KvLiving.KINDS[s].gun == kind)}
 
 
 static func dress(gun: KvGunShape, id: String) -> void:
 	if gun.tale:
 		gun.tale.queue_free()
 		gun.tale = null
+	var l := KvWakings.read(id)
+	if l:                                    # a Living one: its powers and colours are in the word
+		if KvLiving.KINDS[l.kind].gun == gun.kind and gun.living == null:
+			KvLiving.on(gun, l.kind, l.powers, l.design)
+		return
 	put_on(gun.shape, id)
 	if TRADES.has(id):
 		gun.tale = KvGunTale.give(gun, id, TRADES[id])
+
+
+## A Living gun (chapter 67): sculpted, over the shape of its own gun. powers: which of the nine woke. design 0, 1, 2: its colours.
+static func on(gun: KvGunShape, kind: String, powers := KvLiving.POWERS, design := 0) -> KvLiving:
+	return KvLiving.on(gun, kind, powers, design)
 
 
 static func deed(gun: KvGunShape, much: float) -> void:
@@ -150,3 +161,40 @@ static func with_rest(path: String) -> ArrayMesh:
 			out.surface_set_name(i, from.surface_get_name(i))
 		_rest[path] = out
 	return _rest[path]
+
+
+## Where a round of a Living gun lands. Add it to the world; it goes by itself.
+static func touch(kind: String, at: Vector3, normal: Vector3, design := 0) -> Node3D:
+	return KvLivingTouch.make(kind, at, normal, design)
+
+
+## Its white outline, 512 × 160, the muzzle to the right: what hangs under the wire.
+static func sign(kind: String) -> Texture2D:
+	if not _signs.has(kind):                 # held here: a picture nobody holds is gone before it is drawn
+		_signs[kind] = load(KvSigns.DIR + kind + "_sign.webp")
+	return _signs[kind]
+
+
+## How the light goes over from lantern to lantern, drawn on the screen. k 0 … 1.
+static func flame(kind: String, canvas: CanvasItem, from: Vector2, to: Vector2, k: float, a := 1.0, design := 0) -> void:
+	KvLivingFlame.draw(kind, canvas, from, to, k, a, design)
+
+
+## What the fallen leave when it was this gun: opens(k), empty().
+static func nest(kind: String, design := 0) -> KvNest:
+	return KvNest.make(kind, design)
+
+
+## The power Soul: its creature over the lane for 2 s (`at` on the ground), or with size 6 over the water when a night begins.
+static func soul(kind: String, at: Vector3, size := 1.0, design := 0) -> Node3D:
+	return KvLivingLoose.soul(kind, at, size, design)
+
+
+## The power Voice: a thin bolt from its mouth to where the round went, 0.1 s.
+static func line(kind: String, from: Vector3, to: Vector3, design := 0) -> Node3D:
+	return KvLivingLoose.line(kind, from, to, design)
+
+
+## The gun in your own hand (null when the night ends): only this one is ever drawn from near, and there is never more than one.
+static func mine(g: KvGunShape) -> void:
+	KvLiving.is_mine(g.living if g else null)
