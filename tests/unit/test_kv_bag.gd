@@ -210,3 +210,40 @@ func test_fingers_on_the_roll() -> void:
 	s.finger_up(4, Vector2(500, 200))
 	assert_eq(thrown, ["boom"])
 	s.queue_free()
+
+
+func test_others_throw_and_run_from_it() -> void:
+	var n := await _night()
+	var ids: Array = n.others.keys()
+	for i in ids.size():
+		n.others[ids[i]].place(n.where("me") + Vector3(40.0 + i, 0, 0), 0.0)
+	var o: KvSurvivor = n.others[ids[0]]
+	for i in 24:                             # somewhere they can see each other: the lane has corners
+		o.place(n.where("me") + Vector3(12.0 if i % 2 == 0 else -12.0, 0, 0).rotated(Vector3.UP, 0.05 * (i / 2 - 6)), 0.0)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		if n.sees(o.id, "me"):
+			break
+	assert_true(n.sees(o.id, "me"))
+	o.foe = "me"
+	o.fists.pockets = {"boom": 1}
+	for i in 60:
+		o._toss_in = 0.0
+		o._hold = 0.0
+		o._throws(0.1)
+	assert_eq([n.tosses.air.size(), o.fists.many("boom")], [1, 0])
+	for i in 200:
+		if n.tosses.air.is_empty():
+			break
+		n.tosses._moves(n.tosses.air[0], 1.0 / 30.0)
+		if n.tosses.air[0].v.y < -2.0 and n.tosses.air[0].at.y < n.where("me").y + 0.4:
+			break
+	assert_true((n.tosses.air[0].at - n.where("me")).length() < 4.0, "it comes down near me: %.1f" % (n.tosses.air[0].at - n.where("me")).length())
+	n.tosses.air[0].left = 2.0
+	n.tosses.air[0].at = o.at() + Vector3(1.5, 0.1, 0)
+	o._from_the_tin()
+	assert_true(o._flees and (o.nudge != Vector2.ZERO or o.flat_s > 0.0), "run, or flat on the ground")
+	n.tosses.air.clear()
+	o._from_the_tin()
+	assert_eq([o._flees, o.nudge], [false, Vector2.ZERO], "and on with the night")
+	await _end(n)

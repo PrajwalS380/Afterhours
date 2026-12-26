@@ -22,6 +22,21 @@ func _ready() -> void:
 		n.crates.opened.connect(func(_a: Vector3, w: String) -> void: told.append("%s opens a crate@%d, %d come" % [w, n.rules.t, n.others.values().filter(func(o: KvSurvivor) -> bool: return o.want == "look").size()]))
 		n.arms.taken.connect(func(w: String, k: String) -> void: told.append("%s holds %s@%d" % [w, k, n.rules.t]))
 		n.clothes.taken.connect(func(w: String, k: String) -> void: told.append("%s wears %s@%d" % [w, k, n.rules.t]))
+		var bag := {"found": {}, "used": {}, "thrown": {}, "hurt": 0, "felled": 0}      # chapter 68
+		var had := {}
+		n.holds.connect(func(w: String) -> void:
+			var now: Dictionary = n.fists_of(w).pockets
+			for k: String in KvSupplies.KINDS:
+				var by := int(now.get(k, 0)) - int(had.get(w, {}).get(k, 0))
+				var to: String = "found" if by > 0 else "used"
+				if by != 0 and n.rules.people[w].state == "up":
+					bag[to][k] = int(bag[to].get(k, 0)) + absi(by)
+			had[w] = now.duplicate())
+		n.tossed.connect(func(_w: String, k: String, _f: Vector3, _v: Vector3) -> void: bag.thrown[k] = int(bag.thrown.get(k, 0)) + 1)
+		n.struck.connect(func(w: String, _by: String, x: Dictionary) -> void:
+			if x.how == "blast":
+				bag.hurt += 1
+				bag.felled += 1 if n.rules.people[w].state != "up" else 0)
 		for o: KvSurvivor in n.others.values():
 			o.shot_at.connect(func(k: String) -> void:
 				told.append("%s fires a %s@%d" % [o.id, k, n.rules.t])
@@ -73,6 +88,7 @@ func _ready() -> void:
 				on.append("%s %s %s (%.0f, %.0f, %.0f)" % [o.id, n.rules.people[o.id].state, o.want, o.at().x, o.at().y, o.at().z])
 			print("FIGHT ON THE ROCK level %d seed %d: %d shots, %d blows, %d came up with a loaded gun" % [n.rules.level, n.seed_, up_there[0], up_there[1], armed.size()])
 			print("ROCK ", ", ".join(on.filter(func(l: String) -> bool: return " out " not in l)))
+		print("BAG level %d seed %d: %s, two guns %d" % [n.rules.level, n.seed_, bag, n.others.values().filter(func(o: KvSurvivor) -> bool: return not o.fists.of(0).is_empty() and not o.fists.of(1).is_empty()).size()])
 		print("STUCK level %d seed %d: %d %s" % [n.rules.level, n.seed_, stuck.size(), "; ".join(stuck)])
 		n.queue_free()
 		await get_tree().process_frame

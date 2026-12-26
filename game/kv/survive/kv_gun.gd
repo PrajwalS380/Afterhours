@@ -115,6 +115,11 @@ func pull() -> bool:
 	return true
 
 
+## A shot that still waited for its moment isn't wanted any more.
+func forget() -> void:
+	_asked = 0.0
+
+
 ## A shot that came over the net. Of a burst two often arrive together: none is lost, and none comes faster than the gun can.
 func owe() -> void:
 	if numbers().has("auto") and _wait > 0.0 and loading == "":
