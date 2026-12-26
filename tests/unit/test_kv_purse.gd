@@ -175,9 +175,8 @@ func _touch(h: KvFireside, down: bool) -> void:
 
 func test_from_the_shell_to_the_gun_in_your_hand() -> void:
 	var p := _purse()
-	p.trail = {}
 	for id: String in KvSeaChests.CLOTHES[2]:    # only guns are left
-		p.trail[id] = 1
+		p.give("wear", id)
 	p.moti = 60
 	var h := _home(p)
 	await _frames(h)
@@ -186,7 +185,7 @@ func test_from_the_shell_to_the_gun_in_your_hand() -> void:
 	assert_false("chest:open:bronze" in ids, "not enough shells: nothing to touch")
 	h.face.choose("chest:open:gold")
 	h.face.choose("chest:open:gold")
-	assert_eq([p.moti, p.owned.size()], [0, 1], "yours before the lid moves, and only once")
+	assert_eq([p.moti, p.owned.size()], [0, 1 + KvSeaChests.CLOTHES[2].size()], "yours before the lid moves, and only once")
 	assert_eq(KvPurse.kept(F).owned, p.owned, "written down already")
 	assert_true(h.chest != null)
 	await _frames(h)

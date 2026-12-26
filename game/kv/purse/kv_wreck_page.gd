@@ -203,6 +203,8 @@ func _thing(q: Rect2, it: String, a: float, big: bool) -> void:
 			return
 		f._thing(gun, Vector2(q.position.x + h * 0.046, q.get_center().y), _wide(it, 0.074, q.size.y / h * 0.80), Color(1.15, 1.15, 1.15, a))
 		f._say(Vector2(q.position.x + h * 0.086, q.get_center().y + h * 0.009), look, 0.026, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.092, f._bold)
+	if KvWreck.mode() == "ordered" and not mine and not big:      # which hatch it lies behind
+		f._say(q.position + Vector2(h * 0.006, h * 0.024), str(KvWreck.holds(id, p).find(it) + 1), 0.022, Color(KvHomeFace.COLD, a))
 	if mine:
 		f._tick(Vector2(q.end.x - h * 0.020, q.position.y + h * 0.020) if big else q.position + Vector2(h * 0.018, h * 0.019), a)
 

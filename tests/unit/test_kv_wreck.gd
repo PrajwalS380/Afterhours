@@ -91,6 +91,29 @@ func test_every_hatch_is_the_same_try() -> void:
 		assert_between(n, 330, 470, str(at))
 
 
+func test_in_order_there_is_no_chance() -> void:
+	var was: String = KvWreck.told().mode.test
+	KvWreck.told().mode.test = "ordered"
+	var p := _purse()
+	var w := KvWreck.of("tin_circus")
+	assert_eq(KvWreck.holds("tin_circus", p), w.with + [w.top], "everybody sees the same order")
+	assert_eq(KvWreck.open("tin_circus", 3, p, "a"), "", "only the next one")
+	assert_eq(KvWreck.open("tin_circus", 0, p, "b"), w.with[0])
+	assert_eq(KvWreck.open("tin_circus", 1, p, "c"), w.with[1])
+	KvWreck.told().mode.test = "off"
+	assert_eq(KvWreck.open("tin_circus", 2, p, "d"), "")
+	assert_eq(KvWreck.open_all("tin_circus", p, "e"), [])
+	KvWreck.told().mode.test = was
+
+
+func test_a_broken_file_is_laid_out_again() -> void:
+	var p := _purse()
+	p.wrecks.rainkeeper = ",".join(range(10).map(func(_i: int) -> String: return "kestrel/cloudburst"))
+	assert_eq(KvWreck.holds("rainkeeper", p).count("kestrel/cloudburst"), 1)
+	p.wrecks.rainkeeper = "x,,y"
+	assert_eq(KvWreck.holds("rainkeeper", p).size(), 10)
+
+
 func test_what_you_have_already_you_dont_pay_for() -> void:
 	var p := _purse()
 	p.give("kestrel", "clockmaker")

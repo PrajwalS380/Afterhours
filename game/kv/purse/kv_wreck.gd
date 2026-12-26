@@ -58,7 +58,7 @@ static func holds(id: String, p: KvPurse, rng: RandomNumberGenerator = null) -> 
 	var w := of(id)
 	var all: Array = w.with + [w.top]
 	var was := Array(str(p.wrecks.get(id, "")).split(",", false))
-	if was.size() == HOLDS and was.all(func(x: String) -> bool: return x in all):
+	if was.size() == HOLDS and all.all(func(x: String) -> bool: return x in was):
 		return was
 	if mode() == "ordered":
 		return all                           # the ship's best thing last, and everybody sees the order
