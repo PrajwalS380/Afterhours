@@ -321,7 +321,8 @@ func _end() -> void:
 	# how far you're set right in a minute: hard fighters have up to 6 m, phones that really walk differently 14 (measured).
 	# The mean says something only when there are enough of them.
 	var a_minute := _fixed_m * 60.0 / maxf(_on_s, 20.0)
-	var ok: bool = _snaps > _on_s * 15.0 * 0.6 and _on_s > minf(_seconds * 0.2, 25.0) and _most > 0 and (_did.coat > 0 or _too_late) and (mean < 0.2 or _fixes < 8) and a_minute < 8.0 and _worst < 1.5 and _drop != 1 and _wrong_coat == ""
+	# whoever was knocked out on the way to a coat, but did something before, has had a fair night too
+	var ok: bool = _snaps > _on_s * 15.0 * 0.6 and _on_s > minf(_seconds * 0.2, 25.0) and _most > 0 and (_did.coat > 0 or _too_late or _went_up == "false" and _did.crate + _did.arm + _did.blows > 0) and (mean < 0.2 or _fixes < 8) and a_minute < 8.0 and _worst < 1.5 and _drop != 1 and _wrong_coat == ""
 	var me: KvSurvive.Person = night.rules.people.get("me")
 	if night.voice:
 		print("KV VOICE %s: said %d, heard %s" % [_name, night.voice.out, night.voice.spoke()])

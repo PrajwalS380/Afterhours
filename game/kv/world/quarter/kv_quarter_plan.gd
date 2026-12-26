@@ -60,6 +60,9 @@ static func add(plan: KvLanePlan) -> void:
 	plan._group = "yard things"
 	for b: Array in d.yard:
 		plan.block(b[0], b[1], b[2], height(plan, b[1]) + b[3] - 0.2, height(plan, b[2]) + b[4], b[5], b[6])
+	plan._group = "street things"            # cover along the ways (O-4)
+	for b: Array in d.street_things:
+		plan.block(b[0], b[1], b[2], height(plan, b[1]) + b[3] - 0.2, height(plan, b[2]) + b[4], b[5], b[6])
 	plan._group = "corners"
 	for c: Dictionary in d.corners:
 		_corner(plan, c)

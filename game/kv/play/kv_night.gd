@@ -58,6 +58,7 @@ func _ready() -> void:
 	KvShaders.warm()
 	add_child(_sky())
 	lane.dressed = true
+	lane.bare = true
 	add_child(lane)
 	add_child(far)
 	rain.level = [KvRain.Level.LOW, KvRain.Level.MIDDLE, KvRain.Level.HIGH][clampi(Graphics.tier, 0, 2)]

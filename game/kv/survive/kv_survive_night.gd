@@ -907,7 +907,7 @@ func _map(on: bool) -> void:
 
 ## What you know: where you are, which lamps burn, who is with you, what you heard, the weather.
 func _knows_map(dt: float) -> void:
-	if room and room.visit:                  # a map of one hall helps nobody
+	if room and (room.visit or room.m.hard()):      # a map of one hall helps nobody
 		return
 	var f := walker.screen.chart.facts
 	if _awake < LYING_S or not rules.people.has("me") or _end > 0.0:
@@ -1021,6 +1021,16 @@ func _targets_of(who: String) -> Array:
 ## Everybody who stands and isn't in this one's team (all, where friends can hurt each other: a blow goes where it goes).
 func foes_of(who: String) -> Array:
 	return everybody().filter(func(o: Array) -> bool: return not mates(who, o[0]))
+
+
+var _hiding: KvHiding
+
+
+## Low things to get behind in a fight.
+func hiding() -> KvHiding:
+	if _hiding == null:
+		_hiding = KvHiding.new(lane.plan)
+	return _hiding
 
 
 func mates(a: String, b: String) -> bool:

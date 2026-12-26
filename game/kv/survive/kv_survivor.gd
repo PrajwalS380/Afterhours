@@ -67,6 +67,15 @@ var _stop_in := 0.0
 var _look_in := 0.0
 var _sees_foe := ""
 var _walk_s := 0.0                       ## a room's fight: nearer now, no more standing far away
+var _cover := Vector3.INF                ## behind this they fight (KvHiding, D-1937)
+var _peek := Vector3.INF                 ## and from here they shoot: the same place, standing, or a step out of the wall's edge
+var _via := Vector3.INF                  ## and round this corner they get there. INF: they're past it
+var _cover_s := 0.0                      ## s since they chose it
+var _cover_in := 0.0                     ## s until they look for one again
+var _cover_tick := -1
+var _down_s := 0.0                       ## s they stay down behind it
+var _up_s := 0.0                         ## s they have been up to shoot
+var _way_s := 0.0
 var _rest_s := 0.0                       ## s they have been sitting safe
 
 
@@ -153,6 +162,9 @@ func _physics_process(dt: float) -> void:
 		_fight()
 	elif p.state == "up" and (want == "hall" or fists.gun != null and night.level >= GUNS_FROM and want not in ["coat", "crate"] and _hold <= 0.0):
 		_under_way(dt)
+	_cover_in -= dt
+	if _cover != Vector3.INF and _cover_tick != _tick:      # something else matters more now
+		_leave_cover(1.0)
 	if p.state == "up":
 		_throws(dt)
 		if not night.tosses.air.is_empty() or _flees:
@@ -686,7 +698,7 @@ func _fight() -> void:
 	if gap > maxf(_reaches(), 50.0 - 2.0 * _came) or _came > 25.0 or absf(p.y - at().y) > 2.0 and not _can_shoot(who, gap):
 		want = ""
 		return
-	if night.rules.endless and gap > 12.0 and _came > 5.0:
+	if night.rules.endless and gap > 12.0 and _came > 5.0 and _cover == Vector3.INF:
 		_walk_s = 3.5
 		_came = 9.0
 		want = "hunt"
@@ -735,7 +747,7 @@ func _under_way(dt: float) -> void:
 		if _sees_foe == "" and fists.gun != null and _no_peace():      # quiet ones only answer guns, and who comes too near
 			_sees_foe = _in_sight(kind in ["careful", "helper"])
 		_warns = _sees_foe != foe and not rules.dares()
-		if _sees_foe != "" and not night.sees(id, _sees_foe):
+		if _sees_foe != "" and _cover == Vector3.INF and not night.sees(id, _sees_foe):
 			_sees_foe = ""
 	if _sees_foe == "" or not _alive(_sees_foe):
 		_stop_s = 0.0
@@ -746,7 +758,7 @@ func _under_way(dt: float) -> void:
 	var p: Vector3 = night.where(_sees_foe)
 	var gap := p.distance_to(at())
 	if fists.gun != null and not fists.gun.empty():
-		if fists.gun.rounds == 0 or fists.gun.loading != "":      # loads while running, that's safer than standing
+		if _cover == Vector3.INF and (fists.gun.rounds == 0 or fists.gun.loading != ""):      # loads while running, that's safer than standing
 			_stop_s = 0.0
 			aims_at = ""
 			fists.gun.reload()
@@ -755,7 +767,7 @@ func _under_way(dt: float) -> void:
 			var stays := want == "shelter" and _arrived()      # who isn't going anywhere has nothing to lose by standing
 			_stop_s = _rng.randf_range(2.2, 4.0) * (2.0 if stays else 1.0 if want == "hall" else 1.5)
 			_stop_in = _stop_s + (_rng.randf_range(0.3, 1.2) if stays or want != "hall" else _rng.randf_range(1.0, 2.8))
-		_stop_s -= dt
+		_stop_s = maxf(_stop_s - dt, 0.1 if _cover != Vector3.INF else 0.0)
 		if _stop_s > 0.0 and gap < _reaches() and _with_gun(_sees_foe, gap):
 			return
 		aims_at = ""
@@ -878,6 +890,8 @@ func _with_gun(who: String, gap: float) -> bool:
 			night.let_fall(id)
 		aims_at = ""
 		return false
+	if _behind(who, gap, dt):
+		return true
 	if gap < 1.5 or gap > _reaches() or not night.sees(id, who):
 		_aim_s = 0.0
 		return false
@@ -888,7 +902,7 @@ func _with_gun(who: String, gap: float) -> bool:
 	else:
 		trail = []
 		next = 0
-		nudge = Vector2(0.35 * _around, 0.0)
+		nudge = Vector2(0.35 * _around, 0.0) if _cover == Vector3.INF else Vector2.ZERO
 	if night.gave_up(who):
 		return false
 	if aims_at != who:
@@ -901,7 +915,7 @@ func _with_gun(who: String, gap: float) -> bool:
 	g.point()
 	_burst_s -= dt
 	g.held = _burst_s > 0.0
-	if gap > 7.0 and kind != "chaos":          # far enough: a knee on the ground makes the hand calm
+	if gap > 7.0 and kind != "chaos" and _cover == Vector3.INF:          # far enough: a knee on the ground makes the hand calm
 		low_s = 0.8
 	_aim_s += dt
 	var keen := sharp(night.level) if night.real(who) else 1.0
@@ -909,8 +923,106 @@ func _with_gun(who: String, gap: float) -> bool:
 		if g.pull():
 			shot_at.emit(g.kind)
 			_burst_s = 0.0 if gap > 32.0 and g.numbers().has("one") else _rng.randf_range(0.25, 0.60)      # with an automatic one: a few, not the whole magazine
+			if _cover != Vector3.INF and _rng.randf() < 0.6:
+				_up_s = maxf(_up_s, UP_S - _burst_s - 0.15)      # and down again
 		_aim_s = lerpf(1.7, 0.75, clampf(keen, 0.0, 1.0)) - _rng.randf_range(0.5, 1.4)
 	return true
+
+
+const UP_S := 3.2                        ## s they stay up at most
+
+## Behind something low: there, down, up for a few rounds, down again; loads where nobody sees it. True: nothing else to do now.
+func _behind(who: String, gap: float, dt: float) -> bool:
+	var g := fists.gun
+	var space := body.get_world_3d().direct_space_state
+	var eye: Vector3 = night.where(who) + Vector3.UP * 1.5
+	if _cover == Vector3.INF:
+		if _cover_in > 0.0 or gap < 6.0 or gap > _reaches() or body.is_climbing() or night.gave_up(who):
+			return false
+		_cover_in = 1.4
+		if _rng.randf() > 0.45 + 0.5 * sharp(night.level) or not night.sees(id, who):
+			return false
+		var found: Array = night.hiding().near(space, at(), eye, 9.0 if _has_time() else 3.0)
+		if found.is_empty():
+			return false
+		_cover = found[0]
+		_peek = found[1]
+		_via = found[2]
+		_cover_s = 0.0
+		_way_s = 0.0
+		_up_s = 0.0
+		_down_s = _rng.randf_range(0.3, 0.9)
+		_look_cover = 0.6
+	_cover_tick = _tick
+	_cover_s += dt
+	_look_cover -= dt
+	if gap < 4.5 or _cover_s > (16.0 if _has_time() else 7.0):
+		_leave_cover(5.0)
+		return false
+	if _look_cover <= 0.0:
+		_look_cover = 0.6
+		if not KvHiding.hides(space, _cover, eye, _peek != _cover):      # they have come round it
+			_leave_cover(0.2)
+			return false
+	foe_near = who
+	var edge := _peek != _cover
+	if _via != Vector3.INF and ((_via - at()) * Vector3(1, 0, 1)).length() < 0.3:
+		_via = Vector3.INF
+	var to := ((_via if _via != Vector3.INF else _peek if edge and _down_s <= 0.0 else _cover) - at()) * Vector3(1, 0, 1)
+	if to.length() > (0.15 if edge else 0.28):
+		_way_s += dt
+		if _way_s > 4.0:
+			_leave_cover(6.0)
+			return false
+		low_s = 0.0
+		flat_s = 0.0
+		held_s = 0.0
+		aims_at = ""
+		var turned := to.normalized().rotated(Vector3.UP, -(facing - PI))
+		nudge = Vector2(turned.x, -turned.z) * clampf(to.length() / 0.6, 0.35, 1.0)
+		return true
+	_way_s = 0.0
+	nudge = Vector2.ZERO
+	held_s = maxf(held_s, 0.1)
+	if want == "person":
+		trail = []
+		next = 0
+	if g.rounds == 0 or g.loading != "":
+		g.reload()
+		_down_s = maxf(_down_s, 0.3)
+	if _down_s > 0.0:
+		_down_s -= dt
+		_up_s = 0.0
+		_aim_s = 0.0
+		aims_at = ""
+		low_s = 0.0 if edge else 0.25
+		return true
+	_up_s += dt
+	low_s = 0.0
+	if _up_s > UP_S:
+		if not night.sees(id, who):          # gone from there: after them
+			_leave_cover(4.0)
+			return false
+		_down_s = _rng.randf_range(0.7, 1.9)
+	if body.stance != PlayerBody.Stance.STAND or not night.sees(id, who):
+		_aim_s = 0.0
+		return true
+	return false                             # up, and there they are
+
+
+var _look_cover := 0.0
+
+
+## Nobody waits for them at the end of their way.
+func _has_time() -> bool:
+	return want in ["person", "look", "away", "hunt", ""]
+
+
+func _leave_cover(for_s: float) -> void:
+	_cover = Vector3.INF
+	_cover_in = for_s
+	_down_s = 0.0
+	nudge = Vector2.ZERO
 
 
 ## Degrees beside the target.
@@ -1082,6 +1194,8 @@ func hit_by(who: String) -> void:
 	foe = who
 	angry_s = 14.0
 	held_s = 0.22
+	if _cover != Vector3.INF:
+		_down_s = maxf(_down_s, _rng.randf_range(0.8, 1.6))      # head down
 	_think_in = minf(_think_in, 0.3)
 
 

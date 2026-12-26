@@ -103,7 +103,7 @@ func _draw() -> void:
 		return
 	_friends()
 	match match_.mode:
-		"kv_deathmatch": _boards()
+		"kv_deathmatch", "kv_snipers", "kv_duel": _boards()
 		"kv_ladder": _ladder()
 	var back: float = night.room.back_in("me")
 	if back > 0.0 and not match_.over:
@@ -199,9 +199,11 @@ func _friends() -> void:
 		if eye.is_position_behind(at):
 			continue
 		var p := eye.unproject_position(at)
+		if not Rect2(Vector2.ZERO, size).grow(h * 0.1).has_point(p):      # just beside the eye it is far, far away
+			continue
 		var far := eye.global_position.distance_to(at)
 		var down: bool = night.rules.people[who].state == "down"
-		var ink: Color = Color(1.0, 0.36, 0.26) if down else SIDES.get(match_.teams.me, Color(0.62, 0.90, 0.55)) if match_.mode == "kv_deathmatch" else Color(0.62, 0.90, 0.55)
+		var ink: Color = Color(1.0, 0.36, 0.26) if down else SIDES.get(match_.teams.me, Color(0.62, 0.90, 0.55)) if match_.two_sides() else Color(0.62, 0.90, 0.55)
 		var a := clampf(1.3 - far / 90.0, 0.35, 1.0) * smoothstep(0.0, 0.10, p.distance_to(size * 0.5) / h)      # never over what you aim at
 		var r := h * lerpf(0.011, 0.006, clampf(far / 40.0, 0.0, 1.0)) * (1.0 + (0.35 * sin(_t * 7.0) if down else 0.0))
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-r, -r * 1.5), p + Vector2(r, -r * 1.5), p]), Color(ink, a))
@@ -223,7 +225,7 @@ func _table() -> void:
 	var won: bool = not me.is_empty() and me[0].won
 	_say(Vector2(x, h * 0.115), KvSigns.tr_s("Won") if won else KvSigns.tr_s("Lost") if match_.fights() else KvSigns.tr_s("Place %d of %d") % [me[0].place if not me.is_empty() else 0, rows.size()], 0.115, Color(Color(1.0, 0.82, 0.46) if won else Color(0.72, 0.80, 0.92), a), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	var two: Array = []
-	if match_.mode == "kv_deathmatch":
+	if match_.two_sides():
 		var mine: String = match_.teams.me
 		for t: String in [mine, "team1" if mine == "team0" else "team0"]:
 			two.append(rows.filter(func(r: Dictionary) -> bool: return r.team == t))
@@ -254,7 +256,7 @@ func _table() -> void:
 
 func _row(r: Dictionary, q: Rect2, a: float) -> void:
 	var h := size.y
-	var ink: Color = SIDES.get(r.team, Color(0.66, 0.50, 0.28)) if match_.mode == "kv_deathmatch" else Color(1.0, 0.78, 0.36) if r.won else Color(0.50, 0.44, 0.38)
+	var ink: Color = SIDES.get(r.team, Color(0.66, 0.50, 0.28)) if match_.two_sides() else Color(1.0, 0.78, 0.36) if r.won else Color(0.50, 0.44, 0.38)
 	_plate(q, Color(ink, 0.95 if r.who == "me" else 0.35), a)
 	if r.who == "me":
 		draw_rect(q.grow(-h * 0.003), Color(ink, 0.16 * a))

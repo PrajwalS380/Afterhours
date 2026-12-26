@@ -266,6 +266,8 @@ func _cover() -> void:
 			m.set_shader_parameter("under", line.x)
 			m.set_shader_parameter("slope", line.y)
 			m.set_shader_parameter("behind", head().back + 0.045 if what == "hood" else -9.0)
+			var h := head()
+			m.set_shader_parameter("hood", Vector4(h.eyes, h.top - h.eyes + 0.020, h.front + 0.012, h.front - h.back + 0.067) if what == "hood" else Vector4.ZERO)
 
 
 func step(dt: float, soaks: float, wind: Vector3, legs: PackedVector3Array, hips: Transform3D, chest: Transform3D) -> void:

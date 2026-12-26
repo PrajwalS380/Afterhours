@@ -267,7 +267,7 @@ func turn(rule: String, by := 1) -> void:
 		else:
 			await _wish({"level": to})
 		return
-	var of: Array = KvMatch.RULES[rule].of
+	var of: Array = KvMatch.RULES[rule].of if rule != "team_size" else KvMatch.MODES[room.mode].sizes
 	var now := 0
 	for i in of.size():
 		if KvMatch.same(of[i], value(rule)):
