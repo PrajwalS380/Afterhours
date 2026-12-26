@@ -64,6 +64,7 @@ var _turning := 0.0
 var turned := 0.0                        ## rad: hips and feet go with a way that isn't straight ahead, the shoulders stay (D-1868)
 var _way := Vector3.ZERO                 ## the way until now
 var _backs := false
+var _short := 1.0
 var on_stairs := 0.0                     ## 0…1
 
 
@@ -102,11 +103,12 @@ func step(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	vel = Vector3(velocity.x, 0, velocity.z)
 	speed = vel.length()
 	var back := vel.dot(_forward()) < -0.3 * speed
-	stride = along(STRIDE, speed) * size * (0.8 if back else 1.0)
+	_short = lerpf(_short, lerpf(0.80, 0.60, smoothstep(1.2, 3.0, speed)) if back else 1.0, 1.0 - exp(-9.0 * dt))
+	stride = along(STRIDE, speed) * size * _short      # backwards people take short, quick steps
 	_turn_hips(dt)
 	on_stairs = lerpf(on_stairs, 1.0 if speed > MOVING and _on_stairs() else 0.0, 1.0 - exp(-9.0 * dt))
 	stride = lerpf(stride, minf(stride, 0.58 if speed < 1.4 else 1.14), on_stairs)      # one tread, or two when hurrying
-	down = along(DOWN, speed)
+	down = maxf(along(DOWN, speed), 0.44) if back else along(DOWN, speed)
 	down = lerpf(down, minf(down, 0.66 if speed < 1.4 else 0.42), on_stairs)
 	if speed > MOVING:
 		if not moving:                        # the foot that is farther behind goes first
@@ -170,7 +172,7 @@ func _one(i: int, dt: float) -> void:
 	f.spot = f.from.lerp(f.to, g)
 	var rise := f.to.y - f.from.y
 	var hy := lerpf(f.from.y, f.to.y, smoothstep(0.0, 0.55, u) if rise > 0.0 else smoothstep(0.35, 1.0, u))
-	var kick := along(KICK, speed) * (1.0 - 0.65 * on_stairs) if moving else 0.03      # on stairs the edge says how high
+	var kick := along(KICK, speed) * lerpf(1.0, 0.55, inverse_lerp(1.0, 0.6, _short)) * (1.0 - 0.65 * on_stairs) if moving else 0.03      # on stairs the edge says how high
 	hy += kick * sin(PI * pow(u, 0.62))
 	if f.over > -INF:                        # over whatever lies between, edge after edge, not straight up to the highest one
 		var x := g * (f.line.size() + 1)

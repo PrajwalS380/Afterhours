@@ -121,7 +121,7 @@ func test_never_more_commands_than_time() -> void:
 		i._apply(g, 1.0 / 30.0)
 		await get_tree().physics_frame
 	var way := g.body.global_position.x - from
-	assert_true(way > 8.0 and way < 3.4 * 4.0 + 0.1, "4 s of running: %.1f m" % way)
+	assert_true(way > 8.0 and way < KvPace.STICK[-1][1] * 4.0 + 0.1, "4 s of running: %.1f m" % way)
 	i.free()
 
 

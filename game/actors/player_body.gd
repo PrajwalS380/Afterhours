@@ -438,8 +438,9 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 
 	var accel := Tuning.GROUND_ACCEL if on_floor else Tuning.AIR_ACCEL
 	if pace:
-		speed = pace.speed(cmd.move.length(), is_sprinting, stance, dt)      # a replay starts from the server's breath (KvLink)
+		speed = pace.speed(cmd.move.length(), is_sprinting, stance, dt) * KvPace.toward(cmd.move)      # a replay starts from the server's breath (KvLink)
 		wish = wish.normalized()
+		floor_snap_length = 0.24                                         # feet stay on the way over a kerb or a step, also at 6 m/s
 		if on_floor and speed > 0.0:
 			var n := get_floor_normal()
 			speed = KvPace.climbs(speed, -n.dot(wish) / maxf(n.y, 0.5))
