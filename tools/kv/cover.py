@@ -97,6 +97,7 @@ def kept(plan, quarter, widest=1.9):
         i, j = cells(-20, -7, 156, 172); t[i, j] = True                          # the way into the ship
         for z, w in ((21, 6), (80, 5), (106, 5), (218, 6)): i, j = cells(-20, -14.5, z, z + w); t[i, j] = True
     for x0, z0, x1, z1, half in streets: line(t, x0, z0, x1, z1, min(half, widest))
+    for w in plan["walks"]: line(t, *w, 0.65)                                    # strangers of the night come and go here
     for x, z, what in plan["points"]:
         spot(t, x, z, 1.7)
         best = min(((math.hypot(x - q[0], z - q[1]), q) for q in (nearest(x, z, s) for s in streets)), key=lambda b: b[0])
