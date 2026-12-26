@@ -5,9 +5,8 @@ extends VehicleLook
 ##   • wheels: 17" five-twin-spoke cast rims with a machined lip, tyres with a block tread and sidewall, hubs, axle
 ##     nuts, valve stems, wave-cut brake discs on carriers with bolts, a toothed rear sprocket;
 ##   • front end (steers about the real raked axis): chromed fork tubes in cast sliders with dust seals and pinch
-##     bolts, triple clamps, a tapered handlebar on risers, rubber grips with ribs, bar-end weights, levers on perches,
-##     a brake reservoir with a sight glass, switch pods with buttons, mirrors, a digital meter, an LED headlight under
-##     a small screen, a front mudguard, indicators, a twin-piston caliper and its hose;
+##     bolts, triple clamps, a tapered handlebar on risers, rubber grips with ribs, bar-end weights, the rider's
+##     controls and live meter (BikeDash, D-3003), an LED headlight under a small screen, a front mudguard, indicators, a twin-piston caliper and its hose;
 ##   • frame: a steel diamond frame (head tube, twin spars, down tube, cradle, seat rails), swingarm pivot plates;
 ##   • engine: a finned air-cooled single (cylinder and head fins), polished head cover, crankcase, clutch and stator
 ##     covers with bolt rings, oil filler cap, spark-plug cap and lead, throttle body, an air box;
@@ -26,7 +25,9 @@ var _steer: Node3D                      ## turns about the raked steering axis
 var _front_spin: Node3D
 var _rear_spin: Node3D
 var _amber_mat: StandardMaterial3D
-var _screen_mat: StandardMaterial3D
+var _dials: MeshInstance3D              ## the live meter (BikeDash)
+var _revs := 0.0
+var _km := 0.0
 
 # colours
 var paint: Color
@@ -55,9 +56,8 @@ func _build() -> void:
 	_tail_mat = _glow_mat(Color(1.0, 0.04, 0.02))
 	_amber_mat = _glow_mat(Color(1.0, 0.5, 0.05))
 	_amber_mat.emission_energy_multiplier = 0.05       # indicators: off, but the lens still reads amber
-	_screen_mat = _glow_mat(Color(0.35, 0.75, 1.0))
 	var with_fine := Greybox.use_realism() or OS.get_name() != "Android"
-	var lamps := {"head": _head_mat, "tail": _tail_mat, "amber": _amber_mat, "screen": _screen_mat}
+	var lamps := {"head": _head_mat, "tail": _tail_mat, "amber": _amber_mat}
 	# --- the main body
 	var k := PartKit.new(with_fine)
 	k.custom_mats = lamps
@@ -109,6 +109,9 @@ func _build() -> void:
 		_wheel(kr, false)
 	kr.commit(_rear_spin, "Wheel", 120.0, key + "wheel_r")
 	_wheels = [_front_spin, _rear_spin]
+	_dials = BikeDash.meter()
+	_dials.transform = to_steer * BikeDash.meter_at(_bar_centre())
+	_steer.add_child(_dials)
 	# --- the headlight beam (Medium/High)
 	if Greybox.use_realism():
 		var s := SpotLight3D.new()
@@ -128,8 +131,6 @@ func _build() -> void:
 func set_engine(on: bool) -> void:
 	super.set_engine(on)
 	_head_mat.emission_energy_multiplier = 4.0 if on else 0.0
-	if _screen_mat:
-		_screen_mat.emission_energy_multiplier = 1.2 if on else 0.0
 
 
 # ======================================================================================================== wheels
@@ -274,6 +275,29 @@ func _fork(t: float, s := 0.0) -> Vector3:
 	return V(half - sin(rk) * t, r + cos(rk) * t, s)
 
 
+## The middle of the handlebar.
+func _bar_centre() -> Vector3:
+	var rk := deg_to_rad(RAKE_DEG)
+	return _fork(0.86, 0.0) + Vector3(0, sin(rk), -cos(rk)) * -0.045
+
+
+static func _flat(n: int, v: Vector4) -> Array:
+	var out := []
+	out.resize(n)
+	out.fill(v)
+	return out
+
+
+## `n` loft sections `thick` through, their half-height running through `heights`.
+static func _taper(n: int, thick: float, heights: Array) -> Array:
+	var out := []
+	for i in n:
+		var t := i / float(n - 1) * (heights.size() - 1)
+		var j := mini(int(t), heights.size() - 2)
+		out.append(Vector4(thick, lerpf(heights[j], heights[j + 1], t - j), 0.5, 0.0))
+	return out
+
+
 func _front_end(k: PartKit) -> void:
 	var rk := deg_to_rad(RAKE_DEG)
 	var up := Vector3(0, cos(rk), sin(rk))        # along the fork, in bike space (forward = −z)
@@ -289,9 +313,9 @@ func _front_end(k: PartKit) -> void:
 		for j in 2:
 			k.bolt(_fork(0.012 + j * 0.022, s * (gap + 0.027)) + fwd * -0.02, Vector3(s, 0, 0), 0.0045)
 		# dust seal (rubber), chromed stanchion, fork cap
-		k.lathe("rubber", rubber_col, _fork(0.45, s * gap), up, PackedVector2Array([Vector2(0.03, 0.0),
-			Vector2(0.026, 0.012), Vector2(0.021, 0.02)]), 16)
-		k.cyl("chrome", chrome_col, _fork(0.45, s * gap), _fork(0.80, s * gap), 0.0195, -1.0, 16, false)
+		k.lathe("rubber", rubber_col, _fork(0.426, s * gap), up, PackedVector2Array([Vector2(0.03, 0.0),
+			Vector2(0.0305, 0.012), Vector2(0.026, 0.022), Vector2(0.0205, 0.034)]), 16)
+		k.cyl("chrome", chrome_col, _fork(0.42, s * gap), _fork(0.80, s * gap), 0.0195, -1.0, 16, false)
 		k.lathe("metal_dark", Color(0.12, 0.12, 0.13), _fork(0.80, s * gap), up, PackedVector2Array([
 			Vector2(0.02, 0.0), Vector2(0.02, 0.012), Vector2(0.012, 0.016), Vector2(0.0, 0.016)]), 12)
 		k.bolt(_fork(0.816, s * gap), up, 0.006)
@@ -310,7 +334,7 @@ func _front_end(k: PartKit) -> void:
 			k.bolt(_fork(t, s * (gap + 0.03)) + fwd * -0.005, Vector3(s, 0, 0), 0.004)
 	k.bolt(_fork(0.785, 0.0) + fwd * -0.035, up, 0.012)     # the big stem nut
 	# handlebar: a tapered bar on two risers, swept back
-	var bar_c := _fork(0.86, 0.0) + fwd * -0.045
+	var bar_c := _bar_centre()
 	for s: float in [-1.0, 1.0]:
 		k.lathe("cast", Color(0.3, 0.31, 0.32), _fork(0.77, s * 0.032) + fwd * -0.04, up, PackedVector2Array([
 			Vector2(0.014, 0.0), Vector2(0.012, 0.08), Vector2(0.0, 0.085)]), 10)
@@ -339,52 +363,12 @@ func _front_end(k: PartKit) -> void:
 		k.lathe("rubber", Color(0.04, 0.04, 0.042), g0, gd, rib, 14)
 		k.lathe("metal_bright", Color(0.7, 0.7, 0.72), g1, gd, PackedVector2Array([Vector2(0.019, 0.0),
 			Vector2(0.02, 0.012), Vector2(0.017, 0.02), Vector2(0.0, 0.022)]), 14)
-		var pod := g0 - gd * 0.035
-		k.blob("polymer", Color(0.05, 0.05, 0.055), pod, Vector3(0.026, 0.028, 0.03), Basis.looking_at(gd), 0.45)
-		k.fine = true
-		for j in 3:
-			k.blob("rubber", Color(0.12, 0.12, 0.13) if j != 1 else Color(0.5, 0.08, 0.05),
-				pod + Vector3(0, 0.01 - j * 0.012, -0.03), Vector3(0.008, 0.004, 0.004), Basis(), 0.4, 8, 6)
-		k.fine = false
-		# lever perch, lever (right: brake, left: clutch)
-		var perch := pod - gd * 0.022 + Vector3(0, 0, -0.012)
-		k.blob("cast", Color(0.25, 0.25, 0.27), perch, Vector3(0.018, 0.02, 0.022), Basis(), 0.4)
-		var lever := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.03, -0.006), Vector2(0.14, -0.003),
-			Vector2(0.155, 0.004), Vector2(0.14, 0.011), Vector2(0.03, 0.014), Vector2(0.0, 0.016)])
-		k.plate("cast", Color(0.3, 0.3, 0.32), perch + Vector3(s * 0.01, -0.008, -0.05), Vector3(s, 0, 0.12).normalized(),
-			Vector3(0, 0.2, -1).normalized(), lever, 0.008)
-		k.bolt(perch + Vector3(0, 0.022, -0.01), Vector3.UP, 0.004)
-		# mirror: stalk and a head with glass
-		var m0 := perch + Vector3(0, 0.02, 0.005)
-		var m1 := m0 + Vector3(s * 0.07, 0.16, 0.04)
-		var m2 := m1 + Vector3(s * 0.05, 0.05, 0.0)
-		k.tube("metal_dark", Color(0.05, 0.05, 0.055), PackedVector3Array([m0, m0 + Vector3(0, 0.05, 0.0), m1, m2]),
-			0.0055, 8)
-		var mh := m2 + Vector3(s * 0.05, 0.015, 0.0)
-		k.blob("polymer", Color(0.04, 0.04, 0.045), mh, Vector3(0.065, 0.04, 0.016), Basis(Vector3.UP, s * 0.2), 0.5)
-		k.blob("glass", Color(0.55, 0.62, 0.7, 0.9), mh + Vector3(0, 0, 0.012), Vector3(0.058, 0.034, 0.005),
-			Basis(Vector3.UP, s * 0.2), 0.5)
-	# brake reservoir with a sight glass, on the right
-	var res_c := bar_c + Vector3(0.13, 0.04, 0.03)
-	k.blob("polymer", Color(0.05, 0.05, 0.055), res_c, Vector3(0.024, 0.018, 0.02), Basis(), 0.3)
-	k.blob("cast", Color(0.3, 0.3, 0.32), res_c + Vector3(0, 0.02, 0), Vector3(0.026, 0.005, 0.022), Basis(), 0.25)
-	k.blob("glass", Color(0.4, 0.3, 0.15, 0.85), res_c + Vector3(0, 0, -0.02), Vector3(0.007, 0.007, 0.002), Basis(), 1.0)
-	k.fine = true
-	for s2: float in [-1.0, 1.0]:
-		k.bolt(res_c + Vector3(s2 * 0.018, 0.026, 0), Vector3.UP, 0.003)
-	k.fine = false
-	# brake hose from the master cylinder down the left leg to the caliper; clutch and throttle cables
+	BikeDash.build(k, bar_c, _fork(0.778, 0.0) + fwd * 0.028, up)      # everything else the rider sees (D-3003)
+	# brake hose down the left leg to the caliper
 	var cal := _fork(0.1, -gap) + fwd * -0.055
 	k.fine = true
-	k.tube("rubber", Color(0.02, 0.02, 0.022), PackedVector3Array([res_c + Vector3(0, -0.02, 0.02),
-		bar_c + Vector3(0.02, -0.08, 0.06), _fork(0.56, -0.02) + fwd * 0.04, _fork(0.35, -gap - 0.03) + fwd * -0.01,
-		cal + Vector3(-0.02, 0.03, 0.0)]), 0.0045, 6, false)
-	k.tube("rubber", Color(0.02, 0.02, 0.022), PackedVector3Array([bar_c + Vector3(-0.25, 0.0, 0.05),
-		bar_c + Vector3(-0.2, -0.05, -0.07), bar_c + Vector3(-0.07, -0.14, -0.09), _fork(0.47, -0.06) + fwd * 0.03]),
-		0.004, 6, false)
-	k.tube("rubber", Color(0.02, 0.02, 0.022), PackedVector3Array([bar_c + Vector3(0.24, -0.01, 0.06),
-		bar_c + Vector3(0.18, -0.07, -0.07), bar_c + Vector3(0.07, -0.14, -0.09), _fork(0.47, 0.06) + fwd * 0.03]),
-		0.004, 6, false)
+	k.tube("rubber", Color(0.02, 0.02, 0.022), PartKit.smooth(PackedVector3Array([bar_c + Vector3(0.03, -0.13, -0.12), _fork(0.56, -0.02) + fwd * 0.04,
+		_fork(0.35, -gap - 0.03) + fwd * -0.01, cal + Vector3(-0.02, 0.03, 0.0)])), 0.0045, 6, false)
 	k.fine = false
 	# twin-piston caliper behind the left leg, gripping the disc
 	k.blob("cast", Color(0.12, 0.12, 0.13), cal, Vector3(0.022, 0.045, 0.03), Basis(Vector3.RIGHT, rk), 0.3)
@@ -405,6 +389,9 @@ func _front_end(k: PartKit) -> void:
 		var taper := 1.0 - absf(i - 5.0) / 12.0
 		secs.append(Vector4(0.066 * taper, 0.007, 0.55, 0.0))
 	k.loft("paint", paint, arc, secs, Vector3.RIGHT, 14)
+	for s: float in [-1.0, 1.0]:                        # its stays to the fork legs
+		k.tube("metal_dark", frame_col, PackedVector3Array([_fork(0.34, s * gap), arc[3] + Vector3(s * 0.052, -0.002, 0)]), 0.0055, 6)
+		k.tube("metal_dark", frame_col, PackedVector3Array([_fork(0.12, s * (gap + 0.02)) + fwd * -0.02, arc[1] + Vector3(s * 0.045, 0, 0)]), 0.004, 6)
 	k.fine = true
 	var stripe := PackedVector3Array()
 	var ss := []
@@ -429,13 +416,6 @@ func _front_end(k: PartKit) -> void:
 		Vector2(-0.075, 0.13)])
 	k.plate("glass", Color(0.08, 0.1, 0.12, 0.65), hl + up * 0.07 + fwd * 0.02, Vector3.RIGHT,
 		(up * 0.8 + fwd * -0.3).normalized(), scr, 0.004)
-	# meter: a rounded case with a glass face and a lit display
-	var meter := _fork(0.86, 0.0) + fwd * 0.03 + Vector3(0, 0.0, 0)
-	k.blob("polymer", Color(0.03, 0.03, 0.035), meter, Vector3(0.075, 0.03, 0.045), Basis(Vector3.RIGHT, -0.5), 0.3)
-	k.blob("screen", Color(0.2, 0.7, 1.0), meter + Vector3(0, 0.028, 0.01), Vector3(0.058, 0.003, 0.03),
-		Basis(Vector3.RIGHT, -0.5), 0.25, 10, 6)
-	k.blob("glass", Color(0.1, 0.12, 0.14, 0.5), meter + Vector3(0, 0.032, 0.01), Vector3(0.068, 0.002, 0.038),
-		Basis(Vector3.RIGHT, -0.5), 0.25)
 	# front indicators on short stalks
 	for s: float in [-1.0, 1.0]:
 		var ip := hl + Vector3(s * 0.1, 0.02, 0.02)
@@ -470,10 +450,15 @@ func _frame(k: PartKit) -> void:
 		k.tube("metal_dark", frame_col, PackedVector3Array([V(-0.1, 0.62, s * 0.11), V(-0.38, 0.75, s * 0.095),
 			V(-0.55, 0.86, s * 0.085)]), 0.01, 8)
 		# swingarm pivot plates
-		var outline := PackedVector2Array([Vector2(-0.07, -0.06), Vector2(0.06, -0.07), Vector2(0.09, 0.1),
-			Vector2(0.02, 0.18), Vector2(-0.06, 0.14)])
-		k.plate("metal_dark", frame_col, pivot + Vector3(s * 0.115, 0, 0), Vector3(0, 0, -1), Vector3.UP, outline, 0.008)
-		k.bolt(pivot + Vector3(s * 0.12, 0, 0), Vector3(s, 0, 0), 0.01)
+		# a forging round the pivot, waisted where it meets the spar, with a drilled boss
+		var spine := PackedVector3Array()
+		for q: Vector2 in [Vector2(-0.01, -0.075), Vector2(0.0, -0.03), Vector2(0.002, 0.02), Vector2(-0.012, 0.09), Vector2(-0.02, 0.16)]:
+			spine.append(pivot + Vector3(s * 0.116, q.y, q.x))
+		k.loft("cast", Color(0.075, 0.075, 0.08), PartKit.smooth(spine, 3), _taper(13, 0.0065, [0.03, 0.058, 0.055, 0.036, 0.024]), Vector3.RIGHT, 14)
+		k.lathe("cast", Color(0.16, 0.16, 0.17), pivot + Vector3(s * 0.118, 0, 0), Vector3(s, 0, 0), PackedVector2Array([Vector2(0.03, 0.0), Vector2(0.03, 0.007), Vector2(0.024, 0.0105), Vector2(0.0, 0.0105)]), 20)
+		k.bolt(pivot + Vector3(s * 0.128, 0, 0), Vector3(s, 0, 0), 0.0105)
+		k.bolt(pivot + Vector3(s * 0.122, -0.055, 0.008), Vector3(s, 0, 0), 0.0055)
+		k.bolt(pivot + Vector3(s * 0.122, 0.085, -0.012), Vector3(s, 0, 0), 0.0055)
 	# the down tube and the cradle under the engine
 	k.tube("metal_dark", frame_col, PackedVector3Array([head_lo + Vector3(0, 0.02, -0.01), V(0.3, 0.6),
 		V(0.24, 0.3), V(0.1, 0.18), V(-0.08, 0.2), pivot + Vector3(0, -0.05, 0)]), 0.02, 10)
@@ -610,11 +595,27 @@ func _exhaust(k: PartKit) -> void:
 		var w := lerpf(0.035, 0.055, sin(t * PI * 0.75))
 		secs.append(Vector4(w * 0.85, w, 0.55, 0.0))
 	k.loft("metal_dark", Color(0.09, 0.09, 0.1), can, secs, Vector3.RIGHT, 18)
-	var shield := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.3, 0.02), Vector2(0.34, 0.06), Vector2(0.28, 0.09),
-		Vector2(0.03, 0.07)])
 	var dir := (m1 - m0).normalized()
-	k.plate("metal_bright", Color(0.62, 0.63, 0.64), m0 + dir * 0.06 + Vector3(0.052, -0.04, 0.0), dir, Vector3.UP,
-		shield, 0.004)
+	var over := Vector3.RIGHT.cross(dir).normalized() * -1.0
+	var skin := func(t: float, a: float, off: float) -> Vector3:      # a point on the can's outer side, `off` proud of it
+		var w := lerpf(0.035, 0.055, sin(t * PI * 0.75))
+		return m0.lerp(m1, t) + Vector3.RIGHT * (PartKit._sp(cos(a), 0.55) * (w * 0.85 + off)) + over * (PartKit._sp(sin(a), 0.55) * (w + off))
+	var shell := []
+	for i in 9:
+		var row := []
+		for j in 9:
+			row.append(skin.call(lerpf(0.13, 0.72, i / 8.0), lerpf(-0.95, 0.95, j / 8.0) * (0.75 + 0.25 * sin(i / 8.0 * PI)), 0.008))
+		shell.append(row)
+	k.grid("metal", Color(0.5, 0.51, 0.52), shell, false, false, func(p: Vector3) -> Vector3: return Vector3(1, 0, 0))
+	k.fine = true
+	for i in 5:
+		for j: float in [-0.3, 0.3]:
+			var a: Vector3 = skin.call(0.22 + i * 0.09, j - 0.17, 0.0086)
+			var b: Vector3 = skin.call(0.25 + i * 0.09, j + 0.17, 0.0086)
+			k.tube("metal_dark", Color(0.012, 0.012, 0.012), PackedVector3Array([a, b]), 0.0034, 6)
+	for t: float in [0.16, 0.69]:
+		k.bolt(skin.call(t, 0.0, 0.008), Vector3.RIGHT, 0.0045)
+	k.fine = false
 	k.lathe("metal_bright", Color(0.78, 0.78, 0.8), m1, dir, PackedVector2Array([Vector2(0.048, 0.0),
 		Vector2(0.05, 0.02), Vector2(0.04, 0.03), Vector2(0.022, 0.032), Vector2(0.02, 0.022), Vector2(0.0, 0.02)]), 18)
 	k.fine = true
@@ -689,6 +690,8 @@ func _rear(k: PartKit) -> void:
 		arc.append(V(-half + sin(a) * (r + 0.03), r + cos(a) * (r + 0.03)))
 		secs.append(Vector4(0.075, 0.005, 0.6, 0))
 	k.loft("polymer", Color(0.04, 0.04, 0.045), arc, secs, Vector3.RIGHT, 12)
+	for s: float in [-1.0, 1.0]:
+		k.tube("metal_dark", frame_col, PackedVector3Array([pivot.lerp(axle, 0.5) + Vector3(s * 0.1, 0.03, 0), arc[5] + Vector3(s * 0.07, 0, 0)]), 0.0055, 6)
 
 
 # ==================================================================================================== bodywork
@@ -718,16 +721,25 @@ func _bodywork(k: PartKit) -> void:
 			vent.append(p + Vector3(s * 0.011, -0.012, 0))
 		k.loft("polymer", Color(0.015, 0.015, 0.017), vent.slice(1, 4), [Vector4(0.003, 0.012, 0.5, 0),
 			Vector4(0.003, 0.016, 0.5, 0), Vector4(0.003, 0.01, 0.5, 0)], Vector3.RIGHT, 8)
-	# fuel cap: a locking flip cap with four screws
+	# fuel cap: a ring screwed to the tank, a lid on its hinge, the lock under a small sliding cover
 	var cap := V(0.17, 1.0)
-	k.lathe("metal_bright", Color(0.72, 0.73, 0.75), cap, Vector3.UP, PackedVector2Array([Vector2(0.05, 0.0),
-		Vector2(0.05, 0.006), Vector2(0.044, 0.012), Vector2(0.0, 0.013)]), 24)
+	k.lathe("metal", Color(0.45, 0.46, 0.48), cap + Vector3(0, -0.003, 0), Vector3.UP, PackedVector2Array([Vector2(0.056, 0.0), Vector2(0.056, 0.006), Vector2(0.052, 0.009), Vector2(0.043, 0.009)]), 32, 0.0, false)
+	k.lathe("metal_bright", Color(0.66, 0.67, 0.7), cap + Vector3(0, 0.003, 0), Vector3.UP, PackedVector2Array([Vector2(0.042, 0.0), Vector2(0.042, 0.007), Vector2(0.038, 0.0105), Vector2(0.022, 0.012), Vector2(0.0, 0.0125)]), 32)
+	k.cyl("metal_dark", Color(0.12, 0.12, 0.125), cap + Vector3(-0.017, 0.01, -0.047), cap + Vector3(0.017, 0.01, -0.047), 0.0052, -1.0, 10)     # hinge
+	k.blob("metal_dark", Color(0.1, 0.1, 0.105), cap + Vector3(0, 0.0155, 0.016), Vector3(0.0105, 0.003, 0.014), Basis(), 0.6, 14, 6)               # lock cover
 	k.fine = true
-	k.lathe("metal_dark", Color(0.05, 0.05, 0.05), cap + Vector3(0, 0.013, 0.012), Vector3.UP, PackedVector2Array([
-		Vector2(0.009, 0.0), Vector2(0.0, 0.002)]), 10)        # keyhole
-	for i in 4:
-		var a := TAU * i / 4.0 + PI / 4.0
-		k.bolt(cap + Vector3(cos(a) * 0.04, 0.012, sin(a) * 0.04), Vector3.UP, 0.003)
+	for i in 6:
+		var a := TAU * i / 6.0 + PI / 6.0
+		k.bolt(cap + Vector3(cos(a) * 0.0485, 0.006, sin(a) * 0.0485), Vector3.UP, 0.0026)
+	# the pressed seam down the tank's spine, ahead of the cap and behind it
+	for run: Array in [[[0.33, 0.938], [0.3, 0.961], [0.26, 0.984], [0.232, 0.995]], [[0.108, 1.001], [0.06, 0.991], [0.0, 0.971], [-0.04, 0.952]]]:
+		var line := PackedVector3Array()
+		for q: Array in run:
+			line.append(V(q[0], q[1]))
+		k.tube("paint", paint.darkened(0.45), PartKit.smooth(line, 4), 0.0016, 5, false)
+	# where a belt buckle and knees rub: a ribbed rubber pad, and fine scratches in the lacquer round it
+	for i in 5:
+		k.blob("rubber", Color(0.03, 0.03, 0.032), V(-0.045 - i * 0.017, 0.9515 - i * 0.0085), Vector3(0.034 - absf(i - 1.5) * 0.004, 0.003, 0.0068), Basis(Vector3.RIGHT, 0.46), 0.5, 14, 5)
 	k.fine = false
 	# split seat: rider and pillion, leatherette with a stitched seam and a raised edge
 	var seat := PackedVector3Array()
@@ -752,8 +764,8 @@ func _bodywork(k: PartKit) -> void:
 		k.loft("paint", paint, sp, [Vector4(0.012, 0.04, 0.4, 0), Vector4(0.014, 0.065, 0.35, 0),
 			Vector4(0.014, 0.06, 0.35, 0), Vector4(0.012, 0.035, 0.4, 0)], Vector3.RIGHT, 12)
 		k.fine = true
-		k.loft("paint", accent, PackedVector3Array([V(-0.2, 0.73, s * 0.137), V(-0.4, 0.765, s * 0.131)]),
-			[Vector4(0.002, 0.006, 0.6, 0), Vector4(0.002, 0.004, 0.6, 0)], Vector3.RIGHT, 6)
+		k.loft("paint", accent, PackedVector3Array([V(-0.17, 0.735, s * 0.1315), V(-0.24, 0.744, s * 0.1395), V(-0.36, 0.762, s * 0.1345), V(-0.42, 0.772, s * 0.1245)]),
+			_flat(4, Vector4(0.0016, 0.0055, 0.6, 0)), Vector3.RIGHT, 6)
 		k.fine = false
 	var tail := PackedVector3Array()
 	var ts := []
@@ -777,8 +789,8 @@ func _bodywork(k: PartKit) -> void:
 	k.fine = false
 	k.blob("polymer", Color(0.03, 0.03, 0.035), plate_c + Vector3(0, 0.06, 0.01), Vector3(0.03, 0.012, 0.015), Basis(), 0.4)
 	for s: float in [-1.0, 1.0]:
-		var ip := V(-0.9, 0.8, s * 0.06)
-		k.cyl("rubber", rubber_col, ip, ip + Vector3(s * 0.07, 0, 0), 0.007, 0.006, 8)
+		var ip := V(-0.922, 0.81, s * 0.06)
+		k.cyl("rubber", rubber_col, V(-0.922, 0.81), ip + Vector3(s * 0.07, 0, 0), 0.0085, 0.006, 8)   # on the plate's stem
 		k.blob("amber", Color(1.0, 0.55, 0.1), ip + Vector3(s * 0.085, 0, 0.004), Vector3(0.018, 0.012, 0.02), Basis(),
 			0.5, 10, 6)
 		# grab rail
@@ -802,12 +814,20 @@ func _controls(k: PartKit) -> void:
 		k.tube("cast", Color(0.08, 0.08, 0.09), PackedVector3Array([V(-0.42, 0.72, s * 0.1), V(-0.46, 0.58, s * 0.11),
 			ph]), 0.012, 8)
 		k.cyl("rubber", Color(0.03, 0.03, 0.033), ph, ph + Vector3(s * 0.09, 0, 0), 0.011, -1.0, 10)
-	# gear lever (left) and brake pedal (right)
-	k.plate("metal_dark", Color(0.12, 0.12, 0.13), V(0.0, 0.33, -0.15), Vector3(0, 0, -1), Vector3(0, 1, 0),
-		PackedVector2Array([Vector2(-0.01, -0.01), Vector2(0.16, 0.03), Vector2(0.17, 0.05), Vector2(0.0, 0.015)]), 0.008)
-	k.cyl("rubber", rubber_col, V(0.16, 0.37, -0.15), V(0.16, 0.37, -0.2), 0.009, -1.0, 8)
-	k.plate("metal_dark", Color(0.12, 0.12, 0.13), V(-0.05, 0.3, 0.15), Vector3(0, 0, -1), Vector3(0, 1, 0),
-		PackedVector2Array([Vector2(-0.02, 0.0), Vector2(0.2, -0.02), Vector2(0.22, 0.01), Vector2(0.0, 0.03)]), 0.008)
+	# gear lever (left) and brake pedal (right): forged arms on their pivots, not cut plates
+	var arm := Color(0.16, 0.16, 0.17)
+	for side: Array in [[-0.158, 0.33, [[-0.02, 0.335], [0.04, 0.338], [0.11, 0.356], [0.16, 0.37]]], [0.162, 0.3, [[-0.07, 0.31], [0.0, 0.296], [0.09, 0.283], [0.16, 0.282]]]]:
+		var run := PackedVector3Array()
+		for q: Array in side[2]:
+			run.append(V(q[0], q[1], side[0]))
+		run = PartKit.smooth(run, 4)
+		var w := []
+		for i in run.size():
+			w.append(Vector4(0.0045, lerpf(0.0105, 0.0065, i / float(run.size())), 0.6, 0.0))
+		k.loft("cast", arm, run, w, Vector3.RIGHT, 10)
+		k.lathe("cast", arm, run[0] - Vector3(signf(side[0]) * 0.012, 0, 0), Vector3(signf(side[0]), 0, 0), PackedVector2Array([Vector2(0.016, 0.0), Vector2(0.016, 0.018), Vector2(0.0, 0.018)]), 14)
+		k.bolt(run[0] + Vector3(signf(side[0]) * 0.006, 0, 0), Vector3(signf(side[0]), 0, 0), 0.005)
+	k.cyl("rubber", rubber_col, V(0.16, 0.37, -0.155), V(0.16, 0.37, -0.205), 0.0095, -1.0, 12)
 	k.blob("rubber", rubber_col, V(0.16, 0.29, 0.17), Vector3(0.025, 0.006, 0.02), Basis(), 0.3)
 	# side stand, folded up along the frame (left)
 	k.tube("metal_dark", Color(0.06, 0.06, 0.065), PackedVector3Array([V(0.04, 0.22, -0.1), V(-0.2, 0.2, -0.13),
@@ -819,10 +839,12 @@ func _controls(k: PartKit) -> void:
 ## pegs; a pillion sits upright, hands on the thighs, feet on the rear pegs.
 func seating(seat: int, _v: Vehicle) -> Dictionary:
 	var s := data.seats[seat]
-	var hips := s + Vector3(0, 0.07, 0.0)
-	var out := {"hips": hips, "recline": -0.3 if seat == 0 else 0.0, "feet": [], "hands": [],
+	# D-3004: upright, as people ride a 160 cc commuter. Leaning 17 degrees put the eyes straight above the bar, so in
+	# first person there was no bike to see.
+	var hips := s + Vector3(0, 0.07, 0.03 if seat == 0 else 0.0)
+	var out := {"hips": hips, "recline": -0.06 if seat == 0 else 0.0, "feet": [], "hands": [],
 		"grip": 1.0 if seat == 0 else 0.0, "bars": [Vector3(1, 0, -0.3), Vector3(-1, 0, -0.3)]}
-	var bar_c := _fork(0.86, 0.0) + Vector3(0, sin(deg_to_rad(RAKE_DEG)), -cos(deg_to_rad(RAKE_DEG))) * -0.045
+	var bar_c := _bar_centre()
 	var mount := _steer.get_parent() as Node3D
 	var turned := mount.transform * _steer.transform * mount.transform.affine_inverse()
 	for side: float in [-1.0, 1.0]:
@@ -847,6 +869,17 @@ func animate(v: Vehicle, delta: float) -> void:
 	if _engine_on:
 		_tail_mat.emission_energy_multiplier = 4.0 if v.braking else 1.4
 	_spin = fmod(_spin + v.speed / data.wheel_radius * delta, TAU)
+	var kmh := absf(v.speed) * 3.6
+	var gear := 0 if kmh < 1.0 else clampi(int(kmh / 24.0) + 1, 1, 5)       # five gears: the revs climb, drop at each change
+	var want := 0.12 if gear == 0 else 0.2 + clampf((kmh - (gear - 1) * 24.0) / 30.0, 0.0, 1.0) * 0.62
+	_revs = lerpf(_revs, want if _engine_on else 0.0, clampf(delta * 8.0, 0.0, 1.0))
+	_km += absf(v.speed) * delta * 0.001
+	_dials.set_instance_shader_parameter("kmh", kmh)
+	_dials.set_instance_shader_parameter("revs", _revs)
+	_dials.set_instance_shader_parameter("gear", float(gear))
+	_dials.set_instance_shader_parameter("lit", 1.0 if _engine_on else 0.0)
+	_dials.set_instance_shader_parameter("turn", signf(v.steer) if absf(v.steer) > 0.2 else 0.0)
+	_dials.set_instance_shader_parameter("trip", _km)
 	_steer.rotation.y = v.steer              # D-1606: into the turn (it pointed the other way)
 	for c in _front_spin.get_children():
 		(c as Node3D).rotation.x = -_spin
