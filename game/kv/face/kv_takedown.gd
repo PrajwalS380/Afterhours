@@ -291,6 +291,8 @@ func _thing(e: Dictionary, p: Vector2, size_: float, drawn: float, c: Color, bac
 
 
 func _flame(p: Vector2, r: float, a: float, st: Dictionary) -> void:
+	if r < 0.8:                              # smaller than a dot
+		return
 	var out := PackedVector2Array()
 	for i in 18:
 		var u := i / 18.0 * TAU

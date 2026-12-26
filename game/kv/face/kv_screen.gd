@@ -55,6 +55,7 @@ var _low := -1
 const HOLD_MS := 380
 var voice: KvVoice                       ## set by the night
 var name_of_num := Callable()            ## num → the name of who speaks
+var face_of_num := Callable()            ## num → whose face that is
 var voices_open := false                 ## the speaker held: who spoke tonight, each can be made silent
 var _ear_at := 0
 var _small := {}                         ## finger → the small sign it's on: lie, view, wheel, run
@@ -787,7 +788,7 @@ func _sign(id: String, on: bool, picture := "", lit := false) -> void:
 	_label(id)
 
 
-## Microphone and speaker: struck through when off, a small light for the team, waves for everybody near. A ring shows that
+## Microphone and speaker: struck through when off, a small picture for team or near. A ring shows that
 ## you are heard. Beside them who speaks now.
 func _draw_voices() -> void:
 	if voice == null:
@@ -805,28 +806,23 @@ func _draw_voices() -> void:
 		_disc(c, r, k, how != KvVoice.OFF and id == "mic")
 		KvSigns.draw(self, id if how != KvVoice.OFF else id + "_off", c, r * 0.54, Color(INK, (0.94 if how != KvVoice.OFF else 0.55) * k))
 		if how != KvVoice.OFF:
-			var word := KvSigns.tr_s("Team") if how == KvVoice.TEAM else KvSigns.tr_s("Near")
-			var z := int(_r(0.022))
-			var at := c + Vector2(-_r(0.08), r * 1.08 + z * 0.85)
-			draw_string_outline(TYPE, at, word, HORIZONTAL_ALIGNMENT_CENTER, _r(0.16), z, 4, Color(0, 0, 0, 0.6 * k))
-			draw_string(TYPE, at, word, HORIZONTAL_ALIGNMENT_CENTER, _r(0.16), z, Color(GLOW if how == KvVoice.TEAM else INK, 0.95 * k))
+			KvWhoSpoke.reach(self, how, c + Vector2(0.72, 0.72) * r, r * 0.42, k)
 		_label(id)
 	var all := voice.spoke() if voices_open else voice.speaking()
 	for i in mini(all.size(), 5):
 		var row := voice_row(i)
 		var n: int = all[i]
-		var hushed := voice.silent.has(n)
-		_leather(row, 0.95 if voices_open else 0.75, false)
-		KvSigns.draw(self, "ear_off" if hushed else "ear", Vector2(row.position.x + row.size.y * 0.55, row.get_center().y), row.size.y * 0.27, Color(1.0, 0.42, 0.32) if hushed else GLOW)
-		draw_string(TYPE, Vector2(row.position.x + row.size.y * 1.05, row.get_center().y + row.size.y * 0.19), str(name_of_num.call(n)) if name_of_num.is_valid() else str(n), HORIZONTAL_ALIGNMENT_LEFT, row.size.x - row.size.y * 1.2, int(row.size.y * 0.52), Color(INK, 0.5 if hushed else 1.0))
+		if voices_open:
+			_leather(row, 0.95)
+		KvWhoSpoke.one(self, row, str(face_of_num.call(n)) if face_of_num.is_valid() else "", str(name_of_num.call(n)) if voices_open and name_of_num.is_valid() else "", voice.silent.has(n), TYPE)
 
 
 ## Left of both signs, where no other sign lies; on their right when they stand at the left edge.
 func voice_row(i: int) -> Rect2:
 	var c := spot("mic") if spot("mic").x < spot("ear").x else spot("ear")
 	var r := maxf(rad("mic"), rad("ear"))
-	var tall := _r(0.056 if voices_open else 0.040)
-	var wide := _r(0.30 if voices_open else 0.22)
+	var tall := _r(0.062 if voices_open else 0.052)
+	var wide := _r(0.32 if voices_open else 0.090)
 	var x := c.x - r * 1.35 - wide
 	if x < _safe().position.x:
 		x = maxf(spot("mic").x, spot("ear").x) + r * 1.35

@@ -4319,9 +4319,6 @@ msgstr ""
 msgid "Names in kill feed"
 msgstr "किल फ़ीड में नाम"
 
-msgid "Near"
-msgstr "पास"
-
 msgid "Neck"
 msgstr "गला"
 
