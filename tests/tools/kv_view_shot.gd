@@ -61,7 +61,7 @@ func _ready() -> void:
 				w.look.looks = {"kestrel": str(a.look)}
 				KvTakedown.worn = w.look.looks
 			var tabs: Array = KvPrefs.TABS if a.has("tabs") else ["controls", "cross"]
-			for shot: String in ["gun", "bag", "fell", "trunk", "open", "arrange", "map", "near"] + (["living", "living_aim"] if a.has("look") else []) + tabs:      # --look "cloudburst|voice,flame,nest,rising|0"
+			for shot: String in (["voice", "voices"] if a.has("talk") else []) + ["gun", "bag", "fell", "trunk", "open", "arrange", "map", "near"] + (["living", "living_aim"] if a.has("look") else []) + tabs:      # --look "cloudburst|voice,flame,nest,rising|0"
 				w.screen.gun = {"kind": str(a.get("gun", "rifle")), "rounds": 4, "holds": 6, "spare": 6, "aim": false, "up": 1.0, "ads": 0.0, "spread": 14.0, "loading": false}
 				_n.set_process(false)
 				w.set_process(false)
@@ -69,6 +69,16 @@ func _ready() -> void:
 				_n.set_physics_process(false)
 				w.screen.arranging = shot == "arrange"
 				w.screen.chosen = "aim" if shot == "arrange" else ""
+				if shot.begins_with("voice"):        # --talk: you speak to your team and two others are heard
+					_n.voice.mic = KvVoice.TEAM
+					_n.voice.level = 0.8
+					_n.voice.ear = KvVoice.NEAR if shot == "voice" else KvVoice.OFF
+					for q: int in [1, 4, 7]:
+						_n.voice._heard[q] = Time.get_ticks_msec() + 100000
+					_n.voice.silent = {4: true} if shot == "voices" else {}
+					w.screen.voices_open = shot == "voices"
+				else:
+					w.screen.voices_open = false
 				if shot == "bag":
 					_n._take_in_hand("me", "kestrel", 24, 60)
 					_n.fists.sling(1, {"kind": "rifle", "rounds": 4, "spare": 9, "x": 0, "left": 0})

@@ -96,6 +96,7 @@ var _turns := {}                         ## whom → [who goes for them, since w
 var _look_in := Vector2.ZERO             ## yaw and pitch to see into a crate
 var _look_at := Vector3.ZERO
 var _look_in_s := 0.0
+var voice: KvVoice                       ## what you say and hear
 var link: KvSurviveLink                  ## the server decides what happens to anybody
 var _dice := RandomNumberGenerator.new()
 var _points := {}                        ## who points → [whom, for how many s]
@@ -759,6 +760,7 @@ func _world() -> void:
 	walker.screen.arranged.connect(_wait_for_me.bind(false))
 	walker.screen.wheel_pressed.connect(_settings.bind(true))
 	walker.screen.map_pressed.connect(_map.bind(true))
+	_voices()
 	walker.screen.chart.use(KvChart.land_of(lane.plan.quarter))
 	KvPrefs.paint(_air)
 	walker.screen.leaves.connect(_leave)
@@ -2290,6 +2292,42 @@ func _feel_hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String, 
 			KvPrefs.buzz("buzz_hit", 60 if heavy else 30, 0.9)
 			walker.screen.hit_mark(heavy)
 			walker.eye.knock(Vector2(0.4 if fists._hand == 0 else -0.4, -0.5), 0.8 if heavy else 0.35)
+
+
+# ---------------------------------------------------------------- voices (S-27)
+
+const EARS := ["off", "team", "near"]
+
+func _voices() -> void:
+	voice = KvVoice.new()
+	voice.ear = maxi(EARS.find(str(KvPrefs.v("hear"))), 0)
+	voice.where = func(n: int) -> Vector3:
+		var id := "p%d" % n
+		return head_of(id) if others.has(id) and others[id].look.visible else Vector3.INF
+	voice.walls = func(at: Vector3) -> bool:
+		return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(walker.eye.global_position, at, 1)).is_empty()
+	if link:
+		voice.send = link.voice
+		voice.tell = link._do
+		voice.open = link.near_voice
+		link.spoken.connect(voice.hear)
+		link._do({"do": "ears", "v": voice.ear})
+	add_child(voice)
+	walker.screen.voice = voice
+	walker.screen.name_of_num = func(n: int) -> String: return name_of("p%d" % n) if others.has("p%d" % n) else ""
+	walker.screen.mic_pressed.connect(func() -> void:
+		voice.mates = _have_mates()
+		voice.next_mic()
+		Haptics.buzz(16, 0.4))
+	walker.screen.ear_pressed.connect(func() -> void:
+		voice.mates = _have_mates()
+		voice.next_ear()
+		KvPrefs.put("hear", EARS[voice.ear])
+		Haptics.buzz(16, 0.4))
+
+
+func _have_mates() -> bool:
+	return rules.people.values().any(func(p: KvSurvive.Person) -> bool: return p != rules.people.me and p.team == rules.people.me.team)
 
 
 ## From their own eyes or from behind: chosen once, kept for every night.

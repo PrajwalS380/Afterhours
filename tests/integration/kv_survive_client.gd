@@ -2,6 +2,7 @@ extends Node3D
 ## A phone in a shared survival night, played by a script with the real KvSurviveNight: finds a coat, opens a crate, takes
 ## what lies there, fights or shoots whoever is near, and goes to the hall when the bell rings.
 ## -- --port 7788 --token t --cert-b64 … --name A --seconds 60 [--night-speed 4] [--drop]
+## --speak: talks all the time to whoever is near (a tone instead of a microphone), and counts whom it hears.
 ## For films: --slow n (SlowClock) --film <dir> [--film-from s] --meet (walks to the other phones and fights).
 ## Prints "KV SURVIVOR <name> PASS/FAIL …".
 
@@ -64,7 +65,7 @@ func _ready() -> void:
 		RenderingServer.frame_post_draw.connect(_picture)
 	NetService.packet_received.connect(func(_p: int, d: PackedByteArray) -> void:
 		_bytes += d.size()
-		_snaps += 1)
+		_snaps += 1 if d.size() > 0 and d[0] != KvVoice.KIND else 0)
 	NetService.match_ticket = str(a.get("ticket", _name))
 	NetService.connect_to_server(str(a.get("host", "127.0.0.1")), int(a.get("port", 7788)), str(a.get("token", "")), NetService.cert_from_args(a))
 	NetService.event_received.connect(func(_p: int, e: Dictionary) -> void:
@@ -114,11 +115,20 @@ func _night(quick: float) -> void:
 		if not night.rules.wave.is_connected(_wave):
 			night.rules.wave.connect(_wave)
 			night.crates.opened.connect(func(_at: Vector3, by: String) -> void: _did.crate += 1 if by == "me" else 0)
-		night.walker.drive = _thumbs)
+		night.walker.drive = _thumbs
+		if Cmdline.current().has("speak"):
+			night.voice.ask_phone = false
+			night.voice.set_mic(KvVoice.NEAR))
 
 
 ## Every third moment is drawn and kept: ten pictures a second.
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	if night and night.voice and night.voice.mic != KvVoice.OFF:
+		var tone := PackedFloat32Array()
+		tone.resize(int(VoiceCodec.RATE * minf(dt, 0.2)))
+		for i in tone.size():
+			tone[i] = sin(i * 0.2) * 0.3
+		night.voice._call.push_mic(tone)
 	if _film == "" or _t < _film_from:
 		return
 	_frame += 1
@@ -313,5 +323,7 @@ func _end() -> void:
 	var a_minute := _fixed_m * 60.0 / maxf(_on_s, 20.0)
 	var ok: bool = _snaps > _on_s * 15.0 * 0.6 and _on_s > minf(_seconds * 0.2, 25.0) and _most > 0 and (_did.coat > 0 or _too_late) and (mean < 0.2 or _fixes < 8) and a_minute < 8.0 and _worst < 1.5 and _drop != 1 and _wrong_coat == ""
 	var me: KvSurvive.Person = night.rules.people.get("me")
+	if night.voice:
+		print("KV VOICE %s: said %d, heard %s" % [_name, night.voice.out, night.voice.spoke()])
 	print("KV SURVIVOR %s %s: %.0f s together, night at %.0f s %s, %s with life %.0f, wears %s, holds %s, %s, saw %d at once, %d corrections (mean %.2f m, worst %.2f m, %.1f m a minute), %.1f kB/s in, pictures %d, went up %s, no coat left %s, line %d, wrong coat: %s" % [_name, "PASS" if ok else "FAIL", _on_s, night.rules.t, night.rules.phase, me.state if me else "waits", me.life if me else 0.0, night.wear, night.fists.arm, _did, _most, _fixes, mean, _worst, a_minute, _bytes / 1000.0 / maxf(_t, 1.0), _nights, _went_up, _too_late, _drop, _wrong_coat])
 	get_tree().quit(0 if ok else 1)

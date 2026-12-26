@@ -16,6 +16,8 @@ signal fire_let_go
 signal aim_pressed
 signal load_pressed
 signal mode_pressed                      ## single or automatic: on the card of the gun in the hand
+signal mic_pressed                       ## voices: off, team, near
+signal ear_pressed
 signal toss_wanted(kind: String)
 signal map_pressed                      ## the small map: open the large one
 signal changes(dt: float)                ## while it's being arranged, each picture
@@ -50,6 +52,11 @@ var _look := -1
 var _look_sum := Vector2.ZERO
 var _big := -1
 var _low := -1
+const HOLD_MS := 380
+var voice: KvVoice                       ## set by the night
+var name_of_num := Callable()            ## num → the name of who speaks
+var voices_open := false                 ## the speaker held: who spoke tonight, each can be made silent
+var _ear_at := 0
 var _small := {}                         ## finger → the small sign it's on: lie, view, wheel, run
 var lies := false                        ## on the belly now
 var sits := false
@@ -147,6 +154,13 @@ func finger_down(i: int, p: Vector2) -> void:
 			else:
 				bag.asks.emit("slot/%d" % k, {})
 			return
+	if voices_open:                          # a name: silent or not. Anywhere else: shut
+		var row := voice_row_at(p)
+		if row >= 0:
+			voice.hush(row, not voice.silent.has(row))
+		else:
+			voices_open = false
+		return
 	if _toss < 0 and bag.thrown() != "" and _on("toss", p):
 		_toss = i                                # hold it and look where it shall go; let go, and it flies; slide off, and it stays
 		return
@@ -187,6 +201,8 @@ func finger_down(i: int, p: Vector2) -> void:
 				runs_on = false
 				lie_pressed.emit()
 			"view": view_pressed.emit()
+			"mic": mic_pressed.emit()
+			"ear": _ear_at = Time.get_ticks_msec()
 			"run":
 				runs_on = not runs_on
 				_run_on()
@@ -243,7 +259,7 @@ func _on(id: String, p: Vector2) -> bool:
 
 
 func _small_under(p: Vector2) -> String:
-	for id: String in ["lie", "view", "wheel", "run"]:
+	for id: String in ["lie", "view", "wheel", "run", "mic", "ear"]:
 		if _on(id, p):
 			return id
 	return ""
@@ -309,6 +325,8 @@ func finger_up(i: int, p: Vector2, broken := false) -> void:
 	elif _small.has(i):
 		var id: String = _small[i]
 		_small.erase(i)
+		if id == "ear" and Time.get_ticks_msec() - _ear_at < HOLD_MS:
+			ear_pressed.emit()
 		if id == "lie" and lies and str(KvPrefs.v("prone")) == "hold":
 			lie_pressed.emit()
 		if id == "wheel" and not broken and p.distance_to(spot(id)) < rad(id) * SLIDE_OFF:      # when it goes up: a thumb that brushed it opens nothing
@@ -411,6 +429,8 @@ func _process(delta: float) -> void:
 	_place_takedown()
 	_place_bag()
 	_aim_s += delta
+	if voice and "ear" in _small.values() and Time.get_ticks_msec() - _ear_at >= HOLD_MS and not voice.spoke().is_empty():
+		voices_open = true
 	_mark = maxf(_mark - delta / 0.28, 0.0)
 	_fps_s -= delta
 	if _fps_s <= 0.0:
@@ -767,6 +787,60 @@ func _sign(id: String, on: bool, picture := "", lit := false) -> void:
 	_label(id)
 
 
+## Microphone and speaker: struck through when off, a small light for the team, waves for everybody near. A ring shows that
+## you are heard. Beside them who speaks now.
+func _draw_voices() -> void:
+	if voice == null:
+		return
+	for q: Array in [["mic", voice.mic], ["ear", voice.ear]]:
+		var id: String = q[0]
+		if not places.there(id):
+			continue
+		var how: int = q[1]
+		var c := spot(id)
+		var r := rad(id)
+		var k := places.clear(id) * _shine()
+		if id == "mic" and how != KvVoice.OFF:
+			draw_arc(c, r * (1.06 + 0.16 * voice.level), 0, TAU, 40, Color(GLOW, (0.35 + 0.65 * voice.level) * k), r * (0.06 + 0.10 * voice.level), true)
+		_disc(c, r, k, how != KvVoice.OFF and id == "mic")
+		KvSigns.draw(self, id if how != KvVoice.OFF else id + "_off", c, r * 0.54, Color(INK, (0.94 if how != KvVoice.OFF else 0.55) * k))
+		if how != KvVoice.OFF:
+			var word := KvSigns.tr_s("Team") if how == KvVoice.TEAM else KvSigns.tr_s("Near")
+			var z := int(_r(0.022))
+			var at := c + Vector2(-_r(0.08), r * 1.08 + z * 0.85)
+			draw_string_outline(TYPE, at, word, HORIZONTAL_ALIGNMENT_CENTER, _r(0.16), z, 4, Color(0, 0, 0, 0.6 * k))
+			draw_string(TYPE, at, word, HORIZONTAL_ALIGNMENT_CENTER, _r(0.16), z, Color(GLOW if how == KvVoice.TEAM else INK, 0.95 * k))
+		_label(id)
+	var all := voice.spoke() if voices_open else voice.speaking()
+	for i in mini(all.size(), 5):
+		var row := voice_row(i)
+		var n: int = all[i]
+		var hushed := voice.silent.has(n)
+		_leather(row, 0.95 if voices_open else 0.75, false)
+		KvSigns.draw(self, "ear_off" if hushed else "ear", Vector2(row.position.x + row.size.y * 0.55, row.get_center().y), row.size.y * 0.27, Color(1.0, 0.42, 0.32) if hushed else GLOW)
+		draw_string(TYPE, Vector2(row.position.x + row.size.y * 1.05, row.get_center().y + row.size.y * 0.19), str(name_of_num.call(n)) if name_of_num.is_valid() else str(n), HORIZONTAL_ALIGNMENT_LEFT, row.size.x - row.size.y * 1.2, int(row.size.y * 0.52), Color(INK, 0.5 if hushed else 1.0))
+
+
+## Left of both signs, where no other sign lies; on their right when they stand at the left edge.
+func voice_row(i: int) -> Rect2:
+	var c := spot("mic") if spot("mic").x < spot("ear").x else spot("ear")
+	var r := maxf(rad("mic"), rad("ear"))
+	var tall := _r(0.056 if voices_open else 0.040)
+	var wide := _r(0.30 if voices_open else 0.22)
+	var x := c.x - r * 1.35 - wide
+	if x < _safe().position.x:
+		x = maxf(spot("mic").x, spot("ear").x) + r * 1.35
+	return Rect2(x, maxf(c.y - r, _safe().position.y) + i * (tall + _r(0.006)), wide, tall)
+
+
+func voice_row_at(p: Vector2) -> int:
+	var all := voice.spoke()
+	for i in mini(all.size(), 5):
+		if voice_row(i).has_point(p):
+			return all[i]
+	return -1
+
+
 func _shine() -> float:
 	return float(KvPrefs.v("hud_shine"))
 
@@ -816,6 +890,7 @@ func _draw() -> void:
 	_sign("view", "view" in _small.values())
 	_sign("run", "run" in _small.values(), "", runs_on)
 	_sign("wheel", "wheel" in _small.values())
+	_draw_voices()
 	_draw_guns()
 	if not gun.is_empty():
 		_draw_gun()

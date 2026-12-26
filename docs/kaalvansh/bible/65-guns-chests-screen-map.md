@@ -282,6 +282,8 @@ The lane and the port quarter; small map, large map, two fingers, your mark, she
 ## Voices
 Works through our own server; no company needed at the start. Small packets, 16 kbit each second, about 2 to 3 for each phone at once. **Rules:** the microphone is off until you touch it. The phone asks for it then, not before. Near voices are really near: quieter with distance, dull behind walls, and enemies hear them too. Anybody can be made silent or reported with two taps; the last 60 s are kept only when somebody reports (chapter 33). 18 and older.
 
+**Built (S-27, first half):** both signs, team and near, distance and walls, silent for a night, Settings → Audio → Voice chat, and our server passing voices on (`KvVoice`, D-1922 to D-1925). **Open:** reporting a voice with its last 60 s, being silent for good, blocked people, the cut wave without a line, and a test on real phones. Until reporting works, strangers can't hear each other online.
+
 **What it costs:** nothing now, on the free server. 1,000 people at once would be about 50 Mbit each second: that needs its own decision about money first.
 
 ## Edge cases
