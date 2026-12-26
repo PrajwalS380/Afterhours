@@ -53,6 +53,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-16 Lamps | in review. **Open: the time on a phone** | `renders/K-16.webp`: the 12 fixed places at Middle; Rukmini's meter before and after; the city line before and after; a face at 4 m in six places | Lamps don't sway with their wires yet, and between two lamps at 33 to 37 m and at 113 m a face is only just readable when the lamp is behind it |
 | K-18 Roofs and godown | in review. **Open: the time on a phone** | `renders/K-18.webp`: plank, dry corner and the lodging house's roof, before and after; the first look over the edge; tank, ladder, pipe | The dry corner is dark: nobody has lit the lantern yet. Aerials and wires don't move in the wind |
 | K-23 First machines | in review. **Open: time on a phone, black shapes shown to 10 players, a real driver, sitting inside (needs the Lead's seated body)** | `renders/K-23.webp`: tram at the stop from two sides and from the steps, both guns wet and hot, a real hand, bicycle, hand cart, inside the tram, carts in the lane, two black shapes | Nobody drives or rides the tram. The thumbs of most hands stay about 1 cm off the steel. Houses across the tram street are plain walls |
+| O-3 The sea at every edge | in review | `renders/O-3.webp`: before and after. 0 walls at the edge of any map; every way out ends in the sea. One more draw | The new ground behind the last houses and round the tram sheds is still bare. O-4 puts things there |
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -417,6 +418,24 @@ Nothing to call. `KvFog` tells its `KvStandstill` what `quiet_minute` of contrac
 - Cost: no new draw call. The picture's colour step is on only during that minute.
 
 **Done by the Lead meanwhile:** water on skin and coats stands (`kv_clock`), the sound of the landing (`KvSound.land()`, loudest at 0.8 s, as `KvRain.clap`), and the first tick of a shared night.
+
+## O-3: how to use the sea round the island
+
+`KvShorePlan` (`game/kv/world/shore/`) puts the shore into every `KvLanePlan`, so phones and server have the same. `KvShoreLook` draws it and sounds.
+- **No walls any more:** "quarter wall", "harbour wall", "harbour edge" and "tram street end" are gone. Long stone steps go down on every side, below a low wall with gaps (cover, 0.9 m).
+- **The sea brings you back.** `KvWays.sea(body)`: water to the chest leaves 0.42 of your speed. From 5 m out the swell carries you home, at 15 m with 5.2 m/s. It depends only on the place, so phone and server never differ. Nobody sits or lies where the water would close over them.
+- **It is cold** as a flood is: `KvShorePlan.deep(at, flood, ebb)`. On level 6, while the sea has run out, it neither pulls nor cools (`KvWays.ebb`).
+- Four stairs lead from the harbour up to the quay (`STAIRS`).
+- **The city stands on other islands:** `KvFar.MOAT` keeps 860 x 960 m free.
+- **The tram** goes into a shed at each end of its line. Its gates stay open, so on levels 1 to 5 one gets to the sea there too.
+- The two maps are drawn again with the shore. `rooms.json` and the two water pictures are made again.
+- The sound: `python3 tools/kv/surf.py game/kv/world/shore/surf.wav`, computed.
+
+**Decisions (Recommended):**
+- D-3105: no wall ends a map. The sea does, and its swell carries people back instead of hurting them.
+- D-3106: the city across the water is other islands, on every level.
+
+**Files of the Lead that changed:** `kv_ways.gd`, `player_body.gd` (speed in water, nobody sits below it), `kv_survive_night.gd`, `kv_lane_plan.gd` (one line), `kv_chart.gd` (what the maps show), `lane.webp`, `quarter.webp`, `rooms.json`.
 
 ## K-46: how to use wolves and the snow leopard
 ```gdscript

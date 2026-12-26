@@ -2621,6 +2621,7 @@ func _process(dt: float) -> void:
 	storm.weather(w)
 	flood.weather({"wind": _now[1], "flood": _now[5]})
 	shore.weather(_now[1])
+	shore.hear(walker.eye.global_position)
 	if rock and rock.since() >= 0.0:             # the sea runs out, and comes back in one wave
 		flood.stand_at(KvRockPlan.sea(rock.since(), KvNightKind.sky(level, "storm", SKY)[5]))
 		_sea_takes(dt)

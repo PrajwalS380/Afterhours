@@ -381,6 +381,11 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 				_start_slide()
 			else:
 				_toggle_crouch()
+		if ways and on_floor and stance != Stance.STAND and ways.under(self):    # nobody lies or sits below the water
+			if stance == Stance.PRONE:
+				_toggle_prone()
+			else:
+				_toggle_crouch()
 
 	var wish := Vector3(cmd.move.x, 0.0, -cmd.move.y)
 	if wish.length_squared() > 1.0:

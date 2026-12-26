@@ -6,7 +6,7 @@ extends Node
 const AT := [["lane_west", Vector3(2, 1.6, 0), Vector3(-40, 1, 2)], ["lane_east", Vector3(108, 1.6, 0), Vector3(140, 2, 0)], ["port_east", Vector3(98, 1.6, 120), Vector3(130, 3, 120)], ["port_south", Vector3(20, 1.6, 215), Vector3(20, 3, 260)],
 	["quay", Vector3(-8, 1.6, 120), Vector3(-60, 1, 140)], ["roof_east", Vector3(90, 14, 156), Vector3(160, 6, 170)], ["air_se", Vector3(-90, 95, -70), Vector3(60, 0, 110)], ["air_nw", Vector3(190, 95, 290), Vector3(40, 0, 90)],
 	["steps_east", Vector3(107.8, 6.8, 118), Vector3(119, 1.5, 126), true], ["steps_low", Vector3(116, 3.6, 150), Vector3(117.5, 2.0, 160), true], ["wading", Vector3(127, 1.75, 150), Vector3(108, 4.0, 142), true],
-	["tram_end", Vector3(125, 11.0, 14), Vector3(125, 5.0, 40), true], ["north", Vector3(150, 9.5, -10), Vector3(140, 3.0, -50), true], ["stairs", Vector3(-26, 2.6, 76), Vector3(-18, 1.6, 84), true]]
+	["tram_end", Vector3(125, 11.0, 14), Vector3(134, 8.5, 40), true], ["shed", Vector3(128, 10.6, -41), Vector3(141, 9.5, -34), true], ["terrace", Vector3(112, 7.0, 46), Vector3(150, 7.0, 30), true], ["north", Vector3(110, 9.5, -40), Vector3(60, 1.5, -58), true], ["stairs", Vector3(-26, 2.6, 76), Vector3(-18, 1.6, 84), true]]
 
 
 func _ready() -> void:

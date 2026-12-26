@@ -9,7 +9,9 @@ const CELL := [6.0, 4.0, 3.0]             ## m, for each picture setting
 var lane: KvLane
 var far: KvFar
 var water := MeshInstance3D.new()
+var surf := AudioStreamPlayer3D.new()     ## walks along the coast with you: always where it is nearest
 var _mat: ShaderMaterial
+var _lands := []
 
 
 func setup(lane_: KvLane, far_: KvFar) -> void:
@@ -21,17 +23,52 @@ func setup(lane_: KvLane, far_: KvFar) -> void:
 	water.mesh = _sheet(CELL[clampi(Graphics.tier, 0, 2)])
 	water.material_override = _mat
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lands = KvShorePlan.land(lane.plan)
+	surf.stream = load("res://game/kv/world/shore/surf.wav")
+	surf.bus = KvSound.WORLD
+	surf.unit_size = 9.0
+	surf.max_distance = 75.0
+	surf.autoplay = DisplayServer.get_name() != "headless"
+	add_child(surf)
 	far._sea.add_child(water)                # it sinks and rises with it
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(water) and water.get_parent() == null:
-		water.free()
+	if what == NOTIFICATION_PREDELETE:
+		for n: Variant in [water, surf]:
+			if is_instance_valid(n) and (n as Node).get_parent() == null:
+				(n as Node).free()
 
 
 ## `wind` m/s.
 func weather(wind: float) -> void:
-	_mat.set_shader_parameter("rough", clampf((wind - 3.0) / 22.0, 0.12, 1.0))
+	var rough := clampf((wind - 3.0) / 22.0, 0.12, 1.0)
+	_mat.set_shader_parameter("rough", rough)
+	surf.volume_db = lerpf(-15.0, -5.0, rough) - (60.0 if far.run_out > 0.3 else 0.0)
+	surf.pitch_scale = lerpf(0.94, 1.06, rough)
+
+
+func hear(eye: Vector3) -> void:
+	var best := INF
+	for r: Rect2 in _lands:
+		var p := shore_at(r, Vector2(eye.x, eye.z))
+		if _off(_lands, p) > -0.01 and p.distance_to(Vector2(eye.x, eye.z)) < best:       # not where two pieces of land meet
+			best = p.distance_to(Vector2(eye.x, eye.z))
+			surf.position = Vector3(p.x, KvFar.SEA, p.y)
+
+
+## The nearest point on the rim of a piece of land, from inside or outside.
+static func shore_at(r: Rect2, p: Vector2) -> Vector2:
+	var q := p.clamp(r.position, r.end)
+	if q != p:
+		return q
+	var d := [p.x - r.position.x, r.end.x - p.x, p.y - r.position.y, r.end.y - p.y]
+	match d.find(d.min()):
+		0: q.x = r.position.x
+		1: q.x = r.end.x
+		2: q.y = r.position.y
+		_: q.y = r.end.y
+	return q
 
 
 ## Squares round the coast. Each corner knows how far it is to the edge of the water.

@@ -227,6 +227,11 @@ func sea(b: PlayerBody) -> Array:
 	return [KvShorePlan.carries(shore, at), KvShorePlan.wades(KvShorePlan.SEA - at.y)]
 
 
+## Would its head be under the sea if it sat down here?
+func under(b: PlayerBody) -> bool:
+	return not ebb and not shore.is_empty() and b.global_position.y < KvShorePlan.SEA - 0.75
+
+
 ## Nobody walks over a deep edge by accident: the way bends along it, or stops.
 func hold_edge(b: PlayerBody, v: Vector3) -> Vector3:
 	var flat := Vector3(v.x, 0, v.z)

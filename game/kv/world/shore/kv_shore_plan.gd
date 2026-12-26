@@ -14,9 +14,11 @@ const LANDING := 1.5
 const BED := -0.35                        ## m: sand below the last step. The sea stands at KvFar.SEA
 const SEA := 1.0
 const WET := 1.75                         ## m: below it the stone is dark and green
-const BACK := 6.0                         ## m of paving behind the last row of the lane's houses
+const BACK := 14.0                        ## m of ground behind the last rows of the lane's houses …
+const BEHIND := 18.0                      ## … and behind the last ones up the hill: the tram's sheds stand there
 const WEST := -4.0                        ## m: here the lane's own water steps go into the harbour
 const LANE_END := 138.0                   ## the last house over the tram street
+const SHED := [138.0, 153.0, 36.2, 2.5]   ## from x, to x, |z| of its middle, half as wide
 const RIM := [0.90, 0.34, 6.4, 2.6]       ## the low wall: high, thick, m of it, m of gap
 const STAIRS := [[21.0, 6.0], [80.0, 5.0], [106.0, 5.0], [218.0, 6.0]]      ## [z, wide]: steps from the harbour up to the quay
 const FREE := 5.0                         ## m of water one may walk in as one likes …
@@ -35,22 +37,23 @@ static func add(plan: KvLanePlan) -> void:
 	plan.blocks = plan.blocks.filter(func(b: KvLanePlan.Block) -> bool:
 		return b.name not in ["quarter wall", "harbour wall", "harbour edge", "tram street end"])
 	plan._group = "sea bed"
-	plan.block("sea bed", -90, 190, -2.0, BED, -90, 300)
+	plan.block("sea bed", -90, 215, -2.0, BED, -110, 300)
 	plan.block("mud", -60, 0, -1, 0, -60, KvLanePlan.NORTH_END)
 	plan.block("mud", -60, -20, -1, 0, KvLanePlan.NORTH_END, KvLanePlan.SOUTH_END)
-	var x1 := LANE_END + BACK
+	var x1 := LANE_END + BEHIND
 	var z0 := KvLanePlan.NORTH_END - 11.0 - BACK
 	var high: float = plan.street(120.0)
 	var up := func(x: float) -> float: return plan.street(minf(x, 120.0))
 	_side(plan, "north", up, high, 0.0, x1, z0, KvLanePlan.NORTH_END, false)
+	_sheds(plan, high)
 	if plan.quarter:
 		var far: Array = KvQuarterPlan.data().far
 		var south := KvLanePlan.SOUTH_END
-		_end(plan, "east", high, 129.0, x1, z0, south + BACK, true, true)
-		_side(plan, "corner", up, high, far[0], x1, south + BACK, south, true)
+		_end(plan, "east", high, 129.0, x1, z0, south + 11.0 + BACK, true, true)
+		_side(plan, "corner", up, high, far[0], x1, south + 11.0 + BACK, south, true)
 		var top := KvQuarterPlan.height(plan, far[0])
 		_side(plan, "south", func(x: float) -> float: return KvQuarterPlan.height(plan, x), top, -18.0, far[0], far[1], far[1] - 0.3, true)
-		_end(plan, "quarter east", top, far[0] - 0.3, far[0], south + BACK, far[1], false, true)
+		_end(plan, "quarter east", top, far[0] - 0.3, far[0], south + 11.0 + BACK, far[1], false, true)
 		plan._group = "shore quay"
 		var quay: float = foot
 		for p: Array in STAIRS:
@@ -62,6 +65,22 @@ static func add(plan: KvLanePlan) -> void:
 		_side(plan, "south", up, high, 0.0, x1, z1, KvLanePlan.SOUTH_END, true)
 		plan._group = "sea bed"
 		plan.block("mud", -60, 0, -1, 0, KvLanePlan.SOUTH_END, 60)
+
+
+## The tram goes into a shed at each end of its line, and out of it again. Behind that is the sea.
+static func _sheds(plan: KvLanePlan, high: float) -> void:
+	for s: float in [-1.0, 1.0]:
+		plan._group = "tram shed"
+		var z := s * SHED[2]
+		var half: float = SHED[3]
+		var top := high + 6.6
+		for side: float in [-1.0, 1.0]:
+			plan.block("shed wall", SHED[0], SHED[1], high - 0.3, top, z + side * half, z + side * (half + 0.35))
+		plan.block("shed wall", SHED[1] - 0.35, SHED[1], high - 0.3, top, z - half, z + half)
+		plan.block("shed wall", SHED[0], SHED[0] + 0.35, high + 6.1, top, z - half, z + half)
+		plan.block("shed roof", SHED[0] - 0.5, SHED[1] + 0.3, top, top + 0.12, z - half - 0.7, z + half + 0.7)
+		plan._group = "neighbours"
+		plan.block("neighbour", 112, 122.2, high - 1.0, high + 7.5, s * 18.0, s * 32.0)
 
 
 ## Steps along x, for ground that climbs along x: each one begins where the ground is as high as it is, so the flight
@@ -106,10 +125,10 @@ static func land(plan: KvLanePlan) -> Array:
 	var o := out_at(high, 0.8)
 	var z0 := KvLanePlan.NORTH_END - 11.0 - BACK
 	if not plan.quarter:
-		return [Rect2(WEST, z0 - o, LANE_END + BACK - WEST + o, KvLanePlan.SOUTH_END + 11.0 + BACK - z0 + 2.0 * o)]
+		return [Rect2(WEST, z0 - o, LANE_END + BEHIND - WEST + o, KvLanePlan.SOUTH_END + 11.0 + BACK - z0 + 2.0 * o)]
 	var far: Array = KvQuarterPlan.data().far
 	var q := out_at(KvQuarterPlan.height(plan, far[0]), 0.8)
-	var all := [Rect2(WEST, z0 - o, LANE_END + BACK - WEST + o, KvLanePlan.SOUTH_END + BACK - z0 + 2.0 * o), Rect2(-18.0, KvLanePlan.SOUTH_END, 18.0 + float(far[0]) + q, float(far[1]) - KvLanePlan.SOUTH_END + q)]
+	var all := [Rect2(WEST, z0 - o, LANE_END + BEHIND - WEST + o, KvLanePlan.SOUTH_END + 11.0 + BACK - z0 + 2.0 * o), Rect2(-18.0, KvLanePlan.SOUTH_END, 18.0 + float(far[0]) + q, float(far[1]) - KvLanePlan.SOUTH_END + q)]
 	if plan.ship != "none":
 		var s: Dictionary = KvQuarterPlan.data().ship
 		all.append(Rect2(s.x0, s.z0, -18.0 - s.x0, s.z1 - s.z0))

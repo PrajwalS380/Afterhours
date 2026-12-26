@@ -66,7 +66,7 @@ func test_nobody_gets_away_and_everybody_gets_back() -> void:
 	lane.ship = "none"
 	get_tree().root.add_child(lane)
 	var land := KvShorePlan.land(lane.plan)
-	for c: Array in [[Vector3(112, 0, 150), Vector2(1, 0)], [Vector3(60, 0, 232), Vector2(0, 1)], [Vector3(150, 0, 0), Vector2(1, 0)], [Vector3(125, 0, -40), Vector2(0, -1)], [Vector3(-23, 0, 60), Vector2(-1, 0)], [Vector3(-23, 0, 0), Vector2(-1, 0)]]:
+	for c: Array in [[Vector3(112, 0, 150), Vector2(1, 0)], [Vector3(60, 0, 232), Vector2(0, 1)], [Vector3(150, 0, 0), Vector2(1, 0)], [Vector3(125, 0, -40), Vector2(0, -1)], [Vector3(-23, 0, 60), Vector2(-1, 0)], [Vector3(-12, 0, 0), Vector2(-1, 0)]]:
 		var w := KvWalker.new()
 		lane.add_child(w)
 		w.ways = KvWays.of(lane.plan)
@@ -91,6 +91,13 @@ func test_nobody_gets_away_and_everybody_gets_back() -> void:
 			w.body.apply_command(InputCommand.new(), 1.0 / 30.0)
 		var rest: float = KvShorePlan.out(land, w.body.global_position.x, w.body.global_position.z)[0]
 		assert_true(rest < KvShorePlan.FREE + 3.0, "carried back to %.1f m" % rest)
+		var sit := InputCommand.new()
+		sit.buttons = InputCommand.Flag.CROUCH
+		var deep := w.body.global_position.y < KvShorePlan.SEA - 0.75
+		w.body.apply_command(sit, 1.0 / 30.0)
+		w.body.apply_command(InputCommand.new(), 1.0 / 30.0)
+		if deep:
+			assert_eq(w.body.stance, PlayerBody.Stance.STAND, "nobody sits below the water")
 		w.queue_free()
 	lane.queue_free()
 
@@ -100,3 +107,17 @@ func test_the_sea_is_cold_and_the_ebb_is_not() -> void:
 	assert_true(KvShorePlan.deep(Vector3(170, -0.35, 0), 0.0, true) < 0.4, "it has run out")
 	assert_true(KvShorePlan.deep(Vector3(10, 2.6, 0), 0.0) < 0.0, "the street is dry")
 	assert_true(KvShorePlan.deep(Vector3(10, 2.6, 0), 3.0) > 0.3, "but not on a flood night")
+
+
+## Its sound walks along the coast with you, and is never where two pieces of land meet.
+func test_the_surf_is_where_the_sea_is_nearest() -> void:
+	var land := KvShorePlan.land(_plan(true))
+	var look := KvShoreLook.new()
+	look._lands = land
+	for eye: Vector3 in [Vector3(98, 6, 150), Vector3(50, 4, 215), Vector3(-10, 4, 90), Vector3(40, 4, 0), Vector3(20, 4, 24)]:
+		look.hear(eye)
+		var at := Vector2(look.surf.position.x, look.surf.position.z)
+		assert_near(KvShoreLook._off(land, at), 0.0, 0.02, "at the water: %s" % at)
+	look.hear(Vector3(98, 6, 150))
+	assert_true(look.surf.position.x > 107.0 and absf(look.surf.position.z - 150.0) < 0.1, "beside you: %s" % look.surf.position)
+	look.free()
