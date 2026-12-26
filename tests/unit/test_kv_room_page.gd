@@ -175,7 +175,13 @@ func test_without_a_line_the_room_is_on_this_phone() -> void:
 		await r.set_mode(m)
 		assert_true(r.many() == 1 if m == "kv_armoury" else r.many() > 1, m)      # there you're alone with the guns
 		assert_true(FileAccess.file_exists(KvHomeFace.LOOKS + KvRoomPage.SIGN[m] + ".webp"), "a picture of its own")
+	await r.set_mode("kv_armoury")
 	assert_eq(r.rules_here(), [])
+	await r.set_mode("kv_duel")
+	await r.turn("team_size")
+	assert_eq(int(r.value("team_size")), 2)
+	await r.turn("team_size")
+	assert_eq(int(r.value("team_size")), 1, "no squads in a duel")
 	await r.set_mode("kv_ladder")
 	r.sit(3)
 	assert_eq(r.room.members[0].team, 3)
@@ -252,4 +258,45 @@ func test_after_the_match_the_room_is_open_again() -> void:
 	await _frames(h)
 	assert_eq(h.face.page, "room")
 	assert_eq(KvHomeFace.opens, "")
+	_done(h)
+
+
+## D-1933: whoever is in the room stands on the ferry's deck, and the shore comes back when they leave.
+func test_the_room_waits_on_the_ferry() -> void:
+	var p := func(id: String, here: bool) -> Dictionary: return {"user_id": id, "username": id, "here": here}
+	var some := [p.call("a", true), p.call("b", false), p.call("me", true), p.call("c", true)]
+	assert_eq(KvDeckWait.in_order(some, 9).map(KvDeckWait.who_is), ["me", "a", "c"], "you first; without a line nobody stands there")
+	assert_eq(KvDeckWait.in_order(some, 2).size(), 2)
+	assert_eq(KvDeckWait.body_of("a"), KvDeckWait.body_of("a"))
+	var api := FakeApi.new()
+	KvDeckWait.wanted = true
+	var h := _home(api)
+	h.face.room.step(0.1)
+	assert_true(h.face.room.deck == null, "in none yet")
+	api.make(true)
+	await h.face.room.r.reload()
+	h.face.room.step(0.1)
+	var d: KvDeckWait = h.face.room.deck
+	assert_true(d != null)
+	for i in 400:
+		await get_tree().process_frame
+		if d.shine >= 1.0 and d.there.size() == 2:
+			break
+	assert_eq(d.there.keys(), ["me", "friend"])
+	assert_true(d.size.x > 100.0 and d.size.y > 100.0, "its picture fills the page")
+	assert_true(get_viewport().disable_3d, "the shore isn't drawn behind it")
+	h.face.go_room()
+	h.face.set_process(false)
+	assert_near(h.face._stays(), KvDeckWait.LEAVES_S, 0.001)
+	assert_true(d.leaves(), "she casts off")
+	api.room = null
+	await h.face.room.r.reload()
+	h.face.room.step(0.1)
+	for i in 200:
+		if not is_instance_valid(d):
+			break
+		await get_tree().process_frame
+	assert_false(is_instance_valid(d))
+	assert_false(get_viewport().disable_3d, "and the shore is back")
+	KvDeckWait.wanted = false
 	_done(h)

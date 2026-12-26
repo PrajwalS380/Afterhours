@@ -447,6 +447,14 @@ func go_online(m: Dictionary) -> void:
 	_gone = 0.0
 
 
+## A room sees its ferry leave before it gets dark.
+func _stays() -> float:
+	if room == null or not is_instance_valid(room.deck) or room.deck.shine < 1.0:
+		return 0.0
+	room.deck.cast_off()
+	return KvDeckWait.LEAVES_S
+
+
 func start() -> void:
 	KvSurviveNight.opening_wanted = mode == "climb" and home.story.n.nights == 0
 	KvSurviveNight.level = 0
@@ -472,7 +480,7 @@ func _process(dt: float) -> void:
 				show_page("bazaar")          # the tide has brought you something
 	if _gone >= 0.0:
 		_gone += dt
-		if _gone > 0.9:
+		if _gone > 0.9 + _stays():
 			set_process(false)
 			start()
 	queue_redraw()
@@ -501,7 +509,7 @@ func _draw() -> void:
 		"room": room.draw(a)
 		_: _side(a)
 	if _gone >= 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, smoothstep(0.1, 0.85, _gone)))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, smoothstep(0.1, 0.85, _gone - _stays())))
 
 
 ## The picture darkens where words lie, and at its corners as a lens does.
