@@ -77,6 +77,13 @@ func begin(i: int, seed_: int, at_: Vector3) -> void:
 	KvWorn.prepare(look)                     # so that putting on a coat later costs nothing
 	needs.wet = 80.0
 	needs.warmth = _rng.randf_range(65, 85)
+	body.came_down.connect(_came_down)
+
+
+## A leap from a roof: whoever decides over this body lets it hurt. A phone in a shared night only sees it.
+func _came_down(deep: float) -> void:
+	if night.link == null and KvWays.hurts(deep) > 0.0:
+		night.rules.hurt(id, KvWays.hurts(deep), "", "wreck")
 
 
 ## In a room's fight nobody waits.

@@ -281,3 +281,16 @@ func test_the_server_rules_the_bag() -> void:
 	assert_eq(h.tosses.air.size(), 1, "one tin, one throw")
 	assert_near(h.tosses.air[0].v.length(), KvSupplies.SPEED, 0.5, "and not faster than an arm")
 	await _end(h)
+
+
+func test_the_server_lets_a_deep_leap_hurt() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	await _ticks(2)
+	h.rules._safe.clear()
+	h.rules.people[g.id].life = 100.0
+	g.body.came_down.emit(3.0)
+	assert_near(h.rules.people[g.id].life, 100.0, 0.01, "one storey is free")
+	g.body.came_down.emit(8.0)
+	assert_near(h.rules.people[g.id].life, 100.0 - KvWays.hurts(8.0), 0.5)
+	await _end(h)
