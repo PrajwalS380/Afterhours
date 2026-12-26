@@ -459,6 +459,7 @@ add_child(KvGunLook.touch(kind, hit, normal, design))      # Touch: where the ro
 add_child(KvGunLook.soul(kind, ground, 1.0, design))       # Soul: 2 s over the lane, from 3.4 m up. Size 6 for the arrival over the water
 KvGunLook.nest(kind, design)                       # the trunk: opens(k), empty(); opens to +z, no collision
 KvGunLook.flame(…); KvGunLook.sign(kind)           # Flame: colours for your fire; the sign as a picture
+KvGunLook.mine(gun)                                 # the gun in your own hand, null when the night ends: only one near look in the memory
 KvLiving.stands = true                             # at 3:17: only a gun with a Soul goes on
 ```
 - **Every power works alone and in any combination** (tested). No number changes, sights and hands stay as they are (tested).
@@ -472,7 +473,7 @@ KvLiving.stands = true                             # at 3:17: only a gun with a 
 **Asks for the Lead (K-51):**
 1. `KvGuns.fire`: with `gun.living` and the power Voice, leave out the orange flame, tint its light and call `line`. With Touch, call `touch` at the hit.
 2. Call `rises`, `beats`, `grown` from the night; `soul` at the last takedown of a night and, size 6, when it begins; `stands` at 3:17.
-3. Call `KvLiving.picture("cloudburst_near")`, `_middle` and `_far` while the night loads, so nothing unpacks while people play.
+3. Call `KvGunLook.mine(gun)` whenever the gun in the own hand changes. From then on other people's guns are the far look, yours is near (middle on Low: the far one has no sights), and the near picture is unfolded by a helper (53 ms) while the middle one is shown. Before the first call every gun is as fine as it is near. `KvLiving.picture("cloudburst_middle")` and `_far` while the night loads.
 4. The temper (asleep after two unused minutes, starts when you're hit) needs to know both moments. Say which signal, then I build it.
 
 | ID | What | Why |

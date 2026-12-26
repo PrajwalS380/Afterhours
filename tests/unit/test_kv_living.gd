@@ -216,3 +216,34 @@ func test_time_stands() -> void:
 		assert_eq(l._life.x > was, power == "soul", power)
 		g.queue_free()
 	KvLiving.stands = false
+
+
+func test_one_near_look() -> void:
+	for tier: int in [Graphics.Tier.LOW, Graphics.Tier.MEDIUM]:
+		assert_eq(KvLiving.look_for("near", false, tier), "near", "nobody said whose it is")
+	var a := _worn("cloudburst")
+	var b := _worn("cloudburst")
+	KvGunLook.mine(a)
+	assert_eq(KvLiving.look_for("near", true, Graphics.Tier.LOW), "middle")
+	assert_eq(KvLiving.look_for("near", true, Graphics.Tier.MEDIUM), "near")
+	for level: String in LIMIT:
+		assert_eq(KvLiving.look_for(level, false, Graphics.Tier.HIGH), "far", "somebody else's")
+	b.set_level("middle")
+	assert_eq(b.living.level, "far")
+	KvGunLook.mine(null)
+	assert_true(not KvLiving._pictures.has("cloudburst_near"), "given back when the night ends")
+	# in a night it is unfolded beside the game: the middle one until then
+	add_child(a)
+	KvGunLook.mine(a)
+	a.set_level("middle")
+	a.set_level("near")
+	assert_eq(a.living.level, "middle", "waits")
+	for i in 200:
+		if a.living.level == "near":
+			break
+		OS.delay_msec(5)
+		a.living._process(0.01)
+	assert_eq(a.living.level, "near")
+	KvGunLook.mine(null)
+	a.queue_free()
+	b.free()

@@ -18,6 +18,16 @@ func _ready() -> void:
 	if a.has("page"):
 		h.face.show_page(a.page); h.face._in = 0.99
 	print("READY %d ms" % Time.get_ticks_msec())
+	if a.has("inroom") and h.face.room:      # --page room --inroom kv_deathmatch: a room on this phone
+		h.face.room.r.looking = false
+		h.face.room.r._make_here(a.inroom)
+		if a.has("full"):
+			h.face.room.r.local = false
+			h.face.room.r.room.code = "K7QP2M"
+			for i in int(a.full):
+				h.face.room.r.room.members.append({"user_id": "u%d" % i, "username": ["Ravi", "Meera", "nova", "Kabir", "Zoya"][i % 5], "team": i % 2, "owner": false, "here": i != 2})
+			h.face.room.r.room.kv.key = "none"
+			h.face.room.r.room.kv.rules.damage = 1.25
 	if a.has("shot"):
 		h.look(a.shot, 0.01)
 	if a.has("sky"):

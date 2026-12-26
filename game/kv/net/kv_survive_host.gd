@@ -181,7 +181,7 @@ func join(peer: int, ticket: String) -> KvGuest:
 	g.fists = KvFists.new()
 	g.fists.owner = g.id
 	g.fists.look = g.look
-	g.fists.others = _targets
+	g.fists.others = _targets_of.bind(g.id)
 	g.fists.landed.connect(_hit.bind(g.id))
 	g.fists.broke.connect(_broke.bind(g.id))
 	var p: KvSurvive.Person = rules.people[g.id]

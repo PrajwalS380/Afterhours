@@ -467,6 +467,9 @@ msgstr ""
 msgid "(refunded)"
 msgstr ""
 
+msgid "+ %d bots"
+msgstr "+ %d बॉट"
+
 msgid "+ Sit here"
 msgstr ""
 
@@ -553,6 +556,9 @@ msgstr "पट्टी की एक क्लिप"
 
 msgid "A clock doesn't lie. People get tired."
 msgstr "घड़ी झूठ नहीं बोलती। लोग थक जाते हैं।"
+
+msgid "A coat"
+msgstr "एक कोट"
 
 msgid "A crew that found your safehouse"
 msgstr ""
@@ -845,6 +851,9 @@ msgstr "अलर्ट (%d)"
 msgid "Align every wave on its dashed trace."
 msgstr ""
 
+msgid "All"
+msgstr "सभी"
+
 msgid "All challenges"
 msgstr "सभी चैलेंज"
 
@@ -925,6 +934,9 @@ msgstr ""
 
 msgid "Art corner →"
 msgstr ""
+
+msgid "As usual"
+msgstr "हमेशा जैसा"
 
 msgid "Ask Meera for a tip"
 msgstr ""
@@ -1229,11 +1241,17 @@ msgstr ""
 msgid "Bot games: capped · online: never"
 msgstr ""
 
+msgid "Bot skill"
+msgstr "बॉट का हुनर"
+
 msgid "Bot teams: on"
 msgstr ""
 
 msgid "Both"
 msgstr "दोनों"
+
+msgid "Bots"
+msgstr "बॉट"
 
 msgid "Bots and spawn kills: 0"
 msgstr ""
@@ -1670,6 +1688,9 @@ msgstr ""
 msgid "Coat"
 msgstr "कोट"
 
+msgid "Coat and guns"
+msgstr "कोट और बंदूकें"
+
 msgid "Code copied. Send it to your group."
 msgstr ""
 
@@ -1799,6 +1820,9 @@ msgstr "कंट्रोल"
 msgid "Cooling down: %d d %d h"
 msgstr ""
 
+msgid "Copied"
+msgstr "कॉपी हो गया"
+
 msgid "Copied ✓"
 msgstr "कॉपी हो गया ✓"
 
@@ -1843,6 +1867,9 @@ msgstr ""
 
 msgid "Crack the vault door (loud)"
 msgstr ""
+
+msgid "Crates"
+msgstr "पेटियाँ"
 
 msgid "Create crew"
 msgstr "क्रू बनाएँ"
@@ -1951,6 +1978,9 @@ msgstr ""
 
 msgid "Daily coins"
 msgstr "रोज़ के कॉइन"
+
+msgid "Damage"
+msgstr "चोट"
 
 msgid "Damage to repair: %d%%"
 msgstr ""
@@ -2210,6 +2240,9 @@ msgstr ""
 msgid "Dry. Nobody comes here. Yours tonight."
 msgstr "सूखी जगह। यहाँ कोई नहीं आता। आज रात तुम्हारी।"
 
+msgid "Duo"
+msgstr "जोड़ी"
+
 msgid "Duo badges"
 msgstr ""
 
@@ -2266,6 +2299,9 @@ msgstr "बालियां"
 
 msgid "East gate"
 msgstr ""
+
+msgid "Easy"
+msgstr "आसान"
 
 msgid "Effects lowered to stay smooth"
 msgstr ""
@@ -2492,6 +2528,9 @@ msgstr ""
 msgid "Fill in the username and reason, and type DELETE."
 msgstr ""
 
+msgid "Fill up"
+msgstr "जगह भरें"
+
 msgid "Film"
 msgstr "फ़िल्म"
 
@@ -2639,6 +2678,12 @@ msgstr ""
 msgid "Frames"
 msgstr "फ़्रेम"
 
+msgid "Free"
+msgstr "खुला"
+
+msgid "Free for 10"
+msgstr "10 लोगों तक मुफ़्त"
+
 msgid "Free look"
 msgstr "फ़्री लुक"
 
@@ -2656,6 +2701,9 @@ msgstr ""
 
 msgid "Freeze a member's withdrawals"
 msgstr ""
+
+msgid "Friendly fire"
+msgstr "साथी को चोट"
 
 msgid "Frost"
 msgstr "पाला"
@@ -2876,6 +2924,12 @@ msgstr ""
 msgid "Guards %d/%d"
 msgstr ""
 
+msgid "Gun Ladder"
+msgstr "बंदूक सीढ़ी"
+
+msgid "Guns"
+msgstr "बंदूकें"
+
 msgid "Gunshots"
 msgstr "गोलियों की आवाज़"
 
@@ -2983,6 +3037,9 @@ msgstr ""
 
 msgid "Harbour · against bots"
 msgstr ""
+
+msgid "Hard"
+msgstr "कठिन"
 
 msgid "Hard hat"
 msgstr "हेलमेट"
@@ -3275,6 +3332,9 @@ msgstr "ऊपर-नीचे उलटा"
 msgid "Investment tips"
 msgstr ""
 
+msgid "Invitations"
+msgstr "न्योते"
+
 msgid "Invite"
 msgstr "इनवाइट करें"
 
@@ -3298,6 +3358,9 @@ msgstr "क्रू में इनवाइट करें"
 
 msgid "Invite to party"
 msgstr ""
+
+msgid "Invited"
+msgstr "न्योता भेजा"
 
 msgid "Invites"
 msgstr "इनवाइट"
@@ -3624,7 +3687,7 @@ msgid "Learned: "
 msgstr ""
 
 msgid "Leave"
-msgstr ""
+msgstr "छोड़ो"
 
 msgid "Leave match"
 msgstr "मैच छोड़ें"
@@ -3682,6 +3745,9 @@ msgstr "जाने दो"
 
 msgid "Let them come close"
 msgstr ""
+
+msgid "Level"
+msgstr "लेवल"
 
 msgid "Level %d"
 msgstr "लेवल %d"
@@ -3806,6 +3872,9 @@ msgstr ""
 msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Tap Preview to see an item on you first."
 msgstr ""
 
+msgid "Lost"
+msgstr "हार"
+
 msgid "Lost a phone, or see one you don't know? Sign out everywhere, then sign in again here."
 msgstr ""
 
@@ -3844,6 +3913,9 @@ msgstr "%s बनाएँ"
 
 msgid "Make a private room"
 msgstr ""
+
+msgid "Make a room"
+msgstr "कमरा बनाओ"
 
 msgid "Male"
 msgstr "पुरुष"
@@ -4163,6 +4235,9 @@ msgstr "किल फ़ीड में नाम"
 msgid "Neck"
 msgstr "गला"
 
+msgid "Needs a Master Key"
+msgstr "मास्टर चाबी चाहिए"
+
 msgid "Needs tonight's key (from contracts)"
 msgstr ""
 
@@ -4301,6 +4376,9 @@ msgstr ""
 msgid "No frame"
 msgstr ""
 
+msgid "No friends yet"
+msgstr "अभी कोई दोस्त नहीं"
+
 msgid "No key · take the key contract"
 msgstr ""
 
@@ -4312,6 +4390,9 @@ msgstr ""
 
 msgid "No leaks so far."
 msgstr ""
+
+msgid "No line to the server"
+msgstr "सर्वर से जुड़ाव नहीं"
 
 msgid "No messages yet."
 msgstr ""
@@ -4404,7 +4485,7 @@ msgid "None yet · finish a crew challenge"
 msgstr ""
 
 msgid "Normal"
-msgstr ""
+msgstr "सामान्य"
 
 msgid "North gate"
 msgstr ""
@@ -4465,6 +4546,9 @@ msgstr ""
 
 msgid "Notes"
 msgstr ""
+
+msgid "Nothing"
+msgstr "कुछ नहीं"
 
 msgid "Nothing carried."
 msgstr ""
@@ -4590,7 +4674,7 @@ msgid "On the radio call. Find the suspect."
 msgstr ""
 
 msgid "On this phone"
-msgstr ""
+msgstr "इसी फ़ोन पर"
 
 msgid "On trial · pick a role"
 msgstr ""
@@ -4627,6 +4711,9 @@ msgstr ""
 
 msgid "Only after you replied from the same email and the sender confirmed. This deletes the account for good, with the same clean-up as deleting it in the app."
 msgstr ""
+
+msgid "Only bots"
+msgstr "सिर्फ़ बॉट"
 
 msgid "Only looks. Never strength."
 msgstr "सिर्फ़ रूप। ताक़त कभी नहीं।"
@@ -4826,6 +4913,9 @@ msgstr ""
 msgid "Pass: a real adult doing the gesture"
 msgstr ""
 
+msgid "Paste code"
+msgstr "कोड चिपकाओ"
+
 msgid "Patrol · being checked"
 msgstr ""
 
@@ -4993,6 +5083,9 @@ msgstr ""
 
 msgid "Ping %d ms · %s"
 msgstr ""
+
+msgid "Pistols"
+msgstr "पिस्तौल"
 
 msgid "Place %d of %d"
 msgstr "%d वाँ स्थान, कुल %d"
@@ -5537,6 +5630,9 @@ msgstr ""
 msgid "Rooftop date"
 msgstr ""
 
+msgid "Room"
+msgstr "कमरा"
+
 msgid "Room code"
 msgstr ""
 
@@ -5927,6 +6023,9 @@ msgstr "बंदूक"
 msgid "Shotgun firing"
 msgstr "शॉटगन फ़ायर"
 
+msgid "Shotguns"
+msgstr "शॉटगन"
+
 msgid "Shots fired!"
 msgstr ""
 
@@ -6044,6 +6143,9 @@ msgstr "स्मूद"
 msgid "Smooth: no evidence left behind."
 msgstr ""
 
+msgid "Snipers"
+msgstr "स्नाइपर"
+
 msgid "Snow"
 msgstr ""
 
@@ -6070,6 +6172,9 @@ msgstr ""
 
 msgid "Solitary · %d s"
 msgstr ""
+
+msgid "Solo"
+msgstr "अकेले"
 
 msgid "Solo Contracts"
 msgstr ""
@@ -6149,6 +6254,9 @@ msgstr "दौड़ का कैमरा"
 msgid "Sprint trigger distance"
 msgstr "दौड़ शुरू की दूरी"
 
+msgid "Squad"
+msgstr "चौकड़ी"
+
 msgid "Squad voice in matches"
 msgstr ""
 
@@ -6206,6 +6314,9 @@ msgstr ""
 msgid "Start tutorial"
 msgstr "ट्यूटोरियल शुरू करें"
 
+msgid "Start with"
+msgstr "शुरुआत में"
+
 msgid "Starts in"
 msgstr ""
 
@@ -6254,6 +6365,9 @@ msgstr "स्टोर"
 msgid "Store · %d"
 msgstr "स्टोर · %d"
 
+msgid "Storm"
+msgstr "तूफ़ान"
+
 msgid "Storm light"
 msgstr "तूफ़ान की रोशनी"
 
@@ -6301,6 +6415,9 @@ msgstr ""
 
 msgid "Survival"
 msgstr "बचने की दर"
+
+msgid "Survive"
+msgstr "बचे रहो"
 
 msgid "Survive %d nights"
 msgstr "%d रातें ज़िंदा रहो"
@@ -6518,8 +6635,14 @@ msgstr ""
 msgid "Tattoos and piercings are off unless you add them."
 msgstr ""
 
+msgid "Team"
+msgstr "टीम"
+
 msgid "Team %d"
 msgstr ""
+
+msgid "Team Deathmatch"
+msgstr "टीम मुक़ाबला"
 
 msgid "Teamed up! To the lobby"
 msgstr ""
@@ -6742,6 +6865,9 @@ msgstr ""
 
 msgid "The holder's allies: %s"
 msgstr ""
+
+msgid "The host starts"
+msgstr "मेज़बान शुरू करेगा"
 
 msgid "The jewellery exchange"
 msgstr ""
@@ -7599,7 +7725,7 @@ msgid "Wear"
 msgstr ""
 
 msgid "Weather"
-msgstr ""
+msgstr "मौसम"
 
 msgid "West fence is open!"
 msgstr ""
@@ -7687,6 +7813,9 @@ msgstr ""
 
 msgid "Withdrawn. Your photo is deleted."
 msgstr ""
+
+msgid "Won"
+msgstr "जीत"
 
 msgid "Won %d / %d · KO %d"
 msgstr ""
@@ -7948,6 +8077,9 @@ msgstr "आप अंदर हैं। स्वागत है!"
 
 msgid "You're no longer in the room."
 msgstr ""
+
+msgid "You're no longer in this room"
+msgstr "अब तुम इस कमरे में नहीं हो"
 
 msgid "You're on a trial with this crew. Play their next job (answer the role call on your phone), "
 msgstr ""

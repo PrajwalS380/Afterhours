@@ -12,8 +12,10 @@ const PEACE_S := 50.0                    ## s at the beginning in which nobody h
 const YOURS_S := 45.0                    ## s the coat nearest to you is left alone
 const GUNS_FROM := 3                      ## in the first two nights only you use one
 var _toss_in := 6.0
+var _flees := false                      ## from a tin with a burning fuse
 var gone_away := false                    ## their trunk stands where they fell
 var _warns := false                      ## shoots to keep others away, not to take them out
+static var as_level := 0                  ## a room says how good they are (KvMatch): as on this level. 0 = as the night
 static var far_m := 40.0                  ## m from the eye: no picture of them, only their way
 
 signal shot_at(kind: String)
@@ -63,6 +65,7 @@ var _stop_s := 0.0                       ## s they still stand and shoot on the 
 var _stop_in := 0.0
 var _look_in := 0.0
 var _sees_foe := ""
+var _walk_s := 0.0                       ## a room's fight: nearer now, no more standing far away
 var _rest_s := 0.0                       ## s they have been sitting safe
 
 
@@ -74,6 +77,35 @@ func begin(i: int, seed_: int, at_: Vector3) -> void:
 	KvWorn.prepare(look)                     # so that putting on a coat later costs nothing
 	needs.wet = 80.0
 	needs.warmth = _rng.randf_range(65, 85)
+
+
+## In a room's fight nobody waits.
+func _no_peace() -> bool:
+	return night.rules.t > PEACE_S or night.rules.endless
+
+
+## Back on their feet, somewhere else, with nothing in their head.
+func stand_again(at_: Vector3, yaw: float) -> void:
+	_let_go()
+	want = ""
+	foe = ""
+	aims_at = ""
+	foe_near = ""
+	angry_s = 0.0
+	hands = 0.0
+	_hold = 0.0
+	low_s = 0.0
+	flat_s = 0.0
+	_stop_s = 0.0
+	trail = []
+	next = 0
+	nudge = Vector2.ZERO
+	lost = false
+	look.lie = 0.0
+	needs.wet = 0.0
+	needs.warmth = 100.0
+	_think_in = _rng.randf_range(0.1, 0.6)
+	place(at_, yaw)
 
 
 func person() -> KvSurvive.Person:
@@ -100,16 +132,23 @@ func _physics_process(dt: float) -> void:
 	if fists.gun:
 		if aims_at == "" or p.state != "up":
 			fists.gun.held = false
+			fists.gun.forget()
 		fists.gun.step(dt)
 	_crumb()
 	_think_in -= dt
 	if _think_in <= 0.0 and p.state == "up":
 		_think_in = 0.35
 		_decide(p)
+	if want == "lift" and p.state == "up":
+		_lifts(dt)
 	if want == "person" and p.state == "up":
 		_fight()
 	elif p.state == "up" and (want == "hall" or fists.gun != null and night.level >= GUNS_FROM and want not in ["coat", "crate"] and _hold <= 0.0):
 		_under_way(dt)
+	if p.state == "up":
+		_throws(dt)
+		if not night.tosses.air.is_empty() or _flees:
+			_from_the_tin()
 
 
 ## Twice a second: how warm and how wet.
@@ -155,6 +194,11 @@ func _stoop(c: InputCommand, dt: float) -> void:
 ## One thought: what is worst for me now?
 func _decide(p: KvSurvive.Person) -> void:
 	var rules: KvSurvive = night.rules
+	if rules.endless:
+		_hunt(p)
+		return
+	if night.room and _for_a_mate():
+		return
 	if lost:                                 # stuck: something else first
 		_no_arm = _no_arm or want in ["arm", "crate"]
 		lost = false
@@ -205,7 +249,7 @@ func _decide(p: KvSurvive.Person) -> void:
 			c.for = id
 			_go("coat", c, Vector2(c.at.x, -c.at.z))
 			return
-		if kind in ["hunter", "chaos", "greedy"] and wear == "" and want != "person" and rules.t > PEACE_S and rules.dares():
+		if kind in ["hunter", "chaos", "greedy"] and wear == "" and want != "person" and _no_peace() and rules.dares():
 			var who := _somebody_with_a_coat()
 			if who != "":
 				_go_for(who)
@@ -244,7 +288,7 @@ func _decide(p: KvSurvive.Person) -> void:
 			return
 		want = ""
 		var who := _prey()
-		if who != "" and rules.t > PEACE_S and rules.dares() and night.where(who).distance_to(at()) < 14.0:
+		if who != "" and _no_peace() and rules.dares() and night.where(who).distance_to(at()) < 14.0:
 			_go_for(who)
 			return
 	if p.life < 60.0 and night.others_near(id, 8.0) == 0:
@@ -317,6 +361,89 @@ func _decide(p: KvSurvive.Person) -> void:
 			_go("away", null, night.ground.stray(at2(), _rng))
 
 
+## A fight of a room: nothing to find, nothing to fear, only the others.
+func _hunt(p: KvSurvive.Person) -> void:
+	if lost:
+		lost = false
+		_stuck = 0.0
+		want = ""
+	if p.life < 45.0 and _rng.randf() < 0.3 and night.mend(id):
+		_hold = KvCrates.BANDAGE_S * 0.6
+		return
+	var who := foe if foe != "" and angry_s > 0.0 and _alive(foe) else _in_sight()
+	var near := fists.gun == null or fists.gun.empty()
+	if who != "":
+		var gap := at().distance_to(night.where(who))
+		if _walk_s > 0.0 and gap > 12.0:
+			_walk_s -= 0.35
+		elif _can_shoot(who, gap) or gap < (14.0 if near else 6.0):
+			if want != "person" or str(goal) != who:
+				_go_for(who)
+			return
+	if want == "person" and _walk_s <= 0.0 or want == "hunt" and not _arrived() and _came < 5.0:
+		_came += 0.35
+		return
+	var far := INF
+	who = ""
+	for o: Array in night.foes_of(id):
+		var d: float = o[1].distance_to(at()) * _rng.randf_range(0.75, 1.3)      # not all at the same one
+		if o[0] != id and d < far:
+			far = d
+			who = o[0]
+	if who == "":
+		return
+	var to: Vector3 = night.where(who)
+	_came = 0.0
+	_go("hunt", who, Vector2(clampf(to.x + _rng.randf_range(-7.0, 7.0), 3.0, 99.0), _rng.randf_range(-0.8, 0.8) if absf(to.z) < 2.0 else -to.z))
+
+
+## A room with teams (chapter 66): whoever of mine lies there is helped up, and nobody of mine walks alone.
+func _for_a_mate() -> bool:
+	if foe != "" and angry_s > 0.0 or person().life < 30.0:
+		return false
+	var near := ""
+	var far := 26.0
+	var lead := Vector3.INF
+	for who: String in night.room.m.all:
+		if not night.mates(id, who):
+			continue
+		var gap: float = night.where(who).distance_to(at())
+		if night.rules.people[who].state == "down" and gap < far and not _others_help(who):
+			far = gap
+			near = who
+		if night.real(who) and night.rules.people[who].state == "up":
+			lead = night.where(who)
+	if near != "":
+		if want != "lift" or str(goal) != near:
+			_let_go()
+			var p: Vector3 = night.where(near)
+			_go("lift", near, Vector2(p.x, -p.z))
+		return true
+	if want == "lift":
+		want = ""
+	if lead.is_finite() and lead.distance_to(at()) > 16.0 and want in ["", "away", "shelter", "beside"] and not night.rules.bell:
+		if want != "beside" or _arrived() or _place.distance_to(Vector2(lead.x, -lead.z)) > 12.0:
+			_let_go()
+			_go("beside", null, Vector2(clampf(lead.x + _rng.randf_range(-3.0, 3.0), 3.0, 99.0) if not night.ground.quarter else lead.x, -lead.z))
+		return true
+	if want == "beside" and _arrived():
+		want = ""
+	return false
+
+
+func _others_help(who: String) -> bool:
+	return night.others.values().any(func(o: KvSurvivor) -> bool: return o != self and o.want == "lift" and str(o.goal) == who and o.at().distance_to(night.where(who)) < 4.0)
+
+
+## On the knees beside them, until they stand.
+func _lifts(dt: float) -> void:
+	if at().distance_to(night.where(str(goal))) < 1.9 and night.rules.people[str(goal)].state == "down":
+		trail = []
+		next = 0
+		low_s = 0.5
+		night.rules.lift(str(goal), dt)
+
+
 ## Careful ones go at the bell. The greedy wait for the storm, the hunters for you.
 func _wants_the_hall(rules: KvSurvive) -> bool:
 	if rules.phase == "storm":
@@ -326,7 +453,7 @@ func _wants_the_hall(rules: KvSurvive) -> bool:
 
 ## s until somebody who is warm and safe goes out again to take from others.
 func _patience(p: KvSurvive.Person) -> float:
-	if p.life < 40.0 or needs.warmth < 45.0 or night.rules.t < PEACE_S or not night.rules.dares():
+	if p.life < 40.0 or needs.warmth < 45.0 or not _no_peace() or not night.rules.dares():
 		return INF
 	return {"hunter": 12.0, "chaos": 20.0, "greedy": 34.0}.get(kind, 18.0 if wear == "" else INF)
 
@@ -335,7 +462,7 @@ func _patience(p: KvSurvive.Person) -> float:
 func _prey() -> String:
 	var best := ""
 	var far := 45.0
-	for o: Array in night.everybody():
+	for o: Array in night.foes_of(id):
 		if o[0] == id or absf(o[1].y - at().y) > 2.5 or not (KvClothes.better(o[2], wear) or kind in ["hunter", "chaos"]):
 			continue
 		var d: float = o[1].distance_to(at()) - (12.0 if night.real(o[0]) else 0.0)      # you're the one who matters
@@ -370,7 +497,7 @@ func _nearest_coat() -> Dictionary:
 func _somebody_with_a_coat() -> String:
 	var best := ""
 	var far := SEES
-	for o: Array in night.everybody():
+	for o: Array in night.foes_of(id):
 		if o[0] == id or o[2] == "" or not _alive(o[0]) or absf(o[1].y - at().y) > 2.0:
 			continue
 		var d: float = o[1].distance_to(at())
@@ -529,6 +656,13 @@ func _fight() -> void:
 	if gap > maxf(_reaches(), 50.0 - 2.0 * _came) or _came > 25.0 or absf(p.y - at().y) > 2.0 and not _can_shoot(who, gap):
 		want = ""
 		return
+	if night.rules.endless and gap > 12.0 and _came > 5.0:
+		_walk_s = 3.5
+		_came = 9.0
+		want = "hunt"
+		trail = []
+		aims_at = ""
+		return
 	if fists.gun != null and _with_gun(who, gap):
 		return
 	if gap < 2.6 + fists.more():
@@ -548,7 +682,7 @@ func _fight() -> void:
 
 ## m at which this gun is worth a round. Every gun as far as in the first nights, a rifle across a valley.
 func _reaches() -> float:
-	return {"sr": 60.0, "dmr": 60.0, "ar": 45.0, "lmg": 45.0, "shotgun": 14.0}.get(str(fists.gun.numbers()["class"]), SEES) + (15.0 if fists.gun.numbers().has("glass") else 0.0) if night.level >= 10 and fists.gun != null else SEES
+	return {"sr": 60.0, "dmr": 60.0, "ar": 45.0, "lmg": 45.0, "shotgun": 14.0}.get(str(fists.gun.numbers()["class"]), SEES) + (15.0 if fists.gun.numbers().has("glass") else 0.0) if (night.level >= 10 or night.rules.endless) and fists.gun != null else SEES
 
 
 func _can_shoot(who: String, gap: float) -> bool:
@@ -568,7 +702,7 @@ func _under_way(dt: float) -> void:
 	if _look_in <= 0.0:
 		_look_in = 0.4
 		_sees_foe = foe if foe != "" and angry_s > 0.0 and _alive(foe) else ""
-		if _sees_foe == "" and fists.gun != null and rules.t > PEACE_S:      # quiet ones only answer guns, and who comes too near
+		if _sees_foe == "" and fists.gun != null and _no_peace():      # quiet ones only answer guns, and who comes too near
 			_sees_foe = _in_sight(kind in ["careful", "helper"])
 		_warns = _sees_foe != foe and not rules.dares()
 		if _sees_foe != "" and not night.sees(id, _sees_foe):
@@ -617,14 +751,14 @@ func _my_shot(who: String) -> bool:
 	for o: KvSurvivor in night.others.values():
 		if o != self and o.aims_at == who:
 			many += 1
-	return many < 1 + night.level / 6 + (0 if night.real(who) else 1)
+	return many < 1 + night.level / 6 + (0 if night.real(who) and not night.rules.endless else 1)
 
 
 ## The nearest one to shoot at, higher or lower doesn't matter.
 func _in_sight(only_armed := false) -> String:
 	var best := ""
 	var far := _reaches()
-	for o: Array in night.everybody():
+	for o: Array in night.foes_of(id):
 		if o[0] == id or not _alive(o[0]) :
 			continue
 		var d: float = o[1].distance_to(at())
@@ -636,8 +770,59 @@ func _in_sight(only_armed := false) -> String:
 	return best
 
 
-func rules_dares() -> bool:
-	return night.rules.dares()
+## A tin into somebody's corner, or fog between them and me (chapter 68). With or without a gun.
+func _throws(dt: float) -> void:
+	_toss_in -= dt
+	if _toss_in > 0.0 or _hold > 0.0 or hands > 0.0 or body.is_climbing() or fists.many("boom") + fists.many("fog") == 0:
+		return
+	_toss_in = 0.8
+	var who := ""
+	var far := 19.0
+	for o: Array in night.foes_of(id):
+		var d: float = o[1].distance_to(at())
+		if o[0] != id and d < far and d > 5.0 and _alive(o[0]) and (d > 8.5 or fists.many("fog") > 0) and absf(o[1].y - at().y) < 2.5 and night.sees(id, o[0]):
+			far = d
+			who = o[0]
+	if who == "" or night.gave_up(who):
+		return
+	if fists.many("fog") > 0 and person().life < 50.0 and (who == foe or night.fists_of(who).gun != null):
+		night.toss(id, "fog", _lob((night.where(who) - at()) * 0.35))
+		_toss_in = 20.0
+	elif far > 8.5 and fists.many("boom") > 0 and (who == foe or kind in ["hunter", "chaos", "greedy"] and night.rules.dares()):
+		if _rng.randf() < 0.6:
+			night.toss(id, "boom", _lob(night.where(who) - at()))
+			_hold = 0.5
+		_toss_in = _rng.randf_range(6.0, 13.0)
+
+
+## One with a burning fuse rolls up: away from it, or flat on the ground where there's no way.
+func _from_the_tin() -> void:
+	var from := Vector3.INF
+	for d: Dictionary in night.tosses.air:
+		if d.kind == "boom" and d.left < 2.5 and d.at.distance_to(at()) < 7.0:
+			from = d.at
+	if from == Vector3.INF:
+		if _flees:
+			_flees = false
+			nudge = Vector2.ZERO
+		return
+	if body.is_climbing() or body.is_mantling():
+		return
+	_flees = true
+	var way := ((at() - from) * Vector3(1, 0, 1)).normalized()
+	var ahead := at() + way * 1.3
+	var ray := PhysicsRayQueryParameters3D.create(ahead + Vector3.UP * 0.9, ahead - Vector3.UP * 0.5, 1)
+	var chest := PhysicsRayQueryParameters3D.create(at() + Vector3.UP * 0.9, ahead + Vector3.UP * 0.9, 1)
+	var space := body.get_world_3d().direct_space_state
+	if way == Vector3.ZERO or space.intersect_ray(ray).is_empty() or not space.intersect_ray(chest).is_empty():
+		nudge = Vector2.ZERO
+		flat_s = 1.0
+		return
+	low_s = 0.0
+	flat_s = 0.0
+	held_s = 0.0
+	var turned := way.rotated(Vector3.UP, -(facing - PI))
+	nudge = Vector2(turned.x, -turned.z)
 
 
 ## Which way to throw so that it comes down there. A little beside it: nobody is perfect.
@@ -660,12 +845,6 @@ func _with_gun(who: String, gap: float) -> bool:
 			night.let_fall(id)
 		aims_at = ""
 		return false
-	_toss_in -= dt
-	if _toss_in <= 0.0 and gap > 9.0 and gap < 20.0 and fists.many("boom") > 0 and rules_dares() and night.sees(id, who):
-		_toss_in = randf_range(9.0, 16.0)
-		if randf() < (0.75 if kind in ["hunter", "chaos"] else 0.35):
-			night.toss(id, "boom", _lob(night.where(who) - at()))
-			return true
 	if gap < 1.5 or gap > _reaches() or not night.sees(id, who):
 		_aim_s = 0.0
 		return false
@@ -711,6 +890,7 @@ func off_by() -> float:
 
 ## How good they are against you: 0.3 in your first night, as good as against each other at level 12, better only far up.
 static func sharp(level: int) -> float:
+	level = as_level if as_level > 0 else level
 	return lerpf(0.3, 1.0, clampf((level - 1) / 11.0, 0.0, 1.0)) + 0.35 * clampf((level - 25) / 300.0, 0.0, 1.0)
 
 
@@ -783,7 +963,7 @@ func hears(where_: Vector3, may := true) -> bool:
 
 ## A shot. Most run from it, away from where it came. One with a gun of their own comes nearer, to where they can see.
 func hears_shot(where_: Vector3) -> void:
-	if person().state != "up" or night.rules.bell or foe != "" and angry_s > 0.0:
+	if person().state != "up" or night.rules.bell or night.rules.endless or foe != "" and angry_s > 0.0:
 		return
 	var gap := at().distance_to(where_)
 	if fists.gun != null and not fists.gun.empty() and kind in ["hunter", "chaos", "greedy"]:
@@ -806,7 +986,7 @@ func hears_shot(where_: Vector3) -> void:
 
 ## A gun points at me from here. With nothing to answer it, a coat isn't worth it.
 func at_gunpoint(who: String, seconds: float) -> void:
-	if fists.gun != null or hands > 0.0:
+	if fists.gun != null or hands > 0.0 or night.rules.endless:
 		return
 	if kind == "chaos" or kind == "hunter" and person().life > 60.0:      # not these: they run, zigzag
 		if seconds > 0.6 and want != "away":
