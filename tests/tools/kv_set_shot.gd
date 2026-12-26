@@ -2,7 +2,10 @@ extends Node3D
 ## A sculpted set of clothes (K-54) on a player, under a lane's lamp at night, from as many sides as asked for, side by side:
 ##   xvfb-run -a godot --path . --resolution 720x960 res://tests/tools/kv_set_shot.tscn -- --out DIR [--who arjun] [--wear rain_coat,rain_hat,...]
 ##     [--views "turn,height,metres[,look at];…"] [--pose stand|walk|run|fight|kneel|aim] [--wet 0.6] [--tier 2] [--level 0, else by distance] [--day 1]
+##     [--hold rifle] [--grey 1 (its own light): only the shape] [--who all: all six in a line]
 ##     [--dark 20: no picture, but how much they stand out from the night at so many metres, beside what people find]
+
+const SIX := ["arjun", "meera", "p_ishan", "p_tara", "p_dev", "p_zoya"]
 
 
 func _ready() -> void:
@@ -11,7 +14,7 @@ func _ready() -> void:
 	Graphics.force_tier(int(args.get("tier", 2)))
 	var out := str(args.get("out", "user://shots"))
 	DirAccess.make_dir_recursive_absolute(out)
-	var day := args.has("day")
+	var day := args.has("day") and not args.has("grey")
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -23,7 +26,17 @@ func _ready() -> void:
 	env.environment.glow_enabled = true
 	env.environment.glow_intensity = 0.35
 	add_child(env)
-	if day:
+	if args.has("grey"):
+		env.environment.background_color = Color(0.10, 0.11, 0.12)
+		env.environment.ambient_light_color = Color(0.8, 0.85, 1.0)
+		env.environment.ambient_light_energy = 0.25
+		for l: Array in [[Vector3(-35, 50, 0), 1.0], [Vector3(-20, -70, 0), 0.35], [Vector3(-35, 215, 0), 0.9]]:
+			var o := DirectionalLight3D.new()
+			o.rotation_degrees = l[0]
+			o.light_energy = l[1]
+			o.shadow_enabled = l[1] == 1.0
+			add_child(o)
+	elif day:
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = Vector3(-38, 40, 0)
 		sun.light_energy = 1.6
@@ -42,26 +55,37 @@ func _ready() -> void:
 	floor_.mesh = PlaneMesh.new()
 	(floor_.mesh as PlaneMesh).size = Vector2(12, 12)
 	floor_.material_override = KvSurfaces.material("lime_wash")
+	if args.has("grey"):
+		floor_.material_override = StandardMaterial3D.new()
+		(floor_.material_override as StandardMaterial3D).albedo_color = Color(0.16, 0.17, 0.18)
 	add_child(floor_)
 	var cam := Camera3D.new()
 	cam.fov = 28.0
 	add_child(cam)
-	var b := KvBody.new()
-	b.who = str(args.get("who", "arjun"))
-	b.steps.ground = func(_p: Vector3) -> Dictionary: return {"y": 0.0, "n": Vector3.UP}
-	add_child(b)
-	b.place(Vector3.ZERO, 0.0)
+	var who := str(args.get("who", "arjun"))
+	var all := SIX if who == "all" else [who]
 	var kinds := Array(str(args.get("wear", "rain_coat,rain_hat,rain_boots,rain_cistern")).split(","))
-	if kinds != [""]:
-		b.wear(kinds)
 	var wet := float(args.get("wet", 0.0))
-	b.set_wet(wet)
 	var pose := str(args.get("pose", "stand"))
-	b.fight = float(pose == "fight")
-	b.kneel = float(pose == "kneel")
-	b.aim = float(pose == "aim")
-	b.aim_way = Vector3(0.1, 0.0, 1.0).normalized()
 	var v: float = {"walk": 1.4, "run": 5.0}.get(pose, 0.0)
+	var people: Array[KvBody] = []
+	for w: String in all:
+		var one := KvBody.new()
+		one.who = w
+		one.steps.ground = func(_p: Vector3) -> Dictionary: return {"y": 0.0, "n": Vector3.UP}
+		add_child(one)
+		one.place(Vector3((people.size() - (all.size() - 1) * 0.5) * 0.95, 0, 0), 0.0)
+		if kinds != [""]:
+			one.wear(kinds)
+		one.set_wet(wet)
+		one.fight = float(pose == "fight")
+		one.kneel = float(pose == "kneel")
+		one.aim = float(pose == "aim")
+		one.aim_way = Vector3(0.1, 0.0, 1.0).normalized()
+		if args.has("hold"):
+			one.hold(str(args.hold))
+		people.append(one)
+	var b := people[0]
 	if args.has("dark"):
 		await _dark(b, cam, float(args.dark))
 		return
@@ -73,9 +97,10 @@ func _ready() -> void:
 		RenderingServer.render_loop_enabled = false
 		for k in 45:
 			z += v / 30.0
-			b.move(1.0 / 30, Vector3(0, 0, z), 0.0, Vector3(0, 0, v))
-			if b.worn:
-				b.worn.wet = wet
+			for one in people:
+				one.move(1.0 / 30, Vector3(one.position.x, 0, z), 0.0, Vector3(0, 0, v))
+				if one.worn:
+					one.worn.wet = wet
 			var mid := Vector3(0, p[3] if p.size() > 3 else 0.95, z)
 			cam.global_position = Vector3(mid.x, p[1], mid.z) + Vector3(sin(turn), 0, cos(turn)) * p[2]
 			cam.look_at(mid)
@@ -85,6 +110,9 @@ func _ready() -> void:
 				KvSet.ready(b, b.worn.on[slot], int(args.level), true)
 				b.worn._sets[slot][0].mesh = KvSet.mesh(b, b.worn.on[slot], int(args.level))
 				b.worn._sets[slot][0].material_override = KvSet.material(b.worn.on[slot], int(args.level))
+		if args.has("grey"):
+			for one in people:
+				_grey(one)
 		RenderingServer.render_loop_enabled = true
 		for q in 4:
 			await RenderingServer.frame_post_draw
@@ -130,3 +158,29 @@ func _dark(b: KvBody, cam: Camera3D, metres: float) -> void:
 	var ok: bool = seen.rain <= found.values().max() and seen.rain >= found.values().min()
 	print("SET SHOT dark check %s: the set %.1f, what people find %.1f to %.1f" % ["PASS" if ok else "FAIL", seen.rain, found.values().min(), found.values().max()])
 	get_tree().quit()
+
+
+## Everything on them as clay: the shape has to be good before any colour helps it.
+func _grey(n: Node) -> void:
+	for c in n.get_children(true):
+		_grey(c)
+	var m := n as GeometryInstance3D
+	if m == null or not m.material_override is ShaderMaterial or m.has_meta("grey"):
+		return
+	m.set_meta("grey", true)
+	var was: ShaderMaterial = m.material_override
+	var code := was.shader.code
+	if not code.contains("void fragment()"):
+		m.material_override = StandardMaterial3D.new()
+		(m.material_override as StandardMaterial3D).albedo_color = Color(0.5, 0.5, 0.5)
+		return
+	var at := code.find("{", code.find("void fragment()"))
+	var deep := 1
+	var end := at
+	while deep > 0:
+		end += 1
+		deep += int(code[end] == "{") - int(code[end] == "}")
+	var now := was.duplicate() as ShaderMaterial
+	now.shader = Shader.new()
+	now.shader.code = code.substr(0, end) + "\n\tALBEDO = vec3(0.36);\n\tROUGHNESS = 0.55;\n\tMETALLIC = 0.0;\n\tSPECULAR = 0.4;\n\tEMISSION = vec3(0.0);\n" + code.substr(end)
+	m.material_override = now

@@ -414,8 +414,8 @@ def make(cell, only=None, whole=True):
 
 # ---------------------------------------------------------------- for bake.py
 APART = True                                                                  # every part in a file of its own: the game puts them on their bones
-LEVELS = dict(near=(6300, 1024), middle=(2000, 512), far=(560, 256))          # triangles of the right half without the tiles
-EXACT = dict(tile_e=(46, 18, 7), tile_s=(56, 18, 5), hat_h=(600, 200, 90), shin_h=(480, 130, 50))                          # of half a tile, and 84 of those lie on the shoulders
+LEVELS = dict(near=(4600, 1024), middle=(1800, 512), far=(560, 256))          # triangles of the right half without the tiles
+EXACT = dict(tile_e=(28, 16, 7), tile_s=(34, 16, 5), hat_h=(520, 200, 90), shin_h=(480, 130, 50))                          # of half a tile, and 84 of those lie on the shoulders
 SHARE = dict(hat_h=.28, hat_s=1.0, foot_h=.28, shin_h=.13, bracer_h=.25, cistern_g=.35, collar_g=.3, buckle_s=.3)
 FINER = dict(tile_e=.6, tile_s=.9, buckle_s=.5, collar_g=.8)
 TEXELS = dict(tile_e=2.0, tile_s=2.0, hat_h=.55, shin_h=.6, foot_h=.7, bracer_h=.8, cistern_g=1.0, buckle_s=1.2, collar_s=1.2)

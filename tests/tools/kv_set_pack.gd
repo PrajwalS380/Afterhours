@@ -21,7 +21,7 @@ func _ready() -> void:
 				_add(m, from + "/" + file.get_basename())
 				m.surface_set_name(m.get_surface_count() - 1, file.trim_prefix(who + "_").trim_suffix("_%s.corners" % level))
 		m.set_meta("fit", fit)
-		var to := KvSet.DIR + "%s_%s.res" % [who, level]
+		var to := KvSet.DIR + "%s/%s_%s.res" % [who, who, level]
 		if ResourceSaver.save(m, to, ResourceSaver.FLAG_COMPRESS) != OK:
 			push_error("not saved: " + to)
 		var picture := Image.load_from_file("%s/%s_%s.png" % [from, who, level])
@@ -34,7 +34,7 @@ func _ready() -> void:
 			for k in wide * wide:
 				one[k] = rgba[k * 4 + c]
 			flat.blit_rect(Image.create_from_data(wide, wide, false, Image.FORMAT_L8, one), Rect2i(0, 0, wide, wide), Vector2i(c % 2, c / 2) * wide)
-		var webp := KvSet.DIR + "%s_%s_shape.webp" % [who, level]
+		var webp := KvSet.DIR + "%s/%s_%s_shape.webp" % [who, who, level]
 		flat.save_webp(webp, true, q)
 		FileAccess.open(webp + ".import", FileAccess.WRITE).store_string("[remap]\n\nimporter=\"keep\"\n")
 		var kb := [FileAccess.get_file_as_bytes(to).size() / 1024, FileAccess.get_file_as_bytes(webp).size() / 1024]

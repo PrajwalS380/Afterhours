@@ -14,7 +14,7 @@ const RainShader := preload("res://game/kv/things/clothes/kv_set_rain.gdshader")
 ## As in KvWardrobe.PIECES, without the five numbers: a look has none. parts: what of the sculpture belongs to it.
 const LOOKS := {
 	"rain_coat": {"word": "Rainkeeper's coat", "slot": "body", "shape": "coat", "set": "rainkeeper", "parts": ["tile", "collar", "shoulder", "bracer", "buckle"],
-		"weave": KvWardrobe.STORM, "dye": Color(0.070, 0.085, 0.165), "second": Color(0.40, 0.45, 0.52), "style": KvWardrobe.FLY, "long": 0.70, "flare": 0.17, "cuff": 0.372, "collar": 0.0, "trim": true},
+		"weave": KvWardrobe.STORM, "dye": Color(0.070, 0.085, 0.165), "second": Color(0.40, 0.45, 0.52), "style": KvWardrobe.FLY, "long": 0.70, "flare": 0.10, "cuff": 0.372, "collar": 0.0, "trim": true},
 	"rain_hat": {"word": "Rainkeeper's hat", "slot": "head", "shape": "hat", "set": "rainkeeper", "parts": ["hat"]},
 	"rain_boots": {"word": "Rainkeeper's boots", "slot": "feet", "shape": "boots", "set": "rainkeeper", "parts": ["foot", "shin"]},
 	"rain_cistern": {"word": "Rainkeeper's cistern", "slot": "back", "shape": "pack", "set": "rainkeeper", "parts": ["cistern"]},
@@ -138,7 +138,7 @@ static func _card(st: SurfaceTool, top: Vector3, foot: Vector3, told: Vector2) -
 
 
 static func _picture(kind: String, level: int) -> String:
-	return DIR + "%s_%s" % [of(kind).set, LEVELS[level]]
+	return DIR + "%s/%s_%s" % [of(kind).set, of(kind).set, LEVELS[level]]
 
 
 ## How long their arm is, against the one it was made on: there the sleeve ends in the cuff.
@@ -166,7 +166,7 @@ static func _file(set_: String, level: int) -> Dictionary:
 	var key := "%s %d" % [set_, level]
 	_lock.lock()
 	if not _files.has(key):
-		var m: ArrayMesh = load(DIR + "%s_%s.res" % [set_, LEVELS[level]])
+		var m: ArrayMesh = load(DIR + "%s/%s_%s.res" % [set_, set_, LEVELS[level]])
 		_fits[set_] = m.get_meta("fit")
 		var out := {}
 		for i in m.get_surface_count():
