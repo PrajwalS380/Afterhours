@@ -5,14 +5,17 @@ extends Node3D
 ##   KvGrowth.bodies()          # boulders and trunks one can't walk through: on the server too
 
 const FILE := "res://game/kv/world/island/grows.json"
-enum { BOULDER, KNEE, STONES, PALM, BUSH }
+enum { BOULDER, KNEE, STONES, PALM, BUSH, CRAG }
 const PALM_NEAR := [14.0, 24.0, 36.0]     ## m for each picture setting
 const PALM_MIDDLE := [45.0, 75.0, 110.0]
 const BUSH_NEAR := [12.0, 20.0, 30.0]
 const BUSH_FAR := [55.0, 85.0, 120.0]
 const ROCK_NEAR := [20.0, 34.0, 50.0]
 const STONES_FAR := [30.0, 50.0, 75.0]
-const GRASS := [[34, 0.42], [54, 0.42], [80, 0.40]]      ## [tufts across, m between them]
+const GRASS := [[30, 0.42], [46, 0.42], [72, 0.40]]      ## [tufts across, m between them]
+const AHEAD := 4.5                       ## m that the square of grass lies before the eye
+const CELL := 40.0                       ## m: things in one cell are left out together when they lie behind one
+const ROCKS := ["rock 0 0", "rock 0 1", "rock 1 0", "rock 1 1", "rock 2 0", "rock 2 1"]
 const SHAPES := 3                         ## different boulders
 
 static var _all: Array = []
@@ -23,7 +26,8 @@ var grass := ShaderMaterial.new()
 var stone := ShaderMaterial.new()
 var _seen := Vector3.INF
 var _many := {}                          ## name → MultiMeshInstance3D
-var _where := []                         ## for each thing: Transform3D
+var _cells := []                         ## [middle, its things as [kind, x, z, near shape, 12 numbers], what of it is drawn far away: {id: numbers}, reach]
+var _looked := Vector2.ZERO
 var _tuft: MultiMeshInstance3D
 var _t := 0.0
 
@@ -36,6 +40,8 @@ static func all() -> Array:
 
 static func placed(q: Array) -> Transform3D:
 	var s: float = q[5]
+	if q[0] == CRAG:                           # the hill's bones: they stand upright and deep in it
+		return Transform3D(Basis(Vector3.UP, q[4]) * Basis.from_scale(Vector3(s, s * 1.15, s)), Vector3(q[1], q[2] - 0.05 * s, q[3]))
 	if q[0] <= STONES:                         # stones lie askew and sunk in
 		return Transform3D(Basis(Vector3.UP, q[4]) * Basis(Vector3.RIGHT, sin(q[4] * 7.0) * 0.18) * Basis.from_scale(Vector3(s, s * (0.75 + 0.35 * absf(sin(q[4] * 5.0))), s)), Vector3(q[1], q[2] - 0.12 * s, q[3]))
 	return Transform3D(Basis(Vector3.UP, q[4]).scaled(Vector3.ONE * s), Vector3(q[1], q[2] - 0.05, q[3]))
@@ -55,14 +61,13 @@ func _init() -> void:
 	var n := KvGroundPlan.N
 	grass.set_shader_parameter("heights", ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, ground.high.to_byte_array())))
 	grass.set_shader_parameter("first", ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, ground.first)))
-	for q: Array in all():
-		_where.append(placed(q))
+	_sort()
 	for k in 3:
 		_group("palm %d" % k, _shape("palm", k), leaves, 300, k == 0)
 	for k in 2:
 		_group("bush %d" % k, _shape("bush", k), leaves, 900, false)
 		for i in SHAPES:
-			_group("rock %d %d" % [i, k], _shape("rock %d" % i, k), stone, 500, k == 0)
+			_group("rock %d %d" % [i, k], _shape("rock %d" % i, k), stone, 420, k == 0)
 	_tufts()
 	Graphics.tier_changed.connect(func(_x: int) -> void:
 		_seen = Vector3.INF
@@ -119,44 +124,82 @@ func _process(dt: float) -> void:
 	grass.set_shader_parameter("now", _t)
 
 
-## Each picture. Things change between their near and far shapes when one has walked a few steps.
-func see(eye: Vector3) -> void:
-	grass.set_shader_parameter("middle", Vector2(eye.x, eye.z))
-	_tuft.visible = KvGroundPlan.the().off_shore(eye.x, eye.z) < 20.0
-	if eye.distance_squared_to(_seen) < 9.0:
-		return
-	_seen = eye
-	var t := clampi(Graphics.tier, 0, 2)
-	var put := {}
-	for id: String in _many:
-		put[id] = []
+## Things of the same neighbourhood together, with their numbers ready as the engine wants them.
+func _sort() -> void:
+	var by := {}
 	var list := all()
 	for i in list.size():
 		var q: Array = list[i]
-		var d := Vector2(q[1] - eye.x, q[3] - eye.z).length()
-		var id := ""
-		match int(q[0]):
-			PALM:
-				id = "palm %d" % (0 if d < PALM_NEAR[t] else 1 if d < PALM_MIDDLE[t] else 2)
-			BUSH:
-				id = "bush 0" if d < BUSH_NEAR[t] else "bush 1" if d < BUSH_FAR[t] else ""
-			_:
-				if q[0] != BOULDER and d > STONES_FAR[t] * (1.6 if q[0] == KNEE else 1.0):
-					continue
-				id = "rock %d %d" % [i % SHAPES, 0 if d < ROCK_NEAR[t] else 1]
-		if id == "":
+		var k := Vector2i(floori(q[1] / CELL), floori(q[3] / CELL))
+		if not by.has(k):
+			by[k] = [(Vector2(k) + Vector2(0.5, 0.5)) * CELL, [], {}]
+		var w := placed(q)
+		var n := PackedFloat32Array([w.basis.x.x, w.basis.y.x, w.basis.z.x, w.origin.x, w.basis.x.y, w.basis.y.y, w.basis.z.y, w.origin.y, w.basis.x.z, w.basis.y.z, w.basis.z.z, w.origin.z])
+		by[k][1].append([int(q[0]), Vector2(q[1], q[3]), i % SHAPES, n])
+		if q[0] in [PALM, BOULDER, CRAG]:           # the others can't be seen from afar
+			var id := "palm 2" if q[0] == PALM else "rock %d 1" % (i % SHAPES)
+			if not by[k][2].has(id):
+				by[k][2][id] = PackedFloat32Array()
+			var all_: PackedFloat32Array = by[k][2][id]
+			all_.append_array(n)
+			by[k][2][id] = all_
+	_cells = by.values()
+
+
+## Each picture. `way`: where one looks (x, z), ZERO: all round. Things change between their near and far shapes when one has walked
+## a few steps, and what lies behind one isn't drawn.
+func see(eye: Vector3, way := Vector2.ZERO) -> void:
+	way = way.normalized()
+	var mid := Vector2(eye.x, eye.z) + way * AHEAD
+	grass.set_shader_parameter("middle", mid)
+	_tuft.visible = KvGroundPlan.the().off_shore(eye.x, eye.z) < 20.0
+	if eye.distance_squared_to(_seen) < 9.0 and (way == _looked or way.dot(_looked) > 0.94):          # 20 degrees
+		return
+	_seen = eye
+	_looked = way
+	var t := clampi(Graphics.tier, 0, 2)
+	var at := Vector2(eye.x, eye.z)
+	var put := {}
+	for id: String in _many:
+		put[id] = PackedFloat32Array()
+	var close: float = PALM_MIDDLE[t] + CELL * 0.75
+	for c: Array in _cells:
+		var to: Vector2 = c[0] - at
+		var d := to.length()
+		if way != Vector2.ZERO and d > CELL * 1.6 and to.dot(way) < d * 0.17 - CELL * 0.75:       # 80 degrees to each side, for the camera sees 45 and may turn 20
 			continue
-		var w: Transform3D = _where[i]
-		(put[id] as Array).append_array([w.basis.x.x, w.basis.y.x, w.basis.z.x, w.origin.x, w.basis.x.y, w.basis.y.y, w.basis.z.y, w.origin.y, w.basis.x.z, w.basis.y.z, w.basis.z.z, w.origin.z])
+		if d > close:
+			for id: String in c[2]:
+				_add(put, id, c[2][id])
+			continue
+		for q: Array in c[1]:
+			var away := at.distance_to(q[1])
+			match int(q[0]):
+				PALM:
+					_add(put, "palm 0" if away < PALM_NEAR[t] else "palm 1" if away < PALM_MIDDLE[t] else "palm 2", q[3])
+				BUSH:
+					if away < BUSH_FAR[t]:
+						_add(put, "bush 0" if away < BUSH_NEAR[t] else "bush 1", q[3])
+				_:
+					if q[0] in [KNEE, STONES] and away > STONES_FAR[t] * (1.6 if q[0] == KNEE else 1.0):
+						continue
+					_add(put, ROCKS[q[2] * 2 + (0 if away < ROCK_NEAR[t] * (0.4 if q[0] == STONES else 1.0) else 1)], q[3])
 	for id: String in _many:
 		var mm: MultiMesh = _many[id].multimesh
-		var b := PackedFloat32Array(put[id])
-		var many := b.size() / 12
+		var b: PackedFloat32Array = put[id]
+		var many := mini(b.size() / 12, mm.instance_count)
 		_many[id].visible = many > 0
 		if many > 0:
 			b.resize(mm.instance_count * 12)
 			mm.buffer = b
 			mm.visible_instance_count = many
+
+
+static func _add(put: Dictionary, id: String, n: PackedFloat32Array) -> void:
+	var b: PackedFloat32Array = put[id]
+	put[id] = null                              # or the engine copies it each time
+	b.append_array(n)
+	put[id] = b
 
 
 # --- bodies -------------------------------------------------------------------------------------------------------------
@@ -211,7 +254,7 @@ static func _shape(id: String, far: int) -> Mesh:
 		elif id == "grass":
 			a = _grass()
 		else:
-			a = _rock_mesh(int(id.get_slice(" ", 1)), 3 - far)
+			a = _rock_mesh(int(id.get_slice(" ", 1)), 2 - far)
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		_made[key] = mesh
@@ -244,8 +287,8 @@ static func _rock(which: int, fine: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 700 + which
 	var cuts := []
-	for i in 11:
-		cuts.append([Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.35, 1), rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.62, 0.86)])
+	for i in 13:
+		cuts.append([Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.25, 0.9), rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.52, 0.84)])
 	var rough := FastNoiseLite.new()
 	rough.seed = which
 	rough.frequency = 1.3
@@ -254,8 +297,8 @@ static func _rock(which: int, fine: int) -> Array:
 		for c: Array in cuts:
 			var over: float = p.dot(c[0]) - c[1]
 			if over > 0.0:
-				p -= (c[0] as Vector3) * over * 0.92
-		p *= 1.0 + 0.10 * rough.get_noise_3dv(p * 1.4)
+				p -= (c[0] as Vector3) * over * 0.97
+		p *= 1.0 + 0.13 * rough.get_noise_3dv(p * 1.4)
 		p.y = maxf(p.y, -0.35)
 		v[i] = Vector3(p.x * [1.15, 0.95, 1.3][which], p.y * [0.95, 1.25, 0.8][which] + 0.12, p.z)
 	return [v, idx]
@@ -297,8 +340,8 @@ static func _palm(far: int) -> Array:
 	var idx := PackedInt32Array()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 71
-	var rings: int = [18, 7, 3][far]
-	var sides: int = [9, 6, 3][far]
+	var rings: int = [14, 6, 3][far]
+	var sides: int = [8, 5, 3][far]
 	var stem := func(t: float) -> Vector3: return Vector3(0.95 * t * t, 7.6 * t, 0.35 * t * t * t)
 	for i in rings + 1:
 		var t := float(i) / rings
@@ -316,7 +359,7 @@ static func _palm(far: int) -> Array:
 				var k2 := (k + 1) % sides
 				idx.append_array([p + k, i * sides + k, p + k2, p + k2, i * sides + k, i * sides + k2])
 	var top: Vector3 = stem.call(1.0)
-	var fronds: int = [22, 17, 11][far]
+	var fronds: int = [21, 14, 9][far]
 	for f in fronds:
 		var dead := far < 2 and f >= fronds - 4
 		var a := f * 2.39996 + rng.randf_range(-0.15, 0.15)
@@ -340,8 +383,8 @@ static func _palm(far: int) -> Array:
 					if i > 0:
 						idx.append_array([b + i * 2 - 2, b + i * 2 - 1, b + i * 2, b + i * 2, b + i * 2 - 1, b + i * 2 + 1])
 			continue
-		var many: int = [24, 11][far]
-		var wide: float = [0.052, 0.115][far]
+		var many: int = [19, 9][far]
+		var wide: float = [0.062, 0.13][far]
 		for i in many:
 			var t := (i + 0.6) / many
 			var p: Vector3 = rib.call(t)
@@ -379,8 +422,8 @@ static func _bush(far: int) -> Array:
 	var idx := PackedInt32Array()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 72
-	var many: int = [150, 44][far]
-	var big: float = [1.0, 1.85][far]
+	var many: int = [230, 72][far]
+	var big: float = [0.82, 1.4][far]
 	for i in many:
 		var a := rng.randf() * TAU
 		var up := rng.randf()
@@ -402,7 +445,7 @@ static func _bush(far: int) -> Array:
 	return _arrays(v, n, c, idx)
 
 
-## One tuft: ten thin blades.
+## One tuft: eight thin blades.
 static func _grass() -> Array:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
@@ -410,7 +453,7 @@ static func _grass() -> Array:
 	var idx := PackedInt32Array()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 73
-	for i in 10:
+	for i in 8:
 		var a := i * 2.39996
 		var out := Vector3(cos(a), 0, sin(a))
 		var side := Vector3(-sin(a), 0, cos(a)) * 0.0065

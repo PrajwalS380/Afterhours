@@ -39,6 +39,7 @@ var bare := false                       ## without the cover of O-4: the older n
 var street_things: KvStreetThings        ## what one hides behind, in the lane and in the port (O-4)
 var quarter_look: KvQuarterLook          ## houses, quay and cranes of the port quarter, when dressed (K-37)
 var wide_look: KvGroundLook             ## the big island's ground (chapter 70), when the plan has one
+var growth: KvGrowth                   ## … and what grows on it
 var passers: KvPassers                ## strangers who come and go, when dressed (K-26). Off until somebody says passers.on = true
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
 var _house_lamps: Array[OmniLight3D] = []
@@ -73,9 +74,12 @@ func _ready() -> void:
 	if plan.wide:
 		if solid:
 			add_child(plan.wide.body())
+			add_child(KvGrowth.bodies())
 		if dressed:
 			wide_look = KvGroundLook.new()
 			add_child(wide_look)
+			growth = KvGrowth.new()
+			add_child(growth)
 	if dressed:
 		for id: String in plan.told:
 			_house(id)
@@ -298,6 +302,8 @@ func _process(_dt: float) -> void:
 func look_from(eye: Vector3) -> void:
 	if wide_look:
 		wide_look.see(eye)
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		growth.see(eye, Vector2(-cam.global_basis.z.x, -cam.global_basis.z.z) if cam else Vector2.ZERO)
 	for c in machines:
 		var gap := eye.distance_to(c.position)
 		c.set_level_once("near" if gap < [0.0, 2.5, 5.0][clampi(Graphics.tier, 0, 2)] else "middle" if gap < 14.0 else "far")

@@ -63,7 +63,10 @@ func _ready() -> void:
 		cam.position = Vector3(float(q[0]), KvGroundPlan.the().level(float(q[0]), float(q[1])) + high, float(q[1]))
 		cam.rotation_degrees = Vector3(float(q[3]), float(q[2]), 0)
 		for part: Node3D in parts:
-			part.call("see", cam.position)
+			if part is KvGroundLook:
+				part.see(cam.position)
+			else:
+				part.see(cam.position, Vector2(-cam.basis.z.x, -cam.basis.z.z))
 			if part.has_method("weather"):
 				part.call("weather", 0.25 if day else 0.65)
 		for i in 4:

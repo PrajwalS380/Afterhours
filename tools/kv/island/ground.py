@@ -52,7 +52,8 @@ def today(x, z):
     """How high the plan's blocks are at their rim, for the ground beside them."""
     street = FOOT + SLOPE * np.clip(x, 0, STEP0)
     lane = street + (HIGH - street) * smooth(STEP0 - 9, STEP0 + 9, x)
-    return np.where(z > 17.6, np.where(x < 107.0, FOOT + SLOPE * np.maximum(x, 0), lane), lane)
+    port = FOOT + SLOPE * np.clip(x, 0, 107)
+    return lane + (port - lane) * smooth(20, 44, z) * (z > 17.6)
 
 
 def beside(x, z):
@@ -71,6 +72,12 @@ def near_line(x, z, line):
         t = np.clip(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1)
         best = np.minimum(best, np.hypot(x - ax - t * dx, z - az - t * dz))
     return best
+
+
+def way_up(x, z):
+    """m to the nearer of the two ways up Signal Hill"""
+    x, z = np.atleast_1d(x), np.atleast_1d(z)
+    return np.minimum(near_line(x, z, [(388, -128), (418, -160), (436, -196), (462, -205)]), near_line(x, z, [(534, -160), (506, -176), (484, -214), (462, -205)]))
 
 
 def coast(x, z):
@@ -109,7 +116,7 @@ def heights():
     hill = 31.0 * high ** 1.1 + 5.5 * high * fbm(100, wx, wz, 54, 4, True) * smooth(0.05, 0.5, high)
     tilt = hill + 0.06 * x - 0.045 * z + 1.4 * fbm(110, x, z, 38)
     part = np.mod(tilt, 3.4) / 3.4
-    way = np.minimum(near_line(x, z, [(388, -128), (418, -160), (436, -196), (462, -205)]), near_line(x, z, [(534, -160), (506, -176), (484, -214), (462, -205)]))
+    way = way_up(x, z)
     steep = smooth(0.18, 0.5, high) * smooth(3.5, 9.0, way)
     hill += 3.4 * (smooth(0.40, 0.88, part) - part) * steep
     h += nd.gaussian_filter(hill, 0.75)
@@ -172,28 +179,28 @@ def cover(x, z, h, d, high, pans, mang, line, b):
 
 
 def grows(x, z, h, d, high, pans, mang, line, b, lean):
-    """[kind, x, y, z, turn, size]: 0 boulder, 1 kneel-high stone, 2 stones, 3 palm, 4 bush"""
+    """[kind, x, y, z, turn, size]: 0 boulder, 1 kneel-high stone, 2 stones, 3 palm, 4 bush, 5 crag of the hill"""
     rng = np.random.default_rng(317)
     at = lambda a, px, pz: float(nd.map_coordinates(a, [[(pz - Z0) / STEP], [(px - X0) / STEP]], order=1)[0])
     out, taken = [], []
     clump = fbm(300, x, z, 34, 3)
-    for kind, many, gap in [(0, 170, 9.0), (1, 330, 5.0), (3, 300, 4.5), (2, 420, 3.0), (4, 900, 2.0)]:
+    for kind, many, gap in [(0, 170, 9.0), (1, 330, 5.0), (3, 300, 4.5), (5, 80, 7.0), (2, 420, 3.0), (4, 900, 2.0)]:
         made = tries = 0
         while made < many and tries < 60000:
             tries += 1
             px, pz = rng.uniform(-10, 596), rng.uniform(-312, 312)
             y, off, steep, up = at(h, px, pz), at(d, px, pz), at(lean, px, pz), at(high, px, pz)
-            if off < 4 or at(b, px, pz) < (5 if kind < 2 else 2.5) or at(pans, px, pz) > 0.05 or steep > (0.34 if kind < 2 else 0.5):
+            if off < 4 or at(b, px, pz) < (5 if kind < 2 else 2.5) or at(pans, px, pz) > 0.05 or steep > (0.34 if kind < 2 else 1.2 if kind == 5 else 0.5) or kind == 5 and (up < 0.28 or way_up(px, pz) < 8):
                 continue
             if at(line, px, pz) < 12 and kind in (0, 3, 4) or y < (1.35 if kind != 4 else 1.7):
                 continue
             c = at(clump, px, pz)
-            want = {0: 0.12 + 1.1 * up, 1: 0.35 + 0.6 * up, 2: 0.3 + 0.5 * up, 3: max(0.0, 0.25 + 1.3 * c) * (1.6 if off < 60 else 0.7) * (up < 0.2), 4: 0.25 + 1.2 * max(c, 0) + 0.8 * at(mang, px, pz)}[kind]
+            want = {5: 0.25 + steep, 0: 0.12 + 1.1 * up, 1: 0.35 + 0.6 * up, 2: 0.3 + 0.5 * up, 3: max(0.0, 0.25 + 1.3 * c) * (1.6 if off < 60 else 0.7) * (up < 0.2), 4: 0.25 + 1.2 * max(c, 0) + 0.8 * at(mang, px, pz)}[kind]
             if rng.random() > want or any((px - q[0]) ** 2 + (pz - q[1]) ** 2 < max(gap, q[2]) ** 2 for q in taken if kind < 2 or q[2] > 4):
                 continue
-            size = {0: rng.uniform(1.5, 2.7) * (1 + 0.5 * up), 1: rng.uniform(0.85, 1.15), 2: rng.uniform(0.3, 0.6), 3: rng.uniform(0.8, 1.25), 4: rng.uniform(0.7, 1.4)}[kind]
-            low = min(at(h, px + a, pz + c_) for a, c_ in [(size, 0), (-size, 0), (0, size), (0, -size)]) if kind < 2 else y
-            out.append([kind, round(px, 2), round(low if kind < 2 else y, 2), round(pz, 2), round(rng.uniform(0, 6.283), 2), round(size, 2)])
+            size = {5: rng.uniform(2.8, 5.6), 0: rng.uniform(1.5, 2.7) * (1 + 0.5 * up), 1: rng.uniform(0.85, 1.15), 2: rng.uniform(0.3, 0.6), 3: rng.uniform(0.8, 1.25), 4: rng.uniform(0.7, 1.4)}[kind]
+            low = min(at(h, px + a, pz + c_) for a, c_ in [(size, 0), (-size, 0), (0, size), (0, -size)]) if kind < 2 or kind == 5 else y
+            out.append([kind, round(px, 2), round(low, 2), round(pz, 2), round(rng.uniform(0, 6.283), 2), round(size, 2)])
             taken.append((px, pz, gap))
             made += 1
     return out
@@ -214,7 +221,7 @@ def main():
     open(os.path.join(OUT, "ground.bin"), "wb").write(b"".join(q.tobytes() for q in planes))
     g = grows(x, z, h, d, high, pans, mang, line, b, lean)
     json.dump(g, open(os.path.join(OUT, "grows.json"), "w"), separators=(",", ":"))
-    print("grows", [sum(1 for q in g if q[0] == k) for k in range(5)], "dry %d m2, highest %.1f m, steeper than 1:1.2 %.1f %%" % (dry.sum() * STEP * STEP, h.max(), 100 * (lean[dry] > 0.83).mean()))
+    print("grows", [sum(1 for q in g if q[0] == k) for k in range(6)], "dry %d m2, highest %.1f m, steeper than 1:1.2 %.1f %%" % (dry.sum() * STEP * STEP, h.max(), 100 * (lean[dry] > 0.83).mean()))
     if "--picture" in sys.argv:
         from PIL import Image
         paint = np.array([[92, 110, 54], [142, 122, 84], [122, 58, 40], [196, 176, 130], [128, 126, 122], [128, 104, 80], [222, 196, 150], [74, 66, 52]], float)
@@ -227,8 +234,8 @@ def main():
         dr = ImageDraw.Draw(im)
         for k, px, _, pz, _, s in g:
             q = ((px - X0) / STEP * 4, (pz - Z0) / STEP * 4)
-            r = [5, 2.5, 1, 3, 1.5][k]
-            dr.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], fill=[(60, 56, 52), (80, 74, 66), (110, 100, 90), (34, 78, 30), (60, 90, 40)][k])
+            r = [5, 2.5, 1, 3, 1.5, 8][k]
+            dr.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], fill=[(60, 56, 52), (80, 74, 66), (110, 100, 90), (34, 78, 30), (60, 90, 40), (70, 50, 40)][k])
         for r in BLOCKS:
             dr.rectangle([(r[0] - X0) * 2, (r[2] - Z0) * 2, (r[1] - X0) * 2, (r[3] - Z0) * 2], outline=(255, 60, 60))
         im.save(sys.argv[sys.argv.index("--picture") + 1])

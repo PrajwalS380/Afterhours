@@ -13,6 +13,7 @@ func _ready() -> void:
 	KvSurviveNight.level = int(a.get("level", 6))
 	KvSurviveNight.opening_wanted = false
 	KvQuarterLook.off = "--plain" in args
+	KvGroundPlan.wanted = "--wide" in args          # the big island (chapter 70)
 	var t0 := Time.get_ticks_msec()
 	var n := KvSurviveNight.new()
 	n.seed_ = int(a.get("seed", 5))

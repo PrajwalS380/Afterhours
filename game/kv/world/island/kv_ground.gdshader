@@ -13,7 +13,7 @@ uniform float wet : hint_range(0.0, 1.0) = 0.6;
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 
-const float METRES[8] = {2.3, 2.0, 2.7, 3.2, 1.9, 5.2, 2.3, 2.8};
+const float METRES[8] = {2.3, 2.0, 2.7, 3.2, 1.9, 3.6, 2.3, 2.8};
 const vec3 TINT[8] = {vec3(0.47, 0.50, 0.36), vec3(0.74, 0.66, 0.46), vec3(1.12, 1.0, 0.92), vec3(1.55, 1.42, 1.22), vec3(0.8), vec3(0.80, 0.80, 0.84), vec3(0.85), vec3(0.95)};
 const float DRINKS[8] = {0.55, 0.6, 0.7, 0.75, 0.35, 0.45, 0.6, 0.8};
 
