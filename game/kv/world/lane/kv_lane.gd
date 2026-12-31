@@ -39,6 +39,7 @@ var bare := false                       ## without the cover of O-4: the older n
 var street_things: KvStreetThings        ## what one hides behind, in the lane and in the port (O-4)
 var quarter_look: KvQuarterLook          ## houses, quay and cranes of the port quarter, when dressed (K-37)
 var wide_look: KvGroundLook             ## the big island's ground (chapter 70), when the plan has one
+var back_rows: KvBackRows                ## the lane's neighbours as the hills see them, and the tram's sheds
 var port_far: KvPortFar                  ## the whole port from the hills, in two draws
 var growth: KvGrowth                   ## … and what grows on it
 var passers: KvPassers                ## strangers who come and go, when dressed (K-26). Off until somebody says passers.on = true
@@ -96,15 +97,20 @@ func _ready() -> void:
 	if quarter_look:
 		quarter_look.setup(self)
 		add_child(quarter_look)
-		var shade := KvPortShade.new()
-		var own: Array[Node] = [quarter_look.yard, quarter_look.halls]
-		own.append_array(quarter_look.houses.values())
-		shade.setup(plan, own)
-		add_child(shade)
 		if plan.wide:
+			back_rows = KvBackRows.new()
+			back_rows.setup(self)
+			add_child(back_rows)
 			port_far = KvPortFar.new()
 			port_far.setup([quarter_look, street_things, get_node("quarter ground")] as Array[Node])
 			add_child(port_far)
+		var shade := KvPortShade.new()
+		var own: Array[Node] = [quarter_look.yard, quarter_look.halls]
+		own.append_array(quarter_look.houses.values())
+		if back_rows:
+			own.append(back_rows)
+		shade.setup(plan, own)
+		add_child(shade)
 	if dressed:
 		roofs = KvRoofs.new()
 		roofs.setup(self)
@@ -173,7 +179,7 @@ func _show(group: String, list: Array) -> void:
 		if dressed:
 			part = _made(part)
 		if dressed and quarter:
-			part = part.filter(func(b: KvLanePlan.Block) -> bool: return not KvQuarterLook.covers(b))
+			part = part.filter(func(b: KvLanePlan.Block) -> bool: return not KvQuarterLook.covers(b) and not (plan.wide and KvBackRows.ours(b)))
 		if dressed and (group == "street things" or group.begins_with("street T")):      # they have looks of their own
 			continue
 		if part.is_empty():
@@ -333,6 +339,7 @@ func look_from(eye: Vector3) -> void:
 		street_things.look_from(eye, clampi(Graphics.tier, 0, 2))
 	if port_far:
 		port_far.see(eye)
+		back_rows.look_from(eye, clampi(Graphics.tier, 0, 2))
 	if quarter_look and quarter_look.quay and not (port_far and port_far.far):      # built already
 		quarter_look.look_from(eye)
 	if roofs:

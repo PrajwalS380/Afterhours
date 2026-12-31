@@ -13,7 +13,7 @@ func setup(plan: KvLanePlan, of: Array[Node]) -> void:
 	name = "PortShade"
 	var by := {}
 	for b in plan.blocks:
-		if not KvQuarterLook.covers(b) or KvShipLook.covers(b):
+		if not (KvQuarterLook.covers(b) or plan.wide and KvBackRows.ours(b)) or KvShipLook.covers(b):
 			continue
 		var big := b.hi - b.lo
 		if maxf(maxf(big.x, big.z), big.y) < LEAST:

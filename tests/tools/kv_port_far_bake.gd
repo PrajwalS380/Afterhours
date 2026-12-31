@@ -1,12 +1,22 @@
 extends Node3D
 ## Makes the port's far picture (KvPortFar): everything that stands there, joined, with corners closer than a cell put together.
 ##   xvfb-run -a godot --path . res://tests/tools/kv_port_far_bake.tscn
+## With -- --back: the houses of KvBackRows for far away, one file for each.
 
 const CELL := {"things": 0.24, "sheet": 0.42}
 const COARSE := {"things": 0.55, "sheet": 0.95}
 
 
 func _ready() -> void:
+	if "--back" in OS.get_cmdline_user_args():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(KvBackRows.FAR_FILES.get_base_dir()))
+		for id: String in KvBackRows.HOUSES:
+			var h := KvHouse.read(KvQuarterLook.HOUSES + id)
+			var m: Mesh = h.parts.middle.mesh
+			ResourceSaver.save(_join([[m.surface_get_arrays(0), Transform3D.IDENTITY]], 0.3, Vector3(0.34, 0.2, 0.08)), KvBackRows.FAR_FILES % id, ResourceSaver.FLAG_COMPRESS)
+			h.free()
+		get_tree().quit()
+		return
 	Graphics.force_tier(0)
 	var lane := KvLane.new()
 	lane.quarter = true
@@ -53,7 +63,7 @@ func _take(parts: Dictionary, g: GeometryInstance3D, mesh: Mesh, at: Transform3D
 			parts.get_or_add(what + str(i), []).append([mesh.surface_get_arrays(s), at])
 
 
-func _join(list: Array, cell: float) -> ArrayMesh:
+func _join(list: Array, cell: float, size := Vector3.ONE * cell) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
@@ -79,10 +89,10 @@ func _join(list: Array, cell: float) -> ArrayMesh:
 			var p := at * vs[i]
 			var nn := (turn * ns[i]).normalized()
 			var kind := u2[i] as Vector2 if u2 else Vector2.ZERO
-			var key := [Vector3i((p / cell).round()), Vector3i((nn * 1.3).round()), roundi(kind.x), roundi(kind.y), (cs[i] as Color).to_rgba32() >> 12 & 0xCCCCC if cs else 0]
+			var key := [Vector3i((p / size).round()), Vector3i((nn * 1.3).round()), roundi(kind.x), roundi(kind.y), (cs[i] as Color).to_rgba32() >> 12 & 0xCCCCC if cs else 0]
 			if not seen.has(key):
 				seen[key] = v.size()
-				v.append(p)
+				v.append(p - nn * (0.16 if kind.y >= 16.0 or roundi(kind.x) == KvSheetBuild.WINDOW else 0.0))      # lit rooms stay behind their walls
 				n.append(nn)
 				uv.append(u1[i] if u1 else Vector2.ZERO)
 				uv2.append(kind)
@@ -107,6 +117,10 @@ func _join(list: Array, cell: float) -> ArrayMesh:
 			s.sort()
 			if faces.has(s):
 				continue
+			if uv2[f[0]].y >= 16.0 or roundi(uv2[f[0]].x) == KvSheetBuild.WINDOW:      # a slit of lit room beside a ledge that went
+				var ys := [v[f[0]].y, v[f[1]].y, v[f[2]].y]
+				if ys.max() - ys.min() < 0.6:
+					continue
 			faces[s] = true
 			idx.append_array(f)
 	var a := []
