@@ -79,7 +79,8 @@ Both are numbers only (`tools/kv/house/fight/godown.py`, `chawl.py`); the fight 
 - **Chawl**: galleries round a yard on two upper floors, wooden balconies to the street, a stone stair in the middle and an iron one outside on each side.
 - **Weakest**: the plan's things are still boxes; the chawl's rooms are nearly empty of takedowns, people fight over yard, stairs and galleries. The godown's west hall
   came to a third of all takedowns in some earlier versions, so moving its stacks later needs the checker again.
-- Not there yet: `ways()`, surfaces, light, three distances.
+- `godown_ways.json`, `chawl_ways.json`: 455 and 369 points, 706 and 690 places to hide, nothing lost. `KvStreet.ways()` learns the two names when they get a place.
+- Not there yet: surfaces, light, three distances.
 
 ## K-55: the proof street, first gate (grey)
 `renders/K-55-grey.webp` (clay pictures, our own characters for scale) and `renders/K-55-plan.webp` (all floors: green = cover beside you, orange = up to 4 m away; a yellow dot can be moved or tipped).
