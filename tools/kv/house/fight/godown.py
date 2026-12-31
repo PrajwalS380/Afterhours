@@ -6,7 +6,8 @@ W, D, T, I = 40.0, 22.0, 0.50, 0.40
 S = 4.4
 L, R, F, B = T, W - T, T, D - T
 P1, P2 = 13.0, 26.6                                  # the two fire walls
-TOP = 8.8
+TOP = 8.0                                             # the walls; each hall has a roof of its own with its gable to the street
+RIDGE = 3.0
 G = 2.6                                               # how wide the gallery is
 HIGH = 2.6
 VOIDS = [(3.1, 10.4, 3.1, B - G), (P1 + I + G, P2 - G, 3.1, B - G), (29.6, R - G, 3.1, B - G)]
@@ -17,7 +18,7 @@ def make():
     door = lambda a, w=1.6, **m: ("door", a, a + w, 0.0, HIGH, m)
     window = lambda a, w=1.6, sill=0.9, **m: ("window", a, a + w, sill, 2.5, m)
     gate = lambda a, w, down: ("shutter", a, a + w, 0.0, 3.2, dict(down=down))
-    h.wall("x", 0.0, T, 0.0, W, 0.0, TOP, [gate(4.6, 3.4, 0.0), gate(18.2, 3.6, 0.0), gate(31.6, 3.4, 0.6), window(9.8), window(14.6), window(23.6), window(36.6),
+    h.wall("x", 0.0, T, 0.0, W, 0.0, TOP, [gate(4.6, 3.4, 0.6), gate(18.2, 3.6, 0.0), gate(31.6, 3.4, 0.0), window(9.8), window(14.6), window(23.6), window(36.6),
            ("door", 5.4, 7.2, 0.0, HIGH, dict(base=S)), ("door", 19.1, 20.9, 0.0, HIGH, dict(base=S)), ("door", 32.4, 34.2, 0.0, HIGH, dict(base=S)), window(1.4, base=S), window(10.0, base=S), window(15.0, base=S), window(23.4, base=S), window(28.0, base=S), window(36.8, base=S)], outer=True)
     h.wall("x", B, T, 0.0, W, 0.0, TOP, [door(3.6, 2.0), door(21.6, 2.0), door(34.0, 2.0), window(8.6), window(15.6), window(29.0),
            window(4.4, base=S), window(10.2, base=S), ("door", 19.0, 20.6, 0.0, HIGH, dict(base=S)), window(24.0, base=S), window(30.0, base=S), window(35.6, base=S)], outer=True)
@@ -32,7 +33,26 @@ def make():
     h.floor(1, L, P1, F, B, [west, (L, 3.1, 7.6, 13.9)], stuff=WOOD, thick=0.2)
     h.floor(1, P1 + I, P2, F, B, [mid], stuff=WOOD, thick=0.2)
     h.floor(1, P2 + I, R, F, B, [east, (R - G, R, 3.6, 9.4)], stuff=WOOD, thick=0.2)
-    h.floor(2, 0.0, W, 0.0, D, [(5.0, 7.4, 8.4, 10.8), (18.4, 20.2, 12.2, 15.2), (23.0, 24.4, 5.2, 7.4), (32.0, 34.8, 10.0, 12.4)], name="roof", y=TOP + 0.15, thick=0.15, stuff=STEEL)
+    h.floor(2, 0.0, W, 0.0, D, name="roof", y=TOP + RIDGE + 0.1, thick=0.1, stuff=STEEL)          # where bullets end: what one sees is below
+    holes = [(3.4, 5.6, 8.2, 11.0), (8.6, 10.2, 15.6, 17.4), (15.0, 17.0, 12.0, 15.0), (22.2, 23.8, 5.0, 7.4), (30.4, 32.4, 9.0, 12.4), (35.0, 37.0, 15.4, 17.0)]
+    for a, b in ((0.0, P1 + I / 2), (P1 + I / 2, P2 + I / 2), (P2 + I / 2, W)):
+        m, o = (a + b) / 2, 0.45
+        h.slope(a - (o if a == 0.0 else 0.0), m, -o, D + o, TOP - (o * RIDGE / (m - a) if a == 0.0 else 0.0), TOP + RIDGE, without=holes)
+        h.slope(m, b + (o if b == W else 0.0), -o, D + o, TOP + RIDGE, TOP - (o * RIDGE / (m - a) if b == W else 0.0), without=holes)
+        h.gable(a, b, TOP, RIDGE - 0.12, 0.0, T), h.gable(a, b, TOP, RIDGE - 0.12, B, T)
+        for k in range(5):                                  # trusses of teak: a tie, two rafters, a post, two struts
+            d = 2.9 + k * 4.05
+            h.beam((a, TOP - 0.1, d), (b, TOP - 0.1, d), 0.22), h.beam((m, TOP - 0.1, d), (m, TOP + RIDGE - 0.15, d), 0.18)
+            for x in (a, b):
+                h.beam((x, TOP - 0.1, d), (m, TOP + RIDGE - 0.22, d), 0.18), h.beam((m, TOP + 0.2, d), ((x + m) / 2, TOP + RIDGE / 2 - 0.2, d), 0.12)
+        # to the street: a hoist over the loading door, piers, a round window in the gable
+        h.beam((m, TOP + 0.9, 1.4), (m, TOP + 0.9, -1.9), 0.26), h.beam((m, TOP - 0.2, 0.0), (m, TOP + 0.8, -1.4), 0.14)
+        h.beam((m, TOP + 0.75, -1.65), (m, 5.6, -1.65), 0.035, STEEL)
+        h.box("canopy", m - 3.4, m + 3.4, 3.62, 3.72, -1.9, 0.0, STEEL)
+        for x in (m - 3.2, m + 3.2):
+            h.beam((x, 2.6, 0.0), (x, 3.6, -1.7), 0.1, STEEL)
+    for x in (0.0, P1 - 0.1, P2 - 0.1, W - 0.6):
+        h.box("wall", x, x + 0.6, 0.0, TOP, -0.22, 0.0, BRICK), h.box("wall", x, x + 0.6, 0.0, TOP, D, D + 0.22, BRICK)
     # planks over the middle of each hall: the short way, and seen by everybody
     x0, x1, d0, d1 = mid
     h.box("floor", 19.2, 21.2, S - 0.14, S, d0, d1, WOOD)
@@ -87,7 +107,7 @@ def things(h):
         crate(0, x, 0.7, 1.1, 1.0)
     # west hall: cotton. High stacks in the middle of the ways, low ones beside them
     bale(0, 4.2, 3.6), tall(0, 7.6, 5.2), bale(0, 4.0, 7.4, 1.4, 2.0), bale(0, 10.8, 2.6, 1.6, 1.3), tall(0, 4.6, 12.0, 1.6, 2.0), tall(0, 7.6, 9.2, 2.0, 1.3), bale(0, 10.6, 8.6, 1.3, 1.8)
-    bale(0, 7.6, 12.6, 1.4, 1.8), bale(0, 10.4, 13.2, 1.4, 1.4), tall(0, 7.0, 16.2, 2.0, 1.5), bale(0, 1.2, 15.6, 1.6, 1.3), bale(0, 3.6, 17.2, 1.6, 1.2), bale(0, 10.4, 17.6, 1.6, 1.3), crate(0, 1.0, 2.2), bale(0, 6.4, 19.2, 1.6, 1.2)
+    tall(0, 7.6, 12.6, 1.6, 1.8), bale(0, 10.4, 13.2, 1.4, 1.4), tall(0, 7.0, 16.2, 2.0, 1.5), bale(0, 1.2, 15.6, 1.6, 1.3), bale(0, 3.6, 17.2, 1.6, 1.2), bale(0, 10.4, 17.6, 1.6, 1.3), crate(0, 1.0, 2.2), bale(0, 6.4, 19.2, 1.6, 1.2)
     # middle hall: tea chests and crates, a lorry's cart, a scale
     crate(0, 14.4, 2.4), p("crate stack", 0, 16.4, 17.8, 5.4, 6.8, 2.4, WOOD), crate(0, 19.4, 4.6, 2.0, 1.2), crate(0, 23.2, 2.6), p("crate stack", 0, 22.6, 24.0, 6.6, 8.0, 2.4, WOOD), crate(0, 14.2, 7.5, 1.3, 1.6)
     crate(0, 17.8, 9.2, 1.4, 1.4), p("cart", 0, 20.2, 22.6, 10.4, 11.8, 1.2, WOOD), crate(0, 24.6, 9.7, 1.3, 1.5), crate(0, 15.0, 12.0, 1.6, 1.3), p("crate stack", 0, 17.6, 19.0, 13.2, 14.6, 2.4, WOOD)

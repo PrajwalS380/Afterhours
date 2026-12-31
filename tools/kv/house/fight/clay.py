@@ -15,6 +15,11 @@ from embreex import rtcore_scene as rtcs             # noqa: E402
 from embreex.mesh_construction import TriangleMesh   # noqa: E402
 
 STREET, TURN = 7.5, 21.0
+# which houses stand there: (id, "N" north of the street or "S" south of it and turned round, x of its corner), and what stands beside them as blocks
+STREETS = {
+    1: ((("merchant", "N", 0.0), ("works", "S", TURN)), ((21.0, 32.0, 8.6, -1), (-16.0, -3.6, 11.5, -1), (21.3, 32.0, 10.5, 1), (-16.0, -3.4, 7.4, 1), (18.0, 21.0, 9.4, -1))),
+    2: ((("chawl", "N", 0.0), ("godown", "S", 36.0)), ((36.0, 48.0, 8.6, -1), (-17.0, -4.0, 11.5, -1), (38.5, 48.0, 10.5, 1), (-17.0, -6.4, 7.4, 1))),
+}
 # view: eye, look at, lens (degrees up and down), what's cut away: (house, top y) or None, people: (pose, x, y, z, turn)
 VIEWS = {
     "street": ((-8.5, 2.6, 5.4), (9.0, 4.6, -0.5), 58, None, [("run", 0.5, 0, 3.2, 90), ("stand", 5.6, 0, 1.2, 200), ("low", 9.0, 0, 5.9, 180), ("aim", 11.5, 4.0, -0.9, 200), ("back", 14.6, 0, 1.0, 20)]),
@@ -28,6 +33,16 @@ VIEWS = {
     "cut": ((-9.0, 21.0, 12.0), (8.6, 0.0, -6.5), 31, ("merchant", 3.0), [("run", 2.0, 0, 2.6, 90), ("aim_low", 5.4, 0, -3.9, 20), ("aim", 9.7, 0, -8.6, 250), ("stand", 14.5, 0, -11.3, 0), ("low", 1.0, 0, -10.6, 90)]),
     "cut_works": ((33.0, 21.0, -5.0), (10.0, 0.0, 13.5), 31, ("works", 3.0), [("run", 12.0, 0, 5.2, 90), ("aim_low", 9.3, 0, 14.2, 200), ("aim", 15.0, 0, 9.8, 60), ("stand", 3.0, 0, 9.4, 20), ("low", 18.6, 0, 11.6, 180)]),
     "cut_up": ((-9.0, 25.0, 12.0), (8.6, 4.0, -6.5), 31, ("merchant", 7.0), [("aim_low", 1.0, 4, -11.0, 120), ("aim", 9.6, 4, -8.0, 250), ("stand", 14.5, 4, -11.3, 0), ("run", 4.0, 4, -7.0, 90)]),
+    "2_street": ((-9.0, 2.4, 5.6), (13.0, 4.4, -0.8), 62, None, [("run", 0.5, 0, 2.6, 90), ("aim", 9.0, 3.6, -1.2, 200), ("low", 10.5, 0, 6.2, 180), ("back", 14.0, 0, 1.6, 20), ("aim_low", 24.2, 3.6, -1.6, 230)]),
+    "2_yard": ((14.8, 1.7, 0.6), (16.6, 4.4, -9.0), 84, None, [("stand", 11.0, 0, -5.4, 120), ("aim_low", 19.6, 0, -4.6, 300), ("aim", 9.0, 3.6, -5.0, 110), ("aim", 20.4, 7.2, -7.0, 200), ("run", 14.2, 3.6, -7.3, 90)]),
+    "2_above": ((8.0, 9.1, -3.6), (18.0, 3.6, -6.4), 84, None, [("run", 14.6, 0, -2.0, 60), ("aim_low", 19.8, 0, -5.6, 250), ("aim", 23.6, 3.6, -3.4, 270), ("low", 12.0, 7.2, -7.2, 100)]),
+    "2_room": ((6.5, 1.75, -8.0), (1.4, 1.2, -2.6), 78, None, [("aim_low", 2.6, 0, -4.4, 20), ("stand", 5.4, 0, -1.6, 250)]),
+    "2_front": ((-9.5, 3.2, 1.2), (16.0, 3.6, 10.5), 62, None, [("run", 3.4, 0, 3.4, 90), ("stand", 14.4, 0, 6.2, 190), ("low", 21.0, 0, 6.6, 160), ("aim", 16.0, 4.4, 8.3, 200)]),
+    "2_hall": ((34.6, 2.0, 27.0), (26.4, 2.4, 13.0), 78, None, [("aim_low", 30.6, 0, 20.6, 200), ("run", 27.0, 0, 23.6, 90), ("aim", 24.4, 4.4, 15.4, 60), ("low", 28.8, 0, 14.2, 150)]),
+    "2_maze": ((21.2, 1.7, 26.4), (14.4, 1.7, 12.0), 78, None, [("aim_low", 17.4, 0, 21.6, 160), ("run", 12.4, 0, 19.6, 90), ("aim", 16.0, 4.4, 16.8, 180)]),
+    "2_planks": ((15.8, 6.3, 26.6), (15.6, 3.6, 13.0), 84, None, [("aim_low", 15.6, 4.4, 20.4, 160), ("run", 19.6, 0, 18.0, 200), ("stand", 13.0, 0, 21.6, 90), ("aim", 10.8, 4.4, 17.0, 90)]),
+    "2_cut": ((-13.0, 27.0, 14.0), (15.0, 0.0, -7.0), 33, ("chawl", 3.0), [("run", 13.0, 0, 2.6, 90), ("aim_low", 13.6, 0, -5.4, 120), ("stand", 4.0, 0, -3.0, 40), ("low", 20.6, 0, -9.6, 90)]),
+    "2_cut_g": ((52.0, 31.0, -8.0), (15.0, 0.0, 19.0), 33, ("godown", 3.4), [("run", 16.0, 0, 4.0, 90), ("aim_low", 30.0, 0, 18.0, 200), ("stand", 8.0, 0, 22.0, 60), ("low", 17.4, 0, 20.4, 180)]),
 }
 
 
@@ -40,7 +55,7 @@ def tris_of_box(x0, x1, y0, y1, z0, z1):
 TINT = {"wood": 0.50, "cloth": 0.62, "steel": 0.40, "stone": 0.66, "brick": 0.72, "glass": 0.7}
 
 
-def house(name, cut):
+def house(name, side, turn, cut):
     q = importlib.import_module(name).make().out()
     top = cut[1] if cut and cut[0] == name else 99.0
     out, tone = [], []
@@ -49,10 +64,12 @@ def house(name, cut):
         y1 = min(y1, top)
         if y1 - y0 < 1e-4:
             return
-        out.append(tris_of_box(x0, x1, y0, y1, -d1, -d0) if name == "merchant" else tris_of_box(TURN - x1, TURN - x0, y0, y1, STREET + d0, STREET + d1))
+        out.append(tris_of_box(x0, x1, y0, y1, -d1, -d0) if side == "N" else tris_of_box(turn - x1, turn - x0, y0, y1, STREET + d0, STREET + d1))
         tone.extend([t] * 12)
 
     for b in q["boxes"]:
+        if b["name"] == "roof" and q.get("looks"):
+            continue
         t = TINT[b["stuff"]] if b.get("thing") else (0.66 if b["name"] == "rail" else 0.76)
         if b["name"] == "rail" and b.get("holes"):
             along = b["x1"] - b["x0"] > b["d1"] - b["d0"]
@@ -74,24 +91,45 @@ def house(name, cut):
             c = (u[0] + u[1]) / 2
             for a0, a1, y0, y1 in ((c - 0.025, c + 0.025, h["y0"], h["y1"]), (u[0], u[1], h["y1"] - 0.5, h["y1"] - 0.45)):
                 add(*((a0, a1, y0, y1, m - 0.02, m + 0.02) if h["axis"] == "x" else (m - 0.02, m + 0.02, y0, y1, a0, a1)), 0.55)
+    q3 = (lambda x, y, d: (x, y, -d)) if side == "N" else (lambda x, y, d: (turn - x, y, STREET + d))
+    for l in ([] if cut else q.get("looks", [])):
+        def solid(a, b, t):                                  # two faces with as many corners, and what joins them
+            for f in (a, b[::-1]):
+                out.append(np.array([[q3(*f[0]), q3(*f[i]), q3(*f[i + 1])] for i in range(1, len(f) - 1)], np.float32))
+                tone.extend([t] * (len(f) - 2))
+            for i in range(len(a)):
+                k = (i + 1) % len(a)
+                out.append(np.array([[q3(*a[i]), q3(*a[k]), q3(*b[k])], [q3(*a[i]), q3(*b[k]), q3(*b[i])]], np.float32))
+                tone.extend([t] * 2)
+        if l["kind"] == "slope":
+            solid(l["at"], [[x, y - l["thick"], d] for x, y, d in l["at"]], 0.55)
+        elif l["kind"] == "gable":
+            tri = [(l["u0"], l["y"]), (l["u1"], l["y"]), ((l["u0"] + l["u1"]) / 2, l["y"] + l["high"])]
+            solid(*[[(u, y, a) if l["along"] == "x" else (a, y, u) for u, y in tri] for a in (l["a"], l["a"] + l["thick"])], 0.72)
+        else:
+            p, r = np.array(l["at"][0], float), np.array(l["at"][1], float)
+            w = (r - p) / np.linalg.norm(r - p)
+            s_ = np.cross(w, [0, 1, 0]) if abs(w[1]) < 0.9 else np.array([1.0, 0, 0])
+            s_ = s_ / np.linalg.norm(s_) * l["wide"] / 2
+            v = np.cross(w, s_)
+            solid(*[[tuple(z + s_ + v), tuple(z - s_ + v), tuple(z - s_ - v), tuple(z + s_ - v)] for z in (p, r)], 0.5)
     return out, tone
 
 
 def scene(view, people):
     eye, to, lens, cut, crowd = VIEWS[view]
     tri, tone = [tris_of_box(-60, 80, -0.6, -0.001, -60, 70)], [0.5] * 12
-    for n in ("merchant", "works"):
+    houses, beside = STREETS[2 if view.startswith("2_") else 1]
+    for n, side, turn in houses:
         if cut and cut[0] != n:
             continue
-        a, b = house(n, cut)
+        a, b = house(n, side, turn, cut)
         tri += a
         tone += b
     if not cut:                                            # what stands beside them, only as blocks
-        for x0, x1, h, side in ((21.0, 32.0, 8.6, -1), (-16.0, -3.6, 11.5, -1), (21.3, 32.0, 10.5, 1), (-16.0, -3.4, 7.4, 1)):
+        for x0, x1, h, side in beside:
             tri.append(tris_of_box(x0, x1, 0, h, *((-14.0, 0.0) if side < 0 else (STREET, STREET + 13.0))))
             tone += [0.6] * 12
-        tri.append(tris_of_box(18.0, 21.0, 0, 9.4, -14.0, 0.0))
-        tone += [0.6] * 12
     if people:
         for pose, x, y, z, turn in crowd:
             p = np.fromfile(pathlib.Path(people) / (pose + ".tri"), np.float32).reshape(-1, 3, 3)

@@ -11,6 +11,7 @@ G = 2.0                                               # the galleries
 Y0, Y1, YD = WING + I + G, W - WING - I - G, BACK - G       # the yard under the open sky
 A, C = 13.65, 18.1                                    # the stair house stands between these walls
 TOP = 3 * S
+OUT = 1.9                                             # the balconies to the street
 STAIR = BACK + I + 1.25                                # the stairs begin here: beside the door nobody is seen from outside
 DOOR, HIGH = 1.3, 2.3
 
@@ -24,8 +25,8 @@ def make():
     # ------------------------------------------------ outer walls. The yard is open to the street but for a wall one can look over from upstairs
     for a, b in ((0.0, WING + I), (W - WING - I, W)):
         c = a + 1.2
-        h.wall("x", 0.0, T, a, b, 0.0, TOP, [q for f in fl for q in ((door(f, c + 0.6, 1.8) if f == 0 else window(f, c)), window(f, c + 3.2))], outer=True)
-    h.wall("x", 0.0, T, WING + I, W - WING - I, 0.0, 3.0, [("door", 12.2, 15.4, 0.0, 2.7, {}), ("door", 19.4, 20.9, 0.0, HIGH, {}), ("window", 9.8, 11.4, 0.9, 2.2, {})], outer=True)
+        h.wall("x", 0.0, T, a, b, 0.0, TOP, [q for f in fl for q in ((door(f, c + 0.6, 1.8) if f == 0 else door(f, c + 2.2)), window(f, c + 3.2) if f == 0 else window(f, c))], outer=True)
+    h.wall("x", 0.0, T, WING + I, W - WING - I, 0.0, 2.6, [("door", 12.6, 17.0, 0.0, 2.6, {}), ("door", 19.8, 21.3, 0.0, HIGH, {}), ("window", 9.4, 11.0, 0.9, 2.2, {})], outer=True)
     h.wall("d", 0.0, T, T, D - T, 0.0, TOP, [door(0, 2.6, 1.5), window(0, 10.2), window(1, 2.0), window(1, 5.2), door(1, 10.0, 1.4), window(2, 3.4), window(2, 10.2)], outer=True)
     h.wall("d", R, T, T, D - T, 0.0, TOP, [window(0, 3.2), door(0, 10.2, 1.5), window(1, 6.2), door(1, 1.9, 1.4), window(1, 10.4), door(2, 9.6, 1.4), window(2, 3.4)], outer=True)
     h.wall("x", B, T, 0.0, W, 0.0, TOP, [window(0, 2.6), door(0, 9.6, 1.6), window(0, 20.6), door(0, 27.2, 1.5), *[window(f, x) for f in (1, 2) for x in (2.8, 9.6, 21.0, 28.0)]], outer=True)
@@ -75,6 +76,27 @@ def make():
             h.box("rail", a[0], a[1], y, y + 1.05, a[2], a[3], WOOD)
     for x, d in ((Y0 - 0.12, 0.6), (Y0 - 0.12, YD + 0.12), (13.6, YD + 0.12), (18.2, YD + 0.12), (Y1 + 0.12, YD + 0.12), (Y1 + 0.12, 0.6)):
         h.box("post", x - 0.12, x + 0.12, 0.0, TOP, d - 0.12, d + 0.12, WOOD)
+    # to the street each side has two wooden balconies one over the other: along them one gets from the rooms to the galleries unseen from the yard
+    for x0, x1 in ((0.0, WING + I), (W - WING - I, W)):
+        for f in (1, 2):
+            y = f * S
+            h.box("floor", x0, x1, y - 0.16, y, -OUT, 0.0, WOOD), h.box("rail", x0, x1, y, y + 1.0, -OUT, -OUT + 0.07, WOOD, holes=0.45)
+            for a in ((x0, x0 + 0.07), (x1 - 0.07, x1)):
+                h.box("rail", *a, y, y + 1.0, -OUT, 0.0, WOOD, holes=0.45)
+        for k in range(4):
+            x = x0 + 0.1 + k * (x1 - x0 - 0.2) / 3
+            h.box("post", x - 0.07, x + 0.07, 0.0, TOP, -OUT, -OUT + 0.14, WOOD)
+        h.box("canopy", x0 - 0.1, x1 + 0.1, TOP - 0.1, TOP, -OUT - 0.1, 0.0, WOOD)
+    # ------------------------------------------------ the roof: tiles on three sides of the yard, over the stairs a tower with the water tank
+    e, up_, m = 0.75, 2.1, WING + I + G
+    for x0, x1 in ((-e, m + e), (W - m - e, W + e)):
+        c = (x0 + x1) / 2
+        h.slope(x0, c, -OUT - 0.3, D + e, TOP - 0.1, TOP + up_, stuff=STONE), h.slope(c, x1, -OUT - 0.3, D + e, TOP + up_, TOP - 0.1, stuff=STONE)
+        h.gable(x0 + e, x1 - e, TOP + 0.12, up_ - 0.35, 0.0, T), h.gable(x0 + e, x1 - e, TOP + 0.12, up_ - 0.35, B, T)
+    c = (YD - e + D + e) / 2
+    h.slope(m / 2, W - m / 2, YD - e, c, TOP - 0.1, TOP + up_, "d", stuff=STONE), h.slope(m / 2, W - m / 2, c, D + e, TOP + up_, TOP - 0.1, "d", stuff=STONE)
+    h.box("tower", A, C + I, TOP, TOP + 3.3, BACK, D, BRICK), h.box("tower", A - 0.2, C + I + 0.2, TOP + 3.3, TOP + 3.45, BACK - 0.2, D + 0.2, STONE)
+    h.box("tank", A + 0.8, C - 0.6, TOP + 3.45, TOP + 5.0, BACK + 0.9, D - 1.2, STEEL)
     # ------------------------------------------------ rooms
     for f in fl:
         n = ("ground", "first", "second")[f]
