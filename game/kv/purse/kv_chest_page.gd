@@ -38,6 +38,7 @@ static func grade_word(g: int) -> String:
 static func look_word(id: String) -> String:
 	match id:
 		"": return KvHomeFace.tr_s("As made")
+		"rainkeeper": return KvHomeFace.tr_s("Rainkeeper")
 		"night_bus": return KvHomeFace.tr_s("Night Bus")
 		"mango_crate": return KvHomeFace.tr_s("Mango Crate")
 		"ferry": return KvHomeFace.tr_s("Ferry Stripes")

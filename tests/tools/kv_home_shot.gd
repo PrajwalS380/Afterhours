@@ -34,7 +34,13 @@ func _ready() -> void:
 		for id: String in str(a.get("own", "")).split(",", false):
 			h.purse.give(id.get_slice("/", 0), id.get_slice("/", 1))
 			h.purse.wear(id.get_slice("/", 0), id.get_slice("/", 1))
-		h.story.carry = str(a.get("own", "kestrel")).get_slice("/", 0); h.hold()
+		if not str(a.get("own", "")).begins_with("set/"):
+			h.story.carry = str(a.get("own", "kestrel")).get_slice("/", 0)
+		h.hold()
+		if a.has("slot"):                    # --page trunk --slot set
+			h.face._slot = a.slot
+		if a.has("see") and h.face.wreck:    # --page wreck --see set/rainkeeper
+			h.face.wreck.hold(a.see)
 	if a.has("nights"):                      # --page wakes --own kestrel/cloudburst --nights 12 --awake voice,breath --power rising --at 1.6 --colour 1
 		var living := str(a.own).split(",")[0]
 		h.purse.used[living] = int(a.nights)

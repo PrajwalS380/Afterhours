@@ -2,6 +2,7 @@ extends Node3D
 ## A leap as recorded from real people (KvLeap), moment by moment from the side; above up from standing, below out of a run:
 ##   xvfb-run -a godot --path . --fixed-fps 60 --resolution 1600x620 res://tests/tools/kv_leap_shot.tscn -- --out a.png [--who meera] [--front] [--gun shikra]
 ## With --stop: above out of a run to standing, below out of a run and straight back.
+## With --fall: above knocked out while standing, below out of a run. With --low: crouched, slowly and quickly.
 
 const N := 12
 const G := 9.8
@@ -34,8 +35,8 @@ func _ready() -> void:
 	cam.make_current()
 	get_window().size = Vector2i(230, 330)
 	var pictures: Array[Image] = []
-	var stops := a.has("stop")
-	for speed: float in [0.0, 4.5] if not stops else [4.5, 4.6]:
+	var stops := a.has("stop") or a.has("fall") or a.has("low")
+	for speed: float in [0.0, 4.5] if not stops else [4.5, 4.6] if not a.has("low") else [1.2, 2.4]:
 		var b := KvBody.new()
 		b.who = str(a.get("who", "arjun"))
 		add_child(b)
@@ -48,7 +49,15 @@ func _ready() -> void:
 		var most := 0.0
 		var was := Vector3.ZERO
 		for i in 170:
-			if stops:
+			if a.has("fall"):
+				v.z = move_toward(v.z, speed if i < from and speed > 4.55 else 0.0, (12.0 if i < from else 9.0) / 60.0)
+				if i == from and speed < 4.55:
+					b.jolt(Vector3(0, 0, -2))          # shot from the front
+				b.lie = clampf((i - from) / 54.0, 0.0, 1.0)
+			elif a.has("low"):
+				v.z = speed
+				b.crouch = 1.0
+			elif stops:
 				v.z = move_toward(v.z, speed if i < from else 0.0 if speed < 4.55 else -3.4, (12.0 if i < from else 20.0) / 60.0)
 			elif i == from:
 				v.y = 3.6

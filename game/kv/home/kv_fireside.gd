@@ -209,6 +209,8 @@ func _flakes() -> void:
 func dress() -> void:
 	you.become(story.who)
 	KvWorn.prepare(you)
+	you.set_when = "always"
+	you.looks = purse.worn()
 	you.wear(story.wear.values().filter(func(k: String) -> bool: return k != ""))
 	you.set_wet(0.0)
 	hold()
@@ -260,7 +262,9 @@ func _pose(dt: float) -> void:
 
 ## What stands beside you at home, in the look you have chosen for it.
 func hold() -> void:
-	you.looks = purse.worn()
+	var on := purse.worn()
+	you.set_over(str(on.get("set", "")))
+	you.looks = on
 	you.hold(story.carry)
 
 
@@ -289,7 +293,11 @@ func land_chest(kind: String, id: String) -> void:
 func try_on(id: String) -> void:
 	var gun := id.get_slice("/", 0)
 	var look := id.get_slice("/", 1)
-	you.looks = {gun: "%s|%s|0" % [look, ",".join(KvLiving.POWERS)] if KvWakings.is_living(id) else look}
+	if gun == "set":
+		you.set_over(look)
+		return
+	you.set_over(str(purse.on.get("set", "")))
+	you.looks = {"set": you.looks.get("set", ""), gun: "%s|%s|0" % [look, ",".join(KvLiving.POWERS)] if KvWakings.is_living(id) else look}
 	you.hold("")
 	you.hold(gun)
 	if you.held is KvGunShape and KvGunLook.grade(look) == 4:

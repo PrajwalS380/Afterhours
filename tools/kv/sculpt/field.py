@@ -138,8 +138,10 @@ class Clay:
         i1 = np.minimum(self.d.shape, ((np.asarray(hi, float) - self.lo) / self.cell).astype(int) + 2)
         if (i1 <= i0).any():
             return
-        g = np.meshgrid(*[(self.lo[k] + np.arange(i0[k], i1[k]) * self.cell).astype(np.float32) for k in range(3)], indexing="ij")
-        self._join(tuple(slice(a, b) for a, b in zip(i0, i1)), f(*g).astype(np.float32), melt, cut)
+        for x0 in range(i0[0], i1[0], 48):                                   # in slices: a hat has eighty million cells
+            a, b = np.array([x0, i0[1], i0[2]]), np.array([min(x0 + 48, i1[0]), i1[1], i1[2]])
+            g = np.meshgrid(*[(self.lo[k] + np.arange(a[k], b[k]) * self.cell).astype(np.float32) for k in range(3)], indexing="ij")
+            self._join(tuple(slice(p, q) for p, q in zip(a, b)), f(*g).astype(np.float32), melt, cut)
 
     def bend(self, up):
         """Pushes everything up or down: up(y, s) says by how much what is at (y, s) has moved, in m. For small, smooth moves."""
