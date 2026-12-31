@@ -2736,6 +2736,7 @@ func _process(dt: float) -> void:
 	if lane.growth:
 		lane.growth.weather(0.75 * _wet, KvGrowth.sways(_now[1]))
 		lane.growth.stands = sound.hush         # when time stands, no leaf moves
+		lane.towns.night(snappedf(0.75 * _wet, 0.02), lane.lights.power("line/city") if lane.lights else 1.0)
 	shore.hear(walker.eye.global_position)
 	ashore.look_from(walker.eye.global_position)
 	if rock and rock.since() >= 0.0:             # the sea runs out, and comes back in one wave

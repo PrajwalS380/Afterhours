@@ -199,7 +199,12 @@ def cover(x, z, h, d, high, pans, mang, line, b):
     w[MUD] = 6.0 * mang + 3.0 * smooth(1.25, 0.8, h) + 1.5 * smooth(7, 1, b) * (d > 0)
     w[PANS] = 8.0 * pans
     w **= 1.6
-    return w / w.sum(0), lean
+    w /= w.sum(0)
+    trodden = smooth(1.0, -2.0, sites_gap(x, z))              # between houses feet leave earth, no grass (D-1965)
+    w[RED] += (w[GRASS] + w[STRAW]) * trodden
+    w[GRASS] *= 1 - trodden
+    w[STRAW] *= 1 - trodden
+    return w, lean
 
 
 def grows(x, z, h, d, high, pans, mang, line, b, lean):
@@ -271,6 +276,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     open(os.path.join(OUT, "ground.bin"), "wb").write(b"".join(q.tobytes() for q in planes))
     g = grows(x, z, h, d, high, pans, mang, line, b, lean)
+    keep = {0: 8.0, 5: 9.0, 1: 5.0}                            # m that big stones leave before a street: one drives a fight in there, not into a rock
+    g = [q for q in g if sites_gap(q[1], q[3]) >= keep.get(q[0], 3)]      # taken away afterwards, so nothing else moves
     free, cost = ways(h, g)
     open(os.path.join(OUT, "ground.bin"), "ab").write(np.packbits(free, bitorder="little").tobytes() + cost.tobytes())
     json.dump(g, open(os.path.join(OUT, "grows.json"), "w"), separators=(",", ":"))

@@ -150,7 +150,7 @@ void fragment() {
 	rough = clamp(mix(rough, 0.05, stand), 0.05, 1.0);
 	slope *= 1.0 - stand * 0.97;
 	c *= 1.0 - 0.35 * stand;
-	rime_on(c, rough, smoothstep(0.5, 0.9, up) * (1.0 - stand), 1.0 - open_, f.a, fine.b, slow, 0.0);
+	rime_on(c, rough, smoothstep(0.5, 0.9, up) * (1.0 - stand), 1.0 - open_, f.a, mix(0.42, fine.b, smoothstep(0.3, 0.8, up)), slow, 0.0);      // on a wall snow clings in soft patches, not in the grain
 
 	ALBEDO = c;
 	ROUGHNESS = rough;
