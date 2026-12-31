@@ -80,9 +80,15 @@ func _put_in_houses() -> void:
 		for i in ceili(people * more * for_each(rules.level if rules else 1) * 0.5):
 			if not spots.is_empty():
 				put(spots.pop_at(rng.randi() % spots.size()) * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)), Vector3(0, 0.004, 0.3)), rng)
+	var first := []                              # one in a house of each street out there: worth the way
+	if plan.wide:
+		for t: Dictionary in KvTowns.all():
+			var house: String = t.id + ("M" if rng.randf() < 0.5 else "W")
+			first.append_array(rooms.filter(func(s: Array) -> bool: return s[0] == house))
+		rooms = rooms.filter(func(s: Array) -> bool: return not first.has(s))
 	var most := all.size()
 	while all.size() - most < ceili(people * more * for_each(rules.level if rules else 1)) and not rooms.is_empty():
-		var s: Array = rooms.pop_at(rng.randi() % rooms.size())
+		var s: Array = rooms.pop_at(rng.randi() % rooms.size()) if first.is_empty() else first.pop_back()
 		var where := arms.wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU, 1.25)
 		if where != Transform3D.IDENTITY:
 			var s_ := KvCrateShapes.SIZES[kind_of(all.size())]

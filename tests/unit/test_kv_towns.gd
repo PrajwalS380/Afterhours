@@ -66,3 +66,27 @@ func test_blocks_know_what_they_are() -> void:
 	for n: String in names:
 		assert_true(n in ["closed", "street", "base", "house wall"] or KvLaneDress.THINGS.has(n), "a surface for %s" % n)
 	KvGroundPlan.wanted = false
+
+
+## Every street is worth the way: a crate stands in one of its houses, by a wall and not in anybody's way.
+func test_a_crate_waits_in_every_street() -> void:
+	KvGroundPlan.wanted = true
+	KvSurviveNight.level = 6
+	KvSurviveNight.opening_wanted = false
+	var n := KvSurviveNight.new()
+	n.seed_ = 7
+	add_child(n)
+	n._others_go(false)
+	for i in 4:
+		await get_tree().physics_frame
+	var by := {}
+	for c: Dictionary in n.crates.all:
+		var h := KvTowns.house_at(c.where.origin + Vector3.UP * 0.5)
+		if h != "":
+			by[h.left(2)] = int(by.get(h.left(2), 0)) + 1
+	assert_true(by.size() == 5, "crates by street: %s" % by)
+	n.queue_free()
+	for i in 2:
+		await get_tree().physics_frame
+	KvSurviveNight.level = 1
+	KvGroundPlan.wanted = false
