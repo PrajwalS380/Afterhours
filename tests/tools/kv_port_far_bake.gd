@@ -17,7 +17,7 @@ func _ready() -> void:
 	for i in 3:
 		await get_tree().physics_frame
 	lane.look_from(Vector3(300, 12, 120))
-	var parts := {"things": [], "sheet": []}
+	var parts := {}
 	for from: Node in [lane.quarter_look, lane.street_things]:
 		for g: GeometryInstance3D in from.find_children("*", "GeometryInstance3D", true, false):
 			if not g.is_visible_in_tree():
@@ -28,8 +28,8 @@ func _ready() -> void:
 			elif g is MeshInstance3D:
 				_take(parts, g, g.mesh, g.global_transform)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(KvPortFar.DIR))
-	for what: String in parts:
-		var m := _join(parts[what], CELL[what])
+	for what: String in parts:                   # "things3"
+		var m := _join(parts[what], CELL[what.rstrip("0123456789")])
 		ResourceSaver.save(m, KvPortFar.DIR + what + ".res", ResourceSaver.FLAG_COMPRESS)
 	get_tree().quit()
 
@@ -46,7 +46,9 @@ func _take(parts: Dictionary, g: GeometryInstance3D, mesh: Mesh, at: Transform3D
 		if what == "":
 			print("left out: %s %s %s" % [g.name, m, file])
 			continue
-		parts[what].append([mesh.surface_get_arrays(s), at])
+		var i := KvPortFar.part_of(g.global_transform * g.get_aabb().get_center())
+		if i >= 0:
+			parts.get_or_add(what + str(i), []).append([mesh.surface_get_arrays(s), at])
 
 
 func _join(list: Array, cell: float) -> ArrayMesh:
