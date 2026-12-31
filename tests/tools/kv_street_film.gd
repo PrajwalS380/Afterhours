@@ -30,6 +30,7 @@ var near_wall := 0
 
 func _ready() -> void:
 	KvSurfaces.unpack = true
+	Graphics.force_tier(1)                               # a slow test machine would switch shadows off on the way
 	get_viewport().use_debanding = true
 	var a: Dictionary = preload("res://game/core/cmdline.gd").current()
 	solid = KvStreet.blocks()
@@ -94,7 +95,7 @@ func _step(_foot: int, spot: Vector3, weight: float) -> void:
 		kind = KvStepSound._bank.keys()[0]
 	var p := feet[steps % feet.size()]
 	p.stream = KvStepSound._bank[kind][steps % KvStepSound._bank[kind].size()]
-	p.volume_db = linear_to_db(clampf(weight, 0.3, 1.2)) - 9.0
+	p.volume_db = linear_to_db(clampf(weight, 0.3, 1.2)) - 2.0
 	p.play()
 	steps += 1
 
@@ -155,17 +156,19 @@ func _process(dt: float) -> void:
 	cam.position = head.lerp(back, maxf(free - 0.06, 0.12))
 	cam.look_at(head + way * 6.0 + side * 0.3 - Vector3.UP * 0.35)
 	cam.fov = 66.0
+	if preload("res://game/core/cmdline.gd").current().has("tell") and t > 3.6 and t < 4.4:
+		print("CAM ", cam.position, " to ", head + way * 6.0, " room ", street.room(cam.position).slice(0, 1), " sees ground ", street._names.find("street:ground/0") in street.seen(cam.position).map(func(q: float) -> int: return int(q)), " ", street._names.find("street:ground/1") in street.seen(cam.position).map(func(q: float) -> int: return int(q)), " t ", snappedf(t, 0.01))
 	eyes = lerpf(eyes, KvStreet.eyes(cam.position), 1.0 - exp(-dt * 3.0))
 	air.env.tonemap_exposure = KvStreet.HOURS[q.hour].shown * (eyes if q.hour != "night" else 1.0)
-	air.env.ambient_light_energy = lerpf(0.55 if q.hour == "day" else 1.1, 0.12 if q.hour == "day" else 0.4, clampf((eyes - 1.0) / 1.3, 0.0, 1.0))
+	air.env.ambient_light_energy = lerpf(0.55 if q.hour == "day" else 1.1, 0.12 if q.hour == "day" else 0.4, clampf((eyes - 1.0) / 2.0, 0.0, 1.0))
 	var day: Color = KvStreet.HOURS[q.hour].sky
-	air.env.ambient_light_color = day.linear_to_srgb().lerp(Color(1.0, 0.95, 0.86) * day.linear_to_srgb().get_luminance(), clampf((eyes - 1.0) / 1.3, 0.0, 1.0))
-	rain.volume_db = lerpf(rain.volume_db, (-13.0 if eyes < 1.5 else -20.0) if q.hour == "rain" else -60.0, 0.2)
+	air.env.ambient_light_color = day.linear_to_srgb().lerp(Color(1.0, 0.95, 0.86) * day.linear_to_srgb().get_luminance(), clampf((eyes - 1.0) / 2.0, 0.0, 1.0))
+	rain.volume_db = lerpf(rain.volume_db, (-9.0 if eyes < 1.5 else -15.0) if q.hour == "rain" else -60.0, 0.2)
 
 
 func _inside(p: Vector3) -> bool:
 	for b: Array in solid:
 		var d: Vector3 = (p - b[0]).abs() - b[1] * 0.5
-		if d.x < 0.1 and d.y < 0.1 and d.z < 0.1 and b[2] not in ["rail", "post", "step"]:
+		if d.x < 0.1 and d.y < 0.1 and d.z < 0.1 and b[2] not in ["rail", "post"]:
 			return true
 	return false

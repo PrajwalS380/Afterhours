@@ -1,4 +1,5 @@
-shader_type sky;
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
 // A tropical sky for the street (K-55): towers of cloud by day, a closed ceiling in rain, haze lit by a town at night.
 uniform vec3 high = vec3(0.12, 0.27, 0.62);
 uniform vec3 low = vec3(0.62, 0.72, 0.82);
@@ -29,8 +30,14 @@ float heap(vec2 p) {
 	}
 	return s;
 }
-void sky() {
-	vec3 d = EYEDIR;
+varying vec3 way;
+void vertex() {
+	way = VERTEX;                                                          // a ball round the lens
+	POSITION = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * VERTEX, 1.0);
+	POSITION.z = 0.0;                                                      // behind everything
+}
+void fragment() {
+	vec3 d = normalize(way);
 	float y = max(d.y, 0.0);
 	vec3 c = mix(low, high, 1.0 - exp(-y * 3.2));
 	vec2 p = d.xz / (y + 0.16) * 0.9;
@@ -42,5 +49,5 @@ void sky() {
 	c = mix(c, cl, k);
 	float s = max(dot(d, normalize(sun_way)), 0.0);
 	c += sun_colour * (pow(s, 900.0) * 6.0 * (1.0 - k) + pow(s, 12.0) * 0.10);
-	COLOR = c;
+	ALBEDO = c;
 }

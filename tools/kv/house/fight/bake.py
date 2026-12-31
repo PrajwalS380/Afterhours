@@ -72,6 +72,11 @@ def split(P, V, tri, trik, tri1, trik1):
     return of[V[tri[:, 0]]].astype(str), of[V[tri1[:, 0]]].astype(str), box
 
 
+def border(w, h):
+    """How many points its edge goes on around it: a packed picture mixes what lies side by side."""
+    return 2 if min(w, h) >= 16 else 1 if min(w, h) >= 8 else 0
+
+
 def layout(rects):
     """Places for all faces in one picture: shelves, the highest first."""
     size = [(max(2, math.ceil(w / TEXEL) + 1), max(2, math.ceil(h / TEXEL) + 1)) for w, h in rects]
@@ -84,10 +89,11 @@ def layout(rects):
         turned = w < h
         if turned:
             w, h = h, w
-        if x + w > WIDE:
+        b = border(w, h)
+        if x + w + 2 * b > WIDE:
             x, y, row = 0, y + row, 0
-        at[i] = (x, y, w, h, turned)
-        x, row = x + w, max(row, h)
+        at[i] = (x + b, y + b, w, h, turned)
+        x, row = x + w + 2 * b, max(row, h + 2 * b)
     return at, y + row
 
 
@@ -280,18 +286,26 @@ def rooms_of():
         for r in q["rooms"]:
             y = r["floor"] * q["size"]["storey"]
             c = to(np.array([[r["x0"], y, r["d0"]], [r["x1"], y + q["size"]["storey"], r["d1"]]], float))
-            out.append((name + ":" + r["id"], c.min(0), c.max(0)))
+            doors = []                                   # one also stands in a doorway and leans out of a window
+            for h in q["holes"]:
+                m, w = (h["a0"] + h["a1"]) / 2, h["u1"] - h["u0"]
+                for u in (h["u0"] + w * 0.2, h["u0"] + w * 0.5, h["u0"] + w * 0.8):
+                    for f in (0.25, 0.75):
+                        e = (u, h["y0"] + (h["y1"] - h["y0"]) * f, m) if h["axis"] == "x" else (m, h["y0"] + (h["y1"] - h["y0"]) * f, u)
+                        if r["x0"] - 0.6 < e[0] < r["x1"] + 0.6 and r["d0"] - 0.6 < e[2] < r["d1"] + 0.6 and y - 0.1 < e[1] < y + q["size"]["storey"]:
+                            doors.append(e)
+            out.append((name + ":" + r["id"], c.min(0), c.max(0), to(np.array(doors, float)) if doors else np.zeros((0, 3))))
     return out
 
 
 def look_round(a):
     """Which chunks one sees from somewhere in this box."""
-    lo, hi, aims, of, shut, seed = a
+    lo, hi, aims, of, shut, seed, doors = a
     rng = np.random.default_rng(seed)
     eyes = lo + (hi - lo) * rng.random((60, 3))
     for q0, q1 in shut:                                 # nobody floats inside of the houses out there
         eyes = eyes[~((eyes > q0) & (eyes < q1)).all(1)]
-    eyes = eyes[:10]
+    eyes = np.concatenate([eyes[:10], doors])
     if not len(eyes):
         return 0
     got = np.zeros(len(NAMES_), int)
@@ -327,12 +341,12 @@ def sights(names, tri, trik, P):
     shut += [(np.array([n[0], -1, -9.0] if n[2] < 0 else [n[0], -1, 7.5]), np.array([n[1], n[3] * n[4], 0.0] if n[2] < 0 else [n[1], n[3] * n[4], 16.5])) for n in dress.NEIGHBOURS]
     s, ys = CELL
     nx, nz = int((GRID[1] - GRID[0]) / s), int((GRID[3] - GRID[2]) / s)
-    jobs = [(a + [0.1, 0.3, 0.1], b - [0.1, 0.4, 0.1], aims, of, [], i) for i, (_, a, b) in enumerate(rooms)]
+    jobs = [(a + [0.1, 0.3, 0.1], b - [0.1, 0.4, 0.1], aims, of, [], i, e) for i, (_, a, b, e) in enumerate(rooms)]
     for k in range(3):
         for j in range(nz):
             for i in range(nx):
                 a = np.array([GRID[0] + i * s, ys[k], GRID[2] + j * s])
-                jobs.append((a - [0.4, 0, 0.4], a + [s + 0.4, ys[k + 1] - ys[k] + 0.3, s + 0.4], aims, of, shut, 1000 + len(jobs)))
+                jobs.append((a - [0.4, 0, 0.4], a + [s + 0.4, ys[k + 1] - ys[k] + 0.3, s + 0.4], aims, of, shut, 1000 + len(jobs), np.zeros((0, 3))))
     stays = np.array([not n.startswith("street:yards") for n in names])      # gardens aren't there on the island: they hide nothing
     yards = sum(1 << i for i in range(len(names)) if not stays[i])
     jobs = [(*j[:3], of[stays[of]], *j[4:]) for j in jobs]
@@ -340,7 +354,7 @@ def sights(names, tri, trik, P):
         got = [m | yards for m in pool.map(look_round, jobs, 32)]
     sets = sorted(set(got))
     at = {m: i for i, m in enumerate(sets)}
-    return dict(names=names, sets=[[i for i in range(len(names)) if m >> i & 1] for m in sets], rooms=[[n, *a.round(2).tolist(), *b.round(2).tolist(), at[m]] for (n, a, b), m in zip(rooms, got)],
+    return dict(names=names, sets=[[i for i in range(len(names)) if m >> i & 1] for m in sets], rooms=[[n, *a.round(2).tolist(), *b.round(2).tolist(), at[m]] for (n, a, b, _), m in zip(rooms, got)],
                 grid=dict(x=GRID[0], z=GRID[2], cell=s, nx=nx, nz=nz, y=list(ys), at=[at[m] for m in got[len(rooms):]]))
 
 
@@ -386,7 +400,8 @@ def soften(pic, rects, at):
         for _ in range(4):
             b = np.pad(a, ((1, 1), (1, 1), (0, 0)), "edge")
             a = (b[1:-1, 1:-1] * 4 + (b[:-2, 1:-1] + b[2:, 1:-1] + b[1:-1, :-2] + b[1:-1, 2:]) * 2 + b[:-2, :-2] + b[2:, 2:] + b[:-2, 2:] + b[2:, :-2]) / 16
-        pic[y:y + h, x:x + w] = a
+        b = border(w, h)
+        pic[y - b:y + h + b, x - b:x + w + b] = np.pad(a, ((b, b), (b, b), (0, 0)), "edge")
     return pic
 
 

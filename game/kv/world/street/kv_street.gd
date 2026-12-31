@@ -39,6 +39,7 @@ var parts := {}                            ## chunk → {fine: [MeshInstance3D],
 var far: MeshInstance3D
 var is_far := false
 var cut := INF                             ## m: from here on something had to be coarser for its weight, or INF
+const OWN: Array[AABB] = [AABB(Vector3(0, -1, -16), Vector3(18, 14, 16)), AABB(Vector3(TURN - 24.0, -1, WIDE), Vector3(24, 11, 12))]      ## the two with rooms
 var told := {}
 var lamps: Array[OmniLight3D] = []         ## for people and loose things: the houses have their light stored
 var alive: PackedFloat32Array = []         ## of each lamp: 1 burns, 0 is out
@@ -152,7 +153,7 @@ static func eyes(p: Vector3) -> float:
 		var d := -p.z if id == "merchant" else p.z - WIDE
 		var w := Vector2(18, 16) if id == "merchant" else Vector2(24, 12)
 		if x > 0.4 and x < w.x - 0.4 and d > 0.4 and d < w.y - 0.4 and p.y < (12.0 if d > 5.6 or id == "works" else 8.0):
-			return 2.3
+			return 3.0
 	return 1.0
 
 
@@ -272,6 +273,17 @@ func seen(p: Vector3) -> Array:
 	var r := room(p)
 	if not r.is_empty():
 		return told.seen.sets[r[7]]
+	for h: AABB in OWN:
+		if h.has_point(p):                                 # in the thickness of a wall, in a doorway: what both sides see
+			var both := {}
+			for o: Array in told.seen.rooms:
+				if _box(o).grow(0.7).has_point(p):
+					for i: float in told.seen.sets[o[7]]:
+						both[i] = true
+			if not both.is_empty():
+				var all := both.keys()
+				all.sort()
+				return all
 	var g: Dictionary = told.seen.grid
 	var i := clampi(floori((p.x - g.x) / g.cell), 0, int(g.nx) - 1)
 	var j := clampi(floori((p.z - g.z) / g.cell), 0, int(g.nz) - 1)

@@ -3,6 +3,8 @@ extends Node3D
 ##   … res://tests/tools/kv_street_shot.tscn -- --out DIR --name a --hour day --eye 1,2,3 --to 4,5,6 [--lens 60] [--people "aim,x,y,z,turn;…"]
 const WHO := {"stand": "arjun", "aim": "p_dev", "aim_low": "meera", "low": "p_tara", "run": "p_ishan", "back": "p_zoya"}
 var street := KvStreet.new()
+var ground: KvGroundLook
+var growth: Node3D
 var air := preload("res://tests/tools/kv_street_air.gd").new()
 
 
@@ -10,13 +12,22 @@ func _ready() -> void:
 	KvSurfaces.unpack = true
 	get_viewport().use_debanding = true
 	var a: Dictionary = preload("res://game/core/cmdline.gd").current()
-	if a.has("land"):                                    # as on the island: without gardens
+	Graphics.force_tier(int(a.get("tier", 1)))           # a slow test machine would switch shadows and sky off on the way
+	if a.has("land") or a.has("town"):                                    # as on the island: without gardens
 		street.free()
 		street = KvStreet.new(false)
 	add_child(street)
 	add_child(air)
 	if a.has("turn"):                                    # it stands elsewhere and looks another way; the views go with it
 		street.transform = Transform3D(Basis(Vector3.UP, float(a.turn) * PI / 2.0), Vector3(120, 0, -45))
+	if a.has("town"):                                    # on the big island, where the plan puts it
+		KvGroundPlan.wanted = true
+		ground = KvGroundLook.new()
+		add_child(ground)
+		if ResourceLoader.exists("res://game/kv/world/island/kv_growth.gd"):
+			growth = load("res://game/kv/world/island/kv_growth.gd").new()
+			add_child(growth)
+		street.transform = KvTowns.all()[int(a.town)].at
 	if a.has("people"):
 		for q in String(a.people).split(";"):
 			await _stands(q.split(","))
@@ -45,9 +56,21 @@ func _ready() -> void:
 		air.env.tonemap_exposure *= KvStreet.eyes(Vector3(v[0], v[1], v[2])) if hour != "night" else 1.0
 		cam.position = street.transform * Vector3(v[0], v[1], v[2])
 		cam.look_at(street.transform * Vector3(v[3], v[4], v[5]))
+		if ground:
+			ground.see(cam.position)
+			if growth:
+				growth.see(cam.position, Vector2(-cam.basis.z.x, -cam.basis.z.z))
 		street.look_from(cam.position, int(a.get("tier", 1)))
 		cam.fov = v[6] if v.size() > 6 else 60.0
 		await get_tree().create_timer(KvStreet.COMES + 0.1).timeout
+		if a.has("half"):                                # every part half way between fine and coarse: no hole may show
+			street.set_process(false)
+			for n: String in street.parts:
+				var q: Dictionary = street.parts[n]
+				if q.level >= 0 and not q.fine.is_empty():
+					q.was = 1 - q.level
+					q.since = KvStreet.COMES * 0.5
+					street._fade(q, 0.0)
 		var t0 := Time.get_ticks_msec()
 		for k in int(a.get("wait", 3)):
 			await get_tree().process_frame

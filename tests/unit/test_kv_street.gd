@@ -208,3 +208,16 @@ func test_lamps_of_the_island_can_be_shot() -> void:
 	assert_eq(look.streets[0].alive[1], 1.0, "and nowhere else")
 	look.queue_free()
 	await get_tree().process_frame
+
+
+## In a doorway, in the thickness of the wall, one sees the room and the ground outside.
+func test_in_a_doorway_nothing_is_missing() -> void:
+	var s := KvStreet.new(false)
+	add_child(s)
+	var n: int = s._names.find("street:ground/0")
+	for k in 12:
+		var p := Vector3(0.03 + k * 0.06, 1.68, -6.55)
+		var now := s.seen(p).map(func(q: float) -> int: return int(q))
+		assert_true(now.has(n), "the yard's ground from %s" % p)
+		assert_true(now.any(func(i: int) -> bool: return str(s._names[i]).begins_with("merchants:hall")), "the hall from %s" % p)
+	s.queue_free()

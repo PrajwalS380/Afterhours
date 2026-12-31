@@ -55,12 +55,6 @@ bool painted(int l) {
 }
 
 void fragment() {
-#ifdef FADES
-	float dot_ = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
-	if (share < 0.0 ? dot_ < -share : dot_ >= share) {
-		discard;
-	}
-#endif
 	vec4 f = vec4(0.5, 0.5, 0.75, 0.5);
 	vec3 c = paint;
 	vec2 dx = dFdx(UV);
@@ -190,4 +184,10 @@ void fragment() {
 	EMISSION += paint * own * glow;
 	FOG = fog_on(world, CAMERA_POSITION_WORLD);
 	FOG.a *= mix(0.2, 1.0, open_);                                         // no mist in rooms
+#ifdef FADES                                                               // last: what is thrown away earlier leaves its neighbours no slopes for their pictures
+	float dot_ = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+	if (share < 0.0 ? dot_ < -share : dot_ >= share) {
+		discard;
+	}
+#endif
 }
