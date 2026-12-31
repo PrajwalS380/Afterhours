@@ -27,15 +27,71 @@ func test_every_surface_says_where_it_is_from() -> void:
 func test_the_street_builds_and_changes_its_hour() -> void:
 	var s := KvStreet.new()
 	add_child(s)
-	var n := 0
-	for m: MeshInstance3D in s.parts.values():
-		n += (m.mesh.surface_get_array_index_len(0)) / 3
-		assert_true(m.layers == KvStreet.HOUSES, "lamps for people leave the houses alone")
-	assert_true(n > 100000 and n < 340000, "%d triangles in all" % n)
+	for m: Node in s.find_children("*", "MeshInstance3D", true, false):
+		assert_true((m as MeshInstance3D).layers == KvStreet.HOUSES, "lamps for people leave the houses alone")
 	for h: String in KvStreet.HOURS:
 		s.hour(h)
 		assert_eq(s.look.get_shader_parameter("wet"), KvStreet.HOURS[h].wet, h)
-	assert_true(s.lamps.size() > 8, "lamps")
+	s.night(0.3, 0.0)
+	assert_eq(s.look.get_shader_parameter("wet"), 0.3, "the night's own rain")
+	assert_eq(s.look.get_shader_parameter("lamp_light"), Vector3.ZERO, "the city's wire is dead")
+	assert_true(s.lamps.all(func(o: OmniLight3D) -> bool: return not o.visible), "for people too")
+	s.night(0.3, 1.0)
+	s.lamp(1, 0.0)
+	assert_eq(s.lamps[1].light_energy, 0.0, "shot out")
+	assert_true(s.lamps[0].light_energy > 0.0, "the others burn")
+	assert_eq(s.look.get_shader_parameter("darks"), 1, "its light leaves the walls")
+	s.queue_free()
+	await get_tree().process_frame
+
+
+static func _weight(s: KvStreet) -> int:
+	var n := 0
+	for q: Dictionary in s.parts.values():                # what gives way is gone
+		s._fade(q, 1.0)
+	for m: Node in s.find_children("*", "MeshInstance3D", true, false):
+		var q := m as MeshInstance3D
+		if q.visible and q.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			n += q.mesh.surface_get_array_index_len(0) / 3
+	return n
+
+
+## What a phone has to carry (K-55): on Middle from each room at most 120,000 triangles, from the street 150,000, from 18 m
+## outside 60,000, from far 6,000 and two draws. The same wherever it stands and whatever way it looks.
+func test_it_is_light_from_everywhere_and_in_every_place() -> void:
+	var s := KvStreet.new(false)
+	add_child(s)
+	s.transform = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(200, 3, -80))
+	var worst := 0
+	var near := INF
+	for r: Array in s.told.seen.rooms:
+		var b := KvStreet._box(r)
+		for q: Vector2 in [Vector2(0.1, 0.1), Vector2(0.9, 0.1), Vector2(0.5, 0.5), Vector2(0.1, 0.9), Vector2(0.9, 0.9)]:
+			var p := b.position + b.size * Vector3(q.x, 0.45, q.y)
+			s.look_from(s.transform * p, 1)
+			assert_true(s.parts.keys().any(func(k: String) -> bool: return k.get_slice("/", 0) == r[0] and s.parts[k].level == 0), "%s: one's own room is there" % r[0])
+			var n := _weight(s)
+			worst = maxi(worst, n)
+			near = minf(near, s.cut)
+			assert_true(n <= 120000, "%s: %d triangles" % [r[0], n])
+		if near < 4.0:
+			print("STREET ", r[0], " cut at ", near)
+		near = INF
+	print("STREET heaviest room ", worst)
+	worst = 0
+	for i in 28:
+		for z: float in [1.0, 3.75, 6.5]:
+			s.look_from(s.transform * Vector3(-19 + i * 2.0, 1.7, z), 1)
+			worst = maxi(worst, _weight(s))
+			near = minf(near, s.cut)
+	print("STREET heaviest place outside ", worst, " cut at ", near)
+	assert_true(worst <= 150000, "%d in the street" % worst)
+	for p: Vector3 in [Vector3(-40, 2, 4), Vector3(58, 2, 4), Vector3(9, 2, -40), Vector3(9, 2, 42), Vector3(-34, 6, -34)]:
+		s.look_from(s.transform * p, 1)
+		assert_true(_weight(s) <= 60000 and _weight(s) > 5000, "%s: %d triangles from outside" % [p, _weight(s)])
+	s.look_from(s.transform * Vector3(-90, 2, 4), 1)
+	assert_true(_weight(s) <= 6000 and _weight(s) > 1500, "%d from far" % _weight(s))
+	assert_true(s.is_far, "far")
 	s.queue_free()
 	await get_tree().process_frame
 
@@ -67,3 +123,88 @@ func test_stairs_go_up_in_small_steps() -> void:
 		for y: float in tops:
 			assert_true(y - last < 0.5, "%s: from %.2f to %.2f" % [id, last, y])
 			last = maxf(last, y)
+
+
+## The ways of both houses (K-55): from any point one gets outside, no walk goes through a block, cover covers, and what is to
+## lie or burn somewhere has room there.
+func test_the_ways_through_both_houses_are_real() -> void:
+	var blocks := KvStreet.blocks()
+	var boxes: Array[AABB] = []
+	for b: Array in blocks:
+		boxes.append(AABB(b[0] - b[1] * 0.5, b[1]))
+	var inside := func(p: Vector3, r: float) -> int:
+		for i in boxes.size():
+			if boxes[i].grow(r).has_point(p):
+				return i
+		return -1
+	for id: String in ["merchant", "works"]:
+		var w := KvStreet.ways(id)
+		assert_true(w.points.size() > 120 and w.cover.size() > 150, "%s: %d points, %d cover" % [id, w.points.size(), w.cover.size()])
+		var kinds := {}
+		var next := {}
+		for l: Array in w.links:
+			kinds[l[2]] = int(kinds.get(l[2], 0)) + 1
+			next.get_or_add(l[0], []).append(l[1])
+			if not l[3]:
+				next.get_or_add(l[1], []).append(l[0])
+			if l[2] in ["walk", "door"]:
+				var a: Vector3 = w.points[l[0]][0]
+				var b: Vector3 = w.points[l[1]][0]
+				for k in 9:
+					var hit: int = inside.call(a.lerp(b, k / 8.0) + Vector3.UP * 1.1, 0.12)
+					assert_true(hit < 0, "%s: from %s to %s stands %s" % [id, a, b, blocks[hit][2] if hit >= 0 else ""])
+			elif l[2] == "jump":
+				assert_true(w.points[l[0]][0].y - w.points[l[1]][0].y < 4.7, "a leap one survives")
+		for k: String in ["walk", "door", "window", "stair", "jump"]:
+			assert_true(int(kinds.get(k, 0)) > 2, "%s: %s %d" % [id, k, kinds.get(k, 0)])
+		var first := -1
+		for i in w.points.size():
+			if w.points[i][1] == "outside":
+				first = i
+		var got := {first: true}
+		var todo := [first]
+		while not todo.is_empty():
+			for o: int in next.get(todo.pop_back(), []):
+				if not got.has(o):
+					got[o] = true
+					todo.append(o)
+		assert_eq(got.size(), w.points.size(), "%s: every point can be reached" % id)
+		for c: Array in w.cover:
+			var p: Vector3 = c[0]
+			assert_true(inside.call(p + Vector3.UP * 0.9, 0.05) < 0, "%s: nobody hides inside of something, %s" % [id, p])
+			assert_true(c[2] > 0.8, "high enough to kneel behind")
+			assert_true(range(1, 9).any(func(k: int) -> bool: return inside.call(p + c[1] * 0.09 * k + Vector3.UP * 0.8, 0.02) >= 0), "%s: there is something before %s" % [id, p])
+		for c: Array in w.crates:
+			assert_true(inside.call(c[0] + Vector3.UP * 0.4, 0.2) < 0, "%s: a crate has room at %s" % [id, c[0]])
+		for f: Vector3 in w.fires:
+			assert_true(inside.call(f + Vector3.UP * 0.4, 0.6) < 0, "%s: a fire has room at %s" % [id, f])
+		assert_true(w.crates.size() >= 8 and w.coats.size() >= 4 and not w.fires.is_empty(), "places")
+
+
+## A bullet puts a lamp of a street out, like every other lamp (KvLamps).
+func test_lamps_of_the_island_can_be_shot() -> void:
+	var was := KvGroundPlan.wanted
+	KvGroundPlan.wanted = true
+	var plan := KvLanePlan.make(true)
+	KvGroundPlan.wanted = was
+	if not plan.wide:
+		assert_true(false, "no plan of the big island")
+		return
+	var list := KvLamps.table(plan)
+	var own := list.filter(func(l: Dictionary) -> bool: return l.n >= KvTownLamps.FROM)
+	assert_eq(own.size(), KvTowns.all().size() * KvTownLamps.each().size(), "lamps of all streets")
+	for l: Dictionary in [own[1], own[own.size() - 1], own[45]]:
+		assert_eq(KvLampGlass.lamp(plan, l.n).id, l.id, "found by its number")
+	for l: Dictionary in list:
+		assert_eq(KvLampGlass.lamp(plan, l.n).n, l.n, "every number")
+	var l: Dictionary = own[21]
+	assert_eq(l.kind, "lantern", "a lantern")
+	var hit := KvLampGlass.hit(plan, l.at + Vector3(0.3, -0.1, 5), l.at + Vector3(-0.3, 0.1, -5))
+	assert_true(hit.has(l.n), "a bullet meets it")
+	var look := KvTownsLook.new()
+	add_child(look)
+	look._dark(l.id)
+	assert_eq(look.streets[1].alive[1], 0.0, "it is dark there")
+	assert_eq(look.streets[0].alive[1], 1.0, "and nowhere else")
+	look.queue_free()
+	await get_tree().process_frame

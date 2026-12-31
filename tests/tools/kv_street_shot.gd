@@ -10,8 +10,13 @@ func _ready() -> void:
 	KvSurfaces.unpack = true
 	get_viewport().use_debanding = true
 	var a: Dictionary = preload("res://game/core/cmdline.gd").current()
+	if a.has("land"):                                    # as on the island: without gardens
+		street.free()
+		street = KvStreet.new(false)
 	add_child(street)
 	add_child(air)
+	if a.has("turn"):                                    # it stands elsewhere and looks another way; the views go with it
+		street.transform = Transform3D(Basis(Vector3.UP, float(a.turn) * PI / 2.0), Vector3(120, 0, -45))
 	if a.has("people"):
 		for q in String(a.people).split(";"):
 			await _stands(q.split(","))
@@ -23,10 +28,8 @@ func _ready() -> void:
 	air.sun.shadow_enabled = not a.has("plain")
 	get_viewport().mesh_lod_threshold = float(a.get("lod", 1.5))
 	if a.has("bare"):
-		for m: MeshInstance3D in street.parts.values():
-			m.material_override = StandardMaterial3D.new()
-	if a.has("lean"):
-		(street.look.shader as Shader).code = (street.look.shader as Shader).code.replace("filter_linear_mipmap_anisotropic", "filter_linear_mipmap")
+		for m in street.looks + [street.fading]:
+			m.shader = null
 	get_viewport().msaa_3d = int(a.get("msaa", get_viewport().msaa_3d)) as Viewport.MSAA
 	print("MSAA ", get_viewport().msaa_3d)
 	var names := String(a.name).split(",")
@@ -40,14 +43,21 @@ func _ready() -> void:
 		if KvStreet.eyes(Vector3(v[0], v[1], v[2])) > 1.0:
 			air.env.ambient_light_energy = 0.12 if hour == "day" else 0.4
 		air.env.tonemap_exposure *= KvStreet.eyes(Vector3(v[0], v[1], v[2])) if hour != "night" else 1.0
-		cam.position = Vector3(v[0], v[1], v[2])
-		cam.look_at(Vector3(v[3], v[4], v[5]))
+		cam.position = street.transform * Vector3(v[0], v[1], v[2])
+		cam.look_at(street.transform * Vector3(v[3], v[4], v[5]))
+		street.look_from(cam.position, int(a.get("tier", 1)))
 		cam.fov = v[6] if v.size() > 6 else 60.0
+		await get_tree().create_timer(KvStreet.COMES + 0.1).timeout
 		var t0 := Time.get_ticks_msec()
 		for k in int(a.get("wait", 3)):
 			await get_tree().process_frame
 		var pic := get_viewport().get_texture().get_image()
 		pic.save_png(String(a.out).path_join(names[i] + ".png"))
+		var own := 0
+		for m: MeshInstance3D in street.find_children("*", "MeshInstance3D", true, false):
+			if m.visible and m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				own += m.mesh.surface_get_array_index_len(0) / 3
+		print("STREET %d triangles there" % own)
 		print("SHOT %s %d ms a frame, draws %d triangles %d" % [names[i], (Time.get_ticks_msec() - t0) / int(a.get("wait", 3)), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 	get_tree().quit()
 

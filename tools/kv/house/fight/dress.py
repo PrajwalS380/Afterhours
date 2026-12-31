@@ -46,13 +46,20 @@ def louvres(k, x0, x1, y0, y1, d0, d1, s, solid=False):
     for q in ((x0, x0 + f, y0, y1), (x1 - f, x1, y0, y1), (x0 + f, x1 - f, y0, y0 + f), (x0 + f, x1 - f, y1 - f, y1), (x0 + f, x1 - f, (y0 + y1) / 2 - f / 2, (y0 + y1) / 2 + f / 2)):
         k.box(*q, d0, d1, s, 0.004)
     a, b = x0 + f, x1 - f
+    with k.instead(1):
+        k.quad((a, y1 - f, d0 + 0.001), (b, y1 - f, d0 + 0.001), (b, y0 + f, d0 + 0.001), (a, y0 + f, d0 + 0.001), (0, 0, -1), s.but(colour=_darker(s)))
     k.quad((a, y1 - f, (d0 + d1) / 2), (b, y1 - f, (d0 + d1) / 2), (b, y0 + f, (d0 + d1) / 2), (a, y0 + f, (d0 + d1) / 2), (0, 0, 1), s)
     for lo, hi in ((y0 + f, (y0 + y1) / 2 - f / 2), ((y0 + y1) / 2 + f / 2, y1 - f)):
         n = max(2, round((hi - lo) / 0.062))
         for i in range(n):
             h0, h1 = lo + (hi - lo) * i / n, lo + (hi - lo) * (i + 1) / n
-            k.quad((a, h1, d0 + 0.026), (b, h1, d0 + 0.026), (b, h0 + 0.004, d0 + 0.004), (a, h0 + 0.004, d0 + 0.004), (0, 0.35, -1), s, k.rng.random(2))
-            k.quad((a, h0 + 0.004, d0 + 0.004), (b, h0 + 0.004, d0 + 0.004), (b, h0 + 0.004, d0 + 0.026), (a, h0 + 0.004, d0 + 0.026), (0, -1, 0), s)
+            k.quad((a, h1, d0 + 0.026), (b, h1, d0 + 0.026), (b, h0 + 0.004, d0 + 0.004), (a, h0 + 0.004, d0 + 0.004), (0, 0.35, -1), s, k.rng.random(2), big=(0, 0, 0))
+            k.quad((a, h0 + 0.004, d0 + 0.004), (b, h0 + 0.004, d0 + 0.004), (b, h0 + 0.004, d0 + 0.026), (a, h0 + 0.004, d0 + 0.026), (0, -1, 0), s, big=(0, 0, 0))
+
+
+def _darker(s):
+    """The shade between its slats, for when they are too small to be there."""
+    return "".join("%02x" % int(c * 0.8 * 255) for c in s.colour)
 
 
 PANES = ("3f6f8f", "a5402f", "c98f2f", "3f7a55")
@@ -105,6 +112,8 @@ def opening(k, x0, x1, y0, y1, thick, kind, trim, wood, look, leaves=True):
     if kind == "window":
         k.box(x0 + f, x1 - f, y0, y0 + 0.035, m - 0.05, m + 0.05, wood, 0.006, "lrd")
     pane_row(k, x0 + f, x1 - f, y1 - f - 0.36, y1 - f, m, wood)
+    with k.instead(2):                                         # from far away nobody looks in: dark, or a lamp behind it
+        k.quad((x0, y1, m), (x1, y1, m), (x1, y0, m), (x0, y0, m), (0, 0, -1), Stuff("plain", "d8904c", grime=0, glow=0.22) if (round(x0 * 7) + round(y0)) % 3 == 0 else Stuff("plain", "14161a", grime=0, shine=0.6))
     if not leaves:
         return
     if kind == "window":                                       # shutters folded back against the wall
@@ -316,8 +325,8 @@ def tiles_slope(k, x0, x1, y_low, d_low, y_high, d_high, s=ROOF, hip=(0.0, 0.0),
             nn = [np.array([math.cos(a_), 0, 0]) + up * math.sin(a_) for a_ in g]
             col = np.array([0.66, 0.36, 0.22]) * (0.7 + 0.5 * k.rng.random())
             t = [q for j in range(5) for q in ((j, j + 1, 6 + j + 1), (j, 6 + j + 1, 6 + j))]
-            k.add(p0 + p1, nn + nn, ux, [[0, q * 0.06] for q in range(6)] + [[0.42, q * 0.06] for q in range(6)], t, Stuff("plain", "ffffff", grime=0.35), None, col)
-            k.add(p0, -ux, (1, 0, 0), np.array(ring), [(0, j, j + 1) for j in range(1, 5)], BLACK)
+            k.add(p0 + p1, nn + nn, ux, [[0, q * 0.06] for q in range(6)] + [[0.42, q * 0.06] for q in range(6)], t, Stuff("plain", "ffffff", grime=0.35), None, col, tri1=[(0, 3, 9), (0, 9, 6), (3, 5, 11), (3, 11, 9)])
+            k.add(p0, -ux, (1, 0, 0), np.array(ring), [(0, j, j + 1) for j in range(1, 5)], BLACK, big=(0, 0, 0))
     if rafters:
         m = round((x1 - x0) / rafters)
         for i in range(m + 1):
@@ -876,7 +885,8 @@ def canopy(k, b):
         P1 = np.stack([xs, y + hs - fall + 0.003 * sg, np.full(m, d0 - 0.1)], 1)
         nn = np.stack([ns, np.ones(m), np.zeros(m)], 1) * sg
         uv = np.concatenate([np.stack([xs, np.zeros(m)], 1), np.stack([xs, np.full(m, d1 - d0)], 1)])
-        k.add(np.concatenate([P0, P1]), np.concatenate([nn, nn]), (1, 0, 0), uv, [t for i in range(m - 1) for t in ((i, i + 1, m + i + 1), (i, m + i + 1, m + i))], Stuff("painted_iron", "8d5a40", grime=0.5, metal=0.2))
+        k.add(np.concatenate([P0, P1]), np.concatenate([nn, nn]), (1, 0, 0), uv, [t for i in range(m - 1) for t in ((i, i + 1, m + i + 1), (i, m + i + 1, m + i))], Stuff("painted_iron", "8d5a40", grime=0.5, metal=0.2),
+              tri1=[t for i in range(0, m - 2, 2) for t in ((i, i + 2, m + i + 2), (i, m + i + 2, m + i))])
     for d in (d0 + 0.05, (d0 + d1) / 2, d1 - 0.1):
         k.box(x0, x1, b["y0"] - 0.03, b["y0"] + 0.07, d, d + 0.07, RAW, 0.006)
     for i in range(6):
@@ -904,7 +914,10 @@ def street(seed=9):
             k.quad((a, y0, z0), (b, y0, z0), (b, y1, z1), (a, y1, z1), (0, 1, 0), s, (a, z0))
     for z, f in ((1.45, 1), (6.05, -1)):
         k.quad((-20, 0, z), (38, 0, z), (38, -0.035, z), (-20, -0.035, z), (0, 0, f), kerb)
-    for x0, x1, z0, z1 in ((-3.8, 0.0, -20, 0.0), (-20, 38, -40, -17.9), (-3.4, -3.0, 7.5, 20), (21.0, 21.4, 7.5, 20), (-20, 38, 19.5, 40), (0, 18.1, -20, -16.0), (-60, -20, -40, 40), (38, 80, -40, 40)):
+    for x in (-20, 38):                                             # where the paving ends: its edge, down into the earth
+        k.quad((x, 0, 0), (x, 0, 7.5), (x, -0.3, 7.5), (x, -0.3, 0), (1 if x > 0 else -1, 0, 0), kerb)
+    for i, (x0, x1, z0, z1) in enumerate(((-3.8, 0.0, -20, 0.0), (-3.4, -3.0, 7.5, 20), (21.0, 21.4, 7.5, 20), (0, 18.1, -20, -16.0), (-20, 38, -40, -20), (-20, -3.8, -20, 0), (18.1, 38, -20, 0), (-20, 38, 19.5, 40), (-60, -20, -40, 40), (38, 80, -40, 40))):
+        k.chunk = "ground" if i < 4 else "yards"
         k.quad((x0, -0.001, z0), (x1, -0.001, z0), (x1, -0.001, z1), (x0, -0.001, z1), (0, 1, 0), Stuff("concrete", "8a7860", grime=0.7), (x0, z0))
     for i, (x0, x1, side, fl, st, wall, wood, roof) in enumerate(NEIGHBOURS):
         k.chunk = "row%d" % i
@@ -1027,6 +1040,31 @@ def house_front(k, x0, x1, fl, st, wall, wood, roof, i, lamps):
         for x in np.arange(a + 0.3, b, 1.6):
             k.box(x, x + 0.08, st - 0.3, st - 0.12, -0.7, 0, DARK, 0.01, "b")
             k.rod((x + 0.04, st - 0.7, -0.02), (x + 0.04, st - 0.25, -0.6), 0.025, IRON, 4)
+    # its back, and the end of the row: people walk round them
+    old, front = k.turn, k.chunk
+    k.chunk += "b"
+    for face in ("b", "l", "r"):
+        if face == "l" and i not in (3, 6) or face == "r" and i not in (1, 5):
+            continue
+        wide = W if face == "b" else D
+        k.turn = {"b": lambda p: np.stack([x1 - p[:, 0], p[:, 1], D - p[:, 2]], 1), "l": lambda p: np.stack([x0 + p[:, 2], p[:, 1], D - p[:, 0]], 1), "r": lambda p: np.stack([x1 - p[:, 2], p[:, 1], p[:, 0]], 1)}[face]
+        m = 3 if face == "b" else 2
+        for f in range(fl):
+            for j in range(m):
+                c = wide * (j + 0.5) / m + (0.25 if f % 2 else -0.15)
+                if (i + j * 2 + f) % 4 == 3:                          # bricked up long ago
+                    k.box(c - 0.5, c + 0.5, f * st + 0.95, f * st + 2.35, -0.012, 0.01, BRICK, 0.0, "lrudb"), k.box(c - 0.62, c + 0.62, f * st + 2.35, f * st + 2.5, -0.04, 0, CEMENT, 0.01, "b")
+                elif f == 0 and j == 1 and face == "b":
+                    k.box(c - 0.55, c + 0.55, 0.0, 2.2, -0.03, 0.01, w, 0.006, "db"), frame(k, c - 0.55, c + 0.55, 0.0, 2.2, True, "lintel")
+                    for y in (0.35, 1.1, 1.85):
+                        k.box(c - 0.5, c + 0.5, y, y + 0.12, -0.055, -0.03, w, 0.006, "b")
+                else:
+                    louvres(k, c - 0.5, c - 0.004, f * st + 0.95, f * st + 2.35, -0.045, -0.005, w), louvres(k, c + 0.004, c + 0.5, f * st + 0.95, f * st + 2.35, -0.045, -0.005, w)
+                    frame(k, c - 0.5, c + 0.5, f * st + 0.95, f * st + 2.35, False, "lintel")
+        k.sweep([(0.05, 0), (0.05, 0.45), (0, 0.5)], (0, 0, 0), (wide, 0, 0), (0, 0, -1), BASALT)
+        k.sweep([(0, 0), (0.05, 0.03), (0.07, 0.1), (0.0, 0.14)], (0, H - 0.3, 0), (wide, H - 0.3, 0), (0, 0, -1), CEMENT)
+        k.rod((wide * 0.72, H, -0.07), (wide * 0.72, 0.2, -0.07), 0.05, paint("6b5b46", grime=0.6), 7)
+    k.turn, k.chunk = old, front
     k.rod((x1 - 0.3, H, -0.08), (x1 - 0.3, 0.2, -0.08), 0.05, paint("6b5b46", grime=0.6), 7)
     if lamps is not None:
         o = []
