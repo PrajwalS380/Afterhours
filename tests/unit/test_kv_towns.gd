@@ -113,3 +113,24 @@ func test_a_way_out_of_every_corner() -> void:
 	assert_true(many > 6000, "%d places" % many)
 	assert_true(bad.size() < 12, "%d places lead nowhere: %s" % [bad.size(), str(bad.slice(0, 12))])
 	KvGroundPlan.wanted = false
+
+
+## The plan's plain blocks lay over the houses' own walls once: black at night, and every wall drawn twice.
+func test_no_plain_block_lies_over_a_street() -> void:
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var was := KvGroundPlan.wanted
+	KvGroundPlan.wanted = true
+	var lane := KvLane.new()
+	lane.quarter = true
+	lane.dressed = true
+	lane.solid = false
+	(Engine.get_main_loop() as SceneTree).root.add_child(lane)
+	assert_true(lane.towns != null and lane.plan.wide != null, "the big island has its streets")
+	var seen := 0
+	for m: Node in lane.find_children("*", "MeshInstance3D", true, false):
+		if m.has_meta("group"):
+			seen += 1
+			assert_true(not str(m.get_meta("group")).begins_with("street T"), "%s is drawn by KvStreet alone" % m.get_meta("group"))
+	assert_true(seen > 5, "other blocks are there")
+	lane.free()
+	KvGroundPlan.wanted = was
