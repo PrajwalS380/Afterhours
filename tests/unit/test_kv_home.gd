@@ -35,6 +35,9 @@ func test_every_section_opens_with_a_touch_and_closes_with_back() -> void:
 		h.face._hits.append([h.face.shelf(i), "page:" + KvHomeFace.AROUND[i]])
 		_tap(h.face, h.face.shelf(i).get_center())
 		assert_eq(h.face.page, KvHomeFace.AROUND[i])
+		if h.chest:                          # the day's free chest: back shuts that first
+			h.face.back()
+			assert_true(h.chest == null, "the gift is shut")
 		h.face.back()
 		assert_eq(h.face.page, "")
 	h.free()

@@ -92,8 +92,8 @@ func update(tick: float, dt: float) -> void:
 	elif held != INF:
 		_facing = rotate_toward(_facing, held, dt * 9.0)
 		v = Vector3.ZERO
-	elif v.length() > 0.25:
-		_facing = rotate_toward(_facing, atan2(v.x, v.z), dt * lerpf(5.0, 9.0, clampf(v.length() / 3.0, 0.0, 1.0)))
+	else:                                    # where they look, also when they walk backwards
+		_facing = rotate_toward(_facing, s.yaw + PI, dt * 12.0)
 	KvWalker.low_as(look, body, dt, now.doing == KvWire.Doing.SLIDE)
 	look.crouch = move_toward(look.crouch, 1.0 if now.stance == PlayerBody.Stance.CROUCH else 0.0, dt * 3.5)
 	look.out_of_breath = now.tired

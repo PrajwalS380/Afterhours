@@ -37,6 +37,7 @@ func _ready() -> void:
 		link = whole.link
 	else:
 		lane = KvLane.new()
+		lane.bare = true                         # the same lane as KvIsland's, or one runs through what the other stands before
 		lane.lamps = false
 		add_child(lane)
 		walker = KvWalker.new()

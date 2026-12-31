@@ -18,10 +18,15 @@ uniform vec3 legs[6];                                    // hip, knee, ankle, le
 uniform float thigh = 0.1;
 uniform vec3 more[6];                                    // a cape is pushed by the arms above and by these legs
 uniform float more_thick = 0.0;
+uniform float boots = 0.0;                               // m thicker below the knee
+uniform float folds = 0.0;                               // 1: long folds that are pressed into it, from the waist to the hem
+uniform float split = 0.0;                               // 1: a slit at the back, from 25 cm below the belt
+uniform float vent = 0.0;                                // how far it stands open
 uniform mat4 chest = mat4(1.0);
 uniform vec3 neck = vec3(0.0, 1.5, 0.0);
 varying float near;
 varying float hollow;
+varying float half_;
 
 vec4 curve(float t) {
 	float t2 = t * t, t3 = t2 * t;
@@ -44,8 +49,25 @@ float out_of(vec3 p, vec3 way, vec3 a, vec3 b, float ra, float rb) {
 	return r2 > 0.0 ? max(sqrt(r2) - along, 0.0) : 0.0;
 }
 
+// Seven folds round the skirt, each of its own width and depth: 1 on the ridge, 0 in the valley.
+float fold_at(float x) {
+	float q = x * 7.0 + 0.22 * sin(x * 17.0) + 0.5;
+	float ridge = 0.5 - 0.5 * cos(6.2832 * q);
+	return pow(ridge, 0.6);
+}
+
+// Where the half `h` of the cloth lies: below the slit's beginning both go apart when it opens.
+vec2 slit(vec2 uv, float h) {
+	float low = smoothstep(0.25 / tall, 1.0, uv.y);
+	float mid = smoothstep(0.30, 0.5, h < 0.0 ? uv.x : 1.0 - uv.x);
+	uv.x += h * split * mid * (vent * 0.055 * low - 0.020 * smoothstep(0.17 / tall, 0.34 / tall, uv.y));
+	return uv;
+}
+
 // xyz: the place, w: how deep in a fold.
-vec4 cloth_at(vec2 uv) {
+vec4 cloth_at(vec2 uv, float h) {
+	float flat_x = uv.x;
+	uv = slit(uv, h);
 	float x = clamp(uv.x, 0.0, 1.0) * 12.0;
 	float y = clamp(uv.y, 0.0, 1.0) * 5.0;
 	int i = min(int(x), 11);
@@ -61,14 +83,16 @@ vec4 cloth_at(vec2 uv) {
 	float spare = sqrt(max(full * full - gap * gap, 0.0));                         // cloth that has no room
 	vec3 out_ = normalize(cross(vec3(0.0, 1.0, 0.0), along / max(gap, 0.001)) + vec3(0.0, 0.0001, 0.0));
 	float wave = sin(x * 6.2832 * 0.75 + sin(float(i) * 2.1 + uv.y * 1.3) * 0.7);
-	float deep = min(spare * 0.24 + 0.005, 0.034) * smoothstep(0.0, 0.45, uv.y) * smoothstep(0.0, 0.04, uv.x) * smoothstep(1.0, 0.96, uv.x);
+	float deep = min(spare * 0.24 + 0.003, 0.034) * mix(1.0, 0.45, folds) * smoothstep(0.0, 0.45, uv.y) * smoothstep(0.0, 0.04, uv.x) * smoothstep(1.0, 0.96, uv.x);
 	p += out_ * wave * deep;
+	float fold = fold_at(flat_x);
+	float press = folds * 0.080 * pow(clamp(uv.y, 0.0, 1.0), 0.85) * smoothstep(0.0, 0.07, flat_x) * smoothstep(1.0, 0.93, flat_x) * (0.8 + 0.3 * sin(flat_x * 41.0));
 	float turn = 3.14159 * 1.05 * (2.0 * uv.x - 1.0) + 3.14159;
 	vec3 way = vec3(sin(turn), 0.0, cos(turn));
 	float m = 0.0;
 	for (int l = 0; l < 6; l += 3) {
-		m = max(m, out_of(p, way, legs[l], legs[l + 1], thigh * 0.92, thigh * 0.76));
-		m = max(m, out_of(p, way, legs[l + 1], legs[l + 2], thigh * 0.76, thigh * 0.74));
+		m = max(m, out_of(p, way, legs[l], legs[l + 1], thigh * 0.92, thigh * 0.76 + boots * 0.5));
+		m = max(m, out_of(p, way, legs[l + 1], legs[l + 2], thigh * 0.76 + boots * 0.5, thigh * 0.74 + boots));
 	}
 	m = min(m, most);
 	if (more_thick > 0.0) {
@@ -78,7 +102,12 @@ vec4 cloth_at(vec2 uv) {
 		}
 	}
 	p += way * m * smoothstep(0.0, 0.12, uv.y);
-	return vec4(p, 0.5 - 0.5 * wave * deep / 0.034);
+	press *= 1.0 - 0.75 * smoothstep(0.0, 0.05, m);                               // a knee pulls them flat
+	p += out_ * (fold - 0.35) * press;
+	float under = (1.0 - smoothstep(0.0, 0.07, uv.y)) * step(0.5, abs(h));      // it goes on under the cloth above, so bending opens no gap
+	p += vec3(0.0, 0.035, 0.0) * under - way * 0.008 * under;
+	p -= out_ * 0.005 * max(h, 0.0) * split * smoothstep(0.40, 0.47, 1.0 - flat_x);      // this half lies below the other
+	return vec4(p, max(0.5 - 0.5 * wave * deep / 0.034, 0.0) * (1.0 - folds) + folds * (1.0 - fold) * press / 0.080);
 }
 
 vec3 collar_at(vec2 uv) {
@@ -90,7 +119,7 @@ vec3 collar_at(vec2 uv) {
 }
 
 vec3 belt_at(vec2 uv) {
-	vec3 a = cloth_at(vec2(uv.x, 0.0)).xyz;
+	vec3 a = cloth_at(vec2(uv.x, 0.0), 0.0).xyz;
 	float x = clamp(uv.x, 0.0, 1.0) * 12.0;
 	int i = min(int(x), 11);
 	vec3 along = normalize(points[(i + 1) * 6] - points[i * 6]);
@@ -101,6 +130,7 @@ void vertex() {
 	vec2 uv = VERTEX.xy;
 	vec3 p, px, py;
 	hollow = 0.0;
+	half_ = VERTEX.z;
 	float s = uv.x > 0.99 ? -0.01 : 0.01;
 	float t = uv.y > 0.98 ? -0.02 : 0.02;
 	if (COLOR.g > 0.5) {
@@ -112,11 +142,11 @@ void vertex() {
 		px = belt_at(uv + vec2(s, 0.0));
 		py = belt_at(uv + vec2(0.0, t));
 	} else {
-		vec4 q = cloth_at(uv);
+		vec4 q = cloth_at(uv, half_);
 		p = q.xyz;
 		hollow = q.w;
-		px = cloth_at(uv + vec2(s, 0.0)).xyz;
-		py = cloth_at(uv + vec2(0.0, t)).xyz;
+		px = cloth_at(uv + vec2(s, 0.0), half_).xyz;
+		py = cloth_at(uv + vec2(0.0, t), half_).xyz;
 	}
 	if (COLOR.g > 0.5 && collar <= 0.0 || COLOR.r > 0.5 && belt <= 0.0) {
 		p = points[0];
@@ -139,9 +169,13 @@ void fragment() {
 	Weave w = weave_at(m + vec2(0.0, COLOR.g > 0.5 ? 0.0 : from_neck), near, dye);
 	vec3 c = w.colour;
 	float hem = tall - m.y;
+	float edge = min(min(UV.x, 1.0 - UV.x), split > 0.5 && m.y > 0.25 ? abs(UV.x - 0.5) : 9.0) * 1.25;      // m from an open edge
 	if (COLOR.r > 0.5) {
 		c *= 0.62;
 	} else if (COLOR.g < 0.5) {
+		float worn_edge = max(1.0 - smoothstep(0.0, 0.004, edge), 1.0 - smoothstep(0.0, 0.004, hem));
+		c = c * (1.0 + 0.9 * worn_edge) + vec3(0.02) * worn_edge;              // pressed edges are rubbed pale and catch light
+		c *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.0018, abs(edge - 0.016))) * near;
 		c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.002, abs(hem - 0.022)));   // the hem's stitches
 		c = trim ? mix(c, second * mix(0.8, 1.15, worn), step(hem, 0.035)) : c;
 		if (tall > 0.4) {
@@ -153,7 +187,7 @@ void fragment() {
 	if (pale > 0.0) {
 		c = paled(c, worn * 0.6 + coat_noise(m * 260.0) * 0.4, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
 	}
-	ALBEDO = c * mix(1.0, mix(0.62, 0.38, w.drinks), mix(shine, wet, w.drinks)) * mix(1.0, 0.62, hollow);
+	ALBEDO = c * mix(1.0, mix(0.62, 0.38, w.drinks), mix(shine, wet, w.drinks)) * mix(1.0, 0.45, hollow);
 	ROUGHNESS = mix(w.rough, mix(0.30, 0.66, w.drinks), shine) * (1.0 - 0.6 * drops.z);
 	SPECULAR = mix(0.30, 0.50, shine);
 	NORMAL_MAP = vec3(clamp(vec2(0.5) + drops.xy * vec2(0.5, -0.5) + w.rise * 0.5, 0.0, 1.0), 1.0);

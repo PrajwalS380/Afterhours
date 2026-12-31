@@ -36,24 +36,24 @@ func test_the_thumb_sets_the_pace() -> void:
 	var p := KvPace.new()
 	assert_near(p.speed(0.0, false, 0, 0.03), 0.0, 0.001, "still")
 	assert_near(p.speed(0.55, false, 0, 0.03), 1.6, 0.001, "half: a walk")
-	assert_near(p.speed(1.0, false, 0, 0.03), 3.4, 0.001, "all the way: a jog")
+	assert_near(p.speed(1.0, false, 0, 0.03), 4.5, 0.001, "all the way: a jog")
 	assert_true(p.speed(1.0, false, PlayerBody.Stance.CROUCH, 0.03) <= KvPace.CROUCH, "low is slow")
 	p.load_kg = 25.0
-	assert_near(p.speed(1.0, false, 0, 0.03), 3.4 * 0.7, 0.01, "a heavy bag")
+	assert_near(p.speed(1.0, false, 0, 0.03), 4.5 * 0.7, 0.01, "a heavy bag")
 	p.load_kg = 30.0
-	assert_true(p.speed(1.0, true, 0, 0.03) < 3.0, "nobody sprints with 30 kg")
+	assert_true(p.speed(1.0, true, 0, 0.03) < KvPace.SPRINT * 0.7, "nobody sprints with 30 kg")
 
 
 func test_breath_runs_out_and_returns() -> void:
 	var p := KvPace.new()
 	var t := 0.0
-	while p.speed(1.0, true, 0, 0.1) > 3.5 and t < 30.0:
+	while p.speed(1.0, true, 0, 0.1) > KvPace.RUNS and t < 30.0:
 		t += 0.1
 	assert_near(t, KvPace.SPRINT_S, 0.3, "nine seconds")
-	assert_true(p.speed(1.0, true, 0, 0.1) < 3.5, "no stutter: first rest a little")
+	assert_true(p.speed(1.0, true, 0, 0.1) < KvPace.RUNS, "no stutter: first rest a little")
 	for i in 40:
 		p.speed(0.0, false, 0, 0.1)
-	assert_true(p.speed(1.0, true, 0, 0.1) > 4.0, "again")
+	assert_true(p.speed(1.0, true, 0, 0.1) > KvPace.RUNS, "again")
 
 
 func test_up_the_lane_to_the_landing() -> void:
@@ -84,12 +84,16 @@ func test_feet_find_the_real_treads() -> void:
 	_stop()
 
 
-func test_turning_into_the_way() -> void:
-	await _start()
-	await _go(Vector2(-1, 0), 1.2)
-	var v := _w.body.velocity
-	assert_true(v.x < -2.5, "to the left")
-	assert_near(absf(angle_difference(_w.facing, atan2(v.x, v.z))), 0.0, 0.1, "the chest follows")
+func test_the_body_looks_where_you_look() -> void:
+	await _start(Vector3(3, 0.02, 3))
+	await _go(Vector2(-1, 0), 0.8)
+	assert_true(_w.body.velocity.x < -2.5, "to the left")
+	assert_near(absf(angle_difference(_w.facing, _w.eye.yaw + PI)), 0.0, 0.01, "a side step, the chest stays")
+	_w.eye.yaw += PI * 0.5                  # along the lane
+	await _go(Vector2(0, -1), 0.9)
+	assert_near(absf(angle_difference(_w.facing, _w.eye.yaw + PI)), 0.0, 0.01, "backwards: the back stays to the camera")
+	assert_true(_w.body.velocity.dot(-Basis(Vector3.UP, _w.eye.yaw).z) < -2.5, "and it goes back: %s, yaw %.2f at %s" % [_w.body.velocity, _w.eye.yaw, _w.body.global_position])
+	_w.eye.yaw += 1.0
 	await _go(Vector2.ZERO, 1.0)
 	assert_near(_w.body.horizontal_speed(), 0.0, 0.01, "stands")
 	_stop()
@@ -157,7 +161,7 @@ func test_one_sign_at_a_time() -> void:
 ## Pulled all the way and the low button: down on one hip, then up again by itself while the thumb still pulls (D-1825).
 func test_a_slide() -> void:
 	await _start()
-	await _go(Vector2(0, 1), 1.8, true)
+	await _go(Vector2(0, 1), 1.0, true)
 	assert_true(_w.body.horizontal_speed() > 5.0, "running")
 	var breath := _w.body.pace.breath
 	var from := _w.body.global_position
@@ -171,7 +175,7 @@ func test_a_slide() -> void:
 	assert_true(far > 2.4 and far < 5.0, "%.1f m" % far)
 	await _go(Vector2(0, 1), 1.0, true)
 	assert_eq(_w.body.stance, PlayerBody.Stance.STAND, "up again")
-	assert_true(_w.look.slid <= 0.0 and _w.body.horizontal_speed() > 4.0, "and running")
+	assert_true(_w.look.slid <= 0.0 and _w.body.horizontal_speed() > 4.0, "and running: slid %.2f, %.1f m/s at %s" % [_w.look.slid, _w.body.horizontal_speed(), _w.body.global_position])
 	_stop()
 
 
@@ -283,10 +287,10 @@ func test_hopping_all_the_time_tires_and_stairs_are_no_jump() -> void:
 		await _tree().physics_frame
 		flew += int(_w.limbs.aloft())
 	_w.eye.yaw += PI
-	for i in 200:
+	for i in 180:                            # after that the grey lane ends
 		await _tree().physics_frame
 		flew += int(_w.limbs.aloft())
-	assert_true(flew < 8, "up and down the steps: %d of 400 pictures in the air" % flew)
+	assert_true(flew < 8, "up and down the steps: %d of 380 pictures in the air" % flew)
 	_stop()
 
 
@@ -339,3 +343,15 @@ func test_a_face_shows_what_the_body_goes_through() -> void:
 	b.lie = 1.0
 	assert_true(b.feelings(0.0).blink > 0.9 and b.feelings(0.0).wince == 0.0, "knocked out: slack")
 	b.free()
+
+
+func test_backwards_is_slower_and_nobody_sprints_that_way() -> void:
+	assert_near(KvPace.toward(Vector2(0, 1)), 1.0, 0.001)
+	assert_near(KvPace.toward(Vector2(0.7, 0.7)), 1.0, 0.001, "half to the side is still forward")
+	assert_near(KvPace.toward(Vector2(-1, 0)), KvPace.SIDE, 0.001)
+	assert_near(KvPace.toward(Vector2(0, -1)), KvPace.BACK, 0.001)
+	var was := 1.0
+	for i in 181:                            # no step anywhere while the thumb goes round
+		var k := KvPace.toward(Vector2.from_angle(PI * 0.5 - deg_to_rad(i)))
+		assert_true(was - k < 0.01 and k <= was + 0.0001, "at %d" % i)
+		was = k

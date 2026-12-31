@@ -128,7 +128,7 @@ func step(dt: float, people: Array, hands: Dictionary) -> void:
 				var wakes := s >= ALL_S + 1.5 * m.one.own
 				for h: Array in here:
 					var far: float = (h[1] as Vector3).distance_to(m.on)
-					wakes = wakes or far < (WAKES.still if h[0].speed < 0.3 else WAKES.low if h[0].low else WAKES.run if h[0].speed > 3.4 else WAKES.walk)
+					wakes = wakes or far < (WAKES.still if h[0].speed < 0.3 else WAKES.low if h[0].low else WAKES.run if h[0].speed > KvPace.RUNS else WAKES.walk)
 				if wakes:
 					m.gets_up = 0.0
 			else:

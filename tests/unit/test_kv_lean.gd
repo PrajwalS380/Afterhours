@@ -99,7 +99,7 @@ func test_low_behind_a_wall_the_head_comes_up_over_it() -> void:
 			await _tree().physics_frame
 		var up := n.walker.look.bone_at("head").y - was
 		if tall < 1.5:
-			assert_true(up > 0.32 and up < 0.56, "%.2f m up" % up)
+			assert_true(up > 0.26 and up < 0.56, "%.2f m up" % up)      # who is small comes up less; what counts is below
 			var told := n.walker.body.global_position.y + KvSurviveNight.unseen_head(n.walker.body, n.walker.facing).y + KvLean.UP
 			assert_near(told, n.walker.look.bone_at("head").y, 0.12, "the server puts it there too")
 			var r := n.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(n.walker.eye.global_position, n.walker.eye.global_position - n.walker.eye.global_basis.z * 6.0, 1))

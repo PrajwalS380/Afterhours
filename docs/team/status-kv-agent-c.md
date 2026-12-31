@@ -606,7 +606,10 @@ KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low
 
 **Small edits in your files:** `game/kv/people/kv_body.gd`, `wear()`: it asks `KvWardrobe.of(k)` in place of `PIECES.has(k)`, so a look can be worn, and it tells the coat about its silver hem.
 
+**The new cut of the coat (31 December), `renders/K-54-coat.webp`:** the skirt falls from the widest place of the hips in one line with the back and widens evenly to the hem. The body and the thighs are measured first, so nothing stands off like a shelf. Seven long folds, deeper towards the hem; a slit at the back from 25 cm below the belt that opens with a wide step; the cloth above the belt meets the skirt, also when somebody kneels. In still air the cloth keeps its cut, running and wind move it freely. Every long coat of the game has the new cut (oilskin, town coat, greatcoat). Changed for it: `kv_coat.gd`, `kv_coat.gdshader`, `kv_coat_top.gdshader`, new `kv_coat_meets.gdshaderinc`.
+
 **Asks for the Lead (K-54):**
+- `wrecks.json` is yours: the set should take the place of Gold Seams, Salt Tide, Moss Garden and Cinder in the Rainkeeper's wreck. How do you want clothes named there? For example `set/rainkeeper`.
 1. Owning and wearing: ids such as `wear/rain_coat` in the purse, a place to choose them, and `KvSet.over()` where a person is dressed, also for the others in the shared night (looks only, the rules keep the found piece).
 2. Which four of The Rainkeeper's nine smaller things they replace in `wrecks.json` and `wreck.ts`. My proposal: the five that differ by their pattern only are the weakest, so Gold Seams, Salt Tide, Moss Garden, Cinder.
 
