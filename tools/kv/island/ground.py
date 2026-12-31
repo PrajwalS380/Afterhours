@@ -19,6 +19,7 @@ BLOCKS = [(-4.2, 129.0, -17.6, 17.6), (-18.0, 107.0, 17.6, 229.0)]      # x0, x1
 GRASS, STRAW, RED, SAND, PEBBLES, ROCK, PANS, MUD = range(8)
 # the places of chapter 70: x, z, radius
 PLACES = {"pans": (110, -190, 74), "hill": (462, -205, 92), "stepwell": (292, 34, 30), "mill": (478, 62, 46), "beach": (235, 262, 70), "mangroves": (440, 214, 78)}
+SITES = json.load(open(os.path.join(OUT, "sites.json")))                          # streets with houses to fight in (chapter 71)
 RIVER = [(418, -322), (404, -262), (372, -214), (350, -160), (330, -96), (336, -30), (358, 30), (372, 92), (386, 150), (408, 200), (430, 262), (440, 330)]
 
 
@@ -74,6 +75,17 @@ def near_line(x, z, line):
         t = np.clip(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1)
         best = np.minimum(best, np.hypot(x - ax - t * dx, z - az - t * dz))
     return best
+
+
+def site_gap(x, z, s):
+    """m outside of a street's own level ground; below 0 on it"""
+    hx, hz = SITES["half"] if s["turn"] % 2 == 0 else SITES["half"][::-1]
+    ox, oz = np.abs(x - s["x"]) - hx, np.abs(z - s["z"]) - hz
+    return np.hypot(np.maximum(ox, 0), np.maximum(oz, 0)) + np.minimum(np.maximum(ox, oz), 0)
+
+
+def sites_gap(x, z):
+    return np.min([site_gap(x, z, s) for s in SITES["streets"]], axis=0)
 
 
 def way_up(x, z):
@@ -150,6 +162,12 @@ def heights():
     pad = np.hypot(np.maximum(np.maximum(120 - x, x - 157), 0), np.maximum(np.abs(z) - 43, 0))
     k = smooth(24, 1.5, pad)
     h = h * (1 - k) + (HIGH - 0.03) * k
+    for s in SITES["streets"]:
+        gap = site_gap(x, z, s)
+        flat = float(np.median(h[gap < 0]))
+        print("street %s at %.2f m, before %.1f to %.1f" % (s["id"], flat, h[gap < 0].min(), h[gap < 0].max()))
+        k = smooth(26, 2.0, gap)
+        h = h * (1 - k) + flat * k
     # two paths up the hill, trodden smooth
     path = smooth(11, 4.5, way)
     h = h * (1 - path) + nd.gaussian_filter(h, 4.0) * path
@@ -197,6 +215,8 @@ def grows(x, z, h, d, high, pans, mang, line, b, lean):
             px, pz = rng.uniform(-10, 596), rng.uniform(-312, 312)
             y, off, steep, up = at(h, px, pz), at(d, px, pz), at(lean, px, pz), at(high, px, pz)
             if off < 4 or at(b, px, pz) < (5 if kind < 2 else 2.5) or at(pans, px, pz) > 0.05 or steep > (0.34 if kind < 2 else 1.2 if kind == 5 else 0.5) or kind == 5 and (up < 0.28 or way_up(px, pz) < 8):
+                continue
+            if sites_gap(px, pz) < 3:
                 continue
             if at(line, px, pz) < 12 and kind in (0, 3, 4) or y < (1.35 if kind != 4 else 1.7):
                 continue

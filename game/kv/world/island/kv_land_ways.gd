@@ -39,6 +39,8 @@ func _init() -> void:
 		if b.hi.x < 107.5 and b.hi.z < 229.5 or b.hi.x - b.lo.x > 60.0:
 			continue
 		var y := plan.level(x, z) if KvGroundPlan.beyond(x, z) else 8.98
+		if b.name == "street":
+			continue
 		if b.hi.y < y + 0.35 or b.lo.y > y + 1.8:
 			continue
 		for i in range(floori(b.lo.x - 0.45 - KvGroundPlan.X0), floori(b.hi.x + 0.45 - KvGroundPlan.X0) + 1):
@@ -56,7 +58,7 @@ func _init() -> void:
 			var at := _net.get_point_position(k)
 			if TRAM.has_point(at):
 				c = 10
-			if c == 0 or taken.has(k):
+			if c == 0 or taken.has(k) or KvTowns.house_at(Vector3(at.x, plan.level(at.x, at.y) + 1.0, at.y)) != "":      # through a house KvTowns finds the way
 				_net.set_point_solid(k)
 			elif c > 10:
 				_net.set_point_weight_scale(k, c / 10.0)

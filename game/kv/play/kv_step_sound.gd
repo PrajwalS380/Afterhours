@@ -13,7 +13,7 @@ const PUDDLE := 0.006                    ## m of water that a foot splashes in
 const RATE := 22050
 ## What the grey lane's blocks are made of. K-05 onward writes the surface on the block itself.
 const MADE_OF := {"floor": "wood", "sill": "wood", "furniture": "wood", "wing floor": "wood", "gallery": "wood", "step": "wood", "landing": "wood", "wing step": "wood", "plank": "wood", "boat": "wood",
-	"burnt step": "loose_board", "burnt landing": "loose_board", "side board": "loose_board", "iron step": "grating", "iron landing": "grating", "gangway": "grating",
+	"burnt step": "loose_board", "burnt landing": "loose_board", "side board": "loose_board", "iron step": "grating", "iron thing": "metal_sheet", "iron landing": "grating", "gangway": "grating",
 	"tin cover": "metal_sheet", "awning": "metal_sheet", "roof": "tile", "wing roof": "tile", "mud": "mud", "yard": "mud", "water step": "wet_stone", "drain": "wet_stone", "slipway": "wet_stone"}
 ## [thud Hz, thud, its decay, sole, grit, splash, [[Hz, decay, loudness, how wide] …]]
 ## What answers under a foot is a short band of noise and never a clean tone: with clean ones boards and iron sounded like

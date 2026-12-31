@@ -1,0 +1,68 @@
+extends "res://tests/test_case.gd"
+## The streets with houses to fight in, set down on the big island (chapters 70, 71).
+
+func test_they_stand_on_level_ground() -> void:
+	KvGroundPlan.wanted = true
+	var land := KvGroundPlan.the()
+	assert_eq(KvTowns.all().size(), 5, "streets")
+	for t: Dictionary in KvTowns.all():
+		var r: Rect2 = t.rect
+		for i in 9:
+			for j in 9:
+				var p := r.position + r.size * Vector2(i, j) / 8.0
+				assert_near(land.level(p.x, p.y), t.at.origin.y - KvTowns.UP, 0.12, "%s at %s" % [t.id, p])
+	KvGroundPlan.wanted = false
+
+
+func test_every_room_is_reached_from_each_gate() -> void:
+	KvGroundPlan.wanted = true
+	var t: Dictionary = KvTowns.all()[1]
+	for r: Array in KvTowns.ROOMS:
+		var to := KvTowns._out(t, r[3])
+		assert_eq(KvTowns.house_at(Vector3(to.x, t.at.origin.y + 1.0, -to.y)), t.id + r[0], "the room is in its house")
+		for g: Vector2 in KvTowns.GATES:
+			var on := KvTowns.way(t, KvTowns._out(t, g), to)
+			assert_true(on.size() >= 2, "from %s to %s" % [g, r[0]])
+			var long := 0.0
+			for i in range(1, on.size()):
+				long += on[i].distance_to(on[i - 1])
+			assert_true(long < 110.0, "%s to %s: %d m" % [g, r[0], long])
+	KvGroundPlan.wanted = false
+
+
+func test_ways_from_everywhere_into_the_houses() -> void:
+	KvGroundPlan.wanted = true
+	var g := KvGround.at_level(6)
+	var ends: Array = [Vector2(50, 0), Vector2(60, -120)] + KvLandFinds.the().wakes.slice(0, 30)
+	for s: Array in KvTowns.shelters():
+		for from: Vector2 in ends:
+			var on := g.way(from, s[5])
+			var jump := 0.0
+			for i in range(1, on.size()):
+				jump = maxf(jump, on[i].distance_to(on[i - 1]))
+			assert_true(on.size() > 2 and on[-1].distance_to(s[5]) < 0.6 and jump < 69.0, "from %s to %s: %d points, longest %.0f m" % [from, s[0], on.size(), jump])
+	KvGroundPlan.wanted = false
+
+
+func test_shelters_know_who_is_inside() -> void:
+	KvGroundPlan.wanted = true
+	for s: Array in KvTowns.shelters():
+		var t := KvTowns.of(s[5].x, -s[5].y)
+		var p := Vector3(s[5].x, t.at.origin.y + 0.9, -s[5].y)
+		assert_eq(KvShelters.at(p), s[0], "inside")
+		assert_eq(KvShelters.at(p + Vector3.UP * 14.0), "", "on the roof the storm finds you")
+	assert_eq(KvShelters.at(Vector3(200, 8, -90)), "", "open land")
+	KvGroundPlan.wanted = false
+
+
+func test_blocks_know_what_they_are() -> void:
+	KvGroundPlan.wanted = true
+	var plan := KvLanePlan.make(true)
+	var names := {}
+	for b in plan.blocks:
+		if b.group.begins_with("street T"):
+			names[b.name] = int(names.get(b.name, 0)) + 1
+	assert_true(names.get("house wall", 0) > 500 and names.get("furniture", 0) > 100 and names.get("iron thing", 0) > 50, "%s" % names)
+	for n: String in names:
+		assert_true(n in ["closed", "street", "base", "house wall"] or KvLaneDress.THINGS.has(n), "a surface for %s" % n)
+	KvGroundPlan.wanted = false

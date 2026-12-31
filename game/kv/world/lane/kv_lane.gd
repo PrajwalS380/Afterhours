@@ -169,7 +169,7 @@ func _show(group: String, list: Array) -> void:
 			part = _made(part)
 		if dressed and quarter:
 			part = part.filter(func(b: KvLanePlan.Block) -> bool: return not KvQuarterLook.covers(b))
-		if dressed and group == "street things":
+		if dressed and (group == "street things" or group.begins_with("street T")):      # they have looks of their own
 			continue
 		if part.is_empty():
 			continue

@@ -113,6 +113,8 @@ static func make(quarter_ := false, last_ := "boat", ship_ := "lies") -> KvLaneP
 		KvQuarterPlan.add(p)
 	KvShorePlan.add(p)
 	KvCoverPlan.add(p)
+	if p.wide:
+		KvTowns.add(p)
 	return p
 
 
@@ -131,7 +133,8 @@ func street(x: float) -> float:
 ## About how high the floor is: ground floors, alley, back court, street.
 func level(x: float, z: float) -> float:
 	if wide and KvGroundPlan.beyond(x, z):
-		return wide.level(x, z)
+		var town := KvTowns.of(x, z)
+		return wide.level(x, z) if town.is_empty() else town.at.origin.y      # its street and floors are level
 	if quarter and z > SOUTH_END:
 		return KvQuarterPlan.level(self, x, z)
 	var side := "N" if z < 0.0 else "S"

@@ -68,6 +68,7 @@ func _make(quarter_: bool, last_: String, ship := true) -> void:
 		for i in land.wakes.size():
 			wakes.insert(mini(i * 2 + 1, wakes.size()), land.wakes[i])
 		coats.append_array(land.coats)
+		places.append_array(KvTowns.shelters())
 	for s: Dictionary in d.streets:
 		streets.append([Vector2(s.a[0], -s.a[1]), Vector2(s.b[0], -s.b[1]), float(s.half)])
 	_weave(shut_)
@@ -212,6 +213,20 @@ func _over_land(from: Vector2, to: Vector2) -> PackedVector2Array:
 		var up := KvLandWays.on_land(to)
 		var on := way(steps[1] if up else steps[0], to)
 		on.insert(0, from)
+		return on
+	var from_ := KvTowns.of(from.x, -from.y)           # through a street's own ground, and the land between
+	var to_ := KvTowns.of(to.x, -to.y)
+	if not from_.is_empty() or not to_.is_empty():
+		if from_ == to_:
+			return KvTowns.way(from_, from, to)
+		var out_at := from if from_.is_empty() else KvTowns.gate(from_, from, to)
+		var in_at := to if to_.is_empty() else KvTowns.gate(to_, to, from)
+		if out_at == Vector2.INF or in_at == Vector2.INF:
+			return PackedVector2Array([from, to])
+		var on := PackedVector2Array() if from_.is_empty() else KvTowns.way(from_, from, out_at)
+		on.append_array(way(out_at, in_at))
+		if not to_.is_empty():
+			on.append_array(KvTowns.way(to_, in_at, to))
 		return on
 	var a := KvLandWays.on_land(from)
 	var b := KvLandWays.on_land(to)
