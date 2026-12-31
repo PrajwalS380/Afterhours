@@ -8,8 +8,8 @@ extends Node3D
 const DIR := "res://game/kv/world/quarter/far/"
 const BOX := AABB(Vector3(-2, 0, 18), Vector3(110, 20, 211))
 const PARTS := Vector2i(2, 5)
-const FROM := 48.0                       ## m from a part
-const BACK := 43.0                       ## and here the real one comes again
+const FROM := 40.0                       ## m from a part
+const BACK := 35.0                       ## and here the real one comes again
 const LOOKS_AGAIN := 40                  ## pictures: pieces may have been made meanwhile
 
 var far := false                         ## all of it is
