@@ -18,7 +18,7 @@ func _ready() -> void:
 		var fights := [0, 0]
 		n.rules.wave.connect(func(w: String) -> void: told.append("%s@%d" % [w, n.rules.t]))
 		n.rules.went_out.connect(func(w: String) -> void: told.append("out %s(%s)@%d by %s with %s%s, %.0f m%s" % [w, n.others[w].kind if n.others.has(w) else "you", n.rules.t, n.rules.people[w].by, n.rules.people[w].with, " in the head" if n.rules.people[w].head else "", n.where(w).distance_to(n.where(n.rules.people[w].by)) if n.rules.people.has(n.rules.people[w].by) else 0.0, "" if n.rules.dares() else ", enough"]))
-		var land := {"on": 0.0, "up": 0.0, "shots": 0, "blows": 0}      # how much of the night happens on the open land
+		var land := {"on": 0.0, "up": 0.0, "shots": 0, "blows": 0, "houses": {}}      # how much of the night happens on the open land
 		var up_there := [0, 0]                # shots and blows on the rock itself (D-1864)
 		n.rules.went_down.connect(func(_w: String) -> void: fights[1] += 1)
 		n.crates.opened.connect(func(_a: Vector3, w: String) -> void: told.append("%s opens a crate@%d, %d come" % [w, n.rules.t, n.others.values().filter(func(o: KvSurvivor) -> bool: return o.want == "look").size()]))
@@ -69,6 +69,9 @@ func _ready() -> void:
 						continue
 					guns.up += 0.5
 					land.up += 0.5
+					var house := KvTowns.house_at(o.at() + Vector3.UP) if KvGroundPlan.wanted else ""
+					if house != "":
+						land.houses[house] = float(land.houses.get(house, 0.0)) + 0.5
 					land.on += 0.5 if KvLandWays.on_land(Vector2(o.at().x, -o.at().z)) else 0.0
 					if o.fists.gun == null or o.fists.gun.empty():
 						continue
