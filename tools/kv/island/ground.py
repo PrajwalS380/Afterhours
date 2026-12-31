@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The ground of the big island (chapter 70, W-1): one height each 2 m, what lies there, how far the sea is, and what grows.
    python3 tools/kv/island/ground.py [--picture map.png]        needs numpy, scipy, Pillow
-Writes game/kv/world/island/ground.bin and grows.json. x east, z south, metres; y metres above low tide, the sea stands at 1.0.
+Writes game/kv/world/island/ground.bin (one plane after another: height float32, lean x z, eight weights, m to the water int8) and grows.json. x east, z south, metres; y metres above low tide, the sea stands at 1.0.
 Today's lane and port keep their own blocks: the ground lies below them (BLOCKS) and joins them outside."""
 import json
 import os
@@ -148,6 +148,9 @@ def heights():
     dry = smooth(-3, 9, d)                                                             # beside the harbour the rim falls to the water
     h = h * (1 - k) + (rim * dry + np.minimum(h, 1.2) * (1 - dry)) * k
     h = np.where(b < 0, np.where(b < -2.1, rim - 0.9, rim - 0.06), h)
+    h = np.where((x <= -16) & (z > 14) & (z < 229), BED, h)                             # the harbour is deep up to its quay …
+    h = np.where((x <= 0) & (np.abs(z) < 17.6), np.minimum(h, -0.3), h)               # … and at the lane's water steps
+    h = np.where((x < -4.2) & (z > -40) & (z < 17.6), np.minimum(h, -0.3), h)
     return x, z, h, d, high, pans, mang, line, b
 
 
@@ -202,12 +205,13 @@ def main():
     w, lean = cover(*a)
     dry = h > SEA
     far = nd.distance_transform_edt(~dry) - nd.distance_transform_edt(dry)                # m to the water's edge: + out at sea
-    file = np.zeros((N, N, 11), np.uint8)
-    file[:, :, :2] = np.round(h * 100).astype("<i2").view(np.uint8).reshape(N, N, 2)
-    file[:, :, 2:10] = np.moveaxis(np.round(w * 255), 0, 2).astype(np.uint8)
-    file[:, :, 10] = np.clip(np.round(far * STEP), -127, 127).astype(np.int8).view(np.uint8)
+    gy, gx = np.gradient(h, STEP)
+    long = np.sqrt(1 + gx * gx + gy * gy)
+    byte = lambda q: np.round(q * 255).clip(0, 255).astype(np.uint8)
+    planes = [h.astype("<f4"), np.dstack([byte(0.5 - 0.5 * gx / long), byte(0.5 - 0.5 * gy / long)]),
+              byte(np.moveaxis(w[:4], 0, 2)), byte(np.moveaxis(w[4:], 0, 2)), np.clip(np.round(far * STEP), -127, 127).astype(np.int8)]
     os.makedirs(OUT, exist_ok=True)
-    open(os.path.join(OUT, "ground.bin"), "wb").write(file.tobytes())
+    open(os.path.join(OUT, "ground.bin"), "wb").write(b"".join(q.tobytes() for q in planes))
     g = grows(x, z, h, d, high, pans, mang, line, b, lean)
     json.dump(g, open(os.path.join(OUT, "grows.json"), "w"), separators=(",", ":"))
     print("grows", [sum(1 for q in g if q[0] == k) for k in range(5)], "dry %d m2, highest %.1f m, steeper than 1:1.2 %.1f %%" % (dry.sum() * STEP * STEP, h.max(), 100 * (lean[dry] > 0.83).mean()))

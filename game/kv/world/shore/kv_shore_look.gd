@@ -53,11 +53,28 @@ func weather(wind: float) -> void:
 
 func hear(eye: Vector3) -> void:
 	var best := INF
+	if lane.plan.wide:
+		var o := KvGroundPlan.the().off_shore(eye.x, eye.z)
+		var to := Vector3(eye.x, KvFar.SEA, eye.z)
+		for i in 3:                                    # down the field of distances to where it is 0
+			var a: Array = _way_to_water(to)
+			to += a[0] * a[1]
+		if absf(o) < 80.0:
+			surf.position = Vector3(to.x, KvFar.SEA, to.z)
+		return
 	for r: Rect2 in _lands:
 		var p := shore_at(r, Vector2(eye.x, eye.z))
 		if _off(_lands, p) > -0.01 and p.distance_to(Vector2(eye.x, eye.z)) < best:       # not where two pieces of land meet
 			best = p.distance_to(Vector2(eye.x, eye.z))
 			surf.position = Vector3(p.x, KvFar.SEA, p.y)
+
+
+## [the way to the water's edge, m]
+func _way_to_water(p: Vector3) -> Array:
+	var g := KvGroundPlan.the()
+	var d := g.off_shore(p.x, p.z)
+	var way := Vector3(g.off_shore(p.x + 3.0, p.z) - g.off_shore(p.x - 3.0, p.z), 0, g.off_shore(p.x, p.z + 3.0) - g.off_shore(p.x, p.z - 3.0))
+	return [way.normalized(), -d]
 
 
 ## The nearest point on the rim of a piece of land, from inside or outside.
@@ -77,9 +94,12 @@ static func shore_at(r: Rect2, p: Vector2) -> Vector2:
 ## Squares round the coast. Each corner knows how far it is to the edge of the water.
 func _sheet(cell: float) -> ArrayMesh:
 	var edge := KvShorePlan.land(lane.plan)
-	var all: Rect2 = edge[0]
-	for r: Rect2 in edge:
-		all = all.merge(r)
+	var all := Rect2(KvGroundPlan.X0, KvGroundPlan.Z0, KvGroundPlan.SIZE, KvGroundPlan.SIZE) if lane.plan.wide else edge[0] as Rect2
+	for r: Variant in edge:
+		if r is Rect2:
+			all = all.merge(r)
+	if lane.plan.wide:
+		cell *= 1.6                                        # a coast four times as long
 	all = all.grow(WIDE + cell)
 	var v := PackedVector3Array()
 	var uv2 := PackedVector2Array()
@@ -116,7 +136,10 @@ func _sheet(cell: float) -> ArrayMesh:
 ## m outside; below 0 inside.
 static func _off(lands: Array, p: Vector2) -> float:
 	var best := INF
-	for r: Rect2 in lands:
+	for r: Variant in lands:
+		if r is KvGroundPlan:
+			best = minf(best, r.off_shore(p.x, p.y))
+			continue
 		var o := Vector2(maxf(r.position.x - p.x, p.x - r.end.x), maxf(r.position.y - p.y, p.y - r.end.y))
 		best = minf(best, Vector2(maxf(o.x, 0.0), maxf(o.y, 0.0)).length() + minf(maxf(o.x, o.y), 0.0))
 	return best

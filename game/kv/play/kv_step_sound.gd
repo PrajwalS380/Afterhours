@@ -115,6 +115,8 @@ func surface(at: Vector3) -> String:
 	var kind := "stone"
 	if not r.is_empty() and r.collider.has_meta("blocks"):
 		kind = MADE_OF.get(r.collider.get_meta("blocks")[r.shape].name, "stone")
+	elif not r.is_empty() and r.collider.has_meta("wide"):
+		kind = KvGroundPlan.UNDER_FOOT[KvGroundPlan.the().kind(at.x, at.z)]
 	if lane.room and lane.room.on_loose(at):      # the third board in 3-A sounds alone
 		return "loose_board"
 	if kind == "wood" and _boards.any(func(b: Vector3) -> bool: return b.distance_to(at) < 0.40):

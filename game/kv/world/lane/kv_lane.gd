@@ -38,6 +38,7 @@ var telephone: KvTelephone             ## in the stair hall of N3, when dressed 
 var bare := false                       ## without the cover of O-4: the older nights, where strangers walk close to the walls
 var street_things: KvStreetThings        ## what one hides behind, in the lane and in the port (O-4)
 var quarter_look: KvQuarterLook          ## houses, quay and cranes of the port quarter, when dressed (K-37)
+var wide_look: KvGroundLook             ## the big island's ground (chapter 70), when the plan has one
 var passers: KvPassers                ## strangers who come and go, when dressed (K-26). Off until somebody says passers.on = true
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
 var _house_lamps: Array[OmniLight3D] = []
@@ -69,6 +70,12 @@ func _ready() -> void:
 		groups[b.group].append(b)
 	for g: String in groups:
 		_show(g, groups[g])
+	if plan.wide:
+		if solid:
+			add_child(plan.wide.body())
+		if dressed:
+			wide_look = KvGroundLook.new()
+			add_child(wide_look)
 	if dressed:
 		for id: String in plan.told:
 			_house(id)
@@ -289,6 +296,8 @@ func _process(_dt: float) -> void:
 
 ## Every house shows what somebody at `eye` can see of it.
 func look_from(eye: Vector3) -> void:
+	if wide_look:
+		wide_look.see(eye)
 	for c in machines:
 		var gap := eye.distance_to(c.position)
 		c.set_level_once("near" if gap < [0.0, 2.5, 5.0][clampi(Graphics.tier, 0, 2)] else "middle" if gap < 14.0 else "far")
