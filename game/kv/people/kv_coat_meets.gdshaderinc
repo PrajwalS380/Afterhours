@@ -12,5 +12,5 @@ float meets(vec3 rest, bool trunk, float grow) {
 	a = a < 0.0 ? a + 6.28319 : a;
 	float x = clamp(((a - 3.14159) / (3.14159 * 1.05) + 1.0) * 6.0, 0.0, 11.999);
 	float want = mix(ring[int(x)], ring[int(x) + 1], fract(x)) - 0.003 - length(d);
-	return mix(grow, clamp(want, 0.0, 0.07), 1.0 - smoothstep(0.0, 0.17, rest.y - ring_mid.y));
+	return mix(grow, clamp(want, 0.0, 0.07), 1.0 - smoothstep(0.0, 0.24, rest.y - ring_mid.y));
 }

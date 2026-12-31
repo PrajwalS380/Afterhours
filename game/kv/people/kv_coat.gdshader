@@ -60,7 +60,7 @@ float fold_at(float x) {
 vec2 slit(vec2 uv, float h) {
 	float low = smoothstep(0.25 / tall, 1.0, uv.y);
 	float mid = smoothstep(0.30, 0.5, h < 0.0 ? uv.x : 1.0 - uv.x);
-	uv.x += h * split * mid * (vent * 0.055 * low - 0.020 * smoothstep(0.23 / tall, 0.27 / tall, uv.y));
+	uv.x += h * split * mid * (vent * 0.055 * low - 0.020 * smoothstep(0.17 / tall, 0.34 / tall, uv.y));
 	return uv;
 }
 
@@ -86,7 +86,7 @@ vec4 cloth_at(vec2 uv, float h) {
 	float deep = min(spare * 0.24 + 0.003, 0.034) * mix(1.0, 0.45, folds) * smoothstep(0.0, 0.45, uv.y) * smoothstep(0.0, 0.04, uv.x) * smoothstep(1.0, 0.96, uv.x);
 	p += out_ * wave * deep;
 	float fold = fold_at(flat_x);
-	float press = folds * 0.046 * pow(clamp(uv.y, 0.0, 1.0), 0.85) * smoothstep(0.0, 0.07, flat_x) * smoothstep(1.0, 0.93, flat_x) * (0.8 + 0.3 * sin(flat_x * 41.0));
+	float press = folds * 0.080 * pow(clamp(uv.y, 0.0, 1.0), 0.85) * smoothstep(0.0, 0.07, flat_x) * smoothstep(1.0, 0.93, flat_x) * (0.8 + 0.3 * sin(flat_x * 41.0));
 	float turn = 3.14159 * 1.05 * (2.0 * uv.x - 1.0) + 3.14159;
 	vec3 way = vec3(sin(turn), 0.0, cos(turn));
 	float m = 0.0;
@@ -104,8 +104,10 @@ vec4 cloth_at(vec2 uv, float h) {
 	p += way * m * smoothstep(0.0, 0.12, uv.y);
 	press *= 1.0 - 0.75 * smoothstep(0.0, 0.05, m);                               // a knee pulls them flat
 	p += out_ * (fold - 0.35) * press;
+	float under = (1.0 - smoothstep(0.0, 0.07, uv.y)) * step(0.5, abs(h));      // it goes on under the cloth above, so bending opens no gap
+	p += vec3(0.0, 0.035, 0.0) * under - way * 0.008 * under;
 	p -= out_ * 0.005 * max(h, 0.0) * split * smoothstep(0.40, 0.47, 1.0 - flat_x);      // this half lies below the other
-	return vec4(p, max(0.5 - 0.5 * wave * deep / 0.034, 0.0) * (1.0 - folds) + folds * (1.0 - fold) * press / 0.046);
+	return vec4(p, max(0.5 - 0.5 * wave * deep / 0.034, 0.0) * (1.0 - folds) + folds * (1.0 - fold) * press / 0.080);
 }
 
 vec3 collar_at(vec2 uv) {
@@ -185,7 +187,7 @@ void fragment() {
 	if (pale > 0.0) {
 		c = paled(c, worn * 0.6 + coat_noise(m * 260.0) * 0.4, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
 	}
-	ALBEDO = c * mix(1.0, mix(0.62, 0.38, w.drinks), mix(shine, wet, w.drinks)) * mix(1.0, 0.62, hollow);
+	ALBEDO = c * mix(1.0, mix(0.62, 0.38, w.drinks), mix(shine, wet, w.drinks)) * mix(1.0, 0.45, hollow);
 	ROUGHNESS = mix(w.rough, mix(0.30, 0.66, w.drinks), shine) * (1.0 - 0.6 * drops.z);
 	SPECULAR = mix(0.30, 0.50, shine);
 	NORMAL_MAP = vec3(clamp(vec2(0.5) + drops.xy * vec2(0.5, -0.5) + w.rise * 0.5, 0.0, 1.0), 1.0);

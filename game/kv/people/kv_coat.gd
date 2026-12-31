@@ -13,7 +13,8 @@ const FLARE := 0.13                              ## m wider at the hem than at t
 const OFF := 0.022                               ## m between the body and the cloth at the widest place of the hips
 const LOW := 9                                   ## how many heights of the hips are measured, LOW_STEP apart, from the belt down
 const LOW_STEP := 0.03
-const HOLDS := [0.0, 0.50, 0.25, 0.09, 0.040, 0.020]      ## how firmly each point keeps to the cut: over the hips it is sewn to shape
+const RESTS := [0.0, 0.60, 0.50, 0.42, 0.36, 0.30]     ## the same for somebody who stands in still air
+const HOLDS := [0.0, 0.50, 0.20, 0.05, 0.020, 0.008]      ## how firmly each point keeps to the cut: over the hips it is sewn to shape
 const NEAR := 6.0                                ## m from the eye: from here on the cloth is counted every third tick
 ## How thick a leg is at hip, knee and ankle, as a share of `thigh`: 0.92, 0.76, 0.62 (measured on eleven people). Also in kv_coat.gdshader.
 const ACROSS := 36                               ## each of the two halves: they meet in the middle of the back
@@ -35,6 +36,7 @@ var _old := PackedVector3Array()
 var _way := PackedVector3Array()                 ## outward, for each strand
 var _ring := PackedFloat32Array()
 var _cut := PackedVector2Array()                 ## for each point: m outward and down from its place on the belt, as it was cut
+var _stood := Vector3.ZERO
 var _vent := 0.0                                 ## how far the slit at the back stands open, 0…1
 var _wide := PackedFloat32Array()                ## cloth between two strands, for each row
 var _drop := 0.12                                ## m between two points of a strand
@@ -63,7 +65,7 @@ func setup(who: String, shirt: Mesh, hip: Vector3, leg: Array, neck: Vector3, dy
 	for i in STRANDS:
 		var a := _angle(i)
 		_way.append(Vector3(sin(a), 0, cos(a)))
-	var reach := cut(_ring, _rings[who][2], _drop, _flare)
+	var reach := cut(_ring, _with_legs(_rings[who][2], leg[0] - hip, thigh), _drop, _flare)
 	_ring = reach[0]
 	for i in STRANDS:
 		for j in POINTS:
@@ -103,7 +105,7 @@ static func cut(ring: PackedFloat32Array, low: Array, drop: float, flare: float)
 				at = LOW_STEP * q
 		at = maxf(at, 0.09)
 		far = maxf(far, belt[i])
-		belt[i] = maxf(belt[i], far - 0.42 * at)                     # never a shelf: at most this steep
+		belt[i] = maxf(belt[i], far - 0.24 * at)                     # never a shelf: at most this steep
 		for q in LOW:
 			var d := LOW_STEP * q
 			if d < at:                                                  # the belly or the seat stands through: begin farther out
@@ -185,6 +187,23 @@ static func _measure(shirt: Mesh, mid: Vector3) -> PackedFloat32Array:
 	return out
 
 
+## The same with what a leg pushes away: cut for the body alone, the cloth would stand off the hips like a shelf.
+static func _with_legs(low: Array, leg: Vector3, thick: float) -> Array:
+	var out := []
+	for i in STRANDS:
+		var l: PackedFloat32Array = low[i].duplicate()
+		var way := Vector3(sin(_angle(i)), 0, cos(_angle(i)))
+		for side: float in [-1.0, 1.0]:
+			var c := Vector3(leg.x * side, 0, leg.z)
+			var along := c.dot(way)
+			var left := thick * thick * 0.85 - c.length_squared() + along * along
+			if left > 0.0:
+				for q in range(3, LOW):
+					l[q] = maxf(l[q], along + sqrt(left) - 0.012)
+		out.append(l)
+	return out
+
+
 ## How far the body reaches at each height from the belt down over the hips: for each strand LOW numbers.
 static func _measure_low(shirt: Mesh, hip: Vector3, belt: float) -> Array:
 	var out := []
@@ -250,6 +269,8 @@ func step(dt: float, body: Transform3D, hips: Transform3D, chest: Transform3D, l
 	var drag := lerpf(2.6, 1.3, wet)                                     # wet cloth is heavier: the air moves it less
 	drag *= 0.4
 	var fall := Vector3.DOWN * 9.81 * dt * dt
+	var calm := 1.0 - clampf((body.origin.distance_to(_stood) / dt + wind.length()) * 0.8, 0.0, 1.0)
+	_stood = body.origin
 	for i in STRANDS:
 		var way := _way[i]
 		var gust := blow * (0.55 + 0.45 * way.dot(-blow.normalized()) if blow != Vector3.ZERO else 0.0)
@@ -290,7 +311,7 @@ func step(dt: float, body: Transform3D, hips: Transform3D, chest: Transform3D, l
 			for j in range(1, POINTS):
 				var p := points[k + j]
 				if turn == 0:
-					p = p.lerp(points[k] + way * _cut[k + j].x + Vector3.DOWN * _cut[k + j].y, HOLDS[j])
+					p = p.lerp(points[k] + way * _cut[k + j].x + Vector3.DOWN * _cut[k + j].y, lerpf(HOLDS[j], RESTS[j], calm))
 				var out := 0.0
 				for l: int in [0, 1, 3, 4]:
 					var upper := l % 3 == 0
