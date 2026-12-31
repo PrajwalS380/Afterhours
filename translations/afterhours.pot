@@ -9220,6 +9220,10 @@ msgid "The Glass Towers job"
 msgstr ""
 
 #: game/kv/map/kv_chart.gd
+msgid "The Island"
+msgstr ""
+
+#: game/kv/map/kv_chart.gd
 msgid "The Lane"
 msgstr ""
 

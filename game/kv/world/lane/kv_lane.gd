@@ -38,6 +38,9 @@ var telephone: KvTelephone             ## in the stair hall of N3, when dressed 
 var bare := false                       ## without the cover of O-4: the older nights, where strangers walk close to the walls
 var street_things: KvStreetThings        ## what one hides behind, in the lane and in the port (O-4)
 var quarter_look: KvQuarterLook          ## houses, quay and cranes of the port quarter, when dressed (K-37)
+var wide_look: KvGroundLook             ## the big island's ground (chapter 70), when the plan has one
+var port_far: KvPortFar                  ## the whole port from the hills, in two draws
+var growth: KvGrowth                   ## … and what grows on it
 var passers: KvPassers                ## strangers who come and go, when dressed (K-26). Off until somebody says passers.on = true
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
 var _house_lamps: Array[OmniLight3D] = []
@@ -69,6 +72,15 @@ func _ready() -> void:
 		groups[b.group].append(b)
 	for g: String in groups:
 		_show(g, groups[g])
+	if plan.wide:
+		if solid:
+			add_child(plan.wide.body())
+			add_child(KvGrowth.bodies())
+		if dressed:
+			wide_look = KvGroundLook.new()
+			add_child(wide_look)
+			growth = KvGrowth.new()
+			add_child(growth)
 	if dressed:
 		for id: String in plan.told:
 			_house(id)
@@ -84,6 +96,10 @@ func _ready() -> void:
 	if quarter_look:
 		quarter_look.setup(self)
 		add_child(quarter_look)
+		if plan.wide:
+			port_far = KvPortFar.new()
+			port_far.setup([quarter_look, street_things, get_node("quarter ground")] as Array[Node])
+			add_child(port_far)
 	if dressed:
 		roofs = KvRoofs.new()
 		roofs.setup(self)
@@ -153,7 +169,7 @@ func _show(group: String, list: Array) -> void:
 			part = _made(part)
 		if dressed and quarter:
 			part = part.filter(func(b: KvLanePlan.Block) -> bool: return not KvQuarterLook.covers(b))
-		if dressed and group == "street things":
+		if dressed and (group == "street things" or group.begins_with("street T")):      # they have looks of their own
 			continue
 		if part.is_empty():
 			continue
@@ -289,6 +305,10 @@ func _process(_dt: float) -> void:
 
 ## Every house shows what somebody at `eye` can see of it.
 func look_from(eye: Vector3) -> void:
+	if wide_look:
+		wide_look.see(eye)
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		growth.see(eye, Vector2(-cam.global_basis.z.x, -cam.global_basis.z.z) if cam else Vector2.ZERO)
 	for c in machines:
 		var gap := eye.distance_to(c.position)
 		c.set_level_once("near" if gap < [0.0, 2.5, 5.0][clampi(Graphics.tier, 0, 2)] else "middle" if gap < 14.0 else "far")
@@ -304,9 +324,11 @@ func look_from(eye: Vector3) -> void:
 		if out < least - (0.0 if id == _lit else 0.4):     # it doesn't go to and fro between two houses
 			least = out
 			near = id
-	if street_things and not street_things.pieces.is_empty():
+	if street_things and not street_things.pieces.is_empty() and not (port_far and port_far.far):
 		street_things.look_from(eye, clampi(Graphics.tier, 0, 2))
-	if quarter_look and quarter_look.quay:      # built already
+	if port_far:
+		port_far.see(eye)
+	if quarter_look and quarter_look.quay and not (port_far and port_far.far):      # built already
 		quarter_look.look_from(eye)
 	if roofs:
 		roofs.look_from(eye)

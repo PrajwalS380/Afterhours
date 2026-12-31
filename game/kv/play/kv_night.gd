@@ -451,6 +451,8 @@ static func night_moon() -> DirectionalLight3D:
 	moon.light_energy = 0.32
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 45.0
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS          # four drew everything near four times
+	KvShade.wanted = true
 	return moon
 
 

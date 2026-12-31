@@ -71,6 +71,7 @@ var _found := ""
 
 
 func _ready() -> void:
+	KvShade.wanted = false                   # close to the fire a shadow has fingers and hair
 	name = "Fireside"
 	if story.newborn:                        # its number is drawn once
 		story.save()

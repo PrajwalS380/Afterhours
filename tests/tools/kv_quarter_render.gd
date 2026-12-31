@@ -13,6 +13,7 @@ func _ready() -> void:
 	KvSurviveNight.level = int(a.get("level", 6))
 	KvSurviveNight.opening_wanted = false
 	KvQuarterLook.off = "--plain" in args
+	KvGroundPlan.wanted = "--wide" in args          # the big island (chapter 70)
 	var t0 := Time.get_ticks_msec()
 	var n := KvSurviveNight.new()
 	n.seed_ = int(a.get("seed", 5))
@@ -108,6 +109,6 @@ func _who(n: KvSurviveNight, what: String) -> void:
 				sums[k] = sums.get(k, Vector3i.ZERO) + Vector3i(1, all.x - less.x, all.y - less.y)
 	var names := sums.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return sums[a].y > sums[b].y)
-	for k: String in names.slice(0, 14):
+	for k: String in names.slice(0, 18):
 		print("WHO %s   %s ×%d: %d draws, %d triangles" % [what, k, sums[k].x, sums[k].y, sums[k].z])
 	n.process_mode = Node.PROCESS_MODE_INHERIT
