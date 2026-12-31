@@ -31,7 +31,6 @@ var near_wall := 0
 func _ready() -> void:
 	KvSurfaces.unpack = true
 	get_viewport().use_debanding = true
-	get_viewport().scaling_3d_scale = 0.8                  # as a middle phone
 	var a: Dictionary = preload("res://game/core/cmdline.gd").current()
 	solid = KvStreet.blocks()
 	add_child(street)
