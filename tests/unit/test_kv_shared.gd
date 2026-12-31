@@ -335,3 +335,12 @@ func test_317_for_somebody_who_comes_in_the_middle() -> void:
 	l._tell_317(9001)
 	assert_near(l.since_317(), 20.03, 0.02, "a snapshot during it doesn't move it")
 	l.free()
+
+
+func test_the_whole_big_island_fits_a_packet() -> void:
+	for at: Vector3 in [Vector3(-110, -4, 380), Vector3(0, 0, 0), Vector3(603.4, 21.7, -319.2), Vector3(690, 60, -400)]:
+		var b := StreamPeerBuffer.new()
+		KvWire.put_at(b, at)
+		assert_eq(b.get_size(), 6, "no longer than before")
+		b.seek(0)
+		assert_near(KvWire.at_in(b).distance_to(at), 0.0, 0.012, "%s comes back" % at)

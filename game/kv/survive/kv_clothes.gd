@@ -68,7 +68,7 @@ func _ready() -> void:
 	for i in mini(ceili(people * FOR_EACH), hangs.size()):
 		var h: Array = hangs[which[i]]
 		var like: Array = LIKE[h[0]]
-		var d := put(h[0] if i == 0 else like[(seed_ + i) % like.size()], KvShelters.world(Vector2(h[1], h[2]), plan) + Vector3(0, h[3] - 0.95, 0), i * 1.3)
+		var d := put(h[0] if i == 0 else like[(seed_ + i) % like.size()], KvShelters.world(Vector2(h[1], h[2]), plan) + Vector3(0, h[3] - 0.95, 0), h[4] if h.size() > 4 else i * 1.3)
 		var cord := MeshInstance3D.new()      # it hangs on a cord from the beam, which stays when the coat is gone
 		var rod := CylinderMesh.new()
 		rod.top_radius = 0.006

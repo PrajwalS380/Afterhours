@@ -1,0 +1,265 @@
+class_name KvTowns
+extends RefCounted
+## The streets of the big island with houses to fight in (chapters 70, 71). Each is K-55's proof street, set down where
+## sites.json says. This is the plan part, the same on phone and server: blocks, shelters and the ways of computer players on
+## the ground floor. KvStreet draws them.
+##   KvTowns.all()                   # [{id, at: Transform3D from the street to the island}]
+##   KvTowns.way(town, from, to)     # points (x, −z), as everywhere in the survival game
+
+const FILE := "res://game/kv/world/island/sites.json"
+const MIDDLE := Vector3(8.5, 0, 3.75)    ## of the street, in its own metres
+const HALF := Vector2(31, 25)            ## its level ground
+const UP := 0.05                         ## m that its paving lies over the ground
+## The closed houses beside the two: x0, x1, z0, z1, high
+const ROWS := [[18.0, 24.0, -9.4, -0.1, 9.2], [24.0, 33.0, -9.0, 0.0, 12.0], [-10.6, -3.6, -9.4, -0.1, 13.2], [-19.0, -10.6, -9.0, 0.0, 9.3],
+	[21.2, 28.0, 7.5, 17.0, 12.9], [28.0, 36.0, 7.5, 16.5, 9.1], [-9.6, -3.2, 7.5, 17.0, 9.4], [-18.0, -9.6, 7.5, 16.5, 12.4]]
+## What a block of the two houses is for steps and bullets
+const NAMES := {"wall": "house wall", "floor": "stone floor", "roof": "stone roof"}
+const STUFFS := {"wood": "furniture", "steel": "iron thing", "cloth": "cloth thing", "stone": "stone thing", "brick": "house wall"}
+const IRON := {"step": "iron step", "landing": "iron landing", "floor": "iron landing", "roof": "awning", "canopy": "awning", "crane walk": "iron landing"}
+## [house, what kind, how many it holds, where they stand in the street's metres]
+const ROOMS := [["M", "strong", 8, Vector2(3.2, -3.0)], ["W", "strong", 8, Vector2(3.6, 11.0)]]
+const CELL := 0.25                       ## m: beside the boat only 0.8 m are free
+const WIDTH := 0.33                      ## m: half a person with a little room
+const GATES := [Vector2(-23.4, 3.75), Vector2(40.4, 3.75), Vector2(-23.4, -13.0), Vector2(40.4, -13.0), Vector2(-23.4, 22.0), Vector2(40.4, 22.0), Vector2(8.5, -22.2), Vector2(8.5, 29.7)]      ## just outside of its ground: where one goes in and out
+
+static var _all: Array = []
+static var _net: AStarGrid2D
+static var _boxes: Array = []
+static var _low: Array = []              ## [what stands in the way of a body, seen from above]
+
+
+static func all() -> Array:
+	if _all.is_empty():
+		var land := KvGroundPlan.the()
+		for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(FILE)).streets:
+			var turn := Basis(Vector3.UP, float(s.turn) * PI / 2.0)
+			var mid := Vector3(s.x, land.level(s.x, s.z) + UP, s.z)
+			var at := Transform3D(turn, mid - turn * MIDDLE)
+			var half := HALF if int(s.turn) % 2 == 0 else Vector2(HALF.y, HALF.x)
+			_all.append({"id": s.id, "at": at, "rect": Rect2(Vector2(s.x, s.z) - half, half * 2.0)})
+	return _all
+
+
+## The street whose ground this is (x, z of the world), or {}.
+static func of(x: float, z: float) -> Dictionary:
+	for t: Dictionary in all():
+		if t.rect.has_point(Vector2(x, z)):
+			return t
+	return {}
+
+
+## [corner, corner, name, stuff] in the street's own metres.
+static func boxes() -> Array:
+	if _boxes.is_empty():
+		for id: String in ["merchant", "works"]:
+			var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KvStreet.DIR + id + ".json"))
+			for b: Dictionary in q.boxes:
+				var a := KvStreet.at(id, b.x0, b.y0, b.d0)
+				var z := KvStreet.at(id, b.x1, b.y1, b.d1)
+				_boxes.append([a.min(z), a.max(z), str(b.name), str(b.stuff)])
+		for r: Array in ROWS:
+			_boxes.append([Vector3(r[0], -0.6, r[2]), Vector3(r[1], r[4], r[3]), "closed", "brick"])
+		_boxes.append([Vector3(-20.0, -0.6, 0.0), Vector3(36.0, 0.0, 7.5), "street", "stone"])
+	return _boxes
+
+
+static func called(what: String, stuff: String) -> String:
+	if stuff == "steel" and IRON.has(what):
+		return IRON[what]
+	if NAMES.has(what):
+		return NAMES[what]
+	if what in ["step", "landing"]:
+		return what if stuff == "wood" else "stone step"
+	return what if what in ["closed", "street", "base"] else STUFFS.get(stuff, "stone thing")
+
+
+static func add(plan: KvLanePlan) -> void:
+	for t: Dictionary in all():
+		plan._group = "street %s" % t.id
+		for b: Array in boxes():
+			var a: Vector3 = t.at * (b[0] as Vector3)
+			var z: Vector3 = t.at * (b[1] as Vector3)
+			plan.block(called(b[2], b[3]), a.x, z.x, a.y, z.y, a.z, z.z)
+
+
+# --- shelters -----------------------------------------------------------------------------------------------------------
+
+## As KvShelters.PLACES: [id, kind, holds, from x, to x, (x, −z) where people stand]
+static func shelters() -> Array:
+	var out := []
+	for t: Dictionary in all():
+		for r: Array in ROOMS:
+			var p: Vector3 = t.at * Vector3(r[3].x, 0, r[3].y)
+			out.append([t.id + r[0], r[1], r[2], p.x - 1.0, p.x + 1.0, Vector2(p.x, -p.z)])
+	return out
+
+
+## The house around this point: "T1M", or "". On its roof the storm still finds you.
+static func house_at(p: Vector3) -> String:
+	var t := of(p.x, p.z)
+	if t.is_empty():
+		return ""
+	var q: Vector3 = (t.at as Transform3D).affine_inverse() * p
+	if q.x > 0.3 and q.x < 17.7 and q.z < -0.3 and q.z > -15.7 and q.y > -0.5 and q.y < (12.0 if q.z < -5.6 else 7.9):
+		return t.id + "M"
+	if q.x > KvStreet.TURN - 23.7 and q.x < KvStreet.TURN - 0.3 and q.z > KvStreet.WIDE + 0.3 and q.z < KvStreet.WIDE + 11.7 and q.y > -0.5 and q.y < 8.4:
+		return t.id + "W"
+	return ""
+
+
+# --- ways on the ground floor -------------------------------------------------------------------------------------------
+
+static func _weave() -> void:
+	_net = AStarGrid2D.new()
+	_net.region = Rect2i(0, 0, ceili(HALF.x * 2.0 / CELL), ceili(HALF.y * 2.0 / CELL))
+	_net.cell_size = Vector2.ONE * CELL
+	_net.offset = Vector2(MIDDLE.x, MIDDLE.z) - HALF + Vector2.ONE * CELL * 0.5
+	_net.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_net.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_net.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_net.update()
+	for near: bool in [true, false]:                          # first what is only close to something, then what is shut
+		var r := WIDTH + 0.4 if near else WIDTH
+		for b: Array in boxes():
+			var lo: Vector3 = b[0]
+			var hi: Vector3 = b[1]
+			if hi.y < 0.30 or lo.y > 1.75:
+				continue
+			if near:
+				_low.append([Rect2(lo.x, lo.z, hi.x - lo.x, hi.z - lo.z)])
+			var a := ((Vector2(lo.x - r, lo.z - r) - _net.offset) / CELL).ceil()
+			var z := ((Vector2(hi.x + r, hi.z + r) - _net.offset) / CELL).floor()
+			for i in range(maxi(int(a.x), 0), mini(int(z.x), _net.region.size.x - 1) + 1):
+				for j in range(maxi(int(a.y), 0), mini(int(z.y), _net.region.size.y - 1) + 1):
+					if near:
+						_net.set_point_weight_scale(Vector2i(i, j), 1.8)
+					else:
+						_net.set_point_solid(Vector2i(i, j))
+	# Corners one can only squeeze into aren't part of it: the way from there begins at the nearest place that is.
+	var open := {}
+	var next: Array[Vector2i] = [Vector2i(((Vector2(8.5, 3.75) - _net.offset) / CELL).round())]
+	open[next[0]] = true
+	while not next.is_empty():
+		var c: Vector2i = next.pop_back()
+		for way_: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var k := c + way_
+			if _net.is_in_boundsv(k) and not _net.is_point_solid(k) and not open.has(k):
+				open[k] = true
+				next.append(k)
+	for i in _net.region.size.x:
+		for j in _net.region.size.y:
+			if not open.has(Vector2i(i, j)):
+				_net.set_point_solid(Vector2i(i, j))
+
+
+static func net() -> AStarGrid2D:
+	if _net == null:
+		_weave()
+	return _net
+
+
+## The nearest place on the net to which one can step from here without a wall between.
+static func _cell(p: Vector2) -> Vector2i:
+	var n := net()
+	var c := Vector2i(((p - n.offset) / CELL).round()).clamp(Vector2i.ZERO, n.region.size - Vector2i.ONE)
+	if not n.is_point_solid(c) and _step_to(p, n.get_point_position(c)):
+		return c
+	var near := []
+	for i in range(-12, 13):
+		for j in range(-12, 13):
+			var k := c + Vector2i(i, j)
+			if n.is_in_boundsv(k) and not n.is_point_solid(k):
+				near.append([n.get_point_position(k).distance_squared_to(p), k])
+	near.sort()
+	for q: Array in near:
+		if _step_to(p, n.get_point_position(q[1])):
+			return q[1]
+	return near[0][1] if not near.is_empty() else Vector2i(-1, -1)
+
+
+## Does a body fit through, once it has left what it touches now?
+static func _step_to(a: Vector2, b: Vector2) -> bool:
+	var line := Rect2(a, Vector2.ZERO).expand(b).grow(0.3)
+	for q: Array in _low:
+		if line.intersects(q[0]):
+			var r: Rect2 = (q[0] as Rect2).grow(0.24)
+			for k in 9:
+				if r.has_point(a.lerp(b, k / 8.0)) and not r.has_point(a):
+					return false
+			if (q[0] as Rect2).has_point(a.lerp(b, 0.5)):
+				return false
+	return true
+
+
+## Nothing between them, in the street's own metres?
+static func clear(a: Vector2, b: Vector2) -> bool:
+	var n := net()
+	var many := ceili(a.distance_to(b) / 0.2)
+	for k in many + 1:
+		var c := Vector2i(((a.lerp(b, float(k) / maxi(many, 1)) - n.offset) / CELL).round())
+		if not n.is_in_boundsv(c) or n.is_point_solid(c):
+			return false
+	return true
+
+
+static func _own(t: Dictionary, p: Vector2) -> Vector2:
+	var q: Vector3 = (t.at as Transform3D).affine_inverse() * Vector3(p.x, 0, -p.y)
+	return Vector2(q.x, q.z)
+
+
+static func _out(t: Dictionary, q: Vector2) -> Vector2:
+	var p: Vector3 = t.at * Vector3(q.x, 0, q.y)
+	return Vector2(p.x, -p.z)
+
+
+## Both ends included. Empty: there is none.
+static func way(t: Dictionary, from: Vector2, to: Vector2) -> PackedVector2Array:
+	var a := _own(t, from)
+	var b := _own(t, to)
+	if clear(a, b):
+		return PackedVector2Array([from, to])
+	var ca := _cell(a)
+	var cb := _cell(b)
+	if ca.x < 0 or cb.x < 0:
+		return PackedVector2Array()
+	var raw := net().get_point_path(ca, cb)
+	if raw.is_empty():
+		return PackedVector2Array()
+	var out := PackedVector2Array([from])
+	var i := 0
+	while i < raw.size() - 1:
+		var far := i + 1
+		for step: int in [64, 48, 32, 20, 12, 8, 6, 4, 2]:
+			if i + step < raw.size() and clear(raw[i], raw[i + step]) and _easy(raw, i, step):
+				far = i + step
+				break
+		out.append(_out(t, raw[far]))
+		i = far
+	out.append(to)
+	return out
+
+
+## The straight line may not hug a corner that the found way kept away from.
+static func _easy(raw: PackedVector2Array, i: int, step: int) -> bool:
+	var tight := 0
+	var was := 0
+	for k in step + 1:
+		tight += 1 if net().get_point_weight_scale(_cell(raw[i].lerp(raw[i + step], float(k) / step))) > 1.0 else 0
+		was += 1 if net().get_point_weight_scale(_cell(raw[i + k])) > 1.0 else 0
+	return tight <= was + 1
+
+
+## The best way in or out for somebody at `p` in this town who comes from or goes to `far`.
+static func gate(t: Dictionary, p: Vector2, far: Vector2) -> Vector2:
+	var best := Vector2.INF
+	var least := INF
+	for g: Vector2 in GATES:
+		if _cell(g).x < 0:
+			continue
+		var q := _out(t, g)
+		var d := q.distance_to(p) + q.distance_to(far)
+		if d < least and KvLandWays.the().open_at(q):
+			least = d
+			best = q
+	return best

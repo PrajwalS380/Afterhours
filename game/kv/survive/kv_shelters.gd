@@ -42,13 +42,15 @@ static func houses(ground: KvGround = null) -> Array:
 
 static func of(id: String) -> Array:
 	if _by_id.is_empty():
-		for p: Array in PLACES + KvQuarterPlan.shelters():
+		for p: Array in PLACES + KvQuarterPlan.shelters() + KvTowns.shelters():
 			_by_id[p[0]] = p
 	return _by_id.get(id, [])
 
 
 ## Which shelter is this point in? "" = none.
 static func at(p: Vector3) -> String:
+	if KvGroundPlan.wanted and KvGroundPlan.beyond(p.x, p.z):
+		return KvTowns.house_at(p)
 	if p.z > KvLanePlan.SOUTH_END:
 		var h := KvQuarterPlan.inside(p.x, p.z)
 		if h.has("shelter") and h.id == "ship" and p.y > KvShipPlan.OVER_IT:
@@ -94,6 +96,12 @@ func _furnish(p: Array) -> void:
 	lantern.position = Vector3(0, HIGH - 0.25, 0)
 	n.add_child(lantern)
 	only_near(lantern, SMALL_M)              # its glow is seen from everywhere
+	if p[0].begins_with("T"):                  # high rooms: it hangs from the ceiling on a long cord
+		var cord := _ball(0.006, Color(0.10, 0.09, 0.08))
+		cord.scale = Vector3(1, 118, 1)
+		cord.position = Vector3(0, HIGH + 0.70, 0)
+		n.add_child(cord)
+		only_near(cord, SMALL_M)
 	var glow := _ball(0.05, Color(1.0, 0.72, 0.34))
 	glow.position = Vector3(0, HIGH - 0.13, 0)
 	n.add_child(glow)

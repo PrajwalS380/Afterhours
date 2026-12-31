@@ -13,6 +13,7 @@ func _ready() -> void:
 	KvSurviveNight.level = int(a.get("level", 6))
 	KvSurviveNight.opening_wanted = false
 	KvQuarterLook.off = "--plain" in args
+	KvGroundPlan.wanted = "--wide" in args          # the big island (chapter 70)
 	var t0 := Time.get_ticks_msec()
 	var n := KvSurviveNight.new()
 	n.seed_ = int(a.get("seed", 5))
@@ -96,6 +97,7 @@ func _who(n: KvSurviveNight, what: String) -> void:
 	var all: Vector2i = await count.call()
 	print("WHO %s all: %d draws, %d triangles" % [what, all.x, all.y])
 	var sums := {}
+	var found := []
 	for from: Node in [n, n.lane]:
 		for c in from.get_children():
 			if not c is Node3D or not c.visible or c == n.lane:
@@ -103,11 +105,19 @@ func _who(n: KvSurviveNight, what: String) -> void:
 			c.visible = false
 			var less: Vector2i = await count.call()
 			c.visible = true
+			if less != all:                  # some shadows are drawn again only now and then: that's nobody's
+				found.append([c, less, await count.call()])
+	for q: Array in found:
+			var c: Node = q[0]
+			var less: Vector2i = q[1]
+			all = q[2]
 			if all.x - less.x > 0:
 				var k: String = "somebody" if n.others.values().has(c) else (str(c.get_script().resource_path).get_file() if c.get_script() else str(c.name)).rstrip("0123456789")
+				if k.begins_with("@") and c.get_child_count() > 0:
+					k = "of " + str(c.get_child(0).name).rstrip("0123456789@") + " " + str(c.get_child_count())
 				sums[k] = sums.get(k, Vector3i.ZERO) + Vector3i(1, all.x - less.x, all.y - less.y)
 	var names := sums.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return sums[a].y > sums[b].y)
-	for k: String in names.slice(0, 14):
+	for k: String in names.slice(0, 18):
 		print("WHO %s   %s ×%d: %d draws, %d triangles" % [what, k, sums[k].x, sums[k].y, sums[k].z])
 	n.process_mode = Node.PROCESS_MODE_INHERIT

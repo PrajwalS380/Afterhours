@@ -293,6 +293,9 @@ func _show_houses() -> void:
 		(lane.houses[id] as KvHouse).shine(p, 0.5 * p)
 	if lane.quarter_look:
 		lane.quarter_look.shine(power("line/city") * power("house"))
+		if lane.port_far:
+			lane.port_far.shine(power("line/city") * power("house"))
+			lane.back_rows.shine(power("line/city") * power("house"))
 
 
 # ---------------------------------------------------------------- each picture

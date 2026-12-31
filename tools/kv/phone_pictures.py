@@ -23,6 +23,10 @@ def settings(path):
         return None                              # four greys in one, unfolded by KvLiving.picture(): the app keeps the file as it is
     if p and ("_form" in name or name.startswith("grain_") or "_colour" in name or "_skin" in name or "_face" in name):
         p["compress/high_quality"] = "true"      # walls and skin: the simple format makes pink spots in grey stone (measured, D-1713)
+    if p and os.sep + "street" + os.sep in path and "_colour" in name:
+        p["compress/high_quality"] = "false"     # photographed surfaces: half the size, and their own grain hides what that costs (K-55)
+    if p and name == "light_form.webp":
+        p["mipmaps/generate"] = "false"          # stored light is only read at full size
     if p and name.startswith(HALF):
         p["process/size_limit"] = "512"
     return p

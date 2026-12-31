@@ -183,6 +183,7 @@ func test_a_teleport_is_not_a_step() -> void:
 
 
 func test_both_people_are_whole() -> void:
+	KvShade.wanted = false                   # a night before this test may have asked for simple shadows
 	for who: String in KvBody.WEAR:
 		var b := KvBody.new()
 		b.who = who

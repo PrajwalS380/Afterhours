@@ -112,6 +112,8 @@ var _at: Array[Vector3] = []
 var recorded := true                         ## moves as real people were recorded (KvGait). false: worked out, as before
 var _real := 0.0                             ## 0…1, how much of that is seen
 var _gait := {}
+var leap := {}                               ## KvLeap.at(): how trunk and arms go in a leap
+var leap_k := 0.0                            ## 0…1
 var _hips_y := 0.0
 var _carry := 0.9
 var _goes := 0.0                             ## 0…1, on their way: the legs carry as in walking
@@ -119,6 +121,11 @@ var _hips_v := 0.0
 var _hips_xz := Vector3.ZERO
 var _swing := 0.0
 var _lean := Vector2.ZERO
+## Stopping as recorded people do it (chapter 72, M-4; CMU 16_08, 16_57): trunk back by two or three degrees and no more, hips
+## 5% of a leg lower until they stand, and the arms swing on for once and come to rest within half a second.
+var brake := 0.0                             ## 0…1
+var hang := 0.0                              ## rad the arms hang before the chest, for what they weigh
+var _hang_v := 0.0
 var _snap := Vector2.ZERO                    ## the head, just after a blow
 var _climb := 0.0                            ## m/s the ground takes the body up or down
 var _last_y := 0.0
@@ -215,6 +222,8 @@ func _build() -> void:
 	steps.hip_out = absf(_rest[_id["upperleg01_L"]].x) + 0.012
 	var toes := _rest[_id["toes_L"]] - _rest[_id["foot_L"]]
 	steps.ball = Vector2(toes.x, toes.z).length()
+	if KvShade.wanted:
+		KvShade.join(self)
 	if WEAR[who].has("coat"):
 		put_on(WEAR[who].coat)
 
@@ -486,7 +495,7 @@ func _hips(dt: float) -> void:
 	_climb = lerpf(_climb, clampf((s.pos.y - _last_y) / maxf(dt, 0.001), -3.5, 3.5) * steep if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
 	_last_y = s.pos.y
 	# height: as tall as this gait stands, but never higher than the planted legs reach
-	var tall := _ground_under() + hip_height - 0.003 - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk
+	var tall := _ground_under() + hip_height - 0.003 - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk - 0.055 * hip_height * brake * (1.0 - s.on_stairs)
 	sunk = move_toward(sunk, 0.0, dt / 0.34)
 	_goes = lerpf(_goes, smoothstep(0.15, 0.7, s.speed) * (1.0 - s.on_stairs) if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
 	_goes = minf(_goes, 1.0 - s.on_stairs)        # on stairs the treads say how far a knee bends
@@ -534,6 +543,11 @@ func _hips(dt: float) -> void:
 	_last_vel = s.vel
 	var into := Vector2(s.vel.dot(Vector3(sin(s.yaw), 0, cos(s.yaw))), s.vel.dot(left))
 	var push := Vector2(acc.dot(Vector3(sin(s.yaw), 0, cos(s.yaw))), acc.dot(left)).limit_length(8.0)
+	brake = lerpf(brake, clampf(-push.x * signf(into.x) / 7.0, 0.0, 1.0) if into.length() > 0.3 else 0.0, 1.0 - exp(-(16.0 if push.x * into.x < 0.0 else 5.0) * dt))
+	var h_ := minf(dt, 0.034)
+	_hang_v += (-hang * 46.0 - _hang_v * 5.2 - push.x * 1.15) * h_
+	hang = clampf(hang + _hang_v * h_, -0.4, 0.4)
+	push.x *= 1.0 if push.x * into.x >= 0.0 else 0.45
 	_lean = _lean.lerp(into * 0.024 + into.normalized() * 0.16 * _run + push * 0.018, 1.0 - exp(-5.0 * dt))
 
 
@@ -687,6 +701,8 @@ func _pose() -> void:
 		* Basis(Vector3.RIGHT, 0.045 + 0.10 * fight + 0.10 * guard + _lean.x + 0.30 * crouch * (1.0 - flat) - 0.40 * flat - 0.38 * slid + 0.92 * kneel + 0.22 * sit + (0.20 + 0.03 * sin(_t * 1.35)) * asleep + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
 	if _gait:                                                             # a gun or a stick in both hands keeps the shoulders quieter
 		chest = chest * Basis.IDENTITY.slerp(_gait.chest, _real * (0.45 if held else 1.0) * (1.0 - 0.8 * aim))
+	if leap_k > 0.0 and leap:
+		chest = chest * Basis.IDENTITY.slerp(leap.chest, smoothstep(0.0, 1.0, leap_k) * (0.6 if held else 1.0) * (1.0 - 0.8 * aim) * (1.0 - lie))
 	var bones := ["spine05", "spine04", "spine03", "spine02", "spine01"]
 	for i in bones.size():
 		_put(bones[i], hips.slerp(chest, (i + 1) / 5.0))
@@ -744,7 +760,7 @@ func _leg_pose(i: int, home: Basis, hips: Basis) -> void:
 	if off_ground > 0.0 and foot_at[i] != Vector3.INF:
 		var k := smoothstep(0.0, 1.0, off_ground)
 		ankle = ankle.lerp(global_transform.affine_inverse() * foot_at[i] + Vector3(0, _rest[_id["foot_L"]].y, 0), k)
-		foot = Basis(foot.get_rotation_quaternion().slerp(Quaternion(Vector3.UP, f.side * 0.25) * Quaternion(Vector3.RIGHT, 0.10), k))
+		foot = Basis(foot.get_rotation_quaternion().slerp(Quaternion(Vector3.UP, f.side * 0.25) * Quaternion(Vector3.RIGHT, lerpf(0.10, leap.tilt[i], leap_k) if leap else 0.10), k))
 		bend = lerpf(bend, 0.15, k)
 	var rh := _rest[_id["upperleg01" + e]]
 	var rk := _rest[_id["lowerleg01" + e]]
@@ -795,6 +811,14 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		var k := _real * (1.0 - 0.7 * cold)
 		dir = dir.slerp(mine[0], k).normalized()
 		fore = fore.slerp(mine[1], k).normalized()
+	if absf(hang) > 0.004:
+		var on := -hang * (1.0 if (i == 0) == (steps.phase < 0.5) else 0.6) * (1.0 - lie) * (1.0 - cold)
+		dir = dir.rotated(Vector3.RIGHT, on)
+		fore = fore.rotated(Vector3.RIGHT, on * 1.25)
+	if leap_k > 0.0 and leap:
+		var k := smoothstep(0.0, 1.0, leap_k) * (1.0 - lie)
+		dir = dir.slerp(leap["armL" if i == 0 else "armR"], k).normalized()
+		fore = fore.slerp(leap["foreL" if i == 0 else "foreR"], k).normalized()
 	var a := body * dir
 	var f := body * fore
 	var thumb := body * Vector3(-side * 0.35, 0.0, 1.0)
