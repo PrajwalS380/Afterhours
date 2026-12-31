@@ -27,7 +27,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
 | K-26 Passers-by | joined by the Lead. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
-| K-55 The proof street | **first gate, waits for the Lead** | `renders/K-55-grey.webp`, `renders/K-55-plan.webp` | From outside still plain boxes |
+| K-55 The proof street | **second gate, waits for the Lead and the owner** | `renders/K-55.webp`, film sent; first gate: `renders/K-55-grey.webp`, `renders/K-55-plan.webp` | The surface shader must be measured on a real phone |
 | K-27 Life behind windows | not begun: left out for now, by order of the Lead (24 December) | | |
 | K-29 Shelters that fail | in review. **Open: the time on a phone** | `renders/K-29.webp`: all five kinds at the third sign, breaking, and as they stay. A film of 49 s from real play went to the owner | The broken bricks along the wall's hole sit too evenly, like a comb |
 | K-30 The last shelter | in review. **Open: the time on a phone** | `renders/K-30.webp`: before and now. A film of 32 s from real play went to the owner | The big floor looks swept: nothing is wet or trodden where people come in from the storm |
@@ -82,10 +82,32 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - A door too many makes a room worse: each one is another direction to hide from.
 
 **Honest limits**
-- The eight fighters are simple ones inside the checker. They choose rooms, run, hide and shoot, but they aren't the computer players of the game. Those come at the second gate.
+- The eight fighters are simple ones inside the checker. They choose rooms, run, hide and shoot, but they aren't the computer players of the game. Those come when the street stands in the game.
 - The camera number holds when inner walls are cut open for it, as chapter 71 says. If every wall pushed the camera, it would be 6 to 8 %, over the 5 % allowed. So this house needs that part of yours.
 - Low cover is 1.1 m high, not 0.8 to 1.0: our crouched person is about 1.2 m high, so 1.0 m doesn't hide the head.
 - Weakest thing: from outside both houses are still plain boxes. Their faces come with the surfaces.
+
+## K-55: the proof street, second gate (surfaces, light, day, rain, night)
+`renders/K-55.webp`: six pictures. The film (20 s) went to the owner and the Lead.
+
+**What is new**
+- Twelve photographed surfaces from Poly Haven, all CC0, each with its line in `docs/kaalvansh/sources.md`. Over them lie our own paint, broken plaster with bricks behind it, damp from the ground, dirt under ledges and rain. So no wall repeats, and one set of pictures can paint every house of the island in any colour.
+- Every room has its furniture, lamps, doors, louvres, beams and coloured glass. Eight neighbours, palms and yards stand around.
+- The light of the sky, of bounced sun and of all lamps was worked out once by the computer (`bake.py`, 90 s). The phone only mixes the three: one house serves day, rain and night.
+
+| Measured here | Result | Allowed |
+|---|---|---|
+| Triangles in one picture, with shadows, Middle | about 320,000 without people, 360,000 with two | 400,000 |
+| Draws | 51 to 80 | 400 |
+| New textures, packed as in the APK | 12.1 MB | 12 MB |
+| Shapes of the whole street | 5.0 MB | – |
+
+**Run it:** `bake.py DIR`, then `kv_street_pack.tscn -- --in DIR`; pictures `kv_street_shot.tscn`, film `kv_street_film.tscn`. In the game: `KvStreet.new()`, `street.hour("rain")`, `KvStreet.blocks()` for what stops a body.
+
+**Honest limits**
+- The film is staged: a person of ours follows a written way over the real blocks and stairs. The street isn't in the game yet, no computer player has fought in it, and nobody can shoot at its walls.
+- The surface shader is the heaviest we have: about 12 reads of pictures for each point of a wall. I can't measure a phone here. Low needs a lighter one, without the broken plaster; it isn't made yet.
+- 12.1 MB is 0.1 MB over. If more is needed elsewhere, sandstone and tiles can shrink first.
 
 ## How to use it (for the Lead)
 ```gdscript

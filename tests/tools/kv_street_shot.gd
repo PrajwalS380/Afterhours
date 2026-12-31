@@ -22,6 +22,13 @@ func _ready() -> void:
 	cam.make_current()
 	air.sun.shadow_enabled = not a.has("plain")
 	get_viewport().mesh_lod_threshold = float(a.get("lod", 1.5))
+	if a.has("bare"):
+		for m: MeshInstance3D in street.parts.values():
+			m.material_override = StandardMaterial3D.new()
+	if a.has("lean"):
+		(street.look.shader as Shader).code = (street.look.shader as Shader).code.replace("filter_linear_mipmap_anisotropic", "filter_linear_mipmap")
+	get_viewport().msaa_3d = int(a.get("msaa", get_viewport().msaa_3d)) as Viewport.MSAA
+	print("MSAA ", get_viewport().msaa_3d)
 	var names := String(a.name).split(",")
 	var views := String(a.view).split(";")
 	for i in views.size():
@@ -36,11 +43,12 @@ func _ready() -> void:
 		cam.position = Vector3(v[0], v[1], v[2])
 		cam.look_at(Vector3(v[3], v[4], v[5]))
 		cam.fov = v[6] if v.size() > 6 else 60.0
+		var t0 := Time.get_ticks_msec()
 		for k in int(a.get("wait", 3)):
 			await get_tree().process_frame
 		var pic := get_viewport().get_texture().get_image()
 		pic.save_png(String(a.out).path_join(names[i] + ".png"))
-		print("SHOT %s draws %d triangles %d" % [names[i], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+		print("SHOT %s %d ms a frame, draws %d triangles %d" % [names[i], (Time.get_ticks_msec() - t0) / int(a.get("wait", 3)), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 	get_tree().quit()
 
 
@@ -54,7 +62,7 @@ func _stands(q: PackedStringArray) -> void:
 	var turn := deg_to_rad(float(q[4]))
 	b.place(at, turn)
 	b.aim_way = Vector3(sin(turn), 0, cos(turn))
-	b.wear(q[5].split("+") if q.size() > 5 else [])
+	b.wear(q[5].split("+") if q.size() > 5 else PackedStringArray())
 	b.hold("rifle")
 	var v := b.aim_way * (4.5 if q[0] == "run" else 0.0)
 	at -= v * 1.5

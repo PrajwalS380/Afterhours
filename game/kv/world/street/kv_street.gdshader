@@ -5,7 +5,7 @@ render_mode ambient_light_disabled;
 // so the same street serves day, rain and night. UV: metres. COLOR: paint, a = how worn. CUSTOM0: surface, the one under it,
 // dirt, shine. CUSTOM1: light of a small part, a = metal (below a half) or own light. UV2: where a large face has its light.
 uniform sampler2DArray colour_stack : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2DArray form_stack : filter_linear_mipmap_anisotropic, repeat_enable;      // slope x, slope y, roughness, height
+uniform sampler2DArray form_stack : filter_linear_mipmap, repeat_enable;      // slope x, slope y, roughness, height
 uniform sampler2D light_tex : filter_linear, repeat_disable;
 uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 light_top = vec3(1.2, 0.5, 6.0);
@@ -52,14 +52,18 @@ void fragment() {
 	vec2 dy = dFdy(UV);
 	float dots = length(dx) + length(dy);
 	vec3 fine = texture(grain_tex, UV * 2.5).rgb;
-	vec4 wide = texture(form_stack, vec3(UV * 0.115 + 0.31, 1.0));       // the slow changes of a large wall
-	vec4 mid = texture(form_stack, vec3(UV.yx * 0.31 + 0.13, 1.0));
-	float slow = smoothstep(0.25, 0.75, wide.a * 0.6 + mid.a * 0.4);
+	bool large = UV2.x >= 0.0;                                             // the many small parts go without what nobody sees on them
+	vec4 mid = vec4(0.5);
+	float slow = 0.5;
+	if (large) {                                                           // the slow changes of a large wall
+		mid = texture(form_stack, vec3(UV.yx * 0.31 + 0.13, 1.0));
+		slow = smoothstep(0.25, 0.75, texture(form_stack, vec3(UV * 0.115 + 0.31, 1.0)).a * 0.6 + mid.a * 0.4);
+	}
 	int a = lays.x;
 	if (a < PLAIN) {
 		vec3 at = vec3(UV / metres[a], float(a));
-		f = textureGrad(form_stack, at, dx / metres[a], dy / metres[a]);
-		vec3 t = textureGrad(colour_stack, at, dx / metres[a], dy / metres[a]).rgb;
+		f = texture(form_stack, at);
+		vec3 t = texture(colour_stack, at).rgb;
 		t = a == 10 ? mix(vec3(0.4), t, 0.5) : t;
 		c = painted(a) ? t * 2.5 * paint : t * paint * (a == 6 ? 2.0 : a == 5 ? 1.5 : 1.0);      // old boards and tiles lay in deep shade when they were photographed
 	} else {
@@ -103,7 +107,10 @@ void fragment() {
 	if (a == 0 || a == 11 || a == 3) {
 		c *= 0.84 + 0.32 * slow;
 	}
-	float streak = texture(grain_tex, vec2(place.x + place.z, place.y * 0.05) * 0.61).b * 0.6 + texture(grain_tex, vec2((place.x - place.z) * 0.23, place.y * 0.02 + 0.3)).b * 0.5;
+	float streak = 0.4;
+	if (large && wall * open_ > 0.02) {
+		streak = texture(grain_tex, vec2(place.x + place.z, place.y * 0.05) * 0.61).b * 0.6 + texture(grain_tex, vec2((place.x - place.z) * 0.23, place.y * 0.02 + 0.3)).b * 0.5;
+	}
 	float dirt = wall * open_ * smoothstep(0.52, 0.80, streak) * d * 0.9;
 	dirt = max(dirt, low * smoothstep(0.25, 0.75, slow + 0.12) * (0.4 + d));
 	dirt = max(dirt, (1.0 - f.a) * d * 0.45);
@@ -122,7 +129,7 @@ void fragment() {
 	c = mix(c, c * mix(vec3(0.52), c / (max(max(c.r, c.g), c.b) + 0.04) * 0.6, 0.3), damp * (a == PLAIN && feel.z > 0.3 ? 0.3 : 1.0));
 	rough = mix(rough, 0.28 + rough * 0.25, damp * 0.8);
 	float stand = 0.0;
-	if (up > 0.7) {
+	if (up > 0.7 && wet > 0.55) {
 		vec4 basin = texture(form_stack, vec3(place.xz * 0.06, 1.0));
 		stand = smoothstep(0.0, 0.10, w * 1.25 - 0.45 - f.a * 0.5 - basin.a * 0.55 + smoothstep(0.02, -0.035, place.y) * 0.10) * step(0.55, wet);
 	}
@@ -151,6 +158,7 @@ void fragment() {
 	vec3 mirrored = mix(light, sky * smoothstep(0.0, 0.5, l.r), 1.0 - rough);
 	EMISSION += mirrored * mix(vec3(1.0), c * 1.6, feel.z) * fres * (1.0 - rough * 0.75);
 	float r = max(rough, 0.09);
+	if (rough < 0.55 && l.b > 0.001) {
 	float sharp = 2.0 / (r * r * r * r);
 	for (int i = 0; i < glints; i++) {
 		vec3 to = glint_at[i].xyz - place;
@@ -158,6 +166,8 @@ void fragment() {
 		float s = pow(max(dot(back, to / sqrt(far2)), 0.0), min(sharp, 900.0));
 		EMISSION += lamp_light * glint_at[i].a * fres * (min(sharp, 900.0) + 2.0) * 0.10 * s / (far2 + 1.5) * smoothstep(0.0, 0.02, l.b);
 	}
+	}
 	EMISSION += paint * own * glow;
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
+	FOG.a *= mix(0.2, 1.0, open_);                                         // no mist in rooms
 }

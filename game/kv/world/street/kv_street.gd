@@ -22,6 +22,8 @@ const HOURS := {
 }
 
 var look := ShaderMaterial.new()
+var looks: Array[ShaderMaterial] = []      ## the same, drawn first, second, third: what's behind a wall isn't painted at all
+var _seen := ""
 var parts := {}                            ## name → MeshInstance3D
 var told := {}
 var lamps: Array[OmniLight3D] = []         ## for people and loose things: the houses have their light stored
@@ -35,7 +37,6 @@ func _init() -> void:
 	look.set_shader_parameter("light_tex", load(DIR + "looks/light_form.webp"))
 	look.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
 	look.set_shader_parameter("light_top", Vector3(told.top[0], told.top[1], told.top[2]))
-	KvFog.join(look)
 	var at: Array[Vector4] = []
 	for l: Array in told.lamps:
 		at.append(Vector4(l[0], l[1], l[2], l[3]))
@@ -43,6 +44,10 @@ func _init() -> void:
 	at.resize(8)
 	look.set_shader_parameter("glint_at", at)
 	look.set_shader_parameter("glints", 8)
+	for i in 3:
+		looks.append(look if i == 1 else look.duplicate())
+		looks[i].render_priority = i - 1
+		KvFog.join(looks[i])
 	for f: String in told.files:
 		var m := MeshInstance3D.new()
 		m.name = f.replace(":", "_").replace(" ", "_")
@@ -61,7 +66,7 @@ func _init() -> void:
 	for l: Array in told.lamps:
 		var o := OmniLight3D.new()
 		o.position = Vector3(l[0], l[1], l[2])
-		o.omni_range = 5.5
+		o.omni_range = 7.0
 		o.omni_attenuation = 1.3
 		o.light_energy = 0.0
 		o.light_specular = 0.6
@@ -130,13 +135,35 @@ func hour(name_: String) -> void:
 func set_hour(h: Dictionary) -> void:
 	var v := func(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)
 	for q: Array in [["sky_light", "sky"], ["sun_light", "sun"], ["lamp_light", "lamp"], ["sky_high", "high"], ["sky_low", "low"]]:
-		look.set_shader_parameter(q[0], v.call(h[q[1]]))
+		for m in looks:
+			m.set_shader_parameter(q[0], v.call(h[q[1]]))
 	var c: Color = h.lamp
 	for o in lamps:
 		o.light_color = Color(c.r, c.g, c.b).linear_to_srgb() if c.r <= 1.0 else (c / c.r).linear_to_srgb()
-		o.light_energy = o.get_meta("power") * (c.r if c.r > 1.0 else 1.0) * 1.3
-	look.set_shader_parameter("wet", h.wet)
-	look.set_shader_parameter("glow", h.glow)
+		o.light_energy = o.get_meta("power") * (c.r if c.r > 1.0 else 1.0) * 2.2
+	for m in looks:
+		m.set_shader_parameter("wet", h.wet)
+		m.set_shader_parameter("glow", h.glow)
+
+
+## What the camera stands nearest to is drawn first: the outsides from the street, from a room that room.
+func _process(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var p := cam.global_position
+	var now := ""
+	if KvStreet.eyes(p) > 1.0:
+		for f: String in parts:
+			if not f.contains("out_") and not f.begins_with("street") and (parts[f].mesh.get_aabb() as AABB).has_point(p):
+				now += f + " "
+	if now == _seen and looks[0].has_meta("told"):
+		return
+	_seen = now
+	looks[0].set_meta("told", true)
+	for f: String in parts:
+		var out := f.contains("out_") or f.begins_with("street_row")
+		parts[f].material_override = looks[(0 if now.contains(f + " ") else 2 if out or f.begins_with("street") else 1) if now != "" else 0 if out else 1 if f.begins_with("street") else 2]
 
 
 ## What stops a body: for tests, tools and whoever walks here. [centre, size, name]
