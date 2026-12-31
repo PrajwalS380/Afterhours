@@ -78,7 +78,8 @@ A robot plays the same 60 s every build and draws the curve of speed, turning an
 | M-1 | Body looks where you look, backwards and sideways, new speeds, computers and online too | No computer got stuck in whole nights on levels 3 and 18 |
 | M-2 | The robot (`tests/tools/kv_silk.tscn`) runs in every build. The camera sees walls 0.7 s ahead | Biggest change of the camera's speed between two pictures: 262 cm before, 20 cm now, and it stays out of walls |
 | M-3 | Times to the sights checked, nothing to change | Pistol 0.17 s, rifle 0.22 s, strong scope 0.25 s |
-| M-4 | Arms, shoulders and hands of walking, jogging, running, walking back. Starts, stops and turns still to come | Knees stay as smooth as before |
+| M-4 | Arms, shoulders and hands of walking, jogging, running, walking back. Stopping: hips sink 5% of a leg, trunk back under 4 degrees, arms swing on once. Turns on the spot still to come | Knees stay as smooth as before |
+| M-5 | Leaps from a run and from standing, and the half second after them. Crouching, lying, falling, being hit still to come | The leg that stands is the one that pushes |
 
 ## Order of work
 | No. | Who | What | Needs |

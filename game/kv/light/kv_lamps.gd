@@ -306,6 +306,7 @@ func _show_houses() -> void:
 		lane.quarter_look.shine(power("line/city") * power("house"))
 		if lane.port_far:
 			lane.port_far.shine(power("line/city") * power("house"))
+			lane.back_rows.shine(power("line/city") * power("house"))
 
 
 # ---------------------------------------------------------------- each picture

@@ -97,6 +97,7 @@ func _who(n: KvSurviveNight, what: String) -> void:
 	var all: Vector2i = await count.call()
 	print("WHO %s all: %d draws, %d triangles" % [what, all.x, all.y])
 	var sums := {}
+	var found := []
 	for from: Node in [n, n.lane]:
 		for c in from.get_children():
 			if not c is Node3D or not c.visible or c == n.lane:
@@ -104,8 +105,16 @@ func _who(n: KvSurviveNight, what: String) -> void:
 			c.visible = false
 			var less: Vector2i = await count.call()
 			c.visible = true
+			if less != all:                  # some shadows are drawn again only now and then: that's nobody's
+				found.append([c, less, await count.call()])
+	for q: Array in found:
+			var c: Node = q[0]
+			var less: Vector2i = q[1]
+			all = q[2]
 			if all.x - less.x > 0:
 				var k: String = "somebody" if n.others.values().has(c) else (str(c.get_script().resource_path).get_file() if c.get_script() else str(c.name)).rstrip("0123456789")
+				if k.begins_with("@") and c.get_child_count() > 0:
+					k = "of " + str(c.get_child(0).name).rstrip("0123456789@") + " " + str(c.get_child_count())
 				sums[k] = sums.get(k, Vector3i.ZERO) + Vector3i(1, all.x - less.x, all.y - less.y)
 	var names := sums.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return sums[a].y > sums[b].y)

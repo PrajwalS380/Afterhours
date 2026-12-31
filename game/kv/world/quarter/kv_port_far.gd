@@ -8,8 +8,9 @@ extends Node3D
 const DIR := "res://game/kv/world/quarter/far/"
 const BOX := AABB(Vector3(-2, 0, 18), Vector3(110, 20, 211))
 const PARTS := Vector2i(2, 5)
-const FROM := 48.0                       ## m from a part
-const BACK := 43.0                       ## and here the real one comes again
+const FROM := 40.0                       ## m from a part
+const BACK := 35.0                       ## and here the real one comes again
+const FARTHER := 62.0                    ## m: from there the coarser of the two
 const LOOKS_AGAIN := 40                  ## pictures: pieces may have been made meanwhile
 
 var far := false                         ## all of it is
@@ -41,15 +42,15 @@ func setup(near: Array[Node]) -> void:
 	_near = near
 	for i in PARTS.x * PARTS.y:
 		var nodes := []
-		for what: String in ["things", "sheet"]:
-			var file := "%s%s%d.res" % [DIR, what, i]
+		for what: String in ["things", "sheet", "coarse things", "coarse sheet"]:
+			var file := "%s%s%d.res" % [DIR, what.replace(" ", "_"), i]
 			if not ResourceLoader.exists(file):
 				continue
 			var m := MeshInstance3D.new()
 			m.name = "%s %d" % [what, i]
 			m.mesh = load(file)
-			m.material_override = KvThings.material() if what == "things" else KvHouseSheet.material()
-			if what == "things":
+			m.material_override = KvThings.material() if what.ends_with("things") else KvHouseSheet.material()
+			if what.ends_with("things"):
 				m.set_instance_shader_parameter("wet", 0.8)
 				KvThings.outside(m, 0.6)
 			else:
@@ -82,13 +83,14 @@ func see(eye: Vector3) -> void:
 	far = true
 	for i in parts.size():
 		var p: Dictionary = parts[i]
-		var now := away(eye, box_of(i)) > (BACK if p.far else FROM)
+		var m_ := away(eye, box_of(i))
+		var now := m_ > (BACK if p.far else FROM)
 		far = far and now
+		for m: MeshInstance3D in p.nodes:
+			m.visible = now and str(m.name).begins_with("coarse") == (m_ > FARTHER)
 		if now == p.far:
 			continue
 		p.far = now
-		for m: MeshInstance3D in p.nodes:
-			m.visible = now
 		if now:
 			new = true
 		else:

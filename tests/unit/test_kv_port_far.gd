@@ -20,8 +20,8 @@ func test_each_part_is_real_or_far() -> void:
 		f.see(eye)
 		for i in pieces.size():
 			assert_true(f.parts[i].far == (pieces[i].layers == 0), "part %d from %s" % [i, eye])
-			for m: MeshInstance3D in f.parts[i].nodes:
-				assert_eq(m.visible, f.parts[i].far, "its picture")
+			var shown: Array = f.parts[i].nodes.filter(func(m: MeshInstance3D) -> bool: return m.visible)
+			assert_eq(shown.size(), f.parts[i].nodes.size() / 2 if f.parts[i].far else 0, "its picture, the fine or the coarse one")
 			if KvPortFar.away(eye, KvPortFar.box_of(i)) < KvPortFar.BACK:
 				assert_false(f.parts[i].far, "what is near is real")
 		assert_eq(f.far, eye.x > 250.0, "all of it from the hills only")
