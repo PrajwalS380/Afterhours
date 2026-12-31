@@ -151,8 +151,8 @@ def heights():
     k = smooth(24, 1.5, pad)
     h = h * (1 - k) + (HIGH - 0.03) * k
     # two paths up the hill, trodden smooth
-    path = smooth(7.5, 2.5, way)
-    h = h * (1 - path) + nd.gaussian_filter(h, 3.2) * path
+    path = smooth(11, 4.5, way)
+    h = h * (1 - path) + nd.gaussian_filter(h, 4.0) * path
     # today's lane and port
     b = beside(x, z)
     k = smooth(26, 1.5, b)
@@ -230,7 +230,7 @@ def ways(h, things):
     steep = lean.reshape(160, 4, 160, 4).mean((1, 3))
     wade = (fine < 0.95).reshape(160, 4, 160, 4).mean((1, 3))
     cost = np.where(middle & (many > 9), 10 + 40 * np.clip(steep - 0.15, 0, 1) + 25 * wade + (16 - many) * 0.8, 0)
-    parts, _ = nd.label(cost > 0, np.ones((3, 3)))
+    parts, _ = nd.label(cost > 0)
     main = np.bincount(parts.ravel())[1:].argmax() + 1
     print('pockets nobody can walk to: %d of %d cells; the summit %s' % ((parts > 0).sum() - (parts == main).sum(), (parts == main).sum(), parts[28, 124] == main))
     cost = np.where(parts == main, cost, 0)

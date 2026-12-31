@@ -53,7 +53,7 @@ func weather(wind: float) -> void:
 
 func hear(eye: Vector3) -> void:
 	var best := INF
-	if lane.plan.wide:
+	if not _lands.is_empty() and _lands[0] is KvGroundPlan:
 		var o := KvGroundPlan.the().off_shore(eye.x, eye.z)
 		var to := Vector3(eye.x, KvFar.SEA, eye.z)
 		for i in 3:                                    # down the field of distances to where it is 0
