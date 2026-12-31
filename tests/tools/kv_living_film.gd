@@ -14,11 +14,13 @@ var _nest: KvNest
 var _soul: Node3D
 var _shows := []
 var _look := "cloudburst:0"
+var _clothes: Array = []                     ## --wear rain_coat,rain_hat: over what the night gave (K-54)
 
 
 func _ready() -> void:
 	var a: Dictionary = preload("res://game/core/cmdline.gd").current()
 	_look = str(a.get("look", _look))
+	_clothes = Array(str(a.get("wear", "")).split(",", false))
 	super()
 	_guns = [KvLiving.KINDS[_look.get_slice(":", 0)].gun]
 	_looks = [_look]
@@ -43,6 +45,9 @@ func _physics_process(dt: float) -> void:
 	var w := _n.walker
 	var here := w.body.global_position
 	g.spare = 60
+	if not _clothes.is_empty():
+		w.look.wear(_clothes)
+		w.look.worn.wet = 0.7
 	var own := _s < NEAR
 	w.eye.first_person = own
 	g.aiming = _s > 3.4 and _s < 6.9 or _s > 9.6 and _s < 11.6

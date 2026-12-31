@@ -170,7 +170,7 @@ def main():
         pickle.dump((parts, fine, faces), open(kept, "wb"), protocol=4)
     clay = {n: c for n, _, c in parts}
     seen = {n: lost(*fine[n], [clay[o] for o in clay if o != n], 0.0012)[1] for n in fine}
-    share = {n: len(seen[n]) * who.SHARE.get(n, 1.0) for n in fine}
+    share = {n: len(seen[n]) * who.SHARE.get(n, 1.0) / (max(getattr(who, "FINER", {}).get(n, 1.0), 1e-9) if getattr(who, "APART", False) else 1.0) * (0.0 if n in getattr(who, "EXACT", {}) else 1.0) for n in fine}
     total = sum(share.values())
     print({n: len(fine[n][1]) for n in fine}, flush=True)
     eye = scene([fine[n] for n in fine])
@@ -182,14 +182,18 @@ def main():
         most, size = levels[level]
         parts = [q for q in every if level != "far" or q[0] not in getattr(who, "TINY", ())]      # nobody sees those from 15 m
         fine = {n: whole[n] for n, _, _ in parts}
-        total = sum(share[n] for n in fine)
+        total = max(sum(share[n] for n in fine), 1.0)
         low = {}
         for n in fine:
             want, ask = most * share[n] / total, (1 if SINGLE else 2) * most * share[n] / total * len(fine[n][1]) / max(len(seen[n]), 1)
+            exact = getattr(who, "EXACT", {}).get(n)                      # laid down many times: counted, not shared out
+            if exact:
+                want = exact[list(levels).index(level)]
+                ask = (1 if SINGLE else 2) * want * len(fine[n][1]) / max(len(seen[n]), 1)
             hard, best = 8 if level == "far" else 7 if getattr(who, "EVEN", False) else 6, None
             for _ in range(7):                                            # until as many are left as should be
-                v, t = halve(*tidy(*lost(*reduce(*(blunt[n] if level == "far" else fine[n]), ask, hard), [clay[o] for o in clay if o != n and n not in getattr(who, "KEEP", ())], 0.0012)))
-                if len(t) >= (10 if best is None or len(best[1]) >= 10 else 2) and (best is None or abs(len(t) - want) < abs(len(best[1]) - want)):
+                v, t = halve(*tidy(*lost(*reduce(*(blunt[n] if level == "far" and n not in getattr(who, "THIN", ()) else fine[n]), ask, hard), [clay[o] for o in clay if o != n and n not in getattr(who, "KEEP", ())], 0.0012)))
+                if len(t) >= (2 if exact else 10 if best is None or len(best[1]) >= 10 else 2) and (best is None or abs(len(t) - want) < abs(len(best[1]) - want)):
                     best = v, t
                 if 0.9 < len(t) / want < 1.05:
                     break
@@ -208,7 +212,7 @@ def main():
             atlas = xatlas.Atlas()
             for name, kind, c in parts:
                 v, t = low[name]
-                atlas.add_mesh((v * (0.4 if kind == 2 else 1.0)).astype(np.float32), t.astype(np.uint32), c.slope(v).astype(np.float32))
+                atlas.add_mesh((v * getattr(who, "TEXELS", {}).get(name, 1.0) * (0.4 if kind == 2 else 1.0)).astype(np.float32), t.astype(np.uint32), c.slope(v).astype(np.float32))
             atlas.generate(chart, pack)
             w = max(atlas.width, atlas.height)
             if 0.95 * size < w <= size:
@@ -218,7 +222,7 @@ def main():
         img, have = np.zeros((size, size, 4)), np.zeros((size, size), bool)
         scale = np.array([atlas.width, atlas.height], float)
         fit = scale.max()
-        body, mag = [], []
+        lists = {}
         for i, (name, kind, c) in enumerate(parts):
             keep, t, uv = atlas[i]
             v = low[name][0][keep]
@@ -259,10 +263,10 @@ def main():
             have[ys, xs] = True
             much, way = who.moves(name, v)
             rows = np.column_stack([v, n, tan, hand, uv, np.full(len(v), kind), much, np.broadcast_to(way, len(v)), who.deep(name, v)]).astype(np.float32)
-            (mag if name.startswith("mag") else body).append((rows, t))
+            lists.setdefault(name if getattr(who, "APART", False) else "mag" if name.startswith("mag") else "body", []).append((rows, t))
         out = grow(img, have)
         Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(a.out, "%s_%s.png" % (a.who, level)))
-        for what, list_ in (("body", body), ("mag", mag)):
+        for what, list_ in lists.items():
             if not list_:
                 continue
             k, vs, ts = 0, [], []
@@ -274,8 +278,9 @@ def main():
             left = rows.copy()                                            # the mirror: x, and which way round
             left[:, [0, 3, 6]] *= -1
             left[:, 9] *= -1
-            ix = t if SINGLE else np.vstack([t, t[:, ::-1] + len(rows)])
-            (rows if SINGLE else np.vstack([rows, left])).tofile(os.path.join(a.out, "%s_%s_%s.corners" % (a.who, what, level)))
+            half = SINGLE or getattr(who, "APART", False)                 # clothes: the game puts each half on its own bones
+            ix = t if half else np.vstack([t, t[:, ::-1] + len(rows)])
+            (rows if half else np.vstack([rows, left])).tofile(os.path.join(a.out, "%s_%s_%s.corners" % (a.who, what, level)))
             ix.astype(np.int32).tofile(os.path.join(a.out, "%s_%s_%s.triangles" % (a.who, what, level)))
             told["%s_%s" % (what, level)] = [len(ix), (1 if SINGLE else 2) * len(rows)]
         print(level, {n: (1 if SINGLE else 2) * len(low[n][1]) for n in low}, "sum", (1 if SINGLE else 2) * sum(len(q[1]) for q in low.values()), "picture used %.0f%%, %.0f s" % (100 * have.mean(), time.time() - t0), flush=True)
