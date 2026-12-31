@@ -24,6 +24,8 @@ var lean: PackedByteArray
 var first: PackedByteArray               ## weights of the first four grounds …
 var second: PackedByteArray              ## … and of the other four
 var water: PackedByteArray               ## m to the water's edge, + out in the sea
+var free: PackedByteArray                ## can one walk there? One bit for each metre
+var cost: PackedByteArray                ## the same for each 4 m: 0 no, 10 plain ground, more where it's steep or wet
 
 
 static func the() -> KvGroundPlan:
@@ -40,7 +42,9 @@ func _read() -> void:
 	lean = f.slice(n * 4, n * 6)
 	first = f.slice(n * 6, n * 10)
 	second = f.slice(n * 10, n * 14)
-	water = f.slice(n * 14)
+	water = f.slice(n * 14, n * 15)
+	free = f.slice(n * 15, n * 15 + 640 * 80)
+	cost = f.slice(n * 15 + 640 * 80)
 
 
 ## The ground's height, on the same triangles as its body and its picture.

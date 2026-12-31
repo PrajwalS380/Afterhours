@@ -150,6 +150,9 @@ def heights():
     pad = np.hypot(np.maximum(np.maximum(120 - x, x - 157), 0), np.maximum(np.abs(z) - 43, 0))
     k = smooth(24, 1.5, pad)
     h = h * (1 - k) + (HIGH - 0.03) * k
+    # two paths up the hill, trodden smooth
+    path = smooth(7.5, 2.5, way)
+    h = h * (1 - path) + nd.gaussian_filter(h, 3.2) * path
     # today's lane and port
     b = beside(x, z)
     k = smooth(26, 1.5, b)
@@ -209,6 +212,31 @@ def grows(x, z, h, d, high, pans, mang, line, b, lean):
     return out
 
 
+def ways(h, things):
+    """Where one can walk: a yes or no for each metre (rows of z), and for each 4 m what it costs: 0 no way, 10 plain ground."""
+    m = 640
+    px, pz = np.meshgrid(X0 + 0.5 + np.arange(m), Z0 + 0.5 + np.arange(m))
+    fine = nd.map_coordinates(h, [(pz - Z0) / STEP, (px - X0) / STEP], order=1)
+    gy, gx = np.gradient(fine)
+    lean = np.hypot(gx, gy)
+    free = (fine > 0.35) & (lean < 0.9) & (beside(px, pz) > 0.3)
+    for kind, x, _, z, _, size in things:
+        r = {0: size * 1.30 + 0.45, 1: size * 1.30 + 0.45, 3: 0.75, 5: size * 1.30 + 0.45}.get(kind, 0)
+        if r:
+            i0, i1, j0, j1 = [int(np.clip(q, 0, m)) for q in (x - r - X0, x + r - X0 + 2, z - r - Z0, z + r - Z0 + 2)]
+            free[j0:j1, i0:i1] &= np.hypot(px[j0:j1, i0:i1] - x, pz[j0:j1, i0:i1] - z) > r
+    many = free.reshape(160, 4, 160, 4).sum((1, 3))
+    middle = free[1::4, 1::4] & free[2::4, 1::4] & free[1::4, 2::4] & free[2::4, 2::4]
+    steep = lean.reshape(160, 4, 160, 4).mean((1, 3))
+    wade = (fine < 0.95).reshape(160, 4, 160, 4).mean((1, 3))
+    cost = np.where(middle & (many > 9), 10 + 40 * np.clip(steep - 0.15, 0, 1) + 25 * wade + (16 - many) * 0.8, 0)
+    parts, _ = nd.label(cost > 0, np.ones((3, 3)))
+    main = np.bincount(parts.ravel())[1:].argmax() + 1
+    print('pockets nobody can walk to: %d of %d cells; the summit %s' % ((parts > 0).sum() - (parts == main).sum(), (parts == main).sum(), parts[28, 124] == main))
+    cost = np.where(parts == main, cost, 0)
+    return free.astype(np.uint8), np.clip(cost, 0, 255).astype(np.uint8)
+
+
 def main():
     a = heights()
     x, z, h, d, high, pans, mang, line, b = a
@@ -223,6 +251,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     open(os.path.join(OUT, "ground.bin"), "wb").write(b"".join(q.tobytes() for q in planes))
     g = grows(x, z, h, d, high, pans, mang, line, b, lean)
+    free, cost = ways(h, g)
+    open(os.path.join(OUT, "ground.bin"), "ab").write(np.packbits(free, bitorder="little").tobytes() + cost.tobytes())
     json.dump(g, open(os.path.join(OUT, "grows.json"), "w"), separators=(",", ":"))
     print("grows", [sum(1 for q in g if q[0] == k) for k in range(6)], "dry %d m2, highest %.1f m, steeper than 1:1.2 %.1f %%" % (dry.sum() * STEP * STEP, h.max(), 100 * (lean[dry] > 0.83).mean()))
     if "--picture" in sys.argv:
