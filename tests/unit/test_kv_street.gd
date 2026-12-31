@@ -177,7 +177,7 @@ func test_the_ways_through_both_houses_are_real() -> void:
 		for c: Array in w.crates:
 			assert_true(inside.call(c[0] + Vector3.UP * 0.4, 0.2) < 0, "%s: a crate has room at %s" % [id, c[0]])
 		for f: Vector3 in w.fires:
-			assert_true(inside.call(f + Vector3.UP * 0.4, 0.6) < 0, "%s: a fire has room at %s" % [id, f])
+			assert_true(inside.call(f + Vector3.UP * 0.75, 0.6) < 0, "%s: a fire has room at %s" % [id, f])
 		assert_true(w.crates.size() >= 8 and w.coats.size() >= 4 and not w.fires.is_empty(), "places")
 
 

@@ -1044,7 +1044,7 @@ def house_front(k, x0, x1, fl, st, wall, wood, roof, i, lamps):
     old, front = k.turn, k.chunk
     k.chunk += "b"
     for face in ("b", "l", "r"):
-        if face == "l" and i not in (3, 6) or face == "r" and i not in (1, 5):
+        if face == "l" and i not in (3, 5) or face == "r" and i not in (1, 7):      # the southern ones are turned round
             continue
         wide = W if face == "b" else D
         k.turn = {"b": lambda p: np.stack([x1 - p[:, 0], p[:, 1], D - p[:, 2]], 1), "l": lambda p: np.stack([x0 + p[:, 2], p[:, 1], D - p[:, 0]], 1), "r": lambda p: np.stack([x1 - p[:, 2], p[:, 1], p[:, 0]], 1)}[face]

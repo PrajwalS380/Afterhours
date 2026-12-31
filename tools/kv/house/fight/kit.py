@@ -249,8 +249,11 @@ class Kit:
         P = np.concatenate([a + n * r, b + n * r])
         uv = np.concatenate([np.stack([np.zeros(sides + 1), g * r], 1), np.stack([np.full(sides + 1, ln), g * r], 1)])
         k = sides + 1
+        t = w
+        if s.up:                                          # the lines of the picture run along it
+            uv, t = np.stack([uv[:, 1], uv[:, 0]], 1), np.concatenate([np.cross(n, w)] * 2)
         js = [0, sides // 3, 2 * sides // 3, sides] if sides > 3 else [0, 1, 2, 3]
-        self.add(P, np.concatenate([n, n]), w, uv, [q for j in range(sides) for q in ((j, j + 1, k + j + 1), (j, k + j + 1, k + j))], s, None, tint,
+        self.add(P, np.concatenate([n, n]), t, uv, [q for j in range(sides) for q in ((j, j + 1, k + j + 1), (j, k + j + 1, k + j))], s, None, tint,
                  tri1=[q for j, j1 in zip(js, js[1:]) for q in ((j, j1, k + j1), (j, k + j1, k + j))])
 
     def rope(self, pts, r, s, sides=4, tint=None):
