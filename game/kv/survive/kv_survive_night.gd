@@ -456,6 +456,7 @@ func _is_so(id: String, p: Dictionary) -> void:
 func _dresses(id: String, p: Dictionary) -> bool:
 	if id == "me" or not p.get("l") is Array or p.l.size() < 3:      # your own you know best
 		return false
+	(others[id].look as KvBody).set_over(str(p.l[3]) if p.l.size() > 3 and KvSet.SETS.has(str(p.l[3])) else "")
 	return dress_from(others[id].look.looks, p)
 
 

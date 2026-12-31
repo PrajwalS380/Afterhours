@@ -3725,6 +3725,9 @@ msgstr "आख़िरी ट्राम"
 msgid "Last boat"
 msgstr ""
 
+msgid "Last day"
+msgstr "आखिरी दिन"
+
 msgid "Last line: in code"
 msgstr ""
 
@@ -4952,6 +4955,9 @@ msgstr ""
 msgid "Out."
 msgstr ""
 
+msgid "Outfit"
+msgstr "पोशाक"
+
 msgid "Outlasted"
 msgstr "पीछे छोड़े"
 
@@ -5527,6 +5533,9 @@ msgstr "बारिश और हवा"
 
 msgid "Rain like this keeps honest people in."
 msgstr "ऐसी बारिश में शरीफ़ लोग घर पर रहते हैं।"
+
+msgid "Rainkeeper"
+msgstr "बारिश का रखवाला"
 
 msgid "Randomize"
 msgstr "कुछ भी चुनें"

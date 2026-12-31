@@ -27,11 +27,18 @@ const PLACE := {
 	"shoulder": {"side": true}, "tile": {"side": true},
 }
 
+## A whole set as one thing: "set/rainkeeper" in the purse and behind a hatch of the wreck (D-1963).
+const SETS := {"rainkeeper": ["rain_coat", "rain_hat", "rain_boots", "rain_cistern"]}
+
 static var _files := {}                                    ## set and level → {part: [arrays right, arrays left]}
 static var _fits := {}                                     ## set → what it was made on
 static var _meshes := {}                                   ## who, piece and level → the mesh
 static var _mats := {}
 static var _work := {}
+
+
+static func is_set(id: String) -> bool:
+	return id.begins_with("set/") and SETS.has(id.get_slice("/", 1))
 
 
 static func of(kind: String) -> Dictionary:

@@ -252,8 +252,27 @@ func put_on(dye: Color) -> void:
 	add_child(coat)
 
 
+var set_when := "coat"                   ## when the set of `looks` shows: "coat" over the first thing found, "always" at home, "never" where coats tell sides
+var _found: Array = []
+
+## Another set over what they wear, "" = none.
+func set_over(id: String) -> void:
+	if str(looks.get("set", "")) == id:
+		return
+	if id == "":
+		looks.erase("set")
+	else:
+		looks["set"] = id
+	wear(_found)
+
+
 ## Clothes found on the island (K-32): pieces of KvWardrobe, one for each part of the body. Takes off what isn't named.
+## A set lies over them: whoever has nothing yet stands there in a shirt like everybody (D-1963).
 func wear(kinds: Array) -> void:
+	_found = kinds.duplicate()
+	var own: Array = KvSet.SETS.get(str(looks.get("set", "")), [])
+	if own and (set_when == "always" or set_when == "coat" and kinds.any(func(k: String) -> bool: return k != "")):
+		kinds = KvSet.over(kinds, own)
 	var slots := {}
 	for k: String in kinds:
 		if not KvWardrobe.of(k).is_empty():

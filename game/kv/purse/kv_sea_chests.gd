@@ -27,6 +27,8 @@ static func pool() -> Array:
 			for g: int in of:
 				for look: String in of[g]:
 					_pool[3 if g == 5 else mini(g - 1, 2)].append(gun + "/" + look)      # what turns with your deeds counts as Storied
+		for id: String in KvSet.SETS:
+			_pool[3].append("set/" + id)          # a sculpted set never lies in a chest
 		for g in CLOTHES.size():
 			_pool[g].append_array(CLOTHES[g].map(func(k: String) -> String: return "wear/" + k))
 	return _pool
