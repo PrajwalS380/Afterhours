@@ -63,6 +63,24 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | O-3 The sea at every edge | in review | `renders/O-3.webp`: before and after. 0 walls at the edge of any map; every way out ends in the sea. One more draw | The new ground behind the last houses and round the tram sheds is still bare. O-4 puts things there |
 | O-4 Cover everywhere | in review | `renders/O-4.webp`. Open ground more than 8 m from something to kneel behind: port 9,344 m² before, 13 m² now; lane alone 7,861 before, 16 now. From all 19,578 m² of roofs there is a way down | One shape per kind (two for boats), so on an empty shore one sees the same net frame three times |
 
+## K-56: godown and chawl, first gate (grey)
+`renders/K-56-grey.webp` (clay pictures, our own characters for scale), `renders/K-56-plan.webp` (all floors: green = cover beside you, red = none within 4 m).
+Both are numbers only (`tools/kv/house/fight/godown.py`, `chawl.py`); the fight checker says PASS for both (3 fights of 3 minutes, 8 people, nobody stuck).
+
+| | Godown, 40 x 22 m | Chawl, 32 x 14 m |
+|---|---|---|
+| Rooms | 3 halls of 262 to 277 m2, each with its gallery | 24 on 3 floors, the largest 52 m2, and a yard of 139 m2 |
+| Farthest way to cover | 4.3 m on the ground, 3.9 m above | 4.0 m on each floor |
+| Takedowns, most in one room | 25 of 101 (middle hall) | 20 of 81 (yard) |
+| Camera nearer than 1.2 m | 2.4 to 3.1 % if no wall is cut open | 4.0 to 5.1 %; 0.9 % when inner walls are cut open, as the game does |
+
+- **Godown**: three gables to the street with hoists; inside teak trusses, light through holes in the tin, stacks of bales as a maze, planks over the middle: the short way,
+  and everybody sees who takes it. Two stairs inside.
+- **Chawl**: galleries round a yard on two upper floors, wooden balconies to the street, a stone stair in the middle and an iron one outside on each side.
+- **Weakest**: the plan's things are still boxes; the chawl's rooms are nearly empty of takedowns, people fight over yard, stairs and galleries. The godown's west hall
+  came to a third of all takedowns in some earlier versions, so moving its stacks later needs the checker again.
+- Not there yet: `ways()`, surfaces, light, three distances.
+
 ## K-55: the proof street, first gate (grey)
 `renders/K-55-grey.webp` (clay pictures, our own characters for scale) and `renders/K-55-plan.webp` (all floors: green = cover beside you, orange = up to 4 m away; a yellow dot can be moved or tipped).
 
