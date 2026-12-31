@@ -71,7 +71,7 @@ func see(eye: Vector3) -> void:
 	var t := clampi(Graphics.tier, 0, 2)
 	var e := Vector2(eye.x, eye.z)
 	for f: Array in _far:
-		var near := _to(f[0], e) < MIDDLE[t]
+		var near: bool = _to(f[0], e) < MIDDLE[t]
 		(f[1] as Node3D).visible = not near
 		for q: Array in f[2]:
 			var m: MeshInstance3D = q[1]

@@ -3,10 +3,17 @@
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
 uid="uid://b73hfq5kf56y1"
+path.s3tc="res://.godot/imported/ground_form.webp-cbac74fe1415a70015da9de7355d4923.s3tc.ctexarray"
+path.etc2="res://.godot/imported/ground_form.webp-cbac74fe1415a70015da9de7355d4923.etc2.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
 
 source_file="res://game/kv/world/scans/ground_form.webp"
+dest_files=["res://.godot/imported/ground_form.webp-cbac74fe1415a70015da9de7355d4923.s3tc.ctexarray", "res://.godot/imported/ground_form.webp-cbac74fe1415a70015da9de7355d4923.etc2.ctexarray"]
 
 [params]
 

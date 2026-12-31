@@ -14,7 +14,7 @@ uniform float wet : hint_range(0.0, 1.0) = 0.6;
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 
 const float METRES[8] = {2.3, 2.0, 2.7, 3.2, 1.9, 5.2, 2.3, 2.8};
-const vec3 TINT[8] = {vec3(0.72, 0.86, 0.62), vec3(0.88, 0.86, 0.72), vec3(1.0, 0.95, 0.9), vec3(1.25, 1.16, 1.0), vec3(0.9), vec3(0.92, 0.9, 0.9), vec3(0.95), vec3(1.0)};
+const vec3 TINT[8] = {vec3(0.47, 0.50, 0.36), vec3(0.74, 0.66, 0.46), vec3(1.12, 1.0, 0.92), vec3(1.55, 1.42, 1.22), vec3(0.8), vec3(0.80, 0.80, 0.84), vec3(0.85), vec3(0.95)};
 const float DRINKS[8] = {0.55, 0.6, 0.7, 0.75, 0.35, 0.45, 0.6, 0.8};
 
 varying vec3 place;
@@ -56,7 +56,7 @@ void fragment() {
 	int a = 0;
 	int b = 1;
 	for (int i = 0; i < 8; i++) {
-		w[i] *= 0.55 + 0.9 * fract(n1 * 3.0 + float(i) * 0.37 + n2 * 0.6);
+		w[i] *= 1.0 + 0.45 * sin(n1 * 11.0 + n2 * 4.0 + float(i) * 2.1);
 	}
 	w[5] += 1.6 * smoothstep(0.80, 0.66, n.y);
 	if (w[1] > w[0]) {
@@ -81,14 +81,14 @@ void fragment() {
 	vec3 c;
 	vec3 f;
 	take(a, uv, dx, dy, mix_, c, f);
-	float k = smoothstep(0.0, 0.28, w[a] - w[b]);
+	float k = smoothstep(0.0, 0.62, w[a] - w[b]);
 	float drinks = DRINKS[a];
 	if (k < 0.98) {
 		vec3 c2;
 		vec3 f2;
 		take(b, uv, dx, dy, mix_, c2, f2);
-		float t = 0.5 + 0.5 * k + (dot(c - c2, vec3(0.33)) * 1.4 + (n2 - 0.5) * 0.6) * (1.0 - k);
-		t = smoothstep(0.25, 0.75, t);
+		float t = 0.5 + 0.5 * k + ((f.b - f2.b) * 0.5 + (n2 - 0.5) * 0.7) * (1.0 - k) * smoothstep(0.0, 0.15, k);
+		t = clamp(t, 0.0, 1.0);
 		c = mix(c2, c, t);
 		f = mix(f2, f, t);
 		drinks = mix(DRINKS[b], drinks, t);
@@ -100,7 +100,7 @@ void fragment() {
 	float bed = place.y + place.x * 0.06 - place.z * 0.045 + (n1 - 0.5) * 1.6;
 	float band = texture(noise, vec2(bed * 0.11, 0.21)).r;
 	float crack = smoothstep(0.10, 0.0, abs(fract(bed / 1.55) - 0.5) * 1.55 - 0.02) * smoothstep(0.86, 0.62, n.y);
-	c *= mix(1.0, (0.70 + 0.62 * band) * (1.0 - 0.62 * crack), rock);
+	c *= mix(1.0, (0.50 + 0.95 * band) * (1.0 - 0.62 * crack), rock);
 
 	float strand = smoothstep(2.0, 1.15, place.y);              // where the sea has just been
 	float up = smoothstep(0.6, 0.92, n.y);

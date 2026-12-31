@@ -106,13 +106,13 @@ def heights():
     wx, wz = x + 18 * fbm(80, x, z, 60) + 5 * fbm(84, x, z, 17), z + 18 * fbm(90, x, z, 60) + 5 * fbm(94, x, z, 17)
     q = np.hypot(wx - hx, wz - hz)
     high = smooth(r + 10, 10, q)
-    hill = 27.0 * high ** 1.15 + 5.5 * high * fbm(100, wx, wz, 54, 4, True) * smooth(0.05, 0.5, high)
+    hill = 31.0 * high ** 1.1 + 5.5 * high * fbm(100, wx, wz, 54, 4, True) * smooth(0.05, 0.5, high)
     tilt = hill + 0.06 * x - 0.045 * z + 1.4 * fbm(110, x, z, 38)
-    part = np.mod(tilt, 3.1) / 3.1
+    part = np.mod(tilt, 3.4) / 3.4
     way = np.minimum(near_line(x, z, [(388, -128), (418, -160), (436, -196), (462, -205)]), near_line(x, z, [(534, -160), (506, -176), (484, -214), (462, -205)]))
     steep = smooth(0.18, 0.5, high) * smooth(3.5, 9.0, way)
-    hill += 3.1 * (smooth(0.40, 0.80, part) - part) * 0.9 * steep
-    h += hill
+    hill += 3.4 * (smooth(0.40, 0.88, part) - part) * steep
+    h += nd.gaussian_filter(hill, 0.75)
     # places that are flat
     def level(place, to, soft):
         nonlocal h
