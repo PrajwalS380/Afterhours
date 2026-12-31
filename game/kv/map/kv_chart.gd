@@ -8,7 +8,8 @@ const DIR := "res://game/kv/map/"
 ## file, the metres it shows (x0, z0, wide, deep), the island itself in it, and how it lies: the sea below, so that it fills the screen. Written by tests/tools/kv_map_render.gd
 const LANDS := {
 	"lane": {"file": "lane.webp", "box": Rect2(-26, -68, 210, 136), "whole": Rect2(-9, -30, 160, 60), "turn": 0.0},
-	"quarter": {"file": "quarter.webp", "box": Rect2(-60, -68, 244, 324), "whole": Rect2(-26, -26, 150, 270), "turn": PI / 2}}
+	"quarter": {"file": "quarter.webp", "box": Rect2(-60, -68, 244, 324), "whole": Rect2(-26, -26, 150, 270), "turn": PI / 2},
+	"island": {"file": "island.webp", "box": Rect2(-36, -320, 640, 640), "whole": Rect2(-24, -320, 624, 624), "turn": 0.0}}      # by tools/kv/island/map.py
 const LAMPS := 36
 const HEARD_S := 6.0                     ## a sound stays on it for so long
 const YOU := Color(1.0, 0.95, 0.80)
@@ -34,11 +35,11 @@ var _t := 0.0
 
 
 static func land_of(quarter: bool) -> String:
-	return "quarter" if quarter else "lane"
+	return "island" if quarter and KvGroundPlan.wanted else "quarter" if quarter else "lane"
 
 
 static func where_of(land_: String) -> String:
-	return KvSigns.tr_s("Port Quarter") if land_ == "quarter" else KvSigns.tr_s("The Lane")
+	return KvSigns.tr_s("The Island") if land_ == "island" else KvSigns.tr_s("Port Quarter") if land_ == "quarter" else KvSigns.tr_s("The Lane")
 
 
 static func box_of(land_: String) -> Rect2:
