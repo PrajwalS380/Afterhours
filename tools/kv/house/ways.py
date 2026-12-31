@@ -313,7 +313,8 @@ class Net:
             if r["floor"] == 0 and r["use"] not in ("stairs", "passage"):
                 free = np.min([sp.first(P + [0, 0.3, 0], np.tile([math.cos(g), 0, math.sin(g)], (len(ids), 1)), 9.0, warm) for g in np.arange(0, 6.2, 0.4)], 0)
                 near = np.array([off(*p) for p in P])
-                good = np.minimum(np.minimum(clear, free), near * 0.6)
+                all_ = np.min([sp.first(P + [0, h, 0], np.tile([math.cos(g), 0, math.sin(g)], (len(ids), 1)), 9.0, every) for g in np.arange(0, 6.2, 0.4) for h in (0.3, 1.1)], 0)
+                good = np.minimum(np.minimum(all_, free * 0.8), near * 0.6)
                 k = int(good.argmax())
                 if good[k] > 0.8:
                     fires.append(tuple(P[k]))

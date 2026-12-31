@@ -333,7 +333,7 @@ func _look(eye: Vector3, tier: int) -> void:
 	cut = INF
 	for n: Array in near:
 		var q: Dictionary = n[2]
-		var fine: bool = n[0] < NEAR[1 if q.room else 0][tier]
+		var fine: bool = not q.fine.is_empty() and n[0] < NEAR[1 if q.room else 0][tier]
 		if fine and left < q.weight.x - q.weight.y:
 			cut = minf(cut, n[0])
 			fine = false

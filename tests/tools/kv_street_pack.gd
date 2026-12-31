@@ -25,6 +25,8 @@ func _ready() -> void:
 	var makes := []                                          # [name, from, to, coarse]
 	var file := func(n: String) -> String: return n.replace(":", "_").replace(" ", "_").replace("/", "-")
 	for c: Array in told.chunks:
+		if String(c[0]).begins_with("street:yards"):          # nobody comes near: only its coarse version
+			continue
 		makes.append([file.call(c[0]), c[1], c[2], false])
 	for c: Array in told.coarse:
 		if c[2] > c[1]:
