@@ -1,6 +1,7 @@
 """What the faces of the houses are made of (K-55). Every piece knows its surface, its colour, how worn and how dirty it is.
 All in a house's own metres (x right, y up, d into the house); `Kit.to` puts it into the street."""
 import math
+import sys
 
 import numpy as np
 
@@ -30,6 +31,25 @@ class Stuff:
         return s
 
 
+def _who():
+    """Which piece of dress.py or things.py made this: for the list of what costs most."""
+    if not COUNT:
+        return ""
+    f = sys._getframe(2)
+    got = "?"
+    while f:
+        c = f.f_code
+        if c.co_filename.endswith(("dress.py", "things.py")) and not c.co_name.startswith("<"):
+            got = c.co_name
+            break
+        f = f.f_back
+    return got
+
+
+COUNT = "--dry" in sys.argv
+FAR = lambda chunk: chunk[:3] in ("out", "row") or chunk in ("ground", "terrace")      # what one sees of a street from 60 m
+
+
 class Kit:
     def __init__(self, to, seed=1):
         """to: function of an (n, 3) array of (x, y, d) that gives metres in the street"""
@@ -40,18 +60,28 @@ class Kit:
         self.evens = []
         self.rects = []                                  # flat faces with light of their own: first vertex, size in metres
         self.turn = None                                 # an extra turn for a thing: function of points
+        # Three distances from the same corners, so all have the same light. Level 0 is what lies there; 1 (from about 10 m) leaves
+        # out what is too small to see and takes fewer sides; 2 (from 60 m) is walls and roofs only.
+        self.P1 = []                                     # where a corner lies from level 1 on: slanted edges close up
+        self.tri1, self.trik1, self.tri2 = [], [], []
+        self.only = None                                 # 1 or 2: what is made now stands in for finer things, at this level only
+        self.who = []
+        self.V = []                                      # which piece a corner belongs to
 
     # ------------------------------------------------ the one way in
-    def add(self, p, n, t, uv, tri, s, rect=None, tint=None, even=0.0):
-        """p, n, t: (k, 3); t is the direction u grows. uv: metres, v grows downwards. tri: (m, 3)."""
+    def add(self, p, n, t, uv, tri, s, rect=None, tint=None, even=0.0, tri1=None, p1=None, big=None):
+        """p, n, t: (k, 3); t is the direction u grows. uv: metres, v grows downwards. tri: (m, 3).
+        tri1: the same with fewer faces, for level 1; p1: its corners. big: the size of the whole that this is a part of."""
         p, n, t = (np.asarray(a, float).reshape(-1, 3) for a in (p, n, t))
         k = len(p)
         n, t = (np.broadcast_to(a, (k, 3)).copy() for a in (n, t))
         if self.turn:
+            p1 = None if p1 is None else self.turn(np.asarray(p1, float))
             q = self.turn(p)
             n, t = self.turn(p + n) - q, self.turn(p + t) - q
             p = q
         a = self.to(p)
+        a1 = a if p1 is None else self.to(np.asarray(p1, float))
         n, t = self.to(p + n) - a, self.to(p + t) - a
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
         t -= n * (t * n).sum(1, keepdims=True)
@@ -69,27 +99,45 @@ class Kit:
         self.M.append(np.tile([s.layer, s.under, s.grime, 0.5 + s.shine * 0.5], (k, 1)))
         self.L.append(np.tile([s.metal, s.glow], (k, 1)))
         self.K += [self.chunk] * k
-        self.tri.append(tri + self.n)
-        self.trik += [self.chunk] * len(tri)
+        side = np.sort(np.ptp(a1, 0))[::-1] if big is None else np.sort(np.asarray(big, float))[::-1]
+        ln, br = side[0], side[1]
+        if self.only != 2 and (self.only == 1 or ln > 0.34 and br > 0.055 or ln > 1.6 and br > 0.02):
+            c1 = tri
+            if tri1 is not None:                              # the same way round as the full one
+                c1 = np.asarray(tri1, int).reshape(-1, 3)
+                g1 = np.cross(a1[c1[:, 1]] - a1[c1[:, 0]], a1[c1[:, 2]] - a1[c1[:, 0]])
+                c1 = np.where(((g1 * n[c1].sum(1)).sum(1) < 0)[:, None], c1[:, ::-1], c1)[np.linalg.norm(g1, axis=1) > 1e-10]
+            own = np.sort(np.ptp(a1, 0))[::-1]
+            if len(c1) and own[1] > 0.03:
+                self.tri1.append(c1 + self.n)
+                self.trik1 += [self.chunk] * len(c1)
+        if FAR(self.chunk) and (self.only == 2 or self.only != 2 and len(tri) <= 2 and np.linalg.norm(a[0] - a[2]) > 1.3 and size.max() > 0.45):
+            self.tri2.append(tri + self.n)
+        self.P1.append(a1)
+        self.V.append(np.full(k, len(self.V)))
+        self.who += [_who()] * (0 if self.only else len(tri))
+        if self.only is None:
+            self.tri.append(tri + self.n)
+            self.trik += [self.chunk] * len(tri)
         if rect:
             self.rects.append((self.n, rect))
         if even:
             self.evens.append((self.n, k, even))              # thin cloth: light goes through, no corner is quite dark
         self.n += k
 
-    def quad(self, a, b, c, d, n, s, off=None, tint=None, along=None):
+    def quad(self, a, b, c, d, n, s, off=None, tint=None, along=None, p1=None, big=None):
         """a: upper left, b: upper right, c: lower right, d: lower left, seen from outside. Light of its own when it's big."""
         a, b, c, d = (np.asarray(q, float) for q in (a, b, c, d))
         w, h = np.linalg.norm(b - a), np.linalg.norm(d - a)
         o = np.array([0.0, 0.0]) if off is None else np.asarray(off, float)
         uv = np.array([[0, 0], [w, 0], [w, h], [0, h]]) + o
         t = (b - a) / max(w, 1e-9)
-        big = w * h > 0.12 and min(w, h) > 0.07
+        wide = w * h > 0.12 and min(w, h) > 0.07
         flip = along == "h" and not s.up or along == "w" and s.up
         if flip:                                          # the lines of the picture run down this face
             uv = np.stack([-uv[:, 1], uv[:, 0]], 1)
             t = (a - d) / max(h, 1e-9)
-        self.add([a, b, c, d], n, t, uv, [(0, 1, 2), (0, 2, 3)], s, (w, h) if big else None, tint)
+        self.add([a, b, c, d], n, t, uv, [(0, 1, 2), (0, 2, 3)], s, (w, h) if wide else None, tint, p1=p1, big=big)
 
     # ------------------------------------------------ pieces
     def box(self, x0, x1, y0, y1, d0, d1, s, edge=0.0, skip="", grain=None, tint=None, top=None):
@@ -107,12 +155,15 @@ class Kit:
                 continue
             u, v = [(2, 1), (0, 2), (0, 1)][ax]
             c = np.where(np.arange(3) == ax, (hi if sg > 0 else lo), 0.0)
-            q = []
+            q, q1 = [], []
             for su, sv in ((0, 1), (1, 1), (1, 0), (0, 0)):
                 p = c.copy()
                 p[u] = hi[u] - e if su else lo[u] + e
                 p[v] = hi[v] - e if sv else lo[v] + e
                 q.append(p)
+                p = c.copy()
+                p[u], p[v] = hi[u] if su else lo[u], hi[v] if sv else lo[v]
+                q1.append(p)
             n = np.zeros(3)
             n[ax] = sg
             al = None
@@ -121,7 +172,7 @@ class Kit:
                 if s.up and al:
                     al = "h" if al == "w" else "w"
                     al = {"h": None, "w": "w"}[al] if grain != 1 or v != 1 else None
-            self.quad(*q, n, top if top and nm == "u" else s, off, tint, al)
+            self.quad(*q, n, top if top and nm == "u" else s, off, tint, al, q1 if e > 0 else None, size)
         if e <= 0:
             return
         for ax in range(3):                                # twelve slanted edges and eight corners
@@ -144,7 +195,7 @@ class Kit:
                     t = np.zeros(3)
                     t[ax] = 1
                     ln = hi[ax] - lo[ax]
-                    self.add(q, n, t, np.array([[0, 0], [0, e], [ln, 0], [ln, e]]) + off, [(0, 1, 3), (0, 3, 2)], s, None, tint)
+                    self.add(q, n, t, np.array([[0, 0], [0, e], [ln, 0], [ln, e]]) + off, [(0, 1, 3), (0, 3, 2)], s, None, tint, big=(0, 0, 0))
 
     def lathe(self, x, y, d, rings, s, sides=10, smooth=True, tint=None, lie=None, part=1.0, start=0.0):
         """rings: (radius, height) from below. lie: "x" or "d": it lies along that axis, heights go along it."""
@@ -167,7 +218,11 @@ class Kit:
             P, N, T = f(P), f(N), f(T)
         tri = [(i * k + j, i * k + j + 1, (i + 1) * k + j + 1) for i in range(len(rings) - 1) for j in range(sides)]
         tri += [(i * k + j, (i + 1) * k + j + 1, (i + 1) * k + j) for i in range(len(rings) - 1) for j in range(sides)]
-        self.add(P + [x, y, d], N, T, np.concatenate(UV) + self.rng.random(2) * 3, tri, s, None, tint)
+        keep = _corners(rings, 0.03)
+        st = max(1, round(sides / max(4, sides // 3)))
+        js = list(range(0, sides, st)) + [sides]
+        tri1 = [q for i0, i1 in zip(keep, keep[1:]) for j0, j1 in zip(js, js[1:]) for q in ((i0 * k + j0, i0 * k + j1, i1 * k + j1), (i0 * k + j0, i1 * k + j1, i1 * k + j0))]
+        self.add(P + [x, y, d], N, T, np.concatenate(UV) + self.rng.random(2) * 3, tri, s, None, tint, tri1=tri1)
 
     def disc(self, x, y, d, r, s, sides=10, lie=None, sg=1, tint=None):
         a = np.linspace(0, 2 * math.pi, sides, endpoint=False)
@@ -177,7 +232,7 @@ class Kit:
         if lie:
             f = [1, 0, 2] if lie == "x" else [0, 2, 1]
             p, n, t = p[:, f], n[f], np.array([0, 1.0, 0]) if lie == "x" else t
-        self.add(p + [x, y, d], n, t, uv, [(0, i, i + 1) for i in range(1, sides - 1)], s, None, tint)
+        self.add(p + [x, y, d], n, t, uv, [(0, i, i + 1) for i in range(1, sides - 1)], s, None, tint, tri1=[(0, i, min(i + 2, sides - 1)) for i in range(1, sides - 1, 2)])
 
     def rod(self, a, b, r, s, sides=5, tint=None):
         a, b = np.asarray(a, float), np.asarray(b, float)
@@ -194,7 +249,12 @@ class Kit:
         P = np.concatenate([a + n * r, b + n * r])
         uv = np.concatenate([np.stack([np.zeros(sides + 1), g * r], 1), np.stack([np.full(sides + 1, ln), g * r], 1)])
         k = sides + 1
-        self.add(P, np.concatenate([n, n]), w, uv, [q for j in range(sides) for q in ((j, j + 1, k + j + 1), (j, k + j + 1, k + j))], s, None, tint)
+        t = w
+        if s.up:                                          # the lines of the picture run along it
+            uv, t = np.stack([uv[:, 1], uv[:, 0]], 1), np.concatenate([np.cross(n, w)] * 2)
+        js = [0, sides // 3, 2 * sides // 3, sides] if sides > 3 else [0, 1, 2, 3]
+        self.add(P, np.concatenate([n, n]), t, uv, [q for j in range(sides) for q in ((j, j + 1, k + j + 1), (j, k + j + 1, k + j))], s, None, tint,
+                 tri1=[q for j, j1 in zip(js, js[1:]) for q in ((j, j1, k + j1), (j, k + j1, k + j))])
 
     def rope(self, pts, r, s, sides=4, tint=None):
         for a, b in zip(pts, pts[1:]):
@@ -208,6 +268,8 @@ class Kit:
         U, V = U.ravel(), V.ravel()
         k = cuts + 1
         tri = [t for i in range(cuts) for j in range(cuts) for t in ((i * k + j, i * k + j + 1, (i + 1) * k + j + 1), (i * k + j, (i + 1) * k + j + 1, (i + 1) * k + j))]
+        z = cuts * k
+        tri1 = [(0, cuts, z + cuts), (0, z + cuts, z)]
         seed = self.rng.random(3) * 9
         off = self.rng.random(2) * 3
         for ax in range(3):
@@ -228,7 +290,7 @@ class Kit:
                 t = np.zeros(3)
                 t[a if a != 1 else b] = 1
                 uv = np.stack([(U * h[a]) if a != 1 else (V * h[b]), -(V * h[b]) if a != 1 else -(U * h[a])], 1) + off
-                self.add(c + r * h, n, t, uv, tri, s, None, tint)
+                self.add(c + r * h, n, t, uv, tri, s, None, tint, tri1=tri1, big=h * 2)
 
     def sweep(self, prof, a, b, out, s, caps=True):
         """A moulding: prof is a list of (away from the wall, up), from below to above, drawn from a to b. out: unit way off the wall."""
@@ -339,6 +401,41 @@ class Kit:
                             self.quad(*q, n, st, (u0, -v1), None, getattr(st, "along", None))
                             self.chunk = old
 
+    def instead(self, level):
+        """with k.instead(1): what is made inside is drawn at this level only, in place of finer things."""
+        return _Only(self, level)
+
     def done(self):
         cat = lambda a: np.concatenate(a)
-        return dict(P=cat(self.P), N=cat(self.N), T=cat(self.T), UV=cat(self.UV), C=cat(self.C), M=cat(self.M), L=cat(self.L), K=np.array(self.K), tri=cat(self.tri), trik=np.array(self.trik), rects=self.rects, evens=self.evens)
+        return dict(P=cat(self.P), N=cat(self.N), T=cat(self.T), UV=cat(self.UV), C=cat(self.C), M=cat(self.M), L=cat(self.L), K=np.array(self.K), tri=cat(self.tri), trik=np.array(self.trik), rects=self.rects, evens=self.evens,
+                    P1=cat(self.P1), V=cat(self.V), tri1=cat(self.tri1), trik1=np.array(self.trik1), tri2=cat(self.tri2) if self.tri2 else np.zeros((0, 3), int), who=self.who)
+
+
+class _Only:
+    def __init__(self, k, level):
+        self.k, self.level = k, level
+
+    def __enter__(self):
+        self.was, self.k.only = self.k.only, self.level
+
+    def __exit__(self, *_):
+        self.k.only = self.was
+
+
+def _corners(rings, near):
+    """Which rings of a turned shape one still needs when `near` metres don't matter. (Douglas and Peucker)"""
+    keep, todo = {0, len(rings) - 1}, [(0, len(rings) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2:
+            continue
+        w = rings[b] - rings[a]
+        q = rings[a + 1:b] - rings[a]
+        ln = np.linalg.norm(w)
+        off = np.abs(q[:, 0] * w[1] - q[:, 1] * w[0]) / ln if ln > 1e-6 else np.linalg.norm(q, axis=1)
+        i = int(off.argmax())
+        if off[i] > near:
+            i += a + 1
+            keep.add(i)
+            todo += [(a, i), (i, b)]
+    return sorted(keep)

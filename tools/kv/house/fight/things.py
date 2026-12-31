@@ -226,7 +226,7 @@ LEAF = Stuff("plain", "3f5a2a", grime=0.15, shine=0.2)
 
 
 def leaf(k, x0, x1, y, d0, d1, high, n, long=0.22):
-    for _ in range(n):
+    for i in range(n):
         p = np.array([x0 + (x1 - x0) * k.rng.random(), y + high * k.rng.random() ** 1.3 * 0.7, d0 + (d1 - d0) * k.rng.random()])
         a, e = k.rng.random() * 6.28, 0.2 + 0.9 * k.rng.random()
         w = np.array([math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)])
@@ -238,7 +238,7 @@ def leaf(k, x0, x1, y, d0, d1, high, n, long=0.22):
         c = np.array(LEAF.colour) * (0.6 + 0.8 * k.rng.random()) * [1 + 0.4 * k.rng.random(), 1, 0.8]
         nn = np.cross(s, w)
         for sg in (1, -1):
-            k.add([p, m + s * b, tip, m - s * b], nn * sg, w, [[0, 0], [ln / 2, b], [ln, 0], [ln / 2, -b]], [(0, 1, 2), (0, 2, 3)], LEAF, None, c)
+            k.add([p, m + s * b, tip, m - s * b], nn * sg, w, [[0, 0], [ln / 2, b], [ln, 0], [ln / 2, -b]], [(0, 1, 2), (0, 2, 3)], LEAF, None, c, big=(1, 1, 1) if i % 3 == 0 else (0, 0, 0))
 
 
 def chest(s):
@@ -489,8 +489,9 @@ def hang(k, a, b, long, s, cuts=16, waves=5.0, deep=0.035, both=True, tint=None)
             UV.append([ln * u, long * v])
     q = cuts + 1
     tri = [t for j in range(4) for i in range(cuts) for t in ((j * q + i, j * q + i + 1, (j + 1) * q + i + 1), (j * q + i, (j + 1) * q + i + 1, (j + 1) * q + i))]
+    tri1 = [t for j in (0, 2) for i in range(0, cuts - cuts % 2, 2) for t in ((j * q + i, j * q + i + 2, (j + 2) * q + i + 2), (j * q + i, (j + 2) * q + i + 2, (j + 2) * q + i))]
     for sg in (1, -1) if both else (1,):
-        k.add(np.array(P) + o * 0.002 * sg, np.array(N) * sg, w, UV, tri, s, None, tint, 0.7)
+        k.add(np.array(P) + o * 0.002 * sg, np.array(N) * sg, w, UV, tri, s, None, tint, 0.7, tri1=tri1)
 
 
 # ------------------------------------------------ workshop

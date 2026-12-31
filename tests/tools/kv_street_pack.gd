@@ -22,15 +22,25 @@ func _ready() -> void:
 			DirAccess.remove_absolute(OUT + old)
 	var files := []
 	var all := 0
+	var makes := []                                          # [name, from, to, coarse]
+	var file := func(n: String) -> String: return n.replace(":", "_").replace(" ", "_").replace("/", "-")
 	for c: Array in told.chunks:
+		if String(c[0]).begins_with("street:yards"):          # nobody comes near: only its coarse version
+			continue
+		makes.append([file.call(c[0]), c[1], c[2], false])
+	for c: Array in told.coarse:
+		if c[2] > c[1]:
+			makes.append([file.call(c[0]) + "@1", c[1], c[2], true])
+	makes.append(["far", told.far[0], told.far[1], true])
+	for c: Array in makes:
 		for parts in range(1, 40):
 			var made := []
 			var big := false
 			for k in parts:
 				var a := int(c[1]) + (int(c[2]) - int(c[1])) * k / parts
 				var b := int(c[1]) + (int(c[2]) - int(c[1])) * (k + 1) / parts
-				var m := _mesh(f, w, tri, a, b)
-				var name_: String = String(c[0]).replace(":", "_").replace(" ", "_") + ("~%d" % k if k else "")
+				var m := _mesh(f, w, tri, a, b, c[3])
+				var name_: String = String(c[0]) + ("~%d" % k if k else "")
 				ResourceSaver.save(m, OUT + name_ + ".res", ResourceSaver.FLAG_COMPRESS)
 				var size := FileAccess.get_file_as_bytes(OUT + name_ + ".res").size()
 				made.append([name_, size])
@@ -44,13 +54,13 @@ func _ready() -> void:
 				break
 			for q: Array in made:
 				DirAccess.remove_absolute(OUT + q[0] + ".res")
-	var slim := {"files": files, "lamps": told.lamps, "top": told.top, "sun": told.sun}
+	var slim := {"files": files, "lamps": told.lamps, "top": told.top, "sun": told.sun, "seen": told.seen, "near": told.near}
 	FileAccess.open(OUT + "street.json", FileAccess.WRITE).store_string(JSON.stringify(slim))
 	print("PACKED %d files, %d KB" % [files.size(), all / 1024])
 	get_tree().quit()
 
 
-func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int) -> ArrayMesh:
+func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int, coarse: bool) -> ArrayMesh:
 	var of := {}
 	var index := PackedInt32Array()
 	var take := PackedInt32Array()
@@ -76,7 +86,8 @@ func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int)
 	var B := func(x: float) -> int: return clampi(roundi(x * 255.0), 0, 255)
 	for v in take:
 		var o := v * w
-		P.append(Vector3(f[o], f[o + 1], f[o + 2]))
+		var from := o + 26 if coarse else o
+		P.append(Vector3(f[from], f[from + 1], f[from + 2]))
 		var nn := Vector3(f[o + 3], f[o + 4], f[o + 5])
 		var t := Vector3(f[o + 6], f[o + 7], f[o + 8])
 		N.append(nn)
@@ -99,7 +110,6 @@ func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int)
 	arr[Mesh.ARRAY_CUSTOM0] = K0
 	arr[Mesh.ARRAY_CUSTOM1] = K1
 	arr[Mesh.ARRAY_INDEX] = index
-	var m := ImporterMesh.new()                               # with coarser steps for far away
+	var m := ImporterMesh.new()                             
 	m.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
-	m.generate_lods(45.0, 60.0, [])
 	return m.get_mesh()

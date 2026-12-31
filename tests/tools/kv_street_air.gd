@@ -13,11 +13,18 @@ var sky := ShaderMaterial.new()
 
 func _ready() -> void:
 	sky.shader = load("res://game/kv/world/street/kv_street_sky.gdshader")
-	var s := Sky.new()
-	s.sky_material = sky
-	s.radiance_size = Sky.RADIANCE_SIZE_64
-	env.background_mode = Environment.BG_SKY
-	env.sky = s
+	var ball := SphereMesh.new()                 # the engine's own sky stayed grey in some runs here
+	ball.radius = 20.0
+	ball.height = 40.0
+	ball.radial_segments = 32
+	ball.rings = 16
+	ball.material = sky
+	var dome := MeshInstance3D.new()
+	dome.mesh = ball
+	dome.custom_aabb = AABB(Vector3.ONE * -5000.0, Vector3.ONE * 10000.0)
+	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(dome)
+	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 6.0
@@ -47,6 +54,7 @@ func hour(name_: String) -> void:
 	sun.light_color = h.sun
 	sun.light_energy = h.energy
 	sun.visible = h.energy > 0.0
+	env.background_color = Color(h.low.r, h.low.g, h.low.b).linear_to_srgb()
 	env.tonemap_exposure = k.shown
 	env.ambient_light_color = Color(k.sky.r, k.sky.g, k.sky.b).linear_to_srgb()
 	env.ambient_light_energy = 0.55 if h.energy > 1.0 else 1.1

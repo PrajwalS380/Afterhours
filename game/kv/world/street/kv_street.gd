@@ -5,7 +5,10 @@ extends Node3D
 ## .json files.
 ##   var s := KvStreet.new()
 ##   add_child(s)
-##   s.hour("day")                       # "day", "rain", "night"
+##   s.transform = town.at                # it may stand anywhere and look any way
+##   s.hour("day")                        # "day", "rain", "night"; or as the survival night goes: s.night(rain, power)
+##   s.look_from(eye, Graphics.tier)      # each picture; without it, it asks the camera itself
+##   s.lamp(i, 0.0)                       # lamp i of told.lamps was shot
 
 const DIR := "res://game/kv/world/street/"
 const LAYERS := ["paint", "mossy", "brick", "stone", "setts", "tiles", "boards", "painted_boards", "roof", "wavy_iron", "painted_iron", "concrete"]
@@ -13,7 +16,6 @@ const WIDE := 7.5                          ## m between the two houses
 const TURN := 21.0                         ## the workshop looks the other way: its x is so much minus ours
 const SUN := Vector3(-0.52, 0.66, 0.54)
 const HOUSES := 1 << 9                     ## the houses' own picture layer
-const INSIDE_M := 24.0                     ## what stands in rooms is drawn up to here
 ## Linear light. sky: from an open sky. sun: straight and bounced. lamp: of all lamps. high, low: what smooth things mirror.
 const HOURS := {
 	"day": {"sky": Color(1.45, 1.62, 1.85), "sun": Color(3.3, 2.85, 2.2), "lamp": Color(0.10, 0.06, 0.03), "high": Color(0.20, 0.36, 0.72), "low": Color(0.75, 0.82, 0.90), "wet": 0.0, "glow": 1.2, "fog": 2200.0, "shown": 0.78},
@@ -21,47 +23,85 @@ const HOURS := {
 	"night": {"sky": Color(0.022, 0.032, 0.050), "sun": Color(0.05, 0.065, 0.09), "lamp": Color(1.9, 1.05, 0.42), "high": Color(0.010, 0.016, 0.028), "low": Color(0.035, 0.036, 0.042), "wet": 0.7, "glow": 2.2, "fog": 150.0, "shown": 1.35},
 }
 
-var look := ShaderMaterial.new()
-var parts := {}                            ## name → MeshInstance3D
+const ROWS: Array[AABB] = [AABB(Vector3(18.03, 0, -9), Vector3(5.97, 7.4, 9)), AABB(Vector3(24, 0, -9), Vector3(9, 11.7, 9)), AABB(Vector3(-10.5, 0, -9), Vector3(6.8, 11.4, 9)),
+	AABB(Vector3(-19, 0, -9), Vector3(8.5, 8.9, 9)), AABB(Vector3(21.25, 0, 7.5), Vector3(6.75, 11.1, 9)), AABB(Vector3(28, 0, 7.5), Vector3(8, 8.7, 9)),
+	AABB(Vector3(-9.5, 0, 7.5), Vector3(6.25, 7.6, 9)), AABB(Vector3(-18, 0, 7.5), Vector3(8.5, 12.0, 9))]      ## the closed houses beside the two
+const BODY := AABB(Vector3(-20, 0, -20), Vector3(58, 14, 42))      ## what the distance is measured to
+const NEAR := [[5.0, 11.0, 18.0], [2.0, 5.0, 9.0]]      ## m, Low / Middle / High, of outsides and of rooms: the finest version up to here
+const MOST := [[90000, 140000, 260000], [70000, 112000, 220000]]      ## triangles that may be there at once, seen from the street and from a room: the nearest are the finest
+const FAR := [45.0, 60.0, 80.0]            ## m to the street, from here on it is one single shape
+const COMES := 0.35                        ## s in which one version gives way to the next, dot by dot
+
+var look: ShaderMaterial
+var looks: Array[ShaderMaterial] = []      ## the same, drawn first, second, third: what's behind a wall isn't painted at all
+var fading: ShaderMaterial
+var parts := {}                            ## chunk → {fine: [MeshInstance3D], coarse: [...], at: AABB, level: -1 none, 0, 1; was, since}
+var far: MeshInstance3D
+var is_far := false
+var cut := INF                             ## m: from here on something had to be coarser for its weight, or INF
+const OWN: Array[AABB] = [AABB(Vector3(0, -1, -16), Vector3(18, 14, 16)), AABB(Vector3(TURN - 24.0, -1, WIDE), Vector3(24, 11, 12))]      ## the two with rooms
 var told := {}
 var lamps: Array[OmniLight3D] = []         ## for people and loose things: the houses have their light stored
+var alive: PackedFloat32Array = []         ## of each lamp: 1 burns, 0 is out
+var own_eye := true                        ## it looks for the camera itself; off as soon as somebody calls look_from()
+var _names: Array = []
+var _here := []                            ## what one sees from here, for whom is what
+var _walls_: MeshInstance3D
+var _hour: Dictionary = {}
+var _power := 1.0
+static var _ways := {}
+static var _shared := {}                   ## pictures: one set for all streets
 
 
-func _init() -> void:
+## yards: gardens and houses around it, for when it stands alone. On the island the land goes on.
+func _init(yards := true) -> void:
 	told = JSON.parse_string(FileAccess.get_file_as_string(DIR + "looks/street.json"))
-	look.shader = load(DIR + "kv_street.gdshader")
-	look.set_shader_parameter("colour_stack", KvStreet.stack("_colour"))
-	look.set_shader_parameter("form_stack", KvStreet.stack("_form"))
-	look.set_shader_parameter("light_tex", load(DIR + "looks/light_form.webp"))
-	look.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
-	look.set_shader_parameter("light_top", Vector3(told.top[0], told.top[1], told.top[2]))
-	KvFog.join(look)
-	var at: Array[Vector4] = []
-	for l: Array in told.lamps:
-		at.append(Vector4(l[0], l[1], l[2], l[3]))
-	at.sort_custom(func(a: Vector4, b: Vector4) -> bool: return absf(a.z - 3.75) + absf(a.x - 9.0) * 0.4 < absf(b.z - 3.75) + absf(b.x - 9.0) * 0.4)
-	at.resize(8)
-	look.set_shader_parameter("glint_at", at)
-	look.set_shader_parameter("glints", 8)
+	_names = told.seen.names
+	if _shared.is_empty():
+		_shared = {"colour_stack": KvStreet.stack("_colour"), "form_stack": KvStreet.stack("_form"), "light_tex": load(DIR + "looks/light_form.webp"),
+			"grain_tex": KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex")}
+	for i in 4:
+		var m := ShaderMaterial.new()
+		m.shader = load(DIR + ("kv_street_fades" if i == 3 else "kv_street") + ".gdshader")
+		for k: String in _shared:
+			m.set_shader_parameter(k, _shared[k])
+		m.set_shader_parameter("light_top", Vector3(told.top[0], told.top[1], told.top[2]))
+		m.render_priority = i - 1 if i < 3 else 0
+		KvFog.join(m)
+		if i < 3:
+			looks.append(m)
+		else:
+			fading = m
+	look = looks[1]
+	var files := {}
 	for f: String in told.files:
-		var m := MeshInstance3D.new()
-		m.name = f.replace(":", "_").replace(" ", "_")
-		m.mesh = load(DIR + "looks/" + f + ".res")
-		m.material_override = look
-		if not f.contains("out_") and not f.begins_with("street"):
-			m.visibility_range_end = INSIDE_M
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # their walls do it, as plain blocks
-		elif f.begins_with("street"):
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(m)
-		parts[f] = m
-	add_child(_walls(parts))
+		files.get_or_add(f.get_slice("~", 0), []).append(f)
+	for n: String in _names:
+		if not yards and n.begins_with("street:yards"):
+			continue
+		var f := n.replace(":", "_").replace(" ", "_").replace("/", "-")
+		var p := {"fine": [], "coarse": [], "level": -1, "was": -1, "since": COMES, "room": not n.contains("out_") and not n.begins_with("street")}
+		for level: String in ["fine", "coarse"]:
+			for q: String in files.get(f + ("@1" if level == "coarse" else ""), []):
+				p[level].append(_part(q))
+		var w := Vector2i.ZERO                               # triangles, fine and coarse
+		for m: MeshInstance3D in p.fine:
+			w.x += m.mesh.surface_get_array_index_len(0) / 3
+		for m: MeshInstance3D in p.coarse:
+			w.y += m.mesh.surface_get_array_index_len(0) / 3
+		p.weight = w
+		var b: Array = told.near[n]
+		p.at = AABB(Vector3(b[0], b[1], b[2]), Vector3(b[3] - b[0], b[4] - b[1], b[5] - b[2]))
+		parts[n] = p
+	far = _part("far")
+	_walls_ = _walls()
+	add_child(_walls_)
 	for m: Node in get_children():
 		(m as MeshInstance3D).layers = HOUSES
 	for l: Array in told.lamps:
 		var o := OmniLight3D.new()
 		o.position = Vector3(l[0], l[1], l[2])
-		o.omni_range = 5.5
+		o.omni_range = 7.0
 		o.omni_attenuation = 1.3
 		o.light_energy = 0.0
 		o.light_specular = 0.6
@@ -71,11 +111,24 @@ func _init() -> void:
 		o.distance_fade_length = 6.0
 		o.set_meta("power", minf(float(l[3]), 1.4))
 		lamps.append(o)
+		alive.append(1.0)
 		add_child(o)
+	_glints()
+
+
+func _part(file: String) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.name = file
+	m.mesh = load(DIR + "looks/" + file + ".res")
+	m.material_override = look
+	m.visible = false
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if file.contains("out_") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # rooms and rows: _walls does it
+	add_child(m)
+	return m
 
 
 ## Walls and floors as plain blocks that only throw shadows: 2,000 triangles in place of 150,000.
-static func _walls(parts: Dictionary) -> MeshInstance3D:
+static func _walls() -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var box := BoxMesh.new()
@@ -83,13 +136,9 @@ static func _walls(parts: Dictionary) -> MeshInstance3D:
 		if b[2] in ["wall", "floor", "landing", "roof", "step"] or (b[1] as Vector3).y > 1.7 and b[2] != "rail":
 			box.size = b[1] - Vector3.ONE * 0.02
 			st.append_from(box, 0, Transform3D(Basis.IDENTITY, b[0]))
-	for f: String in parts:
-		if f.begins_with("street_row"):                       # the neighbours: their body without balconies
-			var r := (parts[f] as MeshInstance3D).mesh.get_aabb()
-			var z0 := r.position.z if r.end.z < WIDE else WIDE
-			var z1 := minf(r.end.z, 0.0) if r.end.z < WIDE else r.end.z
-			box.size = Vector3(r.size.x - 0.3, r.size.y - 0.3, z1 - z0)
-			st.append_from(box, 0, Transform3D(Basis.IDENTITY, Vector3(r.get_center().x, r.get_center().y - 0.15, (z0 + z1) * 0.5)))
+	for r in ROWS:                                            # the neighbours: their body without balconies
+		box.size = r.size - Vector3.ONE * 0.3
+		st.append_from(box, 0, Transform3D(Basis.IDENTITY, r.get_center()))
 	var m := MeshInstance3D.new()
 	m.name = "walls"
 	m.mesh = st.commit()
@@ -104,7 +153,7 @@ static func eyes(p: Vector3) -> float:
 		var d := -p.z if id == "merchant" else p.z - WIDE
 		var w := Vector2(18, 16) if id == "merchant" else Vector2(24, 12)
 		if x > 0.4 and x < w.x - 0.4 and d > 0.4 and d < w.y - 0.4 and p.y < (12.0 if d > 5.6 or id == "works" else 8.0):
-			return 2.3
+			return 3.0
 	return 1.0
 
 
@@ -127,16 +176,221 @@ func hour(name_: String) -> void:
 	set_hour(HOURS[name_])
 
 
-func set_hour(h: Dictionary) -> void:
+## The survival night as it stands: rain 0 to 1, power 0 to 1 (the city's wire). Snow and fog come by KvFog, as for every house.
+func night(rain: float, power := 1.0) -> void:
+	var h: Dictionary = HOURS.night.duplicate()
+	h.wet = rain
+	set_hour(h, power)
+
+
+func set_hour(h: Dictionary, power := 1.0) -> void:
+	if h == _hour and is_equal_approx(power, _power):
+		return
+	_hour = h
+	_power = power
 	var v := func(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)
-	for q: Array in [["sky_light", "sky"], ["sun_light", "sun"], ["lamp_light", "lamp"], ["sky_high", "high"], ["sky_low", "low"]]:
-		look.set_shader_parameter(q[0], v.call(h[q[1]]))
-	var c: Color = h.lamp
-	for o in lamps:
+	for m in looks + [fading]:
+		for q: Array in [["sky_light", "sky"], ["sun_light", "sun"], ["sky_high", "high"], ["sky_low", "low"]]:
+			m.set_shader_parameter(q[0], v.call(h[q[1]]))
+		m.set_shader_parameter("lamp_light", v.call(h.lamp) * power)
+		m.set_shader_parameter("wet", h.wet)
+		m.set_shader_parameter("glow", h.glow * power)
+	_burn()
+
+
+func _burn() -> void:
+	var c: Color = _hour.lamp if not _hour.is_empty() else Color.BLACK
+	for i in lamps.size():
+		var o := lamps[i]
 		o.light_color = Color(c.r, c.g, c.b).linear_to_srgb() if c.r <= 1.0 else (c / c.r).linear_to_srgb()
-		o.light_energy = o.get_meta("power") * (c.r if c.r > 1.0 else 1.0) * 1.3
-	look.set_shader_parameter("wet", h.wet)
-	look.set_shader_parameter("glow", h.glow)
+		o.light_energy = o.get_meta("power") * (c.r if c.r > 1.0 else 1.0) * 2.2 * _power * alive[i]
+		o.visible = not is_far and o.light_energy > 0.001
+
+
+## One lamp goes out or comes back (KvLamps): 0 to 1.
+func lamp(i: int, level: float) -> void:
+	if is_equal_approx(alive[i], level):
+		return
+	alive[i] = level
+	_burn()
+	_glints()
+	var at: Array[Vector4] = []
+	var from: Array[Vector4] = []
+	var to: Array[Vector4] = []
+	for k in lamps.size():
+		if alive[k] < 0.999 and at.size() < 8:
+			var p := lamps[k].position
+			var r := AABB(p - Vector3(9, 9, 9), Vector3(18, 18, 18))
+			for q: Array in told.seen.rooms:
+				var b := _box(q)
+				if b.has_point(p):
+					r = b
+			var next := 9.0                                    # half the way to the next lamp that burns, there its light took over
+			for o in lamps.size():
+				if o != k and alive[o] > 0.5 and r.grow(1.0).has_point(lamps[o].position):
+					next = minf(next, lamps[o].position.distance_to(p) * 0.5)
+			at.append(Vector4(p.x, p.y, p.z, next))
+			from.append(Vector4(r.position.x - 0.1, r.position.y - 0.4, r.position.z - 0.1, 1.0 - alive[k]))
+			to.append(Vector4(r.end.x + 0.1, r.end.y + 0.1, r.end.z + 0.1, 0))
+	for m in looks + [fading]:
+		m.set_shader_parameter("darks", at.size())
+		if not at.is_empty():
+			for q: Array in [["dark_at", at], ["dark_from", from], ["dark_to", to]]:
+				var full: Array[Vector4] = q[1].duplicate()
+				full.resize(8)
+				m.set_shader_parameter(q[0], full)
+
+
+## The eight lamps that wet stones mirror.
+func _glints() -> void:
+	var at: Array[Vector4] = []
+	for k in lamps.size():
+		var p := lamps[k].position
+		if alive[k] > 0.01:
+			at.append(Vector4(p.x, p.y, p.z, float(told.lamps[k][3]) * alive[k]))
+	at.sort_custom(func(a: Vector4, b: Vector4) -> bool: return absf(a.z - 3.75) + absf(a.x - 9.0) * 0.4 < absf(b.z - 3.75) + absf(b.x - 9.0) * 0.4)
+	var many := mini(at.size(), 8)
+	at.resize(8)
+	for m in looks + [fading]:
+		m.set_shader_parameter("glint_at", at)
+		m.set_shader_parameter("glints", many)
+
+
+static func _box(r: Array) -> AABB:
+	return AABB(Vector3(r[1], r[2], r[3]), Vector3(r[4] - r[1], r[5] - r[2], r[6] - r[3]))
+
+
+## The room around this point of the street's own metres: its row in told.seen.rooms, or [].
+func room(p: Vector3) -> Array:
+	for r: Array in told.seen.rooms:
+		if _box(r).has_point(p):
+			return r
+	return []
+
+
+## What can be seen from this point: indices into the names of its chunks.
+func seen(p: Vector3) -> Array:
+	var r := room(p)
+	if not r.is_empty():
+		return told.seen.sets[r[7]]
+	for h: AABB in OWN:
+		if h.has_point(p):                                 # in the thickness of a wall, in a doorway: what both sides see
+			var both := {}
+			for o: Array in told.seen.rooms:
+				if _box(o).grow(0.7).has_point(p):
+					for i: float in told.seen.sets[o[7]]:
+						both[i] = true
+			if not both.is_empty():
+				var all := both.keys()
+				all.sort()
+				return all
+	var g: Dictionary = told.seen.grid
+	var i := clampi(floori((p.x - g.x) / g.cell), 0, int(g.nx) - 1)
+	var j := clampi(floori((p.z - g.z) / g.cell), 0, int(g.nz) - 1)
+	var k := 0 if p.y < g.y[1] else 1 if p.y < g.y[2] else 2
+	return told.seen.sets[g.at[(k * int(g.nz) + j) * int(g.nx) + i]]
+
+
+func _process(dt: float) -> void:
+	if own_eye:
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			_look(cam.global_position, clampi(Graphics.tier, 0, 2))
+	for n: String in parts:
+		if parts[n].since < COMES:
+			_fade(parts[n], dt)
+
+
+## Each picture, from where the picture is taken (world). tier: 0 Low, 1 Middle, 2 High.
+func look_from(eye: Vector3, tier := 1) -> void:
+	own_eye = false
+	_look(eye, tier)
+
+
+func _look(eye: Vector3, tier: int) -> void:
+	var p := to_local(eye) if is_inside_tree() else transform.affine_inverse() * eye
+	var out := _out(BODY, p)
+	var far_now: bool = out > FAR[tier] + (-2.0 if is_far else 2.0)
+	if far_now != is_far or not far.has_meta("told"):
+		far.set_meta("told", true)
+		is_far = far_now
+		far.visible = is_far
+		_walls_.visible = not is_far
+		_here = []
+		_burn()
+	if is_far:
+		for n: String in parts:
+			_level(parts[n], -1)
+		return
+	var from := room(p)
+	var now := seen(p)
+	if now != _here:
+		_here = now
+		_order(from)
+	var sees := {}
+	for i: float in now:
+		sees[int(i)] = true
+	var near := []
+	var left: int = MOST[0 if from.is_empty() else 1][tier]
+	for i in _names.size():
+		var q: Dictionary = parts.get(_names[i], {})
+		if q.is_empty():
+			continue
+		if not sees.has(i):
+			_level(q, -1)
+			continue
+		left -= q.weight.y
+		near.append([_out(q.at, p) - (0.6 if q.level == 0 else 0.0), i, q])
+	near.sort()
+	cut = INF
+	for n: Array in near:
+		var q: Dictionary = n[2]
+		var fine: bool = not q.fine.is_empty() and n[0] < NEAR[1 if q.room else 0][tier]
+		if fine and left < q.weight.x - q.weight.y:
+			cut = minf(cut, n[0])
+			fine = false
+		if fine:
+			left -= q.weight.x - q.weight.y
+		_level(q, 0 if fine else 1)
+
+
+static func _out(b: AABB, p: Vector3) -> float:
+	return p.distance_to(p.clamp(b.position, b.end))
+
+
+func _level(q: Dictionary, want: int) -> void:
+	if q.level == want:
+		return
+	q.was = q.level
+	q.level = want
+	q.since = COMES if q.was < 0 or want < 0 else 0.0          # what comes from behind a wall is there at once
+	_fade(q, 0.0)
+
+
+func _fade(q: Dictionary, dt: float) -> void:
+	q.since = minf(q.since + dt, COMES)
+	var share: float = q.since / COMES
+	for i in 2:
+		for m: MeshInstance3D in q["coarse" if i else "fine"]:
+			m.visible = q.level == i or q.was == i and share < 1.0
+			if m.visible:
+				m.material_override = fading if share < 1.0 else looks[q.get("first", 1)]
+				if share < 1.0:
+					m.set_instance_shader_parameter("share", share if q.level == i else -share)
+
+
+## What the camera stands nearest to is drawn first: the outsides from the street, from a room that room.
+func _order(from: Array) -> void:
+	for n: String in parts:
+		var q: Dictionary = parts[n]
+		var outside: bool = not q.room and not (n.begins_with("street:ground") or n.begins_with("street:yards"))
+		if from.is_empty():
+			q.first = 0 if outside else 1 if not q.room else 2
+		else:
+			q.first = 0 if n.get_slice("/", 0) == from[0] else 1 if q.room else 2
+		for m: MeshInstance3D in q.fine + q.coarse:
+			if m.material_override != fading:
+				m.material_override = looks[q.first]
 
 
 ## What stops a body: for tests, tools and whoever walks here. [centre, size, name]
@@ -149,6 +403,24 @@ static func blocks() -> Array:
 			var z := KvStreet.at(id, b.x1, b.y1, b.d1)
 			out.append([(a + z) * 0.5, (a - z).abs(), b.name])
 	return out
+
+
+## How one moves and hides in a house (tools/kv/house/ways.py): "merchant" or "works", in the street's own metres.
+##   points [[Vector3, kind]], links [[a, b, how, one way]], cover [[Vector3, side it protects from, high, how]],
+##   crates and coats [[Vector3, which way it looks]], fires [Vector3]
+static func ways(house: String) -> Dictionary:
+	if not _ways.has(house):
+		var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + house + "_ways.json"))
+		var way := func(x: float, d: float) -> Vector3: return Vector3(x, 0, -d) if house == "merchant" else Vector3(-x, 0, d)
+		_ways[house] = {
+			"points": q.points.map(func(p: Array) -> Array: return [KvStreet.at(house, p[0], p[1], p[2]), p[3]]),
+			"links": q.links.map(func(l: Array) -> Array: return [int(l[0]), int(l[1]), l[2], l[3] == 1.0]),
+			"cover": q.cover.map(func(c: Array) -> Array: return [KvStreet.at(house, c[0], c[1], c[2]), way.call(c[3], c[4]), c[5], c[6]]),
+			"crates": q.places.crates.map(func(c: Array) -> Array: return [KvStreet.at(house, c[0], c[1], c[2]), way.call(c[3], c[4])]),
+			"coats": q.places.coats.map(func(c: Array) -> Array: return [KvStreet.at(house, c[0], c[1], c[2]), way.call(c[3], c[4])]),
+			"fires": q.places.fires.map(func(c: Array) -> Vector3: return KvStreet.at(house, c[0], c[1], c[2])),
+		}
+	return _ways[house]
 
 
 static func at(house: String, x: float, y: float, d: float) -> Vector3:

@@ -129,6 +129,8 @@ def things(h):
     p("handcart", 0, 7.6, 8.8, 13.9, 14.9, 1.1, WOOD, moves="push")
     p("bales", 0, 9.6, 10.45, 14.3, 15.5, 1.7, CLOTH)
     p("bales", 0, 8.2, 9.2, 5.95, 6.9, 1.4, CLOTH)
+    p("bales", 0, 3.4, 4.5, 13.4, 14.6, 2.0, CLOTH)                                          # these two are high: else everything happens in the hall
+    p("bales", 0, 7.6, 8.7, 11.2, 12.4, 2.0, CLOTH)
     p("sacks", 0, 13.0, 13.9, 9.6, 10.2, 1.2, CLOTH)                                       # under the stair
     # kitchen
     p("stone hearth", 0, 16.6, 17.55, 11.0, 14.2, 1.1, STONE)

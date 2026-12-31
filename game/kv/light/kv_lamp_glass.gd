@@ -7,7 +7,7 @@ extends Node3D
 ## Lamp → [how near a bullet must come (m), half as long as it is along the lane, what it is]. A thumb can't aim at a bulb of 3 cm, so its shade counts.
 const TARGETS := {1: [0.16, 0.0, "wire"], 3: [0.17, 0.0, "wire"], 4: [0.15, 0.0, "flame"], 6: [0.18, 0.0, "wire"], 9: [0.30, 0.22, "tube"], 10: [0.28, 0.0, "wire"],
 	12: [0.13, 0.0, "wire"], 13: [0.11, 0.46, "tube"], 15: [0.11, 0.0, "flame"], 17: [0.13, 0.0, "wire"], 18: [0.20, 0.0, "wire"], 20: [0.18, 0.0, "wire"]}
-const QUARTER := {"sodium": [0.33, 0.0, "wire"], "harbour": [0.21, 0.0, "wire"]}      ## the street lamps of the port quarter, by their kind (K-37)
+const QUARTER := {"sodium": [0.33, 0.0, "wire"], "harbour": [0.21, 0.0, "wire"], "lantern": [0.20, 0.0, "wire"]}      ## the street lamps of the port quarter, by their kind (K-37)
 const PIECES: Array[int] = [12, 20, 32]           ## Low, Middle, High
 const MOST := 32                         ## lamps that can break in one night: 12 in the lane, 20 in the quarter. As in kv_lamp_shards.gdshader
 const FALL := 9.8
@@ -30,7 +30,7 @@ var _voice := 0
 
 ## How a lamp can be hit. Empty: not at all.
 static func target(l: Dictionary) -> Array:
-	return QUARTER[l.kind] if int(l.n) >= KvQuarterLamps.FROM else TARGETS.get(int(l.n), [])
+	return QUARTER.get(l.kind, []) if int(l.n) >= KvQuarterLamps.FROM else TARGETS.get(int(l.n), [])
 
 
 ## Numbers of all lamps of this night that can be hit.
@@ -45,7 +45,7 @@ static func all(plan: KvLanePlan) -> Array[int]:
 ## The lamp with this number.
 static func lamp(plan: KvLanePlan, n: int) -> Dictionary:
 	var list := KvLamps.table(plan)
-	return list[n - 1] if n < KvQuarterLamps.FROM else list[list.size() - KvQuarterPlan.data().lamps.size() + n - KvQuarterLamps.FROM]
+	return list[n - 1] if n < KvQuarterLamps.FROM else list[KvLamps.PLACE.size() + KvLamps.MORE.size() + (n - KvQuarterLamps.FROM if n < KvTownLamps.FROM else KvQuarterPlan.data().lamps.size() + n - KvTownLamps.FROM)]
 
 
 ## Where the glass is.
@@ -94,7 +94,7 @@ func _init() -> void:
 	mm.mesh = _shard()
 	mm.instance_count = _each * TARGETS.size()
 	mm.visible_instance_count = 0
-	mm.custom_aabb = AABB(Vector3(-40, -5, -30), Vector3(190, 50, 270))
+	mm.custom_aabb = AABB(Vector3(-40, -5, -30), Vector3(190, 50, 270)) if not KvGroundPlan.wanted else AABB(Vector3(-900, -20, -900), Vector3(1800, 200, 1800))
 	shards.multimesh = mm
 	var m := ShaderMaterial.new()
 	m.shader = load("res://game/kv/light/kv_lamp_shards.gdshader")
@@ -127,7 +127,7 @@ func _ready() -> void:
 ## It bursts. `at` where it hangs now, `way` where the bullet goes, `live`: there was power on it. `quiet`: long ago, only the pieces lie there.
 func burst(n: int, at: Vector3, way: Vector3, plan: KvLanePlan, live: bool, quiet: bool) -> void:
 	if not _n.has(n):
-		_n[n] = _n.size()
+		_n[n] = _n.size() if _n.size() < mini(MOST, shards.multimesh.instance_count / _each) else _oldest(n)
 	_began[_n[n]] = clock - (60.0 if quiet else 0.0)
 	var r := RandomNumberGenerator.new()
 	r.seed = 77 + n
@@ -165,8 +165,22 @@ func burst(n: int, at: Vector3, way: Vector3, plan: KvLanePlan, live: bool, quie
 		_blow(_puff, at, Vector3.UP, Color(0.30, 0.31, 0.32, 0.30), 6)
 
 
+## More lamps than room: the pieces that lie there longest go.
+func _oldest(n: int) -> int:
+	var old: int = _n.keys()[0]
+	for k: int in _n:
+		if _began[_n[k]] < _began[_n[old]]:
+			old = k
+	var at: int = _n[old]
+	_n.erase(old)
+	falls.erase(old)
+	return at
+
+
 ## [its speed at the start, when it lands]: it stays between the walls and lies on the stones, not in them.
 static func _land(plan: KvLanePlan, from: Vector3, v: Vector3) -> Array:
+	if plan.wide and KvGroundPlan.beyond(from.x, from.z):
+		return _land_town(from, v)
 	if from.z > KvLanePlan.SOUTH_END:
 		return _land_quarter(plan, from, v)
 	var wide := KvLanePlan.HALF - 0.05
@@ -183,6 +197,16 @@ static func _land(plan: KvLanePlan, from: Vector3, v: Vector3) -> Array:
 		v.z = (clampf(end.z, -wide, wide) - from.z) / s
 	v.y = (plan.level(end.x, from.z + v.z * s) + 0.006 - from.y) / s + 0.5 * FALL * s
 	return [v, s]
+
+
+## In a street of the big island: on the floor below it.
+static func _land_town(from: Vector3, v: Vector3) -> Array:
+	var t := KvTowns.of(from.x, from.z)
+	var y: float = from.y - (t.at.origin.y if not t.is_empty() else from.y - 3.0)
+	var down := maxf(y - (0.0 if y < 4.2 else 4.0 if y < 8.2 else 8.0) - 0.006, 0.05)
+	v.x *= 0.5
+	v.z *= 0.5
+	return [v, (v.y + sqrt(v.y * v.y + 2.0 * FALL * down)) / FALL]
 
 
 ## In the port quarter: whatever would fly into a house falls before it.
