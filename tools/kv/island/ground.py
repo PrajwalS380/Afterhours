@@ -1,101 +1,233 @@
 #!/usr/bin/env python3
-"""The ground of the big island (chapter 70, W-1): one height each 2 m, from the plan below.
-     python tools/kv/island/ground.py [--picture out.png]
-   Writes game/kv/world/island/ground.bin: 321 x 321 whole numbers of 16 bits, in centimetres above low tide, row by row
-   (z, then x), the first point at (X0, Z0). Today's lane and port keep exactly their own slope."""
-import json, sys
+"""The ground of the big island (chapter 70, W-1): one height each 2 m, what lies there, how far the sea is, and what grows.
+   python3 tools/kv/island/ground.py [--picture map.png]        needs numpy, scipy, Pillow
+Writes game/kv/world/island/ground.bin and grows.json. x east, z south, metres; y metres above low tide, the sea stands at 1.0.
+Today's lane and port keep their own blocks: the ground lies below them (BLOCKS) and joins them outside."""
+import json
+import os
+import sys
 import numpy as np
+from scipy import ndimage as nd
 
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../..")
+OUT = os.path.join(ROOT, "game/kv/world/island")
 STEP, N = 2.0, 321
-X0, Z0 = -40.0, -330.0
-SEA = 1.0
-FOOT, SLOPE = 2.4, 0.025
-TODAY = [(-4.0, 156.0, -43.0, 43.0), (-18.0, 126.0, 17.6, 243.0)]      # x, x, z, z: the lane, the port
-JOIN = 26.0                                                         # m over which the new ground meets them
-OUT = "game/kv/world/island/ground.bin"
-# x, z, radius of the flat top, height, m until it has gone down to nothing of itself
-HILLS = [(462, -205, 34, 34.0, 150), (430, -110, 10, 19.0, 90), (478, 62, 62, 15.0, 90), (292, 34, 48, 10.0, 80), (250, -110, 20, 12.5, 90), (330, 170, 26, 9.0, 80), (560, -60, 16, 17.0, 80)]
-# the coast: angle in degrees from the middle (0 = east, 90 = south), m from the middle
-MIDDLE = (284.0, -8.0)
-COAST = [(0, 292), (18, 300), (34, 330), (48, 352), (62, 318), (78, 300), (96, 306), (112, 318), (128, 330), (140, 338), (152, 316), (166, 300), (180, 296), (194, 296), (208, 300), (222, 318), (236, 322), (252, 292), (268, 268), (284, 286), (300, 300), (316, 312), (332, 300), (346, 288)]
+X0, Z0 = -36.0, -320.0
+SEA, BED = 1.0, -0.6
+FOOT, SLOPE, HIGH, STEP0 = 2.4, 0.025, 8.98, 103.0
+BLOCKS = [(-4.2, 129.0, -17.6, 17.6), (-18.0, 107.0, 17.6, 229.0)]      # x0, x1, z0, z1: the plan's own blocks are the ground here
+GRASS, STRAW, RED, SAND, PEBBLES, ROCK, PANS, MUD = range(8)
+# the places of chapter 70: x, z, radius
+PLACES = {"pans": (110, -190, 74), "hill": (462, -205, 92), "stepwell": (292, 34, 30), "mill": (478, 62, 46), "beach": (235, 262, 70), "mangroves": (440, 214, 78)}
+RIVER = [(418, -322), (404, -262), (372, -214), (350, -160), (330, -96), (336, -30), (358, 30), (372, 92), (386, 150), (408, 200), (430, 262), (440, 330)]
 
 
-def smooth(a, b, v):
-    t = np.clip((v - a) / (b - a), 0, 1)
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
 
 
-def noise(rng, x, z, wide):
-    """Soft hills and hollows between -1 and 1."""
-    g = rng.uniform(-1, 1, (int(720 / wide) + 4, int(720 / wide) + 4))
-    u, v = (x - X0) / wide + 1, (z - Z0) / wide + 1
+def value(seed, x, z, size):
+    """soft noise -1..1, `size` m from one hill to the next"""
+    r = np.random.default_rng(seed).random((512, 512)).astype(float) * 2 - 1
+    u, v = x / size + 57.3, z / size + 91.7
     i, j = np.floor(u).astype(int), np.floor(v).astype(int)
-    fu, fv = smooth(0, 1, u - i), smooth(0, 1, v - j)
-    return (g[j, i] * (1 - fu) + g[j, i + 1] * fu) * (1 - fv) + (g[j + 1, i] * (1 - fu) + g[j + 1, i + 1] * fu) * fv
+    f, g = u - i, v - j
+    f, g = f * f * f * (f * (f * 6 - 15) + 10), g * g * g * (g * (g * 6 - 15) + 10)
+    q = lambda a, b: r[(i + a) % 512, (j + b) % 512]
+    return (q(0, 0) * (1 - f) + q(1, 0) * f) * (1 - g) + (q(0, 1) * (1 - f) + q(1, 1) * f) * g
 
 
-def box(x, z, r):
-    """m outside of this rectangle, 0 inside."""
-    return np.hypot(np.maximum(np.maximum(r[0] - x, x - r[1]), 0), np.maximum(np.maximum(r[2] - z, z - r[3]), 0))
+def fbm(seed, x, z, size, n=4, sharp=False):
+    out, much, total = 0.0, 1.0, 0.0
+    for k in range(n):
+        v = value(seed + k, x, z, size / 2 ** k)
+        out = out + much * ((1 - np.abs(v)) * 2 - 1 if sharp else v)
+        total += much
+        much *= 0.5
+    return out / total
+
+
+def today(x, z):
+    """How high the plan's blocks are at their rim, for the ground beside them."""
+    street = FOOT + SLOPE * np.clip(x, 0, STEP0)
+    lane = street + (HIGH - street) * smooth(STEP0 - 9, STEP0 + 9, x)
+    return np.where(z > 17.6, np.where(x < 107.0, FOOT + SLOPE * np.maximum(x, 0), lane), lane)
+
+
+def beside(x, z):
+    """m outside of the blocks; below 0 inside"""
+    best = np.full(x.shape, 1e9)
+    for a, b, c, d in BLOCKS:
+        ox, oz = np.maximum(a - x, x - b), np.maximum(c - z, z - d)
+        best = np.minimum(best, np.hypot(np.maximum(ox, 0), np.maximum(oz, 0)) + np.minimum(np.maximum(ox, oz), 0))
+    return best
+
+
+def near_line(x, z, line):
+    best = np.full(x.shape, 1e9)
+    for (ax, az), (bx, bz) in zip(line, line[1:]):
+        dx, dz = bx - ax, bz - az
+        t = np.clip(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1)
+        best = np.minimum(best, np.hypot(x - ax - t * dx, z - az - t * dz))
+    return best
+
+
+def coast(x, z):
+    """m from the shore, + on land. Bays and capes, but the harbour stays where it is."""
+    wx = x + 52 * fbm(3, x, z, 130) + 20 * fbm(9, x, z, 42)
+    wz = z + 52 * fbm(21, x, z, 130) + 20 * fbm(27, x, z, 42)
+    e = np.hypot((wx - 322) / 272, (wz + 4) / 296)
+    d = (1 - e) * 270
+    d = np.maximum(d, 66 - np.hypot((wx - 104) * 0.86, wz + 188))                     # the salt pans stick out
+    d = np.maximum(d, 78 - np.hypot(wx - 236, wz - 240) * 0.95)                       # the beach
+    for bx, bz, r in [(610, 20, 74), (505, 312, 60), (215, -318, 66), (330, 330, 42), (590, -170, 40), (536, 170, 44), (520, -330, 58)]:      # bays
+        d = np.minimum(d, np.hypot(wx - bx, wz - bz) - r)
+    b = beside(x, z)
+    d = np.maximum(d, 30 - b * 1.0)                                                    # round the lane and the port there is always land …
+    west = np.where(z > 17.6, -18.0, -4.2 + 4.0 * smooth(-18, -60, z) + 16 * smooth(-60, -130, z))
+    return np.minimum(d, x - west)                                                     # … but not in the harbour
 
 
 def heights():
-    x, z = np.meshgrid(X0 + STEP * np.arange(N), Z0 + STEP * np.arange(N))
+    gx, gz = np.meshgrid(X0 + STEP * np.arange(N), Z0 + STEP * np.arange(N))            # row = z, column = x
+    x, z = gx, gz
+    d = coast(x, z)
+    inland = smooth(4, 90, d)
+    h = SEA + np.where(d > 0, 0.055 * np.minimum(d, 16) + 0.9 * smooth(6, 34, d), 0.075 * d)
+    h += inland * (3.4 + 3.0 * smooth(120, 420, x) + 2.6 * fbm(40, x, z, 120) + 1.1 * fbm(50, x, z, 38))
+    h += inland * 0.16 * fbm(60, x, z, 9, 2)
+    # three lesser hills between the places
+    for hx, hz, r, up in [(236, -92, 70, 9.0), (392, 128, 58, 8.0), (212, 120, 62, 7.0), (560, -70, 60, 9.0), (300, -240, 56, 7.0)]:
+        q = np.hypot(x - hx + 14 * fbm(70, x, z, 50), z - hz + 14 * fbm(75, x, z, 50))
+        h += up * smooth(r, 0, q) * smooth(0, 40, d)
+    # Signal Hill: rock in crooked layers, each a wall as high as a person, and two gullies one can walk up
+    hx, hz, r = PLACES["hill"]
+    wx, wz = x + 18 * fbm(80, x, z, 60) + 5 * fbm(84, x, z, 17), z + 18 * fbm(90, x, z, 60) + 5 * fbm(94, x, z, 17)
+    q = np.hypot(wx - hx, wz - hz)
+    high = smooth(r + 10, 10, q)
+    hill = 27.0 * high ** 1.15 + 5.5 * high * fbm(100, wx, wz, 54, 4, True) * smooth(0.05, 0.5, high)
+    tilt = hill + 0.06 * x - 0.045 * z + 1.4 * fbm(110, x, z, 38)
+    part = np.mod(tilt, 3.1) / 3.1
+    way = np.minimum(near_line(x, z, [(388, -128), (418, -160), (436, -196), (462, -205)]), near_line(x, z, [(534, -160), (506, -176), (484, -214), (462, -205)]))
+    steep = smooth(0.18, 0.5, high) * smooth(3.5, 9.0, way)
+    hill += 3.1 * (smooth(0.40, 0.80, part) - part) * 0.9 * steep
+    h += hill
+    # places that are flat
+    def level(place, to, soft):
+        nonlocal h
+        px, pz, pr = PLACES[place]
+        k = smooth(pr + soft, pr, np.hypot(x - px + 7 * fbm(120, x, z, 30), z - pz + 7 * fbm(125, x, z, 30)))
+        h = h * (1 - k) + to * k
+        return k
+    u, v = (x - 110) * 0.94 + (z + 190) * 0.34, (z + 190) * 0.94 - (x - 110) * 0.34      # the pans lie a little askew
+    u, v = u + 5 * fbm(170, x, z, 60), v + 5 * fbm(175, x, z, 60)
+    dyke = np.maximum(smooth(2.6, 1.0, np.abs(np.mod(u, 24) - 12)), smooth(2.6, 1.0, np.abs(np.mod(v, 18) - 9)))
+    pans = level("pans", 0.86 + 0.95 * dyke, 14) * (d > 3)
+    h = np.where((d <= 3) & (np.hypot(x - 110, z + 190) < 90), np.minimum(h, 1.6), h)
+    level("mill", 8.6 + 0.25 * fbm(130, x, z, 20), 24)
+    level("stepwell", 7.4 + 0.2 * fbm(135, x, z, 20), 22)
+    mang = level("mangroves", 1.02 + 0.75 * fbm(140, x, z, 15, 3), 26)
+    # the river: shallow, with banks one can walk down
+    line = near_line(x + 9 * fbm(150, x, z, 40), z + 9 * fbm(155, x, z, 40), RIVER)
+    bank = smooth(24, 7, line)
+    h = h * (1 - bank) + np.minimum(h, 1.9 - 1.25 * smooth(9, 3.5, line) + 0.25 * fbm(160, x, z, 7, 2)) * bank
+    # never as steep as a cliff outside of the hill
+    soft = nd.gaussian_filter(h, 1.6)
+    keep = smooth(0.15, 0.4, high) + smooth(0.1, 0.5, pans)
+    h = h * np.clip(keep, 0, 1) + soft * (1 - np.clip(keep, 0, 1))
+    h = np.where(d < 0, np.maximum(np.minimum(h, SEA + 0.10 * d), BED), h)
+    # the tram's sheds and the houses over its street stand on level ground
+    pad = np.hypot(np.maximum(np.maximum(120 - x, x - 157), 0), np.maximum(np.abs(z) - 43, 0))
+    k = smooth(24, 1.5, pad)
+    h = h * (1 - k) + (HIGH - 0.03) * k
+    # today's lane and port
+    b = beside(x, z)
+    k = smooth(26, 1.5, b)
+    rim = today(np.clip(x, -4, 1e9), z)
+    dry = smooth(-3, 9, d)                                                             # beside the harbour the rim falls to the water
+    h = h * (1 - k) + (rim * dry + np.minimum(h, 1.2) * (1 - dry)) * k
+    h = np.where(b < 0, np.where(b < -2.1, rim - 0.9, rim - 0.06), h)
+    return x, z, h, d, high, pans, mang, line, b
+
+
+def cover(x, z, h, d, high, pans, mang, line, b):
+    gy, gx = np.gradient(h, STEP)
+    lean = np.hypot(gx, gy)
+    w = np.zeros((8,) + x.shape)
+    n = fbm(200, x, z, 42) * 0.7 + fbm(205, x, z, 11) * 0.5
+    w[RED] = 0.35 + 0.8 * smooth(0.0, 0.5, n) + 1.5 * smooth(0.22, 0.45, lean)
+    w[GRASS] = 1.5 * smooth(0.25, -0.35, n) * smooth(0.5, 0.25, lean)
+    w[STRAW] = 0.9 * smooth(0.1, 0.45, fbm(210, x, z, 26)) * smooth(0.5, 0.25, lean)
+    w[SAND] = 4.0 * smooth(26, 8, d) * smooth(3.4, 1.9, h)
+    w[ROCK] = 5.0 * smooth(0.55, 0.95, lean) + 3.0 * smooth(0.12, 0.45, high) * smooth(-0.3, 0.3, n + 1.6 * lean)
+    w[PEBBLES] = 5.0 * smooth(9.5, 5, line) * smooth(3.2, 1.8, h)
+    w[MUD] = 6.0 * mang + 3.0 * smooth(1.25, 0.8, h) + 1.5 * smooth(7, 1, b) * (d > 0)
+    w[PANS] = 8.0 * pans
+    w **= 1.6
+    return w / w.sum(0), lean
+
+
+def grows(x, z, h, d, high, pans, mang, line, b, lean):
+    """[kind, x, y, z, turn, size]: 0 boulder, 1 kneel-high stone, 2 stones, 3 palm, 4 bush"""
     rng = np.random.default_rng(317)
-    # how far inside the coast
-    a = np.degrees(np.arctan2(z - MIDDLE[1], x - MIDDLE[0])) % 360
-    ang = np.array([c[0] for c in COAST] + [360]); far = np.array([c[1] for c in COAST] + [COAST[0][1]], float)
-    coast = np.interp(a, ang, far) + 9 * noise(rng, x, z, 44) + 4 * noise(rng, x, z, 17)
-    inside = coast - np.hypot(x - MIDDLE[0], z - MIDDLE[1])
-    land = 3.0 + 3.4 * smooth(20, 170, inside) + 0.9 * noise(rng, x, z, 60)
-    for hx, hz, r, h, down in HILLS:
-        d = np.hypot(x - hx, z - hz) * (1 + 0.16 * noise(rng, x, z, 50))
-        k = 1 - smooth(r, r + down, d)
-        land = land + np.maximum(h - land, 0) * k
-    rough = smooth(9, 24, land)
-    land += rough * (1.5 * noise(rng, x, z, 22) + 0.7 * noise(rng, x, z, 9)) + 0.22 * noise(rng, x, z, 12)
-    # the Salt Pans: flat, just above high water; the Mangroves: half in it
-    pans = 1 - smooth(0, 34, box(x, z, (20, 178, -262, -128)))
-    land = land * (1 - pans) + 1.45 * pans
-    d = np.hypot((x - 470) / 1.25, z - 226)
-    roots = 1 - smooth(52, 100, d)
-    land = land * (1 - roots) + (0.75 + 0.75 * noise(rng, x, z, 13)) * roots
-    # the dry river: from the hollow below Signal Hill to the south shore
-    t = np.clip((z + 150) / 450, 0, 1)
-    bed = np.abs(x - (372 + 34 * np.sin(t * 7.0) - 60 * t))
-    cut = (1 - smooth(4, 17, bed)) * smooth(-165, -120, z) * (1 - roots)
-    land -= cut * np.clip(land - 1.6, 0, 3.4)
-    # the shore: a beach, then the sea bed
-    beach = smooth(-2, 26, inside)
-    land = np.where(inside > 0, 0.55 + (land - 0.55) * beach, 0.55 + np.maximum(inside * 0.085, -4.0))
-    # today's places keep their slope
-    today = FOOT + SLOPE * np.maximum(x, 0)
-    near = np.min([box(x, z, r) for r in TODAY], axis=0)
-    k = 1 - smooth(0, JOIN, near - STEP * 1.5)
-    west = x < -18                                     # there is today's harbour
-    return np.where(west, np.minimum(land, -0.2), land * (1 - k) + today * k), x, z
+    at = lambda a, px, pz: float(nd.map_coordinates(a, [[(pz - Z0) / STEP], [(px - X0) / STEP]], order=1)[0])
+    out, taken = [], []
+    clump = fbm(300, x, z, 34, 3)
+    for kind, many, gap in [(0, 170, 9.0), (1, 330, 5.0), (3, 300, 4.5), (2, 420, 3.0), (4, 900, 2.0)]:
+        made = tries = 0
+        while made < many and tries < 60000:
+            tries += 1
+            px, pz = rng.uniform(-10, 596), rng.uniform(-312, 312)
+            y, off, steep, up = at(h, px, pz), at(d, px, pz), at(lean, px, pz), at(high, px, pz)
+            if off < 4 or at(b, px, pz) < (5 if kind < 2 else 2.5) or at(pans, px, pz) > 0.05 or steep > (0.34 if kind < 2 else 0.5):
+                continue
+            if at(line, px, pz) < 12 and kind in (0, 3, 4) or y < (1.35 if kind != 4 else 1.7):
+                continue
+            c = at(clump, px, pz)
+            want = {0: 0.12 + 1.1 * up, 1: 0.35 + 0.6 * up, 2: 0.3 + 0.5 * up, 3: max(0.0, 0.25 + 1.3 * c) * (1.6 if off < 60 else 0.7) * (up < 0.2), 4: 0.25 + 1.2 * max(c, 0) + 0.8 * at(mang, px, pz)}[kind]
+            if rng.random() > want or any((px - q[0]) ** 2 + (pz - q[1]) ** 2 < max(gap, q[2]) ** 2 for q in taken if kind < 2 or q[2] > 4):
+                continue
+            size = {0: rng.uniform(1.5, 2.7) * (1 + 0.5 * up), 1: rng.uniform(0.85, 1.15), 2: rng.uniform(0.3, 0.6), 3: rng.uniform(0.8, 1.25), 4: rng.uniform(0.7, 1.4)}[kind]
+            low = min(at(h, px + a, pz + c_) for a, c_ in [(size, 0), (-size, 0), (0, size), (0, -size)]) if kind < 2 else y
+            out.append([kind, round(px, 2), round(low if kind < 2 else y, 2), round(pz, 2), round(rng.uniform(0, 6.283), 2), round(size, 2)])
+            taken.append((px, pz, gap))
+            made += 1
+    return out
 
 
-def picture(h, to):
-    from PIL import Image
-    gz, gx = np.gradient(h, STEP)
-    light = np.clip(0.62 - gx * 0.9 + gz * 0.55, 0.15, 1.25)[..., None]
-    c = np.where(h[..., None] < SEA, np.array([40, 78, 96]), np.array([150, 140, 106]))
-    c = np.where(h[..., None] > 13, np.array([128, 122, 112]), c)
-    im = np.clip(c * light, 0, 255).astype(np.uint8)
-    for r in TODAY:
-        i0, i1, j0, j1 = [int((v - o) / STEP) for v, o in zip(r, (X0, X0, Z0, Z0))]
-        im[j0:j1, [i0, i1]] = im[[j0, j1], i0:i1] = (240, 160, 60)
-    Image.fromarray(im).resize((963, 963), 0).save(to)
-
-
-if __name__ == "__main__":
-    h, x, z = heights()
-    import os
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    np.round(h * 100).astype("<i2").tofile(OUT)
+def main():
+    a = heights()
+    x, z, h, d, high, pans, mang, line, b = a
+    w, lean = cover(*a)
     dry = h > SEA
-    s = np.hypot(*np.gradient(h, STEP))
-    print("dry %.0f m2, highest %.1f m, steeper than 1:1.4 %.1f %%" % (dry.sum() * STEP ** 2, h.max(), 100 * (s[dry] > 0.7).mean()))
+    far = nd.distance_transform_edt(~dry) - nd.distance_transform_edt(dry)                # m to the water's edge: + out at sea
+    file = np.zeros((N, N, 11), np.uint8)
+    file[:, :, :2] = np.round(h * 100).astype("<i2").view(np.uint8).reshape(N, N, 2)
+    file[:, :, 2:10] = np.moveaxis(np.round(w * 255), 0, 2).astype(np.uint8)
+    file[:, :, 10] = np.clip(np.round(far * STEP), -127, 127).astype(np.int8).view(np.uint8)
+    os.makedirs(OUT, exist_ok=True)
+    open(os.path.join(OUT, "ground.bin"), "wb").write(file.tobytes())
+    g = grows(x, z, h, d, high, pans, mang, line, b, lean)
+    json.dump(g, open(os.path.join(OUT, "grows.json"), "w"), separators=(",", ":"))
+    print("grows", [sum(1 for q in g if q[0] == k) for k in range(5)], "dry %d m2, highest %.1f m, steeper than 1:1.2 %.1f %%" % (dry.sum() * STEP * STEP, h.max(), 100 * (lean[dry] > 0.83).mean()))
     if "--picture" in sys.argv:
-        picture(h, sys.argv[-1])
+        from PIL import Image
+        paint = np.array([[92, 110, 54], [142, 122, 84], [122, 58, 40], [196, 176, 130], [128, 126, 122], [128, 104, 80], [222, 196, 150], [74, 66, 52]], float)
+        c = np.einsum("kij,kc->ijc", w, paint)
+        gy, gx = np.gradient(h, STEP)
+        light = np.clip(1.0 - 0.9 * gx - 0.7 * gy, 0.35, 1.6)[:, :, None]
+        c = np.where(dry[:, :, None], c * light, np.array([44, 84, 96]) * (0.75 + 0.25 * np.clip(h / SEA, 0, 1))[:, :, None])
+        im = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).resize((1284, 1284), Image.BICUBIC)
+        from PIL import ImageDraw
+        dr = ImageDraw.Draw(im)
+        for k, px, _, pz, _, s in g:
+            q = ((px - X0) / STEP * 4, (pz - Z0) / STEP * 4)
+            r = [5, 2.5, 1, 3, 1.5][k]
+            dr.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], fill=[(60, 56, 52), (80, 74, 66), (110, 100, 90), (34, 78, 30), (60, 90, 40)][k])
+        for r in BLOCKS:
+            dr.rectangle([(r[0] - X0) * 2, (r[2] - Z0) * 2, (r[1] - X0) * 2, (r[3] - Z0) * 2], outline=(255, 60, 60))
+        im.save(sys.argv[sys.argv.index("--picture") + 1])
+
+
+main()
