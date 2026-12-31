@@ -220,6 +220,8 @@ func _cut(slot: String, kind: String, from: String, grow: float, style: int, sle
 	if slot == "body" and KvWardrobe.of(kind).has("long"):
 		var hip := body.hip_mid().y
 		m.set_shader_parameter("waist", body.bone_rest("neck01").y - hip * (1.0 + 0.115 / 0.93))
+	if slot == "body" and body.coat and not body.coat is KvCape:
+		body.coat.meets(m, body.hip_mid(), body.bone_rest("neck01"))
 	n.material_override = m
 	body.part(from).get_parent().add_child(n)
 	n.skeleton = body.part(from).skeleton
