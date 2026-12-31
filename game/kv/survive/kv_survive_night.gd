@@ -2169,6 +2169,7 @@ func _work(dt: float) -> void:
 		_look_in_s = 1.6                     # and a moment longer: what is in it?
 	_look_in_s -= dt
 	walker.eye.aside = 1.0 if _look_in_s > 0.0 else 0.0
+	walker.eye.room = 1.0 if KvShelters.at(walker.body.global_position) != "" else 0.0
 	if fists.gun != null:
 		_look_in_s = 0.0 if not busy else _look_in_s
 	if _look_in_s > 0.0 and (walker.body.horizontal_speed() < 0.6 or busy):
