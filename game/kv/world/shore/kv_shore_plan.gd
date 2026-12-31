@@ -75,6 +75,8 @@ static func _quay_steps(plan: KvLanePlan, quay: float) -> void:
 
 ## On the big island (chapter 70) land goes on where today's steps went down; only the harbour's edge stays as it is.
 static func _wide(plan: KvLanePlan) -> void:
+	plan.blocks = plan.blocks.filter(func(b: KvLanePlan.Block) -> bool:          # the tram street opens to the land: two houses less
+		return not (b.name == "neighbour" and b.lo.x > 129.0 and absf(b.lo.z + b.hi.z) < 18.0))
 	plan._group = "sea bed"
 	plan.block("sea bed", -140, 720, -2.0, KvGroundPlan.BED, -440, 440)
 	plan.block("mud", -60, -20, -1, 0, -40, KvLanePlan.SOUTH_END)

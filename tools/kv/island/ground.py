@@ -51,9 +51,11 @@ def fbm(seed, x, z, size, n=4, sharp=False):
 def today(x, z):
     """How high the plan's blocks are at their rim, for the ground beside them."""
     street = FOOT + SLOPE * np.clip(x, 0, STEP0)
-    lane = street + (HIGH - street) * smooth(STEP0 - 9, STEP0 + 9, x)
+    lane = street + (HIGH - street) * smooth(STEP0 - 0.5, STEP0 + 9, x)
+    lane = np.where((z < 0) & (x < 60), np.minimum(lane, 2.93 + 1.4 * smooth(42, 56, x)), lane)      # the back court lies lower than the street
     port = FOOT + SLOPE * np.clip(x, 0, 107)
-    return lane + (port - lane) * smooth(20, 44, z) * (z > 17.6)
+    corner = port + (HIGH - port) * smooth(108, 118, x)                              # the port's upper corner lies below the tram street
+    return np.where(z > 17.6, corner + (port - corner) * smooth(20, 44, z), lane)
 
 
 def beside(x, z):
@@ -155,8 +157,9 @@ def heights():
     dry = smooth(-3, 9, d)                                                             # beside the harbour the rim falls to the water
     h = h * (1 - k) + (rim * dry + np.minimum(h, 1.2) * (1 - dry)) * k
     h = np.where(b < 0, np.where(b < -2.1, rim - 0.9, rim - 0.06), h)
+    h = np.where((b < 0) & (np.abs(z) < 17.6) & (x > 101) & (x < 121), 4.0, h)          # below the long steps
     h = np.where((x <= -16) & (z > 14) & (z < 229), BED, h)                             # the harbour is deep up to its quay …
-    h = np.where((x <= 0) & (np.abs(z) < 17.6), np.minimum(h, -0.3), h)               # … and at the lane's water steps
+    h = np.where((x <= 0) & (z > -17.6) & (z <= 18), np.minimum(h, -0.3), h)               # … and at the lane's water steps
     h = np.where((x < -4.2) & (z > -40) & (z < 17.6), np.minimum(h, -0.3), h)
     return x, z, h, d, high, pans, mang, line, b
 
