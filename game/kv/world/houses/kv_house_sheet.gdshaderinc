@@ -71,11 +71,6 @@ void fragment() {
 		discard;
 	}
 #endif
-#ifdef KV_FADE
-	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) >= share) {
-		discard;
-	}
-#endif
 	float more = UV2.y;
 	float room = step(15.99, more);
 	float shine = floor(mod(more, 16.0)) / 15.0;
@@ -189,4 +184,9 @@ void fragment() {
 #endif
 	}
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
+#ifdef KV_FADE                                                            // last: what is thrown away earlier leaves its neighbours no slopes for their pictures
+	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) >= share) {
+		discard;
+	}
+#endif
 }

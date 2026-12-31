@@ -302,7 +302,7 @@ func test_others_see_how_your_gun_looks() -> void:
 	h.dresses(g, KvWakings.clean({"kestrel": "cloudburst|voice,nest|0", "vesper": "rubbish"}))
 	h._take_in_hand(g.id, "kestrel", 30, 60)
 	var me: Dictionary = h._all_of(g).people.filter(func(p: Dictionary) -> bool: return p.n == g.num)[0]
-	assert_eq(me.l, ["cloudburst|voice,nest|0", "", ""])
+	assert_eq(me.l, ["cloudburst|voice,nest|0", "", "", ""])
 	assert_true(g.look.living() == null, "the server dresses nothing")
 	assert_eq(h.look_on(g.id, "kestrel"), "cloudburst|voice,nest|0", "but the nest of who falls by it is right")
 	assert_eq(h.look_on("p99", "kestrel"), "")

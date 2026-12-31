@@ -83,6 +83,9 @@ static func clean(asked: Variant) -> Dictionary:
 		return out
 	for gun: Variant in (asked as Dictionary).keys().slice(0, 32):
 		var w: Variant = asked[gun]
+		if gun is String and gun == "set" and w is String and KvSet.SETS.has(w):
+			out[gun] = w
+			continue
 		if not gun is String or not w is String or not KvGuns.is_gun(gun) or (w as String).length() > 120:
 			continue
 		var l := read(w)

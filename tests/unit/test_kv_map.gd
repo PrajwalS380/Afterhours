@@ -130,3 +130,29 @@ func test_the_small_one_turns_with_you() -> void:
 	s._place_chart()
 	assert_false(s.chart.visible)
 	s.free()
+
+
+## The big island has a map of its own, and what stands in the world lies on it where it is drawn (chapter 70).
+func test_the_big_island_is_on_its_map() -> void:
+	KvGroundPlan.wanted = true
+	assert_eq(KvChart.land_of(true), "island", "its land")
+	var picture := KvChart.picture("island").get_image()
+	if picture.is_compressed():
+		picture.decompress()
+	var box := KvChart.box_of("island")
+	var land := KvGroundPlan.the()
+	var right := 0
+	var all_ := 0
+	for i in 40:
+		for j in 40:
+			var p := box.position + box.size * Vector2(i + 0.5, j + 0.5) / 40.0
+			var y := land.level(p.x, p.y)
+			if not KvGroundPlan.beyond(p.x, p.y) or absf(y - 1.0) < 0.5:
+				continue
+			var c := picture.get_pixelv(Vector2i((p - box.position) / box.size * Vector2(picture.get_size())))
+			all_ += 1
+			right += 1 if (c.a > 0.5) == (y > 1.0) else 0
+	assert_true(right > all_ * 0.985, "land is land and sea is sea: %d of %d" % [right, all_])
+	KvGroundPlan.wanted = false
+	assert_eq(KvChart.land_of(true), "quarter", "and the port alone keeps its own")
+	KvGroundPlan.wanted = true

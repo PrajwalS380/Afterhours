@@ -18,6 +18,9 @@ var _from_y := 0.0
 var _heard := ""
 var _air_s := 0.0                        ## s without ground
 var _top_y := 0.0
+var _down_s := 9.0                       ## s since it was over
+var _left_pushes := false
+var _went := 0.0                         ## m/s along the ground, as it left it
 
 
 ## true while the body faces the way given by facing(), not the way it walks.
@@ -48,6 +51,7 @@ func facing(b: PlayerBody) -> float:
 func update(b: PlayerBody, look: KvBody, at: Vector3, dt: float) -> void:
 	var held := busy(b)
 	_flight(b, look, at, dt, held)
+	_leap(b, look, dt, held)
 	var on := held or aloft() and look.flat < 0.2 and look.slid < 0.2 and look.lie <= 0.0
 	off = move_toward(off, 1.0 if on else 0.0, dt * ((7.0 if held else 13.0) if on else 5.0 if held or _kind != "air" else 9.0))
 	look.off_ground = off
@@ -60,7 +64,7 @@ func update(b: PlayerBody, look: KvBody, at: Vector3, dt: float) -> void:
 			look.grip = 0.0
 			look.foot_at = [Vector3.INF, Vector3.INF]
 		elif _kind != "":
-			look.reach_k = [off, off]
+			look.reach_k = [off if _hands[0] != Vector3.INF else 0.0, off if _hands[1] != Vector3.INF else 0.0]
 		return
 	var hands: Array[Vector3] = [Vector3.INF, Vector3.INF]
 	var soles: Array[Vector3] = [Vector3.INF, Vector3.INF]
@@ -69,7 +73,7 @@ func update(b: PlayerBody, look: KvBody, at: Vector3, dt: float) -> void:
 	var left := Vector3(cos(look.steps.yaw), 0, -sin(look.steps.yaw))
 	var closed := 0.0
 	if not held:
-		_fly(b, at, face, left, hands, soles)
+		_fly(look, at, left, face, soles)
 	elif b.is_climbing() or b.way_now in ["down", "up"] and not (b._ladder if b.is_climbing() else b._then_ladder).is_empty():
 		var l: Array = b._ladder if b.is_climbing() else b._then_ladder
 		var kind: String = l[3] if l.size() > 3 else "ladder"
@@ -106,10 +110,15 @@ func update(b: PlayerBody, look: KvBody, at: Vector3, dt: float) -> void:
 	var first := _kind == ""
 	_kind = b.way_now if b.is_mantling() else "hold" if held else "air"
 	for i in 2:
+		if hands[i] == Vector3.INF:            # the arms of a leap aren't at a place, they swing (KvLeap)
+			_hands[i] = Vector3.INF
+			look.reach_k[i] = 0.0
+			continue
+		look.reach_k[i] = off
 		_hands[i] = hands[i] if first or _hands[i] == Vector3.INF else _hands[i].lerp(hands[i], 1.0 - exp(-16.0 * dt))
+	for i in 2:
 		_soles[i] = soles[i] if first or _soles[i] == Vector3.INF else _soles[i].lerp(soles[i], 1.0 - exp(-18.0 * dt))
 	look.reach = _hands.duplicate()
-	look.reach_k = [off, off]
 	look.grip = move_toward(look.grip, closed, dt * 5.0)
 	look.foot_at = _soles.duplicate()
 
@@ -119,6 +128,9 @@ func _flight(b: PlayerBody, look: KvBody, at: Vector3, dt: float, held: bool) ->
 	if air and not held:
 		if _air_s <= 0.0:
 			_top_y = at.y
+			_went = Vector2(b.velocity.x, b.velocity.z).length()
+			var f := look.steps.feet                       # the leg that still stands is the one that pushes
+			_left_pushes = f[0].planted if f[0].planted != f[1].planted else f[0].spot.distance_squared_to(at) < f[1].spot.distance_squared_to(at)
 			if b.velocity.y > 1.5:
 				look.strain = 0.45
 				touched.emit("leap", at, 0.8)
@@ -129,22 +141,31 @@ func _flight(b: PlayerBody, look: KvBody, at: Vector3, dt: float, held: bool) ->
 			var deep := _top_y - at.y
 			if deep > 0.12:
 				look.sunk = clampf(0.45 + 0.35 * deep, 0.0, 1.0)
+				_down_s = 0.0
 				touched.emit("land", at, clampf(0.75 + 0.3 * deep, 0.8, 1.5))
 		_air_s = 0.0
 
 
-## A jump without a hold: pushed off from one leg, knees up at the top, both feet looking for the ground at the end.
-func _fly(b: PlayerBody, at: Vector3, face: Vector3, left: Vector3, hands: Array[Vector3], soles: Array[Vector3]) -> void:
-	var p := clampf(0.5 - b.velocity.y / 7.2, 0.0, 1.0)                 # 0 just off the ground, 0.5 at the top, 1 coming down
-	var v := Vector3(b.velocity.x, 0, b.velocity.z)
-	var go := clampf(v.length() / 3.4, 0.0, 1.3)
-	var ahead := v.normalized() if go > 0.1 else face
-	var tuck := sin(PI * p)
-	soles[0] = at + ahead * lerpf(0.06, 0.24, p) * go + left * 0.10 - face * 0.05 * tuck + Vector3.UP * (0.02 + 0.25 * tuck)
-	soles[1] = at + ahead * lerpf(-0.42, 0.02, p) * go - left * 0.10 - face * 0.12 * tuck + Vector3.UP * (0.03 + 0.33 * tuck * (1.0 - 0.3 * p))
-	# elbows bent, close to the ribs: up with the push, a little out for balance on the way down
-	hands[0] = at + face * (0.24 + 0.10 * tuck) + left * (0.27 + 0.08 * p) + Vector3.UP * (0.82 + 0.10 * tuck)
-	hands[1] = at + face * (0.14 + 0.14 * tuck) - left * (0.28 + 0.09 * p) + Vector3.UP * (0.78 + 0.10 * tuck)
+## How trunk, head and arms go through a leap, and half a second on.
+func _leap(b: PlayerBody, look: KvBody, dt: float, held: bool) -> void:
+	_down_s += dt
+	var up := aloft() and not held
+	var on := up or _down_s < KvLeap.after_s and not held
+	look.leap_k = move_toward(look.leap_k, 1.0 if on else 0.0, dt * (12.0 if up else 4.0))
+	if up:
+		look.leap = KvLeap.at(0.5 - b.velocity.y / 7.2, -1.0, _went, _left_pushes)      # 0 just off the ground, 0.5 at the top, 1 coming down
+	elif _down_s < 9.0:
+		look.leap = KvLeap.at(1.0, _down_s, _went, _left_pushes)
+
+
+## A leap without a hold: the feet as real people have them, seen from the hips, but never under the ground it left.
+func _fly(look: KvBody, at: Vector3, left: Vector3, face: Vector3, soles: Array[Vector3]) -> void:
+	if look.leap.is_empty():
+		return
+	var tall := look.hip_height
+	for i in 2:
+		var p: Vector3 = look.leap["footL" if i == 0 else "footR"]
+		soles[i] = at + left * p.x * tall + face * p.z * tall + Vector3.UP * maxf(tall * 0.98 + p.y * tall, 0.0)
 
 
 ## Says when a limb arrives. A landing is louder the deeper it was.

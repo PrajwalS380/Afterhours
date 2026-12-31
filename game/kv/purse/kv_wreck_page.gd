@@ -84,6 +84,10 @@ func choose(q: PackedStringArray) -> void:
 		"carry":
 			p.wear(shown.get_slice("/", 0), shown.get_slice("/", 1))
 			p.save()
+			if KvSet.is_set(shown):
+				f._slot = "set"
+				f.show_page("trunk")
+				return
 			f.home.story.carry = shown.get_slice("/", 0)
 			f.home.story.save()
 			f.show_page("bench")
@@ -197,7 +201,7 @@ func _thing(q: Rect2, it: String, a: float, big: bool) -> void:
 		f._glow(q.get_center() - Vector2(0, h * 0.02), 0.15, Color(tint, 0.42 * a))
 		f._thing(gun, q.get_center() - Vector2(0, q.size.y * 0.12), q.size.x / h * 0.86, Color(1.15, 1.15, 1.15, a))
 		f._say(Vector2(q.position.x + h * 0.014, q.end.y - h * 0.048), look, 0.040, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.028, f._bold)
-		f._say(Vector2(q.position.x + h * 0.014, q.end.y - h * 0.018), "%s · %s" % [KvHomeFace.arm_word(it.get_slice("/", 0)), KvChestPage.grade_word(g)], 0.024, Color(tint.lerp(Color.WHITE, 0.4), a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.028)
+		f._say(Vector2(q.position.x + h * 0.014, q.end.y - h * 0.018), "%s · %s" % [KvHomeFace.slot_word("set") if KvSet.is_set(it) else KvHomeFace.arm_word(it.get_slice("/", 0)), KvChestPage.grade_word(g)], 0.024, Color(tint.lerp(Color.WHITE, 0.4), a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.028)
 	else:
 		if q.size.x < h * 0.20:              # a narrow screen: the name stands under it
 			f._thing(gun, q.get_center() - Vector2(0, h * 0.020), _wide(it, minf(q.size.x / h * 0.84, 0.13), 0.072), Color(1.15, 1.15, 1.15, a))
@@ -235,11 +239,11 @@ func _foot(c: Rect2, a: float) -> void:
 	if n > 0 and not p.owned.has(KvWreck.of(id).top):      # every shut hatch is the same try
 		f.draw_circle(words.position + Vector2(h * 0.020, h * 0.029), h * 0.0085, Color(KvChestPage.TINT[3], a), true, -1.0, true)
 		f._say(words.position + Vector2(h * 0.036, h * 0.041), KvHomeFace.tr_s("1 in %d") % n if KvWreck.mode() == "drawn" else KvHomeFace.tr_s("Hatch %d") % KvWreck.HOLDS, 0.036, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, words.size.x - h * 0.040, f._bold)
-	f._say(words.position + Vector2(h * 0.010, h * 0.076), KvHomeFace.tr_s("%d days") % KvWreck.days_left(Time.get_unix_time_from_system()), 0.026, Color(KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_LEFT, words.size.x - h * 0.010)
+	f._say(words.position + Vector2(h * 0.010, h * 0.076), KvWreck.left_word(Time.get_unix_time_from_system()), 0.026, Color(KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_LEFT, words.size.x - h * 0.010)
 	var b := Rect2(c.end.x - wide, c.position.y, wide, c.size.y)
 	if mine:
 		f._card(b, "wreck:carry", true, a)
-		f._say(b.position + Vector2(h * 0.010, h * 0.058), KvHomeFace.tr_s("Carry it"), 0.042, Color(1.0, 0.90, 0.66, a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.020, f._bold)
+		f._say(b.position + Vector2(h * 0.010, h * 0.058), KvHomeFace.tr_s("Put it on") if KvSet.is_set(shown) else KvHomeFace.tr_s("Carry it"), 0.042, Color(1.0, 0.90, 0.66, a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.020, f._bold)
 		return
 	if n == 0:
 		return

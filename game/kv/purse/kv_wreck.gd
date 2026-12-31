@@ -42,6 +42,11 @@ static func days_left(unix: float) -> int:
 	return ceili((next - unix) / 86400.0)
 
 
+static func left_word(unix: float) -> String:
+	var n := days_left(unix)
+	return KvHomeFace.tr_s("Last day") if n <= 1 else KvHomeFace.tr_s("%d days") % n
+
+
 static func tonight(unix: float) -> Dictionary:
 	return told().wrecks[month(unix) % told().wrecks.size()]
 
