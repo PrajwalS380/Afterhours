@@ -96,6 +96,11 @@ func _ready() -> void:
 	if quarter_look:
 		quarter_look.setup(self)
 		add_child(quarter_look)
+		var shade := KvPortShade.new()
+		var own: Array[Node] = [quarter_look.yard, quarter_look.halls]
+		own.append_array(quarter_look.houses.values())
+		shade.setup(plan, own)
+		add_child(shade)
 		if plan.wide:
 			port_far = KvPortFar.new()
 			port_far.setup([quarter_look, street_things, get_node("quarter ground")] as Array[Node])

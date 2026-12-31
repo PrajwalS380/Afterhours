@@ -3,6 +3,7 @@ extends Node3D
 ##   xvfb-run -a godot --path . res://tests/tools/kv_port_far_bake.tscn
 
 const CELL := {"things": 0.24, "sheet": 0.42}
+const COARSE := {"things": 0.55, "sheet": 0.95}
 
 
 func _ready() -> void:
@@ -29,8 +30,9 @@ func _ready() -> void:
 				_take(parts, g, g.mesh, g.global_transform)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(KvPortFar.DIR))
 	for what: String in parts:                   # "things3"
-		var m := _join(parts[what], CELL[what.rstrip("0123456789")])
-		ResourceSaver.save(m, KvPortFar.DIR + what + ".res", ResourceSaver.FLAG_COMPRESS)
+		var kind := what.rstrip("0123456789")
+		ResourceSaver.save(_join(parts[what], CELL[kind]), KvPortFar.DIR + what + ".res", ResourceSaver.FLAG_COMPRESS)
+		ResourceSaver.save(_join(parts[what], COARSE[kind]), KvPortFar.DIR + "coarse_" + what + ".res", ResourceSaver.FLAG_COMPRESS)
 	get_tree().quit()
 
 

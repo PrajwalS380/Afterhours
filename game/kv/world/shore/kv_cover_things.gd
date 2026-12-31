@@ -5,7 +5,8 @@ extends Node3D
 ##   var t := KvCoverThings.new(); t.setup(lane.quarter); add_child(t); t.look_from(eye)
 
 const KINDS := ["boat", "boat over", "nets", "cart", "trough", "crates"]
-const NEAR := 17.0                       ## m
+const NEAR := [10.0, 13.0, 17.0]         ## m
+const SHADES := 32.0                     ## m: up to there they throw shadows, those of the simple shape
 const FAR := [70.0, 110.0, 150.0]        ## m: weak, middle, strong phone
 const STEP := 2.0                        ## m the eye moves until they are sorted again
 ## One thing each: old paint of boats, else a little lighter or darker
@@ -13,6 +14,7 @@ const PAINTS := [Color(1.0, 1.0, 1.0), Color(0.45, 0.85, 1.15), Color(1.25, 0.62
 
 var near := {}                           ## kind → MultiMeshInstance3D
 var far := {}
+var shade := {}                          ## what the moon and lamps see of them
 var _all := {}                           ## kind → [[Transform3D, Color] …]
 var _seen := Vector3.INF
 
@@ -43,7 +45,8 @@ func setup(quarter: bool) -> void:
 	for k: String in KINDS:
 		if _all[k].is_empty():
 			continue
-		for fine: bool in [true, false]:
+		for what: Dictionary in [near, far, shade]:
+			var fine := is_same(what, near)
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_colors = true
@@ -53,11 +56,11 @@ func setup(quarter: bool) -> void:
 			var x := MultiMeshInstance3D.new()
 			x.multimesh = mm
 			x.material_override = KvThings.material()
-			x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if fine else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if is_same(what, shade) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			x.set_instance_shader_parameter("outside", 0.5)
 			x.set_instance_shader_parameter("dust", 0.2)
 			add_child(x)
-			(near if fine else far)[k] = x
+			what[k] = x
 
 
 func rain(wet: float) -> void:
@@ -74,12 +77,16 @@ func look_from(eye: Vector3) -> void:
 	for k: String in near:
 		var fine: Array = []
 		var plain: Array = []
+		var dark: Array = []
 		for p: Array in _all[k]:
 			var m := eye.distance_to((p[0] as Transform3D).origin)
 			if m < most:
-				(fine if m < NEAR else plain).append(p)
+				(fine if m < NEAR[clampi(Graphics.tier, 0, 2)] else plain).append(p)
+			if m < SHADES:
+				dark.append(p)
 		_fill(near[k], fine)
 		_fill(far[k], plain)
+		_fill(shade[k], dark)
 
 
 func _fill(x: MultiMeshInstance3D, list: Array) -> void:
