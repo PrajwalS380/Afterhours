@@ -57,20 +57,25 @@ def wave(v):
     return np.fft.irfft(f, len(v), axis=0)
 
 
-book = {}
-for name, (files, fast, way) in GAITS.items():
-    took = [q for f in files for q in gaits.steps(os.path.join(sys.argv[1], f + ".bvh"))
-            if fast[0] <= q["speed"] <= fast[1] and way[0] <= (q["way"] if way[1] < 180 else q["way"] % 360) <= way[1] and abs(q["right"] - 0.5) < 0.07 and q["gap"] < 0.45]
-    assert took, name
-    ts = [one(q) for q in took]
-    t = {n: np.mean([x[n] for x in ts], 0) for n in ts[0]}
-    m = mirror(t)
-    t = {n: wave(t[n] * (0.5 + ONE_SIDED / 2) + m[n] * (0.5 - ONE_SIDED / 2)) for n in t}
-    for n in ("armL", "armR", "foreL", "foreR"):
-        t[n] /= np.linalg.norm(t[n], axis=1, keepdims=True)
-    book[name] = {"speed": round(float(np.mean([q["speed"] for q in took])), 3), "stride": round(float(np.mean([q["speed"] * q["long"] / q["leg"] for q in took])), 3),
-                  "down": round(float(np.mean([q["duty"] for q in took])), 3), **{n: np.round(v, 4).flatten().tolist() for n, v in t.items()}}
-    print("%-7s %d steps, %.2f m/s, hips turn %.0f, chest turns %.0f, arm swings %.0f degrees" % (name, len(took), book[name]["speed"],
-        *[np.degrees(np.ptp(t[n][:, 1])) for n in ("hips", "chest")], np.degrees(np.ptp(np.arctan2(t["armL"][:, 2], -t["armL"][:, 1])))))
-json.dump({"about": "Made by tools/kv/moves/make.py from recordings of real people: docs/kaalvansh/sources.md", "moments": gaits.MOMENTS, "steps": book},
-          open("game/kv/people/moves/steps.json", "w"), separators=(",", ":"))
+def main():
+    book = {}
+    for name, (files, fast, way) in GAITS.items():
+        took = [q for f in files for q in gaits.steps(os.path.join(sys.argv[1], f + ".bvh"))
+                if fast[0] <= q["speed"] <= fast[1] and way[0] <= (q["way"] if way[1] < 180 else q["way"] % 360) <= way[1] and abs(q["right"] - 0.5) < 0.07 and q["gap"] < 0.45]
+        assert took, name
+        ts = [one(q) for q in took]
+        t = {n: np.mean([x[n] for x in ts], 0) for n in ts[0]}
+        m = mirror(t)
+        t = {n: wave(t[n] * (0.5 + ONE_SIDED / 2) + m[n] * (0.5 - ONE_SIDED / 2)) for n in t}
+        for n in ("armL", "armR", "foreL", "foreR"):
+            t[n] /= np.linalg.norm(t[n], axis=1, keepdims=True)
+        book[name] = {"speed": round(float(np.mean([q["speed"] for q in took])), 3), "stride": round(float(np.mean([q["speed"] * q["long"] / q["leg"] for q in took])), 3),
+                      "down": round(float(np.mean([q["duty"] for q in took])), 3), **{n: np.round(v, 4).flatten().tolist() for n, v in t.items()}}
+        print("%-7s %d steps, %.2f m/s, hips turn %.0f, chest turns %.0f, arm swings %.0f degrees" % (name, len(took), book[name]["speed"],
+            *[np.degrees(np.ptp(t[n][:, 1])) for n in ("hips", "chest")], np.degrees(np.ptp(np.arctan2(t["armL"][:, 2], -t["armL"][:, 1])))))
+    json.dump({"about": "Made by tools/kv/moves/make.py from recordings of real people: docs/kaalvansh/sources.md", "moments": gaits.MOMENTS, "steps": book},
+              open("game/kv/people/moves/steps.json", "w"), separators=(",", ":"))
+
+
+if __name__ == "__main__":
+    main()
