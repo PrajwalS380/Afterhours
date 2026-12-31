@@ -37,6 +37,8 @@ const WEAR := {
 const SIGNS := {"wave": 2.2, "come": 2.4, "hush": 2.2, "hands_up": 6.0}      ## what hands can say, and for how long (s)
 const PLAYERS := ["arjun", "p_tara", "p_ishan", "meera", "p_dev", "p_zoya"]
 const FINE := {"lashes": 5.0, "edge": 5.0, "brows": 9.0, "beard": 24.0}      ## m: what nobody can see from farther isn't drawn. The skin's picture has its shade
+const WALLS := 1                           ## what nobody falls through
+const LIFT := 0.13                         ## × the hips' height they rise to walk crouched: recorded people never drag a knee
 const RUN := [[0.0, 0.0], [2.2, 0.0], [3.4, 0.7], [5.8, 1.0]]      ## how much of a runner this speed is
 
 @export var who := "arjun"
@@ -63,7 +65,11 @@ var guard := 0.0                             ## 0…1, the arms are up before th
 var twist := 0.0                             ## rad, hips and shoulders turn a blow: + brings the right one forward
 var dip := 0.0                               ## −1…1, the upper body slips aside: + to the own right
 var lie := 0.0                               ## 0…1, falls and lies. Whoever sets it takes about 0.9 s for it
-var fall_way := Vector3.BACK                 ## in the world: where to
+var fall_way := Vector3.BACK                 ## in the world: where to. Found when the fall begins
+var _falls := false
+var _low_walk := 0.0                         ## 0…1: goes along crouched
+var _struck := Vector3.ZERO                  ## where the last blow or shot pushed, and when
+var _struck_t := -INF
 ## In the same picture, not in the next one: the lens is fast.
 func see_from_eyes(yes: bool) -> void:
 	from_eyes = yes
@@ -329,6 +335,8 @@ func jolt(way: Vector3) -> void:
 	_lean += Vector2(v.z, v.x).limit_length(3.5) * 0.16
 	_snap += Vector2(v.z, -v.x).limit_length(3.6) * 0.17
 	_pain = minf(_pain + 0.35 + 0.30 * way.length(), 1.0)
+	_struck = way * Vector3(1, 0, 1)
+	_struck_t = _t
 
 
 ## Stands here at once.
@@ -340,13 +348,39 @@ func place(at: Vector3, facing: float) -> void:
 	move(0.0001, at, facing, Vector3.ZERO)
 
 
+## Where somebody falls: away from the blow or the shot; else on as they ran; else to where they look. Never through a
+## wall: then the nearest way that has room.
+func _falls_to(at: Vector3, facing: float, v: Vector3) -> Vector3:
+	var way := Vector3(sin(facing), 0, cos(facing))
+	if _t - _struck_t < 0.5 and _struck.length() > 0.1:
+		way = _struck
+	elif Vector2(v.x, v.z).length() > 1.0:
+		way = Vector3(v.x, 0, v.z)
+	way = way.normalized()
+	if not is_inside_tree():
+		return way
+	var space := get_world_3d().direct_space_state
+	for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.5, -2.5, PI]:
+		var w := way.rotated(Vector3.UP, turn)
+		var from := at + Vector3.UP * 0.55
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + w * 1.75, WALLS)).is_empty():
+			return w
+	return way
+
+
 ## One tick: where the body is (on the ground), which way it faces (forward = sin, cos) and how fast it goes.
 func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	steps.stance = fight * (1.0 - lie)
 	if lie > 0.0:                                       # the knees go first
-		crouch = smoothstep(0.0, 0.30, lie) * (1.0 - 0.86 * smoothstep(0.42, 1.0, lie))
+		if not _falls:
+			_falls = true
+			fall_way = _falls_to(at, facing, velocity)
+		var behind := maxf(-fall_way.dot(Vector3(sin(facing), 0, cos(facing))), 0.0)
+		crouch = smoothstep(0.0, 0.30, lie) * (1.0 - 0.86 * smoothstep(0.42, 1.0, lie)) * (1.0 - 0.55 * behind)      # backwards the knees hardly bend, as recorded
 		_lean *= exp(-6.0 * dt)
 		velocity = Vector3.ZERO
+	else:
+		_falls = false
 	_spray_step(slid > 0.5, velocity, at)
 	var low := maxf(flat, slid)
 	if flat > 0.0 and lie <= 0.0:                       # down over the knees and hands, not like a plank
@@ -472,6 +506,7 @@ func _signs(dt: float) -> void:
 func _hips(dt: float) -> void:
 	var s := steps
 	_run = lerpf(_run, KvSteps.along(RUN, s.speed), 1.0 - exp(-8.0 * dt))
+	_low_walk = lerpf(_low_walk, smoothstep(0.2, 0.9, s.speed) * (1.0 - lie), 1.0 - exp(-6.0 * dt))
 	var walk := clampf(s.speed / 1.4, 0.0, 1.0) * (1.0 - _run)
 	var mid := cos(TAU * (s.phase - s.down * 0.5))                       # +1 on the left leg, −1 on the right
 	var sway := mid * (0.022 * walk + 0.012 * _run) if s.moving else 0.0
@@ -495,7 +530,7 @@ func _hips(dt: float) -> void:
 	_climb = lerpf(_climb, clampf((s.pos.y - _last_y) / maxf(dt, 0.001), -3.5, 3.5) * steep if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
 	_last_y = s.pos.y
 	# height: as tall as this gait stands, but never higher than the planted legs reach
-	var tall := _ground_under() + hip_height - 0.003 - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk - 0.055 * hip_height * brake * (1.0 - s.on_stairs)
+	var tall := _ground_under() + hip_height - 0.003 - (0.36 - LIFT * _low_walk) * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk - 0.055 * hip_height * brake * (1.0 - s.on_stairs)
 	sunk = move_toward(sunk, 0.0, dt / 0.34)
 	_goes = lerpf(_goes, smoothstep(0.15, 0.7, s.speed) * (1.0 - s.on_stairs) if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
 	_goes = minf(_goes, 1.0 - s.on_stairs)        # on stairs the treads say how far a knee bends
