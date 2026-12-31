@@ -709,6 +709,8 @@ KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low
 | D-3111 (Recommended) | A set is seen at 20 m no better and no worse than coats people find, measured by a tool | The same rule as for guns (D-1895) |
 
 ## K-54, part two: five pieces of clothing for the Gold Chest (Storied)
+
+**Fault found on 31 December (also in the merged Rainkeeper):** every coat was drawn 16 mm too thick, sleeves too, so its tiles and the bandmaster's cords lay half inside the cloth. `meets(..., grow)` in `kv_coat_meets.gdshaderinc` had a parameter with the name of a uniform of `kv_piece.gdshader`, and the engine takes the uniform without a word. Renamed; `tests/unit/test_kv_shader_names.gd` now reads every shader of the game for this trap (it also found `rough` in `rime_on`, which did no harm yet).
 ```gdscript
 "copper_helmet", "tiffin_rack", "tyre_boots", "band_coat", "net_cape"      # in KvSet.LOOKS, with "grade": "storied"
 body.wear(KvSet.over(found, ["band_coat", "tyre_boots"]))                  # as the Rainkeeper; any of them goes with any other
