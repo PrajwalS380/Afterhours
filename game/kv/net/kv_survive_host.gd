@@ -232,9 +232,9 @@ func look_on(who: String, gun: String) -> String:
 	return str((others[who] as KvGuest).looks.get(gun, "")) if others.get(who) is KvGuest else ""
 
 
-## The looks of what they carry now, the one in the hand first, then the strap.
+## The looks of what they carry now, the one in the hand first, then the strap; last the set they wear.
 func _looks_of(o: KvSurvivor) -> Array:
-	return [look_on(o.id, o.fists.arm), look_on(o.id, str(o.fists.slung[0].get("kind", ""))), look_on(o.id, str(o.fists.slung[1].get("kind", "")))]
+	return [look_on(o.id, o.fists.arm), look_on(o.id, str(o.fists.slung[0].get("kind", ""))), look_on(o.id, str(o.fists.slung[1].get("kind", ""))), look_on(o.id, "set")]
 
 
 ## The nearest free coat that a player who wakes here can find, and that isn't kept for another player.

@@ -456,6 +456,7 @@ func _is_so(id: String, p: Dictionary) -> void:
 func _dresses(id: String, p: Dictionary) -> bool:
 	if id == "me" or not p.get("l") is Array or p.l.size() < 3:      # your own you know best
 		return false
+	(others[id].look as KvBody).set_over(str(p.l[3]) if p.l.size() > 3 and KvSet.SETS.has(str(p.l[3])) else "")
 	return dress_from(others[id].look.looks, p)
 
 
@@ -2528,9 +2529,6 @@ func _went_out(who: String) -> void:
 		return
 	if link == null:
 		_packs(who)
-	var look: KvBody = walker.look if who == "me" else others[who].look
-	var v: Vector3 = (walker.body if who == "me" else others[who].body).velocity
-	look.fall_way = Vector3(signf(v.x) if absf(v.x) > 0.2 else 1.0, 0, 0)      # along the lane: there is room
 	if who == "me":
 		walker.fallen = true
 	if who == "me":

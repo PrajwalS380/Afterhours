@@ -181,6 +181,7 @@ static func slot_word(s: String) -> String:
 		"legs": return tr_s("Legs")
 		"feet": return tr_s("Feet")
 		"back": return tr_s("Back")
+		"set": return tr_s("Outfit")
 	return ""
 
 
@@ -395,6 +396,12 @@ func choose(id: String) -> void:
 ## Puts a thing on this part of you, or takes it off again. What isn't yours yet stays in the trunk.
 func put(slot: String, what: String) -> void:
 	var s := home.story
+	if slot == "set":
+		if home.purse.wear("set", "" if str(home.purse.on.get("set", "")) == what else what):
+			home.purse.save()
+			home.dress()
+			Haptics.buzz(24, 0.5)
+		return
 	if slot == "who":
 		if what not in KvBody.PLAYERS:
 			return
@@ -962,7 +969,7 @@ func _ship(a: float) -> void:
 	_framed("card", r.grow(h * 0.003), 0.050, a, Color(1.25, 1.2, 1.1) if down else Color.WHITE)
 	_say(r.position + Vector2(h * 0.026, h * 0.060), KvWreck.word(w.id), 0.044, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.300, _wide)
 	_say(r.position + Vector2(h * 0.026, h * 0.096), KvChestPage.look_word(str(w.top).get_slice("/", 1)), 0.030, Color(KvChestPage.TINT[3].lerp(Color.WHITE, 0.35), a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.26)
-	_say(r.position + Vector2(h * 0.026, h * 0.134), tr_s("%d days") % KvWreck.days_left(now), 0.027, Color(COLD, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.2, _bold)
+	_say(r.position + Vector2(h * 0.026, h * 0.134), KvWreck.left_word(now), 0.027, Color(COLD, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.2, _bold)
 	_hit(r, "page:wreck")
 
 
@@ -1157,18 +1164,27 @@ func _page_nights(r: Rect2, a: float) -> void:
 func _page_trunk(r: Rect2, a: float) -> void:
 	var h := size.y
 	var s := home.story
-	var rows := ["who"] + KvWardrobe.SLOTS
+	var sets := KvSet.SETS.keys().filter(func(k: String) -> bool: return home.purse.owned.has("set/" + k))
+	if sets.is_empty() and _slot == "set":
+		_slot = "who"
+	var rows := ["who"] + (["set"] if sets else []) + KvWardrobe.SLOTS
 	var tab := Vector2(r.size.x / rows.size(), h * 0.118)
 	for i in rows.size():                    # what you have on, one after the other
 		var slot: String = rows[i]
 		var c := Rect2(r.position + Vector2(i * tab.x, 0), Vector2(tab.x - h * 0.008, tab.y))
 		_card(c, "slot:" + slot, _slot == slot, a)
-		var on: String = "who_" + s.who if slot == "who" else s.wear[slot]
-		if on != "":
+		var on: String = "who_" + s.who if slot == "who" else str(home.purse.on.get("set", "")) if slot == "set" else s.wear[slot]
+		if slot == "set":
+			var up: String = on if on != "" else str(sets[0])
+			_thing(KvWreckPage.DIR + "set_" + up + ".webp", c.get_center() + Vector2(0, -h * 0.012), minf(0.034, c.size.x / h * 0.9), Color(1.1, 1.1, 1.1, a) if on != "" else Color(0.10, 0.12, 0.16, 0.75 * a))
+		elif on != "":
 			_thing(THINGS + on + ".webp", c.get_center() + Vector2(0, -h * 0.012), minf(0.080, c.size.x / h * 0.9), Color(1.1, 1.1, 1.1, a))
 		else:                                # the shadow of what could be there
 			_thing(THINGS + str(KvWardrobe.in_slot(slot)[0]) + ".webp", c.get_center() + Vector2(0, -h * 0.012), minf(0.070, c.size.x / h * 0.8), Color(0.10, 0.12, 0.16, 0.75 * a))
 		_say(Vector2(c.position.x, c.end.y - h * 0.012), slot_word(slot), 0.022, Color(1, 1, 1, (1.0 if _slot == slot else 0.66) * a), HORIZONTAL_ALIGNMENT_CENTER, c.size.x)
+	if _slot == "set":
+		_sets(Rect2(r.position + Vector2(0, tab.y + h * 0.020), r.size - Vector2(0, tab.y + h * 0.020)), sets, a)
+		return
 	var all: Array = KvBody.PLAYERS if _slot == "who" else KvWardrobe.in_slot(_slot)
 	all = all.duplicate()
 	if _slot != "who":                       # yours first, then by the lamp that gives it
@@ -1191,6 +1207,24 @@ func _page_trunk(r: Rect2, a: float) -> void:
 			_say(Vector2(c.position.x + h * 0.006, c.end.y - h * 0.014), piece_word(k), 0.026, Color(1, 1, 1, (1.0 if mine else 0.66) * a), HORIZONTAL_ALIGNMENT_CENTER, c.size.x - h * 0.012)
 		if not mine:
 			_lamp_tag(mid, KvTrail.lamp_of(k), a)
+		if on:
+			_tick(Vector2(c.end.x - h * 0.028, c.position.y + h * 0.028), a)
+
+
+## The whole outfits that are yours. The same touch takes one off again.
+func _sets(r: Rect2, sets: Array, a: float) -> void:
+	var h := size.y
+	var many := maxi(sets.size(), 2)
+	var gap := h * 0.012
+	var box := Vector2(minf((r.size.x - gap * (many - 1)) / many, h * 0.420), r.size.y)
+	for i in sets.size():
+		var k: String = sets[i]
+		var c := Rect2(r.position + Vector2(i * (box.x + gap), 0), box)
+		var on := str(home.purse.on.get("set", "")) == k
+		_card(c, "put:set:" + k, on, a)
+		_glow(c.get_center(), box.x / h * 0.6, Color(KvChestPage.TINT[3], 0.34 * a))
+		_thing(KvWreckPage.DIR + "set_" + k + ".webp", c.get_center() - Vector2(0, h * 0.020), minf(box.x / h * 0.9, box.y / h * 0.33), Color(1.15, 1.15, 1.15, a))
+		_say(Vector2(c.position.x + h * 0.006, c.end.y - h * 0.018), KvChestPage.look_word(k), 0.036, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, c.size.x - h * 0.012, _bold)
 		if on:
 			_tick(Vector2(c.end.x - h * 0.028, c.position.y + h * 0.028), a)
 

@@ -24,6 +24,10 @@ func test_every_ship_is_whole() -> void:
 		assert_eq(KvSeaChests.grade(w.top), 3, "%s brings a Living look" % w.id)
 		assert_true(KvWreck.word(w.id) != w.id, "it has a name")
 		tops[w.top] = 1
+		for it: String in w.with:
+			assert_true(KvSeaChests.grade(it) < 3 or KvSet.is_set(it), "beside it only Storied guns, and sets: " + it)
+			if KvSet.is_set(it):
+				tops[it] = 1
 		for it: String in all:
 			assert_true(KvSeaChests.is_look(it), it)
 			assert_true(ResourceLoader.exists(KvWreckPage.DIR + it.replace("/", "_") + ".webp"), "a picture of " + it)
@@ -234,3 +238,34 @@ func test_the_page() -> void:
 	assert_eq([h.face.page, p.on.get(top.get_slice("/", 0), "")], ["bench", top.get_slice("/", 1)])
 	h.free()
 	KvPurse._one = null
+
+
+## A whole set of clothes behind a hatch (D-1963): bought once, put on, taken off, and over what was found on the island.
+func test_a_set_is_worn_over_what_was_found() -> void:
+	var p := _purse()
+	var id := "set/rainkeeper"
+	p.mohar = 5000
+	KvWreck.open_all("rainkeeper", p, "all2")
+	assert_true(p.owned.has(id))
+	assert_true(p.wear("set", "rainkeeper"))
+	p.save()
+	assert_eq(KvPurse.kept(F).worn().get("set", ""), "rainkeeper", "kept on the phone")
+	assert_eq(KvWakings.clean({"set": "rainkeeper"}), {"set": "rainkeeper"}, "a server passes it on")
+	assert_eq(KvWakings.clean({"set": "../../x"}), {}, "and nothing else")
+	for g: Array in KvSeaChests.pool().slice(0, KvSeaChests.BEST + 1):
+		assert_false(id in g, "in no chest")
+	var b := KvBody.new()
+	add_child(b)
+	b.looks = p.worn()
+	b.wear([""])
+	assert_true(b.worn == null or b.worn.on.is_empty(), "nothing found yet: a shirt like everybody")
+	b.wear(["oilskin"])
+	assert_eq(str(b.worn.on.get("body", "")), "rain_coat")
+	assert_eq(str(b.worn.on.get("head", "")), "rain_hat")
+	b.set_over("")
+	assert_eq(str(b.worn.on.get("body", "")), "oilskin", "taken off, the found coat is there")
+	b.set_when = "never"
+	b.set_over("rainkeeper")
+	assert_eq(str(b.worn.on.get("body", "")), "oilskin", "where coats tell sides it stays away")
+	b.free()
+	assert_true(p.wear("set", "") and not p.worn().has("set"))

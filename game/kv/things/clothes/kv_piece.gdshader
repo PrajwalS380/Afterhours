@@ -4,11 +4,13 @@ render_mode cull_disabled;
 // CUSTOM0.xyz: where the point is when nothing moves, from the neck. CUSTOM0.w: m along the arm from the shoulder, -1 = not an
 // arm. UV2: metres on the cloth. COLOR: rgb = shade or another part's colour, a = 1: this part is in the second colour.
 #include "res://game/kv/people/kv_coat_look.gdshaderinc"
+#include "res://game/kv/people/kv_coat_meets.gdshaderinc"
 #include "res://game/kv/things/clothes/kv_weave.gdshaderinc"
 uniform int style = 7;
 uniform float grow = 0.0;                 // m outside of what it was cut from
 uniform float waist = 9.0;                // m below the neck: here a belt or a skirt goes over it
 uniform float sleeve = 9.0;
+uniform float cuff = 9.0;                 // m along the arm: from here on something stiff goes over it
 uniform float yoke = 0.0;                 // m of the second colour from the shoulders down
 uniform float band = 0.0;                 // m below the neck: a strip that throws light back
 uniform bool badge = false;
@@ -21,7 +23,9 @@ varying float near;
 void vertex() {
 	rest = CUSTOM0.xyz;
 	arm = CUSTOM0.w;
-	VERTEX += NORMAL * mix(grow, min(grow, 0.002), arm > 0.0 ? 0.0 : smoothstep(waist - 0.07, waist - 0.01, -rest.y));
+	float grow_ = grow * (1.0 - 0.55 * smoothstep(cuff - 0.02, cuff + 0.015, arm));
+	VERTEX += NORMAL * mix(grow_, min(grow_, 0.002), arm > 0.0 ? 0.0 : smoothstep(waist - 0.07, waist - 0.01, -rest.y));
+	VERTEX += NORMAL * max(meets(rest, arm <= 0.0, 0.0), 0.0);
 	if (sway > 0.0) {
 		float low = clamp(-rest.y, 0.0, 1.5);
 		vec3 at = MODEL_MATRIX[3].xyz;
