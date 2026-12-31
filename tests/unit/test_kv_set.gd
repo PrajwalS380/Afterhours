@@ -174,3 +174,23 @@ func test_helpers_never_wait_for_the_main_thread() -> void:
 	assert_eq(KvSet._work.size(), 0, "and nobody still works on it")
 	for b: KvBody in all:
 		b.free()
+
+
+## Hat, collar and cistern give nobody a bigger or smaller target: the same bullets hit the same parts (the Lead's question, K-54).
+func test_clothes_change_no_hit() -> void:
+	var bare := _body()
+	var dressed := _body()
+	dressed.wear(["rain_coat", "rain_hat", "rain_cistern"])
+	for b: KvBody in [bare, dressed]:
+		b.place(Vector3.ZERO, 0.0)
+		b.move(1.0 / 30, Vector3.ZERO, 0.0, Vector3.ZERO)
+	var parts := {}
+	for i in 60:
+		for x: float in [0.0, 0.12, 0.2, 0.28]:
+			var from := Vector3(x, 0.05 + i * 0.035, -8.0)
+			var hits := [bare, dressed].map(func(b: KvBody) -> Dictionary: return KvGuns.trace(null, from, Vector3.BACK, [["a", b.steps.pos, b.bone_at("head")]], ""))
+			assert_eq(hits[0].part, hits[1].part, "at %s" % from)
+			parts[hits[1].part] = true
+	assert_true(parts.has("head") and parts.has("body") and parts.has("legs") and parts.has(""), "all parts were met, and the air above the head")
+	bare.free()
+	dressed.free()
