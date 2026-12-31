@@ -75,7 +75,13 @@ func _put_in_houses() -> void:
 	rng.seed = seed_ * 11 + 5
 	var all_ := KvGround.of_plan(plan).places
 	var rooms := all_.filter(func(s: Array) -> bool: return s[1] != "corner")
-	while all.size() < ceili(people * more * for_each(rules.level if rules else 1)) and not rooms.is_empty():
+	if plan.wide:                                # half as many again lie out on the land, behind boulders
+		var spots := KvLandFinds.the().crates.duplicate()
+		for i in ceili(people * more * for_each(rules.level if rules else 1) * 0.5):
+			if not spots.is_empty():
+				put(spots.pop_at(rng.randi() % spots.size()) * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)), Vector3(0, 0.004, 0.3)), rng)
+	var most := all.size()
+	while all.size() - most < ceili(people * more * for_each(rules.level if rules else 1)) and not rooms.is_empty():
 		var s: Array = rooms.pop_at(rng.randi() % rooms.size())
 		var where := arms.wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU, 1.25)
 		if where != Transform3D.IDENTITY:

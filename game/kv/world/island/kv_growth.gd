@@ -7,7 +7,8 @@ extends Node3D
 const FILE := "res://game/kv/world/island/grows.json"
 enum { BOULDER, KNEE, STONES, PALM, BUSH, CRAG }
 const PALM_NEAR := [14.0, 24.0, 36.0]     ## m for each picture setting
-const PALM_MIDDLE := [45.0, 75.0, 110.0]
+const PALM_MIDDLE := [40.0, 60.0, 95.0]
+const PALM_SHADE := 48.0                 ## m: as far as the moon draws shadows. The simple shape throws them
 const BUSH_NEAR := [12.0, 20.0, 30.0]
 const BUSH_FAR := [55.0, 85.0, 120.0]
 const ROCK_NEAR := [20.0, 34.0, 50.0]
@@ -63,7 +64,9 @@ func _init() -> void:
 	grass.set_shader_parameter("first", ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, ground.first)))
 	_sort()
 	for k in 3:
-		_group("palm %d" % k, _shape("palm", k), leaves, 300, k == 1)
+		_group("palm %d" % k, _shape("palm", k), leaves, 300, false)
+	_group("palm shade", _shape("palm", 2), leaves, 300, true)
+	(_many["palm shade"] as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	for k in 2:
 		_group("bush %d" % k, _shape("bush", k), leaves, 900, false)
 		for i in SHAPES:
@@ -176,6 +179,8 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 			var away := at.distance_to(q[1])
 			match int(q[0]):
 				PALM:
+					if away < PALM_SHADE:
+						_add(put, "palm shade", q[3])
 					_add(put, "palm 0" if away < PALM_NEAR[t] else "palm 1" if away < PALM_MIDDLE[t] else "palm 2", q[3])
 				BUSH:
 					if away < BUSH_FAR[t]:
@@ -383,8 +388,8 @@ static func _palm(far: int) -> Array:
 					if i > 0:
 						idx.append_array([b + i * 2 - 2, b + i * 2 - 1, b + i * 2, b + i * 2, b + i * 2 - 1, b + i * 2 + 1])
 			continue
-		var many: int = [19, 9][far]
-		var wide: float = [0.062, 0.13][far]
+		var many: int = [19, 6][far]
+		var wide: float = [0.062, 0.19][far]
 		for i in many:
 			var t := (i + 0.6) / many
 			var p: Vector3 = rib.call(t)

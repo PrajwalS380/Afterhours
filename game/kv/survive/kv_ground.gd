@@ -63,6 +63,11 @@ func _make(quarter_: bool, last_: String, ship := true) -> void:
 		more.insert(mini(i * 6, more.size()), wakes[i])
 	wakes = more
 	coats = d.coats.filter(func(c: Array) -> bool: return KvQuarterPlan.inside(c[1], c[2]).get("id", "") == "" or open.call(KvQuarterPlan.inside(c[1], c[2]).id)).map(func(c: Array) -> Array: return [c[0], float(c[1]), -float(c[2]), 1.5])
+	if wide:                                      # every other one wakes out on the land
+		var land := KvLandFinds.the()
+		for i in land.wakes.size():
+			wakes.insert(mini(i * 2 + 1, wakes.size()), land.wakes[i])
+		coats.append_array(land.coats)
 	for s: Dictionary in d.streets:
 		streets.append([Vector2(s.a[0], -s.a[1]), Vector2(s.b[0], -s.b[1]), float(s.half)])
 	_weave(shut_)

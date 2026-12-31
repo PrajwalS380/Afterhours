@@ -39,6 +39,7 @@ var bare := false                       ## without the cover of O-4: the older n
 var street_things: KvStreetThings        ## what one hides behind, in the lane and in the port (O-4)
 var quarter_look: KvQuarterLook          ## houses, quay and cranes of the port quarter, when dressed (K-37)
 var wide_look: KvGroundLook             ## the big island's ground (chapter 70), when the plan has one
+var port_far: KvPortFar                  ## the whole port from the hills, in two draws
 var growth: KvGrowth                   ## … and what grows on it
 var passers: KvPassers                ## strangers who come and go, when dressed (K-26). Off until somebody says passers.on = true
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
@@ -95,6 +96,10 @@ func _ready() -> void:
 	if quarter_look:
 		quarter_look.setup(self)
 		add_child(quarter_look)
+		if plan.wide:
+			port_far = KvPortFar.new()
+			port_far.setup([quarter_look, street_things, get_node("quarter ground")] as Array[Node])
+			add_child(port_far)
 	if dressed:
 		roofs = KvRoofs.new()
 		roofs.setup(self)
@@ -319,9 +324,11 @@ func look_from(eye: Vector3) -> void:
 		if out < least - (0.0 if id == _lit else 0.4):     # it doesn't go to and fro between two houses
 			least = out
 			near = id
-	if street_things and not street_things.pieces.is_empty():
+	if street_things and not street_things.pieces.is_empty() and not (port_far and port_far.far):
 		street_things.look_from(eye, clampi(Graphics.tier, 0, 2))
-	if quarter_look and quarter_look.quay:      # built already
+	if port_far:
+		port_far.see(eye)
+	if quarter_look and quarter_look.quay and not (port_far and port_far.far):      # built already
 		quarter_look.look_from(eye)
 	if roofs:
 		roofs.look_from(eye)

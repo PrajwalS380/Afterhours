@@ -753,6 +753,8 @@ func _world() -> void:
 	add_child(patter)
 	shelters.setup(lane.plan, rules, lane)
 	add_child(shelters)
+	if lane.port_far:
+		lane.port_far.also(shelters)
 	clothes.plan = lane.plan
 	clothes.seed_ = seed_
 	clothes.people = int(KvSurvive.of_level(level).people)
