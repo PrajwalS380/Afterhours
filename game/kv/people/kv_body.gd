@@ -215,6 +215,8 @@ func _build() -> void:
 	steps.hip_out = absf(_rest[_id["upperleg01_L"]].x) + 0.012
 	var toes := _rest[_id["toes_L"]] - _rest[_id["foot_L"]]
 	steps.ball = Vector2(toes.x, toes.z).length()
+	if KvShade.wanted:
+		KvShade.join(self)
 	if WEAR[who].has("coat"):
 		put_on(WEAR[who].coat)
 

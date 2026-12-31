@@ -63,7 +63,7 @@ func _init() -> void:
 	grass.set_shader_parameter("first", ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, ground.first)))
 	_sort()
 	for k in 3:
-		_group("palm %d" % k, _shape("palm", k), leaves, 300, k == 0)
+		_group("palm %d" % k, _shape("palm", k), leaves, 300, k == 1)
 	for k in 2:
 		_group("bush %d" % k, _shape("bush", k), leaves, 900, false)
 		for i in SHAPES:
