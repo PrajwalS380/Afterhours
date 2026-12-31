@@ -19,13 +19,14 @@ const STUFFS := {"wood": "furniture", "steel": "iron thing", "cloth": "cloth thi
 const IRON := {"step": "iron step", "landing": "iron landing", "floor": "iron landing", "roof": "awning", "canopy": "awning", "crane walk": "iron landing"}
 ## [house, what kind, how many it holds, where they stand in the street's metres]
 const ROOMS := [["M", "strong", 8, Vector2(3.2, -3.0)], ["W", "strong", 8, Vector2(3.6, 11.0)]]
-const CELL := 0.5
-const WIDTH := 0.34                      ## m: half a person with a little room
+const CELL := 0.25                       ## m: beside the boat only 0.8 m are free
+const WIDTH := 0.33                      ## m: half a person with a little room
 const GATES := [Vector2(-23.4, 3.75), Vector2(40.4, 3.75), Vector2(-23.4, -13.0), Vector2(40.4, -13.0), Vector2(-23.4, 22.0), Vector2(40.4, 22.0), Vector2(8.5, -22.2), Vector2(8.5, 29.7)]      ## just outside of its ground: where one goes in and out
 
 static var _all: Array = []
 static var _net: AStarGrid2D
 static var _boxes: Array = []
+static var _low: Array = []              ## [what stands in the way of a body, seen from above]
 
 
 static func all() -> Array:
@@ -125,6 +126,8 @@ static func _weave() -> void:
 			var hi: Vector3 = b[1]
 			if hi.y < 0.30 or lo.y > 1.75:
 				continue
+			if near:
+				_low.append([Rect2(lo.x, lo.z, hi.x - lo.x, hi.z - lo.z)])
 			var a := ((Vector2(lo.x - r, lo.z - r) - _net.offset) / CELL).ceil()
 			var z := ((Vector2(hi.x + r, hi.z + r) - _net.offset) / CELL).floor()
 			for i in range(maxi(int(a.x), 0), mini(int(z.x), _net.region.size.x - 1) + 1):
@@ -133,6 +136,21 @@ static func _weave() -> void:
 						_net.set_point_weight_scale(Vector2i(i, j), 1.8)
 					else:
 						_net.set_point_solid(Vector2i(i, j))
+	# Corners one can only squeeze into aren't part of it: the way from there begins at the nearest place that is.
+	var open := {}
+	var next: Array[Vector2i] = [Vector2i(((Vector2(8.5, 3.75) - _net.offset) / CELL).round())]
+	open[next[0]] = true
+	while not next.is_empty():
+		var c: Vector2i = next.pop_back()
+		for way_: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var k := c + way_
+			if _net.is_in_boundsv(k) and not _net.is_point_solid(k) and not open.has(k):
+				open[k] = true
+				next.append(k)
+	for i in _net.region.size.x:
+		for j in _net.region.size.y:
+			if not open.has(Vector2i(i, j)):
+				_net.set_point_solid(Vector2i(i, j))
 
 
 static func net() -> AStarGrid2D:
@@ -141,23 +159,37 @@ static func net() -> AStarGrid2D:
 	return _net
 
 
+## The nearest place on the net to which one can step from here without a wall between.
 static func _cell(p: Vector2) -> Vector2i:
 	var n := net()
 	var c := Vector2i(((p - n.offset) / CELL).round()).clamp(Vector2i.ZERO, n.region.size - Vector2i.ONE)
-	if not n.is_point_solid(c):
+	if not n.is_point_solid(c) and _step_to(p, n.get_point_position(c)):
 		return c
-	for r in range(1, 5):
-		var best := Vector2i(-1, -1)
-		var least := INF
-		for i in range(-r, r + 1):
-			for j in range(-r, r + 1):
-				var k := c + Vector2i(i, j)
-				if maxi(absi(i), absi(j)) == r and n.is_in_boundsv(k) and not n.is_point_solid(k) and n.get_point_position(k).distance_to(p) < least:
-					least = n.get_point_position(k).distance_to(p)
-					best = k
-		if best.x >= 0:
-			return best
-	return Vector2i(-1, -1)
+	var near := []
+	for i in range(-12, 13):
+		for j in range(-12, 13):
+			var k := c + Vector2i(i, j)
+			if n.is_in_boundsv(k) and not n.is_point_solid(k):
+				near.append([n.get_point_position(k).distance_squared_to(p), k])
+	near.sort()
+	for q: Array in near:
+		if _step_to(p, n.get_point_position(q[1])):
+			return q[1]
+	return near[0][1] if not near.is_empty() else Vector2i(-1, -1)
+
+
+## Does a body fit through, once it has left what it touches now?
+static func _step_to(a: Vector2, b: Vector2) -> bool:
+	var line := Rect2(a, Vector2.ZERO).expand(b).grow(0.3)
+	for q: Array in _low:
+		if line.intersects(q[0]):
+			var r: Rect2 = (q[0] as Rect2).grow(0.24)
+			for k in 9:
+				if r.has_point(a.lerp(b, k / 8.0)) and not r.has_point(a):
+					return false
+			if (q[0] as Rect2).has_point(a.lerp(b, 0.5)):
+				return false
+	return true
 
 
 ## Nothing between them, in the street's own metres?
@@ -198,7 +230,7 @@ static func way(t: Dictionary, from: Vector2, to: Vector2) -> PackedVector2Array
 	var i := 0
 	while i < raw.size() - 1:
 		var far := i + 1
-		for step: int in [24, 16, 10, 6, 4, 3, 2]:
+		for step: int in [64, 48, 32, 20, 12, 8, 6, 4, 2]:
 			if i + step < raw.size() and clear(raw[i], raw[i + step]) and _easy(raw, i, step):
 				far = i + step
 				break

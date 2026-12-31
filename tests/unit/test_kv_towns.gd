@@ -90,3 +90,26 @@ func test_a_crate_waits_in_every_street() -> void:
 		await get_tree().physics_frame
 	KvSurviveNight.level = 1
 	KvGroundPlan.wanted = false
+
+
+## From wherever a body can stand on the ground floor there is a way out, and it doesn't begin through a wall.
+func test_a_way_out_of_every_corner() -> void:
+	KvGroundPlan.wanted = true
+	var t: Dictionary = KvTowns.all()[0]
+	KvTowns.net()
+	var bad := []
+	var many := 0
+	for i in 190:
+		for j in 160:
+			var p := Vector2(-20.0 + i * 0.3, -17.0 + j * 0.3)
+			if KvTowns._low.any(func(q: Array) -> bool: return (q[0] as Rect2).grow(0.24).has_point(p)):
+				continue
+			if KvTowns._cell(p).x < 0 or not KvTowns._step_to(p, KvTowns.net().get_point_position(KvTowns._cell(p))):
+				bad.append(p)
+				continue
+			many += 1
+			if many % 40 == 0 and KvTowns.way(t, KvTowns._out(t, p), KvTowns._out(t, KvTowns.GATES[0])).size() < 2:
+				bad.append(p)
+	assert_true(many > 6000, "%d places" % many)
+	assert_true(bad.size() < 12, "%d places lead nowhere: %s" % [bad.size(), str(bad.slice(0, 12))])
+	KvGroundPlan.wanted = false
