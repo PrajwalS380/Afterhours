@@ -202,6 +202,15 @@ static func insides() -> Array:
 	return _insides
 
 
+## The stranded ship and the rock of level 25 lie outside the port's own ground, and still are places of their own.
+static func off_the_quay(plan: KvLanePlan, x: float, z: float) -> bool:
+	if x > -17.0:
+		return false
+	if plan.rock > -1.0 and (KvRockPlan.on_it(x, z) or KvRockPlan.on_slab(x, z)):
+		return true
+	return plan.ship != "none" and inside(x, z).get("kind", "") == "ship"
+
+
 static func level(plan: KvLanePlan, x: float, z: float) -> float:
 	if plan.rock > -1.0:
 		if KvRockPlan.on_it(x, z):

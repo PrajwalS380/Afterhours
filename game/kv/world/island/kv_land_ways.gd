@@ -6,8 +6,8 @@ extends RefCounted
 const CELL := 4.0
 const N := 160
 ## [a point of the streets, the first point on the land]: up the long steps, and over the port's open edges
-const JOINS := [[Vector2(102, 0), Vector2(122, 0)], [Vector2(104, -52), Vector2(111, -52)], [Vector2(104, -92), Vector2(111, -92)], [Vector2(104, -140), Vector2(111, -140)],
-	[Vector2(104, -190), Vector2(111, -190)], [Vector2(22, -224), Vector2(22, -233)], [Vector2(90, -224), Vector2(90, -233)]]
+const JOINS := [[Vector2(102, 0), Vector2(122, 0)], [Vector2(104, -52), Vector2(111, -52)], [Vector2(104, -95), Vector2(111, -95)], [Vector2(104, -140), Vector2(111, -140)],
+	[Vector2(104, -190), Vector2(111, -190)], [Vector2(27, -224), Vector2(27, -234)], [Vector2(90, -224), Vector2(90, -233)]]
 const TRAM := Rect2(120.6, -16.6, 9.4, 33.2)      ## x, z: the tram street is land too
 
 static var _kept: KvLandWays
@@ -36,7 +36,8 @@ func _init() -> void:
 	for b: KvLanePlan.Block in KvLanePlan.make(true, "boat", "none").blocks:      # tram sheds, the last houses, things in the tram street
 		var x := (b.lo.x + b.hi.x) * 0.5
 		var z := (b.lo.z + b.hi.z) * 0.5
-		if b.hi.x < 107.5 and b.hi.z < 229.5 or b.hi.x - b.lo.x > 60.0:
+		var foot := Rect2(b.lo.x, b.lo.z, b.hi.x - b.lo.x, b.hi.z - b.lo.z)
+		if b.hi.x - b.lo.x > 60.0 or KvGroundPlan.BLOCKS.any(func(r: Rect2) -> bool: return r.encloses(foot)):
 			continue
 		var y := plan.level(x, z) if KvGroundPlan.beyond(x, z) else 8.98
 		if b.name == "street":
@@ -66,7 +67,7 @@ func _init() -> void:
 
 ## Is this place (x, −z) open land? The lane's and the port's own ground isn't.
 static func on_land(p: Vector2) -> bool:
-	return KvGroundPlan.beyond(p.x, -p.y) or TRAM.has_point(Vector2(p.x, -p.y))
+	return KvGroundPlan.beyond(p.x, -p.y) and KvQuarterPlan.inside(p.x, -p.y).get("kind", "") != "ship" or TRAM.has_point(Vector2(p.x, -p.y))
 
 
 ## Can somebody stand here?
@@ -75,7 +76,7 @@ func open_at(p: Vector2) -> bool:
 	var j := floori(-p.y - KvGroundPlan.Z0)
 	if i < 0 or j < 0 or i >= 640 or j >= 640 or _more.has(Vector2i(i, j)):
 		return false
-	return TRAM.has_point(Vector2(p.x, -p.y)) or (plan.free[j * 80 + (i >> 3)] >> (i & 7)) & 1 == 1
+	return TRAM.has_point(Vector2(p.x, -p.y)) or plan.is_free(p.x, -p.y)
 
 
 ## Nothing between them?

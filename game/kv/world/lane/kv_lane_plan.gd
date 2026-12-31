@@ -132,7 +132,7 @@ func street(x: float) -> float:
 
 ## About how high the floor is: ground floors, alley, back court, street.
 func level(x: float, z: float) -> float:
-	if wide and KvGroundPlan.beyond(x, z):
+	if wide and KvGroundPlan.beyond(x, z) and not KvQuarterPlan.off_the_quay(self, x, z):
 		var town := KvTowns.of(x, z)
 		return wide.level(x, z) if town.is_empty() else town.at.origin.y      # its street and floors are level
 	if quarter and z > SOUTH_END:

@@ -78,6 +78,16 @@ func _ready() -> void:
 		cord.position = d.at + Vector3(0, HOOK + 0.44, 0)
 		KvShelters.only_near(cord, 25.0)
 		add_child(cord)
+	if plan.wide:
+		_upstairs(rng)
+
+
+## On the pegs of the upper rooms, one in each street of the big island.
+func _upstairs(rng: RandomNumberGenerator) -> void:
+	for t: Dictionary in KvTowns.all():
+		var pegs := KvTownFloors.spots("coats").filter(func(w: Transform3D) -> bool: return t.rect.has_point(Vector2(w.origin.x, w.origin.z)))
+		var w: Transform3D = pegs[rng.randi() % pegs.size()]
+		put(["wool", "oilskin", "padded"][rng.randi() % 3], w * Vector3(0, -0.95, 0.12), w.basis.get_euler().y)
 
 
 ## A piece in the world. Also what somebody had to leave behind.
