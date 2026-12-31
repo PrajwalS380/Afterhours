@@ -17,7 +17,7 @@ const RESTS := [0.0, 0.60, 0.50, 0.42, 0.36, 0.30]     ## the same for somebody 
 const HOLDS := [0.0, 0.50, 0.20, 0.05, 0.020, 0.008]      ## how firmly each point keeps to the cut: over the hips it is sewn to shape
 const NEAR := 6.0                                ## m from the eye: from here on the cloth is counted every third tick
 ## How thick a leg is at hip, knee and ankle, as a share of `thigh`: 0.92, 0.76, 0.62 (measured on eleven people). Also in kv_coat.gdshader.
-const ACROSS := 36                               ## each of the two halves: they meet in the middle of the back
+const ACROSS := 26                               ## each of the two halves: they meet in the middle of the back
 const DOWN := 14
 const TopShader := preload("res://game/kv/people/kv_coat_top.gdshader")
 const SkirtShader := preload("res://game/kv/people/kv_coat.gdshader")
