@@ -53,3 +53,30 @@ func test_backwards_people_take_short_steps() -> void:
 	_walk(b, Vector3(0, 0, -3.375), 3.0, func() -> void: far[0] = maxf(far[0], b.steps.feet[0].spot.distance_to(b.steps.feet[1].spot)))
 	assert_true(far[0] < 1.05, "%.2f m between the feet" % far[0])
 	b.free()
+
+
+## A real person who stops leans back by two or three degrees, sinks a little, and the arms swing on once.
+func test_stopping_out_of_a_run() -> void:
+	var b := KvBody.new()
+	add_child(b)
+	b.place(Vector3.ZERO, 0.0)
+	var at := Vector3.ZERO
+	var v := 0.0
+	var most := {"brake": 0.0, "hang": 0.0, "back": 0.0}
+	var rest := 0.0
+	for i in 60 * 5:
+		var t := i * DT
+		v = move_toward(v, 4.5 if t < 2.0 else 0.0, (12.0 if t < 2.0 else 20.0) * DT)
+		at.z += v * DT
+		b.move(DT, at, 0.0, Vector3(0, 0, v))
+		if t > 2.0:
+			most.brake = maxf(most.brake, b.brake)
+			most.hang = maxf(most.hang, b.hang)
+			most.back = maxf(most.back, -b._lean.x)
+			if t > 3.2:
+				rest = maxf(rest, absf(b.hang))
+	assert_between(most.brake, 0.5, 1.0, "the hips sink")
+	assert_between(most.hang, 0.12, 0.4, "the arms go on for a moment")
+	assert_true(most.back < deg_to_rad(4.0), "back by %.1f degrees" % rad_to_deg(most.back))
+	assert_true(rest < 0.04, "and hang still a second later: %.3f" % rest)
+	b.free()

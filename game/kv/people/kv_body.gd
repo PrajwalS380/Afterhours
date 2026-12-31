@@ -121,6 +121,11 @@ var _hips_v := 0.0
 var _hips_xz := Vector3.ZERO
 var _swing := 0.0
 var _lean := Vector2.ZERO
+## Stopping as recorded people do it (chapter 72, M-4; CMU 16_08, 16_57): trunk back by two or three degrees and no more, hips
+## 5% of a leg lower until they stand, and the arms swing on for once and come to rest within half a second.
+var brake := 0.0                             ## 0…1
+var hang := 0.0                              ## rad the arms hang before the chest, for what they weigh
+var _hang_v := 0.0
 var _snap := Vector2.ZERO                    ## the head, just after a blow
 var _climb := 0.0                            ## m/s the ground takes the body up or down
 var _last_y := 0.0
@@ -490,7 +495,7 @@ func _hips(dt: float) -> void:
 	_climb = lerpf(_climb, clampf((s.pos.y - _last_y) / maxf(dt, 0.001), -3.5, 3.5) * steep if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
 	_last_y = s.pos.y
 	# height: as tall as this gait stands, but never higher than the planted legs reach
-	var tall := _ground_under() + hip_height - 0.003 - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk
+	var tall := _ground_under() + hip_height - 0.003 - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk - 0.055 * hip_height * brake * (1.0 - s.on_stairs)
 	sunk = move_toward(sunk, 0.0, dt / 0.34)
 	_goes = lerpf(_goes, smoothstep(0.15, 0.7, s.speed) * (1.0 - s.on_stairs) if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
 	_goes = minf(_goes, 1.0 - s.on_stairs)        # on stairs the treads say how far a knee bends
@@ -538,6 +543,11 @@ func _hips(dt: float) -> void:
 	_last_vel = s.vel
 	var into := Vector2(s.vel.dot(Vector3(sin(s.yaw), 0, cos(s.yaw))), s.vel.dot(left))
 	var push := Vector2(acc.dot(Vector3(sin(s.yaw), 0, cos(s.yaw))), acc.dot(left)).limit_length(8.0)
+	brake = lerpf(brake, clampf(-push.x * signf(into.x) / 7.0, 0.0, 1.0) if into.length() > 0.3 else 0.0, 1.0 - exp(-(16.0 if push.x * into.x < 0.0 else 5.0) * dt))
+	var h_ := minf(dt, 0.034)
+	_hang_v += (-hang * 46.0 - _hang_v * 5.2 - push.x * 1.15) * h_
+	hang = clampf(hang + _hang_v * h_, -0.4, 0.4)
+	push.x *= 1.0 if push.x * into.x >= 0.0 else 0.45
 	_lean = _lean.lerp(into * 0.024 + into.normalized() * 0.16 * _run + push * 0.018, 1.0 - exp(-5.0 * dt))
 
 
@@ -801,6 +811,10 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		var k := _real * (1.0 - 0.7 * cold)
 		dir = dir.slerp(mine[0], k).normalized()
 		fore = fore.slerp(mine[1], k).normalized()
+	if absf(hang) > 0.004:
+		var on := -hang * (1.0 if (i == 0) == (steps.phase < 0.5) else 0.6) * (1.0 - lie) * (1.0 - cold)
+		dir = dir.rotated(Vector3.RIGHT, on)
+		fore = fore.rotated(Vector3.RIGHT, on * 1.25)
 	if leap_k > 0.0 and leap:
 		var k := smoothstep(0.0, 1.0, leap_k) * (1.0 - lie)
 		dir = dir.slerp(leap["armL" if i == 0 else "armR"], k).normalized()
