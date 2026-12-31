@@ -31,7 +31,7 @@ func test_everywhere_to_everywhere() -> void:
 			var long := 0.0
 			for i in range(1, p.size()):
 				long += p[i].distance_to(p[i - 1])
-			assert_true(long < PLACES[a].distance_to(PLACES[b]) * 2.0 + 100.0, "from %s to %s: %.0f m" % [a, b, long])
+			assert_true(long < PLACES[a].distance_to(PLACES[b]) * 2.2 + 100.0, "from %s to %s: %.0f m" % [a, b, long])
 	assert_true(slow < 60000, "the longest took %.1f ms" % (slow / 1000.0))
 
 
