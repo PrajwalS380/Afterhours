@@ -16,7 +16,7 @@ const BLOCKS := [Rect2(-4.2, -17.6, 133.2, 35.2), Rect2(-18, 17.6, 125, 211.4)] 
 enum { GRASS, STRAW, RED, SAND, PEBBLES, ROCK, PANS, MUD }
 const UNDER_FOOT := ["mud", "mud", "stone", "mud", "stone", "stone", "stone", "mud"]      ## for the sound of steps
 
-static var wanted := false
+static var wanted := "--wide" in OS.get_cmdline_user_args()
 static var _the: KvGroundPlan
 
 var high := PackedFloat32Array()
