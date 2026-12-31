@@ -29,6 +29,7 @@ var _seen := Vector3.INF
 var _many := {}                          ## name → MultiMeshInstance3D
 var _cells := []                         ## [middle, its things as [kind, x, z, near shape, 12 numbers], what of it is drawn far away: {id: numbers}, reach]
 var _looked := Vector2.ZERO
+var stands := 0.0                        ## 0…1: time stands still
 var _tuft: MultiMeshInstance3D
 var _t := 0.0
 
@@ -121,8 +122,13 @@ func weather(wet: float, wind := 0.35) -> void:
 		m.set_shader_parameter("wind", wind)
 
 
+## How far leaves swing in a wind of so many m/s: 0.35 in a fresh one, 1 in a storm.
+static func sways(wind: float) -> float:
+	return clampf(0.08 + wind * 0.045, 0.08, 1.0)
+
+
 func _process(dt: float) -> void:
-	_t = fmod(_t + dt, 3600.0)
+	_t = fmod(_t + dt * (1.0 - stands), 3600.0)
 	leaves.set_shader_parameter("now", _t)
 	grass.set_shader_parameter("now", _t)
 

@@ -2724,6 +2724,8 @@ func _process(dt: float) -> void:
 		lane.dress.rain(0.75 * _wet)
 		cover.rain(0.75 * _wet)
 		ashore.rain(0.75 * _wet)
+		if lane.wide_look:
+			lane.wide_look.weather(0.75 * _wet)
 	var w := {"rain": falls, "wind": air.wind, "wind_dir": 75.0, "fog": sees, "quiet_minute": still(), "snow": clampf(_now[0] * 6.0 + snow, 0.0, 1.0) if frost else 0.0,
 		"lit": 0.8 * smoothstep(60.0, 28.0, _now[3]) * (0.25 if mind.dark else 1.0) if KvNightKind.has(rules.level, "fog") else 0.4 * smoothstep(50.0, 25.0, sees) + 0.55 * snow if frost else 0.0}
 	_rimes(frost)
@@ -2733,6 +2735,9 @@ func _process(dt: float) -> void:
 	storm.weather(w)
 	flood.weather({"wind": _now[1], "flood": _now[5]})
 	shore.weather(_now[1])
+	if lane.growth:
+		lane.growth.weather(0.75 * _wet, KvGrowth.sways(_now[1]))
+		lane.growth.stands = sound.hush         # when time stands, no leaf moves
 	shore.hear(walker.eye.global_position)
 	ashore.look_from(walker.eye.global_position)
 	if rock and rock.since() >= 0.0:             # the sea runs out, and comes back in one wave

@@ -174,3 +174,21 @@ func test_from_a_doorway_the_way_leads_out() -> void:
 	assert_true(way[1].x < 77.6, "on the other side: %s" % way)
 	way = g.way(Vector2(95.8, -6.5), Vector2(88.0, -8.0))
 	assert_true(way[1].x < 95.6, "but in to the fire: %s" % way)
+
+
+## Leaves lean with the wind, and none moves while time stands.
+func test_growth_goes_with_the_night() -> void:
+	assert_true(KvGrowth.sways(2.0) < 0.25 and KvGrowth.sways(20.0) > 0.9, "soft wind, storm")
+	KvGroundPlan.wanted = true
+	var g := KvGrowth.new()
+	add_child(g)
+	g.weather(0.6, 0.8)
+	assert_near(g.leaves.get_shader_parameter("wind"), 0.8, 0.001, "wind")
+	assert_near(g.stone.get_shader_parameter("wet"), 0.6, 0.001, "wet")
+	g._process(0.5)
+	var was: float = g.leaves.get_shader_parameter("now")
+	g.stands = 1.0
+	g._process(0.5)
+	assert_near(g.leaves.get_shader_parameter("now"), was, 0.0001, "time stands")
+	g.queue_free()
+	KvGroundPlan.wanted = false
