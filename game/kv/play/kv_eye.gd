@@ -107,7 +107,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_knock *= exp(-11.0 * dt)
 	_fight = lerpf(_fight, fight, 1.0 - exp(-3.5 * dt))
 	_aside = lerpf(_aside, aside, 1.0 - exp(-4.0 * dt))
-	_room = lerpf(_room, room, 1.0 - exp(-3.0 * dt))
+	_room = lerpf(_room, room, 1.0 - exp(-2.4 * dt))
 	var late := 1.0 - exp(-dt / maxf(late_s, 0.001))
 	var turn := Basis(Vector3.UP, yaw + aside_look.x) * Basis(Vector3.RIGHT, clampf(pitch + aside_look.y, -1.25, 1.1))
 	inside = move_toward(inside, 1.0 if first_person or indoors else 0.0, dt / (0.28 if first_person else 0.45))
