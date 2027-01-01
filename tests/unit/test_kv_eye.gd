@@ -128,6 +128,26 @@ func test_head_and_feet_are_in_the_picture() -> void:
 		e.queue_free()
 
 
+## Down the stairs of a hall with something close behind: the picture comes near, and lower, so the head stays in its middle (D-2013).
+func test_down_the_stairs_the_head_stays_in_the_middle() -> void:
+	var wall := _thing(Vector3(6, 8, 0.4), Vector3(0, 2, 1.5))
+	var e := _eye()
+	await get_tree().physics_frame
+	e.pitch = deg_to_rad(-26.0)
+	e.room = 1.0
+	for i in 150:
+		e.sunk = 0.33 + 0.06 * sin(i * 0.63)      # the body goes up and down with each tread
+		var was := e.global_position.y
+		e.follow(Vector3.ZERO, Vector3(0, 1.62 - e.sunk, 0), 0.0, 0.0, 1.0 / 30.0)
+		if i > 90:
+			assert_true(absf(e.global_position.y - was) * 30.0 < 0.15, "the treads aren't felt: %.2f m/s" % (absf(e.global_position.y - was) * 30.0))
+	var q := e.global_transform.affine_inverse() * Vector3(0, 1.29, 0)
+	var down := rad_to_deg(atan2(-q.y, -q.z)) / e.fov
+	assert_true(absf(down) < 0.25, "the head is %.2f pictures below the middle" % down)
+	wall.free()
+	e.queue_free()
+
+
 func _thing(size: Vector3, at: Vector3) -> StaticBody3D:
 	var s := StaticBody3D.new()
 	var c := CollisionShape3D.new()

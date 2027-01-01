@@ -54,6 +54,7 @@ func _ready() -> void:
 	_n._wear("oilskin")
 	_n._others_go(false)
 	_n.stopped.new_night(0, 0)
+	_lists = a.has("list")
 	if a.has("only"):
 		_scene = int(a.only)
 		_last = _scene
@@ -192,8 +193,24 @@ func _shoot(dt: float) -> void:
 		_over = _i == _way.size() - 1
 
 
+var _said := 0.0
+var _lists := false
+
+## --list 1: where the camera is, and where the head and the feet are in the picture (0 top, 1 bottom)
+func _say() -> void:
+	var e := _n.walker.eye
+	var at: Vector3 = _town.at.affine_inverse() * _n.walker.body.global_position
+	var high := get_viewport().get_visible_rect().size.y
+	var head := e.unproject_position(_n.walker.look.bone_at("head")).y / high
+	var feet := e.unproject_position(_n.walker.body.global_position).y / high
+	print("  %4.1f s at %5.1f %4.1f %5.1f  pitch %4.0f far %.2f room %.2f hall %.2f duck %.2f points %.2f tight %.2f  head %.2f feet %.2f" % [_s, at.x, at.y, at.z, rad_to_deg(e.pitch), e._far, e._room, e._hall, e._duck, e._points, e._tight, head, feet])
+
+
 func _process(dt: float) -> void:
 	_s += dt
+	if _s - _said > 0.25 and _lists:
+		_said = _s
+		_say()
 	var g := _n.fists.gun
 	var look: String = SCENES[_scene][2].get_slice("/", 1)
 	if g and g.look.held and look != "" and g.look.held.shape.wears == null:
