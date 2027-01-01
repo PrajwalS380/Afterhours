@@ -243,7 +243,7 @@ func test_clothes_out_of_the_gold_chest_go_to_the_wardrobe() -> void:
 	await _frames(h)
 	h.face.choose("chest:wear")
 	assert_eq(h.face.page, "trunk")
-	assert_true(p.on.is_empty(), "clothes are not a look of a gun")
+	assert_false(p.on.keys().any(func(k: String) -> bool: return KvGuns.is_gun(k)), "clothes are not a look of a gun: %s" % [p.on])      # a sculpted piece is kept under its place on the body (D-1975)
 	h.free()
 	KvPurse._one = null
 
