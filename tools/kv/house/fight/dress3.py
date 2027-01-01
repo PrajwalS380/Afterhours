@@ -28,7 +28,7 @@ ROOMS = {"west hall": ("b7b09c", "5e6f62"), "east hall": ("b9ae94", "6a5f4c"), "
 
 def wheel_(k, x, y, d, r, lie):
     """An iron tram wheel: tyre with its flange, a dished disc with holes, the hub."""
-    k.lathe(x, y, d, [(0.0, -0.09), (0.09, -0.09), (0.1, -0.03), (r * 0.8, -0.015), (r * 0.82, -0.05), (r * 0.95, -0.05), (r * 0.95, 0.04), (r, 0.045), (r, 0.075), (r * 0.82, 0.075), (r * 0.8, 0.025), (0.1, 0.04), (0.08, 0.09), (0, 0.09)], RUST.but(colour="3b2a22"), 24, lie=lie)
+    k.lathe(x, y, d, [(0.0, -0.09), (0.09, -0.09), (0.1, -0.03), (r * 0.8, -0.015), (r * 0.82, -0.05), (r * 0.95, -0.05), (r * 0.95, 0.04), (r, 0.045), (r, 0.075), (r * 0.82, 0.075), (r * 0.8, 0.025), (0.1, 0.04), (0.08, 0.09), (0, 0.09)], RUST.but(colour="3b2a22"), 18, lie=lie)
     k.lathe(x, y, d, [(r * 0.952, -0.045), (r * 0.958, -0.045), (r * 0.958, 0.035), (r * 0.952, 0.035)], STEEL.but(colour="5d5e5e"), 20, lie=lie)
     for i in range(5):
         a = 1.2566 * i + 0.3
@@ -268,7 +268,7 @@ def lifted(k, b):
 def glazing(k, x, d0, d1, y0, y1):
     """The upright side of a tooth: iron bars, and panes where somebody's dust or paint keeps them from being clear."""
     k.turn = lambda p: np.stack([p[:, 2], p[:, 1], p[:, 0]], 1)
-    n = round((d1 - d0) / 0.62)
+    n = round((d1 - d0) / 0.85)
     for y in (y0 + 0.02, (y0 + y1) / 2, y1 - 0.06):
         k.box(d0, d1, y, y + 0.05, x - 0.03, x + 0.03, GREEN_, 0)
     for i in range(n + 1):
