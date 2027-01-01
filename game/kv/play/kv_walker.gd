@@ -309,7 +309,7 @@ func leap() -> void:
 	_leap = true
 
 
-## A way over or down, looked for five times a second.
+## A way over or down, looked for five times a second. Somebody in front of you, or a thing to take, goes before it: the jump button climbs too.
 func _ways(dt: float) -> Array:
 	if ways == null or rest or limbs.busy(body) or not body.is_on_floor():
 		_way = {}
@@ -323,7 +323,7 @@ func _ways(dt: float) -> Array:
 			var over := body.could_climb_over()
 			if over != Vector3.INF:
 				_way = {"what": "over", "at": over}
-	return [] if _way.is_empty() else [{"id": "way", "at": body.global_position + Vector3.UP + (Basis(Vector3.UP, eye.yaw) * Vector3.FORWARD) * 1.0, "reach": 1.7, "verb": "jump" if _way.what in ["jump", "drop"] else "climb"}]
+	return [] if _way.is_empty() else [{"id": "way", "at": body.global_position + Vector3.UP + (Basis(Vector3.UP, eye.yaw) * Vector3.FORWARD) * 1.0, "reach": 1.7, "first": -1, "verb": "jump" if _way.what in ["jump", "drop"] else "climb"}]
 
 
 ## The real ground under a point: steps and kerbs first, then everything else.
