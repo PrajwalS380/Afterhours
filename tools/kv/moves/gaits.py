@@ -4,7 +4,7 @@
    Cuts each recording into whole steps, from the left foot touching the ground until it does so again, and keeps for 32 moments
    how hips, chest, head, arms and feet are held. All in the frame in which the person looks forward: +z ahead, +x to their
    left, y up. Lengths are shares of the leg's length, so they fit every body."""
-import re, sys
+import os, re, sys
 import numpy as np
 
 UNIT = 0.056444            # m in one unit of the CMU recordings
@@ -15,6 +15,9 @@ def rot(axis, deg):
     a = np.radians(deg); c, s = np.cos(a), np.sin(a); o, l = np.zeros_like(a), np.ones_like(a)
     m = {"X": [l, o, o, o, c, -s, o, s, c], "Y": [c, o, s, o, l, o, -s, o, c], "Z": [c, -s, o, s, c, o, o, o, l]}[axis]
     return np.stack(m, -1).reshape(-1, 3, 3)
+
+
+HALF = ("139", "141", "143")              # filmed 60 times a second, and their files say 120: a stride would take half a second
 
 
 def read(path):
@@ -41,6 +44,8 @@ def read(path):
         elif w[0] == "CHANNELS" and not end:
             now["order"] = [c for c in w[2:]]
     rate = 1.0 / float(re.search(r"Frame Time:\s*([\d.]+)", body).group(1))
+    if os.path.basename(path).split("_")[0] in HALF:
+        rate /= 2
     rows = [r for r in body.split("Frame Time", 1)[1].split("\n")[1:] if r.strip()]
     a = np.array([[float(v) for v in r.split()] for r in rows])[1:]          # the first one is a pose with the arms out
     out, i = {}, 0

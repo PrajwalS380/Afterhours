@@ -175,8 +175,9 @@ func _touch(h: KvFireside, down: bool) -> void:
 
 func test_from_the_shell_to_the_gun_in_your_hand() -> void:
 	var p := _purse()
-	for id: String in KvSeaChests.CLOTHES[2]:    # only guns are left
-		p.give("wear", id)
+	var dress: Array = KvSeaChests.pool()[2].filter(KvSeaChests.is_dress)
+	for id: String in dress:                   # only guns are left
+		p.give("wear", id.get_slice("/", 1))
 	p.moti = 60
 	var h := _home(p)
 	await _frames(h)
@@ -185,7 +186,7 @@ func test_from_the_shell_to_the_gun_in_your_hand() -> void:
 	assert_false("chest:open:bronze" in ids, "not enough shells: nothing to touch")
 	h.face.choose("chest:open:gold")
 	h.face.choose("chest:open:gold")
-	assert_eq([p.moti, p.owned.size()], [0, 1 + KvSeaChests.CLOTHES[2].size()], "yours before the lid moves, and only once")
+	assert_eq([p.moti, p.owned.size()], [0, 1 + dress.size()], "yours before the lid moves, and only once")
 	assert_eq(KvPurse.kept(F).owned, p.owned, "written down already")
 	assert_true(h.chest != null)
 	await _frames(h)
@@ -242,7 +243,7 @@ func test_clothes_out_of_the_gold_chest_go_to_the_wardrobe() -> void:
 	await _frames(h)
 	h.face.choose("chest:wear")
 	assert_eq(h.face.page, "trunk")
-	assert_true(p.on.is_empty(), "clothes are not a look of a gun")
+	assert_false(p.on.keys().any(func(k: String) -> bool: return KvGuns.is_gun(k)), "clothes are not a look of a gun: %s" % [p.on])      # a sculpted piece is kept under its place on the body (D-1975)
 	h.free()
 	KvPurse._one = null
 

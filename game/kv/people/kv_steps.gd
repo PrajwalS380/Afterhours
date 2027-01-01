@@ -65,8 +65,13 @@ var turned := 0.0                        ## rad: hips and feet go with a way tha
 var _way := Vector3.ZERO                 ## the way until now
 var _backs := false
 var _short := 1.0
+var _stairs_near := false                ## on them in a step or two
+var _under: Array[float] = [0.0, 0.0]   ## the ground a foot in the air is lifted from
 var on_stairs := 0.0                     ## 0…1
-
+var real := false                        ## move as recorded people do (KvMotion); on stairs and in a fist fight the feet are still worked out here
+var motion: KvMotion                     ## while it does
+var leg := 0.84                          ## m, hip to ankle
+var _settle := 0.0
 
 func _init() -> void:
 	feet[1].side = -1.0
@@ -79,6 +84,7 @@ func reset(at: Vector3, facing: float) -> void:
 	vel = Vector3.ZERO
 	speed = 0.0
 	moving = false
+	motion = null
 	turned = 0.0
 	_way = Vector3.ZERO
 	for f in feet:
@@ -129,8 +135,75 @@ func step(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		phase = fposmod(phase + speed * dt / stride, 1.0)
 	else:
 		moving = false
+	if _recorded(dt):
+		return
 	for i in 2:
 		_one(i, dt)
+
+
+## The feet as a recorded person puts them. false: not now.
+func _recorded(dt: float) -> bool:
+	_settle = 0.0 if moving else _settle + dt
+	var wanted := real and on_stairs < 0.25 and not _stairs_near and stance < 0.3
+	if motion == null:
+		if not wanted or not moving:
+			return false
+		motion = KvMotion.new()
+		motion.leg = leg
+		motion.begin(pos, yaw + turned, vel, feet[0].spot, feet[1].spot, feet[0].yaw, feet[1].yaw)
+		for i in 2:
+			motion.take(i, feet[i], pos)
+	var stands: bool = motion.on[0] and motion.on[1]
+	if not wanted or _settle > 0.5 or (_settle > 0.12 and stands and motion.clip_speed < 0.35):      # back to the worked-out feet, from where they are
+		motion = null
+		for f in feet:
+			if not f.planted:
+				var up := f.lift
+				_lift(f, 0.26)
+				f.from.y += up
+		if moving:
+			_again(vel / speed)
+		return false
+	var mid := minf((feet[0].spot.y + feet[1].spot.y) * 0.5, minf(feet[0].spot.y, feet[1].spot.y) + 0.12)
+	motion.low = [mid - feet[0].spot.y, mid - feet[1].spot.y]
+	motion.step(dt, pos, yaw + turned, vel)
+	for i in 2:
+		var f := feet[i]
+		var was := f.planted
+		f.planted = motion.on[i]
+		f.yaw = motion.foot_yaw[i]
+		f.roll = motion.roll(i)
+		f.bend = (maxf(f.roll, 0.0) - 4.0 * tip(f.roll)) * (1.0 if f.planted else 0.35)
+		f.load = (0.5 if motion.on[1 - i] else 1.0) if f.planted else 0.0
+		f.time = maxf(motion.air[i] + motion.left[i], 0.05)
+		f.t = 1.0 if f.planted else clampf(motion.air[i] / f.time, 0.0, 0.99)
+		if was and f.planted:
+			f.lift = 0.0
+			continue
+		var at := Vector3(motion.spot[i].x, pos.y, motion.spot[i].y)
+		var g: Dictionary = _ground(at)
+		var n := Vector3.UP
+		if not g.is_empty():
+			at.y = g.y
+			n = g.n if (g.n as Vector3).y > 0.1 else Vector3.UP
+		var under := at.y                    # over a kerb in time, and not through the ground behind it
+		if not f.planted:
+			var toes: Dictionary = _ground(at + vel * minf(motion.left[i], 0.12))
+			if not toes.is_empty() and float(toes.y) > at.y + 0.02 and float(toes.y) < at.y + 0.5:
+				under = float(toes.y) + 0.05
+			if was:
+				_under[i] = f.spot.y
+			_under[i] = lerpf(_under[i], under, 1.0 - exp(-(38.0 if under > _under[i] else 14.0) * dt))
+			under = _under[i]
+		var high := maxf(under + motion.lift(i), at.y)
+		f.spot = at
+		f.to = at
+		f.normal = f.normal.slerp(n, 1.0 - exp(-20.0 * dt)) if f.normal.dot(n) < 0.9999 else n
+		f.to_normal = n
+		f.lift = 0.0 if f.planted else maxf(high - at.y, 0.0)
+		if f.planted and not was:
+			stepped.emit(i, f.spot, clampf(0.35 + speed * 0.2, 0.35, 1.5))
+	return true
 
 
 func _one(i: int, dt: float) -> void:
@@ -239,14 +312,18 @@ func _on_stairs() -> bool:
 	var way := vel / speed
 	var last := {}
 	var edges := 0
-	for d: float in [-0.35, -0.21, -0.07, 0.07, 0.21, 0.35, 0.49]:
+	var here := 0
+	for d: float in [-0.35, -0.21, -0.07, 0.07, 0.21, 0.35, 0.49, 0.63, 0.77]:
 		var g: Dictionary = _ground(pos + way * d)
 		if g.is_empty():
 			continue
 		if not last.is_empty() and (g.n as Vector3).y > 0.97 and absf(float(g.y) - float(last.y)) > 0.09:
 			edges += 1
 		last = g
-	return edges >= 2
+		if d < 0.5:
+			here = edges
+	_stairs_near = edges >= 2
+	return here >= 2
 
 
 ## Nobody runs sideways with the hips square: they turn into the way and the shoulders stay with the gun. Backwards they turn
@@ -260,6 +337,8 @@ func _turn_hips(dt: float) -> void:
 		if _backs:
 			off = wrapf(off - PI, -PI, PI)
 		want = clampf(off * 0.60, -0.80, 0.80) * smoothstep(0.3, 1.4, speed) * (1.0 - stance)
+		if motion:                           # people were recorded going sideways up to 2 m/s: slowly the hips stay square, fast they turn into the way
+			want = clampf(off * lerpf(0.30, 0.88, smoothstep(1.3, 3.2, speed)), -1.15, 1.15) * smoothstep(0.3, 1.4, speed)
 	else:
 		for f in feet:
 			want += 0.5 * clampf(wrapf(f.yaw - f.side * toe_out - yaw, -PI, PI), -0.8, 0.8) * 0.6

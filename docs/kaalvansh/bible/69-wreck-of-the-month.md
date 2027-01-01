@@ -28,7 +28,7 @@ A hatch costs 149 Mohar. Each closed one has the same chance: 1 in 10, then 1 in
 After them 3:17 and Last Tram, and then one new Living gun each month. A ship comes back when all have been there. Clothes sculpted for one ship take the place of some gun looks as soon as they exist.
 
 ## The rules that stay
-1. **An outfit can lie behind a hatch too** (D-1963): a whole sculpted set, never in a chest.
+1. **An outfit can lie behind a hatch too** (D-1963): a whole sculpted set, never in a chest. Single sculpted pieces do lie in the Gold Chest (D-1975): five of them now. One of them may be worn over an outfit.
 1. **Looks only.** Nothing in her helps in a fight. The nine wakings of a Living gun are still earned by playing.
 2. **No rush.** The days that are left stand there small. No "last chance", no "almost", no blinking.
 3. **More than one hatch at a time needs two touches.** The button asks "Sure?".

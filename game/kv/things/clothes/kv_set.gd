@@ -57,6 +57,33 @@ static func of(kind: String) -> Dictionary:
 	return LOOKS.get(kind, {})
 
 
+## A sculpted piece that is worn by itself, out of the Gold Chest (D-1975): "wear/band_coat" in the purse.
+static func is_single(kind: String) -> bool:
+	return of(kind).has("grade")
+
+
+static func singles(slot := "") -> Array:
+	return LOOKS.keys().filter(func(k: String) -> bool: return is_single(k) and (slot == "" or LOOKS[k].slot == slot))
+
+
+## Everything somebody wears as a look is one word, "rainkeeper,tyre_boots": a set, and pieces over it. What nobody knows is left out.
+static func clean(word: String) -> String:
+	if word.length() > 160:
+		return ""
+	var out := []
+	for id: String in word.split(",", false):
+		if (SETS.has(id) or is_single(id)) and not id in out:
+			out.append(id)
+	return ",".join(out)
+
+
+static func kinds(word: String) -> Array:
+	var out := []
+	for id: String in word.split(",", false):
+		out.append_array(SETS[id] if SETS.has(id) else [id] if is_single(id) else [])
+	return out
+
+
 ## What somebody is drawn in who found `kinds` and wears the looks `over`: a look takes the place of what is on the same part of the body.
 static func over(kinds: Array, looks: Array) -> Array:
 	var slots := {}
@@ -111,6 +138,26 @@ static func _made(out: Array) -> ArrayMesh:
 
 static func mesh(b: KvBody, kind: String, level: int) -> ArrayMesh:
 	return _meshes["%s %s %d" % [b.who, kind, level]]
+
+
+## One piece that nobody wears, as it lies in a chest: what it is cut for is `b`. A coat is folded, its collar and its braid on top.
+static func alone(b: KvBody, kind: String) -> Node3D:
+	var out := Node3D.new()
+	ready(b, kind, 0, true)
+	var n := MeshInstance3D.new()
+	n.mesh = mesh(b, kind, 0)
+	n.material_override = material(kind, 0)
+	out.add_child(n)
+	var size := n.mesh.get_aabb()
+	var slot: String = of(kind).slot
+	if slot == "body":
+		out.add_child(KvPieceShapes.thing(kind, "folded"))
+	if slot in ["body", "back"]:                                         # on its back, its front up
+		n.basis = Basis(Vector3.RIGHT, -PI / 2) if slot == "body" else Basis(Vector3.RIGHT, PI / 2)
+	n.basis = n.basis.scaled(Vector3.ONE * (0.62 if slot == "body" else 1.0))
+	size = Transform3D(n.basis) * size
+	n.position = Vector3(-size.get_center().x, (0.085 if slot == "body" else 0.0) - size.position.y, -size.get_center().z)
+	return out
 
 
 static func material(kind: String, level: int) -> ShaderMaterial:
