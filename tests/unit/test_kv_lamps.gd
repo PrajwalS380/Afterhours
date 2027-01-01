@@ -231,13 +231,13 @@ func test_a_flicker_ends_and_everything_can_go_out() -> void:
 	_close()
 
 
-func test_one_draw_for_the_lamps_and_one_for_what_they_paint() -> void:
+func test_few_draws_for_the_lamps_and_for_what_they_paint() -> void:
 	await _open()
 	var look := _lane.lights.look
-	assert_eq(look.things.mesh.get_surface_count(), 1)
-	assert_eq(look.pools.mesh.get_surface_count(), 1)
-	var n: int = look.things.mesh.surface_get_array_index_len(0) / 3
+	assert_between(look.things.get_child_count(), 1, 9)      # a piece for each zone: what lies behind a house isn't drawn (K-64)
+	assert_between(look.pools.get_child_count(), 1, 9)
+	var n := KvZones.triangles(look.things)
 	assert_true(n < 12000, "%d triangles of lamps" % n)
-	assert_true(look.pools.mesh.surface_get_array_index_len(0) / 3 < 1500)
-	print("  lamps: %d triangles, pools: %d" % [n, look.pools.mesh.surface_get_array_index_len(0) / 3])
+	assert_true(KvZones.triangles(look.pools) < 1500)
+	print("  lamps: %d triangles, pools: %d" % [n, KvZones.triangles(look.pools)])
 	_close()

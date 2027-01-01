@@ -25,6 +25,7 @@ static var _bank := {}
 static var _turn := {}
 static var _mesh := {}
 
+var echoes: KvFarShot                    ## none on a server
 var _flames: Array[Dictionary] = []       ## four of them, used in turn
 var _next := 0
 var _tails := {}                          ## of whom: the answer of the lane that still sounds
@@ -64,6 +65,8 @@ static func hand(kind: String, what: String) -> String:
 func _ready() -> void:
 	if NetService.is_server_mode():        # it has no eyes and no ears
 		return
+	echoes = KvFarShot.new()
+	add_child(echoes)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for i in 4:
 		var l := OmniLight3D.new()
@@ -90,12 +93,15 @@ func sound(kind: String, who: String, at: Vector3, own: bool, ear: Vector3) -> v
 	var d := 0.0 if own else at.distance_to(ear)
 	var loud: float = KvGuns.KINDS[kind].loud
 	var late := maxf(d - 6.0, 0.0) / SPEED
+	var shut := 0.0 if own else echoes.heard(who, at, ear, loud)      # houses between you: dull, and the fronts answer (AD-3)
 	var near := 1.0 - smoothstep(CLOSE, FAR, d)
 	var below := _covered(at)
 	if near > 0.03:
 		_send(voice(kind), at, late, own, linear_to_db(near) + 4.0 * loud - (1.0 if own else 0.0), 24.0, 110.0, randf_range(0.985, 1.02))
 	if near < 0.97:
-		_send("far_" + TAIL[kind], at, late, false, linear_to_db(1.0 - near) + 6.0 + 4.0 * loud, 30.0, KvGuns.HEARD * 2.2, randf_range(0.97, 1.03))
+		var far := _send("far_" + TAIL[kind], at, late, false, linear_to_db(1.0 - near) + 6.0 + 4.0 * loud - 3.0 * shut, 30.0, KvGuns.HEARD * 2.2, randf_range(0.97, 1.03))
+		if shut > 0.5:
+			far.attenuation_filter_cutoff_hz = KvFarShot.DULL_HZ
 	if near > 0.03:                          # between walls it is short and hard, outside the whole lane speaks
 		_answer(who, "tail_" + TAIL[kind], at, late + 0.012, own, linear_to_db(near) + 1.5 * loud - (7.0 if below else 1.0), 1.32 if below else 1.0)
 

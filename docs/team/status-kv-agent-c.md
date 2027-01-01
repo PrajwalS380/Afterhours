@@ -81,6 +81,82 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - **Files of the Lead's that I touched:** the new `.import` files in `game/ui/pictures` and `game/ui/home/things`. No code.
 - **The biggest saving left:** the characters of the old modes (`game/art/characters`), 18.4 MB. They stay as long as the old modes can be played: a question for the owner.
 
+## K-64: a lighter port and lane (`renders/K-64-weight.webp`, left before, right after)
+
+The same pictures with far fewer triangles; the phone file is 449 KB smaller, too.
+
+Middle, draws / triangles:
+
+| Place | level 1 before | level 1 after | level 6 before | level 6 after |
+|---|---|---|---|---|
+| lane low | 257 / 575,234 | 315 / 401,513 | 346 / 787,518 | 385 / 541,320 |
+| lane mid | 229 / 633,732 | 249 / 407,059 | 282 / 736,312 | 288 / 484,315 |
+| lane mid side | 212 / 514,043 | 181 / 288,056 | 287 / 703,676 | 263 / 423,193 |
+| lane end | 170 / 315,203 | 220 / 261,774 | 206 / 495,393 | 251 / 421,900 |
+| street 37 | 350 / 337,274 | 341 / 285,342 | 409 / 523,186 | 380 / 400,952 |
+| street 78 | 157 / 192,548 | 220 / 189,930 | 258 / 533,366 | 290 / 381,153 |
+| middle | 72 / 153,485 | 104 / 123,293 | 245 / 549,404 | 283 / 372,517 |
+| quay north | 243 / 247,938 | 272 / 227,128 | 346 / 522,159 | 374 / 436,292 |
+| quay crane | 100 / 156,474 | 136 / 146,138 | 246 / 526,500 | 281 / 419,210 |
+| square | 137 / 155,776 | 154 / 152,382 | 241 / 445,579 | 265 / 354,999 |
+| roof | 128 / 177,574 | 157 / 140,201 | 283 / 525,157 | 404 / 476,101 |
+| shore | 361 / 358,474 | 349 / 300,952 | 222 / 361,091 | 211 / 277,343 |
+
+On level 6 middle, street 78, the square and the shore are under 400,000 now (street 37 is 400,952), before only the shore was. Still over: the lane (its own houses are next, step b), both quays and the roof. Draws: the roof has 404. On level 1 only two places in the lane are left, at 401,000 and 407,000.
+
+What was done, in the order the Lead gave, each step alone and looked at before and after:
+
+1. **Shadows from plain blocks.** The lane's houses threw their shadows with every sill and bar. Now `KvPortShade` does it for them as for the port: walls, roofs, posts and rails with their real openings. Furniture throws its own shadow once one is inside the house.
+2. **Lamps, far city and street cover in pieces** (`KvZones`), so houses hide them and what lies behind you isn't drawn.
+3. **A table of what is in sight** (`KvSeen`, `seen.bin`, 111 KB, `tools/kv/island/seen.py`): for each 3 m of the lane and the port it tells which plots of plants, houses, halls and sheds one can see at all, at two heights. Only real walls hide, nothing that moves or breaks. Checked with other lines: 190 of 1.4 million pairs are missing in it. **Make it anew when houses or plants move.** Where only paving lies around, the walking square of grass rests.
+4. **Houses cut by side** (`kv_house_sides.tscn`): what faces or hangs on the back can't be seen from the front and the other way round. Nothing of a house changes.
+   Each port house also has its own far drawing from 25 m (step a), made by the house maker; the rows' joint ones and 16 files of 1.1 MB for the lane's neighbours are gone. When it comes, the outline moves by 1 to 2 pixels at 1280 wide, railings by 3 (`kv_far_swap.tscn`). The five workshops change at 45 m only, for their far drawing has closed doors.
+5. **Slits closed** between the hiding boxes of neighbours; through them whole rows behind the lane were drawn with no pixel to see.
+6. **An old mistake of mine found by the new test:** palms and rocks beyond about 90 m were never drawn, a number was compared with the wrong kind. Now they are, beyond 150 m with a few triangles each.
+
+Nothing comes late: `test_kv_growth_seen.gd` turns 180 degrees in 0.3 s at 30 pictures a second, each picture drawn with the choice made for the one before; every palm in sight is there.
+
+Milliseconds can't be measured honestly here: this computer draws with its processor, not with a phone's graphics chip.
+
+## The port's weight: the fixed measure (1 January 2027)
+
+Middle (`--tier 1`), 1280 × 576, seed 5, level 1 and 6, `--t 60`, real camera from behind, eleven others. Limit per picture: **400 draws, 400,000 triangles**.
+
+| Place | x, z, yaw, pitch | Level 1: draws / triangles | Level 6: draws / triangles |
+|---|---|---|---|
+| lane low | 4, 0, -1.5708, -0.1 | 257 / 575,234 **over** | 346 / 787,518 **over** |
+| lane mid | 45, 0, -1.5708, -0.1 | 229 / 633,732 **over** | 282 / 736,312 **over** |
+| lane mid side | 45, 0, 3.1416, -0.1 | 212 / 514,043 **over** | 287 / 703,676 **over** |
+| lane end | 112, 0, 1.5708, -0.1 | 170 / 315,203 | 206 / 495,393 **over** |
+| street 37 | 30, 37, 0.0000, -0.1 | 350 / 337,274 | 409 / 523,186 **over** |
+| street 78 | 60, 78, 0.0000, -0.1 | 157 / 192,548 | 258 / 533,366 **over** |
+| middle | 31, 60, -1.5708, -0.1 | 72 / 153,485 | 245 / 549,404 **over** |
+| quay north | -9, 30, -1.5708, -0.1 | 243 / 247,938 | 346 / 522,159 **over** |
+| quay crane | -9, 68, -1.5708, -0.1 | 100 / 156,474 | 246 / 526,500 **over** |
+| square | 22, 170, 0.0000, -0.1 | 137 / 155,776 | 241 / 445,579 **over** |
+| roof (stands at y 12) | 72, 50, 1.5708, -0.1 | 128 / 177,574 | 283 / 525,157 **over** |
+| shore | 20, -35, 3.1416, -0.1 | 361 / 358,474 | 222 / 361,091 |
+
+On level 1 the port isn't there yet (lane and shore only), so there the lane's rows count.
+
+One line for all (`--shots`): `4,0,-1.5708,-0.1,lane_low,third;45,0,-1.5708,-0.1,lane_mid,third;45,0,3.1416,-0.1,lane_mid_side,third;112,0,1.5708,-0.1,lane_end,third;30,37,0.0000,-0.1,street_37,third;60,78,0.0000,-0.1,street_78,third;31,60,-1.5708,-0.1,middle,third;-9,30,-1.5708,-0.1,quay_north,third;-9,68,-1.5708,-0.1,quay_crane,third;22,170,0.0000,-0.1,square,third;72,50,1.5708,-0.1,roof,third,y12;20,-35,3.1416,-0.1,shore,third`
+
+Where it comes from (level 6, `--who --houses` at 320 × 144; draws / thousand triangles; a part's own shadows count with the part as well as with the moon):
+
+| Part | lane low | lane mid | street 37 | street 78 | middle | quay crane |
+|---|---|---|---|---|---|---|
+| The lane's houses | 101 / 172 | 68 / 159 | 83 / 67 | small | 0 | small |
+| The moon's shadows | 179 / 148 | 110 / 133 | 96 / 23 | 122 / 190 | 101 / 116 | 43 / 64 |
+| The port's rows (`KvQuarterLook`) | 8 / 44 | small | 19 / 122 | 34 / 176 | 41 / 251 | 25 / 155 |
+| Rows behind the lane | 18 / 62 | 13 / 45 | 5 / 16 | 4 / 12 | small | 14 / 43 |
+| Plants of the island | 10 / 40 | 11 / 49 | 5 / 36 | 7 / 37 | 5 / 35 | 1 / 33 |
+| The far city | 5 / 28 | 5 / 28 | 5 / 28 | 5 / 28 | 5 / 28 | 5 / 28 |
+| Lamps | 4 / 22 | 4 / 22 | 4 / 22 | 4 / 22 | 4 / 22 | 4 / 22 |
+| Cover on the street | 9 / 24 | 8 / 34 | 7 / 27 | 6 / 27 | 8 / 28 | small |
+| Shelters | 121 / 36 | small | 90 / 20 | small | small | small |
+
+Nothing changed yet; the Lead decides what comes first.
+
 ## W-4: the cinema (1 January 2027)
 `renders/W-4-cinema.webp`: where it stands by day and night, the hall, behind the screen, the foyer, the balcony by day; all on Middle. `W-4-cinema-grey.webp`: the plan
 (before the last change below). 30 × 44 m, two floors, 16 rooms. No new surface or picture.
@@ -100,6 +176,8 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 
 **In the Lead's files, as asked:** `sites.json`, `kv_towns.gd`, `tools/kv/island/map.py`, `ground.bin`, `grows.json`, `map/island.webp`, four tests' counts; D-3115 in `docs/decisions.md`.
 Not asked for: in `tools/kv/island/ground.py` a site's own ground now stays level up to its edge, also beside a neighbour (one corner of S2 lay 24 cm low).
+
+**After the film in the real night:** the player ran against one of the night's chests, which stood in a narrow place. `ways.py` now puts chests beside the lines people walk, never where one can't get past, and in the way only where nothing else is left; most places in five houses are new. Filmed again: nobody stops. In `kv_shelters.gd` the lane's S1 and S2 no longer get the long lamp cord of the town houses with the same letters.
 
 ## K-63: places where one is stuck (1 January 2027)
 Agent D's robot player named six places in my folders. I ran it again on this branch, longer, and probed each place in 16 directions.

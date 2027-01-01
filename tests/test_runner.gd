@@ -32,6 +32,7 @@ class Crashes extends Logger:
 
 
 func _ready() -> void:
+	await get_tree().process_frame           # the tree is still being set up: a test that runs first could add nothing to itself
 	var crashes := Crashes.new()
 	OS.add_logger(crashes)
 	var passed := 0

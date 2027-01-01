@@ -7,8 +7,11 @@ const BACK := 4.3                        ## m behind you: you take up a third of
 const SIDE := 0.56
 const UP := 1.84
 const CLOSER := 0.5                      ## m it comes nearer when you run: you see the legs work (D-2009; 2.25 m cut them off)
+const WIDER := 20.0                      ## degrees more when a wall leaves it no room: you still see what you do with your legs (D-2017)
 const POST := 1.25                       ## m before the lens where a post is left out
 const PLAIN_NEAR := 0.05
+const CLOSE_NEAR := 0.02                 ## with a wall that close the corners of the picture would lie in it (D-2022)
+const EDGE := 0.10                       ## m from the lens to those corners, and a little
 const TILTS := 0.26                       ## rad the picture tilts for who leans: 15°
 const NEARER := 1.25                     ## m it comes nearer in a fight
 const POINTS := 0.7                      ## m it comes nearer while your gun is up (D-1994, D-2009)
@@ -56,6 +59,8 @@ var _far := BACK
 var _far_v := 0.0
 var _off := 0.0                          ## m to the side, now
 var _off_v := 0.0
+var _wide := 0.0                         ## degrees more, because a wall is close behind you
+var _wide_v := 0.0
 var _last := Vector3.INF                 ## the feet in the last picture
 var _go := Vector3.ZERO                  ## m/s of the feet, softly
 var _yaw_was := 0.0
@@ -237,8 +242,12 @@ func follow(feet: Vector3, head: Vector3, low: float, _out: float, dt: float, no
 		_far = clampf((stands - pivot).dot(turn.z), 0.0, _far)      # and goes out from there softly
 		_far_v = 0.0
 	global_transform = Transform3D(turn * _hand(), stands)
+	var wide := 0.0 if aim > 0.0 else WIDER * smoothstep(lerpf(2.9, 1.7, _room), 0.8, _far) * (1.0 - _aside) * (1.0 - closer)
+	var w_ := KvGun.glide(_wide, _wide_v, wide, 3.6, dt)
+	_wide = 0.0 if jumped else w_.x
+	_wide_v = 0.0 if jumped else w_.y
 	_lens = lerpf(_lens, lerpf(lerpf(fov_behind, 40.0, closer), fov_behind + 2.0, _rush), 1.0 - exp(-2.5 * dt))
-	fov = zoom(lerpf(_lens, fov_own, smoothstep(0.0, 1.0, inside)), lens, aim)
+	fov = zoom(lerpf(_lens + _wide, fov_own, smoothstep(0.0, 1.0, inside)), lens, aim)
 	if k > 0.0:
 		global_position = global_position.lerp(head, k) + turn.x * signf(_side) * PAST * sin(PI * minf(aim, 1.0)) * (1.0 - pow(aim, 6.0)) * (1.0 - smoothstep(0.0, 1.0, inside))
 	_past_a_post(space, turn, k, not_these)
@@ -259,6 +268,8 @@ func _past_a_post(space: PhysicsDirectSpaceState3D, turn: Basis, own_k: float, n
 				sides += int(not _inside(space, from + turn.x * s, not_these) and _free(space, from + turn.x * s, turn.z, POST, not_these) >= POST - 0.01)
 			if sides == 2:
 				wants = POST - maxf(f - 0.05, 0.0)
+	if wants == PLAIN_NEAR and _inside(space, global_position, not_these, EDGE):
+		wants = CLOSE_NEAR
 	if near != wants:
 		near = wants
 
