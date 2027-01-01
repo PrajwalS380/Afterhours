@@ -100,6 +100,12 @@ def clip(path, part):
         ankle = P[e + "Foot"]
         flatness = ankle - (f * (-hl) + np.stack([f[:, 0] * (np.cos(roll) * hl + np.sin(roll) * up), np.cos(roll) * up - np.sin(roll) * hl, f[:, 2] * (np.cos(roll) * hl + np.sin(roll) * up)], 1))
         spot = spot + (flatness - spot) * k[:, None]
+        # who rolls over the toes doesn't stand there any more: from then on the foot goes as it was recorded
+        go = np.linalg.norm(np.gradient(gaits.soft(spot, rate, 0.04)[:, [0, 2]], axis=0) * rate, axis=1)
+        e = np.flatnonzero(np.diff(np.concatenate([[False], on, [False]]).astype(int)))
+        for a, b in zip(e[0::2], e[1::2]):
+            while b < len(on) and b - a > 0.08 * rate and go[b - 1] > 0.45 and roll[b - 1] > 0.3:
+                b -= 1; on[b] = False
         heel = np.minimum(high, np.maximum(flatness[:, 1] - ground, 0.012 * size))
         lift = np.where(on, 0.0, high + (heel - high) * k)
         # out of standing and into it in a tenth of a second: 'on the ground' begins a few cm above it
@@ -158,7 +164,7 @@ def leans(m):
 
 
 # how far people lean ahead and how high their hips are, at m/s: degrees, share of standing
-UPRIGHT = {"chest": ([0, 1.3, 2.6, 4, 6], [1, 3.5, 8, 11, 13]), "hips": ([0, 1.3, 2.6, 4, 6], [1, 2, 5, 7, 8]), "hip": ([0, 1.3, 2.6, 4, 6], [0.992, 0.986, 0.960, 0.950, 0.945])}
+UPRIGHT = {"chest": ([0, 1.3, 2.6, 4, 6], [1, 3.5, 8, 11, 13]), "hips": ([0, 1.3, 2.6, 4, 6], [1, 2, 5, 7, 8]), "hip": ([0, 1.3, 2.6, 4, 6], [0.992, 0.984, 0.950, 0.938, 0.935])}
 
 
 def upright(all_):
@@ -222,7 +228,7 @@ def rings(r, leg):
             f[3][:] = np.where(f[0], 0.0, np.maximum(f[3], 0))
         q["yaw"] = close(r["yaw"][:, None])[:, 0]; c, s = np.cos(q["yaw"]), np.sin(q["yaw"])
         w = np.stack([c * q["v"][:, 0] + s * q["v"][:, 2], 0 * c, -s * q["v"][:, 0] + c * q["v"][:, 2]], 1) / HZ
-        q["root"] = np.concatenate([np.zeros((1, 3)), np.cumsum((w[1:] + w[:-1]) / 2, 0)]); q["bad"] = np.zeros(len(c), bool)
+        q["root"] = np.concatenate([np.zeros((1, 3)), np.cumsum((w[1:] + w[:-1]) / 2, 0)]); q["bad"] = np.zeros(len(c), bool); q["round"] = m
         out.append((q, err, m / HZ, v * leg))
     return out
 
@@ -269,17 +275,17 @@ def main():
             if t - s < 0.6 * HZ:
                 continue
             def cut(v): return [tuple(c[s:t] for c in o) for o in v] if isinstance(v, list) else v[s:t]
-            q = {k: cut(v) for k, v in r.items()}
+            q = {k: cut(v) for k, v in r.items() if k != "round"}; whole = (t - s) - r.get("round", 0)      # a ring's last round only says what comes after it
             if "--list" in sys.argv:
                 sp = np.hypot(q["v"][:, 0], q["v"][:, 2]) * leg
                 print("%-7s %4.1f s  %.1f–%.1f m/s  on the ground %.2f %.2f  hips %.2f–%.2f  furthest foot %.2f" % (f, (t - s) / HZ, np.percentile(sp, 10), np.percentile(sp, 90),
                     q["feet"][0][0].mean(), q["feet"][1][0].mean(), q["hip"][:, 1].min(), q["hip"][:, 1].max(), max(np.hypot(o[1], o[2])[o[0]].max() if o[0].any() else 0 for o in q["feet"])))
             for m in (q, mirror(q)):
-                clips.append((sum(len(x) for x in rows), t - s))
+                clips.append((sum(len(x) for x in rows), whole))
                 c = [m["v"][:, [0, 2]], np.gradient(m["yaw"])[:, None] * HZ, m["hip"], quat(m["hips"]), quat(m["chest"]), quat(m["head"]), m["armL"], m["foreL"], m["armR"], m["foreR"]]
                 for o in m["feet"]:
                     c.append(np.stack([o[0].astype(float), *o[1:]], 1))
-                rows.append(np.concatenate(c, 1)); looks.append(ahead(m)); names.append(f)
+                rows.append(np.concatenate(c, 1)[:whole]); looks.append(ahead(m)[:whole]); names.append(f)
     a = np.concatenate(rows); q = np.concatenate(looks)
     groups = [("foot", [0, 1, 2], 0.9), ("go", [3, 4, 5], 1.0), ("foot", [6, 7, 8], 0.9), ("go", [9, 10, 11], 1.0), ("v", [12, 13], 1.3)]
     for s, w in zip(range(3), (1.0, 1.2, 1.0)):
@@ -290,7 +296,7 @@ def main():
     q = (q * scale).astype("<f4")
     ok = np.zeros(len(a), bool)
     for s, n in clips:
-        ok[s:s + n - 9] = True                                            # never begin where it ends at once
+        ok[s:s + n - (9 if s < ring else 0)] = True                                            # never begin where it ends at once
     at = np.flatnonzero(ok)
     # balls of like moments: most of them needn't be looked at
     rng = np.random.default_rng(3); K = 96; mid = q[rng.choice(at, K, False)].copy()

@@ -177,7 +177,7 @@ func step(dt: float, pos: Vector3, way: float, velocity: Vector3) -> void:
 		_rate = lerpf(_rate, 1.0, 1.0 - exp(-12.0 * dt))
 		_long = lerpf(_long, 1.0, 1.0 - exp(-12.0 * dt))
 		_warp = lerpf(_warp, 0.0, 1.0 - exp(-10.0 * dt))
-	at = minf(at + dt * _hz * _rate, _last(at))
+	at = _on(at, dt * _hz * _rate)
 	row = _row_at(at)
 	_fade(dt)
 	for i in _w:
@@ -187,7 +187,15 @@ func step(dt: float, pos: Vector3, way: float, velocity: Vector3) -> void:
 
 
 func _rest() -> float:
-	return _last(at) - at
+	return _last(at) - at if at < _ring else INF
+
+
+## So many pictures on: a ring goes round, anything else ends.
+func _on(from: float, by: float) -> float:
+	if from < _ring:
+		return minf(from + by, _last(from))
+	var c := _of[int(from)]
+	return _clips[c * 2] + fposmod(from + by - _clips[c * 2], float(_clips[c * 2 + 1]))
 
 
 func _last(x: float) -> float:
@@ -212,7 +220,8 @@ func _row_at(x: float) -> PackedFloat32Array:
 	var i := int(x)
 	var k := x - i
 	var out := _a.slice(i * _w, i * _w + _w)
-	var b := (i + 1) * _w
+	var c_ := _of[i]
+	var b := (i + 1 if i + 1 < _clips[c_ * 2] + _clips[c_ * 2 + 1] else _clips[c_ * 2]) * _w
 	for c in _w:
 		out[c] += (_a[b + c] - out[c]) * k
 	return out
@@ -275,7 +284,7 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 	air[i] += dt
 	var s := there + (_foot_off[i] as Vector2) - p
 	var far := s.length()                     # as far as the leg reaches with the foot that high, and softly up to there
-	var most := _reaches(i, roll(i), maxf(row[f + 3], 0.0) + 0.03)
+	var most := _reaches(i, roll(i), maxf(row[f + 3], 0.0) + 0.05) - 0.04 * leg if s.dot(_last_v) < 0.0 else leg * FAR
 	var from := most * lerpf(1.0, 0.85, smoothstep(0.0, 0.12, air[i]))
 	if far > from:
 		s *= (from + (most - from) * (1.0 - exp(-(far - from) / maxf(most - from, 0.001)))) / far
@@ -283,8 +292,8 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 	foot_yaw[i] = told_yaw + _yaw_off[i]
 	left[i] = 0.5
 	for n in 16:
-		var x := int(at) + n
-		if x > _last(at) or _a[x * _w + f] > 0.5:
+		var x := int(_on(at, n))
+		if at < _ring and int(at) + n > _last(at) or _a[x * _w + f] > 0.5:
 			left[i] = n / _hz
 			break
 
@@ -299,7 +308,7 @@ func _reaches(i: int, rolled: float, up: float) -> float:
 	var r := maxf(rolled, 0.0)
 	var heel := 0.10 * cos(r) + 0.16 * sin(r)                      # the ankle above the ground, in legs
 	var ahead := 0.16 * (1.0 - cos(r)) + 0.10 * sin(r)             # and nearer to them as it rolls over the ball
-	var high := (1.1 * now[HIP + 1] - 0.03) + float(low[i]) / leg - heel - up
+	var high := 1.1 * now[HIP + 1] - 0.02 + float(low[i]) / leg - heel - up      # the hips may give two hundredths
 	return leg * minf(FAR, sqrt(maxf(1.0 - high * high, 0.0)) + ahead)
 
 
@@ -389,9 +398,9 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 	at = float(row)
 	var new := _row_at(at)
 	if me >= 0:                                       # not only the place but the speed goes on
-		var was := _row_at(minf(from + 1.0, _last(from)))
+		var was := _row_at(_on(from, 1.0))
 		var goes := _row_at(from)
-		var will := _row_at(minf(at + 1.0, _last(at)))
+		var will := _row_at(_on(at, 1.0))
 		for i in range(3, _w):
 			_off_v[i] += clampf((was[i] - goes[i]) - (will[i] - new[i]), -0.4, 0.4) * _hz
 	for i in range(0 if first else 3, FEET):
@@ -410,7 +419,7 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 			_off[f + c] = old[f + c] - new[f + c]
 		var there := _told(i, p, new)
 		_there[i] = Vector2.INF
-		var ahead_ := _row_at(minf(at + 1.0, _last(at)))
+		var ahead_ := _row_at(_on(at, 1.0))
 		var w := (_told(i, p + v / _hz, ahead_) - there) * _hz
 		if not on[i]:
 			_foot_v[i] = (_foot_v[i] as Vector2) + (_there_v[i] as Vector2) - w
