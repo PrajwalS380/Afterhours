@@ -5,6 +5,7 @@ extends KvSurvivor
 
 const QUEUE := 26                         ## commands that may wait: those of a silence (KvLink.STOPS) and those on their way. With 8 a bunch that came late was thrown away, and its player pulled back by two metres (D-2016)
 const GAP := 5                           ## ticks without a command: that is a hole, not a tremble
+const HANGS := 90                        ## ticks somebody stays in the middle of a climb while their line is silent
 const FEW := 5                            ## so many may wait because a line wavers. More is a bunch: caught up at two in a tick
 const WAITS := 12                         ## ticks without a command before the body stops
 const AWAY_S := 6.0                       ## s: then the computer looks after them
@@ -167,6 +168,8 @@ func _commands(dt: float) -> void:
 			gap_ack = ack
 		_owed = mini(_owed + 1, QUEUE)
 		_least = 0
+		if _dry > WAITS and _dry < HANGS and body.is_mantling():
+			return                               # half over the sill: waits for their steps, or the phone is set down somewhere else
 		if _dry > WAITS or not _heard:
 			var c := InputCommand.new()
 			c.yaw = last.yaw
