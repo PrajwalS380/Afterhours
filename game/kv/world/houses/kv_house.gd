@@ -131,6 +131,8 @@ func look_from(eye: Vector3, small := -1.0, aim := Vector3.ZERO) -> void:
 			part.visible = seen and out < until
 			_fade(part, clampf((until - out) / minf(FADE, until * 0.4), 0.0, 1.0))
 			part.lod_bias = rule[3]
+			if _shaded:                                    # no lamp of this house throws shadows before one is inside
+				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if out == 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if parts.has("wear"):
 		(parts.wear as Node3D).visible = out < (14.0 if level == "weak" else 25.0)
 	if parts.has("outside"):
@@ -152,11 +154,22 @@ func _in_aim(eye: Vector3, aim: Vector3) -> bool:
 	return box.intersects_ray(eye, aim) != null
 
 
+var _shaded := false
+
+
+## Something plainer throws the shadows of its walls and roof from now on (KvPortShade).
+func throw_no_shadow() -> void:
+	_shaded = true
+	for n: String in parts:
+		if n.get_slice("~", 0) in ["house", "outside", "wear"] or _simpler(n):
+			(parts[n] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _fade(m: MeshInstance3D, share: float) -> void:
 	var fades := share < 1.0
 	if m.get_meta("fades", false) != fades:
 		m.set_meta("fades", fades)
-		if _simpler(String(m.name)):                    # while it comes, only the finer version throws shadows
+		if _simpler(String(m.name)) and not _shaded:    # while it comes, only the finer version throws shadows
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if fades else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		m.set_surface_override_material(0, _own(KvHouseSheet.material(fades) if _simpler(String(m.name)) else KvThings.material(false, fades)))
 	if fades:

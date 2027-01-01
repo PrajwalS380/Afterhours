@@ -112,14 +112,15 @@ func _ready() -> void:
 			port_far = KvPortFar.new()
 			port_far.setup([quarter_look, street_things, get_node("quarter ground")] as Array[Node])
 			add_child(port_far)
+	if dressed:
 		var shade := KvPortShade.new()
-		var own: Array[Node] = [quarter_look.yard, quarter_look.halls]
-		own.append_array(quarter_look.houses.values())
+		var own: Array[Node] = []
+		if quarter_look:
+			own.assign([quarter_look.yard, quarter_look.halls] + quarter_look.houses.values())
 		if back_rows:
 			own.append(back_rows)
-		shade.setup(plan, own)
+		shade.setup(plan, own, houses)
 		add_child(shade)
-	if dressed:
 		roofs = KvRoofs.new()
 		roofs.setup(self)
 		add_child(roofs)
