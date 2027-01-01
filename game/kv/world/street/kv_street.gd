@@ -86,12 +86,13 @@ func _init(yards := true, street := 0) -> void:
 	if _shared.is_empty():
 		_shared = {"colour_near": KvStreet.stack("_colour", NEAR_ONES), "colour_wide": KvStreet.stack("_colour", WIDE_ONES),
 			"form_near": KvStreet.stack("_form", NEAR_ONES), "form_wide": KvStreet.stack("_form", WIDE_ONES), "grain_tex": KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex")}
+	var light := KvStreetLight.of(DIR + STREETS[which].looks + "light.res")
 	for i in 4:
 		var m := ShaderMaterial.new()
 		m.shader = KvStreet._shader(1, i == 3)
 		for k: String in _shared:
 			m.set_shader_parameter(k, _shared[k])
-		m.set_shader_parameter("light_tex", load(DIR + STREETS[which].looks + "light_form.webp"))
+		m.set_shader_parameter("light_tex", light)
 		m.set_shader_parameter("light_top", Vector3(told.top[0], told.top[1], told.top[2]))
 		m.render_priority = i - 1 if i < 3 else 0
 		KvFog.join(m)

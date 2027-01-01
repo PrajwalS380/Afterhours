@@ -27,6 +27,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
 | K-26 Passers-by | joined by the Lead. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
+| K-62 Clean light on the walls, 2 MB less | in review. **Open: a phone** | `renders/K-62.webp`: before (left) and after | 2 MB more of a phone's memory for each street that is near |
 | K-60 The tram shed (W-4) | in review. **Needs the Lead: its place on the island** | `renders/K-60.webp`: day, rain, night on Middle, the last one on Low | The warm lamp light lies very evenly over the walls at night |
 | K-61 Houses in half the space | in review. **Open: the loading time on a phone** | `renders/K-61.webp`: before (left) and after. 1,000 files checked, none different | The houses load a quarter of a second longer on our test machine |
 | K-55 The proof street | **third gate, in review** | `renders/K-55.webp`; film sent; first gate: `renders/K-55-grey.webp`, `renders/K-55-plan.webp` | The surface shader must be measured on a real phone |
@@ -77,6 +78,20 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - Now their `.import` files are kept (lossy, 0.9): 821 KB. Five pictures of sculpted clothes in the cove the same way. No picture is changed or smaller.
 - **Files of the Lead's that I touched:** the new `.import` files in `game/ui/pictures` and `game/ui/home/things`. No code.
 - **The biggest saving left:** the characters of the old modes (`game/art/characters`), 18.4 MB. They stay as long as the old modes can be played: a question for the owner.
+
+## K-62: clean light on the walls, and 2 MB less (1 January 2027)
+`renders/K-62.webp`, left before, right after: the merchant's house at night and by day, the same places.
+
+- **A fault of mine since K-55:** a line ran across the walls upstairs, black at night, bright by day; door frames and the edges of chests were black
+  at night. The light picture holds three lights in red, green and blue. Graphics chips keep few colours for each 4 × 4 points, so an outside
+  wall's sky light mixed with a room's lamp light.
+- **Now** the picture is kept exactly (`KvStreetLight`, one `light.res` a street), with a point every 22 cm in place of 11 (shed 26 cm). All
+  three streets have it. Lines, blotches and black frames are gone, on Low too.
+- **Phone file: 2,038 KB less** than with K-60. Light of the merchant's street 1.4 → 0.5 MB, the chawl's 1.6 → 0.5 MB; the shed in all 1,494 KB.
+- **The price:** in the phone's memory a street's light takes 4.3 to 4.8 MB in place of 2.3 to 2.6 MB. Not measured on a phone.
+- Shapes, blocks, cover and ways are untouched; only how the light lies on them.
+
+Decision **D-3115 (Recommended):** pictures that hold numbers, not colours, are never packed for the graphics chip.
 
 ## K-60: the tram shed (1 January 2027)
 `renders/K-60.webp` (colour), `renders/K-60-grey.webp` (grey). 40 × 24 m, two floors, 10 rooms. No picture or surface is new.
