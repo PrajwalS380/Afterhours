@@ -119,9 +119,13 @@ func look_from(eye: Vector3, tier: int) -> void:
 		return
 	_eye = eye
 	super.look_from(eye, tier)
-	for r in rows:
-		var out: float = KvBoxYard._gap(r.box, eye)
-		var h: KvHouse = r.house
+	var seen := KvSeen.from(eye, lane.plan.level)
+	for i in rows.size():
+		var out: float = KvBoxYard._gap(rows[i].box, eye)
+		var h: KvHouse = rows[i].house
+		h.visible = KvSeen.has(seen, "back %d" % i)
+		if not h.visible:
+			continue
 		var last := clampf((out - MIDDLE[tier]) / KvHouse.FADE + 1.0, 0.0, 1.0)
 		var goes := clampf((out - CLOSE[tier]) / KvHouse.FADE + 1.0, 0.0, 1.0)
 		for n: String in h.parts:

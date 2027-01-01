@@ -1,8 +1,8 @@
-"""Which plots of the island's plants can be seen from where in the lane and the port (K-64)? Everything else need not be drawn.
+"""Which plots of the island's plants and which houses can be seen from where in the lane and the port (K-64)? The rest need not be drawn.
     godot --headless --path . res://tests/tools/kv_growth_seen.tscn -- DIR
     python3 tools/kv/island/seen.py DIR/seen.json [--check]
 Writes game/kv/world/island/seen.bin. For each spot of 3 m, at two heights over the ground, lines are drawn to points all over each
-plant of a plot, in the same numbers every time. What a spot's eight neighbours see counts as seen from it, too. Needs numpy, embreex."""
+plant of a plot, or all over the box around a house, the same lines every time. What a spot's eight neighbours see counts as seen from it, too. Needs numpy, embreex."""
 import gzip
 import json
 import pathlib
@@ -19,9 +19,9 @@ ROUNDS, EACH = 30, 24                                 # lines from one spot to o
 q = json.loads(pathlib.Path(sys.argv[1]).read_text())
 WIDE, DEEP, SPOT, BANDS = q["wide"], q["deep"], q["spot"], q["bands"]
 LEVEL = np.array(q["level"]).reshape(DEEP, WIDE)
-T = np.array(q["things"])
-PLOTS = sorted({(int(a), int(b)) for a, b in T[:, :2]})
-OF = [T[(T[:, 0] == a) & (T[:, 1] == b)][:, 2:] for a, b in PLOTS]
+PLOTS = sorted({t[0] for t in q["things"]})
+OF = [np.array([t[2:] for t in q["things"] if t[0] == n], float) for n in PLOTS]
+SKIN = np.array([any(t[0] == n and t[1] for t in q["things"]) for n in PLOTS])      # of these only the outside counts
 WALLS = np.array([w[:6] for w in q["still"]], float)
 
 
@@ -49,7 +49,11 @@ def row(j, rounds=ROUNDS, seed=64):
         for n in np.unique(p):
             m = np.nonzero(p[k] == n)[0]
             t = OF[n][(u[m, 3] * len(OF[n])).astype(int)]
-            b[m] = t[:, :3] + (t[:, 3:] - t[:, :3]) * u[m, 4:]
+            at = u[m, 4:].copy()
+            if SKIN[n]:                                # onto one of its sides or its top, those one looks at most
+                side = (u[m, 3] * 5).astype(int)
+                at[np.arange(len(m)), np.array([0, 0, 2, 2, 1])[side]] = np.array([0, 1, 0, 1, 1])[side]
+            b[m] = t[:, :3] + (t[:, 3:] - t[:, :3]) * at
         w = b - a
         far = np.linalg.norm(w, axis=1)
         d = s.run(a.astype(np.float32), (w / far[:, None]).astype(np.float32), query="DISTANCE", dists=far.astype(np.float32))
@@ -63,8 +67,8 @@ def main():
     with Pool(3) as pool:
         if "--check" in sys.argv:                     # with other lines: is anything seen that the table calls hidden?
             b = gzip.decompress(OUT.read_bytes()[4:])
-            n, = struct.unpack_from("<H", b)
-            at = 2 + n * 4
+            at, = struct.unpack_from("<H", b)
+            n, at = len(b[2:2 + at].split(b"|")), at + 2
             many, = struct.unpack_from("<H", b, at)
             long = (n + 7) // 8
             rows = np.unpackbits(np.frombuffer(b, np.uint8, many * long, at + 2).reshape(many, long), axis=1, bitorder="little")[:, :n]
@@ -80,9 +84,9 @@ def main():
             near[max(-a, 0):DEEP + min(-a, 0), max(-b, 0):WIDE + min(-b, 0)] |= x
     bits = np.packbits(near.reshape(-1, len(PLOTS)), axis=1, bitorder="little")
     rows, of = np.unique(bits, axis=0, return_inverse=True)
-    b = struct.pack("<H", len(PLOTS)) + b"".join(struct.pack("<hh", *p) for p in PLOTS) + struct.pack("<H", len(rows)) + rows.tobytes() + of.astype("<u2").tobytes()
+    b = struct.pack("<H", len("|".join(PLOTS))) + "|".join(PLOTS).encode() + struct.pack("<H", len(rows)) + rows.tobytes() + of.astype("<u2").tobytes()
     OUT.write_bytes(struct.pack("<I", len(b)) + gzip.compress(b, 9, mtime=0))
-    print("SEEN %d plots, %d spots, %.0f %% of all pairs seen (%.0f %% before the neighbours), %d different rows, %d bytes" % (len(PLOTS), WIDE * DEEP * 2, near.mean() * 100, got.mean() * 100, len(rows), OUT.stat().st_size))
+    print("SEEN %d plots and houses, %d spots, %.0f %% of all pairs seen (%.0f %% before the neighbours), %d different rows, %d bytes" % (len(PLOTS), WIDE * DEEP * 2, near.mean() * 100, got.mean() * 100, len(rows), OUT.stat().st_size))
 
 
 if __name__ == "__main__":

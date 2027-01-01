@@ -129,7 +129,12 @@ func look_from(eye: Vector3) -> void:
 	halls.look_from(eye, tier)
 	if ship:
 		ship.look_from(eye, tier)
-	for h: KvHouse in houses.values():
+	var seen := KvSeen.from(eye, lane.plan.level)
+	for id: String in houses:
+		var h: KvHouse = houses[id]
+		h.visible = KvSeen.has(seen, "house " + id)
+		if not h.visible:
+			continue
 		var at := h.transform.affine_inverse() * eye
 		_show(h, h.away(at), tier)
 		h.leave_out(at)

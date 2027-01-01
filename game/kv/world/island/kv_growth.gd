@@ -21,14 +21,6 @@ const CELL := 40.0                       ## m: things in one cell are left out t
 const ROCKS := ["rock 0 0", "rock 0 1", "rock 1 0", "rock 1 1", "rock 2 0", "rock 2 1"]
 const SHAPES := 3                         ## different boulders
 
-## Between houses one sees few of the plots of plants (K-64): seen.bin tells for each spot of SPOT metres in the lane and the port,
-## at two heights over its ground, which ones. Made by tools/kv/island/seen.py. Higher up and elsewhere all count as seen.
-const SEEN := "res://game/kv/world/island/seen.bin"
-const SEEN_IN := Rect2(-27, -45, 198, 285)
-const SPOT := 3.0                        ## m
-const BANDS := [0.2, 3.8, 7.6]           ## m over the ground
-
-static var _table := {}                  ## {plots: {Vector2i: number}, rows: [PackedByteArray], of: PackedInt32Array}
 static var _all: Array = []
 static var _made := {}
 
@@ -160,7 +152,7 @@ func _sort() -> void:
 		var q: Array = list[i]
 		var k := Vector2i(floori(q[1] / CELL), floori(q[3] / CELL))
 		if not by.has(k):
-			by[k] = [(Vector2(k) + Vector2(0.5, 0.5)) * CELL, [], {}, table().plots.get(k, 0)]
+			by[k] = [(Vector2(k) + Vector2(0.5, 0.5)) * CELL, [], {}, KvSeen.number("plot %d %d" % [k.x, k.y])]
 		var w := placed(q)
 		var n := PackedFloat32Array([w.basis.x.x, w.basis.y.x, w.basis.z.x, w.origin.x, w.basis.x.y, w.basis.y.y, w.basis.z.y, w.origin.y, w.basis.x.z, w.basis.y.z, w.basis.z.z, w.origin.z])
 		by[k][1].append([int(q[0]), Vector2(q[1], q[3]), i % SHAPES, n])
@@ -183,13 +175,13 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 	if mid.distance_squared_to(_grass_at) > 0.25:
 		_grass_at = mid
 		_tuft.visible = KvGroundPlan.the().off_shore(eye.x, eye.z) < 20.0 and grassy(mid, float(grass.get_shader_parameter("across")) * float(grass.get_shader_parameter("cell")) * 0.5 + 1.0)
-	var spot := _spot_of(eye)
+	var spot := KvSeen.spot(eye, ground)
 	if spot == _spot and eye.distance_squared_to(_seen) < 9.0 and (way == _looked or way.dot(_looked) > 0.97):          # 14 degrees
 		return
 	_seen = eye
 	_spot = spot
 	_looked = way
-	var row := PackedByteArray() if spot < 0 else _table.rows[_table.of[spot]] as PackedByteArray
+	var row := KvSeen.row(spot)
 	var t := clampi(Graphics.tier, 0, 2)
 	var at := Vector2(eye.x, eye.z)
 	var put := {}
@@ -201,7 +193,7 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 		var d := to.length()
 		if way != Vector2.ZERO and d > CELL * 1.6 and to.dot(way) < d * -0.17 - CELL * 0.75:       # 100 degrees to each side: the widest lens sees 62, one may have turned 14, and turn 20 more until the next picture
 			continue
-		if not row.is_empty() and not (row[c[3] >> 3] & 1 << (c[3] & 7)):      # behind houses
+		if not KvSeen.is_in(row, c[3]):      # behind houses
 			if d <= close:
 				for q: Array in c[1]:
 					if q[0] == PALM and at.distance_to(q[1]) < PALM_SHADE * 0.5:
@@ -252,40 +244,6 @@ static func grassy(p: Vector2, r: float) -> bool:
 			if g.first[k] + g.first[k + 1] * 0.8 > 5.0 and g.high[k / 4] > KvFar.SEA - 0.5:      # none under water
 				return true
 	return false
-
-
-## The number of the spot at `eye` in the table, -1 where all is seen.
-func _spot_of(eye: Vector3) -> int:
-	var p := Vector2(eye.x, eye.z)
-	if not ground.is_valid() or not SEEN_IN.has_point(p) or _table.rows.is_empty():
-		return -1
-	var up: float = eye.y - float(ground.call(eye.x, eye.z))
-	if up < BANDS[0] or up >= BANDS[2]:
-		return -1
-	var wide := int(SEEN_IN.size.x / SPOT)
-	return (floori((p.y - SEEN_IN.position.y) / SPOT) * wide + floori((p.x - SEEN_IN.position.x) / SPOT)) * 2 + int(up >= BANDS[1])
-
-
-static func table() -> Dictionary:
-	if _table.is_empty():
-		_table = {"plots": {}, "rows": [], "of": PackedInt32Array()}
-		var f := FileAccess.open(SEEN, FileAccess.READ)
-		if f == null:
-			return _table
-		var b := f.get_buffer(f.get_length())
-		b = b.slice(4).decompress(b.decode_u32(0), FileAccess.COMPRESSION_GZIP)
-		var many := b.decode_u16(0)
-		for i in many:
-			_table.plots[Vector2i(b.decode_s16(2 + i * 4), b.decode_s16(4 + i * 4))] = i
-		var at := 2 + many * 4
-		var rows := b.decode_u16(at)
-		var long := (many + 7) >> 3
-		for i in rows:
-			_table.rows.append(b.slice(at + 2 + i * long, at + 2 + (i + 1) * long))
-		at += 2 + rows * long
-		for i in (b.size() - at) / 2:
-			_table.of.append(b.decode_u16(at + i * 2))
-	return _table
 
 
 ## How much room one of them takes, before placed().
