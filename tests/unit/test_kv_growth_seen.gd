@@ -57,3 +57,29 @@ func test_grass_rests_on_paving_only() -> void:
 	assert_true(KvGrowth.grassy(Vector2(109, 60), 10.0), "at its edge")
 	assert_true(KvGrowth.grassy(Vector2(250, 0), 10.0), "on the island")
 	assert_true("vec4(-4.2, -17.6, 129.0, 17.6)" in FileAccess.get_file_as_string("res://game/kv/world/island/kv_leaves.gdshader") and "vec4(-18.0, 17.6, 107.0, 229.0)" in FileAccess.get_file_as_string("res://game/kv/world/island/kv_leaves.gdshader"))
+
+
+## 180 degrees in 0.3 s at 30 pictures a second, and each picture is drawn with the plants chosen for the one before.
+func test_a_fast_turn_shows_no_gap() -> void:
+	var g := KvGrowth.new()
+	var at := Vector3(250, 12.0, 0)
+	var spin := PI / 9.0
+	var missing := 0
+	for k in 20:
+		g.see(at, Vector2.from_angle(k * spin))
+		var there := PackedVector2Array()
+		for id: String in ["palm 0", "palm 1", "palm 2"]:
+			var b: PackedFloat32Array = g._put[id]
+			for i in b.size() / 12:
+				there.append(Vector2(b[i * 12 + 3], b[i * 12 + 11]))
+		var sees := Vector2.from_angle((k + 1) * spin)
+		for c: Array in g._cells:
+			for q: Array in c[1]:
+				var to: Vector2 = q[1] - Vector2(at.x, at.z)
+				if int(q[0]) == KvGrowth.PALM and absf(sees.angle_to(to)) < deg_to_rad(62.0):
+					var gap := INF
+					for p in there:
+						gap = minf(gap, p.distance_squared_to(q[1]))
+					missing += int(gap > 0.25)
+	assert_eq(missing, 0, "palms that come late")
+	g.free()

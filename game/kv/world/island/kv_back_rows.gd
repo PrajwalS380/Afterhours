@@ -141,7 +141,7 @@ func look_from(eye: Vector3, tier: int) -> void:
 		var goes := clampf((out - CLOSE[tier]) / KvHouse.FADE + 1.0, 0.0, 1.0)
 		for n: String in h.parts:
 			var part: MeshInstance3D = h.parts[n]
-			match n.get_slice("~", 0):
+			match KvHouse.kind_of(n):
 				"near":
 					part.visible = goes < 1.0
 				"middle":
@@ -155,6 +155,7 @@ func look_from(eye: Vector3, tier: int) -> void:
 					part.visible = out < 12.0
 				_:
 					part.visible = false
+		h.leave_out(h.transform.affine_inverse() * eye)
 
 
 # ---------------------------------------------------------------- tram sheds

@@ -36,6 +36,7 @@ var grass := ShaderMaterial.new()
 var stone := ShaderMaterial.new()
 var _seen := Vector3.INF
 var _grass_at := Vector2.INF
+var _put := {}                           ## what was given to the engine last: name → numbers
 var _spot := -1                          ## where in the table one stands, -1: nowhere
 var ground := Callable()                 ## (x, z) → m, KvLanePlan.level: without it everything counts as seen
 var _many := {}                          ## name → MultiMeshInstance3D
@@ -161,7 +162,7 @@ func _sort() -> void:
 		var w := placed(q)
 		var n := PackedFloat32Array([w.basis.x.x, w.basis.y.x, w.basis.z.x, w.origin.x, w.basis.x.y, w.basis.y.y, w.basis.z.y, w.origin.y, w.basis.x.z, w.basis.y.z, w.basis.z.z, w.origin.z])
 		by[k][1].append([int(q[0]), Vector2(q[1], q[3]), i % SHAPES, n])
-		if q[0] in [PALM, BOULDER, CRAG]:           # the others can't be seen from afar
+		if int(q[0]) in [PALM, BOULDER, CRAG]:           # the others can't be seen from afar
 			var id := "palm 2" if q[0] == PALM else "rock %d 1" % (i % SHAPES)
 			if not by[k][2].has(id):
 				by[k][2][id] = PackedFloat32Array()
@@ -181,7 +182,7 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 		_grass_at = mid
 		_tuft.visible = KvGroundPlan.the().off_shore(eye.x, eye.z) < 20.0 and grassy(mid, float(grass.get_shader_parameter("across")) * float(grass.get_shader_parameter("cell")) * 0.5 + 1.0)
 	var spot := _spot_of(eye)
-	if spot == _spot and eye.distance_squared_to(_seen) < 9.0 and (way == _looked or way.dot(_looked) > 0.94):          # 20 degrees
+	if spot == _spot and eye.distance_squared_to(_seen) < 9.0 and (way == _looked or way.dot(_looked) > 0.97):          # 14 degrees
 		return
 	_seen = eye
 	_spot = spot
@@ -196,12 +197,12 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 	for c: Array in _cells:
 		var to: Vector2 = c[0] - at
 		var d := to.length()
-		if way != Vector2.ZERO and d > CELL * 1.6 and to.dot(way) < d * 0.17 - CELL * 0.75:       # 80 degrees to each side, for the camera sees 45 and may turn 20
+		if way != Vector2.ZERO and d > CELL * 1.6 and to.dot(way) < d * -0.17 - CELL * 0.75:       # 100 degrees to each side: the widest lens sees 62, one may have turned 14, and turn 20 more until the next picture
 			continue
 		if not row.is_empty() and not (row[c[3] >> 3] & 1 << (c[3] & 7)):      # behind houses
 			if d <= close:
 				for q: Array in c[1]:
-					if q[0] == PALM and at.distance_to(q[1]) < PALM_SHADE:
+					if q[0] == PALM and at.distance_to(q[1]) < PALM_SHADE * 0.5:
 						_add(put, "palm shade", q[3])           # its shadow may fall where one sees it
 			continue
 		if d > close:
@@ -222,6 +223,7 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 					if q[0] in [KNEE, STONES] and away > STONES_FAR[t] * (1.6 if q[0] == KNEE else 1.0):
 						continue
 					_add(put, ROCKS[q[2] * 2 + (0 if away < ROCK_NEAR[t] * (0.4 if q[0] == STONES else 1.0) else 1)], q[3])
+	_put = put
 	for id: String in _many:
 		var mm: MultiMesh = _many[id].multimesh
 		var b: PackedFloat32Array = put[id]
@@ -245,7 +247,7 @@ static func grassy(p: Vector2, r: float) -> bool:
 			if at.distance_to(p) > r + step or PAVED.any(func(b: Rect2) -> bool: return b.grow(-step).has_point(at)):
 				continue
 			var k := (j * KvGroundPlan.N + i) * 4
-			if g.first[k] + g.first[k + 1] * 0.8 > 5.0:
+			if g.first[k] + g.first[k + 1] * 0.8 > 5.0 and g.high[k / 4] > KvFar.SEA - 0.5:      # none under water
 				return true
 	return false
 

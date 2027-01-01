@@ -31,7 +31,8 @@ static func read(path: String) -> KvHouse:
 		for i in m.mesh.get_surface_count():
 			var n: String = (m.mesh as ArrayMesh).surface_get_name(i) if packed else m.mesh.surface_get_material(i).resource_name
 			if n == "coats":
-				h.walls = _coats()
+				if h.walls == null:                    # one paint for all its pieces
+					h.walls = _coats()
 				m.set_surface_override_material(i, h.walls)
 			elif n == "things":
 				m.set_surface_override_material(i, KvThings.material())
@@ -67,6 +68,12 @@ static func _packed(path: String) -> Node:
 		m.name = f.get_file().get_basename()
 		m.mesh = got[f]
 		out.add_child(m)
+		if m.mesh is KvPressedMesh:
+			for side: String in (m.mesh as KvPressedMesh).sides:
+				var s := MeshInstance3D.new()
+				s.name = "%s_%s" % [m.name, side]
+				s.mesh = (m.mesh as KvPressedMesh).sides[side]
+				out.add_child(s)
 	return out
 
 
@@ -108,12 +115,11 @@ func look_from(eye: Vector3, small := -1.0, aim := Vector3.ZERO) -> void:
 	var rule: Array = THINGS[level]
 	if small < 0.0:
 		small = rule[0]
-	var beside: float = s.next[0 if eye.x < 0.0 else 1] if eye.x < 0.0 or eye.x > s.wide else 1.0
-	var behind := s.has("open") or out == 0.0 or eye.z < 0.0 or beside == 0.0          # past an open side one sees what stands out at the back
+	var behind := _seen_from(eye).y > 0
 	for n: String in parts:
 		var part: MeshInstance3D = parts[n]
 		var fl := n.get_slice("_", 1).to_int() if "_" in n else -1
-		var kind := n.get_slice("_", 0).get_slice("~", 0)
+		var kind := KvHouse.kind_of(n)
 		if kind in ["house", "plain", "middle", "far"]:
 			var k := names.find(kind)
 			var there := k == _is
@@ -142,6 +148,30 @@ func look_from(eye: Vector3, small := -1.0, aim := Vector3.ZERO) -> void:
 	hides.visible = out > 0.3
 
 
+## The name of a piece without its number and its side: "near~1_back" → "near".
+static func kind_of(n: String) -> String:
+	return n.get_slice("_", 0).get_slice("~", 0)
+
+
+## x: can somebody at `eye` see what only the front shows, y: what only the back shows (kv_house_sides.tscn cut the pieces)?
+func _seen_from(eye: Vector3) -> Vector2i:
+	var s: Dictionary = told.size
+	if s.has("open") or away(eye) == 0.0 or eye.y > s.storeys * s.storey - 0.5:
+		return Vector2i.ONE
+	var beside: float = s.next[0 if eye.x < 0.0 else 1] if eye.x < 0.0 or eye.x > s.wide else 1.0
+	if beside == 0.0:                                     # past an open side one sees what stands out on the other
+		return Vector2i.ONE
+	return Vector2i(int(eye.z > -s.deep), int(eye.z < 0.05))
+
+
+## Leaves out the pieces of the side one can't see. Call it after the others were chosen.
+func leave_out(eye: Vector3) -> void:
+	var seen := _seen_from(eye)
+	for n: String in parts:
+		if seen.x == 0 and n.ends_with("_front") or seen.y == 0 and n.ends_with("_back"):
+			(parts[n] as MeshInstance3D).visible = false
+
+
 ## Metres from `eye` to the house's walls, 0 inside.
 func away(eye: Vector3) -> float:
 	var s: Dictionary = told.size
@@ -161,7 +191,7 @@ var _shaded := false
 func throw_no_shadow() -> void:
 	_shaded = true
 	for n: String in parts:
-		if n.get_slice("~", 0) in ["house", "outside", "wear"] or _simpler(n):
+		if KvHouse.kind_of(n) in ["house", "outside", "wear"] or _simpler(n):
 			(parts[n] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -250,6 +280,8 @@ func _hide_behind() -> void:
 	var s: Dictionary = told.size
 	var top: float = s.storeys * s.storey - 0.25
 	var at: Array = s.get("hide", [0.15, s.wide - 0.15, s.deep * 0.5 - maxf(s.deep * 0.15, 0.25), s.deep * 0.5 + maxf(s.deep * 0.15, 0.25)])       # a wing has its middle elsewhere
+	if not s.has("hide") and not s.has("open"):           # into the walls of its neighbours: along a street one looked through between two boxes (K-64)
+		at = [at[0] - (0.0 if s.next[0] == 0.0 else 0.4), at[1] + (0.0 if s.next[1] == 0.0 else 0.4), at[2], at[3]]
 	var box := BoxOccluder3D.new()
 	box.size = Vector3(at[1] - at[0], top, at[3] - at[2])
 	hides = OccluderInstance3D.new()

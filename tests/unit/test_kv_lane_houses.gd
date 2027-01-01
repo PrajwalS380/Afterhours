@@ -120,3 +120,21 @@ func test_the_open_shed_shows_its_back_wall_on_every_phone() -> void:
 			assert_true(back, "%s from %s: no back wall" % [level, eye])
 	KvHouse.level = was
 	h.free()
+
+
+func test_sides_are_cut_and_come_back() -> void:
+	var h := KvHouse.read(KvLanePlan.HOUSES + "N2")
+	var painted := {}
+	for n: String in h.parts:
+		var m: MeshInstance3D = h.parts[n]
+		for i in m.mesh.get_surface_count():
+			if (m.mesh as ArrayMesh).surface_get_name(i) == "coats":
+				painted[m.get_surface_override_material(i)] = true
+	assert_eq(painted.size(), 1, "one paint for all pieces of a house")
+	assert_true(h.parts.has("house_back"), "run tests/tools/kv_house_sides.tscn")
+	h.look_from(Vector3(3, 1.7, 2))
+	assert_true(h.parts["house"].visible and not h.parts["house_back"].visible, "from the street no back")
+	for eye: Vector3 in [Vector3(3, 1.7, -2), Vector3(3, 1.7, -11), Vector3(3, 12.0, 2)]:
+		h.look_from(eye)
+		assert_true(h.parts["house_back"].visible, "inside, behind it and from above: %s" % eye)
+	h.free()

@@ -163,6 +163,7 @@ func look_from(eye: Vector3) -> void:
 			houses[id].visible = not r.far
 			if not r.far:
 				_show(houses[id], gaps[id], tier)
+				(houses[id] as KvHouse).leave_out((houses[id] as KvHouse).transform.affine_inverse() * eye)
 
 
 func _show(h: KvHouse, out: float, tier: int) -> void:
@@ -171,7 +172,7 @@ func _show(h: KvHouse, out: float, tier: int) -> void:
 	var goes := clampf((out - NEAR[tier]) / KvHouse.FADE + 1.0, 0.0, 1.0)                     # and how much of `middle`
 	for n: String in h.parts:
 		var part: MeshInstance3D = h.parts[n]
-		match n.get_slice("~", 0):
+		match KvHouse.kind_of(n):
 			"house":
 				part.visible = fine and comes < 1.0
 			"near":
