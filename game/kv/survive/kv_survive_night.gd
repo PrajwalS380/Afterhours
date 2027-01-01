@@ -36,6 +36,7 @@ var rain := KvRain.new()
 var wet := KvWet.new()
 var fog := KvFog.new()
 var flood := KvFlood.new()
+var isle := KvIslandSound.new()          ## palms, waves, old houses, and how large a room sounds (AD-3)
 var shore := KvShoreLook.new()            ## the sea round the island (O-3)
 var ashore := KvCoverThings.new()         ## boats, nets, carts to hide behind (O-4)
 var stopped := KvStopped.new()           ## who was outside when time stopped (K-34)
@@ -138,7 +139,7 @@ func _notification(what: int) -> void:
 		_wait_for_me(true)
 	if what != NOTIFICATION_PREDELETE:
 		return
-	for n: Variant in [lane, far, rain, wet, fog, flood, shore, ashore, storm, stopped, cover, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, trunks, tosses, guns, _thunder, _wind]:
+	for n: Variant in [lane, far, rain, wet, fog, flood, shore, isle, ashore, storm, stopped, cover, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, trunks, tosses, guns, _thunder, _wind]:
 		if is_instance_valid(n) and n.get_parent() == null:
 			_let_go(n)
 
@@ -671,6 +672,9 @@ func _world() -> void:
 	wet.setup(lane.plan, rain.lamps)
 	shore.setup(lane, far)
 	add_child(shore)
+	isle.setup(shore, far, KvGroundPlan.wanted)
+	add_child(isle)
+	steps.rooms = isle.rooms
 	ashore.setup(lane.quarter)
 	add_child(ashore)
 	wet.film = 0.85
@@ -2757,6 +2761,8 @@ func _process(dt: float) -> void:
 		lane.growth.stands = sound.hush         # when time stands, no leaf moves
 		lane.towns.night(snappedf(0.75 * _wet, 0.02), lane.lights.power("line/city") if lane.lights else 1.0)
 	shore.hear(walker.eye.global_position)
+	isle.weather(_now[1], falls, sound.hush)
+	isle.hear(walker.eye.global_position, place.roof, place.walls, dt, [walker.body.get_rid()])
 	ashore.look_from(walker.eye.global_position)
 	if rock and rock.since() >= 0.0:             # the sea runs out, and comes back in one wave
 		flood.stand_at(KvRockPlan.sea(rock.since(), KvNightKind.sky(level, "storm", SKY)[5]))
