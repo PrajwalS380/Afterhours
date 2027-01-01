@@ -39,3 +39,41 @@ func test_a_window_to_watch_from() -> void:
 		assert_true(KvTownFloors.up(w[0]) != "", "it is upstairs")
 		assert_true(absf(w[1].y) < 0.01 and absf(w[1].length() - 1.0) < 0.05, "and one looks level out of it")
 	assert_eq(KvTownFloors.window(Vector3(50, 2, 0), rng), [], "there are none in the lane")
+
+
+## Standing, sitting down or jumping, in every room, on every landing: nobody is pressed through a floor.
+func test_no_place_lets_anybody_through() -> void:
+	var lane := KvLane.new()
+	lane.quarter = true
+	lane.lamps = false
+	add_child(lane)
+	var w := KvWalker.new()
+	add_child(w)
+	w.set_physics_process(false)
+	w.set_process(false)
+	for i in 3:
+		await (Engine.get_main_loop() as SceneTree).physics_frame
+	var t: Dictionary = KvTowns.all()[0]
+	var many := 0
+	for h: String in ["merchant", "works"]:
+		var all: Array = KvStreet.ways(h).points
+		for k in range(0, all.size(), 2):
+			if KvTownFloors.walled(all[k][0]):
+				continue
+			many += 1
+			var at: Vector3 = t.at * (all[k][0] as Vector3)
+			w.place(at + Vector3(0, 0.05, 0), 0.0)
+			var low := INF
+			for i in 24:
+				var c := InputCommand.new()
+				c.tick = i
+				if (k / 2) % 2 == 0 and i in [3, 12]:
+					c.buttons |= InputCommand.Flag.CROUCH
+				elif (k / 2) % 2 == 1 and i in [3, 14]:
+					c.buttons |= InputCommand.Flag.JUMP
+				w.body.apply_command(c, 1.0 / 30.0)
+				low = minf(low, w.body.global_position.y)
+			assert_true(low > at.y - 0.45, "%s at %s: down to %.1f" % [h, all[k][0], low - at.y])
+	assert_true(many > 180, "%d places" % many)
+	w.queue_free()
+	lane.queue_free()
