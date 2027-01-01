@@ -2,6 +2,7 @@
 // Everything about codes, seats, kicking and blocks is in rooms.ts; this only widens it.
 //
 //   room_set {level?, team_size?, rules?}   host and helpers (rules: only what stands in ROOM_RULES)
+//   room_set {dress: {who, wear}}           how you stand on the ferry deck: body and clothes; looks come from your purse
 //   room_helper {user_id, on}      → room view      host only; how many depends on the key
 //   room_invite {user_id}          → {ok}           friends, teammates of the last days, crew; they see it for 10 minutes
 //   room_invites                   → {invites: [{id, from: person, mode, people, at}]}
@@ -138,6 +139,17 @@ function roomKvAsked(room: { [key: string]: any }, p: { [key: string]: any }, no
     }
   }
   return out;
+}
+
+// How somebody stands on the deck. Body and found clothes are only words of the game (a phone that knows one of them not
+// leaves it out); what can be bought is read from their purse, so nobody shows what they don't have.
+function roomDress(nk: nkruntime.Nakama, me: string, asked: any): { [key: string]: any } {
+  const word = function (w: any): boolean { return typeof w === "string" && /^[a-z0-9_]{1,24}$/.test(w); };
+  const a = asked && typeof asked === "object" ? asked : {};
+  const found = nk.storageRead([{ collection: SOC, key: KV_PURSE, userId: me }]);
+  const on = found.length > 0 ? socPlain(socPlain(found[0].value).on) : {};
+  return { who: word(a.who) ? a.who : "", wear: (socIsArray(a.wear) ? a.wear : []).filter(word).slice(0, 8),
+    set: ["set"].concat(KV_SLOTS).map(function (s) { return on[s]; }).filter(word).join(",") };
 }
 
 // Everybody gets a seat in the new shape, in the order they came.
