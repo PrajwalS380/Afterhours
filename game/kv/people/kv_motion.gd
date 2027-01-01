@@ -1,0 +1,386 @@
+class_name KvMotion
+extends RefCounted
+## Whole-body movement of real people (D-1977, chapter 73). Out of 106 recordings it picks, about ten times a second, the
+## moment that fits best how the feet stand now, how fast the body goes and where it will be in 0.2, 0.4 and 0.7 s, and goes
+## on from there softly. Feet that stand are held on their spot. Made by tools/kv/moves/library.py.
+##
+## The body still goes exactly where PlayerBody says; this says how it looks.
+
+const FILE := "res://game/kv/people/moves/library.bin"
+const AHEAD := [0.2, 0.4, 0.7]
+const SOFT := 0.085                      ## s: half of a jump between two moments is gone after this
+const FAR := 0.84                        ## × the leg: no standing foot is farther from under the hips. Recorded people: 0.81
+const SEARCH := 0.1                      ## s between two looks for a better moment
+## Where things are in a row of the library.
+const HIP := 3
+const HIPS := 6
+const CHEST := 10
+const HEAD := 14
+const ARMS := 18
+const FEET := 30                         ## for each: down, x, z, lift, roll, yaw
+
+static var _ready := false
+static var _n := 0
+static var _w := 0                       ## numbers a row
+static var _qw := 0
+static var _hz := 30.0
+static var _a: PackedFloat32Array
+static var _q: PackedFloat32Array
+static var _scale: PackedFloat32Array
+static var _clips: PackedInt32Array
+static var _order: PackedInt32Array
+static var _balls: PackedInt32Array
+static var _wide: PackedFloat32Array
+static var _mid: PackedFloat32Array
+static var _of: PackedInt32Array         ## row → its recording
+
+var leg := 0.84                          ## m, hip to ankle
+var heading := 0.0                       ## where the hips point
+var now: PackedFloat32Array              ## the row that is shown: the recorded one and what is left of the jump to it
+var on := [true, true]                   ## the feet that are held
+var spot := [Vector2.ZERO, Vector2.ZERO]
+var foot_yaw := [0.0, 0.0]
+var left := [0.3, 0.3]                   ## s until a foot in the air is down again
+var air := [0.0, 0.0]                    ## s it has been in the air
+var clip_speed := 0.0                    ## m/s of the recorded one
+var at := -1.0
+var jumps := 0                           ## for measuring
+
+var _off: PackedFloat32Array
+var _off_v: PackedFloat32Array
+var _foot_off := [Vector2.ZERO, Vector2.ZERO]
+var _foot_v := [Vector2.ZERO, Vector2.ZERO]
+var _yaw_off := [0.0, 0.0]
+var _since := 1.0
+var _asked := Vector2.ZERO               ## the way ahead that was last looked for
+var _acc := Vector2.ZERO
+var _last_v := Vector2.ZERO
+var _spin := 0.0
+var _aim := 0.0
+var _warp := 0.0
+var _long := 1.0
+var _rate := 1.0
+
+
+static func ready() -> void:
+	if _ready:
+		return
+	_ready = true
+	var f := FileAccess.open(FILE, FileAccess.READ)
+	var h := f.get_buffer(32).to_int32_array()
+	_n = h[1]
+	_w = h[2]
+	_qw = h[3]
+	_hz = h[7]
+	_scale = f.get_buffer(_qw * 4).to_float32_array()
+	_clips = f.get_buffer(h[4] * 8).to_int32_array()
+	_order = f.get_buffer(h[6] * 4).to_int32_array()
+	_balls = f.get_buffer(h[5] * 8).to_int32_array()
+	_wide = f.get_buffer(h[5] * 4).to_float32_array()
+	_mid = f.get_buffer(h[5] * _qw * 4).to_float32_array()
+	_a = _full(f.get_buffer(_n * _w * 2), _w)
+	_q = _full(f.get_buffer(_n * _qw * 2), _qw)
+	_of.resize(_n)
+	for c in h[4]:
+		for i in _clips[c * 2 + 1]:
+			_of[_clips[c * 2] + i] = c
+
+
+## Half numbers to whole ones, by the picture code: in a blink instead of a second.
+static func _full(b: PackedByteArray, w: int) -> PackedFloat32Array:
+	var p := Image.create_from_data(w / 4, b.size() / (w * 2), false, Image.FORMAT_RGBAH, b)
+	p.convert(Image.FORMAT_RGBAF)
+	return p.get_data().to_float32_array()
+
+
+## Takes over from feet that are somewhere.
+func begin(pos: Vector3, facing: float, v: Vector3, s0: Vector3, s1: Vector3, y0: float, y1: float) -> void:
+	ready()
+	heading = facing
+	_aim = facing
+	_spin = 0.0
+	spot = [Vector2(s0.x, s0.z), Vector2(s1.x, s1.z)]
+	foot_yaw = [y0, y1]
+	on = [true, true]
+	_acc = Vector2.ZERO
+	_last_v = Vector2(v.x, v.z)
+	now.resize(_w)
+	now.fill(0.0)
+	_off.resize(_w)
+	_off.fill(0.0)
+	_off_v.resize(_w)
+	_off_v.fill(0.0)
+	_foot_off = [Vector2.ZERO, Vector2.ZERO]
+	_foot_v = [Vector2.ZERO, Vector2.ZERO]
+	_yaw_off = [0.0, 0.0]
+	at = -1.0
+	_since = 1.0
+	_warp = 0.0
+	_long = 1.0
+
+
+## A foot that is in the air already goes on from there.
+func take(i: int, f: KvSteps.Foot, pos: Vector3) -> void:
+	now[FEET + 6 * i + 3] = f.lift / leg
+	now[FEET + 6 * i + 4] = f.roll
+	on[i] = f.planted
+
+
+## `way`: where the hips should point.
+func step(dt: float, pos: Vector3, way: float, velocity: Vector3) -> void:
+	var p := Vector2(pos.x, pos.z)
+	var v := Vector2(velocity.x, velocity.z)
+	_acc = _acc.lerp((v - _last_v) / dt, 1.0 - exp(-14.0 * dt))
+	_last_v = v
+	_spin = lerpf(_spin, wrapf(way - _aim, -PI, PI) / dt, 1.0 - exp(-12.0 * dt))
+	_aim = way
+	var before := heading
+	heading = lerp_angle(heading, way, 1.0 - exp(-11.0 * dt))
+	heading = before + clampf(wrapf(heading - before, -PI, PI), -11.0 * dt, 11.0 * dt)
+	# where they will be: speeding up or braking goes on for a moment, turning too
+	var ahead: Array[Vector2] = []
+	for s: float in AHEAD:
+		var t := 0.18 * (1.0 - exp(-s / 0.18))
+		ahead.append(v * s + (_acc * (s - t) * 0.18).limit_length(1.3 * s))
+	_since += dt
+	var sudden := ahead[2].distance_to(_asked) > 0.55 * leg
+	if at < 0.0 or _since >= SEARCH or (sudden and _since > 0.045) or _rest() < 2.0:
+		_since = 0.0
+		_asked = ahead[2]
+		_look(p, v, ahead)
+	# the recorded one goes on, a little faster or slower, as the body does
+	var row := _row_at(at)
+	var cv := Vector2(row[0], row[1]) * leg
+	clip_speed = cv.length()
+	var speed := v.length()
+	if clip_speed > 0.35 and speed > 0.25:
+		_rate = lerpf(_rate, clampf(speed / clip_speed, 0.82, 1.28), 1.0 - exp(-12.0 * dt))
+		_long = lerpf(_long, clampf(speed / (clip_speed * _rate), 0.6, 1.45), 1.0 - exp(-12.0 * dt))
+		var mine := _in(v)
+		var turn := wrapf(atan2(mine.x, mine.y) - atan2(cv.x, cv.y), -PI, PI)
+		_warp = lerpf(_warp, clampf(turn, -0.9, 0.9) if absf(turn) < 1.5 else 0.0, 1.0 - exp(-10.0 * dt))
+	else:
+		_rate = lerpf(_rate, 1.0, 1.0 - exp(-12.0 * dt))
+		_long = lerpf(_long, 1.0, 1.0 - exp(-12.0 * dt))
+		_warp = lerpf(_warp, 0.0, 1.0 - exp(-10.0 * dt))
+	at = minf(at + dt * _hz * _rate, _last(at))
+	row = _row_at(at)
+	_fade(dt)
+	for i in _w:
+		now[i] = row[i] + _off[i]
+	for i in 2:
+		_foot(i, dt, p, row)
+
+
+func _rest() -> float:
+	return _last(at) - at
+
+
+func _last(x: float) -> float:
+	var c := _of[int(x)]
+	return _clips[c * 2] + _clips[c * 2 + 1] - 1.001
+
+
+## World → as the hips see it: x to the left, y ahead.
+func _in(v: Vector2) -> Vector2:
+	var c := cos(heading)
+	var s := sin(heading)
+	return Vector2(v.x * c - v.y * s, v.x * s + v.y * c)
+
+
+func _out(v: Vector2) -> Vector2:
+	var c := cos(heading)
+	var s := sin(heading)
+	return Vector2(v.x * c + v.y * s, -v.x * s + v.y * c)
+
+
+func _row_at(x: float) -> PackedFloat32Array:
+	var i := int(x)
+	var k := x - i
+	var out := _a.slice(i * _w, i * _w + _w)
+	var b := (i + 1) * _w
+	for c in _w:
+		out[c] += (_a[b + c] - out[c]) * k
+	return out
+
+
+## Where the recorded foot would be now, in the world.
+func _told(i: int, p: Vector2, row: PackedFloat32Array) -> Vector2:
+	var f := FEET + 6 * i
+	var w := Vector2(row[f + 1], row[f + 2]) * leg
+	w = w.rotated(-_warp)
+	if _long != 1.0:                       # longer or shorter steps along the way that is gone
+		var d := _in(_last_v)
+		if d.length() > 0.2:
+			d = d.normalized()
+			w += d * w.dot(d) * (_long - 1.0)
+	return p + _out(w)
+
+
+func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
+	var f := FEET + 6 * i
+	var there := _told(i, p, row)
+	var told_yaw := heading + row[f + 5]
+	var down := row[f] > 0.5
+	var k := 2.0 / SOFT * 0.84
+	if on[i]:
+		var away: Vector2 = spot[i] - p
+		var ahead := away.length() > leg * FAR
+		if not down or ahead and away.dot(_last_v) < 0.0 or there.distance_to(spot[i]) > 0.42 * leg:
+			on[i] = false
+			air[i] = 0.0
+			_foot_off[i] = spot[i] - there
+			_foot_v[i] = -_last_v
+			_yaw_off[i] = wrapf(foot_yaw[i] - told_yaw, -PI, PI)
+	elif down and ((_foot_off[i] as Vector2).length() < 0.16 * leg or air[i] > 0.3):
+		on[i] = true
+	if on[i]:
+		left[i] = 0.0
+		return
+	air[i] += dt
+	# a critically damped spring takes the rest of the difference away
+	var o: Vector2 = _foot_off[i]
+	var ov: Vector2 = _foot_v[i]
+	var e := exp(-k * dt)
+	var j := ov + o * k
+	_foot_off[i] = (o + j * dt) * e
+	_foot_v[i] = (ov - j * k * dt) * e
+	_yaw_off[i] *= exp(-9.0 * dt)
+	var s := there + (_foot_off[i] as Vector2)
+	spot[i] = p + (s - p).limit_length(leg * FAR)
+	foot_yaw[i] = told_yaw + _yaw_off[i]
+	left[i] = 0.5
+	for n in 16:
+		var x := int(at) + n
+		if x > _last(at) or _a[x * _w + f] > 0.5:
+			left[i] = n / _hz
+			break
+
+
+func _fade(dt: float) -> void:
+	var k := 2.0 / SOFT * 0.84
+	var e := exp(-k * dt)
+	for i in _w:
+		var o := _off[i]
+		var v := _off_v[i]
+		if o == 0.0 and v == 0.0:
+			continue
+		var j := v + o * k
+		_off[i] = (o + j * dt) * e
+		_off_v[i] = (v - j * k * dt) * e
+
+
+func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
+	var q := PackedFloat32Array()
+	q.resize(_qw)
+	var me := int(at) if at >= 0.0 else -1
+	for i in 2:
+		var w := _in(spot[i] - p) / leg
+		q[6 * i] = w.x
+		q[6 * i + 1] = maxf(now[FEET + 6 * i + 3], 0.0) if not on[i] else 0.0
+		q[6 * i + 2] = w.y
+		var g := _in(-v) / leg
+		if on[i] or me < 0:
+			q[6 * i + 3] = g.x
+			q[6 * i + 5] = g.y
+		else:
+			for c in 3:
+				q[6 * i + 3 + c] = _q[me * _qw + 6 * i + 3 + c] / _scale[6 * i + 3 + c]
+	var g := _in(v) / leg
+	q[12] = g.x
+	q[13] = g.y
+	var back := wrapf(_aim - heading, -PI, PI)
+	for s in 3:
+		var w := _in(ahead[s]) / leg
+		var y := back * (1.0 - exp(-11.0 * float(AHEAD[s]))) + clampf(_spin * minf(float(AHEAD[s]), 0.25), -1.2, 1.2)
+		q[14 + 4 * s] = w.x
+		q[15 + 4 * s] = w.y
+		q[16 + 4 * s] = sin(y)
+		q[17 + 4 * s] = cos(y)
+	for c in _qw:
+		q[c] *= _scale[c]
+	var best := INF
+	var row := -1
+	if me >= 0 and _rest() > 3.0:                     # going on is worth something: every jump can be seen a little
+		best = maxf(_cost(q, me) - 0.35, 0.0) * 0.86
+		row = me
+	# the balls of like moments, nearest first; one that can't hold anything better isn't opened
+	var k := _wide.size()
+	var order := PackedVector2Array()
+	order.resize(k)
+	for b in k:
+		var d := 0.0
+		var o := b * _qw
+		for c in 26:
+			var x := q[c] - _mid[o + c]
+			d += x * x
+		order[b] = Vector2(sqrt(d) - _wide[b] * 0.8, b)
+	order.sort()
+	for o in order:
+		if o.x > 0.0 and o.x * o.x >= best:
+			break
+		var b := int(o.y)
+		var s := _balls[b * 2]
+		for n in _balls[b * 2 + 1]:
+			var x := _order[s + n]
+			var base := x * _qw
+			var d := 0.0
+			for c in 26:
+				var e := q[c] - _q[base + c]
+				d += e * e
+				if d >= best:
+					break
+			if d < best:
+				best = d
+				row = x
+	if row == me or me >= 0 and _of[row] == _of[me] and absi(row - me) < 7:
+		return
+	jumps += 1
+	var old := now.duplicate()
+	var first := me < 0
+	at = float(row)
+	var new := _row_at(at)
+	for i in range(0 if first else 3, FEET):
+		_off[i] = old[i] - new[i] if not first else 0.0
+	for s: int in ([] if first else [HIPS, CHEST, HEAD]):                # the same turn can be said in two ways: take the near one
+		var d := 0.0
+		for c in 4:
+			d += old[s + c] * new[s + c]
+		if d < 0.0:
+			for c in 4:
+				_off[s + c] = -old[s + c] - new[s + c]
+	for i in 2:
+		var f := FEET + 6 * i
+		for c in [3, 4]:
+			_off[f + c] = old[f + c] - new[f + c]
+		if not on[i]:
+			_foot_off[i] = (spot[i] as Vector2) - _told(i, p, new)
+			_yaw_off[i] = wrapf(foot_yaw[i] - heading - new[f + 5], -PI, PI)
+
+
+func _cost(q: PackedFloat32Array, x: int) -> float:
+	var d := 0.0
+	for c in 26:
+		var e := q[c] - _q[x * _qw + c]
+		d += e * e
+	return d
+
+
+func turn_of(s: int) -> Basis:
+	return Basis(Quaternion(now[s], now[s + 1], now[s + 2], now[s + 3]).normalized())
+
+
+func hip() -> Vector3:
+	return Vector3(now[HIP] * leg, now[HIP + 1], now[HIP + 2] * leg)
+
+
+func arm(i: int) -> Vector3:
+	return Vector3(now[ARMS + 3 * i], now[ARMS + 3 * i + 1], now[ARMS + 3 * i + 2]).normalized()
+
+
+func lift(i: int) -> float:
+	return maxf(now[FEET + 6 * i + 3], 0.0) * leg if not on[i] else 0.0
+
+
+func roll(i: int) -> float:
+	return now[FEET + 6 * i + 4]

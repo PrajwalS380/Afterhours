@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""Whole movements of real people → game/kv/people/moves/library.bin, from which KvMotion picks the nearest moment
+(D-1977, chapter 73; sources in docs/kaalvansh/sources.md).
+     python -I tools/kv/moves/library.py <dir with .bvh> [--list]
+   30 moments a second, each also mirrored. All in the frame of the one who moves: +z where the hips point, +x to their left,
+   y up. Lengths are shares of the leg (hip to ankle), so they fit every body. What the feet do is said as KvSteps says it:
+   the spot under the ankle when the sole is flat, how far the sole is above it, how far the foot is rolled and where it points."""
+import os, struct, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+import gaits
+
+HZ = 30
+AHEAD = (0.2, 0.4, 0.7)                  # s: where they will be
+# recording: [from, to] in s, None = all of it
+TAKE = {
+    "walk": "07_01 08_04 35_01 35_02 16_11 16_13 16_17 16_18 16_19 16_20 16_21 16_22 16_31 16_32 16_33 16_34 69_01 69_20 69_24 69_28 69_31 143_32 143_38",
+    "turn": {"69_12": (0, 16), "69_13": (0, 12), "104_27": (0, 20)},
+    "run": "09_01 09_03 09_05 09_07 09_11 16_08 16_35 16_37 16_38 16_39 16_40 16_41 16_42 16_43 16_44 16_45 16_48 16_49 16_50 16_51 16_52 16_53 16_54 16_55 16_56 16_57 "
+           "35_17 35_20 35_22 38_03 104_06 104_08 104_09 104_10 104_37 104_53 104_54 104_56 104_57 127_03 127_04 127_06 127_07 127_08 127_09 127_10 127_11 127_12 127_13 "
+           "127_14 127_15 127_16 127_17 127_18 127_19 127_20 128_02 128_03 128_05 128_06 139_10 139_12 139_13 141_01 141_02 141_03 141_34 143_01 143_02 143_03 143_04 143_42",
+    "side": {"09_12": None, "143_39": None, "143_40": None, "141_31": None, "141_33": None, "69_34": (0, 14), "69_50": None, "69_42": (0, 10)},
+}
+FOOT = (0.065, 0.13, 0.085)              # m: heel behind, ball before, ankle above the sole, of a grown-up as in the recordings
+
+
+def turn(a):
+    c, s, o, l = np.cos(a), np.sin(a), np.zeros_like(a), np.ones_like(a)
+    return np.stack([c, o, s, o, l, o, -s, o, c], -1).reshape(-1, 3, 3)
+
+
+def quat(m):
+    """Rotation → x y z w, never flipping its sign from one moment to the next."""
+    q = np.empty((len(m), 4))
+    for i, r in enumerate(m):
+        k = np.array([[r[0, 0] - r[1, 1] - r[2, 2], 0, 0, 0], [r[0, 1] + r[1, 0], r[1, 1] - r[0, 0] - r[2, 2], 0, 0],
+                      [r[0, 2] + r[2, 0], r[1, 2] + r[2, 1], r[2, 2] - r[0, 0] - r[1, 1], 0], [r[2, 1] - r[1, 2], r[0, 2] - r[2, 0], r[1, 0] - r[0, 1], r[0, 0] + r[1, 1] + r[2, 2]]]) / 3
+        w, v = np.linalg.eigh(k, UPLO="L")
+        q[i] = v[:, 3]
+        if q[i] @ (q[i - 1] if i else np.array([0, 0, 0, 1.0])) < 0:
+            q[i] = -q[i]
+    return q
+
+
+def contact(toe, heel, rate):
+    """The ball of the foot is down and hardly moves."""
+    p = gaits.soft(toe, rate, 0.03); v = np.linalg.norm(np.gradient(p, axis=0) * rate, axis=1)
+    fast = np.percentile(v, 97)
+    floor = np.percentile(p[:, 1], 5)
+    d = (p[:, 1] < floor + 0.05) & (v < max(0.35, min(0.19 * fast, 2.3)))
+    for want, n in ((False, 0.06), (True, 0.06)):                         # first close small holes, then drop what is shorter
+        e = np.flatnonzero(np.diff(np.concatenate([[False], d == want, [False]]).astype(int)))
+        for s, t in zip(e[0::2], e[1::2]):
+            if (t - s) / rate < n and s > 0 and t < len(d):
+                d[s:t] = not want
+    return d, floor
+
+
+def clip(path, part):
+    j, rate = gaits.read(path)
+    P = {n: gaits.soft(v[1], rate, 0.05) for n, v in j.items()}
+    R = {n: v[0] for n, v in j.items()}
+    leg = np.median(np.linalg.norm(P["LeftUpLeg"] - P["LeftLeg"], axis=1) + np.linalg.norm(P["LeftLeg"] - P["LeftFoot"], axis=1))
+    size = leg / 0.84
+    mid = (P["LeftUpLeg"] + P["RightUpLeg"]) / 2
+    root = gaits.soft(mid, rate, 0.30)
+    across = P["LeftUpLeg"] - P["RightUpLeg"] + 0.35 * (P["LeftArm"] - P["RightArm"])
+    across = gaits.soft(across, rate, 0.30)
+    yaw = np.unwrap(np.arctan2(-across[:, 2], across[:, 0]))
+    home = turn(-yaw)
+    feet = []
+    for e in ("Left", "Right"):
+        on, floor = contact(P[e + "ToeBase"], P[e + "Foot"], rate)
+        way = P[e + "ToeBase"] - P[e + "Foot"]
+        flat = np.hypot(way[:, 0], way[:, 2]); pitch = -np.arctan2(way[:, 1], flat)
+        still = on & (np.linalg.norm(np.gradient(P[e + "Foot"], axis=0) * rate, axis=1) < 0.25)
+        zero = np.median(pitch[still]) if still.sum() > 5 else np.percentile(pitch[on], 25) if on.any() else np.median(pitch)
+        feet.append([on, way, pitch, zero])
+    zero = np.median([f[3] for f in feet])
+    ground = np.median([np.percentile(P[e + "ToeBase"][:, 1], 5) for e in ("Left", "Right")])
+    hl, bl, up = [v * size for v in FOOT]
+    out = []
+    for e, (on, way, pitch, z) in zip(("Left", "Right"), feet):
+        z = 0.5 * z + 0.5 * zero
+        roll = np.clip(gaits.soft((pitch - z)[:, None], rate, 0.05)[:, 0], -0.6, 1.5)
+        yawf = np.unwrap(np.arctan2(way[:, 0], way[:, 2]))
+        # straight down the shin the foot's own heading can't be read from above
+        steep = np.abs(pitch) > 1.15
+        if steep.any() and not steep.all():
+            i = np.arange(len(yawf)); yawf[steep] = np.interp(i[steep], i[~steep], yawf[~steep])
+        long = np.median(np.linalg.norm(way, axis=1)); c = np.cos(z) * long     # from ankle to ball when flat, as measured
+        f = np.stack([np.sin(yawf), np.zeros_like(yawf), np.cos(yawf)], 1)
+        ball = P[e + "ToeBase"]
+        high = np.maximum(ball[:, 1] - ground, 0)
+        # over the ball it turns round the ball; on the heel round the heel
+        spot = ball - f * c
+        neg = roll < 0
+        ankle = P[e + "Foot"]
+        flatness = ankle - (f * (-hl) + np.stack([f[:, 0] * (np.cos(roll) * hl + np.sin(roll) * up), np.cos(roll) * up - np.sin(roll) * hl, f[:, 2] * (np.cos(roll) * hl + np.sin(roll) * up)], 1))
+        spot = np.where(neg[:, None], flatness, spot)
+        lift = np.where(on, 0.0, np.where(neg, np.minimum(high, np.maximum(flatness[:, 1] - ground, 0)), high))
+        rel = np.einsum("nij,nj->ni", home, (spot - root))
+        out.append((on, rel[:, 0] / leg, rel[:, 2] / leg, lift / leg, roll, (np.unwrap(yawf - yaw) - np.round(np.median(yawf - yaw) / np.pi / 2) * np.pi * 2)))
+    chest = R["Spine1"]; hips = R["Hips"]; head = R["Head"]
+    rows = {}
+    rows["hip"] = np.einsum("nij,nj->ni", home, mid - root) / leg
+    rows["hip"][:, 1] = (mid[:, 1] - ground) / (leg + up - 0.0)
+    rows["hips"], rows["chest"], rows["head"] = (home @ m for m in (hips, chest, head))
+    for e, side in (("L", "Left"), ("R", "Right")):
+        for n, a, b in (("arm", "Arm", "ForeArm"), ("fore", "ForeArm", "Hand")):
+            w = np.einsum("nji,nj->ni", chest, P[side + b] - P[side + a]); rows[n + e] = w / np.linalg.norm(w, axis=1, keepdims=True)
+    v = np.gradient(root, axis=0) * rate
+    at = np.arange(0, (len(root) - 1) / rate, 1 / HZ); s, t = part or (0, 1e9)
+    at = at[(at >= s) & (at < t)]; n = at * rate
+    def take(m):
+        f = m.reshape(len(m), -1).astype(float); k = np.arange(len(m))
+        return np.stack([np.interp(n, k, f[:, c]) for c in range(f.shape[1])], 1)
+    r = {k: take(m) for k, m in rows.items()}
+    for k in ("hips", "chest", "head"):
+        u, _, w = np.linalg.svd(r[k].reshape(-1, 3, 3)); r[k] = u @ w
+    r["feet"] = [tuple([take(o[0][:, None].astype(float))[:, 0] > 0.5] + [take(c[:, None])[:, 0] for c in o[1:]]) for o in out]
+    r["v"] = np.einsum("nij,nj->ni", take(home.reshape(-1, 9)).reshape(-1, 3, 3), take(v)) / leg
+    r["yaw"] = take(yaw[:, None])[:, 0]; r["root"] = take(root) / leg
+    # arms straight out is how they stand for the cameras, no movement; neither is what the cameras lost
+    arms = np.minimum(r["armL"][:, 1], r["armR"][:, 1])
+    bad = (r["armL"][:, 1] > -0.45) & (r["armR"][:, 1] > -0.45) | (np.abs(r["v"][:, [0, 2]]).max(1) > 9) | (r["hip"][:, 1] < 0.72)
+    r["bad"] = np.convolve(bad, np.ones(7), "same") > 0
+    return r, leg
+
+
+def mirror(r):
+    m = dict(r); S = np.diag([-1.0, 1, 1])
+    m["hip"] = r["hip"] * [-1, 1, 1]; m["v"] = r["v"] * [-1, 1, 1]; m["root"] = r["root"] * [-1, 1, 1]; m["yaw"] = -r["yaw"]
+    for k in ("hips", "chest", "head"):
+        m[k] = S @ r[k] @ S
+    for a, b in (("armL", "armR"), ("armR", "armL"), ("foreL", "foreR"), ("foreR", "foreL")):
+        m[a] = r[b] * [-1, 1, 1]
+    m["feet"] = [(f[0], -f[1], f[2], f[3], f[4], -f[5]) for f in reversed(r["feet"])]
+    return m
+
+
+def rot(x, y, z):
+    """Lean ahead, lean to the side, turn: rad."""
+    cx, sx, cz, sz = np.cos(x), np.sin(x), np.cos(z), np.sin(z)
+    return turn(np.array([y]))[0] @ np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]) @ np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+
+
+def leans(m):
+    return np.stack([np.arcsin(np.clip(-m[:, 1, 2], -1, 1)), np.arctan2(m[:, 0, 2], m[:, 2, 2]), np.arctan2(m[:, 1, 0], m[:, 1, 1])], 1)
+
+
+# how far people lean ahead and how high their hips are, at m/s: degrees, share of standing
+UPRIGHT = {"chest": ([0, 1.3, 2.6, 4, 6], [1, 3.5, 8, 11, 13]), "hips": ([0, 1.3, 2.6, 4, 6], [1, 2, 5, 7, 8]), "hip": ([0, 1.3, 2.6, 4, 6], [0.985, 0.972, 0.945, 0.935, 0.93])}
+
+
+def upright(all_):
+    """The marks sit differently on everybody, and some always stoop: each person is set upright as a whole, what moves stays."""
+    who = {}
+    for f, r, leg in all_:
+        who.setdefault(f.split("_")[0], []).append((r, leg))
+    for rs in who.values():
+        speed = [np.hypot(r["v"][:, 0], r["v"][:, 2]) * leg for r, leg in rs]
+        good = [~r["bad"] & (r["v"][:, 2] > -0.2) for r, leg in rs]
+        for k in ("chest", "hips", "head"):
+            p = np.concatenate([leans(r[k][g]) for (r, _), g in zip(rs, good)])
+            if k != "head":
+                p[:, 0] -= np.radians(np.interp(np.concatenate([s[g] for s, g in zip(speed, good)]), *UPRIGHT[k]))
+            p = p.mean(0); back = rot(*p).T
+            for r, _ in rs:
+                r[k] = r[k] @ back
+        high = np.concatenate([r["hip"][g, 1] for (r, _), g in zip(rs, good)]).mean() / np.interp(np.concatenate([s[g] for s, g in zip(speed, good)]), *UPRIGHT["hip"]).mean()
+        for r, _ in rs:
+            r["hip"][:, 1] /= high
+
+
+def ahead(r):
+    """What is looked for: where the feet are and go, how fast all goes, and where it will be."""
+    n = len(r["yaw"]); i = np.arange(n); c = []
+    for f in r["feet"]:
+        p = np.stack([f[1], f[3], f[2]], 1); w = np.gradient(p, axis=0) * HZ
+        w = gaits.soft(w, HZ, 0.1)
+        c += [p, w]
+    c.append(r["v"][:, [0, 2]])
+    w = np.gradient(r["yaw"]) * HZ
+    go = np.stack([np.sin(r["yaw"]), np.cos(r["yaw"])], 1)
+    for s in AHEAD:
+        k = i + s * HZ; over = np.maximum(k - (n - 1), 0) / HZ; k = np.minimum(k, n - 1).astype(int)
+        end = max(n - 4, 0)
+        back = lambda a, y: np.stack([np.cos(-y) * a[:, 0] + np.sin(-y) * a[:, 1], -np.sin(-y) * a[:, 0] + np.cos(-y) * a[:, 1]], 1)
+        vw = np.stack([np.cos(r["yaw"]) * r["v"][:, 0] + np.sin(r["yaw"]) * r["v"][:, 2], -np.sin(r["yaw"]) * r["v"][:, 0] + np.cos(r["yaw"]) * r["v"][:, 2]], 1)
+        to = r["root"][k][:, [0, 2]] + vw[end] * over[:, None] - r["root"][:, [0, 2]]
+        y = r["yaw"][k] + np.mean(w[end:]) * np.minimum(over, 0.3) * 0
+        c.append(back(to, r["yaw"])); c.append(back(np.stack([np.sin(y), np.cos(y)], 1), r["yaw"]))
+    return np.concatenate(c, 1)
+
+
+def main():
+    rows, looks, clips, names = [], [], [], []
+    all_ = []
+    for names_ in TAKE.values():
+        for f, part in (names_.items() if isinstance(names_, dict) else ((x, None) for x in names_.split())):
+            all_.append((f, *clip(os.path.join(sys.argv[1], f + ".bvh"), part)))
+    upright(all_)
+    for f, r, leg in all_:
+        good = ~r["bad"]; e = np.flatnonzero(np.diff(np.concatenate([[False], good, [False]]).astype(int)))
+        for s, t in zip(e[0::2], e[1::2]):
+            if t - s < 0.6 * HZ:
+                continue
+            def cut(v): return [tuple(c[s:t] for c in o) for o in v] if isinstance(v, list) else v[s:t]
+            q = {k: cut(v) for k, v in r.items()}
+            if "--list" in sys.argv:
+                sp = np.hypot(q["v"][:, 0], q["v"][:, 2]) * leg
+                print("%-7s %4.1f s  %.1f–%.1f m/s  on the ground %.2f %.2f  hips %.2f–%.2f  furthest foot %.2f" % (f, (t - s) / HZ, np.percentile(sp, 10), np.percentile(sp, 90),
+                    q["feet"][0][0].mean(), q["feet"][1][0].mean(), q["hip"][:, 1].min(), q["hip"][:, 1].max(), max(np.hypot(o[1], o[2])[o[0]].max() if o[0].any() else 0 for o in q["feet"])))
+            for m in (q, mirror(q)):
+                clips.append((sum(len(x) for x in rows), t - s))
+                c = [m["v"][:, [0, 2]], np.gradient(m["yaw"])[:, None] * HZ, m["hip"], quat(m["hips"]), quat(m["chest"]), quat(m["head"]), m["armL"], m["foreL"], m["armR"], m["foreR"]]
+                for o in m["feet"]:
+                    c.append(np.stack([o[0].astype(float), *o[1:]], 1))
+                rows.append(np.concatenate(c, 1)); looks.append(ahead(m)); names.append(f)
+    a = np.concatenate(rows); q = np.concatenate(looks)
+    groups = [("foot", [0, 1, 2], 0.9), ("go", [3, 4, 5], 1.0), ("foot", [6, 7, 8], 0.9), ("go", [9, 10, 11], 1.0), ("v", [12, 13], 1.3)]
+    for s, w in zip(range(3), (1.0, 1.2, 1.0)):
+        groups += [("to", [14 + 4 * s, 15 + 4 * s], w), ("face", [16 + 4 * s, 17 + 4 * s], 0.8 * w)]
+    scale = np.zeros(q.shape[1])
+    for n, c, w in groups:
+        scale[c] = w / max(np.sqrt(q[:, c].var(0).mean()), 1e-6)
+    q = (q * scale).astype("<f4")
+    ok = np.zeros(len(a), bool)
+    for s, n in clips:
+        ok[s:s + n - 9] = True                                            # never begin where it ends at once
+    at = np.flatnonzero(ok)
+    # balls of like moments: most of them needn't be looked at
+    rng = np.random.default_rng(3); K = 96; mid = q[rng.choice(at, K, False)].copy()
+    for _ in range(25):
+        d = ((q[at, None] - mid[None]) ** 2).sum(-1); own = d.argmin(1)
+        for k in range(K):
+            if (own == k).any():
+                mid[k] = q[at[own == k]].mean(0)
+    d = np.sqrt(((q[at, None] - mid[None]) ** 2).sum(-1)); own = d.argmin(1)
+    balls = []; order = []
+    for k in range(K):
+        m = np.flatnonzero(own == k)
+        if len(m):
+            m = m[np.argsort(-d[m, k])]; balls.append((len(order), len(m), d[m, k].max(), mid[k])); order += at[m].tolist()
+    path = "game/kv/people/moves/library.bin"
+    half = lambda m: np.pad(m, ((0, 0), (0, -m.shape[1] % 4))).astype("<f2")      # as many as fit whole pixels: Godot reads them as a picture
+    A, Q = half(a), half(q)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<8i", 1, len(a), A.shape[1], Q.shape[1], len(clips), len(balls), len(order), HZ))
+        for m in (half(scale[None]).astype("<f4"), np.array(clips, "<i4"), np.array(order, "<i4"), np.array([[b[0], b[1]] for b in balls], "<i4"), np.array([b[2] for b in balls], "<f4"),
+                  np.pad(np.array([b[3] for b in balls]), ((0, 0), (0, -q.shape[1] % 4))).astype("<f4"), A, Q):
+            f.write(m.tobytes())
+    print("%d recordings, %d moments (%.0f s, mirrored too), %d numbers each, %d to look for, %d balls, %.1f MB" % (len(set(names)), len(a), len(a) / HZ, a.shape[1], q.shape[1], len(balls), os.path.getsize(path) / 1e6))
+
+
+if __name__ == "__main__":
+    main()
