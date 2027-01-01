@@ -164,7 +164,8 @@ func _ways_are_real(street: int) -> void:
 			elif l[2] == "jump":
 				assert_true(w.points[l[0]][0].y - w.points[l[1]][0].y < 4.7, "a leap one survives")
 		for k: String in ["walk", "door", "window", "stair", "jump"]:
-			assert_true(int(kinds.get(k, 0)) > 2, "%s: %s %d" % [id, k, kinds.get(k, 0)])
+			var least := 2 if id == "godown" and k == "stair" else 3      # a godown has two stairs
+			assert_true(int(kinds.get(k, 0)) >= least, "%s: %s %d" % [id, k, kinds.get(k, 0)])
 		var first := -1
 		for i in w.points.size():
 			if w.points[i][1] == "outside":

@@ -64,7 +64,7 @@ def gable(k, g, wall, trim, face):
         k.add([(u0, y, d), (u1, y, d), (m, y + h, d)], (0, 0, sg), (1, 0, 0), [(u0, -y), (u1, -y), (m, -y - h)], [(0, 1, 2)], s)
     d = a0 - 0.05 if face < 0 else a1 + 0.05
     for x in (u0, u1):
-        bar(k, (x, y + 0.02, d), (m, y + h + 0.02, d), 0.16, trim)
+        bar(k, (x, y - 0.1, d), (m, y + h - 0.1, d), 0.16, trim)
 
 
 def boards(k, b, s, cap):
@@ -102,6 +102,11 @@ def curtain(k, h, i):
 
 
 # --------------------------------------------------------------------------------- lighter kin of things.py: there are hundreds of them here
+def touch(i, nx, iy, ny, j, nd):
+    """Which sides of a thing in a stack lie against the next one."""
+    return [w for w, yes in (((0, -1), i), ((0, 1), i < nx - 1), ((1, 1), iy < ny - 1), ((2, -1), j), ((2, 1), j < nd - 1)) if yes]
+
+
 def bales2(k, x0, x1, y0, y1, d0, d1):
     w, h, l = x1 - x0, y1 - y0, d1 - d0
     ny = max(1, round(h / 0.62))
@@ -116,7 +121,7 @@ def bales2(k, x0, x1, y0, y1, d0, d1):
                 a0, a1 = x0 + w * i / nx + 0.012, x0 + w * (i + 1) / nx - 0.012
                 b0, b1 = d0 + l * j / nd + 0.012, d0 + l * (j + 1) / nd - 0.012
                 q0, q1 = y0 + h * iy / ny, y0 + h * (iy + 1) / ny + 0.012
-                k.soft(a0, a1, q0, q1, b0, b1, JUTE, 0.62, 3, c, 0.05)
+                k.soft(a0, a1, q0, q1, b0, b1, JUTE, 0.62, 3, c, 0.05, touch(i, nx, iy, ny, j, nd))
                 long_ = a1 - a0 > b1 - b0
                 old = k.turn
                 if not long_:
@@ -141,7 +146,7 @@ def sacks2(k, x0, x1, y0, y1, d0, d1):
         for i in range(n):
             a0, a1 = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
             k.soft(a0 + 0.008, a1 - 0.008, y0 + (y1 - y0) * iy / ny - 0.03, y0 + (y1 - y0) * (iy + 1) / ny + 0.02, d0 + 0.02 * k.rng.random(), d1 - 0.02 * k.rng.random(), JUTE, 0.95, 3,
-                   np.array(JUTE.colour) * (0.8 + 0.35 * k.rng.random()), 0.02)
+                   np.array(JUTE.colour) * (0.8 + 0.35 * k.rng.random()), 0.02, touch(i, n, iy, ny, 0, 1))
 
 
 def cupboard2(k, box_, s):
@@ -216,6 +221,7 @@ G_ROOMS = {"west hall": ("b5aa94", "8a7f6c"), "middle hall": ("adb0a0", "7d8578"
 def the_godown(seed=21):
     q = godown.make().out()
     k = Kit(to_godown, seed)
+    k.least = 0.009
     W, D, S, TOP = godown.W, godown.D, godown.S, godown.TOP
     lamps = []
     WASH = P("c08f52", 0.52, "brick", 0.5)                                       # ochre wash, half of it gone
@@ -485,6 +491,7 @@ LOWER = ("33585a", "7a4b2a", "6b3f52", "445a36", "3d4a75", "713c2a", "545642", "
 def the_chawl(seed=33):
     q = chawl.make().out()
     k = Kit(to_chawl, seed)
+    k.least = 0.009
     W, D, S, TOP = chawl.W, chawl.D, chawl.S, chawl.TOP
     WING, G, BACK, L, R, F, B = chawl.WING, chawl.G, chawl.BACK, chawl.L, chawl.R, chawl.F, chawl.B
     lamps = []
@@ -704,13 +711,13 @@ def home(k, q, r):
                 x = m - w / 2 + 0.14
                 while x < m + w / 2 - 0.1:
                     z = 0.07 + 0.05 * rng.random()
-                    k.lathe(x, y + h, 0.14, [(z * 0.7, 0), (z, z * 0.6), (z * 0.95, z * 1.3), (z * 0.6, z * 1.7), (z * 0.75, z * 1.95), (0, z * 2.0)], POT if rng.random() < 0.5 else TINNED, 9)
-                    x += 2 * z + 0.05
+                    k.lathe(x, y + h, 0.14, [(z * 0.7, 0), (z, z * 0.7), (z * 0.6, z * 1.7), (z * 0.75, z * 1.95), (0, z * 1.9)], POT if rng.random() < 0.5 else TINNED, 7)
+                    x += 2 * z + 0.04 + 0.16 * rng.random()
             for x in (m - w / 2 + 0.1, m + w / 2 - 0.13):
                 k.box(x, x + 0.03, y + 1.6, y + 1.75, 0.0, 0.2, IRON, 0, "f")
             for j in range(3):                                                    # ladles and pans below
                 x = m - 0.35 + j * 0.33
-                k.rod((x, y + 1.73, 0.03), (x, y + 1.48, 0.03), 0.008, TINNED, 4), k.disc(x, y + 1.4, 0.035, 0.1, TINNED, 9, lie="d")
+                k.rod((x, y + 1.73, 0.03), (x, y + 1.48, 0.03), 0.008, TINNED, 4), k.disc(x, y + 1.4, 0.035, 0.1, TINNED, 7, lie="d")
         elif i == 1:                                                              # clothes on pegs
             k.box(m - w / 2, m + w / 2, y + 1.82, y + 1.9, 0.0, 0.03, TEAK, 0.006, "f")
             for j in range(3):
