@@ -5,7 +5,7 @@
 # Usage: kv_night_paid.sh [night speed]
 set -euo pipefail
 cd "$(dirname "$0")/../.." || exit 1
-QUICK="${1:-9}"
+QUICK="${1:-6}"                                     # the door shuts after 0.16 of a night: at 9 that was 8 s, too short for three phones that start together
 PORT=7789
 export NAKAMA_URL="${NAKAMA_URL:-http://127.0.0.1:7350}" SERVER_ID="gs-paid-$RANDOM" GAME_SERVER_PUBLIC_HOST=127.0.0.1
 : "${NAKAMA_HTTP_KEY:?}" "${GAME_SERVER_TOKEN:?}"
@@ -29,6 +29,9 @@ for n in Asha Bina "Chand --drop"; do
 done
 for p in "${PIDS[@]}"; do wait "$p" || true; done          # how well they walk at this speed is for kv_survive_net.sh to judge
 grep -hs "KV SURVIVOR" "$D"/* | cut -c1-200 || true
+for n in Asha Bina Chand; do
+  grep -q "^BEGAN" "$D/$n" || { echo "::error::$n came too late and was never in this night: this computer is too busy, or the door shut too early"; BAD=1; }
+done
 for log in "$D"/server "$D"/Asha "$D"/Bina "$D"/Chand; do
   tools/ci/check_log.sh "$log" > /dev/null || { echo "::error::errors in $(basename "$log")"; tools/ci/check_log.sh "$log" | head -20; BAD=1; }
 done
