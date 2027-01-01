@@ -1,6 +1,5 @@
 extends "res://tests/test_case.gd"
-## With a long gun people go as people with a long gun do (chapter 75). Its movements may be missing (their licence is read
-## before they go into a phone build): then everybody goes as before, and nothing breaks.
+## With a long gun people go as people with a long gun do (chapter 75). Its movements may be missing: then everybody goes as before, and nothing breaks.
 
 
 ## Somebody with that gun goes `v` for `s` seconds. [body, the most a hand moved in one picture against the hips (m), book]
@@ -49,6 +48,14 @@ func test_a_long_gun_brings_its_own_strides_and_a_pistol_does_not() -> void:
 func test_going_over_from_one_to_the_other_is_never_a_jerk() -> void:
 	for v: Vector3 in [Vector3(0, 0, 4.7), Vector3(3.4, 0, 3.4), Vector3(4.2, 0, 0), Vector3(0, 0, -3.5)]:
 		var r: Array = await _goes("kestrel", v, 1.6)
+		assert_true(r[1] < 0.035, "the chest against the feet, going %s: %.3f m in one picture" % [v, r[1]])
+		r[0].queue_free()
+
+
+## One recording had a lost marker: the hips turned by 20 degrees for one picture (D-1995).
+func test_with_empty_hands_nobody_lurches() -> void:
+	for v: Vector3 in [Vector3(0, 0, 1.4), Vector3(0, 0, 4.7), Vector3(3.4, 0, 3.4), Vector3(-3.4, 0, 3.4), Vector3(-4.2, 0, 0), Vector3(0, 0, -3.5)]:
+		var r: Array = await _goes("", v, 1.6)
 		assert_true(r[1] < 0.035, "the chest against the feet, going %s: %.3f m in one picture" % [v, r[1]])
 		r[0].queue_free()
 
