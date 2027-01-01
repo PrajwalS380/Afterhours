@@ -275,6 +275,42 @@ func load_up(g: KvGun) -> void:
 	await r.wait(0.2)
 
 
+# ---------------------------------------------------------------- straight on with a long gun
+
+## Up and down the lane with every long gun: slowly, at a run, sprinting, low, and with the gun up. RobotLegs looks.
+func legs() -> String:
+	var n := 0
+	for kind: String in KvGuns.KINDS:
+		if str(KvGuns.KINDS[kind].get("class", "")) == "pistol":
+			continue
+		if r.late():
+			break
+		var at := await _street(n)
+		var lies: Dictionary = r.night.arms.put(kind, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), at + Vector3(0.9, 0.05, 0)))
+		await r.wait(0.3)
+		if not await take(lies.id):
+			continue
+		n += 1
+		var way := 1.0
+		for how: Array in [["slowly", 0.55, ""], ["at a run", 1.0, ""], ["sprinting", 1.7, ""], ["low", 1.0, "low"], ["over the sights", 1.0, "aim"]]:
+			r.doing = "%s, %s" % [kind, how[0]]
+			if how[2] != "":
+				await r.press(how[2])
+			while r.turn_to(-PI / 2.0 * way) > 0.04:
+				await r.tick()
+			r.hands.up(RobotHands.LOOK)
+			for i in roundi((4.6 if how[1] < 1.5 else 3.2) / r.DT):
+				r.go(Vector3(way, 0, 0), how[1])
+				await r.tick()
+			r.stop()
+			if how[2] != "":
+				await r.press(how[2])
+			await r.wait(0.4)
+			way = -way
+	r.doing = ""
+	return "%d long guns carried" % n
+
+
 # ---------------------------------------------------------------- the near thing and the roll
 
 ## The sign for what is near: it stays on it until it's done. False: it never offered this.

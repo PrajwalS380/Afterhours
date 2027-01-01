@@ -24,6 +24,7 @@ var _turning := false                     ## one night is gone and the next isn'
 
 func _ready() -> void:
 	name = "Island"
+	Engine.max_physics_steps_per_frame = 30      # a server that was held up makes up every tick: otherwise its players are ahead of it for good (D-2016)
 	NetService.peer_joined.connect(func(p: int) -> void: _peers[p] = {"ticket": str(NetService.peer_hello.get(p, {}).get("ticket", "")), "guest": null})
 	NetService.peer_left.connect(_left)
 	NetService.packet_received.connect(func(p: int, d: PackedByteArray) -> void:
