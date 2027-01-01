@@ -118,6 +118,10 @@ var _turn: Array[Basis] = []                 ## how every bone is turned from it
 var _at: Array[Vector3] = []
 var _m: KvMotion                             ## a recorded person's whole body, while it moves as one
 var _live := 0.0                             ## 0…1, how much of that is seen
+const FAR_OFF := 24.0                    ## m from the camera
+const MANY := 8                          ## this many at once, then the circle gets smaller
+static var _near_by := FAR_OFF
+static var _closest := 0
 var whole := true                            ## hips, legs, back and arms from one recorded person (KvMotion)
 var recorded := true                         ## moves as real people were recorded (KvGait). false: worked out, as before
 var _real := 0.0                             ## 0…1, how much of that is seen
@@ -403,10 +407,18 @@ func _falls_to(at: Vector3, facing: float, v: Vector3) -> Vector3:
 
 
 ## One tick: where the body is (on the ground), which way it faces (forward = sin, cos) and how fast it goes.
+## Recorded legs are for who can be seen well: the nearest few. Farther away the worked-out ones cost half (D-1981).
+func _close(at: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var is_close := cam == null or cam.global_position.distance_to(at) < _near_by + (3.0 if steps.motion else 0.0)
+	_closest += int(is_close and steps.motion != null)
+	return is_close
+
+
 func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	steps.stance = fight * (1.0 - lie)
 	_shoved_s = maxf(_shoved_s - dt, 0.0)
-	steps.real = whole and recorded and _shoved_s <= 0.0 and lie <= 0.0 and sit < 0.1 and kneel < 0.1
+	steps.real = whole and recorded and _close(at) and _shoved_s <= 0.0 and lie <= 0.0 and sit < 0.1 and kneel < 0.1
 	if lie > 0.0:                                       # the knees go first
 		if not _falls:
 			_falls = true
@@ -437,6 +449,8 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	_reel_to *= exp(-5.0 * dt)
 	if _ticked != Engine.get_process_frames():          # one clock for all bodies
 		_ticked = Engine.get_process_frames()
+		_near_by = clampf(_near_by + (0.3 if _closest < MANY else -0.6), 6.0, FAR_OFF)
+		_closest = 0
 		_clock = fmod(_clock + (0.0 if still else dt), 3600.0)
 		RenderingServer.global_shader_parameter_set("kv_clock", _clock)
 	global_transform = Transform3D(Basis(Vector3.UP, facing), at)

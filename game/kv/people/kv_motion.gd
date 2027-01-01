@@ -25,6 +25,8 @@ const ARMS := 18
 const FEET := 30                         ## for each: down, x, z, lift, roll, yaw
 
 static var _ready := false
+static var _lookers := PackedInt64Array()
+static var _looks_at := -1
 static var _n := 0
 static var _ring := 0                    ## from this row on they are strides closed to a ring: for going steadily on
 static var _w := 0                       ## numbers a row
@@ -148,6 +150,14 @@ func take(i: int, f: KvSteps.Foot, pos: Vector3) -> void:
 	on[i] = f.planted
 
 
+## Looking is the dear part: two people a picture, the others a picture later (D-1981).
+func _may_look() -> bool:
+	if _looks_at != Engine.get_process_frames():
+		_looks_at = Engine.get_process_frames()
+		_lookers.clear()
+	return _lookers.size() < 2 or get_instance_id() in _lookers
+
+
 ## `way`: where the hips should point.
 func step(dt: float, pos: Vector3, way: float, velocity: Vector3) -> void:
 	var p := Vector2(pos.x, pos.z)
@@ -167,7 +177,10 @@ func step(dt: float, pos: Vector3, way: float, velocity: Vector3) -> void:
 		ahead.append(v * s + (_acc * (s - t) * 0.18).limit_length(1.3 * s))
 	_since += dt
 	var sudden := ahead[2].distance_to(_asked) > 0.55 * leg
-	if at < 0.0 or _since >= SEARCH or (sudden and _since > 0.045) or _rest() < 2.0:
+	var need := at < 0.0 or _rest() < 2.0 or _since > SEARCH * 1.8
+	if need or (_since >= SEARCH or sudden and _since > 0.045) and _may_look():
+		if get_instance_id() not in _lookers:
+			_lookers.append(get_instance_id())
 		_since = 0.0
 		_asked = ahead[2]
 		_look(p, v, ahead)
