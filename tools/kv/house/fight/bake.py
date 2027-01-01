@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Puts the street together and works out its light (K-55), once, so that a phone doesn't have to.
-    python3 tools/kv/house/fight/bake.py OUT_DIR [--rays 96] [--dry] [--street 1|2]
+    python3 tools/kv/house/fight/bake.py OUT_DIR [--rays 96] [--dry] [--street 1|2|3] [--texel 0.11]
 Three lights are kept apart: the sky's, the sun's after it has bounced, and the lamps'. So one bake serves day, rain and night.
-Writes light.png (big faces, linear light, its fourth root: red sky, green sun, blue lamps) and street.bin/.json for
+Writes light.webp (big faces, linear light, its fourth root: red sky, green sun, blue lamps) and street.bin/.json for
 tests/tools/kv_street_pack.tscn. Needs numpy, embreex, Pillow."""
 import json
 import math
@@ -17,7 +17,8 @@ import numpy as np                                   # noqa: E402
 
 import dress                                          # noqa: E402
 import dress2                                         # noqa: E402
-from kit import ID, LAYERS, TEXEL                      # noqa: E402
+import dress3                                         # noqa: E402
+from kit import ID, LAYERS                      # noqa: E402
 
 SUN = np.array([-0.52, 0.66, 0.54])
 SUN /= np.linalg.norm(SUN)
@@ -25,13 +26,17 @@ WIDE = 2048
 REFLECT = {"paint": 0.75, "mossy": 0.4, "brick": 0.22, "stone": 0.33, "setts": 0.28, "tiles": 0.12, "boards": 0.12, "painted_boards": 0.45, "roof": 0.2, "wavy_iron": 0.25, "painted_iron": 0.5, "concrete": 0.3, "plain": 0.9, "weave": 0.9 * 0.8}
 
 
+# m between two points of the light picture. Every point is kept as it is (KvStreetLight): three lights in one picture can't be packed
+# for a graphics chip, that made stripes and blotches. At 22 cm a street's light weighs about 0.4 MB.
 STREET = int(sys.argv[sys.argv.index("--street") + 1]) if "--street" in sys.argv else 1
+TEXEL = float(sys.argv[sys.argv.index("--texel") + 1]) if "--texel" in sys.argv else {3: 0.26}.get(STREET, 0.22)
 # name of its pieces, what makes it, where it stands, its .json
 PARTS = {1: (("merchants", dress.merchants_house, dress.to_merchant, "merchant"), ("works", dress.works_row, dress.to_works, "works"), ("street", dress.street, None, None)),
-         2: (("chawl", dress2.the_chawl, dress2.to_chawl, "chawl"), ("godown", dress2.the_godown, dress2.to_godown, "godown"), ("street", dress2.street2, None, None))}[STREET]
+         2: (("chawl", dress2.the_chawl, dress2.to_chawl, "chawl"), ("godown", dress2.the_godown, dress2.to_godown, "godown"), ("street", dress2.street2, None, None)),
+         3: (("shed", dress3.the_shed, dress3.to_shed, "tram_shed"), ("street", dress3.yard, None, None))}[STREET]
 
 
-LEAST = {"chawl": 0.013, "godown": 0.026}                         # lamp light that is everywhere in this house
+LEAST = {"chawl": 0.013, "godown": 0.026, "shed": 0.022}                         # lamp light that is everywhere in this house
 
 
 def gather():
@@ -82,11 +87,6 @@ def split(P, V, tri, trik, tri1, trik1):
     return of[V[tri[:, 0]]].astype(str), of[V[tri1[:, 0]]].astype(str), box
 
 
-def border(w, h):
-    """How many points its edge goes on around it: a packed picture mixes what lies side by side."""
-    return 2 if min(w, h) >= 16 else 1 if min(w, h) >= 8 else 0
-
-
 def layout(rects):
     """Places for all faces in one picture: shelves, the highest first."""
     size = [(max(2, math.ceil(w / TEXEL) + 1), max(2, math.ceil(h / TEXEL) + 1)) for w, h in rects]
@@ -99,11 +99,10 @@ def layout(rects):
         turned = w < h
         if turned:
             w, h = h, w
-        b = border(w, h)
-        if x + w + 2 * b > WIDE:
+        if x + w > WIDE:
             x, y, row = 0, y + row, 0
-        at[i] = (x + b, y + b, w, h, turned)
-        x, row = x + w + 2 * b, max(row, h + 2 * b)
+        at[i] = (x, y, w, h, turned)
+        x, row = x + w, max(row, h)
     return at, y + row
 
 
@@ -280,7 +279,7 @@ def main():
     TOP = np.array([1.2, 0.5, 6.0])
     save = lambda a: np.clip(a / TOP, 0, 1) ** 0.25      # dark rooms need the finest steps
     from PIL import Image
-    Image.fromarray((save(pic) * 255 + 0.5).astype(np.uint8)).save(out / "light.png")
+    Image.fromarray((np.round(save(pic) * 127.5) * 2).clip(0, 255).astype(np.uint8)).save(out / "light.webp", lossless=True, quality=90, method=6)
     q = np.where((uv2[:, :1] < 0), save(total[look:]), 0)
     uv = np.where(uv2 < 0, -1, uv2 / [WIDE, H])
     order = np.argsort(trik, kind="stable")
@@ -301,13 +300,13 @@ def main():
 
 
 CELL = (4.0, (0.2, 3.4, 7.6, 13.5))                     # m; heights
-GRID = (-52.0, 68.0, -52.0, 56.0) if STREET == 1 else (-52.0, 84.0, -52.0, 68.0)                       # x and z
+GRID = (-52.0, 68.0, -52.0, 56.0) if STREET == 1 else (-52.0, 84.0, -52.0, 68.0) if STREET == 2 else (-40.0, 80.0, -56.0, 32.0)                       # x and z
 
 
 def rooms_of():
     """[name of the chunk's house, id, low corner, high corner] in the street's metres."""
     out = []
-    for name, _, to, house in PARTS[:2]:
+    for name, _, to, house in [p for p in PARTS if p[3]]:
         q = json.loads((pathlib.Path(__file__).resolve().parents[4] / "game/kv/world/street" / (house + ".json")).read_text())
         for r in q["rooms"]:
             y = r["floor"] * q["size"]["storey"]
@@ -363,8 +362,8 @@ def sights(names, tri, trik, P):
         r = rng.dirichlet((1, 1, 1), 400)
         aims[:, i] = (c[t] * r[:, :, None]).sum(1)
     rooms = rooms_of()
-    shut = [(np.array([0.0, -1, -16.0]), np.array([18.0, 7.9, 0.0])), (np.array([0.0, -1, -16.0]), np.array([18.0, 12.0, -5.5])), (np.array([-3.0, -1, 7.5]), np.array([21.0, 8.4, 19.5]))] if STREET == 1 else [(np.array([0.0, -1, -14.0]), np.array([32.0, 10.8, 0.0])), (np.array([-4.0, -1, 7.5]), np.array([36.0, 11.0, 29.5]))]
-    shut += [(np.array([n[0], -1, -9.0] if n[2] < 0 else [n[0], -1, 7.5]), np.array([n[1], n[3] * n[4], 0.0] if n[2] < 0 else [n[1], n[3] * n[4], 16.5])) for n in dress.NEIGHBOURS]
+    shut = [(np.array([0.0, -1, -16.0]), np.array([18.0, 7.9, 0.0])), (np.array([0.0, -1, -16.0]), np.array([18.0, 12.0, -5.5])), (np.array([-3.0, -1, 7.5]), np.array([21.0, 8.4, 19.5]))] if STREET == 1 else [(np.array([0.0, -1, -24.0]), np.array([40.0, 10.4, 0.0]))] if STREET == 3 else [(np.array([0.0, -1, -14.0]), np.array([32.0, 10.8, 0.0])), (np.array([-4.0, -1, 7.5]), np.array([36.0, 11.0, 29.5]))]
+    shut += [(np.array([n[0], -1, -9.0] if n[2] < 0 else [n[0], -1, 7.5]), np.array([n[1], n[3] * n[4], 0.0] if n[2] < 0 else [n[1], n[3] * n[4], 16.5])) for n in (dress.NEIGHBOURS if STREET < 3 else ())]
     s, ys = CELL
     nx, nz = int((GRID[1] - GRID[0]) / s), int((GRID[3] - GRID[2]) / s)
     jobs = [(a + [0.1, 0.3, 0.1], b - [0.1, 0.4, 0.1], aims, of, [], i, e) for i, (_, a, b, e) in enumerate(rooms)]
@@ -426,8 +425,7 @@ def soften(pic, rects, at):
         for _ in range(4):
             b = np.pad(a, ((1, 1), (1, 1), (0, 0)), "edge")
             a = (b[1:-1, 1:-1] * 4 + (b[:-2, 1:-1] + b[2:, 1:-1] + b[1:-1, :-2] + b[1:-1, 2:]) * 2 + b[:-2, :-2] + b[2:, 2:] + b[:-2, 2:] + b[2:, :-2]) / 16
-        b = border(w, h)
-        pic[y - b:y + h + b, x - b:x + w + b] = np.pad(a, ((b, b), (b, b), (0, 0)), "edge")
+        pic[y:y + h, x:x + w] = a                      # no border: the shader reads from point to point and never past a face's own
     return pic
 
 

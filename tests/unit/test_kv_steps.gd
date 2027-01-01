@@ -52,8 +52,8 @@ func _go(seconds: float, vel_at: Callable, yaw_at: Callable, fps := 60.0) -> Dic
 			var e := "_L" if k == 0 else "_R"
 			if f.planted:
 				if held[k] != null:
-					out.slip = maxf(out.slip, (held[k] as Vector3).distance_to(f.spot))
-				held[k] = f.spot
+					out.slip = maxf(out.slip, minf((held[k][0] as Vector3).distance_to(f.spot), (held[k][1] as Vector3).distance_to(f.spot + Vector3(sin(f.yaw), 0, cos(f.yaw)) * body.steps.ball)))      # the whole foot is still, or its ball is and it swivels on that (D-2006)
+				held[k] = [f.spot, f.spot + Vector3(sin(f.yaw), 0, cos(f.yaw)) * body.steps.ball]
 				out.gap = maxf(out.gap, body.bone_at("foot" + e).distance_to(body._ankle(f)))
 			else:
 				held[k] = null
@@ -310,3 +310,18 @@ func test_the_inner_foot_turns_first() -> void:
 			for f in s.feet:
 				var off := wrapf(f.yaw - f.side * s.toe_out - s.yaw, -PI, PI)
 				assert_true(absf(off) < 0.5, "it stands straight again: %.2f" % off)
+
+
+## However fast one turns on the spot: no foot on the ground points far away from the hips, or the knee bows outward (D-2006).
+func test_no_leg_twists_when_one_turns_fast() -> void:
+	for quick: float in [3.0, 6.0, 9.0]:
+		_start("flat", 0.0)
+		var worst := 0.0
+		for i in 90:
+			var yaw := minf(i / 60.0 * quick, PI)
+			body.move(1.0 / 60.0, Vector3.ZERO, yaw, Vector3.ZERO)
+			for f in body.steps.feet:
+				if f.planted:
+					worst = maxf(worst, absf(wrapf(f.yaw - f.side * body.steps.toe_out - yaw - body.steps.turned, -PI, PI)))
+		assert_true(worst < 0.75, "at %.0f rad/s a foot points %.0f degrees away" % [quick, rad_to_deg(worst)])
+		body.free()
