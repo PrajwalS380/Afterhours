@@ -50,6 +50,7 @@ func _ready() -> void:
 
 ## Stop listening before we are freed: the engine can still log while it shuts down.
 func _exit_tree() -> void:
+	LooseJobs.take_all()
 	if _logger != null:
 		OS.remove_logger(_logger)
 		_logger = null

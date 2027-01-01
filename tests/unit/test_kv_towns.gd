@@ -141,7 +141,7 @@ func test_no_plain_block_lies_over_a_street() -> void:
 	for m: Node in lane.find_children("*", "MeshInstance3D", true, false):
 		if m.has_meta("group"):
 			seen += 1
-			assert_true(not str(m.get_meta("group")).begins_with("street T"), "%s is drawn by KvStreet alone" % m.get_meta("group"))
+			assert_true(not (str(m.get_meta("group")).begins_with("street ") and KvTowns.owns(str(m.get_meta("group")).trim_prefix("street "))), "%s is drawn by KvStreet alone" % m.get_meta("group"))
 	assert_true(seen > 5, "other blocks are there")
 	lane.free()
 	KvGroundPlan.wanted = was
