@@ -8,6 +8,8 @@ const MOST := 22
 const HIGH := {"post": 5.2, "harbour": 4.2}
 const ARM := {"post": 1.3, "harbour": 0.7}
 
+const ZONE := 36.0                        ## m: lamps of one square are drawn together
+
 var lamps: KvLamps
 var things := MeshInstance3D.new()
 var pools := MeshInstance3D.new()
@@ -37,20 +39,23 @@ func setup(l: KvLamps) -> void:
 	name = "Quarter lamps"
 	var at := PackedVector4Array()
 	at.resize(MOST)
+	var posts := KvZones.new(ZONE)
+	var ground := KvZones.new(ZONE)
 	for q in _mine():
 		at[_i(q)] = Vector4(q.at.x, q.at.y, q.at.z, q.reach)
+		_b = posts.at(q.at)
 		_post(q)
-	things.mesh = _b.mesh()
 	things.material_override = KvLampLook._material("kv_lamp_look")
-	_b = KvBuild.new()
 	for q in _mine():
+		_b = ground.at(q.at)
 		_pool(q)
-	pools.mesh = _b.mesh()
 	pools.material_override = KvLampLook._material("kv_lamp_pools")
 	pools.material_override.set_shader_parameter("lamp_at", at)
 	for m: MeshInstance3D in [things, pools]:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(m)
+	posts.hang_under(things)
+	ground.hang_under(pools)
 	_process(0.0)
 
 
