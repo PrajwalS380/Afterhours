@@ -27,6 +27,8 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
 | K-26 Passers-by | joined by the Lead. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
+| K-60 The tram shed (W-4) | in review. **Needs the Lead: its place on the island** | `renders/K-60.webp`: day, rain, night on Middle, the last one on Low | The warm lamp light lies very evenly over the walls at night |
+| K-61 Houses in half the space | in review. **Open: the loading time on a phone** | `renders/K-61.webp`: before (left) and after. 1,000 files checked, none different | The houses load a quarter of a second longer on our test machine |
 | K-55 The proof street | **third gate, in review** | `renders/K-55.webp`; film sent; first gate: `renders/K-55-grey.webp`, `renders/K-55-plan.webp` | The surface shader must be measured on a real phone |
 | K-27 Life behind windows | not begun: left out for now, by order of the Lead (24 December) | | |
 | K-29 Shelters that fail | in review. **Open: the time on a phone** | `renders/K-29.webp`: all five kinds at the third sign, breaking, and as they stay. A film of 49 s from real play went to the owner | The broken bricks along the wall's hole sit too evenly, like a comb |
@@ -75,6 +77,64 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - Now their `.import` files are kept (lossy, 0.9): 821 KB. Five pictures of sculpted clothes in the cove the same way. No picture is changed or smaller.
 - **Files of the Lead's that I touched:** the new `.import` files in `game/ui/pictures` and `game/ui/home/things`. No code.
 - **The biggest saving left:** the characters of the old modes (`game/art/characters`), 18.4 MB. They stay as long as the old modes can be played: a question for the owner.
+
+## K-60: the tram shed (1 January 2027)
+`renders/K-60.webp` (colour), `renders/K-60-grey.webp` (grey). 40 × 24 m, two floors, 10 rooms. No picture or surface is new.
+
+- **What it is:** the workshop where Kalapur's trams were mended. Two tracks run in by two gates. One tram stands on each, one walks in and
+  hides behind its sides; a third is up on jacks. A forge, wheel sets, bogies, a yellow crane bridge over the hall, galleries all round, a saw-tooth glass roof.
+- **To fight in, measured by `fight_check.py`: PASS.** Doors on all four sides, no point farther than 4.2 m from cover, four stairs, nobody stuck in
+  three fights, camera closer than 1.2 m in under 5 % of the time.
+- **Down from above:** out of the upper windows onto the two tin roofs and from there to the ground; also over the gallery's rail into the hall.
+- **A fault the checker found:** the only back stair was in the paint shop and in one fight more than a third of all takedowns fell there. Now a second
+  stair goes up from the forge. Over eight fights the paint shop fell from 22 to 16 %. In one of these eight 31 of 83 fell in
+  the west hall (37 %); it is the largest room by far, 420 m², so I left that.
+- **A fault in all our houses, mended:** the robots' map left rooms whose middle is full joined only round the whole house. In the merchant's
+  house somebody would have run 90 m for a place 3 m away. `ways.py` now finds and lays such ways: merchant 43, works 28, chawl 40, godown 59,
+  tram shed 54. Cover and places are as they were. A test watches it.
+- **Size in the phone file: 1,500 KB** (limit 1.5 MB). In one picture 24 to 38 draws and 43,000 to 83,000 triangles.
+- **I had told you too small a number for light pictures.** The phone file holds them packed for the graphics chip, not as the webp in git. The
+  light of the merchant's street weighs 1.4 MB there and that of the chawl's street 1.6 MB, not 0.2 MB each. The shed's light is stored every 28 cm in
+  place of 11 cm and weighs 254 KB; I see no difference in the pictures. Doing the same to the two older streets should give about **2 MB back**: my next small ticket.
+- **Staged:** the film (a person of the game walks written ways), and it stands alone on a plain, not on the island.
+- **Weakest:** at night the warm light lies very evenly on the walls, and the crates are all of one wood.
+
+**Asks for the Lead: so that the tram shed stands on the island** (your folder, so I only write it down)
+
+1. `KvTowns.KINDS`, the third:
+```gdscript
+	{"middle": Vector3(18, 0, -11), "half": Vector2(28, 17), "paved": [0.0, 40.0], "houses": {"S": "tram_shed"}, "floors": {"S": [0.0, 4.4]},
+		"rows": [], "rooms": [["S", "strong", 12, Vector2(18.4, -21.2)]]}
+```
+2. `house_at`: before the two `elif` of the chawl: `elif t.kind == 2: out = "S" if q.x > 0.3 and q.x < 39.7 and q.z < -0.3 and q.z > -23.7 and q.y > -0.5 and q.y < 8.2 else ""`.
+3. `floor_below` and `KvTownFloors` line 67 take the second house south of the street. This kind has only one: `values()[0 if kind == 2 or q.z < … else 1]`, the same for `keys()`.
+4. A place in `sites.json` with `"kind": 2`: level ground 56 × 34 m. Its tracks come out of the west side (x below 0), so it looks best with open ground or a road there.
+
+## K-61: houses in half the space (1 January 2027)
+
+The phone file is nearly full, so before the tram shed I looked at how our shapes lie in it. The engine cuts each saved mesh
+into slices of 4 KB and packs each for itself. `KvPressed` puts each kind of number together (all heights, all colours …) and
+counts triangles from one corner to the next. Same shapes, much less space:
+
+| | before | now |
+|---|---|---|
+| lane and port quarter, all houses | 19.7 MB | 11.1 MB |
+| streets of K-55 and K-58 | 11.2 MB | 6.7 MB |
+| the port from far away | 3.3 MB | 1.9 MB |
+
+In the phone file, which is packed once more, that is **13.2 MB less**.
+
+- **The same to look at:** `kv_press` compares each file after writing it: same triangles, same coarse versions, no corner moved
+  by more than half a millimetre or so, no direction by more than 2.6 degrees. None was different.
+- **The price:** unpacking. All houses of the lane and the port take 0.55 s in place of 0.28 s on our test machine, a street
+  0.28 in place of 0.24 s, on all cores, behind the loading picture.
+- **A fault of mine, found and mended:** one of ten runs of a picture tool hung at its end when several cores read the files. Now the
+  main core reads and the others only turn bytes into numbers: 36 of 36 runs end cleanly.
+- **Left as they were, on purpose:** guns, things and clothes. They would give another 5 MB, but they are read while people play
+  and a pressed one takes three times as long. D-3114.
+- **For whoever packs houses anew:** run `tests/tools/kv_press.tscn -- --all DIR` afterwards; a test says so if you forget.
+
+Decision **D-3114 (Recommended):** only what loads behind the loading picture is pressed.
 
 ## K-56: godown and chawl, second gate (colour)
 `renders/K-56-colour.webp`: eight pictures of the game itself on Middle (day, rain, night). People in them are placed, nobody plays.

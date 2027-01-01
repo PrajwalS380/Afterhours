@@ -2,7 +2,8 @@ class_name KvPurse
 extends RefCounted
 ## Kauri and Moti (chapter 65): what a night, a task and a milestone bring, a book of every change, and what you own. These two
 ## are earned by playing and can't be bought. Mohar is the bought one: only the wreck of the month takes it (chapter 69), and
-## until the server sells it there is none but what a test build gives. On this phone until the server keeps it.
+## until the server sells it there is none but what a test build gives. With a server set up, the true purse lies there and
+## this one shows it and asks (KvPurseLine, S-24); without one this phone keeps it.
 
 const FILE := "user://kv_purse.cfg"
 const NIGHT := Vector2(60.0, 140.0)      ## Kauri: out at once … lasted, helped and beat
@@ -46,15 +47,35 @@ var day_nights := 0
 var week := 0
 var week_from := {}                      ## counts of the story when the week began
 var week_paid := false
+var id := ""                             ## its name, drawn when the server takes it over: that happens once
+var told_tasks: Array = []               ## the week's tasks as the server counts them
+var line: KvPurseLine                    ## null: no server, all is decided here
 
 static var _one: KvPurse
 
 
 static func kept(from := FILE) -> KvPurse:
 	if from == FILE and _one:
+		_one._to_server()
 		return _one
 	var p := KvPurse.new()
-	p.file = from
+	p.read(from)
+	if from == FILE:
+		_one = p
+		p._to_server()
+	return p
+
+
+func _to_server() -> void:
+	if line:
+		line.look()
+	elif self == _one and file == FILE and KvPurseLine.wanted():
+		KvPurseLine.on(self).live()
+
+
+func read(from: String) -> void:
+	var p := self
+	file = from
 	var c := ConfigFile.new()
 	if c.load(from) != OK:
 		c.load(from + ".new")                # the phone died between writing and renaming
@@ -64,11 +85,16 @@ static func kept(from := FILE) -> KvPurse:
 	for k: String in ["day", "day_nights", "week"]:
 		p.set(k, maxi(KvStory._int(c, "purse", k, 0), 0))
 	for k: String in ["owned", "dry", "opened", "fresh", "stones", "week_from", "used", "design"]:
-		p.set(k, KvStory._numbers(c.get_value("purse", k, {})))
+		(p.get(k) as Dictionary).clear()     # others hold on to it (KvStory.chests)
+		(p.get(k) as Dictionary).merge(KvStory._numbers(c.get_value("purse", k, {})))
 	p.week_paid = c.get_value("purse", "week_paid", false) == true
+	p.id = str(c.get_value("purse", "id", ""))
 	for k: String in p.owned.keys():
 		if not KvSeaChests.is_look(k):
 			p.owned.erase(k)
+	p.on = {}
+	p.woken = {}
+	p.wrecks = {}
 	var w: Variant = c.get_value("purse", "on", {})
 	if w is Dictionary:
 		for g: Variant in w:
@@ -86,16 +112,17 @@ static func kept(from := FILE) -> KvPurse:
 	for k: String in ["book", "orders", "gifts"]:
 		var v: Variant = c.get_value("purse", k, [])
 		p.set(k, v if v is Array else [])
-	p.gifts = p.gifts.filter(func(id: Variant) -> bool: return p.owned.has(str(id)))
-	if from == FILE:
-		_one = p
-	return p
+	p.gifts = p.gifts.filter(func(x: Variant) -> bool: return p.owned.has(str(x)))
+
+
+func save() -> bool:
+	return line.keep() if line else write()
 
 
 ## First beside it, then in its place: a phone that dies while writing loses nothing.
-func save() -> bool:
+func write() -> bool:
 	var c := ConfigFile.new()
-	for k: String in ["kauri", "moti", "mohar", "wrecks", "day", "day_nights", "week", "week_paid", "week_from", "owned", "on", "dry", "opened", "fresh", "stones", "used", "woken", "design", "gifts", "book", "orders"]:
+	for k: String in ["id", "kauri", "moti", "mohar", "wrecks", "day", "day_nights", "week", "week_paid", "week_from", "owned", "on", "dry", "opened", "fresh", "stones", "used", "woken", "design", "gifts", "book", "orders"]:
 		c.set_value("purse", k, get(k))
 	if c.save(file + ".new") != OK:
 		return false
@@ -139,6 +166,8 @@ static func day_of(unix: float) -> int:
 
 ## `d` as KvEmbers.night wants it, `story` with this night already counted. → {kauri, moti, first, tired, stones: [ids], task (finished ones), week}
 func night(order: String, d: Dictionary, story: KvStory, now := -1.0, with := []) -> Dictionary:
+	if line:
+		return line.night(d, story, now if now >= 0.0 else Time.get_unix_time_from_system(), with)
 	var out := {"gifts": [], "kauri": 0, "moti": 0, "first": false, "tired": false, "stones": [], "week": false}
 	if order in orders:
 		return out
@@ -151,8 +180,7 @@ func night(order: String, d: Dictionary, story: KvStory, now := -1.0, with := []
 	day_nights += 1
 	var much := 0.0
 	if not d.get("quit", false):
-		var share := 0.60 * clampf(float(d.get("lasted", 0.0)), 0.0, 1.0) + 0.30 * clampf(float(d.get("beaten", 0)) / 4.0, 0.0, 1.0) + 0.10 * clampf(float(d.get("helped", 0)) / 2.0, 0.0, 1.0)
-		much = lerpf(NIGHT.x, NIGHT.y, share)
+		much = worth(d)
 		out.first = day_nights == 1
 		out.tired = day_nights > FULL_NIGHTS
 		much *= 2.0 if out.first else 0.5 if out.tired else 1.0
@@ -192,6 +220,11 @@ func night(order: String, d: Dictionary, story: KvStory, now := -1.0, with := []
 	return out
 
 
+## Kauri of one night, before it is the first of a day or the thirteenth.
+static func worth(d: Dictionary) -> float:
+	return lerpf(NIGHT.x, NIGHT.y, 0.60 * clampf(float(d.get("lasted", 0.0)), 0.0, 1.0) + 0.30 * clampf(float(d.get("beaten", 0)) / 4.0, 0.0, 1.0) + 0.10 * clampf(float(d.get("helped", 0)) / 2.0, 0.0, 1.0))
+
+
 ## Milestones reached and not paid.
 func _due(story: KvStory) -> Array:
 	var all := []
@@ -213,7 +246,7 @@ func _due(story: KvStory) -> Array:
 ## Seven tasks from Monday to Sunday, the same for everybody.
 func turn_week(unix: float, story: KvStory, counted := 0) -> void:
 	var now := int((unix + Time.get_time_zone_from_system().bias * 60 + 3 * 86400) / (7 * 86400.0))      # 1 January 1970 was a Thursday
-	if now <= week:
+	if now <= week or line and line.joined():
 		return
 	week = now
 	week_paid = false
@@ -224,6 +257,8 @@ func turn_week(unix: float, story: KvStory, counted := 0) -> void:
 
 
 func tasks(story: KvStory) -> Array:
+	if line and told_tasks:
+		return told_tasks
 	var ids := WEEK.keys()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("week %d" % week)
@@ -277,6 +312,8 @@ func worn() -> Dictionary:
 
 ## In a test build there is enough to try everything, once (D-1918).
 func for_testers() -> void:
+	if line:                                 # a test server gives it
+		return
 	if not stones.has("tester"):
 		stones.tester = 1
 		change("tester", "tester", 8000, 400)

@@ -7862,6 +7862,9 @@ msgstr ""
 msgid "Waders"
 msgstr "पानी की पतलून"
 
+msgid "Waiting"
+msgstr ""
+
 msgid "Waiting for %s to join…"
 msgstr ""
 

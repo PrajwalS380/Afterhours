@@ -44,10 +44,16 @@ static func offered(p: KvPurse, id: String) -> Array:
 	return rest
 
 
-## "" when it woke, else "not" (not offered), "short" (neither nights nor Moti).
+## "" when it woke, else "not" (not offered), "short" (neither nights nor Moti), "waits" (the server is asked).
 static func wake(p: KvPurse, id: String, power: String, order: String) -> String:
 	if not p.owned.has(id) or not is_living(id) or power not in offered(p, id):
 		return "not"
+	if p.line:
+		if due(p, id) <= 0 and p.moti < MOTI:
+			return "short"
+		if p.line.waiting("wake").is_empty():
+			p.line.want({"do": "wake", "id": id, "power": power})
+		return "waits"
 	if due(p, id) <= 0 and not p.change(order, "wake:%s:%s" % [id, power], 0, -MOTI):
 		return "short"
 	p.woken[id] = ",".join(woken(p, id) + [power])

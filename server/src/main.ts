@@ -10,6 +10,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("mm_regions", rpcMmRegions);
   initializer.registerRpc("outfit_slots_get", rpcOutfitSlotsGet);   // AVA-008 (D-1181)
   initializer.registerRpc("outfit_slot_save", rpcOutfitSlotSave);
+  initializer.registerRpc("kv_purse_get", rpcKvPurseGet);         // S-24 coins on the server (kv/purse.ts)
+  initializer.registerRpc("kv_purse_take", rpcKvPurseTake);
+  initializer.registerRpc("kv_purse_tell", rpcKvPurseTell);
   initializer.registerRpc("kv_wreck_get", rpcKvWreckGet);         // S-37 the wreck of the month (kv/wreck.ts): off until config says so
   initializer.registerRpc("kv_wreck_open", rpcKvWreckOpen);
   initializer.registerRpc("kv_wreck_all", rpcKvWreckAll);

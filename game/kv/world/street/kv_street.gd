@@ -1,7 +1,8 @@
 class_name KvStreet
 extends Node3D
 ## 40 m of street with two houses to fight in (K-55, chapter 71): a merchant's house and a workshop, their rooms, and the houses
-## beside them that nobody can enter. And 68 m with a chawl and a godown (K-56): KvStreet.new(true, 1). Shapes and light come from tools/kv/house/fight/bake.py, what stops a body from the two
+## beside them that nobody can enter. And 68 m with a chawl and a godown (K-56): KvStreet.new(true, 1). And a tram
+## shed that stands alone (K-60): KvStreet.new(true, 2). Shapes and light come from tools/kv/house/fight/bake.py, what stops a body from the two
 ## .json files.
 ##   var s := KvStreet.new()
 ##   add_child(s)
@@ -38,7 +39,10 @@ const STREETS := [
 	{"looks": "looks2/", "houses": ["chawl", "godown"], "wide": [Vector2(32, 14), Vector2(40, 22)],
 		"rows": [AABB(Vector3(36.2, 0, -9), Vector3(9.8, 10.8, 9)), AABB(Vector3(-14, 0, -9), Vector3(10, 8, 9)), AABB(Vector3(38.4, 0, 7.5), Vector3(9.1, 7.8, 9)), AABB(Vector3(-15.5, 0, 7.5), Vector3(9.3, 11.1, 9))],
 		"body": AABB(Vector3(-18, 0, -16), Vector3(68, 14, 47.5)),
-		"own": [AABB(Vector3(0, -1, -14), Vector3(32, 15, 14)), AABB(Vector3(-4, -1, WIDE), Vector3(40, 12.5, 22))]}]
+		"own": [AABB(Vector3(0, -1, -14), Vector3(32, 15, 14)), AABB(Vector3(-4, -1, WIDE), Vector3(40, 12.5, 22))]},
+	{"looks": "looks3/", "houses": ["tram_shed"], "wide": [Vector2(40, 24)], "rows": [],
+		"body": AABB(Vector3(-7.5, 0, -26.5), Vector3(49.5, 11, 29.5)),
+		"own": [AABB(Vector3(0, -1, -24), Vector3(40, 12.5, 24))]}]
 const NEAR := [[5.0, 11.0, 18.0], [2.0, 5.0, 9.0]]      ## m, Low / Middle / High, of outsides and of rooms: the finest version up to here
 const MOST := [[90000, 140000, 260000], [70000, 112000, 220000]]      ## triangles that may be there at once, seen from the street and from a room: the nearest are the finest
 const FAR := [45.0, 60.0, 80.0]            ## m to the street, from here on it is one single shape
@@ -53,7 +57,7 @@ var is_far := false
 var cut := INF                             ## m: from here on something had to be coarser for its weight, or INF
 var which := 0                             ## of STREETS
 var body: AABB
-var own: Array                             ## the two with rooms
+var own: Array                             ## those with rooms
 var told := {}
 var lamps: Array[OmniLight3D] = []         ## for people and loose things: the houses have their light stored
 var alive: PackedFloat32Array = []         ## of each lamp: 1 burns, 0 is out
@@ -66,7 +70,9 @@ var _low := false                          ## with the cheaper shader
 var _strong := true                        ## outsides throw the shadow of their fine shape: High only
 var _hour: Dictionary = {}
 var _power := 1.0
+var _whole := {}                           ## while it is built: path → its mesh
 static var _ways := {}
+static var _shapes := {}                   ## path → WeakRef of its mesh
 static var _shared := {}                   ## pictures: one set for all streets
 
 
@@ -95,6 +101,7 @@ func _init(yards := true, street := 0) -> void:
 			fading = m
 	look = looks[1]
 	var files := {}
+	_whole = KvStreet._unpack(told.files.filter(func(f: String) -> bool: return yards or not f.begins_with("street_yards")).map(func(f: String) -> String: return DIR + STREETS[which].looks + f + ".res"))
 	for f: String in told.files:
 		files.get_or_add(f.get_slice("~", 0), []).append(f)
 	for n: String in _names:
@@ -122,6 +129,7 @@ func _init(yards := true, street := 0) -> void:
 		p.at = AABB(Vector3(b[0], b[1], b[2]), Vector3(b[3] - b[0], b[4] - b[1], b[5] - b[2]))
 		parts[n] = p
 	far = _part("far")
+	_whole = {}
 	_walls_ = _walls(which)
 	add_child(_walls_)
 	for m: Node in get_children():
@@ -147,7 +155,7 @@ func _init(yards := true, street := 0) -> void:
 func _part(file: String) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = file
-	m.mesh = load(DIR + STREETS[which].looks + file + ".res")
+	m.mesh = _whole[DIR + STREETS[which].looks + file + ".res"]
 	m.material_override = look
 	m.visible = false
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if file.contains("out_") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # rooms and rows: _walls does it
@@ -187,7 +195,7 @@ static func _walls(street := 0) -> MeshInstance3D:
 
 ## How far eyes open at this place: 1 in the street, more in a room. By day only.
 static func eyes(p: Vector3, street := 0) -> float:
-	for i in 2:
+	for i: int in STREETS[street].houses.size():
 		var id: String = STREETS[street].houses[i]
 		var x: float = TURNS[id] - p.x if TURNS.has(id) else p.x
 		var d := p.z - WIDE if TURNS.has(id) else -p.z
@@ -197,6 +205,22 @@ static func eyes(p: Vector3, street := 0) -> float:
 		if x > 0.4 and x < w.x - 0.4 and d > 0.4 and d < w.y - 0.4 and p.y < (8.0 if id == "merchant" and d <= 5.6 else 12.0):
 			return 3.0
 	return 1.0
+
+
+## All its shapes. One shape serves every street that shows it, as long as one of them does.
+static func _unpack(files: Array) -> Dictionary:
+	var todo := []
+	var out := {}
+	for path: String in files:
+		var old: ArrayMesh = (_shapes[path] as WeakRef).get_ref() if _shapes.has(path) else null
+		if old:
+			out[path] = old
+		else:
+			todo.append(path)
+	out.merge(KvPressedMesh.all(todo))
+	for path: String in todo:
+		_shapes[path] = weakref(out[path])
+	return out
 
 
 static func _shader(tier: int, fades: bool) -> Shader:
@@ -483,7 +507,7 @@ static func blocks(street := 0) -> Array:
 		for b: Dictionary in _plan(id).boxes:
 			var a := KvStreet.at(id, b.x0, b.y0, b.d0)
 			var z := KvStreet.at(id, b.x1, b.y1, b.d1)
-			out.append([(a + z) * 0.5, (a - z).abs(), "lid" if id == "godown" and b.name == "roof" else b.name, b.stuff])
+			out.append([(a + z) * 0.5, (a - z).abs(), "lid" if id in ["godown", "tram_shed"] and b.name == "roof" else b.name, b.stuff])
 	if street == 1:                                           # what stands on the walks
 		for b: Array in JSON.parse_string(FileAccess.get_file_as_string(DIR + "street2.json")).stands:
 			out.append([Vector3(b[1] + b[2], b[3], b[4] + b[5]) * 0.5, Vector3(b[2] - b[1], b[3], b[5] - b[4]), b[0], "wood"])

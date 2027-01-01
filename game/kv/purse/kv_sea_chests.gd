@@ -118,7 +118,7 @@ static func open(kind: String, p: KvPurse, order: String, rng: RandomNumberGener
 	for b: Array in p.book:
 		if b[4] == order:
 			return str(b[1]).get_slice(":", 2)
-	if shut(kind, p) != "":
+	if p.line or shut(kind, p) != "":        # the server opens them (KvPurseLine)
 		return ""
 	if rng == null:
 		rng = RandomNumberGenerator.new()

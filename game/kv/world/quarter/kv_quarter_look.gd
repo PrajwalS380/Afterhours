@@ -101,17 +101,18 @@ func setup(lane_: KvLane) -> void:
 		if not rows.has(r):
 			rows[r] = {"ids": [], "meshes": [], "far": false}
 		rows[r].ids.append(id)
-	for f in ResourceLoader.list_directory(HOUSES):
-		if f.ends_with(".res"):
-			var m := MeshInstance3D.new()
-			m.name = f.get_basename()
-			m.mesh = load(HOUSES + f)
-			m.set_surface_override_material(0, KvHouseSheet.material())
-			m.set_instance_shader_parameter("under", Color(0.62, 0.58, 0.50, 0.25))
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			m.visible = false
-			add_child(m)
-			rows[f.get_basename().get_slice("~", 0)].meshes.append(m)
+	var far := KvPressedMesh.all(Array(ResourceLoader.list_directory(HOUSES)).filter(func(f: String) -> bool: return f.ends_with(".res")).map(func(f: String) -> String: return HOUSES + f))
+	for path: String in far:
+		var f := path.get_file()
+		var m := MeshInstance3D.new()
+		m.name = f.get_basename()
+		m.mesh = far[path]
+		m.set_surface_override_material(0, KvHouseSheet.material())
+		m.set_instance_shader_parameter("under", Color(0.62, 0.58, 0.50, 0.25))
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = false
+		add_child(m)
+		rows[f.get_basename().get_slice("~", 0)].meshes.append(m)
 	quay = KvQuay.new()
 	quay.setup(lane)
 	add_child(quay)
