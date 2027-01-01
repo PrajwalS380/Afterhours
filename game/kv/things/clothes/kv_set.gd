@@ -16,7 +16,7 @@ const RainShader := preload("res://game/kv/things/clothes/kv_set_rain.gdshader")
 ## As in KvWardrobe.PIECES, without the five numbers: a look has none. parts: what of the sculpture belongs to it.
 const LOOKS := {
 	"rain_coat": {"word": "Rainkeeper's coat", "slot": "body", "shape": "coat", "set": "rainkeeper", "parts": ["tile", "collar", "shoulder", "bracer", "buckle"],
-		"weave": KvWardrobe.STORM, "dye": Color(0.070, 0.085, 0.165), "second": Color(0.40, 0.45, 0.52), "style": KvWardrobe.FLY, "long": 0.70, "flare": 0.10, "cuff": 0.372, "collar": 0.0, "trim": true},
+		"weave": KvWardrobe.STORM, "dye": Color(0.070, 0.085, 0.165), "second": Color(0.40, 0.45, 0.52), "style": KvWardrobe.FLY, "long": 0.70, "flare": 0.10, "cuff": 0.372, "collar": 0.0, "trim": true, "belt": 2.0},
 	"rain_hat": {"word": "Rainkeeper's hat", "slot": "head", "shape": "hat", "set": "rainkeeper", "parts": ["hat"]},
 	"rain_boots": {"word": "Rainkeeper's boots", "slot": "feet", "shape": "boots", "set": "rainkeeper", "parts": ["foot", "shin"]},
 	"rain_cistern": {"word": "Rainkeeper's cistern", "slot": "back", "shape": "pack", "set": "rainkeeper", "parts": ["cistern"]},

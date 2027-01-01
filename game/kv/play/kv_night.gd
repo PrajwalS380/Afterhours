@@ -444,14 +444,24 @@ static func night_air() -> Environment:
 	return e
 
 
+## How far the moon throws shadows. Two parts draw much of what is near twice, and the farthest 15 m a third of the picture:
+## that's for strong phones.
+static func _moon_reach(moon: DirectionalLight3D) -> void:
+	var strong: bool = Graphics.tier >= 2
+	moon.directional_shadow_max_distance = 45.0 if strong else 30.0
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if strong else DirectionalLight3D.SHADOW_ORTHOGONAL
+
+
 static func night_moon() -> DirectionalLight3D:
 	var moon := DirectionalLight3D.new()
 	moon.rotation = Vector3(-1.05, 0.65, 0)
 	moon.light_color = Color(0.58, 0.72, 1.0)
 	moon.light_energy = 0.32
 	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 45.0
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS          # four drew everything near four times
+	_moon_reach(moon)
+	Graphics.tier_changed.connect(func(_t: int) -> void:
+		if is_instance_valid(moon):
+			_moon_reach(moon))
 	KvShade.wanted = true
 	return moon
 

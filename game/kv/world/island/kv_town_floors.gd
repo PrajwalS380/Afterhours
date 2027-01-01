@@ -20,6 +20,7 @@ static func net(house: String) -> AStar3D:
 		var n := AStar3D.new()
 		for i in w.points.size():
 			n.add_point(i, w.points[i][0])
+			n.set_point_disabled(i, walled(w.points[i][0]))
 		var feet := []
 		for l: Array in w.links:
 			if l[2] in ["window", "jump"]:       # those are for people in a hurry
@@ -27,11 +28,16 @@ static func net(house: String) -> AStar3D:
 			n.connect_points(l[0], l[1], not l[3])
 			if l[2] == "stair":
 				for i: int in [l[0], l[1]]:
-					if n.get_point_position(i).y < 0.35 and i not in feet:
+					if n.get_point_position(i).y < 0.35 and i not in feet and not n.is_point_disabled(i):
 						feet.append(i)
 		_nets[house] = n
 		_feet[house] = feet
 	return _nets[house]
+
+
+## On the island closed houses stand beside the two; the proof street had open ground there.
+static func walled(p: Vector3) -> bool:
+	return KvTowns.ROWS.any(func(r: Array) -> bool: return p.x > r[0] - 0.3 and p.x < r[1] + 0.3 and p.z > r[2] - 0.3 and p.z < r[3] + 0.3 and p.y < r[4])
 
 
 static func up(p: Vector3) -> String:
@@ -59,7 +65,7 @@ static func _nearest(n: AStar3D, q: Vector3) -> int:
 	for i in n.get_point_ids():
 		var p := n.get_point_position(i)
 		var d := Vector2(p.x - q.x, p.z - q.z).length() + 5.0 * maxf(absf(p.y - q.y) - 0.3, 0.0)
-		if d < least and not n.get_point_connections(i).is_empty():
+		if d < least and not n.is_point_disabled(i) and not n.get_point_connections(i).is_empty():
 			least = d
 			best = i
 	return best
