@@ -27,6 +27,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
 | K-26 Passers-by | joined by the Lead. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
+| K-63 Out of the sea on foot | in review | none: nothing looks different | The foot of stairs still stops somebody who runs exactly into its corner (Lead's, see below) |
 | K-62 Clean light on the walls, 2 MB less | in review. **Open: a phone** | `renders/K-62.webp`: before (left) and after | 2 MB more of a phone's memory for each street that is near |
 | K-60 The tram shed (W-4) | in review. **Needs the Lead: its place on the island** | `renders/K-60.webp`: day, rain, night on Middle, the last one on Low | The warm lamp light lies very evenly over the walls at night |
 | K-61 Houses in half the space | in review. **Open: the loading time on a phone** | `renders/K-61.webp`: before (left) and after. 1,000 files checked, none different | The houses load a quarter of a second longer on our test machine |
@@ -78,6 +79,19 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - Now their `.import` files are kept (lossy, 0.9): 821 KB. Five pictures of sculpted clothes in the cove the same way. No picture is changed or smaller.
 - **Files of the Lead's that I touched:** the new `.import` files in `game/ui/pictures` and `game/ui/home/things`. No code.
 - **The biggest saving left:** the characters of the old modes (`game/art/characters`), 18.4 MB. They stay as long as the old modes can be played: a question for the owner.
+
+## K-63: places where one is stuck (1 January 2027)
+Agent D's robot player named six places in my folders. I ran it again on this branch, longer, and probed each place in 16 directions.
+
+- **The sea: a real fault, mended.** Nobody could walk out of the sea without jumping, on no shore, on both maps. The steps into the water had
+  no smooth ramps, which all other stairs have; and on the big island the last step ended 60 cm over the sea bed. A new test walks out at
+  eight places. Without the change it fails at all seven places I tried first, with it all eight pass.
+- **The foot of the island's iron stairs** (T2, T3, T4, T5; also the burnt stair and S3's door step): one of 16 directions, two at the door step, stops dead. The body
+  meets the corner of a ramp, leaning 58 to 65° (`n.y` 0.43 to 0.53), head on, so there is nothing to slide along. It is the same as at the door ramps over the gutter,
+  which Agent D gave to the Lead; one cure in the movement mends all of them. I didn't touch it.
+- **Three hand carts** (100, 7.2): no trap. They stand side by side, one jumps over or walks round; the robot runs straight at them.
+- **On top of a tea cart** (75.4, 14.0): no trap. The edge rule (`hold_edge`) holds one there until one jumps.
+- **Not seen again** in 76 stairs: the merchant's corner (258.0, -163.2) and loft (252.5, -171.4) of T2, the works' landing (222.3, 29.5) of T1.
 
 ## K-62: clean light on the walls, and 2 MB less (1 January 2027)
 `renders/K-62.webp`, left before, right after: the merchant's house at night and by day, the same places.
