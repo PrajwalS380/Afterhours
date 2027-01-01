@@ -34,6 +34,10 @@ static var _all: Array = []
 static var _nets := {}                   ## kind → AStarGrid2D
 static var _boxes := {}                  ## kind → …
 static var _low := {}                    ## kind → [what stands in the way of a body, seen from above]
+static var _shut := {}                   ## kind → for each cell 0 = free, 1 = free but close to something, 2 = shut; row by row
+static var _beside := {}                 ## kind → for each square of 2 m, which of _low can matter to somebody in it
+static var _jobs := {}                   ## kind → [a job, where its net will be]
+const SQUARE := 2.0
 
 
 static func all() -> Array:
@@ -159,13 +163,12 @@ static func floor_below(kind: int, q: Vector3) -> float:
 
 # --- ways on the ground floor -------------------------------------------------------------------------------------------
 
-static func _weave(kind: int) -> void:
+## On a second thread too: it touches nothing but what it's given and what it gives back, [the net, low, shut].
+static func _weave(kind: int, all_: Array) -> Array:
 	var mid: Vector3 = KINDS[kind].middle
 	var half: Vector2 = KINDS[kind].half
 	var _net := AStarGrid2D.new()
 	var low := []
-	_nets[kind] = _net
-	_low[kind] = low
 	_net.region = Rect2i(0, 0, ceili(half.x * 2.0 / CELL), ceili(half.y * 2.0 / CELL))
 	_net.cell_size = Vector2.ONE * CELL
 	_net.offset = Vector2(mid.x, mid.z) - half + Vector2.ONE * CELL * 0.5
@@ -175,7 +178,7 @@ static func _weave(kind: int) -> void:
 	_net.update()
 	for near: bool in [true, false]:                          # first what is only close to something, then what is shut
 		var r := WIDTH + 0.4 if near else WIDTH
-		for b: Array in boxes(kind):
+		for b: Array in all_:
 			var lo: Vector3 = b[0]
 			var hi: Vector3 = b[1]
 			if hi.y < 0.30 or lo.y > 1.75:
@@ -201,15 +204,42 @@ static func _weave(kind: int) -> void:
 			if _net.is_in_boundsv(k) and not _net.is_point_solid(k) and not open.has(k):
 				open[k] = true
 				next.append(k)
-	for i in _net.region.size.x:
+	var wide := _net.region.size.x
+	var shut := PackedByteArray()
+	shut.resize(wide * _net.region.size.y)
+	for i in wide:
 		for j in _net.region.size.y:
-			if not open.has(Vector2i(i, j)):
-				_net.set_point_solid(Vector2i(i, j))
+			var k := Vector2i(i, j)
+			if not open.has(k):
+				_net.set_point_solid(k)
+				shut[j * wide + i] = 2
+			elif _net.get_point_weight_scale(k) > 1.0:
+				shut[j * wide + i] = 1
+	return [_net, low, shut]
+
+
+## Begins all nets in the background, while a night is being built. Each was made when somebody first went to such a street, in
+## the middle of the night, and everything stood still for it: 30 to 75 ms, more on a phone.
+static func weave_soon() -> void:
+	for kind in KINDS.size():
+		if not _nets.has(kind) and not _jobs.has(kind):
+			var out := []
+			var all_ := boxes(kind)
+			_jobs[kind] = [LooseJobs.start(func() -> void: out.assign(_weave(kind, all_)), "ways of a street"), out]
 
 
 static func net(kind := 0) -> AStarGrid2D:
 	if not _nets.has(kind):
-		_weave(kind)
+		var made: Array
+		if _jobs.has(kind):
+			LooseJobs.take(_jobs[kind][0])
+			made = _jobs[kind][1]
+			_jobs.erase(kind)
+		else:
+			made = _weave(kind, boxes(kind))
+		_low[kind] = made[1]
+		_shut[kind] = made[2]
+		_nets[kind] = made[0]
 	return _nets[kind]
 
 
@@ -235,7 +265,7 @@ static func _cell(p: Vector2, kind := 0) -> Vector2i:
 ## Does a body fit through, once it has left what it touches now?
 static func _step_to(a: Vector2, b: Vector2, kind := 0) -> bool:
 	var line := Rect2(a, Vector2.ZERO).expand(b).grow(0.3)
-	for q: Array in _low[kind]:
+	for q: Array in _near(a, kind) if a.distance_squared_to(b) < 0.1 else _low[kind]:
 		if line.intersects(q[0]):
 			var r: Rect2 = (q[0] as Rect2).grow(0.24)
 			for k in 9:
@@ -246,13 +276,27 @@ static func _step_to(a: Vector2, b: Vector2, kind := 0) -> bool:
 	return true
 
 
+## Whatever stands less than 0.7 m from somebody at `a`: a step to the next cell needs no look at the whole street.
+static func _near(a: Vector2, kind: int) -> Array:
+	var all_: Dictionary = _beside.get_or_add(kind, {})
+	var key := Vector2i((a / SQUARE).floor())
+	if not all_.has(key):
+		var square := Rect2(Vector2(key) * SQUARE, Vector2.ONE * SQUARE).grow(0.7)
+		all_[key] = _low[kind].filter(func(q: Array) -> bool: return square.intersects(q[0], true))
+	return all_[key]
+
+
 ## Nothing between them, in the street's own metres?
 static func clear(a: Vector2, b: Vector2, kind := 0) -> bool:
 	var n := net(kind)
+	var shut: PackedByteArray = _shut[kind]
+	var offset := n.offset
+	var size := n.region.size
 	var many := ceili(a.distance_to(b) / 0.2)
+	var of := float(maxi(many, 1))
 	for k in many + 1:
-		var c := Vector2i(((a.lerp(b, float(k) / maxi(many, 1)) - n.offset) / CELL).round())
-		if not n.is_in_boundsv(c) or n.is_point_solid(c):
+		var c := Vector2i(((a.lerp(b, k / of) - offset) / CELL).round())
+		if c.x < 0 or c.y < 0 or c.x >= size.x or c.y >= size.y or shut[c.y * size.x + c.x] == 2:
 			return false
 	return true
 
@@ -282,11 +326,14 @@ static func way(t: Dictionary, from: Vector2, to: Vector2) -> PackedVector2Array
 	if raw.is_empty():
 		return PackedVector2Array()
 	var out := PackedVector2Array([from])
+	var tight := PackedInt32Array([0])       # how many of the points before this one are close to something
+	for q in raw:
+		tight.append(tight[-1] + (1 if _close(q, kind) else 0))
 	var i := 0
 	while i < raw.size() - 1:
 		var far := i + 1
 		for step: int in [64, 48, 32, 20, 12, 8, 6, 4, 2]:
-			if i + step < raw.size() and clear(raw[i], raw[i + step], kind) and _easy(raw, i, step, kind):
+			if i + step < raw.size() and clear(raw[i], raw[i + step], kind) and _easy(raw, i, step, kind, tight[i + step + 1] - tight[i]):
 				far = i + step
 				break
 		out.append(_out(t, raw[far]))
@@ -296,13 +343,25 @@ static func way(t: Dictionary, from: Vector2, to: Vector2) -> PackedVector2Array
 
 
 ## The straight line may not hug a corner that the found way kept away from.
-static func _easy(raw: PackedVector2Array, i: int, step: int, kind: int) -> bool:
+static func _easy(raw: PackedVector2Array, i: int, step: int, kind: int, was: int) -> bool:
 	var tight := 0
-	var was := 0
 	for k in step + 1:
-		tight += 1 if net(kind).get_point_weight_scale(_cell(raw[i].lerp(raw[i + step], float(k) / step), kind)) > 1.0 else 0
-		was += 1 if net(kind).get_point_weight_scale(_cell(raw[i + k], kind)) > 1.0 else 0
-	return tight <= was + 1
+		if _close(raw[i].lerp(raw[i + step], float(k) / step), kind):
+			tight += 1
+			if tight > was + 1:
+				return false
+	return true
+
+
+## Is the place on the net nearest to this one close to something?
+static func _close(p: Vector2, kind: int) -> bool:
+	var n := net(kind)
+	var wide := n.region.size.x
+	var c := Vector2i(((p - n.offset) / CELL).round()).clamp(Vector2i.ZERO, n.region.size - Vector2i.ONE)
+	if _shut[kind][c.y * wide + c.x] == 0:   # nothing within 0.7 m: one can step there for sure
+		return false
+	c = _cell(p, kind)
+	return _shut[kind][c.y * wide + c.x] == 1
 
 
 ## The best way in or out for somebody at `p` in this town who comes from or goes to `far`.

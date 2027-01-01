@@ -11,6 +11,7 @@ const OVER := 1.6                        ## m over the street: from here on it's
 static var _nets := {}                   ## "M", "W", "C", "G" → AStar3D in the street's own metres
 static var _feet := {}                   ## … → its points where a stair begins
 static var _spots := {}
+static var _jobs := {}                   ## house → [a job, what it makes]
 
 
 static func _kind(house: String) -> int:
@@ -20,35 +21,56 @@ static func _kind(house: String) -> int:
 	return 0
 
 
+## All of them in the background, while a night is being built (see KvTowns.weave_soon).
+static func weave_soon() -> void:
+	for k: Dictionary in KvTowns.KINDS:
+		for house: String in k.houses:
+			if not _nets.has(house) and not _jobs.has(house):
+				var out := []
+				var w := KvStreet.ways(k.houses[house])
+				_jobs[house] = [LooseJobs.start(func() -> void: out.assign(_weave(house, w)), "ways upstairs"), out]
+
+
 static func net(house: String) -> AStar3D:
 	if not _nets.has(house):
-		var w := KvStreet.ways(KvTowns.KINDS[_kind(house)].houses[house])
-		var n := AStar3D.new()
-		for i in w.points.size():
-			n.add_point(i, w.points[i][0])
-			n.set_point_disabled(i, walled(w.points[i][0], _kind(house)))
-		var feet := []
-		for l: Array in w.links:
-			if l[2] in ["window", "jump"]:       # those are for people in a hurry
-				continue
-			n.connect_points(l[0], l[1], not l[3])
-			if l[2] == "stair":
-				for i: int in [l[0], l[1]]:
-					if n.get_point_position(i).y < 0.35 and i not in feet and not n.is_point_disabled(i):
-						feet.append(i)
-		var met := {}                             # a room one enters only by its window is none of theirs
-		var next := feet.duplicate()
-		while not next.is_empty():
-			var i: int = next.pop_back()
-			if not met.has(i) and not n.is_point_disabled(i):
-				met[i] = true
-				next.append_array(Array(n.get_point_connections(i)))
-		for i in n.get_point_ids():
-			if not met.has(i) and n.get_point_position(i).y > OVER:
-				n.set_point_disabled(i)
-		_nets[house] = n
-		_feet[house] = feet
+		var made: Array
+		if _jobs.has(house):
+			LooseJobs.take(_jobs[house][0])
+			made = _jobs[house][1]
+			_jobs.erase(house)
+		else:
+			made = _weave(house, KvStreet.ways(KvTowns.KINDS[_kind(house)].houses[house]))
+		_feet[house] = made[1]
+		_nets[house] = made[0]
 	return _nets[house]
+
+
+## On a second thread too. [the net, its points where a stair begins]
+static func _weave(house: String, w: Dictionary) -> Array:
+	var n := AStar3D.new()
+	for i in w.points.size():
+		n.add_point(i, w.points[i][0])
+		n.set_point_disabled(i, walled(w.points[i][0], _kind(house)))
+	var feet := []
+	for l: Array in w.links:
+		if l[2] in ["window", "jump"]:       # those are for people in a hurry
+			continue
+		n.connect_points(l[0], l[1], not l[3])
+		if l[2] == "stair":
+			for i: int in [l[0], l[1]]:
+				if n.get_point_position(i).y < 0.35 and i not in feet and not n.is_point_disabled(i):
+					feet.append(i)
+	var met := {}                             # a room one enters only by its window is none of theirs
+	var next := feet.duplicate()
+	while not next.is_empty():
+		var i: int = next.pop_back()
+		if not met.has(i) and not n.is_point_disabled(i):
+			met[i] = true
+			next.append_array(Array(n.get_point_connections(i)))
+	for i in n.get_point_ids():
+		if not met.has(i) and n.get_point_position(i).y > OVER:
+			n.set_point_disabled(i)
+	return [n, feet]
 
 
 ## On the island closed houses stand beside the two; the proof street had open ground there.
