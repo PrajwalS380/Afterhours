@@ -9,12 +9,13 @@ const SCENES := [
 	{"hour": "rain", "long": 6.2, "who": "p_dev", "way": [[17.0, 2.6, 4.6], [9.0, 3.2, 4.6], [6.4, 3.0, 4.4], [3.4, 2.3, 4.0], [2.6, 0.4, 3.2], [2.6, -1.8, 2.6], [3.4, -2.05, 1.8]]},
 	{"hour": "night", "long": 7.4, "who": "p_ishan", "way": [[1.5, 3.6, 4.4], [10.8, 3.4, 4.4], [13.9, 1.6, 3.6], [14.4, -0.4, 3.0], [14.3, -2.3, 1.6], [13.9, -2.6, 0.8]], "aim": [11.6, 1.5, 3.0], "from": 4.9}]
 
-## The second street (K-56, --street 1): by day out of the street into the chawl's yard, up two stairs and along the gallery; at night
-## through the broken walls between its rooms; in the rain through the godown, up and over the planks. The ways are its own (ways()).
+## The second street (K-56, --street 1): by day out of the street into the chawl's yard and through a broken wall, along a gallery
+## to the balcony, through the godown and up to its planks; at night out of it again. The ways are its own (ways()).
 const SCENES2 := [
-	{"hour": "day", "long": 9.0, "who": "p_ishan", "house": "chawl", "pace": 4.5, "by": [Vector3(20, 0, 2.5), Vector3(16, 0, -3), Vector3(16, 3.6, -7.6), Vector3(7.9, 3.6, -7.6), Vector3(5, 3.6, -3)]},
-	{"hour": "night", "long": 7.0, "who": "p_zoya", "house": "chawl", "pace": 3.4, "by": [Vector3(5, 0, 1.5), Vector3(5, 0, -4), Vector3(5, 0, -11.5), Vector3(12, 0, -11.8)]},
-	{"hour": "rain", "long": 9.0, "who": "p_dev", "house": "godown", "pace": 4.5, "by": [Vector3(16, 0, 3.0), Vector3(16, 0, 11), Vector3(31, 0, 12), Vector3(31, 4.4, 20), Vector3(18, 4.4, 18)]},
+	{"hour": "day", "long": 6.5, "who": "p_ishan", "house": "chawl", "pace": 4.5, "by": [Vector3(20, 0, 2.5), Vector3(16, 0, -5), Vector3(5, 0, -5), Vector3(5, 0, -12), Vector3(12, 0, -12)]},
+	{"hour": "day", "long": 5.5, "who": "p_zoya", "house": "chawl", "pace": 4.5, "by": [Vector3(22, 3.6, -8.0), Vector3(10, 3.6, -8.0), Vector3(5, 3.6, -3), Vector3(5, 3.6, 1)]},
+	{"hour": "day", "long": 9.0, "who": "p_dev", "house": "godown", "pace": 4.5, "by": [Vector3(16, 0, 3.0), Vector3(20, 0, 12), Vector3(22, 0, 20), Vector3(22, 4.4, 14), Vector3(8, 4.4, 18)]},
+	{"hour": "night", "long": 5.0, "who": "p_zoya", "house": "godown", "pace": 3.4, "by": [Vector3(28, 0, 11), Vector3(16, 0, 12), Vector3(16, 0, 2)]},
 ]
 
 var street: KvStreet

@@ -121,17 +121,26 @@ def bales2(k, x0, x1, y0, y1, d0, d1):
                 a0, a1 = x0 + w * i / nx + 0.012, x0 + w * (i + 1) / nx - 0.012
                 b0, b1 = d0 + l * j / nd + 0.012, d0 + l * (j + 1) / nd - 0.012
                 q0, q1 = y0 + h * iy / ny, y0 + h * (iy + 1) / ny + 0.012
-                k.soft(a0, a1, q0, q1, b0, b1, JUTE, 0.62, 3, c, 0.05, touch(i, nx, iy, ny, j, nd))
+                kind = k.rng.integers(3)
+                free = touch(i, nx, iy, ny, j, nd)
+                top = iy == ny - 1
+                sag = (0.30 if top else 0.10) * k.rng.random((2, 2)) ** 1.5
+                k.soft(a0, a1, q0, q1, b0, b1, JUTE, (0.55, 0.72, 0.85)[kind], 3, c, 0.05 + 0.03 * k.rng.random(), [f for f in free if not top or f[0] == 1], sag)
                 long_ = a1 - a0 > b1 - b0
                 old = k.turn
                 if not long_:
                     k.turn, (a0, a1, b0, b1) = SWAP, (b0, b1, a0, a1)
-                for t in (0.27, 0.73):                                              # a flat band where one sees it: before, above, behind
+                # three ways to tie it: two bands, a cross, three thin ones close together at one end and one at the other
+                thin = 0.012 if kind < 2 else 0.007
+                for t in ((0.27, 0.73), (0.5,), (0.2, 0.27, 0.8))[kind]:             # where one sees it: before, above, behind
                     m = a0 + (a1 - a0) * t
                     for d, sg in ((b0 - 0.006, -1), (b1 + 0.006, 1)):
-                        k.quad((m - 0.012, q1 - 0.07, d), (m + 0.012, q1 - 0.07, d), (m + 0.012, q0 + 0.05, d), (m - 0.012, q0 + 0.05, d), (0, 0, sg), ROPE, big=(0, 0, 0))
-                    if iy == ny - 1:
-                        k.quad((m - 0.012, q1 + 0.004, b1 - 0.1), (m + 0.012, q1 + 0.004, b1 - 0.1), (m + 0.012, q1 + 0.004, b0 + 0.1), (m - 0.012, q1 + 0.004, b0 + 0.1), (0, 1, 0), ROPE, big=(0, 0, 0))
+                        k.quad((m - thin, q1 - 0.09, d), (m + thin, q1 - 0.09, d), (m + thin, q0 + 0.05, d), (m - thin, q0 + 0.05, d), (0, 0, sg), ROPE, big=(0, 0, 0))
+                        if kind == 1:
+                            y = (q0 + q1) / 2
+                            k.quad((a0 + 0.06, y + thin, d), (a1 - 0.06, y + thin, d), (a1 - 0.06, y - thin, d), (a0 + 0.06, y - thin, d), (0, 0, sg), ROPE, big=(0, 0, 0))
+                    if top and sag.max() < 0.12:
+                        k.quad((m - thin, q1 + 0.004, b1 - 0.1), (m + thin, q1 + 0.004, b1 - 0.1), (m + thin, q1 + 0.004, b0 + 0.1), (m - thin, q1 + 0.004, b0 + 0.1), (0, 1, 0), ROPE, big=(0, 0, 0))
                 k.turn = old
 
 
@@ -520,7 +529,7 @@ def the_chawl(seed=33):
 
     def beams(tag, out):
         return OLD if tag == "floor" and out == "f" else CEMENT
-    chunk_of = shell(k, q, rooms, front, floors_of, lambda r, tag, out: OLD if out else P("c9c4b0", 0.35, "concrete", 0.4), beams, 0.7, ("wall", "floor", "base", "roof", "tower"))
+    chunk_of = shell(k, q, rooms, front, floors_of, lambda r, tag, out: OLD if out else P("c9c4b0", 0.12, "concrete", 0.25), beams, 0.7, ("wall", "floor", "base", "roof", "tower"))
     k.turn = None
     for b in q["boxes"]:                                                         # iron landings outside, stone ones on the stairs
         if b["name"] == "landing":
@@ -866,6 +875,14 @@ def well(k, x0, x1, y0, y1, d0, d1):
     k.lathe(x + 0.02, y1 + 0.02, d - 0.12, [(0.0, 0), (0.09, 0), (0.13, 0.24), (0.12, 0.24), (0.08, 0.02)], Stuff("plain", "8d9290", grime=0.35, shine=0.4, metal=0.7), 12)
 
 
+def woven(rng, colour):
+    """How a cloth is patterned: a broad border below, a towel's stripes, a checked loincloth's edge, or nothing."""
+    other = [c for c in CLOTHS if c != colour]
+    a, b = other[rng.integers(len(other))], other[rng.integers(len(other))]
+    return (((0.80, 0.94, a), (0.955, 0.985, a), (0.76, 0.775, b)), ((0.10, 0.14, a), (0.18, 0.20, a), (0.80, 0.82, a), (0.86, 0.90, a)), ((0.02, 0.07, a), (0.90, 0.97, a)),
+            tuple((0.1 + 0.16 * i, 0.16 + 0.16 * i, a) for i in range(5)), ())[rng.integers(5)]
+
+
 def life(k, lamps, S, TOP):
     """What thirty families hang, put and light: washing over the yard, plants, lamps, wires."""
     Y0, Y1, YD, F = chawl.Y0, chawl.Y1, chawl.YD, chawl.F
@@ -879,7 +896,8 @@ def life(k, lamps, S, TOP):
         while t < 0.9:
             w = 0.05 + 0.05 * r.random()
             if r.random() < 0.72:
-                hang(k, (a + (b - a) * t, at(t), d), (a + (b - a) * (t + w), at(t + w), d), 0.7 + 0.9 * r.random(), Stuff("plain", CLOTHS[r.integers(len(CLOTHS))], grime=0.1), 7, 1.5, 0.04)
+                c = r.integers(len(CLOTHS))
+                hang(k, (a + (b - a) * t, at(t), d), (a + (b - a) * (t + w), at(t + w), d), 0.7 + 0.9 * r.random(), Stuff("plain", CLOTHS[c], grime=0.1), 7, 1.5, 0.04, bands=woven(r, CLOTHS[c]))
             t += w + 0.015
     for f in (1, 2):                                                               # over the rails
         k.chunk = ("", "first gallery", "second gallery")[f]
