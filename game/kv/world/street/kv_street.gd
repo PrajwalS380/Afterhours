@@ -12,6 +12,9 @@ extends Node3D
 
 const DIR := "res://game/kv/world/street/"
 const LAYERS := ["paint", "mossy", "brick", "stone", "setts", "tiles", "boards", "painted_boards", "roof", "wavy_iron", "painted_iron", "concrete"]
+## The same in two stacks, in the order the shader counts them: what one stands close to, and walls, roofs and tin with half the dots.
+const NEAR_ONES := ["brick", "stone", "setts", "tiles", "boards", "painted_boards"]
+const WIDE_ONES := ["paint", "mossy", "roof", "wavy_iron", "painted_iron", "concrete"]
 const WIDE := 7.5                          ## m between the two houses
 const TURN := 21.0                         ## the workshop looks the other way: its x is so much minus ours
 const SUN := Vector3(-0.52, 0.66, 0.54)
@@ -47,6 +50,7 @@ var own_eye := true                        ## it looks for the camera itself; of
 var _names: Array = []
 var _here := []                            ## what one sees from here, for whom is what
 var _walls_: MeshInstance3D
+var _low := false                          ## with the cheaper shader
 var _hour: Dictionary = {}
 var _power := 1.0
 static var _ways := {}
@@ -58,11 +62,12 @@ func _init(yards := true) -> void:
 	told = JSON.parse_string(FileAccess.get_file_as_string(DIR + "looks/street.json"))
 	_names = told.seen.names
 	if _shared.is_empty():
-		_shared = {"colour_stack": KvStreet.stack("_colour"), "form_stack": KvStreet.stack("_form"), "light_tex": load(DIR + "looks/light_form.webp"),
+		_shared = {"colour_near": KvStreet.stack("_colour", NEAR_ONES), "colour_wide": KvStreet.stack("_colour", WIDE_ONES),
+			"form_near": KvStreet.stack("_form", NEAR_ONES), "form_wide": KvStreet.stack("_form", WIDE_ONES), "light_tex": load(DIR + "looks/light_form.webp"),
 			"grain_tex": KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex")}
 	for i in 4:
 		var m := ShaderMaterial.new()
-		m.shader = load(DIR + ("kv_street_fades" if i == 3 else "kv_street") + ".gdshader")
+		m.shader = KvStreet._shader(1, i == 3)
 		for k: String in _shared:
 			m.set_shader_parameter(k, _shared[k])
 		m.set_shader_parameter("light_top", Vector3(told.top[0], told.top[1], told.top[2]))
@@ -157,10 +162,14 @@ static func eyes(p: Vector3) -> float:
 	return 1.0
 
 
+static func _shader(tier: int, fades: bool) -> Shader:
+	return load(DIR + "kv_street" + ("_low" if tier == 0 else "") + ("_fades" if fades else "") + ".gdshader")
+
+
 ## All pictures of one kind above each other, packed as they are.
-static func stack(kind: String) -> Texture2DArray:
+static func stack(kind: String, of: Array) -> Texture2DArray:
 	var list: Array[Image] = []
-	for n: String in LAYERS:
+	for n: String in of:
 		var i := (load(DIR + "pictures/" + n + kind + ".webp") as Texture2D).get_image()
 		if KvSurfaces.unpack and i.is_compressed():
 			i.decompress()
@@ -308,6 +317,10 @@ func look_from(eye: Vector3, tier := 1) -> void:
 
 
 func _look(eye: Vector3, tier: int) -> void:
+	if (tier == 0) != _low:
+		_low = tier == 0
+		for m: ShaderMaterial in looks + [fading]:
+			m.shader = KvStreet._shader(tier, m == fading)
 	var p := to_local(eye) if is_inside_tree() else transform.affine_inverse() * eye
 	var out := _out(BODY, p)
 	var far_now: bool = out > FAR[tier] + (-2.0 if is_far else 2.0)

@@ -75,6 +75,12 @@ Moving and aiming come first, because every place feels bad with bad movement.
 
 The owner gets a phone build after 1, 3, 5, 7 and 9.
 
+## Where it stands (1 January)
+- It's on for levels 6 and up. The lane, the port, the five streets, the hills and the coast are one piece of land.
+- Computer players walk everywhere, go up the stairs, open crates there and watch from windows.
+- The heaviest view in the port draws as much as in build 457 (about 490,000 triangles). The goal stays 400,000.
+- Still to come: the warehouse and the courtyard house (K-56), water that rises by height, near parts loaded in the background.
+
 ## The street that proves the look
 Worn edges, real dirt, wet stone, cloth in the wind, light from windows. What it's made of depends on D-1857, the owner's answer about free scans and recorded movements. Until then only our own tools. If the owner doesn't like the street, the look changes there and not on the whole island.
 

@@ -12,6 +12,7 @@ const PEACE_S := 50.0                    ## s at the beginning in which nobody h
 const YOURS_S := 45.0                    ## s the coat nearest to you is left alone
 const NOSE_M := 5.5
 const GUNS_FROM := 3                      ## in the first two nights only you use one
+const WATCHES := 0.6                     ## how often somebody with a gun and nothing to do goes up to a window
 var _toss_in := 6.0
 var _flees := false                      ## from a tin with a burning fuse
 var gone_away := false                    ## their trunk stands where they fell
@@ -162,6 +163,8 @@ func _physics_process(dt: float) -> void:
 		_fight()
 	elif p.state == "up" and (want == "hall" or fists.gun != null and night.level >= GUNS_FROM and want not in ["coat", "crate"] and _hold <= 0.0):
 		_under_way(dt)
+	if want == "watch" and aims_at == "" and _arrived():
+		facing = rotate_toward(facing, _watch_yaw, dt * 4.0)
 	_cover_in -= dt
 	if _cover != Vector3.INF and _cover_tick != _tick:      # something else matters more now
 		_leave_cover(1.0)
@@ -260,6 +263,11 @@ func _decide(p: KvSurvive.Person) -> void:
 		return
 	if want == "away" and not _arrived():
 		return
+	if want == "watch":
+		_watch_s -= 0.35 if _arrived() else 0.0
+		if _watch_s > 0.0:
+			return
+		want = ""
 	if wear == "" or KvClothes.worth(wear) < 1.0 and kind == "greedy":
 		if want == "coat":
 			return
@@ -374,6 +382,8 @@ func _decide(p: KvSurvive.Person) -> void:
 				_go("arm", d, Vector2(d.at.x, -d.at.z))
 				return
 	if want == "" or want == "away" and _arrived() or want == "person" and not _alive(str(goal)):
+		if _to_a_window():
+			return
 		var to := _best_shelter(rules)
 		if to != "":
 			_go("shelter", to, night.place_in(to, id))
@@ -555,12 +565,86 @@ func _go(what: String, thing: Variant, to: Vector2) -> void:
 	want = what
 	goal = thing
 	_place = to
-	_route(to)
+	_place_y = _high(what, thing)
+	_route(to, _place_y)
 
 
-func _route(to: Vector2) -> void:
+var _watch_s := 0.0
+var _watch_yaw := 0.0
+var _place_y := INF                      ## how high the place lies, INF = on the ground
+
+
+func _high(what: String, thing: Variant) -> float:
+	if thing is Vector3:
+		return thing.y
+	if thing is Dictionary and thing.get("at") is Vector3:
+		return thing.at.y - (0.55 if what == "coat" and not thing.get("lying", false) else 0.0)
+	if what in ["hunt", "lift"] and thing is String and thing != "":
+		return night.where(thing).y
+	return INF
+
+
+## On the upper floors of the big island's streets, or on the way there. False: nothing of this is about stairs.
+func _over_stairs(to: Vector2, y: float) -> bool:
+	if night.ground.wide == null:
+		return false
+	var end := KvShelters.world(to, night.lane.plan)
+	end.y = y if is_finite(y) else end.y
+	if KvTownFloors.up(at()) == "" and KvTownFloors.up(end) == "":
+		return false
+	var b := KvTownFloors.between(at(), end)
+	next = 0
+	_sure = 0
+	_best = INF
+	_stuck = 0.0
+	if b.is_empty():
+		want = ""
+		return true
+	var add := func(q: Vector3) -> void: trail.append({"p": q, "yaw": 0.0, "do": ""})
+	for q: Vector3 in b.down:
+		add.call(q)
+	if KvTownFloors.up(at()) == "" or not b.down.is_empty():
+		var a: Vector3 = b.down[-1] if b.down else at()
+		var z: Vector3 = b.up[0] if b.up else end
+		for q: Vector2 in night.ground.way(Vector2(a.x, -a.z), Vector2(z.x, -z.z)).slice(1):
+			add.call(KvShelters.world(q, night.lane.plan))
+	for q: Vector3 in b.up:
+		add.call(q)
+	return true
+
+
+## With a gun, in a street with houses: a window upstairs, and a while there (O-4).
+func _to_a_window() -> bool:
+	if night.ground.wide == null or fists.gun == null or fists.gun.empty() or _rng.randf() > WATCHES:
+		return false
+	var p := Vector3.INF
+	var most := 2                            # a window that shows nothing but the next wall is none
+	for i in 10:
+		var w := KvTownFloors.window(at(), _rng)
+		if w.is_empty():
+			return false
+		var sees := 0
+		for far: float in [7.0, 12.0, 18.0]:
+			for side: float in [-0.5, 0.0, 0.5]:
+				var to: Vector3 = w[0] + (w[1] as Vector3).rotated(Vector3.UP, side) * far
+				to.y = night.lane.plan.level(to.x, to.z) + 1.3
+				sees += 1 if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(w[0] + Vector3.UP * 1.55, to, 1)).is_empty() else 0
+		if sees > most:
+			most = sees
+			p = w[0]
+			_watch_yaw = atan2(w[1].x, w[1].z)
+	if p == Vector3.INF:
+		return false
+	_watch_s = _rng.randf_range(18.0, 45.0)
+	_go("watch", p, Vector2(p.x, -p.z))
+	return want == "watch"
+
+
+func _route(to: Vector2, y := INF) -> void:
 	trail = []
 	var from := at2()
+	if _over_stairs(to, y):
+		return
 	if want == "hall" and person().state == "in":      # already inside: straight to the fire
 		trail = [{"p": KvShelters.world(to, night.lane.plan), "yaw": 0.0, "do": ""}]
 		trail[0].p.y = at().y
@@ -592,7 +676,7 @@ func _plans_again() -> bool:
 	if want == "" or night.rules.t - _planned_t < 12.0 or absf(at2().y) < KvGround.FRONT or trail.is_empty() or _may(at(), trail[clampi(_sure, 0, trail.size() - 1)].p):
 		return false
 	_planned_t = night.rules.t
-	_route(_place)
+	_route(_place, _place_y)
 	return true
 
 
@@ -650,7 +734,7 @@ func _on_the_rock() -> void:
 	if step.kind == "crawl":
 		flat_s = 0.3
 	if step.breaks < s + 1.0 and not body.is_climbing() and not body.is_mantling():
-		_route(_place)
+		_route(_place, _place_y)
 
 
 func _crumb() -> void:
@@ -719,7 +803,7 @@ func _fight() -> void:
 		else:
 			_box(who, gap)
 	elif _arrived() or trail[-1].p.distance_to(p) > 1.5:
-		_route(Vector2(p.x, -p.z))
+		_route(Vector2(p.x, -p.z), p.y)
 
 
 ## m at which this gun is worth a round. Every gun as far as in the first nights, a rifle across a valley.
@@ -745,7 +829,7 @@ func _under_way(dt: float) -> void:
 		_look_in = 0.4
 		_sees_foe = foe if foe != "" and angry_s > 0.0 and _alive(foe) else ""
 		if _sees_foe == "" and fists.gun != null and _no_peace():      # quiet ones only answer guns, and who comes too near
-			_sees_foe = _in_sight(kind in ["careful", "helper"])
+			_sees_foe = _in_sight(kind in ["careful", "helper"] and want != "watch")
 		_warns = _sees_foe != foe and not rules.dares()
 		if _sees_foe != "" and _cover == Vector3.INF and not night.sees(id, _sees_foe):
 			_sees_foe = ""

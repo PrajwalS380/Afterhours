@@ -5,7 +5,7 @@ extends "res://tests/test_case.gd"
 func test_every_neighbour_is_a_house_as_high_as_its_block() -> void:
 	KvGroundPlan.wanted = true
 	var plan := KvLanePlan.make(true, "boat", "none")
-	KvGroundPlan.wanted = false
+	KvGroundPlan.wanted = true
 	var all := KvBackRows.places(plan)
 	assert_eq(all.size(), plan.blocks.filter(func(b: KvLanePlan.Block) -> bool: return b.name == "neighbour").size())
 	var kinds := {}

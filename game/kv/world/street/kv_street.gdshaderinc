@@ -2,8 +2,15 @@
 // soot and rain. The light of sky, bounced sun and lamps was worked out before (tools/kv/house/fight/bake.py) and is mixed here,
 // so the same street serves day, rain and night. UV: metres. COLOR: paint, a = how worn. CUSTOM0: surface, the one under it,
 // dirt, shine. CUSTOM1: light of a small part, a = metal (below a half) or own light. UV2: where a large face has its light.
-uniform sampler2DArray colour_stack : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2DArray form_stack : filter_linear_mipmap, repeat_enable;      // slope x, slope y, roughness, height
+#ifdef LOW                                                             // quality Low: the same walls with half the looking up (7 pictures a dot at most, not 14)
+uniform sampler2DArray colour_near : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray colour_wide : source_color, filter_linear_mipmap, repeat_enable;
+#else
+uniform sampler2DArray colour_near : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // six one stands close to: 1024 dots wide, their forms 512
+uniform sampler2DArray colour_wide : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // six of walls, roofs and tin: 512
+#endif
+uniform sampler2DArray form_near : filter_linear_mipmap, repeat_enable;      // slope x, slope y, roughness, height
+uniform sampler2DArray form_wide : filter_linear_mipmap, repeat_enable;
 uniform sampler2D light_tex : filter_linear, repeat_disable;
 uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 light_top = vec3(1.2, 0.5, 6.0);
@@ -50,6 +57,15 @@ void vertex() {
 	paint = pow(COLOR.rgb, vec3(2.2));
 }
 
+// Surface l is in the one stack or in the other: 0, 1, 8 to 11 in the smaller. `lays` is flat, so neighbours take the same way.
+bool wide_one(int l) {
+	return l < 2 || l > 7;
+}
+
+float place_of(int l) {
+	return float(l < 2 ? l : l > 7 ? l - 6 : l - 2);
+}
+
 bool painted(int l) {
 	return l == 0 || l == 7 || l == 10;
 }
@@ -65,14 +81,25 @@ void fragment() {
 	vec4 mid = vec4(0.5);
 	float slow = 0.5;
 	if (large) {                                                           // the slow changes of a large wall
-		mid = texture(form_stack, vec3(UV.yx * 0.31 + 0.13, 1.0));
-		slow = smoothstep(0.25, 0.75, texture(form_stack, vec3(UV * 0.115 + 0.31, 1.0)).a * 0.6 + mid.a * 0.4);
+#ifdef LOW
+		mid = texture(form_wide, vec3(UV * 0.16 + 0.31, 1.0));
+		slow = smoothstep(0.25, 0.75, mid.a);
+#else
+		mid = texture(form_wide, vec3(UV.yx * 0.31 + 0.13, 1.0));
+		slow = smoothstep(0.25, 0.75, texture(form_wide, vec3(UV * 0.115 + 0.31, 1.0)).a * 0.6 + mid.a * 0.4);
+#endif
 	}
 	int a = lays.x;
 	if (a < PLAIN) {
-		vec3 at = vec3(UV / metres[a], float(a));
-		f = texture(form_stack, at);
-		vec3 t = texture(colour_stack, at).rgb;
+		vec3 at = vec3(UV / metres[a], place_of(a));
+		vec3 t;
+		if (wide_one(a)) {
+			f = texture(form_wide, at);
+			t = texture(colour_wide, at).rgb;
+		} else {
+			f = texture(form_near, at);
+			t = texture(colour_near, at).rgb;
+		}
 		t = a == 10 ? mix(vec3(0.4), t, 0.5) : t;
 		c = painted(a) ? t * 2.5 * paint : t * paint * (a == 6 ? 2.0 : a == 5 ? 1.5 : 1.0);      // old boards and tiles lay in deep shade when they were photographed
 	} else {
@@ -102,9 +129,18 @@ void fragment() {
 		rim = smoothstep(need - 0.05, need, gone + 0.02) * (1.0 - k);
 		if (k > 0.004) {
 			int b = lays.y;
-			vec3 at = vec3(UV / metres[b], float(b));
-			vec4 f2 = textureGrad(form_stack, at, dx / metres[b], dy / metres[b]);
-			vec3 c2 = textureGrad(colour_stack, at, dx / metres[b], dy / metres[b]).rgb;
+			vec3 at = vec3(UV / metres[b], place_of(b));
+			vec2 ax = dx / metres[b];
+			vec2 ay = dy / metres[b];
+			vec4 f2;
+			vec3 c2;
+			if (wide_one(b)) {
+				f2 = textureGrad(form_wide, at, ax, ay);
+				c2 = textureGrad(colour_wide, at, ax, ay).rgb;
+			} else {
+				f2 = textureGrad(form_near, at, ax, ay);
+				c2 = textureGrad(colour_near, at, ax, ay).rgb;
+			}
 			if (b == 1) {
 				c2 = mix(c2, c2 * paint * 2.2, 0.55);                          // the weathered coat keeps a breath of the colour
 			}
@@ -122,7 +158,12 @@ void fragment() {
 		c *= 0.84 + 0.32 * slow;
 	}
 	float streak = 0.4;
+#ifdef LOW
+	streak = 0.35 + 0.35 * slow;
+	if (false) {
+#else
 	if (large && wall * open_ > 0.02) {
+#endif
 		streak = texture(grain_tex, vec2(place.x + place.z, place.y * 0.05) * 0.61).b * 0.6 + texture(grain_tex, vec2((place.x - place.z) * 0.23, place.y * 0.02 + 0.3)).b * 0.5;
 	}
 	float dirt = wall * open_ * smoothstep(0.52, 0.80, streak) * d * 0.9;
@@ -144,13 +185,13 @@ void fragment() {
 	rough = mix(rough, 0.28 + rough * 0.25, damp * 0.8);
 	float stand = 0.0;
 	if (up > 0.7 && wet > 0.55) {
-		vec4 basin = texture(form_stack, vec3(place.xz * 0.06, 1.0));
+		vec4 basin = texture(form_wide, vec3(place.xz * 0.06, 1.0));
 		stand = smoothstep(0.0, 0.10, w * 1.25 - 0.45 - f.a * 0.5 - basin.a * 0.55 + smoothstep(0.02, -0.035, place.y) * 0.10) * step(0.55, wet);
 	}
 	rough = clamp(mix(rough, 0.05, stand), 0.05, 1.0);
 	slope *= 1.0 - stand * 0.97;
 	c *= 1.0 - 0.35 * stand;
-	rime_on(c, rough, smoothstep(0.5, 0.9, up) * (1.0 - stand), 1.0 - open_, f.a, fine.b, slow, 0.0);
+	rime_on(c, rough, smoothstep(0.5, 0.9, up) * (1.0 - stand), 1.0 - open_, f.a, mix(0.42, fine.b, smoothstep(0.3, 0.8, up)), slow, 0.0);      // on a wall snow clings in soft patches, not in the grain
 
 	ALBEDO = c;
 	ROUGHNESS = rough;
@@ -172,7 +213,11 @@ void fragment() {
 	vec3 mirrored = mix(light, sky * smoothstep(0.0, 0.5, l.r), 1.0 - rough);
 	EMISSION += mirrored * mix(vec3(1.0), c * 1.6, feel.z) * fres * (1.0 - rough * 0.75);
 	float r = max(rough, 0.09);
+#ifdef LOW
+	if (rough < 0.30 && l.b > 0.001) {                                     // only what's wet or glazed
+#else
 	if (rough < 0.55 && l.b > 0.001) {
+#endif
 	float sharp = 2.0 / (r * r * r * r);
 	for (int i = 0; i < glints; i++) {
 		vec3 to = glint_at[i].xyz - place;

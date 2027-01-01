@@ -49,7 +49,7 @@ static func of(id: String) -> Array:
 
 ## Which shelter is this point in? "" = none.
 static func at(p: Vector3) -> String:
-	if KvGroundPlan.wanted and KvGroundPlan.beyond(p.x, p.z):
+	if KvGroundPlan.wanted and KvGroundPlan.beyond(p.x, p.z) and KvQuarterPlan.inside(p.x, p.z).get("kind", "") != "ship":
 		return KvTowns.house_at(p)
 	if p.z > KvLanePlan.SOUTH_END:
 		var h := KvQuarterPlan.inside(p.x, p.z)

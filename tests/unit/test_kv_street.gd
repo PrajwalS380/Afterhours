@@ -221,3 +221,26 @@ func test_in_a_doorway_nothing_is_missing() -> void:
 		assert_true(now.has(n), "the yard's ground from %s" % p)
 		assert_true(now.any(func(i: int) -> bool: return str(s._names[i]).begins_with("merchants:hall")), "the hall from %s" % p)
 	s.queue_free()
+
+
+## Six surfaces nobody stands close to have half the dots, and quality Low has a shader of its own.
+func test_the_smaller_surfaces_and_the_low_shader() -> void:
+	var both: Array = KvStreet.NEAR_ONES + KvStreet.WIDE_ONES
+	both.sort()
+	var all: Array = KvStreet.LAYERS.duplicate()
+	all.sort()
+	assert_eq(both, all, "each surface is in one of the two stacks")
+	for i in KvStreet.LAYERS.size():                          # as wide_one() and place_of() in the shader count them
+		var wide := i < 2 or i > 7
+		var list: Array = KvStreet.WIDE_ONES if wide else KvStreet.NEAR_ONES
+		assert_eq(list[i if i < 2 else i - 6 if wide else i - 2], KvStreet.LAYERS[i])
+	for n: String in KvStreet.WIDE_ONES:
+		assert_eq((load(KvStreet.DIR + "pictures/" + n + "_colour.webp") as Texture2D).get_width(), 512, n)
+	var s := KvStreet.new()
+	for tier: int in [0, 1, 2, 0]:
+		s.look_from(Vector3(8, 1.7, 4), tier)
+		for m: ShaderMaterial in s.looks + [s.fading]:
+			assert_eq(m.shader.resource_path.contains("_low"), tier == 0, "Low has the cheap one, the others the full one")
+			assert_eq(m.shader.resource_path.contains("_fades"), m == s.fading)
+			assert_true(m.get_shader_parameter("light_tex") != null and m.get_shader_parameter("form_wide") != null, "it keeps its pictures")
+	s.free()
