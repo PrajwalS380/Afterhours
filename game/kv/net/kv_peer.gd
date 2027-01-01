@@ -4,6 +4,8 @@ extends KvSurvivor
 ## server told, a little in the past. It decides nothing.
 
 const GONE := 15                         ## ticks without news: out of sight
+const LEAPS := 0.7                       ## m from one picture to the next: nobody runs that fast
+const GLIDES := 10.0                     ## m, further than that they simply are somewhere else
 
 var spots: Array = []                    ## as KvOther has them
 var heard_at := -1000                    ## tick
@@ -11,6 +13,8 @@ var _doing := KvWire.Doing.WALK
 var _bits := 0
 var _lid_k := 0.0
 var _head := 0.0
+var _shown_at := Vector3.INF
+var _slip := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -36,6 +40,8 @@ func hear(tick: int, s: Dictionary) -> void:
 func stands_elsewhere() -> void:
 	look.lie = 0.0
 	gone_away = false
+	_shown_at = Vector3.INF
+	_slip = Vector3.ZERO
 	spots.clear()
 	heard_at = -1000
 
@@ -74,18 +80,24 @@ func _process(dt: float) -> void:
 	var p := person()
 	if not known() or p == null:
 		look.visible = false
+		_shown_at = Vector3.INF
+		_slip = Vector3.ZERO
 		return
 	var s := KvOther.between(spots, night.link.shown())
 	var now: Dictionary = s.now
 	_bits = now.bits
 	pitch = now.pitch
 	own_lean = now.lean
-	body.global_position = s.at
+	if _shown_at.is_finite() and _shown_at.distance_to(s.at) > LEAPS and _shown_at.distance_to(s.at) < GLIDES:
+		_slip += _shown_at - s.at            # the line was silent, and they went on: they glide there, quickly
+	_shown_at = s.at
+	_slip *= exp(-dt * 12.0)
+	body.global_position = s.at + _slip
 	body.velocity = s.v
 	body.pace.breath = 1.0 - now.tired
 	body.stance = now.stance
-	_was = s.at
-	_now = s.at
+	_was = body.global_position
+	_now = _was
 	if now.doing != _doing:
 		_doing = now.doing
 		KvOther.does(body, ways, _doing, s.at, s.v, facing)

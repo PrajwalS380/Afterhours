@@ -403,7 +403,8 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 			var c := _crate(str(e.get("id", "")))
 			if not c.is_empty() and not c.open and _reach(g, c.at):
 				g.prying = c.id
-				g.pry_from = tick
+				var t: Variant = e.get("t", 0)      # the word may have waited while the line was silent, and they worked meanwhile
+				g.pry_from = g.began(t if t is int else 0, tick)
 				g.pried_at = g.at()
 				g.goal = c
 		"blow":
