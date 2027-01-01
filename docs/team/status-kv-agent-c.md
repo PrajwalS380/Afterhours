@@ -83,14 +83,32 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 
 ## K-64: a lighter port and lane (`renders/K-64-weight.webp`, left before, right after)
 
-The same pictures with far fewer triangles. TABLE
+The same pictures with far fewer triangles; the phone file is 440 KB smaller, too. Level 6, Middle, draws / triangles:
+
+| Place | before | after | |
+|---|---|---|---|
+| lane low | 346 / 787,518 | 386 / 543,191 | −31 % |
+| lane mid | 282 / 736,312 | 289 / 486,750 | −34 % |
+| lane mid side | 287 / 703,676 | 263 / 420,553 | −40 % |
+| lane end | 206 / 495,393 | 252 / 424,405 | −14 % |
+| street 37 | 409 / 523,186 | 380 / 400,648 | −23 % |
+| street 78 | 258 / 533,366 | 292 / 382,837 | −28 % |
+| middle | 245 / 549,404 | 277 / 363,140 | −34 % |
+| quay north | 346 / 522,159 | 374 / 436,218 | −16 % |
+| quay crane | 246 / 526,500 | 281 / 418,962 | −20 % |
+| square | 241 / 445,579 | 265 / 355,213 | −20 % |
+| roof | 283 / 525,157 | 402 / 480,787 | −8 % |
+| shore | 222 / 361,091 | 211 / 277,343 | −23 % |
+
+Middle, street 78, the square and the shore are under 400,000 now (street 37 is 648 over), before only the shore was. Still over: the lane (its own houses are next, step b), both quays and the roof. Draws: the roof has 402.
 
 What was done, in the order the Lead gave, each step alone and looked at before and after:
 
 1. **Shadows from plain blocks.** The lane's houses threw their shadows with every sill and bar. Now `KvPortShade` does it for them as for the port: walls, roofs, posts and rails with their real openings. Furniture throws its own shadow once one is inside the house.
 2. **Lamps, far city and street cover in pieces** (`KvZones`), so houses hide them and what lies behind you isn't drawn.
-3. **Plants:** `seen.bin` (48 KB, `tools/kv/island/seen.py`) tells for each 3 m of the lane and the port which plots of plants one can see at all. Checked with other lines: 115 of 1.2 million pairs are missing, all through thin slits. Where only paving lies around, the walking square of grass rests.
+3. **A table of what is in sight** (`KvSeen`, `seen.bin`, 111 KB, `tools/kv/island/seen.py`): for each 3 m of the lane and the port it tells which plots of plants, houses, halls and sheds one can see at all, at two heights. Only real walls hide, nothing that moves or breaks. Checked with other lines: 190 of 1.4 million pairs are missing in it. **Make it anew when houses or plants move.** Where only paving lies around, the walking square of grass rests.
 4. **Houses cut by side** (`kv_house_sides.tscn`): what faces or hangs on the back can't be seen from the front and the other way round. Nothing of a house changes.
+   Each port house also has its own far drawing from 25 m (step a), cut from the rows' old ones; 16 files of 1.1 MB are gone.
 5. **Slits closed** between the hiding boxes of neighbours; through them whole rows behind the lane were drawn with no pixel to see.
 6. **An old mistake of mine found by the new test:** palms and rocks beyond about 90 m were never drawn, a number was compared with the wrong kind. Now they are, beyond 150 m with a few triangles each.
 
