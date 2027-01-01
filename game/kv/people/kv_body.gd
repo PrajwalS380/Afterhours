@@ -69,6 +69,7 @@ var fall_way := Vector3.BACK                 ## in the world: where to. Found wh
 var _falls := false
 var _low_walk := 0.0                         ## 0…1: goes along crouched
 var _struck := Vector3.ZERO                  ## where the last blow or shot pushed, and when
+var _shoved_s := 0.0                      ## s: shoved while standing or walking, the feet open to that side first (D-1977)
 var _struck_t := -INF
 ## In the same picture, not in the next one: the lens is fast.
 func see_from_eyes(yes: bool) -> void:
@@ -368,6 +369,8 @@ func jolt(way: Vector3) -> void:
 	_reel_side = clampf(v.x / 2.5, -1.0, 1.0)
 	_struck = way * Vector3(1, 0, 1)
 	_struck_t = _t
+	if steps.speed < 2.4 and absf(v.x) > 0.8:
+		_shoved_s = 0.8
 
 
 ## Stands here at once.
@@ -402,7 +405,8 @@ func _falls_to(at: Vector3, facing: float, v: Vector3) -> Vector3:
 ## One tick: where the body is (on the ground), which way it faces (forward = sin, cos) and how fast it goes.
 func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	steps.stance = fight * (1.0 - lie)
-	steps.real = whole and recorded and (reel < 0.15 or velocity.length() > 2.4) and lie <= 0.0 and sit < 0.1 and kneel < 0.1
+	_shoved_s = maxf(_shoved_s - dt, 0.0)
+	steps.real = whole and recorded and _shoved_s <= 0.0 and lie <= 0.0 and sit < 0.1 and kneel < 0.1
 	if lie > 0.0:                                       # the knees go first
 		if not _falls:
 			_falls = true
@@ -601,8 +605,9 @@ func _hips(dt: float) -> void:
 			stretch = minf(stretch, _reach(f, 0.9995))
 	lead = lerpf(lead, minf(tall, stretch), maxf(goes, _live))
 	if _live > 0.0:                           # a foot that stays too far behind leaves the ground, it doesn't pull them down
-		lead = lerpf(lead, maxf(lead, tall - 0.05 * hip_height), _live)
-		stretch = lerpf(stretch, maxf(stretch, tall - 0.05 * hip_height), _live)
+		var give := (0.05 + 0.10 * steep) * hip_height
+		lead = lerpf(lead, maxf(lead, tall - give), _live)
+		stretch = lerpf(stretch, maxf(stretch, tall - give), _live)
 	for i in 2:                               # down a step: the body goes down with the foot, not after it
 		var f := s.feet[i]
 		if not f.planted and s.moving and _m == null:

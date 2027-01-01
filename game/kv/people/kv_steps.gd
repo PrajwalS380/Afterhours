@@ -65,6 +65,7 @@ var turned := 0.0                        ## rad: hips and feet go with a way tha
 var _way := Vector3.ZERO                 ## the way until now
 var _backs := false
 var _short := 1.0
+var _under: Array[float] = [0.0, 0.0]   ## the ground a foot in the air is lifted from
 var on_stairs := 0.0                     ## 0…1
 var real := false                        ## move as recorded people do (KvMotion); on stairs and in a fist fight the feet are still worked out here
 var motion: KvMotion                     ## while it does
@@ -162,6 +163,8 @@ func _recorded(dt: float) -> bool:
 		if moving:
 			_again(vel / speed)
 		return false
+	var mid := minf((feet[0].spot.y + feet[1].spot.y) * 0.5, minf(feet[0].spot.y, feet[1].spot.y) + 0.12)
+	motion.low = [mid - feet[0].spot.y, mid - feet[1].spot.y]
 	motion.step(dt, pos, yaw + turned, vel)
 	for i in 2:
 		var f := feet[i]
@@ -182,13 +185,16 @@ func _recorded(dt: float) -> bool:
 		if not g.is_empty():
 			at.y = g.y
 			n = g.n if (g.n as Vector3).y > 0.1 else Vector3.UP
-		var sole := f.spot.y + f.lift        # over a kerb in time, and not through the ground behind it
-		var high := at.y + motion.lift(i)
+		var under := at.y                    # over a kerb in time, and not through the ground behind it
 		if not f.planted:
 			var toes: Dictionary = _ground(at + vel * minf(motion.left[i], 0.12))
 			if not toes.is_empty() and float(toes.y) > at.y + 0.02 and float(toes.y) < at.y + 0.5:
-				high = maxf(high, float(toes.y) + 0.05)
-			high = maxf(lerpf(sole, high, 1.0 - exp(-38.0 * dt)), at.y)
+				under = float(toes.y) + 0.05
+			if was:
+				_under[i] = f.spot.y
+			_under[i] = lerpf(_under[i], under, 1.0 - exp(-(38.0 if under > _under[i] else 14.0) * dt))
+			under = _under[i]
+		var high := maxf(under + motion.lift(i), at.y)
 		f.spot = at
 		f.to = at
 		f.normal = f.normal.slerp(n, 1.0 - exp(-20.0 * dt)) if f.normal.dot(n) < 0.9999 else n

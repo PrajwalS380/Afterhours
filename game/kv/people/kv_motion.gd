@@ -10,6 +10,7 @@ const FILE := "res://game/kv/people/moves/library.bin"
 const AHEAD := [0.2, 0.4, 0.7]
 static var SOFT := 0.14                      ## s: half of a jump between two moments is gone after this
 const FAR := 0.84                        ## × the leg: no standing foot is farther from under the hips. Recorded people: 0.81
+const TIPTOE := 1.05                     ## rad: higher nobody rises on the ball of a standing foot
 static var STAY := 1.5
 static var KEEP := 0.65
 const RING := 3.0                        ## what anything else costs more while one goes steadily on
@@ -49,6 +50,9 @@ var air := [0.0, 0.0]                    ## s it has been in the air
 var clip_speed := 0.0                    ## m/s of the recorded one
 var at := -1.0
 var jumps := 0                           ## for measuring
+
+var low := [0.0, 0.0]                    ## m the ground under this foot is below that under the hips
+var _tip := [0.0, 0.0]                   ## rad: a foot left behind rises farther onto its ball than the recorded one
 
 var _off: PackedFloat32Array
 var _off_v: PackedFloat32Array
@@ -120,6 +124,8 @@ func begin(pos: Vector3, facing: float, v: Vector3, s0: Vector3, s1: Vector3, y0
 	_foot_off = [Vector2.ZERO, Vector2.ZERO]
 	_foot_v = [Vector2.ZERO, Vector2.ZERO]
 	_yaw_off = [0.0, 0.0]
+	_tip = [0.0, 0.0]
+	low = [0.0, 0.0]
 	at = -1.0
 	_since = 1.0
 	_warp = 0.0
@@ -162,7 +168,7 @@ func step(dt: float, pos: Vector3, way: float, velocity: Vector3) -> void:
 	var speed := v.length()
 	if clip_speed > 0.35 and speed > 0.25:
 		var more := speed / clip_speed            # quicker steps and longer ones: walking half and half, running mostly longer
-		_rate = lerpf(_rate, clampf(pow(more, lerpf(0.5, 0.3, smoothstep(2.0, 4.0, speed))), 0.75, 1.28), 1.0 - exp(-12.0 * dt))
+		_rate = lerpf(_rate, clampf(pow(more, lerpf(0.5, 0.45, smoothstep(2.0, 4.0, speed))), 0.75, 1.28), 1.0 - exp(-12.0 * dt))
 		_long = lerpf(_long, clampf(speed / (clip_speed * _rate), 0.6, 1.45), 1.0 - exp(-12.0 * dt))
 		var mine := _in(v)
 		var turn := wrapf(atan2(mine.x, mine.y) - atan2(cv.x, cv.y), -PI, PI)
@@ -231,12 +237,19 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 	var told_yaw := heading + row[f + 5]
 	var down := row[f] > 0.5
 	var k := 2.0 / SOFT * 0.84
+	var more := 0.0
+	if on[i]:
+		var gone: Vector2 = spot[i] - p
+		if gone.dot(_last_v) < 0.0:
+			while more + maxf(row[f + 4], 0.0) < TIPTOE and _strained(i, gone.length(), maxf(row[f + 4], 0.0) + more):
+				more += 0.05
+	_tip[i] = lerpf(_tip[i], more, 1.0 - exp(-(34.0 if more > float(_tip[i]) else 12.0) * dt))
 	if (_there[i] as Vector2).is_finite():
 		_there_v[i] = (there - (_there[i] as Vector2)) / dt
 	_there[i] = there
 	if on[i]:
 		var away: Vector2 = spot[i] - p
-		if not down or _strained(away.length(), row[f + 4]) and away.dot(_last_v) < 0.0 or there.distance_to(spot[i]) > 0.42 * leg:
+		if not down or _strained(i, away.length(), maxf(TIPTOE, row[f + 4])) and away.dot(_last_v) < 0.0 or there.distance_to(spot[i]) > 0.42 * leg:
 			on[i] = false
 			air[i] = 0.0
 			_foot_off[i] = spot[i] - there
@@ -244,24 +257,29 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 			_yaw_off[i] = wrapf(foot_yaw[i] - told_yaw, -PI, PI)
 	elif down and air[i] > 0.12 and ((_foot_off[i] as Vector2).length() < 0.16 * leg or air[i] > 0.3):
 		var away: Vector2 = spot[i] - p                # what was lifted because it was too far behind has to come along first
-		on[i] = not (_strained(away.length() * 1.12, row[f + 4]) and away.dot(_last_v) < 0.0)
+		on[i] = not (_strained(i, away.length() * 1.12, maxf(TIPTOE, row[f + 4])) and away.dot(_last_v) < 0.0)
 	if on[i]:
 		left[i] = 0.0
 		var wrung := wrapf(told_yaw - foot_yaw[i], -PI, PI)            # who turns over a standing foot turns it on its ball
 		if absf(wrung) > 0.55:
 			foot_yaw[i] = wrapf(foot_yaw[i] + signf(wrung) * minf(absf(wrung) - 0.55, 14.0 * dt), -PI, PI)
 		return
+	if air[i] > 0.0:                          # a critically damped spring takes the rest of the difference away; not yet in the picture it leaves the ground
+		var o: Vector2 = _foot_off[i]
+		var ov: Vector2 = _foot_v[i]
+		var e := exp(-k * dt)
+		var j := ov + o * k
+		_foot_off[i] = (o + j * dt) * e
+		_foot_v[i] = (ov - j * k * dt) * e
+		_yaw_off[i] *= exp(-9.0 * dt)
 	air[i] += dt
-	# a critically damped spring takes the rest of the difference away
-	var o: Vector2 = _foot_off[i]
-	var ov: Vector2 = _foot_v[i]
-	var e := exp(-k * dt)
-	var j := ov + o * k
-	_foot_off[i] = (o + j * dt) * e
-	_foot_v[i] = (ov - j * k * dt) * e
-	_yaw_off[i] *= exp(-9.0 * dt)
-	var s := there + (_foot_off[i] as Vector2)
-	spot[i] = p + (s - p).limit_length(leg * FAR)
+	var s := there + (_foot_off[i] as Vector2) - p
+	var far := s.length()                     # as far as the leg reaches with the foot that high, and softly up to there
+	var most := _reaches(i, roll(i), maxf(row[f + 3], 0.0) + 0.03)
+	var from := most * lerpf(1.0, 0.85, smoothstep(0.0, 0.12, air[i]))
+	if far > from:
+		s *= (from + (most - from) * (1.0 - exp(-(far - from) / maxf(most - from, 0.001)))) / far
+	spot[i] = p + s
 	foot_yaw[i] = told_yaw + _yaw_off[i]
 	left[i] = 0.5
 	for n in 16:
@@ -272,12 +290,17 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 
 
 ## Would this standing foot pull the hips down? Real people lift it before that.
-func _strained(away: float, rolled: float) -> bool:
+func _strained(i: int, away: float, rolled: float) -> bool:
+	return away > _reaches(i, rolled, 0.0)
+
+
+## m along the ground to where the foot may be: turned over its ball the ankle is higher and nearer.
+func _reaches(i: int, rolled: float, up: float) -> float:
 	var r := maxf(rolled, 0.0)
 	var heel := 0.10 * cos(r) + 0.16 * sin(r)                      # the ankle above the ground, in legs
 	var ahead := 0.16 * (1.0 - cos(r)) + 0.10 * sin(r)             # and nearer to them as it rolls over the ball
-	var high := (1.1 * now[HIP + 1] - 0.05) - heel
-	return away > leg * FAR or maxf(away / leg - ahead, 0.0) > sqrt(maxf(1.0 - high * high, 0.0))
+	var high := (1.1 * now[HIP + 1] - 0.03) + float(low[i]) / leg - heel - up
+	return leg * minf(FAR, sqrt(maxf(1.0 - high * high, 0.0)) + ahead)
 
 
 func _fade(dt: float) -> void:
@@ -421,4 +444,4 @@ func lift(i: int) -> float:
 
 
 func roll(i: int) -> float:
-	return now[FEET + 6 * i + 4]
+	return now[FEET + 6 * i + 4] + float(_tip[i])

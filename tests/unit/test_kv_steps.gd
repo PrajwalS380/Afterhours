@@ -221,7 +221,7 @@ func test_people_walk_on_straight_legs() -> void:
 					if b.steps.feet[0].planted:
 						on.append(knee)
 					else:
-						if on.size() > 6:
+						if on.size() > 3:
 							lands.append(on[1])
 							stands.append(on.slice(on.size() * 45 / 100, on.size() * 62 / 100 + 1).max())
 						on = []
