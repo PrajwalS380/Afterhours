@@ -147,7 +147,7 @@ At the start: 194 looks for 24 guns and hand weapons. Each month 17 more. They'r
 | A milestone | 3 Moti |
 | Levels 3, 5 and 10 | 20 Moti each: the first Gold Chest is for everybody |
 
-Leaving early on purpose gives nothing, so nobody runs into the sea for shells. After 12 nights in one day only half.
+Leaving early on purpose gives nothing, so nobody runs into the sea for shells. After 12 nights in one day only half. With a server (D-5007): a night played alone on the phone, which nobody saw, counts in full as long as the player's own level is 5 or lower; above that for half, whichever level one goes back to; and after 12 of them in a day for nothing. Nights on a game server always count in full.
 
 ### Three chests
 | | Bronze | Silver | Gold |

@@ -375,3 +375,42 @@ func test_down_the_stairs_the_gun_stays_before_the_body_and_the_hair_on_the_head
 	g.stop()
 	body.free()
 	cam.free()
+
+
+## On the belly the gun points ahead with both hands on it, and crouched it is before the chest, not beside the face (D-2014).
+## Crawling, the left arm pulls and the gun goes along in the right hand, still pointing ahead.
+func test_low_and_lying_both_hands_hold_the_gun_ahead() -> void:
+	_start("flat", 6.5)
+	var cam := Camera3D.new()
+	add_child(cam)
+	for kind: String in ["kestrel", "khatmal"]:
+		body.hold(kind)
+		var g := KvGun.of(kind, body, 3, 30)
+		for way: String in ["low", "lies", "crawls"]:
+			var at := body.global_position
+			body.crouch = 1.0 if way == "low" else 0.0
+			body.flat = 0.0 if way == "low" else 1.0
+			at = Vector3(at.x, 0, at.z) if way == "low" else body.steps.pos
+			var speed := 1.1 if way == "crawls" else 0.0
+			var off := 0.0
+			var left := [INF, 0.0]
+			for i in 80:
+				at.z -= speed / 60.0
+				cam.position = at + Vector3(0, 1.6, 3.0)
+				g.step(1.0 / 60.0)
+				g.pose(at, PI, body.bone_at("head") + Vector3(0, 0.06, -0.10), Vector3(0, 0, -1))
+				body.move(1.0 / 60.0, at, PI, Vector3(0, 0, -speed))
+				if i < 30:
+					continue
+				off = maxf(off, rad_to_deg((body.held.global_basis.y.normalized() * Vector3(1, 0, 1)).angle_to(Vector3(0, 0, -1))))
+				var d: float = body.bone_at("wrist_L").distance_to(body.reach[0])
+				left = [minf(left[0], d), maxf(left[1], d)]
+			assert_true(off < 14.0, "%s %s: the gun points %.0f degrees aside" % [kind, way, off])
+			assert_true(body.held.global_position.y < body.bone_at("head").y - (0.25 if way == "low" else 0.0), "%s %s: below the head" % [kind, way])
+			if way == "crawls":
+				assert_true(left[0] > 0.3, "%s: the left arm pulls, %.2f m from the gun" % [kind, left[0]])
+			else:
+				assert_true(left[1] < 0.17, "%s %s: the left hand is %.2f m from the gun" % [kind, way, left[1]])
+		g.stop()
+	body.free()
+	cam.free()

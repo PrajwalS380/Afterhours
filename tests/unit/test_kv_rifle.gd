@@ -234,3 +234,30 @@ func test_the_carried_gun_never_points_right_and_nobody_stoops() -> void:
 		eye.queue_free()
 		b.queue_free()
 		await get_tree().process_frame
+
+
+## With a pistol or nothing in the hands one also runs sideways and back with the hips ahead, in the steps of somebody with a rifle:
+## before, legs and toes stood 80 degrees to the side (D-2015). Straight ahead it stays the free run, with swinging arms.
+func test_sideways_without_a_rifle_the_legs_look_ahead_too() -> void:
+	if not KvMotion.has(KvMotion.RIFLE):
+		return
+	for kind: String in ["", "revolver"]:
+		for way: Vector3 in [Vector3(4.2, 0, 0), Vector3(-4.2, 0, 0), Vector3(0, 0, -3.5), Vector3(0, 0, 4.7)]:
+			var b := KvBody.new()
+			add_child(b)
+			b.hold(kind)
+			b.place(Vector3.ZERO, 0.0)
+			var at := Vector3.ZERO
+			var aside := 0.0
+			var many := 0
+			for i in 90:
+				at += way / 60.0
+				b.move(1.0 / 60.0, at, 0.0, way)
+				if i > 40:
+					var h: Vector3 = b.bone_at("upperleg01_L") - b.bone_at("upperleg01_R")
+					aside += absf(rad_to_deg(atan2(-h.z, h.x)))
+					many += 1
+			var free: bool = b.steps.motion != null and b.steps.motion.book == KvMotion.FREE
+			assert_true(free == (way.z > 0.0), "%s %s goes by the book %s" % [kind, way, b.steps.motion.book if b.steps.motion else "none"])
+			assert_true(aside / many < 65.0, "%s %s: the hips stand %.0f degrees aside" % [kind, way, aside / many])
+			b.free()
