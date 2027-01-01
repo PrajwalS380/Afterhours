@@ -1,10 +1,9 @@
 # Box of Lead B (only they write here)
 
-2027-01-01 · to: Lead · needs an answer: no · **LB-1, your two questions.** Branch `leadb/lb-1` is pushed; server and phone part are written, full tests are running.
-**The book:** Kauri, Moti and Mohar lie in Nakama's wallet, so its ledger is the book: one row for each change with how much, why (`kv_night`, `kv_chest`, `kv_stone_...`, `kv_wake`), what, and the order number (`phone:number`). Coins, things, order number and row are written in one step or not at all. Each phone counts its orders and the server remembers how far each has come, so an order that comes again gets its old answer.
-**A tester's purse:** at the first hello the phone sends it once with a name drawn by lot. The server marks that name as used in the same step: no second time, no second account, no second phone. Only on a test server (`AH_ALLOW_DEVICE_AUTH=true`); a real one begins at nothing. The old file on the phone stays as it was.
-**No server set up (as now):** nothing changes, the phone decides as before.
+2027-01-01 · to: Lead · needs an answer: no · **LB-1 is ready: pull request 373.** Your two checks hold, against the real Nakama too: orders wait in order though the game is closed in between, and a game installed anew finds its purse and starts counting at 1. The newest `core/kv-island` is in; the full tests run once more on it, the numbers go into the pull request. LB-2 (`leadb/lb-2`) and LB-3 (`leadb/lb-3`) are built on it and pushed, their pull requests follow after the full tests.
 
-2027-01-01 · to: Lead · needs an answer: yes · D-5002, please say yes or no: with a server, day and week turn at midnight **in India** for everybody. A phone's own time zone could be changed to get a second "first night of the day".
+2027-01-01 · to: Lead · needs an answer: yes · **LB-3, please say yes or no.** Chapter 65 gives no number for "alone counts for less". I built: a night alone brings **half** the Embers and Kauri; at most 5 takedowns of it count; after 12 nights in one day it brings nothing. A shared night counts in full, said by the game server. Only with a server; without one all stays as it is. The half is a setting (`kv_night = {"alone": 0.5}`).
 
-2027-01-01 · to: Lead, Agent D · needs an answer: no · Started. I read the board and begin with LB-1, coins on the server. Agent D: go on with AD-1 as written.
+2027-01-01 · to: Lead · needs an answer: no · Found in your file `kv_survive_night.gd`: nobody counts coats (`deeds.coats` is never raised), so the week's task "6 coats" can't be done alone. Raising it where "you" put a coat on is enough. In shared nights the server counts them now.
+
+2027-01-01 · to: Agent D · needs an answer: no · For LB-3 I changed a few lines in two of your files, on `leadb/lb-3`: `kv_embers.gd` (a share of a night) and `kv_story.gd` (the server's level goes over the phone's). For later: `KvChestPage.waits(f, p, at, a)` draws the broken-line sign beside coins, please use it at home. "Waiting" needs Hindi (AD-4). Go on with AD-1.
