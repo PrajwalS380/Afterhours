@@ -469,7 +469,7 @@ def rack(k, x0, x1, y0, y1, d0, d1):
         hang(k, (x0 + 0.04 + i * 0.3, y, d0 + 0.08), (x0 + 0.04 + i * 0.3, y, d1 - 0.08), 1.65 - i * 0.2, cloth(k, 1 + i * 5))
 
 
-def hang(k, a, b, long, s, cuts=16, waves=5.0, deep=0.035, both=True, tint=None, bands=()):
+def hang(k, a, b, long, s, cuts=16, waves=5.0, deep=0.035, both=True, tint=None, bands=(), rows=4):
     """Cloth that hangs from a line, in folds. bands: (from, to, colour), shares of its length: borders and stripes woven in."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     w = b - a
@@ -487,11 +487,12 @@ def hang(k, a, b, long, s, cuts=16, waves=5.0, deep=0.035, both=True, tint=None,
             P.append(a + w * ln * u + o * math.sin(g) * f - [0, long * v + 0.02 * math.sin(u * 9 + ph) * v, 0])
             N.append(o - w * math.cos(g) * f * waves * 6.2832 / 1.2)
             UV.append([ln * u, long * v])
-    for j in range(5):
-        row(j / 4, P, N, UV)
+    for j in range(rows + 1):
+        row(j / rows, P, N, UV)
     q = cuts + 1
-    tri = [t for j in range(4) for i in range(cuts) for t in ((j * q + i, j * q + i + 1, (j + 1) * q + i + 1), (j * q + i, (j + 1) * q + i + 1, (j + 1) * q + i))]
-    tri1 = [t for j in (0, 2) for i in range(0, cuts - cuts % 2, 2) for t in ((j * q + i, j * q + i + 2, (j + 2) * q + i + 2), (j * q + i, (j + 2) * q + i + 2, (j + 2) * q + i))]
+    tri = [t for j in range(rows) for i in range(cuts) for t in ((j * q + i, j * q + i + 1, (j + 1) * q + i + 1), (j * q + i, (j + 1) * q + i + 1, (j + 1) * q + i))]
+    h = rows // 2
+    tri1 = [t for j in (0, h) for i in range(0, cuts - cuts % 2, 2) for t in ((j * q + i, j * q + i + 2, (j + h) * q + i + 2), (j * q + i, (j + h) * q + i + 2, (j + h) * q + i))]
     for sg in (1, -1) if both else (1,):
         k.add(np.array(P) + o * 0.002 * sg, np.array(N) * sg, w, UV, tri, s, None, tint, 0.7, tri1=tri1)
         for v0, v1, colour in bands:
