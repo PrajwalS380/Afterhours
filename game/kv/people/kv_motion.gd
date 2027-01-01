@@ -261,7 +261,7 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 	var k := 2.0 / SOFT * 0.84
 	var more := 0.0
 	if on[i]:
-		var gone: Vector2 = spot[i] - p
+		var gone := _apart(i, p)
 		if gone.dot(_last_v) < 0.0:
 			while more + maxf(row[f + 4], 0.0) < TIPTOE and _strained(i, gone.length(), maxf(row[f + 4], 0.0) + more):
 				more += 0.05
@@ -270,7 +270,7 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 		_there_v[i] = (there - (_there[i] as Vector2)) / dt
 	_there[i] = there
 	if on[i]:
-		var away: Vector2 = spot[i] - p
+		var away := _apart(i, p)
 		if not down or _strained(i, away.length(), maxf(TIPTOE, row[f + 4])) and _stays(i, away, maxf(TIPTOE, row[f + 4])) or there.distance_to(spot[i]) > 0.42 * leg:
 			on[i] = false
 			air[i] = 0.0
@@ -278,7 +278,7 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 			_foot_v[i] = -(_there_v[i] as Vector2)
 			_yaw_off[i] = wrapf(foot_yaw[i] - told_yaw, -PI, PI)
 	elif down and air[i] > 0.12 and ((_foot_off[i] as Vector2).length() < 0.16 * leg or air[i] > 0.3):
-		var away: Vector2 = spot[i] - p                # what was lifted because it was too far behind has to come along first
+		var away := _apart(i, p)                # what was lifted because it was too far behind has to come along first
 		on[i] = not (_strained(i, away.length() * 1.12, maxf(TIPTOE, row[f + 4])) and away.dot(_last_v) < 0.0)
 	if on[i]:
 		left[i] = 0.0
@@ -309,6 +309,11 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 		if at < _ring and int(at) + n > _last(at) or _a[x * _w + f] > 0.5:
 			left[i] = n / _hz
 			break
+
+
+## From under its own hip joint to the foot: a foot left behind on the other side is farther than from the middle.
+func _apart(i: int, p: Vector2) -> Vector2:
+	return spot[i] - p - _out(Vector2(0.12 * leg * (1.0 - 2.0 * i), 0.0))
 
 
 ## Would this standing foot pull the hips down? Real people lift it before that.
