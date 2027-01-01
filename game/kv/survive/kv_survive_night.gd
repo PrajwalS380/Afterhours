@@ -144,14 +144,15 @@ func _notification(what: int) -> void:
 			_let_go(n)
 
 
-## A part that never came into the picture, and the lamps and sounds it had made for itself.
-func _let_go(n: Node) -> void:
+## A part that never came into the picture, and the lamps and sounds it had made for itself, and what those had made.
+func _let_go(n: Node, met := {}) -> void:
+	met[n] = true
 	for p: Dictionary in n.get_property_list():
 		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE == 0:
 			continue
 		var its: Variant = n.get(p.name)
-		if is_instance_valid(its) and its is Node and its != self and its != n and its.get_parent() == null and not n.is_ancestor_of(its):
-			(its as Node).free()
+		if is_instance_valid(its) and its is Node and its != self and its != n and its.get_parent() == null and not its.is_inside_tree() and not met.has(its):
+			_let_go(its, met)
 	n.free()
 
 
