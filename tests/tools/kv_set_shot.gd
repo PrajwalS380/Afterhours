@@ -3,6 +3,7 @@ extends Node3D
 ##   xvfb-run -a godot --path . --resolution 720x960 res://tests/tools/kv_set_shot.tscn -- --out DIR [--who arjun] [--wear rain_coat,rain_hat,...]
 ##     [--views "turn,height,metres[,look at height[,to its left[,before it]]];…"] [--pose stand|walk|run|fight|kneel|aim|lie] [--wet 0.6] [--tier 2] [--level 0, else by distance] [--day 1]
 ##     [--hold rifle or rifle/kite] [--grey 1 (its own light): only the shape] [--who all: all six in a line]
+##     [--sling rifle/kite,shikra/dusk,… on their backs]
 ##     [--dark 20: no picture, but how much they stand out from the night at so many metres, beside what people find]
 
 const SIX := ["arjun", "meera", "p_ishan", "p_tara", "p_dev", "p_zoya"]
@@ -92,6 +93,11 @@ func _ready() -> void:
 				guns[-1].aiming = true
 			if "/" in str(args.hold):
 				KvGunLook.dress(one.held, str(args.hold).get_slice("/", 1))
+		if args.has("sling"):                                              # on the back or at the pack: one for each of them, or the same for all
+			var of := str(args.sling).split(",")
+			var it := of[people.size() % of.size()]
+			one.looks = {it.get_slice("/", 0): it.get_slice("/", 1)} if "/" in it else {}
+			one.sling(1, it.get_slice("/", 0))
 		people.append(one)
 	var b := people[0]
 	if args.has("dark"):

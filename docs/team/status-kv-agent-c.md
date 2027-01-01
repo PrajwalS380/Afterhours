@@ -807,6 +807,7 @@ KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low
 - **Found by looking in the hand:** from a metre away the weathercock was missing on its rod (left out to save triangles, as the mangoes once). It stays now.
 - **The eight ships bring them (the Lead's word, 1 January):** `game/kv/purse/wrecks.json` and `server/src/kv/wreck.ts`, in one commit. Gold Seams, Salt Tide, Moss Garden and Cinder are out of the ships; no look comes twice in one ship, no gun in the same look in two. 44 new pictures in `game/ui/home/wreck/`, 16 unused ones gone.
 - **A fault of the picture tool:** what hangs fell along the barrel, because the gun lay on its back. Fixed, the twelve trade guns photographed again too.
+- **On the back:** all twelve looked at from behind, at the new pack's corner and without a pack (`docs/team/renders/K-54-on-the-back.webp`, `kv_set_shot.tscn -- --sling rifle/kite,…`). The pictures on the stocks face the camera, hanging things hang free of the sack.
 - **Worth (D-3113, agreed with the Lead):** the twelve count as Storied now; Gold Seams, Salt Tide, Moss Garden and Cinder as Painted (`KvSeaChests.WORTH`). The printed odds of the chests stay. Painted holds 54 things for a new player; a test asks for at least 50.
 - **Weakest:** the picture on a wooden stock, and parts that sit there, are behind the shoulder while one aims; others see them when you run or carry the gun. On `kestrel` the pictures are small and its pressed line runs through them.
 
