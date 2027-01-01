@@ -75,8 +75,13 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
   meshes, 0.2 MB of light, 0.1 MB of lists. No new picture: all surfaces are K-55's, sackcloth is reckoned in the shader.
 - `KvStreet.new(gardens, 1)` is this street; `STREETS` says where its files and houses are. `ways()`, `at()`, `blocks(1)`, `eyes(p, 1)` know both houses, the format is
   the same. `looks/street.json` of K-55 shrank from 339 to 60 KB (what one sees from where is written as bits).
-- **Weakest**: the godown at night was too dark between the stacks (its lamps are stronger from the next bake on); washing on the lines is flat cloth of one colour.
-- **Ask for the Lead**: a place for this street on the island. It needs level ground of 72 x 52 m (x -20 to 52, z -18 to 34 of its own metres); `KvTowns` has one size for all.
+- **Weakest**: the bales' lashings are thin and hardly seen at night, and two rooms of the chawl have the same brown wardrobe.
+
+**After the colour gate (1 January), `renders/K-56-after.webp`:**
+- **Night:** a faint lamp light reaches every place inside, so somebody at 10 m is seen as a dark shape. The warm pools under the lamps stay. Done for the chawl too: one back room of its ground floor was quite black.
+- **Bales** have three lashings and slumped corners. **Ceilings** of the chawl are sounder, with small patches. **Washing** has borders and stripes.
+- **Upper rooms:** they had doors, but `tools/kv/house/ways.py` counted a window as a way already there and never wrote the walk round the loom and the cutting table. In all four houses every point is now reached from outside on "walk", "door" and "stair" only, and `test_kv_street.gd` demands it.
+- **Still open:** the film, and the camera on the chawl's stairs in the real game.
 
 ## K-56: godown and chawl, first gate (grey)
 `renders/K-56-grey.webp` (clay pictures, our own characters for scale), `renders/K-56-plan.webp` (all floors: green = cover beside you, red = none within 4 m).
