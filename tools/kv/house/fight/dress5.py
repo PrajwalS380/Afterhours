@@ -677,13 +677,17 @@ def ground(seed=83):
     """The playground: earth and old paving under a hand of water, painted squares to hop on, a kerb round the house."""
     k = Kit(to_school, seed)
     k.chunk = "ground"
-    pave, kerb, earth = Stuff("concrete", "a39a88", 0.1, "concrete", 0.6), STONE_, Stuff("concrete", "8a7860", grime=0.7)
+    pave, kerb, earth = Stuff("setts", "a89f90", 0.0, "concrete", 0.7), STONE_, Stuff("concrete", "8a7860", grime=0.7)
     flat_ = lambda x0, x1, d0, d1, s, y=0.0: k.quad((x0, y, d1), (x1, y, d1), (x1, y, d0), (x0, y, d0), (0, 1, 0), s, (x0, d0))
     for x0, x1 in ((14.0, 22.0), (22.0, 30.0), (30.0, 38.0), (38.0, W)):
         for d0, d1 in ((-2.5, 2.0), (2.0, 6.5), (6.5, ARCH)):
             flat_(x0, x1, d0, d1, pave)
     for x0, x1, d0, d1 in ((0, 7, -2.5, 0), (7, 14, -2.5, 0), (-2.5, 0, -2.5, 6), (-2.5, 0, 6, 15), (-2.5, 0, 15, D + 2.5), (W, W + 2.5, -2.5, 6), (W, W + 2.5, 6, 15), (W, W + 2.5, 15, D + 2.5), *[(11.0 * i, 11.0 * i + 11, D, D + 2.5) for i in range(4)]):
         flat_(x0, x1, d0, d1, kerb)
+    for i in range(22):                                                                       # its edge: long stones, some sunk, some gone
+        if i not in (6, 13, 14):
+            a = -2.5 + 49.0 * i / 22
+            k.box(a + 0.02, a + 2.2, -0.1, 0.035 - 0.03 * (i % 3 == 1), -2.72, -2.44, kerb, 0.02, "d")
     rng = np.random.default_rng(7)
     for cx, cd, r, e in ((21.0, 5.4, 3.0, 1.5), (29.5, 4.0, 3.6, 1.6), (36.8, 5.4, 2.6, 1.7), (17.0, 1.6, 1.8, 0.8), (33.5, 0.4, 2.3, 0.7), (41.5, 1.5, 1.7, 1.0), (24.0, 9.3, 2.6, 0.8), (37.0, 9.4, 1.8, 0.7)):         # water that stayed
         t = np.linspace(0, 6.2832, 23)[:-1]
