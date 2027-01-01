@@ -143,7 +143,7 @@ msgstr ""
 msgid "%d crew offers waiting"
 msgstr ""
 
-#: game/kv/home/kv_home_face.gd game/kv/purse/kv_wreck_page.gd game/ui/social/events_screen.gd
+#: game/kv/home/kv_home_face.gd game/kv/purse/kv_wreck.gd game/ui/social/events_screen.gd
 msgid "%d days"
 msgstr ""
 
@@ -4963,6 +4963,10 @@ msgstr ""
 msgid "Last boat"
 msgstr ""
 
+#: game/kv/purse/kv_wreck.gd
+msgid "Last day"
+msgstr ""
+
 #: game/tutorial/ledger_decode.gd
 msgid "Last line: in code"
 msgstr ""
@@ -6600,6 +6604,10 @@ msgid "Out."
 msgstr ""
 
 #: game/kv/home/kv_home_face.gd
+msgid "Outfit"
+msgstr ""
+
+#: game/kv/home/kv_home_face.gd
 msgid "Outlasted"
 msgstr ""
 
@@ -7267,7 +7275,7 @@ msgstr ""
 msgid "Push to talk (hold the mic button)"
 msgstr ""
 
-#: game/kv/purse/kv_chest_page.gd
+#: game/kv/purse/kv_chest_page.gd game/kv/purse/kv_wreck_page.gd
 msgid "Put it on"
 msgstr ""
 
@@ -7365,6 +7373,10 @@ msgstr ""
 
 #: game/kv/people/kv_lane_people.gd
 msgid "Rain like this keeps honest people in."
+msgstr ""
+
+#: game/kv/purse/kv_chest_page.gd
+msgid "Rainkeeper"
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd
@@ -9217,6 +9229,10 @@ msgstr ""
 
 #: game/modes/job/job_scene.gd
 msgid "The Glass Towers job"
+msgstr ""
+
+#: game/kv/map/kv_chart.gd
+msgid "The Island"
 msgstr ""
 
 #: game/kv/map/kv_chart.gd

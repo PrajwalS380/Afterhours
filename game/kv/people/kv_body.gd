@@ -37,6 +37,8 @@ const WEAR := {
 const SIGNS := {"wave": 2.2, "come": 2.4, "hush": 2.2, "hands_up": 6.0}      ## what hands can say, and for how long (s)
 const PLAYERS := ["arjun", "p_tara", "p_ishan", "meera", "p_dev", "p_zoya"]
 const FINE := {"lashes": 5.0, "edge": 5.0, "brows": 9.0, "beard": 24.0}      ## m: what nobody can see from farther isn't drawn. The skin's picture has its shade
+const WALLS := 1                           ## what nobody falls through
+const LIFT := 0.13                         ## × the hips' height they rise to walk crouched: recorded people never drag a knee
 const RUN := [[0.0, 0.0], [2.2, 0.0], [3.4, 0.7], [5.8, 1.0]]      ## how much of a runner this speed is
 
 @export var who := "arjun"
@@ -63,7 +65,11 @@ var guard := 0.0                             ## 0…1, the arms are up before th
 var twist := 0.0                             ## rad, hips and shoulders turn a blow: + brings the right one forward
 var dip := 0.0                               ## −1…1, the upper body slips aside: + to the own right
 var lie := 0.0                               ## 0…1, falls and lies. Whoever sets it takes about 0.9 s for it
-var fall_way := Vector3.BACK                 ## in the world: where to
+var fall_way := Vector3.BACK                 ## in the world: where to. Found when the fall begins
+var _falls := false
+var _low_walk := 0.0                         ## 0…1: goes along crouched
+var _struck := Vector3.ZERO                  ## where the last blow or shot pushed, and when
+var _struck_t := -INF
 ## In the same picture, not in the next one: the lens is fast.
 func see_from_eyes(yes: bool) -> void:
 	from_eyes = yes
@@ -112,6 +118,8 @@ var _at: Array[Vector3] = []
 var recorded := true                         ## moves as real people were recorded (KvGait). false: worked out, as before
 var _real := 0.0                             ## 0…1, how much of that is seen
 var _gait := {}
+var leap := {}                               ## KvLeap.at(): how trunk and arms go in a leap
+var leap_k := 0.0                            ## 0…1
 var _hips_y := 0.0
 var _carry := 0.9
 var _goes := 0.0                             ## 0…1, on their way: the legs carry as in walking
@@ -119,6 +127,11 @@ var _hips_v := 0.0
 var _hips_xz := Vector3.ZERO
 var _swing := 0.0
 var _lean := Vector2.ZERO
+## Stopping as recorded people do it (chapter 72, M-4; CMU 16_08, 16_57): trunk back by two or three degrees and no more, hips
+## 5% of a leg lower until they stand, and the arms swing on for once and come to rest within half a second.
+var brake := 0.0                             ## 0…1
+var hang := 0.0                              ## rad the arms hang before the chest, for what they weigh
+var _hang_v := 0.0
 var _snap := Vector2.ZERO                    ## the head, just after a blow
 var _climb := 0.0                            ## m/s the ground takes the body up or down
 var _last_y := 0.0
@@ -215,6 +228,8 @@ func _build() -> void:
 	steps.hip_out = absf(_rest[_id["upperleg01_L"]].x) + 0.012
 	var toes := _rest[_id["toes_L"]] - _rest[_id["foot_L"]]
 	steps.ball = Vector2(toes.x, toes.z).length()
+	if KvShade.wanted:
+		KvShade.join(self)
 	if WEAR[who].has("coat"):
 		put_on(WEAR[who].coat)
 
@@ -237,8 +252,27 @@ func put_on(dye: Color) -> void:
 	add_child(coat)
 
 
+var set_when := "coat"                   ## when the set of `looks` shows: "coat" over the first thing found, "always" at home, "never" where coats tell sides
+var _found: Array = []
+
+## Another set over what they wear, "" = none.
+func set_over(id: String) -> void:
+	if str(looks.get("set", "")) == id:
+		return
+	if id == "":
+		looks.erase("set")
+	else:
+		looks["set"] = id
+	wear(_found)
+
+
 ## Clothes found on the island (K-32): pieces of KvWardrobe, one for each part of the body. Takes off what isn't named.
+## A set lies over them: whoever has nothing yet stands there in a shirt like everybody (D-1963).
 func wear(kinds: Array) -> void:
+	_found = kinds.duplicate()
+	var own: Array = KvSet.SETS.get(str(looks.get("set", "")), [])
+	if own and (set_when == "always" or set_when == "coat" and kinds.any(func(k: String) -> bool: return k != "")):
+		kinds = KvSet.over(kinds, own)
 	var slots := {}
 	for k: String in kinds:
 		if not KvWardrobe.of(k).is_empty():
@@ -321,6 +355,8 @@ func jolt(way: Vector3) -> void:
 	_lean += Vector2(v.z, v.x).limit_length(3.5) * 0.16
 	_snap += Vector2(v.z, -v.x).limit_length(3.6) * 0.17
 	_pain = minf(_pain + 0.35 + 0.30 * way.length(), 1.0)
+	_struck = way * Vector3(1, 0, 1)
+	_struck_t = _t
 
 
 ## Stands here at once.
@@ -332,13 +368,39 @@ func place(at: Vector3, facing: float) -> void:
 	move(0.0001, at, facing, Vector3.ZERO)
 
 
+## Where somebody falls: away from the blow or the shot; else on as they ran; else to where they look. Never through a
+## wall: then the nearest way that has room.
+func _falls_to(at: Vector3, facing: float, v: Vector3) -> Vector3:
+	var way := Vector3(sin(facing), 0, cos(facing))
+	if _t - _struck_t < 0.5 and _struck.length() > 0.1:
+		way = _struck
+	elif Vector2(v.x, v.z).length() > 1.0:
+		way = Vector3(v.x, 0, v.z)
+	way = way.normalized()
+	if not is_inside_tree():
+		return way
+	var space := get_world_3d().direct_space_state
+	for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.5, -2.5, PI]:
+		var w := way.rotated(Vector3.UP, turn)
+		var from := at + Vector3.UP * 0.55
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + w * 1.75, WALLS)).is_empty():
+			return w
+	return way
+
+
 ## One tick: where the body is (on the ground), which way it faces (forward = sin, cos) and how fast it goes.
 func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	steps.stance = fight * (1.0 - lie)
 	if lie > 0.0:                                       # the knees go first
-		crouch = smoothstep(0.0, 0.30, lie) * (1.0 - 0.86 * smoothstep(0.42, 1.0, lie))
+		if not _falls:
+			_falls = true
+			fall_way = _falls_to(at, facing, velocity)
+		var behind := maxf(-fall_way.dot(Vector3(sin(facing), 0, cos(facing))), 0.0)
+		crouch = smoothstep(0.0, 0.30, lie) * (1.0 - 0.86 * smoothstep(0.42, 1.0, lie)) * (1.0 - 0.55 * behind)      # backwards the knees hardly bend, as recorded
 		_lean *= exp(-6.0 * dt)
 		velocity = Vector3.ZERO
+	else:
+		_falls = false
 	_spray_step(slid > 0.5, velocity, at)
 	var low := maxf(flat, slid)
 	if flat > 0.0 and lie <= 0.0:                       # down over the knees and hands, not like a plank
@@ -464,6 +526,7 @@ func _signs(dt: float) -> void:
 func _hips(dt: float) -> void:
 	var s := steps
 	_run = lerpf(_run, KvSteps.along(RUN, s.speed), 1.0 - exp(-8.0 * dt))
+	_low_walk = lerpf(_low_walk, smoothstep(0.2, 0.9, s.speed) * (1.0 - lie), 1.0 - exp(-6.0 * dt))
 	var walk := clampf(s.speed / 1.4, 0.0, 1.0) * (1.0 - _run)
 	var mid := cos(TAU * (s.phase - s.down * 0.5))                       # +1 on the left leg, −1 on the right
 	var sway := mid * (0.022 * walk + 0.012 * _run) if s.moving else 0.0
@@ -487,7 +550,7 @@ func _hips(dt: float) -> void:
 	_climb = lerpf(_climb, clampf((s.pos.y - _last_y) / maxf(dt, 0.001), -3.5, 3.5) * steep if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
 	_last_y = s.pos.y
 	# height: as tall as this gait stands, but never higher than the planted legs reach
-	var tall := _ground_under() + hip_height - 0.003 - 0.36 * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk
+	var tall := _ground_under() + hip_height - 0.003 - (0.36 - LIFT * _low_walk) * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk - 0.055 * hip_height * brake * (1.0 - s.on_stairs)
 	sunk = move_toward(sunk, 0.0, dt / 0.34)
 	_goes = lerpf(_goes, smoothstep(0.15, 0.7, s.speed) * (1.0 - s.on_stairs) if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
 	_goes = minf(_goes, 1.0 - s.on_stairs)        # on stairs the treads say how far a knee bends
@@ -535,6 +598,11 @@ func _hips(dt: float) -> void:
 	_last_vel = s.vel
 	var into := Vector2(s.vel.dot(Vector3(sin(s.yaw), 0, cos(s.yaw))), s.vel.dot(left))
 	var push := Vector2(acc.dot(Vector3(sin(s.yaw), 0, cos(s.yaw))), acc.dot(left)).limit_length(8.0)
+	brake = lerpf(brake, clampf(-push.x * signf(into.x) / 7.0, 0.0, 1.0) if into.length() > 0.3 else 0.0, 1.0 - exp(-(16.0 if push.x * into.x < 0.0 else 5.0) * dt))
+	var h_ := minf(dt, 0.034)
+	_hang_v += (-hang * 46.0 - _hang_v * 5.2 - push.x * 1.15) * h_
+	hang = clampf(hang + _hang_v * h_, -0.4, 0.4)
+	push.x *= 1.0 if push.x * into.x >= 0.0 else 0.45
 	_lean = _lean.lerp(into * 0.024 + into.normalized() * 0.16 * _run + push * 0.018, 1.0 - exp(-5.0 * dt))
 
 
@@ -688,6 +756,8 @@ func _pose() -> void:
 		* Basis(Vector3.RIGHT, 0.045 + 0.10 * fight + 0.10 * guard + _lean.x + 0.30 * crouch * (1.0 - flat) - 0.40 * flat - 0.38 * slid + 0.92 * kneel + 0.22 * sit + (0.20 + 0.03 * sin(_t * 1.35)) * asleep + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
 	if _gait:                                                             # a gun or a stick in both hands keeps the shoulders quieter
 		chest = chest * Basis.IDENTITY.slerp(_gait.chest, _real * (0.45 if held else 1.0) * (1.0 - 0.8 * aim))
+	if leap_k > 0.0 and leap:
+		chest = chest * Basis.IDENTITY.slerp(leap.chest, smoothstep(0.0, 1.0, leap_k) * (0.6 if held else 1.0) * (1.0 - 0.8 * aim) * (1.0 - lie))
 	var bones := ["spine05", "spine04", "spine03", "spine02", "spine01"]
 	for i in bones.size():
 		_put(bones[i], hips.slerp(chest, (i + 1) / 5.0))
@@ -745,7 +815,7 @@ func _leg_pose(i: int, home: Basis, hips: Basis) -> void:
 	if off_ground > 0.0 and foot_at[i] != Vector3.INF:
 		var k := smoothstep(0.0, 1.0, off_ground)
 		ankle = ankle.lerp(global_transform.affine_inverse() * foot_at[i] + Vector3(0, _rest[_id["foot_L"]].y, 0), k)
-		foot = Basis(foot.get_rotation_quaternion().slerp(Quaternion(Vector3.UP, f.side * 0.25) * Quaternion(Vector3.RIGHT, 0.10), k))
+		foot = Basis(foot.get_rotation_quaternion().slerp(Quaternion(Vector3.UP, f.side * 0.25) * Quaternion(Vector3.RIGHT, lerpf(0.10, leap.tilt[i], leap_k) if leap else 0.10), k))
 		bend = lerpf(bend, 0.15, k)
 	var rh := _rest[_id["upperleg01" + e]]
 	var rk := _rest[_id["lowerleg01" + e]]
@@ -796,6 +866,14 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		var k := _real * (1.0 - 0.7 * cold)
 		dir = dir.slerp(mine[0], k).normalized()
 		fore = fore.slerp(mine[1], k).normalized()
+	if absf(hang) > 0.004:
+		var on := -hang * (1.0 if (i == 0) == (steps.phase < 0.5) else 0.6) * (1.0 - lie) * (1.0 - cold)
+		dir = dir.rotated(Vector3.RIGHT, on)
+		fore = fore.rotated(Vector3.RIGHT, on * 1.25)
+	if leap_k > 0.0 and leap:
+		var k := smoothstep(0.0, 1.0, leap_k) * (1.0 - lie)
+		dir = dir.slerp(leap["armL" if i == 0 else "armR"], k).normalized()
+		fore = fore.slerp(leap["foreL" if i == 0 else "foreR"], k).normalized()
 	var a := body * dir
 	var f := body * fore
 	var thumb := body * Vector3(-side * 0.35, 0.0, 1.0)

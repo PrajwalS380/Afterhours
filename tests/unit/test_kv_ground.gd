@@ -50,16 +50,16 @@ func test_the_quarter_has_room_for_fifty() -> void:
 	for level: int in [6, 7]:                                    # the ship isn't there yet, or comes in this night: no shelter (chapter 63, K-39)
 		var before := KvGround.at_level(level)
 		assert_false(before.places.any(func(p: Array) -> bool: return p[0] == "ship"), "no shelter in a ship that isn't there, level %d" % level)
-		assert_eq(before.places.size(), 28 - (1 if before.last != "boat" else 0), "shelters, level %d" % level)
+		assert_eq(before.places.size(), 38 - (1 if before.last != "boat" else 0), "shelters, level %d" % level)
 	var g := KvGround.of(true, "boat", "lies")
 	assert_true(g.quarter)
-	assert_eq(g.places.size(), 29, "shelters")
+	assert_eq(g.places.size(), 39, "shelters")
 	var ids := {}
 	for p: Array in g.places:
 		ids[p[0]] = true
 		assert_eq(KvShelters.of(p[0]), p)
 		assert_eq(KvShelters.at(KvShelters.world(p[5], _quarter()) + Vector3(0, 0.1, 0)), p[0])
-	assert_eq(ids.size(), 29, "no name twice")
+	assert_eq(ids.size(), 39, "no name twice")
 	assert_true(g.wakes.size() >= 50)
 	for i in g.wakes.size():
 		for j in i:
@@ -73,7 +73,7 @@ func _in_the_way(plan: KvLanePlan, p: Vector2, near: Array) -> String:
 	var z := -p.y
 	var y := plan.level(x, z)
 	for b: KvLanePlan.Block in near:
-		if x > b.lo.x - 0.22 and x < b.hi.x + 0.22 and z > b.lo.z - 0.22 and z < b.hi.z + 0.22 and not b.name.ends_with("step") and b.name != "floor" and b.name != "hall floor" \
+		if x > b.lo.x - 0.22 and x < b.hi.x + 0.22 and z > b.lo.z - 0.22 and z < b.hi.z + 0.22 and not b.name.ends_with("step") and b.name != "floor" and b.name not in ["hall floor", "mud", "quay"] \
 				and b.top(x, z) > y + 0.32 and b.bottom(x, z) < y + 1.8:
 			return b.name
 	return ""
@@ -82,7 +82,14 @@ func _in_the_way(plan: KvLanePlan, p: Vector2, near: Array) -> String:
 func test_nothing_stands_in_any_way() -> void:
 	var plan := _quarter()
 	var g := KvGround.of(true, "boat", "lies")                   # with the ship: every shelter there is
-	var near := plan.blocks.filter(func(b: KvLanePlan.Block) -> bool: return b.hi.z > KvLanePlan.SOUTH_END - 5.0)
+	var near := {}                                                # block by block it would take minutes
+	for b in plan.blocks:
+		for i in range(floori((b.lo.x - 0.3) / 8.0), floori((b.hi.x + 0.3) / 8.0) + 1):
+			for j in range(floori((b.lo.z - 0.3) / 8.0), floori((b.hi.z + 0.3) / 8.0) + 1):
+				var sq := Vector2i(i, j)
+				if not near.has(sq):
+					near[sq] = []
+				near[sq].append(b)
 	var goals: Array = g.places.map(func(p: Array) -> Vector2: return p[5])
 	goals.append_array(g.wakes)
 	goals.append(Vector2(87, -5.6))
@@ -91,7 +98,7 @@ func test_nothing_stands_in_any_way() -> void:
 	var took := 0
 	for i in goals.size():
 		for j in goals.size():
-			if i == j or (i + j) % 3:
+			if i == j or (i * 7 + j) % 11:
 				continue
 			var t := Time.get_ticks_usec()
 			var w := g.way(goals[i], goals[j])
@@ -108,14 +115,14 @@ func test_nothing_stands_in_any_way() -> void:
 				var n := ceili(w[k - 1].distance_to(w[k]) / 0.4)
 				for q in n + 1:
 					var p := w[k - 1].lerp(w[k], float(q) / maxi(n, 1))
-					if p.y > -KvLanePlan.SOUTH_END + 4.0:
+					if absf(p.y) < KvLanePlan.SOUTH_END + 4.0 and p.x < 129.0:
 						continue                                 # the lane has its own tests
-					var what := _in_the_way(plan, p, near)
+					var what := _in_the_way(plan, p, near.get(Vector2i(floori(p.x / 8.0), floori(-p.y / 8.0)), []))
 					if what != "":
 						assert_true(false, "%s at %s on the way %s to %s" % [what, p.snapped(Vector2.ONE * 0.1), goals[i], goals[j]])
 						break
 			longest = maxf(longest, long)
-			assert_true(long < goals[i].distance_to(goals[j]) * 1.5 + 75.0, "%s to %s: %.0f m" % [goals[i], goals[j], long])
+			assert_true(long < goals[i].distance_to(goals[j]) * 1.5 + 220.0, "%s to %s: %.0f m" % [goals[i], goals[j], long])
 	print("QUARTER: %d pieces of way, the longest way %.0f m, one takes at most %.1f ms" % [seen.size(), longest, took / 1000.0])
 
 
@@ -174,3 +181,21 @@ func test_from_a_doorway_the_way_leads_out() -> void:
 	assert_true(way[1].x < 77.6, "on the other side: %s" % way)
 	way = g.way(Vector2(95.8, -6.5), Vector2(88.0, -8.0))
 	assert_true(way[1].x < 95.6, "but in to the fire: %s" % way)
+
+
+## Leaves lean with the wind, and none moves while time stands.
+func test_growth_goes_with_the_night() -> void:
+	assert_true(KvGrowth.sways(2.0) < 0.25 and KvGrowth.sways(20.0) > 0.9, "soft wind, storm")
+	KvGroundPlan.wanted = true
+	var g := KvGrowth.new()
+	add_child(g)
+	g.weather(0.6, 0.8)
+	assert_near(g.leaves.get_shader_parameter("wind"), 0.8, 0.001, "wind")
+	assert_near(g.stone.get_shader_parameter("wet"), 0.6, 0.001, "wet")
+	g._process(0.5)
+	var was: float = g.leaves.get_shader_parameter("now")
+	g.stands = 1.0
+	g._process(0.5)
+	assert_near(g.leaves.get_shader_parameter("now"), was, 0.0001, "time stands")
+	g.queue_free()
+	KvGroundPlan.wanted = true

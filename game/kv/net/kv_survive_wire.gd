@@ -46,8 +46,7 @@ static func person(o: KvSurvivor) -> PackedByteArray:
 	var b := StreamPeerBuffer.new()
 	var body := o.body
 	b.put_u8(o.num)
-	for k in 3:
-		b.put_16(clampi(roundi(body.global_position[k] * KvWire.CM), -32767, 32767))
+	KvWire.put_at(b, body.global_position)
 	b.put_u8(roundi(fposmod(o.facing, TAU) / TAU * 256.0) & 255)
 	b.put_u8(body.stance | KvWire.doing(body) << 2 | clampi(roundi((1.0 - body.pace.breath) * 7.0), 0, 7) << 5)
 	b.put_u8(roundi(o.needs.looks_cold() * 15.0) | roundi(o.needs.wet * 0.15) << 4)
@@ -80,8 +79,7 @@ static func pale(tick: int, mind: KvStoppedMind) -> PackedByteArray:
 		b.put_u8(clampi(roundi(m.speed * 60.0), 0, 254) if m.awake else 255)
 		b.put_u16(roundi(m.walked * KvWire.CM) & 65535)
 	for m: KvStoppedMind.Mind in mind.all.slice(lane.size()):
-		for k in 3:
-			b.put_16(clampi(roundi(m.on[k] * KvWire.CM), -32767, 32767))
+		KvWire.put_at(b, m.on)
 		b.put_u8(roundi(fposmod(m.yaw, TAU) / TAU * 256.0) & 255)
 		b.put_u8(clampi(roundi(m.speed * 60.0), 0, 254) if m.awake else 255)
 		b.put_u16(roundi(m.walked * KvWire.CM) & 65535)
@@ -98,7 +96,7 @@ static func pale_in(data: PackedByteArray) -> Dictionary:
 	var many := b.get_u8()
 	var crew := b.get_u8()
 	for i in many + crew:
-		var o := {"on": Vector3(b.get_16(), b.get_16(), b.get_16()) / KvWire.CM, "yaw": b.get_u8() / 256.0 * TAU} if i >= many else {"at": Vector2(b.get_u16() / KvWire.CM, b.get_8() / 90.0), "yaw": b.get_u8() / 256.0 * TAU}
+		var o := {"on": KvWire.at_in(b), "yaw": b.get_u8() / 256.0 * TAU} if i >= many else {"at": Vector2(b.get_u16() / KvWire.CM, b.get_8() / 90.0), "yaw": b.get_u8() / 256.0 * TAU}
 		var v := b.get_u8()
 		o.awake = v != 255
 		o.speed = v / 60.0 if o.awake else 0.0
@@ -136,7 +134,7 @@ static func decode(data: PackedByteArray) -> Dictionary:
 	s.others = {}
 	for i in b.get_u8():
 		var n := b.get_u8()
-		var o := {"at": Vector3(b.get_16(), b.get_16(), b.get_16()) / KvWire.CM, "yaw": b.get_u8() / 256.0 * TAU}
+		var o := {"at": KvWire.at_in(b), "yaw": b.get_u8() / 256.0 * TAU}
 		f = b.get_u8()
 		o.stance = mini(f & 3, 2)
 		o.doing = mini(f >> 2 & 7, KvWire.Doing.AIR)

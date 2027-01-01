@@ -20,6 +20,7 @@ const KEEP_FREE := Rect2(-14, -31, 150, 62)     ## the first lane and its courts
 const QUARTER := Rect2(-70, 17, 180, 215)       ## the port quarter: true streets (chapter 63)
 const BASIN := Rect2(-330, 17, 312, 215)        ## its harbour: water up to the quay's edge, no city on it
 const MOAT := Rect2(-340, -350, 860, 960)       ## open water round our island (O-3): the city stands on other islands
+const WIDE_MOAT := Rect2(-340, -640, 1290, 1280)      ## round the big island (chapter 70)
 const SHORE := 42.0                       ## m that each district is smaller than its place on the map: water between them all
 const CREEK := Rect2(-2300, -78, 2262, 200)      ## from the foot of the lane out to the open sea
 const WARM := Color(1.0, 0.66, 0.32)
@@ -251,7 +252,7 @@ func _fill(id: String, a: Vector3, b: Vector3, rng: RandomNumberGenerator) -> vo
 			var size := Vector2(step * rng.randf_range(0.68, 0.92), step * rng.randf_range(0.66, 0.90))
 			x += step
 			var here := Rect2(at.x - size.x / 2, at.z - size.y / 2, size.x, size.y)
-			if CREEK.intersects(here) or MOAT.intersects(here):
+			if CREEK.intersects(here) or moat().intersects(here):
 				continue
 			if rng.randf() < (0.45 if id in ["docks", "rail"] else 0.10):
 				continue
@@ -265,14 +266,18 @@ func _fill(id: String, a: Vector3, b: Vector3, rng: RandomNumberGenerator) -> vo
 		z += maxf(row, 15.0)
 
 
+func moat() -> Rect2:
+	return WIDE_MOAT if quarter and KvGroundPlan.wanted else MOAT
+
+
 func _taken(at: Vector3) -> bool:
-	return MOAT.has_point(Vector2(at.x, at.z))
+	return moat().has_point(Vector2(at.x, at.z))
 
 
 ## Ground between two corners, but none where the sea lies round our island.
 func _dry(a: Vector3, b: Vector3) -> void:
 	var all := Rect2(a.x, a.z, b.x - a.x, b.z - a.z)
-	var hole := all.intersection(MOAT)
+	var hole := all.intersection(moat())
 	if not hole.has_area():
 		_ground(a, b, LAND)
 		return

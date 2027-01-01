@@ -148,7 +148,7 @@ func test_the_street_lamps_of_the_port_quarter_break_too() -> void:
 	lights.set_process(false)
 	var plan := _lane.plan
 	var bare := KvLanePlan.make(true)
-	var all := KvLampGlass.all(plan)
+	var all: Array = KvLampGlass.all(plan).filter(func(n: int) -> bool: return n < KvTownLamps.FROM)
 	assert_eq(all.size(), KvLampGlass.TARGETS.size() + KvQuarterPlan.data().lamps.size())
 	assert_true(all.size() <= KvLampGlass.MOST, "the shader has room for them")
 	for n: int in all:

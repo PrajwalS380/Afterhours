@@ -29,6 +29,7 @@ const THINGS := {
 	"stern": ["rusted_tin", Color(0.55, 0.40, 0.36)], "deck": ["boards", Color(0.6, 0.6, 0.58)], "hold floor": ["rusted_tin", Color(0.4, 0.36, 0.34)], "quarter wall": ["brick", Color(0.6, 0.58, 0.56)],
 	"ghat": ["slab", Color(0.74, 0.73, 0.70)], "shed wall": ["brick", Color(0.70, 0.62, 0.56)], "shed roof": ["rusted_tin", Color(0.8, 0.8, 0.8)], "wet ghat": ["slab", Color(0.27, 0.36, 0.27)], "sea wall": ["slab", Color(0.62, 0.62, 0.60)], "sea bed": ["grindstone", Color(0.30, 0.28, 0.22)],
 	"beached boat": ["boards", Color(0.6, 0.62, 0.6)], "net frame": ["boards", Color(0.25, 0.36, 0.35)], "tea cart": ["boards", Color(0.45, 0.6, 0.55)], "stone trough": ["slab", Color(0.8, 0.8, 0.76)], "fish crates": ["boards", Color(0.8, 0.75, 0.66)],
+	"stone floor": ["slab", Color(0.8, 0.8, 0.78)], "stone roof": ["slab", Color(0.8, 0.8, 0.78)], "stone step": ["slab", Color(0.85, 0.85, 0.82)], "stone thing": ["slab", Color(0.8, 0.8, 0.78)], "iron thing": ["painted_steel", Color.WHITE], "cloth thing": ["jute", Color.WHITE],      # what the houses to fight in are made of (chapter 71)
 	"harbour edge": ["grindstone", Color(0.7, 0.7, 0.7)], "rail north": ["kerb", Color.WHITE], "rail south": ["kerb", Color.WHITE],
 }
 const WALLS := {

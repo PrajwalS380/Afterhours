@@ -22,6 +22,7 @@ var wakes: Array = []
 var _rock: Array[int] = []               ## the way up at level 25, from the quay to the top
 var coats: Array = []                    ## more than KvClothes.HANGS
 var streets: Array = []                  ## [a, b, half]
+var wide: KvLandWays                     ## the open land of the big island (chapter 70), or none
 var _net := AStar2D.new()
 var _half := {}                          ## point of the net → how wide the way is there. 0: a door, go through its middle
 var _doors := {}                         ## id of a house → points of the net inside its doors
@@ -36,9 +37,11 @@ static func of_plan(plan: KvLanePlan) -> KvGround:
 
 
 static func of(quarter_: bool, last_ := "boat", ship_ := "lies") -> KvGround:
-	var key := [quarter_, last_, ship_ == "lies"]
+	var wide_ := quarter_ and KvGroundPlan.wanted
+	var key := [quarter_, last_, ship_ == "lies", wide_]
 	if not _kept.has(key):
 		var g := KvGround.new()
+		g.wide = KvLandWays.the() if wide_ else null
 		g._make(quarter_, last_, ship_ == "lies")
 		_kept[key] = g
 	return _kept[key]
@@ -60,6 +63,12 @@ func _make(quarter_: bool, last_: String, ship := true) -> void:
 		more.insert(mini(i * 6, more.size()), wakes[i])
 	wakes = more
 	coats = d.coats.filter(func(c: Array) -> bool: return KvQuarterPlan.inside(c[1], c[2]).get("id", "") == "" or open.call(KvQuarterPlan.inside(c[1], c[2]).id)).map(func(c: Array) -> Array: return [c[0], float(c[1]), -float(c[2]), 1.5])
+	if wide:                                      # every other one wakes out on the land
+		var land := KvLandFinds.the()
+		for i in land.wakes.size():
+			wakes.insert(mini(i * 2 + 1, wakes.size()), land.wakes[i])
+		coats.append_array(land.coats)
+		places.append_array(KvTowns.shelters())
 	for s: Dictionary in d.streets:
 		streets.append([Vector2(s.a[0], -s.a[1]), Vector2(s.b[0], -s.b[1]), float(s.half)])
 	_weave(shut_)
@@ -153,6 +162,10 @@ func nearest(p: Vector2) -> Array:
 
 ## The way from one place to another, both ends included.
 func way(from: Vector2, to: Vector2) -> PackedVector2Array:
+	if wide:
+		var over := _over_land(from, to)
+		if not over.is_empty():
+			return over
 	var before := _before_hall(from)
 	if before != from and not (to.x > 78.0 and to.x < 96.0 and to.y < -3.8 and to.y > -15.6):
 		var on := way(before, to)
@@ -191,6 +204,49 @@ func way(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if ids.is_empty():
 		return PackedVector2Array([from, to])
 	return _beside(raw, wide)
+
+
+## When one end or both lie on open land. Empty: neither.
+func _over_land(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var steps: Array = KvLandWays.JOINS[0]
+	if from.x > steps[0].x + 0.5 and from.x < steps[1].x and absf(from.y) < 1.8 and not KvLandWays.on_land(from):      # on the long steps already
+		var up := KvLandWays.on_land(to)
+		var on := way(steps[1] if up else steps[0], to)
+		on.insert(0, from)
+		return on
+	var from_ := KvTowns.of(from.x, -from.y)           # through a street's own ground, and the land between
+	var to_ := KvTowns.of(to.x, -to.y)
+	if not from_.is_empty() or not to_.is_empty():
+		if from_ == to_:
+			return KvTowns.way(from_, from, to)
+		var out_at := from if from_.is_empty() else KvTowns.gate(from_, from, to)
+		var in_at := to if to_.is_empty() else KvTowns.gate(to_, to, from)
+		if out_at == Vector2.INF or in_at == Vector2.INF:
+			return PackedVector2Array([from, to])
+		var on := PackedVector2Array() if from_.is_empty() else KvTowns.way(from_, from, out_at)
+		on.append_array(way(out_at, in_at))
+		if not to_.is_empty():
+			on.append_array(KvTowns.way(to_, in_at, to))
+		return on
+	var a := KvLandWays.on_land(from)
+	var b := KvLandWays.on_land(to)
+	if not a and not b:
+		return PackedVector2Array()
+	if a and b:
+		var on := wide.way(from, to)
+		return on if not on.is_empty() else PackedVector2Array([from, to])
+	var land := from if a else to
+	var street := to if a else from
+	var best: Array = steps
+	var least := INF
+	for j: Array in KvLandWays.JOINS:
+		var d := land.distance_to(j[1]) + street.distance_to(j[0]) + (12.0 if j == steps else 0.0)      # they are steep
+		if d < least:
+			least = d
+			best = j
+	var out := wide.way(from, best[1]) if a else way(from, best[0])
+	out.append_array(way(best[0], to) if a else wide.way(best[1], to))
+	return out
 
 
 ## In a doorway at the side of the boat hall one is outside: those doors are shut before the storm. Gives a place in front of it.
@@ -307,6 +363,8 @@ static func _beside(raw: PackedVector2Array, wide: PackedFloat32Array) -> Packed
 
 ## Somewhere else to go when there is no shelter: along the ways, not too far.
 func stray(from: Vector2, rng: RandomNumberGenerator) -> Vector2:
+	if wide and KvLandWays.on_land(from):
+		return wide.stray(from, rng)
 	if not quarter:
 		return Vector2(clampf(from.x + rng.randf_range(-22, 22), 4, 98), rng.randf_range(-0.9, 0.9))
 	var near := wakes.filter(func(p: Vector2) -> bool: return p.distance_to(from) < 45.0 and p.distance_to(from) > 8.0)

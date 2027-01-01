@@ -16,6 +16,9 @@ spec.loader.exec_module(ph)
 HALF = ("painted_steel", "patched_concrete")      # bars, boxes and sills: never more than a hand wide, so half the dots are enough (K-12)
 
 
+STREET_HALF = ("paint", "mossy", "roof", "wavy_iron", "painted_iron", "concrete")      # of the streets: walls, roofs and tin (K-55)
+
+
 def settings(path):
     p = ph.import_params(path)
     name = os.path.basename(path)
@@ -23,6 +26,10 @@ def settings(path):
         return None                              # four greys in one, unfolded by KvLiving.picture(): the app keeps the file as it is
     if p and ("_form" in name or name.startswith("grain_") or "_colour" in name or "_skin" in name or "_face" in name):
         p["compress/high_quality"] = "true"      # walls and skin: the simple format makes pink spots in grey stone (measured, D-1713)
+    if p and os.sep + "street" + os.sep in path and "_colour" in name:
+        p["compress/high_quality"] = "false"     # photographed surfaces: half the size, and their own grain hides what that costs (K-55)
+    if p and os.sep + "street" + os.sep in path and name.rsplit("_", 1)[0] in STREET_HALF:
+        p["process/size_limit"] = "512"          # KvStreet.WIDE_ONES
     if p and name.startswith(HALF):
         p["process/size_limit"] = "512"
     return p
@@ -38,6 +45,8 @@ def main():
                 continue
             imp = path + ".import"
             old = open(imp).read() if os.path.exists(imp) else ""
+            if 'importer="keep"' in old:
+                continue                         # unfolded by our own code: the app keeps the file as it is
             if all(f"{k}={v}\n" in old for k, v in want.items()):
                 continue
             uid = [x for x in old.splitlines() if x.startswith("uid=")]

@@ -234,6 +234,7 @@ func _stand(who: String) -> void:
 
 
 func _wears(who: String, coat: String) -> void:
+	(night.walker.look if who == "me" else night.others[who].look).set_when = "never" if m.two_sides() else "coat"      # there a coat says whose side
 	if who == "me":
 		night._wear(coat)
 	else:

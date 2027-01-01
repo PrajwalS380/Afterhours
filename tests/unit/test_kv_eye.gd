@@ -89,3 +89,22 @@ func test_it_comes_in_softly_beside_a_wall() -> void:
 	assert_true(nearest < 1.5, "in the end it stands before the wall: %.2f m" % nearest)
 	wall.free()
 	e.free()
+
+
+## In a house it stands over your shoulder and not at the far wall (chapter 71), and it comes in softly.
+func test_in_a_house_it_stands_nearer() -> void:
+	var e := _eye()
+	await get_tree().physics_frame
+	_look(e)
+	var out := Vector2(e.global_position.x, e.global_position.z).length()
+	e.room = 1.0
+	var most := 0.0
+	var was := e.global_position
+	for i in 75:
+		e.follow(Vector3.ZERO, Vector3(0, 1.62, 0), 0.0, 0.0, 1.0 / 30.0)
+		most = maxf(most, e.global_position.distance_to(was) * 30.0)
+		was = e.global_position
+	var near := Vector2(e.global_position.x, e.global_position.z).length()
+	assert_true(out > 3.9 and near > 2.0 and near < 2.6, "%.2f m outside, %.2f m inside" % [out, near])
+	assert_true(most < 5.0, "softly: %.1f m/s" % most)
+	e.queue_free()

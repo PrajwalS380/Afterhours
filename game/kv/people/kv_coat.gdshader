@@ -5,7 +5,7 @@ render_mode cull_disabled;
 #include "res://game/kv/people/kv_coat_look.gdshaderinc"
 #include "res://game/kv/things/clothes/kv_weave.gdshaderinc"
 uniform float collar = 1.0;                              // how high, 0 = none (K-32)
-uniform float belt = 1.0;
+uniform float belt = 1.0;                                // 1: all round, 2: a half belt with two buttons, only at the back
 uniform float bare = 0.0;                                // an apron: this share of it, at the back, isn't there
 uniform float from_neck = 0.42;                          // m from the neck to the belt, so patterns go on
 uniform float most = 9.0;                                // m a leg or an arm can push the cloth
@@ -118,12 +118,19 @@ vec3 collar_at(vec2 uv) {
 	return (chest * vec4(p, 1.0)).xyz;
 }
 
+const float HALF_FROM = 0.27;                            // where the half belt begins and ends, as a share of the way round
+const float HALF_TO = 0.73;
+const float HALF_HIGH = 0.058;                           // m
+
 vec3 belt_at(vec2 uv) {
+	if (belt > 1.5) {
+		uv.x = mix(HALF_FROM, HALF_TO, uv.x);
+	}
 	vec3 a = cloth_at(vec2(uv.x, 0.0), 0.0).xyz;
 	float x = clamp(uv.x, 0.0, 1.0) * 12.0;
 	int i = min(int(x), 11);
 	vec3 along = normalize(points[(i + 1) * 6] - points[i * 6]);
-	return a + cross(vec3(0.0, 1.0, 0.0), along) * 0.007 + vec3(0.0, mix(0.022, -0.022, uv.y), 0.0);
+	return a + cross(vec3(0.0, 1.0, 0.0), along) * (belt > 1.5 ? -0.014 : 0.007) + vec3(0.0, (0.5 - uv.y) * (belt > 1.5 ? HALF_HIGH : 0.044), 0.0);
 }
 
 void vertex() {
@@ -170,7 +177,30 @@ void fragment() {
 	vec3 c = w.colour;
 	float hem = tall - m.y;
 	float edge = min(min(UV.x, 1.0 - UV.x), split > 0.5 && m.y > 0.25 ? abs(UV.x - 0.5) : 9.0) * 1.25;      // m from an open edge
-	if (COLOR.r > 0.5) {
+	vec2 lift = vec2(0.0);                                                      // of the half belt: its round edges and its buttons
+	float gleam = 0.0;
+	if (COLOR.r > 0.5 && belt > 1.5) {
+		vec2 b = vec2((abs(UV.x - 0.5) - 0.5) * 1.25 * (HALF_TO - HALF_FROM), (UV.y - 0.5) * HALF_HIGH);      // m: from its end inwards, from its middle
+		float side = sign(UV.x - 0.5);
+		vec2 q = vec2(max(b.x + 0.022, 0.0), max(abs(b.y) - HALF_HIGH * 0.5 + 0.022, 0.0));
+		float in_ = 0.022 - length(q);                                          // m from its edge, the ends are round
+		if (in_ < 0.0) {
+			discard;
+		}
+		c = dye * (0.95 + 0.35 * worn) + vec3(0.004);                           // no embroidery on it
+		w.rise *= 0.0;
+		float round_ = 1.0 - smoothstep(0.0, 0.006, in_);
+		lift = round_ * normalize(vec2(side * (q.x + 0.0001), sign(b.y) * q.y)) * 0.8;
+		c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.0014, abs(in_ - 0.007))) * step(0.35, fract(b.x * 140.0));      // stitches
+		vec2 k = b + vec2(0.034, 0.0);
+		float far = length(k);
+		float knob = 1.0 - smoothstep(0.0125, 0.0135, far);
+		c *= 1.0 - 0.55 * (1.0 - knob) * (1.0 - smoothstep(0.013, 0.019, length(k - vec2(0.0, 0.002))));           // its shade
+		c = mix(c, second * (0.85 + 0.5 * smoothstep(0.0095, 0.012, far)), knob);
+		c *= 1.0 - 0.75 * knob * (1.0 - smoothstep(0.0012, 0.0020, length(abs(k) - vec2(0.0028))));               // four holes
+		lift = mix(lift, vec2(side * k.x, k.y) / 0.0125 * (smoothstep(0.011, 0.0125, far) - 0.7 * smoothstep(0.007, 0.009, far) * (1.0 - smoothstep(0.010, 0.011, far))), knob);
+		gleam = knob;
+	} else if (COLOR.r > 0.5) {
 		c *= 0.62;
 	} else if (COLOR.g < 0.5) {
 		float worn_edge = max(1.0 - smoothstep(0.0, 0.004, edge), 1.0 - smoothstep(0.0, 0.004, hem));
@@ -189,8 +219,9 @@ void fragment() {
 	}
 	ALBEDO = c * mix(1.0, mix(0.62, 0.38, w.drinks), mix(shine, wet, w.drinks)) * mix(1.0, 0.45, hollow);
 	ROUGHNESS = mix(w.rough, mix(0.30, 0.66, w.drinks), shine) * (1.0 - 0.6 * drops.z);
-	SPECULAR = mix(0.30, 0.50, shine);
-	NORMAL_MAP = vec3(clamp(vec2(0.5) + drops.xy * vec2(0.5, -0.5) + w.rise * 0.5, 0.0, 1.0), 1.0);
+	ROUGHNESS = mix(ROUGHNESS, 0.32, gleam);
+	SPECULAR = mix(mix(0.30, 0.50, shine), 0.8, gleam);
+	NORMAL_MAP = vec3(clamp(vec2(0.5) + drops.xy * vec2(0.5, -0.5) + w.rise * 0.5 * (1.0 - gleam) + lift * vec2(0.5, -0.5), 0.0, 1.0), 1.0);
 	NORMAL_MAP_DEPTH = 0.9;
 	if (!FRONT_FACING) {
 		ALBEDO *= 0.35;

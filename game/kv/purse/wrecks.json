@@ -3,7 +3,7 @@
  "price": 149,
  "first": [2026, 12],
  "wrecks": [
-  {"id": "rainkeeper", "top": "kestrel/cloudburst", "with": ["kestrel/clockmaker", "revolver/ferryman", "longshot/bird_watcher", "winch/tram_driver", "vesper/gold_seams", "khatmal/salt_tide", "shikra/moss_garden", "breaker/cinder", "rifle/gold_seams"]},
+  {"id": "rainkeeper", "top": "kestrel/cloudburst", "with": ["kestrel/clockmaker", "revolver/ferryman", "longshot/bird_watcher", "winch/tram_driver", "set/rainkeeper", "khatmal/salt_tide", "shikra/moss_garden", "breaker/cinder", "rifle/gold_seams"]},
   {"id": "tin_circus", "top": "breaker/tin_tiger", "with": ["breaker/tea_seller", "shotgun/lorry_driver", "khatmal/radio_mender", "shikra/tailor", "kestrel/cinder", "vesper/moss_garden", "winch/gold_seams", "revolver/salt_tide", "longshot/cinder"]},
   {"id": "paper_sail", "top": "vesper/kite_cutter", "with": ["vesper/projectionist", "rifle/lightkeeper", "longeye/map_maker", "bagula/fisher", "shikra/gold_seams", "kestrel/moss_garden", "revolver/cinder", "shotgun/gold_seams", "breaker/salt_tide"]},
   {"id": "stopped_clock", "top": "revolver/three_seventeen", "with": ["kestrel/clockmaker", "khatmal/radio_mender", "vesper/projectionist", "revolver/salt_tide", "shikra/gold_seams", "breaker/cinder", "longshot/cinder", "winch/gold_seams", "rifle/gold_seams"]},

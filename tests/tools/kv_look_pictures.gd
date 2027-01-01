@@ -63,7 +63,36 @@ func _ready() -> void:
 	OS.kill(OS.get_process_id())
 
 
+## A set on nobody but the first of the players, from the front, as tall as the picture.
+func _worn(it: String) -> Image:
+	var b := KvBody.new()
+	b.who = "p_tara"
+	_v.add_child(b)
+	b.set_when = "always"
+	b.looks = {"set": it.get_slice("/", 1)}
+	b.wear([])
+	b.place(Vector3.ZERO, 0.42)
+	_v.size = Vector2i(720, 1280)
+	for i in 90:
+		b.move(1.0 / 30.0, Vector3.ZERO, 0.42, Vector3.ZERO)
+		await get_tree().process_frame
+	_c.size = 2.15
+	_c.look_at_from_position(Vector3(0, 1.05, 4.0), Vector3(0, 0.97, 0))
+	for i in 4:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var i := _v.get_texture().get_image()
+	i.convert(Image.FORMAT_RGBA8)
+	b.queue_free()
+	_v.size = Vector2i(1280, 640)
+	i = i.get_region(i.get_used_rect().grow(6).intersection(Rect2i(Vector2i.ZERO, i.get_size())))
+	i.resize(300, 300 * i.get_height() / i.get_width(), Image.INTERPOLATE_LANCZOS)
+	return i
+
+
 func _shoot(it: String, big: bool) -> Image:
+	if KvSet.is_set(it):
+		return await _worn(it)
 	var gun := KvGunShape.held(it.get_slice("/", 0))
 	var look := it.get_slice("/", 1)
 	KvGunLook.dress(gun, "%s|%s|0" % [look, ",".join(KvLiving.POWERS)] if KvWakings.is_living(it) else look)

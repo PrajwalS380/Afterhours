@@ -13,6 +13,7 @@ func _ready() -> void:
 	KvSurviveNight.level = int(a.get("level", 6))
 	KvSurviveNight.opening_wanted = false
 	KvQuarterLook.off = "--plain" in args
+	KvGroundPlan.wanted = not "--narrow" in args          # the big island (chapter 70)
 	var t0 := Time.get_ticks_msec()
 	var n := KvSurviveNight.new()
 	n.seed_ = int(a.get("seed", 5))
@@ -75,6 +76,14 @@ func _ready() -> void:
 		else:
 			print("%s draws %d" % [q[4], all])
 		n.process_mode = Node.PROCESS_MODE_INHERIT
+		if "--moon" in OS.get_cmdline_user_args():                # what the moon's shadows cost
+			for way: Array in [["as it is", true, n._moon.directional_shadow_mode, 45.0], ["one part, 45 m", true, 0, 45.0], ["one part, 30 m", true, 0, 30.0], ["none", false, 0, 30.0]]:
+				n._moon.shadow_enabled = way[1]
+				n._moon.directional_shadow_mode = way[2]
+				n._moon.directional_shadow_max_distance = way[3]
+				for i in 4:
+					await RenderingServer.frame_post_draw
+				print("MOON %s: %d draws, %d triangles" % [way[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		if a.has("who") or "--who" in OS.get_cmdline_user_args():
 			await _who(n, q[4])
 		RenderingServer.render_loop_enabled = false
@@ -96,6 +105,7 @@ func _who(n: KvSurviveNight, what: String) -> void:
 	var all: Vector2i = await count.call()
 	print("WHO %s all: %d draws, %d triangles" % [what, all.x, all.y])
 	var sums := {}
+	var found := []
 	for from: Node in [n, n.lane]:
 		for c in from.get_children():
 			if not c is Node3D or not c.visible or c == n.lane:
@@ -103,11 +113,19 @@ func _who(n: KvSurviveNight, what: String) -> void:
 			c.visible = false
 			var less: Vector2i = await count.call()
 			c.visible = true
-			if all.x - less.x > 0:
+			if less != all:                  # some shadows are drawn again only now and then: that's nobody's
+				found.append([c, less, await count.call()])
+	for q: Array in found:
+			var c: Node = q[0]
+			var less: Vector2i = q[1]
+			all = q[2]
+			if all != less:
 				var k: String = "somebody" if n.others.values().has(c) else (str(c.get_script().resource_path).get_file() if c.get_script() else str(c.name)).rstrip("0123456789")
+				if k.begins_with("@") and c.get_child_count() > 0:
+					k = "of " + str(c.get_child(0).name).rstrip("0123456789@") + " " + str(c.get_child_count())
 				sums[k] = sums.get(k, Vector3i.ZERO) + Vector3i(1, all.x - less.x, all.y - less.y)
 	var names := sums.keys()
-	names.sort_custom(func(a: String, b: String) -> bool: return sums[a].y > sums[b].y)
-	for k: String in names.slice(0, 14):
+	names.sort_custom(func(a: String, b: String) -> bool: return sums[a].z > sums[b].z)
+	for k: String in names.slice(0, 26):
 		print("WHO %s   %s ×%d: %d draws, %d triangles" % [what, k, sums[k].x, sums[k].y, sums[k].z])
 	n.process_mode = Node.PROCESS_MODE_INHERIT
