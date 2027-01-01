@@ -127,3 +127,80 @@ func test_the_pack_lies_along_the_whole_back() -> void:
 	assert_true(b.worn.pack.position.distance_to(b.worn.pack.home) < 0.12, "standing, it is where its straps come from")
 	assert_true(absf(b.worn.pack.basis.determinant() - 1.0) < 0.001, "never stretched")
 	b.queue_free()
+
+
+## From behind one saw a man with crossed legs (owner, 1 January 2027): the hips pointed 40 degrees to the right while he went straight
+## ahead. Hips and knees point where one goes, and no foot stands on the other one's side (D-2000).
+func test_the_legs_go_where_he_goes() -> void:
+	var tool: GDScript = load("res://tests/tools/kv_legs.gd")
+	for q: Array in [["kestrel", Vector3(0, 0, 1.9), 0.0, 14.0, 0.0], ["kestrel", Vector3(0, 0, 4.7), 0.0, 14.0, 0.0], ["kestrel", Vector3(0, 0, 6.5), 0.0, 14.0, 0.0], ["revolver", Vector3(0, 0, 4.7), 0.0, 14.0, 0.0],
+			["kestrel", Vector3(0, 0, -3.5), 0.0, 16.0, 0.0], ["kestrel", Vector3(0, 0, 2.0), 0.0, 16.0, 1.0], ["kestrel", Vector3(4.2, 0, 0), 50.0, 20.0, 0.0], ["kestrel", Vector3(-4.2, 0, 0), -50.0, 20.0, 0.0]]:
+		var r: Array = await _goes(q[0], q[1], 1.4, q[4])
+		var b: KvBody = r[0]
+		var said := [0.0, 0.0, 0.0, 0.0, 0.0]
+		for i in 48:
+			b.move(1.0 / 60.0, b.global_position + (q[1] as Vector3) / 60.0, 0.0, q[1])
+			var g: Array = tool.measure(b, atan2(q[1].x, q[1].z))
+			for k in 5:
+				said[k] += g[k] / 48.0
+		for k in 3:
+			assert_near(said[k], q[2], q[3], "%s going %s: %s" % [q[0], q[1], ["hips", "left knee", "right knee"][k]])
+		assert_true(said[4] < 0.2 and said[3] > 0.05, "%s going %s: feet %.2f m apart, crossed %.0f %%" % [q[0], q[1], said[3], said[4] * 100.0])
+		b.queue_free()
+
+
+## … and from the first step on: who sets off straight ahead took the steps of somebody who goes askew to the right (D-2003).
+func test_the_first_steps_are_straight() -> void:
+	var tool: GDScript = load("res://tests/tools/kv_legs.gd")
+	for to: float in [1.9, 4.7]:
+		for wait: int in [60, 75, 97]:
+			var b := KvBody.new()
+			b.who = "p_ishan"
+			add_child(b)
+			b.hold("kestrel")
+			b.aim = 1.0
+			b.aim_way = Vector3.BACK
+			await get_tree().process_frame
+			var at := Vector3.ZERO
+			var v := Vector3.ZERO
+			var worst := 0.0
+			var crossed := 0.0
+			for i in wait + 54:
+				if i >= wait:
+					v = v.move_toward(Vector3(0, 0, to), 18.0 / 60.0)
+				at += v / 60.0
+				b.move(1.0 / 60.0, at, 0.0, v)
+				if i > wait + 6:
+					var g: Array = tool.measure(b, 0.0)
+					worst = maxf(worst, maxf(absf(g[0]), (absf(g[1]) + absf(g[2])) * 0.5))
+					crossed += g[4] / 47.0
+			assert_true(worst < 20.0 and crossed < 0.15, "to %.1f m/s after %d pictures: hips and knees at most %.0f degrees askew, feet crossed %.0f %%" % [to, wait, worst, crossed * 100.0])
+			b.queue_free()
+
+
+## From running ahead to going back: the only foot that holds the body pushes off and isn't lifted early, so none glides (D-2007).
+func test_turning_back_no_foot_glides() -> void:
+	var sum := 0.0
+	for start in range(80, 104, 3):                      # at any moment of a stride
+		var b := KvBody.new()
+		b.who = "p_ishan"
+		add_child(b)
+		b.hold("kestrel")
+		b.aim = 1.0
+		b.aim_way = Vector3.BACK
+		await get_tree().process_frame
+		var at := Vector3.ZERO
+		var v := Vector3.ZERO
+		var was := []
+		for i in start + 60:
+			v = v.move_toward(Vector3(0, 0, 4.7 if i < start else -3.5), 18.0 / 60.0)
+			at += v / 60.0
+			b.move(1.0 / 60.0, at, 0.0, v)
+			var now := [b.bone_at("foot_L"), b.bone_at("foot_R")]
+			if i > start:
+				for k in 2:
+					if now[k].y < 0.10 and was[k].y < 0.10:
+						sum += Vector2(now[k].x - was[k].x, now[k].z - was[k].z).length()
+			was = now
+		b.queue_free()
+	assert_true(sum / 8.0 < 0.10, "a low foot glides %.3f m in a second" % (sum / 8.0))

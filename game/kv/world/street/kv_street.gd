@@ -1,7 +1,8 @@
 class_name KvStreet
 extends Node3D
 ## 40 m of street with two houses to fight in (K-55, chapter 71): a merchant's house and a workshop, their rooms, and the houses
-## beside them that nobody can enter. And 68 m with a chawl and a godown (K-56): KvStreet.new(true, 1). Shapes and light come from tools/kv/house/fight/bake.py, what stops a body from the two
+## beside them that nobody can enter. And 68 m with a chawl and a godown (K-56): KvStreet.new(true, 1). And a tram
+## shed that stands alone (K-60): KvStreet.new(true, 2). Shapes and light come from tools/kv/house/fight/bake.py, what stops a body from the two
 ## .json files.
 ##   var s := KvStreet.new()
 ##   add_child(s)
@@ -38,7 +39,10 @@ const STREETS := [
 	{"looks": "looks2/", "houses": ["chawl", "godown"], "wide": [Vector2(32, 14), Vector2(40, 22)],
 		"rows": [AABB(Vector3(36.2, 0, -9), Vector3(9.8, 10.8, 9)), AABB(Vector3(-14, 0, -9), Vector3(10, 8, 9)), AABB(Vector3(38.4, 0, 7.5), Vector3(9.1, 7.8, 9)), AABB(Vector3(-15.5, 0, 7.5), Vector3(9.3, 11.1, 9))],
 		"body": AABB(Vector3(-18, 0, -16), Vector3(68, 14, 47.5)),
-		"own": [AABB(Vector3(0, -1, -14), Vector3(32, 15, 14)), AABB(Vector3(-4, -1, WIDE), Vector3(40, 12.5, 22))]}]
+		"own": [AABB(Vector3(0, -1, -14), Vector3(32, 15, 14)), AABB(Vector3(-4, -1, WIDE), Vector3(40, 12.5, 22))]},
+	{"looks": "looks3/", "houses": ["tram_shed"], "wide": [Vector2(40, 24)], "rows": [],
+		"body": AABB(Vector3(-7.5, 0, -26.5), Vector3(49.5, 11, 29.5)),
+		"own": [AABB(Vector3(0, -1, -24), Vector3(40, 12.5, 24))]}]
 const NEAR := [[5.0, 11.0, 18.0], [2.0, 5.0, 9.0]]      ## m, Low / Middle / High, of outsides and of rooms: the finest version up to here
 const MOST := [[90000, 140000, 260000], [70000, 112000, 220000]]      ## triangles that may be there at once, seen from the street and from a room: the nearest are the finest
 const FAR := [45.0, 60.0, 80.0]            ## m to the street, from here on it is one single shape
@@ -82,12 +86,13 @@ func _init(yards := true, street := 0) -> void:
 	if _shared.is_empty():
 		_shared = {"colour_near": KvStreet.stack("_colour", NEAR_ONES), "colour_wide": KvStreet.stack("_colour", WIDE_ONES),
 			"form_near": KvStreet.stack("_form", NEAR_ONES), "form_wide": KvStreet.stack("_form", WIDE_ONES), "grain_tex": KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex")}
+	var light := KvStreetLight.of(DIR + STREETS[which].looks + "light.res")
 	for i in 4:
 		var m := ShaderMaterial.new()
 		m.shader = KvStreet._shader(1, i == 3)
 		for k: String in _shared:
 			m.set_shader_parameter(k, _shared[k])
-		m.set_shader_parameter("light_tex", load(DIR + STREETS[which].looks + "light_form.webp"))
+		m.set_shader_parameter("light_tex", light)
 		m.set_shader_parameter("light_top", Vector3(told.top[0], told.top[1], told.top[2]))
 		m.render_priority = i - 1 if i < 3 else 0
 		KvFog.join(m)
@@ -503,7 +508,7 @@ static func blocks(street := 0) -> Array:
 		for b: Dictionary in _plan(id).boxes:
 			var a := KvStreet.at(id, b.x0, b.y0, b.d0)
 			var z := KvStreet.at(id, b.x1, b.y1, b.d1)
-			out.append([(a + z) * 0.5, (a - z).abs(), "lid" if id == "godown" and b.name == "roof" else b.name, b.stuff])
+			out.append([(a + z) * 0.5, (a - z).abs(), "lid" if id in ["godown", "tram_shed"] and b.name == "roof" else b.name, b.stuff])
 	if street == 1:                                           # what stands on the walks
 		for b: Array in JSON.parse_string(FileAccess.get_file_as_string(DIR + "street2.json")).stands:
 			out.append([Vector3(b[1] + b[2], b[3], b[4] + b[5]) * 0.5, Vector3(b[2] - b[1], b[3], b[5] - b[4]), b[0], "wood"])

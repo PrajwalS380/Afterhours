@@ -286,3 +286,20 @@ func test_the_smaller_surfaces_and_the_low_shader() -> void:
 			assert_eq(m.shader.resource_path.contains("_fades"), m == s.fading)
 			assert_true(m.get_shader_parameter("light_tex") != null and m.get_shader_parameter("form_wide") != null, "it keeps its pictures")
 	s.free()
+
+
+## A crate in the middle of a room left its halves joined only round the whole house: robots ran 90 m to a place 3 m away (K-60).
+func test_robots_need_no_way_round_the_house() -> void:
+	for q: Array in [["merchant", Vector3(10.3, 0, -5.5), Vector3(12.1, 0, -6.9)], ["tram_shed", Vector3(18, 0, -19), Vector3(24, 0, -19)], ["tram_shed", Vector3(24, 0, -19), Vector3(27, 0, -21)]]:
+		var w := KvStreet.ways(q[0])
+		var n := AStar3D.new()
+		for i in w.points.size():
+			n.add_point(i, w.points[i][0])
+		for l: Array in w.links:
+			if l[2] in ["walk", "door", "stair"]:
+				n.connect_points(l[0], l[1], not l[3])
+		var path := n.get_point_path(n.get_closest_point(q[1]), n.get_closest_point(q[2]))
+		var far := 0.0
+		for i in range(1, path.size()):
+			far += path[i].distance_to(path[i - 1])
+		assert_true(path.size() > 1 and far < q[1].distance_to(q[2]) * 2.0 + 3.0, "%s: %.1f m for %.1f m" % [q[0], far, q[1].distance_to(q[2])])
