@@ -93,12 +93,29 @@ func setup(lane_: KvLane) -> void:
 		f.transform = p.stands
 		add_child(f)
 		rows.append({"house": h, "far": f, "box": AABB(Vector3(b.lo.x, p.floor - 3.0, b.lo.z), Vector3(b.hi.x - b.lo.x, p.high + 3.0, b.hi.z - b.lo.z)), "id": p.id})
+	_ends()
 	var m := _thing_node(self, foot.mesh())
 	m.name = "feet"
 	KvThings.outside(m, 0.6)
 	for s: float in [-1.0, 1.0]:
 		_tram_shed(s)
 	shine(1.0)
+
+
+## Houses of a row have no walls of their own between them. Where a row ends or steps, one would look into the rooms.
+func _ends() -> void:
+	_b = KvSheetBuild.new()
+	for p: Dictionary in places(lane.plan):
+		var b: KvLanePlan.Block = p.block
+		var box := {"x0": b.lo.x, "x1": b.hi.x, "z0": b.lo.z, "z1": b.hi.z}
+		for side: String in (["-z", "+z"] if p.front == "-x" else ["-x", "+x"]):
+			var s := _side(box, side, p.floor)
+			_b.on("brick", 0.05)
+			_b.face(_on(s, 0, 0, -0.02), s.way * s.long, p.high, s.out, [], Color(0.86, 0.78, 0.72), 9.0)
+			_b.on("lime_wash", 0.9)
+			_b.face(_on(s, s.long, 0, -0.10), -s.way * s.long, p.high, -s.out, [], Color(0.40, 0.38, 0.34), 5.0)
+	KvSheetBuild.node(_b.lists(), self, "ends")
+	_b = null
 
 
 func shine(power: float) -> void:

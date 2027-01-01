@@ -111,8 +111,8 @@ void fragment() {
 	ALBEDO = mix(c, soaked, damp) * (1.0 - 0.45 * stand);
 	ROUGHNESS = mix(mix(clamp(f.b, 0.55, 1.0), 0.46, damp * 0.7), 0.05, stand);
 	SPECULAR = mix(0.4, 0.5, stand);
-	float n3 = texture(noise, place.xz * 0.19 + 0.4).r;
-	rime_on(ALBEDO, ROUGHNESS, up * (1.0 - stand), 0.0, 0.5, n2, n3, 0.0);
+	float grain = texture(noise, place.xz * 1.13 + 0.4).r;        // drifts as the wind lays them, their edges broken by blades and stones
+	rime_on(ALBEDO, ROUGHNESS, up * (1.0 - stand), 0.0, f.b, grain, n0 * 0.45 + n1 * 0.55 + (0.8 - f.b) * 0.6 + (grain - 0.5) * 0.35 + (n2 - 0.5) * 0.3 + 0.22, 0.0);
 	vec2 slope = (f.rg * 2.0 - 1.0) * (1.0 - stand) * (1.0 - smoothstep(25.0, 80.0, away) * 0.7) * vec2(1.0, -1.0);
 	vec3 bent = s.y > 0.66 ? vec3(slope.x, 0.0, slope.y) : s.x > s.z ? vec3(0.0, -slope.y, slope.x) : vec3(slope.x, -slope.y, 0.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + bent * 0.95), 0.0)).xyz);
