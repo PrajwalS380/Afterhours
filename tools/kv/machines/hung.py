@@ -25,12 +25,18 @@ def hang(f, name="hang_1", at=(0, 0, 0), of="body"):
 
 def line(f, colour, *places, r=0.0007):
     string(f, colour)
-    f.tube([P(*p) for p in places], r, 5)
+    with f.must():
+        f.tube([P(*p) for p in places], r, 5)
 
 
 def skin(f, rows, n=12, soft=50, ends=(True, True)):
     """rows: (y, middle in s, half as wide in s, half as thick in x, middle in x), from above."""
-    f.loft([[P(mx + t * sin(2 * pi * i / n), s + w * cos(2 * pi * i / n), y) for i in range(n)] for y, s, w, t, mx in rows], soft, ends)
+    # Further away it is rounder by fewer corners, but never left out: without its mangoes a twig is nothing.
+    if f.fine < 0.59:
+        n = max(7, int(round(n * 0.62)))
+        rows = [q for k, q in enumerate(rows) if k % 2 == 0 or k == len(rows) - 1]
+    with f.must():
+        f.loft([[P(mx + t * sin(2 * pi * i / n), s + w * cos(2 * pi * i / n), y) for i in range(n)] for y, s, w, t, mx in rows], soft, ends)
 
 
 def night_bus(f):
@@ -40,16 +46,24 @@ def night_bus(f):
         line(f, (58, 52, 48), (0.008, 0, 0), (0, 0, -0.001), (0, 0.010, -0.013), r=0.0009)
         line(f, (58, 52, 48), (0, 0, -0.001), (0, -0.010, -0.013), r=0.0009)
         wood(f, (120, 78, 44))
-        f.plate(rc([(-0.0215, -0.0130, 0.002), (0.0215, -0.0130, 0.002), (0.0215, -0.0560, 0.004), (-0.0215, -0.0560, 0.004)], 3), -0.0016, 0.0022, 0.0005)
-        for k, (c, long_) in enumerate((((196, 168, 92), 0.031), ((170, 62, 52), 0.024), ((92, 138, 120), 0.034), ((206, 196, 172), 0.019), ((176, 112, 70), 0.028))):
-            s = -0.0164 + 0.0082 * k
-            f.pen(c, CLOTH, 0, 0.85)
-            f.plate([(s - 0.0036, -0.0175), (s + 0.0036, -0.0175), (s + 0.0036, -0.0175 - long_), (s + 0.0012, -0.0170 - long_), (s - 0.0010, -0.0182 - long_), (s - 0.0036, -0.0172 - long_)], -0.0040, -0.0016, 0.0002)
-            f.loft([[P(-0.0040 - 0.0030 * u * u - d, s + w, -0.0170 - long_ + 0.010 - 0.013 * u) for w, d in ((-0.0036, 0), (0.0036, 0), (0.0036, 0.0004), (-0.0036, 0.0004))] for u in (0.0, 0.5, 1.0)], 40)     # the topmost one curls
-        steel(f)
-        f.plate(rc([(-0.0205, -0.0165, 0.001), (0.0205, -0.0165, 0.001), (0.0205, -0.0205, 0.001), (-0.0205, -0.0205, 0.001)], 2), -0.0054, -0.0038, 0.0003)
-        for s in (-0.0180, 0.0180):
-            knob(f, P(-0.0054, s, -0.0185), -1, [(0, 0.0014), (0.0006, 0.0011), (0.0008, 0)], 8)
+        with f.must():
+            f.plate(rc([(-0.0215, -0.0130, 0.002), (0.0215, -0.0130, 0.002), (0.0215, -0.0560, 0.004), (-0.0215, -0.0560, 0.004)], 3), -0.0016, 0.0022, 0.0005)
+        pads = (((196, 168, 92), 0.031), ((170, 62, 52), 0.024), ((92, 138, 120), 0.034), ((206, 196, 172), 0.019), ((176, 112, 70), 0.028))
+        for way in (-1, 1):                                                             # both faces: others see it from the right
+            X = lambda x: x if way < 0 else 0.0006 - x
+            slab = lambda o, a, b, e: f.plate(o, min(X(a), X(b)), max(X(a), X(b)), e)
+            for k, (c, long_) in enumerate(pads if way < 0 else pads[2:] + pads[:2]):
+                s = -0.0164 + 0.0082 * k
+                f.pen(c, CLOTH, 0, 0.85)
+                with f.must():
+                    slab([(s - 0.0036, -0.0175), (s + 0.0036, -0.0175), (s + 0.0036, -0.0175 - long_), (s + 0.0012, -0.0170 - long_), (s - 0.0010, -0.0182 - long_), (s - 0.0036, -0.0172 - long_)], -0.0040, -0.0016, 0.0002)
+                if way > 0:                                                             # that side only others see, from a metre and more
+                    continue
+                f.loft([[P(X(-0.0040 - 0.0030 * u * u - d), s + w, -0.0170 - long_ + 0.010 - 0.013 * u) for w, d in ((-0.0036, 0), (0.0036, 0), (0.0036, 0.0004), (-0.0036, 0.0004))][::-way] for u in (0.0, 0.5, 1.0)], 40)     # the topmost one curls
+            steel(f)
+            slab(rc([(-0.0205, -0.0165, 0.001), (0.0205, -0.0165, 0.001), (0.0205, -0.0205, 0.001), (-0.0205, -0.0205, 0.001)], 2), -0.0054, -0.0038, 0.0003)
+            for s in (-0.0180, 0.0180) if way < 0 else ():
+                knob(f, P(X(-0.0054), s, -0.0185), way, [(0, 0.0014), (0.0006, 0.0011), (0.0008, 0)], 8)
 
 
 def mango_crate(f):
@@ -85,7 +99,7 @@ def ferry(f):
     y = -0.0330
     with hang(f):
         line(f, (176, 160, 126), (0.0085, 0, 0), (0, 0, -0.001), (0, 0, y + 0.0190), r=0.0009)
-        steps = 32 if f.fine > 0.5 else 24
+        steps, sides = (32, 10) if f.fine > 0.6 else (24, 7)
         for k in range(8):                                                      # red where its line is tied, white between
             red = k % 2 == 0
             f.pen((186, 52, 36) if red else (222, 216, 200), PAINT, 0, 0.45)
@@ -94,7 +108,8 @@ def ferry(f):
                 a0, a1 = a1, 2 * pi * ((k // 2 + 1) / 4 - 1 / 24)
             m = max(2, round(steps * (a1 - a0) / (2 * pi)))
             r = 0.0056 if red else 0.0053
-            f.loft([[P(-r * sin(b), (0.0165 + r * cos(b)) * cos(a), y + (0.0165 + r * cos(b)) * sin(a)) for b in [2 * pi * i / 10 for i in range(10)]] for a in [a0 + (a1 - a0) * i / m for i in range(m + 1)]], 50, (False, False))
+            with f.must():
+                f.loft([[P(-r * sin(b), (0.0165 + r * cos(b)) * cos(a), y + (0.0165 + r * cos(b)) * sin(a)) for b in [2 * pi * i / sides for i in range(sides)]] for a in [a0 + (a1 - a0) * i / m for i in range(m + 1)]], 50, (False, False))
         string(f, (176, 160, 126))
         for k in range(4):                                                      # its line sags between the bands
             a0 = pi / 2 * k
@@ -204,9 +219,9 @@ def catch(f):
 
 def lorry(f):
     """An old shoe, as lorries carry one behind them, and a black tassel."""
-    cord(f, (40, 36, 34))
+    cord(f, (176, 128, 66))
     with hang(f):
-        line(f, (190, 170, 120), (0.0085, 0, 0), (0, 0, -0.001), (0, -0.0110, -0.0150))
+        line(f, (190, 170, 120), (0.0085, 0, 0), (0, 0, -0.001), (0, -0.0130, -0.0215))
         f.pen((112, 64, 36), LEATHER, 0, 0.55)
         base = -0.0470
         rows = []                                                               # from the heel to the toe: how high, how wide
@@ -217,7 +232,8 @@ def lorry(f):
                 y = 0.5 - 0.5 * cos(a)
                 out.append(P(w * sin(a) * (1.0 - 0.25 * y), s, base + up + h * y))
             rows.append(out)
-        f.loft(rows, 60)
+        with f.must():
+            f.loft(rows if f.fine > 0.6 else [q[::2] for q in rows], 60)
         f.pen((36, 30, 28), LEATHER, 1, 0.8)
         for s0, s1, w0, w1, y0 in ((-0.0210, -0.0085, 0.0064, 0.0070, 0.0052), (0.0010, 0.0245, 0.0078, 0.0070, 0.0026)):
             f.loft([[P(x * w, s, y) for x, y in ((-1, base - y0), (1, base - y0), (1, base + 0.0014), (-1, base + 0.0014))] for s, w in ((s0, w0 * 0.8), (s0 + 0.002, w0), (s1 - 0.004, w1), (s1, w1 * 0.55))], 20)
@@ -233,8 +249,9 @@ def lorry(f):
         f.pen((184, 52, 40), ENAMEL, 0, 0.25)
         f.ball(P(0, 0.0190, -0.0160), 0.0027, 9, 6)
         f.pen((32, 28, 30), WOVEN, 1, 0.92)
-        n = 12
-        f.loft([[P(r * (1 + (0.16 if i % 2 else -0.10)) * cos(2 * pi * i / n), 0.0190 + r * (1 + (0.16 if i % 2 else -0.10)) * sin(2 * pi * i / n), y) for i in range(n)] for y, r in ((-0.0182, 0.0016), (-0.0195, 0.0036), (-0.0225, 0.0030), (-0.0300, 0.0048), (-0.0420, 0.0062))], 25)
+        n = 12 if f.fine > 0.6 else 8
+        with f.must():
+            f.loft([[P(r * (1 + (0.16 if i % 2 else -0.10)) * cos(2 * pi * i / n), 0.0190 + r * (1 + (0.16 if i % 2 else -0.10)) * sin(2 * pi * i / n), y) for i in range(n)] for y, r in ((-0.0182, 0.0016), (-0.0195, 0.0036), (-0.0225, 0.0030), (-0.0300, 0.0048), (-0.0420, 0.0062))], 25)
 
 
 def monsoon(f):
@@ -296,7 +313,7 @@ def tin_roof(f):
 def chilli(f):
     """Red chillies drying on a string, one green one among them."""
     cord(f, (170, 150, 108))
-    k = 0
+    k, m = 0, 7 if f.fine > 0.6 else 5
     for part, (of, y0) in enumerate((("body", 0.0), ("hang_1", -0.0240), ("hang_2", -0.0430)), 1):
         long_ = (0.0240, 0.0190, 0.0160)[part - 1]
         with hang(f, "hang_%d" % part, (0, 0, y0), of):
@@ -314,9 +331,10 @@ def chilli(f):
                 for u, r in ((0.0, 0.0024), (0.18, 0.0034), (0.50, 0.0029), (0.80, 0.0018), (1.0, 0.0003)):
                     d = 0.0030 + 0.0125 * sin(u * 1.25) * size
                     yy = y - 0.0230 * size * u ** 1.25 + 0.0020 * u
-                    rows.append([P(side_ * d + r * cos(2 * pi * j / 7), out * d + r * sin(2 * pi * j / 7), yy) for j in range(7)])
+                    rows.append([P(side_ * d + r * cos(2 * pi * j / m), out * d + r * sin(2 * pi * j / m), yy) for j in range(m)])
                 f.pen(c, ENAMEL, 0, 0.22)
-                f.loft(rows, 70, (True, False))
+                with f.must():                                                          # not one is left out: a poor string looks forgotten
+                    f.loft(rows if m == 7 else rows[::2], 70, (True, False))
                 f.pen((86, 104, 48), PAINT, 0, 0.7)
                 f.tube([P(0, 0, y + 0.0014), P(side_ * 0.0030, out * 0.0030, y + 0.0004)], 0.0011, 5)
                 k += 1
@@ -376,4 +394,4 @@ def dusk(f):
 
 
 HUNG = dict(night_bus=night_bus, mango_crate=mango_crate, ferry=ferry, kite=kite, washing_line=washing_line, catch=catch, lorry=lorry, monsoon=monsoon, tin_roof=tin_roof, chilli=chilli, chart=chart, dusk=dusk)
-FACES = dict(chilli=dict(near=960, middle=380), mango_crate=dict(near=1080, middle=500), washing_line=dict(near=1120, middle=500), lorry=dict(near=1200, middle=520))      # what packs worse
+FACES = dict(night_bus=dict(near=1060, middle=600), ferry=dict(near=1460, middle=560), chart=dict(near=1500, middle=520), chilli=dict(near=960, middle=380), mango_crate=dict(near=1080, middle=500), washing_line=dict(near=1120, middle=500), lorry=dict(near=1200, middle=560))      # what packs worse

@@ -84,7 +84,10 @@ def one(job):
             break
         fine = max(least, fine - 0.04)
     if len(f.ix) // 3 > most:
+        was = len(set(f.of))
         f.thin_to(most)
+        if name in hung.HUNG:
+            print("%s %s: %d of %d pieces left out" % (name, level, was - len(set(f.of)), was))
     dark = corners_dark(f, 20 if fine > 0.3 else 12, 0.014 if f.gun else 0.0)
     rows = np.zeros((len(f.vs), 22), np.float32)
     hand = touched(f) if kind == "gun" else np.zeros(len(f.vs))

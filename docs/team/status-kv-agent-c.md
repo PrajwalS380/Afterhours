@@ -739,6 +739,9 @@ The twelve painted looks (D-1931, the owner's word of 26 December). Each now has
 
 - **Nothing to change in your code:** `KvGunLook.dress(gun, "kite")` as before. It fits all 14 guns (`KvGunLook.TIES`). On guns that tip open it goes with the barrels.
 - **No drawing is used twice now.** Also new, because they shared one: `brass_waves`, `net`, `fern`, `tide_lines`. A test keeps it so (`test_no_two_looks_differ_by_colour_only`).
+- **Sheet:** `renders/K-54-looks.webp`: on top in the hand under a lamp at night, as others see it from 1.3 m; below from the side. Staged: one person, a plain floor.
+- **Found by looking in the hand (1 January):** from a metre away the mangoes, the fish's belly, the shoe's tassel and half of the chillies were missing: the builder had left them out to save triangles. Now they get fewer corners instead. The ticket rack has tickets on both sides.
+- **Weakest:** on the thin barrels the drawing of `chart` and `catch` is too small to read at night; one sees them on the stock.
 - **Size:** 26 to 30 KB for each look, near and middle together; 330 KB for all twelve. From 15 m nobody sees what hangs.
 - **No numbers**, nothing over the line of sight.
 - Made by `tools/kv/machines/hung.py`. Sheet of any looks on any guns: `tests/tools/kv_guns_sheet.tscn -- --only kestrel/kite,rifle/lorry --view left`.
