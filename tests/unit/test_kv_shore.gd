@@ -146,3 +146,39 @@ func test_the_surf_never_ends() -> void:
 	look.free()
 	far.free()
 	lane.free()
+
+
+## Out of the sea on foot, without a jump, over every kind of steps: round the lane's hill, and up to the quay (K-63).
+func test_one_walks_out_of_the_sea() -> void:
+	for wide: bool in [false, true]:
+		await get_tree().process_frame
+		KvGroundPlan.wanted = wide
+		var lane := KvLane.new()
+		lane.quarter = wide
+		lane.ship = "none"
+		get_tree().root.add_child(lane)
+		KvGroundPlan.wanted = true
+		await get_tree().physics_frame
+		for c: Array in ([[Vector3(-24, 0, 24), Vector3.RIGHT], [Vector3(-24, 0, 82.5), Vector3.RIGHT], [Vector3(-24, 0, 108), Vector3.RIGHT], [Vector3(-24, 0, 221), Vector3.RIGHT]] if wide
+				else [[Vector3(85.9, 0, -66), Vector3.BACK], [Vector3(50.1, 0, 66), Vector3.FORWARD], [Vector3(100, 0, -74), Vector3.BACK], [Vector3(174, 0, 0), Vector3.LEFT]]):
+			var w := KvWalker.new()
+			lane.add_child(w)
+			w.ways = KvWays.of(lane.plan)
+			w.body.ways = w.ways
+			var at: Vector3 = c[0]
+			at.y = _ground(lane.plan, at.x, at.z) + 0.05
+			var yaw := atan2(-c[1].x, -c[1].z)
+			w.place(at, yaw)
+			w.set_physics_process(false)
+			w.set_process(false)
+			var i := 0
+			while i < 30 * 40 and w.body.global_position.y < KvShorePlan.WET:
+				var cmd := InputCommand.new()
+				cmd.yaw = yaw
+				cmd.move = Vector2(0, 1)
+				w.body.apply_command(cmd, 1.0 / 30.0)
+				i += 1
+			assert_true(w.body.global_position.y >= KvShorePlan.WET, "wide %s: from %s one comes to %s in %.0f s" % [wide, at, w.body.global_position, i / 30.0])
+			w.queue_free()
+		lane.queue_free()
+		await get_tree().process_frame
