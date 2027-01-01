@@ -325,3 +325,19 @@ func test_no_leg_twists_when_one_turns_fast() -> void:
 					worst = maxf(worst, absf(wrapf(f.yaw - f.side * body.steps.toe_out - yaw - body.steps.turned, -PI, PI)))
 		assert_true(worst < 0.75, "at %.0f rad/s a foot points %.0f degrees away" % [quick, rad_to_deg(worst)])
 		body.free()
+
+
+## Half round in half a second: the foot that goes far is lifted and doesn't slide over the ground, and no toes point far out afterwards (D-2010).
+func test_who_whips_round_lifts_the_feet_and_stands_straight_after() -> void:
+	for way: float in [1.0, -1.0]:
+		var s := KvSteps.new()
+		s.reset(Vector3.ZERO, 0.0)
+		var high := [0.0, 0.0]
+		for i in 90:
+			s.step(1.0 / 60.0, Vector3.ZERO, way * minf(i / 60.0 * TAU, PI), Vector3.ZERO)
+			for k in 2:
+				high[k] = maxf(high[k], s.feet[k].lift)
+		assert_true(high.min() > 0.045, "%s m are they lifted" % [high])
+		for f in s.feet:
+			var out := rad_to_deg(wrapf(f.yaw - f.side * s.toe_out - s.yaw, -PI, PI))
+			assert_true(absf(out) < 16.0, "it points %.0f degrees away from where it belongs" % out)
