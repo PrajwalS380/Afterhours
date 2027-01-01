@@ -861,7 +861,7 @@ func _leg_pose(i: int, home: Basis, hips: Basis) -> void:
 	var d := clampf(way.length(), absf(l1 - l2) + 0.05, (l1 + l2) * 0.9999)
 	if _live > 0.0:                           # nearly straight the knee would snap: the last centimetre comes softly
 		var l := l1 + l2
-		var from := l * 0.975
+		var from := l * 0.990
 		if way.length() > from:
 			d = lerpf(d, from + (l * 0.9995 - from) * (1.0 - exp(-(way.length() - from) / (l * 0.9995 - from))), _live)
 	var dir := way.normalized()

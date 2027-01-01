@@ -12,6 +12,7 @@ static var SOFT := 0.14                      ## s: half of a jump between two mo
 const FAR := 0.84                        ## × the leg: no standing foot is farther from under the hips. Recorded people: 0.81
 static var STAY := 1.5
 static var KEEP := 0.65
+const RING := 3.0                        ## what anything else costs more while one goes steadily on
 static var SEARCH := 0.12                      ## s between two looks for a better moment
 ## Where things are in a row of the library.
 const HIP := 3
@@ -23,6 +24,7 @@ const FEET := 30                         ## for each: down, x, z, lift, roll, ya
 
 static var _ready := false
 static var _n := 0
+static var _ring := 0                    ## from this row on they are strides closed to a ring: for going steadily on
 static var _w := 0                       ## numbers a row
 static var _qw := 0
 static var _hz := 30.0
@@ -72,6 +74,7 @@ static func ready() -> void:
 	_ready = true
 	var f := FileAccess.open(FILE, FileAccess.READ)
 	var h := f.get_buffer(32).to_int32_array()
+	_ring = h[0]
 	_n = h[1]
 	_w = h[2]
 	_qw = h[3]
@@ -158,7 +161,8 @@ func step(dt: float, pos: Vector3, way: float, velocity: Vector3) -> void:
 	clip_speed = cv.length()
 	var speed := v.length()
 	if clip_speed > 0.35 and speed > 0.25:
-		_rate = lerpf(_rate, clampf(speed / clip_speed, 0.82, 1.28), 1.0 - exp(-12.0 * dt))
+		var more := speed / clip_speed            # quicker steps and longer ones: walking half and half, running mostly longer
+		_rate = lerpf(_rate, clampf(pow(more, lerpf(0.5, 0.3, smoothstep(2.0, 4.0, speed))), 0.75, 1.28), 1.0 - exp(-12.0 * dt))
 		_long = lerpf(_long, clampf(speed / (clip_speed * _rate), 0.6, 1.45), 1.0 - exp(-12.0 * dt))
 		var mine := _in(v)
 		var turn := wrapf(atan2(mine.x, mine.y) - atan2(cv.x, cv.y), -PI, PI)
@@ -238,8 +242,9 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 			_foot_off[i] = spot[i] - there
 			_foot_v[i] = -(_there_v[i] as Vector2)
 			_yaw_off[i] = wrapf(foot_yaw[i] - told_yaw, -PI, PI)
-	elif down and ((_foot_off[i] as Vector2).length() < 0.16 * leg or air[i] > 0.3):
-		on[i] = true
+	elif down and air[i] > 0.12 and ((_foot_off[i] as Vector2).length() < 0.16 * leg or air[i] > 0.3):
+		var away: Vector2 = spot[i] - p                # what was lifted because it was too far behind has to come along first
+		on[i] = not (_strained(away.length() * 1.12, row[f + 4]) and away.dot(_last_v) < 0.0)
 	if on[i]:
 		left[i] = 0.0
 		var wrung := wrapf(told_yaw - foot_yaw[i], -PI, PI)            # who turns over a standing foot turns it on its ball
@@ -319,8 +324,9 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 		q[c] *= _scale[c]
 	var best := INF
 	var row := -1
+	var steady := RING if _acc.length() < 0.8 and absf(back) < 0.2 and absf(_spin) < 0.4 and v.length() > 0.3 else 0.0
 	if me >= 0 and _rest() > 3.0:                     # going on is worth something: every jump can be seen a little
-		best = maxf(_cost(q, me) - STAY, 0.0) * KEEP
+		best = maxf(_cost(q, me) + (steady if me < _ring else 0.0) - STAY, 0.0) * KEEP
 		row = me
 	# the balls of like moments, nearest first; one that can't hold anything better isn't opened
 	var k := _wide.size()
@@ -342,7 +348,7 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 		for n in _balls[b * 2 + 1]:
 			var x := _order[s + n]
 			var base := x * _qw
-			var d := 0.0
+			var d := steady if x < _ring else 0.0
 			for c in 26:
 				var e := q[c] - _q[base + c]
 				d += e * e

@@ -208,20 +208,23 @@ func test_people_walk_on_straight_legs() -> void:
 			add_child(b)
 			b.place(Vector3.ZERO, 0.0)
 			var stands := []                 # the knee in the middle of standing on it
-			var lands := []
+			var lands := []                  # and as the foot comes down. Both read from the foot itself, not from a clock (D-1977)
 			var swings := 0.0
 			var spins := 0.0
 			var last := -1.0
+			var on: Array[float] = []
 			for i in 240:
 				b.move(1.0 / 60.0, Vector3(0, 0, v * i / 60.0), 0.0, Vector3(0, 0, v))
 				var up := b.bone_at("lowerleg01_L") - b.bone_at("upperleg01_L")
 				var knee := rad_to_deg(up.angle_to(b.bone_at("foot_L") - b.bone_at("lowerleg01_L")))
-				if i > 100:
-					var q := b.steps.phase / b.steps.down
-					if q > 0.45 and q < 0.62:
-						stands.append(knee)
-					elif q < 0.10:
-						lands.append(knee)
+				if i > 60:
+					if b.steps.feet[0].planted:
+						on.append(knee)
+					else:
+						if on.size() > 6:
+							lands.append(on[1])
+							stands.append(on.slice(on.size() * 45 / 100, on.size() * 62 / 100 + 1).max())
+						on = []
 					swings = maxf(swings, knee)
 					spins = maxf(spins, absf(knee - last) * 60.0)
 				last = knee
