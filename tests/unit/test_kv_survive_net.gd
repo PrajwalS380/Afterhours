@@ -161,6 +161,30 @@ func test_a_slow_phone_finds_its_body_where_it_was_told() -> void:
 	await _end(h)
 
 
+## The server gave the line up and its goodbye was lost: after five seconds without a word the phone tries again by itself.
+func test_a_silent_line_is_given_up() -> void:
+	var l := KvSurviveLink.new()
+	var h := _host()
+	l.night = h
+	var gave := [0]
+	l.give_up = func() -> void: gave[0] += 1
+	l.on = true
+	for i in 60:
+		l._process(0.066)
+	assert_eq(gave[0], 0, "four seconds may be a tunnel")
+	l._process(30.0)
+	assert_eq(gave[0], 0, "one long picture isn't silence")
+	for i in 30:
+		l._process(0.066)
+	assert_eq(gave[0], 1)
+	l.on = false
+	for i in 200:
+		l._process(0.066)
+	assert_eq(gave[0], 1, "who isn't on a line waits for none")
+	l.free()
+	await _end(h)
+
+
 func test_steps_are_counted_once() -> void:
 	var h := _host()
 	var g := _in(h, "a")
