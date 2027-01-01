@@ -5,10 +5,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 SECONDS_TO_PLAY="${1:-60}"; QUICK="${2:-1}"
 shift || true; shift || true
-PORT=7788
+PORT="${PORT:-7788}"
 export GAME_SERVER_TOKEN="ci-survive-$RANDOM"
 D="${KEEP:-$(mktemp -d)}"
-godot --headless --path . -- --server --port "$PORT" --mode survive --level "${LEVEL:-1}" --seed 5 --night-speed "$QUICK" "$@" > "$D/server" 2>&1 &
+godot --headless --path . -- --server --port "$PORT" --mode survive --level "${LEVEL:-1}" --seed "${SEED:-5}" --night-speed "$QUICK" "$@" > "$D/server" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true; echo "--- server ---"; grep SURVIVE "$D/server" | tail -n 5' EXIT
 for _ in $(seq 1 360); do grep -q "SURVIVE night begins" "$D/server" && break; sleep 0.5; done
@@ -24,6 +24,7 @@ done
 FAILED=0
 for p in "${PIDS[@]}"; do wait "$p" || FAILED=1; done
 grep -hs "KV SURVIVOR" "$D"/* || true
+grep -Hs "^CORRECTION" "$D"/* | sed "s|.*/||" || true      # somebody was pulled more than a metre: where, and doing what
 for log in "$D"/*; do
   [[ -f "$log" ]] || continue
   tools/ci/check_log.sh "$log" >/dev/null || { echo "::error::errors in $(basename "$log")"; tools/ci/check_log.sh "$log" | head -20; FAILED=1; }

@@ -91,6 +91,8 @@ func test_a_thumb_changes_it_and_it_stays() -> void:
 	assert_true(p._scroll <= p._long() + 0.1)
 	_press(p, p.fresh_at().get_center())
 	assert_eq([KvPrefs.v("crouch"), KvPrefs.v("stick_size")], ["toggle", 1.0], "as it came")
+	_press(p, p.tab_at(4).get_center(), p.tab_at(1).get_center())
+	assert_true(p._tab_scroll > 100.0 and p.tab == "controls", "the sections roll under a thumb, and none opens")
 	_press(p, p.tab_at(6).get_center())
 	assert_eq(p.tab, KvPrefs.TABS[6])
 	var ends := []
@@ -101,8 +103,8 @@ func test_a_thumb_changes_it_and_it_stays() -> void:
 	p.in_night = true
 	_press(p, p.exit_at().get_center())
 	_press(p, p.close_at())
-	_press(p, Vector2(6, 6))
-	assert_eq(ends, ["out", "shut", "shut"])
+	_press(p, p.exit_at().get_center(), p.close_at())
+	assert_eq(ends, ["out", "shut"], "a finger that slides onto the cross shuts nothing")
 	p.queue_free()
 	_back()
 
@@ -111,14 +113,14 @@ func test_it_fits_every_phone() -> void:
 	for wide: float in [1.33, 1.6, 1.78, 2.22, 2.4]:
 		var p := _panel(Vector2(720.0 * wide, 720))
 		assert_true(Rect2(Vector2.ZERO, p.size).encloses(p.box()), "%.2f" % wide)
-		assert_true(p.box().size.y <= 0.76 * 720.0 and p.box().size.x <= 1.1 * 720.0, "never a big one")
+		assert_eq(p.box(), Rect2(Vector2.ZERO, p.size), "the whole screen (AD-5; a small panel was too small for a finger)")
 		for tab: String in KvPrefs.TABS:
 			p.show_tab(tab)
 			for i in p._rows.size():
 				var r: Dictionary = p._rows[i]
 				if r.has("label") and r.k != "head":
-					var px := p.TYPE.get_string_size(r.label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(0.0285 * 720)).x
-					assert_true(px < p.row_at(i).size.x * 0.46, "%s is too long" % r.label)
+					var px := p.TYPE.get_string_size(r.label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(0.0420 * 720)).x
+					assert_true(px * 0.72 < p._label_wide(i, p.row_at(i)), "%s is too long" % r.label)
 		p.queue_free()
 
 

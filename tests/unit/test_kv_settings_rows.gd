@@ -10,11 +10,15 @@ static var tried := {}
 var n: KvSurviveNight
 var w: KvWalker
 var s: KvScreen
+const HUD := ["kv_set", "kv_places", "kv_places_1", "kv_places_2", "kv_places_3"]
 var _kept := {}
+var _hud := {}
 
 
 func _open() -> void:
 	_kept = {}
+	for k: String in HUD:
+		_hud[k] = Settings.get_value("hud", k)
 	for tab: String in KvPrefs.TABS:
 		for r: Dictionary in KvPrefs.rows(tab):
 			if r.has("id") and KvPrefs.standard(r.id) != null:
@@ -40,6 +44,8 @@ func _close() -> void:
 	await get_tree().process_frame
 	for id: String in _kept:
 		KvPrefs.put(id, _kept[id])
+	for k: String in HUD:                     # the layout of the buttons too: the next test found itself in layout 2
+		Settings.set_value("hud", k, _hud[k])
 	KvPrefs.forget()
 	Graphics.refresh()
 
@@ -447,13 +453,12 @@ func test_sounds_and_voices() -> void:
 		KvPrefs.put("hear", q[0])
 		assert_eq(KvSurviveNight.EARS.find(str(KvPrefs.v("hear"))), q[1], "hear")
 	tried["hear"] = true
-	# OPEN (the Lead's file, in box/agent-d.md): changed in the middle of a night it does nothing until the next one. When this
-	# line fails, it is mended: then the three values have to be 0, 1, 2.
+	# in the middle of a night too, not only when the next one begins
 	assert_eq(await _each("hear", ["off", "team", "near"], func() -> int:
 		n._settings(true)
 		n.set_page._put("hear", KvPrefs.v("hear"))
 		n._settings(false)
-		return n.voice.ear), [2, 2, 2], "hear: the open fault")
+		return n.voice.ear), [0, 1, 2], "hear, at once")
 	await _close()
 
 
