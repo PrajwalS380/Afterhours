@@ -3,7 +3,8 @@ extends KvSurvivor
 ## A player on the server of a shared survival night. The phone sends what the thumbs do; this body does it by the same
 ## rule. When the line is gone for a while the night doesn't stand still: they look after themselves as the others do.
 
-const QUEUE := 8
+const QUEUE := 20                         ## commands that may wait: two thirds of a second. With 8 a bunch that came late was thrown away, and its player pulled back by two metres (D-2016)
+const FEW := 5                            ## so many may wait because a line wavers. More is a bunch: caught up at two in a tick
 const WAITS := 12                         ## ticks without a command before the body stops
 const AWAY_S := 6.0                       ## s: then the computer looks after them
 const BUILDS_S := 25.0                     ## s a phone may take to build the lane; the body lies still until then
@@ -20,7 +21,8 @@ var knows := {}                           ## num → tick until which they're to
 var away_s := 0.0
 var foe_s := 0.0
 var shown := 0                            ## the tick their picture showed when they fired
-var prying := ""                          ## the crate they work at
+var prying := ""                          ## the crate they work at, or who they help up: "lift/p3"
+var lift_sure := false                   ## their phone held on to the end: the last ticks are the server's
 var mend_from := 1 << 40                 ## the tick their hands began at a bandage
 var pry_from := 0                         ## tick
 var pried_at := Vector3.INF
@@ -63,6 +65,7 @@ func again_here(peer_: int) -> void:
 	_heard = false
 	_dry = 0
 	_owed = 0
+	prying = ""
 	away_s = 0.0
 	want = ""
 	trail = []
@@ -133,6 +136,11 @@ func _physics_process(dt: float) -> void:
 		foe_near = ""
 
 
+## Nothing heard for that long: nobody knows whether the finger is still down.
+func silent(seconds: float) -> bool:
+	return gone() or _dry > seconds * Engine.physics_ticks_per_second
+
+
 func _skip() -> void:
 	ack = queue[-1].tick
 	last = queue[-1]
@@ -153,6 +161,9 @@ func _commands(dt: float) -> void:
 	_dry = 0
 	_do(queue.pop_front(), dt)
 	_least = mini(_least, queue.size())
+	if queue.size() > FEW and _owed > 0:
+		_owed -= 1
+		_do(queue.pop_front(), dt)
 	if (_tick + num) % 30 == 0:
 		if _least >= 2 and _owed > 0 and not queue.is_empty():
 			_owed -= 1

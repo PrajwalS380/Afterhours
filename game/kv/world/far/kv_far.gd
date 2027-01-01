@@ -1,7 +1,7 @@
 class_name KvFar
 extends Node3D
 ## The city around the first lane (K-19, chapter 51): nine districts at their true places, the harbour, the open sea, a
-## sky with lightning. Five draws. Nobody walks here; step by step true streets take its place.
+## sky with lightning. A draw for each piece of city you look at, four for the rest. Nobody walks here; step by step true streets take its place.
 ## World: x = east, z = south, 0 = foot of the first lane.
 
 const M := 1000.0 / 67.6                 ## m for one step of the map drawing in chapter 51
@@ -43,12 +43,32 @@ var _mats: Array[ShaderMaterial] = []
 var _bolt := MeshInstance3D.new()
 var _light := DirectionalLight3D.new()
 var _t := 0.0
-var _v := PackedVector3Array()
-var _n := PackedVector3Array()
-var _uv := PackedVector2Array()
-var _uv2 := PackedVector2Array()
-var _c := PackedColorArray()
-var _i := PackedInt32Array()
+var city: Array[MeshInstance3D] = []
+var _pieces: Array[Piece] = []            ## the city by directions as seen from home, so only those you look at are drawn
+var _to: Piece
+const PIECES := 10
+
+
+class Piece:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var c := PackedColorArray()
+	var i := PackedInt32Array()
+
+	func mesh() -> ArrayMesh:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = v
+		arrays[Mesh.ARRAY_NORMAL] = n
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		arrays[Mesh.ARRAY_TEX_UV2] = uv2
+		arrays[Mesh.ARRAY_COLOR] = c
+		arrays[Mesh.ARRAY_INDEX] = i
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		return m
 
 
 static func on_map(p: Vector2) -> Vector3:
@@ -78,7 +98,23 @@ func _ready() -> void:
 	_add(plane, "sea").set_shader_parameter("noise", pic)
 	_sea = get_child(-1)
 	_set_sea(sea)
-	_add(_city(), "city").set_shader_parameter("noise", pic)
+	_city()
+	var skin: ShaderMaterial = null
+	for q in _pieces:
+		if q.v.is_empty():
+			continue
+		var n := MeshInstance3D.new()
+		n.mesh = q.mesh()
+		city.append(n)
+		if skin == null:
+			skin = _dress_as("city")
+			skin.set_shader_parameter("noise", pic)
+		n.material_override = skin
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var box := n.mesh.get_aabb()                 # its shader draws far things higher
+		n.custom_aabb = AABB(box.position - Vector3(5, 5, 5), box.size * Vector3(1, 1.7, 1) + Vector3(10, 10, 10))
+		add_child(n)
+	_pieces.clear()
 	_add(_lamps(), "lamps")
 	_bolt.visible = false
 	_bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -89,14 +125,19 @@ func _ready() -> void:
 
 
 func _add(what: Mesh, shader: String) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://game/kv/world/far/kv_far_%s.gdshader" % shader)
+	var m := _dress_as(shader)
 	var n := MeshInstance3D.new()
 	n.mesh = what
 	n.material_override = m
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.custom_aabb = AABB(Vector3(-9000, -100, -9000), Vector3(18000, 6000, 18000))
 	add_child(n)
+	return m
+
+
+func _dress_as(shader: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://game/kv/world/far/kv_far_%s.gdshader" % shader)
 	_mats.append(m)
 	return m
 
@@ -116,6 +157,11 @@ func _process(dt: float) -> void:
 	_t = fmod(_t + dt, 7200.0)
 	for m in _mats:
 		m.set_shader_parameter("now", _t)
+	var cam := get_viewport().get_camera_3d()
+	if cam and quarter:
+		var seen := KvSeen.from(cam.global_position, KvSeen.level if global_position == Vector3.ZERO else Callable())
+		for i in city.size():
+			city[i].visible = KvSeen.has(seen, "city %d" % i)
 
 
 func _set_haze(v: float) -> void:
@@ -194,7 +240,9 @@ func _draw_bolt(way: Vector3, km: float) -> void:
 
 # ---------------------------------------------------------------- the houses
 
-func _city() -> ArrayMesh:
+func _city() -> void:
+	for k in PIECES:
+		_pieces.append(Piece.new())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1947
 	for id: String in PLACES:
@@ -224,17 +272,6 @@ func _city() -> ArrayMesh:
 		_box(mill + Vector3(rng.randf_range(-600, 600), 0, rng.randf_range(-1000, 1000)), Vector2(5, 5), 10.0, rng.randf_range(48, 70), 0.0, 0.0, 0.2, 9.0)
 	for k in 9:
 		_crane(on_map(Vector2(272 + k * 15, 262)) + Vector3(0, 0, rng.randf_range(-40, 40)))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = _v
-	arrays[Mesh.ARRAY_NORMAL] = _n
-	arrays[Mesh.ARRAY_TEX_UV] = _uv
-	arrays[Mesh.ARRAY_TEX_UV2] = _uv2
-	arrays[Mesh.ARRAY_COLOR] = _c
-	arrays[Mesh.ARRAY_INDEX] = _i
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
 
 
 ## Houses stand close together near us and wider apart, but bigger, where nobody can count them.
@@ -296,12 +333,14 @@ func _crane(at: Vector3) -> void:
 
 
 func _ground(a: Vector3, b: Vector3, y: float) -> void:
+	_to = _towards((a + b) * 0.5)
 	_face(Vector3(a.x, y, a.z), Vector3(b.x - a.x, 0, 0), Vector3(0, 0, b.z - a.z), Vector3.UP, Vector2(9, 0), Color(0.3, 0, 1))
 
 
 ## A house. Far away only the sides that look at us are made.
 func _box(at: Vector3, size: Vector2, y0: float, y1: float, lit: float, cold: float, own: float, cell: float, all := false) -> void:
 	houses += 1
+	_to = _towards(at)
 	var a := Vector3(at.x - size.x / 2, y0, at.z - size.y / 2)
 	var b := Vector3(at.x + size.x / 2, y1, at.z + size.y / 2)
 	var up := Vector3(0, y1 - y0, 0)
@@ -320,17 +359,23 @@ func _box(at: Vector3, size: Vector2, y0: float, y1: float, lit: float, cold: fl
 
 
 func _face(at: Vector3, along: Vector3, up: Vector3, out: Vector3, uv2: Vector2, c: Color) -> void:
-	var k := _v.size()
-	_v.append_array([at, at + along, at + along + up, at + up])
-	_uv.append_array([Vector2.ZERO, Vector2(along.length(), 0), Vector2(along.length(), up.length()), Vector2(0, up.length())])
+	var k := _to.v.size()
+	_to.v.append_array([at, at + along, at + along + up, at + up])
+	_to.uv.append_array([Vector2.ZERO, Vector2(along.length(), 0), Vector2(along.length(), up.length()), Vector2(0, up.length())])
 	for q in 4:
-		_n.append(out)
-		_uv2.append(uv2)
-		_c.append(c)
+		_to.n.append(out)
+		_to.uv2.append(uv2)
+		_to.c.append(c)
 	if along.cross(up).dot(out) > 0.0:       # clockwise seen from outside
-		_i.append_array([k, k + 2, k + 1, k, k + 3, k + 2])
+		_to.i.append_array([k, k + 2, k + 1, k, k + 3, k + 2])
 	else:
-		_i.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
+		_to.i.append_array([k, k + 1, k + 2, k, k + 2, k + 3])
+
+
+## Where home is the middle of the island: the city lies around it.
+func _towards(p: Vector3) -> Piece:
+	var middle := moat().get_center()
+	return _pieces[clampi(floori((atan2(p.z - middle.y, p.x - middle.x) / TAU + 0.5) * PIECES), 0, PIECES - 1)]
 
 
 # ---------------------------------------------------------------- the lamps

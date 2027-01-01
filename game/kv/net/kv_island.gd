@@ -11,7 +11,7 @@ const SEES := 120.0
 const LOOK_EVERY := 6                    ## ticks between two looks of the same player
 const KEEPS := 30                        ## ticks somebody stays told after going out of sight
 const LEAD := 0.35                       ## s: around a corner a little early, so nobody pops up
-const QUEUE := 8
+const QUEUE := KvGuest.QUEUE              ## a bunch that comes late is caught up, not thrown away (D-2016)
 const WAITS := 12                         ## ticks
 const HOLDS_S := 90.0                    ## a lost connection finds its place again this long
 const WAKE_S := 20.0
@@ -84,6 +84,7 @@ var _stands := 0.0                        ## s left of the minute 3:17, which is
 
 
 func _ready() -> void:
+	Engine.max_physics_steps_per_frame = 30      # as in KvSurviveIsland (D-2016)
 	name = "Island"
 	lane.lamps = false
 	lane.bare = true
@@ -509,6 +510,9 @@ func _apply(g: Guest, dt: float) -> void:
 	g.dry = 0
 	_do(g, g.queue.pop_front(), dt)
 	g.least = mini(g.least, g.queue.size())
+	if g.queue.size() > KvGuest.FEW and g.owed > 0:
+		g.owed -= 1
+		_do(g, g.queue.pop_front(), dt)
 	if (tick + g.seat) % 30 == 0:               # for a second there was always more in store than a shaky line needs
 		if g.least >= 2 and g.owed > 0 and not g.queue.is_empty():
 			g.owed -= 1

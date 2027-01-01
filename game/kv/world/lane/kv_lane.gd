@@ -87,6 +87,7 @@ func _ready() -> void:
 			wide_look = KvGroundLook.new()
 			add_child(wide_look)
 			growth = KvGrowth.new()
+			growth.ground = plan.level
 			add_child(growth)
 			towns = KvTownsLook.new()
 			add_child(towns)
@@ -98,6 +99,8 @@ func _ready() -> void:
 		_machines()
 		_picture_level(Graphics.tier)
 		Graphics.tier_changed.connect(_picture_level)
+		KvSeen.level = plan.level if quarter else Callable()
+		KvSeen.rooms.assign(houses.values().map(func(h: KvHouse) -> Rect2: return h.ground()))
 		look_from(Vector3(0, 4, 0))
 	if street_things:
 		street_things.finish()
@@ -110,16 +113,18 @@ func _ready() -> void:
 			back_rows.setup(self)
 			add_child(back_rows)
 			port_far = KvPortFar.new()
+			port_far.ground = plan.level
 			port_far.setup([quarter_look, street_things, get_node("quarter ground")] as Array[Node])
 			add_child(port_far)
+	if dressed:
 		var shade := KvPortShade.new()
-		var own: Array[Node] = [quarter_look.yard, quarter_look.halls]
-		own.append_array(quarter_look.houses.values())
+		var own: Array[Node] = []
+		if quarter_look:
+			own.assign([quarter_look.yard, quarter_look.halls] + quarter_look.houses.values())
 		if back_rows:
 			own.append(back_rows)
-		shade.setup(plan, own)
+		shade.setup(plan, own, houses)
 		add_child(shade)
-	if dressed:
 		roofs = KvRoofs.new()
 		roofs.setup(self)
 		add_child(roofs)
@@ -347,6 +352,7 @@ func look_from(eye: Vector3) -> void:
 		c.set_level_once("near" if gap < [0.0, 2.5, 5.0][clampi(Graphics.tier, 0, 2)] else "middle" if gap < 14.0 else "far")
 	var near := ""
 	var least := LIT
+	var seen := KvSeen.from(eye, plan.level) if plan.wide or quarter else -1
 	for id: String in houses:
 		var house: KvHouse = houses[id]
 		var at := house.to_local(eye) if house.is_inside_tree() else house.transform.affine_inverse() * eye
@@ -354,6 +360,8 @@ func look_from(eye: Vector3) -> void:
 		if room and id == KvRoom.HOUSE:
 			room.look_from(at)
 		var out := house.away(at)
+		if out > 0.0:
+			house.leave_rooms(seen, id)
 		if out < least - (0.0 if id == _lit else 0.4):     # it doesn't go to and fro between two houses
 			least = out
 			near = id

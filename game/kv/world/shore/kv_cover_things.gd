@@ -1,7 +1,7 @@
 class_name KvCoverThings
 extends Node3D
-## How the things of KvCoverPlan look (O-4). The ones near the eye are drawn finely, the others simply: at most two draws
-## for each kind, however many there are. Bodies and bullets meet the plan's blocks, never these.
+## How the things of KvCoverPlan look (O-4). The ones near the eye are drawn finely, the others simply, each by itself (K-64),
+## so what a house hides isn't drawn. Their shadows are one draw for each kind. Bodies and bullets meet the plan's blocks, never these.
 ##   var t := KvCoverThings.new(); t.setup(lane.quarter); add_child(t); t.look_from(eye)
 
 const KINDS := ["boat", "boat over", "nets", "cart", "trough", "crates"]
@@ -12,10 +12,9 @@ const STEP := 2.0                        ## m the eye moves until they are sorte
 ## One thing each: old paint of boats, else a little lighter or darker
 const PAINTS := [Color(1.0, 1.0, 1.0), Color(0.45, 0.85, 1.15), Color(1.25, 0.62, 0.45), Color(0.72, 1.05, 0.70), Color(1.15, 1.05, 0.62)]
 
-var near := {}                           ## kind → MultiMeshInstance3D
-var far := {}
-var shade := {}                          ## what the moon and lamps see of them
-var _all := {}                           ## kind → [[Transform3D, Color] …]
+var shade := {}                          ## kind → MultiMeshInstance3D: what the moon and lamps see of them
+var drawn: Array[MultiMeshInstance3D] = []      ## one for each thing
+var _all := {}                           ## kind → [[Transform3D, Color, its drawn] …]
 var _seen := Vector3.INF
 
 static var _shapes := {}
@@ -45,47 +44,52 @@ func setup(quarter: bool) -> void:
 	for k: String in KINDS:
 		if _all[k].is_empty():
 			continue
-		for what: Dictionary in [near, far, shade]:
-			var fine := is_same(what, near)
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_colors = true
-			mm.mesh = shape(k, fine)
-			mm.instance_count = _all[k].size()
-			mm.visible_instance_count = 0
-			var x := MultiMeshInstance3D.new()
-			x.multimesh = mm
-			x.material_override = KvThings.material()
-			x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if is_same(what, shade) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			x.set_instance_shader_parameter("outside", 0.5)
-			x.set_instance_shader_parameter("dust", 0.2)
-			add_child(x)
-			what[k] = x
+		for p: Array in _all[k]:
+			var one := _made(k, 1, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+			_fill(one, [p])
+			p.append(one)
+			drawn.append(one)
+		shade[k] = _made(k, _all[k].size(), GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+
+
+func _made(kind: String, many: int, casts: int) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = shape(kind, false)
+	mm.instance_count = many
+	mm.visible_instance_count = 0
+	var x := MultiMeshInstance3D.new()
+	x.multimesh = mm
+	x.material_override = KvThings.material()
+	x.cast_shadow = casts
+	x.set_instance_shader_parameter("outside", 0.5)
+	x.set_instance_shader_parameter("dust", 0.2)
+	add_child(x)
+	return x
 
 
 func rain(wet: float) -> void:
-	for d: Dictionary in [near, far]:
-		for x: MultiMeshInstance3D in d.values():
-			x.set_instance_shader_parameter("wet", wet)
+	for x in drawn:
+		x.set_instance_shader_parameter("wet", wet)
 
 
 func look_from(eye: Vector3) -> void:
-	if near.is_empty() or eye.distance_to(_seen) < STEP:
+	if shade.is_empty() or eye.distance_to(_seen) < STEP:
 		return
 	_seen = eye
-	var most: float = FAR[clampi(Graphics.tier, 0, 2)]
-	for k: String in near:
-		var fine: Array = []
-		var plain: Array = []
+	var t := clampi(Graphics.tier, 0, 2)
+	for k: String in shade:
 		var dark: Array = []
 		for p: Array in _all[k]:
 			var m := eye.distance_to((p[0] as Transform3D).origin)
-			if m < most:
-				(fine if m < NEAR[clampi(Graphics.tier, 0, 2)] else plain).append(p)
+			var x: MultiMeshInstance3D = p[2]
+			x.visible = m < FAR[t]
+			var what := shape(k, m < NEAR[t])
+			if x.multimesh.mesh != what:
+				x.multimesh.mesh = what
 			if m < SHADES:
 				dark.append(p)
-		_fill(near[k], fine)
-		_fill(far[k], plain)
 		_fill(shade[k], dark)
 
 
@@ -99,7 +103,7 @@ func _fill(x: MultiMeshInstance3D, list: Array) -> void:
 		x.multimesh.set_instance_transform(i, list[i][0])
 		x.multimesh.set_instance_color(i, list[i][1])
 		box = box.expand(list[i][0].origin)
-	x.multimesh.custom_aabb = box.grow(3.0)
+	x.multimesh.custom_aabb = box.grow(3.0) if x in shade.values() else (list[0][0] as Transform3D) * x.multimesh.mesh.get_aabb().grow(0.1)
 
 
 ## A kind's shape, made once.

@@ -215,7 +215,8 @@ func test_a_weak_phone_draws_little_of_n4_and_it_hides_what_is_behind() -> void:
 	assert_eq(hiders.size(), 1, "one hiding block")
 	var box := (hiders[0] as OccluderInstance3D).occluder as BoxOccluder3D
 	var s: Dictionary = h.told.size
-	assert_true(box.size.x < s.wide and box.size.z < s.deep and box.size.y < s.storeys * s.storey, "inside the walls")
+	var own := 0.22 * (int(s.next[0] > 0.0) + int(s.next[1] > 0.0))      # towards a neighbour it may end in the neighbour's wall (K-64), which is 0.23 m thick
+	assert_true(box.size.x < s.wide + own and box.size.z < s.deep and box.size.y < s.storeys * s.storey, "inside the walls")
 	h.look_from(Vector3(3, 1.6, -3))
 	assert_false(h.hides.visible, "it hides nothing from somebody in the house")
 	h.free()

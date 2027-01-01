@@ -36,6 +36,7 @@ var rain := KvRain.new()
 var wet := KvWet.new()
 var fog := KvFog.new()
 var flood := KvFlood.new()
+var isle := KvIslandSound.new()          ## palms, waves, old houses, and how large a room sounds (AD-3)
 var shore := KvShoreLook.new()            ## the sea round the island (O-3)
 var ashore := KvCoverThings.new()         ## boats, nets, carts to hide behind (O-4)
 var stopped := KvStopped.new()           ## who was outside when time stopped (K-34)
@@ -138,19 +139,20 @@ func _notification(what: int) -> void:
 		_wait_for_me(true)
 	if what != NOTIFICATION_PREDELETE:
 		return
-	for n: Variant in [lane, far, rain, wet, fog, flood, shore, ashore, storm, stopped, cover, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, trunks, tosses, guns, _thunder, _wind]:
+	for n: Variant in [lane, far, rain, wet, fog, flood, shore, isle, ashore, storm, stopped, cover, walker, sound, steps, patter, folk, layer, feel, shelters, clothes, hall, arms, crates, trunks, tosses, guns, _thunder, _wind]:
 		if is_instance_valid(n) and n.get_parent() == null:
 			_let_go(n)
 
 
-## A part that never came into the picture, and the lamps and sounds it had made for itself.
-func _let_go(n: Node) -> void:
+## A part that never came into the picture, and the lamps and sounds it had made for itself, and what those had made.
+func _let_go(n: Node, met := {}) -> void:
+	met[n] = true
 	for p: Dictionary in n.get_property_list():
 		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE == 0:
 			continue
 		var its: Variant = n.get(p.name)
-		if is_instance_valid(its) and its is Node and its != self and its != n and its.get_parent() == null and not n.is_ancestor_of(its):
-			(its as Node).free()
+		if is_instance_valid(its) and its is Node and its != self and its != n and its.get_parent() == null and not its.is_inside_tree() and not met.has(its):
+			_let_go(its, met)
 	n.free()
 
 
@@ -671,6 +673,9 @@ func _world() -> void:
 	wet.setup(lane.plan, rain.lamps)
 	shore.setup(lane, far)
 	add_child(shore)
+	isle.setup(shore, far, KvGroundPlan.wanted)
+	add_child(isle)
+	steps.rooms = isle.rooms
 	ashore.setup(lane.quarter)
 	add_child(ashore)
 	wet.film = 0.85
@@ -863,6 +868,7 @@ func _settings(on: bool) -> void:
 		set_page.changed.connect(func() -> void:
 			KvPrefs.paint(_air)
 			walker.eye.as_liked()
+			_ear_as_liked()
 			walker.screen.changes.emit(1.0))
 		set_page.view_wanted.connect(func() -> void:
 			walker.screen.view_pressed.emit()
@@ -2182,6 +2188,8 @@ func _work(dt: float) -> void:
 		if _working:
 			look.reach_k = [0.0, 0.0]
 			_working = false
+		if link and _prying.begins_with("lift/"):
+			link.pry("")                     # the hands are off them
 		_prying = ""
 		return
 	_working = true
@@ -2196,8 +2204,10 @@ func _work(dt: float) -> void:
 		look.reach_k = [0.0, 1.0 - smoothstep(0.18, 0.0, _grab_s)]
 		look.grip = out
 		return
-	if link and id != _prying and id.begins_with("crate/"):
+	if link and id != _prying and (id.begins_with("crate/") or id.begins_with("lift/")):
 		link.pry(id)
+	elif link == null and id.begins_with("lift/"):
+		rules.helps(id.get_slice("/", 1))
 	_prying = id
 	if id.begins_with("crate/"):
 		crates.pry(o.piece, hand.progress())
@@ -2443,9 +2453,19 @@ func _feel_hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String, 
 
 const EARS := ["off", "team", "near"]
 
+## Whom you want to hear (the setting). In the middle of a night the server hears of it too.
+func _ear_as_liked() -> void:
+	var to := maxi(EARS.find(str(KvPrefs.v("hear"))), 0)
+	if voice == null or voice.ear == to:
+		return
+	voice.ear = to
+	if link and voice.is_inside_tree():
+		link._do({"do": "ears", "v": to})
+
+
 func _voices() -> void:
 	voice = KvVoice.new()
-	voice.ear = maxi(EARS.find(str(KvPrefs.v("hear"))), 0)
+	_ear_as_liked()
 	voice.where = func(n: int) -> Vector3:
 		var id := "p%d" % n
 		return head_of(id) if others.has(id) and others[id].look.visible else Vector3.INF
@@ -2709,6 +2729,7 @@ func _process(dt: float) -> void:
 	air.wind = _now[1] + KvWhiteOut.WIND * snow
 	air.temperature = _now[2]
 	KvPrefs.paint(_air)
+	_eyes_get_used(dt)
 	_power_goes()
 	walker.needs.harsh = _now[4] if rules.people.me.state == "up" and _awake > LYING_S else 0.0
 	walker.needs.cosy = 2.2
@@ -2746,6 +2767,8 @@ func _process(dt: float) -> void:
 		lane.growth.stands = sound.hush         # when time stands, no leaf moves
 		lane.towns.night(snappedf(0.75 * _wet, 0.02), lane.lights.power("line/city") if lane.lights else 1.0)
 	shore.hear(walker.eye.global_position)
+	isle.weather(_now[1], falls, sound.hush)
+	isle.hear(walker.eye.global_position, place.roof, place.walls, dt, [walker.body.get_rid()])
 	ashore.look_from(walker.eye.global_position)
 	if rock and rock.since() >= 0.0:             # the sea runs out, and comes back in one wave
 		flood.stand_at(KvRockPlan.sea(rock.since(), KvNightKind.sky(level, "storm", SKY)[5]))
@@ -2979,6 +3002,18 @@ func _sky() -> Node3D:
 	_moon = KvNight.night_moon()
 	all.add_child(_moon)
 	return all
+
+
+## Away from every lamp eyes get used to the dark, as real ones do: you see who is out there (D-2019). Slowly, and beside lamps
+## it is as before. Only the place decides it, never the phone: everybody sees the same.
+const SEES_DARK := 2.3                        ## × brighter where no lamp is
+const SEES_S := [1.6, 0.7]               ## s: into the dark, into the light
+var _sees_dark := -1.0
+
+func _eyes_get_used(dt: float) -> void:
+	var to := lerpf(SEES_DARK, 1.0, smoothstep(0.01, 0.16, lane.lights.lit())) if lane.lights else 1.0
+	_sees_dark = to if _sees_dark < 0.0 else lerpf(_sees_dark, to, 1.0 - exp(-dt / (SEES_S[0] if to > _sees_dark else SEES_S[1])))
+	_air.tonemap_exposure = KvNight.EXPOSED * _sees_dark
 
 
 ## Wind between houses: slow, hollow, without a beginning.

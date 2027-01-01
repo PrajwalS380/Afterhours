@@ -58,10 +58,11 @@ func test_before_the_quay_is_water() -> void:
 	far.quarter = true
 	far.fine = 0.3
 	add_child(far)
-	var a := far.get_child(2) as MeshInstance3D
-	var arrays := a.mesh.surface_get_arrays(0)
-	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var c: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var v := PackedVector3Array()
+	var c := PackedColorArray()
+	for m in far.city:
+		v.append_array(m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+		c.append_array(m.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR])
 	var grounds := 0
 	for i in range(0, v.size(), 4):
 		if c[i].b < 0.5:

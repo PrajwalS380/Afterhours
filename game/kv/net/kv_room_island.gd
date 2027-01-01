@@ -5,7 +5,7 @@ extends KvSurviveIsland
 
 const GATHER_S := 45.0                   ## s from the first one here: who comes later still finds their place
 const EMPTY_S := 120.0                   ## s: nobody came at all, or everybody has gone
-const SOON_S := 10.0
+const STARTS_S := 10.0
 const MOST_S := 7200.0
 
 signal done
@@ -54,6 +54,11 @@ func _process(dt: float) -> void:
 		done.emit()
 	if host == null and _first >= 0.0 and (_seats.size() >= match_.get("seats", []).size() or _t - _first > GATHER_S):
 		_start()
+
+
+## A room has its own end.
+func _rest(_dt: float) -> void:
+	pass
 
 
 ## Whose ticket is that? The brain knows; in a test without one they sit down as they come.
@@ -110,6 +115,6 @@ func _event(p: int, e: Dictionary) -> void:
 		if _first < 0.0:
 			_first = _t
 	if host == null:
-		NetService.send_event(p, {"type": "later", "s": GATHER_S + SOON_S})
+		NetService.send_event(p, {"type": "later", "s": GATHER_S + STARTS_S})
 		return
 	super(p, e)

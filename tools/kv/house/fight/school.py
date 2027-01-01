@@ -14,7 +14,7 @@ P1, P2 = 22.4, 31.0                                   # walls between the rooms
 TOWER = 39.6
 GAL = 6.6                                             # where the gallery over the hall's doors ends
 BACK = 16.6                                           # the hall's back wall; behind it one eats, over that one draws
-WALK = HALL - 2.4                                     # the walk along the hall's right wall
+WALK = HALL - 3.0                                     # the walk along the hall's right wall
 TOP = 2 * S
 HIGH = 2.5
 RISE = 2.3
@@ -149,7 +149,14 @@ THINGS = (                                            # floor, what, how high, o
 )
 
 
+YARD = (                                              # the flooded playground: cover every 8 to 10 m from the street to the arches (what, high, of what, x, d, wide, long)
+    ("fallen tree", 1.1, WOOD, 19.0, 3.0, 2.4, 0.8), ("fallen tree", 1.1, WOOD, 21.4, 2.9, 2.4, 0.9), ("fallen tree", 1.1, WOOD, 23.8, 2.8, 2.2, 1.0), ("crown", 1.3, WOOD, 26.0, 2.2, 1.6, 2.2),
+    ("trough", 1.1, STONE, 33.0, 6.6, 2.2, 0.9), ("benches", 1.15, WOOD, 17.2, 7.2, 1.8, 0.9), ("benches", 1.15, WOOD, 25.4, 7.4, 1.8, 0.9), ("slide", 1.9, STEEL, 38.6, 3.2, 0.9, 2.6), ("benches", 1.15, WOOD, 31.6, 1.4, 1.8, 0.9), ("trough", 1.1, STONE, 41.2, 7.4, 1.6, 0.9))
+
+
 def things(h):
+    for name, high, stuff, x, d, w, long in YARD:
+        h.put(name, 0, x, x + w, d, d + long, high, stuff)
     for f, name, high, stuff, l in THINGS:
         for x, d, w, long in l:
             h.put(name, f, x, x + w, d, d + long, high, stuff)
