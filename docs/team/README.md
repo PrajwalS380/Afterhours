@@ -1,4 +1,6 @@
-# Three agents, one repo — working agreement
+# Working agreement
+
+> **Newest (2027-01-01): four agents in two accounts.** Read `README.md` on branch `team/board`. It stands above this page.
 
 > **Newest (2026-12-23):** planning first. Nobody builds until the owner says start. Agent C follows
 > [`agent-c-new-plan.md`](agent-c-new-plan.md); how we share work is `docs/kaalvansh/bible/45-working-together.md`.
