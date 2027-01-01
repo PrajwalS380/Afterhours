@@ -96,6 +96,24 @@ Both are numbers only (`tools/kv/house/fight/godown.py`, `chawl.py`); the fight 
   came to a third of all takedowns in some earlier versions, so moving its stacks later needs the checker again.
 - `godown_ways.json`, `chawl_ways.json`: 455 and 369 points, 706 and 690 places to hide, nothing lost. `KvStreet.ways()` learns the two names when they get a place.
 - Not there yet: surfaces, light, three distances.
+## K-57: room in the phone app (`renders/K-57-room.webp`, left old, right new)
+Measured with `godot --export-pack "Android Dev"` to a .zip: **189.58 MB before, 174.45 MB after, 15.13 MB less.**
+
+| What | Saves | Seen |
+|---|---|---|
+| Relief pictures of eleven walls and floors at 512 instead of 1024 | 9.3 MB | 2 m and 30 cm in lamp light: the same |
+| People and other scenes packed once. The engine packed them in small pieces and the APK could then do nothing with them; now they lie plain inside and the APK packs them | 4.1 MB | no change, nothing is lost. One line in `tools/ci/write_editor_settings.sh` |
+| Colour of beams and teak doors at 512: they were drawn finer (2.5 mm a dot) than all other walls (4 mm) | 1.8 MB | the same |
+
+Tried and left as it was:
+- **Brick relief** at half size: joints get softer (would be 1 MB).
+- **Light of the proof street** in the smaller format: green and purple tints on pillars (1.7 MB).
+- **One picture for two places** (a): the lane's brick is ours, the street's is a photograph. They look different, so neither can serve both.
+- **People stored several times** (c): only four small cloth pictures are double, 0.36 MB. The 37 MB are real: 16 bodies, each with its own face movements.
+- Our own .res shapes: packed plain they would grow.
+
+`tools/kv/phone_pictures.py` knows the new sizes. **Still to find if more is needed:** the smaller copies of `light_form.webp` are never read (0.85 MB), but CI asks them of every picture.
+Decision **D-3112 (Recommended):** relief at half size for walls and floors except brick.
 
 ## K-55: the proof street, first gate (grey)
 `renders/K-55-grey.webp` (clay pictures, our own characters for scale) and `renders/K-55-plan.webp` (all floors: green = cover beside you, orange = up to 4 m away; a yellow dot can be moved or tipped).
