@@ -140,7 +140,7 @@ Nothing changed yet; the Lead decides what comes first.
 **In the Lead's files, as asked:** `sites.json`, `kv_towns.gd`, `tools/kv/island/map.py`, `ground.bin`, `grows.json`, `map/island.webp`, four tests' counts; D-3115 in `docs/decisions.md`.
 Not asked for: in `tools/kv/island/ground.py` a site's own ground now stays level up to its edge, also beside a neighbour (one corner of S2 lay 24 cm low).
 
-**After the film in the real night:** the player ran against one of the night's chests, which stood in a narrow place. `ways.py` now only offers places where one still gets past; 18 places in five houses changed. In `kv_shelters.gd` the lane's S1 and S2 no longer get the long lamp cord of the town houses with the same letters.
+**After the film in the real night:** the player ran against one of the night's chests, which stood in a narrow place. `ways.py` now puts chests beside the lines people walk, never where one can't get past, and in the way only where nothing else is left; most places in five houses are new. Filmed again: nobody stops. In `kv_shelters.gd` the lane's S1 and S2 no longer get the long lamp cord of the town houses with the same letters.
 
 ## K-63: places where one is stuck (1 January 2027)
 Agent D's robot player named six places in my folders. I ran it again on this branch, longer, and probed each place in 16 directions.
