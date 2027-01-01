@@ -14,7 +14,7 @@ const ROWS := {"walk": ["kestrel", Vector3(0, 0, 1.9), 0.0, 0.0], "walk with gun
 ## Ahead and sidewards on the stick before, and after; how far the person turns; jumps
 const Tuning := preload("res://game/sim/movement_tuning.gd")
 const MOVES := {"start": [Vector2(0, 0), Vector2(0, 1), 0.0], "stop": [Vector2(0, 1), Vector2(0, 0), 0.0], "left to right": [Vector2(-1, 0), Vector2(1, 0), 0.0], "ahead to back": [Vector2(0, 1), Vector2(0, -1), 0.0],
-	"ahead to left": [Vector2(0, 1), Vector2(-1, 0), 0.0], "turn 90": [Vector2(0, 0), Vector2(0, 0), 90.0], "turn 180": [Vector2(0, 0), Vector2(0, 0), 180.0], "run and turn 90": [Vector2(0, 1), Vector2(0, 1), 90.0],
+	"ahead to left": [Vector2(0, 1), Vector2(-1, 0), 0.0], "turn 90": [Vector2(0, 0), Vector2(0, 0), 90.0], "turn 180": [Vector2(0, 0), Vector2(0, 0), 180.0], "turn right 180": [Vector2(0, 0), Vector2(0, 0), -179.0], "run and turn 90": [Vector2(0, 1), Vector2(0, 1), 90.0],
 	"jump": [Vector2(0, 0), Vector2(0, 0), 0.0], "run and jump": [Vector2(0, 1), Vector2(0, 1), 0.0]}
 
 
@@ -125,10 +125,12 @@ func _moves(a: Dictionary, cam: Camera3D, draws: bool) -> Image:
 		var up := 0.0
 		var was := []
 		var worst := 0.0
+		var cross := 1.0
+		var crossed := 0
 		for i in 160:
 			var s: Vector2 = q[0] if i < 90 else q[1]
 			if i >= 90:
-				yaw = move_toward(yaw, deg_to_rad(q[2]), deg_to_rad(360.0) / 60.0)
+				yaw = move_toward(yaw, deg_to_rad(q[2]), deg_to_rad(float(a.get("fast", 360.0))) / 60.0)
 			var wish := Basis(Vector3.UP, yaw) * Vector3(-s.x, 0, s.y)
 			var to := KvPace.RUNS * s.length() * KvPace.toward(s)
 			var g := v * Vector3(1, 0, 1)
@@ -149,6 +151,10 @@ func _moves(a: Dictionary, cam: Camera3D, draws: bool) -> Image:
 			limbs.air = at.y > 0.0
 			limbs.update(p, b, at, 1.0 / 60.0)
 			b.move(1.0 / 60.0, at, yaw, Vector3(v.x, 0, v.z))
+			if i > 90:                           # seen from behind you: how far a foot is on the other one's side
+				var d_ := (b.bone_at("foot_L") - b.bone_at("foot_R")).dot(Vector3(cos(yaw), 0, -sin(yaw)))
+				cross = minf(cross, d_)
+				crossed += 1 if d_ < -0.02 else 0
 			var flat := Vector3(at.x, 0, at.z)
 			cam.position = flat + Basis(Vector3.UP, yaw) * Vector3(0, 1.45, -4.3)
 			cam.look_at(flat + Vector3(0, 0.95 + 0.6 * at.y, 0))
@@ -185,7 +191,7 @@ func _moves(a: Dictionary, cam: Camera3D, draws: bool) -> Image:
 		var ends := []
 		for f: KvSteps.Foot in b.steps.feet:
 			ends.append(rad_to_deg(wrapf(f.yaw - yaw, -PI, PI)) * f.side)
-		print("MOVE %-16s the fastest a foot on the ground glides: %.1f m/s; at the end the toes point out %.0f and %.0f degrees" % [rows[r], worst, ends[0], ends[1]])
+		print("MOVE %-16s the fastest a foot on the ground glides: %.1f m/s; at the end the toes point out %.0f and %.0f degrees; feet at the closest %.0f cm apart, crossed for %.2f s" % [rows[r], worst, ends[0], ends[1], cross * 100.0, crossed / 60.0])
 		b.free()
 		p.free()
 	return all

@@ -255,6 +255,9 @@ func _one(i: int, dt: float) -> void:
 	var g := smoothstep(0.0, lerpf(0.95, 1.0, smoothstep(2.2, 4.0, speed)), u)      # the shin swings out before the heel comes down
 	g = lerpf(g, u * u * (2.2 - 1.2 * u), 0.55 * smoothstep(2.0, 4.0, speed))       # a runner's foot is still on its way when it lands
 	f.spot = f.from.lerp(f.to, g)
+	if not moving:                           # round the leg that stands, never through it: nobody's legs cross in a quick turn (D-2018)
+		var left := Vector3(cos(yaw), 0, -sin(yaw)) * f.side
+		f.spot += left * maxf(0.17 * size - (f.spot - other.spot).dot(left), 0.0) * smoothstep(0.0, 0.15, u) * (1.0 - smoothstep(0.8, 1.0, u))
 	var rise := f.to.y - f.from.y
 	var hy := lerpf(f.from.y, f.to.y, smoothstep(0.0, 0.55, u) if rise > 0.0 else smoothstep(0.35, 1.0, u))
 	var kick := along(KICK, speed) * lerpf(1.0, 0.55, inverse_lerp(1.0, 0.6, _short)) * (1.0 - 0.65 * on_stairs) if moving else _kick(f)      # on stairs the edge says how high
@@ -314,7 +317,7 @@ func _shift(f: Foot, other: Foot) -> void:
 		var inner := f.side == _around()
 		var late := _behind(f)
 		if off > 0.20 or late > (0.16 if inner else lerpf(0.56, 0.40, quick)) and (inner or _behind(other) < 0.16):
-			_lift(f, (0.35 if inner else 0.24) * lerpf(1.0, 0.52, quick))
+			_lift(f, (0.35 if inner else 0.24) * lerpf(1.0, 0.52, quick) * lerpf(1.0, 0.62, smoothstep(6.0, 11.0, absf(_turning))))
 		return
 	var twist := absf(wrapf(f.yaw - f.side * toe_out - yaw, -PI, PI))
 	var other_off := Vector2(other.spot.x - _home(other).x, other.spot.z - _home(other).z).length() \

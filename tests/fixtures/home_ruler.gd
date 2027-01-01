@@ -54,6 +54,7 @@ var found := {}                          ## what is wrong → where it was seen
 
 func open() -> void:
 	home = KvFireside.new()
+	home.face.title.free()                   # it only gets its place in _ready, which this face never sees
 	home.face.free()
 	face = Ink.new()
 	home.face = face
