@@ -1,5 +1,5 @@
 extends Node
-## The chawl and the godown (K-56) and the tram shed (K-60, --only 2, every other two seconds at a sprint, without a coat; --only 3: up its stairs, a shot from above, down again) in the survival night on the big island, through the real camera: somebody runs through both with
+## The chawl and the godown (K-56) and the tram shed (K-60, --only 2, every other two seconds at a sprint, without a coat; --only 3: up its stairs, a shot from above, down again; --only 4: the cinema) in the survival night on the big island, through the real camera: somebody runs through both with
 ## a gun in hand. Real walking, real walls, real lamps; the way is written down below, the others are kept away, you can't die.
 ##   xvfb-run -a godot --path . --resolution 1280x576 --fixed-fps 30 --write-movie film.avi res://tests/tools/kv_houses_film.tscn -- [--tier 1] [--only 1]
 ##   … -- --shots "1.0,a;2.2,b" --out <dir>        pictures at these seconds
@@ -10,7 +10,8 @@ const SCENES := [
 	["chawl", [Vector3(20, 0, 2.5), Vector3(16, 0, -5), [Vector3(10, 3.6, -8), Vector3(22, 4.9, -4)], [Vector3(5.8, 3.6, 1.1), Vector3(20, 2.4, 3.2)]], "kestrel/lorry"],
 	["godown", [Vector3(16, 0, 3.0), [Vector3(20, 0, 12), Vector3(20, 1.4, 27)], [Vector3(22, 4.4, 14), Vector3(13, 0.6, 20)]], "shikra/dusk"],
 	["tram_shed", [Vector3(-2, 0, -6.2), Vector3(8, 0, -8.7), [Vector3(20, 0, -8.5), Vector3(30, 1.3, -5)], Vector3(27, 0, -11.5), Vector3(37, 0, -10.5), [Vector3(20, 0, -8.5), Vector3(5, 1.3, -6)]], "kestrel/", "sprints"],
-	["tram_shed", [Vector3(-1, 0, -3.2), Vector3(3, 0, -3.2), [Vector3(11, 4.4, -1.6), Vector3(20, 0.5, -10)], Vector3(3, 0, -3.2), Vector3(8, 0, -8.7)], "kestrel/", "slowly"]]
+	["tram_shed", [Vector3(-1, 0, -3.2), Vector3(3, 0, -3.2), [Vector3(11, 4.4, -1.6), Vector3(20, 0.5, -10)], Vector3(3, 0, -3.2), Vector3(8, 0, -8.7)], "kestrel/", "slowly"],
+	["cinema", [Vector3(11.5, 0, 7), Vector3(12.5, 0, -3), Vector3(15, 0, -9.6), [Vector3(11.1, 0, -14), Vector3(15, 1.5, -34)], Vector3(11.1, 0, -30)], "kestrel/", "sprints"]]
 const SHOOTS_S := 2.6
 
 var _n := KvSurviveNight.new()
