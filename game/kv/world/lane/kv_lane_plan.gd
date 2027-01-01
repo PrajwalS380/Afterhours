@@ -74,6 +74,7 @@ const STAIR_SIDE := {"N4": 1, "N6": 1, "S3": 0, "S4": 0, "S6": 0}
 var quarter := false                   ## with the port quarter south of it (KvQuarterPlan)
 var last := "boat"                      ## tonight's last shelter, shut until the storm
 var ship := "lies"                       ## the stranded ship (K-39): "none", "comes" in this night, or "lies"
+var wide: KvGroundPlan                 ## the ground of the big island round them (chapter 70), or none
 var rock := -INF                         ## m: how far the rock of level 25 is up now (KvRock sets it)
 var data: Dictionary = {}
 var told := {}                         ## house → what the house maker says of it: blocks, marks, rooms. Empty blocks: this plan's own
@@ -92,6 +93,8 @@ static func make(quarter_ := false, last_ := "boat", ship_ := "lies") -> KvLaneP
 	p.quarter = quarter_
 	p.last = last_
 	p.ship = ship_
+	if quarter_ and KvGroundPlan.wanted:
+		p.wide = KvGroundPlan.the()
 	p.data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	p._ground()
 	for h: Dictionary in p.data.plots:
@@ -110,6 +113,8 @@ static func make(quarter_ := false, last_ := "boat", ship_ := "lies") -> KvLaneP
 		KvQuarterPlan.add(p)
 	KvShorePlan.add(p)
 	KvCoverPlan.add(p)
+	if p.wide:
+		KvTowns.add(p)
 	return p
 
 
@@ -127,6 +132,9 @@ func street(x: float) -> float:
 
 ## About how high the floor is: ground floors, alley, back court, street.
 func level(x: float, z: float) -> float:
+	if wide and KvGroundPlan.beyond(x, z) and not KvQuarterPlan.off_the_quay(self, x, z):
+		var town := KvTowns.of(x, z)
+		return wide.level(x, z) if town.is_empty() else town.at.origin.y      # its street and floors are level
 	if quarter and z > SOUTH_END:
 		return KvQuarterPlan.level(self, x, z)
 	var side := "N" if z < 0.0 else "S"

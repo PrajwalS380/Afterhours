@@ -5,7 +5,8 @@ extends Node3D
 ##   var t := KvCoverThings.new(); t.setup(lane.quarter); add_child(t); t.look_from(eye)
 
 const KINDS := ["boat", "boat over", "nets", "cart", "trough", "crates"]
-const NEAR := 17.0                       ## m
+const NEAR := [10.0, 13.0, 17.0]         ## m
+const SHADES := 32.0                     ## m: up to there they throw shadows, those of the simple shape
 const FAR := [70.0, 110.0, 150.0]        ## m: weak, middle, strong phone
 const STEP := 2.0                        ## m the eye moves until they are sorted again
 ## One thing each: old paint of boats, else a little lighter or darker
@@ -13,6 +14,7 @@ const PAINTS := [Color(1.0, 1.0, 1.0), Color(0.45, 0.85, 1.15), Color(1.25, 0.62
 
 var near := {}                           ## kind → MultiMeshInstance3D
 var far := {}
+var shade := {}                          ## what the moon and lamps see of them
 var _all := {}                           ## kind → [[Transform3D, Color] …]
 var _seen := Vector3.INF
 
@@ -43,7 +45,8 @@ func setup(quarter: bool) -> void:
 	for k: String in KINDS:
 		if _all[k].is_empty():
 			continue
-		for fine: bool in [true, false]:
+		for what: Dictionary in [near, far, shade]:
+			var fine := is_same(what, near)
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_colors = true
@@ -53,11 +56,11 @@ func setup(quarter: bool) -> void:
 			var x := MultiMeshInstance3D.new()
 			x.multimesh = mm
 			x.material_override = KvThings.material()
-			x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if fine else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if is_same(what, shade) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			x.set_instance_shader_parameter("outside", 0.5)
 			x.set_instance_shader_parameter("dust", 0.2)
 			add_child(x)
-			(near if fine else far)[k] = x
+			what[k] = x
 
 
 func rain(wet: float) -> void:
@@ -74,12 +77,16 @@ func look_from(eye: Vector3) -> void:
 	for k: String in near:
 		var fine: Array = []
 		var plain: Array = []
+		var dark: Array = []
 		for p: Array in _all[k]:
 			var m := eye.distance_to((p[0] as Transform3D).origin)
 			if m < most:
-				(fine if m < NEAR else plain).append(p)
+				(fine if m < NEAR[clampi(Graphics.tier, 0, 2)] else plain).append(p)
+			if m < SHADES:
+				dark.append(p)
 		_fill(near[k], fine)
 		_fill(far[k], plain)
+		_fill(shade[k], dark)
 
 
 func _fill(x: MultiMeshInstance3D, list: Array) -> void:
@@ -258,13 +265,13 @@ static func _nets(b: KvBuild, fine: bool) -> void:
 			var line := []
 			for j in n + 1:
 				var x := -1.50 + 3.0 * j / n
-				var hem := 0.13 + 0.10 * sin(x * 2.3 + s) + 0.05 * sin(x * 5.1)
+				var hem := 0.24 + 0.17 * sin(x * 2.3 + s * 1.4) + 0.08 * sin(x * 5.1 + s)
 				var fold := (0.012 + 0.034 * d) * (sin(x * 17.0 + s * 1.3 + d * 1.1) + 0.6 * sin(x * 29.0 + s * 2.0 - d * 0.8)) if fine else 0.0
-				line.append(Vector3(x * (1.0 - 0.03 * d), lerpf(1.735, hem, d), s * (0.07 + 0.29 * pow(d, 0.8)) + fold))
+				line.append(Vector3(x * (1.0 - 0.03 * d), lerpf(1.735, hem, d), s * (0.07 + 0.29 * pow(d, 0.8)) + (fold if fine else 0.05 * d * sin(j * 2.5 + s))))
 			rows.append(line)
-		var c := Color(0.13, 0.23, 0.22, 0.42) if s > 0.0 else Color(0.25, 0.19, 0.12, 0.45)
-		sheet(b, rows, s, func(i: int) -> Color: return c.darkened(0.35 * float(i) / rows_), true)
-		sheet(b, rows, -s, func(_i: int) -> Color: return c.darkened(0.6), true)
+		var c := Color(0.27, 0.45, 0.42, 0.5) if s > 0.0 else Color(0.50, 0.38, 0.22, 0.55)
+		sheet(b, rows, s, func(i: int) -> Color: return c.darkened(0.12 + 0.22 * float(i) / rows_), true)
+		sheet(b, rows, -s, func(_i: int) -> Color: return c.darkened(0.45), true)
 		if fine:
 			b.uv2 = Vector2(KvBuild.WOOD, 1)
 			for k in 11:                                        # corks along the hem

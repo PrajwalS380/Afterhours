@@ -5,7 +5,9 @@ extends RefCounted
 
 const SNAP := 10
 const EVERY := 2                         ## ticks between two snapshots
-const CM := 100.0                        ## places go as whole centimetres in 16 bits: ±327 m around the middle
+const CM := 100.0                        ## ways go as whole centimetres
+const GRAIN := 80.0                      ## places in 16 bits, 80 for each metre: ±409 m around MID, all of the big island and the water beside it
+const MID := Vector3(284, 0, 0)
 
 const HEAD := 47                         ## bytes before the first other person
 const EACH := 10
@@ -22,6 +24,16 @@ static func doing(b: PlayerBody) -> Doing:
 	if b.is_sliding():
 		return Doing.SLIDE
 	return Doing.WALK if b.is_on_floor() else Doing.AIR
+
+
+## A place in six bytes.
+static func put_at(b: StreamPeerBuffer, at: Vector3) -> void:
+	for k in 3:
+		b.put_16(clampi(roundi((at[k] - MID[k]) * GRAIN), -32767, 32767))
+
+
+static func at_in(b: StreamPeerBuffer) -> Vector3:
+	return Vector3(b.get_16(), b.get_16(), b.get_16()) / GRAIN + MID
 
 
 ## While you climb or go over something, your own packet ends with the exact way and how far along it you are (D-1824).
@@ -88,8 +100,7 @@ static func person(o: Dictionary) -> PackedByteArray:
 	var b := StreamPeerBuffer.new()
 	var p: PlayerBody = o.body
 	b.put_u8(o.seat)
-	for k in 3:
-		b.put_16(clampi(roundi(p.global_position[k] * CM), -32767, 32767))
+	put_at(b, p.global_position)
 	var sits := float(o.get("sits", NAN))
 	b.put_u8(roundi(fposmod(p.rotation.y if is_nan(sits) else sits, TAU) / TAU * 256.0) & 255)
 	b.put_u8((p.stance if is_nan(sits) else SITS) | doing(p) << 2 | clampi(roundi((1.0 - p.pace.breath) * 7.0), 0, 7) << 5)
@@ -122,7 +133,7 @@ static func decode(data: PackedByteArray) -> Dictionary:
 	s.others = {}
 	for i in b.get_u8():
 		var seat := b.get_u8()
-		var at := Vector3(b.get_16(), b.get_16(), b.get_16()) / CM
+		var at := at_in(b)
 		var yaw := b.get_u8() / 256.0 * TAU
 		f = b.get_u8()
 		var n := b.get_u8()

@@ -16,8 +16,30 @@ static var _all := {}
 static func places(quarter: bool) -> Array:
 	if _all.is_empty():
 		_all = JSON.parse_string(FileAccess.get_file_as_string(FILE))
-	return (_all["quarter" if quarter else "lane"] as Array).map(func(p: Array) -> Dictionary:
+	var all := (_all["quarter" if quarter else "lane"] as Array).map(func(p: Array) -> Dictionary:
 		return {"kind": p[0], "at": Vector3(p[1], p[2], p[3]), "turn": PI / 2.0 * float(p[4])})
+	return all.filter(_on_the_land) if quarter and KvGroundPlan.wanted else all
+
+
+## On the big island there's a hill where the port's beach was: up onto it, and away with what would stand in a tree or a slope.
+static func _on_the_land(p: Dictionary) -> bool:
+	if not KvGroundPlan.beyond(p.at.x, p.at.z):
+		return true
+	var g := KvGroundPlan.the()
+	var s: Vector3 = SIZES[p.kind][0]
+	var half := (Vector2(s.z, s.x) if p.turn > 0.1 else Vector2(s.x, s.z)) / 2.0
+	var low := INF
+	var high := -INF
+	for u: float in [-1.0, 0.0, 1.0]:
+		for v: float in [-1.0, 0.0, 1.0]:
+			var x: float = p.at.x + half.x * u
+			var z: float = p.at.z + half.y * v
+			if not g.is_free(x, z) or not KvTowns.of(x, z).is_empty():
+				return false
+			low = minf(low, g.level(x, z))
+			high = maxf(high, g.level(x, z))
+	p.at.y = (low + high) / 2.0
+	return high - low < 0.36
 
 
 static func add(plan: KvLanePlan) -> void:

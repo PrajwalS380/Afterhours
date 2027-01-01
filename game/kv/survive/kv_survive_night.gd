@@ -456,6 +456,7 @@ func _is_so(id: String, p: Dictionary) -> void:
 func _dresses(id: String, p: Dictionary) -> bool:
 	if id == "me" or not p.get("l") is Array or p.l.size() < 3:      # your own you know best
 		return false
+	(others[id].look as KvBody).set_over(str(p.l[3]) if p.l.size() > 3 and KvSet.SETS.has(str(p.l[3])) else "")
 	return dress_from(others[id].look.looks, p)
 
 
@@ -753,6 +754,8 @@ func _world() -> void:
 	add_child(patter)
 	shelters.setup(lane.plan, rules, lane)
 	add_child(shelters)
+	if lane.port_far:
+		lane.port_far.also(shelters)
 	clothes.plan = lane.plan
 	clothes.seed_ = seed_
 	clothes.people = int(KvSurvive.of_level(level).people)
@@ -2167,6 +2170,7 @@ func _work(dt: float) -> void:
 		_look_in_s = 1.6                     # and a moment longer: what is in it?
 	_look_in_s -= dt
 	walker.eye.aside = 1.0 if _look_in_s > 0.0 else 0.0
+	walker.eye.room = 1.0 if KvShelters.at(walker.body.global_position) != "" else 0.0
 	if fists.gun != null:
 		_look_in_s = 0.0 if not busy else _look_in_s
 	if _look_in_s > 0.0 and (walker.body.horizontal_speed() < 0.6 or busy):
@@ -2525,9 +2529,6 @@ func _went_out(who: String) -> void:
 		return
 	if link == null:
 		_packs(who)
-	var look: KvBody = walker.look if who == "me" else others[who].look
-	var v: Vector3 = (walker.body if who == "me" else others[who].body).velocity
-	look.fall_way = Vector3(signf(v.x) if absf(v.x) > 0.2 else 1.0, 0, 0)      # along the lane: there is room
 	if who == "me":
 		walker.fallen = true
 	if who == "me":
@@ -2721,6 +2722,8 @@ func _process(dt: float) -> void:
 		lane.dress.rain(0.75 * _wet)
 		cover.rain(0.75 * _wet)
 		ashore.rain(0.75 * _wet)
+		if lane.wide_look:
+			lane.wide_look.weather(0.75 * _wet)
 	var w := {"rain": falls, "wind": air.wind, "wind_dir": 75.0, "fog": sees, "quiet_minute": still(), "snow": clampf(_now[0] * 6.0 + snow, 0.0, 1.0) if frost else 0.0,
 		"lit": 0.8 * smoothstep(60.0, 28.0, _now[3]) * (0.25 if mind.dark else 1.0) if KvNightKind.has(rules.level, "fog") else 0.4 * smoothstep(50.0, 25.0, sees) + 0.55 * snow if frost else 0.0}
 	_rimes(frost)
@@ -2730,6 +2733,10 @@ func _process(dt: float) -> void:
 	storm.weather(w)
 	flood.weather({"wind": _now[1], "flood": _now[5]})
 	shore.weather(_now[1])
+	if lane.growth:
+		lane.growth.weather(0.75 * _wet, KvGrowth.sways(_now[1]))
+		lane.growth.stands = sound.hush         # when time stands, no leaf moves
+		lane.towns.night(snappedf(0.75 * _wet, 0.02), lane.lights.power("line/city") if lane.lights else 1.0)
 	shore.hear(walker.eye.global_position)
 	ashore.look_from(walker.eye.global_position)
 	if rock and rock.since() >= 0.0:             # the sea runs out, and comes back in one wave

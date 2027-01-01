@@ -6,6 +6,7 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	var num := func(k: String, d: int) -> int: return int(a[a.find(k) + 1]) if a.has(k) else d
 	var talk := a.has("--talk")
+	KvGroundPlan.wanted = not a.has("--narrow")      # the big island (chapter 70)
 	KvSurvivor.far_m = -1.0 if not a.has("--look") else 40.0
 	for r in num.call("--runs", 1):
 		KvSurviveNight.level = num.call("--level", 1)
@@ -17,6 +18,7 @@ func _ready() -> void:
 		var fights := [0, 0]
 		n.rules.wave.connect(func(w: String) -> void: told.append("%s@%d" % [w, n.rules.t]))
 		n.rules.went_out.connect(func(w: String) -> void: told.append("out %s(%s)@%d by %s with %s%s, %.0f m%s" % [w, n.others[w].kind if n.others.has(w) else "you", n.rules.t, n.rules.people[w].by, n.rules.people[w].with, " in the head" if n.rules.people[w].head else "", n.where(w).distance_to(n.where(n.rules.people[w].by)) if n.rules.people.has(n.rules.people[w].by) else 0.0, "" if n.rules.dares() else ", enough"]))
+		var land := {"on": 0.0, "up": 0.0, "shots": 0, "blows": 0, "houses": {}, "upstairs": 0.0, "watch": 0.0, "shots_up": 0}      # how much of the night happens on the open land
 		var up_there := [0, 0]                # shots and blows on the rock itself (D-1864)
 		n.rules.went_down.connect(func(_w: String) -> void: fights[1] += 1)
 		n.crates.opened.connect(func(_a: Vector3, w: String) -> void: told.append("%s opens a crate@%d, %d come" % [w, n.rules.t, n.others.values().filter(func(o: KvSurvivor) -> bool: return o.want == "look").size()]))
@@ -40,11 +42,14 @@ func _ready() -> void:
 		for o: KvSurvivor in n.others.values():
 			o.shot_at.connect(func(k: String) -> void:
 				told.append("%s fires a %s@%d" % [o.id, k, n.rules.t])
+				land.shots_up += 1 if KvGroundPlan.wanted and KvTownFloors.up(o.at()) != "" else 0
+				land.shots += 1 if KvLandWays.on_land(Vector2(o.at().x, -o.at().z)) else 0
 				if n.rock and n.rock.on_board(o.at()):
 					up_there[0] += 1)
 			o.fists.broke.connect(func(k: String) -> void: told.append("%s broke@%d" % [k, n.rules.t]))
 			o.fists.landed.connect(func(_x: String, _h: float, _v: Vector3, _b: bool) -> void:
 				fights[0] += 1
+				land.blows += 1 if KvLandWays.on_land(Vector2(o.at().x, -o.at().z)) else 0
 				if n.rock and n.rock.on_board(o.at()):
 					up_there[1] += 1)
 		n.rules.t = n.rules.long * num.call("--from", 0) / 100.0      # percent of the night: only its end
@@ -64,6 +69,14 @@ func _ready() -> void:
 					if n.rules.people[o.id].state != "up":
 						continue
 					guns.up += 0.5
+					land.up += 0.5
+					var house := KvTowns.house_at(o.at() + Vector3.UP) if KvGroundPlan.wanted else ""
+					if KvGroundPlan.wanted and KvTownFloors.up(o.at()) != "":
+						land.upstairs += 0.5
+						land.watch += 0.5 if o.want == "watch" and o._arrived() else 0.0
+					if house != "":
+						land.houses[house] = float(land.houses.get(house, 0.0)) + 0.5
+					land.on += 0.5 if KvLandWays.on_land(Vector2(o.at().x, -o.at().z)) else 0.0
 					if o.fists.gun == null or o.fists.gun.empty():
 						continue
 					guns.gun += 0.5
@@ -117,6 +130,7 @@ func _ready() -> void:
 			print("FIGHT ON THE ROCK level %d seed %d: %d shots, %d blows, %d came up with a loaded gun" % [n.rules.level, n.seed_, up_there[0], up_there[1], armed.size()])
 			print("ROCK ", ", ".join(on.filter(func(l: String) -> bool: return " out " not in l)))
 		print("GUNS level %d seed %d: %s" % [n.rules.level, n.seed_, guns])
+		print("LAND level %d seed %d: %s" % [n.rules.level, n.seed_, land])
 		print("BAG level %d seed %d: %s, two guns %d" % [n.rules.level, n.seed_, bag, n.others.values().filter(func(o: KvSurvivor) -> bool: return not o.fists.of(0).is_empty() and not o.fists.of(1).is_empty()).size()])
 		print("STUCK level %d seed %d: %d %s" % [n.rules.level, n.seed_, stuck.size(), "; ".join(stuck)])
 		n.queue_free()

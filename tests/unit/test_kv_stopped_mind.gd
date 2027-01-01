@@ -112,7 +112,7 @@ func test_a_street_lamp_of_the_quarter_that_is_out_holds_nobody_back() -> void:
 	var nobody: Array[KvStopped.One] = []
 	m.begin(nobody, plan)
 	for l in KvLamps.table(plan):
-		if int(l.n) < KvQuarterLamps.FROM:
+		if int(l.n) < KvQuarterLamps.FROM or int(l.n) >= KvTownLamps.FROM:
 			continue
 		for id: String in [l.id, "lane/lamp/%d" % l.n]:
 			m.out = {}

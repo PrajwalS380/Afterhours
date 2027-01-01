@@ -52,7 +52,7 @@ func test_it_isnt_there_on_level_6_and_comes_on_level_7() -> void:
 	assert_eq([KvShipPlan.tonight(6), KvShipPlan.tonight(7), KvShipPlan.tonight(8), KvShipPlan.tonight(25)], ["none", "comes", "lies", "lies"])
 	var none := KvLanePlan.make(true, "boat", "none")
 	assert_false(none.blocks.any(func(b: KvLanePlan.Block) -> bool: return b.group in ["ship", "ship rubble"]), "no block of it on level 6")
-	assert_near(none.level(-25, 160), none.data.foot, 0.01, "and no floor")
+	assert_true(none.level(-25, 160) < 0.0, "and no floor, only the sea")
 	for n: int in [6, 7]:
 		assert_false(KvGround.at_level(n).places.any(func(p: Array) -> bool: return p[0] == "ship"), "no shelter on level %d" % n)
 		assert_false(KvGround.at_level(n).coats.any(func(c: Array) -> bool: return c[1] < -18.3), "no coat in it on level %d" % n)

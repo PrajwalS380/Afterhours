@@ -27,6 +27,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
 | K-26 Passers-by | joined by the Lead. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
+| K-55 The proof street | **third gate, in review** | `renders/K-55.webp`; film sent; first gate: `renders/K-55-grey.webp`, `renders/K-55-plan.webp` | The surface shader must be measured on a real phone |
 | K-27 Life behind windows | not begun: left out for now, by order of the Lead (24 December) | | |
 | K-29 Shelters that fail | in review. **Open: the time on a phone** | `renders/K-29.webp`: all five kinds at the third sign, breaking, and as they stay. A film of 49 s from real play went to the owner | The broken bricks along the wall's hole sit too evenly, like a comb |
 | K-30 The last shelter | in review. **Open: the time on a phone** | `renders/K-30.webp`: before and now. A film of 32 s from real play went to the owner | The big floor looks swept: nothing is wet or trodden where people come in from the storm |
@@ -46,6 +47,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | O-2 Firing (the owner, 26 December) | built. **Open: somebody who listens on a phone; beside real sound (nothing here can fetch one)** | `renders/O-2.webp`: before and now. A film with sound went to the owner: hands, gun, fire, brass and sound are the game's own; a script pulls the trigger, and spare rounds never run out in it | The voices are computed and only measured. No ear has judged them yet |
 | K-51 Cloudburst, the first Living gun | made, in review: all ten powers and its nest. Its waking film of 4 to 6 s isn't made. Tin Tiger and Kite Cutter follow in their own PRs. **Open: the time and graphics memory on a phone, somebody listening, the black outlines shown to others** | `renders/K-51-lane.webp` (own eye, Middle), `-powers-lane` (3 m, nest, storm), `-near`, `-designs`, `-powers`, `-nest`, `-outlines`. A film went to the owner: the gun, its hands and shots are the real ones; flame, line, nest and storm are called by the film | The storm over the lane is still a soft round puff, not a heavy cloud |
 | K-51 Tin Tiger and Kite Cutter | joined without their fine near views; those come now | `renders/K-51-own-eye.webp`: held, aimed, shot, a moment later. 1.41 MB and 1.52 MB in the repo, each whole gun with nest and sign (allowed: 1.6 MB) | The Kite Cutter's two green tail ends stand out beside the sights. They hide nothing of the target. **Open: the time on a phone, and how they feel in a hand** |
+| K-54 Clothes of the Rainkeeper: coat, hat, boots, cistern | made and worn, in review. **Open: the time on a phone; the Lead's code that lets a player own and wear them** | `renders/K-54-six.webp`: all six people in grey, a gun at the shoulder. `renders/K-54.webp`: in the lane, beside Cloudburst | The knots and rain of the coat's silver thread are drawn on flat cloth: from 1 m one sees that they have no height |
 | K-52 3:17, Last Tram, Eelheart, Atlas Moth, Stepwell | all five made, in review, each with its own sculpted shape, every power and a nest | `renders/K-52-five.webp`: each from the side, held in the lane, its nest | From 3 m the small carving melts together: one sees the outline and the light, not the work in it. **Open: the time on a phone, somebody listening, how they feel in a hand** |
 | K-49 Looks for Bronze and Silver Chests, the three chests | all made, in review. The sculpted Living and Storied ones are K-51 to K-53. **Open: the time on a phone** | `renders/K-49.webp`: the chests in your cove, some of the 36 looks |
 | K-48 The 14 guns in their normal look | all in the game except the bow and the Lamplighter, which have no rules yet; in review. **Open: beside a photo of real worn metal and wood (nothing here can fetch one), somebody who knows guns and can name none of them, the time on a phone** | `renders/K-48.webp`: first row before, second row now, then all 14, wet, snow, soot, over the sights in rain, loading, Low. `renders/K-48-sides.webp`: each from six sides | From very near, big flat steel is one even tone; its scratches are fine lines, there are no deep dents. The bow has not been in a hand yet |
@@ -60,6 +62,106 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-23 First machines | in review. **Open: time on a phone, black shapes shown to 10 players, a real driver, sitting inside (needs the Lead's seated body)** | `renders/K-23.webp`: tram at the stop from two sides and from the steps, both guns wet and hot, a real hand, bicycle, hand cart, inside the tram, carts in the lane, two black shapes | Nobody drives or rides the tram. The thumbs of most hands stay about 1 cm off the steel. Houses across the tram street are plain walls |
 | O-3 The sea at every edge | in review | `renders/O-3.webp`: before and after. 0 walls at the edge of any map; every way out ends in the sea. One more draw | The new ground behind the last houses and round the tram sheds is still bare. O-4 puts things there |
 | O-4 Cover everywhere | in review | `renders/O-4.webp`. Open ground more than 8 m from something to kneel behind: port 9,344 m² before, 13 m² now; lane alone 7,861 before, 16 now. From all 19,578 m² of roofs there is a way down | One shape per kind (two for boats), so on an empty shore one sees the same net frame three times |
+
+## K-55: the proof street, first gate (grey)
+`renders/K-55-grey.webp` (clay pictures, our own characters for scale) and `renders/K-55-plan.webp` (all floors: green = cover beside you, orange = up to 4 m away; a yellow dot can be moved or tipped).
+
+| | Merchant's house, 18 × 16 m | Workshop, 24 × 12 m |
+|---|---|---|
+| Rooms | 14 on 3 floors, 31 to 104 m² | 8 on 2 floors, 47 to 84 m² |
+| Doors | 1.3 to 2.2 m | 1.3 to 2.2 m, three shutters of 3.4 m |
+| Stairs | 2.05 m; a wooden one across the hall, iron ones outside, 1.6 m | 2.1 and 1.6 m |
+| Ways in | 5 doors on the ground, 3 sides, 15 high ones | 6 on the ground, 3 sides, 10 high ones |
+| Cover | 1,500 points, none farther than 4 m | 1,000 points, none farther than 4 m |
+| Three fights of 8 people, 3 minutes each | most in one room 29 %, nobody stuck | most in one room 29 %, nobody stuck |
+| Camera nearer than 1.2 m | 2.3 % | 2.1 % |
+
+**Run it:** `python3 tools/kv/house/fight_check.py merchant works --write game/kv/world/street` (needs numpy and scipy, 40 s). It writes a house only when every rule holds. Clay pictures: `tools/kv/house/fight/clay.py`.
+
+**What the machine taught us, for the 41 houses:**
+- One stair alone becomes the place where half of all people fall. Two inside, far from each other, and the fights spread by themselves.
+- A door too many makes a room worse: each one is another direction to hide from.
+
+**Honest limits**
+- The eight fighters are simple ones inside the checker. They choose rooms, run, hide and shoot, but they aren't the computer players of the game. Those come when the street stands in the game.
+- The camera number holds when inner walls are cut open for it, as chapter 71 says. If every wall pushed the camera, it would be 6 to 8 %, over the 5 % allowed. So this house needs that part of yours.
+- Low cover is 1.1 m high, not 0.8 to 1.0: our crouched person is about 1.2 m high, so 1.0 m doesn't hide the head.
+- Weakest thing: from outside both houses are still plain boxes. Their faces come with the surfaces.
+
+## K-55: the proof street, third gate (weight, any place, the night)
+`renders/K-55.webp`: the street on the big island at 10, 30 and 90 m, by night and by day, and the rooms.
+
+| Measured here, Middle | Result | Goal |
+|---|---|---|
+| Heaviest place in the street | 128,550 triangles | 150,000 |
+| Heaviest room | 111,957 | 120,000 |
+| Whole street from 18 m outside, without gardens | 57,800 | 60,000 |
+| Whole street from 60 m | 3,880 in 2 draws | 6,000 in 2 draws |
+| `fight_check` | both houses pass | pass |
+| In the app, packed and zipped | 18.8 MB: 6.4 MB shapes, 12.4 MB pictures and light | your 8.5 MB, counted another way |
+| The same files in the repo | 10.0 MB | – |
+
+**In the night** (five streets, `KvTowns` says where):
+```gdscript
+var look := KvTownsLook.new()
+add_child(look)
+look.setup(lane.lights)                                  # lamps shot out go dark
+look.night(rain, lane.lights.power("line/city"))         # when it changes; the same again costs nothing
+look.look_from(eye, Graphics.tier)                       # each picture
+look.mend()                                              # a new night: all lamps whole
+```
+One street alone: `KvStreet.new(false)` (without gardens), any place, any turn of 90°, then `night(rain, power)` and `look_from(eye, tier)`.
+
+- **Lamps** stand in `KvLamps.table(plan)` when the plan is wide, as `street/T1/lamp/3`, numbers from 200. `KvLampGlass.hit` finds them, so the server needs nothing new. Hearths and the forge are no glass and burn on.
+- **Ways and cover:** `KvStreet.ways("merchant")`, `KvStreet.ways("works")`: points, links (walk, door, stair, window, jump), cover (which side, how high, how one fires past it), places for crates, coats and a shelter fire. All in the street's own metres. A test walks every link through the real blocks. Made by `tools/kv/house/ways.py`.
+- **Two more stacks of bales** stand in the merchant's hall, 2 m high. `merchant.json` and `works.json` are new, so what is solid changed a little.
+- Only what can be seen from a place is drawn; the computer worked that out for each room and each 4 m of ground (`bake.py`).
+
+**Found on the way**
+- Where a fine version gives way to a coarse one, dots were thrown away before the pictures were read. That can turn walls black for a third of a second, on phones too. Fixed in the street and in the older houses (`kv_house_sheet.gdshaderinc`).
+
+**Honest limits**
+- **12.4 MB of the app are pictures.** Every later house of this kind can use them again, so K-56 only adds shapes. If that is too much, half of the twelve surfaces can go to 512 pixels: about 5 MB less, and softer walls from near.
+- Nobody has walked it inside the running night yet; the pictures come from my picture tool.
+- The time on a real phone is still open. Low still uses the same surface shader.
+- Weakest thing: at 90 m by day the island's bare hills around it look poorer than the street.
+
+**Asks for the Lead**
+- **Size:** 18.8 MB for the first street, is that all right? See the first limit.
+- `KvGrowth` puts a rock of 3 m before the west end of the first street and grass on its paving. Please keep the growth out of `KvTowns.of(x, z)` and about 6 m before each end.
+
+## K-55: after the third gate
+- **Black walls in the snow** (level 6): not the snow. `kv_lane.gd` asked for the streets' looks before it had made them, so the plain blocks of all five
+  streets were drawn over their houses. Fixed; 29,000 to 37,000 triangles less in the two pictures measured; `test_no_plain_block_lies_over_a_street` keeps it so.
+- **Size**: six surfaces (paint, moss, roof, both tins, concrete) have 512 dots in place of 1024: 2.2 MB less in the app (their pictures 9.9 → 7.7 MB zipped,
+  measured on the compressed files). The largest single file left is the stored light, 3.5 MB; coarser, its smooth walls would show squares.
+- **Low** has a cheaper shader (`kv_street_low.gdshader`): at most 7 to 9 looks into pictures for each dot, not 14. On this machine 12 to 17 % less time for the
+  whole picture in three views at night. A real phone hasn't measured it. Broken places in the paint sit elsewhere than on Middle.
+- **The rain coat's half belt** with two buttons lies over the step at the back. The coats' belt was laid inwards since chapter 25, so no coat ever showed
+  one; I turned only the half belt outwards. Asks for the Lead: shall the other coats show theirs too?
+- Changed in your files: `kv_coat.gdshader`.
+
+## K-55: the proof street, second gate (surfaces, light, day, rain, night)
+`renders/K-55.webp`: six pictures. The film (20 s) went to the owner and the Lead.
+
+**What is new**
+- Twelve photographed surfaces from Poly Haven, all CC0, each with its line in `docs/kaalvansh/sources.md`. Over them lie our own paint, broken plaster with bricks behind it, damp from the ground, dirt under ledges and rain. So no wall repeats, and one set of pictures can paint every house of the island in any colour.
+- Every room has its furniture, lamps, doors, louvres, beams and coloured glass. Eight neighbours, palms and yards stand around.
+- The light of the sky, of bounced sun and of all lamps was worked out once by the computer (`bake.py`, 90 s). The phone only mixes the three: one house serves day, rain and night.
+
+| Measured here | Result | Allowed |
+|---|---|---|
+| Triangles in one picture, with shadows, Middle | about 320,000 without people, 360,000 with two | 400,000 |
+| Draws | 51 to 80 | 400 |
+| New textures, packed as in the APK | 12.1 MB | 12 MB |
+| Shapes of the whole street | 5.0 MB | – |
+
+**Run it:** `bake.py DIR`, then `kv_street_pack.tscn -- --in DIR`; pictures `kv_street_shot.tscn`, film `kv_street_film.tscn`. In the game: `KvStreet.new()`, `street.hour("rain")`, `KvStreet.blocks()` for what stops a body.
+
+**Honest limits**
+- The film is staged: a person of ours follows a written way over the real blocks and stairs. The street isn't in the game yet, no computer player has fought in it, and nobody can shoot at its walls.
+- The surface shader is the heaviest we have: about 12 reads of pictures for each point of a wall. I can't measure a phone here. Low needs a lighter one, without the broken plaster; it isn't made yet.
+- 12.1 MB is 0.1 MB over. If more is needed elsewhere, sandstone and tiles can shrink first.
 
 ## How to use it (for the Lead)
 ```gdscript
@@ -585,6 +687,37 @@ Same calls as above. Tin Tiger: `"tin_tiger"`, on the Breaker. Kite Cutter: `"ki
 - In the repo: Tin Tiger 1.41 MB, Kite Cutter 1.52 MB, each with its nest and sign.
 - Triangles of the Kite Cutter: near 39,250, middle 9,849, far 1,362, gun and look together.
 - The white signs lie with yours in `game/ui/signs`.
+
+## K-54: how to use a set of clothes from a wreck
+```gdscript
+KvSet.LOOKS                                        # rain_coat, rain_hat, rain_boots, rain_cistern; words, part of the body, what they're made of
+body.wear(KvSet.over(found, looks))                # found = what the person wears by the rules, looks = what they own and put on
+KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low), middle to 15 m (Low 9 m), far
+```
+- **One idea:** a house in the rain. The shoulders are a tiled roof of enamel with silver edges, the hat has a gutter that drips and a breaking wave as its crest, silver water runs up the boots, and on the back hangs a glass cistern with a small storm in it. When it rains the cistern fills, the gutter runs, water finds its way over the silver.
+- **Two layers, as you asked:** the cloth is the coat that `KvWorn` cuts from the body, with a weave of its own (rain and rolling waves in silver thread). The sculpted parts sit on bones or on the nearest point of this person's own shirt.
+- **Fits all six people** from one sculpture: every part measures the person's arms, legs, head and shoulders when it is put on (tested).
+- **No numbers.** They aren't in `KvWardrobe.PIECES`: nobody finds them, no chest holds them, and the night's rules don't know them. What was found under a look still keeps out rain and cold (tested).
+- **Size:** 835 KB for all four pieces with all three distances. The largest file is the near picture, 402 KB (over the 200 KB line, asked on 26 December).
+- **Faces:** near 17,894 for the whole set, middle about 6,840, far about 2,200. One drawing for each piece.
+- **Seen from 20 m at night:** the set gives 3,579, what people find lies between 2,783 (cape) and 9,489 (poncho). It is near the dark end, but not outside. From 4 to 9 m on it loses its polish.
+- From your own eyes: hat, collar and tiles aren't in the picture, the silver cuffs are. The sights stay free.
+- **For all clothes people find:** the box round a coat was drawn 60 cm too wide, so it took in lamps far away, used up its eight, and stayed dark when a gun flashed beside it. It is 10 cm now, and coats light up with every shot (`kv_worn.gd`).
+- Made by `tools/kv/sculpt/rainkeeper.py`, `bake.py`, `tests/tools/kv_set_pack.tscn`. Pictures `kv_set_shot.tscn`, films `kv_set_film.tscn` and `kv_living_film.tscn -- --wear …`.
+
+**Small edits in your files:** `game/kv/people/kv_body.gd`, `wear()`: it asks `KvWardrobe.of(k)` in place of `PIECES.has(k)`, so a look can be worn, and it tells the coat about its silver hem.
+
+**The new cut of the coat (31 December), `renders/K-54-coat.webp`:** the skirt falls from the widest place of the hips in one line with the back and widens evenly to the hem. The body and the thighs are measured first, so nothing stands off like a shelf. Seven long folds, deeper towards the hem; a slit at the back from 25 cm below the belt that opens with a wide step; the cloth above the belt meets the skirt, also when somebody kneels. In still air the cloth keeps its cut, running and wind move it freely. Every long coat of the game has the new cut (oilskin, town coat, greatcoat). Changed for it: `kv_coat.gd`, `kv_coat.gdshader`, `kv_coat_top.gdshader`, new `kv_coat_meets.gdshaderinc`.
+
+**Asks for the Lead (K-54):**
+- `wrecks.json` is yours: the set should take the place of Gold Seams, Salt Tide, Moss Garden and Cinder in the Rainkeeper's wreck. How do you want clothes named there? For example `set/rainkeeper`.
+1. Owning and wearing: ids such as `wear/rain_coat` in the purse, a place to choose them, and `KvSet.over()` where a person is dressed, also for the others in the shared night (looks only, the rules keep the found piece).
+2. Which four of The Rainkeeper's nine smaller things they replace in `wrecks.json` and `wreck.ts`. My proposal: the five that differ by their pattern only are the weakest, so Gold Seams, Salt Tide, Moss Garden, Cinder.
+
+| ID | What | Why |
+|---|---|---|
+| D-3110 (Recommended) | A look lies over the found piece and has no numbers at all | Nobody can buy warmth or dryness, and the night stays the same for all |
+| D-3111 (Recommended) | A set is seen at 20 m no better and no worse than coats people find, measured by a tool | The same rule as for guns (D-1895) |
 
 ## K-52: five more Living guns
 Same calls as K-51. No colour versions (D-1931). Everything is sculpted by our own code in `tools/kv/sculpt/`, nothing comes from outside.

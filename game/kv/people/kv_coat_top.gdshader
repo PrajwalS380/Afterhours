@@ -3,6 +3,7 @@ render_mode cull_disabled;
 // The coat above the belt: the person's shirt once more, a little outside itself. Drawn over the shirt (material_overlay).
 // Vertex colour as in kv_cloth: red = shirt, blue = the kurta's skirt (the coat's own cloth hangs there).
 #include "res://game/kv/people/kv_coat_look.gdshaderinc"
+#include "res://game/kv/people/kv_coat_meets.gdshaderinc"
 uniform mat4 chest_back = mat4(1.0);                     // from the body's space to the resting chest
 uniform vec3 neck = vec3(0.0, 1.5, 0.0);
 varying vec3 rest;
@@ -11,7 +12,7 @@ varying float near;
 void vertex() {
 	rest = (chest_back * vec4(VERTEX, 1.0)).xyz;
 	float body = 1.0 - smoothstep(0.16, 0.24, abs(rest.x));
-	VERTEX += NORMAL * mix(0.013, 0.018, body);
+	VERTEX += NORMAL * meets(rest - neck, abs(rest.x) < 0.24, mix(0.013, 0.018, body));
 	near = 1.0 - smoothstep(1.2, 4.0, length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz));
 }
 

@@ -2,8 +2,12 @@ extends "res://tests/test_case.gd"
 ## The island's edge (O-3): no walls and no end, on every side steps into the sea, and the sea brings everybody back.
 
 
+## The lane and the port alone; the big island's coast has its own tests (test_kv_wide_ground).
 func _plan(quarter: bool) -> KvLanePlan:
-	return KvLanePlan.make(quarter, "boat", "none")
+	KvGroundPlan.wanted = false
+	var p := KvLanePlan.make(quarter, "boat", "none")
+	KvGroundPlan.wanted = true
+	return p
 
 
 ## The highest ground under a point, as the plan has it.
@@ -23,7 +27,7 @@ func test_no_walls_at_the_edge() -> void:
 
 func test_every_way_out_ends_in_the_sea() -> void:
 	for quarter: bool in [false, true]:
-		var p := KvLanePlan.make(quarter, "boat", "none")
+		var p := _plan(quarter)
 		p.blocks = p.blocks.filter(func(b: KvLanePlan.Block) -> bool: return b.group != "cover")      # the ground: one walks round a boat that stands on it
 		var land := KvShorePlan.land(p)
 		var lines := [[Vector2(125, 0), Vector2(1, 0)], [Vector2(125, -14), Vector2(0, -1)]]
@@ -65,7 +69,9 @@ func test_nobody_gets_away_and_everybody_gets_back() -> void:
 	var lane := KvLane.new()
 	lane.quarter = true
 	lane.ship = "none"
+	KvGroundPlan.wanted = false
 	get_tree().root.add_child(lane)
+	KvGroundPlan.wanted = true
 	var land := KvShorePlan.land(lane.plan)
 	for c: Array in [[Vector3(112, 0, 150), Vector2(1, 0)], [Vector3(60, 0, 232), Vector2(0, 1)], [Vector3(150, 0, 0), Vector2(1, 0)], [Vector3(125, 0, -40), Vector2(0, -1)], [Vector3(-23, 0, 60), Vector2(-1, 0)], [Vector3(-12, 0, 0), Vector2(-1, 0)]]:
 		var w := KvWalker.new()

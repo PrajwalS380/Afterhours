@@ -34,6 +34,8 @@ Small rooms may exist, as a store or a wash place, but never on the only way.
 4. Different stuff, different protection: a stone counter stops everything, a cupboard two or three rounds, a curtain nothing. It breaks piece by piece.
 5. Some things move: a table is tipped over, a cupboard pushed before a door, a steel shutter pulled down. **This is ours: people build their cover from the house.**
 6. No dead end without a second way: a hatch, a rope, a window over a tin roof, a thin wall that a shotgun opens.
+7. Low cover one shoots over standing is 1.1 m, over crouching 0.8 m.
+8. Upstairs is never one stair only: two inside stairs, or one inside and one outside. Otherwise one person at the top holds the whole house.
 
 ## Six kinds of buildings
 | Kind | Size | Floors | On the island | What it's like |

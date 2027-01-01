@@ -36,6 +36,9 @@ static func add(plan: KvLanePlan) -> void:
 	var foot: float = plan.data.foot
 	plan.blocks = plan.blocks.filter(func(b: KvLanePlan.Block) -> bool:
 		return b.name not in ["quarter wall", "harbour wall", "harbour edge", "tram street end"])
+	if plan.wide:
+		_wide(plan)
+		return
 	plan._group = "sea bed"
 	plan.block("sea bed", -90, 215, -2.0, BED, -110, 300)
 	plan.block("mud", -60, 0, -1, 0, -60, KvLanePlan.NORTH_END)
@@ -54,17 +57,35 @@ static func add(plan: KvLanePlan) -> void:
 		var top := KvQuarterPlan.height(plan, far[0])
 		_side(plan, "south", func(x: float) -> float: return KvQuarterPlan.height(plan, x), top, -18.0, far[0], far[1], far[1] - 0.3, true)
 		_end(plan, "quarter east", top, far[0] - 0.3, far[0], south + 11.0 + BACK, far[1], false, true)
-		plan._group = "shore quay"
-		var quay: float = foot
-		for p: Array in STAIRS:
-			for i in range(1, roundi(quay / RISER)):
-				plan.block("ghat" if quay - i * RISER > WET else "wet ghat", -18.0 - (i + 1) * TREAD, -18.0, -1.0, quay - i * RISER, p[0], p[0] + p[1])
+		_quay_steps(plan, foot)
 	else:
 		var z1 := KvLanePlan.SOUTH_END + 11.0 + BACK
 		_end(plan, "east", high, 129.0, x1, z0, z1, true, true)
 		_side(plan, "south", up, high, 0.0, x1, z1, KvLanePlan.SOUTH_END, true)
 		plan._group = "sea bed"
 		plan.block("mud", -60, 0, -1, 0, KvLanePlan.SOUTH_END, 60)
+
+
+static func _quay_steps(plan: KvLanePlan, quay: float) -> void:
+	plan._group = "shore quay"
+	for p: Array in STAIRS:
+		for i in range(1, roundi(quay / RISER)):
+			plan.block("ghat" if quay - i * RISER > WET else "wet ghat", -18.0 - (i + 1) * TREAD, -18.0, -1.0, quay - i * RISER, p[0], p[0] + p[1])
+
+
+## On the big island (chapter 70) land goes on where today's steps went down; only the harbour's edge stays as it is.
+static func _wide(plan: KvLanePlan) -> void:
+	plan.blocks = plan.blocks.filter(func(b: KvLanePlan.Block) -> bool:          # the tram street opens to the land: two houses less
+		return not (b.name == "neighbour" and (b.lo.x > 129.0 and absf(b.lo.z + b.hi.z) < 18.0 or b.lo.x > 108.15 and b.lo.x < 120.0)))
+	for b in plan.blocks:                                # and the last of the row reaches to the house at the corner
+		if b.name == "neighbour" and absf(b.hi.x - 108.1) < 0.2:
+			b.hi.x = 111.9
+	plan._group = "sea bed"
+	plan.block("sea bed", -140, 720, -2.0, KvGroundPlan.BED, -440, 440)
+	plan.block("mud", -60, -20, -1, 0, -40, KvLanePlan.SOUTH_END)
+	_sheds(plan, plan.street(120.0))
+	_quay_steps(plan, plan.data.foot)
+	KvBackRows.fit(plan)
 
 
 ## The tram goes into a shed at each end of its line, and out of it again. Behind that is the sea.
@@ -119,8 +140,14 @@ static func _end(plan: KvLanePlan, id: String, high: float, inner: float, rim: f
 		z = to + RIM[3]
 
 
-## The dry island, coarse: [Rect2 …]. The ship counts where it lies.
+## The dry island, coarse: [Rect2 …], or the big island's ground first (KvGroundPlan). The ship counts where it lies.
 static func land(plan: KvLanePlan) -> Array:
+	if plan.wide:
+		var all_: Array = [plan.wide]
+		if plan.ship != "none":
+			var s: Dictionary = KvQuarterPlan.data().ship
+			all_.append(Rect2(s.x0, s.z0, -18.0 - s.x0, s.z1 - s.z0))
+		return all_
 	var high: float = plan.street(120.0)
 	var o := out_at(high, 0.8)
 	var z0 := KvLanePlan.NORTH_END - 11.0 - BACK
@@ -139,7 +166,12 @@ static func land(plan: KvLanePlan) -> Array:
 static func out(lands: Array, x: float, z: float) -> Array:
 	var best := INF
 	var way := Vector3.ZERO
-	for r: Rect2 in lands:
+	for r: Variant in lands:
+		if r is KvGroundPlan:
+			var o: Array = r.out(x, z)
+			best = o[0]
+			way = o[1]
+			continue
 		var near := Vector2(clampf(x, r.position.x, r.end.x), clampf(z, r.position.y, r.end.y))
 		var d := near.distance_to(Vector2(x, z))
 		if d < best:
