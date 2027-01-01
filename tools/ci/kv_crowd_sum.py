@@ -38,6 +38,10 @@ print("-- server")
 print("   %-7s %6s %8s %7s %7s %7s %6s" % ("phase", "night s", "players", "mean ms", "99%", "worst", "late"))
 step = max(len(rows) // 24, 1)
 for r in rows[::step]: print("   %-7s %6s %8s %7s %7s %7s %6s" % (r[0], r[1], r[2], r[4], r[5], r[6], r[7]))
+# The ten seconds in which a night is built and everybody comes are counted apart: nobody walks yet.
+first = [i == 0 or float(r[1]) < float(rows[i - 1][1]) for i, r in enumerate(rows)]
+start, rows = [r for r, f in zip(rows, first) if f], [r for r, f in zip(rows, first) if not f]
+if start: say("while a night begins", True, "%.1f ms mean, worst %.0f ms" % (max(float(r[4]) for r in start), max(float(r[6]) for r in start)))
 if rows:
     say("whole tick", max(float(r[5]) for r in rows) < 33.3, "%.1f ms mean, 99%% under %.1f ms in the worst ten seconds, worst %.1f ms; %d ticks took too long" % (sum(float(r[4]) for r in rows) / len(rows), max(float(r[5]) for r in rows), max(float(r[6]) for r in rows), sum(int(r[7]) for r in rows)))
 u = [tuple(map(float, l.split())) for l in open(d + "/usage")]

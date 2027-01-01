@@ -8,6 +8,7 @@ const BUDGET_US := 33333
 
 var ticks: PackedInt32Array = []
 var _from := 0
+var _in := -1                            ## the tick it began in
 var _last := Node.new()
 
 
@@ -23,10 +24,11 @@ func _init() -> void:
 
 func _physics_process(_dt: float) -> void:
 	_from = Time.get_ticks_usec()
+	_in = Engine.get_physics_frames()
 
 
 func over() -> void:
-	if _from > 0:
+	if _in == Engine.get_physics_frames():   # a night that rested isn't a long tick
 		ticks.append(Time.get_ticks_usec() - _from)
 
 

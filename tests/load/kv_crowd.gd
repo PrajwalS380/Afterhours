@@ -65,6 +65,8 @@ class Phone:
 	var walked := 0.0
 	var did := {"coat": 0, "arm": 0, "crate": 0, "blow": 0, "fire": 0, "hit": 0}
 	var ends := ""
+	var over := false
+	var nights := 0
 
 
 var _a: Dictionary
@@ -133,6 +135,8 @@ func _dial(p: Phone) -> void:
 
 func _event(p: Phone, e: Dictionary) -> void:
 	match str(e.get("type", "")):
+		"packed":
+			_event(p, KvSurviveLink.unpacked(e))
 		"survive":
 			p.on = true
 			p.n = int(e.n)
@@ -165,7 +169,10 @@ func _event(p: Phone, e: Dictionary) -> void:
 				p.back = "out"
 		"night_soon":
 			p.on = false
-			p.ends = "next night"
+			p.over = false
+			p.nights += 1
+			p.ends = "asks"
+			p.line.send_event_to_server({"type": "here", "z": true, "looks": {}})
 		"sv":
 			for x: Dictionary in e.l:
 				_told(p, x)
@@ -197,6 +204,7 @@ func _told(p: Phone, x: Dictionary) -> void:
 		"hit":
 			p.did.hit += 1 if int(x.by) == p.n else 0
 		"closed":
+			p.over = true                        # the next one is built: silence is no wonder now
 			if _closed < 0.0:
 				_closed = _t
 
@@ -369,7 +377,7 @@ func _physics_process(_dt: float) -> void:
 			continue
 		if st == NetService.Status.CONNECTED and p.ends == "dials":
 			p.ends = "asks"
-			p.line.send_event_to_server({"type": "here", "looks": {}})
+			p.line.send_event_to_server({"type": "here", "z": true, "looks": {}})
 		elif st == NetService.Status.FAILED and p.ends in ["dials", "asks", "plays", "waits"]:
 			p.lost += 1
 			p.on = false
@@ -378,7 +386,7 @@ func _physics_process(_dt: float) -> void:
 		if not p.on:
 			continue
 		p.on_s += TICK
-		p.quiet += TICK
+		p.quiet = 0.0 if p.over else p.quiet + TICK
 		p.tick += 1
 		var c := InputCommand.new()
 		c.tick = p.tick
@@ -412,7 +420,7 @@ func _end() -> void:
 		var pn := p.pings.size()
 		out.append({"i": p.i, "n": p.n, "bad": p.bad, "ends": p.ends, "state": p.state, "joined_ms": p.joined_ms, "on_s": snappedf(p.on_s, 0.1), "snaps": p.snaps, "gap": snappedf(maxf(p.gap, p.quiet), 0.01), "gaps": p.gaps,
 			"in_b": p.line.in_b, "out_b": p.line.out_b, "in_p": p.line.in_p, "out_p": p.line.out_p, "peak": p.peak, "ping": p.pings[pn / 2] if pn else -1, "ping_99": p.pings[int(pn * 0.99)] if pn else -1,
-			"later": p.later, "lost": p.lost, "dropped": p.dropped_ms >= 0, "back": p.back, "back_ms": p.back_ms, "most": p.most, "seen": snappedf(p.seen / maxf(p.snaps, 1), 0.1), "walked": roundi(p.walked), "did": p.did})
+			"later": p.later, "lost": p.lost, "dropped": p.dropped_ms >= 0, "back": p.back, "back_ms": p.back_ms, "most": p.most, "seen": snappedf(p.seen / maxf(p.snaps, 1), 0.1), "nights": p.nights, "walked": roundi(p.walked), "did": p.did})
 	var f := FileAccess.open(str(_a.get("out", "user://crowd.json")), FileAccess.WRITE)
 	f.store_string(JSON.stringify({"phones": out, "seconds": _t, "worst_dt": _worst_dt, "closed": _closed}))
 	f.close()
