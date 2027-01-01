@@ -60,6 +60,8 @@ func _ready() -> void:
 	if bare:
 		plan.without_cover()
 	planned.emit(plan)
+	var wedges: Array[PackedVector3Array] = []
+	var ramps := WorkerThreadPool.add_task(func() -> void: wedges.append_array(KvRamps.of(plan)), true, "ramps") if solid else -1
 	marks = KvMarks.from_json(plan.marks)
 	for p in marks.problems:
 		push_error(p)
@@ -135,7 +137,8 @@ func _ready() -> void:
 	doors.setup(self)
 	add_child(doors)
 	if solid:
-		_ramps()
+		WorkerThreadPool.wait_for_task_completion(ramps)
+		_ramps(wedges)
 	if lamps:
 		_lamps()
 
@@ -151,12 +154,11 @@ func _show(group: String, list: Array) -> void:
 	body.set_meta("blocks", list)                 # shape number → block, for steps and bullets
 	body.collision_layer = 1 | 1 << (KvWalker.FEET_LAYER - 1)      # bodies and feet; ramps are for bodies only
 	for b: KvLanePlan.Block in list:
-		var c := b.corners()
 		if solid:
 			var s := CollisionShape3D.new()
 			if b.leans():
 				var hull := ConvexPolygonShape3D.new()
-				hull.points = c
+				hull.points = b.corners()
 				s.shape = hull
 			else:
 				var box := BoxShape3D.new()
@@ -436,10 +438,10 @@ func under_roof(p: Vector3) -> bool:
 
 
 ## Bodies slide up a stair on these, feet never see them.
-func _ramps() -> void:
+func _ramps(wedges: Array[PackedVector3Array]) -> void:
 	var body := StaticBody3D.new()
 	body.name = "ramps"
-	for points in KvRamps.of(plan):
+	for points in wedges:
 		if plan.ship == "comes" and points[0].x > -19.0 and points[0].x < -16.0 and points[0].z > 158.0 and points[0].z < 165.0:
 			continue                                             # KvShip brings it with the ship
 		var s := CollisionShape3D.new()
