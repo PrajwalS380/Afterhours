@@ -109,3 +109,13 @@ func test_people_near_you_stand_on_their_floor() -> void:
 	assert_true(seen.size() >= 6, "met: %s" % [seen.keys()])
 	assert_true(worst[0] < 0.35, "off the floor: %s" % [worst])
 	n.free()
+
+
+## Every night brings its own moon; one that is gone must not be called when the phone changes its quality (phone build 460).
+func test_a_moon_leaves_nothing_behind() -> void:
+	var before := Graphics.tier_changed.get_connections().size()
+	for i in 3:
+		var m := KvNight.night_moon()
+		assert_near(m.directional_shadow_max_distance, 45.0 if Graphics.tier >= 2 else 30.0, 0.01)
+		m.free()
+	assert_eq(Graphics.tier_changed.get_connections().size(), before, "nobody listens any more")
