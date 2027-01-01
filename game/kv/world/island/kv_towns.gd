@@ -9,7 +9,7 @@ extends RefCounted
 const FILE := "res://game/kv/world/island/sites.json"
 const UP := 0.05                         ## m that its paving lies over the ground
 ## The kinds of streets, in the order of KvStreet.STREETS. middle and half: its level ground, in its own metres. rows: the closed
-## houses beside the two, x0, x1, z0, z1, high. paved: x from and to. houses: the letter each has in names like "T1M".
+## houses beside the two, x0, x1, z0, z1, high. paved: x from and to, or slabs: x0, x1, z0, z1. houses: the letter each has in names like "T1M".
 ## floors: how high each floor of a house lies. rooms: [house, what kind of shelter, how many it holds, where they stand]
 const KINDS := [
 	{"middle": Vector3(8.5, 0, 3.75), "half": Vector2(31, 25), "paved": [-20.0, 36.0], "houses": {"M": "merchant", "W": "works"}, "floors": {"M": [0.0, 4.0, 8.0], "W": [0.0, 4.0]},
@@ -18,7 +18,9 @@ const KINDS := [
 		"rooms": [["M", "strong", 8, Vector2(3.2, -3.0)], ["W", "strong", 8, Vector2(3.6, 11.0)]]},
 	{"middle": Vector3(16, 0, 8), "half": Vector2(36, 26), "paved": [-16.0, 48.0], "houses": {"C": "chawl", "G": "godown"}, "floors": {"C": [0.0, 3.6, 7.2], "G": [0.0, 4.4]},
 		"rows": [[36.2, 46.0, -9.0, 0.0, 12.6], [-14.0, -4.0, -9.0, 0.0, 9.8], [38.4, 47.5, 7.5, 16.5, 9.6], [-15.5, -6.2, 7.5, 16.5, 12.9]],
-		"rooms": [["C", "strong", 10, Vector2(26.5, -10.1)], ["G", "strong", 12, Vector2(15.7, 27.4)]]}]
+		"rooms": [["C", "strong", 10, Vector2(26.5, -10.1)], ["G", "strong", 12, Vector2(15.7, 27.4)]]},
+	{"middle": Vector3(18, 0, -11), "half": Vector2(28, 17), "slabs": [[-7.5, 0.0, -26.5, 3.0], [40.0, 42.0, -26.5, 3.0], [0.0, 40.0, -26.5, -24.0], [0.0, 40.0, 0.0, 3.0]], "houses": {"S": "tram_shed"}, "floors": {"S": [0.0, 4.4]},      # one house alone, its tracks come in from the west
+		"rows": [], "rooms": [["S", "strong", 12, Vector2(18.4, -21.2)]]}]
 ## What a block of the two houses is for steps and bullets
 const NAMES := {"wall": "house wall", "floor": "stone floor", "roof": "stone roof"}
 const STUFFS := {"wood": "furniture", "steel": "iron thing", "cloth": "cloth thing", "stone": "stone thing", "brick": "house wall"}
@@ -63,7 +65,8 @@ static func boxes(kind := 0) -> Array:
 			out.append([b[0] - b[1] * 0.5, b[0] + b[1] * 0.5, str(b[2]), str(b[3])])
 		for r: Array in KINDS[kind].rows:
 			out.append([Vector3(r[0], -0.6, r[2]), Vector3(r[1], r[4], r[3]), "closed", "brick"])
-		out.append([Vector3(KINDS[kind].paved[0], -0.6, 0.0), Vector3(KINDS[kind].paved[1], 0.0, KvStreet.WIDE), "street", "stone"])
+		for p: Array in KINDS[kind].get("slabs", [KINDS[kind].get("paved", [0.0, 0.0]) + [0.0, KvStreet.WIDE]]):
+			out.append([Vector3(p[0], -0.6, p[2]), Vector3(p[1], 0.0, p[3]), "street", "stone"])
 		_boxes[kind] = out
 	return _boxes[kind]
 
@@ -121,6 +124,8 @@ static func house_at(p: Vector3) -> String:
 			out = "M"
 		elif q.x > KvStreet.TURN - 23.7 and q.x < KvStreet.TURN - 0.3 and q.z > KvStreet.WIDE + 0.3 and q.z < KvStreet.WIDE + 11.7 and q.y > -0.5 and q.y < 8.4:
 			out = "W"
+	elif t.kind == 2:
+		out = "S" if q.x > 0.3 and q.x < 39.7 and q.z < -0.3 and q.z > -23.7 and q.y > -0.5 and q.y < 8.2 else ""
 	elif q.x > 0.3 and q.x < 31.7 and q.z < -0.3 and q.z > -13.7 and q.y > -0.5 and q.y < 10.6:
 		out = "" if q.x > 8.75 and q.x < 23.25 and q.z > -6.85 else "C"        # its yard is open to the sky
 	elif q.x > -3.7 and q.x < 35.7 and q.z > KvStreet.WIDE + 0.3 and q.z < KvStreet.WIDE + 21.7 and q.y > -0.5 and q.y < 8.4:
@@ -128,10 +133,16 @@ static func house_at(p: Vector3) -> String:
 	return "" if out == "" else t.id + out
 
 
+## The letter of the house on this side of the street.
+static func side(kind: int, z: float) -> String:
+	var all_: Array = KINDS[kind].houses.keys()
+	return all_[0 if all_.size() < 2 or z < KvStreet.WIDE * 0.5 else 1]
+
+
 ## The floor below this height, over the street (q in the street's own metres).
 static func floor_below(kind: int, q: Vector3) -> float:
 	var out := 0.0
-	for y: float in KINDS[kind].floors.values()[0 if q.z < KvStreet.WIDE * 0.5 else 1]:
+	for y: float in KINDS[kind].floors[side(kind, q.z)]:
 		if y < q.y - 0.2:
 			out = y
 	return out

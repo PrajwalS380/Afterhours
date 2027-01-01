@@ -127,3 +127,23 @@ func test_the_pack_lies_along_the_whole_back() -> void:
 	assert_true(b.worn.pack.position.distance_to(b.worn.pack.home) < 0.12, "standing, it is where its straps come from")
 	assert_true(absf(b.worn.pack.basis.determinant() - 1.0) < 0.001, "never stretched")
 	b.queue_free()
+
+
+## From behind one saw a man with crossed legs (owner, 1 January 2027): the hips pointed 40 degrees to the right while he went straight
+## ahead. Hips and knees point where one goes, and no foot stands on the other one's side (D-2000).
+func test_the_legs_go_where_he_goes() -> void:
+	var tool: GDScript = load("res://tests/tools/kv_legs.gd")
+	for q: Array in [["kestrel", Vector3(0, 0, 1.9), 0.0, 14.0, 0.0], ["kestrel", Vector3(0, 0, 4.7), 0.0, 14.0, 0.0], ["kestrel", Vector3(0, 0, 6.5), 0.0, 14.0, 0.0], ["revolver", Vector3(0, 0, 4.7), 0.0, 14.0, 0.0],
+			["kestrel", Vector3(0, 0, -3.5), 0.0, 16.0, 0.0], ["kestrel", Vector3(0, 0, 2.0), 0.0, 16.0, 1.0], ["kestrel", Vector3(4.2, 0, 0), 50.0, 20.0, 0.0], ["kestrel", Vector3(-4.2, 0, 0), -50.0, 20.0, 0.0]]:
+		var r: Array = await _goes(q[0], q[1], 1.4, q[4])
+		var b: KvBody = r[0]
+		var said := [0.0, 0.0, 0.0, 0.0, 0.0]
+		for i in 48:
+			b.move(1.0 / 60.0, b.global_position + (q[1] as Vector3) / 60.0, 0.0, q[1])
+			var g: Array = tool.measure(b, atan2(q[1].x, q[1].z))
+			for k in 5:
+				said[k] += g[k] / 48.0
+		for k in 3:
+			assert_near(said[k], q[2], q[3], "%s going %s: %s" % [q[0], q[1], ["hips", "left knee", "right knee"][k]])
+		assert_true(said[4] < 0.2 and said[3] > 0.05, "%s going %s: feet %.2f m apart, crossed %.0f %%" % [q[0], q[1], said[3], said[4] * 100.0])
+		b.queue_free()
