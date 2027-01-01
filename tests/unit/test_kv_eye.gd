@@ -92,6 +92,7 @@ func test_it_comes_in_softly_beside_a_wall() -> void:
 ## In a house it stands over your shoulder and not at the far wall (chapter 71), and it comes in softly.
 func test_in_a_house_it_stands_nearer() -> void:
 	var e := _eye()
+	var ceiling := _thing(Vector3(20, 0.2, 20), Vector3(0, 3.5, 0))
 	await get_tree().physics_frame
 	_look(e)
 	var out := Vector2(e.global_position.x, e.global_position.z).length()
@@ -105,7 +106,26 @@ func test_in_a_house_it_stands_nearer() -> void:
 	var near := Vector2(e.global_position.x, e.global_position.z).length()
 	assert_true(out > 3.9 and near > 2.0 and near < 2.6, "%.2f m outside, %.2f m inside" % [out, near])
 	assert_true(most < 5.0, "softly: %.1f m/s" % most)
+	ceiling.free()
 	e.queue_free()
+
+
+## The owner looks at the legs all the time: from head to foot one is in the picture walking, running, firing and in a hall (D-2009).
+func test_head_and_feet_are_in_the_picture() -> void:
+	for c: Array in [["walks", 0.0, false, 0.0], ["runs", 1.0, false, 0.0], ["fires", 0.0, true, 0.0], ["runs in a hall", 1.0, false, 1.0], ["fires in a hall", 0.0, true, 1.0]]:
+		var e := _eye()
+		await get_tree().physics_frame
+		e.pitch = -0.13
+		e.rush = c[1]
+		e.pointing = c[2]
+		e.room = c[3]
+		for i in 120:
+			e.follow(Vector3.ZERO, Vector3(0, 1.62, 0), 0.0, 0.0, 1.0 / 30.0)
+		for p: Vector3 in [Vector3(0, 0.02, 0), Vector3(0, 1.78, 0)]:
+			var q := e.global_transform.affine_inverse() * p
+			var up := rad_to_deg(atan2(absf(q.y), -q.z))
+			assert_true(up < e.fov * 0.5, "%s: %.2f m high lies %.0f degrees from the middle, the picture ends at %.0f" % [c[0], p.y, up, e.fov * 0.5])
+		e.queue_free()
 
 
 func _thing(size: Vector3, at: Vector3) -> StaticBody3D:
@@ -198,5 +218,5 @@ func test_it_comes_nearer_when_you_point() -> void:
 	e.pointing = true
 	_look(e)
 	var near := Vector2(e.global_position.x, e.global_position.z).length()
-	assert_true(near < far_ - 1.2 and near > 2.5, "%.2f, then %.2f m" % [far_, near])
+	assert_true(near < far_ - 0.4 and near > 3.2, "%.2f, then %.2f m" % [far_, near])
 	e.queue_free()

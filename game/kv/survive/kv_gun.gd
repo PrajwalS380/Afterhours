@@ -5,7 +5,7 @@ extends RefCounted
 
 const QUEUE_S := 0.14                     ## s a finger that was a little early is remembered
 const OWED := 4                          ## shots at most that wait for their turn
-const RAMP_S := 0.12
+const RAMP_S := 0.14
 const RAISED_S := 2.2                     ## s it stays up after a shot
 
 const LONG_MAG := 1                       ## a longer magazine: "more" instead of "holds"

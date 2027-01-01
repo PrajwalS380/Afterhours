@@ -6,13 +6,15 @@ extends Camera3D
 const BACK := 4.3                        ## m behind you: you take up a third of the picture's height, the rest is the place and who is in it (D-1871)
 const SIDE := 0.56
 const UP := 1.84
-const CLOSER := 2.25                     ## m it comes nearer when you run: you see the back work (D-1983)
+const CLOSER := 0.5                      ## m it comes nearer when you run: you see the legs work (D-2009; 2.25 m cut them off)
 const POST := 1.25                       ## m before the lens where a post is left out
 const PLAIN_NEAR := 0.05
 const TILTS := 0.26                       ## rad the picture tilts for who leans: 15°
 const NEARER := 1.25                     ## m it comes nearer in a fight
-const POINTS := 1.55                     ## m it comes nearer while your gun is up: you see it work (D-1994)
+const POINTS := 0.7                      ## m it comes nearer while your gun is up (D-1994, D-2009)
 const ROOM := 2.2                        ## m behind you inside a house: over the shoulder, above the furniture (chapter 71)
+const HALL := 3.5                        ## m … and in a hall, where there is room: from head to foot (D-2009)
+const HALL_HIGH := [3.9, 5.2]            ## m from the floor to what is overhead: a room, a hall
 const OVER_IT := 2.6                     ## m, to see what the hands do
 const LATE_S := 0.06
 const THICK := 0.16                      ## m the camera keeps from walls
@@ -70,6 +72,7 @@ var _other := false                      ## it looks over the other shoulder, be
 var _over := 0.0
 var _tight := 0.0
 var _room_v := 0.0
+var _hall := 0.0                         ## 0…1: that house is a hall
 var sights := false                      ## over the sights of a gun: into the eyes at once, a longer lens
 var lens := 46.0                         ## degrees over the sights
 var aim := 0.0                           ## 0…1 over the sights: the gun says it, so hand, picture and lens move as one (D-1865)
@@ -127,6 +130,10 @@ func follow(feet: Vector3, head: Vector3, low: float, _out: float, dt: float, no
 	var r := KvGun.glide(_room, _room_v, room, 2.7, dt)      # soft at both ends: a doorway is no jump
 	_room = r.x
 	_room_v = r.y
+	var tall := 0.0
+	if room > 0.0:
+		tall = smoothstep(HALL_HIGH[0], HALL_HIGH[1], 1.0 + _free(get_world_3d().direct_space_state, feet + Vector3.UP, Vector3.UP, HALL_HIGH[1], not_these))
+	_hall = lerpf(_hall, tall, 1.0 - exp(-1.6 * dt))      # slowly: under a gallery it is a hall still
 	var late := 1.0 - exp(-dt / maxf(late_s, 0.001))
 	var turn := Basis(Vector3.UP, yaw + aside_look.x) * Basis(Vector3.RIGHT, clampf(pitch + aside_look.y, -1.25, 1.1))
 	inside = move_toward(inside, 1.0 if first_person or indoors else 0.0, dt / (0.28 if first_person else 0.45))
@@ -171,7 +178,7 @@ func follow(feet: Vector3, head: Vector3, low: float, _out: float, dt: float, no
 	_last = feet
 	_yaw_was = yaw
 	var side := _beside(space, _at, turn.x * signf(_side), absf(_side), not_these) * signf(_side)
-	var most := lerpf((BACK - maxf(maxf(NEARER * _fight, POINTS * _points), CLOSER * _rush)) * stand - OVER_IT * _aside, minf(ROOM, BACK * stand) - 0.6 * _aside, _room)
+	var most := lerpf((BACK - maxf(maxf(NEARER * _fight, POINTS * _points), CLOSER * _rush)) * stand - OVER_IT * _aside, minf(lerpf(ROOM, HALL, _hall), BACK * stand) - 0.6 * _aside, _room)
 	# a wall close behind this shoulder: over the other one, until there is room again (D-1984)
 	if not jumped and _room < 0.5 and aim <= 0.0:
 		var here := _past(space, _at, side, turn, most, not_these)
