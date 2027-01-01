@@ -3,7 +3,9 @@ extends KvSurvivor
 ## A player on the server of a shared survival night. The phone sends what the thumbs do; this body does it by the same
 ## rule. When the line is gone for a while the night doesn't stand still: they look after themselves as the others do.
 
-const QUEUE := 20                         ## commands that may wait: two thirds of a second. With 8 a bunch that came late was thrown away, and its player pulled back by two metres (D-2016)
+const QUEUE := 26                         ## commands that may wait: those of a silence (KvLink.STOPS) and those on their way. With 8 a bunch that came late was thrown away, and its player pulled back by two metres (D-2016)
+const GAP := 5                           ## ticks without a command: that is a hole, not a tremble
+const HANGS := 90                        ## ticks somebody stays in the middle of a climb while their line is silent
 const FEW := 5                            ## so many may wait because a line wavers. More is a bunch: caught up at two in a tick
 const WAITS := 12                         ## ticks without a command before the body stops
 const AWAY_S := 6.0                       ## s: then the computer looks after them
@@ -22,6 +24,8 @@ var away_s := 0.0
 var foe_s := 0.0
 var shown := 0                            ## the tick their picture showed when they fired
 var prying := ""                          ## the crate they work at, or who they help up: "lift/p3"
+var gap_from := -1000                    ## the server's tick at which their line last fell silent, and how far their phone had counted then
+var gap_ack := 0
 var lift_sure := false                   ## their phone held on to the end: the last ticks are the server's
 var mend_from := 1 << 40                 ## the tick their hands began at a bandage
 var pry_from := 0                         ## tick
@@ -136,6 +140,14 @@ func _physics_process(dt: float) -> void:
 		foe_near = ""
 
 
+## When did they begin what the phone says it began at its own tick `t`? Now, or earlier if the line was silent just before; never
+## earlier than that time allows, and never more than `most` ticks ago.
+func began(t: int, now_: int, most := 60) -> int:
+	if t <= gap_ack or now_ - gap_from > most + 30:
+		return now_
+	return clampi(gap_from + t - gap_ack, now_ - most, now_)
+
+
 ## Nothing heard for that long: nobody knows whether the finger is still down.
 func silent(seconds: float) -> bool:
 	return gone() or _dry > seconds * Engine.physics_ticks_per_second
@@ -151,8 +163,13 @@ func _skip() -> void:
 func _commands(dt: float) -> void:
 	if queue.is_empty():
 		_dry += 1
+		if _dry == GAP:
+			gap_from = (night as KvSurviveHost).tick - GAP if night is KvSurviveHost else -1000
+			gap_ack = ack
 		_owed = mini(_owed + 1, QUEUE)
 		_least = 0
+		if _dry > WAITS and _dry < HANGS and body.is_mantling():
+			return                               # half over the sill: waits for their steps, or the phone is set down somewhere else
 		if _dry > WAITS or not _heard:
 			var c := InputCommand.new()
 			c.yaw = last.yaw

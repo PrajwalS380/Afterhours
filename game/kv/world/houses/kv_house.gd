@@ -84,6 +84,7 @@ static func _simpler(n: String) -> bool:
 ## Which versions a phone draws, from near to far: chapter 46's three, and for weak phones a plainer one beside you.
 const VERSIONS := {"weak": ["plain", "middle", "far"], "middle": ["house", "middle", "far"], "strong": ["house", "plain", "far"]}
 const ENDS := [8.0, 45.0]               ## metres to the house at which the next version is there alone
+const DEEP := 1.5                       ## m behind the front: what stands deeper one hardly ever sees from the street (kv_house_deep.tscn)
 const FADE := 1.5                       ## it comes dot by dot over so many metres of walking, never by itself
 
 const THINGS := {"weak": [2.0, 4.0, false, 0.1], "middle": [8.0, 16.0, true, 0.5], "strong": [20.0, 45.0, true, 1.0]}      ## metres for small things, for furniture; first floor from the street; how soon they get thinner
@@ -188,6 +189,16 @@ func leave_out(eye: Vector3) -> void:
 	for n: String in parts:
 		if seen.x == 0 and n.ends_with("_front") or seen.y == 0 and n.ends_with("_back"):
 			(parts[n] as MeshInstance3D).visible = false
+
+
+## The spaces of its storeys: [name in KvSeen's table, where], near the front and deep in the house.
+func spaces(id: String) -> Array:
+	var s: Dictionary = told.size
+	var out := []
+	for k in int(s.storeys):
+		for q: Array in [["near", -DEEP, 0.0], ["deep", -s.deep, -DEEP]]:
+			out.append(["%s %s %d" % [q[0] + " space", id, k], transform * AABB(Vector3(0, k * s.storey, q[1]), Vector3(s.wide, s.storey, q[2] - q[1]))])
+	return out
 
 
 ## Where it stands: (x, z).

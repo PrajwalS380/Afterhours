@@ -36,6 +36,11 @@ func _ready() -> void:
 			here_i_am())
 
 
+## How bad the line is for who plays: 0 good, 1 nothing heard for a second, 2 it's gone and being dialled again.
+func bad() -> float:
+	return 2.0 if _cut_s >= 0.0 else clampf((_quiet_s - 0.4) / 0.6, 0.0, 1.0) if on else 0.0
+
+
 func here_i_am() -> void:
 	_try_in = 0.0
 	NetService.send_event_to_server({"type": "here", "z": true, "looks": KvPurse.kept().worn()})
@@ -47,11 +52,6 @@ func alone() -> void:
 	counts = false
 	if NetService.status == NetService.Status.CONNECTED:
 		NetService.send_event_to_server({"type": "alone"})
-
-
-## The tick others are drawn at.
-func shown() -> float:
-	return _show + Engine.get_physics_interpolation_fraction()
 
 
 func here() -> Array:
@@ -77,7 +77,7 @@ func wish(id: String) -> void:
 
 
 func pry(id: String) -> void:
-	_do({"do": "pry", "id": id})
+	_do({"do": "pry", "id": id, "t": _past[-1].c.tick if not _past.is_empty() else 0})
 
 
 func blow(foe: String, heavy: bool) -> void:
@@ -168,6 +168,7 @@ func _event(peer: int, e: Dictionary) -> void:
 			_try_in = 0.0
 			_cut_s = -1.0
 			latest = 0
+			_silent = 0
 			now = int(e.tick)
 			near_voice = e.get("near_voice", false) == true
 			on = true
@@ -200,6 +201,7 @@ func _packet(_peer: int, data: PackedByteArray) -> void:
 	if s.is_empty() or s.tick <= latest:
 		return
 	latest = s.tick
+	_silent = 0
 	_quiet_s = 0.0
 	snapshots += 1
 	now = maxi(now, s.tick)
@@ -215,6 +217,7 @@ func _physics_process(_dt: float) -> void:
 	if not on:
 		return
 	now += 1
+	_silent += 1 if night.rules.phase != "closed" else 0
 	if not _news.is_empty():
 		if night.rules.people.me.state == "up":
 			if _news.ack == 0:                # the server hasn't heard a step from here yet
@@ -222,8 +225,7 @@ func _physics_process(_dt: float) -> void:
 			else:
 				_right(_news)
 		_news = {}
-	var to := latest - LATE
-	_show = to if absf(to - _show) > 10.0 else _show + 1.0 + clampf((to - _show) * 0.1, -0.3, 0.3)
+	_show = show_next(_show, latest)
 
 
 ## A slow phone builds the world longer than KvGuest.BUILDS_S, and the computer has walked for you meanwhile: you wake where

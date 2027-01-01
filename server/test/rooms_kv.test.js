@@ -150,6 +150,121 @@ test("a duel: one against one, a third friend makes it two against two, a fifth 
   assert.deepStrictEqual(room(P).members.map((m) => m.team), [0, 1, 0, 1]);
 });
 
+const MIN = 60 * 1000;
+// Three friends, and a match that runs.
+const three = (a, server) => {
+  const [X, Y, Z] = [a, a + 1, a + 2].map(u);
+  const c = call("room_create", X).room.code;
+  call("room_set", X, { mode: "kv_survive" });
+  call("room_join", Y, { code: c });
+  call("room_join", Z, { code: c });
+  later(11000);                               // the game servers of other tests are forgotten
+  for (const w of [X, Y, Z]) room(w);
+  hb(server);
+  return { X, Y, Z, c, key: "rooms/" + SYS + "/r_" + room(X).id };
+};
+
+test("three in a room, the host's line breaks: another leads after 30 s, and gives it back", () => {
+  const { X, Y, Z } = three(201, "gs-201");
+  give(X, "room", "h-1");
+  call("room_use_key", X, { kind: "room", order: "order-h001" });
+  call("room_helper", X, { user_id: Z, on: true });
+  later(20000);
+  assert.strictEqual(room(Y).mine, false, "20 s are a tunnel");
+  assert.strictEqual(room(Z).mine, false);
+  later(12000);
+  assert.strictEqual(room(Y).mine, false, "not who asked first");
+  assert.strictEqual(room(Z).mine, true, "the helper");
+  assert.strictEqual(room(Y).members.filter((m) => m.owner)[0].user_id, Z);
+  call("room_set", Z, { level: 1 });
+  assert.strictEqual(room(X).mine, true, "back: it's their room");
+  assert.strictEqual(room(Z).mine, false);
+  assert.strictEqual(room(X).kv.key, "room", "the key stayed");
+  call("room_leave", X);
+  assert.strictEqual(room(Z).mine, true);
+  call("room_join", X, { code: room(Z).code });
+  assert.strictEqual(room(X).mine, false, "who left on purpose has given it away");
+  for (const w of [X, Y, Z]) call("room_leave", w);
+});
+
+test("a night is longer than five minutes, and the room is still there after it", () => {
+  const { X, Y, Z, c, key } = three(211, "gs-211");
+  const t = call("room_start", X).room.match.token;
+  const back = room(Y).match.token;
+  assert.strictEqual(back, t);
+  for (let i = 0; i < 12 * 6; i++) { later(10000 - 1); hb("gs-211", "in_match"); }          // 12 minutes, nobody asks
+  const z = room(Z);
+  assert.ok(z, "who was knocked out first is back in the room");
+  assert.strictEqual(z.match.token, t, "and who closed the game in the middle finds the way back in");
+  assert.strictEqual(z.mine, false, "nobody takes the room from a host who plays");
+  for (let i = 0; i < 6 * 6; i++) { later(10000 - 1); hb("gs-211", "in_match"); }
+  hb("gs-211", "ended");
+  later(20000);
+  assert.strictEqual(room(X).mine, true);
+  assert.strictEqual(room(X).match, null, "that match is over");
+  assert.strictEqual(room(Y).code, c);
+  hb("gs-211");
+  later(31000);
+  hb("gs-211");
+  for (const w of [X, Y, Z]) room(w);
+  assert.ok(call("room_start", X).room.match.token !== t, "once more, with everybody");
+  hb("gs-211", "ended");
+  later(5 * MIN + 1000);
+  assert.strictEqual(room(X), null, "five minutes after the end nobody is there: closed");
+  assert.strictEqual(store[key], undefined);
+});
+
+test("a game server that broke down doesn't keep the room, and its people come back to it", () => {
+  const { X, Y, Z } = three(221, "gs-221");
+  call("room_start", X);
+  for (let i = 0; i < 40; i++) { later(10000 - 1); hb("gs-221", "in_match"); }
+  hb("gs-221", "idle");                       // restarted, empty
+  assert.ok(room(X));
+  assert.strictEqual(room(Y).match, null);
+  for (const w of [X, Y, Z]) call("room_leave", w);
+});
+
+test("Start tapped twice, and Start while friends still play", () => {
+  const { X, Y, Z } = three(231, "gs-231");
+  hb("gs-232");
+  const one = call("room_start", X).room.match.token;
+  assert.strictEqual(call("room_start", X).room.match.token, one, "one start");
+  assert.strictEqual([1, 2].filter((i) => hb("gs-23" + i, "idle").token).length, 1, "one game server");
+  const at = hb("gs-231", "in_match").token ? "gs-231" : "gs-232";
+  const other = at === "gs-231" ? "gs-232" : "gs-231";
+  for (let i = 0; i < 6; i++) { later(9000); hb(at, "in_match"); hb(other, "idle"); }
+  assert.throws(() => call("room_start", X), /still playing/);
+  room(Y); room(Z);
+  assert.ok(call("room_start", X).room.match.token !== one, "all three are back: another one at once");
+  for (const w of [X, Y, Z]) call("room_leave", w);
+});
+
+test("a code from a year ago opens nothing, is free again, and nobody is stuck in the old room", () => {
+  const { X, Y, Z, c, key } = three(241, "gs-241");
+  const Q = u(244);
+  later(365 * 24 * 60 * MIN);
+  assert.throws(() => call("room_join", Q, { code: c }), /No room with that code/);
+  assert.strictEqual(store[key], undefined, "the room is gone");
+  assert.strictEqual(store["rooms/" + SYS + "/c_" + c], undefined, "the code is free");
+  for (const w of [X, Y, Z]) assert.strictEqual(room(w), null);
+  const fresh = call("room_create", X).room.code;
+  assert.strictEqual(call("room_join", Q, { code: fresh }).room.members.length, 2);
+  later(-365 * 24 * 60 * MIN);
+});
+
+test("on the deck everybody wears their own: looks come from the purse, not from the phone", () => {
+  const { X, Y, Z } = three(251, "gs-251");
+  call("room_set", X, { dress: { who: "meera", wear: ["oilskin", "../x", 5, "A".repeat(99)], set: "rainkeeper" } });
+  assert.deepStrictEqual(room(Y).members[0].dress, { who: "meera", wear: ["oilskin"], set: "" }, "what they say they own counts nothing");
+  store["social/" + Y + "/kv_purse"] = { value: { on: { set: "rainkeeper", feet: "tyre_boots", ak: "ember" } }, version: next() };
+  call("room_set", Y, { dress: { who: "p_dev", wear: [] } });
+  assert.deepStrictEqual(room(X).members[1].dress, { who: "p_dev", wear: [], set: "rainkeeper,tyre_boots" });
+  assert.strictEqual(room(X).members[2].dress, undefined);
+  call("room_set", Z, { dress: "nonsense" });
+  assert.deepStrictEqual(room(X).members[2].dress, { who: "", wear: [], set: "" });
+  for (const w of [X, Y, Z]) call("room_leave", w);
+});
+
 test("the old modes are as before", () => {
   const P = u(71);
   const r = call("room_create", P).room;

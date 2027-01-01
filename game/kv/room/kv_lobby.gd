@@ -23,6 +23,8 @@ var local := false
 var invites: Array = []
 var friends: Array = []
 var keys := {"room": 0, "master": 0}
+var dress := Callable()                  ## → {who, wear, set}: how you stand on the deck. The server takes `set` from your purse itself
+var _told := ""                          ## the last of it that the server was told, and in which room
 var level_most := 1                      ## how far you have come: higher ones can't be hosted
 var looking := false                     ## for the server
 var busy := false
@@ -105,11 +107,26 @@ func _take(r: Dictionary, good := "", quiet := false) -> bool:
 	elif good != "":
 		said.emit(good, true)
 	changed.emit()
+	_dresses()
 	var m: Variant = room.get("match")
 	if m is Dictionary and str(m.get("token", "")) != "" and str(m.token) not in joined:
 		joined.append(str(m.token))
 		starts.emit(m)
 	return true
+
+
+## The others see you as you are dressed. Said once for each room, and again when you've changed.
+func _dresses() -> void:
+	if local or not inside() or not dress.is_valid() or not api.has_method("room_set"):
+		return
+	var d: Dictionary = dress.call()
+	var now := str(room.id) + JSON.stringify(d)
+	if now == _told:
+		return
+	_told = now
+	var r: Dictionary = await api.room_set({"dress": {"who": d.who, "wear": d.wear}})
+	if not r.ok and _told == now and int(r.get("code", 0)) == 0:
+		_told = ""                           # the line was gone: again with the next look
 
 
 static func tr_s(s: String) -> String:
