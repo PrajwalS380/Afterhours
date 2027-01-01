@@ -7,6 +7,8 @@ const BACK := 4.3                        ## m behind you: you take up a third of
 const SIDE := 0.56
 const UP := 1.84
 const CLOSER := 1.80                     ## m it comes nearer when you run: you see the back work (D-1983)
+const POST := 1.25                       ## m before the lens where a post is left out
+const PLAIN_NEAR := 0.05
 const NEARER := 1.25                     ## m it comes nearer in a fight
 const ROOM := 2.2                        ## m behind you inside a house: over the shoulder, above the furniture (chapter 71)
 const OVER_IT := 2.6                     ## m, to see what the hands do
@@ -154,6 +156,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		if lean.length() > 0.02:
 			head = axis + lean.normalized() * _free(get_world_3d().direct_space_state, axis, lean.normalized(), lean.length(), not_these)
 	if inside >= 1.0:
+		near = PLAIN_NEAR
 		_at = head
 		_lens = fov_behind
 		global_transform = Transform3D(turn * _hand(out), head)
@@ -220,8 +223,26 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	fov = zoom(lerpf(_lens, fov_own, smoothstep(0.0, 1.0, inside)), lens, aim)
 	if k > 0.0:
 		global_position = global_position.lerp(head, k) + turn.x * signf(_side) * PAST * sin(PI * minf(aim, 1.0)) * (1.0 - pow(aim, 6.0)) * (1.0 - smoothstep(0.0, 1.0, inside))
+	_past_a_post(space, turn, k, not_these)
 	_true = turn * _steady
 	_hear(head)
+
+
+## A post that goes by right before the lens would hide everything for a moment: it isn't drawn while it is that near (D-1992).
+## Only what has room on both sides of it: a wall never opens.
+func _past_a_post(space: PhysicsDirectSpaceState3D, turn: Basis, own_k: float, not_these: Array[RID]) -> void:
+	var wants := PLAIN_NEAR
+	if own_k <= 0.0 and _far > POST + 0.5:
+		var from := global_position - turn.z * POST
+		var f := _free(space, from, turn.z, POST, not_these, 0.25)
+		if f < POST - 0.01:
+			var sides := 0
+			for s: float in [-0.7, 0.7]:
+				sides += int(_free(space, from + turn.x * s, turn.z, POST, not_these) >= POST - 0.01)
+			if sides == 2:
+				wants = POST - maxf(f - 0.05, 0.0)
+	if near != wants:
+		near = wants
 
 
 ## × how much smaller things are than without a glass: 1, and 0.2 through it.
@@ -252,10 +273,10 @@ func own() -> bool:
 	return inside >= 1.0 or aim > 0.97
 
 
-func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: float, not_these: Array[RID]) -> float:
+func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: float, not_these: Array[RID], thick := THICK) -> float:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var s := SphereShape3D.new()
-	s.radius = THICK
+	s.radius = thick
 	q.shape = s
 	q.transform = Transform3D(Basis.IDENTITY, from)
 	q.motion = way * far
@@ -283,12 +304,14 @@ func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Ba
 	var to := from + turn.z * far - head
 	if _free(space, head, to.normalized(), to.length(), not_these) >= to.length() - 0.01:
 		return far
-	if f < 0.6:
-		return f
+	var close := far - f < 0.75              # it stands where the camera would: then it isn't drawn (_past_a_post), and nobody jumps out of its way
+	var along := 1.2 if close else minf(1.2, far - f + 0.35)
 	for s: float in [-NARROW, NARROW]:
 		var at := from + turn.z * maxf(f - 0.35, 0.0) + turn.x * s
-		if _free(space, at, turn.z, minf(1.2, far - f + 0.35), not_these) < minf(1.2, far - f + 0.35) - 0.01:
+		if _free(space, at, turn.z, along, not_these) < along - 0.01:
 			return f                         # wide: a wall
+	if close:
+		return far
 	var behind := from + turn.z * far        # and is there room behind it?
 	var back := _free(space, behind, -turn.z, far - f, not_these)
 	return far if back > 0.3 else f
