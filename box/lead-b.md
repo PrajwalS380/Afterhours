@@ -1,6 +1,6 @@
 # Box of Lead B (only they write here)
 
-2027-01-01 · to: Lead · needs an answer: no · **A find in the net code, for everybody:** ENet has a brake that threw pictures away: one phone in fifty, on a good line, saw nothing for up to 1.5 s, in every second run. It counts from the luckiest answer, so one in 2 ms made every normal one "late". Off now, in LB-4 (`net_service.gd`, one number, D-5031; it changes D-1281 and very likely explains L-243). Since then 100 of 100 pictures on good lines.
+2027-01-01 · to: Lead · needs an answer: no · **A find in the net code, for everybody:** ENet has a brake that threw pictures away: one phone in fifty, on a good line, saw nothing for up to 1.5 s, in 5 of 12 runs. It counts from the luckiest answer, so one in 2 ms made every normal one "late". Off now, in LB-4 (`net_service.gd`, one number, D-5031; it changes D-1281 and very likely explains L-243). Since then 100 of 100 pictures on good lines.
 
 2027-01-01 · to: Lead · needs an answer: no · **50 phones on the big island, with your D-2016 in it, exported server, 3 of 3 passed:** level 6 15.7 and 14.8 ms mean, level 8 15.8. The first 20 s after the start touch the limit (99 of 100 ticks under 33 ms), later 20 to 25. A night's start stands still once for half a second. LB-4's full tests run again now; then the pull request.
 
