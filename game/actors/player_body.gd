@@ -116,6 +116,8 @@ var escort: PlayerBody = null
 var _trail: PackedVector3Array = []  ## where the officer walked: a cuffed person goes round the same corners
 var _trail_of: PlayerBody = null
 const SURRENDER_SPEED := 0.4         ## × walk speed with your hands up
+const SLIPS := [0.03, 0.06, 0.10, 0.15, 0.21, 0.28, 0.36, 0.45]  ## m beside an edge one still slips past it: as deep as a door lies in its wall (D-2023)
+const SLIP_SPEED := 2.0              ## m/s
 const KNEE := 0.53                  ## m, as high a thing one steps onto without climbing (D-2002)
 var stepped_up := 0.0               ## m, risen in this tick by stepping onto something low
 const TRAIL_STEP := 0.6             ## m between two remembered footsteps of the officer who leads
@@ -497,6 +499,8 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	stepped_up = 0.0
 	if pace and on_floor and velocity.y <= 0.01 and not downed_now and stance != Stance.PRONE:
 		_step_up(before, Vector3(target_velocity.x, 0.0, target_velocity.z) * dt)
+		if stepped_up == 0.0 and stance == Stance.STAND:
+			_slip_round(before, Vector3(target_velocity.x, 0.0, target_velocity.z) * dt, dt)
 	if ways and pace and velocity.y < -2.4 and not is_on_floor() and not downed_now:
 		var hold: Array = ways.catch_edge(self)
 		if not hold.is_empty():
@@ -553,6 +557,30 @@ func _step_up(before: Vector3, wants: Vector3) -> void:
 		return
 	stepped_up = up + 0.002
 	global_position += onto + Vector3.UP * stepped_up
+
+
+## The edge of a door, a crate or a pillar stands square before the shoulder, and a hand's breadth beside it the way is free: nobody
+## stops there, one turns the shoulder and goes past (D-2023). Only standing: whoever crouches behind something wants to stay there.
+func _slip_round(before: Vector3, wants: Vector3, dt: float) -> void:
+	var far := wants.length()
+	if far < 0.008 or Vector2(global_position.x - before.x, global_position.z - before.z).length() > far * 0.6:
+		return
+	var goes := wants / far
+	var held := false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		for k in c.get_collision_count():
+			held = held or (c.get_normal(k).dot(goes) < -0.8 and c.get_normal(k).y < 0.72 and c.get_collider() is not PlayerBody)
+	if not held:
+		return
+	var from := global_transform
+	var aside := goes.cross(Vector3.UP)
+	for by: float in SLIPS:
+		for s: float in [1.0, -1.0]:
+			var to := aside * by * s
+			if not test_move(from, to) and not test_move(from.translated(to), goes * 0.35):
+				global_position += aside * s * minf(by, SLIP_SPEED * dt)
+				return
 
 
 ## One footstep every ~0.7 m on the ground (0.55 m sprinting). Containers ring like metal.
