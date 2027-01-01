@@ -244,3 +244,30 @@ func test_it_comes_nearer_when_you_point() -> void:
 	var near := Vector2(e.global_position.x, e.global_position.z).length()
 	assert_true(near < far_ - 0.4 and near > 3.2, "%.2f, then %.2f m" % [far_, near])
 	e.queue_free()
+
+
+## A wall with a hole in it: [left, right, bottom, top] of the hole.
+func _stands_behind_hole(left: float, right: float, low: float, high: float) -> float:
+	var all := [_thing(Vector3(left + 6.0, 6, 0.3), Vector3((left - 6.0) * 0.5, 3, 1.5)), _thing(Vector3(6.0 - right, 6, 0.3), Vector3((right + 6.0) * 0.5, 3, 1.5)),
+		_thing(Vector3(right - left, 6.0 - high, 0.3), Vector3((left + right) * 0.5, (high + 6.0) * 0.5, 1.5))]
+	if low > 0.0:
+		all.append(_thing(Vector3(right - left, low, 0.3), Vector3((left + right) * 0.5, low * 0.5, 1.5)))
+	var e := _eye()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_look(e)
+	var z := e.global_position.z
+	for t: Node in all:
+		t.free()
+	e.queue_free()
+	return z
+
+
+## You never see yourself through somebody's window (D-2025); a door and a wide gate stay open for the picture.
+func test_it_stays_on_your_side_of_a_window() -> void:
+	var z: float = await _stands_behind_hole(-0.4, 1.5, 0.9, 2.7)
+	assert_true(z < 1.35, "a window is wall: %.2f" % z)
+	z = await _stands_behind_hole(-0.3, 1.4, 0.0, 2.7)
+	assert_true(z > 2.5, "through a door it follows: %.2f" % z)
+	z = await _stands_behind_hole(-4.0, 4.0, 0.9, 4.0)
+	assert_true(z > 2.5, "and over a low wall: %.2f" % z)

@@ -9,6 +9,7 @@ signal sign_of(shelter: String, nth: int)  ## 1 to 3: it's going to fail
 signal failed(shelter: String)
 signal went_down(who: String)
 signal went_out(who: String)
+signal stands_again(who: String)         ## helped up, or a computer player who left their place in there to somebody real
 signal came_in(who: String, taken: int)
 
 const FILE := "res://game/kv/survive/levels.json"
@@ -312,6 +313,7 @@ func lift(id: String, dt: float, by := "") -> void:
 		p.state = "up"
 		p.life = LIFTED_LIFE
 		p.warmth = maxf(p.warmth, 20.0)
+		stands_again.emit(id)
 
 
 func stop_lifting(id: String) -> void:
@@ -394,6 +396,7 @@ func give_back(id: String) -> void:
 		p.state = "up"
 		p.in_at = -1.0
 		taken -= 1
+		stands_again.emit(id)
 
 
 ## The server says how somebody is now.
