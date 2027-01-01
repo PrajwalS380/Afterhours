@@ -58,8 +58,29 @@ def contact(toe, heel, rate):
     return d, floor
 
 
+READ = {}                                # each file is looked at twice
+
+
+def joints(path):
+    if path not in READ:
+        READ[path] = gaits.read(path)
+    return READ[path]
+
+
+def knees(path):
+    """How far both knees are bent, rad, as the marks say."""
+    j, rate = joints(path); P = {n: gaits.soft(v[1], rate, 0.05) for n, v in j.items()}; out = []
+    for e in ("Left", "Right"):
+        a, b = P[e + "Leg"] - P[e + "UpLeg"], P[e + "Foot"] - P[e + "Leg"]
+        out.append(np.arccos(np.clip((a * b).sum(1) / np.linalg.norm(a, axis=1) / np.linalg.norm(b, axis=1), -1, 1)))
+    return out
+
+
+STRAIGHT = {}                            # person → what the marks say when that leg is as straight as it gets: on some 13 degrees
+
+
 def clip(path, part):
-    j, rate = gaits.read(path)
+    j, rate = joints(path)
     P = {n: gaits.soft(v[1], rate, 0.05) for n, v in j.items()}
     R = {n: v[0] for n, v in j.items()}
     leg = np.median(np.linalg.norm(P["LeftUpLeg"] - P["LeftLeg"], axis=1) + np.linalg.norm(P["LeftLeg"] - P["LeftFoot"], axis=1))
@@ -101,24 +122,46 @@ def clip(path, part):
         flatness = ankle - (f * (-hl) + np.stack([f[:, 0] * (np.cos(roll) * hl + np.sin(roll) * up), np.cos(roll) * up - np.sin(roll) * hl, f[:, 2] * (np.cos(roll) * hl + np.sin(roll) * up)], 1))
         spot = spot + (flatness - spot) * k[:, None]
         # who rolls over the toes doesn't stand there any more: from then on the foot goes as it was recorded
+        quick = 0.45 + 0.16 * np.linalg.norm(np.gradient(root, axis=0) * rate, axis=1)
         go = np.linalg.norm(np.gradient(gaits.soft(spot, rate, 0.04)[:, [0, 2]], axis=0) * rate, axis=1)
-        e = np.flatnonzero(np.diff(np.concatenate([[False], on, [False]]).astype(int)))
-        for a, b in zip(e[0::2], e[1::2]):
-            while b < len(on) and b - a > 0.08 * rate and go[b - 1] > 0.45 and roll[b - 1] > 0.3:
+        e_ = np.flatnonzero(np.diff(np.concatenate([[False], on, [False]]).astype(int)))
+        for a, b in zip(e_[0::2], e_[1::2]):
+            while b < len(on) and b - a > 0.08 * rate and go[b - 1] > quick[b - 1] and roll[b - 1] > 0.3:
                 b -= 1; on[b] = False
-        heel = np.minimum(high, np.maximum(flatness[:, 1] - ground, 0.012 * size))
-        lift = np.where(on, 0.0, high + (heel - high) * k)
-        # out of standing and into it in a tenth of a second: 'on the ground' begins a few cm above it
+        # where the ankle of our foot is, seen from that spot: along the foot, and up
+        r0, r1 = np.maximum(roll, 0), np.minimum(roll, 0)
+        on_ = np.where(roll > 0, bl - np.cos(r0) * bl + np.sin(r0) * up, -hl + np.cos(r1) * hl + np.sin(r1) * up)
+        up_ = np.where(roll > 0, np.cos(r0) * up + np.sin(r0) * bl, np.cos(r1) * up - np.sin(r1) * hl)
         gap = np.full(len(on), 1e9); i = np.arange(len(on)); w = np.flatnonzero(on)
         if len(w):
-            k = np.searchsorted(w, i); gap = np.minimum(np.abs(i - w[np.minimum(k, len(w) - 1)]), np.abs(i - w[np.maximum(k - 1, 0)])) / rate
-        x = np.clip(gap / 0.10, 0, 1); lift = lift * x * x * (3 - 2 * x)
+            n_ = np.searchsorted(w, i); gap = np.minimum(np.abs(i - w[np.minimum(n_, len(w) - 1)]), np.abs(i - w[np.maximum(n_ - 1, 0)])) / rate
+        x = np.clip(gap / 0.10, 0, 1); x = x * x * (3 - 2 * x)               # in the air the ankle is where it was, standing the sole is
+        spot = spot + ((ankle - f * on_[:, None]) - spot) * x[:, None]
+        h = P[e + "UpLeg"] - spot - f * on_[:, None]
+        out.append([on, spot, x, roll, yawf, up_, np.hypot(h[:, 0], h[:, 2]), P[e + "UpLeg"][:, 1] - mid[:, 1]])
+    # The knee is what one sees, so it is the master (D-1977): the leg that stands says how high the hips are, the one that
+    # swings says how high its foot is. From marks on the skin alone both came out a few cm wrong, and everybody squatted.
+    key = os.path.basename(path).split("_")[0]
+    reach = [leg * np.cos(np.maximum(kn - STRAIGHT[key], np.radians(3)) / 2) for kn in knees(path)]
+    high = [o[5] + np.sqrt(np.maximum(d * d - o[6] ** 2, 0.01)) - o[7] for o, d in zip(out, reach)]
+    load = [1.0 - o[2] for o in out]; both = load[0] + load[1]
+    some = both > 0.5
+    if some.any():
+        off = np.where(some, (high[0] * load[0] + high[1] * load[1]) / np.maximum(both, 1e-6), 0) - mid[:, 1]
+        i = np.arange(len(off)); off = np.interp(i, i[some], off[some]); off = gaits.soft(off[:, None], rate, 0.10)[:, 0]
+    else:
+        off = np.full(len(mid), np.nan)
+    hip_y = mid[:, 1] + off
+    for c, o in enumerate(out):
+        on, spot, x, roll, yawf, up_, h, side = o
+        lift = hip_y + side - np.sqrt(np.maximum(reach[c] ** 2 - h * h, 0.01)) - up_
+        lift = np.maximum(lift, 0.012 * size) * x
         rel = np.einsum("nij,nj->ni", home, (spot - root))
-        out.append((on, rel[:, 0] / leg, rel[:, 2] / leg, lift / leg, roll, (np.unwrap(yawf - yaw) - np.round(np.median(yawf - yaw) / np.pi / 2) * np.pi * 2)))
+        out[c] = (on, rel[:, 0] / leg, rel[:, 2] / leg, lift / leg, roll, (np.unwrap(yawf - yaw) - np.round(np.median(yawf - yaw) / np.pi / 2) * np.pi * 2))
     chest = R["Spine1"]; hips = R["Hips"]; head = R["Head"]
     rows = {}
     rows["hip"] = np.einsum("nij,nj->ni", home, mid - root) / leg
-    rows["hip"][:, 1] = (mid[:, 1] - ground) / (leg + up - 0.0)
+    rows["hip"][:, 1] = hip_y / (leg + up)
     rows["hips"], rows["chest"], rows["head"] = (home @ m for m in (hips, chest, head))
     for e, side in (("L", "Left"), ("R", "Right")):
         for n, a, b in (("arm", "Arm", "ForeArm"), ("fore", "ForeArm", "Hand")):
@@ -163,8 +206,8 @@ def leans(m):
     return np.stack([np.arcsin(np.clip(-m[:, 1, 2], -1, 1)), np.arctan2(m[:, 0, 2], m[:, 2, 2]), np.arctan2(m[:, 1, 0], m[:, 1, 1])], 1)
 
 
-# how far people lean ahead and how high their hips are, at m/s: degrees, share of standing
-UPRIGHT = {"chest": ([0, 1.3, 2.6, 4, 6], [1, 3.5, 8, 11, 13]), "hips": ([0, 1.3, 2.6, 4, 6], [1, 2, 5, 7, 8]), "hip": ([0, 1.3, 2.6, 4, 6], [0.992, 0.984, 0.950, 0.938, 0.935])}
+# how far people lean ahead at m/s, degrees
+UPRIGHT = {"chest": ([0, 1.3, 2.6, 4, 6], [1, 3.5, 8, 11, 13]), "hips": ([0, 1.3, 2.6, 4, 6], [1, 2, 5, 7, 8])}
 
 
 def upright(all_):
@@ -182,9 +225,6 @@ def upright(all_):
             p = p.mean(0); back = rot(*p).T
             for r, _ in rs:
                 r[k] = r[k] @ back
-        high = np.concatenate([r["hip"][g, 1] for (r, _), g in zip(rs, good)]).mean() / np.interp(np.concatenate([s[g] for s, g in zip(speed, good)]), *UPRIGHT["hip"]).mean()
-        for r, _ in rs:
-            r["hip"][:, 1] /= high
 
 
 LOOP_S = 2.4                             # s: a stride closed to a ring and gone round this long
@@ -256,7 +296,12 @@ def ahead(r):
 
 def main():
     rows, looks, clips, names = [], [], [], []
-    all_ = []
+    all_ = []; bent = {}
+    for names_ in TAKE.values():
+        for f in names_ if isinstance(names_, dict) else names_.split():
+            bent.setdefault(f.split("_")[0], []).append(np.concatenate(knees(os.path.join(sys.argv[1], f + ".bvh"))))
+    for who, ks in bent.items():
+        STRAIGHT[who] = min(np.percentile(np.concatenate(ks), 1.5), np.radians(20)) - np.radians(4)
     for names_ in TAKE.values():
         for f, part in (names_.items() if isinstance(names_, dict) else ((x, None) for x in names_.split())):
             all_.append((f, *clip(os.path.join(sys.argv[1], f + ".bvh"), part)))
