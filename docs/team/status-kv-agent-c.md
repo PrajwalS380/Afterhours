@@ -100,6 +100,8 @@ Middle (`--tier 1`), 1280 × 576, seed 5, level 1 and 6, `--t 60`, real camera f
 | roof (stands at y 12) | 72, 50, 1.5708, -0.1 | 128 / 177,574 | 283 / 525,157 **over** |
 | shore | 20, -35, 3.1416, -0.1 | 361 / 358,474 | 222 / 361,091 |
 
+On level 1 the port isn't there yet (lane and shore only), so there the lane's rows count.
+
 One line for all (`--shots`): `4,0,-1.5708,-0.1,lane_low,third;45,0,-1.5708,-0.1,lane_mid,third;45,0,3.1416,-0.1,lane_mid_side,third;112,0,1.5708,-0.1,lane_end,third;30,37,0.0000,-0.1,street_37,third;60,78,0.0000,-0.1,street_78,third;31,60,-1.5708,-0.1,middle,third;-9,30,-1.5708,-0.1,quay_north,third;-9,68,-1.5708,-0.1,quay_crane,third;22,170,0.0000,-0.1,square,third;72,50,1.5708,-0.1,roof,third,y12;20,-35,3.1416,-0.1,shore,third`
 
 Where it comes from (level 6, `--who --houses` at 320 × 144; draws / thousand triangles; a part's own shadows count with the part as well as with the moon):
