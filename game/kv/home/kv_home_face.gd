@@ -15,6 +15,7 @@ const PICTURE := {"story": "pocket"}
 const SIGN := {"nights": "moon", "trunk": "coat", "bench": "gun", "bazaar": "cash", "tide": "clocks", "trail": "light", "sky": "window", "story": "watch", "set": "wheel", "frames": "watch", "room": "door"}
 const KINDS := {"rain": "drink", "fog": "wet", "dark": "light", "gale": "whistle", "flood": "ferry", "frost": "cold"}
 const SPEED := "res://game/kv/lab/speed.tscn"
+const FINGER := 48.0                     ## dp, the least a button has
 const SLIDE := 0.16                      ## × screen height, a finger has to go for the next page
 const TELLS_S := 7.5                     ## the night that just ended
 
@@ -49,6 +50,10 @@ var _kind := "face"                      ## the frames shown now
 var _pen: LineEdit                       ## your name, while you write it
 var _l := 0.0
 var _r := 0.0
+var _roll := 0.0                         ## how far the list of the bench is rolled, in rows
+var _roll_most := 0                      ## rows that don't fit
+var _row_h := 1.0
+var _rolls := false
 
 
 func _ready() -> void:
@@ -77,6 +82,7 @@ func _ready() -> void:
 
 
 static var _shown_once := false
+static var finger_dp := 0.0              ## tests: points of one dp
 static var opens := ""                   ## the page that is open when you come from somewhere
 
 
@@ -222,6 +228,9 @@ func show_page(p: String) -> void:
 	if p in ["trunk", "trail", "frames"]:      # seen
 		home.fresh = home.fresh.filter(func(k: String) -> bool: return k.begins_with("frame_") != (p == "frames"))
 	_in = 0.0
+	_roll_most = 0
+	if p == "bench":                         # what you carry is in sight
+		_roll = float(maxi(arms().find(home.story.carry), 0) / 2)
 	_tells = -1.0
 	home.turn = PI * 0.92 if p == "trunk" and _slot == "back" else 0.0
 	home.look({"": "home", "story": "story", "frames": "near", "trunk": "near", "bench": "near", "wakes": "near", "wreck": "near", "sky": "home"}.get(p, "home"))
@@ -288,12 +297,34 @@ func back() -> void:
 		KvShaders.leave(get_tree())
 
 
+## A button is what one sees of it, and round small ones as much as a finger needs (48 dp). Between two the nearer one has it.
 func _at(p: Vector2) -> String:
 	var best := ""
 	for h: Array in _hits:
 		if (h[0] as Rect2).has_point(p):
 			best = h[1]
+	if best != "":
+		return best
+	var near := INF
+	for h: Array in _hits:
+		var r: Rect2 = h[0]
+		var more := (Vector2.ONE * FINGER * dp(size) - r.size).max(Vector2.ZERO) * 0.5
+		if r.grow_individual(more.x, more.y, more.x, more.y).has_point(p):
+			var far := p.distance_to(p.clamp(r.position, r.end))
+			if far < near:
+				near = far
+				best = h[1]
 	return best
+
+
+## How many points of this canvas one dp is, Android's measure for fingers. Without a phone: as on one that is 360 dp high.
+static func dp(canvas: Vector2) -> float:
+	if finger_dp > 0.0:
+		return finger_dp
+	var px := DisplayServer.window_get_size()
+	if not OS.has_feature("mobile") or px.y <= 0:
+		return canvas.y / 360.0
+	return DisplayServer.screen_get_dpi() / 160.0 * canvas.y / px.y
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -307,6 +338,7 @@ func _gui_input(e: InputEvent) -> void:
 		if e.pressed:
 			_from = e.position
 			_slid = false
+			_rolls = false
 			_down = _at(e.position)
 			if home.chest and _down == "":
 				bazaar.press(true)
@@ -314,6 +346,7 @@ func _gui_input(e: InputEvent) -> void:
 			var id := _down
 			_from = Vector2.INF
 			_down = ""
+			_rolls = false
 			if home.chest:
 				bazaar.press(false)
 			if not _slid and id != "" and _at(e.position) == id:
@@ -323,6 +356,11 @@ func _gui_input(e: InputEvent) -> void:
 		if page in ["trunk", "bench"] and _from.x < size.x * 0.46:
 			home.turn = wrapf(home.turn + e.relative.x / size.y * 3.4, -PI, PI)      # you turn yourself round with a finger
 			_slid = _slid or absf(far.x) > size.y * 0.03
+		elif _rolls or not _slid and _roll_most > 0 and absf(far.y) > size.y * 0.025 and absf(far.y) > absf(far.x):
+			_rolls = true
+			_slid = true
+			_down = ""
+			_roll = clampf(_roll - e.relative.y / _row_h, 0.0, _roll_most)
 		elif not _slid and absf(far.x) > size.y * SLIDE and absf(far.x) > absf(far.y) * 1.6:
 			_slid = true
 			_down = ""
@@ -500,9 +538,22 @@ func start() -> void:
 	get_tree().change_scene_to_file.call_deferred(KvFireside.NIGHT if mode == "climb" else "res://game/kv/play/kv_night.tscn")
 
 
+## Below a camera at the top edge (folding phones): the page starts there, only its shadows reach on to the edge.
+func fit() -> void:
+	if anchor_bottom < 1.0:
+		return
+	var k := SafeArea.current(get_viewport_rect().size)
+	if offset_top != k.top or offset_bottom != -k.bottom:
+		offset_top = k.top
+		offset_bottom = -k.bottom
+
+
 func _process(dt: float) -> void:
 	_t += dt
+	fit()
 	_in = minf(_in + dt / 0.38, 1.0)
+	if not _rolls:                           # a list comes to rest on a whole row
+		_roll = lerpf(_roll, clampf(roundf(_roll), 0.0, _roll_most), 1.0 - exp(-14.0 * dt)) if page == "bench" else 0.0
 	if room:
 		room.step(dt)
 	if bazaar:
@@ -550,7 +601,7 @@ func _draw() -> void:
 		"room": room.draw(a)
 		_: _side(a)
 	if _gone >= 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, smoothstep(0.1, 0.85, _gone - _stays())))
+		draw_rect(Rect2(Vector2.ZERO, size).grow_individual(0, position.y, 0, size.y), Color(0, 0, 0, smoothstep(0.1, 0.85, _gone - _stays())))
 
 
 ## The picture darkens where words lie, and at its corners as a lens does.
@@ -559,8 +610,10 @@ func _shade() -> void:
 	var w := size.x
 	var none := Color(0, 0, 0, 0)
 	var some := Color(0.004, 0.007, 0.012, 0.62)
-	_fade(Rect2(0, h * 0.72, w, h * 0.28), none, none, Color(some, 0.45), Color(some, 0.45))
-	_fade(Rect2(0, 0, w, h * 0.22), Color(some, 0.55), Color(some, 0.55), none, none)
+	var up := position.y                     # what lies above and below the page
+	var more := get_viewport_rect().size.y - up - h if anchor_bottom >= 1.0 else 0.0
+	_fade(Rect2(0, h * 0.72, w, h * 0.28 + more), none, none, Color(some, 0.45), Color(some, 0.45))
+	_fade(Rect2(0, -up, w, h * 0.22 + up), Color(some, 0.55), Color(some, 0.55), none, none)
 	if page == "":
 		_fade(Rect2(0, 0, _l + h * 0.56, h), Color(some, 0.80), none, none, Color(some, 0.80))
 		_fade(Rect2(w - h * 0.85, h * 0.35, h * 0.85, h * 0.65), none, none, Color(some, 0.75), none)
@@ -805,7 +858,7 @@ func _corner(a: float) -> void:
 	var r := Rect2(_l - h * 0.06 * (1.0 - a), h * 0.034, h * 0.470, h * 0.212)
 	_player(r, level, ring, needs, a)
 	if s.full() and not s.in_once and _tells < 0.0:
-		_say(Vector2(r.position.x + h * 0.240, r.end.y - h * 0.016), tr_s("Survive one night"), 0.021, Color(GLOW, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.21)
+		_say(Vector2(r.position.x + h * 0.240, r.end.y - h * 0.016), tr_s("Survive one night"), 0.024, Color(GLOW, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.21)
 	_hit(Rect2(0, 0, r.end.x, r.end.y), "page:story")
 
 
@@ -817,8 +870,12 @@ func _top(a: float) -> void:
 	_glass(Rect2(g - Vector2.ONE * h * 0.034, Vector2.ONE * h * 0.068), 0.014, a, _down == "page:set")
 	_framed("slot", Rect2(g - Vector2.ONE * h * 0.036, Vector2.ONE * h * 0.072), 0.020, a)
 	KvSigns.draw(self, "wheel", g, h * 0.019, Color(INK, 0.95 * a))
-	_hit(Rect2(g - Vector2.ONE * h * 0.055, Vector2.ONE * h * 0.110), "page:set")
+	var lost: bool = home.purse.line != null and home.purse.line.lost      # then the broken line stands beside the coins
+	var one := g.x - h * 0.052 - h * (0.971 if lost else 0.811) > _l + h * 0.480      # all in one row, where the phone is wide enough
+	var foot := h * (0.160 if one else 0.118)      # a finger gets them from the edge of the screen down to here
+	_hit(Rect2(g.x - h * 0.050, 0, h * 0.137, foot), "page:set")
 	var x := g.x - h * 0.052
+	var end := x
 	for q: Array in [["flame", str(s.tide_embers), "", 0.165], ["tide", tr_s("Season %d") % s.tide, tr_s("%d days") % KvEmbers.tide_left_days(Time.get_unix_time_from_system()), 0.300]]:
 		var r := Rect2(x - h * q[3], h * 0.052, h * q[3], h * 0.056)
 		_glass(r, 0.013, a, _down == "page:tide")
@@ -831,17 +888,20 @@ func _top(a: float) -> void:
 			_thing(LOOKS + "tide.webp", r.position + Vector2(h * 0.030, h * 0.024), 0.078, Color(1, 1, 1, a))
 			_say(r.position + Vector2(h * 0.068, h * 0.041), q[1], 0.034, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.115, _bold)
 			_say(r.position + Vector2(h * 0.185, h * 0.039), q[2], 0.025, Color(COLD, a), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - h * 0.198)
-		_hit(r, "page:tide")
 		x -= h * (q[3] + 0.012)
-	var c := Vector2(_r, h * 0.128)          # what you have earned
+	_hit(Rect2(x + h * 0.012, 0, end - x - h * 0.012, foot), "page:tide")
+	var c := Vector2(x + h * 0.012, h * 0.052) if one else Vector2(_r, h * 0.128)      # what you have earned
+	end = c.x
 	for q: Array in [["moti", home.purse.moti, 0.130], ["kauri", home.purse.kauri, 0.180]]:
+		if c.x < end or one:
+			c.x -= h * 0.012
 		c.x -= h * q[2]
 		var r := Rect2(c, Vector2(h * q[2], h * 0.056))
 		_glass(r, 0.013, a, _down == "page:bazaar")
 		KvChestPage.coin(self, q[0], r.position + Vector2(h * 0.028, h * 0.028), 0.052 if q[0] == "kauri" else 0.040, a)
 		_say(r.position + Vector2(h * 0.054, h * 0.041), str(q[1]), 0.034, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - h * 0.068, _bold)
-		_hit(r, "page:bazaar")
-		c.x -= h * 0.012
+	KvChestPage.waits(self, home.purse, Vector2(c.x - h * 0.030, c.y + h * 0.028), a)
+	_hit(Rect2(c.x, 0 if one else foot, end - c.x, foot if one else ship_at().position.y - foot), "page:bazaar")
 
 
 ## The next gift of the Lantern Trail, as large as a poster.
@@ -1111,8 +1171,10 @@ func _tell(a: float) -> void:
 func _side(a: float) -> void:
 	var h := size.y
 	var x := maxf(size.x * 0.47, size.x - h * 1.18) + h * 0.10 * (1.0 - a)
-	_fade(Rect2(x - h * 0.16, 0, h * 0.16, h), Color(COAL, 0), Color(COAL, 0.88 * a), Color(COAL, 0.88 * a), Color(COAL, 0))
-	_fade(Rect2(x, 0, size.x - x, h), Color(0.050, 0.060, 0.076, 0.90 * a), Color(0.050, 0.060, 0.076, 0.90 * a), Color(0.012, 0.015, 0.021, 0.95 * a), Color(0.012, 0.015, 0.021, 0.95 * a))
+	var up := position.y
+	var all := maxf(h, get_viewport_rect().size.y if anchor_bottom >= 1.0 else h)
+	_fade(Rect2(x - h * 0.16, -up, h * 0.16, all), Color(COAL, 0), Color(COAL, 0.88 * a), Color(COAL, 0.88 * a), Color(COAL, 0))
+	_fade(Rect2(x, -up, size.x - x, all), Color(0.050, 0.060, 0.076, 0.90 * a), Color(0.050, 0.060, 0.076, 0.90 * a), Color(0.012, 0.015, 0.021, 0.95 * a), Color(0.012, 0.015, 0.021, 0.95 * a))
 	_back(a)
 	var id := page
 	_glow(Vector2(x + h * 0.075, h * 0.085), 0.11, Color(1.0, 0.60, 0.22, 0.30 * a))
@@ -1202,10 +1264,12 @@ func _page_trunk(r: Rect2, a: float) -> void:
 	if sets.is_empty() and _slot == "set":
 		_slot = "who"
 	var rows := ["who"] + (["set"] if sets else []) + KvWardrobe.SLOTS
-	var tab := Vector2(r.size.x / rows.size(), h * 0.118)
+	var finger := FINGER * dp(size)
+	var in_row := rows.size() if r.size.x / rows.size() >= finger else ceili(rows.size() / 2.0)      # two rows on most phones
+	var tab := Vector2(r.size.x / in_row, maxf(h * 0.118, finger - h * 0.008))
 	for i in rows.size():                    # what you have on, one after the other
 		var slot: String = rows[i]
-		var c := Rect2(r.position + Vector2(i * tab.x, 0), Vector2(tab.x - h * 0.008, tab.y))
+		var c := Rect2(r.position + Vector2((i % in_row) * tab.x, (i / in_row) * (tab.y + h * 0.008)), Vector2(tab.x - h * 0.008, tab.y))
 		_card(c, "slot:" + slot, _slot == slot, a)
 		var on: String = "who_" + s.who if slot == "who" else str(home.purse.on.get("set", "")) if slot == "set" else in_slot(slot)
 		if slot == "set":
@@ -1216,6 +1280,8 @@ func _page_trunk(r: Rect2, a: float) -> void:
 		else:                                # the shadow of what could be there
 			_thing(THINGS + str(KvWardrobe.in_slot(slot)[0]) + ".webp", c.get_center() + Vector2(0, -h * 0.012), minf(0.070, c.size.x / h * 0.8), Color(0.10, 0.12, 0.16, 0.75 * a))
 		_say(Vector2(c.position.x, c.end.y - h * 0.012), slot_word(slot), 0.022, Color(1, 1, 1, (1.0 if _slot == slot else 0.66) * a), HORIZONTAL_ALIGNMENT_CENTER, c.size.x)
+	if in_row < rows.size():
+		tab.y = tab.y * 2.0 + h * 0.008
 	if _slot == "set":
 		_sets(Rect2(r.position + Vector2(0, tab.y + h * 0.020), r.size - Vector2(0, tab.y + h * 0.020)), sets, a)
 		return
@@ -1274,13 +1340,13 @@ func _page_frames(r: Rect2, a: float) -> void:
 	var tab := (r.size.x - h * 0.020) / 3.0
 	for i in 3:
 		var k: String = KvFrames.KINDS[i]
-		var c := Rect2(r.position + Vector2(i * (tab + h * 0.010), h * 0.207), Vector2(tab, h * 0.056))
+		var c := Rect2(r.position + Vector2(i * (tab + h * 0.010), h * 0.200), Vector2(tab, h * 0.126))
 		_card(c, "kind:" + k, _kind == k, a)
-		_say(Vector2(c.position.x, c.position.y + h * 0.041), KvFrames.kind_word(k), 0.033, Color(1, 1, 1, (1.0 if _kind == k else 0.7) * a), HORIZONTAL_ALIGNMENT_CENTER, tab, _bold)
-	var across := 3 if _kind == "name" else 4
+		_say(Vector2(c.position.x, c.position.y + h * 0.080), KvFrames.kind_word(k), 0.040, Color(1, 1, 1, (1.0 if _kind == k else 0.7) * a), HORIZONTAL_ALIGNMENT_CENTER, tab, _bold)
+	var across := 4
 	var lines := ceili(KvFrames.SETS.size() / float(across))
 	var gap := h * 0.010
-	var top := h * 0.277
+	var top := h * 0.336
 	var box := Vector2((r.size.x - gap * (across - 1)) / across, (r.size.y - top - gap * (lines - 1)) / lines)
 	var i := 0
 	for set_: String in KvFrames.SETS:
@@ -1315,25 +1381,45 @@ func _tick(c: Vector2, a: float) -> void:
 	draw_polyline(PackedVector2Array([c + Vector2(-0.007, 0.0) * h, c + Vector2(-0.002, 0.006) * h, c + Vector2(0.008, -0.006) * h]), Color(0.08, 0.05, 0.02, a), h * 0.0038, true)
 
 
+## Everything one can carry: guns first.
+static func arms() -> Array:
+	var all: Array = KvArms.KINDS.keys()
+	return all.filter(func(k: String) -> bool: return KvGuns.is_gun(k)) + all.filter(func(k: String) -> bool: return not KvGuns.is_gun(k))
+
+
 func _page_bench(r: Rect2, a: float) -> void:
 	var h := size.y
 	var s := home.story
-	var all: Array = KvArms.KINDS.keys()
-	all = all.filter(func(k: String) -> bool: return KvGuns.is_gun(k)) + all.filter(func(k: String) -> bool: return not KvGuns.is_gun(k))
+	var all := arms()
 	var gap := h * 0.012
 	var lines := ceili(all.size() / 2.0)
 	var strip := h * 0.128 if KvGuns.is_gun(s.carry) else 0.0
 	if strip > 0.0:
 		_looks(Rect2(r.position.x, r.end.y - strip + h * 0.012, r.size.x, strip - h * 0.012), s.carry, a)
-	var box := Vector2((r.size.x - gap) * 0.5, (r.size.y - strip - gap * (lines - 1)) / lines)
+	var seen := clampi(floori((r.size.y - strip) / maxf(FINGER * dp(size), h * 0.085)), 1, lines)      # rows a finger can hit; the rest is rolled in
+	_roll_most = lines - seen
+	_row_h = (r.size.y - strip) / seen
+	if _roll_most > 0:
+		r.size.x -= h * 0.018
+		var all_h := _row_h * seen - gap
+		draw_rect(Rect2(r.end.x + h * 0.012, r.position.y, h * 0.005, all_h), Color(INK, 0.12 * a))
+		draw_rect(Rect2(r.end.x + h * 0.012, r.position.y + all_h * minf(_roll, _roll_most) / lines, h * 0.005, all_h * seen / lines), Color(GLOW, 0.85 * a))
+	var whole := a
+	var box := Vector2((r.size.x - gap) * 0.5, _row_h - gap)
 	for i in all.size():
 		var k: String = all[i]
-		var c := Rect2(r.position + Vector2((i % 2) * (box.x + gap), (i / 2) * (box.y + gap)), box)
+		var line := i / 2 - minf(_roll, _roll_most)
+		a = whole * (1.0 - clampf(maxf(-line, line - seen + 1) * 2.5, 0.0, 1.0))      # fades where the list ends
+		if a <= 0.0:
+			continue
+		var c := Rect2(r.position + Vector2((i % 2) * (box.x + gap), line * _row_h), box)
 		var on := s.carry == k
 		_card(c, "carry:" + k, on, a)
 		var mid := Vector2(c.position.x + c.size.x * 0.66, c.get_center().y - h * 0.012)
 		_glow(mid, 0.13, Color(1.0, 0.66, 0.34, 0.24 * a))
-		_thing(THINGS + "arm_" + k + ".webp", mid, minf(box.x / h * 0.52, box.y / h * 1.75), Color(1.35, 1.32, 1.28, a))
+		var pic := _pic(THINGS + "arm_" + k + ".webp")
+		var slim := pic.get_width() / float(pic.get_height()) if pic else 1.0      # a pistol is as high as it is wide
+		_thing(THINGS + "arm_" + k + ".webp", mid, minf(box.x / h * 0.52, box.y / h * minf(1.75, slim * 0.98)), Color(1.35, 1.32, 1.28, a))
 		_say(Vector2(c.position.x + h * 0.020, c.end.y - h * 0.020), arm_word(k), 0.034, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, c.size.x * 0.66, _bold)
 		var n := int(s.arms.get(k, 0))
 		KvSigns.draw(self, "fight", Vector2(c.end.x - h * 0.070, c.end.y - h * 0.032), h * 0.013, Color(GLOW, (0.95 if n > 0 else 0.35) * a))
@@ -1350,7 +1436,7 @@ func _looks(r: Rect2, gun: String, a: float) -> void:
 	mine.push_front("")
 	var many := 3
 	_look_from = clampi(_look_from, 0, maxi(mine.size() - many, 0))
-	var side := h * 0.050 if mine.size() > many else 0.0
+	var side := maxf(h * 0.050, FINGER * dp(size)) if mine.size() > many else 0.0
 	var w := (r.size.x - side * 2.0) / many
 	for i in mini(many, mine.size() - _look_from):
 		var look: String = mine[_look_from + i]
@@ -1375,10 +1461,10 @@ func _looks(r: Rect2, gun: String, a: float) -> void:
 			_new(Vector2(c.end.x - h * 0.012, c.position.y + h * 0.012), a)
 	if side > 0.0:
 		for way: int in [-1, 1]:
-			var c := Vector2(r.position.x + side * 0.42 if way < 0 else r.end.x - side * 0.42, r.get_center().y)
+			var c := Vector2(r.position.x + side * 0.5 if way < 0 else r.end.x - side * 0.5, r.get_center().y)
 			var can := _look_from > 0 if way < 0 else _look_from < mine.size() - many
 			draw_polyline(PackedVector2Array([c + Vector2(-h * 0.008 * way, -h * 0.018), c + Vector2(h * 0.008 * way, 0), c + Vector2(-h * 0.008 * way, h * 0.018)]), Color(GLOW, a if can else 0.25 * a), h * 0.0045, true)
-			_hit(Rect2(c.x - h * 0.032, r.position.y, h * 0.064, r.size.y), "looks:%d" % way)
+			_hit(Rect2(r.position.x if way < 0 else r.end.x - side, r.position.y, side, r.size.y), "looks:%d" % way)
 
 
 func _page_wakes(r: Rect2, a: float) -> void:
@@ -1396,7 +1482,7 @@ func _page_bazaar(r: Rect2, a: float) -> void:
 func _page_tide(r: Rect2, a: float) -> void:
 	var h := size.y
 	var s := home.story
-	var c := Vector2(r.position.x + h * 0.300, r.position.y + h * 0.330)
+	var c := Vector2(r.position.x + minf(h * 0.300, r.size.x * 0.5), r.position.y + h * 0.330)
 	var clock := KvEmbers.clock(s.tide_embers)
 	_ring(c, h * 0.262, 1.0 if clock.top else (float(clock.hour) + clock.next) / 13.0, a)
 	for i in range(1, 13):
@@ -1407,15 +1493,19 @@ func _page_tide(r: Rect2, a: float) -> void:
 	_say(c + Vector2(-h * 0.16, h * 0.005), hour_word(13 if clock.top else clock.hour), 0.066, Color(INK, a), HORIZONTAL_ALIGNMENT_CENTER, h * 0.32, _bold)
 	_flame(c + Vector2(-h * 0.055, h * 0.048), h * 0.015, a)
 	_say(c + Vector2(-h * 0.030, h * 0.058), str(s.tide_embers), 0.032, Color(INK, 0.85 * a))
-	var x := r.position.x + h * 0.640
-	var w := r.end.x - x
-	var y := r.position.y + h * 0.10
+	var beside := r.size.x > h * 0.80        # on a folding phone they stand below the clock
+	var x := r.position.x + h * (0.640 if beside else 0.020)
+	var w := r.end.x - x if beside else r.size.x / 3.0 - h * 0.010
+	var y := r.position.y + h * (0.10 if beside else 0.640)
 	for q: Array in [[tr_s("Season"), str(s.tide)], [tr_s("Days left"), str(KvEmbers.tide_left_days(Time.get_unix_time_from_system()))], [tr_s("Best"), hour_word(s.tide_best)]]:
-		_card(Rect2(x - h * 0.020, y - h * 0.040, w + h * 0.020, h * 0.128), "", false, a)
+		_card(Rect2(x - h * 0.020, y - h * 0.040, w + h * (0.020 if beside else 0.0), h * 0.128), "", false, a)
 		_say(Vector2(x, y), q[0], 0.026, Color(GLOW, 0.9 * a), HORIZONTAL_ALIGNMENT_LEFT, w - h * 0.02)
 		_say(Vector2(x, y + h * 0.062), q[1], 0.058, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, w - h * 0.02, _wide)
-		y += h * 0.142
-	_say(Vector2(r.position.x, r.end.y - h * 0.060), tr_s("Every night's Embers move the hand"), 0.027, Color(INK, 0.66 * a), HORIZONTAL_ALIGNMENT_LEFT, r.size.x)
+		if beside:
+			y += h * 0.142
+		else:
+			x += w + h * 0.010
+	_say(Vector2(r.position.x, r.end.y - h * (0.060 if beside else 0.004)), tr_s("Every night's Embers move the hand"), 0.027, Color(INK, 0.66 * a), HORIZONTAL_ALIGNMENT_LEFT, r.size.x)
 
 
 func _page_trail(r: Rect2, a: float) -> void:
@@ -1484,8 +1574,10 @@ func _story(a: float) -> void:
 	var s := home.story
 	var wide := minf(size.x * 0.60, h * 1.30)
 	var slide := -h * 0.25 * (1.0 - a)
-	_fade(Rect2(slide, 0, wide, h), Color(0.050, 0.060, 0.076, 0.88 * a), Color(0.050, 0.060, 0.076, 0.86 * a), Color(0.012, 0.015, 0.021, 0.86 * a), Color(0.012, 0.015, 0.021, 0.94 * a))
-	_fade(Rect2(slide + wide, 0, h * 0.24, h), Color(COAL, 0.86 * a), Color(COAL, 0), Color(COAL, 0), Color(COAL, 0.86 * a))
+	var above := position.y
+	var high := maxf(h, get_viewport_rect().size.y if anchor_bottom >= 1.0 else h)
+	_fade(Rect2(slide, -above, wide, high), Color(0.050, 0.060, 0.076, 0.88 * a), Color(0.050, 0.060, 0.076, 0.86 * a), Color(0.012, 0.015, 0.021, 0.86 * a), Color(0.012, 0.015, 0.021, 0.94 * a))
+	_fade(Rect2(slide + wide, -above, h * 0.24, high), Color(COAL, 0.86 * a), Color(COAL, 0), Color(COAL, 0), Color(COAL, 0.86 * a))
 	var x := _l + slide
 	var end := slide + wide
 	var card := Rect2(x, h * 0.034, end - x - h * 0.014, h * 0.232)
