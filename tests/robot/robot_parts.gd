@@ -25,7 +25,7 @@ func play(part: String) -> String:
 	return "no such part"
 
 
-## One way again, to look at a fault more closely: --from x,y,z --to x,y,z
+## One way again, to look at a fault more closely: --from x,y,z --to x,y,z [--straight]
 func _walk() -> String:
 	var a := OS.get_cmdline_user_args()
 	var from := _point(a[a.find("--from") + 1])
@@ -38,7 +38,7 @@ func _walk() -> String:
 	for i: int in r.map.all():
 		seen = seen.expand(r.map.net.get_point_position(i))
 	print("sees %d places, %s" % [r.map.net.get_point_count(), seen])
-	var said: String = await r.walk_to(to)
+	var said: String = await r.walk(PackedVector3Array([to])) if a.has("--straight") else await r.walk_to(to)
 	return "there" if said == "" else said
 
 

@@ -195,6 +195,10 @@ func _free(a: Vector3, b: Vector3) -> bool:
 		var q := net.get_point_position(here)
 		if absf(q.y - y) > RISE:
 			return false
+		for m: Vector3 in [side * 2.0, side * -2.0]:      # nobody walks with one foot on the flight beside it
+			var beside := _at(p + m, y)
+			if beside >= 0 and absf(net.get_point_position(beside).y - q.y) > 0.2:
+				return false
 		y = q.y
 	return absf(y - b.y) < 0.2               # and it isn't the flight above or below
 

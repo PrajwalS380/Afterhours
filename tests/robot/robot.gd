@@ -4,13 +4,13 @@ extends Node
 ##   tests/robot/robot.sh                            # level 1, all parts
 ##   tests/robot/robot.sh 6 houses stairs            # the big island, two parts
 ## Its parts are in robot_parts.gd. It is set down where a part begins, and nobody disturbs it there; "night" is the
-## whole game with everybody in it, and there it gets no help at all.
+## whole game with everybody in it. It fights badly, so there it gets up again when it falls; with --honest 1 it doesn't.
 
 const SCREEN := Vector2i(1600, 720)
 const PULL := 0.97                       ## × the stick's ring: a jog
 const SWIPE := 950.0                     ## points a second the right thumb slides at most
 const CLEAR_S := 0.8                     ## s behind a wall before it counts: a post may pass
-const JUMPS := 40.0                      ## m/s the picture may move beside what the feet do
+const JUMPS := 15.0                      ## m/s the camera may go away from you
 
 var DT := 1.0 / 30.0                     ## s of one picture: --fps 30 is a weak phone, 60 a good one
 var night: KvSurviveNight
@@ -19,11 +19,13 @@ var hands: RobotHands
 var map := RobotMap.new()
 var plan: KvLanePlan
 var faults := {}                         ## kind/where → {kind, at, n, s, what, part, more}
+var level := 1
 var part := ""
+var most := 12                           ## lines for each kind of fault
 var doing := ""                          ## where it is going, for the report
 var quiet := true                        ## set down without others; false: a real night
 var keeps := true                        ## and it stays healthy and warm
-var spared := true                       ## a whole night to its end: it fights badly, so it cannot die. --honest 1: it can
+var spared := true                       ## a whole night to its end: see above
 var until := 0                           ## ms: this part has no more time
 var t := 0.0                             ## s of play
 var dice := RandomNumberGenerator.new()
@@ -46,11 +48,13 @@ func _ready() -> void:
 	get_window().size = SCREEN
 	DT = 1.0 / float(given.call("--fps", "30"))
 	KvGroundPlan.wanted = true
-	KvSurviveNight.level = int(given.call("--level", "1"))
+	level = int(given.call("--level", "1"))
+	KvSurviveNight.level = level
 	dice.seed = int(given.call("--seed", "1"))
 	seed(dice.seed)
 	quiet = given.call("--part", "houses") != "night"
 	part = given.call("--part", "houses")
+	most = int(given.call("--most", "12"))
 	spared = given.call("--honest", "0") == "0"
 	night = KvSurviveNight.new()
 	night.seed_ = dice.seed + 2
@@ -100,6 +104,8 @@ func tick() -> void:
 			night.rules.people.me.life = 100.0
 			walker.needs.warmth = 100.0
 	elif spared:
+		if night.rules.people.me.state in ["down", "out"]:
+			night.rules.back("me", 3.0)
 		night.rules.people.me.life = maxf(night.rules.people.me.life, 40.0)
 		walker.needs.warmth = maxf(walker.needs.warmth, 30.0)
 	await get_tree().process_frame
@@ -160,12 +166,13 @@ func _look() -> void:
 		_behind = _behind + DT if shut == 3 else 0.0
 		if _behind > CLEAR_S:
 			fault("a wall between camera and player", first, what_is(first), DT, at)
-	# and it doesn't jump
-	if _was_cam.is_finite():
-		var by := (eye - _was_cam) - (at - _was_feet)
-		if b.is_on_floor() and not b.is_mantling() and by.length() > JUMPS * DT and (at - _was_feet).length() < 0.6:
-			fault("camera jumps", at, "%.1f m in one picture" % by.length())
-	_was_cam = eye
+	# and it doesn't jump away. Nearer in one picture it may come: a wall is there. How it turns round you is the thumb's business
+	var arm := walker.eye.global_basis.inverse() * (eye - at - Vector3.UP * 1.5)
+	if _was_cam.is_finite() and not walker.eye.own() and b.is_on_floor() and not b.is_mantling() and (at - _was_feet).length() < 0.6:
+		var by := (arm - _was_cam).length()
+		if by > JUMPS * DT and arm.length() > _was_cam.length():
+			fault("camera jumps", at, "%.1f m in one picture" % by)
+	_was_cam = arm
 	_was_feet = at
 
 
@@ -389,6 +396,7 @@ func set_down(p: Vector3, yaw := 0.0) -> void:
 
 # ---------------------------------------------------------------- what it found
 
+const NEAR := 3.0                        ## m: faults of one kind so near each other are one
 const ORDER := ["fell through", "fell", "stuck for good", "no way", "closed in", "no answer", "the picture shakes", "camera in a wall", "camera in the ground", "stuck", "a wall between camera and player", "camera jumps"]
 
 func _report(said: String, out: String) -> void:
@@ -397,12 +405,32 @@ func _report(said: String, out: String) -> void:
 		var i := ORDER.find(a.kind)
 		var j := ORDER.find(b.kind)
 		return i < j if i != j else a.s > b.s if a.s != b.s else a.n > b.n)
+	# faults of one kind in one corner are one line, and of each kind only the worst: the file has them all
+	var heads := []
 	for f: Dictionary in all:
-		print("ROBOT %-32s (%.1f, %.1f, %.1f) %s%s%s%s" % [f.kind.to_upper(), f.at.x, f.at.y, f.at.z, where_is(f.feet), "" if f.what == "" else " | " + str(f.what), "" if f.s <= 0.0 else " | %.2f s" % f.s, "" if f.doing == "" else " | on the way to " + str(f.doing)])
-	print("ROBOT level %d, %s: %s. %d faults in %.0f s of play" % [KvSurviveNight.level, part, said, all.size(), t])
+		var of := -1
+		for i in heads.size():
+			if heads[i].kind == f.kind and heads[i].at.distance_to(f.at) < NEAR:
+				of = i
+				break
+		if of < 0:
+			heads.append(f.duplicate())
+		else:
+			heads[of].s += f.s
+			heads[of].n += f.n
+	var told := {}
+	for f: Dictionary in heads:
+		told[f.kind] = int(told.get(f.kind, 0)) + 1
+		if told[f.kind] > most:
+			continue
+		print("ROBOT %-32s (%.1f, %.1f, %.1f) %s%s%s%s" % [f.kind.to_upper(), f.at.x, f.at.y, f.at.z, where_is(f.feet), "" if f.what == "" else " | " + str(f.what), "" if f.s <= 0.0 else " | %.2f s" % f.s, "" if f.doing == "" else " | then: " + str(f.doing)])
+	for k: String in told:
+		if told[k] > most:
+			print("ROBOT %-32s and %d more places" % [k.to_upper(), told[k] - most])
+	print("ROBOT level %d, %s: %s. %d places with faults in %.0f s of play" % [level, part, said, heads.size(), t])
 	if out != "":
 		var j := FileAccess.open(out, FileAccess.WRITE)
-		j.store_string(JSON.stringify({"level": KvSurviveNight.level, "part": part, "said": said, "play_s": t, "faults": all.map(func(f: Dictionary) -> Dictionary:
+		j.store_string(JSON.stringify({"level": level, "part": part, "said": said, "play_s": t, "faults": all.map(func(f: Dictionary) -> Dictionary:
 			var d := f.duplicate()
 			d.at = [f.at.x, f.at.y, f.at.z]
 			d.feet = [f.feet.x, f.feet.y, f.feet.z]

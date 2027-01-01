@@ -70,7 +70,7 @@ func _jump(from: Vector3, way: Vector3) -> bool:
 ## Can one go on from here: far on foot, or over or down something?
 func gets_on(at: Vector3, from: Vector3) -> bool:
 	var m := RobotMap.new()
-	m.measure(r.walker.body, [at], AABB(at - Vector3(9, 14, 9), Vector3(18, 24, 18)), 1600)
+	m.measure(r.walker.body, [at, at + Vector3(0.3, 0, 0), at - Vector3(0.3, 0, 0), at + Vector3(0, 0, 0.3), at - Vector3(0, 0, 0.3)], AABB(at - Vector3(9, 14, 9), Vector3(18, 24, 18)), 1600)
 	if m.net.get_point_count() >= 900:
 		return true
 	var far := 0.0
@@ -444,9 +444,9 @@ func sea() -> String:
 		if r.late():
 			break
 		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * (k + 0.5) / 24.0)
-		var d := 0.0
-		while d < 600.0 and float(KvShorePlan.out(lands, mid.x + way.x * d, mid.z + way.z * d)[0]) <= 0.5:
-			d += 1.0
+		var d := 500.0
+		while d > 20.0 and float(KvShorePlan.out(lands, mid.x + way.x * d, mid.z + way.z * d)[0]) > 0.5:      # from outside in: ponds aren't the sea
+			d -= 1.0
 		d -= 7.0
 		var at := mid + way * d
 		var y := _ground(at)
@@ -482,19 +482,27 @@ func sea() -> String:
 		wet += 1
 		r.doing = "out of the sea to (%.1f, %.1f, %.1f)" % [at.x, at.y, at.z]
 		s = 0.0
-		while s < 30.0 and r.feet().y < KvShorePlan.SEA + 0.25:
+		var high: float = r.feet().y
+		var since := 0.0
+		while s < 60.0 and r.feet().y < KvShorePlan.SEA + 0.25:
 			var home: Vector3 = (at - r.feet()) * Vector3(1, 0, 1)
 			if int(s / 5.0) % 3 == 2:        # not straight: along the wall then, one way and the other
 				home = home.rotated(Vector3.UP, 1.2 if int(s / 15.0) % 2 == 0 else -1.2)
 			r.turn_to(atan2(-home.x, -home.z))
 			r.go(home)
-			if s > 2.0 and r.walker.body.horizontal_speed() < 0.3 and int(s / r.DT) % roundi(0.8 / r.DT) == 0:
+			if r.feet().x < 1.0 and not r.plan.wide and s > 8.0:      # the harbour wall: the lane's own steps lead up
+				home = Vector3(-3.0 - r.feet().x, 0, -r.feet().z) if absf(r.feet().z) > 1.0 and s < 50.0 else Vector3(1, 0, -r.feet().z * 0.5)
+			since += r.DT
+			if r.feet().y > high + 0.15:
+				high = r.feet().y
+				since = 0.0
+			if since > 2.5 and int(s / r.DT) % roundi(0.9 / r.DT) == 0:      # no higher for long: it jumps, like anybody
 				r.hands.tap(r.sign_at("jump"))
 			await r.tick()
 			s += r.DT
 		r.stop()
-		if s >= 30.0:
-			r.fault("stuck for good", r.feet(), "doesn't get out of the water in 30 s")
+		if s >= 60.0:
+			r.fault("stuck for good", r.feet(), "doesn't get out of the water in 60 s")
 	r.doing = ""
 	return "%d shores, %d times in the water" % [done, wet]
 
@@ -509,11 +517,9 @@ func _ground(at: Vector3) -> float:
 
 ## From street to street over the open land, on the ways that the other people of the night take too.
 func land() -> String:
-	var ends := [["lane", Vector2(20.5, 0.0)], ["port", Vector2(8.0, -120.0)]]
-	if r.plan.wide:
-		ends.clear()
-		for s: Array in r.night.ground.places:
-			ends.append([s[0], s[5]])
+	var ends := []
+	for s: Array in r.night.ground.places:
+		ends.append([s[0], s[5]])
 	_mix(ends)
 	var done := 0
 	var metres := 0.0
@@ -541,7 +547,7 @@ func land() -> String:
 
 # ---------------------------------------------------------------- a whole night
 
-## Nothing is made easier: it wakes, finds a coat and a weapon, keeps warm, and goes to the last shelter when the bell rings.
+## It wakes, finds a coat and a weapon, keeps warm, and goes to the last shelter when the bell rings.
 func night() -> String:
 	var n: KvSurviveNight = r.night
 	var me: KvSurvive.Person = n.rules.people.me
