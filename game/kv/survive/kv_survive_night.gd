@@ -2187,6 +2187,8 @@ func _work(dt: float) -> void:
 		if _working:
 			look.reach_k = [0.0, 0.0]
 			_working = false
+		if link and _prying.begins_with("lift/"):
+			link.pry("")                     # the hands are off them
 		_prying = ""
 		return
 	_working = true
@@ -2201,8 +2203,10 @@ func _work(dt: float) -> void:
 		look.reach_k = [0.0, 1.0 - smoothstep(0.18, 0.0, _grab_s)]
 		look.grip = out
 		return
-	if link and id != _prying and id.begins_with("crate/"):
+	if link and id != _prying and (id.begins_with("crate/") or id.begins_with("lift/")):
 		link.pry(id)
+	elif link == null and id.begins_with("lift/"):
+		rules.helps(id.get_slice("/", 1))
 	_prying = id
 	if id.begins_with("crate/"):
 		crates.pry(o.piece, hand.progress())
