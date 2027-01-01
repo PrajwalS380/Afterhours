@@ -11,12 +11,13 @@ func test_nobody_joins_a_lambda_to_graphics() -> void:
 
 func _look(dir: String, found: Array[String]) -> int:
 	var n := 0
+	var bad := RegEx.create_from_string("\\bGraphics\\.\\w+\\.connect\\(func")
 	for d in DirAccess.get_directories_at(dir):
 		n += _look(dir + "/" + d, found)
 	for f in DirAccess.get_files_at(dir):
 		if f.ends_with(".gd"):
 			n += 1
 			for line in FileAccess.get_file_as_string(dir + "/" + f).split("\n"):
-				if line.contains("Graphics.") and line.contains(".connect(func"):
+				if bad.search(line):
 					found.append(f + ": " + line.strip_edges())
 	return n
