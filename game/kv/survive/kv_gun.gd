@@ -5,7 +5,7 @@ extends RefCounted
 
 const QUEUE_S := 0.14                     ## s a finger that was a little early is remembered
 const OWED := 4                          ## shots at most that wait for their turn
-const RAMP_S := 0.12
+const RAMP_S := 0.14
 const RAISED_S := 2.2                     ## s it stays up after a shot
 
 const LONG_MAG := 1                       ## a longer magazine: "more" instead of "holds"
@@ -240,6 +240,8 @@ func step(dt: float, slow := 1.0) -> void:
 			pull()
 
 
+const CARRIED_DOWN := 0.19               ## rad
+
 ## Where both hands go. `eye`: where the eyes are, `way`: where they look.
 func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	if look.held == null or look.held_kind != kind:
@@ -252,8 +254,9 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	# three places for the hand: low and ready, out before the shoulder, under the eye
 	_busy = move_toward(_busy, 1.0 if loading != "" else 0.0, 5.4 * look.get_process_delta_time())
 	var busy := maxf(smoothstep(0.0, 1.0, _busy), look.flat)
-	var low: Vector3 = (at + Vector3.UP * 1.10 + front * 0.30 + right * 0.10).lerp(eye - Vector3.UP * 0.25 + front * 0.31 + right * 0.02, busy)
-	var low_way := (front * 0.80 - Vector3.UP * lerpf(0.60, -0.25, busy) - right * lerpf(0.10, 0.55, busy)).normalized()
+	var low: Vector3 = (at + Vector3.UP * 1.17 + front * 0.30 + right * 0.11).lerp(eye - Vector3.UP * 0.25 + front * 0.31 + right * 0.02, busy)
+	var low_way := (front * lerpf(0.94, 0.80, busy) - Vector3.UP * lerpf(0.30, -0.25, busy) - right * lerpf(0.10, 0.55, busy)).normalized()
+	low.y += look.sunk_on_stairs() * (1.0 - own)
 	if own > 0.0 and busy < 1.0:
 		var o := smoothstep(0.0, 1.0, own) * (1.0 - busy)
 		low = low.lerp(eye + way * lerpf(0.36, 0.33, rushed) + right * lerpf(0.13, 0.05, rushed) - Vector3.UP * lerpf(0.20, 0.25, rushed), o)
@@ -264,10 +267,14 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	if rec:                                  # running and walking as people with a rifle do, and the gun goes as theirs
 		as_rec = float(rec[2]) * (1.0 - busy) * (1.0 - own)
 		low = low.lerp(rec[0], as_rec)
-		low_way = low_way.slerp(rec[1], as_rec).normalized()
+		var goes: Vector3 = rec[1]
+		goes = goes.rotated(right, -CARRIED_DOWN * (1.0 - smoothstep(0.1, 0.3, goes.y))).normalized()      # not pointed it looks a little down, as standing; across the chest it stays (D-2008)
+		low_way = low_way.slerp(goes, as_rec).normalized()
 	var top := way.cross(right).normalized() if absf(way.y) < 0.95 else Vector3.UP
 	top = top if top.y > 0.0 else -top
-	var out: Vector3 = eye + right * k.out.x + way * k.out.y + Vector3.UP * k.out.z
+	var seen := eye                          # raised it is before the head one sees, which is lower going down stairs; over the sights it stays with the picture
+	seen.y += clampf(look.bone_at("head").y + 0.05 - eye.y, -0.5, 0.0) * smoothstep(0.0, 1.0, look.steps.on_stairs) * (1.0 - own)
+	var out: Vector3 = seen + right * k.out.x + way * k.out.y + Vector3.UP * k.out.z
 	var near_by := look.flat * (0.135 if short() else 0.03)      # on the elbows the arms are bent
 	var sight := eye + way * (float(k.ahead) - near_by) - top * float(k.sight) + top * float(k.palm.z)
 	var hand := low.lerp(out, u).lerp(sight, a)
@@ -308,7 +315,7 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 			var foot := (mag as MeshInstance3D).mesh.get_aabb()
 			var m := Vector3(0, foot.position.y + 0.55 * foot.size.y, foot.position.z + 0.42 * foot.size.z) - (k.palm as Vector3)
 			drum = hand + side * m.x + dir * m.y + over * m.z
-		var belt := at + Vector3.UP * 0.98 + front * 0.13 - right * 0.17
+		var belt := at + Vector3.UP * (0.98 + look.sunk_on_stairs()) + front * 0.13 - right * 0.17
 		match loading:
 			"open": cup = cup.lerp(drum, smoothstep(0.0, 1.0, _load_t / float(k.open)))
 			"each":

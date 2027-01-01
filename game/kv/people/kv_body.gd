@@ -1246,7 +1246,9 @@ func _hair_goes(dt: float) -> void:
 			m.set_shader_parameter("hangs", _rest[_id["eye_L"]].y - 0.02)
 	var j := global_basis.inverse() * _hair_spring.step(dt, bone_at("head")) * loose_k
 	j.z = minf(j.z, 0.006)                                                    # never into the neck
+	var back := head_back()                  # what hangs is said of the resting head: without this all the hair of who bends down "hung", and slid off sideways (D-2011)
 	for m in _hairs:
+		m.set_shader_parameter("head_back", back)
 		m.set_shader_parameter("jig", j)
 
 
@@ -1275,6 +1277,12 @@ func _held_dir() -> Vector3:
 
 
 ## A bone's place in the body's own space.
+## m that the body is lower than it stands on the flat, going down stairs: the treads under the feet are lower than what the
+## player stands on. What is carried goes down with it (D-2011).
+func sunk_on_stairs() -> float:
+	return minf(_hips_y - steps.pos.y - hip_height, 0.0) * smoothstep(0.0, 1.0, steps.on_stairs)
+
+
 func bone_local(bone: String) -> Vector3:
 	return _at[_id[bone]]
 

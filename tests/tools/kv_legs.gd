@@ -151,6 +151,14 @@ func _moves(a: Dictionary, cam: Camera3D, draws: bool) -> Image:
 			var flat := Vector3(at.x, 0, at.z)
 			cam.position = flat + Basis(Vector3.UP, yaw) * Vector3(0, 1.45, -4.3)
 			cam.look_at(flat + Vector3(0, 0.95 + 0.6 * at.y, 0))
+			if a.has("list") and b.steps.motion == null and i >= 88 and i % 2 == 0:      # on the spot: where each foot is, points, stands
+				var hips_: float = measure(b, yaw)[0]
+				var say := "  %3d yaw %4.0f hips %4.0f" % [i - 90, rad_to_deg(yaw), hips_]
+				for k in 2:
+					var f: KvSteps.Foot = b.steps.feet[k]
+					var bone := b.bone_at("foot_L" if k == 0 else "foot_R")
+					say += "  | %s %s spot %.2f %.2f yaw %4.0f bone %.2f %.2f %.2f" % ["LR"[k], "on " if f.planted else "air", f.spot.x, f.spot.z, rad_to_deg(f.yaw), bone.x, bone.y, bone.z]
+				print(say)
 			if a.has("list") and b.steps.motion and i >= 88 and i % 3 == 0:
 				var m: KvMotion = b.steps.motion
 				var g2 := measure(b, yaw + (atan2(wish.x, wish.z) - yaw if wish != Vector3.ZERO else 0.0))
@@ -159,7 +167,7 @@ func _moves(a: Dictionary, cam: Camera3D, draws: bool) -> Image:
 			var now := [b.bone_at("foot_L"), b.bone_at("foot_R")]
 			if i > 90 and not was.is_empty():
 				for k in 2:                       # a foot on the ground that glides
-					if now[k].y < 0.10 and was[k].y < 0.10:
+					if now[k].y < 0.105 and was[k].y < 0.105 and (b.steps.motion or b.steps.feet[k].planted):
 						worst = maxf(worst, Vector2(now[k].x - was[k].x, now[k].z - was[k].z).length() * 60.0)
 			was = now
 			if draws and i >= 88 and taken < 16 and i % 4 == 0:
@@ -173,7 +181,10 @@ func _moves(a: Dictionary, cam: Camera3D, draws: bool) -> Image:
 				all.blit_rect(pic, Rect2i(Vector2i.ZERO, pic.get_size()), Vector2i(pic.get_width() * (taken % 8), pic.get_height() * (r * 2 + taken / 8)))
 				taken += 1
 				RenderingServer.render_loop_enabled = false
-		print("MOVE %-16s the fastest a low foot glides: %.1f m/s" % [rows[r], worst])
+		var ends := []
+		for f: KvSteps.Foot in b.steps.feet:
+			ends.append(rad_to_deg(wrapf(f.yaw - yaw, -PI, PI)) * f.side)
+		print("MOVE %-16s the fastest a foot on the ground glides: %.1f m/s; at the end the toes point out %.0f and %.0f degrees" % [rows[r], worst, ends[0], ends[1]])
 		b.free()
 		p.free()
 	return all

@@ -204,3 +204,33 @@ func test_turning_back_no_foot_glides() -> void:
 			was = now
 		b.queue_free()
 	assert_true(sum / 8.0 < 0.10, "a low foot glides %.3f m in a second" % (sum / 8.0))
+
+
+## Owner, 1 January: "avatar is holding gun wrongly towards right". Carried, it points ahead or over the left shoulder, hardly swings, and whoever carries it stands upright (D-2008).
+func test_the_carried_gun_never_points_right_and_nobody_stoops() -> void:
+	for c: Array in [[Vector3(0, 0, 1.9), 11.0], [Vector3(0, 0, 4.7), 15.0], [Vector3(0, 0, 6.5), 23.0], [Vector3(4.2, 0, 0), 17.0], [Vector3(-4.2, 0, 0), 17.0], [Vector3(0, 0, -3.5), 9.0], [Vector3(-3.3, 0, 3.3), 16.0]]:
+		var r: Array = await _goes("kestrel", c[0], 1.0)
+		var b: KvBody = r[0]
+		var at: Vector3 = b.steps.pos * Vector3(1, 0, 1)
+		var eye := Camera3D.new()              # far from every camera people go more simply
+		add_child(eye)
+		eye.make_current()
+		var yaws := []
+		var tall := Vector3.ZERO
+		for i in 90:
+			at += c[0] / 60.0
+			eye.position = at + Vector3(0, 1.6, -5)
+			b.move(1.0 / 60.0, at, 0.0, c[0])
+			var g := b.carries()
+			assert_eq(g.size(), 3, "%s: it is shown how they carry it" % c[0])
+			yaws.append(rad_to_deg(atan2(g[1].x, g[1].z)))
+			tall += b.bone_at("head") - (b.bone_at("upperleg01_L") + b.bone_at("upperleg01_R")) * 0.5
+		assert_true(yaws.min() > -3.0 and yaws.max() < 60.0, "%s: the barrel points %.0f to %.0f degrees to the left" % [c[0], yaws.min(), yaws.max()])
+		assert_true(yaws.max() - yaws.min() < 30.0, "%s: it swings %.0f degrees" % [c[0], yaws.max() - yaws.min()])
+		var ahead := rad_to_deg(atan2(tall.z, tall.y))
+		var side := rad_to_deg(atan2(tall.x, tall.y))
+		assert_true(ahead < c[1] and ahead > -4.0, "%s: leans %.0f degrees ahead" % [c[0], ahead])
+		assert_true(absf(side) < 5.0, "%s: leans %.0f degrees aside" % [c[0], side])
+		eye.queue_free()
+		b.queue_free()
+		await get_tree().process_frame
