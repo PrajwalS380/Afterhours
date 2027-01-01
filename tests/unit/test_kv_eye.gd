@@ -42,6 +42,10 @@ func test_a_wall_behind_you_brings_it_in() -> void:
 	await get_tree().physics_frame
 	_look(e)
 	assert_true(e.global_position.z < 1.75, "in front of the wall: %.2f" % e.global_position.z)
+	assert_true(e.fov > e.fov_behind + 4.0, "a wider lens instead, to see your body: %.1f" % e.fov)
+	e.aim = 1.0
+	_look(e)
+	assert_true(absf(e.fov - e.lens) < 1.0, "not over the sights: %.1f" % e.fov)
 	wall.queue_free()
 	e.queue_free()
 
