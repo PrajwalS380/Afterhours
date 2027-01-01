@@ -15,6 +15,10 @@ spec.loader.exec_module(ph)
 
 HALF = ("painted_steel", "patched_concrete")      # bars, boxes and sills: never more than a hand wide, so half the dots are enough (K-12)
 
+## The relief of these at half the dots: lit from the side beside the full one nobody finds a difference (K-57). Brick keeps
+## all of its dots, its joints get soft. The colour pictures keep all of theirs.
+FORM_HALF = ("beam_adze", "kerb", "slab", "lime_wash", "granite_sett", "blue_over_green", "boards", "grindstone", "teak_door", "rusted_tin", "tin")
+
 
 STREET_HALF = ("paint", "mossy", "roof", "wavy_iron", "painted_iron", "concrete")      # of the streets: walls, roofs and tin (K-55)
 
@@ -30,6 +34,8 @@ def settings(path):
         p["compress/high_quality"] = "false"     # photographed surfaces: half the size, and their own grain hides what that costs (K-55)
     if p and os.sep + "street" + os.sep in path and name.rsplit("_", 1)[0] in STREET_HALF:
         p["process/size_limit"] = "512"          # KvStreet.WIDE_ONES
+    if p and name.endswith("_form.webp") and name[:-10] in FORM_HALF and os.sep + "surfaces" + os.sep in path:
+        p["process/size_limit"] = "512"
     if p and name.startswith(HALF):
         p["process/size_limit"] = "512"
     return p
