@@ -36,6 +36,11 @@ func _ready() -> void:
 			here_i_am())
 
 
+## How bad the line is for who plays: 0 good, 1 nothing heard for a second, 2 it's gone and being dialled again.
+func bad() -> float:
+	return 2.0 if _cut_s >= 0.0 else clampf((_quiet_s - 0.4) / 0.6, 0.0, 1.0) if on else 0.0
+
+
 func here_i_am() -> void:
 	_try_in = 0.0
 	NetService.send_event_to_server({"type": "here", "z": true, "looks": KvPurse.kept().worn()})

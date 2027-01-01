@@ -1,9 +1,10 @@
 class_name KvLampLook
 extends Node3D
-## What you see of the lane's lamps (K-16): bulbs, shades, tubes and the wires to their meters in one draw, and the light that the
-## farther ones throw on walls and ground in another. KvLamps makes it.
+## What you see of the lane's lamps (K-16): bulbs, shades, tubes and the wires to their meters, and the light that the farther
+## ones throw on walls and ground: one draw of each for every ZONE of the lane that isn't hidden. KvLamps makes it.
 
 const MOST := 22
+const ZONE := 24.0                        ## m
 const GLASS := 0.5                        ## alpha of what bursts
 const TEETH := 0.25                      ## alpha of what is left of it: only there when it has
 const IRON := Color(0.10, 0.105, 0.11)
@@ -18,8 +19,9 @@ const STEPS_AT := 102.0                 ## from here up nothing is painted on th
 const BAND := 3.32                       ## m above a house's floor: a strip of wall without windows
 
 var lamps: KvLamps
-var things := MeshInstance3D.new()
+var things := MeshInstance3D.new()       ## their pieces hang under these two
 var pools := MeshInstance3D.new()
+var _zones := KvZones.new(ZONE)
 var routes := {}                         ## lamp number → points of its wire, from the lamp to its meter
 var _b := KvBuild.new()
 var _n := 0                              ## the lamp that glows in what is being made
@@ -31,14 +33,13 @@ func setup(l: KvLamps) -> void:
 	lamps = l
 	for q in _mine():
 		_n = q.n
+		_b = _zones.at(q.at)
 		_make(q)
 	_n = 0
 	_wires()
 	things.name = "fixtures"
-	things.mesh = _b.mesh()
 	things.material_override = _material("kv_lamp_look")
 	pools.name = "pools"
-	pools.mesh = _pools()
 	pools.material_override = _material("kv_lamp_pools")
 	var at := PackedVector4Array()
 	at.resize(MOST)
@@ -48,6 +49,8 @@ func setup(l: KvLamps) -> void:
 	for m: MeshInstance3D in [things, pools]:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # a lamp would stand in its own light
 		add_child(m)
+	_zones.hang_under(things)
+	_pools().hang_under(pools)
 	var from := PackedVector4Array()
 	from.resize(MOST)
 	for q in _mine():
@@ -334,6 +337,7 @@ func _wires() -> void:
 			var y: float = lamps.lane.plan.plot(l.meter.trim_prefix("house/")).floor + BAND
 			line += [Vector3(line[-1].x, y, wall), Vector3(to.x, y, wall), Vector3(to.x, to.y + 0.2, wall)]
 		routes[l.n] = line
+		_b = _zones.at(l.at)
 		_rod(line, 0.006, WIRE, 4)
 		_clips(line)
 	var plan := lamps.lane.plan
@@ -342,6 +346,7 @@ func _wires() -> void:
 			var box := meter_at("line/tram")
 			var z := FACE - 0.014
 			var up := [box, Vector3(box.x, l.at.y + 0.34, z), Vector3(l.at.x, l.at.y + 0.34, z)]
+			_b = _zones.at(l.at)
 			_rod(up, 0.008, WIRE, 4)
 			_clips(up)
 			routes[18] = up
@@ -352,6 +357,7 @@ func _wires() -> void:
 			routes[20] = [box] + along
 	for m: String in ["line/harbour", "line/city", "line/tram", "house/S1"]:
 		var at := meter_at(m)
+		_b = _zones.at(at)
 		var flat := m in ["line/city", "house/S1"]
 		_box(Transform3D(Basis.IDENTITY, at), Vector3(0.10, 0.34, 0.24) if flat else Vector3(0.24, 0.34, 0.10), Color(0.16, 0.20, 0.18))
 		_box(Transform3D(Basis.IDENTITY, at + (Vector3(-0.06, 0.02, 0.05) if flat else Vector3(0.05, 0.02, -signf(at.z) * 0.06))), Vector3(0.03, 0.12, 0.03), BRASS)      # its lever
@@ -371,13 +377,14 @@ func _clips(line: Array) -> void:
 # ---------------------------------------------------------------- painted light
 
 ## Pieces of wall and ground within a lamp's reach. The shader works out the light on them as the engine would.
-func _pools() -> ArrayMesh:
+func _pools() -> KvZones:
 	var plan := lamps.lane.plan
-	_b = KvBuild.new()
+	var zones := KvZones.new(ZONE)
 	for l in _mine():
 		if not l.has("node") or l.kind == "weld" or absf(l.at.z) > 9.0:      # the court has no painted light
 			continue
 		_n = l.n
+		_b = zones.at(l.at)
 		var p: Vector3 = l.at
 		var r: float = l.reach * 0.85
 		for b: KvLanePlan.Block in plan.blocks:
@@ -400,7 +407,7 @@ func _pools() -> ArrayMesh:
 			if wide < -FACE and x > 41.0 and e < 52.0:
 				_quad(Vector3(x, plan.level(x, -2.0) + 0.014, -FACE), Vector3(e, plan.level(e, -2.0) + 0.014, -FACE), Vector3(e, plan.level(e, wide) + 0.014, wide), Vector3(x, plan.level(x, wide) + 0.014, wide), Vector3.UP)
 			x = e
-	return _b.mesh()
+	return zones
 
 
 

@@ -4,7 +4,8 @@ extends Node
 ##   godot --headless --path . res://tests/tools/kv_quarter_pack.tscn -- --in /tmp/quarter --out game/kv/world/quarter/houses
 ## Afterwards press what it wrote (K-61): xvfb-run -a godot --path . res://tests/tools/kv_press.tscn -- --all DIR …
 ## Each house: near (one material, everything in it), house (only workshops: every surface its own), middle, things, outside,
-## wear and house.json. Each row: far, all its houses in one mesh, standing where they stand in the quarter.
+## wear, far and house.json. With --far only the far ones anew.
+## Then press and cut: kv_press.tscn -- --all DIR …, kv_house_sides.tscn
 
 const Pack := preload("res://tests/tools/kv_house_pack.gd")
 const MOST := 200 * 1024                  ## bytes of a file
@@ -22,8 +23,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var from: String = args[args.find("--in") + 1]
 	var to: String = args[args.find("--out") + 1]
-	var plan := KvLanePlan.make(true)
-	var rows := {}
+	var only := "--far" in args             # leaves everything else as it is
 	var all := [0, 0]
 	for id: String in KvQuarterLook.ids():
 		var doc := GLTFDocument.new()
@@ -37,7 +37,8 @@ func _ready() -> void:
 		var dir := to.path_join(id)
 		DirAccess.make_dir_recursive_absolute(dir)
 		for f in DirAccess.get_files_at(dir):
-			DirAccess.remove_absolute(dir.path_join(f))
+			if not only or f.begins_with("far"):
+				DirAccess.remove_absolute(dir.path_join(f))
 		var work: bool = id in KvQuarterLook.workshops()
 		work_ = work
 		var lit := _lit(id, told)
@@ -53,6 +54,10 @@ func _ready() -> void:
 				all[1] += FileAccess.get_file_as_bytes(path).size()
 		var one := func(prefix: String) -> Array:
 			return by.keys().filter(func(n: String) -> bool: return n.begins_with(prefix)).map(func(n: String) -> Array: return [by[n], Transform3D.IDENTITY, lit])
+		put.call("far", [[by.far, Transform3D.IDENTITY, lit]])
+		if only:
+			scene.free()
+			continue
 		put.call("near", one.call("plain_"))
 		put.call("middle", one.call("middle_"))
 		put.call("things", one.call("furniture_0") + one.call("small_0"))
@@ -68,17 +73,7 @@ func _ready() -> void:
 		for k: String in TOLD:
 			slim[k] = told[k]
 		FileAccess.open(dir.path_join("house.json"), FileAccess.WRITE).store_string(JSON.stringify(slim, "", false))
-		var row := KvQuarterLook.row_of(id)
-		if not rows.has(row):
-			rows[row] = []
-		rows[row].append([by.far, KvQuarterLook.stands(plan, id), lit])
 		scene.free()
-	for row: String in rows:
-		for q: Array in _files(row, rows[row]):
-			var path: String = to.path_join(q[0] + ".res")
-			ResourceSaver.save(q[1], path, ResourceSaver.FLAG_COMPRESS)
-			all[0] += 1
-			all[1] += FileAccess.get_file_as_bytes(path).size()
 	print("PACKED %d files, %d KB" % [all[0], all[1] / 1024])
 	get_tree().quit()
 
@@ -144,8 +139,6 @@ func _melt(n: String, list: Array, k: int, parts: int) -> ArrayMesh:
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, null, kind, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 	if n in ["things", "outside"]:
 		im = Pack._thinner(im)
-	elif n.length() == 2:                                  # a row far away
-		im.generate_lods(25.0, 60.0, [])
 	var out: ArrayMesh = im.get_mesh()
 	out.resource_name = n
 	return out

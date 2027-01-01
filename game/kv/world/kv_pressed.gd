@@ -17,6 +17,7 @@ const STREET := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | Mesh.ARRAY_CUSTOM_RGBA8_UN
 @export var called := ""                   ## the surface's name
 @export var material: Material
 @export var lods: PackedFloat32Array       ## of each coarser version: its edge, how many indices
+@export var sides: PackedInt32Array        ## corners and indices of what is seen from anywhere, only from the front, only from the back (K-64). Empty: not cut
 @export var size := 0                      ## bytes, unpacked
 @export var bytes: PackedByteArray
 
@@ -136,14 +137,41 @@ func arrays() -> Array:
 		else:
 			coarser[lods[k * 2 - 2]] = list.slice(from, ends[k])
 		from = ends[k]
-	return [of, coarser]
+	if sides.is_empty():
+		return [of, coarser]
+	var cut := []
+	var v := 0
+	var k := 0
+	for s in range(0, sides.size(), 2):
+		var one := []
+		one.resize(Mesh.ARRAY_MAX)
+		for c in range(0, columns.size(), 3):
+			var each: int = of[columns[c]].size() / _corners()
+			one[columns[c]] = of[columns[c]].slice(v * each, (v + sides[s]) * each)
+		one[Mesh.ARRAY_INDEX] = of[Mesh.ARRAY_INDEX].slice(k, k + sides[s + 1])
+		v += sides[s]
+		k += sides[s + 1]
+		cut.append(one)
+	return [cut[0], coarser, cut[1], cut[2]]
+
+
+func _corners() -> int:
+	return sides[0] + sides[2] + sides[4]
 
 
 ## Adds this surface to a mesh. got: what arrays() gave, when it's there already.
 func add_to(m: ArrayMesh, got := []) -> void:
 	if got.is_empty():
 		got = arrays()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, got[0], [], got[1], flags)
+	for k in range(2, got.size()):                            # its front and its back are meshes of their own
+		if not got[k][Mesh.ARRAY_INDEX].is_empty():
+			_add((m as KvPressedMesh).side("front" if k == 2 else "back"), got[k], {})
+	if not got[0][Mesh.ARRAY_INDEX].is_empty():
+		_add(m, got[0], got[1])
+
+
+func _add(m: ArrayMesh, a: Array, coarser: Dictionary) -> void:
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], coarser, flags)
 	var i := m.get_surface_count() - 1
 	if called != "":
 		m.surface_set_name(i, called)

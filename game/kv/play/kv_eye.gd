@@ -10,6 +10,8 @@ const CLOSER := 0.5                      ## m it comes nearer when you run: you 
 const WIDER := 20.0                      ## degrees more when a wall leaves it no room: you still see what you do with your legs (D-2017)
 const POST := 1.25                       ## m before the lens where a post is left out
 const PLAIN_NEAR := 0.05
+const CLOSE_NEAR := 0.02                 ## with a wall that close the corners of the picture would lie in it (D-2022)
+const EDGE := 0.10                       ## m from the lens to those corners, and a little
 const TILTS := 0.26                       ## rad the picture tilts for who leans: 15°
 const NEARER := 1.25                     ## m it comes nearer in a fight
 const POINTS := 0.7                      ## m it comes nearer while your gun is up (D-1994, D-2009)
@@ -266,6 +268,8 @@ func _past_a_post(space: PhysicsDirectSpaceState3D, turn: Basis, own_k: float, n
 				sides += int(not _inside(space, from + turn.x * s, not_these) and _free(space, from + turn.x * s, turn.z, POST, not_these) >= POST - 0.01)
 			if sides == 2:
 				wants = POST - maxf(f - 0.05, 0.0)
+	if wants == PLAIN_NEAR and _inside(space, global_position, not_these, EDGE):
+		wants = CLOSE_NEAR
 	if near != wants:
 		near = wants
 
