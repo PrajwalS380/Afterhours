@@ -36,6 +36,9 @@ const ROOM_TEAM_SIZE = 2;
 const ROOM_IDLE_MS = 5 * 60 * 1000;            // MM-007 edge case: an empty room closes after 5 minutes
 const ROOM_HERE_MS = 15000;                    // polled in the last 15 s = "here"; only they go to the match
 const ROOM_MATCH_KEEP_MS = 60000;              // the match details stay in the room for 60 s
+const ROOM_PLAY_MS = 60 * 60 * 1000;           // nobody asks while they play: the room waits this long for them at the most (D-5018)
+const ROOM_HOST_MS = 30000;                    // a host who isn't heard for so long: another one leads until they're back
+const ROOM_AGAIN_MS = 10000;                   // a second tap on Start within this time is the same start
 const ROOM_CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // no 0/O, 1/I/L
 const ROOM_CODE_LEN = 6;
 const ROOM_MODES: { [mode: string]: { teams: number; size: number } } = {
@@ -112,8 +115,71 @@ function roomHas(room: { [key: string]: any }, user: string): boolean {
   return (room.members || []).some(function (m: any) { return m.user === user; });
 }
 
+// Nobody has asked for five minutes. While a match runs nobody asks, so the time counts from its end.
 function roomIdle(room: { [key: string]: any }, now: number): boolean {
+  const p = room.playing;
+  if (p && roomIsKv(room) && now - Number(p.at) < ROOM_PLAY_MS && (!p.over || now - Number(p.over) <= ROOM_IDLE_MS)) {
+    return false;
+  }
   return (room.members || []).every(function (m: any) { return now - Number(m.seen || 0) > ROOM_IDLE_MS; });
+}
+
+// Does the match this room started still run? Its game server says so, not a clock.
+function roomPlays(nk: nkruntime.Nakama, room: { [key: string]: any }, now: number): boolean {
+  const p = room.playing;
+  if (!p || p.over || now - Number(p.at) > ROOM_PLAY_MS) {
+    return false;
+  }
+  return mmServers(nk, now).some(function (s) { return s.token === p.token; });
+}
+
+// The game server of a room's match has ended it, or came back empty after a crash.
+function roomMatchOver(nk: nkruntime.Nakama, lobby: string, token: string, now: number): void {
+  const key = "r_" + lobby.replace(/^room_/, "");
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const r = roomRead(nk, key);
+    if (!r || !r.value.playing || r.value.playing.token !== token || r.value.playing.over) {
+      return;
+    }
+    r.value.playing.over = now;
+    try {
+      roomWrite(nk, key, r.value, SYSTEM_USER, r.version);
+      return;
+    } catch (e) {
+      continue;   // somebody in the room asked at the same moment
+    }
+  }
+}
+
+// Who leads. `host` is whose room it is, `owner` who leads just now. A host whose line broke gets it back when they return
+// (chapter 66); who leaves the room gives it away for good. Nobody takes it while the host is playing.
+function roomPassOn(nk: nkruntime.Nakama, room: { [key: string]: any }, now: number): void {
+  const helpers = (room.helpers || []).filter(function (u: string) { return roomHas(room, u); });
+  if (!room.host || !roomHas(room, room.host)) {
+    room.host = roomHas(room, room.owner) ? room.owner : helpers[0] || room.members[0].user;
+    room.owner = room.host;
+  }
+  if (!roomIsKv(room)) {
+    if (!roomHas(room, room.owner)) { room.owner = room.host; }
+    return;
+  }
+  const seen = function (user: string): number {
+    return Number((room.members.filter(function (m: any) { return m.user === user; })[0] || {}).seen || 0);
+  };
+  if (now - seen(room.host) <= ROOM_HOST_MS) {
+    room.owner = room.host;
+    return;
+  }
+  if (roomHas(room, room.owner) && room.owner !== room.host && now - seen(room.owner) <= ROOM_HOST_MS) {
+    return;   // somebody leads already
+  }
+  const here = function (user: string): boolean { return now - seen(user) < ROOM_HERE_MS; };
+  const next = helpers.filter(here)[0] || room.members.map(function (m: any) { return m.user; }).filter(here)[0];
+  if (next && !(room.playing && (room.playing.who || []).indexOf(room.host) >= 0 && roomPlays(nk, room, now))) {
+    room.owner = next;
+  } else if (!roomHas(room, room.owner)) {
+    room.owner = room.host;
+  }
 }
 
 function roomClose(nk: nkruntime.Nakama, room: { [key: string]: any }): void {
@@ -166,10 +232,7 @@ function roomEdit(nk: nkruntime.Nakama, id: string, edit: (room: { [key: string]
       roomClose(nk, room);
       return room;
     }
-    if (!roomHas(room, room.owner)) {
-      // The owner role passes to the oldest helper, else to whoever joined next.
-      room.owner = (room.helpers || []).filter(function (u: string) { return roomHas(room, u); })[0] || room.members[0].user;
-    }
+    roomPassOn(nk, room, Date.now());
     try {
       roomWrite(nk, "r_" + id, room, SYSTEM_USER, r.version);
     } catch (e) {
@@ -224,7 +287,8 @@ function roomView(ctx: nkruntime.Context, nk: nkruntime.Nakama, room: { [key: st
   const profiles = socProfiles(nk, ids);
   let match: { [key: string]: any } | null = null;
   const a = (room.assigned || {})[me];
-  if (a && now - Number(a.at) < ROOM_MATCH_KEEP_MS) {
+  // Who closed the game in the middle finds the way back as long as the match runs (rooms of KAALVANSH).
+  if (a && (now - Number(a.at) < ROOM_MATCH_KEEP_MS || roomIsKv(room) && roomPlays(nk, room, now))) {
     match = { host: a.host, port: a.port, token: a.token, cert: a.cert, duo: a.duo, mode: String(a.mode || "last_call"),
       ticket: matchTicket(ctx, nk, me, a.token), group_id: "room_" + room.id };
   }
@@ -236,6 +300,7 @@ function roomView(ctx: nkruntime.Context, nk: nkruntime.Nakama, room: { [key: st
       person.team = m.team;
       person.owner = m.user === room.owner;
       person.helper = roomIsHelper(room, m.user);
+      if (m.dress) { person.dress = m.dress; }
       person.here = now - Number(m.seen || 0) < ROOM_HERE_MS;
       return person;
     }),
@@ -264,7 +329,7 @@ function rpcRoomCreate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   roomLeaveAny(nk, me, now);
   const id = nk.uuidv4().replace(/-/g, "").substring(0, 16);
   const code = roomNewCode(nk);
-  const room = { id: id, code: code, owner: me, bots: p.bots !== false, created: now, kicked: [] as string[],
+  const room = { id: id, code: code, owner: me, host: me, bots: p.bots !== false, created: now, kicked: [] as string[],
     members: [{ user: me, team: 0, seen: now, joined: now }], assigned: {} };
   roomWrite(nk, "c_" + code, { id: id }, SYSTEM_USER, "*");
   roomWrite(nk, "r_" + id, room);
@@ -287,6 +352,9 @@ function rpcRoomJoin(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
   }
   const link = invite === "" ? roomRead(nk, "c_" + code) : null;
   const target = invite !== "" ? roomRead(nk, "r_" + roomByInvite(nk, me, invite, now)) : link ? roomRead(nk, "r_" + link.value.id) : null;
+  if (target && roomIdle(target.value, now)) {
+    roomClose(nk, target.value);   // a code from long ago: nobody is there any more, and now it's free again
+  }
   if (!target || roomIdle(target.value, now)) {
     throw socError("No room with that code. Check it with your friend.", 5);
   }
@@ -331,12 +399,13 @@ function rpcRoomGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   if ((room.members || []).length > ROOM_MAX && now - Number(mine.seen || 0) < ROOM_SEEN_MS && now - Number(room.split_at || 0) < ROOM_SPLIT_MS) {
     return roomView(ctx, nk, room, me, now);   // a big room is only read most of the time
   }
+  const plays = roomIsKv(room) && roomPlays(nk, room, now);
   const next = roomEdit(nk, room.id, function (r) {
     for (const m of r.members || []) {
       if (m.user === me) { m.seen = now; }
     }
     for (const uid in r.assigned || {}) {
-      if (now - Number(r.assigned[uid].at) > ROOM_MATCH_KEEP_MS) { delete r.assigned[uid]; }
+      if (now - Number(r.assigned[uid].at) > ROOM_MATCH_KEEP_MS && !plays) { delete r.assigned[uid]; }
     }
   });
   return roomView(ctx, nk, next, me, now);
@@ -387,6 +456,7 @@ function rpcRoomSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
     throw socError("Pick LAST CALL, TERRITORY ZERO or LAST TRAIN.", 3);
   }
   const kv = roomKvAsked(room, p, now);
+  const dress = p.dress !== undefined ? roomDress(nk, me, p.dress) : null;
   let team = -1;
   if (p.team !== undefined) {
     team = Math.floor(Number(p.team));
@@ -424,6 +494,11 @@ function rpcRoomSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
       r.rules = rules;
       if (kv.rules.bots !== undefined) {
         r.bots = kv.rules.bots !== "off";
+      }
+    }
+    if (dress) {
+      for (const m of r.members || []) {
+        if (m.user === me) { m.dress = dress; }
       }
     }
     if (team >= 0) {
@@ -476,6 +551,18 @@ function rpcRoomStart(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   roomCheckPlayer(nk, me);
   const now = Date.now();
   const room = roomOwned(nk, me, now);
+  if (mmDraining(nk, now)) {
+    throw socError("The game is being updated. Try again in a few minutes.", 14);      // LB-7
+  }
+  const p = room.playing;
+  if (roomIsKv(room) && p && roomPlays(nk, room, now)) {
+    if (now - Number(p.at) < ROOM_AGAIN_MS) {
+      return roomView(ctx, nk, room, me, now);   // tapped twice, or the answer was lost: one start, one game server
+    }
+    if ((room.members || []).some(function (m: any) { return m.user !== me && p.who.indexOf(m.user) >= 0 && Number(m.seen || 0) < Number(p.at) + ROOM_AGAIN_MS; })) {
+      throw socError("Your friends are still playing. Wait for them.", 9);
+    }
+  }
   const here = (room.members || []).filter(function (m: any) { return m.user === me || now - Number(m.seen || 0) < ROOM_HERE_MS; });
   for (const m of here) {
     if (m.user !== me && (!accountReady(nk, m.user) || hasBan(nk, m.user, "matchmaking"))) {
@@ -499,6 +586,7 @@ function rpcRoomStart(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
       r.assigned[m.user] = { host: s.host, port: s.port, token: s.token || "", cert: s.cert || "", duo: keys[m.team], at: now,
         mode: String(r.mode || "last_call") };
     }
+    r.playing = { token: s.token || "", at: now, who: here.map(function (m: any) { return m.user; }) };
     r.started = Number(r.started || 0) + 1;
     roomKeyBegins(r, now);
   });

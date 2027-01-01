@@ -95,25 +95,57 @@ func _people() -> void:
 			there[id].body.queue_free()
 			there.erase(id)
 			return
+	for p: Dictionary in list:               # somebody has changed
+		var id := who_is(p)
+		if id != "me" and there.has(id) and there[id].dress != dress_of(p):
+			var at: int = there[id].at
+			there[id].body.queue_free()
+			there[id] = {"body": _other(p, at), "at": at, "dress": dress_of(p)}
+			return
 	for p: Dictionary in list:
 		var id := who_is(p)
 		if not there.has(id):
 			var i := 0 if id == "me" else _free_place()
+			if id != "me":
+				there[id] = {"body": _other(p, i), "at": i, "dress": dress_of(p)}
+				return
 			var b := KvBody.new()
-			b.who = home.story.who if id == "me" else body_of(id)
-			b.close_up = id == "me"
+			b.who = home.story.who
+			b.close_up = true
 			_view.add_child(b)
 			KvWorn.prepare(b)
-			if id == "me":
-				b.set_when = "always"            # dressed as at home, the outfit too
-				b.looks = home.purse.worn()
-				b.wear(home.story.wear.values().filter(func(k: String) -> bool: return k != ""))
-				b.hold(home.story.carry)
-			else:
-				b.wear([COATS[absi(hash(id + "coat")) % COATS.size()]])
+			b.set_when = "always"                # dressed as at home, the outfit too
+			b.looks = home.purse.worn()
+			b.wear(home.story.wear.values().filter(func(k: String) -> bool: return k != ""))
+			b.hold(home.story.carry)
 			b.place(KvFerryDeck.stand(i).origin, KvFerryDeck.facing(i))
-			there[id] = {"body": b, "at": i}
+			there[id] = {"body": b, "at": i, "dress": {}}
 			return
+
+
+func _other(p: Dictionary, i: int) -> KvBody:
+	var d := dress_of(p)
+	var b := KvBody.new()
+	b.who = d.who
+	_view.add_child(b)
+	KvWorn.prepare(b)
+	b.set_when = "always"
+	if d.set != "":
+		b.looks = {"set": d.set}
+	b.wear(d.wear)
+	b.place(KvFerryDeck.stand(i).origin, KvFerryDeck.facing(i))
+	return b
+
+
+## What they wear, as their phone and their purse say. An older phone says nothing: then any body, in a coat.
+static func dress_of(p: Dictionary) -> Dictionary:
+	var id := who_is(p)
+	var d: Variant = p.get("dress")
+	if not d is Dictionary or not d.get("who") is String or d.who not in KvBody.PLAYERS:
+		return {"who": body_of(id), "wear": [COATS[absi(hash(id + "coat")) % COATS.size()]], "set": ""}
+	var wear: Array = d.wear if d.get("wear") is Array else []
+	return {"who": d.who, "wear": wear.filter(func(k: Variant) -> bool: return k is String and not KvWardrobe.of(k).is_empty()),
+		"set": KvSet.clean(d.set) if d.get("set") is String else ""}
 
 
 func _free_place() -> int:

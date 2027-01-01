@@ -20,7 +20,10 @@ func _ready() -> void:
 	if token == "true":
 		token = ""
 	var dtls := not args.has("no-dtls")   # --no-dtls: unencrypted, for local experiments only
-	var err := NetService.start_server(port, match_id, token, dtls)
+	# A survival night takes 50, and so does a room, which comes to a server without a mode: lines for them, and for those
+	# whose old one isn't given up yet (LB-4, LB-5).
+	var most := KvSurviveIsland.LINES if str(args.get("mode", "")) in ["survive", ""] or str(args.mode).begins_with("kv_") else NetService.MAX_CLIENTS
+	var err := NetService.start_server(port, match_id, token, dtls, most)
 	if err != OK:
 		printerr("SERVER FAILED: ", NetService.status_message)
 		get_tree().quit(1)

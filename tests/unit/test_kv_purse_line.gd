@@ -171,7 +171,7 @@ func test_nights_without_a_line_wait_and_are_paid_once() -> void:
 	var s := _story()
 	s.last = {"kauri": 0, "moti": 0}
 	var r := p.night("x", {"level": 1, "seconds": 480, "lasted": 1.0, "beaten": 4}, s, NOW)
-	assert_eq([r.kauri, r.waits], [2 * 132, true], "what it should bring is shown at once")
+	assert_eq([r.kauri, r.waits], [264, true], "what it should bring is shown at once")
 	p.night("y", {"level": 1, "seconds": 10, "lasted": 0.0}, s, NOW)
 	assert_eq(p.kauri, 0, "but it isn't yours yet")
 	assert_false(await p.line.sync())
@@ -187,7 +187,7 @@ func test_nights_without_a_line_wait_and_are_paid_once() -> void:
 	cut = ""
 	assert_true(await p.line.sync())
 	assert_eq([p.kauri, p.line.waits.size(), p.line.lost], [200, 0, false], "two nights, paid once each")
-	s.last = {"kauri": 264, "moti": 0}
+	s.last = {"kauri": 132, "moti": 0}
 	p.night("z", {"level": 1, "seconds": 480}, s, NOW)
 	assert_true(await p.line.sync())
 	assert_eq([s.last.kauri, s.last.moti], [100, 3], "the home page shows the server's number then")
@@ -198,6 +198,7 @@ func test_nights_that_wait_are_not_handed_over_as_well() -> void:
 	_fresh()
 	var p := _phone()
 	p.line.waits = [{"nr": 1, "do": "night", "night": {"beaten": 3, "up": true, "won": false, "seconds": 400, "arms": {"kestrel": 2}}}]
+	p.day = KvPurseLine._today(NOW)
 	p.day_nights = 3
 	var h := p.line._hand_over()
 	assert_eq(h.day_nights, 2)
@@ -289,6 +290,9 @@ func test_a_living_gun_wakes_when_the_server_says_so() -> void:
 	p = _phone()
 	assert_true(await p.line.sync())
 	var id := "kestrel/cloudburst"
+	p.line.state.offers = {id: ["nest", "crown", 7, "flame"]}
+	assert_eq(KvWakings.offered(p, id), ["nest", "flame"], "the server says which show themselves; words it can't know are left out")
+	assert_eq(KvWakings.wake(p, id, "voice", ""), "not")
 	var power: String = KvWakings.offered(p, id)[0]
 	assert_eq(KvWakings.wake(p, id, power, ""), "waits")
 	assert_eq(KvWakings.wake(p, id, power, ""), "waits")
@@ -450,4 +454,64 @@ func test_the_game_is_installed_anew() -> void:
 	assert_eq(p.line.waits[0].nr, 1)
 	assert_true(await p.line.sync())
 	assert_true(p.kauri > had, "order 1 of the new phone is done")
+	p.line.free()
+
+
+func test_alone_is_worth_less_and_a_shared_night_is_only_looked_at() -> void:
+	_fresh()
+	var p := _phone()
+	assert_true(await p.line.sync())
+	var s := _story()
+	s.last = {"kauri": 0, "moti": 0}
+	assert_eq(p.line.alone_worth(NOW, 6), 0.5)
+	assert_eq([p.line.alone_worth(NOW, 1), p.line.alone_worth(NOW, 5)], [1.0, 1.0], "everybody plays the first levels alone")
+	p.line.state.alone = 0.25
+	s.level = 40
+	assert_eq(p.night("w", {"level": 1, "seconds": 480, "lasted": 1.0, "beaten": 4}, s, NOW).kauri, 66, "level 40 gets no full pay for going back to level 1")
+	p.line.waits.clear()
+	p.day_nights = 0
+	s.level = 6
+	assert_eq(p.night("x", {"level": 6, "seconds": 480, "lasted": 1.0, "beaten": 4}, s, NOW).kauri, 66, "the server's own number")
+	p.day_nights = KvPurse.FULL_NIGHTS
+	assert_eq(p.line.alone_worth(NOW, 6), 0.0, "the thirteenth night of a day")
+	assert_eq(p.line.alone_worth(NOW + 86400.0, 6), 0.25)
+	assert_true(await p.line.sync())
+	p.day = KvPurseLine._today(NOW)
+	p.day_nights = 3
+	var before := heard.filter(func(h: Array) -> bool: return h[0] == "kv_purse_tell").size()
+	KvSurviveLink.counts = true
+	assert_eq(KvPurseLine.share(6), 1.0)
+	s.last = {"kauri": 0, "moti": 0}
+	assert_eq(p.night("y", {"level": 1, "seconds": 480, "lasted": 1.0, "beaten": 4}, s, NOW).kauri, 132, "a server saw it: all of it")
+	assert_false(KvSurviveLink.counts, "the next one begins anew")
+	assert_eq(p.line.waits.size(), 0, "the phone has nothing to say about it")
+	assert_true(await p.line.sync())
+	assert_eq(s.last.kauri, 0, "the game server's word isn't here yet")
+	has.last = {"at": NOW + 5, "kauri": 264, "moti": 3}
+	p.line._hello = false
+	assert_true(await p.line.sync())
+	assert_eq([s.last.kauri, s.last.moti], [264, 3])
+	assert_eq(heard.filter(func(h: Array) -> bool: return h[0] == "kv_purse_tell").size(), before)
+	p.line.free()
+
+
+func test_level_and_embers_are_the_servers() -> void:
+	_fresh()
+	var p := _phone()
+	assert_true(await p.line.sync())
+	has.story = {"level": 3, "ring": 40, "in_once": true, "tide": 1, "tide_embers": 410, "tide_best": 2, "past": {"0": 5}, "trail": ["vest", "woolcap"]}
+	p.line._hello = false
+	assert_true(await p.line.sync())
+	var s := KvStory.new()
+	s.level = 300                            # somebody wrote that into the file
+	s.ring = 299
+	s.tide_embers = 99999
+	p.line.over(s)
+	assert_eq([s.level, s.ring, s.in_once, s.tide_embers, s.tide_best, s.past, s.owned.keys()], [3, 40, true, 410, 2, {"0": 5}, ["vest", "woolcap"]])
+	cut = "before"
+	s.last = {}
+	p.night("x", {"level": 3, "seconds": 480}, s, NOW)
+	s.ring = 70
+	p.line.over(s)
+	assert_eq(s.ring, 70, "a night that the server hasn't heard of yet stays as the phone counted it")
 	p.line.free()

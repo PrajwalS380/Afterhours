@@ -9,11 +9,13 @@ signal soon                              ## a new one begins
 signal spoken(data: PackedByteArray)     ## somebody's voice
 signal lost                              ## the line didn't come back
 
+const PACKED_MOST := 1 << 20              ## bytes: no night is that large
 const LOST_S := 25.0
 const SILENT_S := 5.0                    ## s without a word, where 15 a second belong: the line is dead, whatever it says itself
 
 var near_voice := false                  ## may strangers talk to each other here?
 
+static var counts := false               ## the night you are in belongs to a server that says what it brings (KvPurse, KvStory)
 var night: KvSurviveNight
 var num := -1
 var _look_in := 0.0
@@ -25,6 +27,7 @@ var give_up := NetService.went_silent    ## a test listens here
 
 func _ready() -> void:
 	super()
+	counts = false
 	name = "Link"
 	if NetService.status == NetService.Status.CONNECTED:
 		here_i_am()
@@ -35,12 +38,13 @@ func _ready() -> void:
 
 func here_i_am() -> void:
 	_try_in = 0.0
-	NetService.send_event_to_server({"type": "here", "looks": KvPurse.kept().worn()})
+	NetService.send_event_to_server({"type": "here", "z": true, "looks": KvPurse.kept().worn()})
 
 
 ## You play your own night now: the body there is a computer's again.
 func alone() -> void:
 	on = false
+	counts = false
 	if NetService.status == NetService.Status.CONNECTED:
 		NetService.send_event_to_server({"type": "alone"})
 
@@ -112,7 +116,7 @@ func toss(kind: String, way: Vector3) -> void:
 
 func voice(b: PackedByteArray) -> void:
 	if on:
-		NetService.send_packet(1, b)
+		NetService.send_voice(1, b)
 
 
 func load_up() -> void:
@@ -140,8 +144,25 @@ func _status(s: int, why: String) -> void:
 		print("SURVIVE line: ", why)
 
 
-func _event(_peer: int, e: Dictionary) -> void:
+## A whole night to build is 30 kB, and a tenth of that when it's pressed: on a bad line it arrives at the first try.
+static func packed(e: Dictionary) -> Dictionary:
+	var b := var_to_bytes(e)
+	return {"type": "packed", "size": b.size(), "z": b.compress(FileAccess.COMPRESSION_ZSTD)}
+
+
+static func unpacked(e: Dictionary) -> Dictionary:
+	var size: Variant = e.get("size")
+	if not size is int or not e.get("z") is PackedByteArray or e.z.is_empty() or size < 1 or size > PACKED_MOST:
+		return {}
+	var b: PackedByteArray = e.z.decompress(size, FileAccess.COMPRESSION_ZSTD)
+	var r: Variant = bytes_to_var(b) if b.size() == size else null
+	return r if r is Dictionary and r.get("type") != "packed" else {}
+
+
+func _event(peer: int, e: Dictionary) -> void:
 	match str(e.get("type", "")):
+		"packed":
+			_event(peer, unpacked(e))
 		"survive":
 			num = int(e.n)
 			_try_in = 0.0
@@ -150,6 +171,7 @@ func _event(_peer: int, e: Dictionary) -> void:
 			now = int(e.tick)
 			near_voice = e.get("near_voice", false) == true
 			on = true
+			counts = e.get("counts") == true
 			_quiet_s = 0.0
 			_past.clear()
 			began.emit(e)

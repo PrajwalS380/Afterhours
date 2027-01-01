@@ -188,9 +188,14 @@ func _hat(kind: String) -> ArrayMesh:
 
 
 func head() -> KvHead:
-	if not _heads.has(body.who):
-		_heads[body.who] = KvHead.new(body.mesh_of("body"), body.bone_rest("eye_L"), body.bone_rest("neck01"))
-	return _heads[body.who]
+	return head_of(body)
+
+
+## Also of somebody who wears nothing at all: what lies in a chest is cut for them too.
+static func head_of(b: KvBody) -> KvHead:
+	if not _heads.has(b.who):
+		_heads[b.who] = KvHead.new(b.mesh_of("body"), b.bone_rest("eye_L"), b.bone_rest("neck01"))
+	return _heads[b.who]
 
 
 func _material(kind: String) -> ShaderMaterial:

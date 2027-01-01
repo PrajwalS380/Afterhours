@@ -13,6 +13,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("kv_purse_get", rpcKvPurseGet);         // S-24 coins on the server (kv/purse.ts)
   initializer.registerRpc("kv_purse_take", rpcKvPurseTake);
   initializer.registerRpc("kv_purse_tell", rpcKvPurseTell);
+  initializer.registerRpc("kv_voice_lists", rpcKvVoiceLists);   // game servers only: who doesn't hear whom (kv/voices.ts)
+  initializer.registerRpc("kv_voice_hush", rpcKvVoiceHush);     // game servers only: silent for good
+  initializer.registerRpc("kv_voice_report", rpcKvVoiceReport); // game servers only: a voice is reported, with what was heard
+  initializer.registerRpc("kv_voice_evidence", rpcKvVoiceEvidence);   // moderators: listen to it
+  initializer.registerRpc("kv_night_said", rpcKvNightSaid);   // game servers only: what a shared night brings (kv/nights.ts)
   initializer.registerRpc("purchases_list", rpcPurchasesList);   // ECO-011 (D-1183)
   initializer.registerRpc("crew_progress_get", rpcCrewProgressGet);   // CRW-004 (D-1184)
   initializer.registerRpc("coin_packs_get", rpcCoinPacksGet);   // ECO-003 (D-1186): off until coin_packs is set
@@ -970,6 +975,9 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     throw Error("Bad server id.");
   }
   verifySweep(nk);   // SAF-008: waiting selfies never outlive 24 hours
+  if (Math.random() < 1 / 600) {
+    kvVoiceSweep(nk, Date.now());   // LB-6: voices that were reported don't stay longer than they're needed
+  }
   const now = Date.now();
   for (let attempt = 0; attempt < 5; attempt++) {
     const found = nk.storageRead([{ collection: SERVERS, key: hb.id, userId: SYSTEM_USER }]);
@@ -986,11 +994,15 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
       s.mmrSum = prev.mmrSum; s.mmrCount = prev.mmrCount; s.weather = prev.weather;
     }
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
+      if (prev && prev.room && prev.token && (s.state === "ended" || !s.token)) {
+        roomMatchOver(nk, String(prev.lobby || ""), prev.token, now);   // the room waits five minutes for its people
+      }
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
         case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true, weather: s.weather || "", kv: s.kv || null,
         bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START),
         team_chat: (socConfig(nk).values || {}).team_chat === true,   // PHN-003: free team chat, off by default
-        squad_voice: (socConfig(nk).values || {}).squad_voice === true } : {});   // FUT-009: squad voice, off by default
+        squad_voice: (socConfig(nk).values || {}).squad_voice === true,
+        closing: mmDraining(nk, now) } : {});   // FUT-009: squad voice, off by default
     }
   }
   throw Error("Busy, check in again.");

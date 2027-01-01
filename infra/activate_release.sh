@@ -3,6 +3,7 @@
 #   activate_release.sh /opt/afterhours/releases/<id>
 # - Remembers the release that was running as "previous" (used by the Rollback workflow).
 # - If the new release does not become healthy, the previous release is started again automatically.
+# - Saves the players' data first (afterhours-backup), so an update that does harm can be taken back with its data.
 # - Keeps the 5 newest releases on disk (plus current and previous).
 # - OPS-007 AC3: before restarting, asks Nakama to stop handing out new matches and waits (up to AH_DRAIN_WAIT_S,
 #   default 25 min) until no game server is in a match, so players are never cut off mid-match. Draining is always
@@ -66,7 +67,13 @@ for attempt in 1 2 3 4; do
   log "Image download failed (attempt $attempt); retrying in $((attempt * 15)) s…"; sleep $((attempt * 15))
 done
 
-[[ -n "$OLD" ]] && wait_for_matches
+if [[ -n "$OLD" ]]; then
+  wait_for_matches
+  # The players' data as it was before this release, should it do harm (LB-7). Without it nothing is changed.
+  if [[ -x /usr/local/bin/afterhours-backup && -n "$(docker compose -p afterhours ps -q postgres 2>/dev/null)" ]]; then
+    AH_DIR="$AH_DIR" /usr/local/bin/afterhours-backup || { echo "[activate] No backup, so no update. The running release was not touched." >&2; exit 1; }
+  fi
+fi
 log "Starting release $(basename "$REL")…"
 if compose_up "$REL"; then
   if [[ -n "$OLD" && "$OLD" != "$REL" ]]; then ln -sfn "$OLD" "$AH_DIR/previous"; fi

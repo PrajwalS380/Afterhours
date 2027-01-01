@@ -34,6 +34,10 @@ static func nights_left(p: KvPurse, id: String) -> int:
 ## The two that show themselves. The other one comes back later. Always the same until you have chosen.
 static func offered(p: KvPurse, id: String) -> Array:
 	var has := woken(p, id)
+	if p.line:                               # a server throws those dice (LB-8); only what there is, and not awake yet
+		var said: Variant = p.line.state.get("offers", {}).get(id) if p.line.state.get("offers") is Dictionary else null
+		if said is Array:
+			return said.filter(func(w: Variant) -> bool: return w is String and w in KvLiving.POWERS and w not in has)
 	var rest := KvLiving.POWERS.filter(func(w: String) -> bool: return w != LAST and w not in has)
 	if rest.is_empty():
 		return [] if LAST in has else [LAST]

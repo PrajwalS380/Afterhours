@@ -41,6 +41,8 @@ func _process(dt: float) -> void:
 	_busy = true
 	var r := await ask("server_heartbeat", {"id": id, "host": host, "port": port, "state": state, "players": island.here(), "cert": NetService.server_cert_pem, "region": region})
 	_busy = false
+	if state == "survive" and not r.has("lost") and not r.has("error"):
+		island.closing = r.get("closing") == true
 	var token := str(r.get("token", ""))
 	if token != "" and token != NetService.match_token():
 		NetService.set_match_token(token)

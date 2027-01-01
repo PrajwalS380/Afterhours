@@ -195,3 +195,141 @@ func test_signs_on_the_screen() -> void:
 	assert_false(s.voices_open)
 	v.queue_free()
 	s.queue_free()
+
+
+## LB-6: what is said out of step on a bad line is put in its place, twice is once, too late is left out.
+func test_a_bad_line() -> void:
+	var m := KvVoice.Mouth.new()
+	var f := func(n: int) -> PackedFloat32Array: return PackedFloat32Array([n])
+	for n: int in [65534, 0, 65535, 0, 2, 1]:
+		m.take(f.call(n), n)
+	assert_eq(m._seqs, [65534, 65535, 0, 1, 2], "in step again, over the end of the count too")
+	assert_eq(m.frames.map(func(x: PackedFloat32Array) -> int: return int(x[0])), [65534, 65535, 0, 1, 2])
+	assert_eq(m.late, 1, "the one that came twice")
+	for i in 3:
+		m._next()
+	m.take(f.call(65535), 65535)
+	assert_eq([m.frames.size(), m.late], [2, 2], "its time is over")
+	m.quiet()
+	m.take(f.call(40000), 40000)
+	assert_eq(m.frames.size(), 1, "somebody who begins to count anew is heard")
+	m.free()
+
+
+func test_silent_for_good_and_a_cut_line() -> void:
+	var v := _voice()
+	var told: Array = []
+	v.tell = func(e: Dictionary) -> void: told.append(e)
+	v.hear(PackedByteArray([KvVoice.KIND, KvVoice.SILENT, 4, 9]))
+	assert_eq(v.silent.keys(), [4, 9], "from another night")
+	assert_eq(v.spoke(), [4, 9], "they stand in the list, so it can be taken back")
+	v.hush(4, false)
+	v.hear(PackedByteArray([KvVoice.KIND, KvVoice.SILENT, 4, 9]))
+	assert_eq(v.silent.keys(), [9], "an older word from the server doesn't undo it")
+	v.hear(_packet(KvVoice.TEAM, 4))
+	assert_eq(v.speaking(), [4])
+	v.report(4)
+	v.report(4)
+	assert_eq(told, [{"do": "hush", "n": 4, "on": false}, {"do": "report_voice", "n": 4}], "once, and the server makes them silent itself")
+	assert_true(v.silent.has(4) and v.reported.has(4))
+	assert_false(v.cut(), "nobody is there to hear you: nothing is cut")
+	var l := KvSurviveLink.new()
+	v.send = l.voice
+	assert_true(v.cut())
+	l.on = true
+	assert_false(v.cut())
+	l.free()
+	v.queue_free()
+
+
+func test_the_last_minute() -> void:
+	var b := KvVoiceBook.new()
+	b.passed("a", PackedByteArray([1, 2]), {"b": true}, 1000)
+	assert_eq(b._kept, {}, "where nothing can be reported nothing is kept")
+	var asked: Array = []
+	var lost := [true]
+	b.ask = func(what: String, p: Dictionary) -> Dictionary:
+		asked.append([what, p])
+		return {"lost": true} if lost[0] else {"ok": true}
+	b.passed("a", PackedByteArray([1, 2]), {"b": true}, 1000)
+	b.passed("a", PackedByteArray([3]), {"c": true}, 31000)
+	b.passed("a", PackedByteArray([4]), {"b": true, "c": true}, 62000)
+	b.passed("a", PackedByteArray([5]), {}, 62000)
+	assert_eq(b.heard("b", "a", 61000).size(), 15, "two pieces, and not the one they didn't hear")
+	assert_eq(b.heard("b", "a", 62001).size(), 7, "older than 60 s is gone")
+	assert_eq(b.heard("c", "a", 62001).decode_u32(7), 31000, "with the pause between them")
+	assert_false(b.report("d", "a", "t", 62001), "who heard nothing has nothing to report")
+	assert_true(b.report("b", "a", "t", 62001))
+	assert_false(b.hears("b", "a"))
+	assert_true(b.hears("c", "a") and b.hears("a", "b"))
+	b.step(1.0)
+	assert_eq([asked.size(), b.waiting()], [1, 1], "no line to the brain: it waits")
+	lost[0] = false
+	b.step(1.0)
+	assert_eq(b.waiting(), 1, "not at once again")
+	b.step(6.0)
+	assert_eq([asked.size(), b.waiting(), asked[1][1].by, asked[1][1].of, asked[1][1].parts], [2, 0, "b", "a", 1])
+	b._forget(200000)
+	assert_eq(b._kept, {}, "it runs out by itself")
+	for i in 1500:
+		var codec := PackedByteArray()
+		codec.resize(246)
+		b.passed("a", codec, {"c": true}, 300000 + i * 40)
+	b.report("c", "a", "t", 360000)
+	assert_eq(b.waiting(), 5, "a whole minute goes in parts")
+	assert_true(b._waits.all(func(w: Array) -> bool: return str(w[1].data).length() <= 125000))
+
+
+func test_lists_from_other_nights() -> void:
+	var b := KvVoiceBook.new()
+	b.ask = func(_w: String, p: Dictionary) -> Dictionary: return {"mine": [0.0, 9.0], "theirs": [1.0]} if p.others == ["b", "c"] else {"lost": true}
+	await b.came("a", ["b", "a", "", "c"], "t")
+	assert_eq([b.hears("a", "b"), b.hears("b", "a"), b.hears("a", "c"), b.hears("c", "a")], [false, true, true, false])
+	b.left("a")
+	assert_eq([b.hears("a", "b"), b.hears("c", "a")], [true, false], "their own list is read anew, the others' stays")
+	await b.came("x", ["b"], "t")
+	assert_true(b.hears("x", "b"), "the brain is away: they play")
+
+
+func test_the_server_hushes_and_reports() -> void:
+	KvSurviveNight.level = 1
+	var h := KvSurviveHost.new()
+	h.seed_ = 5
+	h.tongues = KvVoiceBook.new()
+	var asked: Array = []
+	h.tongues.ask = func(what: String, p: Dictionary) -> Dictionary: asked.append([what, p]); return {"ok": true}
+	add_child(h)
+	var got: Array = []
+	h.deliver = func(peer: int, b: PackedByteArray) -> void: got.append([peer, b])
+	var who: Array = []
+	for i in 3:
+		var g := h.join(70 + i, "t%d" % i)
+		who.append(g)
+		h.rules.people[g.id].team = "red"
+	var said := _packet(KvVoice.TEAM, 0)
+	said.remove_at(2)
+	h.pass_voice(who[0], said)
+	assert_eq(got.size(), 2)
+	got.clear()
+	h.wants(who[1], {"do": "hush", "n": who[0].num, "on": true})
+	assert_eq(got, [[71, PackedByteArray([KvVoice.KIND, KvVoice.SILENT, who[0].num])]], "the phone is told who is silent")
+	got.clear()
+	h.pass_voice(who[0], said)
+	assert_eq(got.map(func(x: Array) -> int: return x[0]), [72], "not sent at all to who doesn't want it")
+	h.wants(who[1], {"do": "hush", "n": who[0].num, "on": false})
+	h.rules.people[who[2].id].state = "out"
+	h.wants(who[2], {"do": "report_voice", "n": who[0].num})
+	h.wants(who[2], {"do": "report_voice", "n": who[0].num})
+	for bad: Variant in ["x", null, INF, 999, who[2].num]:
+		h.wants(who[2], {"do": "report_voice", "n": bad})
+	while h.tongues.waiting() > 0:
+		h.tongues.step(1.0)
+	assert_eq(asked.map(func(a: Array) -> String: return a[0]), ["kv_voice_hush", "kv_voice_hush", "kv_voice_report"], "who is out may report, and once is enough")
+	got.clear()
+	h.pass_voice(who[0], said)
+	assert_eq(got.map(func(x: Array) -> int: return x[0]), [71])
+	for g: KvGuest in who:
+		g.peer = 0
+	KvSurvivor.far_m = 40.0
+	h.queue_free()
+	await get_tree().process_frame

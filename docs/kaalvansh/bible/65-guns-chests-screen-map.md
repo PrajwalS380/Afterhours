@@ -147,7 +147,7 @@ At the start: 194 looks for 24 guns and hand weapons. Each month 17 more. They'r
 | A milestone | 3 Moti |
 | Levels 3, 5 and 10 | 20 Moti each: the first Gold Chest is for everybody |
 
-Leaving early on purpose gives nothing, so nobody runs into the sea for shells. After 12 nights in one day only half.
+Leaving early on purpose gives nothing, so nobody runs into the sea for shells. After 12 nights in one day only half. With a server (D-5007): a night played alone on the phone, which nobody saw, counts in full as long as the player's own level is 5 or lower; above that for half, whichever level one goes back to; and after 12 of them in a day for nothing. Nights on a game server always count in full.
 
 ### Three chests
 | | Bronze | Silver | Gold |
@@ -283,7 +283,7 @@ The lane and the port quarter; small map, large map, two fingers, your mark, she
 ## Voices
 Works through our own server; no company needed at the start. Small packets, 16 kbit each second, about 2 to 3 for each phone at once. **Rules:** the microphone is off until you touch it. The phone asks for it then, not before. Near voices are really near: quieter with distance, dull behind walls, and enemies hear them too. Anybody can be made silent or reported with two taps; the last 60 s are kept only when somebody reports (chapter 33). 18 and older.
 
-**Built (S-27, first half):** both signs, team and near, distance and walls, silent for a night, Settings → Audio → Voice chat, and our server passing voices on (`KvVoice`, D-1922 to D-1925). **Open:** reporting a voice with its last 60 s, being silent for good, blocked people, the cut wave without a line, and a test on real phones. Until reporting works, strangers can't hear each other online.
+**Built (S-27, first half):** both signs, team and near, distance and walls, silent for a night, Settings → Audio → Voice chat, and our server passing voices on (`KvVoice`, D-1922 to D-1925). **Second half (LB-6):** silent is for good, and the game server sends such a voice no more; who blocked whom never hears the other. The game server keeps the last 60 s in memory only; when a voice is reported, what the reporter really heard of it goes to the moderators (`server/src/kv/voices.ts`, `server/tools/voice_listen.js` makes a sound file), is kept 30 days after the decision and 180 at the most, and each listening is written down. Voices have a way of their own on the line: with 3 of 100 packets lost and a wavering line 92 to 96 of 100 pieces arrive; before it were 60. Tried with three phones: `tools/ci/kv_voice_net.sh`. **Open:** a test on real phones, and the owner's word before strangers hear each other (chapter 33 wants somebody who listens to reports first).
 
 **What it costs:** nothing now, on the free server. 1,000 people at once would be about 50 Mbit each second: that needs its own decision about money first.
 

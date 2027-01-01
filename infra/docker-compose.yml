@@ -1,7 +1,7 @@
 # AFTERHOURS dev stack (OPS-005). Runs the same on the Oracle VM and in CI.
 #   cp .env.example .env   (then fill it; on the VM, setup.sh generates it — OPS-006)
 #   docker compose up -d --build
-# Public ports: 80/443 (Caddy → Nakama, HTTPS via the DuckDNS name, D-24) and 7777/udp (game server).
+# Public ports: 80/443 (Caddy → Nakama, HTTPS via the DuckDNS name, D-24) and 7777 to 7780/udp (game servers).
 # Nakama's API (7350) is only reachable through Caddy; its admin console (7351) only from the VM itself.
 # Official images come from public.ecr.aws (AWS mirror of Docker official images) to avoid Docker Hub's
 # anonymous pull limits on shared CI machines (T-15). Nakama is only published on Docker Hub.
@@ -90,6 +90,13 @@ services:
     depends_on:
       nakama:
         condition: service_healthy
+    # Its port is open: only then is a release "live". A game server that dies at the start makes the deploy go back (LB-7).
+    healthcheck:
+      test: ["CMD-SHELL", "p=$$(tr '\\0' '\\n' < /proc/1/cmdline | grep -x -A1 -e --port | tail -n1); grep -qi \":$$(printf %04X $$p) \" /proc/net/udp /proc/net/udp6"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
     mem_limit: 768m
 
   game-server-2:
@@ -120,6 +127,7 @@ services:
       <<: *game_server_env
       SERVER_ID: kv-sv-1
     command: ["--", "--port", "7780", "--mode", "survive", "--level", "1"]
+    mem_limit: 1g                # measured with 50 phones on the big island: 595 MB (LB-4)
     ports:
       - "7780:7780/udp"
 
