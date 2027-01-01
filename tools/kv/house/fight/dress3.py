@@ -420,7 +420,7 @@ def the_shed(seed=61):
         m = mid(b)
         if b["name"] == "rail":
             out = x1 > W + 0.01
-            k.chunk = "out_r" if out else hall(m[0]) if d0 < tram_shed.Q else "loft"
+            k.chunk = "out_r" if out else hall(m[0]) if d0 < tram_shed.Q else "loft" if m[0] > tram_shed.Q2 else "mess"
             if y1 - y0 < 1.2:
                 rail(k, b, "iron", GREEN_ if not out else IRON)
         elif b["name"] == "post" and y1 > 4:
@@ -496,9 +496,9 @@ def the_shed(seed=61):
     # ------------------------------------------------ stairs
     for st in q["stairs"]:
         k.turn = None
-        k.chunk = {"front": "west hall", "loft": "paint shop", "outside": "out_r"}[st["id"]]
-        wood = st["id"] == "loft"
-        stairs(k, dict(stairs=[st]), [("loft", (PLANKS, OLD, "wood")), ("", (RUST, IRON, "grate"))])
+        k.chunk = {"front": "west hall", "loft": "paint shop", "mess": "wheel shop", "outside": "out_r"}[st["id"]]
+        wood = st["id"] in ("loft", "mess")
+        stairs(k, dict(stairs=[st]), [("loft", (PLANKS, OLD, "wood")), ("mess", (PLANKS, OLD, "wood")), ("", (RUST, IRON, "grate"))])
         sloped_rail(k, st, st["c0"] - 0.03 if wood else st["c1"] + 0.03 if st["id"] == "front" else st["c1"] - 0.05, OLD if wood else IRON, iron=not wood)
     k.turn = None
     # ------------------------------------------------ light
