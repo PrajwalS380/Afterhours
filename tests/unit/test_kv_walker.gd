@@ -355,3 +355,18 @@ func test_backwards_is_slower_and_nobody_sprints_that_way() -> void:
 		var k := KvPace.toward(Vector2.from_angle(PI * 0.5 - deg_to_rad(i)))
 		assert_true(was - k < 0.01 and k <= was + 0.0001, "at %d" % i)
 		was = k
+
+
+## Somebody who slips or comes down hard stumbles, the picture doesn't (the owner, 1 January: the screen never shakes).
+func test_a_stumble_leaves_the_picture_still() -> void:
+	await _start()
+	for i in 30:
+		await _tree().process_frame
+	var was := _w.eye.global_position
+	var most := 0.0
+	_w.stumble(0.6)
+	for i in 30:
+		await _tree().process_frame
+		most = maxf(most, _w.eye.global_position.distance_to(was))
+	assert_true(most < 0.02, "the picture goes %.3f m" % most)
+	_stop()

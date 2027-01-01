@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How one moves and hides in a house to fight in (K-55): measured on the same boxes and with the same grid as fight_check.py.
 
-    python3 tools/kv/house/ways.py merchant works [--write game/kv/world/street] [--picture DIR]
+    python3 tools/kv/house/ways.py merchant works [--write game/kv/world/street] [--picture DIR] [--as-it-was]
 Writes <house>_ways.json, in the house's own metres (x, y, d as in <house>.json):
   points  [[x, y, d, kind]]           kind: floor, door, window, stair, outside
   links   [[a, b, how, one_way]]      how: walk, door, window (climb over a sill), stair, jump (down at most 4.6 m, one way)
@@ -220,18 +220,47 @@ class Net:
                 print("   nobody gets from", sp.x[self.points[a][0]], sp.y[self.points[a][0]], sp.d[self.points[a][0]])
                 self.points[a][1] = "lost"
                 return
-            path = [self.points[goal][0]]
-            while path[-1] != self.points[a][0]:
-                path.append(pre[path[-1]])
-            path = path[::-1]
-            i, was = 0, a
-            while i < len(path) - 1:
-                j = i + 1
-                while j + 1 < len(path) and self.straight(path[i], path[j + 1]) and np.hypot(sp.x[path[i]] - sp.x[path[j + 1]], sp.d[path[i]] - sp.d[path[j + 1]]) < LINK:
-                    j += 1
-                now = self.add(int(path[j]), "floor")
-                self.link(was, now, "walk")
-                i, was = j, now
+            self.lay(a, goal, pre)
+
+    def lay(self, a, goal, pre):
+        """The way from point a to point goal as the grid found it (pre), with a point at each turn."""
+        sp = self.sp
+        path = [self.points[goal][0]]
+        while path[-1] != self.points[a][0]:
+            path.append(pre[path[-1]])
+        path = path[::-1]
+        i, was = 0, a
+        while i < len(path) - 1:
+            j = i + 1
+            while j + 1 < len(path) and self.straight(path[i], path[j + 1]) and np.hypot(sp.x[path[i]] - sp.x[path[j + 1]], sp.d[path[i]] - sp.d[path[j + 1]]) < LINK:
+                j += 1
+            now = self.add(int(path[j]), "floor")
+            self.link(was, now, "walk")
+            i, was = j, now
+
+    def detours(self, near=8.0):
+        """[[how much further, a, b]]: points a short walk apart that the links join only by a long way round."""
+        ids = np.array([p[0] for p in self.points])
+        far = dijkstra(self.sp.walk, indices=ids, limit=near)[:, ids]
+        n = len(ids)
+        net = np.full((n, n), np.inf)
+        for (a, b), (how, one) in self.links.items():
+            if not one and how != "window":
+                net[a, b] = net[b, a] = max(np.hypot(self.sp.x[ids[a]] - self.sp.x[ids[b]], self.sp.d[ids[a]] - self.sp.d[ids[b]]), 0.1) * (1.3 if how == "stair" else 1.0)
+        net = dijkstra(np.where(np.isfinite(net), net, 0.0), directed=False)
+        more = np.where(np.isfinite(far) & np.isfinite(net), net - 1.5 * far - 3.0, 0.0)
+        return sorted(((float(more[a, b]), a, b) for a, b in zip(*np.nonzero(more > 0.0)) if a < b), reverse=True)
+
+    def shorten(self):
+        """A crate in the middle of a room can leave its two halves joined only round the whole house: lays what is missing."""
+        for k in range(80):
+            todo = self.detours()
+            if not todo:
+                break
+            _, a, b = todo[0]
+            _, pre = dijkstra(self.sp.walk, indices=self.points[a][0], return_predecessors=True, limit=9.0)
+            self.lay(a, b, pre)
+        return k
 
     # ------------------------------------------------------------------------------------------------ cover and places
     def cover(self):
@@ -377,6 +406,10 @@ def main():
                 q["boxes"].append(dict(name=what, x0=x0, x1=x1, y0=0.0, y1=h, d0=d0, d1=d1, stuff="wood", stops=3, thing=True))
         t = Net(q)
         t.weave()
+        if "--as-it-was" in a:
+            print("   detours:", len(t.detours()), [(round(m, 1), [round(float(v), 1) for v in (t.sp.x[t.points[i][0]], t.sp.y[t.points[i][0]], t.sp.d[t.points[i][0]])], [round(float(v), 1) for v in (t.sp.x[t.points[j][0]], t.sp.y[t.points[j][0]], t.sp.d[t.points[j][0]])]) for m, i, j in t.detours()[:3]])
+        else:
+            print("   laid", t.shorten(), "short ways that were missing")
         lost = [p for p in t.points if p[1] == "lost"]
         o = t.out()
         how = {}

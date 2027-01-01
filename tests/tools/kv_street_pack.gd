@@ -58,6 +58,8 @@ func _ready() -> void:
 				DirAccess.remove_absolute(OUT + q[0] + ".res")
 	var slim := {"files": files, "lamps": told.lamps, "top": told.top, "sun": told.sun, "seen": told.seen, "near": told.near}
 	FileAccess.open(OUT + "street.json", FileAccess.WRITE).store_string(JSON.stringify(slim))
+	ResourceSaver.save(KvStreetLight.make(FileAccess.get_file_as_bytes(from.path_join("light.webp"))), OUT + "light.res")
+	print("LIGHT %d KB" % (FileAccess.get_file_as_bytes(OUT + "light.res").size() / 1024))
 	print("PACKED %d files, %d KB" % [files.size(), all / 1024])
 	get_tree().quit()
 
@@ -86,7 +88,8 @@ func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int,
 	var K0 := PackedByteArray()
 	var K1 := PackedByteArray()
 	var B := func(x: float) -> int: return clampi(roundi(x * 255.0), 0, 255)
-	var L := func(x: float) -> int: return mini(roundi(clampf(x, 0.0, 1.0) * 127.5) * 2, 255)      # light in 128 steps of its fourth root: nobody sees them, and half the noise needs no space
+	var steps := 64.0 if "--calm" in OS.get_cmdline_user_args() else 127.5      # --calm: half as many, where space is short (the tram shed)
+	var L := func(x: float) -> int: return mini(roundi(roundf(clampf(x, 0.0, 1.0) * steps) * 255.0 / steps), 255)      # light in 128 steps of its fourth root: nobody sees them, and half the noise needs no space
 	for v in take:
 		var o := v * w
 		var from := o + 26 if coarse else o
