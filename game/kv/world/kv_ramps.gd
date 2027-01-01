@@ -5,6 +5,7 @@ extends RefCounted
 
 const LOW := 0.05
 const HIGH := 0.30                       ## a higher edge isn't a step, it's something to climb
+const GAP := 0.22                        ## m, as far may the floor begin behind the last tread
 const LONG := 0.36                       ## m, the longest piece in front of one step
 
 
@@ -75,7 +76,10 @@ static func _top(plan: KvLanePlan, b: KvLanePlan.Block, w: Vector3, out: Array[P
 	var mid := (b.lo + b.hi) * 0.5
 	var half := (b.hi - b.lo) * 0.5
 	var edge := mid + w * absf(half.dot(w))
-	var high := _under(plan, edge + w * 0.05 + Vector3.UP * (b.hi.y - edge.y), b.hi.y + HIGH)
+	var high := NAN
+	for far: float in [0.05, GAP]:
+		if is_nan(high) or high < b.hi.y:
+			high = _under(plan, edge + w * far + Vector3.UP * (b.hi.y - edge.y), b.hi.y + HIGH)
 	if is_nan(high) or high - b.hi.y < LOW:
 		return
 	edge.y = high

@@ -147,28 +147,33 @@ func test_no_plain_block_lies_over_a_street() -> void:
 	KvGroundPlan.wanted = was
 
 
-## The iron stair beside the chawl stands on bare ground, which is no block: its first step had no ramp and nobody came up.
-func test_every_stair_of_the_streets_can_be_walked_from_its_foot() -> void:
+
+## The film's walker found them: outside stairs stand on bare ground, which is no block, and some floors begin a hand behind the last
+## tread. There was no ramp in either place, and a player stood before an edge of 20 cm.
+func test_every_stair_of_the_streets_can_be_walked_from_its_foot_to_its_floor() -> void:
 	KvGroundPlan.wanted = true
-	var p := KvLanePlan.make(true, "boat", "lies")
-	var ramps := KvRamps.of(p)
+	var ramps := KvRamps.of(KvLanePlan.make(true, "boat", "lies"))
 	var n := 0
 	for t: Dictionary in KvTowns.all():
 		for house: String in KvTowns.KINDS[t.kind].houses.values():
 			for s: Dictionary in KvStreet._plan(house).stairs:
-				if s.y0 > 0.1:
-					continue
 				var mid: float = (s.c0 + s.c1) * 0.5
 				var at: Callable = func(u: float, y: float) -> Vector3: return t.at * (KvStreet.at(house, mid, y, u) if s.axis == "d" else KvStreet.at(house, u, y, mid))
-				var edge: Vector3 = at.call(s.u, s.y0 + s.rise)
-				var foot: Vector3 = at.call(s.u - 0.15 * s.way, 0.0)
-				var found := false
-				for r: PackedVector3Array in ramps:
-					var b := AABB(r[0], Vector3.ZERO)
-					for q in r:
-						b = b.expand(q)
-					found = found or absf(b.end.y - edge.y) < 0.02 and b.grow(0.02).has_point(Vector3(foot.x, b.get_center().y, foot.z)) and b.position.y < t.at.origin.y + 0.01
-				assert_true(found, "%s, %s, stair %s: a ramp before its first step" % [t.id, house, s.id])
+				var name_ := "%s, %s, stair %s" % [t.id, house, s.id]
+				assert_true(_ramp(ramps, at.call(s.u - 0.15 * s.way, s.y0 + s.rise)), name_ + ": a ramp before its first step")
+				var last: float = s.u + s.way * s.going * (s.steps - 1)
+				assert_true(_ramp(ramps, at.call(last - 0.10 * s.way, s.y1)), name_ + ": a ramp up to its floor")
 				n += 1
-	assert_true(n >= 12, "%d stairs" % n)
+	assert_true(n >= 40, "%d stairs" % n)
 	KvGroundPlan.wanted = true
+
+
+## Is there a wedge over this point whose upper edge is this high?
+func _ramp(ramps: Array[PackedVector3Array], p: Vector3) -> bool:
+	for r in ramps:
+		var b := AABB(r[0], Vector3.ZERO)
+		for q in r:
+			b = b.expand(q)
+		if absf(b.end.y - p.y) < 0.02 and b.grow(0.02).has_point(Vector3(p.x, b.get_center().y, p.z)):
+			return true
+	return false
