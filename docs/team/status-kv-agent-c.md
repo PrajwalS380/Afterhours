@@ -89,6 +89,8 @@ counts triangles from one corner to the next. Same shapes, much less space:
 | streets of K-55 and K-58 | 11.2 MB | 6.7 MB |
 | the port from far away | 3.3 MB | 1.9 MB |
 
+In the phone file, which is packed once more, that is **13.2 MB less**.
+
 - **The same to look at:** `kv_press` compares each file after writing it: same triangles, same coarse versions, no corner moved
   by more than half a millimetre or so, no direction by more than 2.6 degrees. None was different.
 - **The price:** unpacking. All houses of the lane and the port take 0.55 s in place of 0.28 s on our test machine, a street
