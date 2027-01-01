@@ -33,6 +33,7 @@ var more := 1.0                          ## × how many: a room may say so
 var _set := false
 var _swims := {}                         ## number in `sea` → the drawing on the water
 var _flood: KvFlood
+var _spot := -2                          ## where in KvSeen's table the eye was last
 
 
 ## Phone and server both have the night above them.
@@ -49,6 +50,20 @@ func _ready() -> void:
 func _know() -> void:
 	if sea.is_empty() and rules and plan:
 		sea = KvSeaCrates.plan(rules.level, seed_, rules.long, plan)
+
+
+## Those that stand in a room nobody can look into from here aren't drawn (K-65). To open, to hit and to hear they are there.
+func _process(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var spot := KvSeen.from(cam.global_position, KvSeen.level)
+	if spot == _spot:
+		return
+	_spot = spot
+	for d: Dictionary in all:
+		d.look.visible = KvSeen.is_in(spot, d.space)
+		d.lid.visible = d.look.visible
 
 
 func _physics_process(_dt: float) -> void:
@@ -196,7 +211,7 @@ func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
 	voice.position.y = 0.4
 	n.add_child(voice)
 	add_child(n)
-	var d := {"id": "crate/%d" % i, "at": where * Vector3(0, size.y, 0), "where": where, "stand": where * Vector3(0, 0, size.z / 2 + 0.42), "node": n, "lid": lid, "voice": voice, "open": false, "for": "", "bandage": false, "wrap": null,
+	var d := {"id": "crate/%d" % i, "at": where * Vector3(0, size.y, 0), "where": where, "stand": where * Vector3(0, 0, size.z / 2 + 0.42), "node": n, "look": m, "space": KvSeen.space_of(where.origin), "lid": lid, "voice": voice, "open": false, "for": "", "bandage": false, "wrap": null,
 		"kind": kind, "size": size, "sea": not from.is_empty()}
 	if from:
 		d.coat = from.coat

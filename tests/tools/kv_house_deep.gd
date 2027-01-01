@@ -3,7 +3,7 @@ extends Node
 ## through a window, and what stands deep in the house (…_deep.res). Otherwise a curtain in the window brings the whole kitchen along.
 ##   xvfb-run -a godot --path . res://tests/tools/kv_house_deep.tscn       then kv_press.tscn -- --all DIR …
 
-const DEEP := 1.5                        ## m behind the front
+const DEEP := KvHouse.DEEP
 const Pack := preload("res://tests/tools/kv_house_pack.gd")
 const Sides := preload("res://tests/tools/kv_house_sides.gd")
 

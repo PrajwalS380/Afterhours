@@ -17,6 +17,8 @@ const MAP := (WIDE * DEEP + 7) >> 3      ## bytes: a sign for each spot, whether
 
 static var level := Callable()           ## KvLanePlan.level of the lane that stands, for those who have no plan
 static var rooms: Array[Rect2] = []      ## (x, z) of the lane's houses: who stands in one sees other things than who stands before it
+static var spaces: Array = []            ## [name, AABB]: the storeys of the lane's houses
+static var off := false                  ## only for films that compare: everything is drawn
 static var _eye := Vector3.INF
 static var _spot := -1
 static var _table := {}                  ## {names: {name: number}, maps: for each thing four maps (low outside, low inside, high outside, high inside), made}
@@ -25,7 +27,7 @@ static var _table := {}                  ## {names: {name: number}, maps: for ea
 ## Where somebody at `eye` stands in the table, −1 where all counts as seen.
 static func spot(eye: Vector3, ground: Callable) -> int:
 	var p := Vector2(eye.x, eye.z)
-	if not ground.is_valid() or not IN.has_point(p) or table().maps.is_empty():
+	if off or not ground.is_valid() or not IN.has_point(p) or table().maps.is_empty():
 		return -1
 	var up: float = eye.y - float(ground.call(eye.x, eye.z))
 	if up < BANDS[0] or up >= BANDS[2]:
@@ -43,6 +45,14 @@ static func from(eye: Vector3, ground: Callable) -> int:
 		_eye = eye
 		_spot = spot(eye, ground)
 	return _spot
+
+
+## For something small that stands at `p`: the number of the space it is in, −1 in the open. Ask is_in() with it.
+static func space_of(p: Vector3) -> int:
+	for q: Array in spaces:
+		if q[1].has_point(p):
+			return number(q[0])
+	return -1
 
 
 static func number(name_: String) -> int:

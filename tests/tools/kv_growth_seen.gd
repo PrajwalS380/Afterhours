@@ -58,6 +58,9 @@ func _ready() -> void:
 			for i in 150:
 				var p: Vector3 = h.transform * v[i * v.size() / 150]
 				things.append([k, 0, p.x, p.y, p.z, p.x, p.y, p.z])
+	for q: Array in KvSeen.spaces:
+		var b: AABB = q[1].grow(-0.03)
+		things.append([q[0], 0, b.position.x, b.position.y, b.position.z, b.end.x, b.end.y, b.end.z])
 	for t: Dictionary in KvTowns.all():
 		var at_: Rect2 = t.rect.grow(1.0)
 		var low := KvGroundPlan.the().level(at_.get_center().x, at_.get_center().y)

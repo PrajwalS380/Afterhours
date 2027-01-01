@@ -101,6 +101,9 @@ func _ready() -> void:
 		Graphics.tier_changed.connect(_picture_level)
 		KvSeen.level = plan.level if quarter else Callable()
 		KvSeen.rooms.assign(houses.values().map(func(h: KvHouse) -> Rect2: return h.ground()))
+		KvSeen.spaces.clear()
+		for id: String in houses:
+			KvSeen.spaces.append_array((houses[id] as KvHouse).spaces(id))
 		look_from(Vector3(0, 4, 0))
 	if street_things:
 		street_things.finish()

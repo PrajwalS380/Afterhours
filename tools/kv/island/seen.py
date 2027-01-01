@@ -2,7 +2,8 @@
     godot --headless --path . res://tests/tools/kv_growth_seen.tscn -- DIR
     python3 tools/kv/island/seen.py DIR/seen.json [--check]
 Writes game/kv/world/island/seen.bin. For each spot of 3 m, at two heights over the ground and for who stands in a house of the lane or outside, lines are drawn to points all over each
-plant of a plot, or all over the box around a house, the same lines every time. What a spot's eight neighbours see counts as seen from it, too. Needs numpy, embreex."""
+plant of a plot, or all over the box around a house, the same lines every time. Where a neighbour sees
+something and the spot itself doesn't, many more lines are drawn, also from BORDER metres around the spot. Needs numpy, embreex."""
 import gzip
 import json
 import pathlib
@@ -15,7 +16,7 @@ from embreex import rtcore_scene as rtcs
 from embreex.mesh_construction import TriangleMesh
 
 OUT = pathlib.Path(__file__).resolve().parents[3] / "game/kv/world/island/seen.bin"
-ROUNDS, EACH = 90, 24                                 # lines from one spot to one plot: until one gets through, at most so many times so many
+ROUNDS, MORE, EACH = 40, 300, 24                                 # lines from one spot to one plot: until one gets through, at most so many times so many
 q = json.loads(pathlib.Path(sys.argv[1]).read_text())
 WIDE, DEEP, SPOT, BANDS = q["wide"], q["deep"], q["spot"], q["bands"]
 LEVEL = np.array(q["level"]).reshape(DEEP, WIDE)
@@ -41,19 +42,23 @@ def kinds(x, z):
     return ((x[:, None] > ROOMS[:, 0]) & (x[:, None] < ROOMS[:, 2]) & (z[:, None] > ROOMS[:, 1]) & (z[:, None] < ROOMS[:, 3])).any(1)
 
 
-def row(j, rounds=ROUNDS, seed=64):
+BORDER = 1.0                                          # m: one runs 0.25 m from picture to picture
+
+
+def row(j, rounds=ROUNDS, seed=64, todo=None, border=0.0):
     s, rng = scene(), np.random.default_rng([seed, j])
     out = np.zeros((WIDE, 4, len(PLOTS)), bool)                       # low outside, low inside, high outside, high inside
     places, count = np.zeros((WIDE, 2, 400, 2)), np.zeros((WIDE, 2), int)
     for c in range(WIDE):                                            # where in this spot one stands outside, where inside
-        g = rng.random((400, 2))
+        g = rng.random((400, 2)) * (1 + 2 * border / SPOT) - border / SPOT
         k = kinds(q["x"] + (c + g[:, 0]) * SPOT, q["z"] + (j + g[:, 1]) * SPOT)
         for v, m in enumerate((~k, k)):
             count[c, v] = m.sum()
             places[c, v, :m.sum()] = g[m]
     i, h, p = (v.ravel() for v in np.meshgrid(np.arange(WIDE), np.arange(4), np.arange(len(PLOTS)), indexing="ij"))
     there = count[:, [0, 1, 0, 1]] > 3
-    i, h, p = (v[there[i, h]] for v in (i, h, p))
+    ask = there[i, h] if todo is None else there[i, h] & todo.ravel()
+    i, h, p = (v[ask] for v in (i, h, p))
     for _ in range(rounds):
         if not len(i):
             break
@@ -136,17 +141,20 @@ def main():
             print("CHECK widest in the picture, pixels at 1280 wide: " + ", ".join("%d x %d %s from x %.0f z %.0f" % v for v in big[:12]))
             return
         got, there = (np.stack(v) for v in zip(*pool.map(row, range(DEEP))))
-    near = got.copy()
-    for a in (-1, 0, 1):
-        for b in (-1, 0, 1):
-            x = got[max(a, 0):DEEP + min(a, 0), max(b, 0):WIDE + min(b, 0)]
-            near[max(-a, 0):DEEP + min(-a, 0), max(-b, 0):WIDE + min(-b, 0)] |= x
+        near = got.copy()
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                x = got[max(a, 0):DEEP + min(a, 0), max(b, 0):WIDE + min(b, 0)]
+                near[max(-a, 0):DEEP + min(-a, 0), max(-b, 0):WIDE + min(-b, 0)] |= x
+        print("FIRST %.0f %% seen, %.0f %% by a neighbour only" % (got.mean() * 100, (near & ~got).mean() * 100), flush=True)
+        again = np.stack([a for a, _ in pool.starmap(row, [(j, MORE, 65, near[j] & ~got[j], BORDER) for j in range(DEEP)], chunksize=1)])
+    near = got | again
     for v in range(4):                                # where nobody stands so: as for who stands the other way
         near[:, :, v][~there[:, :, v]] = near[:, :, v ^ 1][~there[:, :, v]]
     maps = np.packbits(near.transpose(3, 2, 0, 1).reshape(len(PLOTS), 4, -1), axis=2, bitorder="little")
     b = q["made"].encode() + struct.pack("<H", len("|".join(PLOTS))) + "|".join(PLOTS).encode() + maps.tobytes()
     OUT.write_bytes(struct.pack("<I", len(b)) + gzip.compress(b, 9, mtime=0))
-    print("SEEN %d plots and houses, %d spots, %.0f %% of all pairs seen (%.0f %% before the neighbours), %d bytes" % (len(PLOTS), WIDE * DEEP * 4, near.mean() * 100, got.mean() * 100, OUT.stat().st_size))
+    print("SEEN %d plots and houses, %d spots, %.0f %% of all pairs seen (%.0f %% at first), %d bytes" % (len(PLOTS), WIDE * DEEP * 4, near.mean() * 100, got.mean() * 100, OUT.stat().st_size))
 
 
 if __name__ == "__main__":
