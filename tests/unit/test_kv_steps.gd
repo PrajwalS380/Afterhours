@@ -280,6 +280,23 @@ func test_legs_get_straight_on_stairs() -> void:
 		body.free()
 
 
+## A thumb whips you round on the spot: no leg goes through the other (D-2018).
+func test_no_legs_cross_in_a_quick_turn() -> void:
+	for q: Array in [[PI / 2.0, 7.8], [PI, 7.8], [PI, 12.5], [-PI, 12.5], [-PI / 2.0, 15.0]]:
+		_start("flat")
+		var least := [1.0]
+		var yaw := [0.0]
+		var turn := func(t: float) -> float:
+			var left := Vector3(cos(yaw[0]), 0, -sin(yaw[0]))
+			least[0] = minf(least[0], (body.bone_at("foot_L") - body.bone_at("foot_R")).dot(left))
+			yaw[0] = signf(q[0]) * minf(maxf(t - 0.5, 0.0) * float(q[1]), absf(q[0]))
+			return yaw[0]
+		var r := _go(2.0, func(_t: float) -> Vector3: return Vector3.ZERO, turn)
+		assert_true(least[0] > -0.10, "%.0f degrees at %.0f: a foot is %.2f m on the wrong side" % [rad_to_deg(q[0]), rad_to_deg(q[1]), -least[0]])
+		assert_true(r.slip < 0.0005, "and no foot slides: %.4f" % r.slip)
+		body.free()
+
+
 ## As the recorded people do it: the inner foot first and well round, then the outer one, and no leg is wrung (chapter 72, M-4).
 func test_the_inner_foot_turns_first() -> void:
 	for way: float in [1.0, -1.0]:
