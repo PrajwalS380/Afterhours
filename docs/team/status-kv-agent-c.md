@@ -81,6 +81,23 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - **Files of the Lead's that I touched:** the new `.import` files in `game/ui/pictures` and `game/ui/home/things`. No code.
 - **The biggest saving left:** the characters of the old modes (`game/art/characters`), 18.4 MB. They stay as long as the old modes can be played: a question for the owner.
 
+## K-64: a lighter port and lane (`renders/K-64-weight.webp`, left before, right after)
+
+The same pictures with far fewer triangles. TABLE
+
+What was done, in the order the Lead gave, each step alone and looked at before and after:
+
+1. **Shadows from plain blocks.** The lane's houses threw their shadows with every sill and bar. Now `KvPortShade` does it for them as for the port: walls, roofs, posts and rails with their real openings. Furniture throws its own shadow once one is inside the house.
+2. **Lamps, far city and street cover in pieces** (`KvZones`), so houses hide them and what lies behind you isn't drawn.
+3. **Plants:** `seen.bin` (48 KB, `tools/kv/island/seen.py`) tells for each 3 m of the lane and the port which plots of plants one can see at all. Checked with other lines: 115 of 1.2 million pairs are missing, all through thin slits. Where only paving lies around, the walking square of grass rests.
+4. **Houses cut by side** (`kv_house_sides.tscn`): what faces or hangs on the back can't be seen from the front and the other way round. Nothing of a house changes.
+5. **Slits closed** between the hiding boxes of neighbours; through them whole rows behind the lane were drawn with no pixel to see.
+6. **An old mistake of mine found by the new test:** palms and rocks beyond about 90 m were never drawn, a number was compared with the wrong kind. Now they are, beyond 150 m with a few triangles each.
+
+Nothing comes late: `test_kv_growth_seen.gd` turns 180 degrees in 0.3 s at 30 pictures a second, each picture drawn with the choice made for the one before; every palm in sight is there.
+
+Milliseconds can't be measured honestly here: this computer draws with its processor, not with a phone's graphics chip.
+
 ## The port's weight: the fixed measure (1 January 2027)
 
 Middle (`--tier 1`), 1280 × 576, seed 5, level 1 and 6, `--t 60`, real camera from behind, eleven others. Limit per picture: **400 draws, 400,000 triangles**.

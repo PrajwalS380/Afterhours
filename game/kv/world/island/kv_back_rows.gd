@@ -7,14 +7,13 @@ extends KvPortHalls
 ##   var r := KvBackRows.new(); r.setup(lane); add_child(r); r.look_from(eye, tier)
 
 const HOUSES := ["B1", "B2", "B3", "B4", "B5", "B7", "B8", "B10", "R3", "R4", "R6", "T1", "T2", "T3", "T4", "T6"]
-const FAR_FILES := "res://game/kv/world/island/looks/back_%s.res"      ## baked by tests/tools/kv_port_far_bake.tscn -- --back
 const CLOSE := [10.0, 14.0, 22.0]        ## m, for each picture setting: up to here the fine one
 const MIDDLE := [18.0, 26.0, 45.0]
 const SMALL := [6.0, 9.0, 16.0]
 const PLINTH := 0.3
 const SHED := KvShorePlan.SHED
 
-var rows: Array[Dictionary] = []         ## {house, far, box}
+var rows: Array[Dictionary] = []         ## {house, box}
 var _eye := Vector3.INF
 
 
@@ -83,16 +82,7 @@ func setup(lane_: KvLane) -> void:
 		hides.occluder = o
 		hides.position = Vector3((b.lo.x + b.hi.x) * 0.5, p.floor + p.high * 0.5 - 1.2, (b.lo.z + b.hi.z) * 0.5)
 		add_child(hides)
-		var f := MeshInstance3D.new()
-		f.name = "far %d" % rows.size()
-		var file: String = FAR_FILES % p.id
-		f.mesh = load(file) if ResourceLoader.exists(file) else h.parts.middle.mesh
-		f.material_override = KvHouseSheet.material()
-		f.set_instance_shader_parameter("under", Color(0.62, 0.58, 0.50, 0.25))
-		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		f.transform = p.stands
-		add_child(f)
-		rows.append({"house": h, "far": f, "box": AABB(Vector3(b.lo.x, p.floor - 3.0, b.lo.z), Vector3(b.hi.x - b.lo.x, p.high + 3.0, b.hi.z - b.lo.z)), "id": p.id})
+		rows.append({"house": h, "box": AABB(Vector3(b.lo.x, p.floor - 3.0, b.lo.z), Vector3(b.hi.x - b.lo.x, p.high + 3.0, b.hi.z - b.lo.z)), "id": p.id})
 	_ends()
 	var m := _thing_node(self, foot.mesh())
 	m.name = "feet"
@@ -122,7 +112,6 @@ func shine(power: float) -> void:
 	super.shine(power)
 	for r in rows:
 		(r.house as KvHouse).shine(power, KvQuarterLook.GLOW * power, KvQuarterLook.BULB)
-		r.far.set_instance_shader_parameter("room_light", Color(KvQuarterLook.BULB, KvQuarterLook.GLOW * power))
 
 
 func look_from(eye: Vector3, tier: int) -> void:
@@ -133,11 +122,7 @@ func look_from(eye: Vector3, tier: int) -> void:
 	for r in rows:
 		var out: float = KvBoxYard._gap(r.box, eye)
 		var h: KvHouse = r.house
-		var far: bool = out > MIDDLE[tier]
-		h.visible = not far
-		r.far.visible = far
-		if far:
-			continue
+		var last := clampf((out - MIDDLE[tier]) / KvHouse.FADE + 1.0, 0.0, 1.0)
 		var goes := clampf((out - CLOSE[tier]) / KvHouse.FADE + 1.0, 0.0, 1.0)
 		for n: String in h.parts:
 			var part: MeshInstance3D = h.parts[n]
@@ -145,8 +130,11 @@ func look_from(eye: Vector3, tier: int) -> void:
 				"near":
 					part.visible = goes < 1.0
 				"middle":
-					part.visible = goes > 0.0
+					part.visible = goes > 0.0 and last < 1.0
 					h._fade(part, goes)
+				"far":
+					part.visible = last > 0.0
+					h._fade(part, last)
 				"things":
 					part.visible = out < SMALL[tier]
 				"outside":

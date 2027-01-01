@@ -93,14 +93,16 @@ func test_a_phone_draws_few_things_of_it() -> void:
 			assert_true(most <= 90 * 2, "tier %d: %d draws all round; a picture sees less than half" % [tier, most])
 	Graphics.tier = 1
 	q.look_from(Vector3(50, 4, 78))
-	assert_true(q.houses.R3.visible and not q.rows.RA.far)
+	assert_true((q.houses.R3 as KvHouse).visible)
 	assert_true((q.houses.R3.parts.near as Node3D).visible, "beside you the near version")
 	assert_false((q.houses.R3.parts.middle as Node3D).visible)
-	assert_true((q.houses.R8.parts.middle as Node3D).visible, "down the street the middle one")
+	assert_true((q.houses.R5.parts.middle as Node3D).visible, "a few doors on the middle one")
+	assert_true((q.houses.R8.parts.far as Node3D).visible and not (q.houses.R8.parts.middle as Node3D).visible, "down the street the far one")
 	q.look_from(Vector3(50, 4, 200))
-	for r: Dictionary in q.rows.values():
-		assert_true(r.far, "from 100 m away every row is one mesh")
-		assert_true(r.meshes[0].visible)
+	for id: String in q.houses:
+		var h: KvHouse = q.houses[id]
+		var shown := h.parts.keys().filter(func(n: String) -> bool: return h.parts[n].visible and n != "outside")
+		assert_eq(shown, ["far"], "from 100 m away %s is one small mesh" % id)
 	q.look_from(Vector3(41, 4.5, 70))
 	assert_true((q.houses.R2.parts.house as Node3D).visible, "in the rope maker's room every surface is its own")
 	assert_false((q.houses.R2.hides as Node3D).visible, "and nothing hides it")

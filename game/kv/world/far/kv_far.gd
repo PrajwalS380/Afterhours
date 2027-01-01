@@ -43,6 +43,7 @@ var _mats: Array[ShaderMaterial] = []
 var _bolt := MeshInstance3D.new()
 var _light := DirectionalLight3D.new()
 var _t := 0.0
+var city: Array[MeshInstance3D] = []
 var _pieces: Array[Piece] = []            ## the city by directions as seen from home, so only those you look at are drawn
 var _to: Piece
 const PIECES := 10
@@ -104,6 +105,7 @@ func _ready() -> void:
 			continue
 		var n := MeshInstance3D.new()
 		n.mesh = q.mesh()
+		city.append(n)
 		if skin == null:
 			skin = _dress_as("city")
 			skin.set_shader_parameter("noise", pic)

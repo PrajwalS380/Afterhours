@@ -132,6 +132,7 @@ func test_sides_are_cut_and_come_back() -> void:
 				painted[m.get_surface_override_material(i)] = true
 	assert_eq(painted.size(), 1, "one paint for all pieces of a house")
 	assert_true(h.parts.has("house_back"), "run tests/tools/kv_house_sides.tscn")
+	KvHouse.level = "middle"
 	h.look_from(Vector3(3, 1.7, 2))
 	assert_true(h.parts["house"].visible and not h.parts["house_back"].visible, "from the street no back")
 	for eye: Vector3 in [Vector3(3, 1.7, -2), Vector3(3, 1.7, -11), Vector3(3, 12.0, 2)]:

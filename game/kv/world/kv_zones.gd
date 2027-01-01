@@ -19,9 +19,13 @@ func at(p: Vector3) -> KvBuild:
 	return builds[k]
 
 
-func hang_under(node: GeometryInstance3D) -> void:
+## The first piece becomes the node's own mesh, the others hang under it.
+func hang_under(node: MeshInstance3D) -> void:
 	for k: Vector2i in builds:
 		if builds[k].count == 0:
+			continue
+		if node.mesh == null:
+			node.mesh = builds[k].mesh()
 			continue
 		var m := MeshInstance3D.new()
 		m.name = "%d %d" % [k.x, k.y]
@@ -31,8 +35,8 @@ func hang_under(node: GeometryInstance3D) -> void:
 		node.add_child(m)
 
 
-static func triangles(node: Node) -> int:
-	var n := 0
+static func triangles(node: MeshInstance3D) -> int:
+	var n := (node.mesh as ArrayMesh).surface_get_array_index_len(0) / 3
 	for m: MeshInstance3D in node.get_children():
 		n += (m.mesh as ArrayMesh).surface_get_array_index_len(0) / 3
 	return n

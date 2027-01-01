@@ -281,7 +281,7 @@ func _hide_behind() -> void:
 	var top: float = s.storeys * s.storey - 0.25
 	var at: Array = s.get("hide", [0.15, s.wide - 0.15, s.deep * 0.5 - maxf(s.deep * 0.15, 0.25), s.deep * 0.5 + maxf(s.deep * 0.15, 0.25)])       # a wing has its middle elsewhere
 	if not s.has("hide") and not s.has("open"):           # into the walls of its neighbours: along a street one looked through between two boxes (K-64)
-		at = [at[0] - (0.0 if s.next[0] == 0.0 else 0.4), at[1] + (0.0 if s.next[1] == 0.0 else 0.4), at[2], at[3]]
+		at = [at[0] - (0.0 if s.next[0] == 0.0 else 0.36), at[1] + (0.0 if s.next[1] == 0.0 else 0.36), at[2], at[3]]
 	var box := BoxOccluder3D.new()
 	box.size = Vector3(at[1] - at[0], top, at[3] - at[2])
 	hides = OccluderInstance3D.new()
@@ -314,7 +314,7 @@ func most_triangles() -> int:
 		if _simpler(n):
 			continue
 		var c := _triangles_of(n)
-		var fl := n.get_slice("_", 1) if "_" in n else ""
+		var fl := n.get_slice("_", 1) if "_" in n and KvHouse.kind_of(n) != "house" else ""
 		by[fl] = by.get(fl, 0) + c
 	var all: int = by.get("", 0)
 	by.erase("")
