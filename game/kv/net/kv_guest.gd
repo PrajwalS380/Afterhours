@@ -61,6 +61,11 @@ func packet(data: PackedByteArray) -> void:
 		queue.pop_front()
 
 
+## Its first step is here, so the night stands there. `ready_` comes before the building, and that takes seconds.
+func plays() -> bool:
+	return _heard
+
+
 ## A new line, perhaps a new phone: its counting starts again.
 func again_here(peer_: int) -> void:
 	peer = peer_

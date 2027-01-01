@@ -11,6 +11,7 @@ const STREAM := 250                      ## packets in 10 s
 var _in := -1.0                          ## when the night began here
 var _came := {}                          ## num → [packets, the first's number, the last's, packets since "now it's quiet", s of the last, s of the first]
 var _quiet_from := INF
+var _last_ms := 0
 var _begins := 0                         ## more than once: the line was lost, and that is a fault here
 var _went := 0                           ## what had gone out when it was switched off
 
@@ -42,6 +43,10 @@ func _heard(d: PackedByteArray) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	var ms := Time.get_ticks_msec()
+	if _last_ms > 0 and ms - _last_ms > 500:
+		print("STOOD STILL %.1f s, until %.1f s" % [(ms - _last_ms) / 1000.0, _t])
+	_last_ms = ms
 	if night == null or night.link == null or not night.link.on or night.voice == null:
 		return
 	var v := night.voice
