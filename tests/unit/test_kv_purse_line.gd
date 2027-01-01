@@ -397,6 +397,7 @@ func test_the_wreck_says_eighteen() -> void:
 	assert_eq([h.face.wreck._no, p.owned.size(), p.mohar], ["age", 0, 500])
 	h.free()
 	KvPurse._one = null
+	p.line.free()
 
 
 func test_orders_wait_in_order_though_the_game_is_closed_in_between() -> void:
