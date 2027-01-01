@@ -206,7 +206,7 @@ func _needless(n: KvSurviveNight, what: String) -> void:
 					continue
 				var a: PackedByteArray = all[0].get_data()
 				var b: PackedByteArray = less[0].get_data()
-				var size := a.size() / (all[0].get_width() * all[0].get_height())
+				var size: int = a.size() / (all[0].get_width() * all[0].get_height())
 				var other := 0
 				for i in range(0, a.size(), size):
 					other += int(absi(a[i] - b[i]) + absi(a[i + 1] - b[i + 1]) + absi(a[i + 2] - b[i + 2]) > 12)
