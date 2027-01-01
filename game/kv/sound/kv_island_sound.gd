@@ -11,6 +11,7 @@ const EVERY := 0.35                      ## s between two looks at what is near
 const SHORE_FAR := 90.0
 const LENGTHS := ["palms_0", "palms_1", "palms_0"]
 const SILENT := -60.0
+const APART := 9.0                       ## m between two waves, and from the steady sea: one sound in one place
 
 var shore: KvShoreLook
 var far: KvFar
@@ -21,6 +22,7 @@ var hush := 0.0                          ## 0…1: time stands still
 var gust := 0.0                          ## 0…1, how the wind comes and goes
 var last := {}                           ## for tests: what was heard last, name → s
 var _palms: Array = []                   ## [{player, at, db}]
+var _bare := Vector3.INF                 ## the next palm, that has no rustle of its own: here a dry leaf drags
 var _leaf := AudioStreamPlayer3D.new()
 var _bed := AudioStreamPlayer3D.new()
 var _waves: Array[AudioStreamPlayer3D] = []
@@ -60,7 +62,7 @@ func setup(shore_: KvShoreLook, far_: KvFar, wide: bool) -> void:
 	_bed = _dress(_bed, 10.0, SHORE_FAR)
 	_bed.stream = KvGrounds.loop("sea_bed")
 	_leaf = _dress(_leaf, 2.2, PALMS_FAR)
-	for i in 4:
+	for i in 2:
 		_waves.append(_player(8.0, SHORE_FAR))
 	for i in 3:
 		_small.append(_player(1.6, 14.0))
@@ -125,7 +127,8 @@ func _near_palms(eye: Vector3, strong: float, inside: float, look: bool, dt: flo
 	if _palms.is_empty():
 		return
 	if look:
-		var near := nearest(eye, _palms.size())
+		var near := nearest(eye, _palms.size() + 1)
+		_bare = near.pop_back() if near.size() > _palms.size() else Vector3.INF
 		for p: Dictionary in _palms:         # who is still near keeps its voice; the others get a new place once they are silent
 			p.wants = near.has(p.at)
 			if p.wants:
@@ -147,9 +150,8 @@ func _near_palms(eye: Vector3, strong: float, inside: float, look: bool, dt: flo
 	_leaf_in -= dt * (0.3 + 1.6 * strong) * (0.4 + gust)
 	if _leaf_in <= 0.0:
 		_leaf_in = _rng.randf_range(2.5, 9.0)
-		var q: Dictionary = _palms[_rng.randi() % _palms.size()]
-		if q.at.is_finite() and q.get("wants", false) and hush < 0.5 and not _leaf.playing:
-			_once(_leaf, "leaf", 3, q.at + Vector3(0, -1.5, 0), lerpf(-20.0, -8.0, strong) - 11.0 * inside)
+		if _bare.is_finite() and hush < 0.5 and not _leaf.playing and _palms.all(func(p: Dictionary) -> bool: return p.at != _bare):
+			_once(_leaf, "leaf", 3, _bare + Vector3(0, -1.5, 0), lerpf(-20.0, -8.0, strong) - 11.0 * inside)
 
 
 ## The heads of the nearest palms, nearest first, and not two that stand side by side.
@@ -184,11 +186,12 @@ func _sea(eye: Vector3, strong: float, inside: float, dt: float) -> void:
 	_wave_in = lerpf(4.6, 2.1, strong) * _rng.randf_range(0.55, 1.6)
 	if away > SHORE_FAR or gone or hush > 0.5:
 		return
-	for v: AudioStreamPlayer3D in _waves:
+	for i in _waves.size():
+		var v := _waves[i]
 		if not v.playing:
-			var along := (at - eye).cross(Vector3.UP)      # it breaks somewhere along the coast, not always before you
+			var along := (at - eye).cross(Vector3.UP)      # it breaks somewhere along the coast, each to its own side of the nearest shore
 			along = along.normalized() if along.length() > 0.5 else Vector3.RIGHT
-			_once(v, "wave", 4, at + along * _rng.randfn(0.0, 14.0), lerpf(-15.0, -3.0, strong) + _rng.randf_range(-6.0, 1.0) - 8.0 * inside, 0.80, 1.16)
+			_once(v, "wave", 4, at + along * (1.0 if i == 0 else -1.0) * _rng.randf_range(APART, 26.0), lerpf(-15.0, -3.0, strong) + _rng.randf_range(-6.0, 1.0) - 8.0 * inside, 0.80, 1.16)
 			return
 
 

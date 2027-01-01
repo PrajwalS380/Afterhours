@@ -49,6 +49,22 @@ func _ready() -> void:
 				var p := _n.walker.surroundings()
 				var r := _n.isle.rooms
 				print("PROBE (%d, %d) y %.1f roof %.1f walls %.1f | open %.2f sky %.1f room %.1f m echo %.2f" % [x, z, _n.walker.body.global_position.y, p.roof, p.walls, r.open, r.sky, r.size, KvRoomSound.echo({"open": r.open, "sky": r.sky, "size": r.size})])
+	if only == "cost":                       # what it asks of the processor
+		for where: Array in [["under palms by the sea", _palm(true)], ["in a house", Vector3(36, _n.lane.plan.level(36, -8), -8)], ["in the lane", Vector3(20, _n.lane.plan.level(20, 0), 0)]]:
+			_n.walker.place(where[1] + Vector3.UP * 0.1, PI)
+			for i in 30:
+				await get_tree().process_frame
+			var p := _n.walker.surroundings()
+			var all := PackedFloat32Array()
+			for i in 3000:
+				var t0 := Time.get_ticks_usec()
+				_n.isle.hear(_n.walker.eye.global_position, p.roof, p.walls, 1.0 / 30.0, [_n.walker.body.get_rid()])
+				all.append((Time.get_ticks_usec() - t0) / 1000.0)
+			var sum := 0.0
+			for v in all:
+				sum += v
+			all.sort()
+			print("COST %s: mean %.4f ms, one in a hundred over %.3f ms" % [where[0], sum / all.size(), all[int(all.size() * 0.99)]])
 	if only in ["", "shot"]:
 		for far: float in [25.0, 60.0, 110.0]:      # along the lane
 			await _at("shots %d m away" % far, Vector3(6, _n.lane.plan.level(6, 0) + 0.05, 0), 8.0, 0.0, far)
