@@ -195,7 +195,7 @@ def chairs(k, x0, x1, y0, y1, d0, d1):
     """Chairs of bent wood, thrown on a heap: some on their feet, some upside down on those."""
     n = max(2, round((x1 - x0) / 0.45))
     w = (x1 - x0) / n
-    k.box(x0 + 0.1, x1 - 0.1, y0 + 0.02, y0 + 0.36, d0 + 0.14, d1 - 0.14, BLACK, 0, "d")
+    k.box(x0 + 0.12, x1 - 0.12, y0, y0 + 0.36, d0 + 0.16, d1 - 0.16, OLD, 0.01, "d")                  # an old crate under them
     for i in range(n):
         for up in (False, True):
             a, b = x0 + w * i + 0.02, x0 + w * (i + 1) - 0.02
@@ -248,11 +248,11 @@ def heap(k, x0, x1, y0, y1, d0, d1):
 def trunk(k, x0, x1, y0, y1, d0, d1):
     """A piece of a tree that fell over the yard: bark with ridges. Its neighbours go on where it ends."""
     n, m = 7, 13
-    r0, c = (y1 - y0) / 2, ((y0 + y1) / 2, (d0 + d1) / 2)
+    c = (y0 + 0.53, 3.4 + 0.0 * d0)
     rows = []
     for i in range(n + 1):
         x = x0 + (x1 - x0) * i / n
-        r = r0 * (1.06 - 0.02 * (x - 19.0)) if x0 < 27 else r0
+        r = 0.56 - 0.012 * (x - 19.0)
         rows.append([(x, c[0] + (r * (1 + 0.07 * math.sin(j * 5.1 + x * 0.8) + 0.04 * math.sin(j * 2.3 + x * 3.1))) * math.sin(6.2832 * j / m), c[1] + 0.94 * (r * (1 + 0.07 * math.sin(j * 5.1 + x * 0.8) + 0.04 * math.sin(j * 2.3 + x * 3.1))) * math.cos(6.2832 * j / m)) for j in range(m)])
     for i in range(n):
         for j in range(m):
@@ -275,7 +275,14 @@ def crown(k, x0, x1, y0, y1, d0, d1):
             o = (k.rng.random(3) - [0.3, 0.4, 0.5]) * [0.9, 0.9, 1.0]
             p = m_ + (tip - m_) * (0.3 + 0.22 * j)
             k.rod(p, p + o, 0.018, BARK, 3), k.rod(p + o * 0.5, p + o * 0.5 + np.array([-o[2], 0.25, o[0]]) * 0.6, 0.011, BARK, 3)
-    k.soft(x0 + 0.1, x1 - 0.2, y0, y0 + 0.75, d0 + 0.3, d1 - 0.3, Stuff("plain", "46482c", grime=0.5), 0.5, 5, None, 0.12)
+    for i in range(5):                                                                   # the trunk ends here in thick forks
+        a = i * 1.2566 + 0.5
+        k.rod((x0 - 0.1, y0 + 0.5, (d0 + d1) / 2), (x0 + 0.75, y0 + 0.5 + 0.38 * math.sin(a), (d0 + d1) / 2 + 0.55 * math.cos(a)), 0.2 - 0.02 * i, BARK, 8)
+    for i in range(26):                                                                  # weed the flood left in it
+        p = np.array([x0 + 0.2 + (x1 - x0 - 0.2) * k.rng.random(), y0 + 0.25 + 0.6 * k.rng.random(), d0 + 0.3 + (d1 - d0 - 0.6) * k.rng.random()])
+        w, h = 0.05 + 0.07 * k.rng.random(), 0.2 + 0.5 * k.rng.random()
+        for sg in (-1, 1):
+            k.quad(p, p + [w, 0, 0.02], p + [w * 0.7, -min(h, p[1]), 0.05], p + [0, -min(h, p[1]), 0.03], (0, 0, sg), Stuff("plain", ("3c4228", "54502e", "2f3a2a")[i % 3], grime=0.4), big=(0, 0, 0))
 
 
 def roots(k):
@@ -349,7 +356,7 @@ def slates(k, x0, x1, y0, y1, d0, d1):
     for i in range(n):
         x = x0 + 0.04 + (x1 - x0 - 0.1) * i / n
         t = y1 - 0.14 * k.rng.random()
-        k.box(x, x + 0.022, m - 0.12, t, d0 + 0.06, d1 - 0.06, RAW, 0.004, "d"), k.box(x - 0.001, x + 0.023, m - 0.1, t - 0.05, d0 + 0.11, d1 - 0.11, SLATE, 0, "udfb")
+        k.box(x, x + 0.022, m - 0.12, t, d0 + 0.06, d1 - 0.06, RAW, 0.004, "d"), k.box(x - 0.001, x + 0.023, m - 0.1, t - 0.05, d0 + 0.11, d1 - 0.11, Stuff("plain", "46524c", grime=0.6), 0, "udfb")
 
 
 GOODS = {"hall": (slates, tea, canvas), "dining room": (crates, tea, slats, canvas), "arcade": (crates, tea, slates), "first class": (slates, crates, tea), "second class": (tea, slates, canvas), "workshop": (crates, slats, tea, canvas),
@@ -651,7 +658,7 @@ def ground(seed=83):
         f = 1 + 0.16 * np.sin(t * 3 + cx) + 0.09 * np.sin(t * 7 + cd)
         p = [(cx, 0.008, cd)] + [(cx + r * v * math.cos(a), 0.008, cd + r * e * 0.6 * v * math.sin(a)) for a, v in zip(t, f)]
         k.add(p, (0, 1, 0), (1, 0, 0), [(v[0], v[2]) for v in p], [(0, i, i % 22 + 1) for i in range(1, 23)], WATER)
-    PAINT = Stuff("plain", "b8ae8c", grime=0.5)
+    PAINT = Stuff("plain", "c6bd9c", grime=0.35)
     for i, n in enumerate((1, 2, 1, 2, 1)):                                                   # squares to hop through
         for j in range(n):
             x, d = 30.4 + 0.5 * (j - (n - 1) / 2), 8.2 + 0.5 * i
