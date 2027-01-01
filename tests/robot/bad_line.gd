@@ -74,11 +74,22 @@ func _event(_p: int, e: Dictionary) -> void:
 					_hits += 1
 
 
-## As a finger does it that stays on the sign for its time.
-func _lift(whom: String) -> void:
+## As a finger does it that stays on the sign for its time, or for `share` of it.
+func _lift(whom: String, share := 1.0, bad_after := -1.0) -> void:
 	_walks = false
-	night.link.pry("lift/" + whom)           # the finger goes down
-	await _for(KvSurvive.LIFT_S + 0.1)
+	if bad_after == 0.0:
+		_now_bad()
+		await _for(0.07)                     # else the wish may slip through before the line is bad
+	night.link.pry("lift/" + whom)           # the finger goes down: the server counts from here (LB-4)
+	var left: float = KvSurvive.LIFT_S * night.walker.needs.job_time() * share
+	if bad_after > 0.0:
+		await _for(bad_after)
+		left -= bad_after
+		_now_bad()
+	await _for(left)
+	if share < 1.0:
+		night.link.pry("")
+		return
 	var o: KvSurvivor = night.others[whom]
 	var offered := night._options().any(func(q: Dictionary) -> bool: return q.id == "lift/" + whom)
 	print("LIFT %s, offered %s, is %s on this phone, %.2f m away" % [whom, offered, night.rules.people[whom].state, o.at().distance_to(night.walker.body.global_position)])
@@ -93,8 +104,9 @@ func _for(s: float) -> void:
 
 func _thumbs(c: InputCommand) -> void:
 	_tick += 1
-	c.buttons = _buttons
-	c.move = _move
+	var up: bool = night.rules.people.me.state == "up"      # the walker lets nobody walk who lies there
+	c.buttons = _buttons if up else 0
+	c.move = _move if up else Vector2.ZERO
 	c.yaw = _yaw
 	c.pitch = _pitch
 	if night.link.num != 0:
@@ -146,10 +158,10 @@ func _all() -> void:
 			await _for(float(_a.clothes) / 4.0)
 			await _clothes("so far")
 		return
-	var names: Dictionary = {"door": _door, "window": _window, "ladder": _ladder, "crate": _crate, "crate_end": _crate_end, "load": _load, "fire": _fire, "helped": _helped, "helped_bot": _helped_bot, "last": _last}
+	var names: Dictionary = {"door": _door, "window": _window, "ladder": _ladder, "crate": _crate, "crate_end": _crate_end, "load": _load, "fire": _fire, "helped": _helped, "helped_foe": _helped_foe, "helped_bot": _helped_bot, "helper": _helper, "helper_end": _helper_end, "helper_off": _helper_off, "last": _last}
 	await _ask([{"do": "speed", "v": 0.0}, {"do": "places", "v": 3}])
 	await _clothes("at the start")
-	for what: String in str(_a.get("moments", "door,window,ladder,crate,crate_end,load,fire,helped")).split(","):
+	for what: String in str(_a.get("moments", "door,window,ladder,crate,crate_end,load,fire,helped,helper,helper_end,helper_off")).split(","):
 		if not _a.has("only-bad"):
 			await _try(what, names[what], "none", 0.0)
 		for way: String in str(_a.get("ways", "late,lost,halt")).split(",", false):
@@ -180,10 +192,12 @@ func _try(what: String, deed: Callable, way: String, hole: float) -> void:
 	_hole_at = -1
 	await _ask([{"do": "stand", "who": "p2", "at": _spot(44.0, 0.0), "yaw": PI * 0.5}, {"do": "tell", "who": "p2", "what": "walk"}, {"do": "stand", "who": "p1", "at": _spot(52.0, 0.6), "yaw": PI * 0.5}])
 	var wrong: Array = []
+	if what.begins_with("help"):             # helping is counted on the night's own clock, which stands for everything else
+		await _ask([{"do": "speed", "v": 1.0}])
 	var goal: Dictionary = await deed.call(wrong)
 	while _hole_at >= 0 and (_tick - _hole_at) * DT < _hole + SETTLE:
 		await get_tree().physics_frame
-	var t: Dictionary = await _ask([])
+	var t: Dictionary = await _ask([{"do": "speed", "v": 0.0}])
 	if t.is_empty():
 		wrong.append("no answer from the server")
 	else:
@@ -226,7 +240,7 @@ func _agree(t: Dictionary, goal: Dictionary, wrong: Array) -> void:
 		wrong.append("life: phone %.0f, server %.0f" % [me.life, s.life])
 	var gap := night.walker.body.global_position.distance_to(s.at)
 	if gap > 0.3 and me.state != "in":       # in there everybody sits down where there is room
-		wrong.append("stands %.2f m from where the server has it" % gap)
+		wrong.append("stands %.2f m from where the server has it: phone %.2v, server %.2v" % [gap, night.walker.body.global_position, s.at])
 	for i in t.crates.size():
 		if t.crates[i][0] != night.crates.all[i].open or t.crates[i][0] and str(t.crates[i][1]) != str(night.crates.all[i].holds):
 			wrong.append("crate %d: phone open %s %s, server open %s %s" % [i, night.crates.all[i].open, night.crates.all[i].holds, t.crates[i][0], t.crates[i][1]])
@@ -235,6 +249,10 @@ func _agree(t: Dictionary, goal: Dictionary, wrong: Array) -> void:
 	for k: String in ["state", "r", "s", "shots"]:
 		if goal.has(k) and str(s[k]) != str(goal[k]):
 			wrong.append("%s should be %s, is %s" % [k, goal[k], s[k]])
+	if goal.has("friend"):
+		var seen: String = night.rules.people.p2.state
+		if t.p2.state != goal.friend or seen != goal.friend:
+			wrong.append("the friend should be %s, is %s, and on the phone %s" % [goal.friend, t.p2.state, seen])
 	if goal.has("crate") and not t.crates[goal.crate][0]:
 		wrong.append("the crate stayed shut, the work was for nothing")
 
@@ -371,6 +389,39 @@ func _fire(wrong: Array) -> Dictionary:
 ## By a friend with a finger on the sign.
 func _helped(_wrong: Array) -> Dictionary:
 	return await _up_again([{"do": "tell", "who": "p2", "what": "lift", "whom": "p0"}])
+
+
+## A foe says they help: nothing may come of it.
+func _helped_foe(_wrong: Array) -> Dictionary:
+	await _up_again([{"do": "stand", "who": "p1", "at": _spot(39.0, 0.0), "yaw": -PI * 0.5}, {"do": "tell", "who": "p1", "what": "lift", "whom": "p0"}])
+	return {"state": "down"}
+
+
+## The first helps the friend up, and the line goes bad with the finger going down, just before the end, or after half of it, when
+## the finger lets go: then the friend stays down.
+func _helps(share: float, bad_after: float) -> Dictionary:
+	await _begin(_spot(40.0, 0.0), -PI * 0.5, [{"do": "stand", "who": "p2", "at": _spot(41.0, 0.0), "yaw": PI * 0.5}, {"do": "tell", "who": "p2", "what": "stay"}])
+	await _ask([{"do": "down", "who": "p2"}])
+	await _for(0.3)                          # until one sees it
+	await _lift("p2", share, bad_after)
+	var n := 0
+	while night.rules.people.p2.state == "down" and n * DT < SETTLE + _hole:
+		n += 1
+		await get_tree().physics_frame
+	print("LIFT the friend is %s on this phone %.2f s after the finger had done its time" % [night.rules.people.p2.state, n * DT])
+	return {"friend": "up" if share == 1.0 else "down"}
+
+
+func _helper(_wrong: Array) -> Dictionary:
+	return await _helps(1.0, 0.0)
+
+
+func _helper_end(_wrong: Array) -> Dictionary:
+	return await _helps(1.0, KvSurvive.LIFT_S * night.walker.needs.job_time() - 0.2)
+
+
+func _helper_off(_wrong: Array) -> Dictionary:
+	return await _helps(0.5, KvSurvive.LIFT_S * night.walker.needs.job_time() * 0.5 - 0.1)
 
 
 ## By a computer player of one's own team.

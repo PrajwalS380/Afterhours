@@ -1,19 +1,21 @@
 class_name KvPortShade
 extends Node3D
-## The shadows of the port's houses, halls and boxes (chapter 70): from their plain blocks, some hundred triangles for each
+## The shadows of the port's houses, halls and boxes (chapter 70), and of the lane's houses (K-64): from their plain blocks, some hundred triangles for each
 ## neighbourhood. The drawn ones with their rails, shutters and beams were drawn once more for the moon and for each lamp.
-##   var s := KvPortShade.new(); s.setup(plan, [whose own shadows go]); add_child(s)
+##   var s := KvPortShade.new(); s.setup(plan, [whose own shadows go], lane.houses); add_child(s)
 
 const CELL := 32.0                       ## m
 const LEAST := 0.35                      ## m: what is smaller throws none
+const THROW_THEIR_OWN: Array[String] = ["furniture", "tarpaulin", "bamboo", "mat"]      ## in the lane's houses: drawn by themselves
 const SIDES := [[0, 1, 3, 2], [5, 4, 6, 7], [4, 0, 2, 6], [1, 5, 7, 3], [2, 3, 7, 6], [4, 5, 1, 0]]      ## corners, bit 1 x, bit 2 y, bit 4 z
 
 
-func setup(plan: KvLanePlan, of: Array[Node]) -> void:
+## `lane`: id → KvHouse. Their walls and roofs stop throwing shadows; what stands in their rooms goes on.
+func setup(plan: KvLanePlan, of: Array[Node], lane := {}) -> void:
 	name = "PortShade"
 	var by := {}
 	for b in plan.blocks:
-		if not (KvQuarterLook.covers(b) or plan.wide and KvBackRows.ours(b)) or KvShipLook.covers(b):
+		if not (KvQuarterLook.covers(b) or lane.has(b.group) and b.name not in THROW_THEIR_OWN or plan.wide and KvBackRows.ours(b)) or KvShipLook.covers(b):
 			continue
 		var big := b.hi - b.lo
 		if maxf(maxf(big.x, big.z), big.y) < LEAST:
@@ -43,6 +45,8 @@ func setup(plan: KvLanePlan, of: Array[Node]) -> void:
 		g.mesh = m
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		add_child(g)
+	for h: KvHouse in lane.values():
+		h.throw_no_shadow()
 	for from in of:
 		for g: GeometryInstance3D in from.find_children("*", "GeometryInstance3D", true, false):
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

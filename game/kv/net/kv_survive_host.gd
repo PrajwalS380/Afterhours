@@ -79,6 +79,7 @@ func _ready() -> void:
 	rules.went_out.connect(_went_out)
 	rules.went_down.connect(func(who: String) -> void: tell(_fell(who, "down")))
 	rules.went_out.connect(func(who: String) -> void: tell(_fell(who, "out")))
+	rules.stands_again.connect(func(who: String) -> void: tell({"k": "state", "n": others[who].num, "s": "up"}))
 	rules.came_in.connect(func(who: String, _n: int) -> void: tell({"k": "state", "n": others[who].num, "s": "in"}))
 	rules.wave.connect(func(what: String) -> void:
 		if what == "closed":

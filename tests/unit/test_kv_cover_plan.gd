@@ -78,9 +78,9 @@ func test_only_the_near_ones_are_fine() -> void:
 	t.look_from(p.at + Vector3(1, 1.6, 1))
 	var fine := 0
 	var all := 0
-	for k: String in t.near:
-		fine += t.near[k].multimesh.visible_instance_count
-		all += t.far[k].multimesh.visible_instance_count
+	for x in t.drawn:
+		all += int(x.visible)
+		fine += int(x.visible and KvCoverThings.KINDS.any(func(k: String) -> bool: return x.multimesh.mesh == KvCoverThings.shape(k, true)))
 	assert_true(fine > 0 and fine < 16, "%d near by" % fine)
 	assert_true(all < KvCoverPlan.places(true).size(), "the farthest rest")
 	t.free()

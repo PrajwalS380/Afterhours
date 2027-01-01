@@ -85,6 +85,31 @@ func test_up_after_six_seconds_and_no_time_is_lost_meanwhile() -> void:
 	await _end()
 
 
+## It was told when somebody fell, never when they were up again: they lay there for everybody else.
+func test_everybody_hears_that_they_are_up() -> void:
+	await _begin()
+	var heard: Array = []
+	h.say = func(peer: int, e: Dictionary) -> void:
+		for x: Dictionary in e.get("l", []):
+			if x.k == "state":
+				heard.append([peer, x.n, x.s])
+	h.deliver = func(_p: int, _b: PackedByteArray) -> void: pass
+	d.peer = 80                              # one of the other team, on a phone
+	d.ready_ = true
+	h.wants(a, HELP)
+	await _ticks(_s(6.3))
+	assert_eq(_b().state, "up")
+	assert_true([80, 1, "up"] in heard, str(heard))
+	heard.clear()
+	h.rules.phase = "storm"                  # the same for a computer player who makes room in the last shelter
+	h.rules.people.p2.state = "in"
+	h.rules.give_back("p2")
+	h._send_news()
+	assert_true([80, 2, "up"] in heard, str(heard))
+	d.peer = 0
+	await _end()
+
+
 func test_a_wish_alone_lifts_nobody() -> void:
 	await _begin()
 	h.wants(a, HELD)
