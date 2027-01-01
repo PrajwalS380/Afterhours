@@ -21,6 +21,7 @@ func play(part: String) -> String:
 		"bag": return await d.bag()
 		"sea": return await d.sea()
 		"land": return await d.land()
+		"legs": return await d.legs()
 		"night": return await d.night()
 	return "no such part"
 
