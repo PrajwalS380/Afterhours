@@ -41,6 +41,11 @@ var _side := Control.new()
 var _c: CanvasItem = self                ## what is drawn on now
 
 
+func _init() -> void:
+	add_child(_list)                         # here, so that a page nobody ever opened takes them with it
+	add_child(_side)
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
@@ -50,7 +55,6 @@ func _ready() -> void:
 		q[0].clip_contents = true
 		q[0].mouse_filter = MOUSE_FILTER_IGNORE
 		q[0].draw.connect(q[1])
-		add_child(q[0])
 	show_tab(tab)
 
 
