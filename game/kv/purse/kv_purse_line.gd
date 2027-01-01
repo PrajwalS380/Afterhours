@@ -12,6 +12,8 @@ const FILE := "user://kv_purse_s.cfg"
 const AT_ONCE := 20                      ## wishes in one call, as the server takes them
 const SOON_S := 5.0                      ## the first try again; then twice as long each time
 const LATE_S := 60.0
+const ALONE := 0.5                       ## until the server has said its own number
+const WORD_S := 1800.0                   ## so long the home page waits for a game server's word
 const AGAIN_S := 20.0                    ## the home page looks at the true purse again after so long
 const DAY_SHIFT := 19800                 ## s: the server's day turns at midnight in India
 
@@ -26,6 +28,7 @@ var lost := false                        ## the last try found no line
 var ask := Callable()                    ## (rpc, payload) → {ok, data, error, code}. Tests put their own here
 var sign_in := Callable()                ## → bool
 var _answers := {}                       ## nr → answer, while the app runs
+var _expects := {}                       ## the shared night on the home page, until the server has said what it brought: {at, last}
 var _shown := {}                         ## nr → the night on the home page whose numbers it is
 var _hello := false                      ## has the server been asked since the app, or the page, was opened?
 var _hello_s := 1000.0
@@ -74,6 +77,39 @@ func joined() -> bool:
 	return not state.is_empty()
 
 
+## What a night of yours is worth just now: all of it when a server saw it, or when there is none at all; alone less (D-5010).
+static func share() -> float:
+	if not wanted() or KvSurviveLink.counts:
+		return 1.0
+	var l := KvPurse.kept().line
+	return l.alone_worth(Time.get_unix_time_from_system()) if l else ALONE
+
+
+func alone_worth(unix: float) -> float:
+	if p.day_nights >= KvPurse.FULL_NIGHTS and p.day >= _today(unix):
+		return 0.0                           # the thirteenth night of a day that nobody saw
+	return clampf(float(state.get("alone", ALONE)), 0.0, 1.0)
+
+
+static func _today(unix: float) -> int:
+	return int((unix + DAY_SHIFT) / 86400.0)
+
+
+## Level, Embers and trail as the server counts them go over what the phone has; not while it still has to hear of a night.
+func over(s: KvStory) -> void:
+	var t := _table(state, "story")
+	if t.is_empty() or waiting("night") or _expects:
+		return
+	for k: String in ["level", "ring", "tide", "tide_embers", "tide_best"]:
+		s.set(k, maxi(int(t.get(k, s.get(k))), 1 if k in ["level", "tide"] else 0))
+	s.in_once = t.get("in_once") == true
+	s.past = {}
+	for k: Variant in _table(t, "past"):
+		s.past[str(k)] = int(t.past[k])
+	for w: Variant in _list(t, "trail"):
+		s.owned[str(w)] = 1
+
+
 # ---------------------------------------------------------------- what the purse wants
 
 ## Writes a wish down. → its number.
@@ -103,18 +139,26 @@ func answer(of: int) -> Dictionary:
 ## The night is told. What it will bring is worked out here too, only to show it: the server's word comes after it.
 func night(d: Dictionary, story: KvStory, unix: float, guns: Array) -> Dictionary:
 	var with := guns.map(func(g: String) -> String: return "%s/%s" % [g, p.on.get(g, "")]).filter(KvWakings.is_living)
-	var n := {"ended": int(unix), "trail": story.owned.keys(), "level_now": story.level, "with": with}
-	for k: String in ["level", "seconds", "up", "won", "quit", "beaten", "helped", "downs", "hits", "blows", "shots", "shots_hit", "heads", "coats", "arms"]:
+	var n := {"ended": int(unix), "with": with}
+	for k: String in ["level", "before", "seconds", "up", "won", "quit", "beaten", "helped", "downs", "hits", "blows", "shots", "shots_hit", "heads", "coats", "arms"]:
 		if d.has(k):
 			n[k] = d[k]
-	var today := int((unix + DAY_SHIFT) / 86400.0)
+	var today := _today(unix)
+	var worth := 1.0 if KvSurviveLink.counts else alone_worth(unix)
 	if today > p.day:
 		p.day = today
 		p.day_nights = 0
 	p.day_nights += 1
 	var out := {"gifts": [], "kauri": 0, "moti": 0, "first": p.day_nights == 1, "tired": p.day_nights > KvPurse.FULL_NIGHTS, "stones": [], "week": false, "waits": true}
 	if not d.get("quit", false):
-		out.kauri = roundi(KvPurse.worth(d) * (2.0 if out.first else 0.5 if out.tired else 1.0))
+		out.kauri = roundi(KvPurse.worth(d) * (2.0 if out.first else 0.5 if out.tired else 1.0) * worth)
+	if KvSurviveLink.counts:                 # a game server saw it and has told the purse: here it is only looked at
+		KvSurviveLink.counts = false
+		_expects = {"at": unix, "was": int(_table(state, "last").get("at", 0)), "last": story.last}
+		_hello = false
+		_next = 0.0
+		changed.emit()
+		return out
 	_shown[want({"do": "night", "night": n})] = story.last
 	return out
 
@@ -206,6 +250,11 @@ func _take(s: Dictionary) -> void:
 		return {"id": t.id, "got": int(t.get("got", 0)), "need": maxi(int(t.get("need", 1)), 1), "done": t.get("done") == true})
 	s.erase("answers")
 	state = s
+	var said := _table(s, "last")
+	if _expects and int(said.get("at", 0)) > _expects.was:
+		_expects.last.kauri = int(said.get("kauri", 0))
+		_expects.last.moti = int(said.get("moti", 0))
+		_expects = {}
 
 
 static func _list(s: Dictionary, k: String) -> Array:
@@ -221,6 +270,11 @@ static func _table(s: Dictionary, k: String) -> Dictionary:
 func _process(dt: float) -> void:
 	_hello_s += dt
 	_next -= dt
+	if _expects and _hello and not _busy and _next <= 0.0:          # the game server's word is on its way
+		_hello = false
+		_next = SOON_S
+		if Time.get_unix_time_from_system() - _expects.at > WORD_S:
+			_expects = {}
 	if _next <= 0.0 and not _busy and (not _hello or waits or _say()):
 		sync()
 
@@ -356,4 +410,5 @@ func _hand_over() -> Dictionary:
 		for a: String in _table(d, "arms"):
 			arms[a] = maxi(int(arms.get(a, 0)) - int(d.arms[a]), 0)
 	return {"day": p.day, "day_nights": maxi(p.day_nights - late, 0), "week": p.week, "week_paid": p.week_paid, "week_from": p.week_from, "id": p.id, "kauri": p.kauri, "moti": p.moti, "mohar": p.mohar, "owned": p.owned.keys(), "fresh": p.fresh.keys(), "gifts": p.gifts, "on": p.on, "dry": p.dry, "opened": p.opened,
-		"wrecks": p.wrecks, "used": p.used, "woken": p.woken, "stones": p.stones.keys(), "n": n, "arms": arms, "level": s.level}
+		"wrecks": p.wrecks, "used": p.used, "woken": p.woken, "stones": p.stones.keys(), "n": n, "arms": arms, "level": s.level, "ring": s.ring, "in_once": s.in_once, "tide": s.tide, "tide_embers": s.tide_embers, "tide_best": s.tide_best, "past": s.past,
+		"trail": s.owned.keys()}

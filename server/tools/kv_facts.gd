@@ -47,6 +47,10 @@ static func text() -> String:
 		["STONES", "{ [count: string]: number[] }", KvPurse.STONES],
 		["GUN_STONES", "number[]", KvPurse.GUN_STONES],
 		["LEVEL_MINUTES", "number[]", levels.map(func(l: Dictionary) -> Variant: return l.minutes)],
+		["EMBERS", "{ [what: string]: number }", {"lasted": KvEmbers.LASTED, "outlasted": KvEmbers.OUTLASTED, "in": KvEmbers.IN, "won": KvEmbers.WON, "beaten": KvEmbers.BEATEN, "beaten_most": KvEmbers.BEATEN_MOST,
+			"costs_from": KvEmbers.COSTS_FROM, "costs": KvEmbers.COSTS, "early": KvEmbers.EARLY, "carry": KvEmbers.CARRY, "tide_0": KvEmbers.TIDE_0, "tide_s": KvEmbers.TIDE_S, "hour": KvEmbers.HOUR, "top": KvEmbers.TOP, "lamp": KvTrail.EACH}],
+		["LEVEL_EMBERS", "number[]", range(1, levels.size() + 1).map(func(l: int) -> int: return KvEmbers.needs(l))],
+		["TRAIL", "{ [lamp: string]: string }", KvTrail.GIVES],
 		["LEVEL_PEOPLE", "number[]", levels.map(func(l: Dictionary) -> Variant: return l.people)],
 	]:
 		out += "const KV_%s: %s = %s;\n" % [q[0], q[1], JSON.stringify(q[2], "", false).replace(".0,", ",").replace(".0]", "]").replace(".0}", "}")]

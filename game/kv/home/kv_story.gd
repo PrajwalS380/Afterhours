@@ -82,6 +82,8 @@ static func kept(from := FILE, now := -1.0) -> KvStory:
 	var unix := now if now >= 0.0 else Time.get_unix_time_from_system()
 	s.tide = maxi(_int(c, "embers", "tide", KvEmbers.tide(unix)), 1)
 	s.turn_tide(KvEmbers.tide(unix))
+	if from == FILE and KvPurse.kept().line:
+		KvPurse.kept().line.over(s)          # with a server its word counts
 	return s
 
 
@@ -156,6 +158,8 @@ func full() -> bool:
 ## One night is over. `d` as KvEmbers.night wants it, and {downs, hits, blows, shots, shots_hit, heads, seconds, arms, coats}.
 ## → what the home page tells: {got, from, ring, needs, level, rose, waits (full, but not yet survived once), hour, parts}
 func night(d: Dictionary) -> Dictionary:
+	if file == FILE:
+		d.share = KvPurseLine.share()
 	var parts := KvEmbers.night(d)
 	var of := int(d.get("level", level))
 	var up := bool(d.get("up", false))

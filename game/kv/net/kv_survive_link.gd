@@ -14,6 +14,7 @@ const SILENT_S := 5.0                    ## s without a word, where 15 a second 
 
 var near_voice := false                  ## may strangers talk to each other here?
 
+static var counts := false               ## the night you are in belongs to a server that says what it brings (KvPurse, KvStory)
 var night: KvSurviveNight
 var num := -1
 var _look_in := 0.0
@@ -25,6 +26,7 @@ var give_up := NetService.went_silent    ## a test listens here
 
 func _ready() -> void:
 	super()
+	counts = false
 	name = "Link"
 	if NetService.status == NetService.Status.CONNECTED:
 		here_i_am()
@@ -41,6 +43,7 @@ func here_i_am() -> void:
 ## You play your own night now: the body there is a computer's again.
 func alone() -> void:
 	on = false
+	counts = false
 	if NetService.status == NetService.Status.CONNECTED:
 		NetService.send_event_to_server({"type": "alone"})
 
@@ -150,6 +153,7 @@ func _event(_peer: int, e: Dictionary) -> void:
 			now = int(e.tick)
 			near_voice = e.get("near_voice", false) == true
 			on = true
+			counts = e.get("counts") == true
 			_quiet_s = 0.0
 			_past.clear()
 			began.emit(e)

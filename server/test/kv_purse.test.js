@@ -74,17 +74,17 @@ test("who never said hello has nothing, and a real server gives nothing for free
   for (const phone of [undefined, "x", "a b c d e f g h", "../../../etc"]) assert.throws(() => call("kv_purse_get", A, { phone: phone }), /couldn't be read/);
 });
 
-test("a night pays as on the phone: 280, 60, 0, tired after twelve", () => {
+test("a night alone pays half of 280, 60, 0, and nothing after twelve in one day", () => {
   start();
   join();
   const a = tell([night(1, { beaten: 4, helped: 2 })]);
-  assert.strictEqual(a.answers[1].kauri, 280);
-  assert.strictEqual(tell([night(2, { seconds: 0 })]).answers[2].kauri, 60);
+  assert.strictEqual(a.answers[1].kauri, 140);
+  assert.strictEqual(tell([night(2, { seconds: 0 })]).answers[2].kauri, 30);
   assert.strictEqual(tell([night(3, { quit: true })]).answers[3].kauri, 0);
   for (let i = 4; i <= 12; i++) tell([night(i, { seconds: 0 })]);
-  assert.strictEqual(tell([night(13, { seconds: 0 })]).answers[13].kauri, 30);
+  assert.strictEqual(tell([night(13, { seconds: 0 })]).answers[13].kauri, 0);
   now += DAY;
-  assert.strictEqual(tell([night(14, { seconds: 0 })]).answers[14].kauri, 120);
+  assert.strictEqual(tell([night(14, { seconds: 0 })]).answers[14].kauri, 60);
   adds_up();
 });
 
@@ -149,7 +149,7 @@ test("taken over in the middle of a day and a week: no second first night, no se
   const r = join(A, { id: "f".repeat(32), day: day, day_nights: 2, week: week, week_paid: true, week_from: { nights: 3 }, n: { nights: 9 }, stones: ["tester", "tester_mohar"] });
   assert.deepStrictEqual([r.day_nights, r.week_paid], [2, true]);
   const a = tell([night(1, { seconds: 0 })]).answers[1];
-  assert.deepStrictEqual([a.first, a.kauri, a.week], [false, 60, false]);
+  assert.deepStrictEqual([a.first, a.kauri, a.week], [false, 30, false]);
 });
 
 test("two phones take the same purse at the same moment", () => {
@@ -170,9 +170,9 @@ test("a phone that lies: impossible nights, more nights than hours, strange word
   start();
   join();
   const r = tell([night(1, { beaten: 9999, shots: 3, shots_hit: 400, heads: 500, seconds: 1e9, arms: { kestrel: 500, "../x": 3 }, level_now: 700, won: true, kauri: 99999, ok: true })]);
-  assert.strictEqual(r.answers[1].kauri, Math.round((60 + 80 * 0.9) * 2));
+  assert.strictEqual(r.answers[1].kauri, 60 + 80 * 0.9);
   const v = bag();
-  assert.deepStrictEqual([v.n.beaten, v.n.shots, v.n.shots_hit, v.n.heads, v.n.seconds, v.n.won, v.arms.kestrel, v.arms["../x"], v.level], [11, 3, 3, 3, 720, 0, 11, undefined, 2]);
+  assert.deepStrictEqual([v.n.beaten, v.n.shots, v.n.shots_hit, v.n.heads, v.n.seconds, v.n.won, v.arms.kestrel, v.arms["../x"], v.level], [5, 3, 3, 3, 720, 0, 5, undefined, 1]);
   let paid = 0, nr = 2;
   while (nr < 2000) {
     const all = [];
@@ -199,8 +199,8 @@ test("a night told late counts for its own day, and not later than a week", () =
 test("milestones once, for each gun too; level 3 gives 20 and the gift of level 2", () => {
   start();
   join();
-  bag().level = 2;
-  const a = tell([night(1, { level: 2, seconds: 540, beaten: 5, arms: { kestrel: 5, bamboo: 9 }, up: true, level_now: 3 })]).answers[1];
+  Object.assign(bag(), { level: 2, ring: 190 });
+  const a = tell([night(1, { level: 2, seconds: 540, beaten: 5, arms: { kestrel: 5, bamboo: 9 }, up: true })]).answers[1];
   assert.deepStrictEqual(a.stones.sort(), ["beaten_5", "best_beaten_3", "best_beaten_5", "gun:kestrel_5", "level_3", "survived_1"]);
   assert.strictEqual(a.moti, 5 * 3 + 20);
   assert.strictEqual(a.gifts.length, 1);
@@ -311,7 +311,7 @@ test("cut lines, two phones, orders in every order: coins and book always agree"
   const honest = { nights: 0, chests: 0 };
   for (let i = 0; i < 1500; i++) {
     const phone = rnd(2) ? P1 : P2;
-    now += 60000 * rnd(12);
+    now += 60000 * rnd(60);
     if (rnd(3) > 0) sent[phone].push(Object.assign(rnd(2) ? night(0, { seconds: 60 + rnd(300), beaten: rnd(5) }) : { do: "chest", kind: ["bronze", "silver", "gold"][rnd(3)] }, { nr: sent[phone].length + 1 }));
     if (rnd(4) === 0) meanwhile = () => tell(sent[P2].slice(-3), A, P2);
     busy = rnd(5) === 0 ? 2 : 0;
@@ -322,7 +322,7 @@ test("cut lines, two phones, orders in every order: coins and book always agree"
   tell(sent[P2].slice(-20), A, P2);
   const orders = ledger.filter((l) => l.metadata.reason === "kv_night" || l.metadata.reason === "kv_chest").map((l) => l.metadata.order);
   assert.strictEqual(new Set(orders).size, orders.length, "no order is in the book twice");
-  assert.ok(orders.length > 300);
+  assert.ok(orders.length > 300, orders.length + " orders");
   assert.strictEqual(Object.keys(bag().owned).length, ledger.filter((l) => l.metadata.reason === "kv_chest").length + bag().gifts.filter((g) => !ledger.some((l) => l.metadata.source.endsWith(":" + g))).length);
   adds_up();
   assert.ok(JSON.stringify(bag()).length < 60000, "small enough: " + JSON.stringify(bag()).length);
