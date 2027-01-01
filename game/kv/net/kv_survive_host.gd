@@ -51,6 +51,7 @@ func _ready() -> void:
 	name = "Host"
 	add_child(clock)
 	KvSurvivor.far_m = -1.0                  # nobody looks
+	KvWarm.up()
 	level = maxi(level, 1)
 	if not match_.is_empty():
 		room = KvMatchNight.of(self, match_)
@@ -64,6 +65,7 @@ func _ready() -> void:
 		_somebody(i)
 		others["p%d" % i].num = i
 		_by_num[i] = others["p%d" % i]
+		others["p%d" % i].look.unseen = true
 	if room:
 		room.dress()
 		if not room.m.fights():
@@ -72,6 +74,7 @@ func _ready() -> void:
 			crates.people = clothes.people
 		room.begin()
 		_news.clear()
+	hiding()                                 # or whoever first looks for cover makes everybody wait
 	rules.wave.connect(_wave)
 	rules.went_down.connect(_went_down)
 	rules.went_out.connect(_went_out)
@@ -217,6 +220,7 @@ func join(peer: int, ticket: String, seat := "") -> KvGuest:
 	add_child(g)
 	others[g.id] = g
 	_by_num[g.num] = g
+	g.look.unseen = true
 	g.begin(g.num, seed_, at)
 	g.body.pace.load_kg = 0.0                # as on their own phone, or every step is set right
 	g.last.yaw = g.facing - PI

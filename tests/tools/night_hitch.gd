@@ -29,6 +29,8 @@ func _ready() -> void:
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		pictures.append([(now - t) / 1000.0, snappedf(n.rules.t, 0.1), "; ".join(news)])
+		if pictures[-1][0] > 60.0:
+			print("PICTURE %.1f ms at %s s %s" % pictures[-1])
 		news.clear()
 		t = now
 	# The first two pictures belong to building it: nobody has seen anything yet.
