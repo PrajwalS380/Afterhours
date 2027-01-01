@@ -71,3 +71,15 @@ func test_deep_doors_beside_the_way() -> void:
 	boxes.append([Vector3(1.5, 1.2, -6), Vector3(1.1, 2.4, 14)])
 	var at: Vector3 = await _walk(boxes, -15.0, false, 170)
 	assert_true(at.z < -8.0, "all along the wall: %.2f" % at.z)
+
+
+## Who starts to run on open ground is held by nothing: no push from behind (it once gave 15 cm in one picture).
+func test_a_start_is_no_jump() -> void:
+	var was: Vector3 = Vector3.ZERO
+	var step := 0.0
+	for k in range(1, 12):
+		var at: Vector3 = await _walk([], 0.0, false, k)
+		var now := was.z - at.z
+		assert_true(now - step < 0.03, "tick %d: %.3f m after %.3f" % [k, now, step])
+		step = now
+		was = at
