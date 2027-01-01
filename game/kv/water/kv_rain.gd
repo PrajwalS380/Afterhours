@@ -50,10 +50,52 @@ var _lamps_in := 0.0
 
 
 func setup(plan: KvLanePlan) -> void:
-	sky = KvSky.of(plan)
+	_wait()
+	if sky == null:
+		_work(plan)
 	if plan.data.has("lamps"):
 		lamps = KvLamps.table(plan).filter(func(l: Dictionary) -> bool: return l.real_one)
+
+
+var _task := -1
+var _cut := {}                          ## name → what its drawing is made of, when a helper has done it
+
+## A second thread finds all edges while the houses are being built (D-1976). Set `level` first. setup() waits for it.
+func ahead(plan: KvLanePlan) -> void:
+	_task = WorkerThreadPool.add_task(_work.bind(plan), true, "rain")
+
+
+func _work(plan: KvLanePlan) -> void:
+	sky = KvSky.of(plan)
 	_find_edges(plan)
+	sky.draw()
+	_cut = _shapes()
+
+
+func _wait() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_wait()
+
+
+func _shapes() -> Dictionary:
+	var at := PackedVector3Array()
+	var two := PackedVector2Array()
+	for i in LAYERS.size():
+		_add_numbers(at, two, LAYERS[i].drops[level], 11 + i, i)
+	var out := {"falling": _quads(at, two), "ground": _numbers([700, 2000, 3000][level], 23)}
+	if not edges.is_empty():
+		out["drips"] = _drip_mesh()
+	if level != Level.LOW:
+		if not runs.is_empty():
+			out["runs"] = _run_mesh()
+		out["glass"] = _numbers(5, 31)
+	return out
 
 
 func _ready() -> void:
@@ -61,29 +103,28 @@ func _ready() -> void:
 	var m := _material("kv_rain_falling")
 	var sizes := PackedVector4Array()
 	var more := PackedVector4Array()
-	var at := PackedVector3Array()
-	var two := PackedVector2Array()
+	if _cut.is_empty():                    # nobody has prepared it: a test without a plan
+		_cut = _shapes()
 	for i in LAYERS.size():
 		var l: Dictionary = LAYERS[i]
 		sizes.append(Vector4(l.box.x, l.box.y, l.wide, l.open))
 		more.append(Vector4(l.strength, l.near, 0, 0))
-		_add_numbers(at, two, l.drops[level], 11 + i, i)
 	m.set_shader_parameter("layers", sizes)
 	m.set_shader_parameter("layers_more", more)
 	_falling = m
-	_show("falling", _quads(at, two), m)
+	_show("falling", _mesh(_cut.falling), m)
 	var g := _material("kv_rain_ground")
 	g.set_shader_parameter("crowns", level != Level.LOW)
 	g.set_shader_parameter("reach", 4.5 if level == Level.LOW else 7.0)
-	_show("ground", _numbers([700, 2000, 3000][level], 23), g)
-	if not edges.is_empty():
+	_show("ground", _mesh(_cut.ground), g)
+	if _cut.has("drips"):
 		var d := _material("kv_rain_drips")
 		d.set_shader_parameter("reach", 8.0 if level == Level.LOW else 25.0)
-		_show("drips", _drip_mesh(), d)
-	if level != Level.LOW:
-		if not runs.is_empty():
-			_show("runs", _run_mesh(), _material("kv_rain_runs"))
-		_show("glass", _numbers(5, 31), _material("kv_rain_glass"))
+		_show("drips", _mesh(_cut.drips), d)
+	for n: String in ["runs", "glass"]:
+		if _cut.has(n):
+			_show(n, _mesh(_cut[n]), _material("kv_rain_" + n))
+	_cut.clear()
 	weather(state)
 	_process(0.0)
 
@@ -217,7 +258,7 @@ func _snows(dt: float) -> void:
 		var two := PackedVector2Array()
 		_add_numbers(at, two, [700, 1200, 1800][level], 51, 0)
 		_add_numbers(at, two, [2400, 4200, 6500][level], 52, 1)
-		_show("snow", _quads(at, two), _snow)
+		_show("snow", _mesh(_quads(at, two)), _snow)
 	_snowed += (_wind_way() * (float(state.wind) * 0.35) + _push() * 0.6 + Vector3.DOWN * 1.25) * dt
 	if _snowed.length_squared() > 4e8:
 		_snowed = Vector3.ZERO
@@ -262,7 +303,7 @@ func _show(n: String, mesh: ArrayMesh, m: ShaderMaterial) -> void:
 
 
 ## Quads that know only their own numbers. The shader finds their place.
-func _numbers(n: int, seed_: int) -> ArrayMesh:
+func _numbers(n: int, seed_: int) -> Array:
 	var at := PackedVector3Array()
 	var two := PackedVector2Array()
 	_add_numbers(at, two, n, seed_)
@@ -277,7 +318,7 @@ func _add_numbers(at: PackedVector3Array, two: PackedVector2Array, n: int, seed_
 		two.append(Vector2(layer + (i + 0.5) / n, dice.randf()))
 
 
-func _drip_mesh() -> ArrayMesh:
+func _drip_mesh() -> Array:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 5
 	var two := PackedVector2Array()
@@ -286,7 +327,7 @@ func _drip_mesh() -> ArrayMesh:
 	return _quads(edges, two)
 
 
-func _quads(at: PackedVector3Array, two: PackedVector2Array) -> ArrayMesh:
+func _quads(at: PackedVector3Array, two: PackedVector2Array) -> Array:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
@@ -298,10 +339,10 @@ func _quads(at: PackedVector3Array, two: PackedVector2Array) -> ArrayMesh:
 			uv2.append(two[i])
 		for k: int in [0, 1, 2, 0, 2, 3]:
 			ix.append(i * 4 + k)
-	return _mesh(v, uv, uv2, ix)
+	return _arrays(v, uv, uv2, ix)
 
 
-func _mesh(v: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVector2Array, ix: PackedInt32Array, colors := PackedColorArray()) -> ArrayMesh:
+func _arrays(v: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVector2Array, ix: PackedInt32Array, colors := PackedColorArray()) -> Array:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
@@ -310,12 +351,16 @@ func _mesh(v: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVector2Arra
 	a[Mesh.ARRAY_INDEX] = ix
 	if not colors.is_empty():
 		a[Mesh.ARRAY_COLOR] = colors
+	return a
+
+
+func _mesh(a: Array) -> ArrayMesh:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return m
 
 
-func _run_mesh() -> ArrayMesh:
+func _run_mesh() -> Array:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
@@ -338,7 +383,7 @@ func _run_mesh() -> ArrayMesh:
 				var n := v.size() - 4
 				for q: int in [0, 1, 3, 0, 3, 2]:
 					ix.append(n + q)
-	return _mesh(v, uv, uv2, ix, c)
+	return _arrays(v, uv, uv2, ix, c)
 
 
 # --- edges --------------------------------------------------------------------------------------------------------------

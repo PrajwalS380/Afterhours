@@ -29,6 +29,8 @@ static func pool() -> Array:
 					_pool[3 if g == 5 else mini(g - 1, 2)].append(gun + "/" + look)      # what turns with your deeds counts as Storied
 		for id: String in KvSet.SETS:
 			_pool[3].append("set/" + id)          # a sculpted set never lies in a chest
+		for k: String in KvSet.singles():
+			_pool[2].append("wear/" + k)          # …but single sculpted pieces do, as Storied (D-1975)
 		for g in CLOTHES.size():
 			_pool[g].append_array(CLOTHES[g].map(func(k: String) -> String: return "wear/" + k))
 	return _pool

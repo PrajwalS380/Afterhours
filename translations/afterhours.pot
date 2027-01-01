@@ -1468,6 +1468,10 @@ msgid "Bandage"
 msgstr ""
 
 #: game/kv/home/kv_home_face.gd
+msgid "Bandmaster's coat"
+msgstr ""
+
+#: game/kv/home/kv_home_face.gd
 msgid "Bare hands"
 msgstr ""
 
@@ -2865,6 +2869,10 @@ msgstr ""
 
 #: game/ui/social/police_screen.gd
 msgid "Disturbance"
+msgstr ""
+
+#: game/kv/home/kv_home_face.gd
+msgid "Diver's helmet"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -5320,6 +5328,10 @@ msgid "Low-data mode (nothing downloads without asking)"
 msgstr ""
 
 #: game/kv/home/kv_home_face.gd
+msgid "Lunch carrier's rack"
+msgstr ""
+
+#: game/kv/home/kv_home_face.gd
 msgid "Lungi"
 msgstr ""
 
@@ -5813,6 +5825,10 @@ msgstr ""
 
 #: game/kv/purse/kv_wakings.gd
 msgid "Nest"
+msgstr ""
+
+#: game/kv/home/kv_home_face.gd
+msgid "Net-mender's cape"
 msgstr ""
 
 #: game/ui/social/meet_checklist.gd
@@ -10173,6 +10189,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Type the date instead"
+msgstr ""
+
+#: game/kv/home/kv_home_face.gd
+msgid "Tyre boots"
 msgstr ""
 
 #: game/hacking/hack_screen.gd

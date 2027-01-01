@@ -240,6 +240,61 @@ func test_the_page() -> void:
 	KvPurse._one = null
 
 
+## A sculpted piece out of the Gold Chest (D-1975): worn by itself or over a set, at home and out there, and everybody sees it.
+func test_single_pieces_go_over_a_set() -> void:
+	var p := _purse()
+	assert_false(p.wear("head", "copper_helmet"), "not yours yet")
+	p.give("wear", "copper_helmet")
+	p.give("wear", "band_coat")
+	p.give("set", "rainkeeper")
+	assert_false(p.wear("feet", "copper_helmet"), "a helmet is no boot")
+	assert_false(p.wear("head", "strawhat"), "what is found isn't a look")
+	assert_true(p.wear("head", "copper_helmet") and p.wear("set", "rainkeeper"))
+	assert_false(p.fresh.has("wear/copper_helmet"), "seen")
+	p.save()
+	p = KvPurse.kept(F)
+	assert_eq(p.worn(), {"set": "rainkeeper,copper_helmet"}, "one word for all of it, kept on the phone")
+	assert_eq(KvWakings.clean(p.worn()), p.worn(), "a server passes it on")
+	assert_eq(KvSet.clean("copper_helmet,nonsense,copper_helmet_alone,copper_helmet,rain_hat"), "copper_helmet", "and only what there is")
+	var b := KvBody.new()
+	add_child(b)
+	b.looks = p.worn()
+	b.wear(["oilskin"])
+	assert_eq(str(b.worn.on.head).trim_suffix("_alone"), "copper_helmet", "over the set's hat")
+	assert_eq([b.worn.on.body, b.worn.on.feet], ["rain_coat", "rain_boots"])
+	b.set_over("band_coat")
+	assert_eq(b.worn.on, {"body": "band_coat"}, "one piece over the found coat")
+	b.free()
+
+
+func test_the_trunk_puts_them_on() -> void:
+	var p := _purse()
+	KvPurse._one = p
+	for id: String in ["copper_helmet", "band_coat"]:
+		p.give("wear", id)
+	p.give("set", "rainkeeper")
+	var h := KvFireside.new()
+	add_child(h)
+	h.story.file = F + ".story"
+	h.story.chests = p.owned
+	h.story.owned.cap = 1
+	h.face.put("head", "cap")
+	h.face.put("head", "copper_helmet")
+	assert_eq([h.face.in_slot("head"), str(h.you.worn.on.head)], ["copper_helmet", "copper_helmet"])
+	h.face.put("head", "cap")
+	assert_eq([h.face.in_slot("head"), str(h.you.worn.on.head)], ["cap", "cap"], "what you touch is what you get")
+	h.face.put("body", "band_coat")
+	h.face.put("set", "rainkeeper")
+	assert_eq(p.worn(), {"set": "rainkeeper"}, "an outfit is seen whole")
+	h.face.put("body", "band_coat")
+	assert_eq(str(h.you.worn.on.body), "band_coat", "then a piece goes over it")
+	h.face.put("body", "band_coat")
+	assert_eq(str(h.you.worn.on.body), "rain_coat", "and off again")
+	assert_true("band_coat" in h.face.choices("body"))
+	h.free()
+	KvPurse._one = null
+
+
 ## A whole set of clothes behind a hatch (D-1963): bought once, put on, taken off, and over what was found on the island.
 func test_a_set_is_worn_over_what_was_found() -> void:
 	var p := _purse()

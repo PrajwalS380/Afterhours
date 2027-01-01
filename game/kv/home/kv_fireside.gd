@@ -276,7 +276,8 @@ func land_chest(kind: String, id: String) -> void:
 	var it: Node3D
 	if KvSeaChests.is_dress(id):
 		it = Node3D.new()
-		it.add_child(KvPieceShapes.thing(id.get_slice("/", 1), "folded"))
+		var piece := id.get_slice("/", 1)
+		it.add_child(KvSet.alone(you, piece) if KvSet.is_single(piece) else KvPieceShapes.thing(piece, "folded"))
 	else:
 		it = KvGunShape.held(id.get_slice("/", 0))
 		KvGunLook.dress(it, id.get_slice("/", 1))
@@ -296,7 +297,7 @@ func try_on(id: String) -> void:
 	if gun == "set":
 		you.set_over(look)
 		return
-	you.set_over(str(purse.on.get("set", "")))
+	you.set_over(str(purse.worn().get("set", "")))
 	you.looks = {"set": you.looks.get("set", ""), gun: "%s|%s|0" % [look, ",".join(KvLiving.POWERS)] if KvWakings.is_living(id) else look}
 	you.hold("")
 	you.hold(gun)

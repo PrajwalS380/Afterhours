@@ -168,6 +168,11 @@ static func piece_word(k: String) -> String:
 		"boots": return tr_s("Rubber boots")
 		"rucksack": return tr_s("Rucksack")
 		"bundle": return tr_s("Cloth bundle")
+		"copper_helmet": return tr_s("Diver's helmet")
+		"tiffin_rack": return tr_s("Lunch carrier's rack")
+		"tyre_boots": return tr_s("Tyre boots")
+		"band_coat": return tr_s("Bandmaster's coat")
+		"net_cape": return tr_s("Net-mender's cape")
 	return ""
 
 
@@ -398,6 +403,8 @@ func put(slot: String, what: String) -> void:
 	var s := home.story
 	if slot == "set":
 		if home.purse.wear("set", "" if str(home.purse.on.get("set", "")) == what else what):
+			for part: String in KvWardrobe.SLOTS:      # a whole outfit is seen whole; single pieces go over it afterwards
+				home.purse.wear(part, "")
 			home.purse.save()
 			home.dress()
 			Haptics.buzz(24, 0.5)
@@ -408,7 +415,14 @@ func put(slot: String, what: String) -> void:
 		s.who = what
 	elif what != "" and not s.has(what):
 		return
+	elif KvSet.is_single(what):              # sculpted: it is seen out there too, over what you find
+		if home.purse.wear(slot, "" if in_slot(slot) == what else what):
+			home.purse.save()
 	else:
+		if home.purse.on.has(slot):
+			home.purse.wear(slot, "")
+			home.purse.save()
+			s.wear[slot] = ""
 		s.wear[slot] = "" if s.wear[slot] == what else what
 	home.dress()
 	s.save()
@@ -441,8 +455,13 @@ func _stop_pen() -> void:
 	p.queue_free()
 
 
+## What is on that part of you, as the Trunk shows it.
+func in_slot(slot: String) -> String:
+	return str(home.purse.on.get(slot, home.story.wear[slot]))
+
+
 func choices(slot: String) -> Array:
-	return [""] + KvWardrobe.in_slot(slot).filter(func(k: String) -> bool: return home.story.has(k))
+	return [""] + (KvWardrobe.in_slot(slot) + KvSet.singles(slot)).filter(func(k: String) -> bool: return home.story.has(k))
 
 
 ## Out of a room into its match.
@@ -1133,6 +1152,21 @@ func _lamp_tag(c: Vector2, lamp: int, a: float) -> void:
 	_say(r.position + Vector2(h * 0.034, h * 0.0285), str(lamp), 0.028, Color(1.0, 0.86, 0.58, a), HORIZONTAL_ALIGNMENT_CENTER, h * 0.046, _bold)
 
 
+## …and only the Gold Chest brings this one.
+func _chest_tag(c: Vector2, a: float) -> void:
+	var h := size.y
+	var r := Rect2(c - Vector2(h * 0.030, h * 0.021), Vector2(h * 0.060, h * 0.042))
+	var gold: Color = KvChestPage.METAL.gold
+	draw_colored_polygon(_cut(r, 0.008), Color(0.03, 0.035, 0.045, 0.92 * a))
+	draw_polyline(_shut(_cut(r, 0.008)), Color(gold, 0.8 * a), h * 0.0018, true)
+	KvSigns.draw(self, "crate", c, h * 0.014, Color(gold, a))
+
+
+## In the order of the lamps that give them; what lies in the Gold Chest comes last, and first once it's yours.
+func _comes(k: String, i: int) -> int:
+	return i + 100 * (KvTrail.lamp_of(k) if not KvSet.is_single(k) else -1 if home.story.has(k) else 99)
+
+
 func _page_nights(r: Rect2, a: float) -> void:
 	var h := size.y
 	var s := home.story
@@ -1173,7 +1207,7 @@ func _page_trunk(r: Rect2, a: float) -> void:
 		var slot: String = rows[i]
 		var c := Rect2(r.position + Vector2(i * tab.x, 0), Vector2(tab.x - h * 0.008, tab.y))
 		_card(c, "slot:" + slot, _slot == slot, a)
-		var on: String = "who_" + s.who if slot == "who" else str(home.purse.on.get("set", "")) if slot == "set" else s.wear[slot]
+		var on: String = "who_" + s.who if slot == "who" else str(home.purse.on.get("set", "")) if slot == "set" else in_slot(slot)
 		if slot == "set":
 			var up: String = on if on != "" else str(sets[0])
 			_thing(KvWreckPage.DIR + "set_" + up + ".webp", c.get_center() + Vector2(0, -h * 0.012), minf(0.034, c.size.x / h * 0.9), Color(1.1, 1.1, 1.1, a) if on != "" else Color(0.10, 0.12, 0.16, 0.75 * a))
@@ -1185,11 +1219,12 @@ func _page_trunk(r: Rect2, a: float) -> void:
 	if _slot == "set":
 		_sets(Rect2(r.position + Vector2(0, tab.y + h * 0.020), r.size - Vector2(0, tab.y + h * 0.020)), sets, a)
 		return
-	var all: Array = KvBody.PLAYERS if _slot == "who" else KvWardrobe.in_slot(_slot)
+	var all: Array = KvBody.PLAYERS if _slot == "who" else KvWardrobe.in_slot(_slot) + KvSet.singles(_slot)
 	all = all.duplicate()
-	if _slot != "who":                       # yours first, then by the lamp that gives it
-		all.sort_custom(func(x: String, y: String) -> bool: return KvTrail.lamp_of(x) < KvTrail.lamp_of(y))
-	var many := 3 if all.size() <= 6 else 4
+	if _slot != "who":
+		var at := all.duplicate()
+		all.sort_custom(func(x: String, y: String) -> bool: return _comes(x, at.find(x)) < _comes(y, at.find(y)))
+	var many := 3 if all.size() <= 6 else 4 if all.size() <= 12 else 5
 	var lines := ceili(all.size() / float(many))
 	var gap := h * 0.012
 	var box := Vector2((r.size.x - gap * (many - 1)) / many, minf((r.size.y - tab.y - h * 0.02 - gap * (lines - 1)) / maxi(lines, 1), h * 0.300))
@@ -1197,7 +1232,7 @@ func _page_trunk(r: Rect2, a: float) -> void:
 		var k: String = all[i]
 		var c := Rect2(r.position + Vector2((i % many) * (box.x + gap), tab.y + h * 0.020 + (i / many) * (box.y + gap)), box)
 		var mine: bool = _slot == "who" or s.has(k)
-		var on: bool = k == s.who if _slot == "who" else s.wear[_slot] == k
+		var on: bool = k == s.who if _slot == "who" else in_slot(_slot) == k
 		_card(c, "put:%s:%s" % [_slot, k], on, a)
 		var mid := c.get_center() + Vector2(0, -h * 0.014 if _slot != "who" else 0.0)
 		_glow(mid, minf(box.x, box.y) / h * 0.52, Color(1.0, 0.66, 0.34, 0.26 * a) if mine else Color(0.4, 0.5, 0.7, 0.14 * a))
@@ -1205,7 +1240,9 @@ func _page_trunk(r: Rect2, a: float) -> void:
 		_thing(THINGS + ("who_" if _slot == "who" else "") + k + ".webp", mid, wide, Color(1.15, 1.13, 1.10, a) if mine else Color(0.42, 0.46, 0.54, a))
 		if _slot != "who":
 			_say(Vector2(c.position.x + h * 0.006, c.end.y - h * 0.014), piece_word(k), 0.026, Color(1, 1, 1, (1.0 if mine else 0.66) * a), HORIZONTAL_ALIGNMENT_CENTER, c.size.x - h * 0.012)
-		if not mine:
+		if not mine and KvSet.is_single(k):
+			_chest_tag(mid, a)
+		elif not mine:
 			_lamp_tag(mid, KvTrail.lamp_of(k), a)
 		if on:
 			_tick(Vector2(c.end.x - h * 0.028, c.position.y + h * 0.028), a)

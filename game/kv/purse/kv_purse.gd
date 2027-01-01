@@ -72,7 +72,7 @@ static func kept(from := FILE) -> KvPurse:
 	var w: Variant = c.get_value("purse", "on", {})
 	if w is Dictionary:
 		for g: Variant in w:
-			if p.owned.has("%s/%s" % [g, w[g]]):
+			if g is String and w[g] is String and p.owned.has(key(g, w[g])):
 				p.on[str(g)] = str(w[g])
 	var awake: Variant = c.get_value("purse", "woken", {})
 	if awake is Dictionary:
@@ -239,7 +239,14 @@ func tasks(story: KvStory) -> Array:
 # ---------------------------------------------------------------- what your guns wear
 
 func has(gun: String, look: String) -> bool:
-	return look == "" or owned.has(gun + "/" + look)
+	return look == "" or owned.has(key(gun, look))
+
+
+## What it is called in the purse. A sculpted piece goes on one part of the body, "head", and nowhere else.
+static func key(gun: String, look: String) -> String:
+	if gun in KvWardrobe.SLOTS:
+		return "wear/" + look if KvSet.is_single(look) and KvSet.of(look).slot == gun else ""
+	return gun + "/" + look
 
 
 func wear(gun: String, look: String) -> bool:
@@ -249,15 +256,22 @@ func wear(gun: String, look: String) -> bool:
 		on.erase(gun)
 	else:
 		on[gun] = look
-		fresh.erase(gun + "/" + look)
+		fresh.erase(key(gun, look))
 	return true
 
 
 ## What each gun in your hands wears, as KvGunLook.dress wants it.
 func worn() -> Dictionary:
 	var out := {}
+	var over := [on.get("set", "")]           # a set first, single pieces lie over it
 	for gun: String in on:
-		out[gun] = KvWakings.word(self, "%s/%s" % [gun, on[gun]])
+		if gun in KvWardrobe.SLOTS:
+			over.append(on[gun])
+		elif gun != "set":
+			out[gun] = KvWakings.word(self, "%s/%s" % [gun, on[gun]])
+	var word := KvSet.clean(",".join(over))
+	if word != "":
+		out["set"] = word
 	return out
 
 
