@@ -116,12 +116,12 @@ static func ready(b: KvBody, kind: String, level: int, wait := false) -> bool:
 				_meshes[key] = _made(_cut(about, kind, level))
 			else:
 				var out := []
-				_work[key] = [WorkerThreadPool.add_task(func() -> void: out.append(_cut(about, kind, level)), true), out]
+				_work[key] = [LooseJobs.start(func() -> void: out.append(_cut(about, kind, level))), out]
 				return false
 		if _work.has(key):
-			if not wait and not WorkerThreadPool.is_task_completed(_work[key][0]):
+			if not wait and not LooseJobs.done(_work[key][0]):
 				return false
-			WorkerThreadPool.wait_for_task_completion(_work[key][0])
+			LooseJobs.take(_work[key][0])
 			_meshes[key] = _made(_work[key][1][0])
 			_work.erase(key)
 	if wait:
