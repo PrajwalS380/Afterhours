@@ -17,13 +17,16 @@ func test_far_city_is_cheap_and_leaves_the_lane_free() -> void:
 	await get_tree().process_frame
 	var f := KvFar.new()
 	get_tree().root.add_child(f)
-	var draws := f.get_children().filter(func(c: Node) -> bool: return c is MeshInstance3D).size()
-	assert_true(draws <= 6, "at most 6 draws: %d" % draws)
-	assert_true(f._v.size() < 65000, "points: %d" % f._v.size())
+	var draws := f.get_children().filter(func(c: Node) -> bool: return c is MeshInstance3D and c not in f.city).size()
+	assert_true(draws <= 5, "at most 5 draws: %d" % draws)
+	assert_true(f.city.size() <= KvFar.PIECES, "and the city in pieces, of which one sees four (K-64): %d" % f.city.size())
+	var points := PackedVector3Array()
+	for m in f.city:
+		points.append_array(m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+	assert_true(points.size() < 65000, "points: %d" % points.size())
 	assert_true(f.houses > 2000, "a city: %d" % f.houses)
 	var inside := 0
-	for i in f._v.size():
-		var v := f._v[i]
+	for v in points:
 		if v.y > KvFar.LAND + 0.1 and KvFar.KEEP_FREE.grow(-0.5).has_point(Vector2(v.x, v.z)):
 			inside += 1
 	assert_eq(inside, 0, "no far house stands in the first lane")

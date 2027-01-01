@@ -8,12 +8,14 @@ const FILE := "res://game/kv/world/island/grows.json"
 enum { BOULDER, KNEE, STONES, PALM, BUSH, CRAG }
 const PALM_NEAR := [14.0, 24.0, 36.0]     ## m for each picture setting
 const PALM_MIDDLE := [40.0, 60.0, 95.0]
+const FARTHER := 150.0                   ## m: from here on palms and rocks a few pixels high, one shape for each
 const PALM_SHADE := 48.0                 ## m: as far as the moon draws shadows. The simple shape throws them
 const BUSH_NEAR := [12.0, 20.0, 30.0]
 const BUSH_FAR := [55.0, 85.0, 120.0]
 const ROCK_NEAR := [20.0, 34.0, 50.0]
 const STONES_FAR := [30.0, 50.0, 75.0]
 const GRASS := [[30, 0.42], [46, 0.42], [72, 0.40]]      ## [tufts across, m between them]
+const PAVED: Array[Rect2] = [Rect2(-4.2, -17.6, 133.2, 35.2), Rect2(-18.0, 17.6, 125.0, 211.4)]      ## the lane and the port: block0 and block1 in the shader
 const AHEAD := 4.5                       ## m that the square of grass lies before the eye
 const CELL := 40.0                       ## m: things in one cell are left out together when they lie behind one
 const ROCKS := ["rock 0 0", "rock 0 1", "rock 1 0", "rock 1 1", "rock 2 0", "rock 2 1"]
@@ -26,6 +28,10 @@ var leaves := ShaderMaterial.new()
 var grass := ShaderMaterial.new()
 var stone := ShaderMaterial.new()
 var _seen := Vector3.INF
+var _grass_at := Vector2.INF
+var _put := {}                           ## what was given to the engine last: name → numbers
+var _spot := -1                          ## where in the table one stands, -1: nowhere
+var ground := Callable()                 ## (x, z) → m, KvLanePlan.level: without it everything counts as seen
 var _many := {}                          ## name → MultiMeshInstance3D
 var _cells := []                         ## [middle, its things as [kind, x, z, near shape, 12 numbers], what of it is drawn far away: {id: numbers}, reach]
 var _looked := Vector2.ZERO
@@ -64,7 +70,8 @@ func _init() -> void:
 	grass.set_shader_parameter("heights", ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, ground.high.to_byte_array())))
 	grass.set_shader_parameter("first", ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, ground.first)))
 	_sort()
-	for k in 3:
+	_group("rock far", _shape("rock 0", 2), stone, 420, false)
+	for k in 4:
 		_group("palm %d" % k, _shape("palm", k), leaves, 300, false)
 	_group("palm shade", _shape("palm", 2), leaves, 300, true)
 	(_many["palm shade"] as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -79,6 +86,7 @@ func _init() -> void:
 
 func _again(_tier: int) -> void:
 	_seen = Vector3.INF
+	_grass_at = Vector2.INF
 	_tufts()
 
 
@@ -144,11 +152,11 @@ func _sort() -> void:
 		var q: Array = list[i]
 		var k := Vector2i(floori(q[1] / CELL), floori(q[3] / CELL))
 		if not by.has(k):
-			by[k] = [(Vector2(k) + Vector2(0.5, 0.5)) * CELL, [], {}]
+			by[k] = [(Vector2(k) + Vector2(0.5, 0.5)) * CELL, [], {}, KvSeen.number("plot %d %d" % [k.x, k.y])]
 		var w := placed(q)
 		var n := PackedFloat32Array([w.basis.x.x, w.basis.y.x, w.basis.z.x, w.origin.x, w.basis.x.y, w.basis.y.y, w.basis.z.y, w.origin.y, w.basis.x.z, w.basis.y.z, w.basis.z.z, w.origin.z])
 		by[k][1].append([int(q[0]), Vector2(q[1], q[3]), i % SHAPES, n])
-		if q[0] in [PALM, BOULDER, CRAG]:           # the others can't be seen from afar
+		if int(q[0]) in [PALM, BOULDER, CRAG]:           # the others can't be seen from afar
 			var id := "palm 2" if q[0] == PALM else "rock %d 1" % (i % SHAPES)
 			if not by[k][2].has(id):
 				by[k][2][id] = PackedFloat32Array()
@@ -164,11 +172,16 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 	way = way.normalized()
 	var mid := Vector2(eye.x, eye.z) + way * AHEAD
 	grass.set_shader_parameter("middle", mid)
-	_tuft.visible = KvGroundPlan.the().off_shore(eye.x, eye.z) < 20.0
-	if eye.distance_squared_to(_seen) < 9.0 and (way == _looked or way.dot(_looked) > 0.94):          # 20 degrees
+	if mid.distance_squared_to(_grass_at) > 0.25:
+		_grass_at = mid
+		_tuft.visible = KvGroundPlan.the().off_shore(eye.x, eye.z) < 20.0 and grassy(mid, float(grass.get_shader_parameter("across")) * float(grass.get_shader_parameter("cell")) * 0.5 + 1.0)
+	var spot := KvSeen.spot(eye, ground)
+	if spot == _spot and eye.distance_squared_to(_seen) < 9.0 and (way == _looked or way.dot(_looked) > 0.97):          # 14 degrees
 		return
 	_seen = eye
+	_spot = spot
 	_looked = way
+	var row := KvSeen.row(spot)
 	var t := clampi(Graphics.tier, 0, 2)
 	var at := Vector2(eye.x, eye.z)
 	var put := {}
@@ -178,11 +191,17 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 	for c: Array in _cells:
 		var to: Vector2 = c[0] - at
 		var d := to.length()
-		if way != Vector2.ZERO and d > CELL * 1.6 and to.dot(way) < d * 0.17 - CELL * 0.75:       # 80 degrees to each side, for the camera sees 45 and may turn 20
+		if way != Vector2.ZERO and d > CELL * 1.6 and to.dot(way) < d * -0.17 - CELL * 0.75:       # 100 degrees to each side: the widest lens sees 62, one may have turned 14, and turn 20 more until the next picture
+			continue
+		if not KvSeen.is_in(row, c[3]):      # behind houses
+			if d <= close:
+				for q: Array in c[1]:
+					if q[0] == PALM and at.distance_to(q[1]) < PALM_SHADE * 0.5:
+						_add(put, "palm shade", q[3])           # its shadow may fall where one sees it
 			continue
 		if d > close:
 			for id: String in c[2]:
-				_add(put, id, c[2][id])
+				_add(put, id if d < FARTHER else "palm 3" if id == "palm 2" else "rock far", c[2][id])
 			continue
 		for q: Array in c[1]:
 			var away := at.distance_to(q[1])
@@ -198,6 +217,7 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 					if q[0] in [KNEE, STONES] and away > STONES_FAR[t] * (1.6 if q[0] == KNEE else 1.0):
 						continue
 					_add(put, ROCKS[q[2] * 2 + (0 if away < ROCK_NEAR[t] * (0.4 if q[0] == STONES else 1.0) else 1)], q[3])
+	_put = put
 	for id: String in _many:
 		var mm: MultiMesh = _many[id].multimesh
 		var b: PackedFloat32Array = put[id]
@@ -207,6 +227,28 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 			b.resize(mm.instance_count * 12)
 			mm.buffer = b
 			mm.visible_instance_count = many
+
+
+## Does any grass stand within `r` of `p`? The same rule as in kv_leaves.gdshader, where tufts on paving shrink to nothing.
+static func grassy(p: Vector2, r: float) -> bool:
+	var g := KvGroundPlan.the()
+	var step := KvGroundPlan.STEP
+	for j in range(floori((p.y - r - KvGroundPlan.Z0) / step), ceili((p.y + r - KvGroundPlan.Z0) / step) + 1):
+		for i in range(floori((p.x - r - KvGroundPlan.X0) / step), ceili((p.x + r - KvGroundPlan.X0) / step) + 1):
+			if i < 0 or j < 0 or i >= KvGroundPlan.N or j >= KvGroundPlan.N:
+				continue
+			var at := Vector2(KvGroundPlan.X0 + i * step, KvGroundPlan.Z0 + j * step)
+			if at.distance_to(p) > r + step or PAVED.any(func(b: Rect2) -> bool: return b.grow(-step).has_point(at)):
+				continue
+			var k := (j * KvGroundPlan.N + i) * 4
+			if g.first[k] + g.first[k + 1] * 0.8 > 5.0 and g.high[k / 4] > KvFar.SEA - 0.5:      # none under water
+				return true
+	return false
+
+
+## How much room one of them takes, before placed().
+static func box_of(q: Array) -> AABB:
+	return _shape("palm" if q[0] == PALM else "bush" if q[0] == BUSH else "rock 0", 0).get_aabb()
 
 
 static func _add(put: Dictionary, id: String, n: PackedFloat32Array) -> void:
@@ -354,8 +396,8 @@ static func _palm(far: int) -> Array:
 	var idx := PackedInt32Array()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 71
-	var rings: int = [14, 6, 3][far]
-	var sides: int = [8, 5, 3][far]
+	var rings: int = [14, 6, 3, 1][far]
+	var sides: int = [8, 5, 3, 3][far]
 	var stem := func(t: float) -> Vector3: return Vector3(0.95 * t * t, 7.6 * t, 0.35 * t * t * t)
 	for i in rings + 1:
 		var t := float(i) / rings
@@ -373,7 +415,7 @@ static func _palm(far: int) -> Array:
 				var k2 := (k + 1) % sides
 				idx.append_array([p + k, i * sides + k, p + k2, p + k2, i * sides + k, i * sides + k2])
 	var top: Vector3 = stem.call(1.0)
-	var fronds: int = [21, 14, 9][far]
+	var fronds: int = [21, 14, 9, 9][far]
 	for f in fronds:
 		var dead := far < 2 and f >= fronds - 4
 		var a := f * 2.39996 + rng.randf_range(-0.15, 0.15)
@@ -383,6 +425,17 @@ static func _palm(far: int) -> Array:
 		var side := Vector3(-sin(a), 0, cos(a))
 		var rib := func(t: float) -> Vector3: return top + out * long * (t * cos(lift) * (1.0 - 0.22 * t)) + Vector3.UP * (long * t * sin(lift) - 1.75 * t * t * (0.35 if dead else 1.0))
 		var green := Color(0.085, 0.115, 0.032).lerp(Color(0.055, 0.085, 0.028), rng.randf()) if not dead else Color(0.16, 0.105, 0.05)
+		if far == 3:                                        # one strip, bent once
+			var b := v.size()
+			for i in 3:
+				var p: Vector3 = rib.call(i / 2.0)
+				var w: float = [0.25, 0.62, 0.18][i]
+				v.append_array([p - side * w - Vector3.UP * w * 0.3, p + side * w - Vector3.UP * w * 0.3])
+				for q in 2:
+					n.append(Vector3.UP)
+					c.append(Color(green, 0.175 * i + 0.1))
+			idx.append_array([b, b + 1, b + 2, b + 2, b + 1, b + 3, b + 2, b + 3, b + 4, b + 4, b + 3, b + 5])
+			continue
 		if far == 2:                                        # two leaning strips
 			for s: float in [-1.0, 1.0]:
 				var b := v.size()

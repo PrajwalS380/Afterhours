@@ -199,6 +199,33 @@ func test_steps_are_counted_once() -> void:
 	await _end(h)
 
 
+## The line stands still for half a second, then everything comes at once: no step is lost, and it is caught up within a second.
+## But never more steps than ticks (D-2016).
+func test_a_bunch_of_late_steps_is_caught_up_not_thrown_away() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	g.set_physics_process(false)
+	var done := [0]
+	var tick := 0
+	var sent := 0
+	for i in 90:
+		tick += 1
+		if i < 30 or i >= 45:
+			while sent < tick:                       # after the hole all of it at once
+				sent += 1
+				_press(g, sent, Vector2(0, 1), InputCommand.Flag.SPRINT)
+		var was := g.ack
+		g._tick += 1
+		g._commands(1.0 / 30.0)
+		assert_true(g.ack - was <= 2, "two in a tick at most, not %d" % (g.ack - was))
+		assert_true(g.ack <= tick, "never ahead of the time")
+		done[0] += g.ack - was
+		await get_tree().physics_frame
+	assert_eq(g.ack, done[0], "every step was done, one after the other")
+	assert_true(tick - g.ack <= KvGuest.FEW + 1, "and it is caught up: %d behind" % (tick - g.ack))
+	await _end(h)
+
+
 func test_packet() -> void:
 	var h := _host()
 	var g := _in(h, "a")
@@ -342,3 +369,30 @@ func test_others_see_how_your_gun_looks() -> void:
 	assert_true(KvSurviveNight.dress_from(seen, {"what": "kestrel", "slung": [{}, {}], "l": ["", "", ""]}), "and plain again")
 	assert_eq(seen, {})
 	await _end(h)
+
+
+## The line is bad: a sign, never a word. It comes when nothing was heard for a second and doesn't flicker (D-2020).
+func test_a_bad_line_has_a_sign() -> void:
+	var l := KvSurviveLink.new()
+	assert_eq(l.bad(), 0.0, "playing alone: no line, no sign")
+	l.on = true
+	l._quiet_s = 0.2
+	assert_eq(l.bad(), 0.0, "a wavering line is nothing to show")
+	l._quiet_s = 1.1
+	assert_eq(l.bad(), 1.0)
+	l._cut_s = 3.0
+	assert_eq(l.bad(), 2.0, "gone")
+	var s := KvScreen.new()
+	s.line_bad = 1.0
+	for i in 10:
+		s._line(0.1)
+	assert_near(s._line_k, 1.0, 0.01)
+	s.line_bad = 0.0
+	for i in 15:
+		s._line(0.1)
+	assert_near(s._line_k, 1.0, 0.01, "stays a moment")
+	for i in 15:
+		s._line(0.1)
+	assert_eq(s._line_k, 0.0, "and goes")
+	s.free()
+	l.free()

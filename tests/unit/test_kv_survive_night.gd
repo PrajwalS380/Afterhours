@@ -487,3 +487,15 @@ func test_the_map_in_a_night() -> void:
 	n._finish(false)
 	assert_true(n.big_map == null and not s.enabled, "it closes when it's over")
 	await _end(n)
+
+
+## It waits for the server, and is over before the answer: the lamps of the last shelter stayed behind once.
+func test_a_night_that_never_began_leaves_nothing_behind() -> void:
+	var had := Node.get_orphan_node_ids()
+	var n := KvSurviveNight.new()
+	n.free()
+	var left := []
+	for id in Node.get_orphan_node_ids():
+		if id not in had:
+			left.append(str(instance_from_id(id)))
+	assert_eq(left, [])

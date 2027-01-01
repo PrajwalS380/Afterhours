@@ -115,7 +115,13 @@ func test_everything_that_stops_a_body_can_be_seen() -> void:
 			for tier in 3:
 				look.halls.look_from(box.end + Vector3(x, 0, 0), tier)
 				if p.plain and p.has("things"):
-					assert_true(p.plain.visible != p.near[0].visible, "one version of it, never two and never none")
+					var in_sight := KvSeen.has(KvSeen.from(box.end + Vector3(x, 0, 0), lane.plan.level), "hall %d" % look.halls.pieces.find(p))
+					assert_eq(int(p.plain.visible) + int(p.near[0].visible), int(in_sight), "one version of it, never two, and none only when houses hide it")
+		if p.plain and p.has("things"):                      # from the street before it, on all sides where one can stand
+			for at: Vector3 in [Vector3(box.get_center().x, 0, box.position.z - 1.5), Vector3(box.get_center().x, 0, box.end.z + 1.5), Vector3(box.position.x - 1.5, 0, box.get_center().z), Vector3(box.end.x + 1.5, 0, box.get_center().z)]:
+				at.y = lane.plan.level(at.x, at.z) + 1.7
+				look.halls.look_from(at, 1)
+				assert_true(p.plain.visible != p.near[0].visible, "beside it it is there: %s" % at)
 	lane.free()
 
 

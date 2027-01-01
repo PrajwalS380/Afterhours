@@ -17,6 +17,7 @@ var far := false                         ## all of it is
 var parts := []                          ## [{far, nodes: its two meshes, hid: [[GeometryInstance3D, its layers]]}]
 var _near: Array[Node] = []
 var _n := 0
+var ground := Callable()                 ## KvLanePlan.level, for KvSeen
 
 
 ## Which part a piece belongs to: where its middle is. −1: none.
@@ -87,13 +88,14 @@ func see(eye: Vector3) -> void:
 	_n += 1
 	var new := _n % LOOKS_AGAIN == 0
 	far = true
+	var seen := KvSeen.from(eye, ground)
 	for i in parts.size():
 		var p: Dictionary = parts[i]
 		var m_ := away(eye, box_of(i))
 		var now := m_ > (BACK if p.far else FROM)
 		far = far and now
 		for m: MeshInstance3D in p.nodes:
-			m.visible = now and str(m.name).begins_with("coarse") == (m_ > FARTHER)
+			m.visible = now and KvSeen.has(seen, "far %d" % i) and str(m.name).begins_with("coarse") == (m_ > FARTHER)
 		if now == p.far:
 			continue
 		p.far = now
