@@ -15,6 +15,8 @@ TOWER = 39.6
 GAL = 6.6                                             # where the gallery over the hall's doors ends
 BACK = 16.6                                           # the hall's back wall; behind it one eats, over that one draws
 WALK = HALL - 3.0                                     # the walk along the hall's right wall
+END = HALL - 2.4                                      # where the stairs from the dining room arrive
+SPRING = 2.25                                         # where the round arches begin
 TOP = 2 * S
 HIGH = 2.5
 RISE = 2.3
@@ -36,6 +38,11 @@ def make():
     h.wall("d", R, T, ARCH + T, D - T, 0.0, TOP, [door(14.4), window(18.8, 1.3), window(13.0, **up), window(16.0, **up)], outer=True)
     h.wall("x", B, T, 0.0, W, 0.0, TOP, [door(1.8), window(6.4), window(10.2), door(15.2), window(19.2), window(24.2), window(27.8), window(32.4), door(36.6), ("window", 41.0, 42.4, 3.2, 4.9, {}),
            window(2.4, **up), window(6.4, **up), window(15.2, **up), window(19.2, **up), window(24.2, **up), window(28.0, **up), window(32.4, **up), window(36.4, **up)], outer=True)
+    for f, lo in ((0, 0.0), (1, S)):                       # the corners above the round arches stop bullets, too
+        for a in arches:
+            for u0, u1, y in ((0.0, 0.16, 2.72), (0.16, 0.42, 2.96), (0.42, 0.75, 3.1)):
+                for x0, x1 in ((a + u0, a + u1), (a + 2.5 - u1, a + 2.5 - u0)):
+                    h.box("spandrel", x0, x1, lo + y, lo + 3.2, ARCH, ARCH + T, BRICK)
     # ------------------------------------------------ inner walls
     h.wall("d", HALL, T, ARCH, D - T, 0.0, TOP, [door(ARCH + T + 0.55), door(18.6, 2.0), ("door", ARCH + T + 0.55, ARCH + T + 2.25, 0.0, HIGH, up), ("door", 18.9, 20.6, 0.0, HIGH, up)])
     h.wall("x", BACK, I, L, HALL, 0.0, S, [door(3.2, 2.0), ("window", 6.4, 8.6, 0.95, 2.4, {}), door(10.0, 2.0)])      # in the middle the hatch
@@ -51,7 +58,7 @@ def make():
     h.floor(1, L, HALL, F, GAL, stuff=WOOD, thick=0.25)
     run = 21 * 0.27
     h.floor(1, WALK, HALL, GAL, BACK + I, stuff=WOOD, thick=0.25)
-    h.floor(1, L, HALL, BACK + I, B, [(WALK - run, WALK, B - 1.8, B)], stuff=WOOD, thick=0.25)
+    h.floor(1, L, HALL, BACK + I, B, [(END - run, END, B - 1.8, B)], stuff=WOOD, thick=0.25)
     h.floor(1, HALL + T, TOWER, ARCH + T, B)
     V0 = 18.5
     h.floor(1, TOWER + I, R, ARCH + T, B, [(TOWER + I, R, V0, B)])
@@ -63,7 +70,7 @@ def make():
     h.box("landing", TOWER + I, R, S / 2 - 0.2, S / 2, u, B, STONE)
     h.flight("tower.2", "d", u, -1, m + 0.04, R, S / 2, S, 12, 0.27)
     h.box("rail", m - 0.04, m + 0.04, 1.0, S + 1.0, V0, u, STEEL, holes=0.5), h.box("rail", TOWER + I, m, S, S + 1.0, V0 - 0.08, V0, STEEL, holes=0.5)
-    h.flight("hall", "x", WALK - run, 1, B - 1.8, B, 0.0, S, 22, 0.27, WOOD, 0.08)
+    h.flight("hall", "x", END - run, 1, B - 1.8, B, 0.0, S, 22, 0.27, WOOD, 0.08)
     h.flight("outside", "d", 4.5 + run, -1, -1.75, -0.05, 0.0, S, 22, 0.27, STEEL, 0.06)
     h.box("landing", -1.75, -0.05, S - 0.08, S, 2.7, 4.5, STEEL), h.box("rail", -1.75, -1.69, S, S + 1.0, 2.7, 4.5, STEEL, holes=0.7), h.box("rail", -1.75, -0.05, S, S + 1.0, 2.7, 2.76, STEEL, holes=0.7)
     for k in range(4):
@@ -74,7 +81,7 @@ def make():
     # ------------------------------------------------ rails and posts
     h.box("rail", L, WALK, S, S + 1.0, GAL - 0.1, GAL, WOOD)                                       # closed: whoever crouches is hidden
     h.box("rail", WALK, WALK + 0.08, S, S + 1.0, GAL, BACK, WOOD, holes=0.5)
-    h.box("rail", WALK - run, WALK, S, S + 1.0, B - 1.88, B - 1.8, WOOD, holes=0.5), h.box("rail", WALK - run - 0.08, WALK - run, S, S + 1.0, B - 1.88, B, WOOD, holes=0.5)
+    h.box("rail", END - run, END, S, S + 1.0, B - 1.88, B - 1.8, WOOD, holes=0.5), h.box("rail", END - run - 0.08, END - run, S, S + 1.0, B - 1.88, B, WOOD, holes=0.5)
     for x in (3.6, 7.2, WALK + 0.02):
         h.box("post", x - 0.13, x + 0.13, 0.0, S - 0.25, GAL - 0.5, GAL - 0.24, WOOD)
     for x in (4.6, 9.0):

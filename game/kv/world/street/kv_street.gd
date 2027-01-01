@@ -45,7 +45,10 @@ const STREETS := [
 		"own": [AABB(Vector3(0, -1, -24), Vector3(40, 12.5, 24))]},
 	{"looks": "looks4/", "houses": ["cinema"], "wide": [Vector2(30, 44)], "rows": [],
 		"body": AABB(Vector3(-2.4, 0, -45.6), Vector3(34.8, 13.6, 52)),
-		"own": [AABB(Vector3(0, -1, -44), Vector3(30, 14.7, 44))]}]
+		"own": [AABB(Vector3(0, -1, -44), Vector3(30, 14.7, 44))]},
+	{"looks": "looks5/", "houses": ["school"], "wide": [Vector2(44, 24)], "rows": [],
+		"body": AABB(Vector3(-2.5, 0, -26.5), Vector3(49, 15, 29)),
+		"own": [AABB(Vector3(0, -1, -24), Vector3(14, 12.5, 24)), AABB(Vector3(0, -1, -24), Vector3(44, 12.5, 12.8))]}]
 const NEAR := [[5.0, 11.0, 18.0], [2.0, 5.0, 9.0]]      ## m, Low / Middle / High, of outsides and of rooms: the finest version up to here
 const MOST := [[90000, 140000, 260000], [70000, 112000, 220000]]      ## triangles that may be there at once, seen from the street and from a room: the nearest are the finest
 const FAR := [45.0, 60.0, 80.0]            ## m to the street, from here on it is one single shape
@@ -511,7 +514,7 @@ static func blocks(street := 0) -> Array:
 		for b: Dictionary in _plan(id).boxes:
 			var a := KvStreet.at(id, b.x0, b.y0, b.d0)
 			var z := KvStreet.at(id, b.x1, b.y1, b.d1)
-			out.append([(a + z) * 0.5, (a - z).abs(), "lid" if id in ["godown", "tram_shed", "cinema"] and b.name == "roof" else b.name, b.stuff])
+			out.append([(a + z) * 0.5, (a - z).abs(), "lid" if id in ["godown", "tram_shed", "cinema", "school"] and b.name == "roof" else b.name, b.stuff])
 	if street == 1:                                           # what stands on the walks
 		for b: Array in JSON.parse_string(FileAccess.get_file_as_string(DIR + "street2.json")).stands:
 			out.append([Vector3(b[1] + b[2], b[3], b[4] + b[5]) * 0.5, Vector3(b[2] - b[1], b[3], b[5] - b[4]), b[0], "wood"])
