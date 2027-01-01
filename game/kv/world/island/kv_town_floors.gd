@@ -64,7 +64,7 @@ static func up(p: Vector3) -> String:
 	if h != "":
 		return h
 	var q: Vector3 = (t.at as Transform3D).affine_inverse() * p         # on a balcony or an outside stair
-	return t.id + str(KvTowns.KINDS[t.kind].houses.keys()[0 if q.z < KvStreet.WIDE * 0.5 else 1])
+	return t.id + KvTowns.side(t.kind, q.z)
 
 
 static func _town(id: String) -> Dictionary:

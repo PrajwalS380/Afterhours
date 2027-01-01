@@ -45,7 +45,7 @@ func _hang(id: String, q: Dictionary) -> void:
 	d.frame = house * Transform3D(Basis(along, Vector3.UP, z), Vector3(q.at[0], q.at[1] + 0.012, q.at[2]) - along * d.wide * 0.5 - out * FACE)
 	all.append(d)
 	var body := StaticBody3D.new()
-	body.collision_layer = LAYER
+	body.collision_layer = LAYER | KvEye.LAYER                 # a shut one is a wall for the picture too
 	body.collision_mask = 0
 	d.wall = CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -107,9 +107,33 @@ func _physics_process(dt: float) -> void:
 	_tick += 1
 	if _tick % 2 == 0:
 		_who_comes()
+	_for_the_eye()
 	for d in all:
 		if not d.gone:
 			_swing(d, dt)
+
+
+## A leaf never falls shut between you and your own picture, and while it swings past right before the lens it isn't drawn (D-2005).
+func _for_the_eye() -> void:
+	var eye := get_viewport().get_camera_3d() as KvEye
+	if eye == null:
+		return
+	var from := eye.global_position
+	var to := eye.chest()
+	for d in all:
+		if d.gone or from.distance_squared_to(d.frame.origin) > 49.0:
+			continue
+		if d.open > 0.15:
+			var back := d.frame.affine_inverse()
+			var a := back * from
+			var b := back * to
+			if a.z * b.z < 0.0:
+				var on := a.lerp(b, a.z / (a.z - b.z))
+				if on.x > -0.25 and on.x < d.wide + 0.25 and on.y > 0.0 and on.y < d.high + 0.5:
+					d.hold = maxf(d.hold, 0.15)
+		if d.leaf:
+			var p := (d.leaf as Node3D).global_transform.affine_inverse() * from
+			d.leaf.visible = absf(p.z) > 0.26 or p.x < -0.22 or p.x > d.wide + 0.22 or p.y < -0.2 or p.y > d.high + 0.2
 
 
 func _who_comes() -> void:

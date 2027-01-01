@@ -82,7 +82,7 @@ def pane_row(k, x0, x1, y0, y1, d, frame):
     k.box(x0, x1, y0 - 0.02, y0 + 0.02, d - 0.025, d + 0.025, frame, 0.005)
 
 
-def opening(k, x0, x1, y0, y1, thick, kind, trim, wood, look, leaves=True):
+def opening(k, x0, x1, y0, y1, thick, kind, trim, wood, look, leaves=True, panes=True):
     """The dress of a hole in an outer wall, seen from the front. look: "arch", "band", "lintel"."""
     w = 0.13
     if look != "lintel":
@@ -119,7 +119,8 @@ def opening(k, x0, x1, y0, y1, thick, kind, trim, wood, look, leaves=True):
     k.box(x0 + f, x1 - f, y1 - f, y1, m - 0.05, m + 0.05, wood, 0.006, "lru")
     if kind == "window":
         k.box(x0 + f, x1 - f, y0, y0 + 0.035, m - 0.05, m + 0.05, wood, 0.006, "lrd")
-    pane_row(k, x0 + f, x1 - f, y1 - f - 0.36, y1 - f, m, wood)
+    if panes:
+        pane_row(k, x0 + f, x1 - f, y1 - f - 0.36, y1 - f, m, wood)
     with k.instead(2):                                         # from far away nobody looks in: dark, or a lamp behind it
         k.quad((x0, y1, m), (x1, y1, m), (x1, y0, m), (x0, y0, m), (0, 0, -1), Stuff("plain", "d8904c", grime=0, glow=0.22) if (round(x0 * 7) + round(y0)) % 3 == 0 else Stuff("plain", "14161a", grime=0, shine=0.6))
     if not leaves:
@@ -876,15 +877,15 @@ def steel_window(k, h, s):
     k.box(u0, u1, lo + 0.3, lo + 0.32, m - 0.012, m + 0.012, s)
 
 
-def canopy(k, b):
+def canopy(k, b, wave=0.076):
     """Real waves of tin on timber."""
     x0, x1, y, d0, d1 = b["x0"], b["x1"], b["y1"], b["d0"], b["d1"]
-    n = round((x1 - x0) / 0.076)
+    n = round((x1 - x0) / wave)
     g = np.linspace(0, 2 * math.pi, 5)[:-1]
     xs, hs, ns = [], [], []
     for i in range(n):
         for a in g:
-            xs.append(x0 + (i + a / 6.2832) * (x1 - x0) / n), hs.append(math.cos(a) * 0.012), ns.append(math.sin(a) * 1.0)
+            xs.append(x0 + (i + a / 6.2832) * (x1 - x0) / n), hs.append(math.cos(a) * 0.158 * wave), ns.append(math.sin(a) * 1.0)
     xs, hs, ns = np.array(xs), np.array(hs), np.array(ns)
     m = len(xs)
     fall = 0.0

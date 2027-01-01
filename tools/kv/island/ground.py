@@ -167,7 +167,8 @@ def heights():
         gap = site_gap(x, z, s)
         flat = float(np.median(h[gap < 0]))
         print("street %s at %.2f m, before %.1f to %.1f" % (s["id"], flat, h[gap < 0].min(), h[gap < 0].max()))
-        k = smooth(26, 2.0, gap)
+        others = np.min([site_gap(x, z, o) for o in SITES["streets"] if o is not s], axis=0)
+        k = smooth(26, 2.0, gap) * smooth(2.0, 15.0, others)      # a neighbour's ground stays level
         h = h * (1 - k) + flat * k
     # two paths up the hill, trodden smooth
     path = smooth(11, 4.5, way)

@@ -116,6 +116,8 @@ var escort: PlayerBody = null
 var _trail: PackedVector3Array = []  ## where the officer walked: a cuffed person goes round the same corners
 var _trail_of: PlayerBody = null
 const SURRENDER_SPEED := 0.4         ## × walk speed with your hands up
+const KNEE := 0.53                  ## m, as high a thing one steps onto without climbing (D-2002)
+var stepped_up := 0.0               ## m, risen in this tick by stepping onto something low
 const TRAIL_STEP := 0.6             ## m between two remembered footsteps of the officer who leads
 const TRAIL_MAX := 500
 const CAUGHT_S := 0.7               ## s a led person may push against a thing before the officer helps them past it
@@ -492,6 +494,9 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 
 	var before := global_position
 	move_and_slide()
+	stepped_up = 0.0
+	if pace and on_floor and velocity.y <= 0.01 and not downed_now and stance != Stance.PRONE:
+		_step_up(before, Vector3(target_velocity.x, 0.0, target_velocity.z) * dt)
 	if ways and pace and velocity.y < -2.4 and not is_on_floor() and not downed_now:
 		var hold: Array = ways.catch_edge(self)
 		if not hold.is_empty():
@@ -510,6 +515,44 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		_footsteps(before, downed_now)
 	if not downed_now and using_med == "" and not replaying and not surrendered:
 		_weapon_tick(cmd, pressed, dt)
+
+
+## Something low holds the legs (the side of a door step, a kerb, a beam): one steps onto it, as anybody would, and doesn't stand there
+## with the stick full over (D-2002). Only onto level ground, only where the whole body has room, and only up to the knee.
+func _step_up(before: Vector3, wants: Vector3) -> void:
+	var far := wants.length()
+	if far < 0.008 or Vector2(global_position.x - before.x, global_position.z - before.z).length() > far * 0.6:
+		return
+	var held := false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		for k in c.get_collision_count():
+			held = held or (c.get_normal(k).dot(wants) < -0.3 * far and c.get_normal(k).y < 0.72 and c.get_position(k).y < global_position.y + KNEE)
+	if not held:
+		return
+	var goes := wants / far
+	for i in get_slide_collision_count():                # along the wall, where there is one beside it
+		var c := get_slide_collision(i)
+		for k in c.get_collision_count():
+			if c.get_position(k).y > global_position.y + KNEE and c.get_normal(k).y < 0.72:
+				goes = goes.slide((c.get_normal(k) * Vector3(1, 0, 1)).normalized())
+	if goes.length() < 0.3:
+		return
+	var from := global_transform
+	if test_move(from, Vector3.UP * (KNEE + 0.03)):
+		return
+	var over := from.translated(Vector3.UP * (KNEE + 0.03))
+	var onto := goes.normalized() * 0.14
+	if test_move(over, onto):
+		return
+	var hit := KinematicCollision3D.new()
+	if not test_move(over.translated(onto), Vector3.DOWN * (KNEE + 0.06), hit) or hit.get_normal().y < 0.72:
+		return
+	var up := KNEE + 0.03 + hit.get_travel().y
+	if up < 0.03 or up > KNEE:
+		return
+	stepped_up = up + 0.002
+	global_position += onto + Vector3.UP * stepped_up
 
 
 ## One footstep every ~0.7 m on the ground (0.55 m sprinting). Containers ring like metal.
