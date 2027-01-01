@@ -3,6 +3,7 @@ class_name KvWarm
 ## makes each of them once before anybody is there. Otherwise the whole night stood still when the first crate was opened.
 
 static var _done := false
+static var _bodies: Array[Resource] = []     ## kept, or each is read from the disk again when its last one has gone
 
 
 ## Gives how many things it made. A second call does nothing.
@@ -25,4 +26,8 @@ static func up() -> int:
 				made.append(KvPieceShapes.thing(k, how))
 	for n in made:
 		n.free()
-	return made.size()
+	for what: String in ["creak", "off", "land"]:
+		KvCrates.sound(what)
+	for who: String in KvSurvivor.BODIES:
+		_bodies.append(load(KvBody.DIR + who + ".glb"))
+	return made.size() + 3 + _bodies.size()
