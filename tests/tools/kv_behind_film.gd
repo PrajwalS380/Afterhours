@@ -4,8 +4,8 @@ extends Node
 ##     [--level 1] [--at 20,0] [--yaw -90] [--part 1/2] [--wear oilskin] [--kind khatmal] [--also shikra] [--to 12.4]
 
 ## [from s, walk, runs, turn in rad/s, what]
-const PLAY := [[0.0, Vector2.ZERO, false, 0.0, ""], [0.6, Vector2(0, 0.45), false, 0.0, ""], [2.6, Vector2(0, 1), true, 0.0, ""], [5.0, Vector2(1, 0.3), false, 0.0, ""], [5.9, Vector2(-1, 0.3), false, 0.0, ""],
-	[6.9, Vector2(0, 1), false, 0.9, ""], [7.5, Vector2(0, 1), false, -0.9, ""], [8.1, Vector2.ZERO, false, 0.0, ""], [8.6, Vector2(0, -1), false, 0.0, "fire"], [10.0, Vector2.ZERO, false, 0.0, ""], [10.5, Vector2.ZERO, false, 0.0, "aim"], [11.0, Vector2.ZERO, false, 0.0, "aim fire"], [12.0, Vector2(0, 1), false, 0.0, ""]]
+const PLAY := [[0.0, Vector2.ZERO, false, 0.0, ""], [0.6, Vector2(0, 0.45), false, 0.0, ""], [2.6, Vector2(0, 1), true, 0.0, ""], [5.0, Vector2(1, 0.3), false, 0.0, ""], [5.6, Vector2(-1, 0.3), false, 0.0, ""],
+	[6.3, Vector2(0, 1), true, 0.5, ""], [7.2, Vector2(0, 1), true, -0.5, ""], [8.1, Vector2.ZERO, false, 0.0, ""], [8.6, Vector2(0, 0.6), false, 0.0, "fire"], [10.0, Vector2.ZERO, false, 0.0, ""], [10.5, Vector2.ZERO, false, 0.0, "aim"], [11.0, Vector2.ZERO, false, 0.0, "aim fire"], [12.0, Vector2(0, 1), false, 0.0, ""]]
 var _n := KvSurviveNight.new()
 
 

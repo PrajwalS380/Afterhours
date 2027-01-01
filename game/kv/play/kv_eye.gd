@@ -6,8 +6,8 @@ extends Camera3D
 const BACK := 4.3                        ## m behind you: you take up a third of the picture's height, the rest is the place and who is in it (D-1871)
 const SIDE := 0.56
 const UP := 1.84
-const CLOSER := 0.45                     ## m it comes nearer when you run: you see the back work (D-1983)
-const NEARER := 0.9                      ## m it comes nearer in a fight
+const CLOSER := 1.80                     ## m it comes nearer when you run: you see the back work (D-1983)
+const NEARER := 1.25                     ## m it comes nearer in a fight
 const ROOM := 2.2                        ## m behind you inside a house: over the shoulder, above the furniture (chapter 71)
 const OVER_IT := 2.6                     ## m, to see what the hands do
 const LATE_S := 0.06
@@ -162,7 +162,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		_hear(head)
 		return
 	_rush = lerpf(_rush, rush if rushes else 0.0, 1.0 - exp(-2.2 * dt))
-	var want := feet + Vector3.UP * (UP + high - 0.55 * low + 0.22 * _aside - 0.16 * _rush - 0.02 * _fight - 0.34 * _tight)
+	var want := feet + Vector3.UP * (UP + high - 0.55 * low + 0.22 * _aside - 0.20 * _rush - 0.02 * _fight - 0.34 * _tight)
 	_at = want if not _at.is_finite() or _at.distance_to(want) > 3.0 else _at.lerp(want, late)
 	var space := get_world_3d().direct_space_state
 	_side = lerpf(_side, (SIDE * off_side + 0.14 * _fight + 0.24 * _aside) * shoulder, 1.0 - exp(-7.0 * dt))
