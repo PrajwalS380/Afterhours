@@ -3,16 +3,16 @@ extends Node3D
 ## How the port quarter looks (K-37): its houses from the house maker, seen as finely as somebody at `eye` can see them, and
 ## what stands on its streets and its quay. Only looks: bodies, rain and bullets touch the plan's blocks.
 ##   var q := KvQuarterLook.new(); q.setup(lane); lane.add_child(q); q.look_from(eye)
-## Nobody lives in these houses, so they are slimmer than the lane's: one material and one or two draws for a whole house.
+## Nobody lives in these houses, so they are slimmer than the lane's: one material and a few draws for a whole house.
 
 const HOUSES := "res://game/kv/world/quarter/houses/"       ## tools/kv/house/quarter.py built them, kv_quarter_pack.tscn packed them
-const ROWS := {"BA": 33.8, "BB": 62.1, "BC": 999.0, "MA": 58.1, "MB": 999.0, "RA": 64.1, "RB": 999.0, "TA": 66.1, "TB": 999.0}      ## up to which x a house belongs to it
 const LIT_ROOMS := 40                    ## of 100 rooms so many have their light on
 const NOT_DRAWN := ["house", "house wall", "ceiling", "floor", "furniture", "door step"]      ## blocks of a plot that its house stands for
 const NEAR := [4.0, 9.0, 16.0]           ## m, for each picture setting: from here on the middle version
+const FAR_SHOP := 45.0                   ## m: a workshop later, its far version has closed doors
 const INSIDE := 5.0                      ## m from a workshop: every surface its own, and real shadows of its lamps
 const THINGS := [4.0, 8.0, 16.0]         ## m to what stands behind a window
-const FAR := 45.0                        ## m to the nearest house of a row: from here on the row is one mesh
+const FAR := [14.0, 25.0, 40.0]          ## m, for each picture setting: from here on the far version, a fifth of the near one
 const GLOW := 1.3                      ## how strongly a lit room shines
 const TUBE := Color(0.72, 1.0, 0.86)
 const BULB := Color(1.0, 0.64, 0.33)
@@ -21,7 +21,6 @@ static var off := false                  ## only for before-pictures: the grey b
 
 var lane: KvLane
 var houses := {}                         ## id → KvHouse
-var rows := {}                           ## name → {ids, meshes, far}
 var quay: KvQuay
 var yard: KvBoxYard
 var halls: KvPortHalls
@@ -44,14 +43,6 @@ static func plot(id: String) -> Dictionary:
 		if p.id == id:
 			return p
 	return {}
-
-
-static func row_of(id: String) -> String:
-	var p := plot(id)
-	for r: String in ROWS:
-		if r[0] == id[0] and p.x1 < ROWS[r]:
-			return r
-	return ""
 
 
 ## Where its front's left corner is on the ground floor. B and R look south to the street, M and T north.
@@ -97,22 +88,6 @@ func setup(lane_: KvLane) -> void:
 			box.size.y -= 3.0
 			h.hides.position.y += 1.5
 			_for_the_eye(h)
-		var r := row_of(id)
-		if not rows.has(r):
-			rows[r] = {"ids": [], "meshes": [], "far": false}
-		rows[r].ids.append(id)
-	var far := KvPressedMesh.all(Array(ResourceLoader.list_directory(HOUSES)).filter(func(f: String) -> bool: return f.ends_with(".res")).map(func(f: String) -> String: return HOUSES + f))
-	for path: String in far:
-		var f := path.get_file()
-		var m := MeshInstance3D.new()
-		m.name = f.get_basename()
-		m.mesh = far[path]
-		m.set_surface_override_material(0, KvHouseSheet.material())
-		m.set_instance_shader_parameter("under", Color(0.62, 0.58, 0.50, 0.25))
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.visible = false
-		add_child(m)
-		rows[f.get_basename().get_slice("~", 0)].meshes.append(m)
 	quay = KvQuay.new()
 	quay.setup(lane)
 	add_child(quay)
@@ -131,9 +106,6 @@ func setup(lane_: KvLane) -> void:
 func shine(power: float) -> void:
 	for id: String in houses:
 		(houses[id] as KvHouse).shine(power, GLOW * power, TUBE if hash(id) % 5 == 0 else BULB)
-	for r: Dictionary in rows.values():
-		for m: MeshInstance3D in r.meshes:
-			m.set_instance_shader_parameter("room_light", Color(BULB, GLOW * power))
 	quay.shine(power)
 	halls.shine(power)
 
@@ -149,37 +121,36 @@ func look_from(eye: Vector3) -> void:
 	halls.look_from(eye, tier)
 	if ship:
 		ship.look_from(eye, tier)
-	for r: Dictionary in rows.values():
-		var gaps := {}
-		var least := INF
-		for id: String in r.ids:
-			var h: KvHouse = houses[id]
-			gaps[id] = h.away(h.transform.affine_inverse() * eye)
-			least = minf(least, gaps[id])
-		r.far = least > FAR - (2.0 if r.far else 0.0) and not r.meshes.is_empty()
-		for m: MeshInstance3D in r.meshes:
-			m.visible = r.far
-		for id: String in r.ids:
-			houses[id].visible = not r.far
-			if not r.far:
-				_show(houses[id], gaps[id], tier)
+	var seen := KvSeen.from(eye, lane.plan.level)
+	for id: String in houses:
+		var h: KvHouse = houses[id]
+		h.visible = KvSeen.has(seen, "house " + id)
+		if not h.visible:
+			continue
+		var at := h.transform.affine_inverse() * eye
+		_show(h, h.away(at), tier)
+		h.leave_out(at)
 
 
 func _show(h: KvHouse, out: float, tier: int) -> void:
 	var fine: bool = h.parts.has("house") and tier > 0
 	var comes := clampf((out - INSIDE) / KvHouse.FADE + 1.0, 0.0, 1.0) if fine else 1.0      # how much of `near` is there already
 	var goes := clampf((out - NEAR[tier]) / KvHouse.FADE + 1.0, 0.0, 1.0)                     # and how much of `middle`
+	var last := clampf((out - (FAR_SHOP if h.parts.has("house") else FAR[tier])) / KvHouse.FADE + 1.0, 0.0, 1.0)                     # of `far`
 	for n: String in h.parts:
 		var part: MeshInstance3D = h.parts[n]
-		match n.get_slice("~", 0):
+		match KvHouse.kind_of(n):
 			"house":
 				part.visible = fine and comes < 1.0
 			"near":
 				part.visible = comes > 0.0 and goes < 1.0
 				h._fade(part, comes)
 			"middle":
-				part.visible = goes > 0.0
+				part.visible = goes > 0.0 and last < 1.0
 				h._fade(part, goes)
+			"far":
+				part.visible = last > 0.0
+				h._fade(part, last)
 			"things":
 				part.visible = out < THINGS[tier]
 				h._fade(part, clampf((THINGS[tier] - out) / KvHouse.FADE, 0.0, 1.0))

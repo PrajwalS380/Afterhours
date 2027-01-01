@@ -18,7 +18,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE / "fight"), str(HERE)]
 
 import numpy as np                                   # noqa: E402
-from scipy.sparse.csgraph import dijkstra             # noqa: E402
+from scipy.sparse.csgraph import connected_components, dijkstra             # noqa: E402
 
 import fight_check                                    # noqa: E402
 from fight_check import STEP, Space, way              # noqa: E402
@@ -29,6 +29,9 @@ APART = 2.3                                          # m between two points of a
 LINK = 3.6                                           # m, the longest straight walk between two points
 DOWN = 4.6
 STANDS = ("chawl", "godown")
+
+
+CRATE = (1.1, 0.7)                                   # m wide and deep: the largest of KvCrateShapes.SIZES
 
 
 class Net:
@@ -298,6 +301,31 @@ class Net:
             out.append((x, y, d, nx, nd, round(float(high) + 0.05, 2), how))
         return out
 
+    def open_round(self, k, nx, nd, near=3.0):
+        """Does one still get past when the largest crate stands here, its front to (nx, nd)? If not, what lies around it falls into two pieces of 1 m² or more."""
+        sp, r = self.sp, 0.28
+        u, v = np.abs((sp.x - sp.x[k]) * nx + (sp.d - sp.d[k]) * nd), np.abs((sp.x - sp.x[k]) * nd + (sp.d - sp.d[k]) * nx)
+        around = (np.abs(sp.y - sp.y[k]) < 0.5) & (np.hypot(sp.x - sp.x[k], sp.d - sp.d[k]) < near)
+        ids = np.nonzero(around & ~((u < CRATE[1] / 2 + r) & (v < CRATE[0] / 2 + r)))[0]
+        if not len(ids):
+            return False
+        _, part = connected_components(sp.net[ids][:, ids], directed=False)
+        _, was = connected_components(sp.net[np.nonzero(around)[0]][:, np.nonzero(around)[0]], directed=False)
+        big = 1.0 / fight_check.G ** 2
+        return (np.bincount(part) >= big).sum() <= (np.bincount(was) >= big).sum()
+
+    def on_a_way(self, P):
+        """Which of these places lie so close to a line people walk that a chest there stands in it?"""
+        sp, r = self.sp, CRATE[1] / 2 + 0.3
+        bad = np.zeros(len(P), bool)
+        for (a, b), (how, _) in self.links.items():
+            a, b = (np.array([sp.x[k], sp.y[k], sp.d[k]]) for k in (self.points[a][0], self.points[b][0]))
+            if how in ("walk", "door") and abs(a[1] - P[0, 1]) < 0.3 and abs(b[1] - P[0, 1]) < 0.3:
+                v, w = (b - a)[[0, 2]], P[:, [0, 2]] - a[[0, 2]]
+                t = np.clip(w @ v / max(v @ v, 1e-9), 0, 1)
+                bad |= np.hypot(*(w - t[:, None] * v).T) < r
+        return bad
+
     def places(self):
         q, sp = self.q, self.sp
         crates, coats, fires = [], [], []
@@ -315,14 +343,14 @@ class Net:
             clear = np.min([sp.first(P + [0, 0.4, 0], np.tile([float(a), 0, float(b)], (len(ids), 1)), 9.0, every) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))], 0)
             if r["use"] not in ("stairs",):
                 n = 0
-                for k in np.argsort(-self.room[ids] * 0.2 + clear * 0.5):
+                for k in np.argsort(-self.room[ids] * 0.2 + clear * 0.5 + 100.0 * self.on_a_way(P)):     # in the way only where nothing else is left
                     x, _, d = P[k]
                     if off(x, y, d) < 1.5 or any(abs(c[1] - y) < 1 and math.hypot(x - c[0], d - c[2]) < 3.0 for c in crates):
                         continue
                     backs = [(sp.first(P[k:k + 1] + [0, 0.4, 0], np.array([[a, 0.0, b]]), 9.0, every)[0], a, b) for a, b in ((1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0))]
                     far, a, b = min(backs)
                     front = max(sp.first(P[k:k + 1] + [0, 0.4, 0], np.array([[-a, 0.0, -b]]), 9.0, every)[0], 0)
-                    if far < 0.5 and front > 1.3:
+                    if far < 0.5 and front > 1.3 and self.open_round(ids[k], -a, -b):
                         crates.append((x, y, d, -a, -b))
                         n += 1
                         if n == (2 if r["use"] != "passage" else 1):

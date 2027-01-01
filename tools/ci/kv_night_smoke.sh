@@ -4,7 +4,7 @@
 set -euo pipefail
 SECONDS_TO_PLAY="${1:-30}"; BOTS="${2:-17}"
 shift || true; shift || true
-PORT=7795
+PORT="${PORT:-7795}"
 export GAME_SERVER_TOKEN="ci-night-$RANDOM"
 D="$(mktemp -d)"
 export SERVER_ID=kv-ci NAKAMA_URL="http://127.0.0.1:7796" NAKAMA_HTTP_KEY="ci-brain-$RANDOM"      # a stand-in brain gives "Whole" a real case

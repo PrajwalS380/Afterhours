@@ -190,6 +190,13 @@ func test_signs_on_the_screen() -> void:
 	s.finger_down(2, s.voice_row(0).get_center())
 	s.finger_up(2, s.voice_row(0).get_center())
 	assert_true(v.silent.has(3), "two touches: silent")
+	var told: Array = []
+	v.tell = func(e: Dictionary) -> void: told.append(e.do)
+	v.hush(3, false)
+	s.finger_down(2, KvWhoSpoke.flag_of(s.voice_row(0)).get_center())
+	s.finger_up(2, KvWhoSpoke.flag_of(s.voice_row(0)).get_center())
+	assert_eq(told, ["hush", "report_voice"], "two touches: reported")
+	assert_true(v.silent.has(3) and s.voices_open)
 	s.finger_down(2, Vector2(400, 500))
 	s.finger_up(2, Vector2(400, 500))
 	assert_false(s.voices_open)
