@@ -1831,6 +1831,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		walker.friction = 0.0
 		walker.through_glass = false
 		walker.eye.sights = false
+		walker.eye.pointing = false
 		walker.eye.aim = move_toward(walker.eye.aim, 0.0, dt / 0.15)
 		walker.eye.peek = walker.look.peek
 		_rise = Vector2.ZERO
@@ -1860,6 +1861,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		g.aiming = false
 	walker.eye.sights = g.aiming and g.loading == ""
 	walker.eye.aim = g.ads
+	walker.eye.pointing = g.up > 0.4 and g.loading == ""
 	walker.eye.peek = walker.look.peek
 	walker.eye.lens = g.numbers().lens
 	var now_ := _rise * (1.0 - exp(-dt / 0.026))

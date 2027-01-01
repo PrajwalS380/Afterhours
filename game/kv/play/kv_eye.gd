@@ -11,6 +11,7 @@ const POST := 1.25                       ## m before the lens where a post is le
 const PLAIN_NEAR := 0.05
 const TILTS := 0.26                       ## rad the picture tilts for who leans: 15°
 const NEARER := 1.25                     ## m it comes nearer in a fight
+const POINTS := 1.55                     ## m it comes nearer while your gun is up: you see it work (D-1994)
 const ROOM := 2.2                        ## m behind you inside a house: over the shoulder, above the furniture (chapter 71)
 const OVER_IT := 2.6                     ## m, to see what the hands do
 const LATE_S := 0.06
@@ -61,6 +62,8 @@ var _side := SIDE
 var _t := 0.0
 var _rush := 0.0
 var _fight := 0.0
+var pointing := false                    ## your gun is at the shoulder
+var _points := 0.0
 var _aside := 0.0
 var _room := 0.0
 var _other := false                      ## it looks over the other shoulder, because a wall is behind this one
@@ -115,7 +118,7 @@ func stepped(side: float, speed: float) -> void:
 func shot(hard: float) -> void:
 	if calm:
 		return
-	var k := clampf(0.60 + 0.14 * hard, 0.6, 1.5) * shakes * lerpf(1.0, 0.30, aim)
+	var k := clampf(0.60 + 0.14 * hard, 0.6, 1.5) * shakes * lerpf(3.1, 0.28, aim)      # from behind you see far more of it than over the sights (D-1994)
 	_shot_v += Vector3(randf_range(0.55, 0.95), randf_range(0.45, 0.85) * (1.0 if randf() < 0.5 else -1.0), randf_range(-0.55, 0.55)) * k
 
 
@@ -142,6 +145,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		_foot += _foot_v * h
 		_shot_v += (-_shot * 2900.0 - _shot_v * 30.0) * h
 		_shot += _shot_v * h
+	_points = lerpf(_points, 1.0 if pointing else 0.0, 1.0 - exp(-(5.0 if pointing else 2.0) * dt))
 	_fight = lerpf(_fight, fight, 1.0 - exp(-3.5 * dt))
 	_aside = lerpf(_aside, aside, 1.0 - exp(-4.0 * dt))
 	var r := KvGun.glide(_room, _room_v, room, 2.7, dt)      # soft at both ends: a doorway is no jump
@@ -177,7 +181,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_last = feet
 	_yaw_was = yaw
 	var side := _beside(space, _at, turn.x * signf(_side), absf(_side), not_these) * signf(_side)
-	var most := lerpf((BACK - maxf(NEARER * _fight, CLOSER * _rush)) * stand - OVER_IT * _aside, minf(ROOM, BACK * stand) - 0.6 * _aside, _room)
+	var most := lerpf((BACK - maxf(maxf(NEARER * _fight, POINTS * _points), CLOSER * _rush)) * stand - OVER_IT * _aside, minf(ROOM, BACK * stand) - 0.6 * _aside, _room)
 	# a wall close behind this shoulder: over the other one, until there is room again (D-1984)
 	if not jumped and _room < 0.5 and aim <= 0.0:
 		var here := _past(space, _at, side, turn, most, not_these)

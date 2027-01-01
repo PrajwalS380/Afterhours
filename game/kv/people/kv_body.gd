@@ -128,6 +128,7 @@ var _parent: PackedInt32Array = []
 var _turn: Array[Basis] = []                 ## how every bone is turned from its rest, in the body's space
 var _at: Array[Vector3] = []
 var _m: KvMotion                             ## a recorded person's whole body, while it moves as one
+var struck := 0.0                             ## 0…: the stock has just struck the shoulder
 var at_ease := 0.0                          ## 0…1: the gun is carried, not pointed (KvGun says so)
 var _rifle := 0.0                            ## 0…1, how much of the chest, arms and gun of somebody with a rifle is seen
 var _rifle_low := 0.0                        ## 0…1, the same crouched: then the bent knees and back are the recorded ones
@@ -894,6 +895,8 @@ func _pose() -> void:
 		chest = chest * Basis.IDENTITY.slerp(_gait.chest, _real * (0.45 if held else 1.0) * (1.0 - 0.8 * aim))
 	if leap_k > 0.0 and leap:
 		chest = chest * Basis.IDENTITY.slerp(leap.chest, smoothstep(0.0, 1.0, leap_k) * (0.6 if held else 1.0) * (1.0 - 0.8 * aim) * (1.0 - lie))
+	if struck > 0.001:                                                        # a shot: the right shoulder goes back, the head after it, and all that hangs on them
+		chest = chest * Basis(Vector3.UP, -0.13 * struck) * Basis(Vector3.RIGHT, -0.075 * struck)
 	var bones := ["spine05", "spine04", "spine03", "spine02", "spine01"]
 	for i in bones.size():
 		_put(bones[i], hips.slerp(chest, (i + 1) / 5.0))
@@ -902,6 +905,9 @@ func _pose() -> void:
 	if loose_k > 0.0:                                                     # the head is heavy: it nods with every landing and comes after the shoulders
 		var n := global_basis.inverse() * loose.o * loose_k
 		look = look * Basis(Vector3.RIGHT, clampf(-n.y * 2.2 + n.z * 1.2, -0.09, 0.09)) * Basis(Vector3.BACK, clampf(-n.x * 2.4, -0.08, 0.08))
+	if struck > 0.001:
+		look = look * Basis(Vector3.RIGHT, -0.05 * struck) * Basis(Vector3.BACK, -0.035 * struck)
+		struck *= exp(-20.0 * get_process_delta_time())                       # the gun says it anew each time
 	for i in 3:
 		_put("neck0%d" % (i + 1), chest.slerp(look, 0.2 + 0.2 * i))
 	_put("head", look)

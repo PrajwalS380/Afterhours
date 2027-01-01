@@ -3,6 +3,8 @@ extends Node
 ##   xvfb-run -a godot --path . --resolution 1280x720 --fixed-fps 60 res://tests/tools/kv_behind_film.tscn -- --dir D
 ##     [--level 1] [--at 20,0] [--yaw -90] [--part 1/2] [--wear oilskin] [--kind khatmal] [--also shikra] [--to 15]
 
+## --play fire: bursts from behind, standing, walking, aside, then over the sights
+const FIRE := [[0.0, Vector2.ZERO, false, 0.0, ""], [0.5, Vector2.ZERO, false, 0.0, "fire"], [1.5, Vector2.ZERO, false, 0.0, ""], [1.9, Vector2(0, 0.6), false, 0.0, "fire"], [2.5, Vector2(0, 0.6), false, 0.0, ""], [2.9, Vector2(1, 0), false, 0.0, "fire"], [3.4, Vector2(-1, 0), false, 0.0, ""], [3.9, Vector2.ZERO, false, 0.0, ""], [4.2, Vector2.ZERO, false, 0.0, "aim"], [4.6, Vector2.ZERO, false, 0.0, "aim fire"]]
 ## --play peek: beside a wall's edge, out to both sides, firing
 const PEEK := [[0.0, Vector2.ZERO, false, 0.0, ""], [0.5, Vector2.ZERO, false, 0.0, "right"], [1.4, Vector2.ZERO, false, 0.0, "right aim"], [1.8, Vector2.ZERO, false, 0.0, "right aim fire"], [2.6, Vector2.ZERO, false, 0.0, ""], [3.2, Vector2.ZERO, false, 0.0, "left"], [4.0, Vector2.ZERO, false, 0.0, "left fire"], [4.8, Vector2.ZERO, false, 0.0, ""]]
 
@@ -41,8 +43,8 @@ func _ready() -> void:
 	w.place(Vector3(at[0], _n.lane.plan.level(at[0], at[1]) + 0.05, at[1]), yaw)
 	var g := _n.fists.gun
 	var part := str(a.get("part", "1/1")).split_floats("/")
-	var play: Array = PEEK if str(a.get("play", "")) == "peek" else PLAY
-	var all := int(float(a.get("to", 5.4 if play == PEEK else 15.0)) * 60.0)
+	var play: Array = {"peek": PEEK, "fire": FIRE}.get(str(a.get("play", "")), PLAY)
+	var all := int(float(a.get("to", 15.0 if play == PLAY else 5.4)) * 60.0)
 	get_viewport().disable_3d = true
 	for i in 60:
 		await get_tree().process_frame

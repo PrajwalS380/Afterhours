@@ -189,3 +189,30 @@ func test_a_row_of_posts_does_not_pull_the_picture_in() -> void:
 			p.queue_free()
 		e.queue_free()
 		await get_tree().physics_frame
+
+
+## Firing from behind (D-1994): it comes nearer while the gun is up, a shot is seen in the picture, and where the shot goes is left alone.
+func test_it_comes_nearer_when_you_point_and_a_shot_is_seen() -> void:
+	var e := _eye()
+	await get_tree().physics_frame
+	_look(e)
+	var far_ := Vector2(e.global_position.x, e.global_position.z).length()
+	e.pointing = true
+	_look(e)
+	var near := Vector2(e.global_position.x, e.global_position.z).length()
+	assert_true(near < far_ - 1.2 and near > 2.5, "%.2f, then %.2f m" % [far_, near])
+	e.calm = false
+	e.shakes = 1.0
+	var jumps := []
+	for aim: float in [0.0, 1.0]:
+		e.aim = aim
+		_look(e, 1.0)
+		e.shot(1.0)
+		var most := 0.0
+		for i in 12:
+			e.follow(Vector3.ZERO, Vector3(0, 1.62, 0), 0.0, 0.0, 1.0 / 60.0)
+			most = maxf(most, e._shot.length())
+		jumps.append(most)
+	assert_true(jumps[0] > jumps[1] * 5.0, "from behind far more than over the sights: %.4f, %.4f" % jumps)
+	assert_true(jumps[0] < 0.07, "but never so much that one gets ill: %.4f" % jumps[0])
+	e.queue_free()

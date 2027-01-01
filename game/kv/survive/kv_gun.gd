@@ -276,6 +276,7 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	var heft := clampf((float(k.kick) - 0.5) / 4.5, 0.0, 1.0) * rests(2 if look.flat > 0.5 else 0)
 	dir = dir.rotated(dir.cross(Vector3.UP).normalized(), kick * deg_to_rad(lerpf(lerpf(3.2, 15.0, heft), lerpf(1.5, 7.5, heft), a))).normalized()
 	dir = dir.rotated(Vector3.UP, kick * _lean * deg_to_rad(lerpf(1.6, 3.0, heft) * (1.0 - 0.75 * a))).normalized()
+	look.struck = kick * lerpf(0.55, 1.5, heft) * (1.0 - 0.55 * a)
 	hand -= dir * lerpf(0.024, 0.060, heft) * kick * (1.0 - 0.15 * a)
 	if not short() and look.fight < 0.5:      # side on: the left shoulder goes to the front
 		look.twist = -0.62 * maxf(u, a) * (1.0 - look.flat)
