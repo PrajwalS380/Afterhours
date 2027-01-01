@@ -61,12 +61,12 @@ static func _gltf(path: String) -> Node:
 ## Pieces as tests/tools/kv_house_pack.gd wrote them.
 static func _packed(path: String) -> Node:
 	var out := Node3D.new()
-	for f in ResourceLoader.list_directory(path):
-		if f.ends_with(".res"):
-			var m := MeshInstance3D.new()
-			m.name = f.get_basename()
-			m.mesh = load(path + "/" + f)
-			out.add_child(m)
+	var got := KvPressedMesh.all(Array(ResourceLoader.list_directory(path)).filter(func(f: String) -> bool: return f.ends_with(".res")).map(func(f: String) -> String: return path + "/" + f))
+	for f: String in got:
+		var m := MeshInstance3D.new()
+		m.name = f.get_file().get_basename()
+		m.mesh = got[f]
+		out.add_child(m)
 	return out
 
 

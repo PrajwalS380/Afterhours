@@ -1,6 +1,7 @@
 extends Node3D
 ## Makes the port's far picture (KvPortFar): everything that stands there, joined, with corners closer than a cell put together.
 ##   xvfb-run -a godot --path . res://tests/tools/kv_port_far_bake.tscn
+## Afterwards press what it wrote (K-61): xvfb-run -a godot --path . res://tests/tools/kv_press.tscn -- --all DIR …
 ## With -- --back: the houses of KvBackRows for far away, one file for each.
 
 const CELL := {"things": 0.24, "sheet": 0.42}
