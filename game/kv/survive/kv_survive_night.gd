@@ -1361,7 +1361,7 @@ func _toss_way(s: KvScreen) -> void:
 	s.toss_path = PackedVector2Array()
 	if not s.tosses_now():
 		return
-	var t := throw_from(head_of("me"), -walker.eye.global_basis.z)
+	var t := throw_from(head_of("me"), walker.eye.ahead())
 	for p: Vector3 in tosses.path(t[0], t[1]):
 		if not walker.eye.is_position_behind(p):
 			s.toss_path.append(walker.eye.unproject_position(p))
@@ -1371,7 +1371,7 @@ func _toss_mine(kind: String) -> void:
 	if not KvSupplies.throws(kind) or fists.many(kind) <= 0 or rules.people.me.state != "up" or still() or _awake < LYING_S or _hand_s > 0.0 or _working:
 		return
 	_hand_s = 0.45
-	var way := -walker.eye.global_basis.z
+	var way := walker.eye.ahead()
 	Haptics.buzz(45, 0.6)
 	if link:
 		link.toss(kind, way)
@@ -1662,6 +1662,7 @@ func _shoot(who: String) -> void:
 		var luck := _dice.randf_range(-1.0, 1.0) * (0.35 if g.goes_on() else 1.0)
 		_rise += Vector2(deg_to_rad(float(k.aside)) * (luck - way_.x), up * way_.y)
 		walker.eye.knock(Vector2(randf_range(-0.6, 0.6), -1.0), clampf(float(k.kick) * 0.09, 0.05, 0.42))
+		walker.eye.shot(float(k.kick))
 		KvPrefs.buzz("buzz_fire", int(clampf(22.0 + 14.0 * float(k.kick), 24.0, 95.0)), clampf(0.45 + 0.14 * float(k.kick), 0.5, 1.0))
 	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
 		var o: KvSurvivor = others[who]
@@ -1893,7 +1894,7 @@ func _assist(g: KvGun) -> void:
 	if not KvPrefs.v("assist") or g.loading != "":
 		return
 	var eye := walker.eye.global_position
-	var way := -walker.eye.global_basis.z
+	var way := walker.eye.ahead()
 	var best := 0.0
 	var whom := ""
 	for id: String in others:

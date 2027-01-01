@@ -108,3 +108,25 @@ func test_the_picture_goes_with_the_feet_and_can_be_kept_still() -> void:
 			far = maxf(far, e._foot.length())
 		assert_true(far == 0.0 if quiet else far > 0.006 and far < 0.03, "%s %.4f" % [quiet, far])
 	e.free()
+
+
+func test_your_own_shot_shakes_the_picture_but_not_the_aim() -> void:
+	var e := KvEye.new()
+	add_child(e)
+	for quiet: bool in [false, true]:
+		e.calm = quiet
+		e.breathes = false
+		e._shot = Vector3.ZERO
+		e._shot_v = Vector3.ZERO
+		e.follow(Vector3.ZERO, Vector3(0, 1.6, 0), 0.0, 0.0, 1.0 / 60.0)
+		var to := e.ahead()
+		var far := 0.0
+		for i in 60:
+			if i < 30 and i % 6 == 0:
+				e.shot(2.0)
+			e.follow(Vector3.ZERO, Vector3(0, 1.6, 0), 0.0, 0.0, 1.0 / 60.0)
+			far = maxf(far, (-e.global_basis.z).angle_to(to))
+			assert_true(e.ahead().angle_to(to) < 0.0005, "the aim stays: %.5f" % e.ahead().angle_to(to))
+		assert_true(far < 0.0005 if quiet else far > 0.006 and far < 0.05, "%s %.4f" % [quiet, far])
+		assert_true(e._shot.length() < 0.001, "gone half a second after the last: %.5f" % e._shot.length())
+	e.free()

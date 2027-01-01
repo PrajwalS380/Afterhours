@@ -72,6 +72,10 @@ var _knock := Vector2.ZERO
 var aside_look := Vector2.ZERO           ## rad: you look elsewhere while your feet keep their way (the small eye button)
 var _foot := Vector3.ZERO                ## rad up, aside, round: what each landing of a foot leaves in the picture
 var _foot_v := Vector3.ZERO
+var _shot := Vector3.ZERO                ## the same for your own shots: quicker, and gone in a fifth of a second
+var _shot_v := Vector3.ZERO
+var _steady := Basis.IDENTITY            ## the hand alone, without them
+var _true := Basis.IDENTITY              ## where you look without what steps and shots do to the picture
 var peek := 0.0                          ## −1…1: leaning past an edge, the picture tilts a little
 
 
@@ -100,8 +104,16 @@ func knock(way: Vector2, much := 1.0) -> void:
 func stepped(side: float, speed: float) -> void:
 	if calm or aim > 0.5:
 		return
-	var k := smoothstep(0.6, 6.0, speed) * shakes * (1.0 - aim)
+	var k := (0.16 * smoothstep(0.2, 1.0, speed) + 0.84 * smoothstep(1.5, 6.0, speed)) * shakes * (1.0 - aim)
 	_foot_v += Vector3(-0.50, 0.26 * side, 0.20 * side) * k * (1.0 if rushes else 0.5)
+
+
+## Your own gun went off. Only the picture jumps: where the shot goes is said by aims(), and that stays calm (D-1986).
+func shot(hard: float) -> void:
+	if calm:
+		return
+	var k := clampf(0.60 + 0.14 * hard, 0.6, 1.5) * shakes * lerpf(1.0, 0.30, aim)
+	_shot_v += Vector3(randf_range(0.55, 0.95), randf_range(0.45, 0.85) * (1.0 if randf() < 0.5 else -1.0), randf_range(-0.55, 0.55)) * k
 
 
 func _init() -> void:
@@ -125,6 +137,8 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		var h := minf(dt, 0.1) / parts
 		_foot_v += (-_foot * Vector3(330.0, 120.0, 120.0) - _foot_v * Vector3(13.0, 8.0, 8.0)) * h
 		_foot += _foot_v * h
+		_shot_v += (-_shot * 2900.0 - _shot_v * 30.0) * h
+		_shot += _shot_v * h
 	_fight = lerpf(_fight, fight, 1.0 - exp(-3.5 * dt))
 	_aside = lerpf(_aside, aside, 1.0 - exp(-4.0 * dt))
 	var r := KvGun.glide(_room, _room_v, room, 2.7, dt)      # soft at both ends: a doorway is no jump
@@ -144,6 +158,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		_lens = fov_behind
 		global_transform = Transform3D(turn * _hand(out), head)
 		fov = zoom(fov_own, lens, aim)
+		_true = turn * _steady
 		_hear(head)
 		return
 	_rush = lerpf(_rush, rush if rushes else 0.0, 1.0 - exp(-2.2 * dt))
@@ -205,6 +220,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	fov = zoom(lerpf(_lens, fov_own, smoothstep(0.0, 1.0, inside)), lens, aim)
 	if k > 0.0:
 		global_position = global_position.lerp(head, k) + turn.x * signf(_side) * PAST * sin(PI * minf(aim, 1.0)) * (1.0 - pow(aim, 6.0)) * (1.0 - smoothstep(0.0, 1.0, inside))
+	_true = turn * _steady
 	_hear(head)
 
 
@@ -222,8 +238,13 @@ static func zoom(from: float, to: float, k: float) -> float:
 ## Where a gun or a hand goes: the middle of the picture, or, while you only look aside, straight ahead of you. [from, way]
 func aims(head: Vector3) -> Array:
 	if aside_look.length() < 0.01:
-		return [global_position, -global_basis.z]
+		return [global_position, -_true.z]
 	return [head, -(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)).z]
+
+
+## Where you look, free of what steps and shots do to the picture: for throws and helps.
+func ahead() -> Vector3:
+	return -_true.z
 
 
 ## You see with your own eyes: no shoulder in the picture.
@@ -273,11 +294,19 @@ func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Ba
 	return far if back > 0.3 else f
 
 
+func jumps() -> Basis:
+	var j := _foot + _shot
+	return Basis(Vector3.RIGHT, j.x) * Basis(Vector3.BACK, j.y) * Basis(Vector3.UP, j.z)
+
+
 func _hand(out: float) -> Basis:
+	_steady = Basis.IDENTITY
 	if calm:
 		return Basis.IDENTITY
 	var struck := Basis(Vector3.RIGHT, -_knock.y * shakes) * Basis(Vector3.BACK, -_knock.x * shakes)
 	var a := HAND * (1.0 + 3.0 * out) * (1.0 if breathes else 0.0)
 	struck *= Basis(Vector3.BACK, -0.07 * peek)
-	return struck * Basis(Vector3.RIGHT, _foot.x) * Basis(Vector3.BACK, _foot.y) * Basis(Vector3.UP, _foot.z) * Basis(Vector3.RIGHT, a * (sin(_t * 1.1) * 0.6 + sin(_t * 2.7 + 1.0) * 0.3 + sin(_t * lerpf(1.6, 5.0, out)) * out)) \
+	var breath := Basis(Vector3.RIGHT, a * (sin(_t * 1.1) * 0.6 + sin(_t * 2.7 + 1.0) * 0.3 + sin(_t * lerpf(1.6, 5.0, out)) * out)) \
 		* Basis(Vector3.UP, a * (sin(_t * 0.8 + 2.0) * 0.6 + sin(_t * 1.9) * 0.3))
+	_steady = struck * breath
+	return struck * jumps() * breath
