@@ -13,6 +13,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("kv_purse_get", rpcKvPurseGet);         // S-24 coins on the server (kv/purse.ts)
   initializer.registerRpc("kv_purse_take", rpcKvPurseTake);
   initializer.registerRpc("kv_purse_tell", rpcKvPurseTell);
+  initializer.registerRpc("kv_night_said", rpcKvNightSaid);   // game servers only: what a shared night brings (kv/nights.ts)
   initializer.registerRpc("purchases_list", rpcPurchasesList);   // ECO-011 (D-1183)
   initializer.registerRpc("crew_progress_get", rpcCrewProgressGet);   // CRW-004 (D-1184)
   initializer.registerRpc("coin_packs_get", rpcCoinPacksGet);   // ECO-003 (D-1186): off until coin_packs is set

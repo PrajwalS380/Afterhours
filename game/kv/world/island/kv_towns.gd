@@ -51,6 +51,11 @@ static func all() -> Array:
 	return _all
 
 
+## Is this a street's name, or the beginning of one of its houses' names ("T1", "S1S")? Names in sites.json may begin with any letter.
+static func owns(name_: String) -> bool:
+	return all().any(func(t: Dictionary) -> bool: return name_.begins_with(t.id))
+
+
 ## The street whose ground this is (x, z of the world), or {}.
 static func of(x: float, z: float) -> Dictionary:
 	for t: Dictionary in all():

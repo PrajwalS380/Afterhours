@@ -19,21 +19,22 @@ const HOUR := 120.0                      ## the first hour; each later one takes
 const TOP := 11500.0                     ## 3:17
 
 
-## `n`: {level, people, before (how many were out before you), lasted 0…1, up, won, beaten}
+## `n`: {level, people, before (how many were out before you), lasted 0…1, up, won, beaten, share (alone with a server: less, LB-3)}
 ## → {lasted, outlasted, shelter, won, beaten, cost, all}, whole numbers
 static func night(n: Dictionary) -> Dictionary:
 	var ahead := clampf(float(n.get("before", 0)) / maxf(float(n.get("people", 2)) - 1.0, 1.0), 0.0, 1.0)
 	var up := bool(n.get("up", false))
+	var share := clampf(float(n.get("share", 1.0)), 0.0, 1.0)
 	var r := {
-		"lasted": roundi(LASTED * clampf(float(n.get("lasted", 0.0)), 0.0, 1.0)),
-		"outlasted": roundi(OUTLASTED * ahead),
-		"shelter": roundi(IN) if up else 0,
-		"won": roundi(WON) if up and bool(n.get("won", false)) else 0,
-		"beaten": roundi(minf(BEATEN * maxi(int(n.get("beaten", 0)), 0), BEATEN_MOST)),
+		"lasted": roundi(LASTED * clampf(float(n.get("lasted", 0.0)), 0.0, 1.0) * share),
+		"outlasted": roundi(OUTLASTED * ahead * share),
+		"shelter": roundi(IN * share) if up else 0,
+		"won": roundi(WON * share) if up and bool(n.get("won", false)) else 0,
+		"beaten": roundi(minf(BEATEN * maxi(int(n.get("beaten", 0)), 0), BEATEN_MOST) * share),
 		"cost": 0,
 	}
 	if not up and int(n.get("level", 1)) >= COSTS_FROM and ahead < EARLY:
-		r.cost = -roundi(COSTS)
+		r.cost = -roundi(COSTS * share)
 	r.all = r.lasted + r.outlasted + r.shelter + r.won + r.beaten + r.cost
 	return r
 
