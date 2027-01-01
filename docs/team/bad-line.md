@@ -28,7 +28,7 @@ At a crate and while firing one stands still, and nothing pulls. Loading: see 7.
 | crate, stop at the **end** of the work | opens, later |
 | loading | never lost, never twice: rounds right each time |
 | firing, 4 shots | all 4 counted once, rounds right |
-| helped up by a **friend** | **never works, also on a good line** |
+| helped up by a **friend** | never worked, also on a good line; **works since LB-4**, see "Helping up, again" |
 | helped up by a computer player | always works |
 | last shelter | 2 s (late, halt) and from 0.8 s (lost): **one sits inside on the own phone's picture, is thrown out, and isn't in** |
 
@@ -38,7 +38,7 @@ No line fell for good in any try.
 
 **For Lead B (`game/kv/net`)**
 
-1. **Nobody can help a teammate up.** `_takes()` in `kv_survive_host.gd` doesn't know `lift/…`. (Told before, already on its way.)
+1. **Nobody can help a teammate up.** `_takes()` in `kv_survive_host.gd` doesn't know `lift/…`. (Mended with LB-4.)
 2. **Work at a crate is for nothing.** The server counts from when *it* hears of the work (`pry_from = tick`) and wants 80 % of the time. When that word comes 0.8 s late, 1.4 s are left of 2.2, and nothing happens, without any sign. Idea: the phone says at which of its ticks it began; the server may believe as much as the line was silent, 2 s at most.
 3. **A lost 0.3 s costs 0.3 to 1.05 m, a late 0.3 s costs nothing.** Each command is sent three times (`AGAIN`), so a hole of more than 0.1 s loses steps for good. Idea: send all steps the server hasn't answered yet, 20 at most, as many as it lets wait. Then *lost* should be no worse than *late* (not tried).
 4. **Everybody else jumps back and forth while the line is silent**, up to 14 times in 2 s, about 1.5 m each time. In `kv_survive_link.gd` the time shown (`_show`) runs on without news, and is set back when it is 10 ticks ahead. Idea: let it wait at the last news; they then stand for a moment. When the line is back they leap to their place, up to 9.8 m: gliding there would look better.
@@ -48,6 +48,25 @@ No line fell for good in any try.
 
 6. **No sign that the line is bad.** In the night I found nothing on the screen for it. One walks on, loads, works at a crate, and is then thrown back. The sign `no_line` exists already; after about 0.5 s of silence it could glow at the edge.
 7. **Somebody who ran towards you keeps pushing you.** Seen once (seed 11, loading, late 0.8 s): 2.81 m away while standing still, then back. On the phone the other one is frozen in the middle of a run, and `_elbows()` shoves at each tick. Likely gone with 4.
+
+## Helping up, again (after LB-4)
+
+Seed 5, a good line and holes of 0.8 and 2 s, halted and lost. `tests/robot/bad_line.sh helped,helper,helper_end,helper_off,helped_foe halt,lost 0.8,2`
+
+| whose line is bad, and when | on the server | on the phones |
+|---|---|---|
+| theirs who lies there, 0.2 s before the end | up, 5 of 5 | up, 5 of 5 |
+| the helper's, when the finger goes down | up, 5 of 5 | **the friend stays lying** |
+| the helper's, 0.2 s before the end | up, 5 of 5 | **the friend stays lying**, 5 of 5 |
+| the helper's, and the finger lets go after half of it | stays down, 5 of 5 | stays down, 5 of 5 |
+| a foe says they help | stays down, 5 of 5 | stays down, 5 of 5 |
+
+8. **Who was helped up stays lying on everybody else's phone, also on a good line.** The server tells `down`, `out` and `in` as a
+   message (`kv_survive_host.gd`, `_ready()`), but never `up`. The state is in every picture (`o.bits & 3`), and `kv_peer.gd` doesn't
+   read it. So the friend fights and runs, and is drawn lying; and the sign "help up" stays there. One line behind `rules.lift()` in `_helps_up()`,
+   `if p.state == "up": tell({"k": "state", "n": others[who].num, "s": "up"})`, tried here and not committed: 15 tries, 0 wrong, the friend
+   is up 0.1 s after the finger has done its time, with a hole of 2 s at the end about 2 s after. **A computer player who helps calls
+   `rules.lift()` by itself** (`kv_survivor.gd`), so a signal in `KvSurvive.lift()` is the better place.
 
 ## What this list doesn't say
 
