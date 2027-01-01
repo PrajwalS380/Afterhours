@@ -85,6 +85,8 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
   271 → 254, **524 → 500**, 349 → 326, 291 → 273, 281 → 258, 305 → 278 thousand triangles. What saves what: washing on the lines over the yard 1,900 (half the folds, nobody comes
   nearer than 2 m), tiles at the eaves 2,200 (9 m up), and on Low and Middle the outsides throw the shadow of their simpler shape: shadows 51 → 31 thousand in the heaviest view.
   The small version of galleries and rails was there already (9,600 → 2,000 each); in the yard one stands beside them, so it can't be used there.
+- **A fault in all six streets, found while filming with the real camera:** eleven stairs outside the houses (the merchant's alley and yard stairs, the chawl's iron stair) could not be climbed.
+  The ramp under their first step was missing, because the island's bare ground is no block (`kv_ramps.gd`). Fixed; `test_kv_towns.gd` now asks it of every stair that starts on the ground.
 - **The heaviest view is heavy because of what nobody sees:** looking west from the yard, the port 300 m behind the chawl's wall is drawn: `kv_port_far` 73,000, `kv_back_rows` 60,000,
   the lane's 14 houses 28,000, roofs and last hall 13,000. Without them that view has about 326,000.
 - **Ask for the Lead:** something that leaves out what stands behind walls (Godot's occluders: a project setting, and work for the phone's processor, so not mine to switch on),

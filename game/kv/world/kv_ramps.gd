@@ -61,6 +61,10 @@ static func _front(plan: KvLanePlan, b: KvLanePlan.Block, w: Vector3, before: Kv
 		low = before.hi.y
 	else:
 		low = _under(plan, edge - w * long * 0.9, b.hi.y)
+		if plan.wide:                                 # the bare ground of the big island isn't a block
+			var land := plan.wide.level(edge.x - w.x * long * 0.9, edge.z - w.z * long * 0.9)
+			if land < b.hi.y:
+				low = land if is_nan(low) else maxf(low, land)
 	if is_nan(low) or b.hi.y - low < LOW or b.hi.y - low > HIGH:
 		return
 	_wedge(edge, w, absf(half.dot(w.cross(Vector3.UP))), long, low, b.hi.y, out)

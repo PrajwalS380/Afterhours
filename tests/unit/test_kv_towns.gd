@@ -145,3 +145,30 @@ func test_no_plain_block_lies_over_a_street() -> void:
 	assert_true(seen > 5, "other blocks are there")
 	lane.free()
 	KvGroundPlan.wanted = was
+
+
+## The iron stair beside the chawl stands on bare ground, which is no block: its first step had no ramp and nobody came up.
+func test_every_stair_of_the_streets_can_be_walked_from_its_foot() -> void:
+	KvGroundPlan.wanted = true
+	var p := KvLanePlan.make(true, "boat", "lies")
+	var ramps := KvRamps.of(p)
+	var n := 0
+	for t: Dictionary in KvTowns.all():
+		for house: String in KvTowns.KINDS[t.kind].houses.values():
+			for s: Dictionary in KvStreet._plan(house).stairs:
+				if s.y0 > 0.1:
+					continue
+				var mid: float = (s.c0 + s.c1) * 0.5
+				var at: Callable = func(u: float, y: float) -> Vector3: return t.at * (KvStreet.at(house, mid, y, u) if s.axis == "d" else KvStreet.at(house, u, y, mid))
+				var edge: Vector3 = at.call(s.u, s.y0 + s.rise)
+				var foot: Vector3 = at.call(s.u - 0.15 * s.way, 0.0)
+				var found := false
+				for r: PackedVector3Array in ramps:
+					var b := AABB(r[0], Vector3.ZERO)
+					for q in r:
+						b = b.expand(q)
+					found = found or absf(b.end.y - edge.y) < 0.02 and b.grow(0.02).has_point(Vector3(foot.x, b.get_center().y, foot.z)) and b.position.y < t.at.origin.y + 0.01
+				assert_true(found, "%s, %s, stair %s: a ramp before its first step" % [t.id, house, s.id])
+				n += 1
+	assert_true(n >= 12, "%d stairs" % n)
+	KvGroundPlan.wanted = true
