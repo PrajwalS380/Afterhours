@@ -76,6 +76,14 @@ func _ready() -> void:
 		else:
 			print("%s draws %d" % [q[4], all])
 		n.process_mode = Node.PROCESS_MODE_INHERIT
+		if "--moon" in OS.get_cmdline_user_args():                # what the moon's shadows cost
+			for way: Array in [["as it is", true, n._moon.directional_shadow_mode, 45.0], ["one part, 45 m", true, 0, 45.0], ["one part, 30 m", true, 0, 30.0], ["none", false, 0, 30.0]]:
+				n._moon.shadow_enabled = way[1]
+				n._moon.directional_shadow_mode = way[2]
+				n._moon.directional_shadow_max_distance = way[3]
+				for i in 4:
+					await RenderingServer.frame_post_draw
+				print("MOON %s: %d draws, %d triangles" % [way[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		if a.has("who") or "--who" in OS.get_cmdline_user_args():
 			await _who(n, q[4])
 		RenderingServer.render_loop_enabled = false
