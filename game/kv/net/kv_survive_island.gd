@@ -9,11 +9,13 @@ var seed_ := 0                            ## 0: another one each night
 var speed := 1.0
 var brain := Callable()                   ## KvBrain.ask; none: tests, nobody blocked anybody
 var host: KvSurviveHost
+var book := KvNightBook.new()             ## what everybody did, for the brain: it says what the night brings
 var _peers := {}                          ## peer → {ticket, guest}
 
 
 func _ready() -> void:
 	name = "Island"
+	Engine.max_physics_steps_per_frame = 30      # a server that was held up makes up every tick: otherwise its players are ahead of it for good (D-2016)
 	NetService.peer_joined.connect(func(p: int) -> void: _peers[p] = {"ticket": str(NetService.peer_hello.get(p, {}).get("ticket", "")), "guest": null})
 	NetService.peer_left.connect(_left)
 	NetService.packet_received.connect(func(p: int, d: PackedByteArray) -> void:
@@ -34,6 +36,9 @@ func _begin() -> void:
 	host.near_voice = "--near-voice" in OS.get_cmdline_user_args()      # not before a voice can be reported (D-1923)
 	host.finished.connect(_next)
 	add_child(host)
+	book.ask = brain
+	host.book = book
+	book.begin(host)
 	print("SURVIVE night begins: level %d, %d people" % [level, host.others.size()])
 
 
@@ -46,6 +51,10 @@ func _next() -> void:
 	_begin()
 	for p: int in _peers:                    # who waited, or stayed
 		NetService.send_event(p, {"type": "night_soon"})
+
+
+func _physics_process(dt: float) -> void:
+	book.step(dt)
 
 
 ## A room's match: whose place is theirs. A night for everybody: any.
@@ -102,10 +111,14 @@ func _event(p: int, e: Dictionary) -> void:
 				NetService.send_event(p, {"type": "later", "s": maxf(host.rules.left(), 0.0) + KvSurviveHost.NEXT_S, "out": host.was_out(_peers[p].ticket)})
 				return
 			host.dresses(g, KvWakings.clean(e.get("looks")))
-			NetService.send_event(p, host.all_of(g))
+			book.came(g, NetService.match_token())
+			var all := host.all_of(g)
+			all.counts = book.ask.is_valid()         # the server says what this night brings: the phone needn't
+			NetService.send_event(p, all)
 			g.ready_ = true
 		"alone":
 			if g:
+				book.leaves(g)
 				host.left(g)
 				g.ticket = ""
 				_peers[p].guest = null

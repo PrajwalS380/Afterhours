@@ -253,14 +253,22 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	var a := ads
 	# three places for the hand: low and ready, out before the shoulder, under the eye
 	_busy = move_toward(_busy, 1.0 if loading != "" else 0.0, 5.4 * look.get_process_delta_time())
-	var busy := maxf(smoothstep(0.0, 1.0, _busy), look.flat)
+	var busy := smoothstep(0.0, 1.0, _busy)
+	var lies := smoothstep(0.15, 1.0, look.flat)
 	var low: Vector3 = (at + Vector3.UP * 1.17 + front * 0.30 + right * 0.11).lerp(eye - Vector3.UP * 0.25 + front * 0.31 + right * 0.02, busy)
 	var low_way := (front * lerpf(0.94, 0.80, busy) - Vector3.UP * lerpf(0.30, -0.25, busy) - right * lerpf(0.10, 0.55, busy)).normalized()
-	low.y += look.sunk_on_stairs() * (1.0 - own)
+	low.y += look.sunk_low() * (1.0 - own) * (1.0 - busy)
 	if own > 0.0 and busy < 1.0:
 		var o := smoothstep(0.0, 1.0, own) * (1.0 - busy)
 		low = low.lerp(eye + way * lerpf(0.36, 0.33, rushed) + right * lerpf(0.13, 0.05, rushed) - Vector3.UP * lerpf(0.20, 0.25, rushed), o)
 		low_way = low_way.slerp((way - Vector3.UP * lerpf(0.10, -0.30, rushed) - right * lerpf(0.10, 0.95, rushed)).normalized(), o).normalized()
+	var crawl := look.crawls()
+	if lies > 0.0:                           # on the elbows, before the chin; crawling it goes along in the right hand (D-2014)
+		var k_ := lies * (1.0 - busy) * (1.0 - own)
+		low = low.lerp(eye + front * (0.21 + 0.06 * crawl.x) + right * (0.03 + 0.08 * crawl.y) - Vector3.UP * (0.15 + 0.07 * crawl.y), k_)
+		low_way = low_way.slerp((front + Vector3.UP * 0.05 - right * 0.12 * crawl.y).normalized(), k_).normalized()
+	if look.crouch > 0.0:                    # the chest leans over the knees: the hands stay before it
+		low += front * 0.13 * look.crouch * (1.0 - lies) * (1.0 - busy) * (1.0 - own)
 	look.at_ease = (1.0 - maxf(u, a)) * (1.0 - busy) * (1.0 - own)
 	var rec := look.carries()
 	var as_rec := 0.0
@@ -274,8 +282,8 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	top = top if top.y > 0.0 else -top
 	var seen := eye                          # raised it is before the head one sees, which is lower going down stairs; over the sights it stays with the picture
 	seen.y += clampf(look.bone_at("head").y + 0.05 - eye.y, -0.5, 0.0) * smoothstep(0.0, 1.0, look.steps.on_stairs) * (1.0 - own)
-	var out: Vector3 = seen + right * k.out.x + way * k.out.y + Vector3.UP * k.out.z
-	var near_by := look.flat * (0.135 if short() else 0.03)      # on the elbows the arms are bent
+	var out: Vector3 = seen + right * k.out.x * (1.0 - 0.55 * lies) + way * (k.out.y - 0.10 * lies) + Vector3.UP * k.out.z
+	var near_by := look.flat * (0.135 if short() else 0.10)      # on the elbows the arms are bent
 	var sight := eye + way * (float(k.ahead) - near_by) - top * float(k.sight) + top * float(k.palm.z)
 	var hand := low.lerp(out, u).lerp(sight, a)
 	var dir := low_way.slerp(way, maxf(u, a)).normalized()
@@ -292,7 +300,7 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	hand += steps_
 	dir = dir.rotated(Vector3.UP, look.carried_turn * 0.75 * (1.0 - as_rec) * (1.0 - 0.75 * u) * (1.0 - a)).rotated(right, steps_.y * 1.6 * (1.0 - 0.7 * u)).normalized()
 	look.held_way = dir
-	look.held_top = Vector3.UP.lerp(right, 0.55 * busy * (1.0 - u) + kick * _lean * lerpf(0.05, 0.12, heft) * (1.0 - 0.6 * a))
+	look.held_top = Vector3.UP.lerp(right, maxf(0.55 * busy, 0.16 * lies) * (1.0 - u) + kick * _lean * lerpf(0.05, 0.12, heft) * (1.0 - 0.6 * a))
 	look.held_at = hand
 	look.reach[1] = hand                     # for a gun this is the palm, not the wrist
 	look.reach_k[1] = 1.0
@@ -315,7 +323,7 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 			var foot := (mag as MeshInstance3D).mesh.get_aabb()
 			var m := Vector3(0, foot.position.y + 0.55 * foot.size.y, foot.position.z + 0.42 * foot.size.z) - (k.palm as Vector3)
 			drum = hand + side * m.x + dir * m.y + over * m.z
-		var belt := at + Vector3.UP * (0.98 + look.sunk_on_stairs()) + front * 0.13 - right * 0.17
+		var belt := at + Vector3.UP * (0.98 + look.sunk_low()) + front * 0.13 - right * 0.17
 		match loading:
 			"open": cup = cup.lerp(drum, smoothstep(0.0, 1.0, _load_t / float(k.open)))
 			"each":
@@ -326,7 +334,7 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	if k.has("pump") and loading == "":      # back and forward again, and the hand goes with the wood
 		cup -= dir * 0.085 * KvGuns.bolt(_wait / float(k.every))
 	look.reach[0] = cup
-	look.reach_k[0] = 1.0
+	look.reach_k[0] = 1.0 - crawl.y * lies * (1.0 - busy) * (1.0 - maxf(u, a))      # the free arm pulls
 	look.grip = 0.75
 	look.held_true = maxf(a, 0.0 if short() else 1.0)      # a long one stands on its own three points
 	if k.has("bolt") and loading == "":      # the right hand goes to the bolt, and back to the trigger
