@@ -6,7 +6,7 @@ const TURNS := 24
 const STEP := 0.012
 ## Where a hat's rim sits, m over the eyes: at the forehead and at the back. Hair above it is under the hat.
 const RIM := {"cap": [0.046, 0.000], "woolcap": [0.040, -0.040], "headcloth": [0.042, 0.004], "hardhat": [0.052, 0.012], "strawhat": [0.052, 0.014],
-	"rain_hat": [0.034, 0.000]}
+	"rain_hat": [0.034, 0.000], "copper_helmet": [-0.40, -0.40], "copper_helmet_alone": [-0.40, -0.40]}      # nothing of the hair looks out of a helmet
 
 var eyes := 1.65
 var top := 1.79

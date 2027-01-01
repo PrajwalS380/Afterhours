@@ -131,11 +131,14 @@ func _ready() -> void:
 
 
 ## How far somebody's light is from the empty picture's, front and back, for every coat people find and for the set.
+const LOOKS := {"rain": ["rain_coat", "rain_hat", "rain_boots", "rain_cistern"], "band": ["band_coat", "copper_helmet", "tiffin_rack", "tyre_boots"], "net": ["net_cape", "copper_helmet", "tiffin_rack", "tyre_boots"]}
+
+
 func _dark(b: KvBody, cam: Camera3D, metres: float) -> void:
 	cam.fov = 7.0
 	var seen := {}
-	for kind: String in ["", "oilskin", "wool", "cotton", "ferry", "padded", "poncho", "cape", "tarp", "rain"]:
-		b.wear(["rain_coat", "rain_hat", "rain_boots", "rain_cistern"] if kind == "rain" else [kind])
+	for kind: String in ["", "oilskin", "wool", "cotton", "ferry", "padded", "poncho", "cape", "tarp", "rain", "band", "net"]:
+		b.wear(LOOKS.get(kind, [kind]))
 		var sum := 0.0
 		for turn: float in [0.4, PI + 0.4]:
 			cam.global_position = Vector3(sin(turn) * metres, 1.5, cos(turn) * metres)
@@ -156,9 +159,11 @@ func _dark(b: KvBody, cam: Camera3D, metres: float) -> void:
 		seen[kind] = sum
 		print("DARK %-8s %.1f" % [kind if kind != "" else "shirt", sum])
 	var found := seen.duplicate()
-	found.erase("rain")
-	var ok: bool = seen.rain <= found.values().max() and seen.rain >= found.values().min()
-	print("SET SHOT dark check %s: the set %.1f, what people find %.1f to %.1f" % ["PASS" if ok else "FAIL", seen.rain, found.values().min(), found.values().max()])
+	for k: String in LOOKS:
+		found.erase(k)
+	for k: String in LOOKS:
+		var ok: bool = seen[k] <= found.values().max() and seen[k] >= found.values().min()
+		print("SET SHOT dark check %s %s: it gives %.1f, what people find %.1f to %.1f" % [k, "PASS" if ok else "FAIL", seen[k], found.values().min(), found.values().max()])
 	get_tree().quit()
 
 
