@@ -17,7 +17,7 @@ W, D, S, TOP, RISE, HALL, ARCH, ROOM, TOWER, BACK, T, I = (getattr(school, n) fo
 TRIM, SEA = P("d9cfb6", 0.14, "concrete", 0.45), paint("3d6a70", grime=0.45, shine=0.25)
 STONE_ = Stuff("stone", "c2b9a6", grime=0.5)
 SLATE, CHALK = Stuff("plain", "1f2a27", wear=0.1, grime=0.5, shine=0.15), Stuff("plain", "cfd2c8", grime=0.2)
-BARK = Stuff("boards", "7a6a58", grime=0.6)
+BARK = Stuff("boards", "a89a86", grime=0.65)
 WATER = Stuff("plain", "22302f", grime=0.15, shine=0.97)
 ROOMS = {"hall": ("c9c09c", "55706a"), "dining room": ("c7b593", "7a4b38"), "arcade": ("cbbb92", "8a4a34"), "first class": ("a9c0b0", "4c6a5c"), "second class": ("c9b68a", "6f5a36"), "workshop": ("a8a894", "565c50"),
          "tower": ("c2b898", "8a4a34"), "gallery": ("c9c09c", "55706a"), "walk": ("c9c09c", "55706a"), "drawing class": ("c4b6a6", "6a5060"), "upper arcade": ("cbbb92", "8a4a34"),
@@ -245,56 +245,83 @@ def heap(k, x0, x1, y0, y1, d0, d1):
     k.box(x0 + 0.1, x1 - 0.1, m, y1 - 0.06, (d0 + d1) / 2 - 0.03, (d0 + d1) / 2 + 0.03, OLD, 0.006)
 
 
+def limb(k, pts, r0, r1, s=BARK, m=9, rough=0.0):
+    """A branch along pts, smooth, getting thinner: bark runs along it. Its light turns round it without edges."""
+    pts = np.array(pts, float)
+    run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+    side = np.cross(pts[-1] - pts[0], [0.13, 1.0, 0.21])
+    V, N, UV = [], [], []
+    for i, p in enumerate(pts):
+        w = pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]
+        w /= np.linalg.norm(w)
+        a = side - w * (side @ w)
+        a /= np.linalg.norm(a)
+        b = np.cross(w, a)
+        r = r0 + (r1 - r0) * i / (len(pts) - 1)
+        for j in range(m + 1):
+            t = 6.28319 * j / m
+            q = r * (1 + rough * (math.sin(3 * t + run[i] * 1.3) + 0.6 * math.sin(5 * t - run[i] * 2.1)))
+            n = a * math.cos(t) + b * math.sin(t)
+            V.append(p + n * q), N.append(n), UV.append((run[i], t * r0))
+    M = m + 1
+    k.add(V, N, pts[-1] - pts[0], UV, [t for i in range(len(pts) - 1) for j in range(m) for t in ((i * M + j, i * M + j + 1, (i + 1) * M + j + 1), (i * M + j, (i + 1) * M + j + 1, (i + 1) * M + j))], s)
+
+
 def trunk(k, x0, x1, y0, y1, d0, d1):
-    """A piece of a tree that fell over the yard: bark with ridges. Its neighbours go on where it ends."""
-    n, m = 7, 13
-    c = (y0 + 0.53, 3.4 + 0.0 * d0)
-    rows = []
-    for i in range(n + 1):
-        x = x0 + (x1 - x0) * i / n
-        r = 0.56 - 0.012 * (x - 19.0)
-        rows.append([(x, c[0] + (r * (1 + 0.07 * math.sin(j * 5.1 + x * 0.8) + 0.04 * math.sin(j * 2.3 + x * 3.1))) * math.sin(6.2832 * j / m), c[1] + 0.94 * (r * (1 + 0.07 * math.sin(j * 5.1 + x * 0.8) + 0.04 * math.sin(j * 2.3 + x * 3.1))) * math.cos(6.2832 * j / m)) for j in range(m)])
-    for i in range(n):
-        for j in range(m):
-            a, b, c2, e = rows[i][j], rows[i + 1][j], rows[i + 1][(j + 1) % m], rows[i][(j + 1) % m]
-            t = 6.2832 * (j + 0.5) / m
-            k.quad(a, b, c2, e, (0, math.sin(t), math.cos(t)), BARK, (a[0], j * 0.28), np.array(BARK.colour) * (0.75 + 0.4 * ((j * 7 + i * 3) % 5) / 5), (1, 0, 0))
-    for e, sg in ((rows[0], -1), (rows[-1], 1)):
-        k.add(e, (sg, 0, 0), (0, 0, 1), [(p[2], p[1]) for p in e], [(0, j, j + 1) for j in range(1, m - 1)], Stuff("plain", "a58a62", grime=0.5))
+    """A piece of a tree that fell over the yard. Its neighbour goes on where it ends."""
+    at = lambda x: (x, y0 + 0.52 + 0.035 * math.sin(x * 1.1), 3.4 + 0.07 * math.sin(x * 0.7))
+    wide = lambda x: 0.56 - 0.014 * (x - 19.0)
+    limb(k, [at(x) for x in np.linspace(x0, x1, 9)], wide(x0), wide(x1), BARK, 16, 0.035)
+    for x, a in ((x0 + 0.9, 0.9), (x0 + 2.3, 2.4)):                                       # stumps of branches that broke off
+        c = np.array(at(x))
+        e = np.array([0.3, math.sin(a), math.cos(a)])
+        limb(k, [c, c + e * 0.55, c + e * 0.8 + [0.05, 0, 0]], 0.17, 0.13, BARK, 8)
+        k.soft(*[v for q in zip(c + e * 0.8 - 0.07, c + e * 0.8 + 0.1) for v in q], Stuff("plain", "a58a62", grime=0.5), 0.5, 3)
 
 
 def crown(k, x0, x1, y0, y1, d0, d1):
-    """Where it branches: bare limbs in all ways, caught rags of weed."""
-    c = np.array([x0, y0 + 0.5, (d0 + d1) / 2])
-    for i in range(13):
-        a, b = (i * 2.4) % 6.283, 0.15 + 0.75 * k.rng.random()
-        tip = np.array([x0 + (x1 - x0) * (0.55 + 0.6 * k.rng.random()), y0 + (y1 - y0) * (0.25 + 1.1 * b), (d0 + d1) / 2 + (d1 - d0) * 0.62 * math.sin(a)])
-        m_ = c + (tip - c) * 0.5 + np.array([0, 0.14 * math.sin(i), 0.1 * math.cos(i * 2)])
-        k.rod(c, m_, 0.11 - 0.005 * i, BARK, 6), k.rod(m_, tip, 0.055, BARK, 5)
-        for j in range(4):
-            o = (k.rng.random(3) - [0.3, 0.4, 0.5]) * [0.9, 0.9, 1.0]
-            p = m_ + (tip - m_) * (0.3 + 0.22 * j)
-            k.rod(p, p + o, 0.018, BARK, 3), k.rod(p + o * 0.5, p + o * 0.5 + np.array([-o[2], 0.25, o[0]]) * 0.6, 0.011, BARK, 3)
-    for i in range(5):                                                                   # the trunk ends here in thick forks
-        a = i * 1.2566 + 0.5
-        k.rod((x0 - 0.1, y0 + 0.5, (d0 + d1) / 2), (x0 + 0.75, y0 + 0.5 + 0.38 * math.sin(a), (d0 + d1) / 2 + 0.55 * math.cos(a)), 0.2 - 0.02 * i, BARK, 8)
-    for i in range(26):                                                                  # weed the flood left in it
-        p = np.array([x0 + 0.2 + (x1 - x0 - 0.2) * k.rng.random(), y0 + 0.25 + 0.6 * k.rng.random(), d0 + 0.3 + (d1 - d0 - 0.6) * k.rng.random()])
-        w, h = 0.05 + 0.07 * k.rng.random(), 0.2 + 0.5 * k.rng.random()
+    """Where it branches: bare limbs, each of them forking twice, and the weed a flood left in them."""
+    r = k.rng
+    c = np.array([x0 - 0.15, y0 + 0.52, 3.4])
+    for i in range(8):
+        a = i * 0.785 + 0.3
+        far = 1.5 + 0.9 * r.random()
+        e = np.array([1.0, 0.75 * math.sin(a), 0.95 * math.cos(a)])
+        q = [c, c + e * far * 0.3, c + e * far * 0.62 + [0, 0.1, 0], c + e * far + [0.1, 0.3 * math.sin(i * 2.0), 0]]
+        for p in q:
+            p[1] = max(p[1], y0 + 0.1)
+        limb(k, q, 0.2 - 0.012 * i, 0.05, BARK, 7)
+        for t in (0.4, 0.62, 0.8, 1.0):
+            f = np.array([np.interp(t, (0, 0.3, 0.62, 1.0), [p[v] for p in q]) for v in range(3)])
+            for sg in (-1, 1):
+                o = np.array([0.35 + 0.4 * r.random(), 0.55 * (r.random() - 0.25), sg * (0.25 + 0.4 * r.random())])
+                g = f + o * (1.25 - 0.4 * t)
+                g[1] = max(g[1], y0 + 0.04)
+                limb(k, [f, (f + g) / 2 + [0, 0.05, 0], g], 0.045, 0.016, BARK, 5)
+                k.rod((f + g) / 2, (f + g) / 2 + np.array([0.25, 0.2 * r.random(), -sg * 0.22]), 0.012, BARK, 3)
+    for i in range(30):
+        p = np.array([x0 + 0.3 + (x1 - x0 - 0.3) * r.random(), y0 + 0.3 + 0.7 * r.random(), d0 + 0.2 + (d1 - d0 - 0.4) * r.random()])
+        w, h = 0.04 + 0.06 * r.random(), 0.2 + 0.45 * r.random()
         for sg in (-1, 1):
             k.quad(p, p + [w, 0, 0.02], p + [w * 0.7, -min(h, p[1]), 0.05], p + [0, -min(h, p[1]), 0.03], (0, 0, sg), Stuff("plain", ("3c4228", "54502e", "2f3a2a")[i % 3], grime=0.4), big=(0, 0, 0))
 
 
 def roots(k):
     """The foot of the tree, torn out of the ground."""
-    c = np.array([18.9, 0.62, 3.4])
-    for i in range(17):
-        a = i * 0.3696 + 0.1 * math.sin(i * 3)
-        r = 0.9 + 0.55 * k.rng.random()
-        p, q = c + np.array([-0.1, 0.5 * math.sin(a), 0.5 * math.cos(a)]), c + np.array([-0.35 - 0.3 * k.rng.random(), r * math.sin(a), r * math.cos(a)])
-        q[1] = max(q[1], 0.03)
-        k.rod(p, q, 0.07, BARK, 5), k.rod(q, q + np.array([-0.15, 0.1 * math.sin(a * 3), 0.25 * math.cos(a * 2)]), 0.03, BARK, 4)
-    k.soft(18.35, 18.95, 0.05, 1.5, 2.75, 4.05, Stuff("plain", "4a3a2a", grime=0.7), 0.6, 5, None, 0.14)
+    c = np.array([19.1, 0.52, 3.4])
+    for i in range(15):
+        a = i * 0.4189 + 0.1 * math.sin(i * 3)
+        r = 0.95 + 0.6 * k.rng.random()
+        e = np.array([0, math.sin(a), math.cos(a)])
+        q = [c + e * 0.25, c + e * 0.6 + [-0.2, 0, 0], c + e * r + [-0.42, 0, 0], c + e * (r + 0.35) + [-0.35, 0.14 * math.sin(i * 5), 0.1]]
+        for p in q:
+            p[1] = max(p[1], 0.04)
+        limb(k, q, 0.16, 0.03, BARK, 7)
+    EARTH = Stuff("concrete", "6a5540", grime=0.7)                                              # what came up with them
+    limb(k, [c + [-0.42, 0.06, 0], c + [-0.3, 0.05, 0], c + [-0.1, 0.03, 0], c + [0.25, 0, 0]], 0.84, 0.55, EARTH, 14, 0.09)
+    n = 15
+    rim = [(18.68, max(c[1] + 0.06 + 0.84 * (1 + 0.12 * math.sin(i * 2.7)) * math.sin(6.2832 * i / n), 0.02), c[2] + 0.84 * (1 + 0.12 * math.sin(i * 2.7)) * math.cos(6.2832 * i / n)) for i in range(n)]
+    k.add([(18.5, 0.62, 3.38)] + rim, (-1, 0.1, 0), (0, 0, 1), [(p[2], p[1]) for p in [(18.5, 0.62, 3.38)] + rim], [(0, i + 1, (i + 1) % n + 1) for i in range(n)], EARTH)
 
 
 def trough(k, x0, x1, y0, y1, d0, d1):
@@ -406,7 +433,12 @@ def the_school(seed=81):
             if b["along"] == "d":
                 k.turn = lambda p: np.stack([p[:, 2], p[:, 1], p[:, 0]], 1)
             k.chunk = "out_f" if b["a"] < 1 and b["along"] == "x" else "drawing class" if b["along"] == "x" else "library"
-            gable(k, b, WALL if b["a"] < 1 else P("c4b6a6", 0.35, "concrete", 0.4), TRIM if b["a"] < 1 else OLD, -1)
+            if b["a"] < 1 and b["along"] == "x":
+                gable(k, b, WALL, TRIM, -1)
+            else:                                                                            # inner ones: the same plaster on both faces
+                u0, u1, y, hi, mu = b["u0"], b["u1"], b["y"], b["y"] + b["high"], (b["u0"] + b["u1"]) / 2
+                for d, sg in ((b["a"], -1), (b["a"] + b["thick"], 1)):
+                    k.add([(u0, y, d), (u1, y, d), (mu, hi, d)], (0, 0, sg), (1, 0, 0), [(u0, -y), (u1, -y), (mu, -hi)], [(0, 1, 2)], P("c4b6a6" if b["along"] == "x" else "bfb49a", 0.35, "concrete", 0.3))
     k.turn, k.chunk = None, "out_u"
     e, c, top, low = 0.7, (ARCH + D) / 2, TOP + RISE, TOP - 0.1
     sl, sd = (top - low) / (7.0 + e), (top - low) / (c - ARCH + e)
