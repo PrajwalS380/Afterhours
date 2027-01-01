@@ -395,3 +395,16 @@ func test_every_layout_is_clear() -> void:
 				var at := p.where(id) * Vector2(wide, 1.0)
 				var r := p.radius(id)
 				assert_true(at.x > r * 0.95 and at.x < wide - r * 0.95 and at.y > r * 0.95 and at.y < 1.0 - r * 0.95, "layout %d, %.2f: %s is cut off" % [i, wide, id])
+
+
+## Beside a wall one can climb stood "climb" although somebody was 1.4 m in front (the robot player, AD-1).
+func test_somebody_in_front_goes_before_a_way_up() -> void:
+	var h := KvHand.new()
+	var way := {"id": "way", "at": Vector3(0, 1, -1), "reach": 1.7, "first": -1, "verb": "climb"}
+	var foe := {"id": "hit/p3", "at": Vector3(0.3, 1, -1.4), "reach": 2.3, "verb": "fight"}
+	for i in 20:
+		h.update([way], Vector3(0, 1, 0), Vector3.FORWARD, 1.0 / 30.0)
+	assert_eq(h.chosen.id, "way", "nobody there: the way up")
+	for i in 8:
+		h.update([foe, way], Vector3(0, 1, 0), Vector3.FORWARD, 1.0 / 30.0)
+	assert_eq(h.chosen.id, "hit/p3", "somebody there: first of all")

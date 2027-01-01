@@ -176,3 +176,31 @@ func test_the_first_steps_are_straight() -> void:
 					crossed += g[4] / 47.0
 			assert_true(worst < 20.0 and crossed < 0.15, "to %.1f m/s after %d pictures: hips and knees at most %.0f degrees askew, feet crossed %.0f %%" % [to, wait, worst, crossed * 100.0])
 			b.queue_free()
+
+
+## From running ahead to going back: the only foot that holds the body pushes off and isn't lifted early, so none glides (D-2007).
+func test_turning_back_no_foot_glides() -> void:
+	var sum := 0.0
+	for start in range(80, 104, 3):                      # at any moment of a stride
+		var b := KvBody.new()
+		b.who = "p_ishan"
+		add_child(b)
+		b.hold("kestrel")
+		b.aim = 1.0
+		b.aim_way = Vector3.BACK
+		await get_tree().process_frame
+		var at := Vector3.ZERO
+		var v := Vector3.ZERO
+		var was := []
+		for i in start + 60:
+			v = v.move_toward(Vector3(0, 0, 4.7 if i < start else -3.5), 18.0 / 60.0)
+			at += v / 60.0
+			b.move(1.0 / 60.0, at, 0.0, v)
+			var now := [b.bone_at("foot_L"), b.bone_at("foot_R")]
+			if i > start:
+				for k in 2:
+					if now[k].y < 0.10 and was[k].y < 0.10:
+						sum += Vector2(now[k].x - was[k].x, now[k].z - was[k].z).length()
+			was = now
+		b.queue_free()
+	assert_true(sum / 8.0 < 0.10, "a low foot glides %.3f m in a second" % (sum / 8.0))

@@ -232,6 +232,8 @@ func _one(i: int, dt: float) -> void:
 			want = lerpf(f.land, 0.0, smoothstep(0.0, 0.16, s)) + along(PUSH, speed) * smoothstep(0.60, 1.0, s)
 		elif not moving and _around() != 0.0 and f.side != _around() and other.planted:      # the heel of the outer foot leaves first, it turns on its ball
 			want = 0.34 * smoothstep(0.18, 0.5, _behind(f))
+		if not moving:
+			_swivel(f)
 		f.roll = move_toward(f.roll, want, dt * (maxf(9.0, 4.0 * speed) if moving else 3.2))
 		f.bend = maxf(f.roll, 0.0) - 4.0 * tip(f.roll)
 		f.lift = 0.0
@@ -278,6 +280,24 @@ func _one(i: int, dt: float) -> void:
 		f.normal = f.to_normal
 		f.lift = 0.0
 		stepped.emit(i, f.spot, clampf(0.35 + speed * 0.2, 0.35, 1.5))
+
+
+const TWIST := 0.48                      ## rad a foot on the ground may point away from the hips: no leg turns further in itself
+
+## The body turns faster than the feet follow: then the foot goes round on its ball, and the knee stays over it (D-2006).
+func _swivel(f: Foot) -> void:
+	var off := wrapf(f.yaw - f.side * toe_out - yaw - turned, -PI, PI)
+	var over := off - clampf(off, -TWIST, TWIST)
+	if over == 0.0:
+		return
+	var to := f.yaw - over
+	var on := f.spot + Vector3(sin(f.yaw), 0, cos(f.yaw)) * ball      # this point stays where it is
+	var at := on - Vector3(sin(to), 0, cos(to)) * ball
+	var g: Dictionary = _ground(at)
+	if g.is_empty() or absf(float(g.y) - f.spot.y) > 0.02 or on_stairs > 0.02:      # on a tread it stays as it is: the heel would hang over the edge
+		return
+	f.spot = at
+	f.yaw = wrapf(to, -PI, PI)
 
 
 ## Standing: when a foot takes a new place. Who turns on the spot puts the inner foot first, well round into the turn, and the
