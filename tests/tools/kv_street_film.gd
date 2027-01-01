@@ -18,11 +18,10 @@ const SCENES2 := [
 	{"hour": "night", "long": 5.0, "who": "p_zoya", "house": "godown", "pace": 3.4, "by": [Vector3(28, 0, 11), Vector3(16, 0, 12), Vector3(16, 0, 2)]},
 ]
 
-## The tram shed (K-60, --street 2): in by the gate and through a tram to the one on jacks; in the rain up to the walk and over the
-## bridge; at night through the workshops and up to where the drivers ate, and out again past the second tram.
+## The tram shed (K-60, --street 2): in by the gate and through a tram to the one on jacks; in the rain up to the gallery and along it; at night through the workshops and up to where the drivers ate, and out again past the second tram.
 const SCENES3 := [
 	{"hour": "day", "long": 8.0, "who": "p_ishan", "house": "tram_shed", "pace": 4.5, "by": [Vector3(-2, 0, -6.2), Vector3(8, 0, -8.7), Vector3(20, 0, -8.5), Vector3(27, 0, -11.5), Vector3(37, 0, -10.5)]},
-	{"hour": "rain", "long": 7.5, "who": "p_zoya", "house": "tram_shed", "pace": 4.5, "by": [Vector3(3, 0, -3.2), Vector3(11, 4.4, -1.6), Vector3(18.6, 4.4, -2), Vector3(18.6, 4.4, -13), Vector3(10, 4.4, -15.5)]},
+	{"hour": "rain", "long": 7.5, "who": "p_zoya", "house": "tram_shed", "pace": 4.5, "by": [Vector3(3, 0, -3.2), Vector3(11, 4.4, -1.6), Vector3(20, 4.4, -1.9), Vector3(30, 4.4, -1.8), Vector3(36, 4.4, -2)]},
 	{"hour": "night", "long": 7.0, "who": "p_dev", "house": "tram_shed", "pace": 4.5, "by": [Vector3(22, 0, -21), Vector3(16, 0, -19), Vector3(12.3, 0, -21.5), Vector3(5, 4.4, -21.8), Vector3(7, 4.4, -19.2)]},
 	{"hour": "night", "long": 6.0, "who": "p_ishan", "house": "tram_shed", "pace": 4.5, "by": [Vector3(24, 0, -11.5), Vector3(13, 0, -9), Vector3(5, 0, -9), Vector3(-2, 0, -11.5)]},
 ]
