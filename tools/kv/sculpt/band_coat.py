@@ -71,7 +71,8 @@ def shoulder(cell, rng):
         m = np.cross([0, 0, 1.0], way[k]); m *= np.sign(m[1])
         brass.stroke([(*(c[k, :3] + m * cos(a) * c[k, 3] * .64 + np.array([0, 0, 1.0]) * sin(a) * c[k, 3] * 1.03), r, r) for a in np.linspace(-pi, pi, 25)], .001, up=lambda p: way[k])
     # a plate under it lies on the shoulder, with a braid round its edge
-    felt.lay(lambda x, y, z: np.maximum(np.abs(w.out(np.stack([x, y, z], -1).reshape(-1, 3)).reshape(x.shape) - .0245) - .0026, (np.sqrt(((x - .152) / .056) ** 2 + ((z - .012) / .048) ** 2) - 1) * .05), (.085, 1.36, -.05), (.240, 1.54, .08), .0005)
+    felt.lay(lambda x, y, z: np.maximum(np.maximum(np.abs(w.out(np.stack([x, y, z], -1).reshape(-1, 3)).reshape(x.shape) - .0245) - .0026, .1135 - x), (np.sqrt(((x - .152) / .054) ** 2 + ((z - .012) / .046) ** 2) - 1) * .05), (.085, 1.36, -.05), (.240, 1.54, .08), .0005)
+    # the plate ends inside its braid: the coarse shape stuck out towards the neck
     edge = [w.at([(.152 + .056 * cos(a), 1.468 + .03 * -cos(a), .012 + .048 * sin(a))], .0275)[0] for a in np.linspace(-pi, pi, 33)]
     cord(braid, edge, .0032, (0, 1, 0))
     # the fringe: turned cords that hang from the lower lip
@@ -161,7 +162,8 @@ PARTS = ["frog_c", "frog_b", "shoulder_b", "shoulder_c", "shoulder_f", "collar_f
 KIND = {n: {"c": GOLD, "b": BRASS, "f": FELT, "w": WOOD}[n[-1]] for n in PARTS}
 make = storied.maker(PARTS, KIND, {("frog_c", "frog_b"): lambda cell, rng: frog(cell), ("shoulder_b", "shoulder_c", "shoulder_f"): shoulder, ("collar_f", "collar_c", "collar_b"): collar,
                                    ("bracer_f", "bracer_w", "bracer_c", "bracer_b"): bracer}, single=("frog",))
-more = lambda: {"seats": {"frog": rows()}, "shoulder": storied.top((.150, 1.470, .012))}
+more = lambda: {"seats": {"frog": rows()}, "shoulder": storied.top((.150, 1.470, .012)),
+                "over": {"shoulder": [storied.top((x, 1.50 - .5 * (x - .09), .012)) for x in (.090, .115, .145, .170, .190, .210)]}}      # it bends with the shirt along these
 
 APART = True
 LEVELS = dict(near=(3000, 512), middle=(1100, 256), far=(330, 128))

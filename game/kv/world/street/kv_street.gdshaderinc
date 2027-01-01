@@ -32,6 +32,7 @@ const float metres[13] = {1.8, 1.8, 2.5, 3.0, 2.0, 2.0, 3.0, 1.5, 2.5, 1.8, 2.2,
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 
 const int PLAIN = 12;
+const int WEAVE = 13;                                                  // sackcloth: no picture, its threads are reckoned
 #ifdef FADES
 instance uniform float share = 1.0;                                    // so many of its dots are there; below 0: all but those
 #endif
@@ -105,6 +106,17 @@ void fragment() {
 	} else {
 		c *= 0.86 + 0.28 * fine.b;
 		f.rg = mix(vec2(0.5), fine.rg, 0.6);
+		if (a == WEAVE) {                                                  // over and under, 7 mm a thread, with folds and worn places
+			vec4 fold = texture(form_wide, vec3(UV * 0.55, 1.0));
+			vec2 q = UV * 140.0;
+			float over = mod(floor(q.x) + floor(q.y), 2.0);
+			vec2 in_ = fract(q) - 0.5;
+			float seen = 1.0 - smoothstep(0.25, 0.9, dots * 140.0);
+			float thread = 1.0 - 2.2 * dot(over > 0.5 ? in_.xx : in_.yy, over > 0.5 ? in_.xx : in_.yy);
+			c *= mix(0.86, 0.55 + 0.5 * thread, seen) * (0.72 + 0.5 * fold.a) * (0.9 + 0.25 * sin(UV.y * 31.0 + fold.a * 5.0) * fine.b);
+			f.rg = mix(f.rg, fold.rg, 0.75) + (over > 0.5 ? vec2(in_.x, 0.0) : vec2(0.0, in_.y)) * 0.5 * seen;
+			f.b = 0.95;
+		}
 	}
 	float up = facing.y;
 	float wall = 1.0 - smoothstep(0.3, 0.7, abs(up));

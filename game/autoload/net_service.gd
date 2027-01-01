@@ -296,6 +296,13 @@ func again_in(usual: float) -> float:
 	return 0.3 if _again <= AGAIN_S.size() else usual
 
 
+## Nothing comes any more though the line says it's open: the other end gave it up and its goodbye was lost. Given up here too,
+## so whoever plays can connect again instead of standing in a silent world.
+func went_silent() -> void:
+	disconnect_from_server()
+	_set_status(Status.FAILED, "Nothing heard from the server")
+
+
 func disconnect_from_server() -> void:
 	_ping_timer.stop()
 	_connect_timer.stop()

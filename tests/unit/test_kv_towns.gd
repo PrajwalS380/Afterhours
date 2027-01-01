@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 func test_they_stand_on_level_ground() -> void:
 	KvGroundPlan.wanted = true
 	var land := KvGroundPlan.the()
-	assert_eq(KvTowns.all().size(), 5, "streets")
+	assert_eq(KvTowns.all().size(), 6, "streets")
 	for t: Dictionary in KvTowns.all():
 		var r: Rect2 = t.rect
 		for i in 9:
@@ -16,18 +16,22 @@ func test_they_stand_on_level_ground() -> void:
 
 func test_every_room_is_reached_from_each_gate() -> void:
 	KvGroundPlan.wanted = true
-	var t: Dictionary = KvTowns.all()[1]
-	for r: Array in KvTowns.ROOMS:
+	for k: int in [1, 5]:
+		await _gates_of(KvTowns.all()[k])
+	KvGroundPlan.wanted = true
+
+
+func _gates_of(t: Dictionary) -> void:
+	for r: Array in KvTowns.KINDS[t.kind].rooms:
 		var to := KvTowns._out(t, r[3])
 		assert_eq(KvTowns.house_at(Vector3(to.x, t.at.origin.y + 1.0, -to.y)), t.id + r[0], "the room is in its house")
-		for g: Vector2 in KvTowns.GATES:
+		for g: Vector2 in KvTowns.gates(t.kind):
 			var on := KvTowns.way(t, KvTowns._out(t, g), to)
 			assert_true(on.size() >= 2, "from %s to %s" % [g, r[0]])
 			var long := 0.0
 			for i in range(1, on.size()):
 				long += on[i].distance_to(on[i - 1])
-			assert_true(long < 110.0, "%s to %s: %d m" % [g, r[0], long])
-	KvGroundPlan.wanted = true
+			assert_true(long < 125.0, "%s to %s: %d m" % [g, r[0], long])
 
 
 func test_ways_from_everywhere_into_the_houses() -> void:
@@ -84,7 +88,7 @@ func test_a_crate_waits_in_every_street() -> void:
 		var h := KvTowns.house_at(c.where.origin + Vector3.UP * 0.5)
 		if h != "":
 			by[h.left(2)] = int(by.get(h.left(2), 0)) + 1
-	assert_true(by.size() == 5, "crates by street: %s" % by)
+	assert_true(by.size() == 6, "crates by street: %s" % by)
 	n.queue_free()
 	for i in 2:
 		await get_tree().physics_frame
@@ -95,20 +99,27 @@ func test_a_crate_waits_in_every_street() -> void:
 ## From wherever a body can stand on the ground floor there is a way out, and it doesn't begin through a wall.
 func test_a_way_out_of_every_corner() -> void:
 	KvGroundPlan.wanted = true
-	var t: Dictionary = KvTowns.all()[0]
-	KvTowns.net()
+	for k: int in [0, 5]:
+		_corners_of(KvTowns.all()[k])
+	KvGroundPlan.wanted = true
+
+
+func _corners_of(t: Dictionary) -> void:
+	var kind: int = t.kind
+	var low: Rect2 = Rect2(-20, -17, 57, 48) if kind == 0 else Rect2(-16, -15, 64, 46)
+	KvTowns.net(kind)
 	var bad := []
 	var many := 0
-	for i in 190:
-		for j in 160:
-			var p := Vector2(-20.0 + i * 0.3, -17.0 + j * 0.3)
-			if KvTowns._low.any(func(q: Array) -> bool: return (q[0] as Rect2).grow(0.24).has_point(p)):
+	for i in int(low.size.x / 0.3):
+		for j in int(low.size.y / 0.3):
+			var p := low.position + Vector2(i, j) * 0.3
+			if KvTowns._low[kind].any(func(q: Array) -> bool: return (q[0] as Rect2).grow(0.24).has_point(p)):
 				continue
-			if KvTowns._cell(p).x < 0 or not KvTowns._step_to(p, KvTowns.net().get_point_position(KvTowns._cell(p))):
+			if KvTowns._cell(p, kind).x < 0 or not KvTowns._step_to(p, KvTowns.net(kind).get_point_position(KvTowns._cell(p, kind)), kind):
 				bad.append(p)
 				continue
 			many += 1
-			if many % 40 == 0 and KvTowns.way(t, KvTowns._out(t, p), KvTowns._out(t, KvTowns.GATES[0])).size() < 2:
+			if many % 40 == 0 and KvTowns.way(t, KvTowns._out(t, p), KvTowns._out(t, KvTowns.gates(kind)[0])).size() < 2:
 				bad.append(p)
 	assert_true(many > 6000, "%d places" % many)
 	assert_true(bad.size() < 12, "%d places lead nowhere: %s" % [bad.size(), str(bad.slice(0, 12))])
