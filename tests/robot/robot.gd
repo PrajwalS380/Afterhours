@@ -22,6 +22,7 @@ var faults := {}                         ## kind/where → {kind, at, n, s, what
 var level := 1
 var part := ""
 var most := 12                           ## lines for each kind of fault
+var least := 0.0                         ## s: a camera fault shorter than this isn't printed (the file has it)
 var doing := ""                          ## where it is going, for the report
 var quiet := true                        ## set down without others; false: a real night
 var keeps := true                        ## and it stays healthy and warm
@@ -32,6 +33,7 @@ var dice := RandomNumberGenerator.new()
 var looks := true                        ## the eyes of the robot are open: false while it's being set down
 var flies := false                       ## it jumped on purpose
 var traces := false                      ## says five times a second where it is
+var legs := RobotLegs.new()
 var breaks := Callable()                 ## something else is more urgent than this way
 var _was_cam := Vector3.INF
 var _was_feet := Vector3.INF
@@ -55,6 +57,7 @@ func _ready() -> void:
 	quiet = given.call("--part", "houses") != "night"
 	part = given.call("--part", "houses")
 	most = int(given.call("--most", "12"))
+	least = float(given.call("--least", "0"))
 	spared = given.call("--honest", "0") == "0"
 	night = KvSurviveNight.new()
 	night.seed_ = dice.seed + 2
@@ -72,6 +75,7 @@ func _ready() -> void:
 		_alone()
 	until = Time.get_ticks_msec() + int(float(given.call("--seconds", "60")) * 1000.0)
 	traces = a.has("--trace")
+	legs.r = self
 	var parts := RobotParts.new()
 	parts.r = self
 	parts.only = given.call("--only", "")
@@ -140,6 +144,7 @@ func _look() -> void:
 		if _fell_from < INF and _fell_from - at.y > 1.3 and not flies:
 			fault("fell", at, "%.1f m down without a jump" % (_fell_from - at.y))
 		_fell_from = INF
+	legs.look()
 	if busy:
 		_was_cam = Vector3.INF
 		return
@@ -168,11 +173,11 @@ func _look() -> void:
 			fault("a wall between camera and player", first, what_is(first), DT, at)
 	# and it doesn't jump away. Nearer in one picture it may come: a wall is there. How it turns round you is the thumb's business
 	var arm := walker.eye.global_basis.inverse() * (eye - at - Vector3.UP * 1.5)
-	if _was_cam.is_finite() and not walker.eye.own() and b.is_on_floor() and not b.is_mantling() and (at - _was_feet).length() < 0.6:
+	if _was_cam.is_finite() and not walker.eye.own() and walker.eye.aim <= 0.0 and b.is_on_floor() and not b.is_mantling() and (at - _was_feet).length() < 0.6:
 		var by := (arm - _was_cam).length()
 		if by > JUMPS * DT and arm.length() > _was_cam.length():
 			fault("camera jumps", at, "%.1f m in one picture" % by)
-	_was_cam = arm
+	_was_cam = arm if walker.eye.aim <= 0.0 else Vector3.INF      # down from the sights it goes back in one go: you asked for it
 	_was_feet = at
 
 
@@ -398,7 +403,7 @@ func set_down(p: Vector3, yaw := 0.0) -> void:
 # ---------------------------------------------------------------- what it found
 
 const NEAR := 3.0                        ## m: faults of one kind so near each other are one
-const ORDER := ["fell through", "fell", "stuck for good", "no way", "closed in", "no answer", "the picture shakes", "camera in a wall", "camera in the ground", "stuck", "a wall between camera and player", "camera jumps"]
+const ORDER := ["fell through", "fell", "stuck for good", "no way", "closed in", "no answer", "the picture shakes", "crooked legs", "camera in a wall", "camera in the ground", "stuck", "a wall between camera and player", "camera jumps"]
 
 func _report(said: String, out: String) -> void:
 	var all := faults.values()
@@ -419,6 +424,7 @@ func _report(said: String, out: String) -> void:
 		else:
 			heads[of].s += f.s
 			heads[of].n += f.n
+	heads = heads.filter(func(f: Dictionary) -> bool: return f.s <= 0.0 or f.s >= least or not str(f.kind).contains("camera"))
 	var told := {}
 	for f: Dictionary in heads:
 		told[f.kind] = int(told.get(f.kind, 0)) + 1
@@ -428,6 +434,8 @@ func _report(said: String, out: String) -> void:
 	for k: String in told:
 		if told[k] > most:
 			print("ROBOT %-32s and %d more places" % [k.to_upper(), told[k] - most])
+	for line: String in legs.said():
+		print("ROBOT " + line)
 	print("ROBOT level %d, %s: %s. %d places with faults in %.0f s of play" % [level, part, said, heads.size(), t])
 	if out != "":
 		var j := FileAccess.open(out, FileAccess.WRITE)

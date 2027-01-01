@@ -3,14 +3,14 @@
 # it is stuck, falls through the ground, gets no answer, or the camera is in a wall, with the exact place.
 #   tests/robot/robot.sh [level] [part ...]
 #   level  1 (the lane alone) or 6 and more (the big island). Without: 1
-#   parts  houses stairs doors roofs guns bag sea land night. Without: all of them
-#   SEED=2 another order, FPS=60 a better phone, SECONDS_EACH=300 more of it, JOBS=1 one after another, OUT=dir keeps the lists
+#   parts  houses stairs doors roofs guns bag legs sea land night. Without: all of them
+#   SEED=2 another order, FPS=60 a better phone, SECONDS_EACH=300 more of it, JOBS=1 one after another, LEAST=0.15 no camera in a wall for less than that, OUT=dir keeps the lists
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 2
 level="${1:-1}"
 [ $# -gt 0 ] && shift
 parts=("$@")
-[ ${#parts[@]} -eq 0 ] && parts=(houses stairs doors roofs guns bag sea land night)
+[ ${#parts[@]} -eq 0 ] && parts=(houses stairs doors roofs guns bag legs sea land night)
 OUT="${OUT:-$(mktemp -d)}"
 JOBS="${JOBS:-$(( $(nproc) > 3 ? 3 : 1 ))}"
 fps="${FPS:-30}"
@@ -21,7 +21,7 @@ one() {
 	[ "$p" = night ] && s=$(( s * 3 ))      # a night has to come to its end
 	# its own home: no settings and no story of a real player
 	XDG_DATA_HOME="$(mktemp -d)" timeout $(( s * 3 + 120 )) "${GODOT:-godot}" --headless --fixed-fps "$fps" --path . \
-		res://tests/robot/robot.tscn -- --level "$level" --part "$p" --fps "$fps" --seed "${SEED:-1}" --seconds "$s" --out "$OUT/$level-$p.json" >"$OUT/$level-$p.txt" 2>&1
+		res://tests/robot/robot.tscn -- --level "$level" --part "$p" --fps "$fps" --seed "${SEED:-1}" --least "${LEAST:-0}" --seconds "$s" --out "$OUT/$level-$p.json" >"$OUT/$level-$p.txt" 2>&1
 	echo $? >"$OUT/$level-$p.code"
 }
 

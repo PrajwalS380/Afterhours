@@ -74,7 +74,7 @@ func _ready() -> void:
 			look.visible = true
 			print("%s draws %d, of them the quarter's %d; triangles %d, the quarter's %d" % [q[4], all, all - RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), corners, corners - RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		else:
-			print("%s draws %d" % [q[4], all])
+			print("%s draws %d; triangles %d" % [q[4], all, corners])
 		n.process_mode = Node.PROCESS_MODE_INHERIT
 		if "--moon" in OS.get_cmdline_user_args():                # what the moon's shadows cost
 			for way: Array in [["as it is", true, n._moon.directional_shadow_mode, 45.0], ["one part, 45 m", true, 0, 45.0], ["one part, 30 m", true, 0, 30.0], ["none", false, 0, 30.0]]:
@@ -123,6 +123,10 @@ func _who(n: KvSurviveNight, what: String) -> void:
 				var k: String = "somebody" if n.others.values().has(c) else (str(c.get_script().resource_path).get_file() if c.get_script() else str(c.name)).rstrip("0123456789")
 				if k.begins_with("@") and c.get_child_count() > 0:
 					k = "of " + str(c.get_child(0).name).rstrip("0123456789@") + " " + str(c.get_child_count())
+				if c.get_child_count() > 0 and c.get_child(0) is WorldEnvironment:
+					k = "the moon's shadows"
+				if c is KvHouse and "--houses" in OS.get_cmdline_user_args():
+					k += " " + str(c.name)
 				sums[k] = sums.get(k, Vector3i.ZERO) + Vector3i(1, all.x - less.x, all.y - less.y)
 	var names := sums.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return sums[a].z > sums[b].z)
