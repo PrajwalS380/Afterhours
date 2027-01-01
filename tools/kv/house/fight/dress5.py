@@ -128,7 +128,11 @@ def board(k, axis, a, u0, u1, y0, sg, what):
     plank(0, w, -0.1, -0.07, 0.12, TEAK, 0.008)
     for i in range(3):                                                                     # wiped with a wet cloth
         c = w * (0.2 + 0.3 * i)
-        k.quad(off(c - 0.5, 0.95, 0.03), off(c + 0.35, 1.05, 0.03), off(c + 0.5, 0.25, 0.03), off(c - 0.3, 0.2, 0.03), n, SLATE.but(colour="2d3935"))
+        for j in range(9):                                                                 # one stroke beside the other, back and forth
+            a0 = 0.5 + 0.09 * (j - 4) + 0.03 * k.rng.random()
+            e0, e1 = -0.42 - 0.1 * k.rng.random() + 0.03 * j, 0.3 + 0.14 * k.rng.random() + 0.02 * j
+            pts = [(c + e0 + (e1 - e0) * t, 0.12 + a0 + 0.16 * math.sin(t * 2.6 + 0.4) - 0.1) for t in np.linspace(0, 1, 7)]
+            line(k, pts, n, lambda u, v: off(u, v, 0.0295 + 0.0002 * j), SLATE.but(colour=("27332f", "2b3733", "242f2b")[j % 3]), 0.075)
     if what == "boat":
         line(k, [(0.5, 0.35), (0.7, 0.2), (1.35, 0.2), (1.55, 0.35), (0.5, 0.35)], n, off), line(k, [(1.0, 0.35), (1.0, 1.02), (1.42, 0.5), (1.0, 0.5)], n, off)
         line(k, ring(w - 0.6, 0.85, 0.17), n, off)
@@ -333,7 +337,7 @@ def trough(k, x0, x1, y0, y1, d0, d1):
         k.box(x0 + 0.08, x1 - 0.08, y0 + 0.782, y0 + 0.785, *sorted((m + sg * 0.12, m + sg * ((d1 - d0) / 2 - 0.06))), WATER, 0, "lrfbd")
         for i in range(max(2, round((x1 - x0) / 0.5))):
             x = x0 + 0.25 + (x1 - x0 - 0.5) * i / max(1, round((x1 - x0) / 0.5) - 1)
-            k.rope([(x, y1 - 0.08, m + sg * 0.1), (x, y1 - 0.07, m + sg * 0.2), (x, y1 - 0.13, m + sg * 0.21)], 0.014, BRASS, 5), k.box(x - 0.035, x + 0.035, y1 - 0.05, y1 - 0.035, m + sg * 0.13, m + sg * 0.16, BRASS)
+            k.rope([(x, y1 - 0.08, m + sg * 0.1), (x, y1 - 0.07, m + sg * 0.2), (x, y1 - 0.15, m + sg * 0.215)], 0.021, BRASS, 7), k.rod((x - 0.05, y1 - 0.02, m + sg * 0.15), (x + 0.05, y1 - 0.02, m + sg * 0.15), 0.012, BRASS, 5), k.rod((x, y1 - 0.07, m + sg * 0.15), (x, y1 - 0.02, m + sg * 0.15), 0.01, BRASS, 5)
 
 
 def slide(k, x0, x1, y0, y1, d0, d1):
@@ -690,10 +694,10 @@ def ground(seed=83):
             k.box(a + 0.02, a + 2.2, -0.1, 0.035 - 0.03 * (i % 3 == 1), -2.72, -2.44, kerb, 0.02, "d")
     rng = np.random.default_rng(7)
     for cx, cd, r, e in ((21.0, 5.4, 3.0, 1.5), (29.5, 4.0, 3.6, 1.6), (36.8, 5.4, 2.6, 1.7), (17.0, 1.6, 1.8, 0.8), (33.5, 0.4, 2.3, 0.7), (41.5, 1.5, 1.7, 1.0), (24.0, 9.3, 2.6, 0.8), (37.0, 9.4, 1.8, 0.7)):         # water that stayed
-        t = np.linspace(0, 6.2832, 23)[:-1]
-        f = 1 + 0.16 * np.sin(t * 3 + cx) + 0.09 * np.sin(t * 7 + cd)
+        t = np.linspace(0, 6.2832, 57)[:-1]
+        f = 1 + 0.16 * np.sin(t * 3 + cx) + 0.09 * np.sin(t * 7 + cd) + 0.025 * np.sin(t * 17 + cx * 3)
         p = [(cx, 0.008, cd)] + [(cx + r * v * math.cos(a), 0.008, cd + r * e * 0.6 * v * math.sin(a)) for a, v in zip(t, f)]
-        k.add(p, (0, 1, 0), (1, 0, 0), [(v[0], v[2]) for v in p], [(0, i, i % 22 + 1) for i in range(1, 23)], WATER)
+        k.add(p, (0, 1, 0), (1, 0, 0), [(v[0], v[2]) for v in p], [(0, i, i % 56 + 1) for i in range(1, 57)], WATER)
     PAINT = Stuff("plain", "c6bd9c", grime=0.35)
     for i, n in enumerate((1, 2, 1, 2, 1)):                                                   # squares to hop through
         for j in range(n):

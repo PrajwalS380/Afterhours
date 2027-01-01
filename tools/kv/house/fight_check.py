@@ -431,7 +431,7 @@ def stair_room(q, sp):
     return got
 
 
-def check(q, seeds=range(1, 13)):
+def check(q, seeds=range(1, 25)):
     bad = []
     sp = Space(q)
     areas = measures(q, sp, bad)
