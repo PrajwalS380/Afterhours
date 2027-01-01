@@ -25,7 +25,7 @@ static var _bank := {}
 static var _turn := {}
 static var _mesh := {}
 
-var echoes := KvFarShot.new()
+var echoes: KvFarShot                    ## none on a server
 var _flames: Array[Dictionary] = []       ## four of them, used in turn
 var _next := 0
 var _tails := {}                          ## of whom: the answer of the lane that still sounds
@@ -63,9 +63,10 @@ static func hand(kind: String, what: String) -> String:
 
 
 func _ready() -> void:
-	add_child(echoes)
 	if NetService.is_server_mode():        # it has no eyes and no ears
 		return
+	echoes = KvFarShot.new()
+	add_child(echoes)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for i in 4:
 		var l := OmniLight3D.new()
