@@ -170,6 +170,9 @@ func step(dt: float, pos: Vector3, way: float, velocity: Vector3) -> void:
 		var more := speed / clip_speed            # quicker steps and longer ones: walking half and half, running mostly longer
 		_rate = lerpf(_rate, clampf(pow(more, lerpf(0.5, 0.45, smoothstep(2.0, 4.0, speed))), 0.75, 1.28), 1.0 - exp(-12.0 * dt))
 		_long = lerpf(_long, clampf(speed / (clip_speed * _rate), 0.6, 1.45), 1.0 - exp(-12.0 * dt))
+		if more > 1.85:                           # nobody was recorded running backwards: the same steps, much quicker
+			_rate = lerpf(_rate, minf(more / 1.25, 2.4), 1.0 - exp(-12.0 * dt))
+			_long = minf(_long, 1.25)
 		var mine := _in(v)
 		var turn := wrapf(atan2(mine.x, mine.y) - atan2(cv.x, cv.y), -PI, PI)
 		_warp = lerpf(_warp, clampf(turn, -0.9, 0.9) if absf(turn) < 1.5 else 0.0, 1.0 - exp(-10.0 * dt))
@@ -258,7 +261,7 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 	_there[i] = there
 	if on[i]:
 		var away: Vector2 = spot[i] - p
-		if not down or _strained(i, away.length(), maxf(TIPTOE, row[f + 4])) and away.dot(_last_v) < 0.0 or there.distance_to(spot[i]) > 0.42 * leg:
+		if not down or _strained(i, away.length(), maxf(TIPTOE, row[f + 4])) and _stays(i, away, maxf(TIPTOE, row[f + 4])) or there.distance_to(spot[i]) > 0.42 * leg:
 			on[i] = false
 			air[i] = 0.0
 			_foot_off[i] = spot[i] - there
@@ -301,6 +304,11 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 ## Would this standing foot pull the hips down? Real people lift it before that.
 func _strained(i: int, away: float, rolled: float) -> bool:
 	return away > _reaches(i, rolled, 0.0)
+
+
+## … and still in a tenth of a second? One that has just come down ahead comes nearer by itself, in a tight turn it doesn't.
+func _stays(i: int, away: Vector2, rolled: float) -> bool:
+	return away.dot(_last_v) < 0.0 or _strained(i, (away - _last_v * 0.1 - _acc * 0.005).length(), rolled)
 
 
 ## m along the ground to where the foot may be: turned over its ball the ankle is higher and nearer.

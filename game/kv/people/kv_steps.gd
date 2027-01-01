@@ -65,6 +65,7 @@ var turned := 0.0                        ## rad: hips and feet go with a way tha
 var _way := Vector3.ZERO                 ## the way until now
 var _backs := false
 var _short := 1.0
+var _stairs_near := false                ## on them in a step or two
 var _under: Array[float] = [0.0, 0.0]   ## the ground a foot in the air is lifted from
 var on_stairs := 0.0                     ## 0…1
 var real := false                        ## move as recorded people do (KvMotion); on stairs and in a fist fight the feet are still worked out here
@@ -143,7 +144,7 @@ func step(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 ## The feet as a recorded person puts them. false: not now.
 func _recorded(dt: float) -> bool:
 	_settle = 0.0 if moving else _settle + dt
-	var wanted := real and on_stairs < 0.25 and stance < 0.3
+	var wanted := real and on_stairs < 0.25 and not _stairs_near and stance < 0.3
 	if motion == null:
 		if not wanted or not moving:
 			return false
@@ -153,7 +154,7 @@ func _recorded(dt: float) -> bool:
 		for i in 2:
 			motion.take(i, feet[i], pos)
 	var stands: bool = motion.on[0] and motion.on[1]
-	if not wanted or _settle > 0.9 or (_settle > 0.12 and stands and motion.clip_speed < 0.35):      # back to the worked-out feet, from where they are
+	if not wanted or _settle > 0.5 or (_settle > 0.12 and stands and motion.clip_speed < 0.35):      # back to the worked-out feet, from where they are
 		motion = null
 		for f in feet:
 			if not f.planted:
@@ -311,14 +312,18 @@ func _on_stairs() -> bool:
 	var way := vel / speed
 	var last := {}
 	var edges := 0
-	for d: float in [-0.35, -0.21, -0.07, 0.07, 0.21, 0.35, 0.49]:
+	var here := 0
+	for d: float in [-0.35, -0.21, -0.07, 0.07, 0.21, 0.35, 0.49, 0.63, 0.77]:
 		var g: Dictionary = _ground(pos + way * d)
 		if g.is_empty():
 			continue
 		if not last.is_empty() and (g.n as Vector3).y > 0.97 and absf(float(g.y) - float(last.y)) > 0.09:
 			edges += 1
 		last = g
-	return edges >= 2
+		if d < 0.5:
+			here = edges
+	_stairs_near = edges >= 2
+	return here >= 2
 
 
 ## Nobody runs sideways with the hips square: they turn into the way and the shoulders stay with the gun. Backwards they turn
