@@ -40,6 +40,8 @@ VIEWS = {
     "2_front": ((-9.5, 3.2, 1.2), (16.0, 3.6, 10.5), 62, None, [("run", 3.4, 0, 3.4, 90), ("stand", 14.4, 0, 6.2, 190), ("low", 21.0, 0, 6.6, 160), ("aim", 16.0, 4.4, 8.3, 200)]),
     "2_hall": ((34.6, 2.0, 27.0), (26.4, 2.4, 13.0), 78, None, [("aim_low", 30.6, 0, 20.6, 200), ("run", 27.0, 0, 23.6, 90), ("aim", 24.4, 4.4, 15.4, 60), ("low", 28.8, 0, 14.2, 150)]),
     "2_maze": ((21.2, 1.7, 26.4), (14.4, 1.7, 12.0), 78, None, [("aim_low", 17.4, 0, 21.6, 160), ("run", 12.4, 0, 19.6, 90), ("aim", 16.0, 4.4, 16.8, 180)]),
+    "2_row": ((1.0, 1.75, -11.6), (17.0, 1.0, -12.4), 76, None, [("aim_low", 10.4, 0, -12.3, 270), ("run", 3.2, 0, -12.4, 90)]),
+    "2_back": ((-9.0, 7.5, 34.0), (14.0, 4.0, 20.0), 60, None, []),
     "2_planks": ((15.8, 6.3, 26.6), (15.6, 3.6, 13.0), 84, None, [("aim_low", 15.6, 4.4, 20.4, 160), ("run", 19.6, 0, 18.0, 200), ("stand", 13.0, 0, 21.6, 90), ("aim", 10.8, 4.4, 17.0, 90)]),
     "2_cut": ((-13.0, 27.0, 14.0), (15.0, 0.0, -7.0), 33, ("chawl", 3.0), [("run", 13.0, 0, 2.6, 90), ("aim_low", 13.6, 0, -5.4, 120), ("stand", 4.0, 0, -3.0, 40), ("low", 20.6, 0, -9.6, 90)]),
     "2_cut_g": ((52.0, 31.0, -8.0), (15.0, 0.0, 19.0), 33, ("godown", 3.4), [("run", 16.0, 0, 4.0, 90), ("aim_low", 30.0, 0, 18.0, 200), ("stand", 8.0, 0, 22.0, 60), ("low", 17.4, 0, 20.4, 180)]),
@@ -116,11 +118,38 @@ def house(name, side, turn, cut):
     return out, tone
 
 
+def dressed():
+    """The two houses of K-56 as they are dressed, each face in the mean colour of what it's made of."""
+    import dress2
+    from PIL import Image
+    from kit import LAYERS
+    pics = pathlib.Path(__file__).resolve().parents[4] / "game/kv/world/street/pictures"
+    mean = []
+    for n in LAYERS:
+        f = pics / (n + "_colour.webp")
+        mean.append((np.asarray(Image.open(f).convert("RGB").resize((16, 16)), float) / 255).mean((0, 1)) if f.exists() and n != "paint" else np.ones(3))
+    mean = np.array(mean)
+    tri, tone = [], []
+    for f in (dress2.the_godown, dress2.the_chawl):
+        m = f()[0].done()
+        tri.append(m["P"][m["tri"]].astype(np.float32))
+        v = m["tri"][:, 0]
+        lay, under, wear = m["M"][v, 0].astype(int), m["M"][v, 1].astype(int), m["C"][v, 3:4]
+        c = np.where(np.isin(lay, [LAYERS.index(n) for n in ("paint", "painted_boards", "painted_iron", "plain")])[:, None], 1.0, mean[lay]) * m["C"][v, :3]
+        c = (c * (1 - 0.6 * wear) + mean[under] * 0.6 * wear) * (1 - 0.25 * m["M"][v, 2:3])
+        tone.append(np.clip(c ** 2.2 + m["L"][v, 1:2] * 2, 0.01, 3.0))
+    return tri, tone
+
+
 def scene(view, people):
     eye, to, lens, cut, crowd = VIEWS[view]
     tri, tone = [tris_of_box(-60, 80, -0.6, -0.001, -60, 70)], [0.5] * 12
     houses, beside = STREETS[2 if view.startswith("2_") else 1]
-    for n, side, turn in houses:
+    if DRESSED:
+        a, b = dressed()
+        tri += a
+        tone = [[v] * 3 for v in tone] + [c for v in b for c in v.tolist()]
+    for n, side, turn in houses if not DRESSED else ():
         if cut and cut[0] != n:
             continue
         a, b = house(n, side, turn, cut)
@@ -129,15 +158,18 @@ def scene(view, people):
     if not cut:                                            # what stands beside them, only as blocks
         for x0, x1, h, side in beside:
             tri.append(tris_of_box(x0, x1, 0, h, *((-14.0, 0.0) if side < 0 else (STREET, STREET + 13.0))))
-            tone += [0.6] * 12
+            tone += [[0.4, 0.38, 0.33] if DRESSED else 0.6] * 12
     if people:
         for pose, x, y, z, turn in crowd:
             p = np.fromfile(pathlib.Path(people) / (pose + ".tri"), np.float32).reshape(-1, 3, 3)
             a = math.radians(turn)
             r = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]], np.float32)
             tri.append((p @ r.T + np.array([x, y, z], np.float32)).astype(np.float32))
-            tone += [0.24] * len(p)
-    return eye, to, lens, np.concatenate(tri).astype(np.float32), np.array(tone, np.float32)
+            tone += [[0.12, 0.1, 0.09] if DRESSED else 0.24] * len(p)
+    return eye, to, lens, np.concatenate(tri).astype(np.float32), (np.array(tone, np.float32) if DRESSED else np.repeat(np.array(tone, np.float32)[:, None], 3, 1))
+
+
+DRESSED = "--dressed" in sys.argv
 
 
 def picture(view, size, rays, people, seed=0):
@@ -170,14 +202,14 @@ def picture(view, size, rays, people, seed=0):
         d = f + r * (((X + jx) / W * 2 - 1) * t * W / H)[:, None] - u * (((Y + jy) / H * 2 - 1) * t)[:, None]
         d /= np.linalg.norm(d, axis=1, keepdims=True)
         o = np.tile(np.array(eye, float), (W * H, 1))
-        thr, at = np.ones(W * H), np.arange(W * H)
+        thr, at = np.ones((W * H, 3)), np.arange(W * H)
         for k in range(4):
             prim, far = trace(o, d)
             miss = prim < 0
             sky = 0.75 + 0.35 * np.clip(d[miss, 1], 0, 1)
-            (straight if k == 0 else acc)[at[miss]] += (thr[miss] * sky)[:, None] * [0.90, 0.97, 1.10]
+            (straight if k == 0 else acc)[at[miss]] += thr[miss] * sky[:, None] * [0.90, 0.97, 1.10]
             if k == 0 and s == 0:
-                first = (np.where(miss[:, None], 0, n[prim]), np.where(miss, 500, far), np.where(miss, 1.0, tone[prim]))
+                first = (np.where(miss[:, None], 0, n[prim]), np.where(miss, 500, far), np.where(miss[:, None], 1.0, tone[prim]))
             ok = ~miss
             at, thr, prim = at[ok], thr[ok] * tone[prim[ok]], prim[ok]
             o = o[ok] + d[ok] * far[ok][:, None]
@@ -189,7 +221,7 @@ def picture(view, size, rays, people, seed=0):
             p2, _ = trace(o[lit], l[lit])
             g = np.zeros(len(o))
             g[lit] = np.where(p2 < 0, c[lit], 0)
-            (straight if k == 0 else acc)[at] += (thr * g * 2.6)[:, None] * [1.10, 1.0, 0.86]
+            (straight if k == 0 else acc)[at] += thr * g[:, None] * 2.6 * [1.10, 1.0, 0.86]
             if k == 3 or len(o) == 0:
                 break
             a, z = rng.random(len(o)) * 2 * math.pi, rng.random(len(o))
@@ -198,22 +230,22 @@ def picture(view, size, rays, people, seed=0):
             b1 /= np.linalg.norm(b1, axis=1, keepdims=True)
             d = b1 * v[:, :1] + np.cross(m, b1) * v[:, 1:2] + m * v[:, 2:]
     img = (acc / rays).reshape(H, W, 3)
-    return (straight / rays).reshape(H, W, 3) + smooth(img, first[0].reshape(H, W, 3), first[1].reshape(H, W), first[2].reshape(H, W))
+    return (straight / rays).reshape(H, W, 3) + smooth(img, first[0].reshape(H, W, 3), first[1].reshape(H, W), first[2].reshape(H, W, 3))
 
 
 def smooth(img, nor, far, tone):
     """Takes the grain out without blurring edges: neighbours count when they lie on the same side of the same thing."""
-    light = img / tone[..., None]
+    light = img / tone
     for step in (1, 2, 4, 8):
         out, w = light.copy(), np.ones(far.shape)
         for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)):
             s = lambda a: np.roll(a, (dy * step, dx * step), (0, 1))
             l2 = s(light)
-            k = np.exp(-np.abs(s(far) - far) / (0.02 * far * step + 1e-3)) * (np.sum(s(nor) * nor, -1) > 0.95) * (np.abs(s(tone) - tone) < 0.02) * (s(far) < 400)
+            k = np.exp(-np.abs(s(far) - far) / (0.02 * far * step + 1e-3)) * (np.sum(s(nor) * nor, -1) > 0.95) * (np.abs(s(tone) - tone).max(-1) < 0.02) * (s(far) < 400)
             out += l2 * k[..., None]
             w += k
         light = out / w[..., None]
-    return light * tone[..., None]
+    return light * tone
 
 
 def save(img, path):

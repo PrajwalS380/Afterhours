@@ -114,7 +114,7 @@ def bales2(k, x0, x1, y0, y1, d0, d1):
                 a0, a1 = x0 + w * i / nx + 0.012, x0 + w * (i + 1) / nx - 0.012
                 b0, b1 = d0 + l * j / nd + 0.012, d0 + l * (j + 1) / nd - 0.012
                 q0, q1 = y0 + h * iy / ny, y0 + h * (iy + 1) / ny + 0.012
-                k.soft(a0, a1, q0, q1, b0, b1, JUTE, 0.3, 3, c, 0.03)
+                k.soft(a0, a1, q0, q1, b0, b1, JUTE, 0.62, 3, c, 0.05)
                 long_ = a1 - a0 > b1 - b0
                 old = k.turn
                 if not long_:
@@ -138,7 +138,7 @@ def sacks2(k, x0, x1, y0, y1, d0, d1):
         n = max(1, round((x1 - x0) / 0.62))
         for i in range(n):
             a0, a1 = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
-            k.soft(a0 + 0.008, a1 - 0.008, y0 + (y1 - y0) * iy / ny - 0.03, y0 + (y1 - y0) * (iy + 1) / ny + 0.02, d0 + 0.02 * k.rng.random(), d1 - 0.02 * k.rng.random(), JUTE, 0.55, 3,
+            k.soft(a0 + 0.008, a1 - 0.008, y0 + (y1 - y0) * iy / ny - 0.03, y0 + (y1 - y0) * (iy + 1) / ny + 0.02, d0 + 0.02 * k.rng.random(), d1 - 0.02 * k.rng.random(), JUTE, 0.95, 3,
                    np.array(JUTE.colour) * (0.8 + 0.35 * k.rng.random()), 0.02)
 
 
@@ -329,10 +329,12 @@ def the_godown(seed=21):
                 barrels2([paint("33566b"), RUST, paint("8a6a26")])(k, *box(b))
             elif n == "cart":
                 handcart(k, *box(b))
-            elif n == "crates" and b["y0"] < 1 and k.rng.random() < 0.4:
-                tea(k, *box(b))
-            else:
-                crates(k, *box(b))
+            elif n == "crate stack":
+                (crates if k.rng.random() < 0.5 else tea)(k, *box(b))
+            else:                                                                  # what a port stores: no two neighbours are the same
+                goods = (crates, tea, casks, spices, coil, slats, baskets, canvas)
+                at = (int(b["x0"] * 3.1 + b["d0"] * 5.7) + (3 if b["y0"] > 1 else 0)) % len(goods)
+                goods[at](k, *box(b))
     for x0, x1, d0, d1 in godown.VOIDS:                                             # the gallery's edge beams and joists seen from below
         for d in (d0 - 0.1, d1 + 0.1):
             k.chunk = at_top(x0 + 1, "hall")
@@ -364,6 +366,14 @@ def the_godown(seed=21):
         bracket_lamp(k, m + 3.0, 5.0, 0.0, -1, lamps if i != 1 else None, None, 1.4)
         k.lathe(m, 5.5, -1.65, [(0.05, 0), (0.09, 0.06), (0.05, 0.13), (0.02, 0.16)], IRON, 8)
         k.rope([(m, 5.5, -1.65), (m + 0.08, 5.4, -1.65), (m + 0.06, 5.28, -1.65), (m - 0.04, 5.28, -1.65), (m - 0.07, 5.36, -1.65)], 0.02, IRON, 5)
+    from things import scale
+    k.chunk = "middle hall"
+    for x in (16.1,):                                                              # a beam scale hangs over the middle: everything passes it
+        bar(k, (x, TOP - 0.3, 11.0), (x, 4.1, 11.0), 0.03, IRON), bar(k, (x - 0.9, 4.0, 11.0), (x + 0.9, 4.12, 11.0), 0.07, IRON)
+        for e, y in ((x - 0.85, 4.0), (x + 0.85, 4.1)):
+            for a, c in ((-0.3, -0.3), (0.3, -0.3), (0, 0.36)):
+                k.rod((e, y, 11.0), (e + a, y - 1.35, 11.0 + c), 0.008, IRON, 3)
+            k.lathe(e, y - 1.4, 11.0, [(0, 0), (0.42, 0), (0.46, 0.05), (0.42, 0.03), (0, 0.03)], BRASS, 14)
     for m, d in ((6.8, 3.2), (33.0, 19.4)):                                            # under the gallery it would be black
         k.chunk = at_top(m, "hall")
         shade_lamp(k, m, S - 0.2, d if d > 10 else 1.9, 0.5, lamps, 1.0)
@@ -392,6 +402,77 @@ def tea(k, x0, x1, y0, y1, d0, d1):
                 k.box(x, x + 0.04, y, y + h - 0.006, d0 + o - 0.004, d0 + o + 0.036, e, 0, "bd"), k.box(x, x + 0.04, y, y + h - 0.006, d1 - 0.066 + o, d1 - 0.026 + o, e, 0, "fd")
             for d in (d0 + o - 0.004, d1 - 0.066 + o):
                 k.box(a, b, y + h - 0.045, y + h - 0.005, d, d + 0.04, e, 0)
+
+
+def casks(k, x0, x1, y0, y1, d0, d1):
+    """Wooden casks with iron hoops, standing."""
+    nx, nd = max(1, round((x1 - x0) / 0.72)), max(1, round((d1 - d0) / 0.72))
+    for i in range(nx):
+        for j in range(nd):
+            r, h = min((x1 - x0) / nx, (d1 - d0) / nd) / 2 * 0.98, y1 - y0 - 0.05 * ((i + j) % 2)
+            x, d = x0 + (x1 - x0) * (i + 0.5) / nx, d0 + (d1 - d0) * (j + 0.5) / nd
+            k.lathe(x, y0, d, [(r * 0.8, 0), (r * 0.94, h * 0.25), (r, h * 0.5), (r * 0.94, h * 0.75), (r * 0.8, h), (r * 0.74, h), (r * 0.74, h - 0.04), (0, h - 0.04)], OLD.but(colour=("e0b88c", "c49a70")[(i + j) % 2]), 11)
+            for t, w in ((0.12, 0.885), (0.3, 0.965), (0.7, 0.965), (0.88, 0.885)):
+                k.lathe(x, y0 + h * t, d, [(r * w, -0.022), (r * w + 0.008, -0.022), (r * w + 0.008, 0.022), (r * w, 0.022)], IRON, 11)
+
+
+SPICE = ("b8451f", "c98a1e", "7d5a2a", "6f7a35", "a89a72", "3b2a20")
+
+
+def spices(k, x0, x1, y0, y1, d0, d1):
+    """Open sacks, rolled down at the neck, each with its heap: chilli, turmeric, pepper."""
+    nx, nd = max(1, round((x1 - x0) / 0.62)), max(1, round((d1 - d0) / 0.62))
+    k.box(x0, x1, y0, y0 + 0.12, d0, d1, OLD, 0.01)
+    for i in range(nx):
+        for j in range(nd):
+            r, h = min((x1 - x0) / nx, (d1 - d0) / nd) / 2 * 0.97, y1 - y0 - 0.26 - 0.06 * k.rng.random()
+            x, d = x0 + (x1 - x0) * (i + 0.5) / nx, d0 + (d1 - d0) * (j + 0.5) / nd
+            k.lathe(x, y0 + 0.12, d, [(r * 0.86, 0), (r, h * 0.2), (r, h * 0.6), (r * 0.86, h * 0.93), (r * 0.96, h), (r * 0.9, h + 0.045), (r * 0.76, h)], JUTE, 9, tint=np.array(JUTE.colour) * (0.8 + 0.3 * k.rng.random()))
+            k.lathe(x, y0 + 0.12 + h - 0.01, d, [(r * 0.8, 0), (r * 0.4, 0.09), (0.0, 0.14)], Stuff("plain", SPICE[k.rng.integers(len(SPICE))], grime=0.05), 9)
+
+
+def coil(k, x0, x1, y0, y1, d0, d1):
+    """Ship's rope in coils, one on the other."""
+    nx, nd = (2, 1) if x1 - x0 > 1.35 * (d1 - d0) else (1, 2) if d1 - d0 > 1.35 * (x1 - x0) else (1, 1)
+    for i in range(nx):
+        for j in range(nd):
+            r, h = min((x1 - x0) / nx, (d1 - d0) / nd) / 2 * 0.98, y1 - y0
+            x, d = x0 + (x1 - x0) * (i + 0.5) / nx, d0 + (d1 - d0) * (j + 0.5) / nd
+            n = 9
+            out = [(r - 0.018 * (q % 2) - 0.03 * (q > n), h * q / (2 * n)) for q in range(2 * n + 1)]
+            k.lathe(x, y0, d, [(r * 0.5, 0), *out, (r * 0.5, h), (r * 0.5, h - 0.35), (0, h - 0.35)], ROPE, 14, tint=np.array(ROPE.colour) * (0.85 + 0.35 * k.rng.random()))
+
+
+def slats(k, x0, x1, y0, y1, d0, d1):
+    """A cage of laths with straw and a machine inside."""
+    for x in (x0, x1 - 0.07):
+        for d in (d0, d1 - 0.07):
+            k.box(x, x + 0.07, y0, y1, d, d + 0.07, RAW, 0.006, "d")
+    for i in range(5):
+        y = y0 + 0.05 + (y1 - y0 - 0.15) * i / 4
+        for d, e in ((d0 - 0.004, d0 + 0.02), (d1 - 0.02, d1 + 0.004)):
+            k.box(x0, x1, y, y + 0.1, d, e, RAW, 0.004)
+        for x, e in ((x0 - 0.004, x0 + 0.02), (x1 - 0.02, x1 + 0.004)):
+            k.box(x, e, y, y + 0.1, d0, d1, RAW, 0.004)
+    for i in range(4):
+        x = x0 + (x1 - x0) * (i + 0.5) / 4
+        k.box(x - 0.055, x + 0.055, y1 - 0.02, y1, d0, d1, RAW, 0.004)
+    k.soft(x0 + 0.05, x1 - 0.05, y0 + 0.02, y1 - 0.3, d0 + 0.05, d1 - 0.05, Stuff("plain", "b99a55", grime=0.3), 0.3, 3, None, 0.06)
+    m, c = (x0 + x1) / 2, (d0 + d1) / 2
+    k.lathe(m - 0.3, y1 - 0.34, c, [(0, 0), (0.2, 0), (0.2, 0.1), (0.14, 0.12), (0.14, 0.5), (0.2, 0.52), (0.2, 0.6), (0, 0.6)], paint("3f5f5a"), 12, lie="x")
+
+
+def baskets(k, x0, x1, y0, y1, d0, d1):
+    """Baskets of cane, stacked in twos."""
+    nx, nd = max(1, round((x1 - x0) / 0.7)), max(1, round((d1 - d0) / 0.7))
+    h = (y1 - y0) / 2
+    for i in range(nx):
+        for j in range(nd):
+            for q in range(2):
+                r = min((x1 - x0) / nx, (d1 - d0) / nd) / 2 * 0.98
+                x, d = x0 + (x1 - x0) * (i + 0.5) / nx, d0 + (d1 - d0) * (j + 0.5) / nd
+                c = np.array([0.66, 0.48, 0.27]) * (0.75 + 0.4 * k.rng.random())
+                k.lathe(x, y0 + h * q, d, [(r * 0.78, 0), (r * 0.86, h * 0.3), (r * 0.9, h * 0.33), (r * 0.9, h * 0.6), (r * 0.95, h * 0.63), (r * 0.96, h * 0.86), (r, h * 0.88), (r, h * 0.95), (r * 0.5, h * 0.99), (0, h)], Stuff("plain", "ffffff", grime=0.35), 11, tint=c)
 
 
 # ----------------------------------------------------------------------------------------------------------------- the chawl
@@ -493,6 +574,9 @@ def the_chawl(seed=33):
         else:
             m = np.array([(h["u0"] + h["u1"]) / 2, h["y0"] + 1, h["a0"] - 0.1]) if h["axis"] == "x" else np.array([h["a0"] - 0.1, h["y0"] + 1, (h["u0"] + h["u1"]) / 2])
             k.chunk = chunk_of(m)
+            if h.get("broken"):
+                ragged(k, h)
+                continue
             lining(k, h, (GREEN, CAP, OLD)[i % 3])
             if h["kind"] == "door" and i % 3 == 0:
                 curtain(k, h, i)
@@ -553,8 +637,98 @@ def the_chawl(seed=33):
         side = 16.0 if stone else st["c0"] + 0.03 if st["id"] == "left" else st["c1"] - 0.03
         sloped_rail(k, st, side, IRON, iron=True)
     k.turn = None
+    for r in q["rooms"]:
+        if r["use"] == "home":
+            k.chunk = r["id"]
+            home(k, q, r)
     life(k, lamps, S, TOP)
     return k, lamps, q
+
+
+def ragged(k, h):
+    """A hole somebody knocked through a wall: bricks stick out of its sides at every length, rubble at its foot."""
+    u0, u1, y0, y1, a0, a1 = h["u0"], h["u1"], h["y0"], h["y1"], h["a0"], h["a1"]
+    old, r = k.turn, k.rng
+    if h["axis"] == "d":
+        k.turn = SWAP
+    n = 14
+    for i in range(n):
+        a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n - 0.012
+        for sg, u in ((1, u0), (-1, u1)):
+            w = 0.02 + (0.10 if i % 2 else 0.03) * r.random() + 0.16 * (i / n) ** 4
+            e = sorted((u - sg * 0.02, u + sg * w))
+            k.box(*e, a, b, a0 + 0.01 + 0.02 * r.random(), a1 - 0.01 - 0.02 * r.random(), BRICK, 0.006)
+    m = 9
+    for i in range(m):
+        a, b = u0 + (u1 - u0) * i / m, u0 + (u1 - u0) * (i + 1) / m - 0.01
+        k.box(a, b, y1 - 0.02 - 0.12 * r.random() * (1 + 1.2 * abs(i / (m - 1) * 2 - 1)), y1 + 0.02, a0 + 0.01, a1 - 0.01, BRICK, 0.006)
+    bar(k, (u0 - 0.2, y1 + 0.05, (a0 + a1) / 2), (u1 + 0.2, y1 + 0.05, (a0 + a1) / 2), 0.14, OLD)       # a beam they put in so that it holds
+    for sg, d in ((-1, a0 - 0.006), (1, a1 + 0.006)):                                # the plaster fell off round it
+        for u, s_ in ((u0, -1), (u1, 1)):
+            e = [0.05 + 0.16 * r.random() for _ in range(6)]
+            for i in range(5):
+                a, b = y0 + (y1 - y0 + 0.2) * i / 5, y0 + (y1 - y0 + 0.2) * (i + 1) / 5
+                k.quad((u, b, d), (u + s_ * e[i + 1], b, d), (u + s_ * e[i], a, d), (u, a, d), (0, 0, sg), BRICK)
+    for i in range(10):
+        u, d, z = (u0 + 0.1 if i % 2 else u1 - 0.3) + 0.2 * r.random(), a0 - 0.25 + (a1 - a0 + 0.3) * r.random(), 0.04 + 0.05 * r.random()
+        k.box(u, u + 0.08 + 0.12 * r.random(), y0, y0 + z, d, d + 0.1, BRICK, 0.008, "d")
+    k.turn = old
+
+
+POT = Stuff("plain", "a98442", grime=0.3, shine=0.5, metal=0.8)
+TINNED = Stuff("plain", "9a9c9a", grime=0.3, shine=0.45, metal=0.8)
+
+
+def home(k, q, r):
+    """What hangs and lies in every room: a shelf with pots, clothes on pegs, a mat. Never in a door and never thicker than 30 cm."""
+    S, rng = q["size"]["storey"], k.rng
+    y = r["floor"] * S
+    free = []                                                                     # walls: (axis, face, looks to, from, to)
+    for axis, at, sg, a, b in (("x", r["d0"], 1, r["x0"], r["x1"]), ("x", r["d1"], -1, r["x0"], r["x1"]), ("d", r["x0"], 1, r["d0"], r["d1"]), ("d", r["x1"], -1, r["d0"], r["d1"])):
+        cut = [(h["u0"] - 0.15, h["u1"] + 0.15) for h in q["holes"] if h["axis"] == axis and h["floor"] == r["floor"] and min(abs(h["a0"] - at), abs(h["a1"] - at)) < 0.02]
+        u = a + 0.15
+        for c0, c1 in sorted(cut) + [(b - 0.15, b)]:
+            if c0 - u > 1.0:
+                free.append((axis, at, sg, u, c0))
+            u = max(u, c1)
+    rng.shuffle(free)
+    free = [(w[0], float(w[1]), int(w[2]), float(w[3]), float(w[4])) for w in free]
+    for i, (axis, at, sg, a, b) in enumerate(free[:3]):
+        k.turn = (lambda p, at=at, sg=sg: np.stack([p[:, 0], p[:, 1], at + sg * p[:, 2]], 1)) if axis == "x" else (lambda p, at=at, sg=sg: np.stack([at + sg * p[:, 2], p[:, 1], p[:, 0]], 1))
+        m, w = (a + b) / 2, min(b - a - 0.1, 1.5)
+        if i == 0:                                                                # pots on two boards
+            for j, h in enumerate((1.78, 2.2)):
+                k.box(m - w / 2, m + w / 2, y + h - 0.03, y + h, 0.0, 0.26, TEAK, 0.006, "f")
+                x = m - w / 2 + 0.14
+                while x < m + w / 2 - 0.1:
+                    z = 0.07 + 0.05 * rng.random()
+                    k.lathe(x, y + h, 0.14, [(z * 0.7, 0), (z, z * 0.6), (z * 0.95, z * 1.3), (z * 0.6, z * 1.7), (z * 0.75, z * 1.95), (0, z * 2.0)], POT if rng.random() < 0.5 else TINNED, 9)
+                    x += 2 * z + 0.05
+            for x in (m - w / 2 + 0.1, m + w / 2 - 0.13):
+                k.box(x, x + 0.03, y + 1.6, y + 1.75, 0.0, 0.2, IRON, 0, "f")
+            for j in range(3):                                                    # ladles and pans below
+                x = m - 0.35 + j * 0.33
+                k.rod((x, y + 1.73, 0.03), (x, y + 1.48, 0.03), 0.008, TINNED, 4), k.disc(x, y + 1.4, 0.035, 0.1, TINNED, 9, lie="d")
+        elif i == 1:                                                              # clothes on pegs
+            k.box(m - w / 2, m + w / 2, y + 1.82, y + 1.9, 0.0, 0.03, TEAK, 0.006, "f")
+            for j in range(3):
+                x = m - w / 2 + 0.1 + j * w / 3
+                k.rod((x + 0.1, y + 1.86, 0.02), (x + 0.1, y + 1.9, 0.1), 0.01, IRON, 4)
+                hang(k, (x, y + 1.84, 0.07), (x + 0.24, y + 1.84, 0.07), 0.6 + 0.5 * rng.random(), Stuff("plain", CLOTHS[rng.integers(len(CLOTHS))], grime=0.15), 5, 2.0, 0.035)
+        else:                                                                     # a mirror, or a cloth with a border on the wall
+            s = Stuff("plain", CLOTHS[rng.integers(len(CLOTHS))], grime=0.2)
+            k.box(m - 0.45, m + 0.45, y + 1.25, y + 2.15, 0.0, 0.012, s, 0, "f")
+            for o, c in ((0.07, CLOTHS[rng.integers(len(CLOTHS))]), (0.16, CLOTHS[rng.integers(len(CLOTHS))])):
+                e = Stuff("plain", c, grime=0.2)
+                for q0 in ((m - 0.45 + o, m + 0.45 - o, y + 1.25 + o, y + 1.28 + o), (m - 0.45 + o, m + 0.45 - o, y + 2.12 - o, y + 2.15 - o), (m - 0.45 + o, m - 0.42 + o, y + 1.28 + o, y + 2.12 - o), (m + 0.42 - o, m + 0.45 - o, y + 1.28 + o, y + 2.12 - o)):
+                    k.box(*q0, 0.012, 0.016, e, 0, "fd")
+    k.turn = None
+    x, d = (r["x0"] + r["x1"]) / 2, (r["d0"] + r["d1"]) / 2                             # a mat of reed
+    s = Stuff("plain", ("a5854e", "8f4a35", "4a6a72")[rng.integers(3)], grime=0.35)
+    k.box(x - 1.1, x + 1.1, y, y + 0.012, d - 0.7, d + 0.7, s, 0, "d")
+    for o in (0.1, 0.2):
+        for e in (d - 0.7 + o, d + 0.67 - o):
+            k.box(x - 1.1 + o, x + 1.1 - o, y + 0.012, y + 0.014, e, e + 0.03, CLAY, 0, "d")
 
 
 def a_in(x, W, WING):

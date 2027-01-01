@@ -263,7 +263,7 @@ class Kit:
     def soft(self, x0, x1, y0, y1, d0, d1, s, bulge=0.25, cuts=4, tint=None, rough=0.0):
         """A stuffed thing: bale, sack, cushion. Flat below, round everywhere else."""
         c, h = np.array([(x0 + x1) / 2, (y0 + y1) / 2, (d0 + d1) / 2]), np.array([x1 - x0, y1 - y0, d1 - d0]) / 2
-        g = np.linspace(-1, 1, cuts + 1)
+        g = np.linspace(-1, 1, cuts + 1) if cuts != 3 else np.array([-1, -0.74, 0.74, 1])      # three: all the bend at the edges
         U, V = np.meshgrid(g, g)
         U, V = U.ravel(), V.ravel()
         k = cuts + 1

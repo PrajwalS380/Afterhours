@@ -39,8 +39,9 @@ def make():
         h.wall("x", BACK, I, L, WING + I, y, t, [door(f, (1.2, 4.2, 2.4)[f], 1.4)])
         h.wall("x", BACK, I, W - WING - I, R, y, t, [door(f, (28.6, 26.2, 28.0)[f], 1.4)])
         h.wall("x", BACK, I, WING + I, W - WING - I, y, t, [door(f, 8.0), window(f, 11.0), door(f, 16.4, 1.6), window(f, 19.6), door(f, 22.4)])
-        for x, d in ((WING, (11.5, 11.6, 11.3)[f]), (A, None), (C, None), (W - WING - I, (11.6, 11.4, 11.5)[f])):
-            h.wall("d", x, I, BACK + I, B, y, t, [door(f, d if d else (11.9 if x == A else 11.9) if f == 1 else 8.9 if False else 11.9, 1.4)] if d else [])
+        # between the rooms of each wing somebody broke the wall through: wide, ragged, and one fight for the whole row
+        for x, d in ((WING, (11.0, 11.1, 10.9)[f]), (A, None), (C, None), (W - WING - I, 11.38)):
+            h.wall("d", x, I, BACK + I, B, y, t, [("door", d, d + 2.2, 0.0, 2.45, dict(up(f), broken=1))] if d else [])
     for f in fl:                                          # beside the stair door a piece of wall: behind it one waits unseen
         h.box("wall", 16.15, 16.4, f * S, f * S + HIGH, BACK + I, BACK + I + 0.25, BRICK)
     # ------------------------------------------------ floors
