@@ -447,13 +447,12 @@ func test_sounds_and_voices() -> void:
 		KvPrefs.put("hear", q[0])
 		assert_eq(KvSurviveNight.EARS.find(str(KvPrefs.v("hear"))), q[1], "hear")
 	tried["hear"] = true
-	# OPEN (the Lead's file, in box/agent-d.md): changed in the middle of a night it does nothing until the next one. When this
-	# line fails, it is mended: then the three values have to be 0, 1, 2.
+	# in the middle of a night too, not only when the next one begins
 	assert_eq(await _each("hear", ["off", "team", "near"], func() -> int:
 		n._settings(true)
 		n.set_page._put("hear", KvPrefs.v("hear"))
 		n._settings(false)
-		return n.voice.ear), [2, 2, 2], "hear: the open fault")
+		return n.voice.ear), [0, 1, 2], "hear, at once")
 	await _close()
 
 
