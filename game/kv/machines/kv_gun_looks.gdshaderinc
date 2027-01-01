@@ -425,6 +425,8 @@ float look_share(int kind, int pattern) {        // what it lies on. Bare steel,
 	return kind == GLAZE ? 0.0 : look_on.z;
 }
 
+#include "res://game/kv/machines/kv_gun_pictures.gdshaderinc"
+
 // Mikkelsen's way: what is higher or lower bends the light, whatever way the skin was cut
 vec3 look_bent(vec3 n, vec3 at, float h) {
 	vec3 dx = dFdx(at);

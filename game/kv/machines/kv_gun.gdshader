@@ -82,13 +82,20 @@ void fragment() {
 	vec3 side = abs(cross(dFdx(rest), dFdy(rest)));
 	vec2 p = side.x >= max(side.y, side.z) ? vec2(-rest.z, rest.y) : side.y >= side.z ? vec2(-rest.z, rest.x + 0.036) : vec2(rest.x, rest.y);
 	vec2 masks = share > 0.0 && look_grade < 4 ? look_masks(rest, p, px) * (1.0 - smoothstep(0.004, 0.014, px / look_scale)) * (1.0 - calm) : vec2(0.0);
+	vec3 drawn = vec3(0.0);
+	float drawn_high = 0.0;
+	if (look_pattern >= 40) {                                   // a picture composed for this stock
+		share = look_picture(rest, kind, pattern, px, drawn, drawn_high) * step(rest.y, reach.z);
+		calm = 0.0;
+		masks = vec2(0.0, drawn_high);
+	}
 	if (look_grade == 1 && share > 0.5) {                       // paint, brushed on by hand over whatever is there
 		if (kind != METAL && kind != PAINT) {
 			under = c * 1.1;
 			under_metal = 0.0;
 		}
 		kind = PAINT;
-		c = mix(mix(look_a, look_b, masks.x), look_c, masks.y);
+		c = look_pattern >= 40 ? drawn : mix(mix(look_a, look_b, masks.x), look_c, masks.y);
 		float brush = texture(grain_tex, p * vec2(1.3, 41.0)).b - 0.5;
 		c *= (1.0 + brush * 0.34 * near) * mix(1.0, 0.50, calm);
 		c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.84) * 0.80;         // years of sun
@@ -307,6 +314,7 @@ void fragment() {
 	ROUGHNESS = clamp(rough, 0.05, 1.0);
 	METALLIC = metal;
 	EMISSION += ALBEDO * room_light.rgb * room_light.a * 0.7;
+	EMISSION += kind == 10 ? c * 0.45 * mix(1.0, 0.1, smoothstep(3.0, 6.0, length(VERTEX))) : vec3(0.0);      // a small lit window: dim, and for you only (D-1895)
 #ifdef KV_LOOK
 	EMISSION += glow * (1.0 - snow) * (1.0 - 0.7 * wet) * mix(1.0, 0.1, smoothstep(3.0, 6.0, length(VERTEX)));      // for you, not for your enemy (D-1895)
 #endif

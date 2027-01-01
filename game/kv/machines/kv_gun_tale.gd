@@ -64,9 +64,39 @@ func _tie(at: Array) -> void:
 			var to := s.get_bone_rest(b).origin + Vector3(-(at[2] + float(told.get("off", 0.0085))) / at[4], 0, 0)
 			s.set_bone_rest(b, Transform3D(Basis(), to))
 			s.set_bone_pose_position(b, to)
+	_own()
 	if at.size() > 5:                                     # barrels that tip open take it with them
 		_on = at[5]
 		_home = it.position - KvMachine._v(of.shape.told.parts[of.shape.parts[_on]].at)
+
+
+## The sculpted part that only this look has: round the fore end, under the stock, or along both its sides.
+func _own() -> void:
+	var fit: Dictionary = KvGunLook.OWN.get("rifle" if of.kind == "longeye" else of.kind, {})
+	for p: String in it.parts:
+		if not p.begins_with("own_"):
+			continue
+		var f: Array = fit.get(p.get_slice("_", 1), [])
+		if f.is_empty() or f[-1] == 0:                    # no room for it on this gun
+			it.skeleton.set_bone_pose_scale(it.parts[p], Vector3.ONE * 0.0001)
+			continue
+		var b := Basis.IDENTITY
+		var to := Vector3.ZERO
+		match p:
+			"own_rope":
+				to = Vector3(0, f[1], -f[0])
+				b = Basis.from_scale(Vector3(f[2] / 0.0175, f[3] / 0.0185, f[4] / 0.050))
+			"own_board":
+				var long := Vector2(f[2] - f[0], f[3] - f[1])
+				to = Vector3(0, f[1], -f[0])
+				b = Basis(Vector3.RIGHT, long.angle()).scaled_local(Vector3.ONE * (long.length() / 0.180))
+			_:
+				to = Vector3(f[2] * (-1.0 if p.ends_with("l") else 1.0), f[1], -f[0])
+				b = Basis.from_scale(Vector3.ONE * (f[3] / 0.120))
+		var me := it.transform.affine_inverse() * Transform3D(b, to)
+		var bone: int = it.parts[p]
+		it.skeleton.set_bone_rest(bone, Transform3D(Basis.IDENTITY, me.origin))
+		it.skeleton.set_bone_pose(bone, me)
 
 
 ## What KvGunShape.move_parts was told.

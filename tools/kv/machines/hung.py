@@ -3,7 +3,8 @@ Zero is where it hangs. The game puts that place beside the barrel of each gun (
 hang_1 hangs from there; hang_2 may hang from hang_1. Everything is seen from the left, so it is flat towards the gun."""
 from math import cos, pi, sin
 
-from arms import P, bright, dark, knob, rc, steel, wood
+from arms import P, bright, dark, knob, rc, side, steel, wood
+from form import GLAZE, GLOW, add, cross, mul, sub, unit
 from rig import CLOTH, ENAMEL, LEATHER, METAL, PAINT, WOOD, WOVEN
 from tales import brass, copper, drop, string
 
@@ -37,6 +38,122 @@ def skin(f, rows, n=12, soft=50, ends=(True, True)):
         rows = [q for k, q in enumerate(rows) if k % 2 == 0 or k == len(rows) - 1]
     with f.must():
         f.loft([[P(mx + t * sin(2 * pi * i / n), s + w * cos(2 * pi * i / n), y) for i in range(n)] for y, s, w, t, mx in rows], soft, ends)
+
+
+# ---------------------------------------------------------------- a part of its own (KvGunLook.OWN says where it sits on each gun)
+def own(f, name):
+    f.joint(name, P(0, 0, 0), (0, 0, -1), 0.0, 1.0)
+    return f.part(name)
+
+
+def own_rope(f, colour, turns=9):
+    """A rope wound round the fore end, 5 cm long, half as wide 17.5 mm and half as high 18.5: its two ends stick out, one with a knot."""
+    near = f.fine > 0.6
+    r, step = 0.0028, 0.050 / turns
+    n = (22 if near else 12) * turns
+
+    def at(u, out=0.0):                                                                   # round with flat sides, as a fore end is
+        a = 2 * pi * u * turns - 0.9
+        k = 2 / 2.7
+        c, d = cos(a), sin(a)
+        return P((0.0175 + out) * abs(c) ** k * (1 if c > 0 else -1), 0.050 * (u - 0.5), (0.0185 + out) * abs(d) ** k * (1 if d > 0 else -1))
+    with own(f, "own_rope"), f.must():
+        string(f, colour)
+        rings = []
+        for i in range(n + 1):
+            u = i / n
+            a, b, c = at(max(u - 0.002, 0)), at(min(u + 0.002, 1)), at(u, r * 0.55)
+            way = unit(sub(b, a))
+            out = unit((c[0], c[1], 0.0))
+            side = unit(cross(way, out))
+            m = 7 if near else 5
+            rings.append([add(c, add(mul(out, r * cos(2 * pi * j / m)), mul(side, r * 1.06 * sin(2 * pi * j / m)))) for j in range(m)])
+        f.loft(rings, 80)
+        for u, s in ((0.02, -1), (0.98, 1)):                                              # the ends: pushed under, a hand's width left over
+            c = at(u, r)
+            f.tube([c, add(c, P(-0.004, s * 0.006, -0.005)), add(c, P(-0.006, s * 0.008, -0.014)), add(c, P(-0.005, s * 0.005, -0.024))], r * 0.85, 7)
+            f.ball(add(c, P(-0.006, s * 0.0076, -0.0125)), r * 1.9, 8, 5)
+            tip = add(c, P(-0.005, s * 0.005, -0.024))
+            f.ball(add(tip, P(0, 0, -0.0015)), r * 1.45, 7, 4)
+
+
+def own_board(f):
+    """The carved board of a lorry, 18 cm long, under the lower edge of a stock: shells cut from wood, a flower in each, tassels between."""
+    near = f.fine > 0.6
+    n, wide = 6, 0.030
+    with own(f, "own_board"), f.must():
+        out = [(0.0, 0.004), (0.180, 0.004)]
+        for k in reversed(range(n)):
+            m = (k + 0.5) * wide
+            out += [(m + 0.0138 * cos(pi * i / (8 if near else 4)), -0.0125 - 0.0125 * sin(pi * i / (8 if near else 4))) for i in range(9 if near else 5)]
+        f.pen((168, 44, 32), PAINT, 1, 0.42)
+        f.plate(out, -0.0062, 0.0062, 0.0008)
+        f.pen((222, 168, 58), PAINT, 1, 0.42)
+        for x in (-1, 1):
+            f.box(*sorted((x * 0.0060, x * 0.0084)), -0.0040, 0.0036, -0.1805, 0.0005, 0.0005)
+            for k in range(n):
+                m = (k + 0.5) * wide
+                c = (54, 128, 92) if k % 2 else (222, 168, 58)
+                with side(f, P(x * 0.0060, m, -0.0125), x):
+                    f.pen(c, PAINT, 1, 0.42)
+                    f.turned([(0, 0.0104), (0.0016, 0.0098), (0.0016, 0.0076), (0.0006, 0.0070), (0.0006, 0.0)], 14 if near else 8, "z", 35)
+                    f.pen((226, 206, 164), PAINT, 1, 0.42)
+                    if near:
+                        for i in range(6):                                                # petals, carved
+                            a = pi * i / 3
+                            f.ball((0.0042 * cos(a), 0.0042 * sin(a), 0.0008), 0.0022, 6, 4)
+                    f.pen((190, 58, 40), PAINT, 1, 0.42)
+                    f.ball((0, 0, 0.0012), 0.0022, 7, 4)
+        for k in range(1, n):                                                             # black and gold tassels, they keep the eye of envy away
+            m = k * wide
+            f.pen((222, 168, 58), ENAMEL, 0, 0.3)
+            f.ball(P(0, m, -0.0160), 0.0030, 7, 5)
+            f.pen((30, 27, 28) if k % 2 else (176, 48, 34), WOVEN, 1, 0.92)
+            q = 8 if near else 5
+            f.loft([[P(a * cos(2 * pi * i / q), m + a * sin(2 * pi * i / q), y) for i in range(q)] for y, a in ((-0.0180, 0.0016), (-0.0205, 0.0036), (-0.0250, 0.0030), (-0.0400, 0.0054))], 40)
+
+
+def own_houses(f):
+    """A row of small houses against the stock, 12 cm long, on each side: roofs, doors, and a light in most of the windows."""
+    near = f.fine > 0.6
+    for x, name in ((-1, "own_houses_l"), (1, "own_houses_r")):
+        with own(f, name), f.must():
+            X = lambda a: x * a
+            bx = lambda a, b, y0, y1, s0, s1, e=0.0: f.box(*sorted((X(a), X(b))), y0, y1, -s1, -s0, e)
+            s = -0.060
+            for k, (w, h, c, lit, roof) in enumerate(((0.019, 0.0150, (96, 72, 104), (1, 0), 1), (0.023, 0.0205, (150, 96, 84), (1, 1), 0), (0.017, 0.0165, (88, 84, 120), (0, 1), 1), (0.025, 0.0235, (120, 78, 92), (1, 1), 2), (0.019, 0.0175, (158, 112, 84), (1, 0), 1), (0.017, 0.0140, (92, 76, 110), (1, 1), 0))):
+                deep = 0.0034 + 0.0009 * (k % 3)
+                f.pen(c, PAINT, 1, 0.62)
+                bx(-0.0015, deep, -0.0100, -0.0100 + h, s, s + w - 0.0002, 0.0004)
+                top = -0.0100 + h
+                f.pen((58, 40, 48), PAINT, 1, 0.6)
+                if roof == 1:                                                             # tiles, falling to the street
+                    f.loft([[P(X(a), q, y) for a, y in ((-0.0015, top - 0.0004), (deep + 0.0016, top - 0.0010), (deep + 0.0012, top + 0.0002), (-0.0015, top + 0.0046))] for q in (s - 0.0008, s + w + 0.0006)], 20)
+                elif roof == 2:                                                           # a flat one with a tank on it
+                    bx(-0.0015, deep + 0.0008, top, top + 0.0012, s - 0.0004, s + w, 0.0)
+                    bx(-0.0012, 0.0036, top + 0.0024, top + 0.0070, s + 0.0060, s + 0.0125, 0.0005)
+                else:
+                    bx(-0.0015, deep + 0.0010, top, top + 0.0014, s - 0.0004, s + w, 0.0)
+                for i, on in enumerate(lit):
+                    m = s + w * (0.28 + 0.44 * i)
+                    for row in range(2 if h > 0.019 else 1):
+                        y = top - 0.0062 - 0.0078 * row
+                        f.pen((226, 206, 164), PAINT, 1, 0.5)
+                        if near:
+                            bx(deep - 0.0002, deep + 0.0007, y + 0.0022, y + 0.0029, m - 0.0028, m + 0.0028)
+                            bx(deep - 0.0002, deep + 0.0010, y - 0.0031, y - 0.0024, m - 0.0032, m + 0.0032)
+                            for q in (-0.0027, 0.0021):
+                                bx(deep - 0.0002, deep + 0.0006, y - 0.0024, y + 0.0022, m + q, m + q + 0.0006)
+                        if on or row:
+                            f.pen((255, 176, 84) if (k + i + row) % 3 else (255, 206, 128), GLOW, 0, 0.5)
+                        else:
+                            f.pen((26, 24, 34), GLAZE, 0, 0.3)
+                        bx(deep - 0.0004, deep + 0.0002, y - 0.0024, y + 0.0022, m - 0.0021, m + 0.0021)
+                        if near:                                                          # a cross of thin bars before it
+                            f.pen((58, 40, 48), PAINT, 1, 0.6)
+                            bx(deep + 0.0001, deep + 0.0005, y - 0.0024, y + 0.0022, m - 0.0003, m + 0.0003)
+                            bx(deep + 0.0001, deep + 0.0005, y - 0.0004, y + 0.0001, m - 0.0021, m + 0.0021)
+                s += w + 0.0002
 
 
 def night_bus(f):
@@ -393,5 +510,20 @@ def dusk(f):
             f.turned([(0.0030, 0.0020), (0.0074, 0.0020), (0.0074, 0.0016)], 10, "y", 40)
 
 
-HUNG = dict(night_bus=night_bus, mango_crate=mango_crate, ferry=ferry, kite=kite, washing_line=washing_line, catch=catch, lorry=lorry, monsoon=monsoon, tin_roof=tin_roof, chilli=chilli, chart=chart, dusk=dusk)
-FACES = dict(night_bus=dict(near=1060, middle=600), ferry=dict(near=1460, middle=560), chart=dict(near=1500, middle=520), chilli=dict(near=960, middle=380), mango_crate=dict(near=1080, middle=500), washing_line=dict(near=1120, middle=500), lorry=dict(near=1200, middle=560))      # what packs worse
+def ferry_more(f):
+    ferry(f)
+    own_rope(f, (186, 160, 112))
+
+
+def lorry_more(f):
+    lorry(f)
+    own_board(f)
+
+
+def dusk_more(f):
+    dusk(f)
+    own_houses(f)
+
+
+HUNG = dict(night_bus=night_bus, mango_crate=mango_crate, ferry=ferry_more, kite=kite, washing_line=washing_line, catch=catch, lorry=lorry_more, monsoon=monsoon, tin_roof=tin_roof, chilli=chilli, chart=chart, dusk=dusk_more)
+FACES = dict(night_bus=dict(near=1060, middle=600), ferry=dict(near=5000, middle=2300), dusk=dict(near=4900, middle=2300), chart=dict(near=1500, middle=520), chilli=dict(near=960, middle=380), mango_crate=dict(near=1080, middle=500), washing_line=dict(near=1120, middle=500), lorry=dict(near=4700, middle=2250))      # what packs worse
