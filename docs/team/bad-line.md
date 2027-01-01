@@ -88,8 +88,8 @@ What is left, all small:
    not committed: right in 2 s late and lost, and nobody is helped who shouldn't be.
 10. **A lid stays shut when the server itself stands still for 2 s** at the start of the work. Then it notices no gap (`gap_from`), for its own ticks
    stood too. Only when the server hangs, so not urgent.
-11. **Others still leap when a late line comes back:** up to 12 leaps of over 0.3 m in a tick after 2 s, 1.5 m at most. Lost or halted it is up to 10,
-   mostly 0.5 to 0.7 m. They do stand still while it is silent, as they should.
+11. **Others still leap when the line comes back** after 2 s: late or lost up to 12 leaps of over 0.3 m in a tick, 2.0 m at most; halted up to 5, 0.7 m
+   at most. They do stand still while it is silent, as they should.
 12. **Who stands and loads is shoved along by a teammate who runs into them,** about 4 m, and with a 0.3 s hole the phone learns it in one pull of 0.8 to 1.3 m.
    That is no fault of the line. Should a runner slide past instead? For the Lead.
 
