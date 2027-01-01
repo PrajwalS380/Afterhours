@@ -148,7 +148,7 @@ func test_the_surf_never_ends() -> void:
 	lane.free()
 
 
-## Out of the sea on foot, without a jump, over every kind of steps: round the lane's hill, and up to the quay (K-63).
+## Out of the sea on foot, without a jump and straight on (no cover stands before these places), over every kind of steps: round the lane's hill, and up to the quay (K-63).
 func test_one_walks_out_of_the_sea() -> void:
 	for wide: bool in [false, true]:
 		await get_tree().process_frame
@@ -160,7 +160,7 @@ func test_one_walks_out_of_the_sea() -> void:
 		KvGroundPlan.wanted = true
 		await get_tree().physics_frame
 		for c: Array in ([[Vector3(-24, 0, 24), Vector3.RIGHT], [Vector3(-24, 0, 82.5), Vector3.RIGHT], [Vector3(-24, 0, 108), Vector3.RIGHT], [Vector3(-24, 0, 221), Vector3.RIGHT]] if wide
-				else [[Vector3(85.9, 0, -66), Vector3.BACK], [Vector3(50.1, 0, 66), Vector3.FORWARD], [Vector3(100, 0, -74), Vector3.BACK], [Vector3(174, 0, 0), Vector3.LEFT]]):
+				else [[Vector3(85.9, 0, -66), Vector3.BACK], [Vector3(50.1, 0, 66), Vector3.FORWARD], [Vector3(97, 0, -74), Vector3.BACK], [Vector3(174, 0, 0), Vector3.LEFT]]):
 			var w := KvWalker.new()
 			lane.add_child(w)
 			w.ways = KvWays.of(lane.plan)
