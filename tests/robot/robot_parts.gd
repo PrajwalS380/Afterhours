@@ -70,11 +70,12 @@ func regions() -> Array:
 func _tour(part: String) -> String:
 	var done := 0
 	var many := 0
+	var unseen: PackedStringArray = []       # the clock on the wall ends a tour: say what it never got to
 	var all := regions()
 	for k in all.size():
 		var q: Array = all[(k + r.dice.seed - 1) % all.size()]
 		if r.late():
-			many += 1
+			unseen.append(q[0])
 			continue
 		await r.set_down(q[1])
 		r.map = RobotMap.new()
@@ -87,7 +88,7 @@ func _tour(part: String) -> String:
 			_promised(q)
 		many += goals.size()
 		done += await _all(part, goals)
-	return "%d of %d" % [done, many]
+	return "%d of %d" % [done, many] + ("" if done == many else ", %d never reached" % (many - done)) + ("" if unseen.is_empty() else ", not looked at at all: " + ", ".join(unseen))
 
 
 ## Rooms of the plan that no feet can reach.
