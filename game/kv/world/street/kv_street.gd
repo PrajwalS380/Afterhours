@@ -203,7 +203,7 @@ static func eyes(p: Vector3, street := 0) -> float:
 	return 1.0
 
 
-## All its shapes, unpacked on all cores. One shape serves every street that shows it, as long as one of them does.
+## All its shapes. One shape serves every street that shows it, as long as one of them does.
 static func _unpack(files: Array) -> Dictionary:
 	var todo := []
 	var out := {}
@@ -213,14 +213,9 @@ static func _unpack(files: Array) -> Dictionary:
 			out[path] = old
 		else:
 			todo.append(path)
-	var made := []
-	made.resize(todo.size())
-	if not todo.is_empty():
-		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(
-			func(i: int) -> void: made[i] = (load(todo[i]) as KvPressed).arrays(), todo.size(), -1, true, "street shapes"))
-	for i in todo.size():
-		out[todo[i]] = KvPressed.made(made[i])
-		_shapes[todo[i]] = weakref(out[todo[i]])
+	out.merge(KvPressedMesh.all(todo))
+	for path: String in todo:
+		_shapes[path] = weakref(out[path])
 	return out
 
 

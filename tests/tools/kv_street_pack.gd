@@ -62,7 +62,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int, coarse: bool) -> KvPressed:
+func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int, coarse: bool) -> KvPressedMesh:
 	var of := {}
 	var index := PackedInt32Array()
 	var take := PackedInt32Array()
@@ -113,4 +113,7 @@ func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int,
 	arr[Mesh.ARRAY_CUSTOM0] = K0
 	arr[Mesh.ARRAY_CUSTOM1] = K1
 	arr[Mesh.ARRAY_INDEX] = index
-	return KvPressed.press(arr)
+	KvPressedMesh.packing = true
+	var m := KvPressedMesh.new()
+	m.pressed = [KvPressed.press(arr, KvPressed.HOUSE)]
+	return m
