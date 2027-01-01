@@ -83,7 +83,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 
 ## K-64: a lighter port and lane (`renders/K-64-weight.webp`, left before, right after)
 
-The same pictures with far fewer triangles; the phone file is 440 KB smaller, too. 
+The same pictures with far fewer triangles; the phone file is 449 KB smaller, too.
 
 Middle, draws / triangles:
 
