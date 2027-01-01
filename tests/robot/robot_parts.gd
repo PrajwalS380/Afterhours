@@ -12,6 +12,16 @@ func play(part: String) -> String:
 		"stairs": return await _tour(part)
 		"doors": return await _tour(part)
 		"walk": return await _walk()
+	var d := RobotDeeds.new()
+	d.r = r
+	d.p = self
+	match part:
+		"roofs": return await d.roofs()
+		"guns": return await d.guns()
+		"bag": return await d.bag()
+		"sea": return await d.sea()
+		"land": return await d.land()
+		"night": return await d.night()
 	return "no such part"
 
 
@@ -24,6 +34,10 @@ func _walk() -> String:
 	await r.set_down(from)
 	r.map.measure(r.walker.body, [from], AABB(from, Vector3.ZERO).expand(to).grow(12.0))
 	print("way ", r.map.way(r.feet(), to))
+	var seen := AABB(from, Vector3.ZERO)
+	for i: int in r.map.all():
+		seen = seen.expand(r.map.net.get_point_position(i))
+	print("sees %d places, %s" % [r.map.net.get_point_count(), seen])
 	var said: String = await r.walk_to(to)
 	return "there" if said == "" else said
 
@@ -46,8 +60,7 @@ func regions() -> Array:
 		for h: Dictionary in KvQuarterPlan.insides():
 			var d: Vector2 = KvQuarterPlan.door(h, h.doors[0], 1.2)
 			out.append(["port " + h.id, Vector3(d.x, r.plan.level(d.x, d.y), d.y), AABB(Vector3(h.x0 - 4.0, -2, h.z0 - 4.0), Vector3(h.x1 - h.x0 + 8.0, 30, h.z1 - h.z0 + 8.0))])
-	else:
-		out.append(["lane", Vector3(20.5, r.plan.level(20.5, 0.0), 0.0), AABB(Vector3(-4, -2, -17), Vector3(122, 40, 34))])
+	out.append(["lane", Vector3(20.5, r.plan.level(20.5, 0.0), 0.0), AABB(Vector3(-4, -2, -17), Vector3(122, 40, 34))])
 	return out.filter(func(q: Array) -> bool: return only == "" or q[0].begins_with(only))
 
 

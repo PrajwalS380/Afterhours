@@ -11,6 +11,7 @@ const FLOOR := 0.5                       ## m: what lies further apart than this
 const RISE := 0.30                       ## m one place may be higher than the one beside it
 const DROP := 0.90                       ## m one steps down without jumping (KvWays.KEEP)
 const EVEN := 0.13                       ## m: a higher edge than this stops a walking body; a ramp has none
+const WIDE := 0.40                       ## m: over so narrow a gap the body goes on
 const TALL := 1.72
 
 var body: PlayerBody
@@ -61,6 +62,8 @@ func measure(b: PlayerBody, starts: Array, where: AABB, most := 400000) -> void:
 			if not area.has_point(q):
 				continue
 			var y := _under(Vector3(q.x, p.y + RISE + 0.05, q.z), RISE + 0.05 + DROP)
+			if y != -INF and y < p.y - 0.12:
+				y = _over(Vector3(q.x, p.y, q.z), y)
 			if y == -INF or y > p.y + RISE or not _even(p, Vector3(q.x, y, q.z)):
 				continue
 			q.y = y
@@ -99,6 +102,19 @@ func _under(p: Vector3, deep: float) -> float:
 	_q.to = p - Vector3(0, deep, 0)
 	var h := _space.intersect_ray(_q)
 	return -INF if h.is_empty() or (h.normal as Vector3).y < 0.7 else (h.position as Vector3).y
+
+
+## A body doesn't fall into a gutter that is narrower than itself: it lies on both edges. → the height there, or `y`.
+func _over(p: Vector3, y: float) -> float:
+	for d: Vector3 in [Vector3(1, 0, 0), Vector3(0, 0, 1)]:
+		for a: float in [0.2, 0.1, 0.3]:
+			var one := _under(p - d * a + Vector3.UP * 0.2, 0.34)
+			if one == -INF:
+				continue
+			var two := _under(p + d * (WIDE - a) + Vector3.UP * 0.2, 0.34)
+			if two != -INF:
+				return maxf(y, minf(one, two) - 0.02)
+	return y
 
 
 ## Between two places the ground may rise, but not in one edge.

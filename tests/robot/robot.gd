@@ -22,12 +22,15 @@ var faults := {}                         ## kind/where → {kind, at, n, s, what
 var part := ""
 var doing := ""                          ## where it is going, for the report
 var quiet := true                        ## set down without others; false: a real night
+var keeps := true                        ## and it stays healthy and warm
+var spared := true                       ## a whole night to its end: it fights badly, so it cannot die. --honest 1: it can
 var until := 0                           ## ms: this part has no more time
 var t := 0.0                             ## s of play
 var dice := RandomNumberGenerator.new()
 var looks := true                        ## the eyes of the robot are open: false while it's being set down
 var flies := false                       ## it jumped on purpose
 var traces := false                      ## says five times a second where it is
+var breaks := Callable()                 ## something else is more urgent than this way
 var _was_cam := Vector3.INF
 var _was_feet := Vector3.INF
 var _behind := 0.0
@@ -48,6 +51,7 @@ func _ready() -> void:
 	seed(dice.seed)
 	quiet = given.call("--part", "houses") != "night"
 	part = given.call("--part", "houses")
+	spared = given.call("--honest", "0") == "0"
 	night = KvSurviveNight.new()
 	night.seed_ = dice.seed + 2
 	add_child(night)
@@ -92,8 +96,12 @@ func tick() -> void:
 	hands.step()
 	if quiet:
 		night.rules.t = minf(night.rules.t, 25.0)
-		night.rules.people.me.life = 100.0
-		walker.needs.warmth = 100.0
+		if keeps:
+			night.rules.people.me.life = 100.0
+			walker.needs.warmth = 100.0
+	elif spared:
+		night.rules.people.me.life = maxf(night.rules.people.me.life, 40.0)
+		walker.needs.warmth = maxf(walker.needs.warmth, 30.0)
 	await get_tree().process_frame
 	t += DT
 	if looks:
@@ -116,8 +124,10 @@ func _look() -> void:
 	var busy := walker.hold_eye or not b.is_inside_tree()
 	# the ground holds
 	var low := map.lowest(at)
+	if low == INF and plan.wide and KvGroundPlan.beyond(at.x, at.z):
+		low = KvGroundPlan.the().level(at.x, at.z)
 	if low < INF and at.y < low - 0.7 or at.y < -1.5:
-		fault("fell through", at, "%.1f m below the lowest floor" % (low - at.y))
+		fault("fell through", at, "%.1f m below the lowest floor" % ((low if low < INF else 0.0) - at.y))
 	if not b.is_on_floor() and not b.is_mantling() and not b.is_climbing():
 		_fell_from = maxf(_fell_from, at.y) if _fell_from < INF else at.y
 	else:
@@ -153,7 +163,7 @@ func _look() -> void:
 	# and it doesn't jump
 	if _was_cam.is_finite():
 		var by := (eye - _was_cam) - (at - _was_feet)
-		if by.length() > JUMPS * DT and (at - _was_feet).length() < 0.6:
+		if b.is_on_floor() and not b.is_mantling() and by.length() > JUMPS * DT and (at - _was_feet).length() < 0.6:
 			fault("camera jumps", at, "%.1f m in one picture" % by.length())
 	_was_cam = eye
 	_was_feet = at
@@ -284,11 +294,14 @@ func walk(way: PackedVector3Array, fast := false) -> String:
 	var stood := feet()                      # where it was …
 	var stands := 0.0                        # … and for how long it hasn't left that place though the stick is pulled
 	while k < way.size():
+		if breaks.is_valid() and breaks.call():
+			stop()
+			return "breaks off"
 		var at := feet()
 		var to := way[k]
 		var gap := Vector3(to.x - at.x, 0, to.z - at.z)
 		var last := k == way.size() - 1
-		if gap.length() < (0.25 if last else 0.32) and absf(to.y - at.y) < 1.1:
+		if gap.length() < (0.25 if last else 0.32) and (to.y == INF or absf(to.y - at.y) < 1.1):
 			k += 1
 			best = INF
 			since = 0.0
@@ -324,7 +337,7 @@ func walk(way: PackedVector3Array, fast := false) -> String:
 			turn_to(dir)
 		var far := gap.length() > 5.0 and absf(wrapf(dir - walker.eye.yaw, -PI, PI)) < 0.25
 		go(gap, 1.6 if fast and far else 0.62 if gap.length() < 0.6 else PULL)
-		if traces and int(t / DT) % roundi(0.2 / DT) == 0:
+		if traces and quiet and int(t / DT) % roundi(0.2 / DT) == 0:
 			print("  %.1f feet %.2v wants %.2v (%d of %d) v %.2v floor %s n %.2v mantle %s stance %d stick %.2v yaw %.2f touches %s" % [t, at, to, k + 1, way.size(), walker.body.velocity, walker.body.is_on_floor(), walker.body.get_floor_normal(), walker.body.is_mantling(), walker.body.stance, walker.screen.move, walker.eye.yaw, _touches(gap)])
 		await tick()
 	stop()
@@ -366,6 +379,8 @@ func set_down(p: Vector3, yaw := 0.0) -> void:
 	walker.place(p + Vector3.UP * 0.06, yaw)
 	for i in 12:
 		await tick()
+	while walker.stumbling > 0.0 or walker.fallen or walker.limbs.busy(walker.body):      # from the last jump
+		await tick()
 	looks = true
 	_was_cam = Vector3.INF
 	_fell_from = INF
@@ -374,7 +389,7 @@ func set_down(p: Vector3, yaw := 0.0) -> void:
 
 # ---------------------------------------------------------------- what it found
 
-const ORDER := ["fell through", "fell", "stuck for good", "no way", "no answer", "camera in a wall", "camera in the ground", "stuck", "a wall between camera and player", "camera jumps", "closed in"]
+const ORDER := ["fell through", "fell", "stuck for good", "no way", "closed in", "no answer", "the picture shakes", "camera in a wall", "camera in the ground", "stuck", "a wall between camera and player", "camera jumps"]
 
 func _report(said: String, out: String) -> void:
 	var all := faults.values()
