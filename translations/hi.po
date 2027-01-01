@@ -872,6 +872,9 @@ msgstr ""
 msgid "Allow notifications for AFTERHOURS so this reaches you even when the app is closed."
 msgstr ""
 
+msgid "Already in your room."
+msgstr "ये पहले से तुम्हारे रूम में है।"
+
 msgid "Also block them"
 msgstr "उन्हें ब्लॉक भी करें"
 
@@ -1802,6 +1805,9 @@ msgstr "पक्का करें %d"
 msgid "Confirm cheat: permanent match ban + device ban"
 msgstr ""
 
+msgid "Confirm your age and accept the terms first."
+msgstr "पहले अपनी उम्र बताओ और शर्तें मानो।"
+
 msgid "Confirmed. %d device(s) banned."
 msgstr ""
 
@@ -2401,6 +2407,9 @@ msgstr ""
 
 msgid "End the trial"
 msgstr ""
+
+msgid "Enter your invite code first (closed beta)."
+msgstr "पहले अपना इनवाइट कोड डालो।"
 
 msgid "Escape"
 msgstr ""
@@ -3193,6 +3202,9 @@ msgstr "बचाओ! कोई है!"
 
 msgid "Help, any time"
 msgstr ""
+
+msgid "Helpers need a Room Key."
+msgstr "मददगार रखने के लिए रूम चाबी चाहिए।"
 
 msgid "Here. Take it."
 msgstr "लो। ले जाओ।"
@@ -4517,6 +4529,9 @@ msgstr ""
 msgid "No cards right now."
 msgstr "अभी कोई कार्ड नहीं।"
 
+msgid "No connection · check internet"
+msgstr "कनेक्शन नहीं · इंटरनेट देखो"
+
 msgid "No date invites right now."
 msgstr "अभी कोई डेट इनवाइट नहीं।"
 
@@ -4555,6 +4570,9 @@ msgstr ""
 
 msgid "No line to the server"
 msgstr "सर्वर से कनेक्शन नहीं"
+
+msgid "No match · try again soon"
+msgstr "मैच नहीं मिला · थोड़ी देर में फिर कोशिश करो"
 
 msgid "No messages yet."
 msgstr ""
@@ -4657,6 +4675,9 @@ msgstr ""
 
 msgid "Not again. Not tonight."
 msgstr "फिर से नहीं। आज रात नहीं।"
+
+msgid "Not connected to the AFTERHOURS server."
+msgstr "सर्वर से जुड़े नहीं हो।"
 
 msgid "Not during lockdown"
 msgstr ""
@@ -5218,6 +5239,9 @@ msgstr ""
 
 msgid "Photos open with an app update that blocks screenshots."
 msgstr ""
+
+msgid "Pick a Room Key or a Master Key."
+msgstr "रूम चाबी या मास्टर चाबी चुनो।"
 
 msgid "Pick a hidden place"
 msgstr ""
@@ -6953,6 +6977,9 @@ msgstr ""
 msgid "That player isn't in your room."
 msgstr "वह खिलाड़ी तुम्हारे कमरे में नहीं है।"
 
+msgid "That rule doesn't exist."
+msgstr "ऐसा कोई नियम नहीं है।"
+
 msgid "That team is full."
 msgstr "वह टीम भर गई है।"
 
@@ -7481,6 +7508,9 @@ msgstr ""
 msgid "This heist couldn't be loaded."
 msgstr ""
 
+msgid "This invite has expired."
+msgstr "ये इनवाइट पुराना हो गया।"
+
 msgid "This is how other players see you. 3–16 letters, numbers, _ or ."
 msgstr "दूसरे खिलाड़ी आपको इसी नाम से देखेंगे। 3–16 अक्षर, अंक, _ या ."
 
@@ -7489,6 +7519,9 @@ msgstr ""
 
 msgid "This match couldn't be loaded."
 msgstr ""
+
+msgid "This mode has no teams of that size."
+msgstr "इस मोड में इतनी बड़ी टीम नहीं होती।"
 
 msgid "This needs a %s download. Download now?"
 msgstr ""
@@ -7510,6 +7543,9 @@ msgstr "यह कमरा बंद हो गया है।"
 
 msgid "This room is full."
 msgstr "यह कमरा भर गया है।"
+
+msgid "This rule needs a Master Key."
+msgstr "इस नियम के लिए मास्टर चाबी चाहिए।"
 
 msgid "This siege couldn't be loaded."
 msgstr ""
@@ -7655,11 +7691,17 @@ msgstr ""
 msgid "Tonight: %s."
 msgstr ""
 
+msgid "Too many invites. Wait a little."
+msgstr "बहुत सारे इनवाइट भेज दिए। थोड़ा रुको।"
+
 msgid "Too many mistakes"
 msgstr ""
 
 msgid "Too many people here for that mode."
 msgstr "इस मोड के लिए यहाँ ज़्यादा लोग हैं।"
+
+msgid "Too many tries. Wait a while before joining a room."
+msgstr "बहुत बार कोशिश हो गई। थोड़ा रुककर रूम में आओ।"
 
 msgid "Too slow"
 msgstr ""
@@ -7723,6 +7765,9 @@ msgstr ""
 
 msgid "Try again"
 msgstr ""
+
+msgid "Try again."
+msgstr "फिर से कोशिश करो।"
 
 msgid "Try it"
 msgstr ""
@@ -8342,6 +8387,9 @@ msgstr ""
 msgid "You both planned to meet"
 msgstr "आप दोनों ने मिलने का प्लान बनाया"
 
+msgid "You can invite friends, crew and people you just played with."
+msgstr "दोस्तों को, अपने क्रू को और अभी साथ खेले लोगों को बुला सकते हो।"
+
 msgid "You can't join this room."
 msgstr "इस कमरे में आना मना है।"
 
@@ -8362,6 +8410,15 @@ msgstr "काग़ज़ दे दिया। हर शब्द तुम�
 
 msgid "You got out with nothing."
 msgstr ""
+
+msgid "You have no Master Key."
+msgstr "तुम्हारे पास मास्टर चाबी नहीं है।"
+
+msgid "You have no Room Key."
+msgstr "तुम्हारे पास रूम चाबी नहीं है।"
+
+msgid "You have no more places for helpers."
+msgstr "और मददगारों की जगह नहीं है।"
 
 msgid "You have tonight's key"
 msgstr ""
@@ -8510,8 +8567,14 @@ msgstr "आप तैयार हैं।"
 msgid "You're the last of them."
 msgstr "तुम आख़िरी हो। उनमें से।"
 
+msgid "You've changed the code a lot. Try again later."
+msgstr "कोड बहुत बार बदल लिया। थोड़ी देर बाद कोशिश करो।"
+
 msgid "You've done 6 today: contracts now pay half."
 msgstr ""
+
+msgid "You've made a lot of rooms. Try again later."
+msgstr "बहुत सारे रूम बना लिए। थोड़ी देर बाद कोशिश करो।"
 
 msgid "You've marked it. If %s marks it too, it goes in your Memory Book."
 msgstr "आपने मार्क कर दिया है। अगर %s भी मार्क करते हैं, तो यह आपकी मेमोरी बुक में जुड़ जाएगा।"

@@ -27,4 +27,15 @@ static func server() -> Array[String]:
 		tr_s("This room is full."), tr_s("This room has closed."), tr_s("That team is full."), tr_s("You can't join this room."), tr_s("You're not in a room."),
 		tr_s("Only the host can change the rules."), tr_s("Only the room owner can do that."), tr_s("Only the room owner can change the mode."),
 		tr_s("Only the room owner can switch bots on or off."), tr_s("The host invites people to this room."), tr_s("That player isn't in your room."),
-		tr_s("Someone in the room can't play right now."), tr_s("Your friends are still playing. Wait for them."), tr_s("Too many people here for that mode.")]
+		tr_s("Someone in the room can't play right now."), tr_s("Your friends are still playing. Wait for them."), tr_s("Too many people here for that mode."),
+		tr_s("Confirm your age and accept the terms first."), tr_s("Enter your invite code first (closed beta)."),
+		tr_s("You've made a lot of rooms. Try again later."), tr_s("Too many tries. Wait a while before joining a room."),
+		tr_s("You've changed the code a lot. Try again later."), tr_s("This mode has no teams of that size."),
+		tr_s("That rule doesn't exist."), tr_s("This rule needs a Master Key."),
+		tr_s("Helpers need a Room Key."), tr_s("You have no more places for helpers."),
+		tr_s("You can invite friends, crew and people you just played with."), tr_s("Already in your room."),
+		tr_s("Too many invites. Wait a little."), tr_s("This invite has expired."),
+		tr_s("Pick a Room Key or a Master Key."), tr_s("Try again."),
+		tr_s("You have no Room Key."), tr_s("You have no Master Key."),
+		tr_s("Not connected to the AFTERHOURS server."), tr_s("No connection · check internet"),
+		tr_s("No match · try again soon")]

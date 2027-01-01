@@ -1159,6 +1159,10 @@ msgstr ""
 msgid "Allow notifications for AFTERHOURS so this reaches you even when the app is closed."
 msgstr ""
 
+#: game/kv/home/kv_words.gd
+msgid "Already in your room."
+msgstr ""
+
 #: game/ui/social/report_dialog.gd
 msgid "Also block them"
 msgstr ""
@@ -2399,6 +2403,10 @@ msgstr ""
 msgid "Confirm cheat: permanent match ban + device ban"
 msgstr ""
 
+#: game/kv/home/kv_words.gd
+msgid "Confirm your age and accept the terms first."
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Confirmed. %d device(s) banned."
 msgstr ""
@@ -3197,6 +3205,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "End the trial"
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "Enter your invite code first (closed beta)."
 msgstr ""
 
 #: game/ui/social/police_screen.gd
@@ -4253,6 +4265,10 @@ msgstr ""
 
 #: game/ui/social/check_in_panel.gd game/ui/social/safety_center.gd game/ui/social/unsafe_panel.gd
 msgid "Help, any time"
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "Helpers need a Room Key."
 msgstr ""
 
 #: game/kv/case/kv_case_night.gd
@@ -6019,6 +6035,10 @@ msgstr ""
 msgid "No cards right now."
 msgstr ""
 
+#: game/kv/home/kv_words.gd
+msgid "No connection · check internet"
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "No date invites right now."
 msgstr ""
@@ -6069,6 +6089,10 @@ msgstr ""
 
 #: game/kv/room/kv_lobby.gd game/kv/room/kv_room_page.gd
 msgid "No line to the server"
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "No match · try again soon"
 msgstr ""
 
 #: game/ui/social/phone_shell.gd
@@ -6205,6 +6229,10 @@ msgstr ""
 
 #: game/kv/case/kv_case_night.gd
 msgid "Not again. Not tonight."
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "Not connected to the AFTERHOURS server."
 msgstr ""
 
 #: game/modes/prison/escape_match.gd
@@ -6953,6 +6981,10 @@ msgstr ""
 
 #: game/ui/social/photo_viewer.gd
 msgid "Photos open with an app update that blocks screenshots."
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "Pick a Room Key or a Master Key."
 msgstr ""
 
 #: game/ui/social/safehouse_screen.gd
@@ -9268,6 +9300,10 @@ msgid "That player isn't in your room."
 msgstr ""
 
 #: game/kv/home/kv_words.gd
+msgid "That rule doesn't exist."
+msgstr ""
+
+#: game/kv/home/kv_words.gd
 msgid "That team is full."
 msgstr ""
 
@@ -9971,6 +10007,10 @@ msgstr ""
 msgid "This heist couldn't be loaded."
 msgstr ""
 
+#: game/kv/home/kv_words.gd
+msgid "This invite has expired."
+msgstr ""
+
 #: game/ui/social/username_picker.gd
 msgid "This is how other players see you. 3–16 letters, numbers, _ or ."
 msgstr ""
@@ -9981,6 +10021,10 @@ msgstr ""
 
 #: game/net/last_train_client_match.gd game/net/territory_client_match.gd
 msgid "This match couldn't be loaded."
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "This mode has no teams of that size."
 msgstr ""
 
 #: game/net/data_meter.gd
@@ -10009,6 +10053,10 @@ msgstr ""
 
 #: game/kv/home/kv_words.gd
 msgid "This room is full."
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "This rule needs a Master Key."
 msgstr ""
 
 #: game/net/siege_client_match.gd
@@ -10203,12 +10251,20 @@ msgstr ""
 msgid "Tonight: %s."
 msgstr ""
 
+#: game/kv/home/kv_words.gd
+msgid "Too many invites. Wait a little."
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "Too many mistakes"
 msgstr ""
 
 #: game/kv/home/kv_words.gd
 msgid "Too many people here for that mode."
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "Too many tries. Wait a while before joining a room."
 msgstr ""
 
 #: game/modes/prison/prison_day.gd
@@ -10293,6 +10349,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_run.gd game/ui/social/unsafe_panel.gd
 msgid "Try again"
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "Try again."
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
@@ -11120,6 +11180,10 @@ msgid "You both planned to meet"
 msgstr ""
 
 #: game/kv/home/kv_words.gd
+msgid "You can invite friends, crew and people you just played with."
+msgstr ""
+
+#: game/kv/home/kv_words.gd
 msgid "You can't join this room."
 msgstr ""
 
@@ -11145,6 +11209,18 @@ msgstr ""
 
 #: game/modes/heist/heist_scene.gd
 msgid "You got out with nothing."
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "You have no Master Key."
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "You have no Room Key."
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "You have no more places for helpers."
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
@@ -11343,8 +11419,16 @@ msgstr ""
 msgid "You're the last of them."
 msgstr ""
 
+#: game/kv/home/kv_words.gd
+msgid "You've changed the code a lot. Try again later."
+msgstr ""
+
 #: game/ui/social/contracts_screen.gd
 msgid "You've done 6 today: contracts now pay half."
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "You've made a lot of rooms. Try again later."
 msgstr ""
 
 #: game/ui/social/meet_checklist.gd

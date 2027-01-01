@@ -54,3 +54,18 @@ func test_islands_and_the_server_speak_hindi_too() -> void:
 	assert_eq(KvWords.of(""), "")
 	assert_eq(KvWords.of("Nobody has written this down."), "Nobody has written this down.")
 	TranslationServer.set_locale(was)
+
+
+## Read from the server's own code, so that a new sentence there can't reach a phone in English only.
+func test_every_answer_of_a_room_is_written_down() -> void:
+	var known := KvWords.server()
+	var q := RegEx.create_from_string("\"([A-Z][^\"]*[.!])\"")
+	var n := 0
+	for path: String in ["res://server/src/rooms.ts", "res://server/src/rooms_kv.ts"]:
+		for line in FileAccess.get_file_as_string(path).split("\n"):
+			if "socError(" not in line and "socRateLimit(" not in line or "LAST CALL" in line:      # the old modes have pages of their own
+				continue
+			for m in q.search_all(line):
+				n += 1
+				assert_true(m.get_string(1) in known, "the server says it, KvWords doesn't know it: " + m.get_string(1))
+	assert_true(n > 30, "%d answers" % n)

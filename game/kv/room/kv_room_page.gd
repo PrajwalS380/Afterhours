@@ -47,7 +47,7 @@ func gone() -> void:
 
 
 func say(words: String, good: bool) -> void:
-	_says = words
+	_says = KvWords.of(words)              # also what the server says
 	_good = good
 	_says_s = SAYS_S
 
