@@ -92,7 +92,10 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - **A fault in all our houses, mended:** the robots' map left rooms whose middle is full joined only round the whole house. In the merchant's
   house somebody would have run 90 m for a place 3 m away. `ways.py` now finds and lays such ways: merchant 43, works 28, chawl 40, godown 59,
   tram shed 54. Cover and places are as they were. A test watches it.
-- **Size in the phone file: 1,529 KB** (limit 1.5 MB). In one picture 24 to 38 draws and 46,000 to 83,000 triangles.
+- **Size in the phone file: 1,500 KB** (limit 1.5 MB). In one picture 24 to 38 draws and 43,000 to 83,000 triangles.
+- **I had told you too small a number for light pictures.** The phone file holds them packed for the graphics chip, not as the webp in git. The
+  light of the merchant's street weighs 1.4 MB there and that of the chawl's street 1.6 MB, not 0.2 MB each. The shed's light is stored every 28 cm in
+  place of 11 cm and weighs 254 KB; I see no difference in the pictures. Doing the same to the two older streets should give about **2 MB back**: my next small ticket.
 - **Staged:** the film (a person of the game walks written ways), and it stands alone on a plain, not on the island.
 - **Weakest:** at night the warm light lies very evenly on the walls, and the crates are all of one wood.
 

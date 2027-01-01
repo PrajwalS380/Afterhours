@@ -29,7 +29,7 @@ REFLECT = {"paint": 0.75, "mossy": 0.4, "brick": 0.22, "stone": 0.33, "setts": 0
 # m between two points of the light picture. In the phone file this picture is packed for the graphics chip (ETC2) and weighs three to
 # seven times what the .webp here does: 1.5 MB at 11 cm for the merchant's street.
 STREET = int(sys.argv[sys.argv.index("--street") + 1]) if "--street" in sys.argv else 1
-TEXEL = float(sys.argv[sys.argv.index("--texel") + 1]) if "--texel" in sys.argv else {3: 0.24}.get(STREET, TEXEL)
+TEXEL = float(sys.argv[sys.argv.index("--texel") + 1]) if "--texel" in sys.argv else {3: 0.28}.get(STREET, TEXEL)
 # name of its pieces, what makes it, where it stands, its .json
 PARTS = {1: (("merchants", dress.merchants_house, dress.to_merchant, "merchant"), ("works", dress.works_row, dress.to_works, "works"), ("street", dress.street, None, None)),
          2: (("chawl", dress2.the_chawl, dress2.to_chawl, "chawl"), ("godown", dress2.the_godown, dress2.to_godown, "godown"), ("street", dress2.street2, None, None)),
@@ -89,7 +89,7 @@ def split(P, V, tri, trik, tri1, trik1):
 
 def border(w, h):
     """How many points its edge goes on around it: a packed picture mixes what lies side by side."""
-    return 2 if min(w, h) >= 16 else 1 if min(w, h) >= 8 else 0
+    return 2 if min(w, h) >= (16 if TEXEL < 0.15 else 8) else 1 if min(w, h) >= (8 if TEXEL < 0.15 else 3) else 0         # coarse: a tram's side is four points high
 
 
 def layout(rects):
