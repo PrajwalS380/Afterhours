@@ -83,24 +83,26 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 
 ## K-64: a lighter port and lane (`renders/K-64-weight.webp`, left before, right after)
 
-The same pictures with far fewer triangles; the phone file is 440 KB smaller, too. Level 6, Middle, draws / triangles:
+The same pictures with far fewer triangles; the phone file is 440 KB smaller, too. 
 
-| Place | before | after | |
-|---|---|---|---|
-| lane low | 346 / 787,518 | 386 / 543,191 | −31 % |
-| lane mid | 282 / 736,312 | 289 / 486,750 | −34 % |
-| lane mid side | 287 / 703,676 | 263 / 420,553 | −40 % |
-| lane end | 206 / 495,393 | 252 / 424,405 | −14 % |
-| street 37 | 409 / 523,186 | 380 / 400,648 | −23 % |
-| street 78 | 258 / 533,366 | 292 / 382,837 | −28 % |
-| middle | 245 / 549,404 | 277 / 363,140 | −34 % |
-| quay north | 346 / 522,159 | 374 / 436,218 | −16 % |
-| quay crane | 246 / 526,500 | 281 / 418,962 | −20 % |
-| square | 241 / 445,579 | 265 / 355,213 | −20 % |
-| roof | 283 / 525,157 | 402 / 480,787 | −8 % |
-| shore | 222 / 361,091 | 211 / 277,343 | −23 % |
+Middle, draws / triangles:
 
-Middle, street 78, the square and the shore are under 400,000 now (street 37 is 648 over), before only the shore was. Still over: the lane (its own houses are next, step b), both quays and the roof. Draws: the roof has 402.
+| Place | level 1 before | level 1 after | level 6 before | level 6 after |
+|---|---|---|---|---|
+| lane low | 257 / 575,234 | 315 / 401,513 | 346 / 787,518 | 385 / 541,320 |
+| lane mid | 229 / 633,732 | 249 / 407,059 | 282 / 736,312 | 288 / 484,315 |
+| lane mid side | 212 / 514,043 | 181 / 288,056 | 287 / 703,676 | 263 / 423,193 |
+| lane end | 170 / 315,203 | 220 / 261,774 | 206 / 495,393 | 251 / 421,900 |
+| street 37 | 350 / 337,274 | 341 / 285,342 | 409 / 523,186 | 380 / 400,952 |
+| street 78 | 157 / 192,548 | 220 / 189,930 | 258 / 533,366 | 290 / 381,153 |
+| middle | 72 / 153,485 | 104 / 123,293 | 245 / 549,404 | 283 / 372,517 |
+| quay north | 243 / 247,938 | 272 / 227,128 | 346 / 522,159 | 374 / 436,292 |
+| quay crane | 100 / 156,474 | 136 / 146,138 | 246 / 526,500 | 281 / 419,210 |
+| square | 137 / 155,776 | 154 / 152,382 | 241 / 445,579 | 265 / 354,999 |
+| roof | 128 / 177,574 | 157 / 140,201 | 283 / 525,157 | 404 / 476,101 |
+| shore | 361 / 358,474 | 349 / 300,952 | 222 / 361,091 | 211 / 277,343 |
+
+On level 6 middle, street 78, the square and the shore are under 400,000 now (street 37 is 400,952), before only the shore was. Still over: the lane (its own houses are next, step b), both quays and the roof. Draws: the roof has 404. On level 1 only two places in the lane are left, at 401,000 and 407,000.
 
 What was done, in the order the Lead gave, each step alone and looked at before and after:
 
@@ -108,7 +110,7 @@ What was done, in the order the Lead gave, each step alone and looked at before 
 2. **Lamps, far city and street cover in pieces** (`KvZones`), so houses hide them and what lies behind you isn't drawn.
 3. **A table of what is in sight** (`KvSeen`, `seen.bin`, 111 KB, `tools/kv/island/seen.py`): for each 3 m of the lane and the port it tells which plots of plants, houses, halls and sheds one can see at all, at two heights. Only real walls hide, nothing that moves or breaks. Checked with other lines: 190 of 1.4 million pairs are missing in it. **Make it anew when houses or plants move.** Where only paving lies around, the walking square of grass rests.
 4. **Houses cut by side** (`kv_house_sides.tscn`): what faces or hangs on the back can't be seen from the front and the other way round. Nothing of a house changes.
-   Each port house also has its own far drawing from 25 m (step a), cut from the rows' old ones; 16 files of 1.1 MB are gone.
+   Each port house also has its own far drawing from 25 m (step a), made by the house maker; the rows' joint ones and 16 files of 1.1 MB for the lane's neighbours are gone. When it comes, the outline moves by 1 to 2 pixels at 1280 wide, railings by 3 (`kv_far_swap.tscn`). The five workshops change at 45 m only, for their far drawing has closed doors.
 5. **Slits closed** between the hiding boxes of neighbours; through them whole rows behind the lane were drawn with no pixel to see.
 6. **An old mistake of mine found by the new test:** palms and rocks beyond about 90 m were never drawn, a number was compared with the wrong kind. Now they are, beyond 150 m with a few triangles each.
 

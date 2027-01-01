@@ -6,10 +6,10 @@ extends Node3D
 ## Nobody lives in these houses, so they are slimmer than the lane's: one material and a few draws for a whole house.
 
 const HOUSES := "res://game/kv/world/quarter/houses/"       ## tools/kv/house/quarter.py built them, kv_quarter_pack.tscn packed them
-const ROWS := {"BA": 33.8, "BB": 62.1, "BC": 999.0, "MA": 58.1, "MB": 999.0, "RA": 64.1, "RB": 999.0, "TA": 66.1, "TB": 999.0}      ## up to which x a house belongs to it
 const LIT_ROOMS := 40                    ## of 100 rooms so many have their light on
 const NOT_DRAWN := ["house", "house wall", "ceiling", "floor", "furniture", "door step"]      ## blocks of a plot that its house stands for
 const NEAR := [4.0, 9.0, 16.0]           ## m, for each picture setting: from here on the middle version
+const FAR_SHOP := 45.0                   ## m: a workshop later, its far version has closed doors
 const INSIDE := 5.0                      ## m from a workshop: every surface its own, and real shadows of its lamps
 const THINGS := [4.0, 8.0, 16.0]         ## m to what stands behind a window
 const FAR := [14.0, 25.0, 40.0]          ## m, for each picture setting: from here on the far version, a fifth of the near one
@@ -43,14 +43,6 @@ static func plot(id: String) -> Dictionary:
 		if p.id == id:
 			return p
 	return {}
-
-
-static func row_of(id: String) -> String:
-	var p := plot(id)
-	for r: String in ROWS:
-		if r[0] == id[0] and p.x1 < ROWS[r]:
-			return r
-	return ""
 
 
 ## Where its front's left corner is on the ground floor. B and R look south to the street, M and T north.
@@ -144,7 +136,7 @@ func _show(h: KvHouse, out: float, tier: int) -> void:
 	var fine: bool = h.parts.has("house") and tier > 0
 	var comes := clampf((out - INSIDE) / KvHouse.FADE + 1.0, 0.0, 1.0) if fine else 1.0      # how much of `near` is there already
 	var goes := clampf((out - NEAR[tier]) / KvHouse.FADE + 1.0, 0.0, 1.0)                     # and how much of `middle`
-	var last := clampf((out - FAR[tier]) / KvHouse.FADE + 1.0, 0.0, 1.0)                     # of `far`
+	var last := clampf((out - (FAR_SHOP if h.parts.has("house") else FAR[tier])) / KvHouse.FADE + 1.0, 0.0, 1.0)                     # of `far`
 	for n: String in h.parts:
 		var part: MeshInstance3D = h.parts[n]
 		match KvHouse.kind_of(n):

@@ -24,7 +24,6 @@ func test_every_plot_has_its_house() -> void:
 		assert_near(told.size.wide, p.x1 - p.x0, 0.01, id + " is as wide as its plot")
 		assert_near(told.size.deep, p.z1 - p.z0, 0.01, id + " is as deep as its plot")
 		assert_eq(int(told.size.storeys), int(p.floors), id + " floors")
-		assert_true(KvQuarterLook.row_of(id) != "", id + " belongs to a row")
 		for f in ResourceLoader.list_directory(dir):
 			if f.ends_with(".res"):
 				sum += FileAccess.get_file_as_bytes(dir + "/" + f).size()
