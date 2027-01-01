@@ -70,6 +70,8 @@ var _under: Array[float] = [0.0, 0.0]   ## the ground a foot in the air is lifte
 var on_stairs := 0.0                     ## 0…1
 var real := false                        ## move as recorded people do (KvMotion); on stairs and in a fist fight the feet are still worked out here
 var motion: KvMotion                     ## while it does
+var rifle := false                       ## a long gun in both hands: then the body goes as people with one do
+var low := false                         ## … crouched
 var leg := 0.84                          ## m, hip to ankle
 var _settle := 0.0
 
@@ -166,6 +168,11 @@ func _recorded(dt: float) -> bool:
 		return false
 	var mid := minf((feet[0].spot.y + feet[1].spot.y) * 0.5, minf(feet[0].spot.y, feet[1].spot.y) + 0.12)
 	motion.low = [mid - feet[0].spot.y, mid - feet[1].spot.y]
+	# starting, stopping and creeping come from the large collection, going steadily from those with a rifle
+	if rifle and speed > (0.5 if low else 1.2) * (0.75 if motion.armed() else 1.0):
+		motion.use(KvMotion.LOW if low else KvMotion.RIFLE)
+	else:
+		motion.use(KvMotion.FREE)
 	motion.step(dt, pos, yaw + turned, vel)
 	for i in 2:
 		var f := feet[i]
@@ -339,6 +346,8 @@ func _turn_hips(dt: float) -> void:
 		want = clampf(off * 0.60, -0.80, 0.80) * smoothstep(0.3, 1.4, speed) * (1.0 - stance)
 		if motion:                           # people were recorded going sideways up to 2 m/s: slowly the hips stay square, fast they turn into the way
 			want = clampf(off * lerpf(0.30, 0.88, smoothstep(1.3, 3.2, speed)), -1.15, 1.15) * smoothstep(0.3, 1.4, speed)
+			if motion.armed():    # they look ahead and only their hips turn, as recorded for each direction
+				want = 0.0
 	else:
 		for f in feet:
 			want += 0.5 * clampf(wrapf(f.yaw - f.side * toe_out - yaw, -PI, PI), -0.8, 0.8) * 0.6

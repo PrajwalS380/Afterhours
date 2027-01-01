@@ -75,8 +75,24 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
   meshes, 0.2 MB of light, 0.1 MB of lists. No new picture: all surfaces are K-55's, sackcloth is reckoned in the shader.
 - `KvStreet.new(gardens, 1)` is this street; `STREETS` says where its files and houses are. `ways()`, `at()`, `blocks(1)`, `eyes(p, 1)` know both houses, the format is
   the same. `looks/street.json` of K-55 shrank from 339 to 60 KB (what one sees from where is written as bits).
-- **Weakest**: the godown at night was too dark between the stacks (its lamps are stronger from the next bake on); washing on the lines is flat cloth of one colour.
-- **Ask for the Lead**: a place for this street on the island. It needs level ground of 72 x 52 m (x -20 to 52, z -18 to 34 of its own metres); `KvTowns` has one size for all.
+- **Weakest**: the bales' lashings are thin and hardly seen at night, and two rooms of the chawl have the same brown wardrobe.
+
+**After the colour gate (1 January), `renders/K-56-after.webp`:**
+- **Night:** a faint lamp light reaches every place inside, so somebody at 10 m is seen as a dark shape. The warm pools under the lamps stay. Done for the chawl too: one back room of its ground floor was quite black.
+- **Bales** have three lashings and slumped corners. **Ceilings** of the chawl are sounder, with small patches. **Washing** has borders and stripes.
+- **Upper rooms:** they had doors, but `tools/kv/house/ways.py` counted a window as a way already there and never wrote the walk round the loom and the cutting table. In all four houses every point is now reached from outside on "walk", "door" and "stair" only, and `test_kv_street.gd` demands it.
+- **Lighter (Middle, in the survival night on the big island, without the eleven others):** standing in the yard and looking along four directions, and two views on the street:
+  271 → 254, **524 → 500**, 349 → 326, 291 → 273, 281 → 258, 305 → 278 thousand triangles. What saves what: washing on the lines over the yard 1,900 (half the folds, nobody comes
+  nearer than 2 m), tiles at the eaves 2,200 (9 m up), and on Low and Middle the outsides throw the shadow of their simpler shape: shadows 51 → 31 thousand in the heaviest view.
+  The small version of galleries and rails was there already (9,600 → 2,000 each); in the yard one stands beside them, so it can't be used there.
+- **Two faults in all six streets, found while filming with the real camera** (the walker stood still): people could not get on or off 18 ends of stairs.
+  11 outside stairs had no ramp under their first step, because the island's bare ground is no block; 7 stairs had none up to their floor, because the floor begins 10 to 20 cm behind the last tread (merchant's alley stair, both stairs of the godown).
+  Fixed in `kv_ramps.gd`; `test_kv_towns.gd` asks it of every stair at its foot and at its floor (fails 18 times without the fix).
+- **The heaviest view is heavy because of what nobody sees:** looking west from the yard, the port 300 m behind the chawl's wall is drawn: `kv_port_far` 73,000, `kv_back_rows` 60,000,
+  the lane's 14 houses 28,000, roofs and last hall 13,000. Without them that view has about 326,000.
+- **Ask for the Lead:** something that leaves out what stands behind walls (Godot's occluders: a project setting, and work for the phone's processor, so not mine to switch on),
+  or a list per street of the directions in which one sees past it.
+- **Still open:** the film, and the camera on the chawl's stairs in the real game.
 
 ## K-56: godown and chawl, first gate (grey)
 `renders/K-56-grey.webp` (clay pictures, our own characters for scale), `renders/K-56-plan.webp` (all floors: green = cover beside you, red = none within 4 m).
@@ -781,6 +797,62 @@ KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low
 |---|---|---|
 | D-3110 (Recommended) | A look lies over the found piece and has no numbers at all | Nobody can buy warmth or dryness, and the night stays the same for all |
 | D-3111 (Recommended) | A set is seen at 20 m no better and no worse than coats people find, measured by a tool | The same rule as for guns (D-1895) |
+
+## K-54, part four: a picture and a part of its own for each of the twelve painted looks
+`renders/K-54-twelve.webp`: all twelve from the side, four in the hand under a lamp at night. `renders/K-54-looks.webp`: ferry, lorry, dusk on two guns. Staged: one person, a plain floor, a lamp.
+
+| Look | The one picture | Its own part, seen in the outline |
+|---|---|---|
+| `night_bus` | a red bus with heads in its windows, one street lamp far before it | a roof rack with a pot, a bundle and a case |
+| `mango_crate` | planks, one large painted mango, a stamp burnt in | slats of a crate with straw, at the fore-end |
+| `ferry` | the ferry on its water, two gulls | a rope wound round the fore-end |
+| `kite` | one kite and its string down to a small one | a reel with pink thread |
+| `washing_line` | shirt, cloth and towel on a line, further on one sock | a striped cloth round the fore-end, with a peg |
+| `catch` | one large fish with its scales, one so small it got away | a net with floats |
+| `lorry` | a rising sun over a scalloped edge | a carved board with flowers and tassels |
+| `monsoon` | two people under one umbrella in the rain | a gutter with drops standing on it |
+| `tin_roof` | roofs behind each other, a cat before the moon | two corrugated sheets with nails |
+| `chilli` | dark lacquered wood, one chilli laid into it | a string of chillies round the fore-end |
+| `chart` | a coast with its depths, a large rose, the way to an anchor | a brass map tube |
+| `dusk` | the town at sunset | a row of houses with lit windows, glow only within 6 m |
+
+- **No tile, no image file:** shader code (`kv_gun_pictures.gdshaderinc`, patterns 40 to 51); a large thing, a small thing, quiet room between. `KvGunLook.CANVAS` says where it lies on each gun, `KvGunLook.OWN` where the part sits.
+- **Barrel, sights, bolt and magazine are bare metal** with one painted band. On guns whose body is steel (`kestrel`, `bagula`, `vesper`, `lamplighter`) the picture lies on that body.
+- **Never on a hand, a sight or a magazine.**
+- **Size:** 57 to 75 KB for each look, near and middle together; **all gun looks together 1308 KB** (330 KB for the twelve before). At most 3,300 triangles near, 1,700 in the middle.
+- **Found by looking in the hand:** from a metre away the weathercock was missing on its rod (left out to save triangles, as the mangoes once). It stays now.
+- **The eight ships bring them (the Lead's word, 1 January):** `game/kv/purse/wrecks.json` and `server/src/kv/wreck.ts`, in one commit. Gold Seams, Salt Tide, Moss Garden and Cinder are out of the ships; no look comes twice in one ship, no gun in the same look in two. 44 new pictures in `game/ui/home/wreck/`, 16 unused ones gone.
+- **A fault of the picture tool:** what hangs fell along the barrel, because the gun lay on its back. Fixed, the twelve trade guns photographed again too.
+- **On the back:** all twelve looked at from behind, at the new pack's corner and without a pack (`docs/team/renders/K-54-on-the-back.webp`, `kv_set_shot.tscn -- --sling rifle/kite,…`). The pictures on the stocks face the camera, hanging things hang free of the sack.
+- **Worth (D-3113, agreed with the Lead):** the twelve count as Storied now; Gold Seams, Salt Tide, Moss Garden and Cinder as Painted (`KvSeaChests.WORTH`). The printed odds of the chests stay. Painted holds 54 things for a new player; a test asks for at least 50.
+- **Weakest:** the picture on a wooden stock, and parts that sit there, are behind the shoulder while one aims; others see them when you run or carry the gun. On `kestrel` the pictures are small and its pressed line runs through them.
+
+## K-54, part three: no gun look differs by colour only any more
+The drawings in this table are from before part four; what hangs still holds. The twelve painted looks (D-1931, the owner's word of 26 December). Each now has three things of its own: a drawing, a relief of 0.4 to 0.9 mm, and one small thing that hangs beside the barrel and swings.
+
+| Look | Drawing | Hangs |
+|---|---|---|
+| `night_bus` | new: lit windows with heads in them | the conductor's rack of tickets |
+| `mango_crate` | stamps, now pressed in | two mangoes on a twig |
+| `ferry` | new: portholes over the sea | a lifebuoy |
+| `kite` | kites, raised | a paper kite; its tail follows late |
+| `washing_line` | checked cloth, raised | a small shirt on two pegs |
+| `catch` | new: a shoal, one golden fish turned round | a tin fish in three joints |
+| `lorry` | new: rising suns over a scalloped edge | an old shoe and a black tassel |
+| `monsoon` | running rain, raised | an umbrella |
+| `tin_roof` | paint that came off, sunk | a weathercock, every shot turns it |
+| `chilli` | new: chillies spread to dry | a string of them |
+| `chart` | new: roses, lines and a coast | dividers and a lead |
+| `dusk` | splashes, thick | a pot of paint that ran over, with its brush |
+
+- **Nothing to change in your code:** `KvGunLook.dress(gun, "kite")` as before. It fits all 14 guns (`KvGunLook.TIES`). On guns that tip open it goes with the barrels.
+- **No drawing is used twice now.** Also new, because they shared one: `brass_waves`, `net`, `fern`, `tide_lines`. A test keeps it so (`test_no_two_looks_differ_by_colour_only`).
+- **Sheet:** `renders/K-54-looks.webp`: on top in the hand under a lamp at night, as others see it from 1.3 m; below from the side. Staged: one person, a plain floor.
+- **Found by looking in the hand (1 January):** from a metre away the mangoes, the fish's belly, the shoe's tassel and half of the chillies were missing: the builder had left them out to save triangles. Now they get fewer corners instead. The ticket rack has tickets on both sides.
+- **Weakest:** on the thin barrels the drawing of `chart` and `catch` is too small to read at night; one sees them on the stock.
+- **Size:** 26 to 30 KB for each look, near and middle together; 330 KB for all twelve. From 15 m nobody sees what hangs.
+- **No numbers**, nothing over the line of sight.
+- Made by `tools/kv/machines/hung.py`. Sheet of any looks on any guns: `tests/tools/kv_guns_sheet.tscn -- --only kestrel/kite,rifle/lorry --view left`.
 
 ## K-54, part two: five pieces of clothing for the Gold Chest (Storied)
 

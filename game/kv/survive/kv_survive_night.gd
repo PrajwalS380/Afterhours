@@ -179,7 +179,7 @@ func _ready_alone() -> void:
 	KvWorn.prepare(walker.look)
 	walker.look.looks = KvPurse.kept().worn()      # and what your guns wear
 	KvTakedown.worn = walker.look.looks
-	walker.look.wear([wear])
+	walker.look.wear(KvWardrobe.laden(wear))
 	if room:
 		room.dress()
 		room.add("me", 0, false)
@@ -343,7 +343,7 @@ func _shared(e: Dictionary) -> void:
 		if id == "me":
 			walker.look.become(KvSurvivor.BODIES[int(p.n) % KvSurvivor.BODIES.size()])
 			KvWorn.prepare(walker.look)
-			walker.look.wear([wear])      # a new body brings a coat of its own
+			walker.look.wear(KvWardrobe.laden(wear))      # a new body brings a coat of its own
 		else:
 			_peer(int(p.n), bool(p.real))
 	if room:
@@ -490,7 +490,7 @@ func _wears_now(id: String, kind: String) -> void:
 			feel.sound("whoosh", -4.0)
 	elif others.has(id):
 		others[id].wear = kind
-		others[id].look.wear([kind])
+		others[id].look.wear(KvWardrobe.laden(kind))
 
 
 ## Your own numbers, 15 times a second.
@@ -1140,7 +1140,7 @@ func take_coat(from: String, _by: String) -> String:
 func _wear(kind: String) -> void:
 	wear = kind
 	walker.needs.coat = KvClothes.KEEPS[kind]
-	walker.look.wear([kind])
+	walker.look.wear(KvWardrobe.laden(kind))
 
 
 func _options() -> Array:
@@ -1361,7 +1361,7 @@ func _toss_way(s: KvScreen) -> void:
 	s.toss_path = PackedVector2Array()
 	if not s.tosses_now():
 		return
-	var t := throw_from(head_of("me"), -walker.eye.global_basis.z)
+	var t := throw_from(head_of("me"), walker.eye.ahead())
 	for p: Vector3 in tosses.path(t[0], t[1]):
 		if not walker.eye.is_position_behind(p):
 			s.toss_path.append(walker.eye.unproject_position(p))
@@ -1371,7 +1371,7 @@ func _toss_mine(kind: String) -> void:
 	if not KvSupplies.throws(kind) or fists.many(kind) <= 0 or rules.people.me.state != "up" or still() or _awake < LYING_S or _hand_s > 0.0 or _working:
 		return
 	_hand_s = 0.45
-	var way := -walker.eye.global_basis.z
+	var way := walker.eye.ahead()
 	Haptics.buzz(45, 0.6)
 	if link:
 		link.toss(kind, way)
@@ -1662,6 +1662,7 @@ func _shoot(who: String) -> void:
 		var luck := _dice.randf_range(-1.0, 1.0) * (0.35 if g.goes_on() else 1.0)
 		_rise += Vector2(deg_to_rad(float(k.aside)) * (luck - way_.x), up * way_.y)
 		walker.eye.knock(Vector2(randf_range(-0.6, 0.6), -1.0), clampf(float(k.kick) * 0.09, 0.05, 0.42))
+		walker.eye.shot(float(k.kick))
 		KvPrefs.buzz("buzz_fire", int(clampf(22.0 + 14.0 * float(k.kick), 24.0, 95.0)), clampf(0.45 + 0.14 * float(k.kick), 0.5, 1.0))
 	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
 		var o: KvSurvivor = others[who]
@@ -1830,8 +1831,9 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		walker.friction = 0.0
 		walker.through_glass = false
 		walker.eye.sights = false
+		walker.eye.pointing = false
 		walker.eye.aim = move_toward(walker.eye.aim, 0.0, dt / 0.15)
-		walker.eye.peek = 0.0
+		walker.eye.peek = walker.look.peek
 		_rise = Vector2.ZERO
 		_settle = 0.0
 		_settle_v = 0.0
@@ -1859,6 +1861,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		g.aiming = false
 	walker.eye.sights = g.aiming and g.loading == ""
 	walker.eye.aim = g.ads
+	walker.eye.pointing = g.up > 0.4 and g.loading == ""
 	walker.eye.peek = walker.look.peek
 	walker.eye.lens = g.numbers().lens
 	var now_ := _rise * (1.0 - exp(-dt / 0.026))
@@ -1893,7 +1896,7 @@ func _assist(g: KvGun) -> void:
 	if not KvPrefs.v("assist") or g.loading != "":
 		return
 	var eye := walker.eye.global_position
-	var way := -walker.eye.global_basis.z
+	var way := walker.eye.ahead()
 	var best := 0.0
 	var whom := ""
 	for id: String in others:
@@ -2255,6 +2258,9 @@ func head_of(who: String) -> Vector3:
 
 
 ## Whoever aims into a wall beside its edge leans out past it.
+var _lean_told := 0
+
+
 func _leans(dt: float) -> void:
 	for who: String in rules.people:
 		if who != "me" and not others.has(who):
@@ -2264,7 +2270,12 @@ func _leans(dt: float) -> void:
 		var b: PlayerBody = walker.body if who == "me" else others[who].body
 		var want := 0
 		var over := false
-		if g and g.aiming and g.loading == "" and rules.people[who].state == "up" and b.stance != PlayerBody.Stance.PRONE and not b.is_sliding() and b.horizontal_speed() < KvLean.FAST:
+		var own: int = walker.screen.lean if who == "me" else others[who].own_lean
+		if own != 0 and (rules.people[who].state != "up" or b.stance == PlayerBody.Stance.PRONE or b.is_sliding() or b.horizontal_speed() > KvLean.FAST or not KvLean.room(get_world_3d().direct_space_state, where(who) + unseen_head(b, walker.facing if who == "me" else others[who].facing), (walker.facing if who == "me" else others[who].facing) - PI, own)):
+			own = 0
+		if own != 0:
+			want = own
+		elif g and g.aiming and g.loading == "" and rules.people[who].state == "up" and b.stance != PlayerBody.Stance.PRONE and not b.is_sliding() and b.horizontal_speed() < KvLean.FAST:
 			var facing: float = walker.facing if who == "me" else others[who].facing
 			var eye := where(who) + unseen_head(b, facing)
 			var space := get_world_3d().direct_space_state
@@ -2656,6 +2667,11 @@ func _physics_process(dt: float) -> void:
 	rules.step(quick)
 	if link == null:
 		_trunks_come(dt)
+	if walker.screen.lean != 0 and walker.body.horizontal_speed() > KvPace.RUNS:      # whoever sprints has stood up straight
+		walker.screen.lean = 0
+	if link and walker.screen.lean != _lean_told:
+		_lean_told = walker.screen.lean
+		link.lean(_lean_told)
 	_leans(dt)
 	_fights(dt)
 	if link == null:

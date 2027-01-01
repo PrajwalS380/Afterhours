@@ -108,3 +108,111 @@ func test_in_a_house_it_stands_nearer() -> void:
 	assert_true(out > 3.9 and near > 2.0 and near < 2.6, "%.2f m outside, %.2f m inside" % [out, near])
 	assert_true(most < 5.0, "softly: %.1f m/s" % most)
 	e.queue_free()
+
+
+func _thing(size: Vector3, at: Vector3) -> StaticBody3D:
+	var s := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = size
+	c.shape = b
+	s.add_child(c)
+	s.position = at
+	add_child(s)
+	return s
+
+
+## Running past a post: it never fills the picture. A wall beside you never opens (D-1992).
+func test_a_post_before_the_lens_is_left_out_and_a_wall_is_not() -> void:
+	var e := _eye()
+	await get_tree().physics_frame
+	_look(e)
+	assert_near(e.near, KvEye.PLAIN_NEAR, 0.001)
+	var at := e.global_position
+	for what: Array in [[Vector3(0.10, 5, 0.10), Vector3(at.x, 2.5, at.z - 0.5), true], [Vector3(0.3, 5, 6), Vector3(at.x + 0.36, 2.5, at.z - 1.0), false]]:
+		var t := _thing(what[0], what[1])
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		e.follow(Vector3.ZERO, Vector3(0, 1.62, 0), 0.0, 0.0, 1.0 / 30.0)
+		if what[2]:
+			assert_true(e.near > 0.5 and e.near < 1.3, "behind the post it begins: %.2f" % e.near)
+		else:
+			assert_near(e.near, KvEye.PLAIN_NEAR, 0.001)
+		t.queue_free()
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		e.follow(Vector3.ZERO, Vector3(0, 1.62, 0), 0.0, 0.0, 1.0 / 30.0)
+		assert_near(e.near, KvEye.PLAIN_NEAR, 0.001)
+	e.queue_free()
+
+
+## The post goes by from ahead to behind you: the camera stays where it is, all the way.
+func test_it_does_not_jump_for_a_post_that_goes_by() -> void:
+	var e := _eye()
+	await get_tree().physics_frame
+	_look(e)
+	var at := e.global_position
+	var t := _thing(Vector3(0.10, 5, 0.10), Vector3(at.x, 2.5, 0.8))
+	for i in 46:
+		t.position.z = 0.8 + i * 0.1
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		e.follow(Vector3.ZERO, Vector3(0, 1.62, 0), 0.0, 0.0, 1.0 / 60.0)
+		assert_true(e.global_position.distance_to(at) < 0.12, "the post at %.1f: %.2f m away" % [t.position.z, e.global_position.distance_to(at)])
+		var gap := e.global_position.z - t.position.z
+		assert_true(gap < 0.05 or gap > KvEye.POST - 0.36 or e.near > gap, "%.2f m before the lens and drawn" % gap)
+	t.queue_free()
+	e.queue_free()
+
+
+## Sprinting along a row of roof posts, whichever shoulder they pass: you never grow in the picture and shrink again.
+func test_a_row_of_posts_does_not_pull_the_picture_in() -> void:
+	for x: float in [-0.9, -0.45, 0.0, 0.3, 0.56, 0.8, 1.1]:
+		var posts := []
+		for i in 4:
+			posts.append(_thing(Vector3(0.12, 5, 0.12), Vector3(x, 2.5, -6.0 - 4.0 * i)))
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var e := _eye()
+		e.rush = 1.0
+		var least := INF
+		var most := 0.0
+		for i in 240:
+			var at := Vector3(0, 0, 8.0 - i * 6.3 / 60.0)
+			e.follow(at, at + Vector3.UP * 1.62, 0.0, 0.0, 1.0 / 60.0)
+			if i > 90:
+				var far := e.global_position.z - at.z
+				least = minf(least, far)
+				most = maxf(most, far)
+		assert_true(least > 1.9, "posts %.2f m aside: %.2f to %.2f m behind you" % [x, least, most])
+		for p: Node in posts:
+			p.queue_free()
+		e.queue_free()
+		await get_tree().physics_frame
+
+
+## Firing from behind (D-1994): it comes nearer while the gun is up, a shot is seen in the picture, and where the shot goes is left alone.
+func test_it_comes_nearer_when_you_point_and_a_shot_is_seen() -> void:
+	var e := _eye()
+	await get_tree().physics_frame
+	_look(e)
+	var far_ := Vector2(e.global_position.x, e.global_position.z).length()
+	e.pointing = true
+	_look(e)
+	var near := Vector2(e.global_position.x, e.global_position.z).length()
+	assert_true(near < far_ - 1.2 and near > 2.5, "%.2f, then %.2f m" % [far_, near])
+	e.calm = false
+	e.shakes = 1.0
+	var jumps := []
+	for aim: float in [0.0, 1.0]:
+		e.aim = aim
+		_look(e, 1.0)
+		e.shot(1.0)
+		var most := 0.0
+		for i in 12:
+			e.follow(Vector3.ZERO, Vector3(0, 1.62, 0), 0.0, 0.0, 1.0 / 60.0)
+			most = maxf(most, e._shot.length())
+		jumps.append(most)
+	assert_true(jumps[0] > jumps[1] * 5.0, "from behind far more than over the sights: %.4f, %.4f" % jumps)
+	assert_true(jumps[0] < 0.07, "but never so much that one gets ill: %.4f" % jumps[0])
+	e.queue_free()

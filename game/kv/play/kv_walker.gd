@@ -72,6 +72,8 @@ func _ready() -> void:
 	look.steps.ground = _ground
 	add_child(look)
 	look.top_level = true
+	look.steps.stepped.connect(func(foot: int, _spot: Vector3, weight: float) -> void:
+		eye.stepped(1.0 if foot == 0 else -1.0, Vector2(body.velocity.x, body.velocity.z).length() * weight))
 	add_child(eye)
 	eye.top_level = true
 	eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # both are moved every picture, already smooth

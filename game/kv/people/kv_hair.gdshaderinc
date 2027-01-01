@@ -12,6 +12,8 @@ uniform float behind = -9.0;            // under a hood: hair farther back than 
 uniform vec4 hood = vec4(0.0);          // height of the eyes, from there to its top, its rim, how deep: what stands out of it isn't drawn
 uniform mat4 head_back = mat4(1.0);     // from the body's space to the resting head
 #include "res://game/kv/people/kv_pale.gdshaderinc"
+uniform vec3 jig = vec3(0.0);           // m: hair stays behind when the head moves (KvBounce)
+uniform float hangs = 9.0;              // the height from which it hangs free: the longer, the more it swings
 varying float high;
 varying float back_;
 varying vec2 in_hood;                   // across and up, 1 is the cloth
@@ -28,6 +30,8 @@ void vertex() {
 		float k = max(sqrt(1.0 - shut), 0.05);
 		in_hood = vec2(calm.x / 0.100, max(calm.y - hood.x, 0.0) / hood.y) / k;
 	}
+	float free_ = clamp((hangs - calm.y) / 0.16, 0.0, 1.6);
+	VERTEX += jig * free_ * free_;
 	along = normalize((MODELVIEW_MATRIX * vec4(BINORMAL, 0.0)).xyz);
 }
 

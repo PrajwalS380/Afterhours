@@ -258,6 +258,13 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 		var o := smoothstep(0.0, 1.0, own) * (1.0 - busy)
 		low = low.lerp(eye + way * lerpf(0.36, 0.33, rushed) + right * lerpf(0.13, 0.05, rushed) - Vector3.UP * lerpf(0.20, 0.25, rushed), o)
 		low_way = low_way.slerp((way - Vector3.UP * lerpf(0.10, -0.30, rushed) - right * lerpf(0.10, 0.95, rushed)).normalized(), o).normalized()
+	look.at_ease = (1.0 - maxf(u, a)) * (1.0 - busy) * (1.0 - own)
+	var rec := look.carries()
+	var as_rec := 0.0
+	if rec:                                  # running and walking as people with a rifle do, and the gun goes as theirs
+		as_rec = float(rec[2]) * (1.0 - busy) * (1.0 - own)
+		low = low.lerp(rec[0], as_rec)
+		low_way = low_way.slerp(rec[1], as_rec).normalized()
 	var top := way.cross(right).normalized() if absf(way.y) < 0.95 else Vector3.UP
 	top = top if top.y > 0.0 else -top
 	var out: Vector3 = eye + right * k.out.x + way * k.out.y + Vector3.UP * k.out.z
@@ -269,9 +276,14 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	var heft := clampf((float(k.kick) - 0.5) / 4.5, 0.0, 1.0) * rests(2 if look.flat > 0.5 else 0)
 	dir = dir.rotated(dir.cross(Vector3.UP).normalized(), kick * deg_to_rad(lerpf(lerpf(3.2, 15.0, heft), lerpf(1.5, 7.5, heft), a))).normalized()
 	dir = dir.rotated(Vector3.UP, kick * _lean * deg_to_rad(lerpf(1.6, 3.0, heft) * (1.0 - 0.75 * a))).normalized()
+	look.struck = kick * lerpf(0.55, 1.5, heft) * (1.0 - 0.55 * a)
 	hand -= dir * lerpf(0.024, 0.060, heft) * kick * (1.0 - 0.15 * a)
 	if not short() and look.fight < 0.5:      # side on: the left shoulder goes to the front
 		look.twist = -0.62 * maxf(u, a) * (1.0 - look.flat)
+	# what the body does, the hands do: every step goes through them, least over the sights
+	var steps_ := look.carried * lerpf(1.0, 0.45, own) * (1.0 - 0.55 * u) * (1.0 - 0.94 * a) * (1.0 - look.flat) * (1.0 - as_rec * (1.0 - u))
+	hand += steps_
+	dir = dir.rotated(Vector3.UP, look.carried_turn * 0.75 * (1.0 - as_rec) * (1.0 - 0.75 * u) * (1.0 - a)).rotated(right, steps_.y * 1.6 * (1.0 - 0.7 * u)).normalized()
 	look.held_way = dir
 	look.held_top = Vector3.UP.lerp(right, 0.55 * busy * (1.0 - u) + kick * _lean * lerpf(0.05, 0.12, heft) * (1.0 - 0.6 * a))
 	look.held_at = hand

@@ -239,7 +239,7 @@ func _wears(who: String, coat: String) -> void:
 		night._wear(coat)
 	else:
 		night.others[who].wear = coat
-		night.others[who].look.wear([coat])
+		night.others[who].look.wear(KvWardrobe.laden(coat))
 
 
 ## A player sits down where the computer sat: as everybody begins.

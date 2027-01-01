@@ -26,7 +26,7 @@ func _ready() -> void:
 			var m := b.steps.motion
 			if m == null or i < 60:
 				continue
-			var c := KvMotion._of[int(m.at)]
+			var c := m._of[int(m.at)]
 			var n := (names[c / 2].get_slice(" ", 0) if c / 2 < names.size() else "?") + ("m" if c % 2 else "")
 			used[n] = int(used.get(n, 0)) + 1
 			var k: Array[float] = []

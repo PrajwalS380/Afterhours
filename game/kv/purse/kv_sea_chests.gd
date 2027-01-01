@@ -12,6 +12,9 @@ const KINDS := {
 
 ## Clothes that lie in the chests too, "wear/oilskin", by grade. Those of the Lantern Trail: a chest only brings them sooner.
 const CLOTHES := [["vest", "woolcap", "lungi", "headcloth", "gloves", "strawhat"], ["porter", "cotton", "shawl", "poncho", "apron", "bundle", "hardhat"], ["ferry", "padded", "oilskin", "waders", "tarp", "cape"]]
+## What each kind of look (KvGunLook.grade) is worth here. Those with a picture and a sculpted part of their own are Storied, as the
+## trades; those that only change with your deeds are Painted (D-3113).
+const WORTH := {1: 2, 2: 1, 3: 2, 4: 0, 5: 3}
 const DRESS := 30.0                       ## % of a grade that are clothes, while there are both
 const BEST := 2                           ## the highest grade a chest can hold: Storied
 
@@ -26,7 +29,7 @@ static func pool() -> Array:
 			var of := KvGunLook.of(gun)
 			for g: int in of:
 				for look: String in of[g]:
-					_pool[3 if g == 5 else mini(g - 1, 2)].append(gun + "/" + look)      # what turns with your deeds counts as Storied
+					_pool[WORTH[g]].append(gun + "/" + look)
 		for id: String in KvSet.SETS:
 			_pool[3].append("set/" + id)          # a sculpted set never lies in a chest
 		for k: String in KvSet.singles():

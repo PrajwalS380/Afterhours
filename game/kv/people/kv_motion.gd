@@ -6,7 +6,9 @@ extends RefCounted
 ##
 ## The body still goes exactly where PlayerBody says; this says how it looks.
 
-const FILE := "res://game/kv/people/moves/library.bin"
+const DIR := "res://game/kv/people/moves/"
+const FREE := "library"                  ## with empty hands: 106 recordings, every start, stop and turn
+const RIFLE := "rifle"                   ## with a long gun: strides in eight directions, +z is where they look (chapter 75)
 const AHEAD := [0.2, 0.4, 0.7]
 static var SOFT := 0.14                      ## s: half of a jump between two moments is gone after this
 const FAR := 0.84                        ## × the leg: no standing foot is farther from under the hips. Recorded people: 0.81
@@ -22,26 +24,30 @@ const HIPS := 6
 const CHEST := 10
 const HEAD := 14
 const ARMS := 18
+const LOW := "crouch"                     ## the same, crouched
 const FEET := 30                         ## for each: down, x, z, lift, roll, yaw
+const GUN := 44                          ## with a long gun: its palm from between the shoulders, and the barrel's way
 
-static var _ready := false
+static var _books := {}                  ## name → everything of it, read once
+var book := ""
+var _other_book := false                 ## just changed: no moment of this one is shown yet
 static var _lookers := PackedInt64Array()
 static var _looks_at := -1
-static var _n := 0
-static var _ring := 0                    ## from this row on they are strides closed to a ring: for going steadily on
-static var _w := 0                       ## numbers a row
-static var _qw := 0
-static var _hz := 30.0
-static var _a: PackedFloat32Array
-static var _q: PackedFloat32Array
-static var _scale: PackedFloat32Array
-static var _clips: PackedInt32Array
-static var _order: PackedInt32Array
-static var _balls: PackedInt32Array
-static var _wide: PackedFloat32Array
-static var _mid: PackedFloat32Array
-static var _pace: PackedFloat32Array     ## log of how fast each recording goes, in legs a second
-static var _of: PackedInt32Array         ## row → its recording
+var _n := 0
+var _ring := 0                    ## from this row on they are strides closed to a ring: for going steadily on
+var _w := 0                       ## numbers a row
+var _qw := 0
+var _hz := 30.0
+var _a: PackedFloat32Array
+var _q: PackedFloat32Array
+var _scale: PackedFloat32Array
+var _clips: PackedInt32Array
+var _order: PackedInt32Array
+var _balls: PackedInt32Array
+var _wide: PackedFloat32Array
+var _mid: PackedFloat32Array
+var _pace: PackedFloat32Array     ## log of how fast each recording goes, in legs a second
+var _of: PackedInt32Array         ## row → its recording
 
 var leg := 0.84                          ## m, hip to ankle
 var heading := 0.0                       ## where the hips point
@@ -58,6 +64,7 @@ var jumps := 0                           ## for measuring
 var low := [0.0, 0.0]                    ## m the ground under this foot is below that under the hips
 var _tip := [0.0, 0.0]                   ## rad: a foot left behind rises farther onto its ball than the recorded one
 
+var _gun := PackedFloat32Array([0, 0, 0, 0, 0, 0])      ## palm and barrel as last shown: they stay for whoever lays them aside softly (D-1996)
 var _off: PackedFloat32Array
 var _off_v: PackedFloat32Array
 var _foot_off := [Vector2.ZERO, Vector2.ZERO]
@@ -78,34 +85,66 @@ var _rate := 1.0
 
 
 static func ready() -> void:
-	if _ready:
-		return
-	_ready = true
-	var f := FileAccess.open(FILE, FileAccess.READ)
+	for b: String in [FREE, RIFLE, LOW]:
+		_read(b)
+
+
+static func has(which: String) -> bool:
+	return not _read(which).is_empty()
+
+
+static func _read(which: String) -> Dictionary:
+	if _books.has(which):
+		return _books[which]
+	_books[which] = {}
+	var f := FileAccess.open(DIR + which + ".bin", FileAccess.READ)
+	if f == null:
+		return {}
 	var h := f.get_buffer(32).to_int32_array()
-	_ring = h[0]
-	_n = h[1]
-	_w = h[2]
-	_qw = h[3]
-	_hz = h[7]
-	_scale = f.get_buffer(_qw * 4).to_float32_array()
-	_clips = f.get_buffer(h[4] * 8).to_int32_array()
-	_order = f.get_buffer(h[6] * 4).to_int32_array()
-	_balls = f.get_buffer(h[5] * 8).to_int32_array()
-	_wide = f.get_buffer(h[5] * 4).to_float32_array()
-	_mid = f.get_buffer(h[5] * _qw * 4).to_float32_array()
-	_a = _full(f.get_buffer(_n * _w * 2), _w)
-	_q = _full(f.get_buffer(_n * _qw * 2), _qw)
-	_of.resize(_n)
-	_pace.resize(h[4])
+	var b := {"_ring": h[0], "_n": h[1], "_w": h[2], "_qw": h[3], "_hz": float(h[7])}
+	var w := h[2]
+	b._scale = f.get_buffer(h[3] * 4).to_float32_array()
+	b._clips = f.get_buffer(h[4] * 8).to_int32_array()
+	b._order = f.get_buffer(h[6] * 4).to_int32_array()
+	b._balls = f.get_buffer(h[5] * 8).to_int32_array()
+	b._wide = f.get_buffer(h[5] * 4).to_float32_array()
+	b._mid = f.get_buffer(h[5] * h[3] * 4).to_float32_array()
+	var a := _full(f.get_buffer(h[1] * w * 2), w)
+	b._a = a
+	b._q = _full(f.get_buffer(h[1] * h[3] * 2), h[3])
+	var of := PackedInt32Array()
+	of.resize(h[1])
+	var pace := PackedFloat32Array()
+	pace.resize(h[4])
+	var clips: PackedInt32Array = b._clips
 	for c in h[4]:
 		var far := 0.0
-		for i in _clips[c * 2 + 1]:
-			var o := (_clips[c * 2] + i) * _w
-			far += Vector2(_a[o], _a[o + 1]).length()
-		_pace[c] = log(maxf(far / _clips[c * 2 + 1], 0.3))
-		for i in _clips[c * 2 + 1]:
-			_of[_clips[c * 2] + i] = c
+		for i in clips[c * 2 + 1]:
+			var o := (clips[c * 2] + i) * w
+			far += Vector2(a[o], a[o + 1]).length()
+			of[clips[c * 2] + i] = c
+		pace[c] = log(maxf(far / clips[c * 2 + 1], 0.3))
+	b._of = of
+	b._pace = pace
+	_books[which] = b
+	return b
+
+
+## Another set of movements from now on; what is shown goes over into it softly.
+func use(which: String) -> void:
+	if which == book:
+		return
+	var b := _read(which)
+	if b.is_empty():
+		return
+	book = which
+	for k: String in b:
+		set(k, b[k])
+	_other_book = at >= 0.0
+	at = -1.0
+	now.resize(_w)
+	_off.resize(_w)
+	_off_v.resize(_w)
 
 
 ## Half numbers to whole ones, by the picture code: in a blink instead of a second.
@@ -117,7 +156,9 @@ static func _full(b: PackedByteArray, w: int) -> PackedFloat32Array:
 
 ## Takes over from feet that are somewhere.
 func begin(pos: Vector3, facing: float, v: Vector3, s0: Vector3, s1: Vector3, y0: float, y1: float) -> void:
-	ready()
+	at = -1.0
+	use(FREE)
+	_other_book = false
 	heading = facing
 	_aim = facing
 	_spin = 0.0
@@ -208,6 +249,8 @@ func step(dt: float, pos: Vector3, way: float, velocity: Vector3) -> void:
 	_fade(dt)
 	for i in _w:
 		now[i] = row[i] + _off[i]
+	if armed():
+		_gun = now.slice(GUN, GUN + 6)
 	for i in 2:
 		_foot(i, dt, p, row)
 
@@ -407,6 +450,8 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 		best = maxf(_cost(q, me) + (steady if me < _ring else 0.0) - STAY * clampf(1.5 - 6.0 * off, 0.0, 1.0), 0.0) * lerpf(1.0, KEEP, clampf(1.5 - 6.0 * off, 0.0, 1.0))
 		row = me
 	var pace := log(maxf(v.length() / leg, 0.3))      # the right ring is the one of this speed: no jog for who walks fast
+	if me >= 0 and _ring == 0 and steady > 0.0:       # all go round here: the one that is shown is measured like the others
+		best += WRONG * pow(maxf(absf(_pace[_of[me]] - pace) - 0.12, 0.0), 2.0)
 	# the balls of like moments, nearest first; one that can't hold anything better isn't opened
 	var k := _wide.size()
 	var order := PackedVector2Array()
@@ -440,7 +485,8 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 		return
 	jumps += 1
 	var old := now.duplicate()
-	var first := me < 0
+	var first := me < 0 and not _other_book
+	_other_book = false
 	var from := at
 	at = float(row)
 	var new := _row_at(at)
@@ -452,6 +498,9 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 			_off_v[i] += clampf((was[i] - goes[i]) - (will[i] - new[i]), -0.4, 0.4) * _hz
 	for i in range(0 if first else 3, FEET):
 		_off[i] = old[i] - new[i] if not first else 0.0
+	if armed():                                        # and the gun goes over from where it was, like hips and arms
+		for i in 6:
+			_off[GUN + i] = _gun[i] - new[GUN + i] if _gun[5] != 0.0 or _gun[3] != 0.0 else 0.0
 	for s: int in ([] if first else [HIPS, CHEST, HEAD]):                # the same turn can be said in two ways: take the near one
 		var d := 0.0
 		for c in 4:
@@ -493,6 +542,20 @@ func hip() -> Vector3:
 
 func arm(i: int) -> Vector3:
 	return Vector3(now[ARMS + 3 * i], now[ARMS + 3 * i + 1], now[ARMS + 3 * i + 2]).normalized()
+
+
+func armed() -> bool:
+	return book == RIFLE or book == LOW
+
+
+## The palm at the trigger, from between the shoulders, m: x to the left, z where they look.
+func palm() -> Vector3:
+	return Vector3(_gun[0], _gun[1], _gun[2]) * leg
+
+
+func barrel() -> Vector3:
+	var w := Vector3(_gun[3], _gun[4], _gun[5])
+	return w.normalized() if w.length() > 0.01 else Vector3.BACK
 
 
 func lift(i: int) -> float:

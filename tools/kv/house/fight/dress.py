@@ -309,7 +309,7 @@ def column(k, x, d, y0, y1, r, s, base=BASALT, bracket=None, reach=0.55):
             k.turn = old
 
 
-def tiles_slope(k, x0, x1, y_low, d_low, y_high, d_high, s=ROOF, hip=(0.0, 0.0), rows=True, rafters=0.0):
+def tiles_slope(k, x0, x1, y_low, d_low, y_high, d_high, s=ROOF, hip=(0.0, 0.0), rows=True, rafters=0.0, near=True):
     """A roof slope; along x, low edge first. hip: how far its upper line is shorter at each end. Real barrels at the eaves."""
     ln = math.hypot(y_high - y_low, d_high - d_low)
     n = np.array([0, abs(d_high - d_low), -(y_high - y_low) * np.sign(d_high - d_low)])
@@ -332,7 +332,7 @@ def tiles_slope(k, x0, x1, y_low, d_low, y_high, d_high, s=ROOF, hip=(0.0, 0.0),
             p1 = [q + ux * 0.42 + up * 0.012 for q in p0]
             nn = [np.array([math.cos(a_), 0, 0]) + up * math.sin(a_) for a_ in g]
             col = np.array([0.66, 0.36, 0.22]) * (0.7 + 0.5 * k.rng.random())
-            t = [q for j in range(5) for q in ((j, j + 1, 6 + j + 1), (j, 6 + j + 1, 6 + j))]
+            t = [q for j in range(5) for q in ((j, j + 1, 6 + j + 1), (j, 6 + j + 1, 6 + j))] if near else [(0, 2, 8), (0, 8, 6), (2, 3, 9), (2, 9, 8), (3, 5, 11), (3, 11, 9)]
             k.add(p0 + p1, nn + nn, ux, [[0, q * 0.06] for q in range(6)] + [[0.42, q * 0.06] for q in range(6)], t, Stuff("plain", "ffffff", grime=0.35), None, col, tri1=[(0, 3, 9), (0, 9, 6), (3, 5, 11), (3, 11, 9)])
             k.add(p0, -ux, (1, 0, 0), np.array(ring), [(0, j, j + 1) for j in range(1, 5)], BLACK, big=(0, 0, 0))
     if rafters:

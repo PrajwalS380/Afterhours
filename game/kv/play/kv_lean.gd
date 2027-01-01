@@ -24,6 +24,11 @@ static func side(space: PhysicsDirectSpaceState3D, eye: Vector3, yaw: float, was
 	return 0
 
 
+## Is there room for the head on that side? Whoever leans because they want to needs no wall before them (D-1993).
+static func room(space: PhysicsDirectSpaceState3D, eye: Vector3, yaw: float, to: int) -> bool:
+	return _free(space, eye, Basis(Vector3.UP, yaw).x * float(to) * (FAR + 0.14))
+
+
 ## Low behind a wall: does the head find air above it, to look and shoot over?
 static func over(space: PhysicsDirectSpaceState3D, eye: Vector3, yaw: float, was := 0.0) -> bool:
 	var ahead := -Basis(Vector3.UP, yaw).z

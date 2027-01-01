@@ -79,7 +79,9 @@ def knees(path):
 STRAIGHT = {}                            # person → what the marks say when that leg is as straight as it gets: on some 13 degrees
 
 
-def clip(path, part):
+def clip(path, part, exact=False, way=None):
+    """`exact`: joints of a skeleton and not marks on the skin: what they say of the knee is right as it is.
+       `way`: m/s, always the same, and the person looks along +z."""
     j, rate = joints(path)
     P = {n: gaits.soft(v[1], rate, 0.05) for n, v in j.items()}
     R = {n: v[0] for n, v in j.items()}
@@ -90,6 +92,8 @@ def clip(path, part):
     across = P["LeftUpLeg"] - P["RightUpLeg"] + 0.35 * (P["LeftArm"] - P["RightArm"])
     across = gaits.soft(across, rate, 0.30)
     yaw = np.unwrap(np.arctan2(-across[:, 2], across[:, 0]))
+    if way is not None:
+        yaw = np.zeros(len(mid)); at = np.arange(len(mid))[:, None] / rate; root = way * at + (mid - way * at).mean(0) * [1, 0, 1] + [0, 1, 0] * mid.mean(0)
     home = turn(-yaw)
     feet = []
     for e in ("Left", "Right"):
@@ -147,7 +151,7 @@ def clip(path, part):
     # the marks sit behind the joint: on a nearly straight leg they say about 9 degrees more than is measured inside (people
     # walking stand at 5 to 20), on a bent one nothing
     off_ = lambda k: np.radians(9) * (1 - np.clip((k - np.radians(30)) / np.radians(40), 0, 1))
-    reach = [leg * np.cos(np.maximum(kn - STRAIGHT[key] - off_(kn - STRAIGHT[key]), np.radians(3)) / 2) for kn in knees(path)]
+    reach = [np.linalg.norm(P[e + "UpLeg"] - P[e + "Foot"], axis=1) for e in ("Left", "Right")] if exact else [leg * np.cos(np.maximum(kn - STRAIGHT[key] - off_(kn - STRAIGHT[key]), np.radians(3)) / 2) for kn in knees(path)]
     high = [o[5] + np.sqrt(np.maximum(d * d - o[6] ** 2, 0.01)) - o[7] for o, d in zip(out, reach)]
     load = [1.0 - o[2] for o in out]; both = load[0] + load[1]
     some = both > 0.5
@@ -186,7 +190,7 @@ def clip(path, part):
     # arms straight out is how they stand for the cameras, no movement; neither is what the cameras lost
     arms = np.minimum(r["armL"][:, 1], r["armR"][:, 1])
     bad = (r["armL"][:, 1] > -0.45) & (r["armR"][:, 1] > -0.45) | (np.abs(r["v"][:, [0, 2]]).max(1) > 9) | (r["hip"][:, 1] < 0.72)
-    r["bad"] = np.convolve(bad, np.ones(7), "same") > 0
+    r["bad"] = np.zeros(len(bad), bool) if exact else np.convolve(bad, np.ones(7), "same") > 0
     return r, leg
 
 
@@ -333,24 +337,47 @@ def main():
                     q["feet"][0][0].mean(), q["feet"][1][0].mean(), q["hip"][:, 1].min(), q["hip"][:, 1].max(), max(np.hypot(o[1], o[2])[o[0]].max() if o[0].any() else 0 for o in q["feet"])))
             for m in (q, mirror(q)):
                 clips.append((sum(len(x) for x in rows), whole))
-                c = [m["v"][:, [0, 2]], np.gradient(m["yaw"])[:, None] * HZ, m["hip"], quat(m["hips"]), quat(m["chest"]), quat(m["head"]), m["armL"], m["foreL"], m["armR"], m["foreR"]]
-                for o in m["feet"]:
-                    c.append(np.stack([o[0].astype(float), *o[1:]], 1))
-                rows.append(np.concatenate(c, 1)[:whole]); looks.append(ahead(m)[:whole]); names.append(f)
+                rows.append(row(m)[:whole]); looks.append(ahead(m)[:whole]); names.append(f)
+    write("game/kv/people/moves/library.bin", rows, looks, clips, ring, len(set(names)))
+
+
+def unspiked(x, near):
+    """A marker that was lost throws hip, back or arm aside for one or two pictures and at once back again: nobody moves so.
+    Those pictures are taken from the ones before and after (D-1995)."""
+    x = x.copy()
+    for k in (1, 2, 1):
+        for i in range(1, len(x) - k):
+            p, q = x[i - 1], x[i + k]
+            mid = p + (q - p) * (np.arange(1, k + 1) / (k + 1))[:, None]
+            off = np.linalg.norm(x[i:i + k] - mid, axis=1)
+            if off.min() > near * 0.6 and off.max() > near and off.max() > 2.5 * np.linalg.norm(q - p):
+                x[i:i + k] = mid
+    return x
+
+
+def row(m):
+    """One movement as the numbers KvMotion reads."""
+    c = [m["v"][:, [0, 2]], np.gradient(m["yaw"])[:, None] * HZ, m["hip"], quat(m["hips"]), quat(m["chest"]), quat(m["head"]), m["armL"], m["foreL"], m["armR"], m["foreR"]]
+    for i, near in ((2, 0.02), (3, 0.05), (4, 0.05), (5, 0.05), (6, 0.15), (7, 0.15), (8, 0.15), (9, 0.15)):
+        c[i] = unspiked(c[i], near)
+    return np.concatenate(c + [np.stack([o[0].astype(float), *o[1:]], 1) for o in m["feet"]], 1)
+
+
+def write(path, rows, looks, clips, ring, many):
     a = np.concatenate(rows); q = np.concatenate(looks)
     groups = [("foot", [0, 1, 2], 0.9), ("go", [3, 4, 5], 1.0), ("foot", [6, 7, 8], 0.9), ("go", [9, 10, 11], 1.0), ("v", [12, 13], 1.3)]
     for s, w in zip(range(3), (1.0, 1.2, 1.0)):
         groups += [("to", [14 + 4 * s, 15 + 4 * s], w), ("face", [16 + 4 * s, 17 + 4 * s], 0.8 * w)]
     scale = np.zeros(q.shape[1])
     for n, c, w in groups:
-        scale[c] = w / max(np.sqrt(q[:, c].var(0).mean()), 1e-6)
+        far = np.sqrt(q[:, c].var(0).mean()); scale[c] = w / far if far > 1e-4 else 0.0      # always the same: nothing to look for
     q = (q * scale).astype("<f4")
     ok = np.zeros(len(a), bool)
     for s, n in clips:
         ok[s:s + n - (9 if s < ring else 0)] = True                                            # never begin where it ends at once
     at = np.flatnonzero(ok)
     # balls of like moments: most of them needn't be looked at
-    rng = np.random.default_rng(3); K = 96; mid = q[rng.choice(at, K, False)].copy()
+    rng = np.random.default_rng(3); K = min(96, len(at) // 12); mid = q[rng.choice(at, K, False)].copy()
     for _ in range(25):
         d = ((q[at, None] - mid[None]) ** 2).sum(-1); own = d.argmin(1)
         for k in range(K):
@@ -362,7 +389,6 @@ def main():
         m = np.flatnonzero(own == k)
         if len(m):
             m = m[np.argsort(-d[m, k])]; balls.append((len(order), len(m), d[m, k].max(), mid[k])); order += at[m].tolist()
-    path = "game/kv/people/moves/library.bin"
     half = lambda m: np.pad(m, ((0, 0), (0, -m.shape[1] % 4))).astype("<f2")      # as many as fit whole pixels: Godot reads them as a picture
     A, Q = half(a), half(q)
     with open(path, "wb") as f:
@@ -370,7 +396,7 @@ def main():
         for m in (half(scale[None]).astype("<f4"), np.array(clips, "<i4"), np.array(order, "<i4"), np.array([[b[0], b[1]] for b in balls], "<i4"), np.array([b[2] for b in balls], "<f4"),
                   np.pad(np.array([b[3] for b in balls]), ((0, 0), (0, -q.shape[1] % 4))).astype("<f4"), A, Q):
             f.write(m.tobytes())
-    print("%d recordings, %d moments (%.0f s, mirrored too), %d numbers each, %d to look for, %d balls, %.1f MB" % (len(set(names)), len(a), len(a) / HZ, a.shape[1], q.shape[1], len(balls), os.path.getsize(path) / 1e6))
+    print("%d recordings, %d moments (%.0f s, mirrored too), %d numbers each, %d to look for, %d balls, %.1f MB" % (many, len(a), len(a) / HZ, a.shape[1], q.shape[1], len(balls), os.path.getsize(path) / 1e6))
 
 
 if __name__ == "__main__":

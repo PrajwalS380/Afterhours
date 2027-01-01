@@ -20,6 +20,7 @@ import wheels                                                                   
 import arms                                                                                       # noqa: E402
 import chests                                                                                     # noqa: E402
 import tales                                                                                      # noqa: E402
+import hung                                                                                       # noqa: E402
 import importlib.util                                                                             # noqa: E402
 
 _s = importlib.util.spec_from_file_location("things_make", os.path.join(HERE, "..", "things", "make.py"))
@@ -66,6 +67,7 @@ M = {
     "hand_cart": (wheels.hand_cart, "vehicle", "Hand cart", 85.0, "wood", True, (2.20, 2)),
 }
 M.update({n: (t, "tale", n, 0.1, "metal_sheet", False, (0, 2)) for n, t in tales.TALES.items()})
+M.update({n: (t, "tale", n, 0.05, "metal_sheet", False, (0, 1)) for n, t in hung.HUNG.items()})
 M.update({n: (t, "chest", n, 38.0, "wood", False, (1.16, 0)) for n, t in chests.CHESTS.items()})
 
 
@@ -82,7 +84,10 @@ def one(job):
             break
         fine = max(least, fine - 0.04)
     if len(f.ix) // 3 > most:
+        was = len(set(f.of))
         f.thin_to(most)
+        if name in hung.HUNG:
+            print("%s %s: %d of %d pieces left out" % (name, level, was - len(set(f.of)), was))
     dark = corners_dark(f, 20 if fine > 0.3 else 12, 0.014 if f.gun else 0.0)
     rows = np.zeros((len(f.vs), 22), np.float32)
     hand = touched(f) if kind == "gun" else np.zeros(len(f.vs))
@@ -152,6 +157,8 @@ def main():
 def limit(name, level):
     if name.endswith("_core") and level == "middle":
         return 3300                                                   # a sculpted look lies over it: 10,000 together
+    if name in hung.HUNG:
+        return hung.FACES.get(name, {"near": 1700, "middle": 620})[level]                      # 30 KB for both
     return ALLOWED[M[name][1] if M[name][1] in ALLOWED else name][level]
 
 

@@ -549,10 +549,10 @@ def the_chawl(seed=33):
             if abs(p[0][1] - p[1][1]) > 0.01:                                       # it falls along x
                 lo, hi = (0, 1) if p[0][1] < p[1][1] else (1, 0)
                 k.turn = SWAP
-                tiles_slope(k, p[0][2], p[3][2], p[lo][1], p[lo][0], p[hi][1], p[hi][0], WAVES, rows=len(p) > 0, rafters=0)
+                tiles_slope(k, p[0][2], p[3][2], p[lo][1], p[lo][0], p[hi][1], p[hi][0], WAVES, rows=len(p) > 0, rafters=0, near=False)
             else:
                 lo, hi = (0, 3) if p[0][1] < p[3][1] else (3, 0)
-                tiles_slope(k, p[0][0], p[1][0], p[lo][1], p[lo][2], p[hi][1], p[hi][2], WAVES, rows=len(p) > 0, rafters=0)
+                tiles_slope(k, p[0][0], p[1][0], p[lo][1], p[lo][2], p[hi][1], p[hi][2], WAVES, rows=len(p) > 0, rafters=0, near=False)
         else:
             k.chunk = "out_f" if b["a"] < 1 else "out_b"
             gable(k, b, WASH if b["a"] < 1 else SIDE, CAP, -1 if b["a"] < 1 else 1)
@@ -897,7 +897,7 @@ def life(k, lamps, S, TOP):
             w = 0.05 + 0.05 * r.random()
             if r.random() < 0.72:
                 c = r.integers(len(CLOTHS))
-                hang(k, (a + (b - a) * t, at(t), d), (a + (b - a) * (t + w), at(t + w), d), 0.7 + 0.9 * r.random(), Stuff("plain", CLOTHS[c], grime=0.1), 7, 1.5, 0.04, bands=woven(r, CLOTHS[c]))
+                hang(k, (a + (b - a) * t, at(t), d), (a + (b - a) * (t + w), at(t + w), d), 0.7 + 0.9 * r.random(), Stuff("plain", CLOTHS[c], grime=0.1), 6, 1.3, 0.04, bands=woven(r, CLOTHS[c]), rows=2)      # nobody comes nearer than 2 m
             t += w + 0.015
     for f in (1, 2):                                                               # over the rails
         k.chunk = ("", "first gallery", "second gallery")[f]

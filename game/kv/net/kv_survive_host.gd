@@ -397,6 +397,9 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 		"look":
 			var a: Variant = e.get("a", 0.0)
 			g.aside = clampf(a, -PI, PI) if a is float and is_finite(a) else 0.0
+		"lean":
+			var to: Variant = e.get("to", 0)
+			g.own_lean = clampi(to, -1, 1) if to is int else 0
 		"guard":
 			g.fists.guard = bool(e.get("on", false))
 		"aim":

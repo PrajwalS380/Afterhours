@@ -3,7 +3,7 @@ extends Node
 ## backwards firing, crouches along (chapter 73).
 ##   R=300x340 … res://tests/tools/kv_run_gun_shot.tscn --fixed-fps 60 -- --out a.png [--kind khatmal]
 
-const ROWS := [["run", Vector2(0, 1), true, false], ["zigzag", Vector2(1, 0.5), false, false], ["aside", Vector2(1, 0), false, true],
+const ROWS := [["walk", Vector2(0, 0.5), false, false], ["run", Vector2(0, 1), true, false], ["zigzag", Vector2(1, 0.5), false, false], ["aside", Vector2(1, 0), false, true],
 	["back", Vector2(0, -1), false, true], ["low", Vector2(0, 1), false, false]]
 var _n := KvSurviveNight.new()
 
@@ -41,7 +41,7 @@ func _ready() -> void:
 	var g := _n.fists.gun
 	for r in ROWS.size():
 		var row: Array = ROWS[r]
-		w.place(Vector3(20.0, _n.lane.plan.level(20.0, 0.0) + 0.05, 0.0), -PI / 2.0)
+		w.place(Vector3(21.0 if row[0] in ["zigzag", "aside"] else 20.0, _n.lane.plan.level(20.0, 0.0) + 0.05, -0.9 if row[0] in ["zigzag", "aside"] else 0.0), -PI / 2.0)
 		w.eye.yaw = -PI / 2.0
 		w.screen.move = Vector2.ZERO
 		g.aiming = row[3]
@@ -50,6 +50,8 @@ func _ready() -> void:
 		get_viewport().disable_3d = true
 		for i in 110:
 			_n.rules.people.me.life = 100.0
+			if row[0] == "low":
+				g.up = 0.0
 			if i > 40:
 				w.screen.move = (row[1] as Vector2) * (Vector2(-1, 1) if row[0] == "zigzag" and (i / 22) % 2 else Vector2.ONE)
 				w.screen.sprinting = row[2]

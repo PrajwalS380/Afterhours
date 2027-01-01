@@ -79,6 +79,7 @@ func _process(dt: float) -> void:
 	var now: Dictionary = s.now
 	_bits = now.bits
 	pitch = now.pitch
+	own_lean = now.lean
 	body.global_position = s.at
 	body.velocity = s.v
 	body.pace.breath = 1.0 - now.tired

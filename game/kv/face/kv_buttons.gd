@@ -15,6 +15,7 @@ const OF := {
 	"toss": [Vector2(0.868, 0.500), 0.050, "boom_"], "load": [Vector2(0.765, 0.90), 0.062, "reload"], "eye": [Vector2(0.945, 0.235), 0.062, "search"], "low": [Vector2(0.955, 0.90), 0.062, "low"],
 	"jump": [Vector2(0.862, 0.905), 0.062, "hop"], "lie": [Vector2(0.968, 0.755), 0.046, "flat"], "view": [Vector2(0.868, 0.215), 0.050, "view"],
 	"wheel": [Vector2(0.965, 0.075), 0.046, "wheel"], "fire2": [Vector2(0.105, 0.372), 0.088, "fire"], "run": [Vector2(0.055, 0.50), 0.050, "run"],
+	"lean": [Vector2(0.205, 0.530), 0.050, "lean"],
 	"stick": [Vector2(0.150, 0.745), 0.110, "stick_"],
 	"map": [Vector2(0.084, 0.140), 0.126, "map_"],
 	"feed": [Vector2(0.235, 0.105), 0.075, "feed_"], "fell": [Vector2(0.5, 0.765), 0.085, "fell_"],

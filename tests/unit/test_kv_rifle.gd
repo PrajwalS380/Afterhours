@@ -1,0 +1,129 @@
+extends "res://tests/test_case.gd"
+## With a long gun people go as people with a long gun do (chapter 75). Its movements may be missing: then everybody goes as before, and nothing breaks.
+
+
+## Somebody with that gun goes `v` for `s` seconds. [body, the most a hand moved in one picture against the hips (m), book]
+func _goes(kind: String, v: Vector3, s: float, low := 0.0) -> Array:
+	var c := Camera3D.new()
+	add_child(c)
+	c.position = Vector3(0, 1.6, -5)
+	c.make_current()
+	var b := KvBody.new()
+	b.who = "p_ishan"
+	add_child(b)
+	b.hold(kind)
+	b.at_ease = 1.0
+	b.crouch = low
+	await get_tree().process_frame
+	var at := Vector3.ZERO
+	var hand := Vector3.INF
+	var most := 0.0
+	var books := {}
+	for i in int(s * 60.0):
+		var now_ := v * smoothstep(0.0, 0.5, i / 60.0)
+		at += now_ / 60.0
+		c.position = at + Vector3(0, 1.6, -5)
+		b.move(1.0 / 60.0, at, 0.0, now_)
+		var h := b.bone_at("spine01") - at
+		if hand.is_finite():
+			most = maxf(most, h.distance_to(hand))
+		hand = h
+		if b.steps.motion:
+			books[b.steps.motion.book] = true
+	c.queue_free()
+	return [b, most, books]
+
+
+func test_a_long_gun_brings_its_own_strides_and_a_pistol_does_not() -> void:
+	for kind: String in ["kestrel", "revolver", ""]:
+		var r: Array = await _goes(kind, Vector3(0, 0, 4.7), 1.5)
+		var b: KvBody = r[0]
+		assert_true(b.steps.motion != null, "near enough to be recorded: %s" % kind)
+		var wanted := KvMotion.RIFLE if kind == "kestrel" and KvMotion.has(KvMotion.RIFLE) else KvMotion.FREE
+		assert_eq(b.steps.motion.book, wanted, kind)
+		assert_eq(b.carries().is_empty(), wanted == KvMotion.FREE, "only then the gun goes as theirs")
+		b.queue_free()
+
+
+func test_going_over_from_one_to_the_other_is_never_a_jerk() -> void:
+	for v: Vector3 in [Vector3(0, 0, 4.7), Vector3(3.4, 0, 3.4), Vector3(4.2, 0, 0), Vector3(0, 0, -3.5)]:
+		var r: Array = await _goes("kestrel", v, 1.6)
+		assert_true(r[1] < 0.035, "the chest against the feet, going %s: %.3f m in one picture" % [v, r[1]])
+		r[0].queue_free()
+
+
+## One recording had a lost marker: the hips turned by 20 degrees for one picture (D-1995).
+func test_with_empty_hands_nobody_lurches() -> void:
+	for v: Vector3 in [Vector3(0, 0, 1.4), Vector3(0, 0, 4.7), Vector3(3.4, 0, 3.4), Vector3(-3.4, 0, 3.4), Vector3(-4.2, 0, 0), Vector3(0, 0, -3.5)]:
+		var r: Array = await _goes("", v, 1.6)
+		assert_true(r[1] < 0.035, "the chest against the feet, going %s: %.3f m in one picture" % [v, r[1]])
+		r[0].queue_free()
+
+
+## The palm at the trigger goes over as softly as hips and arms when one stride gives way to another, and when they stop (D-1996).
+func test_the_gun_never_jumps() -> void:
+	var b := KvBody.new()
+	b.who = "p_ishan"
+	add_child(b)
+	var c := Camera3D.new()
+	add_child(c)
+	c.make_current()
+	b.hold("kestrel")
+	b.at_ease = 1.0
+	await get_tree().process_frame
+	var at := Vector3.ZERO
+	var v := Vector3.ZERO
+	var was := Vector3.INF
+	var most := 0.0
+	var seen := 0
+	for to: Vector3 in [Vector3(0, 0, 3.4), Vector3(3.4, 0, 0), Vector3(-3.4, 0, 0), Vector3(0, 0, 4.9), Vector3(0, 0, 1.4), Vector3.ZERO]:
+		for i in 60:
+			v = v.move_toward(to, 14.0 / 60.0)
+			at += v / 60.0
+			c.position = at + Vector3(0, 1.6, -5)
+			b.move(1.0 / 60.0, at, 0.0, v)
+			var r := b.carries()
+			if r.is_empty() or float(r[2]) < 0.15:
+				was = Vector3.INF
+				continue
+			seen += 1
+			var p: Vector3 = r[0] - at
+			if was.is_finite():
+				most = maxf(most, p.distance_to(was))
+			was = p
+	assert_true(most < 0.07, "%.3f m in one picture" % most)
+	assert_true(seen > 120 or not KvMotion.has(KvMotion.RIFLE), "and it was seen: %d" % seen)
+	b.queue_free()
+	c.queue_free()
+
+
+func test_crouched_they_go_low_and_stay_low() -> void:
+	for v: Vector3 in [Vector3(0, 0, 1.3), Vector3(1.2, 0, 0), Vector3(0, 0, -1.0)]:
+		var r: Array = await _goes("kestrel", v, 2.0, 1.0)
+		var b: KvBody = r[0]
+		if KvMotion.has(KvMotion.LOW):
+			assert_eq(b.steps.motion.book, KvMotion.LOW)
+		var high := (b.bone_at("head").y - b.global_position.y) / b.hip_height
+		assert_true(high > 0.9 and high < 1.55, "going %s the head is %.2f hip heights up" % [v, high])
+		assert_true(r[1] < 0.035, "no jerk, going %s: %.3f m" % [v, r[1]])
+		b.queue_free()
+
+
+func test_a_missing_set_changes_nothing() -> void:
+	var m := KvMotion.new()
+	m.begin(Vector3.ZERO, 0.0, Vector3.ZERO, Vector3(0.1, 0, 0), Vector3(-0.1, 0, 0), 0.0, 0.0)
+	m.use("nobody_has_this")
+	assert_eq(m.book, KvMotion.FREE)
+	assert_eq(m.palm(), Vector3.ZERO)
+
+
+func test_the_pack_lies_along_the_whole_back() -> void:
+	var b := KvBody.new()
+	b.who = "p_ishan"
+	add_child(b)
+	b.wear(KvWardrobe.laden("oilskin"))
+	await get_tree().process_frame
+	b.move(0.016, Vector3.ZERO, 0.0, Vector3.ZERO)
+	assert_true(b.worn.pack.position.distance_to(b.worn.pack.home) < 0.12, "standing, it is where its straps come from")
+	assert_true(absf(b.worn.pack.basis.determinant() - 1.0) < 0.001, "never stretched")
+	b.queue_free()
