@@ -805,6 +805,9 @@ KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low
 - **Never on a hand, a sight or a magazine.**
 - **Size:** 57 to 75 KB for each look, near and middle together; **all gun looks together 1308 KB** (330 KB for the twelve before). At most 3,300 triangles near, 1,700 in the middle.
 - **Found by looking in the hand:** from a metre away the weathercock was missing on its rod (left out to save triangles, as the mangoes once). It stays now.
+- **The eight ships bring them (the Lead's word, 1 January):** `game/kv/purse/wrecks.json` and `server/src/kv/wreck.ts`, in one commit. Gold Seams, Salt Tide, Moss Garden and Cinder are out of the ships; no look comes twice in one ship, no gun in the same look in two. 44 new pictures in `game/ui/home/wreck/`, 16 unused ones gone.
+- **A fault of the picture tool:** what hangs fell along the barrel, because the gun lay on its back. Fixed, the twelve trade guns photographed again too.
+- **Ask for the Lead (Recommended, D-3113):** these twelve still have the lowest grade, "Painted"; those they replaced in the ships were "Storied". So the ships now show a lower word beside four to six of their ten prizes. I recommend to lift the twelve to Storied. I did not: it also changes what the sea chests hold.
 - **Weakest:** the picture on a wooden stock, and parts that sit there, are behind the shoulder while one aims; others see them when you run or carry the gun. On `kestrel` the pictures are small and its pressed line runs through them.
 
 ## K-54, part three: no gun look differs by colour only any more

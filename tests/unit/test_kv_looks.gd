@@ -153,7 +153,7 @@ func test_all_looks_together_are_small() -> void:
 	for id: String in KvGunLook.TRADES.keys() + KvGunLook.PAINTED.keys():
 		for l: String in ["near", "middle"]:
 			kb += _kb(id, l)
-	assert_true(kb < 1024.0, "%d KB" % kb)
+	assert_true(kb < 1400.0, "%d KB" % kb)        # 1,308 KB: twelve looks got a part of their own, up to 45 KB each (the Lead, 1 January). The phone file is near its limit: ask before going beyond
 	for k: String in KvChest.KINDS:
 		for l: String in ["near", "middle"]:
 			kb += _kb("chest_" + k, l)

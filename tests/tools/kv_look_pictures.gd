@@ -1,9 +1,10 @@
 extends Node
 ## Pictures of the guns in the looks that the wrecks bring (chapter 69), on nothing: the great ones 640 wide, the others 288.
-##   xvfb-run -a godot --path . res://tests/tools/kv_look_pictures.tscn -- [--only cloudburst] [--sheet FILE]
+##   xvfb-run -a godot --path . res://tests/tools/kv_look_pictures.tscn -- [--only cloudburst,/kite] [--sheet FILE]
 ## Writes game/ui/home/wreck/<gun>_<look>.webp.
 
 const OUT := "res://game/ui/home/wreck/"
+const UPRIGHT := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))        ## a gun lies with its barrel to +y and its up to +z: what hangs on it must hang down
 
 var _v := SubViewport.new()
 var _c := Camera3D.new()
@@ -39,7 +40,7 @@ func _ready() -> void:
 		l.light_color = q[1]
 		l.light_energy = q[2]
 		_v.add_child(l)
-		l.look_at_from_position(q[0], Vector3.ZERO)
+		l.look_at_from_position(UPRIGHT * q[0], Vector3.ZERO)
 	_c.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_v.add_child(_c)
@@ -49,7 +50,7 @@ func _ready() -> void:
 	var n := 0
 	for w: Dictionary in KvWreck.told().wrecks:
 		for it: String in [w.top] + w.with:
-			if a.has("only") and not it.contains(str(a.only)):
+			if a.has("only") and not Array(str(a.only).split(",")).any(func(o: String) -> bool: return it.contains(o)):
 				continue
 			var i := await _shoot(it, it == w.top)
 			i.save_webp(OUT + it.replace("/", "_") + ".webp", true, 0.90)
@@ -97,17 +98,18 @@ func _shoot(it: String, big: bool) -> Image:
 	var look := it.get_slice("/", 1)
 	KvGunLook.dress(gun, "%s|%s|0" % [look, ",".join(KvLiving.POWERS)] if KvWakings.is_living(it) else look)
 	_v.add_child(gun)
+	gun.basis = UPRIGHT
 	if KvGunLook.grade(look) == 4:
 		KvGunLook.deed(gun, 1.0)               # as it looks after a great night
 	gun.by_itself = false
 	gun.set_level("near")
 	var m: KvMachine = gun.shape
-	for i in 40 if big else 12:              # what lives in it needs a moment
+	for i in 40:              # what lives in it needs a moment
 		await get_tree().process_frame
 	var b: AABB = gun.global_transform * (m.transform * (m.skeleton.transform * m.look.mesh.get_aabb()))
 	var mid := b.get_center()
-	_c.size = maxf(b.size.y * 0.62, b.size.z * 1.3) * (1.9 if big else 1.0)
-	_c.look_at_from_position(mid + Vector3(3.0, 0.45, 0.30), mid, Vector3(0, 0.25, 1.0).normalized())      # the barrel is +y, up is +z
+	_c.size = maxf(b.size.z * 0.62, b.size.y * 1.3) * (1.9 if big else 1.0)
+	_c.look_at_from_position(mid + UPRIGHT * Vector3(3.0, 0.45, 0.30), mid, UPRIGHT * Vector3(0, 0.25, 1.0).normalized())      # the barrel is +y, up is +z
 	for i in 4:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
