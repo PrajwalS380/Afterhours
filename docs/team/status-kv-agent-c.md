@@ -81,6 +81,17 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - **Files of the Lead's that I touched:** the new `.import` files in `game/ui/pictures` and `game/ui/home/things`. No code.
 - **The biggest saving left:** the characters of the old modes (`game/art/characters`), 18.4 MB. They stay as long as the old modes can be played: a question for the owner.
 
+## W-4: the school, in grey (1 January 2027, waits for the Lead's word before colour)
+
+`renders/W-4-school-grey.webp`. `tools/kv/house/fight/school.py`, 44 × 24 m, two floors, an L around a playground open to the street.
+
+- Below: hall (212 m², open to the roof), dining room, two classrooms, workshop, arcade to the playground, tower with the stairs. Above: gallery, walk along the hall, drawing class, laboratory, library, upper arcade.
+- 13 doors on six sides, 28 high ways in, four stairs: the tower's, one of wood in the dining room, one of iron outside on the left.
+- `fight_check` PASS: no point of 1,000 without cover within 4 m, twelve fights: dining room 27 % on average, worst single one 33 %, nobody stuck, camera under 1.2 m in 2.3 %.
+- At first its hall took 45 %. The dining room and the drawing class behind a new wall cured that.
+- Weakest now: the front is plain (round arches, railings and the bell come with colour), and the walk along the hall is only 2.4 m wide, there the camera is close in 10 %.
+- `fight_check` now judges by the average of twelve fights and prints the worst single one, and the free room before and behind each stair.
+
 ## W-4: the cinema (1 January 2027)
 `renders/W-4-cinema.webp`: where it stands by day and night, the hall, behind the screen, the foyer, the balcony by day; all on Middle. `W-4-cinema-grey.webp`: the plan
 (before the last change below). 30 × 44 m, two floors, 16 rooms. No new surface or picture.

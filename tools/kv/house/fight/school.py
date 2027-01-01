@@ -85,10 +85,14 @@ def make():
         h.box("post", P2 - 0.1, P2 + 0.2, S, TOP, d, d + 0.3, WOOD)
     # ------------------------------------------------ roofs of tiles; over the stairs the tower with the bell
     e = 0.7
-    h.slope(-e, 7.0, -e, D + e, TOP - 0.1, TOP + RISE, stuff=STONE), h.slope(7.0, 14.0 + e, -e, D + e, TOP + RISE, TOP - 0.1, without=[(7.0, 99, ARCH - e, 99)], stuff=STONE)
-    c = (ARCH + D) / 2
-    h.slope(7.0, TOWER, ARCH - e, c, TOP - 0.1, TOP + RISE, "d", stuff=STONE), h.slope(7.0, TOWER, c, D + e, TOP + RISE, TOP - 0.1, "d", stuff=STONE)
-    h.gable(0.0, 14.0, TOP, RISE - 0.2, 0.0, T), h.gable(0.0, 14.0, TOP, RISE - 0.2, B, T)
+    c, top, low = (ARCH + D) / 2, TOP + RISE, TOP - 0.1                                            # both ridges meet over the walk
+    meet = [7.0, top, c]
+    h.face([[-e, low, -e], [7.0, top, -e], meet, [-e, low, D + e]], STONE), h.face([[7.0, top, -e], [14.0 + e, low, -e], [14.0 + e, low, ARCH - e], meet], STONE)
+    h.face([[14.0 + e, low, ARCH - e], [TOWER, low, ARCH - e], [TOWER, top, c], meet], STONE), h.face([meet, [TOWER, top, c], [TOWER, low, D + e], [-e, low, D + e]], STONE)
+    h.gable(0.0, 14.0, TOP, RISE - 0.2, 0.0, T), h.gable(ARCH, D, TOP, RISE - 0.2, TOWER - 0.02, I, "d")
+    h.gable(0.0, 14.0, TOP, RISE - 0.35, BACK, I), h.gable(ARCH, D, TOP, RISE - 0.2, HALL, T, "d"), h.gable(ARCH, D, TOP, RISE - 0.2, P1, I, "d")   # inner walls go up to the tiles
+    h.box("wall", HALL + T, TOWER, TOP, TOP + 0.93, ROOM, ROOM + I, BRICK)
+    h.box("wall", 8.1, HALL, TOP, TOP + 1.75, BACK, BACK + I, BRICK)
     h.box("tower", TOWER, W, TOP, TOP + 0.3, ARCH, D, STONE)
     for x in (TOWER, W - 0.6):
         for d in (ARCH, ARCH + 3.8):
@@ -134,7 +138,7 @@ THINGS = (                                            # floor, what, how high, o
         (38.4, 14.3, 1.1, 0.9), (12, 11.11, 0.8, 0.9), (19.13, 15.54, 1, 0.8), (12.6, 7.82, 0.9, 0.8), (32.19, 15.04, 0.6, 1.1), (23.65, 20.2, 0.9, 1.1), (1.5, 2.8, 0.6, 1.1),
         (1.33, 0.5, 1, 0.85), (40.97, 15.95, 0.6, 1.1), (0.5, 16.95, 1.1, 0.8), (0.5, 22.5, 1.1, 0.9), (4.2, 22.4, 1.1, 0.9), (4.4, 16.95, 1.2, 0.6), (9.2, 16.95, 1.1, 0.8),
         (0.5, 20.2, 0.9, 1.1), (9.4, 20.3, 1.2, 0.8), (11.42, 18.7, 0.6, 1.1), (1.61, 16.95, 1.2, 0.6), (12.5, 20.95, 1.05, 0.75)]),
-    (1, "chairs", 1.05, WOOD, [(4.6, 1, 1.3, 0.9), (8.2, 0.9, 1.3, 0.9), (11.8, 1, 1.3, 0.9), (0.6, 5.3, 1.3, 0.9), (4.6, 5.3, 1.3, 0.9), (12.5, 3.58, 1.3, 0.9), (8.92, 2.67, 1.3, 0.9),
+    (1, "chairs", 1.05, WOOD, [(4.6, 1, 1.3, 0.9), (8.2, 0.9, 1.3, 0.9), (11.8, 1, 1.3, 0.9), (0.6, 5.3, 1.3, 0.9), (4.6, 5.3, 1.3, 0.9), (12.5, 3.58, 1.05, 0.9), (8.92, 2.67, 1.3, 0.9),
         (4.78, 2.68, 1.3, 0.9), (8.47, 4.61, 1.3, 0.9), (10.69, 4.37, 0.9, 1.3), (2.41, 0.5, 0.9, 1.3), (3.67, 3.65, 1.3, 0.9)]),
     (1, "lab table", 1.05, WOOD, [(15.2, 16.4, 2.3, 1), (18.6, 16.4, 2.3, 1), (15.2, 19.2, 2.3, 1), (20.19, 18.55, 1, 2.3)]),
     (1, "book shelf", 2.2, WOOD, [(24.6, 17, 0.6, 3.6), (28, 18.4, 0.6, 3.6), (33.6, 16.8, 0.6, 3.6), (36.8, 18.2, 0.6, 3.4)]),
