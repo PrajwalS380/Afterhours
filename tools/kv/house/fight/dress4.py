@@ -15,7 +15,7 @@ from things import (BASALT, BLACK, BRASS, GLASS, IRON, RAW, ROPE, STEEL, TEAK, W
 to_cinema = lambda p: np.stack([p[:, 0], p[:, 1], -p[:, 2]], 1)
 W, D, S, G, H, TOP, RISE = cinema.W, cinema.D, cinema.S, cinema.G, cinema.H, cinema.TOP, cinema.RISE
 TEAL, GOLD, CREAM = paint("2f5557", grime=0.4, shine=0.2), paint("9c7a3c", grime=0.35, shine=0.35, metal=0.3), paint("c3b48e", grime=0.45)
-VELVET, DARKRED = Stuff("weave", "6e2226", grime=0.35), Stuff("weave", "54191e", grime=0.4)
+VELVET, DARKRED = Stuff("weave", "8a2e30", grime=0.3), Stuff("weave", "6c2327", grime=0.35)
 IRON_G, BOARD = paint("29403f", grime=0.5), Stuff("plain", "4a2c1c", wear=0.25, under="boards", grime=0.4, shine=0.35)
 MARBLE = Stuff("plain", "c9c0aa", wear=0.12, under="concrete", grime=0.35, shine=0.45)
 ROOMS = {"left lobby": ("c0ae86", "6b3430"), "foyer": ("c4b48c", "6f3532"), "right lobby": ("c0ae86", "6b3430"), "hall": ("8f9c92", "5a2c2c"), "stage": ("8d8578", "4c4740"),
@@ -510,16 +510,15 @@ def hall(k, lamps):
             k.box(x0, x1, 0, 0.008, d0, d1, VELVET.but(grime=0.6), 0, "dlr", grain="d")
     for i, x in enumerate((7.0, 15.0, 23.0)):                                               # under the balcony
         shade_lamp(k, x, S - 0.25, 14.9, 0.3, lamps, 1.5)
-    for x, sg in ((3.0, 1), (27.0, 1)):
-        k.chunk = "balcony"
-        shade_lamp(k, x if sg else x, TOP, 13.4, 1.6, lamps, 1.8)
+    for x, d in ((9.0, 20.0), (21.0, 20.0), (9.0, 28.0), (21.0, 28.0)):                     # over the rows: whoever hides there can be seen
+        shade_lamp(k, x, TOP, d, 3.0, lamps, 2.6)
+    k.chunk = "balcony"
+    for x in (3.0, 27.0):
+        shade_lamp(k, x, TOP, 13.4, 1.6, lamps, 1.8)
     k.chunk = "foyer"
     for u in (8.2, 9.05, 9.0 + 2.6, 17.1, 19.4, 20.6):                                       # frames on the wall to the hall
         if u != 9.05:
             frame(k, u, 1.15, 0.95, 1.5, G, -1)
-    for d in (1.7, 8.2):
-        for x0, x1 in ((cinema.V1 + 0.4, cinema.V2),):
-            pass
     k.sweep([(0, 0), (0.12, 0.0), (0.12, 0.05), (0.06, 0.07), (0.06, 0.14), (0, 0.16)], (7.6, S - 0.5, G), (22.4, S - 0.5, G), (0, 0, -1), GOLD)
     k.sweep([(0, 0), (0.12, 0.0), (0.12, 0.05), (0.06, 0.07), (0.06, 0.14), (0, 0.16)], (22.4, S - 0.5, 0.5), (7.6, S - 0.5, 0.5), (0, 0, 1), GOLD)
     k.disc(15.0, 0.006, 3.3, 1.7, Stuff("plain", "6a3a34", grime=0.5, shine=0.4), 32), k.disc(15.0, 0.009, 3.3, 1.45, Stuff("plain", "c4b594", grime=0.45, shine=0.4), 32), k.disc(15.0, 0.012, 3.3, 0.5, Stuff("plain", "2f5557", grime=0.45, shine=0.4), 20)
