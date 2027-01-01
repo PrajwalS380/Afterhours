@@ -782,20 +782,33 @@ KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low
 | D-3110 (Recommended) | A look lies over the found piece and has no numbers at all | Nobody can buy warmth or dryness, and the night stays the same for all |
 | D-3111 (Recommended) | A set is seen at 20 m no better and no worse than coats people find, measured by a tool | The same rule as for guns (D-1895) |
 
-## K-54, part four: a picture and a part of its own for each painted look (first three of twelve)
-`renders/K-54-looks.webp`: ferry, lorry, dusk on two guns from the side, and in the hand under a lamp at night. Staged: one person, a plain floor, a lamp.
+## K-54, part four: a picture and a part of its own for each of the twelve painted looks
+`renders/K-54-twelve.webp`: all twelve from the side, four in the hand under a lamp at night. `renders/K-54-looks.webp`: ferry, lorry, dusk on two guns. Staged: one person, a plain floor, a lamp.
 
-- **One picture for each gun, no tile:** a ferry on its water with two gulls in the empty sky; a rising sun over a scalloped edge with one flower; the town at sunset. Shader code, no image file
-  (`kv_gun_pictures.gdshaderinc`, patterns 40 to 42). `KvGunLook.CANVAS` says where it lies on each gun. Paint is worn where hands go.
+| Look | The one picture | Its own part, seen in the outline |
+|---|---|---|
+| `night_bus` | a red bus with heads in its windows, one street lamp far before it | a roof rack with a pot, a bundle and a case |
+| `mango_crate` | planks, one large painted mango, a stamp burnt in | slats of a crate with straw, at the fore-end |
+| `ferry` | the ferry on its water, two gulls | a rope wound round the fore-end |
+| `kite` | one kite and its string down to a small one | a reel with pink thread |
+| `washing_line` | shirt, cloth and towel on a line, further on one sock | a striped cloth round the fore-end, with a peg |
+| `catch` | one large fish with its scales, one so small it got away | a net with floats |
+| `lorry` | a rising sun over a scalloped edge | a carved board with flowers and tassels |
+| `monsoon` | two people under one umbrella in the rain | a gutter with drops standing on it |
+| `tin_roof` | roofs behind each other, a cat before the moon | two corrugated sheets with nails |
+| `chilli` | dark lacquered wood, one chilli laid into it | a string of chillies round the fore-end |
+| `chart` | a coast with its depths, a large rose, the way to an anchor | a brass map tube |
+| `dusk` | the town at sunset | a row of houses with lit windows, glow only within 6 m |
+
+- **No tile, no image file:** shader code (`kv_gun_pictures.gdshaderinc`, patterns 40 to 51); a large thing, a small thing, quiet room between. `KvGunLook.CANVAS` says where it lies on each gun, `KvGunLook.OWN` where the part sits.
 - **Barrel, sights, bolt and magazine are bare metal** with one painted band. On guns whose body is steel (`kestrel`, `bagula`, `vesper`, `lamplighter`) the picture lies on that body.
-- **A part one sees in the outline** (`KvGunLook.OWN`): a rope wound round the fore-end; a carved board with six flowers and tassels; a row of small houses with lit windows that glow
-  only within 6 m. Never on a hand, a sight or a magazine.
-- **Size:** 57 to 72 KB for each look, near and middle together (they were 29 KB; the Lead allowed 45 more). `test_kv_looks.gd` asks for at most 75 KB from these and 30 from all others.
-- **Weakest:** the picture on a wooden stock and the lorry's board are behind the shoulder while one aims; others see them when you run or carry the gun. On `shikra` that leaves the lorry rather plain in the hand.
-- **Still to come:** the other nine; their table below is from before.
+- **Never on a hand, a sight or a magazine.**
+- **Size:** 57 to 75 KB for each look, near and middle together; **all gun looks together 1308 KB** (330 KB for the twelve before). At most 3,300 triangles near, 1,700 in the middle.
+- **Found by looking in the hand:** from a metre away the weathercock was missing on its rod (left out to save triangles, as the mangoes once). It stays now.
+- **Weakest:** the picture on a wooden stock, and parts that sit there, are behind the shoulder while one aims; others see them when you run or carry the gun. On `kestrel` the pictures are small and its pressed line runs through them.
 
 ## K-54, part three: no gun look differs by colour only any more
-The twelve painted looks (D-1931, the owner's word of 26 December). Each now has three things of its own: a drawing, a relief of 0.4 to 0.9 mm, and one small thing that hangs beside the barrel and swings.
+The drawings in this table are from before part four; what hangs still holds. The twelve painted looks (D-1931, the owner's word of 26 December). Each now has three things of its own: a drawing, a relief of 0.4 to 0.9 mm, and one small thing that hangs beside the barrel and swings.
 
 | Look | Drawing | Hangs |
 |---|---|---|

@@ -8,17 +8,17 @@ extends RefCounted
 
 ## Each has a pattern, a relief (deep, m) and one thing that hangs beside the barrel (off: how far from it): no look differs by colour only (D-1931).
 const PAINTED := {
-	"night_bus": {"pattern": 23, "a": "1f4468", "b": "d8c79c", "c": "a8322a", "deep": 0.0005},
-	"mango_crate": {"pattern": 2, "a": "c58a3c", "b": "8e2f1a", "c": "4a2c14", "deep": -0.0006},
+	"night_bus": {"pattern": 43, "a": "1f4468", "b": "d8c79c", "c": "a8322a", "deep": 0.0005},
+	"mango_crate": {"pattern": 44, "a": "c58a3c", "b": "8e2f1a", "c": "4a2c14", "deep": -0.0006},
 	"ferry": {"pattern": 40, "a": "d9d4c4", "b": "1c6a68", "c": "c4552a", "deep": 0.0006},
-	"kite": {"pattern": 4, "a": "b23a2a", "b": "e0a63a", "c": "f0e6d0", "deep": 0.0005},
-	"washing_line": {"pattern": 5, "a": "2c4a5c", "b": "93b4ac", "c": "d9d2ba", "deep": 0.0004},
-	"catch": {"pattern": 25, "a": "2b4a56", "b": "9fb2b2", "c": "d8a04a", "deep": 0.0007},
+	"kite": {"pattern": 45, "a": "b23a2a", "b": "e0a63a", "c": "f0e6d0", "deep": 0.0005},
+	"washing_line": {"pattern": 46, "a": "2c4a5c", "b": "93b4ac", "c": "d9d2ba", "deep": 0.0004},
+	"catch": {"pattern": 47, "a": "2b4a56", "b": "9fb2b2", "c": "d8a04a", "deep": 0.0007},
 	"lorry": {"pattern": 41, "a": "1c5a43", "b": "e2a93a", "c": "c33b2a", "deep": 0.0006},
-	"monsoon": {"pattern": 8, "a": "6d8088", "b": "22343f", "c": "b9c8c9", "deep": 0.0008, "off": 0.0130},
-	"tin_roof": {"pattern": 9, "a": "3f7f86", "b": "8a4526", "c": "5a2c18", "deep": -0.0004, "off": 0.0110, "moves": {"cock": ["kick", 1.0]}},
-	"chilli": {"pattern": 27, "a": "2a1a14", "b": "a8301c", "c": "5f7a30", "deep": 0.0008},
-	"chart": {"pattern": 28, "a": "cdbf98", "b": "6f8f8c", "c": "3c5f6a", "deep": -0.0004},
+	"monsoon": {"pattern": 48, "a": "6d8088", "b": "22343f", "c": "b9c8c9", "deep": 0.0008, "off": 0.0130},
+	"tin_roof": {"pattern": 49, "a": "3f7f86", "b": "8a4526", "c": "5a2c18", "deep": -0.0004, "off": 0.0110, "moves": {"cock": ["kick", 1.0]}},
+	"chilli": {"pattern": 50, "a": "2a1a14", "b": "a8301c", "c": "5f7a30", "deep": 0.0008},
+	"chart": {"pattern": 51, "a": "cdbf98", "b": "6f8f8c", "c": "3c5f6a", "deep": -0.0004},
 	"dusk": {"pattern": 42, "a": "3b2c4a", "b": "d07a4e", "c": "e6c27a", "deep": 0.0009, "off": 0.0130},
 }
 ## tint: how much of colour a the steel and the wood take on. b: the cut, c: what is laid into it.
@@ -79,21 +79,21 @@ const CANVAS := {
 	"bagula": [-0.090, 0.008, 0.150, 0.46, 0.010, 0.014, 0.340, 1.0], "khatmal": [-0.080, 0.005, 0.150, 0.50, 0.010, 0.030, 0.170, 0.0],
 	"vesper": [-0.030, 0.020, 0.160, 0.28, -0.040, 0.050, 9.0, 1.0], "revolver": [-0.075, -0.068, -0.020, 0.80, 0.040, 0.020, 0.145, 0.0],
 	"lamplighter": [0.028, 0.019, 0.200, 0.42, -0.030, 0.040, 9.0, 1.0], "bow": [9.0, 0.0, 9.0, 1.0, 0.0, 0.3, 9.0, 0.0]}
-## Where a look's own sculpted part sits (tools/kv/machines/hung.py), m. rope: to the muzzle, up, half as wide, half as high, how long.
-## board: from … to, along a lower edge. houses: to the muzzle, up, half as thick there, how long, both sides. Never on a hand, a sight or a magazine.
+## Where a look's own sculpted part sits (tools/kv/machines/hung.py), m. wrap: to the muzzle, up, half as wide, half as high, how long.
+## row: the same, but on the roofs of the town in dusk's picture. edge: from … to, along a lower edge. sides: to the muzzle, up, half as thick there, how long, both sides. Never on a hand, a sight or a magazine.
 const OWN := {
-	"kestrel": {"rope": [0.322, 0.0385, 0.0220, 0.0240, 0.034], "board": [-0.300, -0.057, -0.200, 0.003], "houses": [-0.245, 0.0430, 0.0122, 0.105]},
-	"shikra": {"rope": [0.354, 0.0320, 0.0200, 0.0330, 0.022], "board": [-0.355, -0.092, -0.190, -0.026], "houses": [-0.278, -0.0500, 0.0200, 0.090]},
-	"rifle": {"rope": [0.345, 0.0285, 0.0163, 0.0165, 0.050], "board": [-0.315, -0.083, -0.140, -0.023], "houses": [-0.276, -0.0540, 0.0202, 0.105]},
-	"longshot": {"rope": [0.308, 0.0250, 0.0200, 0.0225, 0.034], "board": [-0.330, -0.088, -0.180, -0.043], "houses": [-0.275, -0.0600, 0.0202, 0.105]},
-	"shotgun": {"rope": [0.275, 0.0405, 0.0222, 0.0115, 0.046], "board": [0.250, 0.027, 0.410, 0.028], "houses": [0.245, 0.0380, 0.0222, 0.085]},
-	"breaker": {"rope": [0.352, 0.0265, 0.0125, 0.0260, 0.026], "board": [-0.360, -0.091, -0.160, -0.027], "houses": [-0.306, -0.0560, 0.0202, 0.090]},
-	"winch": {"rope": [0.335, 0.0270, 0.0220, 0.0270, 0.032], "board": [-0.325, -0.064, -0.205, -0.014], "houses": [-0.278, -0.0220, 0.0220, 0.100]},
-	"bagula": {"rope": [0.272, 0.0340, 0.0150, 0.0150, 0.040], "board": [0.235, 0.017, 0.328, 0.017], "houses": [-0.030, 0.0330, 0.0175, 0.090]},
-	"khatmal": {"rope": [0.168, 0.0300, 0.0102, 0.0102, 0.022], "board": [-0.235, 0.013, -0.100, 0.019], "houses": [0.000, 0.0300, 0.0218, 0.085]},
-	"vesper": {"rope": [0, 0, 0, 0, 0], "board": [0.088, 0.009, 0.145, 0.009], "houses": [0.075, 0.0350, 0.0128, 0.055]},
-	"revolver": {"rope": [0.078, 0.0430, 0.0088, 0.0140, 0.030], "board": [0.056, 0.028, 0.125, 0.031], "houses": [0.105, 0.0430, 0.0084, 0.050]},
-	"lamplighter": {"rope": [0.155, 0.0400, 0.0175, 0.0170, 0.030], "board": [0.118, 0.020, 0.190, 0.020], "houses": [0.155, 0.0390, 0.0178, 0.050]}}
+	"kestrel": {"wrap": [0.322, 0.0385, 0.0220, 0.0240, 0.034], "edge": [-0.300, -0.057, -0.200, 0.003], "sides": [-0.245, 0.0430, 0.0122, 0.105], "row": [-0.245, 0.0430, 0.0122, 0.105]},
+	"shikra": {"wrap": [0.354, 0.0320, 0.0200, 0.0330, 0.022], "edge": [-0.355, -0.092, -0.190, -0.026], "sides": [-0.275, 0.0240, 0.0200, 0.130], "row": [-0.278, -0.0500, 0.0200, 0.090]},
+	"rifle": {"wrap": [0.345, 0.0285, 0.0163, 0.0165, 0.050], "edge": [-0.315, -0.083, -0.140, -0.023], "sides": [-0.281, -0.0010, 0.0202, 0.118], "row": [-0.276, -0.0540, 0.0202, 0.105]},
+	"longshot": {"wrap": [0.308, 0.0250, 0.0200, 0.0225, 0.034], "edge": [-0.330, -0.088, -0.180, -0.043], "sides": [-0.265, 0.0240, 0.0202, 0.130], "row": [-0.275, -0.0600, 0.0202, 0.105]},
+	"shotgun": {"wrap": [0.275, 0.0405, 0.0222, 0.0115, 0.046], "edge": [0.250, 0.027, 0.410, 0.028], "sides": [0.245, 0.0380, 0.0222, 0.085], "row": [0.245, 0.0380, 0.0222, 0.085]},
+	"breaker": {"wrap": [0.352, 0.0265, 0.0125, 0.0260, 0.026], "edge": [-0.360, -0.091, -0.160, -0.027], "sides": [-0.305, -0.0050, 0.0202, 0.120], "row": [-0.306, -0.0560, 0.0202, 0.090]},
+	"winch": {"wrap": [0.335, 0.0270, 0.0220, 0.0270, 0.032], "edge": [-0.325, -0.064, -0.205, -0.014], "sides": [-0.268, 0.0330, 0.0220, 0.120], "row": [-0.278, -0.0220, 0.0220, 0.100]},
+	"bagula": {"wrap": [0.272, 0.0340, 0.0150, 0.0150, 0.040], "edge": [0.235, 0.017, 0.328, 0.017], "sides": [-0.030, 0.0330, 0.0175, 0.090], "row": [-0.030, 0.0330, 0.0175, 0.090]},
+	"khatmal": {"wrap": [0.168, 0.0300, 0.0102, 0.0102, 0.022], "edge": [-0.235, 0.013, -0.100, 0.019], "sides": [0.000, 0.0300, 0.0218, 0.085], "row": [0.000, 0.0300, 0.0218, 0.085]},
+	"vesper": {"wrap": [0, 0, 0, 0, 0], "edge": [0.088, 0.009, 0.145, 0.009], "sides": [0.075, 0.0350, 0.0128, 0.055], "row": [0.075, 0.0350, 0.0128, 0.055]},
+	"revolver": {"wrap": [0.078, 0.0430, 0.0088, 0.0140, 0.030], "edge": [0.056, 0.028, 0.125, 0.031], "sides": [0.105, 0.0430, 0.0084, 0.050], "row": [0.105, 0.0430, 0.0084, 0.050]},
+	"lamplighter": {"wrap": [0.155, 0.0400, 0.0175, 0.0170, 0.030], "edge": [0.118, 0.020, 0.190, 0.020], "sides": [0.155, 0.0390, 0.0178, 0.050], "row": [0.155, 0.0390, 0.0178, 0.050]}}
 const SIGHTS := 0.014                                    ## m under the line of sight nothing is painted
 const DEEP := 0.0006                                     ## m
 

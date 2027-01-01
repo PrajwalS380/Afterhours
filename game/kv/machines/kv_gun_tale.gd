@@ -83,10 +83,10 @@ func _own() -> void:
 		var b := Basis.IDENTITY
 		var to := Vector3.ZERO
 		match p:
-			"own_rope":
+			"own_wrap":
 				to = Vector3(0, f[1], -f[0])
 				b = Basis.from_scale(Vector3(f[2] / 0.0175, f[3] / 0.0185, f[4] / 0.050))
-			"own_board":
+			"own_edge":
 				var long := Vector2(f[2] - f[0], f[3] - f[1])
 				to = Vector3(0, f[1], -f[0])
 				b = Basis(Vector3.RIGHT, long.angle()).scaled_local(Vector3.ONE * (long.length() / 0.180))

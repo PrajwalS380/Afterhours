@@ -57,7 +57,7 @@ def own_rope(f, colour, turns=9):
         k = 2 / 2.7
         c, d = cos(a), sin(a)
         return P((0.0175 + out) * abs(c) ** k * (1 if c > 0 else -1), 0.050 * (u - 0.5), (0.0185 + out) * abs(d) ** k * (1 if d > 0 else -1))
-    with own(f, "own_rope"), f.must():
+    with own(f, "own_wrap"), f.must():
         string(f, colour)
         rings = []
         for i in range(n + 1):
@@ -81,7 +81,7 @@ def own_board(f):
     """The carved board of a lorry, 18 cm long, under the lower edge of a stock: shells cut from wood, a flower in each, tassels between."""
     near = f.fine > 0.6
     n, wide = 6, 0.030
-    with own(f, "own_board"), f.must():
+    with own(f, "own_edge"), f.must():
         out = [(0.0, 0.004), (0.180, 0.004)]
         for k in reversed(range(n)):
             m = (k + 0.5) * wide
@@ -114,7 +114,7 @@ def own_board(f):
 def own_houses(f):
     """A row of small houses against the stock, 12 cm long, on each side: roofs, doors, and a light in most of the windows."""
     near = f.fine > 0.6
-    for x, name in ((-1, "own_houses_l"), (1, "own_houses_r")):
+    for x, name in ((-1, "own_row_l"), (1, "own_row_r")):
         with own(f, name), f.must():
             X = lambda a: x * a
             bx = lambda a, b, y0, y1, s0, s1, e=0.0: f.box(*sorted((X(a), X(b))), y0, y1, -s1, -s0, e)
@@ -394,14 +394,15 @@ def tin_roof(f):
     with hang(f):
         line(f, (108, 84, 62), (0.0110, 0, 0), (0, 0, -0.001), (0, 0, -0.0060))
         f.pen(rust, METAL, 1, 0.6)
-        f.tube([P(0, 0, -0.0050), P(0, 0, -0.0700)], 0.0010, 6)
-        f.tube([P(0, -0.0150, -0.0610), P(0, 0.0150, -0.0610)], 0.0008, 5)
+        with f.must():
+            f.tube([P(0, 0, -0.0050), P(0, 0, -0.0700)], 0.0010, 5)
+            f.tube([P(0, -0.0150, -0.0610), P(0, 0.0150, -0.0610)], 0.0008, 4)
         f.ball(P(0, 0, -0.0700), 0.0022, 8, 5)
         f.ball(P(0, 0, -0.0560), 0.0026, 9, 6)
         for way in (-1, 1):
             f.plate([(way * 0.0140, -0.0580), (way * 0.0200, -0.0610), (way * 0.0140, -0.0640)], -0.0005, 0.0005)
     f.joint("cock", P(0, 0, -0.0300), (0, 1, 0), 0.0, 34.0, of="hang_1")
-    with f.part("cock"):
+    with f.part("cock"), f.must():
         body = [(0.0125, -0.0185), (0.0165, -0.0206), (0.0122, -0.0226), (0.0128, -0.0290), (0.0100, -0.0372), (0.0040, -0.0432), (0.0024, -0.0500), (-0.0024, -0.0500), (-0.0020, -0.0436), (-0.0082, -0.0405), (-0.0120, -0.0350),
                 (-0.0172, -0.0372), (-0.0226, -0.0352), (-0.0190, -0.0322), (-0.0246, -0.0270), (-0.0196, -0.0264), (-0.0216, -0.0190), (-0.0158, -0.0218), (-0.0140, -0.0160), (-0.0098, -0.0242), (-0.0040, -0.0304), (0.0018, -0.0280), (0.0040, -0.0210), (0.0062, -0.0164), (0.0098, -0.0156)]
         f.pen(teal, PAINT, 0, 0.55)
@@ -421,7 +422,7 @@ def tin_roof(f):
 def chilli(f):
     """Red chillies drying on a string, one green one among them."""
     cord(f, (170, 150, 108))
-    k, m = 0, 7 if f.fine > 0.6 else 5
+    k, m = 0, 6 if f.fine > 0.6 else 5
     for part, (of, y0) in enumerate((("body", 0.0), ("hang_1", -0.0240), ("hang_2", -0.0430)), 1):
         long_ = (0.0240, 0.0190, 0.0160)[part - 1]
         with hang(f, "hang_%d" % part, (0, 0, y0), of):
@@ -442,7 +443,7 @@ def chilli(f):
                     rows.append([P(side_ * d + r * cos(2 * pi * j / m), out * d + r * sin(2 * pi * j / m), yy) for j in range(m)])
                 f.pen(c, ENAMEL, 0, 0.22)
                 with f.must():                                                          # not one is left out: a poor string looks forgotten
-                    f.loft(rows if m == 7 else rows[::2], 70, (True, False))
+                    f.loft(rows if m == 6 else rows[::2], 70, (True, False))
                 f.pen((86, 104, 48), PAINT, 0, 0.7)
                 f.tube([P(0, 0, y + 0.0014), P(side_ * 0.0030, out * 0.0030, y + 0.0004)], 0.0011, 5)
                 k += 1
@@ -517,5 +518,277 @@ def dusk_more(f):
     own_houses(f)
 
 
-HUNG = dict(night_bus=night_bus, mango_crate=mango_crate, ferry=ferry_more, kite=kite, washing_line=washing_line, catch=catch, lorry=lorry_more, monsoon=monsoon, tin_roof=tin_roof, chilli=chilli, chart=chart, dusk=dusk_more)
-FACES = dict(night_bus=dict(near=1060, middle=600), ferry=dict(near=3300, middle=1500), dusk=dict(near=2900, middle=1700), chart=dict(near=1500, middle=520), chilli=dict(near=960, middle=380), mango_crate=dict(near=1080, middle=500), washing_line=dict(near=1120, middle=500), lorry=dict(near=3300, middle=1550))      # what packs worse
+def both_sides(f):
+    """own_sides_l and _r: 12 cm along a stock, from 10 mm under its middle to 14 above. Gives x out from the wood as P wants it."""
+    for x, name in ((-1, "own_sides_l"), (1, "own_sides_r")):
+        with own(f, name), f.must():
+            yield x, (lambda d, s, y, x=x: P(x * d, s, y)), (lambda a, b, y0, y1, s0, s1, e=0.0, x=x: f.box(*sorted((x * a, x * b)), y0, y1, -s1, -s0, e))
+
+
+def rod(f, at, s0, s1, r, n, dip=0.0):
+    """A round thing that lies along the gun. at(s): (x, y)."""
+    steps = (s0, s0 + 0.0008, s1 - 0.0008, s1)
+    rows = []
+    for k, s in enumerate(steps):
+        x, y = at(s)
+        q = r * (0.86 if k in (0, 3) else 1.0)
+        rows.append([P(x + q * cos(2 * pi * i / n), s, y + q * sin(2 * pi * i / n)) for i in range(n)])
+    f.loft(rows, 50)
+
+
+def own_roof_rack(f):
+    """A bus's roof rack against the stock: two rails on feet, a tin trunk, a rolled mat and a sack, tied down."""
+    near = f.fine > 0.6
+    for x, at, bx in both_sides(f):
+        f.pen((150, 154, 156), METAL, 8, 0.36, worn=(200, 202, 204))
+        for y in (-0.0092, -0.0030):
+            bx(0.0072, 0.0086, y - 0.0007, y + 0.0007, -0.0590, 0.0590)
+        for s in (-0.0580, 0.0, 0.0580):
+            bx(-0.0015, 0.0084, -0.0100, -0.0086, s - 0.0010, s + 0.0010)
+            bx(0.0070, 0.0084, -0.0092, -0.0030, s - 0.0008, s + 0.0008)
+        f.pen((46, 92, 96), PAINT, 1, 0.5)                                                # the trunk, with a band of tin
+        bx(0.0, 0.0068, -0.0086, 0.0062, -0.0540, -0.0250)
+        f.pen((196, 160, 92), METAL, 9, 0.4)
+        for s in (-0.0480, -0.0325):
+            bx(0.0, 0.0073, -0.0086, 0.0067, s, s + 0.0022)
+        bx(0.0066, 0.0078, 0.0004, 0.0034, -0.0418, -0.0382)
+        n = 7 if near else 5
+        for s0, s1, c in ((-0.0205, -0.0130, (196, 74, 52)), (-0.0130, 0.0090, (214, 186, 128)), (0.0090, 0.0165, (196, 74, 52))):       # a mat rolled up, red at its ends
+            f.pen(c, WOVEN, 1, 0.9)
+            rod(f, lambda s: (x * 0.0030, -0.0018), s0, s1, 0.0068, n)
+        f.pen((168, 132, 84), WOVEN, 1, 0.95)                                             # a sack
+        f.loft([[at(0.0028 + r * 0.55 * sin(2 * pi * i / n), 0.0370 + r * cos(2 * pi * i / n) * 1.25, y) for i in range(n)] for y, r in ((-0.0088, 0.0094), (-0.0040, 0.0112), (0.0030, 0.0098), (0.0070, 0.0036), (0.0088, 0.0030), (0.0112, 0.0052))], 50)
+        string(f, (206, 184, 138))
+        for s0, s1 in ((-0.0110, 0.0080), (0.0080, -0.0110), (0.0235, 0.0480), (0.0500, 0.0250)):
+            f.tube([at(0.0086, s0, -0.0050), at(0.0112, (s0 + s1) / 2, 0.0010), at(0.0060, s1, 0.0062)], 0.0006, 4)
+
+
+def own_crate(f):
+    """Slats of a fruit crate round the fore end, two bands of tin, straw that looks out between them."""
+    near = f.fine > 0.6
+    with own(f, "own_wrap"), f.must():
+        for k, (x0, x1, y0, y1, c) in enumerate(((-0.0212, -0.0176, 0.0052, 0.0150, (188, 142, 84)), (-0.0214, -0.0176, -0.0066, 0.0034, (168, 120, 68)), (-0.0210, -0.0174, -0.0184, -0.0084, (196, 152, 94)),
+                                                (-0.0150, -0.0012, -0.0226, -0.0190, (176, 128, 74)), (0.0012, 0.0150, -0.0224, -0.0190, (190, 146, 88)))):
+            for a, b in ((x0, x1), (-x1, -x0)) if k < 3 else ((x0, x1),):
+                wood(f, c)
+                out = 0.0012 * ((k * 5) % 3 - 1)
+                f.box(a, b, y0, y1, -0.0250 + out, 0.0250 + out, 0.0005 if near else 0)
+        f.pen((150, 152, 150), METAL, 8, 0.45, worn=(196, 196, 194))
+        for s in (-0.0165, 0.0165):
+            for a, b in ((-0.0222, -0.0208), (0.0208, 0.0222)):
+                f.box(a, b, -0.0226, 0.0146, -s - 0.0022, -s + 0.0022)
+            f.box(-0.0222, 0.0222, -0.0236, -0.0222, -s - 0.0022, -s + 0.0022)
+        straw = ((226, 192, 112), (204, 164, 84), (236, 210, 142))
+        for k in range(26 if near else 12):
+            a = (k * 2.4) % 6.28
+            x = -1 if k % 2 else 1
+            y = (0.0043, -0.0075, 0.0043, -0.0190)[k % 4]
+            s = -0.0235 + 0.047 * ((k * 0.382) % 1.0)
+            f.pen(straw[k % 3], WOVEN, 0, 0.9)
+            b = P(x * 0.0190, s, y)
+            f.tube([b, add(b, P(x * 0.0042, 0.0040 * cos(a), 0.0016 * sin(a))), add(b, P(x * 0.0060, 0.0100 * cos(a), -0.0024 + 0.0030 * sin(a)))], 0.0006, 4)
+
+
+def own_reel(f):
+    """The reel of a kite flier against the stock: wood at both ends, pink thread between, its stick goes right through."""
+    near = f.fine > 0.6
+    n = 14 if near else 8
+    for x, at, bx in both_sides(f):
+        wood(f, (186, 138, 82))
+        for s0, s1, r in ((-0.0560, -0.0200, 0.0020), (0.0200, 0.0480, 0.0020)):
+            rod(f, lambda s: (x * 0.0042, 0.0010), s0, s1, r, 7 if near else 5)
+        f.ball(at(0.0042, -0.0570, 0.0010), 0.0030, 8 if near else 5, 4)
+        for s in (-0.0200, 0.0164):                                                       # the two discs, seen from their edge
+            rod(f, lambda q: (x * 0.0042, 0.0010), s, s + 0.0036, 0.0112, n)
+        for k, c in enumerate(((214, 62, 118), (226, 92, 138), (202, 46, 104))):
+            f.pen(c, WOVEN, 1, 0.75)
+            s = -0.0164 + 0.0110 * k
+            rod(f, lambda q: (x * 0.0042, 0.0010), s, s + 0.0110, (0.0080, 0.0088, 0.0082)[k], n)
+        if near:
+            string(f, (236, 120, 160))
+            for k in range(3):
+                rows = [at(0.0042 + 0.0089 * sin(a), -0.0140 + 0.0100 * k + 0.0030 * (a / pi), 0.0010 + 0.0089 * cos(a)) for a in (0.25, 0.9, 1.57, 2.2, 2.9)]
+                f.tube(rows, 0.0004, 4)
+        string(f, (226, 92, 138))
+        f.tube([at(0.0120, 0.0040, 0.0050), at(0.0090, 0.0220, 0.0100), at(0.0030, 0.0400, 0.0080), at(0.0006, 0.0590, 0.0086)], 0.0006, 4)
+
+
+def own_cloth(f):
+    """A wet cloth wrung round the fore end: folds run across it, one corner hangs, a peg holds it on each side."""
+    near = f.fine > 0.6
+    n, m = (18, 12) if near else (10, 7)
+
+    def at(u, a, out):
+        c, d, k = cos(a), sin(a), 2 / 2.7
+        twist = a + 2.2 * u
+        fold = 0.0016 * sin(3 * twist + 26 * u) + 0.0009 * sin(38 * u - 2 * a)
+        wide = 1.0 if 0.06 < u < 0.94 else 0.955
+        low = max(-d, 0.0) ** 2 * 0.0030
+        return P((0.0186 * wide + out + fold) * abs(c) ** k * (1 if c > 0 else -1), 0.052 * (u - 0.5) + 0.0024 * sin(2 * a + 1), (0.0192 * wide + out + fold * 0.6) * abs(d) ** k * (1 if d > 0 else -1) - low)
+    with own(f, "own_wrap"), f.must():
+        edges = [0, 2, 4, m - 4, m - 2, m] if near else [0, 1, 2, m - 2, m - 1, m]
+        for k, (i0, i1) in enumerate(zip(edges, edges[1:])):
+            f.pen(((222, 214, 190), (176, 62, 48))[k % 2] if k != 2 else (222, 214, 190), CLOTH, 0, 0.92)
+            f.loft([[at(i / m, 2 * pi * j / n, 0.0010) for j in range(n)] for i in range(i0, i1 + 1)], 70, (k == 0, k == 4))
+        f.pen((222, 214, 190), CLOTH, 0, 0.92)                                            # the corner that came loose
+        q = 7 if near else 4
+        for y0, y1, w0, w1, c in ((-0.0185, -0.0290, 0.0150, 0.0118, (222, 214, 190)), (-0.0290, -0.0325, 0.0118, 0.0106, (176, 62, 48)), (-0.0325, -0.0400, 0.0106, 0.0078, (222, 214, 190))):
+            f.pen(c, CLOTH, 0, 0.92)
+            f.loft([[P(0.0022 * sin(7 * i / q + y * 90) + t, 0.0060 + w * (2 * i / q - 1), y - 0.0020 * abs(2 * i / q - 1)) for t, r in ((-0.0006, range(q + 1)), (0.0006, range(q, -1, -1))) for i in r] for y, w in ((y0, w0), (y1, w1))], 60)
+        for x in (-1, 1):
+            wood(f, (196, 152, 96))
+            for a, s in ((0.0205, -0.0150), (0.0238, -0.0146)):
+                f.box(*sorted((x * a, x * (a + 0.0028))), -0.0110, 0.0120, -s - 0.0020, -s + 0.0020, 0.0005)
+            steel(f)
+            f.box(*sorted((x * 0.0200, x * 0.0272)), 0.0016, 0.0032, 0.0122, 0.0176)
+
+
+def own_net(f):
+    """A piece of net that hangs from the lower edge of a stock: cork floats on its rope, two small balls of glass, knots."""
+    near = f.fine > 0.6
+    with own(f, "own_edge"), f.must():
+        string(f, (186, 156, 104))
+        f.tube([P(0, 0.180 * i / 6, 0.0010 - 0.0012 * (i % 2)) for i in range(7)], 0.0024, 6 if near else 4)
+        string(f, (92, 148, 138))
+        cells = 9
+        w = 0.176 / cells
+        deep = lambda u: 0.0330 * (0.55 + 0.45 * sin(pi * min(max(u, 0.0), 1.0) ** 0.8))
+        knot = lambda i, r: P(0.0030 * sin(i * 1.3 + r), 0.002 + w * (i + 0.5 * (r % 2)), -deep((i + 0.5 * (r % 2)) / cells) * r / 3)
+        for r in range(3):
+            for i in range(cells + 1 - r % 2):
+                for d in ((0, 1) if r % 2 else (-1, 0)):
+                    if 0 <= i + d <= cells - (r + 1) % 2:
+                        f.tube([knot(i, r), knot(i + d, r + 1)], 0.0007 if near else 0.0009, 4)
+        for k, s in enumerate((0.014, 0.046, 0.080, 0.112, 0.144, 0.170)):
+            f.pen(((196, 142, 86), (206, 78, 48))[k % 2], WOOD, 1, 0.85)
+            rod(f, lambda q: (0.0, -0.0012), s - 0.0068, s + 0.0068, 0.0066, 9 if near else 6)
+        for s, c, y in ((0.063, (62, 132, 118), -0.0420), (0.128, (52, 104, 132), -0.0370)):
+            f.pen(c, ENAMEL, 0, 0.06)
+            f.ball(P(0, s, y), 0.0072, 12 if near else 8, 7 if near else 4)
+            string(f, (186, 156, 104))
+            f.ring(P(0, s, y), 0.0074, 0.0007, 12, 4, "x")
+            f.tube([P(0, s, y + 0.0072), P(0, s, -0.0240)], 0.0008, 4)
+
+
+def own_gutter(f):
+    """The gutter of a roof under the lower edge of a stock, full, with drops that stand on its rim and fall from its end."""
+    near = f.fine > 0.6
+    with own(f, "own_edge"), f.must():
+        f.pen((138, 150, 152), PAINT, 1, 0.38)
+        n = 9 if near else 5
+        arc = [pi + pi * i / n for i in range(n + 1)]
+        out = [(0.0088 * cos(a), -0.0015 + 0.0095 * sin(a)) for a in arc] + [(0.0076 * cos(a), -0.0015 + 0.0083 * sin(a)) for a in reversed(arc)]
+        f.loft([[P(x, s, y) for x, y in out] for s in (0.0, 0.180)], 40)
+        f.loft([[P(x, s, y) for x, y in out[:n + 1]] for s in (0.1785, 0.1800)], 40)
+        for s in (0.022, 0.068, 0.114, 0.160):                                            # hooks that carry it
+            f.loft([[P(1.09 * x, q, 1.0 * y - 0.0004) for x, y in out[:n + 1]] for q in (s - 0.0022, s + 0.0022)], 40)
+        f.pen((92, 122, 132), ENAMEL, 0, 0.05)                                            # what stands in it
+        f.box(-0.0078, 0.0078, -0.0046, -0.0032, -0.1785, -0.0010)
+        f.pen((138, 150, 152), PAINT, 1, 0.38)                      # its spout
+        rod(f, lambda q: (0.0, -0.0060), -0.0100, 0.0020, 0.0052, n + 1)
+        q = 8 if near else 5
+        for k in range(13):
+            s = 0.006 + 0.172 * ((k * 0.618) % 1.0)
+            x = (-0.0086, 0.0086)[k % 2] if k % 3 else 0.0
+            big = 0.0016 + 0.0013 * ((k * 0.37) % 1.0)
+            y = (-0.0015 if x else -0.0112) - big * 1.2
+            f.pen((196, 220, 226), ENAMEL, 0, 0.03)
+            f.loft([[P(x + big * r * cos(2 * pi * i / q), s + big * r * sin(2 * pi * i / q), y + big * h) for i in range(q)] for h, r in (((1.9, 0.10), (0.9, 0.62), (0.0, 1.0), (-0.7, 0.74), (-1.05, 0.1)) if near else ((1.9, 0.1), (0.0, 1.0), (-1.0, 0.2)))], 80)
+        f.loft([[P(0.0030 * r * cos(2 * pi * i / q), -0.0092 + 0.0030 * r * sin(2 * pi * i / q), -0.0160 + 0.0030 * h) for i in range(q)] for h, r in ((2.2, 0.10), (0.9, 0.62), (0.0, 1.0), (-0.7, 0.74), (-1.05, 0.1))], 80)
+
+
+def own_sheet(f):
+    """Two corrugated roof sheets nailed on a stock, one over the other, rust where the paint went, a torn edge below."""
+    near = f.fine > 0.6
+    for x, at, bx in both_sides(f):
+        for s0, s1, lift, y0, y1, c, k in ((-0.0600, 0.0130, 0.0010, -0.0120, 0.0130, (74, 134, 138), 0), (0.0040, 0.0600, 0.0030, -0.0135, 0.0110, (164, 88, 50), 1)):
+            f.pen(c, METAL if k else PAINT, 1, 0.6)
+            n = round((s1 - s0) / 0.0100) * (5 if near else 4)
+            rows = []
+            for i in range(n + 1):
+                s = s0 + (s1 - s0) * i / n
+                d = lift + 0.0021 + 0.0019 * sin(2 * pi * (s - s0) / 0.0100)
+                torn = 0.0024 * sin(s * 410 + k) * sin(s * 173) if near else 0.0
+                rows.append([at(d, s, y0 + torn), at(d, s, y1), at(d - 0.0008, s, y1), at(d - 0.0008, s, y0 + torn)])
+            f.loft(rows, 62)
+            for i, s in enumerate((s0 + 0.0125, s1 - 0.0180)):
+                for y in (y1 - 0.0045, y0 + 0.0065)[:2 if near else 1]:
+                    with side(f, at(lift + 0.0038, s - 0.0100 / 2 + 0.0025 + 0.0025, y), x):
+                        f.pen((40, 36, 36), LEATHER, 1, 0.9)
+                        f.turned([(0, 0.0030), (0.0008, 0.0027), (0.0008, 0)], 6 if near else 5, "z", 35)
+                        f.pen((176, 176, 172), METAL, 8, 0.35)
+                        f.turned([(0.0006, 0.0017), (0.0017, 0.0012), (0.0018, 0)], 5 if near else 4, "z", 50)
+
+
+def own_map_tube(f):
+    """A navigator's brass tube with the chart in it, two straps hold it against the stock."""
+    near = f.fine > 0.6
+    n = 14 if near else 8
+    for x, at, bx in both_sides(f):
+        mid = lambda s: (x * 0.0062, 0.0008)
+        brass(f, 0.24, True)
+        rod(f, mid, -0.0500, 0.0420, 0.0072, n)
+        for s0, s1, r in ((-0.0590, -0.0490, 0.0084), (-0.0600, -0.0584, 0.0060), (0.0330, 0.0425, 0.0084)):
+            rod(f, mid, s0, s1, r, n)
+        if near:
+            for s in (-0.0560, -0.0530, 0.0352, 0.0382):                                  # a knurled grip on its caps
+                rod(f, mid, s, s + 0.0016, 0.0088, n)
+        f.pen((222, 208, 168), CLOTH, 0, 0.85)                                            # the chart looks out, its end rolled
+        rod(f, mid, 0.0420, 0.0560, 0.0060, n)
+        rod(f, lambda s: (x * 0.0066, 0.0016), 0.0555, 0.0590, 0.0036, max(n // 2, 5))
+        f.pen((164, 54, 42), CLOTH, 0, 0.8)
+        rod(f, mid, 0.0470, 0.0494, 0.0064, n)
+        f.pen((92, 54, 32), LEATHER, 1, 0.6)
+        for s in (-0.0330, 0.0140):
+            rod(f, mid, s, s + 0.0066, 0.0080, n)
+            bx(-0.0015, 0.0040, 0.0074, 0.0130, s, s + 0.0066)
+            bx(-0.0015, 0.0040, -0.0110, -0.0060, s, s + 0.0066)
+        brass(f, 0.2)
+        for s in (-0.0330, 0.0140):
+            bx(0.0138, 0.0150, -0.0022, 0.0040, s - 0.0008, s + 0.0074, 0.0003 if near else 0)
+
+
+def own_chillies(f):
+    """A string of chillies wound round the fore end; they stand off it like the teeth of a saw. Nothing on top, where one looks along."""
+    near = f.fine > 0.6
+    k_, many = 2 / 2.7, 14 if near else 11
+    with own(f, "own_wrap"), f.must():
+        def at(u, out=0.0):
+            a = 2 * pi * u * 3 - 0.9
+            c, d = cos(a), sin(a)
+            return P((0.0178 + out) * abs(c) ** k_ * (1 if c > 0 else -1), 0.046 * (u - 0.5), (0.0188 + out) * abs(d) ** k_ * (1 if d > 0 else -1)), a
+        string(f, (196, 170, 116))
+        f.tube([at(i / (36 if near else 24), 0.0008)[0] for i in range((36 if near else 24) + 1)], 0.0012, 4)
+        m, no = 6 if near else 4, 0
+        for i in range(many):
+            u = 0.03 + 0.94 * i / (many - 1)
+            b, a = at(u, 0.0014)
+            if sin(a) > 0.72:                                                             # up there the sights are
+                continue
+            no += 1
+            out = unit((cos(a), sin(a) - 0.45, 0.0))
+            along = P(0, (1 if no % 2 else -1) * 1.0, 0)
+            c = (88, 126, 48) if no == 6 else ((172, 34, 24), (198, 52, 28), (138, 26, 22))[no % 3]
+            size = 0.92 + 0.22 * sin(no * 2.3)
+            right = unit(cross(out, along))
+            rows = []
+            for q, r in ((0.0, 0.0026), (0.16, 0.0038), (0.5, 0.0032), (0.8, 0.0019), (1.0, 0.0003)) if near else ((0.0, 0.0030), (0.4, 0.0036), (1.0, 0.0004)):
+                p = add(b, add(mul(out, 0.0030 + 0.0060 * sin(q * 2.2)), add(mul(along, 0.0200 * size * q), P(0, 0, -0.0060 * q * q))))
+                rows.append([add(p, add(mul(out, r * cos(2 * pi * j / m)), mul(right, r * sin(2 * pi * j / m)))) for j in range(m)])
+            f.pen(c, ENAMEL, 0, 0.2)
+            f.loft(rows, 70)
+            f.pen((96, 116, 54), PAINT, 0, 0.7)
+            f.tube([b, add(b, add(mul(out, 0.0030), mul(along, 0.0006)))], 0.0015, 4)
+
+
+def more(first, then, *what):
+    def both(f):
+        first(f)
+        then(f, *what)
+    both.__doc__ = first.__doc__
+    return both
+
+
+HUNG = dict(night_bus=more(night_bus, own_roof_rack), mango_crate=more(mango_crate, own_crate), ferry=ferry_more, kite=more(kite, own_reel), washing_line=more(washing_line, own_cloth), catch=more(catch, own_net), lorry=lorry_more,
+            monsoon=more(monsoon, own_gutter), tin_roof=more(tin_roof, own_sheet), chilli=more(chilli, own_chillies), chart=more(chart, own_map_tube), dusk=dusk_more)
+FACES = {n: dict(near=3300, middle=1700) for n in HUNG} | dict(night_bus=dict(near=3300, middle=1560), catch=dict(near=2780, middle=1540), dusk=dict(near=2900, middle=1700), lorry=dict(near=3300, middle=1550))      # what packs worse
