@@ -108,9 +108,11 @@ def clip(path, part):
         roll = np.clip(gaits.soft((pitch - z)[:, None], rate, 0.05)[:, 0], -0.6, 1.5)
         yawf = np.unwrap(np.arctan2(way[:, 0], way[:, 2]))
         # straight down the shin the foot's own heading can't be read from above
-        steep = np.abs(pitch) > 1.15
+        yawf = np.arctan2(way[:, 0], way[:, 2]); yawf = yaw + np.angle(np.exp(1j * (yawf - yaw)))
+        steep = (np.abs(pitch) > 0.95) | (np.abs(yawf - yaw) > 1.2)
         if steep.any() and not steep.all():
-            i = np.arange(len(yawf)); yawf[steep] = np.interp(i[steep], i[~steep], yawf[~steep])
+            i = np.arange(len(yawf)); yawf[steep] = yaw[steep] + np.interp(i[steep], i[~steep], (yawf - yaw)[~steep])
+        yawf = yaw + np.clip(gaits.soft((yawf - yaw)[:, None], rate, 0.06)[:, 0], -0.9, 0.9)
         long = np.median(np.linalg.norm(way, axis=1)); c = np.cos(z) * long     # from ankle to ball when flat, as measured
         f = np.stack([np.sin(yawf), np.zeros_like(yawf), np.cos(yawf)], 1)
         ball = P[e + "ToeBase"]
@@ -157,7 +159,7 @@ def clip(path, part):
         lift = hip_y + side - np.sqrt(np.maximum(reach[c] ** 2 - h * h, 0.01)) - up_
         lift = np.maximum(lift, 0.012 * size) * x
         rel = np.einsum("nij,nj->ni", home, (spot - root))
-        out[c] = (on, rel[:, 0] / leg, rel[:, 2] / leg, lift / leg, roll, (np.unwrap(yawf - yaw) - np.round(np.median(yawf - yaw) / np.pi / 2) * np.pi * 2))
+        out[c] = (on, rel[:, 0] / leg, rel[:, 2] / leg, lift / leg, roll, yawf - yaw)
     chest = R["Spine1"]; hips = R["Hips"]; head = R["Head"]
     rows = {}
     rows["hip"] = np.einsum("nij,nj->ni", home, mid - root) / leg
