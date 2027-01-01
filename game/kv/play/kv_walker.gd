@@ -244,6 +244,7 @@ func _picture(dt: float) -> void:
 	var down := clampf(-eye.pitch, 0.0, 1.25)
 	if not hold_eye:
 		eye.rush = 1.0 if speed > KvPace.RUNS and not body.is_climbing() else 0.0
+		eye.sunk = -look.sunk_on_stairs()
 		eye.follow(at, look.bone_at("head") + Basis(Vector3.UP, facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down), maxf(maxf(look.crouch * (1.0 - look.flat), 1.4 * look.sit), maxf(2.05 * look.flat, 1.45 * look.slid)), 1.0 - body.pace.breath, dt, [body.get_rid()])
 	var near_ := eye.global_position.distance_to(look.bone_at("head")) <= TOO_CLOSE
 	var goes_in := eye.aim > 0.02 and near_      # on the way to the sights only the head goes, never the hands with the gun

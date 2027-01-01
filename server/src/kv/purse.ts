@@ -75,11 +75,12 @@ function kvBag(nk: nkruntime.Nakama, me: string): KvBag {
   const coins: { [coin: string]: number } = {};
   for (const c of ["kauri", "moti", KV_MOHAR]) { coins[c] = Number(w[c] || 0); }
   const v = found.length > 0 ? socPlain(found[0].value) : {};
-  for (const k of ["owned", "fresh", "on", "dry", "opened", "used", "woken", "stones", "week_from", "n", "arms", "trail", "phones", "holds", "spent"]) { v[k] = socPlain(v[k]); }
-  for (const k of ["gifts", "answers"]) { v[k] = socIsArray(v[k]) ? v[k] : []; }
-  for (const k of ["day", "nights", "week", "clock"]) { v[k] = Number(v[k] || 0); }
+  for (const k of ["owned", "fresh", "on", "dry", "opened", "used", "woken", "stones", "week_from", "n", "arms", "trail", "phones", "holds", "spent", "past", "sure"]) { v[k] = socPlain(v[k]); }
+  for (const k of ["gifts", "answers", "said"]) { v[k] = socIsArray(v[k]) ? v[k] : []; }
+  for (const k of ["day", "nights", "week", "clock", "ring", "tide", "tide_embers", "tide_best", "sure_until"]) { v[k] = Number(v[k] || 0); }
   v.level = Number(v.level || 1);
   for (const k of KV_COUNTS) { v.n[k] = Number(v.n[k] || 0); }
+  v.last = socPlain(v.last);
   return { me: me, there: found.length > 0, version: found.length > 0 ? found[0].version : "*", v: v, coins: coins, book: [] };
 }
 
@@ -122,12 +123,12 @@ function kvPhone(req: { [key: string]: any }): string {
 
 // ---------------------------------------------------------------- what the phone is told
 
-function kvTell(b: KvBag, phone: string, now: number, mode: string, more: { [key: string]: any }): string {
+function kvTell(b: KvBag, phone: string, now: number, mode: string, alone: number[], more: { [key: string]: any }): string {
   const v = b.v;
   const out: { [key: string]: any } = {
     joined: true, kauri: b.coins.kauri, moti: b.coins.moti, mohar: b.coins[KV_MOHAR], owned: Object.keys(v.owned), fresh: Object.keys(v.fresh), on: v.on, dry: v.dry,
     opened: v.opened, used: v.used, woken: v.woken, gifts: v.gifts, stones: Object.keys(v.stones), day: v.day, day_nights: v.nights, week: v.week,
-    week_paid: v.week_paid === true, tasks: kvTasks(v), wreck: kvWreckTell(v, mode, now), nr: Number(v.phones[phone] || 0), now: Math.floor(now / 1000),
+    week_paid: v.week_paid === true, tasks: kvTasks(v), wreck: kvWreckTell(v, mode, now), story: kvStoryTell(v), last: v.last, alone: alone[0], alone_full_to: alone[1], nr: Number(v.phones[phone] || 0), now: Math.floor(now / 1000),
   };
   for (const k of Object.keys(more)) { out[k] = more[k]; }
   return JSON.stringify(out);
@@ -142,9 +143,10 @@ function rpcKvPurseGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
     const now = socNow();
     const b = kvBag(nk, me);
     if (!b.there) { return JSON.stringify({ joined: false, take_over: test }); }
+    kvTurnTide(b.v, now);
     kvTurnWeek(b.v, now);                            // only shown: the next order writes it down
     if (kvWreckSettle(nk, b.v, mode, now) && !kvKeep(nk, b)) { continue; }      // the other phone was here at the same moment: what it settled counts
-    return kvTell(b, phone, now, mode, {});
+    return kvTell(b, phone, now, mode, kvAlone(nk), {});
   }
   throw socError("Busy right now. Try again.", 8);
 }
@@ -162,7 +164,7 @@ function rpcKvPurseTake(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   for (let attempt = 0; attempt < 4; attempt++) {
     const now = socNow();
     const b = kvBag(nk, me);
-    if (b.there) { return kvTell(b, phone, now, mode, { took: false }); }          // joined already: a second phone, or the same call again
+    if (b.there) { return kvTell(b, phone, now, mode, kvAlone(nk), { took: false }); }          // joined already: a second phone, or the same call again
     const mark = { collection: "kv_taken", key: id, userId: SYSTEM_USER };
     const took = id !== "" && nk.storageRead([mark]).length === 0;
     b.v.clock = now - KV_BEFORE_MS;
@@ -176,6 +178,7 @@ function rpcKvPurseTake(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
       kvChange(b, "tester_mohar", 0, 0, KV_TEST_PURSE.mohar, "");
     }
     kvTurnWeek(b.v, now);
+    kvTurnTide(b.v, now);
     kvWreckSettle(nk, b.v, mode, now);
     const writes: nkruntime.StorageWriteRequest[] = [{ collection: SOC, key: KV_PURSE, userId: me, value: b.v, version: "*", permissionRead: 0, permissionWrite: 0 }];
     if (took) {                                      // this purse is used up, for every account. No word about whose it was
@@ -186,7 +189,7 @@ function rpcKvPurseTake(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     } catch (e) {
       continue;
     }
-    return kvTell(b, phone, now, mode, { took: took });
+    return kvTell(b, phone, now, mode, kvAlone(nk), { took: took });
   }
   throw socError("Busy right now. Try again.", 8);
 }
@@ -211,7 +214,7 @@ function kvTakeOver(b: KvBag, had: { [key: string]: any }, now: number): void {
   v.n = counted(had.n, 100000000, function (k) { return KV_COUNTS.indexOf(k) >= 0; });
   for (const k of KV_COUNTS) { v.n[k] = Number(v.n[k] || 0); }
   v.arms = counted(had.arms, 100000, kvIsArm);
-  v.level = Math.max(1, kvInt(had.level, KV_LEVEL_MINUTES.length));
+  kvStoryTakeOver(v, had, now);
   for (const s of list(had.stones)) { if (kvIsStone(s)) { v.stones[s] = 1; } }
   v.day = Math.min(kvInt(had.day, 1e6), kvDay(now));                   // today's first night, and this week's prize, aren't there twice either
   v.nights = v.day === kvDay(now) ? kvInt(had.day_nights, 1000) : 0;
@@ -293,7 +296,7 @@ function rpcKvPurseTell(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     if (fresh || said) {
       if (!kvKeep(nk, b)) { continue; }
     }
-    return kvTell(b, phone, now, mode, { answers: answers });
+    return kvTell(b, phone, now, mode, kvAlone(nk), { answers: answers });
   }
   throw socError("Busy right now. Try again.", 8);
 }
@@ -311,7 +314,7 @@ function kvCountPhone(v: { [key: string]: any }, phone: string, nr: number): voi
 
 function kvDo(nk: nkruntime.Nakama, b: KvBag, o: { [key: string]: any }, order: string, mode: string, now: number): { [key: string]: any } {
   switch (o["do"]) {
-    case "night": return kvNight(nk, b, socPlain(o.night), order, now);
+    case "night": return kvNight(nk, b, socPlain(o.night), order, now, false);
     case "chest": return kvOpen(nk, b, String(o.kind), order);
     case "wake": return kvWake(b, String(o.id), String(o.power), order);
     case "wreck": return kvWreckOpen(nk, b, String(o.ship), o.hatch, mode, order, now);
@@ -352,31 +355,47 @@ function kvDay(at: number): number {
   return Math.floor((at + KV_DAY_SHIFT) / SOC_DAY_MS);
 }
 
-function kvNight(nk: nkruntime.Nakama, b: KvBag, d: { [key: string]: any }, order: string, now: number): { [key: string]: any } {
+// `sure`: a game server saw it. Else only the phone says so (nights.ts).
+function kvNight(nk: nkruntime.Nakama, b: KvBag, d: { [key: string]: any }, order: string, now: number, sure: boolean): { [key: string]: any } {
   const v = b.v;
-  const level = Math.max(1, kvInt(d.level, KV_LEVEL_MINUTES.length));
+  const level = Math.max(1, kvInt(d.level, sure ? KV_LEVEL_MINUTES.length : v.level));
+  const alone = kvAlone(nk);
+  const learns = v.level <= alone[1];                 // the player's own level: whoever is further gets no full pay for going back
+  const share = sure || learns ? 1 : alone[0];
   const long = KV_LEVEL_MINUTES[level - 1] * 60;
   const seconds = kvInt(d.seconds, Math.ceil(long * 1.5));
-  // Nights lie one after the other in real time: a phone can't have played more than that.
+  const ended = typeof d.ended === "number" && isFinite(d.ended) ? Math.max(now - KV_LATE_MS, Math.min(d.ended * 1000, now)) : now;
+  // Nights lie one after the other in real time: a phone can't have played more than that, and nobody is in two places.
   const from = Math.max(v.clock, now - KV_LATE_MS);
   const until = from + Math.max(seconds, KV_LEAST_S) * 1000;
-  if (until > now + KV_SLACK_MS) { return { ok: false, why: "time" }; }
-  v.clock = until;
-  const ended = typeof d.ended === "number" && isFinite(d.ended) ? Math.max(now - KV_LATE_MS, Math.min(d.ended * 1000, now)) : now;
-  const up = d.up === true;
-  const most = KV_LEVEL_PEOPLE[level - 1] - 1;
-  const beaten = kvInt(d.beaten, most);
-  const shots = kvInt(d.shots, 5000);
-  const hit = kvInt(d.shots_hit, shots);
-  const counted: { [k: string]: number } = { nights: 1, survived: up ? 1 : 0, won: up && d.won === true ? 1 : 0, beaten: beaten, downs: kvInt(d.downs, 200), hits: kvInt(d.hits, 5000),
-    blows: kvInt(d.blows, 5000), shots: shots, shots_hit: hit, heads: kvInt(d.heads, hit), seconds: seconds, coats: kvInt(d.coats, 50) };
+  const stayed = d.stayed === undefined ? seconds : kvInt(d.stayed, seconds);      // who came late has seen less of it
+  if (sure ? ended - stayed * 1000 < v.sure_until - KV_SLACK_MS : until > now + KV_SLACK_MS) { return { ok: false, why: "time" }; }
+  v.clock = sure ? Math.min(until, now) : until;
+  if (sure) { v.sure_until = ended; }
+  const up = d.up === true && (sure || seconds >= long * KV_DOORS);
+  const won = up && d.won === true;
+  const people = KV_LEVEL_PEOPLE[level - 1];
+  const most = function (k: string, n: number): number { return sure ? n : Math.min(n, KV_ALONE_MOST[k]); };
+  const beaten = kvInt(d.beaten, learns ? people - 1 : most("beaten", people - 1));
+  const shots = kvInt(d.shots, most("shots", 5000));
+  const hit = kvInt(d.shots_hit, Math.min(shots, most("shots_hit", shots)));
+  const counted: { [k: string]: number } = { nights: 1, survived: up ? 1 : 0, won: won ? 1 : 0, beaten: beaten, downs: kvInt(d.downs, most("downs", 200)), hits: kvInt(d.hits, most("hits", 5000)),
+    blows: kvInt(d.blows, most("blows", 5000)), shots: shots, shots_hit: hit, heads: kvInt(d.heads, Math.min(hit, most("heads", hit))), seconds: seconds, coats: kvInt(d.coats, most("coats", 50)) };
   const day = kvDay(ended);
   if (day > v.day) {
     v.day = day;
     v.nights = 0;
   }
+  if (!sure && v.nights >= KV_FULL_NIGHTS) {         // the thirteenth night of a day that nobody saw counts for nothing at all
+    v.nights += 1;
+    return { ok: true, kauri: 0, moti: 0, first: false, tired: true, stones: [], gifts: [], week: false, embers: 0, level: v.level, ring: v.ring, rose: false };
+  }
+  kvTurnTide(v, now);
   kvTurnWeek(v, ended);                              // before it is counted: this night belongs to the week it ended in
-  for (const k of Object.keys(counted)) { v.n[k] += counted[k]; }
+  for (const k of Object.keys(counted)) {
+    v.n[k] += counted[k];
+    if (sure) { v.sure[k] = Number(v.sure[k] || 0) + counted[k]; }          // what a server saw, for whatever others get to see one day
+  }
   v.n.best_beaten = Math.max(v.n.best_beaten, beaten);
   let left = beaten;
   const arms = socPlain(d.arms);
@@ -385,15 +404,19 @@ function kvNight(nk: nkruntime.Nakama, b: KvBag, d: { [key: string]: any }, orde
     left -= n;
     if (n > 0) { v.arms[k] = Number(v.arms[k] || 0) + n; }
   }
-  if (kvInt(d.level_now, KV_LEVEL_MINUTES.length) > v.level) { v.level += 1; }      // one night, one level at most. LB-3: the server counts Embers itself
   v.nights += 1;
-  const out: { [key: string]: any } = { ok: true, kauri: 0, moti: 0, first: false, tired: false, stones: [], gifts: [], week: false };
+  const tired = v.nights > KV_FULL_NIGHTS;
+  const burnt = kvBurn(v, level, up, kvEmbers({ level: level, people: people, before: kvInt(d.before, people - 1), lasted: seconds / long, up: up, won: won, beaten: beaten }, share));
+  const out: { [key: string]: any } = { ok: true, kauri: 0, moti: 0, first: false, tired: false, stones: [], gifts: [], week: false,
+    embers: burnt.embers, level: burnt.level, ring: burnt.ring, rose: burnt.rose };
   if (d.quit !== true) {
-    const share = 0.60 * Math.min(seconds / long, 1) + 0.30 * Math.min(beaten / 4, 1) + 0.10 * Math.min(kvInt(d.helped, 2) / 2, 1);
+    const good = 0.60 * Math.min(seconds / long, 1) + 0.30 * Math.min(beaten / 4, 1) + 0.10 * Math.min(kvInt(d.helped, 2) / 2, 1);
     out.first = v.nights === 1;
-    out.tired = v.nights > KV_FULL_NIGHTS;
-    out.kauri = Math.round((KV_NIGHT[0] + (KV_NIGHT[1] - KV_NIGHT[0]) * share) * (out.first ? 2 : out.tired ? 0.5 : 1));
-    for (const id of (socIsArray(d["with"]) ? d["with"] : []).slice(0, 32).map(String).filter(function (x: string, i: number, all: string[]) { return all.indexOf(x) === i; })) {
+    out.tired = tired;
+    out.kauri = Math.round((KV_NIGHT[0] + (KV_NIGHT[1] - KV_NIGHT[0]) * good) * (out.first ? 2 : out.tired ? 0.5 : 1) * share);
+    for (const id of (socIsArray(d["with"]) ? d["with"] : []).slice(0, 32).map(String).map(function (x: string) {
+      return sure && x.indexOf("/") < 0 ? x + "/" + String(v.on[x] || "") : x;        // a game server knows the gun, this knows its look
+    }).filter(function (x: string, i: number, all: string[]) { return all.indexOf(x) === i; })) {
       if (v.owned[id] === 1 && kvIsLiving(id)) { v.used[id] = Number(v.used[id] || 0) + 1; }
     }
   }
@@ -402,9 +425,7 @@ function kvNight(nk: nkruntime.Nakama, b: KvBag, d: { [key: string]: any }, orde
     kvChange(b, why, 0, moti, 0, order);
     out.moti += moti;
   };
-  for (const w of (socIsArray(d.trail) ? d.trail : []).slice(0, 200).map(String)) {      // the trail came to something that a chest had brought before
-    if (kvGrade("wear/" + w) < 0) { continue; }
-    v.trail[w] = 1;
+  for (const w of Object.keys(v.trail)) {            // the trail came to something that a chest had brought before
     if (v.owned["wear/" + w] === 1 && !v.stones["twice_" + w]) {
       v.stones["twice_" + w] = 1;
       pay("twice_" + w, KV_TWICE_MOTI);

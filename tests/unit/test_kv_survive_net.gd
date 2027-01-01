@@ -199,6 +199,33 @@ func test_steps_are_counted_once() -> void:
 	await _end(h)
 
 
+## The line stands still for half a second, then everything comes at once: no step is lost, and it is caught up within a second.
+## But never more steps than ticks (D-2016).
+func test_a_bunch_of_late_steps_is_caught_up_not_thrown_away() -> void:
+	var h := _host()
+	var g := _in(h, "a")
+	g.set_physics_process(false)
+	var done := [0]
+	var tick := 0
+	var sent := 0
+	for i in 90:
+		tick += 1
+		if i < 30 or i >= 45:
+			while sent < tick:                       # after the hole all of it at once
+				sent += 1
+				_press(g, sent, Vector2(0, 1), InputCommand.Flag.SPRINT)
+		var was := g.ack
+		g._tick += 1
+		g._commands(1.0 / 30.0)
+		assert_true(g.ack - was <= 2, "two in a tick at most, not %d" % (g.ack - was))
+		assert_true(g.ack <= tick, "never ahead of the time")
+		done[0] += g.ack - was
+		await get_tree().physics_frame
+	assert_eq(g.ack, done[0], "every step was done, one after the other")
+	assert_true(tick - g.ack <= KvGuest.FEW + 1, "and it is caught up: %d behind" % (tick - g.ack))
+	await _end(h)
+
+
 func test_packet() -> void:
 	var h := _host()
 	var g := _in(h, "a")

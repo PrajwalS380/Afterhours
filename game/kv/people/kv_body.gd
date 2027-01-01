@@ -130,6 +130,7 @@ var _at: Array[Vector3] = []
 var _m: KvMotion                             ## a recorded person's whole body, while it moves as one
 var struck := 0.0                             ## 0…: the stock has just struck the shoulder
 var at_ease := 0.0                          ## 0…1: the gun is carried, not pointed (KvGun says so)
+var _their_legs := 0.0                       ## 0…1: the legs of somebody with a rifle, but no rifle in the hands (D-2015)
 var _rifle := 0.0                            ## 0…1, how much of the chest, arms and gun of somebody with a rifle is seen
 var _rifle_low := 0.0                        ## 0…1, the same crouched: then the bent knees and back are the recorded ones
 var _live := 0.0                             ## 0…1, how much of that is seen
@@ -635,7 +636,9 @@ func _hips(dt: float) -> void:
 	var shift := sin(_t * 0.31) * smoothstep(0.2, 0.9, absf(sin(_t * 0.31)))          # weight on one leg, then on the other
 	var upright := 1.0 - clampf(maxf(maxf(maxf(crouch * (1.0 - _rifle_low), flat), maxf(slid, sit)), maxf(maxf(lie, kneel), off_ground)), 0.0, 1.0)
 	_live = move_toward(_live, 1.0 if s.motion else 0.0, dt * 6.0)
-	_rifle = move_toward(_rifle, 1.0 if s.motion and s.motion.armed() else 0.0, dt * 5.0)
+	var armed: bool = s.motion != null and s.motion.armed()
+	_rifle = move_toward(_rifle, 1.0 if armed and s.rifle else 0.0, dt * 5.0)
+	_their_legs = move_toward(_their_legs, 1.0 if armed and not s.rifle else 0.0, dt * 5.0)
 	_rifle_low = move_toward(_rifle_low, 1.0 if s.motion and s.motion.book == KvMotion.LOW else 0.0, dt * 5.0)
 	if s.motion:
 		_m = s.motion
@@ -872,9 +875,10 @@ func _pose() -> void:
 		_hips_v = 0.0
 		_at[0] = Vector3(here.x, _hips_y - s.pos.y, here.z) + hips * (_rest[0] - hip_mid)
 	# the back: takes the hips' turn back and turns the shoulders the other way
-	var out := 0.64 * peek + absf(peek) * twist * (0.09 + 0.24 * crouch)      # side on to a long gun, the bent back is already to the right
+	var props := 1.0 if held and KvGuns.is_gun(held_kind) else 0.0      # with a gun one lies on both elbows, the chest off the ground and the left shoulder ahead
+	var out := -0.30 * flat * props * _right() * (1.0 - 0.6 * _crawls) + 0.64 * peek + absf(peek) * twist * (0.09 + 0.24 * crouch)      # side on to a long gun, the bent back is already to the right
 	var chest := Basis(Vector3.BACK, out) * Basis(Vector3.UP, 0.11 * _swing * made * (1.0 + 0.9 * _run) + 1.05 * twist - 0.30 * fight) * Basis(Vector3.BACK, 0.50 * dip -0.020 * mid * walk * made - 0.025 * shift - _lean.y * 0.5) \
-		* Basis(Vector3.RIGHT, 0.045 + 0.10 * fight + 0.10 * guard + _lean.x + 0.30 * crouch * (1.0 - flat) - 0.40 * flat - 0.38 * slid + 0.92 * kneel + 0.22 * sit + (0.20 + 0.03 * sin(_t * 1.35)) * asleep + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
+		* Basis(Vector3.RIGHT, 0.045 + 0.10 * fight + 0.10 * guard + _lean.x + 0.30 * crouch * (1.0 - flat) - lerpf(0.40, 0.72, props) * flat - 0.38 * slid + 0.92 * kneel + 0.22 * sit + (0.20 + 0.03 * sin(_t * 1.35)) * asleep + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
 	if _m:
 		var turned := _m.turn_of(KvMotion.CHEST).get_rotation_quaternion()
 		if loose_k > 0.0:                         # the same turning as in the recording, each step a little farther round its middle
@@ -884,7 +888,9 @@ func _pose() -> void:
 			turned = (turned * Quaternion.IDENTITY.slerp(step_, (0.35 + 0.45 * _run) * loose_k * (1.0 - 0.75 * _rifle))).normalized()
 		var all_ := smoothstep(0.0, 1.0, _rifle) * at_ease * _live * _real      # carried: chest and gun as they were; pointed: only what each step does to them
 		var own_ := chest * Basis.IDENTITY.slerp(Basis(turned), _live * _real * (1.0 - _rifle) * (0.85 if held else 1.0) * (1.0 - 0.75 * aim))
-		if _rifle > 0.0:
+		if _their_legs > 0.0:                     # of their chest only what each step does to it: they hold it for a rifle
+			own_ = own_.slerp(chest * Basis.IDENTITY.slerp(Basis((_step_mean.inverse() * turned).normalized()), 0.85 * _live * _real), _their_legs)
+		if _rifle > 0.0 or _their_legs > 0.0:
 			_step_mean = _step_mean.slerp(turned, 1.0 - exp(-3.0 * get_process_delta_time()))
 			own_ = own_ * Basis.IDENTITY.slerp(Basis((_step_mean.inverse() * turned).normalized()), 0.5 * _rifle * _live * _real)
 			own_ = own_.slerp(Basis(Vector3.UP, _m.heading - s.yaw) * Basis(turned), all_)
@@ -956,8 +962,8 @@ func _leg_pose(i: int, home: Basis, hips: Basis) -> void:
 	if flat > 0.0:                           # toes behind; the knee of the pulling side comes up beside the body
 		var k := smoothstep(0.15, 1.0, flat)
 		var x := (1.0 if i == 0 else -1.0) * signf(_rest[_id["foot_L"]].x)
-		var u := (0.5 + 0.5 * sin(TAU * _crawl + PI * i)) * _crawls
-		ankle = ankle.lerp(Vector3(x * (0.15 + 0.13 * u), 0.10 + 0.30 * u, -0.01), k)
+		var u := pow(0.5 + 0.5 * sin(TAU * _crawl + PI * i), 1.6) * _crawls      # one leg pushes while the other is long
+		ankle = ankle.lerp(Vector3(x * (0.19 + 0.10 * u), 0.05 + 0.30 * u, -0.01), k)
 		foot = Basis(foot.get_rotation_quaternion().slerp(Quaternion(Vector3.UP, x * (0.35 + 0.8 * u)) * Quaternion(Vector3.RIGHT, 1.05), k))
 		bend = lerpf(bend, 0.25, k)
 		out_ = Vector3(x, 0.0, 0.35) * k
@@ -1154,7 +1160,7 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		var k := smoothstep(0.0, 1.0, much)
 		var wrist := global_transform.affine_inverse() * goal
 		var two := _two_bones(_at[_id["upperarm01" + e]], wrist, (_rest[_id["lowerarm01" + e]] - _rest[_id["upperarm01" + e]]).length(),
-			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), Vector3(side * 0.40, -1.0, 0.0) if gun else Vector3(side * 0.9, 0.1, -0.5).lerp(Vector3(side * 0.75, -0.6, -0.2), fight))
+			(_rest[_id["wrist" + e]] - _rest[_id["lowerarm01" + e]]).length(), Vector3(side * 0.40, -1.0, 0.0).lerp(Vector3(side * 0.55, -0.35, 1.0), flat) if gun else Vector3(side * 0.9, 0.1, -0.5).lerp(Vector3(side * 0.75, -0.6, -0.2), fight))
 		a = a.slerp(two[0], k).normalized()
 		f = f.slerp(two[1], k).normalized()
 		thumb = thumb.lerp(Vector3(-side, 0.0, 0.25), k)
@@ -1163,8 +1169,9 @@ func _arm_pose(i: int, chest: Basis) -> void:
 			hand = f.slerp(Vector3(-side * 0.10, 1.0, 0.25).normalized(), k)
 	if gun:                                                               # the hand points where it points, the thumb is on top
 		if points != Vector3.ZERO:
-			hand = points
-			thumb = top
+			var all_ := 1.0 if side == _right() else smoothstep(0.0, 0.7, much)
+			hand = (hand if hand != Vector3.ZERO else f).slerp(points, all_)
+			thumb = thumb.lerp(top, all_)
 		else:
 			thumb = global_basis.inverse() * held_top
 	elif held and (side == _right() or KvArms.KINDS[held_kind].two > 0.0 and fight > 0.5):
@@ -1276,13 +1283,23 @@ func _held_dir() -> Vector3:
 	return (global_basis.inverse() * held_way).normalized() if held_way != Vector3.ZERO else Vector3(_right() * 0.10, -0.42 - 0.10 * _run, 0.90).normalized()
 
 
-## A bone's place in the body's own space.
 ## m that the body is lower than it stands on the flat, going down stairs: the treads under the feet are lower than what the
 ## player stands on. What is carried goes down with it (D-2011).
 func sunk_on_stairs() -> float:
 	return minf(_hips_y - steps.pos.y - hip_height, 0.0) * smoothstep(0.0, 1.0, steps.on_stairs)
 
 
+## The same for whoever crouches: what stands still before the chest goes down with it (D-2014).
+func sunk_low() -> float:
+	return minf(_hips_y - steps.pos.y - hip_height, 0.0) * smoothstep(0.0, 1.0, maxf(steps.on_stairs, crouch)) * (1.0 - flat)
+
+
+## −1…1: how far the right arm is ahead while one crawls, and 0…1, how much one crawls.
+func crawls() -> Vector2:
+	return Vector2(sin(TAU * _crawl) * _crawls, _crawls)
+
+
+## A bone's place in the body's own space.
 func bone_local(bone: String) -> Vector3:
 	return _at[_id[bone]]
 
