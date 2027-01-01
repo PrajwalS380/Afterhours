@@ -261,9 +261,9 @@ class Kit:
         for a, b in zip(pts, pts[1:]):
             self.rod(a, b, r, s, sides, tint)
 
-    def soft(self, x0, x1, y0, y1, d0, d1, s, bulge=0.25, cuts=4, tint=None, rough=0.0, hid=()):
+    def soft(self, x0, x1, y0, y1, d0, d1, s, bulge=0.25, cuts=4, tint=None, rough=0.0, hid=(), sag=None):
         """A stuffed thing: bale, sack, cushion. Flat below, round everywhere else. hid: sides (axis, -1 or 1) that touch
-        a neighbour: only as large faces."""
+        a neighbour: only as large faces. sag: how far each of its four upper corners hangs down, 0 to 1."""
         c, h = np.array([(x0 + x1) / 2, (y0 + y1) / 2, (d0 + d1) / 2]), np.array([x1 - x0, y1 - y0, d1 - d0]) / 2
         g = np.linspace(-1, 1, cuts + 1) if cuts != 3 else np.array([-1, -0.74, 0.74, 1])      # three: all the bend at the edges
         U, V = np.meshgrid(g, g)
@@ -287,6 +287,12 @@ class Kit:
                 r = q * (1 - bulge) + r * bulge
                 if rough:
                     r *= 1 + rough * (np.sin(r[:, :1] * 5 + seed[0]) + np.sin(r[:, 1:2] * 6 + seed[1]) + np.sin(r[:, 2:] * 7 + seed[2])) / 3
+                if sag is not None:
+                    (s0, s1), (s2, s3) = sag
+                    u, w = (np.clip(r[:, 0], -1, 1) + 1) / 2, (np.clip(r[:, 2], -1, 1) + 1) / 2
+                    e = np.maximum(np.abs(r[:, 0]), np.abs(r[:, 2])) ** 3
+                    fall = ((s0 * (1 - w) + s1 * w) * (1 - u) + (s2 * (1 - w) + s3 * w) * u) * e
+                    r[:, 1] -= fall * np.clip(r[:, 1] + 1, 0, 2) / 2
                 n = np.sign(r) * np.abs(r) ** 5 / h
                 n += q * 0.02
                 t = np.zeros(3)

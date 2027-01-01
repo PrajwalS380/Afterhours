@@ -31,6 +31,8 @@ PARTS = {1: (("merchants", dress.merchants_house, dress.to_merchant, "merchant")
          2: (("chawl", dress2.the_chawl, dress2.to_chawl, "chawl"), ("godown", dress2.the_godown, dress2.to_godown, "godown"), ("street", dress2.street2, None, None))}[STREET]
 
 
+LEAST = {"the_godown": 0.016}                         # lamp light that is everywhere in this house
+
 def gather():
     parts, lamps, meta = [], [], []
     for name, f, to, _ in PARTS:
@@ -183,6 +185,7 @@ def main():
     keys = ("P", "N", "T", "UV", "C", "M", "L")
     M = {k: np.concatenate([m[k] for _, m in parts]) for k in keys}
     base, tri, rects, trik, evens, tri1, trik1, tri2 = 0, [], [], [], [], [], [], []
+    whose = []
     for name, m in parts:
         tri.append(m["tri"] + base)
         trik += [name + ":" + c for c in m["trik"]]
@@ -191,6 +194,7 @@ def main():
         tri2.append(m["tri2"] + base)
         rects += [(a + base, s) for a, s in m["rects"]]
         evens += [(a + base, n, e) for a, n, e in m["evens"]]
+        whose.append((name, base, base + len(m["P"])))
         base += len(m["P"])
     tri, trik, tri1, trik1, tri2 = np.concatenate(tri), np.array(trik), np.concatenate(tri1), np.array(trik1), np.concatenate(tri2)
     pieces, V = 0, []
@@ -257,6 +261,16 @@ def main():
     else:
         total = shine(P, N, todo, lamps, rays, uv2, vid, tri, V, look, refl, t0)
         np.savez(old, key=key, total=total.astype(np.float32))
+    for name, a0, a1 in whose:                          # no corner of a store is quite black: a person in it stays a shape (Lead, K-56)
+        if name not in LEAST:
+            continue
+        mine = np.zeros(look + base, bool)
+        mine[look + a0:look + a1] = True
+        for (a, _), (x, y, w, h, _t) in zip(rects, at):
+            if a0 <= a < a1:
+                mine[:look].reshape(H, WIDE)[y:y + h, x:x + w] = True
+        mine &= total[:, 0] < 0.3                       # only inside
+        total[mine, 2] = np.hypot(total[mine, 2], LEAST[name])
     for a, n, e in evens:
         q = total[look + a:look + a + n]
         q[:] = q * (1 - e) + np.percentile(q, 75, axis=0) * e
