@@ -239,7 +239,7 @@ func test_people_walk_on_straight_legs() -> void:
 			b.free()
 
 
-## Left, right, left with a gun up (D-1868): nobody does the splits, no foot slides, the hips turn into the way.
+## Left, right, left with a gun up (D-1868): nobody does the splits, no foot slides, the hips stay ahead (D-2015; before, they turned right into the way).
 func test_changing_sides_in_a_fight() -> void:
 	_start("flat")
 	var stand := body.bone_at("root").y
@@ -259,7 +259,8 @@ func test_changing_sides_in_a_fight() -> void:
 	assert_true(r.slip < 0.0005, "a foot slides %.4f" % r.slip)
 	assert_true(r.gap < 0.03, "a leg misses its foot by %.3f" % r.gap)
 	assert_true(stand - float(low[0]) < 0.17, "the body sinks %.2f m" % (stand - float(low[0])))
-	assert_true(turned[0] > 0.5 and turned[1] < -0.5, "the hips turn into the way: %s" % [turned])
+	assert_true(turned[0] > 0.1 and turned[1] < -0.1, "the hips give a little to each side: %s" % [turned])
+	assert_true(turned[0] < 0.4 and turned[1] > -0.4, "but they look ahead, as the recorded people's do (D-2015): %s" % [turned])
 	body.free()
 
 
