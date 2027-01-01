@@ -147,3 +147,32 @@ func test_the_legs_go_where_he_goes() -> void:
 			assert_near(said[k], q[2], q[3], "%s going %s: %s" % [q[0], q[1], ["hips", "left knee", "right knee"][k]])
 		assert_true(said[4] < 0.2 and said[3] > 0.05, "%s going %s: feet %.2f m apart, crossed %.0f %%" % [q[0], q[1], said[3], said[4] * 100.0])
 		b.queue_free()
+
+
+## … and from the first step on: who sets off straight ahead took the steps of somebody who goes askew to the right (D-2003).
+func test_the_first_steps_are_straight() -> void:
+	var tool: GDScript = load("res://tests/tools/kv_legs.gd")
+	for to: float in [1.9, 4.7]:
+		for wait: int in [60, 75, 97]:
+			var b := KvBody.new()
+			b.who = "p_ishan"
+			add_child(b)
+			b.hold("kestrel")
+			b.aim = 1.0
+			b.aim_way = Vector3.BACK
+			await get_tree().process_frame
+			var at := Vector3.ZERO
+			var v := Vector3.ZERO
+			var worst := 0.0
+			var crossed := 0.0
+			for i in wait + 54:
+				if i >= wait:
+					v = v.move_toward(Vector3(0, 0, to), 18.0 / 60.0)
+				at += v / 60.0
+				b.move(1.0 / 60.0, at, 0.0, v)
+				if i > wait + 6:
+					var g: Array = tool.measure(b, 0.0)
+					worst = maxf(worst, maxf(absf(g[0]), (absf(g[1]) + absf(g[2])) * 0.5))
+					crossed += g[4] / 47.0
+			assert_true(worst < 20.0 and crossed < 0.15, "to %.1f m/s after %d pictures: hips and knees at most %.0f degrees askew, feet crossed %.0f %%" % [to, wait, worst, crossed * 100.0])
+			b.queue_free()

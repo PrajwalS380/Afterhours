@@ -164,6 +164,9 @@ func _physics_process(dt: float) -> void:
 	_was = _now
 	body.apply_command(c, dt)
 	_now = body.global_position
+	if body.stepped_up > 0.0:                # the foot is up at once, the body and the picture rise after it
+		_was.y += body.stepped_up
+		_slip.y -= body.stepped_up
 	commanded.emit(c)
 	_needs_in -= dt
 	if _needs_in <= 0.0:                     # twice a second is enough for warmth

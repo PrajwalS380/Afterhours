@@ -21,6 +21,9 @@ var _open_s := {}                        ## hatch → s since its lid went up he
 var _sure := 0.0                         ## "all of it" was touched once
 var _order := 0
 var _big := Rect2()
+var _asked := 0                          ## the wish the server hasn't answered yet
+var _asked_shut: Array = []              ## the hatches that were shut then
+var _no := ""                            ## why it said no: only "age" is shown
 
 
 static func of(face: KvHomeFace) -> KvWreckPage:
@@ -32,7 +35,11 @@ static func of(face: KvHomeFace) -> KvWreckPage:
 
 
 func _settle() -> void:
-	var had := p.wrecks.has(id)
+	if p.line:
+		var o := p.line.waiting("wreck")
+		_asked = int(o.get("nr", 0)) if o.get("ship", "") == id else 0
+		_asked_shut = [int(o.hatch)] if _asked > 0 and int(o.get("hatch", -1)) >= 0 else KvWreck.shut(id, p)
+	var had := p.wrecks.has(id) or p.line != null
 	KvWreck.holds(id, p)
 	if not had:
 		p.save()
@@ -100,9 +107,36 @@ func _word() -> String:
 
 func _open() -> void:
 	var i := chosen
-	var it := KvWreck.open(id, i, p, _word()) if i >= 0 else ""
-	if it == "":
+	if p.line:
+		if KvWreck.may(id, i, p):
+			_ask([i], i)
 		return
+	var it := KvWreck.open(id, i, p, _word()) if i >= 0 else ""
+	if it != "":
+		_opened(i, it)
+
+
+## Only the server knows what lies there.
+func _ask(there: Array, hatch: int) -> void:
+	_no = ""
+	_asked_shut = there
+	_asked = p.line.want({"do": "wreck", "ship": id, "hatch": hatch})
+
+
+func _hear() -> void:
+	var a := p.line.answer(_asked)
+	if a.is_empty():
+		return
+	_asked = 0
+	if a.get("ok") != true:
+		_no = str(a.get("why", ""))
+	elif _asked_shut.size() == 1 and a.got.size() == 1:
+		_opened(_asked_shut[0], str(a.got[0]))
+	else:
+		_all_opened(_asked_shut)
+
+
+func _opened(i: int, it: String) -> void:
 	chosen = -1
 	got = it
 	_got_s = 0.0
@@ -116,9 +150,16 @@ func _open() -> void:
 func _all() -> void:
 	_sure = 0.0
 	var there := KvWreck.shut(id, p)
-	var them := KvWreck.open_all(id, p, _word())
-	if them.is_empty():
+	if p.line:
+		if KvWreck.may_all(id, p):
+			_ask(there, -1)
 		return
+	var them := KvWreck.open_all(id, p, _word())
+	if not them.is_empty():
+		_all_opened(there)
+
+
+func _all_opened(there: Array) -> void:
 	for k in there.size():
 		_open_s[there[k]] = -0.18 * k        # one lid after the other
 	got = KvWreck.of(id).top
@@ -129,6 +170,8 @@ func _all() -> void:
 
 
 func step(dt: float) -> void:
+	if _asked > 0:
+		_hear()
 	_sure = maxf(_sure - dt, 0.0)
 	_got_s += dt
 	for i: int in _open_s:
@@ -247,10 +290,20 @@ func _foot(c: Rect2, a: float) -> void:
 		return
 	if n == 0:
 		return
-	_pay(b, "wreck:open", KvHomeFace.tr_s("Open"), KvWreck.price(), chosen >= 0 and p.mohar >= KvWreck.price(), a)
+	if _asked > 0:                           # the server is asked; without a line that can take long
+		f._card(b, "", false, a)
+		if p.line.lost:
+			KvSigns.draw(f, "no_line", b.position + Vector2(h * 0.034, h * 0.044), h * 0.020, Color(KvHomeFace.COLD, a))
+		f._say(b.position + Vector2(h * 0.060, h * 0.056), KvHomeFace.tr_s("Waiting"), 0.036, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.076, f._bold)
+		return
+	if _no == "age":
+		f._card(b, "", false, a)
+		f._say(b.position + Vector2(h * 0.010, h * 0.058), "18+", 0.042, Color(1, 1, 1, 0.7 * a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.020, f._bold)
+		return
+	_pay(b, "wreck:open", KvHomeFace.tr_s("Open"), KvWreck.price(), chosen >= 0 and KvWreck.may(id, chosen, p), a)
 	if n > 1:
 		var all := KvWreck.rest(id, p)
-		_pay(Rect2(b.position - Vector2(wide + h * 0.012, 0), b.size), "wreck:all", KvHomeFace.tr_s("Sure?") if _sure > 0.0 else KvHomeFace.tr_s("All"), all, p.mohar >= all, a, _sure > 0.0)
+		_pay(Rect2(b.position - Vector2(wide + h * 0.012, 0), b.size), "wreck:all", KvHomeFace.tr_s("Sure?") if _sure > 0.0 else KvHomeFace.tr_s("All"), all, KvWreck.may_all(id, p), a, _sure > 0.0)
 
 
 func _pay(b: Rect2, what: String, word: String, much: int, can: bool, a: float, on := false) -> void:
