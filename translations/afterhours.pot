@@ -2524,6 +2524,10 @@ msgid "Cost: %d of %d"
 msgstr ""
 
 #: game/kv/home/kv_words.gd
+msgid "Could not reach the game server."
+msgstr ""
+
+#: game/kv/home/kv_words.gd
 msgid "Couldn't make a room code. Try again."
 msgstr ""
 
@@ -2869,6 +2873,10 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "Dirty: %d (launder before spending)"
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "Disconnected by the game server."
 msgstr ""
 
 #: game/ui/social/connections_screen.gd game/ui/social/discovery_screen.gd
@@ -3757,6 +3765,10 @@ msgstr ""
 
 #: game/kv/home/kv_home_face.gd
 msgid "Gale"
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "Game server did not answer"
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -6317,6 +6329,10 @@ msgstr ""
 
 #: game/ui/social/notes_app.gd
 msgid "Nothing for now"
+msgstr ""
+
+#: game/kv/home/kv_words.gd
+msgid "Nothing heard from the server"
 msgstr ""
 
 #: game/ui/social/account_screen.gd

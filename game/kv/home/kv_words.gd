@@ -38,4 +38,6 @@ static func server() -> Array[String]:
 		tr_s("Pick a Room Key or a Master Key."), tr_s("Try again."),
 		tr_s("You have no Room Key."), tr_s("You have no Master Key."),
 		tr_s("Not connected to the AFTERHOURS server."), tr_s("No connection · check internet"),
-		tr_s("No match · try again soon")]
+		tr_s("No match · try again soon"),
+		tr_s("Nothing heard from the server"), tr_s("Could not reach the game server."),
+		tr_s("Disconnected by the game server."), tr_s("Game server did not answer")]

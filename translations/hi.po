@@ -1895,6 +1895,9 @@ msgstr ""
 msgid "Cost: %d of %d"
 msgstr ""
 
+msgid "Could not reach the game server."
+msgstr "गेम सर्वर तक पहुँच नहीं पाए।"
+
 msgid "Couldn't make a room code. Try again."
 msgstr "कमरे का कोड नहीं बना। फिर कोशिश करो।"
 
@@ -2155,6 +2158,9 @@ msgstr ""
 
 msgid "Dirty: %d (launder before spending)"
 msgstr ""
+
+msgid "Disconnected by the game server."
+msgstr "गेम सर्वर ने कनेक्शन काट दिया।"
 
 msgid "Discover"
 msgstr "खोजें"
@@ -2821,6 +2827,9 @@ msgstr ""
 
 msgid "Gale"
 msgstr "आँधी"
+
+msgid "Game server did not answer"
+msgstr "गेम सर्वर ने जवाब नहीं दिया"
 
 msgid "Gate · USE · walk out"
 msgstr ""
@@ -4741,6 +4750,9 @@ msgstr ""
 
 msgid "Nothing for now"
 msgstr ""
+
+msgid "Nothing heard from the server"
+msgstr "सर्वर से जवाब नहीं आ रहा"
 
 msgid "Nothing here — your account is in good standing."
 msgstr "यहाँ कुछ नहीं — आपका अकाउंट बिल्कुल ठीक है।"
