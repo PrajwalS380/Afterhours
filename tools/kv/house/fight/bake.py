@@ -18,6 +18,7 @@ import numpy as np                                   # noqa: E402
 import dress                                          # noqa: E402
 import dress2                                         # noqa: E402
 import dress3                                         # noqa: E402
+import dress4                                         # noqa: E402
 from kit import ID, LAYERS                      # noqa: E402
 
 SUN = np.array([-0.52, 0.66, 0.54])
@@ -29,14 +30,15 @@ REFLECT = {"paint": 0.75, "mossy": 0.4, "brick": 0.22, "stone": 0.33, "setts": 0
 # m between two points of the light picture. Every point is kept as it is (KvStreetLight): three lights in one picture can't be packed
 # for a graphics chip, that made stripes and blotches. At 22 cm a street's light weighs about 0.4 MB.
 STREET = int(sys.argv[sys.argv.index("--street") + 1]) if "--street" in sys.argv else 1
-TEXEL = float(sys.argv[sys.argv.index("--texel") + 1]) if "--texel" in sys.argv else {3: 0.26}.get(STREET, 0.22)
+TEXEL = float(sys.argv[sys.argv.index("--texel") + 1]) if "--texel" in sys.argv else {3: 0.26, 4: 0.26}.get(STREET, 0.22)
 # name of its pieces, what makes it, where it stands, its .json
 PARTS = {1: (("merchants", dress.merchants_house, dress.to_merchant, "merchant"), ("works", dress.works_row, dress.to_works, "works"), ("street", dress.street, None, None)),
          2: (("chawl", dress2.the_chawl, dress2.to_chawl, "chawl"), ("godown", dress2.the_godown, dress2.to_godown, "godown"), ("street", dress2.street2, None, None)),
-         3: (("shed", dress3.the_shed, dress3.to_shed, "tram_shed"), ("street", dress3.yard, None, None))}[STREET]
+         3: (("shed", dress3.the_shed, dress3.to_shed, "tram_shed"), ("street", dress3.yard, None, None)),
+         4: (("cinema", dress4.the_cinema, dress4.to_cinema, "cinema"), ("street", dress4.forecourt, None, None))}[STREET]
 
 
-LEAST = {"chawl": 0.013, "godown": 0.026, "shed": 0.022}                         # lamp light that is everywhere in this house
+LEAST = {"chawl": 0.013, "godown": 0.026, "shed": 0.022, "cinema": 0.016}                         # lamp light that is everywhere in this house
 
 
 def gather():
