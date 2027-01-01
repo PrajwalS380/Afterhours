@@ -6,8 +6,8 @@
 //       kv_night_said {token, night, of: [{ticket, ago, night: {...}}]}  → {of: [{ok, …} or {ok: false, why}]}      game servers only
 //       The same night again gets "again": nobody is paid twice, and a lost answer does no harm.
 //   one alone on the phone: nobody saw it, so the phone's word is cut to what a person can do in that time, and it is worth
-//       less: kv_night = {"alone": 0.5, "alone_full_to": 5} in remote config. Levels 1 to 5 count in full: everybody plays those
-//       alone. After twelve nights in one day it brings nothing.
+//       less: kv_night = {"alone": 0.5, "alone_full_to": 5} in remote config. Whoever is still at level 1 to 5 gets all of it: everybody
+//       plays those alone. Above that it is half, whichever level one goes back to. After twelve nights in one day it brings nothing.
 //
 // Level, Embers, the season's clock and the Lantern Trail are counted here and belong to the purse's one record (purse.ts).
 
@@ -20,7 +20,7 @@ const KV_SAID = 30;                      // shared nights remembered for each pl
 const KV_SAID_MOST = 50;                 // players in one call
 const KV_SEASONS = 40;                   // past seasons remembered
 
-// → [what a night alone is worth, up to which level it counts in full]
+// → [what a night alone is worth, up to which level of the player it counts in full]
 function kvAlone(nk: nkruntime.Nakama): number[] {
   const said = socPlain((socConfig(nk).values || {}).kv_night);
   return [typeof said.alone === "number" && said.alone >= 0 && said.alone <= 1 ? said.alone : KV_ALONE,
