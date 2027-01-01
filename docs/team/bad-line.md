@@ -68,6 +68,31 @@ Seed 5, a good line and holes of 0.8 and 2 s, halted and lost. `tests/robot/bad_
    is up 0.1 s after the finger has done its time, with a hole of 2 s at the end about 2 s after. **A computer player who helps calls
    `rules.lift()` by itself** (`kv_survivor.gd`), so a signal in `KvSurvive.lift()` is the better place.
 
+## After LB-11 (measured on its branch at `92a9ce10` and `ce84e674`, before it was joined)
+
+Pulled back, m, seed 5; door, window and helping with 2 s also seed 11, the same numbers. In brackets: before.
+
+| moment | 0.3 s (late, lost, halt) | 0.8 s | 2 s |
+|---|---|---|---|
+| through a door | 0 (0.63) | 0.16 (2.50) | **0.16 (2.73)** |
+| out of a window, up a ladder | 0 (0.32) | 0 (0.90) | **0 (2.13)** |
+| into the last shelter | 0 (1.05) | 0.43 (1.89) | **0.43 (1.95)**, and one is in, 9 of 9 |
+
+The goal was under 0.5 m. Coats: 0 of 12 wrong, four times in 125 s (before up to 4 of 12). Crates open in 19 of 20 tries. Loading and
+firing: nothing lost or twice. Helping up: who stands again is told to everybody now.
+
+What is left, all small:
+
+9. **The helper's line late by 2 s as the finger goes down: the friend isn't helped up** (both seeds). The word about the finger overtakes the steps,
+   and `_helps_up()` lets go at once, because `g.silent()` still counts the time before. One line in `_kneels()`, `g._dry = 0`, tried and
+   not committed: right in 2 s late and lost, and nobody is helped who shouldn't be.
+10. **A lid stays shut when the server itself stands still for 2 s** at the start of the work. Then it notices no gap (`gap_from`), for its own ticks
+   stood too. Only when the server hangs, so not urgent.
+11. **Others still leap when a late line comes back:** up to 12 leaps of over 0.3 m in a tick after 2 s, 1.5 m at most. Lost or halted it is up to 10,
+   mostly 0.5 to 0.7 m. They do stand still while it is silent, as they should.
+12. **Who stands and loads is shoved along by a teammate who runs into them,** about 4 m, and with a 0.3 s hole the phone learns it in one pull of 0.8 to 1.3 m.
+   That is no fault of the line. Should a runner slide past instead? For the Lead.
+
 ## What this list doesn't say
 
 - Only level 1, only one phone with a bad line, on this computer. A real bad line comes and goes; that isn't tried.

@@ -33,7 +33,7 @@ one() {
 	wait "$first"
 	kill "${all[@]}" "$line" "$server" 2>/dev/null
 	wait "${all[@]}" "$line" "$server" 2>/dev/null
-	grep -h "^BAD\|^FIRE\|^LIFT" "$D/First" "$D/Foe" "$D/Friend"
+	grep -h "^BAD\|^FAR\|^FIRE\|^LIFT" "$D/First" "$D/Foe" "$D/Friend"
 	grep -hn "SCRIPT ERROR" -A3 "$D/First" "$D/Foe" "$D/Friend" "$D/server" | head -12
 }
 
