@@ -272,3 +272,36 @@ func test_legs_get_straight_on_stairs() -> void:
 		_go(4.5 / v, see, _none)
 		assert_true(best[0] > 0.98, "at %.1f m/s the leg reaches %.3f of its length" % [v, best[0]])
 		body.free()
+
+
+## As the recorded people do it: the inner foot first and well round, then the outer one, and no leg is wrung (chapter 72, M-4).
+func test_the_inner_foot_turns_first() -> void:
+	for way: float in [1.0, -1.0]:
+		for fast: float in [1.6, 3.5, 7.0]:
+			var s := KvSteps.new()
+			s.reset(Vector3.ZERO, 0.0)
+			var first := -1
+			var wrung := 0.0
+			var both := 0
+			var many := 0
+			var was := [true, true]
+			for i in 240:
+				var t := i / 60.0
+				s.step(1.0 / 60.0, Vector3.ZERO, way * minf(smoothstep(0.0, 0.3, t) * t * fast, PI / 2.0), Vector3.ZERO)
+				for k in 2:
+					var f := s.feet[k]
+					if was[k] and not f.planted:
+						many += 1
+						if first < 0:
+							first = k
+					was[k] = f.planted
+					wrung = maxf(wrung, absf(wrapf(f.yaw - f.side * s.toe_out - s.yaw, -PI, PI)))
+				both += 1 if not s.feet[0].planted and not s.feet[1].planted else 0
+			assert_eq(first, 0 if way > 0.0 else 1, "the inner foot goes first at %.1f" % fast)
+			if fast < 3.0:                                   # a right angle in less than half a second is over before two feet can be
+				assert_true(wrung < 0.85, "no leg is wrung: %.2f" % wrung)
+			assert_eq(both, 0, "one foot always stands")
+			assert_true(many >= 2 and many <= 6, "%d steps for a right angle at %.1f" % [many, fast])
+			for f in s.feet:
+				var off := wrapf(f.yaw - f.side * s.toe_out - s.yaw, -PI, PI)
+				assert_true(absf(off) < 0.5, "it stands straight again: %.2f" % off)

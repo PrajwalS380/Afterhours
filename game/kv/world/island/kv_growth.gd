@@ -73,10 +73,13 @@ func _init() -> void:
 		for i in SHAPES:
 			_group("rock %d %d" % [i, k], _shape("rock %d" % i, k), stone, 420, k == 0)
 	_tufts()
-	Graphics.tier_changed.connect(func(_x: int) -> void:
-		_seen = Vector3.INF
-		_tufts())
+	Graphics.tier_changed.connect(_again)
 	see(Vector3.ZERO)
+
+
+func _again(_tier: int) -> void:
+	_seen = Vector3.INF
+	_tufts()
 
 
 func _group(id: String, mesh: Mesh, skin: Material, most: int, shadow: bool) -> void:
