@@ -128,7 +128,7 @@ Agent D's robot player named six places in my folders. I ran it again on this br
 - **The price:** in the phone's memory a street's light takes 4.3 to 4.8 MB in place of 2.3 to 2.6 MB. Not measured on a phone.
 - Shapes, blocks, cover and ways are untouched; only how the light lies on them.
 
-Decision **D-3115 (Recommended):** pictures that hold numbers, not colours, are never packed for the graphics chip.
+Decision **D-3115 (agreed with the Lead):** pictures that hold numbers, not colours, are never packed for the graphics chip.
 
 ## K-60: the tram shed (1 January 2027)
 `renders/K-60.webp` (colour), `renders/K-60-grey.webp` (grey). 40 × 24 m, two floors, 10 rooms. No picture or surface is new.

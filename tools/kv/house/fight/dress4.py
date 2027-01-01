@@ -47,12 +47,18 @@ def seats(k, x0, x1, y0, y1, d0, d1):
 
 
 def torn(k, x0, x1, y0, y1, d0, d1):
-    """Seats pulled out and thrown on a heap: two lie, one leans on them."""
-    h = (y1 - y0) / 2
-    for j in range(2):
+    """Seats pulled out and piled up, two beside each other."""
+    many = max(2, round((y1 - y0) / 0.55))
+    h = (y1 - y0) / many
+    for j in range(many):
         for i in range(2):
             a, b = x0 + (x1 - x0) * i / 2 + 0.02, x0 + (x1 - x0) * (i + 1) / 2 - 0.02
-            o = 0.06 * k.rng.random()
+            o, v = 0.06 * k.rng.random(), 0.0
+            if many > 2:                                 # a high pile leans and isn't full
+                if k.rng.random() < (0.5 if j == many - 1 else 0.12):
+                    continue
+                o, v = 0.22 * (k.rng.random() - 0.4), 0.16 * (k.rng.random() - 0.5)
+                a, b = a + v, b + v
             s = (VELVET, DARKRED)[k.rng.integers(2)]
             k.box(a, b, y0 + h * j, y0 + h * j + 0.06, d0 + o, d1 - 0.06 + o, OLD)
             k.box(a + 0.03, b - 0.03, y0 + h * j + 0.06, y0 + h * j + 0.17, d0 + 0.05 + o, d1 - 0.12 + o, s, 0.03, "db")
