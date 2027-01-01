@@ -13,10 +13,12 @@ I = os.path.join(ROOT, "game/kv/world/island")
 N, X0, Z0, SIZE = 321, -36.0, -320.0, 640.0
 PX = 3.2                                  # dots for each metre
 SIDE = int(SIZE * PX)
-MID = (8.5, 3.75)                         # KvTowns.MIDDLE
-ROWS = [(18.0, 24.0, -9.4, 0, 9), (24.0, 33.0, -9.0, 0, 12), (-10.6, -3.6, -9.4, 0, 13), (-19.0, -10.6, -9.0, 0, 9), (21.2, 28.0, 7.5, 17.0, 13), (28.0, 36.0, 7.5, 16.5, 9), (-9.6, -3.2, 7.5, 17.0, 9), (-18.0, -9.6, 7.5, 16.5, 12)]
-FIGHT = [(0.0, 18.0, -16.0, 0.0, 12), (-3.0, 21.0, 7.5, 19.5, 9)]
 TILES, TIN, STONE = (150, 82, 56), (128, 138, 140), (176, 170, 156)
+# As KvTowns.KINDS: the middle, the paved part, the closed houses, the two to fight in (each: box, colour, flat)
+KINDS = [{"mid": (8.5, 3.75), "paved": (-20, 36), "rows": [(18.0, 24.0, -9.4, 0, 9), (24.0, 33.0, -9.0, 0, 12), (-10.6, -3.6, -9.4, 0, 13), (-19.0, -10.6, -9.0, 0, 9), (21.2, 28.0, 7.5, 17.0, 13), (28.0, 36.0, 7.5, 16.5, 9), (-9.6, -3.2, 7.5, 17.0, 9), (-18.0, -9.6, 7.5, 16.5, 12)],
+          "fight": [((0.0, 18.0, -16.0, 0.0, 12), STONE, True), ((-3.0, 21.0, 7.5, 19.5, 9), TIN, False)]},
+         {"mid": (16, 8), "paved": (-16, 48), "rows": [(36.2, 46.0, -9.0, 0, 12), (-14.0, -4.0, -9.0, 0, 9), (38.4, 47.5, 7.5, 16.5, 9), (-15.5, -6.2, 7.5, 16.5, 12)],
+          "fight": [((0.0, 32.0, -14.0, -6.9, 11), TILES, False), ((0.0, 8.7, -7.0, 0.0, 11), TILES, False), ((23.3, 32.0, -7.0, 0.0, 11), TILES, False), ((-4.0, 36.0, 7.5, 29.5, 10), TIN, False)]}]
 
 
 def planes():
@@ -40,6 +42,7 @@ def roof(dr, sh, turn, site, box, colour, flat):
     """one roof with its two slopes, turned as the street is"""
     x0, x1, z0, z1, high = box
     a = turn * np.pi / 2
+    MID = KINDS[site.get("kind", 0)]["mid"]
 
     def p(x, z, up=0.0):
         u, v = x - MID[0], z - MID[1]
@@ -85,12 +88,14 @@ def main():
     sites = json.load(open(os.path.join(I, "sites.json")))["streets"]
     for t in sites:
         a = t["turn"] * np.pi / 2
-        q = [(u - MID[0], v - MID[1]) for u, v in [(-20, 0), (36, 0), (36, 7.5), (-20, 7.5)]]
+        kind = KINDS[t.get("kind", 0)]
+        MID, (p0, p1) = kind["mid"], kind["paved"]
+        q = [(u - MID[0], v - MID[1]) for u, v in [(p0, 0), (p1, 0), (p1, 7.5), (p0, 7.5)]]
         td.polygon([at(t["x"] + u * np.cos(a) + v * np.sin(a), t["z"] - u * np.sin(a) + v * np.cos(a)) for u, v in q], fill=(120, 116, 108, 255))
-        for i, b in enumerate(ROWS):
+        for i, b in enumerate(kind["rows"]):
             roof(td, sh, t["turn"], t, b, [TILES, TIN, STONE][(i + t["x"]) % 3], (i + t["x"]) % 3 == 2)
-        roof(td, sh, t["turn"], t, FIGHT[0], STONE, True)
-        roof(td, sh, t["turn"], t, FIGHT[1], TIN, False)
+        for b, colour, flat in kind["fight"]:
+            roof(td, sh, t["turn"], t, b, colour, flat)
     s_ = np.asarray(shade.filter(ImageFilter.GaussianBlur(1.6)), float)[:, :, None] / 255
     im = Image.fromarray((np.asarray(im, float) * (1 - 0.62 * s_)).clip(0, 255).astype(np.uint8))
     im.paste(towns, (0, 0), towns)
