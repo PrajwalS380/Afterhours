@@ -358,7 +358,9 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 	var row := -1
 	var steady := RING if _acc.length() < 0.8 and absf(back) < 0.2 and absf(_spin) < 0.4 and v.length() > 0.3 else 0.0
 	if me >= 0 and _rest() > 3.0:                     # going on is worth something: every jump can be seen a little
-		best = maxf(_cost(q, me) + (steady if me < _ring else 0.0) - STAY, 0.0) * KEEP
+		# … but not at the wrong speed: whoever walks faster and faster has to run at last
+		var off := absf(log(maxf(v.length(), 0.3) / maxf(Vector2(_a[me * _w], _a[me * _w + 1]).length() * leg, 0.3))) if steady > 0.0 else 0.0
+		best = maxf(_cost(q, me) + (steady if me < _ring else 0.0) - STAY * clampf(1.5 - 6.0 * off, 0.0, 1.0), 0.0) * lerpf(1.0, KEEP, clampf(1.5 - 6.0 * off, 0.0, 1.0))
 		row = me
 	# the balls of like moments, nearest first; one that can't hold anything better isn't opened
 	var k := _wide.size()

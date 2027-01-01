@@ -144,7 +144,10 @@ def clip(path, part):
     # The knee is what one sees, so it is the master (D-1977): the leg that stands says how high the hips are, the one that
     # swings says how high its foot is. From marks on the skin alone both came out a few cm wrong, and everybody squatted.
     key = os.path.basename(path).split("_")[0]
-    reach = [leg * np.cos(np.maximum(kn - STRAIGHT[key], np.radians(3)) / 2) for kn in knees(path)]
+    # the marks sit behind the joint: on a nearly straight leg they say about 9 degrees more than is measured inside (people
+    # walking stand at 5 to 20), on a bent one nothing
+    off_ = lambda k: np.radians(9) * (1 - np.clip((k - np.radians(30)) / np.radians(40), 0, 1))
+    reach = [leg * np.cos(np.maximum(kn - STRAIGHT[key] - off_(kn - STRAIGHT[key]), np.radians(3)) / 2) for kn in knees(path)]
     high = [o[5] + np.sqrt(np.maximum(d * d - o[6] ** 2, 0.01)) - o[7] for o, d in zip(out, reach)]
     load = [1.0 - o[2] for o in out]; both = load[0] + load[1]
     some = both > 0.5
@@ -229,6 +232,7 @@ def upright(all_):
                 r[k] = r[k] @ back
 
 
+SOFT = "143_32 143_38 143_01 143_02 143_42 104_08".split()      # goes with bent knees all the time: fine in passing, not as the walk
 LOOP_S = 2.4                             # s: a stride closed to a ring and gone round this long
 
 
@@ -309,7 +313,7 @@ def main():
             all_.append((f, *clip(os.path.join(sys.argv[1], f + ".bvh"), part)))
     upright(all_)
     for f, r, leg in list(all_):
-        for q, err, long, v in rings(r, leg):
+        for q, err, long, v in rings(r, leg) if f not in SOFT else []:
             if "--list" in sys.argv:
                 print("ring %-7s %.2f s  %+.2f aside %+.2f ahead  m/s  off by %.2f" % (f, long, v[0], v[2], err), file=sys.stderr)
             all_.append((f + "o", q, leg))
