@@ -17,9 +17,9 @@ const OVER_IT := 2.6                     ## m, to see what the hands do
 const LATE_S := 0.06
 const THICK := 0.16                      ## m the camera keeps from walls
 const AHEAD := [0.0, 0.15, 0.32, 0.50, 0.70]   ## s: it looks where walls will be, so it comes in softly before they are there (D-1952)
-const COMES := 6.0                       ## m/s it comes in at most for what it saw in time
+const COMES := 6.5                       ## m/s it comes in at most for what it saw in time
 const INTO := 0.03                       ## m of THICK it may use up on the way
-const LAGS := 0.14                       ## s the soft movement itself is late
+const LAGS := 0.29                       ## s the soft movement itself is late
 const NARROW := 0.42                     ## m to both sides: a post or a rope this thin passes through the picture, it isn't dodged
 const LAYER := 1 << 19                   ## things only the camera feels
 const FOV := 58.0
@@ -45,6 +45,10 @@ var aside := 0.0                         ## 0…1: farther out over the shoulder
 var room := 0.0                          ## 0…1: you're inside a house
 var closer := 0.0                        ## 0…1: a longer lens for a wide view
 var _at := Vector3.INF
+var _over_you := Vector3.INF             ## … if nothing were overhead
+var _caught_s := 0.0                     ## s the lens has been inside something
+var _duck_v := 0.0
+var _duck := 0.0                         ## m it looks from lower, because of a beam or a stair
 var _ears := AudioListener3D.new()       ## you hear from where you stand, not from where the picture is taken
 var _far := BACK
 var _far_v := 0.0
@@ -143,8 +147,22 @@ func follow(feet: Vector3, head: Vector3, low: float, _out: float, dt: float, no
 		return
 	_rush = lerpf(_rush, rush if rushes else 0.0, 1.0 - exp(-2.2 * dt))
 	var want := feet + Vector3.UP * (UP + high - 0.55 * low + 0.22 * _aside + 0.10 * _rush - 0.02 * _fight - 0.34 * _tight)
-	_at = want if not _at.is_finite() or _at.distance_to(want) > 3.0 else _at.lerp(want, late)
+	var new_ := not _over_you.is_finite() or _over_you.distance_to(want) > 3.0
+	_over_you = want if new_ else _over_you.lerp(want, late)
+	_at = _over_you
 	var space := get_world_3d().direct_space_state
+	# a beam over the door, a stair overhead: it looks from under it, ducks before it comes and rises slowly behind it (D-2005)
+	var chest := feet.y + minf(1.2, (want.y - feet.y) * 0.7)
+	var high_ := _at.y - chest
+	var duck := 0.0
+	for t_: float in [0.0, 0.12, 0.25]:
+		var from := Vector3(_at.x, chest, _at.z) + _go * t_
+		if not _inside(space, from, not_these):
+			duck = maxf(duck, high_ - maxf(_free(space, from, Vector3.UP, high_ + 0.05, not_these) - 0.05, 0.0))
+	var d_ := KvGun.glide(_duck, _duck_v, duck, 15.0 if duck > _duck else 6.0, dt)
+	_duck = duck if new_ else d_.x
+	_duck_v = 0.0 if new_ else d_.y
+	_at.y -= _duck
 	_side = lerpf(_side, (SIDE * off_side + 0.14 * _fight + 0.24 * _aside) * lerpf(shoulder, signf(peek) if peek != 0.0 else shoulder, absf(peek)) + 0.10 * peek, 1.0 - exp(-7.0 * dt))
 	var jumped := not _last.is_finite() or _last.distance_to(feet) > 3.0
 	var soft := 1.0 - exp(-14.0 * dt)
@@ -193,9 +211,22 @@ func follow(feet: Vector3, head: Vector3, low: float, _out: float, dt: float, no
 		_far = f.x
 		_far_v = f.y
 	_far_v = 0.0 if jumped else f.y
+	if _far < 0.0:                           # the soft movement may run on a little, but never through your head into what is before you
+		_far = 0.0
+		_far_v = 0.0
 	_tight = lerpf(_tight, smoothstep(2.0, 0.9, _far) * (1.0 - _room), 1.0 - exp(-5.0 * dt))      # no room anywhere: lower, so that you still see your back and not only your head
 	var pivot := _at + turn.x * _off
-	global_transform = Transform3D(turn * _hand(), pivot + turn.z * _far)
+	var stands := pivot + turn.z * _far
+	var caught := _inside(space, stands, not_these, 0.02) and not (_clear(space, stands, turn.x, not_these) and _clear(space, stands, -turn.x, not_these))      # a post passes through the picture (D-1992).
+	# soft movements are late, so it may be in the edge of a wall for a tenth of a second; where it would stay, it goes before it, on the way from your head
+	_caught_s = _caught_s + dt if caught else 0.0
+	if _caught_s > 0.0:
+		var way := stands - _at
+		var free := _free(space, _at, way.normalized(), way.length(), not_these, 0.05)
+		stands = _at + way.normalized() * maxf(free - 0.01, 0.0)
+		_far = clampf((stands - pivot).dot(turn.z), 0.0, _far)      # and goes out from there softly
+		_far_v = 0.0
+	global_transform = Transform3D(turn * _hand(), stands)
 	_lens = lerpf(_lens, lerpf(lerpf(fov_behind, 40.0, closer), fov_behind + 2.0, _rush), 1.0 - exp(-2.5 * dt))
 	fov = zoom(lerpf(_lens, fov_own, smoothstep(0.0, 1.0, inside)), lens, aim)
 	if k > 0.0:
@@ -245,6 +276,11 @@ func ahead() -> Vector3:
 	return -_true.z
 
 
+## The middle of your chest, as far as the picture knows.
+func chest() -> Vector3:
+	return _feet + Vector3.UP * 1.2
+
+
 ## Where your eyes are, without the bobbing of the steps.
 ## `head`: what it is before the first picture.
 func eyes(head: Vector3) -> Vector3:
@@ -254,6 +290,11 @@ func eyes(head: Vector3) -> Vector3:
 ## You see with your own eyes: no shoulder in the picture.
 func own() -> bool:
 	return inside >= 1.0 or aim > 0.97
+
+
+## Room beside it, as there is beside a post and never beside a wall?
+func _clear(space: PhysicsDirectSpaceState3D, at: Vector3, way: Vector3, not_these: Array[RID]) -> bool:
+	return not _inside(space, at + way * NARROW, not_these, 0.05)
 
 
 func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: float, not_these: Array[RID], thick := THICK) -> float:
@@ -269,10 +310,10 @@ func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: f
 	return far * r[0] if not r.is_empty() else far
 
 
-func _inside(space: PhysicsDirectSpaceState3D, at: Vector3, not_these: Array[RID]) -> bool:
+func _inside(space: PhysicsDirectSpaceState3D, at: Vector3, not_these: Array[RID], thick := THICK * 0.9) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var s := SphereShape3D.new()
-	s.radius = THICK * 0.9
+	s.radius = thick
 	q.shape = s
 	q.transform.origin = at
 	q.collision_mask = 1 | LAYER

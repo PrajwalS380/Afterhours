@@ -150,7 +150,7 @@ func _moves(a: Dictionary, cam: Camera3D, draws: bool) -> Image:
 			b.move(1.0 / 60.0, at, yaw, Vector3(v.x, 0, v.z))
 			var flat := Vector3(at.x, 0, at.z)
 			cam.position = flat + Basis(Vector3.UP, yaw) * Vector3(0, 1.45, -4.3)
-			cam.look_at(flat + Vector3(0, 0.95, 0))
+			cam.look_at(flat + Vector3(0, 0.95 + 0.6 * at.y, 0))
 			if a.has("list") and b.steps.motion and i >= 88 and i % 3 == 0:
 				var m: KvMotion = b.steps.motion
 				var g2 := measure(b, yaw + (atan2(wish.x, wish.z) - yaw if wish != Vector3.ZERO else 0.0))

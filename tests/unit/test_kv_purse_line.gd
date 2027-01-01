@@ -11,6 +11,8 @@ var answers := {}
 var has := {}                            ## the true purse
 var used_up := {}                        ## names of purses taken over
 var cut := ""                            ## "before": nothing arrives; "after": it arrives, the answer doesn't
+var lies: Array = []                     ## behind the ten hatches: nobody is told
+var young := false
 var open_ := true                        ## may a tester's purse be taken over?
 
 
@@ -25,6 +27,7 @@ func _fresh() -> void:
 	used_up = {}
 	cut = ""
 	open_ = true
+	young = false
 
 
 func _server(what: String, q: Dictionary) -> Dictionary:
@@ -40,6 +43,8 @@ func _server(what: String, q: Dictionary) -> Dictionary:
 		"kv_purse_take":
 			if has.is_empty():
 				has = {"kauri": 0.0, "moti": 0.0, "mohar": 0.0, "owned": [], "fresh": [], "gifts": [], "on": {}, "stones": [], "opened": {}, "tasks": [{"id": "nights", "got": 1, "need": 10, "done": false}]}
+				lies = (KvWreck.of("tin_circus").with + [KvWreck.of("tin_circus").top]) as Array
+				lies.reverse()
 				var p: Dictionary = q.get("purse", {})
 				if p and not used_up.has(p.id):
 					used_up[p.id] = 1
@@ -59,6 +64,8 @@ func _server(what: String, q: Dictionary) -> Dictionary:
 	if cut == "after":
 		return {"ok": false, "code": 0}
 	more.merge(has.duplicate(true))
+	more.wreck = {"mode": "drawn", "id": "tin_circus", "price": 149.0, "days_left": 9.0, "holds": lies.map(func(x: String) -> String: return x if x in has.owned else "")}
+	more.now = NOW
 	more.merge({"joined": true, "nr": float(done.get(q.phone, 0))})
 	return {"ok": true, "data": more}
 
@@ -79,6 +86,15 @@ func _do(o: Dictionary) -> Dictionary:
 		"wake":
 			has.woken = {o.id: o.power}
 			return {"ok": true}
+		"wreck":
+			if young:
+				return {"ok": false, "why": "age"}
+			var want := lies.filter(func(x: String) -> bool: return not x in has.owned and (int(o.hatch) < 0 or lies[int(o.hatch)] == x))
+			if want.is_empty() or has.mohar < 149.0 * want.size():
+				return {"ok": false, "why": "short"}
+			has.mohar -= 149.0 * want.size()
+			has.owned.append_array(want)
+			return {"ok": true, "got": want}
 	return {"ok": false}
 
 
@@ -303,6 +319,83 @@ func test_broken_files_and_strange_answers() -> void:
 	assert_false(await p.line.sync())
 	p.line.ask = func(_w: String, _q: Dictionary) -> Dictionary: return {"ok": true, "data": {"joined": true, "answers": [], "gifts": 5}}
 	assert_false(await p.line.sync(), "no answer to what waits: later again, without running in circles")
+	p.line.free()
+
+
+func test_the_wreck_over_a_broken_line() -> void:
+	_fresh()
+	var p := KvPurse.kept(F)
+	p.mohar = 1490
+	p.save()
+	p = _phone()
+	KvPurse._one = p
+	assert_eq(KvWreck.mode(), "off", "no ship before the server has spoken")
+	assert_true(await p.line.sync())
+	assert_eq([KvWreck.mode(), KvWreck.tonight(0.0).id, KvWreck.days_left(NOW), KvWreck.days_left(NOW + 3 * 86400.0)], ["drawn", "tin_circus", 9, 6], "her month is the server's, whatever this phone's clock says")
+	KvStory.news = {}
+	KvHomeFace._shown_once = true
+	var h := KvFireside.new()
+	add_child(h)
+	h.face.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	h.face.size = Vector2(1600, 720)
+	h.face.show_page("wreck")
+	h.face._in = 1.0
+	assert_eq(KvWreck.holds("tin_circus", p), ["", "", "", "", "", "", "", "", "", ""], "nothing is known of a shut hatch")
+	assert_false(JSON.stringify(p.line.state.wreck).contains("/"))
+	assert_eq(KvWreck.open("tin_circus", 2, p, "x"), "", "this phone opens nothing by itself")
+	cut = "after"
+	h.face.choose("wreck:hatch:2")
+	h.face.choose("wreck:open")
+	h.face.choose("wreck:open")
+	h.face.choose("wreck:all")
+	h.face.choose("wreck:all")
+	assert_eq(p.line.waits.size(), 1, "one after the other")
+	assert_false(await p.line.sync())
+	assert_false(await p.line.sync())
+	for i in 3:
+		h.face.wreck.step(0.1)
+		h.face.queue_redraw()
+		await get_tree().process_frame
+	assert_false(h.face._hits.any(func(q: Array) -> bool: return q[1] in ["wreck:open", "wreck:all"]), "it waits")
+	assert_eq([p.owned.size(), p.mohar], [0, 1490])
+	cut = ""
+	assert_true(await p.line.sync())
+	h.face.wreck.step(0.1)
+	assert_eq([h.face.wreck.got, p.mohar, KvWreck.is_open("tin_circus", 2, p)], [lies[2], 1341, true], "opened once, and here it is")
+	h.face.choose("wreck:next")
+	assert_false(KvWreck.may_all(h.face.wreck.id, p), "another ship can be looked at, not opened")
+	while h.face.wreck.id != "tin_circus":
+		h.face.choose("wreck:next")
+	h.face.choose("wreck:all")
+	h.face.choose("wreck:all")
+	assert_true(await p.line.sync())
+	h.face.wreck.step(0.1)
+	assert_eq([p.owned.size(), p.mohar, KvWreck.shut("tin_circus", p)], [10, 0, []])
+	h.free()
+	KvPurse._one = null
+	p.line.free()
+
+
+func test_the_wreck_says_eighteen() -> void:
+	_fresh()
+	var p := KvPurse.kept(F)
+	p.mohar = 500
+	p.save()
+	p = _phone()
+	KvPurse._one = p
+	young = true
+	assert_true(await p.line.sync())
+	KvStory.news = {}
+	var h := KvFireside.new()
+	add_child(h)
+	h.face.show_page("wreck")
+	h.face.choose("wreck:hatch:0")
+	h.face.choose("wreck:open")
+	assert_true(await p.line.sync())
+	h.face.wreck.step(0.1)
+	assert_eq([h.face.wreck._no, p.owned.size(), p.mohar], ["age", 0, 500])
+	h.free()
+	KvPurse._one = null
 	p.line.free()
 
 

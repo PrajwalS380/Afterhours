@@ -1,7 +1,8 @@
 class_name KvRamps
 extends RefCounted
 ## Smooth ramps over stairs, worked out from the blocks (answer 28): the body slides up them on layer 1 while the feet
-## stand on the true treads (KvWalker.FEET_LAYER). Every block whose name ends with "step" counts as a tread.
+## stand on the true treads (KvWalker.FEET_LAYER). Every block whose name ends with "step" counts as a tread,
+## and so do the steps into the sea ("ghat").
 
 const LOW := 0.05
 const HIGH := 0.30                       ## a higher edge isn't a step, it's something to climb
@@ -35,6 +36,10 @@ static func of(plan: KvLanePlan) -> Array[PackedVector3Array]:
 			_front(plan, b, w, before, out)
 			if after == null:
 				_top(plan, b, w, out)
+	for b in plan.blocks:                              # steps into the sea: each block lies under the next, so it has an edge on every side
+		if b.name in ["ghat", "wet ghat"]:
+			for w: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+				_front(plan, b, w, null, out)
 	return out
 
 

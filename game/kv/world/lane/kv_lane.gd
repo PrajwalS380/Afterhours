@@ -188,7 +188,7 @@ func _show(group: String, list: Array) -> void:
 			part = _made(part)
 		if dressed and quarter:
 			part = part.filter(func(b: KvLanePlan.Block) -> bool: return not KvQuarterLook.covers(b) and not (plan.wide and KvBackRows.ours(b)))
-		if dressed and (group == "street things" or plan.wide and group.begins_with("street T")):      # they have looks of their own
+		if dressed and (group == "street things" or plan.wide and group.begins_with("street ") and KvTowns.owns(group.trim_prefix("street "))):      # they have looks of their own
 			continue
 		if part.is_empty():
 			continue
@@ -274,6 +274,9 @@ func _house(id: String) -> void:
 		var box := BoxShape3D.new()
 		var lo := Vector3(b[0], b[1], b[2])
 		var hi := Vector3(b[3], b[4], b[5])
+		if _in_a_door(id, AABB(lo, hi - lo)):  # there hangs a real leaf now (KvDoors), and people walk through
+			s.free()
+			continue
 		box.size = hi - lo
 		s.shape = box
 		s.position = (lo + hi) * 0.5
@@ -286,6 +289,16 @@ func _house(id: String) -> void:
 		s.position = p.get_center()
 		body.add_child(s)
 	house.add_child(body)
+
+
+## Is more than half of this inside the opening of a door?
+func _in_a_door(id: String, it: AABB) -> bool:
+	for q: Dictionary in plan.told.get(id, {}).get("doors", []):
+		var side := Vector3(0.25, 0, float(q.wide) * 0.5 + 0.05) if absf(float(q.out[0])) > 0.5 else Vector3(float(q.wide) * 0.5 + 0.05, 0, 0.25)
+		var at := Vector3(q.at[0], q.at[1], q.at[2])
+		if AABB(at - side, side * 2.0 + Vector3(0, float(q.high) + 0.5, 0)).intersection(it).get_volume() > it.get_volume() * 0.5:
+			return true
+	return false
 
 
 ## The openings of a front wall with something below them to stand behind: counters and windows, not doors.
