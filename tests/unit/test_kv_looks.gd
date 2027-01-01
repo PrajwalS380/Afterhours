@@ -32,7 +32,8 @@ func test_no_two_looks_differ_by_colour_only() -> void:
 	for id: String in KvGunLook.PAINTED:
 		assert_true(absf(float(KvGunLook.PAINTED[id].get("deep", 0.0))) >= 0.0003, "%s: a relief" % id)
 		var kb := _kb(id, "near") + _kb(id, "middle")
-		assert_between(kb, 8.0, 30.0, "%s: %.1f KB" % [id, kb])
+		var own: bool = KvGunLook.PAINTED[id].pattern >= 40        # with a sculpted part of its own: 45 KB more (the Lead, 1 January)
+		assert_between(kb, 8.0, 75.0 if own else 30.0, "%s: %.1f KB" % [id, kb])
 		var b: AABB = (load("%sshapes/%s_near.res" % [KvMachine.DIR, id]) as ArrayMesh).get_aabb()
 		assert_false(sizes.has(b.size), "%s: a shape of its own" % id)
 		sizes[b.size] = id

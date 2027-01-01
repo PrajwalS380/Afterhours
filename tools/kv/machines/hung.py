@@ -122,7 +122,7 @@ def own_houses(f):
             for k, (w, h, c, lit, roof) in enumerate(((0.019, 0.0150, (96, 72, 104), (1, 0), 1), (0.023, 0.0205, (150, 96, 84), (1, 1), 0), (0.017, 0.0165, (88, 84, 120), (0, 1), 1), (0.025, 0.0235, (120, 78, 92), (1, 1), 2), (0.019, 0.0175, (158, 112, 84), (1, 0), 1), (0.017, 0.0140, (92, 76, 110), (1, 1), 0))):
                 deep = 0.0034 + 0.0009 * (k % 3)
                 f.pen(c, PAINT, 1, 0.62)
-                bx(-0.0015, deep, -0.0100, -0.0100 + h, s, s + w - 0.0002, 0.0004)
+                bx(-0.0015, deep, -0.0100, -0.0100 + h, s, s + w - 0.0002, 0)
                 top = -0.0100 + h
                 f.pen((58, 40, 48), PAINT, 1, 0.6)
                 if roof == 1:                                                             # tiles, falling to the street
@@ -139,7 +139,6 @@ def own_houses(f):
                         f.pen((226, 206, 164), PAINT, 1, 0.5)
                         if near:                                                          # a sill and one wide frame behind the pane
                             bx(deep - 0.0002, deep + 0.0010, y - 0.0031, y - 0.0024, m - 0.0032, m + 0.0032)
-                            bx(deep - 0.0006, deep + 0.0001, y - 0.0030, y + 0.0029, m - 0.0028, m + 0.0028)
                         if on or row:
                             f.pen((255, 176, 84) if (k + i + row) % 3 else (255, 206, 128), GLOW, 0, 0.5)
                         else:
@@ -482,24 +481,25 @@ def dusk(f):
     """A pot of paint that ran over, and the brush that made this look."""
     cord(f, (120, 104, 92))
     top = -0.0240
-    with hang(f):
+    n = 16 if f.fine > 0.6 else 8
+    with hang(f), f.must():
         line(f, (120, 104, 92), (0.0130, 0, 0), (0, 0, -0.001), (0, 0, -0.0060))
         bright(f, 0.3)
         f.tube([P(0, 0.0104 * cos(a), top - 0.0010 + 0.0185 * sin(a)) for a in [pi * i / 10 for i in range(11)]], 0.0007, 5)
         f.pen((140, 142, 146), METAL, 8, 0.36, worn=(196, 196, 196))
-        drop(f, (0, 0, top), [(0.0020, 0), (0.0020, 0.0092), (0, 0.0096), (0, 0.0108), (0.0014, 0.0108), (0.0018, 0.0102), (0.0200, 0.0096), (0.0206, 0.0102), (0.0218, 0.0100), (0.0218, 0)], 20)
+        drop(f, (0, 0, top), [(0.0020, 0), (0.0020, 0.0092), (0, 0.0096), (0, 0.0108), (0.0014, 0.0108), (0.0018, 0.0102), (0.0200, 0.0096), (0.0206, 0.0102), (0.0218, 0.0100), (0.0218, 0)], n)
         f.pen((212, 122, 74), ENAMEL, 0, 0.18)
-        drop(f, (0, 0, top - 0.0012), [(0, 0), (0, 0.0094)], 16)
+        drop(f, (0, 0, top - 0.0012), [(0, 0), (0, 0.0094)], n)
         for a, long_, w, c in ((-2.5, 0.0150, 0.0019, (212, 122, 74)), (-1.9, 0.0095, 0.0015, (212, 122, 74)), (-3.0, 0.0110, 0.0014, (212, 122, 74)), (-1.25, 0.0175, 0.0017, (226, 186, 110)), (-0.75, 0.0080, 0.0014, (226, 186, 110)), (0.4, 0.0120, 0.0016, (212, 122, 74))):
             f.pen(c, ENAMEL, 0, 0.16)                                             # it ran over the rim and dried
             x, s = sin(a), cos(a)
-            f.tube([P(x * 0.0090, s * 0.0090, top - 0.0006), P(x * 0.0108, s * 0.0108, top + 0.0008), P(x * 0.0112, s * 0.0112, top - 0.0030), P(x * 0.0106, s * 0.0106, top - long_)], w * 0.72, 6)
-            f.ball(P(x * 0.0108, s * 0.0108, top - long_), w, 7, 5)
+            f.tube([P(x * 0.0090, s * 0.0090, top - 0.0006), P(x * 0.0108, s * 0.0108, top + 0.0008), P(x * 0.0112, s * 0.0112, top - 0.0030), P(x * 0.0106, s * 0.0106, top - long_)], w * 0.72, 6 if n > 8 else 4)
+            f.ball(P(x * 0.0108, s * 0.0108, top - long_), w, *((7, 5) if n > 8 else (5, 3)))
         with f.at(*P(0, 0.0030, top - 0.0060), ("x", -24)):
             wood(f, (150, 104, 60))
-            f.turned([(0.0060, 0), (0.0060, 0.0014), (0.0130, 0.0022), (0.0260, 0.0013), (0.0320, 0.0018), (0.0330, 0)], 10, "y", 40)
+            f.turned([(0.0060, 0), (0.0060, 0.0014), (0.0130, 0.0022), (0.0260, 0.0013), (0.0320, 0.0018), (0.0330, 0)], n // 2, "y", 40)
             brass(f, 0.3)
-            f.turned([(0.0030, 0.0020), (0.0074, 0.0020), (0.0074, 0.0016)], 10, "y", 40)
+            f.turned([(0.0030, 0.0020), (0.0074, 0.0020), (0.0074, 0.0016)], n // 2, "y", 40)
 
 
 def ferry_more(f):
@@ -518,4 +518,4 @@ def dusk_more(f):
 
 
 HUNG = dict(night_bus=night_bus, mango_crate=mango_crate, ferry=ferry_more, kite=kite, washing_line=washing_line, catch=catch, lorry=lorry_more, monsoon=monsoon, tin_roof=tin_roof, chilli=chilli, chart=chart, dusk=dusk_more)
-FACES = dict(night_bus=dict(near=1060, middle=600), ferry=dict(near=3300, middle=1500), dusk=dict(near=2750, middle=1250), chart=dict(near=1500, middle=520), chilli=dict(near=960, middle=380), mango_crate=dict(near=1080, middle=500), washing_line=dict(near=1120, middle=500), lorry=dict(near=3300, middle=1550))      # what packs worse
+FACES = dict(night_bus=dict(near=1060, middle=600), ferry=dict(near=3300, middle=1500), dusk=dict(near=2900, middle=1700), chart=dict(near=1500, middle=520), chilli=dict(near=960, middle=380), mango_crate=dict(near=1080, middle=500), washing_line=dict(near=1120, middle=500), lorry=dict(near=3300, middle=1550))      # what packs worse

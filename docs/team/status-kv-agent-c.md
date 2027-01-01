@@ -782,6 +782,18 @@ KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low
 | D-3110 (Recommended) | A look lies over the found piece and has no numbers at all | Nobody can buy warmth or dryness, and the night stays the same for all |
 | D-3111 (Recommended) | A set is seen at 20 m no better and no worse than coats people find, measured by a tool | The same rule as for guns (D-1895) |
 
+## K-54, part four: a picture and a part of its own for each painted look (first three of twelve)
+`renders/K-54-looks.webp`: ferry, lorry, dusk on two guns from the side, and in the hand under a lamp at night. Staged: one person, a plain floor, a lamp.
+
+- **One picture for each gun, no tile:** a ferry on its water with two gulls in the empty sky; a rising sun over a scalloped edge with one flower; the town at sunset. Shader code, no image file
+  (`kv_gun_pictures.gdshaderinc`, patterns 40 to 42). `KvGunLook.CANVAS` says where it lies on each gun. Paint is worn where hands go.
+- **Barrel, sights, bolt and magazine are bare metal** with one painted band. On guns whose body is steel (`kestrel`, `bagula`, `vesper`, `lamplighter`) the picture lies on that body.
+- **A part one sees in the outline** (`KvGunLook.OWN`): a rope wound round the fore-end; a carved board with six flowers and tassels; a row of small houses with lit windows that glow
+  only within 6 m. Never on a hand, a sight or a magazine.
+- **Size:** 57 to 72 KB for each look, near and middle together (they were 29 KB; the Lead allowed 45 more). `test_kv_looks.gd` asks for at most 75 KB from these and 30 from all others.
+- **Weakest:** the picture on a wooden stock and the lorry's board are behind the shoulder while one aims; others see them when you run or carry the gun. On `shikra` that leaves the lorry rather plain in the hand.
+- **Still to come:** the other nine; their table below is from before.
+
 ## K-54, part three: no gun look differs by colour only any more
 The twelve painted looks (D-1931, the owner's word of 26 December). Each now has three things of its own: a drawing, a relief of 0.4 to 0.9 mm, and one small thing that hangs beside the barrel and swings.
 
