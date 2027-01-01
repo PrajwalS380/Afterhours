@@ -335,7 +335,7 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 	_there[i] = there
 	if on[i]:
 		var away := _apart(i, p)
-		if not down or _strained(i, away.length(), maxf(TIPTOE, row[f + 4])) and _stays(i, away, maxf(TIPTOE, row[f + 4])) or there.distance_to(spot[i]) > 0.42 * leg:
+		if not down or _strained(i, away.length(), maxf(TIPTOE, row[f + 4])) and _stays(i, away, maxf(TIPTOE, row[f + 4])) or there.distance_to(spot[i]) > (0.42 if on[1 - i] else 0.75) * leg:      # … or too far from the recorded place; the only one that holds you stays longer
 			on[i] = false
 			air[i] = 0.0
 			_off[f + 3] -= now[f + 3]              # it rises from the ground, even if the recorded one is up already
