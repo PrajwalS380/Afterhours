@@ -3,6 +3,9 @@ extends Node
 ##   xvfb-run -a godot --path . --resolution 1280x720 --fixed-fps 60 res://tests/tools/kv_behind_film.tscn -- --dir D
 ##     [--level 1] [--at 20,0] [--yaw -90] [--part 1/2] [--wear oilskin] [--kind khatmal] [--also shikra] [--to 15]
 
+## --play peek: beside a wall's edge, out to both sides, firing
+const PEEK := [[0.0, Vector2.ZERO, false, 0.0, ""], [0.5, Vector2.ZERO, false, 0.0, "right"], [1.4, Vector2.ZERO, false, 0.0, "right aim"], [1.8, Vector2.ZERO, false, 0.0, "right aim fire"], [2.6, Vector2.ZERO, false, 0.0, ""], [3.2, Vector2.ZERO, false, 0.0, "left"], [4.0, Vector2.ZERO, false, 0.0, "left fire"], [4.8, Vector2.ZERO, false, 0.0, ""]]
+
 ## [from s, walk, runs, turn in rad/s, what]
 const PLAY := [[0.0, Vector2.ZERO, false, 0.0, ""], [0.6, Vector2(0, 0.45), false, 0.0, ""], [2.6, Vector2(0, 1), true, 0.0, ""], [5.0, Vector2(1, 0.3), false, 0.0, ""], [5.6, Vector2(-1, 0.3), false, 0.0, ""],
 	[6.3, Vector2(0, 1), true, -0.5, ""], [7.2, Vector2(0, 1), true, 0.5, ""], [8.1, Vector2.ZERO, false, 0.0, ""], [8.6, Vector2(0, 0.6), false, 0.0, "fire"], [10.0, Vector2.ZERO, false, 0.0, ""], [10.5, Vector2.ZERO, false, 0.0, "aim"], [11.0, Vector2.ZERO, false, 0.0, "aim fire"], [12.0, Vector2.ZERO, false, 0.0, "low"], [12.5, Vector2(0, 1), false, 0.0, "low"], [14.0, Vector2(1, 0.2), false, 0.0, "low"]]
@@ -38,15 +41,16 @@ func _ready() -> void:
 	w.place(Vector3(at[0], _n.lane.plan.level(at[0], at[1]) + 0.05, at[1]), yaw)
 	var g := _n.fists.gun
 	var part := str(a.get("part", "1/1")).split_floats("/")
-	var all := int(float(a.get("to", 15.0)) * 60.0)
+	var play: Array = PEEK if str(a.get("play", "")) == "peek" else PLAY
+	var all := int(float(a.get("to", 5.4 if play == PEEK else 15.0)) * 60.0)
 	get_viewport().disable_3d = true
 	for i in 60:
 		await get_tree().process_frame
 	w.screen.visible = false
 	for i in all:
 		var now := i / 60.0
-		var p: Array = PLAY[0]
-		for q: Array in PLAY:
+		var p: Array = play[0]
+		for q: Array in play:
 			if now >= q[0]:
 				p = q
 		_n.rules.people.me.life = 100.0
@@ -54,6 +58,7 @@ func _ready() -> void:
 		w.screen.sprinting = p[2]
 		w.eye.yaw += float(p[3]) / 60.0
 		g.aiming = "aim" in str(p[4])
+		w.screen.lean = 1 if "right" in str(p[4]) else -1 if "left" in str(p[4]) else 0
 		w._crouch = "low" in str(p[4])
 		g.held = "fire" in str(p[4])
 		if g.held and g._wait <= 0.0:

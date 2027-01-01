@@ -6,7 +6,7 @@ extends Camera3D
 const BACK := 4.3                        ## m behind you: you take up a third of the picture's height, the rest is the place and who is in it (D-1871)
 const SIDE := 0.56
 const UP := 1.84
-const CLOSER := 1.80                     ## m it comes nearer when you run: you see the back work (D-1983)
+const CLOSER := 2.25                     ## m it comes nearer when you run: you see the back work (D-1983)
 const POST := 1.25                       ## m before the lens where a post is left out
 const PLAIN_NEAR := 0.05
 const TILTS := 0.26                       ## rad the picture tilts for who leans: 15°
@@ -166,7 +166,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		_hear(head)
 		return
 	_rush = lerpf(_rush, rush if rushes else 0.0, 1.0 - exp(-2.2 * dt))
-	var want := feet + Vector3.UP * (UP + high - 0.55 * low + 0.22 * _aside - 0.20 * _rush - 0.02 * _fight - 0.34 * _tight)
+	var want := feet + Vector3.UP * (UP + high - 0.55 * low + 0.22 * _aside + 0.10 * _rush - 0.02 * _fight - 0.34 * _tight)
 	_at = want if not _at.is_finite() or _at.distance_to(want) > 3.0 else _at.lerp(want, late)
 	var space := get_world_3d().direct_space_state
 	_side = lerpf(_side, (SIDE * off_side + 0.14 * _fight + 0.24 * _aside) * lerpf(shoulder, signf(peek) if peek != 0.0 else shoulder, absf(peek)) + 0.10 * peek, 1.0 - exp(-7.0 * dt))
@@ -239,7 +239,7 @@ func _past_a_post(space: PhysicsDirectSpaceState3D, turn: Basis, own_k: float, n
 		if f < POST - 0.01:
 			var sides := 0
 			for s: float in [-0.7, 0.7]:
-				sides += int(_free(space, from + turn.x * s, turn.z, POST, not_these) >= POST - 0.01)
+				sides += int(not _inside(space, from + turn.x * s, not_these) and _free(space, from + turn.x * s, turn.z, POST, not_these) >= POST - 0.01)
 			if sides == 2:
 				wants = POST - maxf(f - 0.05, 0.0)
 	if near != wants:
@@ -287,6 +287,17 @@ func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: f
 	return far * r[0] if not r.is_empty() else far
 
 
+func _inside(space: PhysicsDirectSpaceState3D, at: Vector3, not_these: Array[RID]) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var s := SphereShape3D.new()
+	s.radius = THICK * 0.9
+	q.shape = s
+	q.transform.origin = at
+	q.collision_mask = 1 | LAYER
+	q.exclude = not_these
+	return not space.intersect_shape(q, 1).is_empty()
+
+
 ## A little less than up to the thing beside the shoulder: whoever touches it finds no way back from there.
 func _beside(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: float, not_these: Array[RID]) -> float:
 	var f := _free(space, from, way, far, not_these)
@@ -309,6 +320,8 @@ func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Ba
 	var along := 1.2 if close else minf(1.2, far - f + 0.35)
 	for s: float in [-NARROW, NARROW]:
 		var at := from + turn.z * maxf(f - 0.35, 0.0) + turn.x * s
+		if _inside(space, at, not_these):    # beside a wall: whoever starts inside one feels nothing of it
+			return f
 		if _free(space, at, turn.z, along, not_these) < along - 0.01:
 			return f                         # wide: a wall
 	if close:
