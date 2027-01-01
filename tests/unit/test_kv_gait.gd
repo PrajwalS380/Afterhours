@@ -113,3 +113,33 @@ func test_they_fall_away_from_what_struck_them() -> void:
 	assert_true(w.z > -0.45, "a wall behind: along it, not through it (%.2f)" % w.z)
 	wall.free()
 	b.free()
+
+
+## Struck from the side: the foot on that side opens, legs never cross, the far arm flies out, and soon all of it is over.
+func test_a_shove_from_the_side_opens_that_foot() -> void:
+	for side: float in [1.0, -1.0]:
+		var b := KvBody.new()
+		add_child(b)
+		b.place(Vector3.ZERO, 0.0)
+		for i in 60:
+			b.move(1.0 / 60.0, Vector3.ZERO, 0.0, Vector3.ZERO)
+		var v := Vector3(1.7 * side, 0, 0)
+		var at := Vector3.ZERO
+		b.jolt(v * 1.6)
+		var most := 0.0
+		var crossed := 0
+		var far := 0.0
+		for i in 90:
+			v = v.move_toward(Vector3.ZERO, 5.0 / 60.0)
+			at += v / 60.0
+			b.move(1.0 / 60.0, at, 0.0, v)
+			most = maxf(most, b.reel)
+			if b.steps.feet[0].spot.x < b.steps.feet[1].spot.x:
+				crossed += 1
+			var mine := "L" if side < 0.0 else "R"          # the far one
+			far = maxf(far, absf(b.bone_local("wrist_" + mine).x))
+		assert_eq(crossed, 0, "the legs never cross (%.0f)" % side)
+		assert_true(most > 0.5, "off balance: %.2f" % most)
+		assert_true(far > 0.42, "the far arm flies out: %.2f m" % far)
+		assert_true(b.reel < 0.02, "and over after a second and a half: %.3f" % b.reel)
+		b.free()

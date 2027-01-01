@@ -62,7 +62,7 @@ func _ready() -> void:
 	_recap_label = _text(Vector2(0.5, 0.52), 28)
 	_recap_label.add_theme_color_override("font_color", Color(1, 0.55, 0.6, 0.95))
 	# GFX-001 edge case: when the automatic fallback lowers what the player picked by hand, say so once.
-	Graphics.auto_lowered.connect(func(text: String) -> void: toast(text, 5.0))
+	Graphics.auto_lowered.connect(_on_lowered)
 
 
 func attach(new_body: PlayerBody, rig: CameraRig) -> void:
@@ -645,3 +645,8 @@ func _draw_team() -> void:
 				draw_circle(c + Vector2(5, 3), 2.0, Color(1, 1, 1, 0.8))
 		y += row.size.y + 4
 		i += 1
+
+
+## A method of its own, no lambda: it ends with this node.
+func _on_lowered(text: String) -> void:
+	toast(text, 5.0)
