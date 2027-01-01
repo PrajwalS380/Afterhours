@@ -111,13 +111,13 @@ func _who(n: KvSurviveNight, what: String) -> void:
 			var c: Node = q[0]
 			var less: Vector2i = q[1]
 			all = q[2]
-			if all.x - less.x > 0:
+			if all != less:
 				var k: String = "somebody" if n.others.values().has(c) else (str(c.get_script().resource_path).get_file() if c.get_script() else str(c.name)).rstrip("0123456789")
 				if k.begins_with("@") and c.get_child_count() > 0:
 					k = "of " + str(c.get_child(0).name).rstrip("0123456789@") + " " + str(c.get_child_count())
 				sums[k] = sums.get(k, Vector3i.ZERO) + Vector3i(1, all.x - less.x, all.y - less.y)
 	var names := sums.keys()
-	names.sort_custom(func(a: String, b: String) -> bool: return sums[a].y > sums[b].y)
-	for k: String in names.slice(0, 18):
+	names.sort_custom(func(a: String, b: String) -> bool: return sums[a].z > sums[b].z)
+	for k: String in names.slice(0, 26):
 		print("WHO %s   %s ×%d: %d draws, %d triangles" % [what, k, sums[k].x, sums[k].y, sums[k].z])
 	n.process_mode = Node.PROCESS_MODE_INHERIT
