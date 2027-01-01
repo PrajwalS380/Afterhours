@@ -429,6 +429,8 @@ func _sky() -> Node3D:
 	return all
 
 
+const EXPOSED := 1.25
+
 static func night_air() -> Environment:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
@@ -437,7 +439,7 @@ static func night_air() -> Environment:
 	e.ambient_light_color = Color(0.42, 0.56, 0.72)
 	e.ambient_light_energy = 0.36                  # lamps make the light; this only keeps the dark readable on a phone
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
-	e.tonemap_exposure = 1.25
+	e.tonemap_exposure = EXPOSED
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.075, 0.10, 0.125)
 	e.fog_density = 0.018
