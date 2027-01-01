@@ -215,7 +215,7 @@ func test_lamps_of_the_island_can_be_shot() -> void:
 		return
 	var list := KvLamps.table(plan)
 	var own := list.filter(func(l: Dictionary) -> bool: return l.n >= KvTownLamps.FROM)
-	assert_eq(own.size(), KvTowns.all().size() * KvTownLamps.each().size(), "lamps of all streets")
+	assert_eq(own.size(), KvTowns.all().reduce(func(n: int, t: Dictionary) -> int: return n + KvTownLamps.each(t.kind).size(), 0), "lamps of all streets")
 	for l: Dictionary in [own[1], own[own.size() - 1], own[45]]:
 		assert_eq(KvLampGlass.lamp(plan, l.n).id, l.id, "found by its number")
 	for l: Dictionary in list:
