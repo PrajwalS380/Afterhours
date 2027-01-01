@@ -96,7 +96,7 @@ func _furnish(p: Array) -> void:
 	lantern.position = Vector3(0, HIGH - 0.25, 0)
 	n.add_child(lantern)
 	only_near(lantern, SMALL_M)              # its glow is seen from everywhere
-	if KvTowns.owns(p[0]):                  # high rooms: it hangs from the ceiling on a long cord
+	if KvTowns.owns(p[0]) and p[0].length() > 2:      # high rooms: it hangs from the ceiling on a long cord. "S1" and "S2" are houses of the lane too, a town's is "S2K"
 		var cord := _ball(0.006, Color(0.10, 0.09, 0.08))
 		cord.scale = Vector3(1, 118, 1)
 		cord.position = Vector3(0, HIGH + 0.70, 0)

@@ -39,6 +39,8 @@ def long_strings(path):
 def main():
     found = collections.defaultdict(list)
     for p in sorted((ROOT / "game").rglob("*.gd")):
+        if p.name == "kv_words.gd":              # what the server (server/src) says already, written down once more for its Hindi: no new text
+            continue
         rel = p.relative_to(ROOT / "game")
         for n, s in long_strings(p):
             found[rel.parts[0]].append((str(rel), n, s))

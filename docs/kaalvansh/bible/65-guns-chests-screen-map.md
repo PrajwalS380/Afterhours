@@ -219,7 +219,8 @@ Wheel, then "My screen". The world goes on behind it, a little darker, and your 
 
 ### The settings, at home and within a night (D-1880)
 
-One small panel (never wider than 1.1 × or higher than 0.76 × the screen's height), compact rows, a thumb scrolls. The words are
+The whole screen between the notch and the round corners (AD-5; a small panel until then, whose buttons were 20 dp high and too small for a
+finger): every button at least 48 dp, a thumb rolls the rows and the sections. The words are
 the ones players know from shooters: ADS, TPP, FPP, sensitivity, gyroscope, crosshair. Every change is seen or heard at once,
 each section has its own Reset, and a tap on a number puts that one value back.
 
