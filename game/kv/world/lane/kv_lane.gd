@@ -87,6 +87,7 @@ func _ready() -> void:
 			wide_look = KvGroundLook.new()
 			add_child(wide_look)
 			growth = KvGrowth.new()
+			growth.ground = plan.level
 			add_child(growth)
 			towns = KvTownsLook.new()
 			add_child(towns)

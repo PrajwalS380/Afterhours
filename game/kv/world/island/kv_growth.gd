@@ -14,11 +14,20 @@ const BUSH_FAR := [55.0, 85.0, 120.0]
 const ROCK_NEAR := [20.0, 34.0, 50.0]
 const STONES_FAR := [30.0, 50.0, 75.0]
 const GRASS := [[30, 0.42], [46, 0.42], [72, 0.40]]      ## [tufts across, m between them]
+const PAVED: Array[Rect2] = [Rect2(-4.2, -17.6, 133.2, 35.2), Rect2(-18.0, 17.6, 125.0, 211.4)]      ## the lane and the port: block0 and block1 in the shader
 const AHEAD := 4.5                       ## m that the square of grass lies before the eye
 const CELL := 40.0                       ## m: things in one cell are left out together when they lie behind one
 const ROCKS := ["rock 0 0", "rock 0 1", "rock 1 0", "rock 1 1", "rock 2 0", "rock 2 1"]
 const SHAPES := 3                         ## different boulders
 
+## Between houses one sees few of the plots of plants (K-64): seen.bin tells for each spot of SPOT metres in the lane and the port,
+## at two heights over its ground, which ones. Made by tools/kv/island/seen.py. Higher up and elsewhere all count as seen.
+const SEEN := "res://game/kv/world/island/seen.bin"
+const SEEN_IN := Rect2(-27, -45, 198, 285)
+const SPOT := 3.0                        ## m
+const BANDS := [0.2, 3.8, 7.6]           ## m over the ground
+
+static var _table := {}                  ## {plots: {Vector2i: number}, rows: [PackedByteArray], of: PackedInt32Array}
 static var _all: Array = []
 static var _made := {}
 
@@ -26,6 +35,9 @@ var leaves := ShaderMaterial.new()
 var grass := ShaderMaterial.new()
 var stone := ShaderMaterial.new()
 var _seen := Vector3.INF
+var _grass_at := Vector2.INF
+var _spot := -1                          ## where in the table one stands, -1: nowhere
+var ground := Callable()                 ## (x, z) → m, KvLanePlan.level: without it everything counts as seen
 var _many := {}                          ## name → MultiMeshInstance3D
 var _cells := []                         ## [middle, its things as [kind, x, z, near shape, 12 numbers], what of it is drawn far away: {id: numbers}, reach]
 var _looked := Vector2.ZERO
@@ -79,6 +91,7 @@ func _init() -> void:
 
 func _again(_tier: int) -> void:
 	_seen = Vector3.INF
+	_grass_at = Vector2.INF
 	_tufts()
 
 
@@ -144,7 +157,7 @@ func _sort() -> void:
 		var q: Array = list[i]
 		var k := Vector2i(floori(q[1] / CELL), floori(q[3] / CELL))
 		if not by.has(k):
-			by[k] = [(Vector2(k) + Vector2(0.5, 0.5)) * CELL, [], {}]
+			by[k] = [(Vector2(k) + Vector2(0.5, 0.5)) * CELL, [], {}, table().plots.get(k, 0)]
 		var w := placed(q)
 		var n := PackedFloat32Array([w.basis.x.x, w.basis.y.x, w.basis.z.x, w.origin.x, w.basis.x.y, w.basis.y.y, w.basis.z.y, w.origin.y, w.basis.x.z, w.basis.y.z, w.basis.z.z, w.origin.z])
 		by[k][1].append([int(q[0]), Vector2(q[1], q[3]), i % SHAPES, n])
@@ -164,11 +177,16 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 	way = way.normalized()
 	var mid := Vector2(eye.x, eye.z) + way * AHEAD
 	grass.set_shader_parameter("middle", mid)
-	_tuft.visible = KvGroundPlan.the().off_shore(eye.x, eye.z) < 20.0
-	if eye.distance_squared_to(_seen) < 9.0 and (way == _looked or way.dot(_looked) > 0.94):          # 20 degrees
+	if mid.distance_squared_to(_grass_at) > 0.25:
+		_grass_at = mid
+		_tuft.visible = KvGroundPlan.the().off_shore(eye.x, eye.z) < 20.0 and grassy(mid, float(grass.get_shader_parameter("across")) * float(grass.get_shader_parameter("cell")) * 0.5 + 1.0)
+	var spot := _spot_of(eye)
+	if spot == _spot and eye.distance_squared_to(_seen) < 9.0 and (way == _looked or way.dot(_looked) > 0.94):          # 20 degrees
 		return
 	_seen = eye
+	_spot = spot
 	_looked = way
+	var row := PackedByteArray() if spot < 0 else _table.rows[_table.of[spot]] as PackedByteArray
 	var t := clampi(Graphics.tier, 0, 2)
 	var at := Vector2(eye.x, eye.z)
 	var put := {}
@@ -179,6 +197,12 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 		var to: Vector2 = c[0] - at
 		var d := to.length()
 		if way != Vector2.ZERO and d > CELL * 1.6 and to.dot(way) < d * 0.17 - CELL * 0.75:       # 80 degrees to each side, for the camera sees 45 and may turn 20
+			continue
+		if not row.is_empty() and not (row[c[3] >> 3] & 1 << (c[3] & 7)):      # behind houses
+			if d <= close:
+				for q: Array in c[1]:
+					if q[0] == PALM and at.distance_to(q[1]) < PALM_SHADE:
+						_add(put, "palm shade", q[3])           # its shadow may fall where one sees it
 			continue
 		if d > close:
 			for id: String in c[2]:
@@ -207,6 +231,62 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 			b.resize(mm.instance_count * 12)
 			mm.buffer = b
 			mm.visible_instance_count = many
+
+
+## Does any grass stand within `r` of `p`? The same rule as in kv_leaves.gdshader, where tufts on paving shrink to nothing.
+static func grassy(p: Vector2, r: float) -> bool:
+	var g := KvGroundPlan.the()
+	var step := KvGroundPlan.STEP
+	for j in range(floori((p.y - r - KvGroundPlan.Z0) / step), ceili((p.y + r - KvGroundPlan.Z0) / step) + 1):
+		for i in range(floori((p.x - r - KvGroundPlan.X0) / step), ceili((p.x + r - KvGroundPlan.X0) / step) + 1):
+			if i < 0 or j < 0 or i >= KvGroundPlan.N or j >= KvGroundPlan.N:
+				continue
+			var at := Vector2(KvGroundPlan.X0 + i * step, KvGroundPlan.Z0 + j * step)
+			if at.distance_to(p) > r + step or PAVED.any(func(b: Rect2) -> bool: return b.grow(-step).has_point(at)):
+				continue
+			var k := (j * KvGroundPlan.N + i) * 4
+			if g.first[k] + g.first[k + 1] * 0.8 > 5.0:
+				return true
+	return false
+
+
+## The number of the spot at `eye` in the table, -1 where all is seen.
+func _spot_of(eye: Vector3) -> int:
+	var p := Vector2(eye.x, eye.z)
+	if not ground.is_valid() or not SEEN_IN.has_point(p) or _table.rows.is_empty():
+		return -1
+	var up: float = eye.y - float(ground.call(eye.x, eye.z))
+	if up < BANDS[0] or up >= BANDS[2]:
+		return -1
+	var wide := int(SEEN_IN.size.x / SPOT)
+	return (floori((p.y - SEEN_IN.position.y) / SPOT) * wide + floori((p.x - SEEN_IN.position.x) / SPOT)) * 2 + int(up >= BANDS[1])
+
+
+static func table() -> Dictionary:
+	if _table.is_empty():
+		_table = {"plots": {}, "rows": [], "of": PackedInt32Array()}
+		var f := FileAccess.open(SEEN, FileAccess.READ)
+		if f == null:
+			return _table
+		var b := f.get_buffer(f.get_length())
+		b = b.slice(4).decompress(b.decode_u32(0), FileAccess.COMPRESSION_GZIP)
+		var many := b.decode_u16(0)
+		for i in many:
+			_table.plots[Vector2i(b.decode_s16(2 + i * 4), b.decode_s16(4 + i * 4))] = i
+		var at := 2 + many * 4
+		var rows := b.decode_u16(at)
+		var long := (many + 7) >> 3
+		for i in rows:
+			_table.rows.append(b.slice(at + 2 + i * long, at + 2 + (i + 1) * long))
+		at += 2 + rows * long
+		for i in (b.size() - at) / 2:
+			_table.of.append(b.decode_u16(at + i * 2))
+	return _table
+
+
+## How much room one of them takes, before placed().
+static func box_of(q: Array) -> AABB:
+	return _shape("palm" if q[0] == PALM else "bush" if q[0] == BUSH else "rock 0", 0).get_aabb()
 
 
 static func _add(put: Dictionary, id: String, n: PackedFloat32Array) -> void:
