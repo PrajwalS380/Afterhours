@@ -276,6 +276,14 @@ test("a chest stays at the shore until it was seen; clothes only on what is your
   assert.strictEqual(Object.keys(r.on).length, id.startsWith("wear/") ? 0 : 1);
 });
 
+test("worn is only what goes on a gun, a place on the body, or all over", () => {
+  start();
+  join();
+  Object.assign(bag(), { owned: { "wear/oilskin": 1, "kestrel/dusk": 1, "set/rainkeeper": 1 } });
+  const on = tell([], A, P1, { on: { wear: "oilskin", body: "oilskin", kestrel: "dusk", vesper: "dusk", set: "rainkeeper", "": "x", __proto__: { a: 1 }, head: 7 } }).on;
+  assert.deepStrictEqual(on, { body: "oilskin", kestrel: "dusk", set: "rainkeeper" });
+});
+
 test("a Living gun wakes by nights or by Moti, the soul last, each power once", () => {
   start();
   join();
