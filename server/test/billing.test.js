@@ -51,6 +51,16 @@ nk.storageWrite = (objs) => {
   }
   return plainWrite(objs);
 };
+// as in Nakama 3.42: accounts, writes, deletes, wallets, ledger; all of it or nothing
+let broken = 0;
+nk.multiUpdate = (accounts, writes, deletes, purses, book) => {
+  assert.ok(accounts === null && deletes === null && book === true);
+  if (broken > 0) { broken--; throw new Error("the line to the database broke"); }
+  for (const p of purses) if ((wallets[p.userId] || 0) + p.changeset.after_coins < 0) throw new Error("negative");
+  nk.storageWrite(writes);
+  for (const p of purses) nk.walletUpdate(p.userId, p.changeset, p.metadata);
+  return {};
+};
 const google = {};   // receipt → validated purchase
 nk.purchaseValidateGoogle = (uid, receipt) => {
   const g = google[receipt];
@@ -70,6 +80,9 @@ test("switched off until packs are listed", () => {
   assert.deepStrictEqual(JSON.parse(JSON.stringify(p.packs)), [{ product_id: "coins_100", coins: 100 }], "bad entries dropped; no prices kept");
 });
 test("a checked receipt credits the pack's coins once (AC2, AC3)", () => {
+  broken = 5;
+  assert.throws(() => call(me, "coin_pack_verify", { receipt: "r1" }), /money is safe/);
+  assert.strictEqual(store["coin_receipts/" + SYS + "/GPA.1"], undefined, "a receipt is never used up without its coins (D-5008)");
   const r = call(me, "coin_pack_verify", { receipt: "r1", price_micros: 89000000, currency: "INR" });
   assert.strictEqual(r.added, 100);
   assert.strictEqual(wallets[me.userId], 100);

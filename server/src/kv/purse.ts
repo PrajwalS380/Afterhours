@@ -8,6 +8,7 @@
 //   {do: "night", night: {...}}           → {ok, kauri, moti, first, tired, stones, gifts, week}
 //   {do: "chest", kind}                   → {ok, got}
 //   {do: "wake", id, power}               → {ok}
+//   {do: "wreck", ship, hatch}            → {ok, got: [ids]}      (wreck.ts)
 // `say` is what may be said as often as one likes: {on: {gun: look}, seen: [ids], landed: [ids]}.
 //
 // Nothing twice: every phone counts its orders, and the purse remembers how far each phone has come. That number, the coins,
@@ -74,7 +75,7 @@ function kvBag(nk: nkruntime.Nakama, me: string): KvBag {
   const coins: { [coin: string]: number } = {};
   for (const c of ["kauri", "moti", KV_MOHAR]) { coins[c] = Number(w[c] || 0); }
   const v = found.length > 0 ? socPlain(found[0].value) : {};
-  for (const k of ["owned", "fresh", "on", "dry", "opened", "used", "woken", "stones", "week_from", "n", "arms", "trail", "phones"]) { v[k] = socPlain(v[k]); }
+  for (const k of ["owned", "fresh", "on", "dry", "opened", "used", "woken", "stones", "week_from", "n", "arms", "trail", "phones", "holds", "spent"]) { v[k] = socPlain(v[k]); }
   for (const k of ["gifts", "answers"]) { v[k] = socIsArray(v[k]) ? v[k] : []; }
   for (const k of ["day", "nights", "week", "clock"]) { v[k] = Number(v[k] || 0); }
   v.level = Number(v.level || 1);
@@ -121,12 +122,12 @@ function kvPhone(req: { [key: string]: any }): string {
 
 // ---------------------------------------------------------------- what the phone is told
 
-function kvTell(b: KvBag, phone: string, now: number, more: { [key: string]: any }): string {
+function kvTell(b: KvBag, phone: string, now: number, mode: string, more: { [key: string]: any }): string {
   const v = b.v;
   const out: { [key: string]: any } = {
     joined: true, kauri: b.coins.kauri, moti: b.coins.moti, mohar: b.coins[KV_MOHAR], owned: Object.keys(v.owned), fresh: Object.keys(v.fresh), on: v.on, dry: v.dry,
     opened: v.opened, used: v.used, woken: v.woken, gifts: v.gifts, stones: Object.keys(v.stones), day: v.day, day_nights: v.nights, week: v.week,
-    week_paid: v.week_paid === true, tasks: kvTasks(v), nr: Number(v.phones[phone] || 0), now: Math.floor(now / 1000),
+    week_paid: v.week_paid === true, tasks: kvTasks(v), wreck: kvWreckTell(v, mode, now), nr: Number(v.phones[phone] || 0), now: Math.floor(now / 1000),
   };
   for (const k of Object.keys(more)) { out[k] = more[k]; }
   return JSON.stringify(out);
@@ -135,10 +136,17 @@ function kvTell(b: KvBag, phone: string, now: number, more: { [key: string]: any
 function rpcKvPurseGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);
   const phone = kvPhone(parseJson(payload));
-  const b = kvBag(nk, me);
-  if (!b.there) { return JSON.stringify({ joined: false, take_over: kvTestServer(ctx, nk) }); }
-  kvTurnWeek(b.v, socNow());                        // only shown: the next order writes it down
-  return kvTell(b, phone, socNow(), {});
+  const test = kvTestServer(ctx, nk);
+  const mode = kvWreckMode(nk, test);
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const now = socNow();
+    const b = kvBag(nk, me);
+    if (!b.there) { return JSON.stringify({ joined: false, take_over: test }); }
+    kvTurnWeek(b.v, now);                            // only shown: the next order writes it down
+    if (kvWreckSettle(nk, b.v, mode, now) && !kvKeep(nk, b)) { continue; }      // the other phone was here at the same moment: what it settled counts
+    return kvTell(b, phone, now, mode, {});
+  }
+  throw socError("Busy right now. Try again.", 8);
 }
 
 // ---------------------------------------------------------------- once: what a tester's phone already had
@@ -149,11 +157,12 @@ function rpcKvPurseTake(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const phone = kvPhone(req);
   const test = kvTestServer(ctx, nk);
   const had = test && req.purse && typeof req.purse === "object" && !socIsArray(req.purse) ? socPlain(req.purse) : {};
+  const mode = kvWreckMode(nk, test);
   const id = /^[a-z0-9]{16,64}$/.test(String(had.id || "")) ? String(had.id) : "";
   for (let attempt = 0; attempt < 4; attempt++) {
     const now = socNow();
     const b = kvBag(nk, me);
-    if (b.there) { return kvTell(b, phone, now, { took: false }); }          // joined already: a second phone, or the same call again
+    if (b.there) { return kvTell(b, phone, now, mode, { took: false }); }          // joined already: a second phone, or the same call again
     const mark = { collection: "kv_taken", key: id, userId: SYSTEM_USER };
     const took = id !== "" && nk.storageRead([mark]).length === 0;
     b.v.clock = now - KV_BEFORE_MS;
@@ -167,6 +176,7 @@ function rpcKvPurseTake(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
       kvChange(b, "tester_mohar", 0, 0, KV_TEST_PURSE.mohar, "");
     }
     kvTurnWeek(b.v, now);
+    kvWreckSettle(nk, b.v, mode, now);
     const writes: nkruntime.StorageWriteRequest[] = [{ collection: SOC, key: KV_PURSE, userId: me, value: b.v, version: "*", permissionRead: 0, permissionWrite: 0 }];
     if (took) {                                      // this purse is used up, for every account. No word about whose it was
       writes.push({ collection: mark.collection, key: mark.key, userId: mark.userId, value: { at: now }, version: "*", permissionRead: 0, permissionWrite: 0 });
@@ -176,7 +186,7 @@ function rpcKvPurseTake(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     } catch (e) {
       continue;
     }
-    return kvTell(b, phone, now, { took: took });
+    return kvTell(b, phone, now, mode, { took: took });
   }
   throw socError("Busy right now. Try again.", 8);
 }
@@ -210,6 +220,12 @@ function kvTakeOver(b: KvBag, had: { [key: string]: any }, now: number): void {
     v.week_paid = had.week_paid === true;
     const from = socPlain(had.week_from);
     for (const k of Object.keys(v.week_from)) { v.week_from[k] = Math.min(kvInt(from[k], 1e9), v.n[k]); }
+  }
+  const ships = socPlain(had.wrecks);                // what lies where was settled on the first visit, and stays
+  for (let i = 0; i < KV_WRECKS.length; i++) {
+    const w = kvWreckThings(i);
+    const holds = String(ships[w.id] || "").split(",");
+    if (kvWreckIsWhole(holds, w.all)) { v.holds[w.id] = holds; }
   }
   const woken = socPlain(had.woken);
   for (const id of Object.keys(woken)) {
@@ -252,12 +268,13 @@ function rpcKvPurseTell(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const req = parseJson(payload);
   const phone = kvPhone(req);
   const orders: any[] = (socIsArray(req.orders) ? req.orders : []).slice(0, KV_TELL_MOST);
+  const mode = kvWreckMode(nk, kvTestServer(ctx, nk));
   for (let attempt = 0; attempt < 6; attempt++) {
     const now = socNow();
     const b = kvBag(nk, me);
     if (!b.there) { throw socError("Say hello first.", 9); }
     const answers: { [nr: string]: any } = {};
-    let fresh = false;
+    let fresh = kvWreckSettle(nk, b.v, mode, now);
     for (const o of orders) {
       const nr = o && typeof o === "object" ? kvInt(o.nr, 1e9) : 0;
       if (nr < 1) { continue; }
@@ -266,7 +283,7 @@ function rpcKvPurseTell(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
         answers[String(nr)] = old ? old.say : { ok: false, why: "done" };
         continue;
       }
-      const say = kvDo(nk, b, socPlain(o), phone + ":" + nr, now);
+      const say = kvDo(nk, b, socPlain(o), phone + ":" + nr, mode, now);
       kvCountPhone(b.v, phone, nr);
       b.v.answers = [{ phone: phone, nr: nr, say: say }].concat(b.v.answers).slice(0, KV_ANSWERS);
       answers[String(nr)] = say;
@@ -276,7 +293,7 @@ function rpcKvPurseTell(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     if (fresh || said) {
       if (!kvKeep(nk, b)) { continue; }
     }
-    return kvTell(b, phone, now, { answers: answers });
+    return kvTell(b, phone, now, mode, { answers: answers });
   }
   throw socError("Busy right now. Try again.", 8);
 }
@@ -292,11 +309,12 @@ function kvCountPhone(v: { [key: string]: any }, phone: string, nr: number): voi
   }
 }
 
-function kvDo(nk: nkruntime.Nakama, b: KvBag, o: { [key: string]: any }, order: string, now: number): { [key: string]: any } {
+function kvDo(nk: nkruntime.Nakama, b: KvBag, o: { [key: string]: any }, order: string, mode: string, now: number): { [key: string]: any } {
   switch (o["do"]) {
     case "night": return kvNight(nk, b, socPlain(o.night), order, now);
     case "chest": return kvOpen(nk, b, String(o.kind), order);
     case "wake": return kvWake(b, String(o.id), String(o.power), order);
+    case "wreck": return kvWreckOpen(nk, b, String(o.ship), o.hatch, mode, order, now);
   }
   return { ok: false, why: "unknown" };
 }

@@ -48,15 +48,32 @@ function rpcCoinPacksGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
   return JSON.stringify({ enabled: packs.length > 0, packs: packs });
 }
 
-// Claims an order id for one user; false if it was claimed before (by anyone).
-function billingClaim(nk: nkruntime.Nakama, orderId: string, rec: { [key: string]: any }): boolean {
-  try {
-    nk.storageWrite([{ collection: BILLING_RECEIPTS, key: orderId, userId: SYSTEM_USER, value: rec, version: "*",
-      permissionRead: 0, permissionWrite: 0 }]);
-    return true;
-  } catch (e) {
-    return false;
+// A receipt, the coins and the debt they pay first are written in ONE step (D-5008): a crash in between used to keep the
+// receipt and lose the coins. → {added, repaid}, or null when this order was credited before (by anyone).
+function billingCredit(nk: nkruntime.Nakama, user: string, orderId: string, product: string, coins: number, coin: string, about: { [key: string]: any }): { added: number; repaid: number } | null {
+  const owes = coin === COIN ? "owed" : "owed_" + coin;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const receipt = { collection: BILLING_RECEIPTS, key: orderId, userId: SYSTEM_USER };
+    const debt = { collection: SOC, key: "coin_debt", userId: user };
+    const found = nk.storageRead([receipt, debt]);
+    if (found.some(function (o) { return o.collection === BILLING_RECEIPTS; })) { return null; }
+    const old = found.filter(function (o) { return o.collection === SOC; })[0];
+    const v = old ? socPlain(old.value) : {};
+    const repay = Math.min(Number(v[owes] || 0), coins);      // coins owed after an earlier refund are paid off first (ECO-004)
+    const writes: nkruntime.StorageWriteRequest[] = [{ collection: receipt.collection, key: receipt.key, userId: receipt.userId,
+      value: { user: user, product: product, coins: coins, coin: coin, at: socNow(), refunded: false }, version: "*", permissionRead: 0, permissionWrite: 0 }];
+    if (repay > 0) {
+      v[owes] = Number(v[owes]) - repay;
+      writes.push({ collection: debt.collection, key: debt.key, userId: user, value: v, version: old.version, permissionRead: 0, permissionWrite: 0 });
+    }
+    try {
+      (nk as any).multiUpdate(null, writes, null, [{ userId: user, changeset: { [coin]: coins - repay }, metadata: Object.assign({ reason: "coin_pack", source: product, repaid: repay }, about) }], true);
+      return { added: coins - repay, repaid: repay };
+    } catch (e) {
+      // the same receipt, or the debt, was touched at this moment: look again
+    }
   }
+  throw socError("Busy right now. Your money is safe; try again in a minute.", 14);
 }
 
 function rpcCoinPackVerify(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
@@ -105,24 +122,16 @@ function rpcCoinPackVerify(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
     throw socError("That coin pack isn't sold any more.", 9);
   }
   const coin = pack.coin || COIN;
-  const owes = coin === COIN ? "owed" : "owed_" + coin;
   const orderId = String(vp.transactionId || "");
-  if (orderId === "" || !billingClaim(nk, orderId, { user: me, product: productId, coins: pack.coins, coin: coin, at: socNow(), refunded: false })) {
-    const bal = Number(((nk.accountGetId(me).wallet || {}) as any)[coin] || 0);
-    return JSON.stringify({ ok: true, added: 0, balance: bal, already: true });   // AC3: never twice
-  }
   const micros = Math.max(0, Math.floor(Number(req.price_micros || 0)));
   const currency = /^[A-Z]{3}$/.test(String(req.currency || "")) ? String(req.currency) : "INR";
-  // Coins owed after an earlier refund are paid off first (ECO-004).
-  const debt = Number(socRead(nk, me, "coin_debt")[owes] || 0);
-  const repay = Math.min(debt, pack.coins);
-  if (repay > 0) {
-    socUpdate(nk, [{ userId: me, key: "coin_debt", edit: function (v) { v[owes] = Math.max(0, Number(v[owes] || 0) - repay); } }]);
+  const got = orderId === "" ? null : billingCredit(nk, me, orderId, productId, pack.coins, coin, { amount: Math.round(micros / 10000), currency: currency });
+  const balance = Number(((nk.accountGetId(me).wallet || {}) as any)[coin] || 0);
+  if (got === null) {
+    return JSON.stringify({ ok: true, added: 0, balance: balance, already: true });   // AC3: never twice
   }
-  const res = nk.walletUpdate(me, { [coin]: pack.coins - repay },
-    { reason: "coin_pack", source: productId, amount: Math.round(micros / 10000), currency: currency, repaid: repay }, true);
   logger.info("coin_pack_verify: one coin pack credited");
-  return JSON.stringify({ ok: true, added: pack.coins - repay, repaid: repay, balance: Number((res.updated || {})[coin] || 0) });
+  return JSON.stringify({ ok: true, added: got.added, repaid: got.repaid, balance: balance });
 }
 
 // Google tells us a purchase was refunded or charged back: take the coins back (ECO-004 AC1, AC2).
@@ -131,33 +140,40 @@ function billingOnGoogleNotice(ctx: nkruntime.Context, logger: nkruntime.Logger,
     return;
   }
   const orderId = String(purchase.transactionId || "");
-  const found = nk.storageRead([{ collection: BILLING_RECEIPTS, key: orderId, userId: SYSTEM_USER }]);
-  if (found.length === 0) {
-    return;   // never credited (pending, or bought before coins existed)
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const found = nk.storageRead([{ collection: BILLING_RECEIPTS, key: orderId, userId: SYSTEM_USER }]);
+    if (found.length === 0) {
+      return;   // never credited (pending, or bought before coins existed)
+    }
+    const rec = socPlain(found[0].value);
+    if (rec.refunded || billingReverse(nk, logger, rec, found[0])) {
+      return;
+    }
   }
-  const rec = socPlain(found[0].value);
-  if (rec.refunded) {
-    return;
-  }
-  try {
-    nk.storageWrite([{ collection: BILLING_RECEIPTS, key: orderId, userId: SYSTEM_USER, value: Object.assign({}, rec, { refunded: true, refunded_at: socNow() }),
-      version: found[0].version, permissionRead: 0, permissionWrite: 0 }]);
-  } catch (e) {
-    return;   // another notice for the same order is handling it
-  }
-  billingReverse(nk, logger, String(rec.user), String(rec.product), Number(rec.coins || 0), String(rec.coin || COIN));
+  throw socError("Busy right now.", 14);   // Google's notice comes again
 }
 
-// Takes `coins` back from a user's wallet; whatever was already spent becomes a debt.
-function billingReverse(nk: nkruntime.Nakama, logger: nkruntime.Logger, user: string, product: string, coins: number, coin: string): { taken: number; owed: number } {
+// Takes the coins of a receipt back and marks it, in one step; whatever was already spent becomes a debt. False: look again.
+function billingReverse(nk: nkruntime.Nakama, logger: nkruntime.Logger, rec: { [key: string]: any }, receipt: nkruntime.StorageObject): boolean {
+  const user = String(rec.user);
+  const coin = String(rec.coin || COIN);
+  const coins = Number(rec.coins || 0);
   const owes = coin === COIN ? "owed" : "owed_" + coin;
-  const bal = Number(((nk.accountGetId(user).wallet || {}) as any)[coin] || 0);
-  const take = Math.max(0, Math.min(bal, coins));
+  const old = nk.storageRead([{ collection: SOC, key: "coin_debt", userId: user }])[0];
+  const take = Math.max(0, Math.min(Number(((nk.accountGetId(user).wallet || {}) as any)[coin] || 0), coins));
   const owed = coins - take;
-  nk.walletUpdate(user, { [coin]: -take }, { reason: "coin_reversal", source: product, owed: owed }, true);
+  const writes: nkruntime.StorageWriteRequest[] = [{ collection: BILLING_RECEIPTS, key: receipt.key, userId: SYSTEM_USER,
+    value: Object.assign({}, rec, { refunded: true, refunded_at: socNow() }), version: receipt.version, permissionRead: 0, permissionWrite: 0 }];
   if (owed > 0) {
-    socUpdate(nk, [{ userId: user, key: "coin_debt", edit: function (v) { v[owes] = Number(v[owes] || 0) + owed; } }]);
+    const v = old ? socPlain(old.value) : {};
+    v[owes] = Number(v[owes] || 0) + owed;
+    writes.push({ collection: SOC, key: "coin_debt", userId: user, value: v, version: old ? old.version : "*", permissionRead: 0, permissionWrite: 0 });
+  }
+  try {
+    (nk as any).multiUpdate(null, writes, null, [{ userId: user, changeset: { [coin]: -take }, metadata: { reason: "coin_reversal", source: String(rec.product), owed: owed } }], true);
+  } catch (e) {
+    return false;
   }
   logger.info("coin reversal: " + take + " coins taken back, " + owed + " owed");   // AC4, no ids
-  return { taken: take, owed: owed };
+  return true;
 }
