@@ -54,11 +54,6 @@ func alone() -> void:
 		NetService.send_event_to_server({"type": "alone"})
 
 
-## The tick others are drawn at.
-func shown() -> float:
-	return _show + Engine.get_physics_interpolation_fraction()
-
-
 func here() -> Array:
 	return night.others.values().filter(func(o: KvSurvivor) -> bool: return o is KvPeer and o.known())
 
@@ -82,7 +77,7 @@ func wish(id: String) -> void:
 
 
 func pry(id: String) -> void:
-	_do({"do": "pry", "id": id})
+	_do({"do": "pry", "id": id, "t": _past[-1].c.tick if not _past.is_empty() else 0})
 
 
 func blow(foe: String, heavy: bool) -> void:
@@ -173,6 +168,7 @@ func _event(peer: int, e: Dictionary) -> void:
 			_try_in = 0.0
 			_cut_s = -1.0
 			latest = 0
+			_silent = 0
 			now = int(e.tick)
 			near_voice = e.get("near_voice", false) == true
 			on = true
@@ -205,6 +201,7 @@ func _packet(_peer: int, data: PackedByteArray) -> void:
 	if s.is_empty() or s.tick <= latest:
 		return
 	latest = s.tick
+	_silent = 0
 	_quiet_s = 0.0
 	snapshots += 1
 	now = maxi(now, s.tick)
@@ -220,6 +217,7 @@ func _physics_process(_dt: float) -> void:
 	if not on:
 		return
 	now += 1
+	_silent += 1 if night.rules.phase != "closed" else 0
 	if not _news.is_empty():
 		if night.rules.people.me.state == "up":
 			if _news.ack == 0:                # the server hasn't heard a step from here yet
@@ -227,8 +225,7 @@ func _physics_process(_dt: float) -> void:
 			else:
 				_right(_news)
 		_news = {}
-	var to := latest - LATE
-	_show = to if absf(to - _show) > 10.0 else _show + 1.0 + clampf((to - _show) * 0.1, -0.3, 0.3)
+	_show = show_next(_show, latest)
 
 
 ## A slow phone builds the world longer than KvGuest.BUILDS_S, and the computer has walked for you meanwhile: you wake where
