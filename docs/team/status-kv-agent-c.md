@@ -130,6 +130,17 @@ One street alone: `KvStreet.new(false)` (without gardens), any place, any turn o
 - **Size:** 18.8 MB for the first street, is that all right? See the first limit.
 - `KvGrowth` puts a rock of 3 m before the west end of the first street and grass on its paving. Please keep the growth out of `KvTowns.of(x, z)` and about 6 m before each end.
 
+## K-55: after the third gate
+- **Black walls in the snow** (level 6): not the snow. `kv_lane.gd` asked for the streets' looks before it had made them, so the plain blocks of all five
+  streets were drawn over their houses. Fixed; 29,000 to 37,000 triangles less in the two pictures measured; `test_no_plain_block_lies_over_a_street` keeps it so.
+- **Size**: six surfaces (paint, moss, roof, both tins, concrete) have 512 dots in place of 1024: 2.2 MB less in the app (their pictures 9.9 → 7.7 MB zipped,
+  measured on the compressed files). The largest single file left is the stored light, 3.5 MB; coarser, its smooth walls would show squares.
+- **Low** has a cheaper shader (`kv_street_low.gdshader`): at most 7 to 9 looks into pictures for each dot, not 14. On this machine 12 to 17 % less time for the
+  whole picture in three views at night. A real phone hasn't measured it. Broken places in the paint sit elsewhere than on Middle.
+- **The rain coat's half belt** with two buttons lies over the step at the back. The coats' belt was laid inwards since chapter 25, so no coat ever showed
+  one; I turned only the half belt outwards. Asks for the Lead: shall the other coats show theirs too?
+- Changed in your files: `kv_coat.gdshader`.
+
 ## K-55: the proof street, second gate (surfaces, light, day, rain, night)
 `renders/K-55.webp`: six pictures. The film (20 s) went to the owner and the Lead.
 
