@@ -8,7 +8,7 @@ import tram_shed
 from dress import (LAMP, P, TIN, bracket_lamp, canopy, in_front, lantern, lining, opening, rail, shade_lamp, shell, shutter, sloped_rail, stairs, steel_window)
 from dress2 import OLD, SWAP, bar, barrels2, box, canvas, gable, leaves2, mid, slab, slats, tea
 from kit import Kit, Stuff
-from things import (BASALT, BLACK, BRASS, BRICK, CEMENT, DARK, GLASS, IRON, RAW, ROPE, RUBBER, STEEL, STONE, TEAK, WHITE, WOOD, bench, chest, crates, cupboard, hearth, papers, shelf, table, tyres, upright)
+from things import (BASALT, BLACK, BRASS, BRICK, CEMENT, DARK, GLASS, IRON, RAW, ROPE, RUBBER, STEEL, STONE, TEAK, WHITE, WOOD, bench, chest, crates, cupboard, hearth, papers, shelf, table, upright)
 
 to_shed = lambda p: np.stack([p[:, 0], p[:, 1], -p[:, 2]], 1)
 
@@ -398,11 +398,11 @@ def the_shed(seed=61):
         if b["name"] == "canopy":
             if b["d1"] <= 0.01:
                 k.chunk = "out_f"
-                canopy(k, b)
+                canopy(k, b, 0.125)
             else:
                 k.chunk = "out_b"
                 in_front(k, "b", W, D)
-                canopy(k, dict(b, d0=D - b["d1"], d1=D - b["d0"]))
+                canopy(k, dict(b, d0=D - b["d1"], d1=D - b["d0"]), 0.125)
                 k.turn = None
         elif b["name"] == "post" and b["y1"] < 4:
             k.chunk = "out_f" if b["d0"] < 0 else "out_b"
@@ -473,7 +473,7 @@ def the_shed(seed=61):
     # ------------------------------------------------ things
     k.chunk = "west hall"
     tram(k, 3.6, tram_shed.TRACKS[0], lamps, pole=1), tram(k, 14.8, tram_shed.TRACKS[1], None, old=True, pole=-1)
-    goods = (crates, slats, tea, crates, canvas, tyres)
+    goods = (crates, slats, tea, crates, canvas, slats)
     for b in q["boxes"]:
         k.turn = None
         if b["name"] == "tram body":

@@ -877,15 +877,15 @@ def steel_window(k, h, s):
     k.box(u0, u1, lo + 0.3, lo + 0.32, m - 0.012, m + 0.012, s)
 
 
-def canopy(k, b):
+def canopy(k, b, wave=0.076):
     """Real waves of tin on timber."""
     x0, x1, y, d0, d1 = b["x0"], b["x1"], b["y1"], b["d0"], b["d1"]
-    n = round((x1 - x0) / 0.076)
+    n = round((x1 - x0) / wave)
     g = np.linspace(0, 2 * math.pi, 5)[:-1]
     xs, hs, ns = [], [], []
     for i in range(n):
         for a in g:
-            xs.append(x0 + (i + a / 6.2832) * (x1 - x0) / n), hs.append(math.cos(a) * 0.012), ns.append(math.sin(a) * 1.0)
+            xs.append(x0 + (i + a / 6.2832) * (x1 - x0) / n), hs.append(math.cos(a) * 0.158 * wave), ns.append(math.sin(a) * 1.0)
     xs, hs, ns = np.array(xs), np.array(hs), np.array(ns)
     m = len(xs)
     fall = 0.0
