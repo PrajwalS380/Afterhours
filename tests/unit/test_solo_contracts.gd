@@ -1,5 +1,6 @@
 extends "res://tests/test_case.gd"
 ## SP-004 Solo Contracts: time trial, stealth vault and sharpshooter; star ratings; weekly rotation; offline only.
+## Everything is freed at once, not queued: the next test may start in the same frame, in the middle of this city.
 
 const TEST_PATH := "user://test_contracts.cfg"
 
@@ -9,7 +10,7 @@ func _places() -> Dictionary:
 	add_child(map)
 	map.build(2026)
 	var p := SoloContracts.places_of(map)
-	map.queue_free()
+	map.free()
 	return p
 
 
@@ -95,7 +96,7 @@ func test_time_trial_run_finishes_with_stars() -> void:
 	assert_true(run.result.done)
 	assert_eq(int(run.result.stars), 3, "a fast run gets 3 stars")
 	assert_eq(SoloContracts.best(str(run.contract.id), TEST_PATH), 3, "best saved")
-	run.queue_free()
+	run.free()
 	DirAccess.remove_absolute(TEST_PATH)
 
 
@@ -107,7 +108,7 @@ func test_sharpshooter_counts_downed_targets() -> void:
 		d.hit_taken.emit(100.0, "head", true)
 	await get_tree().physics_frame
 	assert_true(run.finished and run.result.done, "all targets down = done")
-	run.queue_free()
+	run.free()
 	DirAccess.remove_absolute(TEST_PATH)
 
 
@@ -132,7 +133,7 @@ func test_stealth_sentries_spot_you_and_the_terminal_needs_a_hold() -> void:
 	await get_tree().physics_frame
 	assert_true(run.finished and run.result.done, "held at the terminal = done")
 	assert_eq(int(run.result.stars), 3, "never seen = 3 stars")
-	run.queue_free()
+	run.free()
 	DirAccess.remove_absolute(TEST_PATH)
 
 
@@ -143,7 +144,7 @@ func test_lobby_lists_this_weeks_contracts() -> void:
 	var page: Control = lobby.open_contracts()
 	var starts := page.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Start")
 	assert_eq(starts.size(), 3, "three contracts this week")
-	lobby.queue_free()
+	lobby.free()
 
 
 func test_end_screen_shows_stars_and_says_nothing_is_earned() -> void:
@@ -161,5 +162,5 @@ func test_end_screen_shows_stars_and_says_nothing_is_earned() -> void:
 	assert_true(texts.has(ContractRun.end_text(run.result)), "stars shown")
 	assert_true(texts.any(func(t: String) -> bool: return t.contains("no rewards")), "no rewards")
 	assert_false(run.touch.enabled, "controls off behind the result")
-	run.queue_free()
+	run.free()
 	DirAccess.remove_absolute(TEST_PATH)

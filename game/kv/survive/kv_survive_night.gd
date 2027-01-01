@@ -867,6 +867,7 @@ func _settings(on: bool) -> void:
 		set_page.changed.connect(func() -> void:
 			KvPrefs.paint(_air)
 			walker.eye.as_liked()
+			_ear_as_liked()
 			walker.screen.changes.emit(1.0))
 		set_page.view_wanted.connect(func() -> void:
 			walker.screen.view_pressed.emit()
@@ -2447,9 +2448,19 @@ func _feel_hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String, 
 
 const EARS := ["off", "team", "near"]
 
+## Whom you want to hear (the setting). In the middle of a night the server hears of it too.
+func _ear_as_liked() -> void:
+	var to := maxi(EARS.find(str(KvPrefs.v("hear"))), 0)
+	if voice == null or voice.ear == to:
+		return
+	voice.ear = to
+	if link and voice.is_inside_tree():
+		link._do({"do": "ears", "v": to})
+
+
 func _voices() -> void:
 	voice = KvVoice.new()
-	voice.ear = maxi(EARS.find(str(KvPrefs.v("hear"))), 0)
+	_ear_as_liked()
 	voice.where = func(n: int) -> Vector3:
 		var id := "p%d" % n
 		return head_of(id) if others.has(id) and others[id].look.visible else Vector3.INF
