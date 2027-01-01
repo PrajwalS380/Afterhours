@@ -49,7 +49,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	if film:
-		cam.fov = 30.0
+		cam.fov = 19.0
 	else:
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 		cam.size = 2.0

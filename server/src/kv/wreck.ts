@@ -19,7 +19,7 @@ const KV_WRECK_FIRST = 2026 * 12 + 11;             // December 2026
 const KV_WRECK_LIMIT = 2000;                       // Mohar in one month
 const KV_WRECKS = [
   { id: "rainkeeper", top: "kestrel/cloudburst", with: ["kestrel/clockmaker", "revolver/ferryman", "longshot/bird_watcher", "winch/tram_driver",
-    "vesper/gold_seams", "khatmal/salt_tide", "shikra/moss_garden", "breaker/cinder", "rifle/gold_seams"] },
+    "set/rainkeeper", "khatmal/salt_tide", "shikra/moss_garden", "breaker/cinder", "rifle/gold_seams"] },
   { id: "tin_circus", top: "breaker/tin_tiger", with: ["breaker/tea_seller", "shotgun/lorry_driver", "khatmal/radio_mender", "shikra/tailor",
     "kestrel/cinder", "vesper/moss_garden", "winch/gold_seams", "revolver/salt_tide", "longshot/cinder"] },
   { id: "paper_sail", top: "vesper/kite_cutter", with: ["vesper/projectionist", "rifle/lightkeeper", "longeye/map_maker", "bagula/fisher",
