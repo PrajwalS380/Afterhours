@@ -20,7 +20,9 @@ const KINDS := [
 		"rows": [[36.2, 46.0, -9.0, 0.0, 12.6], [-14.0, -4.0, -9.0, 0.0, 9.8], [38.4, 47.5, 7.5, 16.5, 9.6], [-15.5, -6.2, 7.5, 16.5, 12.9]],
 		"rooms": [["C", "strong", 10, Vector2(26.5, -10.1)], ["G", "strong", 12, Vector2(15.7, 27.4)]]},
 	{"middle": Vector3(18, 0, -11), "half": Vector2(28, 17), "slabs": [[-7.5, 0.0, -26.5, 3.0], [40.0, 42.0, -26.5, 3.0], [0.0, 40.0, -26.5, -24.0], [0.0, 40.0, 0.0, 3.0]], "houses": {"S": "tram_shed"}, "floors": {"S": [0.0, 4.4]},      # one house alone, its tracks come in from the west
-		"rows": [], "rooms": [["S", "strong", 12, Vector2(18.4, -21.2)]]}]
+		"rows": [], "rooms": [["S", "strong", 12, Vector2(18.4, -21.2)]]},
+	{"middle": Vector3(15, 0, -22), "half": Vector2(17.5, 26), "slabs": [[-2.5, 32.5, 0.0, 3.8], [-2.5, 0.0, -46.5, 0.0], [30.0, 32.5, -46.5, 0.0], [0.0, 30.0, -46.5, -44.0]], "houses": {"K": "cinema"}, "floors": {"K": [0.0, 4.6]},      # alone too, its front to the south
+		"rows": [], "rooms": [["K", "strong", 14, Vector2(15.0, -23.1)]]}]
 ## What a block of the two houses is for steps and bullets
 const NAMES := {"wall": "house wall", "floor": "stone floor", "roof": "stone roof"}
 const STUFFS := {"wood": "furniture", "steel": "iron thing", "cloth": "cloth thing", "stone": "stone thing", "brick": "house wall"}
@@ -47,6 +49,11 @@ static func all() -> Array:
 				half = Vector2(half.y, half.x)
 			_all.append({"id": s.id, "kind": kind, "at": at, "rect": Rect2(Vector2(s.x, s.z) - half, half * 2.0)})
 	return _all
+
+
+## Is this a street's name, or the beginning of one of its houses' names ("T1", "S1S")? Names in sites.json may begin with any letter.
+static func owns(name_: String) -> bool:
+	return all().any(func(t: Dictionary) -> bool: return name_.begins_with(t.id))
 
 
 ## The street whose ground this is (x, z of the world), or {}.
@@ -126,6 +133,8 @@ static func house_at(p: Vector3) -> String:
 			out = "W"
 	elif t.kind == 2:
 		out = "S" if q.x > 0.3 and q.x < 39.7 and q.z < -0.3 and q.z > -23.7 and q.y > -0.5 and q.y < 8.2 else ""
+	elif t.kind == 3:
+		out = "K" if q.x > 0.3 and q.x < 29.7 and q.z < -0.3 and q.z > -43.7 and q.y > -0.5 and q.y < 9.0 else ""
 	elif q.x > 0.3 and q.x < 31.7 and q.z < -0.3 and q.z > -13.7 and q.y > -0.5 and q.y < 10.6:
 		out = "" if q.x > 8.75 and q.x < 23.25 and q.z > -6.85 else "C"        # its yard is open to the sky
 	elif q.x > -3.7 and q.x < 35.7 and q.z > KvStreet.WIDE + 0.3 and q.z < KvStreet.WIDE + 21.7 and q.y > -0.5 and q.y < 8.4:

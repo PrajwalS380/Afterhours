@@ -116,12 +116,12 @@ static func ready(b: KvBody, kind: String, level: int, wait := false) -> bool:
 				_meshes[key] = _made(_cut(about, kind, level))
 			else:
 				var out := []
-				_work[key] = [WorkerThreadPool.add_task(func() -> void: out.append(_cut(about, kind, level)), true), out]
+				_work[key] = [LooseJobs.start(func() -> void: out.append(_cut(about, kind, level))), out]
 				return false
 		if _work.has(key):
-			if not wait and not WorkerThreadPool.is_task_completed(_work[key][0]):
+			if not wait and not LooseJobs.done(_work[key][0]):
 				return false
-			WorkerThreadPool.wait_for_task_completion(_work[key][0])
+			LooseJobs.take(_work[key][0])
 			_meshes[key] = _made(_work[key][1][0])
 			_work.erase(key)
 	if wait:
@@ -193,7 +193,7 @@ static func drops_material() -> ShaderMaterial:
 static func drops(b: KvBody) -> ArrayMesh:
 	if _drops.has(b.who):
 		return _drops[b.who]
-	var h: KvHead = b.worn.head()
+	var h: KvHead = KvWorn.head_of(b)
 	_file("rainkeeper", 2)
 	var fit: Dictionary = _fits["rainkeeper"]
 	var size: float = (h.front - h.back) / (fit.head.front - fit.head.back)
@@ -240,7 +240,7 @@ static func _about(b: KvBody) -> Dictionary:
 	var bones := {}
 	for n: String in ["neck01", "upperarm01_L", "upperleg01_L", "lowerarm01_L", "wrist_L", "foot_L", "lowerleg01_L"]:
 		bones[n] = b.bone_rest(n)
-	return {"name": b.who, "binds": binds, "bones": bones, "head": b.worn.head(), "shirt": b.mesh_of("cloth").surface_get_arrays(0)}
+	return {"name": b.who, "binds": binds, "bones": bones, "head": KvWorn.head_of(b), "shirt": b.mesh_of("cloth").surface_get_arrays(0)}
 
 
 static var _lock := Mutex.new()
