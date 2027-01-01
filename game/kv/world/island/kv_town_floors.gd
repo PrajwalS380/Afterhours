@@ -7,20 +7,26 @@ extends RefCounted
 ##                                   #  ground lies between. {} when there is no way
 
 const OVER := 1.6                        ## m over the street: from here on it's another floor
-const HOUSES := {"M": "merchant", "W": "works"}
 
-static var _nets := {}                   ## "M" or "W" → AStar3D in the street's own metres
+static var _nets := {}                   ## "M", "W", "C", "G" → AStar3D in the street's own metres
 static var _feet := {}                   ## … → its points where a stair begins
 static var _spots := {}
 
 
+static func _kind(house: String) -> int:
+	for k in KvTowns.KINDS.size():
+		if KvTowns.KINDS[k].houses.has(house):
+			return k
+	return 0
+
+
 static func net(house: String) -> AStar3D:
 	if not _nets.has(house):
-		var w := KvStreet.ways(HOUSES[house])
+		var w := KvStreet.ways(KvTowns.KINDS[_kind(house)].houses[house])
 		var n := AStar3D.new()
 		for i in w.points.size():
 			n.add_point(i, w.points[i][0])
-			n.set_point_disabled(i, walled(w.points[i][0]))
+			n.set_point_disabled(i, walled(w.points[i][0], _kind(house)))
 		var feet := []
 		for l: Array in w.links:
 			if l[2] in ["window", "jump"]:       # those are for people in a hurry
@@ -30,14 +36,24 @@ static func net(house: String) -> AStar3D:
 				for i: int in [l[0], l[1]]:
 					if n.get_point_position(i).y < 0.35 and i not in feet and not n.is_point_disabled(i):
 						feet.append(i)
+		var met := {}                             # a room one enters only by its window is none of theirs
+		var next := feet.duplicate()
+		while not next.is_empty():
+			var i: int = next.pop_back()
+			if not met.has(i) and not n.is_point_disabled(i):
+				met[i] = true
+				next.append_array(Array(n.get_point_connections(i)))
+		for i in n.get_point_ids():
+			if not met.has(i) and n.get_point_position(i).y > OVER:
+				n.set_point_disabled(i)
 		_nets[house] = n
 		_feet[house] = feet
 	return _nets[house]
 
 
 ## On the island closed houses stand beside the two; the proof street had open ground there.
-static func walled(p: Vector3) -> bool:
-	return KvTowns.ROWS.any(func(r: Array) -> bool: return p.x > r[0] - 0.3 and p.x < r[1] + 0.3 and p.z > r[2] - 0.3 and p.z < r[3] + 0.3 and p.y < r[4])
+static func walled(p: Vector3, kind := 0) -> bool:
+	return KvTowns.KINDS[kind].rows.any(func(r: Array) -> bool: return p.x > r[0] - 0.3 and p.x < r[1] + 0.3 and p.z > r[2] - 0.3 and p.z < r[3] + 0.3 and p.y < r[4])
 
 
 static func up(p: Vector3) -> String:
@@ -48,7 +64,7 @@ static func up(p: Vector3) -> String:
 	if h != "":
 		return h
 	var q: Vector3 = (t.at as Transform3D).affine_inverse() * p         # on a balcony or an outside stair
-	return t.id + ("M" if q.z < KvStreet.WIDE * 0.5 else "W")
+	return t.id + str(KvTowns.KINDS[t.kind].houses.keys()[0 if q.z < KvStreet.WIDE * 0.5 else 1])
 
 
 static func _town(id: String) -> Dictionary:
@@ -69,6 +85,12 @@ static func _nearest(n: AStar3D, q: Vector3) -> int:
 			least = d
 			best = i
 	return best
+
+
+## Can somebody who takes the stairs stand here? (house by its letter, place in the street's own metres)
+static func reached(house: String, p: Vector3) -> bool:
+	var q := net(house).get_point_position(_nearest(net(house), p))
+	return absf(q.y - p.y) < 0.6 and Vector2(q.x - p.x, q.z - p.z).length() < 1.9
 
 
 ## Places in the world from the foot of the stairs that is best for `far` up to `to`, both ends included. [] = none.
@@ -130,10 +152,10 @@ static func spots(what: String) -> Array:
 	if not _spots.has(what):
 		var out := []
 		for t: Dictionary in KvTowns.all():
-			for h: String in HOUSES:
-				for c: Array in KvStreet.ways(HOUSES[h])[what]:
+			for h: String in KvTowns.KINDS[t.kind].houses:
+				for c: Array in KvStreet.ways(KvTowns.KINDS[t.kind].houses[h])[what]:
 					var p: Vector3 = c[0]
-					if p.y > OVER + (1.65 if what == "coats" else 0.0):
+					if p.y > OVER + (1.65 if what == "coats" else 0.0) and reached(h, p - Vector3(0, 1.65 if what == "coats" else 0.0, 0)):
 						out.append((t.at as Transform3D) * Transform3D(Basis(Vector3.UP, atan2(c[1].x, c[1].z)), p))
 		_spots[what] = out
 	return _spots[what]
@@ -145,9 +167,9 @@ static func window(p: Vector3, rng: RandomNumberGenerator) -> Array:
 	if t.is_empty():
 		return []
 	var all := []
-	for h: String in HOUSES:
-		for c: Array in KvStreet.ways(HOUSES[h]).cover:
-			if c[0].y > OVER and c[3] == "over":
+	for h: String in KvTowns.KINDS[t.kind].houses:
+		for c: Array in KvStreet.ways(KvTowns.KINDS[t.kind].houses[h]).cover:
+			if c[0].y > OVER and c[3] == "over" and reached(h, c[0]):
 				all.append(c)
 	var one: Array = all[rng.randi() % all.size()]
 	return [(t.at as Transform3D) * (one[0] as Vector3), (t.at.basis as Basis) * (one[1] as Vector3)]

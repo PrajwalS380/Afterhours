@@ -5,7 +5,7 @@ import sys
 
 import numpy as np
 
-LAYERS = ("paint", "mossy", "brick", "stone", "setts", "tiles", "boards", "painted_boards", "roof", "wavy_iron", "painted_iron", "concrete", "plain")
+LAYERS = ("paint", "mossy", "brick", "stone", "setts", "tiles", "boards", "painted_boards", "roof", "wavy_iron", "painted_iron", "concrete", "plain", "weave")      # weave: sackcloth, woven in the shader
 ID = {n: i for i, n in enumerate(LAYERS)}
 RUNS_UP = {"wavy_iron", "painted_iron", "roof"}          # its lines run up and down in the picture
 TEXEL = 0.11
@@ -39,7 +39,7 @@ def _who():
     got = "?"
     while f:
         c = f.f_code
-        if c.co_filename.endswith(("dress.py", "things.py")) and not c.co_name.startswith("<"):
+        if c.co_filename.endswith(("dress.py", "dress2.py", "things.py")) and not c.co_name.startswith("<"):
             got = c.co_name
             break
         f = f.f_back
@@ -66,6 +66,7 @@ class Kit:
         self.tri1, self.trik1, self.tri2 = [], [], []
         self.only = None                                 # 1 or 2: what is made now stands in for finer things, at this level only
         self.who = []
+        self.least = 0.0                                   # slanted edges narrower than this are left away: 12 faces in place of 44
         self.V = []                                      # which piece a corner belongs to
 
     # ------------------------------------------------ the one way in
@@ -147,7 +148,7 @@ class Kit:
         if size.min() <= 1e-6:
             return
         grain = "xyd".index(grain) if grain else int(np.argmax(size))
-        e = min(edge, size.min() * 0.45)
+        e = min(edge, size.min() * 0.45) if edge >= self.least else 0.0
         lo, hi = np.array([x0, y0, d0], float), np.array([x1, y1, d1], float)
         off = self.rng.random(2) * 4 if s.layer != ID["setts"] else np.zeros(2)
         for ax, sg, nm in ((0, -1, "l"), (0, 1, "r"), (1, 1, "u"), (1, -1, "d"), (2, -1, "f"), (2, 1, "b")):
@@ -260,10 +261,11 @@ class Kit:
         for a, b in zip(pts, pts[1:]):
             self.rod(a, b, r, s, sides, tint)
 
-    def soft(self, x0, x1, y0, y1, d0, d1, s, bulge=0.25, cuts=4, tint=None, rough=0.0):
-        """A stuffed thing: bale, sack, cushion. Flat below, round everywhere else."""
+    def soft(self, x0, x1, y0, y1, d0, d1, s, bulge=0.25, cuts=4, tint=None, rough=0.0, hid=(), sag=None):
+        """A stuffed thing: bale, sack, cushion. Flat below, round everywhere else. hid: sides (axis, -1 or 1) that touch
+        a neighbour: only as large faces. sag: how far each of its four upper corners hangs down, 0 to 1."""
         c, h = np.array([(x0 + x1) / 2, (y0 + y1) / 2, (d0 + d1) / 2]), np.array([x1 - x0, y1 - y0, d1 - d0]) / 2
-        g = np.linspace(-1, 1, cuts + 1)
+        g = np.linspace(-1, 1, cuts + 1) if cuts != 3 else np.array([-1, -0.74, 0.74, 1])      # three: all the bend at the edges
         U, V = np.meshgrid(g, g)
         U, V = U.ravel(), V.ravel()
         k = cuts + 1
@@ -285,12 +287,18 @@ class Kit:
                 r = q * (1 - bulge) + r * bulge
                 if rough:
                     r *= 1 + rough * (np.sin(r[:, :1] * 5 + seed[0]) + np.sin(r[:, 1:2] * 6 + seed[1]) + np.sin(r[:, 2:] * 7 + seed[2])) / 3
+                if sag is not None:
+                    (s0, s1), (s2, s3) = sag
+                    u, w = (np.clip(r[:, 0], -1, 1) + 1) / 2, (np.clip(r[:, 2], -1, 1) + 1) / 2
+                    e = np.maximum(np.abs(r[:, 0]), np.abs(r[:, 2])) ** 3
+                    fall = ((s0 * (1 - w) + s1 * w) * (1 - u) + (s2 * (1 - w) + s3 * w) * u) * e
+                    r[:, 1] -= fall * np.clip(r[:, 1] + 1, 0, 2) / 2
                 n = np.sign(r) * np.abs(r) ** 5 / h
                 n += q * 0.02
                 t = np.zeros(3)
                 t[a if a != 1 else b] = 1
                 uv = np.stack([(U * h[a]) if a != 1 else (V * h[b]), -(V * h[b]) if a != 1 else -(U * h[a])], 1) + off
-                self.add(c + r * h, n, t, uv, tri, s, None, tint, tri1=tri1, big=h * 2)
+                self.add(c + r * h, n, t, uv, tri1 if (ax, sg) in hid else tri, s, None, tint, tri1=tri1, big=h * 2)
 
     def sweep(self, prof, a, b, out, s, caps=True):
         """A moulding: prof is a list of (away from the wall, up), from below to above, drawn from a to b. out: unit way off the wall."""

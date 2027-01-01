@@ -21,10 +21,10 @@ func _ready() -> void:
 	var pairs := []
 	if OS.get_cmdline_user_args().has("--towns"):          # into the houses of each street, from one to the other, and out again
 		for t: Dictionary in KvTowns.all():
-			var m := KvTowns._out(t, KvTowns.ROOMS[0][3])
-			var w := KvTowns._out(t, KvTowns.ROOMS[1][3])
-			for k in KvTowns.GATES.size():
-				var p := KvTowns._out(t, KvTowns.GATES[k])
+			var m := KvTowns._out(t, KvTowns.KINDS[t.kind].rooms[0][3])
+			var w := KvTowns._out(t, KvTowns.KINDS[t.kind].rooms[1][3])
+			for k in KvTowns.gates(t.kind).size():
+				var p := KvTowns._out(t, KvTowns.gates(t.kind)[k])
 				pairs.append([p, m if k % 2 == 0 else w])
 				pairs.append([w if k % 2 == 0 else m, p])
 			pairs.append([m, w])
