@@ -27,7 +27,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
 | K-26 Passers-by | joined by the Lead. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
-| W-4 The cinema | in review. **Open: its place on the island, a phone** | `renders/W-4-cinema.webp` (colour), `W-4-cinema-grey.webp` (plan) | Seats and cases are square from near; all lamps burn steadily, so the screen is only lit, nothing runs on it |
+| W-4 The cinema | in review. **Open: a phone** | `renders/W-4-cinema.webp` (colour), `W-4-cinema-grey.webp` (plan) | Seats and cases are square from near; all lamps burn steadily, so the screen is only lit, nothing runs on it |
 | K-63 Out of the sea on foot | in review | none: nothing looks different | The foot of stairs still stops somebody who runs exactly into its corner (Lead's, see below) |
 | K-62 Clean light on the walls, 2 MB less | in review. **Open: a phone** | `renders/K-62.webp`: before (left) and after | 2 MB more of a phone's memory for each street that is near |
 | K-60 The tram shed (W-4) | in review. **Needs the Lead: its place on the island** | `renders/K-60.webp`: day, rain, night on Middle, the last one on Low | The warm lamp light lies very evenly over the walls at night |
@@ -82,26 +82,24 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - **The biggest saving left:** the characters of the old modes (`game/art/characters`), 18.4 MB. They stay as long as the old modes can be played: a question for the owner.
 
 ## W-4: the cinema (1 January 2027)
-`renders/W-4-cinema.webp`: night, night, night, night, day, day, all on Middle. `W-4-cinema-grey.webp`: the plan. 30 × 44 m, two floors, 16 rooms. No new surface or picture.
+`renders/W-4-cinema.webp`: where it stands by day and night, the hall, behind the screen, the foyer, the balcony by day; all on Middle. `W-4-cinema-grey.webp`: the plan
+(before the last change below). 30 × 44 m, two floors, 16 rooms. No new surface or picture.
 
 - **What it is:** an old picture house. Fins and a film reel over the doors, a foyer with marble pillars, rows of red seats under a balcony, a torn screen that
   still glows, and behind it a stage with painted scenery and a bridge. Upstairs a tea room, the projection room with its two machines, an office, a room of old posters.
-- **To fight in, measured by `fight_check.py`: PASS.** 15 ways in on four sides. Upstairs one can go all the way round. Three fights of eight: nobody stuck, most
-  takedowns in one room 21 of 69 (the hall), camera nearer than 1.2 m in 3.2 to 4.1 % of the time. The stage is the worst room for the camera: 10 %.
+- **It stands on the island** as S2 at (305, 108), front to the south (kind 3 of `KvTowns`). Walk of the computer players: island 47 of 47, houses 140 of 140.
+- **Two faults found on the way, both in the plan that had passed:** (1) two crates shut the foot of both stairs behind the stage: from the hall one went 108 m round, now 20 m.
+  Found by the test "a way out of every corner". (2) With these stairs open more fights fell in the hall, so torn-out seats stand there in high piles (1.9 to 2.0 m), which the Lead wanted.
+- **To fight in, measured by `fight_check.py`: PASS.** 15 ways in on four sides. Three fights count; I ran twelve: the hall has 16 to 42 % of the takedowns, 26 % on average,
+  over a third in two of twelve. Nobody stuck. Camera nearer than 1.2 m: 0.8 to 1.8 % of the time with inner walls cut open.
 - **Down from above:** out of the upper windows onto the roof over the doors or the tin roofs at the sides, and from there to the ground; over the balcony's rail into the hall.
-- **Robots' ways:** 696 points, 0 lost; 79 short ways laid by `ways.py`.
-- **Size in the phone file: +2,221 KB.** More than the tram shed's 1,500 KB: it has nearly half as much floor again, and the seats. In one picture 19 to 39 draws and 40,000 to 86,000 triangles.
-  `light.res` is 285 KB, over 200 KB: **please say yes or no.**
-- The Lead's wish for other woods: cases in six old paints, here only. The sky's light on the outside by night: here the lamps on the big roof shine up the front; the side walls are still dark.
+- **Size in the phone file: +2,291 KB.** In one picture on the island 57 to 65 draws and 125,000 to 145,000 triangles, ground and plants included. `light.res` 288 KB (the Lead's yes).
 - No words, no faces; the poster frames hold a sun and waves. The rays over the reel first looked like a cross, so I made them a fan.
-- **Staged:** the film (a person of the game walks written ways), and it stands alone on a plain.
+- **Weakest:** the white side walls have the same dark spots again and again; they are dark at night above the lamps. Seats and cases are square from near.
+- **Staged:** the film (a person of the game walks written ways), and there it stands alone on a plain.
 
-**Asks for the Lead: so that it stands on the island.** Kind 3 in `KvTowns.KINDS`, and `"kind": 3` in `sites.json`; level ground 35 × 52 m:
-```gdscript
-	{"middle": Vector3(15, 0, -19.6), "half": Vector2(19, 28), "paved": [0.0, 30.0], "houses": {"K": "cinema"}, "floors": {"K": [0.0, 4.6]},
-		"rows": [], "rooms": [["K", "strong", 14, Vector2(15.0, -23.1)]]}
-```
-`house_at`: `elif t.kind == 3: out = "K" if q.x > 0.3 and q.x < 29.7 and q.z < -0.3 and q.z > -43.7 and q.y > -0.5 and q.y < 9.0 else ""`. Like the shed it has only one house, so the same lines of `floor_below` and `KvTownFloors` count for it.
+**In the Lead's files, as asked:** `sites.json`, `kv_towns.gd`, `tools/kv/island/map.py`, `ground.bin`, `grows.json`, `map/island.webp`, four tests' counts; D-3115 in `docs/decisions.md`.
+Not asked for: in `tools/kv/island/ground.py` a site's own ground now stays level up to its edge, also beside a neighbour (one corner of S2 lay 24 cm low).
 
 ## K-63: places where one is stuck (1 January 2027)
 Agent D's robot player named six places in my folders. I ran it again on this branch, longer, and probed each place in 16 directions.
