@@ -76,6 +76,10 @@ func _ready() -> void:
 		_news.clear()
 	hiding()                                 # or whoever first looks for cover makes everybody wait
 	rules.wave.connect(_wave)
+	struck.connect(func(who: String, _by: String, _how: Dictionary) -> void:      # whoever is hit lets go of the one they help
+		var o: KvGuest = others.get(who) as KvGuest
+		if o and o.prying.begins_with("lift/"):
+			o.prying = "")
 	rules.went_down.connect(_went_down)
 	rules.went_out.connect(_went_out)
 	rules.went_down.connect(func(who: String) -> void: tell(_fell(who, "down")))
@@ -398,12 +402,19 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 		return
 	if g.gone() or rules.people[g.id].state != "up":
 		return
+	if g.prying.begins_with("lift/") and (str(e.get("do", "")) in ["blow", "slip", "toss", "fire"] or e.get("do") == "take" and not str(e.get("id", "")).begins_with("lift/")):
+		g.prying = ""                        # no hand is free for that
 	match str(e.get("do", "")):
 		"take":
 			_takes(g, str(e.get("id", "")))
 		"pry":                                 # the lid gives way only to somebody who really worked at it
-			var c := _crate(str(e.get("id", "")))
+			if g.prying.begins_with("lift/") and g.lift_sure:
+				return
 			g.prying = ""
+			if str(e.get("id", "")).begins_with("lift/"):
+				_kneels(g, str(e.id))
+				return
+			var c := _crate(str(e.get("id", "")))
 			if not c.is_empty() and not c.open and _reach(g, c.at):
 				g.prying = c.id
 				g.pry_from = tick
@@ -542,6 +553,8 @@ func _takes(g: KvGuest, id: String) -> void:
 			if g.prying == id and tick - g.pry_from >= int(KvCrates.takes(c) * 0.8 * Engine.physics_ticks_per_second) and _reach(g, c.at):
 				crates.open(c, g.id)
 			g.prying = ""
+		"lift":                                # held to the end over there. Here it ends when the server's own clock says so
+			g.lift_sure = g.prying.begins_with("lift/")
 		"wrap":
 			var c := _crate(id.trim_prefix("wrap/"))
 			if not c.is_empty() and _reach(g, c.at) and crates.bandage(c):
@@ -589,6 +602,31 @@ func _takes(g: KvGuest, id: String) -> void:
 				g.wear = take_coat(from, g.id)
 				g.busy_until = tick + 18
 				wears.emit(g.id)
+
+
+# Helping a teammate up. The phone says when its finger goes down and when it lets go; everything else is counted here: the same
+# team, within reach all the time, on one spot, unhurt, for KvSurvive.LIFT_S of this clock. A finger that was held to the end is
+# enough even when the line was slow in telling of its beginning.
+const KNEELS_M := 0.8                    ## m a helper may drift, or they have gone away
+const SILENT_S := 1.0
+
+func _kneels(g: KvGuest, id: String) -> void:
+	var who := _name(id.trim_prefix("lift/p").to_int()) if id.trim_prefix("lift/p").is_valid_int() else ""
+	if who == "" or who == g.id or not mates(g.id, who) or rules.people[who].state != "down" or not _reach(g, where(who)):
+		return
+	g.prying = "lift/" + who
+	g.lift_sure = false
+	g.pried_at = g.at()
+	g.goal = null
+
+
+func _helps_up(g: KvGuest, dt: float) -> void:
+	var who := g.prying.trim_prefix("lift/")
+	var p: KvSurvive.Person = rules.people.get(who)
+	if p == null or p.state != "down" or rules.people[g.id].state != "up" or not _reach(g, where(who)) or g.at().distance_to(g.pried_at) > KNEELS_M or not g.lift_sure and g.silent(SILENT_S):
+		g.prying = ""
+		return
+	rules.lift(who, dt / g.needs.job_time(), g.id)      # cold hands need longer, here as on the phone
 
 
 ## Where they stood on the shooter's own picture.
@@ -654,7 +692,9 @@ func _physics_process(dt: float) -> void:
 	for g: KvGuest in guests():
 		if g.fists.gun and not g.gone():
 			_threaten(g.id, head_of(g.id), -(Basis(Vector3.UP, g.last.yaw) * Basis(Vector3.RIGHT, g.last.pitch)).z, dt)
-		if g.prying != "" and (g.at().distance_to(g.pried_at) > 1.0 or rules.people[g.id].state != "up"):
+		if g.prying.begins_with("lift/"):
+			_helps_up(g, dt * speed)
+		elif g.prying != "" and (g.at().distance_to(g.pried_at) > 1.0 or rules.people[g.id].state != "up"):
 			g.prying = ""
 		if rules.phase == "storm" and rules.people[g.id].state == "up" and hall.inside(g.at()):
 			if not rules.may_enter(g.id):

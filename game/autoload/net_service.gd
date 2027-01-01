@@ -165,12 +165,12 @@ static func clean_name(raw: Variant) -> String:
 	return out if out != "" else "Player"
 
 
-## ENet drops a peer's unreliable packets (our snapshots and inputs) when its round trip jumps, and by default
-## climbs back by 2/32 every 5 s: one stall on a busy machine or a phone could starve a player of snapshots for a
-## minute while reliable events still arrived (L-243). We already cope with lost snapshots ourselves, so: still back
-## off a little when the round trip grows, but recover fully on the next good acknowledgement.
+## ENet has a brake: when answers take longer than the luckiest one of the last second, it throws a peer's unreliable
+## packets (our snapshots and inputs) away, down to 1 in 32. Full recovery with the next good answer (L-243) wasn't enough:
+## one lucky round trip of 2 ms made every normal one of 20 ms "late", and a phone on a good line saw nothing for 1.5 s
+## (measured with 50 phones, LB-4). We send a few kB a second and cope with lost packets ourselves: no brake.
 const THROTTLE_INTERVAL_MS := 1000
-const THROTTLE_DECELERATION := 2
+const THROTTLE_DECELERATION := 0
 const PEER_TIMEOUT_LIMIT := 32          ## ENet's default retry limit
 const PEER_TIMEOUT_MIN_MS := 15000      ## D-1460: survive a long freeze while a map builds (ENet default 5000)
 const PEER_TIMEOUT_MAX_MS := 40000      ## (ENet default 30000)

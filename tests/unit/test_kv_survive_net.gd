@@ -369,3 +369,30 @@ func test_others_see_how_your_gun_looks() -> void:
 	assert_true(KvSurviveNight.dress_from(seen, {"what": "kestrel", "slung": [{}, {}], "l": ["", "", ""]}), "and plain again")
 	assert_eq(seen, {})
 	await _end(h)
+
+
+## The line is bad: a sign, never a word. It comes when nothing was heard for a second and doesn't flicker (D-2020).
+func test_a_bad_line_has_a_sign() -> void:
+	var l := KvSurviveLink.new()
+	assert_eq(l.bad(), 0.0, "playing alone: no line, no sign")
+	l.on = true
+	l._quiet_s = 0.2
+	assert_eq(l.bad(), 0.0, "a wavering line is nothing to show")
+	l._quiet_s = 1.1
+	assert_eq(l.bad(), 1.0)
+	l._cut_s = 3.0
+	assert_eq(l.bad(), 2.0, "gone")
+	var s := KvScreen.new()
+	s.line_bad = 1.0
+	for i in 10:
+		s._line(0.1)
+	assert_near(s._line_k, 1.0, 0.01)
+	s.line_bad = 0.0
+	for i in 15:
+		s._line(0.1)
+	assert_near(s._line_k, 1.0, 0.01, "stays a moment")
+	for i in 15:
+		s._line(0.1)
+	assert_eq(s._line_k, 0.0, "and goes")
+	s.free()
+	l.free()

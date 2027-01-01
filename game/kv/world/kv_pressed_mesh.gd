@@ -9,14 +9,23 @@ extends ArrayMesh
 static var packing := false                ## while a file is written: nothing is unpacked
 static var _later := false                 ## while all() reads: it unpacks them together
 
+var sides := {}                            ## "front", "back" → ArrayMesh: what of it is seen from one side only
+
 @export var pressed: Array[KvPressed]:
 	set(v):
 		if packing or _later:
 			pressed = v
 			return
 		clear_surfaces()
+		sides.clear()
 		for q in v:
 			q.add_to(self)
+
+
+func side(what: String) -> ArrayMesh:
+	if not sides.has(what):
+		sides[what] = ArrayMesh.new()
+	return sides[what]
 
 
 static func all(paths: Array) -> Dictionary:

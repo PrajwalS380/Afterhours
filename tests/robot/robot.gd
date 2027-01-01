@@ -40,6 +40,7 @@ var _was_feet := Vector3.INF
 var _behind := 0.0
 var _q := PhysicsPointQueryParameters3D.new()
 var _ray := PhysicsRayQueryParameters3D.new()
+var _shut := []                          ## places of the net that didn't let it through on this way
 var _fell_from := INF
 
 
@@ -299,10 +300,20 @@ func walk_to(to: Vector3, fast := false) -> String:
 
 
 func walk(way: PackedVector3Array, fast := false) -> String:
+	_shut = []
+	var said := await _walk(way, fast)
+	if map:
+		map.open(_shut)
+	return said
+
+
+func _walk(way: PackedVector3Array, fast: bool) -> String:
 	var k := 0
 	var best := INF
 	var since := 0.0
 	var tries := 0
+	var falls := 0
+	var trail: PackedVector3Array = [feet()] # free places behind it, one each metre
 	var stood := feet()                      # where it was …
 	var stands := 0.0                        # … and for how long it hasn't left that place though the stick is pulled
 	while k < way.size():                    # where a stair begins it goes close: nobody turns into a rail
@@ -327,20 +338,48 @@ func walk(way: PackedVector3Array, fast := false) -> String:
 		if stood.distance_to(at) > 0.35:
 			stood = at
 			stands = 0.0
+		if trail[-1].distance_to(at) > 1.0:
+			trail.append(at)
+			if trail.size() > 12:
+				trail.remove_at(0)
+		if walker.body.is_on_floor() and to.y != INF and at.y < to.y - 1.5 and gap.length() < 1.0:      # it has fallen: what it wanted is overhead now
+			var up := map.way(at, way[-1]) if map else PackedVector3Array()
+			falls += 1
+			if falls > 4 or up.is_empty():
+				stop()
+				return "no way" if up.is_empty() else "stuck"
+			way = up
+			k = 0
+			best = INF
+			since = 0.0
+			stands = 0.0
+			continue
 		if (since > 2.5 or stands > 1.0) and not walker.body.is_mantling():
 			if stands > 1.0:
 				tries += 1
 			if stands > 1.0 and tries == 1:
 				fault("stuck", at, _touches(gap))
-			if tries > 5:
-				fault("stuck for good", at, _touches(gap))
+			if tries > 8:
+				var wall := _touches(gap)
+				if await _walks_away():
+					fault("doesn't get through", at, wall)
+				else:
+					fault("stuck for good", at, wall)
 				stop()
 				return "stuck"
-			await _loose(gap, tries)
+			if tries in [3, 6]:              # about 3 s: this way doesn't go. Back to where it was free, and another one
+				_shut.append_array(map.shut(at + gap.normalized() * 0.5))
+				await _back(trail[-mini(2 if tries == 3 else 5, trail.size())])
+			else:
+				await _loose(gap, tries)
 			since = 0.0
 			stands = 0.0
 			best = INF
 			var again := map.way(feet(), way[-1])
+			if again.is_empty() and not _shut.is_empty():      # no other way: then once more through here
+				map.open(_shut)
+				_shut = []
+				again = map.way(feet(), way[-1])
 			if not again.is_empty():
 				way = again
 				k = 0
@@ -355,6 +394,30 @@ func walk(way: PackedVector3Array, fast := false) -> String:
 		await tick()
 	stop()
 	return ""
+
+
+## Is it a trap, or only a way that doesn't go? Free is who gets 1.5 m away in one of eight directions.
+func _walks_away() -> bool:
+	var from := feet()
+	for k in 8:
+		var a := TAU * k / 8.0
+		for i in roundi(1.2 / DT):
+			go(Vector3(sin(a), 0, cos(a)))
+			await tick()
+			if feet().distance_to(from) > 1.5:
+				return true
+	return false
+
+
+## Back to a place where it stood freely, for 3 s at most.
+func _back(to: Vector3) -> void:
+	for i in roundi(3.0 / DT):
+		var gap := to - feet()
+		gap.y = 0.0
+		if gap.length() < 0.3:
+			return
+		go(gap, 0.62 if gap.length() < 0.6 else PULL)
+		await tick()
 
 
 ## What a person does who doesn't get on: a step back and aside, then a jump.
@@ -403,7 +466,7 @@ func set_down(p: Vector3, yaw := 0.0) -> void:
 # ---------------------------------------------------------------- what it found
 
 const NEAR := 3.0                        ## m: faults of one kind so near each other are one
-const ORDER := ["fell through", "fell", "stuck for good", "no way", "closed in", "no answer", "the picture shakes", "crooked legs", "camera in a wall", "camera in the ground", "stuck", "a wall between camera and player", "camera jumps"]
+const ORDER := ["fell through", "fell", "stuck for good", "doesn't get through", "no way", "closed in", "no answer", "the picture shakes", "crooked legs", "camera in a wall", "camera in the ground", "stuck", "a wall between camera and player", "camera jumps"]
 
 func _report(said: String, out: String) -> void:
 	var all := faults.values()

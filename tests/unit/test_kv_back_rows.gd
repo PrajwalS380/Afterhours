@@ -24,4 +24,4 @@ func test_every_neighbour_is_a_house_as_high_as_its_block() -> void:
 		assert_between(t.basis.x.length(), 0.6, 1.45, "%s isn't stretched much" % p.id)
 	assert_true(kinds.size() >= 10, "ten kinds of houses, not two: %d" % kinds.size())
 	for id: String in kinds:
-		assert_true(ResourceLoader.exists(KvBackRows.FAR_FILES % id), "%s for far away" % id)
+		assert_true(ResourceLoader.exists(KvQuarterLook.HOUSES + id + "/far.res"), "%s for far away" % id)

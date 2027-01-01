@@ -22,7 +22,8 @@ var knows := {}                           ## num → tick until which they're to
 var away_s := 0.0
 var foe_s := 0.0
 var shown := 0                            ## the tick their picture showed when they fired
-var prying := ""                          ## the crate they work at
+var prying := ""                          ## the crate they work at, or who they help up: "lift/p3"
+var lift_sure := false                   ## their phone held on to the end: the last ticks are the server's
 var mend_from := 1 << 40                 ## the tick their hands began at a bandage
 var pry_from := 0                         ## tick
 var pried_at := Vector3.INF
@@ -67,6 +68,7 @@ func again_here(peer_: int) -> void:
 	_heard = false
 	_dry = 0
 	_owed = 0
+	prying = ""
 	away_s = 0.0
 	want = ""
 	trail = []
@@ -135,6 +137,11 @@ func _physics_process(dt: float) -> void:
 	foe_s -= dt
 	if foe_s <= 0.0 or foe_near != "" and (not _alive(foe_near) or night.where(foe_near).distance_to(at()) > 4.2 or body.horizontal_speed() > KvPace.RUNS):
 		foe_near = ""
+
+
+## Nothing heard for that long: nobody knows whether the finger is still down.
+func silent(seconds: float) -> bool:
+	return gone() or _dry > seconds * Engine.physics_ticks_per_second
 
 
 func _skip() -> void:

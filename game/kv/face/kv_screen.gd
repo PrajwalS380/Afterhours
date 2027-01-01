@@ -160,9 +160,11 @@ func finger_down(i: int, p: Vector2) -> void:
 			else:
 				bag.asks.emit("slot/%d" % k, {})
 			return
-	if voices_open:                          # a name: silent or not. Anywhere else: shut
+	if voices_open:                          # a name: silent or not. Its flag: somebody shall listen to that. Anywhere else: shut
 		var row := voice_row_at(p)
-		if row >= 0:
+		if row >= 0 and KvWhoSpoke.flag_of(voice_row(voice.spoke().find(row))).has_point(p):
+			voice.report(row)
+		elif row >= 0:
 			voice.hush(row, not voice.silent.has(row))
 		else:
 			voices_open = false
@@ -448,6 +450,7 @@ func _process(delta: float) -> void:
 	_place_chart()
 	_place_takedown()
 	_place_bag()
+	_line(delta)
 	_aim_s += delta
 	_lean_s += delta
 	if voice and "ear" in _small.values() and Time.get_ticks_msec() - _ear_at >= HOLD_MS and not voice.spoke().is_empty():
@@ -827,6 +830,8 @@ func _draw_voices() -> void:
 		KvSigns.draw(self, id if how != KvVoice.OFF else id + "_off", c, r * 0.54, Color(INK, (0.94 if how != KvVoice.OFF else 0.55) * k))
 		if how != KvVoice.OFF:
 			KvWhoSpoke.reach(self, how, c + Vector2(0.72, 0.72) * r, r * 0.42, k)
+		if id == "ear" and how != KvVoice.OFF and voice.cut():
+			KvWhoSpoke.cut(self, c + Vector2(-0.72, 0.72) * r, r * 0.42, k)
 		_label(id)
 	var all := voice.spoke() if voices_open else voice.speaking()
 	for i in mini(all.size(), 5):
@@ -835,6 +840,8 @@ func _draw_voices() -> void:
 		if voices_open:
 			_leather(row, 0.95)
 		KvWhoSpoke.one(self, row, str(face_of_num.call(n)) if face_of_num.is_valid() else "", str(name_of_num.call(n)) if voices_open and name_of_num.is_valid() else "", voice.silent.has(n), TYPE)
+		if voices_open and voice.tell.is_valid():
+			KvWhoSpoke.flag(self, KvWhoSpoke.flag_of(row), voice.reported.has(n))
 
 
 ## Left of both signs, where no other sign lies; on their right when they stand at the left edge.
@@ -842,7 +849,7 @@ func voice_row(i: int) -> Rect2:
 	var c := spot("mic") if spot("mic").x < spot("ear").x else spot("ear")
 	var r := maxf(rad("mic"), rad("ear"))
 	var tall := _r(0.062 if voices_open else 0.052)
-	var wide := _r(0.32 if voices_open else 0.090)
+	var wide := _r(0.38 if voices_open else 0.090)
 	var x := c.x - r * 1.35 - wide
 	if x < _safe().position.x:
 		x = maxf(spot("mic").x, spot("ear").x) + r * 1.35
@@ -873,6 +880,27 @@ func _label(id: String) -> void:
 
 func type() -> Font:
 	return TYPE
+
+
+## The line is bad: a broken wire at the top in the middle, glowing slowly. It stays two seconds more, so it doesn't flicker
+## (D-2020). Without it one walks on, is set back, and thinks the game is at fault.
+const LINE_STAYS_S := 2.0
+var line_bad := 0.0                      ## told by the night: KvSurviveLink.bad()
+var _line_s := 0.0                       ## s it is still shown
+var _line_k := 0.0
+
+func _line(dt: float) -> void:
+	_line_s = LINE_STAYS_S if line_bad >= 0.5 else maxf(_line_s - dt, 0.0)
+	_line_k = move_toward(_line_k, 1.0 if _line_s > 0.0 else 0.0, dt * 4.0)
+
+
+func _draw_line() -> void:
+	if _line_k <= 0.0:
+		return
+	var p := Vector2(size.x / 2.0, _safe().position.y + _r(0.075))
+	var glow := 1.0 if Settings.reduced_motion() else 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.005)
+	_disc(p, _r(0.042), _line_k)
+	KvSigns.draw(self, "no_line", p, _r(0.026), Color(Color(0.95, 0.35, 0.25) if line_bad >= 2.0 else GLOW, _line_k * glow))
 
 
 func _draw() -> void:
@@ -908,6 +936,7 @@ func _draw() -> void:
 	_sign("run", "run" in _small.values(), "", runs_on)
 	_sign("wheel", "wheel" in _small.values())
 	_draw_voices()
+	_draw_line()
 	_draw_guns()
 	if not gun.is_empty():
 		_draw_gun()
