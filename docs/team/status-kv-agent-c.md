@@ -63,6 +63,25 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | O-3 The sea at every edge | in review | `renders/O-3.webp`: before and after. 0 walls at the edge of any map; every way out ends in the sea. One more draw | The new ground behind the last houses and round the tram sheds is still bare. O-4 puts things there |
 | O-4 Cover everywhere | in review | `renders/O-4.webp`. Open ground more than 8 m from something to kneel behind: port 9,344 m² before, 13 m² now; lane alone 7,861 before, 16 now. From all 19,578 m² of roofs there is a way down | One shape per kind (two for boats), so on an empty shore one sees the same net frame three times |
 
+## K-57: room in the phone app (`renders/K-57-room.webp`, left old, right new)
+Measured with `godot --export-pack "Android Dev"` to a .zip: **189.58 MB before, 174.45 MB after, 15.13 MB less.**
+
+| What | Saves | Seen |
+|---|---|---|
+| Relief pictures of eleven walls and floors at 512 instead of 1024 | 9.3 MB | 2 m and 30 cm in lamp light: the same |
+| People and other scenes packed once. The engine packed them in small pieces and the APK could then do nothing with them; now they lie plain inside and the APK packs them | 4.1 MB | no change, nothing is lost. One line in `tools/ci/write_editor_settings.sh` |
+| Colour of beams and teak doors at 512: they were drawn finer (2.5 mm a dot) than all other walls (4 mm) | 1.8 MB | the same |
+
+Tried and left as it was:
+- **Brick relief** at half size: joints get softer (would be 1 MB).
+- **Light of the proof street** in the smaller format: green and purple tints on pillars (1.7 MB).
+- **One picture for two places** (a): the lane's brick is ours, the street's is a photograph. They look different, so neither can serve both.
+- **People stored several times** (c): only four small cloth pictures are double, 0.36 MB. The 37 MB are real: 16 bodies, each with its own face movements.
+- Our own .res shapes: packed plain they would grow.
+
+`tools/kv/phone_pictures.py` knows the new sizes. **Still to find if more is needed:** the smaller copies of `light_form.webp` are never read (0.85 MB), but CI asks them of every picture.
+Decision **D-3112 (Recommended):** relief at half size for walls and floors except brick.
+
 ## K-55: the proof street, first gate (grey)
 `renders/K-55-grey.webp` (clay pictures, our own characters for scale) and `renders/K-55-plan.webp` (all floors: green = cover beside you, orange = up to 4 m away; a yellow dot can be moved or tipped).
 
