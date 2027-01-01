@@ -81,6 +81,42 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - **Files of the Lead's that I touched:** the new `.import` files in `game/ui/pictures` and `game/ui/home/things`. No code.
 - **The biggest saving left:** the characters of the old modes (`game/art/characters`), 18.4 MB. They stay as long as the old modes can be played: a question for the owner.
 
+## K-65: the lane, too: all twelve places under 400,000 triangles and 400 draws (`renders/K-65-weight.webp`, `renders/K-65-corner.webp`)
+
+Middle, draws / triangles:
+
+| Place | level 1 at first | level 1 now | level 6 at first | after K-64 | level 6 now |
+|---|---|---|---|---|---|
+| lane low | 257 / 575,234 | 284 / 331,677 | 346 / 787,518 | 385 / 541,320 | 303 / 398,038 |
+| lane mid | 229 / 633,732 | 239 / 349,095 | 282 / 736,312 | 288 / 484,315 | 266 / 383,620 |
+| lane mid side | 212 / 514,043 | 126 / 217,135 | 287 / 703,676 | 263 / 423,193 | 198 / 319,031 |
+| lane end | 170 / 315,203 | 193 / 245,534 | 206 / 495,393 | 251 / 421,900 | 248 / 370,239 |
+| street 37 | 350 / 337,274 | 280 / 255,682 | 409 / 523,186 | 380 / 400,952 | 273 / 316,961 |
+| street 78 | 157 / 192,548 | 185 / 175,448 | 258 / 533,366 | 290 / 381,153 | 219 / 296,159 |
+| middle | 72 / 153,485 | 104 / 123,197 | 245 / 549,404 | 283 / 372,517 | 231 / 251,663 |
+| quay north | 243 / 247,938 | 219 / 206,012 | 346 / 522,159 | 374 / 436,292 | 277 / 322,821 |
+| quay crane | 100 / 156,474 | 121 / 138,982 | 246 / 526,500 | 281 / 419,210 | 216 / 292,731 |
+| square | 137 / 155,776 | 127 / 146,134 | 241 / 445,579 | 265 / 354,999 | 243 / 299,839 |
+| roof | 128 / 177,574 | 105 / 122,257 | 283 / 525,157 | 404 / 476,101 | 337 / 385,215 |
+| shore | 361 / 358,474 | 292 / 275,028 | 222 / 361,091 | 211 / 277,343 | 204 / 247,311 |
+
+What helped, beside the table that now knows more:
+
+1. **`KvSeen` knows 509 things**: also the towns, the ground outside, the far city, the clocks and every storey of the lane's houses, near the front and deep in the house. It asks whether one stands in a house or before it. Stored as one map for each thing (184 KB). Where only the neighbouring spot sees something, 7,200 more lines are drawn, also from 1 m around; before, the whole neighbour counted.
+2. **Things in the rooms are cut in two** (`kv_house_deep.tscn`): what stands within 1.5 m of the front, and the rest. A curtain in the window no longer brings the kitchen along.
+3. **Chests:** the straw in them (up to 1,750 triangles) is drawn when the lid moves, before that nobody sees it. Chests, lanterns and hanging coats in rooms nobody can look into aren't drawn; to open, to take and to hear they are there as before.
+4. **Plain shadows** for carts, bicycles and what stands on the streets; none from the lanterns (they stood in their own light) and none from treads.
+5. Broken pieces of walls and roofs aren't drawn before something breaks: 36 draws.
+6. My own mistake from K-64 cured: far houses threw their shadows in detail again when they faded in.
+
+**Nothing comes late.** `test_kv_seen.gd` runs at 7 m/s round a corner in the lane and one in the port: 6,378 times a house, hall, shed or stack was left out, never was one in sight, whatever way one looks. And two films of the real game (`kv_corner_film.tscn`, sprint at 6.3 m/s, two turns of 180 degrees in 0.3 s), one with the table and one with everything drawn: of 527 pictures 526 differ by nothing larger than a snowflake (13 x 13 pixels), the one left is the film's own jump from the lane to the port.
+
+**The table gets old:** it holds a fingerprint of the plan, and `test_kv_seen.gd` fails when houses, things or plants have moved. Then run `kv_growth_seen.tscn -- DIR` and `tools/kv/island/seen.py DIR/seen.json` (30 minutes).
+
+Still missing in the table: 314 of 2.3 million pairs, all through slits: the largest are 48 pixels wide and 1 high, or 8 wide and 18 high.
+
+Files of the Lead's that changed: `game/kv/survive/kv_crates.gd`, `kv_clothes.gd`, `kv_shelters.gd`, `game/kv/world/island/kv_seen.gd`, `kv_growth.gd`, `kv_ground_look.gd`.
+
 ## K-64: a lighter port and lane (`renders/K-64-weight.webp`, left before, right after)
 
 The same pictures with far fewer triangles; the phone file is 449 KB smaller, too.
