@@ -69,6 +69,7 @@ func _ready() -> void:
 		var yaws := []
 		var ups := []
 		var off := []
+		var high := []                                     # m the hand is above the head bone: it belongs 0.25 to 0.40 under it
 		var side := []
 		var ahead := []
 		for i in 100:
@@ -88,13 +89,86 @@ func _ready() -> void:
 				var mid: Vector3 = w.look.bone_at("spine01")
 				var f := -w.eye.global_basis.z
 				f = Vector3(f.x, 0, f.z).normalized()
-				_n.process_mode = Node.PROCESS_MODE_DISABLED      # they stand still for both pictures
+				if a.has("list"):
+					for o: Node in get_tree().root.find_children("*", "Node3D", true, false):
+						if o is KvBody and o.is_visible_in_tree() and o.global_position.distance_to(mid) < 3.0:
+							print("  HERE ", o.get_path(), " ", o.who, " at ", o.global_position, " holds ", o.held_kind, " parts ", o.find_children("*", "MeshInstance3D", true, false).map(func(x: Node) -> String: return "%s%s" % [x.name, "" if x.visible else "(hidden)"]))
+				_n.process_mode = Node.PROCESS_MODE_DISABLED
+				if a.has("list"):
+					var sk: Skeleton3D = w.look.skeleton
+					for bn: String in ["spine05", "spine01", "neck01", "neck03", "head", "eye_L"]:
+						var q: Transform3D = sk.global_transform * sk.get_bone_global_pose(w.look._id[bn])
+						print("  BONE %-8s scale %s off by %s" % [bn, sk.get_bone_pose_scale(w.look._id[bn]), w.look.bone_at(bn) - q.origin])
+					for part: String in ["body", "hair", "eyes", "cloth"]:      # [bone: weight it has above the chin, or in all for cloth]
+						var me: MeshInstance3D = w.look._parts[part]
+						var ar := me.mesh.surface_get_arrays(0)
+						var vs: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+						var n := (ar[Mesh.ARRAY_BONES] as PackedInt32Array).size() / vs.size()
+						var sum := {}
+						var goes := Vector3.ZERO
+						var many := 0
+						for vi in vs.size():
+							if vs[vi].y < w.look._rest[w.look._id["head"]].y + 0.02 or part == "cloth":
+								continue
+							var q := Vector3.ZERO
+							for bi in n:
+								var wt: float = ar[Mesh.ARRAY_WEIGHTS][vi * n + bi]
+								if wt > 0.0:
+									var bd: int = ar[Mesh.ARRAY_BONES][vi * n + bi]
+									var bone := me.skin.get_bind_bone(bd)
+									if bone < 0:
+										bone = sk.find_bone(me.skin.get_bind_name(bd))
+									sum[sk.get_bone_name(bone)] = sum.get(sk.get_bone_name(bone), 0.0) + wt
+									q += sk.get_bone_global_pose(bone) * me.skin.get_bind_pose(bd) * vs[vi] * wt
+							goes += q - vs[vi]
+							many += 1
+						print("  SKIN ", part, " on average moved ", goes / maxi(many, 1), " ", many, " ", sum)
+					for o: MeshInstance3D in w.look.find_children("*", "MeshInstance3D", true, false):
+						var shapes := []
+						for bl in o.get_blend_shape_count():
+							if absf(o.get_blend_shape_value(bl)) > 0.01:
+								shapes.append([o.mesh.get_blend_shape_name(bl), snappedf(o.get_blend_shape_value(bl), 0.01)])
+						print("  MESH ", o.name, " at ", w.look.global_transform.affine_inverse() * o.global_position, " bones ", o.skin.get_bind_count() if o.skin else -1, " ", o.skeleton, " shapes ", shapes, " jig ", o.material_override.get_shader_parameter("jig") if o.material_override is ShaderMaterial else null)
+				if a.has("parts"):                            # the head from near, with one part taken away after the other
+					var n := 0
+					var strip := Image.create(300 * 6, 300 * 2, false, Image.FORMAT_RGB8)
+					var head: Vector3 = w.look.bone_at("head")
+					c.look_at_from_position(head + f.rotated(Vector3.UP, 0.35) * 3.4 + Vector3.UP * 0.5, head + Vector3.UP * 0.05)
+					c.fov = 14.0
+					c.make_current()
+					lamp.position = c.position + Vector3.UP * 0.4
+					for o: MeshInstance3D in [null] + w.look.find_children("*", "MeshInstance3D", true, false):
+						if n >= 6 or (o and not o.visible):
+							continue
+						if n == 2:
+							w.look.skeleton.set_bone_pose_position(0, w.look.skeleton.get_bone_pose_position(0) + Vector3(0.0005, 0, 0))
+						if n == 4:
+							w.look.global_position += Vector3(0.0005, 0, 0)
+						if o:
+							o.visible = false
+						for k in 3:
+							await RenderingServer.frame_post_draw
+						var q := get_viewport().get_texture().get_image()
+						q.convert(Image.FORMAT_RGB8)
+						q = q.get_region(Rect2i((q.get_width() - q.get_height()) / 2, 0, q.get_height(), q.get_height()))
+						q.resize(300, 300)
+						strip.blit_rect(q, Rect2i(0, 0, 300, 300), Vector2i(300 * (n % 6), 300 * (n / 6)))
+						print("  PART ", n, " without ", o.name if o else &"nothing")
+						if o:
+							o.visible = true
+						n += 1
+					strip.save_png(str(a.parts))
+					c.fov = 45.0
+				# they stand still for both pictures
 				for v in 2:
 					c.look_at_from_position(mid + (-f if v == 0 else f.rotated(Vector3.UP, 0.35)) * 3.6 + Vector3.UP * 0.5, mid)
 					c.make_current()
 					lamp.position = c.position + Vector3.UP * 0.6
 					for k in 3:
 						await RenderingServer.frame_post_draw
+					if a.has("list"):
+						var hb: Transform3D = w.look.global_transform.affine_inverse()
+						print("  DRAWN %d barrel up %4.0f  head %s wrists %s %s gun %s pelvis %s look %s" % [v, rad_to_deg(asin(w.look.held.global_basis.y.normalized().y)), hb * w.look.bone_at("head"), hb * w.look.bone_at("wrist_L"), hb * w.look.bone_at("wrist_R"), hb * w.look.held.global_position, hb * w.look.bone_at("upperleg01_L"), w.look.global_rotation])
 					var g := get_viewport().get_texture().get_image()
 					g.convert(Image.FORMAT_RGB8)
 					var h := g.get_height()
@@ -106,7 +180,12 @@ func _ready() -> void:
 				get_viewport().disable_3d = true
 			if i < 40:
 				continue
-			var d: Vector3 = w.look.held_way
+			var d: Vector3 = w.look.held.global_basis.y.normalized()      # where it really points, not where it was meant to
+			if a.has("list") and i % 4 == 0:
+				var s: KvSteps = w.look.steps
+				var o := w.look.global_position.y
+				print("  %3d hips %.2f head %.2f ground %.2f stairs %.2f near %s rec %s | L %s %.2f R %s %.2f crouch %.2f fight %.2f" % [i, w.look.bone_at("upperleg01_L").y - o, w.look.bone_at("head").y - o, w.look._ground_under(), s.on_stairs, s._stairs_near, s.motion != null, "on " if s.feet[0].planted else "air", s.feet[0].spot.y - o, "on " if s.feet[1].planted else "air", s.feet[1].spot.y - o, w.look.crouch, w.look.fight])
+				print("  %3d up %4.0f meant %4.0f  shoulder %.2f sights %.2f busy %.2f air %.2f leap %.2f speed %.1f y %.2f true %.2f %s" % [i, rad_to_deg(asin(d.y)), rad_to_deg(asin(w.look.held_way.normalized().y)), gun.up, gun.ads, gun._busy, w.limbs._air_s, w.look.leap_k, w.body.horizontal_speed(), w.body.global_position.y, w.look.held_true, gun.loading])
 			var to := -w.eye.global_basis.z
 			yaws.append(rad_to_deg(wrapf(atan2(d.x, d.z) - atan2(to.x, to.z), -PI, PI)))
 			ups.append(rad_to_deg(asin(clampf(d.normalized().y, -1.0, 1.0))))
@@ -115,10 +194,11 @@ func _ready() -> void:
 			to = Vector3(to.x, 0, to.z).normalized()
 			side.append(rad_to_deg(atan2(tall.dot(to.cross(Vector3.UP)), tall.y)))
 			ahead.append(rad_to_deg(atan2(tall.dot(to), tall.y)))
+			high.append(w.look.held.global_position.y - w.look.bone_at("head").y)
 			off.append(w.look.bone_at("wrist_L").distance_to(w.look.reach[0]))
 		if p[0].begins_with("stairs"):
 			print("  came to ", w.body.global_position.y)
-		print("HOLD %-19s barrel %4.0f (%4.0f..%4.0f)  up %4.0f (%4.0f..%4.0f)  left wrist to wood %.2f..%.2f m  leans %3.0f right (%3.0f..%3.0f), %3.0f ahead" % [p[0], _mean(yaws), yaws.min(), yaws.max(), _mean(ups), ups.min(), ups.max(), off.min(), off.max(), _mean(side), side.min(), side.max(), _mean(ahead)])
+		print("HOLD %-19s barrel %4.0f (%4.0f..%4.0f)  up %4.0f (%4.0f..%4.0f)  left wrist to wood %.2f..%.2f m  leans %3.0f right (%3.0f..%3.0f), %3.0f ahead; the hand %.2f..%.2f m over the head" % [p[0], _mean(yaws), yaws.min(), yaws.max(), _mean(ups), ups.min(), ups.max(), off.min(), off.max(), _mean(side), side.min(), side.max(), _mean(ahead), high.min(), high.max()])
 	if pic:
 		sheet.save_png(str(a.out))
 	OS.kill(OS.get_process_id())
