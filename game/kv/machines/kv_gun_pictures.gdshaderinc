@@ -128,7 +128,8 @@ float look_picture(vec3 r, int kind, int pattern, float px, out vec3 c, out floa
 	float at = -r.z;
 	float hand = texture(grain_tex, vec2(at, r.y) * 5.0).b - 0.5;
 	bool metal = kind == METAL;
-	bool on = at > canvas.x && at < canvas.z && !(metal && canvas_more.w < 0.5);
+	bool steel = canvas_more.w > 0.5;                          // then what hangs below it, magazine and grip, stays as it is
+	bool on = at > canvas.x && at < canvas.z && (steel ? r.y > canvas.y - 0.022 * canvas.w : !metal);
 	bool band = metal && abs(at - canvas_more.z) < 0.0055;
 	if (kind == 0 || kind == GLAZE && !on && at > canvas.x || (metal && !on && !band)) {      // holes, rubber grips, and all that is steel
 		return 0.0;

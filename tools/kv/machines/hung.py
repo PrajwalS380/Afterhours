@@ -50,7 +50,7 @@ def own_rope(f, colour, turns=9):
     """A rope wound round the fore end, 5 cm long, half as wide 17.5 mm and half as high 18.5: its two ends stick out, one with a knot."""
     near = f.fine > 0.6
     r, step = 0.0028, 0.050 / turns
-    n = (22 if near else 12) * turns
+    n = (14 if near else 9) * turns
 
     def at(u, out=0.0):                                                                   # round with flat sides, as a fore end is
         a = 2 * pi * u * turns - 0.9
@@ -66,13 +66,13 @@ def own_rope(f, colour, turns=9):
             way = unit(sub(b, a))
             out = unit((c[0], c[1], 0.0))
             side = unit(cross(way, out))
-            m = 7 if near else 5
+            m = 6 if near else 4
             rings.append([add(c, add(mul(out, r * cos(2 * pi * j / m)), mul(side, r * 1.06 * sin(2 * pi * j / m)))) for j in range(m)])
         f.loft(rings, 80)
         for u, s in ((0.02, -1), (0.98, 1)):                                              # the ends: pushed under, a hand's width left over
             c = at(u, r)
-            f.tube([c, add(c, P(-0.004, s * 0.006, -0.005)), add(c, P(-0.006, s * 0.008, -0.014)), add(c, P(-0.005, s * 0.005, -0.024))], r * 0.85, 7)
-            f.ball(add(c, P(-0.006, s * 0.0076, -0.0125)), r * 1.9, 8, 5)
+            f.tube([c, add(c, P(-0.004, s * 0.006, -0.005)), add(c, P(-0.006, s * 0.008, -0.014)), add(c, P(-0.005, s * 0.005, -0.024))], r * 0.85, 5)
+            f.ball(add(c, P(-0.006, s * 0.0076, -0.0125)), r * 1.9, 7, 4)
             tip = add(c, P(-0.005, s * 0.005, -0.024))
             f.ball(add(tip, P(0, 0, -0.0015)), r * 1.45, 7, 4)
 
@@ -96,14 +96,12 @@ def own_board(f):
                 c = (54, 128, 92) if k % 2 else (222, 168, 58)
                 with side(f, P(x * 0.0060, m, -0.0125), x):
                     f.pen(c, PAINT, 1, 0.42)
-                    f.turned([(0, 0.0104), (0.0016, 0.0098), (0.0016, 0.0076), (0.0006, 0.0070), (0.0006, 0.0)], 14 if near else 8, "z", 35)
+                    f.turned([(0, 0.0104), (0.0016, 0.0098), (0.0016, 0.0076), (0.0006, 0.0070), (0.0006, 0.0)] if near else [(0, 0.0104), (0.0012, 0.0094), (0.0012, 0)], 12 if near else 8, "z", 35)
                     f.pen((226, 206, 164), PAINT, 1, 0.42)
-                    if near:
-                        for i in range(6):                                                # petals, carved
-                            a = pi * i / 3
-                            f.ball((0.0042 * cos(a), 0.0042 * sin(a), 0.0008), 0.0022, 6, 4)
+                    if near:                                                              # petals, carved
+                        f.loft([[((a * (1 + 0.24 * cos(6 * (t := 2 * pi * i / 18)))) * cos(t), a * (1 + 0.24 * cos(6 * t)) * sin(t), z) for i in range(18)] for z, a in ((0.0004, 0.0058), (0.0019, 0.0048))], 30, (False, True))
                     f.pen((190, 58, 40), PAINT, 1, 0.42)
-                    f.ball((0, 0, 0.0012), 0.0022, 7, 4)
+                    f.ball((0, 0, 0.0016), 0.0022, 6, 3)
         for k in range(1, n):                                                             # black and gold tassels, they keep the eye of envy away
             m = k * wide
             f.pen((222, 168, 58), ENAMEL, 0, 0.3)
@@ -139,20 +137,14 @@ def own_houses(f):
                     for row in range(2 if h > 0.019 else 1):
                         y = top - 0.0062 - 0.0078 * row
                         f.pen((226, 206, 164), PAINT, 1, 0.5)
-                        if near:
-                            bx(deep - 0.0002, deep + 0.0007, y + 0.0022, y + 0.0029, m - 0.0028, m + 0.0028)
+                        if near:                                                          # a sill and one wide frame behind the pane
                             bx(deep - 0.0002, deep + 0.0010, y - 0.0031, y - 0.0024, m - 0.0032, m + 0.0032)
-                            for q in (-0.0027, 0.0021):
-                                bx(deep - 0.0002, deep + 0.0006, y - 0.0024, y + 0.0022, m + q, m + q + 0.0006)
+                            bx(deep - 0.0006, deep + 0.0001, y - 0.0030, y + 0.0029, m - 0.0028, m + 0.0028)
                         if on or row:
                             f.pen((255, 176, 84) if (k + i + row) % 3 else (255, 206, 128), GLOW, 0, 0.5)
                         else:
                             f.pen((26, 24, 34), GLAZE, 0, 0.3)
-                        bx(deep - 0.0004, deep + 0.0002, y - 0.0024, y + 0.0022, m - 0.0021, m + 0.0021)
-                        if near:                                                          # a cross of thin bars before it
-                            f.pen((58, 40, 48), PAINT, 1, 0.6)
-                            bx(deep + 0.0001, deep + 0.0005, y - 0.0024, y + 0.0022, m - 0.0003, m + 0.0003)
-                            bx(deep + 0.0001, deep + 0.0005, y - 0.0004, y + 0.0001, m - 0.0021, m + 0.0021)
+                        bx(deep - 0.0004, deep + 0.0004, y - 0.0024, y + 0.0022, m - 0.0021, m + 0.0021)
                 s += w + 0.0002
 
 
@@ -526,4 +518,4 @@ def dusk_more(f):
 
 
 HUNG = dict(night_bus=night_bus, mango_crate=mango_crate, ferry=ferry_more, kite=kite, washing_line=washing_line, catch=catch, lorry=lorry_more, monsoon=monsoon, tin_roof=tin_roof, chilli=chilli, chart=chart, dusk=dusk_more)
-FACES = dict(night_bus=dict(near=1060, middle=600), ferry=dict(near=5000, middle=2300), dusk=dict(near=4900, middle=2300), chart=dict(near=1500, middle=520), chilli=dict(near=960, middle=380), mango_crate=dict(near=1080, middle=500), washing_line=dict(near=1120, middle=500), lorry=dict(near=4700, middle=2250))      # what packs worse
+FACES = dict(night_bus=dict(near=1060, middle=600), ferry=dict(near=3300, middle=1500), dusk=dict(near=2750, middle=1250), chart=dict(near=1500, middle=520), chilli=dict(near=960, middle=380), mango_crate=dict(near=1080, middle=500), washing_line=dict(near=1120, middle=500), lorry=dict(near=3300, middle=1550))      # what packs worse
