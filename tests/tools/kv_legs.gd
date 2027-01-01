@@ -3,11 +3,19 @@ extends Node3D
 ##   xvfb-run -a godot --path . --fixed-fps 60 --resolution 240x330 res://tests/tools/kv_legs.tscn -- --out a.png [--only "walk,run"] [--who arjun] [--front]
 ## Eight moments of a stride a row. Says for each: where the hips point, where the knees do, how far apart the feet stand, and how
 ## often one foot is on the other one's side. Headless it only says the numbers.
+## --moves "stop,left to right": what lies between: sixteen moments, a fifteenth of a second apart, two lines each. With the real acceleration
+## of the game (KvPace), the gun up.
 
 const ROWS := {"walk": ["kestrel", Vector3(0, 0, 1.9), 0.0, 0.0], "walk with gun up": ["kestrel", Vector3(0, 0, 1.9), 1.0, 0.0], "run": ["kestrel", Vector3(0, 0, 4.7), 0.0, 0.0], "run with gun up": ["kestrel", Vector3(0, 0, 4.7), 1.0, 0.0],
 	"sprint": ["kestrel", Vector3(0, 0, 6.5), 0.0, 0.0], "left ahead": ["kestrel", Vector3(3.3, 0, 3.3), 1.0, 0.0], "right ahead": ["kestrel", Vector3(-3.3, 0, 3.3), 1.0, 0.0], "left": ["kestrel", Vector3(4.2, 0, 0), 1.0, 0.0],
 	"right": ["kestrel", Vector3(-4.2, 0, 0), 1.0, 0.0], "back": ["kestrel", Vector3(0, 0, -3.5), 1.0, 0.0], "low": ["kestrel", Vector3(0, 0, 2.0), 0.0, 1.0], "pistol walk": ["revolver", Vector3(0, 0, 1.9), 1.0, 0.0],
 	"pistol run": ["revolver", Vector3(0, 0, 4.7), 1.0, 0.0], "empty walk": ["", Vector3(0, 0, 1.4), 0.0, 0.0], "empty run": ["", Vector3(0, 0, 4.7), 0.0, 0.0]}
+
+## Ahead and sidewards on the stick before, and after; how far the person turns; jumps
+const Tuning := preload("res://game/sim/movement_tuning.gd")
+const MOVES := {"start": [Vector2(0, 0), Vector2(0, 1), 0.0], "stop": [Vector2(0, 1), Vector2(0, 0), 0.0], "left to right": [Vector2(-1, 0), Vector2(1, 0), 0.0], "ahead to back": [Vector2(0, 1), Vector2(0, -1), 0.0],
+	"ahead to left": [Vector2(0, 1), Vector2(-1, 0), 0.0], "turn 90": [Vector2(0, 0), Vector2(0, 0), 90.0], "turn 180": [Vector2(0, 0), Vector2(0, 0), 180.0], "run and turn 90": [Vector2(0, 1), Vector2(0, 1), 90.0],
+	"jump": [Vector2(0, 0), Vector2(0, 0), 0.0], "run and jump": [Vector2(0, 1), Vector2(0, 1), 0.0]}
 
 
 func _ready() -> void:
@@ -39,7 +47,7 @@ func _ready() -> void:
 	cam.fov = 32.0
 	add_child(cam)
 	cam.make_current()
-	var rows: Array = str(a.only).split(",") if a.has("only") else ROWS.keys()
+	var rows: Array = str(a.only).split(",") if a.has("only") else ROWS.keys() if not a.has("moves") else []
 	var all: Image
 	for r in rows.size():
 		var q: Array = ROWS[rows[r]]
@@ -82,9 +90,93 @@ func _ready() -> void:
 				taken += 1
 		print("LEGS %-14s hips %4.0f  knees left %4.0f right %4.0f  degrees to the left; feet %3.0f cm apart, crossed %2.0f %%" % [rows[r], said[0] / n, said[1] / n, said[2] / n, said[3] / n * 100.0, said[4] / n * 100.0])
 		b.free()
+	if a.has("moves"):
+		all = await _moves(a, cam, draws)
 	if all:
 		all.save_png(str(a.out))
 	OS.kill(OS.get_process_id()) if draws else get_tree().quit()
+
+
+func _moves(a: Dictionary, cam: Camera3D, draws: bool) -> Image:
+	var rows: Array = MOVES.keys() if str(a.moves) in ["1", "true", "all"] else Array(str(a.moves).split(","))
+	var all: Image
+	for r in rows.size():
+		var q: Array = MOVES[rows[r]]
+		var b := KvBody.new()
+		b.who = str(a.get("who", "arjun"))
+		add_child(b)
+		b.wear([])
+		b.hold("kestrel")
+		b.at_ease = 0.0
+		b.aim = 1.0
+		b.aim_way = Vector3.BACK
+		var pace := KvPace.new()
+		var limbs := KvLimbs.new()
+		var p: PlayerBody = KvWalker.PlayerScene.instantiate()
+		p.pace = pace
+		add_child(p)
+		p.process_mode = Node.PROCESS_MODE_DISABLED
+		await get_tree().process_frame
+		var at := Vector3.ZERO
+		var v := Vector3.ZERO
+		var yaw := 0.0
+		var taken := 0
+		var up := 0.0
+		var was := []
+		var worst := 0.0
+		for i in 160:
+			var s: Vector2 = q[0] if i < 90 else q[1]
+			if i >= 90:
+				yaw = move_toward(yaw, deg_to_rad(q[2]), deg_to_rad(360.0) / 60.0)
+			var wish := Basis(Vector3.UP, yaw) * Vector3(-s.x, 0, s.y)
+			var to := KvPace.RUNS * s.length() * KvPace.toward(s)
+			var g := v * Vector3(1, 0, 1)
+			if at.y <= 0.0:
+				g = g.move_toward(wish * to, pace.accel(g.length(), to, g.normalized().dot(wish) if g.length() > 0.3 else 1.0) / 60.0)
+			if str(rows[r]).contains("jump") and i == 92:
+				up = pace.jump()
+			if up != 0.0 or at.y > 0.0:
+				up -= Tuning.GRAVITY / 60.0
+			v = Vector3(g.x, up, g.z)
+			at += v / 60.0
+			if at.y <= 0.0:
+				at.y = 0.0
+				up = 0.0
+			p.global_position = at
+			p.velocity = v
+			b.aim_way = Basis(Vector3.UP, yaw) * Vector3.BACK
+			limbs.air = at.y > 0.0
+			limbs.update(p, b, at, 1.0 / 60.0)
+			b.move(1.0 / 60.0, at, yaw, Vector3(v.x, 0, v.z))
+			var flat := Vector3(at.x, 0, at.z)
+			cam.position = flat + Basis(Vector3.UP, yaw) * Vector3(0, 1.45, -4.3)
+			cam.look_at(flat + Vector3(0, 0.95, 0))
+			if a.has("list") and b.steps.motion and i >= 88 and i % 3 == 0:
+				var m: KvMotion = b.steps.motion
+				var g2 := measure(b, yaw + (atan2(wish.x, wish.z) - yaw if wish != Vector3.ZERO else 0.0))
+				var foot := [Basis(Vector3.UP, -yaw) * (b.bone_at("foot_L") - at), Basis(Vector3.UP, -yaw) * (b.bone_at("foot_R") - at)]
+				print("  %3d %-7s clip %3d at %5.0f %4.1f m/s warp %5.2f hips %4.0f knees %4.0f %4.0f  feet L %5.2f %5.2f R %5.2f %5.2f on %s" % [i - 90, m.book, m._of[int(m.at)] if m.at >= 0.0 else -1, m.at, v.length(), m._warp, g2[0], g2[1], g2[2], foot[0].x, foot[0].z, foot[1].x, foot[1].z, m.on])
+			var now := [b.bone_at("foot_L"), b.bone_at("foot_R")]
+			if i > 90 and not was.is_empty():
+				for k in 2:                       # a foot on the ground that glides
+					if now[k].y < 0.10 and was[k].y < 0.10:
+						worst = maxf(worst, Vector2(now[k].x - was[k].x, now[k].z - was[k].z).length() * 60.0)
+			was = now
+			if draws and i >= 88 and taken < 16 and i % 4 == 0:
+				RenderingServer.render_loop_enabled = true
+				await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				var pic := get_viewport().get_texture().get_image()
+				pic.convert(Image.FORMAT_RGB8)
+				if all == null:
+					all = Image.create(pic.get_width() * 8, pic.get_height() * rows.size() * 2, false, Image.FORMAT_RGB8)
+				all.blit_rect(pic, Rect2i(Vector2i.ZERO, pic.get_size()), Vector2i(pic.get_width() * (taken % 8), pic.get_height() * (r * 2 + taken / 8)))
+				taken += 1
+				RenderingServer.render_loop_enabled = false
+		print("MOVE %-16s the fastest a low foot glides: %.1f m/s" % [rows[r], worst])
+		b.free()
+		p.free()
+	return all
 
 
 ## [hips, left knee, right knee: degrees to the left of ahead; m the left foot is to the left of the right one, seen along the hips; 1 when it is on the wrong side]
