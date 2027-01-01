@@ -22,7 +22,7 @@ from kit import ID, LAYERS, TEXEL                      # noqa: E402
 SUN = np.array([-0.52, 0.66, 0.54])
 SUN /= np.linalg.norm(SUN)
 WIDE = 2048
-REFLECT = {"paint": 0.75, "mossy": 0.4, "brick": 0.22, "stone": 0.33, "setts": 0.28, "tiles": 0.12, "boards": 0.12, "painted_boards": 0.45, "roof": 0.2, "wavy_iron": 0.25, "painted_iron": 0.5, "concrete": 0.3, "plain": 0.9}
+REFLECT = {"paint": 0.75, "mossy": 0.4, "brick": 0.22, "stone": 0.33, "setts": 0.28, "tiles": 0.12, "boards": 0.12, "painted_boards": 0.45, "roof": 0.2, "wavy_iron": 0.25, "painted_iron": 0.5, "concrete": 0.3, "plain": 0.9, "weave": 0.9 * 0.8}
 
 
 STREET = int(sys.argv[sys.argv.index("--street") + 1]) if "--street" in sys.argv else 1
@@ -124,6 +124,10 @@ def job(a):
     rng = np.random.default_rng(seed)
     n = len(P)
     O = P + N * 0.012
+    down = np.broadcast_to([0, -1.0, 0], O.shape)                                     # the foot of a thing that stands on a floor: not from below the floor
+    p, _, _, far = hits(O + [0, 0.02, 0], down)
+    foot = (p >= 0) & (far < 0.024) & (np.abs(N[:, 1]) < 0.7)
+    O[foot, 1] += 0.03 - far[foot]
     b1 = np.cross(N, np.where(np.abs(N[:, :1]) > 0.9, [[0, 1.0, 0]], [[1.0, 0, 0]]))
     b1 /= np.linalg.norm(b1, axis=1, keepdims=True)
     b2 = np.cross(N, b1)
@@ -361,7 +365,7 @@ def sights(names, tri, trik, P):
         got = [m | yards for m in pool.map(look_round, jobs, 32)]
     sets = sorted(set(got))
     at = {m: i for i, m in enumerate(sets)}
-    return dict(names=names, sets=[[i for i in range(len(names)) if m >> i & 1] for m in sets], rooms=[[n, *a.round(2).tolist(), *b.round(2).tolist(), at[m]] for (n, a, b, _), m in zip(rooms, got)],
+    return dict(names=names, sets=["%x" % m for m in sets], rooms=[[n, *a.round(2).tolist(), *b.round(2).tolist(), at[m]] for (n, a, b, _), m in zip(rooms, got)],
                 grid=dict(x=GRID[0], z=GRID[2], cell=s, nx=nx, nz=nz, y=list(ys), at=[at[m] for m in got[len(rooms):]]))
 
 

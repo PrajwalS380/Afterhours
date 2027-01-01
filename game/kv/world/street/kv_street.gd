@@ -59,6 +59,7 @@ var lamps: Array[OmniLight3D] = []         ## for people and loose things: the h
 var alive: PackedFloat32Array = []         ## of each lamp: 1 burns, 0 is out
 var own_eye := true                        ## it looks for the camera itself; off as soon as somebody calls look_from()
 var _names: Array = []
+var _sets := {}
 var _here := []                            ## what one sees from here, for whom is what
 var _walls_: MeshInstance3D
 var _low := false                          ## with the cheaper shader
@@ -305,17 +306,31 @@ func room(p: Vector3) -> Array:
 	return []
 
 
+## Set n of the sights, one bit for each chunk, the lowest at the end of the word.
+func _sight(n: int) -> Array:
+	if not _sets.has(n):
+		var s: String = told.seen.sets[n]
+		var out := []
+		for k in s.length():
+			var v := s[s.length() - 1 - k].hex_to_int()
+			for b in 4:
+				if v & (1 << b):
+					out.append(k * 4 + b)
+		_sets[n] = out
+	return _sets[n]
+
+
 ## What can be seen from this point: indices into the names of its chunks.
 func seen(p: Vector3) -> Array:
 	var r := room(p)
 	if not r.is_empty():
-		return told.seen.sets[r[7]]
+		return _sight(r[7])
 	for h: AABB in own:
 		if h.has_point(p):                                 # in the thickness of a wall, in a doorway: what both sides see
 			var both := {}
 			for o: Array in told.seen.rooms:
 				if _box(o).grow(0.7).has_point(p):
-					for i: float in told.seen.sets[o[7]]:
+					for i: int in _sight(o[7]):
 						both[i] = true
 			if not both.is_empty():
 				var all := both.keys()
@@ -325,7 +340,7 @@ func seen(p: Vector3) -> Array:
 	var i := clampi(floori((p.x - g.x) / g.cell), 0, int(g.nx) - 1)
 	var j := clampi(floori((p.z - g.z) / g.cell), 0, int(g.nz) - 1)
 	var k := 0 if p.y < g.y[1] else 1 if p.y < g.y[2] else 2
-	return told.seen.sets[g.at[(k * int(g.nz) + j) * int(g.nx) + i]]
+	return _sight(g.at[(k * int(g.nz) + j) * int(g.nx) + i])
 
 
 func _process(dt: float) -> void:
@@ -369,8 +384,8 @@ func _look(eye: Vector3, tier: int) -> void:
 		_here = now
 		_order(from)
 	var sees := {}
-	for i: float in now:
-		sees[int(i)] = true
+	for i: int in now:
+		sees[i] = true
 	var near := []
 	var left: int = MOST[0 if from.is_empty() else 1][tier]
 	for i in _names.size():

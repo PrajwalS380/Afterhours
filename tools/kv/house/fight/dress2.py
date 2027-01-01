@@ -279,18 +279,18 @@ def the_godown(seed=21):
         if s in "fb":
             k.sweep([(0, 0), (0.05, 0.04), (0.05, 0.16), (0.12, 0.22), (0.12, 0.28), (0, 0.3)], (0, 7.7, 0), (w, 7.7, 0), (0, 0, -1), CEMENT)
         if s == "f":
-            for i, m in enumerate((6.6, 20.0, 33.4)):                              # each gable its own sign: a bale, an anchor, a sheaf. No words
+            for i, m in enumerate((6.6, 20.0, 33.4)):                              # each gable its own sign: a bale, a fish, a sheaf. No words
                 k.lathe(m, 9.55, -0.03, [(0.62, -0.03), (0.72, -0.03), (0.72, 0.04), (0.62, 0.04)], CEMENT, 20, lie="d")
-                k.disc(m, 9.55, -0.012, 0.62, paint(("39606a", "7c3b2c", "4b6b45")[i]), 20, lie="d", sg=-1)
+                k.disc(m, 9.55, -0.012, 0.62, paint(("39606a", "2b3a4c", "4b6b45")[i]), 20, lie="d", sg=-1)
                 gold = Stuff("plain", "c9a55a", grime=0.3)
                 if i == 0:
                     k.box(m - 0.3, m + 0.3, 9.35, 9.75, -0.06, -0.01, gold, 0.03, "b")
                     for x in (-0.13, 0.13):
                         k.box(m + x - 0.03, m + x + 0.03, 9.33, 9.77, -0.075, -0.05, paint("39606a"), 0, "b")
                 elif i == 1:
-                    k.box(m - 0.035, m + 0.035, 9.18, 9.86, -0.06, -0.01, gold, 0.01, "b"), k.box(m - 0.2, m + 0.2, 9.7, 9.76, -0.06, -0.01, gold, 0.01, "b")
-                    pts = [(m + 0.36 * math.cos(a), 9.5 + 0.36 * math.sin(a), -0.035) for a in np.linspace(math.pi * 1.05, math.pi * 1.95, 7)]
-                    k.rope(pts, 0.035, gold, 5)
+                    for sg in (-1, 1):                                                # a fish of two bows that cross at its tail
+                        k.rope([(m - 0.4 + 0.8 * t, 9.55 + sg * (0.22 * math.sin(t * 3.9) if t > 0 else 0), -0.035) for t in np.linspace(0, 1, 9)], 0.032, gold, 5)
+                    k.disc(m - 0.22, 9.6, -0.03, 0.035, gold, 8, lie="d", sg=-1)
                 else:
                     for j in range(-2, 3):
                         k.rod((m + j * 0.03, 9.2, -0.035), (m + j * 0.13, 9.92, -0.035), 0.025, gold, 4)
@@ -366,7 +366,7 @@ def the_godown(seed=21):
         k.chunk = at_top(m)
         for j, d in enumerate((7.0, 15.1)):
             lit = (i + j) % 2 == 0 or i == 1
-            shade_lamp(k, m + 1.3, TOP - 0.2, d, 1.7, lamps if lit else None, 2.0, bool(lit))
+            shade_lamp(k, m + 1.3, TOP - 0.2, d, 1.7, lamps if lit else None, 3.6, bool(lit))
         k.lathe(m - 1.1, TOP - 0.35, 11.0, [(0.0, -0.05), (0.17, -0.05), (0.12, 0.0), (0.17, 0.05), (0.0, 0.05)], OLD, 12, lie="d")
         for x in (-0.13, 0.13):
             k.rod((m - 1.1 + x, TOP - 0.35, 11.0), (m - 1.1 + x * 0.4, 3.3 + x * 4, 11.0), 0.014, ROPE, 4)
@@ -384,13 +384,13 @@ def the_godown(seed=21):
             k.lathe(e, y - 1.4, 11.0, [(0, 0), (0.42, 0), (0.46, 0.05), (0.42, 0.03), (0, 0.03)], BRASS, 14)
     for m, d in ((6.8, 3.2), (33.0, 19.4)):                                            # under the gallery it would be black
         k.chunk = at_top(m, "hall")
-        shade_lamp(k, m, S - 0.2, d if d > 10 else 1.9, 0.5, lamps, 1.0)
+        shade_lamp(k, m, S - 0.2, d if d > 10 else 1.9, 0.5, lamps, 1.8)
     return k, lamps, q
 
 
 def canvas(k, x0, x1, y0, y1, d0, d1):
     """Something under a tarpaulin, tied with rope."""
-    k.soft(x0, x1, y0, y1, d0, d1, Stuff("plain", ("5a6350", "6b5f4a", "4c5a62")[k.rng.integers(3)], grime=0.45), 0.16, 4, None, 0.05)
+    k.soft(x0, x1, y0, y1, d0, d1, Stuff("weave", ("5a6350", "6b5f4a", "4c5a62")[k.rng.integers(3)], grime=0.45), 0.16, 4, None, 0.05)
     m = (y0 + y1) / 2
     for e in (-0.004,):
         k.rope([(x0 + e, m, d0 + e), (x1 - e, m, d0 + e), (x1 - e, m, d1 - e), (x0 + e, m, d1 - e), (x0 + e, m, d0 + e)], 0.012, ROPE, 4)
@@ -447,8 +447,8 @@ def coil(k, x0, x1, y0, y1, d0, d1):
             r, h = min((x1 - x0) / nx, (d1 - d0) / nd) / 2 * 0.98, y1 - y0
             x, d = x0 + (x1 - x0) * (i + 0.5) / nx, d0 + (d1 - d0) * (j + 0.5) / nd
             n = 9
-            out = [(r - 0.018 * (q % 2) - 0.03 * (q > n), h * q / (2 * n)) for q in range(2 * n + 1)]
-            k.lathe(x, y0, d, [(r * 0.5, 0), *out, (r * 0.5, h), (r * 0.5, h - 0.35), (0, h - 0.35)], ROPE, 14, tint=np.array(ROPE.colour) * (0.85 + 0.35 * k.rng.random()))
+            out = [(r - 0.03 * (q % 2) - 0.03 * (q > n), h * q / (2 * n)) for q in range(2 * n + 1)]
+            k.lathe(x, y0, d, [(r * 0.5, 0), *out, (r * 0.5, h), (r * 0.5, h - 0.35), (0, h - 0.35)], ROPE.but(layer="weave"), 14, tint=np.array(ROPE.colour) * (0.85 + 0.35 * k.rng.random()))
 
 
 def slats(k, x0, x1, y0, y1, d0, d1):
@@ -479,8 +479,8 @@ def baskets(k, x0, x1, y0, y1, d0, d1):
             for q in range(2):
                 r = min((x1 - x0) / nx, (d1 - d0) / nd) / 2 * 0.98
                 x, d = x0 + (x1 - x0) * (i + 0.5) / nx, d0 + (d1 - d0) * (j + 0.5) / nd
-                c = np.array([0.66, 0.48, 0.27]) * (0.75 + 0.4 * k.rng.random())
-                k.lathe(x, y0 + h * q, d, [(r * 0.78, 0), (r * 0.86, h * 0.3), (r * 0.9, h * 0.33), (r * 0.9, h * 0.6), (r * 0.95, h * 0.63), (r * 0.96, h * 0.86), (r, h * 0.88), (r, h * 0.95), (r * 0.5, h * 0.99), (0, h)], Stuff("plain", "ffffff", grime=0.35), 11, tint=c)
+                c = np.array([0.50, 0.35, 0.19]) * (0.75 + 0.4 * k.rng.random())
+                k.lathe(x, y0 + h * q, d, [(r * 0.78, 0), (r * 0.86, h * 0.3), (r * 0.9, h * 0.33), (r * 0.9, h * 0.6), (r * 0.95, h * 0.63), (r * 0.96, h * 0.86), (r, h * 0.88), (r, h * 0.95), (r * 0.5, h * 0.99), (0, h)], Stuff("weave", "ffffff", grime=0.5), 11, tint=c)
 
 
 # ----------------------------------------------------------------------------------------------------------------- the chawl
@@ -763,7 +763,7 @@ def thing(k, b, fl):
             k.box(x0 + o, x1 - o, a, e, d0 + o, d1 - o, s, 0.02)
             for x in (x0 + o + 0.1, x1 - o - 0.15):
                 k.box(x, x + 0.05, a, e + 0.004, d0 + o - 0.005, d1 - o + 0.005, IRON, 0, "d")
-        k.soft(x0 + 0.04, x1 - 0.04, y1 - 0.23, y1, d0 + 0.03, d1 - 0.03, Stuff("plain", CLOTHS[r.integers(len(CLOTHS))], grime=0.2), 0.3, 3)
+        k.soft(x0 + 0.04, x1 - 0.04, y1 - 0.23, y1, d0 + 0.03, d1 - 0.03, Stuff("weave", CLOTHS[r.integers(len(CLOTHS))], grime=0.2), 0.3, 3)
     elif n == "table":
         table(TEAK, TEAK, 0.5, 0.05)(k, *q)
     elif n == "cutting table":
@@ -816,8 +816,8 @@ def cot(k, x0, x1, y0, y1, d0, d1):
         k.box(x0, x1, y, y + 0.07, m - 0.04, m + 0.04, TEAK, 0.012)
     for x in (x0, x1 - 0.07):
         k.box(x, x + 0.07, y0, y1, d0 + 0.05, d1 - 0.05, TEAK, 0.012)
-    k.soft(x0 + 0.08, x1 - 0.08, y0 + 0.08, y1 - 0.06, m + 0.03, d1, Stuff("plain", CLOTHS[k.rng.integers(len(CLOTHS))], grime=0.25), 0.25, 3)
-    k.soft(x0 + 0.08, x1 - 0.08, y0 + 0.08, y1 - 0.1, d0, m - 0.03, Stuff("plain", "c8b48c", grime=0.3), 0.2, 3)
+    k.soft(x0 + 0.08, x1 - 0.08, y0 + 0.08, y1 - 0.06, m + 0.03, d1, Stuff("weave", CLOTHS[k.rng.integers(len(CLOTHS))], grime=0.3), 0.5, 3)
+    k.soft(x0 + 0.08, x1 - 0.08, y0 + 0.08, y1 - 0.1, d0, m - 0.03, Stuff("weave", "a8946c", grime=0.35), 0.45, 3)
 
 
 def sewing(k, x0, x1, y0, y1, d0, d1):

@@ -5,7 +5,7 @@ import sys
 
 import numpy as np
 
-LAYERS = ("paint", "mossy", "brick", "stone", "setts", "tiles", "boards", "painted_boards", "roof", "wavy_iron", "painted_iron", "concrete", "plain")
+LAYERS = ("paint", "mossy", "brick", "stone", "setts", "tiles", "boards", "painted_boards", "roof", "wavy_iron", "painted_iron", "concrete", "plain", "weave")      # weave: sackcloth, woven in the shader
 ID = {n: i for i, n in enumerate(LAYERS)}
 RUNS_UP = {"wavy_iron", "painted_iron", "roof"}          # its lines run up and down in the picture
 TEXEL = 0.11
