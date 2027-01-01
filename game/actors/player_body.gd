@@ -589,12 +589,14 @@ func _slip_round(before: Vector3, goes: Vector3, far: float, dt: float) -> void:
 		if absf(hit.get_normal().y) > 0.7 or face.dot(goes) > -0.6:
 			return
 	var aside := face.cross(Vector3.UP)
+	var over := from.translated(Vector3.UP * 0.05)      # boards and sills are no walls
 	for by: float in SLIPS:
 		for s: float in [1.0, -1.0]:
 			var to := aside * by * s
-			if not test_move(from, to) and not test_move(from.translated(to), goes * 0.35) \
+			if not test_move(over, to) and not test_move(over.translated(to), goes * 0.35) \
 					and test_move(from.translated(to + goes * 0.35), Vector3.DOWN * KNEE):      # never over the edge of a roof
-				global_position += aside * s * minf(by, SLIP_SPEED * dt)
+				var part := aside * s * minf(by, SLIP_SPEED * dt)
+				global_position += part + (Vector3.UP * 0.05 if test_move(from, part) else Vector3.ZERO)
 				return
 
 
