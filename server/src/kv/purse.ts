@@ -306,6 +306,7 @@ function kvWear(v: { [key: string]: any }, on: any): boolean {
   const out: { [gun: string]: string } = {};
   for (const gun of Object.keys(on).slice(0, 200)) {
     const look = on[gun];
+    if (KV_SLOTS.indexOf(gun) < 0 && KV_GUNS.indexOf(gun) < 0 && gun !== "set") { continue; }
     const id = (KV_SLOTS.indexOf(gun) >= 0 ? "wear" : gun) + "/" + look;
     if (typeof look === "string" && v.owned[id] === 1) { out[gun] = look; }
   }
