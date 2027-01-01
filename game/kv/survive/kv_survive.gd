@@ -24,6 +24,7 @@ const FAIL_OVER := 0.10                   ## of the night: not all at the same m
 const COLD_LOSS := 0.5                    ## life each second at warmth 0: 200 s from full to nothing
 const DOWN_S := 60.0
 const LIFT_S := 6.0
+const HANDS_OFF_S := 0.25                ## so long without hands on them, and nobody is helping any more
 const LIFTED_LIFE := 25.0
 const LAST_CALL_S := 20.0                 ## a last call of the bell before the doors close
 
@@ -36,6 +37,8 @@ class Person:
 	var state := "up"                      ## up, down, out, in
 	var down_s := 0.0
 	var lifted := 0.0                      ## s somebody has been lifting
+	var helped := -1.0                     ## when somebody last had their hands on them, and who
+	var helper := ""
 	var out_at := -1.0
 	var in_at := -1.0
 	var by := ""                           ## who felled them, "": nobody did
@@ -218,6 +221,9 @@ func _body(p: Person, dt: float) -> void:
 		if p.warmth <= 0.0 and phase != "still":
 			hurt(p.id, COLD_LOSS * dt, "", "cold")
 	elif p.state == "down":
+		if p.helped >= 0.0 and t - p.helped < HANDS_OFF_S:
+			return                           # while somebody helps, no time is lost
+		p.lifted = 0.0                       # whoever stops begins again
 		p.down_s += dt
 		if p.down_s >= DOWN_S:
 			_out(p)
@@ -235,6 +241,7 @@ func hurt(id: String, by: float, who := "", with := "", head := false) -> void:
 	p.state = "down"
 	p.down_s = 0.0
 	p.lifted = 0.0
+	p.helped = -1.0
 	p.by = who
 	p.with = with
 	p.head = head
@@ -286,11 +293,20 @@ func heal(id: String, by: float) -> void:
 		p.life = minf(p.life + by, 100.0)
 
 
-## Somebody kneels beside them. Whoever stops begins again.
-func lift(id: String, dt: float) -> void:
+## Somebody's hands are on them: they lose no time.
+func helps(id: String) -> void:
 	var p: Person = people.get(id)
-	if p == null or p.state != "down":
+	if p != null and p.state == "down":
+		p.helped = t
+
+
+## Somebody kneels beside them. Whoever stops begins again, and a second pair of hands makes it no faster.
+func lift(id: String, dt: float, by := "") -> void:
+	var p: Person = people.get(id)
+	if p == null or p.state != "down" or p.helped == t and p.helper != by and dt < LIFT_S:
 		return
+	p.helped = t
+	p.helper = by
 	p.lifted += dt
 	if p.lifted >= LIFT_S:
 		p.state = "up"
