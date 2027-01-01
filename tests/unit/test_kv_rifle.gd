@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 
 
 ## Somebody with that gun goes `v` for `s` seconds. [body, the most a hand moved in one picture against the hips (m), book]
-func _goes(kind: String, v: Vector3, s: float) -> Array:
+func _goes(kind: String, v: Vector3, s: float, low := 0.0) -> Array:
 	var c := Camera3D.new()
 	add_child(c)
 	c.position = Vector3(0, 1.6, -5)
@@ -14,6 +14,7 @@ func _goes(kind: String, v: Vector3, s: float) -> Array:
 	add_child(b)
 	b.hold(kind)
 	b.at_ease = 1.0
+	b.crouch = low
 	await get_tree().process_frame
 	var at := Vector3.ZERO
 	var hand := Vector3.INF
@@ -50,6 +51,18 @@ func test_going_over_from_one_to_the_other_is_never_a_jerk() -> void:
 		var r: Array = await _goes("kestrel", v, 1.6)
 		assert_true(r[1] < 0.035, "the chest against the feet, going %s: %.3f m in one picture" % [v, r[1]])
 		r[0].queue_free()
+
+
+func test_crouched_they_go_low_and_stay_low() -> void:
+	for v: Vector3 in [Vector3(0, 0, 1.3), Vector3(1.2, 0, 0), Vector3(0, 0, -1.0)]:
+		var r: Array = await _goes("kestrel", v, 2.0, 1.0)
+		var b: KvBody = r[0]
+		if KvMotion.has(KvMotion.LOW):
+			assert_eq(b.steps.motion.book, KvMotion.LOW)
+		var high := (b.bone_at("head").y - b.global_position.y) / b.hip_height
+		assert_true(high > 0.9 and high < 1.55, "going %s the head is %.2f hip heights up" % [v, high])
+		assert_true(r[1] < 0.035, "no jerk, going %s: %.3f m" % [v, r[1]])
+		b.queue_free()
 
 
 func test_a_missing_set_changes_nothing() -> void:

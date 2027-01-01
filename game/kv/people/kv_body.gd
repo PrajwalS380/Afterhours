@@ -130,6 +130,7 @@ var _at: Array[Vector3] = []
 var _m: KvMotion                             ## a recorded person's whole body, while it moves as one
 var at_ease := 0.0                          ## 0…1: the gun is carried, not pointed (KvGun says so)
 var _rifle := 0.0                            ## 0…1, how much of the chest, arms and gun of somebody with a rifle is seen
+var _rifle_low := 0.0                        ## 0…1, the same crouched: then the bent knees and back are the recorded ones
 var _live := 0.0                             ## 0…1, how much of that is seen
 const FAR_OFF := 24.0                    ## m from the camera
 const MANY := 8                          ## this many at once, then the circle gets smaller
@@ -445,7 +446,8 @@ func _close(at: Vector3) -> bool:
 func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	steps.stance = fight * (1.0 - lie)
 	_shoved_s = maxf(_shoved_s - dt, 0.0)
-	steps.rifle = held != null and KvGuns.is_gun(held_kind) and str(KvGuns.KINDS[held_kind].get("class", "")) != "pistol" and crouch < 0.2
+	steps.rifle = held != null and KvGuns.is_gun(held_kind) and str(KvGuns.KINDS[held_kind].get("class", "")) != "pistol"
+	steps.low = crouch > (0.4 if steps.low else 0.6)
 	steps.real = whole and recorded and _close(at) and _shoved_s <= 0.0 and lie <= 0.0 and sit < 0.1 and kneel < 0.1
 	if lie > 0.0:                                       # the knees go first
 		if not _falls:
@@ -630,9 +632,10 @@ func _hips(dt: float) -> void:
 	centre.y = 0.0
 	var idle := 1.0 - clampf(s.speed / 0.5, 0.0, 1.0)
 	var shift := sin(_t * 0.31) * smoothstep(0.2, 0.9, absf(sin(_t * 0.31)))          # weight on one leg, then on the other
-	var upright := 1.0 - clampf(maxf(maxf(maxf(crouch, flat), maxf(slid, sit)), maxf(maxf(lie, kneel), off_ground)), 0.0, 1.0)
+	var upright := 1.0 - clampf(maxf(maxf(maxf(crouch * (1.0 - _rifle_low), flat), maxf(slid, sit)), maxf(maxf(lie, kneel), off_ground)), 0.0, 1.0)
 	_live = move_toward(_live, 1.0 if s.motion else 0.0, dt * 6.0)
-	_rifle = move_toward(_rifle, 1.0 if s.motion and s.motion.book == KvMotion.RIFLE else 0.0, dt * 5.0)
+	_rifle = move_toward(_rifle, 1.0 if s.motion and s.motion.armed() else 0.0, dt * 5.0)
+	_rifle_low = move_toward(_rifle_low, 1.0 if s.motion and s.motion.book == KvMotion.LOW else 0.0, dt * 5.0)
 	if s.motion:
 		_m = s.motion
 	elif _live <= 0.0:
@@ -668,7 +671,7 @@ func _hips(dt: float) -> void:
 	if goes > 0.0:                            # the leg that carries says how high they are, not the other way round (D-1862)
 		tall += (_carried(dt) - (_ground_under() + hip_height - 0.003)) * goes
 	if _m:
-		tall = lerpf(tall, plain + (_m.hip().y - 1.0) * hip_height, _live)
+		tall = lerpf(tall, plain + (_m.hip().y - 1.0 + (0.36 - LIFT * _low_walk) * crouch * _rifle_low) * hip_height, _live)
 	tall = lerpf(tall, _ground_under() + 0.42 * hip_height, smoothstep(0.0, 1.0, kneel))
 	tall = lerpf(tall, _ground_under() + 0.135, smoothstep(0.0, 1.0, sit))
 	var lead := tall
@@ -847,7 +850,7 @@ func _pose() -> void:
 		* Basis(Vector3.RIGHT, _lean.x * 0.45 + 0.42 * crouch * (1.0 - flat) + 0.40 * kneel - 0.30 * sit - 0.75 * slid) \
 		* Basis(Vector3.BACK, (0.13 * sin(TAU * _crawl) * _crawls) * flat + 0.22 * slid * _right())
 	if _m:
-		hips = hips.slerp(Basis(Vector3.UP, _m.heading - s.yaw) * _m.turn_of(KvMotion.HIPS) * Basis(Vector3.RIGHT, 0.42 * crouch), _live * clampf(_real, 0.0, 1.0))
+		hips = hips.slerp(Basis(Vector3.UP, _m.heading - s.yaw) * _m.turn_of(KvMotion.HIPS) * Basis(Vector3.RIGHT, 0.42 * crouch * (1.0 - _rifle_low)), _live * clampf(_real, 0.0, 1.0))
 	elif _gait:
 		var own: Vector3 = (_gait.hips as Basis).get_euler() * _real      # only a little of the tilt: the turn belongs to where the feet are, or the knees jerk
 		hips = hips * Basis.from_euler(Vector3(own.x * 0.15, 0.0, own.z * 0.1))
@@ -914,7 +917,7 @@ var _step_mean := Quaternion.IDENTITY
 
 ## Where somebody with a rifle has the palm at its trigger, and where the barrel points, in the world. [] when that isn't shown.
 func carries() -> Array:
-	if _m == null or _rifle <= 0.0 or _m.book != KvMotion.RIFLE:
+	if _m == null or _rifle <= 0.0 or not _m.armed():
 		return []
 	var b := Basis(Vector3.UP, _m.heading)
 	var mid := (bone_at("upperarm01_L") + bone_at("upperarm01_R")) * 0.5

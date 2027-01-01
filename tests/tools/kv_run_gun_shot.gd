@@ -50,6 +50,8 @@ func _ready() -> void:
 		get_viewport().disable_3d = true
 		for i in 110:
 			_n.rules.people.me.life = 100.0
+			if row[0] == "low":
+				g.up = 0.0
 			if i > 40:
 				w.screen.move = (row[1] as Vector2) * (Vector2(-1, 1) if row[0] == "zigzag" and (i / 22) % 2 else Vector2.ONE)
 				w.screen.sprinting = row[2]

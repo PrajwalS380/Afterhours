@@ -24,6 +24,7 @@ const HIPS := 6
 const CHEST := 10
 const HEAD := 14
 const ARMS := 18
+const LOW := "crouch"                     ## the same, crouched
 const FEET := 30                         ## for each: down, x, z, lift, roll, yaw
 const GUN := 44                          ## with a long gun: its palm from between the shoulders, and the barrel's way
 
@@ -83,7 +84,7 @@ var _rate := 1.0
 
 
 static func ready() -> void:
-	for b: String in [FREE, RIFLE]:
+	for b: String in [FREE, RIFLE, LOW]:
 		_read(b)
 
 
@@ -537,13 +538,17 @@ func arm(i: int) -> Vector3:
 	return Vector3(now[ARMS + 3 * i], now[ARMS + 3 * i + 1], now[ARMS + 3 * i + 2]).normalized()
 
 
+func armed() -> bool:
+	return book == RIFLE or book == LOW
+
+
 ## The palm at the trigger, from between the shoulders, m: x to the left, z where they look.
 func palm() -> Vector3:
-	return Vector3(now[GUN], now[GUN + 1], now[GUN + 2]) * leg if book == RIFLE else Vector3.ZERO
+	return Vector3(now[GUN], now[GUN + 1], now[GUN + 2]) * leg if armed() else Vector3.ZERO
 
 
 func barrel() -> Vector3:
-	return Vector3(now[GUN + 3], now[GUN + 4], now[GUN + 5]).normalized() if book == RIFLE else Vector3.BACK
+	return Vector3(now[GUN + 3], now[GUN + 4], now[GUN + 5]).normalized() if armed() else Vector3.BACK
 
 
 func lift(i: int) -> float:
