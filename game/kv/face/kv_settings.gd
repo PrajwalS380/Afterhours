@@ -17,6 +17,8 @@ const SHOW := 0.240
 const TOP := 0.150
 const SIDE := 0.330
 const FINGER := 0.136
+const FADE := 0.085
+const GROUND := Color(0.046, 0.046, 0.050)
 var TYPE: Font = load("res://game/ui/type/Khand-Medium.ttf")      ## not preload: the autoloads reach this file, and on a clean import no font is ready yet
 const SIGNS := {"controls": "stick_", "combat": "fire", "hud": "t_hud", "camera": "view", "sens": "t_sens", "gyro": "gyro", "cross": "aim", "pick": "bag", "gfx": "t_gfx", "sound": "ear", "access": "t_access"}
 
@@ -333,6 +335,7 @@ func _draw_list() -> void:
 		var r := row_at(i)
 		if r.end.y > p.position.y and r.position.y < p.end.y:
 			_row(i, r, smoothstep(0.0, 1.0, _in))
+	_soft(p, _long(), _scroll, smoothstep(0.0, 1.0, _in))
 	_c = self
 
 
@@ -351,8 +354,23 @@ func _draw_side() -> void:
 			_flat(Color(GLOW, a), Rect2(r.position + Vector2(h * 0.012, h * 0.024), Vector2(h * 0.006, r.size.y - h * 0.048)), 0.003)
 		KvSigns.draw(_c, SIGNS[id], Vector2(r.position.x + h * 0.056, r.get_center().y), h * 0.0230, Color(GLOW if now else INK, (1.0 if now else 0.62) * a))
 		_word(KvPrefs.title(id), Rect2(r.position.x + h * 0.096, r.position.y, r.size.x - h * 0.116, r.size.y), 0.0430, Color(GLOW if now else INK, (1.0 if now else 0.80) * a))
+	_soft(sections(), _tabs_long(), _tab_scroll, a)
 	_bar_of(sections(), _tabs_long(), _tab_scroll, a)
 	_c = self
+
+
+## Where more waits above or below, the words fade into the ground instead of being cut.
+func _soft(r: Rect2, long: float, at: float, a: float) -> void:
+	var tall := FADE * _h()
+	for q: Array in [[r.position.y, 1.0, at], [r.end.y, -1.0, long - at]]:
+		var k := clampf(q[2] / tall, 0.0, 1.0) * a
+		if k > 0.0:
+			var full := Color(GROUND, k)
+			var none := Color(GROUND, 0.0)
+			var solid: float = q[0] + q[1] * tall * 0.25
+			var end: float = q[0] + q[1] * tall
+			_c.draw_rect(Rect2(r.position.x, minf(q[0], solid), r.size.x, tall * 0.25), full)
+			_c.draw_polygon(PackedVector2Array([Vector2(r.position.x, solid), Vector2(r.end.x, solid), Vector2(r.end.x, end), Vector2(r.position.x, end)]), PackedColorArray([full, full, none, none]))
 
 
 ## How much there is still.
@@ -369,7 +387,7 @@ func _draw() -> void:
 	var a := smoothstep(0.0, 1.0, _in)
 	var b := box()
 	var p := page()
-	_c.draw_rect(Rect2(Vector2.ZERO, size), Color(0.046, 0.046, 0.050, 0.96 * a))
+	_c.draw_rect(Rect2(Vector2.ZERO, size), Color(GROUND, 0.96 * a))
 	_c.draw_rect(Rect2(0, 0, size.x, p.position.y), Color(0.086, 0.074, 0.062, a))
 	_c.draw_line(Vector2(0, p.position.y), Vector2(size.x, p.position.y), Color(0.62, 0.47, 0.26, 0.40 * a), maxf(h * 0.0015, 1.0))
 	_list.position = p.position
