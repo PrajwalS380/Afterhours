@@ -133,6 +133,11 @@ var brake := 0.0                             ## 0…1
 var hang := 0.0                              ## rad the arms hang before the chest, for what they weigh
 var _hang_v := 0.0
 var _snap := Vector2.ZERO                    ## the head, just after a blow
+## Off balance after a blow, as somebody recorded while stumbling (CMU 104_13): hips 9% of a leg lower, free arms out to the sides,
+## the one away from the fall more. There in a tenth of a second, gone in half a second.
+var reel := 0.0                              ## 0…1
+var _reel_to := 0.0
+var _reel_side := 0.0                        ## − the blow pushes to the right, + to the left
 var _climb := 0.0                            ## m/s the ground takes the body up or down
 var _last_y := 0.0
 var _last_vel := Vector3.ZERO
@@ -355,6 +360,8 @@ func jolt(way: Vector3) -> void:
 	_lean += Vector2(v.z, v.x).limit_length(3.5) * 0.16
 	_snap += Vector2(v.z, -v.x).limit_length(3.6) * 0.17
 	_pain = minf(_pain + 0.35 + 0.30 * way.length(), 1.0)
+	_reel_to = maxf(_reel_to, smoothstep(0.4, 3.4, Vector2(v.x, v.z).length()) * 1.25)
+	_reel_side = clampf(v.x / 2.5, -1.0, 1.0)
 	_struck = way * Vector3(1, 0, 1)
 	_struck_t = _t
 
@@ -417,6 +424,8 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		steps.step(dt, at, facing, velocity)
 	_t += dt
 	_snap *= exp(-9.0 * dt)
+	reel = lerpf(reel, minf(_reel_to, 1.0), 1.0 - exp(-20.0 * dt))
+	_reel_to *= exp(-5.0 * dt)
 	if _ticked != Engine.get_process_frames():          # one clock for all bodies
 		_ticked = Engine.get_process_frames()
 		_clock = fmod(_clock + (0.0 if still else dt), 3600.0)
@@ -550,7 +559,7 @@ func _hips(dt: float) -> void:
 	_climb = lerpf(_climb, clampf((s.pos.y - _last_y) / maxf(dt, 0.001), -3.5, 3.5) * steep if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
 	_last_y = s.pos.y
 	# height: as tall as this gait stands, but never higher than the planted legs reach
-	var tall := _ground_under() + hip_height - 0.003 - (0.36 - LIFT * _low_walk) * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk - 0.055 * hip_height * brake * (1.0 - s.on_stairs)
+	var tall := _ground_under() + hip_height - 0.003 - (0.36 - LIFT * _low_walk) * crouch * hip_height - 0.065 * fight - 0.15 * absf(dip) - 0.17 * sunk - (0.055 * brake + 0.09 * reel) * hip_height * (1.0 - s.on_stairs)
 	sunk = move_toward(sunk, 0.0, dt / 0.34)
 	_goes = lerpf(_goes, smoothstep(0.15, 0.7, s.speed) * (1.0 - s.on_stairs) if s.moving else 0.0, 1.0 - exp(-14.0 * dt))
 	_goes = minf(_goes, 1.0 - s.on_stairs)        # on stairs the treads say how far a knee bends
@@ -870,6 +879,10 @@ func _arm_pose(i: int, chest: Basis) -> void:
 		var on := -hang * (1.0 if (i == 0) == (steps.phase < 0.5) else 0.6) * (1.0 - lie) * (1.0 - cold)
 		dir = dir.rotated(Vector3.RIGHT, on)
 		fore = fore.rotated(Vector3.RIGHT, on * 1.25)
+	if reel > 0.01:
+		var k := reel * (0.55 - 0.25 * side * _reel_side) * (1.0 - lie) * (1.0 - cold)
+		dir = dir.slerp(Vector3(side * 0.86, -0.42, 0.28).normalized(), k).normalized()
+		fore = fore.slerp(Vector3(side * 0.62, -0.10, 0.78).normalized(), k).normalized()
 	if leap_k > 0.0 and leap:
 		var k := smoothstep(0.0, 1.0, leap_k) * (1.0 - lie)
 		dir = dir.slerp(leap["armL" if i == 0 else "armR"], k).normalized()
