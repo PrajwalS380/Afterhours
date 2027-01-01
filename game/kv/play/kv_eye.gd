@@ -62,6 +62,7 @@ var _aside := 0.0
 var _room := 0.0
 var _other := false                      ## it looks over the other shoulder, because a wall is behind this one
 var _over := 0.0
+var _tight := 0.0
 var _room_v := 0.0
 var sights := false                      ## over the sights of a gun: into the eyes at once, a longer lens
 var lens := 46.0                         ## degrees over the sights
@@ -146,7 +147,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		_hear(head)
 		return
 	_rush = lerpf(_rush, rush if rushes else 0.0, 1.0 - exp(-2.2 * dt))
-	var want := feet + Vector3.UP * (UP + high - 0.55 * low + 0.22 * _aside - 0.16 * _rush - 0.02 * _fight)
+	var want := feet + Vector3.UP * (UP + high - 0.55 * low + 0.22 * _aside - 0.16 * _rush - 0.02 * _fight - 0.34 * _tight)
 	_at = want if not _at.is_finite() or _at.distance_to(want) > 3.0 else _at.lerp(want, late)
 	var space := get_world_3d().direct_space_state
 	_side = lerpf(_side, (SIDE * off_side + 0.14 * _fight + 0.24 * _aside) * shoulder, 1.0 - exp(-7.0 * dt))
@@ -197,6 +198,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		_far = f.x
 		_far_v = f.y
 	_far_v = 0.0 if jumped else f.y
+	_tight = lerpf(_tight, smoothstep(2.0, 0.9, _far) * (1.0 - _room), 1.0 - exp(-5.0 * dt))      # no room anywhere: lower, so that you still see your back and not only your head
 	var pivot := _at + turn.x * _off
 	global_transform = Transform3D(turn * _hand(out), pivot + turn.z * _far)
 	_lens = lerpf(_lens, lerpf(lerpf(fov_behind, 40.0, closer), fov_behind + 2.0, _rush), 1.0 - exp(-2.5 * dt))
