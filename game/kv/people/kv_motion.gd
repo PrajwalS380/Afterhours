@@ -446,6 +446,8 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 		best = maxf(_cost(q, me) + (steady if me < _ring else 0.0) - STAY * clampf(1.5 - 6.0 * off, 0.0, 1.0), 0.0) * lerpf(1.0, KEEP, clampf(1.5 - 6.0 * off, 0.0, 1.0))
 		row = me
 	var pace := log(maxf(v.length() / leg, 0.3))      # the right ring is the one of this speed: no jog for who walks fast
+	if me >= 0 and _ring == 0 and steady > 0.0:       # all go round here: the one that is shown is measured like the others
+		best += WRONG * pow(maxf(absf(_pace[_of[me]] - pace) - 0.12, 0.0), 2.0)
 	# the balls of like moments, nearest first; one that can't hold anything better isn't opened
 	var k := _wide.size()
 	var order := PackedVector2Array()
