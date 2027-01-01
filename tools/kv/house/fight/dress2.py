@@ -59,7 +59,7 @@ def slab(k, at, thick, over, under):
 def gable(k, g, wall, trim, face):
     """The triangle over a wall, both faces, with a sloping moulding. face: -1 looks to the street, 1 away from it"""
     u0, u1, y, h, a0, a1 = g["u0"], g["u1"], g["y"], g["high"], g["a"], g["a"] + g["thick"]
-    m = (u0 + u1) / 2
+    m = g.get("apex", (u0 + u1) / 2)
     for d, sg, s in ((a0, -1, wall if face < 0 else CEMENT), (a1, 1, wall if face > 0 else CEMENT)):
         k.add([(u0, y, d), (u1, y, d), (m, y + h, d)], (0, 0, sg), (1, 0, 0), [(u0, -y), (u1, -y), (m, -y - h)], [(0, 1, 2)], s)
     d = a0 - 0.05 if face < 0 else a1 + 0.05

@@ -17,6 +17,71 @@ SETS = {"rifle": ["walk " + w for w in WAYS] + ["run " + w for w in WAYS] + ["sp
         "crouch": ["walk crouching " + w for w in WAYS]}
 
 
+# Where the hips point, degrees, + to the left. Who recorded these stood side-on to shoot: the hips 40 degrees to the right while
+# going straight ahead, both feet on one line. From behind that is a man with crossed legs (owner, 1 January, D-2000). So hips,
+# knees and feet point where one goes, backwards away from it, and only the chest turns for the rifle.
+HIPS = {"forward": -6, "forward left": 20, "left": 52, "backward left": -42, "backward": -8, "backward right": 36, "right": -52, "forward right": -28}
+WIDE = {"walk": 0.085, "run": 0.070}      # legs: each foot so far beside the line one goes on
+OUT = 6                                   # degrees the toes point outwards
+INSTEAD = {"left": "forward left"}        # nobody steps left with the hips to the right
+
+
+def yaw_of(v):
+    return np.unwrap(np.arctan2(v[:, 0], v[:, 2]))
+
+
+def turned(v, a):
+    c, s = np.cos(a), np.sin(a)
+    return np.stack([c * v[:, 0] + s * v[:, 2], v[:, 1], -s * v[:, 0] + c * v[:, 2]], 1)
+
+
+def mean_way(a):
+    return np.arctan2(np.sin(a).mean(), np.cos(a).mean())
+
+
+def straighten(j, m, way, name, more):
+    """Turns what is below the belt: `more` rad the whole way, then hips, knees and feet to where they belong."""
+    kind, to = name.replace("crouching ", "").split(" ", 1)
+    P = {k: v[1].copy() for k, v in j.items()}; n = len(P["Hips"]); t = np.arange(n)[:, None] / m
+    line = way * t
+    mid = (P["LeftUpLeg"] + P["RightUpLeg"]) / 2; l1, l2 = np.linalg.norm(P["LeftUpLeg"] - P["LeftLeg"], axis=1).mean(), np.linalg.norm(P["LeftLeg"] - P["LeftFoot"], axis=1).mean()
+    centre = (mid - line).mean(0) * [1, 0, 1]
+    new = turned(way[None], np.full(1, more))[0]; u = new / np.linalg.norm(new); left = np.array([u[2], 0, -u[0]])
+    upper = {k: v - line for k, v in P.items()}
+    low = lambda v: turned(v - line - centre, np.full(n, more)) + centre           # … in the frame that goes with them
+    joints_ = {k: low(P[k]) for s in ("Left", "Right") for k in (s + "UpLeg", s + "Leg", s + "Foot", s + "ToeBase")}
+    hips_mid = (joints_["LeftUpLeg"] + joints_["RightUpLeg"]) / 2
+    across = joints_["LeftUpLeg"] - joints_["RightUpLeg"]; pel = np.unwrap(np.arctan2(-across[:, 2], across[:, 0]))
+    want = np.radians(HIPS[to]); add = np.angle(np.exp(1j * (want - mean_way(pel))))
+    pel = pel + add
+    R = {k: v[0] for k, v in j.items()}
+    R["Hips"] = library.turn(np.full(n, more + add)) @ R["Hips"]
+    for bone, k_ in (("Spine1", 0.85 if to in ("forward", "backward") else 0.4), ("Hips", 0.9)):      # bent ahead, and not over to where the hips had pointed
+        q = np.arcsin(np.clip(R[bone][:, 0, 1].mean() * k_, -0.5, 0.5)); c, s_ = np.cos(q), np.sin(q)
+        R[bone] = np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1]]) @ R[bone]
+    wide = (WIDE[kind] + (0.03 if "crouching" in name else 0.0)) * (l1 + l2)
+    ahead_ = np.cos(want - np.arctan2(u[0], u[2]))                                 # below 0: backwards, the left foot is on the line's right. Sidewards the feet are on it
+    for s, side in (("Left", 1), ("Right", -1)):
+        hip = hips_mid + turned(joints_[s + "UpLeg"] - hips_mid, np.full(n, add))
+        foot, toe = joints_[s + "Foot"], joints_[s + "ToeBase"]
+        on = toe[:, 1] < np.percentile(toe[:, 1], 30)
+        beside = (toe - hips_mid) @ left
+        move = (side * wide * ahead_ + beside[on].mean() * (1 - abs(ahead_)) * 0.5 - beside[on].mean()) - 0.5 * (beside - beside[on].mean())
+        foot, toe = foot + move[:, None] * left, toe + move[:, None] * left
+        f = toe - foot; fy = yaw_of(f); flat = on & (np.abs(f[:, 1]) < 0.8 * np.linalg.norm(f, axis=1)); flat = flat if flat.any() else on
+        m_ = mean_way(fy[flat]); goal = want + side * np.radians(OUT)
+        off = np.angle(np.exp(1j * (fy - m_)))
+        foot = toe - turned(f, goal + 0.6 * off - fy)
+        d = foot - hip; far = np.linalg.norm(d, axis=1, keepdims=True); lim = 0.995 * (l1 + l2)
+        foot = hip + d * np.minimum(1, lim / far); toe = toe + (foot - hip - d); d = foot - hip; far = np.minimum(far, lim)
+        a = (l1 ** 2 - l2 ** 2 + far ** 2) / (2 * far); pole = np.stack([np.sin(pel), 0 * pel, np.cos(pel)], 1); e = d / far
+        pole = pole - (pole * e).sum(1, keepdims=True) * e; pole /= np.linalg.norm(pole, axis=1, keepdims=True)
+        joints_[s + "UpLeg"], joints_[s + "Foot"], joints_[s + "ToeBase"] = hip, foot, toe
+        joints_[s + "Leg"] = hip + e * a + pole * np.sqrt(np.maximum(l1 ** 2 - a ** 2, 0))
+    upper.update(joints_)
+    return {k: (R[k], upper[k] + new * t) for k in P}, new
+
+
 def long(z, n):
     j = {}
     get = lambda a, k: z["%s|%s|%s" % (n, a, k)]
@@ -28,7 +93,11 @@ def long(z, n):
 
 
 def one(z, n):
-    j, m, way = long(z, n)
+    kind, to = n.replace("crouching ", "").split(" ", 1)
+    from_ = n[:-len(to)] + INSTEAD.get(to, to)
+    j, m, way = long(z, from_)
+    if kind != "sprint":                                       # sprinting they look where they go already
+        j, way = straighten(j, m, way, n, np.pi / 4 if from_ != n else 0.0)
     library.READ[n] = (j, 30.0)
     r, leg = library.clip(n, None, exact=True, way=way / m * 30)
     at = lambda k: j[k][1]

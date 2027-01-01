@@ -16,6 +16,7 @@ const TIPTOE := 1.05                     ## rad: higher nobody rises on the ball
 static var STAY := 1.5
 static var KEEP := 0.65
 const WRONG := 60.0                      ## … and a ring of another speed: this × the square of how far off
+const ASKEW := 60.0                      ## what it costs to take the steps of another way, per rad² beyond half the way to the next one (rifle)
 const RING := 3.0                        ## what anything else costs more while one goes steadily on
 static var SEARCH := 0.12                      ## s between two looks for a better moment
 ## Where things are in a row of the library.
@@ -47,6 +48,7 @@ var _balls: PackedInt32Array
 var _wide: PackedFloat32Array
 var _mid: PackedFloat32Array
 var _pace: PackedFloat32Array     ## log of how fast each recording goes, in legs a second
+var _ways: PackedVector2Array            ## the way each recording goes, as the hips see it
 var _of: PackedInt32Array         ## row → its recording
 
 var leg := 0.84                          ## m, hip to ankle
@@ -116,16 +118,22 @@ static func _read(which: String) -> Dictionary:
 	of.resize(h[1])
 	var pace := PackedFloat32Array()
 	pace.resize(h[4])
+	var ways := PackedVector2Array()
+	ways.resize(h[4])
 	var clips: PackedInt32Array = b._clips
 	for c in h[4]:
 		var far := 0.0
+		var to := Vector2.ZERO
 		for i in clips[c * 2 + 1]:
 			var o := (clips[c * 2] + i) * w
 			far += Vector2(a[o], a[o + 1]).length()
+			to += Vector2(a[o], a[o + 1])
 			of[clips[c * 2] + i] = c
 		pace[c] = log(maxf(far / clips[c * 2 + 1], 0.3))
+		ways[c] = to.normalized()
 	b._of = of
 	b._pace = pace
+	b._ways = ways
 	_books[which] = b
 	return b
 
@@ -327,7 +335,7 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 	_there[i] = there
 	if on[i]:
 		var away := _apart(i, p)
-		if not down or _strained(i, away.length(), maxf(TIPTOE, row[f + 4])) and _stays(i, away, maxf(TIPTOE, row[f + 4])) or there.distance_to(spot[i]) > 0.42 * leg:
+		if not down or _strained(i, away.length(), maxf(TIPTOE, row[f + 4])) and _stays(i, away, maxf(TIPTOE, row[f + 4])) or there.distance_to(spot[i]) > (0.42 if on[1 - i] else 0.75) * leg:      # … or too far from the recorded place; the only one that holds you stays longer
 			on[i] = false
 			air[i] = 0.0
 			_off[f + 3] -= now[f + 3]              # it rises from the ground, even if the recorded one is up already
@@ -452,6 +460,15 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 	var pace := log(maxf(v.length() / leg, 0.3))      # the right ring is the one of this speed: no jog for who walks fast
 	if me >= 0 and _ring == 0 and steady > 0.0:       # all go round here: the one that is shown is measured like the others
 		best += WRONG * pow(maxf(absf(_pace[_of[me]] - pace) - 0.12, 0.0), 2.0)
+	# straight ahead means straight ahead, from the first step on: who sets off must not take the steps of somebody who goes askew (D-2003)
+	var askew := PackedFloat32Array()
+	askew.resize(_ways.size())
+	if _ring == 0 and g.length() > 0.2:
+		var to := _in(ahead[2]).normalized()
+		for c in _ways.size():
+			askew[c] = ASKEW * pow(maxf(absf(to.angle_to(_ways[c])) - 0.45, 0.0), 2.0)
+		if me >= 0:
+			best += askew[_of[me]]
 	# the balls of like moments, nearest first; one that can't hold anything better isn't opened
 	var k := _wide.size()
 	var order := PackedVector2Array()
@@ -473,6 +490,7 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 			var x := _order[s + n]
 			var base := x * _qw
 			var d := steady if x < _ring else (WRONG * pow(maxf(absf(_pace[_of[x]] - pace) - 0.12, 0.0), 2.0) if steady > 0.0 else 0.0)
+			d += askew[_of[x]]
 			for c in 26:
 				var e := q[c] - _q[base + c]
 				d += e * e

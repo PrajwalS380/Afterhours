@@ -308,11 +308,12 @@ def wall(m, w, holes, out_hidden=False, b=None):
 # --- doors and windows ---------------------------------------------------------------------------------------------------
 
 def live(b):
-    """Doors out of a house one can enter: their leaves aren't drawn into the house, the game hangs them (KvDoors, D-1827)."""
-    if not b["input"].get("live_doors") or b["plot"]["shut"]:
+    """Doors out of a house one can enter: their leaves aren't drawn into the house, the game hangs them (KvDoors, D-1827).
+    Of a house that is closed further in, the front room can still be entered: its street door is one of them (D-2005)."""
+    if not b["input"].get("live_doors"):
         return []
     walls = {s["id"]: s for s in b["frame"]["solids"] if s["kind"] == "wall"}
-    return [o for o in b["openings"] if o["kind"] == "door" and o.get("way") != "balcony" and (walls[o["wall"]]["out"] or o.get("b") == "street")]
+    return [o for o in b["openings"] if o["kind"] == "door" and o.get("way") != "balcony" and (o.get("b") == "street" or not b["plot"]["shut"]) and (walls[o["wall"]]["out"] or o.get("b") == "street")]
 
 
 def opening(m, p, w, o, old):

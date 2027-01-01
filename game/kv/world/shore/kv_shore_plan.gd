@@ -68,8 +68,9 @@ static func add(plan: KvLanePlan) -> void:
 
 static func _quay_steps(plan: KvLanePlan, quay: float) -> void:
 	plan._group = "shore quay"
+	var bed := KvGroundPlan.BED if plan.wide else BED
 	for p: Array in STAIRS:
-		for i in range(1, roundi(quay / RISER)):
+		for i in range(1, ceili((quay - bed - 0.02) / RISER)):
 			plan.block("ghat" if quay - i * RISER > WET else "wet ghat", -18.0 - (i + 1) * TREAD, -18.0, -1.0, quay - i * RISER, p[0], p[0] + p[1])
 
 
