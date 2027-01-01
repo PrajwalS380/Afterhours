@@ -83,7 +83,7 @@ func _put_in_houses() -> void:
 	var first := []                              # one in a house of each street out there: worth the way
 	if plan.wide:
 		for t: Dictionary in KvTowns.all():
-			var house: String = t.id + ("M" if rng.randf() < 0.5 else "W")
+			var house: String = t.id + str(KvTowns.KINDS[t.kind].houses.keys()[0 if rng.randf() < 0.5 else 1])
 			first.append_array(rooms.filter(func(s: Array) -> bool: return s[0] == house))
 		rooms = rooms.filter(func(s: Array) -> bool: return not first.has(s))
 	if plan.wide:                                # and two upstairs in each street: worth the stairs

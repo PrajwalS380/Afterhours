@@ -18,7 +18,7 @@ IRON = Stuff("plain", "33322f", grime=0.35, shine=0.2, metal=0.5)
 RUST = Stuff("painted_iron", "7a3b22", grime=0.5)
 STEEL = Stuff("plain", "7d7f80", grime=0.35, shine=0.35, metal=0.8)
 BRASS = Stuff("plain", "a27a35", grime=0.3, shine=0.5, metal=0.8)
-JUTE = Stuff("plain", "a58c62", grime=0.3)
+JUTE = Stuff("weave", "8a7048", grime=0.45)
 CLOTHS = ("8f2f2a", "c9862b", "2f5d73", "40634a", "d8c9a6", "74355a", "b5552f", "24375a", "dcd6c8", "6f8f8a")
 ROPE = Stuff("plain", "7b6a4a", grime=0.3)
 BLACK = Stuff("plain", "171615", grime=0.3)
@@ -469,8 +469,8 @@ def rack(k, x0, x1, y0, y1, d0, d1):
         hang(k, (x0 + 0.04 + i * 0.3, y, d0 + 0.08), (x0 + 0.04 + i * 0.3, y, d1 - 0.08), 1.65 - i * 0.2, cloth(k, 1 + i * 5))
 
 
-def hang(k, a, b, long, s, cuts=16, waves=5.0, deep=0.035, both=True, tint=None):
-    """Cloth that hangs from a line, in folds."""
+def hang(k, a, b, long, s, cuts=16, waves=5.0, deep=0.035, both=True, tint=None, bands=()):
+    """Cloth that hangs from a line, in folds. bands: (from, to, colour), shares of its length: borders and stripes woven in."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     w = b - a
     ln = np.linalg.norm(w)
@@ -478,8 +478,8 @@ def hang(k, a, b, long, s, cuts=16, waves=5.0, deep=0.035, both=True, tint=None)
     o = np.array([-w[2], 0, w[0]])
     P, N, UV = [], [], []
     ph = k.rng.random() * 6
-    for j in range(5):
-        v = j / 4
+
+    def row(v, P, N, UV):
         for i in range(cuts + 1):
             u = i / cuts
             g = ph + u * waves * 6.2832 * ln / 1.2
@@ -487,11 +487,17 @@ def hang(k, a, b, long, s, cuts=16, waves=5.0, deep=0.035, both=True, tint=None)
             P.append(a + w * ln * u + o * math.sin(g) * f - [0, long * v + 0.02 * math.sin(u * 9 + ph) * v, 0])
             N.append(o - w * math.cos(g) * f * waves * 6.2832 / 1.2)
             UV.append([ln * u, long * v])
+    for j in range(5):
+        row(j / 4, P, N, UV)
     q = cuts + 1
     tri = [t for j in range(4) for i in range(cuts) for t in ((j * q + i, j * q + i + 1, (j + 1) * q + i + 1), (j * q + i, (j + 1) * q + i + 1, (j + 1) * q + i))]
     tri1 = [t for j in (0, 2) for i in range(0, cuts - cuts % 2, 2) for t in ((j * q + i, j * q + i + 2, (j + 2) * q + i + 2), (j * q + i, (j + 2) * q + i + 2, (j + 2) * q + i))]
     for sg in (1, -1) if both else (1,):
         k.add(np.array(P) + o * 0.002 * sg, np.array(N) * sg, w, UV, tri, s, None, tint, 0.7, tri1=tri1)
+        for v0, v1, colour in bands:
+            p, n, uv = [], [], []
+            row(v0, p, n, uv), row(v1, p, n, uv)
+            k.add(np.array(p) + o * 0.006 * sg, np.array(n) * sg, w, uv, tri[:2 * cuts], s.but(colour=colour), None, None, 0.7, big=(0, 0, 0))
 
 
 # ------------------------------------------------ workshop

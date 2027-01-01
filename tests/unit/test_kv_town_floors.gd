@@ -3,11 +3,15 @@ extends "res://tests/test_case.gd"
 
 
 func test_every_upper_room_has_a_way_up_and_down() -> void:
-	var t: Dictionary = KvTowns.all()[1]
+	for k: int in [1, 5]:
+		_rooms_of(KvTowns.all()[k])
+
+
+func _rooms_of(t: Dictionary) -> void:
 	var street: Vector3 = t.at * Vector3(8.5, 0.0, 3.75)
 	assert_eq(KvTownFloors.up(street), "", "the street is no upper floor")
 	var all: Array = KvTownFloors.spots("crates").filter(func(w: Transform3D) -> bool: return t.rect.has_point(Vector2(w.origin.x, w.origin.z)))
-	assert_true(all.size() > 8, "%d places for crates upstairs" % all.size())
+	assert_true(all.size() > (8 if t.kind == 0 else 2), "%d places for crates upstairs" % all.size())
 	for w: Transform3D in all:
 		var to: Vector3 = w * Vector3(0, 0, 0.9)
 		assert_true(KvTownFloors.up(to) != "", "it is upstairs")
@@ -33,8 +37,8 @@ func test_from_room_to_room_nobody_goes_down() -> void:
 func test_a_window_to_watch_from() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
-	var t: Dictionary = KvTowns.all()[0]
-	for i in 10:
+	for i in 20:
+		var t: Dictionary = KvTowns.all()[i % 2 * 5]
 		var w := KvTownFloors.window(t.at * Vector3(8.5, 0, 3.75), rng)
 		assert_true(KvTownFloors.up(w[0]) != "", "it is upstairs")
 		assert_true(absf(w[1].y) < 0.01 and absf(w[1].length() - 1.0) < 0.05, "and one looks level out of it")
@@ -53,12 +57,13 @@ func test_no_place_lets_anybody_through() -> void:
 	w.set_process(false)
 	for i in 3:
 		await (Engine.get_main_loop() as SceneTree).physics_frame
-	var t: Dictionary = KvTowns.all()[0]
 	var many := 0
-	for h: String in ["merchant", "works"]:
+	for h: String in ["merchant", "works", "chawl", "godown"]:
+		var kind := 0 if h in ["merchant", "works"] else 1
+		var t: Dictionary = KvTowns.all()[kind * 5]
 		var all: Array = KvStreet.ways(h).points
 		for k in range(0, all.size(), 2):
-			if KvTownFloors.walled(all[k][0]):
+			if KvTownFloors.walled(all[k][0], kind):
 				continue
 			many += 1
 			var at: Vector3 = t.at * (all[k][0] as Vector3)
@@ -74,6 +79,6 @@ func test_no_place_lets_anybody_through() -> void:
 				w.body.apply_command(c, 1.0 / 30.0)
 				low = minf(low, w.body.global_position.y)
 			assert_true(low > at.y - 0.45, "%s at %s: down to %.1f" % [h, all[k][0], low - at.y])
-	assert_true(many > 180, "%d places" % many)
+	assert_true(many > 480, "%d places" % many)
 	w.queue_free()
 	lane.queue_free()

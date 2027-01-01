@@ -1,5 +1,6 @@
 extends Node
 ## A sculpted set in the lane at night (K-54): walks up in the rain, from behind with the cistern, runs, and all six.
+## --gold: the five pieces of the Gold Chest instead, each person in others.
 ## With a gun: kv_living_film.tscn -- --wear rain_coat,rain_hat,rain_boots,rain_cistern
 ##   xvfb-run -a godot --path . --resolution 1280x576 --fixed-fps 30 --write-movie film.avi res://tests/tools/kv_set_film.tscn -- [--tier 1]
 ##   … -- --shots "1.0,a;6.2,b" --out <dir>
@@ -7,6 +8,8 @@ extends Node
 
 const SIX := ["arjun", "meera", "p_ishan", "p_tara", "p_dev", "p_zoya"]
 const RAIN := ["rain_coat", "rain_hat", "rain_boots", "rain_cistern"]
+const GOLD := [["band_coat", "tyre_boots"], ["net_cape", "copper_helmet", "tyre_boots"], ["oilskin", "copper_helmet", "tiffin_rack", "tyre_boots"], ["band_coat", "copper_helmet", "tyre_boots"],
+	["net_cape", "tiffin_rack", "tyre_boots"], ["wool", "copper_helmet", "tyre_boots"]]
 const CUTS := [3.6, 7.0, 9.6, 14.6]                  ## s: until then it walks up, is seen from behind, runs, all six
 
 var _n := KvSurviveNight.new()
@@ -15,6 +18,7 @@ var _all: Array[KvBody] = []
 var _s := 0.0
 var _x := 15.0
 var _at := -1
+var _gold := false
 var _shots := []
 var _out := ""
 
@@ -25,6 +29,7 @@ func _ready() -> void:
 	KvSurfaces.unpack = true
 	KvSurviveNight.level = 1
 	KvSurviveNight.opening_wanted = false
+	_gold = a.has("gold")
 	_out = str(a.get("out", "user://shots"))
 	for q: String in str(a.get("shots", "")).split(";", false):
 		_shots.append([float(q.get_slice(",", 0)), q.get_slice(",", 1)])
@@ -46,7 +51,7 @@ func _ready() -> void:
 		b.who = w
 		b.steps.ground = func(p: Vector3) -> Dictionary: return {"y": _n.lane.plan.level(p.x, p.z), "n": Vector3.UP}
 		add_child(b)
-		b.wear(RAIN)
+		b.wear(GOLD[_all.size()] if _gold else RAIN)
 		b.visible = false
 		_all.append(b)
 	add_child(_cam)
@@ -65,7 +70,7 @@ func _process(dt: float) -> void:
 	var new := part != _at
 	_at = part
 	var t: float = _s - (CUTS[part - 1] if part else 0.0)
-	var b := _all[0] if part != 2 else _all[1]
+	var b := _all[[0, 2, 1, 0][part] if _gold else [0, 0, 1, 0][part]]
 	if new:
 		for one in _all:
 			one.visible = one == b or part == 3
