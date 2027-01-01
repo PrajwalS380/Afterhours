@@ -202,6 +202,8 @@ func _right(s: Dictionary) -> void:
 	corrections += 1
 	corrected += gap
 	worst = maxf(worst, gap)
+	if gap > 1.0:                            # far too much for a blow or a step: say what was going on (the answer is normally 5 to 10 ticks old)
+		print("CORRECTION %.2f m at %s, answer %d ticks old, doing %d and %d, stance %d and %d, speed %.1f and %.1f" % [gap, (s.at as Vector3).snapped(Vector3.ONE * 0.1), _past.size(), then.doing, s.doing, then.move[0], s.stance, walker.body.velocity.length(), (s.v as Vector3).length()])
 	var b := walker.body
 	var was := b.global_position
 	b.set_move_state(then.move)

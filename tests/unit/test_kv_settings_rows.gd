@@ -10,11 +10,15 @@ static var tried := {}
 var n: KvSurviveNight
 var w: KvWalker
 var s: KvScreen
+const HUD := ["kv_set", "kv_places", "kv_places_1", "kv_places_2", "kv_places_3"]
 var _kept := {}
+var _hud := {}
 
 
 func _open() -> void:
 	_kept = {}
+	for k: String in HUD:
+		_hud[k] = Settings.get_value("hud", k)
 	for tab: String in KvPrefs.TABS:
 		for r: Dictionary in KvPrefs.rows(tab):
 			if r.has("id") and KvPrefs.standard(r.id) != null:
@@ -40,6 +44,8 @@ func _close() -> void:
 	await get_tree().process_frame
 	for id: String in _kept:
 		KvPrefs.put(id, _kept[id])
+	for k: String in HUD:                     # the layout of the buttons too: the next test found itself in layout 2
+		Settings.set_value("hud", k, _hud[k])
 	KvPrefs.forget()
 	Graphics.refresh()
 
