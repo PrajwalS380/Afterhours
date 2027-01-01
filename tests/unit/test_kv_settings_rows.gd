@@ -5,7 +5,7 @@ extends "res://tests/test_case.gd"
 
 const PICTURES := preload("res://tests/tools/kv_settings_pictures.gd")
 
-static var tried := {}
+var tried := {}                          ## not static: with a static here the engine keeps every script of the night at the end, when another test file came first
 
 var n: KvSurviveNight
 var w: KvWalker

@@ -144,14 +144,15 @@ func _notification(what: int) -> void:
 			_let_go(n)
 
 
-## A part that never came into the picture, and the lamps and sounds it had made for itself.
-func _let_go(n: Node) -> void:
+## A part that never came into the picture, and the lamps and sounds it had made for itself, and what those had made.
+func _let_go(n: Node, met := {}) -> void:
+	met[n] = true
 	for p: Dictionary in n.get_property_list():
 		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE == 0:
 			continue
 		var its: Variant = n.get(p.name)
-		if is_instance_valid(its) and its is Node and its != self and its != n and its.get_parent() == null and not n.is_ancestor_of(its):
-			(its as Node).free()
+		if is_instance_valid(its) and its is Node and its != self and its != n and its.get_parent() == null and not its.is_inside_tree() and not met.has(its):
+			_let_go(its, met)
 	n.free()
 
 
@@ -2187,6 +2188,8 @@ func _work(dt: float) -> void:
 		if _working:
 			look.reach_k = [0.0, 0.0]
 			_working = false
+		if link and _prying.begins_with("lift/"):
+			link.pry("")                     # the hands are off them
 		_prying = ""
 		return
 	_working = true
@@ -2201,8 +2204,10 @@ func _work(dt: float) -> void:
 		look.reach_k = [0.0, 1.0 - smoothstep(0.18, 0.0, _grab_s)]
 		look.grip = out
 		return
-	if link and id != _prying and id.begins_with("crate/"):
+	if link and id != _prying and (id.begins_with("crate/") or id.begins_with("lift/")):
 		link.pry(id)
+	elif link == null and id.begins_with("lift/"):
+		rules.helps(id.get_slice("/", 1))
 	_prying = id
 	if id.begins_with("crate/"):
 		crates.pry(o.piece, hand.progress())
@@ -2724,6 +2729,7 @@ func _process(dt: float) -> void:
 	air.wind = _now[1] + KvWhiteOut.WIND * snow
 	air.temperature = _now[2]
 	KvPrefs.paint(_air)
+	_eyes_get_used(dt)
 	_power_goes()
 	walker.needs.harsh = _now[4] if rules.people.me.state == "up" and _awake > LYING_S else 0.0
 	walker.needs.cosy = 2.2
@@ -2996,6 +3002,18 @@ func _sky() -> Node3D:
 	_moon = KvNight.night_moon()
 	all.add_child(_moon)
 	return all
+
+
+## Away from every lamp eyes get used to the dark, as real ones do: you see who is out there (D-2019). Slowly, and beside lamps
+## it is as before. Only the place decides it, never the phone: everybody sees the same.
+const SEES_DARK := 2.3                        ## × brighter where no lamp is
+const SEES_S := [1.6, 0.7]               ## s: into the dark, into the light
+var _sees_dark := -1.0
+
+func _eyes_get_used(dt: float) -> void:
+	var to := lerpf(SEES_DARK, 1.0, smoothstep(0.01, 0.16, lane.lights.lit())) if lane.lights else 1.0
+	_sees_dark = to if _sees_dark < 0.0 else lerpf(_sees_dark, to, 1.0 - exp(-dt / (SEES_S[0] if to > _sees_dark else SEES_S[1])))
+	_air.tonemap_exposure = KvNight.EXPOSED * _sees_dark
 
 
 ## Wind between houses: slow, hollow, without a beginning.
