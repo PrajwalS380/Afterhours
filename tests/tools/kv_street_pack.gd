@@ -58,6 +58,8 @@ func _ready() -> void:
 				DirAccess.remove_absolute(OUT + q[0] + ".res")
 	var slim := {"files": files, "lamps": told.lamps, "top": told.top, "sun": told.sun, "seen": told.seen, "near": told.near}
 	FileAccess.open(OUT + "street.json", FileAccess.WRITE).store_string(JSON.stringify(slim))
+	ResourceSaver.save(KvStreetLight.make(FileAccess.get_file_as_bytes(from.path_join("light.webp"))), OUT + "light.res")
+	print("LIGHT %d KB" % (FileAccess.get_file_as_bytes(OUT + "light.res").size() / 1024))
 	print("PACKED %d files, %d KB" % [files.size(), all / 1024])
 	get_tree().quit()
 
