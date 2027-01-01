@@ -8,6 +8,7 @@ const NEAR_ENOUGH := 0.05                 ## m
 const AGAIN := 3                          ## each command is sent this often: one lost packet does no harm
 const ALL_AGAIN := 20                     ## and so many when the server has confirmed none for a while: as many as it lets wait (KvGuest.QUEUE)
 const SILENT := 4                         ## ticks
+const AHEAD := 2.0                        ## ticks past the last news in which others still go on
 const GONE := 15                          ## ticks without news: out of sight
 const ANSWER_MS := 6000
 const TRIES_S := 2.5                      ## s between two tries after the line was lost. The server keeps your place for 90 s, your case for ever
@@ -205,7 +206,12 @@ static func show_next(show_: float, latest_: int) -> float:
 	var to := latest_ - LATE
 	if to - show_ > 10.0 or show_ > latest_ + 10.0:      # much came at once, or another server counts from 0
 		return to
-	return minf(show_ + 1.0 + clampf((to - show_) * 0.1, -0.3, 0.3), maxf(show_, latest_ + 2.0))
+	return minf(show_ + 1.0 + clampf((to - show_) * 0.1, -0.3, 0.3), maxf(show_, latest_ + AHEAD))
+
+
+## The moment others are drawn at, between two ticks.
+func shown() -> float:
+	return minf(_show + Engine.get_physics_interpolation_fraction(), maxf(_show, latest + AHEAD))
 
 
 ## The server has walked up to this command.
@@ -273,4 +279,4 @@ func _process(dt: float) -> void:
 			NetService.connect_again()
 			_try_in = NetService.again_in(TRIES_S)
 	for o: KvOther in here():
-		o.update(_show + Engine.get_physics_interpolation_fraction(), dt)
+		o.update(shown(), dt)

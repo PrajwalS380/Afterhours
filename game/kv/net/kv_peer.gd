@@ -28,7 +28,7 @@ func hear(tick: int, s: Dictionary) -> void:
 	s.tick = tick
 	if not spots.is_empty() and tick - int(spots[-1].tick) > GONE:
 		spots.clear()
-	if spots.is_empty():
+	if spots.is_empty() and not _shown_at.is_finite():      # or they glide there from where they stood
 		place(s.at, s.yaw - PI)
 	spots.append(s)
 	heard_at = tick
@@ -91,7 +91,7 @@ func _process(dt: float) -> void:
 	if _shown_at.is_finite() and _shown_at.distance_to(s.at) > LEAPS and _shown_at.distance_to(s.at) < GLIDES:
 		_slip += _shown_at - s.at            # the line was silent, and they went on: they glide there, quickly
 	_shown_at = s.at
-	_slip *= exp(-dt * 12.0)
+	_slip *= exp(-dt * 7.0)
 	body.global_position = s.at + _slip
 	body.velocity = s.v
 	body.pace.breath = 1.0 - now.tired

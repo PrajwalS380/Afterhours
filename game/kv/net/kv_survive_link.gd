@@ -49,11 +49,6 @@ func alone() -> void:
 		NetService.send_event_to_server({"type": "alone"})
 
 
-## The tick others are drawn at.
-func shown() -> float:
-	return _show + Engine.get_physics_interpolation_fraction()
-
-
 func here() -> Array:
 	return night.others.values().filter(func(o: KvSurvivor) -> bool: return o is KvPeer and o.known())
 
