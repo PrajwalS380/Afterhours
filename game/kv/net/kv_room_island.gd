@@ -28,6 +28,8 @@ func _start() -> void:
 	host.seed_ = seed_ if seed_ != 0 else randi_range(2, 1 << 30)
 	host.speed = speed
 	host.match_ = match_
+	tongues.ask = brain
+	host.tongues = tongues
 	host.near_voice = false                  # their team hears them; strangers don't (D-1923)
 	host.finished.connect(_next)
 	add_child(host)

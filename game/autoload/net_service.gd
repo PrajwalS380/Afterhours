@@ -380,6 +380,16 @@ func _s_pong(sent_ms: int) -> void:
 
 ## Fast, unreliable, ordered: commands and snapshots (late packets are useless, so never resend them).
 func send_packet(peer_id: int, data: PackedByteArray) -> void:
+	_send_fast(peer_id, data, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED, 1)
+
+
+## A piece of a voice: on a way of its own and in any order. Among the ordered ones, a piece that was overtaken is thrown
+## away, and on a line that wavers that were 40 of 100 (LB-6). Whoever listens puts them in order (KvVoice.Mouth).
+func send_voice(peer_id: int, data: PackedByteArray) -> void:
+	_send_fast(peer_id, data, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE, 2)
+
+
+func _send_fast(peer_id: int, data: PackedByteArray, mode: MultiplayerPeer.TransferMode, channel: int) -> void:
 	if not multiplayer.has_multiplayer_peer() or multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return                             # the line is gone: whoever plays hears of it from the lost connection, not from here
 	if sim_latency_ms > 0.0 or sim_loss > 0.0:
@@ -388,7 +398,7 @@ func send_packet(peer_id: int, data: PackedByteArray) -> void:
 		var delay := sim_latency_ms + _sim_rng.randf_range(-sim_jitter_ms, sim_jitter_ms)
 		_sim_queue.append([Time.get_ticks_msec() + maxf(delay, 0.0), peer_id, data])
 		return
-	_scene_multiplayer().send_bytes(data, peer_id, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED, 1)
+	_scene_multiplayer().send_bytes(data, peer_id, mode, channel)
 
 
 func _process(_delta: float) -> void:

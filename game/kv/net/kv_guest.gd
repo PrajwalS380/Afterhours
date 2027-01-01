@@ -8,6 +8,7 @@ const WAITS := 12                         ## ticks without a command before the 
 const AWAY_S := 6.0                       ## s: then the computer looks after them
 const BUILDS_S := 25.0                     ## s a phone may take to build the lane; the body lies still until then
 const FOE_S := 4.0
+const ASKS_MOST := 100
 
 var looks := {}                         ## gun → its look (KvWakings.clean). Not in the body: nobody looks at a server
 var peer := 0                             ## 0: the line is gone
@@ -30,6 +31,8 @@ var _heard := false
 var _looked_after := false                ## the computer does it just now
 var _dry := 0
 var ears := 2                            ## what they want to hear (KvVoice)
+var asked_silence := 0                   ## how often tonight they made somebody silent, or not
+var reported := {}                       ## num → true
 var spoken: Array = []                   ## this second: [tick, packets]
 var _owed := 0
 var _least := 0

@@ -116,7 +116,7 @@ func toss(kind: String, way: Vector3) -> void:
 
 func voice(b: PackedByteArray) -> void:
 	if on:
-		NetService.send_packet(1, b)
+		NetService.send_voice(1, b)
 
 
 func load_up() -> void:
