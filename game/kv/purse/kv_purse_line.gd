@@ -61,6 +61,15 @@ func look() -> void:
 		_next = 0.0
 
 
+## The ship of the month as the server tells it; {"mode": "off"} until it has told.
+func wreck() -> Dictionary:
+	if not state.get("wreck") is Dictionary:
+		return {"mode": "off"}
+	var w: Dictionary = state.wreck
+	w.now = float(state.get("now", 0))
+	return w
+
+
 func joined() -> bool:
 	return not state.is_empty()
 
@@ -347,4 +356,4 @@ func _hand_over() -> Dictionary:
 		for a: String in _table(d, "arms"):
 			arms[a] = maxi(int(arms.get(a, 0)) - int(d.arms[a]), 0)
 	return {"day": p.day, "day_nights": maxi(p.day_nights - late, 0), "week": p.week, "week_paid": p.week_paid, "week_from": p.week_from, "id": p.id, "kauri": p.kauri, "moti": p.moti, "mohar": p.mohar, "owned": p.owned.keys(), "fresh": p.fresh.keys(), "gifts": p.gifts, "on": p.on, "dry": p.dry, "opened": p.opened,
-		"used": p.used, "woken": p.woken, "stones": p.stones.keys(), "n": n, "arms": arms, "level": s.level}
+		"wrecks": p.wrecks, "used": p.used, "woken": p.woken, "stones": p.stones.keys(), "n": n, "arms": arms, "level": s.level}

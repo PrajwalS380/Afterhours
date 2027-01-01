@@ -92,6 +92,37 @@ def long(z, n):
     return j, m, way
 
 
+# Sprinting, whoever recorded these let the rifle swing from straight ahead to over the left arm, its end down: from behind it stuck out
+# at the right, or a hand hung in the air (owner, 1 January, D-2008). It lies across the chest now, in both hands, its end up before the
+# left shoulder, and a fifth of the swing stays, so that it lives with the steps.
+ACROSS = (38.0, 24.0)                     # degrees to the left, and up
+LIES = np.array([-0.155, -0.30, 0.27])    # the right palm, in legs
+STAYS = 0.2
+
+
+def across(gun, a, m):
+    palm, way = gun[:, :3], gun[:, 3:]
+    yaw, up = np.unwrap(np.arctan2(way[:, 0], way[:, 2])), np.arcsin(np.clip(way[:, 1], -1, 1))
+    yaw = np.radians(ACROSS[0]) + STAYS * (yaw - yaw[a:a + m].mean()); up = np.radians(ACROSS[1]) + STAYS * (up - up[a:a + m].mean())
+    return np.concatenate([LIES + STAYS * (palm - palm[a:a + m].mean(0)), np.stack([np.cos(up) * np.sin(yaw), np.sin(up), np.cos(up) * np.cos(yaw)], 1)], 1)
+
+
+# They had the cheek at the sights the whole way: walking, the back was 23 degrees ahead and up to 14 to the right. With the gun carried
+# nobody goes like that (D-2008). The back's middle is set upright, what moves with each step stays. Degrees ahead, [hips, chest].
+LEANS = {"walk": (3, 6), "run": (6, 12), "sprint": (9, 20), "crouching": (18, 30)}
+ROLLS = 0.5
+
+
+def stands(r, kind, back):
+    for k, a in zip(("hips", "chest"), LEANS[kind]):
+        a = np.radians(a * (0.3 if back else 1.0))
+        u = r[k][:, :, 1].mean(0); u /= np.linalg.norm(u); to = np.array([0, np.cos(a), np.sin(a)])
+        v, c = np.cross(u, to), u @ to; x = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+        r[k] = (np.eye(3) + x + x @ x / (1 + c)) @ r[k]
+        side = np.arctan2(r[k][:, 0, 1], r[k][:, 1, 1]) * ROLLS; c, s, o = np.cos(side), np.sin(side), 0 * side      # half of what the shoulders roll
+        r[k] = np.stack([c, -s, o, s, c, o, o, o, o + 1], 1).reshape(-1, 3, 3) @ r[k]
+
+
 def one(z, n):
     kind, to = n.replace("crouching ", "").split(" ", 1)
     from_ = n[:-len(to)] + INSTEAD.get(to, to)
@@ -100,11 +131,14 @@ def one(z, n):
         j, way = straighten(j, m, way, n, np.pi / 4 if from_ != n else 0.0)
     library.READ[n] = (j, 30.0)
     r, leg = library.clip(n, None, exact=True, way=way / m * 30)
+    stands(r, "crouching" if "crouching" in n else kind, "backward" in to)
     at = lambda k: j[k][1]
     hand, other = (at(s + "Hand") + 0.7 * (at(s + "Palm") - at(s + "Hand")) for s in ("Right", "Left"))
     chest = (at("LeftArm") + at("RightArm")) / 2
     barrel = other - hand; barrel /= np.linalg.norm(barrel, axis=1, keepdims=True)
     gun = np.concatenate([(hand - chest) / leg, barrel], 1)
+    if kind == "sprint":
+        gun = across(gun, m * (TIMES // 2), m)
     a = m * (TIMES // 2)
     rows = np.concatenate([library.row(r), np.zeros((len(r["yaw"]), 2)), gun[:len(r["yaw"])]], 1)
     look = library.ahead(r)
