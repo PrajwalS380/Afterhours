@@ -15,11 +15,17 @@ var got := ""                            ## "gun/look" that lies in the chest st
 var kind := ""
 var _done_s := 0.0
 var _order := 0
+var _asked := 0                          ## the wish for a chest that the server hasn't answered yet
+var _asked_kind := ""
 
 
 static func of(face: KvHomeFace) -> KvChestPage:
 	var q := KvChestPage.new()
 	q.f = face
+	if q.p.line:                             # asked for before the line broke, or before the app was closed
+		var o := q.p.line.waiting("chest")
+		q._asked = int(o.get("nr", 0))
+		q._asked_kind = str(o.get("kind", ""))
 	q.p.turn_week(Time.get_unix_time_from_system(), face.home.story)
 	return q
 
@@ -129,16 +135,35 @@ func choose(q: PackedStringArray) -> void:
 
 ## Decided and written down first; only then the chest stands there.
 func _open(k: String) -> void:
-	if got != "":
+	if got != "" or _asked > 0:
+		return
+	if p.line:
+		_asked_kind = k
+		_asked = p.line.want({"do": "chest", "kind": k})
 		return
 	_order += 1
 	var id := KvSeaChests.open(k, p, "chest:%d:%d:%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec(), _order])
-	if id == "":
-		return
+	if id != "":
+		_land(k, id)
+
+
+func _land(k: String, id: String) -> void:
 	got = id
 	kind = k
 	_done_s = 0.0
 	f.home.land_chest(k, id)
+
+
+## The server has opened it: now it stands there.
+func _hear() -> void:
+	var a := p.line.answer(_asked)
+	if a.is_empty() or got != "":
+		return
+	_asked = 0
+	if a.get("ok") == true:
+		p.gifts.erase(str(a.got))
+		p.save()
+		_land(_asked_kind, str(a.got))
 
 
 ## A gift needs no key of yours: it stands there, and the lock is the same.
@@ -168,6 +193,8 @@ func press(down: bool) -> void:
 
 
 func step(dt: float) -> void:
+	if _asked > 0:
+		_hear()
 	var c: KvChest = f.home.chest
 	if c == null:
 		return
@@ -191,6 +218,16 @@ static func purse(f: KvHomeFace, p: KvPurse, at: Vector2, a: float, gold := fals
 		coin(f, q[0], r.position + Vector2(h * 0.028, h * 0.028), 0.040 if q[0] == "moti" else 0.050, a)
 		f._say(r.position + Vector2(h * 0.054, h * 0.041), str(q[1]), 0.034, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - h * 0.068, f._bold)
 		x -= h * 0.010
+	waits(f, p, Vector2(x - h * 0.030, at.y + h * 0.028), a)
+
+
+## Something isn't told to the server yet: a broken line, and how many.
+static func waits(f: KvHomeFace, p: KvPurse, at: Vector2, a: float) -> void:
+	if p.line == null or not p.line.lost:
+		return
+	KvSigns.draw(f, "no_line", at, f.size.y * 0.020, Color(KvHomeFace.COLD, a))
+	if p.line.waits:
+		f._say(at + Vector2(-f.size.y * 0.130, f.size.y * 0.012), str(p.line.waits.size()), 0.030, Color(KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_RIGHT, f.size.y * 0.100, f._bold)
 
 
 func draw(r: Rect2, a: float) -> void:
@@ -245,6 +282,14 @@ func _chest(c: Rect2, k: String, a: float) -> void:
 	if no == "all":                          # nothing is taken from who has everything
 		f._tick(b.get_center(), a)
 		return
+	if _asked > 0 and _asked_kind == k:      # the server is asked
+		f._card(b, "", false, a)
+		if p.line.lost:
+			KvSigns.draw(f, "no_line", b.position + Vector2(h * 0.030, h * 0.039), h * 0.018, Color(KvHomeFace.COLD, a))
+		f._say(b.position + Vector2(h * 0.052, h * 0.050), KvHomeFace.tr_s("Waiting"), 0.030, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.062, f._bold)
+		return
+	if _asked > 0:                           # one after the other
+		no = "short"
 	f._card(b, "chest:open:" + k if no == "" else "", no == "", a)
 	var with := "kauri" if of.kauri > 0 else "moti"
 	coin(f, with, b.position + Vector2(h * 0.034, h * 0.039), 0.050 if with == "kauri" else 0.040, a if no == "" else 0.55 * a)
