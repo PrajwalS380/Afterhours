@@ -10,6 +10,7 @@ signal spoken(data: PackedByteArray)     ## somebody's voice
 signal lost                              ## the line didn't come back
 
 const LOST_S := 25.0
+const SILENT_S := 5.0                    ## s without a word, where 15 a second belong: the line is dead, whatever it says itself
 
 var near_voice := false                  ## may strangers talk to each other here?
 
@@ -18,6 +19,8 @@ var num := -1
 var _look_in := 0.0
 var _looked := 0.0
 var _cut_s := -1.0
+var _quiet_s := 0.0
+var give_up := NetService.went_silent    ## a test listens here
 
 
 func _ready() -> void:
@@ -143,6 +146,7 @@ func _event(_peer: int, e: Dictionary) -> void:
 			now = int(e.tick)
 			near_voice = e.get("near_voice", false) == true
 			on = true
+			_quiet_s = 0.0
 			_past.clear()
 			began.emit(e)
 			joined.emit()
@@ -170,6 +174,7 @@ func _packet(_peer: int, data: PackedByteArray) -> void:
 	if s.is_empty() or s.tick <= latest:
 		return
 	latest = s.tick
+	_quiet_s = 0.0
 	snapshots += 1
 	now = maxi(now, s.tick)
 	_news = s
@@ -204,6 +209,11 @@ func _stands(at: Vector3) -> void:
 
 
 func _process(dt: float) -> void:
+	# A picture that took long counts as a short one: what came meanwhile hasn't been read yet.
+	_quiet_s = _quiet_s + minf(dt, 0.1) if on and night.rules.phase != "closed" else 0.0
+	if _quiet_s > SILENT_S:
+		_quiet_s = 0.0
+		give_up.call()
 	if _cut_s >= 0.0:
 		_cut_s += dt
 		if _cut_s > LOST_S:
