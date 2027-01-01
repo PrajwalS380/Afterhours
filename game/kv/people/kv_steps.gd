@@ -116,6 +116,9 @@ func step(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 			var other_way := _way != Vector3.ZERO and _way.dot(way) < 0.4
 			_way = way
 			var first := 0 if (feet[0].spot - feet[1].spot).dot(way) < 0.0 else 1
+			var across := way.dot(Vector3(cos(yaw), 0, -sin(yaw)))
+			if absf(across) > 0.7 and feet[0].planted and feet[1].planted:      # shoved to the side: that foot opens, legs don't cross
+				first = 0 if across > 0.0 else 1
 			phase = down - 0.5 * first
 			if other_way and not (feet[0].planted and feet[1].planted):
 				_again(way)

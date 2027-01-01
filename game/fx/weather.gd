@@ -128,7 +128,7 @@ func _ready() -> void:
 		_base_ambient = environment.ambient_light_energy
 		_base_fog = environment.fog_density
 		_base_fog_color = environment.fog_light_color
-	Graphics.tier_changed.connect(func(_t: int) -> void: _rain.amount = int(Graphics.profile().rain))
+	Graphics.tier_changed.connect(_on_tier)
 
 
 func _process(delta: float) -> void:
@@ -229,3 +229,8 @@ func _flakes(dust: bool) -> GPUParticles3D:
 	p.draw_pass_1 = q
 	add_child(p)
 	return p
+
+
+## A method of its own, no lambda: it ends with this node.
+func _on_tier(_t: int) -> void:
+	_rain.amount = int(Graphics.profile().rain)
