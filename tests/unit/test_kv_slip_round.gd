@@ -37,9 +37,11 @@ func _walk(boxes: Array, deg := 0.0, crouched := false, ticks := 60) -> Vector3:
 ## A crate whose edge stands so far into the way of a shoulder (m).
 func _edge(into: float) -> Array:
 	var r := 0.35
-	for c: Node in KvWalker.PlayerScene.instantiate().get_children():
+	var p := KvWalker.PlayerScene.instantiate()
+	for c: Node in p.get_children():
 		if c is CollisionShape3D and c.shape is CapsuleShape3D:
 			r = c.shape.radius
+	p.free()
 	return [[Vector3(r - into + 1.0, 1.0, -2.0), Vector3(2, 2, 1)]]
 
 
