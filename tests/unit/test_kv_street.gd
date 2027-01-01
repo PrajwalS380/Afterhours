@@ -166,8 +166,8 @@ func _ways_are_real(street: int) -> void:
 		var next := {}
 		for l: Array in w.links:
 			kinds[l[2]] = int(kinds.get(l[2], 0)) + 1
-			next.get_or_add(l[0], []).append(l[1])
-			if not l[3]:
+			if l[2] in ["walk", "door", "stair"]:                            # on foot: no window, no leap. So a wound or a full bag stops nobody
+				next.get_or_add(l[0], []).append(l[1])
 				next.get_or_add(l[1], []).append(l[0])
 			if l[2] in ["walk", "door"]:
 				var a: Vector3 = w.points[l[0]][0]
@@ -191,7 +191,7 @@ func _ways_are_real(street: int) -> void:
 				if not got.has(o):
 					got[o] = true
 					todo.append(o)
-		assert_eq(got.size(), w.points.size(), "%s: every point can be reached" % id)
+		assert_eq(got.size(), w.points.size(), "%s: every point can be reached on foot" % id)
 		for c: Array in w.cover:
 			var p: Vector3 = c[0]
 			assert_true(inside.call(p + Vector3.UP * 0.9, 0.05) < 0, "%s: nobody hides inside of something, %s" % [id, p])

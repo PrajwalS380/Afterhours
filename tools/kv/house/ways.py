@@ -199,15 +199,15 @@ class Net:
             while at[i] != i:
                 i = at[i]
             return i
-        for (a, b), (_, one) in self.links.items():
-            if not one:
+        for (a, b), (how, one) in self.links.items():
+            if not one and how != "window":              # a window is no way for a computer player, nor for somebody with a wound or a full bag
                 at[root(a)] = root(b)
         return [root(i) for i in range(n)]
 
     def join(self):
         """What doesn't hang together yet gets the way a body really takes, with a point at each turn."""
         sp = self.sp
-        for _ in range(60):
+        for _ in range(200):
             p = self.parts()
             big = max(set(p), key=p.count)
             alone = [i for i in range(len(p)) if p[i] != big]
