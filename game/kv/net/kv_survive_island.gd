@@ -6,6 +6,7 @@ const MOST := 50
 const NOBODY_S := 90.0                     ## s without anybody: as long as a place is kept for somebody who lost the line
 const SOON_S := 3.0
 const AWAKE_T := 20                       ## ticks a new night runs before it waits for its first guest
+const UPDATE_S := 300.0                   ## s: play your own while the server is updated
 const LINES := 80                         ## open lines: who comes back has a second one until the first is given up
 
 var level := 1
@@ -17,6 +18,7 @@ var book := KvNightBook.new()             ## what everybody did, for the brain: 
 var tongues := KvVoiceBook.new()          ## silent for good, and the 60 s that can be reported
 var say := NetService.send_event          ## a test listens here
 var deliver := NetService.send_packet     ## and here
+var closing := false                      ## an update waits: this night is played to its end, and no new one begins (LB-7)
 var _peers := {}                          ## peer → {ticket, guest}
 var _empty_s := NOBODY_S                   ## s since the last one left
 var _turning := false                     ## one night is gone and the next isn't there yet
@@ -66,7 +68,7 @@ func _next() -> void:
 	_begin()
 	_turning = false
 	for p: int in _peers:                    # who waited, or stayed
-		say.call(p, {"type": "night_soon"})
+		say.call(p, {"type": "later", "s": UPDATE_S} if closing else {"type": "night_soon"})
 
 
 func _physics_process(dt: float) -> void:
@@ -102,8 +104,8 @@ func _seat(_p: int) -> String:
 	return ""
 
 
-func here() -> int:
-	return _peers.size()
+func here() -> int:                       # while it closes: who still plays. The update waits for them and for nobody else
+	return _peers.values().filter(func(q: Dictionary) -> bool: return q.guest != null).size() if closing else _peers.size()
 
 
 func _left(p: int) -> void:
@@ -138,6 +140,9 @@ func _event(p: int, e: Dictionary) -> void:
 				g = null
 				_peers[p].guest = null
 			if g == null:
+				if closing and not host.was_in(str(_peers[p].ticket)):
+					say.call(p, {"type": "later", "s": UPDATE_S})
+					return
 				if _peers[p].get("asks", false):
 					return
 				_peers[p].asks = true
