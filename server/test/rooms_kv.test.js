@@ -252,6 +252,19 @@ test("a code from a year ago opens nothing, is free again, and nobody is stuck i
   later(-365 * 24 * 60 * MIN);
 });
 
+test("on the deck everybody wears their own: looks come from the purse, not from the phone", () => {
+  const { X, Y, Z } = three(251, "gs-251");
+  call("room_set", X, { dress: { who: "meera", wear: ["oilskin", "../x", 5, "A".repeat(99)], set: "rainkeeper" } });
+  assert.deepStrictEqual(room(Y).members[0].dress, { who: "meera", wear: ["oilskin"], set: "" }, "what they say they own counts nothing");
+  store["social/" + Y + "/kv_purse"] = { value: { on: { set: "rainkeeper", feet: "tyre_boots", ak: "ember" } }, version: next() };
+  call("room_set", Y, { dress: { who: "p_dev", wear: [] } });
+  assert.deepStrictEqual(room(X).members[1].dress, { who: "p_dev", wear: [], set: "rainkeeper,tyre_boots" });
+  assert.strictEqual(room(X).members[2].dress, undefined);
+  call("room_set", Z, { dress: "nonsense" });
+  assert.deepStrictEqual(room(X).members[2].dress, { who: "", wear: [], set: "" });
+  for (const w of [X, Y, Z]) call("room_leave", w);
+});
+
 test("the old modes are as before", () => {
   const P = u(71);
   const r = call("room_create", P).room;

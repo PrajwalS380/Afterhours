@@ -300,6 +300,7 @@ function roomView(ctx: nkruntime.Context, nk: nkruntime.Nakama, room: { [key: st
       person.team = m.team;
       person.owner = m.user === room.owner;
       person.helper = roomIsHelper(room, m.user);
+      if (m.dress) { person.dress = m.dress; }
       person.here = now - Number(m.seen || 0) < ROOM_HERE_MS;
       return person;
     }),
@@ -455,6 +456,7 @@ function rpcRoomSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
     throw socError("Pick LAST CALL, TERRITORY ZERO or LAST TRAIN.", 3);
   }
   const kv = roomKvAsked(room, p, now);
+  const dress = p.dress !== undefined ? roomDress(nk, me, p.dress) : null;
   let team = -1;
   if (p.team !== undefined) {
     team = Math.floor(Number(p.team));
@@ -492,6 +494,11 @@ function rpcRoomSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
       r.rules = rules;
       if (kv.rules.bots !== undefined) {
         r.bots = kv.rules.bots !== "off";
+      }
+    }
+    if (dress) {
+      for (const m of r.members || []) {
+        if (m.user === me) { m.dress = dress; }
       }
     }
     if (team >= 0) {

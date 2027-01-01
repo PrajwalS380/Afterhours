@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 class FakeApi:
 	extends RefCounted
 	var calls: Array = []
+	var dressed: Array = []
 	var room: Variant = null
 	var line := true
 	var refuse := ""
@@ -45,6 +46,9 @@ class FakeApi:
 		return _view()
 
 	func room_set(w: Dictionary) -> Dictionary:
+		if w.has("dress"):                   # said by itself, whatever was touched
+			dressed.append(w.dress)
+			return _view()
 		calls.append(["set", w])
 		for k: String in w:
 			if k == "rules":
@@ -299,4 +303,26 @@ func test_the_room_waits_on_the_ferry() -> void:
 	assert_false(is_instance_valid(d))
 	assert_false(get_viewport().disable_3d, "and the shore is back")
 	KvDeckWait.wanted = false
+	_done(h)
+
+
+## LB-5: the others stand there in what they wear, and somebody who changes is seen changed.
+func test_everybody_wears_their_own_on_the_deck() -> void:
+	var nova := {"user_id": "nova", "here": true}
+	assert_eq(KvDeckWait.dress_of(nova).who, KvDeckWait.body_of("nova"), "an older phone says nothing")
+	assert_eq(KvDeckWait.dress_of(nova).wear.size(), 1)
+	nova.dress = {"who": "meera", "wear": ["oilskin", "crown_of_lies", 7], "set": "rainkeeper,nothing"}
+	assert_eq(KvDeckWait.dress_of(nova), {"who": "meera", "wear": ["oilskin"], "set": "rainkeeper"})
+	nova.dress = {"who": "the_lead", "wear": "x"}
+	assert_eq(KvDeckWait.dress_of(nova).who, KvDeckWait.body_of("nova"), "nobody the game doesn't know")
+	var api := FakeApi.new()
+	var h := _home(api)
+	api.make(true)
+	await h.face.room.r.reload()
+	await h.face.room.r.reload()
+	assert_eq(api.dressed.size(), 1, "said once")
+	assert_eq(api.dressed[0].who, h.story.who)
+	h.story.who = "meera" if h.story.who != "meera" else "p_dev"
+	await h.face.room.r.reload()
+	assert_eq(api.dressed.size(), 2, "and again when it is another")
 	_done(h)

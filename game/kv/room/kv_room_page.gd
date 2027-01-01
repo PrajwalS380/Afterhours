@@ -25,13 +25,20 @@ static func of(face: KvHomeFace) -> KvRoomPage:
 	p.f = face
 	p.r = KvLobby.kept()
 	p.r.level_most = face.home.story.level
+	p.r.dress = p._dress
 	p.r.said.connect(p.say)
 	p.r.starts.connect(p._goes)
 	p.r.open()
 	return p
 
 
+func _dress() -> Dictionary:
+	var s := f.home.story
+	return {"who": s.who, "wear": s.wear.values().filter(func(k: String) -> bool: return k != ""), "set": str(f.home.purse.worn().get("set", ""))}
+
+
 func gone() -> void:
+	r.dress = Callable()
 	r.said.disconnect(say)
 	r.starts.disconnect(_goes)
 	if is_instance_valid(deck):
@@ -437,7 +444,9 @@ func _team(q: Rect2, people: Array, each: int, tint: Color, a: float, bots: int)
 		if me:
 			_round(f.home.portrait(), p, z * 0.94, Color(1.15, 1.12, 1.08, a))
 		else:
-			var g := KvTakedown.face("face_" + KvSurvivor.BODIES[absi(hash(str(who.get("user_id", "")))) % KvSurvivor.BODIES.size()])
+			var g := KvTakedown.face("face_" + str(KvDeckWait.dress_of(who).who))      # the one who stands on the deck
+			if g == null:
+				g = KvTakedown.face("face_" + KvDeckWait.body_of(KvDeckWait.who_is(who)))
 			if g:
 				_round(g, p, z * 0.94, Color(1, 1, 1, a) if here else Color(0.40, 0.48, 0.60, a))
 		f.draw_arc(p, z, 0, TAU, 40, Color(tint, a), h * (0.0040 if me else 0.0024), true)
