@@ -111,6 +111,7 @@ func _ready() -> void:
 			back_rows.setup(self)
 			add_child(back_rows)
 			port_far = KvPortFar.new()
+			port_far.ground = plan.level
 			port_far.setup([quarter_look, street_things, get_node("quarter ground")] as Array[Node])
 			add_child(port_far)
 	if dressed:

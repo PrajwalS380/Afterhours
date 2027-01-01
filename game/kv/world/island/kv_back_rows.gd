@@ -65,6 +65,7 @@ static func fit(plan: KvLanePlan) -> void:
 func setup(lane_: KvLane) -> void:
 	lane = lane_
 	name = "BackRows"
+	seen_as = "shed %d"
 	var foot := KvBuild.new()
 	foot.uv2 = Vector2(KvBuild.MATT, 0)
 	for p: Dictionary in places(lane.plan):
