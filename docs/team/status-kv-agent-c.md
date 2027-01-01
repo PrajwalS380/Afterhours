@@ -70,6 +70,11 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - **The tyres in the works hall were black because they were built inside out**, not because of their colour. Turned round, and a dusty grey.
 - **Camera, measured again with the new KvEye (core/kv-island 50d3b68c):** nearer than 1.2 m in 9.3 % of the walk (9.4 % before). Worst, in the street's metres: godown gallery (22, 4.4, 10) 0.6 s, 0.84 m; chawl, top of the iron stair (8, 3.6, -8) 0.5 s, 0.76 m; godown gallery (30, 4.4, 8) 0.4 s, 0.62 m, and below it (30, 0, 18) 0.4 s, 0.82 m. `kv_houses_film` lists them by itself now.
 - **Weakest:** on the godown's west stair one sees a back that only has soft light: readable, but flat.
+## K-59: 3.9 MB back in the phone app (`renders/K-59-space.webp`, left before, right after)
+- 13 pictures of the old menu (`game/ui/pictures`) were stored without loss, though they come from small lossy files: 4,770 KB for pictures of 50 KB. Nobody had written down how to store them, so each build took the engine's first setting.
+- Now their `.import` files are kept (lossy, 0.9): 821 KB. Five pictures of sculpted clothes in the cove the same way. No picture is changed or smaller.
+- **Files of the Lead's that I touched:** the new `.import` files in `game/ui/pictures` and `game/ui/home/things`. No code.
+- **The biggest saving left:** the characters of the old modes (`game/art/characters`), 18.4 MB. They stay as long as the old modes can be played: a question for the owner.
 
 ## K-56: godown and chawl, second gate (colour)
 `renders/K-56-colour.webp`: eight pictures of the game itself on Middle (day, rain, night). People in them are placed, nobody plays.
