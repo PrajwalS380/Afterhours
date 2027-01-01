@@ -2724,6 +2724,7 @@ func _process(dt: float) -> void:
 	air.wind = _now[1] + KvWhiteOut.WIND * snow
 	air.temperature = _now[2]
 	KvPrefs.paint(_air)
+	_eyes_get_used(dt)
 	_power_goes()
 	walker.needs.harsh = _now[4] if rules.people.me.state == "up" and _awake > LYING_S else 0.0
 	walker.needs.cosy = 2.2
@@ -2996,6 +2997,18 @@ func _sky() -> Node3D:
 	_moon = KvNight.night_moon()
 	all.add_child(_moon)
 	return all
+
+
+## Away from every lamp eyes get used to the dark, as real ones do: you see who is out there (D-2019). Slowly, and beside lamps
+## it is as before. Only the place decides it, never the phone: everybody sees the same.
+const SEES_DARK := 2.3                        ## × brighter where no lamp is
+const SEES_S := [1.6, 0.7]               ## s: into the dark, into the light
+var _sees_dark := -1.0
+
+func _eyes_get_used(dt: float) -> void:
+	var to := lerpf(SEES_DARK, 1.0, smoothstep(0.01, 0.16, lane.lights.lit())) if lane.lights else 1.0
+	_sees_dark = to if _sees_dark < 0.0 else lerpf(_sees_dark, to, 1.0 - exp(-dt / (SEES_S[0] if to > _sees_dark else SEES_S[1])))
+	_air.tonemap_exposure = KvNight.EXPOSED * _sees_dark
 
 
 ## Wind between houses: slow, hollow, without a beginning.
