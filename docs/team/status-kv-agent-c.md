@@ -688,6 +688,12 @@ Same calls as above. Tin Tiger: `"tin_tiger"`, on the Breaker. Kite Cutter: `"ki
 - Triangles of the Kite Cutter: near 39,250, middle 9,849, far 1,362, gun and look together.
 - The white signs lie with yours in `game/ui/signs`.
 
+## K-54: belts of the coats (`renders/K-54-belts.webp`)
+The belt of every coat lay 7 mm inside the cloth, so nobody ever saw it. Now it lies 11 mm outside: a leather strap with stitched edges, holes, a buckle with a pin.
+Only the **Greatcoat** and the **Town coat** wear it. Oilskin, ferry jacket, padded jacket, vest and apron looked wrong with it (tried, seen) and have `"belt": false` now,
+so they look as they did. The Rainkeeper keeps the half belt at the back. Edit in the Lead's file: `game/kv/people/kv_coat.gdshader`.
+Weakest: a button of the lower row is half hidden under the strap on some bodies.
+
 ## K-54: how to use a set of clothes from a wreck
 ```gdscript
 KvSet.LOOKS                                        # rain_coat, rain_hat, rain_boots, rain_cistern; words, part of the body, what they're made of
