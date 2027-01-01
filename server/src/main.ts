@@ -987,6 +987,9 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
       s.mmrSum = prev.mmrSum; s.mmrCount = prev.mmrCount; s.weather = prev.weather;
     }
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
+      if (prev && prev.room && prev.token && (s.state === "ended" || !s.token)) {
+        roomMatchOver(nk, String(prev.lobby || ""), prev.token, now);   // the room waits five minutes for its people
+      }
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
         case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true, weather: s.weather || "", kv: s.kv || null,
         bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START),
