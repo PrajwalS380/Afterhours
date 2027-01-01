@@ -146,11 +146,14 @@ func _draw_one(p: KvPurse, rng: RandomNumberGenerator, i: int) -> String:
 
 # ---------------------------------------------------------------- at home and in the night
 
-func _home(p: KvPurse) -> KvFireside:
+func _home(p: KvPurse, bare := false) -> KvFireside:
 	KvPurse._one = p
 	KvStory.news = {}
 	KvHomeFace._shown_once = true
 	var h := KvFireside.new()
+	if bare:
+		for slot: String in h.story.wear:
+			h.story.wear[slot] = ""
 	add_child(h)
 	h.face.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	h.face.size = Vector2(1600, 720)
@@ -244,6 +247,18 @@ func test_clothes_out_of_the_gold_chest_go_to_the_wardrobe() -> void:
 	h.face.choose("chest:wear")
 	assert_eq(h.face.page, "trunk")
 	assert_false(p.on.keys().any(func(k: String) -> bool: return KvGuns.is_gun(k)), "clothes are not a look of a gun: %s" % [p.on])      # a sculpted piece is kept under its place on the body (D-1975)
+	h.free()
+	KvPurse._one = null
+
+
+## Whoever has taken off everything, the rucksack too, and then finds clothes in a chest: it crashed here, and nothing lay in it.
+func test_clothes_in_a_chest_for_somebody_who_wears_nothing() -> void:
+	var h := _home(_purse(), true)
+	assert_true(h.you.worn == null, "nothing on")
+	for id: String in KvSeaChests.pool()[2]:
+		if KvSeaChests.is_dress(id):
+			h.land_chest("gold", id)
+			assert_true(h.chest != null, id)
 	h.free()
 	KvPurse._one = null
 
