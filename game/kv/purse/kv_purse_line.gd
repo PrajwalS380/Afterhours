@@ -13,7 +13,7 @@ const AT_ONCE := 20                      ## wishes in one call, as the server ta
 const SOON_S := 5.0                      ## the first try again; then twice as long each time
 const LATE_S := 60.0
 const ALONE := 0.5                       ## until the server has said its own number
-const ALONE_FULL_TO := 5                 ## and that: everybody plays the first levels alone
+const ALONE_FULL_TO := 5                 ## and that: whoever isn't further yet, everybody plays the first levels alone
 const WORD_S := 1800.0                   ## so long the home page waits for a game server's word
 const AGAIN_S := 20.0                    ## the home page looks at the true purse again after so long
 const DAY_SHIFT := 19800                 ## s: the server's day turns at midnight in India
@@ -78,7 +78,8 @@ func joined() -> bool:
 	return not state.is_empty()
 
 
-## What a night of yours is worth just now: all of it when a server saw it, or when there is none at all; alone less, from level 6 on (D-5007, D-5010).
+## What a night of yours is worth just now: all of it when a server saw it, or when there is none at all; alone less, once
+## you are above level 5, whichever level you go back to (D-5007, D-5010). `level`: your own.
 static func share(level: int) -> float:
 	if not wanted() or KvSurviveLink.counts:
 		return 1.0
@@ -145,7 +146,7 @@ func night(d: Dictionary, story: KvStory, unix: float, guns: Array) -> Dictionar
 		if d.has(k):
 			n[k] = d[k]
 	var today := _today(unix)
-	var worth := 1.0 if KvSurviveLink.counts else alone_worth(unix, int(d.get("level", 1)))
+	var worth := 1.0 if KvSurviveLink.counts else float(d.get("share", alone_worth(unix, story.level)))      # the story was told first, and may have risen by it
 	if today > p.day:
 		p.day = today
 		p.day_nights = 0

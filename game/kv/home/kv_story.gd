@@ -159,7 +159,7 @@ func full() -> bool:
 ## → what the home page tells: {got, from, ring, needs, level, rose, waits (full, but not yet survived once), hour, parts}
 func night(d: Dictionary) -> Dictionary:
 	if file == FILE:
-		d.share = KvPurseLine.share(int(d.get("level", level)))
+		d.share = KvPurseLine.share(level)
 	var parts := KvEmbers.night(d)
 	var of := int(d.get("level", level))
 	var up := bool(d.get("up", false))

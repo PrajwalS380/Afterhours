@@ -139,6 +139,19 @@ test("alone: in full up to level 5, half of it after that, never above your own 
   sandbox.socConfig = conf;
 });
 
+test("whoever is above level 5 gets half alone, also for going back to level 1; the rise itself is still paid in full", () => {
+  start();
+  join();
+  bag().level = 40;
+  const back = tell([night(1, { level: 1, beaten: 11 })]).answers[1];
+  assert.deepStrictEqual([back.kauri, bag().n.beaten], [132, 5], "half of 264, the first night of a day");
+  start();
+  join();
+  Object.assign(bag(), { level: 5, ring: 199, in_once: true });
+  const rise = tell([night(1, { level: 5, seconds: fact("KV_LEVEL_MINUTES")[4] * 60, beaten: 4, up: true })]).answers[1];
+  assert.deepStrictEqual([rise.rose, rise.level, rise.kauri >= 252], [true, 6, true]);
+});
+
 test("a changed phone that says the best night all day long gets no more than who plays twelve such nights", () => {
   const most = { beaten: 99, downs: 999, hits: 9999, blows: 9999, shots: 9999, shots_hit: 9999, heads: 9999, coats: 99, helped: 9, before: 99, up: true, won: true, arms: { kestrel: 99 }, level: 720, level_now: 720, trail: ["cape", "oilskin"],
     kauri: 1e9, moti: 1e9, embers: 1e9, ring: 1e9, tide_embers: 1e9, gifts: ["kestrel/cloudburst"], stones: ["won_100"], sure: true };
