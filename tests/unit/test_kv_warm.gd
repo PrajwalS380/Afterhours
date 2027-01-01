@@ -22,3 +22,22 @@ func test_a_body_nobody_sees_wears_nothing_but_knows_what() -> void:
 	assert_eq(b._found, ["coat"])
 	assert_eq(b.worn, null)
 	b.free()
+
+
+func test_what_the_second_thread_made_is_the_same() -> void:
+	var plan := KvLanePlan.make(true)
+	KvWarm.soon(plan)
+	var direct := KvHiding.new(plan)
+	var hiding: KvHiding = KvWarm.got("hiding", Callable())
+	assert_true(hiding._edges.size() > 20)
+	assert_eq(hiding._edges, direct._edges)
+	assert_eq(hiding._by_cell, direct._by_cell)
+	var bank := KvCrates._bank
+	KvCrates._bank = {}
+	KvWarm.drop("crate/off")
+	KvWarm.begin("crate/off", KvCrates._make.bind("off"))
+	assert_eq(KvCrates.sound("off").data, KvCrates._make("off").data)
+	KvCrates._bank = bank
+	for k: String in KvWarm._jobs.keys():
+		KvWarm.drop(k)
+	assert_eq(KvWarm.got("never begun", func() -> int: return 7), 7)
