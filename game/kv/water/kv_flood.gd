@@ -57,8 +57,13 @@ func setup(plan: KvLanePlan, wet: KvWet, far: Node3D = null, lane: KvLane = null
 	if plan.quarter:
 		_quarter()
 	_look()
-	Graphics.tier_changed.connect(func(_t: int) -> void: _look())
+	Graphics.tier_changed.connect(_on_tier)
 	_tell()
+
+
+## A method of its own, no lambda: it ends with this node.
+func _on_tier(_t: int) -> void:
+	_look()
 
 
 ## Low: the water is a closed surface. Middle and High: at its edge you see the stones through it.
