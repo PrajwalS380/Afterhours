@@ -402,7 +402,7 @@ func _falls_to(at: Vector3, facing: float, v: Vector3) -> Vector3:
 ## One tick: where the body is (on the ground), which way it faces (forward = sin, cos) and how fast it goes.
 func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	steps.stance = fight * (1.0 - lie)
-	steps.real = whole and recorded and lie <= 0.0 and sit < 0.1 and kneel < 0.1
+	steps.real = whole and recorded and (reel < 0.15 or velocity.length() > 2.4) and lie <= 0.0 and sit < 0.1 and kneel < 0.1
 	if lie > 0.0:                                       # the knees go first
 		if not _falls:
 			_falls = true
@@ -600,6 +600,9 @@ func _hips(dt: float) -> void:
 		if f.planted:
 			stretch = minf(stretch, _reach(f, 0.9995))
 	lead = lerpf(lead, minf(tall, stretch), maxf(goes, _live))
+	if _live > 0.0:                           # a foot that stays too far behind leaves the ground, it doesn't pull them down
+		lead = lerpf(lead, maxf(lead, tall - 0.05 * hip_height), _live)
+		stretch = lerpf(stretch, maxf(stretch, tall - 0.05 * hip_height), _live)
 	for i in 2:                               # down a step: the body goes down with the foot, not after it
 		var f := s.feet[i]
 		if not f.planted and s.moving and _m == null:
@@ -619,7 +622,7 @@ func _hips(dt: float) -> void:
 	if dt > 0.034:
 		_hips_y = lerpf(_hips_y, lead, 1.0 - exp(-16.0 * (dt - 0.034)))
 	if _hips_y > stretch:                     # never a visible drop: the last centimetres take two or three pictures
-		_hips_y = maxf(stretch, _hips_y - (0.4 + 0.9 * s.speed) * dt)
+		_hips_y = maxf(stretch, _hips_y - lerpf(0.4 + 0.9 * s.speed, 1.3, _live) * dt)
 		_hips_v = minf(_hips_v, -0.8)
 	# leaning into starts, stops and speed
 	var acc := (s.vel - _last_vel) / maxf(dt, 0.001)
@@ -856,9 +859,14 @@ func _leg_pose(i: int, home: Basis, hips: Basis) -> void:
 	var l2 := rk.distance_to(ra)
 	var way := ankle - hip
 	var d := clampf(way.length(), absf(l1 - l2) + 0.05, (l1 + l2) * 0.9999)
+	if _live > 0.0:                           # nearly straight the knee would snap: the last centimetre comes softly
+		var l := l1 + l2
+		var from := l * 0.975
+		if way.length() > from:
+			d = lerpf(d, from + (l * 0.9995 - from) * (1.0 - exp(-(way.length() - from) / (l * 0.9995 - from))), _live)
 	var dir := way.normalized()
 	# knees point where the foot points, a little toward where the hips point
-	var front := (foot * Vector3.BACK * Vector3(1, 0, 1)).normalized() * 0.6 + (hips * Vector3.BACK) * 0.4
+	var front := (foot * Vector3.BACK * Vector3(1, 0, 1)).normalized() * lerpf(0.6, 0.25, _live) + (hips * Vector3.BACK) * lerpf(0.4, 0.75, _live)
 	if out_ != Vector3.ZERO:
 		front = front.lerp(out_.normalized(), minf(out_.length(), 1.0))
 	var side := (-dir).cross(front).normalized()

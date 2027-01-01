@@ -99,6 +99,11 @@ def clip(path, part):
         flatness = ankle - (f * (-hl) + np.stack([f[:, 0] * (np.cos(roll) * hl + np.sin(roll) * up), np.cos(roll) * up - np.sin(roll) * hl, f[:, 2] * (np.cos(roll) * hl + np.sin(roll) * up)], 1))
         spot = np.where(neg[:, None], flatness, spot)
         lift = np.where(on, 0.0, np.where(neg, np.minimum(high, np.maximum(flatness[:, 1] - ground, 0)), high))
+        # out of standing and into it in a tenth of a second: 'on the ground' begins a few cm above it
+        gap = np.full(len(on), 1e9); i = np.arange(len(on)); w = np.flatnonzero(on)
+        if len(w):
+            k = np.searchsorted(w, i); gap = np.minimum(np.abs(i - w[np.minimum(k, len(w) - 1)]), np.abs(i - w[np.maximum(k - 1, 0)])) / rate
+        x = np.clip(gap / 0.10, 0, 1); lift = lift * x * x * (3 - 2 * x)
         rel = np.einsum("nij,nj->ni", home, (spot - root))
         out.append((on, rel[:, 0] / leg, rel[:, 2] / leg, lift / leg, roll, (np.unwrap(yawf - yaw) - np.round(np.median(yawf - yaw) / np.pi / 2) * np.pi * 2)))
     chest = R["Spine1"]; hips = R["Hips"]; head = R["Head"]

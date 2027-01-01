@@ -8,9 +8,11 @@ extends RefCounted
 
 const FILE := "res://game/kv/people/moves/library.bin"
 const AHEAD := [0.2, 0.4, 0.7]
-const SOFT := 0.085                      ## s: half of a jump between two moments is gone after this
+static var SOFT := 0.14                      ## s: half of a jump between two moments is gone after this
 const FAR := 0.84                        ## × the leg: no standing foot is farther from under the hips. Recorded people: 0.81
-const SEARCH := 0.1                      ## s between two looks for a better moment
+static var STAY := 1.5
+static var KEEP := 0.65
+static var SEARCH := 0.12                      ## s between two looks for a better moment
 ## Where things are in a row of the library.
 const HIP := 3
 const HIPS := 6
@@ -51,6 +53,8 @@ var _off_v: PackedFloat32Array
 var _foot_off := [Vector2.ZERO, Vector2.ZERO]
 var _foot_v := [Vector2.ZERO, Vector2.ZERO]
 var _yaw_off := [0.0, 0.0]
+var _there := [Vector2.INF, Vector2.INF]       ## where the recorded foot was a picture ago, and how fast it goes
+var _there_v := [Vector2.ZERO, Vector2.ZERO]
 var _since := 1.0
 var _asked := Vector2.ZERO               ## the way ahead that was last looked for
 var _acc := Vector2.ZERO
@@ -223,19 +227,24 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 	var told_yaw := heading + row[f + 5]
 	var down := row[f] > 0.5
 	var k := 2.0 / SOFT * 0.84
+	if (_there[i] as Vector2).is_finite():
+		_there_v[i] = (there - (_there[i] as Vector2)) / dt
+	_there[i] = there
 	if on[i]:
 		var away: Vector2 = spot[i] - p
-		var ahead := away.length() > leg * FAR
-		if not down or ahead and away.dot(_last_v) < 0.0 or there.distance_to(spot[i]) > 0.42 * leg:
+		if not down or _strained(away.length(), row[f + 4]) and away.dot(_last_v) < 0.0 or there.distance_to(spot[i]) > 0.42 * leg:
 			on[i] = false
 			air[i] = 0.0
 			_foot_off[i] = spot[i] - there
-			_foot_v[i] = -_last_v
+			_foot_v[i] = -(_there_v[i] as Vector2)
 			_yaw_off[i] = wrapf(foot_yaw[i] - told_yaw, -PI, PI)
 	elif down and ((_foot_off[i] as Vector2).length() < 0.16 * leg or air[i] > 0.3):
 		on[i] = true
 	if on[i]:
 		left[i] = 0.0
+		var wrung := wrapf(told_yaw - foot_yaw[i], -PI, PI)            # who turns over a standing foot turns it on its ball
+		if absf(wrung) > 0.55:
+			foot_yaw[i] = wrapf(foot_yaw[i] + signf(wrung) * minf(absf(wrung) - 0.55, 14.0 * dt), -PI, PI)
 		return
 	air[i] += dt
 	# a critically damped spring takes the rest of the difference away
@@ -255,6 +264,15 @@ func _foot(i: int, dt: float, p: Vector2, row: PackedFloat32Array) -> void:
 		if x > _last(at) or _a[x * _w + f] > 0.5:
 			left[i] = n / _hz
 			break
+
+
+## Would this standing foot pull the hips down? Real people lift it before that.
+func _strained(away: float, rolled: float) -> bool:
+	var r := maxf(rolled, 0.0)
+	var heel := 0.10 * cos(r) + 0.16 * sin(r)                      # the ankle above the ground, in legs
+	var ahead := 0.16 * (1.0 - cos(r)) + 0.10 * sin(r)             # and nearer to them as it rolls over the ball
+	var high := (1.1 * now[HIP + 1] - 0.05) - heel
+	return away > leg * FAR or maxf(away / leg - ahead, 0.0) > sqrt(maxf(1.0 - high * high, 0.0))
 
 
 func _fade(dt: float) -> void:
@@ -302,7 +320,7 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 	var best := INF
 	var row := -1
 	if me >= 0 and _rest() > 3.0:                     # going on is worth something: every jump can be seen a little
-		best = maxf(_cost(q, me) - 0.35, 0.0) * 0.86
+		best = maxf(_cost(q, me) - STAY, 0.0) * KEEP
 		row = me
 	# the balls of like moments, nearest first; one that can't hold anything better isn't opened
 	var k := _wide.size()
@@ -338,8 +356,15 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 	jumps += 1
 	var old := now.duplicate()
 	var first := me < 0
+	var from := at
 	at = float(row)
 	var new := _row_at(at)
+	if me >= 0:                                       # not only the place but the speed goes on
+		var was := _row_at(minf(from + 1.0, _last(from)))
+		var goes := _row_at(from)
+		var will := _row_at(minf(at + 1.0, _last(at)))
+		for i in range(3, _w):
+			_off_v[i] += clampf((was[i] - goes[i]) - (will[i] - new[i]), -0.4, 0.4) * _hz
 	for i in range(0 if first else 3, FEET):
 		_off[i] = old[i] - new[i] if not first else 0.0
 	for s: int in ([] if first else [HIPS, CHEST, HEAD]):                # the same turn can be said in two ways: take the near one
@@ -349,13 +374,20 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 		if d < 0.0:
 			for c in 4:
 				_off[s + c] = -old[s + c] - new[s + c]
+				_off_v[s + c] = 0.0
 	for i in 2:
 		var f := FEET + 6 * i
 		for c in [3, 4]:
 			_off[f + c] = old[f + c] - new[f + c]
+		var there := _told(i, p, new)
+		_there[i] = Vector2.INF
+		var ahead_ := _row_at(minf(at + 1.0, _last(at)))
+		var w := (_told(i, p + v / _hz, ahead_) - there) * _hz
 		if not on[i]:
-			_foot_off[i] = (spot[i] as Vector2) - _told(i, p, new)
+			_foot_v[i] = (_foot_v[i] as Vector2) + (_there_v[i] as Vector2) - w
+			_foot_off[i] = (spot[i] as Vector2) - there
 			_yaw_off[i] = wrapf(foot_yaw[i] - heading - new[f + 5], -PI, PI)
+		_there_v[i] = w
 
 
 func _cost(q: PackedFloat32Array, x: int) -> float:
