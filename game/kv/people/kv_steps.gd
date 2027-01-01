@@ -61,6 +61,7 @@ var stride := 1.0
 var down := 0.6
 var moving := false
 var _turning := 0.0
+var _whips := 0.0                        ## the same, hardly softened: it knows at once that the turn is over
 var turned := 0.0                        ## rad: hips and feet go with a way that isn't straight ahead, the shoulders stay (D-1868)
 var _way := Vector3.ZERO                 ## the way until now
 var _backs := false
@@ -106,6 +107,7 @@ func step(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	if at.distance_to(pos) > 2.0:
 		reset(at, facing)
 	_turning = lerpf(_turning, wrapf(facing - yaw, -PI, PI) / dt, 1.0 - exp(-16.0 * dt))
+	_whips = lerpf(_whips, wrapf(facing - yaw, -PI, PI) / dt, 1.0 - exp(-38.0 * dt))
 	pos = at
 	yaw = facing
 	vel = Vector3(velocity.x, 0, velocity.z)
@@ -253,7 +255,7 @@ func _one(i: int, dt: float) -> void:
 	f.spot = f.from.lerp(f.to, g)
 	var rise := f.to.y - f.from.y
 	var hy := lerpf(f.from.y, f.to.y, smoothstep(0.0, 0.55, u) if rise > 0.0 else smoothstep(0.35, 1.0, u))
-	var kick := along(KICK, speed) * lerpf(1.0, 0.55, inverse_lerp(1.0, 0.6, _short)) * (1.0 - 0.65 * on_stairs) if moving else 0.03 if f.side == _around() or _around() == 0.0 else 0.016      # on stairs the edge says how high
+	var kick := along(KICK, speed) * lerpf(1.0, 0.55, inverse_lerp(1.0, 0.6, _short)) * (1.0 - 0.65 * on_stairs) if moving else _kick(f)      # on stairs the edge says how high
 	hy += kick * sin(PI * pow(u, 0.62))
 	if f.over > -INF:                        # over whatever lies between, edge after edge, not straight up to the highest one
 		var x := g * (f.line.size() + 1)
@@ -329,9 +331,15 @@ func _behind(f: Foot) -> float:
 	return wrapf(yaw - f.yaw + f.side * toe_out, -PI, PI) * signf(_turning)
 
 
+## m a foot is lifted standing. Slow turns keep low, as recorded; who whips round or sets a foot far lifts it, or it looks as if it slid (D-2010).
+func _kick(f: Foot) -> float:
+	var low := 0.03 if f.side == _around() or _around() == 0.0 else 0.016
+	return low + 0.055 * clampf((absf(_turning) - 1.5) / 3.0, 0.0, 1.0) * smoothstep(0.05, 0.25, maxf(f.from.distance_to(f.to), 0.12 * absf(wrapf(f.yaw - f.from_yaw, -PI, PI))))
+
+
 ## rad that a foot comes down further round than the hips are: they still have the way to go.
 func _further(f: Foot) -> float:
-	return clampf(_turning * (0.34 if f.side == signf(_turning) else 0.12), -0.48, 0.48)
+	return clampf((_turning if absf(_turning) < absf(_whips) else _whips) * (0.34 if f.side == signf(_turning) else 0.12), -0.48, 0.48)
 
 
 ## Level treads at different heights, a little before and after the body.
