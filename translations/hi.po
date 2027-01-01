@@ -1103,6 +1103,9 @@ msgstr "बाँस की लाठी"
 msgid "Bandage"
 msgstr "पट्टी"
 
+msgid "Bandmaster's coat"
+msgstr ""
+
 msgid "Bare hands"
 msgstr "ख़ाली हाथ"
 
@@ -2151,6 +2154,9 @@ msgid "Display"
 msgstr "डिस्प्ले"
 
 msgid "Disturbance"
+msgstr ""
+
+msgid "Diver's helmet"
 msgstr ""
 
 msgid "Do not disturb"
@@ -3992,6 +3998,9 @@ msgstr ""
 msgid "Low-data mode (nothing downloads without asking)"
 msgstr ""
 
+msgid "Lunch carrier's rack"
+msgstr ""
+
 msgid "Lungi"
 msgstr "लुंगी"
 
@@ -4363,6 +4372,9 @@ msgstr "नियॉन"
 
 msgid "Nest"
 msgstr "घोंसला"
+
+msgid "Net-mender's cape"
+msgstr ""
 
 msgid "Never share your live location or home address in the app or with someone you've just met. AFTERHOURS never asks for it."
 msgstr "अपनी लाइव लोकेशन या घर का पता ऐप में या किसी नए मिले व्यक्ति के साथ कभी शेयर न करें। AFTERHOURS इसे कभी नहीं माँगता।"
@@ -7632,6 +7644,9 @@ msgid "Type a whole amount."
 msgstr ""
 
 msgid "Type the date instead"
+msgstr ""
+
+msgid "Tyre boots"
 msgstr ""
 
 msgid "UNDER FIRE — HOLD ON"

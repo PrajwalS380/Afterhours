@@ -275,7 +275,7 @@ func set_over(id: String) -> void:
 ## A set lies over them: whoever has nothing yet stands there in a shirt like everybody (D-1963).
 func wear(kinds: Array) -> void:
 	_found = kinds.duplicate()
-	var own: Array = KvSet.SETS.get(str(looks.get("set", "")), [])
+	var own: Array = KvSet.kinds(str(looks.get("set", "")))
 	if own and (set_when == "always" or set_when == "coat" and kinds.any(func(k: String) -> bool: return k != "")):
 		kinds = KvSet.over(kinds, own)
 	var slots := {}

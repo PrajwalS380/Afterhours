@@ -37,7 +37,9 @@ func test_a_look_is_no_piece_that_lies_about() -> void:
 			assert_true(KvSet.PLACE.has(part) or part == "net", part)
 	for grade: Array in KvSeaChests.CLOTHES:
 		for k: String in RAIN + GOLD:
-			assert_false(k in grade, "%s is in no chest" % k)
+			assert_false(k in grade, "%s is no piece that the trail gives" % k)
+	for k: String in KvSet.LOOKS:
+		assert_eq(KvSeaChests.grade("wear/" + k), 2 if k in GOLD else -1, "%s: only the five lie in a chest, as Storied (D-1975)" % k)
 
 
 func test_a_look_lies_over_what_was_found() -> void:
