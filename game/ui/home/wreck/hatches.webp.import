@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/hatches.webp-de506d3d073b1f5783c20a79b2751723
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.92
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

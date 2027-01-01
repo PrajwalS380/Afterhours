@@ -1,7 +1,7 @@
 class_name KvGunTale
 extends Node3D
 ## The small things a look of a trade brings (K-49): wheels that turn while you load, bells that hang, a needle that finds north. Shown to
-## 15 m. It only listens to its gun: it changes nothing, and it's never louder than HEARD_M, so it tells nobody more than the gun does.
+## 15 m. A painted look brings one thing that hangs beside the barrel (tools/kv/machines/hung.py). It only listens to its gun: it changes nothing, and it's never louder than HEARD_M, so it tells nobody more than the gun does.
 ##   KvGunTale.give(gun, "clockmaker", KvGunLook.TRADES.clockmaker)
 
 const HEARD_M := 9.0
@@ -23,6 +23,8 @@ var _left := 1.0
 var _age := 0.0
 var _hangs := {}                                         ## bone: [way it hangs, how fast that changes, where it was, how fast it went]
 var _north := Vector2(0, 0)
+var _on := ""                                           ## the part of the gun it is tied to
+var _home := Vector3.ZERO
 var _voice: AudioStreamPlayer3D
 
 
@@ -34,6 +36,8 @@ static func give(gun: KvGunShape, id: String, told_: Dictionary) -> KvGunTale:
 	t.it = KvMachine.make(id, "middle")
 	t.add_child(t.it)
 	gun.shape.add_child(t)
+	if t.it.parts.has("ring"):
+		t._tie(KvGunLook.TIES[gun.kind])
 	for p: String in t.it.parts:
 		if p.begins_with("hang_"):
 			t._hangs[p] = [Vector3.DOWN, Vector3.ZERO, Vector3.INF, Vector3.ZERO]
@@ -46,6 +50,53 @@ func level(l: String) -> void:
 	set_process(visible)
 	if visible:
 		it.set_level_once(l)
+
+
+## What hangs is tied to the barrel: its cord goes round it, and the thing hangs on the left, where your own eye sees it.
+func _tie(at: Array) -> void:
+	var s := it.skeleton
+	it.scale = Vector3.ONE * float(at[4])
+	it.position = Vector3(0, at[1], -at[0])
+	s.set_bone_pose_scale(it.parts.ring, Vector3(at[2] / at[4], at[3] / at[4], 0.010) * 100.0 if at[2] > 0.0 else Vector3.ONE * 0.0001)
+	for p: String in it.parts:
+		var b: int = it.parts[p]
+		if p.begins_with("hang_") and s.get_bone_parent(b) == it.parts.body:
+			var to := s.get_bone_rest(b).origin + Vector3(-(at[2] + float(told.get("off", 0.0085))) / at[4], 0, 0)
+			s.set_bone_rest(b, Transform3D(Basis(), to))
+			s.set_bone_pose_position(b, to)
+	_own()
+	if at.size() > 5:                                     # barrels that tip open take it with them
+		_on = at[5]
+		_home = it.position - KvMachine._v(of.shape.told.parts[of.shape.parts[_on]].at)
+
+
+## The sculpted part that only this look has: round the fore end, under the stock, or along both its sides.
+func _own() -> void:
+	var fit: Dictionary = KvGunLook.OWN.get("rifle" if of.kind == "longeye" else of.kind, {})
+	for p: String in it.parts:
+		if not p.begins_with("own_"):
+			continue
+		var f: Array = fit.get(p.get_slice("_", 1), [])
+		if f.is_empty() or f[-1] == 0:                    # no room for it on this gun
+			it.skeleton.set_bone_pose_scale(it.parts[p], Vector3.ONE * 0.0001)
+			continue
+		var b := Basis.IDENTITY
+		var to := Vector3.ZERO
+		match p:
+			"own_wrap":
+				to = Vector3(0, f[1], -f[0])
+				b = Basis.from_scale(Vector3(f[2] / 0.0175, f[3] / 0.0185, f[4] / 0.050))
+			"own_edge":
+				var long := Vector2(f[2] - f[0], f[3] - f[1])
+				to = Vector3(0, f[1], -f[0])
+				b = Basis(Vector3.RIGHT, long.angle()).scaled_local(Vector3.ONE * (long.length() / 0.180))
+			_:
+				to = Vector3(f[2] * (-1.0 if p.ends_with("l") else 1.0), f[1], -f[0])
+				b = Basis.from_scale(Vector3.ONE * (f[3] / 0.120))
+		var me := it.transform.affine_inverse() * Transform3D(b, to)
+		var bone: int = it.parts[p]
+		it.skeleton.set_bone_rest(bone, Transform3D(Basis.IDENTITY, me.origin))
+		it.skeleton.set_bone_pose(bone, me)
 
 
 ## What KvGunShape.move_parts was told.
@@ -80,6 +131,9 @@ func step(dt: float) -> void:
 		if str(by[0]).begins_with("part "):
 			v = of.shape.share.get(str(by[0]).trim_prefix("part "), 0.0)
 		it.move(p, fposmod(v * by[1], 1.0) if by[0] in ["wound", "shots", "age"] else v * by[1])
+	if _on != "":
+		var on := of.shape.skeleton.get_bone_pose(of.shape.parts[_on])
+		it.transform = Transform3D(on.basis.orthonormalized().scaled(it.scale), on * _home)
 	if told.has("north"):
 		_find_north(dt)
 	for p: String in _hangs:
@@ -91,7 +145,8 @@ func _hang(p: String, dt: float) -> void:
 	var h: Array = _hangs[p]
 	var b: int = it.parts[p]
 	var frame := it.global_basis if is_inside_tree() else Basis.IDENTITY
-	var at: Vector3 = (it.global_transform if is_inside_tree() else Transform3D.IDENTITY) * it.skeleton.get_bone_rest(b).origin
+	var up := _pose(it.skeleton.get_bone_parent(b))       # the second thing on a string hangs from the first
+	var at: Vector3 = (it.global_transform if is_inside_tree() else Transform3D.IDENTITY) * (up * it.skeleton.get_bone_rest(b).origin)
 	if not (h[2] as Vector3).is_finite() or at.distance_to(h[2]) > 1.0:
 		h[2] = at
 	var goes: Vector3 = (at - h[2]) / maxf(dt, 0.001)
@@ -106,7 +161,15 @@ func _hang(p: String, dt: float) -> void:
 	way = way.normalized()
 	if way.y > 0.95:
 		return
-	it.skeleton.set_bone_pose_rotation(b, Quaternion(Vector3.DOWN, way))
+	it.skeleton.set_bone_pose_rotation(b, up.basis.get_rotation_quaternion().inverse() * Quaternion(Vector3.DOWN, way))
+
+
+func _pose(b: int) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	while b >= 0:
+		t = it.skeleton.get_bone_pose(b) * t
+		b = it.skeleton.get_bone_parent(b)
+	return t
 
 
 func _find_north(dt: float) -> void:

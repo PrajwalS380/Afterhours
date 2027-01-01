@@ -6,7 +6,7 @@ extends Node
 ## [s after the last one, what is touched, words]
 const PLAY := [
 	[2.0, "", "Home. The stranded ship is this month's event"], [1.6, "page:wreck", "Touch it"],
-	[2.2, "wreck:see:shikra:moss_garden", "See and hold every prize before you pay"], [1.8, "wreck:see:kestrel:cloudburst", "Cloudburst, the ultra-premium one"],
+	[2.2, "wreck:see:shikra:washing_line", "See and hold every prize before you pay"], [1.8, "wreck:see:kestrel:cloudburst", "Cloudburst, the ultra-premium one"],
 	[2.4, "wreck:hatch:2", "Choose any hatch"], [1.0, "wreck:open", "149 Mohar. The chance stands on the page: 1 in 10"],
 	[2.6, "wreck:hatch:8", "Nothing comes twice, so now it's 1 in 9"], [1.0, "wreck:open", ""],
 	[2.6, "wreck:hatch:5", "1 in 8"], [1.0, "wreck:open", "Found it"],

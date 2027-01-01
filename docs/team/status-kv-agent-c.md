@@ -798,6 +798,61 @@ KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low
 | D-3110 (Recommended) | A look lies over the found piece and has no numbers at all | Nobody can buy warmth or dryness, and the night stays the same for all |
 | D-3111 (Recommended) | A set is seen at 20 m no better and no worse than coats people find, measured by a tool | The same rule as for guns (D-1895) |
 
+## K-54, part four: a picture and a part of its own for each of the twelve painted looks
+`renders/K-54-twelve.webp`: all twelve from the side, four in the hand under a lamp at night. `renders/K-54-looks.webp`: ferry, lorry, dusk on two guns. Staged: one person, a plain floor, a lamp.
+
+| Look | The one picture | Its own part, seen in the outline |
+|---|---|---|
+| `night_bus` | a red bus with heads in its windows, one street lamp far before it | a roof rack with a pot, a bundle and a case |
+| `mango_crate` | planks, one large painted mango, a stamp burnt in | slats of a crate with straw, at the fore-end |
+| `ferry` | the ferry on its water, two gulls | a rope wound round the fore-end |
+| `kite` | one kite and its string down to a small one | a reel with pink thread |
+| `washing_line` | shirt, cloth and towel on a line, further on one sock | a striped cloth round the fore-end, with a peg |
+| `catch` | one large fish with its scales, one so small it got away | a net with floats |
+| `lorry` | a rising sun over a scalloped edge | a carved board with flowers and tassels |
+| `monsoon` | two people under one umbrella in the rain | a gutter with drops standing on it |
+| `tin_roof` | roofs behind each other, a cat before the moon | two corrugated sheets with nails |
+| `chilli` | dark lacquered wood, one chilli laid into it | a string of chillies round the fore-end |
+| `chart` | a coast with its depths, a large rose, the way to an anchor | a brass map tube |
+| `dusk` | the town at sunset | a row of houses with lit windows, glow only within 6 m |
+
+- **No tile, no image file:** shader code (`kv_gun_pictures.gdshaderinc`, patterns 40 to 51); a large thing, a small thing, quiet room between. `KvGunLook.CANVAS` says where it lies on each gun, `KvGunLook.OWN` where the part sits.
+- **Barrel, sights, bolt and magazine are bare metal** with one painted band. On guns whose body is steel (`kestrel`, `bagula`, `vesper`, `lamplighter`) the picture lies on that body.
+- **Never on a hand, a sight or a magazine.**
+- **Size:** 57 to 75 KB for each look, near and middle together; **all gun looks together 1308 KB** (330 KB for the twelve before). At most 3,300 triangles near, 1,700 in the middle.
+- **Found by looking in the hand:** from a metre away the weathercock was missing on its rod (left out to save triangles, as the mangoes once). It stays now.
+- **The eight ships bring them (the Lead's word, 1 January):** `game/kv/purse/wrecks.json` and `server/src/kv/wreck.ts`, in one commit. Gold Seams, Salt Tide, Moss Garden and Cinder are out of the ships; no look comes twice in one ship, no gun in the same look in two. 44 new pictures in `game/ui/home/wreck/`, 16 unused ones gone.
+- **A fault of the picture tool:** what hangs fell along the barrel, because the gun lay on its back. Fixed, the twelve trade guns photographed again too.
+- **Ask for the Lead (Recommended, D-3113):** these twelve still have the lowest grade, "Painted"; those they replaced in the ships were "Storied". So the ships now show a lower word beside four to six of their ten prizes. I recommend to lift the twelve to Storied. I did not: it also changes what the sea chests hold.
+- **Weakest:** the picture on a wooden stock, and parts that sit there, are behind the shoulder while one aims; others see them when you run or carry the gun. On `kestrel` the pictures are small and its pressed line runs through them.
+
+## K-54, part three: no gun look differs by colour only any more
+The drawings in this table are from before part four; what hangs still holds. The twelve painted looks (D-1931, the owner's word of 26 December). Each now has three things of its own: a drawing, a relief of 0.4 to 0.9 mm, and one small thing that hangs beside the barrel and swings.
+
+| Look | Drawing | Hangs |
+|---|---|---|
+| `night_bus` | new: lit windows with heads in them | the conductor's rack of tickets |
+| `mango_crate` | stamps, now pressed in | two mangoes on a twig |
+| `ferry` | new: portholes over the sea | a lifebuoy |
+| `kite` | kites, raised | a paper kite; its tail follows late |
+| `washing_line` | checked cloth, raised | a small shirt on two pegs |
+| `catch` | new: a shoal, one golden fish turned round | a tin fish in three joints |
+| `lorry` | new: rising suns over a scalloped edge | an old shoe and a black tassel |
+| `monsoon` | running rain, raised | an umbrella |
+| `tin_roof` | paint that came off, sunk | a weathercock, every shot turns it |
+| `chilli` | new: chillies spread to dry | a string of them |
+| `chart` | new: roses, lines and a coast | dividers and a lead |
+| `dusk` | splashes, thick | a pot of paint that ran over, with its brush |
+
+- **Nothing to change in your code:** `KvGunLook.dress(gun, "kite")` as before. It fits all 14 guns (`KvGunLook.TIES`). On guns that tip open it goes with the barrels.
+- **No drawing is used twice now.** Also new, because they shared one: `brass_waves`, `net`, `fern`, `tide_lines`. A test keeps it so (`test_no_two_looks_differ_by_colour_only`).
+- **Sheet:** `renders/K-54-looks.webp`: on top in the hand under a lamp at night, as others see it from 1.3 m; below from the side. Staged: one person, a plain floor.
+- **Found by looking in the hand (1 January):** from a metre away the mangoes, the fish's belly, the shoe's tassel and half of the chillies were missing: the builder had left them out to save triangles. Now they get fewer corners instead. The ticket rack has tickets on both sides.
+- **Weakest:** on the thin barrels the drawing of `chart` and `catch` is too small to read at night; one sees them on the stock.
+- **Size:** 26 to 30 KB for each look, near and middle together; 330 KB for all twelve. From 15 m nobody sees what hangs.
+- **No numbers**, nothing over the line of sight.
+- Made by `tools/kv/machines/hung.py`. Sheet of any looks on any guns: `tests/tools/kv_guns_sheet.tscn -- --only kestrel/kite,rifle/lorry --view left`.
+
 ## K-54, part two: five pieces of clothing for the Gold Chest (Storied)
 
 **Fault found on 31 December (also in the merged Rainkeeper):** every coat was drawn 16 mm too thick, sleeves too, so its tiles and the bandmaster's cords lay half inside the cloth. `meets(..., grow)` in `kv_coat_meets.gdshaderinc` had a parameter with the name of a uniform of `kv_piece.gdshader`, and the engine takes the uniform without a word. Renamed; `tests/unit/test_kv_shader_names.gd` now reads every shader of the game for this trap (it also found `rough` in `rime_on`, which did no harm yet).

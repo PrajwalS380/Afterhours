@@ -1,8 +1,8 @@
 extends Node3D
 ## A sculpted set of clothes (K-54) on a player, under a lane's lamp at night, from as many sides as asked for, side by side:
 ##   xvfb-run -a godot --path . --resolution 720x960 res://tests/tools/kv_set_shot.tscn -- --out DIR [--who arjun] [--wear rain_coat,rain_hat,...]
-##     [--views "turn,height,metres[,look at height[,to its left]];…"] [--pose stand|walk|run|fight|kneel|aim|lie] [--wet 0.6] [--tier 2] [--level 0, else by distance] [--day 1]
-##     [--hold rifle] [--grey 1 (its own light): only the shape] [--who all: all six in a line]
+##     [--views "turn,height,metres[,look at height[,to its left[,before it]]];…"] [--pose stand|walk|run|fight|kneel|aim|lie] [--wet 0.6] [--tier 2] [--level 0, else by distance] [--day 1]
+##     [--hold rifle or rifle/kite] [--grey 1 (its own light): only the shape] [--who all: all six in a line]
 ##     [--dark 20: no picture, but how much they stand out from the night at so many metres, beside what people find]
 
 const SIX := ["arjun", "meera", "p_ishan", "p_tara", "p_dev", "p_zoya"]
@@ -68,6 +68,7 @@ func _ready() -> void:
 	var wet := float(args.get("wet", 0.0))
 	var pose := str(args.get("pose", "stand"))
 	var v: float = {"walk": 1.4, "run": 5.0}.get(pose, 0.0)
+	var guns: Array[KvGun] = []
 	var people: Array[KvBody] = []
 	for w: String in all:
 		var one := KvBody.new()
@@ -85,7 +86,12 @@ func _ready() -> void:
 		one.fall_way = Vector3.RIGHT
 		one.aim_way = Vector3(0.1, 0.0, 1.0).normalized()
 		if args.has("hold"):
-			one.hold(str(args.hold))
+			one.hold(str(args.hold).get_slice("/", 0))
+			if pose == "aim":                                              # the game's own hand: in the shoulder, at the eye
+				guns.append(KvGun.of(one.held_kind, one, 5, 10))
+				guns[-1].aiming = true
+			if "/" in str(args.hold):
+				KvGunLook.dress(one.held, str(args.hold).get_slice("/", 1))
 		people.append(one)
 	var b := people[0]
 	if args.has("dark"):
@@ -100,10 +106,15 @@ func _ready() -> void:
 		for k in 45:
 			z += v / 30.0
 			for one in people:
+				if not guns.is_empty():
+					var gun := guns[people.find(one)]
+					gun.point()
+					gun.step(1.0 / 30)
+					gun.pose(one.position, 0.0, one.position + Vector3(0, 1.62, 0), Vector3.BACK)
 				one.move(1.0 / 30, Vector3(one.position.x, 0, z), 0.0, Vector3(0, 0, v))
 				if one.worn:
 					one.worn.wet = wet
-			var mid := Vector3(p[4] if p.size() > 4 else 0.0, p[3] if p.size() > 3 else 0.95, z)
+			var mid := Vector3(p[4] if p.size() > 4 else 0.0, p[3] if p.size() > 3 else 0.95, z + (p[5] if p.size() > 5 else 0.0))
 			cam.global_position = Vector3(mid.x, p[1], mid.z) + Vector3(sin(turn), 0, cos(turn)) * p[2]
 			cam.look_at(mid)
 			await get_tree().process_frame

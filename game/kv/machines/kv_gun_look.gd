@@ -6,30 +6,31 @@ extends RefCounted
 ##   KvGunLook.of("kestrel")                            # what this gun can wear, by grade
 ## a, b, c: colours. on: how much on steel, on wood, on rubber. For what each number does see kv_gun_looks.gdshaderinc.
 
+## Each has a pattern, a relief (deep, m) and one thing that hangs beside the barrel (off: how far from it): no look differs by colour only (D-1931).
 const PAINTED := {
-	"night_bus": {"pattern": 1, "a": "1f4468", "b": "d8c79c", "c": "a8322a"},
-	"mango_crate": {"pattern": 2, "a": "c58a3c", "b": "8e2f1a", "c": "4a2c14"},
-	"ferry": {"pattern": 3, "a": "d9d4c4", "b": "1c6a68", "c": "c4552a"},
-	"kite": {"pattern": 4, "a": "b23a2a", "b": "e0a63a", "c": "f0e6d0"},
-	"washing_line": {"pattern": 5, "a": "2c4a5c", "b": "93b4ac", "c": "d9d2ba"},
-	"catch": {"pattern": 6, "a": "8fa2a4", "b": "243f4c", "c": "d8d2c0"},
-	"lorry": {"pattern": 7, "a": "1c5a43", "b": "e2a93a", "c": "c33b2a"},
-	"monsoon": {"pattern": 8, "a": "6d8088", "b": "22343f", "c": "b9c8c9"},
-	"tin_roof": {"pattern": 9, "a": "3f7f86", "b": "8a4526", "c": "5a2c18"},
-	"chilli": {"pattern": 11, "a": "84281c", "b": "241210", "c": "2a1210"},
-	"chart": {"pattern": 17, "a": "cdbf98", "b": "7a9c98", "c": "3c5f6a"},
-	"dusk": {"pattern": 20, "a": "3b2c4a", "b": "d07a4e", "c": "e6c27a"},
+	"night_bus": {"pattern": 43, "a": "1f4468", "b": "d8c79c", "c": "a8322a", "deep": 0.0005},
+	"mango_crate": {"pattern": 44, "a": "c58a3c", "b": "8e2f1a", "c": "4a2c14", "deep": -0.0006},
+	"ferry": {"pattern": 40, "a": "d9d4c4", "b": "1c6a68", "c": "c4552a", "deep": 0.0006},
+	"kite": {"pattern": 45, "a": "b23a2a", "b": "e0a63a", "c": "f0e6d0", "deep": 0.0005},
+	"washing_line": {"pattern": 46, "a": "2c4a5c", "b": "93b4ac", "c": "d9d2ba", "deep": 0.0004},
+	"catch": {"pattern": 47, "a": "2b4a56", "b": "9fb2b2", "c": "d8a04a", "deep": 0.0007},
+	"lorry": {"pattern": 41, "a": "1c5a43", "b": "e2a93a", "c": "c33b2a", "deep": 0.0006},
+	"monsoon": {"pattern": 48, "a": "6d8088", "b": "22343f", "c": "b9c8c9", "deep": 0.0008, "off": 0.0130},
+	"tin_roof": {"pattern": 49, "a": "3f7f86", "b": "8a4526", "c": "5a2c18", "deep": -0.0004, "off": 0.0110, "moves": {"cock": ["kick", 1.0]}},
+	"chilli": {"pattern": 50, "a": "2a1a14", "b": "a8301c", "c": "5f7a30", "deep": 0.0008},
+	"chart": {"pattern": 51, "a": "cdbf98", "b": "6f8f8c", "c": "3c5f6a", "deep": -0.0004},
+	"dusk": {"pattern": 42, "a": "3b2c4a", "b": "d07a4e", "c": "e6c27a", "deep": 0.0009, "off": 0.0130},
 }
 ## tint: how much of colour a the steel and the wood take on. b: the cut, c: what is laid into it.
 const CARVED := {
-	"brass_waves": {"pattern": 10, "a": "23303a", "b": "0d1216", "c": "c89a4a", "tint": 0.55},
+	"brass_waves": {"pattern": 29, "a": "23303a", "b": "0d1216", "c": "c89a4a", "tint": 0.55},
 	"tiger_grain": {"pattern": 11, "a": "8a4f20", "b": "1c0f08", "c": "1c0f08", "tint": 0.60},
-	"net": {"pattern": 12, "a": "3c4a44", "b": "12100c", "c": "b98a52", "tint": 0.45},
+	"net": {"pattern": 30, "a": "3c4a44", "b": "12100c", "c": "b98a52", "tint": 0.45},
 	"rope": {"pattern": 13, "a": "7a6040", "b": "1e1610", "c": "1e1610", "tint": 0.45},
-	"fern": {"pattern": 14, "a": "2c3a2a", "b": "0f1610", "c": "b0a060", "tint": 0.50},
+	"fern": {"pattern": 31, "a": "2c3a2a", "b": "0f1610", "c": "b0a060", "tint": 0.50},
 	"cracked_ice": {"pattern": 15, "a": "5a6f7a", "b": "141c22", "c": "d5dde0", "tint": 0.60},
 	"compass_rose": {"pattern": 16, "a": "2a2420", "b": "0c0a08", "c": "cfa65a", "tint": 0.55},
-	"tide_lines": {"pattern": 17, "a": "4a3a30", "b": "15100c", "c": "b9783e", "tint": 0.50, "scale": 0.8},
+	"tide_lines": {"pattern": 32, "a": "4a3a30", "b": "15100c", "c": "b9783e", "tint": 0.50},
 }
 ## Somebody's trade: each belongs to one gun and brings small things of its own (tools/kv/machines/tales.py).
 ## moves: part of it, what drives it, how many turns or how far. says: its own sound of loading (KvGunTale.sound).
@@ -62,6 +63,37 @@ const TURNING := {
 	"gold_seams": {"turns": 3, "a": "16191f", "tint": 0.85, "by": "wounds bound"},
 	"cinder": {"turns": 4, "a": "1a1614", "tint": 0.60, "by": "shots"},
 }
+## Where a painted look ties its thing: m to the muzzle, up, half as wide and half as high as the barrel is there (0: no cord), how large, what it moves with.
+const TIES := {
+	"revolver": [0.125, 0.0455, 0.0084, 0.0100, 0.95], "vesper": [0.060, -0.0190, 0.0, 0.0, 0.95], "bagula": [0.334, 0.034, 0.0086, 0.0086, 1.20], "khatmal": [0.166, 0.030, 0.0104, 0.0104, 1.05],
+	"kestrel": [0.405, 0.036, 0.0086, 0.0086, 1.40], "shikra": [0.405, 0.034, 0.0106, 0.0106, 1.40], "rifle": [0.480, 0.036, 0.0086, 0.0086, 1.55], "longeye": [0.480, 0.036, 0.0086, 0.0086, 1.55],
+	"longshot": [0.400, 0.036, 0.0108, 0.0112, 1.50], "shotgun": [0.350, 0.0398, 0.0216, 0.0102, 1.35, "barrels"], "breaker": [0.372, 0.0265, 0.0126, 0.0262, 1.35], "winch": [0.505, 0.038, 0.0114, 0.0114, 1.55],
+	"bow": [-0.005, -0.110, 0.0, 0.0, 1.35], "lamplighter": [0.130, 0.040, 0.0134, 0.0134, 0.95, "barrels"]}
+## Where the composed pictures lie (look_pattern 40 and on), m: begins at (to the muzzle, up), ends at, how large (1: a stock 10 cm high);
+## then the other faces' middle and half height, where the painted band on the barrel is, and 1 when the picture lies on steel.
+const CANVAS := {
+	"kestrel": [-0.093, 0.001, 0.140, 0.64, 0.037, 0.022, 0.400, 1.0], "shikra": [-0.378, -0.094, -0.165, 1.40, 0.010, 0.020, 0.400, 0.0],
+	"rifle": [-0.345, -0.086, -0.060, 1.02, 0.026, 0.018, 0.500, 0.0], "longeye": [-0.345, -0.086, -0.060, 1.02, 0.026, 0.018, 0.500, 0.0],
+	"longshot": [-0.350, -0.090, -0.100, 1.30, 0.023, 0.022, 0.560, 0.0], "shotgun": [-0.141, -0.090, -0.040, 0.95, 0.016, 0.016, 0.420, 0.0],
+	"breaker": [-0.386, -0.094, -0.085, 1.00, 0.010, 0.016, 0.420, 0.0], "winch": [-0.342, -0.066, -0.180, 1.26, 0.035, 0.035, 0.560, 0.0],
+	"bagula": [-0.090, 0.008, 0.150, 0.46, 0.010, 0.014, 0.340, 1.0], "khatmal": [-0.080, 0.005, 0.150, 0.50, 0.010, 0.030, 0.170, 0.0],
+	"vesper": [-0.030, 0.020, 0.160, 0.28, -0.040, 0.050, 9.0, 1.0], "revolver": [-0.075, -0.068, -0.020, 0.80, 0.040, 0.020, 0.145, 0.0],
+	"lamplighter": [0.028, 0.019, 0.200, 0.42, -0.030, 0.040, 9.0, 1.0], "bow": [9.0, 0.0, 9.0, 1.0, 0.0, 0.3, 9.0, 0.0]}
+## Where a look's own sculpted part sits (tools/kv/machines/hung.py), m. wrap: to the muzzle, up, half as wide, half as high, how long.
+## row: the same, but on the roofs of the town in dusk's picture. edge: from … to, along a lower edge. sides: to the muzzle, up, half as thick there, how long, both sides. Never on a hand, a sight or a magazine.
+const OWN := {
+	"kestrel": {"wrap": [0.322, 0.0385, 0.0220, 0.0240, 0.034], "edge": [-0.300, -0.057, -0.200, 0.003], "sides": [-0.245, 0.0430, 0.0122, 0.105], "row": [-0.245, 0.0430, 0.0122, 0.105]},
+	"shikra": {"wrap": [0.354, 0.0320, 0.0200, 0.0330, 0.022], "edge": [-0.355, -0.092, -0.190, -0.026], "sides": [-0.275, 0.0240, 0.0200, 0.130], "row": [-0.278, -0.0500, 0.0200, 0.090]},
+	"rifle": {"wrap": [0.345, 0.0285, 0.0163, 0.0165, 0.050], "edge": [-0.315, -0.083, -0.140, -0.023], "sides": [-0.281, -0.0010, 0.0202, 0.118], "row": [-0.276, -0.0540, 0.0202, 0.105]},
+	"longshot": {"wrap": [0.308, 0.0250, 0.0200, 0.0225, 0.034], "edge": [-0.330, -0.088, -0.180, -0.043], "sides": [-0.265, 0.0240, 0.0202, 0.130], "row": [-0.275, -0.0600, 0.0202, 0.105]},
+	"shotgun": {"wrap": [0.275, 0.0405, 0.0222, 0.0115, 0.046], "edge": [0.250, 0.027, 0.410, 0.028], "sides": [0.245, 0.0380, 0.0222, 0.085], "row": [0.245, 0.0380, 0.0222, 0.085]},
+	"breaker": {"wrap": [0.352, 0.0265, 0.0125, 0.0260, 0.026], "edge": [-0.360, -0.091, -0.160, -0.027], "sides": [-0.305, -0.0050, 0.0202, 0.120], "row": [-0.306, -0.0560, 0.0202, 0.090]},
+	"winch": {"wrap": [0.335, 0.0270, 0.0220, 0.0270, 0.032], "edge": [-0.325, -0.064, -0.205, -0.014], "sides": [-0.268, 0.0330, 0.0220, 0.120], "row": [-0.278, -0.0220, 0.0220, 0.100]},
+	"bagula": {"wrap": [0.272, 0.0340, 0.0150, 0.0150, 0.040], "edge": [0.235, 0.017, 0.328, 0.017], "sides": [-0.030, 0.0330, 0.0175, 0.090], "row": [-0.030, 0.0330, 0.0175, 0.090]},
+	"khatmal": {"wrap": [0.168, 0.0300, 0.0102, 0.0102, 0.022], "edge": [-0.235, 0.013, -0.100, 0.019], "sides": [0.000, 0.0300, 0.0218, 0.085], "row": [0.000, 0.0300, 0.0218, 0.085]},
+	"vesper": {"wrap": [0, 0, 0, 0, 0], "edge": [0.088, 0.009, 0.145, 0.009], "sides": [0.075, 0.0350, 0.0128, 0.055], "row": [0.075, 0.0350, 0.0128, 0.055]},
+	"revolver": {"wrap": [0.078, 0.0430, 0.0088, 0.0140, 0.030], "edge": [0.056, 0.028, 0.125, 0.031], "sides": [0.105, 0.0430, 0.0084, 0.050], "row": [0.105, 0.0430, 0.0084, 0.050]},
+	"lamplighter": {"wrap": [0.155, 0.0400, 0.0175, 0.0170, 0.030], "edge": [0.118, 0.020, 0.190, 0.020], "sides": [0.155, 0.0390, 0.0178, 0.050], "row": [0.155, 0.0390, 0.0178, 0.050]}}
 const SIGHTS := 0.014                                    ## m under the line of sight nothing is painted
 const DEEP := 0.0006                                     ## m
 
@@ -95,9 +127,9 @@ static func dress(gun: KvGunShape, id: String) -> void:
 		if KvLiving.KINDS[l.kind].gun == gun.kind and gun.living == null:
 			KvLiving.on(gun, l.kind, l.powers, l.design)
 		return
-	put_on(gun.shape, id)
-	if TRADES.has(id):
-		gun.tale = KvGunTale.give(gun, id, TRADES[id])
+	put_on(gun.shape, id, gun.kind)
+	if TRADES.has(id) or PAINTED.has(id):
+		gun.tale = KvGunTale.give(gun, id, table(id))
 
 
 ## A Living gun (chapter 67): sculpted, over the shape of its own gun. powers: which of the nine woke. design 0, 1, 2: its colours.
@@ -109,7 +141,7 @@ static func deed(gun: KvGunShape, much: float) -> void:
 	gun.shape.look.set_instance_shader_parameter("deed", clampf(much, 0.0, 1.0))
 
 
-static func put_on(m: KvMachine, id: String) -> void:
+static func put_on(m: KvMachine, id: String, kind := "rifle") -> void:
 	m.wears = material(id) if id != "" else null
 	m.set_level(m.level_now)
 	if id == "":
@@ -117,6 +149,9 @@ static func put_on(m: KvMachine, id: String) -> void:
 	var mouth := KvMachine._v(m.told.marks.muzzle[0].at).z
 	m.look.set_instance_shader_parameter("reach", Vector3(mouth + float(m.told.long), mouth, KvMachine._v(m.told.marks.sight_back[0].at).y - SIGHTS))
 	m.look.set_instance_shader_parameter("deed", 0.0)
+	var c: Array = CANVAS.get(kind, CANVAS.rifle)
+	m.look.set_instance_shader_parameter("canvas", Vector4(c[0], c[1], c[2], c[3]))
+	m.look.set_instance_shader_parameter("canvas_more", Vector4(c[4], c[5], c[6], c[7]))
 
 
 ## One for all guns that wear it.
@@ -137,7 +172,7 @@ static func material(id: String) -> ShaderMaterial:
 	m.set_shader_parameter("look_scale", float(t.get("scale", 1.0)))
 	m.set_shader_parameter("look_rough", float(t.get("tint", t.get("rough", 0.5))))      # painted: how dull. The others: how much of a
 	m.set_shader_parameter("look_on", t.get("on", Vector3.ONE))
-	m.set_shader_parameter("look_deep", float(t.get("deep", DEEP)))
+	m.set_shader_parameter("look_deep", float(t.get("deep", 0.0001 if g == 3 and int(t.get("as", 2)) == 1 else DEEP)))
 	_made[id] = m
 	return m
 
