@@ -295,11 +295,11 @@ static func unfolds(name_: String) -> bool:
 		return true
 	if not _work.has(name_):
 		var out: Array[Image] = []
-		_work[name_] = [WorkerThreadPool.add_task(func() -> void: out.assign(_greys(name_)), true), out]
+		_work[name_] = [LooseJobs.start(func() -> void: out.assign(_greys(name_))), out]
 		return false
-	if not WorkerThreadPool.is_task_completed(_work[name_][0]):
+	if not LooseJobs.done(_work[name_][0]):
 		return false
-	WorkerThreadPool.wait_for_task_completion(_work[name_][0])
+	LooseJobs.take(_work[name_][0])
 	var t := Texture2DArray.new()
 	t.create_from_images(_work[name_][1])
 	_pictures[name_] = t
