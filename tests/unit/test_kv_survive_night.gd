@@ -499,3 +499,11 @@ func test_a_night_that_never_began_leaves_nothing_behind() -> void:
 		if id not in had:
 			left.append(str(instance_from_id(id)))
 	assert_eq(left, [])
+
+
+## Who stands and loads isn't pushed along by a teammate who runs into them (D-2024).
+func test_the_runner_gives_way() -> void:
+	var stands := KvSurviveNight.gives_way(Vector3.ZERO, Vector3(0, 0, 5))
+	var runs := KvSurviveNight.gives_way(Vector3(0, 0, 5), Vector3.ZERO)
+	assert_true(stands < 0.15 and runs > 0.9, "%.2f %.2f" % [stands, runs])
+	assert_near(KvSurviveNight.gives_way(Vector3.ZERO, Vector3.ZERO), 1.0, 0.01, "two who stand in one place both move")

@@ -26,6 +26,7 @@ const COMES := 6.5                       ## m/s it comes in at most for what it 
 const INTO := 0.03                       ## m of THICK it may use up on the way
 const LAGS := 0.29                       ## s the soft movement itself is late
 const NARROW := 0.42                     ## m to both sides: a post or a rope this thin passes through the picture, it isn't dodged
+const HOLE := [[Vector2(0, -1.15), Vector2(0, -1.4), Vector2(0, -0.8)], [Vector2(0, 0.75), Vector2(0, 1.1), Vector2(0, 1.5)], [Vector2(-0.95, 0), Vector2(-1.7, 0)], [Vector2(0.95, 0), Vector2(1.7, 0)]]      ## m round the line to the camera: wall on all four sides is a window (D-2025)
 const LAYER := 1 << 19                   ## things only the camera feels
 const FOV := 58.0
 const PAST := 0.24                       ## m it goes round your own head on the way to the sights
@@ -355,11 +356,11 @@ func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Ba
 	if f < 0.005:                            # begins inside something thin beside the shoulder: that isn't behind you
 		f = _free(space, head + turn.x * off * 0.4, turn.z, far, not_these)
 	if f >= far - 0.01:
-		return f
+		return _before_window(space, from, turn, far, not_these)
 	# When it still sees the head past the edge of something, it needn't come in.
 	var to := from + turn.z * far - head
 	if _free(space, head, to.normalized(), to.length(), not_these) >= to.length() - 0.01:
-		return far
+		return _before_window(space, head, turn, far, not_these)
 	var close := far - f < 0.84              # it stands where the camera would: then it isn't drawn (_past_a_post), and nobody jumps out of its way
 	var along := 1.2 if close else minf(1.2, far - f + 0.35)
 	for s: float in [-NARROW, NARROW]:
@@ -373,6 +374,30 @@ func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Ba
 	var behind := from + turn.z * far        # and is there room behind it?
 	var back := _free(space, behind, -turn.z, far - f, not_these)
 	return far if back > 0.3 else f
+
+
+## Through an open window it doesn't go: you would see yourself through a hole in somebody's house (D-2025). Wall below, above and on
+## both sides at nearly the same distance is a window. A door has no wall below, a low wall none above.
+func _before_window(space: PhysicsDirectSpaceState3D, from: Vector3, turn: Basis, far: float, not_these: Array[RID]) -> float:
+	var near_ := INF
+	var far_ := 0.0
+	for side: Array in HOLE:
+		var found := false
+		for o: Vector2 in side:
+			var at := from + turn.x * o.x + Vector3.UP * o.y
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + turn.z * far, 1 | LAYER, not_these))
+			if hit.is_empty():
+				continue
+			var d := at.distance_to(hit.position)
+			if d < 0.05 or maxf(far_, d) - minf(near_, d) > 0.9:
+				continue
+			near_ = minf(near_, d)
+			far_ = maxf(far_, d)
+			found = true
+			break
+		if not found:
+			return far
+	return maxf(near_ - THICK, 0.0)
 
 
 ## The picture never shakes: not from a step, a shot, a blow, the breath or the wind (the owner, D-1997). It only leans when you lean.
