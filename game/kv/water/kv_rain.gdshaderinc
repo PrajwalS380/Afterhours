@@ -1,5 +1,6 @@
 // What all pieces of the rain share: where it's dry, how lamps light a drop, and the rain's own clock (it can stand still).
 uniform highp sampler2D sky_tex : filter_nearest, repeat_disable;      // KvSky: highest thing, height in the middle, lean x, lean z
+uniform sampler2D sky_tiles : filter_nearest, repeat_disable;          // land is cut into tiles: where each one lies in the pictures, 255 = open water
 uniform sampler2D sky_kind : filter_nearest, repeat_disable;           // 0 stone, 1 mud, 2 water, 3 tin
 uniform highp vec2 sky_from;
 uniform highp float clock;                                             // seconds of rain
@@ -37,17 +38,27 @@ bool under_stone(highp vec3 at) {
 	return all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, textureSize(stone_tex, 0))) && p.y < texelFetch(stone_tex, c, 0).r * 63.75 - 10.4;
 }
 
-highp vec4 sky_at(highp vec2 xz) {
+const int TILE = 64;
+
+// The place in the pictures, x < 0: nothing stands there.
+ivec2 sky_cell(highp vec2 xz) {
 	ivec2 c = ivec2(floor((xz - sky_from) / CELL));
-	ivec2 s = textureSize(sky_tex, 0);
-	if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c, s))) {
-		return vec4(-100.0, -100.0, 0.0, 0.0);
+	ivec2 t = c / TILE;
+	if (any(lessThan(c, ivec2(0))) || any(greaterThanEqual(t, textureSize(sky_tiles, 0)))) {
+		return ivec2(-1);
 	}
-	return texelFetch(sky_tex, c, 0);
+	vec2 q = texelFetch(sky_tiles, t, 0).rg;
+	return q.r > 0.998 ? ivec2(-1) : ivec2(q * 255.0 + 0.5) * TILE + c - t * TILE;
+}
+
+highp vec4 sky_at(highp vec2 xz) {
+	ivec2 c = sky_cell(xz);
+	return c.x < 0 ? vec4(-100.0, -100.0, 0.0, 0.0) : texelFetch(sky_tex, c, 0);
 }
 
 int kind_at(highp vec2 xz) {
-	return int(texelFetch(sky_kind, clamp(ivec2(floor((xz - sky_from) / CELL)), ivec2(0), textureSize(sky_kind, 0) - 1), 0).r * 255.0 + 0.5);
+	ivec2 c = sky_cell(xz);
+	return c.x < 0 ? 0 : int(texelFetch(sky_kind, c, 0).r * 255.0 + 0.5);
 }
 
 float dice(highp vec2 p) {

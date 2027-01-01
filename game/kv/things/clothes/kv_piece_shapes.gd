@@ -391,7 +391,7 @@ static func folded(kind: String) -> ArrayMesh:
 			_made[key] = out
 			return out
 		_:
-			var much: float = clampf(sqrt(p.kg) * 0.75, 0.42, 1.25)          # heavy cloth makes a thick parcel
+			var much: float = clampf(sqrt(p.get("kg", 2.0)) * 0.75, 0.42, 1.25)          # heavy cloth makes a thick parcel
 			var half := Vector3(0.19, 0.046 * much, 0.14) if kind != "scarf" else Vector3(0.12, 0.030, 0.09)
 			s.pillow(Transform3D(Basis.IDENTITY, Vector3(0, half.y, 0)), half, 0.36, Color(1, 1, 1, 0), 3.0, 44, 20)
 			s.pillow(Transform3D(Basis(Vector3.UP, 0.06), Vector3(-half.x * 0.22, half.y * 2.0, 0.008)), Vector3(half.x * 0.30, half.y * 0.32, half.z * 0.94), 0.45, Color(0.94, 0.94, 0.94, 0), 1.0, 28, 10)
