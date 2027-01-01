@@ -130,6 +130,7 @@ var _at: Array[Vector3] = []
 var _m: KvMotion                             ## a recorded person's whole body, while it moves as one
 var struck := 0.0                             ## 0…: the stock has just struck the shoulder
 var at_ease := 0.0                          ## 0…1: the gun is carried, not pointed (KvGun says so)
+var _their_legs := 0.0                       ## 0…1: the legs of somebody with a rifle, but no rifle in the hands (D-2015)
 var _rifle := 0.0                            ## 0…1, how much of the chest, arms and gun of somebody with a rifle is seen
 var _rifle_low := 0.0                        ## 0…1, the same crouched: then the bent knees and back are the recorded ones
 var _live := 0.0                             ## 0…1, how much of that is seen
@@ -635,7 +636,9 @@ func _hips(dt: float) -> void:
 	var shift := sin(_t * 0.31) * smoothstep(0.2, 0.9, absf(sin(_t * 0.31)))          # weight on one leg, then on the other
 	var upright := 1.0 - clampf(maxf(maxf(maxf(crouch * (1.0 - _rifle_low), flat), maxf(slid, sit)), maxf(maxf(lie, kneel), off_ground)), 0.0, 1.0)
 	_live = move_toward(_live, 1.0 if s.motion else 0.0, dt * 6.0)
-	_rifle = move_toward(_rifle, 1.0 if s.motion and s.motion.armed() else 0.0, dt * 5.0)
+	var armed: bool = s.motion != null and s.motion.armed()
+	_rifle = move_toward(_rifle, 1.0 if armed and s.rifle else 0.0, dt * 5.0)
+	_their_legs = move_toward(_their_legs, 1.0 if armed and not s.rifle else 0.0, dt * 5.0)
 	_rifle_low = move_toward(_rifle_low, 1.0 if s.motion and s.motion.book == KvMotion.LOW else 0.0, dt * 5.0)
 	if s.motion:
 		_m = s.motion
@@ -885,7 +888,9 @@ func _pose() -> void:
 			turned = (turned * Quaternion.IDENTITY.slerp(step_, (0.35 + 0.45 * _run) * loose_k * (1.0 - 0.75 * _rifle))).normalized()
 		var all_ := smoothstep(0.0, 1.0, _rifle) * at_ease * _live * _real      # carried: chest and gun as they were; pointed: only what each step does to them
 		var own_ := chest * Basis.IDENTITY.slerp(Basis(turned), _live * _real * (1.0 - _rifle) * (0.85 if held else 1.0) * (1.0 - 0.75 * aim))
-		if _rifle > 0.0:
+		if _their_legs > 0.0:                     # of their chest only what each step does to it: they hold it for a rifle
+			own_ = own_.slerp(chest * Basis.IDENTITY.slerp(Basis((_step_mean.inverse() * turned).normalized()), 0.85 * _live * _real), _their_legs)
+		if _rifle > 0.0 or _their_legs > 0.0:
 			_step_mean = _step_mean.slerp(turned, 1.0 - exp(-3.0 * get_process_delta_time()))
 			own_ = own_ * Basis.IDENTITY.slerp(Basis((_step_mean.inverse() * turned).normalized()), 0.5 * _rifle * _live * _real)
 			own_ = own_.slerp(Basis(Vector3.UP, _m.heading - s.yaw) * Basis(turned), all_)
