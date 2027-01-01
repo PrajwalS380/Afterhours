@@ -564,4 +564,8 @@ def forecourt(seed=73):
     for i in range(9):
         a, b = D * i / 9, D * (i + 1) / 9
         flat_(-2.4, 0.0, a, b, kerb), flat_(W, W + 2.4, a, b, kerb)
+    earth = Stuff("concrete", "8a7860", grime=0.7)
+    k.chunk = "yards"                                                                 # only without the island round it
+    for x0, x1, d0, d1 in ((-50, -2.4, -50, 90), (W + 2.4, 80, -50, 90), (-2.4, W + 2.4, -50, -6.4), (-2.4, 0, -6.4, 0), (W, W + 2.4, -6.4, 0), (-2.4, W + 2.4, D + 1.6, 90), (-2.4, 0, D, D + 1.6), (W, W + 2.4, D, D + 1.6)):
+        flat_(x0, x1, d0, d1, earth, -0.002)
     return k, []
