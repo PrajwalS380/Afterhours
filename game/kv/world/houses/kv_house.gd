@@ -153,6 +153,11 @@ static func kind_of(n: String) -> String:
 	return n.get_slice("_", 0).get_slice("~", 0)
 
 
+## The name in KvSeen's table of the things in this piece: those of one storey, near the front or deep in the house (kv_house_deep.tscn).
+static func things_of(id: String, n: String) -> String:
+	return "%s %s %d" % ["deep" if n.ends_with("_deep") else "in", id, n.get_slice("_", 1).to_int()]
+
+
 ## x: can somebody at `eye` see what only the front shows, y: what only the back shows (kv_house_sides.tscn cut the pieces)?
 func _seen_from(eye: Vector3) -> Vector2i:
 	var s: Dictionary = told.size
@@ -164,12 +169,32 @@ func _seen_from(eye: Vector3) -> Vector2i:
 	return Vector2i(int(eye.z > -s.deep), int(eye.z < 0.05))
 
 
+## Leaves out the things in those storeys that somebody outside can't see through any door or window: `row` of KvSeen, `id` of this house.
+func leave_rooms(row: PackedByteArray, id: String) -> void:
+	if row.is_empty():
+		return
+	if _things.is_empty():
+		for n: String in parts:
+			if kind_of(n) in ["furniture", "small"]:
+				_things.append([parts[n], KvSeen.number(KvHouse.things_of(id, n))])
+	for t: Array in _things:
+		if t[0].visible and not KvSeen.is_in(row, t[1]):
+			t[0].visible = false
+
+
 ## Leaves out the pieces of the side one can't see. Call it after the others were chosen.
 func leave_out(eye: Vector3) -> void:
 	var seen := _seen_from(eye)
 	for n: String in parts:
 		if seen.x == 0 and n.ends_with("_front") or seen.y == 0 and n.ends_with("_back"):
 			(parts[n] as MeshInstance3D).visible = false
+
+
+## Where it stands: (x, z).
+func ground() -> Rect2:
+	var a := transform * Vector3.ZERO
+	var b := transform * Vector3(told.size.wide, 0, -told.size.deep)
+	return Rect2(Vector2(a.x, a.z), Vector2(b.x - a.x, b.z - a.z)).abs()
 
 
 ## Metres from `eye` to the house's walls, 0 inside.
@@ -185,6 +210,7 @@ func _in_aim(eye: Vector3, aim: Vector3) -> bool:
 
 
 var _shaded := false
+var _things := []                       ## [what stands in a storey, its number in KvSeen's table]
 
 
 ## Something plainer throws the shadows of its walls and roof from now on (KvPortShade).

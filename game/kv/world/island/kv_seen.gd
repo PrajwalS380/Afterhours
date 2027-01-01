@@ -1,7 +1,7 @@
 class_name KvSeen
 extends RefCounted
 ## What can be seen from where in the lane and the port (K-64). Between houses it is little, and the engine's own hiding boxes are
-## too coarse to notice. seen.bin tells for each spot of SPOT metres, at two heights over its ground, which plots of plants and which
+## too coarse to notice. seen.bin tells for each spot of SPOT metres, at two heights over its ground, outside and inside a house of the lane, which plots of plants and which
 ## houses are in sight of it or of the spots around it. Higher up and elsewhere everything counts as seen. Made by
 ## tools/kv/island/seen.py from what tests/tools/kv_growth_seen.tscn writes.
 ##   var row := KvSeen.from(eye, ground)          # ground: (x, z) → m, KvLanePlan.level
@@ -12,6 +12,7 @@ const IN := Rect2(-27, -45, 198, 285)
 const SPOT := 3.0                        ## m
 const BANDS := [0.2, 3.8, 7.6]           ## m over the ground
 
+static var rooms: Array[Rect2] = []      ## (x, z) of the lane's houses: who stands in one sees other things than who stands before it
 static var _table := {}                  ## {names: {name: number}, rows: [PackedByteArray], of: PackedInt32Array}
 
 
@@ -24,7 +25,10 @@ static func spot(eye: Vector3, ground: Callable) -> int:
 	if up < BANDS[0] or up >= BANDS[2]:
 		return -1
 	var wide := int(IN.size.x / SPOT)
-	return (floori((p.y - IN.position.y) / SPOT) * wide + floori((p.x - IN.position.x) / SPOT)) * 2 + int(up >= BANDS[1])
+	var inside := false
+	for r in rooms:
+		inside = inside or r.has_point(p)
+	return (floori((p.y - IN.position.y) / SPOT) * wide + floori((p.x - IN.position.x) / SPOT)) * 4 + int(up >= BANDS[1]) * 2 + int(inside)
 
 
 ## Empty: everything is seen.

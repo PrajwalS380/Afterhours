@@ -45,6 +45,19 @@ func _ready() -> void:
 			box = b if box.size == Vector3.ZERO else box.merge(b)
 		box = box.grow(0.1)
 		things.append([n, 1, box.position.x, box.position.y, box.position.z, box.end.x, box.end.y, box.end.z])
+	for id: String in lane.houses:                            # what stands in each storey of the lane's houses: points of the things themselves
+		var h: KvHouse = lane.houses[id]
+		var at := {}
+		for n: String in h.parts:
+			if KvHouse.kind_of(n) not in ["furniture", "small"]:
+				continue
+			var v := PackedVector3Array()
+			for i in h.parts[n].mesh.get_surface_count():
+				v.append_array(h.parts[n].mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX])
+			var k := KvHouse.things_of(id, n)
+			for i in 150:
+				var p: Vector3 = h.transform * v[i * v.size() / 150]
+				things.append([k, 0, p.x, p.y, p.z, p.x, p.y, p.z])
 	var more := {}
 	for i in lane.quarter_look.halls.pieces.size():
 		more["hall %d" % i] = lane.quarter_look.halls.pieces[i].box
@@ -62,7 +75,7 @@ func _ready() -> void:
 		things.append([n, 1, box.position.x, box.position.y, box.position.z, box.end.x, box.end.y + (2.5 if n.begins_with("hall") else 0.5), box.end.z])
 		print("SEEN ", n, " ", box)
 	var f := FileAccess.open(OS.get_cmdline_user_args()[0].path_join("seen.json"), FileAccess.WRITE)
-	f.store_string(JSON.stringify({"still": still, "level": level, "x": r.position.x, "z": r.position.y, "wide": int(r.size.x / KvSeen.SPOT), "deep": int(r.size.y / KvSeen.SPOT), "spot": KvSeen.SPOT, "bands": KvSeen.BANDS, "things": things}))
+	f.store_string(JSON.stringify({"still": still, "level": level, "x": r.position.x, "z": r.position.y, "wide": int(r.size.x / KvSeen.SPOT), "deep": int(r.size.y / KvSeen.SPOT), "spot": KvSeen.SPOT, "bands": KvSeen.BANDS, "things": things, "rooms": KvSeen.rooms.map(func(r: Rect2) -> Array: return [r.position.x, r.position.y, r.end.x, r.end.y])}))
 	f.close()
 	print("SEEN %d walls, %d spots, %d things" % [still.size(), level.size(), things.size()])
 	get_tree().quit()

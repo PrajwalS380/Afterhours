@@ -14,7 +14,7 @@ func test_every_plot_is_in_the_table() -> void:
 	var t := KvSeen.table()
 	for q: Array in KvGrowth.all():
 		assert_true(t.names.has("plot %d %d" % [floori(q[1] / KvGrowth.CELL), floori(q[3] / KvGrowth.CELL)]), "made before the plants moved: run tools/kv/island/seen.py")
-	assert_eq(t.of.size(), int(KvSeen.IN.size.x / KvSeen.SPOT) * int(KvSeen.IN.size.y / KvSeen.SPOT) * 2)
+	assert_eq(t.of.size(), int(KvSeen.IN.size.x / KvSeen.SPOT) * int(KvSeen.IN.size.y / KvSeen.SPOT) * 4)
 	for i: int in t.of:
 		if i >= t.rows.size():
 			assert_true(false, "a spot without a row")
