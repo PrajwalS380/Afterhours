@@ -92,6 +92,7 @@ func test_it_comes_in_softly_beside_a_wall() -> void:
 ## In a house it stands over your shoulder and not at the far wall (chapter 71), and it comes in softly.
 func test_in_a_house_it_stands_nearer() -> void:
 	var e := _eye()
+	var ceiling := _thing(Vector3(20, 0.2, 20), Vector3(0, 3.5, 0))
 	await get_tree().physics_frame
 	_look(e)
 	var out := Vector2(e.global_position.x, e.global_position.z).length()
@@ -105,6 +106,45 @@ func test_in_a_house_it_stands_nearer() -> void:
 	var near := Vector2(e.global_position.x, e.global_position.z).length()
 	assert_true(out > 3.9 and near > 2.0 and near < 2.6, "%.2f m outside, %.2f m inside" % [out, near])
 	assert_true(most < 5.0, "softly: %.1f m/s" % most)
+	ceiling.free()
+	e.queue_free()
+
+
+## The owner looks at the legs all the time: from head to foot one is in the picture walking, running, firing and in a hall (D-2009).
+func test_head_and_feet_are_in_the_picture() -> void:
+	for c: Array in [["walks", 0.0, false, 0.0], ["runs", 1.0, false, 0.0], ["fires", 0.0, true, 0.0], ["runs in a hall", 1.0, false, 1.0], ["fires in a hall", 0.0, true, 1.0]]:
+		var e := _eye()
+		await get_tree().physics_frame
+		e.pitch = -0.13
+		e.rush = c[1]
+		e.pointing = c[2]
+		e.room = c[3]
+		for i in 120:
+			e.follow(Vector3.ZERO, Vector3(0, 1.62, 0), 0.0, 0.0, 1.0 / 30.0)
+		for p: Vector3 in [Vector3(0, 0.02, 0), Vector3(0, 1.78, 0)]:
+			var q := e.global_transform.affine_inverse() * p
+			var up := rad_to_deg(atan2(absf(q.y), -q.z))
+			assert_true(up < e.fov * 0.5, "%s: %.2f m high lies %.0f degrees from the middle, the picture ends at %.0f" % [c[0], p.y, up, e.fov * 0.5])
+		e.queue_free()
+
+
+## Down the stairs of a hall with something close behind: the picture comes near, and lower, so the head stays in its middle (D-2013).
+func test_down_the_stairs_the_head_stays_in_the_middle() -> void:
+	var wall := _thing(Vector3(6, 8, 0.4), Vector3(0, 2, 1.5))
+	var e := _eye()
+	await get_tree().physics_frame
+	e.pitch = deg_to_rad(-26.0)
+	e.room = 1.0
+	for i in 150:
+		e.sunk = 0.33 + 0.06 * sin(i * 0.63)      # the body goes up and down with each tread
+		var was := e.global_position.y
+		e.follow(Vector3.ZERO, Vector3(0, 1.62 - e.sunk, 0), 0.0, 0.0, 1.0 / 30.0)
+		if i > 90:
+			assert_true(absf(e.global_position.y - was) * 30.0 < 0.15, "the treads aren't felt: %.2f m/s" % (absf(e.global_position.y - was) * 30.0))
+	var q := e.global_transform.affine_inverse() * Vector3(0, 1.29, 0)
+	var down := rad_to_deg(atan2(-q.y, -q.z)) / e.fov
+	assert_true(absf(down) < 0.25, "the head is %.2f pictures below the middle" % down)
+	wall.free()
 	e.queue_free()
 
 
@@ -198,5 +238,5 @@ func test_it_comes_nearer_when_you_point() -> void:
 	e.pointing = true
 	_look(e)
 	var near := Vector2(e.global_position.x, e.global_position.z).length()
-	assert_true(near < far_ - 1.2 and near > 2.5, "%.2f, then %.2f m" % [far_, near])
+	assert_true(near < far_ - 0.4 and near > 3.2, "%.2f, then %.2f m" % [far_, near])
 	e.queue_free()
