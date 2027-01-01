@@ -31,6 +31,10 @@ Nothing that swings has a movement of its own. It is a weight on a soft spring, 
 - **The picture** goes down with each foot that really lands and to the side with every other. Running brings it 45 cm nearer, and the lens no longer widens. "Camera shake" and the calm camera in the settings still turn it off.
 - All of it is counted only within 16 m of the eye.
 
+## Your own shots
+
+The picture jumps with each shot and is calm again after a fifth of a second. Only the picture: where a bullet, a throw or the aim help goes is counted without the jump. Over the sights less than a third of it is left, so the dot stays calm.
+
 ## The pack
 
 Whoever has found clothes has a pack too, and everybody sees it. It says nothing about what is in it and gives no advantage. It is made in Blender by a script: canvas whose folds come from a cloth simulation, a rolled wool blanket, leather straps, brass buckles, a tin mug. 136,000 faces were baked into a picture on 3,300 triangles. Canvas, leather and wool are free photographs (see the list of sources).
