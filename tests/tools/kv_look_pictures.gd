@@ -2,6 +2,7 @@ extends Node
 ## Pictures of the guns in the looks that the wrecks bring (chapter 69), on nothing: the great ones 640 wide, the others 288.
 ##   xvfb-run -a godot --path . res://tests/tools/kv_look_pictures.tscn -- [--only cloudburst] [--sheet FILE]
 ## Writes game/ui/home/wreck/<gun>_<look>.webp.
+##   … -- --pieces 1    the sculpted clothes of the Gold Chest for the trunk: game/ui/home/things/<piece>.webp
 
 const OUT := "res://game/ui/home/wreck/"
 
@@ -47,9 +48,17 @@ func _ready() -> void:
 	var sheet := Image.create(1280, 1600, false, Image.FORMAT_RGBA8)
 	sheet.fill(Color(0.10, 0.12, 0.15))
 	var n := 0
+	if a.has("pieces"):
+		for k: String in KvSet.singles():
+			if a.has("only") and k != a.only:
+				continue
+			var i := await _piece(k)
+			i.save_webp("res://game/ui/home/things/" + k + ".webp", true, 0.92)
+			sheet.blend_rect(i, Rect2i(Vector2i.ZERO, i.get_size()), Vector2i(n * 256, 0))
+			n += 1
 	for w: Dictionary in KvWreck.told().wrecks:
 		for it: String in [w.top] + w.with:
-			if a.has("only") and not it.contains(str(a.only)):
+			if a.has("pieces") or a.has("only") and not it.contains(str(a.only)):
 				continue
 			var i := await _shoot(it, it == w.top)
 			i.save_webp(OUT + it.replace("/", "_") + ".webp", true, 0.90)
@@ -87,6 +96,57 @@ func _worn(it: String) -> Image:
 	_v.size = Vector2i(1280, 640)
 	i = i.get_region(i.get_used_rect().grow(6).intersection(Rect2i(Vector2i.ZERO, i.get_size())))
 	i.resize(300, 300 * i.get_height() / i.get_width(), Image.INTERPOLATE_LANCZOS)
+	return i
+
+
+## A piece of clothing that hangs on nobody.
+func _piece(k: String) -> Image:
+	var b := KvBody.new()
+	b.who = "p_dev"
+	_v.add_child(b)
+	b.set_when = "always"
+	b.looks = {"set": k}
+	b.wear([])
+	var slot: String = KvSet.of(k).slot
+	b.place(Vector3.ZERO, {"back": PI + 0.5}.get(slot, 0.42))
+	_v.size = Vector2i(1024, 1024)
+	for i in 60:
+		b.move(1.0 / 30.0, Vector3.ZERO, b.rotation.y, Vector3.ZERO)
+		await get_tree().process_frame
+	for p: String in b._parts:
+		if p != "cloth" or slot != "body":
+			b._parts[p].layers = 0
+	if slot == "body":                       # no trousers under it
+		var m := b.mesh_of("cloth").surface_get_arrays(0)
+		var left := PackedInt32Array()
+		for q in range(0, m[Mesh.ARRAY_INDEX].size(), 3):
+			if m[Mesh.ARRAY_VERTEX][m[Mesh.ARRAY_INDEX][q]].y > b.bone_rest("upperleg01_L").y:
+				left.append_array(m[Mesh.ARRAY_INDEX].slice(q, q + 3))
+		m[Mesh.ARRAY_INDEX] = left
+		var cut := ArrayMesh.new()
+		var as_was: int = b.mesh_of("cloth").surface_get_format(0) & ~(Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		cut.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m, [], {}, as_was)
+		b.part("cloth").mesh = cut
+	_c.size = 2.1
+	_c.look_at_from_position(Vector3(0, 1.15, 4.0), Vector3(0, 0.95, 0))
+	for i in 4:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var i := _v.get_texture().get_image()
+	i.convert(Image.FORMAT_RGBA8)
+	var used := i.get_used_rect()
+	var mid := used.get_center()
+	_c.size *= (maxi(used.size.x, used.size.y) + 24) / 1024.0           # once more, as large as it goes
+	var right := (mid.x - 512) * 2.1 / 1024.0
+	var up := (512 - mid.y) * 2.1 / 1024.0
+	_c.position += _c.basis.x * right + _c.basis.y * up
+	for q in 4:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	i = _v.get_texture().get_image()
+	i.convert(Image.FORMAT_RGBA8)
+	b.queue_free()
+	i.resize(256, 256, Image.INTERPOLATE_LANCZOS)
 	return i
 
 

@@ -3,12 +3,14 @@ extends RefCounted
 ## Clothes sculpted as one set (K-54, chapter 69): looks that lie over whatever somebody found. They keep out no more rain or cold than
 ## what is under them, and nothing here says otherwise. All parts are stiff and go with one bone or one point of the shirt, so one sculpture
 ## fits all six bodies, and a person wears it as one drawing for each part of the body.
-## Made by tools/kv/sculpt/rainkeeper.py and bake.py, packed by tests/tools/kv_set_pack.tscn.
+## Made by tools/kv/sculpt/rainkeeper.py and bake.py, packed by tests/tools/kv_set_pack.tscn. The five pieces of the Gold Chest are sets of
+## one: copper_helmet.py, tiffin_rack.py, tyre_boots.py, band_coat.py, net_cape.py.
 
 const DIR := "res://game/kv/things/clothes/sets/"
 const LEVELS := ["near", "middle", "far"]
 const REACH := [4.5, 15.0]                                 ## m: up to here the near one, the middle one
 const SetShader := preload("res://game/kv/things/clothes/kv_set.gdshader")
+const StuffShader := preload("res://game/kv/things/clothes/kv_stuff.gdshader")
 const RainShader := preload("res://game/kv/things/clothes/kv_set_rain.gdshader")
 
 ## As in KvWardrobe.PIECES, without the five numbers: a look has none. parts: what of the sculpture belongs to it.
@@ -18,13 +20,23 @@ const LOOKS := {
 	"rain_hat": {"word": "Rainkeeper's hat", "slot": "head", "shape": "hat", "set": "rainkeeper", "parts": ["hat"]},
 	"rain_boots": {"word": "Rainkeeper's boots", "slot": "feet", "shape": "boots", "set": "rainkeeper", "parts": ["foot", "shin"]},
 	"rain_cistern": {"word": "Rainkeeper's cistern", "slot": "back", "shape": "pack", "set": "rainkeeper", "parts": ["cistern"]},
+	"copper_helmet": {"word": "Diver's helmet", "slot": "head", "shape": "hat", "set": "copper_helmet", "parts": ["helmet", "gorget"], "grade": "storied", "beside_a_set": "copper_helmet_alone"},
+	"copper_helmet_alone": {"word": "Diver's helmet", "slot": "head", "shape": "hat", "set": "copper_helmet", "parts": ["helmet"], "hidden": true},      # over a sculpted coat there's no room for its breast plate
+	"tiffin_rack": {"word": "Lunch carrier's rack", "slot": "back", "shape": "pack", "set": "tiffin_rack", "parts": ["rack"], "grade": "storied", "straps": true, "over_a_cape": "tiffin_rack_out", "weave": KvWardrobe.COTTON, "dye": Color(0.30, 0.22, 0.12), "second": Color(0.14, 0.08, 0.04)},
+	"tiffin_rack_out": {"word": "Lunch carrier's rack", "slot": "back", "shape": "pack", "set": "tiffin_rack", "parts": ["rack"], "hidden": true, "out": 0.060},      # a cape hangs loose: it stands behind it, and its straps lie under it
+	"tyre_boots": {"word": "Tyre boots", "slot": "feet", "shape": "boots", "set": "tyre_boots", "parts": ["foot", "shin"], "grade": "storied"},
+	"band_coat": {"word": "Bandmaster's coat", "slot": "body", "shape": "coat", "set": "band_coat", "parts": ["frog", "collar", "shoulder", "bracer"], "grade": "storied", "rope": Color(0.80, 0.58, 0.22), "rope_metal": 0.75,
+		"weave": KvWardrobe.WOOL, "dye": Color(0.225, 0.022, 0.036), "second": Color(0.72, 0.50, 0.16), "style": KvWardrobe.PLAIN, "long": 0.46, "flare": 0.12, "cuff": 0.372, "collar": 0.0, "trim": true},
+	"net_cape": {"word": "Net-mender's cape", "slot": "body", "shape": "cape", "set": "net_cape", "parts": ["collar", "cork", "ball", "net"], "grade": "storied",
+		"weave": KvWardrobe.WAXED, "dye": Color(0.040, 0.115, 0.125), "second": Color(0.40, 0.34, 0.22), "style": KvWardrobe.PLAIN, "long": 0.58, "flare": 0.16, "open": 0.06},
 }
 ## Which bone a part goes with, and between which bones it is measured. A part with a side is mirrored for the other one.
 const PLACE := {
 	"hat": {"bone": "head"}, "collar": {"bone": "spine01", "from": "neck01"}, "cistern": {"bone": "spine01", "from": "neck01"},
 	"buckle": {"bone": "spine05", "from": "upperleg01_L"}, "bracer": {"bone": "lowerarm02", "from": "lowerarm01_L", "to": "wrist_L", "side": true},
 	"foot": {"bone": "foot", "from": "foot_L", "side": true}, "shin": {"bone": "lowerleg02", "from": "lowerleg01_L", "to": "foot_L", "side": true},
-	"shoulder": {"side": true}, "tile": {"side": true},
+	"shoulder": {"side": true}, "tile": {"side": true, "seat": true}, "frog": {"side": true, "seat": true}, "cork": {"side": true, "seat": true}, "ball": {"side": true, "seat": true},
+	"helmet": {"bone": "head"}, "gorget": {"bone": "spine01", "from": "neck01", "deep": true}, "rack": {"bone": "spine01", "from": "neck01", "deep": true},
 }
 
 ## A whole set as one thing: "set/rainkeeper" in the purse and behind a hatch of the wreck (D-1963).
@@ -43,6 +55,33 @@ static func is_set(id: String) -> bool:
 
 static func of(kind: String) -> Dictionary:
 	return LOOKS.get(kind, {})
+
+
+## A sculpted piece that is worn by itself, out of the Gold Chest (D-1975): "wear/band_coat" in the purse.
+static func is_single(kind: String) -> bool:
+	return of(kind).has("grade")
+
+
+static func singles(slot := "") -> Array:
+	return LOOKS.keys().filter(func(k: String) -> bool: return is_single(k) and (slot == "" or LOOKS[k].slot == slot))
+
+
+## Everything somebody wears as a look is one word, "rainkeeper,tyre_boots": a set, and pieces over it. What nobody knows is left out.
+static func clean(word: String) -> String:
+	if word.length() > 160:
+		return ""
+	var out := []
+	for id: String in word.split(",", false):
+		if (SETS.has(id) or is_single(id)) and not id in out:
+			out.append(id)
+	return ",".join(out)
+
+
+static func kinds(word: String) -> Array:
+	var out := []
+	for id: String in word.split(",", false):
+		out.append_array(SETS[id] if SETS.has(id) else [id] if is_single(id) else [])
+	return out
 
 
 ## What somebody is drawn in who found `kinds` and wears the looks `over`: a look takes the place of what is on the same part of the body.
@@ -101,14 +140,38 @@ static func mesh(b: KvBody, kind: String, level: int) -> ArrayMesh:
 	return _meshes["%s %s %d" % [b.who, kind, level]]
 
 
+## One piece that nobody wears, as it lies in a chest: what it is cut for is `b`. A coat is folded, its collar and its braid on top.
+static func alone(b: KvBody, kind: String) -> Node3D:
+	var out := Node3D.new()
+	ready(b, kind, 0, true)
+	var n := MeshInstance3D.new()
+	n.mesh = mesh(b, kind, 0)
+	n.material_override = material(kind, 0)
+	out.add_child(n)
+	var size := n.mesh.get_aabb()
+	var slot: String = of(kind).slot
+	if slot == "body":
+		out.add_child(KvPieceShapes.thing(kind, "folded"))
+	if slot in ["body", "back"]:                                         # on its back, its front up
+		n.basis = Basis(Vector3.RIGHT, -PI / 2) if slot == "body" else Basis(Vector3.RIGHT, PI / 2)
+	n.basis = n.basis.scaled(Vector3.ONE * (0.62 if slot == "body" else 1.0))
+	size = Transform3D(n.basis) * size
+	n.position = Vector3(-size.get_center().x, (0.085 if slot == "body" else 0.0) - size.position.y, -size.get_center().z)
+	return out
+
+
 static func material(kind: String, level: int) -> ShaderMaterial:
 	var key := "%s %d" % [of(kind).set, level]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = SetShader
+		m.shader = StuffShader if of(kind).has("grade") or of(kind).has("hidden") else SetShader
+		for name: String in ["rope", "rope_metal"]:
+			if of(kind).has(name):
+				m.set_shader_parameter("rope_c" if name == "rope" else name, of(kind)[name])
 		m.set_shader_parameter("shape_tex", KvLiving.picture(_picture(kind, level)))
 		m.set_shader_parameter("grain_tex", KvSurfaces.material("lime_wash").get_shader_parameter("grain_tex"))
-		m.set_shader_parameter("steps", [6, 4, 0][level])
+		if m.shader == SetShader:
+			m.set_shader_parameter("steps", [6, 4, 0][level])
 		KvFog.join(m)
 		_mats[key] = m
 	return _mats[key]
@@ -247,26 +310,32 @@ static func _cut(who: Dictionary, kind: String, level: int) -> Array:
 		if not part in look.parts:
 			continue
 		var place: Dictionary = PLACE[part]
-		if part == "tile":
+		if place.has("seat"):                                              # laid down many times, on everybody's own shirt
 			var wide := _wide(who, fit)
-			var seats: Array = _seats(who, fit)
-			for k in fit.tiles.size():
-				var row: Array = fit.tiles[k]
+			var rows: Array = fit.tiles if part == "tile" else fit.seats[part]
+			var seats: Array = _seats(who, fit, look.set, part, rows)
+			for k in rows.size():
+				var row: Array = rows[k]
 				var turn := _lies(row)
 				for side in 2:
 					var flip := Basis.from_scale(Vector3(-1, 1, 1))
 					var seat: Array = seats[k * 2 + side]
-					for half in 2:
-						_add(out, file[full][half], turn if side == 0 else flip * turn * flip, float(row[9]) * wide, seat[0], _of_shirt(who, seat[1]))
+					var way := turn if side == 0 else flip * turn * flip
+					var from: Vector3 = way * _v(fit.get("stood", {}).get(part, [0, 0, 0])) * float(row[9]) * wide      # where it was baked
+					for half in (2 if part == "tile" else 1):                   # a tile is its own mirror, half of it is kept
+						_add(out, file[full][half if part == "tile" else side], way, float(row[9]) * wide, seat[0] - from, _of_shirt(who, seat[1]))
 			continue
 		var mid := Transform3D()
 		var size := 1.0
-		if part == "hat":
+		if part in ["hat", "helmet"]:
 			var h: KvHead = who.head
 			size = (h.front - h.back) / (fit.head.front - fit.head.back)
 			mid.origin = Vector3(0, h.eyes, h.mid) - Vector3(0, fit.head.eyes, fit.head.mid) * size
 		elif part == "shoulder":
 			size = _wide(who, fit)
+			if fit.get("over", {}).has(part):
+				_lay(out, who, fit, look.set, part, file[full], size)
+				continue
 			for side in 2:
 				var seat := _seat(who, fit, _v(fit.shoulder), _v(fit.shoulder.slice(3)), 0.0, side)
 				_add(out, file[full][side], Basis(), size, seat[0] - _v(fit.shoulder) * (Vector3(-1, 1, 1) if side else Vector3.ONE) * size, _of_shirt(who, seat[1]))
@@ -289,6 +358,14 @@ static func _cut(who: Dictionary, kind: String, level: int) -> Array:
 				size = _wide(who, fit)
 				a.x = 0.0
 				was.x = 0.0
+			if (place.get("deep", false) or part in fit.get("whole", [])) and fit.has("depth"):                 # as deep as their chest and back are
+				var d := _deeper(who, fit, size)
+				if part == "rack":
+					a.z -= d.y + look.get("out", 0.0)
+				else:
+					var k := 1.0 + (d.x + d.y) / ((float(fit.depth[1][0]) - float(fit.depth[1][1])) * size)
+					mid.basis = Basis.from_scale(Vector3(1, 1, k))
+					a.z += d.x - float(fit.depth[1][0]) * size * (k - 1.0)
 			mid.origin = a - mid.basis * was * size
 		if place.get("side", false):
 			for side in 2:
@@ -296,8 +373,64 @@ static func _cut(who: Dictionary, kind: String, level: int) -> Array:
 				var turn := mid.basis if side == 0 else Basis.from_scale(Vector3(-1, 1, 1)) * mid.basis * Basis.from_scale(Vector3(-1, 1, 1))
 				_add(out, file[full][side], turn, size, at, [who.binds[place.bone + ("_R" if side else "_L")]])
 		else:
+			for side in (1 if part in fit.get("whole", []) else 2):
+				_add(out, file[full][side], mid.basis, size, mid.origin, [who.binds[place.bone]])
+	if "net" in look.parts:
+		_net(out, who, fit, look.set, level)
+	return out
+
+
+## A piece that lies over a place where the body bends: on a row of points, from the neck outward, it keeps its distance from this
+## person's own shirt and goes with it. Between two points it does half of each. Stiff, its inner end stood off when the arm hung.
+static func _lay(out: Array, who: Dictionary, fit: Dictionary, set_: String, part: String, both: Array, size: float) -> void:
+	var line: Array = fit.over[part]
+	var key := "%s %s %s" % [who.name, set_, part]
+	var on := _known(key)
+	if on.is_empty():
+		for row: Array in line:
 			for side in 2:
-				_add(out, file[full][side], Basis(), size, mid.origin, [who.binds[place.bone]])
+				on.append(_seat(who, fit, _v(row), _v(row.slice(3)), 0.0, side))
+		_keep(key, on)
+	for side in 2:
+		var flip := Vector3(-1, 1, 1) if side else Vector3.ONE
+		var moved: Array[Vector3] = []
+		var bones := []
+		for k in line.size():
+			moved.append(on[k * 2 + side][0] - _v(line[k]) * flip * size)
+			bones.append(_of_shirt(who, on[k * 2 + side][1]))
+		var v: PackedVector3Array = both[side][Mesh.ARRAY_VERTEX]
+		var first: int = out[Mesh.ARRAY_VERTEX].size()
+		var w0: int = out[Mesh.ARRAY_WEIGHTS].size()
+		_add(out, both[side], Basis(), size, Vector3.ZERO, bones[0])
+		for i in v.size():
+			var x := absf(v[i].x)
+			var k := 0
+			while k < line.size() - 2 and x > float(line[k + 1][0]):
+				k += 1
+			var t := clampf((x - float(line[k][0])) / maxf(float(line[k + 1][0]) - float(line[k][0]), 0.001), 0.0, 1.0)
+			out[Mesh.ARRAY_VERTEX][first + i] += moved[k].lerp(moved[k + 1], t)
+			var b := _between(bones[k], bones[k + 1], t)
+			for c in 4:
+				out[Mesh.ARRAY_BONES][w0 + i * 4 + c] = b[c]
+				out[Mesh.ARRAY_WEIGHTS][w0 + i * 4 + c] = b[4 + c]
+
+
+## Four bones with their weights between two others': the strongest four, together 1.
+static func _between(a: Array, b: Array, t: float) -> Array:
+	var all := {}
+	for c in 4:
+		all[a[c]] = all.get(a[c], 0.0) + a[4 + c] * (1.0 - t)
+		all[b[c]] = all.get(b[c], 0.0) + b[4 + c] * t
+	var names := all.keys()
+	names.sort_custom(func(p: int, q: int) -> bool: return all[p] > all[q])
+	var out := [0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0]
+	var sum := 0.0
+	for c in mini(4, names.size()):
+		out[c] = names[c]
+		out[4 + c] = all[names[c]]
+		sum += all[names[c]]
+	for c in 4:
+		out[4 + c] /= sum
 	return out
 
 
@@ -367,6 +500,19 @@ static func _ring(cloth: PackedVector3Array, a: Vector3, b: Vector3) -> Array:
 	return [mid, far[int(far.size() * 0.95)]]
 
 
+## How far their chest (x) and their back (y) reach out over those it was made on, m. Also in storied.py.
+static func _deeper(who: Dictionary, fit: Dictionary, size: float) -> Vector2:
+	var out := Vector2(-1, -1)
+	var neck: Vector3 = who.bones.neck01
+	for h in fit.depth.size():
+		var here := Vector2.ZERO
+		for v: Vector3 in who.shirt[Mesh.ARRAY_VERTEX]:
+			if absf(v.x) < 0.12 * size and absf(neck.y - v.y - (0.05 + 0.04 * h) * size) < 0.02 * size:
+				here = Vector2(maxf(here.x, v.z - neck.z), minf(here.y, v.z - neck.z))
+		out = Vector2(maxf(out.x, here.x - float(fit.depth[h][0]) * size), maxf(out.y, float(fit.depth[h][1]) * size - here.y))
+	return out
+
+
 static func _lies(row: Array) -> Basis:
 	var up := Vector3(row[6], row[7], row[8])
 	var tall := -Vector3(row[3], row[4], row[5])
@@ -376,14 +522,15 @@ static func _lies(row: Array) -> Basis:
 static var _found := {}
 
 
-## Where every tile lies on this person, left and right: [the place, the point of the shirt it hangs on].
-static func _seats(who: Dictionary, fit: Dictionary) -> Array:
-	var all := _known(who.name)
+## Where every tile (or cork, or braid) lies on this person, left and right: [the place, the point of the shirt it hangs on].
+static func _seats(who: Dictionary, fit: Dictionary, set_: String, part: String, rows: Array) -> Array:
+	var key := "%s %s %s" % [who.name, set_, part]
+	var all: Array = _known(key)
 	if all.is_empty():
-		for row: Array in fit.tiles:
+		for row: Array in rows:
 			for side in 2:
 				all.append(_seat(who, fit, _v(row), Vector3(row[6], row[7], row[8]), float(row[10]), side))
-		_keep(who.name, all)
+		_keep(key, all)
 	return all
 
 
@@ -399,6 +546,57 @@ static func _keep(key: String, all: Array) -> void:
 	_lock.lock()
 	_found[key] = all
 	_lock.unlock()
+
+
+const NET := 255                                           ## kv_stuff.gdshader's thirteenth stuff
+const CORD := 0.0034                                       ## m, half as thick as the net's cords
+
+## A net thrown over the shoulders: every cord lies on this person's own shirt and bends with it.
+static func _net(out: Array, who: Dictionary, fit: Dictionary, set_: String, level: int) -> void:
+	var key := "%s %s net" % [who.name, set_]
+	var lines := _known(key)
+	if lines.is_empty():
+		for line: Array in fit.net:
+			for side in 2:
+				var on := []
+				for row: Array in line:
+					on.append(_seat(who, fit, _v(row), _v(row.slice(3)), float(row[6]), side) + [_v(row.slice(3)) * (Vector3(-1, 1, 1) if side else Vector3.ONE)])
+				lines.append(on)
+		_keep(key, lines)
+	var round_: int = [3, 2, 2][level]                                      # corners round a cord; far away it is a ribbon
+	var step: int = [1, 2, 4][level]
+	for k in lines.size():
+		if level == 2 and k % 4 > 1:                                         # from 15 m half the cords are enough
+			continue
+		var on: Array = lines[k]
+		var gone := 0.0
+		var first: int = out[Mesh.ARRAY_VERTEX].size()
+		var rings := 0
+		for i in range(0, on.size(), step):
+			var p: Vector3 = on[i][0]
+			var way: Vector3 = (on[mini(i + 1, on.size() - 1)][0] - on[maxi(i - 1, 0)][0]).normalized()
+			var up: Vector3 = (on[i][2] - way * way.dot(on[i][2])).normalized()
+			var side := way.cross(up)
+			if i > 0:
+				gone += p.distance_to(on[i - step][0])
+			for c in round_ + 1:
+				var turn := TAU * c / round_ if round_ > 2 else PI * c / 2.0
+				var n := side * cos(turn) + up * sin(turn)
+				out[Mesh.ARRAY_VERTEX].append(p + n * CORD * (1.0 if round_ > 2 else 1.3))
+				out[Mesh.ARRAY_NORMAL].append(n)
+				out[Mesh.ARRAY_TANGENT].append_array([way.x, way.y, way.z, 1.0])
+				out[Mesh.ARRAY_TEX_UV].append(Vector2.ZERO)
+				out[Mesh.ARRAY_CUSTOM0].append_array([NET, 0, 0, 0])
+				out[Mesh.ARRAY_CUSTOM1].append_array([gone, float(c) / round_, 0.0])
+				var b := _of_shirt(who, on[i][1])
+				out[Mesh.ARRAY_BONES].append_array(b.slice(0, 4))
+				out[Mesh.ARRAY_WEIGHTS].append_array(b.slice(4))
+			rings += 1
+		for r in rings - 1:
+			for c in round_:
+				var a := first + r * (round_ + 1) + c
+				var e := a + round_ + 1
+				out[Mesh.ARRAY_INDEX].append_array([a, a + 1, e, a + 1, e + 1, e])
 
 
 ## The same place on somebody else: as far from the neck for their size, and `off` metres outside their own shirt.

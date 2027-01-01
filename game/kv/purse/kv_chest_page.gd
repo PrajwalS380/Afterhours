@@ -111,6 +111,7 @@ func choose(q: PackedStringArray) -> void:
 				p.save()
 				_close()
 				f.home.story.wear[slot] = ""
+				p.wear(slot, "")
 				f.put(slot, at[1])
 				f._slot = slot
 				f.show_page("trunk")

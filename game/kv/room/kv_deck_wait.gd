@@ -105,8 +105,9 @@ func _people() -> void:
 			_view.add_child(b)
 			KvWorn.prepare(b)
 			if id == "me":
-				b.wear(home.story.wear.values().filter(func(k: String) -> bool: return k != ""))
+				b.set_when = "always"            # dressed as at home, the outfit too
 				b.looks = home.purse.worn()
+				b.wear(home.story.wear.values().filter(func(k: String) -> bool: return k != ""))
 				b.hold(home.story.carry)
 			else:
 				b.wear([COATS[absi(hash(id + "coat")) % COATS.size()]])
