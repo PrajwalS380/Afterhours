@@ -22,7 +22,7 @@ JUTE = Stuff("weave", "8a7048", grime=0.45)
 CLOTHS = ("8f2f2a", "c9862b", "2f5d73", "40634a", "d8c9a6", "74355a", "b5552f", "24375a", "dcd6c8", "6f8f8a")
 ROPE = Stuff("plain", "7b6a4a", grime=0.3)
 BLACK = Stuff("plain", "171615", grime=0.3)
-RUBBER = Stuff("plain", "1d1d1e", grime=0.45)
+RUBBER = Stuff("plain", "383735", grime=0.6)            # old tyres: grey with dust
 PAPER = Stuff("plain", "d8cdb0", grime=0.25)
 CLAY = Stuff("plain", "9c5636", grime=0.3)
 GLASS = Stuff("plain", "31423f", grime=0.1, shine=0.95)
@@ -667,7 +667,7 @@ def tyres(k, x0, x1, y0, y1, d0, d1):
             dx, dd = (k.rng.random(2) - 0.5) * 0.06
             g = np.linspace(0, 2 * math.pi, 9)
             rr = r * 0.98
-            k.lathe(x0 + r + (x1 - x0 - 2 * r) * (i if nx > 1 else 0.5) + dx, y, (d0 + d1) / 2 + dd, [(rr - 0.13 + 0.13 * math.cos(a) * (1.0 if math.cos(a) > 0 else 0.7), h * 0.49 * math.copysign(abs(math.sin(a)) ** 0.6, math.sin(a))) for a in -g], RUBBER, 18)
+            k.lathe(x0 + r + (x1 - x0 - 2 * r) * (i if nx > 1 else 0.5) + dx, y, (d0 + d1) / 2 + dd, [(rr - 0.13 + 0.13 * math.cos(a) * (1.0 if math.cos(a) > 0 else 0.7), h * 0.49 * math.copysign(abs(math.sin(a)) ** 0.6, math.sin(a))) for a in g], RUBBER, 18)
 
 
 def compressor(k, x0, x1, y0, y1, d0, d1):

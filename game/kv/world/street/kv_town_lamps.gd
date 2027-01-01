@@ -24,6 +24,6 @@ static func table() -> Array[Dictionary]:
 			var l: Array = each(towns[t].kind)[i]
 			var n := FROM + out.size()
 			out.append({"id": "street/%s/lamp/%d" % [towns[t].id, i], "line": n, "kind": "lantern" if l[1] > 1.6 else "hearth", "what": "lantern", "reason": "the street", "kelvin": 2700, "lumen": 450, "shadow": false,
-				"group": "street", "meter": "line/city", "at": towns[t].at * Vector3(l[0], l[1], l[2]), "reach": 7.0, "colour": c, "strength": float(l[3]), "real_one": false, "cone": false, "n": n, "light": Color.BLACK,
+				"group": "street", "meter": "line/city", "at": towns[t].at * Vector3(l[0], l[1], l[2]), "reach": KvStreet.reach(l[3]), "colour": c, "strength": float(l[3]), "real_one": false, "cone": false, "n": n, "light": Color.BLACK,
 				"town": t, "of": i, "level": 1.0, "goal": 1.0, "acts": [], "out": false})
 	return out

@@ -15,6 +15,7 @@ signal shot_out(id: String, at: Vector3)          ## a lamp has just burst
 const SHARES := {"weak": 4, "middle": 8, "strong": 12}
 const OFF_S := 0.08
 const BOUNCE := 0.15
+const BOUNCE_IN := 0.34                  ## the same in the houses of the island's streets
 const CHANGE_S := 0.5                    ## a lamp turns from painted to real in this time
 const DARK := Vector2(78.0, 86.0)        ## dark on purpose
 const LOSS := 1.0                        ## how a light gets weaker with distance, as everywhere in the lane
@@ -367,12 +368,25 @@ func _bounce(dt: float, eye: Vector3) -> void:
 			var c: Color = l.colour.linear_to_srgb()
 			sum += Vector3(c.r, c.g, c.b).lerp(Vector3.ONE, 0.4) * k * _falls(l, eye, l.at_world if l.get("at_world") else l.at)
 	sum *= BOUNCE / (sum.length() / sqrt(3.0) + 0.4)
+	sum += in_houses(towns, eye) * power("line/city")
 	_air.now = sum.lerp(_air.now, exp(-dt * 6.0))
 	var all: Vector3 = Vector3(_air.base.r, _air.base.g, _air.base.b) + _air.now
 	_air.e = maxf(all.x, maxf(all.y, all.z))
 	_air.c = Color(all.x / _air.e, all.y / _air.e, all.z / _air.e)
 	air.ambient_light_energy = _air.e
 	air.ambient_light_color = _air.c
+
+
+## The same in the houses of the island's streets, where pale walls stand close on all sides.
+static func in_houses(of: Array[Dictionary], eye: Vector3) -> Vector3:
+	var sum := Vector3.ZERO
+	for l in of:
+		var far: float = l.reach * 1.6
+		if not l.out and absf(l.at.x - eye.x) < far and absf(l.at.z - eye.z) < far and absf(l.at.y - eye.y) < 5.0:
+			var c: Color = l.colour.linear_to_srgb()
+			var q := (l.at as Vector3).distance_to(eye) / far
+			sum += Vector3(c.r, c.g, c.b).lerp(Vector3.ONE, 0.25) * l.strength * pow(maxf(1.0 - q * q, 0.0), 2.0) / maxf(q * far, 2.0)
+	return sum * BOUNCE_IN / (sum.length() / sqrt(3.0) + 0.4)
 
 
 ## The tram's two eyes light the rain at the top of the lane while it passes.

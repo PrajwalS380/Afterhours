@@ -28,7 +28,6 @@ func _ready() -> void:
 	_n.walker.hold_eye = false
 	_n.walker.unseen = false
 	_n.walker.rest = false
-	_n.walker.eye.calm = true                # the breath isn't measured here
 	var kind := str(a.get("kind", "revolver"))
 	if a.has("look"):                        # --look tin_tiger: with all its powers
 		_n.walker.look.looks[kind] = "%s|%s|0" % [a.look, ",".join(KvLiving.POWERS)]

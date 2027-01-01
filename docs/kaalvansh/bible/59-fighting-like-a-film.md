@@ -67,7 +67,7 @@ Fighters keep a real distance, feet move first, hips turn the blow. The camera g
 
 ## The camera as a film camera
 - Over the shoulder, from the eyes, or changing at a tap. Also in the middle of a fight.
-- Running: lower, wider, each step is felt. Aiming: closer, quiet. A shot past your ear: the camera ducks a little.
+- Running: lower, wider. Aiming: closer, quiet. The picture never shakes (chapter 75).
 - **Great moments** for at most 1.2 s, only when nobody can hurt you meanwhile: the last enemy, the jump over a gap, a door that breaks. Alone the time may go slower. **Online time is never slowed for anybody.**
 - At the end of a night: a short film of your best 15 seconds, cut by the game from what really happened, with cameras like in a film. Save it or share it.
 - Everything about shaking, blur and slow pictures can be turned down or off. The fight stays the same.

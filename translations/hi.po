@@ -1307,9 +1307,6 @@ msgstr "ब्रेकर"
 msgid "Breath"
 msgstr "साँस"
 
-msgid "Breathing sway"
-msgstr "साँस का हिलना"
-
 msgid "Bribe a worker (%d) · staff uniform"
 msgstr ""
 
@@ -1480,9 +1477,6 @@ msgstr "कैमरा ऊँचाई"
 
 msgid "Camera sensitivity"
 msgstr "कैमरा सेंसिटिविटी"
-
-msgid "Camera shake"
-msgstr "कैमरा शेक"
 
 msgid "Camera smoothing"
 msgstr "कैमरा स्मूदिंग"

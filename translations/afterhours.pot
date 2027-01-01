@@ -1739,10 +1739,6 @@ msgstr ""
 msgid "Breath"
 msgstr ""
 
-#: game/kv/face/kv_prefs.gd
-msgid "Breathing sway"
-msgstr ""
-
 #: game/ui/social/heist_plan_screen.gd
 msgid "Bribe a worker (%d) · staff uniform"
 msgstr ""
@@ -1969,10 +1965,6 @@ msgstr ""
 
 #: game/kv/face/kv_prefs.gd
 msgid "Camera sensitivity"
-msgstr ""
-
-#: game/kv/face/kv_prefs.gd
-msgid "Camera shake"
 msgstr ""
 
 #: game/kv/face/kv_prefs.gd

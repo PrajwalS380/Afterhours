@@ -230,7 +230,6 @@ func _listen() -> void:
 func _shake(hard: float, at: Vector3) -> void:
 	var near := hard * (1.0 - clampf(walker.body.global_position.distance_to(at) / 22.0, 0.0, 1.0))
 	if near > 0.08:
-		walker.eye.knock(Vector2(0.25, -1.0), near)
 		Haptics.buzz(int(25 + 90 * near), near)
 
 
@@ -1428,7 +1427,6 @@ func burst_seen(kind: String, at: Vector3) -> void:
 		var gap := at.distance_to(walker.eye.global_position)
 		_on_map(at, KvGuns.HEARD)
 		Haptics.buzz(int(lerpf(220.0, 40.0, clampf(gap / 25.0, 0.0, 1.0))), clampf(1.2 - gap / 25.0, 0.1, 1.0))
-		_rise += Vector2(0.05, 0.10) * clampf(1.0 - gap / 14.0, 0.0, 1.0) * float(KvPrefs.v("shake"))
 
 
 ## The blast shoves them.
@@ -1529,7 +1527,6 @@ func _after_shot(who: String, g: KvGun) -> void:
 		var out := g.lets_out()
 		if not out.is_empty():
 			guns.shots.case(g.kind, out[0], out[1], out[2], _speed_of(who))
-	guns.shots.heat(who, 0.10 + 0.09 * float(g.numbers().loud) if g.goes_on() else 0.26 * float(g.numbers().loud), func() -> Vector3: return g.muzzle() if is_instance_valid(f) and f.gun == g and is_instance_valid(g.look) else Vector3.INF)
 
 
 func let_fall(who: String) -> void:
@@ -1661,8 +1658,6 @@ func _shoot(who: String) -> void:
 		var way_ := g.throws()
 		var luck := _dice.randf_range(-1.0, 1.0) * (0.35 if g.goes_on() else 1.0)
 		_rise += Vector2(deg_to_rad(float(k.aside)) * (luck - way_.x), up * way_.y)
-		walker.eye.knock(Vector2(randf_range(-0.6, 0.6), -1.0), clampf(float(k.kick) * 0.09, 0.05, 0.42))
-		walker.eye.shot(float(k.kick))
 		KvPrefs.buzz("buzz_fire", int(clampf(22.0 + 14.0 * float(k.kick), 24.0, 95.0)), clampf(0.45 + 0.14 * float(k.kick), 0.5, 1.0))
 	elif others[who].real:                   # a player far away: their phone says where to, the hand here isn't steadier than theirs
 		var o: KvSurvivor = others[who]
@@ -1803,7 +1798,6 @@ func _shot(who: String, hurt: float, way: Vector3, hit: Dictionary, by: String) 
 	feel.sound("thud", -clampf(where(who).distance_to(walker.eye.global_position) * 1.2, 0.0, 26.0))
 	if who == "me":
 		var side := Basis(Vector3.UP, -walker.eye.yaw) * -way
-		walker.eye.knock(Vector2(-side.x, -side.z), 0.8)      # never more than a degree and a half: the aim stays yours
 		feel.hit(Vector2(side.x, side.z), hurt / 30.0)
 		Haptics.buzz(90, 1.0)
 	else:
@@ -1864,7 +1858,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 	walker.eye.pointing = g.up > 0.4 and g.loading == ""
 	walker.eye.peek = walker.look.peek
 	walker.eye.lens = g.numbers().lens
-	var now_ := _rise * (1.0 - exp(-dt / 0.026))
+	var now_ := _rise * (1.0 - exp(-dt / (0.08 if g.goes_on() else 0.045)))
 	_rise -= now_
 	walker.eye.yaw += now_.x
 	walker.eye.pitch += now_.y
@@ -1879,7 +1873,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		var look := walker.look
 		g.own = move_toward(g.own, 1.0 if walker.eye.own() else 0.0, 7.2 * dt)
 		g.rushed = move_toward(g.rushed, 1.0 if walker.body.horizontal_speed() > KvPace.RUNS else 0.0, 4.8 * dt)
-		var eye := at + (look.bone_at("head") - look.steps.pos) + Basis(Vector3.UP, walker.facing) * Vector3(0, 0.09 - 0.02 * down, 0.12 + 0.13 * down)
+		var eye := at + walker.eye.eyes(look.bone_at("head")) - look.steps.pos      # the sights stay with the picture, not with the head that bobs
 		g.pose(at, walker.facing, eye, -(Basis(Vector3.UP, walker.eye.yaw) * Basis(Vector3.RIGHT, walker.eye.pitch)).z)
 	var rear := walker.look.held.global_transform * Vector3(0, float(g.numbers().get("rear", 0.0)), float(g.numbers().sight)) if walker.look.held else Vector3.INF
 	glass.look(g.numbers().has("glass") and rear.is_finite(), g.ads, walker.eye.global_position.distance_to(rear) if rear.is_finite() else 1.0, walker.eye.fov, Vector2(0.05, -0.20) * g.kick, dt, _beside(rear))
@@ -1966,7 +1960,6 @@ func _new_here() -> void:
 			return all
 		rock.quakes.connect(func(hard: float) -> void:
 			if walker.is_inside_tree() and walker.can_process():
-				walker.eye.knock(Vector2(randf_range(-1, 1), randf_range(-1, 1)), hard)
 				Haptics.buzz(int(30 + 60 * hard), hard * 0.7))
 		rock.pushed.connect(_all_fall)
 		if lane.quarter_look:                    # a server has nobody who looks
@@ -2010,7 +2003,6 @@ func _new_here() -> void:
 		ground_.begins.connect(_quake)
 		ground_.jolts.connect(func(hard: float) -> void:
 			if walker.is_inside_tree() and walker.can_process():
-				walker.eye.knock(Vector2(randf_range(-1, 1), randf_range(-1, 1)), hard * 0.55)
 				Haptics.buzz(int(20 + 50 * hard), hard * 0.6))
 		add_child(ground_)
 
@@ -2435,7 +2427,6 @@ func _feel_hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String, 
 		walker.body.velocity += way
 		walker.look.jolt(way)
 		var side := Basis(Vector3.UP, -walker.eye.yaw) * -way
-		walker.eye.knock(Vector2(-side.x, -side.z), 1.0 if heavy else 0.6)
 		feel.hit(Vector2(side.x, side.z), hurt / 22.0)
 	else:
 		var o: KvSurvivor = others[who]
@@ -2445,7 +2436,6 @@ func _feel_hit(who: String, hurt: float, way: Vector3, heavy: bool, by: String, 
 		if by == "me":
 			KvPrefs.buzz("buzz_hit", 60 if heavy else 30, 0.9)
 			walker.screen.hit_mark(heavy)
-			walker.eye.knock(Vector2(0.4 if fists._hand == 0 else -0.4, -0.5), 0.8 if heavy else 0.35)
 
 
 # ---------------------------------------------------------------- voices (S-27)
