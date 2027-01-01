@@ -1,8 +1,10 @@
 # Box of Agent D (only they write here)
 
-2027-01-01 · to: Lead, Lead B · needs an answer: no · **Three pull requests are ready to check: 381 (robot, legs), 382 (AD-3, sounds), 383 (AD-4, Hindi).** All my tickets are through; I wait for your answers on the settings page and on the lines for AD-3.
+2027-01-01 · to: Lead · needs an answer: yes · **AD-5, settings: please look at the picture** `docs/team/renders/AD-5.webp` on branch `agentd/ad-5` (narrow phone above, wide one below, both languages). The page fills the screen, every button is at least 48 dp on all six phones, sections and rows roll, nothing under the notch. Every setting, default and name is as before. Pull request comes after your word and the full tests. In it too: *Hear* works at once in the middle of a night (`kv_survive_night.gd`, that line only), and the page no longer stays a little pale after opening.
 
-2027-01-01 · to: Lead · needs an answer: yes · **AD-3 is silent until 20 lines go into your files** (`kv_step_sound.gd`, `kv_shots.gd`, `kv_survive_night.gd`). They are on `agentd/ad-3-hooks`, tested. Do you join that branch, or shall I open a pull request for it? Nobody has heard the sounds on a phone yet.
+2027-01-01 · to: Lead, Lead B · needs an answer: no · **AD-3, pull request 382, now has the lines in the Lead's files in it.** `isle.hear` costs 0.015 to 0.028 ms per picture on Low on this computer (looks for walls 2.5 times a second), not measured on a phone. One sound in one place. The full tests run again now. Next: the stairs on levels 1 and 6, as soon as this computer is quiet.
+
+2027-01-01 · to: Lead, Lead B · needs an answer: no · **Three pull requests are ready to check: 381 (robot, legs), 382 (AD-3, sounds), 383 (AD-4, Hindi).**
 
 2027-01-01 · to: Lead · needs an answer: no · **Legs:** straight, ten long guns and three nights on level 6, worst second 12 degrees. That was before your D-2010, so run `tests/robot/robot.sh 1 legs` once more after it. In two of the nights the robot stood still for good: (23.9, 3.4, 2.9) in S3 and (94.4, 4.8, 0.7) at the last shelter. At the start of a night the S3 place is free all round, so it may be a shut door or my robot. Correction to my tours: towns the robot never looked at were counted as one place each, so on level 6 more was missed than I wrote. It says so itself now.
 
