@@ -6,6 +6,7 @@ extends ColorRect
 const TAKES := 0.94                       ## of the way to the eye
 const REAR := 0.0205                      ## m, the radius of the glass near the eye
 const FULL := 0.86
+const HOLDS := 0.80                       ## once it is open the ring stays this big: with the kick it grew and shrank at every shot (D-2021)
 
 var opened := 0.0
 
@@ -31,7 +32,7 @@ func look(on: bool, aim: float, far: float, fov: float, aside: Vector2, dt: floa
 		opened = 0.0
 		return
 	opened = move_toward(opened, 1.0, dt / 0.11)
-	var r := minf(radius(far, fov), FULL)
+	var r := lerpf(minf(radius(far, fov), FULL), HOLDS, smoothstep(0.0, 1.0, opened))
 	material.set_shader_parameter("ring", r)
 	material.set_shader_parameter("open", smoothstep(0.0, 1.0, opened) * smoothstep(TAKES - 0.01, 0.99, aim))      # and it closes before the gun goes down
 	material.set_shader_parameter("centre", at.limit_length(0.8) * (1.0 - smoothstep(0.0, 1.0, opened)))

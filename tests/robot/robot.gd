@@ -312,6 +312,7 @@ func _walk(way: PackedVector3Array, fast: bool) -> String:
 	var best := INF
 	var since := 0.0
 	var tries := 0
+	var falls := 0
 	var trail: PackedVector3Array = [feet()] # free places behind it, one each metre
 	var stood := feet()                      # where it was …
 	var stands := 0.0                        # … and for how long it hasn't left that place though the stick is pulled
@@ -341,6 +342,18 @@ func _walk(way: PackedVector3Array, fast: bool) -> String:
 			trail.append(at)
 			if trail.size() > 12:
 				trail.remove_at(0)
+		if walker.body.is_on_floor() and to.y != INF and at.y < to.y - 1.5 and gap.length() < 1.0:      # it has fallen: what it wanted is overhead now
+			var up := map.way(at, way[-1]) if map else PackedVector3Array()
+			falls += 1
+			if falls > 4 or up.is_empty():
+				stop()
+				return "no way" if up.is_empty() else "stuck"
+			way = up
+			k = 0
+			best = INF
+			since = 0.0
+			stands = 0.0
+			continue
 		if (since > 2.5 or stands > 1.0) and not walker.body.is_mantling():
 			if stands > 1.0:
 				tries += 1
