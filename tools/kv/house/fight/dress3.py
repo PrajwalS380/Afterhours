@@ -28,8 +28,8 @@ ROOMS = {"west hall": ("b7b09c", "5e6f62"), "east hall": ("b9ae94", "6a5f4c"), "
 
 def wheel_(k, x, y, d, r, lie):
     """An iron tram wheel: tyre with its flange, a dished disc with holes, the hub."""
-    k.lathe(x, y, d, [(0.0, -0.09), (0.09, -0.09), (0.1, -0.03), (r * 0.8, -0.015), (r * 0.82, -0.05), (r * 0.95, -0.05), (r * 0.95, 0.04), (r, 0.045), (r, 0.075), (r * 0.82, 0.075), (r * 0.8, 0.025), (0.1, 0.04), (0.08, 0.09), (0, 0.09)], RUST.but(colour="3b2a22"), 18, lie=lie)
-    k.lathe(x, y, d, [(r * 0.952, -0.045), (r * 0.958, -0.045), (r * 0.958, 0.035), (r * 0.952, 0.035)], STEEL.but(colour="5d5e5e"), 20, lie=lie)
+    k.lathe(x, y, d, [(0.0, -0.09), (0.09, -0.09), (r * 0.8, -0.015), (r * 0.82, -0.05), (r * 0.95, -0.05), (r * 0.95, 0.04), (r, 0.045), (r, 0.075), (r * 0.82, 0.075), (r * 0.8, 0.025), (0.08, 0.09), (0, 0.09)], RUST.but(colour="3b2a22"), 18, lie=lie)
+    k.lathe(x, y, d, [(r * 0.958, -0.048), (r * 0.958, 0.038)], STEEL.but(colour="5d5e5e"), 18, lie=lie)
     for i in range(5):
         a = 1.2566 * i + 0.3
         c, s = math.cos(a) * r * 0.5, math.sin(a) * r * 0.5
@@ -221,7 +221,7 @@ def tram(k, x, d, lamps, old=False, y=0.0, stands=True, pole=1):
         for i in range(9):
             p = s0 + 0.5 + (s1 - s0 - 1.0) * i / 8
             k.box(p - 0.012, p + 0.012, TOP - 0.66, TOP - 0.42, q - 0.003, q + 0.003, DARK)
-            k.lathe(p, TOP - 0.71, q, [(0.05, -0.008), (0.06, 0), (0.05, 0.008), (0.045, 0)], WHITE, 8, lie="x")
+            k.lathe(p, TOP - 0.71, q, [(0.045, -0.006), (0.06, 0), (0.045, 0.006), (0.045, -0.006)], WHITE, 7, lie="x")
     round_roof(k, x - 0.14, x + L + 0.14, TOP - 0.12, a - 0.1, b + 0.1, Stuff("painted_iron", "a59c86" if not old else "7f786a", grime=0.6), RAW)
     for p in (x + 0.9, x + 2.9, x + 4.9, x + 6.9, x + 8.9):                          # lamps in its ceiling
         lit = lamps is not None and p in (x + 2.9, x + 6.9)
@@ -473,7 +473,7 @@ def the_shed(seed=61):
     # ------------------------------------------------ things
     k.chunk = "west hall"
     tram(k, 3.6, tram_shed.TRACKS[0], lamps, pole=1), tram(k, 14.8, tram_shed.TRACKS[1], None, old=True, pole=-1)
-    goods = (crates, slats, tea, crates, canvas, slats)
+    goods = (crates, slats, tea, crates, canvas, tea)
     for b in q["boxes"]:
         k.turn = None
         if b["name"] == "tram body":

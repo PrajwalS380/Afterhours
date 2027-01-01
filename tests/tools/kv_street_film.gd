@@ -173,7 +173,7 @@ func _process(dt: float) -> void:
 	v = move_toward(v, want, dt * 6.0)
 	var aims: bool = q.has("aim") and t > q.from
 	if to.length() > 0.05:
-		turn = lerp_angle(turn, atan2(to.x, to.z), 1.0 - exp(-dt * 9.0))
+		turn = lerp_angle(turn, atan2(to.x, to.z), 1.0 - exp(-dt * (9.0 if of == 0 else 14.0)))
 	if aims:
 		var w := Vector3(q.aim[0], q.aim[1], q.aim[2]) - at - Vector3.UP * 1.3
 		turn = lerp_angle(turn, atan2(w.x, w.z), 1.0 - exp(-dt * 6.0))
@@ -181,7 +181,11 @@ func _process(dt: float) -> void:
 		body.aim = move_toward(body.aim, 1.0, dt * 4.0)
 	body.crouch = move_toward(body.crouch, 0.45 if aims else 0.0, dt * 3.0)
 	var vel := Vector3(sin(turn), 0, cos(turn)) * v
-	at += vel * dt
+	var on := at + vel * dt
+	if at.y - _ground(on + Vector3.UP * 0.1).y > 0.7:      # a rail stands there, as for a body of the game
+		vel = Vector3.ZERO
+		on = at
+	at = on
 	at.y = lerpf(at.y, _ground(at + Vector3.UP * 0.1).y, 1.0 - exp(-dt * 14.0))
 	body.move(dt, at, turn, vel)
 	for b: Array in solid:

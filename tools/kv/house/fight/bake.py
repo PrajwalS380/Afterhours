@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Puts the street together and works out its light (K-55), once, so that a phone doesn't have to.
-    python3 tools/kv/house/fight/bake.py OUT_DIR [--rays 96] [--dry] [--street 1|2|3]
+    python3 tools/kv/house/fight/bake.py OUT_DIR [--rays 96] [--dry] [--street 1|2|3] [--texel 0.11]
 Three lights are kept apart: the sky's, the sun's after it has bounced, and the lamps'. So one bake serves day, rain and night.
 Writes light.png (big faces, linear light, its fourth root: red sky, green sun, blue lamps) and street.bin/.json for
 tests/tools/kv_street_pack.tscn. Needs numpy, embreex, Pillow."""
@@ -26,7 +26,10 @@ WIDE = 2048
 REFLECT = {"paint": 0.75, "mossy": 0.4, "brick": 0.22, "stone": 0.33, "setts": 0.28, "tiles": 0.12, "boards": 0.12, "painted_boards": 0.45, "roof": 0.2, "wavy_iron": 0.25, "painted_iron": 0.5, "concrete": 0.3, "plain": 0.9, "weave": 0.9 * 0.8}
 
 
+# m between two points of the light picture. In the phone file this picture is packed for the graphics chip (ETC2) and weighs three to
+# seven times what the .webp here does: 1.5 MB at 11 cm for the merchant's street.
 STREET = int(sys.argv[sys.argv.index("--street") + 1]) if "--street" in sys.argv else 1
+TEXEL = float(sys.argv[sys.argv.index("--texel") + 1]) if "--texel" in sys.argv else {3: 0.24}.get(STREET, TEXEL)
 # name of its pieces, what makes it, where it stands, its .json
 PARTS = {1: (("merchants", dress.merchants_house, dress.to_merchant, "merchant"), ("works", dress.works_row, dress.to_works, "works"), ("street", dress.street, None, None)),
          2: (("chawl", dress2.the_chawl, dress2.to_chawl, "chawl"), ("godown", dress2.the_godown, dress2.to_godown, "godown"), ("street", dress2.street2, None, None)),

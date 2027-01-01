@@ -13,6 +13,7 @@ BALCONY = 17.4                                        # where the balcony ends
 WALK = 2.3                                            # how wide the walks along the walls are
 A1, A2 = 9.4, 20.2                                    # the walls of the projection room
 C1, C2 = 7.0, 22.6                                    # the walls beside the stage
+V1, V2 = 7.2, 22.4                                    # the walls between foyer and stair lobbies
 RISE = 2.6
 RUN = 21 * 0.27
 
@@ -32,6 +33,8 @@ def make():
     h.wall("x", G, I, L, R, 0.0, TOP, [door(3.4, 2.2), door(13.6, 2.8), door(24.4, 2.2), *[("door", x, x + 1.8, 0.0, HIGH, up) for x in (4.6, 23.6)],
            ("door", 10.0, 11.6, 0.0, HIGH, up), ("window", 13.4, 14.4, 1.1, 2.2, up), ("window", 15.8, 16.8, 1.1, 2.2, up)])
     h.wall("x", H, I, L, R, 0.0, TOP, [door(3.2), *[("door", x, x + 4.0, 0.0, 7.0, {}) for x in (9.0, 13.0, 17.0)], door(25.0), ("door", L + 0.3, L + 1.95, 0.0, HIGH, up), ("door", R - 1.95, R - 0.3, 0.0, HIGH, up)])
+    for x in (V1, V2):                                    # a lobby for each stair: in one open foyer every third takedown of a fight fell
+        h.wall("d", x, I, F, G, 0.0, S, [door(1.0, 2.2), ("window", 4.6, 6.2, 0.9, 2.2, {}), door(7.0, 2.2)])
     for x in (A1, A2):
         h.wall("d", x, I, F, G, S, TOP, [("door", 7.4, 9.2, 0.0, HIGH, up), ("window", 2.4, 4.0, 0.9, 2.2, up)])
     for x in (C1, C2):
@@ -83,7 +86,7 @@ def make():
     h.box("screen", 9.6, 20.4, 2.3, 6.9, H + 0.18, H + 0.2, CLOTH)                                   # one walks under it, and is seen as a shadow on it
     h.box("apron", 8.2, 21.8, 0.0, 0.4, 31.8, H, WOOD)
     # ------------------------------------------------ rooms
-    h.room("foyer", 0, L, R, F, G, "hall"), h.room("hall", 0, L, R, G + I, H, "hall"), h.room("stage", 0, C1 + I, C2, H + I, B, "hall")
+    h.room("left lobby", 0, L, V1, F, G, "shop"), h.room("foyer", 0, V1 + I, V2, F, G, "hall"), h.room("right lobby", 0, V2 + I, R, F, G, "shop"), h.room("hall", 0, L, R, G + I, H, "hall"), h.room("stage", 0, C1 + I, C2, H + I, B, "hall")
     h.room("balcony", 1, L, R, G + I, BALCONY, "room")
     h.room("left walk", 1, L, L + WALK, BALCONY, H, "passage"), h.room("right walk", 1, R - WALK, R, BALCONY, H, "passage"), h.room("bridge", 1, C1 + I, C2, 39.9, 41.9, "passage")
     h.room("tea room", 1, L, A1, F, G, "room"), h.room("projection", 1, A1 + I, A2, F, G, "room"), h.room("office", 1, A2 + I, R, F, G, "room")
@@ -98,10 +101,10 @@ def things(h):
     crate = lambda f, x, d, w=1.3, l=1.0, high=1.1: p("crates", f, x, x + w, d, d + l, high, WOOD)
     seats = lambda f, x0, x1, d, up=0.0: p("seats", f, x0, x1, d, d + 0.65, 1.0, WOOD, up=up)
     # foyer: two ticket counters, benches, the sweets, pillars
-    p("counter", 0, 7.4, 9.4, 2.2, 3.0, 1.1, WOOD), p("counter", 0, 20.6, 22.6, 2.2, 3.0, 1.1, WOOD), p("counter", 0, 13.0, 17.0, 5.4, 6.3, 1.1, WOOD)
-    for x in (6.0, 11.2, 18.8, 24.0):
+    p("counter", 0, 8.4, 10.4, 2.3, 3.1, 1.1, WOOD), p("counter", 0, 19.6, 21.6, 2.3, 3.1, 1.1, WOOD), p("counter", 0, 13.0, 17.0, 5.4, 6.3, 1.1, WOOD)
+    for x in (11.2, 18.8):
         h.box("pillar", x - 0.25, x + 0.25, 0.0, S - 0.25, 6.6, 7.1, BRICK)
-    p("bench", 0, 7.4, 9.6, 8.6, 9.3, 1.0, WOOD), p("bench", 0, 20.4, 22.6, 8.6, 9.3, 1.0, WOOD), crate(0, 3.2, 1.0), crate(0, 25.6, 1.0), crate(0, 3.2, 6.0, 1.0), crate(0, 25.8, 6.0, 1.0), crate(0, 14.2, 1.6, 1.4), crate(0, 11.8, 8.8, 1.2), crate(0, 17.0, 8.8, 1.2), crate(0, 3.8, 7.4, 1.0), crate(0, 25.2, 7.4, 1.0), crate(0, 6.0, 8.9, 1.0, 0.8), crate(0, 23.0, 8.9, 1.0, 0.8), crate(0, 0.6, 0.6, 1.1, 0.8), crate(0, 28.3, 0.6, 1.1, 0.8)
+    p("bench", 0, 9.0, 11.2, 9.2, 9.9, 1.0, WOOD), p("bench", 0, 18.8, 21.0, 9.2, 9.9, 1.0, WOOD), crate(0, 3.2, 1.0), crate(0, 25.6, 1.0), crate(0, 3.2, 6.0, 1.0), crate(0, 25.8, 6.0, 1.0), crate(0, 14.2, 1.6, 1.4), crate(0, 11.9, 8.0, 1.2), crate(0, 16.9, 8.0, 1.2), crate(0, 3.8, 7.4, 1.0), crate(0, 25.2, 7.4, 1.0), crate(0, 5.1, 3.3, 1.0, 0.9), crate(0, 23.9, 3.3, 1.0, 0.9), crate(0, 8.8, 7.7, 1.0, 0.9), crate(0, 20.2, 7.7, 1.0, 0.9), crate(0, 5.9, 5.2, 1.0, 0.9), crate(0, 23.1, 5.2, 1.0, 0.9), crate(0, 0.6, 0.6, 1.1, 0.8), crate(0, 28.3, 0.6, 1.1, 0.8)
     for a in (L, R - 1.9):                                       # under the stairs
         p("locker", 0, a, a + 1.9, 4.9, 7.97, 1.85, WOOD)
         p("locker", 0, a, a + 1.9, 38.8, 41.87, 1.9, WOOD)
@@ -128,7 +131,7 @@ def things(h):
     crate(1, 0.6, 14.9, 1.1), crate(1, 28.3, 14.9, 1.1), crate(1, 2.4, 15.9, 0.9), crate(1, 26.7, 15.9, 0.9), crate(1, 8.3, 10.6, 1.1, 0.8), crate(1, 20.6, 10.6, 1.1, 0.8), crate(1, 14.4, 12.2, 1.2), crate(1, 14.4, 10.55, 1.2, 0.6), crate(1, 1.7, 11.0, 1.0), crate(1, 27.3, 11.0, 1.0)
     for x in (4.5, 6.4, 8.2, 10.0, 12.2, 14.6, 16.8, 19.0, 20.8, 22.6, 24.5):
         crate(1, x, 16.3, 1.0, 0.8)
-    crate(1, 0.5, 31.0, 0.7, 0.8), crate(1, 28.8, 31.0, 0.7, 0.8), crate(1, 5.0, 13.2, 1.0, 0.8), crate(1, 24.0, 13.2, 1.0, 0.8), crate(1, 8.7, 13.4, 0.8, 0.8), crate(1, 20.5, 13.4, 0.8, 0.8)
+    crate(1, 0.5, 18.2, 0.7, 0.8), crate(1, 28.8, 18.2, 0.7, 0.8), crate(1, 0.5, 31.0, 0.7, 0.8), crate(1, 28.8, 31.0, 0.7, 0.8), crate(1, 5.0, 13.2, 1.0, 0.8), crate(1, 24.0, 13.2, 1.0, 0.8), crate(1, 8.7, 13.4, 0.8, 0.8), crate(1, 20.5, 13.4, 0.8, 0.8)
     for d in (17.2, 20.2, 22.8, 25.4, 28.2):
         crate(1, 0.5 if d in (20.2, 25.4) else 1.95, d, 0.8, 0.8), crate(1, 28.7 if d in (20.2, 25.4) else 27.25, d, 0.8, 0.8)
     # upstairs in front
