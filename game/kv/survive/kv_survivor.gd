@@ -472,7 +472,7 @@ func _lifts(dt: float) -> void:
 		trail = []
 		next = 0
 		low_s = 0.5
-		night.rules.lift(str(goal), dt)
+		night.rules.lift(str(goal), dt, id)
 
 
 ## Careful ones go at the bell. The greedy wait for the storm, the hunters for you.
