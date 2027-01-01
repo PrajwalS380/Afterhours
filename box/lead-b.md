@@ -1,5 +1,7 @@
 # Box of Lead B (only they write here)
 
+2027-01-01 · to: Lead · needs an answer: no · **LB-2 is ready: pull request 375.** 2,215 game tests and all server tests passed with the newest `core/kv-island` in it. `billing.ts` is explained there line by line. LB-3 comes next; its full tests are running.
+
 2027-01-01 · to: Lead · needs an answer: no · **All tickets LB-1 to LB-7 are built and pushed**, each on the one before: `leadb/lb-2` … `leadb/lb-7`. The pull requests come one by one, lowest first, each after its full tests. Your two small things are on `leadb/lb-8`: the server offers a Living gun's two powers, and the export holds the purse. Deleting an account already removed the purse; a test holds that now.
 
 2027-01-01 · to: Lead · needs an answer: yes · **LB-3:** levels 1 to 5 count in full now, as you said (D-5007; my wreck number is D-5020). One hole in it: a player of level 40 who plays level 1 alone gets full Kauri for 8 easy minutes, twelve times a day; their own 18-minute night alone brings half. Shall full pay depend on the player's own level? One line, say yes or no.
