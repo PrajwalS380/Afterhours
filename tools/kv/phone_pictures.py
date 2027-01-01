@@ -19,6 +19,9 @@ HALF = ("painted_steel", "patched_concrete")      # bars, boxes and sills: never
 ## all of its dots, its joints get soft. The colour pictures keep all of theirs.
 FORM_HALF = ("beam_adze", "kerb", "slab", "lime_wash", "granite_sett", "blue_over_green", "boards", "grindstone", "teak_door", "rusted_tin", "tin")
 
+## Drawn finer than every other wall (2.5 mm a dot, the others 4): half the dots for their colour too.
+COLOUR_HALF = ("beam_adze", "teak_door")
+
 
 STREET_HALF = ("paint", "mossy", "roof", "wavy_iron", "painted_iron", "concrete")      # of the streets: walls, roofs and tin (K-55)
 
@@ -35,6 +38,8 @@ def settings(path):
     if p and os.sep + "street" + os.sep in path and name.rsplit("_", 1)[0] in STREET_HALF:
         p["process/size_limit"] = "512"          # KvStreet.WIDE_ONES
     if p and name.endswith("_form.webp") and name[:-10] in FORM_HALF and os.sep + "surfaces" + os.sep in path:
+        p["process/size_limit"] = "512"
+    if p and name.endswith("_colour.webp") and name[:-12] in COLOUR_HALF and os.sep + "surfaces" + os.sep in path:
         p["process/size_limit"] = "512"
     if p and name.startswith(HALF):
         p["process/size_limit"] = "512"
