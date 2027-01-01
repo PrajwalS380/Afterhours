@@ -97,7 +97,7 @@ func step(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		return
 	if at.distance_to(pos) > 2.0:
 		reset(at, facing)
-	_turning = lerpf(_turning, wrapf(facing - yaw, -PI, PI) / dt, 1.0 - exp(-10.0 * dt))
+	_turning = lerpf(_turning, wrapf(facing - yaw, -PI, PI) / dt, 1.0 - exp(-16.0 * dt))
 	pos = at
 	yaw = facing
 	vel = Vector3(velocity.x, 0, velocity.z)
@@ -141,19 +141,15 @@ func _one(i: int, dt: float) -> void:
 			if (p >= down and p < down + (1.0 - down) * 0.6) or ((far or aside) and other.planted):
 				_lift(f, (1.0 - down) * stride / speed)
 		elif other.planted:
-			var off := Vector2(f.spot.x - _home(f).x, f.spot.z - _home(f).z).length()
-			var twist := absf(wrapf(f.yaw - f.side * toe_out - yaw, -PI, PI))
-			var other_off := Vector2(other.spot.x - _home(other).x, other.spot.z - _home(other).z).length() \
-				+ absf(wrapf(other.yaw - other.side * toe_out - yaw, -PI, PI)) * 0.2
-			var quick := clampf((absf(_turning) - 1.0) / 4.0, 0.0, 1.0)      # who turns fast steps fast
-			if (off > 0.11 or twist > lerpf(0.5, 0.28, quick)) and off + twist * 0.2 >= other_off:
-				_lift(f, clampf(0.30 + off * 0.35, 0.30, 0.46) * lerpf(1.0, 0.6, quick))
+			_shift(f, other)
 	var want := 0.0
 	if f.planted:
 		if moving and p < down:
 			var s := p / down
 			want = lerpf(f.land, 0.0, smoothstep(0.0, 0.16, s)) + along(PUSH, speed) * smoothstep(0.60, 1.0, s)
-		f.roll = move_toward(f.roll, want, dt * maxf(9.0, 4.0 * speed))
+		elif not moving and _around() != 0.0 and f.side != _around() and other.planted:      # the heel of the outer foot leaves first, it turns on its ball
+			want = 0.34 * smoothstep(0.18, 0.5, _behind(f))
+		f.roll = move_toward(f.roll, want, dt * (maxf(9.0, 4.0 * speed) if moving else 3.2))
 		f.bend = maxf(f.roll, 0.0) - 4.0 * tip(f.roll)
 		f.lift = 0.0
 		f.load = 0.5 if other.planted else 1.0
@@ -172,7 +168,7 @@ func _one(i: int, dt: float) -> void:
 	f.spot = f.from.lerp(f.to, g)
 	var rise := f.to.y - f.from.y
 	var hy := lerpf(f.from.y, f.to.y, smoothstep(0.0, 0.55, u) if rise > 0.0 else smoothstep(0.35, 1.0, u))
-	var kick := along(KICK, speed) * lerpf(1.0, 0.55, inverse_lerp(1.0, 0.6, _short)) * (1.0 - 0.65 * on_stairs) if moving else 0.03      # on stairs the edge says how high
+	var kick := along(KICK, speed) * lerpf(1.0, 0.55, inverse_lerp(1.0, 0.6, _short)) * (1.0 - 0.65 * on_stairs) if moving else 0.03 if f.side == _around() or _around() == 0.0 else 0.016      # on stairs the edge says how high
 	hy += kick * sin(PI * pow(u, 0.62))
 	if f.over > -INF:                        # over whatever lies between, edge after edge, not straight up to the highest one
 		var x := g * (f.line.size() + 1)
@@ -183,7 +179,7 @@ func _one(i: int, dt: float) -> void:
 	f.lift = maxf(hy - f.spot.y, 0.0)
 	f.spot.y = minf(f.spot.y, hy)
 	f.normal = f.from_normal.slerp(f.to_normal, g) if f.from_normal.dot(f.to_normal) < 0.9999 else f.to_normal
-	f.yaw = lerp_angle(f.from_yaw, yaw + (turned if moving else clampf(_turning * 0.10, -0.4, 0.4)) + f.side * toe_out * (1.0 if speed < 2.0 else 0.5), g)
+	f.yaw = lerp_angle(f.from_yaw, yaw + (turned if moving else _further(f)) + f.side * toe_out * (1.0 if speed < 2.0 else 0.5), g)
 	var land := _strike() if moving else 0.0
 	if rise < -0.08:                         # down a step: the ball of the foot reaches first
 		land = 0.38
@@ -199,6 +195,40 @@ func _one(i: int, dt: float) -> void:
 		f.normal = f.to_normal
 		f.lift = 0.0
 		stepped.emit(i, f.spot, clampf(0.35 + speed * 0.2, 0.35, 1.5))
+
+
+## Standing: when a foot takes a new place. Who turns on the spot puts the inner foot first, well round into the turn, and the
+## outer one follows when it is a third of a right angle behind. So did the recorded people, 16 times of 16 (tools/kv/moves/turns.py).
+func _shift(f: Foot, other: Foot) -> void:
+	var home := _home(f)
+	var off := Vector2(f.spot.x - home.x, f.spot.z - home.z).length()
+	var quick := clampf((absf(_turning) - 1.0) / 2.5, 0.0, 1.0)      # who turns fast steps fast
+	if _around() != 0.0:
+		var inner := f.side == _around()
+		var late := _behind(f)
+		if off > 0.20 or late > (0.16 if inner else lerpf(0.56, 0.40, quick)) and (inner or _behind(other) < 0.16):
+			_lift(f, (0.35 if inner else 0.24) * lerpf(1.0, 0.52, quick))
+		return
+	var twist := absf(wrapf(f.yaw - f.side * toe_out - yaw, -PI, PI))
+	var other_off := Vector2(other.spot.x - _home(other).x, other.spot.z - _home(other).z).length() \
+		+ absf(wrapf(other.yaw - other.side * toe_out - yaw, -PI, PI)) * 0.2
+	if (off > 0.11 or twist > 0.5) and off + twist * 0.2 >= other_off:
+		_lift(f, clampf(0.30 + off * 0.35, 0.30, 0.46))
+
+
+## Standing and turning: + to the left, − to the right, which is also the side of the inner foot; 0 hardly at all.
+func _around() -> float:
+	return signf(_turning) if absf(_turning) > 0.45 else 0.0
+
+
+## rad that this foot is behind the turn.
+func _behind(f: Foot) -> float:
+	return wrapf(yaw - f.yaw + f.side * toe_out, -PI, PI) * signf(_turning)
+
+
+## rad that a foot comes down further round than the hips are: they still have the way to go.
+func _further(f: Foot) -> float:
+	return clampf(_turning * (0.34 if f.side == signf(_turning) else 0.12), -0.48, 0.48)
 
 
 ## Level treads at different heights, a little before and after the body.
