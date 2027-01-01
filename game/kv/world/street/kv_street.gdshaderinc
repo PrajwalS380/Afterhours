@@ -159,6 +159,10 @@ void fragment() {
 			float thin = smoothstep(need + 0.11 + 0.05 * f2.a, need + 0.05 + 0.05 * f2.a, gone + 0.02) * step(1.5, float(b)) * wall;      // round a deep hole stands the old plaster
 			c2 = mix(c2, vec3(0.40, 0.35, 0.28) * (0.65 + 0.5 * f.a) * (0.85 + 0.3 * fine.b), thin * 0.9);
 			f2.rg = mix(f2.rg, vec2(0.5), thin * 0.7);
+			if (a == PLAIN) {                                                  // paint on iron: rust under it, darker at the rim
+				c2 = mix(vec3(0.085, 0.032, 0.014), vec3(0.17, 0.062, 0.022), f.a * 0.5 + fine.b * 0.5) * (0.6 + 0.4 * smoothstep(need, need + 0.1, gone));
+				f2.b = 0.95;
+			}
 			c = mix(c, c2, k);
 			f = mix(f, f2, k);
 		}

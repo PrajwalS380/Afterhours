@@ -18,6 +18,15 @@ const SCENES2 := [
 	{"hour": "night", "long": 5.0, "who": "p_zoya", "house": "godown", "pace": 3.4, "by": [Vector3(28, 0, 11), Vector3(16, 0, 12), Vector3(16, 0, 2)]},
 ]
 
+## The tram shed (K-60, --street 2): in by the gate and through a tram to the one on jacks; in the rain up to the walk and over the
+## bridge; through the workshops and up to the loft; at night out again past the second tram.
+const SCENES3 := [
+	{"hour": "day", "long": 8.0, "who": "p_ishan", "house": "tram_shed", "pace": 4.5, "by": [Vector3(-2, 0, -6.2), Vector3(5, 0.3, -6.2), Vector3(12, 0.3, -6.2), Vector3(20, 0, -9), Vector3(27, 0, -11.5), Vector3(37, 0, -10.5)]},
+	{"hour": "rain", "long": 7.5, "who": "p_zoya", "house": "tram_shed", "pace": 4.5, "by": [Vector3(3, 0, -3.2), Vector3(11, 4.4, -1.6), Vector3(18.6, 4.4, -2), Vector3(18.6, 4.4, -13), Vector3(10, 4.4, -15.5)]},
+	{"hour": "night", "long": 7.0, "who": "p_dev", "house": "tram_shed", "pace": 4.5, "by": [Vector3(18, 0, -18.5), Vector3(24.5, 0, -19), Vector3(27, 0, -21), Vector3(34.5, 4.4, -22), Vector3(33, 4.4, -18.5)]},
+	{"hour": "night", "long": 6.0, "who": "p_ishan", "house": "tram_shed", "pace": 4.5, "by": [Vector3(24, 0, -11.5), Vector3(13, 0, -9), Vector3(5, 0, -9), Vector3(-2, 0, -11.5)]},
+]
+
 var street: KvStreet
 var scenes: Array = SCENES
 var of := 0
@@ -47,8 +56,8 @@ func _ready() -> void:
 	of = int(a.get("street", 0))
 	street = KvStreet.new(true, of)
 	solid = KvStreet.blocks(of)
-	if of == 1:
-		scenes = SCENES2.duplicate(true)
+	if of > 0:
+		scenes = (SCENES2 if of == 1 else SCENES3).duplicate(true)
 		for q: Dictionary in scenes:
 			q.way = _through(q)
 	add_child(street)
@@ -102,7 +111,7 @@ func _scene() -> void:
 	v = q.way[0][2]
 	street.hour(q.hour)
 	air.hour(q.hour)
-	air.falls(self, q.hour)
+	air.falls(self, q.hour, of)
 	at = Vector3(q.way[0][0], q.way[0][3] if q.way[0].size() > 3 else 0.0, q.way[0][1])
 	at.y = _ground(at + Vector3.UP * 0.3).y
 	var to := Vector3(q.way[1][0], 0, q.way[1][1]) - at

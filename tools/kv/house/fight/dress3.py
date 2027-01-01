@@ -14,13 +14,13 @@ to_shed = lambda p: np.stack([p[:, 0], p[:, 1], -p[:, 2]], 1)
 
 
 def paint(c, **k):
-    """Paint on smooth iron and board: even, dull, chipped down to rust on large parts. (Everywhere else `painted_iron` is corrugated tin.)"""
-    return Stuff("plain", c, grime=k.pop("grime", 0.4), **dict(dict(wear=0.34, under="painted_iron", shine=0.12), **k))
+    """Paint on smooth iron and board: even, dull, chipped on large parts: old dark boards, seen in small spots, pass for rust. (Everywhere else `painted_iron` is corrugated tin.)"""
+    return Stuff("plain", c, grime=k.pop("grime", 0.4), **dict(dict(wear=0.34, under="boards", shine=0.12), **k))
 
 
-RUST = Stuff("plain", "4a2f22", grime=0.55, shine=0.05, metal=0.15)
+RUST = Stuff("plain", "3a261b", grime=0.55, shine=0.05, metal=0.15)
 GREEN_ = paint("34473d", grime=0.45)
-RED, CREAM, OCHRE = paint("6e2620", grime=0.45, shine=0.3), paint("bfb08a", grime=0.45, shine=0.25), paint("9a7636", grime=0.4)
+RED, CREAM, OCHRE = paint("5c2a22", grime=0.45, shine=0.3), paint("bfb08a", grime=0.45, shine=0.25), paint("9a7636", grime=0.4)
 GREASE = Stuff("plain", "2b2825", grime=0.3, shine=0.45, metal=0.3)
 ROOMS = {"west hall": ("b7b09c", "5e6f62"), "east hall": ("b9ae94", "6a5f4c"), "west gallery": ("bcb6a2", "8f9a86"), "east gallery": ("beb49a", "9a8b6c"), "wheel shop": ("a89f8c", "5f5548"),
          "stores": ("a9aa98", "51605c"), "paint shop": ("b9b4a6", "7c3b2c"), "mess": ("c4b27e", "5c7a68"), "office": ("a9bcb4", "3c5a5b"), "loft": ("bca98a", "8a6a48")}
@@ -29,7 +29,7 @@ ROOMS = {"west hall": ("b7b09c", "5e6f62"), "east hall": ("b9ae94", "6a5f4c"), "
 def wheel_(k, x, y, d, r, lie):
     """An iron tram wheel: tyre with its flange, a dished disc with holes, the hub."""
     k.lathe(x, y, d, [(0.0, -0.09), (0.09, -0.09), (0.1, -0.03), (r * 0.8, -0.015), (r * 0.82, -0.05), (r * 0.95, -0.05), (r * 0.95, 0.04), (r, 0.045), (r, 0.075), (r * 0.82, 0.075), (r * 0.8, 0.025), (0.1, 0.04), (0.08, 0.09), (0, 0.09)], RUST.but(colour="3b2a22"), 24, lie=lie)
-    k.lathe(x, y, d, [(r * 0.952, -0.045), (r * 0.958, -0.045), (r * 0.958, 0.035), (r * 0.952, 0.035)], STEEL, 20, lie=lie)
+    k.lathe(x, y, d, [(r * 0.952, -0.045), (r * 0.958, -0.045), (r * 0.958, 0.035), (r * 0.952, 0.035)], STEEL.but(colour="5d5e5e"), 20, lie=lie)
     for i in range(5):
         a = 1.2566 * i + 0.3
         c, s = math.cos(a) * r * 0.5, math.sin(a) * r * 0.5
@@ -302,7 +302,7 @@ def the_shed(seed=61):
     k.least = 0.009
     W, D, S, TOP, RISE = tram_shed.W, tram_shed.D, tram_shed.S, tram_shed.TOP, tram_shed.RISE
     lamps = []
-    WALL, LOW = Stuff("brick", "b8a59a", grime=0.6), P("5b5f58", 0.35, "stone", 0.6)
+    WALL, LOW = Stuff("brick", "a2a0a0", grime=0.65), P("5b5f58", 0.35, "stone", 0.6)
     BAND = P("cfc0a0", 0.35, "concrete", 0.5)
     PLANKS = Stuff("boards", "cfae88", grime=0.5, shine=0.1)
     hall = lambda m, up="gallery": ("west " if m < tram_shed.P + 0.2 else "east ") + up
@@ -346,7 +346,7 @@ def the_shed(seed=61):
             elif h["kind"] == "shutter":                                              # the tram gates: both leaves stand open against the wall
                 gate(k, h)
             elif h["kind"] == "door":
-                opening(k, h["u0"], h["u1"], h["y0"], h["y1"], 0.5, "door", BAND, GREEN_, "lintel", False)
+                opening(k, h["u0"], h["u1"], h["y0"], h["y1"], 0.5, "door", BAND, GREEN_, "lintel", False, False)
                 leaves2(k, h["u0"], h["u1"], h["y0"], h["y1"], 0.5, GREEN_)
             else:
                 steel_window(k, h, GREEN_)
