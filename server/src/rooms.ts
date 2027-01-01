@@ -36,7 +36,7 @@ const ROOM_TEAM_SIZE = 2;
 const ROOM_IDLE_MS = 5 * 60 * 1000;            // MM-007 edge case: an empty room closes after 5 minutes
 const ROOM_HERE_MS = 15000;                    // polled in the last 15 s = "here"; only they go to the match
 const ROOM_MATCH_KEEP_MS = 60000;              // the match details stay in the room for 60 s
-const ROOM_PLAY_MS = 60 * 60 * 1000;           // nobody asks while they play: the room waits this long for them at the most (D-5016)
+const ROOM_PLAY_MS = 60 * 60 * 1000;           // nobody asks while they play: the room waits this long for them at the most (D-5018)
 const ROOM_HOST_MS = 30000;                    // a host who isn't heard for so long: another one leads until they're back
 const ROOM_AGAIN_MS = 10000;                   // a second tap on Start within this time is the same start
 const ROOM_CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // no 0/O, 1/I/L

@@ -13,6 +13,7 @@ const AT_ONCE := 20                      ## wishes in one call, as the server ta
 const SOON_S := 5.0                      ## the first try again; then twice as long each time
 const LATE_S := 60.0
 const ALONE := 0.5                       ## until the server has said its own number
+const ALONE_FULL_TO := 5                 ## and that: everybody plays the first levels alone
 const WORD_S := 1800.0                   ## so long the home page waits for a game server's word
 const AGAIN_S := 20.0                    ## the home page looks at the true purse again after so long
 const DAY_SHIFT := 19800                 ## s: the server's day turns at midnight in India
@@ -77,18 +78,18 @@ func joined() -> bool:
 	return not state.is_empty()
 
 
-## What a night of yours is worth just now: all of it when a server saw it, or when there is none at all; alone less (D-5010).
-static func share() -> float:
+## What a night of yours is worth just now: all of it when a server saw it, or when there is none at all; alone less, from level 6 on (D-5007, D-5010).
+static func share(level: int) -> float:
 	if not wanted() or KvSurviveLink.counts:
 		return 1.0
 	var l := KvPurse.kept().line
-	return l.alone_worth(Time.get_unix_time_from_system()) if l else ALONE
+	return l.alone_worth(Time.get_unix_time_from_system(), level) if l else 1.0 if level <= ALONE_FULL_TO else ALONE
 
 
-func alone_worth(unix: float) -> float:
+func alone_worth(unix: float, level: int) -> float:
 	if p.day_nights >= KvPurse.FULL_NIGHTS and p.day >= _today(unix):
 		return 0.0                           # the thirteenth night of a day that nobody saw
-	return clampf(float(state.get("alone", ALONE)), 0.0, 1.0)
+	return 1.0 if level <= int(state.get("alone_full_to", ALONE_FULL_TO)) else clampf(float(state.get("alone", ALONE)), 0.0, 1.0)
 
 
 static func _today(unix: float) -> int:
@@ -144,7 +145,7 @@ func night(d: Dictionary, story: KvStory, unix: float, guns: Array) -> Dictionar
 		if d.has(k):
 			n[k] = d[k]
 	var today := _today(unix)
-	var worth := 1.0 if KvSurviveLink.counts else alone_worth(unix)
+	var worth := 1.0 if KvSurviveLink.counts else alone_worth(unix, int(d.get("level", 1)))
 	if today > p.day:
 		p.day = today
 		p.day_nights = 0
