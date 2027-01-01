@@ -68,7 +68,7 @@ func test_a_fast_turn_shows_no_gap() -> void:
 	for k in 20:
 		g.see(at, Vector2.from_angle(k * spin))
 		var there := PackedVector2Array()
-		for id: String in ["palm 0", "palm 1", "palm 2"]:
+		for id: String in ["palm 0", "palm 1", "palm 2", "palm 3"]:
 			var b: PackedFloat32Array = g._put[id]
 			for i in b.size() / 12:
 				there.append(Vector2(b[i * 12 + 3], b[i * 12 + 11]))

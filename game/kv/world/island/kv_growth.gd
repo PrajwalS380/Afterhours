@@ -8,6 +8,7 @@ const FILE := "res://game/kv/world/island/grows.json"
 enum { BOULDER, KNEE, STONES, PALM, BUSH, CRAG }
 const PALM_NEAR := [14.0, 24.0, 36.0]     ## m for each picture setting
 const PALM_MIDDLE := [40.0, 60.0, 95.0]
+const FARTHER := 150.0                   ## m: from here on palms and rocks a few pixels high, one shape for each
 const PALM_SHADE := 48.0                 ## m: as far as the moon draws shadows. The simple shape throws them
 const BUSH_NEAR := [12.0, 20.0, 30.0]
 const BUSH_FAR := [55.0, 85.0, 120.0]
@@ -77,7 +78,8 @@ func _init() -> void:
 	grass.set_shader_parameter("heights", ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, ground.high.to_byte_array())))
 	grass.set_shader_parameter("first", ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, ground.first)))
 	_sort()
-	for k in 3:
+	_group("rock far", _shape("rock 0", 2), stone, 420, false)
+	for k in 4:
 		_group("palm %d" % k, _shape("palm", k), leaves, 300, false)
 	_group("palm shade", _shape("palm", 2), leaves, 300, true)
 	(_many["palm shade"] as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -207,7 +209,7 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 			continue
 		if d > close:
 			for id: String in c[2]:
-				_add(put, id, c[2][id])
+				_add(put, id if d < FARTHER else "palm 3" if id == "palm 2" else "rock far", c[2][id])
 			continue
 		for q: Array in c[1]:
 			var away := at.distance_to(q[1])
@@ -436,8 +438,8 @@ static func _palm(far: int) -> Array:
 	var idx := PackedInt32Array()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 71
-	var rings: int = [14, 6, 3][far]
-	var sides: int = [8, 5, 3][far]
+	var rings: int = [14, 6, 3, 1][far]
+	var sides: int = [8, 5, 3, 3][far]
 	var stem := func(t: float) -> Vector3: return Vector3(0.95 * t * t, 7.6 * t, 0.35 * t * t * t)
 	for i in rings + 1:
 		var t := float(i) / rings
@@ -455,7 +457,7 @@ static func _palm(far: int) -> Array:
 				var k2 := (k + 1) % sides
 				idx.append_array([p + k, i * sides + k, p + k2, p + k2, i * sides + k, i * sides + k2])
 	var top: Vector3 = stem.call(1.0)
-	var fronds: int = [21, 14, 9][far]
+	var fronds: int = [21, 14, 9, 9][far]
 	for f in fronds:
 		var dead := far < 2 and f >= fronds - 4
 		var a := f * 2.39996 + rng.randf_range(-0.15, 0.15)
@@ -465,6 +467,17 @@ static func _palm(far: int) -> Array:
 		var side := Vector3(-sin(a), 0, cos(a))
 		var rib := func(t: float) -> Vector3: return top + out * long * (t * cos(lift) * (1.0 - 0.22 * t)) + Vector3.UP * (long * t * sin(lift) - 1.75 * t * t * (0.35 if dead else 1.0))
 		var green := Color(0.085, 0.115, 0.032).lerp(Color(0.055, 0.085, 0.028), rng.randf()) if not dead else Color(0.16, 0.105, 0.05)
+		if far == 3:                                        # one strip, bent once
+			var b := v.size()
+			for i in 3:
+				var p: Vector3 = rib.call(i / 2.0)
+				var w: float = [0.25, 0.62, 0.18][i]
+				v.append_array([p - side * w - Vector3.UP * w * 0.3, p + side * w - Vector3.UP * w * 0.3])
+				for q in 2:
+					n.append(Vector3.UP)
+					c.append(Color(green, 0.175 * i + 0.1))
+			idx.append_array([b, b + 1, b + 2, b + 2, b + 1, b + 3, b + 2, b + 3, b + 4, b + 4, b + 3, b + 5])
+			continue
 		if far == 2:                                        # two leaning strips
 			for s: float in [-1.0, 1.0]:
 				var b := v.size()
