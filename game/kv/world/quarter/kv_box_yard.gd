@@ -90,7 +90,13 @@ func look_from(eye: Vector3, tier: int) -> void:
 		p.gap = _gap(p.box, eye)
 		least = minf(least, p.gap)
 	far.visible = least > FAR
-	for p in pieces:
+	var seen := KvSeen.from(eye, lane.plan.level)
+	for i in pieces.size():
+		var p := pieces[i]
+		if not KvSeen.has(seen, "yard %d" % i):
+			p.near.visible = false
+			p.plain.visible = false
+			continue
 		var fine: bool = p.gap < NEAR[tier] + (1.5 if p.near.visible else 0.0)
 		p.near.visible = fine and not far.visible
 		p.plain.visible = not fine and not far.visible
