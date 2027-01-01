@@ -24,7 +24,6 @@ func test_every_plot_has_its_house() -> void:
 		assert_near(told.size.wide, p.x1 - p.x0, 0.01, id + " is as wide as its plot")
 		assert_near(told.size.deep, p.z1 - p.z0, 0.01, id + " is as deep as its plot")
 		assert_eq(int(told.size.storeys), int(p.floors), id + " floors")
-		assert_true(KvQuarterLook.row_of(id) != "", id + " belongs to a row")
 		for f in ResourceLoader.list_directory(dir):
 			if f.ends_with(".res"):
 				sum += FileAccess.get_file_as_bytes(dir + "/" + f).size()
@@ -93,14 +92,21 @@ func test_a_phone_draws_few_things_of_it() -> void:
 			assert_true(most <= 90 * 2, "tier %d: %d draws all round; a picture sees less than half" % [tier, most])
 	Graphics.tier = 1
 	q.look_from(Vector3(50, 4, 78))
-	assert_true(q.houses.R3.visible and not q.rows.RA.far)
+	assert_true((q.houses.R3 as KvHouse).visible)
 	assert_true((q.houses.R3.parts.near as Node3D).visible, "beside you the near version")
 	assert_false((q.houses.R3.parts.middle as Node3D).visible)
-	assert_true((q.houses.R8.parts.middle as Node3D).visible, "down the street the middle one")
-	q.look_from(Vector3(50, 4, 200))
-	for r: Dictionary in q.rows.values():
-		assert_true(r.far, "from 100 m away every row is one mesh")
-		assert_true(r.meshes[0].visible)
+	assert_true((q.houses.R5.parts.middle as Node3D).visible, "a few doors on the middle one")
+	assert_true((q.houses.R8.parts.far as Node3D).visible and not (q.houses.R8.parts.middle as Node3D).visible, "down the street the far one")
+	q.look_from(Vector3(-9, 4, 150))
+	var in_sight := 0
+	for id: String in q.houses:
+		var h: KvHouse = q.houses[id]
+		if not h.visible:                                    # behind others (KvSeen)
+			continue
+		in_sight += 1
+		var shown := h.parts.keys().filter(func(n: String) -> bool: return h.parts[n].visible and n != "outside")
+		assert_eq(shown, ["far"], "from 55 m away %s is one small mesh" % id)
+	assert_between(in_sight, 1, 30, "some are hidden, but not all")
 	q.look_from(Vector3(41, 4.5, 70))
 	assert_true((q.houses.R2.parts.house as Node3D).visible, "in the rope maker's room every surface is its own")
 	assert_false((q.houses.R2.hides as Node3D).visible, "and nothing hides it")

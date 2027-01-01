@@ -2730,6 +2730,7 @@ func _process(dt: float) -> void:
 	air.temperature = _now[2]
 	KvPrefs.paint(_air)
 	_eyes_get_used(dt)
+	walker.screen.line_bad = link.bad() if link else 0.0
 	_power_goes()
 	walker.needs.harsh = _now[4] if rules.people.me.state == "up" and _awake > LYING_S else 0.0
 	walker.needs.cosy = 2.2

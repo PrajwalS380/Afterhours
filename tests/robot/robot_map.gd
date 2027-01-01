@@ -13,6 +13,7 @@ const DROP := 0.90                       ## m one steps down without jumping (Kv
 const EVEN := 0.13                       ## m: a higher edge than this stops a walking body; a ramp has none
 const WIDE := 0.40                       ## m: over so narrow a gap the body goes on
 const TALL := 1.72
+const EDGE := 0.15                       ## how much longer a place counts for each side where one can't step: people walk in the middle of a stair, not on its rim
 
 var body: PlayerBody
 var net := AStar3D.new()
@@ -75,6 +76,7 @@ func measure(b: PlayerBody, starts: Array, where: AABB, most := 400000) -> void:
 			if net.get_point_count() > had:
 				line.append(j)
 			net.connect_points(i, j, false)            # the way back is asked when its turn comes: one may step down and not up again
+		net.set_point_weight_scale(i, 1.0 + EDGE * (8 - open.size()))
 
 
 func _add(p: Vector3) -> int:

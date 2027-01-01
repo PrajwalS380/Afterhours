@@ -125,6 +125,34 @@ func test_never_more_commands_than_time() -> void:
 	i.free()
 
 
+## As in the survival night (D-2016): a bunch that comes late is walked, all of it, two steps in a tick.
+func test_late_steps_are_caught_up() -> void:
+	var i: KvIsland = await _island()
+	var g := i._seat(0, "")
+	g.peer = 5
+	i._by_peer[5] = g
+	_put(i, g, 30, 0)
+	var sent := 0
+	var done := 0
+	for k in range(1, 91):
+		while (k <= 30 or k > 45) and sent < k:
+			sent += 1
+			var c := InputCommand.new()
+			c.tick = sent
+			c.yaw = -PI / 2
+			c.move = Vector2(0, 1)
+			i._packet(5, NetProtocol.encode_commands([c]))
+		var was := g.ack
+		i.tick += 1
+		i._apply(g, 1.0 / 30.0)
+		assert_true(g.ack - was <= 2 and g.ack <= k, "two at most, never ahead")
+		done += 1 if g.ack == was + 1 else 2 if g.ack == was + 2 else 0
+		await get_tree().physics_frame
+	assert_eq(g.ack, done, "none left out")
+	assert_true(90 - g.ack <= KvGuest.FEW + 1, "caught up: %d behind" % (90 - g.ack))
+	i.free()
+
+
 func test_a_lost_line_stands_and_loses_nothing() -> void:
 	var i: KvIsland = await _island()
 	var g := i._seat(0, "ticket-a")
