@@ -16,7 +16,7 @@ from embreex import rtcore_scene as rtcs
 from embreex.mesh_construction import TriangleMesh
 
 OUT = pathlib.Path(__file__).resolve().parents[3] / "game/kv/world/island/seen.bin"
-ROUNDS, MORE, EACH = 40, 300, 24                                 # lines from one spot to one plot: until one gets through, at most so many times so many
+ROUNDS, MORE, EACH = 120, 300, 24                                 # lines from one spot to one plot: until one gets through, at most so many times so many
 q = json.loads(pathlib.Path(sys.argv[1]).read_text())
 WIDE, DEEP, SPOT, BANDS = q["wide"], q["deep"], q["spot"], q["bands"]
 LEVEL = np.array(q["level"]).reshape(DEEP, WIDE)
