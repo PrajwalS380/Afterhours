@@ -150,7 +150,7 @@ func near(p: Vector3, far := 1.5) -> int:
 		for z in range(-n, n + 1):
 			for y in range(-2, 3):
 				var i: int = ids.get(c + Vector3i(x, y, z), -1)
-				if i >= 0:
+				if i >= 0 and not net.is_point_disabled(i):
 					var q := net.get_point_position(i)
 					var d := Vector2(q.x - p.x, q.z - p.z).length() + 2.0 * absf(q.y - p.y)
 					if d < least:
@@ -166,6 +166,23 @@ func way(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if a < 0 or b < 0:
 		return PackedVector3Array()
 	return straighten(net.get_point_path(a, b))
+
+
+## It didn't get on here though the net says so: for the rest of this way these places don't count.
+func shut(at: Vector3, far := 0.45) -> Array:
+	var out := []
+	for i in net.get_point_ids():
+		if not net.is_point_disabled(i):
+			var q := net.get_point_position(i)
+			if Vector2(q.x - at.x, q.z - at.z).length() < far and absf(q.y - at.y) < 0.8:
+				net.set_point_disabled(i)
+				out.append(i)
+	return out
+
+
+func open(some: Array) -> void:
+	for i: int in some:
+		net.set_point_disabled(i, false)
 
 
 func straighten(raw: PackedVector3Array) -> PackedVector3Array:
@@ -207,7 +224,7 @@ func _at(p: Vector3, y: float) -> int:
 	var c := key(Vector3(p.x, y, p.z))
 	for k: int in [0, 1, -1]:
 		var i: int = ids.get(c + Vector3i(0, k, 0), -1)
-		if i >= 0 and absf(net.get_point_position(i).y - y) <= RISE + 0.1:
+		if i >= 0 and not net.is_point_disabled(i) and absf(net.get_point_position(i).y - y) <= RISE + 0.1:
 			return i
 	return -1
 
