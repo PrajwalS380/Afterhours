@@ -870,7 +870,8 @@ func _top(a: float) -> void:
 	_glass(Rect2(g - Vector2.ONE * h * 0.034, Vector2.ONE * h * 0.068), 0.014, a, _down == "page:set")
 	_framed("slot", Rect2(g - Vector2.ONE * h * 0.036, Vector2.ONE * h * 0.072), 0.020, a)
 	KvSigns.draw(self, "wheel", g, h * 0.019, Color(INK, 0.95 * a))
-	var one := g.x - h * 0.052 - h * 0.811 > _l + h * 0.480      # all in one row, where the phone is wide enough
+	var lost: bool = home.purse.line != null and home.purse.line.lost      # then the broken line stands beside the coins
+	var one := g.x - h * 0.052 - h * (0.971 if lost else 0.811) > _l + h * 0.480      # all in one row, where the phone is wide enough
 	var foot := h * (0.160 if one else 0.118)      # a finger gets them from the edge of the screen down to here
 	_hit(Rect2(g.x - h * 0.050, 0, h * 0.137, foot), "page:set")
 	var x := g.x - h * 0.052
@@ -899,6 +900,7 @@ func _top(a: float) -> void:
 		_glass(r, 0.013, a, _down == "page:bazaar")
 		KvChestPage.coin(self, q[0], r.position + Vector2(h * 0.028, h * 0.028), 0.052 if q[0] == "kauri" else 0.040, a)
 		_say(r.position + Vector2(h * 0.054, h * 0.041), str(q[1]), 0.034, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - h * 0.068, _bold)
+	KvChestPage.waits(self, home.purse, Vector2(c.x - h * 0.030, c.y + h * 0.028), a)
 	_hit(Rect2(c.x, 0 if one else foot, end - c.x, foot if one else ship_at().position.y - foot), "page:bazaar")
 
 
