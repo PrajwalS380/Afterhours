@@ -63,6 +63,7 @@ var _sets := {}
 var _here := []                            ## what one sees from here, for whom is what
 var _walls_: MeshInstance3D
 var _low := false                          ## with the cheaper shader
+var _strong := true                        ## outsides throw the shadow of their fine shape: High only
 var _hour: Dictionary = {}
 var _power := 1.0
 static var _ways := {}
@@ -100,10 +101,17 @@ func _init(yards := true, street := 0) -> void:
 		if not yards and n.begins_with("street:yards"):
 			continue
 		var f := n.replace(":", "_").replace(" ", "_").replace("/", "-")
-		var p := {"fine": [], "coarse": [], "level": -1, "was": -1, "since": COMES, "room": not n.contains("out_") and not n.begins_with("street")}
+		var p := {"fine": [], "coarse": [], "shade": [], "level": -1, "was": -1, "since": COMES, "room": not n.contains("out_") and not n.begins_with("street")}
 		for level: String in ["fine", "coarse"]:
 			for q: String in files.get(f + ("@1" if level == "coarse" else ""), []):
 				p[level].append(_part(q))
+		if n.contains("out_") and not p.fine.is_empty() and not p.coarse.is_empty():
+			for m: MeshInstance3D in p.coarse:                # its shadow while the fine one is drawn, but for strong phones
+				var s := m.duplicate() as MeshInstance3D
+				s.name = m.name + " shade"
+				s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				add_child(s)
+				p.shade.append(s)
 		var w := Vector2i.ZERO                               # triangles, fine and coarse
 		for m: MeshInstance3D in p.fine:
 			w.x += m.mesh.surface_get_array_index_len(0) / 3
@@ -364,6 +372,14 @@ func _look(eye: Vector3, tier: int) -> void:
 		_low = tier == 0
 		for m: ShaderMaterial in looks + [fading]:
 			m.shader = KvStreet._shader(tier, m == fading)
+	if (tier == 2) != _strong:
+		_strong = tier == 2
+		for q: Dictionary in parts.values():
+			if q.shade.is_empty():
+				continue
+			for m: MeshInstance3D in q.fine:
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _strong else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_fade(q, 0.0)
 	var p := to_local(eye) if is_inside_tree() else transform.affine_inverse() * eye
 	var out := _out(body, p)
 	var far_now: bool = out > FAR[tier] + (-2.0 if is_far else 2.0)
@@ -426,6 +442,8 @@ func _level(q: Dictionary, want: int) -> void:
 func _fade(q: Dictionary, dt: float) -> void:
 	q.since = minf(q.since + dt, COMES)
 	var share: float = q.since / COMES
+	for m: MeshInstance3D in q.shade:
+		m.visible = not _strong and q.level == 0
 	for i in 2:
 		for m: MeshInstance3D in q["coarse" if i else "fine"]:
 			m.visible = q.level == i or q.was == i and share < 1.0

@@ -31,7 +31,7 @@ PARTS = {1: (("merchants", dress.merchants_house, dress.to_merchant, "merchant")
          2: (("chawl", dress2.the_chawl, dress2.to_chawl, "chawl"), ("godown", dress2.the_godown, dress2.to_godown, "godown"), ("street", dress2.street2, None, None))}[STREET]
 
 
-LEAST = {"godown": 0.016}                         # lamp light that is everywhere in this house
+LEAST = {"chawl": 0.013, "godown": 0.016}                         # lamp light that is everywhere in this house
 
 
 def gather():

@@ -5,6 +5,7 @@ extends RefCounted
 
 const LOW := 0.05
 const HIGH := 0.30                       ## a higher edge isn't a step, it's something to climb
+const GAP := 0.22                        ## m, as far may the floor begin behind the last tread
 const LONG := 0.36                       ## m, the longest piece in front of one step
 
 
@@ -61,6 +62,10 @@ static func _front(plan: KvLanePlan, b: KvLanePlan.Block, w: Vector3, before: Kv
 		low = before.hi.y
 	else:
 		low = _under(plan, edge - w * long * 0.9, b.hi.y)
+		if plan.wide:                                 # the bare ground of the big island isn't a block
+			var land := plan.wide.level(edge.x - w.x * long * 0.9, edge.z - w.z * long * 0.9)
+			if land < b.hi.y:
+				low = land if is_nan(low) else maxf(low, land)
 	if is_nan(low) or b.hi.y - low < LOW or b.hi.y - low > HIGH:
 		return
 	_wedge(edge, w, absf(half.dot(w.cross(Vector3.UP))), long, low, b.hi.y, out)
@@ -71,7 +76,10 @@ static func _top(plan: KvLanePlan, b: KvLanePlan.Block, w: Vector3, out: Array[P
 	var mid := (b.lo + b.hi) * 0.5
 	var half := (b.hi - b.lo) * 0.5
 	var edge := mid + w * absf(half.dot(w))
-	var high := _under(plan, edge + w * 0.05 + Vector3.UP * (b.hi.y - edge.y), b.hi.y + HIGH)
+	var high := NAN
+	for far: float in [0.05, GAP]:
+		if is_nan(high) or high < b.hi.y:
+			high = _under(plan, edge + w * far + Vector3.UP * (b.hi.y - edge.y), b.hi.y + HIGH)
 	if is_nan(high) or high - b.hi.y < LOW:
 		return
 	edge.y = high
