@@ -3,7 +3,8 @@
 in eight directions, walking, running, sprinting and low (chapter 75; sources in docs/kaalvansh/sources.md).
      python -I tools/kv/moves/rifle.py <rifle.npz> [--list]
    As library.py writes them, with three differences: +z is where the person looks and not where the hips point, nothing is
-   mirrored (the rifle stays on the right), and six numbers more: where the right hand is, seen from the chest, in legs, and
+   mirrored (the rifle stays on the right), and six numbers more: where the right palm is, seen from the middle between the
+   shoulder joints, in legs, and
    where the barrel points."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,7 +31,9 @@ def one(z, n):
     j, m, way = long(z, n)
     library.READ[n] = (j, 30.0)
     r, leg = library.clip(n, None, exact=True, way=way / m * 30)
-    hand, other, chest = (j[k][1] for k in ("RightHand", "LeftHand", "Spine1"))
+    at = lambda k: j[k][1]
+    hand, other = (at(s + "Hand") + 0.7 * (at(s + "Palm") - at(s + "Hand")) for s in ("Right", "Left"))
+    chest = (at("LeftArm") + at("RightArm")) / 2
     barrel = other - hand; barrel /= np.linalg.norm(barrel, axis=1, keepdims=True)
     gun = np.concatenate([(hand - chest) / leg, barrel], 1)
     a = m * (TIMES // 2)

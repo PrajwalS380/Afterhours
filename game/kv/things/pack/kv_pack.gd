@@ -15,6 +15,7 @@ static var _look: ShaderMaterial
 static var _meshes := {}
 
 var body: KvBody
+var home := Vector3.ZERO                 ## where its straps come from on the resting body
 var sack := MeshInstance3D.new()
 var mug := MeshInstance3D.new()
 var end := MeshInstance3D.new()
@@ -55,6 +56,14 @@ func setup(of: KvBody) -> void:
 	mug.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	end.position = END
 	end.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## It lies along the whole back, not along the shoulder blades: whoever leans far ahead bends in the middle.
+func ride() -> void:
+	var top := body.carried_by("spine02", home)
+	var y := (top - body.carried_by("spine04", home + Vector3.DOWN * 0.42)).normalized()
+	var x := y.cross(body.turn_of("spine02") * Vector3.BACK).normalized()
+	transform = Transform3D(Basis(x, y, x.cross(y)), top)
 
 
 func _process(dt: float) -> void:

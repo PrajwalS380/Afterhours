@@ -7,6 +7,7 @@ import bpy
 import numpy as np
 
 NAMES = {n: n for n in "Hips Head LeftArm LeftForeArm LeftHand RightArm RightForeArm RightHand LeftUpLeg LeftLeg LeftFoot LeftToeBase RightUpLeg RightLeg RightFoot RightToeBase".split()}
+NAMES.update({s + "Palm": s + "HandMiddle1" for s in ("Left", "Right")})
 NAMES["Spine1"] = "Spine2"                # the chest
 UP = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)       # Blender's z up → y up, looking along +z
 

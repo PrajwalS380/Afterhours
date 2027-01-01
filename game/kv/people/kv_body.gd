@@ -128,6 +128,8 @@ var _parent: PackedInt32Array = []
 var _turn: Array[Basis] = []                 ## how every bone is turned from its rest, in the body's space
 var _at: Array[Vector3] = []
 var _m: KvMotion                             ## a recorded person's whole body, while it moves as one
+var at_ease := 0.0                          ## 0…1: the gun is carried, not pointed (KvGun says so)
+var _rifle := 0.0                            ## 0…1, how much of the chest, arms and gun of somebody with a rifle is seen
 var _live := 0.0                             ## 0…1, how much of that is seen
 const FAR_OFF := 24.0                    ## m from the camera
 const MANY := 8                          ## this many at once, then the circle gets smaller
@@ -350,6 +352,16 @@ func bone_rest(bone: String) -> Vector3:
 	return _rest[_id[bone]]
 
 
+## A spot of the resting body, gone along with that bone; in the body's own space.
+func carried_by(bone: String, spot: Vector3) -> Vector3:
+	var i: int = _id[bone]
+	return _at[i] + _turn[i] * (spot - _rest[i])
+
+
+func turn_of(bone: String) -> Basis:
+	return _turn[_id[bone]]
+
+
 func hip_mid() -> Vector3:
 	return (_rest[_id["upperleg01_L"]] + _rest[_id["upperleg01_R"]]) * 0.5
 
@@ -433,6 +445,7 @@ func _close(at: Vector3) -> bool:
 func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	steps.stance = fight * (1.0 - lie)
 	_shoved_s = maxf(_shoved_s - dt, 0.0)
+	steps.rifle = held != null and KvGuns.is_gun(held_kind) and str(KvGuns.KINDS[held_kind].get("class", "")) != "pistol" and crouch < 0.2
 	steps.real = whole and recorded and _close(at) and _shoved_s <= 0.0 and lie <= 0.0 and sit < 0.1 and kneel < 0.1
 	if lie > 0.0:                                       # the knees go first
 		if not _falls:
@@ -488,6 +501,8 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		skeleton.set_bone_pose_rotation(i, (up.inverse() * _turn[i]).get_rotation_quaternion())
 	skeleton.set_bone_pose_position(0, _at[0])
 	see_from_eyes(from_eyes)
+	if worn and worn.pack:
+		worn.pack.ride()
 	if held:
 		held.global_transform = global_transform * KvArms.in_palm(held_kind, _palm.lerp(global_transform.affine_inverse() * held_at, held_true) if held_true > 0.0 and held_at.is_finite() else _palm, _held_dir(), global_basis.inverse() * held_top)
 	_swing_slung(dt)
@@ -617,6 +632,7 @@ func _hips(dt: float) -> void:
 	var shift := sin(_t * 0.31) * smoothstep(0.2, 0.9, absf(sin(_t * 0.31)))          # weight on one leg, then on the other
 	var upright := 1.0 - clampf(maxf(maxf(maxf(crouch, flat), maxf(slid, sit)), maxf(maxf(lie, kneel), off_ground)), 0.0, 1.0)
 	_live = move_toward(_live, 1.0 if s.motion else 0.0, dt * 6.0)
+	_rifle = move_toward(_rifle, 1.0 if s.motion and s.motion.book == KvMotion.RIFLE else 0.0, dt * 5.0)
 	if s.motion:
 		_m = s.motion
 	elif _live <= 0.0:
@@ -861,8 +877,16 @@ func _pose() -> void:
 			_chest_mean = _chest_mean.slerp(turned, 1.0 - exp(-1.6 * get_process_delta_time()))
 			var step_ := (_chest_mean.inverse() * turned).normalized()
 			step_ = step_ if step_.w >= 0.0 else -step_
-			turned = (turned * Quaternion.IDENTITY.slerp(step_, (0.35 + 0.45 * _run) * loose_k)).normalized()
-		chest = chest * Basis.IDENTITY.slerp(Basis(turned), _live * _real * (0.85 if held else 1.0) * (1.0 - 0.75 * aim))
+			turned = (turned * Quaternion.IDENTITY.slerp(step_, (0.35 + 0.45 * _run) * loose_k * (1.0 - 0.75 * _rifle))).normalized()
+		var all_ := smoothstep(0.0, 1.0, _rifle) * at_ease * _live * _real      # carried: chest and gun as they were; pointed: only what each step does to them
+		var own_ := chest * Basis.IDENTITY.slerp(Basis(turned), _live * _real * (1.0 - _rifle) * (0.85 if held else 1.0) * (1.0 - 0.75 * aim))
+		if _rifle > 0.0:
+			_step_mean = _step_mean.slerp(turned, 1.0 - exp(-3.0 * get_process_delta_time()))
+			own_ = own_ * Basis.IDENTITY.slerp(Basis((_step_mean.inverse() * turned).normalized()), 0.5 * _rifle * _live * _real)
+			own_ = own_.slerp(Basis(Vector3.UP, _m.heading - s.yaw) * Basis(turned), all_)
+		else:
+			_step_mean = turned
+		chest = own_
 	elif _gait:                                                             # a gun or a stick in both hands keeps the shoulders quieter
 		chest = chest * Basis.IDENTITY.slerp(_gait.chest, _real * (0.45 if held else 1.0) * (1.0 - 0.8 * aim))
 	if leap_k > 0.0 and leap:
@@ -883,6 +907,18 @@ func _pose() -> void:
 	for i in 2:
 		_leg_pose(i, home, hips)
 		_arm_pose(i, chest)
+
+
+var _step_mean := Quaternion.IDENTITY
+
+
+## Where somebody with a rifle has the palm at its trigger, and where the barrel points, in the world. [] when that isn't shown.
+func carries() -> Array:
+	if _m == null or _rifle <= 0.0 or _m.book != KvMotion.RIFLE:
+		return []
+	var b := Basis(Vector3.UP, _m.heading)
+	var mid := (bone_at("upperarm01_L") + bone_at("upperarm01_R")) * 0.5
+	return [mid + b * _m.palm(), b * _m.barrel(), smoothstep(0.0, 1.0, _rifle) * _live * _real]
 
 
 func _leg_pose(i: int, home: Basis, hips: Basis) -> void:

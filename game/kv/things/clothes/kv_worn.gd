@@ -202,14 +202,12 @@ func _material(kind: String) -> ShaderMaterial:
 
 ## The pack made in Blender, on springs (chapter 74).
 func _packed(slot: String) -> void:
-	var hook := BoneAttachment3D.new()
-	hook.bone_name = "spine01"
-	body.skeleton.add_child(hook)
 	pack = KvPack.new()
 	pack.setup(body)
-	pack.position = _back() + Vector3(0, -KvPack.LOW, -0.030 - KvPack.OFF - (0.016 if on.has("body") else 0.0)) - body.bone_rest("spine01")
-	hook.add_child(pack)
-	_parts[slot].append(hook)
+	pack.home = _back() + Vector3(0, -KvPack.LOW, -0.030 - KvPack.OFF - (0.016 if on.has("body") else 0.0))
+	pack.position = pack.home
+	body.skeleton.add_child(pack)
+	_parts[slot].append(pack)
 
 
 ## A drawing on a bone; its mesh counts in the resting body's metres.
