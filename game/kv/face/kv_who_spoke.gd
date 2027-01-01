@@ -36,4 +36,36 @@ static func one(on: CanvasItem, row: Rect2, who: String, words: String, hushed: 
 	on.draw_arc(c, tall * 0.45, 0, TAU, 32, QUIET if hushed else KvScreen.GLOW, maxf(tall * 0.05, 1.2), true)
 	KvSigns.draw(on, "ear_off" if hushed else "ear", Vector2(row.position.x + tall * 1.38, c.y), tall * 0.25, QUIET if hushed else KvScreen.GLOW)
 	if words != "" and tall > 10.0:
-		on.draw_string(type, Vector2(row.position.x + tall * 1.85, c.y + tall * 0.18), words, HORIZONTAL_ALIGNMENT_LEFT, row.size.x - tall * 2.0, int(tall * 0.50), Color(KvScreen.INK, 0.5 if hushed else 1.0))
+		on.draw_string(type, Vector2(row.position.x + tall * 1.85, c.y + tall * 0.18), words, HORIZONTAL_ALIGNMENT_LEFT, row.size.x - tall * 3.3, int(tall * 0.50), Color(KvScreen.INK, 0.5 if hushed else 1.0))
+
+
+## The right end of an open row, as wide as a finger.
+static func flag_of(row: Rect2) -> Rect2:
+	var w := row.size.y * 1.35
+	return Rect2(row.end.x - w, row.position.y, w, row.size.y)
+
+
+## A small flag: touch it, and what you heard of them is listened to. Full once that is done.
+static func flag(on: CanvasItem, q: Rect2, done: bool) -> void:
+	var u := q.size.y * 0.30
+	var c := q.get_center()
+	var ink := QUIET if done else Color(KvScreen.INK, 0.80)
+	on.draw_line(Vector2(q.position.x, q.position.y + q.size.y * 0.2), Vector2(q.position.x, q.end.y - q.size.y * 0.2), Color(KvScreen.INK, 0.25), maxf(u * 0.08, 1.0))
+	on.draw_line(c + Vector2(-0.6, -1.0) * u, c + Vector2(-0.6, 1.0) * u, ink, maxf(u * 0.18, 1.2), true)
+	var cloth := PackedVector2Array([c + Vector2(-0.6, -0.95) * u, c + Vector2(0.85, -0.55) * u, c + Vector2(-0.6, 0.05) * u])
+	if done:
+		on.draw_colored_polygon(cloth, ink)
+	cloth.append(cloth[0])
+	on.draw_polyline(cloth, ink, maxf(u * 0.16, 1.2), true)
+
+
+## At the speaker while the line is gone: a wave with a gap, and a stroke through the gap.
+static func cut(on: CanvasItem, c: Vector2, r: float, a: float) -> void:
+	on.draw_circle(c, r * 1.25, Color(0.06, 0.05, 0.045, 0.85 * a), true, -1.0, true)
+	for side: float in [-1.0, 1.0]:
+		var wave := PackedVector2Array()
+		for i in 8:
+			var x := lerpf(0.25, 0.95, i / 7.0)
+			wave.append(c + Vector2(x * side, sin(x * 7.0) * 0.38) * r)
+		on.draw_polyline(wave, Color(KvScreen.INK, a), r * 0.17, true)
+	on.draw_line(c + Vector2(0.18, -0.62) * r, c + Vector2(-0.18, 0.62) * r, Color(QUIET, a), r * 0.17, true)
