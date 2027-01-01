@@ -2,22 +2,12 @@ extends Node3D
 ## Makes the port's far picture (KvPortFar): everything that stands there, joined, with corners closer than a cell put together.
 ##   xvfb-run -a godot --path . res://tests/tools/kv_port_far_bake.tscn
 ## Afterwards press what it wrote (K-61): xvfb-run -a godot --path . res://tests/tools/kv_press.tscn -- --all DIR …
-## With -- --back: the houses of KvBackRows for far away, one file for each.
 
 const CELL := {"things": 0.24, "sheet": 0.42}
 const COARSE := {"things": 0.55, "sheet": 0.95}
 
 
 func _ready() -> void:
-	if "--back" in OS.get_cmdline_user_args():
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(KvBackRows.FAR_FILES.get_base_dir()))
-		for id: String in KvBackRows.HOUSES:
-			var h := KvHouse.read(KvQuarterLook.HOUSES + id)
-			var m: Mesh = h.parts.middle.mesh
-			ResourceSaver.save(_join([[m.surface_get_arrays(0), Transform3D.IDENTITY]], 0.3, Vector3(0.34, 0.2, 0.08)), KvBackRows.FAR_FILES % id, ResourceSaver.FLAG_COMPRESS)
-			h.free()
-		get_tree().quit()
-		return
 	Graphics.force_tier(0)
 	var lane := KvLane.new()
 	lane.quarter = true

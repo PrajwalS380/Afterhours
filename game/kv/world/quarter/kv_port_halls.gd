@@ -20,6 +20,7 @@ var lane: KvLane
 var parts := {}
 var roofs := {}
 var _loose := false
+var seen_as := "hall %d"                ## its name in KvSeen's table
 var pieces: Array[Dictionary] = []       ## {box, near: nodes, things: nodes, plain: node}
 var _b: KvSheetBuild
 var _t: KvBuild
@@ -207,9 +208,15 @@ func shine(power: float) -> void:
 
 
 func look_from(eye: Vector3, tier: int) -> void:
-	for p in pieces:
+	var seen := KvSeen.from(eye, lane.plan.level)
+	for i in pieces.size():
+		var p := pieces[i]
 		var gap := KvBoxYard._gap(p.box, eye)
 		if p.plain == null:
+			continue
+		if not p.has("roof") and not KvSeen.has(seen, seen_as % i):      # behind houses; one whose roof may fly is always there
+			for m: MeshInstance3D in [p.plain] + p.near + p.things:
+				m.visible = false
 			continue
 		var fine: bool = gap < NEAR[tier] + (2.0 if p.near[0].visible else 0.0)
 		p.plain.visible = not fine

@@ -84,6 +84,10 @@ func _ready() -> void:
 				for i in 4:
 					await RenderingServer.frame_post_draw
 				print("MOON %s: %d draws, %d triangles" % [way[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+		if "--needless" in OS.get_cmdline_user_args():
+			await _needless(n, q[4])
+		if "--shade" in OS.get_cmdline_user_args():
+			await _shade(n, q[4])
 		if a.has("who") or "--who" in OS.get_cmdline_user_args():
 			await _who(n, q[4])
 		RenderingServer.render_loop_enabled = false
@@ -132,4 +136,81 @@ func _who(n: KvSurviveNight, what: String) -> void:
 	names.sort_custom(func(a: String, b: String) -> bool: return sums[a].z > sums[b].z)
 	for k: String in names.slice(0, 26):
 		print("WHO %s   %s ×%d: %d draws, %d triangles" % [what, k, sums[k].x, sums[k].y, sums[k].z])
+	n.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## Who throws shadows, and what the moon's picture of them costs: each group's shadows are switched off once.
+func _shade(n: KvSurviveNight, what: String) -> void:
+	n.process_mode = Node.PROCESS_MODE_DISABLED
+	var count := func() -> Vector2i:
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		return Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	var groups := {}
+	for g: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
+		if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not g.is_visible_in_tree():
+			continue
+		var from: Node = g
+		while from != n and not from.get_script():
+			from = from.get_parent()
+		var k := str(from.get_script().resource_path).get_file() + (" shadow only" if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY else "")
+		groups.get_or_add(k, []).append(g)
+	await count.call()
+	var all: Vector2i = await count.call()
+	var out := []
+	for k: String in groups:
+		var was: Array = groups[k].map(func(g: GeometryInstance3D) -> int: return g.cast_shadow)
+		for g: GeometryInstance3D in groups[k]:
+			if k.ends_with("only"):
+				g.visible = false
+			else:
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var less: Vector2i = await count.call()
+		for i in groups[k].size():
+			if k.ends_with("only"):
+				groups[k][i].visible = true
+			else:
+				groups[k][i].cast_shadow = was[i]
+		if "--names" in OS.get_cmdline_user_args():
+			print("NAMES ", k, " ", groups[k].map(func(g: GeometryInstance3D) -> String: return str(g.name)).slice(0, 12))
+		out.append([all.y - less.y, all.x - less.x, k, groups[k].size()])
+		all = await count.call()
+	out.sort()
+	out.reverse()
+	for o: Array in out.slice(0, 14):
+		print("SHADE %s   %s ×%d: %d draws, %d triangles" % [what, o[2], o[3], o[1], o[0]])
+	n.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## Which parts are drawn though nobody sees them: each is hidden once, and the changed pixels are counted, looking four ways.
+func _needless(n: KvSurviveNight, what: String) -> void:
+	n.process_mode = Node.PROCESS_MODE_DISABLED
+	Engine.time_scale = 0.0
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	var was := eye.global_transform
+	var shot := func() -> Array:
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		return [get_viewport().get_texture().get_image(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)]
+	for k in 4:
+		eye.global_transform = Transform3D(Basis(Vector3.UP, k * PI / 2) * was.basis, was.origin)
+		for from: Node in [n, n.lane]:
+			for c in from.get_children():
+				if not c is Node3D or not c.visible or c == n.lane or c.get_script() == null:
+					continue
+				var all: Array = await shot.call()
+				c.visible = false
+				var less: Array = await shot.call()
+				c.visible = true
+				if all[1] - less[1] < 1500:
+					continue
+				var a: PackedByteArray = all[0].get_data()
+				var b: PackedByteArray = less[0].get_data()
+				var size: int = a.size() / (all[0].get_width() * all[0].get_height())
+				var other := 0
+				for i in range(0, a.size(), size):
+					other += int(absi(a[i] - b[i]) + absi(a[i + 1] - b[i + 1]) + absi(a[i + 2] - b[i + 2]) > 12)
+				print("NEEDLESS %s %d %s: %d triangles, %d pixels" % [what, k * 90, str(c.get_script().resource_path).get_file(), all[1] - less[1], other])
+	eye.global_transform = was
+	Engine.time_scale = 1.0
 	n.process_mode = Node.PROCESS_MODE_INHERIT
