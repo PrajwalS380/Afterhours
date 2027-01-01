@@ -123,12 +123,12 @@ function kvPhone(req: { [key: string]: any }): string {
 
 // ---------------------------------------------------------------- what the phone is told
 
-function kvTell(b: KvBag, phone: string, now: number, mode: string, alone: number, more: { [key: string]: any }): string {
+function kvTell(b: KvBag, phone: string, now: number, mode: string, alone: number[], more: { [key: string]: any }): string {
   const v = b.v;
   const out: { [key: string]: any } = {
     joined: true, kauri: b.coins.kauri, moti: b.coins.moti, mohar: b.coins[KV_MOHAR], owned: Object.keys(v.owned), fresh: Object.keys(v.fresh), on: v.on, dry: v.dry,
     opened: v.opened, used: v.used, woken: v.woken, gifts: v.gifts, stones: Object.keys(v.stones), day: v.day, day_nights: v.nights, week: v.week,
-    week_paid: v.week_paid === true, tasks: kvTasks(v), wreck: kvWreckTell(v, mode, now), story: kvStoryTell(v), last: v.last, alone: alone, nr: Number(v.phones[phone] || 0), now: Math.floor(now / 1000),
+    week_paid: v.week_paid === true, tasks: kvTasks(v), wreck: kvWreckTell(v, mode, now), story: kvStoryTell(v), last: v.last, alone: alone[0], alone_full_to: alone[1], nr: Number(v.phones[phone] || 0), now: Math.floor(now / 1000),
   };
   for (const k of Object.keys(more)) { out[k] = more[k]; }
   return JSON.stringify(out);
@@ -358,8 +358,9 @@ function kvDay(at: number): number {
 // `sure`: a game server saw it. Else only the phone says so (nights.ts).
 function kvNight(nk: nkruntime.Nakama, b: KvBag, d: { [key: string]: any }, order: string, now: number, sure: boolean): { [key: string]: any } {
   const v = b.v;
-  const share = sure ? 1 : kvAlone(nk);
   const level = Math.max(1, kvInt(d.level, sure ? KV_LEVEL_MINUTES.length : v.level));
+  const alone = kvAlone(nk);
+  const share = sure || level <= alone[1] ? 1 : alone[0];
   const long = KV_LEVEL_MINUTES[level - 1] * 60;
   const seconds = kvInt(d.seconds, Math.ceil(long * 1.5));
   const ended = typeof d.ended === "number" && isFinite(d.ended) ? Math.max(now - KV_LATE_MS, Math.min(d.ended * 1000, now)) : now;
@@ -374,7 +375,7 @@ function kvNight(nk: nkruntime.Nakama, b: KvBag, d: { [key: string]: any }, orde
   const won = up && d.won === true;
   const people = KV_LEVEL_PEOPLE[level - 1];
   const most = function (k: string, n: number): number { return sure ? n : Math.min(n, KV_ALONE_MOST[k]); };
-  const beaten = kvInt(d.beaten, most("beaten", people - 1));
+  const beaten = kvInt(d.beaten, level <= alone[1] ? people - 1 : most("beaten", people - 1));
   const shots = kvInt(d.shots, most("shots", 5000));
   const hit = kvInt(d.shots_hit, Math.min(shots, most("shots_hit", shots)));
   const counted: { [k: string]: number } = { nights: 1, survived: up ? 1 : 0, won: won ? 1 : 0, beaten: beaten, downs: kvInt(d.downs, most("downs", 200)), hits: kvInt(d.hits, most("hits", 5000)),

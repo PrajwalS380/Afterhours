@@ -77,14 +77,19 @@ test("who never said hello has nothing, and a real server gives nothing for free
 test("a night alone pays half of 280, 60, 0, and nothing after twelve in one day", () => {
   start();
   join();
-  const a = tell([night(1, { beaten: 4, helped: 2 })]);
+  assert.deepStrictEqual([tell([night(1, { seconds: 0 })]).answers[1].kauri, tell([night(2, { seconds: 480, beaten: 4, helped: 2 })]).answers[2].kauri], [120, 140], "levels 1 to 5: in full");
+  start();
+  join();
+  bag().level = 6;
+  const six = (nr, d) => night(nr, Object.assign({ level: 6, seconds: fact("KV_LEVEL_MINUTES")[5] * 60 }, d));
+  const a = tell([six(1, { beaten: 4, helped: 2 })]);
   assert.strictEqual(a.answers[1].kauri, 140);
-  assert.strictEqual(tell([night(2, { seconds: 0 })]).answers[2].kauri, 30);
-  assert.strictEqual(tell([night(3, { quit: true })]).answers[3].kauri, 0);
-  for (let i = 4; i <= 12; i++) tell([night(i, { seconds: 0 })]);
-  assert.strictEqual(tell([night(13, { seconds: 0 })]).answers[13].kauri, 0);
+  assert.strictEqual(tell([six(2, { seconds: 0 })]).answers[2].kauri, 30);
+  assert.strictEqual(tell([six(3, { quit: true })]).answers[3].kauri, 0);
+  for (let i = 4; i <= 12; i++) tell([six(i, { seconds: 0 })]);
+  assert.strictEqual(tell([six(13, { seconds: 0 })]).answers[13].kauri, 0);
   now += DAY;
-  assert.strictEqual(tell([night(14, { seconds: 0 })]).answers[14].kauri, 60);
+  assert.strictEqual(tell([six(14, { seconds: 0 })]).answers[14].kauri, 60);
   adds_up();
 });
 
@@ -149,7 +154,7 @@ test("taken over in the middle of a day and a week: no second first night, no se
   const r = join(A, { id: "f".repeat(32), day: day, day_nights: 2, week: week, week_paid: true, week_from: { nights: 3 }, n: { nights: 9 }, stones: ["tester", "tester_mohar"] });
   assert.deepStrictEqual([r.day_nights, r.week_paid], [2, true]);
   const a = tell([night(1, { seconds: 0 })]).answers[1];
-  assert.deepStrictEqual([a.first, a.kauri, a.week], [false, 30, false]);
+  assert.deepStrictEqual([a.first, a.kauri, a.week], [false, 60, false]);
 });
 
 test("two phones take the same purse at the same moment", () => {
@@ -170,9 +175,9 @@ test("a phone that lies: impossible nights, more nights than hours, strange word
   start();
   join();
   const r = tell([night(1, { beaten: 9999, shots: 3, shots_hit: 400, heads: 500, seconds: 1e9, arms: { kestrel: 500, "../x": 3 }, level_now: 700, won: true, kauri: 99999, ok: true })]);
-  assert.strictEqual(r.answers[1].kauri, 60 + 80 * 0.9);
+  assert.strictEqual(r.answers[1].kauri, 2 * (60 + 80 * 0.9));
   const v = bag();
-  assert.deepStrictEqual([v.n.beaten, v.n.shots, v.n.shots_hit, v.n.heads, v.n.seconds, v.n.won, v.arms.kestrel, v.arms["../x"], v.level], [5, 3, 3, 3, 720, 0, 5, undefined, 1]);
+  assert.deepStrictEqual([v.n.beaten, v.n.shots, v.n.shots_hit, v.n.heads, v.n.seconds, v.n.won, v.arms.kestrel, v.arms["../x"], v.level], [11, 3, 3, 3, 720, 0, 11, undefined, 1], "no more people than the night had");
   let paid = 0, nr = 2;
   while (nr < 2000) {
     const all = [];
