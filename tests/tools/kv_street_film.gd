@@ -18,6 +18,14 @@ const SCENES2 := [
 	{"hour": "night", "long": 5.0, "who": "p_zoya", "house": "godown", "pace": 3.4, "by": [Vector3(28, 0, 11), Vector3(16, 0, 12), Vector3(16, 0, 2)]},
 ]
 
+## The tram shed (K-60, --street 2): in by the gate and through a tram to the one on jacks; in the rain up to the gallery and along it; at night through the workshops and up to where the drivers ate, and out again past the second tram.
+const SCENES3 := [
+	{"hour": "day", "long": 8.0, "who": "p_ishan", "house": "tram_shed", "pace": 4.5, "by": [Vector3(-2, 0, -6.2), Vector3(8, 0, -8.7), Vector3(20, 0, -8.5), Vector3(27, 0, -11.5), Vector3(37, 0, -10.5)]},
+	{"hour": "rain", "long": 7.5, "who": "p_zoya", "house": "tram_shed", "pace": 4.5, "by": [Vector3(3, 0, -3.2), Vector3(11, 4.4, -1.6), Vector3(20, 4.4, -1.9), Vector3(30, 4.4, -1.8), Vector3(36, 4.4, -2)]},
+	{"hour": "night", "long": 7.0, "who": "p_dev", "house": "tram_shed", "pace": 4.5, "by": [Vector3(22, 0, -21), Vector3(16, 0, -19), Vector3(12.3, 0, -21.5), Vector3(5, 4.4, -21.8), Vector3(7, 4.4, -19.2)]},
+	{"hour": "night", "long": 6.0, "who": "p_ishan", "house": "tram_shed", "pace": 4.5, "by": [Vector3(24, 0, -11.5), Vector3(13, 0, -9), Vector3(5, 0, -9), Vector3(-2, 0, -11.5)]},
+]
+
 var street: KvStreet
 var scenes: Array = SCENES
 var of := 0
@@ -47,8 +55,8 @@ func _ready() -> void:
 	of = int(a.get("street", 0))
 	street = KvStreet.new(true, of)
 	solid = KvStreet.blocks(of)
-	if of == 1:
-		scenes = SCENES2.duplicate(true)
+	if of > 0:
+		scenes = (SCENES2 if of == 1 else SCENES3).duplicate(true)
 		for q: Dictionary in scenes:
 			q.way = _through(q)
 	add_child(street)
@@ -102,7 +110,7 @@ func _scene() -> void:
 	v = q.way[0][2]
 	street.hour(q.hour)
 	air.hour(q.hour)
-	air.falls(self, q.hour)
+	air.falls(self, q.hour, of)
 	at = Vector3(q.way[0][0], q.way[0][3] if q.way[0].size() > 3 else 0.0, q.way[0][1])
 	at.y = _ground(at + Vector3.UP * 0.3).y
 	var to := Vector3(q.way[1][0], 0, q.way[1][1]) - at
@@ -165,7 +173,7 @@ func _process(dt: float) -> void:
 	v = move_toward(v, want, dt * 6.0)
 	var aims: bool = q.has("aim") and t > q.from
 	if to.length() > 0.05:
-		turn = lerp_angle(turn, atan2(to.x, to.z), 1.0 - exp(-dt * 9.0))
+		turn = lerp_angle(turn, atan2(to.x, to.z), 1.0 - exp(-dt * (9.0 if of == 0 else 14.0)))
 	if aims:
 		var w := Vector3(q.aim[0], q.aim[1], q.aim[2]) - at - Vector3.UP * 1.3
 		turn = lerp_angle(turn, atan2(w.x, w.z), 1.0 - exp(-dt * 6.0))
@@ -173,7 +181,11 @@ func _process(dt: float) -> void:
 		body.aim = move_toward(body.aim, 1.0, dt * 4.0)
 	body.crouch = move_toward(body.crouch, 0.45 if aims else 0.0, dt * 3.0)
 	var vel := Vector3(sin(turn), 0, cos(turn)) * v
-	at += vel * dt
+	var on := at + vel * dt
+	if at.y - _ground(on + Vector3.UP * 0.1).y > 0.7:      # a rail stands there, as for a body of the game
+		vel = Vector3.ZERO
+		on = at
+	at = on
 	at.y = lerpf(at.y, _ground(at + Vector3.UP * 0.1).y, 1.0 - exp(-dt * 14.0))
 	body.move(dt, at, turn, vel)
 	for b: Array in solid:
