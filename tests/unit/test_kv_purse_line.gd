@@ -171,7 +171,7 @@ func test_nights_without_a_line_wait_and_are_paid_once() -> void:
 	var s := _story()
 	s.last = {"kauri": 0, "moti": 0}
 	var r := p.night("x", {"level": 1, "seconds": 480, "lasted": 1.0, "beaten": 4}, s, NOW)
-	assert_eq([r.kauri, r.waits], [132, true], "what it should bring is shown at once")
+	assert_eq([r.kauri, r.waits], [264, true], "what it should bring is shown at once")
 	p.night("y", {"level": 1, "seconds": 10, "lasted": 0.0}, s, NOW)
 	assert_eq(p.kauri, 0, "but it isn't yours yet")
 	assert_false(await p.line.sync())
@@ -460,18 +460,19 @@ func test_alone_is_worth_less_and_a_shared_night_is_only_looked_at() -> void:
 	assert_true(await p.line.sync())
 	var s := _story()
 	s.last = {"kauri": 0, "moti": 0}
-	assert_eq(p.line.alone_worth(NOW), 0.5)
+	assert_eq(p.line.alone_worth(NOW, 6), 0.5)
+	assert_eq([p.line.alone_worth(NOW, 1), p.line.alone_worth(NOW, 5)], [1.0, 1.0], "everybody plays the first levels alone")
 	p.line.state.alone = 0.25
-	assert_eq(p.night("x", {"level": 1, "seconds": 480, "lasted": 1.0, "beaten": 4}, s, NOW).kauri, 66, "the server's own number")
+	assert_eq(p.night("x", {"level": 6, "seconds": 480, "lasted": 1.0, "beaten": 4}, s, NOW).kauri, 66, "the server's own number")
 	p.day_nights = KvPurse.FULL_NIGHTS
-	assert_eq(p.line.alone_worth(NOW), 0.0, "the thirteenth night of a day")
-	assert_eq(p.line.alone_worth(NOW + 86400.0), 0.25)
+	assert_eq(p.line.alone_worth(NOW, 6), 0.0, "the thirteenth night of a day")
+	assert_eq(p.line.alone_worth(NOW + 86400.0, 6), 0.25)
 	assert_true(await p.line.sync())
 	p.day = KvPurseLine._today(NOW)
 	p.day_nights = 3
 	var before := heard.filter(func(h: Array) -> bool: return h[0] == "kv_purse_tell").size()
 	KvSurviveLink.counts = true
-	assert_eq(KvPurseLine.share(), 1.0)
+	assert_eq(KvPurseLine.share(6), 1.0)
 	s.last = {"kauri": 0, "moti": 0}
 	assert_eq(p.night("y", {"level": 1, "seconds": 480, "lasted": 1.0, "beaten": 4}, s, NOW).kauri, 132, "a server saw it: all of it")
 	assert_false(KvSurviveLink.counts, "the next one begins anew")

@@ -1,4 +1,4 @@
-// The wreck of the month on the server (S-37, LB-2, chapter 69, D-1940 to D-1942, D-5007). The phone's twin is game/kv/purse/kv_wreck.gd.
+// The wreck of the month on the server (S-37, LB-2, chapter 69, D-1940 to D-1942, D-5020). The phone's twin is game/kv/purse/kv_wreck.gd.
 //
 // It's a part of the purse (purse.ts): what you own, what was paid and what lies behind the hatches are ONE record, so no
 // thing can come twice, not from a chest and a hatch either. The purse tells
