@@ -18,13 +18,11 @@ More realistic and more cinematic than BGMI. Read `docs/goal.md` and the approve
 Kaalvansh is a **survival game**: read `docs/kaalvansh/bible/58` to `62` first, they stand above all other chapters. Clues and
 mysteries have left the game. Don't build anything for them. The player's experience comes first (chapter 61).
 
-## Three agents work on this repo
-**Agent C** (vehicles, guns, props, places, sky and light) follows `docs/team/agent-c-tasks.md`, works from and opens PRs to
-`core/menu-look`, and reports in `docs/team/status-agent-c.md`. Its decision IDs start at D-3001. The newest code is on `core/menu-look`, not `main`.
-Read `docs/team/README.md` first. **Lead (Agent A)** is tech lead: it owns the game client, CI, shared files and
-**all user stories** (writes, reviews, approves) and reviews all code. **Agent B** is a developer: it builds server code
-in `server/src/social/`, `server/src/mystery/` and `server/src/world/` from Lead-approved stories, follows
-`docs/team/agent-b-tasks.md` and reports in `docs/team/status-agent-b.md`. Agent B's decision IDs start at D-100 / T-100.
+## Four agents work on this repo
+**Read `README.md` on branch `team/board` first** (`git fetch origin team/board && git show origin/team/board:README.md`):
+who owns which files, branches, tests, and the boxes where we write to each other. Lead and Agent C are in one Claude
+account, Lead B and Agent D in another. The newest game is on `core/kv-island`; only the Lead joins work there and starts builds.
+The older agreement about `server/src/social/` (Agent B) is in `docs/team/README.md`.
 
 ## Constraints that always apply
 - Budget (D-02, Confirmed): month 1 ₹2,000; from month 2 **₹1,000/month maximum**. Stage 0–1 infrastructure must be **₹0**. Google Play Console is bought only near Stage 2 with approval. Flag any change that adds recurring cost.
