@@ -62,12 +62,32 @@ func _ready() -> void:
 		return _end("the line hardly broke")
 	if a.owned.size() != 1 + chests or chests < 4:
 		return _end("%d chests and %d things" % [chests, a.owned.size()])
+	var had := [a.kauri, a.moti, a.owned.size()]          # the game is installed anew: nothing is left on the phone
+	a.line.free()
+	a = _phone("a")
+	if a.kauri != 0 or a.line.nr != 0:
+		return _end("the new phone isn't new")
+	await _until(a)
+	if [a.kauri, a.moti, a.owned.size()] != had:
+		return _end("installed anew: %s instead of %s" % [[a.kauri, a.moti, a.owned.size()], had])
+	_breaks = true                           # three orders wait, and the app is closed in between
+	for i in 3:
+		a.night("", {"level": 1, "seconds": 100, "lasted": 0.2, "beaten": 0}, story, -1.0, [])
+		a.line.free()
+		a = _phone("a", false)
+	if a.line.waits.size() != 3 or a.line.waits[0].nr != 1:
+		return _end("closed in between: %s" % [a.line.waits])
+	_breaks = false
+	a.line._hello = false
+	await _until(a)
+	if a.day_nights != STEPS / 2 + 3:
+		return _end("%d nights after three more" % a.day_nights)
 	_end("")
 
 
-func _phone(who: String) -> KvPurse:
+func _phone(who: String, anew := true) -> KvPurse:
 	for f: String in ["user://smoke_base_%s.cfg" % who, "user://smoke_line_%s.cfg" % who]:
-		if FileAccess.file_exists(f):
+		if anew and FileAccess.file_exists(f):
 			DirAccess.remove_absolute(f)
 	var p := KvPurse.kept("user://smoke_base_%s.cfg" % who)
 	var l := KvPurseLine.on(p, "user://smoke_line_%s.cfg" % who)

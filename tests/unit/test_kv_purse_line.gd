@@ -304,3 +304,57 @@ func test_broken_files_and_strange_answers() -> void:
 	p.line.ask = func(_w: String, _q: Dictionary) -> Dictionary: return {"ok": true, "data": {"joined": true, "answers": [], "gifts": 5}}
 	assert_false(await p.line.sync(), "no answer to what waits: later again, without running in circles")
 	p.line.free()
+
+
+func test_orders_wait_in_order_though_the_game_is_closed_in_between() -> void:
+	_fresh()
+	var p := _phone()
+	assert_true(await p.line.sync())
+	cut = "before"
+	var s := _story()
+	s.last = {"kauri": 0, "moti": 0}
+	p.night("a", {"level": 1, "seconds": 480, "lasted": 1.0, "beaten": 1}, s, NOW)
+	assert_false(await p.line.sync())
+	p.line.want({"do": "chest", "kind": "bronze"})
+	p.line.free()                            # closed
+	p = _phone()
+	assert_false(await p.line.sync())
+	p.night("b", {"level": 1, "seconds": 480, "lasted": 1.0, "beaten": 2}, s, NOW + 600.0)
+	p.line.free()                            # and once more
+	p = _phone()
+	assert_eq(p.line.waits.map(func(o: Dictionary) -> Array: return [o.nr, o.do]), [[1, "night"], [2, "chest"], [3, "night"]])
+	heard = []
+	cut = ""
+	assert_true(await p.line.sync())
+	var came := []
+	for h: Array in heard:
+		if h[0] == "kv_purse_tell":
+			came += h[1].orders.map(func(o: Dictionary) -> Array: return [int(o.nr), o.do, int(o.get("night", {}).get("beaten", 0))])
+	assert_eq(came, [[1, "night", 1], [2, "chest", 0], [3, "night", 2]], "as it was played, each once")
+	p.line.free()
+
+
+func test_the_game_is_installed_anew() -> void:
+	_fresh()
+	var p := _phone()
+	p.night("a", {"level": 1, "seconds": 480}, _story(), NOW)
+	assert_true(await p.line.sync())
+	var was := p.line.phone
+	var had := p.kauri
+	assert_true(had > 0)
+	p.line.free()
+	for f: String in [F, F + ".new", S, S + ".new"]:          # all of it is gone from the phone
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+	p = _phone()
+	assert_eq([p.kauri, p.line.nr], [0, 0])
+	assert_true(p.line.phone != was, "another name, so its first order isn't an old one")
+	heard = []
+	assert_true(await p.line.sync())
+	assert_eq(p.kauri, had, "the purse is there again")
+	assert_false(heard.any(func(h: Array) -> bool: return h[0] == "kv_purse_take"), "and nothing is taken over a second time")
+	p.night("b", {"level": 1, "seconds": 480}, _story(), NOW)
+	assert_eq(p.line.waits[0].nr, 1)
+	assert_true(await p.line.sync())
+	assert_true(p.kauri > had, "order 1 of the new phone is done")
+	p.line.free()
