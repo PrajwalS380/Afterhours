@@ -2,14 +2,17 @@ extends Node
 ## How a gun is held while one goes about, seen from the game's own camera (owner, 1 January: "holding gun wrongly towards right").
 ##   xvfb-run -a godot --path . --resolution 1280x720 --fixed-fps 60 res://tests/tools/kv_hold.tscn -- [--kind khatmal] [--out a.png] [--only "stand,sprint"]
 ## Each move: where the barrel points against where the picture looks (+ left, + up), how much it swings, and how far the left hand is from
-## the wood it should hold. --out: each move from behind and from the front, in the middle of it.
+## the wood it should hold. Names with a comma in them: put ; between them. --out: each move from behind and from the front, in the middle of it.
 
 const MOVES := [["stand", Vector2.ZERO, false, 0.0], ["walk", Vector2(0, 0.45), false, 0.0], ["run", Vector2(0, 1), false, 0.0], ["sprint", Vector2(0, 1), true, 0.0],
 	["sprint, turn left", Vector2(0, 1), true, 0.6], ["sprint, turn right", Vector2(0, 1), true, -0.6], ["ahead left", Vector2(-0.7, 0.7), false, 0.0], ["ahead right", Vector2(0.7, 0.7), false, 0.0],
 	["fires standing", Vector2.ZERO, false, 0.0, "fire"], ["fires walking", Vector2(0, 0.45), false, 0.0, "fire"], ["fires running", Vector2(0, 1), false, 0.0, "fire"], ["fires going left", Vector2(-1, 0), false, 0.0, "fire"],
 	["fires going right", Vector2(1, 0), false, 0.0, "fire"], ["fires going back", Vector2(0, -1), false, 0.0, "fire"], ["aims walking", Vector2(0, 0.45), false, 0.0, "aim"],
 	["stairs up", Vector2(0, 1), false, 0.0], ["stairs down", Vector2(0, 1), false, 0.0], ["stairs up slowly", Vector2(0, 0.45), false, 0.0], ["stairs up, fires", Vector2(0, 1), false, 0.0, "fire"],
-	["left", Vector2(-1, 0), false, 0.0], ["right", Vector2(1, 0), false, 0.0], ["back", Vector2(0, -1), false, 0.0]]
+	["left", Vector2(-1, 0), false, 0.0], ["right", Vector2(1, 0), false, 0.0], ["back", Vector2(0, -1), false, 0.0],
+	["low", Vector2.ZERO, false, 0.0], ["low, ahead", Vector2(0, 1), false, 0.0], ["low, left", Vector2(-1, 0), false, 0.0], ["low, back", Vector2(0, -1), false, 0.0], ["low, fires", Vector2.ZERO, false, 0.0, "fire"],
+	["lies", Vector2.ZERO, false, 0.0], ["lies, ahead", Vector2(0, 1), false, 0.0], ["lies, left", Vector2(-1, 0), false, 0.0], ["lies, back", Vector2(0, -1), false, 0.0], ["lies, fires", Vector2.ZERO, false, 0.0, "fire"],
+	["lies, aims", Vector2.ZERO, false, 0.0, "aim"]]
 var _n := KvSurviveNight.new()
 
 
@@ -38,7 +41,7 @@ func _ready() -> void:
 	w.look.wear([])
 	var pic: bool = a.has("out")
 	var from := KvShelters.world(Vector2(292, -34), _n.lane.plan) + Vector3(0, 0.05, 0)
-	var wanted := str(a.get("only", "")).split(",", false)
+	var wanted := str(a.get("only", "")).split(";" if ";" in str(a.get("only", "")) else ",", false)
 	var moves := MOVES.filter(func(q: Array) -> bool: return wanted.is_empty() or wanted.has(q[0]))
 	var c := Camera3D.new()
 	add_child(c)
@@ -64,7 +67,8 @@ func _ready() -> void:
 			var d: Vector3 = ends[1] - ends[0]
 			d = -d if "down" in p[0] else d
 			w.place((ends[1] if "down" in p[0] else ends[0]) - Vector3(d.x, 0, d.z).normalized() * 0.5 + Vector3.UP * 0.05, atan2(-d.x, -d.z))
-		for i in 40:
+		w.body._set_stance(PlayerBody.Stance.PRONE if p[0].begins_with("lies") else PlayerBody.Stance.CROUCH if p[0].begins_with("low") else PlayerBody.Stance.STAND)
+		for i in 60:
 			await get_tree().process_frame
 		var yaws := []
 		var ups := []
