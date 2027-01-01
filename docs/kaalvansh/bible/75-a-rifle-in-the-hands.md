@@ -34,3 +34,9 @@ The body could already lean past the edge of a wall by itself, but only while ai
 ## Posts
 
 Posts that go by between you and the camera no longer pull the picture in. One that is right before the lens is left out of the picture for that moment. Walls still bring the camera in, and never open.
+
+## The picture stays still
+
+The owner's rule: nothing shakes the picture. Not a shot, not a step, not a blast, not the wind. What moves is the body and the gun. Over the sights your eyes no longer bob with your head, and the sights stay with them. In a second of fire the picture leaves its own soft way by less than one pixel.
+
+A shot has no smoke and only a small spark, so nothing hides the person you aim at.

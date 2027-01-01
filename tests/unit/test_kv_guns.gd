@@ -273,3 +273,21 @@ func test_hands_hold_every_gun() -> void:
 			assert_true(worst < 0.03, "%s %s: the right hand is %.3f m beside it" % [kind, how, worst])
 			g.stop()
 	b.free()
+
+
+## The quick look that saves most of the work never loses a hit (D-1998).
+func test_the_quick_look_loses_no_hit() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 3
+	var hits := 0
+	for i in 3000:
+		var feet := Vector3(dice.randf_range(-3, 3), dice.randf_range(-1, 1), dice.randf_range(2, 30))
+		var head := feet + Vector3(dice.randf_range(-0.9, 0.9), dice.randf_range(0.2, 1.65), dice.randf_range(-0.9, 0.9))
+		var way := (feet.lerp(head, dice.randf()) + Vector3(dice.randfn(0, 0.25), dice.randfn(0, 0.25), 0)).normalized()
+		var near := false
+		for b: Array in [[head, head + Vector3.UP * 0.03, 0.135], [feet.lerp(head, 0.55), feet.lerp(head, 0.86), 0.215], [feet + Vector3.UP * 0.1, feet.lerp(head, 0.5), 0.15]]:
+			var c := Geometry3D.get_closest_points_between_segments(Vector3.ZERO, way * 120.0, b[0], b[1])
+			near = near or c[0].distance_to(c[1]) <= b[2]
+		assert_eq(KvGuns.trace(null, Vector3.ZERO, way, [["p", feet, head]], "me").who == "p", near, "person %d" % i)
+		hits += int(near)
+	assert_true(hits > 500, "enough of them were hit: %d" % hits)

@@ -35,7 +35,6 @@ func _shot(k: String, d: Dictionary, dir: String) -> void:
 	n.walker.hold_eye = false
 	n.walker.unseen = false
 	n.walker.rest = false
-	n.walker.eye.calm = true
 	n._take_in_hand("me", d.me[0], 5, 5)
 	var ground := func(x: float, z: float) -> Vector3: return Vector3(x, n.lane.plan.level(x, z) + 0.05, z)
 	n.walker.place(ground.call(d.me[2], d.me[3]), -PI / 2.0)
