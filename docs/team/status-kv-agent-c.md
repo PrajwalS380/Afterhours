@@ -87,11 +87,12 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
   three fights, camera closer than 1.2 m in under 5 % of the time.
 - **Down from above:** out of the upper windows onto the two tin roofs and from there to the ground; also over the gallery's rail into the hall.
 - **A fault the checker found:** the only back stair was in the paint shop and in one fight more than a third of all takedowns fell there. Now a second
-  stair goes up from the forge. Over eight fights of the last but one plan the paint shop fell from 22 to 16 %; the final plan was run with the checker's three.
+  stair goes up from the forge. Over eight fights the paint shop fell from 22 to 16 %. In one of these eight 31 of 83 fell in
+  the west hall (37 %); it is the largest room by far, 420 m², so I left that.
 - **A fault in all our houses, mended:** the robots' map left rooms whose middle is full joined only round the whole house. In the merchant's
   house somebody would have run 90 m for a place 3 m away. `ways.py` now finds and lays such ways: merchant 43, works 28, chawl 40, godown 59,
   tram shed 54. Cover and places are as they were. A test watches it.
-- **Size in the phone file: SIZE** (limit 1.5 MB). In one picture 24 to 38 draws and 46,000 to 83,000 triangles.
+- **Size in the phone file: 1,529 KB** (limit 1.5 MB). In one picture 24 to 38 draws and 46,000 to 83,000 triangles.
 - **Staged:** the film (a person of the game walks written ways), and it stands alone on a plain, not on the island.
 - **Weakest:** at night the warm light lies very evenly on the walls, and the crates are all of one wood.
 
