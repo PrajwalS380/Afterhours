@@ -79,7 +79,8 @@ def near_line(x, z, line):
 
 def site_gap(x, z, s):
     """m outside of a street's own level ground; below 0 on it"""
-    hx, hz = SITES["half"] if s["turn"] % 2 == 0 else SITES["half"][::-1]
+    half = SITES["half"][s.get("kind", 0)]
+    hx, hz = half if s["turn"] % 2 == 0 else half[::-1]
     ox, oz = np.abs(x - s["x"]) - hx, np.abs(z - s["z"]) - hz
     return np.hypot(np.maximum(ox, 0), np.maximum(oz, 0)) + np.minimum(np.maximum(ox, oz), 0)
 

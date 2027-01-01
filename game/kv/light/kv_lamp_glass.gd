@@ -202,8 +202,8 @@ static func _land(plan: KvLanePlan, from: Vector3, v: Vector3) -> Array:
 ## In a street of the big island: on the floor below it.
 static func _land_town(from: Vector3, v: Vector3) -> Array:
 	var t := KvTowns.of(from.x, from.z)
-	var y: float = from.y - (t.at.origin.y if not t.is_empty() else from.y - 3.0)
-	var down := maxf(y - (0.0 if y < 4.2 else 4.0 if y < 8.2 else 8.0) - 0.006, 0.05)
+	var q: Vector3 = (t.at as Transform3D).affine_inverse() * from if not t.is_empty() else Vector3(0, 3.0, 0)
+	var down := maxf(q.y - (KvTowns.floor_below(t.kind, q) if not t.is_empty() else 0.0) - 0.006, 0.05)
 	v.x *= 0.5
 	v.z *= 0.5
 	return [v, (v.y + sqrt(v.y * v.y + 2.0 * FALL * down)) / FALL]

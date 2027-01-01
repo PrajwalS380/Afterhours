@@ -27,6 +27,7 @@ var pried_at := Vector3.INF
 var busy_until := 0                       ## tick: hands are busy with a coat
 var aside := 0.0                         ## rad, their head beside their chest
 var _heard := false
+var _looked_after := false                ## the computer does it just now
 var _dry := 0
 var ears := 2                            ## what they want to hear (KvVoice)
 var spoken: Array = []                   ## this second: [tick, packets]
@@ -70,11 +71,32 @@ func again_here(peer_: int) -> void:
 	aims_at = ""
 
 
+## The player is there again. What the computer was just doing ends: its finger leaves the trigger. It stayed on it once, and
+## the gun fired and loaded by itself for ever.
+func _hands_back() -> void:
+	_looked_after = false
+	want = ""
+	trail = []
+	next = 0
+	nudge = Vector2.ZERO
+	aims_at = ""
+	_burst_s = 0.0
+	_stop_s = 0.0
+	if fists.gun:
+		fists.gun.held = false
+		fists.gun.aiming = false
+		fists.gun._asked = 0.0
+
+
 func head_turn() -> float:
 	return super() if gone() else aside
 
 
+## Then the computer looks after them. Not in the Armoury: nobody can harm them there, so the body waits where it is. The
+## computer hid them behind a table while a slow phone was still building, and they woke crouched (phone build 461).
 func gone() -> bool:
+	if night and night.room and night.room.m.visits():
+		return false
 	return away_s > (AWAY_S if peer == 0 else BUILDS_S)
 
 
@@ -84,9 +106,12 @@ func _physics_process(dt: float) -> void:
 		return
 	away_s = 0.0 if peer != 0 and _heard else away_s + dt
 	if gone():
+		_looked_after = true
 		_think_in = minf(_think_in, 0.35)      # no long look round: the night goes on
 		super(dt)
 		return
+	if _looked_after:
+		_hands_back()
 	_tick += 1
 	_was = _now
 	if p.state == "up":

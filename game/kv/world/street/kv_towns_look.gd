@@ -11,7 +11,7 @@ var streets: Array[KvStreet] = []        ## in the order of KvTowns.all()
 func _init() -> void:
 	name = "Streets"
 	for t: Dictionary in KvTowns.all():
-		var s := KvStreet.new(false)
+		var s := KvStreet.new(false, t.kind)
 		s.name = t.id
 		s.transform = t.at
 		s.own_eye = false

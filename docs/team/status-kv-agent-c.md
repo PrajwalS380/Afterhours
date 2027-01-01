@@ -63,6 +63,39 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | O-3 The sea at every edge | in review | `renders/O-3.webp`: before and after. 0 walls at the edge of any map; every way out ends in the sea. One more draw | The new ground behind the last houses and round the tram sheds is still bare. O-4 puts things there |
 | O-4 Cover everywhere | in review | `renders/O-4.webp`. Open ground more than 8 m from something to kneel behind: port 9,344 m² before, 13 m² now; lane alone 7,861 before, 16 now. From all 19,578 m² of roofs there is a way down | One shape per kind (two for boats), so on an empty shore one sees the same net frame three times |
 
+## K-56: godown and chawl, second gate (colour)
+`renders/K-56-colour.webp`: eight pictures of the game itself on Middle (day, rain, night). People in them are placed, nobody plays.
+
+- **Rooms of the chawl**: a broken wall 2.2 m wide joins the two rooms of each wing on all three floors (ragged bricks, rubble, a beam that holds it). Each of the
+  rooms has at least 2 doors or holes, 2 crates and a coat. The fight checker says PASS again, nobody stuck, no place on any floor farther than 4.1 m from cover.
+- **No more boxes**: sackcloth bales with bands, sacks, casks with hoops, open spice sacks with their heaps, coils of ship's rope, laths with a machine in straw, cane
+  baskets, tea chests with tin edges, tarpaulins, oil drums, a beam scale; in the homes trunks with bedding, charpoys, cupboards, sewing table, loom, pots on a shelf,
+  clothes on pegs, a mat.
+- **Numbers**: most in one picture 217,000 triangles with shadows (limit 400,000); in a room 112,000, on the street 118,000 without shadows. The whole street 5.1 MB of
+  meshes, 0.2 MB of light, 0.1 MB of lists. No new picture: all surfaces are K-55's, sackcloth is reckoned in the shader.
+- `KvStreet.new(gardens, 1)` is this street; `STREETS` says where its files and houses are. `ways()`, `at()`, `blocks(1)`, `eyes(p, 1)` know both houses, the format is
+  the same. `looks/street.json` of K-55 shrank from 339 to 60 KB (what one sees from where is written as bits).
+- **Weakest**: the godown at night was too dark between the stacks (its lamps are stronger from the next bake on); washing on the lines is flat cloth of one colour.
+- **Ask for the Lead**: a place for this street on the island. It needs level ground of 72 x 52 m (x -20 to 52, z -18 to 34 of its own metres); `KvTowns` has one size for all.
+
+## K-56: godown and chawl, first gate (grey)
+`renders/K-56-grey.webp` (clay pictures, our own characters for scale), `renders/K-56-plan.webp` (all floors: green = cover beside you, red = none within 4 m).
+Both are numbers only (`tools/kv/house/fight/godown.py`, `chawl.py`); the fight checker says PASS for both (3 fights of 3 minutes, 8 people, nobody stuck).
+
+| | Godown, 40 x 22 m | Chawl, 32 x 14 m |
+|---|---|---|
+| Rooms | 3 halls of 262 to 277 m2, each with its gallery | 24 on 3 floors, the largest 52 m2, and a yard of 139 m2 |
+| Farthest way to cover | 4.3 m on the ground, 3.9 m above | 4.0 m on each floor |
+| Takedowns, most in one room | 25 of 101 (middle hall) | 20 of 81 (yard) |
+| Camera nearer than 1.2 m | 2.4 to 3.1 % if no wall is cut open | 4.0 to 5.1 %; 0.9 % when inner walls are cut open, as the game does |
+
+- **Godown**: three gables to the street with hoists; inside teak trusses, light through holes in the tin, stacks of bales as a maze, planks over the middle: the short way,
+  and everybody sees who takes it. Two stairs inside.
+- **Chawl**: galleries round a yard on two upper floors, wooden balconies to the street, a stone stair in the middle and an iron one outside on each side.
+- **Weakest**: the plan's things are still boxes; the chawl's rooms are nearly empty of takedowns, people fight over yard, stairs and galleries. The godown's west hall
+  came to a third of all takedowns in some earlier versions, so moving its stacks later needs the checker again.
+- `godown_ways.json`, `chawl_ways.json`: 455 and 369 points, 706 and 690 places to hide, nothing lost. `KvStreet.ways()` learns the two names when they get a place.
+- Not there yet: surfaces, light, three distances.
 ## K-57: room in the phone app (`renders/K-57-room.webp`, left old, right new)
 Measured with `godot --export-pack "Android Dev"` to a .zip: **189.58 MB before, 174.45 MB after, 15.13 MB less.**
 

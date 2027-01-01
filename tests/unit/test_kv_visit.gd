@@ -92,3 +92,46 @@ func test_the_server_gives_only_what_is_near() -> void:
 	await _ticks(30)
 	assert_true(g.at().y > KvVisit.AT.y - 0.2, "the server has a floor there too")
 	await _end(h)
+
+
+## A phone that builds longer than half a minute: in a night the computer looks after you, here your body waits for you.
+func test_a_slow_phone_finds_its_body_where_it_stood() -> void:
+	KvSurviveNight.level = 1
+	var h := KvSurviveHost.new()
+	h.seed_ = 5
+	h.match_ = {"mode": "kv_armoury", "level": 1, "rules": {}, "seats": FRIENDS}
+	add_child(h)
+	var g := h.join(77, "ta", "p0")
+	await _ticks(3)
+	var stood := g.at()
+	g.away_s = KvGuest.BUILDS_S + 1.0
+	await _ticks(240)
+	assert_true(not g.gone(), "nobody looks after them")
+	assert_near(g.at().distance_to(stood), 0.0, 0.05, "they stand where they stood")
+	assert_eq(g.body.stance, PlayerBody.Stance.STAND, "and don't hide")
+	await _end(h)
+
+
+## The computer was in the middle of a burst when the player came back: the gun doesn't go on by itself.
+func test_the_computers_finger_leaves_the_trigger() -> void:
+	KvSurviveNight.level = 1
+	var h := KvSurviveHost.new()
+	h.seed_ = 5
+	h.match_ = {"mode": "kv_deathmatch", "level": 1, "rules": {}, "seats": FRIENDS}
+	add_child(h)
+	var g := h.join(77, "ta", "p0")
+	await _ticks(3)
+	if g.fists.gun == null:
+		h._take_in_hand("p0", "kestrel", 30, 60)
+	g.away_s = KvGuest.BUILDS_S + 1.0
+	await _ticks(2)
+	assert_true(g.gone(), "the computer looks after them")
+	g.fists.gun.held = true
+	g._heard = true
+	await _ticks(2)
+	assert_true(not g.gone(), "they are there again")
+	var left := g.fists.gun.rounds
+	await _ticks(60)
+	assert_eq(g.fists.gun.rounds, left, "not a shot by itself")
+	assert_true(not g.fists.gun.held)
+	await _end(h)
