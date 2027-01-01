@@ -286,6 +286,9 @@ static func _cut(who: Dictionary, kind: String, level: int) -> Array:
 			mid.origin = Vector3(0, h.eyes, h.mid) - Vector3(0, fit.head.eyes, fit.head.mid) * size
 		elif part == "shoulder":
 			size = _wide(who, fit)
+			if fit.get("over", {}).has(part):
+				_lay(out, who, fit, look.set, part, file[full], size)
+				continue
 			for side in 2:
 				var seat := _seat(who, fit, _v(fit.shoulder), _v(fit.shoulder.slice(3)), 0.0, side)
 				_add(out, file[full][side], Basis(), size, seat[0] - _v(fit.shoulder) * (Vector3(-1, 1, 1) if side else Vector3.ONE) * size, _of_shirt(who, seat[1]))
@@ -327,6 +330,60 @@ static func _cut(who: Dictionary, kind: String, level: int) -> Array:
 				_add(out, file[full][side], mid.basis, size, mid.origin, [who.binds[place.bone]])
 	if "net" in look.parts:
 		_net(out, who, fit, look.set, level)
+	return out
+
+
+## A piece that lies over a place where the body bends: on a row of points, from the neck outward, it keeps its distance from this
+## person's own shirt and goes with it. Between two points it does half of each. Stiff, its inner end stood off when the arm hung.
+static func _lay(out: Array, who: Dictionary, fit: Dictionary, set_: String, part: String, both: Array, size: float) -> void:
+	var line: Array = fit.over[part]
+	var key := "%s %s %s" % [who.name, set_, part]
+	var on := _known(key)
+	if on.is_empty():
+		for row: Array in line:
+			for side in 2:
+				on.append(_seat(who, fit, _v(row), _v(row.slice(3)), 0.0, side))
+		_keep(key, on)
+	for side in 2:
+		var flip := Vector3(-1, 1, 1) if side else Vector3.ONE
+		var moved: Array[Vector3] = []
+		var bones := []
+		for k in line.size():
+			moved.append(on[k * 2 + side][0] - _v(line[k]) * flip * size)
+			bones.append(_of_shirt(who, on[k * 2 + side][1]))
+		var v: PackedVector3Array = both[side][Mesh.ARRAY_VERTEX]
+		var first: int = out[Mesh.ARRAY_VERTEX].size()
+		var w0: int = out[Mesh.ARRAY_WEIGHTS].size()
+		_add(out, both[side], Basis(), size, Vector3.ZERO, bones[0])
+		for i in v.size():
+			var x := absf(v[i].x)
+			var k := 0
+			while k < line.size() - 2 and x > float(line[k + 1][0]):
+				k += 1
+			var t := clampf((x - float(line[k][0])) / maxf(float(line[k + 1][0]) - float(line[k][0]), 0.001), 0.0, 1.0)
+			out[Mesh.ARRAY_VERTEX][first + i] += moved[k].lerp(moved[k + 1], t)
+			var b := _between(bones[k], bones[k + 1], t)
+			for c in 4:
+				out[Mesh.ARRAY_BONES][w0 + i * 4 + c] = b[c]
+				out[Mesh.ARRAY_WEIGHTS][w0 + i * 4 + c] = b[4 + c]
+
+
+## Four bones with their weights between two others': the strongest four, together 1.
+static func _between(a: Array, b: Array, t: float) -> Array:
+	var all := {}
+	for c in 4:
+		all[a[c]] = all.get(a[c], 0.0) + a[4 + c] * (1.0 - t)
+		all[b[c]] = all.get(b[c], 0.0) + b[4 + c] * t
+	var names := all.keys()
+	names.sort_custom(func(p: int, q: int) -> bool: return all[p] > all[q])
+	var out := [0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0]
+	var sum := 0.0
+	for c in mini(4, names.size()):
+		out[c] = names[c]
+		out[4 + c] = all[names[c]]
+		sum += all[names[c]]
+	for c in 4:
+		out[4 + c] /= sum
 	return out
 
 

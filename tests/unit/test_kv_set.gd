@@ -186,6 +186,51 @@ func test_the_gold_chest_s_five_fit_all_six() -> void:
 		b.free()
 
 
+## Stiff, the inner end of the gold shoulder stood off the coat when the arm hung (Lead, 1 January).
+func test_the_gold_shoulders_bend_with_the_arm() -> void:
+	for who: String in ["arjun", "meera", "p_ishan", "p_tara", "p_dev", "p_zoya"]:
+		var b := _body(who)
+		b.wear(["band_coat"])
+		var about := KvSet._about(b)
+		about.file = KvSet._file("band_coat", 0)
+		about.fit = KvSet._fits["band_coat"]
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		for k: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
+			a[k] = PackedVector3Array()
+		for k: int in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_CUSTOM1]:
+			a[k] = PackedFloat32Array()
+		for k: int in [Mesh.ARRAY_BONES, Mesh.ARRAY_INDEX]:
+			a[k] = PackedInt32Array()
+		a[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
+		a[Mesh.ARRAY_CUSTOM0] = PackedByteArray()
+		KvSet._lay(a, about, about.fit, "band_coat", "shoulder", about.file["shoulder_b"], KvSet._wide(about, about.fit))
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var arm := []
+		for bone: String in about.binds:
+			if bone.begins_with("upperarm"):
+				arm.append(about.binds[bone])
+		var inner := 0.0
+		var outer := 0.0
+		var box := AABB(v[0].abs(), Vector3.ZERO)
+		for p in v:
+			box = box.expand(p.abs())
+		for i in v.size():
+			var sum := 0.0
+			var with_arm := 0.0
+			for c in 4:
+				sum += a[Mesh.ARRAY_WEIGHTS][i * 4 + c]
+				if a[Mesh.ARRAY_BONES][i * 4 + c] in arm:
+					with_arm += a[Mesh.ARRAY_WEIGHTS][i * 4 + c]
+			assert_near(sum, 1.0, 0.01, who)
+			if absf(v[i].x) < box.position.x + 0.02:
+				inner = maxf(inner, with_arm)
+			elif absf(v[i].x) > box.end.x - 0.02:
+				outer = maxf(outer, with_arm)
+		assert_true(outer > inner + 0.3, "%s: the inner end stays on the shoulder (%.2f), the outer goes with the arm (%.2f)" % [who, inner, outer])
+		b.free()
+
+
 func test_a_helmet_over_a_sculpted_coat_leaves_its_breast_plate() -> void:
 	var b := _body()
 	b.wear(["copper_helmet", "oilskin"])
@@ -204,7 +249,7 @@ func test_a_helmet_over_a_sculpted_coat_leaves_its_breast_plate() -> void:
 
 func test_helpers_never_wait_for_the_main_thread() -> void:
 	var code := FileAccess.get_file_as_string("res://game/kv/things/clothes/kv_set.gd")
-	for f: String in ["_cut", "_add", "_net", "_seat", "_seats", "_ring", "_deeper", "_known", "_keep", "_of_shirt"]:
+	for f: String in ["_cut", "_add", "_net", "_lay", "_between", "_seat", "_seats", "_ring", "_deeper", "_known", "_keep", "_of_shirt"]:
 		var from := code.find("static func %s(" % f)
 		if from < 0:
 			continue

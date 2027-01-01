@@ -693,6 +693,11 @@ The belt of every coat lay 7 mm inside the cloth, so nobody ever saw it. Now it 
 Only the **Greatcoat** and the **Town coat** wear it. Oilskin, ferry jacket, padded jacket, vest and apron looked wrong with it (tried, seen) and have `"belt": false` now,
 so they look as they did. The Rainkeeper keeps the half belt at the back. Edit in the Lead's file: `game/kv/people/kv_coat.gdshader`.
 Weakest: a button of the lower row is half hidden under the strap on some bodies.
+The **Bandmaster's coat** wears it too: on a uniform it looks right.
+
+**Gold shoulders set down (Lead's gate, 1 January):** they turned stiffly with the arm, so their inner end stood off the coat when the arm hung. Now they bend along six points of the
+person's own shirt (`KvSet._lay`, `"over"` in the piece's own numbers). Seen on all six bodies, arm down and aiming. Test: `test_the_gold_shoulders_bend_with_the_arm`.
+The five pieces add **1.19 MB** to the phone pack, so this waits for K-57.
 
 ## K-54: how to use a set of clothes from a wreck
 ```gdscript
