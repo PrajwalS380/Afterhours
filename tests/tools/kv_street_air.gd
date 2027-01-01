@@ -67,15 +67,16 @@ var rain: KvRain
 
 
 ## Real drops, that know the roofs of this street.
-func falls(world: Node3D, name_: String) -> void:
+func falls(world: Node3D, name_: String, street := 0) -> void:
 	if rain == null and name_ == "rain":
 		var plan := KvLanePlan.new()
-		for b: Array in KvStreet.blocks():
-			if b[2] in ["floor", "roof", "canopy", "landing"]:
+		for b: Array in KvStreet.blocks(street):
+			if b[2] in ["floor", "roof", "lid", "canopy", "landing"]:
 				var a: Vector3 = b[0] - b[1] * 0.5
 				var z: Vector3 = b[0] + b[1] * 0.5
 				plan.block("roof", a.x, z.x, a.y, z.y, a.z, z.z)
-		plan.block("roof", -1.95, 17.6, 6.9, 7.2, 0.0, 2.05)
+		if street == 0:
+			plan.block("roof", -1.95, 17.6, 6.9, 7.2, 0.0, 2.05)
 		plan.block("ground", -30, 45, -1, 0, -40, 40)
 		rain = KvRain.new()
 		rain.sky = KvSky.of(plan)

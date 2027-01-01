@@ -50,7 +50,7 @@ func _ready() -> void:
 		var hour: String = String(a.hour).split(",")[mini(i, String(a.hour).split(",").size() - 1)]
 		street.hour(hour)
 		air.hour(hour)
-		air.falls(self, hour)
+		air.falls(self, hour, of)
 		if KvStreet.eyes(Vector3(v[0], v[1], v[2]), of) > 1.0:
 			air.env.ambient_light_energy = 0.12 if hour == "day" else 0.4
 		air.env.tonemap_exposure *= KvStreet.eyes(Vector3(v[0], v[1], v[2]), of) if hour != "night" else 1.0
