@@ -14,6 +14,8 @@ const WARM := Color(1.0, 0.8, 0.5)
 const GROUNDS := ["ground", "quarter ground"]
 const PIECE := 24                      ## metres of ground in one mesh: the engine gives each mesh only 8 lamps
 
+signal planned(plan: KvLanePlan)       ## it is known where everything stands, nothing is built yet: helpers can begin
+
 var plan: KvLanePlan
 var marks: KvMarks
 var quarter := false                   ## with the port quarter (chapter 63), from level 6 on
@@ -57,6 +59,7 @@ func _ready() -> void:
 	plan = KvLanePlan.make(quarter, last, ship if ship != "" else KvShipPlan.tonight(KvSurviveNight.level))
 	if bare:
 		plan.without_cover()
+	planned.emit(plan)
 	marks = KvMarks.from_json(plan.marks)
 	for p in marks.problems:
 		push_error(p)

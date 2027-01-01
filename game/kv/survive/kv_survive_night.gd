@@ -662,10 +662,11 @@ func _world() -> void:
 	lane.dressed = true
 	lane.quarter = ground.quarter
 	lane.last = ground.last
+	rain.level = [KvRain.Level.LOW, KvRain.Level.MIDDLE, KvRain.Level.HIGH][clampi(Graphics.tier, 0, 2)]
+	lane.planned.connect(rain.ahead, CONNECT_ONE_SHOT)
 	add_child(lane)
 	far.quarter = ground.quarter
 	add_child(far)
-	rain.level = [KvRain.Level.LOW, KvRain.Level.MIDDLE, KvRain.Level.HIGH][clampi(Graphics.tier, 0, 2)]
 	rain.setup(lane.plan)
 	add_child(rain)
 	wet.setup(lane.plan, rain.lamps)
