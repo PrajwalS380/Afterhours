@@ -26,6 +26,14 @@ const SCENES3 := [
 	{"hour": "night", "long": 6.0, "who": "p_ishan", "house": "tram_shed", "pace": 4.5, "by": [Vector3(24, 0, -11.5), Vector3(13, 0, -9), Vector3(5, 0, -9), Vector3(-2, 0, -11.5)]},
 ]
 
+## The cinema (W-4, --street 3): at night through the foyer and down the carpet to the screen; behind it and up to the bridge; by day round the balcony; in the rain in under the big roof.
+const SCENES4 := [
+	{"hour": "night", "long": 9.5, "who": "p_ishan", "house": "cinema", "pace": 4.8, "by": [Vector3(11.5, 0, 9), Vector3(12.5, 0, -3), Vector3(15, 0, -9.6), Vector3(11.1, 0, -13), Vector3(11.1, 0, -30)]},
+	{"hour": "night", "long": 8.0, "who": "p_zoya", "house": "cinema", "pace": 4.5, "by": [Vector3(17, 0, -30.8), Vector3(14, 0, -38), Vector3(5, 0, -35.6), Vector3(1.5, 4.6, -43), Vector3(9, 4.6, -41), Vector3(20, 4.6, -41)]},
+	{"hour": "day", "long": 7.5, "who": "p_dev", "house": "cinema", "pace": 4.5, "by": [Vector3(5.5, 4.6, -7), Vector3(5.5, 4.6, -11), Vector3(1.8, 4.6, -17), Vector3(1.8, 4.6, -33)]},
+	{"hour": "rain", "long": 6.0, "who": "p_zoya", "house": "cinema", "pace": 4.5, "by": [Vector3(-4, 0, 9), Vector3(17.4, 0, 1.5), Vector3(17.4, 0, -4), Vector3(25, 0, -5)]},
+]
+
 var street: KvStreet
 var scenes: Array = SCENES
 var of := 0
@@ -56,7 +64,7 @@ func _ready() -> void:
 	street = KvStreet.new(true, of)
 	solid = KvStreet.blocks(of)
 	if of > 0:
-		scenes = (SCENES2 if of == 1 else SCENES3).duplicate(true)
+		scenes = [SCENES2, SCENES3, SCENES4][of - 1].duplicate(true)
 		for q: Dictionary in scenes:
 			q.way = _through(q)
 	add_child(street)
