@@ -37,6 +37,7 @@ func test_you_wake_with_nothing_and_find_a_coat() -> void:
 	assert_eq(str(n.walker.screen.hand.chosen.get("id", "")), "coat/0", "the button offers it")
 	n._done(n.walker.screen.hand.chosen)
 	assert_eq(n.wear, "cotton")
+	assert_eq(n.deeds.coats, 1, "the week's task counts it")
 	assert_true(n.walker.look.coat != null)
 	assert_eq(n.walker.needs.coat, KvClothes.KEEPS.cotton)
 	await _end(n)

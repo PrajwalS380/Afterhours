@@ -4,6 +4,8 @@ extends RefCounted
 ## your cove, one thing behind each. You choose a hatch and pay in Mohar. What lies where is settled before you open the
 ## first one, every hatch is worth the same try, nothing comes twice, and ten hatches are the most it can ever cost.
 ## Only looks. A hatch whose thing you own already stands open and costs nothing.
+## With a server (KvPurse.line) she lies there: the server says which ship, lays the ten things and opens the hatches, and this
+## phone isn't told what is behind a shut one (S-37, LB-2).
 ## wrecks.json: "drawn" = you choose the hatch, "ordered" = the next one with its thing shown before, "off" = no ship.
 
 const FILE := "res://game/kv/purse/wrecks.json"
@@ -22,12 +24,21 @@ static func test_build() -> bool:
 	return OS.is_debug_build()
 
 
+## What the server says about her, {} without one. {mode, id, price, days_left, holds}
+static func said() -> Dictionary:
+	var p := KvPurse._one
+	return p.line.wreck() if p and p.line else {}
+
+
 static func mode() -> String:
+	var s := said()
+	if s:
+		return str(s.get("mode", "off")) if not of(str(s.get("id", ""))).is_empty() else "off"      # a ship this old app doesn't know: none
 	return told().mode["test" if test_build() else "release"]
 
 
 static func price() -> int:
-	return int(told().price)
+	return int(said().get("price", told().price))
 
 
 ## Months since the first one. The same everywhere on earth.
@@ -37,6 +48,9 @@ static func month(unix: float) -> int:
 
 
 static func days_left(unix: float) -> int:
+	var s := said()
+	if s.has("days_left"):
+		return maxi(ceili(float(s.days_left) - maxf(unix - float(s.get("now", unix)), 0.0) / 86400.0), 1)
 	var d := Time.get_datetime_dict_from_unix_time(int(unix))
 	var next := Time.get_unix_time_from_datetime_dict({"year": int(d.year) + int(d.month) / 12, "month": int(d.month) % 12 + 1, "day": 1, "hour": 0, "minute": 0, "second": 0})
 	return ceili((next - unix) / 86400.0)
@@ -48,6 +62,8 @@ static func left_word(unix: float) -> String:
 
 
 static func tonight(unix: float) -> Dictionary:
+	if not of(str(said().get("id", ""))).is_empty():
+		return of(said().id)
 	return told().wrecks[month(unix) % told().wrecks.size()]
 
 
@@ -62,6 +78,10 @@ static func of(id: String) -> Dictionary:
 static func holds(id: String, p: KvPurse, rng: RandomNumberGenerator = null) -> Array:
 	var w := of(id)
 	var all: Array = w.with + [w.top]
+	if p.line:
+		var s := p.line.wreck()
+		var there: Array = s.holds if s.get("id") == id and s.get("holds") is Array and s.holds.size() == HOLDS else all
+		return there.map(func(x: Variant) -> String: return str(x) if p.owned.has(str(x)) or s.get("mode") == "ordered" else "")
 	var was := Array(str(p.wrecks.get(id, "")).split(",", false))
 	if was.size() == HOLDS and all.all(func(x: String) -> bool: return x in was):
 		return was
@@ -93,15 +113,24 @@ static func rest(id: String, p: KvPurse) -> int:
 	return shut(id, p).size() * price()
 
 
+## Is she the one that lies there? A test build can look at the others, and with a server open only this one.
+static func here(id: String, p: KvPurse) -> bool:
+	return p.line == null or p.line.wreck().get("id", "") == id and p.line.waiting("wreck").is_empty()
+
+
+static func may_all(id: String, p: KvPurse) -> bool:
+	return here(id, p) and mode() != "off" and not shut(id, p).is_empty() and p.mohar >= rest(id, p)
+
+
 ## May this hatch be opened now?
 static func may(id: String, i: int, p: KvPurse) -> bool:
 	var there := shut(id, p)
-	return mode() != "off" and i in there and (mode() != "ordered" or i == there[0]) and p.mohar >= price()
+	return here(id, p) and mode() != "off" and i in there and (mode() != "ordered" or i == there[0]) and p.mohar >= price()
 
 
 ## Pays and opens one. → what lay in it, or "". The same order twice pays once.
 static func open(id: String, i: int, p: KvPurse, order: String) -> String:
-	if of(id).is_empty() or order in p.orders or not may(id, i, p):
+	if p.line or of(id).is_empty() or order in p.orders or not may(id, i, p):
 		return ""
 	var it: String = holds(id, p)[i]
 	var was := p.remember()
@@ -116,7 +145,7 @@ static func open(id: String, i: int, p: KvPurse, order: String) -> String:
 ## The way without any chance: all that is left, at once.
 static func open_all(id: String, p: KvPurse, order: String) -> Array:
 	var there := shut(id, p)
-	if of(id).is_empty() or mode() == "off" or there.is_empty() or order in p.orders or p.mohar < rest(id, p):
+	if of(id).is_empty() or mode() == "off" or p.line or there.is_empty() or order in p.orders or p.mohar < rest(id, p):
 		return []
 	var all := holds(id, p)
 	var was := p.remember()

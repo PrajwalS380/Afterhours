@@ -20,6 +20,7 @@ var _air_s := 0.0                        ## s without ground
 var _top_y := 0.0
 var _down_s := 9.0                       ## s since it was over
 var _left_pushes := false
+var _drawn := 0.0                        ## 0…1, how far the knees are drawn up: most at the top of a leap, not at all in a long fall
 var _went := 0.0                         ## m/s along the ground, as it left it
 
 
@@ -153,6 +154,7 @@ func _leap(b: PlayerBody, look: KvBody, dt: float, held: bool) -> void:
 	var on := up or _down_s < KvLeap.after_s and not held
 	look.leap_k = move_toward(look.leap_k, 1.0 if on else 0.0, dt * (12.0 if up else 4.0))
 	if up:
+		_drawn = sin(PI * clampf(0.5 - b.velocity.y / 7.2, 0.0, 1.0)) if b.velocity.y > -4.2 else 0.0
 		look.leap = KvLeap.at(0.5 - b.velocity.y / 7.2, -1.0, _went, _left_pushes)      # 0 just off the ground, 0.5 at the top, 1 coming down
 	elif _down_s < 9.0:
 		look.leap = KvLeap.at(1.0, _down_s, _went, _left_pushes)
@@ -165,6 +167,10 @@ func _fly(look: KvBody, at: Vector3, left: Vector3, face: Vector3, soles: Array[
 	var tall := look.hip_height
 	for i in 2:
 		var p: Vector3 = look.leap["footL" if i == 0 else "footR"]
+		# the people with a rifle draw both knees up, one shoe ahead (jump up, jump loop, jump down; D-2004)
+		var ahead := clampf(p.z, -0.40, 0.40) if _went > 1.5 else (0.16 if i == 0 else -0.08)      # running, one leg leads and the other trails
+		var high := Vector3(0.10 if i == 0 else -0.13, -0.56 if i == 0 else -0.50, ahead)
+		p = p.lerp(high, 0.8 * smoothstep(0.1, 0.95, _drawn))
 		soles[i] = at + left * p.x * tall + face * p.z * tall + Vector3.UP * maxf(tall * 0.98 + p.y * tall, 0.0)
 
 

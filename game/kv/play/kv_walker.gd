@@ -121,10 +121,9 @@ func moved_by(gap: Vector3) -> void:
 	_slip = _slip - gap if gap.length() < 3.0 else Vector3.ZERO
 
 
-## One foot slips and holds: the picture drops by a hand, breath goes. You stay where you are.
+## One foot slips and holds, breath goes. You stay where you are, and so does the picture: only the body shows it (D-1997).
 func stumble(seconds: float) -> void:
 	stumbling = seconds
-	_slip += Vector3(0, -0.24, 0)
 	body.pace.breath = maxf(body.pace.breath - 0.35, 0.2)
 
 
@@ -164,6 +163,9 @@ func _physics_process(dt: float) -> void:
 	_was = _now
 	body.apply_command(c, dt)
 	_now = body.global_position
+	if body.stepped_up > 0.0:                # the foot is up at once, the body and the picture rise after it
+		_was.y += body.stepped_up
+		_slip.y -= body.stepped_up
 	commanded.emit(c)
 	_needs_in -= dt
 	if _needs_in <= 0.0:                     # twice a second is enough for warmth
@@ -306,7 +308,7 @@ func leap() -> void:
 	_leap = true
 
 
-## A way over or down, looked for five times a second.
+## A way over or down, looked for five times a second. Somebody in front of you, or a thing to take, goes before it: the jump button climbs too.
 func _ways(dt: float) -> Array:
 	if ways == null or rest or limbs.busy(body) or not body.is_on_floor():
 		_way = {}
@@ -320,7 +322,7 @@ func _ways(dt: float) -> Array:
 			var over := body.could_climb_over()
 			if over != Vector3.INF:
 				_way = {"what": "over", "at": over}
-	return [] if _way.is_empty() else [{"id": "way", "at": body.global_position + Vector3.UP + (Basis(Vector3.UP, eye.yaw) * Vector3.FORWARD) * 1.0, "reach": 1.7, "verb": "jump" if _way.what in ["jump", "drop"] else "climb"}]
+	return [] if _way.is_empty() else [{"id": "way", "at": body.global_position + Vector3.UP + (Basis(Vector3.UP, eye.yaw) * Vector3.FORWARD) * 1.0, "reach": 1.7, "first": -1, "verb": "jump" if _way.what in ["jump", "drop"] else "climb"}]
 
 
 ## The real ground under a point: steps and kerbs first, then everything else.

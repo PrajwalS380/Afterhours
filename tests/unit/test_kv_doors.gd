@@ -25,8 +25,8 @@ func _body() -> PlayerBody:
 func test_every_way_out_has_its_leaf_and_nobody_goes_through_a_shut_one() -> void:
 	KvRuinSounds.wait()
 	var lane := await _lane(true)
-	assert_eq(lane.doors.all.size(), 16, "leaves")
-	for id: String in ["N3", "N6", "S4", "S6"]:
+	assert_eq(lane.doors.all.size(), 18, "leaves")
+	for id: String in ["N2", "N3", "N5", "N6", "S4", "S6"]:
 		assert_true(lane.doors.front(id) != null and lane.doors.front(id).leaf != null, "the front of " + id)
 	var b := _body()
 	for d in lane.doors.all:
@@ -71,7 +71,7 @@ func test_every_way_out_has_its_leaf_and_nobody_goes_through_a_shut_one() -> voi
 ## The server has no pictures, but the same doors: and a shut one hides you.
 func test_a_shut_door_hides_and_a_burst_one_does_not() -> void:
 	var lane := await _lane(false)
-	assert_eq(lane.doors.all.size(), 16, "the same on the server")
+	assert_eq(lane.doors.all.size(), 18, "the same on the server")
 	var d := lane.doors.front("N6")
 	assert_true(d.leaf == null, "nothing drawn")
 	await _tree().physics_frame
@@ -119,3 +119,15 @@ func test_a_hand_pushes_the_door() -> void:
 	assert_eq(w.look.push_k, 0.0, "past it")
 	w.free()
 	lane.free()
+
+
+## A hinged street door is always a real leaf: nobody walks through boards that are only painted there (D-2005).
+func test_every_hinged_street_door_hangs_in_the_game() -> void:
+	var plan := KvLanePlan.make()
+	var n := 0
+	for id: String in plan.told:
+		for m: Dictionary in plan.told[id].get("marks", []):
+			if m.mark.kind == "door" and m.mark.hinge != "slide" and str(m.mark.to).ends_with("/street"):
+				n += 1
+				assert_true(plan.told[id].get("doors", []).any(func(d: Dictionary) -> bool: return d.to == "street"), "%s has a leaf" % id)
+	assert_true(n >= 5, "%d such doors" % n)
