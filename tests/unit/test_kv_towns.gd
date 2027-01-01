@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 func test_they_stand_on_level_ground() -> void:
 	KvGroundPlan.wanted = true
 	var land := KvGroundPlan.the()
-	assert_eq(KvTowns.all().size(), 7, "streets")
+	assert_eq(KvTowns.all().size(), 8, "streets")
 	for t: Dictionary in KvTowns.all():
 		var r: Rect2 = t.rect
 		for i in 9:
@@ -16,7 +16,7 @@ func test_they_stand_on_level_ground() -> void:
 
 func test_every_room_is_reached_from_each_gate() -> void:
 	KvGroundPlan.wanted = true
-	for k: int in [1, 5, 6]:
+	for k: int in [1, 5, 6, 7]:
 		await _gates_of(KvTowns.all()[k])
 	KvGroundPlan.wanted = true
 
@@ -88,7 +88,7 @@ func test_a_crate_waits_in_every_street() -> void:
 		var h := KvTowns.house_at(c.where.origin + Vector3.UP * 0.5)
 		if h != "":
 			by[h.left(2)] = int(by.get(h.left(2), 0)) + 1
-	assert_true(by.size() == 7, "crates by street: %s" % by)
+	assert_true(by.size() == 8, "crates by street: %s" % by)
 	n.queue_free()
 	for i in 2:
 		await get_tree().physics_frame
@@ -99,14 +99,14 @@ func test_a_crate_waits_in_every_street() -> void:
 ## From wherever a body can stand on the ground floor there is a way out, and it doesn't begin through a wall.
 func test_a_way_out_of_every_corner() -> void:
 	KvGroundPlan.wanted = true
-	for k: int in [0, 5, 6]:
+	for k: int in [0, 5, 6, 7]:
 		_corners_of(KvTowns.all()[k])
 	KvGroundPlan.wanted = true
 
 
 func _corners_of(t: Dictionary) -> void:
 	var kind: int = t.kind
-	var low: Rect2 = Rect2(-20, -17, 57, 48) if kind == 0 else Rect2(-16, -15, 64, 46) if kind == 1 else Rect2(-9, -27, 53, 32)
+	var low: Rect2 = Rect2(-20, -17, 57, 48) if kind == 0 else Rect2(-16, -15, 64, 46) if kind == 1 else Rect2(-9, -27, 53, 32) if kind == 2 else Rect2(-2, -47, 34, 50)
 	KvTowns.net(kind)
 	var bad := []
 	var many := 0
@@ -141,7 +141,7 @@ func test_no_plain_block_lies_over_a_street() -> void:
 	for m: Node in lane.find_children("*", "MeshInstance3D", true, false):
 		if m.has_meta("group"):
 			seen += 1
-			assert_true(not str(m.get_meta("group")).begins_with("street T"), "%s is drawn by KvStreet alone" % m.get_meta("group"))
+			assert_true(not (str(m.get_meta("group")).begins_with("street ") and KvTowns.owns(str(m.get_meta("group")).trim_prefix("street "))), "%s is drawn by KvStreet alone" % m.get_meta("group"))
 	assert_true(seen > 5, "other blocks are there")
 	lane.free()
 	KvGroundPlan.wanted = was
