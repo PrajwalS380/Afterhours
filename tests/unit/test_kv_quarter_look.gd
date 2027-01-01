@@ -99,10 +99,15 @@ func test_a_phone_draws_few_things_of_it() -> void:
 	assert_true((q.houses.R5.parts.middle as Node3D).visible, "a few doors on the middle one")
 	assert_true((q.houses.R8.parts.far as Node3D).visible and not (q.houses.R8.parts.middle as Node3D).visible, "down the street the far one")
 	q.look_from(Vector3(50, 4, 200))
+	var in_sight := 0
 	for id: String in q.houses:
 		var h: KvHouse = q.houses[id]
+		if not h.visible:                                    # behind others (KvSeen)
+			continue
+		in_sight += 1
 		var shown := h.parts.keys().filter(func(n: String) -> bool: return h.parts[n].visible and n != "outside")
 		assert_eq(shown, ["far"], "from 100 m away %s is one small mesh" % id)
+	assert_between(in_sight, 1, 30, "some are hidden, but not all")
 	q.look_from(Vector3(41, 4.5, 70))
 	assert_true((q.houses.R2.parts.house as Node3D).visible, "in the rope maker's room every surface is its own")
 	assert_false((q.houses.R2.hides as Node3D).visible, "and nothing hides it")
