@@ -266,8 +266,8 @@ func _fill(id: String, a: Vector3, b: Vector3, rng: RandomNumberGenerator) -> vo
 		z += maxf(row, 15.0)
 
 
-static func moat() -> Rect2:
-	return WIDE_MOAT if KvGroundPlan.wanted else MOAT
+func moat() -> Rect2:
+	return WIDE_MOAT if quarter and KvGroundPlan.wanted else MOAT
 
 
 func _taken(at: Vector3) -> bool:

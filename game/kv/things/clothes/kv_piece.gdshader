@@ -9,6 +9,7 @@ render_mode cull_disabled;
 uniform int style = 7;
 uniform float grow = 0.0;                 // m outside of what it was cut from
 uniform float waist = 9.0;                // m below the neck: here a belt or a skirt goes over it
+uniform float ends = 9.0;                 // m below the neck: the body is cut off here, because a half belt lies over the edge
 uniform float sleeve = 9.0;
 uniform float cuff = 9.0;                 // m along the arm: from here on something stiff goes over it
 uniform float yoke = 0.0;                 // m of the second colour from the shoulders down
@@ -45,7 +46,7 @@ void fragment() {
 	float down = -rest.y;
 	float side_ = abs(rest.x);
 	bool on_arm = arm > 0.0;
-	if (on_arm && arm > sleeve) {
+	if (on_arm && arm > sleeve || !on_arm && down > ends) {
 		discard;
 	}
 	vec3 base = mix(dye, second, COLOR.a) * COLOR.rgb;

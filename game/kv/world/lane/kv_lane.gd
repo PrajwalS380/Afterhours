@@ -41,6 +41,7 @@ var quarter_look: KvQuarterLook          ## houses, quay and cranes of the port 
 var wide_look: KvGroundLook             ## the big island's ground (chapter 70), when the plan has one
 var back_rows: KvBackRows                ## the lane's neighbours as the hills see them, and the tram's sheds
 var port_far: KvPortFar                  ## the whole port from the hills, in two draws
+var towns: KvTownsLook                 ## … and its five streets with houses to fight in (K-55)
 var growth: KvGrowth                   ## … and what grows on it
 var passers: KvPassers                ## strangers who come and go, when dressed (K-26). Off until somebody says passers.on = true
 var _lit := ""                         ## the house whose own lamps burn: the one you're in or stand before
@@ -82,6 +83,8 @@ func _ready() -> void:
 			add_child(wide_look)
 			growth = KvGrowth.new()
 			add_child(growth)
+			towns = KvTownsLook.new()
+			add_child(towns)
 	if dressed:
 		for id: String in plan.told:
 			_house(id)
@@ -180,7 +183,7 @@ func _show(group: String, list: Array) -> void:
 			part = _made(part)
 		if dressed and quarter:
 			part = part.filter(func(b: KvLanePlan.Block) -> bool: return not KvQuarterLook.covers(b) and not (plan.wide and KvBackRows.ours(b)))
-		if dressed and (group == "street things" or group.begins_with("street T")):      # they have looks of their own
+		if dressed and (group == "street things" or plan.wide and group.begins_with("street T")):      # they have looks of their own
 			continue
 		if part.is_empty():
 			continue
@@ -319,6 +322,7 @@ func look_from(eye: Vector3) -> void:
 	if wide_look:
 		wide_look.see(eye)
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		towns.look_from(eye, clampi(Graphics.tier, 0, 2))
 		growth.see(eye, Vector2(-cam.global_basis.z.x, -cam.global_basis.z.z) if cam else Vector2.ZERO)
 	for c in machines:
 		var gap := eye.distance_to(c.position)
@@ -490,6 +494,8 @@ func _lamps() -> void:
 		lights = KvLamps.new()
 		lights.setup(self)
 		add_child(lights)
+		if towns:
+			towns.setup(lights)
 		return
 	for l: Dictionary in plan.data.lamps:
 		if not l.real:

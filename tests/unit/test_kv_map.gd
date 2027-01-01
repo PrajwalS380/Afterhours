@@ -154,4 +154,5 @@ func test_the_big_island_is_on_its_map() -> void:
 			right += 1 if (c.a > 0.5) == (y > 1.0) else 0
 	assert_true(right > all_ * 0.985, "land is land and sea is sea: %d of %d" % [right, all_])
 	KvGroundPlan.wanted = false
-	assert_eq(KvChart.land_of(true), "quarter", "and today's port keeps its own")
+	assert_eq(KvChart.land_of(true), "quarter", "and the port alone keeps its own")
+	KvGroundPlan.wanted = true

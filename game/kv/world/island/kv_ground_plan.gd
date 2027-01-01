@@ -2,7 +2,7 @@ class_name KvGroundPlan
 extends RefCounted
 ## The ground of the big island (chapter 70), as tools/kv/island/ground.py makes it: 640 × 640 m, one height each 2 m.
 ## Phone and server read the same file, so nobody stands on other ground than the server thinks.
-##   KvGroundPlan.wanted = true          # before a plan is made; off until the island is light enough for phones
+##   KvGroundPlan.wanted = false         # before a plan is made: only the lane and the port, as up to build 457
 ##   KvGroundPlan.the().level(x, z)      # x east, z south
 
 const FILE := "res://game/kv/world/island/ground.bin"
@@ -16,7 +16,7 @@ const BLOCKS := [Rect2(-4.2, -17.6, 133.2, 35.2), Rect2(-18, 17.6, 125, 211.4)] 
 enum { GRASS, STRAW, RED, SAND, PEBBLES, ROCK, PANS, MUD }
 const UNDER_FOOT := ["mud", "mud", "stone", "mud", "stone", "stone", "stone", "mud"]      ## for the sound of steps
 
-static var wanted := "--wide" in OS.get_cmdline_user_args()
+static var wanted := not "--narrow" in OS.get_cmdline_user_args()
 static var _the: KvGroundPlan
 
 var high := PackedFloat32Array()
@@ -67,6 +67,13 @@ func level(x: float, z: float) -> float:
 ## Is this place the lane's or the port's own ground?
 static func beyond(x: float, z: float) -> bool:
 	return not BLOCKS.any(func(r: Rect2) -> bool: return r.has_point(Vector2(x, z)))
+
+
+## Room to stand, as far as ground, trees and stones go? Houses are KvLandWays' business.
+func is_free(x: float, z: float) -> bool:
+	var i := floori(x - X0)
+	var j := floori(z - Z0)
+	return i >= 0 and j >= 0 and i < 640 and j < 640 and (free[j * 80 + (i >> 3)] >> (i & 7)) & 1 == 1
 
 
 ## m out in the sea; below 0 on land.

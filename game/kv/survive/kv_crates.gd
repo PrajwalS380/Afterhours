@@ -86,6 +86,11 @@ func _put_in_houses() -> void:
 			var house: String = t.id + ("M" if rng.randf() < 0.5 else "W")
 			first.append_array(rooms.filter(func(s: Array) -> bool: return s[0] == house))
 		rooms = rooms.filter(func(s: Array) -> bool: return not first.has(s))
+	if plan.wide:                                # and two upstairs in each street: worth the stairs
+		for t: Dictionary in KvTowns.all():
+			var up := KvTownFloors.spots("crates").filter(func(w: Transform3D) -> bool: return t.rect.has_point(Vector2(w.origin.x, w.origin.z)))
+			for i in 2:
+				put(up.pop_at(rng.randi() % up.size()) * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.08, 0.08)), Vector3(0, 0.004, 0)), rng)
 	var most := all.size()
 	while all.size() - most < ceili(people * more * for_each(rules.level if rules else 1)) and not rooms.is_empty():
 		var s: Array = rooms.pop_at(rng.randi() % rooms.size()) if first.is_empty() else first.pop_back()

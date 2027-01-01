@@ -48,7 +48,8 @@ class Space:
     def spots(self):
         """A spot is a place for two feet: something flat, a body's height free above it, and nothing within half a body's width."""
         X, D = np.meshgrid((np.arange(self.nx) + 0.5) * G - MARGIN, (np.arange(self.nd) + 0.5) * G - MARGIN, indexing="ij")
-        flat = lambda b: b["name"] in ("floor", "ground", "step", "landing", "base", "crane walk", "roof", "canopy") or b.get("thing")
+        high = self.q["size"]["storey"]
+        flat = lambda b: b["name"] in ("floor", "ground", "step", "landing", "base", "crane walk", "roof", "canopy") or b.get("thing") or b["name"] == "wall" and abs(b["y1"] / high - round(b["y1"] / high)) < 0.01      # an upper outer door stands on the wall below it
         tops = {}
         for b in self.boxes:
             if flat(b):

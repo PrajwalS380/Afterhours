@@ -40,6 +40,7 @@ const WELDS := Vector2(1.67, 2.05)       ## 1:40 on the night's clock, 23 second
 const SEWS_TILL := 26.0
 
 var lamps: Array[Dictionary] = []        ## {id, line, meter, group, kind, at, reach, light, level, …}. Rain, wet ground and fog read `light`
+var towns: Array[Dictionary] = []        ## those of the big island's streets: KvStreet draws them, here they can only be shot
 var minute := 0.0
 var clock := 0.0
 var still := false                       ## 3:17: flames stand
@@ -93,6 +94,8 @@ static func table(plan: KvLanePlan) -> Array[Dictionary]:
 		out[-1].light = _shown(out[-1], 1.0)
 	if plan.quarter:
 		out.append_array(KvQuarterLamps.table(plan))
+	if plan.wide:
+		out.append_array(KvTownLamps.table())
 	plan.set_meta("lamps", out)
 	return out
 
@@ -113,6 +116,12 @@ func setup(lane_: KvLane) -> void:
 	lane = lane_
 	name = "Lamps"
 	for l in table(lane.plan):
+		if l.n >= KvTownLamps.FROM:
+			l.out = false
+			towns.append(l)
+			_by[l.id] = l
+			_by["lane/lamp/%d" % l.n] = l
+			continue
 		l.merge({"level": 1.0, "goal": 1.0, "pace": 1.0 / OFF_S, "since": 999.0, "real": 0.0, "wanted": false, "acts": [], "phase": l.n * 1.7, "of_house": false})
 		l.out = false                                          # the table is one for all who share a plan: a new night is whole
 		l.level = 0.0 if l.kind == "headlight" else 1.0
@@ -231,7 +240,7 @@ func put_out(id: String, way := Vector3.ZERO, quiet := false) -> bool:
 	id = l.id
 	l.out = true
 	l.out_s = 60.0 if quiet else 0.0
-	l.was = l.level * float(l.get("dips", 1.0))
+	l.was = l.level * float(l.get("dips", 1.0)) if l.n < KvTownLamps.FROM else power("line/city")
 	l.goal = 0.0
 	l.acts.clear()
 	if glass == null:
@@ -247,11 +256,13 @@ func put_out(id: String, way := Vector3.ZERO, quiet := false) -> bool:
 
 ## Which are out: for whoever joins later.
 func gone() -> PackedStringArray:
-	return PackedStringArray(lamps.filter(func(l: Dictionary) -> bool: return l.out).map(func(l: Dictionary) -> String: return l.id))
+	return PackedStringArray((lamps + towns).filter(func(l: Dictionary) -> bool: return l.out).map(func(l: Dictionary) -> String: return l.id))
 
 
 ## All whole again, each as its meter says.
 func mend() -> void:
+	for l in towns:
+		l.out = false
 	for l in lamps:
 		if l.out:
 			l.out = false

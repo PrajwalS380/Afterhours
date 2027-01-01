@@ -22,6 +22,8 @@ func test_every_thing_is_solid_and_stands_on_the_ground() -> void:
 					var y := g.top(m.x, m.z)
 					if y < b.hi.y and y > under:
 						under = y
+			if plan.wide and KvGroundPlan.beyond(m.x, m.z):          # out there the ground is no block
+				under = maxf(under, plan.wide.level(m.x, m.z)) if KvTowns.of(m.x, m.z).is_empty() else plan.level(m.x, m.z)
 			var high := b.hi.y - under
 			if high < 0.88 or high > 1.75 or b.lo.y > under + 0.45:
 				bad.append([b.name, m, high])

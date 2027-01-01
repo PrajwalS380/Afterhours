@@ -265,13 +265,13 @@ static func _nets(b: KvBuild, fine: bool) -> void:
 			var line := []
 			for j in n + 1:
 				var x := -1.50 + 3.0 * j / n
-				var hem := 0.13 + 0.10 * sin(x * 2.3 + s) + 0.05 * sin(x * 5.1)
+				var hem := 0.24 + 0.17 * sin(x * 2.3 + s * 1.4) + 0.08 * sin(x * 5.1 + s)
 				var fold := (0.012 + 0.034 * d) * (sin(x * 17.0 + s * 1.3 + d * 1.1) + 0.6 * sin(x * 29.0 + s * 2.0 - d * 0.8)) if fine else 0.0
-				line.append(Vector3(x * (1.0 - 0.03 * d), lerpf(1.735, hem, d), s * (0.07 + 0.29 * pow(d, 0.8)) + fold))
+				line.append(Vector3(x * (1.0 - 0.03 * d), lerpf(1.735, hem, d), s * (0.07 + 0.29 * pow(d, 0.8)) + (fold if fine else 0.05 * d * sin(j * 2.5 + s))))
 			rows.append(line)
-		var c := Color(0.13, 0.23, 0.22, 0.42) if s > 0.0 else Color(0.25, 0.19, 0.12, 0.45)
-		sheet(b, rows, s, func(i: int) -> Color: return c.darkened(0.35 * float(i) / rows_), true)
-		sheet(b, rows, -s, func(_i: int) -> Color: return c.darkened(0.6), true)
+		var c := Color(0.27, 0.45, 0.42, 0.5) if s > 0.0 else Color(0.50, 0.38, 0.22, 0.55)
+		sheet(b, rows, s, func(i: int) -> Color: return c.darkened(0.12 + 0.22 * float(i) / rows_), true)
+		sheet(b, rows, -s, func(_i: int) -> Color: return c.darkened(0.45), true)
 		if fine:
 			b.uv2 = Vector2(KvBuild.WOOD, 1)
 			for k in 11:                                        # corks along the hem

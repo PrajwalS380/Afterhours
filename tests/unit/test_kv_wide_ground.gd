@@ -8,7 +8,7 @@ var g := KvGroundPlan.the()
 func _plan() -> KvLanePlan:
 	KvGroundPlan.wanted = true
 	var p := KvLanePlan.make(true, "boat", "lies")
-	KvGroundPlan.wanted = false
+	KvGroundPlan.wanted = true
 	return p
 
 
@@ -20,9 +20,10 @@ func _top(p: KvLanePlan, x: float, z: float) -> float:
 	return best
 
 
-func test_off_until_asked_for() -> void:
-	assert_false(KvGroundPlan.wanted, "phones get it when it's light enough")
-	assert_true(KvLanePlan.make(true, "boat", "none").wide == null)
+func test_on_from_level_6() -> void:
+	assert_true(KvGroundPlan.wanted)
+	assert_true(KvLanePlan.make(true, "boat", "none").wide != null)
+	assert_true(KvLanePlan.make(false).wide == null, "the first five nights stay in the lane")
 
 
 func test_big_enough() -> void:

@@ -11,7 +11,7 @@ func test_they_stand_on_level_ground() -> void:
 			for j in 9:
 				var p := r.position + r.size * Vector2(i, j) / 8.0
 				assert_near(land.level(p.x, p.y), t.at.origin.y - KvTowns.UP, 0.12, "%s at %s" % [t.id, p])
-	KvGroundPlan.wanted = false
+	KvGroundPlan.wanted = true
 
 
 func test_every_room_is_reached_from_each_gate() -> void:
@@ -27,7 +27,7 @@ func test_every_room_is_reached_from_each_gate() -> void:
 			for i in range(1, on.size()):
 				long += on[i].distance_to(on[i - 1])
 			assert_true(long < 110.0, "%s to %s: %d m" % [g, r[0], long])
-	KvGroundPlan.wanted = false
+	KvGroundPlan.wanted = true
 
 
 func test_ways_from_everywhere_into_the_houses() -> void:
@@ -41,7 +41,7 @@ func test_ways_from_everywhere_into_the_houses() -> void:
 			for i in range(1, on.size()):
 				jump = maxf(jump, on[i].distance_to(on[i - 1]))
 			assert_true(on.size() > 2 and on[-1].distance_to(s[5]) < 0.6 and jump < 69.0, "from %s to %s: %d points, longest %.0f m" % [from, s[0], on.size(), jump])
-	KvGroundPlan.wanted = false
+	KvGroundPlan.wanted = true
 
 
 func test_shelters_know_who_is_inside() -> void:
@@ -52,7 +52,7 @@ func test_shelters_know_who_is_inside() -> void:
 		assert_eq(KvShelters.at(p), s[0], "inside")
 		assert_eq(KvShelters.at(p + Vector3.UP * 14.0), "", "on the roof the storm finds you")
 	assert_eq(KvShelters.at(Vector3(200, 8, -90)), "", "open land")
-	KvGroundPlan.wanted = false
+	KvGroundPlan.wanted = true
 
 
 func test_blocks_know_what_they_are() -> void:
@@ -65,7 +65,7 @@ func test_blocks_know_what_they_are() -> void:
 	assert_true(names.get("house wall", 0) > 500 and names.get("furniture", 0) > 100 and names.get("iron thing", 0) > 50, "%s" % names)
 	for n: String in names:
 		assert_true(n in ["closed", "street", "base", "house wall"] or KvLaneDress.THINGS.has(n), "a surface for %s" % n)
-	KvGroundPlan.wanted = false
+	KvGroundPlan.wanted = true
 
 
 ## Every street is worth the way: a crate stands in one of its houses, by a wall and not in anybody's way.
@@ -89,7 +89,7 @@ func test_a_crate_waits_in_every_street() -> void:
 	for i in 2:
 		await get_tree().physics_frame
 	KvSurviveNight.level = 1
-	KvGroundPlan.wanted = false
+	KvGroundPlan.wanted = true
 
 
 ## From wherever a body can stand on the ground floor there is a way out, and it doesn't begin through a wall.
@@ -112,4 +112,25 @@ func test_a_way_out_of_every_corner() -> void:
 				bad.append(p)
 	assert_true(many > 6000, "%d places" % many)
 	assert_true(bad.size() < 12, "%d places lead nowhere: %s" % [bad.size(), str(bad.slice(0, 12))])
-	KvGroundPlan.wanted = false
+	KvGroundPlan.wanted = true
+
+
+## The plan's plain blocks lay over the houses' own walls once: black at night, and every wall drawn twice.
+func test_no_plain_block_lies_over_a_street() -> void:
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var was := KvGroundPlan.wanted
+	KvGroundPlan.wanted = true
+	var lane := KvLane.new()
+	lane.quarter = true
+	lane.dressed = true
+	lane.solid = false
+	(Engine.get_main_loop() as SceneTree).root.add_child(lane)
+	assert_true(lane.towns != null and lane.plan.wide != null, "the big island has its streets")
+	var seen := 0
+	for m: Node in lane.find_children("*", "MeshInstance3D", true, false):
+		if m.has_meta("group"):
+			seen += 1
+			assert_true(not str(m.get_meta("group")).begins_with("street T"), "%s is drawn by KvStreet alone" % m.get_meta("group"))
+	assert_true(seen > 5, "other blocks are there")
+	lane.free()
+	KvGroundPlan.wanted = was

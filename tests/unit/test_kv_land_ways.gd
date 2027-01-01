@@ -8,12 +8,13 @@ const PLACES := {"tram": Vector2(126, 0), "pans": Vector2(150, 142), "hill": Vec
 func _ground() -> KvGround:
 	KvGroundPlan.wanted = true
 	var g := KvGround.of(true, "boat", "lies")
-	KvGroundPlan.wanted = false
+	KvGroundPlan.wanted = true
 	return g
 
 
-func test_off_by_default() -> void:
-	assert_true(KvGround.of(true, "boat", "lies").wide == null)
+func test_only_where_there_is_land() -> void:
+	assert_true(KvGround.of(true, "boat", "lies").wide != null)
+	assert_true(KvGround.of(false).wide == null)
 
 
 func test_everywhere_to_everywhere() -> void:
