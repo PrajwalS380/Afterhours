@@ -325,3 +325,53 @@ func test_no_leg_twists_when_one_turns_fast() -> void:
 					worst = maxf(worst, absf(wrapf(f.yaw - f.side * body.steps.toe_out - yaw - body.steps.turned, -PI, PI)))
 		assert_true(worst < 0.75, "at %.0f rad/s a foot points %.0f degrees away" % [quick, rad_to_deg(worst)])
 		body.free()
+
+
+## Half round in half a second: the foot that goes far is lifted and doesn't slide over the ground, and no toes point far out afterwards (D-2010).
+func test_who_whips_round_lifts_the_feet_and_stands_straight_after() -> void:
+	for way: float in [1.0, -1.0]:
+		var s := KvSteps.new()
+		s.reset(Vector3.ZERO, 0.0)
+		var high := [0.0, 0.0]
+		for i in 90:
+			s.step(1.0 / 60.0, Vector3.ZERO, way * minf(i / 60.0 * TAU, PI), Vector3.ZERO)
+			for k in 2:
+				high[k] = maxf(high[k], s.feet[k].lift)
+		assert_true(high.min() > 0.045, "%s m are they lifted" % [high])
+		for f in s.feet:
+			var out := rad_to_deg(wrapf(f.yaw - f.side * s.toe_out - s.yaw, -PI, PI))
+			assert_true(absf(out) < 16.0, "it points %.0f degrees away from where it belongs" % out)
+
+
+## Down the stairs the body is lower than what the player stands on. The gun goes down with it: in its place it was beside the
+## head (D-2011). And hair knows its head: bent down or on stairs it stays on it.
+func test_down_the_stairs_the_gun_stays_before_the_body_and_the_hair_on_the_head() -> void:
+	_start("stairs", 6.5)
+	var cam := Camera3D.new()
+	add_child(cam)
+	body.loose_k = 1.0
+	body.hold("kestrel")
+	var g := KvGun.of("kestrel", body, 3, 30)
+	var at := body.global_position
+	var high := [-INF, INF]
+	var away := 0.0
+	for i in 90:
+		at.z -= 3.4 / 60.0
+		at.y = lerpf(at.y, _height(at.z), 1.0 - exp(-12.0 / 60.0))
+		at.y = maxf(at.y, at.z / TREAD * RISE + 0.10)             # the player's own shape goes down a slope, not from step to step
+		cam.position = at + Vector3(0, 1.6, 3.0)
+		g.step(1.0 / 60.0)
+		g.pose(at, PI, at + Vector3(0, 1.62, -0.10), Vector3(0, 0, -1))
+		body.move(1.0 / 60.0, at, PI, Vector3(0, 0, -3.4))
+		if i < 30:
+			continue
+		var h: float = body.held.global_position.y - body.bone_at("head").y
+		high = [maxf(high[0], h), minf(high[1], h)]
+		var m: ShaderMaterial = body.hair()[0]
+		var back: Transform3D = m.get_shader_parameter("head_back")
+		away = maxf(away, (back * body.bone_local("head")).distance_to(body.bone_rest("head")))
+	assert_true(high[0] < -0.20 and high[1] > -0.55, "the hand is %.2f to %.2f m over the head" % [high[1], high[0]])
+	assert_true(away < 0.002, "the hair thinks its head is %.2f m from where it is" % away)
+	g.stop()
+	body.free()
+	cam.free()
