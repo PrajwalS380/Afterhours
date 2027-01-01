@@ -312,6 +312,7 @@ func _crate_(late: bool) -> Dictionary:
 	await _begin(c.stand + Vector3.UP * 0.05, atan2(-d.x, -d.z), [{"do": "shut", "i": i}])
 	if not late:
 		_now_bad()
+		await _for(0.07)                     # else the wish may slip through before the line is bad
 	night.link.pry(c.id)
 	var takes := KvCrates.takes(c)
 	await _for(takes - 0.1)
@@ -334,6 +335,7 @@ func _load(_wrong: Array) -> Dictionary:
 	await _begin(_spot(38.0, 0.0), PI * 0.5, [{"do": "gun", "who": "p0", "kind": "shikra", "r": 2, "s": 20}])
 	var holds := night.fists.gun.holds()
 	_now_bad()
+	await _for(0.07)
 	if night.fists.gun.reload():
 		night.link.load_up()
 	await _for(6.0)
