@@ -56,6 +56,8 @@ signal event_received(peer_id: int, event: Dictionary)
 signal peer_joined(peer_id: int)
 signal peer_left(peer_id: int)
 var _ping_timer: Timer
+var _ping_in := 0.0
+var _pings := 0
 var _again := 0                  ## so many tries since the line was lost
 var _last_server: Array = []
 var _connect_timer: Timer
@@ -171,6 +173,9 @@ static func clean_name(raw: Variant) -> String:
 ## (measured with 50 phones, LB-4). We send a few kB a second and cope with lost packets ourselves: no brake.
 const THROTTLE_INTERVAL_MS := 1000
 const THROTTLE_DECELERATION := 0
+const PINGS_S := 0.1                    ## s between two pings while ENet guesses wrong; otherwise one in CALM
+const CALM := 5
+const AGAIN_MS := 600.0                 ## a lost sure message should be sent again sooner than this
 const PEER_TIMEOUT_LIMIT := 32          ## ENet's default retry limit
 const PEER_TIMEOUT_MIN_MS := 15000      ## D-1460: survive a long freeze while a map builds (ENet default 5000)
 const PEER_TIMEOUT_MAX_MS := 40000      ## (ENet default 30000)
@@ -401,7 +406,33 @@ func _send_fast(peer_id: int, data: PackedByteArray, mode: MultiplayerPeer.Trans
 	_scene_multiplayer().send_bytes(data, peer_id, mode, channel)
 
 
-func _process(_delta: float) -> void:
+## How long an answer takes, ENet learns only from its own sure messages, and it sends its own pings only to who is silent. A
+## phone that built the night for 4 s answered late, and from then on the server took a line of 0.17 s for one of 0.7 ± 0.9:
+## a sure message that was lost went out again after 4 s, one that was lost twice ended the line (D-5035).
+func _measure_lines(dt: float) -> void:
+	_ping_in -= dt
+	if _ping_in > 0.0 or not multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		return
+	_ping_in = PINGS_S
+	_pings += 1
+	var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if mp.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return
+	for p: int in multiplayer.get_peers():
+		var line := mp.get_peer(p) if is_server or p == 1 else null
+		if line == null or _building.has(p) or line.get_state() != ENetPacketPeer.STATE_CONNECTED:
+			continue
+		if _pings % CALM == 0 or wrong_guess(line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME), line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME_VARIANCE)):
+			line.ping()
+
+
+## Would a lost message wait this long before it is sent again?
+static func wrong_guess(mean_ms: float, sway_ms: float) -> bool:
+	return mean_ms + 4.0 * sway_ms > AGAIN_MS
+
+
+func _process(delta: float) -> void:
+	_measure_lines(delta)
 	if not is_server and multiplayer.multiplayer_peer is ENetMultiplayerPeer:   # UX-008: data used this match
 		var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 		if mp.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED and mp.host != null:

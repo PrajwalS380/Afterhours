@@ -65,7 +65,8 @@ func _process(dt: float) -> void:
 			if _came[n][0] > STREAM / 2:
 				v.report(n)
 				_quiet_from = _t + 1.0       # what was on its way
-	if _name == "Chand" and t > OFF_S + 1.5 and _quiet_from == INF:
+	# Each phone counts from when it came in itself: Chand can't know when Asha switched off, only that she has fallen silent.
+	if _name == "Chand" and _quiet_from == INF and t > OFF_S * 0.5 and not _came.is_empty() and _came.values().all(func(c: Array) -> bool: return t - c[4] > 1.5):
 		_quiet_from = _t
 
 
@@ -89,6 +90,6 @@ func _end() -> void:
 		if _name == "Bina":
 			ok = ok and _came.size() == 2 and v.reported.size() == 1 and v.silent.size() == 1
 		if _name == "Chand":
-			ok = ok and _came.size() == 1
+			ok = ok and _came.size() == 1 and _quiet_from < INF
 	print("KV VOICE %s %s: %sreported %s" % [_name, "PASS" if ok else "FAIL", words, v.reported.keys() if v else []])
 	get_tree().quit(0 if ok else 1)

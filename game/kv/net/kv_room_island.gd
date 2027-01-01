@@ -106,6 +106,8 @@ func _event(p: int, e: Dictionary) -> void:
 		if _asks.has(p):
 			return
 		_asks[p] = true
+		# At once: a phone that hears nothing for 5 s goes home, and building a night can take the server as long.
+		NetService.send_event(p, {"type": "later", "s": GATHER_S + STARTS_S})
 		var seat := await _seat_for(ticket)
 		_asks.erase(p)
 		if not _peers.has(p):

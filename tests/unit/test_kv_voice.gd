@@ -136,6 +136,10 @@ func test_the_server_passes_it_on() -> void:
 	h.pass_voice(who[0], said)
 	assert_eq(got.size(), 0, "ears shut, and rubbish shuts them")
 	h.wants(who[1], {"do": "ears", "v": 1})
+	who[1].peer = 0                          # the line has just fallen, and 0 would be "to everybody"
+	h.pass_voice(who[0], said)
+	assert_eq(got.size(), 0, "nobody hears what wasn't for them")
+	who[1].peer = 71
 	for i in 60:
 		h.pass_voice(who[0], said)
 	assert_true(got.size() <= KvVoice.A_SECOND, "no phone may flood another")
