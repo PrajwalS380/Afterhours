@@ -170,8 +170,10 @@ func _recorded(dt: float) -> bool:
 		return false
 	var mid := minf((feet[0].spot.y + feet[1].spot.y) * 0.5, minf(feet[0].spot.y, feet[1].spot.y) + 0.12)
 	motion.low = [mid - feet[0].spot.y, mid - feet[1].spot.y]
-	# starting, stopping and creeping come from the large collection, going steadily from those with a rifle
-	if rifle and speed > (0.5 if low else 1.2) * (0.75 if motion.armed() else 1.0):
+	# starting, stopping and creeping come from the large collection, going steadily from those with a rifle. Only they also go
+	# sideways and back while they look ahead: so whoever has a pistol or nothing in the hands takes their legs for that (D-2015)
+	var aside := absf(wrapf(atan2(vel.x, vel.z) - yaw, -PI, PI)) if speed > 0.3 else 0.0
+	if (rifle or aside > (0.35 if motion.armed() else 0.6)) and speed > (0.5 if low else 1.2) * (0.75 if motion.armed() else 1.0):
 		motion.use(KvMotion.LOW if low else KvMotion.RIFLE)
 	else:
 		motion.use(KvMotion.FREE)
