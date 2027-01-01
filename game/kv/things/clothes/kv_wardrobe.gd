@@ -41,6 +41,11 @@ static func of(kind: String) -> Dictionary:
 	return PIECES[kind] if PIECES.has(kind) else KvSet.of(kind)      # a look of a set isn't found on the island
 
 
+## What somebody wears on the island who found this: whoever has clothes has a pack too (D-1982).
+static func laden(kind: String) -> Array:
+	return [kind, "rucksack"] if kind != "" else []
+
+
 static func in_slot(slot: String) -> Array:
 	return PIECES.keys().filter(func(k: String) -> bool: return PIECES[k].slot == slot)
 

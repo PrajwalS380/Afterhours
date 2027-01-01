@@ -51,6 +51,7 @@ var hands_up := 0.0                          ## 0…1, open hands beside the hea
 var hush := 0.0                              ## 0…1, the right hand's first finger on the lips
 var wave := 0.0                              ## 0…1, one hand up beside the head, to and fro
 var _slung := [null, null]                   ## what hangs on the back (sling)
+var _sling_what := [["", 0], ["", 0]]
 var held: MeshInstance3D                     ## what the right hand holds (hold)
 var held_kind := ""
 var other_hand := -0.3                       ## m along it from the right hand to the left
@@ -88,6 +89,16 @@ var peek := 0.0                              ## −1…1, leans out past an edge
 var rise := 0.0                              ## 0…1, low behind a wall, up far enough to see over it (KvLean, D-1834)
 var flat := 0.0                              ## 0…1, lies on the belly and crawls (D-1825)
 var slid := 0.0                              ## 0…1, slides on one hip, the left leg in front
+## What swings on somebody (chapter 74). Driven by how the body really moves, and only where somebody sees it.
+const LOOSE_M := 16.0                        ## m from the eye
+var loose := KvBounce.new(3.4, 0.20, 0.030)  ## what is soft above the belt: shoulders, arms, the gun in the hands
+var cloth := KvBounce.new(4.6, 0.13, 0.045)  ## jackets, hoods, hair
+var carried := Vector3.ZERO                  ## m, in the world: how far this step takes the hands from where they are on the whole
+var carried_turn := 0.0                      ## rad: the shoulders turn with each step, and what the hands hold with them
+var loose_k := 0.0                           ## 0…1 somebody sees it
+var _chest_mean := Quaternion.IDENTITY
+var _hand_mean := Vector3.INF
+var _loose_in := 0
 signal slides                                ## just went down on one hip
 var _spray: CPUParticles3D
 var _crawl := 0.0                            ## 0…1 through one crawl of both arms
@@ -315,8 +326,12 @@ func wear(kinds: Array) -> void:
 		worn = KvWorn.new()
 		worn.setup(self)
 		add_child(worn)
+	var had: int = worn.pack.get_instance_id() if worn.pack else 0
 	for slot: String in KvWardrobe.SLOTS:
 		worn.wear(slot, slots.get(slot, ""))
+	if (worn.pack.get_instance_id() if worn.pack else 0) != had:                                          # the guns move over to the pack, or back to the straps
+		for i in 2:
+			sling(i, _sling_what[i][0], _sling_what[i][1])
 	if coat and not coat is KvCape:
 		coat.over(0.030 if slots.has("feet") or slots.has("legs") else 0.0)
 	if slots.get("legs", "") == "lungi":
@@ -463,6 +478,7 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 		var fw := Vector3(sin(facing), 0, cos(facing))
 		global_transform = Transform3D(Basis(Vector3.UP.cross(fw), k * 1.50), at + Vector3.UP * 0.125 * k - fw * 0.80 * k) * Transform3D(Basis(Vector3.UP, facing), Vector3.ZERO)
 	_signs(dt)
+	_loosely(dt)
 	_hips(dt)
 	_mind(dt)
 	_pose()
@@ -474,6 +490,9 @@ func move(dt: float, at: Vector3, facing: float, velocity: Vector3) -> void:
 	see_from_eyes(from_eyes)
 	if held:
 		held.global_transform = global_transform * KvArms.in_palm(held_kind, _palm.lerp(global_transform.affine_inverse() * held_at, held_true) if held_true > 0.0 and held_at.is_finite() else _palm, _held_dir(), global_basis.inverse() * held_top)
+	_swing_slung(dt)
+	if loose_k > 0.0:
+		_hair_goes(dt)
 	if _kurta:
 		var legs := PackedVector3Array()
 		for b in ["upperleg01_L", "lowerleg01_L", "foot_L", "upperleg01_R", "lowerleg01_R", "foot_R"]:
@@ -551,6 +570,36 @@ func _signs(dt: float) -> void:
 	set(_sign, k)
 	if _sign_s <= 0.0 and k <= 0.0:
 		_sign = ""
+
+
+## The springs, from where the chest was in the last picture.
+func _loosely(dt: float) -> void:
+	_loose_in -= 1
+	if _loose_in <= 0:
+		_loose_in = 10
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		_seen_near = cam != null and cam.global_position.distance_to(global_position) < LOOSE_M
+	loose_k = move_toward(loose_k, 1.0 if _seen_near and lie <= 0.0 and sit <= 0.0 else 0.0, dt * 3.0)
+	if loose_k <= 0.0:
+		carried = Vector3.ZERO
+		carried_turn = 0.0
+		_hand_mean = Vector3.INF
+		return
+	var at := bone_at("spine01")
+	loose.step(dt, at)
+	cloth.step(dt, bone_at("spine03"))
+	var mine := _at[_id["spine01"]]
+	if not _hand_mean.is_finite():
+		_hand_mean = mine
+	_hand_mean = _hand_mean.lerp(mine, 1.0 - exp(-2.2 * dt))
+	carried = (global_basis * (mine - _hand_mean).limit_length(0.07) + loose.o * 0.8) * loose_k
+	var across := _turn[_id["spine01"]] * Vector3.BACK
+	var turn := atan2(across.x, across.z)
+	_turn_mean = lerp_angle(_turn_mean, turn, 1.0 - exp(-2.2 * dt))
+	carried_turn = clampf(angle_difference(_turn_mean, turn), -0.35, 0.35) * loose_k
+
+var _seen_near := false
+var _turn_mean := 0.0
 
 
 # ---------------------------------------------------------------- the hips
@@ -807,7 +856,13 @@ func _pose() -> void:
 	var chest := Basis(Vector3.BACK, out) * Basis(Vector3.UP, 0.11 * _swing * made * (1.0 + 0.9 * _run) + 1.05 * twist - 0.30 * fight) * Basis(Vector3.BACK, 0.50 * dip -0.020 * mid * walk * made - 0.025 * shift - _lean.y * 0.5) \
 		* Basis(Vector3.RIGHT, 0.045 + 0.10 * fight + 0.10 * guard + _lean.x + 0.30 * crouch * (1.0 - flat) - 0.40 * flat - 0.38 * slid + 0.92 * kneel + 0.22 * sit + (0.20 + 0.03 * sin(_t * 1.35)) * asleep + 0.28 * weep + 0.05 * weep * maxf(sin(_t * 9.0), 0.0) * smoothstep(-0.2, 0.6, sin(_t * 1.7)) + 0.10 * cold - 0.012 * breath + 0.006 * _shiver * sin(_t * 58.0))
 	if _m:
-		chest = chest * Basis.IDENTITY.slerp(_m.turn_of(KvMotion.CHEST), _live * _real * (0.6 if held else 1.0) * (1.0 - 0.75 * aim))
+		var turned := _m.turn_of(KvMotion.CHEST).get_rotation_quaternion()
+		if loose_k > 0.0:                         # the same turning as in the recording, each step a little farther round its middle
+			_chest_mean = _chest_mean.slerp(turned, 1.0 - exp(-1.6 * get_process_delta_time()))
+			var step_ := (_chest_mean.inverse() * turned).normalized()
+			step_ = step_ if step_.w >= 0.0 else -step_
+			turned = (turned * Quaternion.IDENTITY.slerp(step_, (0.35 + 0.45 * _run) * loose_k)).normalized()
+		chest = chest * Basis.IDENTITY.slerp(Basis(turned), _live * _real * (0.85 if held else 1.0) * (1.0 - 0.75 * aim))
 	elif _gait:                                                             # a gun or a stick in both hands keeps the shoulders quieter
 		chest = chest * Basis.IDENTITY.slerp(_gait.chest, _real * (0.45 if held else 1.0) * (1.0 - 0.8 * aim))
 	if leap_k > 0.0 and leap:
@@ -817,6 +872,9 @@ func _pose() -> void:
 		_put(bones[i], hips.slerp(chest, (i + 1) / 5.0))
 	# the head: level, looking where it wants
 	var look := Basis(Vector3.BACK, _snap.y + 0.25 * dip + 0.20 * peek) * Basis(Vector3.RIGHT, _snap.x) * Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, 0.10 * fight + 0.16 * guard -_look.y + 0.03 + _lean.x * 0.15 + 0.55 * weep + 0.35 * kneel + 0.78 * asleep - 1.32 * flat + 0.12 * slid) * Basis(Vector3.BACK, 0.22 * asleep)
+	if loose_k > 0.0:                                                     # the head is heavy: it nods with every landing and comes after the shoulders
+		var n := global_basis.inverse() * loose.o * loose_k
+		look = look * Basis(Vector3.RIGHT, clampf(-n.y * 2.2 + n.z * 1.2, -0.09, 0.09)) * Basis(Vector3.BACK, clampf(-n.x * 2.4, -0.08, 0.08))
 	for i in 3:
 		_put("neck0%d" % (i + 1), chest.slerp(look, 0.2 + 0.2 * i))
 	_put("head", look)
@@ -915,7 +973,8 @@ func _arm_pose(i: int, chest: Basis) -> void:
 	var out := lerpf(0.15, 0.20, _run) - 0.08 * cold
 	if _gait:
 		swing *= 1.0 - 0.5 * _real
-	_put("clavicle" + e, chest * Basis(Vector3.BACK, side * (0.012 * sin(_t * 1.5) + 0.12 * cold)) * Basis(Vector3.UP, -side * 0.10 * swing))
+	var give := clampf((global_basis.inverse() * loose.o).y * 5.5, -0.15, 0.15) * loose_k      # the shoulders hang on the neck: down with each landing, up after it
+	_put("clavicle" + e, chest * Basis(Vector3.BACK, side * (give + 0.012 * sin(_t * 1.5) + 0.12 * cold)) * Basis(Vector3.UP, -side * 0.10 * swing))
 	_put("shoulder01" + e, _turn[_id["clavicle" + e]])
 	var body := chest
 	var dir := Vector3(side * out, -cos(swing + 0.25 * crouch), sin(swing + 0.25 * crouch)).normalized()
@@ -1102,21 +1161,67 @@ func hold(kind: String, x := 0) -> void:
 
 ## What hangs on the strap over the back, one to the left, one to the right. "" = none. Everybody can see it.
 func sling(i: int, kind: String, x := 0) -> void:
-	if _slung[i]:
+	if is_instance_valid(_slung[i]):
 		_slung[i].queue_free()
-		_slung[i] = null
+	_slung[i] = null
+	_sling_what[i] = [kind, x]
 	if kind == "":
+		return
+	var up := Vector3(0.50 if i == 0 else -0.50, 0.86, 0.0).normalized()
+	var out := Vector3(0, 0, -1)
+	var n := _dressed(kind, x)
+	if worn and worn.pack:                                                  # it stands in the side pocket, beside the blanket, and goes with the pack
+		var side := 1.0 if i == 0 else -1.0
+		var high := Vector3(side * 0.05, 1.0, -0.02).normalized()
+		var top := Vector3(side, 0, 1).slide(high).normalized()           # half to the side: its flat side is seen from behind, the magazine lies free of the sack and of the arms
+		n.transform = Transform3D(Basis(high.cross(top), high, top), KvPack.POCKET * Vector3(side, 1, 1) + high * float(KvArms.BACK.get(kind, 0.1)))
+		worn.pack.guns.add_child(n)
+		_slung[i] = n
 		return
 	var hook := BoneAttachment3D.new()
 	hook.bone_name = "spine02"
 	skeleton.add_child(hook)
 	_slung[i] = hook
-	var up := Vector3(0.50 if i == 0 else -0.50, 0.86, 0.0).normalized()
-	var out := Vector3(0, 0, -1)
-	var n := _dressed(kind, x)
 	var mid := back_at(0.27) + out * ((0.055 if worn == null else 0.085) + 0.055 * i)
 	n.transform = skeleton.get_bone_global_rest(skeleton.find_bone("spine02")).affine_inverse() * Transform3D(Basis(out, up, out.cross(up)), mid - up * (KvArms.LONG[kind] - KvArms.BACK.get(kind, 0.1)) / 2.0)
 	hook.add_child(n)
+
+
+var _slings: Array[KvBounce] = [KvBounce.new(2.5, 0.13, 0.050), KvBounce.new(2.8, 0.13, 0.050)]
+
+var _hairs: Array[ShaderMaterial] = []
+var _hairs_of := ""
+var _hair_spring := KvBounce.new(2.6, 0.16, 0.040)
+
+func _hair_goes(dt: float) -> void:
+	if _hairs_of != who or _hairs.is_empty():
+		_hairs_of = who
+		_hairs = hair()
+		for m in _hairs:
+			m.set_shader_parameter("hangs", _rest[_id["eye_L"]].y - 0.02)
+	var j := global_basis.inverse() * _hair_spring.step(dt, bone_at("head")) * loose_k
+	j.z = minf(j.z, 0.006)                                                    # never into the neck
+	for m in _hairs:
+		m.set_shader_parameter("jig", j)
+
+
+## Guns on their straps lag behind, lift at the top of a step and knock back.
+func _swing_slung(dt: float) -> void:
+	for i in 2:
+		if worn and worn.pack or not is_instance_valid(_slung[i]) or _slung[i].get_child_count() == 0:
+			continue
+		var n: Node3D = _slung[i].get_child(0)
+		if not n.has_meta("calm"):
+			n.set_meta("calm", n.transform)
+		var calm: Transform3D = n.get_meta("calm")
+		if loose_k <= 0.0:
+			n.transform = calm
+			continue
+		var o: Vector3 = (_slung[i].global_basis.inverse() * _slings[i].step(dt, bone_at("spine02"))) * loose_k
+		o.z = minf(o.z, 0.006)                                              # never into the back
+		var mid := calm.origin + calm.basis.y * 0.3
+		var swing := Basis(Vector3.BACK, -o.x * 2.6) * Basis(Vector3.RIGHT, -o.z * 2.2)
+		n.transform = Transform3D(swing * calm.basis, mid + swing * (calm.origin - mid) + o)
 
 
 ## Where the thing points, in the body's own space: as somebody wants it, else forward and a little down beside the leg.

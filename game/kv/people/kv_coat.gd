@@ -266,6 +266,8 @@ func step(dt: float, body: Transform3D, hips: Transform3D, chest: Transform3D, l
 	_t += dt
 	var home := body.affine_inverse()
 	var blow := home.basis * wind * (0.75 + 0.45 * sin(_t * 1.7) + 0.30 * sin(_t * 4.3 + 1.0))
+	var goes := (body.origin - _stood) / dt                               # a skirt that is pulled through the air flutters
+	var rush := minf(goes.length(), 7.0)
 	var drag := lerpf(2.6, 1.3, wet)                                     # wet cloth is heavier: the air moves it less
 	drag *= 0.4
 	var fall := Vector3.DOWN * 9.81 * dt * dt
@@ -274,6 +276,7 @@ func step(dt: float, body: Transform3D, hips: Transform3D, chest: Transform3D, l
 	for i in STRANDS:
 		var way := _way[i]
 		var gust := blow * (0.55 + 0.45 * way.dot(-blow.normalized()) if blow != Vector3.ZERO else 0.0)
+		gust += way * rush * rush * 0.28 * (sin(_t * 23.0 + i * 1.9) * 0.6 + sin(_t * 37.0 + i * 4.3) * 0.4) * (1.0 - 0.5 * wet)
 		var k := i * POINTS
 		points[k] = _on_belt(hips, i)
 		for j in range(1, POINTS):

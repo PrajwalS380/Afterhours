@@ -6,6 +6,7 @@ extends Camera3D
 const BACK := 4.3                        ## m behind you: you take up a third of the picture's height, the rest is the place and who is in it (D-1871)
 const SIDE := 0.56
 const UP := 1.84
+const CLOSER := 0.45                     ## m it comes nearer when you run: you see the back work (D-1983)
 const NEARER := 0.9                      ## m it comes nearer in a fight
 const ROOM := 2.2                        ## m behind you inside a house: over the shoulder, above the furniture (chapter 71)
 const OVER_IT := 2.6                     ## m, to see what the hands do
@@ -66,6 +67,8 @@ var aim := 0.0                           ## 0…1 over the sights: the gun says 
 var _lens := FOV                         ## degrees from behind
 var _knock := Vector2.ZERO
 var aside_look := Vector2.ZERO           ## rad: you look elsewhere while your feet keep their way (the small eye button)
+var _foot := Vector3.ZERO                ## rad up, aside, round: what each landing of a foot leaves in the picture
+var _foot_v := Vector3.ZERO
 var peek := 0.0                          ## −1…1: leaning past an edge, the picture tilts a little
 
 
@@ -90,6 +93,14 @@ func knock(way: Vector2, much := 1.0) -> void:
 		_knock = (_knock + way.limit_length(1.0) * 0.026 * much).limit_length(0.026)
 
 
+## A foot came down. `side` 1 left, −1 right; `speed` m/s. So the picture goes with the real steps, never by a clock.
+func stepped(side: float, speed: float) -> void:
+	if calm or aim > 0.5:
+		return
+	var k := smoothstep(0.6, 6.0, speed) * shakes * (1.0 - aim)
+	_foot_v += Vector3(-0.50, 0.26 * side, 0.20 * side) * k * (1.0 if rushes else 0.5)
+
+
 func _init() -> void:
 	far = FAR
 	add_child(_ears)
@@ -106,6 +117,11 @@ func _hear(head: Vector3) -> void:
 func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not_these: Array[RID] = []) -> void:
 	_t += dt
 	_knock *= exp(-11.0 * dt)
+	var parts := ceili(minf(dt, 0.1) / 0.008)
+	for _i in parts:                         # up and down with each foot, to the side with every other
+		var h := minf(dt, 0.1) / parts
+		_foot_v += (-_foot * Vector3(330.0, 120.0, 120.0) - _foot_v * Vector3(13.0, 8.0, 8.0)) * h
+		_foot += _foot_v * h
 	_fight = lerpf(_fight, fight, 1.0 - exp(-3.5 * dt))
 	_aside = lerpf(_aside, aside, 1.0 - exp(-4.0 * dt))
 	var r := KvGun.glide(_room, _room_v, room, 2.7, dt)      # soft at both ends: a doorway is no jump
@@ -146,7 +162,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		o = KvGun.glide(_off, _off_v, side, 48.0, dt)
 		_off = o.x
 		_off_v = o.y
-	var most := lerpf((BACK - NEARER * _fight) * stand - OVER_IT * _aside, minf(ROOM, BACK * stand) - 0.6 * _aside, _room)
+	var most := lerpf((BACK - maxf(NEARER * _fight, CLOSER * _rush)) * stand - OVER_IT * _aside, minf(ROOM, BACK * stand) - 0.6 * _aside, _room)
 	var far := most
 	var wall := most
 	for t: float in AHEAD:
@@ -165,7 +181,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_far_v = 0.0 if jumped else f.y
 	var pivot := _at + turn.x * _off
 	global_transform = Transform3D(turn * _hand(out), pivot + turn.z * _far)
-	_lens = lerpf(_lens, lerpf(lerpf(fov_behind, 40.0, closer), maxf(66.0, fov_behind + 4.0), _rush), 1.0 - exp(-2.5 * dt))
+	_lens = lerpf(_lens, lerpf(lerpf(fov_behind, 40.0, closer), fov_behind + 2.0, _rush), 1.0 - exp(-2.5 * dt))
 	fov = zoom(lerpf(_lens, fov_own, smoothstep(0.0, 1.0, inside)), lens, aim)
 	if k > 0.0:
 		global_position = global_position.lerp(head, k) + turn.x * signf(_side) * PAST * sin(PI * minf(aim, 1.0)) * (1.0 - pow(aim, 6.0)) * (1.0 - smoothstep(0.0, 1.0, inside))
@@ -242,7 +258,6 @@ func _hand(out: float) -> Basis:
 		return Basis.IDENTITY
 	var struck := Basis(Vector3.RIGHT, -_knock.y * shakes) * Basis(Vector3.BACK, -_knock.x * shakes)
 	var a := HAND * (1.0 + 3.0 * out) * (1.0 if breathes else 0.0)
-	var s := 0.011 * _rush                   # two steps in 0.7 s: down with each foot, to the side with every other
 	struck *= Basis(Vector3.BACK, -0.07 * peek)
-	return struck * Basis(Vector3.RIGHT, s * absf(sin(_t * 4.5))) * Basis(Vector3.BACK, s * 0.8 * sin(_t * 4.5)) * Basis(Vector3.RIGHT, a * (sin(_t * 1.1) * 0.6 + sin(_t * 2.7 + 1.0) * 0.3 + sin(_t * lerpf(1.6, 5.0, out)) * out)) \
+	return struck * Basis(Vector3.RIGHT, _foot.x) * Basis(Vector3.BACK, _foot.y) * Basis(Vector3.UP, _foot.z) * Basis(Vector3.RIGHT, a * (sin(_t * 1.1) * 0.6 + sin(_t * 2.7 + 1.0) * 0.3 + sin(_t * lerpf(1.6, 5.0, out)) * out)) \
 		* Basis(Vector3.UP, a * (sin(_t * 0.8 + 2.0) * 0.6 + sin(_t * 1.9) * 0.3))

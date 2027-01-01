@@ -13,6 +13,7 @@ static var _heads := {}                          ## who → KvHead
 var body: KvBody
 var on := {}                                     ## slot → kind
 var wet := 0.0
+var pack: KvPack                                 ## what is carried on the back, or null
 var _parts := {}                                 ## slot → nodes
 var _mats := {}                                  ## slot → materials
 var _lungi: KvCoat
@@ -31,7 +32,7 @@ static func prepare(b: KvBody, kinds: Array = KvClothes.KEEPS.keys()) -> void:
 	if not DisplayServer.get_name() == "headless" and not _known.has(b.who) or kinds.size() > KvClothes.KEEPS.size():
 		_known[b.who] = true
 		for k: String in kinds:
-			b.wear([k])
+			b.wear(KvWardrobe.laden(k))
 	b.wear([])
 
 
@@ -50,6 +51,8 @@ func wear(slot: String, kind: String) -> void:
 	_mats[slot] = []
 	_sets.erase(slot)
 	on.erase(slot)
+	if slot == "back":
+		pack = null
 	if slot == "legs" and _lungi:
 		_lungi = null
 	if kind != "":
@@ -93,7 +96,10 @@ func _make(slot: String, kind: String) -> void:
 			_parts[slot].append(_lungi)
 		"rucksack", "bundle":
 			_cut(slot, kind, "cloth", 0.030, KvWardrobe.STRAPS if kind == "rucksack" else KvWardrobe.SLING, 9.0, func(_v: Vector3, c: Color, _a: float) -> bool: return c.r > 0.5 and c.b < 0.06)
-			_on_bone(slot, kind, "spine01", KvPieceShapes.hung(kind), _back() + Vector3(0, 0, -0.030))
+			if kind == "rucksack":
+				_packed(slot)
+			else:
+				_on_bone(slot, kind, "spine01", KvPieceShapes.hung(kind), _back() + Vector3(0, 0, -0.030))
 		_:
 			_on_bone(slot, kind, "neck02" if kind == "scarf" else "head", _hat(kind), Vector3.ZERO)
 
@@ -126,6 +132,8 @@ func _sculpted(slot: String, kind: String) -> void:
 		_parts[slot].append(hook)
 	_sets[slot] = [n, level, drops]
 
+
+var _jigs := false
 
 ## Finer or coarser with the distance, and wet with the rest.
 func _sets_look() -> void:
@@ -192,6 +200,18 @@ func _material(kind: String) -> ShaderMaterial:
 	return m
 
 
+## The pack made in Blender, on springs (chapter 74).
+func _packed(slot: String) -> void:
+	var hook := BoneAttachment3D.new()
+	hook.bone_name = "spine01"
+	body.skeleton.add_child(hook)
+	pack = KvPack.new()
+	pack.setup(body)
+	pack.position = _back() + Vector3(0, -KvPack.LOW, -0.030 - KvPack.OFF - (0.016 if on.has("body") else 0.0)) - body.bone_rest("spine01")
+	hook.add_child(pack)
+	_parts[slot].append(hook)
+
+
 ## A drawing on a bone; its mesh counts in the resting body's metres.
 func _on_bone(slot: String, kind: String, bone: String, mesh: ArrayMesh, at: Vector3) -> void:
 	var hook := BoneAttachment3D.new()
@@ -201,6 +221,7 @@ func _on_bone(slot: String, kind: String, bone: String, mesh: ArrayMesh, at: Vec
 	n.mesh = mesh
 	var m := _material(kind)
 	m.set_shader_parameter("style", KvWardrobe.PLAIN)
+	m.set_shader_parameter("jigs_all", 1.0 if slot in ["hood", "face"] else 0.0)
 	n.material_override = m
 	n.position = at - body.bone_rest(bone)
 	hook.add_child(n)
@@ -348,6 +369,12 @@ func step(dt: float, soaks: float, wind: Vector3, legs: PackedVector3Array, hips
 	for slot: String in _mats:
 		for m: ShaderMaterial in _mats[slot]:
 			m.set_shader_parameter("wet", wet)
+	if body.loose_k > 0.0 or _jigs:
+		_jigs = body.loose_k > 0.0
+		var jig := body.global_basis.inverse() * body.cloth.o * body.loose_k
+		for slot: String in ["body", "hood", "face"]:
+			for m: ShaderMaterial in _mats.get(slot, []):
+				m.set_shader_parameter("jig", jig)
 	if not _sets.is_empty():
 		_sets_look()
 	if _lungi:

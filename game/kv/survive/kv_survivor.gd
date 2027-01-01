@@ -235,7 +235,7 @@ func _decide(p: KvSurvive.Person) -> void:
 		want = ""
 	if want == "coat" and at().distance_to(goal.at) < 1.9:
 		wear = night.clothes.take(goal, id)
-		look.wear([wear])
+		look.wear(KvWardrobe.laden(wear))
 		_hold = KvClothes.PUT_ON_S
 		want = ""
 		return
@@ -770,7 +770,7 @@ func _fight() -> void:
 			var got: String = night.take_coat(who, id)
 			if KvClothes.better(got, wear):
 				wear = got
-				look.wear([wear])
+				look.wear(KvWardrobe.laden(wear))
 				_hold = KvClothes.PUT_ON_S
 		want = ""
 		return
@@ -797,7 +797,7 @@ func _fight() -> void:
 			var got: String = night.take_coat(who, id)
 			if KvClothes.better(got, wear):
 				wear = got
-				look.wear([wear])
+				look.wear(KvWardrobe.laden(wear))
 			want = ""
 			foe = ""
 		else:

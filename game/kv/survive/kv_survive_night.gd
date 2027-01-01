@@ -179,7 +179,7 @@ func _ready_alone() -> void:
 	KvWorn.prepare(walker.look)
 	walker.look.looks = KvPurse.kept().worn()      # and what your guns wear
 	KvTakedown.worn = walker.look.looks
-	walker.look.wear([wear])
+	walker.look.wear(KvWardrobe.laden(wear))
 	if room:
 		room.dress()
 		room.add("me", 0, false)
@@ -343,7 +343,7 @@ func _shared(e: Dictionary) -> void:
 		if id == "me":
 			walker.look.become(KvSurvivor.BODIES[int(p.n) % KvSurvivor.BODIES.size()])
 			KvWorn.prepare(walker.look)
-			walker.look.wear([wear])      # a new body brings a coat of its own
+			walker.look.wear(KvWardrobe.laden(wear))      # a new body brings a coat of its own
 		else:
 			_peer(int(p.n), bool(p.real))
 	if room:
@@ -490,7 +490,7 @@ func _wears_now(id: String, kind: String) -> void:
 			feel.sound("whoosh", -4.0)
 	elif others.has(id):
 		others[id].wear = kind
-		others[id].look.wear([kind])
+		others[id].look.wear(KvWardrobe.laden(kind))
 
 
 ## Your own numbers, 15 times a second.
@@ -1140,7 +1140,7 @@ func take_coat(from: String, _by: String) -> String:
 func _wear(kind: String) -> void:
 	wear = kind
 	walker.needs.coat = KvClothes.KEEPS[kind]
-	walker.look.wear([kind])
+	walker.look.wear(KvWardrobe.laden(kind))
 
 
 func _options() -> Array:

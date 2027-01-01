@@ -272,6 +272,10 @@ func pose(at: Vector3, facing: float, eye: Vector3, way: Vector3) -> void:
 	hand -= dir * lerpf(0.024, 0.060, heft) * kick * (1.0 - 0.15 * a)
 	if not short() and look.fight < 0.5:      # side on: the left shoulder goes to the front
 		look.twist = -0.62 * maxf(u, a) * (1.0 - look.flat)
+	# what the body does, the hands do: every step goes through them, least over the sights
+	var steps_ := look.carried * lerpf(1.0, 0.45, own) * (1.0 - 0.55 * u) * (1.0 - 0.94 * a) * (1.0 - look.flat)
+	hand += steps_
+	dir = dir.rotated(Vector3.UP, look.carried_turn * 0.75 * (1.0 - 0.75 * u) * (1.0 - a)).rotated(right, steps_.y * 1.6 * (1.0 - 0.7 * u)).normalized()
 	look.held_way = dir
 	look.held_top = Vector3.UP.lerp(right, 0.55 * busy * (1.0 - u) + kick * _lean * lerpf(0.05, 0.12, heft) * (1.0 - 0.6 * a))
 	look.held_at = hand

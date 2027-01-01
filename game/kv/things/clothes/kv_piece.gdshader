@@ -17,6 +17,8 @@ uniform float band = 0.0;                 // m below the neck: a strip that thro
 uniform bool badge = false;
 instance uniform float sway : instance_index(0) = 0.0;       // m at the hem: on a line in the wind
 instance uniform float soaked : instance_index(1) = 0.0;     // on a hook: how wet
+uniform vec3 jig = vec3(0.0);              // m: loose cloth stays behind when the body moves, and goes on when it stops (KvBounce)
+uniform float jigs_all = 0.0;             // 1: a hood, a scarf: all of it is loose
 varying vec3 rest;
 varying float arm;
 varying float near;
@@ -27,6 +29,13 @@ void vertex() {
 	float grow_ = grow * (1.0 - 0.55 * smoothstep(cuff - 0.02, cuff + 0.015, arm));
 	VERTEX += NORMAL * mix(grow_, min(grow_, 0.002), arm > 0.0 ? 0.0 : smoothstep(waist - 0.07, waist - 0.01, -rest.y));
 	VERTEX += NORMAL * max(meets(rest, arm <= 0.0, 0.0), 0.0);
+	if (dot(jig, jig) > 0.0) {                 // most over the small of the back and under the arms, nothing on the shoulders and at the belt
+		float loose_ = arm > 0.0 ? 0.45 * smoothstep(0.08, 0.30, arm) : smoothstep(0.08, 0.30, -rest.y) * (1.0 - smoothstep(waist - 0.12, waist - 0.02, -rest.y)) * mix(0.55, 1.0, smoothstep(0.05, -0.08, rest.z));
+		loose_ = mix(loose_, smoothstep(-0.02, 0.16, rest.y), jigs_all);
+		vec3 j = jig * loose_ * (0.75 + 0.5 * coat_noise(vec2(rest.x * 14.0 + rest.z * 9.0, rest.y * 11.0)));
+		j -= NORMAL * min(dot(j, NORMAL), 0.0) * 0.85;      // never through the body: it slides over it
+		VERTEX += j;
+	}
 	if (sway > 0.0) {
 		float low = clamp(-rest.y, 0.0, 1.5);
 		vec3 at = MODEL_MATRIX[3].xyz;
