@@ -233,6 +233,25 @@ func test_lamps_of_the_island_can_be_shot() -> void:
 	await get_tree().process_frame
 
 
+## Under the godown's high lamps and with one's back to them people were black: the lamps reach the floor, and the walls give light back.
+func test_people_are_not_black_in_the_houses() -> void:
+	var was := KvGroundPlan.wanted
+	KvGroundPlan.wanted = true
+	var of := KvTownLamps.table()
+	var t: Dictionary = KvTowns.all().filter(func(q: Dictionary) -> bool: return q.kind == 1)[0]
+	KvGroundPlan.wanted = was
+	for p: Vector3 in [Vector3(16, 1.6, 3.5), Vector3(20, 1.6, 12), Vector3(34.5, 3.4, 18), Vector3(34.5, 6.0, 14.6), Vector3(22, 6.0, 9), Vector3(6, 1.6, 20)]:
+		assert_true(KvLamps.in_houses(of, t.at * p).length() > 0.2, "light from the walls at %s: %.2f" % [p, KvLamps.in_houses(of, t.at * p).length()])
+	assert_true(KvLamps.in_houses(of, t.at * Vector3(16, 1.6, 90)).length() < 0.01, "none on the open land")
+	for l: Dictionary in of:
+		l.out = true
+	assert_eq(KvLamps.in_houses(of, t.at * Vector3(20, 1.6, 12)), Vector3.ZERO, "shot out: dark")
+	var big := KvTownLamps.each(1).filter(func(l: Array) -> bool: return l[3] > 3.0)
+	assert_true(big.size() >= 4, "the godown's big lamps")
+	for l: Array in big:
+		assert_true(KvStreet.reach(l[3]) > l[1] + 3.0, "%.1f m high, it lights people on the floor round it" % l[1])
+
+
 ## In a doorway, in the thickness of the wall, one sees the room and the ground outside.
 func test_in_a_doorway_nothing_is_missing() -> void:
 	var s := KvStreet.new(false)

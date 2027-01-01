@@ -63,6 +63,14 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | O-3 The sea at every edge | in review | `renders/O-3.webp`: before and after. 0 walls at the edge of any map; every way out ends in the sea. One more draw | The new ground behind the last houses and round the tram sheds is still bare. O-4 puts things there |
 | O-4 Cover everywhere | in review | `renders/O-4.webp`. Open ground more than 8 m from something to kneel behind: port 9,344 m² before, 13 m² now; lane alone 7,861 before, 16 now. From all 19,578 m² of roofs there is a way down | One shape per kind (two for boats), so on an empty shore one sees the same net frame three times |
 
+## K-58: light on people in the island's houses, and the black tyres (`renders/K-58-light.webp`, left before, right after)
+- **The yellow coat turned black in the godown.** Its lamps hang 6 m high, but for people their light was capped and ended after 7 m. Now a lamp reaches as far as it is strong (`KvStreet.reach`, up to 10.5 m).
+- **Nobody in the houses of the six streets got light back from the walls.** The lane's lamps do that since K-24 (`KvLamps._bounce`); the island's lamps were left out. They count now (`KvLamps.in_houses`), a little stronger than outside, since pale walls stand close.
+- The godown itself is brighter: its four big lamps, and the light that is everywhere (stored light, baked again). **No new lamp.**
+- **The tyres in the works hall were black because they were built inside out**, not because of their colour. Turned round, and a dusty grey.
+- **Camera, measured again with the new KvEye (core/kv-island 50d3b68c):** nearer than 1.2 m in 9.3 % of the walk (9.4 % before). Worst, in the street's metres: godown gallery (22, 4.4, 10) 0.6 s, 0.84 m; chawl, top of the iron stair (8, 3.6, -8) 0.5 s, 0.76 m; godown gallery (30, 4.4, 8) 0.4 s, 0.62 m, and below it (30, 0, 18) 0.4 s, 0.82 m. `kv_houses_film` lists them by itself now.
+- **Weakest:** on the godown's west stair one sees a back that only has soft light: readable, but flat.
+
 ## K-56: godown and chawl, second gate (colour)
 `renders/K-56-colour.webp`: eight pictures of the game itself on Middle (day, rain, night). People in them are placed, nobody plays.
 
