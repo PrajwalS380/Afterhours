@@ -63,6 +63,12 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | O-3 The sea at every edge | in review | `renders/O-3.webp`: before and after. 0 walls at the edge of any map; every way out ends in the sea. One more draw | The new ground behind the last houses and round the tram sheds is still bare. O-4 puts things there |
 | O-4 Cover everywhere | in review | `renders/O-4.webp`. Open ground more than 8 m from something to kneel behind: port 9,344 m² before, 13 m² now; lane alone 7,861 before, 16 now. From all 19,578 m² of roofs there is a way down | One shape per kind (two for boats), so on an empty shore one sees the same net frame three times |
 
+## K-59: 3.9 MB back in the phone app (`renders/K-59-space.webp`, left before, right after)
+- 13 pictures of the old menu (`game/ui/pictures`) were stored without loss, though they come from small lossy files: 4,770 KB for pictures of 50 KB. Nobody had written down how to store them, so each build took the engine's first setting.
+- Now their `.import` files are kept (lossy, 0.9): 821 KB. Five pictures of sculpted clothes in the cove the same way. No picture is changed or smaller.
+- **Files of the Lead's that I touched:** the new `.import` files in `game/ui/pictures` and `game/ui/home/things`. No code.
+- **The biggest saving left:** the characters of the old modes (`game/art/characters`), 18.4 MB. They stay as long as the old modes can be played: a question for the owner.
+
 ## K-56: godown and chawl, second gate (colour)
 `renders/K-56-colour.webp`: eight pictures of the game itself on Middle (day, rain, night). People in them are placed, nobody plays.
 
