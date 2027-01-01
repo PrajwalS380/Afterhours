@@ -118,16 +118,24 @@ test("the same night said again, by a lost answer or at the same moment, is paid
   adds_up();
 });
 
-test("alone: half of it, never above your own level, and a shelter only when there was time to reach it", () => {
+test("alone: in full up to level 5, half of it after that, never above your own level, and a shelter only when there was time to reach it", () => {
   start();
   join();
-  const r = tell([night(1, { level: 300, beaten: 11, before: 11, up: true, won: true })]).answers[1];
-  assert.deepStrictEqual([r.embers, r.level], [15 + 10 + 20 + 10 + 13, 1]);
-  assert.strictEqual(tell([night(2, { seconds: 200, up: true, won: true })]).answers[2].embers, 6, "after 200 of 480 seconds no door is open");
+  const full = tell([night(1, { level: 300, beaten: 11, before: 11, up: true, won: true })]).answers[1];
+  assert.deepStrictEqual([full.embers, full.level, bag().n.beaten], [30 + 20 + 40 + 20 + 25, 1, 11]);
+  start();
+  join();
+  bag().level = 6;
+  const long = fact("KV_LEVEL_MINUTES")[5] * 60;
+  const r = tell([night(1, { level: 300, seconds: long, beaten: 11, before: 49, up: true, won: true })]).answers[1];
+  assert.deepStrictEqual([r.embers, r.level], [15 + 10 + 20 + 10 + 13, 6]);
+  assert.strictEqual(tell([night(2, { level: 6, before: 49, seconds: long * 5 / 12, up: true, won: true })]).answers[2].embers, 6 + 10, "after five twelfths no door is open");
   assert.deepStrictEqual([bag().n.survived, bag().n.beaten, bag().sure], [1, 5, {}]);
   const conf = sandbox.socConfig;
   sandbox.socConfig = () => ({ values: { kv_night: { alone: 0.25 } } });
-  assert.strictEqual(tell([night(3, { seconds: 480 })]).answers[3].kauri, 27, "the share is a setting");
+  assert.strictEqual(tell([night(3, { level: 6, seconds: long })]).answers[3].kauri, 27, "the share is a setting");
+  sandbox.socConfig = () => ({ values: { kv_night: { alone_full_to: 6 } } });
+  assert.strictEqual(tell([night(4, { level: 6, seconds: long })]).answers[4].kauri, 108, "and so is up to where it is full");
   sandbox.socConfig = conf;
 });
 
@@ -141,7 +149,7 @@ test("a changed phone that says the best night all day long gets no more than wh
     for (let day = 0; day < 10; day++) {
       now = Date.UTC(2027, 0, 6 + day, 18, 30);                      // midnight in India
       const all = [];
-      for (let i = 0; i < nights; i++) { now += 20 * 60000; all.push(night(day * 100 + i + 1, Object.assign({}, d, { level: d.level || bag().level, before: d.level ? 99 : fact("KV_LEVEL_PEOPLE")[bag().level - 1] - 1, seconds: d.level ? 1e9 : fact("KV_LEVEL_MINUTES")[bag().level - 1] * 60 }))); tell(all.slice(-1)); }
+      for (let i = 0; i < nights; i++) { now += 20 * 60000; all.push(night(day * 100 + i + 1, Object.assign({}, d, { level: d.level || bag().level, beaten: d.level || bag().level > 5 ? d.beaten : fact("KV_LEVEL_PEOPLE")[bag().level - 1] - 1, before: d.level ? 99 : fact("KV_LEVEL_PEOPLE")[bag().level - 1] - 1, seconds: d.level ? 1e9 : fact("KV_LEVEL_MINUTES")[bag().level - 1] * 60 }))); tell(all.slice(-1)); }
     }
     adds_up();
     const s = story();

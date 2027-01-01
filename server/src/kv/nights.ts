@@ -1,4 +1,4 @@
-// What a night brings is said by the server (LB-3, D-5009 to D-5012). The phone's twins are game/kv/home/kv_embers.gd and
+// What a night brings is said by the server (LB-3, D-5007, D-5009 to D-5012). The phone's twins are game/kv/home/kv_embers.gd and
 // kv_story.gd: they show it at once, this decides.
 //
 // Two kinds of night:
@@ -6,11 +6,13 @@
 //       kv_night_said {token, night, of: [{ticket, ago, night: {...}}]}  → {of: [{ok, …} or {ok: false, why}]}      game servers only
 //       The same night again gets "again": nobody is paid twice, and a lost answer does no harm.
 //   one alone on the phone: nobody saw it, so the phone's word is cut to what a person can do in that time, and it is worth
-//       less: kv_night = {"alone": 0.5} in remote config. After twelve nights in one day it brings nothing.
+//       less: kv_night = {"alone": 0.5, "alone_full_to": 5} in remote config. Levels 1 to 5 count in full: everybody plays those
+//       alone. After twelve nights in one day it brings nothing.
 //
 // Level, Embers, the season's clock and the Lantern Trail are counted here and belong to the purse's one record (purse.ts).
 
 const KV_ALONE = 0.5;
+const KV_ALONE_FULL_TO = 5;
 // At most so much of one night that nobody saw: what Embers pay for (five people), and an honest good night of the rest.
 const KV_ALONE_MOST: { [count: string]: number } = { beaten: 5, downs: 8, hits: 60, blows: 60, shots: 400, shots_hit: 60, heads: 5, coats: 3 };
 const KV_DOORS = 0.69;                    // of the night: before the great storm nobody gets into the last shelter
@@ -18,9 +20,11 @@ const KV_SAID = 30;                      // shared nights remembered for each pl
 const KV_SAID_MOST = 50;                 // players in one call
 const KV_SEASONS = 40;                   // past seasons remembered
 
-function kvAlone(nk: nkruntime.Nakama): number {
-  const said = socPlain((socConfig(nk).values || {}).kv_night).alone;
-  return typeof said === "number" && said >= 0 && said <= 1 ? said : KV_ALONE;
+// → [what a night alone is worth, up to which level it counts in full]
+function kvAlone(nk: nkruntime.Nakama): number[] {
+  const said = socPlain((socConfig(nk).values || {}).kv_night);
+  return [typeof said.alone === "number" && said.alone >= 0 && said.alone <= 1 ? said.alone : KV_ALONE,
+    typeof said.alone_full_to === "number" && said.alone_full_to >= 0 ? said.alone_full_to : KV_ALONE_FULL_TO];
 }
 
 // Embers of one night, every part a whole number, as KvEmbers.night.
