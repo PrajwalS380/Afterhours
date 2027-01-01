@@ -1187,6 +1187,7 @@ func _done(o: Dictionary) -> void:
 		return
 	if id.begins_with("coat/"):
 		_wear(clothes.take(o.piece, "me"))
+		deeds.coats += 1
 		_hand_s = 0.7
 		feel.sound("whoosh", -4.0)
 		Haptics.buzz(40, 0.5)
