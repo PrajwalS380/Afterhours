@@ -8,6 +8,7 @@ const MOVES := [["stand", Vector2.ZERO, false, 0.0], ["walk", Vector2(0, 0.45), 
 	["sprint, turn left", Vector2(0, 1), true, 0.6], ["sprint, turn right", Vector2(0, 1), true, -0.6], ["ahead left", Vector2(-0.7, 0.7), false, 0.0], ["ahead right", Vector2(0.7, 0.7), false, 0.0],
 	["fires standing", Vector2.ZERO, false, 0.0, "fire"], ["fires walking", Vector2(0, 0.45), false, 0.0, "fire"], ["fires running", Vector2(0, 1), false, 0.0, "fire"], ["fires going left", Vector2(-1, 0), false, 0.0, "fire"],
 	["fires going right", Vector2(1, 0), false, 0.0, "fire"], ["fires going back", Vector2(0, -1), false, 0.0, "fire"], ["aims walking", Vector2(0, 0.45), false, 0.0, "aim"],
+	["stairs up", Vector2(0, 1), false, 0.0], ["stairs down", Vector2(0, 1), false, 0.0], ["stairs up slowly", Vector2(0, 0.45), false, 0.0], ["stairs up, fires", Vector2(0, 1), false, 0.0, "fire"],
 	["left", Vector2(-1, 0), false, 0.0], ["right", Vector2(1, 0), false, 0.0], ["back", Vector2(0, -1), false, 0.0]]
 var _n := KvSurviveNight.new()
 
@@ -58,6 +59,11 @@ func _ready() -> void:
 		w.screen.move = Vector2.ZERO
 		w.screen.sprinting = false
 		w.place(from, deg_to_rad(-90))
+		if p[0].begins_with("stairs"):
+			var ends := _stairs()
+			var d: Vector3 = ends[1] - ends[0]
+			d = -d if "down" in p[0] else d
+			w.place((ends[1] if "down" in p[0] else ends[0]) - Vector3(d.x, 0, d.z).normalized() * 0.5 + Vector3.UP * 0.05, atan2(-d.x, -d.z))
 		for i in 40:
 			await get_tree().process_frame
 		var yaws := []
@@ -110,10 +116,26 @@ func _ready() -> void:
 			side.append(rad_to_deg(atan2(tall.dot(to.cross(Vector3.UP)), tall.y)))
 			ahead.append(rad_to_deg(atan2(tall.dot(to), tall.y)))
 			off.append(w.look.bone_at("wrist_L").distance_to(w.look.reach[0]))
+		if p[0].begins_with("stairs"):
+			print("  came to ", w.body.global_position.y)
 		print("HOLD %-19s barrel %4.0f (%4.0f..%4.0f)  up %4.0f (%4.0f..%4.0f)  left wrist to wood %.2f..%.2f m  leans %3.0f right (%3.0f..%3.0f), %3.0f ahead" % [p[0], _mean(yaws), yaws.min(), yaws.max(), _mean(ups), ups.min(), ups.max(), off.min(), off.max(), _mean(side), side.min(), side.max(), _mean(ahead)])
 	if pic:
 		sheet.save_png(str(a.out))
 	OS.kill(OS.get_process_id())
+
+
+## The longest flight of the tram shed: [foot, head]
+func _stairs() -> Array:
+	var town: Dictionary = KvTowns.all().filter(func(t: Dictionary) -> bool: return t.kind == 2)[0]
+	var ways := KvStreet.ways("tram_shed")
+	var best := []
+	for l: Array in ways.links:
+		var a: Vector3 = ways.points[l[0]][0]
+		var b: Vector3 = ways.points[l[1]][0]
+		if l[2] == "stair" and (best.is_empty() or absf(a.y - b.y) > absf(best[0].y - best[1].y)):
+			best = [a, b] if a.y < b.y else [b, a]
+	print("STAIRS ", best)
+	return best.map(func(q: Vector3) -> Vector3: return town.at * q)
 
 
 func _mean(v: Array) -> float:
