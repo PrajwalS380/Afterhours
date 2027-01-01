@@ -81,3 +81,18 @@ func test_the_heavier_it_kicks_the_more_it_jumps() -> void:
 		peak = maxf(peak, g.kick)
 	assert_true(peak > 0.4, "one feels each shot: %.2f" % peak)
 	assert_true(g.kick < peak * 0.55, "and it is nearly back when the next comes: %.2f of %.2f" % [g.kick, peak])
+
+
+## Over the sights the smoke stays thin: the lamp of the flash, far stronger than any lantern, doesn't light it.
+func test_the_flash_does_not_light_the_smoke() -> void:
+	var s := KvShots.new()
+	add_child(s)
+	s.flash(Vector3.ZERO, Vector3.BACK, 1.0)
+	s.smoke(Vector3.ZERO, Vector3.BACK, 1.0, 1.0)
+	var lamps := s.find_children("*", "OmniLight3D", true, false)
+	var smoke := s.find_children("*", "CPUParticles3D", true, false)
+	assert_true(lamps.size() > 0 and smoke.size() == 1, "both are there")
+	for l: OmniLight3D in lamps:
+		assert_eq(l.light_cull_mask & (smoke[0] as CPUParticles3D).layers, 0, "not this one")
+	assert_true((smoke[0] as CPUParticles3D).layers & 0xFFFFF != 0, "a lantern still does")
+	s.queue_free()

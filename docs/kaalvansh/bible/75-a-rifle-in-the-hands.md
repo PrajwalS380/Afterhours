@@ -25,7 +25,7 @@ It hung on the shoulder blades, and stood off the back of whoever leaned far ahe
 
 ## The licence
 
-The set is from Mixamo (Adobe). Until the full list of restrictions on Adobe's own page has been read, neither the files nor the numbers made from them are in git or in a phone build. The files themselves never will be.
+The set is from Mixamo (Adobe). Adobe's own page allows them royalty free in commercial video games (D-1990). The numbers made from them are in git and in the phone build; the original files never are.
 
 ## Looking round an edge
 

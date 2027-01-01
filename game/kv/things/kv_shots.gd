@@ -14,6 +14,7 @@ const TAIL := {"revolver": "pistol", "vesper": "pistol", "khatmal": "small", "ba
 	"longshot": "heavy", "rifle": "heavy", "longeye": "heavy", "shotgun": "shot", "breaker": "shot"}
 const HANDS := {"revolver": "drum", "shotgun": "drum", "rifle": "bolt", "longeye": "bolt", "breaker": "pump"}      ## all others: "mag"
 const CASES := 26
+const AIR := 1 << 17                      ## what is smoke: the flash doesn't light it, its lamp is so strong that thin smoke became a white ball
 ## length and thickness of the empty case (m), m/s it leaves with, and is it paper with a brass foot?
 const CASE := {"revolver": [0.030, 0.0056, 0.3, false], "vesper": [0.019, 0.0050, 2.6, false], "khatmal": [0.018, 0.0048, 3.0, false], "bagula": [0.021, 0.0050, 2.9, false], "kestrel": [0.043, 0.0048, 3.3, false],
 	"shikra": [0.040, 0.0056, 3.1, false], "winch": [0.050, 0.0060, 2.8, false], "longshot": [0.052, 0.0060, 3.0, false], "rifle": [0.054, 0.0060, 1.9, false], "longeye": [0.054, 0.0060, 1.9, false],
@@ -68,6 +69,7 @@ func _ready() -> void:
 		var l := OmniLight3D.new()
 		l.omni_attenuation = 1.4
 		l.shadow_enabled = false
+		l.light_cull_mask = 0xFFFFF & ~AIR
 		l.visible = false
 		add_child(l)
 		var f := MeshInstance3D.new()
@@ -222,7 +224,7 @@ static func _fire() -> ArrayMesh:
 func smoke(at: Vector3, way: Vector3, loud: float, aimed := 0.0, mouth := Callable()) -> void:
 	if _flames.is_empty():
 		return
-	var p := cloud(int(lerpf(9.0, 3.0, aimed) * loud) + 2, 1.5, Color(0.78, 0.78, 0.77, lerpf(0.34, 0.045, aimed)), lerpf(0.10, 0.07, aimed), 0.50 * sqrt(loud))
+	var p := cloud(int(lerpf(10.0, 4.0, aimed) * loud) + 2, 1.5, Color(0.86, 0.85, 0.83, lerpf(0.42, 0.14, aimed)), lerpf(0.10, 0.07, aimed), 0.62 * sqrt(loud))
 	p.direction = way
 	p.spread = 13.0
 	p.initial_velocity_min = 0.4
@@ -251,18 +253,21 @@ func _let_out(id: int, mouth: Callable) -> void:
 static func cloud(n: int, life: float, c: Color, from: float, to: float) -> CPUParticles3D:
 	var p := KvGuns._puff(n, life, c, from, to)
 	if not _mesh.has("cloud"):
-		var side := 64
+		var side := 128
 		var img := Image.create(side, side, true, Image.FORMAT_RGBA8)
 		var noise := FastNoiseLite.new()
 		noise.seed = 5
-		noise.frequency = 0.035
-		noise.fractal_octaves = 4
+		noise.frequency = 0.030
+		noise.fractal_octaves = 5
+		noise.domain_warp_enabled = true         # torn and drawn out, as smoke is
+		noise.domain_warp_amplitude = 22.0
+		noise.domain_warp_frequency = 0.022
 		for y in side:
 			for x in side:
 				var q := Vector2(x + 0.5, y + 0.5) / side * 2.0 - Vector2.ONE
 				var n_ := noise.get_noise_2d(x, y)
-				var a := smoothstep(0.0, 0.75, 1.0 - q.length() * (1.0 + 0.75 * n_)) * smoothstep(1.0, 0.8, q.length())
-				img.set_pixel(x, y, Color(1, 1, 1, a * (0.72 + 0.7 * n_)))
+				var a := smoothstep(0.0, 1.0, 1.0 - q.length()) * smoothstep(-0.30, 0.42, n_ + 0.25 - 0.45 * q.length())
+				img.set_pixel(x, y, Color(1, 1, 1, a))
 		img.generate_mipmaps()
 		var m: StandardMaterial3D = (p.mesh as QuadMesh).material.duplicate()
 		m.albedo_texture = ImageTexture.create_from_image(img)
@@ -273,6 +278,7 @@ static func cloud(n: int, life: float, c: Color, from: float, to: float) -> CPUP
 		quad.material = m
 		_mesh.cloud = quad
 	p.mesh = _mesh.cloud
+	p.layers = AIR
 	p.angle_max = 360.0
 	p.angular_velocity_min = -40.0
 	p.angular_velocity_max = 40.0
