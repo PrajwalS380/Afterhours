@@ -121,10 +121,9 @@ func moved_by(gap: Vector3) -> void:
 	_slip = _slip - gap if gap.length() < 3.0 else Vector3.ZERO
 
 
-## One foot slips and holds: the picture drops by a hand, breath goes. You stay where you are.
+## One foot slips and holds, breath goes. You stay where you are, and so does the picture: only the body shows it (D-1997).
 func stumble(seconds: float) -> void:
 	stumbling = seconds
-	_slip += Vector3(0, -0.24, 0)
 	body.pace.breath = maxf(body.pace.breath - 0.35, 0.2)
 
 
