@@ -1,6 +1,6 @@
 class_name KvSurviveWire
 extends RefCounted
-## The packets of a shared survival night, 15 times a second. Your own body exactly, everybody else you may know of in 13
+## The packets of a shared survival night, 15 times a second. Your own body exactly, everybody else you may know of in 14
 ## bytes. What happens (a blow, a shot, a coat taken) goes as events beside it.
 
 const SNAP := 11
@@ -8,7 +8,7 @@ const PALE := 12
 const PALE_EACH := 7
 const CREW_EACH := 10
 const HEAD := 54
-const EACH := 13
+const EACH := 14
 const STATES := ["up", "down", "out", "in"]
 
 enum Flag { HANDS = 4, GUARD = 8, RAISED = 16, SIGHTS = 32, FIGHTS = 64, KNEELS = 128 }
@@ -61,6 +61,7 @@ static func person(o: KvSurvivor) -> PackedByteArray:
 	b.put_u8(bits)
 	b.put_8(clampi(roundi(o.pitch * 80.0), -127, 127))
 	b.put_8(clampi(roundi(o.head_turn() * 40.0), -127, 127))
+	b.put_8(o.own_lean)
 	return b.data_array
 
 
@@ -145,5 +146,6 @@ static func decode(data: PackedByteArray) -> Dictionary:
 		o.bits = b.get_u8()
 		o.pitch = b.get_8() / 80.0
 		o.head = b.get_8() / 40.0
+		o.lean = clampi(b.get_8(), -1, 1)
 		s.others[n] = o
 	return s

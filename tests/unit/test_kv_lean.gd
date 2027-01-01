@@ -81,6 +81,58 @@ func test_the_head_comes_past_the_wall_and_so_does_the_shot() -> void:
 	n.free()
 
 
+## Its own sign, without a wall and without a gun (D-1993).
+func test_whoever_wants_to_leans_anywhere() -> void:
+	var n := await _night()
+	var sc := n.walker.screen
+	var at := Vector3(0, 300.0, 0)
+	var floor_ := _wall(at + Vector3.DOWN * 0.5, Vector3(40, 1, 40))
+	n.walker.place(at + Vector3.UP * 0.02, 0.0)
+	for i in 25:
+		await _tree().physics_frame
+	var was := n.walker.look.bone_at("head")
+	var mid := sc.spot("lean")
+	var by := Vector2(sc.rad("lean") * 0.5, 0)
+	for s: int in [-1, 1]:
+		sc.finger_down(7, mid + by * s)
+		await _tree().physics_frame
+		sc.finger_up(7, mid + by * s)
+		for i in 30:
+			await _tree().physics_frame
+		assert_near(n.walker.look.peek, float(s), 0.01, "a tap, and they stay leaning")
+		var out := (n.walker.look.bone_at("head") - was).x * s
+		assert_true(out > 0.30 and out < 0.58, "%.2f m to that side" % out)
+		assert_near(n.head_of("me").x, n.walker.look.bone_at("head").x, 0.13, "who aims at the head hits it there")
+		assert_true(absf(n.walker.eye.global_basis.get_euler().z) > 0.2, "the picture tilts")
+	sc.finger_down(7, mid + by)
+	sc.finger_up(7, mid + by)
+	for i in 30:
+		await _tree().physics_frame
+	assert_near(n.walker.look.peek, 0.0, 0.01, "the same side again: straight")
+	sc.finger_down(7, mid + by)
+	for i in 30:
+		await _tree().physics_frame
+	assert_near(n.walker.look.peek, 1.0, 0.01)
+	sc.finger_move(7, mid - by, -by * 2.0)
+	for i in 40:
+		await _tree().physics_frame
+	assert_near(n.walker.look.peek, -1.0, 0.01, "slid across: the other side")
+	sc.finger_up(7, mid - by)
+	for i in 30:
+		await _tree().physics_frame
+	assert_near(n.walker.look.peek, 0.0, 0.01, "held, and let go: straight")
+	var wall := _wall(at + Vector3(0.50, 1, 0), Vector3(0.1, 4, 4))
+	await _tree().physics_frame
+	await _tree().physics_frame
+	sc.lean = 1
+	for i in 30:
+		await _tree().physics_frame
+	assert_near(n.walker.look.peek, 0.0, 0.01, "never into a wall")
+	wall.free()
+	floor_.free()
+	n.free()
+
+
 func test_low_behind_a_wall_the_head_comes_up_over_it() -> void:
 	var n := await _night()
 	n.pick_up(n.arms.put("rifle", Transform3D.IDENTITY), "me")

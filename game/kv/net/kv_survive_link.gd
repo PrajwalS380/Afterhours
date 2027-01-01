@@ -98,6 +98,10 @@ func look(aside: float, dt: float) -> void:
 	_do({"do": "look", "a": aside})
 
 
+func lean(to: int) -> void:
+	_do({"do": "lean", "to": to})
+
+
 func aim(yes: bool) -> void:
 	_do({"do": "aim", "on": yes})
 

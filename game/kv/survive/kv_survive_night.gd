@@ -1832,7 +1832,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		walker.through_glass = false
 		walker.eye.sights = false
 		walker.eye.aim = move_toward(walker.eye.aim, 0.0, dt / 0.15)
-		walker.eye.peek = 0.0
+		walker.eye.peek = walker.look.peek
 		_rise = Vector2.ZERO
 		_settle = 0.0
 		_settle_v = 0.0
@@ -2256,6 +2256,9 @@ func head_of(who: String) -> Vector3:
 
 
 ## Whoever aims into a wall beside its edge leans out past it.
+var _lean_told := 0
+
+
 func _leans(dt: float) -> void:
 	for who: String in rules.people:
 		if who != "me" and not others.has(who):
@@ -2265,7 +2268,12 @@ func _leans(dt: float) -> void:
 		var b: PlayerBody = walker.body if who == "me" else others[who].body
 		var want := 0
 		var over := false
-		if g and g.aiming and g.loading == "" and rules.people[who].state == "up" and b.stance != PlayerBody.Stance.PRONE and not b.is_sliding() and b.horizontal_speed() < KvLean.FAST:
+		var own: int = walker.screen.lean if who == "me" else others[who].own_lean
+		if own != 0 and (rules.people[who].state != "up" or b.stance == PlayerBody.Stance.PRONE or b.is_sliding() or b.horizontal_speed() > KvLean.FAST or not KvLean.room(get_world_3d().direct_space_state, where(who) + unseen_head(b, walker.facing if who == "me" else others[who].facing), (walker.facing if who == "me" else others[who].facing) - PI, own)):
+			own = 0
+		if own != 0:
+			want = own
+		elif g and g.aiming and g.loading == "" and rules.people[who].state == "up" and b.stance != PlayerBody.Stance.PRONE and not b.is_sliding() and b.horizontal_speed() < KvLean.FAST:
 			var facing: float = walker.facing if who == "me" else others[who].facing
 			var eye := where(who) + unseen_head(b, facing)
 			var space := get_world_3d().direct_space_state
@@ -2657,6 +2665,11 @@ func _physics_process(dt: float) -> void:
 	rules.step(quick)
 	if link == null:
 		_trunks_come(dt)
+	if walker.screen.lean != 0 and walker.body.horizontal_speed() > KvPace.RUNS:      # whoever sprints has stood up straight
+		walker.screen.lean = 0
+	if link and walker.screen.lean != _lean_told:
+		_lean_told = walker.screen.lean
+		link.lean(_lean_told)
 	_leans(dt)
 	_fights(dt)
 	if link == null:

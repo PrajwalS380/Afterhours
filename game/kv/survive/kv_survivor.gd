@@ -44,6 +44,7 @@ var _lost_at := Vector3.INF
 var _crumbs: Array[Vector3] = []         ## the way they came into this house, from the lane on
 var _no_arm := false                     ## couldn't get at one: leaves it
 var num := 0                             ## the same number on every phone of a shared night
+var own_lean := 0                        ## −1, 1: they lean that way because they want to
 var pitch := 0.0                         ## rad, how high they look
 var real := false                        ## a player with a phone
 var points_at := Vector3.ZERO            ## where a real one aims

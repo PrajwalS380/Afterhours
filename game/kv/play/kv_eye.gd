@@ -9,6 +9,7 @@ const UP := 1.84
 const CLOSER := 1.80                     ## m it comes nearer when you run: you see the back work (D-1983)
 const POST := 1.25                       ## m before the lens where a post is left out
 const PLAIN_NEAR := 0.05
+const TILTS := 0.26                       ## rad the picture tilts for who leans: 15°
 const NEARER := 1.25                     ## m it comes nearer in a fight
 const ROOM := 2.2                        ## m behind you inside a house: over the shoulder, above the furniture (chapter 71)
 const OVER_IT := 2.6                     ## m, to see what the hands do
@@ -168,7 +169,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	var want := feet + Vector3.UP * (UP + high - 0.55 * low + 0.22 * _aside - 0.20 * _rush - 0.02 * _fight - 0.34 * _tight)
 	_at = want if not _at.is_finite() or _at.distance_to(want) > 3.0 else _at.lerp(want, late)
 	var space := get_world_3d().direct_space_state
-	_side = lerpf(_side, (SIDE * off_side + 0.14 * _fight + 0.24 * _aside) * shoulder, 1.0 - exp(-7.0 * dt))
+	_side = lerpf(_side, (SIDE * off_side + 0.14 * _fight + 0.24 * _aside) * lerpf(shoulder, signf(peek) if peek != 0.0 else shoulder, absf(peek)) + 0.10 * peek, 1.0 - exp(-7.0 * dt))
 	var jumped := not _last.is_finite() or _last.distance_to(feet) > 3.0
 	var soft := 1.0 - exp(-14.0 * dt)
 	_go = Vector3.ZERO if jumped else _go.lerp((feet - _last) / maxf(dt, 0.001), soft)
@@ -328,7 +329,7 @@ func _hand(out: float) -> Basis:
 		return Basis.IDENTITY
 	var struck := Basis(Vector3.RIGHT, -_knock.y * shakes) * Basis(Vector3.BACK, -_knock.x * shakes)
 	var a := HAND * (1.0 + 3.0 * out) * (1.0 if breathes else 0.0)
-	struck *= Basis(Vector3.BACK, -0.07 * peek)
+	struck *= Basis(Vector3.BACK, -TILTS * peek)
 	var breath := Basis(Vector3.RIGHT, a * (sin(_t * 1.1) * 0.6 + sin(_t * 2.7 + 1.0) * 0.3 + sin(_t * lerpf(1.6, 5.0, out)) * out)) \
 		* Basis(Vector3.UP, a * (sin(_t * 0.8 + 2.0) * 0.6 + sin(_t * 1.9) * 0.3))
 	_steady = struck * breath

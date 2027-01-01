@@ -26,3 +26,11 @@ It hung on the shoulder blades, and stood off the back of whoever leaned far ahe
 ## The licence
 
 The set is from Mixamo (Adobe). Until the full list of restrictions on Adobe's own page has been read, neither the files nor the numbers made from them are in git or in a phone build. The files themselves never will be.
+
+## Looking round an edge
+
+The body could already lean past the edge of a wall by itself, but only while aiming, and the picture hardly showed it. Now there is a sign for it, above the stick: its left half leans to the left, its right half to the right. A tap keeps it until the same side is tapped again. Held, it lasts as long as the thumb. Slid across, it changes sides. The picture tilts by 15° and the camera goes over to that shoulder. Nobody leans into a wall, on the belly, sliding or faster than 2.2 m/s, and a sprint ends it. The others see it, and the server puts the head where they see it.
+
+## Posts
+
+Posts that go by between you and the camera no longer pull the picture in. One that is right before the lens is left out of the picture for that moment. Walls still bring the camera in, and never open.

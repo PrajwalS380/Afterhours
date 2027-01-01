@@ -52,6 +52,10 @@ var _look := -1
 var _look_sum := Vector2.ZERO
 var _big := -1
 var _low := -1
+var _lean := -1                          ## the finger on the sign for looking round an edge
+var _lean_s := 0.0
+var _lean_was := 0
+var lean := 0                            ## −1 left, 1 right: you lean that way until you tap it again, or only while you hold it (D-1993)
 const HOLD_MS := 380
 var voice: KvVoice                       ## set by the night
 var name_of_num := Callable()            ## num → the name of who speaks
@@ -196,6 +200,11 @@ func finger_down(i: int, p: Vector2) -> void:
 	elif _low < 0 and _on("low", p):
 		_low = i                                 # at once, when the finger comes down
 		crouch_pressed.emit()
+	elif _lean < 0 and _on("lean", p):
+		_lean = i
+		_lean_s = 0.0
+		_lean_was = lean
+		lean = -1 if p.x < spot("lean").x else 1
 	elif _small_under(p) != "":
 		_small[i] = _small_under(p)
 		match _small[i]:
@@ -290,6 +299,9 @@ func finger_move(i: int, p: Vector2, by: Vector2) -> void:
 		_look_sum += by
 	elif i == _round:
 		_round_sum += by
+	elif i == _lean:                         # slide across it: to the other side
+		if absf(p.x - spot("lean").x) > rad("lean") * 0.18:
+			lean = -1 if p.x < spot("lean").x else 1
 	elif i == _big and hand.locked().get("flick", false):
 		if p.distance_to(_big_from) > big_r() * FLICK:
 			_big = -1
@@ -343,6 +355,10 @@ func finger_up(i: int, p: Vector2, broken := false) -> void:
 	elif i == _fire:
 		_fire = -1
 		fire_let_go.emit()
+	elif i == _lean:
+		_lean = -1
+		if broken or _lean_s > 0.28 or lean == _lean_was:
+			lean = 0
 	elif i == _low:
 		_low = -1
 		if sits and str(KvPrefs.v("crouch")) == "hold":
@@ -377,6 +393,8 @@ func let_go() -> void:
 	_look = -1
 	_big = -1
 	_low = -1
+	_lean = -1
+	lean = 0
 	_small = {}
 	runs_on = false
 	_leaf = -1
@@ -431,6 +449,7 @@ func _process(delta: float) -> void:
 	_place_takedown()
 	_place_bag()
 	_aim_s += delta
+	_lean_s += delta
 	if voice and "ear" in _small.values() and Time.get_ticks_msec() - _ear_at >= HOLD_MS and not voice.spoke().is_empty():
 		voices_open = true
 	_mark = maxf(_mark - delta / 0.28, 0.0)
@@ -881,6 +900,7 @@ func _draw() -> void:
 		draw_string_outline(TYPE, _safe().position + Vector2(_r(0.02), _r(0.04)), "FPS %d" % _fps, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_r(0.028)), 4, Color(0, 0, 0, 0.6))
 		draw_string(TYPE, _safe().position + Vector2(_r(0.02), _r(0.04)), "FPS %d" % _fps, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_r(0.028)), Color(INK, 0.8))
 	_sign("low", _low >= 0, "", sits)
+	_sign("lean", _lean >= 0, "", lean != 0)
 	_sign("lie", "lie" in _small.values(), "", lies)
 	_sign("jump", _jump >= 0)
 	_sign("eye", _round >= 0)
