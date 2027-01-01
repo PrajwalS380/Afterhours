@@ -94,39 +94,26 @@ func test_running_rocks_the_pack_but_never_into_the_back() -> void:
 	b.free()
 
 
-func test_the_picture_goes_with_the_feet_and_can_be_kept_still() -> void:
-	var e := KvEye.new()
-	add_child(e)
-	for quiet: bool in [false, true]:
-		e.calm = quiet
-		e._foot = Vector3.ZERO
-		e._foot_v = Vector3.ZERO
-		e.stepped(1.0, 6.0)
-		var far := 0.0
-		for i in 40:
-			e.follow(Vector3.ZERO, Vector3(0, 1.6, 0), 0.0, 0.0, 1.0 / 60.0)
-			far = maxf(far, e._foot.length())
-		assert_true(far == 0.0 if quiet else far > 0.006 and far < 0.03, "%s %.4f" % [quiet, far])
-	e.free()
-
-
-func test_your_own_shot_shakes_the_picture_but_not_the_aim() -> void:
-	var e := KvEye.new()
-	add_child(e)
-	for quiet: bool in [false, true]:
-		e.calm = quiet
-		e.breathes = false
-		e._shot = Vector3.ZERO
-		e._shot_v = Vector3.ZERO
-		e.follow(Vector3.ZERO, Vector3(0, 1.6, 0), 0.0, 0.0, 1.0 / 60.0)
-		var to := e.ahead()
-		var far := 0.0
-		for i in 60:
-			if i < 30 and i % 6 == 0:
-				e.shot(2.0)
-			e.follow(Vector3.ZERO, Vector3(0, 1.6, 0), 0.0, 0.0, 1.0 / 60.0)
-			far = maxf(far, (-e.global_basis.z).angle_to(to))
-			assert_true(e.ahead().angle_to(to) < 0.0005, "the aim stays: %.5f" % e.ahead().angle_to(to))
-		assert_true(far < 0.0005 if quiet else far > 0.006 and far < 0.05, "%s %.4f" % [quiet, far])
-		assert_true(e._shot.length() < 0.001, "gone half a second after the last: %.5f" % e._shot.length())
-	e.free()
+## The owner, 1 January: the picture never shakes. Not in a sprint, not out of breath, through no lens (D-1997).
+func test_the_picture_never_shakes() -> void:
+	for own: bool in [false, true]:
+		for aim: float in [0.0, 1.0]:
+			var e := KvEye.new()
+			add_child(e)
+			e.first_person = own
+			e.aim = aim
+			var was := Basis.IDENTITY
+			var low := INF
+			var high := -INF
+			var turned := 0
+			for i in 180:
+				var w := TAU * 2.8 * i / 60.0
+				e.follow(Vector3(0, 0, i * 0.09), Vector3(0.02 * sin(w / 2.0), 1.6 + 0.04 * sin(w), i * 0.09 + 0.1), 0.0, 1.0, 1.0 / 60.0)
+				if i > 90:
+					turned += int(not was.is_equal_approx(e.global_basis))
+					low = minf(low, e.global_position.y)
+					high = maxf(high, e.global_position.y)
+				was = e.global_basis
+			assert_eq(turned, 0, "it never turns by itself")
+			assert_true(high - low < 0.012, "own %s, aim %.0f: %.1f cm up and down, while the head goes 8" % [own, aim, (high - low) * 100.0])
+			e.free()

@@ -42,7 +42,6 @@ func _ready() -> void:
 	w.hold_eye = false
 	w.unseen = false
 	w.rest = false
-	w.eye.calm = true
 	_n._take_in_hand("me", str(a.get("kind", "khatmal")), 20, 40)
 	w.place(Vector3(20.0, _n.lane.plan.level(20.0, 0.0) + 0.05, 0.0), -PI / 2.0)
 	for i in 60:

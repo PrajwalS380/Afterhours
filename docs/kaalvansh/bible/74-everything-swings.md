@@ -28,7 +28,7 @@ Nothing that swings has a movement of its own. It is a weight on a soft spring, 
 - **The gun** goes with the shoulders. Over the sights almost nothing of it is left, so aiming stays calm.
 - **The head** is heavy: it nods with each landing and comes after the shoulders.
 - **A skirt** that is pulled through the air flutters, more the faster you run, less when it is wet.
-- **The picture** goes down with each foot that really lands and to the side with every other. Running brings it 45 cm nearer, and the lens no longer widens. "Camera shake" and the calm camera in the settings still turn it off.
+- **The picture** stays still, whatever the body does (chapter 75). Running only brings it nearer.
 - All of it is counted only within 16 m of the eye.
 
 ## Your own shots

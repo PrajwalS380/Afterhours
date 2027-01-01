@@ -923,7 +923,7 @@ var _step_mean := Quaternion.IDENTITY
 
 ## Where somebody with a rifle has the palm at its trigger, and where the barrel points, in the world. [] when that isn't shown.
 func carries() -> Array:
-	if _m == null or _rifle <= 0.0 or not _m.armed():
+	if _m == null or _rifle <= 0.0 or _m.palm() == Vector3.ZERO:
 		return []
 	var b := Basis(Vector3.UP, _m.heading)
 	var mid := (bone_at("upperarm01_L") + bone_at("upperarm01_R")) * 0.5

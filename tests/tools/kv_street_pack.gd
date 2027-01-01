@@ -43,7 +43,7 @@ func _ready() -> void:
 				var b := int(c[1]) + (int(c[2]) - int(c[1])) * (k + 1) / parts
 				var m := _mesh(f, w, tri, a, b, c[3])
 				var name_: String = String(c[0]) + ("~%d" % k if k else "")
-				ResourceSaver.save(m, OUT + name_ + ".res", ResourceSaver.FLAG_COMPRESS)
+				ResourceSaver.save(m, OUT + name_ + ".res")
 				var size := FileAccess.get_file_as_bytes(OUT + name_ + ".res").size()
 				made.append([name_, size])
 				if size > MOST:
@@ -62,7 +62,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int, coarse: bool) -> ArrayMesh:
+func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int, coarse: bool) -> KvPressedMesh:
 	var of := {}
 	var index := PackedInt32Array()
 	var take := PackedInt32Array()
@@ -86,6 +86,7 @@ func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int,
 	var K0 := PackedByteArray()
 	var K1 := PackedByteArray()
 	var B := func(x: float) -> int: return clampi(roundi(x * 255.0), 0, 255)
+	var L := func(x: float) -> int: return mini(roundi(clampf(x, 0.0, 1.0) * 127.5) * 2, 255)      # light in 128 steps of its fourth root: nobody sees them, and half the noise needs no space
 	for v in take:
 		var o := v * w
 		var from := o + 26 if coarse else o
@@ -100,7 +101,7 @@ func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int,
 		K0.append_array([int(f[o + 17]), int(f[o + 18]), B.call(f[o + 19]), B.call(f[o + 20])])
 		var metal := f[o + 21]
 		var glow := f[o + 22]
-		K1.append_array([B.call(f[o + 23]), B.call(f[o + 24]), B.call(f[o + 25]), B.call(0.502 + glow / 6.0) if glow > 0.0 else B.call(metal * 0.49)])
+		K1.append_array([L.call(f[o + 23]), L.call(f[o + 24]), L.call(f[o + 25]), B.call(0.502 + glow / 6.0) if glow > 0.0 else B.call(metal * 0.49)])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = P
@@ -112,6 +113,7 @@ func _mesh(f: PackedFloat32Array, w: int, tri: PackedInt32Array, a: int, b: int,
 	arr[Mesh.ARRAY_CUSTOM0] = K0
 	arr[Mesh.ARRAY_CUSTOM1] = K1
 	arr[Mesh.ARRAY_INDEX] = index
-	var m := ImporterMesh.new()                             
-	m.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "", Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
-	return m.get_mesh()
+	KvPressedMesh.packing = true
+	var m := KvPressedMesh.new()
+	m.pressed = [KvPressed.press(arr, KvPressed.HOUSE)]
+	return m

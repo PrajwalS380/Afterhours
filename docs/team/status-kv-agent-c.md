@@ -27,6 +27,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
 | K-26 Passers-by | joined by the Lead. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
+| K-61 Houses in half the space | in review. **Open: the loading time on a phone** | `renders/K-61.webp`: before (left) and after. 1,000 files checked, none different | The houses load a quarter of a second longer on our test machine |
 | K-55 The proof street | **third gate, in review** | `renders/K-55.webp`; film sent; first gate: `renders/K-55-grey.webp`, `renders/K-55-plan.webp` | The surface shader must be measured on a real phone |
 | K-27 Life behind windows | not begun: left out for now, by order of the Lead (24 December) | | |
 | K-29 Shelters that fail | in review. **Open: the time on a phone** | `renders/K-29.webp`: all five kinds at the third sign, breaking, and as they stay. A film of 49 s from real play went to the owner | The broken bricks along the wall's hole sit too evenly, like a comb |
@@ -70,6 +71,37 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - **The tyres in the works hall were black because they were built inside out**, not because of their colour. Turned round, and a dusty grey.
 - **Camera, measured again with the new KvEye (core/kv-island 50d3b68c):** nearer than 1.2 m in 9.3 % of the walk (9.4 % before). Worst, in the street's metres: godown gallery (22, 4.4, 10) 0.6 s, 0.84 m; chawl, top of the iron stair (8, 3.6, -8) 0.5 s, 0.76 m; godown gallery (30, 4.4, 8) 0.4 s, 0.62 m, and below it (30, 0, 18) 0.4 s, 0.82 m. `kv_houses_film` lists them by itself now.
 - **Weakest:** on the godown's west stair one sees a back that only has soft light: readable, but flat.
+## K-59: 3.9 MB back in the phone app (`renders/K-59-space.webp`, left before, right after)
+- 13 pictures of the old menu (`game/ui/pictures`) were stored without loss, though they come from small lossy files: 4,770 KB for pictures of 50 KB. Nobody had written down how to store them, so each build took the engine's first setting.
+- Now their `.import` files are kept (lossy, 0.9): 821 KB. Five pictures of sculpted clothes in the cove the same way. No picture is changed or smaller.
+- **Files of the Lead's that I touched:** the new `.import` files in `game/ui/pictures` and `game/ui/home/things`. No code.
+- **The biggest saving left:** the characters of the old modes (`game/art/characters`), 18.4 MB. They stay as long as the old modes can be played: a question for the owner.
+
+## K-61: houses in half the space (1 January 2027)
+
+The phone file is nearly full, so before the tram shed I looked at how our shapes lie in it. The engine cuts each saved mesh
+into slices of 4 KB and packs each for itself. `KvPressed` puts each kind of number together (all heights, all colours …) and
+counts triangles from one corner to the next. Same shapes, much less space:
+
+| | before | now |
+|---|---|---|
+| lane and port quarter, all houses | 19.7 MB | 11.1 MB |
+| streets of K-55 and K-58 | 11.2 MB | 6.7 MB |
+| the port from far away | 3.3 MB | 1.9 MB |
+
+In the phone file, which is packed once more, that is **13.2 MB less**.
+
+- **The same to look at:** `kv_press` compares each file after writing it: same triangles, same coarse versions, no corner moved
+  by more than half a millimetre or so, no direction by more than 2.6 degrees. None was different.
+- **The price:** unpacking. All houses of the lane and the port take 0.55 s in place of 0.28 s on our test machine, a street
+  0.28 in place of 0.24 s, on all cores, behind the loading picture.
+- **A fault of mine, found and mended:** one of ten runs of a picture tool hung at its end when several cores read the files. Now the
+  main core reads and the others only turn bytes into numbers: 36 of 36 runs end cleanly.
+- **Left as they were, on purpose:** guns, things and clothes. They would give another 5 MB, but they are read while people play
+  and a pressed one takes three times as long. D-3114.
+- **For whoever packs houses anew:** run `tests/tools/kv_press.tscn -- --all DIR` afterwards; a test says so if you forget.
+
+Decision **D-3114 (Recommended):** only what loads behind the loading picture is pressed.
 
 ## K-56: godown and chawl, second gate (colour)
 `renders/K-56-colour.webp`: eight pictures of the game itself on Middle (day, rain, night). People in them are placed, nobody plays.

@@ -64,6 +64,7 @@ var jumps := 0                           ## for measuring
 var low := [0.0, 0.0]                    ## m the ground under this foot is below that under the hips
 var _tip := [0.0, 0.0]                   ## rad: a foot left behind rises farther onto its ball than the recorded one
 
+var _gun := PackedFloat32Array([0, 0, 0, 0, 0, 0])      ## palm and barrel as last shown: they stay for whoever lays them aside softly (D-1996)
 var _off: PackedFloat32Array
 var _off_v: PackedFloat32Array
 var _foot_off := [Vector2.ZERO, Vector2.ZERO]
@@ -248,6 +249,8 @@ func step(dt: float, pos: Vector3, way: float, velocity: Vector3) -> void:
 	_fade(dt)
 	for i in _w:
 		now[i] = row[i] + _off[i]
+	if armed():
+		_gun = now.slice(GUN, GUN + 6)
 	for i in 2:
 		_foot(i, dt, p, row)
 
@@ -495,6 +498,9 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 			_off_v[i] += clampf((was[i] - goes[i]) - (will[i] - new[i]), -0.4, 0.4) * _hz
 	for i in range(0 if first else 3, FEET):
 		_off[i] = old[i] - new[i] if not first else 0.0
+	if armed():                                        # and the gun goes over from where it was, like hips and arms
+		for i in 6:
+			_off[GUN + i] = _gun[i] - new[GUN + i] if _gun[5] != 0.0 or _gun[3] != 0.0 else 0.0
 	for s: int in ([] if first else [HIPS, CHEST, HEAD]):                # the same turn can be said in two ways: take the near one
 		var d := 0.0
 		for c in 4:
@@ -544,11 +550,12 @@ func armed() -> bool:
 
 ## The palm at the trigger, from between the shoulders, m: x to the left, z where they look.
 func palm() -> Vector3:
-	return Vector3(now[GUN], now[GUN + 1], now[GUN + 2]) * leg if armed() else Vector3.ZERO
+	return Vector3(_gun[0], _gun[1], _gun[2]) * leg
 
 
 func barrel() -> Vector3:
-	return Vector3(now[GUN + 3], now[GUN + 4], now[GUN + 5]).normalized() if armed() else Vector3.BACK
+	var w := Vector3(_gun[3], _gun[4], _gun[5])
+	return w.normalized() if w.length() > 0.01 else Vector3.BACK
 
 
 func lift(i: int) -> float:

@@ -15,7 +15,7 @@ const DEFAULTS := {
 	# hud
 	"hud_shine": 1.0, "hud_calm": false, "fps": false, "ammo": "dots", "words": false, "map_turns": true, "map_far": 32.0, "map_heard": false, "fell_names": true,
 	# camera
-	"far": 1.0, "high": 0.0, "fov_tpp": 58.0, "fov_fpp": 68.0, "side": "right", "aside": 1.0, "smooth": 1.0, "shake": 1.0, "breath": true,
+	"far": 1.0, "high": 0.0, "fov_tpp": 58.0, "fov_fpp": 68.0, "side": "right", "aside": 1.0, "smooth": 1.0,
 	"rush": true, "free_back": true,
 	# sensitivity: everywhere, then without firing, then while firing
 	"sens": 1.0, "cam_free": 1.0, "cam_tpp": 1.0, "cam_fpp": 1.0, "cam_iron": 1.0, "cam_scope": 1.0,
@@ -215,8 +215,8 @@ static func rows(tab: String) -> Array:
 			_pick("side", tr_s("Shoulder"), [["left", tr_s("Left")], ["right", tr_s("Right")]]), _slide("aside", tr_s("Shoulder offset"), 0.0, 1.6),
 			_head(tr_s("First person (FPP)")), _slide("fov_fpp", tr_s("Field of view"), 60.0, 90.0, 1.0, "°"),
 			_head(tr_s("Movement")),
-			_slide("smooth", tr_s("Camera smoothing"), 0.0, 2.5), _slide("shake", tr_s("Camera shake"), 0.0, 1.0),
-			_switch("breath", tr_s("Breathing sway")), _switch("rush", tr_s("Sprint camera")), _switch("free_back", tr_s("Free look auto-return"))]
+			_slide("smooth", tr_s("Camera smoothing"), 0.0, 2.5),
+			_switch("rush", tr_s("Sprint camera")), _switch("free_back", tr_s("Free look auto-return"))]
 		"sens": return [
 			_pick("preset", tr_s("Preset"), [[0.6, tr_s("Low")], [1.0, tr_s("Medium")], [1.5, tr_s("High")]]), _slide("sens", tr_s("Overall"), 0.2, 3.0),
 			_head(tr_s("Camera sensitivity")),

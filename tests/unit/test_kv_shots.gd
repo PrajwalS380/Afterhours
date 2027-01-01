@@ -96,3 +96,22 @@ func test_the_flash_does_not_light_the_smoke() -> void:
 		assert_eq(l.light_cull_mask & (smoke[0] as CPUParticles3D).layers, 0, "not this one")
 	assert_true((smoke[0] as CPUParticles3D).layers & 0xFFFFF != 0, "a lantern still does")
 	s.queue_free()
+
+
+## The owner, 1 January: no smoke and no big fire when you shoot; they hide the other one and cost pictures (D-1998).
+func test_a_burst_leaves_no_smoke_and_no_blinking_lamp() -> void:
+	var g := KvGuns.new()
+	add_child(g)
+	var nothing := {"at": Vector3(0, 0, 20), "far": 20.0, "wall": false, "who": "", "normal": Vector3.ZERO}
+	for kind: String in KvGuns.KINDS:
+		for i in 6:
+			g.fire(kind, Vector3.ZERO, Vector3.BACK, nothing, Vector3.INF, null, "me")
+		assert_eq(g.find_children("*", "CPUParticles3D", true, false).size(), 0, kind + ": no smoke")
+		if KvGuns.KINDS[kind].has("auto"):
+			assert_true(g.shots._flames.all(func(f: Dictionary) -> bool: return f.flame.visible and not f.light.visible), kind + ": a spark at the mouth, the street stays as it is")
+		for f: Dictionary in g.shots._flames:
+			assert_true(f.big < 0.95 and f.light.omni_range < 5.0, "%s: small, %.2f" % [kind, f.big])
+			f.light.visible = false
+	g._flash(Vector3.ZERO, Vector3.UP, 3.2)
+	assert_true(g.find_children("*", "CPUParticles3D", true, false).size() == 1, "a grenade still has its cloud")
+	g.queue_free()

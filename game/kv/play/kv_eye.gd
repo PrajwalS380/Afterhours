@@ -1,7 +1,7 @@
 class_name KvEye
 extends Camera3D
 ## The camera of Kaalvansh (chapter 25): a person holds it. Behind one shoulder, or from the eyes; it has weight, comes
-## a little late, breathes, and never goes into a wall. Nothing shakes without a cause.
+## a little late, never shakes, and never goes into a wall.
 
 const BACK := 4.3                        ## m behind you: you take up a third of the picture's height, the rest is the place and who is in it (D-1871)
 const SIDE := 0.56
@@ -22,7 +22,6 @@ const INTO := 0.03                       ## m of THICK it may use up on the way
 const LAGS := 0.14                       ## s the soft movement itself is late
 const NARROW := 0.42                     ## m to both sides: a post or a rope this thin passes through the picture, it isn't dodged
 const LAYER := 1 << 19                   ## things only the camera feels
-const HAND := 0.0035                     ## rad of a steady hand's movement
 const FOV := 58.0
 const PAST := 0.24                       ## m it goes round your own head on the way to the sights
 const FAR := 6500.0                      ## m: the sky of KvFar
@@ -39,10 +38,7 @@ var fov_own := 68.0
 var high := 0.0                          ## m
 var off_side := 1.0                      ## × how far over the shoulder
 var late_s := LATE_S
-var shakes := 1.0
-var breathes := true
 var rushes := true
-var calm := false                        ## no hand movement (chapter 23: motion sickness)
 var rush := 0.0                          ## 0…1: you run. Low, wide, and every step is felt (chapter 58)
 var fight := 0.0                         ## 0…1: beside your shoulder, low and near
 var aside := 0.0                         ## 0…1: farther out over the shoulder and higher, to see what the hands do
@@ -74,12 +70,10 @@ var sights := false                      ## over the sights of a gun: into the e
 var lens := 46.0                         ## degrees over the sights
 var aim := 0.0                           ## 0…1 over the sights: the gun says it, so hand, picture and lens move as one (D-1865)
 var _lens := FOV                         ## degrees from behind
-var _knock := Vector2.ZERO
+var _head := Vector3.INF                 ## the eyes from the feet, without the bobbing of the steps
+var _head_v := Vector3.ZERO
+var _feet := Vector3.ZERO
 var aside_look := Vector2.ZERO           ## rad: you look elsewhere while your feet keep their way (the small eye button)
-var _foot := Vector3.ZERO                ## rad up, aside, round: what each landing of a foot leaves in the picture
-var _foot_v := Vector3.ZERO
-var _shot := Vector3.ZERO                ## the same for your own shots: quicker, and gone in a fifth of a second
-var _shot_v := Vector3.ZERO
 var _steady := Basis.IDENTITY            ## the hand alone, without them
 var _true := Basis.IDENTITY              ## where you look without what steps and shots do to the picture
 var peek := 0.0                          ## −1…1: leaning past an edge, the picture tilts a little
@@ -94,32 +88,7 @@ func as_liked() -> void:
 	shoulder = -1.0 if str(KvPrefs.v("side")) == "left" else 1.0
 	off_side = float(KvPrefs.v("aside"))
 	late_s = LATE_S * float(KvPrefs.v("smooth"))
-	calm = bool(Settings.reduced_motion())
-	shakes = float(KvPrefs.v("shake"))
-	breathes = bool(KvPrefs.v("breath"))
 	rushes = bool(KvPrefs.v("rush"))
-
-
-## A blow: 1.5 degrees at most, and back at once. `way`: x right, y down, in the picture.
-func knock(way: Vector2, much := 1.0) -> void:
-	if not calm:
-		_knock = (_knock + way.limit_length(1.0) * 0.026 * much).limit_length(0.026)
-
-
-## A foot came down. `side` 1 left, −1 right; `speed` m/s. So the picture goes with the real steps, never by a clock.
-func stepped(side: float, speed: float) -> void:
-	if calm or aim > 0.5:
-		return
-	var k := (0.16 * smoothstep(0.2, 1.0, speed) + 0.84 * smoothstep(1.5, 6.0, speed)) * shakes * (1.0 - aim)
-	_foot_v += Vector3(-0.50, 0.26 * side, 0.20 * side) * k * (1.0 if rushes else 0.5)
-
-
-## Your own gun went off. Only the picture jumps: where the shot goes is said by aims(), and that stays calm (D-1986).
-func shot(hard: float) -> void:
-	if calm:
-		return
-	var k := clampf(0.60 + 0.14 * hard, 0.6, 1.5) * shakes * lerpf(3.1, 0.28, aim)      # from behind you see far more of it than over the sights (D-1994)
-	_shot_v += Vector3(randf_range(0.55, 0.95), randf_range(0.45, 0.85) * (1.0 if randf() < 0.5 else -1.0), randf_range(-0.55, 0.55)) * k
 
 
 func _init() -> void:
@@ -135,16 +104,19 @@ func _hear(head: Vector3) -> void:
 
 
 ## `feet`: where the person stands; `head`: the eyes in the world; `out` 0…1 out of breath.
-func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not_these: Array[RID] = []) -> void:
+func follow(feet: Vector3, head: Vector3, low: float, _out: float, dt: float, not_these: Array[RID] = []) -> void:
 	_t += dt
-	_knock *= exp(-11.0 * dt)
-	var parts := ceili(minf(dt, 0.1) / 0.008)
-	for _i in parts:                         # up and down with each foot, to the side with every other
-		var h := minf(dt, 0.1) / parts
-		_foot_v += (-_foot * Vector3(330.0, 120.0, 120.0) - _foot_v * Vector3(13.0, 8.0, 8.0)) * h
-		_foot += _foot_v * h
-		_shot_v += (-_shot * 2900.0 - _shot_v * 30.0) * h
-		_shot += _shot_v * h
+	# the head goes up and down with each step; what it sees doesn't
+	var to := head - feet
+	if not _head.is_finite() or _head.distance_to(to) > 1.5:
+		_head = to
+		_head_v = Vector3.ZERO
+	for i in 3:
+		var h := KvGun.glide(_head[i], _head_v[i], to[i], 7.0, dt)
+		_head[i] = h.x
+		_head_v[i] = h.y
+	_feet = feet
+	head = feet + _head
 	_points = lerpf(_points, 1.0 if pointing else 0.0, 1.0 - exp(-(5.0 if pointing else 2.0) * dt))
 	_fight = lerpf(_fight, fight, 1.0 - exp(-3.5 * dt))
 	_aside = lerpf(_aside, aside, 1.0 - exp(-4.0 * dt))
@@ -164,7 +136,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		near = PLAIN_NEAR
 		_at = head
 		_lens = fov_behind
-		global_transform = Transform3D(turn * _hand(out), head)
+		global_transform = Transform3D(turn * _hand(), head)
 		fov = zoom(fov_own, lens, aim)
 		_true = turn * _steady
 		_hear(head)
@@ -200,7 +172,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	var o := KvGun.glide(_off, _off_v, side, 16.0, dt)
 	_off = side if jumped else o.x
 	_off_v = 0.0 if jumped else o.y
-	if absf(_off) > absf(side) + INTO and not jumped:      # out of a wall quickly
+	if absf(_off) > absf(side) + INTO and not jumped and (_over <= 0.0 or _over >= 1.0):      # out of a wall quickly; on the way to the other shoulder it isn't in one
 		o = KvGun.glide(_off, _off_v, side, 48.0, dt)
 		_off = o.x
 		_off_v = o.y
@@ -223,7 +195,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_far_v = 0.0 if jumped else f.y
 	_tight = lerpf(_tight, smoothstep(2.0, 0.9, _far) * (1.0 - _room), 1.0 - exp(-5.0 * dt))      # no room anywhere: lower, so that you still see your back and not only your head
 	var pivot := _at + turn.x * _off
-	global_transform = Transform3D(turn * _hand(out), pivot + turn.z * _far)
+	global_transform = Transform3D(turn * _hand(), pivot + turn.z * _far)
 	_lens = lerpf(_lens, lerpf(lerpf(fov_behind, 40.0, closer), fov_behind + 2.0, _rush), 1.0 - exp(-2.5 * dt))
 	fov = zoom(lerpf(_lens, fov_own, smoothstep(0.0, 1.0, inside)), lens, aim)
 	if k > 0.0:
@@ -271,6 +243,12 @@ func aims(head: Vector3) -> Array:
 ## Where you look, free of what steps and shots do to the picture: for throws and helps.
 func ahead() -> Vector3:
 	return -_true.z
+
+
+## Where your eyes are, without the bobbing of the steps.
+## `head`: what it is before the first picture.
+func eyes(head: Vector3) -> Vector3:
+	return _feet + _head if _head.is_finite() else head
 
 
 ## You see with your own eyes: no shoulder in the picture.
@@ -335,19 +313,7 @@ func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Ba
 	return far if back > 0.3 else f
 
 
-func jumps() -> Basis:
-	var j := _foot + _shot
-	return Basis(Vector3.RIGHT, j.x) * Basis(Vector3.BACK, j.y) * Basis(Vector3.UP, j.z)
-
-
-func _hand(out: float) -> Basis:
-	_steady = Basis.IDENTITY
-	if calm:
-		return Basis.IDENTITY
-	var struck := Basis(Vector3.RIGHT, -_knock.y * shakes) * Basis(Vector3.BACK, -_knock.x * shakes)
-	var a := HAND * (1.0 + 3.0 * out) * (1.0 if breathes else 0.0)
-	struck *= Basis(Vector3.BACK, -TILTS * peek)
-	var breath := Basis(Vector3.RIGHT, a * (sin(_t * 1.1) * 0.6 + sin(_t * 2.7 + 1.0) * 0.3 + sin(_t * lerpf(1.6, 5.0, out)) * out)) \
-		* Basis(Vector3.UP, a * (sin(_t * 0.8 + 2.0) * 0.6 + sin(_t * 1.9) * 0.3))
-	_steady = struck * breath
-	return struck * jumps() * breath
+## The picture never shakes: not from a step, a shot, a blow, the breath or the wind (the owner, D-1997). It only leans when you lean.
+func _hand() -> Basis:
+	_steady = Basis(Vector3.BACK, -TILTS * peek)
+	return _steady

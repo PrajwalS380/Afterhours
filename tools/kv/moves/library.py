@@ -341,9 +341,25 @@ def main():
     write("game/kv/people/moves/library.bin", rows, looks, clips, ring, len(set(names)))
 
 
+def unspiked(x, near):
+    """A marker that was lost throws hip, back or arm aside for one or two pictures and at once back again: nobody moves so.
+    Those pictures are taken from the ones before and after (D-1995)."""
+    x = x.copy()
+    for k in (1, 2, 1):
+        for i in range(1, len(x) - k):
+            p, q = x[i - 1], x[i + k]
+            mid = p + (q - p) * (np.arange(1, k + 1) / (k + 1))[:, None]
+            off = np.linalg.norm(x[i:i + k] - mid, axis=1)
+            if off.min() > near * 0.6 and off.max() > near and off.max() > 2.5 * np.linalg.norm(q - p):
+                x[i:i + k] = mid
+    return x
+
+
 def row(m):
     """One movement as the numbers KvMotion reads."""
     c = [m["v"][:, [0, 2]], np.gradient(m["yaw"])[:, None] * HZ, m["hip"], quat(m["hips"]), quat(m["chest"]), quat(m["head"]), m["armL"], m["foreL"], m["armR"], m["foreR"]]
+    for i, near in ((2, 0.02), (3, 0.05), (4, 0.05), (5, 0.05), (6, 0.15), (7, 0.15), (8, 0.15), (9, 0.15)):
+        c[i] = unspiked(c[i], near)
     return np.concatenate(c + [np.stack([o[0].astype(float), *o[1:]], 1) for o in m["feet"]], 1)
 
 

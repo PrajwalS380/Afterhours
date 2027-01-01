@@ -6,40 +6,40 @@ extends Node3D
 
 ## m from the origin (where the web of the hand sits) along y, z up. `every` s between shots, `hip`/`ads` degrees of spread.
 const KINDS := {
-	"revolver": {"class": "pistol", "name": "Old Six", "holds": 6, "spare": 6, "every": 0.34, "body": 34.0, "head": 72.0, "legs": 22.0, "far": 70.0, "full": 14.0, "least": 0.45,
+	"revolver": {"class": "pistol", "name": "Old Six", "holds": 6, "spare": 6, "every": 0.24, "body": 34.0, "head": 72.0, "legs": 22.0, "far": 70.0, "full": 14.0, "least": 0.45,
 		"hip": 2.6, "ads": 0.22, "kick": 2.5, "aside": 0.7, "sight": 0.0618, "muzzle": Vector3(0, 0.168, 0.044), "palm": Vector3(0, -0.026, -0.036),
 		"open": 0.42, "each": 0.46, "shut": 0.30, "loud": 1.0, "pitch": 1.0, "ahead": 0.42, "out": Vector3(0.21, 0.44, -0.15), "fore": Vector3(-0.030, 0.022, -0.022), "lens": 46.0},
-	"shotgun": {"class": "shotgun", "name": "Two Doors", "holds": 2, "spare": 6, "every": 0.42, "pellets": 9, "choke": 2.6, "body": 9.5, "head": 13.0, "legs": 6.0, "far": 24.0, "full": 6.0, "least": 0.20,
+	"shotgun": {"class": "shotgun", "name": "Two Doors", "holds": 2, "spare": 6, "every": 0.30, "pellets": 9, "choke": 2.6, "body": 9.5, "head": 13.0, "legs": 6.0, "far": 24.0, "full": 6.0, "least": 0.20,
 		"hip": 1.8, "ads": 0.5, "kick": 5.5, "aside": 1.4, "sight": 0.0560, "muzzle": Vector3(0, 0.445, 0.040), "palm": Vector3(0, -0.072, -0.004),
 		"open": 0.50, "each": 0.50, "shut": 0.34, "loud": 1.6, "pitch": 0.80, "ahead": 0.30, "out": Vector3(0.16, 0.24, -0.20), "straight": true, "fore": Vector3(0.0, 0.225, 0.026), "lens": 52.0, "quick": 45.0},
-	"rifle": {"class": "sr", "name": "Ridge Rifle", "holds": 5, "spare": 5, "every": 1.30, "bolt": true, "body": 62.0, "head": 125.0, "legs": 38.0, "far": 170.0, "full": 60.0, "least": 0.70,
+	"rifle": {"class": "sr", "name": "Ridge Rifle", "holds": 5, "spare": 5, "every": 1.10, "bolt": true, "body": 62.0, "head": 125.0, "legs": 38.0, "far": 170.0, "full": 60.0, "least": 0.70,
 		"hip": 4.2, "ads": 0.05, "kick": 3.4, "aside": 0.8, "sight": 0.0650, "muzzle": Vector3(0, 0.622, 0.036), "palm": Vector3(0, -0.105, 0.002),
 		"open": 0.45, "each": 0.48, "shut": 0.36, "loud": 1.8, "pitch": 1.12, "ahead": 0.22, "out": Vector3(0.15, 0.18, -0.17), "straight": true, "fore": Vector3(0.0, 0.290, 0.016), "lens": 30.0, "quick": 40.0},
-	"longeye": {"class": "sr", "rear": -0.0905, "name": "Long Eye", "holds": 5, "spare": 5, "every": 1.30, "bolt": true, "body": 62.0, "head": 125.0, "legs": 38.0, "far": 170.0, "full": 60.0, "least": 0.70,
+	"longeye": {"class": "sr", "rear": -0.0905, "name": "Long Eye", "holds": 5, "spare": 5, "every": 1.10, "bolt": true, "body": 62.0, "head": 125.0, "legs": 38.0, "far": 170.0, "full": 60.0, "least": 0.70,
 		"hip": 4.8, "ads": 0.02, "kick": 3.4, "aside": 0.8, "sight": 0.0790, "muzzle": Vector3(0, 0.622, 0.036), "palm": Vector3(0, -0.105, 0.002),
 		"open": 0.45, "each": 0.48, "shut": 0.36, "loud": 1.8, "pitch": 1.12, "ahead": 0.22, "out": Vector3(0.15, 0.18, -0.17), "straight": true, "fore": Vector3(0.0, 0.290, 0.016), "lens": 12.5, "glass": true, "quick": 40.0},
-	"bagula": {"class": "smg", "name": "Bagula", "holds": 30, "more": 40, "spare": 30, "every": 0.095, "auto": true, "magazine": true, "heat": 0.34, "body": 15.0, "head": 27.0, "legs": 10.0, "far": 60.0, "full": 12.0, "least": 0.45,
+	"bagula": {"class": "smg", "name": "Bagula", "holds": 30, "more": 40, "spare": 30, "every": 0.080, "auto": true, "magazine": true, "heat": 0.34, "body": 15.0, "head": 27.0, "legs": 10.0, "far": 60.0, "full": 12.0, "least": 0.45,
 		"hip": 2.9, "ads": 0.30, "kick": 0.62, "aside": 0.34, "sight": 0.0735, "muzzle": Vector3(0, 0.352, 0.034), "palm": Vector3(0, -0.030, -0.040),
 		"open": 0.55, "each": 0.62, "shut": 0.42, "loud": 0.75, "pitch": 1.18, "ahead": 0.30, "out": Vector3(0.15, 0.26, -0.17), "fore": Vector3(0.0, 0.165, 0.052), "lens": 44.0, "quick": 52.0},
-	"vesper": {"name": "Vesper 9", "class": "pistol", "holds": 15, "more": 20, "spare": 15, "every": 0.165, "magazine": true, "heat": 0.70, "body": 21.0, "head": 44.0, "legs": 14.0, "far": 55.0, "full": 14.0, "least": 0.45,
+	"vesper": {"name": "Vesper 9", "class": "pistol", "holds": 15, "more": 20, "spare": 15, "every": 0.120, "magazine": true, "heat": 0.70, "body": 21.0, "head": 44.0, "legs": 14.0, "far": 55.0, "full": 14.0, "least": 0.45,
 		"hip": 2.2, "ads": 0.25, "kick": 1.5, "aside": 0.5, "sight": 0.0530, "muzzle": Vector3(0, 0.154, 0.033), "palm": Vector3(0, -0.024, -0.034),
 		"open": 0.38, "each": 0.50, "shut": 0.28, "loud": 0.85, "pitch": 1.16, "ahead": 0.42, "out": Vector3(0.21, 0.44, -0.15), "fore": Vector3(-0.030, 0.020, -0.020), "lens": 46.0, "quick": 62.0},
-	"khatmal": {"name": "Khatmal", "class": "smg", "holds": 32, "more": 40, "spare": 32, "every": 0.0667, "auto": true, "magazine": true, "heat": 0.27, "body": 11.5, "head": 20.0, "legs": 8.0, "far": 40.0, "full": 9.0, "least": 0.35,
+	"khatmal": {"name": "Khatmal", "class": "smg", "holds": 32, "more": 40, "spare": 32, "every": 0.060, "auto": true, "magazine": true, "heat": 0.27, "body": 11.5, "head": 20.0, "legs": 8.0, "far": 40.0, "full": 9.0, "least": 0.35,
 		"hip": 2.7, "ads": 0.55, "kick": 0.50, "aside": 0.42, "sight": 0.0660, "muzzle": Vector3(0, 0.196, 0.030), "palm": Vector3(0, -0.020, -0.036),
 		"open": 0.48, "each": 0.60, "shut": 0.36, "loud": 0.65, "pitch": 1.34, "ahead": 0.31, "out": Vector3(0.16, 0.30, -0.16), "fore": Vector3(0.0, 0.128, 0.021), "fist": true, "lens": 46.0, "quick": 60.0},
-	"kestrel": {"name": "Kestrel", "class": "ar", "holds": 30, "more": 40, "spare": 60, "every": 0.094, "auto": true, "one": true, "magazine": true, "heat": 0.32, "body": 18.0, "head": 38.0, "legs": 12.0, "far": 120.0, "full": 40.0, "least": 0.60,
+	"kestrel": {"name": "Kestrel", "class": "ar", "holds": 30, "more": 40, "spare": 60, "every": 0.083, "auto": true, "one": true, "magazine": true, "heat": 0.32, "body": 18.0, "head": 38.0, "legs": 12.0, "far": 120.0, "full": 40.0, "least": 0.60,
 		"hip": 3.4, "ads": 0.14, "kick": 0.72, "aside": 0.30, "sight": 0.0800, "muzzle": Vector3(0, 0.496, 0.036), "palm": Vector3(0, -0.026, -0.036),
 		"open": 0.60, "each": 0.70, "shut": 0.50, "loud": 1.15, "pitch": 1.02, "ahead": 0.25, "out": Vector3(0.15, 0.22, -0.17), "fore": Vector3(0.0, 0.265, 0.073), "lens": 40.0, "quick": 47.0},
-	"shikra": {"name": "Shikra", "class": "ar", "holds": 30, "more": 40, "spare": 60, "every": 0.115, "auto": true, "one": true, "magazine": true, "heat": 0.42, "body": 23.0, "head": 48.0, "legs": 15.0, "far": 125.0, "full": 40.0, "least": 0.60,
+	"shikra": {"name": "Shikra", "class": "ar", "holds": 30, "more": 40, "spare": 60, "every": 0.097, "auto": true, "one": true, "magazine": true, "heat": 0.42, "body": 23.0, "head": 48.0, "legs": 15.0, "far": 125.0, "full": 40.0, "least": 0.60,
 		"hip": 3.8, "ads": 0.18, "kick": 1.12, "aside": 0.48, "sight": 0.0830, "muzzle": Vector3(0, 0.557, 0.034), "palm": Vector3(0, -0.026, -0.036), "through": 1.5,
 		"open": 0.66, "each": 0.78, "shut": 0.52, "loud": 1.35, "pitch": 0.86, "ahead": 0.24, "out": Vector3(0.15, 0.20, -0.17), "fore": Vector3(0.0, 0.255, 0.061), "lens": 40.0, "quick": 43.0},
-	"longshot": {"rear": -0.0785, "name": "Longshot", "class": "dmr", "holds": 10, "more": 15, "spare": 20, "every": 0.333, "magazine": true, "heat": 0.80, "body": 44.0, "head": 96.0, "legs": 27.0, "far": 165.0, "full": 55.0, "least": 0.65,
+	"longshot": {"rear": -0.0785, "name": "Longshot", "class": "dmr", "holds": 10, "more": 15, "spare": 20, "every": 0.240, "magazine": true, "heat": 0.80, "body": 44.0, "head": 96.0, "legs": 27.0, "far": 165.0, "full": 55.0, "least": 0.65,
 		"hip": 4.6, "ads": 0.04, "kick": 2.1, "aside": 0.6, "sight": 0.0820, "muzzle": Vector3(0, 0.676, 0.036), "palm": Vector3(0, -0.060, -0.036), "through": 1.7,
 		"open": 0.62, "each": 0.74, "shut": 0.52, "loud": 1.6, "pitch": 1.06, "ahead": 0.23, "out": Vector3(0.15, 0.18, -0.17), "fore": Vector3(0.0, 0.265, 0.040), "lens": 16.5, "glass": true, "quick": 41.0},
-	"breaker": {"name": "Breaker", "class": "shotgun", "holds": 6, "spare": 6, "every": 0.92, "pump": true, "pellets": 9, "choke": 2.2, "body": 9.0, "head": 12.5, "legs": 6.0, "far": 28.0, "full": 7.0, "least": 0.20,
+	"breaker": {"name": "Breaker", "class": "shotgun", "holds": 6, "spare": 6, "every": 0.75, "pump": true, "pellets": 9, "choke": 2.2, "body": 9.0, "head": 12.5, "legs": 6.0, "far": 28.0, "full": 7.0, "least": 0.20,
 		"hip": 2.0, "ads": 0.5, "kick": 5.0, "aside": 1.2, "sight": 0.0650, "muzzle": Vector3(0, 0.440, 0.040), "palm": Vector3(0, -0.105, -0.002),
 		"open": 0.40, "each": 0.52, "shut": 0.44, "loud": 1.6, "pitch": 0.74, "ahead": 0.22, "out": Vector3(0.16, 0.20, -0.18), "straight": true, "fore": Vector3(0.0, 0.290, 0.046), "lens": 50.0, "quick": 43.0},
-	"winch": {"name": "Winch", "class": "lmg", "holds": 60, "more": 90, "spare": 60, "every": 0.130, "auto": true, "magazine": true, "heat": 0.30, "body": 21.0, "head": 43.0, "legs": 14.0, "far": 130.0, "full": 45.0, "least": 0.60,
+	"winch": {"name": "Winch", "class": "lmg", "holds": 60, "more": 90, "spare": 60, "every": 0.100, "auto": true, "magazine": true, "heat": 0.30, "body": 21.0, "head": 43.0, "legs": 14.0, "far": 130.0, "full": 45.0, "least": 0.60,
 		"hip": 5.2, "ads": 0.30, "kick": 1.30, "aside": 0.62, "lies": 0.35, "sight": 0.0900, "muzzle": Vector3(0, 0.644, 0.038), "palm": Vector3(0, -0.024, -0.036), "through": 1.5,
 		"open": 1.50, "each": 2.00, "shut": 1.50, "loud": 1.7, "pitch": 0.74, "ahead": 0.25, "out": Vector3(0.16, 0.18, -0.20), "fore": Vector3(0.0, 0.265, 0.052), "lens": 42.0, "quick": 30.0},
 }
@@ -80,6 +80,9 @@ static func trace(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3,
 			continue
 		var feet: Vector3 = p[1]
 		var head: Vector3 = p[2]
+		var to := feet.lerp(head, 0.5) - from      # nowhere near the line: three exact looks are saved, for 49 people, each shot
+		if to.distance_to(way * clampf(to.dot(way), 0.0, far)) > 0.5 * feet.distance_to(head) + 0.40:
+			continue
 		for b: Array in [["head", head, head + Vector3.UP * 0.03, 0.135], ["body", feet.lerp(head, 0.55), feet.lerp(head, 0.86), 0.215], ["legs", feet + Vector3.UP * 0.1, feet.lerp(head, 0.5), 0.15]]:
 			var c := Geometry3D.get_closest_points_between_segments(from, from + way * far, b[1], b[2])
 			var gap: float = c[0].distance_to(c[1])
@@ -116,7 +119,7 @@ func _init() -> void:
 
 ## `eye`: where you hear from; INF when it is your own gun. `aimed` 0…1: over the sights, by your own eye.
 func fire(kind: String, muzzle: Vector3, way: Vector3, hit: Dictionary, eye: Vector3, own: KvLiving = null, who := "", aimed := 0.0, mouth := Callable()) -> void:
-	_flash(muzzle, way, KINDS[kind].loud, own if own and own.has("voice") else null, aimed, mouth)
+	_flash(muzzle, way, KINDS[kind].loud, own if own and own.has("voice") else null, aimed, mouth, not KINDS[kind].has("auto"))      # a lamp that blinks ten times a second disturbs, and a phone pays for it
 	shots.sound(kind, who, muzzle, not eye.is_finite(), eye)
 	if own and own.has("voice") and hit.far > 1.0:
 		add_child(KvGunLook.line(own.kind, muzzle, hit.at, own.design()))
@@ -173,12 +176,13 @@ func _say(what: String, at: Vector3, size: float, db: float, pitch := 1.0) -> vo
 	v.play()
 
 
-func _flash(at: Vector3, way: Vector3, loud := 1.0, own: KvLiving = null, aimed := 0.0, mouth := Callable()) -> void:
+func _flash(at: Vector3, way: Vector3, loud := 1.0, own: KvLiving = null, aimed := 0.0, mouth := Callable(), lamp := true) -> void:
 	if own:
-		shots.flash(at, way, loud, aimed, Color(str(KvLiving.KINDS[own.kind].designs[own.design()].light_c)), false)
+		shots.flash(at, way, loud, aimed, Color(str(KvLiving.KINDS[own.kind].designs[own.design()].light_c)), false, Callable(), lamp)
 	else:
-		shots.flash(at, way, loud, aimed, Color(1.0, 0.72, 0.38), true, mouth)
-	shots.smoke(at, way, loud, aimed, mouth)
+		shots.flash(at, way, loud, aimed, Color(1.0, 0.72, 0.38), true, mouth, lamp)
+	if loud > KvShots.BLAST:
+		shots.smoke(at, way, loud, aimed, mouth)
 
 
 ## Where a bullet ends that went through something first.

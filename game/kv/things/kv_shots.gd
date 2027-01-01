@@ -14,6 +14,7 @@ const TAIL := {"revolver": "pistol", "vesper": "pistol", "khatmal": "small", "ba
 	"longshot": "heavy", "rifle": "heavy", "longeye": "heavy", "shotgun": "shot", "breaker": "shot"}
 const HANDS := {"revolver": "drum", "shotgun": "drum", "rifle": "bolt", "longeye": "bolt", "breaker": "pump"}      ## all others: "mag"
 const CASES := 26
+const BLAST := 2.5                       ## louder than this is no gun
 const AIR := 1 << 17                      ## what is smoke: the flash doesn't light it, its lamp is so strong that thin smoke became a white ball
 ## length and thickness of the empty case (m), m/s it leaves with, and is it paper with a brass foot?
 const CASE := {"revolver": [0.030, 0.0056, 0.3, false], "vesper": [0.019, 0.0050, 2.6, false], "khatmal": [0.018, 0.0048, 3.0, false], "bagula": [0.021, 0.0050, 2.9, false], "kestrel": [0.043, 0.0048, 3.3, false],
@@ -30,7 +31,6 @@ var _tails := {}                          ## of whom: the answer of the lane tha
 var _later: Array[Dictionary] = []        ## sounds still on their way
 var _cases: Array[Dictionary] = []
 var _last := 0
-var _heat := {}                           ## of whom: how hot the barrel is
 var _wisps: Array[CPUParticles3D] = []
 
 
@@ -176,7 +176,7 @@ func dry(at: Vector3, own: bool) -> void:
 # ---------------------------------------------------------------- the flash
 
 ## `aimed` 0…1 from your own eye over the sights: then it stands low and small, and what you aim at stays in the picture.
-func flash(at: Vector3, way: Vector3, loud: float, aimed := 0.0, tint := Color(1.0, 0.72, 0.38), flame := true, mouth := Callable()) -> void:
+func flash(at: Vector3, way: Vector3, loud: float, aimed := 0.0, tint := Color(1.0, 0.72, 0.38), flame := true, mouth := Callable(), lamp := true) -> void:
 	if _flames.is_empty():
 		return
 	var f := _flames[_next]
@@ -184,22 +184,23 @@ func flash(at: Vector3, way: Vector3, loud: float, aimed := 0.0, tint := Color(1
 	f.s = 0.0
 	f.seen = 0
 	f.mouth = mouth
-	f.full = 15.0 * loud * randf_range(0.8, 1.15)
+	var blast := loud > BLAST                # a grenade lights the street. A gun only has a spark at its mouth (D-1998)
+	f.full = loud * randf_range(0.8, 1.15) * (15.0 if blast else 2.5)
 	var l: OmniLight3D = f.light
 	l.light_color = tint
 	l.light_energy = f.full
-	l.omni_range = 13.0 + 3.0 * loud
+	l.omni_range = 13.0 + 3.0 * loud if blast else 4.0
 	l.global_position = at + way * 0.15
-	l.visible = true
+	l.visible = lamp
 	var n: MeshInstance3D = f.flame
 	n.visible = flame
-	var big := randf_range(0.72, 1.25) * sqrt(loud) * lerpf(1.0, 0.62, aimed)
+	var big := randf_range(0.72, 1.25) * sqrt(loud) * (1.0 if blast else lerpf(0.55, 0.20, aimed))
 	f.big = big
 	f.turn = randf() * TAU
 	_stand(f, at, way)
 	_hold_on.call_deferred()
 	(f.mat as ShaderMaterial).set_shader_parameter("seed", randf())
-	(f.mat as ShaderMaterial).set_shader_parameter("power", lerpf(6.0, 3.4, aimed))
+	(f.mat as ShaderMaterial).set_shader_parameter("power", lerpf(6.0, 2.0, aimed))
 
 
 func _stand(f: Dictionary, at: Vector3, way: Vector3) -> void:
@@ -390,53 +391,6 @@ func _fall(dt: float) -> void:
 			n.global_basis = Basis.looking_at(flat, out)
 
 
-# ---------------------------------------------------------------- the barrel afterwards
-
-## Each shot makes it hotter. When the burst is over it smokes. `mouth`: () -> Vector3, INF when there is none.
-func heat(who: String, much: float, mouth: Callable) -> void:
-	if _flames.is_empty():
-		return
-	var h: Dictionary = _heat.get(who, {"t": 0.0, "since": 0.0})
-	h.t = minf(float(h.t) + much, 1.0)
-	h.since = 0.0
-	h.mouth = mouth
-	_heat[who] = h
-
-
-func _smoke(dt: float) -> void:
-	for who: String in _heat.keys():
-		var h: Dictionary = _heat[who]
-		h.since += dt
-		var on: bool = float(h.t) > 0.22 and float(h.since) > 0.16 and (h.mouth as Callable).is_valid()
-		var at: Vector3 = h.mouth.call() if on else Vector3.INF
-		on = on and at.is_finite()
-		if on and not h.has("p"):
-			var p := cloud(16, 1.5, Color(0.80, 0.80, 0.78, 0.45), 0.012, 0.13)
-			for q: Dictionary in p.finished.get_connections():      # it stays and is lit again
-				p.finished.disconnect(q.callable)
-			p.one_shot = false
-			p.explosiveness = 0.0
-			p.emitting = false
-			p.direction = Vector3.UP
-			p.spread = 9.0
-			p.initial_velocity_min = 0.10
-			p.initial_velocity_max = 0.24
-			add_child(p)
-			h.p = p
-		if h.has("p"):
-			var p: CPUParticles3D = h.p
-			p.emitting = on
-			p.gravity = KvBody.wind * 0.10 + Vector3(0, 0.22, 0)
-			if on:
-				p.global_position = at
-		if h.since > 0.16:
-			h.t = maxf(float(h.t) - dt * 0.42, 0.0)
-		if h.since > 4.0:
-			if h.has("p"):
-				h.p.queue_free()
-			_heat.erase(who)
-
-
 ## The gun jumps and is still coming up: the fire stays at its mouth. Called at the end of a picture, when the hands have moved.
 func _hold_on() -> void:
 	for f: Dictionary in _flames:
@@ -467,4 +421,3 @@ func _process(dt: float) -> void:
 			f.light.visible = false
 	_hold_on.call_deferred()
 	_fall(minf(dt, 0.05))
-	_smoke(dt)

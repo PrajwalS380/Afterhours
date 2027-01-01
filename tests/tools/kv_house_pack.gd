@@ -3,6 +3,7 @@ extends Node
 ## people's things for further away.
 ##   python3 tools/kv/house/make.py <inputs> --out /tmp/houses
 ##   godot --headless --path . res://tests/tools/kv_house_pack.tscn -- --in /tmp/houses --out /tmp/packed
+## Afterwards press what it wrote (K-61): xvfb-run -a godot --path . res://tests/tools/kv_press.tscn -- --all DIR …
 ## KvHouse.read("/tmp/packed/N4") reads a packed house as it reads a glTF one.
 
 
