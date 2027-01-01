@@ -99,6 +99,7 @@ func _ready() -> void:
 		_machines()
 		_picture_level(Graphics.tier)
 		Graphics.tier_changed.connect(_picture_level)
+		KvSeen.level = plan.level if quarter else Callable()
 		KvSeen.rooms.assign(houses.values().map(func(h: KvHouse) -> Rect2: return h.ground()))
 		look_from(Vector3(0, 4, 0))
 	if street_things:
@@ -351,7 +352,7 @@ func look_from(eye: Vector3) -> void:
 		c.set_level_once("near" if gap < [0.0, 2.5, 5.0][clampi(Graphics.tier, 0, 2)] else "middle" if gap < 14.0 else "far")
 	var near := ""
 	var least := LIT
-	var seen := KvSeen.from(eye, plan.level) if plan.wide or quarter else PackedByteArray()
+	var seen := KvSeen.from(eye, plan.level) if plan.wide or quarter else -1
 	for id: String in houses:
 		var house: KvHouse = houses[id]
 		var at := house.to_local(eye) if house.is_inside_tree() else house.transform.affine_inverse() * eye

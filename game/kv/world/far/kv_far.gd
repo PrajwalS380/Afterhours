@@ -157,6 +157,11 @@ func _process(dt: float) -> void:
 	_t = fmod(_t + dt, 7200.0)
 	for m in _mats:
 		m.set_shader_parameter("now", _t)
+	var cam := get_viewport().get_camera_3d()
+	if cam and quarter:
+		var seen := KvSeen.from(cam.global_position, KvSeen.level if global_position == Vector3.ZERO else Callable())
+		for i in city.size():
+			city[i].visible = KvSeen.has(seen, "city %d" % i)
 
 
 func _set_haze(v: float) -> void:

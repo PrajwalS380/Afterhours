@@ -169,16 +169,16 @@ func _seen_from(eye: Vector3) -> Vector2i:
 	return Vector2i(int(eye.z > -s.deep), int(eye.z < 0.05))
 
 
-## Leaves out the things in those storeys that somebody outside can't see through any door or window: `row` of KvSeen, `id` of this house.
-func leave_rooms(row: PackedByteArray, id: String) -> void:
-	if row.is_empty():
+## Leaves out the things in those storeys that somebody outside can't see through any door or window: `spot` of KvSeen, `id` of this house.
+func leave_rooms(spot: int, id: String) -> void:
+	if spot < 0:
 		return
 	if _things.is_empty():
 		for n: String in parts:
 			if kind_of(n) in ["furniture", "small"]:
 				_things.append([parts[n], KvSeen.number(KvHouse.things_of(id, n))])
 	for t: Array in _things:
-		if t[0].visible and not KvSeen.is_in(row, t[1]):
+		if t[0].visible and not KvSeen.is_in(spot, t[1]):
 			t[0].visible = false
 
 
