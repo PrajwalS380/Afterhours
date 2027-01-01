@@ -1883,7 +1883,7 @@ func _gun_in_hand(at: Vector3, dt: float) -> void:
 		var eye := at + walker.eye.eyes(look.bone_at("head")) - look.steps.pos      # the sights stay with the picture, not with the head that bobs
 		g.pose(at, walker.facing, eye, -(Basis(Vector3.UP, walker.eye.yaw) * Basis(Vector3.RIGHT, walker.eye.pitch)).z)
 	var rear := walker.look.held.global_transform * Vector3(0, float(g.numbers().get("rear", 0.0)), float(g.numbers().sight)) if walker.look.held else Vector3.INF
-	glass.look(g.numbers().has("glass") and rear.is_finite(), g.ads, walker.eye.global_position.distance_to(rear) if rear.is_finite() else 1.0, walker.eye.fov, Vector2(0.05, -0.20) * g.kick, dt, _beside(rear))
+	glass.look(g.numbers().has("glass") and rear.is_finite(), g.ads, walker.eye.global_position.distance_to(rear) if rear.is_finite() else 1.0, walker.eye.fov, Vector2(0.02, -0.07) * g.kick, dt, _beside(rear))
 	walker.behind_glass = glass.takes()
 	var wide := tan(deg_to_rad(g.spread(walker.body.horizontal_speed(), walker.look.cold, walker.body.stance, KvWire.doing(walker.body) == KvWire.Doing.AIR))) / tan(deg_to_rad(walker.eye.fov) / 2.0) * walker.screen.size.y / 2.0
 	walker.screen.gun = {"kind": g.kind, "rounds": g.rounds, "holds": g.holds(), "modes": g.numbers().has("one"), "single": g.single, "spare": g.spare, "aim": g.aiming, "up": g.up, "ads": g.ads, "spread": wide, "loading": g.loading != ""}
@@ -3012,6 +3012,8 @@ const SEES_S := [1.6, 0.7]               ## s: into the dark, into the light
 var _sees_dark := -1.0
 
 func _eyes_get_used(dt: float) -> void:
+	if lane.lights and lane.lights.lit() < 0.0:      # not known yet: whoever wakes on open land sees from the start
+		return
 	var to := lerpf(SEES_DARK, 1.0, smoothstep(0.01, 0.16, lane.lights.lit())) if lane.lights else 1.0
 	_sees_dark = to if _sees_dark < 0.0 else lerpf(_sees_dark, to, 1.0 - exp(-dt / (SEES_S[0] if to > _sees_dark else SEES_S[1])))
 	_air.tonemap_exposure = KvNight.EXPOSED * _sees_dark
