@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Puts the street together and works out its light (K-55), once, so that a phone doesn't have to.
-    python3 tools/kv/house/fight/bake.py OUT_DIR [--rays 96] [--dry]
+    python3 tools/kv/house/fight/bake.py OUT_DIR [--rays 96] [--dry] [--street 1|2]
 Three lights are kept apart: the sky's, the sun's after it has bounced, and the lamps'. So one bake serves day, rain and night.
 Writes light.png (big faces, linear light, its fourth root: red sky, green sun, blue lamps) and street.bin/.json for
 tests/tools/kv_street_pack.tscn. Needs numpy, embreex, Pillow."""
@@ -16,22 +16,29 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import numpy as np                                   # noqa: E402
 
 import dress                                          # noqa: E402
+import dress2                                         # noqa: E402
 from kit import ID, LAYERS, TEXEL                      # noqa: E402
 
 SUN = np.array([-0.52, 0.66, 0.54])
 SUN /= np.linalg.norm(SUN)
 WIDE = 2048
-REFLECT = {"paint": 0.75, "mossy": 0.4, "brick": 0.22, "stone": 0.33, "setts": 0.28, "tiles": 0.12, "boards": 0.12, "painted_boards": 0.45, "roof": 0.2, "wavy_iron": 0.25, "painted_iron": 0.5, "concrete": 0.3, "plain": 0.9}
+REFLECT = {"paint": 0.75, "mossy": 0.4, "brick": 0.22, "stone": 0.33, "setts": 0.28, "tiles": 0.12, "boards": 0.12, "painted_boards": 0.45, "roof": 0.2, "wavy_iron": 0.25, "painted_iron": 0.5, "concrete": 0.3, "plain": 0.9, "weave": 0.9 * 0.8}
+
+
+STREET = int(sys.argv[sys.argv.index("--street") + 1]) if "--street" in sys.argv else 1
+# name of its pieces, what makes it, where it stands, its .json
+PARTS = {1: (("merchants", dress.merchants_house, dress.to_merchant, "merchant"), ("works", dress.works_row, dress.to_works, "works"), ("street", dress.street, None, None)),
+         2: (("chawl", dress2.the_chawl, dress2.to_chawl, "chawl"), ("godown", dress2.the_godown, dress2.to_godown, "godown"), ("street", dress2.street2, None, None))}[STREET]
 
 
 def gather():
     parts, lamps, meta = [], [], []
-    for f, to in ((dress.merchants_house, dress.to_merchant), (dress.works_row, dress.to_works), (dress.street, None)):
+    for name, f, to, _ in PARTS:
         got = f()
         m = got[0].done()
         for p in got[1]:
             lamps.append((*(to(np.array([p[:3]], float))[0] if to else p[:3]), p[3]))
-        parts.append((f.__name__, m))
+        parts.append((name, m))
     return parts, np.array(lamps, float)
 
 
@@ -117,6 +124,10 @@ def job(a):
     rng = np.random.default_rng(seed)
     n = len(P)
     O = P + N * 0.012
+    down = np.broadcast_to([0, -1.0, 0], O.shape)                                     # the foot of a thing that stands on a floor: not from below the floor
+    p, _, _, far = hits(O + [0, 0.02, 0], down)
+    foot = (p >= 0) & (far < 0.024) & (np.abs(N[:, 1]) < 0.7)
+    O[foot, 1] += 0.03 - far[foot]
     b1 = np.cross(N, np.where(np.abs(N[:, :1]) > 0.9, [[0, 1.0, 0]], [[1.0, 0, 0]]))
     b1 /= np.linalg.norm(b1, axis=1, keepdims=True)
     b2 = np.cross(N, b1)
@@ -174,9 +185,9 @@ def main():
     base, tri, rects, trik, evens, tri1, trik1, tri2 = 0, [], [], [], [], [], [], []
     for name, m in parts:
         tri.append(m["tri"] + base)
-        trik += [name.split("_")[0] + ":" + c for c in m["trik"]]
+        trik += [name + ":" + c for c in m["trik"]]
         tri1.append(m["tri1"] + base)
-        trik1 += [name.split("_")[0] + ":" + c for c in m["trik1"]]
+        trik1 += [name + ":" + c for c in m["trik1"]]
         tri2.append(m["tri2"] + base)
         rects += [(a + base, s) for a, s in m["rects"]]
         evens += [(a + base, n, e) for a, n, e in m["evens"]]
@@ -275,13 +286,13 @@ def main():
 
 
 CELL = (4.0, (0.2, 3.4, 7.6, 13.5))                     # m; heights
-GRID = (-52.0, 68.0, -52.0, 56.0)                       # x and z
+GRID = (-52.0, 68.0, -52.0, 56.0) if STREET == 1 else (-52.0, 84.0, -52.0, 68.0)                       # x and z
 
 
 def rooms_of():
     """[name of the chunk's house, id, low corner, high corner] in the street's metres."""
     out = []
-    for name, house, to in (("merchants", "merchant", dress.to_merchant), ("works", "works", dress.to_works)):
+    for name, _, to, house in PARTS[:2]:
         q = json.loads((pathlib.Path(__file__).resolve().parents[4] / "game/kv/world/street" / (house + ".json")).read_text())
         for r in q["rooms"]:
             y = r["floor"] * q["size"]["storey"]
@@ -337,7 +348,7 @@ def sights(names, tri, trik, P):
         r = rng.dirichlet((1, 1, 1), 400)
         aims[:, i] = (c[t] * r[:, :, None]).sum(1)
     rooms = rooms_of()
-    shut = [(np.array([0.0, -1, -16.0]), np.array([18.0, 7.9, 0.0])), (np.array([0.0, -1, -16.0]), np.array([18.0, 12.0, -5.5])), (np.array([-3.0, -1, 7.5]), np.array([21.0, 8.4, 19.5]))]
+    shut = [(np.array([0.0, -1, -16.0]), np.array([18.0, 7.9, 0.0])), (np.array([0.0, -1, -16.0]), np.array([18.0, 12.0, -5.5])), (np.array([-3.0, -1, 7.5]), np.array([21.0, 8.4, 19.5]))] if STREET == 1 else [(np.array([0.0, -1, -14.0]), np.array([32.0, 10.8, 0.0])), (np.array([-4.0, -1, 7.5]), np.array([36.0, 11.0, 29.5]))]
     shut += [(np.array([n[0], -1, -9.0] if n[2] < 0 else [n[0], -1, 7.5]), np.array([n[1], n[3] * n[4], 0.0] if n[2] < 0 else [n[1], n[3] * n[4], 16.5])) for n in dress.NEIGHBOURS]
     s, ys = CELL
     nx, nz = int((GRID[1] - GRID[0]) / s), int((GRID[3] - GRID[2]) / s)
@@ -354,7 +365,7 @@ def sights(names, tri, trik, P):
         got = [m | yards for m in pool.map(look_round, jobs, 32)]
     sets = sorted(set(got))
     at = {m: i for i, m in enumerate(sets)}
-    return dict(names=names, sets=[[i for i in range(len(names)) if m >> i & 1] for m in sets], rooms=[[n, *a.round(2).tolist(), *b.round(2).tolist(), at[m]] for (n, a, b, _), m in zip(rooms, got)],
+    return dict(names=names, sets=["%x" % m for m in sets], rooms=[[n, *a.round(2).tolist(), *b.round(2).tolist(), at[m]] for (n, a, b, _), m in zip(rooms, got)],
                 grid=dict(x=GRID[0], z=GRID[2], cell=s, nx=nx, nz=nz, y=list(ys), at=[at[m] for m in got[len(rooms):]]))
 
 

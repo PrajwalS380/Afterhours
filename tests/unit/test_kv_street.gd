@@ -5,12 +5,18 @@ const DIR := "res://game/kv/world/street/"
 
 
 func test_every_piece_is_there_and_small() -> void:
-	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "looks/street.json"))
-	assert_true(told.files.size() > 30, "rooms and sides are apart")
-	for f: String in told.files:
-		var p := DIR + "looks/" + f + ".res"
-		assert_true(ResourceLoader.exists(p), f)
-		assert_true(FileAccess.get_file_as_bytes(p).size() <= 204800, f + " is under 200 KB")
+	for q: Dictionary in KvStreet.STREETS:
+		var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + q.looks + "street.json"))
+		assert_true(told.files.size() > 30, "rooms and sides are apart")
+		var all := 0
+		for f: String in told.files:
+			var p: String = DIR + q.looks + f + ".res"
+			assert_true(ResourceLoader.exists(p), f)
+			var many := FileAccess.get_file_as_bytes(p).size()
+			assert_true(many <= 204800, f + " is under 200 KB")
+			all += many
+		print("STREET ", q.looks, " ", all / 1024, " KB")
+		assert_true(all < (7 if q.looks == "looks/" else 6) * 1024 * 1024, "%s: %d KB, the first was let have 7 MB, the second 6" % [q.looks, all / 1024])
 	for n: String in KvStreet.LAYERS:
 		for kind: String in ["_colour", "_form"]:
 			assert_true(ResourceLoader.exists(DIR + "pictures/" + n + kind + ".webp"), n + kind)
@@ -59,7 +65,15 @@ static func _weight(s: KvStreet) -> int:
 ## What a phone has to carry (K-55): on Middle from each room at most 120,000 triangles, from the street 150,000, from 18 m
 ## outside 60,000, from far 6,000 and two draws. The same wherever it stands and whatever way it looks.
 func test_it_is_light_from_everywhere_and_in_every_place() -> void:
-	var s := KvStreet.new(false)
+	await _is_light(0)
+
+
+func test_chawl_and_godown_are_light_from_everywhere() -> void:
+	await _is_light(1)
+
+
+func _is_light(street: int) -> void:
+	var s := KvStreet.new(false, street)
 	add_child(s)
 	s.transform = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(200, 3, -80))
 	var worst := 0
@@ -79,14 +93,14 @@ func test_it_is_light_from_everywhere_and_in_every_place() -> void:
 		near = INF
 	print("STREET heaviest room ", worst)
 	worst = 0
-	for i in 28:
+	for i in int(s.body.size.x / 2.0) - 1:
 		for z: float in [1.0, 3.75, 6.5]:
-			s.look_from(s.transform * Vector3(-19 + i * 2.0, 1.7, z), 1)
+			s.look_from(s.transform * Vector3(s.body.position.x + 1.0 + i * 2.0, 1.7, z), 1)
 			worst = maxi(worst, _weight(s))
 			near = minf(near, s.cut)
 	print("STREET heaviest place outside ", worst, " cut at ", near)
 	assert_true(worst <= 150000, "%d in the street" % worst)
-	for p: Vector3 in [Vector3(-40, 2, 4), Vector3(58, 2, 4), Vector3(9, 2, -40), Vector3(9, 2, 42), Vector3(-34, 6, -34)]:
+	for p: Vector3 in [Vector3(-40, 2, 4), Vector3(s.body.end.x + 20, 2, 4), Vector3(9, 2, -40), Vector3(9, 2, s.body.end.z + 20), Vector3(-34, 6, -34)]:
 		s.look_from(s.transform * p, 1)
 		assert_true(_weight(s) <= 60000 and _weight(s) > 5000, "%s: %d triangles from outside" % [p, _weight(s)])
 	s.look_from(s.transform * Vector3(-90, 2, 4), 1)
@@ -112,7 +126,7 @@ func test_both_houses_stand_on_both_sides() -> void:
 
 ## A person who follows the stairs of both houses gets to the top without a step higher than 0.5 m.
 func test_stairs_go_up_in_small_steps() -> void:
-	for id: String in ["merchant", "works"]:
+	for id: String in ["merchant", "works", "chawl", "godown"]:
 		var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + id + ".json"))
 		var tops := []
 		for b: Dictionary in q.boxes:
@@ -128,7 +142,15 @@ func test_stairs_go_up_in_small_steps() -> void:
 ## The ways of both houses (K-55): from any point one gets outside, no walk goes through a block, cover covers, and what is to
 ## lie or burn somewhere has room there.
 func test_the_ways_through_both_houses_are_real() -> void:
-	var blocks := KvStreet.blocks()
+	_ways_are_real(0)
+
+
+func test_the_ways_through_chawl_and_godown_are_real() -> void:
+	_ways_are_real(1)
+
+
+func _ways_are_real(street: int) -> void:
+	var blocks := KvStreet.blocks(street)
 	var boxes: Array[AABB] = []
 	for b: Array in blocks:
 		boxes.append(AABB(b[0] - b[1] * 0.5, b[1]))
@@ -137,7 +159,7 @@ func test_the_ways_through_both_houses_are_real() -> void:
 			if boxes[i].grow(r).has_point(p):
 				return i
 		return -1
-	for id: String in ["merchant", "works"]:
+	for id: String in KvStreet.STREETS[street].houses:
 		var w := KvStreet.ways(id)
 		assert_true(w.points.size() > 120 and w.cover.size() > 150, "%s: %d points, %d cover" % [id, w.points.size(), w.cover.size()])
 		var kinds := {}
@@ -156,7 +178,8 @@ func test_the_ways_through_both_houses_are_real() -> void:
 			elif l[2] == "jump":
 				assert_true(w.points[l[0]][0].y - w.points[l[1]][0].y < 4.7, "a leap one survives")
 		for k: String in ["walk", "door", "window", "stair", "jump"]:
-			assert_true(int(kinds.get(k, 0)) > 2, "%s: %s %d" % [id, k, kinds.get(k, 0)])
+			var least := 2 if id == "godown" and k == "stair" else 3      # a godown has two stairs
+			assert_true(int(kinds.get(k, 0)) >= least, "%s: %s %d" % [id, k, kinds.get(k, 0)])
 		var first := -1
 		for i in w.points.size():
 			if w.points[i][1] == "outside":
@@ -217,7 +240,7 @@ func test_in_a_doorway_nothing_is_missing() -> void:
 	var n: int = s._names.find("street:ground/0")
 	for k in 12:
 		var p := Vector3(0.03 + k * 0.06, 1.68, -6.55)
-		var now := s.seen(p).map(func(q: float) -> int: return int(q))
+		var now := s.seen(p).map(func(q: int) -> int: return q)
 		assert_true(now.has(n), "the yard's ground from %s" % p)
 		assert_true(now.any(func(i: int) -> bool: return str(s._names[i]).begins_with("merchants:hall")), "the hall from %s" % p)
 	s.queue_free()

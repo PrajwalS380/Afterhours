@@ -9,7 +9,17 @@ const SCENES := [
 	{"hour": "rain", "long": 6.2, "who": "p_dev", "way": [[17.0, 2.6, 4.6], [9.0, 3.2, 4.6], [6.4, 3.0, 4.4], [3.4, 2.3, 4.0], [2.6, 0.4, 3.2], [2.6, -1.8, 2.6], [3.4, -2.05, 1.8]]},
 	{"hour": "night", "long": 7.4, "who": "p_ishan", "way": [[1.5, 3.6, 4.4], [10.8, 3.4, 4.4], [13.9, 1.6, 3.6], [14.4, -0.4, 3.0], [14.3, -2.3, 1.6], [13.9, -2.6, 0.8]], "aim": [11.6, 1.5, 3.0], "from": 4.9}]
 
-var street := KvStreet.new()
+## The second street (K-56, --street 1): by day out of the street into the chawl's yard, up two stairs and along the gallery; at night
+## through the broken walls between its rooms; in the rain through the godown, up and over the planks. The ways are its own (ways()).
+const SCENES2 := [
+	{"hour": "day", "long": 9.0, "who": "p_ishan", "house": "chawl", "pace": 4.5, "by": [Vector3(20, 0, 2.5), Vector3(16, 0, -3), Vector3(16, 3.6, -7.6), Vector3(7.9, 3.6, -7.6), Vector3(5, 3.6, -3)]},
+	{"hour": "night", "long": 7.0, "who": "p_zoya", "house": "chawl", "pace": 3.4, "by": [Vector3(5, 0, 1.5), Vector3(5, 0, -4), Vector3(5, 0, -11.5), Vector3(12, 0, -11.8)]},
+	{"hour": "rain", "long": 9.0, "who": "p_dev", "house": "godown", "pace": 4.5, "by": [Vector3(16, 0, 3.0), Vector3(16, 0, 11), Vector3(31, 0, 12), Vector3(31, 4.4, 20), Vector3(18, 4.4, 18)]},
+]
+
+var street: KvStreet
+var scenes: Array = SCENES
+var of := 0
 var air := preload("res://tests/tools/kv_street_air.gd").new()
 var cam := Camera3D.new()
 var body: KvBody
@@ -33,7 +43,13 @@ func _ready() -> void:
 	Graphics.force_tier(1)                               # a slow test machine would switch shadows off on the way
 	get_viewport().use_debanding = true
 	var a: Dictionary = preload("res://game/core/cmdline.gd").current()
-	solid = KvStreet.blocks()
+	of = int(a.get("street", 0))
+	street = KvStreet.new(true, of)
+	solid = KvStreet.blocks(of)
+	if of == 1:
+		scenes = SCENES2.duplicate(true)
+		for q: Dictionary in scenes:
+			q.way = _through(q)
 	add_child(street)
 	add_child(air)
 	add_child(cam)
@@ -52,8 +68,32 @@ func _ready() -> void:
 	_scene()
 
 
+## Through its house from place to place, as a computer player would go: [x, z, pace, y]
+func _through(q: Dictionary) -> Array:
+	var w := KvStreet.ways(q.house)
+	var n := AStar3D.new()
+	for i in w.points.size():
+		n.add_point(i, w.points[i][0])
+	for l: Array in w.links:
+		if l[2] in ["walk", "door", "stair"]:
+			n.connect_points(l[0], l[1], not l[3])
+	var near := func(p: Vector3) -> int:
+		var best := 0
+		for i in w.points.size():
+			if absf(w.points[i][0].y - p.y) < 0.5 and (absf(w.points[best][0].y - p.y) > 0.5 or w.points[i][0].distance_to(p) < w.points[best][0].distance_to(p)):
+				best = i
+		return best
+	var out := []
+	for k in q.by.size() - 1:
+		for p in n.get_point_path(near.call(q.by[k]), near.call(q.by[k + 1])):
+			if out.is_empty() or Vector2(out[-1][0] - p.x, out[-1][1] - p.z).length() > 0.3:
+				out.append([p.x, p.z, q.pace, p.y])
+	print("WAY ", q.hour, " ", out.size(), " points")
+	return out
+
+
 func _scene() -> void:
-	var q: Dictionary = SCENES[s]
+	var q: Dictionary = scenes[s]
 	if body:
 		body.queue_free()
 	t = 0.0
@@ -62,7 +102,7 @@ func _scene() -> void:
 	street.hour(q.hour)
 	air.hour(q.hour)
 	air.falls(self, q.hour)
-	at = Vector3(q.way[0][0], 0, q.way[0][1])
+	at = Vector3(q.way[0][0], q.way[0][3] if q.way[0].size() > 3 else 0.0, q.way[0][1])
 	at.y = _ground(at + Vector3.UP * 0.3).y
 	var to := Vector3(q.way[1][0], 0, q.way[1][1]) - at
 	turn = atan2(to.x, to.z)
@@ -75,7 +115,7 @@ func _scene() -> void:
 	body.wear([])
 	body.hold("rifle")
 	body.steps.stepped.connect(_step)
-	eyes = KvStreet.eyes(at + Vector3.UP * 2.0)
+	eyes = KvStreet.eyes(at + Vector3.UP * 2.0, of)
 
 
 ## The highest block under a point: stairs, floors, the street.
@@ -90,7 +130,7 @@ func _ground(p: Vector3) -> Dictionary:
 
 
 func _step(_foot: int, spot: Vector3, weight: float) -> void:
-	var kind := "wet_stone" if SCENES[s].hour == "rain" else "wood" if spot.y > 3.0 else "stone"
+	var kind := "wet_stone" if scenes[s].hour == "rain" else "wood" if spot.y > 3.0 else "stone"
 	if not KvStepSound._bank.has(kind):
 		kind = KvStepSound._bank.keys()[0]
 	var p := feet[steps % feet.size()]
@@ -101,18 +141,18 @@ func _step(_foot: int, spot: Vector3, weight: float) -> void:
 
 
 func _process(dt: float) -> void:
-	var q: Dictionary = SCENES[s]
+	var q: Dictionary = scenes[s]
 	t += dt
 	if t > q.long:
 		print("SCENE %s: %d steps, %d frames inside a block" % [q.hour, steps, near_wall])
 		s += 1
-		if s >= SCENES.size() or preload("res://game/core/cmdline.gd").current().has("only"):
+		if s >= scenes.size() or preload("res://game/core/cmdline.gd").current().has("only"):
 			print("FILM DONE")
 			get_tree().quit()
 			set_process(false)
 			return
 		_scene()
-		q = SCENES[s]
+		q = scenes[s]
 	# the way
 	var want := 0.0
 	var to := Vector3.ZERO
@@ -158,7 +198,7 @@ func _process(dt: float) -> void:
 	cam.fov = 66.0
 	if preload("res://game/core/cmdline.gd").current().has("tell") and t > 3.6 and t < 4.4:
 		print("CAM ", cam.position, " to ", head + way * 6.0, " room ", street.room(cam.position).slice(0, 1), " sees ground ", street._names.find("street:ground/0") in street.seen(cam.position).map(func(q: float) -> int: return int(q)), " ", street._names.find("street:ground/1") in street.seen(cam.position).map(func(q: float) -> int: return int(q)), " t ", snappedf(t, 0.01))
-	eyes = lerpf(eyes, KvStreet.eyes(cam.position), 1.0 - exp(-dt * 3.0))
+	eyes = lerpf(eyes, KvStreet.eyes(cam.position, of), 1.0 - exp(-dt * 3.0))
 	air.env.tonemap_exposure = KvStreet.HOURS[q.hour].shown * (eyes if q.hour != "night" else 1.0)
 	air.env.ambient_light_energy = lerpf(0.55 if q.hour == "day" else 1.1, 0.12 if q.hour == "day" else 0.4, clampf((eyes - 1.0) / 2.0, 0.0, 1.0))
 	var day: Color = KvStreet.HOURS[q.hour].sky

@@ -40,9 +40,17 @@ def in_front(k, side, W, D):
               "b": lambda p: np.stack([p[:, 0], p[:, 1], D - p[:, 2]], 1)}[side]
 
 
+SLATS = [True]                                              # false: shutters of boards, for houses nobody comes near
+
+
 def louvres(k, x0, x1, y0, y1, d0, d1, s, solid=False):
     """One leaf of a shutter."""
     f = 0.065
+    if not SLATS[0]:
+        k.box(x0, x1, y0, y1, d0 + 0.012, d1, s, 0.004)
+        for a, b in ((y0 + 0.08, (y0 + y1) / 2 - 0.04), ((y0 + y1) / 2 + 0.04, y1 - 0.08)):
+            k.quad((x0 + f, b, d0 + 0.0105), (x1 - f, b, d0 + 0.0105), (x1 - f, a, d0 + 0.0105), (x0 + f, a, d0 + 0.0105), (0, 0, -1), s.but(colour=_darker(s)), big=(0, 0, 0))
+        return
     for q in ((x0, x0 + f, y0, y1), (x1 - f, x1, y0, y1), (x0 + f, x1 - f, y0, y0 + f), (x0 + f, x1 - f, y1 - f, y1), (x0 + f, x1 - f, (y0 + y1) / 2 - f / 2, (y0 + y1) / 2 + f / 2)):
         k.box(*q, d0, d1, s, 0.004)
     a, b = x0 + f, x1 - f
@@ -982,7 +990,7 @@ def street(seed=9):
     return k, lamps
 
 
-def house_front(k, x0, x1, fl, st, wall, wood, roof, i, lamps):
+def house_front(k, x0, x1, fl, st, wall, wood, roof, i, lamps, ends=None):
     """A house one can't enter: front, sides, roof. Closed shutters, all dressed as the big ones."""
     W, H, D = x1 - x0, fl * st, 9.0
     s, low = P(wall, 0.45, "mossy" if i % 2 else "brick", 0.55), P(wall, 0.62, "brick" if i % 2 else "mossy", 0.65)
@@ -1044,7 +1052,7 @@ def house_front(k, x0, x1, fl, st, wall, wood, roof, i, lamps):
     old, front = k.turn, k.chunk
     k.chunk += "b"
     for face in ("b", "l", "r"):
-        if face == "l" and i not in (3, 5) or face == "r" and i not in (1, 7):      # the southern ones are turned round
+        if face not in ("b" + ends) if ends is not None else face == "l" and i not in (3, 5) or face == "r" and i not in (1, 7):      # the southern ones are turned round
             continue
         wide = W if face == "b" else D
         k.turn = {"b": lambda p: np.stack([x1 - p[:, 0], p[:, 1], D - p[:, 2]], 1), "l": lambda p: np.stack([x0 + p[:, 2], p[:, 1], D - p[:, 0]], 1), "r": lambda p: np.stack([x1 - p[:, 2], p[:, 1], p[:, 0]], 1)}[face]

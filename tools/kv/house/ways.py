@@ -28,6 +28,7 @@ fight_check.MARGIN = AROUND = 5.0                     # m of ground round the ho
 APART = 2.3                                          # m between two points of a floor
 LINK = 3.6                                           # m, the longest straight walk between two points
 DOWN = 4.6
+STANDS = ("chawl", "godown")
 
 
 class Net:
@@ -370,6 +371,10 @@ def main():
     to, pic = get("--write"), get("--picture")
     for n in [v for i, v in enumerate(a) if not v.startswith("--") and (i == 0 or not a[i - 1].startswith("--"))]:
         q = importlib.import_module(n).make().out()
+        if n in STANDS:                                       # what stands on the walks before it
+            for what, x0, x1, h, z0, z1 in json.loads((HERE.parents[2] / "game/kv/world/street/street2.json").read_text())["stands"]:
+                x0, x1, d0, d1 = (x0, x1, -z1, -z0) if n == "chawl" else (36.0 - x1, 36.0 - x0, z0 - 7.5, z1 - 7.5)
+                q["boxes"].append(dict(name=what, x0=x0, x1=x1, y0=0.0, y1=h, d0=d0, d1=d1, stuff="wood", stops=3, thing=True))
         t = Net(q)
         t.weave()
         lost = [p for p in t.points if p[1] == "lost"]
