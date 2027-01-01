@@ -13,6 +13,7 @@ const FAR := 0.84                        ## × the leg: no standing foot is fart
 const TIPTOE := 1.05                     ## rad: higher nobody rises on the ball of a standing foot
 static var STAY := 1.5
 static var KEEP := 0.65
+const WRONG := 60.0                      ## … and a ring of another speed: this × the square of how far off
 const RING := 3.0                        ## what anything else costs more while one goes steadily on
 static var SEARCH := 0.12                      ## s between two looks for a better moment
 ## Where things are in a row of the library.
@@ -37,6 +38,7 @@ static var _order: PackedInt32Array
 static var _balls: PackedInt32Array
 static var _wide: PackedFloat32Array
 static var _mid: PackedFloat32Array
+static var _pace: PackedFloat32Array     ## log of how fast each recording goes, in legs a second
 static var _of: PackedInt32Array         ## row → its recording
 
 var leg := 0.84                          ## m, hip to ankle
@@ -67,6 +69,7 @@ var _acc := Vector2.ZERO
 var _last_v := Vector2.ZERO
 var _spin := 0.0
 var _aim := 0.0
+var _here := Vector2.ZERO
 var _warp := 0.0
 var _long := 1.0
 var _rate := 1.0
@@ -92,7 +95,13 @@ static func ready() -> void:
 	_a = _full(f.get_buffer(_n * _w * 2), _w)
 	_q = _full(f.get_buffer(_n * _qw * 2), _qw)
 	_of.resize(_n)
+	_pace.resize(h[4])
 	for c in h[4]:
+		var far := 0.0
+		for i in _clips[c * 2 + 1]:
+			var o := (_clips[c * 2] + i) * _w
+			far += Vector2(_a[o], _a[o + 1]).length()
+		_pace[c] = log(maxf(far / _clips[c * 2 + 1], 0.3))
 		for i in _clips[c * 2 + 1]:
 			_of[_clips[c * 2] + i] = c
 
@@ -145,6 +154,7 @@ func step(dt: float, pos: Vector3, way: float, velocity: Vector3) -> void:
 	var v := Vector2(velocity.x, velocity.z)
 	_acc = _acc.lerp((v - _last_v) / dt, 1.0 - exp(-14.0 * dt))
 	_last_v = v
+	_here = p
 	_spin = lerpf(_spin, wrapf(way - _aim, -PI, PI) / dt, 1.0 - exp(-12.0 * dt))
 	_aim = way
 	var before := heading
@@ -171,8 +181,8 @@ func step(dt: float, pos: Vector3, way: float, velocity: Vector3) -> void:
 		_rate = lerpf(_rate, clampf(pow(more, lerpf(0.5, 0.45, smoothstep(2.0, 4.0, speed))), 0.75, 1.28), 1.0 - exp(-12.0 * dt))
 		_long = lerpf(_long, clampf(speed / (clip_speed * _rate), 0.6, 1.45), 1.0 - exp(-12.0 * dt))
 		if more > 1.85:                           # nobody was recorded running backwards: the same steps, much quicker
-			_rate = lerpf(_rate, minf(more / 1.25, 2.4), 1.0 - exp(-12.0 * dt))
-			_long = minf(_long, 1.25)
+			_rate = lerpf(_rate, minf(more / 1.05, 2.4), 1.0 - exp(-12.0 * dt))
+			_long = minf(_long, 1.05)
 		var mine := _in(v)
 		var turn := wrapf(atan2(mine.x, mine.y) - atan2(cv.x, cv.y), -PI, PI)
 		_warp = lerpf(_warp, clampf(turn, -0.9, 0.9) if absf(turn) < 1.5 else 0.0, 1.0 - exp(-10.0 * dt))
@@ -308,7 +318,7 @@ func _strained(i: int, away: float, rolled: float) -> bool:
 
 ## … and still in a tenth of a second? One that has just come down ahead comes nearer by itself, in a tight turn it doesn't.
 func _stays(i: int, away: Vector2, rolled: float) -> bool:
-	return away.dot(_last_v) < 0.0 or _strained(i, (away - _last_v * 0.1 - _acc * 0.005).length(), rolled)
+	return away.dot(_last_v) < 0.0 or _strained(i, away.length() - 0.02 * leg, rolled) or _strained(i, (away - _last_v * 0.1 - _acc * 0.005).length(), rolled)
 
 
 ## m along the ground to where the foot may be: turned over its ball the ankle is higher and nearer.
@@ -317,7 +327,13 @@ func _reaches(i: int, rolled: float, up: float) -> float:
 	var heel := 0.10 * cos(r) + 0.16 * sin(r)                      # the ankle above the ground, in legs
 	var ahead := 0.16 * (1.0 - cos(r)) + 0.10 * sin(r)             # and nearer to them as it rolls over the ball
 	var high := 1.1 * now[HIP + 1] - 0.02 + float(low[i]) / leg - heel - up      # the hips may give two hundredths
-	return leg * minf(FAR, sqrt(maxf(1.0 - high * high, 0.0)) + ahead)
+	return leg * minf(FAR, sqrt(maxf(1.0 - high * high, 0.0)) + ahead * _back(i))
+
+
+## 1 = the foot is behind the body as its toes point, −1 = before it: there rolling over the ball takes the ankle farther away.
+func _back(i: int) -> float:
+	var a: Vector2 = spot[i] - _here
+	return -a.normalized().dot(Vector2(sin(foot_yaw[i]), cos(foot_yaw[i]))) if a.length() > 0.02 else 1.0
 
 
 func _fade(dt: float) -> void:
@@ -370,6 +386,7 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 		var off := absf(log(maxf(v.length(), 0.3) / maxf(Vector2(_a[me * _w], _a[me * _w + 1]).length() * leg, 0.3))) if steady > 0.0 else 0.0
 		best = maxf(_cost(q, me) + (steady if me < _ring else 0.0) - STAY * clampf(1.5 - 6.0 * off, 0.0, 1.0), 0.0) * lerpf(1.0, KEEP, clampf(1.5 - 6.0 * off, 0.0, 1.0))
 		row = me
+	var pace := log(maxf(v.length() / leg, 0.3))      # the right ring is the one of this speed: no jog for who walks fast
 	# the balls of like moments, nearest first; one that can't hold anything better isn't opened
 	var k := _wide.size()
 	var order := PackedVector2Array()
@@ -390,7 +407,7 @@ func _look(p: Vector2, v: Vector2, ahead: Array[Vector2]) -> void:
 		for n in _balls[b * 2 + 1]:
 			var x := _order[s + n]
 			var base := x * _qw
-			var d := steady if x < _ring else 0.0
+			var d := steady if x < _ring else (WRONG * pow(maxf(absf(_pace[_of[x]] - pace) - 0.12, 0.0), 2.0) if steady > 0.0 else 0.0)
 			for c in 26:
 				var e := q[c] - _q[base + c]
 				d += e * e
