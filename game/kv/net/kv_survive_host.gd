@@ -26,6 +26,7 @@ var sent := 0
 var closed_s := 0.0
 var _held := false
 var match_ := {}                         ## a room's match (KvMatch.of), {} = a night for whoever comes
+var book: KvNightBook                    ## null: a room's match, or nobody counts
 var near_voice := false                  ## may strangers hear each other?
 var voices := 0                          ## packets that went on
 var deliver := NetService.send_packet    ## a test listens here
@@ -390,6 +391,8 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 			g.foe_near = _name(e.get("foe", -1))
 			g.foe_s = KvGuest.FOE_S
 			if g.fists.blow(bool(e.get("heavy", false))):
+				if book:
+					book.blow(g)
 				tell({"k": "blow", "n": g.num, "foe": int(e.get("foe", -1)), "heavy": g.fists._heavy}, [g.num])
 		"slip":
 			if not still() and g.fists.slip(signf(float(e.get("side", 1.0)))):

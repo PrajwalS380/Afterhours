@@ -71,6 +71,8 @@ var _room := 0.0
 var _other := false                      ## it looks over the other shoulder, because a wall is behind this one
 var _over := 0.0
 var _tight := 0.0
+var sunk := 0.0                          ## m the body is lower than it stands on the flat: down the stairs (D-2013)
+var _sunk := 0.0                         ## … without its steps
 var _room_v := 0.0
 var _hall := 0.0                         ## 0…1: that house is a hall
 var sights := false                      ## over the sights of a gun: into the eyes at once, a longer lens
@@ -152,8 +154,9 @@ func follow(feet: Vector3, head: Vector3, low: float, _out: float, dt: float, no
 		_true = turn * _steady
 		_hear(head)
 		return
+	_sunk = lerpf(_sunk, sunk, 1.0 - exp(-2.6 * dt))
 	_rush = lerpf(_rush, rush if rushes else 0.0, 1.0 - exp(-2.2 * dt))
-	var want := feet + Vector3.UP * (UP + high - 0.55 * low + 0.22 * _aside + 0.10 * _rush - 0.02 * _fight - 0.34 * _tight)
+	var want := feet + Vector3.UP * (UP + high - 0.55 * low + 0.22 * _aside + 0.10 * _rush - 0.02 * _fight - 0.34 * _tight - _sunk)
 	var new_ := not _over_you.is_finite() or _over_you.distance_to(want) > 3.0
 	_over_you = want if new_ else _over_you.lerp(want, late)
 	_at = _over_you
@@ -221,7 +224,7 @@ func follow(feet: Vector3, head: Vector3, low: float, _out: float, dt: float, no
 	if _far < 0.0:                           # the soft movement may run on a little, but never through your head into what is before you
 		_far = 0.0
 		_far_v = 0.0
-	_tight = lerpf(_tight, smoothstep(2.0, 0.9, _far) * (1.0 - _room), 1.0 - exp(-5.0 * dt))      # no room anywhere: lower, so that you still see your back and not only your head
+	_tight = lerpf(_tight, smoothstep(2.0, 0.9, _far) * (1.0 - _room * (1.0 - _hall)), 1.0 - exp(-5.0 * dt))      # no room anywhere: lower, so that you still see your back and not only your head
 	var pivot := _at + turn.x * _off
 	var stands := pivot + turn.z * _far
 	var caught := _inside(space, stands, not_these, 0.02) and not (_clear(space, stands, turn.x, not_these) and _clear(space, stands, -turn.x, not_these))      # a post passes through the picture (D-1992).
