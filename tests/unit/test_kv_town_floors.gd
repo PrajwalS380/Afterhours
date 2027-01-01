@@ -58,9 +58,9 @@ func test_no_place_lets_anybody_through() -> void:
 	for i in 3:
 		await (Engine.get_main_loop() as SceneTree).physics_frame
 	var many := 0
-	for h: String in ["merchant", "works", "chawl", "godown"]:
-		var kind := 0 if h in ["merchant", "works"] else 1
-		var t: Dictionary = KvTowns.all()[kind * 5]
+	for h: String in ["merchant", "works", "chawl", "godown", "tram_shed"]:
+		var kind := 0 if h in ["merchant", "works"] else 2 if h == "tram_shed" else 1
+		var t: Dictionary = KvTowns.all()[[0, 5, 6][kind]]
 		var all: Array = KvStreet.ways(h).points
 		for k in range(0, all.size(), 2):
 			if KvTownFloors.walled(all[k][0], kind):
