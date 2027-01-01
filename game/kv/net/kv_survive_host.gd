@@ -30,6 +30,7 @@ var book: KvNightBook                    ## null: a room's match, or nobody coun
 var near_voice := false                  ## may strangers hear each other?
 var voices := 0                          ## packets that went on
 var deliver := NetService.send_packet    ## a test listens here
+var clock := KvTickClock.new()           ## what a whole tick costs, everybody in it
 var _by_num := {}
 var _news: Array[Dictionary] = []        ## what happened in this tick: {e, near: [nums] or null}
 var _past := {}                          ## tick → {id → place}
@@ -39,6 +40,7 @@ var _told := {}                          ## num → bytes of this tick
 
 func _ready() -> void:
 	name = "Host"
+	add_child(clock)
 	KvSurvivor.far_m = -1.0                  # nobody looks
 	level = maxi(level, 1)
 	if not match_.is_empty():
@@ -609,7 +611,7 @@ func _physics_process(dt: float) -> void:
 	spent_us += us
 	worst_us = maxi(worst_us, us)
 	if tick % 300 == 0:
-		print("SURVIVE tick %d %s %.0f s, players %d, in %d: %.2f ms mean, %.2f ms worst, %.1f kB/s out" % [tick, rules.phase, rules.t, guests().size(), rules.taken, spent_us / 300000.0, worst_us / 1000.0, sent / 10000.0])
+		print("SURVIVE tick %d %s %.0f s, players %d, in %d: %.2f ms mean, %.2f ms worst, %.1f kB/s out; whole tick %s" % [tick, rules.phase, rules.t, guests().size(), rules.taken, spent_us / 300000.0, worst_us / 1000.0, sent / 10000.0, clock.told()])
 		spent_us = 0
 		worst_us = 0
 		sent = 0

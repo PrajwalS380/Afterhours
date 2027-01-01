@@ -88,12 +88,12 @@ static func is_server_mode() -> bool:
 
 # ---------------------------------------------------------------- server side
 
-func start_server(port: int, new_match_id: String, token: String, dtls := true) -> Error:
+func start_server(port: int, new_match_id: String, token: String, dtls := true, most := MAX_CLIENTS) -> Error:
 	is_server = true
 	match_id = new_match_id
 	_token = token
 	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_server(port, MAX_CLIENTS)
+	var err := peer.create_server(port, most)
 	if err != OK:
 		_set_status(Status.FAILED, "Could not open UDP port %d (error %d)." % [port, err])
 		return err

@@ -3,6 +3,7 @@ extends Node3D
 ## One place on the server where one survival night follows the other, and the lines of the phones in it.
 
 const MOST := 50
+const LINES := 80                         ## open lines: who comes back has a second one until the first is given up
 
 var level := 1
 var seed_ := 0                            ## 0: another one each night
