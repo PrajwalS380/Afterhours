@@ -320,3 +320,19 @@ func test_a_night_with_your_look_and_its_shells() -> void:
 	n.queue_free()
 	await get_tree().process_frame
 	KvPurse._one = null
+
+
+func test_what_lies_in_which_grade() -> void:
+	var pool := KvSeaChests.pool()
+	for g in 3:
+		for id: String in pool[g]:
+			assert_false(id.begins_with("set/") or KvWakings.is_living(id), "%s never lies in a chest" % id)
+	for look: String in KvGunLook.PAINTED:
+		assert_eq(KvSeaChests.grade("kestrel/" + look), 2, look + " has a picture and a part of its own: Storied")
+	for look: String in KvGunLook.TURNING:
+		assert_eq(KvSeaChests.grade("kestrel/" + look), 0, look + ": Painted")
+	var p := _purse()
+	assert_true(KvSeaChests.left(p)[0].size() >= 50, "%d Painted things: a Bronze chest stays what its lid says for long" % KvSeaChests.left(p)[0].size())
+	for k: String in KvSeaChests.KINDS:
+		assert_eq(KvSeaChests.odds(k, p), KvSeaChests.KINDS[k].odds, "%s: nothing rolls over for a new player" % k)
+		assert_near(KvSeaChests.odds(k, p).reduce(func(a: float, b: float) -> float: return a + b), 100.0, 0.001)
