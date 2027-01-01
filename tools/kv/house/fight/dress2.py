@@ -866,6 +866,14 @@ def well(k, x0, x1, y0, y1, d0, d1):
     k.lathe(x + 0.02, y1 + 0.02, d - 0.12, [(0.0, 0), (0.09, 0), (0.13, 0.24), (0.12, 0.24), (0.08, 0.02)], Stuff("plain", "8d9290", grime=0.35, shine=0.4, metal=0.7), 12)
 
 
+def woven(rng, colour):
+    """How a cloth is patterned: a broad border below, a towel's stripes, a checked loincloth's edge, or nothing."""
+    other = [c for c in CLOTHS if c != colour]
+    a, b = other[rng.integers(len(other))], other[rng.integers(len(other))]
+    return (((0.80, 0.94, a), (0.955, 0.985, a), (0.76, 0.775, b)), ((0.10, 0.14, a), (0.18, 0.20, a), (0.80, 0.82, a), (0.86, 0.90, a)), ((0.02, 0.07, a), (0.90, 0.97, a)),
+            tuple((0.1 + 0.16 * i, 0.16 + 0.16 * i, a) for i in range(5)), ())[rng.integers(5)]
+
+
 def life(k, lamps, S, TOP):
     """What thirty families hang, put and light: washing over the yard, plants, lamps, wires."""
     Y0, Y1, YD, F = chawl.Y0, chawl.Y1, chawl.YD, chawl.F
@@ -879,7 +887,8 @@ def life(k, lamps, S, TOP):
         while t < 0.9:
             w = 0.05 + 0.05 * r.random()
             if r.random() < 0.72:
-                hang(k, (a + (b - a) * t, at(t), d), (a + (b - a) * (t + w), at(t + w), d), 0.7 + 0.9 * r.random(), Stuff("plain", CLOTHS[r.integers(len(CLOTHS))], grime=0.1), 7, 1.5, 0.04)
+                c = r.integers(len(CLOTHS))
+                hang(k, (a + (b - a) * t, at(t), d), (a + (b - a) * (t + w), at(t + w), d), 0.7 + 0.9 * r.random(), Stuff("plain", CLOTHS[c], grime=0.1), 7, 1.5, 0.04, bands=woven(r, CLOTHS[c]))
             t += w + 0.015
     for f in (1, 2):                                                               # over the rails
         k.chunk = ("", "first gallery", "second gallery")[f]
