@@ -77,11 +77,13 @@ func _event(_p: int, e: Dictionary) -> void:
 ## As a finger does it that stays on the sign for its time.
 func _lift(whom: String) -> void:
 	_walks = false
-	await _for(KvSurvive.LIFT_S + 0.2)
+	night.link.pry("lift/" + whom)           # the finger goes down
+	await _for(KvSurvive.LIFT_S + 0.1)
 	var o: KvSurvivor = night.others[whom]
 	var offered := night._options().any(func(q: Dictionary) -> bool: return q.id == "lift/" + whom)
 	print("LIFT %s, offered %s, is %s on this phone, %.2f m away" % [whom, offered, night.rules.people[whom].state, o.at().distance_to(night.walker.body.global_position)])
 	night._done({"id": "lift/" + whom, "at": o.at()})
+	night.link.pry("")
 
 
 func _for(s: float) -> void:

@@ -642,7 +642,7 @@ func _physics_process(dt: float) -> void:
 		if g.fists.gun and not g.gone():
 			_threaten(g.id, head_of(g.id), -(Basis(Vector3.UP, g.last.yaw) * Basis(Vector3.RIGHT, g.last.pitch)).z, dt)
 		if g.prying.begins_with("lift/"):
-			_helps_up(g, dt * speed)
+			_helps_up(g, dt)
 		elif g.prying != "" and (g.at().distance_to(g.pried_at) > 1.0 or rules.people[g.id].state != "up"):
 			g.prying = ""
 		if rules.phase == "storm" and rules.people[g.id].state == "up" and hall.inside(g.at()):

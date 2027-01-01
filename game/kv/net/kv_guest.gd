@@ -3,7 +3,7 @@ extends KvSurvivor
 ## A player on the server of a shared survival night. The phone sends what the thumbs do; this body does it by the same
 ## rule. When the line is gone for a while the night doesn't stand still: they look after themselves as the others do.
 
-const QUEUE := 20                         ## commands that may wait: two thirds of a second. With 8 a bunch that came late was thrown away, and its player pulled back by two metres (D-2016)
+const QUEUE := 26                         ## commands that may wait: those of a silence (KvLink.STOPS) and those on their way. With 8 a bunch that came late was thrown away, and its player pulled back by two metres (D-2016)
 const GAP := 5                           ## ticks without a command: that is a hole, not a tremble
 const FEW := 5                            ## so many may wait because a line wavers. More is a bunch: caught up at two in a tick
 const WAITS := 12                         ## ticks without a command before the body stops

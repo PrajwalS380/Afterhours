@@ -33,10 +33,12 @@ func test_steps_the_server_never_confirmed_are_all_sent_again() -> void:
 		l._confirmed(i)
 	for i in range(11, 41):
 		go.call(i)
-	assert_eq(go.call(41), range(22, 42), "silent: everything that may still count")
+	assert_eq(go.call(41), range(42 - KvLink.ALL_AGAIN, 42), "silent: everything that may still count")
 	assert_eq(KvLink.ALL_AGAIN, KvGuest.QUEUE, "no more than the server lets wait")
-	l._confirmed(40)
-	assert_eq(go.call(42), [40, 41, 42])
+	l._confirmed(12)                             # an answer from before the silence: the others are still missing
+	assert_eq(go.call(42).size(), KvLink.ALL_AGAIN)
+	l._confirmed(41)
+	assert_eq(go.call(43), [41, 42, 43])
 	l.free()
 
 
@@ -54,3 +56,45 @@ func test_work_begun_while_the_line_was_silent_counts() -> void:
 	g.gap_from = -1000
 	assert_eq(g.began(503, 1024), 1024, "a good line: from when the word came")
 	g.free()
+
+
+## On a silent line the stick counts less and less, then no step is made: nothing that would be thrown back.
+func test_you_stand_when_the_line_is_silent() -> void:
+	var l := KvLink.new()
+	l.on = true
+	l._silent = 100
+	assert_eq(l.stick(), 1.0, "nothing heard yet: the first step makes the server speak")
+	l.latest = 50
+	l._silent = 8
+	assert_eq(l.stick(), 1.0, "a tremble is no silence")
+	l._silent = 14
+	assert_near(l.stick(), 0.5, 0.01)
+	l._silent = KvLink.STOPS
+	assert_eq(l.stick(), 0.0)
+	assert_true(KvLink.STOPS < KvGuest.QUEUE, "the server can make up every step that was made")
+	l.on = false
+	assert_eq(l.stick(), 1.0, "without a line you play your own night")
+	l.free()
+
+
+func test_no_step_is_made_when_the_stick_counts_nothing() -> void:
+	var w := KvWalker.new()
+	add_child(w)
+	w.set_physics_process(false)
+	w.drive = func(c: InputCommand) -> void: c.move = Vector2(0, 1)
+	var sent: Array = []
+	w.commanded.connect(func(c: InputCommand) -> void: sent.append([c.tick, c.move.length()]))
+	w._physics_process(1.0 / 30.0)
+	w.stick = func() -> float: return 0.5
+	w._physics_process(1.0 / 30.0)
+	w.stick = func() -> float: return 0.0
+	var at := w.body.global_position
+	for i in 5:
+		w._physics_process(1.0 / 30.0)
+	assert_eq(w.body.global_position, at)
+	w.stick = Callable()
+	w._physics_process(1.0 / 30.0)
+	assert_eq(sent.map(func(x: Array) -> int: return x[0]), [1, 2, 3], "and the server misses none")
+	assert_near(sent[1][1], 0.5, 0.02)
+	w.queue_free()
+	await get_tree().process_frame

@@ -163,6 +163,7 @@ func _event(peer: int, e: Dictionary) -> void:
 			_try_in = 0.0
 			_cut_s = -1.0
 			latest = 0
+			_silent = 0
 			now = int(e.tick)
 			near_voice = e.get("near_voice", false) == true
 			on = true
@@ -195,6 +196,7 @@ func _packet(_peer: int, data: PackedByteArray) -> void:
 	if s.is_empty() or s.tick <= latest:
 		return
 	latest = s.tick
+	_silent = 0
 	_quiet_s = 0.0
 	snapshots += 1
 	now = maxi(now, s.tick)
@@ -210,6 +212,7 @@ func _physics_process(_dt: float) -> void:
 	if not on:
 		return
 	now += 1
+	_silent += 1 if night.rules.phase != "closed" else 0
 	if not _news.is_empty():
 		if night.rules.people.me.state == "up":
 			if _news.ack == 0:                # the server hasn't heard a step from here yet
