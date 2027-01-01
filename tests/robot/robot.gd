@@ -300,7 +300,7 @@ func walk(way: PackedVector3Array, fast := false) -> String:
 	var tries := 0
 	var stood := feet()                      # where it was …
 	var stands := 0.0                        # … and for how long it hasn't left that place though the stick is pulled
-	while k < way.size():
+	while k < way.size():                    # where a stair begins it goes close: nobody turns into a rail
 		if breaks.is_valid() and breaks.call():
 			stop()
 			return "breaks off"
@@ -308,7 +308,8 @@ func walk(way: PackedVector3Array, fast := false) -> String:
 		var to := way[k]
 		var gap := Vector3(to.x - at.x, 0, to.z - at.z)
 		var last := k == way.size() - 1
-		if gap.length() < (0.25 if last else 0.32) and (to.y == INF or absf(to.y - at.y) < 1.1):
+		var steep := not last and to.y != INF and way[k + 1].y != INF and absf(way[k + 1].y - to.y) > 0.25
+		if gap.length() < (0.15 if steep else 0.25 if last else 0.32) and (to.y == INF or absf(to.y - at.y) < 1.1):
 			k += 1
 			best = INF
 			since = 0.0

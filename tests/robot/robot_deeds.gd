@@ -488,10 +488,14 @@ func sea() -> String:
 			var home: Vector3 = (at - r.feet()) * Vector3(1, 0, 1)
 			if int(s / 5.0) % 3 == 2:        # not straight: along the wall then, one way and the other
 				home = home.rotated(Vector3.UP, 1.2 if int(s / 15.0) % 2 == 0 else -1.2)
+			if r.feet().x < 1.0 and not r.plan.wide and s > 8.0:      # the harbour wall: round the quay, and up the lane's own steps
+				var z: float = r.feet().z
+				if absf(z) > 1.0:
+					home = Vector3(-6.0 - r.feet().x, 0, -z if r.feet().x < -5.0 else 0.0)
+				else:
+					home = Vector3(1, 0, -z * 0.5)
 			r.turn_to(atan2(-home.x, -home.z))
 			r.go(home)
-			if r.feet().x < 1.0 and not r.plan.wide and s > 8.0:      # the harbour wall: the lane's own steps lead up
-				home = Vector3(-3.0 - r.feet().x, 0, -r.feet().z) if absf(r.feet().z) > 1.0 and s < 50.0 else Vector3(1, 0, -r.feet().z * 0.5)
 			since += r.DT
 			if r.feet().y > high + 0.15:
 				high = r.feet().y
