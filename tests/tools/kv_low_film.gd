@@ -10,6 +10,11 @@ const STEPS := [[0.7, Vector2.ZERO, 0.0, ""], [1.6, Vector2(0, 1), 0.0, ""], [1.
 const ABOUT := [[0.7, Vector2.ZERO, 0.0, ""], [1.6, Vector2(0, 1), 0.0, ""], [1.0, Vector2.ZERO, 0.0, ""], [1.6, Vector2(-1, 0), 0.0, ""], [1.8, Vector2(1, 0), 0.0, ""], [1.5, Vector2(0, 1), 0.0, ""], [1.6, Vector2(0, -1), 0.0, ""],
 	[1.5, Vector2(-0.7, 0.7), 0.0, ""], [1.5, Vector2(0.7, 0.7), 0.0, ""], [1.4, Vector2(0, 0.45), 0.0, ""], [1.4, Vector2(-0.45, 0), 0.0, ""], [1.0, Vector2.ZERO, 0.0, ""]]
 
+## --about 2: running and turning as a thumb does it: 90 and 180 degrees in a fifth of a second, a zigzag, a long bend, and turning on the spot
+const TURNS := [[0.5, Vector2.ZERO, 0.0, ""], [1.4, Vector2(0, 1), 0.0, ""], [0.2, Vector2(0, 1), 7.85, ""], [1.2, Vector2(0, 1), 0.0, ""], [0.2, Vector2(0, 1), -7.85, ""], [1.2, Vector2(0, 1), 0.0, ""],
+	[0.25, Vector2(0, 1), 12.57, ""], [1.4, Vector2(0, 1), 0.0, ""], [0.3, Vector2(0, 1), 3.5, ""], [0.3, Vector2(0, 1), -3.5, ""], [0.3, Vector2(0, 1), 3.5, ""], [0.3, Vector2(0, 1), -3.5, ""], [2.0, Vector2(0, 1), 1.4, ""],
+	[0.8, Vector2.ZERO, 0.0, ""], [0.2, Vector2.ZERO, 7.85, ""], [1.0, Vector2.ZERO, 0.0, ""], [0.25, Vector2.ZERO, -12.57, ""], [1.0, Vector2.ZERO, 0.0, ""]]
+
 
 func _ready() -> void:
 	var a: Dictionary = preload("res://game/core/cmdline.gd").current()
@@ -37,7 +42,7 @@ func _ready() -> void:
 		n._take_in_hand("me", str(a.get("kind", "kestrel")), 30, 90)
 	w.look.wear([])
 	w.place(KvShelters.world(Vector2(292, -34), n.lane.plan) + Vector3(0, 0.05, 0), deg_to_rad(-90))
-	for s: Array in (ABOUT if a.has("about") else STEPS):
+	for s: Array in ({"1": ABOUT, "2": TURNS}.get(str(a.get("about", "")), STEPS)):
 		match s[3]:
 			"low": w.screen.crouch_pressed.emit()
 			"lie": w.screen.lie_pressed.emit()
