@@ -36,6 +36,10 @@ static func prepare(b: KvBody, kinds: Array = KvClothes.KEEPS.keys()) -> void:
 
 
 func wear(slot: String, kind: String) -> void:
+	if KvWardrobe.of(kind).has("beside_a_set") and KvWardrobe.of(on.get("body", "")).has("set"):
+		kind = KvWardrobe.of(kind).beside_a_set
+	if KvWardrobe.of(kind).has("over_a_cape") and KvWardrobe.of(on.get("body", "")).get("shape", "") == "cape":
+		kind = KvWardrobe.of(kind).over_a_cape
 	if on.get(slot, "") == kind:
 		return
 	for n: Node in _parts.get(slot, []):
@@ -62,6 +66,8 @@ func _make(slot: String, kind: String) -> void:
 	var p := KvWardrobe.of(kind)
 	if p.has("set"):
 		_sculpted(slot, kind)
+		if p.get("straps", false):
+			_cut(slot, kind, "cloth", 0.030, KvWardrobe.STRAPS, 9.0, func(_v: Vector3, c: Color, _a: float) -> bool: return c.r > 0.5 and c.b < 0.06)
 		if p.shape != "coat":
 			return
 	match str(p.shape):
@@ -106,7 +112,7 @@ func _sculpted(slot: String, kind: String) -> void:
 	n.skeleton = body.part("body").skeleton
 	_parts[slot].append(n)
 	var drops: MeshInstance3D = null
-	if slot == "head":
+	if kind == "rain_hat":
 		drops = MeshInstance3D.new()
 		drops.mesh = KvSet.drops(body)
 		drops.material_override = KvSet.drops_material()
@@ -204,7 +210,7 @@ func _on_bone(slot: String, kind: String, bone: String, mesh: ArrayMesh, at: Vec
 
 ## A copy of a part of the person's clothes or skin, `grow` outside of it. `keep`: rest place, colour, m along the arm.
 func _cut(slot: String, kind: String, from: String, grow: float, style: int, sleeve: float, keep: Callable, flare := 0.0, arm_from := INF, leg_top := INF) -> void:
-	var key := "%s/%s/%s" % [body.who, "top" if KvWardrobe.of(kind).shape in ["coat", "rucksack", "bundle"] else kind, from]      # all coats share one cut
+	var key := "%s/%s/%s" % [body.who, "top" if KvWardrobe.of(kind).shape in ["coat", "rucksack", "bundle", "pack"] else kind, from]      # all coats share one cut
 	if not _cuts.has(key):
 		_cuts[key] = _cut_mesh(body.mesh_of(from), keep, flare, arm_from, leg_top)
 	var n := MeshInstance3D.new()

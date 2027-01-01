@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 
 const SIX := ["arjun", "meera", "p_ishan", "p_tara", "p_dev", "p_zoya"]
 const RAIN := ["rain_coat", "rain_hat", "rain_boots", "rain_cistern"]
+const GOLD := ["copper_helmet", "tiffin_rack", "tyre_boots", "band_coat", "net_cape"]      ## for the Gold Chest
 
 
 func _body(who := "arjun") -> KvBody:
@@ -33,9 +34,9 @@ func test_a_look_is_no_piece_that_lies_about() -> void:
 		assert_true(p.slot in KvWardrobe.SLOTS)
 		assert_eq(KvWardrobe.of(k), p, "but it can be put on")
 		for part: String in p.parts:
-			assert_true(KvSet.PLACE.has(part), part)
+			assert_true(KvSet.PLACE.has(part) or part == "net", part)
 	for grade: Array in KvSeaChests.CLOTHES:
-		for k: String in RAIN:
+		for k: String in RAIN + GOLD:
 			assert_false(k in grade, "%s is in no chest" % k)
 
 
@@ -143,9 +144,112 @@ func test_a_flash_beside_you_finds_your_coat() -> void:
 	b.free()
 
 
+func test_the_gold_chest_s_five_keep_to_their_size() -> void:
+	var b := _body()
+	for k: String in GOLD:
+		b.wear([k])
+		for level in 3:
+			assert_true(_faces(_all(b, [k], level)[0]) <= [9000, 3600, 1500][level], "%s, %s: %d faces" % [k, KvSet.LEVELS[level], _faces(_all(b, [k], level)[0])])
+		var bytes := 0
+		for f in DirAccess.get_files_at(KvSet.DIR + k):
+			bytes += FileAccess.get_file_as_bytes(KvSet.DIR + k + "/" + f).size()
+		assert_between(bytes / 1024, 20, 250, "%s, KB" % k)
+	b.free()
+
+
+func test_the_gold_chest_s_five_fit_all_six() -> void:
+	for who: String in SIX:
+		var b := _body(who)
+		b.wear(GOLD)
+		var h := b.worn.head()
+		var neck := b.bone_rest("neck01")
+		var helmet: AABB = _all(b, ["copper_helmet_alone"], 1)[0].get_aabb()
+		assert_true(helmet.position.y < neck.y + 0.06 and helmet.end.y > h.top + 0.01, "%s: the helmet is over the whole head" % who)
+		var before := INF                                             # the open window: nothing between the eyes and the lane
+		for v: Vector3 in _all(b, ["copper_helmet_alone"], 1)[0].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if v.z > h.front - 0.02:
+				before = minf(before, Vector2(v.x, v.y - h.eyes).length())
+		assert_true(before > 0.035, "%s sees out of it (%.0f mm)" % [who, before * 1000.0])
+		var boots: AABB = _all(b, ["tyre_boots"], 1)[0].get_aabb()
+		assert_between(boots.position.y, -0.02, 0.01, "%s stands on the ground" % who)
+		assert_true(_all(b, ["tiffin_rack"], 1)[0].get_aabb().get_center().z < neck.z - 0.12, "%s carries it on the back" % who)
+		var shirt: PackedVector3Array = b.mesh_of("cloth").surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for k: String in ["band_coat", "net_cape"]:
+			var far := 0.0
+			var on: PackedVector3Array = _all(b, [k], 1)[0].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			for i in range(0, on.size(), 41):
+				var near := INF
+				for v in shirt:
+					near = minf(near, v.distance_squared_to(on[i]))
+				far = maxf(far, sqrt(near))
+			assert_true(far < 0.16, "%s, %s: nothing hangs in the air (%.0f cm)" % [who, k, far * 100.0])
+		b.free()
+
+
+## Stiff, the inner end of the gold shoulder stood off the coat when the arm hung (Lead, 1 January).
+func test_the_gold_shoulders_bend_with_the_arm() -> void:
+	for who: String in ["arjun", "meera", "p_ishan", "p_tara", "p_dev", "p_zoya"]:
+		var b := _body(who)
+		b.wear(["band_coat"])
+		var about := KvSet._about(b)
+		about.file = KvSet._file("band_coat", 0)
+		about.fit = KvSet._fits["band_coat"]
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		for k: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
+			a[k] = PackedVector3Array()
+		for k: int in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_CUSTOM1]:
+			a[k] = PackedFloat32Array()
+		for k: int in [Mesh.ARRAY_BONES, Mesh.ARRAY_INDEX]:
+			a[k] = PackedInt32Array()
+		a[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
+		a[Mesh.ARRAY_CUSTOM0] = PackedByteArray()
+		KvSet._lay(a, about, about.fit, "band_coat", "shoulder", about.file["shoulder_b"], KvSet._wide(about, about.fit))
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var arm := []
+		for bone: String in about.binds:
+			if bone.begins_with("upperarm"):
+				arm.append(about.binds[bone])
+		var inner := 0.0
+		var outer := 0.0
+		var box := AABB(v[0].abs(), Vector3.ZERO)
+		for p in v:
+			box = box.expand(p.abs())
+		for i in v.size():
+			var sum := 0.0
+			var with_arm := 0.0
+			for c in 4:
+				sum += a[Mesh.ARRAY_WEIGHTS][i * 4 + c]
+				if a[Mesh.ARRAY_BONES][i * 4 + c] in arm:
+					with_arm += a[Mesh.ARRAY_WEIGHTS][i * 4 + c]
+			assert_near(sum, 1.0, 0.01, who)
+			if absf(v[i].x) < box.position.x + 0.02:
+				inner = maxf(inner, with_arm)
+			elif absf(v[i].x) > box.end.x - 0.02:
+				outer = maxf(outer, with_arm)
+		assert_true(outer > inner + 0.3, "%s: the inner end stays on the shoulder (%.2f), the outer goes with the arm (%.2f)" % [who, inner, outer])
+		b.free()
+
+
+func test_a_helmet_over_a_sculpted_coat_leaves_its_breast_plate() -> void:
+	var b := _body()
+	b.wear(["copper_helmet", "oilskin"])
+	assert_eq(b.worn.on.head, "copper_helmet")
+	b.wear(["copper_helmet", "band_coat"])
+	assert_eq(b.worn.on.head, "copper_helmet_alone", "else its bolts go through the braid")
+	b.wear(["copper_helmet"])
+	assert_eq(b.worn.on.head, "copper_helmet", "and it comes back")
+	b.wear(["tiffin_rack", "net_cape"])
+	assert_eq(b.worn.on.back, "tiffin_rack_out", "over a cape it stands farther out")
+	b.wear(["tiffin_rack", "oilskin", "copper_helmet"])
+	assert_eq(b.worn.on.back, "tiffin_rack")
+	assert_eq(b.worn._sets["head"][2], null, "only the hat with the gutter drips")
+	b.free()
+
+
 func test_helpers_never_wait_for_the_main_thread() -> void:
 	var code := FileAccess.get_file_as_string("res://game/kv/things/clothes/kv_set.gd")
-	for f: String in ["_cut", "_add", "_net", "_seat", "_seats", "_ring", "_deeper", "_known", "_keep", "_of_shirt"]:
+	for f: String in ["_cut", "_add", "_net", "_lay", "_between", "_seat", "_seats", "_ring", "_deeper", "_known", "_keep", "_of_shirt"]:
 		var from := code.find("static func %s(" % f)
 		if from < 0:
 			continue

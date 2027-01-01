@@ -5,7 +5,7 @@ render_mode cull_disabled;
 #include "res://game/kv/people/kv_coat_look.gdshaderinc"
 #include "res://game/kv/things/clothes/kv_weave.gdshaderinc"
 uniform float collar = 1.0;                              // how high, 0 = none (K-32)
-uniform float belt = 1.0;                                // 1: all round, 2: a half belt with two buttons, only at the back
+uniform float belt = 1.0;                                // 1: a strap with a buckle all round, 2: a half belt with two buttons, only at the back
 uniform float bare = 0.0;                                // an apron: this share of it, at the back, isn't there
 uniform float from_neck = 0.42;                          // m from the neck to the belt, so patterns go on
 uniform float most = 9.0;                                // m a leg or an arm can push the cloth
@@ -130,7 +130,7 @@ vec3 belt_at(vec2 uv) {
 	float x = clamp(uv.x, 0.0, 1.0) * 12.0;
 	int i = min(int(x), 11);
 	vec3 along = normalize(points[(i + 1) * 6] - points[i * 6]);
-	return a + cross(vec3(0.0, 1.0, 0.0), along) * (belt > 1.5 ? -0.014 : 0.007) + vec3(0.0, (0.5 - uv.y) * (belt > 1.5 ? HALF_HIGH : 0.044), 0.0);
+	return a + cross(vec3(0.0, 1.0, 0.0), along) * (belt > 1.5 ? -0.014 : -0.011 - 0.005 * (1.0 - smoothstep(0.085, 0.11, uv.x))) + vec3(0.0, (0.5 - uv.y) * (belt > 1.5 ? HALF_HIGH : 0.044), 0.0);
 }
 
 void vertex() {
@@ -200,8 +200,23 @@ void fragment() {
 		c *= 1.0 - 0.75 * knob * (1.0 - smoothstep(0.0012, 0.0020, length(abs(k) - vec2(0.0028))));               // four holes
 		lift = mix(lift, vec2(side * k.x, k.y) / 0.0125 * (smoothstep(0.011, 0.0125, far) - 0.7 * smoothstep(0.007, 0.009, far) * (1.0 - smoothstep(0.010, 0.011, far))), knob);
 		gleam = knob;
-	} else if (COLOR.r > 0.5) {
-		c *= 0.62;
+	} else if (COLOR.r > 0.5) {                                                  // a strap of leather all round: a buckle before, holes beside it
+		vec2 b = vec2(UV.x * 1.25, (UV.y - 0.5) * 0.044);
+		float side = 0.022 - abs(b.y);
+		c = mix(vec3(0.042, 0.022, 0.012), vec3(0.105, 0.058, 0.030), 0.25 * worn + 0.75 * (1.0 - smoothstep(0.0, 0.0022, side)));
+		w.rise *= 0.0;
+		c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.0009, abs(side - 0.0045))) * step(0.3, fract(b.x * 160.0)) * near;
+		lift.y = sign(b.y) * (1.0 - smoothstep(0.0, 0.004, side)) * 0.7;
+		float hole = length(vec2(mod(b.x, 0.026) - 0.013, b.y)) + 9.0 * (1.0 - step(0.130, b.x) * step(b.x, 0.26));
+		c *= 1.0 - 0.85 * (1.0 - smoothstep(0.0020, 0.0030, hole));
+		vec2 k = abs(b - vec2(0.085, 0.0)) - vec2(0.019, 0.0175);               // the buckle: a frame with round corners and its pin
+		float frame = length(max(k, vec2(0.0))) + min(max(k.x, k.y), 0.0) - 0.002;
+		float metal = 1.0 - smoothstep(0.0020, 0.0028, abs(frame));
+		metal = max(metal, (1.0 - smoothstep(0.0013, 0.0020, abs(b.y))) * step(0.066, b.x) * step(b.x, 0.106));
+		c *= 1.0 - 0.5 * (1.0 - metal) * (1.0 - smoothstep(0.0024, 0.0060, abs(frame)));
+		c = mix(c, vec3(0.36, 0.29, 0.17) * (0.7 + 0.5 * worn), metal);
+		lift = mix(lift, vec2(0.0, sign(frame) * 0.6), metal);
+		gleam = metal;
 	} else if (COLOR.g < 0.5) {
 		float worn_edge = max(1.0 - smoothstep(0.0, 0.004, edge), 1.0 - smoothstep(0.0, 0.004, hem));
 		c = c * (1.0 + 0.9 * worn_edge) + vec3(0.02) * worn_edge;              // pressed edges are rubbed pale and catch light

@@ -740,6 +740,17 @@ Same calls as above. Tin Tiger: `"tin_tiger"`, on the Breaker. Kite Cutter: `"ki
 - Triangles of the Kite Cutter: near 39,250, middle 9,849, far 1,362, gun and look together.
 - The white signs lie with yours in `game/ui/signs`.
 
+## K-54: belts of the coats (`renders/K-54-belts.webp`)
+The belt of every coat lay 7 mm inside the cloth, so nobody ever saw it. Now it lies 11 mm outside: a leather strap with stitched edges, holes, a buckle with a pin.
+Only the **Greatcoat** and the **Town coat** wear it. Oilskin, ferry jacket, padded jacket, vest and apron looked wrong with it (tried, seen) and have `"belt": false` now,
+so they look as they did. The Rainkeeper keeps the half belt at the back. Edit in the Lead's file: `game/kv/people/kv_coat.gdshader`.
+Weakest: a button of the lower row is half hidden under the strap on some bodies.
+The **Bandmaster's coat** wears it too: on a uniform it looks right.
+
+**Gold shoulders set down (Lead's gate, 1 January):** they turned stiffly with the arm, so their inner end stood off the coat when the arm hung. Now they bend along six points of the
+person's own shirt (`KvSet._lay`, `"over"` in the piece's own numbers). Seen on all six bodies, arm down and aiming. Test: `test_the_gold_shoulders_bend_with_the_arm`.
+The five pieces add **1.19 MB** to the phone pack, so this waits for K-57.
+
 ## K-54: how to use a set of clothes from a wreck
 ```gdscript
 KvSet.LOOKS                                        # rain_coat, rain_hat, rain_boots, rain_cistern; words, part of the body, what they're made of
@@ -770,6 +781,34 @@ KvSet.LEVELS, KvSet.REACH                          # near to 4.5 m (never on Low
 |---|---|---|
 | D-3110 (Recommended) | A look lies over the found piece and has no numbers at all | Nobody can buy warmth or dryness, and the night stays the same for all |
 | D-3111 (Recommended) | A set is seen at 20 m no better and no worse than coats people find, measured by a tool | The same rule as for guns (D-1895) |
+
+## K-54, part two: five pieces of clothing for the Gold Chest (Storied)
+
+**Fault found on 31 December (also in the merged Rainkeeper):** every coat was drawn 16 mm too thick, sleeves too, so its tiles and the bandmaster's cords lay half inside the cloth. `meets(..., grow)` in `kv_coat_meets.gdshaderinc` had a parameter with the name of a uniform of `kv_piece.gdshader`, and the engine takes the uniform without a word. Renamed; `tests/unit/test_kv_shader_names.gd` now reads every shader of the game for this trap (it also found `rough` in `rime_on`, which did no harm yet).
+```gdscript
+"copper_helmet", "tiffin_rack", "tyre_boots", "band_coat", "net_cape"      # in KvSet.LOOKS, with "grade": "storied"
+body.wear(KvSet.over(found, ["band_coat", "tyre_boots"]))                  # as the Rainkeeper; any of them goes with any other
+```
+| Piece | Where | What it is | Size |
+|---|---|---|---|
+| Diver's helmet | head | Beaten copper with green in its dents, brass windows, the front one folded up so the face is free, a cut air hose behind, the breast plate on chest and back | 229 KB |
+| Lunch carrier's rack | back | A ladder of wood lashed with rope, three stacks of dented tin lunch boxes with clamps, a rolled mat | 221 KB |
+| Tyre boots | feet | Cut from a lorry tyre: its tread is the sole and stands before the shin, red inner tube as cuff and straps, the valve still on it, a patch | 233 KB |
+| Bandmaster's coat | body | The bells of two horns on the shoulders with a fringe, braid with buttons, cuffs laced like a side drum, gold hem | 231 KB |
+| Net-mender's cape | body | A net over the shoulders with corks and glass floats, thick rope round the neck, held by the mending needle | 238 KB |
+
+- **None differs by colour only:** five shapes, five ideas. All of them have been used: dust, green, scratches.
+- **They fit all six people** (tested). New: chest and back are measured, so the breast plate and the rope lie on everybody; the net is laid cord by cord on the person's own shirt and bends with it.
+- **They go together:** over a sculpted coat the helmet leaves its breast plate at home, over a cape the rack stands farther out. The code does this by itself (`copper_helmet_alone`, `tiffin_rack_out`; both have `"hidden": true`, don't list them in a shop).
+- **No numbers**, as D-3110. From 20 m at night they stand out no more and no less than what people find (three outfits measured: 3,315 to 3,683, found clothes 2,809 to 9,452).
+- Every file is under 200 KB. Made by `tools/kv/sculpt/{copper_helmet,tiffin_rack,tyre_boots,band_coat,net_cape}.py` with `storied.py`, then `bake.py` and `kv_set_pack.tscn`. One shader for all their stuff, `kv_stuff.gdshader`.
+- **Weakest:** hair is not drawn under the helmet, so long hair is gone while it's on. A lifted arm can push a cork into the cape. On Low the boots' laces are only a few lines.
+
+- **A freeze found and mended:** a helper read a mesh while it held a lock the main thread wanted. Six people in sculpted clothes coming nearer at once made the game stand still. Only the main thread opens files and touches meshes now; `test_helpers_never_wait_for_the_main_thread` guards it. The film with six people runs through. Tests without a screen can't see such a freeze.
+
+**Asks for the Lead**
+- Put them into the Gold Chest as you want; words are in `KvSet.LOOKS`, Hindi names are yours to check.
+- `KvCoat` (yours): from behind, the skirt of every coat clings to the seat and the thighs, most on Ishan and Tara (last picture of the top row in `K-54-gold.webp`, a found oilskin). A coat should bridge between the legs. My idea: push the cloth out of the outline around both thighs together, not out of each leg alone. May I do it, or do you?
 
 ## K-52: five more Living guns
 Same calls as K-51. No colour versions (D-1931). Everything is sculpted by our own code in `tools/kv/sculpt/`, nothing comes from outside.
