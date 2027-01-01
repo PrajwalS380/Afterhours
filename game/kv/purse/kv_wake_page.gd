@@ -15,6 +15,7 @@ var runs := 1.0                          ## 0: it stands, for a picture
 var _nest: KvNest
 var _order := 0
 var _woke_s := 9.0
+var _asked := 0                          ## the wish to wake one that the server hasn't answered yet
 
 
 static func of(face: KvHomeFace) -> KvWakePage:
@@ -39,15 +40,21 @@ func choose(q: PackedStringArray) -> void:
 		"show": show(q[2])
 		"wake":
 			_order += 1
-			if KvWakings.wake(p, id, chosen, "wake:%d:%d:%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec(), _order]) == "":
-				p.save()
-				stop()
-				f.home.hold()
-				_woke_s = 0.0
-				show(chosen)
-				Haptics.buzz(60, 0.9)
-				return
+			match KvWakings.wake(p, id, chosen, "wake:%d:%d:%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec(), _order]):
+				"":
+					p.save()
+					_awake()
+					return
+				"waits": _asked = int(p.line.waiting("wake").get("nr", 0))
 	Haptics.buzz(16, 0.35)
+
+
+func _awake() -> void:
+	stop()
+	f.home.hold()
+	_woke_s = 0.0
+	show(chosen)
+	Haptics.buzz(60, 0.9)
 
 
 func show(power: String) -> void:
@@ -87,6 +94,12 @@ func stop() -> void:
 
 
 func step(dt: float) -> void:
+	if _asked > 0 and p.line.answer(_asked):
+		var a := p.line.answer(_asked)
+		_asked = 0
+		if a.get("ok") == true:
+			chosen = KvWakings.woken(p, id).back()
+			_awake()
 	_woke_s += dt
 	dt *= runs
 	var l := living()
@@ -176,10 +189,11 @@ func _foot(r: Rect2, two: Array, a: float) -> void:
 		f._say(Vector2(r.position.x + h * 0.080 + r.size.x * 0.34, y + h * 0.054), "%d/%d" % [need - left, need], 0.034, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.12, f._bold)
 	if chosen not in two:
 		return
-	var may := due or p.moti >= KvWakings.MOTI
+	var wait := p.line != null and not p.line.waiting("wake").is_empty()
+	var may := (due or p.moti >= KvWakings.MOTI) and not wait
 	var b := Rect2(r.end.x - h * 0.270, y, h * 0.270, h * 0.086)
 	f._card(b, "wakes:wake" if may else "", may, a)
-	f._say(b.position + Vector2(h * 0.016, h * 0.058), KvHomeFace.tr_s("Wake"), 0.042, Color(1.0, 0.90, 0.66, a) if may else Color(1, 1, 1, 0.5 * a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * (0.032 if due else 0.130), f._bold)
+	f._say(b.position + Vector2(h * 0.016, h * 0.058), KvHomeFace.tr_s("Waiting") if wait else KvHomeFace.tr_s("Wake"), 0.034 if wait else 0.042, Color(1.0, 0.90, 0.66, a) if may else Color(1, 1, 1, 0.5 * a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * (0.032 if due else 0.130), f._bold)
 	if not due:
 		KvChestPage.coin(f, "moti", Vector2(b.end.x - h * 0.086, b.get_center().y), 0.040, a)
 		f._say(Vector2(b.end.x - h * 0.062, b.position.y + h * 0.057), str(KvWakings.MOTI), 0.038, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.05, f._bold)

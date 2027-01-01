@@ -96,7 +96,7 @@ static func rest(id: String, p: KvPurse) -> int:
 ## May this hatch be opened now?
 static func may(id: String, i: int, p: KvPurse) -> bool:
 	var there := shut(id, p)
-	return mode() != "off" and i in there and (mode() != "ordered" or i == there[0]) and p.mohar >= price()
+	return mode() != "off" and p.line == null and i in there and (mode() != "ordered" or i == there[0]) and p.mohar >= price()
 
 
 ## Pays and opens one. → what lay in it, or "". The same order twice pays once.
@@ -116,7 +116,7 @@ static func open(id: String, i: int, p: KvPurse, order: String) -> String:
 ## The way without any chance: all that is left, at once.
 static func open_all(id: String, p: KvPurse, order: String) -> Array:
 	var there := shut(id, p)
-	if of(id).is_empty() or mode() == "off" or there.is_empty() or order in p.orders or p.mohar < rest(id, p):
+	if of(id).is_empty() or mode() == "off" or p.line or there.is_empty() or order in p.orders or p.mohar < rest(id, p):
 		return []
 	var all := holds(id, p)
 	var was := p.remember()

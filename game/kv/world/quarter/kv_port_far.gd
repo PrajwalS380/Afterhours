@@ -40,15 +40,21 @@ static func box_of(part: int) -> AABB:
 func setup(near: Array[Node]) -> void:
 	name = "PortFar"
 	_near = near
+	var files := []
+	for i in PARTS.x * PARTS.y:
+		for what: String in ["things", "sheet", "coarse_things", "coarse_sheet"]:
+			if ResourceLoader.exists("%s%s%d.res" % [DIR, what, i]):
+				files.append("%s%s%d.res" % [DIR, what, i])
+	var got := KvPressedMesh.all(files)
 	for i in PARTS.x * PARTS.y:
 		var nodes := []
 		for what: String in ["things", "sheet", "coarse things", "coarse sheet"]:
 			var file := "%s%s%d.res" % [DIR, what.replace(" ", "_"), i]
-			if not ResourceLoader.exists(file):
+			if not got.has(file):
 				continue
 			var m := MeshInstance3D.new()
 			m.name = "%s %d" % [what, i]
-			m.mesh = load(file)
+			m.mesh = got[file]
 			m.material_override = KvThings.material() if what.ends_with("things") else KvHouseSheet.material()
 			if what.ends_with("things"):
 				m.set_instance_shader_parameter("wet", 0.8)
