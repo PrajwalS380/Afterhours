@@ -2,6 +2,7 @@ extends Node
 ## Packs the houses of the port quarter for the phone (K-37): far slimmer than the lane's, because nobody lives in them.
 ##   python3 tools/kv/house/quarter.py --out /tmp/quarter
 ##   godot --headless --path . res://tests/tools/kv_quarter_pack.tscn -- --in /tmp/quarter --out game/kv/world/quarter/houses
+## Afterwards press what it wrote (K-61): xvfb-run -a godot --path . res://tests/tools/kv_press.tscn -- --all DIR …
 ## Each house: near (one material, everything in it), house (only workshops: every surface its own), middle, things, outside,
 ## wear and house.json. Each row: far, all its houses in one mesh, standing where they stand in the quarter.
 

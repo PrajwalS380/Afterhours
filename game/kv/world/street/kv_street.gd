@@ -53,7 +53,7 @@ var is_far := false
 var cut := INF                             ## m: from here on something had to be coarser for its weight, or INF
 var which := 0                             ## of STREETS
 var body: AABB
-var own: Array                             ## the two with rooms
+var own: Array                             ## those with rooms
 var told := {}
 var lamps: Array[OmniLight3D] = []         ## for people and loose things: the houses have their light stored
 var alive: PackedFloat32Array = []         ## of each lamp: 1 burns, 0 is out
@@ -66,7 +66,9 @@ var _low := false                          ## with the cheaper shader
 var _strong := true                        ## outsides throw the shadow of their fine shape: High only
 var _hour: Dictionary = {}
 var _power := 1.0
+var _whole := {}                           ## while it is built: path → its mesh
 static var _ways := {}
+static var _shapes := {}                   ## path → WeakRef of its mesh
 static var _shared := {}                   ## pictures: one set for all streets
 
 
@@ -95,6 +97,7 @@ func _init(yards := true, street := 0) -> void:
 			fading = m
 	look = looks[1]
 	var files := {}
+	_whole = KvStreet._unpack(told.files.filter(func(f: String) -> bool: return yards or not f.begins_with("street_yards")).map(func(f: String) -> String: return DIR + STREETS[which].looks + f + ".res"))
 	for f: String in told.files:
 		files.get_or_add(f.get_slice("~", 0), []).append(f)
 	for n: String in _names:
@@ -122,6 +125,7 @@ func _init(yards := true, street := 0) -> void:
 		p.at = AABB(Vector3(b[0], b[1], b[2]), Vector3(b[3] - b[0], b[4] - b[1], b[5] - b[2]))
 		parts[n] = p
 	far = _part("far")
+	_whole = {}
 	_walls_ = _walls(which)
 	add_child(_walls_)
 	for m: Node in get_children():
@@ -147,7 +151,7 @@ func _init(yards := true, street := 0) -> void:
 func _part(file: String) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = file
-	m.mesh = load(DIR + STREETS[which].looks + file + ".res")
+	m.mesh = _whole[DIR + STREETS[which].looks + file + ".res"]
 	m.material_override = look
 	m.visible = false
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if file.contains("out_") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # rooms and rows: _walls does it
@@ -187,7 +191,7 @@ static func _walls(street := 0) -> MeshInstance3D:
 
 ## How far eyes open at this place: 1 in the street, more in a room. By day only.
 static func eyes(p: Vector3, street := 0) -> float:
-	for i in 2:
+	for i: int in STREETS[street].houses.size():
 		var id: String = STREETS[street].houses[i]
 		var x: float = TURNS[id] - p.x if TURNS.has(id) else p.x
 		var d := p.z - WIDE if TURNS.has(id) else -p.z
@@ -197,6 +201,22 @@ static func eyes(p: Vector3, street := 0) -> float:
 		if x > 0.4 and x < w.x - 0.4 and d > 0.4 and d < w.y - 0.4 and p.y < (8.0 if id == "merchant" and d <= 5.6 else 12.0):
 			return 3.0
 	return 1.0
+
+
+## All its shapes. One shape serves every street that shows it, as long as one of them does.
+static func _unpack(files: Array) -> Dictionary:
+	var todo := []
+	var out := {}
+	for path: String in files:
+		var old: ArrayMesh = (_shapes[path] as WeakRef).get_ref() if _shapes.has(path) else null
+		if old:
+			out[path] = old
+		else:
+			todo.append(path)
+	out.merge(KvPressedMesh.all(todo))
+	for path: String in todo:
+		_shapes[path] = weakref(out[path])
+	return out
 
 
 static func _shader(tier: int, fades: bool) -> Shader:
