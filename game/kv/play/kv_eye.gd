@@ -316,7 +316,7 @@ func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Ba
 	var to := from + turn.z * far - head
 	if _free(space, head, to.normalized(), to.length(), not_these) >= to.length() - 0.01:
 		return far
-	var close := far - f < 0.75              # it stands where the camera would: then it isn't drawn (_past_a_post), and nobody jumps out of its way
+	var close := far - f < 0.84              # it stands where the camera would: then it isn't drawn (_past_a_post), and nobody jumps out of its way
 	var along := 1.2 if close else minf(1.2, far - f + 0.35)
 	for s: float in [-NARROW, NARROW]:
 		var at := from + turn.z * maxf(f - 0.35, 0.0) + turn.x * s
