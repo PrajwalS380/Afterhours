@@ -1536,7 +1536,7 @@ msgid "Carts searched"
 msgstr ""
 
 msgid "Carved"
-msgstr "तराशी हुई"
+msgstr "तराशी"
 
 msgid "Case Files"
 msgstr ""
@@ -5058,7 +5058,7 @@ msgid "Paid to your crew's bank"
 msgstr ""
 
 msgid "Painted"
-msgstr "रंगी हुई"
+msgstr "रंगीन"
 
 msgid "Panel"
 msgstr ""
@@ -6597,7 +6597,7 @@ msgid "Store · %d"
 msgstr "स्टोर · %d"
 
 msgid "Storied"
-msgstr "क़िस्से वाली"
+msgstr "मशहूर"
 
 msgid "Storm"
 msgstr "तूफ़ान"
