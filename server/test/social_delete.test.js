@@ -118,6 +118,8 @@ call("mute_player", A, { target: C });
 const reportBy = call("report_player", A, { target: C, category: "cheating" }).id;
 const reportAbout = call("report_player", B, { target: A, category: "harassment" }).id;
 
+store["social/" + A + "/kv_purse"] = { collection: "social", key: "kv_purse", userId: A, version: "v0", value: { owned: { "kestrel/dusk": 1 }, phones: { abcdef1234: 7 } } };   // LB-8
+
 test("deleting needs sign-in and the word DELETE", () => {
   assert.throws(() => rpc.account_delete({ env: {}, node: "t" }, logger, nk, "{}"), /Sign in/);
   assert.throws(() => call("account_delete", A, {}), /confirm with DELETE/);
@@ -129,6 +131,7 @@ test("account_delete removes every trace of the player outside reports", () => {
   assert.deepStrictEqual(call("account_delete", A, { confirm: "DELETE" }), { ok: true });
   assert.deepStrictEqual(deletedAccounts, [A], "Nakama account deleted");
   assert.deepStrictEqual(mentions(A), [], "nothing else mentions A");
+  assert.strictEqual(store["social/" + A + "/kv_purse"], undefined, "the purse is gone, with the numbers of their phones");
 });
 
 test("other players simply lose A from their lists", () => {
