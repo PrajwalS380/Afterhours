@@ -10,6 +10,10 @@ const KEEPS_T := 30                      ## ticks somebody stays told after goin
 const HEARS := 10.0                      ## m
 const SEES := 120.0
 const LEAD := 0.35                       ## s
+const ALL_LINES_M := 30.0                ## m: nearer than this everything of them is looked for at every look
+const TURNS := 3                         ## farther away each line but the first is drawn in every third one
+const RARE_M := 50.0                     ## m: beyond this only every second look
+const ELBOW_M := 1.5                     ## m: more room than this two people never keep (_room)
 const NEAR_M := 2.7                      ## m from the body to a thing it takes
 const BACK_T := 14                       ## ticks a shot is looked back at the most
 const JOIN_UNTIL := 0.16                 ## of the night: later you'd wake among people who have everything
@@ -30,15 +34,20 @@ var book: KvNightBook                    ## null: a room's match, or nobody coun
 var near_voice := false                  ## may strangers hear each other?
 var voices := 0                          ## packets that went on
 var deliver := NetService.send_packet    ## a test listens here
+var say := NetService.send_event          ## and here
+var clock := KvTickClock.new()           ## what a whole tick costs, everybody in it
 var _by_num := {}
 var _news: Array[Dictionary] = []        ## what happened in this tick: {e, near: [nums] or null}
 var _past := {}                          ## tick → {id → place}
 var _water := 0.0                        ## m, the flood here: no picture of it, only its cold
 var _told := {}                          ## num → bytes of this tick
+var _shown_at := {}                      ## num → the points of them that can be seen in this tick
+var _line := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 1)
 
 
 func _ready() -> void:
 	name = "Host"
+	add_child(clock)
 	KvSurvivor.far_m = -1.0                  # nobody looks
 	level = maxi(level, 1)
 	if not match_.is_empty():
@@ -62,6 +71,10 @@ func _ready() -> void:
 		room.begin()
 		_news.clear()
 	rules.wave.connect(_wave)
+	struck.connect(func(who: String, _by: String, _how: Dictionary) -> void:      # whoever is hit lets go of the one they help
+		var o: KvGuest = others.get(who) as KvGuest
+		if o and o.prying.begins_with("lift/"):
+			o.prying = "")
 	rules.went_down.connect(_went_down)
 	rules.went_out.connect(_went_out)
 	rules.went_down.connect(func(who: String) -> void: tell(_fell(who, "down")))
@@ -165,13 +178,14 @@ func join(peer: int, ticket: String, seat := "") -> KvGuest:
 	if free.is_empty():
 		return null
 	var all := everybody()
-	var alone := func(o: KvSurvivor) -> float:
+	var alone := {}                          # m to the next one: counted once for each, not at every comparison
+	for o: KvSurvivor in free:
 		var near := INF
 		for p: Array in all:
 			if p[0] != o.id:
-				near = minf(near, o.at().distance_to(p[1]))
-		return near
-	free.sort_custom(func(a: KvSurvivor, b: KvSurvivor) -> bool: return alone.call(a) > alone.call(b))
+				near = minf(near, o.at().distance_squared_to(p[1]))
+		alone[o.id] = near
+	free.sort_custom(func(a: KvSurvivor, b: KvSurvivor) -> bool: return alone[a.id] > alone[b.id])
 	var dressed := free.filter(func(o: KvSurvivor) -> bool: return o.wear != "" or not coat_near(o.at()).is_empty())      # alone, but with something to find
 	if not dressed.is_empty():
 		free = dressed
@@ -265,7 +279,7 @@ func stands(who: String, at: Vector3, yaw: float) -> void:
 		g.knows.clear()
 		_news.append({"e": {"k": "stand", "n": o.num}, "about": [], "not": g.num})
 		if g.peer != 0 and g.ready_:
-			NetService.send_event(g.peer, {"type": "sv", "l": [{"k": "stand", "n": g.num, "at": at, "yaw": yaw}]})
+			say.call(g.peer, {"type": "sv", "l": [{"k": "stand", "n": g.num, "at": at, "yaw": yaw}]})
 
 
 func left(g: KvGuest) -> void:
@@ -361,7 +375,7 @@ func _send_news() -> void:
 			if n.about.is_empty() or n.about.any(func(x: int) -> bool: return x == g.num or g.knows.has(x)) or n.has("near") and g.at().distance_to(n.near) < KvGuns.HEARD:
 				list.append(n.e)
 		if not list.is_empty():
-			NetService.send_event(g.peer, {"type": "sv", "l": list})
+			say.call(g.peer, {"type": "sv", "l": list})
 	_news.clear()
 
 
@@ -374,12 +388,19 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 		return
 	if g.gone() or rules.people[g.id].state != "up":
 		return
+	if g.prying.begins_with("lift/") and (str(e.get("do", "")) in ["blow", "slip", "toss", "fire"] or e.get("do") == "take" and not str(e.get("id", "")).begins_with("lift/")):
+		g.prying = ""                        # no hand is free for that
 	match str(e.get("do", "")):
 		"take":
 			_takes(g, str(e.get("id", "")))
 		"pry":                                 # the lid gives way only to somebody who really worked at it
-			var c := _crate(str(e.get("id", "")))
+			if g.prying.begins_with("lift/") and g.lift_sure:
+				return
 			g.prying = ""
+			if str(e.get("id", "")).begins_with("lift/"):
+				_kneels(g, str(e.id))
+				return
+			var c := _crate(str(e.get("id", "")))
 			if not c.is_empty() and not c.open and _reach(g, c.at):
 				g.prying = c.id
 				g.pry_from = tick
@@ -482,6 +503,8 @@ func _takes(g: KvGuest, id: String) -> void:
 			if g.prying == id and tick - g.pry_from >= int(KvCrates.takes(c) * 0.8 * Engine.physics_ticks_per_second) and _reach(g, c.at):
 				crates.open(c, g.id)
 			g.prying = ""
+		"lift":                                # held to the end over there. Here it ends when the server's own clock says so
+			g.lift_sure = g.prying.begins_with("lift/")
 		"wrap":
 			var c := _crate(id.trim_prefix("wrap/"))
 			if not c.is_empty() and _reach(g, c.at) and crates.bandage(c):
@@ -531,6 +554,31 @@ func _takes(g: KvGuest, id: String) -> void:
 				wears.emit(g.id)
 
 
+# Helping a teammate up. The phone says when its finger goes down and when it lets go; everything else is counted here: the same
+# team, within reach all the time, on one spot, unhurt, for KvSurvive.LIFT_S of this clock. A finger that was held to the end is
+# enough even when the line was slow in telling of its beginning.
+const KNEELS_M := 0.8                    ## m a helper may drift, or they have gone away
+const SILENT_S := 1.0
+
+func _kneels(g: KvGuest, id: String) -> void:
+	var who := _name(id.trim_prefix("lift/p").to_int()) if id.trim_prefix("lift/p").is_valid_int() else ""
+	if who == "" or who == g.id or not mates(g.id, who) or rules.people[who].state != "down" or not _reach(g, where(who)):
+		return
+	g.prying = "lift/" + who
+	g.lift_sure = false
+	g.pried_at = g.at()
+	g.goal = null
+
+
+func _helps_up(g: KvGuest, dt: float) -> void:
+	var who := g.prying.trim_prefix("lift/")
+	var p: KvSurvive.Person = rules.people.get(who)
+	if p == null or p.state != "down" or rules.people[g.id].state != "up" or not _reach(g, where(who)) or g.at().distance_to(g.pried_at) > KNEELS_M or not g.lift_sure and g.silent(SILENT_S):
+		g.prying = ""
+		return
+	rules.lift(who, dt / g.needs.job_time(), g.id)      # cold hands need longer, here as on the phone
+
+
 ## Where they stood on the shooter's own picture.
 func _people_for(who: String) -> Array:
 	var o: KvSurvivor = others[who]
@@ -547,6 +595,7 @@ func _people_for(who: String) -> Array:
 func _physics_process(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	_told.clear()
+	_shown_at.clear()
 	for g: KvGuest in guests():
 		if g.peer == 0 or not g.ready_:
 			continue
@@ -560,7 +609,7 @@ func _physics_process(dt: float) -> void:
 				list.append(_told[n])
 			var data := KvSurviveWire.encode(tick, g.ack, rules.t, g, list)
 			sent += data.size()
-			NetService.send_packet(g.peer, data)
+			deliver.call(g.peer, data)
 	var then := {}
 	for o: KvSurvivor in others.values():
 		then[o.id] = o.at()
@@ -587,11 +636,13 @@ func _physics_process(dt: float) -> void:
 		for g: KvGuest in guests():
 			if g.peer != 0 and g.ready_:
 				sent += pale.size()
-				NetService.send_packet(g.peer, pale)
+				deliver.call(g.peer, pale)
 	for g: KvGuest in guests():
 		if g.fists.gun and not g.gone():
 			_threaten(g.id, head_of(g.id), -(Basis(Vector3.UP, g.last.yaw) * Basis(Vector3.RIGHT, g.last.pitch)).z, dt)
-		if g.prying != "" and (g.at().distance_to(g.pried_at) > 1.0 or rules.people[g.id].state != "up"):
+		if g.prying.begins_with("lift/"):
+			_helps_up(g, dt * speed)
+		elif g.prying != "" and (g.at().distance_to(g.pried_at) > 1.0 or rules.people[g.id].state != "up"):
 			g.prying = ""
 		if rules.phase == "storm" and rules.people[g.id].state == "up" and hall.inside(g.at()):
 			if not rules.may_enter(g.id):
@@ -609,7 +660,7 @@ func _physics_process(dt: float) -> void:
 	spent_us += us
 	worst_us = maxi(worst_us, us)
 	if tick % 300 == 0:
-		print("SURVIVE tick %d %s %.0f s, players %d, in %d: %.2f ms mean, %.2f ms worst, %.1f kB/s out" % [tick, rules.phase, rules.t, guests().size(), rules.taken, spent_us / 300000.0, worst_us / 1000.0, sent / 10000.0])
+		print("SURVIVE tick %d %s %.0f s, players %d, in %d: %.2f ms mean, %.2f ms worst, %.1f kB/s out; whole tick %s" % [tick, rules.phase, rules.t, guests().size(), rules.taken, spent_us / 300000.0, worst_us / 1000.0, sent / 10000.0, clock.told()])
 		spent_us = 0
 		worst_us = 0
 		sent = 0
@@ -657,28 +708,56 @@ func _look_around(g: KvGuest) -> void:
 		if g.knows[n] < tick:
 			g.knows.erase(n)
 	var from := _eyes(g)
+	var turn := tick / LOOK_EVERY
 	for o: KvSurvivor in others.values():
-		if o != g and g.knows.get(o.num, 0) - tick < KEEPS_T - LOOK_EVERY - 2 and _may_know(g, o, from):
+		if o == g or g.knows.get(o.num, 0) - tick >= KEEPS_T - LOOK_EVERY - 2:
+			continue
+		var lines := -1                          # who is known already must not flicker: all of them
+		if not g.knows.has(o.num):
+			lines = turn + o.num
+			if g.at().distance_squared_to(o.at()) > RARE_M * RARE_M:
+				if lines % 2 == 1:
+					continue                       # far away and out of sight: every second look
+				lines /= 2
+		if _may_know(g, o, from, lines):
 			g.knows[o.num] = tick + KEEPS_T
 
 
-func _may_know(g: KvGuest, o: KvSurvivor, from: PackedVector3Array) -> bool:
+## `turn`: which of the lines are drawn to somebody far away. -1: all of them.
+func _may_know(g: KvGuest, o: KvSurvivor, from: PackedVector3Array, turn := -1) -> bool:
 	if room and room.m.mates(g.id, o.id):    # a small lamp over everybody of your team, wherever they are
 		return true
 	var far_ := g.at().distance_to(o.at())
 	if far_ < HEARS:
 		return true
-	if far_ > SEES:
-		return false
-	var to := PackedVector3Array([o.at() + Vector3.UP * o.body.eye_height(), o.at() + Vector3.UP * 0.4])
-	if o.body.horizontal_speed() > 0.5:
-		to.append(to[0] + o.body.velocity * LEAD)
+	return far_ <= SEES and _in_sight(from, _shows(o), turn if far_ > ALL_LINES_M else -1)
+
+
+## Is there a line from one of these points to one of those? Near people get every line at every look. Far away the line
+## from eye to eye is drawn each time and the others take turns: whoever shows only a knee at 40 m is seen half a second later.
+func _in_sight(from: PackedVector3Array, to: PackedVector3Array, turn: int) -> bool:
 	var space := get_world_3d().direct_space_state
+	var k := 0
 	for a in from:
 		for b in to:
-			if space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1)).is_empty():
-				return true
+			if k == 0 or turn < 0 or (k + turn) % TURNS == 0:
+				_line.from = a
+				_line.to = b
+				if space.intersect_ray(_line).is_empty():
+					return true
+			k += 1
 	return false
+
+
+## What of them can be seen, once for everybody who looks in this tick.
+func _shows(o: KvSurvivor) -> PackedVector3Array:
+	if not _shown_at.has(o.num):
+		var at := o.at()
+		var to := PackedVector3Array([at + Vector3.UP * o.body.eye_height(), at + Vector3.UP * 0.4])
+		if o.body.horizontal_speed() > 0.5:
+			to.append(to[0] + o.body.velocity * LEAD)
+		_shown_at[o.num] = to
+	return _shown_at[o.num]
 
 
 func _eyes(g: KvGuest) -> PackedVector3Array:
@@ -689,6 +768,40 @@ func _eyes(g: KvGuest) -> PackedVector3Array:
 	if g.body.horizontal_speed() > 0.5:
 		ends.append(eye + g.body.velocity * LEAD)
 	for to: Vector3 in ends:
-		var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, to, 1))
+		_line.from = eye
+		_line.to = to
+		var r := space.intersect_ray(_line)
 		out.append(to if r.is_empty() else (r.position as Vector3).lerp(eye, 0.1))
 	return out
+
+
+# ---------------------------------------------------------------- only who is near somebody
+
+var _close: Array = []
+var _only_close := false
+
+
+func everybody() -> Array:
+	return _close if _only_close else super()
+
+
+## 50 people are 1,225 pairs, and nearly all of them are far apart: only who has somebody within reach is asked about.
+func _elbows() -> void:
+	var all := super.everybody()
+	all.sort_custom(func(a: Array, b: Array) -> bool: return a[1].x < b[1].x)
+	var near := {}
+	for i in all.size():
+		var at: Vector3 = all[i][1]
+		for j in range(i + 1, all.size()):
+			var to: Vector3 = all[j][1]
+			if to.x - at.x > ELBOW_M:
+				break
+			if absf(to.z - at.z) <= ELBOW_M and absf(to.y - at.y) <= 1.0:
+				near[i] = true
+				near[j] = true
+	_close = near.keys().map(func(i: int) -> Array: return all[i])
+	if _close.is_empty():
+		return
+	_only_close = true
+	super()
+	_only_close = false
