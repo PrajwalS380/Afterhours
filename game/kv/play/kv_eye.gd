@@ -60,6 +60,8 @@ var _rush := 0.0
 var _fight := 0.0
 var _aside := 0.0
 var _room := 0.0
+var _other := false                      ## it looks over the other shoulder, because a wall is behind this one
+var _over := 0.0
 var _room_v := 0.0
 var sights := false                      ## over the sights of a gun: into the eyes at once, a longer lens
 var lens := 46.0                         ## degrees over the sights
@@ -155,6 +157,22 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	_last = feet
 	_yaw_was = yaw
 	var side := _beside(space, _at, turn.x * signf(_side), absf(_side), not_these) * signf(_side)
+	var most := lerpf((BACK - maxf(NEARER * _fight, CLOSER * _rush)) * stand - OVER_IT * _aside, minf(ROOM, BACK * stand) - 0.6 * _aside, _room)
+	# a wall close behind this shoulder: over the other one, until there is room again (D-1984)
+	if not jumped and _room < 0.5 and aim <= 0.0:
+		var here := _past(space, _at, side, turn, most, not_these)
+		if _other:
+			_other = here < most * 0.85
+		elif here < most * 0.55:
+			var there := -signf(_side) * _beside(space, _at, -turn.x * signf(_side), absf(_side), not_these)
+			_other = _past(space, _at, there, turn, most, not_these) > here + 0.8
+		_over = move_toward(_over, 1.0 if _other else 0.0, dt * 4.5)
+	else:
+		_other = false
+		_over = move_toward(_over, 0.0, dt * 4.5)
+	if _over > 0.0:
+		var there := -signf(_side) * _beside(space, _at, -turn.x * signf(_side), absf(_side), not_these)
+		side = lerpf(side, there, smoothstep(0.0, 1.0, _over))
 	var o := KvGun.glide(_off, _off_v, side, 16.0, dt)
 	_off = side if jumped else o.x
 	_off_v = 0.0 if jumped else o.y
@@ -162,14 +180,14 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 		o = KvGun.glide(_off, _off_v, side, 48.0, dt)
 		_off = o.x
 		_off_v = o.y
-	var most := lerpf((BACK - maxf(NEARER * _fight, CLOSER * _rush)) * stand - OVER_IT * _aside, minf(ROOM, BACK * stand) - 0.6 * _aside, _room)
 	var far := most
 	var wall := most
 	for t: float in AHEAD:
 		var then := Basis(Vector3.UP, clampf(_yaw_v * t, -1.2, 1.2)) * turn
 		var at := _at + _go * t
-		var by := absf(side) if t == 0.0 else _beside(space, at, then.x * signf(_side), absf(_side), not_these)
-		var free := _past(space, at, by * signf(_side), then, most, not_these)
+		var s := signf(side) if side != 0.0 else signf(_side)
+		var by := absf(side) if t == 0.0 else _beside(space, at, then.x * s, absf(_side), not_these)
+		var free := _past(space, at, by * s, then, most, not_these)
 		wall = free if t == 0.0 else wall
 		far = minf(far, free + COMES * maxf(t - LAGS, 0.0))
 	var f := KvGun.glide(_far, _far_v, far, 14.0 if far < _far else 5.0, dt)      # in quickly, out slowly, never at once
