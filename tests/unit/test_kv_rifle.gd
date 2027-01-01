@@ -60,6 +60,43 @@ func test_with_empty_hands_nobody_lurches() -> void:
 		r[0].queue_free()
 
 
+## The palm at the trigger goes over as softly as hips and arms when one stride gives way to another, and when they stop (D-1996).
+func test_the_gun_never_jumps() -> void:
+	var b := KvBody.new()
+	b.who = "p_ishan"
+	add_child(b)
+	var c := Camera3D.new()
+	add_child(c)
+	c.make_current()
+	b.hold("kestrel")
+	b.at_ease = 1.0
+	await get_tree().process_frame
+	var at := Vector3.ZERO
+	var v := Vector3.ZERO
+	var was := Vector3.INF
+	var most := 0.0
+	var seen := 0
+	for to: Vector3 in [Vector3(0, 0, 3.4), Vector3(3.4, 0, 0), Vector3(-3.4, 0, 0), Vector3(0, 0, 4.9), Vector3(0, 0, 1.4), Vector3.ZERO]:
+		for i in 60:
+			v = v.move_toward(to, 14.0 / 60.0)
+			at += v / 60.0
+			c.position = at + Vector3(0, 1.6, -5)
+			b.move(1.0 / 60.0, at, 0.0, v)
+			var r := b.carries()
+			if r.is_empty() or float(r[2]) < 0.15:
+				was = Vector3.INF
+				continue
+			seen += 1
+			var p: Vector3 = r[0] - at
+			if was.is_finite():
+				most = maxf(most, p.distance_to(was))
+			was = p
+	assert_true(most < 0.07, "%.3f m in one picture" % most)
+	assert_true(seen > 120 or not KvMotion.has(KvMotion.RIFLE), "and it was seen: %d" % seen)
+	b.queue_free()
+	c.queue_free()
+
+
 func test_crouched_they_go_low_and_stay_low() -> void:
 	for v: Vector3 in [Vector3(0, 0, 1.3), Vector3(1.2, 0, 0), Vector3(0, 0, -1.0)]:
 		var r: Array = await _goes("kestrel", v, 2.0, 1.0)

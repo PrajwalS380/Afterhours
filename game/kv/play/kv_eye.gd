@@ -200,7 +200,7 @@ func follow(feet: Vector3, head: Vector3, low: float, out: float, dt: float, not
 	var o := KvGun.glide(_off, _off_v, side, 16.0, dt)
 	_off = side if jumped else o.x
 	_off_v = 0.0 if jumped else o.y
-	if absf(_off) > absf(side) + INTO and not jumped:      # out of a wall quickly
+	if absf(_off) > absf(side) + INTO and not jumped and (_over <= 0.0 or _over >= 1.0):      # out of a wall quickly; on the way to the other shoulder it isn't in one
 		o = KvGun.glide(_off, _off_v, side, 48.0, dt)
 		_off = o.x
 		_off_v = o.y
