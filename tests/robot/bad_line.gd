@@ -118,6 +118,8 @@ func _thumbs(c: InputCommand) -> void:
 	night.walker.eye.pitch = _pitch
 	var at := night.walker.body.global_position
 	if _was.has("at"):
+		if (at - _was.at).length() > 0.5:
+			print("FAR %.1f s after the line went: from %.2v to %.2v, the friend at %.2v" % [(_tick - _hole_at) * DT if _hole_at >= 0 else -1.0, _was.at, at, night.others.p2.at()])
 		_jump = maxf(_jump, (at - _was.at).length() - 0.26)      # more than a sprint makes in a tick
 	_was.at = at
 	var o: KvPeer = night.others.get("p2") as KvPeer
@@ -193,7 +195,7 @@ func _try(what: String, deed: Callable, way: String, hole: float) -> void:
 	await _ask([{"do": "stand", "who": "p2", "at": _spot(44.0, 0.0), "yaw": PI * 0.5}, {"do": "tell", "who": "p2", "what": "walk"}, {"do": "stand", "who": "p1", "at": _spot(52.0, 0.6), "yaw": PI * 0.5}])
 	var wrong: Array = []
 	if what.begins_with("help"):             # helping is counted on the night's own clock, which stands for everything else
-		await _ask([{"do": "speed", "v": 1.0}])
+		await _ask([{"do": "clock", "v": 0.05}, {"do": "speed", "v": 1.0}])
 	var goal: Dictionary = await deed.call(wrong)
 	while _hole_at >= 0 and (_tick - _hole_at) * DT < _hole + SETTLE:
 		await get_tree().physics_frame
