@@ -112,7 +112,7 @@ func test_both_houses_stand_on_both_sides() -> void:
 
 ## A person who follows the stairs of both houses gets to the top without a step higher than 0.5 m.
 func test_stairs_go_up_in_small_steps() -> void:
-	for id: String in ["merchant", "works"]:
+	for id: String in ["merchant", "works", "chawl", "godown"]:
 		var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + id + ".json"))
 		var tops := []
 		for b: Dictionary in q.boxes:
@@ -128,7 +128,15 @@ func test_stairs_go_up_in_small_steps() -> void:
 ## The ways of both houses (K-55): from any point one gets outside, no walk goes through a block, cover covers, and what is to
 ## lie or burn somewhere has room there.
 func test_the_ways_through_both_houses_are_real() -> void:
-	var blocks := KvStreet.blocks()
+	_ways_are_real(0)
+
+
+func test_the_ways_through_chawl_and_godown_are_real() -> void:
+	_ways_are_real(1)
+
+
+func _ways_are_real(street: int) -> void:
+	var blocks := KvStreet.blocks(street)
 	var boxes: Array[AABB] = []
 	for b: Array in blocks:
 		boxes.append(AABB(b[0] - b[1] * 0.5, b[1]))
@@ -137,7 +145,7 @@ func test_the_ways_through_both_houses_are_real() -> void:
 			if boxes[i].grow(r).has_point(p):
 				return i
 		return -1
-	for id: String in ["merchant", "works"]:
+	for id: String in KvStreet.STREETS[street].houses:
 		var w := KvStreet.ways(id)
 		assert_true(w.points.size() > 120 and w.cover.size() > 150, "%s: %d points, %d cover" % [id, w.points.size(), w.cover.size()])
 		var kinds := {}

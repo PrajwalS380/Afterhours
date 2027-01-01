@@ -3,13 +3,15 @@ extends Node
 ##   godot --headless --path . res://tests/tools/kv_street_pack.tscn -- --in DIR
 ## One file for each room and side of a house, none over 200 KB.
 
-const OUT := "res://game/kv/world/street/looks/"
+var OUT := "res://game/kv/world/street/looks/"      ## --to looks2: the second street (K-56)
 const MOST := 200 * 1024
 
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var from: String = args[args.find("--in") + 1]
+	if args.has("--to"):
+		OUT = "res://game/kv/world/street/%s/" % args[args.find("--to") + 1]
 	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(from.path_join("street.json")))
 	var raw := FileAccess.get_file_as_bytes(from.path_join("street.bin"))
 	var n := int(told.corners)

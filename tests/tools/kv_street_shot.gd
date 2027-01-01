@@ -2,7 +2,8 @@ extends Node3D
 ## Pictures of the proof street (K-55):
 ##   … res://tests/tools/kv_street_shot.tscn -- --out DIR --name a --hour day --eye 1,2,3 --to 4,5,6 [--lens 60] [--people "aim,x,y,z,turn;…"]
 const WHO := {"stand": "arjun", "aim": "p_dev", "aim_low": "meera", "low": "p_tara", "run": "p_ishan", "back": "p_zoya"}
-var street := KvStreet.new()
+var street: KvStreet
+var of := 0                                              ## --street 1: chawl and godown (K-56)
 var ground: KvGroundLook
 var growth: Node3D
 var air := preload("res://tests/tools/kv_street_air.gd").new()
@@ -13,9 +14,8 @@ func _ready() -> void:
 	get_viewport().use_debanding = true
 	var a: Dictionary = preload("res://game/core/cmdline.gd").current()
 	Graphics.force_tier(int(a.get("tier", 1)))           # a slow test machine would switch shadows and sky off on the way
-	if a.has("land") or a.has("town"):                                    # as on the island: without gardens
-		street.free()
-		street = KvStreet.new(false)
+	of = int(a.get("street", 0))
+	street = KvStreet.new(not a.has("land") and not a.has("town"), of)      # as on the island: without gardens
 	add_child(street)
 	add_child(air)
 	if a.has("turn"):                                    # it stands elsewhere and looks another way; the views go with it
@@ -51,9 +51,9 @@ func _ready() -> void:
 		street.hour(hour)
 		air.hour(hour)
 		air.falls(self, hour)
-		if KvStreet.eyes(Vector3(v[0], v[1], v[2])) > 1.0:
+		if KvStreet.eyes(Vector3(v[0], v[1], v[2]), of) > 1.0:
 			air.env.ambient_light_energy = 0.12 if hour == "day" else 0.4
-		air.env.tonemap_exposure *= KvStreet.eyes(Vector3(v[0], v[1], v[2])) if hour != "night" else 1.0
+		air.env.tonemap_exposure *= KvStreet.eyes(Vector3(v[0], v[1], v[2]), of) if hour != "night" else 1.0
 		cam.position = street.transform * Vector3(v[0], v[1], v[2])
 		cam.look_at(street.transform * Vector3(v[3], v[4], v[5]))
 		if ground:

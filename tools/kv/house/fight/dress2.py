@@ -1,6 +1,8 @@
 """The faces of the godown and the chawl (K-56), made with the pieces of dress.py. What stops a body comes from godown.py and
 chawl.py and isn't changed here."""
+import json
 import math
+import pathlib
 
 import numpy as np
 
@@ -908,10 +910,71 @@ def life(k, lamps, S, TOP):
 
 
 WIRE_ = Stuff("plain", "141414", grime=0.0)
+FROM, TO = -18.0, 50.0                                                             # the paving, along x
+# x from, to, side (-1: north), floors, storey, wall, wood, roof
+BESIDE = [(36.2, 46.0, -1, 3, 3.6, "b98a72", "3d6a72", "tiles"), (-14.0, -4.0, -1, 2, 4.0, "c2b48e", "48605c", "flat"), (38.4, 47.5, 1, 2, 3.9, "9c7f86", "3f5f7a", "flat"), (-15.5, -6.2, 1, 3, 3.7, "8fa58c", "6b3a30", "tiles")]
+
+
+def street2(seed=47):
+    """The ground between the two, four closed houses, wires, and what stands on the walks."""
+    from dress import SLATS, house_front, palm, to_street
+    k = Kit(to_street, seed)
+    lamps = []
+    k.chunk = "ground"
+    setts, kerb, earth = Stuff("setts", "b8b4ae", 0.0, "concrete", 0.45), Stuff("stone", "bdb6ab", grime=0.6), Stuff("concrete", "8a7860", grime=0.7)
+    n = 17
+    for i in range(n):
+        a, b = FROM + (TO - FROM) * i / n, FROM + (TO - FROM) * (i + 1) / n
+        for z0, z1, y0, y1, s in ((0.0, 1.45, 0.0, 0.0, kerb), (1.45, 3.75, -0.035, 0.0, setts), (3.75, 6.05, 0.0, -0.035, setts), (6.05, 7.5, 0.0, 0.0, kerb)):
+            k.quad((a, y0, z0), (b, y0, z0), (b, y1, z1), (a, y1, z1), (0, 1, 0), s, (a, z0))
+    for z, f in ((1.45, 1), (6.05, -1)):
+        k.quad((FROM, 0, z), (TO, 0, z), (TO, -0.035, z), (FROM, -0.035, z), (0, 0, f), kerb)
+    for x in (FROM, TO):
+        k.quad((x, 0, 0), (x, 0, 7.5), (x, -0.3, 7.5), (x, -0.3, 0), (1 if x > 0 else -1, 0, 0), kerb)
+    for i, (x0, x1, z0, z1) in enumerate(((-4.0, 0.0, -16, 0.0), (32.0, 36.2, -16, 0.0), (-6.2, -4.0, 7.5, 31.5), (36.0, 38.4, 7.5, 31.5), (0, 32, -16, -14.0), (-4, 36, 29.5, 31.5), (FROM, TO, -40, -16), (FROM, -4.0, -16, 0), (36.2, TO, -16, 0),
+                                          (FROM, TO, 31.5, 55), (FROM, -6.2, 7.5, 31.5), (38.4, TO, 7.5, 31.5), (-60, FROM, -40, 55), (TO, 90, -40, 55))):
+        k.chunk = "ground" if i < 6 else "yards"
+        k.quad((x0, -0.001, z0), (x1, -0.001, z0), (x1, -0.001, z1), (x0, -0.001, z1), (0, 1, 0), earth, (x0, z0))
+    SLATS[0] = False
+    for i, (x0, x1, side, fl, st, wall, wood, roof) in enumerate(BESIDE):
+        k.chunk = "row%d" % i
+        base = k.to
+        k.to = (lambda p: np.stack([p[:, 0], p[:, 1], -p[:, 2]], 1)) if side < 0 else (lambda p, s=x0 + x1: np.stack([s - p[:, 0], p[:, 1], STREET + p[:, 2]], 1))
+        house_front(k, x0, x1, fl, st, wall, wood, roof, i, lamps if i in (0, 3) else None, "lr")
+        k.to = base
+    SLATS[0] = True
+    k.chunk = "yards"                                                              # only for pictures without the island round it
+    for i, (x0, x1, z, h, c) in enumerate(((-12, 0, -24, 7.5, "a88f6a"), (1, 14, -26, 10.8, "8aa0a0"), (15, 27, -23, 7.2, "b07a5c"), (28, 42, -25, 11.0, "b9b09a"), (-8, 6, 38, 10.6, "93a08a"), (7, 22, 37, 7.4, "b9a26a"), (23, 38, 39, 9.6, "a58a92"),
+                                           (52, 60, -14, 10.5, "a9927a"), (-31, -21, -14, 8.6, "8f9c98"))):
+        z0, z1 = (z - 8, z) if z < -15 else (z, z + 8) if z > 0 else (-14, 30)
+        k.box(x0, x1, 0, h, z0, z1, P(c, 0.5, "mossy", 0.6), 0.0, "d")
+        k.box(x0 - 0.2, x1 + 0.2, h, h + 0.3, z0 - 0.2, z1 + 0.2, CEMENT, 0, "d")
+        for a in np.arange(x0 + 1.2, x1 - 1.4, 2.3) if i < 7 else ():
+            f = z1 if z < 0 else z0
+            for y in np.arange(1.2, h - 2, 3.5):
+                k.box(a, a + 1.0, y, y + 1.6, f - 0.02, f + 0.02, Stuff("painted_boards", ("48605c", "6b3a30", "3f5f7a")[i % 3], grime=0.4), 0, "lrud")
+        for q in np.arange(z0 + 2, z1 - 2, 2.8) if i >= 7 else ():
+            f = x0 if x0 > 0 else x1
+            for y in (1.3, 5.0):
+                k.box(f - 0.05, f + 0.05, y, y + 1.9, q, q + 1.1, Stuff("painted_boards", "3f6a5c", grime=0.4), 0.01)
+    k.chunk = "ground"
+    for x, z, h in ((-2.4, -12.5, 10.5), (34.9, -14.6, 9.0), (37.2, 30.4, 11.0)):
+        palm(k, x, z, h)
+    for a, b, sag in (((2.0, 6.9, -2.0), (4.4, 7.4, 7.4), 0.4), ((28.0, 6.9, -2.0), (25.0, 7.3, 7.4), 0.45), ((16.0, 5.4, 0.3), (16.0, 7.5, 7.4), 0.3), ((-8, 6.4, 0.0), (-8.5, 6.9, 7.5), 0.4), ((40, 6.9, 0), (41.5, 6.6, 7.5), 0.5)):
+        for o in (0, 0.09, 0.2):
+            k.rope([np.array(a) + (np.array(b) - a) * t + [o, -4 * (sag + o) * t * (1 - t) + o * 0.5, 0] for t in np.linspace(0, 1, 9)], 0.009, WIRE_, 3)
+    for f, x0, x1, h, z0, z1 in STANDS:
+        STAND[f](k, x0, x1, 0, h, z0, z1)
+    return k, lamps
+
+
+# cover on the street; KvStreet's blocks for it come from street2.json
+STANDS = [(n, x0, x1, h, z0, z1) for n, x0, x1, h, z0, z1 in json.loads((pathlib.Path(__file__).resolve().parents[4] / "game/kv/world/street/street2.json").read_text())["stands"]]
+STAND = {"bales": bales2, "casks": casks, "slats": slats, "cart": handcart, "crates": crates, "spices": spices, "tea": tea, "baskets": baskets}
 
 if __name__ == "__main__":
     import sys
-    for f in (the_godown, the_chawl):
+    for f in (the_godown, the_chawl, lambda: (*street2(), None)):
         k, lamps, q = f()
         m = k.done()
         print(f.__name__, "triangles %d, coarse %d, far %d, lamps %d" % (len(m["tri"]), len(m["tri1"]), len(m["tri2"]), len(lamps)))
