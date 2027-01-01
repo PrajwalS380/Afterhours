@@ -94,7 +94,10 @@ func _furnish(p: Array) -> void:
 	add_child(n)
 	var lantern := KvThings.make("lantern")
 	lantern.position = Vector3(0, HIGH - 0.25, 0)
+	lantern.lod_bias = 1.5                   # it hangs over one's head, nobody holds it before the eyes
 	n.add_child(lantern)
+	for m: GeometryInstance3D in [lantern] + lantern.find_children("*", "GeometryInstance3D", true, false):
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # it would stand in its own light
 	only_near(lantern, SMALL_M)              # its glow is seen from everywhere
 	if KvTowns.owns(p[0]) and p[0].length() > 2:      # high rooms: it hangs from the ceiling on a long cord. "S1" and "S2" are houses of the lane too, a town's is "S2K"
 		var cord := _ball(0.006, Color(0.10, 0.09, 0.08))
@@ -128,7 +131,7 @@ func _furnish(p: Array) -> void:
 	v.position = Vector3(0, HIGH, 0)
 	n.add_child(v)
 	_voice[p[0]] = v
-	here[p[0]] = {"node": n, "lantern": lantern, "light": light, "glow": glow, "drip": drip, "dust": dust, "at": n.position, "space": KvSeen.space_of(n.position + Vector3(0, HIGH - 0.25, 0)), "lit": 1.0, "shake": 0.0, "stage": 0}
+	here[p[0]] = {"node": n, "lantern": lantern, "light": light, "glow": glow, "drip": drip, "dust": dust, "at": n.position, "space": KvSeen.ASK, "lit": 1.0, "shake": 0.0, "stage": 0}
 
 
 ## Low, Middle and High each have their own distance.
@@ -313,6 +316,8 @@ func _process(dt: float) -> void:
 		var k: float = h.lit * (1.0 - h.shake * 0.65 * float(fposmod(_t * 7.3 + i, 1.0) < 0.35))
 		h.light.visible = i < 3 and near[i][0] < LIT * LIT and k > 0.01
 		h.light.light_energy = 1.5 * k
+		if h.space == KvSeen.ASK:
+			h.space = KvSeen.space_of(h.at + Vector3(0, HIGH - 0.25, 0))
 		h.lantern.visible = KvSeen.is_in(spot, h.space)
 		h.glow.visible = k > 0.05 and h.lantern.visible
 		h.lantern.rotation.z = 0.35 * wave

@@ -58,6 +58,10 @@ func _ready() -> void:
 			for i in 150:
 				var p: Vector3 = h.transform * v[i * v.size() / 150]
 				things.append([k, 0, p.x, p.y, p.z, p.x, p.y, p.z])
+	var clocks: PackedVector3Array = lane.clocks.cases.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for i in 400:
+		var p: Vector3 = lane.clocks.transform * clocks[i * clocks.size() / 400]
+		things.append(["clocks", 0, p.x, p.y, p.z, p.x, p.y, p.z])
 	for q: Array in KvSeen.spaces:
 		var b: AABB = q[1].grow(-0.03)
 		things.append([q[0], 0, b.position.x, b.position.y, b.position.z, b.end.x, b.end.y, b.end.z])

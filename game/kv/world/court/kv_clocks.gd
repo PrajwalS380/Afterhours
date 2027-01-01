@@ -257,7 +257,7 @@ func look_from(eye: Vector3) -> void:
 	_far = {"weak": 7.0, "middle": 16.0, "strong": 30.0}[KvHouse.level]
 	var above := p.y > 3.2 and out < 2.0                       # from his bed you don't see them
 	var seen := KvSeen.from(eye, KvSeen.level) if out > 0.0 else -1      # from the street only where one sees into the room
-	visible = out < _far and not above and p.y < 6.0 and (KvSeen.has(seen, "in N6 0") or KvSeen.has(seen, "deep N6 0"))
+	visible = out < _far and not above and p.y < 6.0 and KvSeen.has(seen, "clocks")
 	if visible:
 		var share := clampf((_far - out) / 1.5, 0.0, 1.0)
 		var fades := share < 1.0

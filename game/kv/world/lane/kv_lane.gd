@@ -255,6 +255,14 @@ func _machines() -> void:
 
 func _stand(c: KvMachine) -> void:
 	c.look.visibility_range_end = 46.0
+	var shade := MeshInstance3D.new()                       # the simplest shape throws the shadow, whatever one sees of it (K-65)
+	shade.mesh = c.look.mesh
+	shade.skin = c.look.skin
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.visibility_range_end = 46.0
+	c.skeleton.add_child(shade)
+	shade.skeleton = NodePath("..")
+	c.look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(c)
 	c.wet(0.9)
 	machines.append(c)

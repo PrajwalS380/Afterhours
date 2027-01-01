@@ -104,6 +104,8 @@ func _process(_dt: float) -> void:
 	_spot = spot
 	for d: Dictionary in hang:
 		if d.node:
+			if d.space == KvSeen.ASK:
+				d.space = KvSeen.space_of(d.at)
 			d.node.visible = KvSeen.is_in(spot, d.space)
 
 
@@ -121,7 +123,7 @@ func put(kind: String, at: Vector3, turn := 0.0, lying := false) -> Dictionary:
 	mark.scale = Vector3.ONE * (0.4 if lying else 1.0)
 	n.add_child(mark)
 	KvShelters.only_near(n, KvShelters.by_tier(SEEN_M))
-	var d := {"id": "coat/%d" % hang.size(), "kind": kind, "at": at, "node": n, "space": KvSeen.space_of(at), "free": true, "for": ""}
+	var d := {"id": "coat/%d" % hang.size(), "kind": kind, "at": at, "node": n, "space": KvSeen.ASK, "free": true, "for": ""}
 	d.turn = turn
 	d.lying = lying
 	hang.append(d)

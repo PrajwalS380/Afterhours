@@ -13,6 +13,7 @@ const SPOT := 3.0                        ## m
 const BANDS := [0.2, 3.8, 7.6]           ## m over the ground
 const WIDE := 66                         ## spots from west to east, and from north to south
 const DEEP := 95
+const ASK := -2
 const MAP := (WIDE * DEEP + 7) >> 3      ## bytes: a sign for each spot, whether one thing is in sight of it
 
 static var level := Callable()           ## KvLanePlan.level of the lane that stands, for those who have no plan
@@ -47,11 +48,18 @@ static func from(eye: Vector3, ground: Callable) -> int:
 	return _spot
 
 
-## For something small that stands at `p`: the number of the space it is in, −1 in the open. Ask is_in() with it.
+## For something small that stands at `p`: the number of the room, the port's house or the town it is in, −1 in the open. Ask is_in() with it. Not before the
+## lane stands: until then keep ASK.
 static func space_of(p: Vector3) -> int:
 	for q: Array in spaces:
 		if q[1].has_point(p):
 			return number(q[0])
+	var town := KvTowns.of(p.x, p.z)
+	if not town.is_empty():
+		return number("town " + str(town.id))
+	for h: Dictionary in KvQuarterPlan.data().plots:
+		if h.kind == "house" and p.x > h.x0 and p.x < h.x1 and p.z > h.z0 and p.z < h.z1:
+			return number("house " + str(h.id))
 	return -1
 
 
