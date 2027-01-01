@@ -10479,7 +10479,7 @@ msgstr ""
 msgid "Waders"
 msgstr ""
 
-#: game/kv/purse/kv_chest_page.gd game/kv/purse/kv_wake_page.gd
+#: game/kv/purse/kv_chest_page.gd game/kv/purse/kv_wake_page.gd game/kv/purse/kv_wreck_page.gd
 msgid "Waiting"
 msgstr ""
 

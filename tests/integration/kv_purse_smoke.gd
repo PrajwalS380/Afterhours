@@ -4,6 +4,7 @@ extends Node
 ## Ends with "KV PURSE SMOKE PASS".
 
 const Cmdline := preload("res://game/core/cmdline.gd")
+const Gate := preload("res://tests/integration/gate_helper.gd")
 const TIMEOUT_S := 50.0
 const STEPS := 60                        ## every second one is a night
 
@@ -19,26 +20,33 @@ func _ready() -> void:
 	BackendService.configure(str(Cmdline.current().get("backend", "http://127.0.0.1:7350")))
 	if not await BackendService.sign_in_dev():
 		return _end("sign-in: " + BackendService.status_message)
+	var gate: String = await Gate.pass_gate(SocialApi.new())        # the wreck asks for 18+ and consent
+	if gate != "":
+		return _end(gate)
 	var a := _phone("a")
 	var b := _phone("b")
 	a.kauri = 2500
 	a.moti = 130
+	a.mohar = 1000                          # six hatches, not seven
 	a.stones = {"tester": 1, "tester_mohar": 1}
 	a.give("kestrel", "cloudburst")
 	a.write()
 	await _until(a)
 	await _until(b)
-	if a.kauri != 2500 or b.kauri != 2500 or b.owned.size() != 1 or b.mohar != 0:
+	if a.kauri != 2500 or b.kauri != 2500 or b.owned.size() != 1 or b.mohar != 1000:
 		return _end("taken over: %d and %d Kauri" % [a.kauri, b.kauri])
 	var story := KvStory.new()
 	for k: String in KvStory.COUNTS:
 		story.n[k] = 0
+	var ship := str(a.line.wreck().get("id", ""))
 	for i in STEPS:
 		var p: KvPurse = [a, b][i % 2]
 		match i % 4:
 			0, 1: p.night("", {"level": 1, "seconds": 100, "lasted": 0.2, "beaten": i % 5}, story, -1.0, [])
 			2: p.line.want({"do": "chest", "kind": "bronze"})
 			3: p.line.want({"do": "chest", "kind": "gold"})
+		if i % 6 == 1:
+			p.line.want({"do": "wreck", "ship": ship, "hatch": i / 6})
 		if i % 5 < 4:
 			p.line.sync()                    # both at the same moment
 			[a, b][(i + 1) % 2].line.sync()
@@ -53,6 +61,11 @@ func _ready() -> void:
 	var chests := 0
 	for k: String in a.opened:
 		chests += int(a.opened[k])
+	var bare: int = 10 - a.line.wreck().holds.count("")
+	var paid := (1000 - a.mohar) / 149
+	print("KV WRECK: %s, %d hatches open, %d paid, %d Mohar left" % [ship, bare, paid, a.mohar])
+	if a.mohar != 1000 - 149 * paid or b.mohar != a.mohar or paid > bare or paid < 4:
+		return _end("%d hatches and %d Mohar" % [bare, a.mohar])
 	print("KV PURSE: %d cuts, %d Kauri, %d Moti, %d things, %d chests, %d at the shore" % [_cuts, a.kauri, a.moti, a.owned.size(), chests, a.gifts.size()])
 	if [a.kauri, a.moti, a.owned.size()] != [b.kauri, b.moti, b.owned.size()]:
 		return _end("the two phones don't agree")
@@ -60,7 +73,7 @@ func _ready() -> void:
 		return _end("%d nights were counted, %d were played" % [a.day_nights, STEPS / 2])
 	if _cuts < 20:
 		return _end("the line hardly broke")
-	if a.owned.size() != 1 + chests or chests < 4:
+	if a.owned.size() != 1 + chests + paid or chests < 4:
 		return _end("%d chests and %d things" % [chests, a.owned.size()])
 	_end("")
 
