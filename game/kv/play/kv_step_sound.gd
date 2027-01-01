@@ -49,6 +49,7 @@ var lane: KvLane
 var sound: KvSound
 var wet: KvWet                             ## the water on the ground, if there is any
 var heard: KvHeard
+var rooms: KvRoomSound                    ## if set, the echo follows the real size of the room (AD-3)
 var last := {}                            ## the last step, for tests: {who, surface, db, dull}
 var _voices: Array[AudioStreamPlayer3D] = []
 var _turn := 0
@@ -99,6 +100,8 @@ static func ready_now() -> bool:
 
 
 func _process(dt: float) -> void:
+	if rooms:
+		return
 	var p := walker.surroundings()
 	var inside: float = p.roof * p.walls
 	# an echo only in real rooms, dark and short of highs: in the open it was a thin wire that twanged after each step (D-1869)
@@ -116,7 +119,7 @@ func surface(at: Vector3) -> String:
 	if not r.is_empty() and r.collider.has_meta("blocks"):
 		kind = MADE_OF.get(r.collider.get_meta("blocks")[r.shape].name, "stone")
 	elif not r.is_empty() and r.collider.has_meta("wide"):
-		kind = KvGroundPlan.UNDER_FOOT[KvGroundPlan.the().kind(at.x, at.z)]
+		kind = KvGrounds.under(at, sound.rain)
 	if lane.room and lane.room.on_loose(at):      # the third board in 3-A sounds alone
 		return "loose_board"
 	if kind == "wood" and _boards.any(func(b: Vector3) -> bool: return b.distance_to(at) < 0.40):
@@ -137,7 +140,7 @@ func _step(who: String, at: Vector3, weight: float) -> void:
 
 
 func _play(who: String, kind: String, at: Vector3, weight: float, far: float, ear: Vector3) -> void:
-	var loud := float(_db[kind].step_db) if _db.has(kind) else float(TOUCH_DB[kind])
+	var loud := float(_db[kind].step_db) if _db.has(kind) else float(KvGrounds.DB.get(kind, TOUCH_DB.get(kind, 56.0)))
 	var db := (loud - 56.0) * 0.6 + linear_to_db(clampf(weight, 0.05, 1.5)) - (1.5 if who == "" else 0.0)
 	var dull := false
 	if who != "" and far > 1.5:
@@ -146,14 +149,14 @@ func _play(who: String, kind: String, at: Vector3, weight: float, far: float, ea
 	last = {"who": who, "surface": kind, "db": db - (7.0 if dull else 0.0), "dull": dull}
 	if who != "" and heard and last.db > -16.0:      # as far as an ear would hear them
 		heard.hear("step", at, clampf((last.db + 16.0) / 20.0, 0.0, 1.0) * clampf(1.2 - far / 18.0, 0.0, 1.0), who)
-	if not _bank.has(kind):
+	if not _bank.has(kind) and not KvGrounds.DB.has(kind):
 		return
 	if who != "" and far > WALKS and weight < 0.85:
 		return
 	var v := _voice(who)
 	if v == null:
 		return
-	v.stream = _bank[kind][_rng.randi() % TAKES]
+	v.stream = _bank[kind][_rng.randi() % TAKES] if _bank.has(kind) else KvGrounds.take(kind)
 	v.global_position = at + Vector3.UP * 0.05
 	v.pitch_scale = _rng.randf_range(0.94, 1.07)
 	v.volume_db = last.db
