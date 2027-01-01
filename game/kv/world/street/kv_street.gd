@@ -129,7 +129,7 @@ func _init(yards := true, street := 0) -> void:
 	for l: Array in told.lamps:
 		var o := OmniLight3D.new()
 		o.position = Vector3(l[0], l[1], l[2])
-		o.omni_range = 7.0
+		o.omni_range = reach(l[3])
 		o.omni_attenuation = 1.3
 		o.light_energy = 0.0
 		o.light_specular = 0.6
@@ -137,7 +137,7 @@ func _init(yards := true, street := 0) -> void:
 		o.distance_fade_enabled = true
 		o.distance_fade_begin = 24.0
 		o.distance_fade_length = 6.0
-		o.set_meta("power", minf(float(l[3]), 1.4))
+		o.set_meta("power", minf(float(l[3]), 4.0))
 		lamps.append(o)
 		alive.append(1.0)
 		add_child(o)
@@ -242,6 +242,11 @@ func set_hour(h: Dictionary, power := 1.0) -> void:
 		m.set_shader_parameter("wet", h.wet)
 		m.set_shader_parameter("glow", h.glow * power)
 	_burn()
+
+
+## How far a lamp lights people: the big ones of the godown hang six metres high, and 7 m left everybody below them black.
+static func reach(power: float) -> float:
+	return 7.0 + 1.6 * clampf(power - 1.4, 0.0, 2.2)
 
 
 func _burn() -> void:

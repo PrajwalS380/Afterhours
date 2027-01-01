@@ -25,6 +25,7 @@ var _s := 0.0
 var _stuck := 0.0
 var _rest := 0.0
 var _near := 0
+var _where := {}                           ## where it is near: each place of 2 m → [frames, nearest]
 var _all := 0
 var _shots: Array = []
 
@@ -150,13 +151,18 @@ func _physics_process(dt: float) -> void:
 	var far := e.global_position.distance_to(here + Vector3.UP * 1.5)
 	if far < 1.2:
 		_near += 1
-		if _near % 15 == 1:
-			print("NEAR %.2f m at " % far, (_town.at.affine_inverse() * here).snappedf(0.1), " t %.1f" % _s)
+		var at := "%s %s" % [SCENES[_scene][0], (_town.at.affine_inverse() * here).snapped(Vector3(2, 1, 2))]
+		var was: Array = _where.get(at, [0, 9.0])
+		_where[at] = [was[0] + 1, minf(was[1], far)]
 	if there and _rest > 1.6:
 		if _scene < _last:
 			_scene += 1
 			_begin()
 		else:
+			var worst := _where.keys()
+			worst.sort_custom(func(x: String, y: String) -> bool: return _where[x][0] > _where[y][0])
+			for x: String in worst.slice(0, 6):
+				print("NEAR at %s: %.1f s, nearest %.2f m" % [x, _where[x][0] / 30.0, _where[x][1]])
 			print("FILM DONE %.1f s, camera nearer than 1.2 m in %.1f %%" % [_s, 100.0 * _near / _all])
 			set_physics_process(false)
 			get_tree().quit()

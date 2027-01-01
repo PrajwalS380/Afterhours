@@ -375,7 +375,7 @@ def the_godown(seed=21):
         k.chunk = at_top(m)
         for j, d in enumerate((7.0, 15.1)):
             lit = (i + j) % 2 == 0 or i == 1
-            shade_lamp(k, m + 1.3, TOP - 0.2, d, 1.7, lamps if lit else None, 3.6, bool(lit))
+            shade_lamp(k, m + 1.3, TOP - 0.2, d, 1.7, lamps if lit else None, 6.0, bool(lit))
         k.lathe(m - 1.1, TOP - 0.35, 11.0, [(0.0, -0.05), (0.17, -0.05), (0.12, 0.0), (0.17, 0.05), (0.0, 0.05)], OLD, 12, lie="d")
         for x in (-0.13, 0.13):
             k.rod((m - 1.1 + x, TOP - 0.35, 11.0), (m - 1.1 + x * 0.4, 3.3 + x * 4, 11.0), 0.014, ROPE, 4)
@@ -393,7 +393,7 @@ def the_godown(seed=21):
             k.lathe(e, y - 1.4, 11.0, [(0, 0), (0.42, 0), (0.46, 0.05), (0.42, 0.03), (0, 0.03)], BRASS, 14)
     for m, d in ((6.8, 3.2), (33.0, 19.4)):                                            # under the gallery it would be black
         k.chunk = at_top(m, "hall")
-        shade_lamp(k, m, S - 0.2, d if d > 10 else 1.9, 0.5, lamps, 1.8)
+        shade_lamp(k, m, S - 0.2, d if d > 10 else 1.9, 0.5, lamps, 2.2)
     return k, lamps, q
 
 
