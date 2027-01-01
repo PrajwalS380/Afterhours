@@ -360,7 +360,8 @@ function kvNight(nk: nkruntime.Nakama, b: KvBag, d: { [key: string]: any }, orde
   const v = b.v;
   const level = Math.max(1, kvInt(d.level, sure ? KV_LEVEL_MINUTES.length : v.level));
   const alone = kvAlone(nk);
-  const share = sure || level <= alone[1] ? 1 : alone[0];
+  const learns = v.level <= alone[1];                 // the player's own level: whoever is further gets no full pay for going back
+  const share = sure || learns ? 1 : alone[0];
   const long = KV_LEVEL_MINUTES[level - 1] * 60;
   const seconds = kvInt(d.seconds, Math.ceil(long * 1.5));
   const ended = typeof d.ended === "number" && isFinite(d.ended) ? Math.max(now - KV_LATE_MS, Math.min(d.ended * 1000, now)) : now;
@@ -375,7 +376,7 @@ function kvNight(nk: nkruntime.Nakama, b: KvBag, d: { [key: string]: any }, orde
   const won = up && d.won === true;
   const people = KV_LEVEL_PEOPLE[level - 1];
   const most = function (k: string, n: number): number { return sure ? n : Math.min(n, KV_ALONE_MOST[k]); };
-  const beaten = kvInt(d.beaten, level <= alone[1] ? people - 1 : most("beaten", people - 1));
+  const beaten = kvInt(d.beaten, learns ? people - 1 : most("beaten", people - 1));
   const shots = kvInt(d.shots, most("shots", 5000));
   const hit = kvInt(d.shots_hit, Math.min(shots, most("shots_hit", shots)));
   const counted: { [k: string]: number } = { nights: 1, survived: up ? 1 : 0, won: won ? 1 : 0, beaten: beaten, downs: kvInt(d.downs, most("downs", 200)), hits: kvInt(d.hits, most("hits", 5000)),

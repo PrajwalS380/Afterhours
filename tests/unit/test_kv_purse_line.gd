@@ -466,6 +466,11 @@ func test_alone_is_worth_less_and_a_shared_night_is_only_looked_at() -> void:
 	assert_eq(p.line.alone_worth(NOW, 6), 0.5)
 	assert_eq([p.line.alone_worth(NOW, 1), p.line.alone_worth(NOW, 5)], [1.0, 1.0], "everybody plays the first levels alone")
 	p.line.state.alone = 0.25
+	s.level = 40
+	assert_eq(p.night("w", {"level": 1, "seconds": 480, "lasted": 1.0, "beaten": 4}, s, NOW).kauri, 66, "level 40 gets no full pay for going back to level 1")
+	p.line.waits.clear()
+	p.day_nights = 0
+	s.level = 6
 	assert_eq(p.night("x", {"level": 6, "seconds": 480, "lasted": 1.0, "beaten": 4}, s, NOW).kauri, 66, "the server's own number")
 	p.day_nights = KvPurse.FULL_NIGHTS
 	assert_eq(p.line.alone_worth(NOW, 6), 0.0, "the thirteenth night of a day")
