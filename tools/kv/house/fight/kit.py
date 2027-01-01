@@ -39,7 +39,7 @@ def _who():
     got = "?"
     while f:
         c = f.f_code
-        if c.co_filename.endswith(("dress.py", "things.py")) and not c.co_name.startswith("<"):
+        if c.co_filename.endswith(("dress.py", "dress2.py", "things.py")) and not c.co_name.startswith("<"):
             got = c.co_name
             break
         f = f.f_back
