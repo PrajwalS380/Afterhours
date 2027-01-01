@@ -16,7 +16,8 @@ to_cinema = lambda p: np.stack([p[:, 0], p[:, 1], -p[:, 2]], 1)
 W, D, S, G, H, TOP, RISE = cinema.W, cinema.D, cinema.S, cinema.G, cinema.H, cinema.TOP, cinema.RISE
 TEAL, GOLD, CREAM = paint("2f5557", grime=0.4, shine=0.2), paint("9c7a3c", grime=0.35, shine=0.35, metal=0.3), paint("c3b48e", grime=0.45)
 VELVET, DARKRED = Stuff("weave", "6e2226", grime=0.35), Stuff("weave", "54191e", grime=0.4)
-MARBLE = Stuff("stone", "d8d2c6", grime=0.35, shine=0.45)
+IRON_G, BOARD = paint("29403f", grime=0.5), Stuff("plain", "4a2c1c", wear=0.25, under="boards", grime=0.4, shine=0.35)
+MARBLE = Stuff("plain", "c9c0aa", wear=0.12, under="concrete", grime=0.35, shine=0.45)
 ROOMS = {"left lobby": ("c0ae86", "6b3430"), "foyer": ("c4b48c", "6f3532"), "right lobby": ("c0ae86", "6b3430"), "hall": ("8f9c92", "5a2c2c"), "stage": ("8d8578", "4c4740"),
          "balcony": ("8f9c92", "5a2c2c"), "left walk": ("8f9c92", "5a2c2c"), "right walk": ("8f9c92", "5a2c2c"), "bridge": ("8d8578", "4c4740"), "tea room": ("b8bf9e", "3f6659"),
          "projection": ("a9a692", "47565a"), "office": ("bfa98a", "6a4c36"), "dressing room": ("c2a59a", "7a4a4a"), "wardrobe": ("b6a4a8", "5d4a5c"), "paint store": ("adab9a", "5c6250"), "poster room": ("bcae90", "55635f")}
@@ -29,15 +30,15 @@ def seats(k, x0, x1, y0, y1, d0, d1):
     for i in range(n + 1):                                                   # cast iron between them, with an arm of wood
         x = x0 + w * i
         a, b = max(x0, x - 0.03), min(x1, x + 0.03)
-        k.box(a, b, y0, y0 + 0.62, d0 + 0.1, d0 + 0.42, TEAL, 0, "d")
+        k.box(a, b, y0, y0 + 0.62, d0 + 0.1, d0 + 0.42, IRON_G, 0, "d")
         k.box(a - (0.01 if i else 0), b + (0.01 if i < n else 0), y0 + 0.62, y0 + 0.66, d0 + 0.08, d1 - 0.08, OLD)
     for i in range(n):
         a, b = x0 + w * i + 0.035, x0 + w * (i + 1) - 0.035
         r = k.rng.random()
         s = VELVET if r < 0.7 else DARKRED if r < 0.9 else Stuff("weave", "7a5a3a", grime=0.5)
-        k.box(a, b, y0 + 0.3, y1 - 0.03 * (r > 0.5), d0 + 0.02, d0 + 0.055, OLD, 0, "d")                 # the board behind
+        k.box(a, b, y0 + 0.3, y1 - 0.09, d0 + 0.02, d0 + 0.055, BOARD, 0, "d")                         # the board behind
         if r < 0.93:
-            k.box(a + 0.02, b - 0.02, y0 + 0.44, y1 - 0.05, d0 + 0.055, d0 + 0.13, s, 0.03, "f")
+            k.box(a + 0.01, b - 0.01, y0 + 0.44, y1, d0 + 0.035, d0 + 0.14, s, 0.035)
         if k.rng.random() < 0.8:                                                                # folded up
             k.box(a + 0.02, b - 0.02, y0 + 0.26, y0 + 0.64, d0 + 0.17, d0 + 0.26, s, 0.03, "d")
         else:
@@ -55,8 +56,8 @@ def torn(k, x0, x1, y0, y1, d0, d1):
             s = (VELVET, DARKRED)[k.rng.integers(2)]
             k.box(a, b, y0 + h * j, y0 + h * j + 0.06, d0 + o, d1 - 0.06 + o, OLD)
             k.box(a + 0.03, b - 0.03, y0 + h * j + 0.06, y0 + h * j + 0.17, d0 + 0.05 + o, d1 - 0.12 + o, s, 0.03, "db")
-            k.box(a, a + 0.05, y0 + h * j + 0.06, y0 + h * (j + 1), d0 + 0.04 + o, d0 + 0.4 + o, TEAL, 0, "d")
-            k.box(b - 0.05, b, y0 + h * j + 0.06, y0 + h * (j + 1), d1 - 0.46 + o, d1 - 0.1 + o, TEAL, 0, "d")
+            k.box(a, a + 0.05, y0 + h * j + 0.06, y0 + h * (j + 1), d0 + 0.04 + o, d0 + 0.4 + o, IRON_G, 0, "d")
+            k.box(b - 0.05, b, y0 + h * j + 0.06, y0 + h * (j + 1), d1 - 0.46 + o, d1 - 0.1 + o, IRON_G, 0, "d")
             k.box(a + 0.05, b - 0.05, y0 + h * j + 0.2, y0 + h * (j + 1) - 0.02, d0 + 0.3 + o, d0 + 0.42 + o, s, 0, "d")
 
 
@@ -70,14 +71,15 @@ def cans(k, x0, x1, y0, y1, d0, d1):
     for i in range(nx):
         for j in range(nd):
             y, top = y0 + 0.34, y1 - 0.28 * ((i * 2 + j) % 3 == 1)
-            while y < top - 0.05:                                                    # three or four of one kind are one piece
-                o, prof, t0 = (k.rng.random(2) - 0.5) * 0.03, [(r, 0)], y
-                for _ in range(k.rng.integers(2, 5)):
-                    if y < top - 0.05:
-                        y += 0.11
-                        prof += [(r, y - t0 - 0.008), (r * 0.93, y - t0)]
-                k.lathe(x0 + (x1 - x0) * (i + 0.5) / nx + o[0], t0, d0 + (d1 - d0) * (j + 0.5) / nd + o[1], prof + [(0, y - t0)],
-                        (STEEL, RUST, paint("56646a", metal=0.5), paint("6f6a4a", metal=0.4))[k.rng.integers(4)], 8)
+            stuff = None
+            while y < top - 0.04:
+                t, o = 0.08 if k.rng.random() < 0.7 else 0.05, (k.rng.random(2) - 0.5) * 0.045
+                if stuff is None or k.rng.random() < 0.4:
+                    stuff = (STEEL, RUST, paint("56646a", metal=0.5), paint("7a7048", metal=0.4))[k.rng.integers(4)]
+                x, d = x0 + (x1 - x0) * (i + 0.5) / nx + o[0], d0 + (d1 - d0) * (j + 0.5) / nd + o[1]
+                k.lathe(x, y, d, [(r, 0), (r, t)], stuff, 8)
+                k.disc(x, y + t, d, r, stuff, 8)
+                y += t + 0.006
 
 
 def rolls(k, x0, x1, y0, y1, d0, d1):
@@ -251,6 +253,9 @@ def front(k, lamps):
         k.lathe(x, 3.44, b[4] + 0.35, [(0, 0), (0.045, 0.03), (0.045, 0.08), (0.025, 0.14)], LAMP if on else GLASS, 7)
         if on:
             lamps.append((x, 3.3, b[4] + 0.35, 0.75))
+    for x in (11.75, 15.0, 18.25):                                                                    # lamps on the roof, turned up to the fins and the reel
+        k.box(x - 0.2, x + 0.2, 3.85, 4.1, -2.0, -1.7, IRON, 0.02), k.box(x - 0.15, x + 0.15, 3.98, 4.11, -1.7, -1.69, LAMP, 0, "b")
+        lamps.append((x, 4.25, -1.5, 3.4 if x == 15 else 2.0))
 
 
 def the_cinema(seed=71):
@@ -266,11 +271,11 @@ def the_cinema(seed=71):
         if tag == "landing":
             return RUST
         if r in ("foyer", "left lobby", "right lobby"):
-            return Stuff("tiles", "c9bfa8", grime=0.5, shine=0.35)
+            return Stuff("plain", "9c8f76", wear=0.1, under="concrete", grime=0.6, shine=0.45)
         if r in ("hall", "balcony"):
-            return Stuff("concrete", "7d7468", grime=0.6, shine=0.2)
+            return Stuff("concrete", "a3988a", grime=0.5, shine=0.25)
         if r in ("tea room", "office", "projection"):
-            return Stuff("concrete", "8c7c68", grime=0.5, shine=0.25)
+            return Stuff("concrete", "b0a08a", grime=0.45, shine=0.3)
         return PLANKS
     solid = dict(q, boxes=[b for b in q["boxes"] if not (b["name"] == "floor" and b["stuff"] == "steel")])
     chunk_of = shell(k, solid, ROOMS, lambda out, zone, f: LOW if zone == 0 else WALL if out in ("f", None) else BACK, floors_of,
@@ -448,18 +453,26 @@ def parapet(k, b):
 def sheet(k, b, lamps):
     """The screen: white cloth on ropes in a black frame, slit, with one corner down. The machine upstairs still throws light on it."""
     x0, x1, y0, y1, d0, d1 = box(b)
-    s = Stuff("weave", "ece7da", grime=0.22)
+    s = Stuff("plain", "e6e0d0", grime=0.3)
     nx, ny = 24, 10
-    hole = {(15, 4), (16, 4), (15, 5), (16, 5), (16, 6), (17, 6), (17, 7)}
-    P = []
-    for j in range(ny + 1):
-        for i in range(nx + 1):
-            u, v = i / nx, j / ny
-            sag = max(0, u - 0.86) / 0.14 * max(0, 0.3 - v) / 0.3
-            P.append((x0 + (x1 - x0) * u - sag * 0.35, y1 - (y1 - y0) * v - sag * 0.9, d0 - 0.02 - 0.05 * math.sin(u * 9 + v * 2) * v - sag * 0.25))
+    gap = [(0.60, 0.30, 0.0), (0.632, 0.40, 0.030), (0.648, 0.50, 0.055), (0.69, 0.60, 0.040), (0.70, 0.70, 0.022), (0.735, 0.80, 0.0)]      # the slit: (across, down, half as wide)
+    wide = lambda v: np.interp(v, [g[1] for g in gap], [g[2] for g in gap], 0, 0) * (1 + 0.5 * math.sin(v * 61))
+    mid_ = lambda v: np.interp(v, [g[1] for g in gap], [g[0] for g in gap])
+    P, tri, uv, n = [], [], [], 0
+    for left in (True, False):                                                       # two pieces of cloth that meet where it isn't torn
+        for j in range(ny * 2 + 1):
+            v = j / ny / 2
+            e = mid_(v) + (-wide(v) if left else wide(v))
+            for i in range(nx // 2 + 1):
+                u = e * i / (nx // 2) if left else e + (1 - e) * i / (nx // 2)
+                sag = max(0, u - 0.86) / 0.14 * max(0, 0.3 - v) / 0.3
+                curl = 0.16 * max(0, 1 - abs(u - e) / 0.06) * min(1, wide(v) * 25)            # its edges hang out
+                P.append((x0 + (x1 - x0) * u - sag * 0.35, y1 - (y1 - y0) * v - sag * 0.9, d0 - 0.02 - 0.05 * math.sin(u * 9 + v * 2) * v - sag * 0.25 - curl))
+                uv.append(((x1 - x0) * u, (y1 - y0) * v))
+        m = nx // 2 + 1
+        tri += [t for j in range(ny * 2) for i in range(m - 1) for t in ((n + j * m + i, n + j * m + i + 1, n + (j + 1) * m + i + 1), (n + j * m + i, n + (j + 1) * m + i + 1, n + (j + 1) * m + i))]
+        n += m * (ny * 2 + 1)
     P = np.array(P)
-    uv = [((x1 - x0) * i / nx, (y1 - y0) * j / ny) for j in range(ny + 1) for i in range(nx + 1)]
-    tri = [t for j in range(ny) for i in range(nx) if (i, j) not in hole for t in ((j * 25 + i, j * 25 + i + 1, j * 25 + i + 26), (j * 25 + i, j * 25 + i + 26, j * 25 + i + 25))]
     for sg in (-1, 1):
         k.add(P + [0, 0, 0.004 * sg], (0, 0, sg), (1, 0, 0), uv, tri, s, None, None, 0.7)
     for i in range(0, nx + 1, 2):                                                     # laced to the frame
@@ -489,7 +502,7 @@ def hall(k, lamps):
             for y0, y1, r in ((0.0, S - 0.2, "hall"), (S, TOP, "hall")):
                 k.box(*sorted((x, x + sg * 0.07)), y0, y1, d - 0.24, d + 0.24, CREAM, 0.015, "ud" + ("l" if sg > 0 else "r"))
                 for o in (-0.15, 0.0, 0.15):
-                    k.box(*sorted((x + sg * 0.07, x + sg * 0.1)), y0, y1, d + o - 0.035, d + o + 0.035, TEAL, 0.012, "ud" + ("l" if sg > 0 else "r"))
+                    k.box(*sorted((x + sg * 0.07, x + sg * 0.1)), y0, y1, d + o - 0.035, d + o + 0.035, CREAM, 0.012, "ud" + ("l" if sg > 0 else "r"))
             if d > 16:
                 sconce(k, x + sg * 0.1, 7.5, d, sg, lamps, 1.35 if (i + (sg > 0)) % 2 else 0.9, "d")
     for x0, x1 in ((10.5, 11.8), (18.2, 19.5)):                                              # worn carpet in both ways
@@ -516,9 +529,25 @@ def hall(k, lamps):
         k.add(t, (0, 1, 0), (1, 0, 0), [(p[0], p[2]) for p in t], [(0, 1, 2)], Stuff("plain", "2f5557" if i % 2 else "8a5a30", grime=0.45, shine=0.4))
 
 
-GOODS = {"hall": (torn, torn, canvas, torn, cans), "balcony": (torn, cans, torn), "left walk": (cans, tea), "right walk": (cans, tea), "foyer": (tea, canvas, rolls, cans), "left lobby": (tea, canvas), "right lobby": (canvas, tea),
-         "stage": (crates, canvas, slats, tea), "bridge": (crates, canvas), "projection": (cans,), "tea room": (tea, crates), "office": (rolls, cans, tea), "dressing room": ("trunk", canvas), "wardrobe": ("trunk", canvas), "paint store": (crates, slats),
-         "poster room": (rolls, rolls, tea)}
+def painted(k, x0, x1, y0, y1, d0, d1):
+    """A travelling case of boards, painted long ago, with corners of iron."""
+    c = ("4a5f66", "6d5a34", "5c6a4e", "7a4438", "8a8068", "3f4650")[k.rng.integers(6)]
+    s = Stuff("painted_boards", c, wear=0.3, under="boards", grime=0.5)
+    m = y0 + (y1 - y0) * (0.62 if k.rng.random() < 0.5 else 0.8)
+    k.box(x0 + 0.012, x1 - 0.012, y0, m - 0.008, d0 + 0.012, d1 - 0.012, s, 0.012, "d")
+    k.box(x0 + 0.012, x1 - 0.012, m + 0.008, y1 - 0.004, d0 + 0.012, d1 - 0.012, s, 0.02)
+    for x in (x0, x1 - 0.07):
+        for d in (d0, d1 - 0.07):
+            for p, q in ((y0, y0 + 0.12), (y1 - 0.12, y1)):
+                k.box(x, x + 0.07, p, q, d, d + 0.07, IRON, 0)
+    for t in (0.25, 0.75):
+        x = x0 + (x1 - x0) * t
+        k.box(x - 0.04, x + 0.04, m - 0.1, m + 0.1, d0 - 0.004, d0 + 0.02, IRON, 0, "b"), k.box(x - 0.04, x + 0.04, m - 0.1, m + 0.1, d1 - 0.02, d1 + 0.004, IRON, 0, "f")
+
+
+GOODS = {"hall": (torn, torn, canvas, torn, cans), "balcony": (torn, cans, torn, painted), "left walk": (cans, tea, painted), "right walk": (painted, cans, tea), "foyer": (tea, painted, canvas, rolls, cans), "left lobby": (painted, canvas, tea),
+         "right lobby": (canvas, painted, tea), "stage": (crates, painted, canvas, slats, painted, tea), "bridge": (painted, canvas), "projection": (cans, cans, painted), "tea room": (tea, painted, crates), "office": (rolls, painted, cans, tea),
+         "dressing room": ("trunk", painted, canvas), "wardrobe": ("trunk", canvas, painted), "paint store": (crates, painted, slats), "poster room": (rolls, painted, rolls, tea)}
 
 
 def thing(k, b, lamps):

@@ -302,7 +302,7 @@ def main():
 
 
 CELL = (4.0, (0.2, 3.4, 7.6, 13.5))                     # m; heights
-GRID = (-52.0, 68.0, -52.0, 56.0) if STREET == 1 else (-52.0, 84.0, -52.0, 68.0) if STREET == 2 else (-40.0, 80.0, -56.0, 32.0)                       # x and z
+GRID = (-52.0, 68.0, -52.0, 56.0) if STREET == 1 else (-52.0, 84.0, -52.0, 68.0) if STREET == 2 else (-40.0, 80.0, -56.0, 32.0) if STREET == 3 else (-40.0, 72.0, -84.0, 40.0)                       # x and z
 
 
 def rooms_of():
@@ -364,7 +364,7 @@ def sights(names, tri, trik, P):
         r = rng.dirichlet((1, 1, 1), 400)
         aims[:, i] = (c[t] * r[:, :, None]).sum(1)
     rooms = rooms_of()
-    shut = [(np.array([0.0, -1, -16.0]), np.array([18.0, 7.9, 0.0])), (np.array([0.0, -1, -16.0]), np.array([18.0, 12.0, -5.5])), (np.array([-3.0, -1, 7.5]), np.array([21.0, 8.4, 19.5]))] if STREET == 1 else [(np.array([0.0, -1, -24.0]), np.array([40.0, 10.4, 0.0]))] if STREET == 3 else [(np.array([0.0, -1, -14.0]), np.array([32.0, 10.8, 0.0])), (np.array([-4.0, -1, 7.5]), np.array([36.0, 11.0, 29.5]))]
+    shut = [(np.array([0.0, -1, -16.0]), np.array([18.0, 7.9, 0.0])), (np.array([0.0, -1, -16.0]), np.array([18.0, 12.0, -5.5])), (np.array([-3.0, -1, 7.5]), np.array([21.0, 8.4, 19.5]))] if STREET == 1 else [(np.array([0.0, -1, -24.0]), np.array([40.0, 10.4, 0.0]))] if STREET == 3 else [(np.array([0.0, -1, -44.0]), np.array([30.0, 9.6, 0.0]))] if STREET == 4 else [(np.array([0.0, -1, -14.0]), np.array([32.0, 10.8, 0.0])), (np.array([-4.0, -1, 7.5]), np.array([36.0, 11.0, 29.5]))]
     shut += [(np.array([n[0], -1, -9.0] if n[2] < 0 else [n[0], -1, 7.5]), np.array([n[1], n[3] * n[4], 0.0] if n[2] < 0 else [n[1], n[3] * n[4], 16.5])) for n in (dress.NEIGHBOURS if STREET < 3 else ())]
     s, ys = CELL
     nx, nz = int((GRID[1] - GRID[0]) / s), int((GRID[3] - GRID[2]) / s)
