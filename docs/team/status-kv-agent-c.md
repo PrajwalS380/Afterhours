@@ -109,7 +109,7 @@ What helped, beside the table that now knows more:
 5. Broken pieces of walls and roofs aren't drawn before something breaks: 36 draws.
 6. My own mistake from K-64 cured: far houses threw their shadows in detail again when they faded in.
 
-**Nothing comes late.** `test_kv_seen.gd` runs at 7 m/s round a corner in the lane and one in the port: 6,378 times a house, hall, shed or stack was left out, never was one in sight, whatever way one looks. And two films of the real game (`kv_corner_film.tscn`, sprint at 6.3 m/s, two turns of 180 degrees in 0.3 s), one with the table and one with everything drawn: of 527 pictures 526 differ by nothing larger than a snowflake (13 x 13 pixels), the one left is the film's own jump from the lane to the port.
+**Nothing comes late.** `test_kv_seen.gd` runs at 7 m/s round a corner in the lane and one in the port: 6,378 times a house, hall, shed or stack was left out, never was one in sight, whatever way one looks. And two films of the real game (`kv_corner_film.tscn`, sprint at 6.3 m/s, two turns of 180 degrees in 0.3 s), one with the table and one with everything drawn: of 527 pictures 526 differ by nothing but the player's breath in the cold (at most 29 x 9 pixels; it is drawn by chance), the one left is the film's own jump from the lane to the port.
 
 **The table gets old:** it holds a fingerprint of the plan, and `test_kv_seen.gd` fails when houses, things or plants have moved. Then run `kv_growth_seen.tscn -- DIR` and `tools/kv/island/seen.py DIR/seen.json` (30 minutes).
 
