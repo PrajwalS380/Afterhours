@@ -233,12 +233,9 @@ def front(k, lamps):
     for i in range(5):
         a = math.pi / 2 + i * 1.2566
         k.lathe(c[0] + 0.66 * math.cos(a), c[1] + 0.66 * math.sin(a), 0, [(0.24, -0.02), (0.24, -0.13), (0.3, -0.13), (0.3, -0.02)], CREAM, 14, lie="d")
-    for i in range(9):
-        a = math.pi * (0.5 + (i - 4) * 0.085)
-        r1 = 3.3 if i % 2 == 0 else 2.6
-        p = [(c[0] + r * math.cos(a), c[1] + r * math.sin(a), -0.05) for r in (1.35, r1)]
-        if abs(p[1][0] - 15) < 1.4:
-            bar(k, *p, 0.11, GOLD if i % 2 == 0 else CREAM)
+    for o, r1, c1 in ((-0.44, 2.7, TEAL), (-0.15, 3.3, GOLD), (0.15, 3.3, GOLD), (0.44, 2.7, TEAL)):      # a fan, never one upright bar: that would be a cross
+        a = math.pi / 2 + o
+        bar(k, *[(c[0] + r * math.cos(a), c[1] + r * math.sin(a), -0.05) for r in (1.35, r1)], 0.13, c1)
     b = (9.0, 21.0, 3.6, 3.85, -3.0, 0.0)                                                            # the roof over the doors: thick edge with a strip of film on it
     k.box(b[0], b[1], 3.58, 3.85, b[4] + 0.05, 0, CREAM, 0.0, "b")
     k.box(b[0] - 0.05, b[1] + 0.05, 3.5, 4.06, b[4] - 0.06, b[4] + 0.1, TEAL, 0.06)
