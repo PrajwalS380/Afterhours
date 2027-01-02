@@ -23,6 +23,7 @@ const k = (o) => o.collection + "/" + o.userId + "/" + o.key;
 let n = 0;
 let ver = 0;
 const nk = {
+  accountGetId: () => ({ wallet: {} }),      // the export lists the purse too (LB-8)
   storageRead: (keys) => keys.filter((x) => store[k(x)]).map((x) => ({
     collection: x.collection, key: x.key, userId: x.userId, version: store[k(x)].version, value: goValue(store[k(x)].value),
   })),
