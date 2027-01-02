@@ -3,6 +3,7 @@
    python3 tools/kv/island/ground.py [--picture map.png]        needs numpy, scipy, Pillow
 Writes game/kv/world/island/ground.bin (one plane after another: height float32, lean x z, eight weights, m to the water int8) and grows.json. x east, z south, metres; y metres above low tide, the sea stands at 1.0.
 Today's lane and port keep their own blocks: the ground lies below them (BLOCKS) and joins them outside."""
+import functools, math
 import json
 import os
 import sys
@@ -28,9 +29,14 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
+@functools.lru_cache(64)
+def chance(seed):
+    return np.random.default_rng(seed).random((512, 512)).astype(float) * 2 - 1
+
+
 def value(seed, x, z, size):
     """soft noise -1..1, `size` m from one hill to the next"""
-    r = np.random.default_rng(seed).random((512, 512)).astype(float) * 2 - 1
+    r = chance(seed)
     u, v = x / size + 57.3, z / size + 91.7
     i, j = np.floor(u).astype(int), np.floor(v).astype(int)
     f, g = u - i, v - j
@@ -111,6 +117,193 @@ def coast(x, z):
     return np.minimum(d, x - west)                                                     # … but not in the harbour
 
 
+# ---- what one can kneel behind on open land (K-66). Long and wide, half, in metres; salt goes by its height.
+HALF = {"boat": (2.15, 0.68), "nets": (1.6, 0.35), "crates": (0.95, 0.62), "sacks": (1.0, 0.5), "cart": (1.25, 0.65), "roof": (2.3, 1.6), "hut": (2.4, 2.9), "hut low": (2.4, 2.1), "drift": (1.9, 0.42), "roots": (1.0, 0.6)}
+LAND = os.path.join(OUT, "..", "shore", "land_cover.json")
+salt_r = lambda high: 0.62 + 0.62 * high                                               # m: half of a heap's width at its foot
+half_of = lambda q: (q["size"] * 1.3, q["size"] * 1.3) if q["kind"] in ("boulder", "knee") else (salt_r(q["size"]) * 1.15, salt_r(q["size"]) * 0.92) if q["kind"] == "salt" else tuple(v * q["size"] for v in HALF[q["kind"]])
+facing = lambda dx, dz: math.atan2(-dz, dx)                                            # the turn that lays a thing's long side along (dx, dz)
+_pans = []
+
+
+def pan_places(x, z, d):
+    """The Salt Pans: on every crossing of two dams and in the middle of every dam something else, beside the way, never on it. Three dams stay bare on purpose."""
+    if _pans:
+        return _pans
+    rng = np.random.default_rng(66)
+    at = lambda a, px, pz: float(nd.map_coordinates(a, [[(pz - Z0) / STEP], [(px - X0) / STEP]], order=1)[0])
+
+    def of(u, v):                                                                        # from metres along and across the dams to the map
+        u0, v0 = u, v
+        for _ in range(12):
+            px, pz = np.array([110 + 0.94 * u0 - 0.34 * v0]), np.array([-190 + 0.34 * u0 + 0.94 * v0])
+            u0, v0 = u - 5 * float(fbm(170, px, pz, 60)[0]), v - 5 * float(fbm(175, px, pz, 60)[0])
+        return float(px[0]), float(pz[0])
+
+    def good(p, r):
+        return math.hypot(p[0] - 110 + 7 * float(fbm(120, *np.array([[p[0]], [p[1]]]), 30)[0]), p[1] + 190 + 7 * float(fbm(125, *np.array([[p[0]], [p[1]]]), 30)[0])) < 76 - r and at(d, *p) > 5 + r
+
+    def put(kind, u, v, su, sv, size=1.0, along=0.0):
+        """Beside the point (u, v) of a dam, to the side (su, sv)"""
+        q = dict(kind=kind, size=size)
+        a, b = half_of(q)
+        off = 0.7 + (b if not (su and sv) else max(a, b) * 0.9)
+        p, e = of(u + su * off, v + sv * off), of(u + su * off + (1.0 if sv and not su else 0.0), v + sv * off + (1.0 if su else 0.0))
+        if not good(p, 2.0) or any(math.hypot(p[0] - o["x"], p[1] - o["z"]) < a + half_of(o)[0] + 1.3 for o in _pans):
+            return None
+        q.update(x=p[0], z=p[1], turn=facing(e[0] - p[0], e[1] - p[1]) + along + rng.uniform(-0.14, 0.14), pad=max(a, b) + 0.75)
+        _pans.append(q)
+        return q
+    cross = [(i, j) for i in range(-4, 4) for j in range(-5, 5) if good(of(24 * i + 12, 18 * j + 9), 1.0)]
+    far = lambda a, b: math.hypot(24 * (a[0] - b[0]), 18 * (a[1] - b[1]))
+    huts = [min(cross, key=lambda c: math.hypot(24 * c[0] + 12, 18 * c[1] + 9))]
+    while len(huts) < 4:
+        huts.append(max([c for c in cross if good(of(24 * c[0] + 12, 18 * c[1] + 9), 7.0)], key=lambda c: min(far(c, h) for h in huts)))
+    for k, (i, j) in enumerate(huts):
+        for su, sv in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+            if put("hut" if k == 0 else "hut low", 24 * i + 12, 18 * j + 9, su, sv, 1.0, 0.0):
+                break
+    bare = []
+    rows = sorted([(i, j) for i, j in cross if (i + 1, j) in cross], key=lambda c: rng.random())
+    for c in rows:                                                                       # far from each other, and not where a hut stands
+        if len(bare) < 3 and all(abs(c[1] - b[1]) > 1 for b in bare):
+            bare.append(c)
+    last, sizes = None, {"s": 0.9, "m": 1.3, "l": 2.2}
+
+    def heap(u, v, su, sv, which=None):
+        nonlocal last
+        which = which or rng.choice([w for w in ("s", "m", "m", "l") if w != last])
+        last = which
+        return put("salt", u, v, su, sv, sizes[which] * rng.uniform(0.94, 1.08), rng.choice([0.0, 0.5, -0.6, 1.2]))
+    for n, (i, j) in enumerate(cross):
+        if (i, j) in huts or (i + j) % 2:                                                # every other crossing is open: one sees along four dams there, and is seen
+            continue
+        su, sv = rng.choice([-1, 1]), rng.choice([-1, 1])
+        kind = ("sacks", "salt", "cart", "salt", "salt")[n // 2 % 5]
+        if kind == "salt":
+            if heap(24 * i + 12, 18 * j + 9, su, sv, "l" if n % 2 else None) and n % 3 == 0:
+                heap(24 * i + 12, 18 * j + 9, -su, sv, "s")
+        else:
+            put(kind, 24 * i + 12, 18 * j + 9, su, sv, 1.0, rng.uniform(-0.5, 0.5))
+    fallen = False
+    for i, j in cross:
+        if (i + 1, j) in cross and (i, j) not in bare:
+            side = rng.choice([-1, 1])
+            if not fallen and far((i, j), huts[0]) < 45:
+                fallen = put("roof", 24 * i + 24, 18 * j + 9, 0, side) is not None
+            elif (i * 3 + j * 5) % 6 == 0:
+                put(rng.choice(["sacks", "cart"]), 24 * i + 24, 18 * j + 9, 0, side)
+            else:
+                heap(24 * i + 24, 18 * j + 9, 0, side)
+        if (i, j + 1) in cross:
+            side = rng.choice([-1, 1])
+            if (i + j * 2) % 5 == 0:
+                put("sacks", 24 * i + 12, 18 * j + 18, side, 0)
+            else:
+                heap(24 * i + 12, 18 * j + 18, side, 0)
+    print("salt pans: %d things, %s, bare dams %s" % (len(_pans), {k: sum(q["kind"] == k for q in _pans) for k in {q["kind"] for q in _pans}}, [tuple(round(v) for v in of(24 * i + 24, 18 * j + 9)) for i, j in bare]))
+    return _pans
+
+
+def circles(q):
+    """What a thing takes of the ground, as circles"""
+    a, b = half_of(q)
+    n = max(1, math.ceil(a / b))
+    for i in range(n):
+        t = (2 * i + 1 - n) / n * a
+        yield q["x"] + math.cos(q["turn"]) * t, q["z"] - math.sin(q["turn"]) * t, math.hypot(a / n, b) * 0.92
+
+
+def banks(line):
+    """Along the river: a function that gives a point of its bank, and where each group of things begins, [side, m from the river's head]"""
+    one = lambda a, px, pz: float(nd.map_coordinates(a, [[(pz - Z0) / STEP], [(px - X0) / STEP]], order=1)[0])
+    step, pts = 1.0, []
+    for (ax, az), (bx, bz) in zip(RIVER, RIVER[1:]):
+        n = int(math.hypot(bx - ax, bz - az) / step)
+        pts += [(ax + (bx - ax) * i / n, az + (bz - az) * i / n, (bx - ax) / (n * step), (bz - az) / (n * step)) for i in range(n)]
+
+    def bank(s, side, away):
+        """A point `away` m from the middle of the river, and the way the river goes there"""
+        x0, z0, dx, dz = pts[min(max(int(s), 0), len(pts) - 1)]
+        for k in np.arange(1.0, 34.0, 0.5):
+            px, pz = x0 - dz * side * k, z0 + dx * side * k
+            if one(line, px, pz) > away:
+                return px, pz, dx, dz
+        return None
+    marks = []
+    for side, phase in ((-1, 4.0), (1, 35.0)):
+        s = phase
+        while s < len(pts):
+            marks.append((side, s))
+            s += 62.0
+    return bank, marks
+
+
+def land_cover(h, lean, d, mang, line, b, things):
+    """Banks, shores, mangroves and the last bare places. REACH: m to the next thing, at most."""
+    REACH = 11.8
+    rng = np.random.default_rng(67)
+    at = lambda a, px, pz: nd.map_coordinates(a, [(np.asarray(pz, float) - Z0) / STEP, (np.asarray(px, float) - X0) / STEP], order=1)
+    one = lambda a, px, pz: float(at(a, [px], [pz])[0])
+    out = list(_pans)
+    free = []                                                                            # flat landings: here one comes out of the river
+
+    def put(kind, px, pz, turn, size=1.0, need=1.25):
+        q = dict(kind=kind, x=px, z=pz, turn=turn, size=size)
+        a, w = half_of(q)
+        if one(h, px, pz) < need or sites_gap(np.array([px]), np.array([pz]))[0] < 5 + a or one(b, px, pz) < 5 + a or one(lean, px, pz) > 0.33:
+            return False
+        if any(math.hypot(px - o["x"], pz - o["z"]) < a + half_of(o)[0] + 0.9 for o in out) or any(math.hypot(px - o[1], pz - o[3]) < a * 0.8 + (o[5] * 1.3 if o[0] in (0, 1, 5) else 0.5) + 0.7 for o in things if o[0] not in (2, 4)):
+            return False
+        if any(math.hypot(px - f[0], pz - f[1]) < 6 + a for f in free):
+            return False
+        out.append(q)
+        return True
+    # the river, bank by bank
+    bank, marks = banks(line)
+    for side, s in marks:                                                                # the landings first, so that nothing comes to stand there
+        p = bank(s + 42, side, 8.5)
+        if p:
+            free.append(p[:2])
+    for side, s in marks:
+        for kind, ds, away, turn, size in (("boat", 0, 10.0, 0.45 * side, 1.0), ("nets", 6.8, 11.8, 1.2, 1.0), ("crates", 2.5, 14.5, 0.3, 1.0), ("crates", 10.5, 9.8, -0.5, 1.0), ("boulder", 22, 9.5, 0, 1.75), ("boulder", 25, 12.0, 0, 1.55), ("boulder", 27.5, 9.0, 0, 1.5)):
+            p = bank(s + ds, side, away + rng.uniform(-0.7, 0.7))
+            if p:
+                put(kind, p[0], p[1], facing(p[2], p[3]) + turn + rng.uniform(-0.2, 0.2), size * rng.uniform(0.95, 1.08) if kind == "boulder" else 1.0)
+    # wherever it is still far
+    px, pz = (v.ravel() for v in np.meshgrid(np.arange(-34, 600, 1.5), np.arange(-318, 318, 1.5)))
+    ok = (at(h, px, pz) > 1.2) & (at(b, px, pz) > 0.8) & (sites_gap(px, pz) > 0.5) & (np.hypot(px - 110, pz + 190) > 84)
+    px, pz = px[ok], pz[ok]
+    far = np.minimum(sites_gap(px, pz) + 5.5, at(b, px, pz) + 2.5)
+    for q in [(o[1], o[3], o[5] * 0.9) for o in things if o[0] in (0, 1, 5)] + [(o["x"], o["z"], 0.8) for o in out]:
+        far = np.minimum(far, np.hypot(px - q[0], pz - q[1]) - q[2])
+    for f in free:
+        far[np.hypot(px - f[0], pz - f[1]) < 9] = 0
+    wet, edge = at(mang, px, pz), at(d, px, pz)
+    while far.max() > REACH:
+        i = int(np.argmax(far))
+        near = np.nonzero(np.hypot(px - px[i], pz - pz[i]) < 5.0)[0]
+        near = near[np.argsort(-(far[near] + rng.uniform(0, 2, len(near))))][:14]
+        kinds = ("drift", "roots", "drift") if wet[i] > 0.25 else ("drift", "boulder", "boat", "drift", "crates", "boulder") if edge[i] < 20 else ("boulder", "knee", "knee")
+        done = False
+        for k in near:
+            kind = kinds[int(rng.integers(len(kinds)))]
+            if put(kind, float(px[k]), float(pz[k]), float(rng.uniform(0, 6.283)), float(rng.uniform(1.5, 2.1)) if kind == "boulder" else float(rng.uniform(1.0, 1.2)) if kind == "knee" else float(rng.uniform(0.92, 1.1)) if kind in ("drift", "roots") else 1.0, 1.2):
+                far = np.minimum(far, np.hypot(px - px[k], pz - pz[k]) - 0.8)
+                done = True
+                break
+        if not done:
+            far[np.hypot(px - px[i], pz - pz[i]) < 2.0] = 0
+    for q in out:
+        a, w = half_of(q) if q["kind"] not in ("boulder", "knee") else (q["size"], q["size"])
+        c, s = math.cos(q["turn"]), math.sin(q["turn"])
+        q["y"] = float(at(h, *zip(*[(q["x"] + c * u * a * 0.8 + s * v * w * 0.8, q["z"] - s * u * a * 0.8 + c * v * w * 0.8) for u in (-1, 1) for v in (-1, 1)])).min())
+    stones = [[0 if q["kind"] == "boulder" else 1, round(q["x"], 2), round(q["y"], 2), round(q["z"], 2), round(q["turn"] % 6.283, 2), round(q["size"], 2)] for q in out if q["kind"] in ("boulder", "knee")]
+    rest = [q for q in out if q["kind"] not in ("boulder", "knee")]
+    print("land cover", {k: sum(q["kind"] == k for q in out) for k in sorted({q["kind"] for q in out})}, "landings", len(free))
+    return stones, rest
+
+
 def heights():
     gx, gz = np.meshgrid(X0 + STEP * np.arange(N), Z0 + STEP * np.arange(N))            # row = z, column = x
     x, z = gx, gz
@@ -145,6 +338,11 @@ def heights():
     u, v = (x - 110) * 0.94 + (z + 190) * 0.34, (z + 190) * 0.94 - (x - 110) * 0.34      # the pans lie a little askew
     u, v = u + 5 * fbm(170, x, z, 60), v + 5 * fbm(175, x, z, 60)
     dyke = np.maximum(smooth(2.6, 1.0, np.abs(np.mod(u, 24) - 12)), smooth(2.6, 1.0, np.abs(np.mod(v, 18) - 9)))
+    raised = dyke
+    for q in pan_places(x, z, d):                                                       # what stands on the dams has a little ground of its own beside them
+        cx, cz = q["x"], q["z"]
+        raised = np.maximum(raised, smooth(q["pad"] + 1.5, q["pad"], np.hypot(x - cx, z - cz)))
+    dyke = raised
     pans = level("pans", 0.86 + 0.95 * dyke, 14) * (d > 3)
     h = np.where((d <= 3) & (np.hypot(x - 110, z + 190) < 90), np.minimum(h, 1.6), h)
     level("mill", 8.6 + 0.25 * fbm(130, x, z, 20), 24)
@@ -154,6 +352,15 @@ def heights():
     line = near_line(x + 9 * fbm(150, x, z, 40), z + 9 * fbm(155, x, z, 40), RIVER)
     bank = smooth(24, 7, line)
     h = h * (1 - bank) + np.minimum(h, 1.9 - 1.25 * smooth(9, 3.5, line) + 0.25 * fbm(160, x, z, 7, 2)) * bank
+    at, _marks = banks(line)
+    for side, s0 in _marks:                                                            # a bench in the bank where boats are drawn up, and a flat landing
+        for ds, long, away, wide in ((4.5, 7.0, 11.0, 4.2), (42.0, 2.0, 10.0, 4.5)):
+            p = at(s0 + ds, side, away)
+            if p:
+                qx, qz = x - p[0], z - p[1]
+                t = np.clip(qx * p[2] + qz * p[3], -long, long)
+                k = smooth(wide + 4.5, wide, np.hypot(qx - t * p[2], qz - t * p[3])) * (h > 1.2)
+                h = h * (1 - k) + np.minimum(h, 1.75) * k
     # never as steep as a cliff outside of the hill
     soft = nd.gaussian_filter(h, 1.6)
     keep = smooth(0.15, 0.4, high) + smooth(0.1, 0.5, pans)
@@ -275,7 +482,7 @@ def stepping(h, lean, things):
     return out
 
 
-def ways(h, things):
+def ways(h, things, more=()):
     """Where one can walk: a yes or no for each metre (rows of z), and for each 4 m what it costs: 0 no way, 10 plain ground."""
     m = 640
     px, pz = np.meshgrid(X0 + 0.5 + np.arange(m), Z0 + 0.5 + np.arange(m))
@@ -288,6 +495,10 @@ def ways(h, things):
         if r:
             i0, i1, j0, j1 = [int(np.clip(q, 0, m)) for q in (x - r - X0, x + r - X0 + 2, z - r - Z0, z + r - Z0 + 2)]
             free[j0:j1, i0:i1] &= np.hypot(px[j0:j1, i0:i1] - x, pz[j0:j1, i0:i1] - z) > r
+    for x, z, r in more:
+        r += 0.45
+        i0, i1, j0, j1 = [int(np.clip(q, 0, m)) for q in (x - r - X0, x + r - X0 + 2, z - r - Z0, z + r - Z0 + 2)]
+        free[j0:j1, i0:i1] &= np.hypot(px[j0:j1, i0:i1] - x, pz[j0:j1, i0:i1] - z) > r
     many = free.reshape(160, 4, 160, 4).sum((1, 3))
     middle = free[1::4, 1::4] & free[2::4, 1::4] & free[1::4, 2::4] & free[2::4, 2::4]
     steep = lean.reshape(160, 4, 160, 4).mean((1, 3))
@@ -317,7 +528,10 @@ def main():
     keep = {0: 8.0, 5: 9.0, 1: 5.0}                            # m that big stones leave before a street: one drives a fight in there, not into a rock
     g = [q for q in g if sites_gap(q[1], q[3]) >= keep.get(q[0], 3)]      # taken away afterwards, so nothing else moves
     g += stepping(h, lean, g)
-    free, cost = ways(h, g)
+    stones, rest = land_cover(h, lean, d, mang, line, b, g)
+    g += stones
+    free, cost = ways(h, g, [c for q in rest for c in circles(q)])
+    json.dump([[q["kind"], round(q["x"], 2), round(q["y"], 2), round(q["z"], 2), round(q["turn"] % 6.2832, 3), round(q["size"], 2)] for q in rest], open(LAND, "w"), separators=(",", ":"))
     open(os.path.join(OUT, "ground.bin"), "ab").write(np.packbits(free, bitorder="little").tobytes() + cost.tobytes())
     json.dump(g, open(os.path.join(OUT, "grows.json"), "w"), separators=(",", ":"))
     print("grows", [sum(1 for q in g if q[0] == k) for k in range(6)], "dry %d m2, highest %.1f m, steeper than 1:1.2 %.1f %%" % (dry.sum() * STEP * STEP, h.max(), 100 * (lean[dry] > 0.83).mean()))

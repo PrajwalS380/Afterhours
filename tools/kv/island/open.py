@@ -4,14 +4,21 @@
   python3 tools/kv/island/open.py DIR/open.json [--picture FILE]
 Counts as cover: 0.8 m high or more, 0.7 m long or more, standing on the ground. Of what is higher than a person only the corners count, for a long
 wall hides from one side only. Palms, bushes and small stones don't count. Under a roof isn't open."""
-import json, math, sys
+import json, math, os, sys
 import numpy as np
 from scipy.ndimage import distance_transform_edt as edt, label, uniform_filter
 
 C, X0, Z0, N = 0.5, -36.0, -320.0, 1280
 GROUND = {"quarter ground", "quay", "ghat", "wet ghat", "street", "tram street", "back court", "pump court", "Crab Alley", "tram step", "yard", "cart stand", "ground", "back street", "stone floor"}
 SEA = 1.0
-q = json.load(open(sys.argv[1]))
+q = json.load(open(sys.argv[1]))                                         # the plan's blocks; the land and what stands on it is read from its own files, so the dump stays good while only those change
+here = sys.argv[sys.argv.index("--land") + 1] if "--land" in sys.argv else os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../game/kv/world")
+raw = open(here + "/island/ground.bin", "rb").read()
+high = np.frombuffer(raw, "<f4", 321 * 321).reshape(321, 321)
+n_ = 321 * 321
+bits = np.unpackbits(np.frombuffer(raw, np.uint8, 640 * 80, n_ * 15), bitorder="little").reshape(640, 640)
+# half long, half wide, high: as KvLandCover has them
+LAND = {"boat": (2.1, 0.66, 1.3), "nets": (1.55, 0.32, 1.7), "crates": (0.95, 0.62, 1.35), "sacks": (1.0, 0.5, 1.15), "cart": (1.2, 0.6, 1.2), "roof": (2.2, 1.5, 1.5), "hut": (2.3, 2.4, 2.7), "hut low": (2.3, 2.0, 2.7), "drift": (1.9, 0.42, 0.95), "roots": (0.9, 0.5, 1.5)}
 gx, gz = X0 + (np.arange(N) + 0.5) * C, Z0 + (np.arange(N) + 0.5) * C
 
 
@@ -21,10 +28,34 @@ def cells(x0, x1, z0, z1):
 
 
 def main():
+    from scipy.ndimage import map_coordinates
+    zz, xx = np.meshgrid(gz, gx, indexing="ij")
+    ground_ = map_coordinates(high, [(zz - Z0) / 2, (xx - X0) / 2], order=1, mode="nearest")
     big = lambda a: np.repeat(np.repeat(np.array(a).reshape(640, 640), 2, 0), 2, 1)
-    floor, free = big(q["high"]).astype(float), big(q["free"]).astype(bool)
-    land = floor > -5
-    boxes = [b for b in q["blocks"]]
+    land = big(q["high"]).astype(float) > -5
+    floor, free = np.where(land, ground_, -9.0), big(bits).astype(bool)
+    boxes = [b for b in q["blocks"] if b[1] != "growth"]
+    hulls = [np.array(h) for h in q["hulls"]]
+    for n, (k, x, y, z, turn, size) in enumerate(json.load(open(here + "/island/grows.json"))):
+        if k in (0, 1, 5):                                                 # as KvGrowth.placed() lays them
+            p = hulls[n % 3] * size
+            if k == 5:
+                p = p * [1, 1.15, 1] - [0, 0.05 * size, 0]
+            else:
+                p = p * [1, 0.75 + 0.35 * abs(math.sin(turn * 5)), 1]
+                a = math.sin(turn * 7) * 0.18
+                p = np.stack([p[:, 0], p[:, 1] * math.cos(a) - p[:, 2] * math.sin(a) - 0.12 * size, p[:, 1] * math.sin(a) + p[:, 2] * math.cos(a)], 1)
+            px, pz = p[:, 0] * math.cos(turn) + p[:, 2] * math.sin(turn), -p[:, 0] * math.sin(turn) + p[:, 2] * math.cos(turn)
+            up = p[:, 1] > p[:, 1].max() - 0.45                             # where it is high enough, not its foot
+            boxes.append(["rock", "growth", x + px[up].min(), y - 0.3, z + pz[up].min(), x + px[up].max(), y + p[:, 1].max(), z + pz[up].max(), 0, 0])
+    if "--without" not in sys.argv:
+        for kind, x, y, z, turn, size in json.load(open(here + "/shore/land_cover.json")):
+            a, w, tall_ = ((0.62 + 0.62 * size) * 1.1, (0.62 + 0.62 * size) * 0.9, size) if kind == "salt" else [v * size for v in LAND[kind]]
+            n = max(1, math.ceil(a / w))
+            for i in range(n):
+                t = (2 * i + 1 - n) / n * a
+                cx, cz = x + math.cos(turn) * t, z - math.sin(turn) * t
+                boxes.append([kind, "growth", cx - w, y - 0.1, cz - w, cx + w, y + tall_, cz + w, 0, 0])
     for n, g, x0, y0, z0, x1, y1, z1, dx, dz in boxes:
         if n in GROUND or g == "ground":
             j, i = cells(x0, x1, z0, z1)

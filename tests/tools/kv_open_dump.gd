@@ -9,10 +9,9 @@ func _ready() -> void:
 	var blocks := []
 	for b in plan.blocks:
 		blocks.append([b.name, b.group, b.lo.x, b.lo.y, b.lo.z, b.hi.x, b.hi.y, b.hi.z, b.dx, b.dz])
-	for q: Array in KvGrowth.all():
-		if q[0] not in [KvGrowth.STONES, KvGrowth.BUSH, KvGrowth.PALM]:
-			var box := KvGrowth.placed(q) * KvGrowth.box_of(q)
-			blocks.append(["rock", "growth", box.position.x, box.position.y, box.position.z, box.end.x, box.end.y, box.end.z, 0, 0])
+	var hulls := []                                            # the stones' real shapes, as bodies have them
+	for i in KvGrowth.SHAPES:
+		hulls.append(Array(KvGrowth._hull(i)).map(func(v: Vector3) -> Array: return [snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)]))
 	var land := KvGroundPlan.the()
 	var high := PackedFloat32Array()
 	var free := PackedByteArray()
@@ -24,7 +23,7 @@ func _ready() -> void:
 			free.append(1 if land.is_free(x, z) else 0)
 	var towns := KvTowns.all().map(func(t: Dictionary) -> Array: return [t.id, t.rect.position.x, t.rect.position.y, t.rect.end.x, t.rect.end.y])
 	var f := FileAccess.open(OS.get_cmdline_user_args()[0].path_join("open.json"), FileAccess.WRITE)
-	f.store_string(JSON.stringify({"blocks": blocks, "high": Array(high), "free": Array(free), "towns": towns}))
+	f.store_string(JSON.stringify({"blocks": blocks, "hulls": hulls, "high": Array(high), "free": Array(free), "towns": towns}))
 	f.close()
 	print("OPEN %d blocks" % blocks.size())
 	get_tree().quit()

@@ -250,6 +250,8 @@ func of_body(body: Object, shape: int) -> Dictionary:
 			var s := _of_block.of(list[shape])
 			var c: Color = s[1]
 			return {"kind": OF.get(s[0], STONE), "colour": (HUES.get(s[0], Color(0.55, 0.50, 0.44)) as Color) * c}
+	if body.has_meta("skins"):                                   # KvLandCover: 0 stone (salt is as white inside), 1 cloth, 2 wood
+		return [{"kind": STONE, "colour": Color(0.74, 0.74, 0.72)}, {"kind": CLOTH, "colour": Color(0.50, 0.42, 0.28)}, {"kind": WOOD, "colour": Color(0.40, 0.31, 0.22)}][body.get_meta("skins")[shape]]
 	if body is AnimatableBody3D or body.get_parent() is KvCrates:
 		return {"kind": WOOD, "colour": Color(0.42, 0.30, 0.20), "crate": body.get_parent() is KvCrates}
 	return {"kind": STONE, "colour": Color(0.5, 0.48, 0.45)}
