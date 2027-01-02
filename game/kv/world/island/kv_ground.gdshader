@@ -10,17 +10,20 @@ uniform sampler2DArray forms : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec3 corner = vec3(-36.0, 2.0, -320.0);      // x, metres between two heights, z
 uniform float wet : hint_range(0.0, 1.0) = 0.6;
+uniform bool grains = true;                          // small stones right before the eye: not on weak phones
 
 #include "res://game/kv/light/kv_fog.gdshaderinc"
 
 const float METRES[8] = {2.3, 2.0, 2.7, 3.2, 1.9, 3.6, 2.3, 2.8};
 const vec3 TINT[8] = {vec3(0.47, 0.50, 0.36), vec3(0.74, 0.66, 0.46), vec3(1.12, 1.0, 0.92), vec3(1.55, 1.42, 1.22), vec3(0.8), vec3(0.80, 0.80, 0.84), vec3(0.85), vec3(0.95)};
+const vec2 LIES[8] = {vec2(0.82, 5.5), vec2(0.78, 5.3), vec2(0.62, 4.0), vec2(0.85, 7.0), vec2(0.69, 3.8), vec2(0.72, 5.0), vec2(0.64, 4.3), vec2(0.76, 4.2)};      // the lowest place of each picture, and what stretches it to 0 … 1
 const float DRINKS[8] = {0.55, 0.6, 0.7, 0.75, 0.35, 0.45, 0.6, 0.8};
 
 varying vec3 place;
 varying vec3 face;
 varying vec4 much0;
 varying vec4 much1;
+varying float hollow;                                 // m that the ground around lies higher than here: there snow and water gather
 
 void vertex() {
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -33,6 +36,9 @@ void vertex() {
 	much0 = texelFetch(first, k, 0);
 	much1 = texelFetch(second, k, 0);
 	place = vec3(at.x, h - UV.x, at.z);
+	ivec2 most = textureSize(heights, 0) - 2;
+	ivec2 q = clamp(k, ivec2(2), most - 1);
+	hollow = (texelFetch(heights, q + ivec2(2, 0), 0).r + texelFetch(heights, q - ivec2(2, 0), 0).r + texelFetch(heights, q + ivec2(0, 2), 0).r + texelFetch(heights, q - ivec2(0, 2), 0).r) * 0.25 - h;
 	VERTEX.y = place.y;                                  // sheets stand at height 0 and aren't turned
 }
 
@@ -73,9 +79,10 @@ void fragment() {
 	}
 	// where the ground stands up, the picture is laid on from the side
 	vec3 s = abs(n);
-	vec2 uv = s.y > 0.66 ? place.xz : s.x > s.z ? vec2(place.z, -place.y) : vec2(place.x, -place.y);
-	vec2 dx = s.y > 0.66 ? dFdx(place.xz) : s.x > s.z ? dFdx(vec2(place.z, -place.y)) : dFdx(vec2(place.x, -place.y));
-	vec2 dy = s.y > 0.66 ? dFdy(place.xz) : s.x > s.z ? dFdy(vec2(place.z, -place.y)) : dFdy(vec2(place.x, -place.y));
+	bool flat_ = s.y > 0.80 + (n2 - 0.5) * 0.16;          // on a slope one picture ends raggedly and the one from the side begins: nothing is drawn out
+	vec2 uv = flat_ ? place.xz : s.x > s.z ? vec2(place.z, -place.y) : vec2(place.x, -place.y);
+	vec2 dx = flat_ ? dFdx(place.xz) : s.x > s.z ? dFdx(vec2(place.z, -place.y)) : dFdx(vec2(place.x, -place.y));
+	vec2 dy = flat_ ? dFdy(place.xz) : s.x > s.z ? dFdy(vec2(place.z, -place.y)) : dFdy(vec2(place.x, -place.y));
 	float away = distance(place, CAMERA_POSITION_WORLD);
 	float mix_ = mix(smoothstep(0.35, 0.65, n1), 0.75, smoothstep(12.0, 45.0, away));
 	vec3 c;
@@ -93,12 +100,28 @@ void fragment() {
 		f = mix(f2, f, t);
 		drinks = mix(DRINKS[b], drinks, t);
 	}
+	// right before the eye: small stones pressed into the earth, and its grain
+	float close = smoothstep(7.5, 3.0, away);
+	if (close > 0.0 && grains) {
+		mat2 turn = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
+		vec3 g = textureGrad(forms, vec3(turn * uv * 1.55 + 0.21, a == 5 ? 5.0 : 2.0), turn * dx * 1.55, turn * dy * 1.55).rgb;
+		vec2 pv = turn * uv * 0.62;
+		vec3 peb = textureGrad(forms, vec3(pv, 4.0), turn * dx * 0.62, turn * dy * 0.62).rgb;
+		float many = (a == 5 || a == 3 || a == 4 ? 0.0 : 1.0) * smoothstep(0.40, 0.70, n2 * 0.5 + n1 * 0.5);
+		float stone = smoothstep(0.0, 0.16, (peb.b - LIES[4].x) * LIES[4].y - 0.86 + many * 0.50) * close * step(0.01, many);      // only the highest of them stand out of the earth
+		c *= mix(1.0, 0.62 + 0.80 * g.b, close * 0.75);
+		c = mix(c, textureGrad(colours, vec3(pv, 4.0), turn * dx * 0.62, turn * dy * 0.62).rgb * vec3(0.95, 0.88, 0.80) * (0.25 + 0.95 * peb.b), stone * 0.92);
+		f.rg = mix(f.rg, clamp(f.rg * 0.6 + g.rg * 0.7 - 0.15, 0.0, 1.0), close * 0.7);
+		f.rg = mix(f.rg, peb.rg, stone);
+		f.b = max(f.b, stone * 0.95);
+		drinks = mix(drinks, 0.35, stone);
+	}
 	c *= 0.78 + 0.44 * n0;
 	c *= mix(vec3(1.0), vec3(1.06, 1.0, 0.90), smoothstep(0.4, 0.7, n1));
 	// rock lies in bands, harder and softer ones, with cracks between them
 	float rock = a == 5 ? k : 0.0;
 	float bed = place.y + place.x * 0.06 - place.z * 0.045 + (n1 - 0.5) * 1.6;
-	float band = texture(noise, vec2(bed * 0.11, 0.21)).r;
+	float band = rock > 0.01 ? textureLod(noise, vec2(bed * 0.11, 0.21), 0.0).r : 0.5;
 	float crack = smoothstep(0.10, 0.0, abs(fract(bed / 1.55) - 0.5) * 1.55 - 0.02) * smoothstep(0.86, 0.62, n.y);
 	c *= mix(1.0, (0.50 + 0.95 * band) * (1.0 - 0.62 * crack), rock);
 
@@ -113,17 +136,31 @@ void fragment() {
 	float strand = smoothstep(2.0, 1.15, place.y) * (1.0 - crust);              // where the sea has just been
 	float up = smoothstep(0.6, 0.92, n.y);
 	float damp = clamp(max(wet * (0.65 + 0.35 * up), strand), 0.0, 1.0);
-	float low = 1.0 - f.b * 0.3 - n2 * 0.55 - n1 * 0.45;
+	float low = 1.0 - f.b * 0.3 - n2 * 0.55 - n1 * 0.45 + clamp(hollow * 0.5, -0.15, 0.2);
 	float stand = up * smoothstep(0.93, 1.0, n.y) * smoothstep(0.02, 0.14, low - (0.52 - 0.32 * wet)) * step(0.45, wet) * (1.0 - rock) * smoothstep(60.0, 25.0, away);
 	vec3 soaked = c * mix(vec3(1.0), c / (max(max(c.r, c.g), c.b) + 0.05), 0.2 * drinks) * (1.0 - 0.5 * drinks);
 	ALBEDO = mix(c, soaked, damp) * (1.0 - 0.45 * stand);
 	ROUGHNESS = mix(mix(clamp(f.b, 0.55, 1.0), 0.46, damp * 0.7), 0.05, stand);
 	SPECULAR = mix(0.4, 0.5, stand);
-	float grain = texture(noise, place.xz * 1.13 + 0.4).r;        // drifts as the wind lays them, their edges broken by blades and stones
-	rime_on(ALBEDO, ROUGHNESS, up * (1.0 - stand), 0.0, f.b, grain, n0 * 0.45 + n1 * 0.55 + (0.8 - f.b) * 0.6 + (grain - 0.5) * 0.35 + (n2 - 0.5) * 0.3 + 0.22, 0.0);
+	// snow (D-1838): closed in hollows and on the side the wind doesn't reach, thin on steps, none on walls. Its edge follows the ground itself:
+	// it fills what lies low first, and stones, clods and tips of grass stand out of it
+	float snow = 0.0;
+	if (rime > 0.005) {
+		float drift = texture(noise, place.xz * vec2(0.19, 0.27) + 0.4).r;
+		float lee = dot(normalize(n.xz + vec2(1e-4)), vec2(0.86, 0.5)) * (1.0 - n.y);         // the wind comes from the sea
+		float deep = rime * 1.25 - 0.40 + (drift - 0.5) * 0.80 + (n1 - 0.5) * 0.85 + (n0 - 0.5) * 0.80 + clamp(hollow * 0.55, -0.30, 0.45) + lee * 0.9 - smoothstep(0.90, 0.66, n.y) * 0.75;
+		float fine = mix(0.5, clamp((f.b - LIES[a].x) * LIES[a].y, 0.0, 1.0), smoothstep(70.0, 20.0, away)) * 0.62 + n2 * 0.36;            // what stands up
+		float soft = 0.035 + smoothstep(4.0, 60.0, away) * 0.16;
+		snow = smoothstep(-soft, soft, deep + 0.48 - fine) * smoothstep(0.56, 0.70, n.y) * (1.0 - stand) * smoothstep(0.0, 0.25, rime);
+		float thick = smoothstep(0.0, 0.55, deep + 0.48 - fine);
+		vec3 white = vec3(0.60, 0.65, 0.70) * (0.84 + 0.20 * drift + 0.12 * n2) * mix(0.72, 1.0, thick);      // at its thin edge the earth shows through
+		ALBEDO = mix(ALBEDO, white, snow * 0.96);
+		ROUGHNESS = mix(ROUGHNESS, 0.82, snow);
+		f.rg = mix(f.rg, mix(vec2(0.5), f.rg, mix(0.25, 0.5, smoothstep(9.0, 2.0, away))) + (vec2(n2, drift) - 0.5) * 0.10, snow * thick);
+	}
 	vec2 slope = (f.rg * 2.0 - 1.0) * (1.0 - stand) * (1.0 - smoothstep(25.0, 80.0, away) * 0.7) * vec2(1.0, -1.0);
-	vec3 bent = s.y > 0.66 ? vec3(slope.x, 0.0, slope.y) : s.x > s.z ? vec3(0.0, -slope.y, slope.x) : vec3(slope.x, -slope.y, 0.0);
-	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + bent * 0.95), 0.0)).xyz);
+	vec3 bent = flat_ ? vec3(slope.x, 0.0, slope.y) : s.x > s.z ? vec3(0.0, -slope.y, slope.x) : vec3(slope.x, -slope.y, 0.0);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + bent * mix(1.0, 1.45, smoothstep(12.0, 3.0, away))), 0.0)).xyz);
 	AO = mix(1.0, 0.6, rock * crack);
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);
 }

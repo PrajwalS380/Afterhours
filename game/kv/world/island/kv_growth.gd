@@ -68,6 +68,7 @@ func _init() -> void:
 	stone.set_shader_parameter("forms", load("res://game/kv/world/scans/ground_form.webp"))
 	var n := KvGroundPlan.N
 	grass.set_shader_parameter("heights", ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, ground.high.to_byte_array())))
+	stone.set_shader_parameter("heights", grass.get_shader_parameter("heights"))
 	grass.set_shader_parameter("first", ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, ground.first)))
 	_sort()
 	_group("rock far", _shape("rock 0", 2), stone, 420, false)

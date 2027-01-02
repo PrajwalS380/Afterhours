@@ -5,6 +5,17 @@ uniform sampler2DArray colours : source_color, filter_linear_mipmap_anisotropic,
 uniform sampler2DArray forms : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform float wet : hint_range(0.0, 1.0) = 0.5;
+uniform sampler2D heights : filter_nearest, repeat_disable;      // the ground round it, as kv_ground.gdshader has it
+
+float ground(vec2 p) {
+	vec2 g = (p - vec2(-36.0, -320.0)) / 2.0;
+	ivec2 k = ivec2(floor(g));
+	vec2 f = fract(g);
+	float b = texelFetch(heights, k + ivec2(1, 0), 0).r;
+	float c = texelFetch(heights, k + ivec2(0, 1), 0).r;
+	return f.x + f.y <= 1.0 ? texelFetch(heights, k, 0).r * (1.0 - f.x - f.y) + b * f.x + c * f.y
+		: texelFetch(heights, k + ivec2(1, 1), 0).r * (f.x + f.y - 1.0) + c * (1.0 - f.x) + b * (1.0 - f.y);
+}
 varying vec3 place;
 varying vec3 face;
 varying float foot;
@@ -29,11 +40,24 @@ void fragment() {
 	c *= vec3(0.74, 0.76, 0.80) * (0.6 + 0.8 * n1);
 	float moss = smoothstep(0.35, 0.8, n.y + (n1 - 0.5) * 1.1 + (n2 - 0.5) * 0.5);
 	c = mix(c, vec3(0.075, 0.095, 0.035) * (0.6 + 0.9 * n2), moss * 0.65);
-	c = mix(c, vec3(0.16, 0.075, 0.045), smoothstep(0.16, -0.05, foot + (n2 - 0.5) * 0.15) * 0.75);
+	// where it meets the ground: a rim of earth that rain has splashed up, and on the side away from the wind snow piled against it
+	float over = place.y - ground(place.xz);
+	float lump = (n2 - 0.5) * 0.22 + (fy.b - 0.5) * 0.10;
+	float rim = smoothstep(0.17, 0.0, over + lump);
+	c = mix(c, vec3(0.135, 0.085, 0.055) * (0.55 + 0.9 * n2), rim * 0.9);
 	ALBEDO = c * mix(1.0, 0.66, wet);
 	ROUGHNESS = mix(0.86, 0.48, wet * (1.0 - moss * 0.6));
 	SPECULAR = 0.4;
-	rime_on(ALBEDO, ROUGHNESS, smoothstep(0.5, 0.9, n.y), 0.0, 0.5, n2, n1, 0.0);
+	if (rime > 0.005) {
+		float high = fx.b * k.x + fy.b * k.y + fz.b * k.z;                  // cracks and dents fill first
+		float lee = dot(normalize(n.xz + vec2(1e-4)), vec2(0.86, 0.5));
+		float top = n.y * 1.05 - 0.42 + (rime - 0.6) * 0.5 + (n1 - 0.5) * 0.7 - (high - 0.5) * 0.55 + (n2 - 0.5) * 0.25;
+		float piled = 0.10 + 0.34 * max(lee, 0.0) * rime - over - lump * 0.7;
+		float lies = max(smoothstep(0.0, 0.10, top), smoothstep(0.0, 0.05, piled) * smoothstep(0.35, 0.7, rime));
+		ALBEDO = mix(ALBEDO, vec3(0.60, 0.65, 0.70) * (0.84 + 0.28 * n2), lies * 0.96);
+		ROUGHNESS = mix(ROUGHNESS, 0.84, lies);
+		k *= 1.0 - lies * 0.7;
+	}
 	vec3 bent = vec3(0.0, fx.g - 0.5, fx.r - 0.5) * k.x + vec3(fy.r - 0.5, 0.0, 0.5 - fy.g) * k.y + vec3(fz.r - 0.5, fz.g - 0.5, 0.0) * k.z;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + bent * 1.5), 0.0)).xyz);
 	FOG = fog_on(place, CAMERA_POSITION_WORLD);

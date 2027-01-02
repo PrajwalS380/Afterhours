@@ -31,6 +31,8 @@ func _init() -> void:
 	skin.set_shader_parameter("colours", load("res://game/kv/world/scans/ground_colour.webp"))
 	skin.set_shader_parameter("forms", load("res://game/kv/world/scans/ground_form.webp"))
 	skin.set_shader_parameter("noise", noise())
+	skin.set_shader_parameter("grains", Graphics.tier > 0)
+	Graphics.tier_changed.connect(_grains)
 	KvFog.join(skin)
 	for i in 5:
 		for j in 5:
@@ -46,6 +48,10 @@ func _init() -> void:
 					four.append([s, small])
 			_far.append([r, big, four])
 	see(Vector3.ZERO)
+
+
+func _grains(tier: int) -> void:
+	skin.set_shader_parameter("grains", tier > 0)
 
 
 static func noise() -> ImageTexture:
