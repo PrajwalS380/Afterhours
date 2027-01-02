@@ -102,3 +102,16 @@ func test_the_nets_are_begun_with_the_ground() -> void:
 			assert_true(KvTownFloors.net(house).get_point_count() > 0)
 		assert_true(KvTowns.net(kind).region.size.x > 0)
 	assert_true(KvTowns._jobs.is_empty() and KvTownFloors._jobs.is_empty(), "every job is collected")
+
+
+## Once per street, not ten times in the tick of somebody who takes up a gun (it was up to 390 ms).
+func test_the_windows_upstairs_are_kept() -> void:
+	for kind in KvTowns.KINDS.size():
+		var all := []
+		for h: String in KvTowns.KINDS[kind].houses:
+			for c: Array in KvStreet.ways(KvTowns.KINDS[kind].houses[h]).cover:
+				if c[0].y > KvTownFloors.OVER and c[3] == "over" and KvTownFloors.reached(h, c[0]):
+					all.append(c)
+		assert_eq(KvTownFloors.windows(kind), all, "street %d: the same, in the same order" % kind)
+		assert_true(all.size() > 0, "street %d has some" % kind)
+		assert_true(is_same(KvTownFloors.windows(kind), KvTownFloors.windows(kind)))

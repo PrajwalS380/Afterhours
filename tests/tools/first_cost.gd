@@ -27,8 +27,22 @@ func _ready() -> void:
 				b.who = who
 				add_child(b)
 				return b)
+	KvTownFloors.spots("crates")                   # a night does this while it is built
+	for k in KvTowns.KINDS.size():
+		took.call("windows of street %d" % k, KvTownFloors.windows.bind(k))
+	var b_ := KvBody.new()                         # and on somebody: what one picks up and puts on in the night
+	b_.who = "sohan"
+	add_child(b_)
+	for n in 2:
+		var time: String = ["first", "second"][n]
+		for k: String in KvArms.LONG:
+			took.call("hold %s, %s time" % [k, time], b_.hold.bind(k))
+		for k: String in KvClothes.KEEPS:
+			if k != "":
+				took.call("wear %s, %s time" % [k, time], b_.wear.bind(KvWardrobe.laden(k)))
+				took.call("sling revolver over %s, %s time" % [k, time], b_.sling.bind(0, "revolver"))
 	var names := all.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return all[a] > all[b])
-	for k: String in names.slice(0, 70):
+	for k: String in names.slice(0, 90):
 		print("FIRST %6.1f ms  %s" % [all[k], k])
 	get_tree().quit()
