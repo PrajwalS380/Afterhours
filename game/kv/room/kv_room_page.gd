@@ -8,6 +8,7 @@ const SIGN := {"kv_survive": "m_climb", "kv_deathmatch": "m_walk", "kv_ladder": 
 const MODES := ["kv_survive", "kv_deathmatch", "kv_ladder", "kv_armoury", "kv_duel", "kv_snipers", "kv_hardcore"]
 const KEYS := ["ABCDEFGH", "JKMNPQRS", "TUVWXYZ2", "3456789"]
 const SAYS_S := 3.0
+const OUT_S := 3.0                       ## s: so long a face stays lit for the second touch that sends them out
 
 var f: KvHomeFace
 var r: KvLobby
@@ -18,6 +19,8 @@ var _good := true
 var _says_s := 0.0
 var deck: KvDeckWait                     ## where the room waits, while there is one
 var _sure := false                       ## one more touch: leave
+var _out := ""                           ## one more touch on this face: out of the room
+var _out_s := 0.0
 
 
 static func of(face: KvHomeFace) -> KvRoomPage:
@@ -54,6 +57,9 @@ func say(words: String, good: bool) -> void:
 
 func step(dt: float) -> void:
 	_says_s = maxf(_says_s - dt, 0.0)
+	_out_s = maxf(_out_s - dt, 0.0)
+	if _out_s == 0.0:
+		_out = ""
 	r.poll(dt)
 	if r.inside() and deck == null and KvDeckWait.wanted:
 		deck = KvDeckWait.of(f.home, r)
@@ -136,6 +142,8 @@ func choose(p: PackedStringArray) -> void:
 	var what := p[1]
 	if what != "leave":
 		_sure = false
+	if what != "kick":
+		_out = ""
 	match what:
 		"make": r.make()
 		"key":
@@ -162,7 +170,13 @@ func choose(p: PackedStringArray) -> void:
 			if asks:
 				r.look_round()
 		"invite": r.invite(p[2])
-		"kick": r.kick(p[2])
+		"kick":                              # a slip of the finger throws nobody out
+			if _out == p[2]:
+				_out = ""
+				r.kick(p[2])
+			else:
+				_out = p[2]
+				_out_s = OUT_S
 		"leave":
 			if _sure:
 				_sure = false
@@ -501,10 +515,16 @@ func _team(q: Rect2, people: Array, each: int, tint: Color, a: float, bots: int,
 			KvSigns.draw(f, "light", p + Vector2(z * 0.75, -z * 0.75), h * 0.011, Color(1.0, 0.82, 0.42, a))
 		var name_: String = f.home.story.shown() if me else str(who.get("username", "?"))
 		var kicks := r.leads() and not me and not bool(who.get("owner", false))
+		var lit := kicks and _out == str(who.user_id)
+		if lit:
+			f.draw_circle(p, z, Color(0.10, 0.02, 0.01, 0.62 * a), true, -1.0, true)
+			f.draw_arc(p, z, 0, TAU, 40, Color(1.0, 0.45, 0.30, a), h * 0.0050, true)
+			KvSigns.draw(f, "no", p, z * 0.52, Color(1.0, 0.62, 0.48, a))
 		if close:
 			f._say(Vector2(at.x + h * 0.003, p.y + z + h * 0.030), name_, 0.024, Color(Color.WHITE if here else KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_CENTER, cell.x - h * 0.006, f._bold)
-			if kicks:
+			if kicks and not lit:
 				KvSigns.draw(f, "no", p + Vector2(z * 0.8, -z * 0.7), h * 0.010, Color(1.0, 0.56, 0.42, a))
+			if kicks:
 				f._hit(Rect2(at.x + h * 0.003, at.y, cell.x - h * 0.006, cell.y), "room:kick:" + str(who.user_id))
 			continue
 		f._say(p + Vector2(z + h * 0.012, h * 0.011), name_, 0.030, Color(Color.WHITE if here else KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_LEFT, cell.x - z * 2.0 - h * (0.070 if kicks else 0.034), f._bold)
