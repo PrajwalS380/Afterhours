@@ -36,6 +36,30 @@ func _init(plan: KvLanePlan) -> void:
 		_by_cell[key].append([r, y])
 
 
+## What is no block of the plan (the island's stones, salt, boats, logs): [[Rect2 as big as it is at a crouched head, y of its ground, height]].
+## It goes into the same cells, so asking costs as little as before.
+func also(list: Array) -> void:
+	for t: Array in list:
+		var r: Rect2 = t[0]
+		if t[2] >= LOW and t[2] <= HIGH:
+			var key := Vector2i((r.get_center() / CELL).floor())
+			if not _by_cell.has(key):
+				_by_cell[key] = []
+			_by_cell[key].append([r, t[1]])
+		elif t[2] >= 1.7:
+			for x: float in [-1.0, 1.0]:
+				for z: float in [-1.0, 1.0]:
+					_edge(r.get_center() + r.size * 0.5 * Vector2(x, z), x, z, t[1])
+
+
+func _edge(c: Vector2, x: float, z: float, y: float) -> void:
+	var key := Vector2i((c / CELL).floor())
+	if not _edges.has(key):
+		_edges[key] = []
+	_edges[key].append([c, Vector2(x, 0), Vector2(0, z), y])
+	_edges[key].append([c, Vector2(0, z), Vector2(x, 0), y])
+
+
 func _edges_of(plan: KvLanePlan, b: KvLanePlan.Block, r: Rect2) -> void:
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
@@ -43,11 +67,7 @@ func _edges_of(plan: KvLanePlan, b: KvLanePlan.Block, r: Rect2) -> void:
 			var y := plan.level(c.x + x * 0.4, c.y + z * 0.4)
 			if b.lo.y - y > 0.35 or b.hi.y - y < 1.7:
 				continue
-			var key := Vector2i((c / CELL).floor())
-			if not _edges.has(key):
-				_edges[key] = []
-			_edges[key].append([c, Vector2(x, 0), Vector2(0, z), y])
-			_edges[key].append([c, Vector2(0, z), Vector2(x, 0), y])
+			_edge(c, x, z, y)
 
 
 ## The best place to hide from a head at `eye`, not more than `most` m from `me`: [where, from where to shoot, by way of]. []: none.

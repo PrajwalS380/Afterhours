@@ -1044,6 +1044,8 @@ var _hiding: KvHiding
 func hiding() -> KvHiding:
 	if _hiding == null:
 		_hiding = KvHiding.new(lane.plan)
+		if lane.plan.wide:
+			_hiding.also(KvLandCover.hiding())              # the open land's stones, salt, boats (K-66)
 		if rock != null:
 			_hiding.moving = func() -> Array: return KvTooth.low_things(rock.body.global_position) if rock.ready_() else []
 	return _hiding

@@ -27,6 +27,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
 | K-26 Passers-by | joined by the Lead. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
+| K-66 Cover on the open land | in review. **Open: a phone** | `renders/K-66.webp`; `renders/K-66-open.webp`: the map, left before, right now | The river's hill behind the boat is a smooth cone: that's the land's old shape, W-5 mends it |
 | W-4 The school | in review. **Open: a phone** | `renders/W-4-school.webp` (colour), `W-4-school-grey.webp` (plan) | Close to doors the camera comes nearer than 1.2 m: 9.1 % of a film in the real game, 5 % is wanted (T6: 9.3 %) |
 | W-4 The cinema | in review. **Open: a phone** | `renders/W-4-cinema.webp` (colour), `W-4-cinema-grey.webp` (plan) | Seats and cases are square from near; all lamps burn steadily, so the screen is only lit, nothing runs on it |
 | K-63 Out of the sea on foot | in review | none: nothing looks different | The foot of stairs still stops somebody who runs exactly into its corner (Lead's, see below) |
@@ -68,6 +69,30 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-23 First machines | in review. **Open: time on a phone, black shapes shown to 10 players, a real driver, sitting inside (needs the Lead's seated body)** | `renders/K-23.webp`: tram at the stop from two sides and from the steps, both guns wet and hot, a real hand, bicycle, hand cart, inside the tram, carts in the lane, two black shapes | Nobody drives or rides the tram. The thumbs of most hands stay about 1 cm off the steel. Houses across the tram street are plain walls |
 | O-3 The sea at every edge | in review | `renders/O-3.webp`: before and after. 0 walls at the edge of any map; every way out ends in the sea. One more draw | The new ground behind the last houses and round the tram sheds is still bare. O-4 puts things there |
 | O-4 Cover everywhere | in review | `renders/O-4.webp`. Open ground more than 8 m from something to kneel behind: port 9,344 m² before, 13 m² now; lane alone 7,861 before, 16 now. From all 19,578 m² of roofs there is a way down | One shape per kind (two for boats), so on an empty shore one sees the same net frame three times |
+
+## K-66: something to hide behind, everywhere on the open land (2 January 2027)
+
+`renders/K-66.webp`: real night of level 6 on Middle. `renders/K-66-open.webp`: every open metre of the island; green up to 8 m to the next cover, yellow up to 12, red beyond; left before, right now.
+
+| Open land, level 6 | before | now |
+|---|---|---|
+| up to 8 m | 43.6 % | 81.5 % |
+| 8 to 12 m | 21.9 % | 17.5 % |
+| over 12 m | 34.5 % (71,720 m2) | 1.0 % (2,047 m2), no place over 125 m2 |
+
+- **Measure:** `kv_open_dump.tscn`, then `tools/kv/island/open.py`. Cover is 0.8 m high and 0.7 m long or more; of a long wall only the corners count; palms, bushes, small stones don't. The stones have their real shapes. (A first map counted palms and bushes too and was far too kind: 88 % green.)
+- **Why it was so bad:** the kneel-high stones were only 0.6 to 0.7 m high. `ground.py` gives each the size that makes it 0.95 to 1.2 m. That took most of the red away and costs no triangle.
+- **New:** 241 stones, 62 things on the Salt Pans, 89 boats, net frames, crates, drift logs and roots. Places in `shore/land_cover.json`, bodies and what bullets meet in `KvLandCover`, pictures in `KvLandCoverLook`.
+- **Salt Pans:** heaps of 0.9, 1.3 and 2.2 m under straw mats, sacks, carts, a fallen roof, four pump huts with two doors each, one with a stair outside to a flat roof. Three dams are open on purpose: (153, -164), (88, -131), (142, -209). The brine stands still there, has a ragged white crust and mirrors the ten nearest heaps and huts.
+- **River:** in groups: a boat with net frame and crates on a bench in the bank, boulders 20 m on, then a flat landing each 62 m; the two banks half a turn apart.
+- **Computer players** never knew of the island's stones. `KvHiding.also()` takes them and everything new (`KvLandCover.hiding()`), server and phone the same. Test: shot at in the open, behind a stone within 4 s, shoots back. 50 askers in one tick: 0.6 ms before (nobody found anything), 7.1 to 7.7 ms now (all 50 did), on our test machine.
+- **Nights on level 6**, before / now: seed 1: 28 / 26 downed, 0 / 0 stuck; seed 2: 28 / 28, 1 / 0; seed 3: 28 / 28, 2 / 0. All end at 1,020 s. Seconds hidden: 132 / 37, 125 / 125, 97 / 116: over a whole night they don't hide more, for most fights are in the towns. On the newest core seed 3 had one stuck at 731 s, in T2 at (250.3, 7.0, -168.3), not at new cover.
+- **Weight on Middle:** the twelve places at most 387,124 triangles and 333 draws. New ones: Salt Pans 137,574 / 60, river (344, -46) 309,099 / 235, mangrove island 176,471 / 98. What the land itself hides isn't drawn any more (`KvSeen.behind_land`: the port from the river bed, 73,000 triangles less; 1,689 hidden cases checked, 0 wrong). Still heavy: up on the bank at (338, 14) towards the port, 394,620.
+- **Table of what can be seen**, made anew: 377 of 2.4 million pairs missing, now written into it; widest 49 x 2, largest 27 x 38 pixels. The Lead's limit from now on: none wider than 50 pixels at 1280, none over 600 square pixels.
+- **The stair beside the merchant's house** (T1, T3): its rail was only drawn. It is solid now and in one line with the balcony's, so nobody hangs at its end.
+- **Camera in the school** with D-2027: nearer than 1.2 m in 5.4 % of the film (9.1 % before it). The longest two places are the door from the gallery into the laboratory, 0.4 s each.
+- **The Lead's files:** `kv_hiding.gd` (`also`), `kv_survive_night.gd` (one line in `hiding()`), `kv_land_ways.gd` (a diagonal step no longer brushes the corner of a trough), `kv_ground.gdshader` (the crust).
+- For W-5: the lesser hills (the one at (392, 128) is a smooth cone); two things in S2 house K 30 cm farther from a doorway.
 
 ## W-4: the school stands on the island (2 January 2027)
 
