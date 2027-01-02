@@ -152,6 +152,8 @@ def pan_places(x, z, d):
         if not good(p, 2.0) or any(math.hypot(p[0] - o["x"], p[1] - o["z"]) < a + half_of(o)[0] + 1.3 for o in _pans):
             return None
         q.update(x=p[0], z=p[1], turn=facing(e[0] - p[0], e[1] - p[1]) + along + rng.uniform(-0.14, 0.14), pad=max(a, b) + 0.75)
+        if kind.startswith("hut"):                                                         # walls one fights round stand square to the map (KvHiding)
+            q["turn"] = 0.0
         _pans.append(q)
         return q
     cross = [(i, j) for i in range(-4, 4) for j in range(-5, 5) if good(of(24 * i + 12, 18 * j + 9), 1.0)]

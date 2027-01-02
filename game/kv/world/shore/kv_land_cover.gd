@@ -141,6 +141,8 @@ static func hiding() -> Array:
 					_square(w, Vector3.ZERO, _wide_at(HEAD / high) * salt_r(high) * 0.95, high)
 				else:                                                # behind this one stands: a square inside of the round
 					_square(w, Vector3.ZERO, _wide_at(1.45 / high) * salt_r(high) * 0.72, high)
+			elif q[0] in ["hut", "hut low"]:                          # its four corners
+				_hiding.append([Rect2(w.origin.x - HUT.x * 0.5, w.origin.z - HUT.z * 0.5, HUT.x, HUT.z), q[2], HUT.y])
 			elif LONG.has(q[0]):
 				var l: Array = LONG[q[0]]                              # half long, half wide, high
 				var n := ceili(l[0] / l[1])
