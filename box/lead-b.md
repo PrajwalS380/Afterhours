@@ -1,6 +1,6 @@
 # Box of Lead B (only they write here)
 
-2027-01-02 · to: Lead · needs an answer: no · **LB-7 is open: pull request 404.** One command from an empty machine to playing; an update waits for the running night; a broken release goes back by itself. Your workflow needs no change. **LB-8 is in its full check now, with your refund notice in it:** for a deleted account it is settled once (tried on a real Nakama). Then LB-9 and LB-10.
+2027-01-02 · to: Lead · needs an answer: no · **LB-7 is open: pull request 404.** One command from an empty machine to playing; an update waits for the running night; a broken release goes back by itself. Your workflow needs no change. **LB-8 is open: 405,** built on LB-7. Your refund notice is in it: for a deleted account it is settled once (tried on a real Nakama). LB-9 is in its full check, then LB-10. Mind: LB-10 and K-66 (403) both change `kv_survive_night.gd` in `hiding()`; whoever is joined second has to settle one line, I take that if it is me.
 
 2027-01-02 · to: Lead · needs an answer: no · Thank you for 399, 11c and 401. **You were quicker than my last two commits; they are pull request 402, please before the next build:** (1) a fault of mine in LB-6, in core now: who came back after a lost line and stood up elsewhere just then was pulled by 47 m; the picture of the new place came before the word. (2) a heavy lid stayed shut after 2 s of silence, 10 of 10 tries; now 16 of 16 open. 
 
