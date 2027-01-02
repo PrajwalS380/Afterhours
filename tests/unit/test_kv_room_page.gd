@@ -254,6 +254,27 @@ func test_touches_do_what_they_say() -> void:
 	_done(h)
 
 
+func test_a_slip_of_the_finger_throws_nobody_out() -> void:
+	var api := FakeApi.new()
+	var h := _home(api)
+	h.face.choose("room:make")
+	await _frames(h)
+	api.room.members.append({"user_id": "third", "username": "ash", "team": 0, "owner": false, "here": true})
+	h.face.choose("room:kick:friend")
+	await _frames(h)
+	assert_false(["kick", "friend"] in api.calls, "the first touch only lights it up")
+	h.face.choose("room:kick:third")
+	h.face.choose("room:copy")
+	h.face.choose("room:kick:third")
+	assert_false(["kick", "third"] in api.calls, "another face or another button puts it out")
+	h.face.room.step(KvRoomPage.OUT_S + 0.1)
+	h.face.choose("room:kick:third")
+	assert_false(["kick", "third"] in api.calls, "and so do three seconds")
+	h.face.choose("room:kick:third")
+	assert_true(["kick", "third"] in api.calls)
+	_done(h)
+
+
 func test_after_the_match_the_room_is_open_again() -> void:
 	var api := FakeApi.new()
 	api.line = false
