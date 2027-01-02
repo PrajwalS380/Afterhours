@@ -23,7 +23,7 @@ const KINDS := [
 		"rows": [], "rooms": [["S", "strong", 12, Vector2(18.4, -21.2)]]},
 	{"middle": Vector3(15, 0, -22), "half": Vector2(17.5, 26), "slabs": [[-2.5, 32.5, 0.0, 3.8], [-2.5, 0.0, -46.5, 0.0], [30.0, 32.5, -46.5, 0.0], [0.0, 30.0, -46.5, -44.0]], "houses": {"K": "cinema"}, "floors": {"K": [0.0, 4.6]},      # alone too, its front to the south
 		"rows": [], "rooms": [["K", "strong", 14, Vector2(15.0, -23.1)]]},
-	{"middle": Vector3(22, 0, -12), "half": Vector2(25, 15), "slabs": [[-2.5, 46.5, 0.0, 2.5], [-2.5, 0.0, -26.5, 0.0], [44.0, 46.5, -26.5, 0.0], [0.0, 44.0, -26.5, -24.0], [14.0, 44.0, -11.2, 0.0]], "houses": {"L": "school"}, "floors": {"L": [0.0, 4.4]},      # alone at the edge of a town, its playground to the south
+	{"middle": Vector3(22, 0, -11.5), "half": Vector2(25, 16), "slabs": [[-2.5, 46.5, 0.0, 2.5], [-2.5, 0.0, -26.5, 0.0], [44.0, 46.5, -26.5, 0.0], [0.0, 44.0, -26.5, -24.0], [14.0, 44.0, -11.2, 0.0]], "houses": {"L": "school"}, "floors": {"L": [0.0, 4.4]},      # alone at the edge of a town, its playground to the south
 		"rows": [], "rooms": [["L", "strong", 14, Vector2(26.8, -18.4)]]}]
 ## What a block of the two houses is for steps and bullets
 const NAMES := {"wall": "house wall", "floor": "stone floor", "roof": "stone roof"}
