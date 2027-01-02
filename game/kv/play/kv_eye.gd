@@ -225,7 +225,8 @@ func follow(feet: Vector3, head: Vector3, low: float, _out: float, dt: float, no
 	if _far < 0.0:                           # the soft movement may run on a little, but never through your head into what is before you
 		_far = 0.0
 		_far_v = 0.0
-	_tight = lerpf(_tight, smoothstep(2.0, 0.9, _far) * (1.0 - _room * (1.0 - _hall)), 1.0 - exp(-5.0 * dt))      # no room anywhere: lower, so that you still see your back and not only your head
+	var small := _room * (1.0 - _hall)       # in a room it is near anyway: there it sinks only when it gets really tight (D-2029)
+	_tight = lerpf(_tight, smoothstep(lerpf(2.0, 1.6, small), lerpf(0.9, 0.7, small), _far), 1.0 - exp(-5.0 * dt))      # no room anywhere: lower, so that you still see your back and not only your head
 	var pivot := _at + turn.x * _off
 	var stands := pivot + turn.z * _far
 	var caught := _inside(space, stands, not_these, 0.02) and not (_clear(space, stands, turn.x, not_these) and _clear(space, stands, -turn.x, not_these))      # a post passes through the picture (D-1992).
