@@ -210,6 +210,7 @@ func _ready_alone() -> void:
 
 
 func _listen() -> void:
+	KvWarm.soon(lane.plan)
 	rules.wave.connect(_wave)
 	rules.went_down.connect(func(who: String) -> void: deeds.went_down(rules.t, who))      # before the night ends because of it
 	rules.went_out.connect(func(who: String) -> void: deeds.went_out(rules.t, who))
@@ -1043,7 +1044,7 @@ var _hiding: KvHiding
 ## Low things to get behind in a fight.
 func hiding() -> KvHiding:
 	if _hiding == null:
-		_hiding = KvHiding.new(lane.plan)
+		_hiding = KvWarm.got("hiding", KvHiding.new.bind(lane.plan))
 		if lane.plan.wide:
 			_hiding.also(KvLandCover.hiding())              # the open land's stones, salt, boats (K-66)
 		if rock != null:

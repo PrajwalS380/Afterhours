@@ -98,7 +98,12 @@ static func has(which: String) -> bool:
 static func _read(which: String) -> Dictionary:
 	if _books.has(which):
 		return _books[which]
-	_books[which] = {}
+	_books[which] = KvWarm.got("motion/" + which, _fetch.bind(which))
+	return _books[which]
+
+
+## From the disk. Touches nothing that others use: KvWarm does it in the background.
+static func _fetch(which: String) -> Dictionary:
 	var f := FileAccess.open(DIR + which + ".bin", FileAccess.READ)
 	if f == null:
 		return {}
@@ -134,7 +139,6 @@ static func _read(which: String) -> Dictionary:
 	b._of = of
 	b._pace = pace
 	b._ways = ways
-	_books[which] = b
 	return b
 
 

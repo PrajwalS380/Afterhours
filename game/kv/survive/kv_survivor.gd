@@ -156,6 +156,7 @@ func _physics_process(dt: float) -> void:
 			fists.gun.forget()
 		fists.gun.step(dt)
 	_crumb()
+	_searches()
 	_think_in -= dt
 	if _think_in <= 0.0 and p.state == "up":
 		_think_in = 0.35
@@ -594,9 +595,9 @@ func _over_stairs(to: Vector2, y: float) -> bool:
 		return false
 	var end := KvShelters.world(to, night.lane.plan)
 	end.y = y if is_finite(y) else end.y
-	if KvTownFloors.up(at()) == "" and KvTownFloors.up(end) == "":
+	if KvTownFloors.up(_start) == "" and KvTownFloors.up(end) == "":
 		return false
-	var b := KvTownFloors.between(at(), end)
+	var b := KvTownFloors.between(_start, end)
 	next = 0
 	_sure = 0
 	_best = INF
@@ -607,8 +608,8 @@ func _over_stairs(to: Vector2, y: float) -> bool:
 	var add := func(q: Vector3) -> void: trail.append({"p": q, "yaw": 0.0, "do": ""})
 	for q: Vector3 in b.down:
 		add.call(q)
-	if KvTownFloors.up(at()) == "" or not b.down.is_empty():
-		var a: Vector3 = b.down[-1] if b.down else at()
+	if KvTownFloors.up(_start) == "" or not b.down.is_empty():
+		var a: Vector3 = b.down[-1] if b.down else _start
 		var z: Vector3 = b.up[0] if b.up else end
 		for q: Vector2 in night.ground.way(Vector2(a.x, -a.z), Vector2(z.x, -z.z)).slice(1):
 			add.call(KvShelters.world(q, night.lane.plan))
@@ -644,22 +645,67 @@ func _to_a_window() -> bool:
 	return want == "watch"
 
 
+var _search := {}                        ## a way that is still being looked for: {to, y, book, trail}
+var _start := Vector3.ZERO               ## where that way begins
+
+
+## Plans the way there. On the big island a long one may take some ticks (KvGround.in_parts); until it is there they walk on:
+## along the old way, or straight towards the place.
 func _route(to: Vector2, y := INF) -> void:
+	if not _search.is_empty() and is_same(_search.trail, trail) and (_search.y == y or absf(_search.y - y) < 0.5) and _search.to.distance_to(to) < 1.5:
+		return                               # asked already
+	_start = at()
+	_search = {"to": to, "y": y, "book": {}, "trail": trail}
+	if _searches():
+		return
+	if _arrived():
+		var far := (KvShelters.world(to, night.lane.plan) - at()) * Vector3(1, 0, 1)
+		trail = [{"p": at() + far.limit_length(30.0), "yaw": 0.0, "do": ""}]
+		next = 0
+		_search.trail = trail
+	_sure = 0
+	_best = INF
+	_stuck = 0.0
+
+
+## True: nothing to look for any more.
+func _searches() -> bool:
+	if _search.is_empty():
+		return true
+	if not is_same(_search.trail, trail):    # something else came up meanwhile, and they stopped
+		_search = {}
+		return true
+	var was := [next, _sure, _best, _stuck, want]
+	if _search.book.is_empty():
+		_start = at()                        # not begun yet
+	if night.ground.in_parts(_search.book, _plan.bind(_search.to, _search.y)):
+		_search = {}
+		return true
+	trail = _search.trail
+	next = was[0]
+	_sure = was[1]
+	_best = was[2]
+	_stuck = was[3]
+	want = was[4]
+	return false
+
+
+func _plan(to: Vector2, y: float) -> void:
 	trail = []
-	var from := at2()
+	var from := Vector2(_start.x, -_start.z)
 	if _over_stairs(to, y):
 		return
 	if want == "hall" and person().state == "in":      # already inside: straight to the fire
 		trail = [{"p": KvShelters.world(to, night.lane.plan), "yaw": 0.0, "do": ""}]
-		trail[0].p.y = at().y
+		trail[0].p.y = _start.y
 		next = 0
 		_best = INF
 		_stuck = 0.0
 		return
-	if night.rock != null and night.rock.ready_() and (night.rock.on_board(at()) or to.distance_to(Vector2(KvRockPlan.AT.x, -KvRockPlan.AT.y)) < KvRockPlan.FLAT):
+	if night.rock != null and night.rock.ready_() and (night.rock.on_board(_start) or to.distance_to(Vector2(KvRockPlan.AT.x, -KvRockPlan.AT.y)) < KvRockPlan.FLAT):
 		_up_the_rock(from, to)
 		return
-	var up := at().y - KvShelters.world(from, night.lane.plan).y > 1.2      # KvRooms knows the ground floor only
+	var up := _start.y - KvShelters.world(from, night.lane.plan).y > 1.2      # KvRooms knows the ground floor only
 	if (up or KvRooms.beside(from).x < 0) and absf(from.y) > 3.4 and from.y > -13.0 and _crumbs.size() > 1 and not (absf(to.x - from.x) < 5.0 and signf(to.y) == signf(from.y) and absf(to.y) > 1.6 and absf(from.y) < 5.0):
 		for i in range(_crumbs.size() - 1, -1, -1):      # out of a house the way they came in
 			trail.append({"p": _crumbs[i], "yaw": 0.0, "do": ""})
@@ -714,9 +760,9 @@ func _may(from: Vector3, to: Vector3) -> bool:
 ## Level 25: to the quay's edge, and then up one of the three ways, whichever still holds.
 func _up_the_rock(from: Vector2, to: Vector2) -> void:
 	var rock: KvRock = night.rock
-	var me := at() - rock.body.position
+	var me := _start - rock.body.position
 	var taste := absi(hash(id)) % 3
-	var steps := KvRockWay.from_here(me, taste, rock.since()) if rock.on_board(at()) else []
+	var steps := KvRockWay.from_here(me, taste, rock.since()) if rock.on_board(_start) else []
 	var end := Vector3(to.x - rock.body.position.x, KvRockPlan.TOP, -to.y - rock.body.position.z)
 	if want != "hall" and Vector2(end.x - me.x, end.z - me.z).length() < 3.0:      # somebody right beside them
 		steps = [{"at": Vector3(end.x, me.y, end.z), "kind": "walk", "wreck": false, "breaks": 999.0}]
@@ -725,7 +771,7 @@ func _up_the_rock(from: Vector2, to: Vector2) -> void:
 		if not steps.is_empty():
 			steps = steps.slice(0, maxi(steps.size() - 2, 1))
 			end = steps[-1].at
-	if steps.is_empty() and not rock.on_board(at()):
+	if steps.is_empty() and not rock.on_board(_start):
 		var quay := KvRockPlan.way()
 		var walk: PackedVector2Array = night.ground.way(from, quay[0]).slice(1) if from.x > KvRockPlan.HINGE else PackedVector2Array()
 		walk.append_array(quay.slice(1))

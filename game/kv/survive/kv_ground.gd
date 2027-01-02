@@ -42,6 +42,9 @@ static func of(quarter_: bool, last_ := "boat", ship_ := "lies") -> KvGround:
 	if not _kept.has(key):
 		var g := KvGround.new()
 		g.wide = KvLandWays.the() if wide_ else null
+		if wide_:
+			KvTowns.weave_soon()
+			KvTownFloors.weave_soon()
 		g._make(quarter_, last_, ship_ == "lies")
 		_kept[key] = g
 	return _kept[key]
@@ -206,6 +209,52 @@ func way(from: Vector2, to: Vector2) -> PackedVector2Array:
 	return _beside(raw, wide)
 
 
+# A long way is made of legs: out of a street with houses, over the land, into the next street. One leg costs up to 5 ms, a whole
+# way three times that, and sometimes a dozen people look for one in the same tick. Whoever asks with a book to keep legs in gets
+# its way in parts, and always the same way as when it is looked for at once. A tick has METRES for everybody together: counted,
+# not timed, so that a night with the same seed stays the same night.
+const METRES := 50.0
+const COSTS := {"land": 0.1, "rooms": 2.0}        ## a metre of these; one of a street with houses is 1
+static var _tick := -1
+static var _left := METRES
+var _book: Variant = null
+var _late := false
+
+
+## Runs `search`, which calls way() as often as it likes. False: throw away what it found, and ask again in the next tick with the
+## same book and from the same place.
+func in_parts(book: Dictionary, search: Callable) -> bool:
+	_book = book
+	_late = false
+	search.call()
+	_book = null
+	return not _late
+
+
+func _leg(of: Variant, from: Vector2, to: Vector2) -> PackedVector2Array:
+	if _book == null:
+		return _search(of, from, to)
+	var key := [of.id if of is Dictionary else of, from, to]
+	if _book.has(key):
+		return _book[key].duplicate()        # whoever gets it adds the next leg to it
+	if _tick != Engine.get_physics_frames():
+		_tick = Engine.get_physics_frames()
+		_left = METRES
+	var far: float = from.distance_to(to) * (1.0 if of is Dictionary else COSTS[of])
+	if _late or far > _left and _left < METRES:      # the first of a tick may be as long as it likes
+		_late = true
+		return PackedVector2Array()
+	_left -= far
+	_book[key] = _search(of, from, to)
+	return _book[key].duplicate()
+
+
+func _search(of: Variant, from: Vector2, to: Vector2) -> PackedVector2Array:
+	if of is Dictionary:
+		return KvTowns.way(of, from, to)
+	return wide.way(from, to) if of == "land" else KvRooms.way(from, to)
+
+
 ## When one end or both lie on open land. Empty: neither.
 func _over_land(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var steps: Array = KvLandWays.JOINS[0]
@@ -218,22 +267,22 @@ func _over_land(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var to_ := KvTowns.of(to.x, -to.y)
 	if not from_.is_empty() or not to_.is_empty():
 		if from_ == to_:
-			return KvTowns.way(from_, from, to)
+			return _leg(from_, from, to)
 		var out_at := from if from_.is_empty() else KvTowns.gate(from_, from, to)
 		var in_at := to if to_.is_empty() else KvTowns.gate(to_, to, from)
 		if out_at == Vector2.INF or in_at == Vector2.INF:
 			return PackedVector2Array([from, to])
-		var on := PackedVector2Array() if from_.is_empty() else KvTowns.way(from_, from, out_at)
+		var on := PackedVector2Array() if from_.is_empty() else _leg(from_, from, out_at)
 		on.append_array(way(out_at, in_at))
 		if not to_.is_empty():
-			on.append_array(KvTowns.way(to_, in_at, to))
+			on.append_array(_leg(to_, in_at, to))
 		return on
 	var a := KvLandWays.on_land(from)
 	var b := KvLandWays.on_land(to)
 	if not a and not b:
 		return PackedVector2Array()
 	if a and b:
-		var on := wide.way(from, to)
+		var on := _leg("land", from, to)
 		return on if not on.is_empty() else PackedVector2Array([from, to])
 	var land := from if a else to
 	var street := to if a else from
@@ -244,8 +293,8 @@ func _over_land(from: Vector2, to: Vector2) -> PackedVector2Array:
 		if d < least:
 			least = d
 			best = j
-	var out := wide.way(from, best[1]) if a else way(from, best[0])
-	out.append_array(way(best[0], to) if a else wide.way(best[1], to))
+	var out := _leg("land", from, best[1]) if a else way(from, best[0])
+	out.append_array(way(best[0], to) if a else _leg("land", best[1], to))
 	return out
 
 
@@ -267,7 +316,7 @@ func _round_things(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if not a and not b:
 		return p
 	if p.size() < 4 or a and b and signf(from.y) == signf(to.y) and from.distance_to(to) < 6.0:      # the same room, or next door
-		var short := KvRooms.way(from, to)
+		var short := _leg("rooms", from, to)
 		return p if short.size() < 2 else short
 	var street := range(p.size()).filter(func(i: int) -> bool: return absf(p[i].y) < FRONT)
 	if street.is_empty():
@@ -276,13 +325,13 @@ func _round_things(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var i1: int = street[-1]
 	var out := p.slice(0, i0 + 1)
 	if a:
-		var w := KvRooms.way(from, p[i0])
+		var w := _leg("rooms", from, p[i0])
 		if w.size() > 1:
 			out = w
 	out.append_array(p.slice(i0 + 1, i1 + 1))
 	var last_ := p.slice(i1 + 1)
 	if b:
-		var w := KvRooms.way(p[i1], to)
+		var w := _leg("rooms", p[i1], to)
 		if w.size() > 1:
 			last_ = w.slice(1)
 	out.append_array(last_)
@@ -299,7 +348,7 @@ func _onto(p: Vector2) -> Dictionary:
 		var g := KvResident._gate(p, GATES)
 		if not g.is_empty():
 			var on := Vector2(clampf(g[3], 1.0, 102.0), 0.0)
-			var out := KvRooms.way(p, on)
+			var out := _leg("rooms", p, on)
 			return {"p": on, "next": _around(0, on), "first": Array(out) if out.size() > 1 else [p, Vector2(g[3], KvResident.INSIDE * g[2])], "street": 0, "half": 1.6, "key": str(g[0]) + str(g[2])}
 	elif not _rock.is_empty() and p.x < KvRockPlan.HINGE + 1.0 and (KvRockPlan.on_it(p.x, -p.y) or KvRockPlan.on_slab(p.x, -p.y)):
 		var near := _rock[0]

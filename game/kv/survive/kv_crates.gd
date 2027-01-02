@@ -411,40 +411,45 @@ func nearest(to: Vector3, far: float) -> Dictionary:
 
 static func sound(what: String) -> AudioStreamWAV:
 	if not _bank.has(what):
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 31
-		var v := [0.0, 0.0, 0.0]
-		if what == "creak":                  # a nail that comes out of old wood: it sticks and slips, faster and faster
-			_bank[what] = KvShelters._wav(int(KvShelters.RATE * 0.75), func(i: int) -> float:
-				var s := i / float(KvShelters.RATE)
-				v[0] += (55.0 + 150.0 * s + 40.0 * sin(s * 17.0)) / KvShelters.RATE
-				var hit := 1.0 if v[0] >= 1.0 else 0.0
-				v[0] = fmod(v[0], 1.0)
-				v[1] += 0.36 * v[2]
-				v[2] += 0.36 * (hit * rng.randf_range(1.6, 3.0) - v[1] - 0.12 * v[2])
-				return 0.55 * v[1] * smoothstep(0.0, 0.06, s) * smoothstep(0.75, 0.6, s))
-		elif what == "land":                 # heavy wet wood on stone, twice, and then it scrapes
-			_bank[what] = KvShelters._wav(int(KvShelters.RATE * 1.5), func(i: int) -> float:
-				var s := i / float(KvShelters.RATE)
-				v[0] += 0.18 * (rng.randf_range(-1, 1) - v[0])
-				var out := 0.0
-				for at: Array in [[0.0, 1.0], [0.27, 0.6], [0.95, 0.28]]:
-					var u: float = s - at[0]
-					if u > 0.0:
-						out += at[1] * (0.9 * sin(TAU * 92.0 * u) * exp(-13.0 * u) + 0.5 * sin(TAU * 211.0 * u + 0.6) * exp(-19.0 * u) + 0.8 * v[0] * exp(-24.0 * u))
-				var drag := smoothstep(0.34, 0.45, s) * smoothstep(0.95, 0.72, s)
-				out += drag * v[0] * (0.7 + 0.6 * sin(TAU * (31.0 * s - 9.0 * s * s))) * 0.9
-				return clampf(0.85 * out, -1, 1) * smoothstep(1.5, 1.3, s))
-		else:                                # the last nails at once, then the lid against the wall
-			_bank[what] = KvShelters._wav(int(KvShelters.RATE * 0.9), func(i: int) -> float:
-				var s := i / float(KvShelters.RATE)
-				if rng.randf() < (0.010 if s < 0.09 else 0.0):
-					v[0] = rng.randf_range(0.5, 1.0)
-				v[0] *= 0.985
-				var out: float = v[0] * rng.randf_range(-1, 1)
-				for at: Array in [[0.0, 0.7], [0.40, 1.0], [0.52, 0.35]]:
-					var u: float = s - at[0]
-					if u > 0.0:
-						out += at[1] * (0.75 * sin(TAU * 148.0 * u) * exp(-17.0 * u) + 0.4 * sin(TAU * 317.0 * u) * exp(-26.0 * u) + 0.6 * rng.randf_range(-1, 1) * exp(-90.0 * u))
-				return clampf(0.8 * out, -1, 1))
+		_bank[what] = KvWarm.got("crate/" + what, _make.bind(what))
 	return _bank[what]
+
+
+## Worked out note by note, 20 to 120 ms. Touches nothing that others use: KvWarm does it in the background.
+static func _make(what: String) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	var v := [0.0, 0.0, 0.0]
+	if what == "creak":                  # a nail that comes out of old wood: it sticks and slips, faster and faster
+		return KvShelters._wav(int(KvShelters.RATE * 0.75), func(i: int) -> float:
+			var s := i / float(KvShelters.RATE)
+			v[0] += (55.0 + 150.0 * s + 40.0 * sin(s * 17.0)) / KvShelters.RATE
+			var hit := 1.0 if v[0] >= 1.0 else 0.0
+			v[0] = fmod(v[0], 1.0)
+			v[1] += 0.36 * v[2]
+			v[2] += 0.36 * (hit * rng.randf_range(1.6, 3.0) - v[1] - 0.12 * v[2])
+			return 0.55 * v[1] * smoothstep(0.0, 0.06, s) * smoothstep(0.75, 0.6, s))
+	elif what == "land":                 # heavy wet wood on stone, twice, and then it scrapes
+		return KvShelters._wav(int(KvShelters.RATE * 1.5), func(i: int) -> float:
+			var s := i / float(KvShelters.RATE)
+			v[0] += 0.18 * (rng.randf_range(-1, 1) - v[0])
+			var out := 0.0
+			for at: Array in [[0.0, 1.0], [0.27, 0.6], [0.95, 0.28]]:
+				var u: float = s - at[0]
+				if u > 0.0:
+					out += at[1] * (0.9 * sin(TAU * 92.0 * u) * exp(-13.0 * u) + 0.5 * sin(TAU * 211.0 * u + 0.6) * exp(-19.0 * u) + 0.8 * v[0] * exp(-24.0 * u))
+			var drag := smoothstep(0.34, 0.45, s) * smoothstep(0.95, 0.72, s)
+			out += drag * v[0] * (0.7 + 0.6 * sin(TAU * (31.0 * s - 9.0 * s * s))) * 0.9
+			return clampf(0.85 * out, -1, 1) * smoothstep(1.5, 1.3, s))
+	else:                                # the last nails at once, then the lid against the wall
+		return KvShelters._wav(int(KvShelters.RATE * 0.9), func(i: int) -> float:
+			var s := i / float(KvShelters.RATE)
+			if rng.randf() < (0.010 if s < 0.09 else 0.0):
+				v[0] = rng.randf_range(0.5, 1.0)
+			v[0] *= 0.985
+			var out: float = v[0] * rng.randf_range(-1, 1)
+			for at: Array in [[0.0, 0.7], [0.40, 1.0], [0.52, 0.35]]:
+				var u: float = s - at[0]
+				if u > 0.0:
+					out += at[1] * (0.75 * sin(TAU * 148.0 * u) * exp(-17.0 * u) + 0.4 * sin(TAU * 317.0 * u) * exp(-26.0 * u) + 0.6 * rng.randf_range(-1, 1) * exp(-90.0 * u))
+			return clampf(0.8 * out, -1, 1))
