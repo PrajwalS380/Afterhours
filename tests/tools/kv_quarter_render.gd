@@ -76,6 +76,21 @@ func _ready() -> void:
 		else:
 			print("%s draws %d; triangles %d" % [q[4], all, corners])
 		n.process_mode = Node.PROCESS_MODE_INHERIT
+		if "--ms" in OS.get_cmdline_user_args():                  # how long the ground alone takes to paint: with it and without, in turns
+			var v := get_viewport().get_viewport_rid()
+			RenderingServer.viewport_set_measure_render_time(v, true)
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+			var sums := [[], []]
+			for i in 16:
+				n.lane.wide_look.visible = i % 2 == 0
+				for k in 3:
+					await RenderingServer.frame_post_draw
+				(sums[i % 2] as Array).append(RenderingServer.viewport_get_measured_render_time_gpu(v))
+			for t: Array in sums:
+				t.sort()
+			print("MS %s: %.1f ms, without the island's ground %.1f ms" % [q[4], sums[0][4], sums[1][4]])
+			n.lane.wide_look.visible = true
+			n.process_mode = Node.PROCESS_MODE_INHERIT
 		if "--moon" in OS.get_cmdline_user_args():                # what the moon's shadows cost
 			for way: Array in [["as it is", true, n._moon.directional_shadow_mode, 45.0], ["one part, 45 m", true, 0, 45.0], ["one part, 30 m", true, 0, 30.0], ["none", false, 0, 30.0]]:
 				n._moon.shadow_enabled = way[1]

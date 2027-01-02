@@ -52,7 +52,7 @@ void fragment() {
 		float high = fx.b * k.x + fy.b * k.y + fz.b * k.z;                  // cracks and dents fill first
 		float lee = dot(normalize(n.xz + vec2(1e-4)), vec2(0.86, 0.5));
 		float top = n.y * 1.05 - 0.42 + (rime - 0.6) * 0.5 + (n1 - 0.5) * 0.7 - (high - 0.5) * 0.55 + (n2 - 0.5) * 0.25;
-		float piled = 0.10 + 0.34 * max(lee, 0.0) * rime - over - lump * 0.7;
+		float piled = 0.06 + 0.26 * max(lee, 0.0) * rime - over - lump * 1.3;
 		float lies = max(smoothstep(0.0, 0.10, top), smoothstep(0.0, 0.05, piled) * smoothstep(0.35, 0.7, rime));
 		ALBEDO = mix(ALBEDO, vec3(0.60, 0.65, 0.70) * (0.84 + 0.28 * n2), lies * 0.96);
 		ROUGHNESS = mix(ROUGHNESS, 0.84, lies);

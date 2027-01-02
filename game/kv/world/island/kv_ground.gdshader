@@ -79,7 +79,7 @@ void fragment() {
 	}
 	// where the ground stands up, the picture is laid on from the side
 	vec3 s = abs(n);
-	bool flat_ = s.y > 0.80 + (n2 - 0.5) * 0.16;          // on a slope one picture ends raggedly and the one from the side begins: nothing is drawn out
+	bool flat_ = s.y > 0.74 + (n2 - 0.5) * 0.12;          // on a slope one picture ends raggedly and the one from the side begins: nothing is drawn out
 	vec2 uv = flat_ ? place.xz : s.x > s.z ? vec2(place.z, -place.y) : vec2(place.x, -place.y);
 	vec2 dx = flat_ ? dFdx(place.xz) : s.x > s.z ? dFdx(vec2(place.z, -place.y)) : dFdx(vec2(place.x, -place.y));
 	vec2 dy = flat_ ? dFdy(place.xz) : s.x > s.z ? dFdy(vec2(place.z, -place.y)) : dFdy(vec2(place.x, -place.y));
@@ -107,7 +107,7 @@ void fragment() {
 		vec3 g = textureGrad(forms, vec3(turn * uv * 1.55 + 0.21, a == 5 ? 5.0 : 2.0), turn * dx * 1.55, turn * dy * 1.55).rgb;
 		vec2 pv = turn * uv * 0.62;
 		vec3 peb = textureGrad(forms, vec3(pv, 4.0), turn * dx * 0.62, turn * dy * 0.62).rgb;
-		float many = (a == 5 || a == 3 || a == 4 ? 0.0 : 1.0) * smoothstep(0.40, 0.70, n2 * 0.5 + n1 * 0.5);
+		float many = (a == 5 || a == 3 || a == 4 || !flat_ ? 0.0 : 1.0) * smoothstep(0.40, 0.70, n2 * 0.5 + n1 * 0.5);
 		float stone = smoothstep(0.0, 0.16, (peb.b - LIES[4].x) * LIES[4].y - 0.86 + many * 0.50) * close * step(0.01, many);      // only the highest of them stand out of the earth
 		c *= mix(1.0, 0.62 + 0.80 * g.b, close * 0.75);
 		c = mix(c, textureGrad(colours, vec3(pv, 4.0), turn * dx * 0.62, turn * dy * 0.62).rgb * vec3(0.95, 0.88, 0.80) * (0.25 + 0.95 * peb.b), stone * 0.92);
