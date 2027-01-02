@@ -341,7 +341,10 @@ func _on_peer_authenticating(peer_id: int) -> void:
 	if is_server:
 		return  # Server waits for the client's hello in _server_auth.
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:   # our inputs to the server: same as its snapshots (L-243)
-		steady_throttle((multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer_id))
+		var line := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer_id)
+		steady_throttle(line)
+		if line:                             # as patient as the server: a phone that built for 40 s ended its own good line
+			line.set_timeout(PEER_TIMEOUT_LIMIT, PEER_TIMEOUT_MIN_MS, BUILDING_MS)
 	var hello := {"proto": PROTOCOL_VERSION, "token": _token, "version": BuildInfo.VERSION, "name": player_name,
 		"ticket": match_ticket, "duo": match_duo, "group": match_group_id, "approach": match_approach, "avatar": str(Settings.get_value("profile", "avatar"))}
 	_scene_multiplayer().send_auth(peer_id, JSON.stringify(hello).to_utf8_buffer())
