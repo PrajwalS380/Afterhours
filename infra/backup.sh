@@ -37,7 +37,8 @@ if [[ "$(date -u +%u)" == "7" ]]; then
   cp "$file" "$OUT/weekly/"
   log "kept as this week's backup"
 fi
-prune() { ls -1t "$1"/nakama-*.dump.enc 2>/dev/null | tail -n +"$(($2 + 1))" | xargs -r rm -f; }
+# No file there yet (before the first Sunday) is no fault: it used to end the script here, before the copy off the server (LB-7).
+prune() { { ls -1t "$1"/nakama-*.dump.enc 2>/dev/null || true; } | tail -n +"$(($2 + 1))" | xargs -r rm -f; }
 prune "$OUT/daily" "$DAILY_KEEP"
 prune "$OUT/weekly" "$WEEKLY_KEEP"
 # Optional off-server copy: the owner adds /etc/afterhours/backup-upload.sh (free Cloudflare R2 or Oracle Object

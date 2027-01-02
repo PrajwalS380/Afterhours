@@ -120,6 +120,7 @@ func _ready() -> void:
 			port_far = KvPortFar.new()
 			port_far.ground = plan.level
 			port_far.setup([quarter_look, street_things, get_node("quarter ground")] as Array[Node])
+			port_far.rows = back_rows
 			add_child(port_far)
 	if dressed:
 		var shade := KvPortShade.new()

@@ -206,16 +206,24 @@ func draw(a: float) -> void:
 		f._say(Vector2(q.position.x + h * 0.02, q.position.y + h * 0.043), _says, 0.032, Color(KvHomeFace.GLOW if _good else Color(1.0, 0.56, 0.42), k), HORIZONTAL_ALIGNMENT_CENTER, w - h * 0.04)
 
 
-## left column, right column
-func columns() -> Array:
+## What a finger needs, in points of this page.
+func finger() -> float:
+	return KvHomeFace.FINGER * KvHomeFace.dp(f.size)
+
+
+## left column, right column. `least`: so wide the right one has to be.
+func columns(least := 0.0) -> Array:
 	var h := f.size.y
-	var w := minf(h * 0.86, (f._r - f._l - h * 0.05) * 0.5)
-	return [Rect2(f._l, h * 0.170, w, h * 0.79), Rect2(f._r - w, h * 0.170, w, h * 0.79)]
+	var all := f._r - f._l - h * 0.05
+	var w := minf(h * 0.86, all * 0.5)
+	var right := maxf(w, minf(least, all * 0.66))
+	var left := minf(w, all - right)
+	return [Rect2(f._l, h * 0.162, left, h * 0.80), Rect2(f._r - right, h * 0.162, right, h * 0.80)]
 
 
 func _outside(a: float) -> void:
 	var h := f.size.y
-	var c := columns()
+	var c := columns(finger() * 8.0)
 	var left: Rect2 = c[0]
 	var make := Rect2(left.position, Vector2(left.size.x, h * 0.355))
 	f._painting(f._pic(KvHomeFace.LOOKS + "m_climb.webp"), make, 0.024, Color(1, 1, 1, a) if f._down != "room:make" else Color(1.2, 1.15, 1.05, a), Vector2(0.5, 0.42))
@@ -229,16 +237,25 @@ func _outside(a: float) -> void:
 	f._hit(make, "room:make")
 	f._say(Vector2(left.position.x, make.end.y + h * 0.060), KvHomeFace.tr_s("Invitations"), 0.034, Color(KvHomeFace.GLOW, a), HORIZONTAL_ALIGNMENT_LEFT, left.size.x, f._bold)
 	y = make.end.y + h * 0.080
+	var tall := maxf(finger(), h * 0.084)
+	var across := 1 if y + 4.0 * tall <= left.end.y else 2      # four at most, in two rows where buttons are large
+	var w := (left.size.x - h * 0.012 * (across - 1)) / across
 	for i in 4:
-		var q := Rect2(left.position.x, y + i * h * 0.084, left.size.x, h * 0.074)
+		var q := Rect2(left.position.x + (i % across) * (w + h * 0.012), y + (i / across) * tall, w, tall - h * 0.010)
 		if i >= r.invites.size():
 			if i < 2:
 				f._glass(q, 0.012, a * 0.45)
 			continue
 		var v: Dictionary = r.invites[i]
 		f._card(q, "room:accept:" + str(v.id), false, a)
-		f._say(Vector2(q.position.x + h * 0.026, q.position.y + h * 0.050), str(v.get("from", {}).get("username", "?")), 0.036, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x * 0.45, f._bold)
-		f._say(Vector2(q.position.x + q.size.x * 0.52, q.position.y + h * 0.048), "%s  %d" % [mode_word(str(v.get("mode", ""))), int(v.get("people", 1))], 0.028, Color(KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_RIGHT, q.size.x * 0.44)
+		var from := str(v.get("from", {}).get("username", "?"))
+		var to := "%s  %d" % [mode_word(str(v.get("mode", ""))), int(v.get("people", 1))]
+		if across == 1:
+			f._say(Vector2(q.position.x + h * 0.026, q.get_center().y + h * 0.013), from, 0.036, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, w * 0.45, f._bold)
+			f._say(Vector2(q.position.x + w * 0.52, q.get_center().y + h * 0.011), to, 0.028, Color(KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_RIGHT, w * 0.44)
+		else:
+			f._say(Vector2(q.position.x + h * 0.016, q.get_center().y - h * 0.006), from, 0.036, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, w - h * 0.032, f._bold)
+			f._say(Vector2(q.position.x + h * 0.016, q.get_center().y + h * 0.036), to, 0.028, Color(KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_LEFT, w - h * 0.032)
 	_pad(c[1], a)
 
 
@@ -257,16 +274,19 @@ func _pad(c: Rect2, a: float) -> void:
 	var h := f.size.y
 	var gap := h * 0.012
 	var w := (c.size.x - gap * 5.0) / 6.0
+	var step := maxf(finger(), h * 0.118)    # from one row of keys to the next
+	var last := maxf(finger() - gap, h * 0.090)
+	var field := clampf(c.size.y - step * 4.0 - last - h * 0.020, h * 0.080, h * 0.130)
 	for i in KvLobby.LONG:
-		var q := Rect2(c.position.x + i * (w + gap), c.position.y, w, h * 0.130)
+		var q := Rect2(c.position.x + i * (w + gap), c.position.y, w, field)
 		f._glass(q, 0.014, a, i < typed.length())
 		f._framed("slot_on" if i == typed.length() else "slot", q.grow(h * 0.002), 0.030, a)
 		if i < typed.length():
-			f._say(Vector2(q.position.x, q.position.y + h * 0.096), typed[i], 0.092, Color(1.0, 0.90, 0.68, a), HORIZONTAL_ALIGNMENT_CENTER, w, f._wide)
-	var y := c.position.y + h * 0.150
+			f._say(Vector2(q.position.x, q.get_center().y + h * 0.031), typed[i], 0.092 * field / (h * 0.130), Color(1.0, 0.90, 0.68, a), HORIZONTAL_ALIGNMENT_CENTER, w, f._wide)
+	var y := c.position.y + field + h * 0.020
 	var cols := 8
 	var kw := (c.size.x - gap * (cols - 1)) / cols
-	var kh := minf(h * 0.118, (c.end.y - y - h * 0.115 - gap * 4.0) / 4.0)
+	var kh := step - gap
 	for i in KEYS.size():
 		var row: String = KEYS[i]
 		for j in row.length():
@@ -277,10 +297,10 @@ func _pad(c: Rect2, a: float) -> void:
 	var rub := Rect2(c.position.x + 7 * (kw + gap), y + 3 * (kh + gap), kw, kh)
 	f._card(rub, "room:rub", false, a)
 	KvSigns.draw(f, "undo", rub.get_center(), h * 0.021, Color(KvHomeFace.GLOW, a))
-	var paste := Rect2(c.position.x, y + 4 * (kh + gap), c.size.x, h * 0.090)
+	var paste := Rect2(c.position.x, y + 4 * (kh + gap), c.size.x, last)
 	f._card(paste, "room:paste", false, a)
-	KvSigns.draw(f, "paper", paste.position + Vector2(h * 0.050, h * 0.045), h * 0.020, Color(KvHomeFace.GLOW, a))
-	f._say(Vector2(paste.position.x + h * 0.02, paste.position.y + h * 0.060), KvHomeFace.tr_s("Paste code"), 0.044, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, paste.size.x - h * 0.04, f._bold)
+	KvSigns.draw(f, "paper", paste.position + Vector2(h * 0.050, last * 0.5), h * 0.020, Color(KvHomeFace.GLOW, a))
+	f._say(Vector2(paste.position.x + h * 0.02, paste.get_center().y + h * 0.015), KvHomeFace.tr_s("Paste code"), 0.044, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, paste.size.x - h * 0.04, f._bold)
 
 
 func _inside(a: float) -> void:
@@ -288,7 +308,8 @@ func _inside(a: float) -> void:
 	var c := columns()
 	_code(a)
 	_modes(c[0], a)
-	_rules(Rect2(c[0].position + Vector2(0, h * 0.232), c[0].size - Vector2(0, h * 0.232)), a)
+	var modes := 2.0 * maxf(finger(), h * 0.112)
+	_rules(Rect2(c[0].position + Vector2(0, modes), c[0].size - Vector2(0, modes)), a)
 	var right: Rect2 = c[1]
 	var low := h * 0.200
 	if asks:
@@ -309,12 +330,12 @@ func _code(a: float) -> void:
 		KvSigns.draw(f, "telephone", q.position + Vector2(h * 0.038, h * 0.035), h * 0.018, Color(KvHomeFace.COLD, a))
 		f._say(Vector2(q.position.x + h * 0.070, q.position.y + h * 0.048), KvHomeFace.tr_s("On this phone"), 0.034, Color(KvHomeFace.INK, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.27, f._bold)
 		return
+	var each := maxf(finger(), h * 0.082)    # from one button to the next
 	for q: Array in ([["as_new", "room:code"]] if bool(r.room.get("mine", false)) else []) + [["paper", "room:copy"]]:
-		x -= h * 0.072
-		var b := Rect2(x, h * 0.058, h * 0.072, h * 0.072)
+		x -= each
+		var b := Rect2(x + h * 0.010, h * 0.058, each - h * 0.010, h * 0.072)
 		f._card(b, q[1], false, a)
 		KvSigns.draw(f, q[0], b.get_center(), h * 0.018, Color(KvHomeFace.GLOW, a))
-		x -= h * 0.010
 	for i in range(code.length() - 1, -1, -1):
 		x -= h * 0.056 + (h * 0.016 if i == 2 else 0.0)
 		var b := Rect2(x, h * 0.054, h * 0.052, h * 0.080)
@@ -324,39 +345,48 @@ func _code(a: float) -> void:
 	x -= h * 0.020
 	for q: String in ["room", "master"]:
 		if kind == q or kind == "none" and bool(r.room.get("mine", false)):
-			x -= h * 0.088
-			var b := Rect2(x, h * 0.058, h * 0.080, h * 0.072)
+			var wide := maxf(finger(), h * 0.088)
+			x -= wide
+			var b := Rect2(x, h * 0.058, wide - h * 0.008, h * 0.072)
 			f._card(b, "room:use:" + q if kind != q else "", kind == q, a)
 			KvSigns.draw(f, "key", b.get_center() - Vector2(h * 0.018 if kind != q else 0.0, 0), h * 0.015, Color(Color(1.0, 0.80, 0.30) if q == "master" else Color(0.80, 0.86, 0.92), a))
 			if kind != q:
-				f._say(Vector2(b.position.x + h * 0.050, b.position.y + h * 0.048), str(int(r.keys.get(q, 0))), 0.034, Color(KvHomeFace.INK, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.03, f._bold)
+				f._say(Vector2(b.get_center().x + h * 0.010, b.position.y + h * 0.048), str(int(r.keys.get(q, 0))), 0.034, Color(KvHomeFace.INK, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.03, f._bold)
 
 
 func _modes(c: Rect2, a: float) -> void:
 	var h := f.size.y
 	var across := 4                          # two rows
 	var w := (c.size.x - h * 0.012 * (across - 1)) / across
+	var step := maxf(finger(), h * 0.112)
 	for i in MODES.size():
 		var m: String = MODES[i]
 		var on := str(r.room.mode) == m
-		var q := Rect2(c.position + Vector2((i % across) * (w + h * 0.012), (i / across) * h * 0.112), Vector2(w, h * 0.102))
+		var q := Rect2(c.position + Vector2((i % across) * (w + h * 0.012), (i / across) * step), Vector2(w, step - h * 0.010))
 		var dim := 1.05 if on or f._down == "room:mode:" + m else 0.55
 		f._painting(f._pic(KvHomeFace.LOOKS + SIGN[m] + ".webp"), q, 0.018, Color(dim, dim, dim, a), Vector2(0.5, 0.45))
-		f._fade(Rect2(q.position + Vector2(h * 0.003, h * 0.030), Vector2(w - h * 0.006, h * 0.069)), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.85 * a), Color(0, 0, 0, 0.85 * a))
+		f._fade(Rect2(q.position + Vector2(h * 0.003, q.size.y - h * 0.072), Vector2(w - h * 0.006, h * 0.069)), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.85 * a), Color(0, 0, 0, 0.85 * a))
 		f._framed("slot_on" if on else "slot", q.grow(h * 0.003), 0.032, a)
 		f._say(Vector2(q.position.x + h * 0.012, q.end.y - h * 0.018), mode_word(m), 0.034, Color(Color(1.0, 0.90, 0.68) if on else KvHomeFace.INK, a), HORIZONTAL_ALIGNMENT_CENTER, w - h * 0.024, f._bold)
 		if r.leads():
-			f._hit(q, "room:mode:" + m)
+			f._hit(Rect2(q.position, Vector2(w, step)), "room:mode:" + m)
 
 
+## Two beside each other with the word before the value; where buttons are large, more beside each other with the word above it.
+## A touch on the right half goes on, one on the left half back. In a narrow plate there is only on, and after the last comes the first.
 func _rules(c: Rect2, a: float) -> void:
 	var h := f.size.y
 	var all := r.rules_here()
-	var tall := minf((c.size.y - h * 0.010) / ceilf(all.size() / 2.0), h * 0.090)
-	var w := (c.size.x - h * 0.012) * 0.5
+	var least := maxf(finger(), h * 0.066)
+	var lines := maxi(floori((c.size.y + h * 0.004) / least), 1)
+	var cols := maxi(ceili(all.size() / float(lines)), 2)
+	var tall := clampf(c.size.y / ceilf(all.size() / float(cols)), least, maxf(least, h * 0.090))
+	var w := (c.size.x - h * 0.012 * (cols - 1)) / cols
+	var above := cols > 2
+	var back := w * (0.5 if above else 0.42)
 	for i in all.size():
 		var id: String = all[i]
-		var q := Rect2(c.position + Vector2((i % 2) * (w + h * 0.012), (i / 2) * tall), Vector2(w, tall - h * 0.010))
+		var q := Rect2(c.position + Vector2((i % cols) * (w + h * 0.012), (i / cols) * tall), Vector2(w, tall - h * 0.010))
 		var gold := not r.as_usual(id)
 		var shut := r.shut(id)
 		f._card(q, "", false, a)
@@ -365,8 +395,15 @@ func _rules(c: Rect2, a: float) -> void:
 		if f._down.begins_with("room:turn:" + id + ":"):
 			f._glass(q, 0.014, a, true)
 		var y := q.get_center().y
-		f._say(Vector2(q.position.x + h * 0.016, y + h * 0.010), rule_word(id), 0.026, Color(KvHomeFace.INK, 0.72 * a), HORIZONTAL_ALIGNMENT_LEFT, w * 0.42)
-		f._say(Vector2(q.position.x + w * 0.44, y + h * 0.012), value_word(id, r.value(id)), 0.034, Color(Color(1.0, 0.82, 0.42) if gold else Color.WHITE, a * (0.45 if shut else 1.0)), HORIZONTAL_ALIGNMENT_RIGHT, w * 0.56 - h * (0.034 if r.leads() else 0.018), f._bold)
+		var ink := Color(Color(1.0, 0.82, 0.42) if gold else Color.WHITE, a * (0.45 if shut else 1.0))
+		var room := h * (0.034 if r.leads() else 0.018)
+		if above:
+			f._say(Vector2(q.position.x + h * 0.012, y - h * 0.014), rule_word(id), 0.026, Color(KvHomeFace.INK, 0.72 * a), HORIZONTAL_ALIGNMENT_LEFT, w - h * 0.024)
+			f._say(Vector2(q.position.x + h * 0.012, y + h * 0.032), value_word(id, r.value(id)), 0.036, ink, HORIZONTAL_ALIGNMENT_LEFT, w - h * 0.012 - room, f._bold)
+			y += h * 0.019
+		else:
+			f._say(Vector2(q.position.x + h * 0.016, y + h * 0.010), rule_word(id), 0.026, Color(KvHomeFace.INK, 0.72 * a), HORIZONTAL_ALIGNMENT_LEFT, w * 0.42)
+			f._say(Vector2(q.position.x + w * 0.44, y + h * 0.012), value_word(id, r.value(id)), 0.034, ink, HORIZONTAL_ALIGNMENT_RIGHT, w * 0.56 - room, f._bold)
 		if not r.leads():
 			continue
 		if shut:
@@ -374,8 +411,11 @@ func _rules(c: Rect2, a: float) -> void:
 		else:
 			var p := Vector2(q.end.x - h * 0.017, y)
 			f.draw_polyline(PackedVector2Array([p + Vector2(-h * 0.005, -h * 0.010), p + Vector2(h * 0.005, 0), p + Vector2(-h * 0.005, h * 0.010)]), Color(KvHomeFace.GLOW, a), h * 0.0034, true)
-		f._hit(Rect2(q.position, Vector2(w * 0.42, q.size.y)), "room:turn:" + id + ":-1")
-		f._hit(Rect2(q.position + Vector2(w * 0.42, 0), Vector2(w * 0.58, q.size.y)), "room:turn:" + id + ":1")
+		if minf(back, w - back) < finger() - h * 0.008:
+			f._hit(Rect2(q.position, Vector2(w, tall)), "room:turn:" + id + ":1")
+			continue
+		f._hit(Rect2(q.position, Vector2(back, tall)), "room:turn:" + id + ":-1")
+		f._hit(Rect2(q.position + Vector2(back, 0), Vector2(w - back, tall)), "room:turn:" + id + ":1")
 
 
 ## Each team a plate, each person a lamp with their face. A free place burns low: touch it and sit there.
@@ -402,6 +442,8 @@ func _seats(c: Rect2, a: float) -> void:
 				break
 	var each := size
 	var cols := 2 if sides or each <= 2 else 1
+	if not sides and each <= 2 and ceili(teams.size() / 2.0) * finger() > c.size.y - h * 0.05:
+		cols = 3
 	var w := (c.size.x - h * 0.012 * (cols - 1)) / cols
 	var rows := ceili(teams.size() / float(cols))
 	var tall := minf(c.size.y if sides else h * 0.150, (c.size.y - h * 0.05) / rows) if rows > 0 else c.size.y
@@ -411,26 +453,31 @@ func _seats(c: Rect2, a: float) -> void:
 		if q.end.y > c.end.y + h * 0.01:
 			break
 		var tint: Color = KvTally.SIDES["team%d" % t] if sides else Color(0.80, 0.60, 0.32)
-		f._card(q, "room:sit:%d" % t if t != mine and by.get(t, []).size() < each else "", false, a)
+		var sit := "room:sit:%d" % t if t != mine and by.get(t, []).size() < each else ""
+		f._card(q, "", false, a)
+		if sit != "" and f._down == sit:
+			f._glass(q, 0.014, a, true)
 		f.draw_line(q.position + Vector2(h * 0.012, 0), Vector2(q.end.x - h * 0.012, q.position.y), Color(tint, a), h * 0.0044, true)
-		_team(q, by.get(t, []), each, tint, a, bots if sides else 0)
+		_team(q, by.get(t, []), each, tint, a, bots if sides else 0, sit)
 	if bots > 0 and not sides:
 		var p := Vector2(c.position.x + h * 0.03, c.end.y - h * 0.020)
 		KvSigns.draw(f, "people", p, h * 0.015, Color(KvHomeFace.COLD, a))
 		f._say(p + Vector2(h * 0.028, h * 0.011), KvHomeFace.tr_s("+ %d bots") % bots, 0.030, Color(KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_LEFT, h * 0.3)
 
 
-func _team(q: Rect2, people: Array, each: int, tint: Color, a: float, bots: int) -> void:
+func _team(q: Rect2, people: Array, each: int, tint: Color, a: float, bots: int, sit: String) -> void:
 	var h := f.size.y
-	var across := 1 if each == 8 else each
+	var across: int = {8: 2, 10: 5}.get(each, each)
 	var down := ceili(each / float(across))
 	var cell := Vector2(q.size.x / across, (q.size.y - h * 0.012) / down)
-	var close := across > 4                  # many beside each other: the name stands under the face
+	var close := across > 4 or each == 8 or cell.x < finger() * 1.9      # many beside each other: the name stands under the face
 	var z := minf(cell.y * 0.40, h * 0.036) if not close else minf(cell.x * 0.42, h * 0.032)
 	for i in each:
 		var at := q.position + Vector2(cell.x * (i % across), h * 0.010 + cell.y * (i / across))
 		var p := at + (Vector2(cell.x * 0.5, z + h * 0.012) if close else Vector2(z + h * 0.012, cell.y * 0.5))
 		if i >= people.size():
+			if sit != "":
+				f._hit(Rect2(at, cell), sit)
 			f.draw_circle(p, z, Color(0, 0, 0, 0.45 * a), true, -1.0, true)
 			f.draw_arc(p, z, 0, TAU, 32, Color(tint, (0.55 if bots > 0 else 0.28) * a), h * 0.0022, true)
 			if bots > 0:
@@ -458,13 +505,14 @@ func _team(q: Rect2, people: Array, each: int, tint: Color, a: float, bots: int)
 			f._say(Vector2(at.x + h * 0.003, p.y + z + h * 0.030), name_, 0.024, Color(Color.WHITE if here else KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_CENTER, cell.x - h * 0.006, f._bold)
 			if kicks:
 				KvSigns.draw(f, "no", p + Vector2(z * 0.8, -z * 0.7), h * 0.010, Color(1.0, 0.56, 0.42, a))
-				f._hit(Rect2(at.x + h * 0.003, q.position.y + h * 0.004, cell.x - h * 0.006, q.size.y - h * 0.008), "room:kick:" + str(who.user_id))
+				f._hit(Rect2(at.x + h * 0.003, at.y, cell.x - h * 0.006, cell.y), "room:kick:" + str(who.user_id))
 			continue
 		f._say(p + Vector2(z + h * 0.012, h * 0.011), name_, 0.030, Color(Color.WHITE if here else KvHomeFace.COLD, a), HORIZONTAL_ALIGNMENT_LEFT, cell.x - z * 2.0 - h * (0.070 if kicks else 0.034), f._bold)
 		if kicks:
 			var k := Vector2(at.x + cell.x - h * 0.028, p.y)
 			KvSigns.draw(f, "no", k, h * 0.011, Color(1.0, 0.56, 0.42, a))
-			f._hit(Rect2(k - Vector2.ONE * h * 0.030, Vector2.ONE * h * 0.060), "room:kick:" + str(who.user_id))
+			var z_ := maxf(finger(), h * 0.060)
+			f._hit(Rect2(at.x + cell.x - z_, p.y - minf(z_, cell.y) * 0.5, z_, minf(z_, cell.y)), "room:kick:" + str(who.user_id))
 
 
 func _round(t: Texture2D, c: Vector2, z: float, tint: Color) -> void:
@@ -487,22 +535,25 @@ func _ask(c: Rect2, a: float) -> void:
 		KvSigns.draw(f, "people" if r.online() else "no_line", c.position + Vector2(c.size.x * 0.5, h * 0.075), h * 0.034, Color(KvHomeFace.COLD, a))
 		f._say(Vector2(c.position.x + h * 0.03, c.position.y + h * 0.158), KvHomeFace.tr_s("No friends yet") if r.online() else KvHomeFace.tr_s("No line to the server"), 0.034, Color(KvHomeFace.INK, a), HORIZONTAL_ALIGNMENT_CENTER, c.size.x - h * 0.06)
 		return
-	var tall := h * 0.078
-	for i in mini(r.friends.size(), int(c.size.y / tall)):
+	var tall := maxf(finger(), h * 0.078)
+	var lines := maxi(int(c.size.y / tall), 1)
+	var cols := 1 if r.friends.size() <= lines else 2
+	var w := (c.size.x - h * 0.012 * (cols - 1)) / cols
+	for i in mini(r.friends.size(), lines * cols):
 		var p: Dictionary = r.friends[i]
 		var on := KvLobby.awake(p)
-		var q := Rect2(c.position + Vector2(0, i * tall), Vector2(c.size.x, tall - h * 0.010))
+		var q := Rect2(c.position + Vector2((i % cols) * (w + h * 0.012), (i / cols) * tall), Vector2(w, tall - h * 0.010))
 		f._card(q, "room:invite:" + str(p.user_id), false, a)
-		f.draw_circle(q.position + Vector2(h * 0.032, q.size.y * 0.5), h * 0.008, Color(0.56, 0.90, 0.50, a) if on else Color(KvHomeFace.INK, 0.25 * a), true, -1.0, true)
-		f._say(q.position + Vector2(h * 0.060, h * 0.046), str(p.get("username", "?")), 0.034, Color(1, 1, 1, a if on else 0.6 * a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x * 0.6, f._bold)
-		KvSigns.draw(f, "come", Vector2(q.end.x - h * 0.040, q.get_center().y), h * 0.018, Color(KvHomeFace.GLOW, a))
+		f.draw_circle(q.position + Vector2(h * 0.026, q.size.y * 0.5), h * 0.008, Color(0.56, 0.90, 0.50, a) if on else Color(KvHomeFace.INK, 0.25 * a), true, -1.0, true)
+		f._say(Vector2(q.position.x + h * 0.046, q.get_center().y + h * 0.012), str(p.get("username", "?")), 0.034, Color(1, 1, 1, a if on else 0.6 * a), HORIZONTAL_ALIGNMENT_LEFT, w - h * 0.110, f._bold)
+		KvSigns.draw(f, "come", Vector2(q.end.x - h * 0.034, q.get_center().y), h * 0.018, Color(KvHomeFace.GLOW, a))
 
 
 ## Leave, invite, START.
 func _below(c: Rect2, a: float) -> void:
 	var h := f.size.y
 	var y := h * 0.792
-	var small := Vector2(h * 0.120, h * 0.130)
+	var small := Vector2(maxf(h * 0.120, finger() - h * 0.008), h * 0.130)
 	for q: Array in [["leave", "room:leave", 0], ["come" if not asks else "people", "room:ask", 1]]:
 		if q[1] == "room:ask" and r.local:
 			continue

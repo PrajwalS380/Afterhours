@@ -256,10 +256,11 @@ func _chest(c: Rect2, k: String, a: float) -> void:
 	var no := KvSeaChests.shut(k, p)
 	f._card(c, "", false, a)
 	f.draw_line(c.position + Vector2(h * 0.014, 0), Vector2(c.end.x - h * 0.014, c.position.y), Color(METAL[k], 0.9 * a), h * 0.0036, true)
-	var mid := Vector2(c.position.x + h * 0.140, c.get_center().y)
+	var left := 0.290 if c.size.x > h * 0.76 else 0.180      # a folding phone: a smaller chest, so that the words have room
+	var mid := Vector2(c.position.x + h * left * 0.5, c.get_center().y)
 	f._glow(mid, 0.17, Color(METAL[k], (0.34 if no == "" else 0.16) * a))
-	f._thing(DIR + "chest_" + k + ".webp", mid, minf(0.265, c.size.y / h * 1.25), Color(1.12, 1.10, 1.06, a) if no == "" else Color(0.62, 0.66, 0.74, a))
-	var x := c.position.x + h * 0.290
+	f._thing(DIR + "chest_" + k + ".webp", mid, minf(left - 0.025, c.size.y / h * 1.25), Color(1.12, 1.10, 1.06, a) if no == "" else Color(0.62, 0.66, 0.74, a))
+	var x := c.position.x + h * left
 	var wide := c.end.x - x - h * 0.020
 	f._say(Vector2(x, c.position.y + h * 0.047), chest_word(k), 0.042, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, wide - h * 0.165, f._bold)
 	var odds := KvSeaChests.odds(k, p)
@@ -291,6 +292,8 @@ func _chest(c: Rect2, k: String, a: float) -> void:
 	if _asked > 0:                           # one after the other
 		no = "short"
 	f._card(b, "chest:open:" + k if no == "" else "", no == "", a)
+	if no == "":                             # as high as a finger
+		f._hit(b.grow_individual(0, maxf(KvHomeFace.FINGER * KvHomeFace.dp(f.size) - b.size.y, 0.0), 0, 0), "chest:open:" + k)
 	var with := "kauri" if of.kauri > 0 else "moti"
 	coin(f, with, b.position + Vector2(h * 0.034, h * 0.039), 0.050 if with == "kauri" else 0.040, a if no == "" else 0.55 * a)
 	f._say(b.position + Vector2(h * 0.062, h * 0.054), str(maxi(of.kauri, of.moti)), 0.042, Color(1.0, 0.90, 0.66, a) if no == "" else Color(1.0, 0.62, 0.52, 0.8 * a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.076, f._bold)

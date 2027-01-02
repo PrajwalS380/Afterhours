@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 ## The home pages on phones of six sizes, in both languages (AD-2): nothing cut off, nothing under the notch, every button
 ## as large as a finger. `HomeRuler` measures; here stands what has to be looked at.
 
-const OPEN := {"room": 59, "wreck": 11, "bazaar": 5}      ## page → findings that are known
+const OPEN := {}                          ## page → findings that are known: none any more
 
 
 func _purse() -> void:
@@ -95,7 +95,7 @@ func test_every_page_on_every_phone() -> void:
 	for k: String in all:
 		print("  %s  [%s]" % [k, ", ".join(m.found[k])])
 	print("measured %d pages" % n)
-	# Lead B's pages still have small buttons (told in box/agent-d.md). OPEN may only shrink; everything else has to be clean.
+	# OPEN may only shrink; everything else has to be clean.
 	var open := {}
 	var rest := []
 	for k: String in all:
@@ -126,3 +126,46 @@ func test_the_page_starts_below_a_camera_at_the_top() -> void:
 	assert_eq([h.face.position.y, h.face.size.y], [0.0, all.y])
 	h.free()
 	KvPurse._one = null
+
+
+## A room with ten in it, every rule, guests to send away, friends to ask, and four invitations outside.
+func test_full_rooms_on_every_phone() -> void:
+	_purse()
+	KvHomeFace._shown_once = true
+	var m := HomeRuler.new()
+	add_child(m)
+	m.open()
+	var f := m.face
+	for phone: String in HomeRuler.PHONES:
+		m.as_phone(phone)
+		for mode: String in KvRoomPage.MODES:
+			f.show_page("room")
+			var r := f.room.r
+			r.looking = false
+			r._make_here(mode)
+			r.local = false
+			r.room.code = "K7QP2M"
+			r.room.kv.key = "none"
+			for together: bool in [true, false]:      # all in two teams, or each in their own
+				r.room.members.resize(1)
+				var most: int = mini(10, r.many()) if r.many() > 1 else 10
+				for i in range(1, most):
+					r.room.members.append({"user_id": "u%d" % i, "username": "Friend %d" % i, "team": i % 2 if together else i, "owner": false, "here": i != 2})
+				if together and KvMatch.sides_of(mode) or not together and not KvMatch.sides_of(mode) and int(r.room.get("team_size", 1)) <= 2:
+					await m.measure("full room %s" % mode)
+			f.room.asks = true
+			r.friends = range(8).map(func(i: int) -> Dictionary: return {"user_id": "f%d" % i, "username": "Friend %d" % i, "status": "online"})
+			await m.measure("friends")
+			f.room.asks = false
+			r.room = {}
+			r.invites = range(4).map(func(i: int) -> Dictionary: return {"id": "i%d" % i, "from": {"username": "Friend %d" % i}, "mode": mode, "people": 3})
+			await m.measure("invitations")
+			r.invites = []
+			r.friends = []
+	m.close()
+	m.queue_free()
+	KvLobby._kept = null
+	KvPurse._one = null
+	for k: String in m.found:
+		print("  %s  [%s]" % [k, ", ".join(m.found[k])])
+	assert_eq(m.found.keys(), [], "a full room fits too")

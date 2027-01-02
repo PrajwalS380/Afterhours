@@ -2,6 +2,7 @@ extends Node
 ## The chawl and the godown (K-56) and the tram shed (K-60, --only 2, every other two seconds at a sprint, without a coat; --only 3: up its stairs, a shot from above, down again) and the cinema (W-4, --only 4) and the school (--only 5) in the survival night on the big island, through the real camera: somebody runs through both with
 ## a gun in hand. Real walking, real walls, real lamps; the way is written down below, the others are kept away, you can't die.
 ##   xvfb-run -a godot --path . --resolution 1280x576 --fixed-fps 30 --write-movie film.avi res://tests/tools/kv_houses_film.tscn -- [--tier 1] [--only 1]
+##   … -- --only 5 --walks 6       the same way six times, each a little different: one walk alone is right to about 2 points only
 ##   … -- --shots "1.0,a;2.2,b" --out <dir>        pictures at these seconds
 ## Prints how near the camera came, and where: chapter 71 wants less than 5 % of the time below 1.2 m.
 
@@ -32,6 +33,10 @@ var _near := 0
 var _where := {}                           ## where it is near: each place of 2 m → [frames, nearest]
 var _all := 0
 var _shots: Array = []
+var _walks := 1
+var _walk := 0
+var _each: Array = []                      ## of each walk so far: % of the time too near
+var _hand := [5.0, 2.6, 0.95, 0.0]         ## how a hand steers: how fast it turns, how far ahead it looks, how far the thumb is out, when it sprints
 
 
 func _ready() -> void:
@@ -57,6 +62,7 @@ func _ready() -> void:
 	_n._others_go(false)
 	_n.stopped.new_night(0, 0)
 	_lists = a.has("list")
+	_walks = int(a.get("walks", 1))
 	if a.has("only"):
 		_scene = int(a.only)
 		_last = _scene
@@ -146,15 +152,15 @@ func _physics_process(dt: float) -> void:
 		w.place(_way[_i] + Vector3.UP * 0.05, w.eye.yaw)
 	var e := w.eye
 	if not there:
-		var f := _ahead(here, 2.6) - here
+		var f := _ahead(here, _hand[1]) - here
 		var turn := wrapf(atan2(-f.x, -f.z) - e.yaw, -PI, PI)
-		e.yaw += clampf(turn * 5.0, -2.8, 2.8) * dt                          # as a thumb turns it
+		e.yaw += clampf(turn * _hand[0], -2.8, 2.8) * dt                          # as a thumb turns it
 		e.pitch = lerpf(e.pitch, clampf(atan2(f.y, Vector2(f.x, f.z).length()) * 0.6 - 0.10, -0.45, 0.30), 1.0 - exp(-4.0 * dt))
 	else:
 		e.yaw += 0.5 * sin(_rest * 1.6) * dt
 	var push := Vector2(to.dot(Vector2(cos(e.yaw), -sin(e.yaw))), to.dot(Vector2(-sin(e.yaw), -cos(e.yaw))))
-	w.screen.move = Vector2.ZERO if there else push.normalized() * 0.95
-	w.screen.sprinting = SCENES[_scene].size() > 3 and SCENES[_scene][3] == "sprints" and not there and fmod(_s, 4.0) > 2.0
+	w.screen.move = Vector2.ZERO if there else push.normalized() * _hand[2]
+	w.screen.sprinting = SCENES[_scene].size() > 3 and SCENES[_scene][3] == "sprints" and not there and fmod(_s + _hand[3], 4.0) > 2.0
 	_all += 1
 	var far := e.global_position.distance_to(here + Vector3.UP * 1.5)
 	if far < 1.2:
@@ -163,7 +169,16 @@ func _physics_process(dt: float) -> void:
 		var was: Array = _where.get(at, [0, 9.0, here, here])
 		_where[at] = [was[0] + 1, far, here, e.global_position] if far < was[1] else [was[0] + 1, was[1], was[2], was[3]]
 	if there and _rest > 1.6:
-		if _scene < _last:
+		if _walk < _walks - 1:
+			_walk += 1
+			_each.append(100.0 * _near / _all)
+			_near = 0
+			_all = 0
+			var r := RandomNumberGenerator.new()
+			r.seed = _walk * 7
+			_hand = [r.randf_range(3.5, 7.0), r.randf_range(1.9, 3.4), r.randf_range(0.8, 1.0), r.randf_range(0.0, 4.0)]
+			_begin()
+		elif _scene < _last:
 			_scene += 1
 			_begin()
 		else:
@@ -171,7 +186,9 @@ func _physics_process(dt: float) -> void:
 			worst.sort_custom(func(x: String, y: String) -> bool: return _where[x][0] > _where[y][0])
 			for x: String in worst.slice(0, 6):
 				print("NEAR at %s: %.1f s, nearest %.2f m, somebody at %s, the camera at %s" % [x, _where[x][0] / 30.0, _where[x][1], _where[x][2].snappedf(0.01), _where[x][3].snappedf(0.01)])
-			print("FILM DONE %.1f s, camera nearer than 1.2 m in %.1f %%" % [_s, 100.0 * _near / _all])
+			_each.append(100.0 * _near / _all)
+			var mean: float = _each.reduce(func(x: float, y: float) -> float: return x + y) / _each.size()
+			print("FILM DONE %.1f s, camera nearer than 1.2 m in %.1f %%%s" % [_s, mean, "" if _each.size() < 2 else " on average of " + str(_each.map(func(x: float) -> float: return snappedf(x, 0.1)))])
 			set_physics_process(false)
 			get_tree().quit()
 
