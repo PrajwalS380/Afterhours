@@ -448,7 +448,7 @@ def check(q, seeds=range(1, 25)):
     pushed, near = (float(np.mean([f[k] for f in fights])) for k in (2, 3))
     if near > 0.05:
         bad.append("the camera is nearer than 1.2 m for %.1f %% of the time" % (near * 100))
-    print("== camera: nearer than 1.2 m for %.1f %% of the time if every wall pushes it, %.1f %% if inner walls are cut open for it (chapter 71)" % (pushed * 100, near * 100))
+    print("== camera: nearer than 1.2 m for %.1f %% of the time if every wall pushes it, %.1f %% if inner walls are cut open for it (chapter 71; a person here stands more than they run, so this is kind: what decides is the film in the real game, kv_houses_film.tscn)" % (pushed * 100, near * 100))
     print("== %s: %d rooms, %d boxes" % (q["id"], len(q["rooms"]), len(q["boxes"])))
     print("   rooms: " + ", ".join("%s %.0f m²" % a for a in areas))
     print("   ways in: %d doors on the ground, on %d sides, %d high ones; ways of a room: %s" % (len(ground), len(sides), len(high), ", ".join("%s %d" % (k, len(v)) for k, v in links.items())))

@@ -160,8 +160,8 @@ func _physics_process(dt: float) -> void:
 	if far < 1.2:
 		_near += 1
 		var at := "%s %s" % [SCENES[_scene][0], (_town.at.affine_inverse() * here).snapped(Vector3(2, 1, 2))]
-		var was: Array = _where.get(at, [0, 9.0])
-		_where[at] = [was[0] + 1, minf(was[1], far)]
+		var was: Array = _where.get(at, [0, 9.0, here, here])
+		_where[at] = [was[0] + 1, far, here, e.global_position] if far < was[1] else [was[0] + 1, was[1], was[2], was[3]]
 	if there and _rest > 1.6:
 		if _scene < _last:
 			_scene += 1
@@ -170,7 +170,7 @@ func _physics_process(dt: float) -> void:
 			var worst := _where.keys()
 			worst.sort_custom(func(x: String, y: String) -> bool: return _where[x][0] > _where[y][0])
 			for x: String in worst.slice(0, 6):
-				print("NEAR at %s: %.1f s, nearest %.2f m" % [x, _where[x][0] / 30.0, _where[x][1]])
+				print("NEAR at %s: %.1f s, nearest %.2f m, somebody at %s, the camera at %s" % [x, _where[x][0] / 30.0, _where[x][1], _where[x][2].snappedf(0.01), _where[x][3].snappedf(0.01)])
 			print("FILM DONE %.1f s, camera nearer than 1.2 m in %.1f %%" % [_s, 100.0 * _near / _all])
 			set_physics_process(false)
 			get_tree().quit()

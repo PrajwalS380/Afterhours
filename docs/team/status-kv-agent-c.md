@@ -80,7 +80,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - **The cinema's two crates** upstairs (Agent D's find): 10 cm more room from the door line.
 - Ways on the ground floor didn't begin in front of the playground at first; the tests found it. Its own ground is now 50 x 32 m.
 - **Table of what can be seen**, made anew with the school in it: 343 of 2.3 million pairs missing, through slits of at most 49 x 11, 16 x 23 and 14 x 49 pixels.
-- **Camera in the real game** (`kv_houses_film.tscn -- --only 5`): nearer than 1.2 m in 8.8 % of 40 s, each time 0.2 to 0.4 s in a doorway or beside a cupboard. `fight_check` reckons 3.7 %. T6 gave 9.3 % in the same kind of film. That's over the 5 % of chapter 71.
+- **Camera in the real game** (`kv_houses_film.tscn -- --only 5`): nearer than 1.2 m in 8.8 % of 40 s, each time 0.2 to 0.4 s in a doorway or beside a cupboard. `fight_check` reckons 3.7 %, too kind: the film decides, its text says so now. T6 gave 9.3 % in the same kind of film. That's over the 5 % of chapter 71.
 - **Weight on Middle:** heaviest picture of the sheet 360,968 triangles and 206 draws, with eleven people.
 
 ## K-58: light on people in the island's houses, and the black tyres (`renders/K-58-light.webp`, left before, right after)
