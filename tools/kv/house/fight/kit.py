@@ -38,7 +38,7 @@ def _who():
     got = "?"
     while f:
         c = f.f_code
-        if c.co_filename.endswith(("dress.py", "dress2.py", "dress3.py", "dress4.py", "things.py")) and not c.co_name.startswith("<"):
+        if c.co_filename.endswith(("dress.py", "dress2.py", "dress3.py", "dress4.py", "dress5.py", "things.py")) and not c.co_name.startswith("<"):
             got = c.co_name
             break
         f = f.f_back
@@ -66,6 +66,7 @@ class Kit:
         self.only = None                                 # 1 or 2: what is made now stands in for finer things, at this level only
         self.who = []
         self.least = 0.0                                   # slanted edges narrower than this are left away: 12 faces in place of 44
+        self.worn = None                                 # how much more or less paint is gone: function of the corners and their way out
         self.V = []                                      # which piece a corner belongs to
 
     # ------------------------------------------------ the one way in
@@ -96,6 +97,8 @@ class Kit:
         c = np.array(tint if tint is not None else s.colour, float)
         self.P.append(a), self.N.append(n), self.T.append(t), self.UV.append(np.asarray(uv, float).reshape(-1, 2))
         self.C.append(np.tile([*c, s.wear], (k, 1)))
+        if self.worn and s.layer == ID["paint"]:
+            self.C[-1][:, 3] = np.clip(s.wear * self.worn(p, n), 0, 1)
         self.M.append(np.tile([s.layer, s.under, s.grime, 0.5 + s.shine * 0.5], (k, 1)))
         self.L.append(np.tile([s.metal, s.glow], (k, 1)))
         self.K += [self.chunk] * k

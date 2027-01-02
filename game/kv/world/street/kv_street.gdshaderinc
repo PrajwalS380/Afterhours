@@ -202,7 +202,8 @@ void fragment() {
 	float stand = 0.0;
 	if (up > 0.7 && wet > 0.55) {
 		vec4 basin = texture(form_wide, vec3(place.xz * 0.06, 1.0));
-		stand = smoothstep(0.0, 0.10, w * 1.25 - 0.45 - f.a * 0.5 - basin.a * 0.55 + smoothstep(0.02, -0.035, place.y) * 0.10) * step(0.55, wet);
+		float dry = a == 4 && feel.x > 0.6 ? (1.0 - slow) * 0.55 : 0.0;                         // old paving (the school's yard) has sunk here and there: water stands in those places, and in the joints of the others
+		stand = smoothstep(0.0, 0.10, w * 1.25 - 0.45 - dry - f.a * 0.5 - basin.a * 0.55 + smoothstep(0.02, -0.035, place.y) * 0.10) * step(0.55, wet);
 	}
 	rough = clamp(mix(rough, 0.05, stand), 0.05, 1.0);
 	slope *= 1.0 - stand * 0.97;

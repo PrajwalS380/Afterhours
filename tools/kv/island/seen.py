@@ -1,6 +1,6 @@
 """Which plots of the island's plants and which houses can be seen from where in the lane and the port (K-64)? The rest need not be drawn.
     godot --headless --path . res://tests/tools/kv_growth_seen.tscn -- DIR
-    python3 tools/kv/island/seen.py DIR/seen.json [--check]
+    python3 tools/kv/island/seen.py DIR/seen.json [--check [--add] [--other]]      (--add writes what the check finds missing into the table, --other looks along other lines)
 Writes game/kv/world/island/seen.bin. For each spot of 3 m, at two heights over the ground and for who stands in a house of the lane or outside, lines are drawn to points all over each
 plant of a plot, or all over the box around a house, the same lines every time. Where a neighbour sees
 something and the spot itself doesn't, many more lines are drawn, also from BORDER metres around the spot. Needs numpy, embreex."""
@@ -125,6 +125,12 @@ def size_of(pair):
     return best
 
 
+def write(near):
+    maps = np.packbits(near.transpose(3, 2, 0, 1).reshape(len(PLOTS), 4, -1), axis=2, bitorder="little")
+    b = q["made"].encode() + struct.pack("<H", len("|".join(PLOTS))) + "|".join(PLOTS).encode() + maps.tobytes()
+    OUT.write_bytes(struct.pack("<I", len(b)) + gzip.compress(b, 9, mtime=0))
+
+
 def main():
     with Pool(4) as pool:
         if "--check" in sys.argv:                     # with other lines: is anything seen that the table calls hidden?
@@ -133,12 +139,14 @@ def main():
             n = len(b[2:2 + at].split(b"|"))
             told = np.unpackbits(np.frombuffer(b, np.uint8, -1, at + 2).reshape(n, 4, -1), axis=2, bitorder="little")[:, :, :DEEP * WIDE]
             told = told.reshape(n, 4, DEEP, WIDE).transpose(2, 3, 1, 0).astype(bool)
-            got = np.stack([a for a, _ in pool.starmap(row, [(j, 6, 7) for j in range(DEEP)])])
+            got = np.stack([a for a, _ in pool.starmap(row, [(j, 6, 8 if "--other" in sys.argv else 7) for j in range(DEEP)])])
             lost = np.argwhere(got & ~told)
             print("CHECK %d of %d seen pairs are missing in the table" % (len(lost), got.sum()))
             big = pool.map(size_of, [tuple(v) for v in lost], chunksize=1)
             big.sort(reverse=True)
             print("CHECK widest in the picture, pixels at 1280 wide: " + ", ".join("%d x %d %s from x %.0f z %.0f" % v for v in big[:12]))
+            if "--add" in sys.argv:
+                write(told | got)
             return
         got, there = (np.stack(v) for v in zip(*pool.map(row, range(DEEP))))
         near = got.copy()
@@ -151,9 +159,7 @@ def main():
     near = got | again
     for v in range(4):                                # where nobody stands so: as for who stands the other way
         near[:, :, v][~there[:, :, v]] = near[:, :, v ^ 1][~there[:, :, v]]
-    maps = np.packbits(near.transpose(3, 2, 0, 1).reshape(len(PLOTS), 4, -1), axis=2, bitorder="little")
-    b = q["made"].encode() + struct.pack("<H", len("|".join(PLOTS))) + "|".join(PLOTS).encode() + maps.tobytes()
-    OUT.write_bytes(struct.pack("<I", len(b)) + gzip.compress(b, 9, mtime=0))
+    write(near)
     print("SEEN %d plots and houses, %d spots, %.0f %% of all pairs seen (%.0f %% at first), %d bytes" % (len(PLOTS), WIDE * DEEP * 4, near.mean() * 100, got.mean() * 100, OUT.stat().st_size))
 
 
