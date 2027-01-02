@@ -25,7 +25,7 @@ for n in Asha Bina "Whole --whole --ticket whole.sig --drop"; do
 done
 FAILED=0
 for p in "${PIDS[@]}"; do wait "$p" || FAILED=1; done
-grep -h "KV PHONE" "$D"/* || true
+grep -h "KV PHONE\|^CORRECTION" "$D"/* || true
 for log in "$D"/*; do tools/ci/check_log.sh "$log" >/dev/null || { echo "::error::errors in $(basename "$log")"; tools/ci/check_log.sh "$log" | head -20; FAILED=1; }; done
 grep -q "BRAIN kv_case_places ok" "$D/brain" || { echo "::error::no case came from the brain"; cat "$D/brain"; FAILED=1; }
 exit $FAILED

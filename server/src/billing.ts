@@ -156,6 +156,16 @@ function billingOnGoogleNotice(ctx: nkruntime.Context, logger: nkruntime.Logger,
 // Takes the coins of a receipt back and marks it, in one step; whatever was already spent becomes a debt. False: look again.
 function billingReverse(nk: nkruntime.Nakama, logger: nkruntime.Logger, rec: { [key: string]: any }, receipt: nkruntime.StorageObject): boolean {
   const user = String(rec.user);
+  if (nk.usersGetId([user]).length === 0) {      // they deleted their account: no coins left to take, and a failure here makes Google ask for ever
+    try {
+      nk.storageWrite([{ collection: BILLING_RECEIPTS, key: receipt.key, userId: SYSTEM_USER,
+        value: Object.assign({}, rec, { refunded: true, refunded_at: socNow() }), version: receipt.version, permissionRead: 0, permissionWrite: 0 }]);
+    } catch (e) {
+      return false;
+    }
+    logger.info("coin reversal: the account is deleted, nothing to take back");
+    return true;
+  }
   const coin = String(rec.coin || COIN);
   const coins = Number(rec.coins || 0);
   const owes = coin === COIN ? "owed" : "owed_" + coin;

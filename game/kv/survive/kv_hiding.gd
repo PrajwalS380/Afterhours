@@ -8,6 +8,8 @@ const LOW := 0.75                        ## m a thing must be high, and
 const HIGH := 1.42                       ## not higher, or nobody shoots over it
 const OFF := 0.48                        ## m from it to the middle of who hides
 const CELL := 8.0
+const SHOULDERS := 0.24                  ## m from the middle to each
+const TRIES := 14                        ## of the nearest places the eyes look at
 
 const BACK := 0.38                       ## m behind the edge of a wall, and
 const OUT := 0.42                        ## beside it, to shoot
@@ -95,7 +97,7 @@ func near(space: PhysicsDirectSpaceState3D, me: Vector3, eye: Vector3, most: flo
 		for t: Array in moving.call():
 			_beside(list, t, me, eye, most)
 	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	for o: Array in list.slice(0, 8):
+	for o: Array in list.slice(0, TRIES):
 		var tall: bool = o.size() > 2
 		var peek: Vector3 = o[-1]
 		if not hides(space, o[1], eye, tall) or not _over(space, peek, eye) or tall and not _free(space, o[1], peek):
@@ -108,20 +110,55 @@ func near(space: PhysicsDirectSpaceState3D, me: Vector3, eye: Vector3, most: flo
 	return []
 
 
-## The sides of a low thing that lie away from the gun.
+## Behind a low thing, seen from the gun: where the line through its middle comes out of it, and, on a long one, the place nearest to
+## me too. Both shoulders have to lie in its shadow (D-2030; four fixed places beside it often weren't behind it at all).
 func _beside(list: Array, t: Array, me: Vector3, eye: Vector3, most: float) -> void:
 	if absf(t[1] - me.y) > 0.8:
 		return
 	var r: Rect2 = t[0]
+	var from := Vector2(eye.x, eye.z)
+	var round_ := r.grow(OFF)
+	if round_.has_point(from):
+		return
 	var c := r.get_center()
-	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-		var p := c + side * (r.size * 0.5 + Vector2.ONE * OFF)
-		if side.dot(Vector2(eye.x, eye.z) - p) > -0.3 * p.distance_to(Vector2(eye.x, eye.z)):
-			continue                             # it isn't between them
+	var through := [c]
+	if maxf(r.size.x, r.size.y) > 1.6:
+		var m := Vector2(me.x, me.z)
+		var thin := r.grow_individual(-minf(0.45, r.size.x * 0.5), -minf(0.45, r.size.y * 0.5), -minf(0.45, r.size.x * 0.5), -minf(0.45, r.size.y * 0.5))
+		through.append(m.clamp(thin.position, thin.end))
+	for q: Vector2 in through:
+		var way := (q - from).normalized()
+		var p := q + way * _out_of(round_, q, way)
+		var side := way.orthogonal() * SHOULDERS
+		if not (_crosses(r, from, p + side) and _crosses(r, from, p - side)):
+			continue
 		var at := Vector3(p.x, t[1], p.y)
 		var far := at.distance_to(me)
 		if far < most:
 			list.append([far + maxf(me.distance_to(eye) - at.distance_to(eye), 0.0) * 0.8, at])      # rather not towards the gun
+
+
+## m from a place inside to the edge, that way.
+static func _out_of(r: Rect2, q: Vector2, way: Vector2) -> float:
+	var x := INF if absf(way.x) < 0.001 else ((r.end.x if way.x > 0.0 else r.position.x) - q.x) / way.x
+	var z := INF if absf(way.y) < 0.001 else ((r.end.y if way.y > 0.0 else r.position.y) - q.y) / way.y
+	return minf(x, z)
+
+
+static func _crosses(r: Rect2, a: Vector2, b: Vector2) -> bool:
+	var d := b - a
+	var lo := 0.0
+	var hi := 1.0
+	for k in 2:
+		if absf(d[k]) < 0.0001:
+			if a[k] < r.position[k] or a[k] > r.end[k]:
+				return false
+			continue
+		var one := (r.position[k] - a[k]) / d[k]
+		var two := (r.end[k] - a[k]) / d[k]
+		lo = maxf(lo, minf(one, two))
+		hi = minf(hi, maxf(one, two))
+	return lo <= hi
 
 
 ## Is somebody who crouches (or stands) at `at` out of sight from there, with both shoulders?

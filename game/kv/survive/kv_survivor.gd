@@ -70,6 +70,7 @@ var _look_in := 0.0
 var _sees_foe := ""
 var _walk_s := 0.0                       ## a room's fight: nearer now, no more standing far away
 var _cover := Vector3.INF                ## behind this they fight (KvHiding, D-1937)
+var _cover_from := ""                     ## from whom
 var _peek := Vector3.INF                 ## and from here they shoot: the same place, standing, or a step out of the wall's edge
 var _via := Vector3.INF                  ## and round this corner they get there. INF: they're past it
 var _cover_s := 0.0                      ## s since they chose it
@@ -169,7 +170,7 @@ func _physics_process(dt: float) -> void:
 	if want == "watch" and aims_at == "" and _arrived():
 		facing = rotate_toward(facing, _watch_yaw, dt * 4.0)
 	_cover_in -= dt
-	if _cover != Vector3.INF and _cover_tick != _tick:      # something else matters more now
+	if _cover != Vector3.INF and _tick - _cover_tick > 12:      # something else matters more now; a step over a kerb is nothing else
 		_leave_cover(1.0)
 	if p.state == "up":
 		_throws(dt)
@@ -898,6 +899,8 @@ func _under_way(dt: float) -> void:
 	if _look_in <= 0.0:
 		_look_in = 0.4
 		_sees_foe = foe if foe != "" and angry_s > 0.0 and _alive(foe) else ""
+		if _sees_foe == "" and _cover != Vector3.INF and _alive(_cover_from):      # who ducks doesn't see them, and knows all the same that they are there (D-2030)
+			_sees_foe = _cover_from
 		if _sees_foe == "" and fists.gun != null and _no_peace():      # quiet ones only answer guns, and who comes too near
 			_sees_foe = _in_sight(kind in ["careful", "helper"] and want != "watch")
 		_warns = _sees_foe != foe and not rules.dares()
@@ -1096,10 +1099,11 @@ func _behind(who: String, gap: float, dt: float) -> bool:
 		_cover_in = 1.4
 		if _rng.randf() > 0.45 + 0.5 * sharp(night.level) or not night.sees(id, who):
 			return false
-		var found: Array = night.hiding().near(space, at(), eye, 9.0 if _has_time() else 3.0)
+		var found: Array = night.hiding().near(space, at(), eye, 12.0 if _has_time() else 5.0)
 		if found.is_empty():
 			return false
 		_cover = found[0]
+		_cover_from = who
 		_peek = found[1]
 		_via = found[2]
 		_cover_s = 0.0
@@ -1125,7 +1129,7 @@ func _behind(who: String, gap: float, dt: float) -> bool:
 	var to := ((_via if _via != Vector3.INF else _peek if edge and _down_s <= 0.0 else _cover) - at()) * Vector3(1, 0, 1)
 	if to.length() > (0.15 if edge else 0.28):
 		_way_s += dt
-		if _way_s > 4.0:
+		if _way_s > 5.0:
 			_leave_cover(6.0)
 			return false
 		low_s = 0.0
