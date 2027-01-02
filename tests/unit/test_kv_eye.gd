@@ -292,3 +292,21 @@ func _stands_behind(size: Vector3, at: Vector3) -> float:
 	t.free()
 	e.queue_free()
 	return z
+
+
+## In a house, too: a wall close behind your right shoulder and room behind the left one (D-2027). It changes over, and stays there a while.
+func test_indoors_it_takes_the_shoulder_that_has_room() -> void:
+	var t := _thing(Vector3(4.0, 6, 3.0), Vector3(2.35, 3, 2.1))
+	var e := _eye()
+	e.room = 1.0
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_look(e, 3.0)
+	assert_true(e.global_position.z > 1.6, "there is room, and it takes it: %.2f" % e.global_position.z)
+	assert_true(e.global_position.x < -0.3, "over the other shoulder: %.2f" % e.global_position.x)
+	t.free()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_look(e, 3.0)
+	assert_true(e.global_position.x > 0.3, "and back to yours when there is room again: %.2f" % e.global_position.x)
+	e.queue_free()
