@@ -90,6 +90,25 @@ func _upstairs(rng: RandomNumberGenerator) -> void:
 		put(["wool", "oilskin", "padded"][rng.randi() % 3], w * Vector3(0, -0.95, 0.12), w.basis.get_euler().y)
 
 
+var _spot := -2                          ## where in KvSeen's table the eye was last
+
+
+## What hangs in a room nobody can look into from here isn't drawn (K-65). The hand finds it as before.
+func _process(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var spot := KvSeen.from(cam.global_position, KvSeen.level)
+	if spot == _spot:
+		return
+	_spot = spot
+	for d: Dictionary in hang:
+		if d.node:
+			if d.space == KvSeen.ASK:
+				d.space = KvSeen.space_of(d.at)
+			d.node.visible = KvSeen.is_in(spot, d.space)
+
+
 ## A piece in the world. Also what somebody had to leave behind.
 func put(kind: String, at: Vector3, turn := 0.0, lying := false) -> Dictionary:
 	var n := Node3D.new()
@@ -104,7 +123,7 @@ func put(kind: String, at: Vector3, turn := 0.0, lying := false) -> Dictionary:
 	mark.scale = Vector3.ONE * (0.4 if lying else 1.0)
 	n.add_child(mark)
 	KvShelters.only_near(n, KvShelters.by_tier(SEEN_M))
-	var d := {"id": "coat/%d" % hang.size(), "kind": kind, "at": at, "node": n, "free": true, "for": ""}
+	var d := {"id": "coat/%d" % hang.size(), "kind": kind, "at": at, "node": n, "space": KvSeen.ASK, "free": true, "for": ""}
 	d.turn = turn
 	d.lying = lying
 	hang.append(d)

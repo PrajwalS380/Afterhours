@@ -62,6 +62,7 @@ func lay(mesh: Mesh, box: Vector3, where_: Transform3D, seen := false) -> int:
 		d.multimesh.set_instance_transform(i, list[i])
 		if coloured:
 			d.multimesh.set_instance_color(i, Color.WHITE)
+	d.visible = d.visible and list.size() > 1 or seen      # nothing is drawn before one of them is somewhere (K-65)
 	all.append(p)
 	return all.size() - 1
 
@@ -72,6 +73,7 @@ func hold(i: int, where_: Transform3D) -> void:
 	if not p.free:
 		p.at = where_
 		p.drawn.set_instance_transform(p.place, where_)
+		_there(p)
 
 
 func let_go(i: int, speed: Vector3, spin := Vector3.ZERO) -> void:
@@ -79,12 +81,21 @@ func let_go(i: int, speed: Vector3, spin := Vector3.ZERO) -> void:
 	if p.free:
 		return
 	p.free = true
+	_there(p)
 	p.at = global_transform * p.at
 	p.was = p.at
 	p.speed = global_basis * speed
 	p.spin = global_basis * spin
 	set_physics_process(true)
 	set_process(true)
+
+
+func _there(p: Piece) -> void:
+	if p.at == NOWHERE:
+		return
+	for d: MultiMeshInstance3D in _drawn.values():
+		if d.multimesh == p.drawn:
+			d.visible = true
 
 
 func paint(i: int, c: Color) -> void:

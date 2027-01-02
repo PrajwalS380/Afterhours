@@ -45,6 +45,46 @@ func _ready() -> void:
 			box = b if box.size == Vector3.ZERO else box.merge(b)
 		box = box.grow(0.1)
 		things.append([n, 1, box.position.x, box.position.y, box.position.z, box.end.x, box.end.y, box.end.z])
+	for id: String in lane.houses:                            # what stands in each storey of the lane's houses: points of the things themselves
+		var h: KvHouse = lane.houses[id]
+		var at := {}
+		for n: String in h.parts:
+			if KvHouse.kind_of(n) not in ["furniture", "small"]:
+				continue
+			var v := PackedVector3Array()
+			for i in h.parts[n].mesh.get_surface_count():
+				v.append_array(h.parts[n].mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX])
+			var k := KvHouse.things_of(id, n)
+			for i in 150:
+				var p: Vector3 = h.transform * v[i * v.size() / 150]
+				things.append([k, 0, p.x, p.y, p.z, p.x, p.y, p.z])
+	var clocks: PackedVector3Array = lane.clocks.cases.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for i in 400:
+		var p: Vector3 = lane.clocks.transform * clocks[i * clocks.size() / 400]
+		things.append(["clocks", 0, p.x, p.y, p.z, p.x, p.y, p.z])
+	for q: Array in KvSeen.spaces:
+		var b: AABB = q[1].grow(-0.03)
+		things.append([q[0], 0, b.position.x, b.position.y, b.position.z, b.end.x, b.end.y, b.end.z])
+	for t: Dictionary in KvTowns.all():
+		var at_: Rect2 = t.rect.grow(1.0)
+		var low := KvGroundPlan.the().level(at_.get_center().x, at_.get_center().y)
+		things.append(["town " + t.id, 1, at_.position.x, low - 2.0, at_.position.y, at_.end.x, low + 20.0, at_.end.y])
+	for f: Array in lane.wide_look._far:                       # points of the ground itself, where it isn't paved or under water
+		for q: Array in f[2]:
+			var piece: Rect2 = q[0]
+			for i in 400:
+				var p := piece.position + Vector2(fmod(i * 0.618034, 1.0), (i + 0.5) / 400.0) * piece.size
+				var high := KvGroundPlan.the().level(p.x, p.y)
+				if high > KvFar.SEA - 0.6 and not KvGrowth.PAVED.any(func(b: Rect2) -> bool: return b.grow(-2.0).has_point(p)):
+					things.append([KvGroundLook.name_of(piece), 0, p.x, high + 0.1, p.y, p.x, high + 0.1, p.y])
+	var far := KvFar.new()
+	far.quarter = true
+	add_child(far)
+	for i in far.city.size():                                  # its shader draws far things up to 1.6 times as high
+		var v: PackedVector3Array = far.city[i].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for k in 400:
+			var p := v[k * v.size() / 400]
+			things.append(["city %d" % i, 0, p.x, p.y * (1.0 + 0.6 * float(k % 2)), p.z, p.x, p.y * (1.0 + 0.6 * float(k % 2)), p.z])
 	var more := {}
 	for i in lane.quarter_look.halls.pieces.size():
 		more["hall %d" % i] = lane.quarter_look.halls.pieces[i].box
@@ -62,7 +102,7 @@ func _ready() -> void:
 		things.append([n, 1, box.position.x, box.position.y, box.position.z, box.end.x, box.end.y + (2.5 if n.begins_with("hall") else 0.5), box.end.z])
 		print("SEEN ", n, " ", box)
 	var f := FileAccess.open(OS.get_cmdline_user_args()[0].path_join("seen.json"), FileAccess.WRITE)
-	f.store_string(JSON.stringify({"still": still, "level": level, "x": r.position.x, "z": r.position.y, "wide": int(r.size.x / KvSeen.SPOT), "deep": int(r.size.y / KvSeen.SPOT), "spot": KvSeen.SPOT, "bands": KvSeen.BANDS, "things": things}))
+	f.store_string(JSON.stringify({"still": still, "level": level, "x": r.position.x, "z": r.position.y, "wide": int(r.size.x / KvSeen.SPOT), "deep": int(r.size.y / KvSeen.SPOT), "spot": KvSeen.SPOT, "bands": KvSeen.BANDS, "things": things, "made": KvSeen.fingerprint(plan), "rooms": KvSeen.rooms.map(func(r: Rect2) -> Array: return [r.position.x, r.position.y, r.end.x, r.end.y])}))
 	f.close()
 	print("SEEN %d walls, %d spots, %d things" % [still.size(), level.size(), things.size()])
 	get_tree().quit()

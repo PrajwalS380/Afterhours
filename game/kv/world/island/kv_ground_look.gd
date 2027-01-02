@@ -13,6 +13,7 @@ var skin := ShaderMaterial.new()
 var _near := []                          ## [Rect2, MeshInstance3D]
 var _far := []                           ## [Rect2, MeshInstance3D, its four near pieces]
 var _seen := Vector3.INF
+var _spot := -2                         ## where in KvSeen's table
 static var _sheets: Array[ArrayMesh] = []
 static var _noise: ImageTexture
 
@@ -65,21 +66,31 @@ func weather(wet: float) -> void:
 
 ## Each picture: which pieces are fine now.
 func see(eye: Vector3) -> void:
-	if eye.distance_squared_to(_seen) < 9.0:
+	var spot := KvSeen.from(eye, KvSeen.level)
+	if eye.distance_squared_to(_seen) < 9.0 and spot == _spot:
 		return
 	_seen = eye
+	_spot = spot
 	var t := clampi(Graphics.tier, 0, 2)
 	var e := Vector2(eye.x, eye.z)
 	for f: Array in _far:
 		var near: bool = _to(f[0], e) < MIDDLE[t]
-		(f[1] as Node3D).visible = not near
+		var any := false
 		for q: Array in f[2]:
 			var m: MeshInstance3D = q[1]
-			m.visible = near
-			if near:
+			var there := KvSeen.has(spot, name_of(q[0]))
+			any = any or there
+			m.visible = near and there
+			if m.visible:
 				var s := _sheets[0 if _to(q[0], e) < FINE[t] else 1]
 				if m.mesh != s:
 					m.mesh = s
+		(f[1] as Node3D).visible = not near and any
+
+
+## A piece's name in KvSeen's table.
+static func name_of(r: Rect2) -> String:
+	return "ground %d %d" % [int(r.position.x), int(r.position.y)]
 
 
 static func _to(r: Rect2, p: Vector2) -> float:

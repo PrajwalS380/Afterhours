@@ -24,11 +24,17 @@ static func lid(size: int, sea := false) -> ArrayMesh:
 	return _of(size, sea)[1]
 
 
+## What the things lie on. Nobody sees it before the lid moves (K-65): it has more triangles than all the rest.
+static func straw(size: int, sea := false) -> ArrayMesh:
+	return _of(size, sea)[2]
+
+
 ## All six are made once, while a night loads.
 static func _of(size: int, sea: bool) -> Array:
 	var key := size * 2 + int(sea)
 	if not _made.has(key):
-		_made[key] = [_body(size, sea), _lid(size, sea)]
+		var lies := KvBuild.new()
+		_made[key] = [_body(size, sea, lies), _lid(size, sea), lies.mesh(KvThings.material())]
 	return _made[key]
 
 
@@ -39,7 +45,7 @@ static func _tone(sea: bool, rng: RandomNumberGenerator, low := 0.82, high := 1.
 	return c
 
 
-static func _body(size: int, sea: bool) -> ArrayMesh:
+static func _body(size: int, sea: bool, lies: KvBuild) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4 + size * 10 + int(sea)
 	var b := KvBuild.new()
@@ -94,9 +100,10 @@ static func _body(size: int, sea: bool) -> ArrayMesh:
 	_arrows(b, s, sea)
 	b.uv2 = Vector2(KvBuild.WOOD, 0)
 	b.box(KvBuild.at(Vector3(0, 0.012, 0)), Vector3(s.x - 0.04, 0.018, s.z - 0.04), WOOD.darkened(0.45))
+	lies.uv2 = b.uv2
 	for i in int(210 * s.x * s.z):           # straw, as high as the things lie
 		var a := rng.randf() * TAU
-		b.box(Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, rng.randf_range(-0.25, 0.25)), Vector3(rng.randf_range(-0.5, 0.5) * (s.x - 0.24), s.y - 0.10 + rng.randf_range(-0.02, 0.012), rng.randf_range(-0.5, 0.5) * (s.z - 0.22))),
+		lies.box(Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, rng.randf_range(-0.25, 0.25)), Vector3(rng.randf_range(-0.5, 0.5) * (s.x - 0.24), s.y - 0.10 + rng.randf_range(-0.02, 0.012), rng.randf_range(-0.5, 0.5) * (s.z - 0.22))),
 			Vector3(0.006, 0.004, rng.randf_range(0.10, 0.20)), Color(0.42, 0.32, 0.13, 0.95) * rng.randf_range(0.7, 1.1) * (Color(0.72, 0.70, 0.66) if sea else Color.WHITE))
 	b.box(KvBuild.at(Vector3(0, s.y - 0.125, 0)), Vector3(s.x - 0.04, 0.01, s.z - 0.04), Color(0.24, 0.175, 0.07, 1.0))
 	if sea:

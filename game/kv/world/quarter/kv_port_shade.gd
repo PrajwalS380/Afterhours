@@ -4,7 +4,7 @@ extends Node3D
 ## neighbourhood. The drawn ones with their rails, shutters and beams were drawn once more for the moon and for each lamp.
 ##   var s := KvPortShade.new(); s.setup(plan, [whose own shadows go], lane.houses); add_child(s)
 
-const CELL := 32.0                       ## m
+const CELL := 16.0                       ## m
 const LEAST := 0.35                      ## m: what is smaller throws none
 const THROW_THEIR_OWN: Array[String] = ["furniture", "tarpaulin", "bamboo", "mat"]      ## in the lane's houses: drawn by themselves
 const SIDES := [[0, 1, 3, 2], [5, 4, 6, 7], [4, 0, 2, 6], [1, 5, 7, 3], [2, 3, 7, 6], [4, 5, 1, 0]]      ## corners, bit 1 x, bit 2 y, bit 4 z
@@ -16,6 +16,8 @@ func setup(plan: KvLanePlan, of: Array[Node], lane := {}) -> void:
 	var by := {}
 	for b in plan.blocks:
 		if not (KvQuarterLook.covers(b) or lane.has(b.group) and b.name not in THROW_THEIR_OWN or plan.wide and KvBackRows.ours(b)) or KvShipLook.covers(b):
+			continue
+		if b.name.ends_with("step"):                       # its shadow is the riser under it
 			continue
 		var big := b.hi - b.lo
 		if maxf(maxf(big.x, big.z), big.y) < LEAST:
@@ -48,6 +50,9 @@ func setup(plan: KvLanePlan, of: Array[Node], lane := {}) -> void:
 	for h: KvHouse in lane.values():
 		h.throw_no_shadow()
 	for from in of:
+		for n: Node in [from] + from.find_children("*", "Node3D", true, false):
+			if n is KvHouse:                                 # or its versions would throw them again when they come
+				(n as KvHouse).throw_no_shadow()
 		for g: GeometryInstance3D in from.find_children("*", "GeometryInstance3D", true, false):
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

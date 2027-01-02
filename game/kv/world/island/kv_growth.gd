@@ -181,7 +181,6 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 	_seen = eye
 	_spot = spot
 	_looked = way
-	var row := KvSeen.row(spot)
 	var t := clampi(Graphics.tier, 0, 2)
 	var at := Vector2(eye.x, eye.z)
 	var put := {}
@@ -193,7 +192,7 @@ func see(eye: Vector3, way := Vector2.ZERO) -> void:
 		var d := to.length()
 		if way != Vector2.ZERO and d > CELL * 1.6 and to.dot(way) < d * -0.17 - CELL * 0.75:       # 100 degrees to each side: the widest lens sees 62, one may have turned 14, and turn 20 more until the next picture
 			continue
-		if not KvSeen.is_in(row, c[3]):      # behind houses
+		if not KvSeen.is_in(spot, c[3]):      # behind houses
 			if d <= close:
 				for q: Array in c[1]:
 					if q[0] == PALM and at.distance_to(q[1]) < PALM_SHADE * 0.5:

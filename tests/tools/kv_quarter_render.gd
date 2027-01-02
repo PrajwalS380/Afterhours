@@ -172,7 +172,7 @@ func _shade(n: KvSurviveNight, what: String) -> void:
 			else:
 				groups[k][i].cast_shadow = was[i]
 		if "--names" in OS.get_cmdline_user_args():
-			print("NAMES ", k, " ", groups[k].map(func(g: GeometryInstance3D) -> String: return str(g.name)).slice(0, 12))
+			print("NAMES ", k, " ", groups[k].map(func(g: GeometryInstance3D) -> String: return "%s/%s" % [g.get_parent().get_parent().name if g.get_parent() else "", g.name]).slice(0, 24))
 		out.append([all.y - less.y, all.x - less.x, k, groups[k].size()])
 		all = await count.call()
 	out.sort()
