@@ -206,6 +206,19 @@ func test_the_end_never_arrives() -> void:
 	await _end()
 
 
+## After a silence of 2 s the word about the finger comes before the steps: it is news as well (AD-6, 9).
+func test_the_word_comes_before_the_steps() -> void:
+	await _begin()
+	await _ticks(_s(2.0), a)
+	assert_true(a.silent(KvSurviveHost.SILENT_S), "nothing was heard")
+	h.wants(a, HELP)
+	await _ticks(2, a)
+	assert_eq(a.prying, "lift/p1", "they kneel")
+	await _ticks(_s(6.3))
+	assert_eq(_b().state, "up")
+	await _end()
+
+
 func test_the_helpers_line_is_gone_in_the_middle() -> void:
 	await _begin()
 	h.wants(a, HELP)

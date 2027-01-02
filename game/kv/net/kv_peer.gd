@@ -5,6 +5,7 @@ extends KvSurvivor
 
 const GONE := 15                         ## ticks without news: out of sight
 const LEAPS := 0.7                       ## m from one picture to the next: nobody runs that fast
+const GLIDES_MS := 9.0                   ## m/s at most on top of their own pace: the first tick of a long way was a leap of 2 m (AD-6)
 const GLIDES := 10.0                     ## m, further than that they simply are somewhere else
 
 var spots: Array = []                    ## as KvOther has them
@@ -34,6 +35,11 @@ func hear(tick: int, s: Dictionary) -> void:
 	heard_at = tick
 	while spots.size() > 12:
 		spots.pop_front()
+
+
+## What is left of the way they still have to make up.
+static func glided(slip: Vector3, dt: float) -> Vector3:
+	return slip.move_toward(Vector3.ZERO, minf(slip.length() * (1.0 - exp(-dt * 7.0)), GLIDES_MS * dt))
 
 
 ## They came back at another place: nobody glides through the lane.
@@ -91,7 +97,7 @@ func _process(dt: float) -> void:
 	if _shown_at.is_finite() and _shown_at.distance_to(s.at) > LEAPS and _shown_at.distance_to(s.at) < GLIDES:
 		_slip += _shown_at - s.at            # the line was silent, and they went on: they glide there, quickly
 	_shown_at = s.at
-	_slip *= exp(-dt * 7.0)
+	_slip = glided(_slip, dt)
 	body.global_position = s.at + _slip
 	body.velocity = s.v
 	body.pace.breath = 1.0 - now.tired
