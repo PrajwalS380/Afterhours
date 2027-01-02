@@ -120,7 +120,7 @@ def coast(x, z):
 # ---- what one can kneel behind on open land (K-66). Long and wide, half, in metres; salt goes by its height.
 HALF = {"boat": (2.15, 0.68), "nets": (1.6, 0.35), "crates": (0.95, 0.62), "sacks": (1.0, 0.5), "cart": (1.25, 0.65), "roof": (2.3, 1.6), "hut": (2.4, 2.9), "hut low": (2.4, 2.1), "drift": (1.9, 0.42), "roots": (1.0, 0.6)}
 LAND = os.path.join(OUT, "..", "shore", "land_cover.json")
-GAPS = [(35, -146), (170, -103), (401, -173), (534, -45), (269, -8), (415, 87), (503, -175), (357, -201), (491, -206), (196, 220), (444, 84), (242, -231), (508, -4), (310, 44), (418, -174), (120, 56), (394, 16), (235, 197), (374, -39), (334, -12), (404, -26), (389, -217), (407, 72), (571, -34), (346, -40), (451, 85), (386, 128), (430, -265)]
+GAPS = [(37, -156), (341, 204), (327, 147), (582, -76), (184, 31)]
 salt_r = lambda high: 0.72 + 0.57 * high                                               # m: half of a heap's width at its foot
 half_of = lambda q: (q["size"] * 1.3, q["size"] * 1.3) if q["kind"] in ("boulder", "knee") else (salt_r(q["size"]) * 1.15, salt_r(q["size"]) * 0.92) if q["kind"] == "salt" else tuple(v * q["size"] for v in HALF[q["kind"]])
 facing = lambda dx, dz: math.atan2(-dz, dx)                                            # the turn that lays a thing's long side along (dx, dz)
@@ -208,6 +208,16 @@ def pan_places(x, z, d):
     return _pans
 
 
+def bones(things, h):
+    """The hill's rocks that really stand out of it far enough to hide somebody: others lie in the slope."""
+    hulls = [np.array(v) for v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hulls.json")))]
+    for n, q in enumerate(things):
+        if q[0] == 5:
+            level = float(nd.map_coordinates(h, [[(q[3] - Z0) / STEP], [(q[1] - X0) / STEP]], order=1)[0])
+            if q[2] + hulls[n % 3][:, 1].max() * 1.15 * q[5] - level > 0.9:
+                yield q
+
+
 def grown(things, h):
     """Kneel-high stones were mostly knee-high: nobody is hidden by 0.65 m. Each gets the size that makes it 0.95 to 1.2 m high (K-66)."""
     hulls = [np.array(v) for v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hulls.json")))]      # KvGrowth's three shapes, from kv_open_dump
@@ -256,7 +266,26 @@ def banks(line):
     return bank, marks
 
 
-def land_cover(h, lean, d, mang, line, b, things):
+def outcrops(h, line, b):
+    """The bones of the lesser hills: rock that stands out where their steps break"""
+    rng = np.random.default_rng(71)
+    at = lambda a, px, pz: float(nd.map_coordinates(a, [[(pz - Z0) / STEP], [(px - X0) / STEP]], order=1)[0])
+    out = []
+    for hx, hz, r, up in LESSER:
+        made = 0
+        for _ in range(900):
+            a, d = rng.uniform(0, 6.283), r * math.sqrt(rng.random()) * 0.8
+            x, z = hx + d * math.cos(a), hz + d * math.sin(a)
+            if made >= 11 or at(_ledge[0], x, z) < 0.55 or sites_gap(np.array([x]), np.array([z]))[0] < 11 or at(line, x, z) < 11 or at(b, x, z) < 8 or any(math.hypot(x - o[1], z - o[3]) < 4.2 for o in out):
+                continue
+            size = rng.uniform(1.3, 2.5)
+            out.append([5, round(x, 2), round(min(at(h, x + u, z + v) for u, v in ((size, 0), (-size, 0), (0, size), (0, -size))), 2), round(z, 2), round(rng.uniform(0, 6.283), 2), round(size, 2)])
+            made += 1
+    print("outcrops", len(out))
+    return out
+
+
+def land_cover(h, lean, d, mang, pans, line, b, things):
     """Banks, shores, mangroves and the last bare places. REACH: m to the next thing, at most."""
     REACH = 12.0
     rng = np.random.default_rng(67)
@@ -268,7 +297,7 @@ def land_cover(h, lean, d, mang, line, b, things):
     def put(kind, px, pz, turn, size=1.0, need=1.25):
         q = dict(kind=kind, x=px, z=pz, turn=turn, size=size)
         a, w = half_of(q)
-        if one(h, px, pz) < need or sites_gap(np.array([px]), np.array([pz]))[0] < 5 + a or one(b, px, pz) < 5 + a or one(lean, px, pz) > (0.55 if kind in ("boulder", "knee") else 0.33):
+        if one(h, px, pz) < need or sites_gap(np.array([px]), np.array([pz]))[0] < 5 + a or one(b, px, pz) < 5 + a or one(lean, px, pz) > (0.7 if kind in ("boulder", "knee") else 0.33) or way_up(px, pz)[0] < 6:
             return False
         c, sn = math.cos(turn) * a * 0.8, -math.sin(turn) * a * 0.8
         if kind not in ("boulder", "knee") and abs(one(h, px + c, pz + sn) - one(h, px - c, pz - sn)) > 0.5:      # a long thing needs level ground
@@ -297,10 +326,10 @@ def land_cover(h, lean, d, mang, line, b, things):
                 break
     # wherever it is still far
     px, pz = (v.ravel() for v in np.meshgrid(np.arange(-34, 600, 1.5), np.arange(-318, 318, 1.5)))
-    ok = (at(h, px, pz) > 1.2) & (at(b, px, pz) > 0.8) & (sites_gap(px, pz) > 0.5) & (np.hypot(px - 110, pz + 190) > 84)
+    ok = (at(h, px, pz) > 1.2) & (at(b, px, pz) > 0.8) & (sites_gap(px, pz) > 0.5) & (at(pans, px, pz) < 0.3)
     px, pz = px[ok], pz[ok]
     far = np.minimum(sites_gap(px, pz) + 7.0, at(b, px, pz) + 2.5)
-    for q in [(o[1], o[3], o[5] * (0.75 if o[0] == 5 else 0.6)) for o in things if o[0] in (0, 1, 5)] + [(o["x"], o["z"], 0.8) for o in out]:
+    for q in [(o[1], o[3], o[5] * (0.75 if o[0] == 5 else 0.6)) for o in things if o[0] in (0, 1)] + [(o[1], o[3], o[5] * 0.5) for o in bones(things, h)] + [(o["x"], o["z"], 0.8) for o in out]:
         far = np.minimum(far, np.hypot(px - q[0], pz - q[1]) - q[2])
     for f in free:
         far[np.hypot(px - f[0], pz - f[1]) < 9] = 0
@@ -310,9 +339,10 @@ def land_cover(h, lean, d, mang, line, b, things):
         near = np.nonzero(np.hypot(px - px[i], pz - pz[i]) < 5.0)[0]
         near = near[np.argsort(-(far[near] + rng.uniform(0, 2, len(near))))][:14]
         kinds = ("drift", "roots", "drift") if wet[i] > 0.25 else ("drift", "boulder", "boat", "drift", "crates", "boulder") if edge[i] < 20 else ("boulder", "knee", "knee")
-        done = False
-        for k in near:
-            kind = kinds[int(rng.integers(len(kinds)))]
+        done, tries = False, 0
+        for k in [*near, *near]:
+            tries += 1
+            kind = kinds[int(rng.integers(len(kinds)))] if tries <= len(near) else "knee"      # a stone goes where nothing long does
             if put(kind, float(px[k]), float(pz[k]), float(rng.uniform(0, 6.283)), float(rng.uniform(1.5, 2.1)) if kind == "boulder" else float(rng.uniform(1.0, 1.2)) if kind == "knee" else float(rng.uniform(0.92, 1.1)) if kind in ("drift", "roots") else 1.0, 1.2):
                 far = np.minimum(far, np.hypot(px - px[k], pz - pz[k]) - 0.8)
                 done = True
@@ -329,6 +359,11 @@ def land_cover(h, lean, d, mang, line, b, things):
     return stones, rest
 
 
+# three lesser hills between the places … five by now: x, z, wide, high
+_ledge = []
+LESSER = [(236, -92, 70, 9.0), (392, 128, 58, 8.0), (212, 120, 62, 7.0), (560, -70, 60, 9.0), (300, -240, 56, 7.0)]
+
+
 def heights():
     gx, gz = np.meshgrid(X0 + STEP * np.arange(N), Z0 + STEP * np.arange(N))            # row = z, column = x
     x, z = gx, gz
@@ -337,10 +372,28 @@ def heights():
     h = SEA + np.where(d > 0, 0.055 * np.minimum(d, 16) + 0.9 * smooth(6, 34, d), 0.075 * d)
     h += inland * (3.4 + 3.0 * smooth(120, 420, x) + 2.6 * fbm(40, x, z, 120) + 1.1 * fbm(50, x, z, 38))
     h += inland * 0.16 * fbm(60, x, z, 9, 2)
-    # three lesser hills between the places
-    for hx, hz, r, up in [(236, -92, 70, 9.0), (392, 128, 58, 8.0), (212, 120, 62, 7.0), (560, -70, 60, 9.0), (300, -240, 56, 7.0)]:
-        q = np.hypot(x - hx + 14 * fbm(70, x, z, 50), z - hz + 14 * fbm(75, x, z, 50))
-        h += up * smooth(r, 0, q) * smooth(0, 40, d)
+    # the lesser hills between the places
+    ledge = np.zeros_like(h)
+    for n, (hx, hz, r, up) in enumerate(LESSER):
+        a = 0.9 + 1.7 * n                                                                 # each lies its own way: longer than wide, its steep side elsewhere
+        wx, wz = x - hx + 16 * fbm(70, x, z, 50) + 6 * fbm(72, x, z, 16), z - hz + 16 * fbm(75, x, z, 50) + 6 * fbm(77, x, z, 16)
+        along, over = wx * math.cos(a) + wz * math.sin(a), -wx * math.sin(a) + wz * math.cos(a)
+        q = np.hypot(along * 0.80, over * (1.22 + 0.22 * np.tanh(over / 12)))
+        k = smooth(r, 0, q)
+        rise = up * (k ** 1.15) * (1 + 0.20 * fbm(79 + 4 * n, wx, wz, 24, 3) * smooth(0.05, 0.4, k))
+        near = np.hypot(along - 0.40 * r, over + 0.05 * r)                                     # a shoulder: level ground halfway up, where somebody lies and looks
+        flat = up * 0.52
+        rise += (flat - rise) * smooth(13.0, 7.0, near) * 0.9
+        part = (rise + 0.7 * fbm(200 + 3 * n, x, z, 22, 2)) / up                               # two steps of broken rock, not all the way round
+        for at, high in ((0.34, 1.35), (0.70, 1.25)):
+            there = smooth(-0.15, 0.25, fbm(210 + 5 * n + int(10 * at), x, z, 30, 2)) * smooth(13.0, 17.0, near)
+            lift = smooth(at - 0.035, at + 0.035, part) - smooth(at - 0.22, at + 0.26, part)      # taken from above and below, so the hill stays as high
+            rise += high * lift * there
+            ledge = np.maximum(ledge, there * smooth(0.075, 0.02, np.abs(part - at)))
+        g = np.abs(over * 0.9 + 7 * fbm(230 + n, x, z, 26, 2) + 0.18 * r)                      # a gully, washed out by the rains, down one side
+        rise -= 1.5 * smooth(5.5, 1.0, g) * smooth(0.08, 0.3, k) * smooth(0.95, 0.7, k) * (along < 0)
+        h += rise * smooth(0, 40, d)
+    _ledge[:] = [ledge]
     # Signal Hill: rock in crooked layers, each a wall as high as a person, and two gullies one can walk up
     hx, hz, r = PLACES["hill"]
     wx, wz = x + 18 * fbm(80, x, z, 60) + 5 * fbm(84, x, z, 17), z + 18 * fbm(90, x, z, 60) + 5 * fbm(94, x, z, 17)
@@ -388,7 +441,7 @@ def heights():
                 h = h * (1 - k) + np.minimum(h, 1.75) * k
     # never as steep as a cliff outside of the hill
     soft = nd.gaussian_filter(h, 1.6)
-    keep = smooth(0.15, 0.4, high) + smooth(0.1, 0.5, pans)
+    keep = smooth(0.15, 0.4, high) + smooth(0.1, 0.5, pans) + 0.8 * ledge
     h = h * np.clip(keep, 0, 1) + soft * (1 - np.clip(keep, 0, 1))
     h = np.where(d < 0, np.maximum(np.minimum(h, SEA + 0.10 * d), BED), h)
     # the tram's sheds and the houses over its street stand on level ground
@@ -553,7 +606,9 @@ def main():
     keep = {0: 8.0, 5: 9.0, 1: 5.0}                            # m that big stones leave before a street: one drives a fight in there, not into a rock
     g = [q for q in g if sites_gap(q[1], q[3]) >= keep.get(q[0], 3)]      # taken away afterwards, so nothing else moves
     g += stepping(h, lean, g)
-    stones, rest = land_cover(h, lean, d, mang, line, b, g)
+    rocks = outcrops(h, line, b)
+    g = [q for q in g if not any(math.hypot(q[1] - o[1], q[3] - o[3]) < o[5] * 1.1 + (q[5] if q[0] in (0, 1, 5) else 0.5) for o in rocks)] + rocks
+    stones, rest = land_cover(h, lean, d, mang, pans, line, b, g)
     g += stones
     grown(g, h)
     free, cost = ways(h, g, [c for q in rest for c in circles(q)])
