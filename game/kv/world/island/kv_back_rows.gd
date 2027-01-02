@@ -124,7 +124,7 @@ func look_from(eye: Vector3, tier: int) -> void:
 	for i in rows.size():
 		var out: float = KvBoxYard._gap(rows[i].box, eye)
 		var h: KvHouse = rows[i].house
-		h.visible = KvSeen.has(seen, "back %d" % i)
+		h.visible = KvSeen.has(seen, "back %d" % i) and not KvSeen.behind_land("back %d" % i, eye, rows[i].box)
 		if not h.visible:
 			continue
 		var last := clampf((out - MIDDLE[tier]) / KvHouse.FADE + 1.0, 0.0, 1.0)
