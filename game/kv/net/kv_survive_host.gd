@@ -410,7 +410,7 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 			if not c.is_empty() and not c.open and _reach(g, c.at):
 				g.prying = c.id
 				var t: Variant = e.get("t", 0)      # the word may have waited while the line was silent, and they worked meanwhile
-				g.pry_from = g.began(t if t is int else 0, tick)
+				g.pry_from = g.began(t if t is int else 0, tick, ceili(KvCrates.takes(c) * Engine.physics_ticks_per_second))      # both words may come together
 				g.pried_at = g.at()
 				g.goal = c
 		"blow":
