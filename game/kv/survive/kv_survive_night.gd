@@ -1774,8 +1774,12 @@ static func gives_way(own: Vector3, theirs: Vector3) -> float:
 	return minf(2.0 * a / (a + b), 1.0)
 
 
-func _body_of(who: String) -> PlayerBody:
-	return walker.body if who == "me" else others[who].body
+## Their own pace. Whoever is only being shoved has none: with it they counted as a runner too, gave way more and more, and one
+## who stood and loaded was carried along for 4 m.
+func _pace_of(who: String) -> Vector3:
+	if who != "me":
+		return others[who].own_pace()
+	return walker.body.velocity if walker.walks else Vector3.ZERO
 
 
 ## Nobody stands in anybody: who is too near gets shoved a little.
@@ -1795,7 +1799,7 @@ func _elbows() -> void:
 				if not b.is_climbing():
 					var of := 1.0
 					if real(k[0]):                   # no computer player moves somebody real, and of two real ones the runner gives way
-						of = gives_way(b.velocity, (_body_of(all[j][0] if k[0] == all[i][0] else all[i][0])).velocity) if real(all[i][0]) and real(all[j][0]) else 0.0
+						of = gives_way(_pace_of(k[0]), _pace_of(all[j][0] if k[0] == all[i][0] else all[i][0])) if real(all[i][0]) and real(all[j][0]) else 0.0
 					b.velocity += (k[1] as Vector3) * much * of
 
 
