@@ -104,6 +104,18 @@ def main():
     im = Image.fromarray((np.asarray(im, float) * (1 - 0.62 * s_)).clip(0, 255).astype(np.uint8))
     im.paste(towns, (0, 0), towns)
     dr = ImageDraw.Draw(im)
+    for kind, x, _, z, turn, size in json.load(open(os.path.join(I, "../shore/land_cover.json"))):      # salt, huts, boats and the like (K-66)
+        px, pz = at(x, z)
+        if kind == "salt":
+            ra = (0.72 + 0.57 * size) * PX
+            dot(dr, px, pz, ra, (214, 218, 220))
+            if size > 1.1:
+                dot(dr, px - 0.4, pz - 0.4, ra * 0.6, (122, 104, 66))
+            continue
+        a, b, c = {"hut": (2.3, 2.9, (184, 178, 164)), "hut low": (2.5, 2.2, TILES), "boat": (2.1, 0.66, (70, 92, 98)), "nets": (1.6, 0.4, (92, 112, 100)), "crates": (0.95, 0.62, (120, 98, 70)), "sacks": (1.0, 0.5, (170, 150, 116)),
+                   "cart": (1.3, 0.65, (128, 108, 78)), "roof": (2.3, 1.6, (126, 108, 72)), "drift": (1.9, 0.45, (132, 124, 112)), "roots": (1.0, 0.6, (84, 70, 58))}[kind]
+        co, si = np.cos(turn), np.sin(turn)
+        dr.polygon([(px + (co * u * a + si * v * b) * PX, pz + (-si * u * a + co * v * b) * PX) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))], fill=c, outline=(44, 40, 36))
     rng = np.random.default_rng(5)
     for k, x, _, z, turn, s in things:
         px, pz = at(x, z)
