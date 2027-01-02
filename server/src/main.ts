@@ -13,6 +13,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("kv_purse_get", rpcKvPurseGet);         // S-24 coins on the server (kv/purse.ts)
   initializer.registerRpc("kv_purse_take", rpcKvPurseTake);
   initializer.registerRpc("kv_purse_tell", rpcKvPurseTell);
+  initializer.registerRpc("kv_voice_lists", rpcKvVoiceLists);   // game servers only: who doesn't hear whom (kv/voices.ts)
+  initializer.registerRpc("kv_voice_hush", rpcKvVoiceHush);     // game servers only: silent for good
+  initializer.registerRpc("kv_voice_report", rpcKvVoiceReport); // game servers only: a voice is reported, with what was heard
+  initializer.registerRpc("kv_voice_evidence", rpcKvVoiceEvidence);   // moderators: listen to it
   initializer.registerRpc("kv_night_said", rpcKvNightSaid);   // game servers only: what a shared night brings (kv/nights.ts)
   initializer.registerRpc("purchases_list", rpcPurchasesList);   // ECO-011 (D-1183)
   initializer.registerRpc("crew_progress_get", rpcCrewProgressGet);   // CRW-004 (D-1184)
@@ -971,6 +975,9 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     throw Error("Bad server id.");
   }
   verifySweep(nk);   // SAF-008: waiting selfies never outlive 24 hours
+  if (Math.random() < 1 / 600) {
+    kvVoiceSweep(nk, Date.now());   // LB-6: voices that were reported don't stay longer than they're needed
+  }
   const now = Date.now();
   for (let attempt = 0; attempt < 5; attempt++) {
     const found = nk.storageRead([{ collection: SERVERS, key: hb.id, userId: SYSTEM_USER }]);

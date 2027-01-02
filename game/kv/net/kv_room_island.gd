@@ -28,6 +28,8 @@ func _start() -> void:
 	host.seed_ = seed_ if seed_ != 0 else randi_range(2, 1 << 30)
 	host.speed = speed
 	host.match_ = match_
+	tongues.ask = brain
+	host.tongues = tongues
 	host.near_voice = false                  # their team hears them; strangers don't (D-1923)
 	host.finished.connect(_next)
 	add_child(host)
@@ -104,6 +106,8 @@ func _event(p: int, e: Dictionary) -> void:
 		if _asks.has(p):
 			return
 		_asks[p] = true
+		# At once: a phone that hears nothing for 5 s goes home, and building a night can take the server as long.
+		NetService.send_event(p, {"type": "later", "s": GATHER_S + STARTS_S})
 		var seat := await _seat_for(ticket)
 		_asks.erase(p)
 		if not _peers.has(p):

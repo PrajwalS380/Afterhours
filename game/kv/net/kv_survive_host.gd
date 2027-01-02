@@ -12,6 +12,7 @@ const SEES := 120.0
 const LEAD := 0.35                       ## s
 const ALL_LINES_M := 30.0                ## m: nearer than this everything of them is looked for at every look
 const TURNS := 3                         ## farther away each line but the first is drawn in every third one
+const SILENT_EVERY := 150                ## ticks
 const RARE_M := 50.0                     ## m: beyond this only every second look
 const ELBOW_M := 1.5                     ## m: more room than this two people never keep (_room)
 const NEAR_M := 2.7                      ## m from the body to a thing it takes
@@ -32,6 +33,7 @@ var _held := false
 var match_ := {}                         ## a room's match (KvMatch.of), {} = a night for whoever comes
 var book: KvNightBook                    ## null: a room's match, or nobody counts
 var near_voice := false                  ## may strangers hear each other?
+var tongues: KvVoiceBook                 ## who doesn't hear whom, and the last 60 s (LB-6)
 var voices := 0                          ## packets that went on
 var deliver := NetService.send_packet    ## a test listens here
 var say := NetService.send_event          ## and here
@@ -387,6 +389,9 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 		var v: Variant = e.get("v", KvVoice.NEAR)
 		g.ears = clampi(int(v), 0, 2) if v is int or v is float and is_finite(v) else KvVoice.OFF
 		return
+	if str(e.get("do", "")) in ["hush", "report_voice"]:      # and so may they make somebody silent
+		_about_voice(g, e)
+		return
 	if g.gone() or rules.people[g.id].state != "up":
 		return
 	if g.prying.begins_with("lift/") and (str(e.get("do", "")) in ["blow", "slip", "toss", "fire"] or e.get("do") == "take" and not str(e.get("id", "")).begins_with("lift/")):
@@ -454,15 +459,51 @@ func pass_voice(g: KvGuest, data: PackedByteArray) -> void:
 		return
 	var me: KvSurvive.Person = rules.people[g.id]
 	var how := data[1] if near_voice else KvVoice.TEAM
+	var to := {}
 	for o: KvGuest in guests():
-		if o == g or o.gone() or o.peer == 0:    # 0 is "to everybody": whose line had just fallen got their team heard by all
-			continue
+		if o == g or o.gone() or o.peer == 0 or not o.plays():
+			continue                             # peer 0 is "to everybody"; and who still builds hears nothing, so nothing is kept as heard
 		var as_ := KvVoice.passes(how, rules.people[o.id].team == me.team, o.at().distance_to(g.at()), o.ears, me.state == "up")
-		if as_ != KvVoice.OFF:
+		if as_ != KvVoice.OFF and (tongues == null or tongues.hears(o.ticket, g.ticket)):
 			var b := PackedByteArray([KvVoice.KIND, as_, g.num])
 			b.append_array(data.slice(2))
 			voices += 1
-			deliver.call(o.peer, b)
+			_voice_to(o.peer, b)
+			if o.ticket != "":
+				to[o.ticket] = true
+	if tongues:
+		tongues.passed(g.ticket, data.slice(2), to)
+
+
+## "I don't want to hear them any more", or "somebody should listen to that".
+func _about_voice(g: KvGuest, e: Dictionary) -> void:
+	var n: Variant = e.get("n")
+	var of: KvGuest = _by_num.get(int(n)) as KvGuest if n is int or n is float and is_finite(n) else null
+	if tongues == null or of == null or of == g or g.asked_silence >= KvGuest.ASKS_MOST:
+		return
+	g.asked_silence += 1
+	if e.do == "hush":
+		tongues.hush(g.ticket, of.ticket, e.get("on", true) == true, NetService.match_token())
+	elif not g.reported.has(of.num) and tongues.report(g.ticket, of.ticket, NetService.match_token()):
+		g.reported[of.num] = true
+	_tell_silent(g)
+
+
+## The phone shows who is silent, so that it can be taken back. Said again now and then: such a packet may be lost.
+func _tell_silent(g: KvGuest) -> void:
+	var b := PackedByteArray([KvVoice.KIND, KvVoice.SILENT])
+	for o: KvGuest in guests():
+		if o != g and not tongues.hears(g.ticket, o.ticket):
+			b.append(o.num)
+	if b.size() > 2 and g.peer != 0:
+		_voice_to(g.peer, b)
+
+
+func _voice_to(peer: int, b: PackedByteArray) -> void:
+	if deliver == NetService.send_packet:
+		NetService.send_voice(peer, b)
+	else:                                    # a test listens
+		deliver.call(peer, b)
 
 
 func _name(n: Variant) -> String:
@@ -604,6 +645,8 @@ func _physics_process(dt: float) -> void:
 			continue
 		if (tick + g.num) % LOOK_EVERY == 0:
 			_look_around(g)
+		if tongues and (tick + g.num) % SILENT_EVERY == 0:
+			_tell_silent(g)
 		if (tick + g.num) % EVERY == 0:
 			var list := []
 			for n: int in g.knows:

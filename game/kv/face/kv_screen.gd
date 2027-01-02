@@ -160,9 +160,11 @@ func finger_down(i: int, p: Vector2) -> void:
 			else:
 				bag.asks.emit("slot/%d" % k, {})
 			return
-	if voices_open:                          # a name: silent or not. Anywhere else: shut
+	if voices_open:                          # a name: silent or not. Its flag: somebody shall listen to that. Anywhere else: shut
 		var row := voice_row_at(p)
-		if row >= 0:
+		if row >= 0 and KvWhoSpoke.flag_of(voice_row(voice.spoke().find(row))).has_point(p):
+			voice.report(row)
+		elif row >= 0:
 			voice.hush(row, not voice.silent.has(row))
 		else:
 			voices_open = false
@@ -828,6 +830,8 @@ func _draw_voices() -> void:
 		KvSigns.draw(self, id if how != KvVoice.OFF else id + "_off", c, r * 0.54, Color(INK, (0.94 if how != KvVoice.OFF else 0.55) * k))
 		if how != KvVoice.OFF:
 			KvWhoSpoke.reach(self, how, c + Vector2(0.72, 0.72) * r, r * 0.42, k)
+		if id == "ear" and how != KvVoice.OFF and voice.cut():
+			KvWhoSpoke.cut(self, c + Vector2(-0.72, 0.72) * r, r * 0.42, k)
 		_label(id)
 	var all := voice.spoke() if voices_open else voice.speaking()
 	for i in mini(all.size(), 5):
@@ -836,6 +840,8 @@ func _draw_voices() -> void:
 		if voices_open:
 			_leather(row, 0.95)
 		KvWhoSpoke.one(self, row, str(face_of_num.call(n)) if face_of_num.is_valid() else "", str(name_of_num.call(n)) if voices_open and name_of_num.is_valid() else "", voice.silent.has(n), TYPE)
+		if voices_open and voice.tell.is_valid():
+			KvWhoSpoke.flag(self, KvWhoSpoke.flag_of(row), voice.reported.has(n))
 
 
 ## Left of both signs, where no other sign lies; on their right when they stand at the left edge.
@@ -843,7 +849,7 @@ func voice_row(i: int) -> Rect2:
 	var c := spot("mic") if spot("mic").x < spot("ear").x else spot("ear")
 	var r := maxf(rad("mic"), rad("ear"))
 	var tall := _r(0.062 if voices_open else 0.052)
-	var wide := _r(0.32 if voices_open else 0.090)
+	var wide := _r(0.38 if voices_open else 0.090)
 	var x := c.x - r * 1.35 - wide
 	if x < _safe().position.x:
 		x = maxf(spot("mic").x, spot("ear").x) + r * 1.35

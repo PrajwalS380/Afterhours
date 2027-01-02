@@ -7,6 +7,7 @@ extends Node3D
 const WAKE := Vector3(66.8, 0, 5.4)       ## the burnt house: you fell from the roof beside it
 const LYING_S := 3.4
 const ANSWER_S := 5.0                    ## s the server has to answer
+const TOGETHER_S := 20.0                 ## s, dialling included, when friends wait there: on a weak line that alone took nearly 5 s, and one was sent home
 const WAITS_S := 18.0                    ## s: a night that begins so soon is worth waiting for
 ## phase → rain 0…1, wind m/s, °C, sight m, how harsh, flood m
 const SKY := {
@@ -259,7 +260,7 @@ func _ask() -> void:
 	top.layer = 50
 	top.add_child(_dark)
 	add_child(top)
-	_answer_by(ANSWER_S)
+	_answer_by(TOGETHER_S if KvMatch.together else ANSWER_S)
 
 
 func _answer_by(seconds: float) -> void:
