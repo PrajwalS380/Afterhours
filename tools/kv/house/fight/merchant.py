@@ -67,6 +67,8 @@ def make():
     h.box("rail", 12.32, 12.42, 2 * S, 2 * S + 0.95, 5.85, 7.95, WOOD, holes=0.6)
     h.box("rail", 12.32, 12.42, 0.0, 1.0, 7.95, 8.05, WOOD)
     h.flight("alley", "d", 5.3, -1, -1.7, -0.05, 0.0, S, 20, 0.27, STEEL, 0.06)                              # up the side of the house to the balcony
+    for k in range(0, 19, 2):                         # its rail is solid, in one line with the balcony's: whoever climbs on the very edge glides along it, not into the balcony's end
+        h.box("banister", -1.7, -1.61, 0.2 * (k + 1) - 0.1, 0.2 * (k + 2) + 0.9, 5.3 - 0.27 * min(k + 2, 19), 5.3 - 0.27 * k, STEEL, holes=0.7)
     h.flight("hall", "x", 7.56, -1, 8.3, 9.9, 0.0, S, 20, 0.24, WOOD, 0.08)                                       # a wooden stair across the hall: no stair alone decides who gets up
     for d in (8.24, 9.92):
         h.box("rail", 3.05, 7.56, 1.6, S + 0.95, d, d + 0.06, WOOD, holes=0.6)

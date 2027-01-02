@@ -107,16 +107,78 @@ func _put_in_houses() -> void:
 	if plan.wide:                                # and two upstairs in each street: worth the stairs
 		for t: Dictionary in KvTowns.all():
 			var up := KvTownFloors.spots("crates").filter(func(w: Transform3D) -> bool: return t.rect.has_point(Vector2(w.origin.x, w.origin.z)))
-			for i in 2:
-				put(up.pop_at(rng.randi() % up.size()) * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.08, 0.08)), Vector3(0, 0.004, 0)), rng)
+			var left := 2
+			while left > 0 and not up.is_empty():
+				var at_: Transform3D = up.pop_at(rng.randi() % up.size()) * Transform3D(Basis(Vector3.UP, rng.randf_range(-0.08, 0.08)), Vector3(0, 0.004, 0))
+				if not bars(get_world_3d().direct_space_state, at_, KvCrateShapes.SIZES[kind_of(all.size())]):
+					put(at_, rng)
+					left -= 1
 	var most := all.size()
 	while all.size() - most < ceili(people * more * for_each(rules.level if rules else 1)) and not rooms.is_empty():
 		var s: Array = rooms.pop_at(rng.randi() % rooms.size()) if first.is_empty() else first.pop_back()
-		var where := arms.wall_near(KvShelters.world(s[5], plan), rng.randf() * TAU, 1.25)
-		if where != Transform3D.IDENTITY:
-			var s_ := KvCrateShapes.SIZES[kind_of(all.size())]
-			var turn := rng.randf_range(-0.12, 0.12) * 0.78 / maxf(s_.x, 0.78)
-			put(where * Transform3D(Basis(Vector3.UP, turn), Vector3(0, 0.004, s_.z / 2 + 0.05 + s_.z * 0.06 + s_.x / 2 * absf(turn))), rng)      # its lid has room to fall back
+		var turn_ := rng.randf() * TAU
+		var s_ := KvCrateShapes.SIZES[kind_of(all.size())]
+		var turn := rng.randf_range(-0.12, 0.12) * 0.78 / maxf(s_.x, 0.78)
+		for k in 8:                              # the next wall, when it would bar the way at this one
+			var where := arms.wall_near(KvShelters.world(s[5], plan), turn_ + TAU * k / 8.0, 1.25)
+			if where == Transform3D.IDENTITY:
+				break
+			where *= Transform3D(Basis(Vector3.UP, turn), Vector3(0, 0.004, s_.z / 2 + 0.05 + s_.z * 0.06 + s_.x / 2 * absf(turn)))      # its lid has room to fall back
+			if not bars(get_world_3d().direct_space_state, where, s_):
+				put(where, rng)
+				break
+
+
+const CELL := 0.3
+
+
+## Would something of this size cut the room in two, or stand in a doorway? One stood right behind a door of the first lane, and nine people
+## of one night were stuck before it. Looked at: where a body has room around it, and whether that still hangs together.
+static func bars(space: PhysicsDirectSpaceState3D, where: Transform3D, size: Vector3, not_these: Array[RID] = []) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var body := BoxShape3D.new()
+	body.size = Vector3(0.52, 1.1, 0.52)
+	q.shape = body
+	q.collision_mask = 1
+	q.exclude = not_these
+	var back := where.affine_inverse()
+	var half := Vector2(size.x, size.z) * 0.5 + Vector2.ONE * 0.27
+	var n := ceili((maxf(size.x, size.z) * 0.5 + 1.25) / CELL)
+	var open := {}                           # cell → is it still free with the crate?
+	for i in range(-n, n + 1):
+		for j in range(-n, n + 1):
+			var p := where.origin + Vector3(i * CELL, 0.86, j * CELL)
+			q.transform.origin = p
+			if space.intersect_shape(q, 1).is_empty():
+				var l := back * p
+				open[Vector2i(i, j)] = absf(l.x) > half.x or absf(l.z) > half.y
+	var met := {}
+	for c: Vector2i in open:
+		if met.has(c):
+			continue
+		var all_ := _together(c, open, met, false)
+		var parts := 0
+		var seen := {}
+		for k: Vector2i in all_:
+			if open[k] and not seen.has(k) and _together(k, open, seen, true).size() > 2:
+				parts += 1
+		if parts > 1:
+			return true
+	return false
+
+
+static func _together(from: Vector2i, open: Dictionary, met: Dictionary, without: bool) -> Array:
+	var out := [from]
+	met[from] = true
+	var i := 0
+	while i < out.size():
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var k: Vector2i = out[i] + way
+			if open.has(k) and not met.has(k) and (open[k] or not without):
+				met[k] = true
+				out.append(k)
+		i += 1
+	return out
 
 
 ## More of them, and more often a gun, the higher the level (D-1864): the first five nights are fists and sticks, level 25 is a fight.

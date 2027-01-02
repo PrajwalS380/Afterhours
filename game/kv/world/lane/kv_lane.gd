@@ -83,6 +83,8 @@ func _ready() -> void:
 		if solid:
 			add_child(plan.wide.body())
 			add_child(KvGrowth.bodies())
+			add_child(KvLandCover.bodies())
+			KvLandCover.hiding()                       # reckoned now, not in the first fight
 		if dressed:
 			wide_look = KvGroundLook.new()
 			add_child(wide_look)
