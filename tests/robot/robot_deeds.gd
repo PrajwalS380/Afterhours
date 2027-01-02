@@ -18,6 +18,9 @@ func roofs() -> String:
 	var tops := []
 	for q: Array in p.regions():
 		tops.append_array(_tops(q[2]))
+	var near_ := OS.get_environment("NEAR").split_floats(",", false)      # NEAR=449.6,70.8: only the roofs within 8 m of it, every way
+	if near_.size() == 2:
+		tops = tops.filter(func(v: Vector3) -> bool: return Vector2(v.x - near_[0], v.z - near_[1]).length() < 8.0)
 	_mix(tops)
 	for top: Vector3 in tops:
 		if r.late():
@@ -32,7 +35,7 @@ func roofs() -> String:
 			if not r.walker.ways.find(r.walker.body, way).is_empty():
 				ways.append(way)
 		_mix(ways)
-		for way: Vector3 in ways.slice(0, 2):
+		for way: Vector3 in ways.slice(0, 8 if near_.size() == 2 else 2):
 			tried += 1
 			r.doing = "a jump from (%.1f, %.1f, %.1f) to %s" % [from.x, from.y, from.z, _wind(way)]
 			if await _jump(from, way):

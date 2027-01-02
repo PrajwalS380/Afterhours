@@ -271,3 +271,24 @@ func test_it_stays_on_your_side_of_a_window() -> void:
 	assert_true(z > 2.5, "through a door it follows: %.2f" % z)
 	z = await _stands_behind_hole(-4.0, 4.0, 0.9, 4.0)
 	assert_true(z > 2.5, "and over a low wall: %.2f" % z)
+
+
+## A wall close behind you, and its edge just past your left shoulder: over that shoulder there is room, but from there the wall
+## would hide you (D-2026). A post behind you is no wall: the picture stays far.
+func test_it_never_stands_where_a_wall_hides_you() -> void:
+	var z: float = await _stands_behind(Vector3(4.0, 6, 3.0), Vector3(1.86, 3, 2.1))
+	assert_true(z < 1.3, "before the edge, you whole in the picture: %.2f" % z)
+	z = await _stands_behind(Vector3(0.16, 6, 0.16), Vector3(0.1, 3, 1.5))
+	assert_true(z > 2.5, "a post is let through: %.2f" % z)
+
+
+func _stands_behind(size: Vector3, at: Vector3) -> float:
+	var t := _thing(size, at)
+	var e := _eye()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_look(e)
+	var z := e.global_position.z
+	t.free()
+	e.queue_free()
+	return z
