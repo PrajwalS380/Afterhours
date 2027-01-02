@@ -7,6 +7,7 @@ const FAR := [90.0, 140.0, 190.0]        ## m: weak, middle, strong phone
 const HIGH_FAR := 420.0                  ## m: the huts and the great heaps are marks in the land, seen from far off
 const SHADES := 34.0
 const STEP := 2.0
+const RAW := Color(0.0, 0.35, 0.0)        ## stone under the open sky
 const SALT := Color(0.83, 0.845, 0.85, 0.72)
 
 static var _shapes := {}
@@ -376,7 +377,7 @@ static func _heap_of(b: KvBuild, at: Vector3, size: Vector3, c: Color, fine: boo
 ## The pump hut: stone, white once; two doors, two windows, a pump inside that lifted the sea into the pans.
 static func _hut(b: KvBuild, fine: bool, flat: bool) -> void:
 	var stone := Color(0.36, 0.35, 0.32, 0.9)
-	var wood := Color(0.24, 0.30, 0.30, 0.7)
+	var wood := Color(0.17, 0.20, 0.175, 0.8)
 	var h := KvLandCover.HUT * 0.5
 	if fine:
 		b.uv2 = Vector2(KvBuild.WOOD, 0)
@@ -425,6 +426,7 @@ static func _surface(id: String, tint: Color) -> ShaderMaterial:
 	if not _stone.has(id):
 		var m := KvSurfaces.material(id, true, true)
 		m.set_shader_parameter("tint", tint)
+		m.set_shader_parameter("painted", true)                  # its colours say: how sheltered, how dirty, how touched
 		_stone[id] = m
 	return _stone[id]
 
@@ -443,14 +445,14 @@ static func _walls(into: ArrayMesh, fine: bool, flat: bool) -> void:
 			continue
 		if i >= 14 and size.y != 0.84:
 			if i > 15 and fine:                                       # a step: its tread stands out a little over brick
-				brick.box(KvBuild.at(at - Vector3(0, 0.04, 0)), size - Vector3(0, 0.08, 0.02), Color.WHITE)
-				slab.box(KvBuild.at(at + Vector3(-0.02, size.y * 0.5 - 0.035, 0.01)), Vector3(size.x, 0.07, size.z + 0.03), Color.WHITE)
+				brick.box(KvBuild.at(at - Vector3(0, 0.04, 0)), size - Vector3(0, 0.08, 0.02), RAW)
+				slab.box(KvBuild.at(at + Vector3(-0.02, size.y * 0.5 - 0.035, 0.01)), Vector3(size.x, 0.07, size.z + 0.03), RAW)
 			else:
-				slab.box(KvBuild.at(at), size, Color.WHITE)
+				slab.box(KvBuild.at(at), size, RAW)
 			continue
-		brick.box(KvBuild.at(at), size, Color.WHITE)
+		brick.box(KvBuild.at(at), size, RAW)
 		if size.y == 0.84 and fine:                                   # coping stones
-			slab.box(KvBuild.at(at + Vector3(0, 0.445, 0)), Vector3(size.x + 0.08, 0.07, size.z + 0.08), Color.WHITE)
+			slab.box(KvBuild.at(at + Vector3(0, 0.445, 0)), Vector3(size.x + 0.08, 0.07, size.z + 0.08), RAW)
 		var along := Vector3.RIGHT if size.x > size.z else Vector3.BACK
 		var out := Vector3.BACK if size.x > size.z else Vector3.RIGHT
 		for s: float in [-1.0, 1.0]:
@@ -460,7 +462,7 @@ static func _walls(into: ArrayMesh, fine: bool, flat: bool) -> void:
 			var y := KvLandCover.HUT.y + 0.2
 			var tri := [Vector3(h.x * s, y, -h.z), Vector3(h.x * s, y, h.z), Vector3(h.x * s, y + 1.1, 0)]
 			for k: int in [0, 1, 2] if s < 0.0 else [0, 2, 1]:
-				lime.corner(tri[k], Vector3(s, 0, 0), Color.WHITE)
+				lime.corner(tri[k], Vector3(s, 0, 0), RAW)
 			lime.count += 1
 	for q: Array in [[brick, "brick", Color(0.80, 0.74, 0.70)], [lime, "lime_wash", Color(0.86, 0.84, 0.78)], [slab, "slab", Color(0.95, 0.92, 0.88)]]:
 		var st: SurfaceTool = q[0].st
@@ -472,6 +474,8 @@ static func _walls(into: ArrayMesh, fine: bool, flat: bool) -> void:
 
 ## One face of plaster 2 cm thick before a wall. `foot`: it ends ragged above the ground, where salt has eaten it, and has holes.
 static func _plaster(b: KvBuild, at: Vector3, along: Vector3, long: float, out: Vector3, deep: float, high: float, foot: bool, fine: bool) -> void:
+	var inside := high != 0.84 and out.dot(at) < 0.0
+	var c := Color(1.0, 0.55, 0.2) if inside else RAW
 	var n := maxi(1, int(long / 0.09)) if fine else 1
 	var face := at + out * (deep + 0.02)
 	var seed_ := at.x * 3.1 + at.z * 5.3 + out.x * 2.0 + out.z
@@ -489,9 +493,9 @@ static func _plaster(b: KvBuild, at: Vector3, along: Vector3, long: float, out: 
 		var u1 := (float(k + 1) / n - 0.5) * long
 		var y0: float = edge.call(k)
 		var y1: float = edge.call(k + 1)
-		b.quad([face + along * u0 + Vector3.UP * high * 0.5, face + along * u1 + Vector3.UP * high * 0.5, face + along * u1 + Vector3.UP * y1, face + along * u0 + Vector3.UP * y0], out, Color.WHITE)
+		b.quad([face + along * u0 + Vector3.UP * high * 0.5, face + along * u1 + Vector3.UP * high * 0.5, face + along * u1 + Vector3.UP * y1, face + along * u0 + Vector3.UP * y0], out, c)
 		if fine and foot:
-			b.quad([face + along * u0 + Vector3.UP * y0, face + along * u1 + Vector3.UP * y1, face + along * u1 + Vector3.UP * y1 - out * 0.025, face + along * u0 + Vector3.UP * y0 - out * 0.025], Vector3.DOWN, Color.WHITE)
+			b.quad([face + along * u0 + Vector3.UP * y0, face + along * u1 + Vector3.UP * y1, face + along * u1 + Vector3.UP * y1 - out * 0.025, face + along * u0 + Vector3.UP * y0 - out * 0.025], Vector3.DOWN, c)
 
 
 ## Rows round a bent line of points: bark, grey from salt and sun.
