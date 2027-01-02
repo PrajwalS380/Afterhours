@@ -1116,9 +1116,42 @@ func inside(shelter: String, but: String) -> int:
 
 ## A free spot in there, for somebody.
 func place_in(shelter: String, who: String) -> Vector2:
+	var all_ := _places_of(shelter)
+	return all_[inside(shelter, who) % all_.size()]
+
+
+var _places := {}                        ## shelter → [where one can sit, the best first]
+
+
+## The nearest places around a shelter's middle where one can really stand. On a blind grid some lay in a wall or on a stair, and whoever
+## was sent there pushed against it for ever.
+func _places_of(shelter: String) -> Array:
+	if _places.has(shelter):
+		return _places[shelter]
 	var at: Vector2 = KvShelters.of(shelter)[5]
-	var i := inside(shelter, who)
-	return at + Vector2(0.55 * (i % 3 - 1), 0.5 * (i / 3) * signf(at.y))
+	var in_ := signf(at.y)
+	var out := [at]
+	var far := []
+	for i in range(-9, 10):
+		for j in range(-9, 10):
+			if i != 0 or j != 0:
+				var q := at + Vector2(0.55 * i, 0.5 * j)
+				far.append([at.distance_to(q) + (0.0 if j * in_ >= 0.0 else 0.6), q])      # rather deeper in than back at the door
+	far.sort()
+	var town := KvTowns.of(at.x, -at.y) if ground.wide else {}
+	for f: Array in far:
+		var free := town.is_empty() and not KvRooms.open(at)
+		for from: Vector2 in out:                # seen from the middle, or from another place round a corner
+			if not town.is_empty():
+				free = free or KvTowns.clear(KvTowns._own(town, from), KvTowns._own(town, f[1]), town.kind)
+			elif not free:
+				free = KvRooms.open(f[1]) and KvRooms.straight(from, f[1])
+			if free or out.size() >= 16:
+				break
+		if free and out.size() < 16:
+			out.append(f[1])
+	_places[shelter] = out
+	return out
 
 
 func gave_up(who: String) -> bool:
