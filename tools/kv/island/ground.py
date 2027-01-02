@@ -239,6 +239,42 @@ def grows(x, z, h, d, high, pans, mang, line, b, lean):
     return out
 
 
+def stepping(h, lean, things):
+    """More stones round the towns in COVERED, so that nobody crosses open ground there farther than REACH from the next one (W-4)."""
+    COVERED, REACH = {"S3": 34.0}, 10.0
+    rng = np.random.default_rng(83)
+    at = lambda a, px, pz: nd.map_coordinates(a, [(np.asarray(pz) - Z0) / STEP, (np.asarray(px) - X0) / STEP], order=1)
+    out = []
+    for s in [s for s in SITES["streets"] if s["id"] in COVERED]:
+        m = COVERED[s["id"]] + 25
+        px, pz = (v.ravel() for v in np.meshgrid(np.arange(s["x"] - m, s["x"] + m, 1.5), np.arange(s["z"] - m, s["z"] + m, 1.5)))
+        gap = site_gap(px, pz, s)
+        ok = (gap > 0.5) & (gap < COVERED[s["id"]]) & (sites_gap(px, pz) > 0.5) & (at(lean, px, pz) < 0.45) & (at(h, px, pz) > 1.6)
+        px, pz = px[ok], pz[ok]
+        far = sites_gap(px, pz) + 2.5                                       # walls of the towns are cover, too
+        for q in things:
+            if q[0] in (0, 1, 5):
+                far = np.minimum(far, np.hypot(px - q[1], pz - q[3]) - 0.7)
+        may = sites_gap(px, pz) >= 5.0
+        for q in things:                                                     # not into a palm or a bush
+            may &= np.hypot(px - q[1], pz - q[3]) > (2.2 if q[0] != 2 else 0.8)
+        while far.max() > REACH:
+            i = int(np.argmax(far))
+            near = np.where(may & (np.hypot(px - px[i], pz - pz[i]) < 5.0), far + rng.uniform(0, 1.5, len(far)), -1)
+            k = int(np.argmax(near))
+            if near[k] < 0:
+                far[i] = 0
+                continue
+            big = sites_gap(px[k:k + 1], pz[k:k + 1])[0] >= 8.0 and rng.random() < 0.5
+            size = rng.uniform(1.5, 2.1) if big else rng.uniform(1.0, 1.2)
+            low = min(float(at(h, [px[k] + a], [pz[k] + b])[0]) for a, b in ((size, 0), (-size, 0), (0, size), (0, -size)))
+            out.append([0 if big else 1, round(float(px[k]), 2), round(low, 2), round(float(pz[k]), 2), round(float(rng.uniform(0, 6.283)), 2), round(float(size), 2)])
+            far = np.minimum(far, np.hypot(px - px[k], pz - pz[k]) - 0.7)
+            may &= np.hypot(px - px[k], pz - pz[k]) > 4.0
+    print("stepping stones", len(out))
+    return out
+
+
 def ways(h, things):
     """Where one can walk: a yes or no for each metre (rows of z), and for each 4 m what it costs: 0 no way, 10 plain ground."""
     m = 640
@@ -280,6 +316,7 @@ def main():
     g = grows(x, z, h, d, high, pans, mang, line, b, lean)
     keep = {0: 8.0, 5: 9.0, 1: 5.0}                            # m that big stones leave before a street: one drives a fight in there, not into a rock
     g = [q for q in g if sites_gap(q[1], q[3]) >= keep.get(q[0], 3)]      # taken away afterwards, so nothing else moves
+    g += stepping(h, lean, g)
     free, cost = ways(h, g)
     open(os.path.join(OUT, "ground.bin"), "ab").write(np.packbits(free, bitorder="little").tobytes() + cost.tobytes())
     json.dump(g, open(os.path.join(OUT, "grows.json"), "w"), separators=(",", ":"))

@@ -22,7 +22,9 @@ const KINDS := [
 	{"middle": Vector3(18, 0, -11), "half": Vector2(28, 17), "slabs": [[-7.5, 0.0, -26.5, 3.0], [40.0, 42.0, -26.5, 3.0], [0.0, 40.0, -26.5, -24.0], [0.0, 40.0, 0.0, 3.0]], "houses": {"S": "tram_shed"}, "floors": {"S": [0.0, 4.4]},      # one house alone, its tracks come in from the west
 		"rows": [], "rooms": [["S", "strong", 12, Vector2(18.4, -21.2)]]},
 	{"middle": Vector3(15, 0, -22), "half": Vector2(17.5, 26), "slabs": [[-2.5, 32.5, 0.0, 3.8], [-2.5, 0.0, -46.5, 0.0], [30.0, 32.5, -46.5, 0.0], [0.0, 30.0, -46.5, -44.0]], "houses": {"K": "cinema"}, "floors": {"K": [0.0, 4.6]},      # alone too, its front to the south
-		"rows": [], "rooms": [["K", "strong", 14, Vector2(15.0, -23.1)]]}]
+		"rows": [], "rooms": [["K", "strong", 14, Vector2(15.0, -23.1)]]},
+	{"middle": Vector3(22, 0, -11.5), "half": Vector2(25, 16), "slabs": [[-2.5, 46.5, 0.0, 2.5], [-2.5, 0.0, -26.5, 0.0], [44.0, 46.5, -26.5, 0.0], [0.0, 44.0, -26.5, -24.0], [14.0, 44.0, -11.2, 0.0]], "houses": {"L": "school"}, "floors": {"L": [0.0, 4.4]},      # alone at the edge of a town, its playground to the south
+		"rows": [], "rooms": [["L", "strong", 14, Vector2(26.8, -18.4)]]}]
 ## What a block of the two houses is for steps and bullets
 const NAMES := {"wall": "house wall", "floor": "stone floor", "roof": "stone roof"}
 const STUFFS := {"wood": "furniture", "steel": "iron thing", "cloth": "cloth thing", "stone": "stone thing", "brick": "house wall"}
@@ -135,6 +137,8 @@ static func house_at(p: Vector3) -> String:
 		out = "S" if q.x > 0.3 and q.x < 39.7 and q.z < -0.3 and q.z > -23.7 and q.y > -0.5 and q.y < 8.2 else ""
 	elif t.kind == 3:
 		out = "K" if q.x > 0.3 and q.x < 29.7 and q.z < -0.3 and q.z > -43.7 and q.y > -0.5 and q.y < 9.0 else ""
+	elif t.kind == 4:                                                          # its playground is open to the sky
+		out = "L" if q.x > 0.3 and q.x < 43.7 and q.z < -0.3 and q.z > -23.7 and q.y > -0.5 and q.y < 9.0 and (q.x < 13.7 or q.z < -11.5) else ""
 	elif q.x > 0.3 and q.x < 31.7 and q.z < -0.3 and q.z > -13.7 and q.y > -0.5 and q.y < 10.6:
 		out = "" if q.x > 8.75 and q.x < 23.25 and q.z > -6.85 else "C"        # its yard is open to the sky
 	elif q.x > -3.7 and q.x < 35.7 and q.z > KvStreet.WIDE + 0.3 and q.z < KvStreet.WIDE + 21.7 and q.y > -0.5 and q.y < 8.4:

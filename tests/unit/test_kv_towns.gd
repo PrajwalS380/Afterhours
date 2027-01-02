@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 func test_they_stand_on_level_ground() -> void:
 	KvGroundPlan.wanted = true
 	var land := KvGroundPlan.the()
-	assert_eq(KvTowns.all().size(), 8, "streets")
+	assert_eq(KvTowns.all().size(), 9, "streets")
 	for t: Dictionary in KvTowns.all():
 		var r: Rect2 = t.rect
 		for i in 9:
@@ -16,7 +16,7 @@ func test_they_stand_on_level_ground() -> void:
 
 func test_every_room_is_reached_from_each_gate() -> void:
 	KvGroundPlan.wanted = true
-	for k: int in [1, 5, 6, 7]:
+	for k: int in [1, 5, 6, 7, 8]:
 		await _gates_of(KvTowns.all()[k])
 	KvGroundPlan.wanted = true
 
@@ -88,7 +88,7 @@ func test_a_crate_waits_in_every_street() -> void:
 		var h := KvTowns.house_at(c.where.origin + Vector3.UP * 0.5)
 		if h != "":
 			by[h.left(2)] = int(by.get(h.left(2), 0)) + 1
-	assert_true(by.size() == 8, "crates by street: %s" % by)
+	assert_true(by.size() == 9, "crates by street: %s" % by)
 	n.queue_free()
 	for i in 2:
 		await get_tree().physics_frame
@@ -99,14 +99,14 @@ func test_a_crate_waits_in_every_street() -> void:
 ## From wherever a body can stand on the ground floor there is a way out, and it doesn't begin through a wall.
 func test_a_way_out_of_every_corner() -> void:
 	KvGroundPlan.wanted = true
-	for k: int in [0, 5, 6, 7]:
+	for k: int in [0, 5, 6, 7, 8]:
 		_corners_of(KvTowns.all()[k])
 	KvGroundPlan.wanted = true
 
 
 func _corners_of(t: Dictionary) -> void:
 	var kind: int = t.kind
-	var low: Rect2 = Rect2(-20, -17, 57, 48) if kind == 0 else Rect2(-16, -15, 64, 46) if kind == 1 else Rect2(-9, -27, 53, 32) if kind == 2 else Rect2(-2, -47, 34, 50)
+	var low: Rect2 = Rect2(-20, -17, 57, 48) if kind == 0 else Rect2(-16, -15, 64, 46) if kind == 1 else Rect2(-9, -27, 53, 32) if kind == 2 else Rect2(-2, -47, 34, 50) if kind == 3 else Rect2(-3, -28, 50, 32)
 	KvTowns.net(kind)
 	var bad := []
 	var many := 0

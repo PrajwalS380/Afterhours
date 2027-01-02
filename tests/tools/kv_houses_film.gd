@@ -1,5 +1,5 @@
 extends Node
-## The chawl and the godown (K-56) and the tram shed (K-60, --only 2, every other two seconds at a sprint, without a coat; --only 3: up its stairs, a shot from above, down again) and the cinema (W-4, --only 4) in the survival night on the big island, through the real camera: somebody runs through both with
+## The chawl and the godown (K-56) and the tram shed (K-60, --only 2, every other two seconds at a sprint, without a coat; --only 3: up its stairs, a shot from above, down again) and the cinema (W-4, --only 4) and the school (--only 5) in the survival night on the big island, through the real camera: somebody runs through both with
 ## a gun in hand. Real walking, real walls, real lamps; the way is written down below, the others are kept away, you can't die.
 ##   xvfb-run -a godot --path . --resolution 1280x576 --fixed-fps 30 --write-movie film.avi res://tests/tools/kv_houses_film.tscn -- [--tier 1] [--only 1]
 ##   … -- --shots "1.0,a;2.2,b" --out <dir>        pictures at these seconds
@@ -11,7 +11,8 @@ const SCENES := [
 	["godown", [Vector3(16, 0, 3.0), [Vector3(20, 0, 12), Vector3(20, 1.4, 27)], [Vector3(22, 4.4, 14), Vector3(13, 0.6, 20)]], "shikra/dusk"],
 	["tram_shed", [Vector3(-2, 0, -6.2), Vector3(8, 0, -8.7), [Vector3(20, 0, -8.5), Vector3(30, 1.3, -5)], Vector3(27, 0, -11.5), Vector3(37, 0, -10.5), [Vector3(20, 0, -8.5), Vector3(5, 1.3, -6)]], "kestrel/", "sprints"],
 	["tram_shed", [Vector3(-1, 0, -3.2), Vector3(3, 0, -3.2), [Vector3(11, 4.4, -1.6), Vector3(20, 0.5, -10)], Vector3(3, 0, -3.2), Vector3(8, 0, -8.7)], "kestrel/", "slowly"],
-	["cinema", [Vector3(12.6, 0, 3), Vector3(12.6, 0, -4), [Vector3(14.5, 0, -12.6), Vector3(15, 4.5, -34)], Vector3(11.2, 0, -24), [Vector3(14.8, 0, -35.8), Vector3(20, 1.3, -20)], Vector3(25.8, 0, -35.4), [Vector3(20.5, 4.6, -15.6), Vector3(10, 1.0, -28)], Vector3(12, 4.6, -15.6)], "kestrel/", "sprints"]]
+	["cinema", [Vector3(12.6, 0, 3), Vector3(12.6, 0, -4), [Vector3(14.5, 0, -12.6), Vector3(15, 4.5, -34)], Vector3(11.2, 0, -24), [Vector3(14.8, 0, -35.8), Vector3(20, 1.3, -20)], Vector3(25.8, 0, -35.4), [Vector3(20.5, 4.6, -15.6), Vector3(10, 1.0, -28)], Vector3(12, 4.6, -15.6)], "kestrel/", "sprints"],
+	["school", [Vector3(30, 0, 3.4), [Vector3(24.5, 0, -5.6), Vector3(41.6, 10.6, -13.4)], Vector3(25, 0, -12.9), Vector3(17, 0, -18.2), [Vector3(8.6, 0, -9.8), Vector3(7.4, 3.4, -16.5)], Vector3(11.8, 4.4, -18.2), [Vector3(20.6, 4.4, -12.6), Vector3(26.4, 0.9, -3.4)], Vector3(28.6, 4.4, -17.4)], "kestrel/", "sprints"]]
 const SHOOTS_S := 2.6
 
 var _n := KvSurviveNight.new()
@@ -159,8 +160,8 @@ func _physics_process(dt: float) -> void:
 	if far < 1.2:
 		_near += 1
 		var at := "%s %s" % [SCENES[_scene][0], (_town.at.affine_inverse() * here).snapped(Vector3(2, 1, 2))]
-		var was: Array = _where.get(at, [0, 9.0])
-		_where[at] = [was[0] + 1, minf(was[1], far)]
+		var was: Array = _where.get(at, [0, 9.0, here, here])
+		_where[at] = [was[0] + 1, far, here, e.global_position] if far < was[1] else [was[0] + 1, was[1], was[2], was[3]]
 	if there and _rest > 1.6:
 		if _scene < _last:
 			_scene += 1
@@ -169,7 +170,7 @@ func _physics_process(dt: float) -> void:
 			var worst := _where.keys()
 			worst.sort_custom(func(x: String, y: String) -> bool: return _where[x][0] > _where[y][0])
 			for x: String in worst.slice(0, 6):
-				print("NEAR at %s: %.1f s, nearest %.2f m" % [x, _where[x][0] / 30.0, _where[x][1]])
+				print("NEAR at %s: %.1f s, nearest %.2f m, somebody at %s, the camera at %s" % [x, _where[x][0] / 30.0, _where[x][1], _where[x][2].snappedf(0.01), _where[x][3].snappedf(0.01)])
 			print("FILM DONE %.1f s, camera nearer than 1.2 m in %.1f %%" % [_s, 100.0 * _near / _all])
 			set_physics_process(false)
 			get_tree().quit()

@@ -89,10 +89,10 @@ func _ready() -> void:
 func _stands(q: PackedStringArray) -> void:
 	var b := KvBody.new()
 	b.who = WHO[q[0]]
-	var at := Vector3(float(q[1]), float(q[2]), float(q[3]))
+	var at := street.transform * Vector3(float(q[1]), float(q[2]), float(q[3]))      # in the street's own metres, as the views
 	b.steps.ground = func(_p: Vector3) -> Dictionary: return {"y": at.y, "n": Vector3.UP}
 	add_child(b)
-	var turn := deg_to_rad(float(q[4]))
+	var turn := deg_to_rad(float(q[4])) + street.transform.basis.get_euler().y
 	b.place(at, turn)
 	b.aim_way = Vector3(sin(turn), 0, cos(turn))
 	b.wear(q[5].split("+") if q.size() > 5 else PackedStringArray())
