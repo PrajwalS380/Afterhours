@@ -102,11 +102,14 @@ func test_somebody_shot_at_in_the_open_gets_behind_a_stone() -> void:
 	if spot == Vector3.INF:
 		h.queue_free()
 		return
-	# fifty ask in one tick
-	var t := Time.get_ticks_usec()
-	for i in 50:
-		h.hiding().near(space, from + Vector3(i % 5 * 0.2, 0, i / 5 * 0.2), eye, 9.0)
-	print("LAND COVER fifty askers: %d us" % (Time.get_ticks_usec() - t))
+	# fifty ask in one tick: with the land's list, and as it was without
+	var bare := KvHiding.new(h.lane.plan)
+	for who: Array in [["without", bare], ["with", h.hiding()], ["without", bare], ["with", h.hiding()]]:
+		var t := Time.get_ticks_usec()
+		var many := 0
+		for i in 50:
+			many += 0 if (who[1] as KvHiding).near(space, from + Vector3(i % 5 * 0.2, 0, i / 5 * 0.2), eye, 9.0).is_empty() else 1
+		print("LAND COVER fifty askers %s the land: %d us, %d found something" % [who[0], Time.get_ticks_usec() - t, many])
 	o.place(from + Vector3.UP * 0.05, 0.0)
 	foe.place(eye - Vector3.UP * 1.45, 0.0)
 	h.pick_up(h.arms.put("kestrel", Transform3D(Basis.IDENTITY, o.at())), "p0")
