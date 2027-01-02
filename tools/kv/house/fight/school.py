@@ -44,7 +44,7 @@ def make():
                 for x0, x1 in ((a + u0, a + u1), (a + 2.5 - u1, a + 2.5 - u0)):
                     h.box("spandrel", x0, x1, lo + y, lo + 3.2, ARCH, ARCH + T, BRICK)
     # ------------------------------------------------ inner walls
-    h.wall("d", HALL, T, ARCH, D - T, 0.0, TOP, [door(ARCH + T + 0.55), door(18.6, 2.0), ("door", ARCH + T + 0.55, ARCH + T + 2.25, 0.0, HIGH, up), ("door", 18.9, 20.6, 0.0, HIGH, up)])
+    h.wall("d", HALL, T, ARCH, D - T, 0.0, TOP, [door(ARCH + T + 0.55), door(18.6, 2.0), ("door", ARCH + T + 0.55, ARCH + T + 2.25, 0.0, HIGH, up), ("door", 18.6, 20.6, 0.0, HIGH, up)])      # the laboratory's is wide: the camera comes along
     h.wall("x", BACK, I, L, HALL, 0.0, S, [door(3.2, 2.0), ("window", 6.4, 8.6, 0.95, 2.4, {}), door(10.0, 2.0)])      # in the middle the hatch
     h.wall("x", BACK, I, L, HALL, S, TOP, [("window", 1.8, 3.6, 0.95, 2.6, up), ("window", 6.2, 8.0, 0.95, 2.6, up), ("door", WALK + 0.35, WALK + 2.05, 0.0, HIGH, up)])
     h.wall("x", ROOM, I, HALL + T, TOWER, 0.0, S, [door(15.0), window(18.4), door(24.0), window(27.6), window(32.6), door(36.8)])
