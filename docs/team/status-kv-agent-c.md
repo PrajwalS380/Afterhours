@@ -83,6 +83,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 - **Table of what can be seen**, made anew: 360 of 2.4 million pairs missing, now written in; widest 21 x 1, largest 17 x 33 pixels.
 - **Camera in the school:** at the laboratory door the nearest is 0.76 m (0.31 before) and 1.04 m (0.64). Over the whole film 7.7 % are nearer than 1.2 m, 5.4 % the time before: the player took a slightly different way, so one film is a rough measure.
 - **Weight on Middle:** the twelve places at most 388,660 triangles and 338 draws; Salt Pans 139,050 / 61, river 257,547 / 213, mangrove island 183,360 / 97, on the new hills 161,516 to 333,337.
+- **Nights on level 6**, with K-66 / now: downed 26, 28, 28 / 28, 28, 28; stuck 0, 0, 0 / 0, 0, 0; seconds hidden 37, 125, 116 / 99, 158, 94. All end at 1,020 s. The place in T2 at (250.3, 7.0, -168.3), where one stuck in seed 3 on the newer core, didn't come again in these three nights.
 
 ## K-66: something to hide behind, everywhere on the open land (2 January 2027)
 
