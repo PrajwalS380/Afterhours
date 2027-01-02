@@ -7,6 +7,7 @@ extends Node3D
 const WAKE := Vector3(66.8, 0, 5.4)       ## the burnt house: you fell from the roof beside it
 const LYING_S := 3.4
 const ANSWER_S := 5.0                    ## s the server has to answer
+const TOGETHER_S := 20.0                 ## s, dialling included, when friends wait there: on a weak line that alone took nearly 5 s, and one was sent home
 const WAITS_S := 18.0                    ## s: a night that begins so soon is worth waiting for
 ## phase → rain 0…1, wind m/s, °C, sight m, how harsh, flood m
 const SKY := {
@@ -259,7 +260,7 @@ func _ask() -> void:
 	top.layer = 50
 	top.add_child(_dark)
 	add_child(top)
-	_answer_by(ANSWER_S)
+	_answer_by(TOGETHER_S if KvMatch.together else ANSWER_S)
 
 
 func _answer_by(seconds: float) -> void:
@@ -1767,6 +1768,17 @@ func _room(a: String, b: String) -> float:
 	return 0.70
 
 
+## How much of a shove one takes: who stands and loads isn't pushed along by a teammate who runs into them (D-2024).
+static func gives_way(own: Vector3, theirs: Vector3) -> float:
+	var a := Vector2(own.x, own.z).length() + 0.3
+	var b := Vector2(theirs.x, theirs.z).length() + 0.3
+	return minf(2.0 * a / (a + b), 1.0)
+
+
+func _body_of(who: String) -> PlayerBody:
+	return walker.body if who == "me" else others[who].body
+
+
 ## Nobody stands in anybody: who is too near gets shoved a little.
 func _elbows() -> void:
 	var all := everybody()
@@ -1782,7 +1794,10 @@ func _elbows() -> void:
 			for k: Array in [[all[i][0], way], [all[j][0], -way]]:
 				var b: PlayerBody = walker.body if k[0] == "me" else others[k[0]].body
 				if not b.is_climbing():
-					b.velocity += (k[1] as Vector3) * much * ((1.0 if real(all[i][0]) and real(all[j][0]) else 0.0) if real(k[0]) else 1.0)
+					var of := 1.0
+					if real(k[0]):                   # no computer player moves somebody real, and of two real ones the runner gives way
+						of = gives_way(b.velocity, (_body_of(all[j][0] if k[0] == all[i][0] else all[i][0])).velocity) if real(all[i][0]) and real(all[j][0]) else 0.0
+					b.velocity += (k[1] as Vector3) * much * of
 
 
 func _shot(who: String, hurt: float, way: Vector3, hit: Dictionary, by: String) -> void:
@@ -3014,7 +3029,7 @@ var _sees_dark := -1.0
 func _eyes_get_used(dt: float) -> void:
 	if lane.lights and lane.lights.lit() < 0.0:      # not known yet: whoever wakes on open land sees from the start
 		return
-	var to := lerpf(SEES_DARK, 1.0, smoothstep(0.01, 0.16, lane.lights.lit())) if lane.lights else 1.0
+	var to := lerpf(SEES_DARK, 1.0, smoothstep(0.01, KvLamps.BRIGHT, lane.lights.lit())) if lane.lights else 1.0
 	_sees_dark = to if _sees_dark < 0.0 else lerpf(_sees_dark, to, 1.0 - exp(-dt / (SEES_S[0] if to > _sees_dark else SEES_S[1])))
 	_air.tonemap_exposure = KvNight.EXPOSED * _sees_dark
 

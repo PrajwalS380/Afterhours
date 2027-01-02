@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://tests/tools/kv_lane_count.gd" id="1"]
 
-[node name="V" type="Node3D"]
+[node name="LaneCount" type="Node"]
 script = ExtResource("1")

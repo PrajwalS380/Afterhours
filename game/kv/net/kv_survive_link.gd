@@ -16,12 +16,14 @@ const SILENT_S := 5.0                    ## s without a word, where 15 a second 
 var near_voice := false                  ## may strangers talk to each other here?
 
 static var counts := false               ## the night you are in belongs to a server that says what it brings (KvPurse, KvStory)
+const BREATH_S := 0.5                    ## s before the building: a lost answer can go out once more
 var night: KvSurviveNight
 var num := -1
 var _look_in := 0.0
 var _looked := 0.0
 var _cut_s := -1.0
 var _quiet_s := 0.0
+var _waits_for_it := 0
 var give_up := NetService.went_silent    ## a test listens here
 
 
@@ -54,11 +56,6 @@ func alone() -> void:
 		NetService.send_event_to_server({"type": "alone"})
 
 
-## The tick others are drawn at.
-func shown() -> float:
-	return _show + Engine.get_physics_interpolation_fraction()
-
-
 func here() -> Array:
 	return night.others.values().filter(func(o: KvSurvivor) -> bool: return o is KvPeer and o.known())
 
@@ -82,7 +79,7 @@ func wish(id: String) -> void:
 
 
 func pry(id: String) -> void:
-	_do({"do": "pry", "id": id})
+	_do({"do": "pry", "id": id, "t": _past[-1].c.tick if not _past.is_empty() else 0})
 
 
 func blow(foe: String, heavy: bool) -> void:
@@ -167,12 +164,23 @@ static func unpacked(e: Dictionary) -> Dictionary:
 func _event(peer: int, e: Dictionary) -> void:
 	match str(e.get("type", "")):
 		"packed":
-			_event(peer, unpacked(e))
+			_waits_for_it += 1
+			if NetService.status != NetService.Status.CONNECTED or not night.rules.people.is_empty():
+				_event(peer, unpacked(e))         # a test, or the night stands already
+				return
+			# The building takes seconds, and the phone answers nothing meanwhile. First every answer goes out (D-5035).
+			var mine := _waits_for_it
+			NetService.stands_soon()
+			get_tree().create_timer(BREATH_S).timeout.connect(func() -> void:
+				if mine == _waits_for_it and NetService.status == NetService.Status.CONNECTED:
+					_event(peer, unpacked(e))
+					NetService.moves_again())
 		"survive":
 			num = int(e.n)
 			_try_in = 0.0
 			_cut_s = -1.0
 			latest = 0
+			_silent = 0
 			now = int(e.tick)
 			near_voice = e.get("near_voice", false) == true
 			on = true
@@ -205,6 +213,7 @@ func _packet(_peer: int, data: PackedByteArray) -> void:
 	if s.is_empty() or s.tick <= latest:
 		return
 	latest = s.tick
+	_silent = 0
 	_quiet_s = 0.0
 	snapshots += 1
 	now = maxi(now, s.tick)
@@ -220,6 +229,7 @@ func _physics_process(_dt: float) -> void:
 	if not on:
 		return
 	now += 1
+	_silent += 1 if night.rules.phase != "closed" else 0
 	if not _news.is_empty():
 		if night.rules.people.me.state == "up":
 			if _news.ack == 0:                # the server hasn't heard a step from here yet
@@ -227,8 +237,7 @@ func _physics_process(_dt: float) -> void:
 			else:
 				_right(_news)
 		_news = {}
-	var to := latest - LATE
-	_show = to if absf(to - _show) > 10.0 else _show + 1.0 + clampf((to - _show) * 0.1, -0.3, 0.3)
+	_show = show_next(_show, latest)
 
 
 ## A slow phone builds the world longer than KvGuest.BUILDS_S, and the computer has walked for you meanwhile: you wake where

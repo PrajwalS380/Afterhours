@@ -5,7 +5,7 @@ extends Node3D
 ## block, so what hides you also looks as if it does.
 
 const NEAR := [11.0, 17.0, 26.0]         ## m, for each picture setting: nearer than this every sack is round
-const PIECE := 24.0                      ## m of ground in one mesh: the engine gives each only 8 lamps
+const PIECE := 12.0                      ## m of ground in one mesh: the engine gives each only 8 lamps
 const TEAK := Color(0.33, 0.25, 0.17, 0.85)
 const GREY_WOOD := Color(0.40, 0.36, 0.30, 0.92)
 const IRON := Color(0.10, 0.115, 0.12, 0.55)
@@ -34,7 +34,7 @@ func begin(lane_: KvLane) -> void:
 func finish() -> void:
 	WorkerThreadPool.wait_for_task_completion(_job)
 	for q: Array in _raw:
-		pieces.append({"box": q[0], "near": _put(q[1], true), "plain": _put(q[2], false)})
+		pieces.append({"box": q[0], "near": _put(q[1]), "plain": _put(q[2])})
 	_raw.clear()
 
 
@@ -42,17 +42,18 @@ func look_from(eye: Vector3, tier: int) -> void:
 	for p in pieces:
 		var fine: bool = KvBoxYard._gap(p.box, eye) < NEAR[tier] + (1.5 if p.near.visible else 0.0)
 		p.near.visible = fine
-		p.plain.visible = not fine
+		var casts := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if fine else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if p.plain.cast_shadow != casts:                     # near by the plain one stays, for the shadow alone
+			p.plain.cast_shadow = casts
 
 
-func _put(a: Array, near: bool) -> MeshInstance3D:
+func _put(a: Array) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = KvBuild.mesh_of(a)
 	m.material_override = KvThings.material()
 	m.set_instance_shader_parameter("dust", 0.05)
 	m.set_instance_shader_parameter("wet", 0.9)
-	if not near:
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	KvThings.outside(m, 0.6)
 	add_child(m)
 	return m

@@ -99,6 +99,11 @@ func _ready() -> void:
 		_machines()
 		_picture_level(Graphics.tier)
 		Graphics.tier_changed.connect(_picture_level)
+		KvSeen.level = plan.level if quarter else Callable()
+		KvSeen.rooms.assign(houses.values().map(func(h: KvHouse) -> Rect2: return h.ground()))
+		KvSeen.spaces.clear()
+		for id: String in houses:
+			KvSeen.spaces.append_array((houses[id] as KvHouse).spaces(id))
 		look_from(Vector3(0, 4, 0))
 	if street_things:
 		street_things.finish()
@@ -250,6 +255,14 @@ func _machines() -> void:
 
 func _stand(c: KvMachine) -> void:
 	c.look.visibility_range_end = 46.0
+	var shade := MeshInstance3D.new()                       # the simplest shape throws the shadow, whatever one sees of it (K-65)
+	shade.mesh = c.look.mesh
+	shade.skin = c.look.skin
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.visibility_range_end = 46.0
+	c.skeleton.add_child(shade)
+	shade.skeleton = NodePath("..")
+	c.look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(c)
 	c.wet(0.9)
 	machines.append(c)
@@ -350,6 +363,7 @@ func look_from(eye: Vector3) -> void:
 		c.set_level_once("near" if gap < [0.0, 2.5, 5.0][clampi(Graphics.tier, 0, 2)] else "middle" if gap < 14.0 else "far")
 	var near := ""
 	var least := LIT
+	var seen := KvSeen.from(eye, plan.level) if plan.wide or quarter else -1
 	for id: String in houses:
 		var house: KvHouse = houses[id]
 		var at := house.to_local(eye) if house.is_inside_tree() else house.transform.affine_inverse() * eye
@@ -357,6 +371,8 @@ func look_from(eye: Vector3) -> void:
 		if room and id == KvRoom.HOUSE:
 			room.look_from(at)
 		var out := house.away(at)
+		if out > 0.0:
+			house.leave_rooms(seen, id)
 		if out < least - (0.0 if id == _lit else 0.4):     # it doesn't go to and fro between two houses
 			least = out
 			near = id
