@@ -27,6 +27,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
 | K-26 Passers-by | joined by the Lead. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
+| W-4 The school | in review. **Open: a phone** | `renders/W-4-school.webp` (colour), `W-4-school-grey.webp` (plan) | @@WEAK |
 | W-4 The cinema | in review. **Open: a phone** | `renders/W-4-cinema.webp` (colour), `W-4-cinema-grey.webp` (plan) | Seats and cases are square from near; all lamps burn steadily, so the screen is only lit, nothing runs on it |
 | K-63 Out of the sea on foot | in review | none: nothing looks different | The foot of stairs still stops somebody who runs exactly into its corner (Lead's, see below) |
 | K-62 Clean light on the walls, 2 MB less | in review. **Open: a phone** | `renders/K-62.webp`: before (left) and after | 2 MB more of a phone's memory for each street that is near |
@@ -67,6 +68,18 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-23 First machines | in review. **Open: time on a phone, black shapes shown to 10 players, a real driver, sitting inside (needs the Lead's seated body)** | `renders/K-23.webp`: tram at the stop from two sides and from the steps, both guns wet and hot, a real hand, bicycle, hand cart, inside the tram, carts in the lane, two black shapes | Nobody drives or rides the tram. The thumbs of most hands stay about 1 cm off the steel. Houses across the tram street are plain walls |
 | O-3 The sea at every edge | in review | `renders/O-3.webp`: before and after. 0 walls at the edge of any map; every way out ends in the sea. One more draw | The new ground behind the last houses and round the tram sheds is still bare. O-4 puts things there |
 | O-4 Cover everywhere | in review | `renders/O-4.webp`. Open ground more than 8 m from something to kneel behind: port 9,344 m² before, 13 m² now; lane alone 7,861 before, 16 now. From all 19,578 m² of roofs there is a way down | One shape per kind (two for boats), so on an empty shore one sees the same net frame three times |
+
+## W-4: the school stands on the island (2 January 2027)
+
+`renders/W-4-school.webp`: day, rain, night on Middle; the people in it are placed for the picture. Place S3 at (394, -113), north of T6, below Signal Hill (the Lead's choice B).
+
+- **The Lead's five conditions.** Cover: 22 stones more round it, nowhere more than 10 m to the next within 34 m. Ways in: 13 doors on six sides, an iron stair outside to the upper floor. Tower: nobody reaches the bell; the room under it has its own stairs and two doors from the upper floor, and its windows are open to shots from the street side, the playground, T6, the upper arcade and the hill. One shelter, 21 chests, none within 3 m of the tower's foot. The lantern by the bell hangs 9.5 m up and counts as light for nobody on the ground (`KvLamps.lit` takes 5 m at most).
+- **His four changes.** An arrow with a boat in place of the fish, and a clock that stands at 3:17; both, and the bell, are there from 80 m, too. The yard's paving is broken at its edge: the island's own ground comes in, with grass and loose stones, and rain stands in the sunken places only. Paint comes off under the eaves and at the foot, little at the height of eyes (`Kit.worn`). Chests stand askew, in the library one lies open on its side.
+- **From afar** one could see through its arcades: now a wall stands behind them, and the arches stay round.
+- `fight_check` takes 24 fights now, was 12 (agreed with the Lead): the same house gave 26 % or 33 % with other dice. School PASS: most takedowns 28 % (dining room), nobody stuck, no point of 1,000 without cover within 4 m. Cinema PASS: 31 %.
+- **The cinema's two crates** upstairs (Agent D's find): 10 cm more room from the door line.
+- Ways on the ground floor didn't begin in front of the playground at first; the tests found it. Its own ground is now 50 x 32 m.
+@@NUM
 
 ## K-58: light on people in the island's houses, and the black tyres (`renders/K-58-light.webp`, left before, right after)
 - **The yellow coat turned black in the godown.** Its lamps hang 6 m high, but for people their light was capped and ended after 7 m. Now a lamp reaches as far as it is strong (`KvStreet.reach`, up to 10.5 m).
