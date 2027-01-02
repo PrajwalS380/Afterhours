@@ -48,6 +48,67 @@ static func from(eye: Vector3, ground: Callable) -> int:
 	return _spot
 
 
+## Out on the island the table knows nothing. But from a river bed one doesn't see what lies behind its bank: does the land itself hide all of
+## `box` from here? Asked anew only when the eye has moved, and for a few things in each picture; until then it counts as seen. `who`: a name for it.
+static func behind_land(who: String, eye: Vector3, box: AABB) -> bool:
+	if off or not KvGroundPlan.wanted or IN.has_point(Vector2(eye.x, eye.z)) or eye.distance_to(eye.clamp(box.position, box.end)) < LAND_FROM:
+		return false
+	var k: Array = _land.get(who, [])
+	if k.is_empty() or (k[0] as Vector3).distance_squared_to(eye) > 2.25:
+		var now := Engine.get_process_frames()
+		if now != _asked_at:
+			_asked_at = now
+			_asked = 0
+		if _asked >= 4:
+			return not k.is_empty() and k[1] and (k[0] as Vector3).distance_squared_to(eye) < 9.0
+		_asked += 1
+		k = [eye, _hidden(eye, box)]
+		_land[who] = k
+	return k[1]
+
+
+const LAND_FROM := 90.0                  ## m: nearer things are always drawn
+static var _land := {}                   ## who → [the eye when it was asked, hidden?]
+static var _asked := 0
+static var _asked_at := -1
+
+
+## Every line from a little over the eye to the upper rim of the box, a point each 10 m, runs into the ground.
+static func _hidden(eye: Vector3, box: AABB) -> bool:
+	var from := eye + Vector3.UP * 0.8
+	var a := box.position
+	var b := box.end
+	var nx := maxi(1, ceili(box.size.x / 10.0))
+	var nz := maxi(1, ceili(box.size.z / 10.0))
+	for i in nx + 1:
+		for z: float in [a.z, b.z]:
+			if not _ground_between(from, Vector3(lerpf(a.x, b.x, float(i) / nx), b.y + 0.5, z)):
+				return false
+	for i in range(1, nz):
+		for x: float in [a.x, b.x]:
+			if not _ground_between(from, Vector3(x, b.y + 0.5, lerpf(a.z, b.z, float(i) / nz))):
+				return false
+	return true
+
+
+static func _ground_between(from: Vector3, to: Vector3) -> bool:
+	var high := KvGroundPlan.the().high
+	var n := KvGroundPlan.N
+	var far := Vector2(to.x - from.x, to.z - from.z).length()
+	var step := (to - from) * (2.0 / far)
+	var p := from + step * 2.0
+	for i in int(far / 2.0) - 6:                          # not the last metres, where it stands itself
+		p += step
+		var u := int((p.x - KvGroundPlan.X0) / KvGroundPlan.STEP)
+		var v := int((p.z - KvGroundPlan.Z0) / KvGroundPlan.STEP)
+		if u < 0 or v < 0 or u >= n - 1 or v >= n - 1:
+			continue
+		var k := v * n + u
+		if high[k] > p.y and high[k + 1] > p.y and high[k + n] > p.y and high[k + n + 1] > p.y:      # the whole square stands over the line
+			return true
+	return false
+
+
 ## For something small that stands at `p`: the number of the room, the port's house or the town it is in, −1 in the open. Ask is_in() with it. Not before the
 ## lane stands: until then keep ASK.
 static func space_of(p: Vector3) -> int:
