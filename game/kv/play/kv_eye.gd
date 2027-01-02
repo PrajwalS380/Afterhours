@@ -27,6 +27,7 @@ const INTO := 0.03                       ## m of THICK it may use up on the way
 const LAGS := 0.29                       ## s the soft movement itself is late
 const NARROW := 0.42                     ## m to both sides: a post or a rope this thin passes through the picture, it isn't dodged
 const HOLE := [[Vector2(0, -1.15), Vector2(0, -1.4), Vector2(0, -0.8)], [Vector2(0, 0.75), Vector2(0, 1.1), Vector2(0, 1.5)], [Vector2(-0.95, 0), Vector2(-1.7, 0)], [Vector2(0.95, 0), Vector2(1.7, 0)]]      ## m round the line to the camera: wall on all four sides is a window (D-2025)
+const SHOULDER := 0.28                   ## m from your middle: so much of you it must see (D-2026)
 const LAYER := 1 << 19                   ## things only the camera feels
 const FOV := 58.0
 const PAST := 0.24                       ## m it goes round your own head on the way to the sights
@@ -195,7 +196,7 @@ func follow(feet: Vector3, head: Vector3, low: float, _out: float, dt: float, no
 			_other = here < most * 0.85
 		elif here < most * 0.55:
 			var there := -signf(_side) * _beside(space, _at, -turn.x * signf(_side), absf(_side), not_these)
-			_other = _past(space, _at, there, turn, most, not_these) > here + 0.8
+			_other = _past(space, _at, there, turn, most, not_these) > here + 0.35
 		_over = move_toward(_over, 1.0 if _other else 0.0, dt * 4.5)
 	else:
 		_other = false
@@ -356,7 +357,7 @@ func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Ba
 	if f < 0.005:                            # begins inside something thin beside the shoulder: that isn't behind you
 		f = _free(space, head + turn.x * off * 0.4, turn.z, far, not_these)
 	if f >= far - 0.01:
-		return _before_window(space, from, turn, far, not_these)
+		return minf(_before_window(space, from, turn, far, not_these), _in_sight(space, head, off, turn, far, not_these))
 	# When it still sees the head past the edge of something, it needn't come in.
 	var to := from + turn.z * far - head
 	if _free(space, head, to.normalized(), to.length(), not_these) >= to.length() - 0.01:
@@ -370,10 +371,43 @@ func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Ba
 		if _free(space, at, turn.z, along, not_these) < along - 0.01:
 			return f                         # wide: a wall
 	if close:
-		return far
+		return _in_sight(space, head, off, turn, far, not_these)
 	var behind := from + turn.z * far        # and is there room behind it?
 	var back := _free(space, behind, -turn.z, far - f, not_these)
-	return far if back > 0.3 else f
+	return maxf(_in_sight(space, head, off, turn, far, not_these), f) if back > 0.3 else f
+
+
+## Room behind the shoulder isn't enough: past the edge of a wall close behind you it would stand free, and you behind that wall
+## (D-2026). So only as far as it still sees you.
+func _in_sight(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Basis, far: float, not_these: Array[RID]) -> float:
+	if _seen(space, head, head + turn.x * off + turn.z * far, turn.x, not_these):
+		return far
+	var yes := 0.0
+	var no := far
+	for i in 6:
+		var d := (yes + no) * 0.5
+		if _seen(space, head, head + turn.x * off + turn.z * d, turn.x, not_these):
+			yes = d
+		else:
+			no = d
+	return yes
+
+
+## Both your shoulders, not only the line in the middle. A post has free sight on both sides of it, the edge of a wall only on one.
+func _seen(space: PhysicsDirectSpaceState3D, head: Vector3, from: Vector3, x: Vector3, not_these: Array[RID]) -> bool:
+	var whole := _sight(space, from, head, not_these)
+	for s: float in [-SHOULDER, SHOULDER]:
+		whole = whole and (_sight(space, from, head + x * s, not_these) or not _sight(space, head, head + x * s, not_these))      # a wall beside you hides nothing of you
+	if whole or (_sight(space, from, head + x * NARROW, not_these) and _sight(space, from, head - x * NARROW, not_these)):
+		return true
+	for s: float in [-0.7, 0.7]:             # right before the lens it isn't drawn (_past_a_post), if there is room on both sides of it. Who looks from inside a wall sees nothing of that wall
+		if _inside(space, from + x * s, not_these, 0.02) or not _sight(space, from + x * s, head, not_these):
+			return false
+	return true
+
+
+func _sight(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, not_these: Array[RID]) -> bool:
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1, not_these)).is_empty()
 
 
 ## Through an open window it doesn't go: you would see yourself through a hole in somebody's house (D-2025). Wall below, above and on
