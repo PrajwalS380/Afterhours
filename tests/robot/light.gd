@@ -4,6 +4,7 @@ extends Node
 ## 255 and keeps it. Needs a screen, about ten seconds a place on a computer without a graphics card:
 ##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 1280x576 --fixed-fps 30 \
 ##     res://tests/robot/light.tscn -- --out DIR [--level 6] [--only open,town,room,lane,port] [--seed 5] [--part 1/3] [--clock 0.1, share of the night]
+##   --at "313.3,12.8,92.5,north;296.7,12.8,89,south" --keep 1   only these places, along the first or the other axis, and every picture is kept
 
 const DARK := 55.0
 const BRIGHT := 150.0
@@ -65,7 +66,8 @@ func _ready() -> void:
 			print("LIGHT " + line)
 			if mean < DARK or mean > BRIGHT:
 				found.append(line)
-				pic.save_png("%s/%s_%d_%d_%d.png" % [_a.get("out", "."), "dark" if mean < DARK else "bright", roundi(at.x), roundi(at.z), turn])
+			if mean < DARK or mean > BRIGHT or _a.has("keep"):
+				pic.save_png("%s/%s_%d_%d_%d.png" % [_a.get("out", "."), "dark" if mean < DARK else "bright" if mean > BRIGHT else "fine", roundi(at.x), roundi(at.z), turn])
 	for s: String in sums:
 		var l: Array = sums[s]
 		l.sort()
@@ -89,6 +91,11 @@ func _mean(pic: Image) -> float:
 ## [kind and name, place, does one look along x?]
 func places() -> Array:
 	var out := []
+	if _a.has("at"):
+		for one: String in str(_a.at).split(";"):
+			var v := one.split(",")
+			out.append(["asked", Vector3(float(v[0]), float(v[1]), float(v[2])), v.size() > 3 and v[3] in ["west", "east"]])
+		return out
 	var only := str(_a.get("only", "lane,port,room,town,open")).split(",")
 	var plan := n.lane.plan
 	var put := func(what: String, x: float, z: float, along := false) -> void:

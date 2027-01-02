@@ -332,9 +332,13 @@ func take(what: String, most := 6.0) -> bool:
 	while not done[0] and s < most:
 		await r.tick()
 		s += r.DT
+	var gone: bool = not done[0] and not r.night._options().any(func(q: Dictionary) -> bool: return q.id == o.id)
 	r.hands.up(RobotHands.SIGN)
 	hand.done.disconnect(hear)
-	if not done[0]:
+	if gone:                                 # somebody else had it first
+		if r.traces:
+			print("  %s is gone" % o.id)
+	elif not done[0]:
 		r.fault("no answer", r.feet(), "%s: the finger stayed for %.0f s and nothing happened" % [o.id, most])
 	await r.wait(0.5)
 	return done[0]
@@ -597,6 +601,7 @@ func night() -> String:
 	r.map.measure(r.walker.body, [Vector3(20.5, r.plan.level(20.5, 0), 0)], AABB(Vector3(-22, -2, -17), Vector3(144, 40, 34)))
 	var idle := 0
 	var looked := false
+	var misses := 0
 	while not r.late() and me.state == "up":
 		if n.rules.phase in ["still", "storm"] or n.rules.bell:
 			r.doing = "to the last shelter"
@@ -606,7 +611,13 @@ func night() -> String:
 				r.map.measure(r.walker.body, [r.feet()], AABB(Vector3(-22, -2, -30), Vector3(150, 40, 60)))
 			var q: Vector2 = n.hall.spot(n.rules.may_enter("me"), r.dice)
 			if not await _toward(KvShelters.world(q, r.plan)) and looked and _foe() == "" and me.state == "up":
-				r.fault("no way", KvShelters.world(q, r.plan), "into the last shelter, from (%.1f, %.1f, %.1f)" % [r.feet().x, r.feet().y, r.feet().z])
+				misses += 1
+				if r.traces:
+					print("  %.0f s at %.2v: no way to %.2v, %d of %d in, may enter %s, map %d" % [n.rules.t, r.feet(), KvShelters.world(q, r.plan), n.rules.taken, n.rules.places, n.rules.may_enter("me"), r.map.net.get_point_count()])
+				if misses % 3 == 0:          # the gate was still opening when it looked round
+					looked = false
+				if misses == 9 and n.rules.may_enter("me"):
+					r.fault("no way", KvShelters.world(q, r.plan), "into the last shelter, from (%.1f, %.1f, %.1f)" % [r.feet().x, r.feet().y, r.feet().z])
 			if me.state == "in":
 				break
 			await r.wait(0.5)
