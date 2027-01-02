@@ -244,3 +244,69 @@ func test_it_comes_nearer_when_you_point() -> void:
 	var near := Vector2(e.global_position.x, e.global_position.z).length()
 	assert_true(near < far_ - 0.4 and near > 3.2, "%.2f, then %.2f m" % [far_, near])
 	e.queue_free()
+
+
+## A wall with a hole in it: [left, right, bottom, top] of the hole.
+func _stands_behind_hole(left: float, right: float, low: float, high: float) -> float:
+	var all := [_thing(Vector3(left + 6.0, 6, 0.3), Vector3((left - 6.0) * 0.5, 3, 1.5)), _thing(Vector3(6.0 - right, 6, 0.3), Vector3((right + 6.0) * 0.5, 3, 1.5)),
+		_thing(Vector3(right - left, 6.0 - high, 0.3), Vector3((left + right) * 0.5, (high + 6.0) * 0.5, 1.5))]
+	if low > 0.0:
+		all.append(_thing(Vector3(right - left, low, 0.3), Vector3((left + right) * 0.5, low * 0.5, 1.5)))
+	var e := _eye()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_look(e)
+	var z := e.global_position.z
+	for t: Node in all:
+		t.free()
+	e.queue_free()
+	return z
+
+
+## You never see yourself through somebody's window (D-2025); a door and a wide gate stay open for the picture.
+func test_it_stays_on_your_side_of_a_window() -> void:
+	var z: float = await _stands_behind_hole(-0.4, 1.5, 0.9, 2.7)
+	assert_true(z < 1.35, "a window is wall: %.2f" % z)
+	z = await _stands_behind_hole(-0.3, 1.4, 0.0, 2.7)
+	assert_true(z > 2.5, "through a door it follows: %.2f" % z)
+	z = await _stands_behind_hole(-4.0, 4.0, 0.9, 4.0)
+	assert_true(z > 2.5, "and over a low wall: %.2f" % z)
+
+
+## A wall close behind you, and its edge just past your left shoulder: over that shoulder there is room, but from there the wall
+## would hide you (D-2026). A post behind you is no wall: the picture stays far.
+func test_it_never_stands_where_a_wall_hides_you() -> void:
+	var z: float = await _stands_behind(Vector3(4.0, 6, 3.0), Vector3(1.86, 3, 2.1))
+	assert_true(z < 1.3, "before the edge, you whole in the picture: %.2f" % z)
+	z = await _stands_behind(Vector3(0.16, 6, 0.16), Vector3(0.1, 3, 1.5))
+	assert_true(z > 2.5, "a post is let through: %.2f" % z)
+
+
+func _stands_behind(size: Vector3, at: Vector3) -> float:
+	var t := _thing(size, at)
+	var e := _eye()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_look(e)
+	var z := e.global_position.z
+	t.free()
+	e.queue_free()
+	return z
+
+
+## In a house, too: a wall close behind your right shoulder and room behind the left one (D-2027). It changes over, and stays there a while.
+func test_indoors_it_takes_the_shoulder_that_has_room() -> void:
+	var t := _thing(Vector3(4.0, 6, 3.0), Vector3(2.35, 3, 2.1))
+	var e := _eye()
+	e.room = 1.0
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_look(e, 3.0)
+	assert_true(e.global_position.z > 1.6, "there is room, and it takes it: %.2f" % e.global_position.z)
+	assert_true(e.global_position.x < -0.3, "over the other shoulder: %.2f" % e.global_position.x)
+	t.free()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_look(e, 3.0)
+	assert_true(e.global_position.x > 0.3, "and back to yours when there is room again: %.2f" % e.global_position.x)
+	e.queue_free()

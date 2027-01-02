@@ -33,7 +33,7 @@ one() {
 	wait "$first"
 	kill "${all[@]}" "$line" "$server" 2>/dev/null
 	wait "${all[@]}" "$line" "$server" 2>/dev/null
-	grep -h "^BAD\|^FIRE\|^LIFT" "$D/First" "$D/Friend"
+	grep -h "^BAD\|^FAR\|^FIRE\|^LIFT" "$D/First" "$D/Foe" "$D/Friend"
 	grep -hn "SCRIPT ERROR" -A3 "$D/First" "$D/Foe" "$D/Friend" "$D/server" | head -12
 }
 
@@ -43,5 +43,5 @@ elif [ -n "${LAST:-}" ]; then
 	[ -n "${2:-}" ] || one none --moments last --ways "" --holes ""
 	for way in ${2:-late lost halt}; do for hole in ${3:-0.3 0.8 2}; do one "$way-$hole" --only-bad 1 --moments last --ways "$way" --holes "$hole"; done; done
 else
-	one all --moments "${1:-door,window,ladder,crate,crate_end,load,fire,helped}" --ways "${2:-late,lost,halt}" --holes "${3:-0.3,0.8,2}"
+	one all --moments "${1:-door,window,ladder,crate,crate_end,load,fire,helped,helper,helper_end,helper_off}" --ways "${2:-late,lost,halt}" --holes "${3:-0.3,0.8,2}"
 fi

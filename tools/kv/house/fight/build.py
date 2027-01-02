@@ -84,6 +84,10 @@ class House:
                 if not any(w[0] < (a + b) / 2 < w[1] and w[2] < (c + e) / 2 < w[3] for w in without):
                     self.looks.append(dict(kind="slope", stuff=stuff, thick=thick, at=[[a, at(a, c), c], [b, at(b, c), c], [b, at(b, e), e], [a, at(a, e), e]]))
 
+    def face(self, at, stuff=STEEL, thick=0.12):
+        """A piece of roof with any four corners [x, y, d] that lie in one plane: for valleys and hips."""
+        self.looks.append(dict(kind="slope", stuff=stuff, thick=thick, at=[list(map(float, p)) for p in at]))
+
     def gable(self, u0, u1, y, high, a, thick, along="x", stuff=BRICK, apex=None):
         """A triangle of wall over a wall that runs along `along`. apex: where its top is, the middle without it."""
         self.looks.append(dict(kind="gable", stuff=stuff, along=along, u0=u0, u1=u1, y=y, high=high, a=a, thick=thick, **(dict(apex=apex) if apex is not None else {})))

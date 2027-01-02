@@ -85,6 +85,31 @@ func test_up_after_six_seconds_and_no_time_is_lost_meanwhile() -> void:
 	await _end()
 
 
+## It was told when somebody fell, never when they were up again: they lay there for everybody else.
+func test_everybody_hears_that_they_are_up() -> void:
+	await _begin()
+	var heard: Array = []
+	h.say = func(peer: int, e: Dictionary) -> void:
+		for x: Dictionary in e.get("l", []):
+			if x.k == "state":
+				heard.append([peer, x.n, x.s])
+	h.deliver = func(_p: int, _b: PackedByteArray) -> void: pass
+	d.peer = 80                              # one of the other team, on a phone
+	d.ready_ = true
+	h.wants(a, HELP)
+	await _ticks(_s(6.3))
+	assert_eq(_b().state, "up")
+	assert_true([80, 1, "up"] in heard, str(heard))
+	heard.clear()
+	h.rules.phase = "storm"                  # the same for a computer player who makes room in the last shelter
+	h.rules.people.p2.state = "in"
+	h.rules.give_back("p2")
+	h._send_news()
+	assert_true([80, 2, "up"] in heard, str(heard))
+	d.peer = 0
+	await _end()
+
+
 func test_a_wish_alone_lifts_nobody() -> void:
 	await _begin()
 	h.wants(a, HELD)
@@ -181,6 +206,19 @@ func test_the_end_never_arrives() -> void:
 	await _end()
 
 
+## After a silence of 2 s the word about the finger comes before the steps: it is news as well (AD-6, 9).
+func test_the_word_comes_before_the_steps() -> void:
+	await _begin()
+	await _ticks(_s(2.0), a)
+	assert_true(a.silent(KvSurviveHost.SILENT_S), "nothing was heard")
+	h.wants(a, HELP)
+	await _ticks(2, a)
+	assert_eq(a.prying, "lift/p1", "they kneel")
+	await _ticks(_s(6.3))
+	assert_eq(_b().state, "up")
+	await _end()
+
+
 func test_the_helpers_line_is_gone_in_the_middle() -> void:
 	await _begin()
 	h.wants(a, HELP)
@@ -273,3 +311,32 @@ func test_the_phone_tells_when_it_begins_and_ends() -> void:
 	assert_eq(n.rules.people.p3.helped, 30.0, "in a night of your own they lose no time either")
 	n.queue_free()
 	await get_tree().process_frame
+
+
+## A teammate runs into somebody who stands and loads, dead centre: nobody is carried along (D-2024). By the speed of the bodies
+## who was shoved soon counted as a runner too, and went 1.2 m in 0.7 s and ever faster.
+func test_who_stands_is_not_carried_along() -> void:
+	await _begin()
+	h.rules.people.p1.state = "up"
+	h.rules.people.p1.life = 100.0
+	var from := Vector3(38, 3.4, 0)
+	c.place(from + Vector3(0, 0, 12), 0.0)
+	d.place(from + Vector3(6, 0, 12), 0.0)
+	a.place(from, PI * 0.5)
+	b.place(from + Vector3(2.5, 0, 0), PI * 0.5)
+	await _ticks(5)
+	from = a.at()
+	for i in 60:
+		_n += 1
+		for g: KvGuest in [a, b, c, d]:
+			g.away_s = 0.0
+			var k := InputCommand.new()
+			k.tick = _n
+			k.yaw = PI * 0.5
+			if g == b:
+				k.move = Vector2(0, 1)
+				k.buttons = InputCommand.Flag.SPRINT
+			g.packet(NetProtocol.encode_commands([k] as Array[InputCommand]))
+		await get_tree().physics_frame
+	assert_true(a.at().distance_to(from) < 0.3, "moved %.2f m" % a.at().distance_to(from))
+	await _end()

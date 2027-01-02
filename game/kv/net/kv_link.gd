@@ -6,6 +6,11 @@ extends Node3D
 const LATE := 6.0                         ## ticks
 const NEAR_ENOUGH := 0.05                 ## m
 const AGAIN := 3                          ## each command is sent this often: one lost packet does no harm
+const ALL_AGAIN := 26                     ## and so many when the server has confirmed none for a while: as many as it lets wait (KvGuest.QUEUE)
+const SLOWS := 10                         ## ticks without news: from here on the stick counts less and less …
+const STOPS := 18                         ## … and from here on you stand. The server makes up 26 steps (KvGuest.QUEUE), some are on their way, more would be thrown back
+const SILENT := 4                         ## ticks
+const AHEAD := 2.0                        ## ticks past the last news in which others still go on
 const GONE := 15                          ## ticks without news: out of sight
 const ANSWER_MS := 6000
 const TRIES_S := 2.5                      ## s between two tries after the line was lost. The server keeps your place for 90 s, your case for ever
@@ -35,6 +40,10 @@ var snapshots := 0
 var _show := 0.0
 var _past: Array = []                     ## [{c, at, move}] not yet confirmed
 var _send: Array = []
+var _acked := -1
+var _until := -1                         ## the last command of a silence: until it is confirmed, all are sent again
+var _silent := 0                          ## ticks since the last news
+var _waits_for := 0                       ## commands since the last that was confirmed
 var _asked := 0
 var _answers := {}                       ## number → what the server said
 var _try_in := 0.0
@@ -46,6 +55,7 @@ func _ready() -> void:
 	NetService.event_received.connect(_event)
 	NetService.packet_received.connect(_packet)
 	walker.commanded.connect(_walked)
+	walker.stick = stick
 	EventBus.net_status_changed.connect(_status)
 
 
@@ -107,6 +117,7 @@ func _event(_peer: int, e: Dictionary) -> void:
 		"night":
 			seat = int(e.seat)
 			_try_in = 0.0
+			_silent = 0
 			latest = 0                          # perhaps the server is a new one
 			minute = float(e.minute)
 			now = int(e.get("tick", 0))
@@ -139,10 +150,18 @@ func _walked(c: InputCommand) -> void:
 	_past.append({"c": c, "at": walker.body.global_position, "move": walker.body.get_move_state(), "doing": KvWire.doing(walker.body)})
 	if _past.size() > 90:                    # 3 s without an answer
 		_past.pop_front()
+	NetService.send_packet(1, NetProtocol.encode_commands(_to_send(c)))
+
+
+## This command, and those before it that the server may have missed.
+func _to_send(c: InputCommand) -> Array:
 	_send.append(c)
-	if _send.size() > AGAIN:
+	if _send.size() > ALL_AGAIN:
 		_send.pop_front()
-	NetService.send_packet(1, NetProtocol.encode_commands(_send))
+	_waits_for += 1
+	if _waits_for > SILENT or _silent > SILENT:
+		_until = c.tick
+	return _send.slice(-ALL_AGAIN if _acked < _until else -AGAIN)
 
 
 func _packet(_peer: int, data: PackedByteArray) -> void:
@@ -152,6 +171,7 @@ func _packet(_peer: int, data: PackedByteArray) -> void:
 	if s.is_empty() or s.tick <= latest:
 		return
 	latest = s.tick
+	_silent = 0
 	snapshots += 1
 	if s.minute < minute - 5.0:
 		new_night.emit()
@@ -189,8 +209,38 @@ func since_317() -> float:
 	return (now - first_317) / float(Engine.physics_ticks_per_second) if on and first_317 >= 0 else -1000.0
 
 
+## The tick others are shown at, one tick later. Without news it waits just behind the last one and they stand still; it ran on
+## once, was set back when it was 10 ticks ahead, and everybody jumped back and forth until the line was there again.
+static func show_next(show_: float, latest_: int) -> float:
+	var to := latest_ - LATE
+	if to - show_ > 10.0 or show_ > latest_ + 10.0:      # much came at once, or another server counts from 0
+		return to
+	return minf(show_ + 1.0 + clampf((to - show_) * 0.1, -0.3, 0.3), maxf(show_, latest_ + AHEAD))
+
+
+## Never further ahead than the server can make up: on a silent line you slow down and stand, instead of walking on and being
+## thrown back by metres. Counted by the silence, not by the steps without an answer: a slow line that works is no reason to stand.
+func stick() -> float:
+	if not on or latest == 0:                # the server speaks only after the first step
+		return 1.0
+	return clampf(float(STOPS - _silent) / (STOPS - SLOWS), 0.0, 1.0)
+
+
+## The moment others are drawn at, between two ticks.
+func shown() -> float:
+	return minf(_show + Engine.get_physics_interpolation_fraction(), maxf(_show, latest + AHEAD))
+
+
+## The server has walked up to this command.
+func _confirmed(ack: int) -> void:
+	if ack != _acked:
+		_acked = ack
+		_waits_for = 0
+
+
 ## Only inside a physics tick: elsewhere move_and_slide takes the picture's time step, and the way comes out wrong.
 func _right(s: Dictionary) -> void:
+	_confirmed(s.ack)
 	var then := {}
 	while not _past.is_empty() and _past[0].c.tick <= s.ack:
 		then = _past.pop_front()
@@ -227,11 +277,11 @@ func _physics_process(_dt: float) -> void:
 	if not on:
 		return
 	now += 1
+	_silent += 1
 	if not _news.is_empty():
 		_right(_news)
 		_news = {}
-	var to := latest - LATE
-	_show = to if absf(to - _show) > 10.0 else _show + 1.0 + clampf((to - _show) * 0.1, -0.3, 0.3)
+	_show = show_next(_show, latest)
 	for k: int in others.keys():
 		var quiet: int = latest - int(others[k].spots[-1].tick)
 		others[k].visible = quiet < GONE
@@ -247,4 +297,4 @@ func _process(dt: float) -> void:
 			NetService.connect_again()
 			_try_in = NetService.again_in(TRIES_S)
 	for o: KvOther in here():
-		o.update(_show + Engine.get_physics_interpolation_fraction(), dt)
+		o.update(shown(), dt)
