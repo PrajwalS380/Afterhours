@@ -197,5 +197,5 @@ func test_the_drawings_are_light() -> void:
 			var lid := KvCrateShapes.lid(size, sea)
 			assert_eq(m.get_surface_count() + lid.get_surface_count(), 2, "one drawing each")
 			var many := m.surface_get_array_index_len(0) / 3 + lid.surface_get_array_index_len(0) / 3
-			assert_true(many < 6000, "%d triangles" % many)
+			assert_true(many < [1400, 4200][int(sea)], "%d triangles, without the straw that only an open one shows" % many)
 			assert_near(m.get_aabb().size.y, KvCrateShapes.SIZES[size].y, 0.03)

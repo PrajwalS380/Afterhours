@@ -169,6 +169,8 @@ func _event(p: int, e: Dictionary) -> void:
 			all.counts = book.ask.is_valid()         # the server says what this night brings: the phone needn't
 			say.call(p, KvSurviveLink.packed(all) if e.get("z") == true else all)      # a phone from before LB-4 can't open it
 			g.ready_ = true
+			if say == NetService.send_event:         # not in a test
+				NetService.hold_back(p)
 		"alone":
 			if g:
 				book.leaves(g)
