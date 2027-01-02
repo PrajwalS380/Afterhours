@@ -4,6 +4,7 @@ extends Node3D
 ## Afterwards press what it wrote (K-61): xvfb-run -a godot --path . res://tests/tools/kv_press.tscn -- --all DIR …
 
 const CELL := {"things": 0.24, "sheet": 0.42}
+const ROWS := {"things": 0.9, "sheet": 1.1}       ## seen from 120 m and more
 const COARSE := {"things": 0.55, "sheet": 0.95}
 
 
@@ -29,15 +30,23 @@ func _ready() -> void:
 					_take(parts, g, g.multimesh.mesh, g.global_transform * g.multimesh.get_instance_transform(i))
 			elif g is MeshInstance3D:
 				_take(parts, g, g.mesh, g.global_transform)
+	for g: GeometryInstance3D in lane.back_rows.find_children("*", "MeshInstance3D", true, false):      # the lane's neighbours, all in one (W-5)
+		var n := str(g.name)
+		if g.get_parent() is KvHouse and KvHouse.kind_of(n) != "far" or g.mesh == null or g.get_parent() == lane.back_rows and not g.visible:
+			continue
+		_take(parts, g, g.mesh, g.global_transform, KvPortFar.ROWS)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(KvPortFar.DIR))
 	for what: String in parts:                   # "things3"
 		var kind := what.rstrip("0123456789")
+		if what.ends_with(str(KvPortFar.ROWS)):
+			ResourceSaver.save(_join(parts[what], ROWS[kind]), KvPortFar.DIR + "coarse_" + what + ".res", ResourceSaver.FLAG_COMPRESS)
+			continue
 		ResourceSaver.save(_join(parts[what], CELL[kind]), KvPortFar.DIR + what + ".res", ResourceSaver.FLAG_COMPRESS)
 		ResourceSaver.save(_join(parts[what], COARSE[kind]), KvPortFar.DIR + "coarse_" + what + ".res", ResourceSaver.FLAG_COMPRESS)
 	get_tree().quit()
 
 
-func _take(parts: Dictionary, g: GeometryInstance3D, mesh: Mesh, at: Transform3D) -> void:
+func _take(parts: Dictionary, g: GeometryInstance3D, mesh: Mesh, at: Transform3D, part := -1) -> void:
 	for s in mesh.get_surface_count():
 		var m: Material = g.material_override
 		if m == null and g is MeshInstance3D:
@@ -49,7 +58,7 @@ func _take(parts: Dictionary, g: GeometryInstance3D, mesh: Mesh, at: Transform3D
 		if what == "":
 			print("left out: %s %s %s" % [g.name, m, file])
 			continue
-		var i := KvPortFar.part_of(g.global_transform * g.get_aabb().get_center())
+		var i := part if part >= 0 else KvPortFar.part_of(g.global_transform * g.get_aabb().get_center())
 		if i >= 0:
 			parts.get_or_add(what + str(i), []).append([mesh.surface_get_arrays(s), at])
 
