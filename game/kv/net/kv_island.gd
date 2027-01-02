@@ -37,6 +37,7 @@ class Guest:
 	var ack := 0
 	var heard := false
 	var dry := 0                           ## ticks without a command
+	var halt := KvHalt.new()               ## while there are none
 	var owed := 0                          ## ticks waited and not caught up yet
 	var least := 0                         ## fewest commands in store during this second
 	var knows := {}                        ## seat → tick until which they're told
@@ -501,13 +502,10 @@ func _apply(g: Guest, dt: float) -> void:
 		g.owed = mini(g.owed + 1, QUEUE)
 		g.least = 0
 		if g.dry > WAITS:                         # the line is gone: nobody hangs in the air for that
-			var c := g.last.duplicate_command()
-			c.tick += 1
-			c.move = Vector2.ZERO
-			c.buttons = 0
-			_do(g, c, dt)
+			g.halt.stand(g.body, g.last.yaw, dt)  # not counted as done: their next steps would be thrown away as old ones
 		return
 	g.dry = 0
+	g.halt.over(g.body)
 	_do(g, g.queue.pop_front(), dt)
 	g.least = mini(g.least, g.queue.size())
 	if g.queue.size() > KvGuest.FEW and g.owed > 0:
