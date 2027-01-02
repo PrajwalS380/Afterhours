@@ -19,6 +19,7 @@ import dress                                          # noqa: E402
 import dress2                                         # noqa: E402
 import dress3                                         # noqa: E402
 import dress4                                         # noqa: E402
+import dress5                                         # noqa: E402
 from kit import ID, LAYERS                      # noqa: E402
 
 SUN = np.array([-0.52, 0.66, 0.54])
@@ -30,15 +31,16 @@ REFLECT = {"paint": 0.75, "mossy": 0.4, "brick": 0.22, "stone": 0.33, "setts": 0
 # m between two points of the light picture. Every point is kept as it is (KvStreetLight): three lights in one picture can't be packed
 # for a graphics chip, that made stripes and blotches. At 22 cm a street's light weighs about 0.4 MB.
 STREET = int(sys.argv[sys.argv.index("--street") + 1]) if "--street" in sys.argv else 1
-TEXEL = float(sys.argv[sys.argv.index("--texel") + 1]) if "--texel" in sys.argv else {3: 0.26, 4: 0.26}.get(STREET, 0.22)
+TEXEL = float(sys.argv[sys.argv.index("--texel") + 1]) if "--texel" in sys.argv else {3: 0.26, 4: 0.26, 5: 0.28}.get(STREET, 0.22)
 # name of its pieces, what makes it, where it stands, its .json
 PARTS = {1: (("merchants", dress.merchants_house, dress.to_merchant, "merchant"), ("works", dress.works_row, dress.to_works, "works"), ("street", dress.street, None, None)),
          2: (("chawl", dress2.the_chawl, dress2.to_chawl, "chawl"), ("godown", dress2.the_godown, dress2.to_godown, "godown"), ("street", dress2.street2, None, None)),
          3: (("shed", dress3.the_shed, dress3.to_shed, "tram_shed"), ("street", dress3.yard, None, None)),
-         4: (("cinema", dress4.the_cinema, dress4.to_cinema, "cinema"), ("street", dress4.forecourt, None, None))}[STREET]
+         4: (("cinema", dress4.the_cinema, dress4.to_cinema, "cinema"), ("street", dress4.forecourt, None, None)),
+         5: (("school", dress5.the_school, dress5.to_school, "school"), ("street", dress5.ground, None, None))}[STREET]
 
 
-LEAST = {"chawl": 0.013, "godown": 0.026, "shed": 0.022, "cinema": 0.016}                         # lamp light that is everywhere in this house
+LEAST = {"chawl": 0.013, "godown": 0.026, "shed": 0.022, "cinema": 0.016, "school": 0.018}                         # lamp light that is everywhere in this house
 
 
 def gather():
@@ -302,7 +304,7 @@ def main():
 
 
 CELL = (4.0, (0.2, 3.4, 7.6, 13.5))                     # m; heights
-GRID = (-52.0, 68.0, -52.0, 56.0) if STREET == 1 else (-52.0, 84.0, -52.0, 68.0) if STREET == 2 else (-40.0, 80.0, -56.0, 32.0) if STREET == 3 else (-40.0, 72.0, -84.0, 40.0)                       # x and z
+GRID = (-52.0, 68.0, -52.0, 56.0) if STREET == 1 else (-52.0, 84.0, -52.0, 68.0) if STREET == 2 else (-40.0, 80.0, -56.0, 32.0) if STREET == 3 else (-40.0, 84.0, -64.0, 40.0) if STREET == 5 else (-40.0, 72.0, -84.0, 40.0)                       # x and z
 
 
 def rooms_of():
@@ -364,7 +366,7 @@ def sights(names, tri, trik, P):
         r = rng.dirichlet((1, 1, 1), 400)
         aims[:, i] = (c[t] * r[:, :, None]).sum(1)
     rooms = rooms_of()
-    shut = [(np.array([0.0, -1, -16.0]), np.array([18.0, 7.9, 0.0])), (np.array([0.0, -1, -16.0]), np.array([18.0, 12.0, -5.5])), (np.array([-3.0, -1, 7.5]), np.array([21.0, 8.4, 19.5]))] if STREET == 1 else [(np.array([0.0, -1, -24.0]), np.array([40.0, 10.4, 0.0]))] if STREET == 3 else [(np.array([0.0, -1, -44.0]), np.array([30.0, 9.6, 0.0]))] if STREET == 4 else [(np.array([0.0, -1, -14.0]), np.array([32.0, 10.8, 0.0])), (np.array([-4.0, -1, 7.5]), np.array([36.0, 11.0, 29.5]))]
+    shut = [(np.array([0.0, -1, -16.0]), np.array([18.0, 7.9, 0.0])), (np.array([0.0, -1, -16.0]), np.array([18.0, 12.0, -5.5])), (np.array([-3.0, -1, 7.5]), np.array([21.0, 8.4, 19.5]))] if STREET == 1 else [(np.array([0.0, -1, -24.0]), np.array([40.0, 10.4, 0.0]))] if STREET == 3 else [(np.array([0.0, -1, -44.0]), np.array([30.0, 9.6, 0.0]))] if STREET == 4 else [(np.array([0.0, -1, -24.0]), np.array([14.0, 10.6, 0.0])), (np.array([0.0, -1, -24.0]), np.array([44.0, 10.6, -11.2]))] if STREET == 5 else [(np.array([0.0, -1, -14.0]), np.array([32.0, 10.8, 0.0])), (np.array([-4.0, -1, 7.5]), np.array([36.0, 11.0, 29.5]))]
     shut += [(np.array([n[0], -1, -9.0] if n[2] < 0 else [n[0], -1, 7.5]), np.array([n[1], n[3] * n[4], 0.0] if n[2] < 0 else [n[1], n[3] * n[4], 16.5])) for n in (dress.NEIGHBOURS if STREET < 3 else ())]
     s, ys = CELL
     nx, nz = int((GRID[1] - GRID[0]) / s), int((GRID[3] - GRID[2]) / s)

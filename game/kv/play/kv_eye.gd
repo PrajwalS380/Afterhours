@@ -27,6 +27,9 @@ const INTO := 0.03                       ## m of THICK it may use up on the way
 const LAGS := 0.29                       ## s the soft movement itself is late
 const NARROW := 0.42                     ## m to both sides: a post or a rope this thin passes through the picture, it isn't dodged
 const HOLE := [[Vector2(0, -1.15), Vector2(0, -1.4), Vector2(0, -0.8)], [Vector2(0, 0.75), Vector2(0, 1.1), Vector2(0, 1.5)], [Vector2(-0.95, 0), Vector2(-1.7, 0)], [Vector2(0.95, 0), Vector2(1.7, 0)]]      ## m round the line to the camera: wall on all four sides is a window (D-2025)
+const GAIN := 0.35                       ## m more room, for that it goes over the other shoulder
+const STAYS := 0.6                       ## s it stays there at least
+const BACK_S := 1.5                      ## s before it goes back to yours only because there is room again
 const SHOULDER := 0.28                   ## m from your middle: so much of you it must see (D-2026)
 const LAYER := 1 << 19                   ## things only the camera feels
 const FOV := 58.0
@@ -75,8 +78,16 @@ var pointing := false                    ## your gun is at the shoulder
 var _points := 0.0
 var _aside := 0.0
 var _room := 0.0
-var _other := false                      ## it looks over the other shoulder, because a wall is behind this one
-var _over := 0.0
+var _k := 1.0                            ## over which shoulder it looks now: 1 yours, −1 the other one
+var _k_to := 1.0                         ## … and where it goes, because a wall is behind this one
+var _ask := PhysicsShapeQueryParameters3D.new()      ## one of each for all questions: dozens in every picture
+var _line := PhysicsRayQueryParameters3D.new()
+var _ball := SphereShape3D.new()
+var _hall_box := BoxShape3D.new()
+var _had := Vector2(99.0, 99.0)          ## m it had behind it in the last picture: foreseen, and then
+var _asks := 0
+var _k_s := 0.0                          ## s since it chose
+var _over := 0.0                         ## 0…1 of the way to the other shoulder
 var _tight := 0.0
 var sunk := 0.0                          ## m the body is lower than it stands on the flat: down the stairs (D-2013)
 var _sunk := 0.0                         ## … without its steps
@@ -109,6 +120,7 @@ func as_liked() -> void:
 
 func _init() -> void:
 	far = FAR
+	_ask.collision_mask = 1 | LAYER
 	add_child(_ears)
 
 
@@ -187,40 +199,22 @@ func follow(feet: Vector3, head: Vector3, low: float, _out: float, dt: float, no
 	_yaw_v = 0.0 if jumped else lerpf(_yaw_v, wrapf(yaw - _yaw_was, -PI, PI) / maxf(dt, 0.001), soft)
 	_last = feet
 	_yaw_was = yaw
-	var side := _beside(space, _at, turn.x * signf(_side), absf(_side), not_these) * signf(_side)
 	var most := lerpf((BACK - maxf(maxf(NEARER * _fight, POINTS * _points), CLOSER * _rush)) * stand - OVER_IT * _aside, minf(lerpf(ROOM, HALL, _hall), BACK * stand) - 0.6 * _aside, _room)
-	# a wall close behind this shoulder: over the other one, until there is room again (D-1984)
-	if not jumped and _room < 0.5 and aim <= 0.0:
-		var here := _past(space, _at, side, turn, most, not_these)
-		if _other:
-			_other = here < most * 0.85
-		elif here < most * 0.55:
-			var there := -signf(_side) * _beside(space, _at, -turn.x * signf(_side), absf(_side), not_these)
-			_other = _past(space, _at, there, turn, most, not_these) > here + 0.35
-		_over = move_toward(_over, 1.0 if _other else 0.0, dt * 4.5)
-	else:
-		_other = false
-		_over = move_toward(_over, 0.0, dt * 4.5)
-	if _over > 0.0:
-		var there := -signf(_side) * _beside(space, _at, -turn.x * signf(_side), absf(_side), not_these)
-		side = lerpf(side, there, smoothstep(0.0, 1.0, _over))
+	# nobody walks through a wall: what it foresees ends there
+	var goes := _go.length()
+	var clear := _free(space, _at, _go / goes, goes * AHEAD[-1], not_these) if goes > 0.2 else 0.0
+	_choose(space, turn, most, clear, jumped, dt, not_these)
+	var side := _beside(space, _at, turn.x * signf(_side * _k), absf(_side * _k), not_these) * signf(_side * _k)
 	var o := KvGun.glide(_off, _off_v, side, 16.0, dt)
 	_off = side if jumped else o.x
 	_off_v = 0.0 if jumped else o.y
-	if absf(_off) > absf(side) + INTO and not jumped and (_over <= 0.0 or _over >= 1.0):      # out of a wall quickly; on the way to the other shoulder it isn't in one
+	if absf(_off) > absf(side) + INTO and not jumped and absf(_k) > 0.999:      # out of a wall quickly; on the way to the other shoulder it isn't in one
 		o = KvGun.glide(_off, _off_v, side, 48.0, dt)
 		_off = o.x
 		_off_v = o.y
-	var far := most
-	var wall := most
-	for t: float in AHEAD:
-		var then := Basis(Vector3.UP, clampf(_yaw_v * t, -1.2, 1.2)) * turn
-		var at := _at + _go * t
-		var s := signf(side) if side != 0.0 else signf(_side)
-		var by := absf(side) if t == 0.0 else _beside(space, at, then.x * s, absf(_side), not_these)
-		var free := _past(space, at, by * s, then, most, not_these)
-		wall = free if t == 0.0 else wall
-		far = minf(far, free + COMES * maxf(t - LAGS, 0.0))
+	_had = _reach(space, _k, turn, most, clear, not_these)
+	var far := _had.x
+	var wall := _had.y
 	var f := KvGun.glide(_far, _far_v, far, 14.0 if far < _far else 5.0, dt)      # in quickly, out slowly, never at once
 	_far = far if jumped else f.x
 	if _far > wall + INTO and not jumped:    # it wasn't foreseen: there in four pictures, not in one
@@ -255,6 +249,38 @@ func follow(feet: Vector3, head: Vector3, low: float, _out: float, dt: float, no
 	_past_a_post(space, turn, k, not_these)
 	_true = turn * _steady
 	_hear(head)
+
+
+## Over which shoulder there is room, now and where you will be (D-1984, D-2027): yours, if it can be, else the other one. It stays
+## there for a while: a row of doors must not swing the picture to and fro.
+func _choose(space: PhysicsDirectSpaceState3D, turn: Basis, most: float, clear: float, jumped: bool, dt: float, not_these: Array[RID]) -> void:
+	_k_s += dt
+	_asks = (_asks + 1) % 3
+	if jumped or aim > 0.0:
+		_k_to = 1.0
+		_k_s = STAYS
+	elif _asks == 0 and (_k_s >= STAYS and _had.x < most * 0.5 or _k_to < 0.0 and _k_s >= BACK_S):      # not in every picture, and by what it found in the last one: it costs
+		var there := _reach(space, -_k_to, turn, most, clear, not_these).x
+		if there > _had.x + GAIN or _k_to < 0.0 and _k_s >= BACK_S and there >= most * 0.85:
+			_k_to = -_k_to
+			_k_s = 0.0
+	_over = move_toward(_over, (1.0 - _k_to) * 0.5, dt * 4.5)
+	_k = 1.0 - 2.0 * smoothstep(0.0, 1.0, _over)
+
+
+## How far back it can stand over this shoulder: [in what it foresees, now].
+func _reach(space: PhysicsDirectSpaceState3D, k: float, turn: Basis, most: float, clear: float, not_these: Array[RID]) -> Vector2:
+	var far := most
+	var wall := most
+	var s := signf(_side * k)
+	for t: float in AHEAD:
+		var then := Basis(Vector3.UP, clampf(_yaw_v * t, -1.2, 1.2)) * turn
+		var at := _at + _go.limit_length(minf(_go.length() * t, clear) / t if t > 0.0 else 0.0) * t
+		var by := _beside(space, at, then.x * s, absf(_side * k), not_these)
+		var free := _past(space, at, by * s, then, most, not_these)
+		wall = free if t == 0.0 else wall
+		far = minf(far, free + COMES * maxf(t - LAGS, 0.0))
+	return Vector2(far, wall)
 
 
 ## A post that goes by right before the lens would hide everything for a moment: it isn't drawn while it is that near (D-1992).
@@ -321,27 +347,32 @@ func _clear(space: PhysicsDirectSpaceState3D, at: Vector3, way: Vector3, not_the
 
 
 func _free(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far: float, not_these: Array[RID], thick := THICK) -> float:
-	var q := PhysicsShapeQueryParameters3D.new()
-	var s := SphereShape3D.new()
-	s.radius = thick
-	q.shape = s
-	q.transform = Transform3D(Basis.IDENTITY, from)
-	q.motion = way * far
-	q.collision_mask = 1 | LAYER
-	q.exclude = not_these
-	var r := space.cast_motion(q)
+	_ball.radius = thick
+	_ask.shape = _ball
+	_ask.transform = Transform3D(Basis.IDENTITY, from)
+	_ask.motion = way * far
+	_ask.exclude = not_these
+	var r := space.cast_motion(_ask)
 	return far * r[0] if not r.is_empty() else far
 
 
 func _inside(space: PhysicsDirectSpaceState3D, at: Vector3, not_these: Array[RID], thick := THICK * 0.9) -> bool:
-	var q := PhysicsShapeQueryParameters3D.new()
-	var s := SphereShape3D.new()
-	s.radius = thick
-	q.shape = s
-	q.transform.origin = at
-	q.collision_mask = 1 | LAYER
-	q.exclude = not_these
-	return not space.intersect_shape(q, 1).is_empty()
+	_ball.radius = thick
+	_ask.shape = _ball
+	_ask.transform = Transform3D(Basis.IDENTITY, at)
+	_ask.motion = Vector3.ZERO
+	_ask.exclude = not_these
+	return not space.intersect_shape(_ask, 1).is_empty()
+
+
+## Nothing at all behind you, as wide as a window and its walls: then no finer question is needed. It is so most of the time outside.
+func _empty(space: PhysicsDirectSpaceState3D, head: Vector3, turn: Basis, far: float, not_these: Array[RID]) -> bool:
+	_hall_box.size = Vector3(3.5, 1.3, far + 0.6)
+	_ask.shape = _hall_box
+	_ask.transform = Transform3D(turn, head + turn.z * (far * 0.5))
+	_ask.motion = Vector3.ZERO
+	_ask.exclude = not_these
+	return space.intersect_shape(_ask, 1).is_empty()
 
 
 ## A little less than up to the thing beside the shoulder: whoever touches it finds no way back from there.
@@ -352,6 +383,8 @@ func _beside(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3, far:
 
 ## How far back it can stand. What is as thin as a post may pass between you and it.
 func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Basis, far: float, not_these: Array[RID]) -> float:
+	if _empty(space, head, turn, far, not_these):
+		return far
 	var from := head + turn.x * off
 	var f := _free(space, from, turn.z, far, not_these)
 	if f < 0.005:                            # begins inside something thin beside the shoulder: that isn't behind you
@@ -380,34 +413,48 @@ func _past(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Ba
 ## Room behind the shoulder isn't enough: past the edge of a wall close behind you it would stand free, and you behind that wall
 ## (D-2026). So only as far as it still sees you.
 func _in_sight(space: PhysicsDirectSpaceState3D, head: Vector3, off: float, turn: Basis, far: float, not_these: Array[RID]) -> float:
-	if _seen(space, head, head + turn.x * off + turn.z * far, turn.x, not_these):
+	var of := PackedVector3Array([head])     ## what must be seen of you: the middle and both shoulders. A wall beside you hides nothing of you
+	for s: float in [signf(-off) * SHOULDER, signf(off) * SHOULDER]:
+		if s != 0.0 and _sight(space, head, head + turn.x * s, not_these):
+			of.append(head + turn.x * s)
+	var from := head + turn.x * off
+	if _whole(space, of, from + turn.z * far, not_these) or _post(space, head, from + turn.z * far, turn.x, not_these):
 		return far
 	var yes := 0.0
 	var no := far
-	for i in 6:
+	for i in 5:
 		var d := (yes + no) * 0.5
-		if _seen(space, head, head + turn.x * off + turn.z * d, turn.x, not_these):
+		if _whole(space, of, from + turn.z * d, not_these):
 			yes = d
 		else:
 			no = d
 	return yes
 
 
-## Both your shoulders, not only the line in the middle. A post has free sight on both sides of it, the edge of a wall only on one.
-func _seen(space: PhysicsDirectSpaceState3D, head: Vector3, from: Vector3, x: Vector3, not_these: Array[RID]) -> bool:
-	var whole := _sight(space, from, head, not_these)
-	for s: float in [-SHOULDER, SHOULDER]:
-		whole = whole and (_sight(space, from, head + x * s, not_these) or not _sight(space, head, head + x * s, not_these))      # a wall beside you hides nothing of you
-	if whole or (_sight(space, from, head + x * NARROW, not_these) and _sight(space, from, head - x * NARROW, not_these)):
+func _whole(space: PhysicsDirectSpaceState3D, of: PackedVector3Array, from: Vector3, not_these: Array[RID]) -> bool:
+	for p in of:
+		if not _sight(space, from, p, not_these):
+			return false
+	return true
+
+
+## What hides you is only a post: free sight on both sides of it, where the edge of a wall has it only on one. Or it is right before
+## the lens: then it isn't drawn (_past_a_post), if there is room on both sides of it. Who looks from inside a wall sees nothing of that wall.
+func _post(space: PhysicsDirectSpaceState3D, head: Vector3, from: Vector3, x: Vector3, not_these: Array[RID]) -> bool:
+	if _sight(space, from, head + x * NARROW, not_these) and _sight(space, from, head - x * NARROW, not_these):
 		return true
-	for s: float in [-0.7, 0.7]:             # right before the lens it isn't drawn (_past_a_post), if there is room on both sides of it. Who looks from inside a wall sees nothing of that wall
+	for s: float in [-0.7, 0.7]:
 		if _inside(space, from + x * s, not_these, 0.02) or not _sight(space, from + x * s, head, not_these):
 			return false
 	return true
 
 
 func _sight(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, not_these: Array[RID]) -> bool:
-	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1, not_these)).is_empty()
+	_line.from = from
+	_line.to = to
+	_line.collision_mask = 1
+	_line.exclude = not_these
+	return space.intersect_ray(_line).is_empty()
 
 
 ## Through an open window it doesn't go: you would see yourself through a hole in somebody's house (D-2025). Wall below, above and on
@@ -419,7 +466,11 @@ func _before_window(space: PhysicsDirectSpaceState3D, from: Vector3, turn: Basis
 		var found := false
 		for o: Vector2 in side:
 			var at := from + turn.x * o.x + Vector3.UP * o.y
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + turn.z * far, 1 | LAYER, not_these))
+			_line.from = at
+			_line.to = at + turn.z * far
+			_line.collision_mask = 1 | LAYER
+			_line.exclude = not_these
+			var hit := space.intersect_ray(_line)
 			if hit.is_empty():
 				continue
 			var d := at.distance_to(hit.position)

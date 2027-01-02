@@ -406,19 +406,32 @@ def people(q, sp, bad, seconds=180, many=8, seed=1):
                 NEAR.setdefault(str(room[pos[i_]]), []).append(f_ < 1.2)
             all_ += len(inn)
     inside = {k: v for k, v in falls.items() if k != "outside"}
-    total = sum(inside.values())
     if stuck:
         bad.append("somebody stood still for 4 s, %d times" % stuck)
-    if len(inside) < 3:
-        bad.append("takedowns in only %d rooms" % len(inside))
-    if total and max(inside.values()) > total / 3:
-        k = max(inside, key=inside.get)
-        bad.append("%d of %d takedowns in %s: everything happens in one room" % (inside[k], total, k))
     near = close / max(all_, 1)
     return inside, stuck, near, cut / max(all_, 1)
 
 
-def check(q, seeds=(1, 2, 3)):
+def shares(fights):
+    """One fight is luck: {room: its share of the takedowns, averaged over all fights}, and [(share, room, which fight)] of the fullest room of each."""
+    part = [{k: v / sum(f[0].values()) for k, v in f[0].items()} for f in fights if f[0]]
+    return {k: sum(p.get(k, 0.0) for p in part) / len(part) for k in set().union(*part)}, [(max(p.values()), max(p, key=p.get), i) for i, p in enumerate(part)]
+
+
+def stair_room(q, sp):
+    """[(stair, m free behind its first tread, m free beyond its last)]: the camera stands there, so about 3 m are good."""
+    got = []
+    for st in q["stairs"]:
+        end = st["u"] + st["way"] * (st["steps"] - 1) * st["going"]
+        free = []
+        for u, y, way_ in ((st["u"], st["y0"], -st["way"]), (end, st["y1"], st["way"])):
+            at = [[u - way_ * 0.3, y + h, c] if st["axis"] == "x" else [c, y + h, u - way_ * 0.3] for c in np.linspace(st["c0"] + 0.35, st["c1"] - 0.35, 3) for h in (0.75, 1.6)]
+            free.append(float(np.median(sp.first(np.array(at), np.tile([way_, 0.0, 0.0] if st["axis"] == "x" else [0.0, 0.0, way_], (len(at), 1)).astype(float), 9.0))) - 0.3)
+        got.append((st["id"], free[0], free[1]))
+    return got
+
+
+def check(q, seeds=range(1, 25)):
     bad = []
     sp = Space(q)
     areas = measures(q, sp, bad)
@@ -426,10 +439,16 @@ def check(q, seeds=(1, 2, 3)):
     share = walks(q, sp, bad)
     told, worst = cover(q, sp, bad)
     fights = [people(q, sp, bad, seed=s) for s in seeds]
+    mean, fullest = shares(fights)
+    k = max(mean, key=mean.get)
+    if mean[k] > 1 / 3:
+        bad.append("%.0f %% of the takedowns in %s, averaged over %d fights: everything happens in one room" % (mean[k] * 100, k, len(fights)))
+    if np.mean([len(f[0]) for f in fights]) < 3:
+        bad.append("takedowns in only %.1f rooms on average" % np.mean([len(f[0]) for f in fights]))
     pushed, near = (float(np.mean([f[k] for f in fights])) for k in (2, 3))
     if near > 0.05:
         bad.append("the camera is nearer than 1.2 m for %.1f %% of the time" % (near * 100))
-    print("== camera: nearer than 1.2 m for %.1f %% of the time if every wall pushes it, %.1f %% if inner walls are cut open for it (chapter 71)" % (pushed * 100, near * 100))
+    print("== camera: nearer than 1.2 m for %.1f %% of the time if every wall pushes it, %.1f %% if inner walls are cut open for it (chapter 71; a person here stands more than they run, so this is kind: what decides is the film in the real game, kv_houses_film.tscn)" % (pushed * 100, near * 100))
     print("== %s: %d rooms, %d boxes" % (q["id"], len(q["rooms"]), len(q["boxes"])))
     print("   rooms: " + ", ".join("%s %.0f m²" % a for a in areas))
     print("   ways in: %d doors on the ground, on %d sides, %d high ones; ways of a room: %s" % (len(ground), len(sides), len(high), ", ".join("%s %d" % (k, len(v)) for k, v in links.items())))
@@ -437,6 +456,9 @@ def check(q, seeds=(1, 2, 3)):
         print("   floor %d: %d points, %d without cover within 4 m, the farthest %.1f m" % (f, n, no, far))
     for (inside, stuck, nr, _), s in zip(fights, seeds):
         print("   fight %d: takedowns %s, stuck %d, camera close %.1f %%" % (s, dict(sorted(inside.items(), key=lambda k: -k[1])), stuck, nr * 100))
+    top = max(fullest)
+    print("   %d fights: most takedowns in %s, %.0f %% on average; the worst single one: fight %d, %.0f %% in %s; over a third in %d of them" % (len(fights), k, mean[k] * 100, seeds[top[2]], top[0] * 100, top[1], sum(f[0] > 1 / 3 for f in fullest)))
+    print("   room behind the first and beyond the last step of each stair (3 m is good): " + ", ".join("%s %.1f / %.1f m" % t for t in stair_room(q, sp)))
     print("   camera close, room by room: " + ", ".join("%s %d%%" % (k, 100 * np.mean(v)) for k, v in NEAR.items()))
     NEAR.clear()
     for b in bad:
