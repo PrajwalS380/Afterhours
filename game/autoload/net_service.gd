@@ -201,6 +201,8 @@ func hold_back(peer_id: int) -> void:
 func stands_soon() -> void:
 	if not _holds.has(1):
 		_holds[1] = LineHold.new()
+	_holds[1].stands()
+	_own_pings(1, BUILDING_MS)               # the server says nothing before the first step, so ENet would ping just now
 
 
 ## Phone: it is built.
@@ -497,9 +499,9 @@ func _let_go() -> void:
 				line.ping()
 			continue
 		_holds.erase(p)
+		_own_pings(p, ENET_PINGS_MS)
 		if is_server:
 			_wait_for(p, false)
-			_own_pings(p, ENET_PINGS_MS)
 		for data in h.take():
 			if is_server:
 				_s_event.rpc_id(p, data)
@@ -563,7 +565,7 @@ func _c_event(data: PackedByteArray) -> void:
 
 
 func _on_peer_packet(peer_id: int, data: PackedByteArray) -> void:
-	if _holds.has(peer_id):
+	if is_server and _holds.has(peer_id):    # its first step. What a phone hears says nothing about the phone
 		_holds[peer_id].moves(Time.get_ticks_msec())
 		_building.erase(peer_id)               # measured from now on; strict only when it is let go
 	elif _building.has(peer_id):

@@ -16,6 +16,11 @@ func moves(ms: int) -> void:
 		_moves_ms = ms
 
 
+## Still again, perhaps before it was let go from the last time. What waits goes on waiting.
+func stands() -> void:
+	_moves_ms = -1
+
+
 func moving() -> bool:
 	return _moves_ms >= 0
 

@@ -13,5 +13,7 @@ func test_waits_while_they_build_and_until_the_line_is_known() -> void:
 	assert_true(not h.holds(61000, false), "it knows better: out with them")
 	assert_true(not h.holds(63000, true), "a line that really is slow waits no longer than 3 s")
 	h.wait(PackedByteArray([2]))
+	h.stands()
+	assert_true(h.holds(90000, false), "still once more")
 	assert_eq(h.take(), [PackedByteArray([1]), PackedByteArray([2])] as Array[PackedByteArray], "all of them, in order")
 	assert_eq(h.take().size(), 0, "and once")
