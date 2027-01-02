@@ -7,6 +7,7 @@ extends Node3D
 const WAKE := Vector3(66.8, 0, 5.4)       ## the burnt house: you fell from the roof beside it
 const LYING_S := 3.4
 const ANSWER_S := 5.0                    ## s the server has to answer
+const TOGETHER_S := 20.0                 ## s, dialling included, when friends wait there: on a weak line that alone took nearly 5 s, and one was sent home
 const WAITS_S := 18.0                    ## s: a night that begins so soon is worth waiting for
 ## phase → rain 0…1, wind m/s, °C, sight m, how harsh, flood m
 const SKY := {
@@ -259,7 +260,7 @@ func _ask() -> void:
 	top.layer = 50
 	top.add_child(_dark)
 	add_child(top)
-	_answer_by(ANSWER_S)
+	_answer_by(TOGETHER_S if KvMatch.together else ANSWER_S)
 
 
 func _answer_by(seconds: float) -> void:
@@ -1774,8 +1775,12 @@ static func gives_way(own: Vector3, theirs: Vector3) -> float:
 	return minf(2.0 * a / (a + b), 1.0)
 
 
-func _body_of(who: String) -> PlayerBody:
-	return walker.body if who == "me" else others[who].body
+## Their own pace. Whoever is only being shoved has none: with it they counted as a runner too, gave way more and more, and one
+## who stood and loaded was carried along for 4 m.
+func _pace_of(who: String) -> Vector3:
+	if who != "me":
+		return others[who].own_pace()
+	return walker.body.velocity if walker.walks else Vector3.ZERO
 
 
 ## Nobody stands in anybody: who is too near gets shoved a little.
@@ -1795,7 +1800,7 @@ func _elbows() -> void:
 				if not b.is_climbing():
 					var of := 1.0
 					if real(k[0]):                   # no computer player moves somebody real, and of two real ones the runner gives way
-						of = gives_way(b.velocity, (_body_of(all[j][0] if k[0] == all[i][0] else all[i][0])).velocity) if real(all[i][0]) and real(all[j][0]) else 0.0
+						of = gives_way(_pace_of(k[0]), _pace_of(all[j][0] if k[0] == all[i][0] else all[i][0])) if real(all[i][0]) and real(all[j][0]) else 0.0
 					b.velocity += (k[1] as Vector3) * much * of
 
 

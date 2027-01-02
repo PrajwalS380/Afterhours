@@ -33,7 +33,7 @@ const nk = {
     }
     objs.forEach((o) => { store[k(o)] = { ...clone(o), version: "v" + (++ver) }; });
   },
-  storageList: (userId, collection) => ({ objects: Object.keys(store).filter((key) => key.indexOf(collection + "/" + userId + "/") === 0).map((key) => ({ value: clone(store[key].value), version: store[key].version })) }),
+  storageList: (userId, collection) => ({ objects: Object.keys(store).filter((key) => key.indexOf(collection + "/" + userId + "/") === 0).map((key) => ({ key: store[key].key, value: clone(store[key].value), version: store[key].version })) }),
   storageDelete: (keys) => keys.forEach((x) => { delete store[k(x)]; }),
   hmacSha256Hash: (input, key) => require("crypto").createHmac("sha256", key).update(input).digest(),
   base64UrlEncode: (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),

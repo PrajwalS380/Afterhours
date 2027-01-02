@@ -14,6 +14,7 @@ var speed := 1.0
 var brain := Callable()                   ## KvBrain.ask; none: tests, nobody blocked anybody
 var host: KvSurviveHost
 var book := KvNightBook.new()             ## what everybody did, for the brain: it says what the night brings
+var tongues := KvVoiceBook.new()          ## silent for good, and the 60 s that can be reported
 var say := NetService.send_event          ## a test listens here
 var deliver := NetService.send_packet     ## and here
 var _peers := {}                          ## peer → {ticket, guest}
@@ -48,6 +49,8 @@ func _begin() -> void:
 	add_child(host)
 	book.ask = brain
 	host.book = book
+	tongues.ask = brain
+	host.tongues = tongues
 	book.begin(host)
 	print("SURVIVE night begins: level %d, %d people" % [level, host.others.size()])
 
@@ -69,6 +72,7 @@ func _next() -> void:
 
 func _physics_process(dt: float) -> void:
 	book.step(dt)
+	tongues.step(dt)
 	if not _turning:
 		_rest(dt)
 
@@ -107,7 +111,10 @@ func _left(p: int) -> void:
 	if _peers.has(p):
 		if _peers[p].guest and _peers[p].guest.peer == p:      # not when they are back on another line already
 			host.left(_peers[p].guest)
+		var t := str(_peers[p].ticket)
 		_peers.erase(p)
+		if not _peers.values().any(func(q: Dictionary) -> bool: return q.ticket == t):
+			tongues.left(t)
 
 
 ## Who blocked whom is never put into the same night: one of them plays another. No answer: nobody is let in blind.
@@ -136,6 +143,8 @@ func _event(p: int, e: Dictionary) -> void:
 					return
 				_peers[p].asks = true
 				var may := await _may_meet(p)
+				if may and _peers.has(p):
+					await tongues.came(str(_peers[p].ticket), _peers.values().map(func(q: Dictionary) -> String: return str(q.ticket)), NetService.match_token())
 				if not _peers.has(p):
 					return
 				_peers[p].asks = false
@@ -160,6 +169,8 @@ func _event(p: int, e: Dictionary) -> void:
 			all.counts = book.ask.is_valid()         # the server says what this night brings: the phone needn't
 			say.call(p, KvSurviveLink.packed(all) if e.get("z") == true else all)      # a phone from before LB-4 can't open it
 			g.ready_ = true
+			if say == NetService.send_event:         # not in a test
+				NetService.hold_back(p)
 		"alone":
 			if g:
 				book.leaves(g)

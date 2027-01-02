@@ -1,7 +1,7 @@
 extends "res://tests/test_case.gd"
 ## The ground of a night (S-14): the lane stays as it was, and in the port quarter every way really is one.
 
-static var _plan: KvLanePlan
+var _plan: KvLanePlan
 
 
 func _quarter() -> KvLanePlan:
@@ -50,16 +50,16 @@ func test_the_quarter_has_room_for_fifty() -> void:
 	for level: int in [6, 7]:                                    # the ship isn't there yet, or comes in this night: no shelter (chapter 63, K-39)
 		var before := KvGround.at_level(level)
 		assert_false(before.places.any(func(p: Array) -> bool: return p[0] == "ship"), "no shelter in a ship that isn't there, level %d" % level)
-		assert_eq(before.places.size(), 42 - (1 if before.last != "boat" else 0), "shelters, level %d" % level)
+		assert_eq(before.places.size(), 43 - (1 if before.last != "boat" else 0), "shelters, level %d" % level)
 	var g := KvGround.of(true, "boat", "lies")
 	assert_true(g.quarter)
-	assert_eq(g.places.size(), 43, "shelters")
+	assert_eq(g.places.size(), 44, "shelters")
 	var ids := {}
 	for p: Array in g.places:
 		ids[p[0]] = true
 		assert_eq(KvShelters.of(p[0]), p)
 		assert_eq(KvShelters.at(KvShelters.world(p[5], _quarter()) + Vector3(0, 0.1, 0)), p[0])
-	assert_eq(ids.size(), 43, "no name twice")
+	assert_eq(ids.size(), 44, "no name twice")
 	assert_true(g.wakes.size() >= 50)
 	for i in g.wakes.size():
 		for j in i:
