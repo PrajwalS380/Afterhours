@@ -1329,3 +1329,8 @@ func _process(dt: float) -> void:
 		g.pose(at(), facing, eye, (to - eye).normalized())
 	look.set_wet(needs.wet / 100.0)
 	super(dt)
+
+
+## How fast they go by themselves. A player who is only being shoved has no pace (KvGuest).
+func own_pace() -> Vector3:
+	return body.velocity

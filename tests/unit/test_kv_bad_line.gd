@@ -98,3 +98,16 @@ func test_no_step_is_made_when_the_stick_counts_nothing() -> void:
 	assert_near(sent[1][1], 0.5, 0.02)
 	w.queue_free()
 	await get_tree().process_frame
+
+
+## The line is back, and somebody went on meanwhile: they glide there, and no step of it is a leap (AD-6, 11).
+func test_others_glide_and_never_leap() -> void:
+	for way: float in [0.9, 2.5, 9.5]:
+		var slip := Vector3(way, 0, 0)
+		var s := 0.0
+		while slip.length() > 0.05 and s < 5.0:
+			var was := slip
+			slip = KvPeer.glided(slip, 1.0 / 30.0)
+			assert_true(was.distance_to(slip) <= KvPeer.GLIDES_MS / 30.0 + 0.001, "%.2f m in a tick" % was.distance_to(slip))
+			s += 1.0 / 30.0
+		assert_true(s < 0.5 + way / KvPeer.GLIDES_MS, "%.1f m are made up in %.1f s" % [way, s])

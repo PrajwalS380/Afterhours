@@ -6,6 +6,7 @@ extends Node
 
 enum { OFF, TEAM, NEAR }
 const KIND := 13                         ## first byte of a packet: phone → [13, how] + codec, server → [13, how, num] + codec
+const SILENT := 3                        ## instead of a voice: the server's list of who is silent for you, [13, 3, num, num …]
 const MOST := 300                        ## bytes of one packet
 const A_SECOND := 30                     ## packets of one phone
 const NEAR_M := 26.0
@@ -23,13 +24,15 @@ var tell: Callable                       ## Dictionary → to the server
 var where: Callable                      ## num → Vector3 of a mouth, INF when nobody is seen there
 var walls: Callable                      ## Vector3 → is there a wall between you and it?
 var ask_phone := true                    ## tests ask no phone for its microphone
-var silent := {}                         ## num → true: you don't want to hear them tonight
+var silent := {}                         ## num → true: you don't want to hear them, tonight and every other night
+var reported := {}                       ## num → true: what you heard of them is with the people who look into it
 var level := 0.0                         ## 0 … 1: how loud you are
 var out := 0                             ## packets that went
 var _call: VoiceCall
 var _mouths := {}                        ## num → Mouth
 var _heard := {}                         ## num → ms
 var _refused := false
+var _mine := {}                          ## num → true: you have touched it tonight, so an older list doesn't change it
 
 
 func _ready() -> void:
@@ -49,7 +52,7 @@ func next_ear() -> void:
 	ear = [NEAR, OFF, TEAM][ear] if mates else (OFF if ear else NEAR)
 	if ear == OFF:
 		for m: Mouth in _mouths.values():
-			m.frames.clear()
+			m.quiet()
 	if tell.is_valid():
 		tell.call({"do": "ears", "v": ear})
 	changed.emit()
@@ -90,6 +93,12 @@ func _said(packet: PackedByteArray) -> void:
 
 ## A packet from the server.
 func hear(data: PackedByteArray) -> void:
+	if data.size() > 2 and data.size() < 60 and data[0] == KIND and data[1] == SILENT:
+		for n in data.slice(2):
+			if not _mine.has(n) and not silent.has(n):
+				silent[n] = true
+				changed.emit()
+		return
 	if data.size() < 4 + VoiceCodec.HEADER or data.size() > MOST + 3 or data[0] != KIND or ear == OFF:
 		return
 	var how := data[1]
@@ -105,7 +114,7 @@ func hear(data: PackedByteArray) -> void:
 		_mouths[num] = m
 	var m: Mouth = _mouths[num]
 	m.near = how == NEAR
-	m.take(frame)
+	m.take(frame, VoiceCodec.seq_of(data.slice(3, 3 + VoiceCodec.HEADER)))
 	_heard[num] = Time.get_ticks_msec()
 
 
@@ -115,18 +124,36 @@ func speaking() -> Array:
 	return _heard.keys().filter(func(n: int) -> bool: return now - int(_heard[n]) < SPEAKS_MS and not silent.has(n))
 
 
-## Who spoke tonight, the last one first: for "silent".
+## Who spoke tonight, the last one first, then who is silent since another night: so that it can be taken back.
 func spoke() -> Array:
 	var all := _heard.keys()
 	all.sort_custom(func(a: int, b: int) -> bool: return _heard[a] > _heard[b])
-	return all
+	return all + silent.keys().filter(func(n: int) -> bool: return not _heard.has(n))
 
 
-func hush(num: int, yes: bool) -> void:
+## No line: the sign shows a cut wave.
+func cut() -> bool:
+	var l := send.get_object() as KvSurviveLink if send.is_valid() else null
+	return l != null and not l.on
+
+
+## Two touches, and somebody listens to what you heard of them in the last 60 s. You don't hear them any more.
+func report(num: int) -> void:
+	if reported.has(num) or not tell.is_valid():
+		return
+	reported[num] = true
+	tell.call({"do": "report_voice", "n": num})
+	hush(num, true, false)
+
+
+func hush(num: int, yes: bool, says := true) -> void:
+	_mine[num] = true
+	if says and tell.is_valid():             # the server sends their voice no more, and keeps it for the next nights
+		tell.call({"do": "hush", "n": num, "on": yes})
 	if yes:
 		silent[num] = true
 		if _mouths.has(num):
-			_mouths[num].frames.clear()
+			_mouths[num].quiet()
 	else:
 		silent.erase(num)
 	changed.emit()
@@ -191,6 +218,9 @@ class Mouth:
 	var played := 0
 	var _flat := AudioStreamPlayer.new()
 	var _here := AudioStreamPlayer3D.new()
+	var late := 0                        ## pieces that came when their time was over, or twice
+	var _seqs: Array = []                ## the number of each of `frames`
+	var _past := -1                      ## the number of the last one that was played
 	var _on := false
 	var _seen := false
 
@@ -205,10 +235,31 @@ class Mouth:
 		_here.max_distance = KvVoice.NEAR_M + 4.0
 		_here.attenuation_filter_db = -30.0
 
-	func take(f: PackedFloat32Array) -> void:
-		frames.append(f)
+	## On a bad line pieces overtake each other: each goes to its place, and one whose time is over is left out.
+	func take(f: PackedFloat32Array, seq := -1) -> void:
+		var at_ := frames.size()
+		if seq >= 0:
+			if _past >= 0 and _after(seq, _past) <= 0 and _after(seq, _past) > -50 or seq in _seqs:
+				late += 1
+				return
+			while at_ > 0 and int(_seqs[at_ - 1]) >= 0 and _after(seq, _seqs[at_ - 1]) < 0 and _after(seq, _seqs[at_ - 1]) > -50:
+				at_ -= 1
+		frames.insert(at_, f)
+		_seqs.insert(at_, seq)
 		while frames.size() > LATE:      # a line that stood still: what is old isn't said any more
-			frames.pop_front()
+			_next()
+
+	## How many pieces a comes after b; they count to 65535 and begin again.
+	static func _after(a: int, b: int) -> int:
+		return posmod(a - b + 32768, 65536) - 32768
+
+	func _next() -> PackedFloat32Array:
+		_past = _seqs.pop_front()
+		return frames.pop_front()
+
+	func quiet() -> void:
+		frames.clear()
+		_seqs.clear()
 
 	func at(p: Vector3, wall: bool) -> void:
 		_seen = p.is_finite()
@@ -230,7 +281,7 @@ class Mouth:
 			p.play()
 		var to := p.get_stream_playback() as AudioStreamGeneratorPlayback
 		while to and not frames.is_empty() and to.get_frames_available() >= VoiceCodec.FRAME:
-			var f: PackedFloat32Array = frames.pop_front()
+			var f := _next()
 			if near and not _seen:
 				continue
 			var two := PackedVector2Array()

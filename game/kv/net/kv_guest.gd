@@ -11,6 +11,7 @@ const WAITS := 12                         ## ticks without a command before the 
 const AWAY_S := 6.0                       ## s: then the computer looks after them
 const BUILDS_S := 25.0                     ## s a phone may take to build the lane; the body lies still until then
 const FOE_S := 4.0
+const ASKS_MOST := 100
 
 var looks := {}                         ## gun → its look (KvWakings.clean). Not in the body: nobody looks at a server
 var peer := 0                             ## 0: the line is gone
@@ -36,6 +37,8 @@ var _heard := false
 var _looked_after := false                ## the computer does it just now
 var _dry := 0
 var ears := 2                            ## what they want to hear (KvVoice)
+var asked_silence := 0                   ## how often tonight they made somebody silent, or not
+var reported := {}                       ## num → true
 var spoken: Array = []                   ## this second: [tick, packets]
 var _owed := 0
 var _least := 0
@@ -56,6 +59,11 @@ func packet(data: PackedByteArray) -> void:
 			_heard = true
 	while queue.size() > QUEUE:
 		queue.pop_front()
+
+
+## Its first step is here, so the night stands there. `ready_` comes before the building, and that takes seconds.
+func plays() -> bool:
+	return _heard
 
 
 ## A new line, perhaps a new phone: its counting starts again.
@@ -146,6 +154,10 @@ func began(t: int, now_: int, most := 60) -> int:
 	if t <= gap_ack or now_ - gap_from > most + 30:
 		return now_
 	return clampi(gap_from + t - gap_ack, now_ - most, now_)
+
+
+func own_pace() -> Vector3:
+	return super() if gone() or last.move.length() > 0.1 and _dry <= WAITS else Vector3.ZERO
 
 
 ## Nothing heard for that long: nobody knows whether the finger is still down.

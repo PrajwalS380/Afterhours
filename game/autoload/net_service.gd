@@ -56,6 +56,10 @@ signal event_received(peer_id: int, event: Dictionary)
 signal peer_joined(peer_id: int)
 signal peer_left(peer_id: int)
 var _ping_timer: Timer
+var _ping_in := 0.0
+var _pings := 0
+var _holds := {}                 ## peer → LineHold
+var _last_ms := 0                ## the picture before
 var _again := 0                  ## so many tries since the line was lost
 var _last_server: Array = []
 var _connect_timer: Timer
@@ -171,6 +175,11 @@ static func clean_name(raw: Variant) -> String:
 ## (measured with 50 phones, LB-4). We send a few kB a second and cope with lost packets ourselves: no brake.
 const THROTTLE_INTERVAL_MS := 1000
 const THROTTLE_DECELERATION := 0
+const PINGS_S := 0.1                    ## s between two pings while ENet guesses wrong; otherwise one in CALM
+const CALM := 5
+const ENET_PINGS_MS := 500              ## ENet's own, to who is silent
+const STOOD_MS := 1000                  ## a phone that stood still so long has answered late
+const AGAIN_MS := 600.0                 ## a lost sure message should be sent again sooner than this
 const PEER_TIMEOUT_LIMIT := 32          ## ENet's default retry limit
 const PEER_TIMEOUT_MIN_MS := 15000      ## D-1460: survive a long freeze while a map builds (ENet default 5000)
 const PEER_TIMEOUT_MAX_MS := 40000      ## (ENet default 30000)
@@ -178,6 +187,35 @@ const PEER_TIMEOUT_MAX_MS := 40000      ## (ENet default 30000)
 
 const BUILDING_MS := 60000              ## D-1939: a phone that just joined builds the whole night and answers nothing meanwhile
 var _building := {}                     ## server: peer id → true until its first game packet
+
+
+## Server: this phone builds its world now. Sure messages to it wait until it has made its first step.
+func hold_back(peer_id: int) -> void:
+	if not _holds.has(peer_id) and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		_holds[peer_id] = LineHold.new()
+		_building[peer_id] = true
+		_own_pings(peer_id, BUILDING_MS)
+
+
+## Phone: it will stand still in a moment. Nothing sure goes out before, so no answer comes seconds late.
+func stands_soon() -> void:
+	if not _holds.has(1):
+		_holds[1] = LineHold.new()
+	_holds[1].stands()
+	_own_pings(1, BUILDING_MS)               # the server says nothing before the first step, so ENet would ping just now
+
+
+## Phone: it is built.
+func moves_again() -> void:
+	if _holds.has(1):
+		_holds[1].moves(Time.get_ticks_msec())
+
+
+## ENet pings by itself whoever is silent. To one that builds that would be a sure message as well.
+func _own_pings(peer_id: int, every_ms: int) -> void:
+	var line := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer_id) if multiplayer.get_peers().has(peer_id) else null
+	if line:
+		line.ping_interval(every_ms)
 
 
 ## Patient with who has just joined, as strict as always once they play.
@@ -215,6 +253,7 @@ func _on_server_peer_disconnected(peer_id: int) -> void:
 	print("NET peer left id=%d" % peer_id)
 	peer_hello.erase(peer_id)
 	_building.erase(peer_id)
+	_holds.erase(peer_id)
 	peer_left.emit(peer_id)
 
 
@@ -325,7 +364,10 @@ func _on_peer_authenticating(peer_id: int) -> void:
 	if is_server:
 		return  # Server waits for the client's hello in _server_auth.
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:   # our inputs to the server: same as its snapshots (L-243)
-		steady_throttle((multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer_id))
+		var line := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer_id)
+		steady_throttle(line)
+		if line:                             # as patient as the server: a phone that built for 40 s ended its own good line
+			line.set_timeout(PEER_TIMEOUT_LIMIT, PEER_TIMEOUT_MIN_MS, BUILDING_MS)
 	var hello := {"proto": PROTOCOL_VERSION, "token": _token, "version": BuildInfo.VERSION, "name": player_name,
 		"ticket": match_ticket, "duo": match_duo, "group": match_group_id, "approach": match_approach, "avatar": str(Settings.get_value("profile", "avatar"))}
 	_scene_multiplayer().send_auth(peer_id, JSON.stringify(hello).to_utf8_buffer())
@@ -380,6 +422,16 @@ func _s_pong(sent_ms: int) -> void:
 
 ## Fast, unreliable, ordered: commands and snapshots (late packets are useless, so never resend them).
 func send_packet(peer_id: int, data: PackedByteArray) -> void:
+	_send_fast(peer_id, data, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED, 1)
+
+
+## A piece of a voice: on a way of its own and in any order. Among the ordered ones, a piece that was overtaken is thrown
+## away, and on a line that wavers that were 40 of 100 (LB-6). Whoever listens puts them in order (KvVoice.Mouth).
+func send_voice(peer_id: int, data: PackedByteArray) -> void:
+	_send_fast(peer_id, data, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE, 2)
+
+
+func _send_fast(peer_id: int, data: PackedByteArray, mode: MultiplayerPeer.TransferMode, channel: int) -> void:
 	if peer_id == 0:                       # to the engine 0 is "to everybody": here it is somebody whose line has just fallen
 		return
 	if not multiplayer.has_multiplayer_peer() or multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
@@ -390,10 +442,76 @@ func send_packet(peer_id: int, data: PackedByteArray) -> void:
 		var delay := sim_latency_ms + _sim_rng.randf_range(-sim_jitter_ms, sim_jitter_ms)
 		_sim_queue.append([Time.get_ticks_msec() + maxf(delay, 0.0), peer_id, data])
 		return
-	_scene_multiplayer().send_bytes(data, peer_id, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED, 1)
+	_scene_multiplayer().send_bytes(data, peer_id, mode, channel)
 
 
-func _process(_delta: float) -> void:
+## How long an answer takes, ENet learns only from its own sure messages, and it sends its own pings only to who is silent. A
+## phone that built the night for 4 s answered late, and from then on the server took a line of 0.17 s for one of 0.7 ± 0.9:
+## a sure message that was lost went out again after 4 s, one that was lost twice ended the line (D-5035).
+func _measure_lines(dt: float) -> void:
+	_ping_in -= dt
+	if _ping_in > 0.0 or not multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		return
+	_ping_in = PINGS_S
+	_pings += 1
+	var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if mp.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return
+	for p: int in multiplayer.get_peers():
+		var line := mp.get_peer(p) if is_server or p == 1 else null
+		if line == null or _building.has(p) or _holds.has(p) or line.get_state() != ENetPacketPeer.STATE_CONNECTED:
+			continue
+		if _pings % CALM == 0 or wrong_guess(line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME), line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME_VARIANCE)):
+			line.ping()
+
+
+## Would a lost message wait this long before it is sent again?
+static func wrong_guess(mean_ms: float, sway_ms: float) -> bool:
+	return mean_ms + 4.0 * sway_ms > AGAIN_MS
+
+
+## Whoever moves again is measured with every picture, and as soon as the guess is right gets what waited.
+func _let_go() -> void:
+	var ms := Time.get_ticks_msec()
+	var open := multiplayer.multiplayer_peer is ENetMultiplayerPeer and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+	if not is_server:
+		if _last_ms > 0 and ms - _last_ms > STOOD_MS and open and not _holds.has(1):
+			_holds[1] = LineHold.new()
+			_holds[1].moves(ms)
+		_last_ms = ms
+	if _holds.is_empty():
+		return
+	if not open:
+		_holds.clear()
+		return
+	var there := multiplayer.get_peers()
+	for p: int in _holds.keys():
+		var h: LineHold = _holds[p]
+		if not h.moving():
+			continue
+		var line := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(p) if there.has(p) else null
+		if line == null:
+			_holds.erase(p)
+			continue
+		var wrong := wrong_guess(line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME), line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME_VARIANCE))
+		if h.holds(ms, wrong):
+			if wrong:                            # shouldn't happen any more. A ping that is lost now holds up every later one: ENet looks only when the oldest has waited long enough
+				line.ping()
+			continue
+		_holds.erase(p)
+		_own_pings(p, ENET_PINGS_MS)
+		if is_server:
+			_wait_for(p, false)
+		for data in h.take():
+			if is_server:
+				_s_event.rpc_id(p, data)
+			else:
+				_c_event.rpc_id(1, data)
+
+
+func _process(delta: float) -> void:
+	_measure_lines(delta)
+	_let_go()
 	if not is_server and multiplayer.multiplayer_peer is ENetMultiplayerPeer:   # UX-008: data used this match
 		var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 		if mp.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED and mp.host != null:
@@ -416,13 +534,18 @@ func send_event(peer_id: int, event: Dictionary) -> void:
 	var data := var_to_bytes(event)
 	if peer_id == 0:
 		_s_event.rpc(data)
+	elif _holds.has(peer_id):
+		_holds[peer_id].wait(data)
 	else:
 		_s_event.rpc_id(peer_id, data)
 
 
 ## Reliable event from this player to the server (pings, quick chat).
 func send_event_to_server(event: Dictionary) -> void:
-	_c_event.rpc_id(1, var_to_bytes(event))
+	if _holds.has(1):
+		_holds[1].wait(var_to_bytes(event))
+	else:
+		_c_event.rpc_id(1, var_to_bytes(event))
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -442,7 +565,10 @@ func _c_event(data: PackedByteArray) -> void:
 
 
 func _on_peer_packet(peer_id: int, data: PackedByteArray) -> void:
-	if _building.has(peer_id):
+	if is_server and _holds.has(peer_id):    # its first step. What a phone hears says nothing about the phone
+		_holds[peer_id].moves(Time.get_ticks_msec())
+		_building.erase(peer_id)               # measured from now on; strict only when it is let go
+	elif _building.has(peer_id):
 		_wait_for(peer_id, false)
 	packet_received.emit(peer_id, data)
 

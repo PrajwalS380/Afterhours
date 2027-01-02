@@ -16,12 +16,14 @@ const SILENT_S := 5.0                    ## s without a word, where 15 a second 
 var near_voice := false                  ## may strangers talk to each other here?
 
 static var counts := false               ## the night you are in belongs to a server that says what it brings (KvPurse, KvStory)
+const BREATH_S := 0.5                    ## s before the building: a lost answer can go out once more
 var night: KvSurviveNight
 var num := -1
 var _look_in := 0.0
 var _looked := 0.0
 var _cut_s := -1.0
 var _quiet_s := 0.0
+var _waits_for_it := 0
 var give_up := NetService.went_silent    ## a test listens here
 
 
@@ -116,7 +118,7 @@ func toss(kind: String, way: Vector3) -> void:
 
 func voice(b: PackedByteArray) -> void:
 	if on:
-		NetService.send_packet(1, b)
+		NetService.send_voice(1, b)
 
 
 func load_up() -> void:
@@ -162,7 +164,17 @@ static func unpacked(e: Dictionary) -> Dictionary:
 func _event(peer: int, e: Dictionary) -> void:
 	match str(e.get("type", "")):
 		"packed":
-			_event(peer, unpacked(e))
+			_waits_for_it += 1
+			if NetService.status != NetService.Status.CONNECTED or not night.rules.people.is_empty():
+				_event(peer, unpacked(e))         # a test, or the night stands already
+				return
+			# The building takes seconds, and the phone answers nothing meanwhile. First every answer goes out (D-5035).
+			var mine := _waits_for_it
+			NetService.stands_soon()
+			get_tree().create_timer(BREATH_S).timeout.connect(func() -> void:
+				if mine == _waits_for_it and NetService.status == NetService.Status.CONNECTED:
+					_event(peer, unpacked(e))
+					NetService.moves_again())
 		"survive":
 			num = int(e.n)
 			_try_in = 0.0

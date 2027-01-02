@@ -95,6 +95,9 @@ func _alone() -> void:
 	night.stopped.visible = false
 
 
+var _life := 100.0
+
+
 func late() -> bool:
 	return Time.get_ticks_msec() > until
 
@@ -109,9 +112,14 @@ func tick() -> void:
 			night.rules.people.me.life = 100.0
 			walker.needs.warmth = 100.0
 	elif spared:
-		if night.rules.people.me.state in ["down", "out"]:
-			night.rules.back("me", 3.0)
-		night.rules.people.me.life = maxf(night.rules.people.me.life, 40.0)
+		# Hurt, and then half a second of peace: a night has to get to its end. One volley from close by can still be the end, and
+		# nobody is called back from that: the game has ended the night, and whoever stands in it can't move any more.
+		var me: KvSurvive.Person = night.rules.people.me
+		if me.state == "up":
+			if me.life < _life - 0.5:
+				night.rules._safe["me"] = night.rules.t + 0.5
+			me.life = maxf(me.life, 40.0)
+			_life = me.life
 		walker.needs.warmth = maxf(walker.needs.warmth, 30.0)
 	await get_tree().process_frame
 	t += DT
