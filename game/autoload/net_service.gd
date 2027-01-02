@@ -177,6 +177,7 @@ const THROTTLE_INTERVAL_MS := 1000
 const THROTTLE_DECELERATION := 0
 const PINGS_S := 0.1                    ## s between two pings while ENet guesses wrong; otherwise one in CALM
 const CALM := 5
+const ENET_PINGS_MS := 500              ## ENet's own, to who is silent
 const STOOD_MS := 1000                  ## a phone that stood still so long has answered late
 const AGAIN_MS := 600.0                 ## a lost sure message should be sent again sooner than this
 const PEER_TIMEOUT_LIMIT := 32          ## ENet's default retry limit
@@ -193,6 +194,26 @@ func hold_back(peer_id: int) -> void:
 	if not _holds.has(peer_id) and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 		_holds[peer_id] = LineHold.new()
 		_building[peer_id] = true
+		_own_pings(peer_id, BUILDING_MS)
+
+
+## Phone: it will stand still in a moment. Nothing sure goes out before, so no answer comes seconds late.
+func stands_soon() -> void:
+	if not _holds.has(1):
+		_holds[1] = LineHold.new()
+
+
+## Phone: it is built.
+func moves_again() -> void:
+	if _holds.has(1):
+		_holds[1].moves(Time.get_ticks_msec())
+
+
+## ENet pings by itself whoever is silent. To one that builds that would be a sure message as well.
+func _own_pings(peer_id: int, every_ms: int) -> void:
+	var line := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer_id) if multiplayer.get_peers().has(peer_id) else null
+	if line:
+		line.ping_interval(every_ms)
 
 
 ## Patient with who has just joined, as strict as always once they play.
@@ -436,7 +457,7 @@ func _measure_lines(dt: float) -> void:
 		return
 	for p: int in multiplayer.get_peers():
 		var line := mp.get_peer(p) if is_server or p == 1 else null
-		if line == null or _building.has(p) or line.get_state() != ENetPacketPeer.STATE_CONNECTED:
+		if line == null or _building.has(p) or _holds.has(p) or line.get_state() != ENetPacketPeer.STATE_CONNECTED:
 			continue
 		if _pings % CALM == 0 or wrong_guess(line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME), line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME_VARIANCE)):
 			line.ping()
@@ -470,12 +491,15 @@ func _let_go() -> void:
 		if line == null:
 			_holds.erase(p)
 			continue
-		if h.holds(ms, wrong_guess(line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME), line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME_VARIANCE))):
-			line.ping()
+		var wrong := wrong_guess(line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME), line.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME_VARIANCE))
+		if h.holds(ms, wrong):
+			if wrong:                            # shouldn't happen any more. A ping that is lost now holds up every later one: ENet looks only when the oldest has waited long enough
+				line.ping()
 			continue
 		_holds.erase(p)
 		if is_server:
 			_wait_for(p, false)
+			_own_pings(p, ENET_PINGS_MS)
 		for data in h.take():
 			if is_server:
 				_s_event.rpc_id(p, data)
