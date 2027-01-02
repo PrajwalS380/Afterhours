@@ -102,7 +102,15 @@ void fragment() {
 	float crack = smoothstep(0.10, 0.0, abs(fract(bed / 1.55) - 0.5) * 1.55 - 0.02) * smoothstep(0.86, 0.62, n.y);
 	c *= mix(1.0, (0.50 + 0.95 * band) * (1.0 - 0.62 * crack), rock);
 
-	float strand = smoothstep(2.0, 1.15, place.y);              // where the sea has just been
+	float pan = smoothstep(84.0, 74.0, distance(place.xz, vec2(110.0, -190.0)));      // the Salt Pans: where brine dried, white crystals with a ragged edge
+	float crust = 0.0;
+	if (pan > 0.0) {
+		float g1 = texture(noise, place.xz * 1.9).r;
+		float g2 = texture(noise, place.zx * 6.1 + 0.3).r;
+		crust = pan * smoothstep(0.03, -0.03, place.y - 1.17 - (n2 - 0.5) * 0.26 - (g1 - 0.5) * 0.16 - (g2 - 0.5) * 0.08);
+		c = mix(c, vec3(0.50, 0.52, 0.53) * (0.55 + 0.5 * g2 + 0.35 * g1), crust * 0.9);
+	}
+	float strand = smoothstep(2.0, 1.15, place.y) * (1.0 - crust);              // where the sea has just been
 	float up = smoothstep(0.6, 0.92, n.y);
 	float damp = clamp(max(wet * (0.65 + 0.35 * up), strand), 0.0, 1.0);
 	float low = 1.0 - f.b * 0.3 - n2 * 0.55 - n1 * 0.45;

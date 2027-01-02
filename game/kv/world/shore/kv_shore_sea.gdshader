@@ -11,6 +11,21 @@ uniform vec3 haze_colour = vec3(0.021, 0.022, 0.024);
 uniform float haze = 0.00042;
 uniform vec3 bolt_way = vec3(-1.0, 0.0, 0.0);
 uniform float flash = 0.0;
+uniform vec4 standing[10];                              // at the Salt Pans, the nearest to the eye: x, z, half its width, its height
+uniform int stands = 0;
+uniform sampler2D heights : filter_nearest, repeat_disable;      // the island's ground, as kv_ground.gdshader has it
+
+// m from the brine down to the pan's floor, on the same triangles as the ground
+float deep(vec2 p) {
+	vec2 g = (p - vec2(-36.0, -320.0)) / 2.0;
+	ivec2 k = ivec2(floor(g));
+	vec2 f = fract(g);
+	float b = texelFetch(heights, k + ivec2(1, 0), 0).r;
+	float c = texelFetch(heights, k + ivec2(0, 1), 0).r;
+	float h = f.x + f.y <= 1.0 ? texelFetch(heights, k, 0).r * (1.0 - f.x - f.y) + b * f.x + c * f.y
+		: texelFetch(heights, k + ivec2(1, 1), 0).r * (f.x + f.y - 1.0) + c * (1.0 - f.x) + b * (1.0 - f.y);
+	return 1.0 - h;
+}
 
 varying vec3 w;
 varying float off;
@@ -92,14 +107,44 @@ void fragment() {
 	vec3 sky = mix(vec3(0.050, 0.060, 0.070), vec3(0.012, 0.018, 0.028), clamp(up.y * 2.5, 0.0, 1.0)) * (1.0 + 9.0 * flash);
 	vec3 body = mix(vec3(0.010, 0.020, 0.021), vec3(0.0022, 0.0048, 0.0060), smoothstep(0.0, 12.0, off));      // sand shines through
 	body += vec3(0.010, 0.022, 0.021) * smoothstep(0.35, 0.95, h);                                             // and a thin crest lets light through
-	if (calm > 0.0) {                                                         // brine: milky, here a little warmer, there greener, never red; where it dries a crust of crystals
+	if (calm > 0.0) {                                                         // brine: milky, here a little warmer, there greener, never red; towards its edge a crust of crystals
 		float thick = texture(noise, q * 0.021 + 0.4).r;
-		vec3 rose = mix(vec3(0.0255, 0.0250, 0.0245), vec3(0.0105, 0.0190, 0.0185), smoothstep(0.35, 0.65, thick));
+		vec3 milk = mix(vec3(0.0215, 0.0215, 0.0212), vec3(0.0095, 0.0170, 0.0168), smoothstep(0.35, 0.65, thick));
 		float seed = texture(noise, mat2(vec2(0.83, 0.55), vec2(-0.55, 0.83)) * q * 1.37).r * 0.55 + texture(noise, q.yx * vec2(-2.9, 3.3) + 0.3).r * 0.45;
-		float crust = smoothstep(0.95, 0.35, off + (texture(noise, q * 0.9).r - 0.5) * 1.5 + (seed - 0.5) * 0.9);
-		crust = max(crust, smoothstep(0.60, 0.68, texture(noise, q * 0.33 + 0.2).r * 0.75 + seed * 0.25) * 0.8 * smoothstep(7.0, 2.0, off));      // rafts of it that swim
-		body = mix(body, mix(rose, vec3(0.078, 0.082, 0.087) * (0.55 + 0.6 * seed + 0.5 * (texture(noise, mat2(vec2(0.45, 0.89), vec2(-0.89, 0.45)) * q * 7.7).r - 0.5) * exp(-far * 0.14)), crust), calm);
-		mirror *= 1.0 - 0.8 * crust * calm;
+		float large = texture(noise, q * 0.047 + 0.7).r;                       // rafts of it: few and large out in the middle, closed at the edge
+		float down = deep(q);
+		float dense = smoothstep(0.15, 0.03, down + (texture(noise, q * 0.31).r - 0.5) * 0.12);
+		float raft = large * 0.80 + seed * 0.20;
+		float crust = max(smoothstep(0.66, 0.70, raft), smoothstep(0.66 - 0.40 * dense, 0.80 - 0.40 * dense, large * 0.35 + seed * 0.65) * smoothstep(0.02, 0.4, dense));
+		float grain = texture(noise, mat2(vec2(0.45, 0.89), vec2(-0.89, 0.45)) * q * 7.7).r - 0.5;
+		body = mix(body, mix(milk, vec3(0.046, 0.060, 0.082) * (0.60 + 0.55 * seed + 0.9 * grain * exp(-far * 0.12)), crust), calm);
+		// right at its edge the same white crystals as on the ground (kv_ground.gdshader): so no straight line shows where the two meet
+		float e1 = texture(noise, q * 1.9).r;
+		float e2 = texture(noise, q.yx * 6.1 + 0.3).r;
+		float rim = smoothstep(0.045, -0.005, down - 0.035 + (texture(noise, q * 0.37 + 0.6).r - 0.5) * 0.09 + (e1 - 0.5) * 0.10 + (e2 - 0.5) * 0.05);
+		body = mix(body, vec3(0.120, 0.180, 0.300) * (0.55 + 0.5 * e2 + 0.35 * e1), rim * calm * 0.95);
+		crust = max(crust, rim);
+		mirror = mix(mirror, min(mirror * 1.25 + 0.05, 1.0), calm) * (1.0 - 0.92 * crust * calm);
+		// what stands beside it hangs upside down in it: the nearest heaps and huts, as round hills and square towers
+		vec3 to_sky = reflect(way, normalize(vec3(n.x * 0.35, 1.0, n.z * 0.35)));
+		vec2 dir = normalize(to_sky.xz + vec2(1e-5));
+		float climbs = to_sky.y / max(length(to_sky.xz), 1e-3);
+		float first = 1e5;
+		for (int i = 0; i < stands; i++) {
+			vec2 o = standing[i].xy - q;
+			float t = dot(o, dir);
+			if (t > 0.0 && t < first) {
+				float side_ = abs(dot(o, vec2(-dir.y, dir.x)));
+				float y = (climbs * t - 0.75) / abs(standing[i].w);              // they stand on dams that are 0.75 m high
+				bool hut = standing[i].w > 2.5;
+				float wide = standing[i].z * (hut ? step(y, 1.0) : sqrt(max(1.0 - y, 0.0)) * step(y, 1.0));
+				float in_ = smoothstep(wide, wide * 0.93 - 0.05, side_);
+				if (in_ > 0.01 && wide > 0.0) {
+					sky = mix(sky, (hut ? vec3(0.030, 0.040, 0.050) : y > 0.45 && standing[i].w > 1.1 ? vec3(0.018, 0.019, 0.015) : vec3(0.055, 0.078, 0.115)) * (y < 0.0 ? 0.45 : 1.0), in_);
+					first = t;
+				}
+			}
+		}
 	}
 	vec3 c = mix(body, sky, mirror);
 	c += vec3(0.62, 0.72, 1.0) * flash * 0.9 * pow(max(dot(normalize(way.xz), normalize(bolt_way.xz)), 0.0), 40.0) * smoothstep(0.6, 1.1, a);

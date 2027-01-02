@@ -3,12 +3,14 @@ extends Node3D
 ## How KvLandCover's things look (K-66): made in code, one draw for each kind and distance. A child of KvCoverThings.
 
 const NEAR := [11.0, 15.0, 22.0]         ## m
-const FAR := [90.0, 140.0, 190.0]        ## m: weak, middle, strong phone
+const FAR := [75.0, 105.0, 150.0]        ## m: weak, middle, strong phone
+const SMALL := 70.0                      ## m: from here on heaps and huts are a handful of faces
 const HIGH_FAR := 420.0                  ## m: the huts and the great heaps are marks in the land, seen from far off
 const SHADES := 34.0
 const STEP := 2.0
 const RAW := Color(0.0, 0.35, 0.0)        ## stone under the open sky
-const SALT := Color(0.83, 0.845, 0.85, 0.72)
+const SALT := Color(0.56, 0.575, 0.585, 0.8)
+const MIRRORED := 10                      ## as many as the sea's shader takes
 
 static var _shapes := {}
 static var _stone := {}                   ## surface → its material, for the huts
@@ -50,14 +52,16 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless" and not has_meta("draw"):
 		return
 	for k: String in _all:
-		for d: String in ["near", "far", "shade"]:
+		for d: String in ["near", "far", "shade", "small"]:
+			if d == "small" and not _high_one(k):
+				continue
 			var x := MultiMeshInstance3D.new()
 			x.multimesh = MultiMesh.new()
 			x.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-			x.multimesh.mesh = shape(k, d == "near")
+			x.multimesh.mesh = _tiny(k) if d == "small" else shape(k, d == "near")
 			x.multimesh.instance_count = _all[k].size()
 			x.multimesh.visible_instance_count = 0
-			if not k.begins_with("hut") or d == "shade":
+			if not k.begins_with("hut") or d in ["shade", "small"]:
 				x.material_override = KvThings.material()
 			x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if d == "shade" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			x.layers = KvLane.OUTSIDE
@@ -78,18 +82,38 @@ func look_from(eye: Vector3) -> void:
 	if _made.is_empty() or eye.distance_to(_seen) < STEP:
 		return
 	_seen = eye
+	_mirrors(eye)
 	var t := clampi(Graphics.tier, 0, 2)
 	for k: String in _all:
 		var lists := {"near": [], "far": [], "shade": []}
-		var reach: float = HIGH_FAR if k.begins_with("hut") or k == "salt l" or k == "salt m" else FAR[t]
+		if _high_one(k):
+			lists.small = []
+		var reach: float = HIGH_FAR if _high_one(k) else FAR[t]
 		for w: Transform3D in _all[k]:
 			var m := eye.distance_to(w.origin)
 			if m < reach:
-				lists["near" if m < NEAR[t] + (4.0 if k.begins_with("hut") else 0.0) else "far"].append(w)
+				lists["near" if m < NEAR[t] + (4.0 if k.begins_with("hut") else 0.0) else "small" if m > SMALL and _high_one(k) else "far"].append(w)
 			if m < SHADES:
 				lists.shade.append(w)
 		for d: String in lists:
 			_fill(_made[k + " " + d], lists[d])
+
+
+## The still brine mirrors what stands nearest (KvShoreLook.brine).
+func _mirrors(eye: Vector3) -> void:
+	if KvShoreLook.brine == null or eye.distance_to(Vector3(110, 2, -190)) > 160.0:
+		return
+	var list := []
+	for q: Array in KvLandCover.all():
+		if q[0] in ["salt", "hut", "hut low"]:
+			var d := Vector2(q[1] - eye.x, q[3] - eye.z).length()
+			list.append([d * (0.6 if q[0] != "salt" else 1.0), Vector4(q[1], q[3], KvLandCover.salt_r(q[5]), minf(q[5], 2.45)) if q[0] == "salt" else Vector4(q[1], q[3], 2.5, 2.9)])
+	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var near := PackedVector4Array()
+	for q: Array in list.slice(0, MIRRORED):
+		near.append(q[1])
+	KvShoreLook.brine.set_shader_parameter("standing", near)
+	KvShoreLook.brine.set_shader_parameter("stands", near.size())
 
 
 func _fill(x: MultiMeshInstance3D, list: Array) -> void:
@@ -102,6 +126,35 @@ func _fill(x: MultiMeshInstance3D, list: Array) -> void:
 		x.multimesh.set_instance_transform(i, list[i])
 		box = box.expand(list[i].origin)
 	x.custom_aabb = box.grow(4.5)
+
+
+static func _high_one(kind: String) -> bool:
+	return kind.begins_with("hut") or kind in ["salt m", "salt l"]
+
+
+## A heap or a hut a few pixels high.
+static func _tiny(kind: String) -> ArrayMesh:
+	var key := kind + " tiny"
+	if not _shapes.has(key):
+		var b := KvBuild.new()
+		b.uv2 = Vector2(KvBuild.MATT, 1)
+		if kind.begins_with("hut"):
+			var s := KvLandCover.HUT
+			b.box(KvBuild.at(Vector3(0, s.y * 0.5, 0)), s, Color(0.52, 0.51, 0.46, 0.9))
+			for x: float in [-1.0, 1.0]:
+				b.quad([Vector3(s.x * 0.5 * x + 0.02 * x, 0.1, -0.7), Vector3(s.x * 0.5 * x + 0.02 * x, 0.1, 0.7), Vector3(s.x * 0.5 * x + 0.02 * x, 2.1, 0.7), Vector3(s.x * 0.5 * x + 0.02 * x, 2.1, -0.7)], Vector3(x, 0, 0), Color(0.05, 0.06, 0.055, 0.9))
+			if kind == "hut":
+				b.box(KvBuild.at(Vector3(0, s.y + 0.5, -s.z * 0.5)), Vector3(s.x, 1.0, 0.25), Color(0.36, 0.22, 0.17, 0.9))
+			else:
+				for z: float in [-1.0, 1.0]:
+					b.quad([Vector3(-s.x * 0.55, s.y, s.z * 0.58 * z), Vector3(s.x * 0.55, s.y, s.z * 0.58 * z), Vector3(s.x * 0.55, s.y + 1.25, 0), Vector3(-s.x * 0.55, s.y + 1.25, 0)], Vector3(0, 0.85, 0.5 * z).normalized(), Color(0.33, 0.16, 0.10, 0.9))
+		else:
+			var high := _high(kind)
+			var r := KvLandCover.salt_r(high)
+			b.turned(Transform3D(Basis.from_scale(Vector3(1.15, 1.0, 0.92)), Vector3.ZERO), [[r * 0.70, high * 0.5], [r, 0.0]], SALT.darkened(0.08), 7)
+			b.turned(Transform3D(Basis.from_scale(Vector3(1.15, 1.0, 0.92)), Vector3.ZERO), [[0.0, high * 1.03], [r * 0.45, high * 0.84], [r * 0.72, high * 0.5]], Color(0.36, 0.30, 0.18, 0.95), 7)
+		_shapes[key] = b.mesh()
+	return _shapes[key]
 
 
 # --- shapes -------------------------------------------------------------------------------------------------------------
@@ -130,6 +183,12 @@ static func _bump(a: float, t: float, s: float) -> float:
 	return sin(a * 3.0 + s) * 0.035 + sin(a * 5.0 - s * 2.0 + t * 4.0) * 0.022 + sin(a * 11.0 + t * 9.0 + s) * 0.012 + sin(a * 8.0 - t * 23.0) * sin(t * 31.0 + a * 3.0) * 0.016
 
 
+## Where a shovel took some away: 0 beside it, 1 in the middle of the cut.
+static func _cut(a: float, t: float, high: float) -> float:
+	var wide := 0.62 if high < 1.1 else 0.50
+	return smoothstep(wide, wide * 0.72, absf(angle_difference(a, 2.2))) * smoothstep(0.62 if high < 1.1 else 0.46, 0.40 if high < 1.1 else 0.34, t)
+
+
 ## A point on a heap: `a` round it, `t` 0 … 1 up along its side.
 static func _on(a: float, t: float, high: float, off := 0.0) -> Vector3:
 	var h := KvLandCover.HEAP
@@ -137,6 +196,7 @@ static func _on(a: float, t: float, high: float, off := 0.0) -> Vector3:
 	var f := t * (h.size() - 1) - i
 	f = f * f * (3.0 - 2.0 * f) * 0.35 + f * 0.65
 	var wide: float = lerpf(h[i][0], h[i + 1][0], f) * (1.0 + _bump(a, t, high) * (1.3 - t))
+	wide = lerpf(wide, 0.62 - 0.10 * t + 0.02 * sin(a * 23.0), _cut(a, t, high) if off < 0.02 else 0.0)
 	var r := KvLandCover.salt_r(high) * wide + off
 	return Vector3(cos(a) * r * 1.15, high * lerpf(h[i][1], h[i + 1][1], f) + off * (0.3 + t), sin(a) * r * 0.92)
 
@@ -157,7 +217,7 @@ static func _salt(b: KvBuild, fine: bool, high: float) -> void:
 	for j in sides + 1:
 		top.append(Vector3(0, high * 1.012, 0))
 	rows.append(top)
-	KvCoverThings.sheet(b, rows, 1.0, func(i: int) -> Color: return SALT.darkened(([0.24, 0.09, 0.03, 0.0] if fine else [0.14, 0.02, 0.0, 0.0])[mini(i, 3)]))
+	_grains(b, rows, high, fine)
 	if high < 1.1:                                                 # the rake that made it
 		if fine:
 			b.uv2 = Vector2(KvBuild.WOOD, 0)
@@ -209,6 +269,33 @@ static func _salt(b: KvBuild, fine: bool, high: float) -> void:
 			var p := _on(k * 2.4, 0.0, high) * (1.04 + 0.05 * (k % 4))
 			var r := 0.022 + 0.014 * (k % 3)
 			b.turned(Transform3D(Basis(Vector3(1, 0, 0), k), Vector3(p.x, 0.015, p.z)), [[0.0, r], [r, 0.0], [0.0, -r]], SALT.darkened(0.06), 5)
+
+
+## The heap's skin: grains near the eye, a dark wet foot, greyer where rain ran, clean and steep in the shovel's cut.
+static func _grains(b: KvBuild, rows: Array, high: float, fine: bool) -> void:
+	b.uv2 = Vector2(KvBuild.MATT, 2)
+	var tone := func(i: int, j: int) -> Color:
+		var p: Vector3 = rows[i][j]
+		var a := atan2(p.z, p.x)
+		var h := clampf(p.y / high, 0.0, 1.0)
+		var foot := smoothstep(0.24 + 0.06 * sin(a * 5.0) + 0.04 * sin(a * 11.0), 0.0, h)
+		var ran := 0.10 * (0.5 + 0.5 * sin(a * 7.0 + sin(h * 6.0))) * (1.0 - h)
+		var c := SALT.darkened(0.52 * foot + ran)
+		c.r *= 1.0 + 0.10 * foot
+		c.b *= 1.0 - 0.10 * foot
+		return c.lightened(0.16 * _cut(a, float(i) / (rows.size() - 1), high) * (1.0 - foot)) if fine else c
+	for i in rows.size() - 1:
+		for j in rows[i].size() - 1:
+			for o: Array in [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]]:
+				var y: int = i + o[0]
+				var x: int = j + o[1]
+				var n: int = rows[y].size() - 1
+				var u: Vector3 = rows[mini(y + 1, rows.size() - 1)][x] - rows[maxi(y - 1, 0)][x]
+				var v: Vector3 = rows[y][(x + 1) % n] - rows[y][(x - 1 + n) % n]
+				var out := u.cross(v).normalized()
+				var p: Vector3 = rows[y][x]
+				b.corner(p, out if out.length() > 0.5 else Vector3.UP, tone.call(y, x), Vector2(p.x + p.y * 0.3, p.z - p.y * 0.8))
+			b.count += 2
 
 
 ## Straw lies down the slope, so its stripes run along the rows' other way.
