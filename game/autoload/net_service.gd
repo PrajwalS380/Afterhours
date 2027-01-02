@@ -192,16 +192,21 @@ var _building := {}                     ## server: peer id → true until its fi
 ## Server: this phone builds its world now. Sure messages to it wait until it has made its first step.
 func hold_back(peer_id: int) -> void:
 	if not _holds.has(peer_id) and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
-		_holds[peer_id] = LineHold.new()
+		_holds[peer_id] = LineHold.new(Time.get_ticks_msec())
 		_building[peer_id] = true
 		_own_pings(peer_id, BUILDING_MS)
+
+
+## Server: does this phone still get nothing?
+func holds_back(peer_id: int) -> bool:
+	return _holds.has(peer_id)
 
 
 ## Phone: it will stand still in a moment. Nothing sure goes out before, so no answer comes seconds late.
 func stands_soon() -> void:
 	if not _holds.has(1):
 		_holds[1] = LineHold.new()
-	_holds[1].stands()
+	_holds[1].stands(Time.get_ticks_msec())
 	_own_pings(1, BUILDING_MS)               # the server says nothing before the first step, so ENet would ping just now
 
 
@@ -436,6 +441,8 @@ func _send_fast(peer_id: int, data: PackedByteArray, mode: MultiplayerPeer.Trans
 		return
 	if not multiplayer.has_multiplayer_peer() or multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return                             # the line is gone: whoever plays hears of it from the lost connection, not from here
+	if is_server and _holds.has(peer_id):  # the words first: a picture of where you stand now, before "you stand there", pulled somebody by 47 m
+		return
 	if sim_latency_ms > 0.0 or sim_loss > 0.0:
 		if _sim_rng.randf() < sim_loss:
 			return   # dropped on purpose
@@ -476,7 +483,7 @@ func _let_go() -> void:
 	var open := multiplayer.multiplayer_peer is ENetMultiplayerPeer and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 	if not is_server:
 		if _last_ms > 0 and ms - _last_ms > STOOD_MS and open and not _holds.has(1):
-			_holds[1] = LineHold.new()
+			_holds[1] = LineHold.new(_last_ms)
 			_holds[1].moves(ms)
 		_last_ms = ms
 	if _holds.is_empty():
@@ -568,6 +575,7 @@ func _on_peer_packet(peer_id: int, data: PackedByteArray) -> void:
 	if is_server and _holds.has(peer_id):    # its first step. What a phone hears says nothing about the phone
 		_holds[peer_id].moves(Time.get_ticks_msec())
 		_building.erase(peer_id)               # measured from now on; strict only when it is let go
+		_let_go()                              # before the next picture goes out
 	elif _building.has(peer_id):
 		_wait_for(peer_id, false)
 	packet_received.emit(peer_id, data)
