@@ -37,6 +37,7 @@ var aside := 0.0                         ## rad, their head beside their chest
 var _heard := false
 var _looked_after := false                ## the computer does it just now
 var _dry := 0
+var halt := KvHalt.new()                 ## while nothing is heard
 var ears := 2                            ## what they want to hear (KvVoice)
 var asked_silence := 0                   ## how often tonight they made somebody silent, or not
 var reported := {}                       ## num → true
@@ -77,6 +78,7 @@ func again_here(peer_: int) -> void:
 	queue.clear()
 	_heard = false
 	_dry = 0
+	halt.forget()
 	_owed = 0
 	prying = ""
 	away_s = 0.0
@@ -123,6 +125,7 @@ func _physics_process(dt: float) -> void:
 	away_s = 0.0 if peer != 0 and _heard else away_s + dt
 	if gone():
 		_looked_after = true
+		halt.forget()
 		_think_in = minf(_think_in, 0.35)      # no long look round: the night goes on
 		super(dt)
 		return
@@ -133,6 +136,7 @@ func _physics_process(dt: float) -> void:
 	if p.state == "up":
 		_commands(dt)
 	else:                                    # lies there, or sits in the hall
+		halt.forget()
 		queue.clear() if queue.is_empty() else _skip()
 		var c := InputCommand.new()
 		c.yaw = last.yaw
@@ -184,11 +188,10 @@ func _commands(dt: float) -> void:
 		if _dry > WAITS and _dry < HANGS and body.is_mantling():
 			return                               # half over the sill: waits for their steps, or the phone is set down somewhere else
 		if _dry > WAITS or not _heard:
-			var c := InputCommand.new()
-			c.yaw = last.yaw
-			body.apply_command(c, dt)
+			halt.stand(body, last.yaw, dt)
 		return
 	_dry = 0
+	halt.over(body)
 	_do(queue.pop_front(), dt)
 	_least = mini(_least, queue.size())
 	if queue.size() > FEW and _owed > 0:

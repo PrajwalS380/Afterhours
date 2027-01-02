@@ -283,6 +283,7 @@ func stands(who: String, at: Vector3, yaw: float) -> void:
 	if o is KvGuest:
 		var g := o as KvGuest
 		g.queue.clear()
+		g.halt.forget()
 		g.last.yaw = yaw
 		g.knows.clear()
 		_news.append({"e": {"k": "stand", "n": o.num}, "about": [], "not": g.num})
