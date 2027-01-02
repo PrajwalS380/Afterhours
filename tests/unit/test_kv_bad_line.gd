@@ -48,9 +48,11 @@ func test_work_begun_while_the_line_was_silent_counts() -> void:
 	g.gap_from = 1000                            # silent from here on; their phone had sent its step 500 then
 	g.gap_ack = 500
 	assert_eq(g.began(503, 1024), 1003, "three ticks into the silence")
-	assert_eq(g.began(503, 1100), 1100, "a silence long over proves nothing")
+	assert_eq(g.began(503, 1110), 1050, "the word itself was lost three times: it still counts, two seconds at the most")
+	assert_eq(g.began(503, 1200), 1200, "a silence long over proves nothing")
 	assert_eq(g.began(499, 1024), 1024, "begun before the silence: then the word would have come")
 	assert_eq(g.began(501, 1080), 1020, "two seconds are the most")
+	assert_eq(g.began(503, 1093, 92), 1003, "a heavy lid takes three: then three")
 	assert_eq(g.began(9000, 1024), 1024, "nobody begins in the future")
 	assert_eq(g.began(0, 1024), 1024)
 	g.gap_from = -1000

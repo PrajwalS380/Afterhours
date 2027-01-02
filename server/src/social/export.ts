@@ -107,6 +107,7 @@ function rpcAccountExport(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
     notifications: socItems(read("notifications")).map(function (x: any) { return { type: x.type, at: x.at, read: x.read }; }),
     wallet: wallet,
     cosmetics: read("cosmetics").owned || [],
+    kaalvansh: kvPurseExport(nk, me),       // LB-8: coins, things, nights and level
     numbers_i_shared: Object.keys(read("shared_numbers")).map(function (id) { return { with: person(id), number: read("shared_numbers")[id] }; }),
     house: read("house").name ? { name: read("house").name, crest: read("house").crest, retired: read("house").retired || {} } : null,   // DR-089
     dossier_visibility: read("dossier").vis || {},

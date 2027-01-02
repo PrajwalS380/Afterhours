@@ -310,3 +310,21 @@ func test_indoors_it_takes_the_shoulder_that_has_room() -> void:
 	_look(e, 3.0)
 	assert_true(e.global_position.x > 0.3, "and back to yours when there is room again: %.2f" % e.global_position.x)
 	e.queue_free()
+
+
+## In a room with a wall right behind you it sinks beside your shoulder: from above you would slide out of the picture (D-2029).
+func test_in_a_tight_room_you_stay_in_the_picture() -> void:
+	var t := _thing(Vector3(8.0, 2.9, 1.0), Vector3(0, 1.45, 1.4))
+	var e := _eye()
+	e.room = 1.0
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_look(e, 3.0)
+	assert_true(e.global_position.z < 0.95, "it has no room: %.2f" % e.global_position.z)
+	assert_true(e.global_position.y < 1.65, "so it is low: %.2f" % e.global_position.y)
+	t.free()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_look(e, 3.0)
+	assert_true(e.global_position.y > 1.75, "and above the furniture when there is room: %.2f" % e.global_position.y)
+	e.queue_free()

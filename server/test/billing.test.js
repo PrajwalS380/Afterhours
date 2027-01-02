@@ -118,4 +118,20 @@ test("a Google refund takes the coins back; spent coins become a debt paid from 
   assert.strictEqual(r.added, 30);
   assert.strictEqual(store["social/" + me.userId + "/coin_debt"].value.owed, 0);
 });
+test("a refund for a deleted account is settled at once and doesn't come again", () => {
+  google.r5 = { productId: "coins_100", transactionId: "GPA.5", providerResponse: JSON.stringify({ purchaseState: 0 }) };
+  call(other, "coin_pack_verify", { receipt: "r5" });
+  const before = ledger.length;
+  const users = nk.usersGetId, account = nk.accountGetId;
+  nk.usersGetId = () => { throw new Error("the database is away"); };
+  assert.throws(() => sandbox.billingOnGoogleNotice({}, logger, nk, { transactionId: "GPA.5", refundTime: 1 }, ""), /away/, "only a real no counts: this one comes again");
+  nk.usersGetId = () => [];
+  nk.accountGetId = () => { throw new Error("account not found"); };
+  sandbox.billingOnGoogleNotice({}, logger, nk, { transactionId: "GPA.5", refundTime: 1 }, "");
+  nk.usersGetId = users;
+  nk.accountGetId = account;
+  assert.strictEqual(store["coin_receipts/" + SYS + "/GPA.5"].value.refunded, true);
+  assert.strictEqual(ledger.length, before, "nothing booked");
+  assert.ok(!store["social/" + other.userId + "/coin_debt"], "and no debt left behind for nobody");
+});
 console.log(`billing: ${passed} tests passed`);
