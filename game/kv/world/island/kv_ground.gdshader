@@ -48,8 +48,10 @@ void take(int i, vec2 uv, vec2 dx, vec2 dy, float mix_, out vec3 c, out vec3 f) 
 	vec2 fx = mat2(vec2(0.31, 0.19), vec2(-0.19, 0.31)) * dx * m;
 	vec2 fy = mat2(vec2(0.31, 0.19), vec2(-0.19, 0.31)) * dy * m;
 	vec3 a = textureGrad(colours, vec3(uv * m, float(i)), dx * m, dy * m).rgb;
-	vec3 b = textureGrad(colours, vec3(far_, float(i)), fx, fy).rgb;
-	c = mix(a, b, mix_) * TINT[i];
+	if (mix_ > 0.02) {
+		a = mix(a, textureGrad(colours, vec3(far_, float(i)), fx, fy).rgb, mix_);
+	}
+	c = a * TINT[i];
 	f = textureGrad(forms, vec3(uv * m, float(i)), dx * m, dy * m).rgb;
 }
 
@@ -85,12 +87,29 @@ void fragment() {
 	vec2 dy = flat_ ? dFdy(place.xz) : s.x > s.z ? dFdy(vec2(place.z, -place.y)) : dFdy(vec2(place.x, -place.y));
 	float away = distance(place, CAMERA_POSITION_WORLD);
 	float mix_ = mix(smoothstep(0.35, 0.65, n1), 0.75, smoothstep(12.0, 45.0, away));
-	vec3 c;
+	float close = grains ? smoothstep(7.5, 3.0, away) : 0.0;
+	mix_ *= 1.0 - close;                                  // right before the eye the grain breaks up the pattern instead
+	// how deep snow lies (D-1838): closed in hollows and on the side the wind doesn't reach, thin on steps, none on walls
+	float deep = -1.0;
+	float drift = 0.5;
+	float lies = 0.0;
+	if (rime > 0.005) {
+		drift = texture(noise, place.xz * vec2(0.19, 0.27) + 0.4).r;
+		float lee = dot(normalize(n.xz + vec2(1e-4)), vec2(0.86, 0.5)) * (1.0 - n.y);         // the wind comes from the sea
+		deep = rime * 1.25 + 0.08 + (drift - 0.5) * 0.80 + (n1 - 0.5) * 0.85 + (n0 - 0.5) * 0.80 + clamp(hollow * 0.55, -0.30, 0.45) + lee * 0.9 - smoothstep(0.90, 0.66, n.y) * 0.75;
+		lies = smoothstep(0.56, 0.70, n.y) * smoothstep(0.0, 0.25, rime);
+	}
+	bool under = deep > 0.70 + n2 * 0.36 && lies > 0.999;   // nothing of the earth is seen: it needn't be painted
+	vec3 c = vec3(0.1);
 	vec3 f;
-	take(a, uv, dx, dy, mix_, c, f);
+	if (under) {
+		f = vec3(textureGrad(forms, vec3(uv / METRES[a], float(a)), dx / METRES[a], dy / METRES[a]).rgb);
+	} else {
+		take(a, uv, dx, dy, mix_, c, f);
+	}
 	float k = smoothstep(0.0, 0.62, w[a] - w[b]);
 	float drinks = DRINKS[a];
-	if (k < 0.98) {
+	if (k < 0.98 && !under) {
 		vec3 c2;
 		vec3 f2;
 		take(b, uv, dx, dy, mix_, c2, f2);
@@ -101,20 +120,33 @@ void fragment() {
 		drinks = mix(DRINKS[b], drinks, t);
 	}
 	// right before the eye: small stones pressed into the earth, and its grain
-	float close = smoothstep(7.5, 3.0, away);
-	if (close > 0.0 && grains) {
+	float shine = 1.0;
+	if (close > 0.0 && !under) {
 		mat2 turn = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
 		vec3 g = textureGrad(forms, vec3(turn * uv * 1.55 + 0.21, a == 5 ? 5.0 : 2.0), turn * dx * 1.55, turn * dy * 1.55).rgb;
-		vec2 pv = turn * uv * 0.62;
-		vec3 peb = textureGrad(forms, vec3(pv, 4.0), turn * dx * 0.62, turn * dy * 0.62).rgb;
-		float many = (a == 5 || a == 3 || a == 4 || !flat_ ? 0.0 : 1.0) * smoothstep(0.40, 0.70, n2 * 0.5 + n1 * 0.5);
-		float stone = smoothstep(0.0, 0.16, (peb.b - LIES[4].x) * LIES[4].y - 0.86 + many * 0.50) * close * step(0.01, many);      // only the highest of them stand out of the earth
+		float many = (a == 5 || a == 3 || a == 4 || !flat_ ? 0.0 : 1.0) * smoothstep(0.30, 0.62, n2 * 0.5 + n1 * 0.5);
 		c *= mix(1.0, 0.62 + 0.80 * g.b, close * 0.75);
-		c = mix(c, textureGrad(colours, vec3(pv, 4.0), turn * dx * 0.62, turn * dy * 0.62).rgb * vec3(0.95, 0.88, 0.80) * (0.25 + 0.95 * peb.b), stone * 0.92);
 		f.rg = mix(f.rg, clamp(f.rg * 0.6 + g.rg * 0.7 - 0.15, 0.0, 1.0), close * 0.7);
-		f.rg = mix(f.rg, peb.rg, stone);
-		f.b = max(f.b, stone * 0.95);
-		drinks = mix(drinks, 0.35, stone);
+		// each stone is reckoned, not read from a picture: one in a square of 13 cm, of its own size, turn and colour, more of them in some places
+		vec2 q = turn * uv * 7.7;
+		vec2 id = floor(q);
+		vec4 dice = fract(sin(vec4(dot(id, vec2(12.99, 78.23)), dot(id, vec2(39.35, 11.14)), dot(id, vec2(73.16, 52.24)), dot(id, vec2(27.17, 61.71)))) * vec4(437.58, 358.54, 273.19, 419.77));
+		float stone = 0.0;
+		if (dice.x < many * many * 0.7) {
+			vec2 d = q - id - 0.5 - (dice.yz - 0.5) * 0.44;
+			float size = mix(0.07, 0.30, dice.w * dice.w * dice.w * dice.w);
+			vec2 along = vec2(cos(dice.y * 6.28), sin(dice.y * 6.28));
+			vec2 o = vec2(dot(d, along), dot(d, vec2(-along.y, along.x)) * 1.4) / size;
+			float out_ = length(o) + 0.11 * sin(atan(o.y, o.x) * 3.0 + dice.z * 9.0) + (g.b - 0.5) * 0.25;
+			stone = smoothstep(1.0, 0.84, out_) * close;
+			c *= 1.0 - 0.5 * smoothstep(1.45, 0.95, out_) * close;                    // it lies in the earth, not on it
+			c = mix(c, mix(vec3(0.10, 0.085, 0.07), vec3(0.25, 0.155, 0.105), dice.z) * (0.5 + 0.8 * g.b), stone);
+			vec2 tip = (along * o.x + vec2(-along.y, along.x) * o.y) * turn;
+			f.rg = mix(f.rg, clamp(vec2(0.5) + tip * vec2(0.38, -0.38) * smoothstep(0.1, 1.0, out_) + (g.rg - 0.5) * 0.5, 0.0, 1.0), stone);
+			f.b = max(f.b, stone * 0.95);
+			drinks = mix(drinks, 0.25, stone);
+			shine = 1.0 - 0.7 * stone;
+		}
 	}
 	c *= 0.78 + 0.44 * n0;
 	c *= mix(vec3(1.0), vec3(1.06, 1.0, 0.90), smoothstep(0.4, 0.7, n1));
@@ -140,20 +172,17 @@ void fragment() {
 	float stand = up * smoothstep(0.93, 1.0, n.y) * smoothstep(0.02, 0.14, low - (0.52 - 0.32 * wet)) * step(0.45, wet) * (1.0 - rock) * smoothstep(60.0, 25.0, away);
 	vec3 soaked = c * mix(vec3(1.0), c / (max(max(c.r, c.g), c.b) + 0.05), 0.2 * drinks) * (1.0 - 0.5 * drinks);
 	ALBEDO = mix(c, soaked, damp) * (1.0 - 0.45 * stand);
-	ROUGHNESS = mix(mix(clamp(f.b, 0.55, 1.0), 0.46, damp * 0.7), 0.05, stand);
+	ROUGHNESS = mix(mix(clamp(f.b, 0.55, 1.0), 0.46, damp * 0.7 * shine), 0.05, stand);
 	SPECULAR = mix(0.4, 0.5, stand);
-	// snow (D-1838): closed in hollows and on the side the wind doesn't reach, thin on steps, none on walls. Its edge follows the ground itself:
-	// it fills what lies low first, and stones, clods and tips of grass stand out of it
+	// the snow's edge follows the ground itself: it fills what lies low first, and stones, clods and tips of grass stand out of it
 	float snow = 0.0;
 	if (rime > 0.005) {
-		float drift = texture(noise, place.xz * vec2(0.19, 0.27) + 0.4).r;
-		float lee = dot(normalize(n.xz + vec2(1e-4)), vec2(0.86, 0.5)) * (1.0 - n.y);         // the wind comes from the sea
-		float deep = rime * 1.25 - 0.40 + (drift - 0.5) * 0.80 + (n1 - 0.5) * 0.85 + (n0 - 0.5) * 0.80 + clamp(hollow * 0.55, -0.30, 0.45) + lee * 0.9 - smoothstep(0.90, 0.66, n.y) * 0.75;
 		float fine = mix(0.5, clamp((f.b - LIES[a].x) * LIES[a].y, 0.0, 1.0), smoothstep(70.0, 20.0, away)) * 0.62 + n2 * 0.36;            // what stands up
-		float soft = 0.035 + smoothstep(4.0, 60.0, away) * 0.16;
-		snow = smoothstep(-soft, soft, deep + 0.48 - fine) * smoothstep(0.56, 0.70, n.y) * (1.0 - stand) * smoothstep(0.0, 0.25, rime);
-		float thick = smoothstep(0.0, 0.55, deep + 0.48 - fine);
+		float soft = 0.05 + smoothstep(4.0, 60.0, away) * 0.16;
+		snow = smoothstep(-soft, soft, deep - fine) * lies * (1.0 - stand);
+		float thick = smoothstep(0.0, 0.55, deep - fine);
 		vec3 white = vec3(0.60, 0.65, 0.70) * (0.84 + 0.20 * drift + 0.12 * n2) * mix(0.72, 1.0, thick);      // at its thin edge the earth shows through
+		ALBEDO *= 1.0 - 0.38 * smoothstep(-0.20, 0.0, deep - fine) * lies;      // the earth along its edge is soaked and lies in its shade: so the snow has a thickness
 		ALBEDO = mix(ALBEDO, white, snow * 0.96);
 		ROUGHNESS = mix(ROUGHNESS, 0.82, snow);
 		f.rg = mix(f.rg, mix(vec2(0.5), f.rg, mix(0.25, 0.5, smoothstep(9.0, 2.0, away))) + (vec2(n2, drift) - 0.5) * 0.10, snow * thick);

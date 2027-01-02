@@ -27,6 +27,7 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-24 Heat and long run | in review. **Open: the runs on real phones. Without them the ticket isn't done** | `renders/K-24.webp`: the sign on the first screen, and the page at the end. 40 minutes on the test machine: memory flat from minute 10 to the end, bot never stuck | The bot meets no hunters and nobody talks to it, so a real night is a little heavier than this |
 | K-25 Blind pictures | in review. **Open: ten people have to choose. Nobody has yet** | `renders/K-25.webp`: the nine pairs, without saying which is which. The page for the phone went to the owner (1.7 MB, not in the repo) | Three of the twelve themes can't be shown: a hand taking a cup, firing a rifle, a car in water |
 | K-26 Passers-by | joined by the Lead. **Open: the time on a phone, and ten people for the crowd pair** | `renders/K-26.webp`: the crowd picture before and now, the lane at minute 8 on Middle and Low, 3:17. Two films of 60 s went to the owner | Neighbours follow a timetable and make way for nobody, so all politeness is on the strangers' side. In the brightest light the far figure's face has no eyes, 8 m away |
+| W-6 The ground's skin | in review. **Open: a phone** | `renders/W-6-skin.webp`, left before, right now | Boats, crates and palms still carry the old soft snow; no ruts yet |
 | W-5 Hills of rock | in review. **Open: a phone** | `renders/W-5-hills.webp`, left before, right now | The snow on them is a soft pattern of one size: W-6 |
 | K-66 Cover on the open land | in review. **Open: a phone** | `renders/K-66.webp`; `renders/K-66-open.webp`: the map, left before, right now | The river's hill behind the boat is a smooth cone: that's the land's old shape, W-5 mends it |
 | W-4 The school | in review. **Open: a phone** | `renders/W-4-school.webp` (colour), `W-4-school-grey.webp` (plan) | Close to doors the camera comes nearer than 1.2 m: 9.1 % of a film in the real game, 5 % is wanted (T6: 9.3 %) |
@@ -70,6 +71,18 @@ The old game's tickets (C-01 to C-16) stay in `status-agent-c.md`. This page has
 | K-23 First machines | in review. **Open: time on a phone, black shapes shown to 10 players, a real driver, sitting inside (needs the Lead's seated body)** | `renders/K-23.webp`: tram at the stop from two sides and from the steps, both guns wet and hot, a real hand, bicycle, hand cart, inside the tram, carts in the lane, two black shapes | Nobody drives or rides the tram. The thumbs of most hands stay about 1 cm off the steel. Houses across the tram street are plain walls |
 | O-3 The sea at every edge | in review | `renders/O-3.webp`: before and after. 0 walls at the edge of any map; every way out ends in the sea. One more draw | The new ground behind the last houses and round the tram sheds is still bare. O-4 puts things there |
 | O-4 Cover everywhere | in review | `renders/O-4.webp`. Open ground more than 8 m from something to kneel behind: port 9,344 m² before, 13 m² now; lane alone 7,861 before, 16 now. From all 19,578 m² of roofs there is a way down | One shape per kind (two for boats), so on an empty shore one sees the same net frame three times |
+
+## W-6: the ground's skin (2 January 2027)
+
+`renders/W-6-skin.webp`, real night of level 6 on Middle, left before, right now: the six places of W-5, then three from 1.5 m height looking down. Looks only: no height, no body, no table changed.
+
+- **Snow** (`kv_ground.gdshader`): closed in hollows (the heights round each point), on the side away from the sea wind and where drifts of two sizes lie; thin on steps, none on steep faces. Its edge follows the photographed ground's own height, so grains, clods and tips stand out of it, and the earth along it is soaked and darker.
+- **Within 7 m of the camera:** a finer grain with its own bumps, and small stones of many sizes pressed into the earth. They are reckoned, not read from a picture. Water gathers in hollows. Off on Low (`grains`).
+- **Steep faces** take their picture from the side from about 42 degrees on, with a ragged seam.
+- **Boulders** (`kv_boulder.gdshader`): a rim of the same red earth climbs 10 to 30 cm up, snow lies on top and is piled against the side away from the wind.
+- **Cost**, software renderer, nine places, picture with the island's ground less the picture without it. Middle: 9.8 and 11.0 ms before, 9.2 and 8.2 ms now. Low: 5.3 before, 4.8 now. Single runs differ by 1 to 3 ms, so: not slower, more can't be said. A first version cost half as much again; now earth under closed snow isn't painted, and close by the second, larger picture is left out. Tool: `kv_quarter_render.tscn -- --ms`.
+- **Phone file:** nothing but a few KB of text; no new picture.
+- **Weakest:** boats, crates and palms keep the old snow pattern (`rime_on`), and beside the new ground one sees it. No ruts: nothing tells the shader where carts go. Slopes towards the wind are bare and a little even.
 
 ## W-5: the lesser hills, and four small things (2 January 2027)
 

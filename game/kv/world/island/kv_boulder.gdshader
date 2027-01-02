@@ -42,14 +42,17 @@ void fragment() {
 	c = mix(c, vec3(0.075, 0.095, 0.035) * (0.6 + 0.9 * n2), moss * 0.65);
 	// where it meets the ground: a rim of earth that rain has splashed up, and on the side away from the wind snow piled against it
 	float over = place.y - ground(place.xz);
-	float lump = (n2 - 0.5) * 0.22 + (fy.b - 0.5) * 0.10;
-	float rim = smoothstep(0.17, 0.0, over + lump);
-	c = mix(c, vec3(0.135, 0.085, 0.055) * (0.55 + 0.9 * n2), rim * 0.9);
+	float high = fx.b * k.x + fy.b * k.y + fz.b * k.z;
+	float lump = (n2 - 0.5) * 0.16 + (high - 0.5) * 0.34;
+	float rim = smoothstep(0.30, 0.06, over + lump);
+	if (rim > 0.0) {
+		vec3 earth = textureLod(colours, vec3(vec2(place.x + place.z, place.y * 1.3) / 2.7, 2.0), 1.5).rgb * vec3(1.12, 1.0, 0.92);
+		c = mix(c, earth * mix(vec3(1.0), earth / (max(max(earth.r, earth.g), earth.b) + 0.05), 0.2) * (0.7 + 0.5 * n2), rim * 0.95);
+	}
 	ALBEDO = c * mix(1.0, 0.66, wet);
-	ROUGHNESS = mix(0.86, 0.48, wet * (1.0 - moss * 0.6));
+	ROUGHNESS = mix(0.86, 0.48, wet * (1.0 - max(moss * 0.6, rim)));
 	SPECULAR = 0.4;
 	if (rime > 0.005) {
-		float high = fx.b * k.x + fy.b * k.y + fz.b * k.z;                  // cracks and dents fill first
 		float lee = dot(normalize(n.xz + vec2(1e-4)), vec2(0.86, 0.5));
 		float top = n.y * 1.05 - 0.42 + (rime - 0.6) * 0.5 + (n1 - 0.5) * 0.7 - (high - 0.5) * 0.55 + (n2 - 0.5) * 0.25;
 		float piled = 0.06 + 0.26 * max(lee, 0.0) * rime - over - lump * 1.3;
