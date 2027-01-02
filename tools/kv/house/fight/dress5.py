@@ -70,6 +70,14 @@ def arch_hole(k, h, door):
             k.quad((p0, w0, d + sg * 0.05), (p1, w1, d + sg * 0.05), (x1, v1, d + sg * 0.05), (x0, v0, d + sg * 0.05), (0, 0, sg), TRIM, (x0, 0))
             k.quad((p0, w0, d), (p1, w1, d), (p1, w1, d + sg * 0.05), (p0, w0, d + sg * 0.05), (math.cos(t), math.sin(t), 0), TRIM)
         k.quad((x0, v0, a0 - 0.05), (x1, v1, a0 - 0.05), (x1, v1, a1 + 0.05), (x0, v0, a1 + 0.05), (-math.cos(t), -math.sin(t), 0), TRIM, (x0, 0))
+    k.only = 2                                                                             # round from afar, too, and with a wall behind
+    for i in range(0, n, 2):
+        (x0, v0), (x1, v1) = at[i], at[i + 2]
+        k.quad((x0, y1, a0), (x1, y1, a0), (x1, v1, a0), (x0, v0, a0), (0, 0, -1), P("d8b26c", 0.3, "brick", 0.5))
+    f = h["floor"] * S
+    for lo_, hi_, s in ((f, f + 0.95, P("6a3a2a", 0.3, "brick", 0.6)), (f + 0.95, f + S - 0.1, P("8f8364", 0.3, "concrete", 0.6))):
+        k.quad((u0 - 1.3, hi_, ROOM - 0.02), (u1 + 1.3, hi_, ROOM - 0.02), (u1 + 1.3, lo_, ROOM - 0.02), (u0 - 1.3, lo_, ROOM - 0.02), (0, 0, -1), s)
+    k.only = None
     for d0, d1 in ((a0 - 0.1, a0), (a1, a1 + 0.1)):
         k.box(c - 0.13, c + 0.13, y1 - 0.06, y1 + 0.28, d0, d1, TRIM, 0.02)
     for sg, x in ((-1, u0), (1, u1)):                                           # what it stands on
@@ -394,12 +402,51 @@ GOODS = {"hall": (slates, tea, canvas), "dining room": (crates, tea, slats, canv
          "tower": (canvas, crates, tea), "gallery": (slates, tea), "walk": (crates, slates), "drawing class": (slates, canvas, crates), "upper arcade": (tea, crates), "laboratory": (crates, tea, slats), "library": (tea, crates, slates), "upper tower": (canvas, crates)}
 
 
+def askew(k, at, fun, deg):
+    """As somebody left it: turned a little round its middle, and so much smaller that it stays where a body meets it."""
+    x0, x1, y0, y1, d0, d1 = at
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    mx, md, w, h = (x0 + x1) / 2, (d0 + d1) / 2, x1 - x0, d1 - d0
+    f = min(1.0, (w + 0.05) / (w * c + h * abs(s)), (h + 0.05) / (h * c + w * abs(s)))
+    old = k.turn
+    R = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+
+    def g(k, a0, a1, y0, y1, b0, b1):
+        flat = k.turn
+        mid = np.array([(a0 + a1) / 2, 0, (b0 + b1) / 2])
+        k.turn = lambda p: (lambda q: flat(q) if flat else q)((np.asarray(p, float) - mid) * [f, 1, f] @ R.T + mid)
+        fun(k, a0, a1, y0, y1, b0, b1)
+        k.turn = flat
+    upright(k, at, g)
+    k.turn = old
+
+
+def tipped(k, x0, x1, y0, y1, d0, d1):
+    """One chest stands, the other lies on it on its side, open, with what was in it."""
+    m = y0 + (y1 - y0) * 0.5
+    crates(k, x0, x1, y0, m, d0, d1)
+    a, b, lo, hi = x0 + 0.05, x1 - 0.12, m + 0.005, y1
+    for q in ((a, b, lo, lo + 0.03), (a, b, hi - 0.03, hi), (a, a + 0.03, lo, hi), (b - 0.03, b, lo, hi)):
+        k.box(*q, d0 + 0.02, d1 - 0.04, RAW, 0.004)
+    k.box(a, b, lo, hi, d1 - 0.07, d1 - 0.04, RAW, 0.004)
+    for x in (a - 0.006, b - 0.054):
+        k.box(x, x + 0.06, lo, hi, d0 + 0.005, d0 + 0.045, RAW, 0.005)
+    k.soft(a + 0.06, b - 0.06, lo + 0.03, lo + 0.17, d0 - 0.02, d1 - 0.12, Stuff("plain", "b99a55", grime=0.3), 0.35, 4, None, 0.05)
+    x = a + 0.1
+    while x < b - 0.2:                                                                     # books, some leaning
+        w, h = 0.03 + 0.03 * k.rng.random(), 0.2 + 0.1 * k.rng.random()
+        k.box(x, x + w, lo + 0.1, lo + 0.1 + h, d0 + 0.12, d0 + 0.32, Stuff("plain", ("7a2f26", "2f4f5a", "5a5a36", "8a6a3a", "3a3a4a")[k.rng.integers(5)], grime=0.3), 0.003)
+        x += w + 0.004 + 0.05 * (k.rng.random() > 0.75)
+
+
 def thing(k, b):
     at, n = box(b), b["name"]
     x0, x1, y0, y1, d0, d1 = at
     if n == "crates":
         kinds = GOODS.get(k.chunk, (crates, tea))
-        return upright(k, at, kinds[int(b["x0"] * 3.3 + b["d0"] * 5.1) % len(kinds)])
+        i = int(b["x0"] * 3.3 + b["d0"] * 5.1)
+        f = tipped if k.chunk == "library" and i % 4 == 1 else kinds[i % len(kinds)]
+        return askew(k, at, f, (0, 5, -8, 3, -4, 9, -6)[int(b["x0"] * 7.7 + b["d0"] * 2.9) % 7])
     if n in ("crown", "slide", "mats", "fallen tree"):
         return dict(crown=crown, slide=slide, mats=mats).get(n, trunk)(k, *at)
     f = {"vault": vault, "chairs": chairs, "school desk": school_desk, "benches": heap, "trough": trough, "bench": bench, "cupboard": cupboard(TEAK if y0 > 1 else SEA, None, False, True, 0.06), "locker": cupboard(GREEN_, None, False, False, 0.04),
@@ -412,6 +459,7 @@ def the_school(seed=81):
     q = school.make().out()
     k = Kit(to_school, seed)
     k.least = 0.009
+    k.worn = lambda p, n: np.where(np.abs(n[:, 1]) > 0.5, 0.6, np.interp(np.where(p[:, 1] > TOP, S - 0.1, p[:, 1] % S), (0.0, 0.9, 1.0, 1.9, 2.6, S - 0.3, S), (1.45, 0.9, 0.5, 0.55, 0.95, 1.5, 1.5)))      # damp from below and under the eaves, little where one looks
     lamps = []
     WALL, LOW, BACKW = P("d8b26c", 0.32, "brick", 0.5), P("8a4a34", 0.38, "brick", 0.55), P("c2a878", 0.45, "brick", 0.6)
     PLANKS = Stuff("boards", "b99a74", grime=0.45, shine=0.25)
@@ -575,7 +623,8 @@ def bands(k, u0, u1, gaps=()):
 
 
 def tower(k, q, lamps):
-    """Over the stairs: four pillars, round arches between them, and the bell. A roof like a hat of tiles, and a fish that turns with the wind."""
+    """Over the stairs: four pillars, round arches between them, and the bell. A roof like a hat of tiles, and an arrow
+    with a boat on it that turns with the wind. Under the bell the clock that has stopped."""
     k.turn, k.chunk = None, "out_u"
     b = [x for x in q["boxes"] if x["name"] == "pillar"]
     YEL = P("d8b26c", 0.3, "brick", 0.5)
@@ -603,11 +652,19 @@ def tower(k, q, lamps):
     k.box(x0 + 0.1, x1 - 0.1, y - 0.1, y, d0 + 0.1, d1 - 0.1, TRIM, 0.03)
     m = np.array([apex[0], 0, apex[2]])
     k.lathe(m[0], a - 0.1, m[2], [(0.16, 0), (0.1, 0.12), (0.05, 0.2), (0.11, 0.3), (0.05, 0.4), (0.02, 0.46), (0.02, 1.1)], BRASS, 8)
-    fish = [(-0.5, 0.0), (-0.72, 0.2), (-0.72, -0.2), (-0.5, 0.0), (-0.2, 0.17), (0.2, 0.17), (0.5, 0.0), (0.2, -0.15), (-0.2, -0.15)]
+    VANE = Stuff("plain", "4f4a3a", grime=0.3, shine=0.3, metal=0.5)
+    k.rod((m[0] - 0.85, a + 0.72, m[2]), (m[0] + 0.8, a + 0.72, m[2]), 0.022, VANE, 6)
     for sg in (-1, 1):
-        for tri in ([0, 1, 2], [3, 4, 5, 6, 7, 8]):
-            p = [(m[0] + fish[i][0], a + 0.9 + fish[i][1], m[2] + 0.012 * sg) for i in tri]
-            k.add(p, (0, 0, sg), (1, 0, 0), [fish[i] for i in tri], [(0, i, i + 1) for i in range(1, len(tri) - 1)], BRASS.but(metal=0.5))
+        for p in ([(1.12, 0.72), (0.76, 0.86), (0.76, 0.58)], [(-0.98, 0.9), (-0.66, 0.72), (-0.98, 0.54), (-0.86, 0.72)],                  # point and feathers
+                  [(-0.5, 1.06), (0.56, 1.06), (0.36, 0.86), (-0.38, 0.86)], [(0.02, 1.8), (0.02, 1.12), (0.5, 1.12)], [(-0.04, 1.66), (-0.44, 1.12), (-0.04, 1.12)]):      # hull, sail, jib
+            k.add([(m[0] + u, a + v, m[2] + 0.012 * sg) for u, v in p], (0, 0, sg), (1, 0, 0), p, [(0, i, i + 1) for i in range(1, len(p) - 1)], VANE)
+    k.rod((m[0], a + 0.7, m[2]), (m[0], a + 1.84, m[2]), 0.018, VANE, 5)
+    clock(k, (TOWER + W) / 2 + 0.03, TOP - 0.84, ARCH, 0.74)
+    k.only = 2
+    k.add([(m[0] - 0.5, a + 1.06, m[2]), (m[0] + 0.56, a + 1.06, m[2]), (m[0] + 0.3, a + 0.8, m[2]), (m[0] - 0.3, a + 0.8, m[2]), (m[0], a + 1.8, m[2]), (m[0] - 0.44, a + 1.1, m[2]), (m[0] + 0.5, a + 1.1, m[2]), (m[0], a - 0.1, m[2]), (m[0] + 0.05, a + 0.9, m[2])], (0, 0, -1), (1, 0, 0), [(0, 0)] * 9, [(0, 1, 2), (0, 2, 3), (4, 5, 6)], VANE)
+    for sg in (-1, 1):                                                                     # the bell, too, is seen from afar
+        k.quad((m[0] - 0.33, TOP + 2.65, m[2] + 0.3 * sg), (m[0] + 0.33, TOP + 2.65, m[2] + 0.3 * sg), (m[0] + 0.6, TOP + 1.7, m[2] + 0.3 * sg), (m[0] - 0.6, TOP + 1.7, m[2] + 0.3 * sg), (0, 0, sg), Stuff("plain", "4a5744", grime=0.4, metal=0.3))
+    k.only = None
     hang_ = TOP + 2.95                                                                      # the bell on its beam, green with age
     bar(k, (TOWER + 0.3, hang_, m[2]), (W - 0.3, hang_, m[2]), 0.2, OLD)
     BELL = Stuff("plain", "5f6f58", wear=0.2, grime=0.45, shine=0.45, metal=0.6)
@@ -621,6 +678,34 @@ def tower(k, q, lamps):
         k.box(m[0] + o - 0.03, m[0] + o + 0.03, hang_ - 0.22, hang_ + 0.12, m[2] - 0.12, m[2] + 0.12, IRON, 0.01)
     k.rope([(m[0] + 0.7, hang_, m[2]), (m[0] + 0.72, TOP + 1.6, m[2] + 0.05), (m[0] + 0.78, TOP + 0.3, m[2])], 0.016, ROPE, 4)
     lamps.append((m[0], TOP + 0.75, m[2] + 1.2, 2.6))                                        # somebody left a lantern up there: one sees the bell from afar
+
+
+def clock(k, x, y, d, r):
+    """A round face of enamel with strokes, no figures. It stopped at 3:17."""
+    FACE, INK = Stuff("plain", "e6dfca", wear=0.12, grime=0.3, shine=0.3), Stuff("plain", "20211f", grime=0.2, shine=0.2)
+    g = np.linspace(0, 2 * math.pi, 41)[:-1]
+    RIM = paint("2f4a48", grime=0.35, shine=0.2)
+    d -= 0.14                                                                              # before the line of plaster under the roof
+    k.lathe(x, y, d, [(r + 0.13, 0.14), (r + 0.13, -0.07), (r + 0.07, -0.13), (r, -0.11), (r - 0.02, -0.05)], RIM, 32, lie="d")
+    k.only = 2                                                                             # from afar: a dark eight-sided plate, a pale one on it, one hand
+    for q, o, s in ((r + 0.13, 0.02, RIM), (r, 0.05, FACE)):
+        v = [(x + q * math.cos(t), y + q * math.sin(t), d - o) for t in np.linspace(0, 2 * math.pi, 9)[:-1] + 0.3927]
+        k.add(v, (0, 0, -1), (1, 0, 0), [(w[0], w[1]) for w in v], [(0, i, i + 1) for i in range(1, 7)], s)
+    k.quad((x - 0.1, y + 0.05, d - 0.06), (x + r * 0.9, y - 0.06, d - 0.06), (x + r * 0.9, y - 0.14, d - 0.06), (x - 0.1, y - 0.05, d - 0.06), (0, 0, -1), INK)
+    k.only = None
+    p = [(x, y, d - 0.05)] + [(x + r * math.cos(t), y + r * math.sin(t), d - 0.05) for t in g]
+    k.add(p, (0, 0, -1), (1, 0, 0), [(v[0] - x, v[1] - y) for v in p], [(0, i, i % 40 + 1) for i in range(1, 41)], FACE, big=(1.5, 1.5))
+
+    def stroke(a, r0, r1, w0, w1, o):
+        s, c = math.sin(math.radians(a)), math.cos(math.radians(a))                          # from twelve, the way the hands go
+        at = lambda u, v: (x + s * u + c * v, y + c * u - s * v, d - 0.05 - o)
+        k.quad(at(r1, -w1), at(r1, w1), at(r0, w0), at(r0, -w0), (0, 0, -1), INK, big=(1.5, 0.5))
+    for i in range(12):
+        stroke(30 * i, r * (0.76 if i % 3 else 0.68), r * 0.92, 0.018 if i % 3 else 0.034, 0.018 if i % 3 else 0.034, 0.004)
+    for i in range(40):
+        k.quad(*[(x + q * r * math.cos(t), y + q * r * math.sin(t), d - 0.054) for q, t in ((0.975, g[i]), (0.975, g[i] + 0.1571), (0.95, g[i] + 0.1571), (0.95, g[i]))], (0, 0, -1), INK, big=(0, 0, 0))
+    stroke(98.5, -0.1, r * 0.55, 0.035, 0.05, 0.02), stroke(98.5, r * 0.55, r * 0.7, 0.05, 0.004, 0.02), stroke(102, -0.16, r * 0.9, 0.026, 0.012, 0.032)
+    k.lathe(x, y, d - 0.05, [(0.055, 0.0), (0.055, -0.05), (0.0, -0.06)], BRASS, 10, lie="d")
 
 
 def hat(k, a, b, c):
@@ -677,27 +762,80 @@ def inside(k, lamps):
     k.box(6.35, 8.65, 0.86, 0.95, BACK - 0.12, BACK + I + 0.14, STONE_, 0.015)               # the hatch's shelf
 
 
+def broken_paving(k, pave):
+    """Nobody has swept here for years: at its edge the paving has sunk or gone, the island's own ground comes in, and grass stands along it and in the joints."""
+    rng = np.random.default_rng(29)
+    BLADE = [Stuff("plain", c, grime=0.25) for c in ("39441c", "4a4b22", "565029")]
+    C, a0, a1, b0, b1 = 0.35, -2.5, W + 2.5, -2.5, D + 2.5
+    nx, nd_ = round((a1 - a0) / C), round((b1 - b0) / C)
+    here = np.zeros((nd_ + 2, nx + 2), bool)
+    for j in range(nd_):
+        for i in range(nx):
+            x, d = a0 + (i + 0.5) * C, b0 + (j + 0.5) * C
+            out = math.hypot(max(0.0 - x, x - W, 0.0), max(0.0 - d, d - D, 0.0))              # m from the house and its yard: the corners go round by themselves
+            bite = 1.35 + 0.55 * math.sin(x * 0.43 + 1.0) * math.cos(d * 0.37) + 0.45 * math.sin(x * 1.1 + d * 0.9) + 0.25 * math.sin(x * 2.9 - d * 2.3)
+            by = math.hypot(max(0.0 - x + C / 2, x - W + C / 2, 0.0), max(0.0 - d + C / 2, d - D + C / 2, 0.0))      # a hand under the yard's own stones: no gap between
+            here[j + 1, i + 1] = 0 < by and out < max(0.45, bite + rng.uniform(-0.25, 0.35))
+    at = lambda i, j: (a0 + (i - 1) * C, b0 + (j - 1) * C)
+    for j in range(1, nd_ + 1):
+        i = 1
+        while i <= nx:
+            if not here[j, i]:
+                i += 1
+                continue
+            e = i
+            while e <= nx and here[j, e] and e - i < 7:
+                e += 1
+            (x0, d0), (x1, d1) = at(i, j), at(e, j + 1)
+            k.add([(x0, -0.004, d1), (x1, -0.004, d1), (x1, -0.004, d0), (x0, -0.004, d0)], (0, 1, 0), (1, 0, 0), [(x0, d1), (x1, d1), (x1, d0), (x0, d0)], [(0, 1, 2), (0, 2, 3)], pave, big=(x1 - x0, C))
+            i = e
+    tuft = []
+    for j in range(1, nd_ + 1):
+        for i in range(1, nx + 1):
+            if here[j, i]:
+                (x0, d0), (x1, d1) = at(i, j), at(i + 1, j + 1)
+                for dj, di, p, q in ((-1, 0, (x0, d0), (x1, d0)), (1, 0, (x0, d1), (x1, d1)), (0, -1, (x0, d0), (x0, d1)), (0, 1, (x1, d0), (x1, d1))):
+                    if not here[j + dj, i + di] and not (-0.01 <= (x0 + x1) / 2 + di * C <= W and -0.01 <= (d0 + d1) / 2 + dj * C <= D):
+                        k.quad((p[0], 0, p[1]), (q[0], 0, q[1]), (q[0], -0.09, q[1]), (p[0], -0.09, p[1]), (di, 0, dj), STONE_.but(colour="7d7466"), big=(0, 0, 0))
+                        if rng.random() < 0.34:
+                            tuft.append(((p[0] + q[0]) / 2 + di * 0.05, (p[1] + q[1]) / 2 + dj * 0.05, -0.05, 1.0))
+                        if rng.random() < 0.06:                                               # a stone that came loose
+                            u, x, d = rng.random() * 1.5, (p[0] + q[0]) / 2 + di * rng.uniform(0.2, 0.9), (p[1] + q[1]) / 2 + dj * rng.uniform(0.2, 0.9)
+                            old, k.turn = k.turn, lambda v, u=u, x=x, d=d: np.asarray(v, float) @ np.array([[math.cos(u), 0, math.sin(u)], [0, 1, 0], [-math.sin(u), 0, math.cos(u)]]).T + [x, -0.05, d]
+                            k.box(-0.12, 0.12, -0.03, 0.06, -0.08, 0.08, STONE_.but(colour="8d8474"), 0.015, "d")
+                            k.turn = old
+    free = [(h["u0"], h["u1"], h["a0"] - 1, h["a1"] + 1) if h["axis"] == "x" else (h["a0"] - 1, h["a1"] + 1, h["u0"], h["u1"]) for h in school.make().out()["holes"] if h["kind"] == "door" and h["outer"] and h["floor"] == 0]      # not where one goes in
+    tuft += [(rng.uniform(14.5, W), rng.uniform(-1.0, ARCH - 0.3), 0.0, 0.55) for _ in range(34)] + [(x, -0.08, 0.0, 0.9) for x in rng.uniform(0.5, 13.5, 12)] + [(x, ARCH - 0.12, 0.0, 0.9) for x in rng.uniform(15, 43, 14)]
+    for x, d, y, size in tuft:
+        if any(h[0] - 0.2 < x < h[1] + 0.2 and h[2] - 0.2 < d < h[3] + 0.2 for h in free):
+            continue
+        s = BLADE[rng.integers(3)]
+        for _ in range(6):
+            u, h = rng.random() * 6.28, size * rng.uniform(0.14, 0.42)
+            lean = h * rng.uniform(0.2, 0.6)
+            c, q, w = math.cos(u), math.sin(u), 0.014 + 0.012 * rng.random()
+            x0, d0 = x + rng.uniform(-0.09, 0.09), d + rng.uniform(-0.09, 0.09)
+            p = [(x0 - q * w, y, d0 + c * w), (x0 + q * w, y, d0 - c * w), (x0 + c * lean, y + h, d0 + q * lean)]
+            for sg in (-1, 1):
+                k.add(p, (0.8 * c * sg, 0.6, 0.8 * q * sg), (c, 0, q), [(0, 0), (0.03, 0), (0.015, h)], [(0, 1, 2)], s, big=(0.5, 0.06) if h > 0.33 else (0, 0, 0))
+
+
 def ground(seed=83):
-    """The playground: earth and old paving under a hand of water, painted squares to hop on, a kerb round the house."""
+    """The playground: earth and old paving under a hand of water, painted squares to hop on."""
     k = Kit(to_school, seed)
     k.chunk = "ground"
-    pave, kerb, earth = Stuff("setts", "a89f90", 0.0, "concrete", 0.7), STONE_, Stuff("concrete", "8a7860", grime=0.7)
+    pave, earth = Stuff("setts", "a89f90", 0.0, "concrete", 0.7), Stuff("concrete", "8a7860", grime=0.7)
     flat_ = lambda x0, x1, d0, d1, s, y=0.0: k.quad((x0, y, d1), (x1, y, d1), (x1, y, d0), (x0, y, d0), (0, 1, 0), s, (x0, d0))
     for x0, x1 in ((14.0, 22.0), (22.0, 30.0), (30.0, 38.0), (38.0, W)):
-        for d0, d1 in ((-2.5, 2.0), (2.0, 6.5), (6.5, ARCH)):
+        for d0, d1 in ((0.0, 3.8), (3.8, 7.5), (7.5, ARCH)):
             flat_(x0, x1, d0, d1, pave)
-    for x0, x1, d0, d1 in ((0, 7, -2.5, 0), (7, 14, -2.5, 0), (-2.5, 0, -2.5, 6), (-2.5, 0, 6, 15), (-2.5, 0, 15, D + 2.5), (W, W + 2.5, -2.5, 6), (W, W + 2.5, 6, 15), (W, W + 2.5, 15, D + 2.5), *[(11.0 * i, 11.0 * i + 11, D, D + 2.5) for i in range(4)]):
-        flat_(x0, x1, d0, d1, kerb)
-    for i in range(22):                                                                       # its edge: long stones, some sunk, some gone
-        if i not in (6, 13, 14):
-            a = -2.5 + 49.0 * i / 22
-            k.box(a + 0.02, a + 2.2, -0.1, 0.035 - 0.03 * (i % 3 == 1), -2.72, -2.44, kerb, 0.02, "d")
     rng = np.random.default_rng(7)
     for cx, cd, r, e in ((21.0, 5.4, 3.0, 1.5), (29.5, 4.0, 3.6, 1.6), (36.8, 5.4, 2.6, 1.7), (17.0, 1.6, 1.8, 0.8), (33.5, 0.4, 2.3, 0.7), (41.5, 1.5, 1.7, 1.0), (24.0, 9.3, 2.6, 0.8), (37.0, 9.4, 1.8, 0.7)):         # water that stayed
         t = np.linspace(0, 6.2832, 57)[:-1]
         f = 1 + 0.16 * np.sin(t * 3 + cx) + 0.09 * np.sin(t * 7 + cd) + 0.025 * np.sin(t * 17 + cx * 3)
         p = [(cx, 0.008, cd)] + [(cx + r * v * math.cos(a), 0.008, cd + r * e * 0.6 * v * math.sin(a)) for a, v in zip(t, f)]
         k.add(p, (0, 1, 0), (1, 0, 0), [(v[0], v[2]) for v in p], [(0, i, i % 56 + 1) for i in range(1, 57)], WATER)
+    broken_paving(k, pave)
     PAINT = Stuff("plain", "c6bd9c", grime=0.35)
     for i, n in enumerate((1, 2, 1, 2, 1)):                                                   # squares to hop through
         for j in range(n):
