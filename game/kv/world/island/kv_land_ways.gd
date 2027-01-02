@@ -81,7 +81,7 @@ func open_at(p: Vector2) -> bool:
 
 ## Nothing between them?
 func clear(a: Vector2, b: Vector2) -> bool:
-	var n := ceili(a.distance_to(b) / 0.7)
+	var n := ceili(a.distance_to(b) / 0.35)                  # or the corner of something slips between two looks
 	for k in n + 1:
 		if not open_at(a.lerp(b, float(k) / maxi(n, 1))):
 			return false
@@ -110,6 +110,11 @@ func way(from: Vector2, to: Vector2) -> PackedVector2Array:
 			if i + step < raw.size() and clear(raw[i], raw[i + step]) and _plain(raw, i, step):
 				far = i + step
 				break
+		if far == i + 1 and not clear(raw[i], raw[far]):                            # the corner of something stands between two places: round it at a right angle
+			for c: Vector2 in [Vector2(raw[far].x, raw[i].y), Vector2(raw[i].x, raw[far].y)]:
+				if clear(raw[i], c) and clear(c, raw[far]):
+					out.append(c)
+					break
 		out.append(raw[far])
 		i = far
 	return out
