@@ -144,6 +144,19 @@ test("you get your own data: profile, first name, settings, progress, connection
   assert.strictEqual(typeof ex.trust_level, "number");
 });
 
+test("LB-8: the purse of Kaalvansh: coins with every change, things, nights; who has none gets none", () => {
+  assert.strictEqual(ex.kaalvansh, null);
+  store["social/" + C + "/kv_purse"] = { collection: "social", key: "kv_purse", userId: C, version: "v0", value: { owned: { "kestrel/dusk": 1 }, phones: { abcdef1234: 7 }, used: { "kestrel/dusk": 3 }, level: 4, n: { nights: 12 }, tide: 1, tide_embers: 300 } };
+  const was = nk.accountGetId, book = nk.walletLedgerList;
+  nk.accountGetId = () => ({ wallet: { kauri: 120, moti: 3 } });
+  nk.walletLedgerList = () => ({ items: [{ createTime: 5, changeset: { kauri: 120 }, metadata: { reason: "kv_night", order: "abcdef1234:7" } }, { createTime: 4, changeset: { after_coins: 1 } }] });
+  const k = call("account_export", C).kaalvansh;
+  nk.accountGetId = was; nk.walletLedgerList = book;
+  assert.deepStrictEqual([k.kauri, k.moti, k.mohar, k.owned, k.level, k.counted.nights, k.season.embers, k.phones], [120, 3, 0, ["kestrel/dusk"], 4, 12, 300, 1]);
+  assert.deepStrictEqual(k.changes, [{ at: 5000, change: { kauri: 120 }, reason: "kv_night" }]);
+  assert.ok(!JSON.stringify(k).includes("abcdef1234"), "no phone's name");
+});
+
 test("nothing private about anyone else", () => {
   assert.ok(text.indexOf("B's secret reply") < 0, "other people's messages");
   assert.ok(text.indexOf("98765") < 0, "other people's numbers");

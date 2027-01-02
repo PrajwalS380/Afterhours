@@ -46,7 +46,7 @@ def main():
                 a = math.sin(turn * 7) * 0.18
                 p = np.stack([p[:, 0], p[:, 1] * math.cos(a) - p[:, 2] * math.sin(a) - 0.12 * size, p[:, 1] * math.sin(a) + p[:, 2] * math.cos(a)], 1)
             px, pz = p[:, 0] * math.cos(turn) + p[:, 2] * math.sin(turn), -p[:, 0] * math.sin(turn) + p[:, 2] * math.cos(turn)
-            up = p[:, 1] > p[:, 1].max() - 0.45                             # where it is high enough, not its foot
+            up = p[:, 1] > min(0.6, p[:, 1].max() - 0.25)                     # where it is high enough, not its foot
             boxes.append(["rock", "growth", x + px[up].min(), y - 0.3, z + pz[up].min(), x + px[up].max(), y + p[:, 1].max(), z + pz[up].max(), 0, 0])
     if "--without" not in sys.argv:
         for kind, x, y, z, turn, size in json.load(open(here + "/shore/land_cover.json")):

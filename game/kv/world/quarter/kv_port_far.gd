@@ -11,10 +11,15 @@ const PARTS := Vector2i(2, 5)
 const FROM := 40.0                       ## m from a part
 const BACK := 35.0                       ## and here the real one comes again
 const FARTHER := 62.0                    ## m: from there the coarser of the two
+const ROWS := 10                         ## one more part: the lane's neighbours (KvBackRows), for the island far away (W-5)
+const ROWS_FROM := 120.0
 const LOOKS_AGAIN := 40                  ## pictures: pieces may have been made meanwhile
 
 var far := false                         ## all of it is
 var parts := []                          ## [{far, nodes: its two meshes, hid: [[GeometryInstance3D, its layers]]}]
+var rows: Node3D                         ## the real ones of ROWS
+var _rows := []                          ## their far meshes
+var _rows_box := AABB()
 var _near: Array[Node] = []
 var _n := 0
 var ground := Callable()                 ## KvLanePlan.level, for KvSeen
@@ -42,12 +47,12 @@ func setup(near: Array[Node]) -> void:
 	name = "PortFar"
 	_near = near
 	var files := []
-	for i in PARTS.x * PARTS.y:
+	for i in PARTS.x * PARTS.y + 1:
 		for what: String in ["things", "sheet", "coarse_things", "coarse_sheet"]:
 			if ResourceLoader.exists("%s%s%d.res" % [DIR, what, i]):
 				files.append("%s%s%d.res" % [DIR, what, i])
 	var got := KvPressedMesh.all(files)
-	for i in PARTS.x * PARTS.y:
+	for i in PARTS.x * PARTS.y + 1:
 		var nodes := []
 		for what: String in ["things", "sheet", "coarse things", "coarse sheet"]:
 			var file := "%s%s%d.res" % [DIR, what.replace(" ", "_"), i]
@@ -66,6 +71,11 @@ func setup(near: Array[Node]) -> void:
 			m.visible = false
 			add_child(m)
 			nodes.append(m)
+		if i == ROWS:
+			_rows = nodes
+			for m: MeshInstance3D in nodes:
+				_rows_box = m.get_aabb() if _rows_box.size == Vector3.ZERO else _rows_box.merge(m.get_aabb())
+			break
 		var box := box_of(i)                 # cranes stand higher
 		for m: MeshInstance3D in nodes:
 			box = box.merge(m.get_aabb())
@@ -92,6 +102,11 @@ func see(eye: Vector3) -> void:
 	var new := _n % LOOKS_AGAIN == 0
 	far = true
 	var seen := KvSeen.from(eye, ground)
+	if rows and not _rows.is_empty():
+		var gone := away(eye, _rows_box) > ROWS_FROM - (8.0 if not rows.visible else 0.0)
+		rows.visible = not gone
+		for m: MeshInstance3D in _rows:
+			m.visible = gone and not KvSeen.behind_land("rows", eye, _rows_box)
 	for i in parts.size():
 		var p: Dictionary = parts[i]
 		var m_ := away(eye, box_of(i))

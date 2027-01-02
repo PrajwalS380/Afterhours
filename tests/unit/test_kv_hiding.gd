@@ -107,3 +107,25 @@ func test_a_step_out_of_the_edge_of_a_wall() -> void:
 	assert_true(many > all * 0.8, "%d of %d" % [many, all])
 	h.queue_free()
 	await _tree().process_frame
+
+
+## Seen from an angle, the place behind a thing isn't beside one of its four sides but in its shadow (D-2030).
+func test_the_place_lies_in_the_shadow_of_the_thing() -> void:
+	var h := KvHiding.new(KvLanePlan.new())
+	var box := Rect2(-0.6, -0.6, 1.2, 1.2)
+	for k in 16:
+		var eye := Vector3(sin(k * TAU / 16), 0, cos(k * TAU / 16)) * 20.0 + Vector3.UP * 1.5
+		var list := []
+		h._beside(list, [box, 0.0], Vector3(3, 0, 1), eye, 9.0)
+		assert_true(list.size() == 1, "from everywhere there is one: %d" % k)
+		for o: Array in list:
+			var p: Vector3 = o[1]
+			assert_true(not box.grow(KvHiding.OFF - 0.01).has_point(Vector2(p.x, p.z)), "beside it, not in it")
+			assert_true(p.normalized().dot((eye * Vector3(1, 0, 1)).normalized()) < -0.95, "on the far side")
+	var wall := Rect2(-6, -0.2, 12, 0.4)                 # a long low wall: near to where one is, not to its middle
+	var list := []
+	h._beside(list, [wall, 0.0], Vector3(5, 0, 2), Vector3(4, 1.5, -20), 9.0)
+	assert_true(list.any(func(o: Array) -> bool: return o[1].distance_to(Vector3(5, 0, 2)) < 2.0), "at the near end")
+	list = []
+	h._beside(list, [Rect2(-0.1, -0.5, 0.2, 1.0), 0.0], Vector3(0, 0, 2), Vector3(0, 1.5, -20), 9.0)
+	assert_true(list.is_empty(), "nobody hides behind the thin end of a plank")

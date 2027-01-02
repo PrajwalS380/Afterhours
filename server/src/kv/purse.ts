@@ -127,7 +127,7 @@ function kvTell(b: KvBag, phone: string, now: number, mode: string, alone: numbe
   const v = b.v;
   const out: { [key: string]: any } = {
     joined: true, kauri: b.coins.kauri, moti: b.coins.moti, mohar: b.coins[KV_MOHAR], owned: Object.keys(v.owned), fresh: Object.keys(v.fresh), on: v.on, dry: v.dry,
-    opened: v.opened, used: v.used, woken: v.woken, gifts: v.gifts, stones: Object.keys(v.stones), day: v.day, day_nights: v.nights, week: v.week,
+    opened: v.opened, used: v.used, woken: v.woken, offers: kvOffers(v), gifts: v.gifts, stones: Object.keys(v.stones), day: v.day, day_nights: v.nights, week: v.week,
     week_paid: v.week_paid === true, tasks: kvTasks(v), wreck: kvWreckTell(v, mode, now), story: kvStoryTell(v), last: v.last, alone: alone[0], alone_full_to: alone[1], nr: Number(v.phones[phone] || 0), now: Math.floor(now / 1000),
   };
   for (const k of Object.keys(more)) { out[k] = more[k]; }
@@ -524,14 +524,55 @@ function kvOpen(nk: nkruntime.Nakama, b: KvBag, kind: string, order: string): { 
   return { ok: true, got: got };
 }
 
+// ---------------------------------------------------------------- one's own data (social/export.ts; the Lead's word, LB-8)
+
+// Everything the purse holds about me, in words. The names my phones are counted under stay out: they are drawn by lot and say nothing.
+function kvPurseExport(nk: nkruntime.Nakama, me: string): { [key: string]: any } | null {
+  const b = kvBag(nk, me);
+  if (!b.there) { return null; }
+  const v = b.v;
+  let book: any[] = [];
+  try {
+    book = (nk.walletLedgerList(me, 100).items || []).filter(function (it) {
+      return ["kauri", "moti", KV_MOHAR].some(function (c) { return Number((it.changeset || {})[c] || 0) !== 0; });
+    }).map(function (it) { return { at: Number(it.createTime) * 1000, change: it.changeset, reason: String((it.metadata || {}).reason || "") }; });
+  } catch (e) {
+    // no purse at Nakama yet
+  }
+  return { kauri: b.coins.kauri, moti: b.coins.moti, mohar: b.coins[KV_MOHAR], changes: book, owned: Object.keys(v.owned), worn: v.on, chests_opened: v.opened,
+    living: { nights: v.used, woken: v.woken }, stones: Object.keys(v.stones), counted: v.n, takedowns_by: v.arms, nights_today: v.nights, level: v.level, embers: v.ring,
+    season: { nr: v.tide, embers: v.tide_embers, best_hour: v.tide_best, before: v.past }, trail: Object.keys(v.trail), phones: Object.keys(v.phones).length };
+}
+
 // ---------------------------------------------------------------- a Living gun grows
+
+// The two powers that show themselves now; the soul comes last. Always the same two until one was chosen. The phone shows what
+// the server says here (KvWakings.offered), so nobody takes one that wasn't offered (LB-8).
+function kvOffered(v: { [key: string]: any }, id: string): string[] {
+  const has = String(v.woken[id] || "").split(",").filter(function (p) { return p !== ""; });
+  const last = KV_POWERS[KV_POWERS.length - 1];
+  const rest = KV_POWERS.filter(function (p) { return p !== last && has.indexOf(p) < 0; });
+  if (rest.length === 0) { return has.indexOf(last) >= 0 ? [] : [last]; }
+  const word = id + " " + has.join(",");
+  let h = 7;
+  for (let i = 0; i < word.length; i++) { h = (h * 31 + word.charCodeAt(i)) % 2147483647; }
+  while (rest.length > 2) {
+    h = (h * 48271 + 11) % 2147483647;
+    rest.splice(h % rest.length, 1);
+  }
+  return rest;
+}
+
+function kvOffers(v: { [key: string]: any }): { [id: string]: string[] } {
+  const out: { [id: string]: string[] } = {};
+  for (const id of Object.keys(v.owned)) { if (kvIsLiving(id)) { out[id] = kvOffered(v, id); } }
+  return out;
+}
 
 function kvWake(b: KvBag, id: string, power: string, order: string): { [key: string]: any } {
   const v = b.v;
-  if (v.owned[id] !== 1 || !kvIsLiving(id) || KV_POWERS.indexOf(power) < 0) { return { ok: false, why: "not" }; }
+  if (v.owned[id] !== 1 || !kvIsLiving(id) || kvOffered(v, id).indexOf(power) < 0) { return { ok: false, why: "not" }; }
   const has = String(v.woken[id] || "").split(",").filter(function (p) { return p !== ""; });
-  const last = KV_POWERS[KV_POWERS.length - 1];
-  if (has.indexOf(power) >= 0 || (power === last) !== (has.length === KV_POWERS.length - 1)) { return { ok: false, why: "not" }; }
   const due = KV_WAKE_NIGHTS.filter(function (n) { return Number(v.used[id] || 0) >= n; }).length - has.length;
   if (due <= 0 && !kvChange(b, "wake:" + id + ":" + power, 0, -KV_WAKE_MOTI, 0, order)) { return { ok: false, why: "short" }; }
   v.woken[id] = has.concat([power]).join(",");

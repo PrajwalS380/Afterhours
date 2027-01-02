@@ -161,6 +161,11 @@ func was_out(ticket: String) -> bool:
 	return ticket != "" and guests().any(func(g: KvGuest) -> bool: return g.ticket == ticket and rules.people[g.id].state == "out")
 
 
+## Plays this night still: who comes back gets in, though nobody new does.
+func was_in(ticket: String) -> bool:
+	return ticket != "" and rules.phase != "closed" and guests().any(func(g: KvGuest) -> bool: return g.ticket == ticket and rules.people[g.id].state != "out")
+
+
 ## `seat`: in a room's match everybody has their own.
 func join(peer: int, ticket: String, seat := "") -> KvGuest:
 	for g: KvGuest in guests():
@@ -410,7 +415,7 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 			if not c.is_empty() and not c.open and _reach(g, c.at):
 				g.prying = c.id
 				var t: Variant = e.get("t", 0)      # the word may have waited while the line was silent, and they worked meanwhile
-				g.pry_from = g.began(t if t is int else 0, tick)
+				g.pry_from = g.began(t if t is int else 0, tick, ceili(KvCrates.takes(c) * Engine.physics_ticks_per_second))      # both words may come together
 				g.pried_at = g.at()
 				g.goal = c
 		"blow":
@@ -461,7 +466,7 @@ func pass_voice(g: KvGuest, data: PackedByteArray) -> void:
 	var how := data[1] if near_voice else KvVoice.TEAM
 	var to := {}
 	for o: KvGuest in guests():
-		if o == g or o.gone() or o.peer == 0 or not o.plays():
+		if o == g or o.gone() or o.peer == 0 or not o.plays() or NetService.holds_back(o.peer):
 			continue                             # peer 0 is "to everybody"; and who still builds hears nothing, so nothing is kept as heard
 		var as_ := KvVoice.passes(how, rules.people[o.id].team == me.team, o.at().distance_to(g.at()), o.ears, me.state == "up")
 		if as_ != KvVoice.OFF and (tongues == null or tongues.hears(o.ticket, g.ticket)):

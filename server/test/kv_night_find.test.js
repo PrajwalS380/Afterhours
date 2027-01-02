@@ -125,4 +125,23 @@ test("a server that died is no island", () => {
   assert.throws(() => find(A), /full right now/);
 });
 
+test("LB-7: an update waits for the night that's played, and lets nobody new in", () => {
+  const drain = (on) => JSON.parse(rpc.server_drain(srv, logger, nk, JSON.stringify({ on })));
+  const night = (players) => JSON.parse(rpc.server_heartbeat(srv, logger, nk, JSON.stringify({ id: "kv-sv-9", host: "dev.example", port: 7780, state: "survive", players, cert: CERT })));
+  later(60000);
+  night(0);
+  const go = (who) => call("kv_night_find", who, { mode: "survive" });
+  assert.strictEqual(go(A).port, 7780);
+  assert.strictEqual(night(1).closing, false);
+  assert.strictEqual(drain(true).busy, 1, "somebody plays: wait");
+  assert.strictEqual(night(1).closing, true, "the night hears of it");
+  assert.throws(() => go(B), /being updated/);
+  assert.strictEqual(go(A).port, 7780, "who lost the line finds back");
+  night(0);
+  assert.strictEqual(drain(true).busy, 0, "now it may restart");
+  drain(false);
+  assert.strictEqual(go(B).port, 7780);
+  assert.strictEqual(night(0).closing, false);
+});
+
 console.log(`kv night find: ${passed} tests passed`);
