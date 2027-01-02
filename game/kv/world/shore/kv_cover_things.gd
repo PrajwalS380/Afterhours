@@ -15,6 +15,7 @@ const PAINTS := [Color(1.0, 1.0, 1.0), Color(0.45, 0.85, 1.15), Color(1.25, 0.62
 var shade := {}                          ## kind → MultiMeshInstance3D: what the moon and lamps see of them
 var drawn: Array[MultiMeshInstance3D] = []      ## one for each thing
 var _all := {}                           ## kind → [[Transform3D, Color, its drawn] …]
+var land: KvLandCoverLook                ## the same for the open land of the big island (K-66)
 var _seen := Vector3.INF
 
 static var _shapes := {}
@@ -39,6 +40,9 @@ func setup(quarter: bool) -> void:
 		if p.kind == "boat":
 			c = PAINTS[r / 3 % PAINTS.size()]
 		_all[kind].append([Transform3D(Basis(Vector3.UP, turn), p.at), c])
+	if quarter and KvGroundPlan.wanted:
+		land = KvLandCoverLook.new()
+		add_child(land)
 	if DisplayServer.get_name() == "headless" and not has_meta("draw"):
 		return
 	for k: String in KINDS:
@@ -70,11 +74,15 @@ func _made(kind: String, many: int, casts: int) -> MultiMeshInstance3D:
 
 
 func rain(wet: float) -> void:
+	if land:
+		land.rain(wet)
 	for x in drawn:
 		x.set_instance_shader_parameter("wet", wet)
 
 
 func look_from(eye: Vector3) -> void:
+	if land:
+		land.look_from(eye)
 	if shade.is_empty() or eye.distance_to(_seen) < STEP:
 		return
 	_seen = eye

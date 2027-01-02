@@ -11,6 +11,7 @@ var far: KvFar
 var water := MeshInstance3D.new()
 var surf := AudioStreamPlayer3D.new()     ## walks along the coast with you: always where it is nearest
 var _mat: ShaderMaterial
+static var brine: ShaderMaterial         ## the same one, for what mirrors itself in the Salt Pans (KvLandCoverLook)
 var _lands := []
 
 
@@ -19,6 +20,10 @@ func setup(lane_: KvLane, far_: KvFar) -> void:
 	far = far_
 	name = "Shore"
 	_mat = far.dress("res://game/kv/world/shore/kv_shore_sea.gdshader")
+	brine = _mat
+	if KvGroundPlan.wanted:
+		var n := KvGroundPlan.N
+		_mat.set_shader_parameter("heights", ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, KvGroundPlan.the().high.to_byte_array())))
 	water.name = "Sea"
 	water.mesh = _sheet(CELL[clampi(Graphics.tier, 0, 2)])
 	water.material_override = _mat

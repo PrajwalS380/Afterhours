@@ -66,7 +66,10 @@ func setup(near: Array[Node]) -> void:
 			m.visible = false
 			add_child(m)
 			nodes.append(m)
-		parts.append({"far": false, "nodes": nodes, "hid": []})
+		var box := box_of(i)                 # cranes stand higher
+		for m: MeshInstance3D in nodes:
+			box = box.merge(m.get_aabb())
+		parts.append({"far": false, "nodes": nodes, "hid": [], "box": box})
 	shine(1.0)
 
 
@@ -93,9 +96,10 @@ func see(eye: Vector3) -> void:
 		var p: Dictionary = parts[i]
 		var m_ := away(eye, box_of(i))
 		var now := m_ > (BACK if p.far else FROM)
+		var land := now and KvSeen.behind_land("far %d" % i, eye, p.box)      # a river bank, a hill
 		far = far and now
 		for m: MeshInstance3D in p.nodes:
-			m.visible = now and KvSeen.has(seen, "far %d" % i) and str(m.name).begins_with("coarse") == (m_ > FARTHER)
+			m.visible = now and not land and KvSeen.has(seen, "far %d" % i) and str(m.name).begins_with("coarse") == (m_ > FARTHER)
 		if now == p.far:
 			continue
 		p.far = now

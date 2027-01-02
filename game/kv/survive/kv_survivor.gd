@@ -140,6 +140,7 @@ func _physics_process(dt: float) -> void:
 	if p == null:
 		return
 	_on_the_rock()
+	_lost_the_stairs(dt)
 	hurry = p.state in ["up", "in"] and _hold <= 0.0 and hands <= 0.0 and not night.still()
 	super(dt)
 	if night.still():
@@ -680,6 +681,25 @@ func _plans_again() -> bool:
 	_planned_t = night.rules.t
 	_route(_place, _place_y)
 	return true
+
+
+var _floor_s := 0.0
+
+
+## They fell off a stair, or were pushed: what comes next lies a storey over or under them, far steeper than any stair. The old way
+## counts for nothing then, and they plan from where they really are.
+func _lost_the_stairs(dt: float) -> void:
+	if night.ground.wide == null or want == "" or next >= trail.size() or not first.is_empty() or not body.is_on_floor() or trail[next].do != "":
+		_floor_s = move_toward(_floor_s, 0.0, dt)
+		return
+	var gap: Vector3 = trail[next].p - at()
+	if absf(gap.y) < 0.7 + 1.05 * Vector2(gap.x, gap.z).length() or KvTowns.of(at().x, at().z).is_empty():
+		_floor_s = move_toward(_floor_s, 0.0, dt)
+		return
+	_floor_s += dt
+	if _floor_s > 0.4:
+		_floor_s = -3.0                          # not again at once
+		_route(_place, _place_y)
 
 
 ## In a room of the lane the eyes see over a chair and past a stair: KvRooms knows where feet can go.
