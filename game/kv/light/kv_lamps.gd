@@ -351,6 +351,7 @@ func step(dt: float, eye: Vector3) -> void:
 	_bounce(dt, eye)
 
 
+const BRIGHT := 0.22                     ## so much of `lit()` and the eyes need no help; a street with one weak lamp has 0.15 (D-2024)
 const SKY_GLOW := Vector3(0.20, 0.22, 0.25)
 var _lit := -1.0                         ## -1: nobody has looked yet
 
@@ -378,7 +379,7 @@ func _bounce(dt: float, eye: Vector3) -> void:
 	sum *= BOUNCE / (sum.length() / sqrt(3.0) + 0.4)
 	sum += in_houses(towns, eye) * power("line/city")
 	_lit = lerpf(sum.dot(Vector3(0.30, 0.59, 0.11)), _lit, exp(-dt * 6.0) if _lit >= 0.0 else 0.0)
-	sum += SKY_GLOW * (1.0 - smoothstep(0.01, 0.16, _lit))      # far from every lamp the city's glow on the clouds is what one sees by (D-2019)
+	sum += SKY_GLOW * (1.0 - smoothstep(0.01, BRIGHT, _lit))      # far from every lamp the city's glow on the clouds is what one sees by (D-2019)
 	_air.now = sum.lerp(_air.now, exp(-dt * 6.0))
 	var all: Vector3 = Vector3(_air.base.r, _air.base.g, _air.base.b) + _air.now
 	_air.e = maxf(all.x, maxf(all.y, all.z))

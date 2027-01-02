@@ -13,7 +13,7 @@ trap 'kill "${IDS[@]}" 2>/dev/null || true' EXIT
 RUN=(godot --headless --path . -- --server)
 [[ -n "${SERVER_BIN:-}" ]] && RUN=("$SERVER_BIN" --headless --)          # the exported server, as it runs on the internet
 XDG_DATA_HOME="$D/home_s" "${RUN[@]}" --port "$PORT" --mode survive --level "$LEVEL" --seed 5 --night-speed "$QUICK" > "$D/server" 2>&1 &
-SERVER=$!; IDS+=($SERVER)
+SERVER=$!; IDS+=("$SERVER")
 for _ in $(seq 1 360); do grep -q "SURVIVE night begins" "$D/server" && break; kill -0 $SERVER || break; sleep 0.25; done
 CERT="$(sed -n 's/^SERVER CERT //p' "$D/server")"
 [[ -n "$CERT" ]] || { echo "::error::the server doesn't start"; tail -n 20 "$D/server"; exit 1; }

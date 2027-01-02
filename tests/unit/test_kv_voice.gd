@@ -119,6 +119,7 @@ func test_the_server_passes_it_on() -> void:
 	for i in 3:
 		var g := h.join(70 + i, "t%d" % i)
 		who.append(g)
+		g._heard = true                      # its night is built
 		h.rules.people[g.id].team = "red" if i < 2 else "blue"
 	who[2].body.global_position = who[0].body.global_position + Vector3(2, 0, 0)
 	var said := _packet(KvVoice.NEAR, 0)
@@ -136,6 +137,14 @@ func test_the_server_passes_it_on() -> void:
 	h.pass_voice(who[0], said)
 	assert_eq(got.size(), 0, "ears shut, and rubbish shuts them")
 	h.wants(who[1], {"do": "ears", "v": 1})
+	who[1].peer = 0                          # the line has just fallen, and 0 would be "to everybody"
+	h.pass_voice(who[0], said)
+	assert_eq(got.size(), 0, "nobody hears what wasn't for them")
+	who[1].peer = 71
+	who[1]._heard = false
+	h.pass_voice(who[0], said)
+	assert_eq(got.size(), 0, "a phone that still builds the night hears nothing, so nobody can say it did")
+	who[1]._heard = true
 	for i in 60:
 		h.pass_voice(who[0], said)
 	assert_true(got.size() <= KvVoice.A_SECOND, "no phone may flood another")
@@ -312,6 +321,7 @@ func test_the_server_hushes_and_reports() -> void:
 	for i in 3:
 		var g := h.join(70 + i, "t%d" % i)
 		who.append(g)
+		g._heard = true                      # its night is built
 		h.rules.people[g.id].team = "red"
 	var said := _packet(KvVoice.TEAM, 0)
 	said.remove_at(2)

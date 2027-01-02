@@ -84,6 +84,7 @@ func _ready() -> void:
 	rules.went_out.connect(_went_out)
 	rules.went_down.connect(func(who: String) -> void: tell(_fell(who, "down")))
 	rules.went_out.connect(func(who: String) -> void: tell(_fell(who, "out")))
+	rules.stands_again.connect(func(who: String) -> void: tell({"k": "state", "n": others[who].num, "s": "up"}))
 	rules.came_in.connect(func(who: String, _n: int) -> void: tell({"k": "state", "n": others[who].num, "s": "in"}))
 	rules.wave.connect(func(what: String) -> void:
 		if what == "closed":
@@ -417,7 +418,8 @@ func wants(g: KvGuest, e: Dictionary) -> void:
 			var c := _crate(str(e.get("id", "")))
 			if not c.is_empty() and not c.open and _reach(g, c.at):
 				g.prying = c.id
-				g.pry_from = tick
+				var t: Variant = e.get("t", 0)      # the word may have waited while the line was silent, and they worked meanwhile
+				g.pry_from = g.began(t if t is int else 0, tick)
 				g.pried_at = g.at()
 				g.goal = c
 		"blow":
@@ -468,8 +470,8 @@ func pass_voice(g: KvGuest, data: PackedByteArray) -> void:
 	var how := data[1] if near_voice else KvVoice.TEAM
 	var to := {}
 	for o: KvGuest in guests():
-		if o == g or o.gone():
-			continue
+		if o == g or o.gone() or o.peer == 0 or not o.plays():
+			continue                             # peer 0 is "to everybody"; and who still builds hears nothing, so nothing is kept as heard
 		var as_ := KvVoice.passes(how, rules.people[o.id].team == me.team, o.at().distance_to(g.at()), o.ears, me.state == "up")
 		if as_ != KvVoice.OFF and (tongues == null or tongues.hears(o.ticket, g.ticket)):
 			var b := PackedByteArray([KvVoice.KIND, as_, g.num])
@@ -615,6 +617,7 @@ func _kneels(g: KvGuest, id: String) -> void:
 	if who == "" or who == g.id or not mates(g.id, who) or rules.people[who].state != "down" or not _reach(g, where(who)):
 		return
 	g.prying = "lift/" + who
+	g._dry = 0                           # this word is news too: after a silence it overtakes the steps
 	g.lift_sure = false
 	g.pried_at = g.at()
 	g.goal = null
@@ -693,7 +696,7 @@ func _physics_process(dt: float) -> void:
 		if g.fists.gun and not g.gone():
 			_threaten(g.id, head_of(g.id), -(Basis(Vector3.UP, g.last.yaw) * Basis(Vector3.RIGHT, g.last.pitch)).z, dt)
 		if g.prying.begins_with("lift/"):
-			_helps_up(g, dt * speed)
+			_helps_up(g, dt)
 		elif g.prying != "" and (g.at().distance_to(g.pried_at) > 1.0 or rules.people[g.id].state != "up"):
 			g.prying = ""
 		if rules.phase == "storm" and rules.people[g.id].state == "up" and hall.inside(g.at()):

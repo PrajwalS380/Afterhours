@@ -238,6 +238,7 @@ func _decide(p: KvSurvive.Person) -> void:
 	if want == "coat" and at().distance_to(goal.at) < 1.9:
 		wear = night.clothes.take(goal, id)
 		look.wear(KvWardrobe.laden(wear))
+		night.wears.emit(id)
 		_hold = KvClothes.PUT_ON_S
 		want = ""
 		return
@@ -818,6 +819,7 @@ func _fight() -> void:
 			if KvClothes.better(got, wear):
 				wear = got
 				look.wear(KvWardrobe.laden(wear))
+				night.wears.emit(id)
 				_hold = KvClothes.PUT_ON_S
 		want = ""
 		return
@@ -845,6 +847,7 @@ func _fight() -> void:
 			if KvClothes.better(got, wear):
 				wear = got
 				look.wear(KvWardrobe.laden(wear))
+				night.wears.emit(id)
 			want = ""
 			foe = ""
 		else:
@@ -1372,3 +1375,8 @@ func _process(dt: float) -> void:
 		g.pose(at(), facing, eye, (to - eye).normalized())
 	look.set_wet(needs.wet / 100.0)
 	super(dt)
+
+
+## How fast they go by themselves. A player who is only being shoved has no pace (KvGuest).
+func own_pace() -> Vector3:
+	return body.velocity

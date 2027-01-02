@@ -84,6 +84,7 @@ static func _simpler(n: String) -> bool:
 ## Which versions a phone draws, from near to far: chapter 46's three, and for weak phones a plainer one beside you.
 const VERSIONS := {"weak": ["plain", "middle", "far"], "middle": ["house", "middle", "far"], "strong": ["house", "plain", "far"]}
 const ENDS := [8.0, 45.0]               ## metres to the house at which the next version is there alone
+const DEEP := 1.5                       ## m behind the front: what stands deeper one hardly ever sees from the street (kv_house_deep.tscn)
 const FADE := 1.5                       ## it comes dot by dot over so many metres of walking, never by itself
 
 const THINGS := {"weak": [2.0, 4.0, false, 0.1], "middle": [8.0, 16.0, true, 0.5], "strong": [20.0, 45.0, true, 1.0]}      ## metres for small things, for furniture; first floor from the street; how soon they get thinner
@@ -153,6 +154,11 @@ static func kind_of(n: String) -> String:
 	return n.get_slice("_", 0).get_slice("~", 0)
 
 
+## The name in KvSeen's table of the things in this piece: those of one storey, near the front or deep in the house (kv_house_deep.tscn).
+static func things_of(id: String, n: String) -> String:
+	return "%s %s %d" % ["deep" if n.ends_with("_deep") else "in", id, n.get_slice("_", 1).to_int()]
+
+
 ## x: can somebody at `eye` see what only the front shows, y: what only the back shows (kv_house_sides.tscn cut the pieces)?
 func _seen_from(eye: Vector3) -> Vector2i:
 	var s: Dictionary = told.size
@@ -164,12 +170,42 @@ func _seen_from(eye: Vector3) -> Vector2i:
 	return Vector2i(int(eye.z > -s.deep), int(eye.z < 0.05))
 
 
+## Leaves out the things in those storeys that somebody outside can't see through any door or window: `spot` of KvSeen, `id` of this house.
+func leave_rooms(spot: int, id: String) -> void:
+	if spot < 0:
+		return
+	if _things.is_empty():
+		for n: String in parts:
+			if kind_of(n) in ["furniture", "small"]:
+				_things.append([parts[n], KvSeen.number(KvHouse.things_of(id, n))])
+	for t: Array in _things:
+		if t[0].visible and not KvSeen.is_in(spot, t[1]):
+			t[0].visible = false
+
+
 ## Leaves out the pieces of the side one can't see. Call it after the others were chosen.
 func leave_out(eye: Vector3) -> void:
 	var seen := _seen_from(eye)
 	for n: String in parts:
 		if seen.x == 0 and n.ends_with("_front") or seen.y == 0 and n.ends_with("_back"):
 			(parts[n] as MeshInstance3D).visible = false
+
+
+## The spaces of its storeys: [name in KvSeen's table, where], near the front and deep in the house.
+func spaces(id: String) -> Array:
+	var s: Dictionary = told.size
+	var out := []
+	for k in int(s.storeys):
+		for q: Array in [["near", -DEEP, 0.0], ["deep", -s.deep, -DEEP]]:
+			out.append(["%s %s %d" % [q[0] + " space", id, k], transform * AABB(Vector3(0, k * s.storey, q[1]), Vector3(s.wide, s.storey, q[2] - q[1]))])
+	return out
+
+
+## Where it stands: (x, z).
+func ground() -> Rect2:
+	var a := transform * Vector3.ZERO
+	var b := transform * Vector3(told.size.wide, 0, -told.size.deep)
+	return Rect2(Vector2(a.x, a.z), Vector2(b.x - a.x, b.z - a.z)).abs()
 
 
 ## Metres from `eye` to the house's walls, 0 inside.
@@ -185,6 +221,7 @@ func _in_aim(eye: Vector3, aim: Vector3) -> bool:
 
 
 var _shaded := false
+var _things := []                       ## [what stands in a storey, its number in KvSeen's table]
 
 
 ## Something plainer throws the shadows of its walls and roof from now on (KvPortShade).

@@ -33,6 +33,7 @@ var more := 1.0                          ## × how many: a room may say so
 var _set := false
 var _swims := {}                         ## number in `sea` → the drawing on the water
 var _flood: KvFlood
+var _spot := -2                          ## where in KvSeen's table the eye was last
 
 
 ## Phone and server both have the night above them.
@@ -49,6 +50,23 @@ func _ready() -> void:
 func _know() -> void:
 	if sea.is_empty() and rules and plan:
 		sea = KvSeaCrates.plan(rules.level, seed_, rules.long, plan)
+
+
+## Those that stand in a room nobody can look into from here aren't drawn (K-65). To open, to hit and to hear they are there.
+func _process(_dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var spot := KvSeen.from(cam.global_position, KvSeen.level)
+	if spot == _spot:
+		return
+	_spot = spot
+	for d: Dictionary in all:
+		if d.space == KvSeen.ASK:
+			d.space = KvSeen.space_of(d.where.origin)
+		d.look.visible = KvSeen.is_in(spot, d.space)
+		d.lid.visible = d.look.visible
+		d.straw.visible = d.look.visible and d.stirred
 
 
 func _physics_process(_dt: float) -> void:
@@ -184,6 +202,10 @@ func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
 	lid.mesh = KvCrateShapes.lid(kind, not from.is_empty())
 	lid.position = Vector3(0, size.y, -size.z / 2)      # it turns at the back
 	n.add_child(lid)
+	var straw := MeshInstance3D.new()
+	straw.mesh = KvCrateShapes.straw(kind, not from.is_empty())
+	straw.visible = false                    # until the lid moves
+	n.add_child(straw)
 	KvShelters.only_near(n, 55.0)
 	if from:
 		KvThings.wet(m, 1.0)
@@ -196,7 +218,7 @@ func put(where: Transform3D, rng: RandomNumberGenerator) -> Dictionary:
 	voice.position.y = 0.4
 	n.add_child(voice)
 	add_child(n)
-	var d := {"id": "crate/%d" % i, "at": where * Vector3(0, size.y, 0), "where": where, "stand": where * Vector3(0, 0, size.z / 2 + 0.42), "node": n, "lid": lid, "voice": voice, "open": false, "for": "", "bandage": false, "wrap": null,
+	var d := {"id": "crate/%d" % i, "at": where * Vector3(0, size.y, 0), "where": where, "stand": where * Vector3(0, 0, size.z / 2 + 0.42), "node": n, "look": m, "straw": straw, "stirred": false, "space": KvSeen.ASK, "lid": lid, "voice": voice, "open": false, "for": "", "bandage": false, "wrap": null,
 		"kind": kind, "size": size, "sea": not from.is_empty()}
 	if from:
 		d.coat = from.coat
@@ -245,6 +267,8 @@ func holding(at: Vector3) -> Dictionary:
 func pry(d: Dictionary, k: float) -> void:
 	if d.open:
 		return
+	d.stirred = true
+	d.straw.visible = d.look.visible
 	d.lid.rotation = Vector3(-0.10 * k * k - 0.012 * absf(sin(k * 31.0)), 0, 0.015 * sin(k * 23.0))
 	if not d.voice.playing:
 		d.voice.stream = sound("creak")
@@ -257,6 +281,8 @@ func open(d: Dictionary, by: String) -> void:
 	if d.open:
 		return
 	d.open = true
+	d.stirred = true
+	d.straw.visible = d.look.visible
 	d.voice.stream = sound("off")
 	d.voice.pitch_scale = SOUND[d.kind]
 	d.voice.volume_db = 4.0

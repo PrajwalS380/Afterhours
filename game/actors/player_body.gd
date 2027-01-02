@@ -116,6 +116,8 @@ var escort: PlayerBody = null
 var _trail: PackedVector3Array = []  ## where the officer walked: a cuffed person goes round the same corners
 var _trail_of: PlayerBody = null
 const SURRENDER_SPEED := 0.4         ## × walk speed with your hands up
+const SLIPS := [0.03, 0.06, 0.10, 0.15, 0.21, 0.28, 0.36, 0.45]  ## m beside an edge one still slips past it: as deep as a door lies in its wall (D-2023)
+const SLIP_SPEED := 2.0              ## m/s
 const KNEE := 0.53                  ## m, as high a thing one steps onto without climbing (D-2002)
 var stepped_up := 0.0               ## m, risen in this tick by stepping onto something low
 const TRAIL_STEP := 0.6             ## m between two remembered footsteps of the officer who leads
@@ -493,10 +495,13 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		velocity.y -= Tuning.GRAVITY * dt
 
 	var before := global_position
+	var had := Vector2(velocity.x, velocity.z).length() * dt
 	move_and_slide()
 	stepped_up = 0.0
 	if pace and on_floor and velocity.y <= 0.01 and not downed_now and stance != Stance.PRONE:
 		_step_up(before, Vector3(target_velocity.x, 0.0, target_velocity.z) * dt)
+		if stepped_up == 0.0 and stance == Stance.STAND:
+			_slip_round(before, Vector3(target_velocity.x, 0.0, target_velocity.z).normalized(), had, dt)
 	if ways and pace and velocity.y < -2.4 and not is_on_floor() and not downed_now:
 		var hold: Array = ways.catch_edge(self)
 		if not hold.is_empty():
@@ -553,6 +558,46 @@ func _step_up(before: Vector3, wants: Vector3) -> void:
 		return
 	stepped_up = up + 0.002
 	global_position += onto + Vector3.UP * stepped_up
+
+
+## The edge of a door, a crate or a pillar stands square before the shoulder, and a hand's breadth beside it the way is free: nobody
+## stops there, one turns the shoulder and goes past (D-2023). Only standing: whoever crouches behind something wants to stay there.
+## `far` is what it had the speed for in this tick, not what it wishes: who only starts to run isn't held.
+func _slip_round(before: Vector3, goes: Vector3, far: float, dt: float) -> void:
+	if far < 0.008 or goes == Vector3.ZERO or Vector2(global_position.x - before.x, global_position.z - before.z).length() > far * 0.6:
+		return
+	var face := Vector3.ZERO                 # of what holds us: one slips along it
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		for k in c.get_collision_count():
+			var n := c.get_normal(k) * Vector3(1, 0, 1)
+			if absf(c.get_normal(k).y) < 0.7 and n.normalized().dot(goes) < -0.6 and c.get_collider() is not PlayerBody:
+				face = n.normalized()
+	var from := global_transform
+	if face == Vector3.ZERO:                 # held, and the engine names only the floor: feel for it, a little above the ground
+		var hit := KinematicCollision3D.new()
+		if not test_move(from.translated(Vector3.UP * 0.03), goes * maxf(far, 0.05), hit):
+			if velocity.dot(goes) * dt > far * 0.4 and is_on_floor() and test_move(from.translated(goes * 0.35), Vector3.DOWN * KNEE):
+				# caught on a seam of the floor with the way free and all its speed: on it goes, set down on what lies there
+				var onto := from.translated(goes * far + Vector3.UP * 0.03)
+				test_move(onto, Vector3.DOWN * 0.06, hit)
+				global_position = onto.origin + (hit.get_travel() if hit.get_collision_count() > 0 else Vector3.DOWN * 0.03)
+			return
+		if hit.get_collider() is PlayerBody:
+			return
+		face = (hit.get_normal() * Vector3(1, 0, 1)).normalized()
+		if absf(hit.get_normal().y) > 0.7 or face.dot(goes) > -0.6:
+			return
+	var aside := face.cross(Vector3.UP)
+	var over := from.translated(Vector3.UP * 0.05)      # boards and sills are no walls
+	for by: float in SLIPS:
+		for s: float in [1.0, -1.0]:
+			var to := aside * by * s
+			if not test_move(over, to) and not test_move(over.translated(to), goes * 0.35) \
+					and test_move(from.translated(to + goes * 0.35), Vector3.DOWN * KNEE):      # never over the edge of a roof
+				var part := aside * s * minf(by, SLIP_SPEED * dt)
+				global_position += part + (Vector3.UP * 0.05 if test_move(from, part) else Vector3.ZERO)
+				return
 
 
 ## One footstep every ~0.7 m on the ground (0.55 m sprinting). Containers ring like metal.
