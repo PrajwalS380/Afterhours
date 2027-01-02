@@ -15,6 +15,12 @@ uniform float flash = 0.0;
 varying vec3 w;
 varying float off;
 
+// The Salt Pans (K-66): shut off from the sea by dams. 1 where the brine stands still
+const vec3 PANS = vec3(110.0, -190.0, 82.0);
+float still(vec2 p) {
+	return smoothstep(PANS.z, PANS.z - 9.0, distance(p, PANS.xy));
+}
+
 // where in its roll the swell is here: 1 at the crest
 float roll(vec2 p, float d) {
 	float late = textureLod(noise, p * 0.006, 0.0).r * 2.6;                 // crests are no straight lines
@@ -27,7 +33,7 @@ float lift(vec2 p, float d) {
 	float grows = smoothstep(0.0, 5.0, d) * mix(1.0, 0.45, smoothstep(12.0, 50.0, d));
 	float chop = (textureLod(noise, p * 0.05 + now * vec2(0.012, 0.018), 0.0).r - 0.5) * 0.30;
 	float wash = (0.5 + 0.5 * sin(6.2832 * (now / 6.5) + textureLod(noise, p * 0.012, 0.0).r * 16.0)) * smoothstep(7.0, 0.0, d);      // over the next step and off again
-	return wash * (0.13 + 0.16 * rough) + (crest * (0.22 + 0.75 * rough) * grows + chop * (0.5 + rough)) * smoothstep(62.0, 45.0, d);
+	return (1.0 - still(p)) * (wash * (0.13 + 0.16 * rough) + (crest * (0.22 + 0.75 * rough) * grows + chop * (0.5 + rough)) * smoothstep(62.0, 45.0, d));
 }
 
 // Bubbles right before the eye: 0 in the middle of one, near 0.7 where three meet
@@ -55,6 +61,7 @@ void vertex() {
 void fragment() {
 	vec3 to = w - CAMERA_POSITION_WORLD;
 	float far = length(to);
+	float calm = still(w.xz);
 	vec3 way = to / max(far, 0.01);
 	vec2 q = w.xz;
 	vec2 e = vec2(0.18, 0.0);
@@ -76,13 +83,24 @@ void fragment() {
 		ripple += vec2(rv - texture(noise, v + vec2(0.035, 0.0)).r, rv - texture(noise, v + vec2(0.0, 0.035)).r) * 1.1;
 		ripple *= near;
 	}
-	vec3 n = normalize(vec3((a - ax) * 2.4 + ripple.x, 1.0, (a - az) * 2.4 + ripple.y));
+	ripple *= 1.0 - 0.75 * calm;
+	float stirs = 2.4 * (1.0 - 0.88 * calm);
+	vec3 n = normalize(vec3((a - ax) * stirs + ripple.x, 1.0, (a - az) * stirs + ripple.y));
 	float side = 1.0 - max(dot(-way, n), 0.0);
 	float mirror = 0.03 + 0.97 * pow(side, 5.0);
 	vec3 up = reflect(way, n);
 	vec3 sky = mix(vec3(0.050, 0.060, 0.070), vec3(0.012, 0.018, 0.028), clamp(up.y * 2.5, 0.0, 1.0)) * (1.0 + 9.0 * flash);
 	vec3 body = mix(vec3(0.010, 0.020, 0.021), vec3(0.0022, 0.0048, 0.0060), smoothstep(0.0, 12.0, off));      // sand shines through
 	body += vec3(0.010, 0.022, 0.021) * smoothstep(0.35, 0.95, h);                                             // and a thin crest lets light through
+	if (calm > 0.0) {                                                         // brine: milky, here a little warmer, there greener, never red; where it dries a crust of crystals
+		float thick = texture(noise, q * 0.021 + 0.4).r;
+		vec3 rose = mix(vec3(0.0255, 0.0250, 0.0245), vec3(0.0105, 0.0190, 0.0185), smoothstep(0.35, 0.65, thick));
+		float seed = texture(noise, mat2(vec2(0.83, 0.55), vec2(-0.55, 0.83)) * q * 1.37).r * 0.55 + texture(noise, q.yx * vec2(-2.9, 3.3) + 0.3).r * 0.45;
+		float crust = smoothstep(0.95, 0.35, off + (texture(noise, q * 0.9).r - 0.5) * 1.5 + (seed - 0.5) * 0.9);
+		crust = max(crust, smoothstep(0.60, 0.68, texture(noise, q * 0.33 + 0.2).r * 0.75 + seed * 0.25) * 0.8 * smoothstep(7.0, 2.0, off));      // rafts of it that swim
+		body = mix(body, mix(rose, vec3(0.078, 0.082, 0.087) * (0.55 + 0.6 * seed + 0.5 * (texture(noise, mat2(vec2(0.45, 0.89), vec2(-0.89, 0.45)) * q * 7.7).r - 0.5) * exp(-far * 0.14)), crust), calm);
+		mirror *= 1.0 - 0.8 * crust * calm;
+	}
 	vec3 c = mix(body, sky, mirror);
 	c += vec3(0.62, 0.72, 1.0) * flash * 0.9 * pow(max(dot(normalize(way.xz), normalize(bolt_way.xz)), 0.0), 40.0) * smoothstep(0.6, 1.1, a);
 
@@ -91,7 +109,7 @@ void fragment() {
 	float breaks = smoothstep(16.0 + 14.0 * rough, 5.0, off);
 	float open = smoothstep(0.62, 0.72, a * 0.62) * rough * 0.6;             // white horses further out
 	float foam = open * 0.5;
-	if (off < 32.0) {
+	if (off < 32.0 && calm < 1.0) {
 		vec2 drift = s1 * 0.6;
 		float wide = texture(noise, q * 0.17 + drift).r;
 		float mid = texture(noise, q * 0.62 - s2 * 0.4 + 0.3).r;
@@ -119,14 +137,14 @@ void fragment() {
 		}
 		c *= 1.0 - 0.35 * smoothstep(0.0, 0.5, much) * (1.0 - skin);           // the holes are deep
 	}
-	c = mix(c, vec3(0.105, 0.120, 0.130) * (1.0 + 6.0 * flash), clamp(foam, 0.0, 0.92));
+	c = mix(c, vec3(0.105, 0.120, 0.130) * (1.0 + 6.0 * flash), clamp(foam, 0.0, 0.92) * (1.0 - calm));
 
 	// the far sea's own colour from here on
 	float flat_ = length(to.xz);
 	vec3 d = way;
 	float wave = texture(noise, q * vec2(0.011, 0.019) - vec2(now * 0.010, 0.0)).r;
 	vec3 out_ = mix(vec3(0.0022, 0.0040, 0.0055), vec3(0.050, 0.060, 0.070), pow(1.0 - abs(d.y), 9.0) * (0.55 + 0.9 * wave));
-	c = mix(c, out_, smoothstep(34.0, 60.0, off));
+	c = mix(c, out_, smoothstep(34.0, 60.0, off) * (1.0 - calm));
 	c = mix(haze_colour * (1.0 + 3.0 * flash), c, exp(-flat_ * haze * 0.8));
 	ALBEDO = mix(c, fog_colour, fog_far(d, flat_, CAMERA_POSITION_WORLD));
 }

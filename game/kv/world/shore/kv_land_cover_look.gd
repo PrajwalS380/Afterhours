@@ -10,6 +10,7 @@ const STEP := 2.0
 const SALT := Color(0.83, 0.845, 0.85, 0.72)
 
 static var _shapes := {}
+static var _stone := {}                   ## surface → its material, for the huts
 
 var _all := {}                           ## kind → [Transform3D …]
 var _made := {}                          ## "kind near", "kind far", "kind shade" → MultiMeshInstance3D
@@ -55,7 +56,8 @@ func _ready() -> void:
 			x.multimesh.mesh = shape(k, d == "near")
 			x.multimesh.instance_count = _all[k].size()
 			x.multimesh.visible_instance_count = 0
-			x.material_override = KvThings.material()
+			if not k.begins_with("hut") or d == "shade":
+				x.material_override = KvThings.material()
 			x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if d == "shade" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			x.layers = KvLane.OUTSIDE
 			x.set_instance_shader_parameter("outside", 0.6)
@@ -65,6 +67,8 @@ func _ready() -> void:
 
 
 func rain(wet: float) -> void:
+	for m: ShaderMaterial in _stone.values():
+		m.set_shader_parameter("wet", wet)
 	for x: MultiMeshInstance3D in _made.values():
 		x.set_instance_shader_parameter("wet", wet)
 
@@ -115,12 +119,14 @@ static func shape(kind: String, fine: bool) -> ArrayMesh:
 			"hut", "hut low": _hut(b, fine, kind == "hut")
 			"drift": _drift(b, fine)
 			"roots": _roots(b, fine)
-		_shapes[key] = b.mesh()
+		_shapes[key] = b.mesh(KvThings.material())
+		if kind.begins_with("hut"):
+			_walls(_shapes[key], fine, kind == "hut")
 	return _shapes[key]
 
 
 static func _bump(a: float, t: float, s: float) -> float:
-	return sin(a * 3.0 + s) * 0.035 + sin(a * 5.0 - s * 2.0 + t * 4.0) * 0.022 + sin(a * 11.0 + t * 9.0 + s) * 0.010
+	return sin(a * 3.0 + s) * 0.035 + sin(a * 5.0 - s * 2.0 + t * 4.0) * 0.022 + sin(a * 11.0 + t * 9.0 + s) * 0.012 + sin(a * 8.0 - t * 23.0) * sin(t * 31.0 + a * 3.0) * 0.016
 
 
 ## A point on a heap: `a` round it, `t` 0 … 1 up along its side.
@@ -137,8 +143,8 @@ static func _on(a: float, t: float, high: float, off := 0.0) -> Vector3:
 ## Salt raked together, pressed wet and dried hard; straw mats over its head against the rain, ropes with stones hold them down.
 ## The small ones are fresh and bare, on the middle ones the mat has slipped, the great ones wear two rows of mats.
 static func _salt(b: KvBuild, fine: bool, high: float) -> void:
-	var sides := 30 if fine else 11
-	var rings := 11 if fine else 4
+	var sides := 38 if fine else 12
+	var rings := 15 if fine else 4
 	b.uv2 = Vector2(KvBuild.MATT, 1)
 	var rows := []
 	for i in rings + 1:
@@ -150,7 +156,7 @@ static func _salt(b: KvBuild, fine: bool, high: float) -> void:
 	for j in sides + 1:
 		top.append(Vector3(0, high * 1.012, 0))
 	rows.append(top)
-	KvCoverThings.sheet(b, rows, 1.0, func(i: int) -> Color: return SALT.darkened([0.42, 0.20, 0.06, 0.0][mini(i * (1 if fine else 2), 3)]))
+	KvCoverThings.sheet(b, rows, 1.0, func(i: int) -> Color: return SALT.darkened(([0.24, 0.09, 0.03, 0.0] if fine else [0.14, 0.02, 0.0, 0.0])[mini(i, 3)]))
 	if high < 1.1:                                                 # the rake that made it
 		if fine:
 			b.uv2 = Vector2(KvBuild.WOOD, 0)
@@ -225,8 +231,8 @@ static func _straw(b: KvBuild, rows: Array, colour: Callable) -> void:
 ## A filled sack, lying: fat in the middle, its ears tied.
 static func _sack(b: KvBuild, w: Transform3D, size: Vector3, c: Color, fine: bool) -> void:
 	b.uv2 = Vector2(KvBuild.WOVEN, 0)
-	var long := 9 if fine else 3
-	var round_ := 14 if fine else 6
+	var long := 8 if fine else 3
+	var round_ := 11 if fine else 6
 	var rows := []
 	for i in long + 1:
 		var u := -1.0 + 2.0 * i / long
@@ -369,21 +375,9 @@ static func _heap_of(b: KvBuild, at: Vector3, size: Vector3, c: Color, fine: boo
 
 ## The pump hut: stone, white once; two doors, two windows, a pump inside that lifted the sea into the pans.
 static func _hut(b: KvBuild, fine: bool, flat: bool) -> void:
-	var lime := Color(0.60, 0.585, 0.54, 0.9)
 	var stone := Color(0.36, 0.35, 0.32, 0.9)
 	var wood := Color(0.24, 0.30, 0.30, 0.7)
 	var h := KvLandCover.HUT * 0.5
-	var list := KvLandCover.boxes_of("hut" if flat else "hut low")
-	for i in list.size():
-		var box: Array = list[i]
-		if box[1] == Vector3(1.3, 1.1, 0.9):
-			continue
-		b.uv2 = Vector2(KvBuild.MATT, 2 if i < 14 else 1)
-		var c := lime if i < 14 else stone
-		b.box(KvBuild.at(box[0]), box[1], c)
-		if i < 14 and box[0].y - box[1].y * 0.5 < 0.05:                # damp climbs up from the salt ground: bare stone at the foot
-			b.uv2 = Vector2(KvBuild.MATT, 1)
-			b.box(KvBuild.at(Vector3(box[0].x, 0.20, box[0].z)), Vector3(box[1].x + 0.05, 0.44 + 0.05 * (i % 3), box[1].z + 0.05), stone.darkened(0.1 * (i % 2)))
 	if fine:
 		b.uv2 = Vector2(KvBuild.WOOD, 0)
 		for s: float in [-1.0, 1.0]:                                  # frames, a door that hangs open, shutters
@@ -411,12 +405,6 @@ static func _hut(b: KvBuild, fine: bool, flat: bool) -> void:
 		return
 	var y := KvLandCover.HUT.y + 0.2
 	var e := 0.35
-	b.uv2 = Vector2(KvBuild.MATT, 2)
-	for s: float in [-1.0, 1.0]:                                      # gables, tiles
-		var tri := [Vector3(h.x * s, y, -h.z), Vector3(h.x * s, y, h.z), Vector3(h.x * s, y + 1.1, 0)]
-		for k: int in [0, 1, 2] if s < 0.0 else [0, 2, 1]:
-			b.corner(tri[k], Vector3(s, 0, 0), lime, Vector2(tri[k].z, tri[k].y))
-		b.count += 1
 	for s: float in [-1.0, 1.0]:
 		var up := Vector3(0, h.z + e, (1.1 + 0.18) * s).normalized()
 		b.uv2 = Vector2(KvBuild.MATT, 1)
@@ -431,6 +419,79 @@ static func _hut(b: KvBuild, fine: bool, flat: bool) -> void:
 				b.quad([Vector3(-h.x - e, y0, z0 * s), Vector3(h.x + e, y0, z0 * s), Vector3(h.x + e, y0 - 0.045, z0 * s), Vector3(-h.x - e, y0 - 0.045, z0 * s)], Vector3(0, 0, s), Color(0.20, 0.10, 0.06, 0.9))
 		b.quad([Vector3(-h.x - e, y - 0.13, (h.z + e) * s), Vector3(h.x + e, y - 0.13, (h.z + e) * s), Vector3(h.x + e, y + 1.1, 0), Vector3(-h.x - e, y + 1.1, 0)], -up, Color(0.16, 0.12, 0.08, 0.9))
 	b.rod([Vector3(-h.x - e, y + 1.18, 0), Vector3(h.x + e, y + 1.18, 0)], 0.11, Color(0.34, 0.16, 0.10, 0.9), 8 if fine else 4)
+
+
+static func _surface(id: String, tint: Color) -> ShaderMaterial:
+	if not _stone.has(id):
+		var m := KvSurfaces.material(id, true, true)
+		m.set_shader_parameter("tint", tint)
+		_stone[id] = m
+	return _stone[id]
+
+
+## The hut's masonry: brick, over it a hand of plaster that has come off from below and round the corners; stone to walk on.
+static func _walls(into: ArrayMesh, fine: bool, flat: bool) -> void:
+	var brick := KvBuild.new()
+	var lime := KvBuild.new()
+	var slab := KvBuild.new()
+	var h := KvLandCover.HUT * 0.5
+	var list := KvLandCover.boxes_of("hut" if flat else "hut low")
+	for i in list.size():
+		var at: Vector3 = list[i][0]
+		var size: Vector3 = list[i][1]
+		if size == Vector3(1.3, 1.1, 0.9):
+			continue
+		if i >= 14 and size.y != 0.84:
+			if i > 15 and fine:                                       # a step: its tread stands out a little over brick
+				brick.box(KvBuild.at(at - Vector3(0, 0.04, 0)), size - Vector3(0, 0.08, 0.02), Color.WHITE)
+				slab.box(KvBuild.at(at + Vector3(-0.02, size.y * 0.5 - 0.035, 0.01)), Vector3(size.x, 0.07, size.z + 0.03), Color.WHITE)
+			else:
+				slab.box(KvBuild.at(at), size, Color.WHITE)
+			continue
+		brick.box(KvBuild.at(at), size, Color.WHITE)
+		if size.y == 0.84 and fine:                                   # coping stones
+			slab.box(KvBuild.at(at + Vector3(0, 0.445, 0)), Vector3(size.x + 0.08, 0.07, size.z + 0.08), Color.WHITE)
+		var along := Vector3.RIGHT if size.x > size.z else Vector3.BACK
+		var out := Vector3.BACK if size.x > size.z else Vector3.RIGHT
+		for s: float in [-1.0, 1.0]:
+			_plaster(lime, at, along, maxf(size.x, size.z), out * s, minf(size.x, size.z) * 0.5, size.y, at.y - size.y * 0.5 < 0.05 or size.y == 0.84, fine)
+	if not flat:
+		for s: float in [-1.0, 1.0]:
+			var y := KvLandCover.HUT.y + 0.2
+			var tri := [Vector3(h.x * s, y, -h.z), Vector3(h.x * s, y, h.z), Vector3(h.x * s, y + 1.1, 0)]
+			for k: int in [0, 1, 2] if s < 0.0 else [0, 2, 1]:
+				lime.corner(tri[k], Vector3(s, 0, 0), Color.WHITE)
+			lime.count += 1
+	for q: Array in [[brick, "brick", Color(0.80, 0.74, 0.70)], [lime, "lime_wash", Color(0.86, 0.84, 0.78)], [slab, "slab", Color(0.95, 0.92, 0.88)]]:
+		var st: SurfaceTool = q[0].st
+		st.set_material(_surface(q[1], q[2]))
+		st.deindex()
+		st.index()
+		st.commit(into)
+
+
+## One face of plaster 2 cm thick before a wall. `foot`: it ends ragged above the ground, where salt has eaten it, and has holes.
+static func _plaster(b: KvBuild, at: Vector3, along: Vector3, long: float, out: Vector3, deep: float, high: float, foot: bool, fine: bool) -> void:
+	var n := maxi(1, int(long / 0.09)) if fine else 1
+	var face := at + out * (deep + 0.02)
+	var seed_ := at.x * 3.1 + at.z * 5.3 + out.x * 2.0 + out.z
+	var edge := func(k: int) -> float:
+		var u := (float(k) / n - 0.5) * long
+		if not foot:
+			return -high * 0.5
+		var w := 0.30 + 0.16 * sin(u * 2.3 + seed_) + 0.10 * sin(u * 5.9 - seed_) + 0.05 * sin(u * 17.0 + seed_ * 2.0) + 0.03 * sin(u * 41.0)
+		if high < 1.0:
+			w = w * 0.5 - 0.08
+		var e := minf(u + long * 0.5, long * 0.5 - u)                  # more is gone at the corners
+		return -high * 0.5 + clampf(w + 0.5 * exp(-e * 6.0) * (0.5 + 0.5 * sin(seed_ * 3.0)), 0.0, high * 0.8)
+	for k in n:
+		var u0 := (float(k) / n - 0.5) * long
+		var u1 := (float(k + 1) / n - 0.5) * long
+		var y0: float = edge.call(k)
+		var y1: float = edge.call(k + 1)
+		b.quad([face + along * u0 + Vector3.UP * high * 0.5, face + along * u1 + Vector3.UP * high * 0.5, face + along * u1 + Vector3.UP * y1, face + along * u0 + Vector3.UP * y0], out, Color.WHITE)
+		if fine and foot:
+			b.quad([face + along * u0 + Vector3.UP * y0, face + along * u1 + Vector3.UP * y1, face + along * u1 + Vector3.UP * y1 - out * 0.025, face + along * u0 + Vector3.UP * y0 - out * 0.025], Vector3.DOWN, Color.WHITE)
 
 
 ## Rows round a bent line of points: bark, grey from salt and sun.
@@ -467,25 +528,25 @@ static func _limb(b: KvBuild, pts: Array, r0: float, r1: float, c: Color, sides:
 ## A trunk the storm threw ashore, half sunk in the mud, its branches broken off.
 static func _drift(b: KvBuild, fine: bool) -> void:
 	var c := Color(0.36, 0.335, 0.295, 0.9)
-	b.uv2 = Vector2(KvBuild.WOOD, 0)
+	b.uv2 = Vector2(KvBuild.WOOD, 1)
 	var sides := 16 if fine else 7
 	_limb(b, [Vector3(-1.95, 0.44, 0.05), Vector3(-1.5, 0.48, 0.0), Vector3(-0.6, 0.47, -0.05), Vector3(0.4, 0.45, 0.02), Vector3(1.2, 0.43, 0.06), Vector3(1.95, 0.41, 0.0)], 0.47, 0.33, c, sides, 0.05 if fine else 0.03)
 	for q: Array in [[Vector3(-0.9, 0.75, 0.1), Vector3(-1.1, 1.22, 0.22), Vector3(-1.5, 1.52, 0.30), 0.11], [Vector3(0.6, 0.55, 0.25), Vector3(0.9, 0.72, 0.75), Vector3(1.2, 0.50, 1.15), 0.10], [Vector3(1.3, 0.62, -0.12), Vector3(1.55, 0.98, -0.30), Vector3(2.05, 1.16, -0.38), 0.08], [Vector3(0.0, 0.6, -0.3), Vector3(-0.1, 0.55, -0.62), Vector3(-0.2, 0.40, -0.80), 0.09]]:
 		_limb(b, q.slice(0, 3), q[3], q[3] * 0.45, c.darkened(0.08), 8 if fine else 4)
 	if fine:                                                        # weed that stayed hanging
 		b.uv2 = Vector2(KvBuild.CLOTH, 5)
-		for k in 9:
-			var x := -1.4 + 0.34 * k
+		for k in 26:
+			var x := -1.5 + 0.12 * k + 0.05 * sin(k * 2.9)
 			var s := 1.0 if k % 2 else -1.0
 			var top := Vector3(x, 0.80, 0.28 * s)
 			for o: float in [-1.0, 1.0]:
-				b.quad([top, top + Vector3(0.10, 0.0, 0.0), top + Vector3(0.13, -0.34 - 0.05 * (k % 3), 0.20 * s), top + Vector3(0.0, -0.40, 0.19 * s)], Vector3(0, 0.3, s * o).normalized(), Color(0.13, 0.16, 0.09, 0.8))
+				b.quad([top, top + Vector3(0.035, 0.0, 0.0), top + Vector3(0.03, -0.22 - 0.06 * (k % 4), 0.19 * s), top + Vector3(0.015, -0.27 - 0.06 * (k % 4), 0.19 * s)], Vector3(0, 0.3, s * o).normalized(), Color(0.13, 0.16, 0.09, 0.8))
 
 
 ## Mangrove roots, torn out with the mud between them: a plate that stands up, and the stump behind it.
 static func _roots(b: KvBuild, fine: bool) -> void:
 	var c := Color(0.30, 0.25, 0.20, 0.9)
-	b.uv2 = Vector2(KvBuild.WOOD, 0)
+	b.uv2 = Vector2(KvBuild.WOOD, 1)
 	_limb(b, [Vector3(-0.05, 0.66, 0), Vector3(0.5, 0.58, 0.03), Vector3(1.05, 0.50, 0.0), Vector3(1.5, 0.47, -0.05)], 0.36, 0.27, c.lightened(0.05), 14 if fine else 6, 0.06)
 	b.uv2 = Vector2(KvBuild.MATT, 1)                                 # mud
 	var rows := []
@@ -500,7 +561,7 @@ static func _roots(b: KvBuild, fine: bool) -> void:
 	rows.push_front(rows[0].map(func(_p: Vector3) -> Vector3: return Vector3(-0.21, 0.7, 0)))
 	rows.append(rows[1].map(func(_p: Vector3) -> Vector3: return Vector3(0.21, 0.7, 0)))
 	KvCoverThings.sheet(b, rows, -1.0, func(i: int) -> Color: return Color(0.17, 0.14, 0.11, 0.85).darkened(0.1 * (i % 2)))
-	b.uv2 = Vector2(KvBuild.WOOD, 0)
+	b.uv2 = Vector2(KvBuild.WOOD, 1)
 	for k in 17 if fine else 9:
 		var a := TAU * k / (17.0 if fine else 9.0) + 0.2 * sin(k * 2.0)
 		var r := 0.95 + 0.20 * sin(k * 3.7)

@@ -131,3 +131,27 @@ func test_somebody_shot_at_in_the_open_gets_behind_a_stone() -> void:
 	assert_true(shots[0] > 0, "and shoots back from there: %d shots" % shots[0])
 	h.queue_free()
 	await _tree().process_frame
+
+
+## ground.py reckons with the stones' real shapes: the same numbers as the game's.
+func test_the_maker_of_the_ground_knows_the_stones() -> void:
+	var told: Array = JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://tools/kv/island/hulls.json")))
+	for i in KvGrowth.SHAPES:
+		var real := KvGrowth._hull(i)
+		assert_eq(told[i].size(), real.size())
+		for k in real.size():
+			assert_near(real[k].distance_to(Vector3(told[i][k][0], told[i][k][1], told[i][k][2])), 0.0, 0.003, "stone %d: run kv_open_dump and write its hulls into tools/kv/island/hulls.json" % i)
+	KvGroundPlan.wanted = true
+	var high := 0
+	var all := 0
+	for k in KvGrowth.all().size():
+		var q: Array = KvGrowth.all()[k]
+		if int(q[0]) == KvGrowth.KNEE:
+			all += 1
+			var w := KvGrowth.placed(q)
+			var top := -INF
+			for v in KvGrowth._hull(k % KvGrowth.SHAPES):
+				top = maxf(top, (w * v).y)
+			if top - KvGroundPlan.the().level(q[1], q[3]) > 0.85:
+				high += 1
+	assert_true(high > all * 0.95, "%d of %d kneel-high stones hide somebody who kneels" % [high, all])

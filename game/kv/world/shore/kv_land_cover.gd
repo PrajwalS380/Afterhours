@@ -30,7 +30,7 @@ static func placed(q: Array) -> Transform3D:
 
 ## Half of a heap's width at its foot.
 static func salt_r(high: float) -> float:
-	return 0.62 + 0.62 * high
+	return 0.72 + 0.57 * high
 
 
 ## The boxes a thing is made of for bodies and bullets: [middle, size]. Salt, logs, roots and the fallen roof are no boxes: points_of().
@@ -96,7 +96,7 @@ static func points_of(kind: String, size: float) -> Array:
 	return out
 
 
-const HEAP := [[1.0, 0.0], [0.93, 0.30], [0.72, 0.66], [0.40, 0.92], [0.12, 1.0]]      ## a heap from its foot up: [share of its width, of its height]
+const HEAP := [[1.0, 0.0], [0.85, 0.27], [0.62, 0.60], [0.34, 0.88], [0.10, 1.0]]      ## a heap from its foot up: [share of its width, of its height]
 
 
 static func bodies() -> StaticBody3D:

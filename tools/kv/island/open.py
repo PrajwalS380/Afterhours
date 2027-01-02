@@ -50,7 +50,7 @@ def main():
             boxes.append(["rock", "growth", x + px[up].min(), y - 0.3, z + pz[up].min(), x + px[up].max(), y + p[:, 1].max(), z + pz[up].max(), 0, 0])
     if "--without" not in sys.argv:
         for kind, x, y, z, turn, size in json.load(open(here + "/shore/land_cover.json")):
-            a, w, tall_ = ((0.62 + 0.62 * size) * 1.1, (0.62 + 0.62 * size) * 0.9, size) if kind == "salt" else [v * size for v in LAND[kind]]
+            a, w, tall_ = ((0.72 + 0.57 * size) * 1.1, (0.72 + 0.57 * size) * 0.9, size) if kind == "salt" else [v * size for v in LAND[kind]]
             n = max(1, math.ceil(a / w))
             for i in range(n):
                 t = (2 * i + 1 - n) / n * a
@@ -94,6 +94,8 @@ def main():
         rows.append((m.sum() * C * C, d[j, i], gx[i], gz[j]))
     rows.sort(reverse=True)
     print("%d red places, the largest:" % n)
+    if "--gaps" in sys.argv:
+        print("GAPS", [(round(x), round(z)) for a, far, x, z in rows if a > 35 and math.hypot(x - 110, z + 190) > 84])
     for a, far, x, z in rows[:20]:
         near = min(((math.hypot(max(t[1] - x, x - t[3], 0), max(t[2] - z, z - t[4], 0)), t[0]) for t in q["towns"] + [["lane", 0, -20, 62, 20], ["port", -16, 20, 120, 230]]))
         print("  %5d m2, %4.1f m at (%.0f, %.0f), %.0f m from %s" % (a, far, x, z, *near))

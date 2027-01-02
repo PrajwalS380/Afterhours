@@ -120,7 +120,8 @@ def coast(x, z):
 # ---- what one can kneel behind on open land (K-66). Long and wide, half, in metres; salt goes by its height.
 HALF = {"boat": (2.15, 0.68), "nets": (1.6, 0.35), "crates": (0.95, 0.62), "sacks": (1.0, 0.5), "cart": (1.25, 0.65), "roof": (2.3, 1.6), "hut": (2.4, 2.9), "hut low": (2.4, 2.1), "drift": (1.9, 0.42), "roots": (1.0, 0.6)}
 LAND = os.path.join(OUT, "..", "shore", "land_cover.json")
-salt_r = lambda high: 0.62 + 0.62 * high                                               # m: half of a heap's width at its foot
+GAPS = [(35, -146), (170, -103), (401, -173), (534, -45), (269, -8), (415, 87), (503, -175), (357, -201), (491, -206), (196, 220), (444, 84), (242, -231), (508, -4), (310, 44), (418, -174), (120, 56), (394, 16), (235, 197), (374, -39), (334, -12), (404, -26), (389, -217), (407, 72), (571, -34), (346, -40), (451, 85), (386, 128), (430, -265)]
+salt_r = lambda high: 0.72 + 0.57 * high                                               # m: half of a heap's width at its foot
 half_of = lambda q: (q["size"] * 1.3, q["size"] * 1.3) if q["kind"] in ("boulder", "knee") else (salt_r(q["size"]) * 1.15, salt_r(q["size"]) * 0.92) if q["kind"] == "salt" else tuple(v * q["size"] for v in HALF[q["kind"]])
 facing = lambda dx, dz: math.atan2(-dz, dx)                                            # the turn that lays a thing's long side along (dx, dz)
 _pans = []
@@ -207,6 +208,20 @@ def pan_places(x, z, d):
     return _pans
 
 
+def grown(things, h):
+    """Kneel-high stones were mostly knee-high: nobody is hidden by 0.65 m. Each gets the size that makes it 0.95 to 1.2 m high (K-66)."""
+    hulls = [np.array(v) for v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hulls.json")))]      # KvGrowth's three shapes, from kv_open_dump
+    rng = np.random.default_rng(68)
+    for n, q in enumerate(things):
+        if q[0] in (0, 1):
+            p = hulls[n % 3] * [1, 0.75 + 0.35 * abs(math.sin(q[4] * 5)), 1]
+            a = math.sin(q[4] * 7) * 0.18
+            top = (p[:, 1] * math.cos(a) - p[:, 2] * math.sin(a)).max() - 0.12
+            level = float(nd.map_coordinates(h, [[(q[3] - Z0) / STEP], [(q[1] - X0) / STEP]], order=1)[0])
+            size = round(min((rng.uniform(0.95, 1.2) + level - q[2]) / top, 1.9 if q[0] else 2.6), 2)
+            q[5] = size if q[0] else max(q[5], size)                                     # a flat boulder, too
+
+
 def circles(q):
     """What a thing takes of the ground, as circles"""
     a, b = half_of(q)
@@ -243,7 +258,7 @@ def banks(line):
 
 def land_cover(h, lean, d, mang, line, b, things):
     """Banks, shores, mangroves and the last bare places. REACH: m to the next thing, at most."""
-    REACH = 11.8
+    REACH = 12.0
     rng = np.random.default_rng(67)
     at = lambda a, px, pz: nd.map_coordinates(a, [(np.asarray(pz, float) - Z0) / STEP, (np.asarray(px, float) - X0) / STEP], order=1)
     one = lambda a, px, pz: float(at(a, [px], [pz])[0])
@@ -253,7 +268,10 @@ def land_cover(h, lean, d, mang, line, b, things):
     def put(kind, px, pz, turn, size=1.0, need=1.25):
         q = dict(kind=kind, x=px, z=pz, turn=turn, size=size)
         a, w = half_of(q)
-        if one(h, px, pz) < need or sites_gap(np.array([px]), np.array([pz]))[0] < 5 + a or one(b, px, pz) < 5 + a or one(lean, px, pz) > 0.33:
+        if one(h, px, pz) < need or sites_gap(np.array([px]), np.array([pz]))[0] < 5 + a or one(b, px, pz) < 5 + a or one(lean, px, pz) > (0.55 if kind in ("boulder", "knee") else 0.33):
+            return False
+        c, sn = math.cos(turn) * a * 0.8, -math.sin(turn) * a * 0.8
+        if kind not in ("boulder", "knee") and abs(one(h, px + c, pz + sn) - one(h, px - c, pz - sn)) > 0.5:      # a long thing needs level ground
             return False
         if any(math.hypot(px - o["x"], pz - o["z"]) < a + half_of(o)[0] + 0.9 for o in out) or any(math.hypot(px - o[1], pz - o[3]) < a * 0.8 + (o[5] * 1.3 if o[0] in (0, 1, 5) else 0.5) + 0.7 for o in things if o[0] not in (2, 4)):
             return False
@@ -272,12 +290,17 @@ def land_cover(h, lean, d, mang, line, b, things):
             p = bank(s + ds, side, away + rng.uniform(-0.7, 0.7))
             if p:
                 put(kind, p[0], p[1], facing(p[2], p[3]) + turn + rng.uniform(-0.2, 0.2), size * rng.uniform(0.95, 1.08) if kind == "boulder" else 1.0)
+    for px, pz in GAPS:                                                                  # what open.py still found red
+        for k in range(40):
+            a, o = k * 2.4, 0.35 * math.sqrt(k) * 1.3
+            if put("boulder" if (px + pz) % 3 == 0 else "knee", px + o * math.cos(a), pz + o * math.sin(a), rng.uniform(0, 6.283), 1.6 if (px + pz) % 3 == 0 else 1.1, 1.2):
+                break
     # wherever it is still far
     px, pz = (v.ravel() for v in np.meshgrid(np.arange(-34, 600, 1.5), np.arange(-318, 318, 1.5)))
     ok = (at(h, px, pz) > 1.2) & (at(b, px, pz) > 0.8) & (sites_gap(px, pz) > 0.5) & (np.hypot(px - 110, pz + 190) > 84)
     px, pz = px[ok], pz[ok]
-    far = np.minimum(sites_gap(px, pz) + 5.5, at(b, px, pz) + 2.5)
-    for q in [(o[1], o[3], o[5] * 0.9) for o in things if o[0] in (0, 1, 5)] + [(o["x"], o["z"], 0.8) for o in out]:
+    far = np.minimum(sites_gap(px, pz) + 7.0, at(b, px, pz) + 2.5)
+    for q in [(o[1], o[3], o[5] * (0.75 if o[0] == 5 else 0.6)) for o in things if o[0] in (0, 1, 5)] + [(o["x"], o["z"], 0.8) for o in out]:
         far = np.minimum(far, np.hypot(px - q[0], pz - q[1]) - q[2])
     for f in free:
         far[np.hypot(px - f[0], pz - f[1]) < 9] = 0
@@ -532,6 +555,7 @@ def main():
     g += stepping(h, lean, g)
     stones, rest = land_cover(h, lean, d, mang, line, b, g)
     g += stones
+    grown(g, h)
     free, cost = ways(h, g, [c for q in rest for c in circles(q)])
     json.dump([[q["kind"], round(q["x"], 2), round(q["y"], 2), round(q["z"], 2), round(q["turn"] % 6.2832, 3), round(q["size"], 2)] for q in rest], open(LAND, "w"), separators=(",", ":"))
     open(os.path.join(OUT, "ground.bin"), "ab").write(np.packbits(free, bitorder="little").tobytes() + cost.tobytes())
