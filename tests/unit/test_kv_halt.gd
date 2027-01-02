@@ -86,7 +86,39 @@ func test_in_a_shared_night() -> void:
 	await get_tree().process_frame
 
 
-func test_whoever_is_in_the_air_falls_on_and_is_not_set_back() -> void:
+## Caught in the middle of a leap: it goes on, and ends where the phone's ends.
+func test_a_leap_goes_on() -> void:
+	var s := _floor()
+	var far := []
+	for gap: int in [0, 30]:
+		var w := KvWalker.new()              # a fresh one: out of breath one runs slower
+		add_child(w)
+		w.set_physics_process(false)
+		var b := w.body
+		var h := KvHalt.new()
+		b.global_position = AT + Vector3(0, 0.02, 0)
+		b.velocity = Vector3.ZERO
+		await get_tree().physics_frame
+		for i in range(1, 91):
+			if i == 46:
+				assert_true(b.global_position.y > AT.y + 0.2, "in the air: %.2f" % (b.global_position.y - AT.y))
+				for k in gap:
+					h.stand(b, 0.0, DT)
+					await get_tree().physics_frame
+				h.over(b)
+			var c := _step(i)
+			if i in [40, 41]:
+				c.buttons |= InputCommand.Flag.JUMP
+			b.apply_command(c, DT)
+			await get_tree().physics_frame
+		far.append(b.global_position)
+		w.queue_free()
+	assert_true(far[1].distance_to(far[0]) < 0.05, "%s and %s" % far)
+	s.queue_free()
+	await get_tree().process_frame
+
+
+func test_nobody_hangs_in_the_air_for_a_lost_line() -> void:
 	var s := _floor()
 	var w := KvWalker.new()
 	add_child(w)
@@ -95,7 +127,9 @@ func test_whoever_is_in_the_air_falls_on_and_is_not_set_back() -> void:
 	b.global_position = AT + Vector3(0, 2.5, 0)
 	await get_tree().physics_frame
 	var h := KvHalt.new()
-	for i in 60:
+	for i in KvHalt.HANGS + 40:
+		if i == KvHalt.HANGS - 2:
+			assert_true(b.global_position.y > AT.y + 2.0, "they wait a moment")
 		h.stand(b, 0.0, DT)
 		await get_tree().physics_frame
 	assert_true(b.global_position.y < AT.y + 0.1, "on the ground: %.2f" % (b.global_position.y - AT.y))
