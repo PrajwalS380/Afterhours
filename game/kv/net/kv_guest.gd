@@ -3,6 +3,7 @@ extends KvSurvivor
 ## A player on the server of a shared survival night. The phone sends what the thumbs do; this body does it by the same
 ## rule. When the line is gone for a while the night doesn't stand still: they look after themselves as the others do.
 
+const LATE_WORD := 120                   ## ticks: a sure word is sent again after ever longer waits, so it may come twice as late as the steps
 const QUEUE := 26                         ## commands that may wait: those of a silence (KvLink.STOPS) and those on their way. With 8 a bunch that came late was thrown away, and its player pulled back by two metres (D-2016)
 const GAP := 5                           ## ticks without a command: that is a hole, not a tremble
 const HANGS := 90                        ## ticks somebody stays in the middle of a climb while their line is silent
@@ -143,7 +144,7 @@ func _physics_process(dt: float) -> void:
 ## When did they begin what the phone says it began at its own tick `t`? Now, or earlier if the line was silent just before; never
 ## earlier than that time allows, and never more than `most` ticks ago.
 func began(t: int, now_: int, most := 60) -> int:
-	if t <= gap_ack or now_ - gap_from > most + 30:
+	if t <= gap_ack or now_ - gap_from > most + LATE_WORD:
 		return now_
 	return clampi(gap_from + t - gap_ack, now_ - most, now_)
 
