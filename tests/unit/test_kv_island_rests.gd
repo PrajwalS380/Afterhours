@@ -85,6 +85,30 @@ func test_nobody_waits_for_a_night_of_computers() -> void:
 	await _end(i)
 
 
+## LB-7: an update waits for the night that is played; nobody new comes in, who lost the line does, and no new night begins.
+func test_an_update_waits_for_the_night() -> void:
+	var i := _island()
+	await _comes(i, 7, "a")
+	i._peers[9] = {"ticket": "c", "guest": null}
+	assert_eq(i.here(), 2)
+	i.closing = true
+	assert_eq(i.here(), 1, "only who plays is waited for")
+	await _comes(i, 8, "b")
+	assert_eq(said[-1], [8, "later"], "nobody new")
+	i._left(7)
+	await _comes(i, 10, "a")
+	assert_eq(said[-1], [10, "survive"], "who lost the line comes back")
+	said.clear()
+	await i._next()
+	assert_eq([i.here(), said.filter(func(x: Array) -> bool: return x[1] != "later")], [0, []], "the night is over: nothing to wait for")
+	await i._event(10, {"type": "here"})
+	assert_eq(said[-1], [10, "later"])
+	i.closing = false
+	await i._event(10, {"type": "here"})
+	assert_eq(said[-1], [10, "survive"], "the update didn't come: on it goes")
+	await _end(i)
+
+
 func test_a_pressed_night_is_the_same_night() -> void:
 	var i := _island()
 	var all := i.host.all_of(i.host.join(7, "a"))

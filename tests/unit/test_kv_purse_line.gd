@@ -290,6 +290,9 @@ func test_a_living_gun_wakes_when_the_server_says_so() -> void:
 	p = _phone()
 	assert_true(await p.line.sync())
 	var id := "kestrel/cloudburst"
+	p.line.state.offers = {id: ["nest", "crown", 7, "flame"]}
+	assert_eq(KvWakings.offered(p, id), ["nest", "flame"], "the server says which show themselves; words it can't know are left out")
+	assert_eq(KvWakings.wake(p, id, "voice", ""), "not")
 	var power: String = KvWakings.offered(p, id)[0]
 	assert_eq(KvWakings.wake(p, id, power, ""), "waits")
 	assert_eq(KvWakings.wake(p, id, power, ""), "waits")

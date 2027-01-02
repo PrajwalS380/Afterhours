@@ -72,6 +72,7 @@ declare namespace nkruntime {
     walletUpdate(userId: string, changeset: { [currency: string]: number }, metadata?: { [key: string]: any },
       updateLedger?: boolean): { updated: { [currency: string]: number }; previous: { [currency: string]: number } };
     walletLedgerList(userId: string, limit?: number, cursor?: string): { items: WalletLedgerItem[]; cursor?: string };
+    usersGetId(userIds: string[]): { userId: string; [key: string]: any }[];     // only those who exist
     accountGetId(userId: string): { wallet: { [currency: string]: number } | string; [key: string]: any };
   }
 }

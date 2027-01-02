@@ -409,7 +409,7 @@ function rpcServerDrain(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   nk.storageWrite([{ collection: MM_ALLOCATOR, key: "drain", userId: SYSTEM_USER,
     value: { until: req.on === true ? now + MM_DRAIN_MAX_MS : 0 }, permissionRead: 0, permissionWrite: 0 }]);
   const busy = mmServers(nk, now).filter(function (s) {
-    return s.state === "in_match" || (s.state === "lobby" && s.players > 0);
+    return s.state === "in_match" || ((s.state === "lobby" || s.state === "survive") && s.players > 0);
   }).length;
   logger.info("allocator drain=" + (req.on === true) + " busy=" + busy);
   return JSON.stringify({ on: req.on === true, busy: busy });

@@ -181,9 +181,13 @@ func step(dt: float) -> void:
 func draw(r: Rect2, a: float) -> void:
 	var h := f.size.y
 	KvChestPage.purse(f, p, Vector2(r.end.x, h * 0.065), a, true)
-	var side := Rect2(r.position, Vector2(r.size.x, minf(r.size.x / 2.8, h * 0.400)))
+	var finger := KvHomeFace.FINGER * KvHomeFace.dp(f.size)
+	var foot := maxf(h * 0.088, finger - h * 0.012)
+	var tall := minf(r.size.x / 2.8, h * 0.400)
+	tall = clampf(r.size.y - foot - h * 0.032 - finger * 2.0, tall * 0.9, tall)      # two rows below it that a finger can hit
+	var wide := minf(r.size.x, tall * 2.8)
+	var side := Rect2(r.position.x + (r.size.x - wide) * 0.5, r.position.y, wide, tall)
 	_hull(side, a)
-	var foot := h * 0.088
 	_things(Rect2(r.position.x, side.end.y + h * 0.012, r.size.x, r.end.y - foot - h * 0.024 - side.end.y), a)
 	_foot(Rect2(r.position.x, r.end.y - foot, r.size.x, foot), a)
 
@@ -222,13 +226,16 @@ func _hull(c: Rect2, a: float) -> void:
 func _things(c: Rect2, a: float) -> void:
 	var h := f.size.y
 	var w := KvWreck.of(id)
-	var big := Rect2(c.position, Vector2(c.size.x * 0.32, c.size.y))
+	var lines := 3 if c.size.y >= KvHomeFace.FINGER * KvHomeFace.dp(f.size) * 3.0 else 2      # not high enough for three fingers: five and four
+	var cols := ceili(9.0 / lines)
+	var gap := h * 0.008
+	var big := Rect2(c.position, Vector2(c.size.x * (0.32 if lines == 3 else 0.235), c.size.y))
 	_big = big
 	_thing(big, w.top, a, true)
-	var from := big.end.x + h * 0.010
-	var box := Vector2((c.end.x - from - h * 0.016) / 3.0, (c.size.y - h * 0.016) / 3.0)
+	var from := big.end.x + gap
+	var box := Vector2((c.end.x - from - gap * (cols - 1)) / cols, (c.size.y - gap * (lines - 1)) / lines)
 	for i in 9:
-		_thing(Rect2(Vector2(from + (i % 3) * (box.x + h * 0.008), c.position.y + (i / 3) * (box.y + h * 0.008)), box), w.with[i], a, false)
+		_thing(Rect2(Vector2(from + (i % cols) * (box.x + gap), c.position.y + (i / cols) * (box.y + gap)), box), w.with[i], a, false)
 
 
 func _thing(q: Rect2, it: String, a: float, big: bool) -> void:
@@ -247,8 +254,12 @@ func _thing(q: Rect2, it: String, a: float, big: bool) -> void:
 		f._say(Vector2(q.position.x + h * 0.014, q.end.y - h * 0.018), "%s · %s" % [KvHomeFace.slot_word("set") if KvSet.is_set(it) else KvHomeFace.arm_word(it.get_slice("/", 0)), KvChestPage.grade_word(g)], 0.024, Color(tint.lerp(Color.WHITE, 0.4), a), HORIZONTAL_ALIGNMENT_LEFT, q.size.x - h * 0.028)
 	else:
 		if q.size.x < h * 0.20:              # a narrow screen: the name stands under it
-			f._thing(gun, q.get_center() - Vector2(0, h * 0.020), _wide(it, minf(q.size.x / h * 0.84, 0.13), 0.072), Color(1.15, 1.15, 1.15, a))
-			f._say(Vector2(q.position.x + h * 0.006, q.end.y - h * 0.013), look, 0.024, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, q.size.x - h * 0.012, f._bold)
+			f._thing(gun, q.get_center() - Vector2(0, h * 0.028), _wide(it, minf(q.size.x / h * 0.84, 0.13), 0.060), Color(1.15, 1.15, 1.15, a))
+			var at := look.rfind(" ")
+			if look.length() > 11 and at > 0:      # a long name stands on two lines
+				f._say(Vector2(q.position.x + h * 0.004, q.end.y - h * 0.041), look.left(at), 0.022, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, q.size.x - h * 0.008, f._bold)
+				look = look.substr(at + 1)
+			f._say(Vector2(q.position.x + h * 0.004, q.end.y - h * 0.010), look, 0.022, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, q.size.x - h * 0.008, f._bold)
 			if mine:
 				f._tick(Vector2(q.end.x - h * 0.020, q.position.y + h * 0.020), a)
 			return
@@ -271,10 +282,10 @@ func _foot(c: Rect2, a: float) -> void:
 	var n := KvWreck.shut(id, p).size()
 	var wide := h * 0.250
 	if KvWreck.test_build() and KvWreck.told().wrecks.size() > 1:
-		var q := Rect2(c.position, Vector2(h * 0.070, c.size.y))
+		var q := Rect2(c.position, Vector2(maxf(h * 0.070, c.size.y - h * 0.010), c.size.y))
 		f._card(q, "wreck:next", false, a)
 		KvSigns.draw(f, "go_on", q.get_center(), h * 0.018, Color(1, 1, 1, 0.8 * a))
-		c = Rect2(c.position + Vector2(h * 0.080, 0), c.size - Vector2(h * 0.080, 0))
+		c = c.grow_individual(-q.size.x - h * 0.010, 0, 0, 0)
 	var mine := p.owned.has(shown) and chosen < 0      # with a hatch under the finger one wants to open it
 	var words := Rect2(c.position, Vector2(c.size.x - (wide + h * 0.012) * (1.0 if mine or n <= 1 else 2.0), c.size.y))
 	if words.size.x < h * 0.19:              # no room between the buttons: over the great one
@@ -286,19 +297,19 @@ func _foot(c: Rect2, a: float) -> void:
 	var b := Rect2(c.end.x - wide, c.position.y, wide, c.size.y)
 	if mine:
 		f._card(b, "wreck:carry", true, a)
-		f._say(b.position + Vector2(h * 0.010, h * 0.058), KvHomeFace.tr_s("Put it on") if KvSet.is_set(shown) else KvHomeFace.tr_s("Carry it"), 0.042, Color(1.0, 0.90, 0.66, a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.020, f._bold)
+		f._say(Vector2(b.position.x + h * 0.010, b.get_center().y + h * 0.014), KvHomeFace.tr_s("Put it on") if KvSet.is_set(shown) else KvHomeFace.tr_s("Carry it"), 0.042, Color(1.0, 0.90, 0.66, a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.020, f._bold)
 		return
 	if n == 0:
 		return
 	if _asked > 0:                           # the server is asked; without a line that can take long
 		f._card(b, "", false, a)
 		if p.line.lost:
-			KvSigns.draw(f, "no_line", b.position + Vector2(h * 0.034, h * 0.044), h * 0.020, Color(KvHomeFace.COLD, a))
-		f._say(b.position + Vector2(h * 0.060, h * 0.056), KvHomeFace.tr_s("Waiting"), 0.036, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.076, f._bold)
+			KvSigns.draw(f, "no_line", Vector2(b.position.x + h * 0.034, b.get_center().y), h * 0.020, Color(KvHomeFace.COLD, a))
+		f._say(Vector2(b.position.x + h * 0.060, b.get_center().y + h * 0.012), KvHomeFace.tr_s("Waiting"), 0.036, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.076, f._bold)
 		return
 	if _no == "age":
 		f._card(b, "", false, a)
-		f._say(b.position + Vector2(h * 0.010, h * 0.058), "18+", 0.042, Color(1, 1, 1, 0.7 * a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.020, f._bold)
+		f._say(Vector2(b.position.x + h * 0.010, b.get_center().y + h * 0.014), "18+", 0.042, Color(1, 1, 1, 0.7 * a), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - h * 0.020, f._bold)
 		return
 	_pay(b, "wreck:open", KvHomeFace.tr_s("Open"), KvWreck.price(), chosen >= 0 and KvWreck.may(id, chosen, p), a)
 	if n > 1:
@@ -310,6 +321,6 @@ func _pay(b: Rect2, what: String, word: String, much: int, can: bool, a: float, 
 	var h := f.size.y
 	f._card(b, what if can else "", can and (on or what == "wreck:open"), a)
 	var k := a if can else 0.45 * a
-	f._say(b.position + Vector2(h * 0.016, h * 0.057), word, 0.036, Color(1, 1, 1, k), HORIZONTAL_ALIGNMENT_LEFT, h * 0.090, f._bold)
+	f._say(Vector2(b.position.x + h * 0.016, b.get_center().y + h * 0.013), word, 0.036, Color(1, 1, 1, k), HORIZONTAL_ALIGNMENT_LEFT, h * 0.090, f._bold)
 	KvChestPage.coin(f, "mohar", Vector2(b.end.x - h * 0.115, b.get_center().y), 0.046, k)
-	f._say(b.position + Vector2(b.size.x - h * 0.092, h * 0.058), str(much), 0.040, Color(1.0, 0.90, 0.66, k), HORIZONTAL_ALIGNMENT_LEFT, h * 0.086, f._bold)
+	f._say(Vector2(b.end.x - h * 0.092, b.get_center().y + h * 0.014), str(much), 0.040, Color(1.0, 0.90, 0.66, k), HORIZONTAL_ALIGNMENT_LEFT, h * 0.086, f._bold)
