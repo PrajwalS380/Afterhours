@@ -25,6 +25,9 @@ function rpcKvNightFind(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   } catch (e) { /* an old phone sends nothing */ }
   const now = Date.now();
   const last = String((socRead(nk, me, KV_SEAT) as any).server || "");
+  if (mmDraining(nk, now) && !mmServers(nk, now).some(function (s) { return s.id === last && s.state === mode && s.players > 0; })) {
+    throw socError("The game is being updated. Try again in a few minutes.", 14);      // who lost the line still finds back (LB-7)
+  }
   for (let attempt = 0; attempt < 5; attempt++) {
     const s = kvIslandPick(nk, mmServers(nk, now), last, now, mode);
     if (s === null) break;

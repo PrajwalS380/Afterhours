@@ -551,6 +551,9 @@ function rpcRoomStart(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   roomCheckPlayer(nk, me);
   const now = Date.now();
   const room = roomOwned(nk, me, now);
+  if (mmDraining(nk, now)) {
+    throw socError("The game is being updated. Try again in a few minutes.", 14);      // LB-7
+  }
   const p = room.playing;
   if (roomIsKv(room) && p && roomPlays(nk, room, now)) {
     if (now - Number(p.at) < ROOM_AGAIN_MS) {
