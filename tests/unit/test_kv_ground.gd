@@ -1,7 +1,7 @@
 extends "res://tests/test_case.gd"
 ## The ground of a night (S-14): the lane stays as it was, and in the port quarter every way really is one.
 
-static var _plan: KvLanePlan
+var _plan: KvLanePlan
 
 
 func _quarter() -> KvLanePlan:
