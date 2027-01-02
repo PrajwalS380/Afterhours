@@ -1,10 +1,10 @@
 extends Node3D
 ## Makes the port's far picture (KvPortFar): everything that stands there, joined, with corners closer than a cell put together.
-##   xvfb-run -a godot --path . res://tests/tools/kv_port_far_bake.tscn
+##   xvfb-run -a godot --path . res://tests/tools/kv_port_far_bake.tscn [-- --rows]
 ## Afterwards press what it wrote (K-61): xvfb-run -a godot --path . res://tests/tools/kv_press.tscn -- --all DIR …
 
 const CELL := {"things": 0.24, "sheet": 0.42}
-const ROWS := {"things": 0.9, "sheet": 1.1}       ## seen from 120 m and more
+const ROWS := {"things": 1.1, "sheet": 1.5}       ## seen from 120 m and more
 const COARSE := {"things": 0.55, "sheet": 0.95}
 
 
@@ -30,11 +30,19 @@ func _ready() -> void:
 					_take(parts, g, g.multimesh.mesh, g.global_transform * g.multimesh.get_instance_transform(i))
 			elif g is MeshInstance3D:
 				_take(parts, g, g.mesh, g.global_transform)
-	for g: GeometryInstance3D in lane.back_rows.find_children("*", "MeshInstance3D", true, false):      # the lane's neighbours, all in one (W-5)
-		var n := str(g.name)
-		if g.get_parent() is KvHouse and KvHouse.kind_of(n) != "far" or g.mesh == null or g.get_parent() == lane.back_rows and not g.visible:
-			continue
+	var rows := [lane.back_rows.get_node("ends"), lane.back_rows.get_node("feet")]      # the lane's neighbours, all in one (W-5)
+	for r: Dictionary in lane.back_rows.rows:
+		for n: String in r.house.parts:
+			if KvHouse.kind_of(n) == "far":
+				rows.append(r.house.parts[n])
+	for p: Dictionary in lane.back_rows.pieces:
+		rows.append(p.plain)
+	for g: MeshInstance3D in rows.filter(func(n: Node) -> bool: return n is MeshInstance3D and n.mesh):
 		_take(parts, g, g.mesh, g.global_transform, KvPortFar.ROWS)
+	if "--rows" in OS.get_cmdline_user_args():           # only those
+		for k: String in parts.keys():
+			if not k.ends_with(str(KvPortFar.ROWS)):
+				parts.erase(k)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(KvPortFar.DIR))
 	for what: String in parts:                   # "things3"
 		var kind := what.rstrip("0123456789")

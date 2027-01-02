@@ -120,7 +120,7 @@ def coast(x, z):
 # ---- what one can kneel behind on open land (K-66). Long and wide, half, in metres; salt goes by its height.
 HALF = {"boat": (2.15, 0.68), "nets": (1.6, 0.35), "crates": (0.95, 0.62), "sacks": (1.0, 0.5), "cart": (1.25, 0.65), "roof": (2.3, 1.6), "hut": (2.4, 2.9), "hut low": (2.4, 2.1), "drift": (1.9, 0.42), "roots": (1.0, 0.6)}
 LAND = os.path.join(OUT, "..", "shore", "land_cover.json")
-GAPS = [(37, -156), (341, 204), (327, 147), (582, -76), (184, 31)]
+GAPS = [(329, -318), (473, -71), (163, -102), (344, 204), (192, -97)]
 salt_r = lambda high: 0.72 + 0.57 * high                                               # m: half of a heap's width at its foot
 half_of = lambda q: (q["size"] * 1.3, q["size"] * 1.3) if q["kind"] in ("boulder", "knee") else (salt_r(q["size"]) * 1.15, salt_r(q["size"]) * 0.92) if q["kind"] == "salt" else tuple(v * q["size"] for v in HALF[q["kind"]])
 facing = lambda dx, dz: math.atan2(-dz, dx)                                            # the turn that lays a thing's long side along (dx, dz)
@@ -276,9 +276,9 @@ def outcrops(h, line, b):
         for _ in range(900):
             a, d = rng.uniform(0, 6.283), r * math.sqrt(rng.random()) * 0.8
             x, z = hx + d * math.cos(a), hz + d * math.sin(a)
-            if made >= 11 or at(_ledge[0], x, z) < 0.55 or sites_gap(np.array([x]), np.array([z]))[0] < 11 or at(line, x, z) < 11 or at(b, x, z) < 8 or any(math.hypot(x - o[1], z - o[3]) < 4.2 for o in out):
+            if made >= 24 or at(_ledge[0], x, z) < 0.5 or sites_gap(np.array([x]), np.array([z]))[0] < 11 or at(line, x, z) < 6 or at(b, x, z) < 8 or any(math.hypot(x - o[1], z - o[3]) < 3.4 for o in out):
                 continue
-            size = rng.uniform(1.3, 2.5)
+            size = rng.uniform(1.6, 3.4)
             out.append([5, round(x, 2), round(min(at(h, x + u, z + v) for u, v in ((size, 0), (-size, 0), (0, size), (0, -size))), 2), round(z, 2), round(rng.uniform(0, 6.283), 2), round(size, 2)])
             made += 1
     print("outcrops", len(out))
@@ -380,20 +380,19 @@ def heights():
         along, over = wx * math.cos(a) + wz * math.sin(a), -wx * math.sin(a) + wz * math.cos(a)
         q = np.hypot(along * 0.80, over * (1.22 + 0.22 * np.tanh(over / 12)))
         k = smooth(r, 0, q)
-        rise = up * (k ** 1.15) * (1 + 0.20 * fbm(79 + 4 * n, wx, wz, 24, 3) * smooth(0.05, 0.4, k))
+        rise = up * (k ** 1.15) * (1 + 0.20 * fbm(79 + 4 * n, wx, wz, 24, 3) * smooth(0.05, 0.4, k)) + 0.9 * fbm(250 + 4 * n, x, z, 11, 2) * smooth(0.1, 0.4, k)
         near = np.hypot(along - 0.40 * r, over + 0.05 * r)                                     # a shoulder: level ground halfway up, where somebody lies and looks
         flat = up * 0.52
         rise += (flat - rise) * smooth(13.0, 7.0, near) * 0.9
         part = (rise + 0.7 * fbm(200 + 3 * n, x, z, 22, 2)) / up                               # two steps of broken rock, not all the way round
-        for at, high in ((0.34, 1.35), (0.70, 1.25)):
-            there = smooth(-0.15, 0.25, fbm(210 + 5 * n + int(10 * at), x, z, 30, 2)) * smooth(13.0, 17.0, near)
-            lift = smooth(at - 0.035, at + 0.035, part) - smooth(at - 0.22, at + 0.26, part)      # taken from above and below, so the hill stays as high
+        for at, high in ((0.30, 2.1), (0.62, 2.3)):
+            there = smooth(-0.42, 0.0, fbm(210 + 5 * n + int(10 * at), x, z, 30, 2)) * smooth(13.0, 17.0, near)
+            lift = smooth(at - 0.03, at + 0.03, part) - smooth(at - 0.26, at + 0.34, part)      # taken from above and below, so the hill stays as high
             rise += high * lift * there
             ledge = np.maximum(ledge, there * smooth(0.075, 0.02, np.abs(part - at)))
         g = np.abs(over * 0.9 + 7 * fbm(230 + n, x, z, 26, 2) + 0.18 * r)                      # a gully, washed out by the rains, down one side
         rise -= 1.5 * smooth(5.5, 1.0, g) * smooth(0.08, 0.3, k) * smooth(0.95, 0.7, k) * (along < 0)
         h += rise * smooth(0, 40, d)
-    _ledge[:] = [ledge]
     # Signal Hill: rock in crooked layers, each a wall as high as a person, and two gullies one can walk up
     hx, hz, r = PLACES["hill"]
     wx, wz = x + 18 * fbm(80, x, z, 60) + 5 * fbm(84, x, z, 17), z + 18 * fbm(90, x, z, 60) + 5 * fbm(94, x, z, 17)
@@ -430,6 +429,12 @@ def heights():
     line = near_line(x + 9 * fbm(150, x, z, 40), z + 9 * fbm(155, x, z, 40), RIVER)
     bank = smooth(24, 7, line)
     h = h * (1 - bank) + np.minimum(h, 1.9 - 1.25 * smooth(9, 3.5, line) + 0.25 * fbm(160, x, z, 7, 2)) * bank
+    # where the river has cut into a hill, the rock lies open in crooked layers, each about a person high
+    gy, gx = np.gradient(h, STEP)
+    open_ = smooth(0.42, 0.75, np.hypot(gx, gy)) * smooth(3.2, 4.6, h) * smooth(26, 20, line) * smooth(0.3, 0.1, high)
+    lies = h + 0.05 * x - 0.06 * z + 0.9 * fbm(260, x, z, 24) + 0.5 * fbm(264, x, z, 9, 2)
+    layer = np.mod(lies, 2.3) / 2.3
+    h = h + 2.3 * (smooth(0.38, 0.82, layer) - layer) * open_ + 0.7 * fbm(268, x, z, 7, 2) * open_
     at, _marks = banks(line)
     for side, s0 in _marks:                                                            # a bench in the bank where boats are drawn up, and a flat landing
         for ds, long, away, wide in ((4.5, 7.0, 11.0, 4.2), (42.0, 2.0, 10.0, 4.5)):
@@ -439,9 +444,10 @@ def heights():
                 t = np.clip(qx * p[2] + qz * p[3], -long, long)
                 k = smooth(wide + 4.5, wide, np.hypot(qx - t * p[2], qz - t * p[3])) * (h > 1.2)
                 h = h * (1 - k) + np.minimum(h, 1.75) * k
+    _ledge[:] = [np.maximum(ledge, open_ * 0.9)]
     # never as steep as a cliff outside of the hill
     soft = nd.gaussian_filter(h, 1.6)
-    keep = smooth(0.15, 0.4, high) + smooth(0.1, 0.5, pans) + 0.8 * ledge
+    keep = smooth(0.15, 0.4, high) + smooth(0.1, 0.5, pans) + 0.8 * ledge + 0.85 * open_
     h = h * np.clip(keep, 0, 1) + soft * (1 - np.clip(keep, 0, 1))
     h = np.where(d < 0, np.maximum(np.minimum(h, SEA + 0.10 * d), BED), h)
     # the tram's sheds and the houses over its street stand on level ground
