@@ -613,6 +613,7 @@ func _kneels(g: KvGuest, id: String) -> void:
 	if who == "" or who == g.id or not mates(g.id, who) or rules.people[who].state != "down" or not _reach(g, where(who)):
 		return
 	g.prying = "lift/" + who
+	g._dry = 0                           # this word is news too: after a silence it overtakes the steps
 	g.lift_sure = false
 	g.pried_at = g.at()
 	g.goal = null

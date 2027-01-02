@@ -156,6 +156,10 @@ func began(t: int, now_: int, most := 60) -> int:
 	return clampi(gap_from + t - gap_ack, now_ - most, now_)
 
 
+func own_pace() -> Vector3:
+	return super() if gone() or last.move.length() > 0.1 and _dry <= WAITS else Vector3.ZERO
+
+
 ## Nothing heard for that long: nobody knows whether the finger is still down.
 func silent(seconds: float) -> bool:
 	return gone() or _dry > seconds * Engine.physics_ticks_per_second

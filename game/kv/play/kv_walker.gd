@@ -42,6 +42,7 @@ var stumbling := 0.0                     ## s: a foot slipped, the hands hold on
 var _slip := Vector3.ZERO                ## what the eye still has to catch up with after the server moved you
 var _place := {"roof": 0.0, "walls": 0.0}
 var _needs_in := 0.0
+var walks := false                        ## the thumb wants to go somewhere
 var stick := Callable()                  ## how far the stick still counts, 1…0. At 0 no step is made at all: the line is silent (KvLink.stick)
 var drive := Callable()                  ## somebody else moves you for a while: gets the command and fills it (KvOpening)
 var sheltered := Callable()              ## changes what is around you: a roof that broke is no roof (KvSurviveNight)
@@ -163,6 +164,7 @@ func _physics_process(dt: float) -> void:
 	var counts: float = stick.call() if stick.is_valid() else 1.0
 	c.move *= counts
 	c.quantize()
+	walks = c.move.length() > 0.1
 	_was = _now
 	if counts > 0.0:
 		body.apply_command(c, dt)
