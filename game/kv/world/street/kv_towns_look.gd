@@ -48,5 +48,8 @@ func night(rain: float, power := 1.0) -> void:
 
 
 func look_from(eye: Vector3, tier := 1) -> void:
+	var seen := KvSeen.from(eye, KvSeen.level)
 	for s in streets:
-		s.look_from(eye, tier)
+		s.visible = KvSeen.has(seen, "town " + s.name)       # not from the lane, between its houses
+		if s.visible:
+			s.look_from(eye, tier)

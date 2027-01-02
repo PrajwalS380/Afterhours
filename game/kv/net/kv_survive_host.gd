@@ -455,7 +455,7 @@ func pass_voice(g: KvGuest, data: PackedByteArray) -> void:
 	var me: KvSurvive.Person = rules.people[g.id]
 	var how := data[1] if near_voice else KvVoice.TEAM
 	for o: KvGuest in guests():
-		if o == g or o.gone():
+		if o == g or o.gone() or o.peer == 0:    # 0 is "to everybody": whose line had just fallen got their team heard by all
 			continue
 		var as_ := KvVoice.passes(how, rules.people[o.id].team == me.team, o.at().distance_to(g.at()), o.ears, me.state == "up")
 		if as_ != KvVoice.OFF:
