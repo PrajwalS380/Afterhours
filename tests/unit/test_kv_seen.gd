@@ -82,3 +82,51 @@ func test_nothing_in_sight_is_missing_on_the_run() -> void:
 func _walls(h: KvHouse) -> AABB:
 	var s: Dictionary = h.told.size
 	return h.transform * AABB(Vector3(0, 0.3, -s.deep), Vector3(s.wide, s.storeys * s.storey, s.deep)).grow(0.05)
+
+
+## Behind a river's bank or a hill the port isn't drawn. What counts as hidden there must really be: 300 places, looked at point by point.
+func test_what_the_land_hides_is_hidden() -> void:
+	KvGroundPlan.wanted = true
+	var land := KvGroundPlan.the()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var hidden := 0
+	var all := 0
+	var wrong := 0
+	var took := 0
+	var boxes: Array[AABB] = []
+	for i in KvPortFar.PARTS.x * KvPortFar.PARTS.y:
+		boxes.append(KvPortFar.box_of(i))
+	for n in 300:
+		var x := rng.randf_range(180, 560)
+		var z := rng.randf_range(-250, 280)
+		if n % 2 == 0:                                                        # half of them in the river
+			var r: Array = [Vector2(330, -96), Vector2(336, -30), Vector2(358, 30), Vector2(372, 92), Vector2(386, 150)]
+			var k := rng.randi() % 4
+			var p := (r[k] as Vector2).lerp(r[k + 1], rng.randf())
+			x = p.x + rng.randf_range(-8, 8)
+			z = p.y
+		if not land.is_free(x, z) or land.level(x, z) < 0.4:
+			continue
+		var eye := Vector3(x, maxf(land.level(x, z), 0.6) + rng.randf_range(1.2, 2.2), z)
+		for i in boxes.size():
+			all += 1
+			var t := Time.get_ticks_usec()
+			var gone := KvSeen._hidden(eye, boxes[i])
+			took = maxi(took, Time.get_ticks_usec() - t)
+			if not gone:
+				continue
+			hidden += 1
+			for m in 12:
+				var b: AABB = boxes[i]
+				var to := b.position + b.size * Vector3(rng.randf(), rng.randf_range(0.6, 1.0), rng.randf())
+				var free := true
+				for s in 300:
+					var p := eye.lerp(to, s / 300.0)
+					if p.distance_to(eye) > 0.5 and p.distance_to(eye) < eye.distance_to(to) - 12.0 and land.level(p.x, p.z) > p.y:
+						free = false
+						break
+				wrong += 1 if free else 0
+	print("SEEN by the land %d of %d hidden, %d wrong, one asks at most %d us" % [hidden, all, wrong, took])
+	assert_true(hidden > all * 0.1, "%d of %d" % [hidden, all])
+	assert_eq(wrong, 0, "in sight all the same")
